@@ -1221,9 +1221,9 @@ function Get-PackageLastUpdate([string]$PackageDump) {
 function Get-RunChecksMarkerProblem($Marker, [string]$CurrentKey, [string]$LastUpdate, [string]$Package) {
     $under = "under test: key $CurrentKey"
     if (-not $LastUpdate) { return "REFUSED: $Package is not readable on the phone (no lastUpdateTime); $under. Run with -Install." }
-    if (-not $Marker) { return "REFUSED: the installed $Package has no run-checks marker (installed outside run-checks, installed lastUpdateTime $LastUpdate); $under. Run with -Install." }
+    if (-not $Marker) { return "REFUSED: the installed $Package has no run-checks marker (installed outside run-checks, installed lastUpdateTime $LastUpdate); $under. Run tools/phone/run-checks.ps1 -Prepare -Reinstall for this app first (run-flows -Install skips a build run-checks did not install)." }
     if ($Marker.Key -cne $CurrentKey) { return "REFUSED: the installed $Package is not the build under test: installed key $($Marker.Key) ($($Marker.Platform), lastUpdateTime $LastUpdate); $under. Run with -Install." }
-    if ($Marker.Updated -cne $LastUpdate) { return "REFUSED: the installed $Package changed after run-checks installed it (marker lastUpdateTime $($Marker.Updated), now $LastUpdate; marker key $($Marker.Key)); $under. Run with -Install." }
+    if ($Marker.Updated -cne $LastUpdate) { return "REFUSED: the installed $Package changed after run-checks installed it (marker lastUpdateTime $($Marker.Updated), now $LastUpdate; marker key $($Marker.Key)); $under. Run tools/phone/run-checks.ps1 -Prepare -Reinstall for this app first (run-flows -Install skips a build run-checks did not install)." }
     return $null
 }
 

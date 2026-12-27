@@ -144,6 +144,7 @@ function Test-InstalledRecordChecks {
         $none = Get-InstalledBuildProblem (Read-InstalledRecord 'dino') 'aaaaaaaaaaaa' 'C:\trees\mine' $idA
         Assert-Equal 'Slice 752: no record says installed outside install-debug' $true ($none -match 'unknown, installed outside install-debug')
         $lines = Get-Content (Join-Path $PSScriptRoot 'run-flows.ps1') -Raw
+        Assert-Equal 'Slice 752: the cache check before the lease also covers an old record with no identity' $true ($lines -match '(?s)function Build-BeforeLease.*\$record\.Identity')
         Assert-Equal 'Slice 752: run-flows checks the build around every flow' $true ($lines -match 'Invoke-FlowOnBuildUnderTest \$file')
     } finally {
         $script:StateDir = $priorDir
@@ -166,12 +167,24 @@ function Test-MismatchAfterFlow {
     $script:FakeIdentity = 'versionCode=1 lastUpdateTime=T1'
     function Read-InstalledRecord([string]$App) { return [pscustomobject]@{ Key = 'aaaaaaaaaaaa'; Worktree = 'C:\trees\mine'; Identity = 'versionCode=1 lastUpdateTime=T1' } }
     function Get-DeviceBuildIdentity([string]$Package) { return $script:FakeIdentity }
+    $script:HealthCalls = 0
+    function Confirm-EmulatorHealthy([string]$When) { $script:HealthCalls++; $script:FakeIdentity = 'versionCode=1 lastUpdateTime=T1'; return $true }
     $file = [IO.FileInfo]'C:\x\flow-one.yaml'
+    $script:FakeIdentity = ''
+    $recovered = Get-RunBuildProblem
+    Assert-Equal 'Slice 752: an unreadable identity asks the health guard, then matches once the emulator answers' $true ($null -eq $recovered -and $script:HealthCalls -eq 1)
+    function Confirm-EmulatorHealthy([string]$When) { return $true }
+    $script:FakeIdentity = ''
+    Assert-Equal 'Slice 752: an identity that stays unreadable is a mismatch' $true ([bool](Get-RunBuildProblem))
+    $script:FakeIdentity = 'versionCode=1 lastUpdateTime=T1'
     $ran = $false
     $ok = Invoke-FlowOnBuildUnderTest $file { $script:ran = $true; [pscustomobject]@{ Name = 'flow-one'; Problem = $null; NotRun = $null; RunnerStuck = $false } }
     Assert-Equal 'Slice 752: an unchanged build gives the flow result' 'flow-one' $ok.Name
     $result = Invoke-FlowOnBuildUnderTest $file { $script:FakeIdentity = 'versionCode=1 lastUpdateTime=T2'; [pscustomobject]@{ Name = 'flow-one'; Problem = $null; NotRun = $null; RunnerStuck = $false } }
     Assert-Equal 'Slice 752: a build replaced during the flow gives a mismatch result' $true ([bool]$result.PSObject.Properties['BuildMismatch'])
+    $script:FakeIdentity = 'versionCode=1 lastUpdateTime=T1'
+    $failedFlow = Invoke-FlowOnBuildUnderTest $file { $script:FakeIdentity = 'versionCode=1 lastUpdateTime=T3'; [pscustomobject]@{ Name = 'flow-one'; Problem = "assert failed`nmore"; Crash = @(); NotRun = $null; RunnerStuck = $false } }
+    Assert-Equal 'Slice 752: the flow own failure stays in the mismatch text' $true ($failedFlow.NotRun -match 'The flow itself reported: assert failed' -and $failedFlow.NotRun -match 'lastUpdateTime=T3')
     Assert-Equal 'Slice 752: that result is not a pass or a failure' $true ($null -eq $result.Problem -and [bool]$result.NotRun)
     Assert-Equal 'Slice 752: the refusal names the installed build' $true ($result.NotRun -match 'lastUpdateTime=T2')
     $script:ran = $false

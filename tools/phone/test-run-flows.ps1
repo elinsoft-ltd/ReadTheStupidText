@@ -308,7 +308,8 @@ Assert-Equal 'Slice 752: another key is refused, naming both keys' $true ($other
 $moved = Get-RunChecksMarkerProblem $okMarker 'key111111111' '2026-12-26_11:11:11' $pkgName
 Assert-Equal 'Slice 752: a moved lastUpdateTime is refused, naming both times' $true ($moved -match '2026-12-26_10:00:00' -and $moved -match '2026-12-26_11:11:11')
 $noMarker = Get-RunChecksMarkerProblem $null 'key222222222' '2026-12-26_11:11:11' $pkgName
-Assert-Equal 'Slice 752: no marker is refused and says so' $true ($noMarker -match 'no run-checks marker' -and $noMarker -match 'key222222222')
+Assert-Equal 'Slice 752: no marker is refused and says so' $true ($noMarker -match 'no run-checks marker' -and $noMarker -match 'key222222222' -and $noMarker -match '-Reinstall')
+Assert-Equal 'Slice 752: a moved lastUpdateTime points at -Reinstall, which run-flows -Install cannot do' $true ($moved -match '-Reinstall')
 Assert-Equal 'Slice 752: an unreadable install is not a match' $true ([bool](Get-RunChecksMarkerProblem $okMarker 'key111111111' $null $pkgName))
 Assert-Equal 'Slice 752: run-flows loads the build cache and sets the phone key inputs' $true ($runText -match "build-cache\.ps1'\)\s*\r?\nSet-PhoneBuildKeyInputs \`$App")
 Assert-Equal 'Slice 752: a refused build ends in NOT READY, exit 5, before any flow' $true ($runText -match '(?s)function Invoke-LeasedRun.*Get-DevAppProblem.*NOT READY.*ExitNotReady.*Invoke-PlannedFlows')

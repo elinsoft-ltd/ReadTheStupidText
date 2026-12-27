@@ -321,12 +321,21 @@ function Exit-OnNoBuildMiss {
 
 # Slice 752: the refusal text when the app on the device is no longer the build under test (the record's key, or what the device shows now, differs); $null when it is.
 function Get-RunBuildProblem {
-    return (Get-InstalledBuildProblem (Read-InstalledRecord $App) $script:UnderTestKey $script:RepoRoot (Get-DeviceBuildIdentity $packages[$App]))
+    $identity = Get-DeviceBuildIdentity $packages[$App]
+    if (-not $identity) {   # an unreadable answer may be a dead emulator: let the health guard restart it, then read once more; still unreadable is a mismatch
+        $null = Confirm-EmulatorHealthy 'before the build check'
+        $identity = Get-DeviceBuildIdentity $packages[$App]
+    }
+    return (Get-InstalledBuildProblem (Read-InstalledRecord $App) $script:UnderTestKey $script:RepoRoot $identity)
 }
 
 # Slice 752: the NOT-RUN result of a flow whose build check failed. It is neither PASS nor FAIL, and the run exits non-zero (a NotRun that is not a skip).
-function New-BuildMismatchResult([System.IO.FileInfo]$File, [string]$Problem) {
-    return [pscustomobject]@{ Name = $File.BaseName; Seconds = 0.0; Problem = $null; Crash = @(); CrashLog = ''; NotRun = $Problem; BuildMismatch = $true; Phases = ''; Retried = $null; FirstRunSeconds = 0.0; RunnerStuck = $false; StuckPid = 0; RetryLogs = @() }
+# $Previous is the flow's own result when the change was found after it ran: its problem and crash line stay in the text.
+function New-BuildMismatchResult([System.IO.FileInfo]$File, [string]$Problem, $Previous = $null) {
+    $evidence = ''
+    if ($Previous -and $Previous.Problem) { $evidence = " The flow itself reported: $((("$($Previous.Problem)" -split '\r?\n')[0]).Trim())" }
+    elseif ($Previous -and @($Previous.Crash).Count -gt 0) { $evidence = " The flow itself crashed: $(Get-FirstCrashLine $Previous.Crash)" }
+    return [pscustomobject]@{ Name = $File.BaseName; Seconds = 0.0; Problem = $null; Crash = @(); CrashLog = ''; NotRun = "$Problem$evidence"; BuildMismatch = $true; Phases = ''; Retried = $null; FirstRunSeconds = 0.0; RunnerStuck = $false; StuckPid = 0; RetryLogs = @() }
 }
 
 # Slice 752: checks the build before and after one flow and returns that flow's result; a mismatch never reinstalls, it stops the run (the caller sets the stop line).
@@ -335,7 +344,7 @@ function Invoke-FlowOnBuildUnderTest([System.IO.FileInfo]$File, [scriptblock]$Ru
     if ($before) { return (New-BuildMismatchResult $File $before) }
     $r = & $Run
     $after = Get-RunBuildProblem
-    if ($after -and -not (Test-RunnerStuck $r)) { return (New-BuildMismatchResult $File $after) }
+    if ($after -and -not (Test-RunnerStuck $r)) { return (New-BuildMismatchResult $File $after $r) }
     return $r
 }
 
@@ -611,7 +620,8 @@ function Invoke-FlowCrashRetry([string]$Maestro, [System.IO.FileInfo]$File) {
 # Slice 241 item 3: on a cache miss the emulator boots (detached, in the background) while the APK builds, and both are waited for before the install.
 function Build-BeforeLease {
     $key = Get-BuildKey
-    $needed = $Install -or ((Get-InstalledKey $App) -ne $key)
+    $record = Read-InstalledRecord $App
+    $needed = $Install -or ((Get-InstalledKey $App) -ne $key) -or -not ($record -and $record.Identity)   # Slice 752: an old record with no identity is reinstalled too, so the cache check and exit 6 come before the lease and boot
     if ($needed -and -not (Find-CachedBuild (Get-NoBuildLookupDir (Get-BuildDir $App (Get-EmulatorBuildPlatform $App) $key)) '*-Signed.apk')) {
         if (Test-NoBuildRequested $NoBuild) { Write-EmulatorNoBuildMiss $App $key; exit $script:EmulatorExitCacheMissed }
         $boot = if (Test-EmulatorPresent) { $null } else { Start-EmulatorBootInBackground $Instance -ColdBoot:$ColdBoot }
