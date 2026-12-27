@@ -628,17 +628,22 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		SummedProgress? summed = null;
 		long asked = Stopwatch.GetTimestamp();
 		var gated = new PercentGate(progress); // Slice 739 A2: one gate per download, before the post to the main thread
+		var side = new SideBySideAudio(needsJudgement: first is { Plan.Judge: true } || FirstBookQuickRun.MayGoQuick(first?.Plan.MayGoQuick == true, item)); // Slice 739 C2: the audio pack downloads beside the book
 		var steps = new StoreDownloadSteps
 		{
+			Side = side,
+			InstallSide = (beside, stop) => InstallPacksBesideAsync(item, wanted, summed!, beside, stop, cancel, userStarted),
 			IsInstalled = async () => (await InstalledIdsAsync()).Contains(item.Id),
 			Prepare = () => StoreDownloadStages.TimeAsync(StoreDownloadStage.PurchaseCheck, async () =>
 			{
 				await SettlePurchasesAsync(cancel);
 				wanted = WantedPacks(item, packLanguages ?? StoryLanguages.Current().All); // Slice 459: the first book asks for its main-language pack only; the rest follow in the background queue
 				summed = new SummedProgress(gated, wanted.Sum(w => w.Pack.Bytes ?? 0));
+				side.Wants(wanted.Count);
+				summed.WhenBookStarts(side.BookAccepted); // the server accepted the book's own request: only now may the audio start, so a fresh purchase's 403 lag never reaches it
 			}, stageSink),
 			// The summed progress is the only reporter: the book fetch's own 0..1 would jump the bar between the book-only and the combined fraction.
-			Fetch = () => StoreDownloadStages.TimeAsync(StoreDownloadStage.BookFetch, () => FetchBookPackageRetryingLagAsync(item, summed!, waitingForStore, first, cancel), stageSink),
+			Fetch = () => StoreDownloadStages.TimeAsync(StoreDownloadStage.BookFetch, () => FetchBookPackageRetryingLagAsync(item, summed!, waitingForStore, first, side, cancel), stageSink),
 			Import = size => StoreDownloadStages.TimeAsync(StoreDownloadStage.BookImport, () => ImportQuickRecordedFirstAsync(item, PartFor(item, size), size), stageSink),
 			RecordImported = size =>
 			{
@@ -647,6 +652,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 				// A quick copy is recorded BEFORE its import, so a kill never leaves a quick copy recorded as standard; this line confirms it, and for a standard or high-res copy it is the record (a kill between the import and here leaves a high-res copy recorded as standard, which the next upgrade pass swaps once more: harmless).
 				RecordPictureSize(item.Id, item.Version, size);
 				first?.Landed(size);
+				runState.BeginAudio(); // Slice 739 C2: the stage turns from the book to the audio only now, the book is on the shelf (the audio may have been running beside it)
 			},
 			InstallPacks = () => InstallPacksCountingCancelAsync(item, wanted, summed!, cancel, runState, userStarted), // audio is optional: it never fails or rolls back the book
 			OnAudioCancelled = runState.MarkAudioCancelled,
@@ -700,6 +706,43 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		if (wanted.Count > 0 && cancel.IsCancellationRequested)
 		{
 			runState.MarkAudioCancelled();
+		}
+	}
+
+	// Slice 739 C2: the audio beside the book, one pack after another on the stop token (the grown-up's Cancel or the book's end). A pack publishes only once the book is on the shelf (side.OnShelf); a failed pack is only its own
+	// result: the book is never failed or delayed by it. Each pack that ends on its own is settled, so the side run knows whether the Cancel (the run's own token) stopped or prevented any.
+	private async Task InstallPacksBesideAsync(StoreItem item, IReadOnlyList<(string Language, AudioPackInfo Pack)> wanted, SummedProgress summed, SideBySideAudio side, CancellationToken stop, CancellationToken runCancel, bool userStarted)
+	{
+		foreach ((string language, AudioPackInfo pack) in wanted)
+		{
+			PackInstall result = await InstallOnePackBesideAsync(item.Id, language, pack, summed, side, stop, runCancel, userStarted);
+			summed.PackEnded();
+			if (result == PackInstall.Cancelled)
+			{
+				break; // the same stop ends every pack
+			}
+
+			side.PackSettled();
+		}
+	}
+
+	private async Task<PackInstall> InstallOnePackBesideAsync(string bookId, string language, AudioPackInfo pack, SummedProgress summed, SideBySideAudio side, CancellationToken stop, CancellationToken runCancel, bool userStarted)
+	{
+		try
+		{
+			await SettlePurchasesAsync(stop);
+			return await packs.InstallBesideAsync(bookId, language, pack, new SyncProgress<long>(summed.Pack), stop, runCancel, side.OnShelf, () => side.KeepPartOnStop, counted: userStarted ? CountOnly : null, resumeCounted: userStarted ? resumeOutcome => usage?.RecordStoreDownloadResume(ResumeFile.Audio, resumeOutcome) : null);
+		}
+		catch (OperationCanceledException) when (stop.IsCancellationRequested)
+		{
+			// no-fallback: the grown-up cancelled or the book ended; the pack store counts its own cancels
+			return PackInstall.Cancelled;
+		}
+		catch (Exception ex)
+		{
+			// no-fallback: AudioPackStore.InstallBesideAsync reports its own failures and never throws; this is only a last guard, and the book is not touched
+			Debug.WriteLine($"Dino Reader could not install the audio pack {bookId}/{language}: {ex.Message}");
+			return PackInstall.Failed;
 		}
 	}
 
@@ -787,9 +830,9 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	/// Slice 346 E3 (design changed after review pass 5): a 403 "purchase not valid" on a paid download is the store lagging behind the purchase (the app only offers a download for a book the store already says is owned),
 	/// so the fetch is tried again on the fixed schedule of <see cref="PurchaseLagRetry"/> (3, 6, 10, 15, 20, 30 s) while the row shows its wait; only the last 403 reaches the caller. Nothing is reported for a retried 403.
 	/// </summary>
-	private Task<PictureSize> FetchBookPackageRetryingLagAsync(StoreItem item, SummedProgress summed, IProgress<bool>? waitingForStore, FirstFetch? first, CancellationToken cancel) =>
+	private Task<PictureSize> FetchBookPackageRetryingLagAsync(StoreItem item, SummedProgress summed, IProgress<bool>? waitingForStore, FirstFetch? first, SideBySideAudio side, CancellationToken cancel) =>
 		PurchaseLagRetry.RunAsync(
-			() => FetchBookPackageWithSwitchAsync(item, first?.Plan.Size ?? PictureSizeFor(item), summed, first, cancel),
+			() => FetchBookPackageWithSwitchAsync(item, first?.Plan.Size ?? PictureSizeFor(item), summed, first, side, cancel),
 			ex => waitingForStore is not null && IsPurchaseNotValid(ex), // opt-in: only a caller that shows the wait (with Cancel) retries; restore, updates and tests fail at once as on main. Every other refusal or failure goes to the caller at once; only a refusal that reaches the caller is reported (purchase_not_valid)
 			Task.Delay,
 			waiting => waitingForStore?.Report(waiting),
@@ -800,7 +843,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	/// after <see cref="FirstBookSwitch.CheckAfter"/>, it is cancelled and the quick package is fetched instead (returns <see cref="PictureSize.Quick"/>). The grown-up's own cancel, a purchase refusal or any
 	/// other failure is never a switch. A quick package the store cannot serve (404) falls back to the standard fetch, without the watch.
 	/// </summary>
-	private async Task<PictureSize> FetchBookPackageWithSwitchAsync(StoreItem item, PictureSize size, SummedProgress summed, FirstFetch? first, CancellationToken cancel)
+	private async Task<PictureSize> FetchBookPackageWithSwitchAsync(StoreItem item, PictureSize size, SummedProgress summed, FirstFetch? first, SideBySideAudio side, CancellationToken cancel)
 	{
 		// Slice 626: the decisions live in FirstBookQuickRun (tested by StoreClientQuickSwitchWiringTests). review #5: a slow fetch switches to quick. Slice 474 item 1: judged against the size of the package fetched (BytesFor), not item.Bytes: a caller that passes the listed item (FirstBookPrefetch) holds the STANDARD size there, which a high-res fetch passes at once; a fall back to standard restarts the watch on the standard size
 		return await FirstBookQuickRun.RunAsync(item, size, FirstBookQuickRun.MayGoQuick(first?.Plan.MayGoQuick == true, item), cancel,
@@ -808,10 +851,13 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 			async watch =>
 			{
 				HighResLog.Write($"{item.Id}: first-book download too slow ({watch.Judgement}), switching to the quick package"); // the switch is counted by the first-books page
-				return await FetchQuickInsteadAsync(item, summed, cancel);
+				PictureSize quick = await FetchQuickInsteadAsync(item, summed, cancel);
+				side.Judged(); // Slice 739 C2: the quick package is whole: the audio may start now, not beside it on the slow link
+				return quick;
 			},
 			watch => HighResLog.Write($"{item.Id}: first-book download kept (judged {watch.Judgement})"),
-			judged: first is { Plan.Judge: true } ? first.Judged : null); // Slice 596: the run's one judgement, made on its first book, whether or not that book has a quick package
+			judged: first is { Plan.Judge: true } ? first.Judged : null, // Slice 596: the run's one judgement, made on its first book, whether or not that book has a quick package
+			decided: side.Judged); // Slice 739 C2: the audio beside the book starts only after the watch has judged (or its watched fetch ended)
 	}
 
 	private async Task<PictureSize> FetchQuickInsteadAsync(StoreItem item, SummedProgress summed, CancellationToken cancel)
