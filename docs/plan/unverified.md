@@ -108,8 +108,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] The Leave without saving and Not now paths are covered by unit tests only, not by a flow.
 
 ### Slice 741: Dino: on an iPhone a right swipe on the picture leaves the book ([slice](slices/741-dino-ios-right-swipe-on-the-picture-leaves-the-book.md))
-- [session] The open book (unfolded fold-out) flow does not run there.
 - [owner] A real iPhone: a right swipe turns back, and the left edge swipe still leaves.
+- [owner] The open book on a real fold-out iPhone: a right swipe turns back a page and stays in the book; the simulator only forces the layout.
 
 ### Slice 701: Dino: onboarding redesign (part D) ([slice](slices/701-dino-onboarding-redesign.md))
 - [session] iPad: the tour's look against the `pad_T*` boards (iOS simulator with an iPad device).

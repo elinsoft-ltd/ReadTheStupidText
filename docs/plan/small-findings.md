@@ -4,6 +4,15 @@ Findings the reviewers marked small and nobody promoted, moved here from each me
 
 All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/750-dino-feedback-loop-2026-12-24-leftovers.md`, item A5): 8 were already fixed and deleted, 388 are in its parts B to U. Lines held by Slice 704 part A, 719 or 746 stay in those slices' files. A new section goes below, newest first.
 
+### Slice 741: Dino: on an iPhone a right swipe on the picture leaves the book
+
+- .maestro/dino/ios-open-book-swipe-back.yaml:15 the `expect-log` markers match the whole run's log, so they pass if only one right swipe reached the surface (reviews/s741-2-medium.md #3)
+- .maestro/dino/ios-open-book-swipe-back.yaml:36 the import guard can run before the Gingerbread Man tile is drawn and import without need (reviews/s741-b3-medium.md #1)
+- .maestro/dino/ios-open-book-swipe-back.yaml:38 the conditional import has no `expect-log` line or `stopApp: false`, so a failing import shows only as a timeout (reviews/s741-b3-medium.md #2)
+- .maestro/dino/ios-picture-swipe-back.yaml:4 the flow has only a "run it alone" comment, not the guarded import (reviews/s741-b3-medium.md #3)
+- .maestro/dino/ios-open-book-swipe-back.yaml:199 the words-only asserts depend on the iPad's layout and the header names no device; a layout change could fail a correct app (reviews/s741-3-medium.md #2)
+- tests/Dino/DinoReader.Tests/SwipeBackHoldsTests.cs:128 the source-text tests can pass with the call commented out, and nothing tests the iOS `Sync` itself beyond the shared helpers (reviews/s741-medium.md #1, reviews/s741-high.md #3)
+
 ### Slice 757: Dino: the paired (Duo) setup and tour match the boards
 
 - src/Dino/DinoReader.App/OnboardingShell.Edges.cs:8 `_bottomKept` keeps strong references to layouts that left the pane's tree while paired, released only on unpair (reviews/s757-medium.md #2)

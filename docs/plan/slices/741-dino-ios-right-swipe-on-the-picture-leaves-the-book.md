@@ -2,9 +2,7 @@
 
 **Product:** Dino
 
-*Plan cleanup 2026-12-26 kept this open for item 3's open book; that check has since passed (PR #2624). The `[owner]` real iPhone checks are listed under Not yet verified and do not hold the slice.*
-
-*Built, the fix merged as PR #2551 (a92969d31, 2026-12-25); the open book is checked on the iPad simulator (PR #2624); a real iPhone is not checked.*
+*Built: the fix merged as PR #2551 (a92969d31, 2026-12-25), the open-book simulator flow as PR #2624 (4e2fdf2aa, 2026-12-27); a real iPhone is not checked. The `[owner]` real iPhone checks are listed under Not yet verified and do not hold the slice.*
 
 **Untried:** none
 
@@ -106,8 +104,4 @@ iOS 26's swipe-back-anywhere gesture of the navigation stack (`InteractiveConten
 
 #### Small review findings (not fixed)
 
-- .maestro/dino/ios-open-book-swipe-back.yaml:15 the `expect-log` markers match the whole run's log, so they pass if only one right swipe reached the surface (reviews/s741-2-medium.md #3)
-- .maestro/dino/ios-open-book-swipe-back.yaml:36 the import guard can run before the Gingerbread Man tile is drawn and import without need (reviews/s741-b3-medium.md #1)
-- .maestro/dino/ios-open-book-swipe-back.yaml:38 the conditional import has no `expect-log` line or `stopApp: false`, so a failing import shows only as a timeout (reviews/s741-b3-medium.md #2)
-- .maestro/dino/ios-picture-swipe-back.yaml:4 the flow has only a "run it alone" comment, not the guarded import (reviews/s741-b3-medium.md #3)
-- .maestro/dino/ios-open-book-swipe-back.yaml:199 the words-only asserts depend on the iPad's layout and the header names no device; a layout change could fail a correct app (reviews/s741-3-medium.md #2)
+- 6 lines, moved to docs/plan/small-findings.md

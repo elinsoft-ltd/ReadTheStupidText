@@ -526,6 +526,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 752 | A device flow never runs on a build that is not the one under test | built, merged #2644 (a95844e7f, 2026-12-27); tools only, in use on any checkout with the commit; open check in unverified.md | #2644 | | [752](../slices/752-device-runners-check-the-build-under-test.md) |
 | 754 | Dino: the shop always shows the books, the prices and a way to buy | built: all five parts merged (D as b6c211155, E as 97c098af1, 2026-12-27); D and E are not released (release-dino has not run since they merged; last successful run 52045640855, at bda85cff); B and C are in dino-v1.150.9 (TestFlight, Play internal, Microsoft Store submitted; Play alpha refused as already in review; App Store and Play production not submitted); Watch lines for A and E in plan.md | #2594, #2599, #2600, #2621, #2622 | | [754](../slices/754-dino-shop-always-shows-books-prices-and-buy.md) |
 | 757 | Dino: the paired (Duo) setup and tour match the boards | built, merged #2641 (6df818d6a, 2026-12-27); not released (release-dino has not run since it merged); iOS after the last fix and Windows not checked, in unverified.md | #2641 | | [757](../slices/757-dino-duo-setup-and-tour-match-the-boards.md) |
+| 741 | Dino: on an iPhone a right swipe on the picture leaves the book | built | #2551, #2624 | | [741](../slices/741-dino-ios-right-swipe-on-the-picture-leaves-the-book.md) |
 
 ## Shared
 
