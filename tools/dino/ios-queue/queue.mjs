@@ -13,7 +13,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writ
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { isNoRunner, splitJobs } from '../../../.github/scripts/rerun-no-runner.mjs';
+import { hasOutsideCause, isNoRunner, splitJobs } from '../../../.github/scripts/rerun-no-runner.mjs';
 import { isEntryPoint } from '../music/music-lib.mjs';
 
 export const WORKFLOW = 'dinoreader-ios-sim.yml';
@@ -35,6 +35,8 @@ const RERUN_GRACE_MS = 10 * MINUTE; // rerun-no-runner.yml needs this long at mo
 const MAX_ATTEMPTS = 4; // rerun-no-runner.yml: run_attempt < 4
 const GH_TRIES = 10;
 const LOG_TRIES = 3;
+const LOG_GIVE_UP_RUNS = 3; // `run`s that read the same finished run and could not get its log; then the entries go back to waiting
+const RUN_GONE = /HTTP 404|could not find any workflow run/i;
 const LOCATE_TRIES = 3;
 const LOCATE_PAUSE_MS = 5 * SECOND;
 const CLOCK_SKEW_MS = MINUTE;
@@ -57,6 +59,12 @@ export const PLACE = { own: 'own', first: 'first', any: 'any', last: 'last' };
 export class QueueError extends Error {}
 /** Another `run` took this one's batch over (this process slept for more than OWNER_STALE_MS). */
 class LostBatchError extends QueueError {}
+/** The batch's run was deleted on GitHub: it can never be read. */
+class RunGoneError extends QueueError {}
+/** The run read again is another attempt (or other jobs) than the one whose log failed: it has to be judged afresh. */
+class RunMovedError extends QueueError {}
+/** The log of a finished run could not be read in LOG_GIVE_UP_RUNS runs. */
+class LogLostError extends QueueError {}
 
 // ---------------------------------------------------------------- the queue file
 
@@ -195,7 +203,7 @@ const PLACE_BY_STEM = {
     'ios-layout-walk': PLACE.last, // the workflow prints layout-trace.log after the last flow, and every launch empties it
     'ios-shelf-fit': PLACE.last, // the same for shelf-fit.log
 };
-const OWN_RUN_HEADER = /^#.*(flow list of one|run it alone)/im;
+const OWN_RUN_HEADER = /^#.*(flow list of one|run it alone|one store flow per iOS run)/im;
 const FIRST_HEADER = /^#.*(must run first|runs first (in a batch|on a fresh simulator))/im;
 
 export function placeOf(flow, text) {
@@ -256,7 +264,10 @@ export function parseLog(log) {
 
 const badSteps = (run) => run.jobs.flatMap((job) => job.steps ?? []).filter((step) => BAD_CONCLUSIONS.has(step.conclusion)).map((step) => step.name);
 
-const failedCodeStep = (run) => run.jobs.flatMap((job) => job.steps ?? []).find((step) => CODE_STEPS.has(step.name) && step.conclusion === 'failure')?.name ?? null;
+// A job whose `Outside cause` step ran failed for a cause outside our code (a download or service): the batch's code is not to blame.
+const hasOutsideFailure = (run) => run.jobs.some((job) => hasOutsideCause({ ...job, steps: job.steps ?? [] }));
+
+const failedCodeStep = (run) => hasOutsideFailure(run) ? null : run.jobs.flatMap((job) => job.steps ?? []).find((step) => CODE_STEPS.has(step.name) && step.conclusion === 'failure')?.name ?? null;
 
 /** What went wrong in the run that no single flow explains, or null. */
 function runProblem(run, { flows, crashed }, blamed) {
@@ -270,7 +281,8 @@ function runProblem(run, { flows, crashed }, blamed) {
 function noAnswerReason(run) {
     if (run.jobs.some((job) => isNoRunner({ conclusion: job.conclusion, steps: job.steps ?? [] }))) return 'no Mac took the job';
     const steps = badSteps(run);
-    return steps.length > 0 ? `it stopped at "${steps[0]}"` : `it ended as "${run.conclusion}"`;
+    if (steps.length > 0) return `it stopped at "${steps[0]}"${hasOutsideFailure(run) ? ' for a cause outside our code' : ''}`;
+    return `it ended as "${run.conclusion}"`;
 }
 
 /** Per flow of the batch: `{ result, detail, problem }`, or `{ noAnswer }` when the run printed no line for it (never a PASS). */
@@ -462,12 +474,25 @@ function leaveOut(deps, batch, tried, matches, { reason, again = false, gone = f
     });
 }
 
+/** The branch's entries that did not fit in this batch go no further in this `run` either: the next batch would merge the same broken branch again. */
+function keepBranchOut(deps, name, reason, tried) {
+    deps.store.update((queue) => {
+        for (const entry of queue.entries.filter((one) => one.branch === name && one.state === STATE.waiting && !tried.has(one.id))) {
+            tried.add(entry.id);
+            entry.note = reason;
+            deps.log(`left out: ${describe(entry)}: ${reason}`);
+        }
+    });
+}
+
 function mergeAll(deps, batch, tried, branches, worktree, trunkSha) {
     const merged = [];
     for (const branch of branches) {
         const failure = mergeOne(deps.git, worktree, branch, trunkSha, merged.map((one) => one.name));
-        if (failure) leaveOut(deps, batch, tried, (entry) => entry.branch === branch.name, failure);
-        else merged.push({ name: branch.name, sha: branch.sha });
+        if (failure) {
+            leaveOut(deps, batch, tried, (entry) => entry.branch === branch.name, failure);
+            if (!failure.again) keepBranchOut(deps, branch.name, failure.reason, tried);
+        } else merged.push({ name: branch.name, sha: branch.sha });
     }
     return merged;
 }
@@ -496,19 +521,22 @@ function prepareCode(deps, batch, tried) {
         leaveOut(deps, batch, tried, (entry) => entry.branch === name, { reason: `${name} is no longer on origin and was never merged`, gone: true });
     }
     const toMerge = resolved.filter((branch) => !branch.gone && !branch.merged);
-    if (toMerge.length === 0) return { ref: TRUNK, sha: trunkSha, branches: [] };
+    if (toMerge.length === 0) return { ref: TRUNK, sha: trunkSha, trunkSha, branches: [] };
     const worktree = makeWorktree(deps, batch, trunkSha);
     const branches = mergeAll(deps, batch, tried, toMerge, worktree, trunkSha);
-    if (branches.length === 0) return { ref: TRUNK, sha: trunkSha, branches };
-    return { ref: null, worktree, sha: git(['rev-parse', 'HEAD'], worktree).trim(), branches };
+    if (branches.length === 0) return { ref: TRUNK, sha: trunkSha, trunkSha, branches };
+    return { ref: null, worktree, trunkSha, sha: git(['rev-parse', 'HEAD'], worktree).trim(), branches };
 }
 
 /** Leaves out flows the batch's code does not hold (the workflow would refuse the whole list), then keeps the flows that are left. */
 function keepExistingFlows(deps, batch, tried, code) {
     for (const flow of batch.flows) {
         if (gitSays(deps.git, ['cat-file', '-e', `${code.sha}:${flow}`])) continue;
-        // With no branch merged in the code is main, so the flow was deleted and waiting would not bring it back.
-        leaveOut(deps, batch, tried, (entry) => entry.flow === flow, { reason: `${flow} is not in the code of this batch`, gone: code.ref === TRUNK });
+        // An entry with no branch asks for main's flow: when main (with or without merged branches) has lost it, waiting would not bring it back. An entry with a branch waits for its branch.
+        const reason = `${flow} is not in the code of this batch`;
+        const gone = !gitSays(deps.git, ['cat-file', '-e', `${code.trunkSha}:${flow}`]);
+        leaveOut(deps, batch, tried, (entry) => entry.flow === flow && !entry.branch, { reason, gone });
+        leaveOut(deps, batch, tried, (entry) => entry.flow === flow && Boolean(entry.branch), { reason, gone: code.ref === TRUNK && gone });
     }
     return updateBatch(deps, batch, (queue, live) => {
         const flows = new Set(batchEntries(queue, batch).map((entry) => entry.flow));
@@ -518,26 +546,47 @@ function keepExistingFlows(deps, batch, tried, code) {
     });
 }
 
-function removeLeftover({ git }, { worktree, branch }) {
-    const allow = (pattern, args) => {
+/** Runs a git command that may fail only with a message that says the thing is already gone. */
+function allowGone({ git }, pattern, args) {
+    try {
+        git(args);
+    } catch (error) {
+        if (!pattern.test(`${error.stderr ?? ''}${error.message}`)) throw error;
+    }
+}
+
+/**
+ * Removes the worktree and the throwaway branch, each on its own: a file held open in the worktree must not keep the branch on origin.
+ * A worktree locked by a killed `git worktree add` needs the force twice. Returns the first failure, or null.
+ */
+function removeLeftover(deps, leftover) {
+    let failure = null;
+    try {
+        allowGone(deps, /is not a working tree/, ['worktree', 'remove', '--force', '--force', leftover.worktree]);
+        allowGone(deps, /./, ['worktree', 'prune']);
+    } catch (error) {
+        failure = error;
+    }
+    if (leftover.branch) {
         try {
-            git(args);
+            allowGone(deps, /remote ref does not exist/, ['push', 'origin', '--delete', `refs/heads/${leftover.branch}`]);
+            deps.store.update((queue) => { for (const one of queue.leftovers.filter((other) => other.id === leftover.id)) one.branch = null; });
+            leftover.branch = null;
         } catch (error) {
-            if (!pattern.test(`${error.stderr ?? ''}${error.message}`)) throw error;
+            failure ??= error;
         }
-    };
-    allow(/is not a working tree/, ['worktree', 'remove', '--force', worktree]);
-    if (branch) allow(/remote ref does not exist/, ['push', 'origin', '--delete', `refs/heads/${branch}`]);
+    }
+    return failure;
 }
 
 /** Removes throwaway branches and worktrees; what cannot be removed stays written down for the next run. */
 function cleanUp(deps, leftovers) {
     for (const leftover of leftovers) {
-        try {
-            removeLeftover(deps, leftover);
+        const failure = removeLeftover(deps, leftover);
+        if (failure) {
+            deps.log(`could not remove ${leftover.branch ?? leftover.worktree} yet (${gitError(failure)}); the next run tries again`);
+        } else {
             deps.store.update((queue) => { queue.leftovers = queue.leftovers.filter((one) => one.id !== leftover.id); });
-        } catch (error) {
-            deps.log(`could not remove ${leftover.branch ?? leftover.worktree} yet (${gitError(error)}); the next run tries again`);
         }
     }
 }
@@ -559,6 +608,7 @@ async function readGh(deps, args) {
         try {
             return deps.gh(args);
         } catch (error) {
+            if (args[0] === 'run' && args[1] === 'view' && RUN_GONE.test(`${error.stderr ?? ''}${error.message}`)) throw new RunGoneError(`run ${args[2]} no longer exists on GitHub (${gitError(error)})`);
             if (left <= 1) throw new QueueError(`gh ${args.slice(0, 3).join(' ')} failed ${GH_TRIES} times: ${gitError(error)}`);
             await deps.sleep(POLL_MS);
         }
@@ -574,8 +624,11 @@ function gotNoMac(run) {
     return noRunner.length > 0 && others.length === 0;
 }
 
-/** The log of a finished run; empty when no Mac ever took the job (there is none) and the run is still over. Any other log that cannot be read throws, so the batch is kept and the next `run` reads the same run. */
-async function readLog(deps, run) {
+/**
+ * The log of a finished run; empty when no Mac ever took the job (there is none) and the run is still over. Any other log that cannot be read throws,
+ * so the batch is kept and the next `run` reads the same run; after LOG_GIVE_UP_RUNS of those the entries go back to waiting (LogLostError).
+ */
+async function readLog(deps, batch, run) {
     let failure = '';
     for (let left = LOG_TRIES; left > 0; left -= 1) {
         try {
@@ -586,13 +639,24 @@ async function readLog(deps, run) {
             await deps.sleep(POLL_MS);
         }
     }
-    if (gotNoMac(run) && (await readRun(deps, run.databaseId)).status === 'completed') return '';
-    throw new QueueError(`run ${run.databaseId}: its log could not be read (${failure}); the next \`run\` reads it`);
+    if (gotNoMac(run)) {
+        const again = await readRun(deps, run.databaseId);
+        if (again.status === 'completed') {
+            if (again.attempt === run.attempt && jobsKey(again) === jobsKey(run)) return '';
+            throw new RunMovedError(`run ${run.databaseId}: another attempt finished while its log was read`);
+        }
+    }
+    const failures = updateBatch(deps, batch, (_, live) => { live.logFailures = (live.logFailures ?? 0) + 1; return live.logFailures; });
+    const message = `run ${run.databaseId}: its log could not be read (${failure}); the next \`run\` reads it`;
+    if (failures >= LOG_GIVE_UP_RUNS) throw new LogLostError(`run ${run.databaseId} finished, but its log could not be read in ${failures} runs (${failure})`);
+    throw new QueueError(message);
 }
 
+const jobsKey = (run) => run.jobs.map((job) => `${job.conclusion}:${(job.steps ?? []).length}`).join(',');
+
 /** GitHub had no free Mac and rerun-no-runner.yml starts the next attempt within minutes; while GitHub creates it, no job is listed. */
-const mayBeRerun = (run) => run.conclusion === 'failure' && run.attempt < MAX_ATTEMPTS
-    && (run.jobs.length === 0 || run.jobs.some((job) => isNoRunner({ conclusion: job.conclusion, steps: job.steps ?? [] })));
+const mayBeRerun = (run) => run.conclusion === 'failure'
+    && (run.jobs.length === 0 || run.attempt < MAX_ATTEMPTS && run.jobs.some((job) => isNoRunner({ conclusion: job.conclusion, steps: job.steps ?? [] })));
 
 /** Waits until a run is over, its automatic reruns included. `beat` runs at every look. */
 async function waitForRun(deps, runId, beat) {
@@ -614,8 +678,11 @@ async function waitForRun(deps, runId, beat) {
     }
 }
 
-/** This batch's run when its id was not written down: a throwaway branch has only that run; on main no run can be told apart, so those are only waited for. */
-async function locateRun(deps, batch) {
+/**
+ * This batch's run when its id was not written down: a throwaway branch has only that run. On main the queue's lock lets only one batch of the queue run, so when
+ * `gh workflow run` itself succeeded (`dispatched`) the first run started after it is this one; when it failed or the session died, those runs are only waited for.
+ */
+async function locateRun(deps, batch, dispatched = false) {
     const since = Date.parse(batch.dispatchedAt) - CLOCK_SKEW_MS;
     const args = ['run', 'list', '--workflow', WORKFLOW, '--branch', batch.ref, '--event', 'workflow_dispatch', '--json', 'databaseId,createdAt'];
     let runs = [];
@@ -624,6 +691,10 @@ async function locateRun(deps, batch) {
         runs = JSON.parse(await readGh(deps, args)).filter((run) => Date.parse(run.createdAt) >= since);
     }
     if (batch.ref !== TRUNK) return runs[0]?.databaseId ?? null;
+    if (dispatched && runs.length > 0) {
+        const own = [...runs].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+        return (own.find((run) => Date.parse(run.createdAt) >= Date.parse(batch.dispatchedAt)) ?? own[0]).databaseId;
+    }
     for (const run of runs) await waitForRun(deps, run.databaseId, () => updateBatch(deps, batch, () => {}));
     return null;
 }
@@ -638,7 +709,7 @@ async function dispatch(deps, batch) {
     } catch (error) {
         failure = gitError(error);
     }
-    const runId = Number(/\/actions\/runs\/(\d+)/.exec(output)?.[1]) || await locateRun(deps, batch);
+    const runId = Number(/\/actions\/runs\/(\d+)/.exec(output)?.[1]) || await locateRun(deps, batch, failure === null);
     if (!runId) {
         updateBatch(deps, batch, (_, live) => { live.dispatchedAt = null; });
         throw new QueueError(`the run could not be started: ${failure ?? 'gh printed no run address'}`);
@@ -669,10 +740,12 @@ function settle(deps, batch, tried, run, log) {
     });
 }
 
-/** Ends a batch that has no run of its own: its entries go back to waiting. */
-function giveUp(deps, batch) {
+/** Ends a batch that has no run of its own, or none that can be read: its entries go back to waiting (and stay out of this `run`). */
+function giveUp(deps, batch, tried = new Set(), note = null) {
     updateBatch(deps, batch, (queue) => {
-        putBack(batchEntries(queue, batch), null);
+        const entries = batchEntries(queue, batch);
+        putBack(entries, note);
+        for (const entry of entries) tried.add(entry.id);
         queue.batch = null;
     });
 }
@@ -699,14 +772,33 @@ async function recoverBatch(deps, batch) {
     return true;
 }
 
+/** The finished run of the batch and its log; looks again when the log read showed that another attempt had finished meanwhile. */
+async function finishedRun(deps, batch) {
+    for (let round = 0; round <= MAX_ATTEMPTS; round += 1) {
+        const run = await waitForRun(deps, batch.runId, () => updateBatch(deps, batch, () => {}));
+        try {
+            return { run, log: await readLog(deps, batch, run) };
+        } catch (error) {
+            if (!(error instanceof RunMovedError)) throw error;
+            deps.log(error.message);
+        }
+    }
+    throw new QueueError(`run ${batch.runId} kept changing while its log was read; the next \`run\` reads it`);
+}
+
 async function workBatch(deps, { batch, isNew }, tried) {
     try {
         cleanUp(deps, otherLeftovers(deps, batch));
         const hasRun = isNew ? await startBatch(deps, batch, tried) : await recoverBatch(deps, batch);
         if (!hasRun) return giveUp(deps, batch);
-        const run = await waitForRun(deps, batch.runId, () => updateBatch(deps, batch, () => {}));
-        settle(deps, batch, tried, run, await readLog(deps, run));
+        const { run, log } = await finishedRun(deps, batch);
+        settle(deps, batch, tried, run, log);
     } catch (error) {
+        if (error instanceof RunGoneError || error instanceof LogLostError) {
+            deps.log(error.message);
+            giveUp(deps, batch, tried, error.message);
+            return;
+        }
         if (!(error instanceof LostBatchError)) stopBatch(deps, `the last try stopped: ${gitError(error)}`);
         throw error;
     } finally {
@@ -749,7 +841,7 @@ export async function runQueue(deps, ids = []) {
     if (unknown.length > 0) throw new QueueError(`no such entry in the queue: ${unknown.map((id) => `#${id}`).join(', ')}`);
     const open = known.filter(isOpen);
     const needsRun = ids.length === 0 || open.some((entry) => ids.includes(entry.id));
-    const mine = new Set(needsRun ? open.map((entry) => entry.id) : []);
+    const mine = new Set(needsRun ? open.filter((entry) => ids.length === 0 || ids.includes(entry.id)).map((entry) => entry.id) : []);
     const asked = ids.length === 0 ? mine : new Set(ids);
     const tried = new Set();
     let waitingFor = null;

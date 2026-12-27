@@ -30,3 +30,9 @@ test('a range over new year asks the bill for both months', () => {
     readUsage({ from: '2026-12-31', to: '2027-01-01' }, (args) => { asked.push(args[1].split('?')[1]); return '{"usageItems":[]}'; });
     assert.deepEqual(asked, ['year=2026&month=12', 'year=2027&month=1']);
 });
+
+test('a --to of today or later is refused: an unfinished day would count as a whole one', () => {
+    const now = Date.parse('2026-12-23T19:00:00Z');
+    assert.deepEqual(readRange({ to: '2026-12-22' }, now), { from: '2026-12-09', to: '2026-12-22' });
+    for (const to of ['2026-12-23', '2026-12-27']) assert.throws(() => readRange({ from: '2026-12-09', to }, now), /not a finished day.*latest is 2026-12-22/);
+});
