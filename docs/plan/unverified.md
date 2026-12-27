@@ -38,6 +38,13 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 754: Dino: the shop always shows books, prices and Buy (part E) ([slice](slices/754-dino-shop-always-shows-books-prices-and-buy.md))
+- [phone] `store_offer` as `not_sold` or `loading`, and `store_list` as `none`: never seen on a device (unit tests only).
+
+### Slice 754: Dino: the shop always shows books, prices and Buy (part D) ([slice](slices/754-dino-shop-always-shows-books-prices-and-buy.md))
+- [session] iPhone: "Purchases are turned off on this device" has unit tests only, never seen on a device.
+- [session] Windows: no run of the part D or E states is recorded; the Release package build passed before the part D review.
+
 ### Slice 756: Dino: usage counts say which campaign an install came from (part A) ([slice](slices/756-dino-install-campaign.md))
 - [phone] **(after release)** The text from a real campaign link, which needs the public Play version: install once from `https://go.elinsoft.co.uk/play/test-install-en-2701` on a phone that has never had the app; Ninjalog shows that campaign on `install_source` and on a later `book_opened`.
 - [session] **(after release)** What a Google ad and a Facebook ad send: it can only be read from a real ad, on the first day of the ad test in the private marketing repo (read `install_source` in Ninjalog).
