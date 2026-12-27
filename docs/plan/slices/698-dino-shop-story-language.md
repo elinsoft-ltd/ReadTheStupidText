@@ -1,7 +1,7 @@
 ### Slice 698 — The shop shows book titles, texts and previews in the story language
 **Product:** Dino
 
-*In progress: part A merged as PR #2529 (a531bd5c7) and its follow-up 698a2 as PR #2545 (440f0d7bd), 2026-12-25; part B merged as PR #2563 (2767db398), B5's last tests merged as PR #2623 (5e9e0d9ab, 2026-12-26), released by the pipeline that day (batched release at 4db4d79f0), in GitHub releases from dino-v1.150.4, not yet served by the App Store; part C (C1-C5) built, reviewed and run on the Android emulator 2026-12-27 in PR #2677, not merged.*
+*Built: part A merged as PR #2529 (a531bd5c7) and its follow-up 698a2 as PR #2545 (440f0d7bd), 2026-12-25; part B merged as PR #2563 (2767db398), B5's last tests merged as PR #2623 (5e9e0d9ab, 2026-12-26), released by the pipeline that day (batched release at 4db4d79f0), in GitHub releases from dino-v1.150.4, not yet served by the App Store; part C (C1-C5) merged as PR #2677 (308240914, 2026-12-27), built, reviewed and run on the Android emulator that day; open checks in unverified.md.*
 
 *2026-12-27 plan-cleanup check (newest): keep open, only C1-C5 left. Read on origin/main c7438ef5a: `StoreLayout.DuoPreviewWords` is still 21 (`Core/StoreLayout.cs:303`), so part C is not built; no open PR or `698c` branch claims it; PR #2622 merged 2026-12-27 03:40 UTC, so the file clash in the note below is over and the picker no longer leaves 698c out (the slices behind it in the order are listed "behind slice 698c"); tags hold part B up to dino-v1.150.11 and the App Store lookup serves 1.149.1 (Play not read); the design copy check passes.*
 
@@ -208,23 +208,7 @@ Fold rules change only in Core (`FoldLayout`, `StoreLayout`), with their tests (
 - review read: `reviews/rtst-698c-final-medium.md` findings 1/1 "Reopening the just-closed book keeps the right screen scrolled down."
 
 #### Small review findings (not fixed)
-- 31 lines (parts A and B), moved to docs/plan/small-findings.md
-- src/Dino/DinoReader.App/GalleryPage.xaml.cs:1113 `LogShelfPanes` is over the 30-line method limit, Debug only (reviews/rtst-698c-shelf-high.md #3)
-- src/Dino/DinoReader.App/Tour/GalleryPage.TourWide.cs:41 `PadTourTiles` pads the Duo shelf outside the tour but logs `[Tour] shelf gap=` (reviews/rtst-698c-shelf-high.md #4)
-- src/Dino/DinoReader.App/Store/StorePage.AllBooks.cs:114 the All books first row is not rebuilt when only the two-pane width changes (reviews/rtst-698c-shelf-high.md #5)
-- src/Dino/DinoReader.App/GalleryPage.xaml.cs:2723 the `ApplyTwoPaneBar` comment does not name the book page among the places that hide the bar (reviews/rtst-698c-shelf-high.md #6)
-- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:50 "See all" from a book opened from All books keeps the grid's old scroll position (reviews/rtst-698c-duofix-medium.md #2)
-- src/Dino/DinoReader.App/Store/StoreCardView.cs:121 All books cards on the Duo keep the big pill, "On your shelf" can wrap (reviews/rtst-698c-device-medium.md #1)
-- src/Dino/DinoReader.App/Store/StorePage.Shape.cs:28 a retry after folding back compares equal sizes and skips the rebuild (reviews/rtst-698c-device-medium.md #2)
-- src/Dino/DinoReader.App/StorePage.xaml.cs:1930 the `[StoreDuo]` log line is not rewritten when a notice goes away (reviews/rtst-698c-device-medium.md #3)
-- src/Dino/DinoReader.App/Store/StorePage.Panes.cs:453 `LogDuoPage` is over 30 lines (reviews/rtst-698c-device-medium.md #4)
-- src/Dino/DinoReader.App/StorePage.xaml.cs:1493 the home's title, badge and language button stay reachable by a screen reader under a book page (reviews/rtst-698c-covered-medium.md #1)
-- src/Dino/DinoReader.Core/StorePaneState.cs:62 the two-pane member sheet hides the visible left page from screen readers (reviews/rtst-698c-covered-medium.md #2)
-- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:114 the same book reopened after closing keeps the right screen scrolled (reviews/rtst-698c-scroll-medium.md #1)
-- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:138 the comment names a case no longer possible (reviews/rtst-698c-scroll-medium.md #2)
-- src/Dino/DinoReader.App/Reading/ReadingScreenLayout.cs:283 the Duo switch row's height is not recomputed when `SettlePreviewLanguage` places the switch on its own (reviews/rtst-698c-high.md #3)
-- src/Dino/DinoReader.App/Reading/ReadingScreenLayout.cs:45 the empty header column leaves an 8 dp gap before the Duo preview title (reviews/rtst-698c-high.md #4)
-- src/Dino/DinoReader.App/StorePage.xaml:316 `AllBooksLeft` cannot scroll, so many chips can push the first covers off screen (reviews/rtst-698c-high.md #7)
+- 47 lines (31 from parts A and B, 16 from part C), moved to docs/plan/small-findings.md
 
 #### For CLAUDE.md (lifted 2026-12-25)
 - `src/Dino/DinoReader.App/CLAUDE.md`, the "Story languages" line: the store's book content (titles, credits, "about this book") follows `StoryLanguages.ShopContentLanguage()`; only its app text stays in `MyLanguage` (this replaces "the store ... never `StoryLanguages.Pick()`" for book content). (Slice 698: docs/plan/slices/698-dino-shop-story-language.md)
