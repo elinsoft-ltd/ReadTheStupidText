@@ -1,7 +1,9 @@
 ### Slice 736 — Dino: store phone pictures with captions that fit, saying 22 languages, Hindi included
 **Product:** Dino
 
-*Built 2026-12-26 (PR #2628; pictures in `elinsoft-ltd/dino-marketing`, [PR 27](https://github.com/elinsoft-ltd/dino-marketing/pull/27)); not uploaded to any store.*
+*Plan-cleanup check 2026-12-26 (21:34 run): verdict **close**, all five work items and three checks done. Read: PR #2628 and dino-marketing PR 27 MERGED; marketing `main` holds 22 `phone-captioned` folders (`hi` among them) with 7 pictures each; shot 4 opened in `phone-captioned/hi` and in English `iphone-6.9-captioned` and `ipad-13-captioned` says 22; PR 8 is still OPEN and CONFLICTING (re-render is recorded in Slice 504); the two iPhone Duo captioned sets hold 21 languages, no `hi` (listed for Slice 732).*
+
+*Built 2026-12-26, merged as PR #2628 (307dd3b17); pictures in `elinsoft-ltd/dino-marketing`, [PR 27](https://github.com/elinsoft-ltd/dino-marketing/pull/27); changes nothing in the app; not uploaded to any store.*
 
 **Untried:** none
 
@@ -78,14 +80,4 @@ Medium review of `36f576deb..f6de921af`: 0 important, 1 small.
 
 #### Small review findings (not fixed)
 
-- tools/emulator/store-captions.ps1:274 a Japanese or Chinese caption may be broken between two Latin letters or digits (reviews/s736-high.md #2)
-- tools/emulator/store-captions.ps1:268 the break loop can cut a surrogate pair in Japanese or Chinese (reviews/s736-high.md #3)
-- tools/emulator/store-captions.ps1:309 `MeasureString` padding makes lines break or shrink a little early (reviews/s736-high.md #4)
-- tools/emulator/store-captions.ps1:259 an explicit break skips the Japanese and Chinese line rules, and a lone `\r` is not split (reviews/s736-high.md #6)
-- tools/emulator/store-captions.ps1:303 a Vazirmatn caption block sits about 6 px lower than centred (reviews/s736-medium.md #1)
-- tools/emulator/store-captions.ps1:297 the comment still says a line's height is ascent plus descent, and the line 41 comment has a leftover (reviews/s736-medium.md #2)
-- tools/emulator/store-captions.ps1:41 the 1.15 line-pitch floor applies to every font, tall stacked marks included (reviews/s736-medium.md #3)
-- tools/emulator/store-captions.ps1:278 any punctuation, a middle dot or a version dot included, counts as a clause end in Japanese and Chinese (reviews/s736-b3-medium.md #1)
-- tools/emulator/store-captions.ps1:279 a punctuation-ending pair wins however uneven it is (reviews/s736-b3-medium.md #2)
-- tools/emulator/test-store-captions.ps1:123 three paths of the Japanese and Chinese punctuation preference have no test (reviews/s736-b3-medium.md #3)
-- tools/emulator/store-captions.ps1:281 a sentence-end break has no minimum first-line length, so a short opening word can stand alone (reviews/s736-b4-medium.md #1)
+- 11 lines, moved to docs/plan/small-findings.md.

@@ -1,6 +1,8 @@
 ### Slice 704 — Dino: the small review findings left open since Slice 664
 **Product:** Dino
 
+*Cleanup check 2026-12-26 (second check, origin/main 307dd3b17): keep open; only part A (A1-A6) is left, with no branch or PR claiming it and no waits line. The picker holds it only because it shares `GalleryPage.xaml.cs` with open PR #2622. Part A's lines were not re-judged one by one. Since the check below: part C merged (#2616), iPhone run 51998951048 passed `ios-notify-ask-unlock` and failed `ios-preview-language` (see "Not yet verified (part C)"), and the publish run 52000218050 ran the part B inside-picture check. The Turkish tab label (E4) is fixed on `main`.*
+
 *Cleanup check 2026-12-25 (origin/main 0af775356): keep open; only parts A and C are left, with no open PR claiming them. B (#2375), D (#2533) and E (#2547, from `feat/s704e-2`) are merged. The `feat/s704e` and draft PR #2380 mentioned below are history: #2380 is closed. The picker could not read part A's waits line, now fixed; it holds 704c only for its place in the order (behind 733g). The code and flows named by A and C are still on `main`, but the lines were not re-judged one by one; flows changed since the reviews (`lock-store.yaml` and `ios-preview-language.yaml` by 701a, `ios-notify-ask-unlock.yaml` by 701c, the Store settings flow by 703c), so line numbers have moved and some lines may no longer apply.*
 
 *Cleanup check 2026-12-23 (origin/main f79253957): keep open, parked (the park stands). Both saved branches exist on origin (`feat/s704b` e2268408f, PR #2375 closed unmerged; `feat/s704e` 95bc2b757, draft PR #2380 open). `feat/s704b` now conflicts with `main` in `publish-store-books.mjs` and its test, so merge `main` into it before its test rerun; its ticks for B1-B3 are only on that branch. `feat/s704e` merges cleanly and also changes `CornerTabs.cs` (not in Touches). The waits of parts A and D are met; D2 is closed. No other open line was rechecked one by one.*
@@ -123,7 +125,7 @@
 - `.github/scripts/publish-store-books.test.mjs:563` neither `test-map.json` nor `release-scripts.yml` runs the B3 test when `privacy.html` changes; the same gap as 704b-high.md #4 (reviews/704b-check.md #1)
 
 #### Not yet verified
-- [cloud] The publish script's inside-picture check has not run against the live store; it runs in the next store publishing run.
+- [cloud] The publish script's inside-picture check has not run against the live store; it runs in the next store publishing run. Settled 2026-12-26: store publish run 52000218050 (`dino-store.yml`, main 4db4d79f0, which holds #2375) succeeded, with no inside-picture warning found in its log.
 - [chrome] The privacy page wording is live only after the next site deploy. Settled 2026-12-25: `curl -sL https://elinsoft.co.uk/dino/privacy` shows the reworded sentence.
 
 **C. Scripted device checks**
@@ -194,6 +196,7 @@ Device result, iPhone simulator (2026-12-26, run 51968354618, 59e3087a0): `lock-
 
 #### Not yet verified (part C)
 - [cloud] iPhone simulator: the third unlock in `ios-notify-ask-unlock.yaml` and the `Pause` asserts in `ios-preview-language.yaml`. Two runs never reached these steps: 51954399819 (d81543a41) failed earlier in both flows, cause not proven; in 51968354618 (59e3087a0) the simulator's iOS runtime was gone before either flow ran a step. No app crash report in either run. Queued again as #60 and #61 (`node tools/dino/ios-queue/queue.mjs status` shows the answer; after the merge they run on `main`).
+  - Checked 2026-12-26, run 51998951048 (main 4f015fd8d): #60 `ios-notify-ask-unlock` PASS (334 s), so the third unlock is verified. #61 `ios-preview-language` FAIL (334 s) in `helpers/open-store-book.yaml`: "Three Little Pigs" was not found in All books scrolling down or back up, so the `Pause` asserts have still not run. Cause not proven; no crash report. The flow fault is not part C's own work and moved to *Outstanding work*.
 - [cloud] The iOS marker step failing on a forbidden line: the matcher was tried on made-up logs only (it finds `left=30`, not `left=300`); a red run on a real forbidden line has not been seen.
 - [cloud] The helper's tap-at-once path on All books (`helpers/open-store-book.yaml`).
 

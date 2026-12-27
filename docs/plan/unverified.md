@@ -20,10 +20,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 648: Dino store redesign ([slice](slices/648-dino-store-redesign.md))
 - [session] Not an owner step yet (owner, 2026-12-17: "why the fuck do I have a card for something I cannot fucking do?"): once the story-writer has filled part A2, the session adds an `[owner] **You:**` line here asking the owner to read the English and Farsi book blurbs as one list (the other languages are not the owner's to review).
 
-### Slice 480: Dino store videos ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
-- [session] Slice 480 item 3 runs only after a night, never inside one (a night keeps the host busy: "host not idle: 17 claude.exe, 4 MSBuild" 2026-12-17): the first session after a night's final report starts it with the host idle, per the Slice 480 lines above; no night offers it.
-- [session] Not an owner step yet (owner, 2026-12-17): the YouTube upload is the session's own (item 5); once the new trailer is recorded and rendered (items 3-4), the session asks the owner in chat for the Play preview video and Microsoft Store trailer uploads (store writes, store-publishing rule) with https://play.google.com/console and https://partner.microsoft.com/dashboard
-
 ### Slice 520: Feedback loop 2026-12-06-0113 tooling leftovers ([slice](slices/520-feedback-loop-2026-12-06-0113-leftovers.md))
 
 
@@ -42,10 +38,21 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 745: Dino: animal sounds play on Windows ([slice](slices/745-dino-animal-sounds-play-on-windows.md))
+- [session] Windows VM: the app starts, a book opens and its page turns with this package. Not run on 2026-12-26, tried twice: first the PC had under 8 GB of free memory, which the VM start needs, then Slice 565 held the PC lock for a measurement. Command: `pwsh -NoProfile -File tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Check dino-open-book -Package <msix>`; `dino-page-turn` runs only in the full default list.
+- [session] Windows VM: a voiced read of a page with an animal copies the clip into the cache folder `animal-sounds-<version>` with no `animal_clip` fallback logged. No scripted check starts a voiced read of such a page and looks in that folder, so this needs one; not run.
+- [cloud] iOS: the package holds `animal-pig.m4a`; pull requests build no iOS package, so list the next iOS build's contents.
+
+### Slice 480: Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
+- [owner] **You:** Sign in at https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/overview | the session then uploads the trailer (read 2026-12-26: Partner Center asked for a sign-in in your Chrome; the repo has no API route for trailers). You said "yes, push the new Dino trailer to Play and Microsoft" on 2026-12-26: the Play video is saved for en-GB, not sent for review, in https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing . Play Console showed an "AI asset declaration" (label assets as AI or not) on the listing's review step; left unanswered, saving worked without it. The old unlisted video 5-XsKgwvaA4 stays up until the Play change is live.
+- [session] The new `Test-ForeignBusy` path in `tools/recording-lock.ps1` (reused-PID check by StartTime) has unit tests only (`tools/test-recording-lock.ps1`), no live recording run.
+- [session] Windows VM: Esc and Back leaving the reading and recording pages after item 2f (the second back arrow removed) have not been reported from a live run.
+
 ### Slice 701: Dino: onboarding redesign (part E) ([slice](slices/701-dino-onboarding-redesign.md))
 - [session] Windows: the tour's ring was not compared with its logged rectangle (that line is written only in Debug builds, the VM package is Release); the rings sit on their buttons by eye.
 - [session] Windows: whether Enter opens the dimmed story-language picker during the tour's first step; its focus outline and tooltip were on screen.
-- [session] iOS: `ios-onboarding-tour` on an iPhone (queue #62) and `ios-onboarding-phone` on an iPad Pro 13 (queue #65, the `pad_*` setup boards) have not run; their runs stopped before any flow started. `queue.mjs run 62 65` (`tools/dino/ios-queue`) from a checkout of `main`.
+- [session] iOS: `ios-onboarding-tour` on an iPhone ran (run 52007285686): T1 to T5 and the lock tap passed, the simulator died in the unlock after it; `ios-onboarding-phone` on an iPad Pro 13 (queue #65, the `pad_*` setup boards) was still running 2026-12-26.
+- [session] A fresh install with the network off walks all five setup steps and the page reads aloud: no flow or VM check in the record cuts the network.
 - [session] The fold boards were looked at on contact sheets only, not one by one.
 - [session] No flow or VM check takes a language, so Farsi O2 and T5 are not seen on the wide layout.
 - [session] No flow asserts that the shelf tiles' fold padding is gone after the tour.
@@ -56,13 +63,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Windows is built and unit-tested, not tried by hand; every device try used the pretend store.
 
 ### Slice 704: Dino: the small review findings left open since Slice 664 (part C) ([slice](slices/704-dino-small-review-findings.md))
-- [cloud] iPhone simulator: the third unlock in `ios-notify-ask-unlock.yaml` and the `Pause` asserts in `ios-preview-language.yaml`; two runs (51954399819, 51968354618) never reached these steps, queued again as #60 and #61.
 - [cloud] The iOS marker step failing on a forbidden line: tried on made-up logs only; a red run on a real forbidden line has not been seen.
 - [cloud] The helper's tap-at-once path on All books (`helpers/open-store-book.yaml`).
 
 ### Slice 701: Dino: onboarding redesign (part F) ([slice](slices/701-dino-onboarding-redesign.md))
 - [session] Windows VM: the old-app user's tour at the first unlock, never run: `tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Package <Release test MSIX> -Check dino-old-user-tour`.
-- [cloud] `ios-notify-ask-unlock.yaml` as changed by both this part and Slice 704 part C: the combined flow has not run.
 
 ### Slice 744: Dino: "Not now" on an iPhone sends nothing to Google ([slice](slices/744-dino-iphone-not-now-sends-nothing-to-google.md))
 - [session] That "Not now" makes no request to firebaseinstallations.googleapis.com on the wire: needs a signed build or a real iPhone.
@@ -723,12 +728,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 530: Dino: `high-res-choice-phone`, `high-res-swap-on-wifi`, `lock`, `shelf-audio-on-start` fail on the S21 ([slice](slices/530-dino-flow-high-res-and-lock-and-shelf-audio-fail.md))
 - [phone] `high-res-swap-on-wifi` (`# needs: tablet`) FAILS on the tablet emulator after #1623: its expect-log names the wrong book (slice device run 4). (live check 2026-12-12: unreachable: the tablet emulator runner has no cached x86_64 Debug build (`cache missed for dino, key 1cc5011934dc`))
 
-### Slice 480: Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
-- [session] Item 3: re-record the landscape footage with `Invoke-DesktopTest.ps1 -App dino -Check dino-store-shots` with the machine alone; the run prints `RECORDING LOCK: held` and each clip's repeated-frame count (0 or within the 2% limit); then `media-review` on the clips and the render for jumps. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
-- [session] Item 4: render the 1920 x 1080 trailer and thumbnail from `tools/dino/promo/store-landscape/` and pass `store-size-check.ps1` (`windows-trailer`, `windows-thumbnail`), after item 3. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
-- [owner] Item 5: the YouTube upload, the Play preview-video change and the Microsoft Store trailer replacement go only on the owner's own ask that turn, through the `store-listing` agent; no console was touched by an agent.
-- [session] Item 6: record the new video id, the Play edit and the Microsoft Store submission in Slice 291's file, after item 5 gives the ids. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
-
 ### Slice 512: Dino: small follow-ups skipped in the review passes of Slices 466, 473, 500 and 506 ([slice](slices/512-dino-review-skipped-follow-ups-466-473-500-506.md))
 - [phone] Sonos claim renew before the callback: with a link still finishing, the app keeps its claim and the later link succeeds (Slice 512 item 3, high #2). Not live until the driver's batched release. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] Trial-seen day across InGrace: a trial account that shows InGrace and then Trial again keeps its first-seen day in the usage counts (Slice 512 item 4). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
@@ -784,8 +783,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [chrome] What is in review on the Play tracks before the screenshot push: https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing
 - [owner] **You:** Say when to push the Dino screenshots to the stores (after dino-marketing PR 8 is merged) | https://appstoreconnect.apple.com/apps/6825053435/distribution and https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing
 - [phone] **You:** the device test linked Dino to your Sonos household; remove it in the Sonos app if unwanted (your call: an agent removes it on the S21 only when you ask).
-- [session] **For the owner (console and account steps):** Not an owner step (2026-12-18): the session asks in chat when the text is ready, and the owner only says go. Slice 504 Microsoft text (item 8c): App Store (8a) and Play (8b) were written on the owner's "go" of 2026-12-05 ~21:30Z; draft 120 was deleted on 2026-12-06 and Dino 1.137.8 is live in the Microsoft Store, so the Microsoft 1-to-9 text now waits only on the owner's own message that turn ([Dino in Partner Center](https://partner.microsoft.com/dashboard/products/9N9VHRLCZXN5/overview)).
-
 ### Slice 499: Dino: the illustrator hands Gemini driving to a Haiku agent ([slice](slices/499-illustrator-haiku-drawer.md))
 - [session] One live page group through `gemini-draw` in the owner's Chrome: `__resumeDraw` after a 45 s cut, the refusal and limit lines, and the `SAVED` line feeding `picture-files.ps1`. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 - [session] After numbers (Sonnet and Haiku tokens per picture, turns, peak context) next to the baseline, using `illustrator-usage.mjs` on the illustrator transcript plus every `gemini-draw` transcript (briefs open `GEMINI-DRAW BRIEF`); the illustrator's first-turn context under 35k (from 63k). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
@@ -1510,16 +1507,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 733: Mac jobs: publish Dino without the iPhone build, and retry every step ([slice](slices/733-mac-jobs-retry-every-step.md))
 - [session] Part A, watch: the first real release that gets no Mac twice publishes Android and Windows with no `.ipa` and skips TestFlight, and the next release builds iOS (run ids go in the slice).
 - [cloud] Part A: the `release-shared.yml` draft step skipping a published release (`proceed=false`) was read in the code but not re-checked by the review.
-- [cloud] Part B: a retry, a time limit, the outside-cause marker, the Maestro release-zip fallback and the simulator re-boot clean-up on a real Mac.
-- [cloud] Part B: `store-screenshots` has not run with the new steps.
-- [cloud] Part D: the first real preflight run on GitHub (all services up, and a forced down service ending with the `Outside cause` step in the jobs API, the Mac job skipped). (live check 2026-12-26: unreachable: the latest release's preflight passed with all services up; no forced-down service is available)
+- [cloud] Part B: a retry, a time limit, the outside-cause marker, the Maestro release-zip fallback and the simulator re-boot clean-up on a real Mac.- [cloud] Part D: the first real preflight run on GitHub (all services up, and a forced down service ending with the `Outside cause` step in the jobs API, the Mac job skipped). (live check 2026-12-26: unreachable: the latest release's preflight passed with all services up; no forced-down service is available)
 - [cloud] Part D: the probe URLs (the Java `aka.ms` redirect, Homebrew's formula JSON) answer HEAD from a GitHub Linux runner (they answered 200 from the owner's PC on 2026-12-25, not yet from a runner).
 - [cloud] Part E: a rerun of a failed `preflight` job bringing the Mac job with it, on a real run. (live check 2026-12-26: unreachable: no unsuccessful release-dino run among the newest 20 has a failed preflight job)
 - [cloud] Part C: a setup step hitting its time limit on a real Mac.
 - [cloud] Part C: the outside-cause failure after 3 failed tries of checkout or .NET.
 - [cloud] Part C: the Node fallback (the image has Node 24, the job asks 26, so it cannot succeed today).
-- [cloud] Part C: `store-screenshots` has not run with these steps.
-
 ### Slice 633: Small tooling and cleanup follow-ups ([slice](slices/633-small-tooling-and-cleanup-followups.md))
 - [session] Items 10, 11, 12: the desktop VM runs (`Invoke-DesktopTest.ps1 -Check dino-launch`, `dino-keyboard`, `dino-open-book`) were not done; item 12 has no self-test.
 
