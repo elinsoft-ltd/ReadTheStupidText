@@ -311,6 +311,26 @@ public class BookPagePlanTests
     }
 
     [Fact]
+    public void SameAuthor_TraditionalTales_HaveNoWriter_AndDoNotListEachOther()
+    {
+        StoreItem a = Book("a", author: "Traditional");
+        StoreItem b = Book("b", author: " TRADITIONAL ");
+
+        Assert.Empty(BookPageRows.SameAuthor(a, [a, b]));
+        Assert.Empty(BookPageRows.SameAuthor(b, [a, b]));
+    }
+
+    [Fact]
+    public void SameAuthor_ARetellingCreditBesideTraditional_DoesNotGroupBooks()
+    {
+        StoreItem retold = new("retold", "retold", "en", 1, 1, 10, 5, null, "/dl", Author: "Traditional and Ashkan Sirous", Authors: ["Traditional", "Ashkan Sirous"]);
+        StoreItem own = Book("own", author: "Ashkan Sirous");
+
+        Assert.Empty(BookPageRows.SameAuthor(retold, [retold, own]));
+        Assert.Empty(BookPageRows.SameAuthor(own, [retold, own]));
+    }
+
+    [Fact]
     public void SameAuthor_IsHidden_WhenNoOtherOrNoAuthor()
     {
         StoreItem a = Book("a", author: "Ann Writer");
