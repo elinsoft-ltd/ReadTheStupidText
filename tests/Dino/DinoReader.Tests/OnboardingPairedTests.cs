@@ -72,6 +72,17 @@ public class OnboardingPairedTests
     public void The_picture_ends_at_the_fold_also_beside_a_safe_area(double inset, double column) =>
         Assert.Equal(column, OnboardingLayout.PairedPictureColumn(Open(FoldDevice.Duo, 867, 613, new FoldGutter(433.5, 0)), inset), 3);
 
+    [Theory]
+    [InlineData(false, 0, true)] // the logo beside a language step
+    [InlineData(true, 0, true)] // the notifications panel fills its pane
+    [InlineData(true, 16, false)] // the listen and voice pictures: a card, its words panel at the bottom
+    public void Only_a_pane_that_fills_its_side_reaches_the_bottom_edge(bool rightIsPicture, double pictureMargin, bool reaches) =>
+        Assert.Equal(reaches, OnboardingLayout.PairedPaneReachesBottom(rightIsPicture, pictureMargin));
+
+    [Fact]
+    public void The_shell_frees_the_bottom_edge_of_the_pane_by_that_rule() =>
+        Assert.Contains("if (paired && OnboardingLayout.PairedPaneReachesBottom(RightIsPicture, PictureMargin))", Source("OnboardingShell.Edges.cs"));
+
     [Fact]
     public void The_windows_sizes_are_the_boards()
     {

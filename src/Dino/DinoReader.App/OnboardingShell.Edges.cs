@@ -1,8 +1,11 @@
+using DinoReader.Core;
+
 namespace DinoReader;
 
-// Slice 757 item 1 (boards duo_O1, O2, O6): on an open foldable the picture pane runs to the bottom screen edge, while the step side (the foot with its buttons, over the scrolling lists) still clears the home indicator and Android's navigation bar.
-// The pages and every layout between them and the shell keep a Container inset on all edges, and each layout asks for its own (ShelfEdges): so while paired, the bottom edge is freed on the page, the layouts above the shell, the shell and the picture pane;
-// the foot host keeps its default, so it keeps the inset for itself. Unpaired shapes get back exactly what each one had. Side and top edges are not touched.
+// Slice 757 item 1 (boards duo_O1, O2, O6): on an open foldable a left pane that fills its side (the logo, the notifications panel) runs to the bottom screen edge, while the step side (the foot with its buttons, over the scrolling lists) still clears the home indicator and Android's navigation bar.
+// The pages and every layout between them and the shell keep a Container inset on all edges, and each layout asks for its own (ShelfEdges): so while paired, the bottom edge is freed on the page, the layouts above the shell, the shell and such a pane with all it holds;
+// the foot host keeps its default, so it keeps the inset for itself. So does a pane whose picture is a card with a margin (the listen and voice steps): the words panel stands at the card's bottom.
+// Unpaired shapes get back exactly what each one had. Side and top edges are not touched.
 internal sealed partial class OnboardingShell
 {
 	private readonly Dictionary<Element, SafeAreaEdges> _bottomKept = [];
@@ -24,7 +27,7 @@ internal sealed partial class OnboardingShell
 		}
 	}
 
-	// The shell, what stands above it up to its page, and the picture pane with all it holds.
+	// The shell, what stands above it up to its page, and a left pane that reaches the bottom with all it holds.
 	private IEnumerable<Element> BottomEdgeElements(bool paired)
 	{
 		List<Element> elements = [];
@@ -37,7 +40,7 @@ internal sealed partial class OnboardingShell
 			}
 		}
 
-		if (paired)
+		if (paired && OnboardingLayout.PairedPaneReachesBottom(RightIsPicture, PictureMargin))
 		{
 			Layout? pane = RightIsPicture ? _rightHost : _logo;
 			if (pane is not null)

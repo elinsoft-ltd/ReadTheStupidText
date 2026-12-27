@@ -224,6 +224,11 @@ public static class OnboardingLayout
     /// </summary>
     public static double PairedPictureColumn(OnboardingShape shape, double inset) => Math.Max(0, shape.LeftPane - Math.Max(0, inset));
 
+    /// <summary>
+    /// True when a paired page's left pane runs to the bottom screen edge (Slice 757 item 1): the logo, or a picture that fills its pane. A picture drawn as a card inside <paramref name="pictureMargin"/> keeps the system bar's inset, so what stands at the card's bottom is never under the bar.
+    /// </summary>
+    public static bool PairedPaneReachesBottom(bool rightIsPicture, double pictureMargin) => !rightIsPicture || pictureMargin <= 0;
+
     /// <summary>The paddings, rows and record button of a paired page: the Duo boards' when it is compact, else the Windows boards'.</summary>
     public static PairedSizes PairedSizesOf(OnboardingShape shape) => shape.Compact
         ? new PairedSizes(Side: 22, Top: 32, Bottom: 20, RowsTop: 14, RowsGap: 16, Record: 84, Mic: 35, RecordGap: 14)
