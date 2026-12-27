@@ -255,6 +255,22 @@ public static class TourWideLayout
     public static StoreSizes StoreSizesOf(double windowWidth, double rail) =>
         StoreLayout.SizesOf(StoreShape.Tablet, Math.Max(0, windowWidth - rail)) with { SidePad = 16, CardWidth = 92, CardGap = 12, RowTitle = 19, ThemeColumns = 2 };
 
+    /// <summary>
+    /// The width of a row's sideways scroll view that shows whole covers only (Slice 757, board duo_T1): the side pad, then as many covers with their gaps as fit in <paramref name="room"/> (three in the boards' 349), so no
+    /// cover peeks in from the edge under the ring. A room that holds less than one cover is returned whole.
+    /// </summary>
+    public static double WholeCoversWidth(double room, double sidePad, double cover, double gap)
+    {
+        double step = cover + gap;
+        if (step <= 0 || room < sidePad + cover)
+        {
+            return Math.Max(0, room);
+        }
+
+        int count = (int)Math.Floor((room - sidePad + gap) / step);
+        return sidePad + (count * cover) + ((count - 1) * gap);
+    }
+
     /// <summary>The Store's columns right of the rail: the left screen's rest, and the space over the fold before the right screen's rows.</summary>
     public static (double Left, double Fold) StoreColumns(BookPages pages, double rail)
     {

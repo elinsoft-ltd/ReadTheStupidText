@@ -335,4 +335,24 @@ public partial class TourLayoutTests
         Assert.False(CornerLayout.CornerChromeOf(867, 613, windows: false, new FoldScreen(FoldDevice.Duo, true)).IsRail); // the corner after the tour: the bottom bar
         Assert.False(CornerLayout.ChromeOf(867, 613, windows: false, new FoldScreen(FoldDevice.Duo, true)).Narrow);
     }
+
+    [Theory]
+    [InlineData(349.5, 316)] // board duo_T1: three whole covers, the fourth does not peek in
+    [InlineData(420, 420)] // four covers fit exactly
+    [InlineData(450, 420)]
+    [InlineData(300, 212)] // two
+    [InlineData(100, 100)] // under one cover and its side pad: the room as it is
+    public void A_rows_scroll_view_shows_whole_covers_only(double room, double expected)
+    {
+        Assert.Equal(expected, TourWideLayout.WholeCoversWidth(room, 16, 92, 12), 6);
+    }
+
+    [Fact]
+    public void The_whole_covers_end_before_the_ring_on_the_boards()
+    {
+        (double left, _) = TourWideLayout.StoreColumns(Open(TourStep.FreeBook).Pages!.Value, Rail);
+        double width = TourWideLayout.WholeCoversWidth(left, 16, 92, 12);
+
+        Assert.True(width < 343, "the ring's right edge lies outside the scroll view");
+    }
 }
