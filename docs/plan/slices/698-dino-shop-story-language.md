@@ -195,3 +195,5 @@ Fold rules change only in Core (`FoldLayout`, `StoreLayout`), with their tests (
 - [session] Part B design gap: the book page "Languages" heading is as before, not changed to board 5.
 
 Surface Duo is part C's.
+
+resume: 2026-12-27T20:42:52.239Z work saved after a usage limit: commit d5f4a9922 on feat/s698c (work in progress, not reviewed); read the diff against origin/main and continue from the ledger stage.
