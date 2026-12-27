@@ -58,13 +58,25 @@ export function runOnce(command, limitSeconds, extraEnv = {}) {
     return new Promise((resolve) => {
         const child = spawn(command[0], command.slice(1), { stdio: 'inherit', detached: true, env: { ...process.env, ...extraEnv } });
         let timedOut = false;
+        let cancelledBy = null;
+        // The child runs in its own group, so a cancelled job's SIGTERM/SIGINT would stop only this helper: pass it on to the whole group.
+        const forward = (signal) => {
+            cancelledBy = signal;
+            try { process.kill(-child.pid, signal); } catch { /* the group is already gone */ }
+        };
+        const onTerm = () => forward('SIGTERM');
+        const onInt = () => forward('SIGINT');
+        process.on('SIGTERM', onTerm);
+        process.on('SIGINT', onInt);
         const timer = limitSeconds > 0 ? setTimeout(() => {
             timedOut = true;
             try { process.kill(-child.pid, 'SIGKILL'); } catch { /* the group is already gone */ }
         }, limitSeconds * 1000) : null;
         const done = (code) => {
             if (timer) clearTimeout(timer);
-            resolve({ code: timedOut ? TIMEOUT_EXIT : (code ?? 1), timedOut });
+            process.off('SIGTERM', onTerm);
+            process.off('SIGINT', onInt);
+            resolve({ code: timedOut ? TIMEOUT_EXIT : (code ?? 1), timedOut, cancelledBy });
         };
         child.on('error', (error) => { console.error(`::error::could not start ${command[0]}: ${error.message}`); done(127); });
         child.on('close', done);
@@ -92,6 +104,7 @@ export async function retry(options, deps = {}) {
     for (let attempt = 1; attempt <= options.tries; attempt++) {
         result = await run(options.command, options.limit, { RETRY_ATTEMPT: String(attempt) });
         if (result.code === 0) return 0;
+        if (result.cancelledBy) return cancelledExit(result.cancelledBy);
         anyTimeout ||= result.timedOut;
         if (attempt >= options.tries) break;
         const line = retryLine(label, attempt, options.tries, result.timedOut ? `hit its ${options.limit} s limit` : `failed (exit ${result.code})`, options.wait * attempt);
@@ -105,16 +118,21 @@ export async function retry(options, deps = {}) {
         summary(line);
         result = await run(['bash', '-c', options.fallback], options.limit, { RETRY_ATTEMPT: String(options.tries + 1) });
         if (result.code === 0) return 0;
+        if (result.cancelledBy) return cancelledExit(result.cancelledBy);
         anyTimeout ||= result.timedOut;
     }
     summary(`- retry: ${label} failed after its last try (exit ${result.code})`);
-    log(`::error::${label} failed after ${options.tries + (options.fallback ? 1 : 0)} tries`);
+    // A best-effort call (`--cause none`) is turned into `exit 0` by its caller: an error annotation would stay red on a green job.
+    log(`${options.cause === 'none' ? '::warning::' : '::error::'}${label} failed after ${options.tries + (options.fallback ? 1 : 0)} tries`);
     if (await outsideCause(options.cause, anyTimeout, deps.probe ?? probe)) {
         mark();
         log(`${label}: marked an outside cause`);
     }
     return result.code;
 }
+
+/** A cancelled job is neither retried nor marked: 128 + the signal number, as a shell reports it. */
+const cancelledExit = (signal) => (signal === 'SIGINT' ? 130 : 143);
 
 async function outsideCause(cause, anyTimeout, probeUrl) {
     if (cause === 'none') return false;

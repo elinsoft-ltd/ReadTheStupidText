@@ -22,7 +22,9 @@ install_from_zip() {
   rm -rf "$HOME/.maestro" && mkdir -p "$HOME/.maestro" && cp -R "$work/x/maestro/." "$HOME/.maestro/"
 }
 if [ "${1:-}" = "--from-zip" ]; then
+  # The second source of the retry below: it only installs. The parent (this script, one level up) appends GITHUB_PATH and checks `maestro --version` once.
   install_from_zip
+  exit 0
 else
   node "$(dirname "$0")/retry.mjs" --label "install Maestro" --limit 150 --cause download --fallback "bash '$0' --from-zip" -- bash -c 'set -o pipefail; curl -fsSL "https://get.maestro.mobile.dev" | bash'
 fi
