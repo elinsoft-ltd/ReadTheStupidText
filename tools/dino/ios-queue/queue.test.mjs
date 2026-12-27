@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { MAX_FLOWS as FLOW_INPUT_MAX_FLOWS } from '../../../.github/scripts/ios-sim-flows.mjs';
+import { MAX_FLOWS as FLOW_INPUT_MAX_FLOWS, runAloneReason } from '../../../.github/scripts/ios-sim-flows.mjs';
 import {
     addFlow, flowPathProblem, flowsPerRun, interrupt, judgeRun, main, MAX_FLOWS, openStore, ownBuildReason, parseLog, pickBatch, PLACE,
     placeOf, primaryOf, QueueError, runQueue, STATE, statusText, WORKFLOW,
@@ -229,6 +229,18 @@ test('the step names the answers depend on are in the workflow', () => {
     // Slice 633 item 8: the cap moved from the step's shell into .github/scripts/ios-sim-flows.mjs, which the step runs.
     assert.ok(workflow.includes('node .github/scripts/ios-sim-flows.mjs'));
     assert.equal(FLOW_INPUT_MAX_FLOWS, MAX_FLOWS);
+});
+
+// Slice 633 item 8: the queue's own-run rule and the `# run-alone:` marker the workflow's flow check reads say the same for every flow.
+test('every iPhone flow the queue runs alone carries the run-alone marker, and no other does', () => {
+    const folder = join(REPO, '.maestro', 'dino');
+    const names = readdirSync(folder).filter((file) => file.startsWith('ios-') && file.endsWith('.yaml'));
+    assert.ok(names.length > 20);
+    for (const file of names) {
+        const text = readFileSync(join(folder, file), 'utf8');
+        const own = placeOf(flow(file.replace(/\.yaml$/, '')), text) === PLACE.own;
+        assert.equal(runAloneReason(text) !== null, own, file);
+    }
 });
 
 // ---------------------------------------------------------------- the queue file

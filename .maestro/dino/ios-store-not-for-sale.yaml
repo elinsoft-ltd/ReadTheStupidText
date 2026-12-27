@@ -1,3 +1,4 @@
+# run-alone: needs the first-run page and no saved prices
 # Slice 689 item 6: the iOS twin of store-not-for-sale.yaml (Slice 358, 647 part C, 648c): a sold book with no price shows no Buy button and a strip. The store did not answer (offline) is the calm sand strip "Connect to the internet to buy" on the book page.
 # Three halves with the Debug pretend store (hook fake-purchases, two paid books throughout): (1) offline=1: the sand strip. (2) online, a blank price for both (price " "): the page message "Prices couldn't load..." with Try again, no red note, no Buy button.
 # (3) online, unpriced=gingerbread-man: that book carries the red strip "This book can't be bought right now. Please try again later.", the other has its Buy price, and neither the page message nor the sand strip shows. Order matters: an unreachable read keeps the last answer, so the offline half comes first.

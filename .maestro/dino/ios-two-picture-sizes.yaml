@@ -1,3 +1,4 @@
+# run-alone: needs a fresh iPad simulator at the app's first run
 # Slice 561 item 4 (batch 12): an iPad on an unmetered link chooses the high-res package directly for a store book (Slice 375, two picture sizes; its "Device: parts B-D" line in unverified.md).
 # Run it ALONE on a fresh iPad simulator (workflow input device_patterns "iPad Pro 13-inch \(M[0-9]\);iPad Air 13-inch \(M[0-9]\)"): it is the app's first run, and on an iPhone the size stays standard by design.
 # It uses the LIVE store (test-store mode off: the test store serves no high-res pack): the first run ends in the unlocked Store (Slice 701: no books step, the shelf is empty), and the flow gets The Three Little Pigs, a free book, from its page there.

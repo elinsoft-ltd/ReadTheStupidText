@@ -1,3 +1,4 @@
+# run-alone: needs its own Release build (release_spans=true), which no other flow can share
 # Slice 672: iOS main-thread spans in a RELEASE simulator build (dinoreader-ios-sim.yml with release_spans=true). A Release build has no dino-test:// hooks and ignores launch arguments, so this flow drives the app by taps only:
 # the first run (skipped when already done; since Slice 701 it is two pages on an empty shelf and ends in the unlocked Store), or, when it was done before, the REAL grown-up gate and the Store tab, then twice: Home, back to the app, and the Store tab again (the app locks the corner when it goes to the background, so the gate is passed again).
 # The numbers are not judged here: the job's "Layout trace lines" step prints the [Main] lines of layout-trace.log ([Main] activated, [Main] active-to-idle ms=, [Main] view=Store ..., [Main] stall ms= with its spans) and fails when there is no [Main] activated line.
