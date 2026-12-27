@@ -320,6 +320,7 @@ test('merged code runs on main in one dispatch, with no branch made', async () =
     assert.deepEqual(hub.dispatches.map(({ ref, flows, device }) => ({ ref, flows, device })), [{ ref: 'main', flows: ['a', 'b', 'c'].map(flow), device: undefined }]);
     assert.deepEqual(entriesOf(repo).map((one) => [one.state, one.answer.result, one.answer.runId]), Array(3).fill([STATE.answered, 'PASS', 100]));
     assertNothingLeft(repo, []);
+    assert.match(deps.lines.at(-1), /^#1 .*PASS/);
     assert.equal(await runQueue(deps), 0);
     assert.equal(hub.dispatches.length, 1);
 });
@@ -337,7 +338,7 @@ test('unmerged branches go in on one throwaway branch, which is gone afterwards;
     assert.deepEqual(dispatch.flows, [flow('new'), flow('a')]);
     assert.ok(dispatch.files.includes('two.txt') && dispatch.files.includes(flow('new')));
     assert.deepEqual(entriesOf(repo).map((one) => one.answer.result), ['PASS', 'FAIL', 'FAIL']);
-    assert.match(deps.lines.at(-1), /FAIL .*any of the branches in the batch can be the cause: one@\w{9}, two@\w{9}/);
+    assert.match(deps.lines.at(-2), /FAIL .*any of the branches in the batch can be the cause: one@\w{9}, two@\w{9}/);
     assertNothingLeft(repo, ['one', 'two']);
     assert.equal(rawGit(['rev-parse', '--abbrev-ref', 'HEAD'], repo.primary).trim(), 'main');
 });
@@ -538,9 +539,37 @@ test('run with an id gives the answer another run wrote, exits by it and runs no
     assert.equal(await runQueue(session(repo, hub)), 1);
     addFlow(mine, flow('b'));
     assert.equal(await main(['run', '1'], () => mine), 1);
-    assert.match(mine.lines.at(-1), /^#1 .*a\.yaml.*FAIL/);
+    assert.match(mine.lines.at(-2), /^#1 .*a\.yaml.*FAIL/);
+    assert.equal(mine.lines.at(-1), `failed: #1 ${flow('a')} (main)`);
     assert.equal(hub.dispatches.length, 1);
     await assert.rejects(main(['run', '9'], () => mine), /no such entry in the queue: #9/);
+});
+
+// ClaudeSkills Slice 587: a wave or night end quotes only the last line of `run`.
+test('the last line of a run that did not pass names every failed and still waiting entry', async () => {
+    const repo = makeRepo({ clash: { 'code.txt': 'clash' } });
+    commit(repo.primary, { 'code.txt': 'newer main' }, 'main moves');
+    rawGit(['push', 'origin', 'main'], repo.primary);
+    const hub = fakeGitHub(repo, () => ({ log: [logLine(`FLOW FAIL ${flow('a')} (exit 1, 9 s)`), passLine(flow('c'))].join('\n') }));
+    const deps = session(repo, hub);
+    addFlow(deps, flow('a'));
+    addFlow(deps, flow('b'), { branch: 'clash' });
+    addFlow(deps, flow('c'));
+    assert.equal(await runQueue(deps), 1);
+    assert.equal(deps.lines.at(-1), `failed: #1 ${flow('a')} (main); still waiting: #2 ${flow('b')} (clash)`);
+    addFlow(deps, flow('c'));
+    assert.equal(await runQueue(deps), 3);
+    assert.equal(deps.lines.at(-1), `still waiting: #2 ${flow('b')} (clash)`);
+});
+
+test('a run with a problem names its passed entries as failed on the last line', async () => {
+    const repo = makeRepo();
+    const hub = fakeGitHub(repo, () => ({ log: [passLine(flow('a')), passLine(flow('b')), logLine('flow exit code: 0; crash-report check: 3')].join('\n') }));
+    const deps = session(repo, hub);
+    addFlow(deps, flow('a'));
+    addFlow(deps, flow('b'));
+    assert.equal(await runQueue(deps), 1);
+    assert.equal(deps.lines.at(-1), `failed: #1 ${flow('a')} (main), #2 ${flow('b')} (main)`);
 });
 
 const stoppedAt = (name) => () => ({ log: '', views: [{ conclusion: 'failure', jobs: [{ conclusion: 'failure', steps: [step(name), step('Fail when the flow failed or the app crashed')] }] }] });

@@ -726,9 +726,17 @@ function stopBatch(deps, note) {
     });
 }
 
+const hasFailed = (entry) => Boolean(entry.answer && (entry.answer.result !== RESULT.pass || entry.answer.problem));
+
 function exitCodeOf(entries) {
-    if (entries.some((entry) => entry.answer && (entry.answer.result !== RESULT.pass || entry.answer.problem))) return EXIT.failed;
+    if (entries.some(hasFailed)) return EXIT.failed;
     return entries.some(isOpen) ? EXIT.noAnswer : EXIT.ok;
+}
+
+/** The last line of a run that did not pass: a wave or night report quotes only that one. */
+function notPassedLine(entries) {
+    const named = (title, list) => (list.length === 0 ? [] : [`${title}: ${list.map(describe).join(', ')}`]);
+    return [...named('failed', entries.filter(hasFailed)), ...named('still waiting', entries.filter(isOpen))].join('; ');
 }
 
 /**
@@ -759,7 +767,9 @@ export async function runQueue(deps, ids = []) {
     cleanUpWhenIdle(deps);
     const entries = deps.store.read().entries.filter((entry) => asked.has(entry.id));
     deps.log(entries.length === 0 ? 'nothing is waiting' : entries.map(entryLine).join('\n'));
-    return exitCodeOf(entries);
+    const exit = exitCodeOf(entries);
+    if (exit !== EXIT.ok) deps.log(notPassedLine(entries));
+    return exit;
 }
 
 /** Ctrl-C or a closed console: gives the batch back and removes the throwaway branch at once. A run already on GitHub goes on; the next `run` reads it. */
