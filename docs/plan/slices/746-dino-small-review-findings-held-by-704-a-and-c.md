@@ -2,17 +2,15 @@
 
 **Product:** Dino
 
-*Cleanup check 2026-12-26 (origin/main 307dd3b17): keep open, not started. 9 of the 22 lines are closed (ticked below), 13 are left and still true in the code. Part C of Slice 704 is merged (#2616), so the flow and workflow lines are free; part A is not built and its Touches hold `LayoutPassTrace.cs` and `tests/Dino/DinoReader.Tests/**`, so the start condition below stands. The picker leaves this slice out for that reason.*
+*Cleanup check 2026-12-26 (origin/main 307dd3b17): keep open, not started. 9 of the 22 lines are closed (ticked below), 13 are left and still true in the code. Part C of Slice 704 is merged (#2616), so the flow and workflow lines are free; part A, which then held `LayoutPassTrace.cs` and `tests/Dino/DinoReader.Tests/**`, merged on 2026-12-27 (#2658), so nothing holds this slice.*
 
-*Planned (2026-12-25, moved out of Slice 719 by the plan cleanup). Starts after Slice 704.*
-
-**Starts after:** Slice 704
+*Planned (2026-12-25, moved out of Slice 719 by the plan cleanup). Four lines added 2026-12-27 from the checks of Slice 704 part A (lines a to d below).*
 
 **Untried:** none
 
-**Analytics:** none: comments, test flows, tests and CI checks; nothing a user sees changes.
+**Analytics:** none: comments, test flows, tests, CI checks and layout fixes; no new screen, button or choice.
 
-**Touches:** `.maestro/dino/**` (over 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines), `src/Dino/DinoReader.App/Testing/LayoutPassTrace.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.Languages.cs` (under 20 lines, only if the heading font of the Korean line is fixed), `tests/Dino/DinoReader.Tests/**` (over 20 lines)
+**Touches:** `.maestro/dino/**` (over 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines), `src/Dino/DinoReader.App/Testing/LayoutPassTrace.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.Languages.cs` (under 20 lines, only if the heading font of the Korean line is fixed), `src/Dino/DinoReader.App/ShelfReorderView.cs` (under 40 lines), `src/Dino/DinoReader.App/ShelfReorderTiles.cs` (under 20 lines), `src/Dino/DinoReader.App/StoryLanguagesPage.cs` (under 20 lines), `tools/phone/checks/reorder-drag.ps1` (under 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines)
 
 **Migrations:** none
 
@@ -36,3 +34,10 @@
 - [ ] `tests/Dino/DinoReader.Tests/SpeakerFirstTests.cs:379` no Farsi/Arabic punctuation test (s695-high #4). Checked 2026-12-26: one case ends the tag with «،» (the colon theory); no test uses «؟».
 - [x] `tests/Dino/DinoReader.Tests/ShelfTitleChoiceTests.cs:27` duplicate test (s695-high #5). Closed, it stays: it passes a shipped title, so it is the only test that fails if the code table wins over the book's own; the test above it passes none.
 - [ ] `tests/Dino/DinoReader.Tests/AudioPackTests.cs:155` hash suffix no longer checked (s695-tests-medium #2)
+
+Added 2026-12-27, found during the checks of Slice 704 part A and not caused by it (it changes no layout); full text in `docs/plan/slices/704-dino-small-review-findings.md`, *Found during the checks (part A)*:
+
+- [ ] a) Windows at 225% text: two-line titles under the covers in reorder overlap, their tops hidden under covers (`D:/ReadTheStupidText-worktrees/reviews/s704a-vm/run1/s704a-hint-en.png`, `run1/s704a-hint-fa.png`, `run3/ja/s704a-hint-ja.png`).
+- [ ] b) Windows at 100% text: a cover lifted by keyboard is clipped at the top of the grid and its title is hidden (`D:/ReadTheStupidText-worktrees/reviews/s704a-vm/run1/s704a-space-held-lifted.png`).
+- [ ] c) Windows at 225% text: the story languages page's two explanation lines overlap and the first is clipped; likely the `LineHeight` at `StoryLanguagesPage.cs:253` (not proven).
+- [ ] d) `tools/phone/checks/reorder-drag.ps1` fails its vertical quick swipe on the emulator: the shelf moved 487 px, the check wants one tile (547 px) from a 566 px swipe; likely the script's limit, not the app's.

@@ -1,7 +1,7 @@
 ### Slice 750 — Dino: leftovers of the 2026-12-24-0033 night
 **Product:** Dino
 
-*In progress: part A built 2026-12-27, merged as PR #2633 (6c6b642ff); its new small items A6 to A8 built 2026-12-27, merged as PR #2646 (7f496833c); part D merged as PR #2654 (7fa5a6dda), part E as PR #2649 (051017845), part F as PR #2647 (c6028d1e7) and part H as PR #2656 (3259e1f58), all on 2026-12-27; part I built and checked 2026-12-27, not merged (iOS not compiled); parts B, C, G and J to U open (part U built in agent-progress-board PR #326, not merged).*
+*In progress: part A built 2026-12-27, merged as PR #2633 (6c6b642ff); its new small items A6 to A8 built 2026-12-27, merged as PR #2646 (7f496833c); part D merged as PR #2654 (7fa5a6dda), part E as PR #2649 (051017845), part F as PR #2647 (c6028d1e7) and part H as PR #2656 (3259e1f58), all on 2026-12-27; part C merged as PR #2662 (39693f148) and part I as PR #2663 (c2ffcf0b3), both on 2026-12-27 (part I not compiled for iOS yet); parts B, G and J to U open (part U built in agent-progress-board PR #326, not merged).*
 
 **Untried:** none
 
