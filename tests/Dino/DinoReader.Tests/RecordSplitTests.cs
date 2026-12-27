@@ -484,4 +484,17 @@ public sealed class RecordSplitTests
             }
         }
     }
+
+    [Fact]
+    public void The_edge_swipe_counts_one_back_and_a_failed_paused_recording_does_not_say_the_title_again()
+    {
+        string page = File.ReadAllText(Path.Combine(DinoReader.BookBuilder.StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "RecordPage.cs")).ReplaceLineEndings("\n");
+        string leave = page[page.IndexOf("protected override void OnDisappearing()", StringComparison.Ordinal)..];
+        leave = leave[..leave.IndexOf("private void KeepRunningRecording", StringComparison.Ordinal)];
+        Assert.True(leave.IndexOf("_popped = true;", StringComparison.Ordinal) < leave.IndexOf("if (!_left)", StringComparison.Ordinal)); // after the early return for a page shown on top
+        Assert.Contains("CountLine(UsageDetail.LineBack)", leave);
+        string session = ReadingSources.Session();
+        Assert.Contains("_titleSaidAt = clipFirst;", session);
+        Assert.Contains("openingSaid = TakeOpeningSaid(sentence, openingSaid);", session);
+    }
 }

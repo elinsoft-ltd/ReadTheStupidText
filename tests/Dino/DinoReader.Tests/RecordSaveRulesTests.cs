@@ -229,19 +229,4 @@ public sealed class RecordSaveRulesTests
         Assert.Null(RecordSaveRules.KeepOld(slot, pieceHasClip: false)); // no old clip: the take stays
         Assert.Same(take, slot.Take);
     }
-
-    [Fact]
-    public void The_edge_swipe_out_of_the_page_counts_one_back_and_a_failed_paused_recording_does_not_say_the_title_again()
-    {
-        string page = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "RecordPage.cs")).ReplaceLineEndings("\n");
-        string disappearing = page[page.IndexOf("protected override void OnDisappearing()", StringComparison.Ordinal)..];
-        disappearing = disappearing[..disappearing.IndexOf("private void KeepRunningRecording", StringComparison.Ordinal)];
-
-        Assert.True(disappearing.IndexOf("_popped = true;", StringComparison.Ordinal) < disappearing.IndexOf("if (!_left)", StringComparison.Ordinal)); // after the early return for a page shown on top
-        Assert.Contains("CountLine(UsageDetail.LineBack)", disappearing);
-
-        string session = ReadingSources.Session();
-        Assert.Contains("_titleSaidAt = clipFirst;", session);
-        Assert.Contains("openingSaid = TakeOpeningSaid(sentence, openingSaid);", session);
-    }
 }
