@@ -127,7 +127,7 @@ public partial class StorePage
 	private void NarrowTourRows(double leftRoom, double rightRoom)
 	{
 		StoreSizes sizes = _tourSizes ?? _sizes;
-		foreach (View row in _tourGrid!.Children.OfType<VerticalStackLayout>())
+		foreach (VerticalStackLayout row in _tourGrid!.Children.OfType<VerticalStackLayout>())
 		{
 			double room = Grid.GetColumn(row) == LeftScreen ? leftRoom : rightRoom;
 			foreach (ScrollView scroll in row.Children.OfType<ScrollView>())

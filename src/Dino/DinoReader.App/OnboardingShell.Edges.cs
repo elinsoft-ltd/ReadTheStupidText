@@ -42,7 +42,7 @@ internal sealed partial class OnboardingShell
 			Layout? pane = RightIsPicture ? _rightHost : _logo;
 			if (pane is not null)
 			{
-				elements.AddRange(((IVisualTreeElement)pane).GetVisualTreeDescendants().OfType<Layout>());
+				elements.AddRange(((IVisualTreeElement)pane).GetVisualTreeDescendants().OfType<Element>()); // layouts, and the picture's scroll view and borders
 				elements.Add(pane);
 			}
 		}
@@ -54,9 +54,14 @@ internal sealed partial class OnboardingShell
 	{
 		if (free)
 		{
-			SafeAreaEdges own = _bottomKept.TryGetValue(element, out SafeAreaEdges kept) ? kept : _bottomKept[element] = EdgesOf(element);
+			if (EdgesOf(element) is not { } now)
+			{
+				return; // no safe-area edges of its own: left alone
+			}
+
+			SafeAreaEdges own = _bottomKept.TryGetValue(element, out SafeAreaEdges kept) ? kept : _bottomKept[element] = now;
 			SafeAreaEdges want = new(own.Left, own.Top, own.Right, SafeAreaRegions.None);
-			if (!EdgesOf(element).Equals(want))
+			if (!now.Equals(want))
 			{
 				WriteEdges(element, want);
 			}
@@ -67,22 +72,36 @@ internal sealed partial class OnboardingShell
 		}
 	}
 
-	private static SafeAreaEdges EdgesOf(Element element) => element switch
+	// The five MAUI types with SafeAreaEdges; null for every other element.
+	private static SafeAreaEdges? EdgesOf(Element element) => element switch
 	{
-		Page page => page.SafeAreaEdges,
+		ContentPage page => page.SafeAreaEdges,
 		Layout layout => layout.SafeAreaEdges,
-		_ => SafeAreaEdges.None,
+		ContentView view => view.SafeAreaEdges,
+		Border border => border.SafeAreaEdges,
+		ScrollView scroll => scroll.SafeAreaEdges,
+		_ => null,
 	};
 
 	private static void WriteEdges(Element element, SafeAreaEdges edges)
 	{
-		if (element is Page page)
+		switch (element)
 		{
-			page.SafeAreaEdges = edges;
-		}
-		else if (element is Layout layout)
-		{
-			layout.SafeAreaEdges = edges;
+			case ContentPage page:
+				page.SafeAreaEdges = edges;
+				break;
+			case Layout layout:
+				layout.SafeAreaEdges = edges;
+				break;
+			case ContentView view:
+				view.SafeAreaEdges = edges;
+				break;
+			case Border border:
+				border.SafeAreaEdges = edges;
+				break;
+			case ScrollView scroll:
+				scroll.SafeAreaEdges = edges;
+				break;
 		}
 	}
 }
