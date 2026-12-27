@@ -58,11 +58,12 @@
   - tools/phone/checks/_themedicon.ps1:80 with no dump naming the current page, a lost swipe or a later start page ends the search early (reviews/498-medium3.md #2)
 
 **C. Privacy page, public site copy and the other sites**
-**Touches, part C:** `site/dino/privacy.html` (under 20 lines), `site/dino/index.html` (under 20 lines), `.github/scripts/check-elinsoft-privacy.mjs` (under 20 lines), `.github/scripts/check-elinsoft-privacy.test.mjs` (under 20 lines); other repos, named in the items: elinsoft-site (its privacy page and links file) and sirous.uk (its products file)
+**Touches, part C:** `site/dino/privacy.html` (under 20 lines), `site/dino/index.html` (under 20 lines), `.github/scripts/check-elinsoft-privacy.mjs` (under 20 lines), `.github/scripts/check-elinsoft-privacy.test.mjs` (under 20 lines), `.github/scripts/test-map.mjs` (under 20 lines); other repos, named in the items: elinsoft-site (its privacy page and links file) and sirous.uk (its products file)
 **Waits for:** none
+**Analytics, part C:** none: only page text and a check script change
 
-- [ ] **C1.** Privacy page and site text (Slices 744, 737, 720b, 664):
-  Built in this repository (batch 1): `site/dino/privacy.html` bullets (a) to (j) (clean-up wording, foreground service only for the music download, ungated links, permission uses, language and time zone to Google, test-purchase proof for books, app-config in the summary, crash report fields per platform, test-device wording per platform, effective date 27 December 2026); (k) no typed language count is left in the page (it says "one of the languages the app offers"); `site/dino/index.html` first-run sentence. Still open: the elinsoft-site and sirous.uk bullets (the PC copies the paragraphs word for word).
+- [x] **C1.** (Built, branch feat/s750c, PR #2662.) Privacy page and site text (Slices 744, 737, 720b, 664):
+  Built in this repository (batch 1): `site/dino/privacy.html` bullets (a) to (j) (clean-up wording, foreground service only for the music download, ungated links, permission uses, language and time zone to Google, test-purchase proof for books, app-config in the summary, crash report fields per platform, test-device wording per platform, effective date 27 December 2026); (k) no typed language count is left in the page (it says "one of the languages the app offers"); `site/dino/index.html` first-run sentence. **Built in the other repositories (27 December 2026):** elinsoft-site [PR #24](https://github.com/elinsoft-ltd/elinsoft-site/pull/24), merged as 59757ee and deployed (Workers Builds: success): the `privacy.html` changes word for word, and the `links.ts` problem report line limited to Android and iPhone; the language count there already said "one of the languages the app offers"; https://elinsoft.co.uk/dino/privacy shows "27 December 2026" and "/api/app-config". sirous.uk [PR #17](https://github.com/ashkansirous/sirous.uk/pull/17), merged as 90e1cc8 and deployed (Pages run 52093961612: success): https://sirous.uk/dino-reader/ no longer says "free story store" and says "Some stories are free". The live comparison of the two privacy pages (`privacy-in-step`) still differs in three places (the ad-name paragraph, the ad-name words in the Ninjalog paragraph, the Install referrer sentence), as it did before part C: that text waits in draft [elinsoft-site PR #23](https://github.com/elinsoft-ltd/elinsoft-site/pull/23) (Slice 756), so the check stays red until it merges.
   - site/dino/privacy.html:139 "the single request" is not exact for an iPhone whose older "not now" left a clean-up pending (reviews/s744-medium.md #2)
   - elinsoft-site src/pages/dino/privacy.astro:215 "downloads no such packs, so nothing starts that component" is false on Android: the background music download starts the foreground download service (D:/elinsoft-site-worktrees/reviews/s744-high.md #3)
   - elinsoft-site src/pages/dino/privacy.astro:65 the pages do not say which outside links open without the grown-ups gate during first setup and its tour (D:/elinsoft-site-worktrees/reviews/s744-medium.md #1)
@@ -76,11 +77,16 @@
   - elinsoft-site privacy.astro:31 effective date unchanged (Slice 664)
   - elinsoft-site privacy.astro:106 language count typed by hand (Slice 664)
   - sirous.uk src/data/products.ts:371 says "free story store" though 19 of 23 books are paid (Slice 664)
-- [ ] **C2.** Privacy check script (Slice 737):
-  Built in this repository (batch 1): the test split into two with true names, and the live fetch has a 30 s limit (`LIVE_TIMEOUT_MS`, one `AbortSignal.timeout` over the answer and the body) that ends as `privacy check failed: ...` with exit 1, with a test against a server that never answers. Still open: the elinsoft-site `links.ts` bullet.
+- [x] **C2.** (Built, branch feat/s750c, PR #2662.) Privacy check script (Slice 737):
+  Built in this repository (batch 1): the test split into two with true names, and the live fetch has a 30 s limit (`LIVE_TIMEOUT_MS`, one `AbortSignal.timeout` over the answer and the body) that ends as `privacy check failed: ...` with exit 1, with a test against a server that never answers. **Built in elinsoft-site (PR #24, see C1):** the `links.ts` problem report line is limited to Android and iPhone. Also here: `.github/scripts/test-map.mjs` was synced with its original (3 lines), because `test-map-copy.test.mjs` failed for every change under `.github/`.
   - `check-elinsoft-privacy.test.mjs:30`: the test name says equal, but it first asserts a difference.
   - `check-elinsoft-privacy.mjs:75`: the live fetch has no timeout (the job limit is 5 minutes).
   - elinsoft-site `src/data/links.ts:72`: offers a problem report with no platform limit, though the policy gives it to Android and iPhone only.
+
+### Not yet verified, part C
+
+- This repository's site pages go live with the Worker's next deploy after the merge; not confirmed live yet: https://dinoreader.sirous.uk/privacy shows "27 December 2026" after the batched release.
+- `privacy-in-step` is not green: it stays red until elinsoft-site PR #23 (Slice 756) merges.
 
 **D. New-books push and its notification**
 **Touches, part D:** `src/Dino/DinoReader.Core/NewBooksPush.cs` (about 40 lines), `src/Dino/DinoReader.Core/NewBooksUsage.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooks/NewBooksPushController.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Waiting/WaitController.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/NewBooksPushTests.cs` (about 140 lines), `tests/Dino/DinoReader.Tests/NewBooksUsageTests.cs` (about 40 lines), `.maestro/dino/notify-ask-blocked-unlock.yaml` (under 20 lines)
@@ -654,6 +660,12 @@ Small findings, not fixed:
 - `D:/ReadTheStupidText-worktrees/reviews/s750d-high.md` (part D, D1: high, in the cloud, at 7997b875a, 0 important, 5 small)
 - `D:/ReadTheStupidText-worktrees/reviews/apb-96-high.md` (part U: high, in the cloud, at 86c5172808, 1 important: a helper row shown twice, fixed; 4 small)
 - `D:/ReadTheStupidText-worktrees/reviews/apb-96-medium.md` (part U: medium pass on the fix, at code head 8d35fac42, 0 important, 3 small); the cloud run at that head reported lint 0, typecheck 0, vitest 1345 passed, plugin 772 passed, 0 failed
+- `D:/ReadTheStupidText-worktrees/reviews/s750c-medium.md` (part C: medium on 93b1fc77, 0 important, 6 small)
+- `D:/ReadTheStupidText-worktrees/reviews/s750c-medium-2.md` (part C: medium on 29967e80, the test-map sync only, 0 important, 1 small, which belongs to the original in ClaudeSkills)
+- `D:/ReadTheStupidText-worktrees/reviews/s750c-el-high.md` (part C, elinsoft-site: high, 0 important, 6 small)
+- `D:/ReadTheStupidText-worktrees/reviews/s750c-uk-high.md` (part C, sirous.uk: high, 1 important: two texts said the Books tab is behind the grown-ups' gate, fixed; 3 small)
+- `D:/ReadTheStupidText-worktrees/reviews/s750c-uk-medium-2.md` (part C, sirous.uk: check of that fix, 0 important)
+- `D:/ReadTheStupidText-worktrees/reviews/s750c-uk-medium.md` (part C, sirous.uk: medium, 0 important, 4 small)
 
 *From review:*
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750-medium.md findings 5/5 "falls back to the shared raw with no warning"
@@ -695,6 +707,15 @@ Small findings, not fixed:
 - Skipped #1 (`reviews/apb-96-medium.md`): "no case pins that an id-less step sharing a label" - small, listed and not fixed; agent-progress-board `test/helperRows.test.ts:95`: the helper-row test is thin.
 - Skipped #2 (`reviews/apb-96-medium.md`): "The two rules differ" - small, listed and not fixed; agent-progress-board `src/domain/steps.ts:682`: plain and hook reports match ids differently.
 - Skipped #3 (`reviews/apb-96-medium.md`): "counts as an ordinary sent step, not a kept row, for the step limit" - small, listed and not fixed; agent-progress-board `src/domain/steps.ts:664`: the limit count.
+
+*From review, part C:*
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750c-medium.md findings 6/6 "the surface name is stale"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750c-medium-2.md findings 1/1 "names only the worktree location of the test record"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750c-el-high.md findings 6/6 "shows when the phone allows notifications"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750c-uk-high.md findings 4/4 "The page says Books is behind"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750c-uk-medium-2.md findings 0/0 "The fork returned no findings"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750c-uk-medium.md findings 4/4 "longer than its sibling cards"
+- The important finding (`s750c-uk-high.md` #1) is fixed in sirous.uk PR #17. The small ones are in the list below.
 
 #### Small review findings (not fixed)
 
@@ -753,4 +774,23 @@ Small findings, not fixed:
 - (part D) src/Dino/DinoReader.Core/NewBooksPush.cs:206 a kill between the two writes of a no keeps the yes (reviews/s750d-high.md #1)
 - (part D) src/Dino/DinoReader.Core/NewBooksUsage.cs:31 a failed save of the shown time is swallowed with no log (reviews/s750d-high.md #2)
 - (part D) src/Dino/DinoReader.Core/NewBooksPush.cs:397 that topic subscriptions go with the token is assumed, not proven (reviews/s750d-high.md #3)
+- (part C) site/dino/privacy.html:44 the summary (also elinsoft-site `privacy.astro:44`) says the settings file is fetched at every start, but it is also fetched when the app comes back to the front (reviews/s750c-medium.md #1, reviews/s750c-el-high.md #4)
+- (part C) site/dino/privacy.html:65 names the subscription card's links, though Slice 648 removed that card (reviews/s750c-medium.md #2)
+- (part C) site/dino/privacy.html:125 the memory the phone had left is loosely worded, on iPhone it is the app's own headroom; in elinsoft-site `privacy.astro:123` the summary also does not list the new report fields (reviews/s750c-medium.md #3, reviews/s750c-el-high.md #3)
+- (part C) site/dino/privacy.html:219 the permission paragraph leaves out the read-aloud foreground service, wake lock and vibrate permissions; older than part C (reviews/s750c-medium.md #4)
+- (part C) site/dino/index.html:139 says the tour picks a first free book; the person taps one, and offline none shows (reviews/s750c-medium.md #5)
+- (part C) site/dino/index.html:161 says the Books tab is behind the grown-ups gate, but Books is never locked and Playlists is (`CornerTabs.cs:502`, `GalleryPage.xaml.cs:2358`); older than this slice (found by reviews/s750c-uk-high.md #1)
+- (part C) .github/scripts/check-elinsoft-privacy.test.mjs:41 no test covers a stalled answer body (reviews/s750c-medium.md #6)
+- (part C) .github/scripts/test-map.mjs:488 the header comment names only the worktree location of the test record; fix in the ClaudeSkills original first (reviews/s750c-medium-2.md #1)
+- (part C) elinsoft-site src/data/links.ts:70 the purchases row says they sit behind the gate, with no mention of the one-time store tour (reviews/s750c-el-high.md #1)
+- (part C) elinsoft-site src/pages/dino/privacy.astro:64 the sentence about no links for children is stronger than the exceptions that follow it; fix the source page here first (reviews/s750c-el-high.md #2)
+- (part C) elinsoft-site src/pages/dino/privacy.astro:217 says the progress notice shows, which it may not with notifications refused (reviews/s750c-el-high.md #5)
+- (part C) elinsoft-site src/pages/dino/privacy.astro:140 the three exceptions omit the Sonos hand-off and the store redeem pages; older than part C (reviews/s750c-el-high.md #6)
+- (part C) sirous.uk src/data/products.ts:372 one-off purchase or subscription reads as two different sets of books (reviews/s750c-uk-high.md #2)
+- (part C) sirous.uk src/data/products.ts:372 says buying is behind the gate, with no mention of the one-time store tour (reviews/s750c-uk-high.md #3)
+- (part C) sirous.uk src/data/products.ts:339 says ages 3 to 9 (also line 346), the app's own site says 1 to 9; older than part C (reviews/s750c-uk-high.md #4)
+- (part C) sirous.uk src/data/products.ts:372 the store claims have no source inside that repo; the high review checked them against this one (reviews/s750c-uk-medium.md #1)
+- (part C) sirous.uk src/data/products.ts:372 lines 372 and 403 listed different things behind the gate; the fix rewrote both, and only 372 names buying and backup (reviews/s750c-uk-medium.md #2)
+- (part C) sirous.uk src/data/products.ts:372 the card text is much longer than its sibling cards (reviews/s750c-uk-medium.md #3)
+- (part C) sirous.uk src/data/products.ts:339 the description reads clumsily around the free stories aside (reviews/s750c-uk-medium.md #4)
 - (part D) tests/Dino/DinoReader.Tests/NewBooksPushTests.cs:249 the source-reading helper runs into the next member for expression-bodied methods (reviews/s750d-high.md #4)
