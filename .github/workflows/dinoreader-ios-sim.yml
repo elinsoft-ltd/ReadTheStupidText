@@ -468,26 +468,8 @@ jobs:
         if: ${{ env.DUO == 'yes' }}
         run: |
           set -euo pipefail
-          SHELF_ROOT="$RUNNER_TEMP/full-shelf"
-          container="$(xcrun simctl get_app_container "$SIM_UDID" "$BUNDLE_ID" data 2>/dev/null || true)"
-          if [ -z "$container" ]; then
-            xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
-            sleep 3
-            xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
-            container="$(xcrun simctl get_app_container "$SIM_UDID" "$BUNDLE_ID" data)"
-          fi
-          folder="$container/Library/full-shelf"
-          mkdir -p "$folder"
-          count=0
-          for dir in "$SHELF_ROOT"/*/; do
-            id="$(basename "$dir")"
-            newest="$(find "$dir" -maxdepth 1 -name 'story-v*.dino' 2>/dev/null | sed -n 's/.*story-v\([0-9][0-9]*\)\.dino$/\1 &/p' | sort -n | tail -n 1 | cut -d' ' -f2- || true)"
-            [ -n "$newest" ] || continue
-            cp "$newest" "$folder/$id.dino"
-            count=$((count + 1))
-          done
-          echo "copied $count book package(s) to $folder"
-          [ "$count" -gt 0 ]
+          # Slice 750 A7: one script for this step and for a replacement simulator of the Duo flow loop (ios-sim-duo-replace.sh).
+          bash .github/scripts/ios-sim-shelf-packages.sh "$SIM_UDID" "$BUNDLE_ID" "$RUNNER_TEMP/full-shelf"
 
       # Slice 379 part B: prove a cold start without Maestro (the iOS 27.2 run 43935624690 never got a driver, so it said nothing
       # about the UIKit scene lifecycle). Launch, wait, then fail when the app's launchd job is gone or a crash report exists.
@@ -562,7 +544,7 @@ jobs:
         id: flow
         # Slice 627 item 23: a hung step must fail at its own cap, not at the job's 240 minutes (run 48916517680 sat here ~2 hours although each flow has a 900 s limit).
         # A normal run is at most 12 flows (the "Check the flow input" step refuses more) at 900 s each = 180 min, so the cap is 200 and a long batch is never cut before its PASS/FAIL summary; an outer Duo run is 240 min (Slice 733 F2, Slice 750 A2: each flow may be tried twice when the second try fits, see the job's timeout note). The inner display: 15 min at most to make sure the phone is up and unfolded, 120 for the shots (INNER_BUDGET_SECONDS; no screen starts with under 5 min left), about 8 for the last screen, and the uploads, so 160.
-        timeout-minutes: ${{ inputs.duo_store_shots && (inputs.duo_display == 'inner' && 160 || 240) || 200 }}   # Slice 733 F2: an outer Duo run was 170 (160 for one try of each flow + diagnostics); 210 for retries; now 240 (Slice 750 A2: ten flows, 13200 s for one try of each), 14400 s, with 300 s kept for the summary and uploads. Flow 1 killed at its limit (about 2470 s used) still gets its second try with 7200 s kept for the 6 flows after it (DUO_RETRY_KEEP); the three record-language flows run last on what is left
+        timeout-minutes: ${{ inputs.duo_store_shots && (inputs.duo_display == 'inner' && 160 || 240) || 200 }}   # Slice 733 F2: an outer Duo run was 170 (160 for one try of each flow + diagnostics); 210 for retries; now 240 (Slice 750 A2: ten flows; Slice 750 A8: 14100 s for one try of each, 2400 + 6 x 1200 + 1440 + 1620 + 1440), 14400 s, with 300 s kept for the summary and uploads. Flow 1 killed at its limit (about 2470 s used) still gets its second try with 7200 s kept for the 6 flows after it (DUO_RETRY_KEEP); the three record-language flows run last on what is left
         env:
           DUO_STEP_LIMIT_SECONDS: ${{ inputs.duo_store_shots && '14400' || '0' }}   # = the outer Duo step's 240 min above (60 x timeout-minutes; change both together); read by the retry decision (the inner display never reaches it). Reserve 300 s + 1200 s per flow still to come
           MAESTRO_DRIVER_STARTUP_TIMEOUT: '600000'
@@ -636,8 +618,12 @@ jobs:
             # Slice 733 F2: each flow gets one more try. Try 2 starts only when the flow's own limit still fits in what is left of this step's limit (ios-sim-duo-retry-fits.sh); else the flow
             # is reported as failed with the reason. A try's folder (out-<flow>-try<n>) and failure picture (failed-<flow>-try<n>.png) are its own, so try 1's diagnosis is never taken for try 2's.
             # A missing shot, a missing footage file or a wrong picture size fails that try. Uploads use --clobber, so a good try 2 replaces anything try 1 uploaded under the same name.
-            # A retry also leaves the flows after it room for their first try (1200 s each): flow_index counts the flows started, the outer set has 10 (six shots, the footage and the three record-language flows of Slice 750 A2, 7 languages each).
+            # A retry also leaves the flows after it room for their first try (1200 s each): flow_index counts the flows started, the outer set has 10 (six shots, the footage and the three record-language flows of Slice 750 A2, 7, 8 and 7 languages, 22 pictures).
             DUO_STEP_START="$SECONDS"
+            # Slice 750 A7: the most a replacement simulator takes, counted in the fit check: is-booted 20 + the old app log 60 + 20 + the boot (settle included) 600 + the install 300 + the book packages and the rest of the call 120 = 1120 s (the caps of ios-sim-replace.sh and a 1120 s limit on the whole call).
+            DUO_REPLACE_SECONDS=1120
+            : > "$RUNNER_TEMP/sim-replaced.txt"
+            : > "$RUNNER_TEMP/sim-lost-log.txt"
             DUO_RETRY_KEEP=7   # the first seven flows keep room for their first tries against a retry (as before Slice 750 A2); the three record-language flows come last and use what is left
             # The copies run from $RUNNER_TEMP, so the record-language flows' helper is copied beside them with the same appId swap (a relative runFlow file is looked up there).
             mkdir -p "$RUNNER_TEMP/helpers"
@@ -651,7 +637,10 @@ jobs:
               grep -q "^appId: $BUNDLE_ID\$" "$run" || { echo "::error::the appId line of $f was not swapped for $BUNDLE_ID"; exit 1; }
               # Flow 1 waits up to 600 s for the full shelf and the driver start may take 600 s, so it gets 2400 s; the others 1200 s: one hung flow cannot use the whole job.
               limit=1200
-              case "$name" in store-shot-ios-duo-1-*) limit=2400 ;; esac
+              # Slice 750 A8: a record-language flow gets room for its slow case. One language, slow: switch and shelf 40 s + open-record 20 s + the line counts cut in the background 110 s (the wait allows 120 s) + animation and picture 10 s = 180 s.
+              # Set a and set c (7 languages): 7 x 180 + 180 s for the launch and the English shelf wait = 1440 s. Set b (8 languages): 8 x 180 + 180 = 1620 s.
+              # The step (14400 s): flow 1 2400 + flows 2 to 6 5 x 1200 + footage 1200 = 9600; the three record-language flows 1440 + 1620 + 1440 = 4500; 300 kept for the summary and uploads: 9600 + 4500 + 300 = 14400 = DUO_STEP_LIMIT_SECONDS. A flow that ends sooner leaves its time to the retries.
+              case "$name" in store-shot-ios-duo-1-*) limit=2400 ;; store-shot-ios-duo-record-langs-b) limit=1620 ;; store-shot-ios-duo-record-langs-*) limit=1440 ;; esac
               try=1
               while :; do
               out="$RUNNER_TEMP/out-$name-try$try"
@@ -686,7 +675,8 @@ jobs:
                 fi
                 duo_upload "$target"
               done < <(find "$out" -name 'store-dino-ios-duo-*.png')
-              case "$name" in store-shot-ios-duo-record-langs-*) langs="$(find "$out" -name 'store-dino-ios-duo-3-record-??.png' | sed 's#.*/##' | sort -u | wc -l | tr -d ' ')"; want="$(grep -c '^- takeScreenshot:' "$f")"; [ "$langs" = "$want" ] || { echo "::error::$name left $langs of its $want language pictures"; TRY_RC=1; } ;; esac
+              # Slice 750 A8: by name, not by count: the names the flow's takeScreenshot lines make against the files found, the missing ones named in the message.
+              case "$name" in store-shot-ios-duo-record-langs-*) if ! missing="$(bash .github/scripts/ios-sim-duo-record-names.sh "$f" "$out" < /dev/null)"; then echo "::error::$name: ${missing:-the picture-name check could not run}"; TRY_RC=1; fi ;; esac
               video=""
               if [ "$name" = "store-shot-ios-duo-video-1-reading" ]; then
                 video="$(find "$out" -name "$name.mp4" -o -name 'store-dino-ios-duo-video-*.mp4' | head -n 1)"
@@ -715,9 +705,26 @@ jobs:
               fi
               [ "$TRY_RC" = "0" ] && break
               [ "$try" -lt 2 ] || break
-              if ! why="$(bash .github/scripts/ios-sim-duo-retry-fits.sh "$limit" "$((SECONDS - DUO_STEP_START))" "$DUO_STEP_LIMIT_SECONDS" 300 "$(( (DUO_RETRY_KEEP > flow_index ? DUO_RETRY_KEEP - flow_index : 0) * 1200 ))")"; then
+              # Slice 750 A7: a simulator that dropped out ("device is not booted") is replaced before the second try, which would fail on a dead device. A flow that failed on a booted simulator keeps today's second try on it.
+              # The replacement's time is part of the fit check (ios-sim-duo-retry-fits.sh 6th argument); when it does not fit there is no second try, as before.
+              replace_s=0
+              bash .github/scripts/ios-sim-replace.sh is-booted "$SIM_UDID" < /dev/null || replace_s="$DUO_REPLACE_SECONDS"
+              if ! why="$(bash .github/scripts/ios-sim-duo-retry-fits.sh "$limit" "$((SECONDS - DUO_STEP_START))" "$DUO_STEP_LIMIT_SECONDS" 300 "$(( (DUO_RETRY_KEEP > flow_index ? DUO_RETRY_KEEP - flow_index : 0) * 1200 ))" "$replace_s")"; then
                 echo "::warning::$name: $why"
                 break
+              fi
+              if [ "$replace_s" != "0" ]; then
+                old_udid="$SIM_UDID"
+                if replaced="$(duo_limited "$replace_s" bash .github/scripts/ios-sim-duo-replace.sh "$SIM_UDID" "$APP_PATH" "$BUNDLE_ID" "$RUNNER_TEMP/full-shelf" < /dev/null)" && [ -n "${replaced#udid=}" ]; then
+                  # Everything after this line (duo_diagnose, duo_limited's pkill, the Maestro calls, the shot collection, the later flows) reads SIM_UDID.
+                  SIM_UDID="${replaced#udid=}"
+                  export SIM_UDID
+                  echo "$name $old_udid -> $SIM_UDID" >> "$RUNNER_TEMP/sim-replaced.txt"
+                  echo "::warning::$name: the app state of $old_udid is gone; the second try and the flows after it run on $SIM_UDID with a clean app state and the book packages put on it again"
+                else
+                  echo "::warning::$name: no replacement simulator for $old_udid; no second try"
+                  break
+                fi
               fi
               echo "::warning::$name failed on try $try; trying it once more"
               try=2

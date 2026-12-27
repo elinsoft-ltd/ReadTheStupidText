@@ -1,8 +1,8 @@
-# Slice 750 A2 (Slice 444): iPhone Duo App Store shot 3 of 6, "record", in ar da de en es fa fi (set a of three: -a, -b, -c, 21 languages). The text of the outer screen's picture 3 follows the language, one picture per language
+# Slice 750 A2 (Slice 444): iPhone Duo App Store shot 3 of 6, "record", in ar da de en es fa fi (set a of three: -a 7, -b 8, -c 7 languages, 22 in all). The text of the outer screen's picture 3 follows the language, one picture per language
 # store-dino-ios-duo-3-record-<lang>, on the same screen in the same state as store-shot-ios-duo-3-record.yaml (that flow stays and still gives the shared picture). Runs after Duo shots 1 to 6, in the outer Duo loop of dinoreader-ios-sim.yml.
 # Each language is put on screen by helpers/duo-record-shot.yaml (set-language, open-record, a wait on ids and on that language's own "{0} lines" text); the pattern is the language's Record_Lines with \p{N}+ for the number (any script).
 appId: uk.sirous.dinoreader.dbg
-name: Store screenshot Duo 3 of 6, record in 7 languages (a), Dino Reader, iOS
+name: Store screenshot Duo 3 of 6, record in 7 languages: ar da de en es fa fi (a), Dino Reader, iOS
 ---
 - launchApp:
     permissions:
