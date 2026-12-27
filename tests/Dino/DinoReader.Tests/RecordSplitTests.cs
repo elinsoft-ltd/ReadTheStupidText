@@ -329,7 +329,9 @@ public sealed class RecordSplitTests
         Assert.Equal(1, StoryRecordings.Count(story)); // nothing is changed by recording the take
 
         string page = File.ReadAllText(Path.Combine(DinoReader.BookBuilder.StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "RecordPage.cs"));
-        Assert.Contains("RecordSaveRules.SavesAtOnce(OldClipsOf(take.Piece.Key).Count > 0)", page); // only a piece with no clip over it is saved at once
+        Assert.False(RecordSaveRules.SavesAtOnce(StoryRecordings.Overlapping(story, part).Count > 0)); // a clip over the piece: the take is held, not saved at once
+        string keep = page[page.IndexOf("private async Task KeepTakeAsync", StringComparison.Ordinal)..];
+        Assert.Matches(@"if \(RecordSaveRules\.SavesAtOnce\(OldClipsOf\(take\.Piece\.Key\)\.Count > 0\)\)\s*\{\s*await SaveFirstTakeAsync\(take\);", keep); // the condition is not negated and the saving branch is the one it guards
         Assert.True(page.IndexOf("await RecordTakeCommit.CommitAsync(", StringComparison.Ordinal) < page.IndexOf("await RecordTakeCommit.DeleteReplacedAsync(", StringComparison.Ordinal)); // new file and story first, replaced files last
         Assert.True(page.IndexOf("await RecordTakeCommit.CommitAsync(", StringComparison.Ordinal) < page.IndexOf("TryDelete(take.Path);", page.IndexOf("await RecordTakeCommit.CommitAsync(", StringComparison.Ordinal), StringComparison.Ordinal)); // the take file goes only after the story saved
 
@@ -481,6 +483,19 @@ public sealed class RecordSplitTests
                 Directory.Delete(root, recursive: true);
             }
         }
+    }
+
+    [Fact]
+    public void The_edge_swipe_counts_one_back_and_a_failed_paused_recording_does_not_say_the_title_again()
+    {
+        string page = File.ReadAllText(Path.Combine(DinoReader.BookBuilder.StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "RecordPage.cs")).ReplaceLineEndings("\n");
+        string leave = page[page.IndexOf("protected override void OnDisappearing()", StringComparison.Ordinal)..];
+        leave = leave[..leave.IndexOf("private void KeepRunningRecording", StringComparison.Ordinal)];
+        Assert.True(leave.IndexOf("_popped = true;", StringComparison.Ordinal) < leave.IndexOf("if (!_left)", StringComparison.Ordinal)); // after the early return for a page shown on top
+        Assert.Contains("CountLine(UsageDetail.LineBack)", leave);
+        string session = ReadingSources.Session();
+        Assert.Contains("_titleSaidAt = clipFirst;", session);
+        Assert.Contains("openingSaid = TakeOpeningSaid(sentence, openingSaid);", session);
     }
 
     // Slice 704 A4: the measurer is built on the UI thread on Android and iOS only; Windows builds its own font on the UI thread inside the measurer, so the cut adds no second hop there.

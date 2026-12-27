@@ -189,4 +189,44 @@ public sealed class RecordSaveRulesTests
         slot.HoldUnsaved(new FakeTake("failed.m4a"));
         Assert.False(RecordSaveRules.EdgeSwipeAllowed(backShown: true, slot.Waiting));
     }
+
+    [Fact]
+    public void The_edge_swipe_stays_off_while_a_save_runs_though_the_slot_is_empty()
+    {
+        var slot = new RecordTakeSlot<FakeTake>();
+        slot.Hold(new FakeTake("held.m4a"));
+        slot.TakeForSave(); // the slot is empty while the take is saved
+
+        Assert.False(slot.Waiting);
+        Assert.False(RecordSaveRules.EdgeSwipeAllowed(backShown: true, slot.Waiting, saving: true));
+        Assert.True(RecordSaveRules.EdgeSwipeAllowed(backShown: true, slot.Waiting, saving: false));
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public void Keep_the_old_one_hands_back_the_take_to_delete_and_says_whether_it_had_not_saved(bool unsaved, bool counted)
+    {
+        var slot = new RecordTakeSlot<FakeTake>();
+        FakeTake take = new("new.m4a");
+        _ = unsaved ? slot.HoldUnsaved(take) : slot.Hold(take);
+
+        KeepOldResult<FakeTake>? result = RecordSaveRules.KeepOld(slot, pieceHasClip: true);
+
+        Assert.Same(take, result?.Dropped); // the page deletes this file
+        Assert.Equal(counted, result?.WasUnsaved); // the page counts left_unsaved only for a take that did not save
+        Assert.False(slot.Waiting);
+    }
+
+    [Fact]
+    public void Keep_the_old_one_does_nothing_without_an_old_clip_or_without_a_waiting_take()
+    {
+        var slot = new RecordTakeSlot<FakeTake>();
+        Assert.Null(RecordSaveRules.KeepOld(slot, pieceHasClip: true)); // nothing waits
+
+        FakeTake take = new("new.m4a");
+        slot.HoldUnsaved(take);
+        Assert.Null(RecordSaveRules.KeepOld(slot, pieceHasClip: false)); // no old clip: the take stays
+        Assert.Same(take, slot.Take);
+    }
 }

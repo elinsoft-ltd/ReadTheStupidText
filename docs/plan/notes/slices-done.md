@@ -528,11 +528,13 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 757 | Dino: the paired (Duo) setup and tour match the boards | built, merged #2641 (6df818d6a, 2026-12-27); not released (release-dino has not run since it merged); iOS after the last fix and Windows not checked, in unverified.md | #2641 | | [757](../slices/757-dino-duo-setup-and-tour-match-the-boards.md) |
 | 741 | Dino: on an iPhone a right swipe on the picture leaves the book | built | #2551, #2624 | | [741](../slices/741-dino-ios-right-swipe-on-the-picture-leaves-the-book.md) |
 | 596 | Dino: onboarding with a bundled Three Little Pigs page, no waiting, and books that download in the background (clock covers, quiet updates, tablet slow-internet pop-up, analytics) | built, merged #2602 (9e2d75486, 2026-12-27); released by the pipeline in dino-v1.150.11 (2026-12-27); open checks in unverified.md; kill-criterion Watch in plan.md | #2602 | | [596](../slices/596-dino-onboarding-bundled-page-and-background-downloads.md) |
+| 704 | Dino: the small review findings left open since Slice 664 | built, parts A to E merged; A #2658 (15cdee58c, 2026-12-27), not released yet (batched release); open checks in unverified.md | #2375, #2533, #2547, #2616, #2658 | | [704](../slices/704-dino-small-review-findings.md) |
 
 ## Shared
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 633 | Small tooling and cleanup follow-ups (collected) | built, merged #2659 (d412824d1, 2026-12-27; last items); app changes go out with the next batched release; open checks in unverified.md | #1982, #1986, #2468, #2541, #2659 | | [633](../slices/633-small-tooling-and-cleanup-followups.md) |
 | 699 | The tests to run are chosen from one list of folders and files, on the PC and in CI | built, merged 2026-12-22 (parts A-F); the store-only pull request check in CI is in unverified.md | #2351, #2352, #2353, #2356, #2363, #2370 | — | [699-tests-chosen-by-file-paths.md](../slices/699-tests-chosen-by-file-paths.md) |
 | 595 | Feedback loop 2026-12-09-0923: repo tooling and test leftovers (selftests timeout, accent test list, lock flow, orphan allowlist, lint-flows, expect-crash, review leftovers) | built, merged 2026-12-15; Worker and Shared.Application changes not live until the batched release; checks in unverified.md | #2051 | — | [595-feedback-loop-2026-12-09-0923-leftovers.md](../slices/595-feedback-loop-2026-12-09-0923-leftovers.md) |
 | 645 | Feedback loop 2026-12-14-1531: night-start, resume and guard tooling leftovers | built, merged 2026-12-14; one check not run | #2045, ClaudeSkills #729 | — | [645-feedback-loop-2026-12-14-1531-tooling-leftovers.md](../slices/645-feedback-loop-2026-12-14-1531-tooling-leftovers.md) |

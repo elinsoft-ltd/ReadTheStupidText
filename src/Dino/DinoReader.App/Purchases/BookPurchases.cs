@@ -583,13 +583,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
             return;
         }
 
-        foreach (OpenPurchase open in askable)
-        {
-            if (_openPurchases.Verdict(open, read, hasInternet, readStarted) is { } verdict)
-            {
-                SettleByRead(open, verdict, read);
-            }
-        }
+        _openPurchases.SettleRead(askable, read, hasInternet, readStarted, (open, verdict) => SettleByRead(open, verdict, read));
     }
 
     private void SettleByRead(OpenPurchase open, string verdict, PurchaseSnapshot read)

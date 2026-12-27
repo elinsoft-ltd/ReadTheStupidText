@@ -36,7 +36,7 @@ public static class RecordSplitWalk
             return StoryRecordings.ClipOf(story, piece.Key) is null ? null : piece.Key;
         }
 
-        List<StoryClipKey> inPage =StoryRecordings.Clips(story).Select(c => c.Key).Where(k => k.Line is null && k.Language == piece.Key.Language && k.Page == piece.Key.Page).ToList();
+        List<StoryClipKey> inPage = StoryRecordings.Clips(story).Select(c => c.Key).Where(k => k.Line is null && k.Language == piece.Key.Language && k.Page == piece.Key.Page).ToList();
         if (!piece.Key.IsPart)
         {
             return FirstOf(inPage.Where(k => !k.IsPart && k.First <= piece.Key.First && piece.Key.Last <= k.Last));

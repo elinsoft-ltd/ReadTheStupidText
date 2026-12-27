@@ -317,6 +317,28 @@ public class OpenPurchasesTests
         Assert.Equal(olderOutcome, purchases.Verdict(first, read, true, purchases.ReadStarting()));
     }
 
+    // One read: the newer try is settled bought, and the older one left to it ends in the same read, once.
+    [Fact]
+    public void One_read_settles_the_older_try_left_to_the_newer_one_in_the_same_read()
+    {
+        OpenPurchases purchases = Fresh();
+        OpenPurchase first = purchases.Begin(Book, PurchaseDetail.OfferPaid, BookId, "en");
+        purchases.StopWaiting(first.Id);
+        _now = _now.Add(OpenPurchases.AbandonAfter);
+        OpenPurchase second = purchases.Begin(Book, PurchaseDetail.OfferPaid, BookId, "en");
+        purchases.StopWaiting(second.Id);
+        var settled = new List<(string Id, string Outcome)>();
+
+        purchases.SettleRead([first, second], Read(owned: [Book]), true, purchases.ReadStarting(), (open, outcome) =>
+        {
+            settled.Add((open.Id, outcome));
+            Settle(purchases, open, outcome, OpenPurchases.ByRead);
+        });
+
+        Assert.Equal([(second.Id, PurchaseDetail.Bought), (first.Id, PurchaseDetail.Abandoned)], settled);
+        Assert.Equal(2, _queued.Count);
+    }
+
     [Fact]
     public void A_read_that_does_not_hold_the_product_abandons_the_older_try_while_the_newer_one_is_open()
     {
