@@ -1,6 +1,8 @@
 ### Slice 480 — Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone
 **Product:** Dino
-**Status:** part C open 2026-12-27 (the Microsoft trailer by API); items 1 to 6 closed 2026-12-26 built, merged as PR #2589 (d52a66a38) and dino-marketing PR #26 (4baf3a4, its merge in that repo); not released yet. Left: only the owner's two store changes (Play preview video, Microsoft Store trailer), sent only on the owner's ask, listed in *Outstanding work*.
+**Status:** in progress 2026-12-27: items 1 to 6 built 2026-12-26, merged as PR #2589 (d52a66a38) and dino-marketing PR #26 (4baf3a4, its merge in that repo); part C's C1 merged as PR #2670 (04c7a15) and C2 as PR #2673 (b39316123). Left: C3. The Play preview-video change is saved in the console for the owner to send for review (*Outstanding work*).
+
+resume: C3. The dry run of `partner-center-trailer.yml` has not been run (`gh run list --workflow partner-center-trailer.yml` was empty at the 2026-12-27 index pass). Do the read-only run and the dry run; the apply is run only by the main chat, which holds the owner's go, never by a night session.
 
 *Plan cleanup 2026-12-26 (check): close. Read live: PR #2589 and dino-marketing PR #26 MERGED today; the render's sha256 matches item 4; `j7EsKF6VTSU` watch page is public (not unlisted), 20 s; a Play edit opened, read and deleted at 21:43Z shows a preview video only in en-GB, still `5-XsKgwvaA4` (17 listings); the public Microsoft catalog for 9N9VHRLCZXN5 lists no video. No owner ask to push either (user-says). Moved out: the two store changes to Outstanding work; the marketing repo's "15 languages" line (under Follow-ups) is in `docs/plan/small-findings.md`.*
 
@@ -265,7 +267,7 @@ third review: redesign of the recording lock's wait for busy `node` processes, r
 
 - [session] The new `Test-ForeignBusy` path in `tools/recording-lock.ps1` (reused-PID check by StartTime) has unit tests only (`tools/test-recording-lock.ps1`), no live recording run.
 - [session] Windows VM: Esc and Back leaving the reading and recording pages after item 2f (the second back arrow removed) have not been reported from a live run.
-- [owner] **You:** Say "yes, push the new Dino trailer to Play and Microsoft" in a chat | the session then sends both; pages: https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/main-store-listing and https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/overview . The old unlisted video 5-XsKgwvaA4 stays up until the Play change is live.
+- [session] Upload the new Dino trailer to the Microsoft Store through its API and read it back (C3). The owner asked for it 2026-12-26 and again 2026-12-27, so never ask for it again. The old unlisted video 5-XsKgwvaA4 stays up until the Play change is live.
 
 #### For the index pass
 
