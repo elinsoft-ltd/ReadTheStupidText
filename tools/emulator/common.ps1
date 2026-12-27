@@ -84,6 +84,7 @@ function Get-DeviceBuildIdentity([string]$Package) {
 function Format-InstalledBuildText($Record, [string]$DeviceIdentity) {
     $seen = if ($DeviceIdentity) { $DeviceIdentity } else { 'identity unreadable' }
     if (-not $Record) { return "unknown, installed outside install-debug; device shows $seen" }
+    if ($Record.Identity -and $DeviceIdentity -and $Record.Identity -cne $DeviceIdentity) { return "unknown, installed outside install-debug; device shows $seen" }   # the record no longer describes what is installed
     $tree = if ($Record.Worktree) { $Record.Worktree } else { 'unknown worktree' }
     $key = if ($Record.Key) { $Record.Key } else { 'unknown key' }
     return "key $key, worktree $tree; device shows $seen"
@@ -263,7 +264,8 @@ function Format-FlowsSummary([string]$App, [object[]]$Results, [double]$Seconds)
     $skipResults = @($Results | Where-Object { Test-FlowSkipped $_ })
     $skipped = $skipResults.Count   # Slice 533: each skip is labelled by its typed SkipReason (no voice, needs tablet), next to the real counts
     $skipLabel = Format-SkipReasons $skipResults
-    $why = if (@($Results | Where-Object { Test-RunnerStuck $_ }).Count -gt 0) { 'runner stuck' } elseif ($skipped -gt 0 -and $skipped -eq $notRun -and $failed -eq 0) { "skipped, $skipLabel" } elseif ($skipped -gt 0) { "app crashed; $skipped skipped, $skipLabel" } else { 'app crashed' }
+    $mismatch = @($Results | Where-Object { $_.PSObject.Properties['BuildMismatch'] }).Count -gt 0   # Slice 752: a refused build is not a crash
+    $why = if (@($Results | Where-Object { Test-RunnerStuck $_ }).Count -gt 0) { 'runner stuck' } elseif ($mismatch -and $skipped -eq 0) { 'build mismatch' } elseif ($skipped -gt 0 -and $skipped -eq $notRun -and $failed -eq 0) { "skipped, $skipLabel" } elseif ($skipped -gt 0) { "app crashed; $skipped skipped, $skipLabel" } else { 'app crashed' }
     return ('{0}: {1} passed, {2} failed, {3} not run ({4}) in {5:n1} s.' -f $App, $passed, $failed, $notRun, $why, $Seconds)
 }
 

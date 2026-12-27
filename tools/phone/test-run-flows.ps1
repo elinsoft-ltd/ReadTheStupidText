@@ -313,7 +313,7 @@ Assert-Equal 'Slice 752: a moved lastUpdateTime points at -Reinstall, which run-
 Assert-Equal 'Slice 752: an unreadable install is not a match' $true ([bool](Get-RunChecksMarkerProblem $okMarker 'key111111111' $null $pkgName))
 Assert-Equal 'Slice 752: run-flows loads the build cache and sets the phone key inputs' $true ($runText -match "build-cache\.ps1'\)\s*\r?\nSet-PhoneBuildKeyInputs \`$App")
 Assert-Equal 'Slice 752: a refused build ends in NOT READY, exit 5, before any flow' $true ($runText -match '(?s)function Invoke-LeasedRun.*Get-DevAppProblem.*NOT READY.*ExitNotReady.*Invoke-PlannedFlows')
-$devFn = [regex]::Match($runText, '(?ms)^function Get-DevAppProblem .*?^\}').Value
+$devFn = [regex]::Match($runText, '(?ms)^function Get-DevAppProblem\b.*?^\}').Value
 Assert-Equal 'Slice 752: Get-DevAppProblem reads the marker and the key' $true ($devFn -match 'InstallMarkerPrefix' -and $devFn -match 'Get-BuildKey' -and $devFn -match 'Get-RunChecksMarkerProblem')
 Assert-Equal 'Slice 752: the marker helpers are in common.ps1, not copied' 1 ([regex]::Matches((Get-Content (Join-Path $PSScriptRoot 'common.ps1') -Raw), 'function ConvertFrom-InstallMarker').Count)
 

@@ -334,7 +334,10 @@ function Get-RunBuildProblem {
 function New-BuildMismatchResult([System.IO.FileInfo]$File, [string]$Problem, $Previous = $null) {
     $evidence = ''
     if ($Previous -and $Previous.Problem) { $evidence = " The flow itself reported: $((("$($Previous.Problem)" -split '\r?\n')[0]).Trim())" }
-    elseif ($Previous -and @($Previous.Crash).Count -gt 0) { $evidence = " The flow itself crashed: $(Get-FirstCrashLine $Previous.Crash)" }
+    elseif ($Previous) {
+        $crash = @(@($Previous.Crash) | Where-Object { $_ })   # a result with no Crash property gives one null entry: not a crash
+        if ($crash.Count -gt 0) { $evidence = " The flow itself crashed: $(Get-FirstCrashLine $crash)" }
+    }
     return [pscustomobject]@{ Name = $File.BaseName; Seconds = 0.0; Problem = $null; Crash = @(); CrashLog = ''; NotRun = "$Problem$evidence"; BuildMismatch = $true; Phases = ''; Retried = $null; FirstRunSeconds = 0.0; RunnerStuck = $false; StuckPid = 0; RetryLogs = @() }
 }
 
@@ -756,7 +759,7 @@ try {
         $script:UnderTestKey = $currentKey
         $identityProblem = Get-InstalledBuildProblem (Read-InstalledRecord $App) $currentKey $script:RepoRoot (Get-DeviceBuildIdentity $packages[$App])   # Slice 752: another key, another identity or an old record all reinstall here, before the first flow
         if ((Get-InstalledKey $App) -ne $currentKey -or $identityProblem) {
-            Write-Host "The installed $App build is not the one for the current inputs (key $currentKey); installing it first."
+            Write-Host "The installed $App build is not known to be the one under test (key $currentKey); installing it first."
             if ($identityProblem) { Write-Host $identityProblem }
             & (Join-Path $PSScriptRoot 'install-debug.ps1') -App $App -Instance $Instance
             Exit-OnNoBuildMiss

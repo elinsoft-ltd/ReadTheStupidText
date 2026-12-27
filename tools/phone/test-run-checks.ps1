@@ -1002,7 +1002,7 @@ Assert-Equal 'Slice 752: a run that recorded no install of its own stops' $true 
 function Test-ChangeBetweenChecks {
     $text = Get-Content (Join-Path $PSScriptRoot 'run-checks.ps1') -Raw
     foreach ($name in 'Get-InstalledChange', 'Invoke-PlannedCheck') {
-        $match = [regex]::Match($text, "(?ms)^function $name .*?^\}")
+        $match = [regex]::Match($text, "(?ms)^function $name\b.*?^\}")
         if (-not $match.Success) { $script:failed++; Write-Host "FAIL: run-checks.ps1 has no function $name"; return }
         . ([scriptblock]::Create($match.Value))
     }
