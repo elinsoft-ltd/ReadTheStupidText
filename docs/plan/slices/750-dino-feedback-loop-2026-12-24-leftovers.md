@@ -1,7 +1,7 @@
 ### Slice 750 — Dino: leftovers of the 2026-12-24-0033 night
 **Product:** Dino
 
-*In progress: part A built 2026-12-27 (PR #2633); its new small items A6 to A8 built 2026-12-27 (PR #2646); parts B to U open.*
+*In progress: part A built 2026-12-27, merged as PR #2633 (6c6b642ff); its new small items A6 to A8 built 2026-12-27, merged as PR #2646 (7f496833c); parts B to U open.*
 
 **Untried:** none
 

@@ -1,9 +1,7 @@
 ### Slice 752 — A device flow never runs on a build that is not the one under test
 **Product:** Dino
 
-*Plan cleanup 2026-12-26 (origin/main 307dd3b17): keep open, all 5 work items unbuilt; no open PR touches the `Touches` files and nothing is waited on. The table's `Invoke-DesktopTest.ps1` lines 323-335 are now 362-373 (same behaviour).*
-
-*Built 2026-12-27 (PR #2644).*
+*Built 2026-12-27, merged as PR #2644 (a95844e7f); tools only, in use on any checkout with the commit.*
 
 **Untried:** none
 
@@ -74,18 +72,6 @@ Findings files (in `D:/ReadTheStupidText-worktrees/reviews/`):
 
 #### Small review findings (not fixed)
 
-- tools/phone/run-checks.ps1:601 a changed build is looked for only before each check, so a swap during a check or during the last one is not seen (reviews/s752-high.md #4)
-- tools/phone/run-checks.ps1:602 a changed build ends the stage with `ExitSomeSkipped`, the same code as ordinary skipped checks (reviews/s752-high.md #6)
-- tools/phone/common.ps1:1223 two of the four REFUSED texts (unreadable package, key differs) say "Run with -Install", the other two name `run-checks.ps1 -Prepare -Reinstall` (reviews/s752-medium.md #1)
-- tools/emulator/run-flows.ps1:326 the build check calls `Confirm-EmulatorHealthy` on an empty identity, which counts a death and probes health even when the app is only not installed (reviews/s752-medium.md #2)
-- tools/emulator/run-flows.ps1:341 `New-BuildMismatchResult` drops the flow's own `CrashLog`, `RetryLogs`, `Retried` and `Seconds` (reviews/s752-medium.md #3)
-- tools/emulator/run-flows.ps1:627 `Build-BeforeLease` checks only that the record has an identity, not that it matches the device, so that case reaches the install step after the lease (reviews/s752-medium.md #4)
-- tools/emulator/test-build-key.ps1:178 the `Build-BeforeLease` assertion is a greedy regex that could still pass with the identity clause removed (reviews/s752-medium.md #5)
-- tools/emulator/common.ps1:268 a real failure followed by a refused flow is labelled `build mismatch` only; the counts still print (reviews/s752-b3-medium-2.md #3)
-- tools/emulator/common.ps1:87 "installed outside install-debug" asserts a cause; any identity difference gives that text (reviews/s752-b3-medium-2.md #4)
-
-Also found in the device run, on origin/main before this slice, small and not fixed:
-
-- tools/emulator/common.ps1:268 an all-pass run's summary still ends with `(app crashed)` (`Format-FlowsSummary`).
+- 10 lines, moved to docs/plan/small-findings.md
 
 **Out of scope:** making `install-debug.ps1` take the emulator lease (the checks above stop a wrong result without it).
