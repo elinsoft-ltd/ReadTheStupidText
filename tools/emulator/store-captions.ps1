@@ -385,15 +385,67 @@ function Add-ScreenArea([System.Drawing.Graphics]$G, [System.Drawing.Image]$Src,
 
 # Paints a clock that no crop can remove out of the loaded picture (never the file): each row of the box (x, y, width, height) gets the colour of the pixel just left of it.
 # Throws unless every pixel of the line just around the box is within 8 levels per channel of its first one (iOS draws a glow of up to 4 levels round the clock): anything more means the box cuts the clock or touches the app.
-function Hide-StatusBox([System.Drawing.Bitmap]$Bmp, [int[]]$Box) {
+# A form with a $Ring (StatusRing) has one way out when that check fails, because the app reaches into the ring's backdrop: top, left and right are then checked above the ring's app row only, those rows are painted as usual, and Set-StatusRingFill takes the disc out of the app below.
+function Hide-StatusBox([System.Drawing.Bitmap]$Bmp, [int[]]$Box, [int[]]$Ring) {
     $left = $Box[0] - 1; $top = $Box[1] - 1; $right = $Box[0] + $Box[2]; $bottom = $Box[1] + $Box[3]
     $first = $Bmp.GetPixel($left, $top)
     $edge = @(foreach ($x in $left..$right) { , @($x, $top); , @($x, $bottom) }) + @(foreach ($y in $top..$bottom) { , @($left, $y); , @($right, $y) })
-    foreach ($p in $edge) {
-        $c = $Bmp.GetPixel($p[0], $p[1])
-        if ([math]::Abs($c.R - $first.R) -gt 8 -or [math]::Abs($c.G - $first.G) -gt 8 -or [math]::Abs($c.B - $first.B) -gt 8) { throw "The status box is not on a plain background (pixel $($p[0]),$($p[1])): it cuts the clock or touches the app. Not painted; correct StatusBox in store-frames.ps1." }
+    $busy = Find-BusyPixel $Bmp $edge $first
+    $useRing = $busy -and $Ring
+    if ($useRing) {
+        $bottom = $Ring[3]
+        $edge = @(foreach ($x in $left..$right) { , @($x, $top) }) + @(foreach ($y in $top..($bottom - 1)) { , @($left, $y); , @($right, $y) })
+        $busy = Find-BusyPixel $Bmp $edge $first
     }
+    if ($busy) { throw "The status box is not on a plain background (pixel $($busy[0]),$($busy[1])): it cuts the clock or touches the app. Not painted; correct StatusBox in store-frames.ps1." }
     for ($y = $Box[1]; $y -lt $bottom; $y++) { $fill = $Bmp.GetPixel($left, $y); for ($x = $Box[0]; $x -lt $right; $x++) { $Bmp.SetPixel($x, $y, $fill) } }
+    if ($useRing) { Set-StatusRingFill $Bmp $Ring }
+}
+
+# The largest difference of two colours in any one channel.
+function Get-ColourGap([System.Drawing.Color]$A, [System.Drawing.Color]$B) {
+    return [math]::Max([math]::Max([math]::Abs($A.R - $B.R), [math]::Abs($A.G - $B.G)), [math]::Abs($A.B - $B.B))
+}
+
+# The colour a share $T (0 to 1) of the way from $A to $B.
+function Get-BlendColour([System.Drawing.Color]$A, [System.Drawing.Color]$B, [double]$T) {
+    return [System.Drawing.Color]::FromArgb([int]($A.R + ($B.R - $A.R) * $T), [int]($A.G + ($B.G - $A.G) * $T), [int]($A.B + ($B.B - $A.B) * $T))
+}
+
+# The first of $Points (x, y) more than 8 levels from $First, or nothing.
+function Find-BusyPixel([System.Drawing.Bitmap]$Bmp, [object[]]$Points, [System.Drawing.Color]$First) {
+    foreach ($p in $Points) { if ((Get-ColourGap $Bmp.GetPixel($p[0], $p[1]) $First) -gt 8) { return $p } }
+}
+
+# Half the width of the ring's circle (cx, cy, r, appRow) at row $Y.
+function Get-RingHalfWidth([int[]]$Ring, [int]$Y) {
+    return [int][math]::Floor([math]::Sqrt($Ring[2] * $Ring[2] - ($Y - $Ring[1]) * ($Y - $Ring[1])))
+}
+
+# Takes the backdrop disc out of the app: from the ring's app row to its foot, the pixels inside the circle become a straight blend of the two pixels just outside it in that row.
+# Guard, measured on shots 5 and 6 of run 52020603785: those two pixels differ by at most 7 levels, so more than 10 is refused. Test-StatusRingFoot then checks the row under the circle.
+function Set-StatusRingFill([System.Drawing.Bitmap]$Bmp, [int[]]$Ring) {
+    $cx = $Ring[0]
+    foreach ($y in $Ring[3]..($Ring[1] + $Ring[2])) {
+        $half = Get-RingHalfWidth $Ring $y
+        $from = $cx - $half - 1; $to = $cx + $half + 1
+        $a = $Bmp.GetPixel($from, $y); $b = $Bmp.GetPixel($to, $y)
+        if ((Get-ColourGap $a $b) -gt 10) { throw "The status box is not on a plain background (status ring, row $y): the two sides of the circle differ. Not painted; correct StatusRing in store-frames.ps1." }
+        for ($x = $from + 1; $x -lt $to; $x++) { $Bmp.SetPixel($x, $y, (Get-BlendColour $a $b (($x - $from) / ($to - $from)))) }
+    }
+    Test-StatusRingFoot $Bmp $Ring
+}
+
+# Throws when the row under the circle's foot does not carry on from the fill: over the circle's width at the app row it must be near a straight blend of its own two ends, and at the centre near the last filled pixel.
+# Measured on the same shots: at most 16 levels from its own blend (the cover's painted sky) and 4 from the last filled pixel, so more than 20 is refused; a clock is over 150 away.
+function Test-StatusRingFoot([System.Drawing.Bitmap]$Bmp, [int[]]$Ring) {
+    $cx = $Ring[0]; $y = $Ring[1] + $Ring[2] + 1
+    $half = Get-RingHalfWidth $Ring $Ring[3]
+    $from = $cx - $half - 1; $to = $cx + $half + 1
+    $a = $Bmp.GetPixel($from, $y); $b = $Bmp.GetPixel($to, $y)
+    $worst = Get-ColourGap $Bmp.GetPixel($cx, $y) $Bmp.GetPixel($cx, ($y - 1))
+    for ($x = $from + 1; $x -lt $to; $x++) { $worst = [math]::Max($worst, (Get-ColourGap $Bmp.GetPixel($x, $y) (Get-BlendColour $a $b (($x - $from) / ($to - $from))))) }
+    if ($worst -gt 20) { throw "The status box is not on a plain background (status ring, row $y under the circle, $worst levels off): something dark crosses the circle. Not painted; correct StatusRing in store-frames.ps1." }
 }
 
 # Writes the framed copy of $RawPath to $OutPath at the form's exact size; $Text empty = no band (the screen fills the whole picture below the status bar). The raw file is only read. 24-bit, so no alpha.
@@ -404,7 +456,7 @@ function New-FramedShot([string]$RawPath, [string]$OutPath, [string]$Form, [stri
     $src = [System.Drawing.Image]::FromFile($RawPath)
     try {
         $crop = Get-ShotCrop $src.Width $src.Height $w $h $band $Bars.StatusPx $Bars.NavPx $spec.MaxBottom
-        if ($spec.StatusBox) { Hide-StatusBox $src $spec.StatusBox }
+        if ($spec.StatusBox) { Hide-StatusBox $src $spec.StatusBox $spec.StatusRing }
         $bmp = New-Object System.Drawing.Bitmap($w, $h,[System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
         $g = $null; $fmt = $null; $font = $null; $brush = $null
         try {
