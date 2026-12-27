@@ -81,7 +81,7 @@
   - elinsoft-site `src/data/links.ts:72`: offers a problem report with no platform limit, though the policy gives it to Android and iPhone only.
 
 **D. New-books push and its notification**
-**Touches, part D:** `src/Dino/DinoReader.Core/NewBooksPush.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooksPushRouter.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooksFlow.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Waiting/WaitController.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/NewBooksPushTests.cs` (under 20 lines), `tools/dino/new-books-push/send.mjs` (under 20 lines), `.maestro/dino/notify-ask-blocked-unlock.yaml` (under 20 lines)
+**Touches, part D:** `src/Dino/DinoReader.Core/NewBooksPush.cs` (about 40 lines), `src/Dino/DinoReader.Core/NewBooksUsage.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooks/NewBooksPushController.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooks/NewBooksPushRouter.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooks/NewBooksFlow.cs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/NewBooksPushPlatform.ios.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Waiting/WaitController.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/NewBooksPushTests.cs` (about 100 lines), `tests/Dino/DinoReader.Tests/NewBooksUsageTests.cs` (about 40 lines), `.maestro/dino/notify-ask-blocked-unlock.yaml` (under 20 lines)
 **Waits for:** none
 
 - [ ] **D1.** Push, "not now" and the tap counts:
