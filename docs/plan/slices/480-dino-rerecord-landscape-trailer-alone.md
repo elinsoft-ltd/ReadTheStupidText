@@ -113,7 +113,7 @@ The footage came from Slice 434's VM run 13 (`dino-store-shots`), taken while ot
 - [ ] C2. A manual-only workflow and script for product 9N9VHRLCZXN5: clone the live submission, add or replace only the trailer and its thumbnail (every other field, package, price and listing as the clone gives it), upload the ZIP, commit only with an explicit apply input. The default is a dry run that commits nothing and leaves no pending submission. Refuses when a submission is pending. CI gets the video without making anything newly public. Both are Microsoft store writes in `.claude/store-writes.json`. Merging starts no app release.
 - [ ] C3. After the merge: the read-only run and the dry run. The apply is the main chat's to run (it holds the owner's go).
 
-C1: built on this PC (the cloud dispatch did not start on 2026-12-27: creating the cloud routine needed an approval). Review `D:/ReadTheStupidText-worktrees/reviews/s480c-c1-medium.md`: 0 important findings; 1 small, listed and not fixed (C1 ticked before its live read).
+C1: built on this PC (the cloud dispatch did not start on 2026-12-27: creating the cloud routine needed an approval). Review `D:/ReadTheStupidText-worktrees/reviews/s480c-c1-medium.md`: 0 important findings; 1 small, listed and not fixed (C1 ticked before its live read). The pull request also adds the one `# run-alone:` line to `.maestro/dino/ios-store-cancel-audio.yaml` (Slice 739 part D left it off and `queue.test.mjs` failed on `main`; the same line is in draft PR #2666).
 
 ## Verification
 

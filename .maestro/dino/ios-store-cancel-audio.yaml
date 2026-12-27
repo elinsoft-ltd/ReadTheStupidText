@@ -1,3 +1,4 @@
+# run-alone: starts on the first-run page; an earlier flow could have put the book on the shelf
 # Slice 739 part D (D3; verification point 4), the iOS twin of store-cancel-audio.yaml: Cancel while the book's audio downloads keeps the book. The page says "On the shelf" and the audio is not there.
 # The Debug hooks do it: test-store mode=rich lands the book at once, force-pack-failure mode=stall holds its audio pack until somebody cancels. In rich mode a paid book (Gingerbread here) lists audio in sv and en; the Get's own run fetches the main language's pack only (en), so that pack is the run's audio step.
 # It needs its own run (a flow list of one): it starts on the first-run page, and an earlier flow could have put the book on the shelf.

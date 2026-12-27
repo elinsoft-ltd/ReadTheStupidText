@@ -1,3 +1,4 @@
+# run-alone: starts on the first-run page; an earlier flow could have put the book on the shelf
 # Slice 739 part D (D1, D2; verification points 1, 2 and 3), the iOS twin of store-cancel-download.yaml: Cancel on the book page while the book downloads, and while the app waits to retry after a lost connection. The row goes back to Get, nothing retries later, and Get again ends "On the shelf".
 # The Debug test store does both: mode=stall holds the book part way, mode=retrywait drops every try into the real retry pauses (about 37 s in all, then the row would say Try again). The pretend store makes one test book sold and owned but not on the shelf.
 # It needs its own run (a flow list of one): it starts on the first-run page, and an earlier flow could have put the book on the shelf.
