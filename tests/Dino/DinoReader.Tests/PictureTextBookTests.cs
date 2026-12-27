@@ -689,6 +689,94 @@ public class PictureTextBookTests
         Assert.Equal(CaptionTurn.None, drag.Lift(200 + x)); // one lift, one turn
     }
 
+    // Slice 750 E3: a curved swipe that starts upward (or down) is decided a scroll at once, and still turns the page when it ends clearly sideways, as on the picture; a real vertical scroll never does.
+    [Theory]
+    [InlineData(-200, -20, CaptionTurn.Next)]      // up a little, then far left
+    [InlineData(200, 30, CaptionTurn.Previous)]
+    [InlineData(-200, -101, CaptionTurn.None)]     // not clearly sideways: twice as far across as along is needed
+    [InlineData(-60, -10, CaptionTurn.None)]       // clearly sideways, but too short
+    [InlineData(20, -300, CaptionTurn.None)]       // a scroll
+    [InlineData(-120, -300, CaptionTurn.None)]     // a scroll with a sideways drift
+    public void Drag_ACurvedSwipeThatStartsUpward_TurnsWhenItEndsClearlySideways(double x, double y, CaptionTurn expected)
+    {
+        CaptionDrag drag = Pressed();
+        Assert.False(drag.Move(200, 280)); // up first: a scroll
+        Assert.Equal(CaptionDragKind.Scroll, drag.Kind);
+        drag.Move(200 + x, 300 + y);
+
+        Assert.Equal(expected, drag.Lift(200 + x, 300 + y));
+        Assert.Equal(CaptionTurn.None, drag.Lift(200 + x, 300 + y)); // one lift, one turn
+    }
+
+    [Fact]
+    public void Drag_ASidewaysSwipeKeptByTheLiftWithItsHeight_StillTurnsOnce()
+    {
+        CaptionDrag drag = Pressed();
+        Assert.True(drag.Move(180, 300));
+
+        Assert.Equal(CaptionTurn.Next, drag.Lift(60, 500));
+        Assert.Equal(CaptionTurn.None, drag.Lift(60, 500));
+    }
+
+    // iOS: UIKit asks as the pan leaves Possible, when the translation can be near zero; the velocity says where the finger goes.
+    [Theory]
+    [InlineData(0, 0, -400, 30, true)]
+    [InlineData(0, 0, 30, 400, false)]
+    [InlineData(0.2, 6, -500, 20, true)]    // the translation is still mostly vertical, the velocity is not: the velocity decides
+    [InlineData(9, 1, 0, 0, true)]          // no velocity: the translation decides
+    [InlineData(1, 9, 0, 0, false)]
+    [InlineData(0, 0, 0, 0, false)]         // nothing known: not sideways
+    public void BeginsSideways_ReadsTheVelocityFirst(double tx, double ty, double vx, double vy, bool expected) =>
+        Assert.Equal(expected, CaptionDrag.BeginsSideways(tx, ty, vx, vy));
+
+    [Fact]
+    public void BeginSideways_TurnsOnTheLiftOfAPanTheSystemBegan()
+    {
+        CaptionDrag drag = new(0, CaptionDrag.IosSwipeLength);
+        drag.Down(0, 0);
+        drag.BeginSideways();
+
+        Assert.Equal(CaptionTurn.Previous, drag.Lift(CaptionDrag.IosSwipeLength + 1, 3));
+        Assert.True(CaptionDrag.IosSwipeLength <= CaptionDrag.SwipeLength);
+    }
+
+    [Fact]
+    public void TouchTally_OnlyANearbySecondFingerCounts()
+    {
+        var tally = new TouchTally(150);
+        tally.Down(500, 800);
+        tally.PointerDown(1000, 800); // a thumb resting far away
+        Assert.False(tally.SecondFinger);
+
+        tally.PointerDown(560, 860);
+        Assert.True(tally.SecondFinger);
+
+        tally.Down(10, 10); // a new touch starts clean
+        Assert.False(tally.SecondFinger);
+    }
+
+    [Fact]
+    public void SwipeTurnGuard_OneTurnPerSwipe_AndNoneForTwoFingers()
+    {
+        var guard = new SwipeTurnGuard();
+
+        Assert.False(guard.Allow(1000, secondFinger: true));
+        Assert.True(guard.Allow(1000, secondFinger: false));
+        Assert.False(guard.Allow(1005, secondFinger: false)); // the other recogniser's answer to the same swipe
+        Assert.True(guard.Allow(1000 + SwipeTurnGuard.WindowMs, secondFinger: false));
+    }
+
+    [Fact]
+    public void WindowPress_FollowsTheFingerThatWentDownLast()
+    {
+        var press = new WindowPress();
+        press.Down(0, 10, 20);
+        press.Down(1, 300, 400);
+
+        Assert.Equal(1, press.Id);
+        Assert.Equal((300, 400), press.At);
+    }
+
     [Fact]
     public void Drag_IsDecidedOnce()
     {

@@ -570,8 +570,23 @@ public sealed class ReadingSurface : Border
 			return;
 		}
 
+		// One page per swipe (Slice 750 E3): two recognisers answering one swipe turn once, and a swipe by two fingers turns nothing.
+		if (!_turnGuard.Allow(Environment.TickCount64, SecondFingerDown()))
+		{
+			return;
+		}
+
 		TurnPage(toNext);
 	}
+
+	private readonly SwipeTurnGuard _turnGuard = new();
+
+	private static bool SecondFingerDown() =>
+#if ANDROID
+		AndroidCardScroll.SecondFinger;
+#else
+		false; // iOS: the swipe recognisers ask for exactly one finger; Windows has a mouse
+#endif
 
 	/// <summary>The page turn a swipe makes (and the Debug turn-page hook, Slice 433): one page forward or back, then <see cref="PageSwiped"/>. False at the first or last page, or before a layout is adopted.</summary>
 	internal bool TurnPage(bool toNext)
@@ -615,6 +630,9 @@ public sealed class OpenBookWords : Grid
 		GestureRecognizers.Add(BuildSwipe(SwipeDirection.Left));
 		GestureRecognizers.Add(BuildSwipe(SwipeDirection.Right));
 		Children.Add(_panel);
+		// Slice 750 E3: the ScrollView eats a sideways swipe on the words, so the container's recognisers never hear it; the caption card's own way (Android touch watch, iOS pan) turns the page from the words.
+		// Left is always next, as on the picture; the surface turns one page per swipe whichever of the two answers.
+		CardScrolls.Platform.WatchSwipe(_panel, _scroll, turn => Swiped?.Invoke(this, turn == CaptionTurn.Next));
 	}
 
 	private readonly Border _panel;

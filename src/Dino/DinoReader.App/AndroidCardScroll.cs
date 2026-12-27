@@ -16,9 +16,15 @@ public sealed class AndroidCardScroll : ICardScroll
 	private static readonly WindowPress Pressed = new();
 
 	// Slice 731: the touch that went down on a caption card, from its press to its lift.
-	private sealed record CardTouch(NestedScrollView Card, CaptionDrag Drag, Action<CaptionTurn> OnTurn);
+	private sealed record CardTouch(NestedScrollView Card, CaptionDrag Drag, Action<CaptionTurn> OnTurn, int Finger);
 
 	private static CardTouch? _onCard;
+
+	// Slice 750 E3: a second finger near the first (150 dp) turns no page, wherever the swipe is heard; one further away, a thumb resting at the edge, does not count.
+	private static readonly TouchTally Tally = new(150 * (Android.Content.Res.Resources.System?.DisplayMetrics?.Density ?? 1f));
+
+	/// <summary>A second finger came down near the first since the touch began: a swipe by two fingers turns nothing (the card's own swipe, the picture's, the padding's).</summary>
+	public static bool SecondFinger => Tally.SecondFinger;
 
 	/// <summary>Notes where each finger goes down, in window pixels, and forgets it when it lifts, and follows a sideways swipe on the caption card. The event itself goes on unchanged.</summary>
 	public static void Watch(MotionEvent e)
@@ -74,6 +80,7 @@ public sealed class AndroidCardScroll : ICardScroll
 
 	private static void Press(ScrollView scroll, Action<CaptionTurn> onTurn, MotionEvent? e)
 	{
+		// Down: the first finger on this view (a finger that lands while another rests elsewhere gets a Down of its own on a view the other is not on).
 		if (_onCard is not null || e?.ActionMasked != MotionEventActions.Down || Pressed.At is not { } at || Native(scroll) is not { } card)
 		{
 			return;
@@ -83,7 +90,32 @@ public sealed class AndroidCardScroll : ICardScroll
 		int slop = card.Context is { } context ? ViewConfiguration.Get(context)?.ScaledTouchSlop ?? 0 : 0;
 		var drag = new CaptionDrag(slop, CaptionDrag.SwipeLength * density);
 		drag.Down(at.X, at.Y);
-		_onCard = new CardTouch(card, drag, turn => scroll.Dispatcher.Dispatch(() => onTurn(turn))); // after this touch is through the views the turn takes away
+		_onCard = new CardTouch(card, drag, turn => scroll.Dispatcher.Dispatch(() => onTurn(turn)), Pressed.Id); // after this touch is through the views the turn takes away
+	}
+
+	// The finger the card swipe follows is the one that went down on the card, whichever place it has in the event: a thumb resting elsewhere does not stop it (Slice 750 E3, as on iOS).
+	private static bool TrackedMove(MotionEvent e, CardTouch touch)
+	{
+		int at = e.FindPointerIndex(touch.Finger);
+		return at >= 0 && touch.Drag.Move(e.GetX(at), e.GetY(at));
+	}
+
+	private static bool LandedOnCard(MotionEvent e, CardTouch touch)
+	{
+		int[] origin = new int[2];
+		touch.Card.GetLocationInWindow(origin);
+		float x = e.GetX(e.ActionIndex);
+		float y = e.GetY(e.ActionIndex);
+		return x >= origin[0] && x < origin[0] + touch.Card.Width && y >= origin[1] && y < origin[1] + touch.Card.Height;
+	}
+
+	private static void LiftCard(MotionEvent e, CardTouch touch, int at)
+	{
+		_onCard = null;
+		if (at >= 0 && touch.Drag.Lift(e.GetX(at), e.GetY(at)) is not CaptionTurn.None and var turn)
+		{
+			touch.OnTurn(turn);
+		}
 	}
 
 	private static void FollowSwipe(MotionEvent e)
@@ -92,28 +124,28 @@ public sealed class AndroidCardScroll : ICardScroll
 		{
 			case MotionEventActions.Down:
 				_onCard = null;
-				Pressed.Down(e.GetX(), e.GetY());
+				Pressed.Down(e.GetPointerId(0), e.GetX(), e.GetY());
+				Tally.Down(e.GetX(), e.GetY());
 				break;
-			case MotionEventActions.Move when _onCard is { } touch && touch.Drag.Move(e.GetX(), e.GetY()):
+			case MotionEventActions.Move when _onCard is { } touch && TrackedMove(e, touch):
 				touch.Card.RequestDisallowInterceptTouchEvent(true); // until the next press; asked on the card itself, because asking its parent leaves the card free to take the touch
 				Log("holds the scroll");
 				break;
 			case MotionEventActions.PointerDown:
-				Pressed.AnotherFinger(); // its own press on the words comes after this
-				if (_onCard is { } held)
+				Tally.PointerDown(e.GetX(e.ActionIndex), e.GetY(e.ActionIndex));
+				Pressed.Down(e.GetPointerId(e.ActionIndex), e.GetX(e.ActionIndex), e.GetY(e.ActionIndex)); // its own press on the words, if it lands on them, comes after this
+				if (_onCard is { } held && LandedOnCard(e, held))
 				{
-					held.Drag.Cancel();
+					held.Drag.Cancel(); // two fingers on the card turn nothing; a thumb outside it does not matter
 					Log("dropped for a second finger");
 				}
 
 				break;
+			case MotionEventActions.PointerUp when _onCard is { } touch && e.GetPointerId(e.ActionIndex) == touch.Finger:
+				LiftCard(e, touch, e.ActionIndex);
+				break;
 			case MotionEventActions.Up when _onCard is { } touch:
-				_onCard = null;
-				if (touch.Drag.Lift(e.GetX()) is not CaptionTurn.None and var turn)
-				{
-					touch.OnTurn(turn);
-				}
-
+				LiftCard(e, touch, e.FindPointerIndex(touch.Finger));
 				break;
 			case MotionEventActions.Cancel:
 				_onCard = null;

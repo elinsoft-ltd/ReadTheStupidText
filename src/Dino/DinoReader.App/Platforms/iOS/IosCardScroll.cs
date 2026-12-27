@@ -42,9 +42,11 @@ public sealed class IosCardScroll : ICardScroll
 
 	private static UIPanGestureRecognizer SidewaysPan(Action<CaptionTurn> onTurn)
 	{
-		var drag = new CaptionDrag(slop: 0, CaptionDrag.SwipeLength);// the recogniser has its own slop: it asks to begin only once the finger has moved
+		var drag = new CaptionDrag(slop: 0, CaptionDrag.IosSwipeLength); // the recogniser has its own slop: it asks to begin only once the finger has moved
 		return new UIPanGestureRecognizer(pan => Follow(pan, drag, onTurn))
 		{
+			// UIKit asks as the pan leaves Possible, when the translation can still be near zero: the velocity (points per second) says where the finger is going, the translation only when there is none (Slice 750 E3).
+			// NumberOfTouches counts only the touches that began on this view, so a thumb resting elsewhere does not stop the swipe, as on Android; two fingers on the card turn nothing.
 			ShouldBegin = asked =>
 			{
 				if (asked is not UIPanGestureRecognizer pan || pan.NumberOfTouches > 1)
@@ -53,8 +55,15 @@ public sealed class IosCardScroll : ICardScroll
 				}
 
 				CGPoint moved = pan.TranslationInView(pan.View);
+				CGPoint speed = pan.VelocityInView(pan.View);
+				if (!CaptionDrag.BeginsSideways(moved.X, moved.Y, speed.X, speed.Y))
+				{
+					return false;
+				}
+
 				drag.Down(0, 0);
-				return drag.Move(moved.X, moved.Y);
+				drag.BeginSideways();
+				return true;
 			},
 		};
 	}
@@ -70,13 +79,19 @@ public sealed class IosCardScroll : ICardScroll
 				drag.Cancel();
 				Log("dropped for a second finger");
 				break;
-			case UIGestureRecognizerState.Ended when drag.Lift(pan.TranslationInView(pan.View).X) is not CaptionTurn.None and var turn:
+			case UIGestureRecognizerState.Ended when LiftOf(pan, drag) is not CaptionTurn.None and var turn:
 				onTurn(turn);
 				break;
 			case UIGestureRecognizerState.Cancelled:
 				drag.Cancel();
 				break;
 		}
+	}
+
+	private static CaptionTurn LiftOf(UIPanGestureRecognizer pan, CaptionDrag drag)
+	{
+		CGPoint moved = pan.TranslationInView(pan.View);
+		return drag.Lift(moved.X, moved.Y);
 	}
 
 	[System.Diagnostics.Conditional("DEBUG")]
