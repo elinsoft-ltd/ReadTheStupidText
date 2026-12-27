@@ -201,9 +201,9 @@ public sealed class ShelfAudioPlanTests
     }
 
     [Fact]
-    public void A_pack_already_found_not_to_fit_is_not_fetched_again_when_the_text_check_did_not_list_the_book_as_behind()
+    public void A_pack_already_found_not_to_fit_is_not_fetched_again_when_the_text_check_failed()
     {
-        // The text check threw, so the book is not in textBehind; the record of the rejected pack still holds for this text (Slice 750 G).
+        // The text check failed (textBehind is null); the record of the rejected pack still holds for this text (Slice 750 G).
         ShelfAudioWork work = ShelfAudioPlan.For([Book("a", "A", farsiPack: 3)], Shelf("a"), Farsi, Installed(), English, textBehind: null, rejected: (id, version) => id == "a" && version == 3);
 
         Assert.Empty(work.Needed);

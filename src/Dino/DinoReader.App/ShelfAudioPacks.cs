@@ -686,7 +686,7 @@ public sealed class ShelfAudioPacks
 			{
 				ISet<string> shelf = _opened.ShelfFor(code, StoryLanguages.Current().All, await _store.InstalledIdsAsync());
 				IReadOnlyList<StoreItem> fetchable = await _store.FetchableAsync(listing.Items, cancel); // Slice 346: a sold book the store account does not own gets no audio request (it would be refused); the shelf copy is never touched
-				ISet<string> textBehind = await TextBehindAsync(fetchable, cancel);
+				ISet<string>? textBehind = await TextBehindAsync(fetchable, cancel);
 				ShelfAudioWork planned = ShelfAudioPlan.For(fetchable, shelf, code, _store.Packs.InstalledVersion, LanguageChoice.Current(), textBehind, (id, version) => PackFitCheck.IsRejected(id, code, version));
 				return OnlyDue(run, planned);
 			}
@@ -740,7 +740,8 @@ public sealed class ShelfAudioPacks
 
 	// Slice 313: the text comes first. A text sync that fails for any reason other than the cancel leaves the plan as it was before (no book held back): audio is optional and never blocks the run.
 	// The text's downloads go on any network, like the packs' (Slice 360, Decision 3).
-	private async Task<ISet<string>> TextBehindAsync(IReadOnlyList<StoreItem> items, CancellationToken cancel)
+	// Null (not an empty set) when the check failed: an empty set says the text is current, and the plan treats the two differently for a pack already found not to fit.
+	private async Task<ISet<string>?> TextBehindAsync(IReadOnlyList<StoreItem> items, CancellationToken cancel)
 	{
 		try
 		{
@@ -756,7 +757,7 @@ public sealed class ShelfAudioPacks
 		{
 			AudioPackLog.Write($"shelf audio: the book text check failed, packs planned as before: {ex.Message}");
 			_store.Fallbacks.Report(Sirous.Reading.Application.Usage.FallbackArea.Store, Sirous.Reading.Application.Usage.FallbackReason.UpdateCheckFailed);
-			return new HashSet<string>();
+			return null;
 		}
 	}
 
