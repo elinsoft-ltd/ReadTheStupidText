@@ -1,7 +1,7 @@
 ### Slice 698 — The shop shows book titles, texts and previews in the story language
 **Product:** Dino
 
-*In progress: part A merged as PR #2529 (a531bd5c7) and its follow-up 698a2 as PR #2545 (440f0d7bd), 2026-12-25; part B merged as PR #2563 (2767db398), B5's last tests merged as PR #2623 (5e9e0d9ab, 2026-12-26), released by the pipeline that day (batched release at 4db4d79f0), in GitHub releases from dino-v1.150.4, not yet served by the App Store; left: part C.*
+*In progress: part A merged as PR #2529 (a531bd5c7) and its follow-up 698a2 as PR #2545 (440f0d7bd), 2026-12-25; part B merged as PR #2563 (2767db398), B5's last tests merged as PR #2623 (5e9e0d9ab, 2026-12-26), released by the pipeline that day (batched release at 4db4d79f0), in GitHub releases from dino-v1.150.4, not yet served by the App Store; part C (C1-C5) built, reviewed and run on the Android emulator 2026-12-27 in PR #2677, not merged.*
 
 *2026-12-27 plan-cleanup check (newest): keep open, only C1-C5 left. Read on origin/main c7438ef5a: `StoreLayout.DuoPreviewWords` is still 21 (`Core/StoreLayout.cs:303`), so part C is not built; no open PR or `698c` branch claims it; PR #2622 merged 2026-12-27 03:40 UTC, so the file clash in the note below is over and the picker no longer leaves 698c out (the slices behind it in the order are listed "behind slice 698c"); tags hold part B up to dino-v1.150.11 and the App Store lookup serves 1.149.1 (Play not read); the design copy check passes.*
 
@@ -152,6 +152,10 @@ Fold rules change only in Core (`FoldLayout`, `StoreLayout`), with their tests (
 *Built (part C, C1 to C4, 2026-12-27, in the cloud; compiled on the PC the same day, Android Debug and Windows Release):* Core holds the Duo numbers and rules: `StoreLayout.TwoPane` (side 16, covers 92 x 123 and 88 x 117, headings 18, cards 12 apart, book cover 132 x 176, title 21, no filter panel), the preview constants of C4 (words 22, line 1.9 right-to-left or 1.55, header 64, switch segments 40 with a 28 flag, close 44 at (12, 12), controls 60 / 80 / 60, 26 below) and `DuoShopRules` (which pane a home row is in, covers across a pane, the first-row split of All books, the language button's place, "crosses the hinge"). `StorePaneRules.Resolve` no longer peeks at a first book or shows the filters: the right pane is `HomeRows` or `BooksGrid`, a book page is one page over both screens. The app applies them: `HomeDuoGrid` (a column per screen, the themes and the All books button at the right), All books (`AllBooksLeft`: chips, count and the first row; the grid at the right, 388 wide), the book page (`BookRightScroll`: About, the flags, "If you like this one", then Inside and the same author; buttons 52 / 26 / 16), the language buttons moved (never rebuilt) to the right screen on the home, All books and the book page, and the preview (`ReadingSurface` no card, the close button on the picture, `PreviewLanguageSwitch` Duo variant under the title, `TransportRow` 60 / 80 / 60).
 *Built (C5, the shelf, 2026-12-27, on the PC):* `DuoShopRules.ShelfOf` gives the unfolded Duo's shelf (two covers a screen, 147 x 196 at 867 wide, titles 14 / 600, side 20, the gap in the middle on the hinge) and `GalleryPage` applies it with the heading "My stories" 22 and the language pill at the top right of the right screen. The narrow 84 rail is on every tab of the unfolded Duo, because each Duo board draws it. Fold8, Fold8 Ultra, the closed Duo, phone, tablet and Windows keep their shelf. Two Debug lines measure the drawn views for the device run: `[StoreDuo] page=home|allbooks|book left= right= language= hinge=` and `[ShelfPanes] left= right= language= hinge= cover=`. The flow `.maestro/dino/store-fold.yaml` describes the new panes and ends with the Duo section (live store, Farsi).
 
+*Built since (part C, 2026-12-27):* the two-pane book page (the Duo and the unfolded Fold8 share it) has the headings "About this book" and "Languages", and "If you like this one" at 18/600 with "See all", which opens All books unfiltered (event control `like_see_all`); the shelf heading "My stories" is bold on all shapes; pages covered by the two-screen book page leave the accessibility tree (`StorePaneRules.Covered`, `SyncCoveredPages`); the right screen starts at the top for a different book; the `LogDuoPage` crash on an empty page is fixed. The Duo steps are now their own flow, `.maestro/dino/store-duo.yaml`.
+
+*Device results, part C (2026-12-27, Android emulator, debug build 087b96423c73, no crash lines):* `store-duo` (Duo unfolded) PASS 184.1 s; `store-fold` PASS 215.5 s; `dino-store-story-language` at phone size PASS 237.0 s. Evidence in `D:/ReadTheStupidText-worktrees/reviews/s698c-devtest/` (`duo2`, `fold2`, `language2`).
+
 **Verification.**
 - `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` green (run through `node .github/scripts/test-map.mjs run`).
 - Device, scripted, 10 minutes, on the S21 (Android) and an iOS simulator run: app language English, story languages English and Farsi. Switch to Farsi on the shop home, so the titles turn Farsi and the tab names, buttons and prices stay English. Open All books and a book: the Farsi title, text and credits, the flags line. Open the preview: Farsi text and Farsi sound. Switch to English on the preview page, go back, and the shop shows English titles. The shelf shows the last choice. A restart keeps it. With one story language the button is gone.
@@ -177,24 +181,69 @@ Fold rules change only in Core (`FoldLayout`, `StoreLayout`), with their tests (
 - Skipped #5 (`reviews/rtst-698c-shelf-high.md`): "The All books first row is sized from the left pane's width but rebuilt only when the books, the language or the two-pane flag change; a two-pane width change would keep the old count." - small, listed only, not promoted
 - Skipped #6 (`reviews/rtst-698c-shelf-high.md`): "The comment on `ApplyTwoPaneBar` says the bar is hidden on All books, the preview and Dino Plus only; the uncommitted follow-up now hides it on a book page too." - small, listed only, not promoted
 - Skipped #2 (`reviews/rtst-698c-duofix-medium.md`): "See all on a book opened from All books (no filter) keeps the grid's old scroll position." - small, listed only, not promoted
+- Skipped #1 (`reviews/rtst-698c-device-medium.md`): "All books grid cards on the Duo keep the big pill." (`StoreCardView.cs:121`, "On your shelf" can wrap) - small, not fixed
+- Skipped #2 (`reviews/rtst-698c-device-medium.md`): "A retry after folding back compares equal sizes and skips rebuilds." (`StorePage.Shape.cs:28`) - small, not fixed
+- Skipped #3 (`reviews/rtst-698c-device-medium.md`): "is not rewritten when a notice goes away." (`StorePage.xaml.cs:1930`, the `[StoreDuo]` line) - small, not fixed
+- Skipped #4 (`reviews/rtst-698c-device-medium.md`): "is over the 30-line method limit." (`StorePage.Panes.cs:453`, `LogDuoPage`) - small, not fixed
+- Skipped #1 (`reviews/rtst-698c-covered-medium.md`): "The home's header row stays in the accessibility tree under a book page and All books." (`StorePage.xaml.cs:1493`, title, badge and language button) - small, not fixed
+- Skipped #2 (`reviews/rtst-698c-covered-medium.md`): "In two panes the member sheet hides the still-visible left page from screen readers." (`StorePaneState.cs:62`, behaviour unchanged) - small, not fixed
+- Skipped #1 (`reviews/rtst-698c-scroll-medium.md`): "reopening the same book after closing keeps the right screen scrolled." (`StorePage.BookPage.cs:114`) - small, not fixed
+- Skipped #2 (`reviews/rtst-698c-scroll-medium.md`): "comment names a rebuilt first book, a case that no longer happens." (`StorePage.BookPage.cs:138`) - small, not fixed
+- Skipped #3 (`reviews/rtst-698c-high.md`): "DuoSwitchRow is written by PlacePreviewLanguage, which SettlePreviewLanguage" - small, not fixed
+- Skipped #4 (`reviews/rtst-698c-high.md`): "The empty Auto column adds an 8 dp gap" - small, not fixed
+- Skipped #7 (`reviews/rtst-698c-high.md`): "with many chips or the price strips on two panes, the left screen's header cannot scroll." - small, not fixed
+- Skipped #1 (`reviews/rtst-698c-medium.md`): "For one layout pass the grid is hidden while its rows are filled" - small, not fixed
+- Skipped #2 (`reviews/rtst-698c-medium.md`): "takes the width from the label." - small, not fixed
+- Applied, part C: `reviews/rtst-698c-high.md` #1 and #2 (confirmed by the pass in `reviews/rtst-698c-medium.md`), #5 and #6 (read in the code); `reviews/rtst-698c-shelf-high.md` #1 and #2 (its Outcome); `reviews/rtst-698c-shelf-medium.md` #1 (read in the code); `reviews/rtst-698c-covered-medium.md` #3; `reviews/rtst-698c-duofix-medium.md` #1 and #3 (its Outcome).
+- review read: `reviews/rtst-698c-high.md` findings 7/7 "the two-pane preview's words have no side inset."
+- review read: `reviews/rtst-698c-medium.md` findings 2/2 "PlaceHomePanes(false) also sets HomeDuoGrid.IsVisible = false"
+- review read: `reviews/rtst-698c-shelf-high.md` findings 6/6 "On the unfolded Duo shelf the shelf banners run across the hinge."
+- review read: `reviews/rtst-698c-shelf-medium.md` findings 1/1 "hinge line is not rewritten when a banner appears after layout"
+- review read: `reviews/rtst-698c-device-medium.md` findings 4/4 "All books grid cards on the Duo keep the big pill."
+- review read: `reviews/rtst-698c-fix-medium.md` findings 0/0 "The crash fix holds"
+- review read: `reviews/rtst-698c-covered-medium.md` findings 3/3 "The home's header row stays in the accessibility tree"
+- review read: `reviews/rtst-698c-duofix-medium.md` findings 3/3 "a book opened on two panes keeps the previous right-screen scroll."
+- review read: `reviews/rtst-698c-scroll-medium.md` findings 2/2 "reopening the same book after closing keeps the right screen scrolled."
+- Skipped #1 (`reviews/rtst-698c-final-medium.md`): "Reopening the just-closed book keeps the right screen scrolled down." (the same as `rtst-698c-scroll-medium.md` #1) - small, not fixed
+- review read: `reviews/rtst-698c-final-medium.md` findings 1/1 "Reopening the just-closed book keeps the right screen scrolled down."
 
 #### Small review findings (not fixed)
 - 31 lines (parts A and B), moved to docs/plan/small-findings.md
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:1113 `LogShelfPanes` is over the 30-line method limit, Debug only (reviews/rtst-698c-shelf-high.md #3)
+- src/Dino/DinoReader.App/Tour/GalleryPage.TourWide.cs:41 `PadTourTiles` pads the Duo shelf outside the tour but logs `[Tour] shelf gap=` (reviews/rtst-698c-shelf-high.md #4)
+- src/Dino/DinoReader.App/Store/StorePage.AllBooks.cs:114 the All books first row is not rebuilt when only the two-pane width changes (reviews/rtst-698c-shelf-high.md #5)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:2723 the `ApplyTwoPaneBar` comment does not name the book page among the places that hide the bar (reviews/rtst-698c-shelf-high.md #6)
+- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:50 "See all" from a book opened from All books keeps the grid's old scroll position (reviews/rtst-698c-duofix-medium.md #2)
+- src/Dino/DinoReader.App/Store/StoreCardView.cs:121 All books cards on the Duo keep the big pill, "On your shelf" can wrap (reviews/rtst-698c-device-medium.md #1)
+- src/Dino/DinoReader.App/Store/StorePage.Shape.cs:28 a retry after folding back compares equal sizes and skips the rebuild (reviews/rtst-698c-device-medium.md #2)
+- src/Dino/DinoReader.App/StorePage.xaml.cs:1930 the `[StoreDuo]` log line is not rewritten when a notice goes away (reviews/rtst-698c-device-medium.md #3)
+- src/Dino/DinoReader.App/Store/StorePage.Panes.cs:453 `LogDuoPage` is over 30 lines (reviews/rtst-698c-device-medium.md #4)
+- src/Dino/DinoReader.App/StorePage.xaml.cs:1493 the home's title, badge and language button stay reachable by a screen reader under a book page (reviews/rtst-698c-covered-medium.md #1)
+- src/Dino/DinoReader.Core/StorePaneState.cs:62 the two-pane member sheet hides the visible left page from screen readers (reviews/rtst-698c-covered-medium.md #2)
+- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:114 the same book reopened after closing keeps the right screen scrolled (reviews/rtst-698c-scroll-medium.md #1)
+- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:138 the comment names a case no longer possible (reviews/rtst-698c-scroll-medium.md #2)
+- src/Dino/DinoReader.App/Reading/ReadingScreenLayout.cs:283 the Duo switch row's height is not recomputed when `SettlePreviewLanguage` places the switch on its own (reviews/rtst-698c-high.md #3)
+- src/Dino/DinoReader.App/Reading/ReadingScreenLayout.cs:45 the empty header column leaves an 8 dp gap before the Duo preview title (reviews/rtst-698c-high.md #4)
+- src/Dino/DinoReader.App/StorePage.xaml:316 `AllBooksLeft` cannot scroll, so many chips can push the first covers off screen (reviews/rtst-698c-high.md #7)
 
 #### For CLAUDE.md (lifted 2026-12-25)
 - `src/Dino/DinoReader.App/CLAUDE.md`, the "Story languages" line: the store's book content (titles, credits, "about this book") follows `StoryLanguages.ShopContentLanguage()`; only its app text stays in `MyLanguage` (this replaces "the store ... never `StoryLanguages.Pick()`" for book content). (Slice 698: docs/plan/slices/698-dino-shop-story-language.md)
 - Same file: right-to-left story text on a label sits at the right edge by taking `FlowDirection` from its own text (`UiFlow.ForText`, `TextFlowConverter`) and keeping Start alignment, not End. (Slice 698: docs/plan/slices/698-dino-shop-story-language.md)
 
 #### Not yet verified
-- [phone] Part C on the Surface Duo emulator (`RTST_Fold8-inner`) and the iOS simulator at 867 x 613: the home, All books, book page, preview and shelf against boards D1 to D8, nothing on the hinge: flow `store-fold` with `tools/emulator/fold-follow.sh fold8 <seconds>` beside it (internet needed for its last part).
+- [session] Part C on the iOS simulator at 867 x 613.
+- [phone] Part C on a real hinge device.
+- [phone] Part C: what a screen reader says on the two-screen book page.
 - [phone] The language value `store_story_language` carries on a device: the Debug line does not print it.
 - [session] The author line (698a2) on an iPhone: seen on the Android emulator only.
 - [session] Part B on the iPhone simulator, from the All books card tap on (book page, preview switch, English after closing, restart, one story language): the flow `ios-store-story-language` failed twice (runs 51858892710, 51866006512) at that tap, after the shop button, the Farsi pick and All books had passed. Cause: the card had scrolled half under the header and the tap landed above the list (flow fault; no app fault seen). Put right `.maestro/dino/helpers/open-store-book.yaml` (swipe down when the card is under the header) and run it again.
 - [phone] Part B: the flag button on the preview with three story languages.
 - [phone] Part B: the loading overlay with Cancel while the other language's sound downloads.
 - [phone] A Farsi pick made in the shop, followed by the shelf and kept across a restart: on the emulator and the S21 those two steps ran with the pick at English (the shelf flow picks Farsi with the shelf's own button).
-- [session] Part B design gap: the book page "Languages" heading is as before, not changed to board 5.
+- [session] Part B design gap, now only on the phone-size book page: its "Languages" heading is as before, not changed to board 5, and it also lacks "About this book" (board 5).
 
 Surface Duo is part C's.
 
-resume: 2026-12-27T20:42:52.239Z work saved after a usage limit: commit d5f4a9922 on feat/s698c (work in progress, not reviewed); read the diff against origin/main and continue from the ledger stage.
+## Review
+
+Part C findings files, in `D:/ReadTheStupidText-worktrees/reviews/` (parts A and B: the *Reviews* notes above): `rtst-698c-high.md` (2 important, fixed; 5 small), `rtst-698c-medium.md` (0 important; 2 small), `rtst-698c-shelf-high.md` (2 important, fixed; 4 small), `rtst-698c-shelf-medium.md` (0 important; 1 small), `rtst-698c-device-medium.md` (0 important; 4 small), `rtst-698c-fix-medium.md` (clean), `rtst-698c-covered-medium.md` (0 important; 3 small, #3 fixed), `rtst-698c-duofix-medium.md` (1 important, fixed; 2 small, one fixed), `rtst-698c-scroll-medium.md` (0 important; 2 small), `rtst-698c-final-medium.md` (the pushed commit; 0 important; 1 small, already listed).
