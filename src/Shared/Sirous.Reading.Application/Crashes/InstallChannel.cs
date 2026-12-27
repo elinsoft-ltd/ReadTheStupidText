@@ -3,7 +3,7 @@ namespace Sirous.Reading.Application.Crashes;
 /// <summary>Where this install came from (Slice 227): the crash gate's view. Crash reports accept <see cref="Store"/> and <see cref="TestFlight"/> (the user's exception, for crash reports only); usage counts keep their own, older rule (<see cref="UsageFacts.IsNonStoreInstall"/>).</summary>
 public enum InstallChannel
 {
-    /// <summary>The store the person installed from: Google Play, the App Store.</summary>
+    /// <summary>The store the person installed from: Google Play, the App Store, the Microsoft Store.</summary>
     Store,
 
     /// <summary>An iOS build that is not an App Store install: TestFlight, App Review, or a receipt that could not be read. iOS never returns <see cref="Dev"/>.</summary>
