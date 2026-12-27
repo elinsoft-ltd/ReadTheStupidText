@@ -636,9 +636,8 @@ jobs:
             # Slice 733 F2: each flow gets one more try. Try 2 starts only when the flow's own limit still fits in what is left of this step's limit (ios-sim-duo-retry-fits.sh); else the flow
             # is reported as failed with the reason. A try's folder (out-<flow>-try<n>) and failure picture (failed-<flow>-try<n>.png) are its own, so try 1's diagnosis is never taken for try 2's.
             # A missing shot, a missing footage file or a wrong picture size fails that try. Uploads use --clobber, so a good try 2 replaces anything try 1 uploaded under the same name.
-            # A retry also leaves the flows after it room for their first try (1200 s each): flow_index counts the flows started, DUO_FLOW_COUNT is 10 (six shots, the footage and the three record-language flows of Slice 750 A2, 7 languages each).
+            # A retry also leaves the flows after it room for their first try (1200 s each): flow_index counts the flows started, the outer set has 10 (six shots, the footage and the three record-language flows of Slice 750 A2, 7 languages each).
             DUO_STEP_START="$SECONDS"
-            DUO_FLOW_COUNT=10
             DUO_RETRY_KEEP=7   # the first seven flows keep room for their first tries against a retry (as before Slice 750 A2); the three record-language flows come last and use what is left
             # The copies run from $RUNNER_TEMP, so the record-language flows' helper is copied beside them with the same appId swap (a relative runFlow file is looked up there).
             mkdir -p "$RUNNER_TEMP/helpers"

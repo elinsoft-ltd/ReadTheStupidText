@@ -559,6 +559,7 @@
 - `D:/ReadTheStupidText-worktrees/reviews/s750-medium.md` (batch 1, 0 important)
 - `D:/ReadTheStupidText-worktrees/reviews/s750-b2-high.md` (batch 2, 2 important, both fixed)
 - `D:/ReadTheStupidText-worktrees/reviews/s750-b2-medium.md` (fix check, 0 important)
+- `D:/ReadTheStupidText-worktrees/reviews/s750-b3-medium.md` (the unused variable GitHub's actionlint named, 0 important)
 - Pictures, `elinsoft-ltd/dino-marketing` PR #30 (merged 2026-12-27): `D:/ReadTheStupidText-worktrees/reviews/s750-marketing-medium.md` (0 important) and `s750-marketing-high.md` (0 important, 3 small)
 
 *From review:*
@@ -575,6 +576,7 @@
 - tools/emulator/store-captions.ps1:16 the header does not mention the per-language raw or that its output takes the shared name (reviews/s750-medium.md #4)
 - tools/emulator/test-store-captions.ps1:46 the tests cover only the pure selector, not the main script's wiring (reviews/s750-medium.md #5)
 - .github/workflows/dinoreader-ios-sim.yml:709 retries of flows 1 to 7 keep no room for the three record-language flows, so the step's time cap can cut one mid-flow (reviews/s750-b2-medium.md #1)
+- .github/workflows/dinoreader-ios-sim.yml:639 the comment says 7 languages in each record-language flow; flow b takes 8 (reviews/s750-b3-medium.md #1)
 - the iPhone Duo `captions.json`, picture 3: the French, Ukrainian and Turkish captions use another form of "you" than the app text in the picture (reviews/s750-marketing-high.md #1)
 - iPhone Duo outer picture 3, the 21 non-English sets: the book title and "Wolf" stay English (reviews/s750-marketing-high.md #2)
 - iPhone Duo outer picture 3, Arabic: the app says "25 أسطر" and should say "سطرًا"; an older app text, not from this slice (reviews/s750-marketing-high.md #3)
