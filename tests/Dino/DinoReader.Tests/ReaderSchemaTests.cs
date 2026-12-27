@@ -305,7 +305,9 @@ public sealed class ReaderSchemaTests : IDisposable
         }
 
         Assert.Equal("commit7", File.ReadAllText(Path.Combine(root, "commit7", "built")));
-        Assert.InRange(Directory.GetFiles(Path.Combine(root, "locks"), "build-*.lock").Length, 1, 16);
+        string[] lockFiles = [.. Enumerable.Range(0, 40).Select(i => FrozenReader.LockFileFor(Path.Combine(root, $"commit{i}"), "build")).Distinct()];
+        Assert.InRange(lockFiles.Length, 2, 16);
+        Assert.All(lockFiles.Where(File.Exists), file => Assert.Equal(Path.Combine(root, "locks"), Path.GetDirectoryName(file)));
         Assert.Equal(FrozenReader.LockFileFor(Path.Combine(root, "commit7"), "build"), FrozenReader.LockFileFor(Path.Combine(root, "commit7"), "build"));
     }
 
