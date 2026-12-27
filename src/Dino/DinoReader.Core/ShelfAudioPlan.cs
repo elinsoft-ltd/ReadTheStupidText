@@ -97,6 +97,12 @@ public static class ShelfAudioPlan
             }
             else if (pack is not null && (have is null || have < pack.Version))
             {
+                // A pack already found not to fit this text is not fetched again either when the text check failed and the book is not listed as behind (Slice 750 G).
+                if (have is null && rejected?.Invoke(item.Id, pack.Version) == true)
+                {
+                    continue;
+                }
+
                 needed.Add(new ShelfAudioPick(item, pack));
             }
             else if (pack is null && have is null && BundledTranslations.Key(item.Language) != key) // a main language equal to the book's own needs no note: nothing is missing
