@@ -951,6 +951,7 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 	private View FreeCardContent(Border panel, Thickness padding)
 	{
 		panel.Padding = padding;
+		// The padding is the Border's here, outside the scroll, so the scroll's own top space is 0 and the fit takes the padding off the card's height (FitFreeCard). The upright card (PanelContent) puts it on the label, so there it is padding.Top.
 		_scrollPad = 0;
 		var scroll = new ScrollView { Content = _label, VerticalOptions = LayoutOptions.Start };
 		_scroll = scroll;
@@ -1003,6 +1004,7 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 	private View PanelContent(Thickness padding)
 	{
 		_label!.Margin = padding;
+		// The padding is on the label inside the scroll, so the scroll shows padding.Top above the first line and every offset counts it. The sideways and stacked cards (FreeCardContent) keep it on the Border and use 0.
 		_scrollPad = padding.Top;
 		var scroll = new ScrollView { Content = _label, VerticalOptions = LayoutOptions.End };
 		_scroll = scroll;

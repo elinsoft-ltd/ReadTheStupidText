@@ -330,7 +330,7 @@ public class PictureTextBookTests
     {
         // The sentence "begins" at offset 19 (a space at the end of line 0); its first word is at 20, on line 1.
         string text = new string('x', 19) + " " + new string('y', 80);
-        Assert.Equal(31.5, PictureTextBook.ScrollTargetFor(Uniform(5), text, 19, 41.5, 10), 6);
+        Assert.Equal(32, PictureTextBook.ScrollTargetFor(Uniform(5), text, 19, 41.5, 10), 6); // line 1 starts at 31.5: rests on the whole dp under it (Slice 750 E1)
     }
 
     [Theory]
@@ -401,7 +401,79 @@ public class PictureTextBookTests
         Assert.Equal(130, height, 6);
         Assert.Null(PictureTextBook.CutLine(lines, PictureTextBook.VisibleBottom(0, height, 10)));
         Assert.Equal(120, target, 6);
+        // Here no top of a line is free of a cut and shows the sentence's line (Slice 750 E2): the target stays at the line's top and the settle decides after a hand.
         Assert.Equal(4, PictureTextBook.CutLine(lines, PictureTextBook.VisibleBottom(target, height, 10)));
+    }
+
+    // Slice 750 E2: one taller line (line 4, 100 dp) among 50 dp lines. A 200 dp card holds a run of three, so at the sentence's own line the window of shorter lines leaves room for a piece of the next one.
+    [Fact]
+    public void ScrollTargetFor_APageWithOneTallerLine_MovesToAWindowThatCutsNothing()
+    {
+        TextLines lines = new([0, 50, 100, 150, 200, 300, 350], [50, 100, 150, 200, 300, 350, 400], [0, 10, 20, 30, 40, 50, 60]);
+        double target = PictureTextBook.ScrollTargetFor(lines, new string('x', 70), 12, 200, 0);
+
+        Assert.Equal(0, target, 6); // line 1 starts at 50: the window at 50 would end at 250, through the tall line; the one at 0 ends at 200, between lines, and shows line 1 whole
+        Assert.False(PictureTextBook.CutsLetters(lines, PictureTextBook.VisibleBottom(target, 200, 0)));
+        Assert.True(lines.Bottom(1) <= PictureTextBook.VisibleBottom(target, 200, 0));
+    }
+
+    [Fact]
+    public void ScrollTargetFor_UnevenLines_AlwaysRestsOnTheTopOfARealLine()
+    {
+        TextLines lines = new([0, 52.3, 103.3, 154.3, 205.3], [52.3, 103.3, 154.3, 205.3, 243], [0, 20, 40, 60, 80]);
+        foreach (int line in Enumerable.Range(0, 5))
+        {
+            double target = PictureTextBook.ScrollTargetFor(lines, new string('x', 100), line * 20, 113.67, 10);
+
+            Assert.Contains(target, Enumerable.Range(0, 5).Select(i => PictureTextBook.RestingTop(lines, i))); // the top of a real line, a whole dp: nothing of the line above shows
+        }
+    }
+
+    [Theory]
+    [InlineData(31.5, 32)]
+    [InlineData(52.3, 53)]
+    [InlineData(30, 30)]             // already whole: unchanged
+    [InlineData(100.004, 100)]       // a rounding mistake of 100 stays 100
+    public void RestingTop_IsTheTopRoundedUpToAWholeDp(double top, double expected) =>
+        Assert.Equal(expected, PictureTextBook.RestingTop(new TextLines([top], [top + 30], [0]), 0), 6);
+
+    [Fact]
+    public void UprightCardHeight_IsTheSideCardsRule_OnAnyPicture()
+    {
+        TextLines lines = PhonePage();
+        foreach (double picture in new[] { 300.0, 504.33, 600, 900 })
+        {
+            double cap = Math.Max(0, PictureTextBook.PanelHeightShare * picture - 8);
+
+            Assert.Equal(PictureTextBook.WholeLinesHeight(cap, lines, 50, 10), PictureTextBook.UprightCardHeight(picture, 8, lines, 50, 10), 6);
+            Assert.Equal(PictureTextBook.WholeLinesHeight(cap, null, 31.5, 10), PictureTextBook.UprightCardHeight(picture, 8, null, 31.5, 10), 6);
+        }
+    }
+
+    // Slice 750 E1: where the padding goes decides the sum the scroll uses. The upright card puts it on the label's margin (so the scroll's padding is its top); the sideways and stacked cards leave it on the Border (so it is 0).
+    // Either moved back onto the other place changes what the card cuts, so the source must still say so.
+    [Fact]
+    public void TheCardsPaddingWiring_StaysWhereTheScrollSumExpectsIt()
+    {
+        string source = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "PictureTextPages.cs")).Replace("\r\n", "\n");
+        string free = Between(source, "private View FreeCardContent(", "private void FitFreeCard(");
+        string upright = Between(source, "private View PanelContent(", "private static void ShowFadeWhenScrolled(");
+
+        Assert.Contains("panel.Padding = padding;", free);
+        Assert.Contains("_scrollPad = 0;", free);
+        Assert.DoesNotContain("Margin", free);
+        Assert.Contains("_label!.Margin = padding;", upright);
+        Assert.Contains("_scrollPad = padding.Top;", upright);
+        Assert.Contains("WholeLinesHeight(panel.Height - verticalPadding, _lines, pitch, 0)", Between(source, "private void FitFreeCard(", "private void OnCardSwiped("));
+    }
+
+    private static string Between(string text, string from, string to)
+    {
+        int start = text.IndexOf(from, StringComparison.Ordinal);
+        Assert.True(start >= 0, from);
+        int end = text.IndexOf(to, start, StringComparison.Ordinal);
+        Assert.True(end > start, to);
+        return text[start..end];
     }
 
     // The S21 page the bug was seen on: 17 lines, the first taller and the last shorter than the rest, a card of 113.67 dp with 10 dp around the text.
@@ -416,9 +488,9 @@ public class PictureTextBookTests
     }
 
     [Theory]
-    [InlineData(63.67, 50.63)]       // the drag that left only the tops of the next line's letters showing
-    [InlineData(90, 101.63)]         // past the middle: the line below
-    [InlineData(740, 751.33)]        // the last line's own edge
+    [InlineData(63.67, 53)]          // the drag that left only the tops of the next line's letters showing: the top of line 1 (52.3), rounded up
+    [InlineData(90, 104)]            // past the middle: the top of line 2 (103.3), rounded up
+    [InlineData(740, PhoneLast)]     // near the end: the end of the text
     [InlineData(52.3, 52.3)]         // only the blank above the letters shows: it stays
     [InlineData(0, 0)]               // the start and the end stay where they are
     [InlineData(0.5, 0.5)]

@@ -72,12 +72,7 @@ public static partial class PictureTextBook
     public static double UprightCardHeight(double pictureHeight, double bottomInset, TextLines? lines, double estimatedPitch, double verticalPadding)
     {
         double cap = Math.Max(0, PanelHeightShare * pictureHeight - bottomInset);
-        if (lines is { Count: > 0 })
-        {
-            return verticalPadding + lines.TallestRun(FitLines(lines, cap, verticalPadding));
-        }
-
-        return verticalPadding + Math.Max(1, VisibleLines(cap, estimatedPitch, verticalPadding)) * estimatedPitch;
+        return WholeLinesHeight(cap, lines, estimatedPitch, verticalPadding); // the one rule, shared with the sideways and stacked cards (Slice 750 E1)
     }
 
     /// <summary>The height of the scrolling area of a card that takes <paramref name="availableHeight"/> of the page and is not capped by the picture (the sideways and stacked cards, Slice 740): <paramref name="verticalPadding"/> above the
@@ -111,7 +106,32 @@ public static partial class PictureTextBook
 
         int startLine = lines.LineOf(FirstInk(text, startOffset));
         int visible = FitLines(lines, viewportHeight, verticalPadding);
-        return lines.Top(TopLineFor(startLine, lines.Count, visible));
+        double target = RestingTop(lines, TopLineFor(startLine, lines.Count, visible));
+        if (!CutsLetters(lines, VisibleBottom(target, viewportHeight, verticalPadding)))
+        {
+            return target;
+        }
+
+        // One taller line makes the window at this line shorter than the card (Slice 750 E2): take the nearest top of a line whose window cuts no letters and still shows the whole first line of the sentence.
+        double lastOffset = lines.Bottom(lines.Count - 1) - viewportHeight + verticalPadding;
+        double? safe = RestingOffsets(lines, viewportHeight, verticalPadding, lastOffset, topsOnly: true)
+            .Where(offset => !CutsLetters(lines, VisibleBottom(offset, viewportHeight, verticalPadding))
+                && lines.Top(startLine) >= offset && lines.Bottom(startLine) <= VisibleBottom(offset, viewportHeight, verticalPadding))
+            .Cast<double?>()
+            .MinBy(offset => Math.Abs(offset!.Value - target));
+        return safe ?? target;
+    }
+
+    /// <summary>Where a card rests with <paramref name="line"/> first (Slice 750 E1): its top rounded up to a whole dp, so the card never starts a hair above it (a 1 dp sliver of the line above shows when the screen rounds down). Only the blank above the letters is given up.</summary>
+    public static double RestingTop(TextLines lines, int line) => Math.Ceiling(lines.Top(line) - LineEpsilon);
+
+    // Every top a card may rest on (the top of a real line), then the places that put a line's bottom on the card's bottom edge: the fallback when no top is free of a cut. Each clamped to 0..lastOffset.
+    private static IEnumerable<double> RestingOffsets(TextLines lines, double viewportHeight, double verticalPadding, double lastOffset, bool? topsOnly = null)
+    {
+        double last = Math.Max(0, lastOffset);
+        IEnumerable<double> tops = Enumerable.Range(0, lines.Count).Select(line => Math.Clamp(RestingTop(lines, line), 0, last));
+        IEnumerable<double> bottoms = Enumerable.Range(0, lines.Count).Select(line => Math.Clamp(lines.Bottom(line) - viewportHeight + verticalPadding, 0, last));
+        return (topsOnly switch { true => tops, false => bottoms, null => tops.Concat(bottoms) }).Append(last);
     }
 
     /// <summary>The bottom edge of what the card shows, in dp from the top of the text (Slice 706): the viewport's bottom less <paramref name="verticalPadding"/>, the label's margin above the text.</summary>
@@ -150,12 +170,15 @@ public static partial class PictureTextBook
             return from;
         }
 
-        double? nearest = Enumerable.Range(0, lines.Count)
-            .Select(line => Math.Clamp(lines.Bottom(line) - viewportHeight + verticalPadding, 0, last))
-            .Append(last)
+        // A top of a real line first (Slice 750 E1: nothing of the line above shows); a place that only puts a line's bottom on the edge when no top is free of a cut (lines of very different heights).
+        double? nearest = RestingOffsets(lines, viewportHeight, verticalPadding, last, topsOnly: true)
             .Where(offset => !Cuts(offset))
             .Cast<double?>()
-            .MinBy(offset => Math.Abs(offset!.Value - from));
+            .MinBy(offset => Math.Abs(offset!.Value - from))
+            ?? RestingOffsets(lines, viewportHeight, verticalPadding, last, topsOnly: false)
+                .Where(offset => !Cuts(offset))
+                .Cast<double?>()
+                .MinBy(offset => Math.Abs(offset!.Value - from));
         return nearest ?? from;
 
         bool Cuts(double offset) => CutsLetters(lines, VisibleBottom(offset, viewportHeight, verticalPadding));
