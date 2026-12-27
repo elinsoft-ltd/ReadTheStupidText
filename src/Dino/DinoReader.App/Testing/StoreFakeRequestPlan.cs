@@ -5,14 +5,18 @@ namespace DinoReader.Testing;
 
 /// <summary>
 /// Slice 648 F1 (W12), the pure part of the Windows <c>store-fake</c> request hook: the text the desktop check writes into <c>store-fake.request</c> is blank-separated <c>key=value</c> pairs, <c>paid=all|&lt;stem&gt;,...</c>
-/// (which test books are sold), <c>state=none|trial|active</c> (the pretend subscription), <c>price=&lt;text&gt;</c> (a sold book's price). It is the same pretend store as the Debug <c>fake-purchases</c> and <c>fake-subscription</c> hooks
+/// (which test books are sold), <c>state=none|trial|active</c> (the pretend subscription), <c>price=&lt;text&gt;</c> (a sold book's price), <c>downloads=ok|stall|retrywait</c> (how the test store answers a book download, Slice 739 part D). It is the same pretend store as the Debug <c>fake-purchases</c> and <c>fake-subscription</c> hooks
 /// (<c>FakePurchases</c>), set in one request, because a Release test package has no hook dispatcher. Unknown keys and an empty text give the defaults (nothing sold, no subscription).
 /// </summary>
-internal sealed record StoreFakeRequestPlan(bool PaidAll, IReadOnlyList<string> Paid, string State, string Price)
+internal sealed record StoreFakeRequestPlan(bool PaidAll, IReadOnlyList<string> Paid, string State, string Price, string Downloads)
 {
     internal const string PaidKey = "paid";
     internal const string StateKey = "state";
     internal const string PriceKey = "price";
+    internal const string DownloadsKey = "downloads";
+    internal const string DownloadsOk = "ok";
+    internal const string DownloadsStall = "stall";
+    internal const string DownloadsRetryWait = "retrywait";
     internal const string AllValue = "all";
     internal const string DefaultPrice = "$0.99";
     private const int PeriodDays = 30;
@@ -35,7 +39,8 @@ internal sealed record StoreFakeRequestPlan(bool PaidAll, IReadOnlyList<string> 
             names.Length == 1 && names[0].Equals(AllValue, StringComparison.OrdinalIgnoreCase),
             names,
             map.GetValueOrDefault(StateKey, "none").ToLowerInvariant(),
-            map.GetValueOrDefault(PriceKey, DefaultPrice));
+            map.GetValueOrDefault(PriceKey, DefaultPrice),
+            map.GetValueOrDefault(DownloadsKey, DownloadsOk).ToLowerInvariant());
     }
 
     /// <summary>The pretend subscription of <see cref="State"/> (monthly plan), or null for none (the free account).</summary>

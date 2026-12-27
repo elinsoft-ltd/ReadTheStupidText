@@ -137,8 +137,20 @@ Sizes (dino-content `files.json`): standard pictures about 2 to 5 MB a book, aud
 
 ### Part C: more than one connection (only if the numbers say so)
 
-- [ ] C1. After part A, compare one connection with the book and its audio side by side, and with one file in 2 and 4 ranges: on normal Wi-Fi, on a slow link, and on a link with long delay and lost packets. Write the times here.
+- [x] C1. After part A, compare one connection with the book and its audio side by side, and with one file in 2 and 4 ranges: on normal Wi-Fi, on a slow link, and on a link with long delay and lost packets. Write the times here.
+  - Measured 2026-12-27 on the free book "X Marks the Treasure!" (book 3.45 MB, English audio 2.42 MB). Median seconds, "book ready / both on disk":
+
+    | Way | Fast link (PC, wired), 7 runs | 2 Mbit/s, 5 runs | 300 ms delay, 2 % lost packets, 11-12 runs |
+    |---|---|---|---|
+    | One connection, book then audio (today) | 0.37 / 0.72 | 15.6 / 25.9 | 79.9 / 131.9 |
+    | Book and audio side by side | 0.35 / 0.43 | 24.2 / 25.7 | 76.0 / 76.0 |
+    | Book in 2 ranges, then audio | 0.47 / 0.69 | 15.5 / 25.9 | 36.3 / 88.8 |
+    | Book in 4 ranges, then audio | 0.47 / 0.64 | 15.6 / 25.9 | 22.1 / 77.3 |
+
+  - The limits of these numbers: the fast link was wired, not Wi-Fi. The two weak links were simulated in the Android emulator with a test program that sends the app's kind of requests, not the app itself. The PC was 85-100 % busy, and four loops ran at once on the lossy link. Parallel requests used separate connections on Android and Windows. iOS was not measured, nor was HTTP/2 or HTTP/3 on a weak link.
 - [ ] C2. Build only what is clearly faster on the weak links and no slower on Wi-Fi; otherwise write "not worth it" with the numbers and close the part. Side by side needs the audio store's one-at-a-time gate changed, and the book must still count as downloaded when an audio pack fails.
+  - Decided 2026-12-27 from C1, by the session: **build book and audio side by side; do not build ranges.** What the reader waits for is both files. Side by side cuts that from 131.9 to 76.0 s on the lossy link, changes nothing on the 2 Mbit/s link (25.9 and 25.7 s), and is no slower on the fast link (0.72 and 0.43 s). Its price: on the 2 Mbit/s link the book file alone lands later (24.2 s instead of 15.6 s), so a cancel or a dropped audio pack comes before the book more often. Four ranges reach about the same total on the lossy link (77.3 s), but need several part files and resume points per book on top of part B.
+  - Built after part D is merged (both change `StoreClient.cs`), as its own pull request.
 
 ### Part D: Cancel during a book download
 
