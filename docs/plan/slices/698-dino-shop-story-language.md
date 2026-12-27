@@ -172,6 +172,10 @@ Fold rules change only in Core (`FoldLayout`, `StoreLayout`), with their tests (
 - Applied, B5's last tests: `s698b-2-high.md` #3 (the Built note). #1, #2, #4 and #5 are small and listed below.
 - review read: `reviews/s698b-2-high.md` findings 5/5 "it does not check that the read, write and remove lambdas all use PickKey"
 - review read: `reviews/s698b-2-flowfix.md` findings 2/2 "waits about 6 s on every passing call"
+- Skipped #3 (`reviews/rtst-698c-shelf-high.md`): "`LogShelfPanes` is about 34 lines, over the 3 to 30 line rule (Debug only)." - small, listed only, not promoted
+- Skipped #4 (`reviews/rtst-698c-shelf-high.md`): "`PadTourTiles` now also pads the Duo shelf outside the tour, but logs `[Tour] shelf gap=...`, which misleads a flow or a log reader." - small, listed only, not promoted
+- Skipped #5 (`reviews/rtst-698c-shelf-high.md`): "The All books first row is sized from the left pane's width but rebuilt only when the books, the language or the two-pane flag change; a two-pane width change would keep the old count." - small, listed only, not promoted
+- Skipped #6 (`reviews/rtst-698c-shelf-high.md`): "The comment on `ApplyTwoPaneBar` says the bar is hidden on All books, the preview and Dino Plus only; the uncommitted follow-up now hides it on a book page too." - small, listed only, not promoted
 
 #### Small review findings (not fixed)
 - 31 lines (parts A and B), moved to docs/plan/small-findings.md

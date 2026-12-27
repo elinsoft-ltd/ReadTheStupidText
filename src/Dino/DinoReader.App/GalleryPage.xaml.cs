@@ -1134,16 +1134,25 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		(double X, double Width) button = (flag ? ViewPlace.Of(_languageButton, GalleryRoot)?.X ?? 0 : 0, _languageButton.Width);
 		double hinge = pages.Left.X + pages.Left.Width;
 		bool Crosses((double X, double Width) box) => box.X < pages.Right.X && box.X + box.Width > hinge + 0.5; // half a dp: the platforms round to whole pixels
-		bool crossed = covers.Any(Crosses) || (flag && Crosses(button));
+		List<(double X, double Width)> banners = ShownBanners();
+		bool crossed = covers.Concat(banners).Any(Crosses) || (flag && Crosses(button));
 		string xs = string.Join(',', covers.Select(cover => $"{cover.X:0}").Distinct());
 		string language = !flag ? "none" : button.X >= pages.Right.X ? "right" : "left";
-		string line = $"[ShelfPanes] left={covers.Where(cover => cover.X < hinge).Select(cover => Math.Round(cover.X)).Distinct().Count()} right={covers.Where(cover => cover.X >= hinge).Select(cover => Math.Round(cover.X)).Distinct().Count()} language={language} hinge={(crossed ? "crossed" : "clear")} cover={covers[0].Width:0} x={xs}";
+		string line = $"[ShelfPanes] left={covers.Where(cover => cover.X < hinge).Select(cover => Math.Round(cover.X)).Distinct().Count()} right={covers.Where(cover => cover.X >= hinge).Select(cover => Math.Round(cover.X)).Distinct().Count()} language={language} hinge={(crossed ? "crossed" : "clear")} cover={covers[0].Width:0} x={xs} banners={banners.Count}";
 		if (line != _shelfPanesLine)
 		{
 			_shelfPanesLine = line;
 			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write(line);
 		}
 	}
+
+	// The banners standing above the covers, where they are really drawn, for the hinge check.
+	private List<(double X, double Width)> ShownBanners() => !ShelfBanners.IsVisible ? [] :
+		[.. ShelfBanners.Children.OfType<View>()
+			.Where(banner => banner.IsVisible && banner.Width > 0)
+			.Select(banner => (Place: ViewPlace.Of(banner, GalleryRoot), banner.Width))
+			.Where(shown => shown.Place is not null)
+			.Select(shown => (shown.Place!.Value.X, shown.Width))];
 #endif
 
 	// Foldable columns (DO1, DI4), the same locked and unlocked; off a foldable the old rules answer.
@@ -1240,6 +1249,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		ApplyBarHeaderRow(rail);
 		PlaceLockOverlay(rail);
 		MoveFlagAndChip(rail);
+		ShowChip(); // every chrome, both ways across a fold: a bar after the Duo's shelf shows the chip again, and the header's Apply fits the title to it
 		_shelfHeader.Apply(chrome, ShelfTitleRules.HeaderSizesOf(chrome, FoldState.Screen, FoldState.FillsDisplay, ShownTab), _languageButton.IsVisible);
 		ApplyMenu(chrome);
 		if (rail)
@@ -1495,8 +1505,12 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 
 		ShelfEdges.Apply(ShelfBanners, _fullWidth); // a banner built after the last layout pass
-		ShelfBanners.Margin = new Thickness(geometry.Left, BannerTop, geometry.Right, BannerBottom); // Slice 398 (mock SB6: 12 above, 8 below): the banners sit on the list's own sides
+		ShelfBanners.Margin = new Thickness(geometry.Left, BannerTop, BannerRight(geometry), BannerBottom); // Slice 398 (mock SB6: 12 above, 8 below): the banners sit on the list's own sides
 	}
+
+	// Slice 698 C5: on the Duo shelf the banners end before the hinge; every other window keeps the list's own right side.
+	private double BannerRight(WindowShapeSeam.ShelfGeometry geometry) =>
+		_chromeBuilt && IsDuoShelf(_chrome) && DuoPages() is { } pages ? DuoShopRules.ShelfBannerRight(pages, _windowSize.Width, SideInsets.Of(this).Right) : geometry.Right;
 
 	private const double BannerTop = 12;
 	private const double BannerBottom = 8;

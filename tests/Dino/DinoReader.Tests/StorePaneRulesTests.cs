@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+using DinoReader.BookBuilder;
 using DinoReader.Core;
 
 namespace DinoReader.Tests;
@@ -29,7 +31,7 @@ public class StorePaneRulesTests
         Assert.Equal(StoreRightPane.Book, shown.Right);
         Assert.Equal("b", shown.BookId);
         Assert.True(shown.RightBack);
-        Assert.True(shown.BarShown); // DuoMain: the book is beside the home and its bar
+        Assert.False(shown.BarShown); // Slice 698 C3 (board D5): the book fills both panes, so the bar would cover its left pane's buttons
     }
 
     [Fact]
@@ -341,6 +343,47 @@ public class StorePaneRulesTests
         Assert.True(covers.Third > fold);
         Assert.InRange(covers.Cover, 130, 147);
     }
+
+    // C5: the shelf's banners (locked books, no network, next book) stay on the left screen, from the covers' side to 20 before the hinge.
+    [Theory]
+    [InlineData(867, 433.5, 0)]
+    [InlineData(857, 428.5, 0)]
+    [InlineData(867, 433.5, 24)]
+    public void The_Duo_shelfs_banners_stay_on_the_left_screen(double width, double fold, double rightInset)
+    {
+        var hinge = new FoldGutter(fold, 0);
+        BookPages pages = FoldLayout.DuoPagesOf(new FoldScreen(FoldDevice.Duo, true), width, 613, hinge)!.Value;
+        double start = 84 + DuoShopRules.ShelfOf(pages, width, 84, rightInset).Left;
+        double end = width - rightInset - DuoShopRules.ShelfBannerRight(pages, width, rightInset);
+
+        Assert.False(DuoShopRules.CrossesHinge(StoreLayout.PanesOf(width, 0, hinge), start, end - start));
+        Assert.Equal(fold - StoreLayout.DuoShelfSide, end, 0);
+        Assert.True(end - start >= 300);
+    }
+
+    [Fact]
+    public void The_shelf_page_gives_the_Duo_banners_that_margin_and_counts_them_in_its_hinge_check()
+    {
+        string page = ShelfPageSource();
+
+        Assert.Contains("new Thickness(geometry.Left, BannerTop, BannerRight(geometry), BannerBottom)", page);
+        Assert.Contains("DuoShopRules.ShelfBannerRight(pages, _windowSize.Width, SideInsets.Of(this).Right) : geometry.Right", page);
+        Assert.Contains("covers.Concat(banners).Any(Crosses)", page);
+    }
+
+    // The chip was recomputed only beside a rail or on the Duo: folding the Duo closed while unlocked left it hidden under the bar.
+    [Fact]
+    public void Every_chrome_apply_recomputes_the_unlock_chip_before_the_header_fits_its_title()
+    {
+        string page = ShelfPageSource();
+        int apply = page.IndexOf("private void ApplyChromeCore(", StringComparison.Ordinal);
+        string body = page[apply..page.IndexOf("_shelfHeader.Apply(chrome", apply, StringComparison.Ordinal)];
+
+        Assert.Contains("MoveFlagAndChip(rail); ShowChip();", body);
+    }
+
+    private static string ShelfPageSource() =>
+        Regex.Replace(File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "GalleryPage.xaml.cs")), @"\s+", " ");
 
     // C5, page by page beside the 84 rail (the panes' own space starts right of it): contents, columns, and the pane line on the fold.
     [Fact]

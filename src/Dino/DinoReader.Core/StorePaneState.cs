@@ -52,7 +52,7 @@ public static class StorePaneRules
 {
     /// <summary>
     /// What is drawn. On a phone (<paramref name="twoPane"/> false) there is one pane: the top book or the Plus page covers the home or All books. In two panes: the left pane is the home or All books; the right pane is the Plus page (it covers both), else the top
-    /// book, else (on All books) the grid, else (on the home) the rows that did not fit the left pane (Slice 698 C). The bar is drawn on the home only, under the left pane (the boards draw none on All books or Dino Plus).
+    /// book, else (on All books) the grid, else (on the home) the rows that did not fit the left pane (Slice 698 C). The bar is drawn on the home only, under the left pane (the boards draw none on All books or Dino Plus; a book page fills both panes, so the bar would cover its left pane's buttons).
     /// </summary>
     public static StoreShown Resolve(StoreOpen open, bool twoPane, string? firstBookId)
     {
@@ -63,7 +63,7 @@ public static class StorePaneRules
             return new StoreShown(left, over, open.Plus ? null : open.TopBook, RightBack: false, BarShown: true);
         }
 
-        bool bar = !open.AllBooks && !open.Plus;
+        bool bar = !open.AllBooks && !open.Plus && open.TopBook is null;
         if (open.Plus)
         {
             return new StoreShown(left, StoreRightPane.Plus, null, RightBack: true, bar);

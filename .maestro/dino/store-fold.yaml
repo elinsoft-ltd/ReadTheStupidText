@@ -15,6 +15,7 @@
 # expect-log: left=allbooks right=booksgrid
 # expect-log: left=allbooks right=book book=
 # expect-log: bar=False
+# expect-no-log: back=True bar=True
 # expect-log: [AllBooks] filters=KidsFavourite+3-5
 # expect-log: [Preview] preview started
 # expect-log: [Fold] preview twopane=True

@@ -598,6 +598,12 @@ public static class DuoShopRules
     }
 
     /// <summary>
+    /// The right margin of the shelf's banners in the content column right of the rail: they start at the covers' left side and end <see cref="StoreLayout.DuoShelfSide"/> before the hinge, so they stay on the left screen.
+    /// </summary>
+    public static double ShelfBannerRight(BookPages pages, double windowWidth, double rightInset) =>
+        windowWidth - Math.Max(0, rightInset) - (pages.Left.X + pages.Left.Width - StoreLayout.DuoShelfSide);
+
+    /// <summary>
     /// The width of the words and controls of the preview's right pane: the pane less its two 22 sides; the switch, the chip and the controls all sit inside it (the controls: 60 + 28 + 80 + 28 + 60 = 256).
     /// </summary>
     public static double PreviewContentWidth(StorePanes panes) => Math.Max(0, panes.Right - (2 * StoreLayout.DuoPreviewPadX));
