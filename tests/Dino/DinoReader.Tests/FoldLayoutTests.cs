@@ -236,8 +236,22 @@ public class FoldLayoutTests
         const double ringBottom = 151; // measured, see FoldLayout.OuterDuoHeaderReach
 
         Assert.True(FoldLayout.ShelfIsFullWidth(DuoOuter, rail: false, fillsDisplay: true));
-        Assert.Equal(160, FoldLayout.ShelfHeaderReach(DuoOuter, rail: false, fillsDisplay: true, CornerTab.Books));
+        Assert.Equal(FoldLayout.OuterDuoHeaderReach, FoldLayout.ShelfHeaderReach(DuoOuter, rail: false, fillsDisplay: true, CornerTab.Books));
         Assert.True(FoldLayout.OuterDuoHeaderReach > ringBottom);
+    }
+
+    // Slice 750 A1: the second row of covers must not run under the tab bar. Measured in the same draft release (466 x 678 pt): with a reach of 160 the second row's covers started at 405 pt, a cover is 183 pt tall, the tab bar's top is at 581 pt.
+    [Fact]
+    public void The_outer_Duos_second_row_of_covers_ends_at_or_above_the_tab_bars_top()
+    {
+        const double measuredReach = 160, measuredSecondRowTop = 405, coverHeight = 183, tabBarTop = 581;
+        double rowStep = measuredSecondRowTop - measuredReach; // the first row's top is the reach; this is one row down
+        double reach = FoldLayout.ShelfHeaderReach(DuoOuter, rail: false, fillsDisplay: true, CornerTab.Books);
+
+        double secondRowBottom = reach + rowStep + coverHeight;
+
+        Assert.True(secondRowBottom <= tabBarTop, $"the second row ends at {secondRowBottom} pt, the bar starts at {tabBarTop} pt");
+        Assert.Equal(588, measuredReach + rowStep + coverHeight); // the old reach: about 7 pt cut
     }
 
     // Slice 714: the closed screen is measured (466 x 678); the inner one is the simulator's 2853 x 2007 px at 3x.

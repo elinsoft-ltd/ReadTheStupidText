@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="OnboardingWide_ListenLead" xml:space="preserve"><value>Дино читает историю вслух, а ваш ребёнок следит за ней по картинкам.</value></data>
+  <data name="OnboardingWide_FollowTitle" xml:space="preserve"><value>Следите за текстом</value></data>
+  <data name="OnboardingWide_FollowBody" xml:space="preserve"><value>Строка, которую читают, подсвечивается жёлтым.</value></data>
+  <data name="OnboardingWide_SpeakerTitle" xml:space="preserve"><value>Кто говорит</value></data>
+  <data name="OnboardingWide_SpeakerBody" xml:space="preserve"><value>Метка показывает, какой герой говорит.</value></data>
+  <data name="OnboardingWide_SwitchTitle" xml:space="preserve"><value>Смена языка</value></data>
+  <data name="OnboardingWide_SwitchBody" xml:space="preserve"><value>Нажмите на флаг, чтобы услышать ту же страницу на другом вашем языке.</value></data>
+  <data name="OnboardingWide_NotifyLead" xml:space="preserve"><value>Не больше одного уведомления в неделю, в субботу вечером.</value></data>
+  <data name="OnboardingWide_NotifyWhenTitle" xml:space="preserve"><value>Когда мы сообщаем</value></data>
+  <data name="OnboardingWide_NotifyWhenBody" xml:space="preserve"><value>Только в те недели, когда в Магазине есть новые книги.</value></data>
+  <data name="OnboardingWide_NotifyChoiceTitle" xml:space="preserve"><value>Решать вам</value></data>
+  <data name="OnboardingWide_NotifyChoiceBody" xml:space="preserve"><value>Это можно отключить в любой момент в Настройках.</value></data>
+</root>

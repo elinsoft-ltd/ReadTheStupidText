@@ -168,6 +168,35 @@ public class TourUsageAndRemovalTests
         Assert.Contains("freeRow.Margin = new Thickness(0, 0, 0, -TourGeometry.FreeRowRoomBelow);", home);
     }
 
+    // Slice 701 part E: the five steps and done are counted by the one session every window shares, so Windows and an open foldable count as a phone does; the wide halves of the tour count nothing themselves.
+    [Fact]
+    public void TheStepsAreCountedOnWindowsAndAnOpenFoldableAsOnAPhone()
+    {
+        string folder = Path.Combine(Root, "src", "Dino", "DinoReader.App", "Tour");
+        string session = App("Tour", "TourSession.cs");
+
+        Assert.Contains("CountOnce(now);", session);
+        foreach (string word in new[] { "WINDOWS", "IsWindows", "FoldState", "TourLook", "DevicePlatform" })
+        {
+            Assert.DoesNotContain(word, session);
+        }
+
+        foreach (string file in Directory.GetFiles(folder, "*.cs").Where(f => Path.GetFileName(f) != "TourSession.cs"))
+        {
+            Assert.DoesNotContain("UsageEventName.TourStep", File.ReadAllText(file));
+        }
+    }
+
+    [Fact]
+    public void TheNarrowRailKeepsTheMenusOwnButtonsAndTheirIds()
+    {
+        string stacked = App("Tour", "CornerTabs.Stacked.cs");
+
+        Assert.Contains("item.Add(_hits[i], 0, 0);", stacked); // the bar's and the rail's own buttons: counted once, the same AutomationIds, the tour's step moves on
+        Assert.DoesNotContain("AutomationId =", stacked);
+        Assert.DoesNotContain("NewHit(", stacked);
+    }
+
     [Fact]
     public void EveryBreakOffFindsTheLayerAndTheHoldGone()
     {
@@ -191,6 +220,15 @@ public class TourUsageAndRemovalTests
         int tour = ask.IndexOf("TourSession.BeginForOldInstall()", StringComparison.Ordinal);
         Assert.True(question > 0 && tour > question, "the tour begins after the question, and a question closed by a lock (false) returns before it");
         Assert.Contains("TourSession.NeverStarted", ask); // an install that ran the new setup has a saved step or a done tour: no second question or tour
+    }
+
+    // Slice 701 merge review 1: without the question no page closes, so only this call gets an open foldable the tour's narrow rail (part E).
+    [Fact]
+    public void TheOldInstallTourAsksForTheShelfsChromeWhenItBegins()
+    {
+        string ask = App("NewBooks", "GalleryPage.NotifyAsk.cs");
+
+        Assert.Matches(@"InvokeOnMainThreadAsync\(\(\) =>\s*\{\s*if \(TourSession\.BeginForOldInstall\(\)\)\s*\{\s*ApplyShape\(\);", ask);
     }
 
     [Fact]

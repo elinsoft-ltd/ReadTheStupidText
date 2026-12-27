@@ -2,6 +2,8 @@
 
 **Product:** Dino
 
+*Plan cleanup 2026-12-26 kept this open for item 3's open book; that check has since passed (PR #2624). The `[owner]` real iPhone checks are listed under Not yet verified and do not hold the slice.*
+
 *Built, the fix merged as PR #2551 (a92969d31, 2026-12-25); the open book is checked on the iPad simulator (PR #2624); a real iPhone is not checked.*
 
 **Untried:** none
@@ -25,7 +27,7 @@ iOS 26's swipe-back-anywhere gesture of the navigation stack (`InteractiveConten
 ## Work items
 
 - [x] 1. Reproduce it on the iPhone simulator, and record whether a build before Slice 731 does the same.
-- [x] 2. A right swipe on the reading page turns back a page. The back button still leaves the book. A swipe that starts at the screen edge stays as the system does it; this slice decides nothing else about the edge swipe.
+- [x] 2. A right swipe on the reading page turns back a page. The back button still leaves the book. A swipe that starts at the screen edge stays as the system does it; this slice decides nothing else about the edge swipe. (Merged in PR #2551; simulator runs under Verification.)
   - Keep the two existing callers working: recording and a locked playlist screen switch off both swipes, and leaving the reading page must not give back a gesture one of them still holds.
   - Evidence (simulator): the swipe turns back a page and the back button leaves ([run 51836567135](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/51836567135), [run 51839390925](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/51839390925), [run 52046277107](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/52046277107)).
 - [x] 3. Check it on all reading views: each reading mode (`ReadingMode`: Text, PictureOnly, PictureAndText), upright, stacked and sideways, and the open book.

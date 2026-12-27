@@ -18,6 +18,13 @@ public static class StoryLanguages
 	private const char PairSeparator = ',';
 	private const char FlagSeparator = ':';
 
+	private static readonly StoryPick Rules = new(Current, () => Preferences.Default.Get(PickKey, (string?)null), language => Preferences.Default.Set(PickKey, language), () => Preferences.Default.Remove(PickKey));
+
+	static StoryLanguages()
+	{
+		Rules.Changed += language => PickChanged?.Invoke(language);
+	}
+
 	/// <summary>Raised after the side languages were saved (from Settings, the app-language swap or the intro), with the set now in force: whatever waited for a language that left it can stop.</summary>
 	public static event Action<StoryLanguageSet>? SidesSaved;
 
@@ -28,30 +35,17 @@ public static class StoryLanguages
 	public static void SaveSides(StoryLanguageSet set)
 	{
 		Preferences.Default.Set(SidesKey, StoryLanguageSet.Join(set.Sides));
-		if (!set.Contains(Preferences.Default.Get(PickKey, (string?)null)))
-		{
-			Preferences.Default.Remove(PickKey);
-		}
-
+		Rules.ForgetIfLeft(set);
 		SidesSaved?.Invoke(set);
 	}
 
 	/// <summary>The language the child picked (remembered across books and restarts), the app language when none or when it left the set.</summary>
-	public static string Pick() => Current().Reading(Preferences.Default.Get(PickKey, (string?)null));
+	public static string Pick() => Rules.Current();
 
 	/// <summary>Slice 698 A4: raised after <see cref="SetPick"/> really changed the stored pick, with the new language. Subscribers (the shop pages, the shelf) must unsubscribe when they go and redraw on the UI thread.</summary>
 	public static event Action<string>? PickChanged;
 
-	public static void SetPick(string language)
-	{
-		string before = Pick();
-		Preferences.Default.Set(PickKey, UiLanguage.Resolve(language));
-		string after = Pick();
-		if (!string.Equals(before, after, StringComparison.Ordinal))
-		{
-			PickChanged?.Invoke(after);
-		}
-	}
+	public static void SetPick(string language) => Rules.Set(language);
 
 	/// <summary>Slice 698: the language the shop's book content (titles, credits, the about text) is in: the story language, the app language when there is none. App text never uses it.</summary>
 	public static string ShopContentLanguage() => ShopStoryLanguage.ContentLanguage(Pick(), LanguageChoice.Current());

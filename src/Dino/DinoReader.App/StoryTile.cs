@@ -40,6 +40,13 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 
 	public string SubscribeAgainLabel => IsUnbought ? AppResources.PaidShelf_Subscribe : AppResources.Sub_Again;
 
+	/// <summary>Slice 754 part D: the locked book was just bought (or a plan was) and the store has not listed it yet: one calm line in place of both pills.</summary>
+	public bool IsFinishing { get; init; }
+
+	public bool ShowPills => IsLapsed && !IsFinishing;
+
+	public string FinishingLabel => AppResources.DinoPlus_PurchaseFinishing;
+
 	/// <summary>"Buy · £0.99" with the store's price (Slice 398); with no price known the plain "Buy this book".</summary>
 	public string BuyThisLabel => BuyPrice is { Length: > 0 } price ? AppResources.Format(AppResources.Sub_BuyPrice, price) : AppResources.Sub_BuyThis;
 
@@ -91,7 +98,7 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 	public string ShownKey => string.Join('|',
 		Title, TileOpacity, ShowGreyVeil, CoverAccessibleName, LockedLabel, SubscribeAgainLabel, BuyThisLabel, BuyPrice, IsLapsed, IsUnbought, DisplayTitle,
 		HasImage, CoverImagePath, ShowGeneratedCover, ShowLatinCoverTitle, ShowRtlCoverTitle, CoverFill, CoverColour, RtlCoverFont, TitleFont, CoverFont, CoverWeight,
-		MoreHint, HasYourVoice, YourVoiceLabel);
+		MoreHint, HasYourVoice, YourVoiceLabel, IsFinishing, ShowPills, FinishingLabel);
 
 	/// <summary>Slice 606: the values only the grown-ups' corner changes (the lock): kept out of <see cref="ShownKey"/> so leaving or entering the corner does not replace the tile (28 ms a tile on iOS, 633 ms for 20).
 	/// The shelf compares this key apart and, when only it differs, calls <see cref="NotifyCornerChanged"/> on the tile on show: <see cref="ShowMore"/> reads the live <see cref="Mode"/>, so one property change redraws the "..." dot.</summary>
@@ -103,17 +110,17 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 	/// <summary>Slice 606: equality is the tile's values only; the synthesized one would also compare the event's backing delegate, so a bound tile would differ from an equal fresh one.</summary>
 	public bool Equals(StoryTile? other) => other is not null
 		&& Story == other.Story && CoverColour == other.CoverColour && CoverImagePath == other.CoverImagePath && Mode == other.Mode
-		&& DisplayTitle == other.DisplayTitle && IsLapsed == other.IsLapsed && IsUnbought == other.IsUnbought && BuyPrice == other.BuyPrice;
+		&& DisplayTitle == other.DisplayTitle && IsLapsed == other.IsLapsed && IsUnbought == other.IsUnbought && BuyPrice == other.BuyPrice && IsFinishing == other.IsFinishing;
 
-	public override int GetHashCode() => HashCode.Combine(Story, CoverColour, CoverImagePath, Mode, DisplayTitle, IsLapsed, HashCode.Combine(IsUnbought, BuyPrice));
+	public override int GetHashCode() => HashCode.Combine(Story, CoverColour, CoverImagePath, Mode, DisplayTitle, IsLapsed, HashCode.Combine(IsUnbought, BuyPrice, IsFinishing));
 
 	/// <summary>Slice 606: tells the bound tile that the corner changed (the "..." dot shows or hides) without replacing it.</summary>
 	public void NotifyCornerChanged() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowMore)));
 
-	public static StoryTile From(Story story, IStoryLibrary library, GrownUpMode mode, string? displayTitle = null, bool lapsed = false, string? buyPrice = null, bool unbought = false)
+	public static StoryTile From(Story story, IStoryLibrary library, GrownUpMode mode, string? displayTitle = null, bool lapsed = false, string? buyPrice = null, bool unbought = false, bool finishing = false)
 	{
 		string? image = library.TryResolveFile(story.Id, story.CoverImageFile);
-		return new StoryTile(story, Color.FromArgb(CoverPalette.ColourAt(story.CoverColourIndex)), image, mode) { DisplayTitle = displayTitle, IsLapsed = lapsed, BuyPrice = buyPrice, IsUnbought = unbought };
+		return new StoryTile(story, Color.FromArgb(CoverPalette.ColourAt(story.CoverColourIndex)), image, mode) { DisplayTitle = displayTitle, IsLapsed = lapsed, BuyPrice = buyPrice, IsUnbought = unbought, IsFinishing = finishing };
 	}
 }
 
@@ -145,9 +152,9 @@ public static class NetworkProbe
 /// <summary>Maps the Core layout (<see cref="GalleryLayout"/>) onto the grid's items.</summary>
 public static class GalleryItems
 {
-	public static List<StoryTile> Build(IReadOnlyList<Story> stories, IStoryLibrary library, GrownUpMode mode, Func<Story, string>? titleOf = null, Func<Story, bool>? lapsedOf = null, Func<Story, string?>? priceOf = null, Func<Story, bool>? unboughtOf = null) =>
+	public static List<StoryTile> Build(IReadOnlyList<Story> stories, IStoryLibrary library, GrownUpMode mode, Func<Story, string>? titleOf = null, Func<Story, bool>? lapsedOf = null, Func<Story, string?>? priceOf = null, Func<Story, bool>? unboughtOf = null, Func<Story, bool>? finishingOf = null) =>
 		GalleryLayout.Build(stories)
-			.Select(e => StoryTile.From(e.Story, library, mode, titleOf?.Invoke(e.Story), lapsedOf?.Invoke(e.Story) ?? false, priceOf?.Invoke(e.Story), unboughtOf?.Invoke(e.Story) ?? false))
+			.Select(e => StoryTile.From(e.Story, library, mode, titleOf?.Invoke(e.Story), lapsedOf?.Invoke(e.Story) ?? false, priceOf?.Invoke(e.Story), unboughtOf?.Invoke(e.Story) ?? false, finishingOf?.Invoke(e.Story) ?? false))
 			.ToList();
 }
 

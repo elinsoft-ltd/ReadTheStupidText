@@ -97,9 +97,19 @@ public static class WindowShapeSeam
     /// <summary>
     /// The shelf list's real geometry (Slice 319): its left, top and right margins inside its own column, the columns of its grid and the gaps between tiles. The shelf applies it and the Reorder layer copies it,
     /// so the two grids cannot drift apart. <see cref="BesideRail"/> moves it onto the whole page when the list sits right of a rail.
+    /// <paramref name="FoldGap"/> is the wider gap after every second column, over a fold (Slice 701 part E); 0 is none, an even grid. The list's grid has only <paramref name="GapX"/>, so <see cref="PadOf"/> makes up the rest.
     /// </summary>
-    public readonly record struct ShelfGeometry(double Left, double Top, double Right, int Columns, double GapX, double GapY)
+    public readonly record struct ShelfGeometry(double Left, double Top, double Right, int Columns, double GapX, double GapY, double FoldGap = 0)
     {
+        /// <summary>The room each tile keeps free on its outer side: half of what the fold's gap has over the even one; 0 without a fold gap.</summary>
+        public double FoldPad => FoldGap > GapX ? (FoldGap - GapX) / 2 : 0;
+
+        /// <summary>The list's own margins: the covers' sides less the room the outer tiles keep free. Under 0 the list reaches past its column with that empty room only.</summary>
+        public (double Left, double Right) ListSides => (Left - FoldPad, Right - FoldPad);
+
+        /// <summary>The room tile <paramref name="index"/> keeps free: the first of a pair at its left, the second at its right, so the two stand <see cref="GapX"/> apart and two pairs <see cref="FoldGap"/>.</summary>
+        public (double Left, double Right) PadOf(int index) => index % 2 == 0 ? (FoldPad, 0) : (0, FoldPad);
+
         /// <summary>The same geometry measured from the page's left edge, for a layer that spans the page, rail included.</summary>
         public ShelfGeometry BesideRail(double railWidth) => this with { Left = Left + railWidth };
     }

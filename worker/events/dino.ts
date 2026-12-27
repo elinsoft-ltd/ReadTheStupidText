@@ -12,8 +12,10 @@ import {
   STORE_OFFERS, STORE_PLAN_SOURCES, STORE_DOWNLOAD_STAGES, STORE_DOWNLOAD_RESUME_FILES, STORE_DOWNLOAD_RESUME_OUTCOMES, STORE_PLATFORMS, STORE_SEPARATOR, STORE_SUBSCRIPTION_KINDS, STORY_LANGUAGE_COUNTS, WINDOWS_STORE_PLATFORM, STORY_LANGUAGE_WHERE, WAIT_DETAIL_SEPARATOR, WAIT_STAGES,
   BOOK_PAGE_ORIGINS, FILTER_AGE_PATTERN, FILTER_IDS, PLUS_OPENED_FROM, PREVIEW_END_CHOICES,
   RECORD_LINES, RECORD_LINE_ACTIONS, RECORD_SAVE_WHERE, RECORD_SAVE_OUTCOMES, SPOKEN_LINES, SPOKEN_LINE_VOICES, SHOP_LANGUAGE_OUTCOMES, SHOP_LANGUAGE_WHERE,
+  INSTALL_CAMPAIGN_WORDS,
   isRecord, matches, oneOf,
 } from "./lists.ts";
+import { parseCampaign } from "../campaign-links.ts";
 
 /** What an event name allows: the sources it may come from and the one extra value (`detail`) it carries. */
 interface EventRule {
@@ -33,7 +35,15 @@ interface EventRule {
   readonly sourceOf?: (detail: string) => string;
   /** Slice 458: true for an event only the Worker writes (from a store's signed notification); `parseEvent` refuses it from an app's batch, `isStoreCount` is the check the Worker's own row passes. */
   readonly serverOnly?: boolean;
+  /** Slice 756: when set, the detail that is kept instead of the one sent (`install_source`: anything that is not a known campaign becomes `other`). */
+  readonly cleanDetail?: (value: unknown) => string;
 }
+
+/** Slice 756: a campaign name of our short links or one of the fixed words, as the app sends it; anything else is `other` (`parseCampaign` answers that for a name off the pattern). */
+const installCampaignOf = (value: unknown): string => {
+  if (typeof value !== "string") return parseCampaign("").campaign;
+  return oneOf(INSTALL_CAMPAIGN_WORDS, value) ? value : parseCampaign(value).campaign;
+};
 
 const emptyDetail = (value: unknown): boolean => value === undefined || value === NO_DETAIL;
 const detailIn = (list: readonly string[]) => (value: unknown): boolean => oneOf(list, value);
@@ -188,6 +198,7 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   recording_made: { sources: BOOK_SOURCES, detail: detailIn(PAGE_BUCKETS) },
   reading_language_changed: { sources: [NO_BOOK], detail: detailIn(READING_LANGUAGES) },
   app_opened: { sources: [NO_BOOK], detail: emptyDetail },
+  install_source: { sources: [NO_BOOK], detail: () => true, cleanDetail: installCampaignOf, language: NO_LANGUAGE }, // Slice 756: once per install; an unknown value is kept as `other`, never as sent
   wait_shown: { sources: [NO_BOOK], detail: waitDetail, language: NO_LANGUAGE },
   wait_cancelled: { sources: [NO_BOOK], detail: waitDetail, language: NO_LANGUAGE },
   store_download_time: { sources: [NO_BOOK], detail: storeDownloadTimeDetail, language: NO_LANGUAGE },
@@ -315,6 +326,8 @@ export interface UsageEvent {
   readonly listenNo: string;
   /** Slice 500: the phone's plan state (PLAN_STATES), or "none". Stored as double8 (its 1-based position, 0 for none). */
   readonly planState: string;
+  /** Slice 756: where the install came from (a campaign name or an INSTALL_CAMPAIGN_WORDS word), or "none" when the build sent none. Goes to Ninjalog only, no column in Analytics Engine. */
+  readonly installCampaign: string;
   /** Slice 351: whole seconds since the launch started (0 to a day), or -1. */
   readonly sinceLaunch: number;
   /** Slice 352: the screen the app was on (SCREENS), or "none". Stored as blob20. */
@@ -322,8 +335,9 @@ export interface UsageEvent {
 }
 
 /** The optional fields of a count, all "none" (a caller that has none of them, like a speaker row, spreads this and sets only what it has). Typed on UsageEvent, so a new field there fails to compile wherever a row is built. */
-export const NO_EXTRA_FIELDS: Pick<UsageEvent, "detail" | "session" | "seq" | "count" | "deviceCount" | "textVersion" | "packVersion" | "missedPosition" | "seconds" | "uiLang" | "installAge" | "launchNo" | "listenNo" | "planState" | "sinceLaunch" | "screen"> = {
+export const NO_EXTRA_FIELDS: Pick<UsageEvent, "detail" | "session" | "seq" | "count" | "deviceCount" | "textVersion" | "packVersion" | "missedPosition" | "seconds" | "uiLang" | "installAge" | "launchNo" | "listenNo" | "planState" | "installCampaign" | "sinceLaunch" | "screen"> = {
   screen: NO_SCREEN,
+  installCampaign: NO_CONTEXT_FIELD,
   listenNo: NO_CONTEXT_FIELD,
   planState: NO_CONTEXT_FIELD,
   uiLang: NO_CONTEXT_FIELD,
@@ -366,7 +380,8 @@ export function parseEvent(raw: unknown): UsageEvent | null {
   const { name, book, language, source, hasRecording, version, platform, day, sampleRate } = raw;
   const rule = ruleFor(name);
   if (rule === null || rule.serverOnly === true || !rule.detail(raw["detail"])) return null;
-  const detail = typeof raw["detail"] === "string" ? raw["detail"] : NO_DETAIL;
+  const sentDetail = typeof raw["detail"] === "string" ? raw["detail"] : NO_DETAIL;
+  const detail = rule.cleanDetail === undefined ? sentDetail : rule.cleanDetail(raw["detail"]);
   const valid =
     typeof name === "string" &&
     oneOf(rule.sources, source) &&
@@ -397,7 +412,7 @@ export function isStoreCount(event: Pick<UsageEvent, "name" | "detail" | "source
 }
 
 /** Slice 351: the who-and-when fields of a count, each on its closed list or whole-number range, else "none" / -1 (never drops the event). */
-function contextOf(raw: Record<string, unknown>): Pick<UsageEvent, "uiLang" | "installAge" | "launchNo" | "listenNo" | "planState" | "sinceLaunch" | "screen"> {
+function contextOf(raw: Record<string, unknown>): Pick<UsageEvent, "uiLang" | "installAge" | "launchNo" | "listenNo" | "planState" | "installCampaign" | "sinceLaunch" | "screen"> {
   const since = raw["sinceLaunch"];
   return {
     screen: oneOf(SCREENS, raw["screen"]) ? raw["screen"] : NO_SCREEN, // Slice 352: blob20
@@ -406,6 +421,7 @@ function contextOf(raw: Record<string, unknown>): Pick<UsageEvent, "uiLang" | "i
     launchNo: oneOf(LAUNCH_NUMBERS, raw["launchNo"]) || oneOf(OLD_LAUNCH_NUMBERS, raw["launchNo"]) ? (raw["launchNo"] as string) : NO_CONTEXT_FIELD,
     listenNo: oneOf(LISTEN_NUMBERS, raw["listenNo"]) ? raw["listenNo"] : NO_CONTEXT_FIELD,
     planState: oneOf(PLAN_STATES, raw["planState"]) ? raw["planState"] : NO_CONTEXT_FIELD,
+    installCampaign: raw["installCampaign"] === undefined || raw["installCampaign"] === null ? NO_CONTEXT_FIELD : installCampaignOf(raw["installCampaign"]), // Slice 756: an older build or a platform with no source sends none
     sinceLaunch: Number.isInteger(since) && (since as number) >= 0 && (since as number) <= MAX_SINCE_LAUNCH ? (since as number) : NO_COUNT,
   };
 }

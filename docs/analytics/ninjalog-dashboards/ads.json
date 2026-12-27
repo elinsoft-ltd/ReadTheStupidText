@@ -1,0 +1,73 @@
+{
+  "slug": "ads",
+  "name": "Ads: from tap to purchase, by campaign",
+  "defaultRange": "60d",
+  "widgets": [
+    {
+      "id": "steps",
+      "title": "Installs and what they went on to do, by campaign (Android, owner's phones left out)",
+      "x": 0,
+      "y": 0,
+      "w": 12,
+      "h": 6,
+      "query": "index=dino_usage version!=99.0.0 installCampaign=* | where NOT (country=\"GB\" AND platform=\"android\" AND form=\"phone\" AND ram=\"8+\" AND (os=\"17\" OR os=\"15\")) | stats count(eval(name=\"install_source\")) as installs, count(eval(name=\"intro_ended\" AND detail=\"finished\")) as setup_finished, count(eval(name=\"book_finished\")) as books_finished, count(eval(name=\"purchase\" AND like(detail,\"sub_%.bought.trial\"))) as trials, count(eval(name=\"purchase\" AND (like(detail,\"sub_%.bought.paid\") OR detail=\"book.bought\"))) as purchases by installCampaign | sort -installs",
+      "range": "60d",
+      "viz": "table",
+      "options": {}
+    },
+    {
+      "id": "taps",
+      "title": "Taps on our links, by campaign and where the link goes",
+      "x": 0,
+      "y": 6,
+      "w": 6,
+      "h": 6,
+      "query": "index=campaigns purpose=product | stats count as taps by campaign, target | sort -taps | head 50",
+      "range": "60d",
+      "viz": "table",
+      "options": {}
+    },
+    {
+      "id": "installs",
+      "title": "Installs, by campaign (owner's phones left out)",
+      "x": 6,
+      "y": 6,
+      "w": 6,
+      "h": 6,
+      "query": "index=dino_usage version!=99.0.0 name=install_source | where NOT (country=\"GB\" AND platform=\"android\" AND form=\"phone\" AND ram=\"8+\" AND (os=\"17\" OR os=\"15\")) | stats count as installs by detail | sort -installs",
+      "range": "60d",
+      "viz": "table",
+      "options": {}
+    },
+    {
+      "id": "taps-over-time",
+      "title": "Taps over time, by campaign",
+      "x": 0,
+      "y": 12,
+      "w": 6,
+      "h": 4,
+      "query": "index=campaigns purpose=product | timechart count by campaign limit=10",
+      "range": "60d",
+      "viz": "timechart",
+      "options": {
+        "legend": "bottom",
+        "imputation": "zero"
+      }
+    },
+    {
+      "id": "installs-over-time",
+      "title": "Installs over time, by campaign (owner's phones left out)",
+      "x": 6,
+      "y": 12,
+      "w": 6,
+      "h": 4,
+      "query": "index=dino_usage version!=99.0.0 name=install_source | where NOT (country=\"GB\" AND platform=\"android\" AND form=\"phone\" AND ram=\"8+\" AND (os=\"17\" OR os=\"15\")) | timechart count by detail limit=10",
+      "range": "60d",
+      "viz": "timechart",
+      "options": {
+        "legend": "bottom",
+        "imputation": "zero"
+      }
+    }
+  ]
+}

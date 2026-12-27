@@ -1,0 +1,80 @@
+# Slice 750 A2 (Slice 444): iPhone Duo App Store shot 3 of 6, "record", in ar da de en es fa fi (set a of three: -a, -b, -c, 21 languages). The text of the outer screen's picture 3 follows the language, one picture per language
+# store-dino-ios-duo-3-record-<lang>, on the same screen in the same state as store-shot-ios-duo-3-record.yaml (that flow stays and still gives the shared picture). Runs after Duo shots 1 to 6, in the outer Duo loop of dinoreader-ios-sim.yml.
+# Each language is put on screen by helpers/duo-record-shot.yaml (set-language, open-record, a wait on ids and on that language's own "{0} lines" text); the pattern is the language's Record_Lines with \p{N}+ for the number (any script).
+appId: uk.sirous.dinoreader.dbg
+name: Store screenshot Duo 3 of 6, record in 7 languages (a), Dino Reader, iOS
+---
+- launchApp:
+    permissions:
+      all: allow
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+# English first, as the single shot does, so the full 12-book shelf is asserted by its last book before any other language is set (that title is English only).
+- openLink: "dino-test://set-language?lang=en&voice=0"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 30000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible: ".*(My stories|Stories|Books|For grown-ups).*"
+    timeout: 60000
+- extendedWaitUntil:
+    visible: ".*Jack and the Beanstalk.*"
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 30000
+- runFlow:
+    file: helpers/duo-record-shot.yaml
+    env:
+      SHOT_LANG: ar
+      LINES_RE: '.*,[\s\p{Z}\p{Cf}]*\p{N}+[\s\p{Z}\p{Cf}]*أسطر[\s\p{Z}\p{Cf}]*'
+- takeScreenshot: store-dino-ios-duo-3-record-ar
+- runFlow:
+    file: helpers/duo-record-shot.yaml
+    env:
+      SHOT_LANG: da
+      LINES_RE: '.*,[\s\p{Z}\p{Cf}]*\p{N}+[\s\p{Z}\p{Cf}]*replikker[\s\p{Z}\p{Cf}]*'
+- takeScreenshot: store-dino-ios-duo-3-record-da
+- runFlow:
+    file: helpers/duo-record-shot.yaml
+    env:
+      SHOT_LANG: de
+      LINES_RE: '.*,[\s\p{Z}\p{Cf}]*\p{N}+[\s\p{Z}\p{Cf}]*Zeilen[\s\p{Z}\p{Cf}]*'
+- takeScreenshot: store-dino-ios-duo-3-record-de
+- runFlow:
+    file: helpers/duo-record-shot.yaml
+    env:
+      SHOT_LANG: en
+      LINES_RE: '.*,[\s\p{Z}\p{Cf}]*\p{N}+[\s\p{Z}\p{Cf}]*lines[\s\p{Z}\p{Cf}]*'
+- takeScreenshot: store-dino-ios-duo-3-record-en
+- runFlow:
+    file: helpers/duo-record-shot.yaml
+    env:
+      SHOT_LANG: es
+      LINES_RE: '.*,[\s\p{Z}\p{Cf}]*\p{N}+[\s\p{Z}\p{Cf}]*líneas[\s\p{Z}\p{Cf}]*'
+- takeScreenshot: store-dino-ios-duo-3-record-es
+- runFlow:
+    file: helpers/duo-record-shot.yaml
+    env:
+      SHOT_LANG: fa
+      LINES_RE: '.*,[\s\p{Z}\p{Cf}]*\p{N}+[\s\p{Z}\p{Cf}]*سطر[\s\p{Z}\p{Cf}]*'
+- takeScreenshot: store-dino-ios-duo-3-record-fa
+- runFlow:
+    file: helpers/duo-record-shot.yaml
+    env:
+      SHOT_LANG: fi
+      LINES_RE: '.*,[\s\p{Z}\p{Cf}]*\p{N}+[\s\p{Z}\p{Cf}]*repliikkiä[\s\p{Z}\p{Cf}]*'
+- takeScreenshot: store-dino-ios-duo-3-record-fi

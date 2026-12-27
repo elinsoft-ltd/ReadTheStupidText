@@ -261,6 +261,222 @@ public class UsageContextTests
         Assert.NotNull(again);
     }
 
+    // Slice 756: which campaign an install came from. The store's text goes in, one closed value comes out.
+    [Theory]
+    [InlineData("utm_source=tiktok&utm_medium=link&utm_campaign=tiktok-parents-en-2701", "tiktok-parents-en-2701")]
+    [InlineData("utm_campaign=fb-mums-en-2701-2&utm_source=fb", "fb-mums-en-2701-2")]
+    [InlineData("utm_campaign=test-install-en-2701", "test-install-en-2701")]
+    [InlineData("utm_source=tiktok&utm_campaign=tiktok%2Dparents%2Den%2D2701", "tiktok-parents-en-2701")]
+    [InlineData("utm_source%3Dtiktok%26utm_campaign%3Dtiktok-parents-en-2701", "tiktok-parents-en-2701")]
+    [InlineData("utm_campaign=TikTok-Parents-EN-2701", "tiktok-parents-en-2701")]
+    [InlineData("utm_campaign=google-parents-en-2701&gclid=Cj0KCQ", "google-parents-en-2701")]
+    [InlineData("gclid=Cj0KCQ", "google-ads")]
+    [InlineData("gbraid=0AAAAA&gad_source=1", "google-ads")]
+    [InlineData("gclid=", "other")]
+    [InlineData("fbclid=IwAR0", "other")]
+    [InlineData("utm_source=apps.facebook.com&utm_campaign=fb4a&utm_content=%7B%22data%22%3A1%7D", "other")]
+    [InlineData("utm_source=google-play&utm_medium=organic", "organic")]
+    [InlineData("utm_source=(not%20set)&utm_medium=(not%20set)", "other")]
+    [InlineData("", "organic")]
+    [InlineData("   ", "organic")]
+    [InlineData(null, "organic")]
+    [InlineData("rubbish", "other")]
+    [InlineData("%%%=&&==%zz", "other")]
+    [InlineData("utm_campaign=tiktok-parents-en-2701%0A", "tiktok-parents-en-2701")]
+    [InlineData("utm_campaign=tiktok-parents-en-\u0662\u0667\u0660\u0661", "other")]
+    [InlineData("utm_campaign=mum@example.com", "other")]
+    public void InstallCampaign_TurnsPlaysTextIntoOneAllowedValue(string? referrer, string expected)
+    {
+        Assert.Equal(expected, InstallCampaign.Of(referrer));
+        Assert.True(InstallCampaign.IsValue(expected));
+    }
+
+    [Fact]
+    public void InstallCampaign_AnOverLongNameIsOther()
+    {
+        string longest = $"{new string('a', InstallCampaign.MaxNameLength - "-b-en-2701".Length)}-b-en-2701";
+
+        Assert.Equal(longest, InstallCampaign.Of($"utm_campaign={longest}"));
+        Assert.Equal("other", InstallCampaign.Of($"utm_campaign=a{longest}"));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("none")]
+    [InlineData("gclid=1")]
+    [InlineData("tiktok-parents-en-2701\n")]
+    public void InstallCampaign_AnythingElseIsNotAValue(string? value) => Assert.False(InstallCampaign.IsValue(value));
+
+    [Fact]
+    public void InstallCampaign_TheWorkerHoldsTheSameWordsAndNamePattern()
+    {
+        string root = StarterBuilder.RepoRoot();
+        string links = File.ReadAllText(Path.Combine(root, "worker", "campaign-links.ts"));
+
+        Assert.Contains($"INSTALL_CAMPAIGN_WORDS = [{string.Join(", ", InstallCampaign.Words.Select(word => $"\"{word}\""))}]", WorkerEventsSource.Read(root));
+        Assert.Contains($"SLUG = /{InstallCampaign.NamePattern.Replace("[0-9]", "\\d").Replace("\\z", "$")}/;", links);
+        Assert.Contains($"MAX_SLUG_LENGTH = {InstallCampaign.MaxNameLength};", links);
+    }
+
+    [Fact]
+    public async Task InstallCampaignRun_ReadsOnceSendsOnceAndKeepsTheValueForLaterLaunches()
+    {
+        var store = new MemoryCampaignStore();
+        var source = new FakeInstallSource("tiktok-parents-en-2701");
+        var sent = new List<string>();
+        bool Send(string campaign)
+        {
+            sent.Add(campaign);
+            return true;
+        }
+
+        var first = new InstallCampaignRun(store, source);
+        Assert.Null(first.Campaign);
+        await first.RunAsync(true, Send);
+        await first.RunAsync(true, Send);
+        var second = new InstallCampaignRun(store, source);
+        Assert.Equal("tiktok-parents-en-2701", second.Campaign); // stamped from the first count of the next launch on
+        await second.RunAsync(true, Send);
+
+        Assert.Equal("tiktok-parents-en-2701", first.Campaign);
+        Assert.Equal(["tiktok-parents-en-2701"], sent);
+        Assert.Equal(1, source.Reads);
+    }
+
+    [Fact]
+    public async Task InstallCampaignRun_ACountNotTakenYetIsSentWhenTheConfigArrives()
+    {
+        var run = new InstallCampaignRun(new MemoryCampaignStore(), new FakeInstallSource("organic"));
+        int asked = 0;
+
+        await run.RunAsync(true, _ => ++asked > 1); // no remote config yet: the count is dropped
+        await run.RunAsync(true, _ => ++asked > 1);
+        await run.RunAsync(true, _ => ++asked > 1);
+
+        Assert.Equal(2, asked);
+    }
+
+    [Fact]
+    public async Task InstallCampaignRun_WithCountsOffNothingIsReadSavedOrSent()
+    {
+        var store = new MemoryCampaignStore();
+        var source = new FakeInstallSource("organic");
+        var run = new InstallCampaignRun(store, source);
+
+        await run.RunAsync(false, _ => throw new InvalidOperationException("sent with counts off"));
+
+        Assert.Equal((0, null, null, 0), (source.Reads, run.Campaign, store.Campaign, store.FailedReads));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task InstallCampaignRun_AFailedReadIsTriedAtTheNextLaunchThreeTimesThenUnavailable(bool throws)
+    {
+        var store = new MemoryCampaignStore();
+        var source = new FakeInstallSource(null) { Throws = throws };
+        var sent = new List<string>();
+        for (int launch = 1; launch <= InstallCampaignRun.MaxReads + 1; launch++)
+        {
+            var run = new InstallCampaignRun(store, source);
+            await run.RunAsync(true, Send);
+            await run.RunAsync(true, Send); // a second call in the same launch never reads again
+            Assert.Equal(launch < InstallCampaignRun.MaxReads ? null : "unavailable", run.Campaign);
+        }
+
+        Assert.Equal(InstallCampaignRun.MaxReads, source.Reads);
+        Assert.Equal(["unavailable"], sent);
+
+        bool Send(string campaign)
+        {
+            sent.Add(campaign);
+            return true;
+        }
+    }
+
+    [Fact]
+    public async Task InstallCampaignRun_AReadThatWorksAfterAFailureGivesTheRealValue()
+    {
+        var store = new MemoryCampaignStore();
+        await new InstallCampaignRun(store, new FakeInstallSource(null)).RunAsync(true, _ => true);
+        var next = new InstallCampaignRun(store, new FakeInstallSource("google-ads"));
+
+        await next.RunAsync(true, _ => true);
+
+        Assert.Equal("google-ads", next.Campaign);
+    }
+
+    [Fact]
+    public async Task InstallCampaignRun_APlatformWithNoSourceSendsNothingAndHasNoValue()
+    {
+        var run = new InstallCampaignRun(new MemoryCampaignStore(), source: null);
+
+        await run.RunAsync(true, _ => throw new InvalidOperationException("sent without a source"));
+
+        Assert.Null(run.Campaign);
+    }
+
+    [Fact]
+    public async Task InstallCampaignRun_AStoreThatThrowsNeverReachesTheCaller()
+    {
+        var run = new InstallCampaignRun(new MemoryCampaignStore { FailSaves = true }, new FakeInstallSource("organic"));
+
+        await run.RunAsync(true, _ => true);
+
+        Assert.Null(run.Campaign);
+    }
+
+    [Theory]
+    [InlineData(true, true, 0.5, 0.7, true)] // counts are on, this launch was not picked: settled unsent
+    [InlineData(true, true, 0.5, 0.2, false)] // picked, so only the queue can settle it
+    [InlineData(false, true, 0.5, 0.7, false)] // no remote config yet, or the switch is off
+    [InlineData(true, false, 0.5, 0.7, false)] // counts are off remotely: ask again later
+    public void InstallCampaignRun_NotPickedSettlesOnlyALaunchTheSampleLeftOut(bool known, bool enabled, double rate, double roll, bool expected) =>
+        Assert.Equal(expected, InstallCampaignRun.NotPicked(known, new TelemetryConfig(enabled, rate), roll));
+
+    [Fact]
+    public void InstallCampaign_GoesOutAsInstallCampaign_AndIsLeftOutWhenUnknown()
+    {
+        var count = new UsageEvent("app_opened", "none", "en", "none", false, "1.124.0", "android", "2026-11-12", 1, InstallCampaign: "organic");
+
+        using JsonDocument json = JsonDocument.Parse(UsageBatch.ToJson([count]));
+
+        Assert.Equal("organic", json.RootElement.GetProperty("events")[0].GetProperty("installCampaign").GetString());
+        Assert.DoesNotContain("installCampaign", UsageBatch.ToJson([count with { InstallCampaign = null }]));
+        Assert.Equal("organic", UsageBatch.ParseQueue(UsageBatch.QueueToJson([count]))[0].InstallCampaign);
+    }
+
+    private sealed class FakeInstallSource(string? value) : IInstallSource
+    {
+        public int Reads { get; private set; }
+
+        public bool Throws { get; init; }
+
+        public Task<string?> ReadAsync()
+        {
+            Reads++;
+            return Throws ? Task.FromException<string?>(new TimeoutException()) : Task.FromResult(value);
+        }
+    }
+
+    private sealed class MemoryCampaignStore : IInstallCampaignStore
+    {
+        public string? Campaign { get; private set; }
+
+        public int FailedReads { get; private set; }
+
+        public bool CampaignSent { get; private set; }
+
+        public bool FailSaves { get; init; }
+
+        public void SaveCampaign(string campaign) => Campaign = FailSaves ? throw new InvalidOperationException("preferences unavailable") : campaign;
+
+        public void SaveFailedReads(int failed) => FailedReads = failed;
+
+        public void SaveCampaignSent() => CampaignSent = true;
+    }
+
     private sealed class ThrowingLaunchStore : ILaunchStore
     {
         public string? FirstDay => throw new InvalidOperationException("preferences unavailable");

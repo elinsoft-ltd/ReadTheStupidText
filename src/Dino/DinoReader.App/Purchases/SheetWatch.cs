@@ -16,6 +16,9 @@ public sealed class SheetWatch(TimeSpan grace)
     /// <summary>Completes when the page has been back in front for the grace time.</summary>
     public Task Closed => _closed.Task;
 
+    /// <summary>Slice 754 part D: true once anything covered the page: the store's sheet was open.</summary>
+    public bool WasCovered => Volatile.Read(ref _covered) == 1;
+
     /// <summary>Something covers the page: the sheet, or the whole app went to the background.</summary>
     public void PageCovered()
     {

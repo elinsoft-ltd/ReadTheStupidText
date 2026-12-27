@@ -7,8 +7,9 @@ namespace DinoReader;
 /// One column under 600 dp wide (left on top, right scrolling, the foot pinned at the bottom), two panes from 600 (left on a washed pane, right and the foot beside it), or, for the waits,
 /// the offline page and the ready page, one centred 440 dp column (the foot under the words on wide sizes, at the page's foot on a phone).
 /// The pages hand it their views once; a size change only calls <see cref="Place"/>, so nothing the grown-up picked is ever rebuilt. Pure rules live in <see cref="OnboardingLayout"/>.
+/// The setup steps of Windows and an open foldable (Slice 701 part E) are in <c>OnboardingShell.Paired.cs</c>.
 /// </summary>
-internal sealed class OnboardingShell : Grid
+internal sealed partial class OnboardingShell : Grid
 {
 	private const double StackSide = 20;
 	private const double StackTop = 18;
@@ -37,6 +38,7 @@ internal sealed class OnboardingShell : Grid
 	private readonly Grid _leftHost = new();
 	private readonly Grid _rightHost = new();
 	private readonly Grid _footHost = new();
+	private readonly VerticalStackLayout? _headStack; // the step bar over the left view
 	private readonly bool _centred;
 
 	/// <summary>Height of a bar the page floats over the top of the right pane when split (the intro bar, frame OW6); added to the right pane's top padding.</summary>
@@ -47,7 +49,12 @@ internal sealed class OnboardingShell : Grid
 	{
 		_centred = centred;
 		_wash.BackgroundColor = Color.FromRgba(43 / 255.0, 37 / 255.0, 64 / 255.0, WashOpacity);
-		_leftHost.Children.Add(stepBar is null ? left : new VerticalStackLayout { Spacing = StepBarGap, Children = { stepBar, left } }); // Slice 362: the step bar leads the left view (a pane's top when split)
+		if (stepBar is not null)
+		{
+			_headStack = new VerticalStackLayout { Spacing = StepBarGap, Children = { stepBar, left } }; // Slice 362: the step bar leads the left view (a pane's top when split)
+		}
+
+		_leftHost.Children.Add(_headStack ?? left);
 		if (right is not null)
 		{
 			_rightHost.Children.Add(right);
@@ -78,8 +85,15 @@ internal sealed class OnboardingShell : Grid
 		}
 
 		ResetHosts();
+		ResetPaired();
 		MaximumWidthRequest = double.PositiveInfinity;
 		VerticalOptions = LayoutOptions.Fill;
+		if (shape.Paired)
+		{
+			PlacePaired(shape);
+			return;
+		}
+
 		if (shape.Split)
 		{
 			PlaceSplit(shape);
@@ -119,13 +133,13 @@ internal sealed class OnboardingShell : Grid
 	}
 
 	/// <summary>
-	/// Arranges a language step (Slice 701, boards i8, px and pad): a phone's one column with the boards' own paddings, a tablet's centred column of <see cref="OnboardingLayout.LanguagesColumn"/>, or the two panes.
+	/// Arranges a setup step (Slice 701, boards i8, px, pad, win and duo): a phone's one column with the boards' own paddings, a tablet's centred column of <see cref="OnboardingLayout.LanguagesColumn"/>, the step beside its picture, or the two panes.
 	/// <paramref name="fits"/> stands the tablet's column in the middle; else it fills the height and the list scrolls.
 	/// </summary>
 	public void PlaceLanguages(OnboardingShape shape, bool fits)
 	{
 		Place(shape);
-		if (shape.Split)
+		if (shape.Split || shape.Paired)
 		{
 			return;
 		}
@@ -209,7 +223,10 @@ internal sealed class OnboardingShell : Grid
 		if (_centred)
 		{
 			SizeCentredColumn(width);
+			return;
 		}
+
+		SizePictureColumn();
 	}
 
 	private void SizeCentredColumn(double width)

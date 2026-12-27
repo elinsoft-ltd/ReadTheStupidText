@@ -38,6 +38,8 @@
 | `recording_made` | detail (page-count bucket 1, 2-5, 6-10, 11+), book, language | a family recording of a book is saved | how many books get a family voice | unknown |
 | `reading_language_changed` | language (the new reading language), detail (the reading language before the change), no book | the reading language is changed on the Language page | which reading languages are chosen | unknown |
 | `app_opened` | language, OS major version, no book | each cold start of the app | how many launches there are | unknown |
+| `install_source` | detail (a campaign name such as `tiktok-parents-en-2701`, or `google-ads`, `apple-ads`, `organic`, `other`, `unavailable`), language `und`, no book | once per install, when the store has said where it came from (Android; `unavailable` after three launches with no answer) | where installs come from | 756 |
+| field `installCampaign` | the same value, on every count once it is known (Ninjalog only; absent on older builds, iOS and Windows) | with every other count | do people from a campaign finish setup, finish a book, start a trial, buy | 756 |
 | `wait_shown` | detail `<stage>:<seconds bucket>` (stages `preparing_voice`, `stalled`, `downloading_model`, `translating`, `reading_pictures`, `saving`, `getting_file`, `getting_quick_file`), language `und`, no book | a wait indicator has been on screen (sent when it ends) | which waits do people sit through and for how long | 148 |
 | `wait_cancelled` | same detail as `wait_shown`, language `und`, no book | the grown-up cancels a wait | which waits make people give up | 148 |
 | `store_download_resume` | detail `<file>:<outcome>` (files `book`, `audio`; outcomes `resumed`, `restarted`, `gave_up`), language `und`, no book | one download of a user's store run that was cut and then carried on from the bytes on disk (`resumed`), had to start again from zero (`restarted`), or ran out of retries (`gave_up`); not counted for a download that was never cut, nor for shelf audio, book updates or previews, nor when the grown-up cancels | how often a dropped download carries on, by country | 739 |
@@ -74,6 +76,7 @@
 | `preview_end_choice` | detail (`buy`, `dino_plus`, `back`), book | a choice is made on the preview's end card | what do people do after a preview | 648 |
 | `dino_plus_opened` | detail (`book_page`, `preview_end`, `member_badge`, `store_home`, `plans_link`), no book | the Dino Plus page is opened | where Dino Plus visits come from | 648 |
 | `filter_applied` | detail (filter id: `new`, `kids_favourite`, `popular`, `bedtime`, `animals`, `funny`, `fairy_tales`, `short_reads`, `free`, `not_on_shelf`), no book | a filter is applied on All books | which filters are used | 648 |
+| `sonos_fault` | detail `<fault code>:<SOAP action>` (the action is one of the 29 Sonos SMAPI actions, exact case, else `unparsed`); platform `sonos`, country; no book, language or version (written by the Worker, `worker/sonos-fault-usage.ts`) | the Sonos service returns a fault (only with `telemetry.enabled`, production only) | which Sonos call fails, and with which fault | 479, 749 |
 
 # Closed lists
 

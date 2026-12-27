@@ -30,6 +30,9 @@ public enum BookState
 
     /// <summary>Slice 666: sold, on the shelf, not bought and no subscription running (a book from before the sale, or one downloaded while it was free): locked like <see cref="LockedByLapse"/>, never as "kept from before".</summary>
     LockedUnbought,
+
+    /// <summary>Slice 754 part D: the store said the book (or a plan that includes it) was bought and has not listed it yet: never Buy again, whatever else is known.</summary>
+    Finishing,
 }
 
 /// <summary>What opened a book on this device, written once when it is downloaded and never downgraded (Slice 384, Decided by Claude).</summary>
@@ -120,6 +123,9 @@ public enum StoreAction
 
     /// <summary>Slice 647: a paid book with no price while the store's price read is being asked again on its quiet schedule: a calm "checking prices" line with a spinner, never the red note and never the failure message.</summary>
     PricesLoading,
+
+    /// <summary>Slice 754 part D: just bought and not listed by the store yet: a calm "your purchase is being finished" line, no button.</summary>
+    Finishing,
 }
 
 /// <summary>How the latest read of the platform store went (Slice 358); the one input that decides between the "connect to the internet" strip and the "can't be bought right now" strip.</summary>
@@ -139,6 +145,33 @@ public enum StoreAnswer
 
     /// <summary>Slice 647: the price read has not given a price yet and the retry schedule (2, 5, 15 s) is still running: a book with no price waits, with no note and no event.</summary>
     PricesLoading,
+
+    /// <summary>Slice 754 part D: Google Play said it cannot take payments on this phone (code 3 on connecting or on a price read; <see cref="PaymentsBlock"/>): no price and no Buy, and the page says why.</summary>
+    PaymentsBlocked,
+}
+
+/// <summary>
+/// Slice 754 part D: the one rule for "the store cannot take payments here". Play's BILLING_UNAVAILABLE on connecting or on a price read sets it, a good price read clears it, and nothing else touches it: being offline, a time-out or any other
+/// code says nothing about payments. The same code after Google's sheet was open means something else (<c>BuyTimeAsk.Verdict</c>).
+/// </summary>
+public static class PaymentsBlock
+{
+    /// <summary>Play's BILLING_UNAVAILABLE: an unsupported country, a Play account that may not buy, or an old Play Store.</summary>
+    public const int PlayBillingUnavailable = 3;
+
+    /// <summary>True when <paramref name="code"/> is that answer of Google Play. Only Play numbers it so: StoreKit's and the Microsoft Store's 3 are other things.</summary>
+    public static bool IsRefusal(string? store, int? code) => store == PurchaseProofs.AndroidStore && code == PlayBillingUnavailable;
+
+    /// <summary>Whether payments are blocked after a price read. <paramref name="answered"/> is <see cref="BookAccess.PricesAnswered"/>; <paramref name="code"/> is the failed read's own code.</summary>
+    public static bool After(bool before, string? store, bool hasInternet, bool answered, int? code)
+    {
+        if (!hasInternet)
+        {
+            return before;
+        }
+
+        return answered ? false : before || IsRefusal(store, code);
+    }
 }
 
 /// <summary>Slice 647 part C: what the whole store page says about prices, from the plans of its rows.</summary>
@@ -152,6 +185,12 @@ public enum PriceNotice
 
     /// <summary>The store was asked, the retries ended (or BILLING_UNAVAILABLE needs none) and no paid book has a live or saved price: "Prices couldn't load. Check your internet and try again." with Try again.</summary>
     Failed,
+
+    /// <summary>Slice 754 part D: Google Play cannot take payments on this phone: the page says so with the likely reasons and Try again, never "check your internet".</summary>
+    PaymentsBlocked,
+
+    /// <summary>Slice 754 part D: the device forbids purchases (iOS Screen Time): the page says where to allow them, with Try again.</summary>
+    PaymentsNotAllowed,
 }
 
 /// <summary>A listed book's state and the card it gets; <see cref="Price"/> is the store's own localised string, only for <see cref="StoreAction.Buy"/>.</summary>
@@ -234,7 +273,8 @@ public static class BookAccess
     public static bool NeedsProof(bool paidBooksOn, StoreItem item) => IsSold(paidBooksOn, item);
 
     /// <summary>The state of a listed book. A book on the shelf is never taken away: sold, not owned and on the shelf is <see cref="BookState.KeptFromBefore"/>.</summary>
-    public static BookState StateOf(bool paidBooksOn, StoreItem item, bool onShelf, IReadOnlySet<string> owned, IReadOnlySet<string> pending, bool lapsed = false)
+    /// <remarks>Slice 754 part D: <paramref name="finishing"/> (<see cref="IsFinishing"/>) wins over everything but owned and a shelf book that still opens.</remarks>
+    public static BookState StateOf(bool paidBooksOn, StoreItem item, bool onShelf, IReadOnlySet<string> owned, IReadOnlySet<string> pending, bool lapsed = false, bool finishing = false)
     {
         if (!IsSold(paidBooksOn, item))
         {
@@ -246,6 +286,11 @@ public static class BookAccess
             return BookState.Owned;
         }
 
+        if (finishing && (!onShelf || lapsed))
+        {
+            return BookState.Finishing;
+        }
+
         if (onShelf)
         {
             return lapsed ? BookState.LockedByLapse : BookState.KeptFromBefore; // Slice 384, 666: a locked shelf book (lapsed subscription, or sold and unbought) offers Buy and Subscribe, never "Downloaded"; KeptFromBefore is only a sold book still readable before the first store read
@@ -255,23 +300,28 @@ public static class BookAccess
     }
 
     /// <summary>What the store card shows for the book; <paramref name="price"/> is the store's formatted price for the book's product, or null when not known; <paramref name="answer"/> is how the latest store read went (Slice 358): only a store that was not reached makes a missing price "connect to buy", every other way of having no price is "not for sale now".</summary>
-    public static StoreCardPlan Plan(bool paidBooksOn, StoreItem item, bool onShelf, IReadOnlySet<string> owned, IReadOnlySet<string> pending, string? price, StoreAnswer answer = StoreAnswer.NotReached, bool lapsed = false)
+    public static StoreCardPlan Plan(bool paidBooksOn, StoreItem item, bool onShelf, IReadOnlySet<string> owned, IReadOnlySet<string> pending, string? price, StoreAnswer answer = StoreAnswer.NotReached, bool lapsed = false, bool finishing = false)
     {
-        BookState state = StateOf(paidBooksOn, item, onShelf, owned, pending, lapsed);
+        BookState state = StateOf(paidBooksOn, item, onShelf, owned, pending, lapsed, finishing);
         StoreAction action = state switch
         {
             BookState.Free or BookState.Owned => onShelf ? StoreAction.OnShelf : StoreAction.Get,
             BookState.KeptFromBefore => StoreAction.OnShelf,
             BookState.Pending => StoreAction.Waiting,
+            BookState.Finishing => StoreAction.Finishing,
             _ => BuyableAction(price, answer),
         };
         return new StoreCardPlan(state, action, action == StoreAction.Buy ? price : null);
     }
 
-    // A device that forbids purchases never shows Buy, whatever price an older read left; otherwise a price means Buy, and no price depends on whether the store was reached.
+    /// <summary>Slice 754 part D: whether the store said this book, or a plan that includes it, was bought and has not listed it yet (<see cref="OwnershipLedger.Finishing"/>).</summary>
+    public static bool IsFinishing(StoreItem item, IReadOnlySet<string> finishing) =>
+        item.Products.Any(p => !SubscriptionProducts.Is(p) && finishing.Contains(p)) || (finishing.Any(SubscriptionProducts.Is) && item.Products.Any(SubscriptionProducts.Is));
+
+    // A device or a store that takes no payments never shows Buy, whatever price an older read left; otherwise a price means Buy, and no price depends on whether the store was reached.
     private static StoreAction BuyableAction(string? price, StoreAnswer answer)
     {
-        if (answer == StoreAnswer.Restricted)
+        if (answer is StoreAnswer.Restricted or StoreAnswer.PaymentsBlocked)
         {
             return StoreAction.NotForSaleNow;
         }
@@ -294,13 +344,9 @@ public static class BookAccess
     /// Any Buy means prices are there: no page message (a book the store answered without a price keeps its own red note, because "check your internet" would be untrue for it). With no Buy, a waiting row means Loading;
     /// otherwise the rows the store answered without a price mean Failed, and the page shows the message once with Try again instead of a red note on every book.
     /// </summary>
+    /// <remarks>Slice 754 part D: a store or a device that takes no payments has its own message, never the one about the internet.</remarks>
     public static PriceNotice NoticeOf(IEnumerable<StoreCardPlan> plans, StoreAnswer answer)
     {
-        if (answer == StoreAnswer.Restricted)
-        {
-            return PriceNotice.None; // a device that forbids purchases is an answer, not a price failure: the rows keep their own note
-        }
-
         bool anyLoading = false;
         bool anyFailed = false;
         foreach (StoreCardPlan plan in plans)
@@ -318,8 +364,16 @@ public static class BookAccess
             }
         }
 
-        return anyLoading ? PriceNotice.Loading : anyFailed ? PriceNotice.Failed : PriceNotice.None;
+        return anyLoading ? PriceNotice.Loading : anyFailed ? FailedNotice(answer) : PriceNotice.None;
     }
+
+    /// <summary>Slice 754 part D: which message says that no price can show, from the store's answer alone (the Dino Plus page has no rows to plan).</summary>
+    public static PriceNotice FailedNotice(StoreAnswer answer) => answer switch
+    {
+        StoreAnswer.PaymentsBlocked => PriceNotice.PaymentsBlocked,
+        StoreAnswer.Restricted => PriceNotice.PaymentsNotAllowed,
+        _ => PriceNotice.Failed,
+    };
 
     /// <summary>The one definition of "has a price" (Slice 358): a blank or whitespace-only price is no price.</summary>
     public static bool HasPrice(string? price) => !string.IsNullOrWhiteSpace(price);
@@ -427,8 +481,9 @@ public static class BookAccess
     public static BookSale LegacyAccess(bool listed, bool soldPerListing) => listed && soldPerListing ? BookSale.Paid : BookSale.Free;
 
     /// <summary>How the latest store read counts as an answer (Slice 358), by one rule on every platform: a device with no internet has not reached the store; with internet a failed price query is a failure, then a restricted device, else answered.</summary>
-    public static StoreAnswer AnswerOf(bool hasInternet, bool pricesFailed, bool restricted, bool retrying = false) =>
-        !hasInternet ? StoreAnswer.NotReached : pricesFailed ? (retrying ? StoreAnswer.PricesLoading : StoreAnswer.PriceQueryFailed) : restricted ? StoreAnswer.Restricted : (retrying ? StoreAnswer.PricesLoading : StoreAnswer.Answered); // Slice 647: while the retries run, a price still missing is "loading", not a failure
+    /// <remarks>Slice 754 part D: while payments are <paramref name="blocked"/> (<see cref="PaymentsBlock"/>) that is the answer, except offline and while the store is being asked again.</remarks>
+    public static StoreAnswer AnswerOf(bool hasInternet, bool pricesFailed, bool restricted, bool retrying = false, bool blocked = false) =>
+        !hasInternet ? StoreAnswer.NotReached : blocked ? (retrying ? StoreAnswer.PricesLoading : StoreAnswer.PaymentsBlocked) : pricesFailed ? (retrying ? StoreAnswer.PricesLoading : StoreAnswer.PriceQueryFailed) : restricted ? StoreAnswer.Restricted : (retrying ? StoreAnswer.PricesLoading : StoreAnswer.Answered); // Slice 647: while the retries run, a price still missing is "loading", not a failure
 
     /// <summary>The ids of the sold books none of whose products has a (non-blank) price in a reachable store's answer (Slice 358); each one's card says "can't be bought right now". A book with one priced product (its own or a bundle) is not listed, since its card shows Buy.</summary>
     public static string[] UnpricedBooks(IEnumerable<StoreItem> items, IReadOnlyDictionary<string, string> prices) =>
@@ -542,6 +597,21 @@ public enum SheetStep
 
     /// <summary>The phone holds a sign that the account may have it and the store did not say: no sheet, the page says the store was not reached and offers Try again.</summary>
     Unreachable,
+
+    /// <summary>Part D: the store itself said it was bought and has not listed it yet: never a second sheet, whatever else is unread.</summary>
+    Finishing,
+}
+
+/// <summary>Slice 754 part D: a purchase the store said yes to and has not listed yet. <paramref name="Told"/> once its page went on without it, so whoever hears it is listed fetches the book.</summary>
+public sealed record FinishingPurchase(string Product, DateTimeOffset BoughtAt, bool Told = false);
+
+/// <summary>Slice 754 part D: what one store read listed. <paramref name="Complete"/> is false when the read left something out (iOS: an entry it could not verify), so it cannot say that something is not there.</summary>
+public sealed record ListedPurchases(IReadOnlySet<string> Owned, IReadOnlySet<string> Pending, bool Complete = true)
+{
+    /// <summary>Any plan answers for a plan: Play names its one subscription for both.</summary>
+    public bool Holds(string product) => SubscriptionProducts.Is(product)
+        ? Owned.Concat(Pending).Any(SubscriptionProducts.Is)
+        : Owned.Contains(product) || Pending.Contains(product);
 }
 
 /// <summary>Slice 754: what this phone itself knows that may mean the account already has the item. It only counts while the store has not answered about that half (the books, or the plans).</summary>
@@ -641,9 +711,18 @@ public static class SheetRule
 /// Slice 754: the one owner of "has the store said what this account owns", for the bought books and for the plans on their own (Play answers them separately). Prices may be on screen before it has; a press on Buy then waits for it a
 /// moment (<see cref="AskAsync"/>) and <see cref="SheetRule"/> decides. Until the store has answered the last known purchases count as owned and a kept subscription that still grants counts as running (<see cref="Shown"/>), so an owned or
 /// included book never shows Buy.
+/// Part D: it also holds what the store said was just bought and has not listed yet (<see cref="NoteBought"/>). That ends in a read only: one that lists it, or one that is certain and still does not list it
+/// <see cref="RuleOutAfter"/> after the purchase. The list is saved (<paramref name="save"/>), so a restart does not bring the Buy back; it holds product ids and times, never an account or a token.
 /// </summary>
-public sealed class OwnershipLedger
+public sealed class OwnershipLedger(Func<string>? load = null, Action<string>? save = null, Func<DateTimeOffset>? now = null)
 {
+    /// <summary>How long after the store said "bought" its silence starts to count. Longer than the stores take to list a purchase (<see cref="PurchaseLagRetry"/> waits 84 s for that) with the 20 s one read may last.</summary>
+    public static readonly TimeSpan RuleOutAfter = TimeSpan.FromMinutes(2);
+
+    private const char EntryEnd = ';';
+    private const char PartEnd = '|';
+    private readonly Func<DateTimeOffset> _now = now ?? (() => DateTimeOffset.UtcNow);
+    private List<FinishingPurchase>? _finishing;
     private readonly object _lock = new();
     private bool _books;
     private bool _plans;
@@ -708,14 +787,21 @@ public sealed class OwnershipLedger
 
     /// <summary>
     /// Notes a read's answer. An answer without internet is the phone's own cache and says nothing certain, so that half is unread again, and so is one of a read that started (<paramref name="started"/>) before a code was redeemed; a half that
-    /// did not answer stays as it was.
+    /// did not answer stays as it was. Part D: <paramref name="listed"/> is what the read listed; it ends the purchases that were being finished, and those that are listed now after their page went on without them come back for their books
+    /// to be fetched.
     /// </summary>
-    public void Note(bool booksAnswered, bool plansAnswered, bool hasInternet, int started)
+    public IReadOnlyList<string> Note(bool booksAnswered, bool plansAnswered, bool hasInternet, int started, ListedPurchases? listed = null)
     {
         TaskCompletionSource noted;
+        IReadOnlyList<string> arrived = [];
         lock (_lock)
         {
             bool certain = hasInternet && started == _redeems;
+            if (listed is not null)
+            {
+                arrived = EndFinishing(listed, product => certain && listed.Complete && (SubscriptionProducts.Is(product) ? plansAnswered : booksAnswered));
+            }
+
             _books = booksAnswered ? certain : _books;
             _plans = plansAnswered ? certain : _plans;
             _redeemed &= !(_books && _plans);
@@ -725,6 +811,94 @@ public sealed class OwnershipLedger
         }
 
         noted.TrySetResult();
+        return arrived;
+    }
+
+    /// <summary>Part D: the store said the product was bought: from now on no Buy for it (for a plan: for no plan and no book a plan includes) until a read that starts after this ends it. A read already under way asked too early to count.</summary>
+    public void NoteBought(string product)
+    {
+        lock (_lock)
+        {
+            _redeems++;
+            List<FinishingPurchase> finishing = Kept();
+            finishing.RemoveAll(p => p.Product == product);
+            finishing.Add(new FinishingPurchase(product, _now()));
+            Save(finishing);
+        }
+    }
+
+    /// <summary>Part D: the page that bought the product goes on without the store's list. True when the purchase is still being finished; false when a read listed it meanwhile, so the page fetches the book itself.</summary>
+    public bool LeaveFinishing(string product)
+    {
+        lock (_lock)
+        {
+            List<FinishingPurchase> finishing = Kept();
+            int at = finishing.FindIndex(p => p.Product == product);
+            if (at < 0)
+            {
+                return false;
+            }
+
+            finishing[at] = finishing[at] with { Told = true };
+            Save(finishing);
+            return true;
+        }
+    }
+
+    /// <summary>Part D: the products that were bought and are not listed yet.</summary>
+    public IReadOnlySet<string> Finishing
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return Kept().Select(p => p.Product).ToHashSet(StringComparer.Ordinal);
+            }
+        }
+    }
+
+    // The caller holds the lock. Listed ends it whoever says so, also the phone's own copy with no internet; "not there" counts only from a certain answer, late enough (a clock set far back counts as late, or it would never end).
+    private IReadOnlyList<string> EndFinishing(ListedPurchases listed, Func<string, bool> certain)
+    {
+        List<FinishingPurchase> finishing = Kept();
+        List<FinishingPurchase> found = [.. finishing.Where(p => listed.Holds(p.Product))];
+        DateTimeOffset time = _now();
+        int ended = finishing.RemoveAll(p => found.Contains(p) || (certain(p.Product) && (time - p.BoughtAt).Duration() >= RuleOutAfter));
+        if (ended > 0)
+        {
+            Save(finishing);
+        }
+
+        return [.. found.Where(p => p.Told).Select(p => p.Product)];
+    }
+
+    // The caller holds the lock. A purchase kept from an earlier run has no page waiting for it any more.
+    private List<FinishingPurchase> Kept() => _finishing ??= Read(load);
+
+    private static List<FinishingPurchase> Read(Func<string>? load)
+    {
+        try
+        {
+            return [.. (load?.Invoke() ?? string.Empty).Split(EntryEnd, StringSplitOptions.RemoveEmptyEntries).Select(entry => entry.Split(PartEnd)).Where(parts => parts.Length == 2 && parts[0].Length > 0)
+                .Select(parts => long.TryParse(parts[1], out long seconds) ? new FinishingPurchase(parts[0], DateTimeOffset.FromUnixTimeSeconds(seconds), Told: true) : null).OfType<FinishingPurchase>()];
+        }
+        catch (Exception)
+        {
+            // no-fallback: a damaged note only forgets that a purchase was being finished; the next store read lists it as any other
+            return [];
+        }
+    }
+
+    private void Save(List<FinishingPurchase> finishing)
+    {
+        try
+        {
+            save?.Invoke(string.Join(EntryEnd, finishing.Select(p => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{p.Product}{PartEnd}{p.BoughtAt.ToUnixTimeSeconds()}"))));
+        }
+        catch (Exception)
+        {
+            // no-fallback: the list holds for this run; only a restart before the store lists the purchase would forget it
+        }
     }
 
     /// <summary>What the cards count as owned: the store's answer (<paramref name="held"/>), with the kept books while the books are unread and the plans while they are unread and the kept record <paramref name="grants"/>.</summary>
@@ -753,7 +927,10 @@ public sealed class OwnershipLedger
             | (endedPlan ? PurchaseSign.EndedPlan : PurchaseSign.None)
             | (pending.Any(SubscriptionProducts.Is) ? PurchaseSign.PendingPlan : PurchaseSign.None)
             | RedeemSigns();
-        return SheetRule.Decide(signs, Said(books, bookKnown), Said(plans, planKnown), isPlan, planMayOpen, stage);
+        SheetStep step = SheetRule.Decide(signs, Said(books, bookKnown), Said(plans, planKnown), isPlan, planMayOpen, stage);
+        IReadOnlySet<string> finishing = Finishing;
+        bool isFinishing = ((isPlan || planMayOpen) && finishing.Any(SubscriptionProducts.Is)) || own.Any(finishing.Contains);
+        return isFinishing && step != SheetStep.Owned ? SheetStep.Finishing : step; // part D: the store may have charged: nothing else that is known or unread opens a sheet
     }
 
     private static HalfAnswer Said(bool answered, bool owned) => !answered ? HalfAnswer.None : owned ? HalfAnswer.Owned : HalfAnswer.NotOwned;

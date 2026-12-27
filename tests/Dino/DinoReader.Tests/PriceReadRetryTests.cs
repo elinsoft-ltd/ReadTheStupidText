@@ -273,8 +273,7 @@ public class PriceReadRetryTests
     [InlineData(PurchaseProofs.AndroidStore, 12, true, true)] // NETWORK_ERROR
     [InlineData(PurchaseProofs.AndroidStore, 101, true, true)] // SERVICE_DISCONNECTED (-1)
     [InlineData(PurchaseProofs.AndroidStore, 103, true, true)] // SERVICE_TIMEOUT (-3)
-    [InlineData(PurchaseProofs.AndroidStore, 3, true, false)] // BILLING_UNAVAILABLE: Play's refusal
-    [InlineData(PurchaseProofs.AndroidStore, 3, false, false)] // also offline
+    [InlineData(PurchaseProofs.AndroidStore, 3, false, false)] // BILLING_UNAVAILABLE offline; online it has its own answer (PurchasePaymentsBlockedTests)
     [InlineData(PurchaseProofs.AndroidStore, 5, true, false)] // DEVELOPER_ERROR
     [InlineData(PurchaseProofs.AndroidStore, StoreCodes.PurchaseNotForSale, false, true)] // a cached answer while offline
     [InlineData(PurchaseProofs.AndroidStore, StoreCodes.PurchaseNotForSale, true, false)]
@@ -283,7 +282,6 @@ public class PriceReadRetryTests
     [InlineData(PurchaseProofs.IosStore, 101_009, true, true)] // NSURLErrorDomain -1009, offline
     [InlineData(PurchaseProofs.IosStore, 200_201, false, true)] // no product, offline
     [InlineData(PurchaseProofs.IosStore, 200_201, true, false)]
-    [InlineData(PurchaseProofs.IosStore, 200_103, true, false)] // purchaseNotAllowed: a refusal
     [InlineData(PurchaseProofs.IosStore, 2, true, false)] // Play's number means nothing on iOS
     [InlineData(PurchaseProofs.WindowsStore, 12, true, false)] // nor on Windows
     [InlineData(PurchaseProofs.WindowsStore, null, true, false)]

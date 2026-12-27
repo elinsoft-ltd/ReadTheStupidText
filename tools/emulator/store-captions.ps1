@@ -5,8 +5,9 @@
   Frame (the note docs/plan/notes/2026-11-23-dino-store-screenshots-and-video.md, Constraints and Decisions): no device frame, no status bar, no letterbox, no stretch and no colour outside the app's palette.
   Palette and font are read from the Dino app's resources (read only): the band is Brand #5B57E8 (src/Dino/DinoReader.App/App.xaml, key Brand), the text is white, the font is Fredoka Medium
   (Resources/Fonts/Fredoka-Medium.ttf, which has no Cyrillic: Russian uses Andika-Regular.ttf, the app's reading font; Farsi and Arabic use Vazirmatn.ttf, which the app uses for them; every caption is checked glyph by glyph against its font and the run fails on a missing one, never a silent fallback; Japanese and Chinese use the Windows UI fonts Yu Gothic UI Semibold and Microsoft YaHei UI, because Fredoka has no such glyphs).
-  Layout: a solid band across the top (Play phone 15% of the height, under the 20% Play allows; the App Store sets 5% to 10%) holds the caption, centred, one or two lines. The raw shot is scaled to the output WIDTH (one scale for both axes, so never stretched) and cropped
-  at the top by the status bar and at the bottom by the navigation bar plus a small remainder; it fills exactly the area under the band. A shot whose ratio does not fit (the app would be cropped by more than the form allows, or would have to be letterboxed) FAILS the run (Get-ShotCrop): nothing is stretched, letterboxed or cut beyond the allowance.
+  Layout: a solid band across the top (Play phone 13.125% of the height = 252 px, under the 20% Play allows; the App Store sets 5% to 10%) holds the caption, centred, one or two lines. The raw shot is scaled to the output WIDTH (one scale for both axes, so never stretched) and cropped
+  at the top by the status bar (the Play phone keeps 36 px of its cream, Get-TopCut in store-frames.ps1; the icons are always cut) and at the bottom by the navigation bar plus a small remainder; it fills exactly the area under the band.
+  The caption lines (Slice 736): Get-CaptionLines breaks the caption itself (at most two lines; Korean and every language written with spaces only at spaces, Japanese and Chinese between characters but never a line of one character), Get-CaptionFit picks the largest font size at which that fits the band less 24 px, closing the distance between the two lines down to $MinLinePitch x the font size when the natural line height is too tall, and each line is drawn on its own (no wrapping by DrawString). A shot whose ratio does not fit (the app would be cropped by more than the form allows, or would have to be letterboxed) FAILS the run (Get-ShotCrop): nothing is stretched, letterboxed or cut beyond the allowance.
   The forms (Get-FrameSpec): phone = Play phone 1080 x 1920 (the emulator runs with `wm size` set by store-screenshots.ps1 so the shot fits exactly); tablet = Play tablet 1440 x 2560, NO caption (large-screen guidance), written to tablet-framed/;
   iphone-6.9 = App Store iPhone 1320 x 2868; ipad-13 = App Store iPad 13" landscape 2752 x 2064; iphone-duo-outer = iPhone Duo outer display 1398 x 2034 and iphone-duo-inner = inner display in landscape 2853 x 2007 (Slice 444; bands 6.8% and 6%; the clock stands beside the app on both and is painted out, Hide-StatusBox).
   The status bar and navigation bar heights of the raw shots are read from <ShotsRoot>/<app>/<form>/frame-info.json when it exists (a custom -ShotsRoot run of store-screenshots.ps1 writes it there), else from the tracked docs/store-listings/screenshots/<app>/<form>/frame-info.json in this repo ({ "statusBarPx": n, "navBarPx": n }, written by store-screenshots.ps1 from the device); without either the form's default is used.
@@ -36,7 +37,9 @@ $MaxCaptionLength = 45
 $BandColor = [System.Drawing.ColorTranslator]::FromHtml('#5B57E8')
 $TextColor = [System.Drawing.Color]::White
 $FontFolder = Join-Path $repoRoot 'src\Dino\DinoReader.App\Resources\Fonts'
-$MaxLineHeights = 3.0          # a font fits when its text is at most two lines tall (a line is about 1.33 x the size, three lines about 4 x)
+$MaxCaptionLines = 2           # a caption takes at most two lines, in every font (Slice 736: counted lines, not a height ratio)
+$MinLinePitch = 1.15           # (about 1.2; 1.15 keeps Andika's two lines at 81 px inside the 228 px with room for rounding) the closest two lines may sit, from baseline to baseline, as a multiple of the font size: their accents and descenders do not touch
+$CjkBreakLangs = @('ja', 'zh') # these may break between any two characters; every other language breaks only at a space
 $RightToLeftLangs = @('fa', 'ar')
 $MinRtlDrawStringPx = 72       # right-to-left captions smaller than this are drawn as outlines (Add-CaptionText)
 # Currency signs by code point (pound U+00A3, euro U+20AC) so the file stays ASCII and reads the same in Windows PowerShell 5.1 and pwsh.
@@ -56,7 +59,7 @@ function Test-CaptionLine([string]$Line) {
     return ''
 }
 
-# Pure: which part of a raw shot goes under the band. The raw shot is scaled to the output width (one scale for both axes), the status bar is cut off the top, the navigation bar and a small remainder off the bottom, and what is left must fill the area under
+# Pure: which part of a raw shot goes under the band. The raw shot is scaled to the output width (one scale for both axes), the status bar (less the form's TopAir, Get-TopCut) is cut off the top, the navigation bar and a small remainder off the bottom, and what is left must fill the area under
 # the band exactly. Returns @(srcY, srcHeight) in raw pixels. Throws when the shot cannot fill the area without a stretch, a letterbox or a cut beyond $MaxBottomFraction of its height, or when the status bar would show.
 function Get-ShotCrop([int]$SrcWidth, [int]$SrcHeight, [int]$OutWidth, [int]$OutHeight, [int]$BandHeight, [int]$StatusPx, [int]$NavPx, [double]$MaxBottomFraction) {
     $scale = [double]$OutWidth / $SrcWidth
@@ -92,6 +95,35 @@ function Get-ShotKey([string]$FileName, [string]$App, [string]$Form) {
 
 # Pure: the caption key of a shot key: an extra file of the same screen in another language (4-language-ja) uses the caption of its screen (4-language).
 function Get-CaptionKey([string]$ShotKey) { return ($ShotKey -replace '^(\d+-[a-z]+)-[a-z]{2}$', '$1') }
+
+# Slice 750 item 2: the screens whose app text follows the language, so the raw picture is taken once per language (store-<app>-<form>-<n>-<screen>-<lang>.png) beside the shared one.
+# Only these screens: a name ending in a language code is otherwise a normal extra picture for every set (4-language-ja).
+$script:PerLanguageScreens = @{ 'iphone-duo-outer' = @('3-record') }
+
+# Pure: the per-language screen a shot key belongs to (3-record, 3-record-de), or $null for every other shot.
+function Get-PerLanguageScreen([string]$ShotKey, [string]$Form) {
+    foreach ($screen in @($script:PerLanguageScreens[$Form])) {
+        if ($screen -and ($ShotKey -eq $screen -or $ShotKey -match ('^' + [regex]::Escape($screen) + '-[a-z]{2}$'))) { return $screen }
+    }
+    return $null
+}
+
+# Pure: which raw files one language's set is made of, and the name each gets in the set. A per-language screen takes the language's own raw and no other
+# language's; with no raw of its own it falls back to the shared one (store-...-3-record.png). Every other raw is used as it is, whatever the language.
+function Select-ShotsForLanguage([string[]]$FileNames, [string]$App, [string]$Form, [string]$Lang) {
+    $hasOwn = @{}
+    foreach ($file in $FileNames) {
+        $key = Get-ShotKey $file $App $Form
+        $screen = if ($key) { Get-PerLanguageScreen $key $Form } else { $null }
+        if ($screen -and $key -eq "$screen-$Lang") { $hasOwn[$screen] = $true }
+    }
+    foreach ($file in $FileNames) {
+        $key = Get-ShotKey $file $App $Form
+        $screen = if ($key) { Get-PerLanguageScreen $key $Form } else { $null }
+        if (-not $screen) { [pscustomobject]@{ File = $file; OutName = $file }; continue }
+        if ($key -eq "$screen-$Lang" -or ($key -eq $screen -and -not $hasOwn[$screen])) { [pscustomobject]@{ File = $file; OutName = "store-$App-$Form-$screen.png" } }
+    }
+}
 
 # Pure: what to cut off a form's raw shots at the top (Get-TopCut of the status bar height) and at the bottom (the navigation bar height); the heights are <raw folder>/frame-info.json's when it exists, else the form's defaults.
 function Get-FrameBars([string]$RawDir, [string]$Form) {
@@ -225,29 +257,120 @@ function Get-CaptionFamily([string]$Lang) {
     return $match[0]
 }
 
-# Largest font size (down to 10 px) at which the text fits $MaxWidth in at most two lines of the band.
-function Get-FittingFont([System.Drawing.Graphics]$G, [System.Drawing.FontFamily]$Family, [string]$Text, [int]$MaxWidth, [int]$BandHeight, [double]$StartFraction, [System.Drawing.StringFormat]$Format) {
+# Pure: the characters of a line that count as characters (letters and digits; punctuation and spaces do not).
+function Get-CaptionCharCount([string]$Line) { return @($Line.ToCharArray() | Where-Object { [char]::IsLetterOrDigit($_) }).Count }
+
+# Pure: false when a line may not start with this character: closing and other punctuation (the ideographic comma and full stop, the full-width ones) and the prolonged sound mark.
+function Test-LineStartAllowed([char]$Ch) {
+    if ($Ch -eq [char]0x30FC) { return $false }
+    return (@('ClosePunctuation', 'FinalQuotePunctuation', 'OtherPunctuation') -notcontains [char]::GetUnicodeCategory($Ch).ToString())
+}
+
+# Pure: true when this character ends a sentence: full stop, exclamation mark, question mark, the Arabic question mark (U+061F) and the Devanagari danda (U+0964).
+function Test-SentenceEnd([char]$Ch) { return (@(0x2E, 0x21, 0x3F, 0x061F, 0x0964) -contains [int]$Ch) }
+
+# Pure: false when a line may not end with this character (an opening bracket or quote).
+function Test-LineEndAllowed([char]$Ch) { return (@('OpenPunctuation', 'InitialQuotePunctuation') -notcontains [char]::GetUnicodeCategory($Ch).ToString()) }
+
+# Pure: a Japanese or Chinese line is fine when it holds at least two characters (punctuation does not count), does not start with closing punctuation and does not end with an opening one.
+function Test-CjkLine([string]$Line) {
+    if ((Get-CaptionCharCount $Line) -lt 2) { return $false }
+    return ((Test-LineStartAllowed $Line[0]) -and (Test-LineEndAllowed $Line[$Line.Length - 1]))
+}
+
+# Pure (Slice 736): the lines of a caption, or $null when it does not fit in $MaxCaptionLines lines of $MaxWidth. $Measure is a scriptblock that takes a string and returns its width, so the same function serves the measuring and the drawing.
+# An explicit line break in the caption always counts. Otherwise one line when it fits; else two, the most even pair (the smallest wider line; on a tie the longer first line): with $BreakAnywhere (Japanese, Chinese) between any two characters, only pairs that Test-CjkLine
+# accepts, and when some such pair's first line ends with closing or other punctuation (a sentence or clause end, not U+30FC) only those; else (every language written with spaces, Korean included) only at a space, and when some such pair's first line ends a
+# sentence (Test-SentenceEnd, not a comma) only those. A word wider than the line leaves no pair, so the size does not fit.
+function Get-CaptionLines([string]$Text, [double]$MaxWidth, [scriptblock]$Measure, [bool]$BreakAnywhere) {
+    $whole = $Text.Trim()
+    if ($whole -match '[\r\n]') {
+        $parts = @($whole -split '\r?\n' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+        if ($parts.Count -gt $MaxCaptionLines) { return $null }
+        foreach ($p in $parts) { if ([double](& $Measure $p) -gt $MaxWidth) { return $null } }
+        return , $parts
+    }
+    if ([double](& $Measure $whole) -le $MaxWidth) { return , @($whole) }
+    $best = $null; $bestWidth = [double]::MaxValue; $bestEnd = $null; $bestEndWidth = [double]::MaxValue
+    for ($i = $whole.Length - 1; $i -ge 1; $i--) {
+        if (-not $BreakAnywhere -and $whole[$i] -ne [char]' ') { continue }
+        $first = $whole.Substring(0, $i).TrimEnd(); $second = $whole.Substring($i).TrimStart()
+        if (-not $first -or -not $second) { continue }
+        $secondWidth = [double](& $Measure $second)
+        if ($secondWidth -gt $MaxWidth) { break }   # a shorter first line only lengthens the second
+        $firstWidth = [double](& $Measure $first)
+        if ($firstWidth -gt $MaxWidth) { continue }
+        if ($BreakAnywhere -and -not ((Test-CjkLine $first) -and (Test-CjkLine $second))) { continue }
+        $widest = [math]::Max($firstWidth, $secondWidth)
+        if ($widest -lt $bestWidth) { $best = @($first, $second); $bestWidth = $widest }
+        $last = $first[$first.Length - 1]
+        $preferred = if ($BreakAnywhere) { $last -ne [char]0x30FC -and -not (Test-LineStartAllowed $last) } else { Test-SentenceEnd $last }
+        if ($preferred -and $widest -lt $bestEndWidth) { $bestEnd = @($first, $second); $bestEndWidth = $widest }
+    }
+    if ($bestEnd) { return , $bestEnd }
+    if ($best) { return , $best }
+    return $null
+}
+
+# The string format every caption line is measured and drawn with: centred, no wrapping, no clipping (the lines are broken by Get-CaptionLines, never by DrawString), right-to-left for Arabic and Farsi.
+function New-CaptionFormat([string]$Lang) {
+    $fmt = New-Object System.Drawing.StringFormat
+    $fmt.Alignment = [System.Drawing.StringAlignment]::Center
+    $fmt.LineAlignment = [System.Drawing.StringAlignment]::Near
+    $flags = [System.Drawing.StringFormatFlags]::NoWrap -bor [System.Drawing.StringFormatFlags]::NoClip
+    if ($RightToLeftLangs -contains $Lang) { $flags = $flags -bor [System.Drawing.StringFormatFlags]::DirectionRightToLeft }
+    $fmt.FormatFlags = $flags
+    return $fmt
+}
+
+# The largest font size (down to 10 px) at which the caption takes at most two lines and the block fits the band less 24 px (Slice 736). A line's height is the font's ascent plus descent; two lines sit one natural line height apart when that fits,
+# else closer, down to $MinLinePitch x the size. Returns Font (the caller disposes it), Lines, Pitch (baseline to baseline), Box (one line's height) and Size. $Format comes from New-CaptionFormat.
+function Get-CaptionFit([System.Drawing.Graphics]$G, [System.Drawing.FontFamily]$Family, [string]$Text, [int]$MaxWidth, [int]$BandHeight, [double]$StartFraction, [System.Drawing.StringFormat]$Format, [string]$Lang) {
+    $style = [System.Drawing.FontStyle]::Regular
+    $em = [double]$Family.GetEmHeight($style)
+    $naturalEm = [double]$Family.GetLineSpacing($style) / $em
+    $boxEm = [math]::Min($naturalEm, ([double]$Family.GetCellAscent($style) + [double]$Family.GetCellDescent($style)) / $em)
+    $floorEm = [math]::Min($MinLinePitch, $naturalEm)
+    $avail = $BandHeight - 24
+    $anywhere = $CjkBreakLangs -contains $Lang
     for ($size = [int]($BandHeight * $StartFraction); $size -ge 10; $size--) {
-        $font = New-Object System.Drawing.Font($Family, $size, [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel)
-        $measured = $G.MeasureString($Text, $font, $MaxWidth, $Format)
-        if ($measured.Height -le ($BandHeight - 24) -and $measured.Height -le ($size * $MaxLineHeights)) { return $font }
+        $font = New-Object System.Drawing.Font($Family, $size, $style, [System.Drawing.GraphicsUnit]::Pixel)
+        $measure = { param($s) $G.MeasureString($s, $font, 100000, $Format).Width }.GetNewClosure()
+        $lines = Get-CaptionLines $Text $MaxWidth $measure $anywhere
+        if ($null -ne $lines) {
+            $count = @($lines).Count
+            $box = $boxEm * $size   # one line's height: never more than the font's line spacing (Vazirmatn's win ascent plus descent, 1.709 em, is far above its 1.5625 em spacing)
+            $pitch = $naturalEm * $size
+            if ($count -gt 1) { $pitch = [math]::Min($pitch, ($avail - $box) / ($count - 1)) }
+            if ($box -le $avail -and ($count -eq 1 -or $pitch -ge $floorEm * $size)) { return [pscustomobject]@{ Font = $font; Lines = @($lines); Pitch = $pitch; Box = $box; Size = $size } }
+        }
         $font.Dispose()
     }
     throw "Caption does not fit the band: $Text"
 }
 
-# Draws the caption. DrawString puts the Arabic marks (shadda, damma) far off their letters, even outside the band, below about 70 px (seen on the outer Duo's 56 px captions), so small right-to-left text is drawn as an outline, which places them right.
-function Add-CaptionText([System.Drawing.Graphics]$G, [string]$Text, [System.Drawing.Font]$Font, [System.Drawing.Brush]$Brush, [System.Drawing.RectangleF]$Rect, [System.Drawing.StringFormat]$Format, [string]$Lang) {
-    if ($RightToLeftLangs -notcontains $Lang -or $Font.Size -ge $MinRtlDrawStringPx) { $G.DrawString($Text, $Font, $Brush, $Rect, $Format); return }
+# Draws one caption line. DrawString puts the Arabic marks (shadda, damma) far off their letters, even outside the band, below about 70 px (seen on the outer Duo's 56 px captions), so small right-to-left text is drawn as an outline, which places them right.
+function Add-CaptionLine([System.Drawing.Graphics]$G, [string]$Line, [System.Drawing.Font]$Font, [System.Drawing.Brush]$Brush, [System.Drawing.RectangleF]$Rect, [System.Drawing.StringFormat]$Format, [string]$Lang) {
+    if ($RightToLeftLangs -notcontains $Lang -or $Font.Size -ge $MinRtlDrawStringPx) { $G.DrawString($Line, $Font, $Brush, $Rect, $Format); return }
     $path = New-Object System.Drawing.Drawing2D.GraphicsPath
     try {
         $path.FillMode = [System.Drawing.Drawing2D.FillMode]::Winding
-        $path.AddString($Text, $Font.FontFamily, [int]$Font.Style, $Font.Size, $Rect, $Format)
+        $path.AddString($Line, $Font.FontFamily, [int]$Font.Style, $Font.Size, $Rect, $Format)
         $G.FillPath($Brush, $path)
         $pen = New-Object System.Drawing.Pen($Brush, 0.75)   # closes the hairline where two joined letters meet
         $pen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
         try { $G.DrawPath($pen, $path) } finally { $pen.Dispose() }
     } finally { $path.Dispose() }
+}
+
+# Draws the caption of a Get-CaptionFit result: each line on its own in a rectangle of the side margins, the block of lines centred in the band by its line boxes.
+function Add-CaptionText([System.Drawing.Graphics]$G, $Fit, [System.Drawing.Brush]$Brush, [double]$Left, [double]$Width, [double]$BandHeight, [System.Drawing.StringFormat]$Format, [string]$Lang) {
+    $lines = @($Fit.Lines)
+    $top = ($BandHeight - (($lines.Count - 1) * $Fit.Pitch + $Fit.Box)) / 2
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        $rect = New-Object System.Drawing.RectangleF([single]$Left, [single]($top + $i * $Fit.Pitch), [single]$Width, [single]$Fit.Box)
+        Add-CaptionLine $G $lines[$i] $Fit.Font $Brush $rect $Format $Lang
+    }
 }
 
 # Draws the part of $Src chosen by Get-ShotCrop into the area under the band, scaled to the output width.
@@ -294,16 +417,13 @@ function New-FramedShot([string]$RawPath, [string]$OutPath, [string]$Form, [stri
             $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
             Add-ScreenArea $g $src $w $band $h $crop
             if ($Text) {
-                $fmt = New-Object System.Drawing.StringFormat
-                $fmt.Alignment = [System.Drawing.StringAlignment]::Center
-                $fmt.LineAlignment = [System.Drawing.StringAlignment]::Center
-                if ($RightToLeftLangs -contains $Lang) { $fmt.FormatFlags = [System.Drawing.StringFormatFlags]::DirectionRightToLeft }
+                $fmt = New-CaptionFormat $Lang
                 Assert-CaptionGlyphs $Lang $Text
                 $margin = [int]($w * 0.06)
-                $font = Get-FittingFont $g (Get-CaptionFamily $Lang) $Text ($w - 2 * $margin) $band $spec.Start $fmt
-                $rect = New-Object System.Drawing.RectangleF($margin, 0, ($w - 2 * $margin), $band)
+                $fit = Get-CaptionFit $g (Get-CaptionFamily $Lang) $Text ($w - 2 * $margin) $band $spec.Start $fmt $Lang
+                $font = $fit.Font
                 $brush = New-Object System.Drawing.SolidBrush($TextColor)
-                Add-CaptionText $g $Text $font $brush $rect $fmt $Lang
+                Add-CaptionText $g $fit $brush $margin ($w - 2 * $margin) $band $fmt $Lang
             }
             $g.Dispose(); $g = $null
             $null = New-Item -ItemType Directory -Force (Split-Path $OutPath -Parent)
@@ -351,25 +471,26 @@ $bars = Get-FrameBars $frameInfoDir $Form
 
 # Validate every shot first (a missing or rejected line stops the run before anything is written), then render into a temp folder and swap it in only when all succeeded.
 $jobs = @()
-foreach ($raw in $raws) {
+foreach ($raw in $raws) { if (-not (Get-ShotKey $raw.Name $App $Form)) { throw "Raw shot $($raw.Name) does not match store-$App-$Form-<n>-<screen>.png; rename or remove it." } }
+foreach ($pick in @(Select-ShotsForLanguage @($raws | ForEach-Object { $_.Name }) $App $Form $Lang)) {
+    $raw = $raws | Where-Object { $_.Name -eq $pick.File } | Select-Object -First 1
     $key = Get-ShotKey $raw.Name $App $Form
-    if (-not $key) { throw "Raw shot $($raw.Name) does not match store-$App-$Form-<n>-<screen>.png; rename or remove it." }
     $text = if ($captioned) { Get-CaptionLine $captions $App (Get-CaptionKey $key) $Lang } else { '' }
     if ($text) { Assert-CaptionGlyphs $Lang $text }
-    $jobs += [pscustomobject]@{ Raw = $raw; Text = $text }
+    $jobs += [pscustomobject]@{ Raw = $raw; Text = $text; OutName = $pick.OutName }
 }
 $tempDir = Join-Path (Split-Path $outDir -Parent) (".captions-tmp-" + [guid]::NewGuid().ToString('N'))
 $backupDir = $null
 try {
-    foreach ($job in $jobs) { New-FramedShot $job.Raw.FullName (Join-Path $tempDir $job.Raw.Name) $Form $job.Text $Lang $bars }
+    foreach ($job in $jobs) { New-FramedShot $job.Raw.FullName (Join-Path $tempDir $job.OutName) $Form $job.Text $Lang $bars }
     # Swap: old set to a backup, new set in, backup removed. A failed move puts the old set back.
     if (Test-Path $outDir) { $backupDir = Join-Path (Split-Path $outDir -Parent) (".captions-old-" + [guid]::NewGuid().ToString('N')); Move-Item $outDir $backupDir }
     try { Move-Item $tempDir $outDir }
     catch { if ($backupDir -and -not (Test-Path $outDir)) { Move-Item $backupDir $outDir; $backupDir = $null }; throw }
     if ($backupDir) { Remove-Item $backupDir -Recurse -Force; $backupDir = $null }
 } finally { if (Test-Path $tempDir) { Remove-Item $tempDir -Recurse -Force } }
-$written = @($jobs | ForEach-Object { Join-Path $outDir $_.Raw.Name })
-foreach ($job in $jobs) { Write-Host "STORE CAPTIONS: $($job.Raw.Name) -> $outDir ($($job.Text))" }
+$written = @($jobs | ForEach-Object { Join-Path $outDir $_.OutName })
+foreach ($job in $jobs) { Write-Host "STORE CAPTIONS: $($job.Raw.Name) -> $outDir\$($job.OutName) ($($job.Text))" }
 if ($ContactSheet) { New-CaptionSheet $written $ContactSheet; Write-Host "STORE CAPTIONS: contact sheet $ContactSheet" }
 # Every file is checked against its store's size before anything uploads it (store-size-check.ps1 is the upload step's first command too).
 & (Join-Path $PSScriptRoot 'store-size-check.ps1') -Target $spec.Target -Path $outDir
