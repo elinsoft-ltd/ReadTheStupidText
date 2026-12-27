@@ -730,12 +730,11 @@ public class PictureTextBookTests
     [Fact]
     public void BeginSideways_TurnsOnTheLiftOfAPanTheSystemBegan()
     {
-        CaptionDrag drag = new(0, CaptionDrag.IosSwipeLength);
+        CaptionDrag drag = new(0, CaptionDrag.SwipeLength);
         drag.Down(0, 0);
         drag.BeginSideways();
 
-        Assert.Equal(CaptionTurn.Previous, drag.Lift(CaptionDrag.IosSwipeLength + 1, 3));
-        Assert.True(CaptionDrag.IosSwipeLength <= CaptionDrag.SwipeLength);
+        Assert.Equal(CaptionTurn.Previous, drag.Lift(CaptionDrag.SwipeLength + 1, 3));
     }
 
     [Fact]

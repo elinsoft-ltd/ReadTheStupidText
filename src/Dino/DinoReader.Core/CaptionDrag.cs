@@ -32,10 +32,6 @@ public sealed class CaptionDrag(double slop, double leastTravel)
 {
     /// <summary>How far sideways a swipe on the card goes before it turns the page, the same on both phones: dp on Android, points on iOS. MAUI's own <c>SwipeGestureRecognizer.Threshold</c>, which the picture's swipe uses on Android.</summary>
     public const double SwipeLength = 100;
-
-    /// <summary>The iOS card's swipe (Slice 750 E3): MAUI's swipe on the picture is UIKit's own swipe recogniser on iOS, which has no distance setting and turns on a short flick (<c>SwipeGestureRecognizer.Threshold</c> is not used there; unconfirmed from the documentation, to check on a phone), so the card's pan, which only begins for a sideways drag, needs less than 100 points.</summary>
-    public const double IosSwipeLength = 50;
-
     private double _startX;
     private double _startY;
 

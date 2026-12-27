@@ -42,7 +42,7 @@ public sealed class IosCardScroll : ICardScroll
 
 	private static UIPanGestureRecognizer SidewaysPan(Action<CaptionTurn> onTurn)
 	{
-		var drag = new CaptionDrag(slop: 0, CaptionDrag.IosSwipeLength); // the recogniser has its own slop: it asks to begin only once the finger has moved
+		var drag = new CaptionDrag(slop: 0, CaptionDrag.SwipeLength); // the recogniser has its own slop: it asks to begin only once the finger has moved
 		return new UIPanGestureRecognizer(pan => Follow(pan, drag, onTurn))
 		{
 			// UIKit asks as the pan leaves Possible, when the translation can still be near zero: the velocity (points per second) says where the finger is going, the translation only when there is none (Slice 750 E3).
