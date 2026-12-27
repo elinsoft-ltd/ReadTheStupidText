@@ -490,4 +490,29 @@ public class ShopStoryLanguageTests
 
         return dir?.FullName ?? throw new DirectoryNotFoundException("Repo root (ReadTheStupidText.slnx) not found.");
     }
+
+    // Slice 698 part C: on the Duo the language buttons and the preview's switch move to the right screen; the same objects move (never a second button), so each keeps the tap, the count and the pick it already had.
+    [Fact]
+    public void The_Duo_moves_the_same_language_buttons_and_never_builds_a_second_one()
+    {
+        string app = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App");
+        string panes = File.ReadAllText(Path.Combine(app, "Store", "StorePage.Panes.cs"));
+        string shop = File.ReadAllText(Path.Combine(app, "Store", "StorePage.ShopLanguage.cs"));
+
+        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(shop, "NewShopLanguageButton\\(\"").Count); // home, All books, book page: built once each, in the constructor
+        Assert.DoesNotContain("new StoryLanguageButton", panes, StringComparison.Ordinal);
+        Assert.Contains("Grid.SetColumn(_bookLanguage, two ? 2 : 0)", panes, StringComparison.Ordinal);
+        Assert.Contains("Grid.SetColumn(MemberBadgeRow, two ? 2 : 0)", panes, StringComparison.Ordinal); // the home's button rides in this row
+        Assert.Contains("AllBooksPage.Children.Add(_allBooksLanguage)", panes, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_Duo_preview_switch_keeps_the_same_pick_callback_and_the_close_button_its_tap()
+    {
+        string app = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App");
+        string layout = File.ReadAllText(Path.Combine(app, "Reading", "ReadingScreenLayout.cs"));
+
+        Assert.Contains("new PreviewLanguageSwitch(_readable, OnPreviewSwitchPickedAsync, duo)", layout, StringComparison.Ordinal);
+        Assert.DoesNotContain("new Border", layout[layout.IndexOf("private void PlaceDuoClose", StringComparison.Ordinal)..layout.IndexOf("private const double PreviewTrailingSpacing", StringComparison.Ordinal)], StringComparison.Ordinal); // the back button is moved, not rebuilt
+    }
 }

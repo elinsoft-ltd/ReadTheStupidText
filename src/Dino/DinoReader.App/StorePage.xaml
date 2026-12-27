@@ -184,6 +184,12 @@
                         </Grid>
                     </Border>
                     <VerticalStackLayout x:Name="HomeRows" Spacing="22" />
+                    <!-- Slice 698 C1 (boards duo_Home_fa, duo_Main): on two panes the home's rows stand in two screens, a column each: Free books and Just arrived at the left, Kids' favourites, Popular, the themes and the All books button at the right.
+                         Drawn by RenderHome; hidden everywhere else. -->
+                    <Grid x:Name="HomeDuoGrid" AutomationId="StoreHomeDuo" IsVisible="False" ColumnDefinitions="*,1,*" ColumnSpacing="0" RowDefinitions="Auto">
+                        <VerticalStackLayout x:Name="HomeRowsLeft" Grid.Column="0" Spacing="7.5" />
+                        <VerticalStackLayout x:Name="HomeRowsRight" Grid.Column="2" Spacing="7.5" />
+                    </Grid>
                     <VerticalStackLayout x:Name="HomeThemes" Spacing="10" Padding="18,0" IsVisible="False">
                         <Label x:Name="HomeThemesLabel" FontSize="13" FontAttributes="Bold" CharacterSpacing="0.6" TextColor="#5a5470" SemanticProperties.HeadingLevel="Level2" />
                         <Grid x:Name="HomeTiles" ColumnDefinitions="*,*" ColumnSpacing="10" RowSpacing="10" />
@@ -306,6 +312,10 @@
                 </Grid>
                 <Label x:Name="AllBooksTitle" Grid.Column="1" FontSize="24" FontAttributes="Bold" TextColor="#2b2540" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level1" />
             </Grid>
+            <!-- Slice 698 C2 (board duo_All_fa): on two panes the chips, the count and the first row of three covers stand in the left screen under Back and the title (the page moves AllBooksListHeader here); the grid goes to the right screen. -->
+            <VerticalStackLayout x:Name="AllBooksLeft" Grid.Row="1" Grid.Column="0" IsVisible="False" Padding="16,0" Spacing="0">
+                <HorizontalStackLayout x:Name="AllBooksFirstRow" AutomationId="AllBooksFirstRow" Spacing="12" />
+            </VerticalStackLayout>
             <CollectionView x:Name="AllBooksList" AutomationId="AllBooksGrid" Grid.Row="1" SelectionMode="None" ItemTemplate="{StaticResource StoreGridCardTemplate}" Margin="18,0" MaximumWidthRequest="720" HorizontalOptions="Fill">
                 <CollectionView.ItemsLayout>
                     <GridItemsLayout Orientation="Vertical" Span="2" VerticalItemSpacing="16" HorizontalItemSpacing="14" />
@@ -376,7 +386,7 @@
 
         <!-- Slice 648c (mock boards 2 and 6b, phone layout; the wide layouts are part F): the book page, a full page over the Store (cream, back at the left). Cover, badges, title, info, the buttons, the blurb,
              "Inside the book" and the two rows. It sits before the Dino Plus page, which opens over it and closes back to it, and before the member sheet. The page draws from BookPagePlan and the row it was opened for. -->
-        <Grid x:Name="BookPage" AutomationId="StoreBookPage" Grid.Row="0" Grid.RowSpan="2" Grid.ColumnSpan="3" IsVisible="False" RowDefinitions="Auto,*" BackgroundColor="#FFF6E6">
+        <Grid x:Name="BookPage" AutomationId="StoreBookPage" Grid.Row="0" Grid.RowSpan="2" Grid.ColumnSpan="3" IsVisible="False" RowDefinitions="Auto,*" ColumnDefinitions="*" BackgroundColor="#FFF6E6">
             <!-- Slice 648 D item 7 (board Book: header padding 14 10 0, Back 44): Back is a fixed row above the scrolling page, never part of it, so it is always on screen. -->
             <Grid x:Name="BookBackHost" HeightRequest="44" WidthRequest="44" HorizontalOptions="Start" Margin="10,14,0,0">
                 <shapes:Path Data="{StaticResource BackChevronGlyph}" Stroke="#2b2540" StrokeThickness="2.6" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="9" HeightRequest="15.4" HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" />
@@ -534,6 +544,10 @@
                         </ScrollView>
                     </VerticalStackLayout>
                 </VerticalStackLayout>
+            </ScrollView>
+            <!-- Slice 698 C3 (board duo_Book_fa): on two panes the book page's right screen: About this book, the flags, "If you like this one", then Inside and the same author's books. The views move here from BookColumn in code (PlaceBookPanes) and back. -->
+            <ScrollView x:Name="BookRightScroll" Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" IsVisible="False">
+                <VerticalStackLayout x:Name="BookRightColumn" Padding="0,64,0,28" Spacing="0" />
             </ScrollView>
         </Grid>
 

@@ -1,4 +1,5 @@
 using DinoReader.Core;
+using Microsoft.Maui.Controls.Shapes;
 
 namespace DinoReader;
 
@@ -134,6 +135,7 @@ public partial class StorePage
 		StoreSizes s = _sizes;
 		BookColumn.MaximumWidthRequest = s.BookMaxWidth;
 		BookBackHost.Margin = new Thickness(s.PageBackLeft, BookBackTop, 0, 0);
+		PlaceBookPanes(s.IsTwoPane); // before the blurb's own placement: it takes back what the right screen held
 		BookHeaderGrid.Padding = new Thickness(s.BookSide, 4, s.BookSide, 0);
 		BookHeaderGrid.ColumnSpacing = s.BookHeaderGap;
 		BookCoverBox.WidthRequest = s.BookCover;
@@ -144,6 +146,7 @@ public partial class StorePage
 		BookInfo.FontSize = s.BookInfo;
 		PlaceBookButtons(s);
 		PlaceBookBlurb(s);
+		ApplyBookButtonLook(s.IsTwoPane);
 		BookBlurb.FontSize = s.BookBlurb;
 		ApplyBookSection(BookInsideSection, BookInsideTitle, BookInsideTiles, s.BookInsideTop, s.InsideGap);
 		ApplyBookSection(BookAuthorSection, BookAuthorTitle, BookAuthorRow, s.BookRowTop, 12);
@@ -159,6 +162,72 @@ public partial class StorePage
 			card.CardWidth = s.BookRowCard;
 		}
 	}
+
+	// Slice 698 C3 (board duo_Book_fa): on two panes the book page is one page over both screens. The left holds Back, the cover, the title, author, info, "Listen to 2 pages free" and Buy (BookColumn); the right holds About this book, the flags,
+	// "If you like this one" (88 x 117 covers), then Inside and the same author's books under them (BookRightColumn, from 64 below the top so the language button has its row). The same views move between the two and back; nothing is rebuilt.
+	private void PlaceBookPanes(bool two)
+	{
+		View[] right = [BookBlurb, BookLanguages, BookLikeSection, BookInsideSection, BookAuthorSection];
+		if (two)
+		{
+			foreach (View view in right)
+			{
+				if (!ReferenceEquals(view.Parent, BookRightColumn))
+				{
+					(view.Parent as Layout)?.Remove(view);
+					BookRightColumn.Add(view);
+				}
+			}
+		}
+		else if (BookRightColumn.Children.Count > 0)
+		{
+			BookRightColumn.Children.Clear();
+			BookDetails.Add(BookLanguages);
+			BookColumn.Add(BookBlurb);
+			BookColumn.Add(BookInsideSection);
+			BookColumn.Add(BookAuthorSection);
+			BookColumn.Add(BookLikeSection);
+		}
+
+		BookRightScroll.IsVisible = two;
+		Grid.SetColumn(BookRightScroll, two ? 2 : 0);
+		BookRightColumn.Padding = new Thickness(0, StoreLayout.DuoHeaderHeight, 0, 28);
+		BookLanguages.Margin = two ? new Thickness(_sizes.BookSide, 14, _sizes.BookSide, 4) : default;
+	}
+
+	// The book buttons on two panes are 52 high, radius 26 and 16 / 600 (board D5); elsewhere 54, 27 and 17 as before.
+	private void ApplyBookButtonLook(bool duo)
+	{
+		double height = duo ? StoreLayout.DuoButtonHeight : 54;
+		double radius = duo ? StoreLayout.DuoButtonRadius : 27;
+		double text = duo ? StoreLayout.DuoButtonText : 17;
+		foreach (Grid host in new[] { BookPreviewButton, BookGetButton, BookBuyButton, BookTryAgainButton })
+		{
+			if (host.Children.OfType<Border>().FirstOrDefault() is not { } face)
+			{
+				continue;
+			}
+
+			face.HeightRequest = height;
+			face.StrokeShape = new RoundRectangle { CornerRadius = radius };
+			foreach (Label label in LabelsOf(face))
+			{
+				label.FontSize = text;
+			}
+
+			if (host.Children.OfType<Button>().FirstOrDefault() is { } press)
+			{
+				press.CornerRadius = (int)radius;
+			}
+		}
+	}
+
+	private static IEnumerable<Label> LabelsOf(Border face) => face.Content switch
+	{
+		Label label => [label],
+		HorizontalStackLayout row => row.Children.OfType<Label>(),
+		_ => [],
+	};
 
 	private void ApplyBookSection(VerticalStackLayout section, Label title, HorizontalStackLayout row, double top, double gap)
 	{

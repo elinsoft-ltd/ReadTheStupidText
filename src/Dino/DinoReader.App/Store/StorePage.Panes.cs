@@ -112,17 +112,162 @@ public partial class StorePage
 		SetColumn(1, new GridLength(two ? panes.Line : 0));
 		SetColumn(2, new GridLength(two ? panes.Right : 0));
 		SyncPaneLine();
-		Grid.SetColumn(BookPage, two ? 2 : 0);
-		Grid.SetColumnSpan(BookPage, two ? 1 : 3);
+		Grid.SetColumn(BookPage, 0);
+		Grid.SetColumnSpan(BookPage, 3); // Slice 698 C3: the book page is one page over both screens (the left screen's cover and buttons, the right screen's About and rows)
+		ApplyBookPaneColumns(two, panes);
 		ApplyBottomSafeArea(two);
 		TwoPaneTitle.IsVisible = two;
 		TwoPaneTitle.FontSize = TwoPaneTitleSize;
 		TwoPaneTitle.Text = AppResources.Store_Title;
+		ApplyHomePaneGrid(two, panes);
+		PlaceAllBooksPanes(two, panes);
 		ApplyFilterPanelLook();
 		if (MemberSheetView.IsVisible)
 		{
 			ShapeMemberSheet();
 		}
+	}
+
+	// Slice 698 C1 and C5 (boards duo_Home_fa, duo_Main): the home reaches across both screens (its rows are in HomeDuoGrid, a column per screen); the header row is 64 high: "Store" at the left, the member badge and the language button at the right screen's
+	// right edge (so nothing sits on the fold).
+	private void ApplyHomePaneGrid(bool two, StorePanes panes)
+	{
+		Grid.SetColumnSpan(ListPanel, two ? 3 : 1);
+		if (two)
+		{
+			HomeDuoGrid.ColumnDefinitions[0].Width = new GridLength(panes.Left);
+			HomeDuoGrid.ColumnDefinitions[1].Width = new GridLength(panes.Line);
+			HomeDuoGrid.ColumnDefinitions[2].Width = new GridLength(panes.Right);
+		}
+
+		Grid.SetColumn(MemberBadgeRow, two ? 2 : 0);
+		MemberBadgeRow.Padding = two ? new Thickness(StoreLayout.DuoSide, 0) : new Thickness(_sizes.SidePad, 4, _sizes.SidePad, 2);
+		MemberBadgeRow.HeightRequest = two ? StoreLayout.DuoHeaderHeight : -1;
+		TwoPaneTitle.Padding = two ? new Thickness(StoreLayout.DuoSide, 0) : new Thickness(18, 22, 18, 10);
+		TwoPaneTitle.HeightRequest = two ? StoreLayout.DuoHeaderHeight : -1;
+	}
+
+	// Slice 698 C2 and C5 (board duo_All_fa): All books on two panes is Back, the title, the chips, the count and the first row of three covers at the left, the 4-across grid at the right (no filter panel: the chips and the sheet do it), and the language button at
+	// the top right of the right screen. The header of the list (chips, count, notes) is one view that moves between the list and the left screen; the same page, the same chips, nothing is rebuilt but the two parts of the list.
+	private void PlaceAllBooksPanes(bool two, StorePanes panes)
+	{
+		ColumnDefinitionCollection columns = AllBooksPage.ColumnDefinitions;
+		if (two)
+		{
+			if (columns.Count != 3)
+			{
+				AllBooksPage.ColumnDefinitions = [new ColumnDefinition(panes.Left), new ColumnDefinition(panes.Line), new ColumnDefinition(panes.Right)];
+			}
+			else
+			{
+				columns[0].Width = new GridLength(panes.Left);
+				columns[1].Width = new GridLength(panes.Line);
+				columns[2].Width = new GridLength(panes.Right);
+			}
+		}
+		else if (columns.Count != 2)
+		{
+			AllBooksPage.ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(new GridLength(0))];
+		}
+
+		AllBooksLeft.IsVisible = two;
+		AllBooksHeader.MinimumHeightRequest = two ? StoreLayout.DuoHeaderHeight : -1;
+		if (two)
+		{
+			if (!ReferenceEquals(AllBooksListHeader.Parent, AllBooksLeft))
+			{
+				AllBooksList.Header = null;
+				AllBooksLeft.Children.Insert(0, AllBooksListHeader);
+			}
+
+			Grid.SetColumn(AllBooksList, 2);
+			AllBooksList.HorizontalOptions = LayoutOptions.Start;
+			AllBooksList.MaximumWidthRequest = (StoreLayout.DuoRightAcross * StoreLayout.DuoRightCover) + ((StoreLayout.DuoRightAcross - 1) * StoreLayout.DuoGap);
+		}
+		else
+		{
+			if (ReferenceEquals(AllBooksListHeader.Parent, AllBooksLeft))
+			{
+				AllBooksLeft.Children.Remove(AllBooksListHeader);
+				AllBooksList.Header = AllBooksListHeader;
+			}
+
+			Grid.SetColumn(AllBooksList, 0);
+			AllBooksList.HorizontalOptions = LayoutOptions.Fill;
+		}
+
+		PlaceAllBooksLanguage(two);
+		if (_allBooksOpen && _gridDuo != two)
+		{
+			Dispatcher.Dispatch(RenderAllBooks); // the list is split in two (or whole again) for the new shape
+		}
+	}
+
+	private (LayoutOptions Horizontal, LayoutOptions Vertical, Thickness Margin)? _allBooksLanguageHome;
+
+	// The All books button sits in the header's third column; on two panes it moves to the page's right screen (the header is only the left one's), 64 high row, 16 from the edge.
+	private void PlaceAllBooksLanguage(bool two)
+	{
+		if (_allBooksLanguage is null)
+		{
+			return;
+		}
+
+		if (two && ReferenceEquals(_allBooksLanguage.Parent, AllBooksHeader))
+		{
+			_allBooksLanguageHome = (_allBooksLanguage.HorizontalOptions, _allBooksLanguage.VerticalOptions, _allBooksLanguage.Margin);
+			AllBooksHeader.Children.Remove(_allBooksLanguage);
+			AllBooksPage.Children.Add(_allBooksLanguage);
+			Grid.SetRow(_allBooksLanguage, 0);
+			Grid.SetColumn(_allBooksLanguage, 2);
+			_allBooksLanguage.HorizontalOptions = LayoutOptions.End;
+			_allBooksLanguage.VerticalOptions = LayoutOptions.Center;
+			_allBooksLanguage.Margin = new Thickness(0, 0, StoreLayout.DuoSide, 0);
+			_allBooksLanguage.ZIndex = 2;
+		}
+		else if (!two && ReferenceEquals(_allBooksLanguage.Parent, AllBooksPage) && _allBooksLanguageHome is { } home)
+		{
+			AllBooksPage.Children.Remove(_allBooksLanguage);
+			AllBooksHeader.Children.Add(_allBooksLanguage);
+			Grid.SetColumn(_allBooksLanguage, 2);
+			Grid.SetRow(_allBooksLanguage, 0);
+			_allBooksLanguage.HorizontalOptions = home.Horizontal;
+			_allBooksLanguage.VerticalOptions = home.Vertical;
+			_allBooksLanguage.Margin = home.Margin;
+			_allBooksLanguage.ZIndex = 0;
+		}
+	}
+
+	// The book page's own two columns: the left screen, the fold line and the right screen (one star column elsewhere). The language button of the page sits at the top right of the right screen, off the fold.
+	private void ApplyBookPaneColumns(bool two, StorePanes panes)
+	{
+		ColumnDefinitionCollection columns = BookPage.ColumnDefinitions;
+		if (two)
+		{
+			if (columns.Count != 3)
+			{
+				BookPage.ColumnDefinitions = [new ColumnDefinition(panes.Left), new ColumnDefinition(panes.Line), new ColumnDefinition(panes.Right)];
+			}
+			else
+			{
+				columns[0].Width = new GridLength(panes.Left);
+				columns[1].Width = new GridLength(panes.Line);
+				columns[2].Width = new GridLength(panes.Right);
+			}
+		}
+		else if (columns.Count != 1)
+		{
+			BookPage.ColumnDefinitions = [new ColumnDefinition(GridLength.Star)];
+		}
+
+		if (_bookLanguage is null)
+		{
+			return; // the constructor places the buttons after the first sizes
+		}
+
+		Grid.SetColumn(_bookLanguage, two ? 2 : 0);
+		_bookLanguage.HorizontalOptions = LayoutOptions.End;
+		_bookLanguage.Margin = two ? new Thickness(0, (StoreLayout.DuoHeaderHeight - StoreLayout.DuoLanguageButtonHeight) / 2, StoreLayout.DuoSide, 0) : new Thickness(0, ShopButtonTop, ShopButtonSide, 0);
 	}
 
 	// In two panes the pages reach the window's bottom (the bar no longer takes a row under them), so their last content keeps clear of the system gesture area itself. Only the bottom edge, written when it changes.
