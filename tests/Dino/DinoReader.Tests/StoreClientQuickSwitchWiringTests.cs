@@ -20,7 +20,7 @@ public sealed class StoreClientQuickSwitchWiringTests
     private static StoreItem Item(string? quickUrl, long? listedBytes = null, long? bytes = StandardBytes, long? hdBytes = null) =>
         new("lion", "The Lion and the Mouse", "en", 1, 1, null, null, null, "/d", Bytes: bytes, ListedBytes: listedBytes, QuickDownloadUrl: quickUrl, QuickBytes: quickUrl is null ? null : 1_500_000, HdBytes: hdBytes);
 
-    private static async Task<(Landed Landed, bool Watched)> RunAsync(StoreItem item, PictureSize size, bool allowQuick, CancellationToken cancel, Func<SlowLinkWatch?, CancellationToken, Task> download)
+    private static async Task<(Landed Landed, bool Watched)> RunAsync(StoreItem item, PictureSize size, bool allowQuick, CancellationToken cancel, Func<SlowLinkWatch?, CancellationToken, Task> download, TimeSpan? checkAfter = null)
     {
         bool watched = false;
         try
@@ -33,7 +33,7 @@ public sealed class StoreClientQuickSwitchWiringTests
                     return size;
                 },
                 _ => Task.FromResult(PictureSize.Quick),
-                checkAfter: Check);
+                checkAfter: checkAfter ?? Check);
             return (result == PictureSize.Quick ? Landed.QuickSwitched : Landed.StandardKept, watched);
         }
         catch (OperationCanceledException)
@@ -84,12 +84,20 @@ public sealed class StoreClientQuickSwitchWiringTests
     [Fact]
     public async Task TheGrownUpsOwnCancel_IsNotASwitch()
     {
+        // No timing: the watch's check is far away, so only the grown-up's cancel, sent by a signal once the download has begun, can end the run (Slice 704 A3; it was a 5 ms timer against a 40 ms check and failed under load).
         using var caller = new CancellationTokenSource();
-        caller.CancelAfter(TimeSpan.FromMilliseconds(5)); // before the check time
+        var started = new TaskCompletionSource();
 
-        var (landed, _) = await RunAsync(Item("/d?quick"), PictureSize.Standard, allowQuick: true, caller.Token, Stalled(1_000));
+        Task<(Landed Landed, bool Watched)> run = RunAsync(Item("/d?quick"), PictureSize.Standard, allowQuick: true, caller.Token, async (watch, token) =>
+        {
+            watch?.Observe(1_000); // far too slow for the listed size, were the check ever to come
+            started.SetResult();
+            await Task.Delay(Timeout.Infinite, token);
+        }, checkAfter: TimeSpan.FromMinutes(5));
+        await started.Task;
+        caller.Cancel();
 
-        Assert.Equal(Landed.Cancelled, landed);
+        Assert.Equal(Landed.Cancelled, (await run).Landed);
     }
 
     [Fact]

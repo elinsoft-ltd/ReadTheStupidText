@@ -56,7 +56,7 @@
   - `ReadingPage.Preview.cs:272` a sheet that opens during the page rebuild leaves the page in the new language, one during the download keeps the old (reviews/s693b-medium-2.md #3)
     - *Closed, accepted (2026-12-27):* a sheet that opens after the download already keeps the old language (`FetchPreviewSoundAsync` returns `EndSheetOpened` when `Interrupted`); one that opens during the rebuild (`SwitchLanguageAsync`, no network wait, well under a second) cannot be undone without a second rebuild, nothing is read behind the sheet either way, and the page is whole in the new language. Only the language after the sheet closes depends on the timing.
   - `tests/Dino/DinoReader.Tests/FreePreviewTests.cs:347` the page wiring has no unit test, only the gate's state machine (reviews/s693b-medium-2.md #4)
-- [ ] **A3.** Notification question and flaky test (Slices 692, 693):
+- [x] **A3.** Notification question and flaky test (Slices 692, 693) (built 2026-12-27, tests in `NewBooksPushTests` and `StoreClientQuickSwitchWiringTests`; the cancel test now waits on a signal and the check is five minutes away, so no timing is left):
   - `NewBooksPushTests.cs:65` the guard scan for the notification permission has holes (four markers, only `src/Dino`, controller file skipped whole) (reviews/dino-no-play-notification-popup-high.md #3)
   - `OnboardingNotifyPage.cs:166` no test pins one `notify_ask` per answer and none for a closed page (same file, #4)
   - `StoreClientQuickSwitchWiringTests.TheGrownUpsOwnCancel_IsNotASwitch` is a 5 ms timing test that fails under load (seen 2026-12-19 and 2026-12-20; no findings file)
