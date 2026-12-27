@@ -21,6 +21,20 @@ public class PlaylistRulesTests
     }
 
     [Fact]
+    public void A_books_new_copy_takes_its_old_ones_place_in_every_playlist()
+    {
+        var state = new PlaylistState([Mine("a", "old", "b"), Mine("b") with { Id = "p2" }], AllBooksMusicOn: false);
+
+        PlaylistState moved = PlaylistRules.ReplaceBook(state, "old", "new");
+
+        Assert.Equal(["a", "new", "b"], moved.Playlists[0].BookIds);
+        Assert.Equal(["b"], moved.Playlists[1].BookIds);
+        Assert.False(moved.AllBooksMusicOn);
+        Assert.Equal(["a", "new"], PlaylistRules.ReplaceBook(new PlaylistState([Mine("a", "old", "new")], true), "old", "new").Playlists[0].BookIds.Order());
+        Assert.Same(state, PlaylistRules.ReplaceBook(state, "gone", "new")); // no playlist holds it: nothing to save
+    }
+
+    [Fact]
     public void A_playlist_with_only_skipped_books_has_nothing_to_play()
     {
         Assert.True(PlaylistRules.Counts(Mine("c", "gone"), Shelf).NothingToPlay);

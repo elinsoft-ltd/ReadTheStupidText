@@ -6,8 +6,8 @@
 // elsewhere) and is skipped, said so in the test output, in CI.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -54,8 +54,38 @@ test('every script entry with write flags names flags that start with --', () =>
   for (const entry of LIST.scripts) for (const flag of entry.flags ?? []) assert.match(flag, /^--[a-z-]+$/, `${entry.path}: ${flag}`);
 });
 
-// The three line shapes `store-writes-check.mjs` prints; any other stdout (or none) means it crashed or changed.
-const CHECKER_LINE = /^(store-writes list matches|not on the list: \S+ holds |listed but holds no store write: )/;
+// The line shapes `store-writes-check.mjs` prints; any other stdout (or none) means it crashed or changed.
+const CHECKER_LINE = /^(store-writes list matches|not on the list: \S+ holds |listed but holds no store write: |listed but missing: )/;
+const UNLISTED = /^not on the list: (\S+) holds /;
+const NO_WRITE = /^listed but holds no store write: (.+)$/;
+
+// The checker reads every script with its imports: 25 s on this repo (measured 2026-12-27), so the limit leaves room for a busy PC.
+const CHECKER_TIMEOUT_MS = 5 * 60_000;
+
+function runChecker(checker, timeout = CHECKER_TIMEOUT_MS) {
+  const run = spawnSync(process.execPath, [checker, REPO], { encoding: 'utf8', timeout });
+  assert.notEqual(run.error?.code, 'ETIMEDOUT', `the checker timed out after ${timeout / 1000} s and was stopped; it gave no verdict`);
+  assert.equal(run.error, undefined, `the checker did not start: ${run.error}`);
+  assert.notEqual(run.status, null, `the checker was stopped by signal ${run.signal}`);
+  return run;
+}
+
+// Splits the checker's stdout: lines of an unknown shape, problems no exception covers, and exceptions the checker no longer reports.
+function readVerdict(stdout, notWriters, writesByCall) {
+  const lines = (stdout ?? '').split('\n').filter(Boolean);
+  const unlisted = lines.map((line) => UNLISTED.exec(line)?.[1]);
+  const noWrite = lines.map((line) => NO_WRITE.exec(line)?.[1]);
+  const excepted = (i) => Object.hasOwn(notWriters, unlisted[i] ?? '') || Object.hasOwn(writesByCall, noWrite[i] ?? '');
+  return {
+    lines,
+    unknown: lines.filter((line) => !CHECKER_LINE.test(line)),
+    open: lines.filter((line, i) => !line.startsWith('store-writes list matches') && !excepted(i)),
+    expired: [
+      ...Object.keys(notWriters).filter((file) => !unlisted.includes(file)).map((file) => `NOT_WRITERS: ${file}`),
+      ...Object.keys(writesByCall).filter((file) => !noWrite.includes(file)).map((file) => `WRITES_BY_CALL: ${file}`),
+    ],
+  };
+}
 
 function checkerPath() {
   const folders = [process.env.CLAUDESKILLS_STORE_GUARD, path.join(homedir(), '.claude', 'skills', 'store-guard'), 'D:\\ClaudeSkills\\skills\\store-guard'];
@@ -65,16 +95,38 @@ function checkerPath() {
 test('the guard checker finds no unlisted store writer', (t) => {
   const checker = checkerPath();
   if (!checker) return t.skip('store-writes-check.mjs not found (ClaudeSkills is not installed here); run it where it is');
-  const run = spawnSync(process.execPath, [checker, REPO], { encoding: 'utf8' });
-  assert.equal(run.error, undefined, `the checker did not start: ${run.error}`);
-  assert.notEqual(run.status, null, `the checker was stopped by signal ${run.signal}`);
-  const lines = (run.stdout ?? '').split('\n').filter(Boolean);
-  const unknown = lines.filter((line) => !CHECKER_LINE.test(line));
+  const run = runChecker(checker);
+  const { lines, unknown, open, expired } = readVerdict(run.stdout, NOT_WRITERS, WRITES_BY_CALL);
   assert.ok(lines.length > 0 && unknown.length === 0, `the checker crashed or changed its output (exit ${run.status}); unrecognised lines: ${unknown.join(' | ')}\nstderr: ${run.stderr}`);
-  const open = lines.filter((line) => {
-    if (line.startsWith('store-writes list matches')) return false;
-    const file = line.replace(/^not on the list: (\S+) holds .*$/, '$1').replace(/^listed but holds no store write: /, '');
-    return !(file in NOT_WRITERS && line.startsWith('not on the list')) && !(file in WRITES_BY_CALL && line.startsWith('listed but'));
-  });
-  assert.deepEqual(open, [], `put each file on .claude/store-writes.json, or (after reading its code) in the exceptions of this test:\n${open.join('\n')}`);
+  assert.deepEqual(open, [], `put each unlisted file on .claude/store-writes.json, take each missing one off it, or (after reading its code) name it in the exceptions of this test:\n${open.join('\n')}`);
+  assert.deepEqual(expired, [], `the checker no longer reports these; remove each from its exception map in this test:\n${expired.join('\n')}`);
+});
+
+test('a checker that never ends is reported as timed out', (t) => {
+  const folder = mkdtempSync(path.join(tmpdir(), 'store-writes-list-'));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const checker = path.join(folder, 'store-writes-check.mjs');
+  writeFileSync(checker, 'setInterval(() => {}, 1000);\n');
+  assert.throws(() => runChecker(checker, 300), /the checker timed out after 0\.3 s/);
+});
+
+test('a listed but missing file is an open problem, not a crash', () => {
+  const line = 'listed but missing: .github/scripts/gone.mjs';
+  const exceptions = { '.github/scripts/gone.mjs': 'an exception never covers a missing file' };
+  const verdict = readVerdict(`${line}\n`, exceptions, exceptions);
+  assert.deepEqual(verdict.unknown, []);
+  assert.deepEqual(verdict.open, [line]);
+});
+
+test('an exception covers only its own kind of line', () => {
+  const lines = ['not on the list: a.mjs holds a write', 'listed but holds no store write: b.yml'];
+  const stdout = `${lines.join('\n')}\n`;
+  assert.deepEqual(readVerdict(stdout, { 'a.mjs': 'reads' }, { 'b.yml': 'runs b' }), { lines, unknown: [], open: [], expired: [] });
+  const swapped = readVerdict(stdout, { 'b.yml': 'reads' }, { 'a.mjs': 'runs a' });
+  assert.deepEqual(swapped.open, lines);
+  assert.deepEqual(swapped.expired, ['NOT_WRITERS: b.yml', 'WRITES_BY_CALL: a.mjs']);
+});
+
+test('an exception the checker no longer reports is expired', () => {
+  assert.deepEqual(readVerdict('store-writes list matches the code\n', { 'a.mjs': 'reads' }, { 'b.yml': 'runs b' }).expired, ['NOT_WRITERS: a.mjs', 'WRITES_BY_CALL: b.yml']);
 });

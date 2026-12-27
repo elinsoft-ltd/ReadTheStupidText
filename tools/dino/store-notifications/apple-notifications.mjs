@@ -1,7 +1,8 @@
 // Slice 458 item 4: point App Store Server Notifications v2 at the Worker and prove it with Apple's test notification.
 //   node tools/dino/store-notifications/apple-notifications.mjs set-urls [--apply]
-//   node tools/dino/store-notifications/apple-notifications.mjs test [--sandbox] [--apply]
-// Without --apply nothing is sent: the plan and the App Store Connect console link are printed. No secret value is ever printed.
+//   node tools/dino/store-notifications/apple-notifications.mjs test [--sandbox] [--send]
+// Without its flag a command sends nothing: it prints the plan (set-urls also the App Store Connect console link). No secret value is ever printed.
+// The flags differ on purpose (Slice 562): `--apply` changes the store settings and is on `.claude/store-writes.json`; `--send` only asks Apple for a test notification.
 // Keys (names only): ASC_API_KEY_ID, ASC_API_ISSUER_ID, ASC_API_KEY_P8_BASE64 (App Store Connect team key, set-urls) and
 // APPLE_IAP_KEY_ID, APPLE_IAP_ISSUER_ID, APPLE_IAP_KEY_P8_FILE (In-App Purchase key, test); read from the environment first,
 // else from D:/secrets (SECRETS_ROOT overrides): lets-call-mom/secrets.env and dinoreader/secrets.env.
@@ -20,6 +21,8 @@ const AUDIENCE = "appstoreconnect-v1";
 const TOKEN_SECONDS = 300;
 const VERSION_2 = "V2";
 const SEND_SUCCESS = "SUCCESS";
+const APPLY_FLAG = "--apply";
+const SEND_FLAG = "--send";
 const POLL_ATTEMPTS = 6;
 const POLL_DELAY_MS = 5000;
 
@@ -95,15 +98,15 @@ export function missingNames(keys, which) {
 }
 
 /** Dry run only: which key names are absent (names, never values), so the dry run is a real pre-flight. */
-function logPreflight(keys, which, log) {
+function logPreflight(keys, which, flag, log) {
   const missing = missingNames(keys, which);
-  log(missing.length > 0 ? `missing key names (--apply will fail): ${missing.join(", ")}` : "key names: all present");
+  log(missing.length > 0 ? `missing key names (${flag} will fail): ${missing.join(", ")}` : "key names: all present");
 }
 
 async function runSetUrls(apply, keys, log) {
   log(`PATCH ${ASC_API}/v1/apps/${DINO_APP_ID}: production and sandbox URL ${NOTIFICATION_URL}, version ${VERSION_2}`);
   log(`Console (the same two fields, by hand): ${CONSOLE_URL}`);
-  if (!apply) { logPreflight(keys, "asc", log); return log("dry run: pass --apply to send it"); }
+  if (!apply) { logPreflight(keys, "asc", APPLY_FLAG, log); return log(`dry run: pass ${APPLY_FLAG} to send it`); }
   const missing = missingNames(keys, "asc");
   if (missing.length > 0) throw new Error(`missing key names: ${missing.join(", ")}`);
   await setNotificationUrls({ token: makeToken(keys.asc) });
@@ -123,9 +126,9 @@ export async function pollTestNotification({ token, testToken, environment, fetc
   return status;
 }
 
-async function runTest(apply, environment, keys, log, poll) {
+async function runTest(send, environment, keys, log, poll) {
   log(`POST ${SERVER_API[environment]}/inApps/v1/notifications/test (bundle ${DINO_BUNDLE_ID}), then read the status`);
-  if (!apply) { logPreflight(keys, "iap", log); return log("dry run: pass --apply to send it"); }
+  if (!send) { logPreflight(keys, "iap", SEND_FLAG, log); return log(`dry run: pass ${SEND_FLAG} to send it`); }
   const missing = missingNames(keys, "iap");
   if (missing.length > 0) throw new Error(`missing key names: ${missing.join(", ")}${keyPathHint(missing, keys)}`);
   const token = () => makeToken({ ...keys.iap, extra: { bid: DINO_BUNDLE_ID } });
@@ -138,10 +141,11 @@ async function runTest(apply, environment, keys, log, poll) {
 
 export async function main(argv, keys = loadKeys(), log = console.log, poll = {}) {
   const [command, ...flags] = argv;
-  const apply = flags.includes("--apply");
+  const apply = flags.includes(APPLY_FLAG);
   if (command === "set-urls") return runSetUrls(apply, keys, log);
-  if (command === "test") return runTest(apply, flags.includes("--sandbox") ? "sandbox" : "production", keys, log, poll);
-  throw new Error("usage: apple-notifications.mjs set-urls|test [--sandbox] [--apply]");
+  if (command === "test" && apply) throw new Error(`test does not take ${APPLY_FLAG} (that is set-urls); nothing was sent: pass ${SEND_FLAG} to send the test notification`);
+  if (command === "test") return runTest(flags.includes(SEND_FLAG), flags.includes("--sandbox") ? "sandbox" : "production", keys, log, poll);
+  throw new Error("usage: apple-notifications.mjs set-urls [--apply] | test [--sandbox] [--send]");
 }
 
 if (isEntryScript(import.meta.url)) {

@@ -46,6 +46,7 @@ public class TourLockHoldTests
     [InlineData(TourSurface.Setup)]
     [InlineData(TourSurface.Overlay)]
     [InlineData(TourSurface.StepSurface)]
+    [InlineData(TourSurface.BookOnItsWay)]
     public void EverySurfaceLeavesByItself_AndTwiceIsOnceNotNegative(TourSurface surface)
     {
         var hold = new TourLockHold();

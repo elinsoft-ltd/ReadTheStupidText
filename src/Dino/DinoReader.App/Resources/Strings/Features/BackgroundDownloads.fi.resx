@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Shelf_DownloadFailed_One" xml:space="preserve"><value>1 kirja jäi lataamatta.</value></data>
+  <data name="Shelf_DownloadFailed_Other" xml:space="preserve"><value>{0} kirjaa jäi lataamatta.</value></data>
+  <data name="Shelf_Updating" xml:space="preserve"><value>Päivitetään… {0} %</value></data>
+  <data name="Shelf_Downloading_A11y" xml:space="preserve"><value>{0}, ladataan, {1} prosenttia</value></data>
+  <data name="Shelf_DownloadFailed_A11y" xml:space="preserve"><value>{0}, jäi lataamatta. Yritä uudelleen.</value></data>
+  <data name="Shelf_Updating_A11y" xml:space="preserve"><value>{0}, päivitetään</value></data>
+  <data name="SlowInternet_Body" xml:space="preserve"><value>Nettiyhteytesi on hyvin hidas, joten lataamme kirjasi heikompilaatuisina. Lataamme ne myöhemmin uudelleen parempilaatuisina taustalla.</value></data>
+  <data name="SlowInternet_OnlyHigh" xml:space="preserve"><value>Lataa vain korkealaatuisina</value></data>
+</root>

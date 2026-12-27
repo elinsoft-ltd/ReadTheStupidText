@@ -1,16 +1,17 @@
 namespace DinoReader.Core;
 
 /// <summary>
-/// The shelf's background queue banner (Slice 459). The first-run book picker these rules began with (Slice 261) is gone (Slice 701): the queue is still read at start for an install that updated with books waiting in it.
+/// The shelf's download banner (Slice 459, Slice 596): it speaks of failures only; a book on its way shows its own progress on its cover.
 /// </summary>
 public static class FirstBooks
 {
-    /// <summary>Which line the shelf's queue banner shows: nothing with no job left, the book count while books are still coming, else the audio line (only packs are left).</summary>
-    public static QueueLine LineFor(int jobsRemaining, int booksRemaining, int jobsFailed = 0) =>
-        jobsRemaining <= 0 ? (jobsFailed > 0 ? QueueLine.Failed : QueueLine.Hidden)
-        : booksRemaining <= 0 ? QueueLine.Audio
-        : booksRemaining == 1 ? QueueLine.OneBook
-        : QueueLine.ManyBooks;
+    /// <summary>Which line the banner shows: nothing while no book failed, also while other books are still coming (the failed cover and Try again are there at once).</summary>
+    public static QueueLine LineFor(int booksFailed) => booksFailed switch
+    {
+        <= 0 => QueueLine.Hidden,
+        1 => QueueLine.OneFailed,
+        _ => QueueLine.ManyFailed,
+    };
 }
 
 /// <summary>Slice 617: which book and page the listen and voice steps use when none of the four free demo books is on the shelf.</summary>
@@ -45,10 +46,8 @@ public static class FirstBooksDemo
 public enum QueueLine
 {
     Hidden,
-    OneBook,
-    ManyBooks,
-    Audio,
-    Failed,
+    OneFailed,
+    ManyFailed,
 }
 
 public enum BackgroundJobKind
@@ -62,6 +61,9 @@ public enum BackgroundResult
     Done,
     Failed,
     Cancelled,
+
+    /// <summary>Slice 596: the store refused a user-started Get for good (the purchase is not valid, also after the lag retries): the book leaves the queue.</summary>
+    Refused,
 }
 
 /// <summary>One background fetch: a book's package (with its main pack) or one language's pack of a book on the shelf. <paramref name="Attempts"/> counts the times it failed (kept across launches; <see cref="BackgroundJobRules.MaxRetryLaunches"/>).</summary>

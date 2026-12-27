@@ -15,6 +15,7 @@ public partial class LifecycleSubscriptionTests
     private static readonly Dictionary<string, string> Allowed = new()
     {
         ["AboutPage.cs:this"] = "a ContentPage: PageHandler's platform view is a MauiView",
+        ["ArrivingCover.cs:view"] = "a Layout (LiveTileViews takes no other type: ArrivingCover is a Grid, UpdatingBar a VerticalStackLayout): platform view is LayoutView, a MauiView (Slice 596)",
         ["SettingsPage.cs:this"] = "a ContentPage",
         ["RatePopupPage.cs:this"] = "a ContentPage (Slice 503)",
         ["TileOverlay.xaml.cs:this"] = "a ContentView: platform view is the MauiView ContentView",

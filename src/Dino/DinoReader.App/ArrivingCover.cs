@@ -1,0 +1,266 @@
+using DinoReader.Core;
+using DinoReader.Resources.Strings;
+using Microsoft.Maui.Controls.Shapes;
+using Sirous.Reading.Application;
+
+namespace DinoReader;
+
+/// <summary>Slice 596: the views of the shelf's tiles that are on screen, held weakly (as <c>TileOverlay</c> does), so the page can tell one book's cover to redraw itself without building its tile again.</summary>
+internal sealed class LiveTileViews<T>(Action<T> redraw)
+	where T : Layout // a layout's iOS view is a MauiView, safe for Loaded and Unloaded (LifecycleSubscriptionTests, Slice 274)
+{
+	private readonly List<WeakReference<T>> _views = [];
+
+	public void Watch(T view)
+	{
+		view.Loaded += (_, _) =>
+		{
+			Forget(view); // Loaded can come again without Unloaded
+			_views.Add(new WeakReference<T>(view));
+			redraw(view); // what changed while it was off the screen
+		};
+		view.Unloaded += (_, _) => Forget(view);
+	}
+
+	/// <summary>Every view on screen redraws itself: the page was away and heard nothing. Main thread only.</summary>
+	public void RedrawAll()
+	{
+		foreach (WeakReference<T> reference in _views.ToList())
+		{
+			if (reference.TryGetTarget(out T? view))
+			{
+				redraw(view);
+			}
+		}
+	}
+
+	/// <summary>The views of the book <paramref name="bookId"/>. Main thread only.</summary>
+	public IReadOnlyList<T> Of(string bookId)
+	{
+		List<T> found = [];
+		foreach (WeakReference<T> reference in _views)
+		{
+			if (reference.TryGetTarget(out T? view) && view.BindingContext is StoryTile tile && string.Equals(tile.Story.SourceId, bookId, StringComparison.OrdinalIgnoreCase))
+			{
+				found.Add(view);
+			}
+		}
+
+		return found;
+	}
+
+	private void Forget(T view) => _views.RemoveAll(reference => !reference.TryGetTarget(out T? live) || ReferenceEquals(live, view));
+}
+
+/// <summary>
+/// Slice 596 (mock SD1, SD2, SD4): what lies over the cover of a book that is not on the shelf yet: the dark part, lit up clockwise from 12 o'clock in 5% steps, and on a failed one the round retry badge. Empty (no child views) on every
+/// other tile. The clock is drawn, not laid out, so it never mirrors in Farsi or Arabic.
+/// </summary>
+internal sealed class ArrivingCover : Grid
+{
+	private const double BadgeSize = 44;
+	private const double BadgeIcon = 22;
+	private const double BadgeStroke = 2.4;
+	private static readonly Color FailInk = Color.FromArgb("#A4462A");
+	private const uint ShakeStepMs = 45;
+	private const long OneTapMs = 300;
+	private static readonly double[] ShakeSteps = [-6, 6, -4, 4, 0];
+	private static readonly LiveTileViews<ArrivingCover> Live = new(cover => cover.Refresh());
+
+	public static readonly BindableProperty CornerProperty = BindableProperty.Create(nameof(Corner), typeof(CornerRadius), typeof(ArrivingCover), new CornerRadius(16),
+		propertyChanged: (view, _, corner) => ((ArrivingCover)view).ApplyCorner((CornerRadius)corner));
+
+	private readonly ClockDrawable _clock = new();
+	private GraphicsView? _face;
+	private Border? _badge;
+	private bool _shaking;
+
+	public ArrivingCover()
+	{
+		Live.Watch(this);
+		BindingContextChanged += (_, _) => Refresh();
+	}
+
+	/// <summary>The cover's own corner (the page resource <c>TileCoverRadius</c>): the dark part ends where the cover does.</summary>
+	public CornerRadius Corner
+	{
+		get => (CornerRadius)GetValue(CornerProperty);
+		set => SetValue(CornerProperty, value);
+	}
+
+	/// <summary>The book's percent or state changed: its cover redraws itself.</summary>
+	public static void RefreshBook(string bookId)
+	{
+		foreach (ArrivingCover cover in Live.Of(bookId))
+		{
+			cover.Refresh();
+		}
+	}
+
+	/// <summary>The shelf is watched again: every cover shows where its book stands now.</summary>
+	public static void RefreshAll() => Live.RedrawAll();
+
+	/// <summary>A tap on a book that is not ready: a small shake of its cover, nothing else.</summary>
+	public static void Shake(string bookId)
+	{
+		foreach (ArrivingCover cover in Live.Of(bookId))
+		{
+			BackgroundWork.Run(Sirous.Reading.Application.Usage.FallbackArea.Ui, cover.ShakeAsync, Sirous.Reading.Application.Usage.FallbackReason.TapFailed);
+		}
+	}
+
+	private void Refresh()
+	{
+		if (BindingContext is not StoryTile { IsArriving: true, Story.SourceId: { } bookId } tile)
+		{
+			Clear();
+			return;
+		}
+
+		ArrivingBook? book = IPlatformApplication.Current?.Services.GetService<StoreClient>()?.Background.ArrivalOf(bookId);
+		Build();
+		_clock.Percent = book?.Percent ?? CoverProgress.Full; // out of the queue: its own tile takes this place in a moment
+		_face!.Invalidate();
+		bool failed = book?.State == QueuedBookState.Failed;
+		_badge!.IsVisible = failed;
+		string spoken = failed ? AppResources.Format(AppResources.Shelf_DownloadFailed_A11y, tile.Title) : AppResources.Format(AppResources.Shelf_Downloading_A11y, tile.Title, _clock.Percent);
+		SemanticProperties.SetDescription(this, spoken);
+		LogState(bookId, book?.State.ToString() ?? "Landed");
+	}
+
+	private void Clear()
+	{
+		if (_face is null)
+		{
+			return;
+		}
+
+		Children.Clear();
+		_face = null;
+		_badge = null;
+		SemanticProperties.SetDescription(this, null);
+	}
+
+	private void Build()
+	{
+		if (_face is not null)
+		{
+			return;
+		}
+
+		_face = new GraphicsView { Drawable = _clock, InputTransparent = true, BackgroundColor = Colors.Transparent };
+		_badge = RetryBadge();
+		Children.Add(_face);
+		Children.Add(_badge);
+	}
+
+	private Border RetryBadge()
+	{
+		var badge = new Border
+		{
+			AutomationId = "CoverRetry",
+			WidthRequest = BadgeSize,
+			HeightRequest = BadgeSize,
+			BackgroundColor = Colors.White,
+			StrokeThickness = 0,
+			StrokeShape = new RoundRectangle { CornerRadius = BadgeSize / 2 },
+			HorizontalOptions = LayoutOptions.Center,
+			VerticalOptions = LayoutOptions.Center,
+			Content = new IconView { Kind = IconKind.Retry, Color = FailInk, Size = BadgeIcon, StrokeWidth = BadgeStroke, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center },
+		};
+		SemanticProperties.SetDescription(badge, AppResources.Store_TryAgain);
+		Taps.AddTap(badge, RetryAsync, UiControls.CoverRetry);
+		return badge;
+	}
+
+	/// <summary>The tap being handled was on a retry badge (some heads also hand it to the cover under the badge).</summary>
+	public static bool JustRetried => Environment.TickCount64 < _retriedUntil;
+
+	private static long _retriedUntil;
+
+	private Task RetryAsync()
+	{
+		_retriedUntil = Environment.TickCount64 + OneTapMs;
+		if ((BindingContext as StoryTile)?.Story.SourceId is { } bookId)
+		{
+			IPlatformApplication.Current?.Services.GetService<StoreClient>()?.Background.Retry(bookId);
+		}
+
+		return Task.CompletedTask;
+	}
+
+	private void ApplyCorner(CornerRadius corner)
+	{
+		_clock.Corner = (float)corner.TopLeft;
+		_face?.Invalidate();
+	}
+
+	private async Task ShakeAsync()
+	{
+		if (_shaking || Parent is not View cover)
+		{
+			return;
+		}
+
+		_shaking = true;
+		try
+		{
+			foreach (double x in ShakeSteps)
+			{
+				await cover.TranslateToAsync(x, 0, ShakeStepMs, Easing.SinInOut);
+			}
+		}
+		finally
+		{
+			cover.TranslationX = 0;
+			_shaking = false;
+		}
+	}
+
+	private void LogState(string bookId, string state)
+	{
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[ShelfArriving] id={bookId} state={state} percent={_clock.Percent}");
+#endif
+	}
+
+	// The mock darkens the cover itself (brightness .35, saturate .7). No head can filter a picture live, so the dark part is a near-black layer that lets the same share of the picture's light through.
+	private sealed class ClockDrawable : IDrawable
+	{
+		private static readonly Color Dark = Color.FromArgb("#C1121212");
+
+		public int Percent { get; set; }
+
+		public float Corner { get; set; } = 16;
+
+		public void Draw(ICanvas canvas, RectF dirtyRect)
+		{
+			IReadOnlyList<(double X, double Y)> dark = CoverProgress.DarkPart(Percent, dirtyRect.Width, dirtyRect.Height);
+			if (dark.Count == 0)
+			{
+				return;
+			}
+
+			canvas.SaveState();
+			var cover = new PathF();
+			cover.AppendRoundedRectangle(dirtyRect, Corner);
+			canvas.ClipPath(cover);
+			canvas.FillColor = Dark;
+			canvas.FillPath(PathOf(dark, dirtyRect));
+			canvas.RestoreState();
+		}
+
+		private static PathF PathOf(IReadOnlyList<(double X, double Y)> points, RectF bounds)
+		{
+			var path = new PathF();
+			path.MoveTo(bounds.X + (float)points[0].X, bounds.Y + (float)points[0].Y);
+			foreach ((double x, double y) in points.Skip(1))
+			{
+				path.LineTo(bounds.X + (float)x, bounds.Y + (float)y);
+			}
+
+			path.Close();
+			return path;
+		}
+	}
+}

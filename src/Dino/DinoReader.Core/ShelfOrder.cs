@@ -60,6 +60,10 @@ public static class ShelfOrder
         return result;
     }
 
+    /// <summary>Slice 596: the stored ids with <paramref name="newId"/> where <paramref name="oldId"/> was (a book's new copy). Unchanged when the old one is not listed, or the new one already has a place.</summary>
+    public static List<string> Replace(IReadOnlyList<string> stored, string oldId, string newId) =>
+        stored.Contains(newId) ? [.. stored] : [.. stored.Select(id => id == oldId ? newId : id)];
+
     /// <summary>The stored ids without <paramref name="id"/>, so a book removed from the shelf and added again does not return to its old slot.</summary>
     public static List<string> Without(IReadOnlyList<string> stored, string id) => [.. stored.Where(other => other != id)];
 

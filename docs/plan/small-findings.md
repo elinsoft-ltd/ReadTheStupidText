@@ -4,6 +4,41 @@ Findings the reviewers marked small and nobody promoted, moved here from each me
 
 All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/750-dino-feedback-loop-2026-12-24-leftovers.md`, item A5): 8 were already fixed and deleted, 388 are in its parts B to U. Lines held by Slice 704 part A, 719 or 746 stay in those slices' files. A new section goes below, newest first.
 
+### Slice 741: Dino: on an iPhone a right swipe on the picture leaves the book
+
+- .maestro/dino/ios-open-book-swipe-back.yaml:15 the `expect-log` markers match the whole run's log, so they pass if only one right swipe reached the surface (reviews/s741-2-medium.md #3)
+- .maestro/dino/ios-open-book-swipe-back.yaml:36 the import guard can run before the Gingerbread Man tile is drawn and import without need (reviews/s741-b3-medium.md #1)
+- .maestro/dino/ios-open-book-swipe-back.yaml:38 the conditional import has no `expect-log` line or `stopApp: false`, so a failing import shows only as a timeout (reviews/s741-b3-medium.md #2)
+- .maestro/dino/ios-picture-swipe-back.yaml:4 the flow has only a "run it alone" comment, not the guarded import (reviews/s741-b3-medium.md #3)
+- .maestro/dino/ios-open-book-swipe-back.yaml:199 the words-only asserts depend on the iPad's layout and the header names no device; a layout change could fail a correct app (reviews/s741-3-medium.md #2)
+- tests/Dino/DinoReader.Tests/SwipeBackHoldsTests.cs:128 the source-text tests can pass with the call commented out, and nothing tests the iOS `Sync` itself beyond the shared helpers (reviews/s741-medium.md #1, reviews/s741-high.md #3)
+
+### Slice 757: Dino: the paired (Duo) setup and tour match the boards
+
+- src/Dino/DinoReader.App/OnboardingShell.Edges.cs:8 `_bottomKept` keeps strong references to layouts that left the pane's tree while paired, released only on unpair (reviews/s757-medium.md #2)
+- src/Dino/DinoReader.App/OnboardingShell.Edges.cs:42 the pane's descendants are read once per Place, so a layout added later keeps the default bottom inset until the next Place; reach not shown (reviews/s757-medium.md #3)
+- src/Dino/DinoReader.App/Tour/StorePage.TourHome.cs:120 the right room is `pages.Right.Width`, not the grid column's real width, and `_tourNarrowed` keeps scroll views of rebuilt rows (reviews/s757-medium.md #4)
+- src/Dino/DinoReader.Core/OnboardingDemo.cs:59 `PipColumns` is public only for tests, and the Pip pixel constants are tied to one bundled picture, so a recropped picture passes unnoticed (reviews/s757-medium.md #5)
+- src/Dino/DinoReader.App/Tour/StorePage.TourHome.cs:138 `_tourNarrowed` keeps scroll views of rebuilt rows until `RestoreTourRows` (reviews/s757-medium-2.md #1)
+- src/Dino/DinoReader.App/Tour/StorePage.TourHome.cs:129 the `_tourSizes ?? _sizes` fallback is unreachable and `_tourSizes` is not cleared when the tour ends (reviews/s757-medium-2.md #2)
+- src/Dino/DinoReader.Core/TourWideLayout.cs:270 `Math.Floor` of a float division can drop one cover on a room that is mathematically n covers; no shipped width hits it (reviews/s757-medium-2.md #3)
+- src/Dino/DinoReader.App/OnboardingShell.Edges.cs:63 unconfirmed: a picture-pane ScrollView now holds mixed Default and None edges on iOS, which might change how top or side insets apply; no wrong behaviour shown (reviews/s757-medium-3.md #1)
+- tests/Dino/DinoReader.Tests/OnboardingDemoTests.cs:89 three of the four Pip cases pass without the fix, and nothing asserts the 16 dp margin (reviews/s757-high.md #4; its #2 and #3 repeat s757-medium.md #4 and s757-medium-2.md #1)
+- src/Dino/DinoReader.App/OnboardingShell.cs:94 the comment still says the picture pane always reaches the bottom edge (reviews/s757-check.md #1)
+
+### Slice 752: A device flow never runs on a build that is not the one under test
+
+- tools/phone/run-checks.ps1:601 a changed build is looked for only before each check, so a swap during a check or during the last one is not seen (reviews/s752-high.md #4)
+- tools/phone/run-checks.ps1:602 a changed build ends the stage with `ExitSomeSkipped`, the same code as ordinary skipped checks (reviews/s752-high.md #6)
+- tools/phone/common.ps1:1223 two of the four REFUSED texts (unreadable package, key differs) say "Run with -Install", the other two name `run-checks.ps1 -Prepare -Reinstall` (reviews/s752-medium.md #1)
+- tools/emulator/run-flows.ps1:326 the build check calls `Confirm-EmulatorHealthy` on an empty identity, which counts a death and probes health even when the app is only not installed (reviews/s752-medium.md #2)
+- tools/emulator/run-flows.ps1:341 `New-BuildMismatchResult` drops the flow's own `CrashLog`, `RetryLogs`, `Retried` and `Seconds` (reviews/s752-medium.md #3)
+- tools/emulator/run-flows.ps1:627 `Build-BeforeLease` checks only that the record has an identity, not that it matches the device, so that case reaches the install step after the lease (reviews/s752-medium.md #4)
+- tools/emulator/test-build-key.ps1:178 the `Build-BeforeLease` assertion is a greedy regex that could still pass with the identity clause removed (reviews/s752-medium.md #5)
+- tools/emulator/common.ps1:268 a real failure followed by a refused flow is labelled `build mismatch` only; the counts still print (reviews/s752-b3-medium-2.md #3)
+- tools/emulator/common.ps1:87 "installed outside install-debug" asserts a cause; any identity difference gives that text (reviews/s752-b3-medium-2.md #4)
+- tools/emulator/common.ps1:268 an all-pass run's summary still ends with `(app crashed)` (`Format-FlowsSummary`); found in the device run, on origin/main before this slice
+
 ### Slice 756: Dino: usage counts say which campaign an install came from (part A)
 
 - src/Dino/DinoReader.Core/InstallCampaign.cs:42 a test version of an ad link, such as `test-meta-parents-en-2701`, is reported as `other` (reviews/s756a-high.md #4)

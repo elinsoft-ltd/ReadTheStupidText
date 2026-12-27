@@ -190,6 +190,15 @@ internal static class UiUsage
 	/// <summary>Slice 604: the first seconds of the reorder mode dropped more than a quarter of their frames.</summary>
 	public static void ReorderSlow() => Record(UsageEventName.ReorderSlow, string.Empty);
 
+	/// <summary>Slice 596: a background-download count (<see cref="UsageEventName.ShelfArrived"/>, <see cref="UsageEventName.DownloadPlan"/>, <see cref="UsageEventName.FirstDownload"/>, <see cref="UsageEventName.QualityUpgrade"/>) with its <see cref="DownloadUsage"/> detail, about no book.</summary>
+	public static void Downloads(string name, string detail)
+	{
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[DownloadUsage] {name} {detail}"); // for a scripted check: a Debug build never sends the count itself
+#endif
+		Record(name, detail);
+	}
+
 	// Slice 418 item 5: every counted press goes through here (SilentButtonGuardTests), so this is where a grown-up tap puts the shelf's 30 seconds back to full; reading and page turns never do.
 	private static void NoteGrownUpTap(string screen, string control)
 	{

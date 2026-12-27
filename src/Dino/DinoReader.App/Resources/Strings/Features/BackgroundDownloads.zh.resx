@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Shelf_DownloadFailed_One" xml:space="preserve"><value>有 1 本书没有下载成功。</value></data>
+  <data name="Shelf_DownloadFailed_Other" xml:space="preserve"><value>有 {0} 本书没有下载成功。</value></data>
+  <data name="Shelf_Updating" xml:space="preserve"><value>正在更新… {0}%</value></data>
+  <data name="Shelf_Downloading_A11y" xml:space="preserve"><value>{0}，正在下载，百分之{1}</value></data>
+  <data name="Shelf_DownloadFailed_A11y" xml:space="preserve"><value>{0}，没有下载成功。请重试。</value></data>
+  <data name="Shelf_Updating_A11y" xml:space="preserve"><value>{0}，正在更新</value></data>
+  <data name="SlowInternet_Body" xml:space="preserve"><value>你的网络很慢，所以我们先以较低画质下载你的书。稍后我们会在后台以更高画质重新下载。</value></data>
+  <data name="SlowInternet_OnlyHigh" xml:space="preserve"><value>只下载高画质</value></data>
+</root>

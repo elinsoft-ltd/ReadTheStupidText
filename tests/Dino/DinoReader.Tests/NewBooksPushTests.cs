@@ -638,6 +638,8 @@ public class NewBooksPushTests
     [InlineData("subscribe")]
     public void A_yes_is_saved_when_the_call_returns_though_the_push_service_never_answers(string stallOn)
     {
+        // This guards only that the yes is stored before the service answers (it would fail if the save waited for the call). It cannot tell a save before the first await from one after the gate was taken
+        // (the gate is free here): A_yes_behind_a_stalled_start_up_call_is_saved_at_once guards that, with the gate held.
         var prefs = new InMemoryNewBooksPushPrefs();
 
         Task join = new NewBooksPushSync(prefs, new SlowService { StallOn = stallOn }).TurnOnAsync(Wanted); // Slice 709: not awaited, as in the app
@@ -768,7 +770,7 @@ public class NewBooksPushTests
         service.FailOn.Add("unsubscribe");
         var sync = new NewBooksPushSync(prefs, service);
         await sync.TurnOffAsync();
-        Assert.Equal(Wanted, prefs.Topic); // the leave failed, but the token and its subscriptions are gone
+        Assert.Null(prefs.Topic); // the leave failed, but the token and its subscriptions are gone, so the topic is dropped with them
         service.Calls.Clear();
 
         if (onlyAtTheNextStart)
@@ -880,9 +882,140 @@ public class NewBooksPushTests
         string folder = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "NewBooks");
         string controller = File.ReadAllText(Path.Combine(folder, "NewBooksPushController.cs"));
 
-        Assert.DoesNotContain("await Sync.TurnOnAsync", controller); // MAUI code no test can load, so the sources are read
-        Assert.DoesNotContain("await Sync.TurnOffAsync", controller);
-        Assert.Contains("BackgroundWork.Run(", controller);
+        string turnOn = MethodBody(controller, "Task<PushSwitchState> TurnOnAsync()"); // MAUI code no test can load, so the sources are read
+        string turnOff = MethodBody(controller, "void TurnOff()");
+
+        Assert.Contains("InBackground(() => Sync.TurnOnAsync(topic));", turnOn);
+        Assert.DoesNotContain("await Sync.TurnOnAsync", turnOn);
+        Assert.Contains("InBackground(() => Sync.TurnOffAsync());", turnOff);
+        Assert.DoesNotContain("await Sync.TurnOffAsync", turnOff);
+        Assert.Contains("_ = BackgroundWork.Run(", MethodBody(controller, "static void InBackground(")); // every background call goes through the one place that reports a failure
         Assert.DoesNotContain("ActivityIndicator", File.ReadAllText(Path.Combine(folder, "NewBooksPushCard.cs")));
+    }
+
+    [Theory]
+    [InlineData(PushSwitchState.On, null, false, true)] // a yes saved while the phone blocked it
+    [InlineData(PushSwitchState.On, "t", true, true)] // a clean-up of an older no is still pending
+    [InlineData(PushSwitchState.On, "t", false, false)]
+    [InlineData(PushSwitchState.Off, null, true, false)]
+    [InlineData(PushSwitchState.BlockedByPhone, null, false, false)]
+    public void The_switch_read_joins_the_topic_only_for_an_on_switch_with_no_topic_or_a_pending_clean_up(PushSwitchState state, string? topic, bool pending, bool expected)
+    {
+        Assert.Equal(expected, NewBooksPushSwitch.NeedsJoin(state, topic, pending));
+    }
+
+    [Fact]
+    public void The_controller_asks_the_core_rule_when_the_switch_is_read()
+    {
+        string controller = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "NewBooks", "NewBooksPushController.cs"));
+
+        Assert.Contains("NewBooksPushSwitch.NeedsJoin(state, Prefs.Topic, Prefs.CleanupPending)", MethodBody(controller, "Task<PushSwitchState> ReadSwitchAsync()"));
+    }
+
+    [Fact]
+    public void A_tap_is_counted_through_the_taps_counter_and_only_then_queued()
+    {
+        string source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "NewBooks", "NewBooksPushRouter.cs"));
+
+        AssertInOrder(MethodBody(source, "static void Receive(Func<string, string?> read)"), "Taps.TryReceive(read, out DateTimeOffset since)", "return;", "Queue(since);");
+        AssertInOrder(MethodBody(source, "static void Receive(DateTimeOffset since)"), "Taps.Receive();", "Queue(since);");
+    }
+
+    [Fact]
+    public void The_counter_records_the_notification_opened_event_and_the_app_attaches_it_at_start()
+    {
+        string folder = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App");
+        string router = File.ReadAllText(Path.Combine(folder, "NewBooks", "NewBooksPushRouter.cs"));
+
+        Assert.Contains("usage.RecordGeneral(DinoReader.Core.UsageEventName.NewBooksNotificationOpened", MethodBody(router, "static void AttachUsage(UsageCounter usage)"));
+        Assert.Contains("NewBooksPushRouter.AttachUsage(services.GetRequiredService<UsageCounter>())", File.ReadAllText(Path.Combine(folder, "App.xaml.cs")));
+    }
+
+    [Theory]
+    [InlineData("Platforms/Android/MainActivity.cs")]
+    [InlineData("Platforms/iOS/NewBooksPushPlatform.ios.cs")]
+    public void The_platform_hands_a_tapped_notification_to_the_router(string file)
+    {
+        string source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", file));
+
+        Assert.Single(source.Split('\n'), line => line.Contains("NewBooksPushRouter.Receive(key =>"));
+    }
+
+    private sealed class WriteOrderPrefs : INewBooksPushPrefs
+    {
+        private readonly InMemoryNewBooksPushPrefs _inner = new();
+
+        public List<string> Writes { get; } = [];
+
+        public PushChoice Choice { get => _inner.Choice; set { Writes.Add("choice"); _inner.Choice = value; } }
+
+        public string? Topic { get => _inner.Topic; set { Writes.Add("topic"); _inner.Topic = value; } }
+
+        public bool CleanupPending { get => _inner.CleanupPending; set { Writes.Add("cleanup"); _inner.CleanupPending = value; } }
+
+        public bool InstallationSettled { get => _inner.InstallationSettled; set { Writes.Add("settled"); _inner.InstallationSettled = value; } }
+
+        public bool OldPlayAsked { get => _inner.OldPlayAsked; set => _inner.OldPlayAsked = value; }
+    }
+
+    [Fact]
+    public void A_no_writes_the_clean_up_mark_before_the_choice()
+    {
+        var prefs = new WriteOrderPrefs();
+        prefs.Choice = PushChoice.Yes;
+        prefs.Writes.Clear();
+
+        _ = new NewBooksPushSync(prefs, new SlowService { StallOn = "unsubscribe" }).TurnOffAsync();
+
+        Assert.Equal(["cleanup", "choice"], prefs.Writes.Take(2)); // killed between the two writes, the clean-up is still owed
+    }
+
+    [Fact]
+    public async Task A_delete_that_worked_drops_the_topic_even_when_leaving_it_failed()
+    {
+        var prefs = new InMemoryNewBooksPushPrefs { Choice = PushChoice.Yes, Topic = Wanted };
+        var service = new SlowService();
+        service.FailOn.Add("unsubscribe");
+
+        await new NewBooksPushSync(prefs, service).TurnOffAsync();
+
+        Assert.Null(prefs.Topic);
+        Assert.False(prefs.CleanupPending);
+        await new NewBooksPushSync(prefs, service).StartAsync(Wanted, phoneAllows: true);
+        Assert.Single(service.Calls, call => call == $"unsubscribe {Wanted}"); // the start did not try to leave it again
+    }
+
+    [Fact]
+    public async Task A_delete_that_failed_keeps_the_topic_and_the_mark_for_the_next_start()
+    {
+        var prefs = new InMemoryNewBooksPushPrefs { Choice = PushChoice.Yes, Topic = Wanted };
+        var service = new SlowService();
+        service.FailOn.Add("unsubscribe");
+        service.FailOn.Add("delete-token");
+
+        await new NewBooksPushSync(prefs, service).TurnOffAsync();
+
+        Assert.Equal(Wanted, prefs.Topic);
+        Assert.True(prefs.CleanupPending);
+    }
+
+    [Fact]
+    public async Task A_yes_that_came_during_a_clean_up_whose_leave_failed_still_ends_joined()
+    {
+        var prefs = new InMemoryNewBooksPushPrefs { Choice = PushChoice.Yes, Topic = Wanted };
+        var service = new SlowService { StallOn = "delete-token" };
+        service.FailOn.Add("unsubscribe");
+        var sync = new NewBooksPushSync(prefs, service);
+        Task off = sync.TurnOffAsync();
+        await service.Stalled.Task;
+
+        Task on = sync.TurnOnAsync(Wanted);
+        service.Release.SetResult();
+        await Task.WhenAll(off, on);
+
+        Assert.Equal(PushChoice.Yes, prefs.Choice);
+        Assert.Equal(Wanted, prefs.Topic);
+        Assert.False(prefs.CleanupPending);
+        Assert.Contains(Wanted, service.Held);
     }
 }

@@ -466,13 +466,17 @@ internal static class BookCommands
     // Slice 719: the endings a whole word may carry with no gap (plural «ها», then «ی», «م», «رو» and the like). A bare «ه» or «ن» is not one: «شرشره» (streamer) and «بحرین» are other words.
     private const string FarsiEnding = "(?:ها)?(?:ی|یی|ای|م|ت|ش|ام|ات|اش|مون|تون|شون|مان|تان|شان|یم|ید|ند|رو|و)?";
 
+    // Slice 750 part F: a compound that ends in one of these verb parts («شرشرکنان», «قاق‌کنان») still holds the word; the tail is a closed list, so a longer word that only holds the letters («شرشره», «بحرین») stays allowed.
+    private const string FarsiCompoundTail = @"(?:\u200C*(?:کنان|زنان|کردن|کرد|کن|زدن|زد))?";
+
+    // A whole word also counts when a letter is stretched for effect («شرررر»): each letter may repeat. A phrase of a non-whole entry keeps its exact letters.
     private static Regex RegexOf(string spelling, bool wholeWord) =>
-        new(wholeWord ? $@"(?<!\p{{L}})(?:{PatternOf(spelling)})+{FarsiEnding}(?!\p{{L}})" : PatternOf(spelling), RegexOptions.CultureInvariant);
+        new(wholeWord ? $@"(?<!\p{{L}})(?:{PatternOf(spelling, stretched: true)})+{FarsiEnding}{FarsiCompoundTail}(?!\p{{L}})" : PatternOf(spelling, stretched: false), RegexOptions.CultureInvariant);
 
     // A gap between the parts of a phrase may be typed as a space, a zero-width non-joiner (U+200C) or nothing; inside a part a stray U+200C is ignored.
-    private static string PatternOf(string spelling) =>
+    private static string PatternOf(string spelling, bool stretched) =>
         string.Join(@"[\s\u200C]*", spelling.Split([' ', '\u200C'], StringSplitOptions.RemoveEmptyEntries)
-            .Select(part => string.Join(@"\u200C*", part.Select(c => Regex.Escape(c.ToString())))));
+            .Select(part => string.Join(@"\u200C*", part.Select(c => Regex.Escape(c.ToString()) + (stretched ? "+" : string.Empty)))));
 
     // The text as a forbidden word is compared: no vowel marks, and the Arabic yeh, alef maksura and kaf an Arabic keyboard types written as the Farsi letters (Slice 719).
     private static string Bare(string text) =>

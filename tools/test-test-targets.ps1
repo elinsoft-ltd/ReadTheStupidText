@@ -31,7 +31,7 @@ $workerNode = 'node --test "worker/*.test.mjs"'
 $toolsNode = 'node --test "tools/**/*.test.mjs" ".claude/skills/**/*.test.mjs" tests/skill-size.test.mjs'
 $desktopOpenBook = 'pwsh -NoProfile -File tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Check dino-open-book'   # Slice 699 part D: desktop checks
 $desktopPageTurn = 'pwsh -NoProfile -File tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Check dino-page-turn'
-$dinoContent = 'dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --filter-class "DinoReader.Tests.AudioClipManifestTests"'   # Slice 697 / 699 part C: a book pin (content.lock) runs this and tools-python
+$dinoContent = 'dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --filter-class "DinoReader.Tests.AudioClipManifestTests" --filter-class "DinoReader.Tests.FarsiGlossaryTests"'   # Slice 697 / 699 part C: a book pin (content.lock) runs this and tools-python; Slice 750 part F: it runs the Farsi glossary check too
 # Slice 699 part E: the area groups' commands are long class lists, so they are read from the list by name.
 $testList = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot '../.claude/test-map.json') | ConvertFrom-Json
 function Get-GroupCommand([string]$Group) { return $testList.groups.$Group.command }
@@ -133,7 +133,7 @@ Assert-Lines 'Slice 635 item 65: a site page names the Worker tests and the publ
 Assert-Lines 'Slice 635 item 65: PRIVACY.md names the public-name check' @('PRIVACY.md') @($publicName)
 Assert-Lines 'Slice 635 item 65: the Alexa skill package names the public-name check' @('alexa/skill-package/skill.json') @($publicName)
 Assert-Lines 'Slice 635 item 65: a slice file names the public-name check' @('docs/plan/slices/635-feedback-loop-2026-12-12-0955-leftovers.md') @($publicName)
-Assert-Lines 'Slice 675 part D: a new pin (content.lock) names only the orphan-clip test (Slice 697), the Python tool tests (Slice 633 item 21) and the public-name check, never the full Dino suite' @('content.lock') @($dinoContent, $toolsPython, $publicName)
+Assert-Lines 'Slice 675 part D: a new pin (content.lock) names only the orphan-clip test (Slice 697), the Farsi glossary check (Slice 750 part F), the Python tool tests (Slice 633 item 21) and the public-name check, never the full Dino suite' @('content.lock') @($dinoContent, $toolsPython, $publicName)
 Assert-Lines 'Slice 704 D1: a book file (content/dino, git-ignored) reaches no test group, only the public-name check' @('content/dino/some-book/book.json') @($publicName)
 Assert-Lines 'Slice 635 item 65: a Worker source file names the Worker tests and the public-name check' @('worker/sonos.ts') @($workerNode, $publicName)
 Assert-Lines 'Slice 635 item 65: the check itself names the tool tests and the public-name check' @('tools/dino/check-public-name.mjs') @($toolsNode, $publicName)

@@ -178,7 +178,7 @@ internal static class NewBooksPushController
 	{
 		bool allows = Available && await PhoneAllowsAsync();
 		PushSwitchState state = NewBooksPushSwitch.Read(Prefs.Choice, allows); // Slice 709: the choice is read last, so an answer saved while the phone was asked is the one shown
-		if (state == PushSwitchState.On && (Prefs.Topic is null || Prefs.CleanupPending))
+		if (NewBooksPushSwitch.NeedsJoin(state, Prefs.Topic, Prefs.CleanupPending))
 		{
 			Log("switch read joins the topic"); // a yes saved while the phone blocked it: allowed now
 			InBackground(() => Sync.StartAsync(WantedTopic(), true));

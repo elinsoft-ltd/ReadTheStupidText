@@ -337,7 +337,6 @@
   <data name="Reading_NoInternetWordsShow" xml:space="preserve"><value>Fără internet. Cuvintele se văd în continuare, iar sunetul vine când ești din nou online.</value></data>
   <data name="StoryLanguages_FlagMap" xml:space="preserve"><value>en:GB,fa:IR,fr:FR,es:ES,pt:PT,zh:CN,ar:SA,ru:RU,ja:JP,da:DK,fi:FI,sv:SE,nb:NO,nl:NL,de:DE,it:IT,pl:PL,uk:UA,ko:KR,ro:RO,tr:TR,hi:IN</value></data>
   <!-- Slice 181: staged book update wait (source text) -->
-  <data name="Gallery_UpdatingBooks" xml:space="preserve"><value>Se actualizează cărțile tale…</value></data>
   <!-- /Slice 181 -->
   <!-- Slice 183: machine draft, other languages for native review -->
   <!-- Slice 208 -->
@@ -412,10 +411,6 @@
   <data name="Sub_BannerTitle" xml:space="preserve"><value>Abonamentul tău s-a încheiat</value></data>
   <data name="Sub_BannerBody_Other" xml:space="preserve"><value>Cărți blocate: {0}. Copilul nu le vede. Abonează-te din nou sau cumpără-le pe cele pe care vrei să le păstrezi.</value></data>
   <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 carte este blocată. Copilul nu o vede. Abonează-te din nou sau cumpără cartea pe care vrei să o păstrezi.</value></data>
-  <data name="FirstBooks_Queue_One" xml:space="preserve"><value>Mai vine 1 carte</value></data>
-  <data name="FirstBooks_Queue_Other" xml:space="preserve"><value>Cărți care mai vin: {0}</value></data>
-  <data name="FirstBooks_Queue_Audio" xml:space="preserve"><value>Se descarcă sunetul pentru cărțile tale</value></data>
-  <data name="FirstBooks_Queue_Failed" xml:space="preserve"><value>Unele cărți nu au putut fi descărcate</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>Vezi planurile în Magazin</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>Cumpără · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>Abonamentul nu poate fi verificat</value></data>

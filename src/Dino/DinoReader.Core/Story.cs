@@ -55,9 +55,6 @@ public sealed record PageRegion(NormalizedRect Box, IReadOnlyList<int> LineIndex
 {
     /// <summary>Whether the region's lines are part of the page text.</summary>
     public bool IsIncluded => Included ?? !Background;
-
-    /// <summary>The region with its state flipped (an explicit choice, kept even if it matches the heuristic).</summary>
-    public PageRegion Toggled() => this with { Included = !IsIncluded };
 }
 
 /// <summary>One page: its text and, for a scanned or photographed page, the image file name inside the story folder

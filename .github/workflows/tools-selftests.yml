@@ -318,6 +318,10 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Slice 719, 750 part F: no `if:` here, because tools/run-selftests-ci-form.ps1 skips a step that has one and the PC would then run nothing. It needs none of the setup below, so it is the first step after the checkout: a failing setup step (a download, `choco`) can no longer skip it while the `!cancelled()` test steps after it still run.
+      - name: Download hold self-test (${{ matrix.shell }})
+        run: ./tools/emulator/test-download-hold.ps1
+
       # Text files (and pointer stubs for the rest) plus the cover thumbnails the Alexa name test reads. The action also sets up Node and runs `npm ci` in tools/dino/content.
       - name: Fetch the book files from the content store
         if: matrix.shell == 'pwsh'
@@ -346,10 +350,6 @@ jobs:
         if: matrix.shell == 'pwsh'
         shell: pwsh
         run: choco install ffmpeg -y --no-progress
-
-      # Slice 719: no `if:` here, because tools/run-selftests-ci-form.ps1 skips a step that has one and the PC would then run nothing. So it is the first test step, and the ones after it run although an earlier test failed.
-      - name: Download hold self-test (${{ matrix.shell }})
-        run: ./tools/emulator/test-download-hold.ps1
 
       - name: Node tests of tools and skills
         if: ${{ !cancelled() && matrix.shell == 'pwsh' }}

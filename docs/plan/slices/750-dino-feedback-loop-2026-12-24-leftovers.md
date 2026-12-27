@@ -1,7 +1,7 @@
 ### Slice 750 — Dino: leftovers of the 2026-12-24-0033 night
 **Product:** Dino
 
-*In progress: part A built 2026-12-27 (PR #2633); its new small items A6 to A8 built 2026-12-27 (PR #2646); parts B to U open.*
+*In progress: part A built 2026-12-27, merged as PR #2633 (6c6b642ff); its new small items A6 to A8 built 2026-12-27, merged as PR #2646 (7f496833c); part F built 2026-12-27 (PR #2647); parts B to E and G to U open.*
 
 **Untried:** none
 
@@ -81,10 +81,13 @@
   - elinsoft-site `src/data/links.ts:72`: offers a problem report with no platform limit, though the policy gives it to Android and iPhone only.
 
 **D. New-books push and its notification**
-**Touches, part D:** `src/Dino/DinoReader.Core/NewBooksPush.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooksPushRouter.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooksFlow.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Waiting/WaitController.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/NewBooksPushTests.cs` (under 20 lines), `tools/dino/new-books-push/send.mjs` (under 20 lines), `.maestro/dino/notify-ask-blocked-unlock.yaml` (under 20 lines)
+**Touches, part D:** `src/Dino/DinoReader.Core/NewBooksPush.cs` (about 40 lines), `src/Dino/DinoReader.Core/NewBooksUsage.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooks/NewBooksPushController.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Waiting/WaitController.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/NewBooksPushTests.cs` (about 140 lines), `tests/Dino/DinoReader.Tests/NewBooksUsageTests.cs` (about 40 lines), `.maestro/dino/notify-ask-blocked-unlock.yaml` (under 20 lines)
 **Waits for:** none
+**Analytics, part D:** none: nothing a user sees changes
 
-- [ ] **D1.** Push, "not now" and the tap counts:
+- [x] **D1.** (Built, batch 1 of branch feat/s750d.) Push, "not now" and the tap counts. **Built:** (b) `NewBooksPushSync.CleanUpAsync`: once the token delete worked, the saved topic and the pending mark are cleared even when leaving the topic failed (`FinishCleanUp`); a failed delete keeps both, and a yes that came meanwhile keeps its state so its join starts from the mark. (c) `Request` writes `CleanupPending` before `Choice` for a no (test `A_no_writes_the_clean_up_mark_before_the_choice`). (d) the source test now asserts the exact `InBackground(...)` call of `TurnOnAsync` and `TurnOffAsync`; the stalled-yes test says what it guards (the gate-held case is `A_yes_behind_a_stalled_start_up_call_is_saved_at_once`); the switch-read condition moved to `NewBooksPushSwitch.NeedsJoin` (Core) with a test. (e) `WaitController` lost `counted`. (f) the stale closing comment of `notify-ask-blocked-unlock.yaml` is corrected. (g) source tests for `Receive` (counts through `Taps`, then queues), `AttachUsage` (`NewBooksNotificationOpened`), `App.xaml.cs`, `MainActivity` and the iOS delegate. (h) `NewBooksShownCount.ShowAsync` runs `onShown` inside the same catch as the count: a failing save after the push still counts once, keeps the pop-up and never runs the push-failed path. Each new test was broken once and failed. **Settled with a reason:** (a) no change to `DeleteTokenAsync` on iOS: on 27 December 2026 the firebase-ios-sdk main branch sources were read on the PC (`FIRMessaging.h`, `FIRMessaging.m`, `FIRMessagingTokenManager.m`; the app pins the 12.19.3.1 package, whose own source was not read). They do not show that `Installations.delete` first, or skipping `DeleteData`, removes the token and topics on the server, and an older yes-then-no leaves the same saved state, so the order stays unchanged, as Slice 744 wrote it. In those sources `deleteData` deletes the token first and registers again only when auto-init is on. (i) `send.mjs`: no change; the window of the one-time recount ended 27 December 2026 05:45 UTC and #2527 merged on 25 December. **Results:** the Android debug build and the Windows Release build are ok on the PC; the 13 test groups of the change passed on GitHub at 7997b875a (`test-map.mjs verify`). Emulator flows passed: `notify-ask-blocked-unlock` (99.0 s), `notify-ask-unlock` (161.6 s).
+  Emulator flows, second run (same code, 7997b875a): `new-books-push-tap` PASS (95.8 s), `notify-ask-stalled` PASS (105.3 s), `new-books-banner` PASS (243.8 s).
+  **Not yet verified, part D:** on a phone, a no after a yes whose leave fails offline, then an online start: no second leave, no new token, and no topic message arrives; the iOS build of the changed shared code (`WaitController`, `NewBooksPushController`), which no check here has compiled. Original items:
   - src/Dino/DinoReader.Core/NewBooksPush.cs:272 a clean-up still pending from an older "not now" runs DeleteData first, which can register the phone before deleting it (reviews/s744-high-2.md #4)
   - src/Dino/DinoReader.Core/NewBooksPush.cs:359 if leaving the topic fails but the delete works, the topic stays saved and the next start tries to leave it again (reviews/s744-high-2.md #5)
   - `src/Dino/DinoReader.Core/NewBooksPush.cs:171` a "no" is stored before its clean-up mark, so a kill between the two writes loses the clean-up (reviews/s709-high.md #2)
@@ -139,10 +142,10 @@ Still open:
 - Windows head: only built, not run; the card swipe and the open book's words there rely on the Border's and container's MAUI recognisers.
 
 **F. Book content store, book builder and book checks**
-**Touches, part F:** `tools/dino/content/shared.mjs` (under 20 lines), `tools/dino/content/pull.mjs` (under 20 lines), `tools/dino/picture-lessons/run.ps1` (under 20 lines), `tools/dino/premade-audio/clip_manifest.py` (under 20 lines), `.claude/skills/dino-cover/SKILL.md` (under 20 lines), `tools/dino/DinoReader.BookBuilder/FrozenReader.cs` (under 20 lines), `tools/dino/DinoReader.BookBuilder/BookCommands.cs` (under 20 lines), `tools/CLAUDE.md` (under 20 lines), `.github/workflows/dinoreader.yml` (under 20 lines), `.github/scripts/check-reader-schema.mjs` (under 20 lines), `.github/scripts/publish-store-books.mjs` (under 20 lines), `.claude/skills/create-dino-story/fa-forbidden.json` (under 20 lines), `tools/phone/check-flow-ids.mjs` (under 20 lines), `src/Dino/DinoReader.Core/Story.cs` (under 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (under 20 lines)
+**Touches, part F:** `tools/dino/content/shared.mjs` (under 20 lines), `tools/dino/content/pull.mjs` (under 20 lines), `tools/dino/picture-lessons/run.ps1` (under 20 lines), `tools/dino/premade-audio/clip_manifest.py` (under 20 lines), `.claude/skills/dino-cover/SKILL.md` (under 20 lines), `tools/dino/DinoReader.BookBuilder/FrozenReader.cs` (under 20 lines), `tools/dino/DinoReader.BookBuilder/BookCommands.cs` (under 20 lines), `tools/CLAUDE.md` (under 20 lines), `.github/workflows/dinoreader.yml` (under 20 lines), `.github/scripts/check-reader-schema.mjs` (under 20 lines), `.github/scripts/publish-store-books.mjs` (under 20 lines), `.claude/skills/create-dino-story/fa-forbidden.json` (under 20 lines), `tools/phone/check-flow-ids.mjs` (under 20 lines), `src/Dino/DinoReader.Core/Story.cs` (under 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (under 20 lines), `src/Dino/DinoReader.Core/ImportedText.cs` (under 20 lines), `.claude/test-map.json` (under 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `content.lock` (under 20 lines), `src/Dino/DinoReader.App/Resources/Raw/testbooks/good-enough.dino` (under 20 lines), `tools/dino/content/shared.test.mjs` (over 20 lines), `tools/dino/content/pull-push.test.mjs` (over 20 lines), `tools/dino/premade-audio/test_premade_audio.py` (over 20 lines), `tools/phone/check-flow-ids.test.mjs` (under 20 lines), `.github/scripts/check-reader-schema.test.mjs` (under 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines), `tests/Dino/DinoReader.Tests/ReaderSchemaTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/SmallFindings719FarsiTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/ScanLayoutTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/StorySegmenterTests.cs` (under 20 lines), `tools/test-test-targets.ps1` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines)
 **Waits for:** none
 
-- [ ] **F1.** Slice 727 (shared book content):
+- [x] **F1.** Slice 727 (shared book content):
   - `tools/dino/content/shared.mjs:187` on Linux and macOS only files are chmod 0444, so a rename-over writer changes the shared version; the shared folders several worktrees read exist only on the Windows PC, and CI's `--from-bucket` pull never links (`reviews/s727-high.md` #2)
   - `tools/dino/picture-lessons/run.ps1:93` the logs-only pull now links, building the whole shared version, and `--include` is ignored; harmless on this PC whose cache is full (`reviews/s727-high.md` #3)
   - `tools/dino/content/pull.mjs:386` a `pull --own` that fails while placing files leaves a half copy and does not restore the link; a rerun finishes it (`reviews/s727-high.md` #4)
@@ -150,24 +153,38 @@ Still open:
   - `tools/dino/content/shared.mjs:124` clearing a dead lock can overwrite a newer holder's lock, so two pulls hold it (`reviews/s727-high.md` #6)
   - `.claude/skills/dino-cover/SKILL.md:75` some book-writing routines and hints still do not say `pull --own`; hints only (`reviews/s727-high.md` #7)
   - `tools/dino/premade-audio/clip_manifest.py:79` the unreadable-manifest rename skips the shared-books guard: raw `PermissionError`, no hint, nothing lost (`reviews/s727-check.md` #1)
-- [ ] **F2.** Slice 718 (book builder and rules):
+- [x] **F2.** Slice 718 (book builder and rules):
   - tools/dino/DinoReader.BookBuilder/FrozenReader.cs:103 the lock wait retries every `IOException` for 30 minutes, not only a held lock
   - tools/dino/DinoReader.BookBuilder/FrozenReader.cs:87 the `built` marker holds the lock path instead of the commit, and `.lock` files pile up
   - tools/dino/DinoReader.BookBuilder/FrozenReader.cs `CopyBook` deletes and copies a book's folder outside the lock, so two builders on the same book and commit can still collide (already so before this slice)
   - tools/CLAUDE.md:49 the store-app rule does not say that `pm clear` or a reinstall wipes the `no-usage` marker, so it must be written again after either
   - .github/workflows/dinoreader.yml:81 the comment still names the group `dino-tests`
-- [ ] **F3.** Slice 719 leftovers and Slice 739:
-  - .github/scripts/check-reader-schema.mjs:22 `AnimalSoundTables.cs` and `AnimalSoundWords.cs` are not in `READER_SET`, although `KoreanNames.cs` reads animal names from them (reviews/s719-high.md #2)
-  - .claude/test-map.json:42 the local `dino-content` group runs only `AudioClipManifestTests`, while the CI job also runs `FarsiGlossaryTests` (reviews/s719-high.md #3)
-  - .claude/skills/create-dino-story/fa-forbidden.json:40 the `forms` list of one forbidden phrase leaves out five verb forms (reviews/s719-high.md #4)
-  - tools/dino/DinoReader.BookBuilder/BookCommands.cs:470 with `wholeWord`, compounds and stretched spellings are no longer caught (reviews/s719-high.md #5)
-  - tools/phone/check-flow-ids.mjs:72 `isBuiltFromName` accepts any capital or digit ending after a built prefix, so a misspelled id passes (reviews/s719-high.md #6)
-  - tools/phone/check-flow-ids.mjs:122 missing space in `) :textExists(` (reviews/s719-high.md #7)
-  - src/Dino/DinoReader.Core/Story.cs:60 deleting `PageDraft.cs` leaves `PageRegion.Toggled()` and `ImportedText.PageText` (`ImportedText.cs:7`) with callers only in tests (reviews/s719-2-high.md #5)
-  - .github/scripts/publish-store-books.mjs:1924 a book skipped for an inside-picture, high-res-picture or shared-id problem still shows `<text hidden>` as the reason (reviews/s719-2-check.md #1)
-  - .github/workflows/tools-selftests.yml:351 with no `if:`, the download-hold self-test is skipped when an earlier setup step fails, while the test steps after it still run (reviews/s719-2-check.md #2)
-  - content/dino/happy-birthday-seagull/audio/ko/manifest.json:782 it and good-enough still speak their Korean ending and now-story lines with a sentence-like title bare; they need `spoken` forms and 4 new clips (reviews/s719k-content-high.md #1)
-  - src/Dino/DinoReader.App/AudioPackStore.cs:936 the `audio_unpack` time also includes the manifest check and publishing the folder (reviews/s739a-high.md #3)
+- [x] **F3.** Slice 719 leftovers and Slice 739:
+  - .github/scripts/check-reader-schema.mjs:22 `AnimalSoundTables.cs` and `AnimalSoundWords.cs` are not in `READER_SET`, although `KoreanNames.cs` reads animal names from them (reviews/s719-high.md #2) (done)
+  - .claude/test-map.json:42 the local `dino-content` group runs only `AudioClipManifestTests`, while the CI job also runs `FarsiGlossaryTests` (reviews/s719-high.md #3) (done)
+  - .claude/skills/create-dino-story/fa-forbidden.json:40 the `forms` list of one forbidden phrase leaves out five verb forms (reviews/s719-high.md #4) (done)
+  - tools/dino/DinoReader.BookBuilder/BookCommands.cs:470 with `wholeWord`, compounds and stretched spellings are no longer caught (reviews/s719-high.md #5) (done)
+  - tools/phone/check-flow-ids.mjs:72 `isBuiltFromName` accepts any capital or digit ending after a built prefix, so a misspelled id passes (reviews/s719-high.md #6) (done)
+  - tools/phone/check-flow-ids.mjs:122 missing space in `) :textExists(` (reviews/s719-high.md #7) (done)
+  - src/Dino/DinoReader.Core/Story.cs:60 deleting `PageDraft.cs` leaves `PageRegion.Toggled()` and `ImportedText.PageText` (`ImportedText.cs:7`) with callers only in tests (reviews/s719-2-high.md #5) (done)
+  - .github/scripts/publish-store-books.mjs:1924 a book skipped for an inside-picture, high-res-picture or shared-id problem still shows `<text hidden>` as the reason (reviews/s719-2-check.md #1) (done)
+  - .github/workflows/tools-selftests.yml:351 with no `if:`, the download-hold self-test is skipped when an earlier setup step fails, while the test steps after it still run (reviews/s719-2-check.md #2) (done)
+  - content/dino/happy-birthday-seagull/audio/ko/manifest.json:782 it and good-enough still speak their Korean ending and now-story lines with a sentence-like title bare; they need `spoken` forms and 4 new clips (reviews/s719k-content-high.md #1) (done: 4 Korean clips made, happy-birthday-seagull ending 5.26 s and now-story 5.68 s, book 7 to 8, ko pack 2 to 3; good-enough ending 5.29 s and now-story 4.68 s, book 27 to 28, ko pack 3 to 4; private content PR https://github.com/elinsoft-ltd/dino-content/pull/20, commit 58dd24d, pinned in `content.lock`; checked by check-audio (44 manifests line up) and by length only, nobody has listened to them)
+  - src/Dino/DinoReader.App/AudioPackStore.cs:936 the `audio_unpack` time also includes the manifest check and publishing the folder (reviews/s739a-high.md #3) (done)
+
+*Built, part F (2026-12-27, PR #2647):*
+- F1: shared book folders read-only on Linux and macOS too, safer lock put-back, a failed own pull undone, hints.
+- F2: the frozen reader lock waits only for a held lock, fixed lock files, the book copy runs under a lock.
+- F3: reader set, Farsi forms and whole-word match, flow id check, `dino-content` group, dead `PageRegion.Toggled` and `ImportedText.PageText` removed, store skip reasons, self-test order, `audio_unpack` time, 4 Korean clips.
+- The targets self-test and two READERS line numbers were updated because this branch added `FarsiGlossaryTests` to the `dino-content` group and Slice 752 moved lines in `test-build-key.ps1` on main.
+
+### Not yet verified, part F
+
+- `FrozenReader.IsHeldByAnotherProcess`: Linux HResult 11 was measured; the Windows values 32 and 33 were not exercised by a run on their own (they and macOS 35 are from the .NET documentation).
+- `tools/dino/picture-lessons/run.ps1` was not run on the PC.
+- Nobody has listened to the 4 new Korean clips (not an owner step: the owner reviews only Farsi and English).
+
+Passed on the PC: `node --test tools/dino/content/shared.test.mjs` as a normal user (27 passed, 1 skipped); BookBuilder `check` for Farsi (all 23 books current, no new Farsi hits); `AudioPackStore.cs` builds in the Windows Release build (`Build-TestPackage.ps1 -App dino`, exit 0). The `tools-selftests.yml` jobs ran green on GitHub for PR #2647.
 
 **G. Shelf audio packs and crash code**
 **Touches, part G:** `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (over 20 lines), `src/Dino/DinoReader.Core/ShelfAudioPlan.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingListenPage.cs` (under 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/ReadWaitOverlay.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/TestStore.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashReporter.cs` (under 20 lines), `worker/crashes.ts` (under 20 lines), `docs/analytics/dino-voice-queries.md` (under 20 lines), `tools/phone/checks/first-run-voice.ps1` (under 20 lines)
@@ -574,6 +591,8 @@ Still open:
 
 **For the index pass:** `plan.md`, the *Outstanding work* line "Dino iPhone Duo store pictures have no Hindi set": the outer set has Hindi since 2026-12-27 (`elinsoft-ltd/dino-marketing` PR #30); only `iphone-duo-inner-captioned` still has none. A6 to A8 are done; this slice's row stays open (parts B to U).
 
+**For the index pass (part F):** `plan.md`, the Slice 750 row: part F is built (PR #2647) and the row still names only PR #2633; it stays `in progress` (A6 to A8, parts B to E and G to U).
+
 ## Review
 
 - `D:/ReadTheStupidText-worktrees/reviews/s750-medium.md` (batch 1, 0 important)
@@ -581,6 +600,8 @@ Still open:
 - `D:/ReadTheStupidText-worktrees/reviews/s750-b2-medium.md` (fix check, 0 important)
 - `D:/ReadTheStupidText-worktrees/reviews/s750-b3-medium.md` (the unused variable GitHub's actionlint named, 0 important)
 - Pictures, `elinsoft-ltd/dino-marketing` PR #30 (merged 2026-12-27): `D:/ReadTheStupidText-worktrees/reviews/s750-marketing-medium.md` (0 important) and `s750-marketing-high.md` (0 important, 3 small)
+- Part F: `D:/ReadTheStupidText-worktrees/reviews/s750f-high.md` (0 important, 9 small), `D:/ReadTheStupidText-worktrees/reviews/s750f-content-medium.md` (0 findings), `D:/ReadTheStupidText-worktrees/reviews/s750f-content-high.md` (0 important, 1 small), `D:/ReadTheStupidText-worktrees/reviews/s750f-fixes-medium.md` (0 findings)
+- Part F tests: `test-map.mjs run` exit 0 on 76e6b9ad1 (record `D:/ReadTheStupidText-worktrees/reviews/s750f-tests.json`), 17 groups on GitHub and `scripts-node-owner` on the PC
 - `D:/ReadTheStupidText-worktrees/reviews/s750a-high.md` (A7 and A8, 1 important: the loop did not follow a replacement whose book packages failed, fixed in 2f50e65a2; 6 small)
 - `D:/ReadTheStupidText-worktrees/reviews/s750a-medium.md` (fix check, 1 important: a bare command substitution under `bash -e`, fixed in e41bf006a; 3 small)
 - `D:/ReadTheStupidText-worktrees/reviews/s750a-a6-medium.md` (A6 code, 0 important, 3 small)
@@ -590,11 +611,16 @@ Still open:
 - `D:/ReadTheStupidText-worktrees/reviews/s750e-medium-8bafab707.md` (1 important, see *From review*; 3 small)
 - `D:/ReadTheStupidText-worktrees/reviews/s750e-medium-device-fixes.md` (the fixes after the device run, 0 important, 4 small)
 - `D:/ReadTheStupidText-worktrees/reviews/s750e-medium-flow-step14.md` (the flow's last change, 0 important, 3 small)
+- `D:/ReadTheStupidText-worktrees/reviews/s750d-high.md` (part D, D1: high, in the cloud, at 7997b875a, 0 important, 5 small)
 
 *From review:*
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750-medium.md findings 5/5 "falls back to the shared raw with no warning"
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750-b2-high.md findings 6/6 "Hindi has no per-language record picture"
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750-b2-medium.md findings 4/4 "no longer keep room for the three record-language flows"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750f-high.md findings 9/9 "falls over on a filesystem that refuses hard links"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750f-content-medium.md findings 0/0 "the four new clip names are the hash of their"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750f-content-high.md findings 1/1 "A third Korean book still reads a phrase-like title bare"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750f-fixes-medium.md findings 0/0 "the only content change is version 27 to 28 in package.json"
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750a-high.md findings 7/7 "when the replacement boots and the app installs but the book packages fail"
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750a-medium.md findings 4/4 "The old code ran the call in an"
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750a-a6-medium.md findings 3/3 "on the ring path a clock reaching below row 458 can be accepted"
@@ -608,6 +634,14 @@ Still open:
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750e-medium-device-fixes.md findings 4/4 "The soft tail reaches 4 dp"
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750e-medium-flow-step14.md findings 3/3 "the flow still passes when every swipe turns two pages"
 - Skipped #1 (`reviews/s750e-medium-8bafab707.md`): "So the start line's own resting top is dropped" - the finding asks to compare without the rounding, but that line reaches the fallback only when its own resting top cuts letters, and the same filter drops it for that; a JavaScript port of the rule gave the same result with and without the suggested fix in 14998882 random cases, 4060193 of them in the fallback.
+
+*From review, part D:*
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750d-high.md findings 5/5 "so a kill between the writes keeps Choice=Yes with the mark set"
+- Skipped #1 (`reviews/s750d-high.md`): "the two writes are adjacent synchronous prefs writes inside one lock" - `NewBooksPush.cs:206`: only a kill exactly between the two writes of a no keeps the yes. The switch then still shows on, as if never tapped, so the person sees it and can tap again. One save for both values is the full fix.
+- Skipped #2 (`reviews/s750d-high.md`): "save with no log or fallback" - `NewBooksUsage.cs:31`: when saving the shown time fails, all that happens is that the pop-up comes again.
+- Skipped #3 (`reviews/s750d-high.md`): "the claim that subscriptions go with the token" - `NewBooksPush.cs:397`: this is assumed, not proven by the sources read. The phone check under Not yet verified covers it.
+- Skipped #4 (`reviews/s750d-high.md`): "runs into the next member" - `NewBooksPushTests.cs:249`: this makes a weaker test for expression-bodied methods and is no fault in the app.
+- #5 (`reviews/s750d-high.md`): fixed here, in the part D Touches line.
 
 #### Small review findings (not fixed)
 
@@ -625,6 +659,16 @@ Still open:
 - the iPhone Duo `captions.json`, picture 3: the French, Ukrainian and Turkish captions use another form of "you" than the app text in the picture (reviews/s750-marketing-high.md #1)
 - iPhone Duo outer picture 3, the 21 non-English sets: the book title and "Wolf" stay English (reviews/s750-marketing-high.md #2)
 - iPhone Duo outer picture 3, Arabic: the app says "25 أسطر" and should say "سطرًا"; an older app text, not from this slice (reviews/s750-marketing-high.md #3)
+- tools/dino/content/shared.mjs:118 `putLockBack` falls over on a filesystem that refuses hard links (EPERM) and the lock is lost; nothing shipped reaches it (reviews/s750f-high.md #1)
+- tools/dino/content/shared.mjs:132 the lock-clearing race is narrowed, not closed: with three pulls at once two can believe they hold the lock (reviews/s750f-high.md #2)
+- tools/dino/DinoReader.BookBuilder/BookCommands.cs:474 the whole-word regex can backtrack heavily on a long made-up chain and has no match timeout (reviews/s750f-high.md #3)
+- tools/dino/DinoReader.BookBuilder/BookCommands.cs:470 the compound tail is a closed list, so a compound with a person ending is still not caught (reviews/s750f-high.md #4)
+- tools/dino/DinoReader.BookBuilder/FrozenReader.cs:75 the lock kinds, folder name and bucket mask are inline literals, repeated in the tests (reviews/s750f-high.md #5)
+- tools/dino/DinoReader.BookBuilder/FrozenReader.cs:74 two commits or books that share one of the 16 lock files wait for each other, and the old per-commit `.lock` files stay (reviews/s750f-high.md #6)
+- tools/dino/content/shared.mjs:228 `makeReadOnlyPosix` sits between the Windows doc comment and `makeReadOnly`, so that comment reads as the wrong function's (reviews/s750f-high.md #7)
+- src/Dino/DinoReader.App/AudioPackStore.cs:933 the `audio_unpack` time is now also recorded for a pack thrown away as not fitting (reviews/s750f-high.md #8)
+- tools/phone/check-flow-ids.mjs:78 an id built at run time from a value never written out in the source is now reported missing; no shipped flow changes (reviews/s750f-high.md #9)
+- content/dino/love-from-seagull-island/audio/ko/manifest.json:1382 a third Korean book still speaks its ending and now-story lines with a phrase-like title bare (older than part F); it needs `spoken` forms with the title quoted and followed by 라는, 2 new clips, and the book and ko pack version bumps (reviews/s750f-content-high.md #1)
 - .github/workflows/dinoreader-ios-sim.yml:621 the retry reserve keeps room for flows 2 to 7 only, and since A8 the one-try sum is the whole 14400 s, so a retry can cut the record-language flows short (reviews/s750a-high.md #2)
 - .github/workflows/dinoreader-ios-sim.yml:711 a `simctl list devices booted` that hangs past 20 s makes a healthy simulator count as lost (reviews/s750a-high.md #3)
 - .github/workflows/dinoreader-ios-sim.yml:716 a simulator lost on the second try is replaced only before the next flow's second try, and a replacement skips the Maestro driver warm-up (reviews/s750a-high.md #4)
@@ -653,3 +697,7 @@ Still open:
 - .maestro/dino/text-card-cut-lines.yaml:463 the flow still passes when every swipe turns two pages, and its comment says it would not; an `expect-no-log` for the turns 9 to 10 and 6 to 7 would catch it (reviews/s750e-medium-flow-step14.md #1)
 - .maestro/dino/text-card-cut-lines.yaml:461 "a sideways swipe moved the card" means step 14's drag or fling with the phone held sideways, not a page swipe (reviews/s750e-medium-flow-step14.md #2)
 - .maestro/dino/text-card-cut-lines.yaml:482 the drag and the fling write the same `page=3` marker, so one of the two missing the card goes unnoticed (reviews/s750e-medium-flow-step14.md #3)
+- (part D) src/Dino/DinoReader.Core/NewBooksPush.cs:206 a kill between the two writes of a no keeps the yes (reviews/s750d-high.md #1)
+- (part D) src/Dino/DinoReader.Core/NewBooksUsage.cs:31 a failed save of the shown time is swallowed with no log (reviews/s750d-high.md #2)
+- (part D) src/Dino/DinoReader.Core/NewBooksPush.cs:397 that topic subscriptions go with the token is assumed, not proven (reviews/s750d-high.md #3)
+- (part D) tests/Dino/DinoReader.Tests/NewBooksPushTests.cs:249 the source-reading helper runs into the next member for expression-bodied methods (reviews/s750d-high.md #4)

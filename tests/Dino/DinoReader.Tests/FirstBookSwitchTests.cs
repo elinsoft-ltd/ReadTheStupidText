@@ -20,6 +20,84 @@ public sealed class FirstBookSwitchTests
         Assert.Equal(expected, FirstBookSwitch.Decide(bytes, TimeSpan.FromSeconds(seconds), Total));
     }
 
+    // --- Slice 596: the run's one judgement ---
+
+    [Fact]
+    public async Task ABookWithNoQuickPackage_IsJudgedSlowAndGoesOn()
+    {
+        List<LinkSpeed> verdicts = [];
+        StoreItem item = new("a", "a", "en", 1, 1, 5, 3, null, "https://x/a", Bytes: Total);
+
+        PictureSize size = await FirstBookQuickRun.RunAsync(item, PictureSize.Standard, mayGoQuick: false, TestContext.Current.CancellationToken,
+            async (watch, token) =>
+            {
+                await WaitUntilAsync(() => watch!.Slow);
+                Assert.False(token.IsCancellationRequested);
+                return PictureSize.Standard;
+            },
+            _ => throw new InvalidOperationException("there is no quick package"), checkAfter: TimeSpan.FromMilliseconds(40), judged: verdicts.Add);
+
+        Assert.Equal(PictureSize.Standard, size);
+        Assert.Equal([LinkSpeed.Slow], verdicts);
+    }
+
+    [Fact]
+    public async Task ASlowFirstBook_IsJudgedBeforeTheQuickPackageIsFetched()
+    {
+        List<string> order = [];
+        StoreItem item = new("a", "a", "en", 1, 1, 5, 3, null, "https://x/a", Bytes: Total, QuickDownloadUrl: "https://x/a-quick");
+
+        PictureSize size = await FirstBookQuickRun.RunAsync(item, PictureSize.Standard, mayGoQuick: true, TestContext.Current.CancellationToken,
+            async (_, token) =>
+            {
+                await Task.Delay(TimeSpan.FromSeconds(30), token);
+                return PictureSize.Standard;
+            },
+            _ =>
+            {
+                order.Add("quick");
+                return Task.FromResult(PictureSize.Quick);
+            },
+            checkAfter: TimeSpan.FromMilliseconds(40), judged: speed => order.Add(speed.ToString()));
+
+        Assert.Equal(PictureSize.Quick, size);
+        Assert.Equal(["Slow", "quick"], order);
+    }
+
+    [Fact]
+    public async Task AFastFirstBook_IsJudgedNormalOnceItIsHere()
+    {
+        List<LinkSpeed> verdicts = [];
+        StoreItem item = new("a", "a", "en", 1, 1, 5, 3, null, "https://x/a", Bytes: Total);
+
+        await FirstBookQuickRun.RunAsync(item, PictureSize.Standard, mayGoQuick: false, TestContext.Current.CancellationToken,
+            (_, _) => Task.FromResult(PictureSize.Standard), _ => throw new InvalidOperationException(), judged: verdicts.Add);
+
+        Assert.Equal([LinkSpeed.Normal], verdicts);
+    }
+
+    [Fact]
+    public async Task AFirstBookThatFailedBeforeTheCheck_IsNotJudged()
+    {
+        List<LinkSpeed> verdicts = [];
+        StoreItem item = new("a", "a", "en", 1, 1, 5, 3, null, "https://x/a", Bytes: Total);
+
+        await Assert.ThrowsAsync<IOException>(() => FirstBookQuickRun.RunAsync(item, PictureSize.Standard, mayGoQuick: false, TestContext.Current.CancellationToken,
+            (_, _) => throw new IOException("offline"), _ => throw new InvalidOperationException(), judged: verdicts.Add));
+
+        Assert.Empty(verdicts);
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> done)
+    {
+        for (int i = 0; i < 500 && !done(); i++)
+        {
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+        }
+
+        Assert.True(done());
+    }
+
     [Fact]
     public void Decide_SwitchesOnlyWhenMoreThanTenSecondsAreLeft()
     {

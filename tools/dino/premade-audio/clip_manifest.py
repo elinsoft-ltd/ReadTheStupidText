@@ -76,6 +76,7 @@ class Manifest:
             if self.readonly:
                 print(f"WARNING: {path} is unreadable or old ({type(error).__name__}: {error}); counting from empty, the file is left as it is", file=sys.stderr)
                 return
+            refuse_shared_books(self.folder)
             os.replace(path, backup)
             print(f"WARNING: {path} is unreadable or old ({type(error).__name__}: {error}); starting empty, the old file is kept as {backup}", file=sys.stderr)
             return

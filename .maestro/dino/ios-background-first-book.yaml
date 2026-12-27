@@ -1,0 +1,72 @@
+# Slice 596 items 4 and 5 (SD1), iOS: the free book tapped on the tour is a dark cover on the shelf until it is here, and a tap on it opens nothing. Mirror: background-first-book.yaml.
+# NEEDS AN UNFINISHED FIRST RUN: run it first on a fresh simulator (iOS has no clearState), never in one batch with ios-onboarding-tour.
+# The test store stalls (30 s for each eighth of a book) until the hook switches it to ok.
+# iOS only; dinoreader-ios-sim.yml swaps the appId for the bundle id.
+# expect-log: HOOK test-store ok stall
+# expect-log: [ShelfArriving] id=
+# expect-log: HOOK test-store ok ok
+# expect-log: [Tour] shown step=2
+appId: uk.sirous.dinoreader.dbg
+name: iOS a free book from the tour is a dark cover until it is here
+---
+- launchApp:
+    arguments:
+      cmd: test-store
+      mode: stall
+- extendedWaitUntil:
+    visible: "Choose your language"
+    timeout: 300000
+- tapOn:
+    text: "English"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Stories in"
+    timeout: 60000
+- tapOn:
+    id: OnboardingLanguagesContinue
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Hear Dino read"
+    timeout: 60000
+- tapOn:
+    id: OnboardingContinue
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: OnboardingSkipStep
+    timeout: 15000
+- tapOn:
+    id: OnboardingSkipStep
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    visible:
+      id: TourCard
+    timeout: 120000
+- tapOn:
+    id: StoreCard
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: ArrivingCover
+    timeout: 20000
+- tapOn:
+    id: ArrivingCover
+    waitToSettleTimeoutMs: 500
+- assertNotVisible:
+    id: ReadingSurface
+- assertVisible:
+    id: ArrivingCover
+- openLink: "dino-test://test-store?mode=ok"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    notVisible:
+      id: ArrivingCover
+    timeout: 90000
+- extendedWaitUntil:
+    visible: "More on every book"
+    timeout: 30000

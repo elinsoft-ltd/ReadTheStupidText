@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Shelf_DownloadFailed_One" xml:space="preserve"><value>1 bok ble ikke lastet ned.</value></data>
+  <data name="Shelf_DownloadFailed_Other" xml:space="preserve"><value>{0} bøker ble ikke lastet ned.</value></data>
+  <data name="Shelf_Updating" xml:space="preserve"><value>Oppdaterer… {0} %</value></data>
+  <data name="Shelf_Downloading_A11y" xml:space="preserve"><value>{0}, lastes ned, {1} prosent</value></data>
+  <data name="Shelf_DownloadFailed_A11y" xml:space="preserve"><value>{0}, ble ikke lastet ned. Prøv igjen.</value></data>
+  <data name="Shelf_Updating_A11y" xml:space="preserve"><value>{0}, oppdateres</value></data>
+  <data name="SlowInternet_Body" xml:space="preserve"><value>Internettet ditt er veldig tregt, så vi laster ned bøkene dine i lavere kvalitet. Vi laster dem ned på nytt i høyere kvalitet senere, i bakgrunnen.</value></data>
+  <data name="SlowInternet_OnlyHigh" xml:space="preserve"><value>Last bare ned i høy kvalitet</value></data>
+</root>

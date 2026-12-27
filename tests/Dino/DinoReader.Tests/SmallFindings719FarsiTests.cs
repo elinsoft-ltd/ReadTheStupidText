@@ -32,6 +32,16 @@ public class SmallFindings719FarsiTests
     [InlineData("سگ پارس میکنه.", "هاپ‌هاپ کرد")]
     [InlineData("سگ پارس نکرد.", "هاپ‌هاپ کرد")]
     [InlineData("رویِ نوک پا رفت.", "پاورچین پاورچین")]
+    [InlineData("شرررشرررر آب.", "شششش")] // a letter stretched for effect (Slice 750 part F)
+    [InlineData("بحرییی اومد.", "ملوان")]
+    [InlineData("آب شرشرکنان رفت.", "شششش")] // a compound
+    [InlineData("قاق‌کنان رفت.", "اِسکواک")]
+    [InlineData("بحری‌ها رفتن.", "ملوان")]
+    [InlineData("سگ پارس کنم.", "هاپ‌هاپ کرد")] // the five forms the entry left out
+    [InlineData("سگ پارس کنی.", "هاپ‌هاپ کرد")]
+    [InlineData("ما پارس کنیم.", "هاپ‌هاپ کرد")]
+    [InlineData("شما پارس کنید.", "هاپ‌هاپ کرد")]
+    [InlineData("سگ پارس خواهد کرد.", "هاپ‌هاپ کرد")]
     public void Another_form_of_a_forbidden_word_fails(string line, string use) =>
         Assert.Contains($"in 1 line(s); write {use} instead", Assert.Single(Problems(BookCommands.ForbiddenWords(), line)));
 

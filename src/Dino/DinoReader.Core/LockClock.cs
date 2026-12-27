@@ -49,7 +49,7 @@ public static class LockTapRules
 
     /// <summary>True when a press of <paramref name="control"/> on <paramref name="screen"/> is the child's (a cover, the highlight's Play, the reading-language button and its list on the Books list): the touch that began it must not have restarted the time.</summary>
     public static bool IsChildPress(string screen, string control) =>
-        screen == UiScreens.CornerBooks && control is UiControls.Book or UiControls.Language or UiControls.Play;
+        screen == UiScreens.CornerBooks && control is UiControls.Book or UiControls.Language or UiControls.Play or UiControls.NotReady; // Slice 596: a cover still downloading is a cover too
 
     /// <summary>
     /// True when a key press on <paramref name="screen"/> is a grown-up tap (decision 13): only inside Store, Settings, their sub-pages, a ••• sheet or the reorder mode (<paramref name="sheetOrReorderOpen"/>).

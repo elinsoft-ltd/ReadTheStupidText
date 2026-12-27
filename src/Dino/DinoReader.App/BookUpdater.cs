@@ -605,7 +605,7 @@ public sealed class BookUpdater(StoreClient store, StarterStories starters, Stag
 
 		// Slice 375 D (review round 6 #1, #3): an update is always the standard package. The high-res one is fetched only by HighResUpgradeRunner, which cancels on a metered link and
 		// counts bad packages in the failure ledger, so a bad hd package can neither loop here nor block the update.
-		PackageFetch fetch = await store.FetchPackageFileAsync(item.DownloadUrl, cancel);
+		PackageFetch fetch = await BookUpdating.TrackAsync(item.Id, step => store.FetchPackageFileAsync(item.DownloadUrl, cancel, step)); // Slice 596: the thin bar under the cover
 
 		if (fetch.File is not { } file)
 		{

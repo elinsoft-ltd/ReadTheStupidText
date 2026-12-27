@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-27 (PR #2641): all three items checked on Android, and on iOS before the last fix; what is left is under Not yet verified.*
+*Built 2026-12-27, merged as PR #2641 (6df818d6a): all three items checked on Android and iOS, the iOS setup flow also after the last fix; what is left is under Not yet verified.*
 
 **Untried:** none
 
@@ -43,6 +43,7 @@ Three CS1061 compile errors on the MAUI heads (`Page.SafeAreaEdges`, `View row`)
 - Android, emulator RTST_Fold8_inner with gesture navigation: items 1-3 pass. With the fold closed the normal inset is back; rows are full width again after the tour; T1 shows 3 whole covers per row, the 4th reachable by swipe. Ending with the real T5 lock tap leaves the right layout (the unlock itself was done by test hook).
 - Android again after the last fix (42d22fb39), same emulator, setup flow with 3-button and with gesture navigation: pass. The O3 and O5 cards end 16 dp above the bar or the gesture area, the whole words panel is visible, O1, O2 and O6 still reach the bottom, and every button clears the bar. The tour was not run again (the fix does not touch it).
 - iOS, iPad Pro 13-inch simulator in the Duo shape, at 944f92fb2: [setup pass](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/52034618940), [tour pass](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/52036669811); T1 shows 4 whole tiles, ring clear.
+- iOS setup flow after the last fix, iPad Pro 13-inch: pass, queue entry #79 on main 631b6ac73 (holds 6df818d6a), [run 52063041691](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/52063041691), 213 s. Screenshots looked at (draft release `ios-sim-shots-dino-52063041691-1`): O1, O2 and O6 reach the bottom edge; O3 and O5 keep one bottom inset, Pip is whole. Entry #75 (run 52055591002) had failed with the iOS "Open in Dino?" sheet on screen; it showed no layout fault.
 - Known, not from this slice: ending the tour through the test hook (`Testing/TourHook.cs:36-60`) leaves a narrow rail because it asks for no layout pass. Test hook only, same on `origin/main`.
 - Covers are blank in the test store on both platforms (cause not checked on Android).
 
@@ -69,19 +70,9 @@ Fixed finding #1 (s757-high.md): src/Dino/DinoReader.App/OnboardingShell.Edges.c
 
 #### Small review findings (not fixed)
 
-- src/Dino/DinoReader.App/OnboardingShell.Edges.cs:8 `_bottomKept` keeps strong references to layouts that left the pane's tree while paired, released only on unpair (reviews/s757-medium.md #2)
-- src/Dino/DinoReader.App/OnboardingShell.Edges.cs:42 the pane's descendants are read once per Place, so a layout added later keeps the default bottom inset until the next Place; reach not shown (reviews/s757-medium.md #3)
-- src/Dino/DinoReader.App/Tour/StorePage.TourHome.cs:120 the right room is `pages.Right.Width`, not the grid column's real width, and `_tourNarrowed` keeps scroll views of rebuilt rows (reviews/s757-medium.md #4)
-- src/Dino/DinoReader.Core/OnboardingDemo.cs:59 `PipColumns` is public only for tests, and the Pip pixel constants are tied to one bundled picture, so a recropped picture passes unnoticed (reviews/s757-medium.md #5)
-- src/Dino/DinoReader.App/Tour/StorePage.TourHome.cs:138 `_tourNarrowed` keeps scroll views of rebuilt rows until `RestoreTourRows` (reviews/s757-medium-2.md #1)
-- src/Dino/DinoReader.App/Tour/StorePage.TourHome.cs:129 the `_tourSizes ?? _sizes` fallback is unreachable and `_tourSizes` is not cleared when the tour ends (reviews/s757-medium-2.md #2)
-- src/Dino/DinoReader.Core/TourWideLayout.cs:270 `Math.Floor` of a float division can drop one cover on a room that is mathematically n covers; no shipped width hits it (reviews/s757-medium-2.md #3)
-- src/Dino/DinoReader.App/OnboardingShell.Edges.cs:63 unconfirmed: a picture-pane ScrollView now holds mixed Default and None edges on iOS, which might change how top or side insets apply; no wrong behaviour shown (reviews/s757-medium-3.md #1)
-- tests/Dino/DinoReader.Tests/OnboardingDemoTests.cs:89 three of the four Pip cases pass without the fix, and nothing asserts the 16 dp margin (reviews/s757-high.md #4; its #2 and #3 repeat s757-medium.md #4 and s757-medium-2.md #1)
-- src/Dino/DinoReader.App/OnboardingShell.cs:94 the comment still says the picture pane always reaches the bottom edge (reviews/s757-check.md #1)
+- 10 lines, moved to docs/plan/small-findings.md
 
 #### Not yet verified
 
-- iOS after the last fix (42d22fb39): O3 and O5 keep the home indicator's inset once, O1, O2 and O6 still reach the bottom edge. The iOS passes above are of 944f92fb2, before that fix. The setup flow waits in the iOS queue as entry #75 (`node tools/dino/ios-queue/queue.mjs run 75`); another branch's run held the queue for 50 minutes.
 - Item 1 on iOS while turning between paired and unpaired.
 - Windows: not run on a device.

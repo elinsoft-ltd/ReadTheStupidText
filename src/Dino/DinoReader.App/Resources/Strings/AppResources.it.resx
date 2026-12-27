@@ -337,7 +337,6 @@
   <data name="Reading_SoundFailed" xml:space="preserve"><value>Impossibile ottenere l’audio in {0}. Dino riproverà presto.</value></data>
   <data name="Reading_NoInternetWordsShow" xml:space="preserve"><value>Niente internet. Le parole si vedono comunque, e il suono arriverà appena tornerai online.</value></data>
   <!-- Slice 181: staged book update wait (source text) -->
-  <data name="Gallery_UpdatingBooks" xml:space="preserve"><value>Aggiorno i tuoi libri…</value></data>
   <!-- /Slice 181 -->
   <!-- Slice 208 -->
   <data name="BackCover_StoryBy" xml:space="preserve"><value>Storia di {0}</value></data>
@@ -411,10 +410,6 @@
   <data name="Sub_BannerTitle" xml:space="preserve"><value>Il tuo abbonamento è terminato</value></data>
   <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} libri sono bloccati. Il tuo bambino non li vede. Abbonati di nuovo, oppure acquista quelli che vuoi tenere.</value></data>
   <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 libro è bloccato. Il tuo bambino non lo vede. Abbonati di nuovo, oppure acquista quello che vuoi tenere.</value></data>
-  <data name="FirstBooks_Queue_One" xml:space="preserve"><value>Sta arrivando ancora 1 libro</value></data>
-  <data name="FirstBooks_Queue_Other" xml:space="preserve"><value>Stanno arrivando altri {0} libri</value></data>
-  <data name="FirstBooks_Queue_Audio" xml:space="preserve"><value>Scarico l’audio dei tuoi libri</value></data>
-  <data name="FirstBooks_Queue_Failed" xml:space="preserve"><value>Non è stato possibile scaricare alcuni libri</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>Vedi i piani nel Negozio</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>Acquista · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>Impossibile controllare l’abbonamento</value></data>
