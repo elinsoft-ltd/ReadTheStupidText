@@ -38,6 +38,24 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part I) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
+- [phone] Android and iOS, Store: buy a book and press Buy again while the first sheet is up; the first call ends as unanswered and its late answer still settles it. The emulator flows use the pretend store, so the real Play sheet and Apple's are unseen.
+- [session] The iOS build of this change: the pull request skipped it, so the release run after the merge is the first to compile it.
+- [session] Windows, Record screen: the title step once saved shows "Record again · R" in the caption and R records again.
+- [phone] Record screen, 320 wide (iPhone SE size), a saved title step: the row fits, or at least the buttons stay tappable (352 units wide today).
+- [phone] Record screen, Japanese or Chinese app language: the title and ending lines sit as loosely as the board.
+- [phone] Record screen, first take over a line with no clip, `record-state clips=fail-next-save`: the idle layout (Record, not Stop) shows behind the dialog, and Record again counts `left_unsaved`.
+- [phone] Record screen, a line with an old clip: record, stop, Use Dino's voice on another line within 4 seconds, Undo; the held take is saved and no `new-*` file stays in the cache.
+- [cloud] iOS: during Next with a failing save, the edge swipe stays off.
+- [cloud] iOS, Record screen on the title or ending step: leaving by the left-edge swipe counts one `record_line` `back`; none for Back or Done, none with a dialog or page over the screen.
+- [phone] Reading page, a book whose page 1 has a corrupt family recording and a title: pause while the title plays, let the recording fail, tap Play; the page is read and the title is not said a second time.
+
+### Slice 704: Dino: the small review findings left open since Slice 664 (part A) ([slice](slices/704-dino-small-review-findings.md))
+- [phone] A1, a real iPhone (none was reachable): scroll with two fingers in Settings, lift one, keep the other moving; the lock chip stays at its full time, and `[Lock] touch watcher: no window yet` is not logged after background and back.
+- [phone] A1, real fingers: a second finger on an empty spot as a cover is pressed, then release; the time is what it was before the first finger (on the emulator the cover does not open with two fingers down).
+- [cloud] A6 on iOS: open a book and come back to the same tab; `[Layout] tab settled` is written again (`ios-layout-walk` passed for tab changes only).
+- [phone] A5: the vertical quick swipe of `reorder-drag.ps1` fails on the emulator (moved 487 px of the 547 px it wants), likely the script's limit; open line d of Slice 746.
+
 ### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part C) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
 - [session] This repository's `site/dino` pages of PR #2662 go live with the next Workers Builds run of main: https://dinoreader.sirous.uk/privacy shows "27 December 2026" (read 2026-12-27: it shows 26 December).
 - [session] `privacy-in-step` is not green: it stays red until elinsoft-site PR #23 (Slice 756) merges.
@@ -1576,6 +1594,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [cloud] Part C: the Node fallback (the image has Node 24, the job asks 26, so it cannot succeed today).
 ### Slice 633: Small tooling and cleanup follow-ups ([slice](slices/633-small-tooling-and-cleanup-followups.md))
 - [session] Items 10, 11, 12: the desktop VM runs (`Invoke-DesktopTest.ps1 -Check dino-launch`, `dino-keyboard`, `dino-open-book`) were not done; item 12 has no self-test.
+- [session] Item 8: no real workflow run has refused a pair of run-alone flows (the refusal was seen only with the script run locally).
+- [session] Item 13: 23 old screenshot drafts were left when the delete step reached its 3-minute limit; later runs should clear them.
+- [session] Item 14: the `BookPurchases` catch blocks (a Buy or price read that throws) are covered by unit tests only.
+- [phone] Item 20: the gate card's heading was not reached on the emulator.
+- [session] The Store price and heading changes were not looked at on iOS.
 
 ### Slice 707: The test picker here follows ClaudeSkills Slices 567, 560 and 564 ([slice](slices/707-test-picker-copy-after-claudeskills-564.md))
 - [session] Part B: seen, not fixed: the two Farsi glossary `.md` files under `.claude/skills/` that `FarsiGlossaryTests.cs` reads pick no test group (was so before this change).

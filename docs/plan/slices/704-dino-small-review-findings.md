@@ -7,7 +7,7 @@
 
 *Cleanup check 2026-12-23 (origin/main f79253957): keep open, parked (the park stands). Both saved branches exist on origin (`feat/s704b` e2268408f, PR #2375 closed unmerged; `feat/s704e` 95bc2b757, draft PR #2380 open). `feat/s704b` now conflicts with `main` in `publish-store-books.mjs` and its test, so merge `main` into it before its test rerun; its ticks for B1-B3 are only on that branch. `feat/s704e` merges cleanly and also changes `CornerTabs.cs` (not in Touches). The waits of parts A and D are met; D2 is closed. No other open line was rechecked one by one.*
 
-*In progress: parts B (PR #2375, 494f8f38d), D (PR #2533, 0aaad530b) and E (PR #2547, 8754a1cb3) merged 2026-12-25, part C merged as PR #2616 (2bf1dd746, 2026-12-26); part A built 2026-12-27 in PR #2658, not merged, with checks still open (see "Not yet verified (part A)"). Planned 2026-12-21 from Slice 700 items 3 and 4; no outside waits. The lines moved here from `docs/plan/small-findings.md` and from the slice files of 651, 664e, 665 and 690. Those slice files still show the lines as open; they are worked on here only, so never plan them again.*
+*Built 2026-12-27: parts B (PR #2375, 494f8f38d), D (PR #2533, 0aaad530b) and E (PR #2547, 8754a1cb3) merged 2026-12-25, part C merged as PR #2616 (2bf1dd746, 2026-12-26), part A merged as PR #2658 (15cdee58c, 2026-12-27), not released yet (batched release); checks still open (see "Not yet verified (part A)"). Planned 2026-12-21 from Slice 700 items 3 and 4; no outside waits. The lines moved here from `docs/plan/small-findings.md` and from the slice files of 651, 664e, 665 and 690. Those slice files still show the lines as open; they are worked on here only, so never plan them again.*
 
 **Unparked 2026-12-25, every part.** Owner: "unpark 704". Part B resumes from `feat/s704b` (merge `main` in first), part E from `feat/s704e` (draft PR #2380). The Slice 719 lines marked "Waits for Slice 704" follow once the part that holds their files has merged.
 
@@ -82,17 +82,7 @@
 
 #### Small review findings (part A, not fixed; reviews of 2026-12-27)
 
-- `src/Dino/DinoReader.Core/LockClock.cs:380` `LockClock.FingerIsDown` drops a finger after 10 s without a touch event, so a still hold over 10 s counts as lifted (the doc comment of `UndoTouch` still says a long still hold is never aged). (reviews/s704a-high.md #2)
-- `src/Dino/DinoReader.App/Reading/ReadingPage.Preview.cs:336` `PreviewPhoneOffline` reads `Connectivity` directly, not `NetworkProbe.IsOffline()` and the Debug fake-offline hook. (reviews/s704a-high.md #3)
-- `src/Dino/DinoReader.App/GrownUpMode.cs:43` `GrownUpMode.Leave()` clears `_previewOnTop` although a preview page may still be up (the area then reads the story's None until the preview leaves). (reviews/s704a-high.md #4)
-- `src/Dino/DinoReader.App/Testing/LayoutPassTrace.cs:178` `LayoutPassTrace` walks the tree once per burst but never detaches its handlers (Debug trace only). (reviews/s704a-high.md #5)
-- `tests/Dino/DinoReader.Tests/LockClockAreaTests.cs:535` `LockClockAreaTests` has no test for an Up then a Down within the grace window beyond the flick test added after the review; the iOS, Windows and Gallery fixes are pinned only by source-text tests. (reviews/s704a-high.md #6, #7)
-- `src/Dino/DinoReader.Core/LockClock.cs:263` a Move with no finger down restarts the time but leaves an older remembered time (reviews/s704a-medium.md #1)
-- `src/Dino/DinoReader.Core/LockClock.cs:271` a Down that comes before the last tap's press has run `UndoTouch` remembers the already-full time (reviews/s704a-medium.md #2)
-- `src/Dino/DinoReader.Core/LockClock.cs:263` the inline comment is over 150 characters and the `Touch` doc comment does not say that a Down after an Up remembers anew (reviews/s704a-medium.md #3)
-- `tests/Dino/DinoReader.Tests/LockClockAreaTests.cs:553` the flick test asserts `>= 20`, not an exact figure, and no test covers Down, Up, a quick second Down, then `UndoTouch` (reviews/s704a-medium.md #4)
-- `tools/desktop-vm/checks/dino-reorder.ps1:137` the check still finds the reorder hint by its English wording (reviews/s704a-check2.md #1)
-- `tests/Dino/DinoReader.Tests/WindowsOnlyTestsGuardTests.cs:14` the guard now skips the whole lock wiring test file (reviews/s704a-check2.md #2)
+- 11 lines, moved to docs/plan/small-findings.md
 
 ## Review
 
@@ -137,7 +127,7 @@ Checks of 2026-12-27 on the reviewed code are noted under their lines. Unit test
 - [x] A1 iOS simulator: `ios-corner-tabs` (the corner opens and its tabs show in English, Arabic and Farsi).
   - Failed once on 211e36e64 (run 52084505847: `LockChip` not visible within 30 s, though the screen dump printed later in that run shows it), then passed on faa67cc5b merged with `main` (run 52098073835, 2073 s). Between the two commits no app code changed, so the first failure was most likely a slow simulator; its cause was not proven.
 
-#### Found during the checks (part A), not caused by it (it changes no layout); each needs a planned slice, none planned yet
+#### Found during the checks (part A), not caused by it (it changes no layout); all four are open lines of Slice 746 since 2026-12-27
 
 - a) Windows at 225% text: two-line titles under the covers in reorder overlap, their tops hidden under covers (`D:/ReadTheStupidText-worktrees/reviews/s704a-vm/run1/s704a-hint-en.png`, `run1/s704a-hint-fa.png`, `run3/ja/s704a-hint-ja.png`).
 - b) Windows at 100% text: a cover lifted by keyboard is clipped at the top of the grid and its title is hidden (`D:/ReadTheStupidText-worktrees/reviews/s704a-vm/run1/s704a-space-held-lifted.png`).
