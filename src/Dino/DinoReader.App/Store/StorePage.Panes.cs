@@ -474,8 +474,8 @@ public partial class StorePage
 		bool Crosses(View view) => ViewPlace.Of(view, StoreRoot) is { } at && DuoShopRules.CrossesHinge(panes, at.X + 0.5, view.Width - 1); // half a dp each side: the platforms round to whole pixels
 		bool crossed = notices.Append(page.Left).Append(page.Right).Append(button ? page.Button : null).OfType<View>().Any(Crosses);
 		string language = !button ? "none" : ViewPlace.Of(page.Button!, StoreRoot) is { } place && place.X >= panes.Left ? "right" : "left";
-		(int Standing, int Books) mostLeft = left.MaxBy(row => row.Books);
-		(int Standing, int Books) mostRight = right.MaxBy(row => row.Books);
+		(int Standing, int Books) mostLeft = left.DefaultIfEmpty().MaxBy(row => row.Books); // a pane with no row of covers reads 0/0
+		(int Standing, int Books) mostRight = right.DefaultIfEmpty().MaxBy(row => row.Books);
 		string line = $"[StoreDuo] page={page.Name} covers={covers} language={language} hinge={(crossed ? "crossed" : "clear")} left={mostLeft.Standing} right={mostRight.Standing} books={mostLeft.Books}/{mostRight.Books} fit={page.LeftFits}/{page.RightFits} notices={notices.Count}";
 		if (line != _lastDuoLine)
 		{

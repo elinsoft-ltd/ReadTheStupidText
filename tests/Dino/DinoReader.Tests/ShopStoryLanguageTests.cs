@@ -506,6 +506,16 @@ public class ShopStoryLanguageTests
         Assert.Contains("AllBooksPage.MoveInto(_allBooksLanguage)", panes, StringComparison.Ordinal);
     }
 
+    // A book page in two panes has a pane with no covers: MaxBy over an empty list of tuples throws, so the [StoreDuo] line reads it as 0/0.
+    [Fact]
+    public void The_Duo_log_line_reads_a_pane_without_covers_as_none()
+    {
+        string panes = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Store", "StorePage.Panes.cs"));
+
+        Assert.Contains("left.DefaultIfEmpty().MaxBy", panes, StringComparison.Ordinal);
+        Assert.Contains("right.DefaultIfEmpty().MaxBy", panes, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void The_Duo_preview_switch_keeps_the_same_pick_callback_and_the_close_button_its_tap()
     {
