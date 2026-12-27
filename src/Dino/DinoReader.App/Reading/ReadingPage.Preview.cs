@@ -247,7 +247,6 @@ public partial class ReadingPage
 	private async Task SwitchPreviewLanguageAsync(PreviewReading preview, string language, bool restart)
 	{
 		string before = _session.ReadingLanguage;
-		string? failure;
 		if (!_previewSwitch.TryBegin(out CancellationToken interrupted)) // the wait's Cancel stops this fetch only: the page's own Cancel handler (stop the read, leave the page) stands aside while it runs
 		{
 			return; // one switch at a time: a second pick changes nothing of the first
@@ -255,15 +254,7 @@ public partial class ReadingPage
 
 		try // the gate is held until the page has changed too (released below), so a second tap or the sheet opening meets it at every step
 		{
-			try
-			{
-				failure = await FetchPreviewSoundAsync(preview, language, interrupted);
-			}
-			finally
-			{
-				_previewSwitch.DownloadEnded(); // the wait overlay and its Cancel are over with the download
-			}
-
+			PreviewSwitchFailure failure = await FetchPreviewSoundAsync(preview, language, interrupted);
 			await ApplyPreviewSwitchAsync(preview, language, restart, before, failure);
 		}
 		finally
@@ -272,23 +263,14 @@ public partial class ReadingPage
 		}
 	}
 
-	private async Task ApplyPreviewSwitchAsync(PreviewReading preview, string language, bool restart, string before, string? failure)
+	private async Task ApplyPreviewSwitchAsync(PreviewReading preview, string language, bool restart, string before, PreviewSwitchFailure failure)
 	{
 		RecordPreviewSwitch(language, failure);
-		PreviewSwitchResult result = PreviewSwitchRule.ResultOfFailure(failure);
+		PreviewSwitchResult result = PreviewSwitchRule.ResultOf(failure);
 		if (!PreviewSwitchRule.SavesPick(result))
 		{
 			PreviewStore.Mark($"language switch to {language} kept {before}: {failure}");
-			if (result == PreviewSwitchResult.Failed)
-			{
-				ShowPreviewSoundMissing(language);
-			}
-
-			if (restart && _session.State == SessionState.Paused)
-			{
-				_session.Resume(counted: false);
-			}
-
+			KeepOldPreviewLanguage(language, failure, restart);
 			return;
 		}
 
@@ -302,41 +284,83 @@ public partial class ReadingPage
 
 	private readonly PreviewSwitchGate _previewSwitch = new(); // the one owner of "a language switch's fetch is running" (behind the wait overlay); the end sheet opening or the page leaving interrupts it
 
-	// null when the language's sound is on the phone and the page is still here; else why the old language stays.
-	private async Task<string?> FetchPreviewSoundAsync(PreviewReading preview, string language, CancellationToken interrupted)
+	// None when the language's sound is on the phone and the page is still here; else why the old language stays.
+	private async Task<PreviewSwitchFailure> FetchPreviewSoundAsync(PreviewReading preview, string language, CancellationToken interrupted)
 	{
-		var opened = new PreviewOpened(PreviewOutcome.Failed);
-		await _wait.RunAsync(WaitStage.GettingFile, AppResources.Preview_Waiting, canCancel: true, async cancel =>
-		{
-			using var both = CancellationTokenSource.CreateLinkedTokenSource(cancel, interrupted); // Cancel on the wait, the end sheet or leaving the page each stop the download
-			opened = await preview.OpenIn!(language, both.Token);
-			return opened;
-		});
+		PreviewOpened opened = await OpenPreviewSoundAsync(preview, language, interrupted);
 		if (_previewSwitch.Interrupted)
 		{
-			return _onStack ? "end sheet opened" : "page left"; // the sheet wins: the old language stays and nothing starts reading behind it
+			return _onStack ? PreviewSwitchFailure.EndSheetOpened : PreviewSwitchFailure.PageLeft; // the sheet wins: the old language stays and nothing starts reading behind it
 		}
 
 		if (!_onStack || !ReferenceEquals(_preview, preview) || _story is null)
 		{
-			return "page left";
+			return PreviewSwitchFailure.PageLeft;
 		}
 
 		PreviewSwitchResult result = PreviewSwitchRule.Of(opened.Outcome == PreviewOutcome.Cancelled, opened.Outcome == PreviewOutcome.Ready, opened.Story?.Id == _story.Id, opened.HasSound);
-		return PreviewSwitchRule.FailureOf(result);
+		return PreviewSwitchRule.FailureOf(result, offline: PreviewPhoneOffline());
 	}
 
-	// Slice 698 B4: how the switch ended, counted once about no book (language = the one asked for).
-	private void RecordPreviewSwitch(string language, string? failure)
+	// The download behind the wait overlay. Any exception ends as a failed or cancelled open, so the read paused for the language list is never left paused with no word said.
+	private async Task<PreviewOpened> OpenPreviewSoundAsync(PreviewReading preview, string language, CancellationToken interrupted)
 	{
-		PreviewSwitchResult result = PreviewSwitchRule.ResultOfFailure(failure);
+		var opened = new PreviewOpened(PreviewOutcome.Failed);
+		try
+		{
+			await _wait.RunAsync(WaitStage.GettingFile, AppResources.Preview_Waiting, canCancel: true, async cancel =>
+			{
+				using var both = CancellationTokenSource.CreateLinkedTokenSource(cancel, interrupted); // Cancel on the wait, the end sheet or leaving the page each stop the download
+				opened = await preview.OpenIn!(language, both.Token);
+				return opened;
+			});
+		}
+		catch (OperationCanceledException)
+		{
+			// no-fallback: the wait's Cancel, the end sheet or leaving the page stopped the download; the old language stays
+			opened = new PreviewOpened(PreviewOutcome.Cancelled);
+		}
+		catch (Exception ex)
+		{
+			// no-fallback: the failed switch is told to the child by the sound-status pill and counted as a failed switch (RecordPreviewSwitch); the old language stays and the read resumes
+			Debug.WriteLine($"Dino Reader preview language switch to {language} failed: {ex.GetType().Name}");
+		}
+		finally
+		{
+			_previewSwitch.DownloadEnded(); // the wait overlay and its Cancel are over with the download
+		}
+
+		return opened;
+	}
+
+	private static bool PreviewPhoneOffline() => Connectivity.Current.NetworkAccess is NetworkAccess.None or NetworkAccess.Local;
+
+	// Slice 698 B4: how the switch ended, counted once about no book (language = the one asked for).
+	private void RecordPreviewSwitch(string language, PreviewSwitchFailure failure)
+	{
+		PreviewSwitchResult result = PreviewSwitchRule.ResultOf(failure);
 		_usage.RecordGeneral(UsageEventName.ShopLanguagePick, language, UsageDetail.ShopLanguagePick(UsageDetail.ShopWherePreview, UsageDetail.ShopOutcomeOf(result)));
 	}
 
-	private void ShowPreviewSoundMissing(string language)
+	// The old language stays: a failed load says why (no internet, or the sound failed), a cancel says nothing; the read resumes only when it may (the end sheet is not open and the page is still here).
+	private void KeepOldPreviewLanguage(string language, PreviewSwitchFailure failure, bool restart)
+	{
+		if (PreviewSwitchRule.ShowsMissingPill(failure))
+		{
+			ShowPreviewSoundMissing(language, failure);
+		}
+
+		if (restart && _session.State == SessionState.Paused && MayStartPreviewRead())
+		{
+			_session.Resume(counted: false);
+		}
+	}
+
+	private void ShowPreviewSoundMissing(string language, PreviewSwitchFailure failure)
 	{
 		string nativeName = LanguageNames.NativeName(language);
-		StatusPill.Show(new SoundStatusPillState(SoundStatusKind.NoSound), AppResources.Format(AppResources.Reading_NoInternetSound, nativeName), nativeName);
+		string text = failure == PreviewSwitchFailure.NoInternet ? AppResources.Format(AppResources.Reading_NoInternetSound, nativeName) : AppResources.Format(AppResources.Reading_SoundFailed, nativeName);
+		StatusPill.Show(new SoundStatusPillState(SoundStatusKind.NoSound), text, nativeName);
 		StatusPill.IsVisible = true;
 	}
 
