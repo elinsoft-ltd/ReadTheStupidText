@@ -1,0 +1,63 @@
+name: partner-center-trailer
+
+# Slice 480 C2: puts the Dino trailer into the Microsoft Store listing through the submission API (tools/dino/partner-center-trailer.mjs).
+# Started by hand only. Without `apply` it is a dry run: it makes a submission, checks it and deletes it again, and nothing is committed.
+# With `apply` it commits the submission, which sends it to Microsoft's certification: a store write, only on the owner's own ask.
+# The video and its thumbnail come from the private bucket dino-content-source. This repo is public, so never make them an artifact.
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'Commit the submission (sends it to Microsoft). Off: dry run, nothing stays behind.'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# The same group as store-submit.yml's job for this app: both work on its one pending submission. Never cancelled half way.
+concurrency:
+  group: store-submit-${{ vars.DINOREADER_STORE_APP_ID }}
+  cancel-in-progress: false
+
+jobs:
+  trailer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Refuse any branch but main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run this from main."
+          exit 1
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/dino
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install the content tool's packages
+        run: npm ci --prefix tools/dino/content --ignore-scripts --no-audit --no-fund
+
+      # `exec`: the runner sends a cancel only to the step's own process, and the script needs it to delete its submission.
+      - name: Send the trailer (dry run unless apply is on)
+        shell: bash
+        env:
+          APPLY: ${{ inputs.apply }}
+          AZURE_AD_TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
+          AZURE_AD_APPLICATION_CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          AZURE_AD_APPLICATION_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+          DINO_CONTENT_R2_ACCOUNT_ID: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
+          DINO_CONTENT_R2_READ_ACCESS_KEY_ID: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
+          DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
+          STORE_APP_ID: ${{ vars.DINOREADER_STORE_APP_ID }}
+        run: |
+          if [ "$APPLY" = "true" ]; then
+            exec node tools/dino/partner-center-trailer.mjs --apply
+          fi
+          exec node tools/dino/partner-center-trailer.mjs

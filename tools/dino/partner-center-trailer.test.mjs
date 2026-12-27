@@ -1,0 +1,298 @@
+// Run: node --test "tools/dino/*.test.mjs" (Slice 480 C2: the Microsoft Store trailer). No real call: fetch, bucket and zip are fakes.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import path from "node:path";
+
+import { sha256Hex } from "./content/layout.mjs";
+import { DINO_APP_ID, THUMBNAIL_PATH, VIDEO_PATH, buildTrailer, diffPaths, parseArgs, readSpec, scrub, sendTrailer, stage, zipFiles } from "./partner-center-trailer.mjs";
+
+const ENV = { AZURE_AD_TENANT_ID: "tenant", AZURE_AD_APPLICATION_CLIENT_ID: "cid", AZURE_AD_APPLICATION_SECRET: "sec", STORE_APP_ID: DINO_APP_ID };
+const APP_URL = `https://manage.devcenter.microsoft.com/v1.0/my/applications/${DINO_APP_ID}`;
+const NEW_ID = "222";
+const NEW_URL = `${APP_URL}/submissions/${NEW_ID}`;
+const SIGNATURE = "SeCrEt+SiG";
+const UPLOAD_URL = `https://bin.blob.core.windows.net/ingestion/x?sv=2014&sig=${SIGNATURE}&sp=rwl`;
+
+function png(width, height) {
+  const bytes = Buffer.alloc(40);
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(bytes);
+  bytes.writeUInt32BE(width, 16);
+  bytes.writeUInt32BE(height, 20);
+  return bytes;
+}
+
+const VIDEO = Buffer.from("a video");
+const THUMBNAIL = png(1920, 1080);
+const describe = (bytes) => ({ sha256: sha256Hex(bytes), size: bytes.length });
+const specOf = (video, thumbnail) => ({ title: "Trailer title", video: describe(video), thumbnail: describe(thumbnail) });
+
+const listing = (types) => ({ baseListing: { description: "Books", images: types.map((imageType) => ({ imageType, fileName: "a.png" })) } });
+const cloneBody = () => ({
+  id: NEW_ID,
+  visibility: "Public",
+  pricing: { priceId: "Free" },
+  listings: { "en-us": listing(["Screenshot", "PromotionalArt16x9"]), "en-gb": listing(["Screenshot"]), "sv-se": listing(["Screenshot"]) },
+  applicationPackages: [{ fileName: "a.msix", id: "9" }],
+  status: "PendingCommit",
+  statusDetails: { errors: [] },
+  fileUploadUrl: UPLOAD_URL,
+  trailers: [],
+});
+
+const answer = (status, body) => ({ ok: status < 300, status, headers: new Headers(), text: async () => (typeof body === "string" ? body : JSON.stringify(body)), json: async () => body });
+
+/** A small Partner Center. `replies` overrides an answer by "METHOD url" (a function, called with the state). */
+function store({ app = {}, replies = {}, statuses = ["CommitStarted", "PreProcessing"] } = {}) {
+  const state = { calls: [], submission: null, app: { hasAdvancedListingPermission: true, lastPublishedApplicationSubmission: { id: "111" }, ...app } };
+  const normal = {
+    [`GET ${APP_URL}`]: () => answer(200, { ...state.app, ...(state.submission ? { pendingApplicationSubmission: { id: NEW_ID } } : {}) }),
+    [`POST ${APP_URL}/submissions`]: () => answer(201, (state.submission = cloneBody())),
+    [`PUT ${NEW_URL}`]: (body) => answer(200, (state.submission = { ...JSON.parse(body), trailers: JSON.parse(body).trailers.map((t) => ({ ...t, id: "77", videoFileId: "78" })) })),
+    [`GET ${NEW_URL}`]: () => answer(200, state.submission),
+    [`POST ${NEW_URL}/commit`]: () => answer(202, { status: "CommitStarted" }),
+    [`GET ${NEW_URL}/status`]: () => answer(200, { status: statuses.length > 1 ? statuses.shift() : statuses[0], statusDetails: { errors: [{ code: "MissingFiles", details: `see ${UPLOAD_URL}` }] } }),
+    [`DELETE ${NEW_URL}`]: () => ((state.submission = null), answer(204, "")),
+  };
+  const fetchFn = async (url, init) => {
+    if (url.includes("/oauth2/token")) return answer(200, { access_token: "tok" });
+    if (url.includes(".blob.core.windows.net")) {
+      state.calls.push("UPLOAD");
+      state.upload = { url, init };
+      return (replies.UPLOAD ?? (() => answer(201, "")))(state);
+    }
+    const name = `${init.method} ${url}`;
+    state.calls.push(name.replace(APP_URL, "app"));
+    return replies[name] ? replies[name](state, init.body) : normal[name](init.body);
+  };
+  return { state, fetchFn };
+}
+
+const count = (state, call) => state.calls.filter((c) => c === call).length;
+const CREATE = "POST app/submissions";
+const COMMIT = `POST app/submissions/${NEW_ID}/commit`;
+const DELETE = `DELETE app/submissions/${NEW_ID}`;
+
+/** Runs the tool against the fake store; whatever happens, no line and no error may hold the signature. */
+async function run(fake, { apply = false, env = ENV, thumbnail = THUMBNAIL, spec = specOf(VIDEO, thumbnail), files = [VIDEO, thumbnail], deps = {} } = {}) {
+  const lines = [];
+  const masked = [];
+  const zips = [];
+  const bucket = { get: async (key) => (key.endsWith(".mp4") ? files[0] : files[1]) };
+  const zip = (entries) => (zips.push(entries), Buffer.from("zip bytes"));
+  const all = { fetchFn: fake.fetchFn, bucket, zip, log: (l) => lines.push(l), mask: (s) => masked.push(s), sleep: async () => {}, spec, ...deps };
+  const error = await sendTrailer(env, { apply }, all).then(() => null, (e) => e);
+  const text = [...lines, error?.message ?? ""].join("\n");
+  assert.doesNotMatch(text, /SeCrEt|sig=[^[]/, "a signed URL reached the public log");
+  return { error, lines, text, masked, zips, state: fake.state };
+}
+
+test("a dry run puts the trailer in, checks it, never commits and deletes its submission", async () => {
+  const { error, text, zips, masked, state } = await run(store());
+  assert.equal(error, null);
+  assert.deepEqual(state.calls, ["GET app", CREATE, `PUT app/submissions/${NEW_ID}`, "UPLOAD", `GET app/submissions/${NEW_ID}`, DELETE, "GET app"]);
+  assert.equal(state.submission, null);
+  assert.deepEqual(Object.keys(zips[0]), [VIDEO_PATH, THUMBNAIL_PATH]);
+  assert.match(text, /trailers: none[\s\S]*trailers: 1[\s\S]*image types: Screenshot, PromotionalArt16x9/);
+  assert.match(text, /dry run: nothing was committed/);
+  assert.ok(masked.includes(UPLOAD_URL));
+});
+
+test("the upload is a block blob and a plus in the signature is sent as %2B", async () => {
+  const { state } = await run(store());
+  assert.equal(state.upload.url, UPLOAD_URL.replace("+", "%2B"));
+  assert.equal(state.upload.init.method, "PUT");
+  assert.equal(state.upload.init.headers["x-ms-blob-type"], "BlockBlob");
+});
+
+test("only trailers change in what is sent, and only the English listings get one", async () => {
+  let sent;
+  const fake = store();
+  const fetchFn = (url, init) => { if (init?.method === "PUT" && url === NEW_URL) sent = JSON.parse(init.body); return fake.fetchFn(url, init); };
+  await run({ ...fake, fetchFn });
+  assert.deepEqual(diffPaths({ ...cloneBody(), trailers: 0 }, { ...sent, trailers: 0 }), []);
+  assert.deepEqual(sent.trailers, [buildTrailer(cloneBody(), "Trailer title")]);
+  assert.deepEqual(Object.keys(sent.trailers[0].trailerAssets), ["en-us", "en-gb"]);
+});
+
+test("apply commits once and does not delete", async () => {
+  const { error, text, state } = await run(store(), { apply: true });
+  assert.equal(error, null);
+  assert.equal(count(state, COMMIT), 1);
+  assert.equal(count(state, DELETE), 0);
+  assert.match(text, /submission 222 is committed; status PreProcessing/);
+});
+
+test("a pending submission is refused and left alone", async () => {
+  const { error, state } = await run(store({ app: { pendingApplicationSubmission: { id: "999" } } }), { apply: true });
+  assert.match(error.message, /already pending \(id 999\)/);
+  assert.deepEqual(state.calls, ["GET app"]);
+});
+
+for (const value of [false, undefined, "true"]) {
+  test(`hasAdvancedListingPermission ${JSON.stringify(value)} is refused before anything is created`, async () => {
+    const { error, state } = await run(store({ app: { hasAdvancedListingPermission: value } }));
+    assert.match(error.message, /hasAdvancedListingPermission/);
+    assert.deepEqual(state.calls, ["GET app"]);
+  });
+}
+
+test("a file of the wrong size, content or picture size is refused before anything is created", async () => {
+  const small = png(1280, 720);
+  const cases = [
+    [{ files: [Buffer.from("a vide"), THUMBNAIL] }, /video has 6 bytes, expected 7/],
+    [{ files: [Buffer.from("b video"), THUMBNAIL] }, /video does not hash/],
+    [{ thumbnail: small }, /thumbnail is 1280x720/],
+    [{ thumbnail: Buffer.from("no picture") }, /not a PNG/],
+    [{ deps: { bucket: { get: async () => { throw new Error("NoSuchKey"); } } } }, /cannot read the video .*NoSuchKey/],
+  ];
+  for (const [options, message] of cases) {
+    const { error, state } = await run(store(), { apply: true, ...options });
+    assert.match(error.message, message);
+    assert.deepEqual(state.calls, ["GET app"]);
+  }
+});
+
+test("another app's id is refused before any call", async () => {
+  const { error, state } = await run(store(), { env: { ...ENV, STORE_APP_ID: "9OTHER" } });
+  assert.match(error.message, /refused/);
+  assert.deepEqual(state.calls, []);
+});
+
+test("a failure half way deletes the submission, also with apply", async () => {
+  const signed = `<Error>${UPLOAD_URL} sig=${SIGNATURE}</Error>`;
+  const cases = [
+    [{ replies: { [`PUT ${NEW_URL}`]: () => answer(400, `bad: ${signed}`) } }, {}, /HTTP 400/],
+    [{ replies: { UPLOAD: () => answer(403, signed) } }, {}, /ZIP upload failed: HTTP 403/],
+    [{ replies: { UPLOAD: () => { throw new Error(`cannot reach ${UPLOAD_URL}`); } } }, {}, /cannot reach/],
+    [{}, { deps: { zip: () => { throw new Error("zip is not installed"); } } }, /zip is not installed/],
+    [{ replies: { [`GET ${NEW_URL}`]: (state) => answer(200, { ...state.submission, trailers: [] }) } }, {}, /0 trailers, expected 1/],
+  ];
+  for (const [fakeOptions, options, message] of cases) {
+    const { error, state } = await run(store(fakeOptions), { apply: true, ...options });
+    assert.match(error.message, message);
+    assert.equal(count(state, COMMIT), 0);
+    assert.equal(count(state, DELETE), 1);
+    assert.equal(state.submission, null);
+  }
+});
+
+test("a submission without an English listing is deleted again", async () => {
+  const replies = { [`POST ${APP_URL}/submissions`]: (state) => answer(201, (state.submission = { ...cloneBody(), listings: { "sv-se": listing([]) } })) };
+  const { error, state } = await run(store({ replies }), { apply: true });
+  assert.match(error.message, /no English listing/);
+  assert.equal(count(state, DELETE), 1);
+});
+
+test("a change in any other field refuses the commit, names the path and deletes", async () => {
+  const replies = { [`GET ${NEW_URL}`]: (state) => answer(200, { ...state.submission, pricing: { priceId: "Tier2" } }) };
+  const { error, text, state } = await run(store({ replies }), { apply: true });
+  assert.match(error.message, /1 other field\(s\) changed/);
+  assert.match(text, /differs: pricing\.priceId/);
+  assert.doesNotMatch(text, /Tier2/);
+  assert.equal(count(state, COMMIT), 0);
+  assert.equal(count(state, DELETE), 1);
+});
+
+test("a failed commit prints its errors and deletes the submission", async () => {
+  const { error, text, state } = await run(store({ statuses: ["CommitStarted", "CommitFailed"] }), { apply: true });
+  assert.match(error.message, /the commit failed/);
+  assert.match(text, /errors: MissingFiles/);
+  assert.equal(count(state, DELETE), 1);
+});
+
+test("a commit in an unknown state is reported with id and status and never deleted", async () => {
+  const cases = [
+    [{ replies: { [`POST ${NEW_URL}/commit`]: () => { throw new Error("socket closed"); } }, statuses: ["PendingCommit"] }, /222: the commit request failed \(socket closed\).*status PendingCommit/],
+    [{ replies: { [`POST ${NEW_URL}/commit`]: () => answer(500, "oops") } }, /222.*HTTP 500/],
+    [{ replies: { [`POST ${NEW_URL}/commit`]: () => answer(409, "busy") }, statuses: ["CommitStarted"] }, /222.*status CommitStarted/],
+    [{ statuses: ["CommitStarted"] }, /222.*last status CommitStarted/],
+    [{ statuses: ["PreProcessingFailed"] }, /222 was committed and is now PreProcessingFailed/],
+  ];
+  for (const [options, message] of cases) {
+    const { error, state } = await run(store(options), { apply: true });
+    assert.match(error.message, message);
+    assert.equal(count(state, COMMIT), 1);
+    assert.equal(count(state, DELETE), 0);
+  }
+});
+
+test("a commit the API plainly refused is deleted", async () => {
+  const replies = { [`POST ${NEW_URL}/commit`]: () => answer(409, "cannot be committed") };
+  const { error, state } = await run(store({ replies, statuses: ["PendingCommit"] }), { apply: true });
+  assert.match(error.message, /HTTP 409/);
+  assert.equal(count(state, DELETE), 1);
+});
+
+test("a delete that does not work is tried again, then reported loudly with the id", async () => {
+  const { error, state } = await run(store({ replies: { [`DELETE ${NEW_URL}`]: () => answer(500, "no") } }));
+  assert.match(error.message, /^SUBMISSION 222 WAS NOT DELETED/);
+  assert.equal(count(state, DELETE), 3);
+});
+
+test("a create that failed but left a submission names it and deletes nothing", async () => {
+  const replies = { [`POST ${APP_URL}/submissions`]: (state) => ((state.submission = cloneBody()), answer(504, "x".repeat(900))) };
+  const { error, state } = await run(store({ replies }));
+  assert.match(scrub(error.message), /SUBMISSION 222 IS NOW PENDING/);
+  assert.equal(count(state, DELETE), 0);
+});
+
+test("a cancelled run still deletes its submission", async () => {
+  const controller = new AbortController();
+  const fake = store();
+  const fetchFn = async (url, init) => {
+    init.signal.throwIfAborted();
+    if (url.includes(".blob.")) controller.abort(new Error("the run was cancelled"));
+    return fake.fetchFn(url, init);
+  };
+  const { error, state } = await run({ ...fake, fetchFn }, { apply: true, deps: { cancel: controller.signal } });
+  assert.match(error.message, /cancelled/);
+  assert.equal(count(state, COMMIT), 0);
+  assert.equal(count(state, DELETE), 1);
+});
+
+test("stage checks both files before it uploads, never replaces, and uses keys outside sha256/", async () => {
+  const objects = new Map();
+  const puts = [];
+  const bucket = {
+    put: async (key, body, options) => { puts.push([key, options]); if (objects.has(key)) return "exists"; objects.set(key, body); return "created"; },
+    get: async (key) => objects.get(key),
+  };
+  const spec = specOf(VIDEO, THUMBNAIL);
+  await assert.rejects(stage(bucket, spec, { video: VIDEO, thumbnail: png(10, 10) }, () => {}), /does not hash/);
+  assert.equal(puts.length, 0);
+  const lines = [];
+  for (let i = 0; i < 2; i++) await stage(bucket, spec, { video: VIDEO, thumbnail: THUMBNAIL }, (l) => lines.push(l));
+  assert.deepEqual(puts.slice(0, 2), [[`marketing/trailer/${spec.video.sha256}.mp4`, { ifNoneMatch: "*" }], [`marketing/trailer/${spec.thumbnail.sha256}.png`, { ifNoneMatch: "*" }]]);
+  assert.match(lines[0], /^video: uploaded/);
+  assert.match(lines[2], /^video: already there/);
+});
+
+test("the committed description names a title and two files", () => {
+  const spec = readSpec();
+  assert.equal(spec.title, "Dino: Kids Books & Stories - trailer");
+  for (const file of [spec.video, spec.thumbnail]) {
+    assert.match(file.sha256, /^[0-9a-f]{64}$/);
+    assert.ok(Number.isInteger(file.size) && file.size > 0);
+  }
+});
+
+test("only an exact --apply commits; anything else unknown is refused", () => {
+  assert.deepEqual(parseArgs([]), { command: "send", apply: false });
+  assert.deepEqual(parseArgs(["--apply"]), { command: "send", apply: true });
+  assert.deepEqual(parseArgs(["stage", "--video", "v", "--thumbnail", "t"]), { command: "stage", video: "v", thumbnail: "t" });
+  for (const argv of [["--Apply"], ["--apply", "x"], ["stage"], ["stage", "--video", "v"]]) assert.throws(() => parseArgs(argv), /usage/);
+});
+
+test("the ZIP is made of both paths in a folder that is removed", () => {
+  let folder;
+  const run = (program, args, { cwd }) => {
+    folder = cwd;
+    assert.equal(program, "zip");
+    assert.deepEqual(args.slice(-2), [VIDEO_PATH, THUMBNAIL_PATH]);
+    for (const name of args.slice(-2)) assert.ok(existsSync(path.join(cwd, name)));
+    throw new Error("stop here");
+  };
+  assert.throws(() => zipFiles({ [VIDEO_PATH]: VIDEO, [THUMBNAIL_PATH]: THUMBNAIL }, run), /stop here/);
+  assert.equal(existsSync(folder), false);
+});

@@ -101,7 +101,7 @@ The footage came from Slice 434's VM run 13 (`dino-store-shots`), taken while ot
 
 ## Part C — the Microsoft Store trailer goes through the submission API
 
-**Touches, part C:** `tools/dino/partner-center-read.mjs`, `tools/dino/partner-center-read.test.mjs`, `tools/dino/partner-center-trailer.mjs` (new) and its test (new), `.github/workflows/partner-center-trailer.yml` (new), `.claude/store-writes.json`, `.github/scripts/store-writes-list.test.mjs`, `.claude/test-map.json`.
+**Touches, part C:** `tools/dino/partner-center-read.mjs`, `tools/dino/partner-center-read.test.mjs`, `tools/dino/partner-center-trailer.mjs` (new), its test (new) and `tools/dino/partner-center-trailer.json` (new), `.github/workflows/partner-center-trailer.yml` (new), `.claude/store-writes.json`, `.github/scripts/store-writes-list.test.mjs`, `.claude/test-map.json`.
 
 **Analytics:** none: a release tool, nothing a user of the app sees.
 
@@ -110,7 +110,7 @@ The footage came from Slice 434's VM run 13 (`dino-store-shots`), taken while ot
 **Why:** the Microsoft trailer was not sent because Partner Center asked for a sign-in. The Microsoft Store submission API carries `trailers` (files in the ZIP sent to `fileUploadUrl`; https://learn.microsoft.com/en-us/windows/uwp/monetize/manage-app-submissions), and CI already holds that API's credentials.
 
 - [x] C1. The read-only `partner-center-read` also prints `hasAdvancedListingPermission` and the live submission's trailers. Read them before C2; if the permission is false, stop there.
-- [ ] C2. A manual-only workflow and script for product 9N9VHRLCZXN5: clone the live submission, add or replace only the trailer and its thumbnail (every other field, package, price and listing as the clone gives it), upload the ZIP, commit only with an explicit apply input. The default is a dry run that commits nothing and leaves no pending submission. Refuses when a submission is pending. CI gets the video without making anything newly public. Both are Microsoft store writes in `.claude/store-writes.json`. Merging starts no app release.
+- [x] C2. A manual-only workflow and script for product 9N9VHRLCZXN5: clone the live submission, add or replace only the trailer and its thumbnail (every other field, package, price and listing as the clone gives it), upload the ZIP, commit only with an explicit apply input. The default is a dry run that commits nothing and leaves no pending submission. Refuses when a submission is pending. CI gets the video without making anything newly public. Both are Microsoft store writes in `.claude/store-writes.json`. Merging starts no app release.
 - [ ] C3. After the merge: the read-only run and the dry run. The apply is the main chat's to run (it holds the owner's go).
 
 C1: built on this PC (the cloud dispatch did not start on 2026-12-27: creating the cloud routine needed an approval). Review `D:/ReadTheStupidText-worktrees/reviews/s480c-c1-medium.md`: 0 important findings; 1 small, listed and not fixed (C1 ticked before its live read). The pull request also adds the one `# run-alone:` line to `.maestro/dino/ios-store-cancel-audio.yaml` (Slice 739 part D left it off and `queue.test.mjs` failed on `main`; the same line is in draft PR #2666).

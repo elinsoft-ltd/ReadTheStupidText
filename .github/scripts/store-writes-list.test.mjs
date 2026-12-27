@@ -32,6 +32,8 @@ const WRITES_BY_CALL = {
   '.github/scripts/testflight-upload.sh': 'uploads the ipa with altool through a variable command line',
   '.github/workflows/appstore-submit.yml': 'runs ios-review-cadence.mjs appstore',
   '.github/workflows/dino-book-store-products.yml': 'runs store-products.mjs --apply (in-app products, no-ask)',
+  '.github/workflows/partner-center-trailer.yml': 'runs partner-center-trailer.mjs, with --apply when asked',
+  'tools/dino/partner-center-trailer.mjs': 'commits a Microsoft Store submission through a template URL the pattern does not match',
   '.github/workflows/play-alpha-catch-up.yml': 'runs play-alpha-catch-up.mjs',
   '.github/workflows/play-submit.yml': 'runs play-upload.mjs',
   '.github/workflows/release-dino.yml': 'calls store-submit.yml, testflight-upload.sh and play-upload.mjs',
