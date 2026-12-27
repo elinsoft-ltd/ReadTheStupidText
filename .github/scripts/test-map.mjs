@@ -497,6 +497,9 @@ const sha1 = (text) => createHash('sha1').update(text).digest('hex');
 
 export function recordPath(root) {
   const abs = resolve(root);
+  // Slice 576 item 24: a primary checkout (its `.git` is a folder) sits beside other repos; its record goes to `<repo>-worktrees/reviews`, never `<parent>/reviews`.
+  const primary = (() => { try { return lstatSync(join(abs, '.git')).isDirectory(); } catch { return false; } })();
+  if (primary) return join(`${abs}-worktrees`, 'reviews', `${basename(abs)}-tests.json`);
   return join(dirname(abs), 'reviews', `${basename(abs)}-tests.json`);
 }
 
