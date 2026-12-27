@@ -15,6 +15,7 @@ public sealed class SideBySideAudio
     private CancellationTokenSource? _stop;
     private Task _task = Task.CompletedTask;
     private volatile bool _keepPart;
+    private int _unsettled;
 
     /// <param name="needsJudgement">True when the book's fetch runs under a slow-link watch: the audio then also waits for the watch's judgement.</param>
     public SideBySideAudio(bool needsJudgement)
@@ -30,6 +31,15 @@ public sealed class SideBySideAudio
 
     /// <summary>True when the audio was stopped because the book dropped: the audio's part file is then kept for a resume. Read by the pack store when the stop reaches it.</summary>
     public bool KeepPartOnStop => _keepPart;
+
+    /// <summary>True, once the audio task has ended, when the grown-up's Cancel stopped or prevented at least one wanted pack.</summary>
+    public bool CancelStoppedAudio { get; private set; }
+
+    /// <summary>How many packs this run wants beside the book; told before <see cref="Start"/>.</summary>
+    public void Wants(int packs) => _unsettled = packs;
+
+    /// <summary>A wanted pack ended on its own (installed, already there or failed): a Cancel from now on takes nothing of it away.</summary>
+    public void PackSettled() => Interlocked.Decrement(ref _unsettled);
 
     /// <summary>The server accepted the book's request: its first body bytes arrived.</summary>
     public void BookAccepted() => _accepted.TrySetResult();
@@ -55,10 +65,10 @@ public sealed class SideBySideAudio
     {
         _stop = CancellationTokenSource.CreateLinkedTokenSource(runCancel);
         CancellationToken token = _stop.Token;
-        _task = Task.Run(() => RunAsync(install, token), CancellationToken.None);
+        _task = Task.Run(() => RunAsync(install, token, runCancel), CancellationToken.None);
     }
 
-    private async Task RunAsync(Func<SideBySideAudio, CancellationToken, Task> install, CancellationToken token)
+    private async Task RunAsync(Func<SideBySideAudio, CancellationToken, Task> install, CancellationToken token, CancellationToken runCancel)
     {
         try
         {
@@ -73,6 +83,10 @@ public sealed class SideBySideAudio
         {
             // no-fallback: audio is optional and the app's install step reports its own failures; a failure here never fails the book
             System.Diagnostics.Debug.WriteLine($"Dino Reader side-by-side audio ended with {ex.GetType().Name}: {ex.Message}");
+        }
+        finally
+        {
+            CancelStoppedAudio = runCancel.IsCancellationRequested && Volatile.Read(ref _unsettled) > 0; // also when the Cancel came before the audio had started
         }
     }
 

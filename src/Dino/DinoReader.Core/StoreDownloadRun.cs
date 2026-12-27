@@ -136,6 +136,10 @@ public static class StoreDownloadRun
             if (steps.Side is { } side)
             {
                 await side.LandedAsync(); // Slice 739 C2: the audio has been downloading beside the book; it publishes now
+                if (side.CancelStoppedAudio)
+                {
+                    steps.OnAudioCancelled?.Invoke(); // the audio task swallows its cancel, so it is asked, not caught
+                }
             }
             else
             {

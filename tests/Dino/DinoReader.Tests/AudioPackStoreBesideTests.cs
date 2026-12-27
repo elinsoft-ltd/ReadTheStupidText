@@ -80,10 +80,66 @@ public sealed class AudioPackStoreBesideTests : IDisposable
         }
     }
 
-    private static Task<PackInstall> Beside(AudioPackStore store, string book, byte[] zip, Task<bool> onShelf, CancellationToken cancel, Func<bool>? keep = null) =>
-        store.InstallBesideAsync(book, "fa", Info(zip), null, cancel, onShelf, keep ?? (() => false));
+    private static Task<PackInstall> Beside(AudioPackStore store, string book, byte[] zip, Task<bool> onShelf, CancellationToken cancel, Func<bool>? keep = null, CancellationToken reader = default) =>
+        store.InstallBesideAsync(book, "fa", Info(zip), null, cancel, reader, onShelf, keep ?? (() => false));
 
     private static TaskCompletionSource<bool> Shelf() => new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    private static List<string> Counted(AudioPackStore store)
+    {
+        var details = new List<string>();
+        store.Outcome += (_, _, detail, _) => details.Add(detail);
+        return details;
+    }
+
+    [Fact]
+    public async Task BookDroppedAfterThePackStarted_CountsNoEndForThePack()
+    {
+        byte[] zip = Zip();
+        var fetcher = new GatedFetcher(zip);
+        AudioPackStore store = Store(fetcher);
+        List<string> details = Counted(store);
+        using var bookEnded = new CancellationTokenSource();
+
+        Task<PackInstall> install = Beside(store, BookA, zip, Shelf().Task, bookEnded.Token);
+        await fetcher.Started.Task.WaitAsync(HangGuard, TestContext.Current.CancellationToken);
+        await bookEnded.CancelAsync();
+
+        Assert.Equal(PackInstall.Cancelled, await install.WaitAsync(HangGuard, TestContext.Current.CancellationToken));
+        Assert.Equal([AudioPackUsage.PackStarted], details); // neither cancelled nor failed
+        Assert.False(store.FailedThisLaunch(BookA, "fa"));
+    }
+
+    [Fact]
+    public async Task BookThatNeverReachesTheShelf_CountsNoEndForItsDownloadedPack()
+    {
+        byte[] zip = Zip();
+        var fetcher = new GatedFetcher(zip) { Hold = false };
+        AudioPackStore store = Store(fetcher);
+        List<string> details = Counted(store);
+
+        Assert.Equal(PackInstall.Cancelled, await Beside(store, BookA, zip, Task.FromResult(false), CancellationToken.None).WaitAsync(HangGuard, TestContext.Current.CancellationToken));
+        Assert.Equal([AudioPackUsage.PackStarted], details);
+    }
+
+    [Theory]
+    [InlineData(true)] // while the zip downloads
+    [InlineData(false)] // downloaded, waiting for the book
+    public async Task ReadersCancel_CountsExactlyOneCancelled(bool whileDownloading)
+    {
+        byte[] zip = Zip();
+        var fetcher = new GatedFetcher(zip) { Hold = whileDownloading };
+        AudioPackStore store = Store(fetcher);
+        List<string> details = Counted(store);
+        using var reader = new CancellationTokenSource();
+
+        Task<PackInstall> install = Beside(store, BookA, zip, Shelf().Task, reader.Token, reader: reader.Token);
+        await fetcher.Started.Task.WaitAsync(HangGuard, TestContext.Current.CancellationToken);
+        await reader.CancelAsync();
+
+        Assert.Equal(PackInstall.Cancelled, await install.WaitAsync(HangGuard, TestContext.Current.CancellationToken));
+        Assert.Equal([AudioPackUsage.PackStarted, AudioPackUsage.PackCancelled], details);
+    }
 
     [Fact]
     public async Task Pack_DownloadsAtOnce_ButPublishesOnlyWhenTheBookIsOnTheShelf()
@@ -198,6 +254,7 @@ public sealed class AudioPackStoreBesideTests : IDisposable
         byte[] zip = Zip();
         var fetcher = new GatedFetcher(zip);
         AudioPackStore store = Store(fetcher);
+        List<string> details = Counted(store);
 
         Task<PackInstall> install = Beside(store, BookA, zip, Task.FromResult(true), CancellationToken.None);
         await fetcher.Started.Task.WaitAsync(HangGuard, TestContext.Current.CancellationToken);
@@ -205,6 +262,7 @@ public sealed class AudioPackStoreBesideTests : IDisposable
         fetcher.Release.SetResult();
 
         Assert.Equal(PackInstall.Cancelled, await install.WaitAsync(HangGuard, TestContext.Current.CancellationToken));
+        Assert.Equal([AudioPackUsage.PackStarted], details); // the reader cancelled nothing
         Assert.Null(store.InstalledVersion(BookA, "fa"));
         Assert.False(File.Exists(PartOf(BookA)));
     }
@@ -215,6 +273,7 @@ public sealed class AudioPackStoreBesideTests : IDisposable
         byte[] zip = Zip();
         var fetcher = new GatedFetcher(zip);
         AudioPackStore store = Store(fetcher);
+        List<string> details = Counted(store);
 
         Task<PackInstall> install = Beside(store, BookA, zip, Task.FromResult(true), CancellationToken.None);
         await fetcher.Started.Task.WaitAsync(HangGuard, TestContext.Current.CancellationToken);
@@ -222,6 +281,7 @@ public sealed class AudioPackStoreBesideTests : IDisposable
         fetcher.Release.SetResult();
 
         Assert.Equal(PackInstall.Cancelled, await install.WaitAsync(HangGuard, TestContext.Current.CancellationToken));
+        Assert.Equal([AudioPackUsage.PackStarted], details);
         Assert.Null(store.InstalledVersion(BookA, "fa"));
     }
 

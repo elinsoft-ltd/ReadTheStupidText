@@ -32,6 +32,11 @@ public class SideBySideAudioTests
         public Exception? FetchFails;
         public Exception? AudioFails;
         public bool AcceptBeforeFetchWaits = true;
+        public int WantedPacks = 1;
+        public Task? AudioStillGoing; // the pack is still on its way after the book landed
+        public readonly TaskCompletionSource Landed = Signal(); // the audio saw the book's landing answer
+        public Action? PackSettled; // runs once the pack ended on its own
+        public readonly DownloadRunState RunState = new();
         public readonly object Lock = new();
 
         public Rig(bool needsJudgement = false) => Side = new SideBySideAudio(needsJudgement);
@@ -47,7 +52,12 @@ public class SideBySideAudioTests
         public StoreDownloadSteps Steps() => new()
         {
             IsInstalled = () => Task.FromResult(false),
-            Prepare = () => Task.CompletedTask,
+            Prepare = () =>
+            {
+                Side.Wants(WantedPacks);
+                return Task.CompletedTask;
+            },
+            OnAudioCancelled = RunState.MarkAudioCancelled,
             Fetch = async () =>
             {
                 if (AcceptBeforeFetchWaits)
@@ -98,6 +108,19 @@ public class SideBySideAudioTests
                 }
 
                 Note(onShelf ? "publish" : "not-published");
+                if (!onShelf)
+                {
+                    await Task.Delay(Timeout.InfiniteTimeSpan, stop); // an abandoned run always stops the audio next; without this wait the answer can win the race against the stop
+                }
+
+                Landed.TrySetResult();
+                if (AudioStillGoing is not null)
+                {
+                    await AudioStillGoing.WaitAsync(stop);
+                }
+
+                side.PackSettled();
+                PackSettled?.Invoke();
             }
             catch (OperationCanceledException)
             {
@@ -116,6 +139,54 @@ public class SideBySideAudioTests
         }
 
         public Task<DownloadOutcome> RunAsync(CancellationToken cancel) => StoreDownloadRun.RunAsync(Steps(), cancel);
+    }
+
+    [Fact]
+    public async Task CancelAfterEveryPackEnded_LeavesTheRunDone()
+    {
+        using var cancel = new CancellationTokenSource();
+        var rig = new Rig { PackSettled = cancel.Cancel };
+        Task<DownloadOutcome> run = rig.RunAsync(cancel.Token);
+        rig.FetchGo.SetResult();
+        rig.ImportGo.SetResult();
+
+        DownloadOutcome outcome = await run;
+
+        Assert.True(cancel.IsCancellationRequested);
+        Assert.Equal(DownloadEndedOutcome.Done, rig.RunState.EndedAs(outcome));
+    }
+
+    [Fact]
+    public async Task CancelBeforeTheAudioStarted_MarksTheLandedRunsAudioCancelled()
+    {
+        using var cancel = new CancellationTokenSource();
+        var rig = new Rig { AcceptBeforeFetchWaits = false };
+        Task<DownloadOutcome> run = rig.RunAsync(cancel.Token);
+        await Settle();
+
+        await cancel.CancelAsync(); // too late for the book (its bytes are whole), before the audio asked for anything
+        rig.FetchGo.SetResult();
+        rig.ImportGo.SetResult();
+        DownloadOutcome outcome = await run;
+
+        Assert.DoesNotContain("audio-start", rig.Events);
+        Assert.Equal(DownloadEndedOutcome.AudioCancelled, rig.RunState.EndedAs(outcome));
+    }
+
+    [Theory]
+    [InlineData(1, DownloadEndedOutcome.AudioCancelled)]
+    [InlineData(0, DownloadEndedOutcome.Done)] // nothing wanted: there was no audio to cancel
+    public async Task CancelWhileThePackIsOnItsWay_MarksTheAudioCancelled_OnlyWhenOneWasWanted(int wanted, DownloadEndedOutcome ended)
+    {
+        using var cancel = new CancellationTokenSource();
+        var rig = new Rig { WantedPacks = wanted, AudioStillGoing = Signal().Task };
+        Task<DownloadOutcome> run = rig.RunAsync(cancel.Token);
+        rig.FetchGo.SetResult();
+        rig.ImportGo.SetResult();
+        await rig.Landed.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        await cancel.CancelAsync();
+
+        Assert.Equal(ended, rig.RunState.EndedAs(await run));
     }
 
     [Fact]

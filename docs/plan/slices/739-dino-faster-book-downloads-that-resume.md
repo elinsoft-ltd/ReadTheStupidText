@@ -137,7 +137,7 @@ Sizes (dino-content `files.json`): standard pictures about 2 to 5 MB a book, aud
 
 ### Part C: more than one connection (only if the numbers say so)
 
-**Touches, part C:** `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (over 20 lines), `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (under 20 lines), `src/Dino/DinoReader.App/BookUpdater.cs` (under 20 lines), `src/Dino/DinoReader.App/CLAUDE.md` (under 20 lines), `src/Dino/DinoReader.Core/StoreDownloadRun.cs` (over 20 lines), `src/Dino/DinoReader.Core/DownloadCancel.cs` (under 20 lines), `src/Dino/DinoReader.Core/SideBySideAudio.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/FirstBookSwitch.cs` (under 20 lines), `src/Dino/DinoReader.Core/FirstBookQuickRun.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/*.cs` (over 20 lines), `.claude/test-map.json` (under 20 lines), `tests/Shared/Shared.Tests/AsyncGuardBaseline.txt` (under 20 lines), `tests/Shared/Shared.Tests/FallbackGuardBaseline.txt` (under 20 lines)
+**Touches, part C:** `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (over 20 lines), `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (under 20 lines), `src/Dino/DinoReader.App/BookUpdater.cs` (under 20 lines), `src/Dino/DinoReader.App/CLAUDE.md` (under 20 lines), `src/Dino/DinoReader.Core/StoreDownloadRun.cs` (over 20 lines), `src/Dino/DinoReader.Core/DownloadCancel.cs` (under 20 lines), `src/Dino/DinoReader.Core/SideBySideAudio.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/FirstBookSwitch.cs` (under 20 lines), `src/Dino/DinoReader.Core/FirstBookQuickRun.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/*.cs` (over 20 lines), `.claude/test-map.json` (under 20 lines), `tests/Shared/Shared.Tests/AsyncGuardBaseline.txt` (under 20 lines), `tests/Shared/Shared.Tests/FallbackGuardBaseline.txt` (under 20 lines), `docs/analytics/events.md` (under 20 lines), `.maestro/dino/ios-store-cancel-audio.yaml` (under 20 lines), `.maestro/dino/ios-store-cancel-download.yaml` (under 20 lines), `.maestro/dino/ios-store-cancel-purchase-wait.yaml` (under 20 lines)
 
 - [x] C1. After part A, compare one connection with the book and its audio side by side, and with one file in 2 and 4 ranges: on normal Wi-Fi, on a slow link, and on a link with long delay and lost packets. Write the times here.
   - Measured 2026-12-27 on the free book "X Marks the Treasure!" (book 3.45 MB, English audio 2.42 MB). Median seconds, "book ready / both on disk":
@@ -160,14 +160,15 @@ Sizes (dino-content `files.json`): standard pictures about 2 to 5 MB a book, aud
 #### From review (part C, batch 1)
 
 - Review 1 (high, 335de9ac): 2 important, both fixed with a test each. #1 a stop while a pack waited for the download gate deleted an earlier kept part (the gate is now taken before the part is registered). #2 a switch to the quick package started the audio beside it on the slow link (the audio now waits until the quick package is whole; a slow verdict that does not drop the download still releases it).
+- Review 1, findings #5 and #6, fixed after the review because C2 keeps the analytics events' meaning: `audio_pack_download` `cancelled` is reported only for the grown-up's own Cancel (a book that failed, dropped or was removed reports no end for the pack), and `store_download_ended` `audio_cancelled` is marked exactly when that Cancel stopped or prevented a wanted pack of a book that landed, also before the audio had started (decided in `SideBySideAudio`, mutation-checked). The three `ios-store-cancel-*` flows got their `# run-alone:` marker.
 
 #### Small review findings (not fixed, part C)
 
 - `AudioPackStore.InstallHoldingGatesAsync` holds `_gate` while it queues on `_downloadGate`, so a full install of another pack can delay a publish, a delete or a remove by one download (no deadlock).
 - `SideBySideAudio` judgement is one-shot per run but the watch is made per attempt: a failed attempt that ran 3 s or more (a slow purchase-lag 403) can release the audio early during the retry.
-- `StoreClient.InstallPacksBesideAsync` marks the audio cancelled from a late read of the run's token: missed when the cancel came before the audio started, and set when every pack had already published.
-- `AudioPackStore.Stopped` and the abandon path report `PackCancelled` for a stop the grown-up did not cause (book failed or dropped, book deleted).
 - `SummedProgress.ResetBook` is swallowed by the new guard while the audio has bytes: the bar sits still for a moment, then goes back once.
+- `AudioPackStore.BesideGatedAsync` registers the part only after the gate wait, so a kept part that is already too old or out of date can be cleaned up in that wait (one that can continue never is): not fixed, small (reviews/s739c-medium.md #1)
+- `AudioPackStore.BesideGatedAsync` takes the download gate one line before the `try` that releases it; nothing can throw there today: not fixed, small (reviews/s739c-medium.md #2)
 
 #### Not yet verified (part C)
 

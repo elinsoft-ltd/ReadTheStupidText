@@ -632,13 +632,14 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		var steps = new StoreDownloadSteps
 		{
 			Side = side,
-			InstallSide = (beside, stop) => InstallPacksBesideAsync(item, wanted, summed!, beside, stop, cancel, runState, userStarted),
+			InstallSide = (beside, stop) => InstallPacksBesideAsync(item, wanted, summed!, beside, stop, cancel, userStarted),
 			IsInstalled = async () => (await InstalledIdsAsync()).Contains(item.Id),
 			Prepare = () => StoreDownloadStages.TimeAsync(StoreDownloadStage.PurchaseCheck, async () =>
 			{
 				await SettlePurchasesAsync(cancel);
 				wanted = WantedPacks(item, packLanguages ?? StoryLanguages.Current().All); // Slice 459: the first book asks for its main-language pack only; the rest follow in the background queue
 				summed = new SummedProgress(gated, wanted.Sum(w => w.Pack.Bytes ?? 0));
+				side.Wants(wanted.Count);
 				summed.WhenBookStarts(side.BookAccepted); // the server accepted the book's own request: only now may the audio start, so a fresh purchase's 403 lag never reaches it
 			}, stageSink),
 			// The summed progress is the only reporter: the book fetch's own 0..1 would jump the bar between the book-only and the combined fraction.
@@ -709,31 +710,28 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	}
 
 	// Slice 739 C2: the audio beside the book, one pack after another on the stop token (the grown-up's Cancel or the book's end). A pack publishes only once the book is on the shelf (side.OnShelf); a failed pack is only its own
-	// result: the book is never failed or delayed by it. A Cancel (the run's own token) that stopped any pack marks the run's audio as cancelled.
-	private async Task InstallPacksBesideAsync(StoreItem item, IReadOnlyList<(string Language, AudioPackInfo Pack)> wanted, SummedProgress summed, SideBySideAudio side, CancellationToken stop, CancellationToken runCancel, DownloadRunState runState, bool userStarted)
+	// result: the book is never failed or delayed by it. Each pack that ends on its own is settled, so the side run knows whether the Cancel (the run's own token) stopped or prevented any.
+	private async Task InstallPacksBesideAsync(StoreItem item, IReadOnlyList<(string Language, AudioPackInfo Pack)> wanted, SummedProgress summed, SideBySideAudio side, CancellationToken stop, CancellationToken runCancel, bool userStarted)
 	{
 		foreach ((string language, AudioPackInfo pack) in wanted)
 		{
-			PackInstall result = await InstallOnePackBesideAsync(item.Id, language, pack, summed, side, stop, userStarted);
+			PackInstall result = await InstallOnePackBesideAsync(item.Id, language, pack, summed, side, stop, runCancel, userStarted);
 			summed.PackEnded();
 			if (result == PackInstall.Cancelled)
 			{
 				break; // the same stop ends every pack
 			}
-		}
 
-		if (wanted.Count > 0 && runCancel.IsCancellationRequested)
-		{
-			runState.MarkAudioCancelled();
+			side.PackSettled();
 		}
 	}
 
-	private async Task<PackInstall> InstallOnePackBesideAsync(string bookId, string language, AudioPackInfo pack, SummedProgress summed, SideBySideAudio side, CancellationToken stop, bool userStarted)
+	private async Task<PackInstall> InstallOnePackBesideAsync(string bookId, string language, AudioPackInfo pack, SummedProgress summed, SideBySideAudio side, CancellationToken stop, CancellationToken runCancel, bool userStarted)
 	{
 		try
 		{
 			await SettlePurchasesAsync(stop);
-			return await packs.InstallBesideAsync(bookId, language, pack, new SyncProgress<long>(summed.Pack), stop, side.OnShelf, () => side.KeepPartOnStop, counted: userStarted ? CountOnly : null, resumeCounted: userStarted ? resumeOutcome => usage?.RecordStoreDownloadResume(ResumeFile.Audio, resumeOutcome) : null);
+			return await packs.InstallBesideAsync(bookId, language, pack, new SyncProgress<long>(summed.Pack), stop, runCancel, side.OnShelf, () => side.KeepPartOnStop, counted: userStarted ? CountOnly : null, resumeCounted: userStarted ? resumeOutcome => usage?.RecordStoreDownloadResume(ResumeFile.Audio, resumeOutcome) : null);
 		}
 		catch (OperationCanceledException) when (stop.IsCancellationRequested)
 		{

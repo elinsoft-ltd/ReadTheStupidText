@@ -860,8 +860,9 @@ public sealed partial class AudioPackStore
 	/// Slice 739 C2: installs a pack beside the book it belongs to. The zip downloads at once, under its own one-at-a-time download gate; it is then published (unpacked and swapped in, under the install gate) only after
 	/// <paramref name="bookOnShelf"/> says the book is on the shelf. No gate is held while it waits for that, so another book's audio is never blocked by it. A false answer or a cancel publishes nothing: the part is
 	/// deleted, or kept for a resume when it is unfinished and <paramref name="keepPartOnStop"/> says the book only dropped. A book deleted or a pack removed while the zip downloaded is never given the pack back.
+	/// <paramref name="cancel"/> stops the install for any reason; only <paramref name="readerCancel"/>, the grown-up's own Cancel, is counted as a cancelled download.
 	/// </summary>
-	public async Task<PackInstall> InstallBesideAsync(string bookId, string language, AudioPackInfo pack, IProgress<long>? bytes, CancellationToken cancel, Task<bool> bookOnShelf, Func<bool> keepPartOnStop, IAudioPackFetcher? fetcher = null, Func<PremadeAudio, bool>? fits = null, Action<StoreDownloadStage, TimeSpan>? counted = null, Action<ResumeOutcome>? resumeCounted = null)
+	public async Task<PackInstall> InstallBesideAsync(string bookId, string language, AudioPackInfo pack, IProgress<long>? bytes, CancellationToken cancel, CancellationToken readerCancel, Task<bool> bookOnShelf, Func<bool> keepPartOnStop, IAudioPackFetcher? fetcher = null, Func<PremadeAudio, bool>? fits = null, Action<StoreDownloadStage, TimeSpan>? counted = null, Action<ResumeOutcome>? resumeCounted = null)
 	{
 		if (Refused(bookId, language, pack) is { } refused)
 		{
@@ -883,7 +884,7 @@ public sealed partial class AudioPackStore
 		{
 			using PacksOnTheirWay.Trip trip = _onTheirWay.Begin(Key(bookId, language));
 			var arriving = new SyncProgress<long>(count => { trip.Percent = PackRepairLog.PercentOfBytes(count, pack.Bytes); bytes?.Report(count); });
-			return await BesideGatedAsync(bookId, language, pack, arriving, cancel, bookOnShelf, keepPartOnStop, fetcher ?? _fetcher, fits, counted, resumeCounted);
+			return await BesideGatedAsync(bookId, language, pack, arriving, cancel, readerCancel, bookOnShelf, keepPartOnStop, fetcher ?? _fetcher, fits, counted, resumeCounted);
 		}
 		finally
 		{
@@ -891,7 +892,7 @@ public sealed partial class AudioPackStore
 		}
 	}
 
-	private async Task<PackInstall> BesideGatedAsync(string bookId, string language, AudioPackInfo pack, IProgress<long> bytes, CancellationToken cancel, Task<bool> bookOnShelf, Func<bool> keepPartOnStop, IAudioPackFetcher fetcher, Func<PremadeAudio, bool>? fits, Action<StoreDownloadStage, TimeSpan>? counted, Action<ResumeOutcome>? resumeCounted)
+	private async Task<PackInstall> BesideGatedAsync(string bookId, string language, AudioPackInfo pack, IProgress<long> bytes, CancellationToken cancel, CancellationToken readerCancel, Task<bool> bookOnShelf, Func<bool> keepPartOnStop, IAudioPackFetcher fetcher, Func<PremadeAudio, bool>? fits, Action<StoreDownloadStage, TimeSpan>? counted, Action<ResumeOutcome>? resumeCounted)
 	{
 		string label = $"pack {bookId}/{language} v{pack.Version}";
 		string part = Path.Combine(_partFolder, PartFiles.PackPart(bookId, language, pack.Version));
@@ -927,12 +928,12 @@ public sealed partial class AudioPackStore
 			}
 
 			downloaded = true;
-			return await PublishHalfAsync(label, bookId, language, pack, part, tmp, cancel, bookOnShelf, generation, fits, counted);
+			return await PublishHalfAsync(label, bookId, language, pack, part, tmp, cancel, readerCancel, bookOnShelf, generation, fits, counted);
 		}
 		catch (Exception ex)
 		{
 			// no-fallback: FailureResult logs it and reports the pack's own usage event (PackCancelled, PackFailed); audio never fails the book
-			PackInstall result = FailureResult(ex, label, bookId, language, pack, cancel, ref keepPart);
+			PackInstall result = FailureResult(ex, label, bookId, language, pack, cancel, readerCancel, ref keepPart);
 			keepPart |= result == PackInstall.Cancelled && !downloaded && keepPartOnStop(); // the book dropped: an unfinished zip waits for the next try
 			return result;
 		}
@@ -956,11 +957,11 @@ public sealed partial class AudioPackStore
 	}
 
 	// The wait for the book, then the publish under the install gate, which checks again that nothing was deleted or removed meanwhile.
-	private async Task<PackInstall> PublishHalfAsync(string label, string bookId, string language, AudioPackInfo pack, string part, string tmp, CancellationToken cancel, Task<bool> bookOnShelf, (int Book, int Pack) generation, Func<PremadeAudio, bool>? fits, Action<StoreDownloadStage, TimeSpan>? counted)
+	private async Task<PackInstall> PublishHalfAsync(string label, string bookId, string language, AudioPackInfo pack, string part, string tmp, CancellationToken cancel, CancellationToken readerCancel, Task<bool> bookOnShelf, (int Book, int Pack) generation, Func<PremadeAudio, bool>? fits, Action<StoreDownloadStage, TimeSpan>? counted)
 	{
 		if (!await bookOnShelf.WaitAsync(cancel))
 		{
-			return Stopped(label, bookId, language, pack, "the book is not on the shelf");
+			return Stopped(label, bookId, language, pack, readerCancel, "the book is not on the shelf");
 		}
 
 		await _gate.WaitAsync(cancel);
@@ -969,7 +970,7 @@ public sealed partial class AudioPackStore
 			EnsureCleaned();
 			if (GenerationsOf(bookId, language) != generation)
 			{
-				return Stopped(label, bookId, language, pack, "the book or the pack was removed while it downloaded");
+				return Stopped(label, bookId, language, pack, readerCancel, "the book or the pack was removed while it downloaded");
 			}
 
 			return InstalledVersion(bookId, language) == pack.Version ? PackInstall.AlreadyInstalled : UnpackAndPublish(label, bookId, language, pack, part, tmp, false, fits, counted);
@@ -980,9 +981,16 @@ public sealed partial class AudioPackStore
 		}
 	}
 
-	private PackInstall Stopped(string label, string bookId, string language, AudioPackInfo pack, string why)
+	// A pack stopped before it was published. Only the grown-up's Cancel is a cancelled download; a book that failed, dropped or was removed reports nothing, neither cancelled nor failed (failed feeds the retry count and pack_failed).
+	private PackInstall Stopped(string label, string bookId, string language, AudioPackInfo pack, CancellationToken readerCancel, string why)
 	{
-		_log($"{label}: not published, {why}");
+		if (!readerCancel.IsCancellationRequested)
+		{
+			_log($"{label}: not published, {why}");
+			return PackInstall.Cancelled;
+		}
+
+		_log($"{label}: cancelled, nothing kept");
 		Report(bookId, language, AudioPackUsage.PackCancelled, pack.Version);
 		return PackInstall.Cancelled;
 	}
@@ -1137,7 +1145,7 @@ public sealed partial class AudioPackStore
 		catch (Exception ex)
 		{
 			// no-fallback: FailureResult logs it and reports the pack's own usage event (PackCancelled, PackFailed); audio never fails the book
-			return FailureResult(ex, label, bookId, language, pack, cancel, ref keepPart);
+			return FailureResult(ex, label, bookId, language, pack, cancel, cancel, ref keepPart); // here the only stop is the grown-up's Cancel
 		}
 		finally
 		{
@@ -1193,14 +1201,12 @@ public sealed partial class AudioPackStore
 		return PackInstall.Installed;
 	}
 
-	// What an install that threw is: the caller's own cancel, a pack the store does not have, or a failure (a drop or stall keeps the part for a resume).
-	private PackInstall FailureResult(Exception ex, string label, string bookId, string language, AudioPackInfo pack, CancellationToken cancel, ref bool keepPart)
+	// What an install that threw is: a stop (the grown-up's Cancel, or a book whose download ended first), a pack the store does not have, or a failure (a drop or stall keeps the part for a resume).
+	private PackInstall FailureResult(Exception ex, string label, string bookId, string language, AudioPackInfo pack, CancellationToken cancel, CancellationToken readerCancel, ref bool keepPart)
 	{
 		if (ex is OperationCanceledException && cancel.IsCancellationRequested)
 		{
-			_log($"{label}: cancelled, nothing kept");
-			Report(bookId, language, AudioPackUsage.PackCancelled, pack.Version);
-			return PackInstall.Cancelled;
+			return Stopped(label, bookId, language, pack, readerCancel, "the book's download ended first");
 		}
 
 		if (ex is AudioPackNotFoundException)
