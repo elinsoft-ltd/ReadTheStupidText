@@ -16,7 +16,7 @@ permissions:
 
 concurrency:
   group: doc-budget-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false # pull requests only: a push no longer cancels the running run; cancel-superseded.yml does it when the push changed what it tests (ClaudeSkills Slice 601 item 5)
 
 jobs:
   budget:

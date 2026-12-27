@@ -75,6 +75,18 @@ test("fields a count did not carry are left out, not sent as -1 or empty", () =>
   for (const key of ["session", "seq", "sinceLaunch", "count", "deviceCount", "seconds", "detail"]) assert.equal(key in JSON.parse(JSON.stringify(document)), false, key);
 });
 
+test("installCampaign and install_source reach Ninjalog checked, and a count without the field has none (Slice 756)", async () => {
+  const h = harness();
+  const install = { ...event, name: "install_source", book: "none", source: "none", language: "und", detail: "gclid=secret", installCampaign: "gclid=secret" };
+  await handleEvents(post({ device, events: [event, { ...event, installCampaign: "tiktok-parents-en-2701" }, install] }), h.env, on, h.tee);
+  await Promise.all(h.deferred);
+  const [without, campaign, odd] = documentsOf(h.posts[0]);
+  assert.equal("installCampaign" in without, false);
+  assert.equal(campaign.installCampaign, "tiktok-parents-en-2701");
+  assert.deepEqual([odd.name, odd.detail, odd.installCampaign], ["install_source", "other", "other"]);
+  assert.equal(h.posts.some((sent) => sent.init.body.includes("secret")), false);
+});
+
 test("the beta route posts nothing and writes only the beta dataset", async () => {
   const h = harness();
   const response = await handleEvents(post({ channel: "beta", events: [event] }, BETA_EVENTS_PATH), h.env, on, h.tee);

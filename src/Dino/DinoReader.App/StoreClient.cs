@@ -15,8 +15,11 @@ public enum StoreLoadStatus
 	Offline,
 }
 
-/// <summary>The listing; <see cref="Error"/> (Slice 357) says what the server answered when the list could not be had (offline is <see cref="HttpErrorKind.Offline"/>), null when it was not an HTTP failure.</summary>
-public sealed record StoreListing(StoreLoadStatus Status, IReadOnlyList<StoreItem> Items, HttpError? Error = null);
+/// <summary>The listing; <see cref="Error"/> (Slice 357) says what the server answered when the list could not be had (offline is <see cref="HttpErrorKind.Offline"/>), null when it was not an HTTP failure. <see cref="Failure"/> (Slice 754 E1) is what its count says about it.</summary>
+public sealed record StoreListing(StoreLoadStatus Status, IReadOnlyList<StoreItem> Items, HttpError? Error = null, StoreListFailure? Failure = null);
+
+/// <summary>Slice 754 E1: why a list could not be had, for its one <c>store:*</c> count.</summary>
+public sealed record StoreListFailure(string Reason, StoreCallFacts Facts);
 
 /// <summary>Slice 596: one first download of the background queue: how <see cref="DownloadPlan"/> says it is fetched, who hears the run's judgement, and who hears which size reached the shelf.</summary>
 public sealed record FirstFetch(FirstDownload Plan, Action<LinkSpeed> Judged, Action<PictureSize> Landed);
@@ -130,7 +133,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 			IReadOnlyDictionary<string, StoreItem>? items = new FileInfo(path).Length > KnownListing.MaxSavedBytes ? null : KnownListing.ParseSaved(File.ReadAllText(path));
 			if (items is null)
 			{
-				Fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed); // an unusable saved listing is dropped: no saved listing until the next good read
+				Fallbacks.ReportStore(FallbackArea.Store, FallbackReason.StoreFailed, SavedListFailed); // an unusable saved listing is dropped: no saved listing until the next good read
 				DeleteSavedListing(path);
 			}
 
@@ -139,10 +142,36 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		catch (Exception ex)
 		{
 			Debug.WriteLine($"Dino Reader could not read the saved store listing: {ex.Message}");
-			Fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed);
+			Fallbacks.ReportStore(FallbackArea.Store, FallbackReason.StoreFailed, SavedListFailed);
 			return none;
 		}
 	}
+
+	/// <summary>
+	/// Slice 754 B1: the last good list saved on the phone, in its saved order and through the same filters as a live one (<see cref="KnownListing.ParseSaved"/>), for the shop to show while the server does not answer; null when none is saved.
+	/// For showing only: Buy still asks the store. Read from the file each time, so it is the newest save, also one of this launch.
+	/// </summary>
+	public async Task<StoreListing?> SavedListAsync()
+	{
+#if DEBUG
+		if (HideListing)
+		{
+			return null; // the pack-repair hook's no-listing mode: as on a first launch
+		}
+#endif
+#if DINO_TEST_BOOKS
+		if (Testing.TestStore.IsListing)
+		{
+			return _testListing; // the test store saves nothing on the phone: its saved list is the last one it answered with in this run
+		}
+#endif
+		IReadOnlyDictionary<string, StoreItem> saved = await Task.Run(LoadSavedListing);
+		return saved.Count == 0 ? null : new StoreListing(StoreLoadStatus.Ok, [.. saved.Values]);
+	}
+
+#if DINO_TEST_BOOKS
+	private StoreListing? _testListing;
+#endif
 
 	private static void DeleteSavedListing(string path)
 	{
@@ -169,7 +198,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		catch (Exception ex)
 		{
 			Debug.WriteLine($"Dino Reader could not save the store listing: {ex.Message}");
-			Fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed); // this launch has the listing in memory; only the next offline launch loses it
+			Fallbacks.ReportStore(FallbackArea.Store, FallbackReason.StoreFailed, SavedListFailed); // this launch has the listing in memory; only the next offline launch loses it
 			DeleteSavedListing(temp);
 		}
 	});
@@ -273,6 +302,46 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 			}
 		};
 		sales.ConfigChanged += (_, _) => _ = BackgroundWork.Run(FallbackArea.Store, SwitchWait.SwitchArrivedAsync, FallbackReason.StoreFailed);
+		sales.Purchases.BoughtBookListed += OnBoughtBookListed;
+	}
+
+	// Slice 754 part D: a book the store sold and listed only later. The shop, while it shows, fetches it on its own row (with the ring); else it is fetched here, quietly, with every chosen story language like any Get.
+	private volatile Func<StoreItem, bool>? _arrivals;
+
+	/// <summary>The shop on screen takes the bought books the store lists late (it answers true for one it fetches itself).</summary>
+	public void TakeArrivals(Func<StoreItem, bool> taker) => _arrivals = taker;
+
+	/// <summary>The page goes away; a newer page's taker is left alone.</summary>
+	public void ReleaseArrivals(Func<StoreItem, bool> taker)
+	{
+		if (_arrivals == taker)
+		{
+			_arrivals = null;
+		}
+	}
+
+	private void OnBoughtBookListed(object? sender, StoreItem item)
+	{
+		if (_arrivals?.Invoke(item) != true)
+		{
+			_ = BackgroundWork.Run(FallbackArea.Store, () => GetArrivedBookAsync(item), FallbackReason.StoreFailed);
+		}
+	}
+
+	/// <summary>Fetches a bought book the store listed late, with no page, through the one queue (Slice 596): the shelf shows its dark cover, and a failure keeps the cover's Try again there and the Get in the shop.</summary>
+	public async Task GetArrivedBookAsync(StoreItem item)
+	{
+		if ((await InstalledIdsAsync()).Contains(item.Id) || Background.ArrivalOf(item.Id) is { State: not QueuedBookState.Failed })
+		{
+			return; // on the shelf, or already on its way
+		}
+
+		DownloadOutcome outcome = await Background.AddFromStoreAsync(item, new Progress<double>(), waiting: null, CancellationToken.None, userStarted: false);
+		PurchaseTrace.Line($"bought book fetched after the store listed it: book={item.Id} outcome={outcome}"); // the Debug-visible branch marker
+		if (outcome == DownloadOutcome.Done)
+		{
+			usage?.RecordStoreDownload(item, ageFilterSet: false, authorFilterSet: false);
+		}
 	}
 
 	private void AskSwitchAgain() => _ = BackgroundWork.Run(FallbackArea.Store, SwitchWait.AskAgainAsync, FallbackReason.StoreFailed);
@@ -294,8 +363,11 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	/// <summary>Slice 647a: the app came to the front; a price read that failed in a way worth asking again runs now.</summary>
 	public void RetryPrices() => sales.Purchases.RetryPrices();
 
-	// Check8 #5/#6, check2 #8: the settle wait, the purchase read and the refusal body all use the one gate (BookSales.SwitchKnownOn); off or unknown behaves exactly as before the switch work.
+	// Check8 #5/#6, check2 #8: the settle wait and the purchase read use the one gate (BookSales.SwitchKnownOn); off or unknown behaves exactly as before the switch work.
 	private bool SwitchKnownOn => sales.SwitchKnownOn;
+
+	// Slice 754 B3: a file request carries its proof while the settings are unknown, so its 402/403 are read as a refusal too (a purchase just made is then retried). Known and off reads them as before.
+	private bool RefusalCodes => sales.EnabledForOffer;
 
 	/// <summary>
 	/// Slice 346 (check7 #4): waits, only while the switch is on, for the purchase read a listing left running in the background, so a download, update or audio pack that follows the listing already holds its proof
@@ -320,9 +392,27 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	private void ReportSettleTimeout() =>
 		Fallbacks.Report(FallbackArea.Store, FallbackReason.StoreSettleTimeout); // Slice 460: the store's purchase read did not finish in time (a slow store, not an unreachable one): the files are asked for without waiting longer
 
-	/// <summary>The readable stories the server lists, or <see cref="StoreLoadStatus.Offline"/> when it cannot be reached.</summary>
+	/// <summary>The readable stories the server lists, or <see cref="StoreLoadStatus.Offline"/> when it cannot be reached (counted as one store failure).</summary>
 	public async Task<StoreListing> ListAsync(CancellationToken cancel)
 	{
+		StoreListing listing = await AskListAsync(cancel);
+		ReportListFailure(listing, null);
+		return listing;
+	}
+
+	/// <summary>Slice 754 E: counts why <paramref name="listing"/> could not be had; nothing when it could. <paramref name="tryNo"/> is which try of one load it was.</summary>
+	public void ReportListFailure(StoreListing listing, int? tryNo)
+	{
+		if (listing.Failure is { } failure)
+		{
+			Fallbacks.ReportStore(FallbackArea.Store, failure.Reason, failure.Facts with { Try = tryNo });
+		}
+	}
+
+	/// <summary>One ask for the list that counts no failure itself: <see cref="StoreListing.Failure"/> holds it, for a caller that asks several times and counts one (<see cref="StoreListRun{TList}"/>).</summary>
+	public async Task<StoreListing> AskListAsync(CancellationToken cancel)
+	{
+		long asked = Stopwatch.GetTimestamp();
 		sales.RefreshConfigInBackground(); // never awaited: the listing uses the last known switch (default off) and this only fills it in for the next read
 #if DINO_TEST_BOOKS
 		if (Testing.TestStore.IsListing)
@@ -330,7 +420,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 			StoreListing fixture = await Testing.TestStore.ListAsync(cancel); // Slice 261: the Debug test store (a scripted flow's fixture list), switched on by the test-store hook
 			if (fixture.Status == StoreLoadStatus.Offline)
 			{
-				ReportFallback(new HttpRequestException(System.Net.Http.HttpRequestError.ConnectionError, "test-store offline")); // Slice 460: the fixture's "offline" fails like a dropped connection, so its row is reported as on a real offline device
+				return fixture with { Failure = FailureOf(new HttpRequestException(System.Net.Http.HttpRequestError.ConnectionError, "test-store offline"), StoreCallSite.BookList, asked) }; // Slice 460: the fixture's "offline" fails like a dropped connection, so its row is reported as on a real offline device
 			}
 			foreach (StoreItem item in fixture.Items)
 			{
@@ -340,6 +430,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 			if (fixture.Status == StoreLoadStatus.Ok)
 			{
 				_liveListingRead = true;
+				_testListing = fixture; // Slice 754 B4: what SavedListAsync gives while the test store is offline
 				await ReadPurchasesAsync(fixture.Items, cancel); // Slice 346: the fake store of the fake-purchases hook answers here
 			}
 
@@ -356,7 +447,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 			IReadOnlyList<StoreItem> parsed = ParseListing(json, out int skipped, out int languagesCut);
 			if (skipped > 0 || languagesCut > 0)
 			{
-				Fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed); // Slice 275: the listing lost books the server sent (malformed entries); Slice 717 B1: or languages past a limit; the rest is shown
+				Fallbacks.ReportStore(FallbackArea.Store, FallbackReason.StoreFailed, new StoreCallFacts(StoreCallSource.OurServer, StoreCallSite.BookList, (int)response.Message.StatusCode, ElapsedMs: MillisecondsSince(asked), Network: UsageCounter.NetworkKind())); // Slice 275: the listing lost books the server sent (malformed entries); Slice 717 B1: or languages past a limit; the rest is shown
 			}
 
 			IReadOnlyList<StoreItem> readable = StoreCatalog.Readable(parsed);
@@ -376,13 +467,11 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		}
 		catch (Exception ex) when (IsNetworkFailure(ex) && !cancel.IsCancellationRequested)
 		{
-			// no-fallback: ReportFallback below reports it
+			// no-fallback: the listing carries the failure and ReportListFailure counts it, once per load
 			Debug.WriteLine($"Dino Reader could not load the free stories ({StoreCauses.Of(ex)}): {ex.Message}");
-			ReportFallback(ex);
-
 			HttpErrorKind? kind = StoreListError.KindOf(ex); // Slice 453: a listing body that does not parse is a server answer, not "no connection"; a JsonException from a local purchase or saved-listing read is not
 			Debug.WriteLine($"Dino Reader store list error kind: {kind?.ToString() ?? "none"}"); // Slice 357: which text the page shows
-			return new StoreListing(StoreLoadStatus.Offline, [], kind is { } k ? new HttpError(k, null) : null);
+			return new StoreListing(StoreLoadStatus.Offline, [], kind is { } k ? new HttpError(k, null) : null, FailureOf(ex, StoreCallSite.BookList, asked));
 		}
 	}
 
@@ -406,6 +495,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 			return path;
 		}
 
+		long asked = Stopwatch.GetTimestamp();
 		try
 		{
 			string fetched = await FetchCoverAsync(item.CoverUrl, path, cancel);
@@ -415,7 +505,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		catch (Exception ex) when ((IsNetworkFailure(ex) || ex is StoreStorageException) && !cancel.IsCancellationRequested)
 		{
 			Debug.WriteLine($"Dino Reader could not fetch a store cover: {ex.Message}");
-			ReportFallback(ex);
+			ReportFallback(ex, StoreCallSite.Cover, asked);
 			return null;
 		}
 	}
@@ -437,6 +527,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 			return new InsidePicture(path, false);
 		}
 
+		long asked = Stopwatch.GetTimestamp();
 		try
 		{
 			return new InsidePicture(await FetchCoverAsync(item.InsideUrls[number - 1], path, cancel), false);
@@ -449,7 +540,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		catch (Exception ex) when ((IsNetworkFailure(ex) || ex is StoreStorageException) && !cancel.IsCancellationRequested)
 		{
 			Debug.WriteLine($"Dino Reader could not fetch an inside picture: {ex.Message}");
-			ReportFallback(ex);
+			ReportFallback(ex, StoreCallSite.InsidePicture, asked);
 			return new InsidePicture(null, false);
 		}
 	}
@@ -539,6 +630,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		_switchedToQuick.TryRemove(item.Id, out _); // review #6: a retry on a faster link is its own download, counted as what it is
 		IReadOnlyList<(string Language, AudioPackInfo Pack)> wanted = [];
 		SummedProgress? summed = null;
+		long asked = Stopwatch.GetTimestamp();
 		var gated = new PercentGate(progress); // Slice 739 A2: one gate per download, before the post to the main thread
 		var steps = new StoreDownloadSteps
 		{
@@ -554,7 +646,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 			Import = size => StoreDownloadStages.TimeAsync(StoreDownloadStage.BookImport, () => ImportQuickRecordedFirstAsync(item, PartFor(item, size), size), stageSink),
 			RecordImported = size =>
 			{
-				sales.RecordDownload(item); // Slice 384: what opened the book (free, bought, the subscription), so only a subscription-only book can lock when it ends
+				RecordUnlock(item); // Slice 384: what opened the book (free, bought, the subscription), so only a subscription-only book can lock when it ends
 
 				// A quick copy is recorded BEFORE its import, so a kill never leaves a quick copy recorded as standard; this line confirms it, and for a standard or high-res copy it is the record (a kill between the import and here leaves a high-res copy recorded as standard, which the next upgrade pass swaps once more: harmless).
 				RecordPictureSize(item.Id, item.Version, size);
@@ -563,7 +655,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 			InstallPacks = () => InstallPacksAsync(item, wanted, summed!, cancel, userStarted ? CountOnly : null, userStarted ? resumeOutcome => usage?.RecordStoreDownloadResume(ResumeFile.Audio, resumeOutcome) : null), // audio is optional: it never fails or rolls back the book
 			IsExpectedFailure = ex => IsNetworkFailure(ex) || ex is StoreStorageException or StoryPackageException or InvalidDataException or InvalidOperationException or UnauthorizedAccessException,
 			LogFailure = ex => Debug.WriteLine($"Dino Reader could not get the story {item.Id}: {ex}"),
-			ReportFailure = ReportFallback,
+			ReportFailure = ex => ReportFallback(ex, StoreCallSite.BookFile, asked),
 			RecordFailure = ex =>
 			{
 				keepParts = !cancel.IsCancellationRequested && ResumeRetry.IsDrop(ex, false);
@@ -721,7 +813,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		string part = PartFor(item, PictureSize.Quick);
 		try
 		{
-			await FetchPackageAsync(item.QuickDownloadUrl!, part, new Progress<double>(), cancel, (done, total) => summed.Book(done, total), refusalCodes: SwitchKnownOn, resume: ResumeOf(item));
+			await FetchPackageAsync(item.QuickDownloadUrl!, part, new Progress<double>(), cancel, (done, total) => summed.Book(done, total), refusalCodes: RefusalCodes, resume: ResumeOf(item));
 			_switchedToQuick[item.Id] = true; // check pass 1, rule 3 (#7): only a quick fetch that succeeded counts the wait as getting_quick_file
 			return PictureSize.Quick;
 		}
@@ -768,7 +860,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 			}
 		}
 
-		await FetchPackageAsync(item.DownloadUrl, PartFor(item, size), new Progress<double>(), cancel, book, refusalCodes: SwitchKnownOn, resume: ResumeOf(item));
+		await FetchPackageAsync(item.DownloadUrl, PartFor(item, size), new Progress<double>(), cancel, book, refusalCodes: RefusalCodes, resume: ResumeOf(item));
 		return size;
 	}
 
@@ -781,14 +873,14 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		string part = PartFor(item, PictureSize.High);
 		if (pictureSize is null)
 		{
-			await FetchPackageAsync(item.HdDownloadUrl!, part, new Progress<double>(), cancel, book, refusalCodes: SwitchKnownOn, resume: ResumeOf(item));
+			await FetchPackageAsync(item.HdDownloadUrl!, part, new Progress<double>(), cancel, book, refusalCodes: RefusalCodes, resume: ResumeOf(item));
 			return true;
 		}
 
 		using var meteredStop = pictureSize.WatchConnection(PictureSizeChoice.ShouldStopHighRes, cancel); // only a limited link stops it: a roam or a blip with no connection is left to the stall timeout
 		try
 		{
-			await FetchPackageAsync(item.HdDownloadUrl!, part, new Progress<double>(), meteredStop.Token, book, refusalCodes: SwitchKnownOn, resume: ResumeOf(item));
+			await FetchPackageAsync(item.HdDownloadUrl!, part, new Progress<double>(), meteredStop.Token, book, refusalCodes: RefusalCodes, resume: ResumeOf(item));
 			return true;
 		}
 		catch (OperationCanceledException) when (meteredStop.StoppedByConnection && !cancel.IsCancellationRequested)
@@ -809,10 +901,11 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	public async Task<PackageFetch> FetchPackageFileAsync(string downloadUrl, CancellationToken cancel, Action<double>? fraction = null)
 	{
 		string part = Path.Combine(FileSystem.CacheDirectory, DownloadFolder, $"update-{Guid.NewGuid():N}{PartExtension}");
+		long asked = Stopwatch.GetTimestamp();
 		try
 		{
 			await SettlePurchasesAsync(cancel);
-			await FetchPackageAsync(downloadUrl, part, new Progress<double>(), cancel, (done, total) => fraction?.Invoke(total is > 0 ? (double)done / total.Value : 0), refusalCodes: SwitchKnownOn);
+			await FetchPackageAsync(downloadUrl, part, new Progress<double>(), cancel, (done, total) => fraction?.Invoke(total is > 0 ? (double)done / total.Value : 0), refusalCodes: RefusalCodes);
 			return new PackageFetch(part, false);
 		}
 		catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound && !cancel.IsCancellationRequested)
@@ -827,7 +920,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 			// Slice 346 (check7 #7): only the store's own "this purchase is not valid" skips this book for good (the copy on the shelf stays). Anything else (no proof yet, a purchase the store has not synced,
 			// an unreadable code, "cannot verify" when the store or the Worker's keys are down) is not permanent: the run stops and the next scheduled check tries again.
 			Debug.WriteLine($"Dino Reader: the store did not hand out an update ({(int?)ex.StatusCode}, definitive={ex.IsDefinitive}): {downloadUrl}");
-			ReportFallback(ex); // a refusal (400/402/403) is the store answering (Slice 346 E2: its own reasons); a 5xx never reaches here: it is a plain HttpRequestException, caught by the generic network catch below, whose ReportFallback gives store_http_5xx (Slice 460)
+			ReportFallback(ex, StoreCallSite.BookUpdate, asked); // a refusal (400/402/403) is the store answering (Slice 346 E2: its own reasons); a 5xx never reaches here: it is a plain HttpRequestException, caught by the generic network catch below, whose ReportFallback gives store_http_5xx (Slice 460)
 			TryDelete(part);
 			return new PackageFetch(null, ex.IsDefinitive, Refused: ex.StatusCode is System.Net.HttpStatusCode.PaymentRequired or System.Net.HttpStatusCode.Forbidden);
 		}
@@ -835,14 +928,14 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		{
 			// The switch is off or unknown (check8 #5/#6): exactly what this did before Slice 346's switch work: skipped quietly, never marked permanent.
 			Debug.WriteLine($"Dino Reader: the store did not hand out an update ({(int?)ex.StatusCode}): {downloadUrl}");
-			Fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed); // not a refusal the store worded (Slice 346 E2 reasons are only for StoreRefusedException), so the same status is reported the same way on every path
+			Fallbacks.ReportStore(FallbackArea.Store, FallbackReason.StoreFailed, FactsOf(ex, StoreCallSite.BookUpdate, asked)); // not a refusal the store worded (Slice 346 E2 reasons are only for StoreRefusedException), so the same status is reported the same way on every path
 			TryDelete(part);
 			return new PackageFetch(null, false, Refused: true);
 		}
 		catch (Exception ex) when ((IsNetworkFailure(ex) || ex is StoreStorageException) && !cancel.IsCancellationRequested)
 		{
 			Debug.WriteLine($"Dino Reader could not fetch a book update: {ex.Message}");
-			ReportFallback(ex);
+			ReportFallback(ex, StoreCallSite.BookUpdate, asked);
 			TryDelete(part);
 			return new PackageFetch(null, false);
 		}
@@ -1192,13 +1285,13 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	/// <summary>Makes <paramref name="client"/> the source of purchase proofs for every store request (called once at start-up, so the static pack fetcher can send them too).</summary>
 	public static void InstallProofSource(StoreClient client) => _proofFor = client.ProofHeaderFor;
 
-	// Only the files of a book that the last listing says is sold: /api/stories/<id>/download|audio|listen.
-	private string? ProofHeaderFor(Uri uri)
-	{
-		string[] parts = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
-		bool isFile = parts.Length >= 4 && parts[3] is "download" or "audio" or "listen";
-		return isFile && _listed.TryGetValue(parts[2], out StoreItem? item) ? sales.ProofHeader(item) : null;
-	}
+	// Only the files of a book that the known listing says is sold. Slice 754 B: the listing is also the saved one (a row the shop shows while the list cannot load), and unknown settings count as sold.
+	private string? ProofHeaderFor(Uri uri) =>
+		StoreFileProof.HeaderFor(uri, ListedItem, sales.ConfigKnown, sales.Enabled, sales.Purchases.Snapshot.Proofs, sales.Purchases.StoreName);
+
+	// Slice 754 B3: a download no longer waits for the settings, so while they are unknown the record counts the book as sold; "free" would be kept for good on a book the subscription opened.
+	private void RecordUnlock(StoreItem item) =>
+		sales.Purchases.Subscription.RecordUnlock(item.Id, BookAccess.UnlockAtDownload(sales.EnabledForOffer, item, sales.Purchases.Snapshot.Owned));
 
 	/// <summary>
 	/// The books a background job (update check, shelf audio) may ask the store for (Slice 346): not sold, or owned. A sold book that is not owned, such as a copy kept from before the sale, is left out, so no
@@ -1294,8 +1387,22 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 
 	// Slice 273 part C: the store could not be reached, so the shelf shows what it had (one row per session; the sink never throws). Slice 460: a network failure carries its cause (timeout, no network, DNS, TLS, HTTP 5xx or 4xx);
 	// a full disk, a bad package or a malformed listing means the store answered, so it is store_failed ("other", Slice 275). store_unreachable is no longer sent by this path; old builds and rows still use it.
-	private void ReportFallback(Exception ex) =>
-		Fallbacks.Report(FallbackArea.Store, StoreListingRules.ReportReason(IsWorkerRefusal(ex), IsPurchaseNotValid(ex), IsUnreachable(ex), StoreCauses.Of(ex)));
+	private void ReportFallback(Exception ex, string site, long asked) =>
+		Fallbacks.ReportStore(FallbackArea.Store, ReasonOf(ex), FactsOf(ex, site, asked));
+
+	private static string ReasonOf(Exception ex) => StoreListingRules.ReportReason(IsWorkerRefusal(ex), IsPurchaseNotValid(ex), IsUnreachable(ex), StoreCauses.Of(ex));
+
+	// Slice 754 E1: which side failed, for what, with the status the server gave and how long it took. A phone that could not write the file is the app's own failure, not the server's.
+	// The network is read now, while the call is failing: the list is counted when its retry run ends, and the phone may be online again by then.
+	private static StoreCallFacts FactsOf(Exception ex, string site, long asked) => new(
+		ex is StoreStorageException or UnauthorizedAccessException ? StoreCallSource.App : StoreCallSource.OurServer,
+		site, (int?)(ex as HttpRequestException)?.StatusCode, ElapsedMs: MillisecondsSince(asked), Network: UsageCounter.NetworkKind());
+
+	private static StoreListFailure FailureOf(Exception ex, string site, long asked) => new(ReasonOf(ex), FactsOf(ex, site, asked));
+
+	private static int MillisecondsSince(long asked) => StoreCallFacts.Milliseconds(Stopwatch.GetElapsedTime(asked));
+
+	private static readonly StoreCallFacts SavedListFailed = new(StoreCallSource.App, StoreCallSite.SavedList);
 
 	// Slice 346 review #6: only the statuses the Worker answers as a refusal (400, 402, 403) are refusals; any other status on a StoreRefusedException is classed like every other failure.
 	private static bool IsWorkerRefusal(Exception ex) =>

@@ -24,7 +24,10 @@
  *   --match <glob> (repeatable, with --decide) matches the files against these globs instead of the workflow's own `on.pull_request.paths` (a job whose list is narrower than its workflow's).
  *   --output <name> (with --decide) writes `<name>=true|false` instead of `build=`: one `changed` job can decide for several jobs of one workflow, each from its own pass.
  *
- * Environment: GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_RUN_ID, PR_NUMBER, PR_HEAD_SHA, BASE_REF (default origin/main),
+ * ClaudeSkills Slice 601 item 5: a run newer than this one (a higher run_number than GITHUB_RUN_NUMBER) is not looked at, and a run cancelled with no job at all (a pending run a newer push replaced;
+ * `cancel-in-progress` is false for pull requests) says nothing. A cancelled run with jobs still counts against the job, as before.
+ *
+ * Environment: GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_RUN_NUMBER, PR_NUMBER, PR_HEAD_SHA, BASE_REF (default origin/main),
  * GITHUB_API_URL (default https://api.github.com).
  */
 import { spawnSync } from 'node:child_process';
@@ -48,10 +51,15 @@ export function jobVerdict(jobs, name) {
     return verdicts.every((v) => v === PASSED) ? PASSED : null;
 }
 
-/** Pure: of `runs` (newest first by run_number), those of this pull request, never the current run. */
-export function runsOfPullRequest(runs, prNumber, currentRunId) {
+/**
+ * Pure: of `runs` (newest first by run_number), those of this pull request, never the current run and, when `currentRunNumber` is given,
+ * never a newer one (a later push's run says nothing about what this run must test; ClaudeSkills Slice 601 item 5).
+ */
+export function runsOfPullRequest(runs, prNumber, currentRunId, currentRunNumber = null) {
+    const number = Number(currentRunNumber);
+    const newer = (run) => currentRunNumber !== null && currentRunNumber !== undefined && currentRunNumber !== '' && Number.isFinite(number) && run.run_number > number;
     return runs
-        .filter((run) => String(run.id) !== String(currentRunId) && (run.pull_requests ?? []).some((pr) => pr.number === Number(prNumber)))
+        .filter((run) => String(run.id) !== String(currentRunId) && !newer(run) && (run.pull_requests ?? []).some((pr) => pr.number === Number(prNumber)))
         .sort((a, b) => b.run_number - a.run_number)
         .slice(0, RUN_LIMIT);
 }
@@ -73,12 +81,19 @@ const CALM_RUNS = [...CALM_JOBS, 'neutral']; // test-map.mjs: CALM_RUNS
 const COMPLETED = 'completed';
 
 /**
+ * Pure: a run that was cancelled before any job of it existed (a pending run a newer push replaced under `cancel-in-progress: false`) never tested anything, so it says nothing
+ * about any job. A cancelled run with even one job still counts against, as before (ClaudeSkills Slice 601 item 5).
+ */
+export const neverStarted = (run, jobs) => run.status === COMPLETED && run.conclusion === 'cancelled' && jobs.length === 0;
+
+/**
  * Pure (--guard-lists): true when this run says something against the job, so the search for an older pass ends. Same rule as `runVerdict` / `skippedInBadRun` in test-map.mjs
  * (the merge check): a run not completed, a job (or a leg) that ended in anything but success or skipped, a skipped job in a run that did not end well, or no such job in a run that did not end well.
  * Any conclusion not known counts against the job.
  */
 export function speaksAgainst(run, jobs, name) {
     if (run.status !== COMPLETED) return true;
+    if (neverStarted(run, jobs)) return false;
     const legs = jobs.filter((job) => job.name === name || job.name.startsWith(`${name} (`));
     if (legs.length === 0) return !CALM_JOBS.includes(run.conclusion);
     if (!legs.every((job) => CALM_JOBS.includes(job.conclusion))) return true;
@@ -146,9 +161,9 @@ export function handResolvedFiles(git, merge, first, second) {
  * Every file resolved by hand in a merge between `base` and `head` (before and after any pass). Throws on a merge with three parents,
  * a second parent that is not on `base`, or any git error: the caller prints `*`.
  */
-export function handResolvedSince(git, base, head) {
+export function handResolvedSince(git, base, head, from = base) {
     const files = new Set();
-    for (const line of git(['rev-list', '--merges', '--parents', `${base}..${head}`]).split('\n').filter(Boolean)) {
+    for (const line of git(['rev-list', '--merges', '--parents', `${from}..${head}`]).split('\n').filter(Boolean)) {
         const [merge, first, second, third] = line.split(' ');
         if (third || !second) throw new Error(`merge ${merge.slice(0, 7)} does not have exactly two parents`);
         const onBase = git.run(['merge-base', '--is-ancestor', second, base]).status;
@@ -220,7 +235,7 @@ export async function filesSincePass({ workflow, job, env, git, guard = false, a
         const file = workflow.split('/').pop();
         const runs = (await apiGet(`repos/${repo}/actions/workflows/${file}/runs?event=pull_request&per_page=100`)).workflow_runs;
         const jobsOf = async (run) => (await apiGet(`repos/${repo}/actions/runs/${run.id}/jobs?filter=latest&per_page=100`)).jobs;
-        const found = await findPassedRun(runsOfPullRequest(runs, env.PR_NUMBER, env.GITHUB_RUN_ID), jobsOf, job, guard);
+        const found = await findPassedRun(runsOfPullRequest(runs, env.PR_NUMBER, env.GITHUB_RUN_ID, env.GITHUB_RUN_NUMBER ?? null), jobsOf, job, guard);
         if (!found) return { files: [EVERYTHING], reason: `no earlier run of this pull request passed ${job} (or the newest one failed${guard ? ', was cancelled or is still running' : ''})` };
         git(['cat-file', '-e', `${found.sha}^{commit}`]);
         if (guard && listChanged(git, found.sha, env.PR_HEAD_SHA, workflow.replace(/^\.\//, ''))) {

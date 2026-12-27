@@ -11,12 +11,13 @@ namespace DinoReader;
 /// <summary>
 /// Step 4 of the first run, "Read Pip's line" (Slice 701 part B, board i8_O5): the grown-up may read one line of the bundled page and sees that the voice stays on this device.
 /// Record, Stop and the step is over; Skip and a refused microphone go on too. The try is one file in the cache, never part of a book, and is deleted when the step ends (<see cref="OnboardingRoute.VoiceDoneAsync"/>) and before the page is ever shown again.
-/// Android and iOS ask for the microphone on the first press; Windows asks by itself when the recorder opens the device.
+/// On Windows and an open foldable the picture is on the left and all the rest on the right (Slice 701 part E). Android and iOS ask for the microphone on the first press; Windows asks by itself when the recorder opens the device.
 /// </summary>
 internal sealed class OnboardingVoicePage : OnboardingSamplePage
 {
 	private const string TryName = "onboarding-try.m4a";
 	private const double Gap = 12;
+	private const double PairedGap = 10;
 	private const double CardCorner = 16;
 	private const double LineSize = 18;
 	private const double LineWideSize = 20;
@@ -45,6 +46,8 @@ internal sealed class OnboardingVoicePage : OnboardingSamplePage
 	private readonly Button _skip;
 	private readonly Label _privacy;
 	private readonly IconView _lock;
+	private readonly VerticalStackLayout _recordBlock = new();
+	private readonly Grid _foot = new() { FlowDirection = FlowDirection.LeftToRight };
 	private RecorderState _state = RecorderState.Idle;
 	private bool _left;
 
@@ -62,42 +65,55 @@ internal sealed class OnboardingVoicePage : OnboardingSamplePage
 		_privacy = new Label { Text = OnboardingText.StaysTitle(), TextColor = Color.FromArgb(PrivacyInk), FontFamily = DinoFonts.Ui, VerticalOptions = LayoutOptions.Center };
 		_record.Clicked += (_, _) => PressRecord(); // no-tap-count: PressRecord counts Record or Stop through UiUsage.CountThenRun
 		_wait = new WaitController(_waitOverlay);
-		Content = new Grid { Children = { Build(new OnboardingPicture(picturePath), BuildFoot(), OnboardingStep.Voice), _waitOverlay } };
+		Content = new Grid { Children = { Build(new OnboardingPicture(picturePath), BuildFoot(), OnboardingStep.Voice, footFills: true), _waitOverlay } };
 		ShowState(RecorderState.Idle);
 	}
 
-	private VerticalStackLayout BuildFoot()
+	// The line's card, the record button with the privacy line under it, and Skip: beside the button in one column (i8_O5), under everything on a paired page (win_O5, duo_O5).
+	private Grid BuildFoot()
 	{
 		var card = new Border { StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = CardCorner }, BackgroundColor = Colors.White, Padding = new Thickness(14, 12), Content = _line };
 		// The words take the rest of the row and are centred with the lock before them; a long language wraps instead of running off a small phone.
 		var privacy = new FlexLayout { Direction = Microsoft.Maui.Layouts.FlexDirection.Row, JustifyContent = Microsoft.Maui.Layouts.FlexJustify.Center, AlignItems = Microsoft.Maui.Layouts.FlexAlignItems.Center, Children = { _lock, _privacy } };
 		_privacy.Padding = new Thickness(6, 0); // padding, never a margin: a FlexLayout counts an item's margin twice
 		FlexLayout.SetShrink(_lock, 0);
-		return new VerticalStackLayout { Spacing = Gap, Children = { card, BuildButtons(), privacy } };
+		_recordBlock.Children.Add(new Grid { HorizontalOptions = LayoutOptions.Center, Children = { _face, _record } });
+		_recordBlock.Children.Add(privacy);
+		_foot.Children.Add(card);
+		_foot.Children.Add(_recordBlock); // added before Skip: Windows gives the page's first focus to the first button added; the rows place them
+		_foot.Children.Add(_skip);
+		Grid.SetRow(_recordBlock, 1);
+		return _foot;
 	}
 
-	private Grid BuildButtons()
+	private void PlaceFoot(bool paired, PairedSizes sizes, double record)
 	{
-		var record = new Grid { HorizontalOptions = LayoutOptions.Center, Children = { _face, _record } };
-		_skip.HorizontalOptions = LayoutOptions.Start;
-		_skip.VerticalOptions = LayoutOptions.Center;
-		var row = new Grid { ColumnDefinitions = [new(GridLength.Star), new(GridLength.Auto), new(GridLength.Star)], ColumnSpacing = 8, FlowDirection = FlowDirection.LeftToRight };
-		row.Add(record, 1); // added before Skip: Windows gives the page's first focus to the first button added; the columns place them
-		row.Add(_skip, 0);
-		return row;
+		_foot.RowDefinitions = paired
+			? [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto)]
+			: [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)];
+		_foot.RowSpacing = paired ? PairedGap : Gap;
+		_recordBlock.Spacing = paired ? sizes.RecordGap : Gap;
+		_recordBlock.VerticalOptions = paired ? LayoutOptions.Center : LayoutOptions.Start;
+		OnboardingText.SizeSkip(_skip, wide: !paired && record > RecordSize, ownRow: paired);
+		Grid.SetRow(_skip, paired ? 2 : 1);
+		_skip.HorizontalOptions = paired ? LayoutOptions.Fill : LayoutOptions.Start;
+		_skip.VerticalOptions = LayoutOptions.Start;
+		_skip.Margin = new Thickness(0, paired ? 0 : (record - _skip.HeightRequest) / 2, 0, 0); // level with the middle of the record button beside it
 	}
 
 	protected override void Place(OnboardingShape shape)
 	{
 		bool wide = shape.Mode == OnboardingMode.Centred;
-		double size = wide ? RecordWideSize : RecordSize;
+		PairedSizes sizes = OnboardingLayout.PairedSizesOf(shape);
+		double size = shape.Paired ? sizes.Record : wide ? RecordWideSize : RecordSize;
 		_line.FontSize = wide ? LineWideSize : LineSize;
 		_face.WidthRequest = _face.HeightRequest = _record.WidthRequest = _record.HeightRequest = size;
 		_face.StrokeShape = new RoundRectangle { CornerRadius = size / 2 };
 		_record.CornerRadius = (int)(size / 2);
-		_mic.Size = wide ? MicWideSize : MicSize;
+		_mic.Size = shape.Paired ? sizes.Mic : wide ? MicWideSize : MicSize;
 		_lock.Size = _privacy.FontSize = wide ? PrivacyWideSize : PrivacySize;
-		OnboardingText.SizeSkip(_skip, wide);
+		_privacy.Text = OnboardingText.StaysTitle(); // a fold that is reported after the page was built makes the device a phone
+		PlaceFoot(shape.Paired, sizes, size);
 	}
 
 	protected override void OnAppearing()

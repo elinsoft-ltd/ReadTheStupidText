@@ -1,0 +1,156 @@
+# Slice 754 part C: the store tells the prices and never says what the account owns, and this shopper HAS a sign of an earlier purchase (a kept record of a plan that ended). Buy then waits for the answer with Cancel, because the account may own the book already:
+# Cancel frees the page and sells nothing; a second press ends in "Couldn't reach the store. Try again." with Try again, and no sheet ever opens.
+# The Debug pretend store does it: fake-subscription state=expired leaves the kept record of an ended plan, then fake-purchases ownership=silent makes each read of the account end after 15 s without an answer (as AndroidPurchases when its query runs into its limit) and makes the app forget what the earlier read said.
+# Against the old code (before part C): no check stood before the sheet, so "Checking your purchases" never shows and the flow stops there; the press opens the pretend sheet at once and sells the book, which the expect-no-log lines catch too.
+# Not shown here: the other signs (an owned or waiting book, a redeemed code; BookAccess's unit tests hold them) and anything about the real Play sheet. The gate is not tapped: the enter-grown-up hook stands in for it.
+# Twin: ios-store-ownership-silent-earlier-plan.yaml. With no sign: store-ownership-silent.yaml.
+# expect-log: HOOK test-store ok ok
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK fake-subscription ok expired
+# expect-log: HOOK fake-purchases ok on paid=1 owned=0 failprices=0 unpriced=0 ownership=silent
+# expect-log: [Purchases] fake ownership read starts
+# expect-log: [Purchases] fake ownership read ends
+# expect-log: [StoreBuy] unreachable dialog row=Buy
+# expect-no-log: [Purchases] fake sheet open
+# expect-no-log: [Purchases] buy product=
+appId: uk.sirous.dinoreader.dbg
+name: A store that never says what the account owns makes a shopper with an earlier plan wait, with Cancel, and then says so
+onFlowComplete:
+  - launchApp:
+      stopApp: false
+      arguments:
+        cmd: fake-purchases
+        mode: "off"
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs, own books); fine here: the flow uses the Debug test store and the pretend store only, and sets the one sign of an earlier purchase itself.
+    clearState: true
+    arguments:
+      cmd: test-store
+      mode: ok
+- extendedWaitUntil:
+    visible:
+      id: FirstRunLanguage
+    timeout: 60000
+# First a store that answers, so the ended plan is read and its record kept.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fake-purchases
+      mode: "on"
+      paid: "gingerbread-man"
+      price: "$0.99"
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fake-subscription
+      state: expired
+      days: "-10"
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: enter-grown-up
+      tab: store
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 30000
+# Then the same store goes silent about the account; leaving the Store tab and coming back lists it again.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fake-purchases
+      mode: "on"
+      paid: "gingerbread-man"
+      price: "$0.99"
+      ownership: "silent"
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: enter-grown-up
+      tab: settings
+- extendedWaitUntil:
+    notVisible:
+      id: StoreHome
+    timeout: 30000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: enter-grown-up
+      tab: store
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 30000
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Gingerbread.*"
+# Row ids are looked up only inside StoreBookPage: the pages under it stay in the view tree.
+- scrollUntilVisible:
+    element:
+      id: StoreRowBuy
+      childOf:
+        id: StoreBookPage
+    timeout: 60000
+# First press: the wait names what it waits for and can be cancelled. Afterwards the page is free again: Buy is there, nothing was bought and no message shows.
+# Retried because a slow emulator's tap on Cancel can land after the store's silence is over (seen 2026-12-26, 3 s late): the message then stands over the page. It is closed and Buy pressed again. A Cancel that does not work never passes.
+- retry:
+    maxRetries: 3
+    commands:
+      - runFlow:
+          when:
+            visible: "Couldn.t reach the store.*"
+          commands:
+            - tapOn: "(?i)Cancel"
+      - tapOn:
+          id: StoreRowBuy
+          childOf:
+            id: StoreBookPage
+          waitToSettleTimeoutMs: 300
+      - extendedWaitUntil:
+          visible: "Checking your purchases.*"
+          timeout: 5000
+      - tapOn:
+          id: WaitCancel
+          waitToSettleTimeoutMs: 300
+      - extendedWaitUntil:
+          notVisible: "Checking your purchases.*"
+          timeout: 5000
+      - extendedWaitUntil:
+          visible:
+            id: StoreRowBuy
+            childOf:
+              id: StoreBookPage
+          timeout: 10000
+      - assertNotVisible: "Couldn.t reach the store.*"
+- assertNotVisible:
+    id: StoreBookOnShelf
+# Second press, left alone: the store never answers, so the app says so. No sheet: this account may own the book.
+- tapOn:
+    id: StoreRowBuy
+    childOf:
+      id: StoreBookPage
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Couldn.t reach the store\\. Try again\\."
+    timeout: 60000
+- assertVisible: "(?i)Try again"
+- tapOn: "(?i)Cancel"
+- extendedWaitUntil:
+    visible:
+      id: StoreRowBuy
+      childOf:
+        id: StoreBookPage
+    timeout: 30000
+- assertNotVisible:
+    id: StoreBookOnShelf

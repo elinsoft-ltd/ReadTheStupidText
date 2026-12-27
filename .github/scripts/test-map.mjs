@@ -8,7 +8,7 @@
 import { readFileSync, realpathSync, writeFileSync, renameSync, mkdirSync, mkdtempSync, rmSync, existsSync, lstatSync, linkSync, readdirSync } from 'node:fs';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { constants, cpus, homedir, tmpdir } from 'node:os';
+import { constants, cpus, homedir, tmpdir, getPriority, setPriority } from 'node:os';
 import { resolve, join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -73,6 +73,9 @@ const isText = (v) => typeof v === 'string' && v.trim() !== '';
 function groupProblems(name, group) {
   const kinds = ['command', 'picker'].filter((k) => k in (group ?? {}));
   if (kinds.length !== 1 || !isText(group[kinds[0]])) return [`group ${name}: needs exactly one non-empty "command" or "picker" (the two allowed keys; "manual", "why" and the like do not count)`];
+  if ('short' in group && group.short !== true) return [`group ${name}: "short" is \`true\` or left out`];
+  if (group.short === true && group.manual === true) return [`group ${name}: "short" and "manual" do not go together (a manual group has its own lock)`];
+  if ('pairs' in group && !(isText(group.pairs) && 'picker' in group)) return [`group ${name}: "pairs" needs a command that prints one "<test file><tab><changed file>" line per picked test, and a "picker" beside it`];
   if ('reads' in group && !isText(group.reads)) return [`group ${name}: "reads" needs a command that prints the files its tests read, one per line`];
   if ('github' in group && !(isText(group.github?.workflow) && isText(group.github?.job))) return [`group ${name}: "github" needs a non-empty "workflow" (the workflow file's path) and "job" (the job name as GitHub shows it)`];
   return [];
@@ -209,6 +212,8 @@ function pickOrStop(opts, list, files) {
 // F1: a manual group needs a PC run (a VM, a device): never part of `pick --tests`, `verify` or a plain `run`.
 export const isManual = (list, name) => list.groups?.[name]?.manual === true;
 export const PC_RUN = 'needs a PC run';
+// Slice 594: a group marked "short" (seconds, no load on the PC) takes the short lock, not the host lock.
+export const isShort = (list, name) => list.groups?.[name]?.short === true;
 
 function kindOf(list, name) {
   return 'picker' in (list.groups?.[name] ?? {}) ? 'picker' : 'command';
@@ -676,7 +681,17 @@ async function readsHash(root, def) {
   return sha1(files.map((f) => `${f}\0${blobs.get(f) ?? 'missing'}\n`).join(''));
 }
 
+// Slice 604 C3: test files run at once, fewer on a machine with fewer processors, never below 1.
+export const TEST_CONCURRENCY = 6;
+export const testConcurrency = (cpuCount = cpus().length) => Math.max(1, Math.min(TEST_CONCURRENCY, cpuCount));
+// Slice 604 C4: the run lowers its own priority once, never raises one already lower; a failure is logged, the run goes on.
+export function lowerPriority(log = () => {}, set = setPriority, get = getPriority) {
+  try {
+    if (get() < constants.priority.PRIORITY_BELOW_NORMAL) set(constants.priority.PRIORITY_BELOW_NORMAL);
+  } catch (e) { log(`could not lower the run's priority: ${e.message}`); }
+}
 const REPORTERS = (passedFile) => ['--test-reporter=spec', '--test-reporter-destination=stdout', `--test-reporter=${import.meta.url}`, `--test-reporter-destination=${passedFile}`];
+export const nodeTestArgs = (passedFile, wanted) => ['--test', `--test-concurrency=${testConcurrency()}`, ...REPORTERS(passedFile), ...wanted];
 const resultLines = (passedFile) => (existsSync(passedFile) ? readFileSync(passedFile, 'utf8').split('\n').filter(Boolean) : []);
 
 // ---- no test file twice in one run (Slice 592) ----
@@ -704,10 +719,10 @@ function keepPasses(run, group, tree, passed, root) {
 
 // `passedBefore` (the test files that passed on this very code) leaves only the rest of a picker group to run, and so does
 // `inThisRun` (test file -> the earlier group of this run that passed it on this tree).
-async function runCommand(root, def, files, tmpDir, env, { passedBefore = [], inThisRun = new Map(), log = () => {} } = {}) {
+async function runCommand(root, def, files, tmpDir, env, { passedBefore = [], inThisRun = new Map(), log = () => {}, limitMs = 0, keep: keepIn = {} } = {}) {
   const t0 = Date.now();
   // TEST_MAP_GROUP_TIMEOUT_MS is a test seam: the limit counts from this start, never from the wait for the lock.
-  const spawnOpts = { cwd: root, env, encoding: 'utf8', timeout: Number(env.TEST_MAP_GROUP_TIMEOUT_MS) || GROUP_TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024 };
+  const spawnOpts = { cwd: root, env, encoding: 'utf8', timeout: limitMs || Number(env.TEST_MAP_GROUP_TIMEOUT_MS) || GROUP_TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024 };
   const done = (r, ran) => {
     const tooSlow = r.error?.code === 'ETIMEDOUT' || r.status === TIMEOUT_EXIT;
     return { exit: tooSlow ? TIMEOUT_EXIT : r.status ?? TIMEOUT_EXIT, tooSlow, ms: Date.now() - t0, tail: `${r.stdout ?? ''}${r.stderr ?? ''}`, ran };
@@ -725,27 +740,68 @@ async function runCommand(root, def, files, tmpDir, env, { passedBefore = [], in
   if (picked.stderr?.trim()) log(picked.stderr.trim()); // what the picker says beside its list, such as a changed file with no test of its own
   if (!tests.length) return { exit: 0, ms: Date.now() - t0, tail: '', ran: 0, failedFiles: [], slowFiles: [] };
   const slashed = tests.map((t) => t.replace(/\\/g, '/'));
-  const left = slashed.filter((t) => !passedBefore.includes(t));
-  const due = left.length ? left : slashed;
-  if (due.length < slashed.length) log(`rerunning only the ${due.length} of ${slashed.length} test file(s) that did not pass on this code: ${due.join(', ')}`);
+  const keep = await keepStage(def, files, listFile, spawnOpts, slashed, { root, ...keepIn });
+  if (keep.kept.size) log(`${keep.kept.size} of ${slashed.length} test file(s) not run again, passed ${keep.since} with the same changed files and the same test file: ${[...keep.kept].join(', ')}`);
+  const unkept = slashed.filter((t) => !keep.kept.has(t));
+  if (!unkept.length) return { exit: 0, ms: Date.now() - t0, tail: '', ran: 0, failedFiles: [], slowFiles: [], per: keep.next([], []) };
+  const left = unkept.filter((t) => !passedBefore.includes(t));
+  const due = left.length ? left : unkept;
+  if (due.length < unkept.length) log(`rerunning only the ${due.length} of ${unkept.length} test file(s) that did not pass on this code: ${due.join(', ')}`);
   const wanted = due.filter((t) => !inThisRun.has(t));
   const taken = Object.fromEntries(due.filter((t) => inThisRun.has(t)).map((t) => [t, inThisRun.get(t)]));
   if (wanted.length < due.length) log(`${due.length - wanted.length} of ${due.length} test file(s) not run again, passed earlier in this run on the same files: ${Object.entries(taken).map(([t, group]) => `${t} (${group})`).join(', ')}`);
-  if (!wanted.length) return { exit: 0, ms: Date.now() - t0, tail: '', ran: 0, failedFiles: [], slowFiles: [], taken };
+  if (!wanted.length) return { exit: 0, ms: Date.now() - t0, tail: '', ran: 0, failedFiles: [], slowFiles: [], taken, per: keep.next(due, due) };
   const passedFile = join(tmpDir, 'passed.txt');
   rmSync(passedFile, { force: true });
-  const limit = Number(env.TEST_MAP_GROUP_TIMEOUT_MS) || groupTimeoutMs(wanted.length);
+  const limit = limitMs || Number(env.TEST_MAP_GROUP_TIMEOUT_MS) || groupTimeoutMs(wanted.length);
   // At the time limit, read before the tree kill: a file the kill ends is written as failed while `node --test` still runs.
   let atLimit;
   const beforeKill = () => { atLimit = resultLines(passedFile); };
-  const r = done(await spawnWhileListening('node', ['--test', ...REPORTERS(passedFile), ...wanted], { ...spawnOpts, timeout: limit, beforeKill }), wanted.length);
+  const r = done(await spawnWhileListening('node', nodeTestArgs(passedFile, wanted), { ...spawnOpts, timeout: limit, beforeKill }), wanted.length);
   const now = atLimit ?? resultLines(passedFile);
   const passedTests = slashed.filter((t) => now.includes(t) || !wanted.includes(t));
   const failedTests = wanted.filter((t) => !now.includes(t));
   // Over the time limit, a file with no result was too slow; otherwise every file that did not pass failed.
   const slowFiles = r.tooSlow ? failedTests.filter((t) => !now.includes(`${FAILED_MARK}${t}`)) : [];
   const failedFiles = r.exit === 0 ? [] : failedTests.filter((t) => !slowFiles.includes(t));
-  return { ...r, passedTests, failedTests, failedFiles, slowFiles, taken, passedHere: wanted.filter((t) => now.includes(t)) };
+  const passedHere = wanted.filter((t) => now.includes(t));
+  return { ...r, passedTests, failedTests, failedFiles, slowFiles, taken, passedHere, per: keep.next(wanted, passedHere) };
+}
+
+// ---- a pass kept per test file (Slice 596) ----
+// A test file's pass counts in a later run while the changed files that picked it, their blobs and the test file's own blob are
+// all the same. Only for a group with a `pairs` command (one `<test><tab><changed file>` line per pick). Everything reruns on
+// `run --force`, without `pairs`, when `pairs` fails or leaves a picked test out, and when a file that decides the picks changed.
+// Named from parts: a script's full name in a source makes every test that reaches this file depend on it (select-tests.mjs).
+const PICK_DECIDERS = ['folder-groups', 'test-map'].map((name) => `skills/test-map/${name}.mjs`);
+const noKeep = { kept: new Set(), since: '', next: () => undefined };
+const blobOf = (blobs, f) => blobs.get(f) ?? 'deleted';
+
+async function readPairs(def, listFile, spawnOpts, slashed) {
+  const r = await spawnWhileListening(def.pairs.replaceAll('{changed}', `"${listFile}"`), [], { ...spawnOpts, shell: true });
+  if (r.status !== 0 || r.error) return null;
+  const by = new Map();
+  for (const line of (r.stdout ?? '').split(/\r?\n/)) {
+    const [test, changed] = line.split('\t').map((s) => s?.trim().replace(/\\/g, '/'));
+    if (test && changed) by.set(test, [...(by.get(test) ?? []), changed]);
+  }
+  return slashed.every((t) => by.has(t)) ? by : null;
+}
+
+async function keepStage(def, files, listFile, spawnOpts, slashed, { root, perTest, blobs, os = null, force = false } = {}) {
+  if (!def.pairs || files.some((f) => PICK_DECIDERS.includes(f))) return noKeep;
+  const by = await readPairs(def, listFile, spawnOpts, slashed);
+  if (!by) return noKeep;
+  const have = blobs ?? workingBlobs(root);
+  const passFor = (t) => ({ os, by: Object.fromEntries([...new Set(by.get(t))].sort().map((f) => [f, blobOf(have, f)])), own: blobOf(have, t) });
+  const same = (t) => { const p = perTest?.[t]; const now = passFor(t); return !!p && p.os === now.os && p.own === now.own && JSON.stringify(p.by) === JSON.stringify(now.by); };
+  const kept = new Set(force || !perTest ? [] : slashed.filter(same));
+  const at = [...kept].map((t) => perTest[t].at).sort()[0];
+  const next = (ran, passed) => {
+    const carried = Object.entries(perTest ?? {}).filter(([t]) => kept.has(t) || (slashed.includes(t) && !ran.includes(t)));
+    return { ...Object.fromEntries(carried), ...Object.fromEntries(passed.map((t) => [t, { ...passFor(t), at: new Date().toISOString() }])) };
+  };
+  return { kept, since: at ? `at ${at}` : '', next };
 }
 
 // Slice 567d D4, D7: what a failed or too slow group leaves in the record for the next run of the same code.
@@ -1025,16 +1081,23 @@ const COMPLETED = 'completed';
 
 const runGh = (args, { cwd, timeout }) => execFileSync('gh', args, { cwd, encoding: 'utf8', timeout, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
 
-// Every call is a read, so one that failed is asked once more, within the same budget.
-function budgetedGh(root, gh) {
+// Every call is a read, so one that failed is asked once more, within the same budget. The same question is asked of GitHub once per budget
+// (Slice 595 item 5: every call costs seconds on a loaded PC); an answer that failed is never kept.
+export function budgetedGh(root, gh) {
   const end = Date.now() + GH_BUDGET_MS;
+  const answers = new Map();
   const ask = (args) => {
     const left = end - Date.now();
     if (left <= 0) throw new Error(`no answer within ${GH_BUDGET_MS} ms`);
     return gh(args, { cwd: root, timeout: left });
   };
   return (args) => {
-    try { return ask(args); } catch { return ask(args); }
+    const key = JSON.stringify(args);
+    if (answers.has(key)) return answers.get(key);
+    let answer;
+    try { answer = ask(args); } catch { answer = ask(args); }
+    answers.set(key, answer);
+    return answer;
   };
 }
 
@@ -1115,6 +1178,7 @@ export function jobState(runs, { workflow, job }) {
 // A repo's jobs may skip themselves when they passed on an earlier commit and nothing on their list changed since. Such a
 // job counts as passed only when all of it can be proven here again; any doubt leaves the head's state as it was.
 const SKIPPED = 'skipped';
+const CANCELLED = 'cancelled';
 const PULL_REQUEST = 'pull_request';
 const QUIET = ['success', SKIPPED]; // a run or job that ended in anything else speaks against the job
 const RUN_FIELDS = '{id, path, event, status, conclusion, run_attempt, head_sha, pulls: [.pull_requests[]?.number]}';
@@ -1152,7 +1216,8 @@ function isSkippedOnHead(runs, { state, workflow, job }) {
 function runVerdict(run, job) {
   if (run.status !== COMPLETED) return null;
   const jobs = newestFirst(jobsAbout(run, job));
-  if (!jobs.length) return QUIET.includes(run.conclusion) ? undefined : null;
+  // Slice 601: a run cancelled before it got any job says nothing; a cancelled run with jobs still refuses.
+  if (!jobs.length) return QUIET.includes(run.conclusion) || (run.conclusion === CANCELLED && !run.jobs?.length) ? undefined : null;
   for (const attempt of new Set(jobs.map((j) => j.attempt))) {
     const own = jobs.filter((j) => j.attempt === attempt);
     if (!own.every((j) => QUIET.includes(j.conclusion)) || skippedInBadRun(run, own)) return null;
@@ -1351,6 +1416,13 @@ export const runPidLine = () => `this run is pid ${process.pid}`;
 export function lockPath() {
   return process.env[LOCK_ENV] || join(tmpdir(), 'run-suite.lock');
 }
+
+// Slice 594: the short lock and its own line sit beside the host lock (`run-suite-short.lock`).
+const SHORT_SUFFIX = '-short.lock';
+export const hostLockOf = (file) => (file.endsWith(SHORT_SUFFIX) ? `${file.slice(0, -SHORT_SUFFIX.length)}.lock` : file);
+export const shortLockPath = (file = lockPath()) => (file.endsWith(SHORT_SUFFIX) ? file : `${file.replace(/\.lock$/, '')}${SHORT_SUFFIX}`);
+export const SHORT_LIMIT_MS = 2 * 60 * 1000;
+export const shortLimitMs = (env = process.env) => Number(env.TEST_MAP_SHORT_LIMIT_MS) || SHORT_LIMIT_MS;
 
 // 'gone', 'refused' (the pid is in use by a process this one may not open: elevated, protected or another user's) or 'open'.
 export function pidAnswer(pid) {
@@ -1664,9 +1736,12 @@ function waitingText(holder, pcLock, place, file) {
   return `${WAITING_FOR_LOCK}: ${who};you are number ${place} in line. It starts by itself: do not stop it or start it again. Lock: ${file}`;
 }
 
+// The holder of either the host lock or the short lock that started this process.
 function inheritedHolder(file, env) {
   const pid = Number(env[HELD_ENV]);
-  return pid && pidAlive(pid) && readHolder(file)?.pid === pid ? pid : 0;
+  if (!pid || !pidAlive(pid)) return 0;
+  const host = hostLockOf(file);
+  return [host, shortLockPath(host)].some((f) => readHolder(f)?.pid === pid) ? pid : 0;
 }
 
 const HELD_LIMIT_MS = 15 * 60 * 1000;
@@ -1887,6 +1962,7 @@ async function cmdRun(argv, io) {
   const list = readList(opts.list);
   const problems = listProblems(list);
   if (problems.length) throw new Error(`the test list is invalid:\n${problems.join('\n')}`);
+  lowerPriority((t) => io.err(t));
   io.out(whereLine(opts.root));
   if (!(await checksPass(opts, list, io))) return 1;
   return runGroups(opts, list, io, howStarted(argv));
@@ -2187,7 +2263,7 @@ async function answeredWithoutTest(opts, list, now, run, record, io) {
 
 // Returns the group's run-log row and its record entry (none for a group that waits for the push); exit 0 means covered
 // (skipped or passed).
-async function runOneGroup(opts, list, start, run, latestRecord, tmpDir, io) {
+async function runOneGroup(opts, list, start, run, latestRecord, tmpDir, io, ordinary = false) {
   const name = start.g.group;
   let now = run.stale ? groupNow(opts, list, start.g) : start;
   let record = latestRecord();
@@ -2195,9 +2271,13 @@ async function runOneGroup(opts, list, start, run, latestRecord, tmpDir, io) {
   if (answered) return answered;
   // A manual group (a VM, a device) keeps its own lock. Every other group takes the host lock for its own run only, so
   // a waiting run gets its turn between two groups; the group's time limit starts after the wait.
-  if (!isManual(list, name)) run.noteDoing(`waiting for the host test lock before group ${name}`);
+  // A short group (Slice 594) has its own lock and line, for at most `shortLimitMs` of running; over the limit, in the record or
+  // in this run, it joins the ordinary line.
+  const asShort = !ordinary && isShort(list, name) && !(record.groups[name]?.ms > shortLimitMs());
+  const lockFile = asShort ? shortLockPath() : lockPath();
+  if (!isManual(list, name)) run.noteDoing(`waiting for the ${asShort ? 'short' : 'host'} test lock before group ${name}`);
   run.askedAt = Date.now();
-  const lock = isManual(list, name) ? null : await waitForLock({ root: resolve(opts.root), what: `group ${name}` }, { log: io.out });
+  const lock = isManual(list, name) ? null :await waitForLock({ root: resolve(opts.root), what: `group ${name}` }, { log: io.out, file: lockFile });
   run.queuedMs += Date.now() - run.askedAt;
   run.askedAt = undefined;
   // The load is the one just before the first test; after a wait, the one measured before it is old.
@@ -2230,18 +2310,22 @@ async function runOneGroup(opts, list, start, run, latestRecord, tmpDir, io) {
   let reads;
   let onSameCode;
   try {
-    if (record.groups[name]?.exit === 0) run.unfinished(name, { exit: null, ms: 0, ran: 0, at: new Date().toISOString(), ...tested });
+    if (record.groups[name]?.exit === 0) run.unfinished(name, { exit: null, ms: 0, ran: 0, at: new Date().toISOString(), ...tested, ...(record.groups[name].perTest ? { perTest: record.groups[name].perTest } : {}) });
     reads = await readsHash(opts.root, list.groups[name]); // before the tests, so a file changed while they run is not in the pass
     // A failure over other read files is not on this code: neither its passed test files nor its time-outs count.
     onSameCode = !list.groups[name].reads || (reads && prior?.reads === reads) ? prior : null;
-    const known = { passedBefore: opts.force ? [] : onSameCode?.passedTests, inThisRun: passedInRun(run, now.tree), log: (line) => io.out(`${name}: ${line}`) };
+    const known = { passedBefore: opts.force ? [] : onSameCode?.passedTests, inThisRun: passedInRun(run, now.tree), log: (line) => io.out(`${name}: ${line}`), limitMs: asShort ? shortLimitMs() : 0, keep: { perTest: record.groups[name]?.perTest, blobs: now.blobs, os: half, force: opts.force } };
     r = await runCommand(opts.root, halfDef(list.groups[name], half), testable(list, files), tmpDir, env, known);
   } finally {
     lock?.release();
   }
+  if (asShort && r.tooSlow) {
+    io.out(`${name}: marked short but over ${Math.round(shortLimitMs() / 1000)} s of running; stopped, and it runs again in the ordinary line`);
+    return runOneGroup(opts, list, start, run, latestRecord, tmpDir, io, true);
+  }
   if (run.several) keepPasses(run, name, now.tree, r.passedHere, opts.root);
   const notes = failureNotes(r, onSameCode);
-  const entry = { exit: r.exit, ms: r.ms, ran: r.ran, at: new Date().toISOString(), ...tested, ...(reads ? { reads } : {}), ...(Object.keys(r.taken ?? {}).length ? { taken: r.taken } : {}), ...notes };
+  const entry = { exit: r.exit, ms: r.ms, ran: r.ran, at: new Date().toISOString(), ...tested, ...(reads ? { reads } : {}), ...(r.per ? { perTest: r.per } : {}), ...(Object.keys(r.taken ?? {}).length ? { taken: r.taken } : {}), ...notes };
   io.out(`${name}: ${outcomeLine(r, notes.tooSlow)} in ${r.ms} ms, ${r.ran} test command(s)`);
   if (r.exit !== 0) io.out(tailOf(r.tail));
   const row = { group: name, status: RAN, exit: r.exit, seconds: Math.round(r.ms / 100) / 10, commands: r.ran, cases: countCases(r.tail), failed: r.failedFiles, slow: r.slowFiles };

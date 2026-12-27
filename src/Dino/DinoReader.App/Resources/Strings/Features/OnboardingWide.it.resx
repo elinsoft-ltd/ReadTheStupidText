@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="OnboardingWide_ListenLead" xml:space="preserve"><value>Dino legge la storia ad alta voce mentre il tuo bambino la segue nelle immagini.</value></data>
+  <data name="OnboardingWide_FollowTitle" xml:space="preserve"><value>Segui la lettura</value></data>
+  <data name="OnboardingWide_FollowBody" xml:space="preserve"><value>La riga che viene letta si illumina di giallo.</value></data>
+  <data name="OnboardingWide_SpeakerTitle" xml:space="preserve"><value>Chi sta parlando</value></data>
+  <data name="OnboardingWide_SpeakerBody" xml:space="preserve"><value>Un’etichetta mostra quale personaggio parla.</value></data>
+  <data name="OnboardingWide_SwitchTitle" xml:space="preserve"><value>Cambia lingua</value></data>
+  <data name="OnboardingWide_SwitchBody" xml:space="preserve"><value>Tocca una bandiera per ascoltare la stessa pagina nell’altra tua lingua.</value></data>
+  <data name="OnboardingWide_NotifyLead" xml:space="preserve"><value>Al massimo una notifica a settimana, il sabato sera.</value></data>
+  <data name="OnboardingWide_NotifyWhenTitle" xml:space="preserve"><value>Quando ti avvisiamo</value></data>
+  <data name="OnboardingWide_NotifyWhenBody" xml:space="preserve"><value>Solo nelle settimane con nuovi libri nel Negozio.</value></data>
+  <data name="OnboardingWide_NotifyChoiceTitle" xml:space="preserve"><value>Scegli tu</value></data>
+  <data name="OnboardingWide_NotifyChoiceBody" xml:space="preserve"><value>Puoi disattivarla in qualsiasi momento dalle Impostazioni.</value></data>
+</root>

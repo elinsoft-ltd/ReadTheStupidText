@@ -369,3 +369,8 @@ Read live or done by Claude on 2026-11-15; PR #1205 (merge 34ebc2ed) and PR #119
 - Microsoft Store 9N9VHRLCZXN5, submission 1152921505702529774, committed, in Certification. 8 screenshots in each of 15 languages, captions from `docs/store-listings/screenshots/captions.json` (machine-draft translations, no native read); the trailer and its thumbnail in all 15; listing text and package 1.78.1 untouched; read back as Uploaded. The trailer title is the live en-us title "Dino Book Reader". (Slice 445: docs/plan/slices/445-dino-microsoft-store-trailer-and-play-video-link.md)
 - YouTube: unlisted made-for-kids video `5-XsKgwvaA4` ("Dino: Kids Books & Stories - trailer"). Google Play `uk.sirous.dinoreader`, en-GB (the default; there is no en-US listing): preview video set to https://www.youtube.com/watch?v=5-XsKgwvaA4 in edit 07883521755651161072, read back. A first en-US attempt committed an empty edit, 09936688700657630554, that changed nothing.
 - Render copies: `D:/ReadTheStupidText-worktrees/reviews/w13-s445/`.
+
+## New Dino trailer on YouTube 2026-12-26 (Slice 480)
+
+- New public, made-for-kids YouTube trailer `j7EsKF6VTSU` (https://www.youtube.com/watch?v=j7EsKF6VTSU), replacing `5-XsKgwvaA4`.
+- The Play preview video and the Microsoft Store trailer are NOT sent yet. They wait for the owner's own ask, so there is no Play edit or submission id. (Slice 480: docs/plan/slices/480-dino-rerecord-landscape-trailer-alone.md)

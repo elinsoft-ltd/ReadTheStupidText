@@ -1,0 +1,153 @@
+# Slice 754 part C, the iOS twin of store-ownership-silent-earlier-plan.yaml: the store tells the prices and never says what the account owns, and this shopper HAS a sign of an earlier purchase (a kept record of a plan that ended). Buy waits for the answer with Cancel; Cancel frees the page and sells nothing;
+# a second press ends in "Couldn't reach the store. Try again." with Try again, and the book is never sold.
+# It needs its own run (a flow list of one): it starts on the first-run page and leaves the record of an ended plan behind. fake-subscription state=expired leaves that record, then fake-purchases ownership=silent ends each read of the account after 20 s without an answer, as IosPurchases when its query runs into its limit.
+# Against the old code (before part C): no check stood before the sheet, so "Checking your purchases" never shows and the flow stops there; the press opens the pretend sheet at once and sells the book.
+# iOS only: every hook after the first launch goes as openLink through helpers/ios-hook.yaml (a launchApp with stopApp: false delivers nothing to a running iOS app). The price is a bare number (a dollar sign does not survive the URL). The Buy button is looked up by its text inside StoreBookPage.
+# The Three Little Pigs stays unsold: the first real store read hides from the shelf the books the live list sells, so a free one must be left. dinoreader-ios-sim.yml drops the expect-log lines, so the proof there is the text on screen.
+# expect-log: HOOK test-store ok ok
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK fake-subscription ok expired
+# expect-log: HOOK fake-purchases ok on paid=1 owned=0 failprices=0 unpriced=0 ownership=silent
+# expect-log: [Purchases] fake ownership read starts
+# expect-log: [StoreBuy] unreachable dialog row=Buy
+appId: uk.sirous.dinoreader.dbg
+name: iOS a store that never says what the account owns makes a shopper with an earlier plan wait, with Cancel, and then says so
+# Put the pretend store back even when the flow fails.
+onFlowComplete:
+  - openLink: "dino-test://fake-purchases?mode=off"
+  - extendedWaitUntil:
+      visible: ".*Open in.*"
+      timeout: 20000
+      optional: true
+  - runFlow:
+      when:
+        visible: ".*Open in.*"
+      commands:
+        - tapOn:
+            text: Open
+---
+- launchApp:
+    # No clearState: the CI simulator install is fresh; the flow uses the Debug test store and the pretend store only.
+    arguments:
+      cmd: test-store
+      mode: ok
+- extendedWaitUntil:
+    visible: "Choose your language" # the first-run page (the id FirstRunLanguage is not exposed on iOS, Slice 606)
+    timeout: 180000
+# First a store that answers, so the ended plan is read and its record kept.
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://fake-purchases?mode=on&paid=gingerbread-man&price=0.99"
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://skip-first-run?lang=en"
+# A second 'Open in "Dino"?' dialog can follow the first one: the optional Open is tapped until the shelf shows (Slice 606 part 3).
+- repeat:
+    while:
+      notVisible: "My stories"
+    times: 8
+    commands:
+      - tapOn:
+          text: Open
+          optional: true
+- extendedWaitUntil:
+    visible: "My stories"
+    timeout: 60000
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://fake-subscription?state=expired&days=-10"
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://enter-grown-up?tab=store"
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 30000
+# Then the same store goes silent about the account; leaving the Store tab and coming back lists it again.
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://fake-purchases?mode=on&paid=gingerbread-man&price=0.99&ownership=silent"
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://enter-grown-up?tab=settings"
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://enter-grown-up?tab=store"
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 30000
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Gingerbread.*"
+- extendedWaitUntil:
+    visible:
+      text: "Buy .*Gingerbread.*"
+      childOf:
+        id: StoreBookPage
+    timeout: 60000
+# First press: the wait names what it waits for and can be cancelled.
+# Retried as in the Android twin: a slow tap on Cancel can land after the store's silence is over, and the message then stands over the page.
+- retry:
+    maxRetries: 3
+    commands:
+      - runFlow:
+          when:
+            visible: "Couldn.t reach the store.*"
+          commands:
+            - tapOn: "Cancel"
+      - tapOn:
+          text: "Buy .*Gingerbread.*"
+          childOf:
+            id: StoreBookPage
+          waitToSettleTimeoutMs: 300
+      - extendedWaitUntil:
+          visible: "Checking your purchases.*"
+          timeout: 10000
+      - tapOn:
+          text: "Cancel"
+          waitToSettleTimeoutMs: 300
+      - extendedWaitUntil:
+          notVisible: "Checking your purchases.*"
+          timeout: 5000
+      # The page is free again: Buy is there, nothing was bought and no message shows.
+      - extendedWaitUntil:
+          visible:
+            text: "Buy .*Gingerbread.*"
+            childOf:
+              id: StoreBookPage
+          timeout: 10000
+      - assertNotVisible: "Couldn.t reach the store.*"
+- assertNotVisible:
+    text: "On the shelf"
+    childOf:
+      id: StoreBookPage
+# Second press, left alone: the store never answers, so the app says so. No sheet: this account may own the book.
+- tapOn:
+    text: "Buy .*Gingerbread.*"
+    childOf:
+      id: StoreBookPage
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Couldn.t reach the store\\. Try again\\."
+    timeout: 60000
+- assertVisible: "Try again"
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    visible:
+      text: "Buy .*Gingerbread.*"
+      childOf:
+        id: StoreBookPage
+    timeout: 30000
+- assertNotVisible:
+    text: "On the shelf"
+    childOf:
+      id: StoreBookPage

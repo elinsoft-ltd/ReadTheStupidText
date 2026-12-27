@@ -7,6 +7,7 @@ import type { BatchContext } from "./device.ts";
 import { parseEvent } from "./dino.ts";
 import type { UsageEvent } from "./dino.ts";
 import { EVENTS_PATH, LISTEN_NUMBERS, MAX_EVENTS_PER_REQUEST, NO_COUNT, PLAN_STATES, PURCHASE_EVENT, PURCHASE_ID_KEY, PURCHASE_ID_PATTERN, TEST_KEY, UNVERIFIED_KEY, isRecord } from "./lists.ts";
+import { NO_CODE, STORE_CALL_NETWORKS, STORE_CALL_SITES, STORE_CALL_SOURCES } from "./lists.ts"; // Slice 754 part E
 import { alreadySeen, markSeen } from "../store-notifications/dedup.ts";
 import type { DedupStore } from "../store-notifications/dedup.ts";
 
@@ -49,7 +50,7 @@ export function toDataPoint(event: UsageEvent, context: BatchContext = NO_CONTEX
       event.uiLang, event.installAge, event.launchNo, // blob17-blob19 (Slice 351)
       event.screen, // blob20 (Slice 352): the screen the count was made on
     ],
-    doubles: [1 / event.sampleRate, event.seq, event.count, event.deviceCount, event.seconds, event.sinceLaunch, codeOf(LISTEN_NUMBERS, event.listenNo), codeOf(PLAN_STATES, event.planState), ...versionDoubles(event)], // double7 listen range, double8 plan state (Slice 500); double9 text version and double10 pack version only on a premade_audio fallback that carries them (Slice 622) double7 listen range, double8 plan state (Slice 500)
+    doubles: [1 / event.sampleRate, event.seq, event.count, event.deviceCount, event.seconds, event.sinceLaunch, codeOf(LISTEN_NUMBERS, event.listenNo), codeOf(PLAN_STATES, event.planState), ...versionDoubles(event), ...shopDoubles(event)], // double7 listen range, double8 plan state (Slice 500); double9 text version and double10 pack version only on a premade_audio fallback that carries them (Slice 622) double7 listen range, double8 plan state (Slice 500)
   };
 }
 
@@ -216,6 +217,20 @@ export async function handleEvents(request: Request, env: EventsEnv, telemetryEn
   if (response.status === NO_CONTENT && written.length > 0) runTee(tee, written);
   return response;
 }
+
+/**
+ * Slice 754 part E: double12-double17 of a store fallback that says who was asked (source, call site, HTTP status, network, try, milliseconds; the three lists as 1-based positions, 0 for none, the numbers -1 for none)
+ * and double18 = 1 of a purchase whose sheet opened with ownership unread. Such a row writes -1 in double9-double11, so its own columns never move; every other row keeps its length.
+ */
+function shopDoubles(event: UsageEvent): number[] {
+  const call = event.storeCall ?? null;
+  if (call !== null) return [...NO_VERSIONS, codeOf(STORE_CALL_SOURCES, call.source), codeOf(STORE_CALL_SITES, call.site), call.httpStatus, codeOf(STORE_CALL_NETWORKS, call.network), call.tryNo, call.elapsedMs];
+  return event.ownedUnread === true ? [...NO_VERSIONS, ...NO_STORE_CALL, OWNED_UNREAD] : [];
+}
+
+const NO_VERSIONS = [NO_COUNT, NO_COUNT, NO_COUNT]; // double9-double11
+const NO_STORE_CALL = [NO_CODE, NO_CODE, NO_COUNT, NO_CODE, NO_COUNT, NO_COUNT]; // double12-double17
+const OWNED_UNREAD = 1; // double18
 
 /** Slice 622: double9 (text version) and double10 (pack version) of a premade_audio fallback, -1 for one the build did not send; Slice 572: double11 is the first missed pack position (-1 for none). No doubles at all for every other row, so their rows keep their length. */
 function versionDoubles(event: UsageEvent): number[] {

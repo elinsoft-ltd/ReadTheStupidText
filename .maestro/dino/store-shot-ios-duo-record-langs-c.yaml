@@ -1,0 +1,77 @@
+# Slice 750 A2 (Slice 444): iPhone Duo App Store shot 3 of 6, "record", in pt ro ru sv tr uk zh (set c of three). See store-shot-ios-duo-record-langs-a.yaml: the same steps, one picture store-dino-ios-duo-3-record-<lang> per language.
+appId: uk.sirous.dinoreader.dbg
+name: Store screenshot Duo 3 of 6, record in 7 languages: pt ro ru sv tr uk zh (c), Dino Reader, iOS
+---
+- launchApp:
+    permissions:
+      all: allow
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- openLink: "dino-test://set-language?lang=en&voice=0"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 30000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible: ".*(My stories|Stories|Books|For grown-ups).*"
+    timeout: 60000
+- extendedWaitUntil:
+    visible: ".*Jack and the Beanstalk.*"
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 30000
+- runFlow:
+    file: helpers/duo-record-shot.yaml
+    env:
+      SHOT_LANG: pt
+      LINES_RE: '.*,[\s\p{Z}\p{Cf}]*\p{N}+[\s\p{Z}\p{Cf}]*falas[\s\p{Z}\p{Cf}]*'
+- takeScreenshot: store-dino-ios-duo-3-record-pt
+- runFlow:
+    file: helpers/duo-record-shot.yaml
+    env:
+      SHOT_LANG: ro
+      LINES_RE: '.*,[\s\p{Z}\p{Cf}]*Replici:[\s\p{Z}\p{Cf}]*\p{N}+[\s\p{Z}\p{Cf}]*'
+- takeScreenshot: store-dino-ios-duo-3-record-ro
+- runFlow:
+    file: helpers/duo-record-shot.yaml
+    env:
+      SHOT_LANG: ru
+      LINES_RE: '.*,[\s\p{Z}\p{Cf}]*Реплик:[\s\p{Z}\p{Cf}]*\p{N}+[\s\p{Z}\p{Cf}]*'
+- takeScreenshot: store-dino-ios-duo-3-record-ru
+- runFlow:
+    file: helpers/duo-record-shot.yaml
+    env:
+      SHOT_LANG: sv
+      LINES_RE: '.*,[\s\p{Z}\p{Cf}]*\p{N}+[\s\p{Z}\p{Cf}]*repliker[\s\p{Z}\p{Cf}]*'
+- takeScreenshot: store-dino-ios-duo-3-record-sv
+- runFlow:
+    file: helpers/duo-record-shot.yaml
+    env:
+      SHOT_LANG: tr
+      LINES_RE: '.*,[\s\p{Z}\p{Cf}]*\p{N}+[\s\p{Z}\p{Cf}]*replik[\s\p{Z}\p{Cf}]*'
+- takeScreenshot: store-dino-ios-duo-3-record-tr
+- runFlow:
+    file: helpers/duo-record-shot.yaml
+    env:
+      SHOT_LANG: uk
+      LINES_RE: '.*,[\s\p{Z}\p{Cf}]*Реплік:[\s\p{Z}\p{Cf}]*\p{N}+[\s\p{Z}\p{Cf}]*'
+- takeScreenshot: store-dino-ios-duo-3-record-uk
+- runFlow:
+    file: helpers/duo-record-shot.yaml
+    env:
+      SHOT_LANG: zh
+      LINES_RE: '.*,[\s\p{Z}\p{Cf}]*\p{N}+[\s\p{Z}\p{Cf}]*句[\s\p{Z}\p{Cf}]*'
+- takeScreenshot: store-dino-ios-duo-3-record-zh

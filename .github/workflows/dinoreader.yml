@@ -60,6 +60,11 @@ on:
       - '.maestro/dino/store-shot-*.yaml'
       - '.maestro/dino/needs-file/store-shot-*.yaml'
       - '.claude/skills/create-dino-story/fa-forbidden.json'
+      # ClaudeSkills Slice 601 item 5: NoBundledBooksTests lists every file under .github/ but scripts/ (the list sends them to `dino-no-test-books`), the usage tests list worker/events/*.ts.
+      - '.github/workflows/**'
+      - '.github/actions/**'
+      - '.github/*.yml'
+      - 'worker/events/**'
       - '!**/*.md'
       - '.claude/skills/create-dino-story/fa-glossary.md'
       - '.claude/skills/dino-storytelling/farsi-vowel-glossary.md'
@@ -71,7 +76,7 @@ permissions:
 
 concurrency:
   group: dinoreader-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false # a push no longer cancels a pull request's running run; cancel-superseded.yml does it when the push changed what that run tests (ClaudeSkills Slice 601 item 5)
 
 jobs:
   # Slice 699 part C: the `paths:` list above is only a coarse trigger; this job asks the list (.claude/test-map.json) whether the change needs Dino's suite (group dino-tests).

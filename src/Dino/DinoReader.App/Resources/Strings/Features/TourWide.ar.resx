@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="TourWide_StepOf" xml:space="preserve"><value>الخطوة {0} من {1} في الجولة</value></data>
+  <data name="TourWide_T1_Hint" xml:space="preserve"><value>اضغط على كتاب مجاني لوضعه على رفّك.</value></data>
+  <data name="TourWide_T2_Body" xml:space="preserve"><value>اضغط ⋮ على أي غلاف لتسجيل الأصوات أو نقل الكتاب أو إزالته.</value></data>
+  <data name="TourWide_T2_Hint" xml:space="preserve"><value>اضغط ⋮ لتجربتها.</value></data>
+  <data name="TourWide_T3_Body" xml:space="preserve"><value>اختر بضعة كتب وسيقرؤها دينو واحدًا تلو الآخر.</value></data>
+  <data name="TourWide_T4_Body" xml:space="preserve"><value>الأصوات واللغات وخطتك، كلها في مكان واحد.</value></data>
+  <data name="TourWide_T5_Body" xml:space="preserve"><value>بعدها يستطيع طفلك القراءة فقط. يُقفل تلقائيًا بعد 30 ثانية.</value></data>
+  <data name="TourWide_RecordTitle" xml:space="preserve"><value>تسجيل الأصوات</value></data>
+  <data name="TourWide_RecordLine" xml:space="preserve"><value>اقرأ جمل إحدى الشخصيات بصوتك.</value></data>
+  <data name="TourWide_MoveTitle" xml:space="preserve"><value>نقل</value></data>
+  <data name="TourWide_MoveLine" xml:space="preserve"><value>ضع الكتاب في مكان جديد على رفّك.</value></data>
+  <data name="TourWide_RemoveTitle" xml:space="preserve"><value>إزالة</value></data>
+  <data name="TourWide_RemoveLine" xml:space="preserve"><value>أزل كتابًا من رفّك.</value></data>
+  <data name="TourWide_BedtimeTitle" xml:space="preserve"><value>وقت النوم</value></data>
+  <data name="TourWide_BedtimeLine" xml:space="preserve"><value>رتّب قصصًا هادئة لنهاية اليوم.</value></data>
+  <data name="TourWide_CarTitle" xml:space="preserve"><value>رحلات السيارة</value></data>
+  <data name="TourWide_CarLine" xml:space="preserve"><value>قصص متواصلة طوال الطريق.</value></data>
+  <data name="TourWide_InTurnTitle" xml:space="preserve"><value>واحدًا تلو الآخر</value></data>
+  <data name="TourWide_InTurnLine" xml:space="preserve"><value>لا حاجة إلى الضغط بين الكتب.</value></data>
+  <data name="TourWide_VoicesTitle" xml:space="preserve"><value>الأصوات</value></data>
+  <data name="TourWide_VoicesLine" xml:space="preserve"><value>اختر من يقرأ: دينو أو صوت سجّلته.</value></data>
+  <data name="TourWide_LanguagesTitle" xml:space="preserve"><value>اللغات</value></data>
+  <data name="TourWide_LanguagesLine" xml:space="preserve"><value>غيّر لغة التطبيق ولغات القصص.</value></data>
+  <data name="TourWide_PlanTitle" xml:space="preserve"><value>خطتك</value></data>
+  <data name="TourWide_PlanLine" xml:space="preserve"><value>اطّلع على ما تشمله وأدِرها.</value></data>
+</root>

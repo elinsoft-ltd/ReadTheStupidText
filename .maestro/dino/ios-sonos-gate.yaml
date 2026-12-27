@@ -1,0 +1,91 @@
+# Slice 504 item B4: iOS the hand-back to Sonos asks the grown-ups' gate first. A refused gate keeps the screen and turns the button into "Try again"; a grown-up (unlocked) goes straight through and the Sonos link page closes.
+# The sonos-hand-back hook (Debug) stands in for the Worker answer: the next Connect sends nothing and goes to the gate-and-open step with dinoreader://sonos-done, a scheme the app ignores, so it stays in front. The unlock hook stands in for a passed gate (the 3 s hold is not driven).
+# iOS only: the first launch passes the arguments, every later hook goes as openLink (launch arguments are read once, per launch); each openLink is followed by up to 20 s for the "Open in Dino?" dialog; dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines, so a green FLOW PASS does not read them. One app process, no clearState.
+# This flow needs the Debug plist to declare dinoreader as well as dino-test (IosTestHookSchemeTests): else the second openLink fails with error 115.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK sonos-hand-back armed
+# expect-log: [SonosLink] test hand-back
+# expect-log: [SonosLink] sonos not opened: grown-up gate not passed
+# expect-log: [SonosLink] sonos opened
+appId: uk.sirous.dinoreader.dbg
+name: iOS Sonos hand-back gate, refused then passed
+---
+- launchApp:
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+- openLink: "dino-test://sonos-hand-back"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- openLink: "dinoreader://sonos-link?code=00000000000000000000000000000000"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: SonosLinkTitle
+    timeout: 30000
+# Connect in the kids' shelf mode: the gate shows; Cancel refuses it.
+- tapOn:
+    id: SonosLinkConnect
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Press and hold for 2 seconds.*"
+    timeout: 15000
+- tapOn: Cancel
+- extendedWaitUntil:
+    visible: "Try again"
+    timeout: 15000
+- assertVisible:
+    id: SonosLinkTitle
+# Try again: the gate shows again; Cancel again.
+- tapOn:
+    id: SonosLinkConnect
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Press and hold for 2 seconds.*"
+    timeout: 15000
+- tapOn: Cancel
+- extendedWaitUntil:
+    visible: "Try again"
+    timeout: 15000
+# Unlocked by hook: the same press goes through, the Sonos link page closes and the shelf shows.
+- openLink: "dino-test://unlock?seconds=600"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- tapOn:
+    id: SonosLinkConnect
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 30000
+- assertNotVisible:
+    id: SonosLinkTitle

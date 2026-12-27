@@ -124,7 +124,7 @@ if ($App -eq 'dino') {
     if ($dinoProblem) { throw "Dino package check failed: $dinoProblem" }
     Write-Host "Dino package check: exactly one dinoreader package ($($script:DinoDevPackage))."
 }
-Save-InstalledKey $App $key
+Save-InstalledKey $App $key $script:RepoRoot (Get-DeviceBuildIdentity $cfg.Package)   # Slice 752: key, worktree and what the device shows right after the install
 # Slice 179: counting off for every harness run, even a Release build. The app reads this marker in its external files folder (UsageEligibility.NoUsageMarkerFile).
 $ErrorActionPreference = 'Continue'
 $filesDir = "/sdcard/Android/data/$($cfg.Package)/files"

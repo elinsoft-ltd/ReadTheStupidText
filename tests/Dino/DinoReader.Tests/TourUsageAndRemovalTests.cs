@@ -168,6 +168,35 @@ public class TourUsageAndRemovalTests
         Assert.Contains("freeRow.Margin = new Thickness(0, 0, 0, -TourGeometry.FreeRowRoomBelow);", home);
     }
 
+    // Slice 701 part E: the five steps and done are counted by the one session every window shares, so Windows and an open foldable count as a phone does; the wide halves of the tour count nothing themselves.
+    [Fact]
+    public void TheStepsAreCountedOnWindowsAndAnOpenFoldableAsOnAPhone()
+    {
+        string folder = Path.Combine(Root, "src", "Dino", "DinoReader.App", "Tour");
+        string session = App("Tour", "TourSession.cs");
+
+        Assert.Contains("CountOnce(now);", session);
+        foreach (string word in new[] { "WINDOWS", "IsWindows", "FoldState", "TourLook", "DevicePlatform" })
+        {
+            Assert.DoesNotContain(word, session);
+        }
+
+        foreach (string file in Directory.GetFiles(folder, "*.cs").Where(f => Path.GetFileName(f) != "TourSession.cs"))
+        {
+            Assert.DoesNotContain("UsageEventName.TourStep", File.ReadAllText(file));
+        }
+    }
+
+    [Fact]
+    public void TheNarrowRailKeepsTheMenusOwnButtonsAndTheirIds()
+    {
+        string stacked = App("Tour", "CornerTabs.Stacked.cs");
+
+        Assert.Contains("item.Add(_hits[i], 0, 0);", stacked); // the bar's and the rail's own buttons: counted once, the same AutomationIds, the tour's step moves on
+        Assert.DoesNotContain("AutomationId =", stacked);
+        Assert.DoesNotContain("NewHit(", stacked);
+    }
+
     [Fact]
     public void EveryBreakOffFindsTheLayerAndTheHoldGone()
     {
@@ -178,5 +207,49 @@ public class TourUsageAndRemovalTests
         Assert.Contains("DinoFallbacks.Report(FallbackArea.Ui, FallbackReason.TapFailed);", session); // an exception in the layer is reported and the layer goes down
         Assert.Contains("TourLock.Leave(TourSurface.Overlay);", session);
         Assert.Contains("mode.PropertyChanged +=", session); // the unlock renews the hold, the lock releases it
+    }
+
+    // Slice 701 part F: old-app users.
+
+    [Fact]
+    public void TheFirstUnlockAsksFirstAndBeginsTheTourOnlyAfterAnAnswer()
+    {
+        string ask = App("NewBooks", "GalleryPage.NotifyAsk.cs");
+
+        int question = ask.IndexOf("!await ShowNotifyAskAsync()", StringComparison.Ordinal);
+        int tour = ask.IndexOf("TourSession.BeginForOldInstall()", StringComparison.Ordinal);
+        Assert.True(question > 0 && tour > question, "the tour begins after the question, and a question closed by a lock (false) returns before it");
+        Assert.Contains("TourSession.NeverStarted", ask); // an install that ran the new setup has a saved step or a done tour: no second question or tour
+    }
+
+    // Slice 701 merge review 1: without the question no page closes, so only this call gets an open foldable the tour's narrow rail (part E).
+    [Fact]
+    public void TheOldInstallTourAsksForTheShelfsChromeWhenItBegins()
+    {
+        string ask = App("NewBooks", "GalleryPage.NotifyAsk.cs");
+
+        Assert.Matches(@"InvokeOnMainThreadAsync\(\(\) =>\s*\{\s*if \(TourSession\.BeginForOldInstall\(\)\)\s*\{\s*ApplyShape\(\);", ask);
+    }
+
+    [Fact]
+    public void AnOldInstallBeginsTheTourOnceAndCountsItsFirstStep()
+    {
+        string session = App("Tour", "TourSession.cs");
+
+        Assert.Contains("if (!Progress.NeverStarted || !Progress.Begin())", session);
+        Assert.Contains("CountOnce(TourStep.FreeBook);", session); // the existing tour_step free_book count: an old-app user's tour is counted with the others
+    }
+
+    [Fact]
+    public void ASkippedFirstRunMarksTheTourDoneUnlessItBeganAndTheTourFlowsOptInWithReset()
+    {
+        string app = App("App.xaml.cs");
+
+        Assert.Equal(2, app.Split("Testing.TourHook.MarkDoneUnlessStarted();").Length - 1); // both skip-first-run routes
+        Assert.Contains("new TourProgress(store).NeverStarted", App("Testing", "TourHook.cs"));
+        string flow = File.ReadAllText(Path.Combine(Root, ".maestro", "dino", "notify-ask-unlock.yaml"));
+        Assert.Contains("mode: reset", flow);
+        Assert.Contains("id: TourCard", flow);
+        Assert.Contains("mode=reset", File.ReadAllText(Path.Combine(Root, ".maestro", "dino", "ios-notify-ask-unlock.yaml")));
     }
 }

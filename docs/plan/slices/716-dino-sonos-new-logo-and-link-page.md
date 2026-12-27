@@ -69,6 +69,8 @@ A link completed on 2026-12-22 (`sonos_link` `app_link`, `confirm_ok` from Dino 
 - [owner] ~~Sign in to the Sonos developer portal in Chrome~~ Done 2026-12-25: owner, "sonos is logged i".
 - [phone] After the Send: the Sonos app on the S21 shows the new logo and the new description. Not looked at on 2026-12-26.
 
+- Live check 2026-12-26 (S21, installed Sonos app): the service page and Add-service search showed the old logo and the old description; the name is new. Cause not proven (likely a Sonos cache or not yet published). Follow-up: look again, and if still old, check the portal's published state.
+
 #### For plan.md (index pass)
 
 - The row for 716 becomes *built*; widen its `[phone]` line in `docs/plan/unverified.md` to "After the Send: the Sonos app on the S21 shows the new logo and the new description. Not looked at on 2026-12-26."

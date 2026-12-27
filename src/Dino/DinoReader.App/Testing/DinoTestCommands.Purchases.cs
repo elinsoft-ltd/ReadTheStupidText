@@ -11,6 +11,13 @@ namespace DinoReader.Testing;
 /// <c>paid</c> marks those test-store books as sold (the test store must be on: <c>test-store mode=ok</c>), <c>owned</c> says which the account already owns, <c>buy</c> is what the next Buy does. <c>mode=off</c>
 /// puts the real store and the remote switch back. Outcome: <c>HOOK fake-purchases ok on|off</c> or <c>failed ...</c> (started: the outcome line comes when the test books are read). The purchase code logs
 /// <c>[Purchases] ...</c> markers (<c>snapshot</c>, <c>buy</c>, <c>redeem</c>).
+/// Slice 754: <c>[ownership=silent|&lt;seconds&gt;] [group=unpriced]</c>: the pretend store says what the account owns that late, or never (the read then ends as a real query that ran into its limit: 15 s on Android, 20 s on iOS), until a
+/// Buy ends bought; and the sold books are in a price group whose own product has no price while each book's own product has. <c>ownership</c> first makes the app forget what an earlier read of this session said about the account, so a
+/// Buy has to ask. Each such read writes <c>[Purchases] fake ownership read starts ...</c> and <c>ends ...</c>, and a sheet <c>[Purchases] fake sheet open ownership=answered|unanswered ...</c>.
+/// Slice 754 part D: <c>[store=google]</c>: the pretend store is Google Play; without the word it has the platform store's name (the App Store on an iPhone), so an iOS flow that needs Google's answers says it on every <c>mode=on</c> line.
+/// <c>[failcode=&lt;n&gt;]</c>: the number the failed price reads carry (<c>failprices=1 failcode=3</c> = Play cannot take payments on this phone, from a Google Play store only);
+/// <c>buy=unreachable buycode=3</c>: Play refuses the connection at the Buy, no sheet; <c>buy=fail buycode=3</c>: the sheet was open and the payment was not accepted; <c>[afterbuy=&lt;n&gt;|silent]</c>: the store says "bought" and the
+/// next n reads say nothing about what the account owns (<c>[Purchases] fake read after the purchase says nothing left=...</c>).
 /// </summary>
 internal static partial class DinoTestCommands
 {
@@ -29,6 +36,7 @@ internal static partial class DinoTestCommands
 	private const string BuyCodeKey = PurchasesHookPlan.BuyCodeKey; // Slice 721: fake-purchases buy=fail buycode=<n>: the store's number the failed buy ends with
 	private const string BuyBookKey = PurchasesHookPlan.BookKey;
 	private const string LeaveValue = "leave"; // Slice 721: fake-purchases buy=leave: the sheet opens and never answers; the buy ends once the app was sent away and is back
+	private const string UnreachableValue = "unreachable"; // Slice 754 part D: fake-purchases buy=unreachable buycode=<n>: the store refuses the connection, no sheet opens
 	private const string PressBuyName = "press-buy";
 	private const string OfflineKey = PurchasesHookPlan.OfflineKey;
 	private const string TrialKey = PurchasesHookPlan.TrialKey; // Slice 397: trial=used makes the pretend store say the account has used the free trial (the plain-price card); fake-subscription takes it too
@@ -48,7 +56,31 @@ internal static partial class DinoTestCommands
 			IServiceProvider services = IPlatformApplication.Current!.Services;
 			var switchable = services.GetRequiredService<SwitchablePurchases>();
 			var sales = services.GetRequiredService<BookSales>();
+			string ownershipText = command.Get(PurchasesHookPlan.OwnershipKey, string.Empty);
+			string groupText = command.Get(PurchasesHookPlan.GroupKey, string.Empty);
+			if (PurchasesHookPlan.OwnershipOf(ownershipText, FakePurchases.OwnershipLimit) is not { } ownership || PurchasesHookPlan.GroupUnpricedOf(groupText) is not { } groupUnpriced)
+			{
+				Log($"{FakePurchasesName} failed ownership='{ownershipText}' group='{groupText}': ownership takes silent or a number of seconds, group takes unpriced");
+				return;
+			}
+
+			string afterBuyText = command.Get(PurchasesHookPlan.AfterBuyKey, string.Empty);
+			if (PurchasesHookPlan.SilentReadsOf(afterBuyText) is not { } silentReads)
+			{
+				Log($"{FakePurchasesName} failed afterbuy='{afterBuyText}': it takes silent or a number of reads");
+				return;
+			}
+
+			string storeText = command.Get(PurchasesHookPlan.StoreKey, string.Empty);
+			if (PurchasesHookPlan.StoreNameOf(storeText, switchable.RealStoreName) is not { } storeName)
+			{
+				Log($"{FakePurchasesName} failed store='{storeText}': it takes google");
+				return;
+			}
+
 			sales.Purchases.MarkStale(); // the next listing asks the (new) store again
+			sales.Purchases.ForgetFinishingForTest(); // Slice 754 part D: a pretend purchase an earlier flow left unlisted is not this store's
+			(switchable.Override as FakePurchases)?.Stop();
 			if (command.Get(ModeKey, string.Empty) != OnMode)
 			{
 				switchable.Override = null;
@@ -59,9 +91,16 @@ internal static partial class DinoTestCommands
 			}
 
 			// All state is set before the first await, so the next hook (skip-first-run) always sees the sold books.
-			var fake = new FakePurchases { Price = command.Get(PriceKey, DefaultPrice), Offline = command.Flag(OfflineKey), NextBuy = BuyOutcomeOf(command.Get(BuyKey, "ok")), LeavesSheet = command.Get(BuyKey, string.Empty) == LeaveValue, FailCode = int.TryParse(command.Get(BuyCodeKey, string.Empty), out int buyCode) ? buyCode : FakePurchases.DefaultFailCode, TrialAvailable = command.Get(TrialKey, string.Empty) != UsedValue, FailPriceReads = int.TryParse(command.Get(FailPricesKey, "0"), out int failReads) ? Math.Max(0, failReads) : 0 };
+			var fake = new FakePurchases(storeName) { Price = command.Get(PriceKey, DefaultPrice), Offline = command.Flag(OfflineKey), NextBuy = BuyOutcomeOf(command.Get(BuyKey, "ok")), LeavesSheet = command.Get(BuyKey, string.Empty) == LeaveValue, FailCode = int.TryParse(command.Get(BuyCodeKey, string.Empty), out int buyCode) ? buyCode : FakePurchases.DefaultFailCode, TrialAvailable = command.Get(TrialKey, string.Empty) != UsedValue, FailPriceReads = int.TryParse(command.Get(FailPricesKey, "0"), out int failReads) ? Math.Max(0, failReads) : 0, Ownership = ownership,
+				FailPriceCode = int.TryParse(command.Get(PurchasesHookPlan.FailCodeKey, string.Empty), out int failCode) ? failCode : PurchasesHookPlan.DefaultFailCode, RefusesConnection = command.Get(BuyKey, string.Empty) == UnreachableValue, SilentReadsAfterBuy = silentReads };
+			bool forgets = !ownership.IsAtOnce && !fake.Offline;
+			if (forgets)
+			{
+				fake.StartForgetting();
+			}
+
 			string[] paid = command.Get(PaidKey, string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-			FakePurchases.SetPaid(paid);
+			FakePurchases.SetPaid(paid, groupUnpriced);
 			switchable.Override = fake;
 			sales.ForcedEnabled = true;
 			foreach (string id in await IdsAsync(command.Get(OwnedKey, string.Empty)))
@@ -84,13 +123,32 @@ internal static partial class DinoTestCommands
 				sales.Purchases.Subscription.SetUnlockForTest(id, BookUnlock.FromBefore);
 			}
 
-			Log($"{FakePurchasesName} ok on paid={paid.Length} owned={fake.OwnedProducts.Count} failprices={fake.FailPriceReads} unpriced={fake.UnpricedProducts.Count}");
+			if (forgets)
+			{
+				await ForgetOwnershipAsync(sales.Purchases, fake);
+			}
+
+			string slow = ownership.IsAtOnce && !groupUnpriced ? string.Empty : $" ownership={(ownershipText.Length == 0 ? "atonce" : ownershipText)} group={(groupUnpriced ? groupText : "none")}"; // only with the new words: every other flow's line stays as it was
+			string named = storeText.Length == 0 ? string.Empty : $" store={storeText}"; // at the end: flows match the start of the line
+			Log($"{FakePurchasesName} ok on paid={paid.Length} owned={fake.OwnedProducts.Count} failprices={fake.FailPriceReads} unpriced={fake.UnpricedProducts.Count}{slow}{named}");
 		}
 		catch (Exception ex)
 		{
 			// no-fallback: Debug-only test hook; the fault is written to the hook log
 			Log($"{FakePurchasesName} fault {TestHookLog.FaultSummary(ex)}");
 		}
+	}
+
+	// Slice 754: one read takes the pretend store's forgetting answer (a listing that came first may have taken it already); it goes through the app's own read, so it waits for one still running on the store before.
+	private static async Task ForgetOwnershipAsync(BookPurchases purchases, FakePurchases fake)
+	{
+		if (!fake.HasForgotten)
+		{
+			await purchases.RefreshLastListedAsync(CancellationToken.None);
+		}
+
+		fake.EndForgetting();
+		purchases.MarkStale(); // the forgetting answer is no fresh one: the next listing asks again
 	}
 
 	/// <summary>

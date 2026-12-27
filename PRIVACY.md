@@ -139,6 +139,15 @@ A count is a name plus a few values from fixed lists:
   purchase, fetching the book, adding it to the shelf, fetching its audio, unpacking its audio; from a fixed list)
   and how long it took as a coarse bucket (under 0.5 s up to over 20 s); no book and no text.
 
+- `store_list` and `store_offer` (Dino): once per visit to the store, whether a list of books was shown (a fresh one,
+  the phone's saved one or none, and the wait as a coarse bucket) and whether a price with a buy button was shown.
+- `payments_blocked` and `purchase_finishing` (Dino): that this device cannot pay in its app store, and that a book
+  or subscription purchase is still being finished by the app store and how that ended. No price, account or book.
+- A failed store request (Dino, on the `fallback` count) also says which side was asked (this project's server,
+  Google, Apple, Microsoft or the phone itself), for which kind of thing, the error number it answered, the kind of
+  network (none, Wi-Fi, mobile, cable or other), which try it was and how many milliseconds it took; a purchase count can
+  say that the app store had not yet told the app what is already owned. Never a network name or an address.
+
 - `store_download_resume` (Dino): that a book or audio download from the store that was cut off carried on from
   where it stopped, had to start again, or was given up (file `book` or `audio`, outcome from a fixed list); no
   book and no text.
@@ -149,6 +158,18 @@ A count is a name plus a few values from fixed lists:
   quality, whether a book download worked, failed or worked on a later try (and in which picture quality), and whether
   a book's better pictures arrived (from which picture quality to which; all from fixed lists; no speed, no book and no
   text).
+
+- `install_source` (Dino, Android only): once per install, where the install came from. The app asks the Google
+  Play app on the device for it, through Google Play's own Install Referrer (once; if Google Play does not answer,
+  again the next times the app starts, three times at most). It keeps only one value on the device, sends it as
+  this count and puts it on every later count as `installCampaign`: a name in the format of our own links and ads,
+  taken from the link, or one of five fixed words (Google ad, Apple ad, no ad or link, something else, or not
+  known). Everything else Google Play answers, such as an ad click number or the time of the click, is thrown away
+  on the device: it is never kept or sent. Everyone who came from the same ad or link has the same name, and it
+  says nothing about who they are. It is not a guarantee of anonymity on its own, though: if very few people came
+  from one ad or link, their counts could stand out, so the name is used only to see the overall picture. The app
+  contains no advertising software; the only addition is Google Play's own small library that answers this
+  question. The app never reads the device's advertising identifier.
 
 Every count also carries the app version, the platform and the UTC date (no time of day).
 Counts never contain the text you read, file names, scanned images, names, or any install,
@@ -170,12 +191,14 @@ stored with the counts (it can appear in the short server request log described 
 
 Counts are sent in small batches to this project's own server
 (`readthestupidtext.sirous.uk`) and stored in Cloudflare's Workers Analytics Engine
-(Cloudflare is the processor) for about three months, then deleted. The counts of Dino: Kids Books & Stories (never those of Read The Stupid Text), with the same fields and nothing more (no IP address, no install or device identifier), are also sent from the project's server to Ninjalog (app.ninjalog.dev, hosted in the European Union), a log search service that is a second processor for the project; it keeps them for 90 days, and the project reads them there as totals and as the timeline of one start of the app (the counts sharing a session number). As with any web request,
+(Cloudflare is the processor) for about three months, then deleted. The counts of Dino: Kids Books & Stories (never those of Read The Stupid Text) are also sent from the project's server to Ninjalog (app.ninjalog.dev, hosted in the European Union), a log search service that is a second processor for the project; it keeps them for 90 days, and the project reads them there as totals and as the timeline of one start of the app (the counts sharing a session number). Ninjalog gets the same fields plus the time our server received them (no IP address, no install or device identifier). On Android it also gets the campaign name (`installCampaign`) on every count, while Cloudflare holds that name only on the one `install_source` count. As with any web request,
 the server sees your IP address while the request is handled; it is not stored with the
 counts and is not used for anything else (only the country it maps to, as described above). It can appear
 in the short server request log described below. The project can also switch counting off for everyone
-from the server. Counts are not shared with anyone else and are not used for advertising or
-tracking. Test and development builds, and the test devices store review tools use, send no counts.
+from the server. Counts are not shared with anyone else. They are not used to show ads, or to
+target or follow anyone. The campaign name is used only to see, in totals, which of our own ads
+and links bring installs, and what those installs go on to do (finish setup, finish a book, start
+a trial, buy). Test and development builds, and the test devices store review tools use, send no counts.
 
 ## Crash reports (Android and iPhone)
 

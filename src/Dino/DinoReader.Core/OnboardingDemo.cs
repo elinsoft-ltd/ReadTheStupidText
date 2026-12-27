@@ -40,8 +40,23 @@ public static class OnboardingDemo
         double scale = Math.Max(frameWidth / PictureWidth, frameHeight / PictureHeight);
         double width = PictureWidth * scale;
         double height = PictureHeight * scale;
-        return ((frameWidth - width) * FocusX, (frameHeight - height) * FocusY, width, height);
+        double x = (frameWidth - width) * FocusX;
+        double leftEdge = PipLeft * scale;
+        if (x + leftEdge < PipMargin)
+        {
+            x = Math.Max(frameWidth - width, Math.Min(0, PipMargin - leftEdge)); // Slice 757: a narrow frame moves the picture right just enough to keep Pip whole
+        }
+
+        return (x, (frameHeight - height) * FocusY, width, height);
     }
+
+    // Pip's window in the picture's pixels (about x 115 to 240, y 400 to 530) and the room kept between it and the frame's left edge, in dp.
+    private const double PipLeft = 115;
+    private const double PipRight = 240;
+    private const double PipMargin = 16;
+
+    /// <summary>The picture's pixel columns Pip stands in; a frame at least this wide is never cut through him.</summary>
+    public static (double Left, double Right) PipColumns => (PipLeft, PipRight);
 }
 
 /// <summary>One line of the bundled page in one language: its words, who says it (null for the storyteller; a cast name) and the clips that read it, in order.</summary>

@@ -5,7 +5,7 @@
 # iOS only: the first launch passes the arguments, every later hook goes as openLink on the dino-test:// URL through helpers/ios-hook.yaml (launch arguments are read once per launch). One store flow per iOS run, and one free live book (The Gingerbread Man) stays unsold, see src/Dino/DinoReader.App/Testing/CLAUDE.md.
 # On iOS each row of the language menu is read as "Story language: <name>" (its spoken label), never the bare name (run 50650432635).
 # LIMIT: the story-language hook (which would set the pick) is not reachable on iOS (it lists only en, es and ja and runs through the Windows head's request file), so the Swedish pick is made through the real language menu of the shelf's Gingerbread Man, whose Swedish pack the test store lists (shelf-audio lang=sv).
-# LIMIT: the iOS job reads no log, so that the sound is really on the phone is not proved here, nor that a playing preview reads on after a switch (the switches here are made while paused; the S21 run heard it). A green flow shows the text and the language button changed (which the app only does after the language's sound is on the phone, ReadingPage.Preview.cs FetchPreviewSoundAsync) and that the failed-switch message does not show. The expect-log lines below are for a person reading the simulator log or an Android twin; dinoreader-ios-sim.yml swaps the appId and drops them.
+# LIMIT: the iOS job reads no log, so that the sound is really on the phone is not proved here, nor that a playing preview reads on after a switch (the switches here are made while paused; the S21 run heard it). A green flow shows the page text changed in each switch (which the app only does after the language's sound is on the phone, ReadingPage.Preview.cs FetchPreviewSoundAsync) and that no read started afterwards; the failed-switch message check is only a second guard on that. The expect-log lines below are for a person reading the simulator log or an Android twin; dinoreader-ios-sim.yml swaps the appId and drops them.
 # expect-log: HOOK test-store ok rich
 # expect-log: HOOK fake-purchases ok on paid=1 owned=0
 # expect-log: HOOK shelf-audio started sv
@@ -92,25 +92,7 @@ onFlowComplete:
     visible:
       id: StoreHome
     timeout: 30000
-# Run 50674205294: the home was short (one row), All books was on screen, and the helper's centred scroll gave up after 60 s.
-# So when All books is already on screen it is tapped straight away; the helper then sees StoreAllBooksPage and skips
-# its own scroll. On a long home (All books below the fold) the helper scrolls as before.
-- runFlow:
-    when:
-      visible:
-        id: StoreAllBooks
-    commands:
-# Both optional (review s693b-medium-7): if the button only counted as visible off screen, the tap misses and the helper
-# scrolls to it as before.
-      - tapOn:
-          id: StoreAllBooks
-          waitToSettleTimeoutMs: 300
-          optional: true
-      - extendedWaitUntil:
-          visible:
-            id: StoreAllBooksPage
-          timeout: 10000
-          optional: true
+# helpers/open-store-book.yaml taps All books at once when it is on screen (a short home) and scrolls to it otherwise.
 - runFlow:
     file: helpers/open-store-book.yaml
     env:
@@ -157,13 +139,16 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: ".*Once upon a time.*"
     timeout: 60000
-# A paused preview stays paused through a switch.
+# What a switch does to a read that was paused (ReadingPage.Preview.cs ApplyPreviewSwitchAsync, then StoryLanguageChoice.cs SwitchLanguageAsync): it stops the read and shows the page again in the new language; the read starts again only
+# when it was playing before the switch (restart = wasActive). So here no read runs: "Play" shows and "Pause" does not. The app has no separate paused state to see afterwards: this proves "no read started", not "still paused".
 - assertVisible:
     text: "Play"
+- assertNotVisible:
+    text: "Pause"
 - assertNotVisible: ".*Det var en gång.*"
 - assertVisible:
     id: ReadingPreviewChip
-# The switch did not fail: a switch whose sound cannot be fetched says "No internet, so this book's English sound ..." (ReadingPage.Preview.cs ShowPreviewSoundMissing).
+# The page text changing already proves the switch went through (the page only changes after the sound is on the phone); this is a second guard that the failed-switch message is not showing: a switch whose sound cannot be fetched says "No internet, so this book's English sound ..." (ReadingPage.Preview.cs ShowPreviewSoundMissing).
 # "This part has no sound" is right here and is not checked: the test store's one-clip packs match no sentence of the book (run 50662859377).
 - assertNotVisible: "No internet, so this book.*"
 # And back to Swedish.
@@ -179,10 +164,13 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: ".*Det var en gång.*"
     timeout: 60000
-# A paused preview stays paused through a switch, so no end sheet covers the back arrow.
+# The switch back is judged like the first: no read started ("Play" shows, "Pause" does not), so no end sheet covers the back arrow, and the failed-switch message is not showing.
 - assertVisible:
     text: "Play"
+- assertNotVisible:
+    text: "Pause"
 - assertNotVisible: ".*Once upon a time.*"
+- assertNotVisible: "No internet, so this book.*"
 # Leave the preview (its back arrow lands on the book page) and close the book page; the pretend Dino Plus subscription starts.
 - tapOn:
     id: ReadingBack

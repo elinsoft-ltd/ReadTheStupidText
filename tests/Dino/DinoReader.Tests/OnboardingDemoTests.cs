@@ -85,6 +85,30 @@ public class OnboardingDemoTests
         Assert.Equal(OnboardingDemo.PictureWidth / OnboardingDemo.PictureHeight, w / h, 6);
     }
 
+    [Theory]
+    [InlineData(401, 581)]
+    [InlineData(380, 581)]
+    [InlineData(340, 581)]
+    [InlineData(300, 600)]
+    public void Pip_stands_whole_inside_a_narrow_frame(double width, double height)
+    {
+        (double x, double _, double w, double _) = OnboardingDemo.Cover(width, height);
+        double scale = w / OnboardingDemo.PictureWidth;
+        (double left, double right) = OnboardingDemo.PipColumns;
+
+        Assert.True(x + (left * scale) >= 0 && x + (right * scale) <= width, $"{x},{w}");
+    }
+
+    [Theory]
+    [InlineData(867, 613)]
+    [InlineData(1200, 800)]
+    public void A_wide_frame_keeps_the_centred_picture(double width, double height)
+    {
+        (double x, double _, double w, double _) = OnboardingDemo.Cover(width, height);
+
+        Assert.Equal((width - w) * 0.5, x, 6);
+    }
+
     [Fact]
     public void Only_the_clips_the_try_recorded_are_listed_for_deletion()
     {

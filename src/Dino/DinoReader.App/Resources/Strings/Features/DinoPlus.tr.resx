@@ -31,4 +31,8 @@
   <data name="DinoPlus_ManageGoogle" xml:space="preserve"><value>Google Play’de yönet</value></data>
   <data name="DinoPlus_ManageMicrosoft" xml:space="preserve"><value>Microsoft Store’da yönet</value></data>
   <data name="DinoPlus_Close" xml:space="preserve"><value>Kapat</value></data>
+  <data name="DinoPlus_PaymentsBlocked" xml:space="preserve"><value>Google Play bu telefonda ödeme alamıyor. Bunun nedeni ülkeniz, Play hesabınız veya eski bir Play Store olabilir.</value></data>
+  <data name="DinoPlus_PaymentsNotAllowed" xml:space="preserve"><value>Bu cihazda satın alma kapalı. Cihazın ayarlarından izin verebilirsiniz.</value></data>
+  <data name="DinoPlus_PaymentNotAccepted" xml:space="preserve"><value>Ödeme kabul edilmedi. Kartınızı veya ödeme yönteminizi kontrol edip yeniden deneyin.</value></data>
+  <data name="DinoPlus_PurchaseFinishing" xml:space="preserve"><value>Satın alma işleminiz tamamlanıyor. Yeniden satın almanız gerekmez.</value></data>
 </root>

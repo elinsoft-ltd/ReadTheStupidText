@@ -7,6 +7,7 @@ public static partial class AppResources
 {
 	private static readonly ResourceManager StoreHomeSet = FeatureSet("StoreHome");
 
+	public static string StoreHome_GettingBooks => GetFrom(StoreHomeSet); // Slice 754 B2: the wait while the shop's list is fetched
 	public static string StoreHome_FreeBooks => GetFrom(StoreHomeSet);
 	public static string StoreHome_FreeLine => GetFrom(StoreHomeSet);
 	public static string StoreHome_Highlights => GetFrom(StoreHomeSet);

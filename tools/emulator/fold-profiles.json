@@ -1,5 +1,5 @@
 {
-  "_note": "Slice 403 item 12: foldable AVD profiles at the sizes the mocks draw (dp; px = dp x dpi / 160). new-avd.ps1 -Fold <profile>-<outer|inner> reads it (a plain screen of that size, no hinge sensor; flows set the fold with the Debug fold-state hook). The iPhone Duo is iOS and has no AVD; its sizes (433 x 613 pt outer, 867 x 613 pt inner) are for the iOS simulator.",
+  "_note": "Slice 403 item 12: foldable AVD profiles at the sizes the mocks draw (dp; px = dp x dpi / 160). new-avd.ps1 -Fold <profile>-<outer|inner> reads it (a plain screen of that size, no hinge sensor; flows set the fold with the Debug fold-state hook). The iPhone Duo is iOS and has no AVD; its sizes (433 x 613 pt outer, 867 x 613 pt inner) are the mock's, for the iOS simulator; Apple publishes 1398 x 2034 px outer and 1878 x 2670 px inner. Samsung publishes no pixels for the Fold8 pair; the Pixel 10 Pro Fold pixels are Google's, its dp are at this file's dpi (Slice 701 E5).",
   "dpi": 420,
   "profiles": [
     {
@@ -13,6 +13,12 @@
       "device": "Galaxy Z Fold8 Ultra",
       "outer": { "widthDp": 411, "heightDp": 960, "widthPx": 1079, "heightPx": 2520 },
       "inner": { "widthDp": 800, "heightDp": 800, "widthPx": 2100, "heightPx": 2100 }
+    },
+    {
+      "name": "RTST_Pixel10ProFold",
+      "device": "Pixel 10 Pro Fold",
+      "outer": { "widthDp": 411, "heightDp": 901, "widthPx": 1080, "heightPx": 2364 },
+      "inner": { "widthDp": 791, "heightDp": 820, "widthPx": 2076, "heightPx": 2152 }
     }
   ]
 }

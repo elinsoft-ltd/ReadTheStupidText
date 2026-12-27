@@ -10,7 +10,7 @@ namespace DinoReader;
 public sealed partial class BackgroundBooks
 {
 	/// <summary>The store page's side of a queued book: who sees its progress, who hears that the shop is still waiting for the purchase, and who waits for the end.</summary>
-	private sealed record Ride(StoreItem Item, IProgress<double> Progress, IProgress<bool>? Waiting, TaskCompletionSource<DownloadOutcome> Ended);
+	private sealed record Ride(StoreItem Item, IProgress<double> Progress, IProgress<bool>? Waiting, bool UserStarted, TaskCompletionSource<DownloadOutcome> Ended);
 
 	private readonly ConcurrentDictionary<string, Ride> _rides = new(StringComparer.OrdinalIgnoreCase);
 	private readonly ConcurrentDictionary<string, int> _percents = new(StringComparer.OrdinalIgnoreCase);
@@ -28,11 +28,11 @@ public sealed partial class BackgroundBooks
 
 	/// <summary>
 	/// A book the grown-up gets in the store: its package goes in the queue, then the sound of the other story languages. Ends when the package is on the shelf, failed (it then also waits as a failed book on the shelf), or was cancelled
-	/// (<paramref name="cancel"/> takes only this book out of the queue).
+	/// (<paramref name="cancel"/> takes only this book out of the queue). <paramref name="userStarted"/> false: nobody tapped Get (a bought book the store listed late), so its stage times are not counted.
 	/// </summary>
-	public async Task<DownloadOutcome> AddFromStoreAsync(StoreItem item, IProgress<double> progress, IProgress<bool>? waiting, CancellationToken cancel)
+	public async Task<DownloadOutcome> AddFromStoreAsync(StoreItem item, IProgress<double> progress, IProgress<bool>? waiting, CancellationToken cancel, bool userStarted = true)
 	{
-		var ride = new Ride(item, progress, waiting, new TaskCompletionSource<DownloadOutcome>(TaskCreationOptions.RunContinuationsAsynchronously));
+		var ride = new Ride(item, progress, waiting, userStarted, new TaskCompletionSource<DownloadOutcome>(TaskCreationOptions.RunContinuationsAsynchronously));
 		_rides[item.Id] = ride;
 		StoryLanguageSet languages = StoryLanguages.Current();
 		Start(DownloadPlan.JobsFor(item, languages.Main, languages.All), languages.Main);
@@ -211,7 +211,7 @@ public sealed partial class BackgroundBooks
 			},
 			size => landed = size);
 		IProgress<bool>? waiting = ride?.Waiting is null ? null : new SyncProgress<bool>(waits => ride.Waiting.Report(waits));
-		DownloadOutcome outcome = await store.DownloadAsync(item, new SyncProgress<double>(fraction => OnBookProgress(item.Id, fraction)), cancel, waiting, [mainLanguage], first, userStarted: ride is not null);
+		DownloadOutcome outcome = await store.DownloadAsync(item, new SyncProgress<double>(fraction => OnBookProgress(item.Id, fraction)), cancel, waiting, [mainLanguage], first, userStarted: ride is { UserStarted: true });
 		CountFirst(job, outcome, landed, tried);
 		return outcome;
 	}

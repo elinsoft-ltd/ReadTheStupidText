@@ -299,6 +299,24 @@ Assert-Equal 'unmetered setup connects, waits, disables data, then waits for cel
 Assert-Equal 'unmetered restore enables data in a try' $true ($emuRunText -match '(?s)function Restore-MobileData \{\s*try \{.*svc data enable.*\} catch \{')
 Assert-Equal 'unmetered restore never forgets the saved Wi-Fi network' $false ($emuRunText -match 'forget-network \$')
 
+# --- Slice 752: the installed app must carry the run-checks marker with this tree's key and the installed lastUpdateTime (fake adb, no phone)
+$pkgName = 'uk.sirous.dinoreader.dbg'
+$okMarker = ConvertFrom-InstallMarker (ConvertTo-InstallMarker 'android-dbg-arm64' 'key111111111' '2026-12-26 10:00:00')
+Assert-Equal 'Slice 752: a matching marker runs' $null (Get-RunChecksMarkerProblem $okMarker 'key111111111' '2026-12-26_10:00:00' $pkgName)
+$otherKey = Get-RunChecksMarkerProblem $okMarker 'key222222222' '2026-12-26_10:00:00' $pkgName
+Assert-Equal 'Slice 752: another key is refused, naming both keys' $true ($otherKey -match 'key111111111' -and $otherKey -match 'key222222222' -and $otherKey -match '-Install')
+$moved = Get-RunChecksMarkerProblem $okMarker 'key111111111' '2026-12-26_11:11:11' $pkgName
+Assert-Equal 'Slice 752: a moved lastUpdateTime is refused, naming both times' $true ($moved -match '2026-12-26_10:00:00' -and $moved -match '2026-12-26_11:11:11')
+$noMarker = Get-RunChecksMarkerProblem $null 'key222222222' '2026-12-26_11:11:11' $pkgName
+Assert-Equal 'Slice 752: no marker is refused and says so' $true ($noMarker -match 'no run-checks marker' -and $noMarker -match 'key222222222' -and $noMarker -match '-Reinstall')
+Assert-Equal 'Slice 752: a moved lastUpdateTime points at -Reinstall, which run-flows -Install cannot do' $true ($moved -match '-Reinstall')
+Assert-Equal 'Slice 752: an unreadable install is not a match' $true ([bool](Get-RunChecksMarkerProblem $okMarker 'key111111111' $null $pkgName))
+Assert-Equal 'Slice 752: run-flows loads the build cache and sets the phone key inputs' $true ($runText -match "build-cache\.ps1'\)\s*\r?\nSet-PhoneBuildKeyInputs \`$App")
+Assert-Equal 'Slice 752: a refused build ends in NOT READY, exit 5, before any flow' $true ($runText -match '(?s)function Invoke-LeasedRun.*Get-DevAppProblem.*NOT READY.*ExitNotReady.*Invoke-PlannedFlows')
+$devFn = [regex]::Match($runText, '(?ms)^function Get-DevAppProblem\b.*?^\}').Value
+Assert-Equal 'Slice 752: Get-DevAppProblem reads the marker and the key' $true ($devFn -match 'InstallMarkerPrefix' -and $devFn -match 'Get-BuildKey' -and $devFn -match 'Get-RunChecksMarkerProblem')
+Assert-Equal 'Slice 752: the marker helpers are in common.ps1, not copied' 1 ([regex]::Matches((Get-Content (Join-Path $PSScriptRoot 'common.ps1') -Raw), 'function ConvertFrom-InstallMarker').Count)
+
 if ($script:failed -gt 0) { Write-Host "test-run-flows: $($script:failed) FAILED"; exit 1 }
 Write-Host 'test-run-flows: all passed'
 exit 0

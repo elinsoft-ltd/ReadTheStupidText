@@ -12,7 +12,7 @@ namespace DinoReader;
 /// The layer is built down (every part hidden, no input of its own) and shows only after <see cref="Place"/> measured a target, so it can never stand over the screen with no tappable target. It is never hidden
 /// as a whole: a hidden view is not laid out, so it would have no size to measure a target into.
 /// </summary>
-internal sealed class TourOverlay : AbsoluteLayout
+internal sealed partial class TourOverlay : AbsoluteLayout
 {
 	private const int OverlayZ = 55;
 	private const string ScrimFill = "#8C140E28"; // rgba(20,14,40,.55), the boards' dim
@@ -120,21 +120,24 @@ internal sealed class TourOverlay : AbsoluteLayout
 
 		rect = step == TourStep.BookMenu ? RoundTheFace(rect, target) : rect;
 
+		TourStage stage = Dress(step); // Slice 701 part E: Windows and an open foldable have their own card and places (TourOverlay.Wide.cs)
 		SetWords(step);
-		double cardWidth = Math.Max(0, Math.Min(Width - (2 * TourGeometry.CardMargin), TourGeometry.CardMaxWidth));
+		double cardWidth = TourWideLayout.CardWidth(stage, rect);
 		_card.MaximumHeightRequest = double.PositiveInfinity;
 		_card.WidthRequest = cardWidth;
 		_card.IsVisible = true; // a hidden view measures 0; with no layout found below it is hidden again in this same pass
 		double cardHeight = _card.Measure(cardWidth, double.PositiveInfinity).Height; // the words at this width and text size; re-measured at every placement, so a text size change follows
-		TourLayout? layout = TourGeometry.Layout(rect, Width, Height, cardHeight, circular: step == TourStep.BookMenu);
+		TourLayout? layout = TourWideLayout.Layout(stage, rect, FitRows(stage, cardWidth, cardHeight));
 		if (layout is null)
 		{
 			return Hide();
 		}
 
+		_hasPointer = layout.Side != TourSide.Across;
 		SetShown(true);
 		Apply(layout, cardWidth);
 		PlaceChip(step, chip);
+		LogPlaced(stage, layout);
 		return true;
 	}
 
@@ -158,7 +161,7 @@ internal sealed class TourOverlay : AbsoluteLayout
 	{
 		foreach (View part in _parts)
 		{
-			part.IsVisible = shown;
+			part.IsVisible = shown && (_hasPointer || !ReferenceEquals(part, _pointer));
 		}
 
 		if (!shown)
@@ -182,7 +185,7 @@ internal sealed class TourOverlay : AbsoluteLayout
 		_card.MaximumHeightRequest = layout.CardMaxHeight;
 		_card.WidthRequest = cardWidth;
 		SetBounds(_card, layout.Card.X, layout.Card.Y, cardWidth, layout.Card.Height);
-		double edgeY = layout.Side == TourSide.Below ? layout.Card.Y : layout.Card.Bottom;
+		double edgeY = layout.PointerY ?? (layout.Side == TourSide.Below ? layout.Card.Y : layout.Card.Bottom);
 		SetBounds(_pointer, layout.PointerX - (TourGeometry.PointerSize / 2), edgeY - (TourGeometry.PointerSize / 2), TourGeometry.PointerSize, TourGeometry.PointerSize);
 	}
 
@@ -212,8 +215,8 @@ internal sealed class TourOverlay : AbsoluteLayout
 	// The pop-up's words follow the step (and the app language); set only when the step changed or the language did.
 	private void SetWords(TourStep step)
 	{
-		(string title, string body, string? hint) = WordsOf(step);
-		if (_words == step && _title.Text == title)
+		(string title, string body, string? hint) = _look == TourLook.Paired ? PairedWordsOf(step) : WordsOf(step);
+		if (_words == step && _title.Text == title && _body.Text == body && _hint.Text == (hint ?? string.Empty)) // the hint too: at T1 only the wide card has one, so a fold or an unfold changes nothing else
 		{
 			return;
 		}

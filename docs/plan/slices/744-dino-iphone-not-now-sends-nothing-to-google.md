@@ -1,7 +1,7 @@
 ### Slice 744 — Dino: "Not now" on an iPhone sends nothing to Google
 **Product:** Dino
 
-*In progress (planned 2026-12-25, found while grounding Slice 737 item 7): items 1 and 2 built 2026-12-26, not merged and not yet verified on an iPhone; item 3 is open until elinsoft-site PR 20 is published.*
+*Built 2026-12-26 (planned 2026-12-25, found while grounding Slice 737 item 7): merged as PR #2590 (7b455a894), the elinsoft.co.uk page as elinsoft-ltd/elinsoft-site PR 20 (5c7c5a33d); released as dino-v1.150.6, iOS build 20261226.91901 (release-dino run 51925997981; the Microsoft Store submission in that run failed with a conflict); not yet verified on an iPhone.*
 
 **Untried:** none
 
@@ -21,8 +21,8 @@
 - [x] 1. A "no" from a phone that never joined (no saved yes, no saved topic, no clean-up pending) calls nothing in the push library. Tested in `DinoReader.Tests` for "Not now" and for a later start.
   A no given to an older version is the one case that still calls it, once, to delete that registration (*Design*).
 - [x] 2. On iOS, a no after a yes also deletes the Firebase installation, as the policy says and as Android does.
-- [ ] 3. Then Slice 737 item 7: the policy correction, in the app repo's pages and on elinsoft.co.uk, effective date changed if it goes live on a later day.
-  Done in this PR: `site/dino/privacy.html`, `PRIVACY.md` (effective 26 December 2026) and `docs/store-listings/dino/app-review-notes.md`. Open: elinsoft.co.uk, in elinsoft-ltd/elinsoft-site PR 20, a draft until the app PR merges.
+- [x] 3. Then Slice 737 item 7: the policy correction, in the app repo's pages and on elinsoft.co.uk, effective date changed if it goes live on a later day.
+  Done in this PR: `site/dino/privacy.html`, `PRIVACY.md` (effective 26 December 2026) and `docs/store-listings/dino/app-review-notes.md`. elinsoft.co.uk: elinsoft-ltd/elinsoft-site PR 20, merged 2026-12-26; its text was read on the live page the same day.
 
 ## Design (2026-12-26, read from the firebase-ios-sdk 12.19.0 source)
 
@@ -65,22 +65,13 @@ The correction of the "contacts no other server" sentence on elinsoft.co.uk was 
 
 #### Small review findings (not fixed)
 
-- src/Dino/DinoReader.Core/NewBooksPush.cs:272 A clean-up still pending from an older "not now" runs DeleteData first, which can register the phone before deleting it (reviews/s744-high-2.md #4)
-- src/Dino/DinoReader.Core/NewBooksPush.cs:359 If leaving the topic fails but the delete works, the topic stays saved and the next start tries to leave it again (reviews/s744-high-2.md #5)
-- site/dino/privacy.html:139 "the single request" is not exact for an iPhone whose older "not now" left a clean-up pending (reviews/s744-medium.md #2)
-- elinsoft-site src/pages/dino/privacy.astro:215 "downloads no such packs, so nothing starts that component" is false on Android: the background music download starts the foreground download service (D:/elinsoft-site-worktrees/reviews/s744-high.md #3)
-- elinsoft-site src/pages/dino/privacy.astro:65 The pages do not say which outside links open without the grown-ups gate during first setup and its tour (D:/elinsoft-site-worktrees/reviews/s744-medium.md #1)
-- site/dino/index.html:139 The public site still says a new install starts by choosing books in the story store; that step is gone (code check, 2026-12-26)
-- elinsoft-site src/pages/dino/privacy.astro:212 The network permission is said to be used only for downloads, counts, reports and the offline check, but purchases, Sonos, the notification and the settings fetch use it too (D:/elinsoft-site-worktrees/reviews/s744-high.md #5)
-- elinsoft-site src/pages/dino/privacy.astro:61 Only the anonymous counts are said to carry settings off the device, but after a yes the app language goes to Google in the topic name (D:/elinsoft-site-worktrees/reviews/s744-high.md #6)
-- elinsoft-site src/pages/dino/privacy.astro:75 "Buying books" leaves out that Android also sends a bought book's proof after the purchase to ask whether it was a test one (D:/elinsoft-site-worktrees/reviews/s744-high.md #7)
-- elinsoft-site src/pages/dino/privacy.astro:44 The summary's exceptions leave out the settings file fetched at every start, `/api/app-config` (D:/elinsoft-site-worktrees/reviews/s744-high.md #8)
+- 10 lines, moved to docs/plan/small-findings.md.
 
 #### Found, not in this slice (listed only)
 
 - From the code, not reproduced on a device: the end of first setup opens the Store for the tour without the grown-up gate (`src/Dino/DinoReader.App/OnboardingSteps.Route.cs:146`), and the tour layer is removed while a sheet or wait is up (`Tour/TourSession.cs:180`) or its target is off screen or not measured (`Tour/TourSession.cs:210`), so a purchase could be asked for without the gate (Apple's sheet still appears). Settled by the owner (2026-12-26, "fuck no!"): no grown-up check is added before Buy or Subscribe during first setup; the tour, the store and the buy code stay as they are, and the App Review notes state the exception. The notes (3,986 of 4,000 characters) and both privacy pages were checked against the released code and corrected the same day. Not proven from the code: that the production Worker's `APPLE_IAP_ALLOW_SANDBOX` value is "true" (set 2026-11-15, Slice 390; a secret cannot be read back), which a reviewer's sandbox purchase needs.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-26)
 
 For `src/Dino/DinoReader.App/CLAUDE.md`:
 

@@ -1194,14 +1194,37 @@ function Get-InstalledBuildRecordPath([string]$PhoneKey, [string]$Dir = '') {
     return Join-Path $Dir ('installed-{0}.json' -f ($PhoneKey -replace '[^\w.-]', '_'))
 }
 
-# Pure: what `dumpsys package <pkg>` says about the installed build ("versionCode=N lastUpdateTime=T"); '' when the package is not installed.
-function Get-InstalledBuildIdentity([string]$PackageDump) {
-    $code = [regex]::Match("$PackageDump", 'versionCode=(\d+)')
-    $update = [regex]::Match("$PackageDump", 'lastUpdateTime=([^\r\n]+)')
-    if (-not $code.Success -and -not $update.Success) { return '' }
-    $codeText = if ($code.Success) { $code.Groups[1].Value } else { '?' }
-    $updateText = if ($update.Success) { ($update.Groups[1].Value.Trim() -replace '\s+', '_') } else { '?' }
-    return "versionCode=$codeText lastUpdateTime=$updateText"
+# ---- Slice 752: the install marker run-checks writes on the phone after its own install (moved here from checks/_lib.ps1; phone/run-flows.ps1 reads it too).
+$script:InstallMarkerPrefix = '/sdcard/Download/rtst-run-checks-install-'   # + the dev package
+$script:InstallMarkerFields = 3
+$script:PlatformPrefix = '^android-'
+
+# What run-checks wrote after its own install: "<platform> <key> <lastUpdateTime with _ for spaces>". $null for anything else.
+function ConvertFrom-InstallMarker([string]$Text) {
+    $fields = "$Text".Trim() -split '\s+'
+    if ($fields.Count -ne $script:InstallMarkerFields -or $fields[0] -notmatch $script:PlatformPrefix) { return $null }
+    return [pscustomobject]@{ Platform = $fields[0]; Key = $fields[1]; Updated = $fields[2] }
+}
+
+function ConvertTo-InstallMarker([string]$Platform, [string]$Key, [string]$LastUpdate) {
+    $updated = $LastUpdate.Trim() -replace '\s+', '_'
+    return "$Platform $Key $updated"
+}
+
+# `lastUpdateTime=` of `dumpsys package`, spaces as _; $null when the package is not installed.
+function Get-PackageLastUpdate([string]$PackageDump) {
+    if ("$PackageDump" -match 'lastUpdateTime=([^\r\n]+)') { return ($Matches[1].Trim() -replace '\s+', '_') }
+    return $null
+}
+
+# Pure: $null when the installed build carries a run-checks marker with this tree's key and the installed lastUpdateTime, else the refusal naming both builds.
+function Get-RunChecksMarkerProblem($Marker, [string]$CurrentKey, [string]$LastUpdate, [string]$Package) {
+    $under = "under test: key $CurrentKey"
+    if (-not $LastUpdate) { return "REFUSED: $Package is not readable on the phone (no lastUpdateTime); $under. Run with -Install." }
+    if (-not $Marker) { return "REFUSED: the installed $Package has no run-checks marker (installed outside run-checks, installed lastUpdateTime $LastUpdate); $under. Run tools/phone/run-checks.ps1 -Prepare -Reinstall for this app first (run-flows -Install skips a build run-checks did not install)." }
+    if ($Marker.Key -cne $CurrentKey) { return "REFUSED: the installed $Package is not the build under test: installed key $($Marker.Key) ($($Marker.Platform), lastUpdateTime $LastUpdate); $under. Run with -Install." }
+    if ($Marker.Updated -cne $LastUpdate) { return "REFUSED: the installed $Package changed after run-checks installed it (marker lastUpdateTime $($Marker.Updated), now $LastUpdate; marker key $($Marker.Key)); $under. Run tools/phone/run-checks.ps1 -Prepare -Reinstall for this app first (run-flows -Install skips a build run-checks did not install)." }
+    return $null
 }
 
 # Pure: $null when the build is the one recorded (or nothing was recorded for it), else the refusal text.

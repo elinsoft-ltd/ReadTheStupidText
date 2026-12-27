@@ -46,6 +46,25 @@ internal static class TourSession
 		return Progress.IsPending;
 	}
 
+	/// <summary>True when the tour never began on this install (Slice 701 part F): an install from before the new setup, or a test reset.</summary>
+	public static bool NeverStarted => Progress.NeverStarted;
+
+	/// <summary>
+	/// Slice 701 part F: the first grown-up unlock of an install that never ran the new setup begins the tour at T1 (once; the saved step then resumes as after a setup). True when it began now. The page's pass
+	/// that follows looks for the Store's "Free books" row and brings the Store to the front.
+	/// </summary>
+	public static bool BeginForOldInstall()
+	{
+		if (!Progress.NeverStarted || !Progress.Begin())
+		{
+			return false;
+		}
+
+		CountOnce(TourStep.FreeBook);
+		Changed();
+		return true;
+	}
+
 	/// <summary>A setup page is the root: the tour holds the lock's clock from here (it only matters once the shelf is unlocked).</summary>
 	public static void EnterSetup() => TourLock.Enter(TourSurface.Setup);
 

@@ -1,7 +1,9 @@
 ### Slice 701 — Dino: onboarding redesign (5 setup steps, then a 5-step tour in the real app)
 **Product:** Dino
 
-*In progress (planned 2026-12-21): part A merged as PR #2495 (d5094379c, 2026-12-25); part B merged as PR #2523 (d48f0256a, 2026-12-25); part C merged as PR #2527 (bfd8b3362, 2026-12-25); part D merged as PR #2564 (d2d71e00c, 2026-12-25); parts E and F left. No outside waits.*
+*In progress (planned 2026-12-21): part A merged as PR #2495 (d5094379c, 2026-12-25); part B merged as PR #2523 (d48f0256a, 2026-12-25); part C merged as PR #2527 (bfd8b3362, 2026-12-25); part D merged as PR #2564 (d2d71e00c, 2026-12-25); part F merged as PR #2619 (49204cd2b, 2026-12-26), its Windows check not run; part E merged as PR #2617 (4f015fd8d, 2026-12-26), its two iOS flows not yet passed (see the note below); E and F released by the pipeline 2026-12-26 (batched release at 4db4d79f0), in release dino-v1.150.9. Built; only unverified checks are left (F2's check and those two flows). No outside waits.*
+
+*Plan cleanup 2026-12-26: close. All work items are built; F2's missing Windows VM run is a check (in `unverified.md`), not work. `git tag --contains` puts 4f015fd8d and 49204cd2b in `dino-v1.150.9` (GitHub release 2026-12-26 20:06Z). iOS queue #62 (`ios-onboarding-tour`, run 52007285686 on d52a66a38) ran: the flow passed T1 to T5, the 35 s hold and the lock tap, then failed in the unlock that follows because the simulator died ("CoreSimulatorService: Connection interrupted"), so it is not a full pass. #65 (`ios-onboarding-phone`, iPad) was still running. The purple pane stopping above the iOS bottom edge, the cropped Pip and the T1 ring over a title (part E differences) are moved to Slice 757.*
 
 *Plan cleanup 2026-12-25: keep open. A, B and C are merged (#2495, #2523, #2527); D was in draft PR #2564 at that check and merged later that day (d2d71e00c); E and F are not started. Part C's merge-timing window was met (merged 2026-12-25 15:42 UTC). The animal-sounds finding below is not this slice's work: moved to Slice 745.*
 
@@ -148,7 +150,7 @@ Words (English; every other app language is translated):
 #### Not yet verified
 
 - [phone] The bar shows 5 segments on a push-capable build (a store-track install on the S21); test and debug installs have no push.
-- [session] iPad and Fold look of the two language pages: `dinoreader-ios-sim` with an iPad device, and a fold-shaped emulator.
+- [session] iPad look of the two language pages: `dinoreader-ios-sim` with an iPad device.
 - [phone] The iOS 26 swipe on the setup's Record page on a real iPhone; an iOS 26 simulator could try the gesture first.
 - [phone] TalkBack speech on the setup pages (S21) and VoiceOver speech (a real iPhone).
 - [phone] Language names at 360 dp width (S21).
@@ -386,8 +388,6 @@ Moved (plan cleanup, 2026-12-25) to its own slice, Slice 745, "Dino: animal soun
 - [session] The ring within 2 px of its button on an iPhone 8 size screen.
 - [phone] A Farsi run of O2 and T5.
 - [phone] TalkBack on the tour (S21) and VoiceOver (a real iPhone).
-- [session] Windows: the tour itself (the phone look until part E) and its keys; the two VM checks skip the tour.
-- [session] Unfolded Duo: the tour with the phone look until part E (fold emulator).
 - [phone] The other Android flows this branch edited were not run.
 - [session] Not checked against vendor docs (context7 quota used up): `UIView.ConvertPointToCoordinateSpace` and `UIScreen.CoordinateSpace`, `UIElement.TransformToVisual`, `PathF.AppendRoundedRectangle` with an EvenOdd fill, `AbsoluteLayout.SetLayoutBounds` and `SafeAreaEdges`.
 
@@ -400,21 +400,142 @@ Moved (plan cleanup, 2026-12-25) to its own slice, Slice 745, "Dino: animal soun
 - (`src/Dino/DinoReader.App/CLAUDE.md`, the tour bullet) Never hide the tour layer as a whole: a hidden view is not laid out and has no size to measure a target into, so no card appears. Hide its parts and keep the layer itself input-transparent without cascade (`Tour/TourOverlay.cs`). This replaces that bullet's "built hidden" and "leaves no layer" wording. (Slice 701: docs/plan/slices/701-dino-onboarding-redesign.md)
 
 **E. Windows and Duo**
-**Touches, part E:** `src/Dino/DinoReader.Core/OnboardingLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/FoldLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/CornerLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/TourGeometry.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingShell.cs` (over 20 lines), `src/Dino/DinoReader.App/Tour/` (new), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Shape.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**`, `tools/desktop-vm/checks/**`, `.maestro/dino/**`, `tests/Dino/DinoReader.Tests/**`
+**Touches, part E:** `src/Dino/DinoReader.Core/WindowShape.cs` (under 20 lines), `src/Dino/DinoReader.Core/OnboardingLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/FoldLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/CornerLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/TourGeometry.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingShell.cs` (over 20 lines), `src/Dino/DinoReader.App/Tour/` (new), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Shape.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingListenPage.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingVoicePage.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.Languages.cs` (over 20 lines), `src/Dino/DinoReader.App/CornerTabs.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**`, `tools/emulator/fold-profiles.json` (under 20 lines), `tools/desktop-vm/checks/**`, `.maestro/dino/**`, `tests/Dino/DinoReader.Tests/**`, `.claude/test-map.json` (under 20 lines), `tools/emulator/screenshot-frames.json` (under 20 lines)
 **Waits for:** B, C, D
+**Analytics, part E:** none: the same steps in another layout; `intro_step` and `tour_step` (existing) keep firing on Windows and the Duo.
 
-- [ ] **E1.** Windows setup as `win_O1` to `win_O6`: picture or logo on the left, the step on the right, the three rows on O3, 4 segments.
-- [ ] **E2.** Windows tour as `win_T1` to `win_T5`: the pop-ups point at the left rail items and the first book's ⋮.
-- [ ] **E3.** Duo setup as `duo_O1` to `duo_O6`: the picture or language list on one screen, the step on the other, nothing on the fold.
-- [ ] **E4.** Duo tour as `duo_T1` to `duo_T5`: a narrow left rail and no bottom bar, shelf books 2 + 2, the Store with two rows per screen, the card with its 5-step bar and rows on the screen opposite the spotlight.
-- [ ] **E5.** The real Pixel 10 Pro and fold sizes read from the published specs, written into the slice, and the emulator profiles corrected.
+- [x] **E1.** Windows setup as `win_O1` to `win_O6`: picture or logo on the left, the step on the right, the three rows on O3, 4 segments.
+- [x] **E2.** Windows tour as `win_T1` to `win_T5`: the pop-ups point at the left rail items and the first book's ⋮.
+- [x] **E3.** Duo setup as `duo_O1` to `duo_O6`: the picture or language list on one screen, the step on the other, nothing on the fold.
+- [x] **E4.** Duo tour as `duo_T1` to `duo_T5`: a narrow left rail and no bottom bar, shelf books 2 + 2, the Store with two rows per screen, the card with its 5-step bar and rows on the screen opposite the spotlight.
+- [x] **E5.** The real Pixel 10 Pro and fold sizes read from the published specs, written into the slice, and the emulator profiles corrected.
+  *Device sizes (E5, vendor pages opened 2026-12-26):*
+
+  | Device | Screen | Pixels | Diagonal | ppi | Page |
+  |---|---|---|---|---|---|
+  | Pixel 10 Pro | only | 1280 x 2856 | 6.3 in | 495 | support.google.com/pixelphone/answer/7158570 |
+  | Pixel 10 Pro Fold | outer | 1080 x 2364 | 6.4 in | 408 | same |
+  | Pixel 10 Pro Fold | inner | 2076 x 2152 | 8.0 in | 373 | same |
+  | iPhone Duo | outer | 1398 x 2034 | 5.4 in | 460 | apple.com/iphone-duo/specs |
+  | iPhone Duo | inner | 1878 x 2670 | 7.6 in | 430 | same |
+  | Galaxy Z Fold8 | outer, inner | not published | 5.5 and 7.6 in | not published | samsung.com/uk/smartphones/galaxy-z-fold8/specs |
+  | Galaxy Z Fold8 Ultra | outer, inner | not published | 6.5 and 8.0 in | not published | samsung.com/uk/smartphones/galaxy-z-fold8-ultra/specs |
+
+  No vendor gives a dp or pt size. `tools/emulator/fold-profiles.json` gets a new `RTST_Pixel10ProFold` profile with the published pixels (dp at the file's 420 dpi, not a published density) and the iPhone Duo's published pixels in its note. The two Galaxy profiles keep the sizes the mocks draw, since Samsung publishes no pixels to correct them with.
+
+*Built (part E, 2026-12-26, PR #2617, cloud batch):* E1 and E3 setup (`OnboardingShell.Paired.cs`, `OnboardingPairedParts.cs`, `OnboardingLayout.Paired`), E2 and E4 tour (`TourWideLayout.cs`, `Tour/*Wide*`, `TourRail.cs`, `CornerTabs.Stacked.cs`); strings in `Features/OnboardingWide*.resx` and `Features/TourWide*.resx` (translations not read by a speaker); VM checks extended to the Windows setup and tour; flows `dino-fold-onboarding-setup`, `dino-fold-onboarding-tour` and their iOS twins, also the flows `dino-fold-onboarding-relayout` and `dino-fold-onboarding-skip`; ten new rows in `tools/emulator/screenshot-frames.json`. It compiles for Android (Debug), iOS (managed) and Windows (Release test package) with 0 errors. The onboarding, tour and layout classes of `DinoReader.Tests` pass, 389 of 389. GitHub checks are green on 9e087ed70.
+
+*Checked (Android emulator, 2026-12-26, Debug build of 9e087ed70):*
+- 7 of 7 flows pass. At 2250x1688: `dino-fold-onboarding-setup`, `dino-fold-onboarding-tour`, `dino-fold-onboarding-relayout`, `dino-fold-onboarding-skip`. At 1080x2400: `onboarding-skip`, `onboarding-phone`, `onboarding-tour`.
+- In the measured frames the ring's centre is within 2 px of the logged `TourRing` rectangle (3 px in one frame taken mid-relayout). This was measured against the logged rectangle, not the drawn button.
+- Closing the app at T3 resumes at T3 (`onboarding-tour`, phone size).
+- After the fix to the old-install tour (9b15aea30 plus that fix, at 2250x1688): the new flow `dino-fold-old-install-tour` passes (`chrome=rail railWidth=84 columns=4`, then T1 placed as a pair) and `dino-fold-onboarding-tour` passes again. The new flow was not seen failing on a build without the fix; the unit test was.
+
+*Checked (Windows VM, 2026-12-26, Release package of 9e087ed70):*
+- `dino-onboarding` (with its keys) and `dino-onboarding-skip` pass. Setup and tour were walked to the end; Esc did nothing on any step.
+- `win_O1`, `O2`, `O3`, `O5` and `win_T1` to `T5` match their boards in layout, order and words, apart from the list below. There is no O6 on Windows (no push).
+
+*Checked (iPad Pro 13-inch simulator held in the Duo shape, 2026-12-26, 9e087ed70):*
+- `ios-fold-onboarding-setup` passes (run 51973469108). O1, O2, O3, O5 and O6 match the `duo_*` boards in layout, order and words, apart from the list below. This run does not show the iPad's own `pad_*` column.
+- `ios-fold-onboarding-tour` passes (run 51975754407, second attempt). T1 to T5 match the `duo_*` boards on the rail, the card's side, its rows and words; every ring centre is within 1 px of the logged rectangle and sits on the drawn button. The shelf had one book, so the 2 + 2 layout was not on screen.
+
+#### Differences from the boards (part E)
+
+- There is no 1 px fold line.
+- The purple pane stops at the status bar and, on iOS, about 24 pt above the bottom edge (O1, O2, O6).
+- The tall picture pane on O3 and O5 crops Pip half off the left edge.
+- "Switch language" is hidden with one story language.
+- Duo story languages are in 3 columns only when the step's side is 430 to 479 wide, else 2.
+- Reorder keeps the even grid during the Duo tour.
+- The T1 ring edge cuts the title of the 4th free book.
+- The app keeps its own labels: "Books" with the "Unlocked" chip where the board says "My stories", and "Unlocked" at the rail's foot where the board says "Lock".
+- T4 and T5 sit over Playlists and Settings, because the taps really open them.
+- The "0:30" chip is beside the title, not at the top right of the right screen.
+- The language list scrolls: it has 22 languages and the board draws 18.
+- The O3 card shows the whole page text.
+- The O1 bar has 4 segments on test installs with no push (by design).
+- The "Locked." toast crosses the fold.
+- Behind the dimmed layer, the app's own pages still cross the fold: "All books" and the theme tiles in the Store (T1), the Playlists cards (T4), a Settings column (T5).
+- The Store at T1 shows the rows its data has: three on the iOS test store, with blank covers on the free books at that moment.
+- Windows shows the focus outline on the language list (O2), the text card (O3) and the microphone button (O5), and on the dimmed language picker at T1.
+- Windows keeps its grey title bar with the caption buttons; the boards draw one tone.
+
+#### Not yet verified (part E)
+
+- [session] Windows: the tour's ring was not compared with its logged rectangle (that line is written only in Debug builds, the VM package is Release); the rings sit on their buttons by eye.
+- [session] Windows: whether Enter opens the dimmed story-language picker during the tour's first step; its focus outline and tooltip were on screen.
+- [session] iOS: `ios-onboarding-phone` on an iPad Pro 13 (the `pad_*` setup boards) and `ios-onboarding-tour` on an iPhone have not run. Their runs stopped before any flow started: 51968354618 (the simulator lost its runtime before the app launched) and 51980909802 (the cold-start step reached its 6 minute limit after the launch command returned; whether the app was alive was not read). Run both through `tools/dino/ios-queue/queue.mjs`: they wait in the queue as #62 (`ios-onboarding-tour`) and #65 (`ios-onboarding-phone`); `queue.mjs run 62 65` from a checkout of `main` carries them.
+  - Updated 2026-12-26 (plan cleanup): #62 ran (run 52007285686): T1 to T5 and the lock tap passed, then the simulator died during the following unlock, so only that last part is unseen. #65 was running.
+- [session] A fresh install with the network off walks all five setup steps and the page reads aloud (*Verification*): no flow or VM check in this record cuts the network.
+- [session] The fold boards were looked at on contact sheets only, not one by one.
+- [session] No flow or VM check takes a language, so Farsi O2 and T5 are not seen on the wide layout.
+- [session] No flow asserts that the shelf tiles' fold padding is gone after the tour.
+- [session] Vendor docs: `DisplayCutout.SafeInsetRight` is confirmed as used. `Element.ChildAdded` is confirmed as used, but its timing against the handler and `CollectionView` items is not.
+- [session] The 213 px logo on the Windows and Duo setup may look soft (`dino_logo.png`, csproj).
+
+#### Small review findings (part E, not fixed)
+
+- 7 lines, moved to docs/plan/small-findings.md
+
+#### From review (part E)
+
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701e-high.md` findings 5/5 "does not put the covers where boards duo_T2 to duo_T5 draw them"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701e-medium.md` findings 2/2 "the layer's cells sit about 23 px off the real covers"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701e-medium-2.md` findings 2/2 "only a test flow and its comments are affected"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701e-merge.md` findings 2/2 "begins from the gallery without a new chrome pass"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701e-merge-2.md` findings 0/0 "PASS, no findings."
+- Applied: #1 and #2 (important) of `701e-high.md`: the Duo tour shelf draws two pairs with the wide gap over the fold, and the T1 hint refreshes on fold and unfold.
+- Applied: #2 (small) of `701e-medium-2.md`, with these docs: the line saying `screenshot-frames.json` had no entries is gone.
+- Applied: #1 (important) of `701e-merge.md`: the old-install tour (part F) asks for the shelf's chrome when it begins (`GalleryPage.NotifyAsk.cs`), so an open foldable gets the narrow rail; test `TheOldInstallTourAsksForTheShelfsChromeWhenItBegins` and flow `dino-fold-old-install-tour`.
+- Skipped #3 (`reviews/701e-high.md`): "Skip is a Start-aligned overlay in the same row as the full-width record block" - small, listed and not fixed in the PR that found it
+- Skipped #4 (`reviews/701e-high.md`): "so no row here exercises a real Windows window size" - small, listed and not fixed in the PR that found it
+- Skipped #5 (`reviews/701e-high.md`): "an allocation on the layout path for nothing" - small, listed and not fixed in the PR that found it
+- Skipped #1 (`reviews/701e-medium.md`): "the layer's cells sit about 23 px off the real covers" - small, listed and not fixed: that pass had no important finding
+- Skipped #2 (`reviews/701e-medium.md`): "keeps its fold padding after the tour until it is rebound" - small, listed and not fixed: that pass had no important finding
+- Skipped #1 (`reviews/701e-medium-2.md`): "only a test flow and its comments are affected" - not a fault: `dino-fold-onboarding-setup` passed on the emulator on 9e087ed70, and the runner requires each `expect-log` line, `shape=split` among them
+- Skipped #2 (`reviews/701e-merge.md`): "part E's `dino-onboarding-keys` now leaves it at T1" - small, listed and not fixed in the PR that found it
+
+#### For CLAUDE.md (lifted 2026-12-26)
+
+- (`tools/desktop-vm/CLAUDE.md`, the `dino-onboarding*` bullet) `dino-onboarding-keys` also checks on each of the four setup steps that the logo or picture is left and the step is on the right half, that the listen step says its sentence and three rows, and that no notifications step comes. It no longer sets the tour done: setup ends on the tour's first step in the Store (Esc does nothing, the corner stays unlocked) and it leaves it there. `dino-onboarding` walks the five-step tour: a tap on a free book (T1), the tour set done (`tour.request`) while the second book comes from All books, then from `step2` the dots button, Ctrl+2, Ctrl+4 and Ctrl+L, which locks. `dino-onboarding-skip` sets the tour done before it locks. (Slice 701: docs/plan/slices/701-dino-onboarding-redesign.md)
 
 **F. Old-app users**
-**Touches, part F:** `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/` (new), `src/Dino/DinoReader.App/NewBooks/NewBooksPushController.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (under 20 lines), `.maestro/dino/**`, `tests/Dino/DinoReader.Tests/**`
+**Touches, part F:** `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/` (new), `src/Dino/DinoReader.App/NewBooks/NewBooksPushController.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs` (over 20 lines), `src/Dino/DinoReader.Core/NewBooksPush.cs` (under 20 lines), `src/Dino/DinoReader.Core/TourSteps.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/**` (under 20 lines), `src/Dino/DinoReader.App/App.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/CLAUDE.md` (under 20 lines), `tools/desktop-vm/checks/**` (under 20 lines), `docs/analytics/events.md` (under 20 lines), `.maestro/dino/**`, `tests/Dino/DinoReader.Tests/**`
 **Waits for:** C, D
+*Widened at the claim, 2026-12-26:* `GalleryPage.NotifyAsk.cs` and `NewBooksPush.cs` decide what the first unlock shows, and `Testing/**` and the VM checks keep every other test flow, which skips the first run, out of the tour.
 
-- [ ] **F1.** An install that never ran the new setup: at the first grown-up unlock, the notifications page (only if never answered, and not on Windows), then the tour from the Store. Both are recorded and never shown again, also when the app is closed half way (the tour resumes, the question does not repeat once answered).
-- [ ] **F2.** Android, iOS and Windows tasks; the `notify-ask-unlock` flow extended to the tour.
+- [x] **F1.** (built; on 2026-12-26 the Android emulator and iPhone simulator flows reached the tour from the first unlock; the Windows check has not run) An install that never ran the new setup: at the first grown-up unlock, the notifications page (only if never answered, and not on Windows), then the tour from the Store. Both are recorded and never shown again, also when the app is closed half way (the tour resumes, the question does not repeat once answered).
+- [x] **F2.** Android, iOS and Windows tasks; the `notify-ask-unlock` flow extended to the tour.
+  - Android and iOS are built and their flows passed. The Windows check `tools/desktop-vm/checks/dino-old-user-tour.ps1` is written and has NOT RUN; it is listed under *Not yet verified* and does not hold the slice (plan cleanup, 2026-12-26).
+
+*Built (part F, 2026-12-26):*
+- An install with no tour state gets, at its first grown-up unlock, the notifications page (only if never answered, not on Windows) and then the tour from T1. A lock that closes the question starts no tour.
+- An install that ran the new setup, or whose tour is saved or done, gets no second tour.
+- For tests, `skip-first-run` now marks a never-begun tour as done; the tour and old-app flows opt in with `tour mode=reset`.
+- Flows: `notify-ask-unlock.yaml` and `ios-notify-ask-unlock.yaml` go on to the tour; the new Windows check is opt-in.
+- No new event: the old-app tour counts the existing `tour_step`.
+
+*Checked (part F, on f0540616f):*
+- The full `test-map` run passed (17 groups as GitHub jobs, 2 local); the Android, Windows x64 and iOS compile builds exit 0.
+- Android emulator, 2026-12-26, 3 of 3 pass: `notify-ask-unlock` (the question is answered, then the tour's step 1 is reached; in the updater case there is no question and the tour is reached), `close-after-gate-no-crash` and `notify-ask-blocked-unlock` (no tour line in either).
+- iPhone simulator, 2026-12-26: `ios-notify-ask-unlock` PASS in 264 s, queue #48, run https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/51959937657. An earlier run, 51952076114, stopped at the first `StoryTile` wait, before any part F step; its cause is not known.
+- Windows VM, `dino-old-user-tour`: NOT RUN. Four tries on 2026-12-26: the harness needs 8 GB of free memory and had 4.2 to 7.3 GB (another session was using the emulator), and once another slice held the PC lock.
+
+#### From review (part F)
+
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701f-high.md` findings 4/4 "the tour begins after the question with no second check that the shelf is still unlocked"
+- Skipped #1 (`reviews/701f-high.md`): "no second check that the shelf is still unlocked" - small, listed and not fixed: that pass had no important finding
+- Skipped #2 (`reviews/701f-high.md`): "a tour that never began is not offered again until a lock and a new unlock" - small, listed and not fixed: that pass had no important finding
+- Skipped #3 (`reviews/701f-high.md`): "RunUnlockStepsAsync is about 32 lines" - small, listed and not fixed: that pass had no important finding
+- Skipped #4 (`reviews/701f-high.md`): "is covered only by source-text tests" - small, listed and not fixed: that pass had no important finding
+
+#### Not yet verified
+
+- [session] Windows VM: the old-app user's tour at the first unlock, never run: `tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Package <Release test MSIX> -Check dino-old-user-tour`.
+
+#### Small review findings (not fixed)
+
+- 4 lines, moved to docs/plan/small-findings.md
 
 ## Verification
 
@@ -448,3 +569,9 @@ Moved (plan cleanup, 2026-12-25) to its own slice, Slice 745, "Dino: animal soun
 - `D:/ReadTheStupidText-worktrees/reviews/701d-medium.md` (level medium): 1 important, fixed; 3 small, none fixed.
 - `D:/ReadTheStupidText-worktrees/reviews/701d-check.md` (level medium, on the tour layer device fix): 0 important, 3 small, none fixed.
 - `D:/ReadTheStupidText-worktrees/reviews/701d-check2.md` (level medium, on the device look fixes): 1 important, fixed; 1 small, not fixed.
+- `D:/ReadTheStupidText-worktrees/reviews/701e-high.md` (part E, level high): 2 important, both fixed; 3 small, none fixed.
+- `D:/ReadTheStupidText-worktrees/reviews/701e-medium.md` (level medium, on the fixes): 0 important, 2 small, none fixed.
+- `D:/ReadTheStupidText-worktrees/reviews/701e-medium-2.md` (level medium, on the fixes up to 9e087ed70): 0 important, 2 small; #2 fixed in these docs, #1 not a fault.
+- `D:/ReadTheStupidText-worktrees/reviews/701e-merge.md` (level medium, on the merge of main 9b15aea30): 1 important, fixed; 1 small, not fixed.
+- `D:/ReadTheStupidText-worktrees/reviews/701e-merge-2.md` (level medium, on that fix): 0 findings.
+- `D:/ReadTheStupidText-worktrees/reviews/701f-high.md` (part F, level high, on f0540616f): 0 important, 4 small, none fixed.

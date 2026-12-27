@@ -44,7 +44,7 @@ public class NewBooksPushTests
     public void An_answer_to_the_old_play_time_pop_up_is_final_and_the_page_is_never_due()
     {
         Assert.False(NewBooksPushRules.OfferDue(available: true, PushChoice.Unasked, oldPlayAsked: true));
-        Assert.Equal([UnlockStep.MenuTip], NewBooksPushRules.UnlockSteps(available: true, PushChoice.Unasked, oldPlayAsked: true));
+        Assert.Equal([UnlockStep.Tour], NewBooksPushRules.UnlockSteps(available: true, PushChoice.Unasked, oldPlayAsked: true, tourNeverStarted: true));
     }
 
     [Fact]
@@ -111,11 +111,24 @@ public class NewBooksPushTests
     }
 
     [Fact]
-    public void The_first_unlock_shows_the_ask_page_before_the_menu_tip_only_when_it_is_due()
+    public void The_first_unlock_shows_the_ask_page_before_the_tour_only_when_each_is_due()
     {
-        Assert.Equal([UnlockStep.NotifyAsk, UnlockStep.MenuTip], NewBooksPushRules.UnlockSteps(available: true, PushChoice.Unasked, oldPlayAsked: false));
-        Assert.Equal([UnlockStep.MenuTip], NewBooksPushRules.UnlockSteps(available: true, PushChoice.No, oldPlayAsked: false));
-        Assert.Equal([UnlockStep.MenuTip], NewBooksPushRules.UnlockSteps(available: false, PushChoice.Unasked, oldPlayAsked: false));
+        // never asked, tour never began: the question, then the tour
+        Assert.Equal([UnlockStep.NotifyAsk, UnlockStep.Tour], NewBooksPushRules.UnlockSteps(available: true, PushChoice.Unasked, oldPlayAsked: false, tourNeverStarted: true));
+        // asked before: the tour alone
+        Assert.Equal([UnlockStep.Tour], NewBooksPushRules.UnlockSteps(available: true, PushChoice.No, oldPlayAsked: false, tourNeverStarted: true));
+        Assert.Equal([UnlockStep.Tour], NewBooksPushRules.UnlockSteps(available: true, PushChoice.Yes, oldPlayAsked: false, tourNeverStarted: true));
+        // Windows (no push): the tour alone, no question
+        Assert.Equal([UnlockStep.Tour], NewBooksPushRules.UnlockSteps(available: false, PushChoice.Unasked, oldPlayAsked: false, tourNeverStarted: true));
+    }
+
+    [Fact]
+    public void An_install_that_ran_the_new_setup_or_whose_tour_is_going_or_done_gets_no_second_tour()
+    {
+        // tourNeverStarted false covers: the tour saved half way (it resumes by itself), done, and the new setup having run (its end always begins the tour)
+        Assert.Empty(NewBooksPushRules.UnlockSteps(available: true, PushChoice.No, oldPlayAsked: false, tourNeverStarted: false));
+        Assert.Empty(NewBooksPushRules.UnlockSteps(available: false, PushChoice.Unasked, oldPlayAsked: false, tourNeverStarted: false));
+        Assert.Equal([UnlockStep.NotifyAsk], NewBooksPushRules.UnlockSteps(available: true, PushChoice.Unasked, oldPlayAsked: false, tourNeverStarted: false));
     }
 
     [Fact]
