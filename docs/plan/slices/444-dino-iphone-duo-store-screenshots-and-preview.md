@@ -113,9 +113,15 @@ Moved from Slice 433 item 8 and Slice 404 item 6. Duo screenshot sets (outer 139
   *Live state read again 2026-12-26 06:34 UTC (GET calls only, nothing sent):* 1.149.1 `READY_FOR_SALE`, no version editable, no review submission open, no Duo file in any of the 16 locales. The draft's line uploads without a submission for review, so putting the version into review stays a further owner ask (the owner's words of 2026-12-21: "submitted to apple").
   **Owner's answer, 2026-12-27** (asked to say "send the iPhone Duo pictures to the App Store"): "set it as a part of the work in the ... slice". So the push is this slice's own work, not an owner step. The answer covers this one push, pictures and previews only, with no submission for review.
   *Read live 2026-12-27 14:00 UTC:* 1.150.6 `WAITING_FOR_REVIEW`, no version editable, newest valid build 1.150.11, `IPHONE_DUO_PROFILE` empty in all 16 locales. So the push cannot run yet; 1.150.6 is never pulled from review for this.
-  - [ ] B7a. The push script `.github/scripts/asc-duo-media.mjs` (with `asc-duo-media.test.mjs`, and the file list `asc-duo-media.json`; listed in `.claude/store-writes.json` as an Apple write with `--apply`). Dry run by default. It re-reads live state (versions, review submissions, builds, the version's placements, the asset library) and refuses while no new version can be created (no editable iOS version and one is in review or waiting for release); otherwise it uses the editable version, or creates one named after the newest valid build's version number. It checks every file of the list before the first write (pictures: git blobs of `D:\DinoMarketing`; previews: sha256), uploads 6 outer + 4 inner pictures and 1 preview per language (14 languages, 16 locales) once each, places and orders them under `IPHONE_DUO_PROFILE`, never submits for review, never deletes, can be run again without duplicates, and reads every locale back. No secret is printed (keys read as `asc-resubmit.mjs` does).
-  - [ ] B7b. The real dry run, its output recorded here.
-  - [ ] B7c. After 1.150.6 has left review: `node .github/scripts/asc-duo-media.mjs --apply`, then the read-back recorded here and in Slice 291's file (the B7 Verify).
+  - [x] B7a. The push script `.github/scripts/asc-duo-media.mjs` (with `asc-duo-media.test.mjs`, and the file list `asc-duo-media.json`; listed in `.claude/store-writes.json` as an Apple write with `--apply`). Dry run by default. It re-reads live state (versions, review submissions, builds, the version's placements, the asset library) and refuses while no new version can be created (no editable iOS version and one is in review or waiting for release); otherwise it uses the editable version, or creates one named after the newest valid build's version number. It checks every file of the list before the first write (pictures: git blobs of `D:\DinoMarketing`; previews: sha256), uploads 6 outer + 4 inner pictures and 1 preview per language (14 languages, 16 locales) once each, places and orders them under `IPHONE_DUO_PROFILE`, never submits for review, never deletes, can be run again without duplicates, and reads every locale back. No secret is printed (keys read as `asc-resubmit.mjs` does).
+    *Built 2026-12-27:* the cloud run was not started (RemoteTrigger create refused, PR #2672 comment), so it was built on the PC; `asc-duo-media.test.mjs` 24 of 24.
+  - [x] B7b. The real dry run, its output recorded here.
+    *Run 2026-12-27 14:23 UTC:* `node .github/scripts/asc-duo-media.mjs`, exit 0. Nothing was written to App Store Connect. A refused run does not read the asset library or print the plan. Output:
+    - `versions: 1.150.6 WAITING_FOR_REVIEW, 1.149.1 READY_FOR_DISTRIBUTION` (and older, all `READY_FOR_DISTRIBUTION`)
+    - `review submissions: b6382719-fdec-4fc7-87af-78f09846275d WAITING_FOR_REVIEW`
+    - `newest valid build: 1.150.11 (20261227.93443)`
+    - `refused: 1.150.6 WAITING_FOR_REVIEW`
+  - [ ] B7c. After 1.150.6 has left review: `node .github/scripts/asc-duo-media.mjs --apply`, then the read-back recorded here and in Slice 291's file (the B7 Verify). The store guard judges the owner's own message of the turn, so the session that runs `--apply` may be refused and need the owner's go in that turn; the answer of 2026-12-27 is recorded above.
   *Watch:* 1.150.6 leaving review. Check: `node .github/scripts/asc-duo-media.mjs` (reads only; it ends "ready to apply" once the push can run, else "refused" with the version in the way).
   *Picture list (2026-12-27; `asc-duo-media.json` holds each file's id):* in `elinsoft-ltd/dino-marketing`, `store-listings/screenshots/dino/iphone-duo-{outer,inner}-captioned/<lang>/`: outer 1-6 (picture, voices, record, language, shelf, ages) and inner 1-3 (picture, voices, record) from `main` at 856571a (outer 3 per language from its PR #30, outer 5 and 6 with whole covers from PR #32); inner 5 (shelf) from the branch of its open PR #25 (4a3f918e), because `main` still holds the one with the cream strip. Previews: `D:/ReadTheStupidText-worktrees/reviews/s444-4-final/preview/duo-<lang>.mp4` (rendered 2026-12-25; its shelf still is the one from before the covers were made whole, as B5 notes).
   *Outer retake after Slice 714's first part (it removed the 40 pt left strip on the outer Duo):* run 51670664799 on main (bc191d3f6) ended `success` and made all 6 outer pictures and the reading video at about 22:16 UTC on 2026-12-24, draft release `store-shots-dino-iphone-duo-outer-51670664799-1`, copied to `D:/ReadTheStupidText-worktrees/reviews/s444-4-outer-raw`. Pictures 3, 5 and 6 were replaced since (see B3).
@@ -193,6 +199,10 @@ third review: main merged with a code conflict and the unfold step changed after
 - Fixed #3 (`reviews/s444-4-checks-medium.md`): the Limits bullet under *Redesign* now says job 360 and step caps 373.
 - Fixed #1-#5 (`reviews/s444-4-simctl-high.md`): the shelf waits for the test books' import; each inner picture is uploaded as it is taken; the Spanish shot waits for the sound run's end line; an unknown screen name fails; the output says a person checks the ages picture for a price.
 
+*B7a review (2026-12-27):* high review `D:/ReadTheStupidText-worktrees/reviews/s444b-high.md`, 0 important, 6 small, none fixed; the six are under *Small review findings (not fixed)* below. For #1: check the new version's release type before the next App Store release (B7c).
+
+- review read: D:/ReadTheStupidText-worktrees/reviews/s444b-high.md findings 6/6 "A refused dry run never reads the library or placements"
+
 #### Small review findings (not fixed)
 
 - src/Dino/DinoReader.Core/StoreLayout.cs:322 The comment on `DuoPreviewReadInk` still names only the two-pane preview; the open book uses the colour too (reviews/s444-4-openbook-medium.md #2)
@@ -238,6 +248,12 @@ third review: main merged with a code conflict and the unfold step changed after
 - src/Dino/DinoReader.App/RecordIntroPage.cs:718 The pending mark goes into the row's spoken name while lines are cut (reviews/s444-4-counts-medium.md #2)
 - tools/dino/promo/store/store-media.test.mjs:182 A change to `RecordIntroPage.cs` alone does not select this test (reviews/s444-4-counts-medium.md #3)
 - .maestro/dino/store-shot-ios-3-record.yaml:90 The other record pictures, also those of `ios-sim-duo-inner-shots.sh`, do not wait for the line counts; pre-existing (reviews/s444-4-counts-medium.md #4)
+- .github/scripts/asc-duo-media.mjs:424 The version is created without `releaseType`, and the release pipeline that reuses it sets none; check the new version's release type before the next App Store release (B7c) (reviews/s444b-high.md #1)
+- .github/scripts/asc-duo-media.mjs:421 A refused dry run never reads the library or placements, and `--apply` creates the version before the first library read (reviews/s444b-high.md #2)
+- .github/scripts/asc-duo-media.mjs:305 A file or placement Apple fails is reported without Apple's reason, and a failed placement's message does not say how to get out (reviews/s444b-high.md #3)
+- .github/scripts/asc-duo-media.mjs:361 The ordering request lists the pictures but not the preview placement of the same group; whether Apple requires it is not verified (reviews/s444b-high.md #4)
+- .github/scripts/asc-duo-media.mjs:228 A library file in state `REJECTED` or `ARCHIVED` counts as processed and is reused (reviews/s444b-high.md #5)
+- docs/plan/slices/444-dino-iphone-duo-store-screenshots-and-preview.md:118 B7c planned `--apply` as if the 2026-12-27 answer covered it; B7c now says the run may need the owner's go in that turn (reviews/s444b-high.md #6)
 #### For CLAUDE.md (lifted 2026-12-09)
 
 - `.github/CLAUDE.md` says iOS store screenshots come only from `store-screenshots.yml`; the iPhone Duo shots now also come from `dinoreader-ios-sim.yml` (`duo_store_shots`, drafts `store-shots-dino-iphone-duo-<display>-<run id>-<run attempt>`, no retry, a per-flow limit of 2400 s for flow 1 and 1200 s for the others) (Slice 444: docs/plan/slices/444-dino-iphone-duo-store-screenshots-and-preview.md).
@@ -247,6 +263,7 @@ third review: main merged with a code conflict and the unfold step changed after
 #### Not yet verified
 
 - The one open check of Part B is the submission with its read-back (B7).
+- [session] Every write of `asc-duo-media.mjs` and the live library list queries (`limit=200`) have not run; they run with B7c. The preview's shelf still predates the whole covers (already noted in B7).
 - [session] The restart after a dropped simulator service (PR #2500) and the restart after hanging screenshots in `ios-sim-duo-unfold.sh` (see B2) are not proven on a Mac: local tests with stubs only. Run 51730228893 needed neither.
 - [phone] The record intro's row names now carry the line count: what TalkBack says on a speaker row is not heard on a device.
 - [owner] The record intro's row names now carry the line count: what VoiceOver says on a speaker row is not heard on a device.
