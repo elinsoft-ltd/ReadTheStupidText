@@ -4,6 +4,20 @@ Findings the reviewers marked small and nobody promoted, moved here from each me
 
 All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/750-dino-feedback-loop-2026-12-24-leftovers.md`, item A5): 8 were already fixed and deleted, 388 are in its parts B to U. Lines held by Slice 704 part A, 719 or 746 stay in those slices' files. A new section goes below, newest first.
 
+### Slice 622: Dino: pre-made voice that does not match the book's text on old app versions, and text updates that stay "behind"
+
+- `src/Dino/DinoReader.App/UsageCounter.cs:390` a shelf book's first `premade_audio` row is stamped (seq, time, screen) after the background lookup, and a kill during the lookup loses it (reviews/622-2-high.md #1)
+- `src/Dino/DinoReader.App/UsageCounter.cs:679` repeat rows now wait up to 2 s behind a pending lookup, so a suspend or kill in that window loses them (reviews/622-2-high.md #2)
+- `tools/dino/DinoReader.BookBuilder/LiveAudioCheck.cs:181` `check-audio --live` can exit 0 with a book's text never compared (reviews/622-2-high.md #3)
+- `.github/scripts/fetch-live-audio-packs.mjs:43` a null `bytes` in the live list makes a good file fail three times (reviews/622-2-high.md #4)
+- `.github/scripts/fetch-live-audio-packs.mjs:109` the folder argument is not checked, and `check-audio --live` cannot read a custom folder (reviews/622-2-high.md #5)
+- `.github/scripts/fetch-live-audio-packs.mjs:108` a mistyped `--book` silently fetches every book (reviews/622-2-high.md #6)
+
+### Slice 504: Dino for ages 1 to 9, Apple Kids category and the iOS resubmission
+
+- store-listings/screenshots/dino/iphone-6.9-captioned/en/store-dino-iphone-6.9-6-ages.png:1 (dino-marketing) menu dots cover book-cover titles on shot 6, iPhone and iPad (reviews/s504-dm-redraw-medium.md #1)
+- store-listings/screenshots/dino/iphone-duo-inner-captioned:1 (dino-marketing) no `hi` folder (reviews/s504-dm-redraw-medium.md #2)
+
 ### Slice 704: Dino: the small review findings left open since Slice 664
 
 - `src/Dino/DinoReader.Core/LockClock.cs:380` `LockClock.FingerIsDown` drops a finger after 10 s without a touch event, so a still hold over 10 s counts as lifted (the doc comment of `UndoTouch` still says a long still hold is never aged). (reviews/s704a-high.md #2)

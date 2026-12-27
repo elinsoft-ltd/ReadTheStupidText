@@ -225,8 +225,7 @@ Nothing was sent to any store; B6 is not done. No analytics events (nothing a us
 #### Small review findings (not fixed)
 
 - 5 lines, moved to docs/plan/small-findings.md
-- store-listings/screenshots/dino/iphone-6.9-captioned/en/store-dino-iphone-6.9-6-ages.png:1 (dino-marketing) menu dots cover book-cover titles on shot 6, iPhone and iPad (reviews/s504-dm-redraw-medium.md #1)
-- store-listings/screenshots/dino/iphone-duo-inner-captioned:1 (dino-marketing) no `hi` folder (reviews/s504-dm-redraw-medium.md #2)
+- 2 lines (redrawn pictures, 2026-12-27), moved to docs/plan/small-findings.md
 
 ## Review
 
