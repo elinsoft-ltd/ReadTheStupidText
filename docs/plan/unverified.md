@@ -38,6 +38,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part U) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
+- [owner] **You:** merge agent-progress-board PR #326 (this deploys the progress board) | open https://github.com/ashkansirous/agent-progress-board/pull/326, press "Ready for review", then "Merge pull request"
+
 ### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part H) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
 - [session] Windows VM `dino-store`: the opened-book check in the All books rounds, the polling after a one-off UI Automation error and the grid message in a real failure; waits for the shop-books repair in part R, S1.
 - [session] Windows VM `dino-force-end`: the clean-up after a failed step.
