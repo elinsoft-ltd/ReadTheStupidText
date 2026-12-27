@@ -533,6 +533,16 @@ $script:ActionKeep = 'Keep'
 $script:ActionSkip = 'Skip'
 # Slice 752: the install marker helpers (InstallMarkerPrefix, ConvertFrom-InstallMarker, ConvertTo-InstallMarker, Get-PackageLastUpdate) live in tools/phone/common.ps1, which phone/run-flows.ps1 also needs; load common.ps1 first.
 
+# Slice 752: pure; $null while the installed build is still the one run-checks installed or kept ($Known = its lastUpdateTime), else the stop text naming both builds.
+# An unreadable install ($Now empty) is a change, never a match.
+function Get-InstalledChangeProblem([string]$Known, [string]$Now, $Marker, [string]$Key, [string]$Package) {
+    if ($Known -and $Now -ceq $Known) { return $null }
+    $nowText = if ($Now) { "lastUpdateTime $Now" } else { 'not readable on the phone' }
+    $markerText = if ($Marker) { "marker key $($Marker.Key), $($Marker.Platform)" } else { 'no run-checks marker' }
+    $knownText = if ($Known) { "lastUpdateTime $Known" } else { 'no install of its own recorded' }
+    return "STOP: the installed $Package changed during the run (another session or route replaced it). Under test: key $Key, $knownText. Installed now: $nowText, $markerText. Nothing was installed over it; run again with -Reinstall."
+}
+
 function Get-VariantOfPlatform([string]$Platform) {
     if ($Platform -like '*-aot') { return $script:VariantAot }
     return $script:VariantDebug
