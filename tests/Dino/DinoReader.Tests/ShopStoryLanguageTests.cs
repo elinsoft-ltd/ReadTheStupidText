@@ -503,7 +503,7 @@ public class ShopStoryLanguageTests
         Assert.DoesNotContain("new StoryLanguageButton", panes, StringComparison.Ordinal);
         Assert.Contains("Grid.SetColumn(_bookLanguage, two ? 2 : 0)", panes, StringComparison.Ordinal);
         Assert.Contains("Grid.SetColumn(MemberBadgeRow, two ? 2 : 0)", panes, StringComparison.Ordinal); // the home's button rides in this row
-        Assert.Contains("AllBooksPage.Children.Add(_allBooksLanguage)", panes, StringComparison.Ordinal);
+        Assert.Contains("AllBooksPage.MoveInto(_allBooksLanguage)", panes, StringComparison.Ordinal);
     }
 
     [Fact]
