@@ -288,10 +288,50 @@ public sealed class ReaderSchemaTests : IDisposable
     public void A_lock_file_left_by_a_dead_process_does_not_block()
     {
         string cache = Path.Combine(_root, "cache", "dead");
-        Directory.CreateDirectory(Path.GetDirectoryName(cache)!);
-        File.WriteAllText(cache + ".lock", "left behind, nobody holds it");
+        string lockFile = FrozenReader.LockFileFor(cache, "build");
+        Directory.CreateDirectory(Path.GetDirectoryName(lockFile)!);
+        File.WriteAllText(lockFile, "left behind, nobody holds it");
 
         Assert.Equal(Path.Combine(cache, "source"), FrozenReader.EnsureBuilt(cache, () => { }));
+    }
+
+    [Fact]
+    public void The_built_marker_holds_the_commit_and_lock_files_stay_at_16_per_kind()
+    {
+        string root = Path.Combine(_root, "cache");
+        for (int i = 0; i < 40; i++)
+        {
+            FrozenReader.EnsureBuilt(Path.Combine(root, $"commit{i}"), () => { });
+        }
+
+        Assert.Equal("commit7", File.ReadAllText(Path.Combine(root, "commit7", "built")));
+        Assert.InRange(Directory.GetFiles(Path.Combine(root, "locks"), "build-*.lock").Length, 1, 16);
+        Assert.Equal(FrozenReader.LockFileFor(Path.Combine(root, "commit7"), "build"), FrozenReader.LockFileFor(Path.Combine(root, "commit7"), "build"));
+    }
+
+    [Fact]
+    public void A_failure_that_is_not_a_held_lock_is_not_waited_for()
+    {
+        string notAFolder = Path.Combine(_root, "a-file");
+        Directory.CreateDirectory(_root);
+        File.WriteAllText(notAFolder, "x");
+        var started = System.Diagnostics.Stopwatch.StartNew();
+
+        Assert.ThrowsAny<IOException>(() => FrozenReader.WaitForLock(Path.Combine(notAFolder, "x.lock"), TimeSpan.FromSeconds(30), TimeSpan.FromMilliseconds(10)));
+
+        Assert.True(started.Elapsed < TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
+    public void A_held_lock_is_told_apart_from_other_IO_errors()
+    {
+        string lockFile = Path.Combine(_root, "told.lock");
+        using FileStream first = FrozenReader.WaitForLock(lockFile, TimeSpan.FromSeconds(1), TimeSpan.FromMilliseconds(10));
+
+        IOException held = Assert.ThrowsAny<IOException>(() => new FileStream(lockFile, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None));
+
+        Assert.True(FrozenReader.IsHeldByAnotherProcess(held));
+        Assert.False(FrozenReader.IsHeldByAnotherProcess(new IOException("disk full")));
     }
 
     [Fact]
