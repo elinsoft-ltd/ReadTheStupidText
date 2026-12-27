@@ -4,6 +4,21 @@ Findings the reviewers marked small and nobody promoted, moved here from each me
 
 The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-dino-small-review-findings.md`); those added after it, up to 2026-12-23, in Slice 719 (`docs/plan/slices/719-dino-small-review-findings-since-704.md`).
 
+### Slice 756: Dino: usage counts say which campaign an install came from (part A)
+
+- src/Dino/DinoReader.Core/InstallCampaign.cs:42 a test version of an ad link, such as `test-meta-parents-en-2701`, is reported as `other` (reviews/s756a-high.md #4)
+- src/Dino/DinoReader.App/UsageLaunch.cs:197 `install_source` is marked sent when queued, not delivered (reviews/s756a-high.md #5)
+- src/Dino/DinoReader.App/UsageCounter.cs:87 with telemetry on and `sampleRate` 0, every launch counts as "not picked", so `install_source` is marked sent on every install and never sent (reviews/s756a-high.md #6)
+- docs/analytics/ninjalog-dashboards/ads.json:13 the `purchases` column leaves out trials that later become paid (reviews/s756a-high.md #7)
+- docs/analytics/ninjalog-queries.md:165 existing installs count as "installs" whenever they update, not only in "the first weeks", and what Play answers after its 90 days was not probed (reviews/s756a-high.md #8)
+
+### Slice 751: Dino: books by different authors grouped as one author in the shop
+
+- src/Dino/DinoReader.Core/BookPagePlan.cs:203 only a retelling credit beside "Traditional" is ignored; other reteller names would still group (no shipped book reaches it) (reviews/s751-medium.md #1)
+- src/Dino/DinoReader.Core/BookPagePlan.cs:203 a real writer named beside the marker is dropped too (by design) (reviews/s751-medium.md #2)
+- src/Dino/DinoReader.Core/StoreCatalog.cs:27 `AuthorNames` returns `Authors` untrimmed (from before this change) (reviews/s751-medium.md #3)
+- tests/Dino/DinoReader.Tests/BookPagePlanTests.cs:313 no test for the marker as second name or in other letter case inside `Authors` (reviews/s751-medium.md #4)
+
 ### Slice 748: Dino: an iOS simulator run survives a simulator that dies mid-batch
 
 - .github/scripts/ios-sim-replace.sh:98 the replacement boot and install bypass `retry.mjs`, so a boot that hits its cap gets no `OUTSIDE_CAUSE` marker and no rerun (reviews/s748-high.md #3)

@@ -38,6 +38,15 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 756: Dino: usage counts say which campaign an install came from (part A) ([slice](slices/756-dino-install-campaign.md))
+- [phone] **(after release)** The text from a real campaign link, which needs the public Play version: install once from `https://go.elinsoft.co.uk/play/test-install-en-2701` on a phone that has never had the app; Ninjalog shows that campaign on `install_source` and on a later `book_opened`.
+- [session] **(after release)** What a Google ad and a Facebook ad send: it can only be read from a real ad, on the first day of the ad test in the private marketing repo (read `install_source` in Ninjalog).
+
+### Slice 751: Dino: books by different authors grouped as one author in the shop ([slice](slices/751-dino-books-grouped-under-the-wrong-author.md))
+- [phone] The other eight "Traditional" books' pages were not opened on a device (same rule, covered by the unit tests).
+- [cloud] iOS was not run (shared code, no iOS-specific change).
+- [phone] The flow `store-book-page` was stopped by the 10-minute cap with no result (its test authors are not affected by the change).
+
 ### Slice 745: Dino: animal sounds play on Windows ([slice](slices/745-dino-animal-sounds-play-on-windows.md))
 - [session] Windows VM: the app starts, a book opens and its page turns with this package. Not run on 2026-12-26, tried twice: first the PC had under 8 GB of free memory, which the VM start needs, then Slice 565 held the PC lock for a measurement. Command: `pwsh -NoProfile -File tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Check dino-open-book -Package <msix>`; `dino-page-turn` runs only in the full default list.
 - [session] Windows VM: a voiced read of a page with an animal copies the clip into the cache folder `animal-sounds-<version>` with no `animal_clip` fallback logged. No scripted check starts a voiced read of such a page and looks in that folder, so this needs one; not run.
