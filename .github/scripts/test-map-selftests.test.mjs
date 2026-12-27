@@ -183,12 +183,12 @@ const READERS = {
         'emulator-nobuild': 'tools/emulator/test-no-build.ps1:48',
         'emulator-rest': 'tools/emulator/test-activity.ps1:113',
         phonerun: 'tools/phone/test-run-flows.ps1:283',
-        scan: 'tools/emulator/test-build-key.ps1:134',
+        scan: 'tools/emulator/test-build-key.ps1:242',
     },
     'tools/emulator/install-debug.ps1': {
         'emulator-nobuild': 'tools/emulator/test-no-build.ps1:56',
         phone: 'tools/phone/test-phone-leftovers.ps1:641',
-        scan: 'tools/emulator/test-build-key.ps1:132',
+        scan: 'tools/emulator/test-build-key.ps1:240',
     },
     'tools/emulator/lint-flows.ps1': {
         'emulator-lint': '.github/workflows/tools-selftests.yml:432',

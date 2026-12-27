@@ -38,6 +38,17 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 757: Dino: the paired (Duo) setup and tour match the boards ([slice](slices/757-dino-duo-setup-and-tour-match-the-boards.md))
+- [session] iOS setup flow after the last fix (42d22fb39): O3 and O5 keep the home indicator's inset once, O1, O2 and O6 still reach the bottom edge. The iOS passes are of 944f92fb2, before that fix. Run 52051092184 on main 6df818d6a failed before the flow started, so it gave no answer. Queue entry #75 waits (`node tools/dino/ios-queue/queue.mjs run 75`); after a pass, look at the screenshots of O1, O2, O3, O5 and O6.
+- [session] iOS: item 1 while turning between paired and unpaired.
+- [session] Windows: not run on a device.
+
+### Slice 752: A device flow never runs on a build that is not the one under test ([slice](slices/752-device-runners-check-the-build-under-test.md))
+- [phone] Emulator: the APK swap while a flow is running, repeated on the final code (5b6d8bc45; new text and exit code): `run-flows.ps1 -App dino -NoBuild -Flow app-name-close-dialog,close-question-no-crash`, then `adb install -r` another tree's APK about 5 s after the `LIMIT app-name-close-dialog` line (about 2 minutes after the start).
+
+### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part A) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
+- [session] A Mac run in which an iPhone Duo flow's simulator is lost and replaced (A7): the book packages found on the new one, the second try passing, and the time of the whole step (up to 240 minutes; the loop has no switch to lose a simulator). The normal path, with no simulator lost, has not run on a Mac since these changes either.
+
 ### Slice 754: Dino: the shop always shows books, prices and Buy (part E) ([slice](slices/754-dino-shop-always-shows-books-prices-and-buy.md))
 - [phone] `store_offer` as `not_sold` or `loading`, and `store_list` as `none`: never seen on a device (unit tests only).
 
