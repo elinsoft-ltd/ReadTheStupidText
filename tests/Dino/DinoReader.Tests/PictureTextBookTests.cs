@@ -330,7 +330,7 @@ public class PictureTextBookTests
     {
         // The sentence "begins" at offset 19 (a space at the end of line 0); its first word is at 20, on line 1.
         string text = new string('x', 19) + " " + new string('y', 80);
-        Assert.Equal(31.5, PictureTextBook.ScrollTargetFor(Uniform(5), text, 19, 41.5, 10), 6);
+        Assert.Equal(32, PictureTextBook.ScrollTargetFor(Uniform(5), text, 19, 41.5, 10), 6); // line 1 starts at 31.5: rests on the whole dp under it (Slice 750 E1)
     }
 
     [Theory]
@@ -401,7 +401,85 @@ public class PictureTextBookTests
         Assert.Equal(130, height, 6);
         Assert.Null(PictureTextBook.CutLine(lines, PictureTextBook.VisibleBottom(0, height, 10)));
         Assert.Equal(120, target, 6);
+        // Here no top of a line is free of a cut and shows the sentence's line (Slice 750 E2): the target stays at the line's top and the settle decides after a hand.
         Assert.Equal(4, PictureTextBook.CutLine(lines, PictureTextBook.VisibleBottom(target, height, 10)));
+    }
+
+    // Slice 750 E2: one taller line (line 4, 100 dp) among 50 dp lines. A 200 dp card holds a run of three, so at the sentence's own line the window of shorter lines leaves room for a piece of the next one.
+    [Fact]
+    public void ScrollTargetFor_APageWithOneTallerLine_MovesToAWindowThatCutsNothing()
+    {
+        TextLines lines = new([0, 50, 100, 150, 200, 300, 350], [50, 100, 150, 200, 300, 350, 400], [0, 10, 20, 30, 40, 50, 60]);
+        double target = PictureTextBook.ScrollTargetFor(lines, new string('x', 70), 12, 200, 0);
+
+        Assert.Equal(0, target, 6); // line 1 starts at 50: the window at 50 would end at 250, through the tall line; the one at 0 ends at 200, between lines, and shows line 1 whole
+        Assert.False(PictureTextBook.CutsLetters(lines, PictureTextBook.VisibleBottom(target, 200, 0)));
+        Assert.True(lines.Bottom(1) <= PictureTextBook.VisibleBottom(target, 200, 0));
+    }
+
+    [Fact]
+    public void ScrollTargetFor_UnevenLines_AlwaysRestsOnTheTopOfARealLine()
+    {
+        TextLines lines = new([0, 52.3, 103.3, 154.3, 205.3], [52.3, 103.3, 154.3, 205.3, 243], [0, 20, 40, 60, 80]);
+        foreach (int line in Enumerable.Range(0, 5))
+        {
+            double target = PictureTextBook.ScrollTargetFor(lines, new string('x', 100), line * 20, 113.67, 10);
+
+            Assert.Contains(target, Enumerable.Range(0, 5).Select(i => PictureTextBook.RestingTop(lines, i))); // the top of a real line, a whole dp: nothing of the line above shows
+        }
+    }
+
+    [Theory]
+    [InlineData(31.5, 32)]
+    [InlineData(52.3, 53)]
+    [InlineData(30, 30)]             // already whole: unchanged
+    [InlineData(100.004, 100)]       // a rounding mistake of 100 stays 100
+    public void RestingTop_IsTheTopRoundedUpToAWholeDp(double top, double expected) =>
+        Assert.Equal(expected, PictureTextBook.RestingTop(new TextLines([top], [top + 30], [0]), 0), 6);
+
+    [Fact]
+    public void UprightCardHeight_IsTheSideCardsRule_OnAnyPicture()
+    {
+        TextLines lines = PhonePage();
+        foreach (double picture in new[] { 300.0, 504.33, 600, 900 })
+        {
+            double cap = Math.Max(0, PictureTextBook.PanelHeightShare * picture - 8);
+
+            Assert.Equal(PictureTextBook.WholeLinesHeight(cap, lines, 50, 10), PictureTextBook.UprightCardHeight(picture, 8, lines, 50, 10), 6);
+            Assert.Equal(PictureTextBook.WholeLinesHeight(cap, null, 31.5, 10), PictureTextBook.UprightCardHeight(picture, 8, null, 31.5, 10), 6);
+        }
+    }
+
+    // Slice 750 E1: where the padding goes decides the sum the scroll uses. The upright card puts it on the label's margin (so the scroll's padding is its top); the sideways and stacked cards leave it on the Border (so it is 0).
+    // The app calls these two for the sum (PictureTextPages.PanelContent and FitFreeCard), so the sums are the Core's and testable. A card whose padding is the Border's counts none above its first line and loses it from the
+    // height; one whose padding is the label's margin counts its top. With the free card's rule used for the upright card (or the reverse) the heights below differ, so a change of the wiring shows here.
+    [Fact]
+    public void PaddingOnTheBorder_IsTakenOffTheCardAndNothingIsCountedAboveTheFirstLine()
+    {
+        TextLines lines = PhonePage();
+        const double padding = 20; // 10 above and 10 below
+
+        double scroll = PictureTextBook.WholeLinesHeightInPaddedCard(150, padding, lines, 50);
+
+        Assert.Equal(PictureTextBook.WholeLinesHeight(130, lines, 50, 0), scroll, 6);
+        Assert.NotEqual(PictureTextBook.WholeLinesHeight(150, lines, 50, 10), scroll); // not the label-margin sum
+        Assert.True(scroll + padding <= 150 + 1e-6, "the padding and the scroll fit the card");
+    }
+
+    [Fact]
+    public void PaddingOnTheLabel_IsCountedAboveTheFirstLine()
+    {
+        Assert.Equal(10, PictureTextBook.ScrollPadWhenOnLabel(10));
+        TextLines lines = PhonePage();
+        Assert.Equal(PictureTextBook.UprightCardHeight(504.33, 8, lines, 50, PictureTextBook.ScrollPadWhenOnLabel(10)), PictureTextBook.UprightCardHeight(504.33, 8, lines, 50, 10), 6);
+    }
+
+    [Fact]
+    public void TopFade_IsSolidOverTheWholeTopPadding_ThenEndsSoftly()
+    {
+        (double height, float solidShare) = PictureTextBook.TopFadeShape(10, 4);
+        Assert.Equal(14, height);
+        Assert.Equal(10, height * solidShare, 4);
     }
 
     // The S21 page the bug was seen on: 17 lines, the first taller and the last shorter than the rest, a card of 113.67 dp with 10 dp around the text.
@@ -416,9 +494,9 @@ public class PictureTextBookTests
     }
 
     [Theory]
-    [InlineData(63.67, 50.63)]       // the drag that left only the tops of the next line's letters showing
-    [InlineData(90, 101.63)]         // past the middle: the line below
-    [InlineData(740, 751.33)]        // the last line's own edge
+    [InlineData(63.67, 53)]          // the drag that left only the tops of the next line's letters showing: the top of line 1 (52.3), rounded up
+    [InlineData(90, 104)]            // past the middle: the top of line 2 (103.3), rounded up
+    [InlineData(740, PhoneLast)]     // near the end: the end of the text
     [InlineData(52.3, 52.3)]         // only the blank above the letters shows: it stays
     [InlineData(0, 0)]               // the start and the end stay where they are
     [InlineData(0.5, 0.5)]
@@ -615,6 +693,103 @@ public class PictureTextBookTests
 
         Assert.Equal(expected, drag.Lift(200 + x));
         Assert.Equal(CaptionTurn.None, drag.Lift(200 + x)); // one lift, one turn
+    }
+
+    // Slice 750 E3: a curved swipe that starts upward (or down) is decided a scroll at once, and still turns the page when it ends clearly sideways, as on the picture; a real vertical scroll never does.
+    [Theory]
+    [InlineData(-200, -20, CaptionTurn.Next)]      // up a little, then far left
+    [InlineData(200, 30, CaptionTurn.Previous)]
+    [InlineData(-200, -101, CaptionTurn.None)]     // not clearly sideways: twice as far across as along is needed
+    [InlineData(-60, -10, CaptionTurn.None)]       // clearly sideways, but too short
+    [InlineData(20, -300, CaptionTurn.None)]       // a scroll
+    [InlineData(-120, -300, CaptionTurn.None)]     // a scroll with a sideways drift
+    public void Drag_ACurvedSwipeThatStartsUpward_TurnsWhenItEndsClearlySideways(double x, double y, CaptionTurn expected)
+    {
+        CaptionDrag drag = Pressed();
+        Assert.False(drag.Move(200, 280)); // up first: a scroll
+        Assert.Equal(CaptionDragKind.Scroll, drag.Kind);
+        drag.Move(200 + x, 300 + y);
+
+        Assert.Equal(expected, drag.Lift(200 + x, 300 + y));
+        Assert.Equal(CaptionTurn.None, drag.Lift(200 + x, 300 + y)); // one lift, one turn
+    }
+
+    [Fact]
+    public void Drag_ASidewaysSwipeKeptByTheLiftWithItsHeight_StillTurnsOnce()
+    {
+        CaptionDrag drag = Pressed();
+        Assert.True(drag.Move(180, 300));
+
+        Assert.Equal(CaptionTurn.Next, drag.Lift(60, 500));
+        Assert.Equal(CaptionTurn.None, drag.Lift(60, 500));
+    }
+
+    // iOS: UIKit asks as the pan leaves Possible, when the translation can be near zero; the velocity says where the finger goes.
+    [Theory]
+    [InlineData(0, 0, -400, 30, true)]
+    [InlineData(0, 0, 30, 400, false)]
+    [InlineData(0.2, 6, -500, 20, true)]    // the translation is still mostly vertical, the velocity is not: the velocity decides
+    [InlineData(9, 1, 0, 0, true)]          // no velocity: the translation decides
+    [InlineData(1, 9, 0, 0, false)]
+    [InlineData(0, 0, 0, 0, false)]         // nothing known: not sideways
+    public void BeginsSideways_ReadsTheVelocityFirst(double tx, double ty, double vx, double vy, bool expected) =>
+        Assert.Equal(expected, CaptionDrag.BeginsSideways(tx, ty, vx, vy));
+
+    [Fact]
+    public void BeginSideways_TurnsOnTheLiftOfAPanTheSystemBegan()
+    {
+        CaptionDrag drag = new(0, CaptionDrag.SwipeLength);
+        drag.Down(0, 0);
+        drag.BeginSideways();
+
+        Assert.Equal(CaptionTurn.Previous, drag.Lift(CaptionDrag.SwipeLength + 1, 3));
+    }
+
+    [Fact]
+    public void TouchTally_OnlyANearbySecondFingerCounts()
+    {
+        var tally = new TouchTally(150);
+        tally.Down(500, 800);
+        tally.PointerDown(1000, 800); // a thumb resting far away
+        Assert.False(tally.SecondFinger);
+
+        tally.PointerDown(560, 860);
+        Assert.True(tally.SecondFinger);
+
+        tally.Down(10, 10); // a new touch starts clean
+        Assert.False(tally.SecondFinger);
+    }
+
+    [Fact]
+    public void SwipeTurnGuard_OneTurnPerSwipe_AndNoneForTwoFingers()
+    {
+        var guard = new SwipeTurnGuard();
+
+        Assert.False(guard.Allow(1000, secondFinger: true));
+        Assert.True(guard.Allow(1000, secondFinger: false));
+        Assert.False(guard.Allow(1005, secondFinger: false)); // the other recogniser's answer to the same swipe
+        Assert.True(guard.Allow(1000 + SwipeTurnGuard.WindowMs, secondFinger: false));
+    }
+
+    [Fact]
+    public void SwipeTurnGuard_ATouchTurnsOnce_HoweverSlowlyTheOtherRecogniserAnswers()
+    {
+        var guard = new SwipeTurnGuard();
+
+        Assert.True(guard.Allow(1000, secondFinger: false, touch: 7));
+        Assert.False(guard.Allow(1000 + SwipeTurnGuard.WindowMs * 3, secondFinger: false, touch: 7)); // a slow swipe: the answer comes well after the window
+        Assert.True(guard.Allow(1000 + SwipeTurnGuard.WindowMs * 3, secondFinger: false, touch: 8));  // the next touch is its own
+    }
+
+    [Fact]
+    public void WindowPress_FollowsTheFingerThatWentDownLast()
+    {
+        var press = new WindowPress();
+        press.Down(0, 10, 20);
+        press.Down(1, 300, 400);
+
+        Assert.Equal(1, press.Id);
+        Assert.Equal((300, 400), press.At);
     }
 
     [Fact]
