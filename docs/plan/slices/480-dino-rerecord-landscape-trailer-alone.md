@@ -109,7 +109,7 @@ The footage came from Slice 434's VM run 13 (`dino-store-shots`), taken while ot
 
 **Why:** the Microsoft trailer was not sent because Partner Center asked for a sign-in. The Microsoft Store submission API carries `trailers` (files in the ZIP sent to `fileUploadUrl`; https://learn.microsoft.com/en-us/windows/uwp/monetize/manage-app-submissions), and CI already holds that API's credentials.
 
-- [ ] C1. The read-only `partner-center-read` also prints `hasAdvancedListingPermission` and the live submission's trailers. Read them before C2; if the permission is false, stop there.
+- [x] C1. The read-only `partner-center-read` also prints `hasAdvancedListingPermission` and the live submission's trailers. Read them before C2; if the permission is false, stop there.
 - [ ] C2. A manual-only workflow and script for product 9N9VHRLCZXN5: clone the live submission, add or replace only the trailer and its thumbnail (every other field, package, price and listing as the clone gives it), upload the ZIP, commit only with an explicit apply input. The default is a dry run that commits nothing and leaves no pending submission. Refuses when a submission is pending. CI gets the video without making anything newly public. Both are Microsoft store writes in `.claude/store-writes.json`. Merging starts no app release.
 - [ ] C3. After the merge: the read-only run and the dry run. The apply is the main chat's to run (it holds the owner's go).
 
