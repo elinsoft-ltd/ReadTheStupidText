@@ -13,7 +13,7 @@ import { assertWritesNoSharedBooks, parseArgs } from './content.mjs';
 import { buildFilesList, keyOf, sha256Hex } from './layout.mjs';
 import { runPull } from './pull.mjs';
 import { runPush } from './push.mjs';
-import { SHARED_FOLDER, isInShared, isWhole, kindOf, pruneShared, runShared, versionsIn, worktreeTopOf } from './shared.mjs';
+import { SHARED_FOLDER, isInShared, isWhole, kindOf, pruneShared, putLockBack, removeLeftover, runShared, versionsIn, worktreeTopOf } from './shared.mjs';
 
 Object.assign(process.env, {
     GIT_AUTHOR_NAME: 'test', GIT_AUTHOR_EMAIL: 'test@example.invalid', GIT_COMMITTER_NAME: 'test', GIT_COMMITTER_EMAIL: 'test@example.invalid',
@@ -278,6 +278,56 @@ test('push and every other command that writes books refuse a linked folder and 
     await pull(world, books, { flags: ['own'] });
     const dry = await runPush({ command: 'push', flags: new Set(['dry-run']), values: { dir: books, 'repo-url': world.remote } }, {}, quiet);
     assert.equal(dry.binary, 3);
+});
+
+test('a pull --own that fails while placing files takes its half copy away and puts the link back', async () => {
+    const world = makeWorld();
+    const { books } = addWorktree(world);
+    await pull(world, books);
+    const client = { get: async () => { throw new Error('no network'); } };
+    await assert.rejects(pull(world, books, { flags: ['own'], deps: { client, cacheDir: fresh('empty-cache') } }), /no network/);
+    assert.equal(linkedTo(books), join(world.shared, world.commits[0]));
+});
+
+test('a pull --own that fails on a folder of the worktree\'s own deletes none of its files', async () => {
+    const world = makeWorld();
+    const { books } = addWorktree(world);
+    await pull(world, books, { flags: ['own'] });
+    writeFileSync(join(books, 'mine.txt'), 'my own file');
+    const client = { get: async () => { throw new Error('no network'); } };
+    await assert.rejects(pull(world, books, { commit: world.commits[1], flags: ['own'], deps: { client, cacheDir: fresh('empty-cache') } }), /no network/);
+    assert.equal(readFileSync(join(books, 'mine.txt'), 'utf8'), 'my own file');
+    assert.equal(linkedTo(books), null);
+});
+
+test('the shared folders are read-only too on Linux and macOS (.git stays writable), and the version still deletes', { skip: process.platform === 'win32' }, async () => {
+    const world = makeWorld();
+    const { books } = addWorktree(world);
+    await pull(world, books);
+    const version = join(world.shared, world.commits[0]);
+    for (const folder of [version, join(version, 'b1'), join(version, 'b1', 'pictures')]) assert.equal(statSync(folder).mode & 0o222, 0, folder);
+    assert.notEqual(statSync(join(version, '.git')).mode & 0o200, 0);
+    unlinkSync(books);
+    assert.deepEqual(await pruneShared(world.shared, world.main), [world.commits[0]]);
+    assert.equal(existsSync(version), false);
+});
+
+test('putLockBack never replaces a lock that is already there', () => {
+    const dir = fresh('lock');
+    mkdirSync(dir);
+    const [lock, aside] = [join(dir, '.lock'), join(dir, '.lock-aside')];
+    writeFileSync(aside, '111');
+    putLockBack(aside, lock);
+    assert.equal(readFileSync(lock, 'utf8'), '111');
+    unlinkSync(aside); // a hard link shares its bytes with the lock: write a new file
+    writeFileSync(aside, '222');
+    putLockBack(aside, lock);
+    assert.equal(readFileSync(lock, 'utf8'), '111', 'the newer holder keeps its lock');
+});
+
+test('a leftover that cannot be deleted only warns', async () => {
+    const [, lines] = await printed(() => removeLeftover(join(root, 'not-a-working-folder')));
+    assert.match(lines, /could not be deleted/);
 });
 
 test('prune deletes the versions no worktree links to and a killed pull\'s leftovers, never a folder being built', async (t) => {

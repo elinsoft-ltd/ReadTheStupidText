@@ -88,9 +88,9 @@ function Invoke-ContentPull([string]$worktree) {
     $out = & npm ci --prefix tools/dino/content --ignore-scripts --no-audit --no-fund 2>&1 | ForEach-Object { "$_" }
     if ($LASTEXITCODE -ne 0) { throw "the npm ci step failed (exit $($LASTEXITCODE)): $(Get-UsefulLines $out)" }
     # The pull takes the commit pinned in content.lock, so rows pushed to the private store after that pin arrive on the next run (known).
-    Write-Host 'picture-lessons run: pulling the picture logs (content.mjs pull --include */picture-log.jsonl) ...'
+    Write-Host 'picture-lessons run: pulling the picture logs (content.mjs pull --own --include */picture-log.jsonl) ...'
     $global:LASTEXITCODE = 0
-    $out = & node tools/dino/content/content.mjs pull --dir content/dino --lock content.lock --include '*/picture-log.jsonl' 2>&1 | ForEach-Object { "$_" }
+    $out = & node tools/dino/content/content.mjs pull --own --dir content/dino --lock content.lock --include '*/picture-log.jsonl' 2>&1 | ForEach-Object { "$_" }
     if ($LASTEXITCODE -ne 0) { throw "the content.mjs pull step failed (exit $($LASTEXITCODE)): $(Get-UsefulLines $out)" }
   }
   finally { $ErrorActionPreference = $savedPreference; Pop-Location }

@@ -112,6 +112,15 @@ function isAlive(pid) {
     }
 }
 
+/** Puts a lock that was taken aside by mistake back, as a hard link: it fails when a newer lock already stands there, so it never replaces one. */
+export function putLockBack(aside, file) {
+    try {
+        linkSync(aside, file);
+    } catch (error) {
+        if (error.code !== 'EEXIST') throw error; // a newer holder took the lock in between: theirs stays
+    }
+}
+
 /** Removes a lock whose process is gone (or that is far older than any holder needs). The rename makes sure only the lock that was read goes. */
 function clearDeadLock(file) {
     try {
@@ -120,8 +129,8 @@ function clearDeadLock(file) {
         if (!tooOld && (holder === '' || isAlive(Number(holder)))) return;
         const aside = `${file}-${randomBytes(4).toString('hex')}`;
         renameSync(file, aside);
-        if (readFileSync(aside, 'utf8') === holder) unlinkSync(aside);
-        else renameSync(aside, file);
+        if (readFileSync(aside, 'utf8') !== holder) putLockBack(aside, file);
+        unlinkSync(aside);
     } catch (error) {
         if (error.code !== 'ENOENT' && error.code !== 'EPERM') throw error; // released, or taken over by another process, in between
     }
@@ -166,7 +175,33 @@ async function renameSoon(from, to) {
 /** Deletes a working folder of the shared root (never a version by its own name). */
 function removeWorking(folder) {
     if (!WORKING_NAME.test(basename(folder))) throw new Error(`refusing to delete ${folder}: not a working folder`);
+    makeWritable(folder);
     rmSync(folder, { recursive: true, force: true });
+}
+
+/** Deletes a leftover working folder; one that cannot be deleted only warns, so it never fails a link that worked or hides the error that came first. */
+export function removeLeftover(folder) {
+    try {
+        removeWorking(folder);
+    } catch (error) {
+        console.error(`[shared] ${folder} could not be deleted, the next prune will try again: ${error.message}`);
+    }
+}
+
+/** Every folder below `folder` (the folder itself first), `.git` left out; symlinks are never followed. */
+function foldersBelow(folder) {
+    const below = readdirSync(folder, { withFileTypes: true }).filter((entry) => entry.isDirectory() && entry.name !== '.git');
+    return [folder, ...below.flatMap((entry) => foldersBelow(join(folder, entry.name)))];
+}
+
+/** Gives the folders of a version back their write permission (POSIX only), so the version can be deleted; a missing folder is fine. */
+function makeWritable(folder) {
+    if (process.platform === 'win32') return;
+    try {
+        foldersBelow(folder).forEach((path) => chmodSync(path, 0o755));
+    } catch (error) {
+        if (error.code !== 'ENOENT') throw error;
+    }
 }
 
 /** Every file below `folder`, `.git` included when asked: `[{ file, stat }]`. */
@@ -190,8 +225,14 @@ function filesBelow(folder, withGit) {
  * It does not stop every process: on GitHub's windows runner writes go through it (PR #2457). Likely cause: Node opens files with
  * backup semantics, so a token holding the backup and restore privileges passes every permission. No elevated shell on a PC was tried.
  */
+/** Files 0444 and folders 0555 (`.git` stays writable): a writer that renames over a file or adds one needs a writable folder, so it is stopped too. */
+function makeReadOnlyPosix(folder) {
+    filesBelow(folder, false).forEach(({ file }) => chmodSync(file, 0o444));
+    foldersBelow(folder).reverse().forEach((path) => chmodSync(path, 0o555));
+}
+
 export function makeReadOnly(folder) {
-    if (process.platform !== 'win32') return filesBelow(folder, false).forEach(({ file }) => chmodSync(file, 0o444));
+    if (process.platform !== 'win32') return makeReadOnlyPosix(folder);
     const deny = (path, rights) => execFileSync('icacls', [path, '/deny', `${EVERYONE_SID}:${rights}`, '/q'], { stdio: ['ignore', 'pipe', 'pipe'] });
     try {
         for (const entry of readdirSync(folder, { withFileTypes: true })) {
@@ -241,7 +282,7 @@ async function buildVersion(request, deps, write) {
         makeReadOnly(folder);
         return { folder, counts };
     } catch (error) {
-        removeWorking(folder);
+        removeLeftover(folder);
         throw error;
     }
 }
@@ -284,7 +325,7 @@ async function linkVersion(dir, request, deps, write) {
         try {
             if (await withLock(request.root, () => publishAndLink(dir, request, built, deps.symlink, trash))) return { version, counts: built?.counts };
         } finally {
-            trash.forEach(removeWorking);
+            trash.forEach(removeLeftover);
         }
     }
     throw new Error(`${version} was deleted ${MAX_LINK_ROUNDS} times while it was being linked; run the pull again`);
@@ -337,7 +378,10 @@ export function detachLink(dir) {
     const target = readlinkSync(dir);
     unlinkSync(dir);
     return () => {
-        if (kindOf(dir) === 'missing') makeLink(target, dir);
+        const kind = kindOf(dir);
+        if (kind === 'link') return;
+        if (kind !== 'missing') rmSync(dir, { recursive: true, force: true }); // the link stood here, so what is here now is the half copy of this pull
+        makeLink(target, dir);
     };
 }
 
@@ -396,7 +440,7 @@ export async function pruneShared(root, cwd) {
         }
         return folders;
     });
-    trash.forEach(removeWorking);
+    trash.forEach(removeLeftover);
     if (deleted.length > 0) console.log(`deleted ${deleted.length} shared versions no worktree links to: ${deleted.join(', ')}`);
     return deleted;
 }
