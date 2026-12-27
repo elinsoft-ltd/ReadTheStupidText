@@ -26,6 +26,9 @@ public sealed class AndroidCardScroll : ICardScroll
 	/// <summary>A second finger came down near the first since the touch began: a swipe by two fingers turns nothing (the card's own swipe, the picture's, the padding's).</summary>
 	public static bool SecondFinger => Tally.SecondFinger;
 
+	/// <summary>Counts up with every touch that begins (the first finger down), so the surface turns one page per touch whenever its recognisers answer.</summary>
+	public static long TouchNumber { get; private set; } = 1;
+
 	/// <summary>Notes where each finger goes down, in window pixels, and forgets it when it lifts, and follows a sideways swipe on the caption card. The event itself goes on unchanged.</summary>
 	public static void Watch(MotionEvent e)
 	{
@@ -124,6 +127,7 @@ public sealed class AndroidCardScroll : ICardScroll
 		{
 			case MotionEventActions.Down:
 				_onCard = null;
+				TouchNumber++;
 				Pressed.Down(e.GetPointerId(0), e.GetX(), e.GetY());
 				Tally.Down(e.GetX(), e.GetY());
 				break;

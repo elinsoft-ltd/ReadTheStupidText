@@ -764,6 +764,16 @@ public class PictureTextBookTests
     }
 
     [Fact]
+    public void SwipeTurnGuard_ATouchTurnsOnce_HoweverSlowlyTheOtherRecogniserAnswers()
+    {
+        var guard = new SwipeTurnGuard();
+
+        Assert.True(guard.Allow(1000, secondFinger: false, touch: 7));
+        Assert.False(guard.Allow(1000 + SwipeTurnGuard.WindowMs * 3, secondFinger: false, touch: 7)); // a slow swipe: the answer comes well after the window
+        Assert.True(guard.Allow(1000 + SwipeTurnGuard.WindowMs * 3, secondFinger: false, touch: 8));  // the next touch is its own
+    }
+
+    [Fact]
     public void WindowPress_FollowsTheFingerThatWentDownLast()
     {
         var press = new WindowPress();

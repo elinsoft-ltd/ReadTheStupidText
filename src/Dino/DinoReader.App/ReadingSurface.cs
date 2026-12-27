@@ -571,7 +571,7 @@ public sealed class ReadingSurface : Border
 		}
 
 		// One page per swipe (Slice 750 E3): two recognisers answering one swipe turn once, and a swipe by two fingers turns nothing.
-		if (!_turnGuard.Allow(Environment.TickCount64, SecondFingerDown()))
+		if (!_turnGuard.Allow(Environment.TickCount64, SecondFingerDown(), TouchNumber()))
 		{
 			return;
 		}
@@ -580,6 +580,13 @@ public sealed class ReadingSurface : Border
 	}
 
 	private readonly SwipeTurnGuard _turnGuard = new();
+
+	private static long TouchNumber() =>
+#if ANDROID
+		AndroidCardScroll.TouchNumber;
+#else
+		0; // no number: the guard's time window decides
+#endif
 
 	private static bool SecondFingerDown() =>
 #if ANDROID

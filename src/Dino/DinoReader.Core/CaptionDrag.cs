@@ -165,15 +165,21 @@ public sealed class SwipeTurnGuard
     public const long WindowMs = 200;
 
     private long _turnedAt = long.MinValue / 2;
+    private long _turnedTouch;
 
-    public bool Allow(long now, bool secondFinger)
+    /// <summary>
+    /// A turn for the swipe by the touch <paramref name="touch"/> (a number that changes with every touch; 0 when the platform has none). With a touch number, a touch turns once however slowly the second recogniser answers;
+    /// without one, only an answer within <see cref="WindowMs"/> of the first is taken for the same swipe.
+    /// </summary>
+    public bool Allow(long now, bool secondFinger, long touch = 0)
     {
-        if (secondFinger || now - _turnedAt < WindowMs)
+        bool sameTouch = touch != 0 && touch == _turnedTouch;
+        if (secondFinger || sameTouch || now - _turnedAt < WindowMs)
         {
             return false;
         }
 
-        _turnedAt = now;
+        (_turnedAt, _turnedTouch) = (now, touch);
         return true;
     }
 }
