@@ -181,7 +181,7 @@ public sealed class SlowLinkWatch : IDisposable
         Volatile.Write(ref _judgement, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{choice}: {bytes} of {total?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "?"} bytes in {elapsed.TotalSeconds:0.0} s"));
         if (choice != FirstBookChoice.Switch)
         {
-            NoteDecided(elapsed);
+            NoteDecided();
             return;
         }
 
@@ -191,17 +191,17 @@ public sealed class SlowLinkWatch : IDisposable
         }
 
         _onSlow?.Invoke();
-        NoteDecided(elapsed);
+        NoteDecided();
         if (_cancelOnSlow)
         {
             CancelDownload();
         }
     }
 
-    // Slice 739 C2: a verdict counts only from the check time on (a judgement before it is "too early", not a decision); told once.
-    private void NoteDecided(TimeSpan elapsed)
+    // Slice 739 C2: a judgement is only ever made from the check time on (a progress tick before it never judges; the timer is the check time), so its first verdict, keep or switch, is the decision; told once.
+    private void NoteDecided()
     {
-        if (elapsed >= _checkAfter && Interlocked.Exchange(ref _decided, 1) == 0)
+        if (Interlocked.Exchange(ref _decided, 1) == 0)
         {
             _onDecided?.Invoke();
         }
