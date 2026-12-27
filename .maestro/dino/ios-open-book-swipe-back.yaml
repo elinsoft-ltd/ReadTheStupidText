@@ -1,7 +1,8 @@
 # Slice 741, iOS simulator on an iPad: on the open book (the two pages of an unfolded fold-out phone) a right swipe turns back a page and stays in the book; before the fix iOS 26's swipe-back-anywhere gesture left the book.
 # The Gingerbread Man, page 6 ("met a Horse"); one page back is page 5 ("met a Cow"). The twin of ios-picture-swipe-back.yaml, which covers the single page.
 # The open book is forced with the Debug `fold-state` hook (helpers/fold-state.yaml, MODE duo-inner), set after the book is open because a relaunch may lose it. It needs a window wide enough for two pages
-# (FoldLayout.EffectiveScreen, PagesOf), so this flow is for an iPad simulator, held sideways; on an iPhone the book never opens and the expect-log line below fails the run. It is not a real fold-out phone: the hinge is owed to a device.
+# (FoldLayout.EffectiveScreen, PagesOf), so this flow is for an iPad simulator, held upright; on an iPhone the book never opens and the expect-log line below fails the run. It is not a real fold-out phone: the hinge is owed to a device.
+# Upright, because the tap on the link's Open button missed with the iPad sideways (run 52032204184), and the hook sets the gutter from the width at that moment.
 # Picture and words: a right swipe on the picture (left page) and one on the words (right page, ReadingBookWords, its own swipe), each back to page 5. The words are read from the screen.
 # Picture only (one picture over both pages) shows no words, so the page is read after switching back to "Picture + text".
 # Words only is a spread of two pages, so one step back is a spread, not one page: only "stayed in the book" and the swipe log line are asserted, and the screenshots show the turn.
@@ -15,11 +16,11 @@
 appId: uk.sirous.dinoreader.dbg
 name: iOS right swipe on the open book turns back a page
 onFlowComplete:
+  - setOrientation: PORTRAIT
   - runFlow:
       file: helpers/fold-state.yaml
       env:
         MODE: none
-  - setOrientation: PORTRAIT
 ---
 - launchApp:
     arguments:
@@ -55,14 +56,16 @@ onFlowComplete:
       id: StoryText
       text: '.*met a Horse.*'
     timeout: 120000
-- setOrientation: LANDSCAPE_LEFT
-- waitForAnimationToEnd:
-    timeout: 5000
+- setOrientation: PORTRAIT
 # The open book: forced on after the book is open.
 - runFlow:
     file: helpers/fold-state.yaml
     env:
       MODE: duo-inner
+- extendedWaitUntil:
+    label: "the fold-state link was confirmed"
+    notVisible: ".*Open in.*"
+    timeout: 10000
 - extendedWaitUntil:
     label: "open book: the words of page 6 on the right page"
     visible:
