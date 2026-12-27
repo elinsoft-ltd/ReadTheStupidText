@@ -69,5 +69,5 @@ test('when the installer script works, the PATH line is written once and maestro
 
 test('the zip source is this script run with --from-zip, as the second source of the retry helper', () => {
     const text = readFileSync(SCRIPT, 'utf8');
-    assert.match(text, /retry\.mjs .*--fallback "bash '\$0' --from-zip"/);
+    assert.match(text, /retry\.mjs".*--fallback "bash '\$0' --from-zip"/);
 });
