@@ -115,6 +115,8 @@ The footage came from Slice 434's VM run 13 (`dino-store-shots`), taken while ot
 
 C1: built on this PC (the cloud dispatch did not start on 2026-12-27: creating the cloud routine needed an approval). Review `D:/ReadTheStupidText-worktrees/reviews/s480c-c1-medium.md`: 0 important findings; 1 small, listed and not fixed (C1 ticked before its live read). The pull request also adds the one `# run-alone:` line to `.maestro/dino/ios-store-cancel-audio.yaml` (Slice 739 part D left it off and `queue.test.mjs` failed on `main`; the same line is in draft PR #2666).
 
+C1 proof: merged as PR #2670 (04c7a15). Read after the merge (run 52124598980): `hasAdvancedListingPermission: true`; the live submission 1152921505702850774 is Published with `trailers: none`; no pending submission. High review `s480c-c1-high.md`: 0 important; its small ones listed, not fixed: a failed submission read hides the fetched permission value; `partner-center-read.yml` still expects an old submission id.
+
 ## Verification
 
 - Item 1's self-test: a build or flow run started while the recording lock is held waits; a recording started while a build runs waits.
