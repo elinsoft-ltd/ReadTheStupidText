@@ -338,6 +338,11 @@ public sealed partial class BackgroundBooks(StoreClient store)
 				packageQueued = _queue.PackageQueued(job.BookId);
 			}
 
+			if (job.Kind == BackgroundJobKind.Package && ride is null && store.WasCancelledByUser(job.BookId))
+			{
+				return BackgroundResult.Done; // Slice 739 D2: the grown-up pressed Cancel on this book's download; nothing starts it again by itself this launch
+			}
+
 			switch (BackgroundJobRules.Verdict(job, item is not null, store.LiveListingRead, onShelf, packageQueued))
 			{
 				case JobVerdict.Drop:
@@ -365,6 +370,11 @@ public sealed partial class BackgroundBooks(StoreClient store)
 	{
 		store.DeleteLeftoverParts(item.Id); // Slice 459 (review pass 2 #10), Slice 739 B4: a kill mid-book leaves its .part; one that can be continued is kept, an old one is deleted (skipped while that book's download runs)
 		DownloadOutcome outcome = await FetchFirstAsync(job, item, ride, mainLanguage, cancel);
+		if (outcome == DownloadOutcome.Cancelled && ride is null && store.WasCancelledByUser(item.Id))
+		{
+			return BackgroundResult.Done; // Slice 739 D2: a run this job joined was cancelled from the book page: no failure banner, no second start
+		}
+
 		if (outcome != DownloadOutcome.Done)
 		{
 			return BackgroundJobRules.NotDone(outcome, store.DownloadErrorFor(item.Id)?.Kind, afterLagRetries: ride?.Waiting is not null); // only a Get with a row to show the wait retries the purchase lag

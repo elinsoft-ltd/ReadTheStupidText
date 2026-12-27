@@ -22,6 +22,7 @@ public partial class StorePage
 	private static readonly Color InsideTileFill = Color.FromArgb("#F0E8D8");
 
 	private StoreRow? _bookRow;
+	private bool _bookCancelShown; // Slice 739 D4: this download's first Cancel showing has been counted
 	private bool _bookOpen;
 	private int _bookVisit; // bumped per open: a picture or timer from an earlier open is ignored
 	private bool _bookRefreshQueued;
@@ -42,9 +43,17 @@ public partial class StorePage
 		await BackgroundWork.Run(FallbackArea.Store, () => { UiUsage.Tap(UiControls.Download); return BookMainTappedAsync(row); }, FallbackReason.StoreFailed);
 	}
 
-	private void OnBookCancelWaitTapped(object? sender, TappedEventArgs e) // no-tap-count: the card's old Cancel of the wait never counted
+	// Slice 739 D1/D4: Cancel on a downloading book (purchase wait, network wait, book, audio). Counted here by where it was pressed (download_cancel_tapped); the run is stopped even when the page only joined it (D2).
+	private void OnBookCancelClicked(object? sender, EventArgs e)
 	{
-		_bookRow?.CancelDownload();
+		if (_bookRow is not { } row || !DownloadCancelRules.IsCancelVisible(row.IsDownloading, row.IsCancelling))
+		{
+			return;
+		}
+
+		_usage.RecordDownloadCancelTapped(row.Item.Id, row.Item.Language, _client.CancelStageOf(row.Item.Id, row.IsWaitingForStore));
+		_client.CancelRun(row.Item.Id); // first: the run's end must find the "cancelled by the user" note
+		row.CancelDownload();
 	}
 
 	private async Task BookMainTappedAsync(StoreRow? row)
@@ -182,6 +191,22 @@ public partial class StorePage
 		SemanticProperties.SetDescription(BookDownloading, row.ProgressHint);
 	}
 
+	// Slice 739 D1/D4: Cancel shows for the whole download (never once pressed, until the cancelled run has ended); its first showing in a download is counted once.
+	private void DrawBookCancel(StoreRow row, bool downloadShown)
+	{
+		bool visible = downloadShown && DownloadCancelRules.IsCancelVisible(row.IsDownloading, row.IsCancelling);
+		BookCancelWait.IsVisible = visible;
+		if (!row.IsDownloading)
+		{
+			_bookCancelShown = false;
+		}
+		else if (visible && !_bookCancelShown)
+		{
+			_bookCancelShown = true;
+			_usage.RecordDownloadCancelShown(row.Item.Id, row.Item.Language);
+		}
+	}
+
 	private void FillBookHeader(StoreRow row)
 	{
 		StoreItem item = row.Item;
@@ -315,9 +340,9 @@ public partial class StorePage
 		BookIncludedLine.IsVisible = plan.IncludedLine;
 		BookTryAgainButton.IsVisible = plan.Main == BookMain.TryAgain;
 		SemanticProperties.SetDescription(BookTryAgainPress, StoreText.GetHint(row.Title)); // the card's old Try again pill said "Get <title>" to VoiceOver too (Slice 630)
-		BookDownloading.IsVisible = plan.Main == BookMain.Downloading;
+		BookDownloadRow.IsVisible = plan.Main == BookMain.Downloading;
 		DrawBookProgress(row);
-		BookCancelWait.IsVisible = row.IsWaitingForStore;
+		DrawBookCancel(row, plan.Main == BookMain.Downloading);
 		BookOnShelf.IsVisible = plan.Main == BookMain.OnShelf;
 		BookWaiting.IsVisible = plan.Main is BookMain.Waiting or BookMain.Finishing;
 		BookWaiting.Text = plan.Main == BookMain.Finishing ? AppResources.DinoPlus_PurchaseFinishing : AppResources.Store_Waiting;

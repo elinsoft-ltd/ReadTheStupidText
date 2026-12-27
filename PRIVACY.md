@@ -151,6 +151,10 @@ A count is a name plus a few values from fixed lists:
 - `store_download_resume` (Dino): that a book or audio download from the store that was cut off carried on from
   where it stopped, had to start again, or was given up (file `book` or `audio`, outcome from a fixed list); no
   book and no text.
+- `download_cancel_shown`, `download_cancel_tapped` and `store_download_ended` (Dino): that the book page showed
+  Cancel during a store download, that it was pressed (during the purchase check, the wait for the connection, the
+  book or its audio) and how the download ended (done, failed, cancelled, or only its audio cancelled), each about the
+  store book's catalogue id and the app language from fixed lists; no title and no text.
 
 - `shelf_arrived`, `download_plan`, `first_download` and `quality_upgrade` (Dino): how books come while the app is
   used: whether none, some or all of the added books could be opened shortly after the shelf first showed them (and the picture quality of the first of them), whether the

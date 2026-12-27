@@ -651,6 +651,18 @@ public sealed class UsageCounter
 	public void RecordStoreDownloadResume(ResumeFile file, ResumeOutcome outcome) =>
 		RecordGeneral(UsageEventName.StoreDownloadResume, UsageEvent.NoLanguage, UsageDetail.StoreDownloadResume(file, outcome));
 
+	/// <summary>Slice 739 D4: the book page first showed Cancel in a download run, about the book and its language.</summary>
+	public void RecordDownloadCancelShown(string bookId, string language) =>
+		RecordShelfBook(UsageEventName.DownloadCancelShown, bookId, language, string.Empty);
+
+	/// <summary>Slice 739 D4: Cancel was pressed at <paramref name="stage"/>.</summary>
+	public void RecordDownloadCancelTapped(string bookId, string language, DownloadCancelStage stage) =>
+		RecordShelfBook(UsageEventName.DownloadCancelTapped, bookId, language, UsageDetail.DownloadCancelTapped(stage));
+
+	/// <summary>Slice 739 D4: how a run started on the store page ended.</summary>
+	public void RecordStoreDownloadEnded(string bookId, string language, DownloadEndedOutcome outcome) =>
+		RecordShelfBook(UsageEventName.StoreDownloadEnded, bookId, language, UsageDetail.StoreDownloadEnded(outcome));
+
 	/// <summary>Sends what is queued, a batch at a time. Never throws; a batch that could not be delivered stays queued and is tried again after a growing pause. Calls overlap safely.</summary>
 	public Task FlushAsync()
 	{

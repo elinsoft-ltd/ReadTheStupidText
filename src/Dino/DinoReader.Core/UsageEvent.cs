@@ -32,6 +32,15 @@ public static class UsageEventName
 
     /// <summary>Slice 739 B6: how a store download that was cut ended, detail <see cref="UsageDetail.StoreDownloadResume"/>.</summary>
     public const string StoreDownloadResume = "store_download_resume";
+
+    /// <summary>Slice 739 D4: the book page first showed Cancel in a download run (a store book, no detail).</summary>
+    public const string DownloadCancelShown = "download_cancel_shown";
+
+    /// <summary>Slice 739 D4: Cancel was pressed, detail <see cref="UsageDetail.DownloadCancelTapped"/> (a store book).</summary>
+    public const string DownloadCancelTapped = "download_cancel_tapped";
+
+    /// <summary>Slice 739 D4: how a run started on the store page ended, detail <see cref="UsageDetail.StoreDownloadEnded"/> (a store book).</summary>
+    public const string StoreDownloadEnded = "store_download_ended";
     public const string IntroStarted = "intro_started";
     public const string IntroStep = "intro_step";
     public const string IntroEnded = "intro_ended";
@@ -297,6 +306,12 @@ public static class UsageDetail
 
     /// <summary>The detail of a <c>store_download_resume</c> count (Slice 739 B6): the file (<c>book</c> or <c>audio</c>) and the outcome (<c>resumed</c>, <c>restarted</c>, <c>gave_up</c>), like <c>book:resumed</c>.</summary>
     public static string StoreDownloadResume(ResumeFile file, ResumeOutcome outcome) => ResumeWire.Detail(file, outcome);
+
+    /// <summary>The detail of a <c>download_cancel_tapped</c> count (Slice 739 D4): <c>purchase_wait</c>, <c>network_wait</c>, <c>book</c> or <c>audio</c>.</summary>
+    public static string DownloadCancelTapped(DownloadCancelStage stage) => DownloadCancelWire.NameOf(stage);
+
+    /// <summary>The detail of a <c>store_download_ended</c> count (Slice 739 D4): <c>done</c>, <c>failed</c>, <c>cancelled</c> or <c>audio_cancelled</c>.</summary>
+    public static string StoreDownloadEnded(DownloadEndedOutcome outcome) => DownloadCancelWire.NameOf(outcome);
 
     /// <summary>The detail of an intro step count (Slice 155): the step (an <see cref="IntroSteps"/> name) and the action (<c>tried</c> or <c>skipped</c>), like <c>store:tried</c>.</summary>
     public static string IntroStepAction(string step, bool tried) => string.Concat(step, WaitSeparator, tried ? IntroTried : IntroSkipped);

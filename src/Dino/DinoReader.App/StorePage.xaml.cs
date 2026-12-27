@@ -202,6 +202,9 @@ public sealed partial class StoreRow(StoreItem item, bool onShelf) : INotifyProp
 	/// <summary>Slice 346 review #3: shown only while the download waits for the store to catch up with the purchase, so the long wait can be stopped; the row then waits for the download to end and returns to its state before the tap, with no error.</summary>
 	public bool IsWaitingForStore => _waitingForStore && IsDownloading && !_cancelling;
 
+	/// <summary>Slice 739 D1: true from the grown-up's Cancel until the cancelled download has really ended; the book page then shows no Cancel.</summary>
+	public bool IsCancelling => _cancelling;
+
 	/// <summary>Starts a download of this row and returns the token its Cancel (<see cref="CancelDownload"/>) trips.</summary>
 	public CancellationToken BeginDownload()
 	{

@@ -42,6 +42,9 @@ public sealed class StoreDownloadSteps
 
     /// <summary>Keeps the failure's kind so the row can say why.</summary>
     public required Action<Exception> RecordFailure { get; init; }
+
+    /// <summary>Slice 739 D4: told when a cancel stopped only the audio of a book that is already on the shelf (the run then still ends Done).</summary>
+    public Action? OnAudioCancelled { get; init; }
 }
 
 /// <summary>Slice 555: one store download run as a state machine over <see cref="StoreDownloadSteps"/>, so offline, a stalled part, a wrong size and a cancel at every point are tested without a device.</summary>
@@ -115,6 +118,7 @@ public static class StoreDownloadRun
         catch (OperationCanceledException)
         {
             // no-fallback: the book is imported; the grown-up's cancel only stops the optional audio
+            steps.OnAudioCancelled?.Invoke();
         }
 
         return DownloadOutcome.Done;

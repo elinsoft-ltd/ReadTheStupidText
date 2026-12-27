@@ -32,6 +32,11 @@ public sealed partial class BackgroundBooks
 	/// </summary>
 	public async Task<DownloadOutcome> AddFromStoreAsync(StoreItem item, IProgress<double> progress, IProgress<bool>? waiting, CancellationToken cancel, bool userStarted = true)
 	{
+		if (userStarted)
+		{
+			store.ForgetUserCancel(item.Id); // Slice 739 D1 (review 2): a Get after a Cancel ends the "cancelled" note BEFORE its ride exists, so the cancelled job's end can never end this new ride
+		}
+
 		var ride = new Ride(item, progress, waiting, userStarted, new TaskCompletionSource<DownloadOutcome>(TaskCreationOptions.RunContinuationsAsynchronously));
 		_rides[item.Id] = ride;
 		StoryLanguageSet languages = StoryLanguages.Current();
@@ -154,6 +159,10 @@ public sealed partial class BackgroundBooks
 			if (atStart is not null)
 			{
 				EndRide(job.BookId, atStart, DownloadOutcome.Cancelled);
+			}
+			else if (store.WasCancelledByUser(job.BookId))
+			{
+				EndRide(job.BookId, null, DownloadOutcome.Cancelled); // Slice 739 D1: a job that started before the page's ride (an earlier launch's queue) ends the ride the grown-up cancelled; never one made after a new Get (that clears the note)
 			}
 
 			return;

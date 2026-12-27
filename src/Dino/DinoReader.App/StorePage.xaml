@@ -468,13 +468,15 @@
                             <!-- no-tap-count: counted inside OnBookMainClicked, see above --><Button x:Name="BookTryAgainPress" AutomationId="StoreRowTryAgain" Style="{StaticResource CardPressButton}" CornerRadius="27" Clicked="OnBookMainClicked" />
                         </Grid>
                         <!-- Downloading (mock S1c): the ring and the percent; Slice 346 review #3: the long wait for the store to catch up with a purchase can be stopped. -->
-                        <HorizontalStackLayout x:Name="BookDownloading" AutomationId="StoreBookDownloading" Spacing="10" HeightRequest="54" HorizontalOptions="Center">
-                            <local:StoreProgressRing x:Name="BookRing" VerticalOptions="Center" />
-                            <Label x:Name="BookProgressText" FontSize="16" FontAttributes="Bold" TextColor="{StaticResource BrandEdge}" VerticalOptions="Center" />
-                            <Label x:Name="BookCancelWait" AutomationId="StoreRowCancelWait" IsVisible="False" Text="{x:Static res:AppResources.Common_Cancel}" FontSize="15" TextColor="{StaticResource BrandEdge}"
-                                   TextDecorations="Underline" VerticalOptions="Center" SemanticProperties.Hint="{x:Static res:AppResources.Common_Cancel}">
-                                <!-- no-tap-count: Cancel of a wait is the card's old Cancel, which never counted --><Label.GestureRecognizers><TapGestureRecognizer Tapped="OnBookCancelWaitTapped" /></Label.GestureRecognizers>
-                            </Label>
+                        <HorizontalStackLayout x:Name="BookDownloadRow" Spacing="14" HeightRequest="54" HorizontalOptions="Center" IsVisible="False">
+                            <!-- Slice 739 D1: the ring and percent keep their own spoken description (a description on a container hides its children from VoiceOver, so Cancel sits beside it, not inside it). -->
+                            <HorizontalStackLayout x:Name="BookDownloading" AutomationId="StoreBookDownloading" Spacing="10" VerticalOptions="Center">
+                                <local:StoreProgressRing x:Name="BookRing" VerticalOptions="Center" />
+                                <Label x:Name="BookProgressText" FontSize="16" FontAttributes="Bold" TextColor="{StaticResource BrandEdge}" VerticalOptions="Center" />
+                            </HorizontalStackLayout>
+                            <!-- no-tap-count: Cancel of a download is counted inside OnBookCancelClicked (download_cancel_tapped) --><Button x:Name="BookCancelWait" AutomationId="StoreRowCancelWait" IsVisible="False" Text="{x:Static res:AppResources.Common_Cancel}" FontSize="15" TextColor="{StaticResource BrandEdge}"
+                                    BackgroundColor="Transparent" BorderWidth="0" Padding="8,0" MinimumHeightRequest="44" HeightRequest="44" MinimumWidthRequest="44" VerticalOptions="Center"
+                                    SemanticProperties.Hint="{x:Static res:AppResources.Common_Cancel}" Clicked="OnBookCancelClicked" />
                         </HorizontalStackLayout>
                         <HorizontalStackLayout x:Name="BookOnShelf" AutomationId="StoreBookOnShelf" Spacing="6" HeightRequest="54" HorizontalOptions="Center">
                             <local:IconView Kind="Check" Color="{StaticResource StoreGreen}" Size="18" StrokeWidth="3" VerticalOptions="Center" />
