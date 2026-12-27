@@ -225,6 +225,7 @@ public static class DemoReadCounting
         UsageEventName.BookOpened, UsageEventName.BookFinished, UsageEventName.BookLeft,
         UsageEventName.ReadStarted, UsageEventName.ReadPaused, UsageEventName.ReadResumed, UsageEventName.ReadStopped, UsageEventName.ReadVoice, UsageEventName.SpokenLine, UsageEventName.BookListened,
         UsageEventName.BookFirstFinish, UsageEventName.BookReplayed, UsageEventName.BookStartedMonth, // Slice 643: a demo read writes no play note either
+        UsageEventName.PackWait, // Slice 750 G: the other reading counts leave the demo out, so does the wait for its pack
     ];
 
     /// <summary>Whether the count <paramref name="eventName"/> may be recorded for a read that is (<paramref name="demoRead"/>) or is not a demo.</summary>

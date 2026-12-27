@@ -65,7 +65,6 @@ public partial class ReadingPage
 
 		_packWaitSessionStarts = _session.StartRequests;
 		Story waitingBook = _story;
-		long waitStarted = Stopwatch.GetTimestamp();
 		PackWaitResult result;
 		try
 		{
@@ -79,7 +78,7 @@ public partial class ReadingPage
 		LogPackWait($"ended={result.End}");
 		if (result.Waited)
 		{
-			RecordPackWait(waitingBook, result.End, Stopwatch.GetElapsedTime(waitStarted));
+			RecordPackWait(waitingBook, result.End, result.WaitedFor); // until the pack was settled: the time the read was then held back (screen locked, list open) is not the download's
 		}
 
 		if (result.End == PackWaitEnd.Left || PackWaitOvertaken)
@@ -100,7 +99,15 @@ public partial class ReadingPage
 	// The waiting read stays pending while this says no: it never starts under the language list, on a covered page or with the window stopped (lock, screen off, another app).
 	private bool MayStartWaitingRead() => !_languageChoosing && _visible && !_session.WindowStopped;
 
-	private void RecordPackWait(Story book, PackWaitEnd end, TimeSpan waited) =>
+	private void RecordPackWait(Story book, PackWaitEnd end, TimeSpan waited)
+	{
+		if (DemoReadCounting.Counts(UsageEventName.PackWait, _demoRead)) // the intro's demo read is not a real reading: its wait is left out like every other reading count
+		{
+			RecordPackWaitCount(book, end, waited);
+		}
+	}
+
+	private void RecordPackWaitCount(Story book, PackWaitEnd end, TimeSpan waited) =>
 		_usage.Record(UsageEventName.PackWait, book, AudioPackUsage.WaitEnd(end, PackWaitOvertaken), ReadIn(book), count: (int)waited.TotalSeconds);
 
 	private PackWaitLook LookForPack() =>

@@ -371,6 +371,7 @@ public static partial class CrashReporter
     public static void AttachTo(Window window)
     {
         window.Activated += (_, _) => SetRunning(true);
+        window.Resumed += (_, _) => SetRunning(true); // a return after Stopped may raise only Resumed (AppTrace takes it for the foreground too); counting is idempotent, so a return that raises both counts once (Slice 750 G)
         window.Stopped += (_, _) => SetRunning(false);
 #if WINDOWS
         // Slice 720b: an ordinary close or a sign-out of a window that is still visible raises no Stopped. Windows only: on Android a replaced window's late Destroying would clear the new one's marker.

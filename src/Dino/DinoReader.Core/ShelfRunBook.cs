@@ -233,7 +233,8 @@ public sealed class ShelfRunBook<TRun> where TRun : ShelfRun
         }
 
         // The next run waits for this one and for the run this one itself still waited for: a run stopped before it unwound must not let a third run overtake the first (Slice 750 G).
-        _unwinding[run.Code] = Task.WhenAll(UnwindingOf(run.Code), run.Completion.Task);
+        Task earlier = UnwindingOf(run.Code);
+        _unwinding[run.Code] = earlier.IsCompleted ? run.Completion.Task : Task.WhenAll(earlier, run.Completion.Task);
         return true;
     }
 

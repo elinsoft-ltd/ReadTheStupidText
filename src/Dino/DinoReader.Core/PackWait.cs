@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace DinoReader.Core;
 
 /// <summary>What a read that is about to start does about its sound pack (Slice 720 C1).</summary>
@@ -57,15 +59,24 @@ public readonly record struct PackWaitLook(string Subject, bool OnItsWay, bool I
 }
 
 /// <summary>How a wait ended, and whether the read now goes on without sound it should have had (the caller reports that as a fallback). <paramref name="Waited"/> is false when there was nothing to wait for.</summary>
-public readonly record struct PackWaitResult(PackWaitEnd End, bool MissesPack, bool Waited = false);
+/// <param name="WaitedFor">How long the wait lasted until the pack was settled (in, failed, not coming, a Cancel or a leave), not counting the time the read was held after that because it might not start yet (a locked screen, an open language list); zero when nothing was waited for.</param>
+public readonly record struct PackWaitResult(PackWaitEnd End, bool MissesPack, bool Waited = false, TimeSpan WaitedFor = default)
+{
+    /// <summary>Two results are the same outcome whatever the time they took: <see cref="WaitedFor"/> is a measurement, not part of how the wait ended.</summary>
+    public bool Equals(PackWaitResult other) => End == other.End && MissesPack == other.MissesPack && Waited == other.Waited;
+
+    public override int GetHashCode() => HashCode.Combine(End, MissesPack, Waited);
+}
 
 /// <summary>
 /// One page's wait for a sound pack (Slice 720 C1). It looks again every <paramref name="pause"/>, so a pack that comes in, fails, loses its network or is no longer the one wanted always ends it.
 /// One wait at a time: a second start joins it (<see cref="TryJoin"/>), so there is only ever one read. While <paramref name="mayStart"/> says no (the language list is open, the page is covered or the
 /// window stopped) the read stays pending, whatever the pack does; Cancel and <see cref="Leave"/> still end it. Used on one thread (the page's).
 /// </summary>
-public sealed class PackWaiter(Func<PackWaitLook> look, Func<CancellationToken, Task> pause, Action<PackWaitLook> waiting, Func<bool> mayStart)
+public sealed class PackWaiter(Func<PackWaitLook> look, Func<CancellationToken, Task> pause, Action<PackWaitLook> waiting, Func<bool> mayStart, Func<long>? timestamp = null)
 {
+    private readonly Func<long> _now = timestamp ?? Stopwatch.GetTimestamp;
+    private long? _settledAt; // when a look first said the wait was over, before the read was let start
     private CancellationTokenSource? _stop;
     private PackWaitEnd _stoppedAs;
 
@@ -109,7 +120,10 @@ public sealed class PackWaiter(Func<PackWaitLook> look, Func<CancellationToken, 
         _stop = stop;
         try
         {
-            return await WaitAsync(now, stop.Token) with { Waited = true };
+            long started = _now();
+            _settledAt = null;
+            PackWaitResult result = await WaitAsync(now, stop.Token);
+            return result with { Waited = true, WaitedFor = Stopwatch.GetElapsedTime(started, _settledAt ?? _now()) };
         }
         finally
         {
@@ -131,10 +145,16 @@ public sealed class PackWaiter(Func<PackWaitLook> look, Func<CancellationToken, 
             await PauseAsync(stopped);
             if (stopped.IsCancellationRequested)
             {
+                _settledAt ??= _now();
                 return new PackWaitResult(_stoppedAs, _stoppedAs == PackWaitEnd.Cancelled && now.Decision != PackWaitDecision.Read);
             }
 
             now = look();
+            if (now.Decision != PackWaitDecision.Wait)
+            {
+                _settledAt ??= _now(); // the pack is settled here; the time the read is then held back is not the download's
+            }
+
             if (now.Decision != PackWaitDecision.Wait && mayStart())
             {
                 return EndOf(now, waitedFor.Subject);

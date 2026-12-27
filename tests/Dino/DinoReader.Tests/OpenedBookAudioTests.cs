@@ -52,15 +52,35 @@ public sealed class OpenedBookAudioTests
     }
 
     [Fact]
-    public void Saving_the_story_languages_keeps_an_opened_books_own_pack_coming()
+    public void A_save_of_the_story_languages_drops_only_what_left_the_family()
+    {
+        Assert.Equal(["en", "fr"], OpenedBookAudio.LeftFamily(Family, ["fa", "en", "fr", "en"]));
+        Assert.Empty(OpenedBookAudio.LeftFamily(["en", "fa"], ["en", "fa"])); // a family language is never dropped
+    }
+
+    [Fact]
+    public void A_live_run_an_opened_book_is_written_in_is_replaced_but_one_that_never_was_the_familys_is_left_alone()
     {
         OpenedBookAudio opened = Opened();
 
-        // en is only the opened book's own language, or a family language just removed: either way its live run is dropped and a quiet one for the book follows.
-        Assert.Equal([("en", true), ("fr", false)], opened.DroppedBy(Family, ["fa", "en", "fr"], ["fa", "en", "fr"]));
-        // nothing was fetching: the drop starts nothing
-        Assert.Equal([("en", false)], opened.DroppedBy(Family, ["en"], []));
-        // a family language is never dropped
-        Assert.Empty(opened.DroppedBy(["en", "fa"], ["en", "fa"], ["en", "fa"]));
+        Assert.Equal(ShelfDropAction.Restart, opened.ActionFor("en", live: true, liveOpenedOnly: false)); // the family just dropped it: a quiet run for the opened books must follow
+        Assert.Equal(ShelfDropAction.Keep, opened.ActionFor("en", live: true, liveOpenedOnly: true)); // already that run: restarting it would throw a download in flight away
+        Assert.Equal(ShelfDropAction.Stop, opened.ActionFor("en", live: false, liveOpenedOnly: false)); // nothing was fetching: the drop starts nothing
+        Assert.Equal(ShelfDropAction.Stop, opened.ActionFor("fr", live: true, liveOpenedOnly: false)); // no opened book is written in it
+    }
+
+    [Fact]
+    public void A_book_that_left_the_shelf_is_forgotten_and_asks_for_no_pack()
+    {
+        var opened = new OpenedBookAudio();
+        opened.Opened("kept", "en");
+        opened.Opened("gone", "fr");
+
+        Assert.Equal(1, opened.Forget(id => id == "kept"));
+
+        Assert.True(opened.AnyAsksFor("en"));
+        Assert.False(opened.AnyAsksFor("fr"));
+        Assert.Null(opened.OwnLanguageOf("gone"));
+        Assert.Equal(["fa", "sv", "en"], opened.RunLanguages(Family, (_, _) => true));
     }
 }

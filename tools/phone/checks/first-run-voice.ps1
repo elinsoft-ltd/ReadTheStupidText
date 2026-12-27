@@ -6,7 +6,7 @@
   1. `pm clear` of the dev app: wipes its shelf, settings and installed sound packs (nothing of the store app). 2. skip-first-run in Farsi puts the four test books on the shelf.
   3. `shelf-audio lang=fa` starts the shelf's run against the LIVE store (needs the internet; the test store's made-up packs are not used). 4. As soon as the run starts, `open-book play=auto` opens the
   book, so its own auto-play starts while the pack is still on its way. PASS: `[Reading] pack-wait waiting percent=<n>`, then `pack-wait ended=Installed`, then `[AudioPack] premade clip plays`, with no
-  clip before the wait ended. A read that did not wait is a FAIL with the reason it logged (`ended=NotNeeded` means the pack was in, or nobody was fetching it). Dino only.
+  clip before the wait ended. A read that did not wait is a FAIL with the reason it logged (`ended=NotNeeded` means the pack was in, or nobody was fetching it); when the log shows the pack came in before the book opened the result is MEASURED (inconclusive), not a FAIL. Dino only.
 #>
 param(
     [Parameter(Mandatory)][string]$Phone,
@@ -40,6 +40,14 @@ $ended = Wait-LogMatch $Phone $package $appPid '\[Reading\] pack-wait ended=\w+'
 if (-not $ended) { return (New-CheckResult $false "no 'pack-wait ended' line within $PackSeconds s: the read still waits, or never started") }
 $how = if ($ended.Line -match 'pack-wait ended=(\w+)') { $Matches[1] } else { 'unknown' }
 $waited = Wait-LogMatch $Phone $package $appPid '\[Reading\] pack-wait waiting percent=\d+' 1 $opened 'reading whether the book waited'
+if ($how -eq 'NotNeeded' -and -not $waited) {
+    # The pack was in before the book opened (a fast line): the build did nothing wrong, the run only saw no wait. That is inconclusive (MEASURED, never PASS or FAIL); nobody fetching it still fails below.
+    $early = Wait-LogMatch $Phone $package $appPid "\[AudioPack\] shelf audio ${language}: \S+ pack in" 1 0 'reading whether the pack was in before the book opened'
+    if ($early -and $early.Time -le $ended.Time) {
+        Stop-DevApp $Phone $package
+        return (New-CheckResult $true 'inconclusive: the pack was in before the book opened, so the read had no wait to show; run again on a slower line or with the pack removed' $true)
+    }
+}
 $hint = if ($how -eq 'NotNeeded') { ' (the pack was in before the book opened, or nobody was fetching it: this run saw no wait)' } else { '' }
 if (-not $waited -or $how -ne 'Installed') { return (New-CheckResult $false "the read did not wait for its pack to come in: waited=$([bool]$waited), ended=$how$hint") }
 

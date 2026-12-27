@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO.Compression;
 using System.Text;
 using DinoReader.Core;
@@ -70,6 +71,42 @@ public sealed class AudioPackWaitTests : IDisposable
 
         Assert.Equal(new PackWaitResult(PackWaitEnd.Offline, true), result);
         Assert.Empty(_shown);
+    }
+
+    // Slice 750 G: the shelf run's own call is app code, so the source pins it: a book the run is done with leaves through Handled (which also answers the ask), never only Pending.Remove.
+    [Fact]
+    public void TheShelfRun_MarksEachBookItFinishesWithHandled_AndNeverOnlyWithPendingRemove()
+    {
+        string source = File.ReadAllText(Path.Combine(DinoReader.BookBuilder.StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "ShelfAudioPacks.cs"));
+
+        Assert.Contains("run.Handled(pick.Item.Id)", source);
+        Assert.DoesNotContain("Pending.Remove(", source);
+    }
+
+    [Fact]
+    public async Task WaitedFor_StopsAtTheLookThatSettledThePack_NotAtTheLaterStartOfAHeldRead()
+    {
+        long clock = 0;
+        bool mayStart = false;
+        var looks = new Queue<PackWaitLook>([Coming(), Coming() with { Installed = true }, Coming() with { Installed = true }, Coming() with { Installed = true }]);
+        var waiter = new PackWaiter(looks.Dequeue, async stop => { clock += Stopwatch.Frequency * 5; mayStart = clock >= Stopwatch.Frequency * 15; await Task.Yield(); }, _shown.Add, () => mayStart, () => clock);
+
+        PackWaitResult result = await waiter.RunAsync(0); // looks at 5 s (the pack is in), 10 s and 15 s (the screen is on again, the read may start)
+
+        Assert.Equal(PackWaitEnd.Installed, result.End);
+        Assert.Equal(TimeSpan.FromSeconds(5), result.WaitedFor);
+    }
+
+    [Fact]
+    public async Task WaitedFor_OfACancel_IsTheTimeUntilTheCancel()
+    {
+        long clock = 0;
+        var waiter = new PackWaiter(() => Coming(), stop => Task.Delay(Timeout.Infinite, stop), _shown.Add, () => true, () => clock);
+        Task<PackWaitResult> run = waiter.RunAsync(0);
+        clock = Stopwatch.Frequency * 7;
+        waiter.Cancel();
+
+        Assert.Equal(TimeSpan.FromSeconds(7), (await run.WaitAsync(Patience, TestContext.Current.CancellationToken)).WaitedFor);
     }
 
     [Fact]
