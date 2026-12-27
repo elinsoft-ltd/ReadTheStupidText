@@ -82,6 +82,7 @@ const NOT_REPO = {
   '.claude/skills/create-dino-story/picture-files.test.mjs': 'lists a temp folder it made',
   '.claude/skills/create-dino-story/picture-log.test.mjs': 'lists a temp folder it made',
   '.claude/skills/create-dino-story/save-guard-and-lineup.test.mjs': 'lists a temp folder it made',
+  '.github/scripts/fetch-live-audio-packs.test.mjs': 'lists a temp folder it made',
   '.github/scripts/ios-sim-steady.test.mjs': 'lists a temp repo it made',
   '.github/scripts/store-products.test.mjs': 'a fake file system',
   'tools/dino/content/bucket-route.test.mjs': 'lists a temp folder it made',
