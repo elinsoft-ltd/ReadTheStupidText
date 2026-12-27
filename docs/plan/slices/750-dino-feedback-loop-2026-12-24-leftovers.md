@@ -580,7 +580,7 @@ Passed on the PC: `node --test tools/dino/content/shared.test.mjs` as a normal u
 - `D:/ReadTheStupidText-worktrees/reviews/s750-b2-medium.md` (fix check, 0 important)
 - `D:/ReadTheStupidText-worktrees/reviews/s750-b3-medium.md` (the unused variable GitHub's actionlint named, 0 important)
 - Pictures, `elinsoft-ltd/dino-marketing` PR #30 (merged 2026-12-27): `D:/ReadTheStupidText-worktrees/reviews/s750-marketing-medium.md` (0 important) and `s750-marketing-high.md` (0 important, 3 small)
-- Part F: `D:/ReadTheStupidText-worktrees/reviews/s750f-high.md` (0 important, 9 small), `D:/ReadTheStupidText-worktrees/reviews/s750f-content-medium.md` (0 findings), `D:/ReadTheStupidText-worktrees/reviews/s750f-fixes-medium.md` (0 findings)
+- Part F: `D:/ReadTheStupidText-worktrees/reviews/s750f-high.md` (0 important, 9 small), `D:/ReadTheStupidText-worktrees/reviews/s750f-content-medium.md` (0 findings), `D:/ReadTheStupidText-worktrees/reviews/s750f-content-high.md` (0 important, 1 small), `D:/ReadTheStupidText-worktrees/reviews/s750f-fixes-medium.md` (0 findings)
 - Part F tests: `test-map.mjs run` exit 0 on 76e6b9ad1 (record `D:/ReadTheStupidText-worktrees/reviews/s750f-tests.json`), 17 groups on GitHub and `scripts-node-owner` on the PC
 - `D:/ReadTheStupidText-worktrees/reviews/s750a-high.md` (A7 and A8, 1 important: the loop did not follow a replacement whose book packages failed, fixed in 2f50e65a2; 6 small)
 - `D:/ReadTheStupidText-worktrees/reviews/s750a-medium.md` (fix check, 1 important: a bare command substitution under `bash -e`, fixed in e41bf006a; 3 small)
@@ -593,6 +593,7 @@ Passed on the PC: `node --test tools/dino/content/shared.test.mjs` as a normal u
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750-b2-medium.md findings 4/4 "no longer keep room for the three record-language flows"
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750f-high.md findings 9/9 "falls over on a filesystem that refuses hard links"
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750f-content-medium.md findings 0/0 "the four new clip names are the hash of their"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750f-content-high.md findings 1/1 "A third Korean book still reads a phrase-like title bare"
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750f-fixes-medium.md findings 0/0 "the only content change is version 27 to 28 in package.json"
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750a-high.md findings 7/7 "when the replacement boots and the app installs but the book packages fail"
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750a-medium.md findings 4/4 "The old code ran the call in an"
@@ -627,6 +628,7 @@ Passed on the PC: `node --test tools/dino/content/shared.test.mjs` as a normal u
 - tools/dino/content/shared.mjs:228 `makeReadOnlyPosix` sits between the Windows doc comment and `makeReadOnly`, so that comment reads as the wrong function's (reviews/s750f-high.md #7)
 - src/Dino/DinoReader.App/AudioPackStore.cs:933 the `audio_unpack` time is now also recorded for a pack thrown away as not fitting (reviews/s750f-high.md #8)
 - tools/phone/check-flow-ids.mjs:78 an id built at run time from a value never written out in the source is now reported missing; no shipped flow changes (reviews/s750f-high.md #9)
+- content/dino/love-from-seagull-island/audio/ko/manifest.json:1382 a third Korean book still speaks its ending and now-story lines with a phrase-like title bare (older than part F); it needs `spoken` forms with the title quoted and followed by 라는, 2 new clips, and the book and ko pack version bumps (reviews/s750f-content-high.md #1)
 - .github/workflows/dinoreader-ios-sim.yml:621 the retry reserve keeps room for flows 2 to 7 only, and since A8 the one-try sum is the whole 14400 s, so a retry can cut the record-language flows short (reviews/s750a-high.md #2)
 - .github/workflows/dinoreader-ios-sim.yml:711 a `simctl list devices booted` that hangs past 20 s makes a healthy simulator count as lost (reviews/s750a-high.md #3)
 - .github/workflows/dinoreader-ios-sim.yml:716 a simulator lost on the second try is replaced only before the next flow's second try, and a replacement skips the Maestro driver warm-up (reviews/s750a-high.md #4)
