@@ -38,6 +38,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part C) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
+- [session] This repository's `site/dino` pages of PR #2662 go live with the next Workers Builds run of main: https://dinoreader.sirous.uk/privacy shows "27 December 2026" (read 2026-12-27: it shows 26 December).
+- [session] `privacy-in-step` is not green: it stays red until elinsoft-site PR #23 (Slice 756) merges.
+
 ### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part U) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
 - [owner] **You:** merge agent-progress-board PR #326 (this deploys the progress board) | open https://github.com/ashkansirous/agent-progress-board/pull/326, press "Ready for review", then "Merge pull request"
 
@@ -65,7 +69,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [cloud] iPhone simulator: the failed cover, the updating bar, the swap, and a comparison of the shelf with the mocks SD1-SD4.
 - [cloud] iPad simulator: the normal and slow plans, the pop-up and each of its buttons.
 - [session] Windows VM (it has no network, so none of this has run): a normal link gets book 1 in standard and the rest in high; a throttled link shows the pop-up once, each button works, and the dark cover draws as a clock.
-- [session] The Worker that accepts `shelf_arrived`, `download_plan`, `first_download`, `quality_upgrade` and the new screen and controls is live before any app release with this slice, or those counts are dropped (the merge 9e2d75486 is marked `[skip ci]`, so it did not build the Worker).
 
 ### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part D) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
 - [phone] A no after a yes whose leave fails offline, then an online start: no second leave, no new token, and no topic message arrives.
