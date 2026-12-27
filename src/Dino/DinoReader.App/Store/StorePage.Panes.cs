@@ -374,12 +374,40 @@ public partial class StorePage
 		{
 			_lastPanesLine = line;
 			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write(line);
+			Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(DuoLogDelayMilliseconds), LogDuoPage);
 		}
 #endif
 	}
 
 #if DEBUG
 	private string? _lastPanesLine;
+	private const int DuoLogDelayMilliseconds = 700; // the page's covers are drawn and laid out by then
+
+	// Slice 698 C5: what the shown page really has on each screen, measured on the drawn views: the whole covers standing across the left and the right pane, the screen its language button is on, and whether anything lies on the fold. For the flows; Debug only.
+	private void LogDuoPage()
+	{
+		if (_sizes.Panes is not { } panes || !_sizes.IsTwoPane || _plusOpen)
+		{
+			return;
+		}
+
+		(string page, View left, View right, View button) = _bookOpen && !_peek ? ("book", (View)BookScroll, (View)BookRightScroll, (View)_bookLanguage)
+			: _allBooksOpen ? ("allbooks", AllBooksLeft, AllBooksList, _allBooksLanguage)
+			: ("home", HomeRowsLeft, HomeRowsRight, _homeLanguage);
+		bool Crosses(View view) => ViewPlace.Of(view, StoreRoot) is { } at && DuoShopRules.CrossesHinge(panes, at.X + 0.5, view.Width - 1); // half a dp each side: the platforms round to whole pixels
+		string language = !button.IsVisible ? "none" : ViewPlace.Of(button, StoreRoot) is { } place && place.X >= panes.Left ? "right" : "left";
+		bool crossed = Crosses(left) || Crosses(right) || (button.IsVisible && Crosses(button));
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[StoreDuo] page={page} left={CoversAcross(left, 0, panes.Left)} right={CoversAcross(right, panes.Left, panes.Total)} language={language} hinge={(crossed ? "crossed" : "clear")}");
+	}
+
+	// The covers that stand whole between two x values, counted by their left edges (a row that scrolls sideways has more, cut at the pane's edge).
+	private int CoversAcross(View pane, double from, double to) => ((IVisualTreeElement)pane).GetVisualTreeDescendants().OfType<StoreCardView>()
+		.Where(card => card.Width > 0)
+		.Select(card => (X: ViewPlace.Of(card, StoreRoot)?.X ?? -1, card.Width))
+		.Where(card => card.X >= from && card.X + card.Width <= to + 0.5)
+		.Select(card => Math.Round(card.X))
+		.Distinct()
+		.Count();
 #endif
 
 	// Back from the book page: in two panes to the book before it (or to the first book, or to the filters, when it was the first one opened), on a phone the page closes.

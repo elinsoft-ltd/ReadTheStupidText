@@ -22,7 +22,7 @@ public partial class StorePage
 		_contentWidth = contentWidth;
 		if (windowWidth > 0 && windowHeight > 0)
 		{
-			StoreSizes next = TourSizes(windowWidth, windowHeight) ?? StoreLayout.SizesOf(windowWidth, windowHeight, DesktopTips.IsWindows, FoldState.Screen, FoldState.Gutter);
+			StoreSizes next = TourSizes(windowWidth, windowHeight) ?? StoreLayout.SizesOf(windowWidth, windowHeight, DesktopTips.IsWindows, FoldState.Screen, FoldState.Gutter, DuoRailWidth(windowWidth, windowHeight));
 			if (next != _sizes)
 			{
 				StoreSizes before = _sizes;
@@ -37,6 +37,10 @@ public partial class StorePage
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Redesign] store content={contentWidth:0} window={windowWidth:0} rows={_allRows.Count} shape={_sizes.Shape.ToString().ToLowerInvariant()} columns={_sizes.AllBooksColumns} themes={_sizes.ThemeColumns} popups={_sizes.PopupSheets}");
 #endif
 	}
+
+	// Slice 698 C5 (boards D1 to D5): an unfolded Duo has the 84 rail left of the Store, which takes its width out of the left pane so the pane line stays on the fold; 0 everywhere else.
+	private double DuoRailWidth(double windowWidth, double windowHeight) =>
+		DesktopTips.IsWindows || FoldLayout.DuoPagesOf(FoldState.Screen, windowWidth, windowHeight, FoldState.Gutter) is null ? 0 : TourRailWidth();
 
 	private double _contentWidth;
 

@@ -179,11 +179,11 @@ public static class StoreLayout
     public static bool IsTabletWindow(double width, double height) =>
         width >= CornerLayout.RailFromWidth && WindowShapeSeam.DeviceShapeOf(width, height) is WindowShape.TabletUpright or WindowShape.TabletLandscape;
 
-    /// <summary>The numbers of a window; <paramref name="gutter"/> is the fold the platform adapter reported (two panes only; null: two equal halves).</summary>
-    public static StoreSizes SizesOf(double width, double height, bool windows, FoldScreen fold, FoldGutter? gutter = null)
+    /// <summary>The numbers of a window; <paramref name="gutter"/> is the fold the platform adapter reported (two panes only; null: two equal halves). <paramref name="leftInset"/> is what stands left of the Store in the window (the unfolded Duo's rail): it comes off the left pane, so the line stays on the hinge.</summary>
+    public static StoreSizes SizesOf(double width, double height, bool windows, FoldScreen fold, FoldGutter? gutter = null, double leftInset = 0)
     {
         StoreShape shape = ShapeOf(width, height, windows, fold);
-        return shape == StoreShape.TwoPane ? TwoPane(PanesOf(width, 0, gutter)) : SizesOf(shape, width);
+        return shape == StoreShape.TwoPane ? TwoPane(PanesOf(width, leftInset, gutter)) : SizesOf(shape, width);
     }
 
     /// <summary>The numbers of <paramref name="shape"/> in a window <paramref name="width"/> wide (only the tablet's All books columns follow the width; two panes are two equal halves here).</summary>
@@ -229,11 +229,11 @@ public static class StoreLayout
     /// <summary>The book page's cover is 132 x 176 on the Duo (board D5).</summary>
     public const double DuoBookCoverHeight = 176;
 
-    /// <summary>The Duo shelf (board D8): covers 147 x 196, titles 14 / 600 (right-aligned Vazirmatn for Farsi), 14 apart, 6 between a cover and its title; the language button top-right of the right pane.</summary>
+    /// <summary>The Duo shelf (board D8): covers at most 147 wide (3 : 4, so 196 high) and 14 apart, the left pair 20 from the rail, the right pair in the middle of its screen (<see cref="DuoShopRules.ShelfOf"/>); the title "My stories" is 22. The tile's own look (radius 14, title 14, 6 between) is <see cref="TourWideLayout.ShelfTitle"/> and its siblings, the same on every narrow-rail shelf.</summary>
     public const double DuoShelfCoverWidth = 147;
-    public const double DuoShelfCoverHeight = 196;
-    public const double DuoShelfTitle = 14;
     public const double DuoShelfGap = 14;
+    public const double DuoShelfSide = 20;
+    public const double DuoShelfHeading = 22;
 
     /// <summary>The header row of every Duo page is 64 high; the language button (44 high) is centred in it at the right pane's right edge, inside its side padding (boards D1, D4, D5, D8).</summary>
     public const double DuoHeaderHeight = 64;
@@ -572,6 +572,30 @@ public static class DuoShopRules
     /// <summary>Whether a pane holds what a page puts in it: the covers and their gaps fit its width inside the side padding.</summary>
     public static bool Fits(double paneWidth, int count, double card, double gap) =>
         count <= 0 || (count * card) + ((count - 1) * gap) <= paneWidth - (2 * StoreLayout.DuoSide) + 0.001;
+
+    /// <summary>
+    /// Where the shelf's four covers stand (board D8), in window space: one pair on each screen, nothing on the hinge. The left pair starts <see cref="StoreLayout.DuoShelfSide"/> right of the rail, under "My stories"; the right pair
+    /// stands in the middle of its screen (up to <paramref name="rightInset"/>). A screen too narrow for two covers of 147 makes all four narrower.
+    /// </summary>
+    public static TourShelfCovers ShelfCoversOf(BookPages pages, double windowWidth, double rail, double rightInset)
+    {
+        double leftRoom = Math.Max(0, pages.Left.X + pages.Left.Width - rail);
+        double rightRoom = Math.Max(0, windowWidth - Math.Max(0, rightInset) - pages.Right.X);
+        double fits = (Math.Min(leftRoom, rightRoom) - (2 * StoreLayout.DuoShelfSide) - StoreLayout.DuoShelfGap) / 2;
+        double cover = Math.Clamp(fits, 0, StoreLayout.DuoShelfCoverWidth);
+        double step = cover + StoreLayout.DuoShelfGap;
+        double first = rail + StoreLayout.DuoShelfSide;
+        double third = pages.Right.X + ((rightRoom - step - cover) / 2);
+        return new TourShelfCovers(cover, first, first + step, third, third + step);
+    }
+
+    /// <summary>The shelf list's geometry, in the content column right of the rail, that puts its covers where <see cref="ShelfCoversOf"/> says.</summary>
+    public static WindowShapeSeam.ShelfGeometry ShelfOf(BookPages pages, double windowWidth, double rail, double rightInset)
+    {
+        TourShelfCovers covers = ShelfCoversOf(pages, windowWidth, rail, rightInset);
+        double right = windowWidth - Math.Max(0, rightInset) - covers.Fourth - covers.Cover;
+        return new WindowShapeSeam.ShelfGeometry(covers.First - rail, 0, right, TourWideLayout.ShelfColumns, StoreLayout.DuoShelfGap, StoreLayout.DuoShelfGap, covers.FoldGap);
+    }
 
     /// <summary>
     /// The width of the words and controls of the preview's right pane: the pane less its two 22 sides; the switch, the chip and the controls all sit inside it (the controls: 60 + 28 + 80 + 28 + 60 = 256).

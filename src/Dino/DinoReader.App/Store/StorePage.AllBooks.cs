@@ -116,7 +116,7 @@ public partial class StorePage
 			_gridRows = shown;
 			_gridLanguage = titleLanguage;
 			_gridDuo = duo;
-			FillAllBooksSplit(shown, duo);
+			AllBooksList.ItemsSource = _gridRows.Skip(FillFirstRow(duo)).ToList();
 		}
 
 		AllBooksTitle.Text = AppResources.Store_AllBooks;
@@ -131,23 +131,22 @@ public partial class StorePage
 		RefreshFilterSheet();
 	}
 
-	// Slice 698 C2 (board duo_All_fa): on two panes the first row of three covers (92 x 123) is drawn under the count line in the left screen and the grid at the right holds the rest, four across; elsewhere the one grid holds every book.
-	private void FillAllBooksSplit(IReadOnlyList<StoreRow> shown, bool duo)
+	// Slice 698 C2 (board duo_All_fa): on two panes the first row of three covers (92 x 123) is drawn under the count line in the left screen and the grid at the right holds the rest, four across; elsewhere the one grid holds every book. Answers how many books the first row took.
+	private int FillFirstRow(bool duo)
 	{
 		ReleaseRowCards(AllBooksFirstRow);
 		if (!duo)
 		{
-			AllBooksList.ItemsSource = shown;
-			return;
+			return 0;
 		}
 
-		(int left, _) = DuoShopRules.AllBooksSplit(shown.Count, DuoShopRules.CardsAcross(_sizes.Panes?.Left ?? 0, StoreLayout.DuoSide, StoreLayout.DuoLeftCover, StoreLayout.DuoGap, StoreLayout.DuoLeftAcross));
-		foreach (StoreRow row in shown.Take(left))
+		(int left, _) = DuoShopRules.AllBooksSplit(_gridRows.Count,DuoShopRules.CardsAcross(_sizes.Panes?.Left ?? 0, StoreLayout.DuoSide, StoreLayout.DuoLeftCover, StoreLayout.DuoGap, StoreLayout.DuoLeftAcross));
+		foreach (StoreRow row in _gridRows.Take(left))
 		{
 			AllBooksFirstRow.Children.Add(NewRowCard(row, StoreLayout.DuoLeftCover));
 		}
 
-		AllBooksList.ItemsSource = shown.Skip(left).ToList();
+		return left;
 	}
 
 	// The chips are built again only when the selection (or the language) changed.

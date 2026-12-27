@@ -153,6 +153,13 @@ public static class FoldLayout
         return screen.Device == FoldDevice.Duo ? InnerCornerGapDuo : InnerCornerGapFold;
     }
 
+    /// <summary>
+    /// The two screens of an unfolded Duo (Slice 698 part C, boards D1 to D8), or null on every other window: there the menu is the 84 rail on every tab, locked and unlocked, and each screen holds its own part of the page.
+    /// The Folds, the closed Duo, a split and a Duo held upright (under <see cref="StoreLayout.TwoPaneFromWidth"/>) keep their own menu and shelf.
+    /// </summary>
+    public static BookPages? DuoPagesOf(FoldScreen screen, double width, double height, FoldGutter? fold) =>
+        screen.Device == FoldDevice.Duo ? TourWideLayout.PagesOf(screen, width, height, fold) : null;
+
     /// <summary>The kids' shelf's cream rail on a foldable's inner screen: 220; null elsewhere.</summary>
     public static double? ShelfRailWidth(double width, FoldScreen screen) =>
         EffectiveScreen(screen, width).IsInner ? InnerShelfRail : null;

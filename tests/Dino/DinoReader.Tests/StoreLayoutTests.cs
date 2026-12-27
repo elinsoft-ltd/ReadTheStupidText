@@ -695,4 +695,16 @@ public class StoreLayoutTests
         Assert.Equal(expected, StoreLayout.BarClearance(top, room, barTop));
 
     private static StoreSizes PhoneNumbers(StoreShape shape) => StoreLayout.SizesOf(StoreShape.Phone, 393) with { Shape = shape };
+
+    // Slice 698 C5: the Duo's 84 rail comes out of the left pane; with no inset (the Folds, and the Duo's callers before) the panes are what they were.
+    [Fact]
+    public void A_rail_left_of_the_store_narrows_the_left_pane_only()
+    {
+        var fold = new FoldGutter(433.5, 0);
+        StorePanes bare = StoreLayout.SizesOf(867, 613, windows: false, Duo, fold).Panes!.Value;
+        StorePanes beside = StoreLayout.SizesOf(867, 613, windows: false, Duo, fold, leftInset: 84).Panes!.Value;
+
+        Assert.Equal(bare.Left - 84, beside.Left, 6);
+        Assert.Equal((bare.Line, bare.Right), (beside.Line, beside.Right));
+    }
 }

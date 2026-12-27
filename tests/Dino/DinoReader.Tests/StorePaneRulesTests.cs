@@ -307,12 +307,67 @@ public class StorePaneRulesTests
         Assert.Equal((52d, 26d, 16d), (StoreLayout.DuoButtonHeight, StoreLayout.DuoButtonRadius, StoreLayout.DuoButtonText));
     }
 
+    // Board D8: the 84 rail, "My stories" 22, covers 147 x 196 with titles 14, two on each screen.
     [Fact]
-    public void The_Duo_shelf_is_the_board_147_by_196_with_14_titles()
+    public void The_Duo_shelf_is_the_board_147_by_196_with_14_titles_and_two_covers_on_each_screen()
     {
-        Assert.Equal((147d, 196d, 14d, 14d), (StoreLayout.DuoShelfCoverWidth, StoreLayout.DuoShelfCoverHeight, StoreLayout.DuoShelfTitle, StoreLayout.DuoShelfGap));
-        StorePanes panes = StoreLayout.PanesOf(867, 0, new FoldGutter(433.5, 0));
-        Assert.True(DuoShopRules.Fits(panes.Left, 2, StoreLayout.DuoShelfCoverWidth, StoreLayout.DuoShelfGap + 0));
+        var hinge = new FoldGutter(433.5, 0);
+        BookPages pages = FoldLayout.DuoPagesOf(new FoldScreen(FoldDevice.Duo, true), 867, 613, hinge)!.Value;
+        TourShelfCovers covers = DuoShopRules.ShelfCoversOf(pages, 867, 84, 0);
+        StorePanes window = StoreLayout.PanesOf(867, 0, hinge);
+
+        Assert.Equal((147d, 14d, 14d, 22d), (covers.Cover, TourWideLayout.ShelfTitle, StoreLayout.DuoShelfGap, StoreLayout.DuoShelfHeading));
+        Assert.Equal(196, covers.Cover * 4 / 3, 6);
+        Assert.Equal((104d, 265d), (covers.First, covers.Second)); // the rail, 20, one cover and 14
+        Assert.Equal(867 - covers.Fourth - covers.Cover, covers.Third - 433.5, 6); // the right pair stands in the middle of its screen
+        Assert.All(new[] { covers.First, covers.Second, covers.Third, covers.Fourth }, x => Assert.False(DuoShopRules.CrossesHinge(window, x, covers.Cover)));
+    }
+
+    // The list's own numbers (paddings, gaps) give the same places, counted in the content column right of the rail.
+    [Theory]
+    [InlineData(867, 433.5, 0)]
+    [InlineData(857, 428.5, 0)] // the Fold8 emulator with the Duo hook: covers 145
+    [InlineData(867, 433.5, 24)] // a side inset at the right
+    public void The_Duo_shelfs_geometry_puts_four_columns_off_the_hinge(double width, double fold, double rightInset)
+    {
+        BookPages pages = FoldLayout.DuoPagesOf(new FoldScreen(FoldDevice.Duo, true), width, 613, new FoldGutter(fold, 0))!.Value;
+        TourShelfCovers covers = DuoShopRules.ShelfCoversOf(pages, width, 84, rightInset);
+        WindowShapeSeam.ShelfGeometry shelf = DuoShopRules.ShelfOf(pages, width, 84, rightInset);
+
+        Assert.Equal(4, shelf.Columns);
+        Assert.Equal(covers.First, 84 + shelf.Left, 6);
+        Assert.Equal(width - rightInset, covers.Fourth + covers.Cover + shelf.Right, 6);
+        Assert.True(covers.Second + covers.Cover < fold);
+        Assert.True(covers.Third > fold);
+        Assert.InRange(covers.Cover, 130, 147);
+    }
+
+    // C5, page by page beside the 84 rail (the panes' own space starts right of it): contents, columns, and the pane line on the fold.
+    [Fact]
+    public void Beside_the_rail_every_shop_page_fits_its_screens_and_the_line_stays_on_the_hinge()
+    {
+        StoreSizes sizes = StoreLayout.SizesOf(867, 613, windows: false, new FoldScreen(FoldDevice.Duo, true), new FoldGutter(433.5, 0), leftInset: 84);
+        StorePanes panes = sizes.Panes!.Value;
+
+        Assert.InRange(84 + panes.Left, 433, 433.5);
+        Assert.Equal(867 - 84, panes.Total, 6);
+        Assert.Equal(3, DuoShopRules.CardsAcross(panes.Left, StoreLayout.DuoSide, StoreLayout.DuoLeftCover, StoreLayout.DuoGap, StoreLayout.DuoLeftAcross)); // the home's left rows, All books' first row
+        Assert.Equal(4, DuoShopRules.CardsAcross(panes.Right, StoreLayout.DuoSide, StoreLayout.DuoRightCover, StoreLayout.DuoGap, StoreLayout.DuoRightAcross)); // the home's right rows, the grid, "If you like this one"
+        Assert.False(DuoShopRules.CrossesHinge(panes, StoreLayout.DuoSide, (3 * StoreLayout.DuoLeftCover) + (2 * StoreLayout.DuoGap)));
+        Assert.False(DuoShopRules.CrossesHinge(panes, panes.Left + panes.Line + StoreLayout.DuoSide, (4 * StoreLayout.DuoRightCover) + (3 * StoreLayout.DuoGap)));
+        Assert.False(DuoShopRules.CrossesHinge(panes, StoreLayout.DuoSide, sizes.BookCover)); // the book page's cover
+        Assert.False(DuoShopRules.CrossesHinge(panes, DuoShopRules.LanguageButtonLeft(panes, 66), 66)); // the button of all three pages
+    }
+
+    [Fact]
+    public void A_book_page_covers_both_screens_and_Back_returns_to_the_page_under_it()
+    {
+        StoreOpen home = StorePaneRules.OpenBook(StoreOpen.Home, First);
+        StoreOpen all = StorePaneRules.OpenBook(StorePaneRules.OpenAllBooks(StoreOpen.Home), First);
+
+        Assert.Equal((StoreRightPane.Book, First), (StorePaneRules.Resolve(home, twoPane: true, null).Right, StorePaneRules.Resolve(home, twoPane: true, null).BookId));
+        Assert.Equal(StoreRightPane.HomeRows, StorePaneRules.Resolve(StorePaneRules.AfterBack(home, twoPane: true), twoPane: true, null).Right);
+        Assert.Equal(StoreRightPane.BooksGrid, StorePaneRules.Resolve(StorePaneRules.AfterBack(all, twoPane: true), twoPane: true, null).Right);
     }
 
     [Fact]
