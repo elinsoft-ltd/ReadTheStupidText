@@ -117,6 +117,14 @@ C1: built on this PC (the cloud dispatch did not start on 2026-12-27: creating t
 
 C1 proof: merged as PR #2670 (04c7a15). Read after the merge (run 52124598980): `hasAdvancedListingPermission: true`; the live submission 1152921505702850774 is Published with `trailers: none`; no pending submission. High review `s480c-c1-high.md`: 0 important; its small ones listed, not fixed: a failed submission read hides the fetched permission value; `partner-center-read.yml` still expects an old submission id.
 
+C2 review: high `D:/ReadTheStupidText-worktrees/reviews/s480c-c2-high.md`: 1 important, fixed (the trailer workflow has its own concurrency group, so it cannot cancel a release's waiting Store submission); 5 small, listed and not fixed:
+
+- Skipped #2 (`reviews/s480c-c2-high.md`): "`--apply` replaces the whole trailer list, dropping any other trailer on the listing." - small, listed and not fixed.
+- Skipped #3 (`reviews/s480c-c2-high.md`): "A cancelled or over-60-s create leaves a pending submission, dry run included." - small, listed and not fixed.
+- Skipped #4 (`reviews/s480c-c2-high.md`): "The 400-character cap can cut \"It was NOT deleted: check Partner Center\" off the error." - small, listed and not fixed.
+- Skipped #5 (`reviews/s480c-c2-high.md`): "After a cancel the three delete attempts run with no pause between them." - small, listed and not fixed.
+- Skipped #6 (`reviews/s480c-c2-high.md`): "A Dino release while the trailer is in certification can drop the trailer submission." - small, listed and not fixed.
+
 ## Verification
 
 - Item 1's self-test: a build or flow run started while the recording lock is held waits; a recording started while a build runs waits.

@@ -48,6 +48,19 @@ test('the list names only files that exist', () => {
   for (const entry of LIST.workflows) assert.ok(existsSync(path.join(REPO, '.github', 'workflows', entryFile(entry))), `${entryFile(entry)} is listed but missing`);
 });
 
+// GitHub keeps one pending run per concurrency group (names are case insensitive) and cancels the older one, so a trailer run in the
+// release submit's group could cancel a release's waiting Store submission (Slice 480 C2).
+test('the trailer workflow never shares the release Store submit concurrency group', () => {
+  const group = (file) => {
+    const found = /^\s*concurrency:\s*\n\s*group:\s*(.+?)\s*$/m.exec(readFileSync(path.join(REPO, '.github', 'workflows', file), 'utf8'));
+    assert.ok(found, `${file} names no concurrency group`);
+    return found[1].toLowerCase();
+  };
+  const submitPrefix = group('store-submit.yml').split('${{')[0];
+  const trailer = group('partner-center-trailer.yml');
+  assert.ok(submitPrefix && !trailer.startsWith(submitPrefix), `${trailer} is in store-submit.yml's group`);
+});
+
 test('the reviewed exceptions name files that exist', () => {
   for (const file of [...Object.keys(NOT_WRITERS), ...Object.keys(WRITES_BY_CALL)]) assert.ok(existsSync(path.join(REPO, file)), `${file} is excepted but missing`);
 });
