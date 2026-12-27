@@ -38,6 +38,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 622: Dino: pre-made voice that does not match the book's text on old app versions, and text updates that stay "behind" ([slice](slices/622-dino-text-mismatch-old-versions-and-stuck-text-updates.md))
+- [chrome] Item 2: a live `premade_audio` first row with `double9` set, from the first Dino release that contains PR #2678.
+- [phone] Item 2: the on-phone fallback itself. S21 on 2026-12-27, debug build `1d4e76098f1e`: `pack-no-ask` causes 4, 2 and 5 pass, no crash or ANR, but the pack was installed before each read, so no fallback and no `fallback versions` line appeared. It needs a scripted state where the pack fetch still fails when the book is read, which does not exist.
+- [cloud] Item 2: iOS was not compiled locally.
+
 ### Slice 739: Dino: book downloads are not held back by the store page, and carry on after a dropped connection (parts C and D) ([slice](slices/739-dino-faster-book-downloads-that-resume.md))
 - [session] C2 on Windows: a live book with its audio side by side was not seen (it compiled, and one test-store download was done).
 - [session] C2 with a paid book: the server's real 403 right after a purchase was not exercised; no audio request should arrive before the book's own 200.
@@ -865,7 +870,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 504: Dino for ages 1 to 9, Apple Kids category and the iOS resubmission ([slice](slices/504-dino-ages-1-to-9-and-apple-kids-category.md))
 - [chrome] What is in review on the Play tracks before the screenshot push: https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing
-- [owner] **You:** Say when to push the Dino screenshots to the stores (after dino-marketing PR 8 is merged) | https://appstoreconnect.apple.com/apps/6825053435/distribution and https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing
+- [owner] **You:** Say when to push the Dino screenshots to the stores (dino-marketing PR 8 merged 2026-12-27) | https://appstoreconnect.apple.com/apps/6825053435/distribution and https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing
 - [phone] **You:** the device test linked Dino to your Sonos household; remove it in the Sonos app if unwanted (your call: an agent removes it on the S21 only when you ask).
 ### Slice 499: Dino: the illustrator hands Gemini driving to a Haiku agent ([slice](slices/499-illustrator-haiku-drawer.md))
 - [session] One live page group through `gemini-draw` in the owner's Chrome: `__resumeDraw` after a 45 s cut, the refusal and limit lines, and the `SAVED` line feeding `picture-files.ps1`. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))

@@ -5,7 +5,7 @@
 
 *Plan-cleanup check 2026-12-26 (run 2134):* verdict keep open, own work left is items 2 and 3. Item 2: a `dino_usage` query for `premade_audio` fallbacks with `double9 != 0 OR double10 != 0` still returns nothing; 3 `no_pack` rows from 1.149.11 since 12-25 (last 12-26 19:59 UTC) carry no versions either. The piece-level path (`ReportPieceFallback` -> `ReportFallback`, `ReadingSession.Recordings.cs`) still passes none. Item 3 is narrower than written: the 2 fa pieces of Gingerbread Man are settled, Slice 572's live compare (2026-12-12) found every piece of the fa pack v6 matching, along with six other book/language packs; the other books and languages are still to compare. A range GET of the 23 store books' `en` packs without a proof or version: 19 answer 402, 4 answer 404 (the request lacks `?v`). Item 4 re-read: 36 `text_mismatch` rows, all 1.136.x, last 12-19; it stays a Watch line. No open PR for 622, no `Starts after` line.
 
-*Built 2026-12-27, PR #2678, no buildable work left.* Planned 2026-12-12 (investigation first); built in part the same day, merged as PR #1927 (6eb66de25).
+*Built 2026-12-27, merged as PR #2678 (a90802e55), no buildable work left.* Planned 2026-12-12 (investigation first); built in part the same day, merged as PR #1927 (6eb66de25).
 
 *Plan-cleanup check 2026-12-12 (run 0833):* verdict keep open, own work left is item 3 only. Next Dino release is out: `git tag -l 'dino-v*'` newest `dino-v1.139.1` (release 2026-12-12T08:04Z), and #1927 (6eb66de25) is in it; the S21 on 1.139.1 logs no behind-books line (see Not yet verified). Item 1 (name the books) is built; its remaining S21 look is moved out: no behind list exists to read on 1.139.1, and a stuck book on other devices can only be seen from user data. Item 4 waits on users updating and on data, so it moved out as a *Watch* line (index block, `dino_usage` `premade_audio:text_mismatch` by app version, 1.137.3 and later). Item 3 needs no release and is the work left. Items 1 and 4 below stay as history; see the index block for where they went.
 
@@ -113,14 +113,9 @@ Open nits, medium pass (`reviews/622-medium.md`):
 
 #### Small review findings (not fixed)
 
-- `src/Dino/DinoReader.App/UsageCounter.cs:390` a shelf book's first `premade_audio` row is stamped (seq, time, screen) after the background lookup, and a kill during the lookup loses it (reviews/622-2-high.md #1); small, listed and not fixed under the gate's triage.
-- `src/Dino/DinoReader.App/UsageCounter.cs:679` repeat rows now wait up to 2 s behind a pending lookup, so a suspend or kill in that window loses them (reviews/622-2-high.md #2); small, listed and not fixed under the gate's triage.
-- `tools/dino/DinoReader.BookBuilder/LiveAudioCheck.cs:181` `check-audio --live` can exit 0 with a book's text never compared (reviews/622-2-high.md #3); small, listed and not fixed under the gate's triage.
-- `.github/scripts/fetch-live-audio-packs.mjs:43` a null `bytes` in the live list makes a good file fail three times (reviews/622-2-high.md #4); small, listed and not fixed under the gate's triage.
-- `.github/scripts/fetch-live-audio-packs.mjs:109` the folder argument is not checked, and `check-audio --live` cannot read a custom folder (reviews/622-2-high.md #5); small, listed and not fixed under the gate's triage.
-- `.github/scripts/fetch-live-audio-packs.mjs:108` a mistyped `--book` silently fetches every book (reviews/622-2-high.md #6); small, listed and not fixed under the gate's triage.
+- 6 lines, moved to docs/plan/small-findings.md
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-27)
 
 - `worker/CLAUDE.md` (lift in the index pass): `dino_usage` `double9` = text version and `double10` = pack version, only on the first `premade_audio` fallback row of a session; every other row has 8 doubles, and -1 means "not sent" (Slice 622: docs/plan/slices/622-dino-text-mismatch-old-versions-and-stuck-text-updates.md).
 - `tools/CLAUDE.md` (lift in the index pass): to compare every live pack with the text, paid books included, run `.github/scripts/fetch-live-audio-packs.mjs` and then `check-audio --live`. The fetch cache holds paid book files: it stays outside the repo and is deleted after use (Slice 622: docs/plan/slices/622-dino-text-mismatch-old-versions-and-stuck-text-updates.md).
