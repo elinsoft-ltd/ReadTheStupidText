@@ -528,34 +528,14 @@ function Get-LeaseMinutes([int64]$ExistingExpires, [int64]$Now, [int]$WantedMinu
 }
 
 # ---- the installed dev build (Slice 213 review): a different variant is never replaced silently
-$script:InstallMarkerPrefix = '/sdcard/Download/rtst-run-checks-install-'   # + the dev package
-$script:InstallMarkerFields = 3
-$script:PlatformPrefix = '^android-'
 $script:ActionInstall = 'Install'
 $script:ActionKeep = 'Keep'
 $script:ActionSkip = 'Skip'
-
-# What run-checks wrote after its own install: "<platform> <key> <lastUpdateTime with _ for spaces>". $null for anything else.
-function ConvertFrom-InstallMarker([string]$Text) {
-    $fields = "$Text".Trim() -split '\s+'
-    if ($fields.Count -ne $script:InstallMarkerFields -or $fields[0] -notmatch $script:PlatformPrefix) { return $null }
-    return [pscustomobject]@{ Platform = $fields[0]; Key = $fields[1]; Updated = $fields[2] }
-}
-
-function ConvertTo-InstallMarker([string]$Platform, [string]$Key, [string]$LastUpdate) {
-    $updated = $LastUpdate.Trim() -replace '\s+', '_'
-    return "$Platform $Key $updated"
-}
+# Slice 752: the install marker helpers (InstallMarkerPrefix, ConvertFrom-InstallMarker, ConvertTo-InstallMarker, Get-PackageLastUpdate) live in tools/phone/common.ps1, which phone/run-flows.ps1 also needs; load common.ps1 first.
 
 function Get-VariantOfPlatform([string]$Platform) {
     if ($Platform -like '*-aot') { return $script:VariantAot }
     return $script:VariantDebug
-}
-
-# `lastUpdateTime=` of `dumpsys package`, spaces as _; $null when the package is not installed.
-function Get-PackageLastUpdate([string]$PackageDump) {
-    if ("$PackageDump" -match 'lastUpdateTime=([^\r\n]+)') { return ($Matches[1].Trim() -replace '\s+', '_') }
-    return $null
 }
 
 function New-InstallPlan([string]$Action, [string]$Reason) {

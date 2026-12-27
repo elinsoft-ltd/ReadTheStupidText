@@ -5,6 +5,7 @@
   Run it in both `powershell` (5.1) and `pwsh`. Needs no device and touches no adb.
 #>
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'common.ps1')   # Slice 752: the install marker helpers moved here from checks/_lib.ps1
 . (Join-Path $PSScriptRoot 'checks\_lib.ps1')
 
 $failed = 0
