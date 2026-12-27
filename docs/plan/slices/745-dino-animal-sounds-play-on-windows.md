@@ -1,7 +1,7 @@
 ### Slice 745 — Dino: animal sounds play on Windows
 **Product:** Dino
 
-*Built 2026-12-26 (commit 989025e42, in a cloud batch), PR #2635, not released yet.*
+*Built 2026-12-26 (commit 989025e42, in a cloud batch), merged as PR #2635 (a99a1b21d); not live yet: it ships with the next batched release.*
 
 **Touches:** `src/Dino/DinoReader.App/Resources/Raw/animal-sounds/**` (renames), `src/Dino/DinoReader.App/DinoReader.App.csproj` (under 20 lines), `src/Dino/DinoReader.Core/AnimalSoundClips.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/AnimalSoundClipTests.cs` (under 20 lines), `STORE.md` (under 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/CLAUDE.md` (under 20 lines)
 
@@ -46,7 +46,7 @@ The Windows package does not honour a `MauiAsset` `LogicalName` that renames a f
 
 *From review:* two small findings, left as they are:
 
-- small: the new rule in `src/Dino/DinoReader.App/Platforms/Windows/CLAUDE.md` repeats the `MauiAsset` rule in `src/Dino/DinoReader.App/CLAUDE.md`; the index pass keeps one copy, the one in the app file.
+- small: the new rule in `src/Dino/DinoReader.App/Platforms/Windows/CLAUDE.md` repeats the `MauiAsset` rule in `src/Dino/DinoReader.App/CLAUDE.md`; the index pass keeps one copy, the one in the app file (done 2026-12-27).
 - small: this feature branch edits a `CLAUDE.md`; the file is in this slice's Touches.
 
 review read: D:/ReadTheStupidText-worktrees/reviews/s745-medium.md findings 0/0 "all 15 clips are renamed to animal-<kind>.m4a on disk"
