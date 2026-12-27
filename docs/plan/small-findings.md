@@ -4,6 +4,11 @@ Findings the reviewers marked small and nobody promoted, moved here from each me
 
 All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/750-dino-feedback-loop-2026-12-24-leftovers.md`, item A5): 8 were already fixed and deleted, 388 are in its parts B to U. Lines held by Slice 704 part A, 719 or 746 stay in those slices' files. A new section goes below, newest first.
 
+### Slice 633: Small tooling and cleanup follow-ups
+
+- src/Dino/DinoReader.Core/PricesNoticeView.cs:14 `Changes(shownNow, wanted)` is only `shownNow != wanted` and `PurchaseCatches.BuyThrew` is a constant, so a test of either checks nothing the compiler does not (reviews/s633-high.md #5)
+- src/Dino/DinoReader.App/Purchases/PriceReadRetry.cs:240 `PurchaseCatches` (the Buy and price-read catch decisions) sits in the price-retry file only because the tests already link it; move it to its own file (reviews/s633-high.md #6)
+
 ### Slice 741: Dino: on an iPhone a right swipe on the picture leaves the book
 
 - .maestro/dino/ios-open-book-swipe-back.yaml:15 the `expect-log` markers match the whole run's log, so they pass if only one right swipe reached the surface (reviews/s741-2-medium.md #3)
