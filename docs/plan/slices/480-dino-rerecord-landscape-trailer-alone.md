@@ -1,6 +1,6 @@
 ### Slice 480 — Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone
 **Product:** Dino
-**Status:** closed 2026-12-26: items 1 to 6 built, merged as PR #2589 (d52a66a38) and dino-marketing PR #26 (4baf3a4, its merge in that repo); not released yet. Left: only the owner's two store changes (Play preview video, Microsoft Store trailer), sent only on the owner's ask, listed in *Outstanding work*.
+**Status:** part C open 2026-12-27 (the Microsoft trailer by API); items 1 to 6 closed 2026-12-26 built, merged as PR #2589 (d52a66a38) and dino-marketing PR #26 (4baf3a4, its merge in that repo); not released yet. Left: only the owner's two store changes (Play preview video, Microsoft Store trailer), sent only on the owner's ask, listed in *Outstanding work*.
 
 *Plan cleanup 2026-12-26 (check): close. Read live: PR #2589 and dino-marketing PR #26 MERGED today; the render's sha256 matches item 4; `j7EsKF6VTSU` watch page is public (not unlisted), 20 s; a Play edit opened, read and deleted at 21:43Z shows a preview video only in en-GB, still `5-XsKgwvaA4` (17 listings); the public Microsoft catalog for 9N9VHRLCZXN5 lists no video. No owner ask to push either (user-says). Moved out: the two store changes to Outstanding work; the marketing repo's "15 languages" line (under Follow-ups) is in `docs/plan/small-findings.md`.*
 
@@ -98,6 +98,22 @@ The footage came from Slice 434's VM run 13 (`dino-store-shots`), taken while ot
   - Microsoft (read 16:52Z): no pending submission, live submission 1152921505702842123 published, and no trailer visible in the public catalog, so it may be an add rather than a replace; files are the render and thumbnail of item 4.
 - [x] 6. Record the new video id, the Play edit and the Microsoft Store submission in Slice 291's file. **Verify:** `git show origin/main:docs/plan/slices/291-*.md` (after merge) holds the new YouTube video id from item 5 and, only if the owner asked for the store push that turn, the Play edit id and the Microsoft submission id; otherwise it says they are not sent yet.
   - Proof: recorded in Slice 291's file (`docs/plan/slices/291-store-listings-and-screenshots.md`); no Play edit or Microsoft submission id, because they are not sent.
+
+## Part C — the Microsoft Store trailer goes through the submission API
+
+**Touches, part C:** `tools/dino/partner-center-read.mjs`, `tools/dino/partner-center-read.test.mjs`, `tools/dino/partner-center-trailer.mjs` (new) and its test (new), `.github/workflows/partner-center-trailer.yml` (new), `.claude/store-writes.json`, `.github/scripts/store-writes-list.test.mjs`, `.claude/test-map.json`.
+
+**Analytics:** none: a release tool, nothing a user of the app sees.
+
+**Owner:** 2026-12-26: "yes, push the new Dino trailer to Play and Microsoft"; 2026-12-27, asked again: "New Dino trailer I fucking asked for it". 2026-12-27: the owner sends the waiting Play change themselves once the review in progress (closed testing 1.150.3) is done.
+
+**Why:** the Microsoft trailer was not sent because Partner Center asked for a sign-in. The Microsoft Store submission API carries `trailers` (files in the ZIP sent to `fileUploadUrl`; https://learn.microsoft.com/en-us/windows/uwp/monetize/manage-app-submissions), and CI already holds that API's credentials.
+
+- [x] C1. The read-only `partner-center-read` also prints `hasAdvancedListingPermission` and the live submission's trailers. Read them before C2; if the permission is false, stop there.
+- [ ] C2. A manual-only workflow and script for product 9N9VHRLCZXN5: clone the live submission, add or replace only the trailer and its thumbnail (every other field, package, price and listing as the clone gives it), upload the ZIP, commit only with an explicit apply input. The default is a dry run that commits nothing and leaves no pending submission. Refuses when a submission is pending. CI gets the video without making anything newly public. Both are Microsoft store writes in `.claude/store-writes.json`. Merging starts no app release.
+- [ ] C3. After the merge: the read-only run and the dry run. The apply is the main chat's to run (it holds the owner's go).
+
+C1: built on this PC (the cloud dispatch did not start on 2026-12-27: creating the cloud routine needed an approval). Review `D:/ReadTheStupidText-worktrees/reviews/s480c-c1-medium.md`: 0 important findings; 1 small, listed and not fixed (C1 ticked before its live read). The pull request also adds the one `# run-alone:` line to `.maestro/dino/ios-store-cancel-audio.yaml` (Slice 739 part D left it off and `queue.test.mjs` failed on `main`; the same line is in draft PR #2666).
 
 ## Verification
 

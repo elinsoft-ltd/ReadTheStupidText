@@ -1,3 +1,4 @@
+# run-alone: starts on the first-run page; an earlier flow could have put the book on the shelf
 # Slice 739 part D (verification point 5), the iOS twin of store-cancel-purchase-wait.yaml: the server does not know a purchase yet (403), the page says "Checking your purchases" and tries again after 3, 6, 10, 15, 20 and 30 s; Cancel ends that wait at once and Get is back.
 # Needs the Debug test store's mode=status403 (it refuses every book download with 403 and no body). A build without that word keeps mode ok, the book lands at once and the flow stops at the wait for "Checking your purchases".
 # It needs its own run (a flow list of one): it starts on the first-run page, and an earlier flow could have put the book on the shelf.
