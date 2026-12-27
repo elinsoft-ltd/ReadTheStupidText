@@ -1,6 +1,6 @@
 # Slice 754 part D (D1 to D3), the iOS twin of store-payments-blocked.yaml: the store says it cannot take payments here (code 3 on the price read): the shop and the book page say so with Try again, with no Buy and no word about the internet.
 # Once the store prices again Try again brings the Buy button, and a payment that was not accepted (code 3 after the sheet was open) says its own message.
-# The pretend store is Google Play on every platform (FakePurchases.StoreName), so its words name Google Play here too; the App Store itself never sends this answer. What this shows on iOS is the pages, not StoreKit.
+# The pretend store has the platform's own name, so every mode=on line says store=google: only Google Play numbers "cannot take payments" as 3. The App Store itself never sends this answer; what this shows on iOS is the pages, not StoreKit.
 # It needs its own run (a flow list of one): it starts on the first-run page, and an earlier flow's saved price would hide the message.
 # Against the old code (before part D): the message was "Prices couldn't load. Check your internet and try again.", so the flow stops at the first wait for "Google Play can't take payments on this phone".
 # iOS only: every hook after the first launch goes as openLink through helpers/ios-hook.yaml. The price is a bare number (a dollar sign does not survive the URL). The Buy button is looked up by its text inside StoreBookPage.
@@ -37,7 +37,7 @@ onFlowComplete:
 - runFlow:
     file: helpers/ios-hook.yaml
     env:
-      URL: "dino-test://fake-purchases?mode=on&paid=gingerbread-man&failprices=30&failcode=3"
+      URL: "dino-test://fake-purchases?mode=on&paid=gingerbread-man&failprices=30&failcode=3&store=google"
 - runFlow:
     file: helpers/ios-hook.yaml
     env:
@@ -84,7 +84,7 @@ onFlowComplete:
 - runFlow:
     file: helpers/ios-hook.yaml
     env:
-      URL: "dino-test://fake-purchases?mode=on&paid=gingerbread-man&price=0.99&buy=fail&buycode=3"
+      URL: "dino-test://fake-purchases?mode=on&paid=gingerbread-man&price=0.99&buy=fail&buycode=3&store=google"
 - tapOn:
     id: StoreBookPricesTryAgain
     optional: true

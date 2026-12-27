@@ -14,7 +14,10 @@ public sealed class SwitchablePurchases(IBookPurchases real) : IBookPurchases, I
 
     private IBookPurchases Current => Override ?? real;
 
-    public string StoreName => real.StoreName;
+    public string StoreName => Current.StoreName;
+
+    /// <summary>The platform store's own name, whatever pretend store is set: what the Debug hook gives a pretend store that is not told to be another one.</summary>
+    public string RealStoreName => real.StoreName;
 
     public Task<PurchaseSnapshot> RefreshAsync(IReadOnlyCollection<string> productIds, bool interactive, CancellationToken cancel) => Current.RefreshAsync(productIds, interactive, cancel);
 

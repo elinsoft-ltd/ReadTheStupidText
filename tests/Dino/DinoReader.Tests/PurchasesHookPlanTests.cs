@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using DinoReader.Core;
 using DinoReader.Testing;
 
 namespace DinoReader.Tests;
@@ -35,9 +36,34 @@ public sealed class PurchasesHookPlanTests
 	[InlineData("group")]
 	[InlineData("failcode")]
 	[InlineData("afterbuy")]
+	[InlineData("store")]
 	public void Every_key_the_purchase_hooks_read_is_a_launch_key(string key)
 	{
 		Assert.Contains(key, PurchasesHookPlan.LaunchKeys);
+	}
+
+	[Theory]
+	[InlineData("", PurchaseProofs.IosStore, PurchaseProofs.IosStore)]
+	[InlineData("", PurchaseProofs.WindowsStore, PurchaseProofs.WindowsStore)]
+	[InlineData("google", PurchaseProofs.IosStore, PurchaseProofs.AndroidStore)]
+	[InlineData("apple", PurchaseProofs.IosStore, null)]
+	[InlineData("Google", PurchaseProofs.IosStore, null)]
+	public void The_store_word_makes_the_pretend_store_Google_Play_and_without_it_the_name_is_the_platforms(string text, string realStore, string? expected)
+	{
+		Assert.Equal(expected, PurchasesHookPlan.StoreNameOf(text, realStore));
+	}
+
+	// Slice 754 part D: only a Google Play store reads code 3 as "cannot take payments", and on an iPhone the pretend store is the App Store unless the line says otherwise (simulator run 52020780983).
+	[Fact]
+	public void An_ios_flow_that_expects_Google_Plays_words_makes_every_pretend_store_Google()
+	{
+		string[] flows = [.. Directory.GetFiles(Path.Combine(RepoRoot(), ".maestro", "dino"), "ios-*.yaml").Where(file => File.ReadAllText(file).Contains("Google Play can.t", StringComparison.Ordinal))];
+
+		Assert.NotEmpty(flows);
+		IEnumerable<string> without = flows.SelectMany(file => File.ReadLines(file)
+			.Where(line => line.Contains("fake-purchases?mode=on", StringComparison.Ordinal) && !line.Contains("&store=google", StringComparison.Ordinal))
+			.Select(line => $"{Path.GetFileName(file)}: {line.Trim()}"));
+		Assert.Empty(without);
 	}
 
 	private static readonly TimeSpan Limit = PurchasesHookPlan.AndroidOwnershipLimit;

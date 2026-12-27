@@ -101,7 +101,8 @@ internal static partial class DinoTestCommands
 	private static void ShowShelfSale()
 	{
 		IServiceProvider services = IPlatformApplication.Current!.Services;
-		services.GetRequiredService<SwitchablePurchases>().Override = new FakePurchases { Price = ShelfPrice };
+		var switchable = services.GetRequiredService<SwitchablePurchases>();
+		switchable.Override = new FakePurchases(switchable.RealStoreName) { Price = ShelfPrice };
 		BookSales sales = services.GetRequiredService<BookSales>();
 		sales.ForcedEnabled = true;
 		sales.Purchases.MarkStale();
