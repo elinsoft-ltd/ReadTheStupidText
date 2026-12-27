@@ -24,10 +24,15 @@
 # expect-log: [Reading] text-card settles after a hand drag
 # expect-log: [Reading] text-card settle done
 # expect-log: [Reading] text-card still after a hand drag
+# Step 14's sideways drag or fling moved the card: the upright steps never drag page 3.
+# expect-log: [Reading] text-card still after a hand drag page=3
 # expect-log: [Reading] text-card lines read
 # expect-log: [Reading] surface page turned from=6 to=5
 # expect-log: [Reading] surface page turned from=8 to=9
 # expect-log: [Reading] surface page turned from=9 to=8
+# The pages open-book asked for after a hand turn were drawn (step 12).
+# expect-log: [Reading] text-card cut=none page=11 scrollY
+# expect-log: [Reading] text-card cut=none page=14 scrollY
 # expect-log: HOOK text-card ok forget
 # expect-no-log: [Reading] text-card hand drag cuts letters
 # expect-no-log: [Reading] text-card settle gave up
@@ -377,8 +382,8 @@ name: The caption card's lines on the upright reading page
     timeout: 2500
     optional: true
 - takeScreenshot: card-21-swiped-to-page-6
-# 11b. Slice 750 E1: a sideways swipe on the card turns exactly one page each way, then one on the blank strip below the card's last whole line (page 8), then back so the later steps still hold.
-#      The Debug log names every turn ("surface page turned from=A to=B"); a swipe that turned two pages leaves the way back at 9 to 10, so the "from=9 to=8" below is never written and the flow fails.
+# 11b. Slice 750 E1: a sideways swipe back on the card turns exactly one page (6 to 5, "surface page turned from=A to=B" in the Debug log). It ends on the page the last read was on, so the card follows the story again
+#      and the later open-book calls show their pages. The blank strip under the last whole line exists only on the sideways card (step 14).
 - swipe:
     start: 20%, 75%
     end: 80%, 75%
@@ -389,37 +394,6 @@ name: The caption card's lines on the upright reading page
     timeout: 2500
     optional: true
 - takeScreenshot: card-21b-swiped-back-to-page-5
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: open-book
-      id: gingerbread-man
-      page: "8"
-- extendedWaitUntil:
-    visible:
-      id: HoldForShot
-    timeout: 2500
-    optional: true
-- swipe:
-    start: 80%, 92%
-    end: 20%, 92%
-    duration: 300
-- extendedWaitUntil:
-    visible:
-      id: HoldForShot
-    timeout: 2500
-    optional: true
-- takeScreenshot: card-21c-blank-strip-swipe-to-page-9
-- swipe:
-    start: 20%, 75%
-    end: 80%, 75%
-    duration: 300
-- extendedWaitUntil:
-    visible:
-      id: HoldForShot
-    timeout: 2500
-    optional: true
-- takeScreenshot: card-21d-back-on-page-8
 # 12. More of the later pages, then Picture only and back.
 - launchApp:
     stopApp: false
@@ -483,8 +457,10 @@ name: The caption card's lines on the upright reading page
     timeout: 2500
     optional: true
 - takeScreenshot: card-25-first-layout
-# 14. Slice 740: held sideways, page 5 (the longest) at first draw, a hand drag and a fling on the card (the right part of the screen). The card's scrolling area is a whole number of lines like the upright one, so the verdict
-#     "hand drag cuts letters" covers it too. Then back to portrait.
+# 14. Slice 740: held sideways, page 3 at first draw, a hand drag and a fling on the card (right of the picture, at 60% across). Page 3 is longer than the sideways card and the upright steps never drag it, so
+#     "still after a hand drag page=3" is written only when a sideways swipe moved the card. The card's scrolling area is a whole number of lines like the upright one, so the verdict
+#     "hand drag cuts letters" covers it too. Then, on page 8 (Slice 750 E1), a swipe left on the blank strip under the card's last whole line turns one page and a swipe right on the words turns one back
+#     (a swipe that turned two pages leaves the way back at 9 to 10, so "from=9 to=8" is never written). Then back to portrait.
 - launchApp:
     stopApp: false
     arguments:
@@ -496,7 +472,7 @@ name: The caption card's lines on the upright reading page
     arguments:
       cmd: open-book
       id: gingerbread-man
-      page: "5"
+      page: "3"
 - extendedWaitUntil:
     visible:
       id: HoldForShot
@@ -504,8 +480,8 @@ name: The caption card's lines on the upright reading page
     optional: true
 - takeScreenshot: card-26-sideways-first-draw
 - swipe:
-    start: 85%, 75%
-    end: 85%, 55%
+    start: 60%, 75%
+    end: 60%, 55%
     duration: 2000
 - extendedWaitUntil:
     visible:
@@ -514,8 +490,8 @@ name: The caption card's lines on the upright reading page
     optional: true
 - takeScreenshot: card-27-sideways-hand-drag
 - swipe:
-    start: 85%, 75%
-    end: 85%, 45%
+    start: 60%, 75%
+    end: 60%, 45%
     duration: 150
 - extendedWaitUntil:
     visible:
@@ -523,4 +499,35 @@ name: The caption card's lines on the upright reading page
     timeout: 3500
     optional: true
 - takeScreenshot: card-28-sideways-fling
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: open-book
+      id: gingerbread-man
+      page: "8"
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 2500
+    optional: true
+- swipe:
+    start: 78%, 92%
+    end: 42%, 92%
+    duration: 300
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 2500
+    optional: true
+- takeScreenshot: card-29-sideways-strip-swipe-to-page-9
+- swipe:
+    start: 42%, 60%
+    end: 78%, 60%
+    duration: 300
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 2500
+    optional: true
+- takeScreenshot: card-30-sideways-back-on-page-8
 - setOrientation: PORTRAIT

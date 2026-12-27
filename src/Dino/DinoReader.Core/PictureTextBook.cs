@@ -90,6 +90,10 @@ public static partial class PictureTextBook
     /// <summary>The space the scroll counts above the first line when the card's padding is the label's margin inside the scroll (the upright card, Slice 750 E1): the padding's top. Every offset, the fit and the cut test count it.</summary>
     public static double ScrollPadWhenOnLabel(double paddingTop) => paddingTop;
 
+    /// <summary>The fade over the upright card's top edge (Slice 750 E1): solid over the whole <paramref name="paddingTop"/>, where the end of the line above lies when the card rests on a line, then clear over
+    /// <paramref name="softEnd"/> more. <c>SolidShare</c> is the part of <c>Height</c> that is solid.</summary>
+    public static (double Height, float SolidShare) TopFadeShape(double paddingTop, double softEnd) => (paddingTop + softEnd, (float)(paddingTop / (paddingTop + softEnd)));
+
     /// <summary>The height of the scrolling area of a card whose padding stays on the Border around it (the sideways and stacked cards, Slice 750 E1): the padding is taken off <paramref name="cardHeight"/> first and the scroll
     /// counts none above its first line (<c>_scrollPad</c> is 0), so the Border's padding shows on all four sides and a whole number of lines fills what is left.</summary>
     public static double WholeLinesHeightInPaddedCard(double cardHeight, double verticalPadding, TextLines? lines, double estimatedPitch) =>

@@ -474,6 +474,14 @@ public class PictureTextBookTests
         Assert.Equal(PictureTextBook.UprightCardHeight(504.33, 8, lines, 50, PictureTextBook.ScrollPadWhenOnLabel(10)), PictureTextBook.UprightCardHeight(504.33, 8, lines, 50, 10), 6);
     }
 
+    [Fact]
+    public void TopFade_IsSolidOverTheWholeTopPadding_ThenEndsSoftly()
+    {
+        (double height, float solidShare) = PictureTextBook.TopFadeShape(10, 4);
+        Assert.Equal(14, height);
+        Assert.Equal(10, height * solidShare, 4);
+    }
+
     // The S21 page the bug was seen on: 17 lines, the first taller and the last shorter than the rest, a card of 113.67 dp with 10 dp around the text.
     private const double PhoneViewport = 113.67;
     private const double PhoneLast = 761.33;

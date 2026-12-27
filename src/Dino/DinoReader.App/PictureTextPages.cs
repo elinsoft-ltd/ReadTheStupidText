@@ -38,10 +38,9 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 	private const int MeasureRetries = 5;
 	private const int MeasureRetryMs = 60;
 	private static readonly Thickness UprightPanelPadding = new(14, 10);
-	// The fade is as tall as the label's top margin, so it never covers the first visible line (that line sits one margin below the top of the viewport).
-	private const double FadeHeight = 10;
+	// The fade is solid over the label's whole top margin, where the end of the line above lies, and then clears over this tail, which falls in the blank above the first visible line's letters (Slice 750 E1).
+	private const double FadeSoftEnd = 4;
 	private const float FadeAlpha = 0.95f;
-	private const float FadeSolidUntil = 0.6f;
 	private const double SidewaysGap = LandscapeLayout.SidewaysGap;
 	private const double UprightPictureTop = 6;
 	private const double UprightPictureSide = 14;
@@ -1025,16 +1024,20 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 		fade.IsVisible = scroll.ScrollY > 1;
 	}
 
-	private BoxView TopFade() => new()
+	private BoxView TopFade()
 	{
-		HeightRequest = FadeHeight,
-		VerticalOptions = LayoutOptions.Start,
-		IsVisible = false,
-		InputTransparent = true,
-		Background = new LinearGradientBrush(
-			[new GradientStop(_theme.TextCard.WithAlpha(FadeAlpha), 0f), new GradientStop(_theme.TextCard.WithAlpha(FadeAlpha), FadeSolidUntil), new GradientStop(_theme.TextCard.WithAlpha(0f), 1f)],
-			new Point(0, 0), new Point(0, 1)),
-	};
+		(double height, float solidShare) = PictureTextBook.TopFadeShape(UprightPanelPadding.Top, FadeSoftEnd);
+		return new BoxView
+		{
+			HeightRequest = height,
+			VerticalOptions = LayoutOptions.Start,
+			IsVisible = false,
+			InputTransparent = true,
+			Background = new LinearGradientBrush(
+				[new GradientStop(_theme.TextCard.WithAlpha(FadeAlpha), 0f), new GradientStop(_theme.TextCard.WithAlpha(FadeAlpha), solidShare), new GradientStop(_theme.TextCard.WithAlpha(0f), 1f)],
+				new Point(0, 0), new Point(0, 1)),
+		};
+	}
 
 	private SwipeGestureRecognizer PanelSwipe(SwipeDirection direction)
 	{
