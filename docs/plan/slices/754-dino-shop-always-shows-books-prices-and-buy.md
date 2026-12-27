@@ -1,7 +1,7 @@
 ### Slice 754 — Dino: the shop always shows the books, the prices and a way to buy
 **Product:** Dino
 
-*Built 2026-12-27: all five parts are merged (A #2594, B #2600, C #2599, D #2621 as b6c211155 at 02:53 UTC, E #2622 as 97c098af1 at 03:40 UTC). B and C are in `dino-v1.150.9` (release run 52000223661): TestFlight uploaded, Play internal committed (alpha refused, `CHANGES_ALREADY_IN_REVIEW`), Microsoft Store submission committed; App Store and Play production were not submitted by that run. D and E are in no app version yet: both merges carried `[skip ci]` because another session's batch release was open. The watches for parts A and E are `plan.md` lines and do not hold the slice.*
+*Built 2026-12-27: all five parts are merged (A #2594, B #2600, C #2599, D #2621 as b6c211155 at 02:53 UTC, E #2622 as 97c098af1 at 03:40 UTC). B and C are in `dino-v1.150.9` (release run 52000223661): TestFlight uploaded, Play internal committed (alpha refused, `CHANGES_ALREADY_IN_REVIEW`), Microsoft Store submission committed; App Store and Play production were not submitted by that run. D and E are first in `dino-v1.150.11` (release run 52087930483, 2026-12-27: TestFlight uploaded, Microsoft Store submitted, Play upload skipped because 1.150.3 is in review for closed testing). Asked to send it to all Google Play customers in place of that review, the owner said on 2026-12-27: "no, I will send for review later when the current review is done". The watches for parts A and E are `plan.md` lines and do not hold the slice.*
 
 *Planned 2026-12-26 (owner ask; no outside waits). Parts A to E each build and merge alone.*
 
