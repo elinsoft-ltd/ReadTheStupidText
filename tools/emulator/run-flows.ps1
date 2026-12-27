@@ -319,6 +319,26 @@ function Exit-OnNoBuildMiss {
     if ($LASTEXITCODE -eq $script:EmulatorExitCacheMissed) { exit $script:EmulatorExitCacheMissed }
 }
 
+# Slice 752: the refusal text when the app on the device is no longer the build under test (the record's key, or what the device shows now, differs); $null when it is.
+function Get-RunBuildProblem {
+    return (Get-InstalledBuildProblem (Read-InstalledRecord $App) $script:UnderTestKey $script:RepoRoot (Get-DeviceBuildIdentity $packages[$App]))
+}
+
+# Slice 752: the NOT-RUN result of a flow whose build check failed. It is neither PASS nor FAIL, and the run exits non-zero (a NotRun that is not a skip).
+function New-BuildMismatchResult([System.IO.FileInfo]$File, [string]$Problem) {
+    return [pscustomobject]@{ Name = $File.BaseName; Seconds = 0.0; Problem = $null; Crash = @(); CrashLog = ''; NotRun = $Problem; BuildMismatch = $true; Phases = ''; Retried = $null; FirstRunSeconds = 0.0; RunnerStuck = $false; StuckPid = 0; RetryLogs = @() }
+}
+
+# Slice 752: checks the build before and after one flow and returns that flow's result; a mismatch never reinstalls, it stops the run (the caller sets the stop line).
+function Invoke-FlowOnBuildUnderTest([System.IO.FileInfo]$File, [scriptblock]$Run) {
+    $before = Get-RunBuildProblem
+    if ($before) { return (New-BuildMismatchResult $File $before) }
+    $r = & $Run
+    $after = Get-RunBuildProblem
+    if ($after -and -not (Test-RunnerStuck $r)) { return (New-BuildMismatchResult $File $after) }
+    return $r
+}
+
 # Slice 215: the health check before a flow and after a failed one. Returns $true when the emulator is healthy now (after one restart when it was not).
 # The second consecutive unhealthy check (the count resets when a flow ends on a healthy emulator) stops it (exit 5) naming the problem: the emulator keeps dying, and a flow result on it means nothing.
 function Confirm-EmulatorHealthy([string]$When) {
@@ -723,8 +743,11 @@ try {
     # Without -Install the installed app must be the build for the current inputs; a stale one is replaced (from the cache when it exists).
     if (-not $Install) {
         $currentKey = Get-BuildKey
-        if ((Get-InstalledKey $App) -ne $currentKey) {
+        $script:UnderTestKey = $currentKey
+        $identityProblem = Get-InstalledBuildProblem (Read-InstalledRecord $App) $currentKey $script:RepoRoot (Get-DeviceBuildIdentity $packages[$App])   # Slice 752: another key, another identity or an old record all reinstall here, before the first flow
+        if ((Get-InstalledKey $App) -ne $currentKey -or $identityProblem) {
             Write-Host "The installed $App build is not the one for the current inputs (key $currentKey); installing it first."
+            if ($identityProblem) { Write-Host $identityProblem }
             & (Join-Path $PSScriptRoot 'install-debug.ps1') -App $App -Instance $Instance
             Exit-OnNoBuildMiss
         }
@@ -737,6 +760,7 @@ try {
     if ($installProblem -and $installProblem -like 'EMULATOR UNHEALTHY*') { Write-Host $installProblem; $null = Confirm-EmulatorHealthy 'at the install check'; $installed = & $script:Adb -s $script:Serial shell pm list packages $packages[$App]; $installProblem = Resolve-InstallProblem (Join-PmLines $installed) $packages[$App] }
     if ($installProblem) { throw "$installProblem; run install-debug.ps1 -App $App (or pass -Install)." }
 
+    if (-not $script:UnderTestKey) { $script:UnderTestKey = Get-BuildKey }   # with -Install the key is taken here; the record install-debug just wrote is the baseline
     $total = [Diagnostics.Stopwatch]::StartNew()
     $stuckPid = 0
     $activity = Start-FlowsActivity "flows-$App-i$Instance" $leaseOwner
@@ -760,12 +784,14 @@ try {
             }
             Assert-LeaseHeld $leaseOwner 'during the flows'  # renewed between flows
             $fileNeeds = @(Get-FlowNeeds $file.FullName)
-            $r = if (Test-TabletSkip $fileNeeds $Instance) { New-TabletSkipResult $file $Instance } elseif (Test-NoVoiceSkip $fileNeeds $noTtsEngine) { New-NoVoiceSkipResult $file } else { Invoke-FlowCrashRetry $maestro $file }
-            Write-Host ("{0,-5} {1} ({2:n1} s){3}" -f $(if ($r.Problem) { 'FAIL' } elseif ($r.NotRun) { 'SKIP' } else { 'PASS' }), $r.Name, $r.Seconds, $(if ($r.Retried) { ' [crash-retried]' } else { '' }))
+            $r = Invoke-FlowOnBuildUnderTest $file { if (Test-TabletSkip $fileNeeds $Instance) { New-TabletSkipResult $file $Instance } elseif (Test-NoVoiceSkip $fileNeeds $noTtsEngine) { New-NoVoiceSkipResult $file } else { Invoke-FlowCrashRetry $maestro $file } }
+            $buildStop = [bool]$r.PSObject.Properties['BuildMismatch']   # Slice 752: the build changed under the run; the flow is reported neither PASS nor FAIL
+            Write-Host ("{0,-5} {1} ({2:n1} s){3}" -f $(if ($buildStop) { 'NOTRUN' } elseif ($r.Problem) { 'FAIL' } elseif ($r.NotRun) { 'SKIP' } else { 'PASS' }), $r.Name, $r.Seconds, $(if ($r.Retried) { ' [crash-retried]' } else { '' }))
             if ($r.Phases) { Write-Host $r.Phases }
             if ($r.Problem) { Write-Host ($r.Problem -replace '(?m)^', '      ') }
             $reason = Get-RunStopReason $r   # Slice 301: a stuck Maestro tree (it may still hold the device) or a crash ends the run; the stuck one is named as that, never as an app crash
-            if ($reason) { $crashedIn = $r.Name; $stopLine = Format-RunStopLine $r.Name $reason; Write-Host $stopLine; Write-Host 'The remaining flows on this emulator are not run.' }
+            if ($buildStop) { $crashedIn = $r.Name; $stopLine = $r.NotRun; Write-Host $stopLine; Write-Host 'The remaining flows on this emulator are not run.' }
+            elseif ($reason) { $crashedIn = $r.Name; $stopLine = Format-RunStopLine $r.Name $reason; Write-Host $stopLine; Write-Host 'The remaining flows on this emulator are not run.' }
             if (Test-RunnerStuck $r) { $stuckPid = $r.StuckPid }
             $results.Add($r)
         }

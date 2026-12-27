@@ -118,6 +118,69 @@ function Test-EmptyInputsThrow {
 }
 Test-EmptyInputsThrow
 
+# Slice 752: the install record and the build-under-test check, on fake device text and the state dir seam (no device).
+function Test-InstalledRecordChecks {
+    $priorDir = $script:StateDir
+    $script:StateDir = Join-Path ([IO.Path]::GetTempPath()) ('rtst-record-' + [guid]::NewGuid().ToString('N'))
+    try {
+        $idA = Get-InstalledBuildIdentity "versionCode=41 minSdk=24`n    lastUpdateTime=2026-12-11 22:30:31"
+        $idB = Get-InstalledBuildIdentity "versionCode=41 minSdk=24`n    lastUpdateTime=2026-12-11 23:59:59"
+        Save-InstalledKey 'dino' 'aaaaaaaaaaaa' 'C:\trees\mine' $idA
+        $record = Read-InstalledRecord 'dino'
+        Assert-Equal 'Slice 752: Get-InstalledKey returns only the key' 'aaaaaaaaaaaa' (Get-InstalledKey 'dino')
+        Assert-Equal 'Slice 752: the record keeps the worktree' 'C:\trees\mine' $record.Worktree
+        Assert-Equal 'Slice 752: the record keeps the identity' $idA $record.Identity
+        Assert-Equal 'Slice 752: same key and identity passes' $null (Get-InstalledBuildProblem $record 'aaaaaaaaaaaa' 'C:\trees\mine' $idA)
+        $other = Get-InstalledBuildProblem $record 'bbbbbbbbbbbb' 'C:\trees\mine' $idA
+        Assert-Equal 'Slice 752: another key is refused, naming both keys' $true ($other -match 'key bbbbbbbbbbbb' -and $other -match 'key aaaaaaaaaaaa' -and $other -match 'C:\\trees\\mine')
+        $moved = Get-InstalledBuildProblem $record 'aaaaaaaaaaaa' 'C:\trees\mine' $idB
+        Assert-Equal 'Slice 752: another lastUpdateTime is refused, naming the device build' $true ($moved -match 'lastUpdateTime=2026-12-11_23:59:59' -and $moved -match 'versionCode=41')
+        Assert-Equal 'Slice 752: an unreadable device identity is not a match' $true ([bool](Get-InstalledBuildProblem $record 'aaaaaaaaaaaa' 'C:\trees\mine' ''))
+        Save-InstalledKey 'dino' 'aaaaaaaaaaaa'
+        Assert-Equal 'Slice 752: a record with no identity is refused' $true ([bool](Get-InstalledBuildProblem (Read-InstalledRecord 'dino') 'aaaaaaaaaaaa' 'C:\trees\mine' $idA))
+        Set-Content (Get-InstalledKeyFile 'dino') 'cccccccccccc'
+        Assert-Equal 'Slice 752: an old one-line record still gives its key' 'cccccccccccc' (Get-InstalledKey 'dino')
+        Remove-InstalledKey 'dino'
+        $none = Get-InstalledBuildProblem (Read-InstalledRecord 'dino') 'aaaaaaaaaaaa' 'C:\trees\mine' $idA
+        Assert-Equal 'Slice 752: no record says installed outside install-debug' $true ($none -match 'unknown, installed outside install-debug')
+        $lines = Get-Content (Join-Path $PSScriptRoot 'run-flows.ps1') -Raw
+        Assert-Equal 'Slice 752: run-flows checks the build around every flow' $true ($lines -match 'Invoke-FlowOnBuildUnderTest \$file')
+    } finally {
+        $script:StateDir = $priorDir
+    }
+}
+Test-InstalledRecordChecks
+
+# Slice 752: a change found after a flow gives no PASS, and no reinstall (run-flows.ps1's own functions, with a fake record and device).
+function Test-MismatchAfterFlow {
+    $text = Get-Content (Join-Path $PSScriptRoot 'run-flows.ps1') -Raw
+    foreach ($name in 'Get-RunBuildProblem', 'New-BuildMismatchResult', 'Invoke-FlowOnBuildUnderTest') {
+        $match = [regex]::Match($text, "(?ms)^function $name .*?^\}")
+        if (-not $match.Success) { $script:failed++; Write-Host "FAIL: run-flows.ps1 has no function $name"; return }
+        . ([scriptblock]::Create($match.Value))
+    }
+    $script:UnderTestKey = 'aaaaaaaaaaaa'
+    $script:RepoRoot = 'C:\trees\mine'
+    $script:packages = @{ dino = 'uk.sirous.dinoreader.dbg' }
+    $script:App = 'dino'
+    $script:FakeIdentity = 'versionCode=1 lastUpdateTime=T1'
+    function Read-InstalledRecord([string]$App) { return [pscustomobject]@{ Key = 'aaaaaaaaaaaa'; Worktree = 'C:\trees\mine'; Identity = 'versionCode=1 lastUpdateTime=T1' } }
+    function Get-DeviceBuildIdentity([string]$Package) { return $script:FakeIdentity }
+    $file = [IO.FileInfo]'C:\x\flow-one.yaml'
+    $ran = $false
+    $ok = Invoke-FlowOnBuildUnderTest $file { $script:ran = $true; [pscustomobject]@{ Name = 'flow-one'; Problem = $null; NotRun = $null; RunnerStuck = $false } }
+    Assert-Equal 'Slice 752: an unchanged build gives the flow result' 'flow-one' $ok.Name
+    $result = Invoke-FlowOnBuildUnderTest $file { $script:FakeIdentity = 'versionCode=1 lastUpdateTime=T2'; [pscustomobject]@{ Name = 'flow-one'; Problem = $null; NotRun = $null; RunnerStuck = $false } }
+    Assert-Equal 'Slice 752: a build replaced during the flow gives a mismatch result' $true ([bool]$result.PSObject.Properties['BuildMismatch'])
+    Assert-Equal 'Slice 752: that result is not a pass or a failure' $true ($null -eq $result.Problem -and [bool]$result.NotRun)
+    Assert-Equal 'Slice 752: the refusal names the installed build' $true ($result.NotRun -match 'lastUpdateTime=T2')
+    $script:ran = $false
+    $blocked = Invoke-FlowOnBuildUnderTest $file { $script:ran = $true; $null }
+    Assert-Equal 'Slice 752: a flow does not start on a changed build' $false $script:ran
+    Assert-Equal 'Slice 752: and is reported not run' $true ([bool]$blocked.PSObject.Properties['BuildMismatch'])
+}
+Test-MismatchAfterFlow
+
 $engine = (Get-Process -Id $PID).Path
 $emptyRoot = Join-Path ([IO.Path]::GetTempPath()) ('rtst-buildkey-' + [guid]::NewGuid().ToString('N'))
 $null = New-Item -ItemType Directory -Force $emptyRoot
