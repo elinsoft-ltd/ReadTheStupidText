@@ -60,7 +60,7 @@
   - `NewBooksPushTests.cs:65` the guard scan for the notification permission has holes (four markers, only `src/Dino`, controller file skipped whole) (reviews/dino-no-play-notification-popup-high.md #3)
   - `OnboardingNotifyPage.cs:166` no test pins one `notify_ask` per answer and none for a closed page (same file, #4)
   - `StoreClientQuickSwitchWiringTests.TheGrownUpsOwnCancel_IsNotASwitch` is a 5 ms timing test that fails under load (seen 2026-12-19 and 2026-12-20; no findings file)
-- [ ] **A4.** Record intro (Slice 651):
+- [x] **A4.** Record intro (Slice 651) (2026-12-27: the awaited call is not worth it, the Windows hop is gone; test in `RecordSplitTests`; Windows build not run here, see Not yet verified (part A)). *Decision on the awaited call:* the blocking call waits only on a worker: a caller already on the UI thread takes the `MainThread.IsMainThread` branch and builds in place (`RecordPieces.cs`, `MeasurerOnMainThread`), so nothing waits on itself; an awaited cut would change `Pieces` for every caller (`RecordIntroPage.cs:882`, `RecordBooks.cs:26`) with no change in behaviour:
   - `RecordPieces.cs:132` blocks the worker thread, not the main thread, with `GetAwaiter().GetResult()` while the font is built on the main thread: decide whether an awaited call is worth it (reviews/651-p3-medium-2.md #1)
   - `RecordPieces.cs:118` a redundant Windows hop (same file, #2)
 - [ ] **A5.** Shelf reorder (Slice 665):
