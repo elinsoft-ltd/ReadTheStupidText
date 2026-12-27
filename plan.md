@@ -78,7 +78,6 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 - [Feedback loop, night 2026-12-15-0131](docs/plan/notes/2026-12-15-0131-feedback-loop.md): new Slice 654 (44 items); Slices 635 and 640 un-parked; two passes over 36 sessions.
 - [Feedback loop, night 2026-12-13-1212](docs/plan/notes/2026-12-13-1212-feedback-loop.md): ClaudeSkills Slice 111; Slice 637 item 8; Slice 480 check nits; design import route corrected (DesignSync cannot reach the canvas); no parked rows.
 - [Feedback loop, night 2026-12-12-2209](docs/plan/notes/2026-12-12-2209-feedback-loop.md): ClaudeSkills Slice 110 (#710); Slice 637 item 7; Slice 636 unverified lines; pass 2 not run.
-- [Feedback loop, night 2026-12-11-1425](docs/plan/notes/2026-12-11-1425-feedback-loop.md): new Slice 621; Slice 458 un-parked; rows 615-617 fixed; Slice 618 resume line.
 - [Feedback loop, night 2026-12-12-0955](docs/plan/notes/2026-12-12-0955-feedback-loop.md): new Slice 635 (80 items, three passes, not converged); Worker still undeployed (Slice 627 item 1, build f2808070 failed); no parked rows.
 - [Feedback loop, night 2026-12-12-0031](docs/plan/notes/2026-12-12-0031-feedback-loop.md): new Slice 627 (28 items); findings guard re-installed; Worker still undeployed (Slice 627 item 1); no parked rows.
 - [Plan intro paragraphs, 2026-12-09](docs/plan/notes/2026-12-09-plan-intro-paragraphs.md): the improvement-batch and M3 paragraphs, moved verbatim.
