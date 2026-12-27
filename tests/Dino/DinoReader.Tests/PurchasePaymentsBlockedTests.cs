@@ -23,6 +23,38 @@ public class PurchasePaymentsBlockedTests
     public void Only_Plays_code_3_blocks_payments_and_only_a_good_price_read_clears_it(bool before, string store, bool online, bool answered, int? code, bool after) =>
         Assert.Equal(after, PaymentsBlock.After(before, store, online, answered, code));
 
+    // The device flows' pretend store: its own name is what code 3 is judged by, so a Google Play one set on an iPhone is blocked and the iPhone's own never is.
+    [Fact]
+    public void The_app_sees_the_pretend_stores_name_while_one_is_set_and_the_platforms_otherwise()
+    {
+        var switchable = new SwitchablePurchases(new NamedStore(PurchaseProofs.IosStore));
+        Assert.Equal(PurchaseProofs.IosStore, switchable.StoreName);
+        Assert.False(PaymentsBlock.IsRefusal(switchable.StoreName, PaymentsBlock.PlayBillingUnavailable));
+
+        switchable.Override = new NamedStore(Play);
+        Assert.Equal(Play, switchable.StoreName);
+        Assert.Equal(PurchaseProofs.IosStore, switchable.RealStoreName);
+        Assert.True(PaymentsBlock.IsRefusal(switchable.StoreName, PaymentsBlock.PlayBillingUnavailable));
+
+        switchable.Override = null;
+        Assert.Equal(PurchaseProofs.IosStore, switchable.StoreName);
+    }
+
+    private sealed class NamedStore(string name) : IBookPurchases
+    {
+        public string StoreName => name;
+
+        public Task<PurchaseSnapshot> RefreshAsync(IReadOnlyCollection<string> productIds, bool interactive, CancellationToken cancel) => Task.FromResult(PurchaseSnapshot.Empty);
+
+        public Task<BuyOutcome> BuyAsync(string productId, CancellationToken cancel) => Task.FromResult(BuyOutcome.Failed);
+
+        public Task<PurchaseSnapshot> RestoreAsync(IReadOnlyCollection<string> productIds, CancellationToken cancel) => Task.FromResult(PurchaseSnapshot.Empty);
+
+        public Task<bool> RedeemCodeAsync() => Task.FromResult(false);
+
+        public Task<bool> ManageSubscriptionAsync() => Task.FromResult(false);
+    }
+
     [Theory]
     [InlineData(true, false, StoreAnswer.PaymentsBlocked)]
     [InlineData(true, true, StoreAnswer.PricesLoading)] // while it is asked once more

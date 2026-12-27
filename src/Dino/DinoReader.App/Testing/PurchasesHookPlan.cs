@@ -33,11 +33,14 @@ internal static class PurchasesHookPlan
 	/// <summary>Play's SERVICE_UNAVAILABLE: what a failed pretend price read carries when the hook names no number. The app asks it again by itself; any other number ends the quiet retries, as on a real phone.</summary>
 	internal const int DefaultFailCode = 2;
 
+	internal const string StoreKey = "store"; // Slice 754 part D: store=google makes the pretend store Google Play on any platform
+
 	internal const string SilentValue = "silent";
 	internal const string UnpricedValue = "unpriced";
+	internal const string GoogleValue = "google";
 
 	/// <summary>Every launch-argument name the two hooks read (the <c>mode</c> key is already in the app's list).</summary>
-	internal static readonly string[] LaunchKeys = [StateKey, DaysKey, PaidKey, OwnedKey, KeptKey, NoRecordsKey, PriceKey, FailPricesKey, UnpricedKey, BuyKey, BuyCodeKey, BookKey, OfflineKey, TrialKey, PlanKey, EventsKey, OwnershipKey, GroupKey, FailCodeKey, AfterBuyKey];
+	internal static readonly string[] LaunchKeys = [StateKey, DaysKey, PaidKey, OwnedKey, KeptKey, NoRecordsKey, PriceKey, FailPricesKey, UnpricedKey, BuyKey, BuyCodeKey, BookKey, OfflineKey, TrialKey, PlanKey, EventsKey, OwnershipKey, GroupKey, FailCodeKey, AfterBuyKey, StoreKey];
 
 	/// <summary>How long the real platforms wait for what the account owns: <c>AndroidPurchases.SetupTimeout</c> and <c>IosPurchases.QueryTimeout</c> (a test keeps them equal).</summary>
 	internal static readonly TimeSpan AndroidOwnershipLimit = TimeSpan.FromSeconds(15);
@@ -67,6 +70,14 @@ internal static class PurchasesHookPlan
 
 		return seconds >= limit.TotalSeconds ? new OwnershipAnswer(limit, Answers: false) : new OwnershipAnswer(TimeSpan.FromSeconds(seconds), Answers: true);
 	}
+
+	/// <summary>Slice 754 part D: the store name the pretend store takes: <paramref name="realStore"/> (the platform's own) with no word, Google Play with <c>store=google</c>. Null for any other text, so a typing mistake fails the hook.</summary>
+	internal static string? StoreNameOf(string text, string realStore) => text switch
+	{
+		"" => realStore,
+		GoogleValue => DinoReader.Core.PurchaseProofs.AndroidStore,
+		_ => null,
+	};
 
 	/// <summary>Slice 754: whether the sold books get a price group with no price (<c>group=unpriced</c>); null for any text but that or nothing.</summary>
 	internal static bool? GroupUnpricedOf(string text) => text switch

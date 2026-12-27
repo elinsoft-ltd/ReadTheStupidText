@@ -7,8 +7,10 @@ namespace DinoReader.Testing;
 /// A pretend store for scripted device flows (Slice 346): which test books are sold, which the account owns, what a Buy does, so Buy, Restore, the wait overlay and the picker can be checked with no money
 /// and no real store. Switched on by the Debug <c>fake-purchases</c> hook (<see cref="SwitchablePurchases.Override"/> and <see cref="BookSales.ForcedEnabled"/>); it lives only in a Debug build (or the
 /// Windows VM test package, which writes no [Purchases] markers) and in this process. The Worker is never asked: the test store's books come from the app's own assets.
+/// <paramref name="storeName"/> is the store it says it is (<see cref="StoreName"/>): the platform's own, unless the hook says <c>store=google</c>. Only Google Play numbers "cannot take payments" as 3, so a flow that needs that answer on
+/// an iPhone has to say so.
 /// </summary>
-internal sealed partial class FakePurchases : IBookPurchases
+internal sealed partial class FakePurchases(string storeName) : IBookPurchases
 {
     internal const string ProductPrefix = "uk.sirous.dinoreader.book.test-";
     private const string Marker = "[Purchases]";
@@ -61,7 +63,7 @@ internal sealed partial class FakePurchases : IBookPurchases
     /// <summary>Slice 397: whether the pretend store allows the free trial (false = the account used it: the plain-price card). The <c>trial=used</c> hook switches it off.</summary>
     public bool TrialAvailable { get; set; } = true;
 
-    public string StoreName => PurchaseProofs.AndroidStore;
+    public string StoreName { get; } = storeName;
 
     public static string ProductOf(string bookId) => ProductPrefix + bookId;
 
