@@ -38,8 +38,19 @@ internal static class LayoutPassTrace
 	private static readonly ConditionalWeakTable<Page, LayoutSourceTally> Sources = new();
 	private static readonly ConditionalWeakTable<VisualElement, LayoutSourceTally> Watched = new();
 	private static readonly Stopwatch Clock = Stopwatch.StartNew();
-	private const int SettledCheckMs = 400; // above the tally's 300 ms quiet gap, so a page that keeps laying out never counts as settled
-	private static long _lastEventMs;
+	private static readonly ConditionalWeakTable<Page, PageEvents> Events = new(); // the layout events of each page: a settled check of one page never reads another page's events
+	private static readonly ConditionalWeakTable<Page, WalkedBurst> Walked = new();
+
+	private sealed class PageEvents
+	{
+		public int Count;
+		public long LastMilliseconds;
+	}
+
+	private sealed class WalkedBurst
+	{
+		public int Burst;
+	}
 
 	/// <summary>Starts watching <paramref name="page"/> once; a second call for the same page does nothing.</summary>
 	internal static void Attach(Page page)
@@ -85,43 +96,90 @@ internal static class LayoutPassTrace
 		}
 	}
 
-	/// <summary>Slice 648 D2: writes <paramref name="line"/> once no page had a layout event for a whole check, or nothing when <paramref name="open"/> turns false first. A flow expects the line, so a page that
-	/// lays itself out without end (All books, 640 passes in 8 s) fails the flow.</summary>
-	internal static void NoteWhenSettled(IDispatcher dispatcher, string line, Func<bool> open) =>
-		dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(SettledCheckMs), () =>
+	/// <summary>
+	/// Slice 648 D2, Slice 704 A6: writes <paramref name="line"/> once <paramref name="page"/> laid out after this call and then had no layout event for a whole check (<see cref="SettledCheck"/>), or nothing when
+	/// <paramref name="open"/> turns false first. A flow expects the line, so a page that lays itself out without end (All books, 640 passes in 8 s) fails the flow; one that never goes quiet ends in a logged
+	/// "[Layout] settled gave up" line after 20 seconds, and one where no layout event ever comes ends in the line after 2 seconds, so a flow never waits on silence.
+	/// </summary>
+	internal static void NoteWhenSettled(IDispatcher dispatcher, Element owner, string line, Func<bool> open)
+	{
+		Page? page = PageOf(owner);
+		var check = new SettledCheck(Clock.ElapsedMilliseconds, EventsOf(page).Count);
+		ScheduleSettledCheck(dispatcher, page, line, open, check);
+	}
+
+	// The page an element sits on (a page is its own); an element not on a page yet has no events of its own, so its check ends after the no-event grace.
+	private static Page? PageOf(Element owner)
+	{
+		Element? element = owner;
+		while (element is not null and not Page)
+		{
+			element = element.Parent;
+		}
+
+		return element as Page ?? (owner as VisualElement)?.Window?.Page;
+	}
+
+	private static readonly PageEvents NoPage = new();
+
+	private static PageEvents EventsOf(Page? page) => page is null ? NoPage : Events.GetValue(page, _ => new PageEvents());
+
+	private static void ScheduleSettledCheck(IDispatcher dispatcher, Page? page, string line, Func<bool> open, SettledCheck check) =>
+		dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(SettledCheck.QuietMilliseconds), () =>
 		{
 			if (!open())
 			{
 				return;
 			}
 
-			if (Clock.ElapsedMilliseconds - _lastEventMs >= SettledCheckMs)
+			PageEvents events = EventsOf(page);
+			switch (check.Decide(Clock.ElapsedMilliseconds, events.Count, events.LastMilliseconds))
 			{
-				Note(line);
-				return;
+				case SettledVerdict.Settled:
+					Note(line);
+					return;
+				case SettledVerdict.GaveUp:
+					Note($"[Layout] settled gave up page={page?.GetType().Name ?? "none"} line={line}");
+					return;
+				default:
+					ScheduleSettledCheck(dispatcher, page, line, open, check);
+					return;
 			}
-
-			NoteWhenSettled(dispatcher, line, open);
 		});
 
 	private static void Count(LayoutPassTally tally, string pageName, Page page)
 	{
-		_lastEventMs = Clock.ElapsedMilliseconds;
-		if (tally.Record(Clock.ElapsedMilliseconds) is { } report)
+		long now = Clock.ElapsedMilliseconds;
+		PageEvents events = EventsOf(page);
+		events.Count++;
+		events.LastMilliseconds = now;
+		int burst = tally.Burst;
+		LayoutPassReport? report = tally.Record(now);
+		if (tally.Burst != burst)
 		{
-			string line = LayoutPassTally.Format(pageName, report);
+			Sources.GetValue(page, _ => new LayoutSourceTally()).TakeTop(); // a new burst: what the elements raised while the page was idle is not this burst's
+		}
+
+		if (report is { } slow)
+		{
+			string line = LayoutPassTally.Format(pageName, slow);
 			TestHookLog.Write(line);
 			WriteFile(line);
-			NoteSources(page, pageName, report.Count);
+			NoteSources(page, pageName, slow.Count, tally.Burst);
 		}
 	}
 
-	// The first report of a burst starts the watch (nothing is known yet), each later one names what the elements raised since the one before.
-	private static void NoteSources(Page page, string pageName, int passes)
+	// The first report of a burst starts the watch (nothing is known yet), each later one names what the elements raised since the one before. The page's tree is walked once per burst, not at every report.
+	private static void NoteSources(Page page, string pageName, int passes, int burst)
 	{
 		LayoutSourceTally sources = Sources.GetValue(page, _ => new LayoutSourceTally());
 		string top = sources.TakeTop();
-		WatchDescendants(page, sources);
+		WalkedBurst walked = Walked.GetValue(page, _ => new WalkedBurst());
+		if (walked.Burst != burst)
+		{
+			walked.Burst = burst;
+			WatchDescendants(page, sources);
+		}
 		if (top.Length > 0)
 		{
 			Note(LayoutSourceTally.Format(pageName, passes, top));

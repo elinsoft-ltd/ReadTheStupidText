@@ -16,7 +16,7 @@ internal static class SourceText
     public static string BodyOf(string source, string name)
     {
         // a declaration: a return type (or `override`/`event`-less modifier word) before the name, so a call of the method earlier in the file is skipped
-        Match start = Regex.Match(source, @"\b(?!return\b|new\b|await\b|else\b|case\b)[A-Za-z_][\w<>\[\]?,.]*\s+" + Regex.Escape(name) + @"\s*[(<]");
+        Match start = Regex.Match(source, @"\b(?!return\b|new\b|await\b|else\b|case\b)[A-Za-z_][\w<>\[\]?,.]*[ \t]+" + Regex.Escape(name) + @"\s*[(<]");
         if (!start.Success)
         {
             return string.Empty;

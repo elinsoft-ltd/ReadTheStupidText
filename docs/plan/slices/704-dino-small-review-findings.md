@@ -69,7 +69,7 @@
   - `DinoKeyboard.cs:262` the reorder hint text (`Gallery_ReorderHint` in `src/Dino/DinoReader.App/Resources/Strings/`, every language) lacks the half-second hold (same file, #2)
   - `ReorderPan.cs:4` doc comments and the `reorder-drag.ps1` header still say "no hold"; `StartsDrag` is only used by tests (same file, #5; the `StartsDrag` half is done: Slice 702 deleted it, no match on `origin/main` 2026-12-23)
   - `tools/phone/checks/reorder-drag.ps1:117` the quick-swipe target can land off screen and the swipe always goes down (same file, #6)
-- [ ] **A6.** Layout trace and the Store's settled line (Slice 690):
+- [x] **A6.** Layout trace and the Store's settled line (Slice 690) (built 2026-12-27: pure `SettledCheck` and `LayoutPassTally.Burst` in `LayoutPassTally.cs`, tests in `LayoutPassTallyTests`, `LayoutSourceTallyTests` (tabs now) and `UiUsageLayoutTraceWiringTests`; the handlers stay on the elements, but the tree is walked once per burst; the 400 ms re-posts stop after 50 checks with `[Layout] settled gave up`):
   - `LayoutPassTrace.cs:108` `[Layout] source` can name the wrong element: counts are never reset between bursts (reviews/690-medium.md #1)
   - `GalleryPage.xaml.cs:2738` `[Layout] tab settled` can be written twice for one tab (same file, #2)
   - `LayoutPassTrace.cs:62` `Walk` subscribes handlers at each slow report and never removes them (same file, #3; 690-medium-2.md #3)
@@ -79,6 +79,21 @@
   - `GalleryPage.xaml.cs:2737` the settled line can be written before the post-apply layout has started (reviews/690-high.md #2)
   - `GalleryPage.xaml.cs:2731` `_settledWatch` is never cleared, so a later visit writes no second settled line (same file, #3)
   - `LayoutPassTrace.cs:91` the settled check uses one static last-event time shared by all pages (same file, #4)
+
+#### Not yet verified (part A)
+
+Cloud session 2026-12-27: the pure rules and the source-reading tests ran on Linux (see the PR's CLOUD CHECKS comment); no Android, iOS, Windows or PowerShell build was possible, so each line below is for a device or the PC.
+
+- [ ] A1 iPhone: scroll with two fingers in Settings, lift one, keep the other moving: the lock chip stays at its full time and `[Lock] touch` lines go on until the last finger lifts; after the app is sent to the background and back, `[Lock] touch watcher: no window yet` is not logged.
+- [ ] A1 Windows VM: in the Store drag the page with the mouse pressed and a ScrollViewer taking the pointer: the time keeps restarting until the button is released.
+- [ ] A1 phone: press a cover with a second finger on an empty spot at the same moment, release, then the cover opens: the time is what it was before the first finger (`[Lock] touch area=GrownUp left=...`).
+- [ ] A2 phone: in a free preview switch language offline (pill says no internet) and online with `force-pack-failure mode=missing` (pill says the sound failed, not no internet); open the end sheet during the switch: nothing reads behind it.
+- [ ] A2 phone: with an app language that has no preview sound and two languages that do, the preview opens in the first of those and its language button lists it.
+- [ ] A5 Windows VM: hold Space 0.5 s on a cover (it lifts, the log has no `keyboard hold stopped`); hold Space and press an arrow within 0.5 s (nothing lifts, the log has `keyboard hold stopped`).
+- [ ] A5 phone and Windows: the reorder hint reads the half-second hold and fits its place in English, Farsi and Japanese at the largest text size.
+- [ ] A5 phone: `run-checks.ps1 -App dino -Checks reorder-drag` (PowerShell was not available here to parse `reorder-drag.ps1`): the quick sideways swipe on a right-column book stays inside the view (it goes left) and the vertical one goes the way there is room.
+- [ ] A4 and A1 PC: `Build-TestPackage.ps1 -App dino` (Windows Release build of `RecordPieces.cs` and `DinoKeyboard.cs`), and the Android and iOS builds of `SceneDelegate.cs`, `GrownUpTouch.cs` and `ReadingPage.Preview.cs`.
+- [ ] A6 emulator and iOS simulator: the flows that wait for `[Layout] tab settled tab=<tab> chrome=<bar|rail>` still pass; leave the shelf (open a book) and come back to the same tab: the line is written again; `[Layout] settled gave up` is not seen on a normal run.
 
 **B. Book builder, publishing scripts and the site**
 **Touches, part B:** `tests/Dino/DinoReader.Tests/**` (the tests of its C# fixes), `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs` (under 20 lines), `tools/dino/DinoReader.BookBuilder/AudioCoverage.cs` (under 20 lines), `tools/dino/premade-audio/test_premade_audio.py` (under 20 lines), `tools/dino/prepare-story-pictures.ps1` (under 20 lines), `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `site/dino/privacy.html` (under 20 lines)

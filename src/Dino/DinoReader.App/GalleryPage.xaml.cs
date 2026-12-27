@@ -506,6 +506,9 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	{
 		base.OnDisappearing();
 		_appeared = false;
+#if DEBUG
+		ForgetTabSettled(); // Slice 704 A6: a later visit to the same tab writes its settled line again
+#endif
 		_reorder.StopFrames(); // Slice 604: the app in the background or a locked phone is no dropped frame
 		DetachTour(); // the layer and the tour's hold go with the page; the saved step stays
 		FoldState.Changed -= OnFoldChanged;
@@ -2041,7 +2044,6 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	}
 #endif
 
-	// The grid this is raised on holds the cover alone (the title and pills are outside it), so its height is the cover's; the badge's offset follows it and the badge sits where the mock puts it at every tile size (LockBadgePlacement).
 #if DEBUG
 	// Slice 601: the page's own measure and arrange passes (the whole tree below it is inside them), only wrapped for the stall lines' spans.
 	protected override Size MeasureOverride(double widthConstraint, double heightConstraint)
@@ -2057,6 +2059,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	}
 #endif
 
+	// The grid this is raised on holds the cover alone (the title and pills are outside it), so its height is the cover's; the badge's offset follows it and the badge sits where the mock puts it at every tile size (LockBadgePlacement).
 	private void OnTileCoverSizeChanged(object? sender, EventArgs e)
 	{
 		using var span = MainThreadSpans.Measure(nameof(OnTileCoverSizeChanged)); // also the tile's BindingContextChanged handler (GalleryPage.xaml)
@@ -2618,9 +2621,11 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	}
 
 	private string? _settledWatch; // the tab and chrome whose "[Layout] tab settled" line is already waited for
+	private int _settledToken; // one per watch: a watch that was replaced (A, B, A within a check) ends, so the line is written once
 
-	// Slice 690 item 3: once per tab and chrome, "[Layout] tab settled tab=<tab> chrome=<bar|rail>" is written when no layout event came for a whole check after the tab was drawn. A page that keeps laying out
-	// never writes it (until the tab or the chrome changes), so a flow that expects the line fails on both platforms.
+	// Slice 690 item 3: once per tab and chrome, "[Layout] tab settled tab=<tab> chrome=<bar|rail>" is written when the page laid out after the tab was drawn and then had no layout event for a whole check. A page that
+	// keeps laying out never writes it (until the tab or the chrome changes; after 20 s it writes "[Layout] settled gave up"), so a flow that expects the line fails on both platforms. Slice 704 A6: leaving the page
+	// ends the watch and forgets it, so the next visit to the same tab writes the line again.
 	private void NoteTabSettled()
 	{
 		string watch = $"{ShownTab.ToString().ToLowerInvariant()} chrome={(_chrome.IsRail ? "rail" : "bar")}";
@@ -2630,7 +2635,14 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 
 		_settledWatch = watch;
-		Testing.LayoutPassTrace.NoteWhenSettled(Dispatcher, $"[Layout] tab settled tab={watch}", () => _settledWatch == watch);
+		int token = ++_settledToken;
+		Testing.LayoutPassTrace.NoteWhenSettled(Dispatcher, this, $"[Layout] tab settled tab={watch}", () => _settledToken == token);
+	}
+
+	private void ForgetTabSettled()
+	{
+		_settledWatch = null;
+		_settledToken++; // a watch still waiting ends silently
 	}
 #endif
 
