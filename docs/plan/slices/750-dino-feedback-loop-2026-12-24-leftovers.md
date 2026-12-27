@@ -62,6 +62,7 @@
 **Waits for:** none
 
 - [ ] **C1.** Privacy page and site text (Slices 744, 737, 720b, 664):
+  Built in this repository (batch 1): `site/dino/privacy.html` bullets (a) to (j) (clean-up wording, foreground service only for the music download, ungated links, permission uses, language and time zone to Google, test-purchase proof for books, app-config in the summary, crash report fields per platform, test-device wording per platform, effective date 27 December 2026); (k) no typed language count is left in the page (it says "one of the languages the app offers"); `site/dino/index.html` first-run sentence. Still open: the elinsoft-site and sirous.uk bullets (the PC copies the paragraphs word for word).
   - site/dino/privacy.html:139 "the single request" is not exact for an iPhone whose older "not now" left a clean-up pending (reviews/s744-medium.md #2)
   - elinsoft-site src/pages/dino/privacy.astro:215 "downloads no such packs, so nothing starts that component" is false on Android: the background music download starts the foreground download service (D:/elinsoft-site-worktrees/reviews/s744-high.md #3)
   - elinsoft-site src/pages/dino/privacy.astro:65 the pages do not say which outside links open without the grown-ups gate during first setup and its tour (D:/elinsoft-site-worktrees/reviews/s744-medium.md #1)
@@ -76,6 +77,7 @@
   - elinsoft-site privacy.astro:106 language count typed by hand (Slice 664)
   - sirous.uk src/data/products.ts:371 says "free story store" though 19 of 23 books are paid (Slice 664)
 - [ ] **C2.** Privacy check script (Slice 737):
+  Built in this repository (batch 1): the test split into two with true names, and the live fetch has a 30 s limit (`LIVE_TIMEOUT_MS`, one `AbortSignal.timeout` over the answer and the body) that ends as `privacy check failed: ...` with exit 1, with a test against a server that never answers. Still open: the elinsoft-site `links.ts` bullet.
   - `check-elinsoft-privacy.test.mjs:30`: the test name says equal, but it first asserts a difference.
   - `check-elinsoft-privacy.mjs:75`: the live fetch has no timeout (the job limit is 5 minutes).
   - elinsoft-site `src/data/links.ts:72`: offers a problem report with no platform limit, though the policy gives it to Android and iPhone only.

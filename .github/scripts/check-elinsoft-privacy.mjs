@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 export const LIVE_URL = 'https://elinsoft.co.uk/dino/privacy';
 const OUR_FILE = 'site/dino/privacy.html';
 const SHOW = 160;
+// The job limit is 5 minutes; one signal covers the wait for the answer and the reading of the body (AbortSignal.timeout, Node docs).
+export const LIVE_TIMEOUT_MS = 30_000;
 const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', mdash: '—', ndash: '–', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', hellip: '…', copy: '©' };
 
 export function decodeEntities(text) {
@@ -72,18 +74,23 @@ export function comparePolicies(ours, live) {
     return { ok: true, message: `in step: ${ours.paragraphs.length} paragraphs, effective date ${ours.date}` };
 }
 
-async function loadLive(source) {
+async function loadLive(source, timeoutMs) {
     if (!/^https?:\/\//i.test(source)) return readFileSync(source, 'utf8');
-    const response = await fetch(source);
-    if (response.status !== 200) throw new Error(`${source} answered ${response.status}`);
-    return response.text();
+    try {
+        const response = await fetch(source, { signal: AbortSignal.timeout(timeoutMs) });
+        if (response.status !== 200) throw new Error(`${source} answered ${response.status}`);
+        return await response.text();
+    } catch (error) {
+        if (error?.name === 'TimeoutError') throw new Error(`${source} did not finish answering within ${timeoutMs} ms`);
+        throw error;
+    }
 }
 
-export async function main(argv) {
+export async function main(argv, timeoutMs = LIVE_TIMEOUT_MS) {
     const source = argv[0] ?? LIVE_URL;
     try {
         const ours = extractPolicy(readFileSync(OUR_FILE, 'utf8'));
-        const live = extractPolicy(await loadLive(source), { prose: true });
+        const live = extractPolicy(await loadLive(source, timeoutMs), { prose: true });
         const result = comparePolicies(ours, live);
         console.log(result.ok ? result.message : `privacy page out of step with ${source}: ${result.message}`);
         return result.ok ? 0 : 1;

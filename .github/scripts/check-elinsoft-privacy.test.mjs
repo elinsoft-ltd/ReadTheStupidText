@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { comparePolicies, decodeEntities, extractPolicy } from './check-elinsoft-privacy.mjs';
+import { createServer } from 'node:http';
+
+import { LIVE_TIMEOUT_MS, comparePolicies, decodeEntities, extractPolicy, main } from './check-elinsoft-privacy.mjs';
 
 const OURS = `<!DOCTYPE html><html><head><title>x</title><style>p{}</style></head><body>
 <h1>Privacy &mdash; Dino</h1>
@@ -26,11 +28,34 @@ test('entities are decoded, named and numeric', () => {
     assert.equal(decodeEntities('&mdash;&rsquo;&amp;&#38;&#x2013;&unknown;'), '—’&&–&unknown;');
 });
 
-test('pages that differ only in whitespace, entities, attributes and chrome are equal', () => {
+test('a live copy with an extra paragraph is not equal', () => {
     const result = comparePolicies(ours(), live());
     assert.equal(result.ok, false, 'the live copy has an extra "inner" paragraph');
+});
+
+test('pages that differ only in whitespace, entities, attributes and chrome are equal', () => {
     const same = comparePolicies(ours(), live(LIVE.replace('<div>inner</div>', '')));
     assert.deepEqual(same.ok, true, same.message);
+});
+
+test('a live server that never answers ends as "privacy check failed" with exit code 1, within the limit', async () => {
+    const server = createServer(() => {}); // accepts the request and never answers
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const errors = [];
+    const original = console.error;
+    console.error = (line) => errors.push(line);
+    const started = Date.now();
+    try {
+        const code = await main([`http://127.0.0.1:${server.address().port}/`], 200);
+        assert.equal(code, 1);
+    } finally {
+        console.error = original;
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
+    }
+    assert.ok(Date.now() - started < 5000, 'the check must not hang');
+    assert.match(errors.join('\n'), /^privacy check failed: .*within 200 ms/);
+    assert.equal(LIVE_TIMEOUT_MS, 30_000);
 });
 
 test('a changed date fails', () => {
