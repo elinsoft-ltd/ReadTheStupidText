@@ -40,6 +40,7 @@ internal static class RecordViews
 	private const double SmallButton = 56;
 	private const double LabelledWidth = 84;
 	private const double RecordAgainWidth = 140;
+	private const string WindowsKeyHint = " · R"; // the end of every language's Record_RecordKey
 	private const double BigButton = 80;
 	private const double WindowsBigButton = 76;
 	private const double MicShare = 34.0 / BigButton;
@@ -65,7 +66,7 @@ internal static class RecordViews
 	private static readonly Color NewTakeInk = Color.FromArgb("#8A5A00");
 	private static readonly Color LineTagFill = Color.FromArgb("#DFF7E4"); // Slice 486, mock RC3
 	private static readonly Color LineTagInk = Color.FromArgb("#1F7A3A");
-	private static readonly Color UseDinoInk= Color.FromArgb("#C8402A");
+	private static readonly Color UseDinoInk = Color.FromArgb("#C8402A");
 	private static readonly Color QuietFill = Color.FromArgb("#F3EFE6");
 	private static readonly Color QuietInk = Color.FromArgb("#5a5470");
 	private static readonly Color CardShadow = Color.FromArgb("#2B2540");
@@ -391,7 +392,7 @@ internal static class RecordViews
 
 		if (IsRecordAgain(b))
 		{
-			return RecordAgainColumn(size, b.Record);
+			return RecordAgainColumn(size, b.Record, b.Windows);
 		}
 
 		return b.Step switch
@@ -403,9 +404,9 @@ internal static class RecordViews
 	}
 
 	// The words are longer than "Record" in most languages: a wider column, and a second line before anything is cut off.
-	private static VerticalStackLayout RecordAgainColumn(double size, Func<Task> tapped)
+	private static VerticalStackLayout RecordAgainColumn(double size, Func<Task> tapped, bool windows)
 	{
-		Label caption = Caption(AppResources.RecordLines_RecordAgain);
+		Label caption = Caption(windows ? AppResources.RecordLines_RecordAgain + WindowsKeyHint : AppResources.RecordLines_RecordAgain); // R records again on Windows, as the other captions say (Record_RecordKey ends the same way)
 		caption.MaxLines = 2;
 		caption.LineBreakMode = LineBreakMode.WordWrap;
 		return Labelled(RecordButton(size, AppResources.RecordLines_RecordAgain, tapped), caption, RecordAgainWidth);

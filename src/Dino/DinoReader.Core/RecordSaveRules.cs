@@ -83,14 +83,36 @@ public sealed class RecordTakeSlot<T>
     }
 }
 
+/// <summary>What "Keep the old one" let go of: <paramref name="Dropped"/> (its file is deleted by the page) and whether it was a take that did not save.</summary>
+public readonly record struct KeepOldResult<T>(T? Dropped, bool WasUnsaved)
+    where T : class;
+
 /// <summary>Slice 735: the rules for a take that did not save. The page asks, a test runs them.</summary>
 public static class RecordSaveRules
 {
     /// <summary>Whether the page may go on to another piece (Next, Finish, the swipe back) after a save attempt: only when no unsaved take is left.</summary>
     public static bool MayMoveOn(bool unsaved) => !unsaved;
 
-    /// <summary>Whether the iOS edge swipe is on: Back is shown (not recording) and NO take is waiting (unsaved or not), so the page is never popped with a take whose failed save nobody can be told about (the Back button and Done still commit).</summary>
-    public static bool EdgeSwipeAllowed(bool backShown, bool waiting) => backShown && !waiting;
+    /// <summary>
+    /// Whether the iOS edge swipe is on: Back is shown (not recording), NO take is waiting (unsaved or not) and no save is running (the slot is empty while a take is being saved, so a redraw in that time must not turn the swipe on),
+    /// so the page is never popped with a take whose failed save nobody can be told about (the Back button and Done still commit).
+    /// </summary>
+    public static bool EdgeSwipeAllowed(bool backShown, bool waiting, bool saving = false) => backShown && !waiting && !saving;
+
+    /// <summary>
+    /// "Keep the old one": the waiting take is dropped when there is an old clip and a take waits. Returns the take the page deletes the file of and whether it had not saved (the page counts <c>left_unsaved</c>); null when nothing changes.
+    /// </summary>
+    public static KeepOldResult<T>? KeepOld<T>(RecordTakeSlot<T> slot, bool pieceHasClip)
+        where T : class
+    {
+        if (!KeepOldAllowed(pieceHasClip, slot.Waiting))
+        {
+            return null;
+        }
+
+        bool wasUnsaved = slot.Unsaved;
+        return new KeepOldResult<T>(slot.Drop(), wasUnsaved);
+    }
 
     /// <summary>"One rule for the waiting take": a new take is saved at once only when the piece has no kept or overlapping clip; with one it is held as the New take and the old clip is replaced only by a commit.</summary>
     public static bool SavesAtOnce(bool pieceHasClip) => !pieceHasClip;

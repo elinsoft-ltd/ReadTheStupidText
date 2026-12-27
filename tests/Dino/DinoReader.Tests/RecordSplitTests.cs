@@ -329,7 +329,9 @@ public sealed class RecordSplitTests
         Assert.Equal(1, StoryRecordings.Count(story)); // nothing is changed by recording the take
 
         string page = File.ReadAllText(Path.Combine(DinoReader.BookBuilder.StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "RecordPage.cs"));
-        Assert.Contains("RecordSaveRules.SavesAtOnce(OldClipsOf(take.Piece.Key).Count > 0)", page); // only a piece with no clip over it is saved at once
+        Assert.False(RecordSaveRules.SavesAtOnce(StoryRecordings.Overlapping(story, part).Count > 0)); // a clip over the piece: the take is held, not saved at once
+        string keep = page[page.IndexOf("private async Task KeepTakeAsync", StringComparison.Ordinal)..];
+        Assert.Matches(@"if \(RecordSaveRules\.SavesAtOnce\(OldClipsOf\(take\.Piece\.Key\)\.Count > 0\)\)\s*\{\s*await SaveFirstTakeAsync\(take\);", keep); // the condition is not negated and the saving branch is the one it guards
         Assert.True(page.IndexOf("await RecordTakeCommit.CommitAsync(", StringComparison.Ordinal) < page.IndexOf("await RecordTakeCommit.DeleteReplacedAsync(", StringComparison.Ordinal)); // new file and story first, replaced files last
         Assert.True(page.IndexOf("await RecordTakeCommit.CommitAsync(", StringComparison.Ordinal) < page.IndexOf("TryDelete(take.Path);", page.IndexOf("await RecordTakeCommit.CommitAsync(", StringComparison.Ordinal), StringComparison.Ordinal)); // the take file goes only after the story saved
 
