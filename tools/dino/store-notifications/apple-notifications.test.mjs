@@ -85,25 +85,52 @@ async function withFetch(impl, run) {
   try { return await run(); } finally { globalThis.fetch = original; }
 }
 
-test("test --apply waits for the delayed attempt and succeeds on SUCCESS", async () => {
+test("test --apply ends with an error naming --send and sends nothing, also beside --send", async () => {
+  const { calls, fetchImpl } = recorder();
+  for (const flags of [["--apply"], ["--sandbox", "--apply"], ["--send", "--apply"]]) {
+    await assert.rejects(withFetch(fetchImpl, () => main(["test", ...flags], iapKeys, () => {}, noSleep)), /pass --send/);
+  }
+  assert.equal(calls.length, 0);
+});
+
+test("set-urls sends on --apply only: --send stays a dry run", async () => {
+  const { calls, fetchImpl } = recorder(reply({}));
+  const ascKeys = { asc: { keyId: "K", issuerId: "I", privateKeyPem: pem }, iap: {} };
+  await withFetch(fetchImpl, () => main(["set-urls", "--send"], ascKeys, () => {}));
+  assert.equal(calls.length, 0);
+  await withFetch(fetchImpl, () => main(["set-urls", "--apply"], ascKeys, () => {}));
+  assert.deepEqual(calls.map((call) => call.method), ["PATCH"]);
+});
+
+test("each dry run names its own flag", async () => {
+  const dryRun = async (command) => {
+    const lines = [];
+    await main([command], { asc: {}, iap: {} }, (line) => lines.push(line));
+    return lines.slice(-2).join("\n");
+  };
+  assert.match(await dryRun("set-urls"), /\(--apply will fail\)[^]*pass --apply to send it/);
+  assert.match(await dryRun("test"), /\(--send will fail\)[^]*pass --send to send it/);
+});
+
+test("test --send waits for the delayed attempt and succeeds on SUCCESS", async () => {
   const { calls, fetchImpl } = recorder(reply({ testNotificationToken: "t" }), reply({ sendAttempts: [] }), reply({ sendAttempts: [{ sendAttemptResult: "SUCCESS" }] }));
   const lines = [];
-  await withFetch(fetchImpl, () => main(["test", "--apply"], iapKeys, (line) => lines.push(line), noSleep));
+  await withFetch(fetchImpl, () => main(["test", "--send"], iapKeys, (line) => lines.push(line), noSleep));
   assert.equal(calls.length, 3);
   assert.ok(lines.some((line) => line.includes('["SUCCESS"]')));
 });
 
-test("test --apply keeps polling past a failed attempt until Apple's retry succeeds", async () => {
+test("test --send keeps polling past a failed attempt until Apple's retry succeeds", async () => {
   const { calls, fetchImpl } = recorder(reply({ testNotificationToken: "t" }), reply({ sendAttempts: [{ sendAttemptResult: "TIMED_OUT" }] }), reply({ sendAttempts: [{ sendAttemptResult: "TIMED_OUT" }, { sendAttemptResult: "SUCCESS" }] }));
-  await withFetch(fetchImpl, () => main(["test", "--apply"], iapKeys, () => {}, noSleep));
+  await withFetch(fetchImpl, () => main(["test", "--send"], iapKeys, () => {}, noSleep));
   assert.equal(calls.length, 3);
 });
 
-test("test --apply fails when no attempt ever arrives or the last attempt is not SUCCESS", async () => {
+test("test --send fails when no attempt ever arrives or the last attempt is not SUCCESS", async () => {
   const never = recorder(reply({ testNotificationToken: "t" }), ...Array.from({ length: 6 }, () => reply({ sendAttempts: [] })));
-  await assert.rejects(withFetch(never.fetchImpl, () => main(["test", "--apply"], iapKeys, () => {}, noSleep)), /did not reach the Worker/);
+  await assert.rejects(withFetch(never.fetchImpl, () => main(["test", "--send"], iapKeys, () => {}, noSleep)), /did not reach the Worker/);
   const failed = recorder(reply({ testNotificationToken: "t" }), reply({ sendAttempts: [{ sendAttemptResult: "TIMED_OUT" }] }));
-  await assert.rejects(withFetch(failed.fetchImpl, () => main(["test", "--apply"], iapKeys, () => {}, noSleep)), /did not reach the Worker/);
+  await assert.rejects(withFetch(failed.fetchImpl, () => main(["test", "--send"], iapKeys, () => {}, noSleep)), /did not reach the Worker/);
 });
 
 test("a dry run names the missing keys (names only)", async () => {
@@ -142,7 +169,7 @@ test("a key path whose file is absent leaves the key empty, is listed as missing
     const keys = loadKeys({}, root);
     assert.equal(keys.iap.privateKeyPem, undefined);
     assert.deepEqual(missingNames(keys, "iap"), ["APPLE_IAP_KEY_P8_FILE"]);
-    await assert.rejects(main(["test", "--apply"], keys, () => {}), /missing key names: APPLE_IAP_KEY_P8_FILE \(APPLE_IAP_KEY_P8_FILE resolved to .*Absent\.p8, not found\)/);
+    await assert.rejects(main(["test", "--send"], keys, () => {}), /missing key names: APPLE_IAP_KEY_P8_FILE \(APPLE_IAP_KEY_P8_FILE resolved to .*Absent\.p8, not found\)/);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 

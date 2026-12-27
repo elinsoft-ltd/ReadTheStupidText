@@ -1,7 +1,7 @@
 ### Slice 756 — Dino: usage counts say which campaign an install came from
 **Product:** Dino
 
-*Planned: part A merged as PR #2637 (4743dc6a3, 2026-12-27); part B (iOS) not built.*
+*Planned: part A merged as PR #2637 (4743dc6a3, 2026-12-27) and released by the pipeline (release-dino run 52045640855, in dino-v1.150.10; Play production not submitted); part B (iOS) not built.*
 
 **Untried:** the Play Install Referrer library in this app, and the exact text it returns for our own campaign link, a Google ad, a Facebook ad and an install with no campaign; for iOS, Apple's AdServices token in a children's app
 
