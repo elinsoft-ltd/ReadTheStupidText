@@ -64,6 +64,7 @@ Findings files (in `D:/ReadTheStupidText-worktrees/reviews/`):
 - `reviews/s752-high.md`: high, on 1fc95c46b, 3 important, all fixed in 8fdde235d.
 - `reviews/s752-medium.md`: check pass on 8fdde235d, 0 important, 5 small not fixed (`reviews/s752-b3-medium.md` is the same review saved again).
 - `reviews/s752-b3-medium-2.md`: check pass on 3ea304f94, 1 important (a skip next to a refusal still said `app crashed`), `Fixed finding #1` in 5b6d8bc45 with tests; 3 small.
+- `reviews/s752-check.md`: check pass on that last fix (3ea304f94..5b6d8bc45), 0 important, 0 small.
 
 *From review:*
 
