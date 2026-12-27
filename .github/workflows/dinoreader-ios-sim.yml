@@ -1190,7 +1190,7 @@ jobs:
             done < "$RUNNER_TEMP/sim-replaced.txt"
           fi
           # Only the app's own lines count: not the error text of a failed `log show` or its header lines.
-          APP_LINES="$(grep -vE '^(Filtering the log|Timestamp +Ty|Log(ging)? |xcrun: |error: |Error: |An error|simctl )' <<<"$LOG" | grep -v '^[[:space:]]*$' || true)"
+          APP_LINES="$(grep -vE '^(Filtering the log|Skipping info and debug|Timestamp +Ty|Log(ging)? |xcrun: |error: |Error: |An error|simctl )' <<<"$LOG" | grep -v '^[[:space:]]*$' || true)"
           echo "app log lines read: $(grep -c . <<<"$APP_LINES" || true) (log show exit code $LOG_RC)"
           # The matcher of Test-LogMarker (tools/emulator/common.ps1): the marker starts a word and ends at a word boundary, except a marker that ends in "=" (a prefix on purpose: the value follows).
           log_matches() { MARKER="$1" perl -ne 'BEGIN { $m = quotemeta($ENV{MARKER}); $t = substr($ENV{MARKER}, -1) eq "=" ? "" : q{(?!\w|[.\/-]\w)}; $re = qr/(?<!\S)$m$t/ } $f = 1 if /$re/; END { exit($f ? 0 : 1) }'; }

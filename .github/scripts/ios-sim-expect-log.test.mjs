@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Slice 750 M1: the step "Check the expect-log markers" of dinoreader-ios-sim.yml, run under bash on Linux with a pretend `xcrun` (no Mac needed).
@@ -22,16 +22,18 @@ function stepScript() {
 function runStep({ flows, logShow = '', rc = 0, hook = null }) {
     const dir = mkdtempSync(join(tmpdir(), 'expect-log-'));
     try {
+        // Forward slashes and the platform's PATH separator, so the test also runs under Git Bash on the PC (as ios-sim-steady.test.mjs does).
+        const slashed = (p) => p.replace(/\\/g, '/');
         const bin = join(dir, 'bin');
         mkdirSync(bin);
-        const data = join(dir, 'data');
+        const data = slashed(join(dir, 'data'));
         mkdirSync(join(data, 'Library'), { recursive: true });
         if (hook !== null) writeFileSync(join(data, 'Library', 'test-hook.log'), hook);
         writeFileSync(join(dir, 'logshow.txt'), logShow);
         writeFileSync(join(bin, 'xcrun'), `#!/bin/bash
 case "$*" in
   "simctl get_app_container "*) echo "${data}" ;;
-  "simctl spawn "*) cat "${dir}/logshow.txt"; exit ${rc} ;;
+  "simctl spawn "*) cat "${slashed(dir)}/logshow.txt"; exit ${rc} ;;
 esac
 `);
         chmodSync(join(bin, 'xcrun'), 0o755);
@@ -45,7 +47,7 @@ esac
         writeFileSync(join(dir, 'step.sh'), stepScript());
         const run = spawnSync('bash', [join(dir, 'step.sh')], {
             encoding: 'utf8',
-            env: { PATH: `${bin}:${process.env.PATH}`, RUNNER_TEMP: dir, SIM_UDID: 'U', PROCESS_NAME: 'Dino', BUNDLE_ID: 'b', GITHUB_STEP_SUMMARY: join(dir, 'summary.md') },
+            env: { ...process.env, PATH: `${slashed(bin)}${delimiter}${process.env.PATH}`, RUNNER_TEMP: slashed(dir), SIM_UDID: 'U', PROCESS_NAME: 'Dino', BUNDLE_ID: 'b', GITHUB_STEP_SUMMARY: slashed(join(dir, 'summary.md')) },
         });
         return { code: run.status, out: run.stdout + run.stderr, summary: readFileSync(join(dir, 'summary.md'), 'utf8') };
     } finally {
@@ -87,6 +89,12 @@ test('an empty log, or one holding only error text and headers, is not checked e
     assert.match(empty.out, /NOT checked: the app log is empty/);
     const headers = runStep({ flows: { 'a.yaml': flow([], ['BAD thing']) }, logShow: header });
     assert.match(headers.out, /NOT checked: the app log is empty/);
+});
+
+test('the macOS "Skipping info and debug messages" header is not an app line', () => {
+    const macHeader = `${header}Skipping info and debug messages, pass --info and/or --debug to include.\n`;
+    const r = runStep({ flows: { 'a.yaml': flow([], ['BAD thing']) }, logShow: macHeader });
+    assert.match(r.out, /NOT checked: the app log is empty/);
 });
 
 test('no expect-log line found in a non-empty log: forbidden markers not checked', () => {
