@@ -384,6 +384,7 @@ public sealed partial class ReadingSession
 			return;
 		}
 
+		openingSaid = TakeOpeningSaid(sentence, openingSaid);
 		StopRecording();
 		AppTrace.Reading(TraceLines.ReadingEvent.Started);
 		CancellationToken cancellation = BeginReadCancellation();

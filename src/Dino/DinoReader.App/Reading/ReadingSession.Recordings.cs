@@ -11,6 +11,16 @@ public sealed partial class ReadingSession
 {
 	private readonly HashSet<StoryClipKey> _unplayable = []; // clips of a recording that failed to play this session: read from the book's own clips (Slice 279: a clip is a run of a page's sentences)
 
+	private int _titleSaidAt = -1; // Slice 750 part I: the sentence whose recording failed while paused after the title was said; the next read from it starts with the page
+
+	// Whether a read from this sentence starts with the page (the title is already said); the mark is used up by the next read, whichever sentence it starts at.
+	private bool TakeOpeningSaid(int sentence, bool said)
+	{
+		bool already = said || _titleSaidAt == sentence;
+		_titleSaidAt = -1;
+		return already;
+	}
+
 	/// <summary>A parent's clip that plays: its key, the story's sentence numbers it covers (first and last) and its length in seconds.</summary>
 	private readonly record struct ClipSpan(StoryClipKey Key, int First, int Last, int Seconds);
 	private (int ReadId, int Sentence, bool OpeningSaid)? _continueRead; // a read cut short before a recorded page: where the read goes on once it ends (Slice 486: or the title said on its own before a recorded page 1)
@@ -203,6 +213,7 @@ public sealed partial class ReadingSession
 		{
 			_player.Stop();
 			_recorded = RecordedPlay.None;
+			_titleSaidAt = clipFirst; // the title was said before this recording: Play from here must not say it again
 			RaiseStateChanged();
 			return; // paused by the user: the page reads from the book's clips when they resume playing, not on its own
 		}

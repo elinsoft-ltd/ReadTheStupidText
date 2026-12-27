@@ -291,6 +291,11 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 		}
 
 		_popped = true; // really gone (our Back, a swipe, the system's back): a later leave must not pop the page beneath
+		if (!_left)
+		{
+			CountLine(UsageDetail.LineBack); // Slice 486: the iOS edge swipe leaves the title or ending step the way Back does; Back and Done set _left first
+		}
+
 		InBackground(FinishUpAsync); // a swipe back or a system back leaves the same way Back does: the take stays
 	}
 
@@ -779,7 +784,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 			return;
 		}
 
-		CountLine(Step ==RecordStep.Recorded ? UsageDetail.LineRecordAgain : UsageDetail.LineRecord); // the button and the R key both come here
+		CountLine(Step == RecordStep.Recorded ? UsageDetail.LineRecordAgain : UsageDetail.LineRecord); // the button and the R key both come here
 		_state = RecorderState.Starting;
 		ShowHeaderButtons(); // review 2 #1: Starting counts as recording, so Back and Done go at once, not at the next Render
 		try

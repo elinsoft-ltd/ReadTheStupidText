@@ -267,7 +267,7 @@ public sealed class RecordTitleEndingTests : IDisposable
     [InlineData("LineShown", "private void CountLineShown()")]
     [InlineData("LineStop", "private Task StopByButtonAsync()")]
     [InlineData("LineDone", "private Task LeaveByButtonAsync(bool toCaller)")]
-    [InlineData("LineBack", "private Task LeaveByButtonAsync(bool toCaller)", 2)] // the header's Back, and the swipe back of "Listen and change"
+    [InlineData("LineBack", "private Task LeaveByButtonAsync(bool toCaller)", 3)] // the header's Back, the swipe back of "Listen and change", and the edge swipe out of the page (OnDisappearing)
     [InlineData("LinePlayOld", "private Task PlayOldTakeAsync()")]
     [InlineData("LineKeepOld", "private Task KeepOldAsync()")]
     [InlineData("LineRecord", "private async Task StartRecordingAsync()")]
