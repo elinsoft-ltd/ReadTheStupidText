@@ -24,6 +24,8 @@ internal enum TestStoreMode
 	Status503,
 	/// <summary>Slice 648c: the list as in Ok, but every book carries ages, minutes, a blurb, an author and themes (<see cref="TestStore.RichOf"/>), so a flow sees the book page's info line, blurb and both book rows. The default list is unchanged.</summary>
 	Rich,
+	/// <summary>Slice 739 D5: the list as in Ok, but every book fetch drops at once and goes into the store client's real retry wait (2, 5, 10, 20 s, about 37 s in all, or until the phone is back online), so a flow can tap Cancel on the book page during the network wait. Audio is held by <c>force-pack-failure mode=stall</c> with this store in <c>ok</c>.</summary>
+	RetryWait,
 }
 
 #if DEBUG

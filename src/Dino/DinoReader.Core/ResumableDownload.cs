@@ -46,8 +46,11 @@ public static class ResumeWire
 /// Slice 739 B1: what one file's attempts did, so the end of the download reports ONE outcome: <see cref="ResumeOutcome.Resumed"/> when some attempt finished by continuing from disk,
 /// <see cref="ResumeOutcome.Restarted"/> when a part had to be thrown away (and no attempt resumed), <see cref="ResumeOutcome.GaveUp"/> when the retries ran out. A clean download reports nothing.
 /// </summary>
-public sealed class ResumeTally(Action<ResumeOutcome>? report = null)
+public sealed class ResumeTally(Action<ResumeOutcome>? report = null, DownloadRunState? run = null)
 {
+    /// <summary>Slice 739 D4: the run this file belongs to, told when its retry wait starts and ends (the book's only; an audio pack's tally has none).</summary>
+    internal DownloadRunState? Run { get; } = run;
+
     public bool Resumed { get; private set; }
 
     public bool Restarted { get; private set; }
@@ -340,7 +343,15 @@ public static class ResumeRetry
                 wait = next;
             }
 
-            await WaitAsync(wait, delay, backOnline, cancel); // no UI state of its own: the row keeps its normal downloading look and Cancel ends this wait at once
+            tally.Run?.SetNetworkWait(true); // Slice 739 D4: only so a Cancel pressed now is counted as a network wait
+            try
+            {
+                await WaitAsync(wait, delay, backOnline, cancel); // no UI state of its own: the row keeps its normal downloading look and Cancel ends this wait at once
+            }
+            finally
+            {
+                tally.Run?.SetNetworkWait(false);
+            }
         }
     }
 

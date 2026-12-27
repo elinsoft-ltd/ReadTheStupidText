@@ -395,6 +395,26 @@ test("Dino takes the store_download_resume count about no book, with a closed fi
   assert.equal(parseEvent({ ...noBook, detail: "book:resumed", book: BOOK, source: "shelf" }), null);
 });
 
+test("Dino takes the three Cancel counts about a store book, with closed details (Slice 739 part D)", () => {
+  const shelf = (name, detail) => ({ ...shelfEvent, name, detail });
+  assert.notEqual(parseEvent(shelf("download_cancel_shown", "")), null);
+  assert.equal(parseEvent(shelf("download_cancel_shown", "book")), null);
+  for (const stage of ["purchase_wait", "network_wait", "book", "audio"]) {
+    assert.notEqual(parseEvent(shelf("download_cancel_tapped", stage)), null, stage);
+  }
+  for (const outcome of ["done", "failed", "cancelled", "audio_cancelled"]) {
+    assert.notEqual(parseEvent(shelf("store_download_ended", outcome)), null, outcome);
+  }
+  for (const detail of ["", "done", "network", "book:done", "Book"]) {
+    assert.equal(parseEvent(shelf("download_cancel_tapped", detail)), null, detail);
+  }
+  for (const detail of ["", "book", "cancel", "audio_cancelled:x"]) {
+    assert.equal(parseEvent(shelf("store_download_ended", detail)), null, detail);
+  }
+  assert.equal(parseEvent({ ...shelf("download_cancel_tapped", "book"), book: "none", source: "none", language: "und" }), null);
+  assert.equal(parseEvent({ ...shelf("store_download_ended", "done"), book: "own", source: "own" }), null);
+});
+
 test("Dino takes the notify_ask count about no book, with a closed where:answer detail (Slice 692)", () => {
   const noBook = { ...shelfEvent, book: "none", source: "none", language: "en", name: "notify_ask" };
   for (const detail of ["onboarding:yes_allowed", "onboarding:yes_blocked", "onboarding:not_now", "unlock:yes_allowed", "unlock:yes_blocked", "unlock:not_now"]) {

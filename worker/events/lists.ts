@@ -43,6 +43,9 @@ export const STORE_DOWNLOAD_STAGES = ["purchase_check", "book_fetch", "book_impo
 // Slice 739 B6: `store_download_resume`, "<file>:<outcome>": how a store download that was cut ended (the app's ResumeWire names; a test keeps the lists the same).
 export const STORE_DOWNLOAD_RESUME_FILES = ["book", "audio"] as const;
 export const STORE_DOWNLOAD_RESUME_OUTCOMES = ["resumed", "restarted", "gave_up"] as const;
+// Slice 739 D4: `download_cancel_tapped` detail (where Cancel was pressed) and `store_download_ended` detail (how a store-page run ended); the app's DownloadCancelWire names, a test keeps the lists the same.
+export const DOWNLOAD_CANCEL_STAGES = ["purchase_wait", "network_wait", "book", "audio"] as const;
+export const DOWNLOAD_ENDED_OUTCOMES = ["done", "failed", "cancelled", "audio_cancelled"] as const;
 export const RTST_DURATION_BUCKETS = ["<0.5", "0.5-1", "1-2", "2-5", "5-10", "10-20", ">20"] as const;
 // The first-run intro (Slice 155; Slice 173 added the story languages step; Slice 228 the two places and the read step): six steps, each tried or skipped; it starts from the first run or a replay and ends finished or skipped all.
 // Slice 362: the new first run's steps (language, story_languages, listen, voice, and Slice 629's notifications) count as intro steps too; corner and books (Slice 701) are retired, but apps released before still send them.

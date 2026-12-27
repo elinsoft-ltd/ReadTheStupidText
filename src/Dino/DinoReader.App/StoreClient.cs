@@ -232,7 +232,8 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	private static readonly TimeSpan StallTimeout = StoreDownloadRun.StallTimeout; // Slice 577: the rule lives in Core
 
 	// One client for the process; a redirect is never followed (a 3xx fails the call), so the app only ever talks to BaseAddress. Infinite timeout because every call sets its own (a download can legitimately take minutes).
-	private readonly Dictionary<string, Task<DownloadOutcome>> _inFlight = [];
+	private readonly DownloadRuns _runs = new(); // Slice 739 D2: the runs in flight, each with its own cancel source
+	private readonly System.Collections.Concurrent.ConcurrentDictionary<string, DownloadRunState> _runStates = new(StringComparer.OrdinalIgnoreCase); // Slice 739 D4: where each run is, for its Cancel count
 
 	private static readonly HttpClient Http = new(new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false }) { Timeout = Timeout.InfiniteTimeSpan };
 
@@ -556,42 +557,32 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	/// </summary>
 	public async Task<DownloadOutcome> DownloadAsync(StoreItem item, IProgress<double> progress, CancellationToken cancel, IProgress<bool>? waitingForStore = null, IReadOnlyList<string>? packLanguages = null, FirstFetch? first = null, bool userStarted = false)
 	{
-		Task<DownloadOutcome> task;
-		lock (_inFlight)
+		if (userStarted)
 		{
-			if (_inFlight.TryGetValue(item.Id, out task!) && task.IsCompleted)
-			{
-				_inFlight.Remove(item.Id);
-			}
-
-			if (!_inFlight.TryGetValue(item.Id, out task!))
-			{
-				task = Task.Run(() => RunDownloadHeldAsync(item, progress, cancel, waitingForStore, packLanguages, first, userStarted)); // Slice 739 A4: reading, writing, importing and unpacking run on the thread pool; only the posted progress and the result return to the caller's thread
-				_inFlight[item.Id] = task;
-			}
+			_runs.ForgetUserCancel(item.Id); // a person starting the book again ends the "cancelled" note the background queue reads
 		}
 
-		try
+		// Slice 739 A4: reading, writing, importing and unpacking run on the thread pool; only the posted progress and the result return to the caller's thread.
+		// Slice 739 D2: the run has its own cancel source (linked to this caller's token when this call starts it); a joiner's token never stops a run another caller started, only CancelRun does.
+		Task<DownloadOutcome> task = await _runs.JoinOrStartAsync(item.Id, cancel, token => RunDownloadHeldAsync(item, progress, token, waitingForStore, packLanguages, first, userStarted));
+		DownloadOutcome outcome = await task;
+		if (outcome == DownloadOutcome.Done)
 		{
-			DownloadOutcome outcome = await task;
-			if (outcome == DownloadOutcome.Done)
-			{
-				LibraryChanged?.Invoke(this, EventArgs.Empty);
-			}
+			LibraryChanged?.Invoke(this, EventArgs.Empty);
+		}
 
-			return outcome;
-		}
-		finally
-		{
-			lock (_inFlight)
-			{
-				if (_inFlight.TryGetValue(item.Id, out Task<DownloadOutcome>? current) && current == task)
-				{
-					_inFlight.Remove(item.Id);
-				}
-			}
-		}
+		return outcome;
 	}
+
+	/// <summary>Slice 739 D2: the grown-up's Cancel on the book page: stops the run in flight for <paramref name="bookId"/> even when the page only joined it (the first-books queue started it). A no-op when none runs.</summary>
+	public bool CancelRun(string bookId) => _runs.Cancel(bookId);
+
+	/// <summary>Slice 739 D2: true when the user cancelled this book's download this launch and has not asked for it again, so the background queue does not fetch it by itself.</summary>
+	public bool WasCancelledByUser(string bookId) => _runs.WasCancelledByUser(bookId);
+
+	/// <summary>Slice 739 D4: the stage a Cancel pressed now on <paramref name="bookId"/> belongs to; the book while no run is known.</summary>
+	public DownloadCancelStage CancelStageOf(string bookId, bool waitingForPurchase) =>
+		_runStates.TryGetValue(bookId, out DownloadRunState? state) ? state.StageNow(waitingForPurchase) : waitingForPurchase ? DownloadCancelStage.PurchaseWait : DownloadCancelStage.Book;
 
 	// Slice 357: what the server answered the last time a user-started download of this book failed (cleared when the next one starts); the store page reads it to say why.
 	private readonly System.Collections.Concurrent.ConcurrentDictionary<string, HttpError> _downloadErrors = new(StringComparer.OrdinalIgnoreCase);
@@ -624,7 +615,9 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	private async Task<DownloadOutcome> RunDownloadAsync(StoreItem item, IProgress<double> progress, CancellationToken cancel, IProgress<bool>? waitingForStore, IReadOnlyList<string>? packLanguages, FirstFetch? first, bool userStarted)
 	{
 		Action<StoreDownloadStage, TimeSpan> stageSink = StoreDownloadStages.SinkFor(userStarted, LogStage, CountOnly);
-		_resumeContexts[item.Id] = new ResumeContext(new ResumeTally(userStarted ? resumeOutcome => usage?.RecordStoreDownloadResume(ResumeFile.Book, resumeOutcome) : null));
+		var runState = new DownloadRunState(); // Slice 739 D4: where this run is, for the page's Cancel count
+		_runStates[item.Id] = runState;
+		_resumeContexts[item.Id] = new ResumeContext(new ResumeTally(userStarted ? resumeOutcome => usage?.RecordStoreDownloadResume(ResumeFile.Book, resumeOutcome) : null, runState));
 		bool keepParts = false; // Slice 739 B4: only a drop, a stall or a killed app keeps the part; the grown-up's Cancel, a bad package and a finished download delete it
 		_downloadErrors.TryRemove(item.Id, out _);
 		_switchedToQuick.TryRemove(item.Id, out _); // review #6: a retry on a faster link is its own download, counted as what it is
@@ -652,7 +645,8 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 				RecordPictureSize(item.Id, item.Version, size);
 				first?.Landed(size);
 			},
-			InstallPacks = () => InstallPacksAsync(item, wanted, summed!, cancel, userStarted ? CountOnly : null, userStarted ? resumeOutcome => usage?.RecordStoreDownloadResume(ResumeFile.Audio, resumeOutcome) : null), // audio is optional: it never fails or rolls back the book
+			InstallPacks = () => InstallPacksCountingCancelAsync(item, wanted, summed!, cancel, runState, userStarted), // audio is optional: it never fails or rolls back the book
+			OnAudioCancelled = runState.MarkAudioCancelled,
 			IsExpectedFailure = ex => IsNetworkFailure(ex) || ex is StoreStorageException or StoryPackageException or InvalidDataException or InvalidOperationException or UnauthorizedAccessException,
 			LogFailure = ex => Debug.WriteLine($"Dino Reader could not get the story {item.Id}: {ex}"),
 			ReportFailure = ex => ReportFallback(ex, StoreCallSite.BookFile, asked),
@@ -664,18 +658,25 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		};
 
 		long started = StoreDownloadStages.Start();
+		DownloadOutcome ended = DownloadOutcome.Failed; // an exception nobody expected counts as failed
 		try
 		{
-			DownloadOutcome outcome = await StoreDownloadRun.RunAsync(steps, cancel);
-			if (outcome == DownloadOutcome.Done)
+			ended = await StoreDownloadRun.RunAsync(steps, cancel);
+			if (ended == DownloadOutcome.Done)
 			{
 				StoreTimeLog.Total(started); // Slice 739 A1: log-only, tap to finished book including its packs
 			}
 
-			return outcome;
+			return ended;
 		}
 		finally
 		{
+			if (userStarted)
+			{
+				usage?.RecordStoreDownloadEnded(item.Id, item.Language, runState.EndedAs(ended)); // Slice 739 D4: once per run the store page started, never one it only joined
+			}
+
+			_runStates.TryRemove(item.Id, out _);
 			_resumeContexts.TryRemove(item.Id, out _);
 			if (!keepParts)
 			{
@@ -685,6 +686,17 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 			{
 				DeleteSidecarlessParts(item.Id); // Slice 739b review 2: a whole fetch whose import failed leaves a part nothing could continue
 			}
+		}
+	}
+
+	// Slice 739 D4: the audio step: marks the run as in its audio, and a cancel that stopped any pack (a pack's Cancelled result does not throw) marks the run's audio as cancelled.
+	private async Task InstallPacksCountingCancelAsync(StoreItem item, IReadOnlyList<(string Language, AudioPackInfo Pack)> wanted, SummedProgress summed, CancellationToken cancel, DownloadRunState runState, bool userStarted)
+	{
+		runState.BeginAudio();
+		await InstallPacksAsync(item, wanted, summed, cancel, userStarted ? CountOnly : null, userStarted ? resumeOutcome => usage?.RecordStoreDownloadResume(ResumeFile.Audio, resumeOutcome) : null);
+		if (wanted.Count > 0 && cancel.IsCancellationRequested)
+		{
+			runState.MarkAudioCancelled();
 		}
 	}
 
@@ -725,13 +737,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	/// <summary>Slice 739b review 2: at app start, sweeps the book download folder (parts over 7 days, of old versions, with no usable sidecar, of the old naming); never a book whose download runs.</summary>
 	public void SweepDownloadParts()
 	{
-		PartFiles.SweepBookFolder(Path.Combine(FileSystem.CacheDirectory, DownloadFolder), id => ListedItem(id)?.Version, id =>
-		{
-			lock (_inFlight)
-			{
-				return _inFlight.ContainsKey(id);
-			}
-		}, DateTime.UtcNow);
+		PartFiles.SweepBookFolder(Path.Combine(FileSystem.CacheDirectory, DownloadFolder), id => ListedItem(id)?.Version, _runs.IsRunning, DateTime.UtcNow);
 	}
 
 	/// <summary>
@@ -1027,12 +1033,9 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	/// <summary>Slice 459, changed by Slice 739 B4: after a kill, a leftover <c>.part</c> of <paramref name="bookId"/> that can be continued is kept; parts of an old version or of the old naming, and parts older than 7 days, are deleted. Nothing is touched while that book's download is in flight.</summary>
 	public void DeleteLeftoverParts(string bookId)
 	{
-		lock (_inFlight)
+		if (_runs.IsRunning(bookId))
 		{
-			if (_inFlight.ContainsKey(bookId))
-			{
-				return;
-			}
+			return;
 		}
 
 		string folder = Path.Combine(FileSystem.CacheDirectory, DownloadFolder);
@@ -1129,12 +1132,24 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		}
 	}
 
+#if DINO_TEST_BOOKS
+	// Slice 739 D5 (Debug only): every attempt drops, so the run sits in ResumeRetry's own waits, and then fails like a connection that never came back.
+	private static Task HoldInRetryWaitAsync(ResumeContext resume, CancellationToken cancel) =>
+		ResumeRetry.RunAsync(() => Task.FromException(new HttpRequestException("The test store dropped the connection.")), ex => ResumeRetry.IsDrop(ex, cancel.IsCancellationRequested), Task.Delay, BackOnline.WaitAsync, resume.Tally, cancel);
+#endif
+
 	private static async Task FetchPackageAsync(
 		string url, string part, IProgress<double> progress, CancellationToken cancel, Action<long, long?>? bytes = null, long cap = 0, bool refusalCodes = false, ResumeContext? resume = null)
 	{
 #if DINO_TEST_BOOKS
 		if (Testing.TestStore.Serves(url))
 		{
+			if (Testing.TestStore.Mode == Testing.TestStoreMode.RetryWait && resume is not null)
+			{
+				await HoldInRetryWaitAsync(resume, cancel); // Slice 739 D5: the real retry wait, so a flow can cancel in it
+				return;
+			}
+
 			await Testing.TestStore.CopyAsync(url, part, bytes, cancel); // Slice 261: a test book from the Debug assets, never a network call
 			return;
 		}
