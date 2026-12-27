@@ -20,16 +20,20 @@ public sealed class PreviewLanguageSwitch : Border
 
 	private readonly List<(string Language, Border Segment, Label Name)> _segments = [];
 
-	public PreviewLanguageSwitch(IReadOnlyList<string> languages, Func<string, Task> picked)
+	/// <summary>Whether this switch is the two-pane preview's (Slice 698 C4, board duo_Preview_*): a solid #ECE7FF pill (padding 4, radius 24) under the title, segments 40 high with a 28 flag and 15/600 text, left aligned.</summary>
+	public bool Duo { get; }
+
+	public PreviewLanguageSwitch(IReadOnlyList<string> languages, Func<string, Task> picked, bool duo = false)
 	{
+		Duo = duo;
 		AutomationId = "ReadingPreviewLanguage";
-		Padding = PillPadding;
-		BackgroundColor = Colors.White.WithAlpha(PillAlpha);
+		Padding = duo ? StoreLayout.DuoPreviewSwitchPad : PillPadding;
+		BackgroundColor = duo ? DuoFill : Colors.White.WithAlpha(PillAlpha);
 		StrokeThickness = 0;
-		StrokeShape = new RoundRectangle { CornerRadius = PillRadius };
-		HorizontalOptions = LayoutOptions.End;
+		StrokeShape = new RoundRectangle { CornerRadius = duo ? DuoPillRadius : PillRadius };
+		HorizontalOptions = duo ? LayoutOptions.Start : LayoutOptions.End;
 		VerticalOptions = LayoutOptions.Start;
-		var row = new HorizontalStackLayout { Spacing = 0 };
+		var row = new HorizontalStackLayout { Spacing = duo ? 2 : 0 };
 		foreach (string language in languages)
 		{
 			row.Children.Add(Segment(language, picked));
@@ -38,23 +42,27 @@ public sealed class PreviewLanguageSwitch : Border
 		Content = row;
 	}
 
+	private static readonly Color DuoFill = Color.FromArgb("#ECE7FF");
+	private const double DuoPillRadius = 24;
+
 	private Border Segment(string language, Func<string, Task> picked)
 	{
 		string name = LanguageNames.NativeName(language);
-		var label = new Label { Text = name, FontSize = NameSize, FontAttributes = FontAttributes.Bold, FontFamily = DinoFonts.ForText(name, DinoFonts.Ui), VerticalOptions = LayoutOptions.Center };
+		double nameSize = Duo ? StoreLayout.DuoPreviewSwitchText : NameSize;
+		var label = new Label { Text = name, FontSize = nameSize, FontAttributes = FontAttributes.Bold, FontFamily = DinoFonts.ForText(name, DinoFonts.Ui), VerticalOptions = LayoutOptions.Center };
 		DinoFonts.ApplyBold(label);
 		var segment = new Border
 		{
-			HeightRequest = SegmentHeight,
-			Padding = new Thickness(6, 0, 12, 0),
+			HeightRequest = Duo ? StoreLayout.DuoPreviewSwitchSegment : SegmentHeight,
+			Padding = Duo ? new Thickness(6, 0, 14, 0) : new Thickness(6, 0, 12, 0),
 			StrokeThickness = 0,
-			StrokeShape = new RoundRectangle { CornerRadius = SegmentRadius },
+			StrokeShape = new RoundRectangle { CornerRadius = Duo ? StoreLayout.DuoPreviewSwitchSegment / 2 : SegmentRadius },
 			AutomationId = $"ReadingPreviewLanguage_{language}",
 			Content = new HorizontalStackLayout
 			{
 				Spacing = 6,
 				VerticalOptions = LayoutOptions.Center,
-				Children = { new FlagRing(language, FlagSize, 1.5, Colors.Transparent), label },
+				Children = { new FlagRing(language, Duo ? StoreLayout.DuoPreviewSwitchFlag : FlagSize, 1.5, Colors.Transparent), label },
 			},
 		};
 		SemanticProperties.SetDescription(segment, name);

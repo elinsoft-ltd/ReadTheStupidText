@@ -650,7 +650,7 @@ public sealed class OpenBookWords : Grid
 	private double _wordSize = FoldLayout.OpenBookWordsSize;
 
 	/// <summary>
-	/// Slice 648 F3 (board DuoPreview): in the free preview on two panes the words stand in a white panel (radius 18, padding 18, 16 from the sides, 8 from the header), left aligned at 21 with line height 1.55, scrolling with the sentence being read.
+	/// Slice 698 C4 (boards duo_Preview_fa and duo_Preview_en): in the free preview on two panes the words stand with no card behind them, at 22 with line height 1.9 (right-to-left text, right aligned) or 1.55, scrolling with the sentence being read.
 	/// Off, they are the open book's own centred words at 24.
 	/// </summary>
 	public void SetPreviewPanel(bool on)
@@ -663,13 +663,13 @@ public sealed class OpenBookWords : Grid
 		_previewPanel = on;
 		_pitchGeneration++; // a read chain started before this change exits
 		_wordSize = on ? StoreLayout.DuoPreviewWords : FoldLayout.OpenBookWordsSize;
-		_panel.StrokeShape = new RoundRectangle { CornerRadius = on ? StoreLayout.DuoPreviewPanelRadius : 0 };
-		_panel.Padding = on ? new Thickness(StoreLayout.DuoPreviewPanelPadding) : default;
-		_panel.Margin = on ? new Thickness(StoreLayout.DuoPreviewPanelSide, 8, StoreLayout.DuoPreviewPanelSide, 0) : default;
-		_panel.BackgroundColor = on ? _theme?.TextCard ?? Colors.White : Colors.Transparent;
+		_panel.StrokeShape = new RoundRectangle { CornerRadius = 0 };
+		_panel.Padding = default;
+		_panel.Margin = default;
+		_panel.BackgroundColor = Colors.Transparent; // C4: the words have no card behind them
 		_scroll.Padding = on ? default : new Thickness(FoldLayout.OpenBookPageInset, 0);
 		_label.FontSize = _wordSize;
-		_label.LineHeight = on ? StoreLayout.DuoPreviewLineHeight : FoldLayout.OpenBookLineSpacing;
+		_label.LineHeight = on ? DuoShopRules.PreviewLineHeight(_rightToLeft) : FoldLayout.OpenBookLineSpacing;
 		RestoreNativeSpacing(); // off: the open book's own spacing, set natively too
 		_label.HorizontalTextAlignment = on ? TextAlignment.Start : TextAlignment.Center;
 		_label.MinimumHeightRequest = LabelMinimumHeight(Height); // the panel's padding changed with no size change, so the label's floor is worked out again here
@@ -701,11 +701,6 @@ public sealed class OpenBookWords : Grid
 	public void SetTheme(ReadingTheme theme)
 	{
 		_theme = theme;
-		if (_previewPanel)
-		{
-			_panel.BackgroundColor = theme.TextCard; // the preview's words panel follows the day or night card
-		}
-
 		_label.TextColor = theme.Ink; // review 2 #9: recolour only; a rebuild would drop the tap recognizers and scroll to the top
 		ApplyMarks(); // colours every span
 	}
@@ -751,6 +746,7 @@ public sealed class OpenBookWords : Grid
 		_label.FontFamily = content.Font;
 		_label.TextColor = theme.Ink;
 		_label.FlowDirection = content.RightToLeft ? FlowDirection.RightToLeft : FlowDirection.MatchParent; // a text element only (Decision 100): the words, never the layout
+		SyncDirection(content.RightToLeft);
 		var text = new FormattedString();
 		for (int i = range.First; i <= range.Last && i < content.Sentences.Count; i++)
 		{
@@ -777,7 +773,7 @@ public sealed class OpenBookWords : Grid
 	// A short page sits centred in the row; a long one or a large font scale grows past it and scrolls.
 	private double LabelMinimumHeight(double height)
 	{
-		return Math.Max(0, height - (_previewPanel ? 8 + (2 * StoreLayout.DuoPreviewPanelPadding) : 0));
+		return Math.Max(0, height);
 	}
 
 	// Slice 648 F3 (D6): MAUI's LineHeight multiplies the font's own line height (Andika's is about 1.6 em), so 1.55 drew lines 52 dp apart. The board's lines are 21 x 1.55 = 32.55 apart: the font's own pitch is read once per font and size from
@@ -785,7 +781,25 @@ public sealed class OpenBookWords : Grid
 	// (a few tries, as PictureTextPages does), and nothing is read again for that font and size, so there is no loop.
 	private static readonly Dictionary<string, double> NaturalPitch = [];
 
-	private string PitchKey => $"{_label.FontFamily}:{_wordSize}";
+	private string PitchKey => $"{_label.FontFamily}:{_wordSize}:{(_rightToLeft ? "rtl" : "ltr")}";
+
+	private bool _rightToLeft; // the shown words' direction (set by Rebuild), which picks the preview's line height: 1.9 right-to-left, 1.55 left-to-right
+
+	// A new direction in the preview changes the line height (Farsi 1.9, English 1.55): the multiplier is worked out again for the new font and direction.
+	private void SyncDirection(bool rightToLeft)
+	{
+		if (rightToLeft == _rightToLeft)
+		{
+			return;
+		}
+
+		_rightToLeft = rightToLeft;
+		if (_previewPanel)
+		{
+			_pitchGeneration++;
+			_label.LineHeight = DuoShopRules.PreviewLineHeight(rightToLeft);
+		}
+	}
 
 	private void FitLinePitch()
 	{
@@ -805,7 +819,7 @@ public sealed class OpenBookWords : Grid
 
 	private void SetPitchMultiplier(double naturalPitch)
 	{
-		ApplyMultiplier(StoreLayout.DuoLineHeightFor(naturalPitch, 1));
+		ApplyMultiplier(StoreLayout.DuoLineHeightFor(naturalPitch, 1, _rightToLeft));
 	}
 
 	// Proven on the Fold8 emulator (log: "words pitch=50.29 ... fits=False" after Label.LineHeight went 1.55 to 1.003): a label holding FormattedText does not redraw when only Label.LineHeight changes, and a Span.LineHeight on top of the
@@ -906,7 +920,7 @@ public sealed class OpenBookWords : Grid
 				return;
 			}
 
-			bool fits = Math.Abs(drawn - StoreLayout.DuoPreviewLinePitch) <= 1;
+			bool fits = Math.Abs(drawn - StoreLayout.DuoPreviewPitchOf(_rightToLeft)) <= 1;
 			PitchLog($"words pitch={drawn:0.##} multiplier={_label.LineHeight:0.###} {(fits ? "fits=True" : "fits=False")}");
 		});
 	}

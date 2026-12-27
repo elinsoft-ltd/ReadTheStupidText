@@ -42,7 +42,7 @@ public partial class ReadingPage
 	// Slice 648 F3 (D6, D7): the free preview on an unfolded fold-out phone's two panes (the open book): picture left, header, words panel and controls right, the end choices replacing the right pane.
 	private bool PreviewDuo => _preview is not null && _book is not null && StoreLayout.PreviewIsTwoPane(_layoutSize.Width, _layoutSize.Height, FoldState.Screen);
 
-	private static readonly Thickness DuoHeaderPadding = new(8, 12, 14, 4);
+	private static readonly Thickness DuoHeaderPadding = new(StoreLayout.DuoPreviewPadX, 0, StoreLayout.DuoPreviewPadX, 4); // Slice 698 C4: the title and the chip on a 64 high row, sides 22
 
 	private bool PreviewSplitAt(double contentWidth, double contentHeight) =>
 		PreviewRailShown && ReadingLayoutRules.PreviewSplitFor(contentWidth, contentHeight, windows: true, PictureTextBook.IsPictureTextBook(_shownPages));
@@ -265,6 +265,7 @@ public partial class ReadingPage
 		bool noTitle = FloatingHeader;
 		Header.Padding = PreviewSplit ? PreviewHeaderPadding : duo ? DuoHeaderPadding : DefaultHeaderPadding;
 		HeaderControls.IsVisible = !split;
+		PlaceDuoClose(duo);
 		PlacePreviewTrailing(split);
 		PlacePreviewLanguage(split);
 
@@ -279,7 +280,7 @@ public partial class ReadingPage
 		TitleLabel.VerticalOptions = compact ? LayoutOptions.Center : LayoutOptions.Fill;
 		// The title shares row 0 when compact (and is gone when floating), so the second row and the gap before it must not take any height.
 		bool lineShown = PlaylistMode is not null; // Slice 598: the playlist line takes row 1 over the title and stays in the picture-only view (mock Between)
-		Header.RowDefinitions[1].Height = lineShown ? GridLength.Auto : new GridLength(0);
+		Header.RowDefinitions[1].Height = lineShown || DuoSwitchRow ? GridLength.Auto : new GridLength(0);
 		Header.RowDefinitions[2].Height = compact || noTitle ? new GridLength(0) : GridLength.Auto;
 		Header.RowSpacing = compact || noTitle ? 0 : FullHeaderRowSpacing;
 		PlaylistLine.IsVisible = lineShown;
@@ -288,6 +289,40 @@ public partial class ReadingPage
 		Header.Margin = HeaderMargin();
 		ApplyHeading();
 		ApplyBackChip();
+	}
+
+	// Slice 698 C4 (boards duo_Preview_*): the close button is a 44 round white button on the picture at (12, 12) in the left pane, not the header's first column; leaving the two panes puts it back first in the header.
+	private void PlaceDuoClose(bool duo)
+	{
+		if (duo)
+		{
+			if (BackButton.Parent != Root)
+			{
+				(BackButton.Parent as Layout)?.Children.Remove(BackButton);
+				Root.Children.Add(BackButton);
+			}
+
+			Grid.SetRow(BackButton, 0);
+			Grid.SetRowSpan(BackButton, Math.Max(1, Root.RowDefinitions.Count));
+			Grid.SetColumn(BackButton, 0);
+			Grid.SetColumnSpan(BackButton, 1);
+			BackButton.HorizontalOptions = LayoutOptions.Start;
+			BackButton.VerticalOptions = LayoutOptions.Start;
+			BackButton.Margin = new Thickness(StoreLayout.DuoPreviewCloseInset, StoreLayout.DuoPreviewCloseInset, 0, 0);
+			BackButton.ZIndex = 60;
+		}
+		else if (BackButton.Parent == Root)
+		{
+			Root.Children.Remove(BackButton);
+			Header.Children.Insert(0, BackButton);
+			Grid.SetRow(BackButton, 0);
+			Grid.SetRowSpan(BackButton, 1);
+			Grid.SetColumn(BackButton, 0);
+			BackButton.HorizontalOptions = LayoutOptions.Fill;
+			BackButton.VerticalOptions = LayoutOptions.Fill;
+			BackButton.Margin = default;
+			BackButton.ZIndex = 0;
+		}
 	}
 
 	private const double PreviewTrailingSpacing = 8; // the same gap as HeaderControls
@@ -333,9 +368,10 @@ public partial class ReadingPage
 			return;
 		}
 
-		PreviewSwitchKind kind = split ? PreviewSwitchKind.None : LanguagePick.PreviewSwitchOf(_readable.Count);
-		ShowPreviewTwoWay(kind == PreviewSwitchKind.TwoWay);
-		_languageOnPicture = kind == PreviewSwitchKind.Menu;
+		bool duo = PreviewDuo; // Slice 698 C4: the two-pane preview draws its switch under the title in the right pane; with three or more languages the flag button stays in the header row
+		PreviewSwitchKind kind = split && !duo ? PreviewSwitchKind.None : LanguagePick.PreviewSwitchOf(_readable.Count);
+		ShowPreviewTwoWay(kind == PreviewSwitchKind.TwoWay, duo);
+		_languageOnPicture = kind == PreviewSwitchKind.Menu && !split;
 		if (_languageOnPicture)
 		{
 			MoveInto(SurfaceHost, _languageButton, SurfaceHost.Children.Count);
@@ -354,12 +390,31 @@ public partial class ReadingPage
 		ApplyLanguageChrome();
 	}
 
-	private void ShowPreviewTwoWay(bool show)
+	private void ShowPreviewTwoWay(bool show, bool duo)
 	{
+		if (_previewTwoWay is { } old && old.Duo != duo)
+		{
+			(old.Parent as Layout)?.Children.Remove(old); // a fold or unfold: the switch is drawn again in the other shape
+			_previewTwoWay = null;
+		}
+
 		if (show && _previewTwoWay is null)
 		{
-			_previewTwoWay = new PreviewLanguageSwitch(_readable, OnPreviewSwitchPickedAsync) { Margin = new Thickness(0, PreviewSwitchInset, PreviewSwitchInset, 0), ZIndex = 3 };
-			SurfaceHost.Children.Add(_previewTwoWay);
+			_previewTwoWay = new PreviewLanguageSwitch(_readable, OnPreviewSwitchPickedAsync, duo);
+			if (duo)
+			{
+				Grid.SetRow(_previewTwoWay, 1);
+				Grid.SetColumn(_previewTwoWay, 1);
+				Grid.SetColumnSpan(_previewTwoWay, 2);
+				_previewTwoWay.Margin = new Thickness(0, 0, 0, 8);
+				Header.Children.Add(_previewTwoWay);
+			}
+			else
+			{
+				_previewTwoWay.Margin = new Thickness(0, PreviewSwitchInset, PreviewSwitchInset, 0);
+				_previewTwoWay.ZIndex = 3;
+				SurfaceHost.Children.Add(_previewTwoWay);
+			}
 		}
 
 		if (_previewTwoWay is not null)
@@ -367,7 +422,12 @@ public partial class ReadingPage
 			_previewTwoWay.IsVisible = show;
 			_previewTwoWay.Select(_session.ReadingLanguage);
 		}
+
+		DuoSwitchRow = show && duo;
 	}
+
+	/// <summary>True while the two-pane preview's drawn switch takes the header's second row (under the title).</summary>
+	private bool DuoSwitchRow { get; set; }
 
 	private void RestorePreviewTrailing()
 	{
@@ -447,7 +507,7 @@ public partial class ReadingPage
 	private void ApplyBackChip()
 	{
 		Modes.OnPicture = FloatingHeader;
-		BackButton.BackgroundColor = FloatingHeader ? _theme.TextCard.WithAlpha(ChipAlpha) : Colors.Transparent;
+		BackButton.BackgroundColor = PreviewDuo ? Colors.White.WithAlpha(0.94f) : FloatingHeader ? _theme.TextCard.WithAlpha(ChipAlpha) : Colors.Transparent;
 		BackButton.StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = BackChipSize / 2 };
 		BackButton.Shadow = FloatingHeader ? new Shadow { Brush = Brush.Black, Opacity = 0.18f, Radius = 6, Offset = new Point(0, 2) } : null!;
 		ApplyLanguageChrome();
