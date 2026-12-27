@@ -522,6 +522,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 749 | Dino Sonos: Sonos calls a method the service does not support | built in part, closed 2026-12-26 (PR #2632, merged 64f0052d7): a `sonos_fault` row can name any of the 29 Sonos actions; NOT live yet (Workers Builds skipped the merge); finding the action Sonos calls and answering it moved to a Watch line | #2632 | | [749](../slices/749-dino-sonos-calls-an-unsupported-method.md) |
 | 745 | Dino: animal sounds play on Windows | built, merged #2635 (a99a1b21d, 2026-12-26); NOT live: it ships with the next batched release; open checks in unverified.md | #2635 | | [745](../slices/745-dino-animal-sounds-play-on-windows.md) |
 | 748 | Dino: an iOS simulator run survives a simulator that dies mid-batch | built, merged #2631 (7a1d3742e, 2026-12-26); CI only, nothing to release | #2631 | | [748](../slices/748-dino-ios-sim-run-survives-a-dead-simulator.md) |
+| 751 | Dino: books by different authors grouped as one author in the shop | built, merged #2642 (f1dba28e8, 2026-12-27); not live when indexed 2026-12-27 (release run 52043158213 not finished); open checks in unverified.md | #2642 | | [751](../slices/751-dino-books-grouped-under-the-wrong-author.md) |
 
 ## Shared
 

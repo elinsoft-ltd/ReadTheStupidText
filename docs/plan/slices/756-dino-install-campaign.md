@@ -1,7 +1,7 @@
 ### Slice 756 — Dino: usage counts say which campaign an install came from
 **Product:** Dino
 
-*Planned.*
+*Planned: part A merged as PR #2637 (4743dc6a3, 2026-12-27); part B (iOS) not built.*
 
 **Untried:** the Play Install Referrer library in this app, and the exact text it returns for our own campaign link, a Google ad, a Facebook ad and an install with no campaign; for iOS, Apple's AdServices token in a children's app
 
@@ -55,6 +55,8 @@ Decided by this planning session, from the owner's request and standing rules:
 - Skipped #6 (`reviews/s756a-high.md`): "With telemetry on and `sampleRate` 0, every launch counts as" - small, not fixed in this PR
 - Skipped #7 (`reviews/s756a-high.md`): "The `purchases` column leaves out trials that later become paid." - small, not fixed in this PR
 - Skipped #8 (`reviews/s756a-high.md`): "Existing installs count as" - small, not fixed in this PR
+
+These five are also in `docs/plan/small-findings.md`.
 
 **B. iOS: installs from Apple Ads**
 **Touches, part B:** `src/Dino/DinoReader.App/Platforms/iOS/AppleAdsSource.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/UsageLaunch.cs` (under 20 lines), `worker/apple-ads-source.ts` (new) (over 20 lines), `worker/apple-ads-source.test.mjs` (new) (over 20 lines), `worker/index.ts` (under 20 lines), `site/dino/privacy.html` (under 20 lines)

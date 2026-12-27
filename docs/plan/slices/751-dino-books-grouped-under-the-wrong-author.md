@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-27, PR #2642.*
+*Built 2026-12-27, merged as PR #2642 (f1dba28e8).*
 
 *Plan cleanup 2026-12-26, verdict keep open. Read from the live `https://dinoreader.sirous.uk/api/stories` (23 books): the author text of Ali Cogia and the Jar of Olives is "Traditional", a placeholder and not a writer's name, and **ten** books carry it, so its row lists nine others, not four: The Fisherman and the Jinni, Ali Baba and the Forty Thieves, The Gingerbread Man, The Three Little Pigs, Goldilocks and the Three Bears, Jack and the Beanstalk, Little Red Riding Hood, The Little Red Hen, The Three Billy Goats Gruff. The other shared names are Ashkan Sirous (6 books), Aesop (3) and Brothers Grimm (2); no listed book has a separate `authors` list. So the cause is not a reteller's name, as "What is wrong" guessed: it is the shared word "Traditional". Where "five books" and "four others" stand below, read these ten and nine.*
 
@@ -53,16 +53,13 @@ On a phone with the live store list, the Ali Koja book page shows no "From the s
 
 One medium review of 355b24a38: 0 important findings, so no second review.
 
-*From review:* nothing applied; the four small findings are listed below, not fixed.
+*From review:* nothing applied; the four small findings are listed, not fixed (see below).
 
 review read: `D:/ReadTheStupidText-worktrees/reviews/s751-medium.md` findings 4/4 "no other reteller name is"
 
 #### Small review findings (not fixed)
 
-- src/Dino/DinoReader.Core/BookPagePlan.cs:203 only a retelling credit beside "Traditional" is ignored; other reteller names would still group (no shipped book reaches it) (reviews/s751-medium.md #1)
-- src/Dino/DinoReader.Core/BookPagePlan.cs:203 a real writer named beside the marker is dropped too (by design) (reviews/s751-medium.md #2)
-- src/Dino/DinoReader.Core/StoreCatalog.cs:27 `AuthorNames` returns `Authors` untrimmed (from before this change) (reviews/s751-medium.md #3)
-- tests/Dino/DinoReader.Tests/BookPagePlanTests.cs:313 no test for the marker as second name or in other letter case inside `Authors` (reviews/s751-medium.md #4)
+- 4 lines, moved to docs/plan/small-findings.md
 
 ### Not yet verified
 
