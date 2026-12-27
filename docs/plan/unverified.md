@@ -38,6 +38,17 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 739: Dino: book downloads are not held back by the store page, and carry on after a dropped connection (parts C and D) ([slice](slices/739-dino-faster-book-downloads-that-resume.md))
+- [session] C2 on Windows: a live book with its audio side by side was not seen (it compiled, and one test-store download was done).
+- [session] C2 with a paid book: the server's real 403 right after a purchase was not exercised; no audio request should arrive before the book's own 200.
+- [session] C2 on iOS: an audio pack starting during a live book's download was not timed there (the three simulator flows use the pretend store).
+- [phone] Part D: the VoiceOver reading order on iPhone.
+- [phone] Part D: "starts again from 0%" was not seen on screen, on any platform.
+- [cloud] Part D: the part file after a Cancel on iOS.
+- [session] Part D on Windows: Cancel during the audio and during the purchase wait (their hooks are Debug only).
+- [session] Part D on Windows: the network-wait stage (a Release build logs no usage lines, so no trace proves it).
+- [phone] Part D on Android: the network wait was proven with the hook, not with a real connection turned off.
+
 ### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part I) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
 - [phone] Android and iOS, Store: buy a book and press Buy again while the first sheet is up; the first call ends as unanswered and its late answer still settles it. The emulator flows use the pretend store, so the real Play sheet and Apple's are unseen.
 - [session] The iOS build of this change: the pull request skipped it, so the release run after the merge is the first to compile it.
