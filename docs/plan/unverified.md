@@ -54,6 +54,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Part D on Windows: the network-wait stage (a Release build logs no usage lines, so no trace proves it).
 - [phone] Part D on Android: the network wait was proven with the hook, not with a real connection turned off.
 
+### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part M) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
+- [cloud] iPhone simulator: the edited flows (`open-store-book`, `locks-by-itself`, `ios-notify-ask-unlock`, `lock-store`) have no green run yet. Run 52172669268 attempt 2 (feat/s750m@fb816d37b) failed all three flows run, none at a line this part changed the behaviour of; the same three were queued on `main` for comparison as #98 to #100 (`node tools/dino/ios-queue/queue.mjs status`). Closes when `lock-store` and `ios-notify-ask-unlock` pass; a failure that comes back on `main` needs its cause found in the flow.
+- [phone] Android emulator: `lock-store.yaml` was stopped at the 10-minute limit on 2026-12-27 with no failing step seen; its last loop and its log markers were not checked, so it is not a pass.
+
 ### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part I) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
 - [phone] Android and iOS, Store: buy a book and press Buy again while the first sheet is up; the first call ends as unanswered and its late answer still settles it. The emulator flows use the pretend store, so the real Play sheet and Apple's are unseen.
 - [session] Windows, Record screen: the title step once saved shows "Record again · R" in the caption and R records again.
