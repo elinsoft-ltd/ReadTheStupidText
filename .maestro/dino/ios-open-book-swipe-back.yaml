@@ -58,21 +58,24 @@ onFlowComplete:
       text: '.*met a Horse.*'
     timeout: 120000
 - setOrientation: PORTRAIT
-# The open book: forced on after the book is open.
-- runFlow:
-    file: helpers/fold-state.yaml
-    env:
-      MODE: duo-inner
-- extendedWaitUntil:
-    label: "the fold-state link was confirmed"
-    notVisible: ".*Open in.*"
-    timeout: 10000
-# Only the open book draws no text card (its words are OpenBookWords, without this id), so the text below can only come from the right page.
-- extendedWaitUntil:
-    label: "open book: the single page text card is gone"
-    notVisible:
-      id: StoryText
-    timeout: 30000
+# The open book: forced on after the book is open. Retried because in run 52053027210 the app logged the first link's hook only over 30 s after "Open" was tapped; setting the same mode twice does nothing.
+- retry:
+    maxRetries: 2
+    commands:
+      - runFlow:
+          file: helpers/fold-state.yaml
+          env:
+            MODE: duo-inner
+      - extendedWaitUntil:
+          label: "the fold-state link was confirmed"
+          notVisible: ".*Open in.*"
+          timeout: 10000
+      # Only the open book draws no text card (its words are OpenBookWords, without this id), so the text below can only come from the right page.
+      - extendedWaitUntil:
+          label: "open book: the single page text card is gone"
+          notVisible:
+            id: StoryText
+          timeout: 15000
 - extendedWaitUntil:
     label: "open book: the words of page 6 on the right page"
     visible:
