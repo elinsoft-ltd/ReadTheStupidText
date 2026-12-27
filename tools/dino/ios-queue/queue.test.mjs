@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { MAX_FLOWS as FLOW_INPUT_MAX_FLOWS } from '../../../.github/scripts/ios-sim-flows.mjs';
 import {
     addFlow, flowPathProblem, flowsPerRun, interrupt, judgeRun, main, MAX_FLOWS, openStore, ownBuildReason, parseLog, pickBatch, PLACE,
     placeOf, primaryOf, QueueError, runQueue, STATE, statusText, WORKFLOW,
@@ -225,7 +226,9 @@ test('the step names the answers depend on are in the workflow', () => {
     for (const name of ['Run the flow', 'Fail when the flow failed or the app crashed', 'Subscription flip verdict', 'Backup restore result', 'Reorder log lines', 'Check the pack clips played', 'Build the StoreKit 2 XCFramework', 'Build the simulator app', 'Cold-start the app without Maestro']) assert.ok(workflow.includes(`- name: ${name}\n`) || workflow.includes(`- name: ${name}\r\n`), name);
     assert.ok(workflow.includes('echo "FLOW PASS $flow_file (') && workflow.includes('echo "FLOW FAIL $flow_file ('));
     assert.ok(workflow.includes('; crash-report check: '));
-    assert.ok(workflow.includes(`test "$n" -le ${MAX_FLOWS} `));
+    // Slice 633 item 8: the cap moved from the step's shell into .github/scripts/ios-sim-flows.mjs, which the step runs.
+    assert.ok(workflow.includes('node .github/scripts/ios-sim-flows.mjs'));
+    assert.equal(FLOW_INPUT_MAX_FLOWS, MAX_FLOWS);
 });
 
 // ---------------------------------------------------------------- the queue file
