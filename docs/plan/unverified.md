@@ -61,7 +61,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] `privacy-in-step` is not green: it stays red until elinsoft-site PR #23 (Slice 756) merges.
 
 ### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part U) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
-- [owner] **You:** merge agent-progress-board PR #326 (this deploys the progress board) | open https://github.com/ashkansirous/agent-progress-board/pull/326, press "Ready for review", then "Merge pull request"
+- [owner] ~~**You:** merge agent-progress-board PR #326 (this deploys the progress board) | open https://github.com/ashkansirous/agent-progress-board/pull/326, press "Ready for review", then "Merge pull request"~~ Done 2026-12-27: owner, "Progress board fix is on you."; the session merged it (28e92a5), Workers Builds deploy success.
 
 ### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part H) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
 - [session] Windows VM `dino-store`: the opened-book check in the All books rounds, the polling after a one-off UI Automation error and the grid message in a real failure; waits for the shop-books repair in part R, S1.
@@ -123,7 +123,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [cloud] iOS: the package holds `animal-pig.m4a`; pull requests build no iOS package, so list the next iOS build's contents.
 
 ### Slice 480: Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
-- [owner] **You:** Sign in at https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/overview | the session then uploads the trailer (read 2026-12-26: Partner Center asked for a sign-in in your Chrome; the repo has no API route for trailers). You said "yes, push the new Dino trailer to Play and Microsoft" on 2026-12-26: the Play video is saved for en-GB, not sent for review, in https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing . Play Console showed an "AI asset declaration" (label assets as AI or not) on the listing's review step; left unanswered, saving worked without it. The old unlisted video 5-XsKgwvaA4 stays up until the Play change is live.
+- [session] Upload the new Dino trailer to the Microsoft Store through its API and read it back (no sign-in; Microsoft's submission API carries trailers, checked 2026-12-27). Owner, 2026-12-26: "yes, push the new Dino trailer to Play and Microsoft", asked for again 2026-12-27, so never ask for it again. Play: the video is saved for en-GB, not sent for review, in https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing ; the owner sends it for review when the closed-testing review of 1.150.3 is done. Play Console showed an "AI asset declaration" (label assets as AI or not) on the listing's review step; left unanswered, saving worked without it. The old unlisted video 5-XsKgwvaA4 stays up until the Play change is live.
 - [session] The new `Test-ForeignBusy` path in `tools/recording-lock.ps1` (reused-PID check by StartTime) has unit tests only (`tools/test-recording-lock.ps1`), no live recording run.
 - [session] Windows VM: Esc and Back leaving the reading and recording pages after item 2f (the second back arrow removed) have not been reported from a live run.
 
