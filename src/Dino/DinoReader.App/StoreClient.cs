@@ -853,7 +853,9 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 			async watch =>
 			{
 				HighResLog.Write($"{item.Id}: first-book download too slow ({watch.Judgement}), switching to the quick package"); // the switch is counted by the first-books page
-				return await FetchQuickInsteadAsync(item, summed, cancel);
+				PictureSize quick = await FetchQuickInsteadAsync(item, summed, cancel);
+				side.Judged(); // Slice 739 C2: the quick package is whole: the audio may start now, not beside it on the slow link
+				return quick;
 			},
 			watch => HighResLog.Write($"{item.Id}: first-book download kept (judged {watch.Judgement})"),
 			judged: first is { Plan.Judge: true } ? first.Judged : null, // Slice 596: the run's one judgement, made on its first book, whether or not that book has a quick package

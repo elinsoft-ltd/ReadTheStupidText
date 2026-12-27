@@ -92,7 +92,7 @@ public sealed class SlowLinkWatch : IDisposable
     /// <param name="clock">Tests only: the time since the watch started (a clock that reads a little early).</param>
     /// <param name="cancelOnSlow">Slice 596: false for a book with no quick package: the slow link is noticed (<see cref="Slow"/>) and the download goes on.</param>
     /// <param name="onSlow">Slice 596: called once, the moment the link is judged slow (before the download is cancelled for it).</param>
-    /// <param name="onDecided">Slice 739 C2: called once, the first time the rule has judged after the check time (a keep or a switch), so the audio beside the book may start.</param>
+    /// <param name="onDecided">Slice 739 C2: called once, the first time the rule has judged after the check time with the download going on (a keep, or a slow verdict that does not drop it), so the audio beside the book may start. A switch to the quick package does not call it: the audio must not share the slow link with the quick package.</param>
     public SlowLinkWatch(CancellationToken caller, long? totalBytes, TimeSpan? checkAfter = null, Func<TimeSpan>? clock = null, bool cancelOnSlow = true, Action? onSlow = null, Action? onDecided = null)
     {
         _cancelOnSlow = cancelOnSlow;
@@ -191,10 +191,13 @@ public sealed class SlowLinkWatch : IDisposable
         }
 
         _onSlow?.Invoke();
-        NoteDecided();
         if (_cancelOnSlow)
         {
-            CancelDownload();
+            CancelDownload(); // the quick package that follows is on the same slow link: the caller lets the audio start when that fetch ends, not now
+        }
+        else
+        {
+            NoteDecided(); // slow, but the download goes on (no quick package): the verdict is in
         }
     }
 

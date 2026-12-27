@@ -226,6 +226,36 @@ public sealed class AudioPackStoreBesideTests : IDisposable
     }
 
     [Fact]
+    public async Task StopWhileWaitingForTheDownloadGate_LeavesAnEarlierKeptPartAlone()
+    {
+        byte[] zip = Zip();
+        var busy = new GatedFetcher(zip);
+        AudioPackStore store = Store(busy);
+        TaskCompletionSource<bool> otherShelf = Shelf();
+        Task<PackInstall> other = Beside(store, BookA, zip, otherShelf.Task, CancellationToken.None); // holds the download gate
+        await busy.Started.Task.WaitAsync(HangGuard, TestContext.Current.CancellationToken);
+
+        Directory.CreateDirectory(Path.GetDirectoryName(PartOf(BookB))!);
+        File.WriteAllBytes(PartOf(BookB), [1, 2]); // a part a dropped download of book B left, with its sidecar
+        File.WriteAllText(ResumableDownload.MetaPathOf(PartOf(BookB)), "{}");
+        using var stop = new CancellationTokenSource();
+        Task<PackInstall> waiting = Beside(store, BookB, zip, Shelf().Task, stop.Token, () => true);
+        for (int i = 0; i < 25; i++)
+        {
+            await Task.Yield();
+        }
+
+        await stop.CancelAsync(); // the book dropped again while this pack still waited for its turn
+
+        Assert.Equal(PackInstall.Cancelled, await waiting.WaitAsync(HangGuard, TestContext.Current.CancellationToken));
+        Assert.True(File.Exists(PartOf(BookB)));
+        Assert.True(File.Exists(ResumableDownload.MetaPathOf(PartOf(BookB))));
+        busy.Release.SetResult();
+        otherShelf.SetResult(false);
+        Assert.Equal(PackInstall.Cancelled, await other.WaitAsync(HangGuard, TestContext.Current.CancellationToken)); // both tasks have ended
+    }
+
+    [Fact]
     public async Task TheSamePack_IsNeverDownloadedTwiceAtOnce()
     {
         byte[] zip = Zip();

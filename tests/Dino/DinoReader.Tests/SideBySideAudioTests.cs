@@ -360,6 +360,22 @@ public class SideBySideAudioTests
         Assert.Equal(1, decided);
     }
 
+    [Theory]
+    [InlineData(true, 0)] // a switch to the quick package: the audio must not start beside it on the slow link
+    [InlineData(false, 1)] // slow, but the download goes on: the verdict is in
+    public void Watch_ASlowVerdict_ReleasesTheAudioOnlyWhenTheDownloadGoesOn(bool cancelOnSlow, int expectedDecided)
+    {
+        TimeSpan now = TimeSpan.Zero;
+        int decided = 0;
+        using var watch = new SlowLinkWatch(CancellationToken.None, 100_000_000, TimeSpan.FromSeconds(3), () => now, cancelOnSlow: cancelOnSlow, onDecided: () => decided++);
+
+        now = TimeSpan.FromSeconds(4);
+        watch.Observe(1_000); // far too slow for 100 MB
+
+        Assert.True(watch.Slow);
+        Assert.Equal(expectedDecided, decided);
+    }
+
     [Fact]
     public async Task QuickRun_SaysDecided_WhenTheWatchedFetchEnds_ButNotWhenItFails()
     {

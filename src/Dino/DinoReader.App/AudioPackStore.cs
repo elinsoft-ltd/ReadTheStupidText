@@ -907,6 +907,16 @@ public sealed partial class AudioPackStore
 			return PackInstall.AlreadyInstalled;
 		}
 
+		try
+		{
+			await _downloadGate.WaitAsync(cancel); // before anything of this pack is on disk or registered: a stop while waiting leaves an earlier, kept part alone
+		}
+		catch (OperationCanceledException)
+		{
+			// no-fallback: stopped while another download runs; this one never started, so nothing is reported and no part is touched
+			return PackInstall.Cancelled;
+		}
+
 		_partsInFlight[Path.GetFileName(part)] = 0;
 		try
 		{
@@ -932,19 +942,9 @@ public sealed partial class AudioPackStore
 		}
 	}
 
-	// The download half under the download gate. A cancel while waiting for the gate is not reported (nothing started): it is thrown as a plain cancel for the caller's catch only after PackStarted, so it is reported here as Cancelled.
+	// The download half; the caller already holds the download gate (taken before the part was registered, so a cancel while waiting for it touches no part file) and this releases it.
 	private async Task<(PackInstall? Early, bool Forced)> DownloadHalfAsync(string label, string bookId, string language, AudioPackInfo pack, string part, IProgress<long> bytes, CancellationToken cancel, IAudioPackFetcher fetcher, Action<StoreDownloadStage, TimeSpan>? counted, Action<ResumeOutcome>? resumeCounted)
 	{
-		try
-		{
-			await _downloadGate.WaitAsync(cancel);
-		}
-		catch (OperationCanceledException)
-		{
-			// no-fallback: cancelled while another download runs; this one never started, so nothing is reported
-			return (PackInstall.Cancelled, false);
-		}
-
 		try
 		{
 			return await FetchPartAsync(label, bookId, language, pack, part, bytes, cancel, fetcher, counted, resumeCounted);
