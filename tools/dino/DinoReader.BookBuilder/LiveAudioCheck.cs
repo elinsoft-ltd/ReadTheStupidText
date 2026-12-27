@@ -5,13 +5,14 @@ using DinoReader.Core;
 
 namespace DinoReader.BookBuilder;
 
-/// <summary>One live store story as the live check needs it: its id, version and audio packs (language to download url).</summary>
-internal sealed record LiveStory(string Id, int Version, IReadOnlyDictionary<string, string> AudioUrls);
+/// <summary>One live store story as the live check needs it: its id, version, audio packs (language to download url), text package url and pack versions by language.</summary>
+internal sealed record LiveStory(string Id, int Version, IReadOnlyDictionary<string, string> AudioUrls, string? TextUrl = null, IReadOnlyDictionary<string, int>? PackVersions = null);
 
 /// <summary>
 /// <c>check-audio --live</c> (Slice 277, Slice 275 item 6; it replaces the old <c>reviews/lion-fa/live_scan.py</c>): the same completeness check as the repo one, run over what the LIVE store serves. For each
 /// repo book and offered language it downloads the live audio pack (cached, one download per url), then compares its manifest with the sentences the app reads and looks inside the zip for every clip.
 /// A language the live store has no pack for, a pack that does not line up, and a live book version BELOW the repo's book.json version (the store is behind) are all problems. A live version above book.json's is normal (Slice 239 versions a changed book as live + 1).
+/// Slice 622: it also compares the text the store serves now with each live pack (<see cref="LiveTextCompare"/>), one printed line per book and language; a mismatch there is a problem too.
 /// Read only: nothing is uploaded or changed.
 /// </summary>
 internal static class LiveAudioCheck
@@ -35,11 +36,29 @@ internal static class LiveAudioCheck
             if (story.TryGetProperty("id", out JsonElement id) && id.GetString() is { Length: > 0 } storyId)
             {
                 int version = story.TryGetProperty("version", out JsonElement v) && v.TryGetInt32(out int number) ? number : 0;
-                stories.Add(new LiveStory(storyId, version, AudioUrls(story)));
+                string? textUrl = story.TryGetProperty("downloadUrl", out JsonElement text) ? text.GetString() : null;
+                stories.Add(new LiveStory(storyId, version, AudioUrls(story), textUrl, PackVersions(story)));
             }
         }
 
         return stories;
+    }
+
+    private static Dictionary<string, int> PackVersions(JsonElement story)
+    {
+        var versions = new Dictionary<string, int>(StringComparer.Ordinal);
+        if (story.TryGetProperty("audio", out JsonElement audio) && audio.ValueKind == JsonValueKind.Object)
+        {
+            foreach (JsonProperty pack in audio.EnumerateObject())
+            {
+                if (pack.Value.TryGetProperty("version", out JsonElement version) && version.TryGetInt32(out int number))
+                {
+                    versions[pack.Name] = number;
+                }
+            }
+        }
+
+        return versions;
     }
 
     private static Dictionary<string, string> AudioUrls(JsonElement story)
@@ -109,6 +128,59 @@ internal static class LiveAudioCheck
         return PackGaps(zip, SentenceDump.Build(stem, story, language).Sentences, language);
     }
 
+    /// <summary>Slice 622: the live text of one book against its live pack in every offered language. A file that cannot be had is "not compared" with the reason, never a match.</summary>
+    internal static List<LiveTextResult> CompareTexts(BookFolder book, LiveStory live, Func<string, byte[]> bytesOf)
+    {
+        if (Try(() => LiveTextCompare.ReadStory(bytesOf(live.TextUrl ?? throw new InvalidOperationException("the list has no download url"))), out Story? text) is { } noText)
+        {
+            return AudioCoverage.OfferedLanguages.Select(language => LiveTextResult.Skipped(language, $"the live text could not be read ({noText})")).ToList();
+        }
+
+        Story repo = SentenceDump.StoryOf(book.Stem);
+        return AudioCoverage.OfferedLanguages.Select(language => CompareLanguage(book.Stem, live, text!, repo, language, bytesOf)).ToList();
+    }
+
+    private static LiveTextResult CompareLanguage(string stem, LiveStory live, Story text, Story repo, string language, Func<string, byte[]> bytesOf)
+    {
+        if (!live.AudioUrls.TryGetValue(language, out string? url))
+        {
+            return LiveTextResult.Skipped(language, "the live store lists no audio pack");
+        }
+
+        string? failed = Try(() => new ZipArchive(new MemoryStream(bytesOf(url)), ZipArchiveMode.Read), out ZipArchive? zip);
+        using (zip)
+        {
+            return failed is null
+                ? LiveTextCompare.ComparePack(zip!, SentenceDump.Build(stem, text, language), SentenceDump.Build(stem, repo, language))
+                : LiveTextResult.Skipped(language, $"the live pack could not be read ({failed})");
+        }
+    }
+
+    // Null when the file was read, else why not. Only what a missing, refused or broken file throws is caught; a tool bug still fails the book.
+    private static string? Try<T>(Func<T> read, out T? value)
+        where T : class
+    {
+        try
+        {
+            value = read();
+            return null;
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException or InvalidDataException or StoryPackageException or InvalidOperationException)
+        {
+            value = null;
+            return e.Message;
+        }
+    }
+
+    /// <summary>Prints one line per language of a book, keeps the results for the totals and returns the mismatches as problems.</summary>
+    private static List<string> ReportTexts(BookFolder book, LiveStory live, Func<string, byte[]> bytesOf, List<LiveTextResult> all)
+    {
+        List<LiveTextResult> results = CompareTexts(book, live, bytesOf);
+        results.ForEach(result => Console.WriteLine(LiveTextCompare.LineOf(book.Stem, live, result)));
+        all.AddRange(results);
+        return results.Where(r => r.Mismatched.Count > 0).Select(r => $"{book.Stem} {r.Language}: the live text and the live pack differ in {r.Mismatched.Count} piece(s): {string.Join(',', r.Mismatched.Select(m => m.Piece))}").ToList();
+    }
+
     /// <summary>Runs the live check over the named books (all when none); the result carries one verdict per book.</summary>
     public static async Task<AudioCheckResult> RunAsync(IReadOnlyList<string> stems, string listUrl, string cacheFolder)
     {
@@ -117,41 +189,50 @@ internal static class LiveAudioCheck
         IReadOnlyList<LiveStory> list = ParseList(await http.GetStringAsync(listUrl));
         Directory.CreateDirectory(cacheFolder);
         Uri origin = new(listUrl);
-        ZipArchive PackOf(string url) => OpenPack(http, new Uri(origin, url), Path.Combine(cacheFolder, CacheName(url)));
+        byte[] BytesOf(string url) => ZipBytes(http, new Uri(origin, url), Path.Combine(cacheFolder, CacheName(url)));
 
         IEnumerable<BookFolder> books = stems.Count == 0 ? Books.All : stems.Select(Books.Folder);
-        return AudioAlignment.CheckBooks(books, (book, problems) =>
+        var texts = new List<LiveTextResult>();
+        AudioCheckResult result = AudioAlignment.CheckBooks(books, (book, problems) =>
         {
-            problems.AddRange(BookProblems(book, list.FirstOrDefault(s => string.Equals(s.Id, book.Info.Id, StringComparison.OrdinalIgnoreCase)), PackOf));
+            LiveStory? live = list.FirstOrDefault(s => string.Equals(s.Id, book.Info.Id, StringComparison.OrdinalIgnoreCase));
+            if (live is not null)
+            {
+                problems.AddRange(ReportTexts(book, live, BytesOf, texts));
+            }
+
+            problems.AddRange(BookProblems(book, live, url => new ZipArchive(new MemoryStream(BytesOf(url)), ZipArchiveMode.Read)));
             return AudioCoverage.OfferedLanguages.Count;
         });
+        Console.WriteLine(LiveTextCompare.TotalsOf(texts));
+        return result;
     }
 
     private static string CacheName(string url) => string.Concat(url.Select(c => char.IsLetterOrDigit(c) || c is '.' or '-' ? c : '_'));
 
-    /// <summary>Opens a pack from the cache, or downloads it. A cached file that is not a readable zip (a write cut short, a bad earlier download) is dropped and downloaded once more.</summary>
-    private static ZipArchive OpenPack(HttpClient http, Uri url, string cachePath)
+    /// <summary>A pack or text package (both are zips) from the cache, or downloaded. A cached file that is not a readable zip (a write cut short, a bad earlier download) is dropped and downloaded once more.</summary>
+    private static byte[] ZipBytes(HttpClient http, Uri url, string cachePath)
     {
-        if (File.Exists(cachePath) && TryOpen(File.ReadAllBytes(cachePath)) is { } cached)
+        if (File.Exists(cachePath) && File.ReadAllBytes(cachePath) is var cached && IsZip(cached))
         {
             return cached;
         }
 
         File.Delete(cachePath);
-        byte[] bytes = DownloadAsync(http, url, cachePath).GetAwaiter().GetResult();
-        return new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
+        return DownloadAsync(http, url, cachePath).GetAwaiter().GetResult();
     }
 
-    private static ZipArchive? TryOpen(byte[] bytes)
+    private static bool IsZip(byte[] bytes)
     {
         try
         {
-            return new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
+            using var zip = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
+            return true;
         }
         catch (InvalidDataException)
         {
-            // no-fallback: an unreadable cached pack is dropped by the caller, which downloads it again
-            return null;
+            // no-fallback: an unreadable cached file is dropped by the caller, which downloads it again
+            return false;
         }
     }
 

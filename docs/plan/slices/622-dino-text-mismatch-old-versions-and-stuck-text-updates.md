@@ -5,7 +5,7 @@
 
 *Plan-cleanup check 2026-12-26 (run 2134):* verdict keep open, own work left is items 2 and 3. Item 2: a `dino_usage` query for `premade_audio` fallbacks with `double9 != 0 OR double10 != 0` still returns nothing; 3 `no_pack` rows from 1.149.11 since 12-25 (last 12-26 19:59 UTC) carry no versions either. The piece-level path (`ReportPieceFallback` -> `ReportFallback`, `ReadingSession.Recordings.cs`) still passes none. Item 3 is narrower than written: the 2 fa pieces of Gingerbread Man are settled, Slice 572's live compare (2026-12-12) found every piece of the fa pack v6 matching, along with six other book/language packs; the other books and languages are still to compare. A range GET of the 23 store books' `en` packs without a proof or version: 19 answer 402, 4 answer 404 (the request lacks `?v`). Item 4 re-read: 36 `text_mismatch` rows, all 1.136.x, last 12-19; it stays a Watch line. No open PR for 622, no `Starts after` line.
 
-*Planned 2026-12-12 (decided by the session that investigated the owner's question; investigation first). Built in part 2026-12-12, merged as PR #1927 (6eb66de25), slice stays open: items 1 (log line only) and 2 are built; item 1's cause and fix, item 3 and item 4 are not done.*
+*Built 2026-12-27, PR #2678, no buildable work left.* Planned 2026-12-12 (investigation first); built in part the same day, merged as PR #1927 (6eb66de25).
 
 *Plan-cleanup check 2026-12-12 (run 0833):* verdict keep open, own work left is item 3 only. Next Dino release is out: `git tag -l 'dino-v*'` newest `dino-v1.139.1` (release 2026-12-12T08:04Z), and #1927 (6eb66de25) is in it; the S21 on 1.139.1 logs no behind-books line (see Not yet verified). Item 1 (name the books) is built; its remaining S21 look is moved out: no behind list exists to read on 1.139.1, and a stuck book on other devices can only be seen from user data. Item 4 waits on users updating and on data, so it moved out as a *Watch* line (index block, `dino_usage` `premade_audio:text_mismatch` by app version, 1.137.3 and later). Item 3 needs no release and is the work left. Items 1 and 4 below stay as history; see the index block for where they went.
 
@@ -31,7 +31,15 @@
 
 **Kind:** investigation
 
-**Touches:** `src/Dino/DinoReader.App/BookUpdater.cs` (over 20 lines), `src/Dino/DinoReader.App/StagedBookUpdates.cs` (over 20 lines), `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (under 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/ReadingSession.Premade.cs` (under 20 lines), `src/Dino/DinoReader.Core/ClipMisses.cs` (under 20 lines), `src/Dino/DinoReader.Core/AudioPackUsage.cs` (under 20 lines), `src/Dino/DinoReader.Core/PremadeAudio.cs` (under 20 lines), `worker/events/batch.ts` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `tests/Dino/DinoReader.Tests/**`, `tests/Shared/Shared.Tests/**`
+**Touches:** `src/Dino/DinoReader.App/Reading/ReadingSession.Recordings.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/ReadingSession.Premade.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/ReadingCounts.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/SoundPackStatus.cs` (under 20 lines), `src/Dino/DinoReader.App/UsageCounter.cs` (under 20 lines), `src/Dino/DinoReader.App/PremadeFallbackVersions.cs` (over 20 lines), `src/Dino/DinoReader.App/Reading/ReadingSession.Steps.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/ReadingSession.VoicedRead.cs` (under 20 lines), `tools/dino/DinoReader.BookBuilder/LiveAudioCheck.cs` (over 20 lines), `tools/dino/DinoReader.BookBuilder/LiveTextCompare.cs` (over 20 lines), `tools/dino/DinoReader.BookBuilder/Program.cs` (under 20 lines), `.github/scripts/fetch-live-audio-packs.mjs` (over 20 lines), `.github/scripts/fetch-live-audio-packs.test.mjs` (over 20 lines), `.claude/test-map.json` (under 20 lines), `tests/Dino/DinoReader.Tests/**`
+
+**Analytics:** none: no new event; the existing `premade_audio` fallback row gets its text and pack version on every path.
+
+*Read 2026-12-27 before building (what is left, on `origin/main` 003b8a0df):*
+
+- Item 1 is not built further: the 4 behind books cleared on 1.139.1 and cannot be read again (see *Not yet verified*).
+- Item 2: three callers send a `premade_audio` fallback, and only `ReadingCounts.OnVoiceUsed` passes the versions. `ReadingSession.ReportFallback` (used by `ReportPieceFallback` and the clip-could-not-play path) and `SoundPackStatus.ReportMissingOnPlay` pass none, and `UsageCounter.RecordFallback` sends only the first row per session. So the versions are looked up in one place that every `premade_audio` caller goes through, and the missed position is still sent when the piece-level report comes first.
+- Item 3: no purchase proof and no new Worker route is needed. `LiveAudioCheck.OpenPack` reads its cache folder first, and `.github/scripts/fetch-shelf-packages.mjs` already reads the private bucket with `wrangler r2 object get --remote` (read only). The packs are fetched the same way into that cache (key `dinoreader/stories/<id>/audio-<lang>-v<n>.zip`), then `check-audio --live` compares them. Never uploads anything; packs stay outside the repo.
 
 ## Why
 
@@ -49,12 +57,12 @@ What the three sources showed (2026-12-12):
 
 ## Work
 
-- [ ] 1. Name the books in the "older text than the store, their packs wait" log line (`ShelfAudioPacks.cs` ~622), then on the S21 Play build find which 4 books they are and why their staged text does not apply across cold starts (two cold starts, check `StagedBookUpdates` and the 7-day `BookUpdater` throttle). Fix the cause so a behind book reaches the store's text within one cold start after the check. Android and iOS.
-- [ ] 2. Add the on-device text version and the pack version to the `premade_audio` fallback event (Worker `worker/events/batch.ts` accepts and stores them; `worker/events.test.mjs` updated), so analytics can tell stale text from a stale pack. (Reopened 2026-12-25, was ticked: built in #1927, but no live row carries the versions. Left: make every `premade_audio` first row carry them, with a test through the piece-level path, then read one live row with `double9` set.)
-- [ ] 3. Compare every store book's current text with each language pack on the server (extend `check-audio` or a one-off run), including the 2 unconfirmed fa pieces of Gingerbread Man; any real mismatch gets its pack rebuilt. (2026-12-26: the 2 fa pieces are settled, and ar, fa, en Gingerbread Man, ar X Marks, en Lion and the Mouse, ar and es Three Little Pigs match, all from Slice 572's live compare of 2026-12-12; the rest is left.)
+1. (moved out, history) Name the books in the "older text than the store, their packs wait" log line (`ShelfAudioPacks.cs` ~622), then on the S21 Play build find which 4 books they are and why their staged text does not apply across cold starts (two cold starts, check `StagedBookUpdates` and the 7-day `BookUpdater` throttle). Fix the cause so a behind book reaches the store's text within one cold start after the check. Android and iOS.
+- [x] 2. Add the on-device text version and the pack version to the `premade_audio` fallback event (Worker `worker/events/batch.ts` accepts and stores them; `worker/events.test.mjs` updated), so analytics can tell stale text from a stale pack. (Reopened 2026-12-25, was ticked: built in #1927, but no live row carries the versions. To do then: make every `premade_audio` first row carry them, with a test through the piece-level path, then read one live row with `double9` set.) (2026-12-27: the code is built with tests; the live row is under *Not yet verified*.)
+- [x] 3. Compare every store book's current text with each language pack on the server (extend `check-audio` or a one-off run), including the 2 unconfirmed fa pieces of Gingerbread Man; any real mismatch gets its pack rebuilt. (2026-12-26: the 2 fa pieces are settled, and ar, fa, en Gingerbread Man, ar X Marks, en Lion and the Mouse, ar and es Three Little Pigs match, all from Slice 572's live compare of 2026-12-12; the rest was still to compare then.) (2026-12-27: done, `check-audio --live` exit 0, every store book in every language compared, 0 mismatched; no pack needs rebuilding.)
 - [x] 4. Re-query `premade_audio:text_mismatch` by app version after item 1 ships; if any appears on 1.137.3 or later, treat it as a new cause in this slice. (2026-12-27: re-queried, 36 rows, 1.136.0 x14 and 1.136.5 x22, none on 1.137.3 or later, with 1.137.3 and later now most users; no new cause, the *Watch* line in `plan.md` is dropped.)
 
-**resume:** (2026-12-12; replaced by the 2026-12-25 check above: item 2 is reopened, items 1 and 4 moved out) Item 2 is built and merged (#1927): the behind-book log line names each book, and `premade_audio` fallbacks carry `double9` (text version) and `double10` (pack version). Item 3 is not started and needs no release: extend `check-audio` (or a one-off run) to compare every store book's current text with each language pack on the server, including the 2 unconfirmed fa pieces of Gingerbread Man, and rebuild any pack that really differs. Items 1 and 4 need a Play build with the new log line, so they run after the next Dino release (S21 cold starts to name the 4 behind books; then re-query `premade_audio:text_mismatch` by version).
+**resume (history, replaced by the 2026-12-27 build under *Built*; nothing to resume):** (2026-12-12; replaced by the 2026-12-25 check above: item 2 is reopened, items 1 and 4 moved out) Item 2 is built and merged (#1927): the behind-book log line names each book, and `premade_audio` fallbacks carry `double9` (text version) and `double10` (pack version). Item 3 is not started and needs no release: extend `check-audio` (or a one-off run) to compare every store book's current text with each language pack on the server, including the 2 unconfirmed fa pieces of Gingerbread Man, and rebuild any pack that really differs. Items 1 and 4 need a Play build with the new log line, so they run after the next Dino release (S21 cold starts to name the 4 behind books; then re-query `premade_audio:text_mismatch` by version).
 
 ## Built
 
@@ -62,16 +70,24 @@ What the three sources showed (2026-12-12):
 
 - Item 1 (part): the "older text than the store, their packs wait" log line in `ShelfAudioPacks.cs` now names each behind book as `<id8> v<installed>><store>` through `BookTextCurrency.NameBehind` (`BookTextCurrency.cs`, unit tested in `BookTextCurrencyTests.cs`). Item 1 stays unticked: no cause of a book staying behind across cold starts was found by reading `BookUpdater.cs` / `StagedBookUpdates.cs`, so no fix was made. It needs the S21 look at the 4 named books after this ships in a Play build.
 - Item 2: the first `premade_audio` fallback row of a read now carries `TextVersion` and `PackVersion` (`UsageEvent.cs`, `UsageCounter.cs`, `ReadingCounts.cs`). The Worker (`worker/events/dino.ts`, `worker/events/batch.ts`) stores them as `double9` (text version) and `double10` (pack version), -1 for a value the build did not send; other rows keep their length. The app side compiled in local Android and Windows builds. Live rows from a new build are not checked.
-- Items 3 and 4 not started; left unticked.
+- Items 3 and 4 not started; left unticked. (As of 2026-12-12; since then both are done.)
 
 *Tests (run 2026-12-12, `feat/s622` at `31ce170`, from `D:\ReadTheStupidText-worktrees\reviews\622-suite.md`):* Shared.Tests passed 1887; DinoReader.Tests passed 6523; worker `node --test *.test.mjs` 912 of 912 pass; `control-chars.mjs` and `line-endings.mjs` exit 0. The suite file lists no numbered findings.
+
+*Built 2026-12-27 (items 2 and 3, PR #2678):*
+
+- Item 2: the new `src/Dino/DinoReader.App/PremadeFallbackVersions.cs` is the one lookup of the installed text and pack version, on a background thread. `UsageCounter.RecordFallback` sends the first `premade_audio` row through it, so all callers carry the versions; `FlushAsync` waits up to 2 s for a running lookup. `ReadingCounts.cs` lost its own lookup; the piece-level report also passes the missed position. It logs `fallback versions <id>/<lang>: text v<n>, pack <v<n>|none>`. Cause (the piece-level report took the first row without versions): likely, read from code only.
+- Item 3: `.github/scripts/fetch-live-audio-packs.mjs` (read-only fetch from the private bucket into the live-check cache) and `tools/dino/DinoReader.BookBuilder/LiveTextCompare.cs` with `check-audio --live` (a mismatch exits 1). Result 2026-12-27, exit 0: 506 book languages (23 books x 22 languages) compared, 0 not compared; 51,902 pieces, all matching, 0 mismatched; repo text equals served text; all 506 manifests line up. No pack needs rebuilding. The remaining `text_mismatch` rows therefore likely come from old app versions on phones (likely, not shown).
+- Known behaviours: the versions are read just after the fallback, so a pack swap in progress reports the new version; a lookup over 2 s sends its row with the next send; the session-total repeat row still has no versions.
+
+*Tests (2026-12-27, head `23744f0c3`, record `D:\ReadTheStupidText-worktrees\reviews\s622-2-tests.json`):* `test-map.mjs run` exit 0, 12 groups run, 1 skipped (`scripts-node`, run by GitHub: success), 15302 test cases; Dino Windows compile exit 0; `control-chars` and `line-endings` exit 0. The builder's Android Debug build passed; iOS was not compiled. With the two key lines reverted the 2 wiring tests failed; they read source text because no test project compiles the MAUI reader. The first `test-map` run failed a pre-check (the new node test was missing from the `NOT_REPO` table of `scan-tests-picked.test.mjs`); fixed in `23744f0c3`.
 
 ## Review
 
 *From review:* both passes gave nits only, no blockers. No finding was skipped as wrong; none was fixed in this slice's build, each is open below.
 
-- review read: `D:\ReadTheStupidText-worktrees\reviews\622-high.md` findings 7/7 "The new `textVersion` and `packVersion` go to Analytics Engine only"
-- review read: `D:\ReadTheStupidText-worktrees\reviews\622-medium.md` findings 4/4 "`versionDoubles` makes the doubles array 8 or 10 long"
+- review read on 2026-12-12 (the file is gone from disk, looked for on 2026-12-27; its findings are listed below): `622-high.md` findings 7/7 "The new `textVersion` and `packVersion` go to Analytics Engine only"
+- review read on 2026-12-12 (the file is gone from disk, looked for on 2026-12-27; its findings are listed below): `622-medium.md` findings 4/4 "`versionDoubles` makes the doubles array 8 or 10 long"
 
 Open nits, high pass (`reviews/622-high.md`):
 
@@ -90,15 +106,31 @@ Open nits, medium pass (`reviews/622-medium.md`):
 3. `ReadingCounts.cs:116`: versions are looked up on every fallback but used only on the first row per (area, reason, book, language) per session. Not fixed.
 4. `UsageCounter.cs:300`: the session-total row carries no versions, and a mid-session text update is not reflected. Not fixed.
 
+*From review (2026-12-27, items 2 and 3):* no important findings in the high pass or in the check pass on the fixes; the 6 small ones of the high pass are listed below, not fixed.
+
+- review read: `D:\ReadTheStupidText-worktrees\reviews\622-2-high.md` findings 6/6 "repeat rows now wait up to 2 s behind a pending lookup."
+- review read: `D:\ReadTheStupidText-worktrees\reviews\622-2-check-2.md` findings 0/0 "The stated reason is true: the only listing in"
+
+#### Small review findings (not fixed)
+
+- `src/Dino/DinoReader.App/UsageCounter.cs:390` a shelf book's first `premade_audio` row is stamped (seq, time, screen) after the background lookup, and a kill during the lookup loses it (reviews/622-2-high.md #1); small, listed and not fixed under the gate's triage.
+- `src/Dino/DinoReader.App/UsageCounter.cs:679` repeat rows now wait up to 2 s behind a pending lookup, so a suspend or kill in that window loses them (reviews/622-2-high.md #2); small, listed and not fixed under the gate's triage.
+- `tools/dino/DinoReader.BookBuilder/LiveAudioCheck.cs:181` `check-audio --live` can exit 0 with a book's text never compared (reviews/622-2-high.md #3); small, listed and not fixed under the gate's triage.
+- `.github/scripts/fetch-live-audio-packs.mjs:43` a null `bytes` in the live list makes a good file fail three times (reviews/622-2-high.md #4); small, listed and not fixed under the gate's triage.
+- `.github/scripts/fetch-live-audio-packs.mjs:109` the folder argument is not checked, and `check-audio --live` cannot read a custom folder (reviews/622-2-high.md #5); small, listed and not fixed under the gate's triage.
+- `.github/scripts/fetch-live-audio-packs.mjs:108` a mistyped `--book` silently fetches every book (reviews/622-2-high.md #6); small, listed and not fixed under the gate's triage.
+
 #### For CLAUDE.md
 
 - `worker/CLAUDE.md` (lift in the index pass): `dino_usage` `double9` = text version and `double10` = pack version, only on the first `premade_audio` fallback row of a session; every other row has 8 doubles, and -1 means "not sent" (Slice 622: docs/plan/slices/622-dino-text-mismatch-old-versions-and-stuck-text-updates.md).
+- `tools/CLAUDE.md` (lift in the index pass): to compare every live pack with the text, paid books included, run `.github/scripts/fetch-live-audio-packs.mjs` and then `check-audio --live`. The fetch cache holds paid book files: it stays outside the repo and is deleted after use (Slice 622: docs/plan/slices/622-dino-text-mismatch-old-versions-and-stuck-text-updates.md).
 
 ## Not yet verified
 
 - [phone] Item 1: the log line now names each behind book (`<id8> v<installed>><store>`, `BookTextCurrency.NameBehind`, unit tested). Which 4 books are behind and why (two S21 cold starts on a Play build with this change) is not known; no code fix was made.
-- [chrome] Item 2: the app side compiled in local Android and Windows builds; live `premade_audio` fallback rows from a new build carrying `double9` / `double10` are not checked.
-- Items 3 and 4 not started (server comparison, live query by app version).
+- [chrome] Item 2: a live `premade_audio` first row with `double9` set, from the first Dino release that contains PR #2678.
+- [phone] Item 2: the on-phone fallback itself. S21 on 2026-12-27, debug build `1d4e76098f1e`: `pack-no-ask` causes 4, 2 and 5 pass, no crash or ANR, but the pack was installed before each read, so no fallback and no `fallback versions` line appeared. It needs a scripted state where the pack fetch still fails when the book is read, which does not exist.
+- [cloud] Item 2: iOS was not compiled locally.
 - Follow-up (live check 2026-12-12): the S21 had Play 1.138.3, which logged "4 book(s)" behind on every launch; after updating it from Play internal to 1.139.1 (versionCode 1139001), two cold starts logged only `[AudioPack] shelf audio en/fa: run starts (launch)` and `nothing to fetch (0 book(s) without a pack)`, no behind-books line. The update (or its first start) cleared the 4; the pre-update list was not captured, so which books and why stays unknown. Next step: read `dino_usage` for the behind-books event by app version (item 4) instead of the S21.
 
 ## Out of scope

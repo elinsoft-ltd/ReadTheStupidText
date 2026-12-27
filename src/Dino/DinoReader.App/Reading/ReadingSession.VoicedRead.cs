@@ -67,7 +67,7 @@ public sealed partial class ReadingSession
 		_takes = takes; // Slice 443 review: held only once this read is known to be the current one, so a stale read never writes takes back after UpdateStory cleared them
 		_voiceCount.Begin(id, reading, new VoiceToCount(story, PartTakes.WithoutTakeWords(segments, takes), why)); // Slice 273: counted on the pieces this read really plays, after the recorded page cut off the rest; Slice 297: at the first clip, see CountVoiceOnFirstClip; Slice 443: the words a part take stands in for are not the book's voice
 		bool shelfBook = UsageEvent.ShelfId(story.SourceId) is not null; // Slice 351: an own book never has a pack, so its silent pieces report nothing
-		BeginSteps(segments, takes, id, cancellation, ClipMisses.SilentPieceReasonFor(shelfBook, why.Reason, why.Misses), story, reading);
+		BeginSteps(segments, takes, id, cancellation, ClipMisses.SilentPieceReasonFor(shelfBook, why.Reason, why.Misses), story, reading, why.Misses);
 	}
 
 	// Slice 297: the first clip of a read has started playing, so its voice is counted now; a later clip, or a clip of another read, counts nothing (the pending count is taken once, and only by its own read).
