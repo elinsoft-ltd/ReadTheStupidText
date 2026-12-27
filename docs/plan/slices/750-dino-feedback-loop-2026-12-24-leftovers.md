@@ -1,7 +1,7 @@
 ### Slice 750 — Dino: leftovers of the 2026-12-24-0033 night
 **Product:** Dino
 
-*In progress: part A built 2026-12-27, merged as PR #2633 (6c6b642ff); its new small items A6 to A8 built 2026-12-27, merged as PR #2646 (7f496833c); part D merged as PR #2654 (7fa5a6dda), part E as PR #2649 (051017845), part F as PR #2647 (c6028d1e7) and part H as PR #2656 (3259e1f58), all on 2026-12-27; part C merged as PR #2662 (39693f148) and part I as PR #2663 (c2ffcf0b3), both on 2026-12-27 (part I not compiled for iOS yet); parts B, G and J to U open (part U built in agent-progress-board PR #326, not merged).*
+*In progress: part A built 2026-12-27, merged as PR #2633 (6c6b642ff); its new small items A6 to A8 built 2026-12-27, merged as PR #2646 (7f496833c); part D merged as PR #2654 (7fa5a6dda), part E as PR #2649 (051017845), part F as PR #2647 (c6028d1e7) and part H as PR #2656 (3259e1f58), all on 2026-12-27; part C merged as PR #2662 (39693f148) and part I as PR #2663 (c2ffcf0b3), both on 2026-12-27 (part I not compiled for iOS yet); part U merged as agent-progress-board PR #326 (28e92a5) on 2026-12-27 and live; parts B, G and J to T open.*
 
 **Untried:** none
 
@@ -649,19 +649,19 @@ Small findings, not fixed:
 **Touches, part U:** `docs/plan/slices/750-dino-feedback-loop-2026-12-24-leftovers.md` (under 20 lines); the code is all in another repo, the agent-board plugin, and the items name its files
 **Waits for:** none
 
-- [ ] **U1.** Slice 715 (helper board reports):
+- [x] **U1.** Slice 715 (helper board reports):
   - plugin/scripts/hooks/session-done.mjs:319 outside an orchestrator session, a brief with `Board parent:` for another card and no `Board step:` still gets the row id, so its steps can be refused (reviews/s715-check.md #1)
   - plugin/scripts/report-progress.test.mjs:184 two test names cite "Slice 715" in the public repo (reviews/s715-check.md #2)
   - plugin/scripts/report-progress.mjs:841 on a board with no projects list, the raw key prefix is sent as the project (reviews/s715-check.md #3)
   - src/domain/steps.ts:638 there before this slice: a report under a step replaces other helpers' rows there (reviews/s715-high.md #1)
   - plugin/scripts/report-progress.mjs:839 `--key` still needs a git folder and the docs do not say so (reviews/s715-high.md #2)
-  - Built, not merged: all five findings are in agent-progress-board Slice 96, draft PR [#326](https://github.com/ashkansirous/agent-progress-board/pull/326), so nothing is live on the board. It waits on the owner merging that PR (the merge deploys the board's Worker, and the owner's approval for that repo names only other slices). Tick U1 when the PR is merged.
+  - Merged and live: all five findings are in agent-progress-board Slice 96, PR [#326](https://github.com/ashkansirous/agent-progress-board/pull/326). Owner, 2026-12-27: "Progress board fix is on you."; the session merged it (28e92a5), Workers Builds deploy success.
 
 **For the index pass:** `plan.md`, the *Outstanding work* line "Dino iPhone Duo store pictures have no Hindi set": the outer set has Hindi since 2026-12-27 (`elinsoft-ltd/dino-marketing` PR #30); only `iphone-duo-inner-captioned` still has none. A6 to A8 are done; this slice's row stays open (parts B to U).
 
 **For the index pass (part F):** `plan.md`, the Slice 750 row: part F is built (PR #2647) and the row still names only PR #2633; it stays `in progress` (A6 to A8, parts B to E and G to U).
 
-**For the index pass (part U):** `plan.md`, the Slice 750 row: part U is built in agent-progress-board PR #326 and waits on the owner merging it; the row stays `in progress` for its other open parts.
+**For the index pass (part U):** `plan.md`, the Slice 750 row: part U is merged and live (agent-progress-board PR #326, 28e92a5, 2026-12-27); the row stays `in progress` for its other open parts.
 
 ## Review
 
