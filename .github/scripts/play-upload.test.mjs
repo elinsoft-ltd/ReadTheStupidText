@@ -6,26 +6,23 @@ import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TEST_TRACKS, uploadTestTracks, isInReviewError, PlayApiError, signJwt, getToken, findAab, writeSkipWarning, SKIP_NOTICE, ALPHA_BEHIND_TITLE } from './play-upload.mjs';
+import { TEST_TRACK, uploadTestTrack, isInReviewError, PlayApiError, signJwt, getToken, findAab, writeSkipWarning, SKIP_NOTICE } from './play-upload.mjs';
 
-// Slice 478: the Play commit never cancels a submission in review. `commits` = the answer to each commit in order
-// (internal first, then alpha): a status number, or [status, body].
-function fakePlay({ commits = [200, 200], commitBody = {} } = {}) {
+// Slice 478: the Play commit never cancels a submission in review. `commit` = the HTTP status the commit answers with.
+function fakePlay({ commit = 200, commitBody = {} } = {}) {
     const calls = [];
-    let edits = 0;
-    let commitNo = 0;
     const fetchFn = async (url, init) => {
         calls.push({ url, method: init.method });
         let status = 200;
         let body = {};
-        if (url.endsWith('/edits') && init.method === 'POST') body = { id: `e${++edits}` };
+        if (url.endsWith('/edits') && init.method === 'POST') body = { id: 'e1' };
         else if (url.includes('/bundles')) body = { versionCode: 42 };
-        else if (url.includes(':commit')) { status = commits[commitNo++] ?? 200; body = status < 300 ? {} : commitBody; }
+        else if (url.includes(':commit')) { status = commit; body = status < 300 ? {} : commitBody; }
         return { ok: status < 300, status, text: async () => JSON.stringify(body) };
     };
     return { calls, fetchFn };
 }
-const run = (fetchFn, log) => uploadTestTracks({ packageName: 'p', aab: Buffer.from('x'), token: 't', fetchFn, log });
+const run = (fetchFn, log) => uploadTestTrack({ packageName: 'p', aab: Buffer.from('x'), token: 't', fetchFn, log });
 
 // The body Google documents for edits.commit with ERROR_IF_IN_REVIEW (developers.google.com/android-publisher/api-ref/rest/v3/edits/commit).
 const inReview = {
@@ -47,59 +44,27 @@ test('the documented in-review body is recognised only on HTTP 400', () => {
     assert.equal(isInReviewError(new PlayApiError(409, inReview)), false);
 });
 
-test('Slice 599 review #2: alpha failing after internal committed logs the committed track and versionCode, then rethrows', async () => {
-    const { fetchFn } = fakePlay({ commits: [200, 500] });
-    const logs = [];
-    await assert.rejects(run(fetchFn, (m) => logs.push(m)), PlayApiError);
-    assert.ok(logs.some((m) => /alpha failed after internal committed versionCode 42/.test(m)), logs.join('|'));
-});
-
-test('commit always asks for ERROR_IF_IN_REVIEW', async () => {
+test('a release touches only the internal track: one edit, one bundle, one commit with ERROR_IF_IN_REVIEW', async () => {
     const { calls, fetchFn } = fakePlay();
-    const result = await run(fetchFn);
-    assert.deepEqual(result, { versionCode: 42, committed: ['internal', 'alpha'], skipped: [] });
-    const commits = calls.filter((c) => c.url.includes(':commit'));
-    assert.equal(commits.length, 2);
-    for (const commit of commits) assert.match(commit.url, /changesInReviewBehavior=ERROR_IF_IN_REVIEW$/);
-    assert.ok(!calls.some((c) => c.method === 'DELETE'));
-});
-
-test('Slice 599: internal then alpha, each its own edit and commit, one bundle upload, no call names production or another track', async () => {
-    const { calls, fetchFn } = fakePlay();
-    await run(fetchFn);
-    const trackCalls = calls.filter((c) => c.url.includes('/tracks/'));
-    assert.deepEqual(trackCalls.map((c) => c.url.split('/tracks/')[1]), ['internal', 'alpha']);
-    assert.deepEqual(trackCalls.map((c) => c.url.match(/edits\/(e\d)/)[1]), ['e1', 'e2']);
-    assert.deepEqual(TEST_TRACKS, ['internal', 'alpha']);
-    assert.equal(calls.filter((c) => c.url.includes(':commit')).length, 2);
+    assert.deepEqual(await run(fetchFn), { uploaded: true, versionCode: 42 });
+    assert.equal(TEST_TRACK, 'internal');
+    assert.deepEqual(calls.filter((c) => c.url.includes('/tracks/')).map((c) => c.url.split('/tracks/')[1]), ['internal']);
     assert.equal(calls.filter((c) => c.url.includes('/bundles')).length, 1);
-    assert.ok(!calls.some((c) => /production|beta/i.test(c.url)));
+    const commits = calls.filter((c) => c.url.includes(':commit'));
+    assert.equal(commits.length, 1);
+    assert.match(commits[0].url, /changesInReviewBehavior=ERROR_IF_IN_REVIEW$/);
+    assert.ok(!calls.some((c) => c.method === 'DELETE'));
+    assert.ok(!calls.some((c) => /alpha|production|beta/i.test(c.url)));
 });
 
-test('Slice 599: an alpha review does not block internal', async () => {
-    const { calls, fetchFn } = fakePlay({ commits: [200, 400], commitBody: inReview });
-    const result = await run(fetchFn);
-    assert.deepEqual(result, { versionCode: 42, committed: ['internal'], skipped: ['alpha'] });
-    assert.ok(calls.some((c) => c.method === 'DELETE' && c.url.endsWith('/edits/e2')));
-});
-
-test('Slice 599: an internal review still updates alpha, re-uploading the bundle in its own edit', async () => {
-    const { calls, fetchFn } = fakePlay({ commits: [400, 200], commitBody: inReview });
-    const result = await run(fetchFn);
-    assert.deepEqual(result, { versionCode: 42, committed: ['alpha'], skipped: ['internal'] });
-    assert.equal(calls.filter((c) => c.url.includes('/bundles')).length, 2);
+test('CHANGES_ALREADY_IN_REVIEW deletes the edit and skips without throwing', async () => {
+    const { calls, fetchFn } = fakePlay({ commit: 400, commitBody: inReview });
+    assert.deepEqual(await run(fetchFn), { uploaded: false, reason: 'in-review' });
     assert.ok(calls.some((c) => c.method === 'DELETE' && c.url.endsWith('/edits/e1')));
 });
 
-test('CHANGES_ALREADY_IN_REVIEW on both tracks deletes both edits and skips without throwing', async () => {
-    const { calls, fetchFn } = fakePlay({ commits: [400, 400], commitBody: inReview });
-    const result = await run(fetchFn);
-    assert.deepEqual(result, { versionCode: undefined, committed: [], skipped: ['internal', 'alpha'] });
-    assert.equal(calls.filter((c) => c.method === 'DELETE').length, 2);
-});
-
 test('any other commit error is thrown', async () => {
-    const { fetchFn } = fakePlay({ commits: [403], commitBody: { error: { code: 403 } } });
+    const { fetchFn } = fakePlay({ commit: 403, commitBody: { error: { code: 403 } } });
     await assert.rejects(run(fetchFn), PlayApiError);
 });
 
@@ -127,7 +92,7 @@ test('a failing edit DELETE after an in-review refusal still skips', async () =>
         return { ok: true, status: 200, text: async () => JSON.stringify(body) };
     };
     const result = await run(fetchFn, (m) => logs.push(m));
-    assert.deepEqual(result.skipped, ['internal', 'alpha']);
+    assert.deepEqual(result, { uploaded: false, reason: 'in-review' });
     assert.ok(calls.includes('DELETE'));
     assert.ok(logs.some((m) => m.includes('warning')));
 });
@@ -187,27 +152,12 @@ test('Slice 621: a broken secret ends the upload without quoting any of it', () 
     assert.doesNotMatch(result.stdout + result.stderr, /SECRET|private_key/);
 });
 
-test('Slice 599: the skip is a ::warning:: naming the skipped tracks, and goes to the step summary', () => {
+test('Slice 599: the skip is a ::warning:: naming the internal track, and goes to the step summary', () => {
     const file = join(mkdtempSync(join(tmpdir(), 'play-')), 'summary.md');
     const lines = [];
     const orig = console.log;
     console.log = (m) => lines.push(m);
-    try { writeSkipWarning(['internal', 'alpha'], file); } finally { console.log = orig; }
-    assert.match(lines[0], /^::warning title=Play upload::Play test-track upload skipped: a submission is in review \(not updated: internal, alpha\)$/);
+    try { writeSkipWarning(file); } finally { console.log = orig; }
+    assert.deepEqual(lines, ['::warning title=Play upload::Play test-track upload skipped: a submission is in review (not updated: internal)']);
     assert.ok(readFileSync(file, 'utf8').includes(SKIP_NOTICE));
-    assert.match(readFileSync(file, 'utf8'), /internal, alpha/);
-});
-
-test('Slice 605: a skipped alpha gets a named "behind internal" annotation and a summary heading; an internal-only skip does not', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'play-'));
-    const lines = [];
-    const orig = console.log;
-    console.log = (m) => lines.push(m);
-    const alphaFile = join(dir, 'a.md');
-    const internalFile = join(dir, 'i.md');
-    try { writeSkipWarning(['alpha'], alphaFile); writeSkipWarning(['internal'], internalFile); } finally { console.log = orig; }
-    assert.ok(lines.some((l) => l.startsWith(`::warning title=${ALPHA_BEHIND_TITLE}::`)), lines.join('|'));
-    assert.equal(lines.filter((l) => l.includes(ALPHA_BEHIND_TITLE)).length, 1);
-    assert.match(readFileSync(alphaFile, 'utf8'), new RegExp(`^## ${ALPHA_BEHIND_TITLE}`));
-    assert.doesNotMatch(readFileSync(internalFile, 'utf8'), /behind internal/);
 });

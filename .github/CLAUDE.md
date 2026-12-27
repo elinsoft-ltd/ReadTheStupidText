@@ -25,7 +25,9 @@ Loaded when you edit workflows or scripts. Complements the root `CLAUDE.md`.
 >
 > **Play gets every Dino release by itself, on test tracks only (Slice 599):** `release-dino.yml`'s `play-test-dino` job (after
 > `release-publish-dino`, only when the Android build was signed) runs `.github/scripts/play-upload.mjs`, which puts the new versionCode on
-> `internal` and `alpha`, each its own edit committed with `changesInReviewBehavior=ERROR_IF_IN_REVIEW`. Nothing is ever sent to production or
+> `internal` only, committed with `changesInReviewBehavior=ERROR_IF_IN_REVIEW`. Closed testing (`alpha`, which Google reviews) is fed only by
+> `play-alpha-catch-up.yml`, once a day: never add a more frequent send, a review would then always be running and other Play changes could not
+> be sent without cancelling it (owner, 2026-12-26). Nothing is ever sent to production or
 > production review automatically: that stays the owner's own step (`ship-targets.test.mjs` fails if a workflow names the production track or
 > another job runs the script). `release-rtst.yml` has no Play job (maintenance mode). `play-submit.yml` (dispatch only, input `tag`) stays the
 > hand-run route for an older tag, on the owner's ask. Why the in-review setting is not a guard: on 2026-12-05 Google accepted
@@ -36,8 +38,8 @@ Loaded when you edit workflows or scripts. Complements the root `CLAUDE.md`.
 > for each file in `worker/schema/` (idempotent; a new column on an old table still gets its `ALTER` by hand first) and exits 1 on any failure, which stops the deploy.
 > It applies only when `D1_SCHEMA_GATE=1` is a Workers Builds build variable and the branch is `main` (or `--force` from the desk), and says "NOT applied" otherwise.
 > It runs from `build.command` of both wrangler configs (`node worker/check-site-eol.mjs && node worker/apply-d1-schema.mjs`; kept equal by hand: `check-configs` does not read `build`), and does nothing until the owner gives the Workers Builds token D1 edit permission and sets `D1_SCHEMA_GATE=1`.
-> A priority fix does not wait for the 6-hourly batch: dispatch `release-dino.yml` (`workflow_dispatch` on `main`, no input needed) as soon as the PR merges; Play internal and
-> closed testing and TestFlight follow by themselves, and the moment the build is on those tracks the coordinator tells the owner in one line what it is and links the
+> A priority fix does not wait for the 6-hourly batch: dispatch `release-dino.yml` (`workflow_dispatch` on `main`, no input needed) as soon as the PR merges; Play internal
+> testing and TestFlight follow by themselves (closed testing at the next daily catch-up), and the moment the build is on those tracks the coordinator tells the owner in one line what it is and links the
 > console page for the store "go". Store review and production stay the owner's own ask (`store-publishing.md`); no workflow input sends them. The one job that does is `store-submit-dino` in `release-dino.yml`, which commits a Microsoft Store (Windows) submission on every Dino release that ships the `dinowin` build, but only when the repository variable `DINOREADER_STORE_APP_ID` is set; Google Play review and production and App Store review are never sent by a job.
 >
 > **Push `paths`:** (`release-rtst.yml` has none since Slice 507.) `release-rtst.yml` was everything except what only Dino reads (its app, Core, tests,
@@ -92,7 +94,7 @@ Loaded when you edit workflows or scripts. Complements the root `CLAUDE.md`.
 > `ship-targets.mjs` include
 > `global.json` and `Directory.Build.props` (since Slice 734 not `GitVersion.yml`, `release-shared.yml`, `tests.yml`, `find-release.sh` or `ship-targets.mjs`: they start the release and make no app due), so a PR that edits any of them (even a Dino
 > Reader-only PR adding a project to the solution) builds all platforms, cuts a version and submits to
-> TestFlight on merge (Dino also goes to Play internal + closed testing, Slice 599) (the Store only if a Windows path also changed, see above). Expect that, or batch such
+> TestFlight on merge (Dino also goes to Play internal testing, Slice 599) (the Store only if a Windows path also changed, see above). Expect that, or batch such
 > edits. (Slice 70: docs/plan/slices/70-split-build-pipeline.md)
 
 > **The SDK is pinned in `global.json`** (`11.0.100` is the floor, `rollForward: latestPatch`, so any installed 11.0.1xx at or above it; Slice 379 part B moved the repo to .NET 11): runner images
