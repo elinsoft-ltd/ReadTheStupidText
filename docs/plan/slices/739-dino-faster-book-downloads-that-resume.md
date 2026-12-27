@@ -5,7 +5,7 @@
 
 *Plan cleanup 2026-12-25: keep open (C1, C2, D1-D8; both parts can start, A6 is written and part B is merged, #2557). Corrected: #2557 is merged (2a3a5b214, in tag `dino-v1.150.1`), and iOS queue entries #11 and #12 answered PASS. The "after release" count reading left this slice as a Watch line (App Store served 1.149.1 and the public Play page 1.148.0 on 2026-12-25, both without parts A and B).*
 
-*In progress: part A built, measured on a phone 2026-12-25 (A6) and merged as PR #2546 (8e947a884), verified on the iPhone simulator 2026-12-25 (iPad not run), not verified on Windows; part B built in the cloud, checked on an Android emulator and merged 2026-12-25 (#2557), its two iPhone simulator store flows passed (the cut-and-resume itself not run on iOS), not verified on Windows; part C not built (C1 measured, C2 decided 2026-12-27 and still open); part D (Cancel during a download, owner 2026-12-25) built, checked on the Android emulator and in the Windows VM, D7 (iPhone simulator) open, not merged. Planned 2026-12-25, owner ask. **Priority: 7** (owner: "priority 6 or 7, depending on what do you think it is worth"; 7 chosen by the planning session, read as 10 = most important: every store download on Android passes through part A, and part B is for families on weak connections, who today start again from zero). No outside waits.* Part A ships on its own, before part B.
+*In progress: part A built, measured on a phone 2026-12-25 (A6) and merged as PR #2546 (8e947a884), verified on the iPhone simulator 2026-12-25 (iPad not run), not verified on Windows; part B built in the cloud, checked on an Android emulator and merged 2026-12-25 (#2557), its two iPhone simulator store flows passed (the cut-and-resume itself not run on iOS), not verified on Windows; part C not built (C1 measured, C2 decided 2026-12-27 and still open); part D (Cancel during a download, owner 2026-12-25) built, checked on the Android emulator, in the Windows VM and on the iPhone simulator 2026-12-27, PR #2657. Planned 2026-12-25, owner ask. **Priority: 7** (owner: "priority 6 or 7, depending on what do you think it is worth"; 7 chosen by the planning session, read as 10 = most important: every store download on Android passes through part A, and part B is for families on weak connections, who today start again from zero). No outside waits.* Part A ships on its own, before part B.
 
 **Untried:** that the redraws are the cause of the slow Android download. It is read from the code and fits the usage counts, but was not profiled on a phone; A1 settles it. Whether parallel ranges help on slow or filtered networks (part C).
 
@@ -184,12 +184,13 @@ Sizes (dino-content `files.json`): standard pictures about 2 to 5 MB a book, aud
   - `store-cancel-download` PASS (210.8 s): `download_cancel_tapped` with `detail=book` and `detail=network_wait` logged, each followed by `store_download_ended detail=cancelled`; Get again ended `done`; `cache/store-downloads` held no file.
   - `store-cancel-purchase-wait` PASS (130.4 s): `detail=purchase_wait`, cancelled, later done.
   - `store-cancel-audio`: the first run FAILED from a fault in the test flow (it held the Swedish pack, a side language, which runs as a separate job); fixed with `test-store mode=rich`. The rerun PASSED (120.4 s): `detail=audio` at 09:29:31.640, "en v1: cancelled, nothing kept", `store_download_ended detail=audio_cancelled`, the book on the shelf, no second fetch of the pack after the tap.
-- [ ] D7. iOS: the same on the iPhone simulator with D5's hook, and VoiceOver reaches Cancel.
-  - iPhone simulator: queued as #86, #87, #88
+- [x] D7. iOS: the same on the iPhone simulator with D5's hook, and VoiceOver reaches Cancel.
+  - iPhone simulator, 2026-12-27, all three PASS: `ios-store-cancel-download` (355 s, `download_cancel_tapped` with `detail=book` and `detail=network_wait`, [run 52087573701](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/52087573701)); `ios-store-cancel-audio` (365 s, `detail=audio`, "cancelled, nothing kept", [run 52090931404](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/52090931404)); `ios-store-cancel-purchase-wait` (401 s, [run 52093559316](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/52093559316)).
+  - The flows find Cancel by its accessible name; VoiceOver itself was not run (*Not yet verified*).
 - [x] D8. Windows: the same in the desktop VM with D5's hook, by mouse and by keyboard.
   - Hyper-V VM, Release MSIX, check `dino-store-cancel`: PASS. Keyboard: Cancel reached with 2 Tabs, ended in 0.7 s, no part file. Mouse, in the retry pauses: ended in 0.9 s, no part file, nothing fetched in the 45 s after. The next press put the book on the shelf.
 
-*Checks, part D:* `DownloadCancel*` 25/25, and the Worker events test and typecheck (cloud); `StoreFakeRequestPlan*` with `DownloadCancel*` 31/31; guard tests 77/77; `lint-flows` 331 flows, 0 findings. The full suite has not been rerun yet.
+*Checks, part D:* `DownloadCancel*` 25/25, and the Worker events test and typecheck (cloud); `StoreFakeRequestPlan*` with `DownloadCancel*` 31/31; guard tests 77/77; `lint-flows` 331 flows, 0 findings. Full suite on 3245af1d9, 2026-12-27: every group passed except one test in `scripts-node`, `test-map-copy` (the branch held an older `test-map.mjs` than `main`); after merging `main` (ae15e2293) that test passes.
 
 *Found while checking:* the audio for the other story languages runs as its own queue job after the book and has no Cancel on the book page. Cancel covers the row's own run (the book plus the main-language audio).
 
@@ -284,3 +285,4 @@ Part D. The findings files are under `D:/ReadTheStupidText-worktrees/reviews/`; 
 - `D:/ReadTheStupidText-worktrees/reviews/s739-medium.md`
 - `D:/ReadTheStupidText-worktrees/reviews/s739-hooks-medium.md`
 - `D:/ReadTheStupidText-worktrees/reviews/s739-audio-flow-medium.md`
+- `D:/ReadTheStupidText-worktrees/reviews/s739-merge-medium.md` (the files the merge of `main` combined)
