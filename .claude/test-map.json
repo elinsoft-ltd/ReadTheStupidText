@@ -135,6 +135,8 @@
     { "path": "src/Dino/DinoReader.*/**/PremadeAudio.cs", "run": ["dino-reading", "dino-scanners", "shared-guards"] },
     { "path": "src/Dino/DinoReader.App/Reading/**", "run": ["dino-reading", "dino-scanners", "shared-guards"] },
     { "path": "src/Dino/DinoReader.*/**/*Usage*.cs", "run": ["dino-usage", "dino-scanners", "shared-guards"] },
+    { "path": "src/Dino/DinoReader.*/**/InstallCampaign.cs", "run": ["dino-usage", "dino-scanners", "shared-guards"] },
+    { "path": "src/Dino/DinoReader.*/**/InstallReferrerSource.cs", "run": ["dino-usage", "dino-scanners", "shared-guards"] },
     { "path": "src/Dino/DinoReader.*/**/ListenTally.cs", "run": ["dino-usage", "dino-scanners", "shared-guards"] },
     { "path": "src/Dino/DinoReader.*/**/BookPlayNotes.cs", "run": ["dino-usage", "dino-scanners", "shared-guards"] },
     { "path": "src/Dino/DinoReader.*/**/ClipMisses.cs", "run": ["dino-usage", "dino-scanners", "shared-guards"] },

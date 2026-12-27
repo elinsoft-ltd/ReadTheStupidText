@@ -20,6 +20,9 @@ public static class UsageEventName
     public const string RecordingMade = "recording_made";
     public const string ReadingLanguageChanged = "reading_language_changed";
     public const string AppOpened = "app_opened";
+
+    /// <summary>Slice 756: where this install came from, once per install when it is known; detail is an <see cref="InstallCampaign"/> value. About no book.</summary>
+    public const string InstallSource = "install_source";
     public const string WaitShown = "wait_shown";
     public const string WaitCancelled = "wait_cancelled";
 
@@ -453,8 +456,9 @@ public static class IntroSteps
 /// <see cref="Id"/> (Slice 523) is a stable random id (32 hex digits) on a <c>purchase</c> count only, so the queued count can be replaced in place by the check's answer and the Worker ignores an id it has already seen; tied to no install or person; left out of the JSON when null.
 /// <see cref="TextVersion"/> and <see cref="PackVersion"/> (Slice 622) are on a <c>premade_audio</c> fallback only: the book text version installed on the phone and the audio pack version installed for the reading language (null when unknown), so a stale text can be told from a stale pack; the Worker keeps them as <c>double9</c> and <c>double10</c>.
 /// <see cref="MissedPosition"/> (Slice 572) is on a <c>premade_audio</c> fallback only: the lowest pack position (the manifest's index; a number, never text) that missed for the row's reason, so a mismatch names its piece; the Worker keeps it as <c>double11</c>.
+/// <see cref="InstallCampaign"/> (Slice 756) is where the install came from (an <c>InstallCampaign</c> value: a campaign name of ours or a fixed word) on every count once it is known, left out until then and on a platform with no source; the Worker forwards it to Ninjalog only.
 /// </summary>
-public sealed record UsageEvent(string Name, string Book, string Language, string Source, bool HasRecording, string Version, string Platform, string Day, double SampleRate, string Detail = "", string? Session = null, int? Seq = null, int? Count = null, int? DeviceCount = null, int? Seconds = null, string? UiLang = null, string? InstallAge = null, string? LaunchNo = null, int? SinceLaunch = null, string? Screen = null, string? ListenNo = null, string? PlanState = null, bool? Test = null, bool? Unverified = null, string? Id = null, int? TextVersion = null, int? PackVersion = null, int? MissedPosition = null)
+public sealed record UsageEvent(string Name, string Book, string Language, string Source, bool HasRecording, string Version, string Platform, string Day, double SampleRate, string Detail = "", string? Session = null, int? Seq = null, int? Count = null, int? DeviceCount = null, int? Seconds = null, string? UiLang = null, string? InstallAge = null, string? LaunchNo = null, int? SinceLaunch = null, string? Screen = null, string? ListenNo = null, string? PlanState = null, bool? Test = null, bool? Unverified = null, string? Id = null, int? TextVersion = null, int? PackVersion = null, int? MissedPosition = null, string? InstallCampaign = null)
 {
     private const int PackageIdLength = 32;
     private const string DayFormat = "yyyy-MM-dd";
