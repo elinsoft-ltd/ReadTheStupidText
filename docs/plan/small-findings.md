@@ -8,6 +8,7 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 
 - src/Dino/DinoReader.Core/PricesNoticeView.cs:14 `Changes(shownNow, wanted)` is only `shownNow != wanted` and `PurchaseCatches.BuyThrew` is a constant, so a test of either checks nothing the compiler does not (reviews/s633-high.md #5)
 - src/Dino/DinoReader.App/Purchases/PriceReadRetry.cs:240 `PurchaseCatches` (the Buy and price-read catch decisions) sits in the price-retry file only because the tests already link it; move it to its own file (reviews/s633-high.md #6)
+- .github/workflows/dinoreader-ios-sim.yml "Delete old screenshot drafts": a backlog over about 65 drafts reaches the step's 3-minute limit, which shows a red error line on a green run and prints no total; stop after a fixed number per run instead (run 52103685690)
 
 ### Slice 596: Dino: onboarding with a bundled Three Little Pigs page, no waiting, and books that download in the background
 
