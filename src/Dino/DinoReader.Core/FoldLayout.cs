@@ -371,9 +371,10 @@ public static class FoldLayout
     /// <summary>
     /// How far down the outer Duo's header area reaches, from the window's top (Slice 714 decision 6): just below the clock and the camera ring, so covers scroll out of sight before they pass under them.
     /// iOS has no public value for the ring's bottom, so this is measured: draft release store-shots-dino-iphone-duo-outer-51641105745-1, shots 5 and 6, 466 x 678 pt, right safe inset 84 pt for the full height,
-    /// clock and ring 397.7 to 438.7 across and 86.7 to 151.0 down.
+    /// clock and ring 397.7 to 438.7 across and 86.7 to 151.0 down. 153 (Slice 750 A1, was 160): 2 pt under the ring's bottom, so nothing is under the ring, and the second row of covers ends at the tab bar's top
+    /// (about 581 pt) instead of about 7 pt below it.
     /// </summary>
-    public const double OuterDuoHeaderReach = 160;
+    public const double OuterDuoHeaderReach = 153;
 
     /// <summary>The least height of the shelf's header under a bar: <see cref="OuterDuoHeaderReach"/> over the outer Duo's covers; 0 (the header's own height) on every other tab and screen.</summary>
     public static double ShelfHeaderReach(FoldScreen screen, bool rail, bool fillsDisplay, CornerTab shownTab) =>
