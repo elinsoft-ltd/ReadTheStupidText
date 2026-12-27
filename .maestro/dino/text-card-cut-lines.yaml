@@ -25,6 +25,9 @@
 # expect-log: [Reading] text-card settle done
 # expect-log: [Reading] text-card still after a hand drag
 # expect-log: [Reading] text-card lines read
+# expect-log: [Reading] surface page turned from=6 to=5
+# expect-log: [Reading] surface page turned from=8 to=9
+# expect-log: [Reading] surface page turned from=9 to=8
 # expect-log: HOOK text-card ok forget
 # expect-no-log: [Reading] text-card hand drag cuts letters
 # expect-no-log: [Reading] text-card settle gave up
@@ -374,6 +377,49 @@ name: The caption card's lines on the upright reading page
     timeout: 2500
     optional: true
 - takeScreenshot: card-21-swiped-to-page-6
+# 11b. Slice 750 E1: a sideways swipe on the card turns exactly one page each way, then one on the blank strip below the card's last whole line (page 8), then back so the later steps still hold.
+#      The Debug log names every turn ("surface page turned from=A to=B"); a swipe that turned two pages leaves the way back at 9 to 10, so the "from=9 to=8" below is never written and the flow fails.
+- swipe:
+    start: 20%, 75%
+    end: 80%, 75%
+    duration: 300
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 2500
+    optional: true
+- takeScreenshot: card-21b-swiped-back-to-page-5
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: open-book
+      id: gingerbread-man
+      page: "8"
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 2500
+    optional: true
+- swipe:
+    start: 80%, 92%
+    end: 20%, 92%
+    duration: 300
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 2500
+    optional: true
+- takeScreenshot: card-21c-blank-strip-swipe-to-page-9
+- swipe:
+    start: 20%, 75%
+    end: 80%, 75%
+    duration: 300
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 2500
+    optional: true
+- takeScreenshot: card-21d-back-on-page-8
 # 12. More of the later pages, then Picture only and back.
 - launchApp:
     stopApp: false

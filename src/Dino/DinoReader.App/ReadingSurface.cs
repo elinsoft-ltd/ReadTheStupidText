@@ -597,6 +597,9 @@ public sealed class ReadingSurface : Border
 			return false;
 		}
 
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Reading] surface page turned from={_page + 1} to={target + 1}"); // Slice 750 E1: a flow proves one swipe turned exactly one page
+#endif
 		ShowPage(target);
 		PageSwiped?.Invoke(this, _page);
 		return true;
