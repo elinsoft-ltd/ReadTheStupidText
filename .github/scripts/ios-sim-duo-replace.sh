@@ -36,6 +36,8 @@ if [ "$new" = "$old" ]; then
 fi
 if ! bash "$DIR/ios-sim-shelf-packages.sh" "$new" "$bundle" "$shelf" < /dev/null >&2; then
   echo "::warning::the book packages could not be put on the replacement $new: the Duo flows need the full shelf" >&2
+  # The new simulator exists and GITHUB_ENV already names it: say so, so the loop's SIM_UDID follows it (exit 1 still means no second try).
+  echo "udid=$new"
   exit 1
 fi
 echo "udid=$new"

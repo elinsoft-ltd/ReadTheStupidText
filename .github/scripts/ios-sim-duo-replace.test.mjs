@@ -99,7 +99,7 @@ test('a replacement without book packages is no replacement: the Duo flows need 
     const empty = mkdtempSync(join(tmpdir(), 'duo-empty-')).replace(/\\/g, '/');
     const r2 = runScript('ios-sim-duo-replace.sh', [OLD, '/app/Dino.app', BUNDLE, empty], 'dead', { dir: world() });
     assert.equal(r2.status, 1);
-    assert.equal(r2.stdout.trim(), '');
+    assert.equal(r2.stdout.trim(), 'udid=UDID-NEW', 'the new udid is still printed, so the loop follows GITHUB_ENV');
     assert.match(r2.stderr, /book packages could not be put on the replacement UDID-NEW/);
 });
 
@@ -167,7 +167,8 @@ test('the Duo loop replaces a lost simulator before the second try and counts it
     assert.match(LOOP, /ios-sim-duo-retry-fits\.sh "\$limit" .* "\$replace_s"\)"/, 'the fit check gets the replacement time');
     assert.match(LOOP, /ios-sim-duo-replace\.sh "\$SIM_UDID" "\$APP_PATH" "\$BUNDLE_ID" "\$RUNNER_TEMP\/full-shelf" < \/dev\/null/);
     assert.match(LOOP, /SIM_UDID="\$\{replaced#udid=\}"\n\s+export SIM_UDID/);
-    assert.match(LOOP, /no replacement simulator for \$old_udid; no second try/);
+    assert.match(LOOP, /no usable replacement simulator for \$old_udid; no second try/);
+    assert.match(LOOP, /replace_rc=\$\?\n[^\n]*\n\s+if \[ -n "\$\{replaced#udid=\}" \] && \[ "\$\{replaced#udid=\}" != "\$old_udid" \]/, 'a new udid is adopted even when the call failed after it');
     const fits = LOOP.indexOf('ios-sim-duo-retry-fits.sh');
     const replaceCall = LOOP.indexOf('ios-sim-duo-replace.sh');
     const secondTry = LOOP.indexOf('trying it once more');

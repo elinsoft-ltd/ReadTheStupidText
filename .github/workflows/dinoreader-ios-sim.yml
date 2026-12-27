@@ -715,14 +715,18 @@ jobs:
               fi
               if [ "$replace_s" != "0" ]; then
                 old_udid="$SIM_UDID"
-                if replaced="$(duo_limited "$replace_s" bash .github/scripts/ios-sim-duo-replace.sh "$SIM_UDID" "$APP_PATH" "$BUNDLE_ID" "$RUNNER_TEMP/full-shelf" < /dev/null)" && [ -n "${replaced#udid=}" ]; then
+                replaced="$(duo_limited "$replace_s" bash .github/scripts/ios-sim-duo-replace.sh "$SIM_UDID" "$APP_PATH" "$BUNDLE_ID" "$RUNNER_TEMP/full-shelf" < /dev/null)"
+                replace_rc=$?
+                # A new simulator that exists is adopted even when its book packages failed (the script still prints its udid, and GITHUB_ENV already names it).
+                if [ -n "${replaced#udid=}" ] && [ "${replaced#udid=}" != "$old_udid" ]; then
                   # Everything after this line (duo_diagnose, duo_limited's pkill, the Maestro calls, the shot collection, the later flows) reads SIM_UDID.
                   SIM_UDID="${replaced#udid=}"
                   export SIM_UDID
                   echo "$name $old_udid -> $SIM_UDID" >> "$RUNNER_TEMP/sim-replaced.txt"
-                  echo "::warning::$name: the app state of $old_udid is gone; the second try and the flows after it run on $SIM_UDID with a clean app state and the book packages put on it again"
-                else
-                  echo "::warning::$name: no replacement simulator for $old_udid; no second try"
+                  echo "::warning::$name: the app state of $old_udid is gone; the flows after it run on $SIM_UDID with a clean app state"
+                fi
+                if [ "$replace_rc" != "0" ] || [ -z "${replaced#udid=}" ]; then
+                  echo "::warning::$name: no usable replacement simulator for $old_udid; no second try"
                   break
                 fi
               fi
