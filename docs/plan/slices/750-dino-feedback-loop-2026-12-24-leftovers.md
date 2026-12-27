@@ -196,6 +196,8 @@ Still open:
 
 Passed on the PC: `node --test tools/dino/content/shared.test.mjs` as a normal user (27 passed, 1 skipped); BookBuilder `check` for Farsi (all 23 books current, no new Farsi hits); `AudioPackStore.cs` builds in the Windows Release build (`Build-TestPackage.ps1 -App dino`, exit 0). The `tools-selftests.yml` jobs ran green on GitHub for PR #2647.
 
+resume: (part G, 2026-12-27) session slice-750g ended on the Claude 5-hour limit (about 20:05Z), ledger stage `cloud running` batch 3. Branch `feat/s750g`, PR #2681 (draft), head 7c88595f8, worktree clean. Next: confirm batch 3 finished and `BookTextCurrencyTests` passes (it failed at 4c2867880), then finish the gate: review, device checks (earlier runs in `reviews/s750g-*.log`), checks, docs, merge.
+
 **G. Shelf audio packs and crash code**
 **Touches, part G:** `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (over 20 lines), `src/Dino/DinoReader.Core/ShelfAudioPlan.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingListenPage.cs` (under 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/ReadWaitOverlay.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/TestStore.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashReporter.cs` (under 20 lines), `worker/crashes.ts` (under 20 lines), `docs/analytics/dino-voice-queries.md` (under 20 lines), `tools/phone/checks/first-run-voice.ps1` (under 20 lines)
 **Waits for:** none
