@@ -5,7 +5,7 @@
 
 *Plan-cleanup check 2026-12-26 (run 2134):* verdict keep open, own work left is items 2 and 3. Item 2: a `dino_usage` query for `premade_audio` fallbacks with `double9 != 0 OR double10 != 0` still returns nothing; 3 `no_pack` rows from 1.149.11 since 12-25 (last 12-26 19:59 UTC) carry no versions either. The piece-level path (`ReportPieceFallback` -> `ReportFallback`, `ReadingSession.Recordings.cs`) still passes none. Item 3 is narrower than written: the 2 fa pieces of Gingerbread Man are settled, Slice 572's live compare (2026-12-12) found every piece of the fa pack v6 matching, along with six other book/language packs; the other books and languages are still to compare. A range GET of the 23 store books' `en` packs without a proof or version: 19 answer 402, 4 answer 404 (the request lacks `?v`). Item 4 re-read: 36 `text_mismatch` rows, all 1.136.x, last 12-19; it stays a Watch line. No open PR for 622, no `Starts after` line.
 
-*Planned 2026-12-12 (decided by the session that investigated the owner's question; investigation first). Built in part 2026-12-12, merged as PR #1927 (6eb66de25), slice stays open: items 1 (log line only) and 2 are built; item 1's cause and fix, item 3 and item 4 are not done.*
+*In progress (claimed 2026-12-27 for what is left of items 2 and 3).* Planned 2026-12-12 (investigation first); built in part the same day, merged as PR #1927 (6eb66de25).
 
 *Plan-cleanup check 2026-12-12 (run 0833):* verdict keep open, own work left is item 3 only. Next Dino release is out: `git tag -l 'dino-v*'` newest `dino-v1.139.1` (release 2026-12-12T08:04Z), and #1927 (6eb66de25) is in it; the S21 on 1.139.1 logs no behind-books line (see Not yet verified). Item 1 (name the books) is built; its remaining S21 look is moved out: no behind list exists to read on 1.139.1, and a stuck book on other devices can only be seen from user data. Item 4 waits on users updating and on data, so it moved out as a *Watch* line (index block, `dino_usage` `premade_audio:text_mismatch` by app version, 1.137.3 and later). Item 3 needs no release and is the work left. Items 1 and 4 below stay as history; see the index block for where they went.
 
@@ -31,7 +31,15 @@
 
 **Kind:** investigation
 
-**Touches:** `src/Dino/DinoReader.App/BookUpdater.cs` (over 20 lines), `src/Dino/DinoReader.App/StagedBookUpdates.cs` (over 20 lines), `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (under 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/ReadingSession.Premade.cs` (under 20 lines), `src/Dino/DinoReader.Core/ClipMisses.cs` (under 20 lines), `src/Dino/DinoReader.Core/AudioPackUsage.cs` (under 20 lines), `src/Dino/DinoReader.Core/PremadeAudio.cs` (under 20 lines), `worker/events/batch.ts` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `tests/Dino/DinoReader.Tests/**`, `tests/Shared/Shared.Tests/**`
+**Touches:** `src/Dino/DinoReader.App/Reading/ReadingSession.Recordings.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/ReadingSession.Premade.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/ReadingCounts.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/SoundPackStatus.cs` (under 20 lines), `src/Dino/DinoReader.App/UsageCounter.cs` (under 20 lines), `tools/dino/DinoReader.BookBuilder/LiveAudioCheck.cs` (over 20 lines), `tools/dino/DinoReader.BookBuilder/Program.cs` (under 20 lines), `.github/scripts/fetch-live-audio-packs.mjs` (over 20 lines), `.github/scripts/fetch-live-audio-packs.test.mjs` (over 20 lines), `tests/Dino/DinoReader.Tests/**`
+
+**Analytics:** none: no new event; the existing `premade_audio` fallback row gets its text and pack version on every path.
+
+*Read 2026-12-27 before building (what is left, on `origin/main` 003b8a0df):*
+
+- Item 1 is not built further: the 4 behind books cleared on 1.139.1 and cannot be read again (see *Not yet verified*).
+- Item 2: three callers send a `premade_audio` fallback, and only `ReadingCounts.OnVoiceUsed` passes the versions. `ReadingSession.ReportFallback` (used by `ReportPieceFallback` and the clip-could-not-play path) and `SoundPackStatus.ReportMissingOnPlay` pass none, and `UsageCounter.RecordFallback` sends only the first row per session. So the versions are looked up in one place that every `premade_audio` caller goes through, and the missed position is still sent when the piece-level report comes first.
+- Item 3: no purchase proof and no new Worker route is needed. `LiveAudioCheck.OpenPack` reads its cache folder first, and `.github/scripts/fetch-shelf-packages.mjs` already reads the private bucket with `wrangler r2 object get --remote` (read only). The packs are fetched the same way into that cache (key `dinoreader/stories/<id>/audio-<lang>-v<n>.zip`), then `check-audio --live` compares them. Never uploads anything; packs stay outside the repo.
 
 ## Why
 
