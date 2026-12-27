@@ -160,20 +160,7 @@ public sealed class PriceReadRetry(Func<Task> read, Action<string>? trace = null
         bool usedUp = false;
         try
         {
-            if (readNow)
-            {
-                await read();
-            }
-
-            foreach (TimeSpan delay in Delays)
-            {
-                await _wait(delay, cancel);
-                cancel.ThrowIfCancellationRequested();
-                trace?.Invoke($"price retry: asking again after {delay.TotalSeconds:0} s");
-                await read();
-                cancel.ThrowIfCancellationRequested();
-            }
-
+            await AskOnScheduleAsync(readNow, cancel);
             usedUp = true;
             trace?.Invoke("price retry: schedule used up, waiting for the network or the app to come back");
         }
@@ -188,20 +175,43 @@ public sealed class PriceReadRetry(Func<Task> read, Action<string>? trace = null
         }
         finally
         {
-            bool over = false;
-            lock (_lock)
-            {
-                if (ReferenceEquals(_running, run))
-                {
-                    _running = null;
-                    over = usedUp; // still the current schedule and it ran to its end: no price came
-                }
-            }
+            EndRun(run, usedUp);
+        }
+    }
 
-            if (over)
+    private async Task AskOnScheduleAsync(bool readNow, CancellationToken cancel)
+    {
+        if (readNow)
+        {
+            await read();
+        }
+
+        foreach (TimeSpan delay in Delays)
+        {
+            await _wait(delay, cancel);
+            cancel.ThrowIfCancellationRequested();
+            trace?.Invoke($"price retry: asking again after {delay.TotalSeconds:0} s");
+            await read();
+            cancel.ThrowIfCancellationRequested();
+        }
+    }
+
+    // Only the current schedule that ran to its end tells the owner that no price came.
+    private void EndRun(CancellationTokenSource run, bool usedUp)
+    {
+        bool over = false;
+        lock (_lock)
+        {
+            if (ReferenceEquals(_running, run))
             {
-                TellEnded();
+                _running = null;
+                over = usedUp;
             }
+        }
+
+        if (over)
+        {
+            TellEnded();
         }
     }
 }
@@ -221,6 +231,26 @@ public static class PriceRetryTrigger
         changed();
         return true;
     }
+}
+
+/// <summary>
+/// Slice 633 item 14 (Slice 647 parts B to D): which outcome each exception caught in <c>BookPurchases</c> leads to, decided apart from the catch blocks so a test can reach it.
+/// A Buy that threw is a plain failure with a code that says it threw (Windows: the HRESULT's own code); a price read that threw is worth asking again unless the Store says the app is not associated with it.
+/// </summary>
+public static class PurchaseCatches
+{
+    /// <summary>The outcome the page is told when the platform's Buy threw (a cancel is not this: it is rethrown).</summary>
+    public const BuyOutcome BuyThrew = BuyOutcome.Failed;
+
+    /// <summary>The store code of a Buy that threw: Windows keeps the exception's HRESULT, every other store a fixed "threw" code.</summary>
+    public static int BuyThrownCode(string? store, int hresult) =>
+        StoreCodes.OfFailedPurchase(store == PurchaseProofs.WindowsStore ? StoreCodes.OfHResult(hresult) : StoreCodes.PurchaseThrew);
+
+    /// <summary>True when the retry schedule runs again after a price read that threw.</summary>
+    public static bool ThrownReadRetryable(int hresult) => StoreCauses.OfStoreHResult(hresult) is not StoreCause.NotAssociated;
+
+    /// <summary>The fallback reason a read that threw reports.</summary>
+    public static string ThrownReadReason(int hresult) => StoreCauses.Reason(StoreCauses.OfStoreHResult(hresult));
 }
 
 /// <summary>Slice 647a: how the ask for one product at Buy time ended. NotSold: the store answered and does not have it, so the book cannot be bought now. Unreachable: the ask failed, so Buy offers Try again.</summary>

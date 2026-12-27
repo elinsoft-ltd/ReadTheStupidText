@@ -397,9 +397,8 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
             Debug.WriteLine($"Dino Reader purchase failed: {ex}");
             ReportFallback(FallbackArea.Store, FallbackReason.StoreFailed, StoreCallSite.Buy); // the grown-up sees a plain "didn't work" message; nothing changes
             PurchaseTrace.Line($"buy threw: {ex.GetType().Name} 0x{ex.HResult:X8}");
-            int thrown = platform.StoreName == PurchaseProofs.WindowsStore ? StoreCodes.OfHResult(ex.HResult) : StoreCodes.PurchaseThrew;
-            Settle(open, OpenPurchases.ByAnswer, PurchaseDetail.Failed, askedOffer, storeCode: StoreCodes.OfFailedPurchase(thrown));
-            return BuyOutcome.Failed;
+            Settle(open, OpenPurchases.ByAnswer, PurchaseDetail.Failed, askedOffer, storeCode: PurchaseCatches.BuyThrownCode(platform.StoreName, ex.HResult));
+            return PurchaseCatches.BuyThrew;
         }
 
         Debug.WriteLine($"Dino Reader purchase of {productId} ended: {outcome}");
@@ -1078,12 +1077,12 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
             StoreAnswer answerBefore = Answer; // the one end for every read (slice design, 2026-12-19): the answer as it was before anything is recorded, then the outcome, then Retry.Note, then Changed once if the answer or the shown prices changed
             _readCompletedThisSession = false; // Slice 666: a failed read leaves nothing to stamp FromBefore from
             PurchaseTrace.Line($"could not read the store's purchases: {ex.GetType().Name} at {FirstFrame(ex)}"); // the Release log too: a throw here once hid a crash in the price query (Slice 358)
-            ReportFallback(FallbackArea.Store, StoreCauses.Reason(StoreCauses.OfStoreHResult(ex.HResult)), StoreCallSite.Prices, MillisecondsSince(asked), Retry.CountRead(failed: true)); // Slice 460: a Store that says "not associated" (0x803F6107) has its own reason; anything else is "other" (store_failed)
+            ReportFallback(FallbackArea.Store, PurchaseCatches.ThrownReadReason(ex.HResult), StoreCallSite.Prices, MillisecondsSince(asked), Retry.CountRead(failed: true)); // Slice 460: a Store that says "not associated" (0x803F6107) has its own reason; anything else is "other" (store_failed)
             _answered = true;
             bool shownChanged = ShowSavedAfterFailure(listed); // Slice 647 part B: the read failed, so a saved price may show
             NoteThrownRead(listed, ex); // review 647bcd-check 1: a read that threw is a failure with a missing price, like any other outcome
             NoteRead(HasInternet(), pricesFailed: true, code: null); // the answer's inputs are recorded before Retry.Note, as on the good path (Keep)
-            Retry.Note(StoreCauses.OfStoreHResult(ex.HResult) is not StoreCause.NotAssociated, failed: true); // Slice 647a
+            Retry.Note(PurchaseCatches.ThrownReadRetryable(ex.HResult), failed: true); // Slice 647a
             if (shownChanged || answerBefore != Answer) // not after Retry.Note started the schedule: "loading" is a change of the answer too (check2 finding 1)
             {
                 RaiseChanged();
@@ -1119,7 +1118,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             PurchaseTrace.Line($"could not prepare the store's purchase read: {ex.GetType().Name} at {FirstFrame(ex)}");
-            ReportFallback(FallbackArea.Store, StoreCauses.Reason(StoreCauses.OfStoreHResult(ex.HResult)), StoreCallSite.Owned);
+            ReportFallback(FallbackArea.Store, PurchaseCatches.ThrownReadReason(ex.HResult), StoreCallSite.Owned);
         }
     }
 

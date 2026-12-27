@@ -668,8 +668,9 @@ public partial class StorePage : ContentView, ICornerTabView
 	private void ApplyPricesNotice()
 	{
 		PriceNotice notice = PriceNoticeNow();
-		bool failed = notice is PriceNotice.Failed or PriceNotice.PaymentsBlocked or PriceNotice.PaymentsNotAllowed; // Slice 754 part D: the same block, with the message of the store's answer
-		bool loading = notice == PriceNotice.Loading;
+		PricesNoticeView view = PricesNoticeView.Of(notice); // Slice 633 item 14: the decision is in Core (Slice 754 part D: one block, with the message of the store's answer)
+		bool failed = view.Failed;
+		bool loading = view.Loading;
 		ShowNoticeText(notice);
 		CountIfPaymentsBlocked(notice); // Slice 754 E3
 		CountOffer();
@@ -678,7 +679,7 @@ public partial class StorePage : ContentView, ICornerTabView
 			row.SetPageNoticeShown(failed);
 		}
 
-		if (PricesFailedBlock.IsVisible != failed)
+		if (PricesNoticeView.Changes(PricesFailedBlock.IsVisible, failed))
 		{
 			PricesFailedBlock.IsVisible = failed;
 #if DEBUG
@@ -686,7 +687,7 @@ public partial class StorePage : ContentView, ICornerTabView
 #endif
 		}
 
-		if (PricesLoadingBlock.IsVisible != loading)
+		if (PricesNoticeView.Changes(PricesLoadingBlock.IsVisible, loading))
 		{
 			PricesLoadingBlock.IsVisible = loading;
 #if DEBUG
