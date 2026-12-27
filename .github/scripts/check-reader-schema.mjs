@@ -17,7 +17,7 @@ export const OK_LINE = 'reader-schema-ok:';
 // The files that split a story into pieces, key each piece's sound clip and read the package and the manifests.
 export const READER_SET = [
   ...[
-    'ArabicMarks', 'ArabicRules', 'AttributionRun', 'BundledTranslations', 'CharacterAliases', 'ChineseRules', 'ClipMisses',
+    'AnimalSoundTables', 'AnimalSoundWords', 'ArabicMarks', 'ArabicRules', 'AttributionRun', 'BundledTranslations', 'CharacterAliases', 'ChineseRules', 'ClipMisses',
     'DanishRules', 'DashDialogue', 'Devanagari', 'DutchRules', 'EnglishRules', 'FarsiRules', 'FinnishRules', 'FrenchRules', 'GenderGuesser',
     'GermanRules', 'Hangul', 'HindiNames', 'HindiRules', 'HindiWords', 'ItalianRules', 'JapaneseRules', 'KoreanNames', 'KoreanRules', 'LanguageRules', 'LineBreaks', 'NameExtractor', 'NarrationSubjects', 'NorwegianRules',
     'ParagraphBreak', 'PolishRules', 'PortugueseRules', 'PremadeAudio', 'RecordSplit', 'RecordSplitBook', 'RecordSplitWalk', 'RuleSets',

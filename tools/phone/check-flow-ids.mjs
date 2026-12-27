@@ -68,10 +68,14 @@ function wordPattern(value) {
   return new RegExp(`(?<![A-Za-z0-9_])${value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9_])`);
 }
 
-/** `FilterChipKidsFavourite` from `AutomationId = "FilterChip" + name`: the literal must be the start of an AutomationId, and the added part starts a new word (a capital or a digit). */
+/**
+ * `FilterChipKidsFavourite` from `AutomationId = "FilterChip" + name`: the literal must be the start of an AutomationId, the added part starts a new word
+ * (a capital or a digit) and is a value the code can really add: it stands in the corpus as a whole word (a string literal, an enum member or a name passed
+ * there), so a misspelled ending is reported (Slice 750 part F).
+ */
 function isBuiltFromName(id, corpus) {
   const cuts = [...id.matchAll(/(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Za-z])(?=\d)/g)].map((match) => match.index);
-  return cuts.some((cut) => new RegExp(`AutomationId\\s*=\\s*"${id.slice(0, cut)}"\\s*\\+`).test(corpus));
+  return cuts.some((cut) => new RegExp(`AutomationId\\s*=\\s*"${id.slice(0, cut)}"\\s*\\+`).test(corpus) && wordPattern(id.slice(cut)).test(corpus));
 }
 
 /** `NewBooksCover-4` from `const string CoverId = "NewBooksCover-"` and `CoverId + index`. */
@@ -119,7 +123,7 @@ export function checkFlow(yamlText, corpus, absentCorpus = corpus) {
   for (const entry of parseFlow(yamlText)) {
     if (!isCheckable(entry.value)) { skipped++; continue; }
     if (entry.absent && ALLOWED_ABSENT_IDS.has(entry.value)) continue;
-    const found = entry.kind === 'id' ? idExists(entry.value, entry.absent ? absentCorpus : corpus) :textExists(entry.value, corpus);
+    const found = entry.kind === 'id' ? idExists(entry.value, entry.absent ? absentCorpus : corpus) : textExists(entry.value, corpus);
     if (!found) missing.push(entry);
   }
   return { missing, skipped };
