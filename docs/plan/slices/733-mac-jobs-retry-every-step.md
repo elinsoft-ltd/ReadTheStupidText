@@ -1,6 +1,8 @@
 ### Slice 733 — Mac jobs: publish Dino without the iPhone build when no Mac comes, and retry every download and setup step
 **Product:** Shared
 
+*Plan cleanup 2026-12-27: the first-release-with-no-Mac *Watch* has still not fired. In release runs 51925997981, 52043158213 (both attempts) and 52087930483 `build-dinoios / build` succeeded; 51939564594 and 52045640855 skipped the iOS job; 52134094237 was still queued at 16:08 UTC.*
+
 *Plan cleanup 2026-12-26: the first real `store-screenshots` runs with parts B, C and D happened (both 2026-12-26, attempt 1, both SHAs before part F). Run 51912201837 (`main`): preflight "every service answers", the setup steps and the helper steps (workload, NuGet restore, `npm ci`, book fetch) passed, then `failure` in "Take the shots on the simulator": two iPad 13 shots failed twice (5 of 7), which is not a retry or preflight step. Run 51917167564 (`feat/s504-4`): success. The first-release-with-no-Mac *Watch* has not fired: every `build-dinoios` job that ran in the release runs from 51821665203 to 52000223661 succeeded.*
 
 *Built: parts A to G merged, the last (F) as PR #2618 (ac8af39d7, 2026-12-26). Open checks are in `docs/plan/unverified.md`.* Plan cleanup 2026-12-25: A2 is done live (`git ls-remote --tags origin 'dino-ios-v*'` lists v1.149.15, v1.149.16, v1.150.0 and v1.150.1), so it is ticked. Part G's heading became a plain heading so the picker no longer offers it again (built in PR #2559 on `fix/ios-queue-stuck`, which `wave-step merged` does not count as part G). The wait on PR #2460 under parts B and F is over (merged 2026-12-24). The line below that says A2 stays open is replaced by this note.

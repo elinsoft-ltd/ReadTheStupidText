@@ -2,6 +2,8 @@
 **Product:** Shared
 **Claim:** 2026-12-12 slice session
 
+*Plan-cleanup check 2026-12-27 (item 16b only): `campaigns.md` on the marketing repo's `origin/main` (856571a) has 19 rows saying "not posted yet": 16 flyer, social and reel rows and 3 paid-ad rows that wait for the owner's yes (added 2026-12-26). Still one* Outstanding work *line.*
+
 *Plan-cleanup check 2026-12-25 (item 16b only): `campaigns.md` now lives in the private marketing repo (`D:/DinoMarketing`, `origin/main`). Rows were marked posted on 2026-12-24 (commits d6162a3, 7c30947, e1411ae); 16 rows still say "not posted yet". It stays outside this slice, as one* Outstanding work *line.*
 
 *Plan-cleanup check 2026-12-13 (verdict: keep open; own work left: item 1 (teach `batch-release.mjs watch` to read the hook build with `CF_BUILD_TOKEN`; `git grep CF_BUILD_TOKEN origin/main` in ClaudeSkills `skills/run-wave` finds nothing) and item 20 (iOS 1.138.4 crash stack never read)).* Read live: `wrangler deployments list` newest is 2026-12-13T11:42:09Z, so the Worker deploys now (the item 16 Watch fired: its Not yet verified line can be ticked after an unknown-slug request shows in Ninjalog index `campaigns`); item 12 done (worktrees and folders gone); item 17 moved out to a proposed new slice; `gh run list --workflow dinoreader-windows.yml --branch main` is still empty, so the item 14b Watch stays.

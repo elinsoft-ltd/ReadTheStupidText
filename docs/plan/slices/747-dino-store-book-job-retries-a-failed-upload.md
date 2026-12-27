@@ -5,6 +5,8 @@
 
 *Built 2026-12-26, merged as PR #2629 (860d096f9); not released yet; not yet exercised live, see the Watch line below.*
 
+*Plan cleanup 2026-12-27: "not released yet" above needs no release, since `dino-store.yml` runs the script from `main`: completed runs 52045633065, 52087921257 and 52095804716 had 860d096f9 and their logs hold no "failed on try" line. Not yet exercised; the Watch line stays.*
+
 **Touches:** `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines)
 
 **Analytics:** none: a CI publish script, nothing a user sees changes.

@@ -9,6 +9,8 @@
 
 **Plan cleanup 2026-12-26:** the part B number is read (median 721 s over 5 `main` runs, 766 s before; under *Not yet verified (part B)*), so its *Watch* line leaves `plan.md`. The A, C and D lines are not due yet.
 
+**Plan cleanup 2026-12-27:** A, C and D are still not due (A and C from 2026-12-31, D from 2027-01-08). Early reading for A: `queue.mjs status` says 1.30 flows per run over 69 runs (1.26 before). `dinoreader-ios-sim.yml` is also still dispatched past the queue: of 8 such runs from 2026-12-25 to 12-27 whose logs were read, none shows a Duo store shot or stall run input in the lines read, and they ran single flows (52082375779, 52007285686, 51861396737, 52068908454, 52060281198, 52020603785, 52020112807, 51952076114), against the rule in `.github/CLAUDE.md`. So the queue's own average does not count every simulator run.
+
 **Goal.** The same iPhone checks with far fewer GitHub Mac jobs and minutes. Android and Windows checks keep doing everything that does not need an iPhone.
 
 Not this slice: the automatic retry ([Slice 633](633-small-tooling-and-cleanup-followups.md) item 18), the TestFlight upload without a Mac ([Slice 710](710-dino-testflight-upload-without-a-mac.md)), the Duo runs themselves ([Slice 444](444-dino-iphone-duo-store-screenshots-and-preview.md)).

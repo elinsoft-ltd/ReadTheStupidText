@@ -5,6 +5,8 @@
 
 *Cleanup check 2026-12-26 (origin/main 307dd3b17): keep open, items 1 to 4 are not built (no `ShelfSpacingRefresh.cs`, no `dino-shelf-columns.yaml`, no remote branch named for 753). The picker holds it only for its place in the order (behind 701f).*
 
+*Cleanup check 2026-12-27 (origin/main c7438ef5a): keep open, items 1 to 4 are still not built (no `ShelfSpacingRefresh.cs`, no `InvalidateItemDecorations` in `src/`, no `dino-shelf-columns.yaml`, no remote branch or build PR for 753; only the plan PR #2592). The code the likely cause names is unchanged (`InsertNew` at `ShelfTileSync.cs` line 156, `ApplyShelfEdit` at `GalleryPage.xaml.cs` line 948, MAUI 11.0.20), and there is still no test hook that removes a book. The picker holds it only for its place in the order (behind 698c), not for a wait.*
+
 **Untried:** on Android, that asking the shelf list to recompute its item spacing (`InvalidateItemDecorations`) after an in-place change puts every cover back in its column; the repo has not run this.
 
 **Analytics:** none: layout repair only, nothing new to see or tap.

@@ -3,6 +3,8 @@
 
 *Built 2026-12-27: all five parts are merged (A #2594, B #2600, C #2599, D #2621 as b6c211155 at 02:53 UTC, E #2622 as 97c098af1 at 03:40 UTC). B and C are in `dino-v1.150.9` (release run 52000223661): TestFlight uploaded, Play internal committed (alpha refused, `CHANGES_ALREADY_IN_REVIEW`), Microsoft Store submission committed; App Store and Play production were not submitted by that run. D and E are first in `dino-v1.150.11` (release run 52087930483, 2026-12-27: TestFlight uploaded, Microsoft Store submitted, Play upload skipped because 1.150.3 is in review for closed testing). Asked to send it to all Google Play customers in place of that review, the owner said on 2026-12-27: "no, I will send for review later when the current review is done". The watches for parts A and E are `plan.md` lines and do not hold the slice.*
 
+*Plan-cleanup check 2026-12-27 (live reads): Play internal 1.150.9, closed testing 1.150.3, production 1.148.0; App Store 1.150.6 `WAITING_FOR_REVIEW`; TestFlight 1.150.11 internal, external waiting for Beta review; release run 52134094237 (next version, from c7438ef5a) queued. Watch A is due from 2026-12-30. Watch E, partly seen: `dino_usage` holds one `store_list` (`live:1-2`) and one `store_offer` (`buy`) from 1.150.11 on iOS (14:45 UTC), and `store:*` fallback rows from 1.140.10, 1.148.0 and 1.149.1 still arrive; no `fallback` row with the new call facts (`double12` > 0) yet.*
+
 *Planned 2026-12-26 (owner ask; no outside waits). Parts A to E each build and merge alone.*
 
 **Untried:** the crash has not been reproduced locally; that the app's list route can answer from the shared copy the Sonos route uses, without a book update or a paid check going stale (work item A1 is the probe)

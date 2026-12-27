@@ -1,6 +1,8 @@
 ### Slice 511 — Dino: the Microsoft Store submit job fails with `msstore publish failed (-1)` and hides the real error
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-27 (item 5): partly met. release-dino run 51939564594 (2026-12-26) failed at the publish step and its `::error::` annotation names `status code Conflict, reason phrase Conflict` (the 2026-12-25 "extracts no HTTP status" holds only for lines the filter drops). Left: a failed application read like the 504 of run 49985623469 ("Received HTTP response headers ... - 504", "Could not retrieve your application") matches neither filter pattern in `store-submit.yml`, so keep those lines too. Stays one Outstanding work line.*
+
 *Plan-cleanup check 2026-12-08: verdict close. Item 1: the read script ran live (run 47788574432 success); the one open question (is 1152921505702585470 still in progress in Partner Center) is an owner look, moved to a Watch line, not slice work. Item 2: `-ut 300` is in use and release-dino runs 47978344533 (2026-12-08 03:22Z) and 48084423687 (14:41Z) concluded success with it; `store-submit.yml` lines 245-250 document why `-ut` is required; `msstore publish --help` is denied to agents and not needed. The parked and "waits" lines below are superseded.*
 
 **Plan-cleanup check 2026-12-25 (item 5):** still unbuilt: on `origin/main` the publish step's `::error::` annotation keeps Ingestion API lines and lines with "exception", "error" or "fail", and extracts no HTTP status. The *Outstanding work* line stays.

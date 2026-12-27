@@ -1,6 +1,8 @@
 ### Slice 647 — Dino: store prices load reliably for new users (start-up read, retries, saved prices, honest counts)
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-27 (Watch line, stays): the read is due no earlier than 2026-12-28, 1 day from now; not judged.*
+
 *Plan-cleanup check 2026-12-25 (Watch line, stays unchanged): the read is due no earlier than 2026-12-28, 3 days from now; not judged.*
 
 *Plan-cleanup check 2026-12-23: builds with part D are now live (App Store 1.149.1, Play production 1.148.0, Microsoft 1.149.11). The seven-day read in *After release* is due no earlier than 2026-12-28 and was not judged now (first launches of the last 3 days are only a handful).*

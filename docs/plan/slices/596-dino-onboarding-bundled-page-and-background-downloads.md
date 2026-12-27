@@ -1,6 +1,10 @@
 # Slice 596 — Dino: onboarding with a bundled Three Little Pigs page, no waiting, and books that download in the background
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-27 (kill-criterion Watch line): the week has not started. PR #2602 is in `dino-v1.150.11` (published 09:40 UTC), while the App Store serves 1.149.1 and the public Play page 1.148.0. `shelf_arrived` has one row so far (1.150.11 iOS `all:standard`, 14:46 UTC, before the App Store serves that version): count only rows from the day the stores serve it.*
+
+*Plan-cleanup check 2026-12-27 (origin/main c7438ef5a): `Tour_Loading` is still in `AppResources.Tour.cs` and the `Features/Tour*.resx` files with no other use; the other item 10 keys (`Gallery_UpdatingBooks`, `FirstBooks_Queue_*`) are gone. It stays one Outstanding work line.*
+
 *Built 2026-12-26, merged 2026-12-27 as PR #2602 (9e2d75486): items 4-11; the device runs of 2026-12-26 and 27 are under Android device run, and what is still open is under Not yet verified.*
 
 *Plan cleanup check 2026-12-25 (origin/main 7bfef7e52): keep open, not started; items 4-11 are the open own work, no outside wait. The start condition is now met: Slice 701 A1-A7 are ticked on main, and the picker holds this slice only for a file clash (draft PR #2564, `GalleryPage.xaml.cs`), not for a wait. `git grep -w` for `DownloadPlan`, `CoverProgress`, `shelf_arrived`, `download_plan`, `first_download`, `quality_upgrade`, `Shelf_Updating` and `SlowInternet` in `src`/`worker` finds nothing; the `Gallery_UpdatingBooks` wait (`GalleryPage.xaml.cs:918`) and the queue banner are still there. `ShowGetting` and `FirstBooksPage*.cs` are gone (701 part A). Live `api/stories`: 4 of 23 books list a low-quality package.*

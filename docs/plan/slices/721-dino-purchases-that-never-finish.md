@@ -1,6 +1,8 @@
 ### Slice 721 — Dino: purchases that never finish (every purchase says how it ended, and why)
 **Product:** Dino
 
+*Plan cleanup 2026-12-27, the Watch line: not due. Microsoft Store serves 1.150.11, App Store 1.149.1 and the public Play page 1.148.0 (both below 1.149.13); tag `dino-v1.149.13` is dated 2026-12-24, so 7 days cannot have passed before 2026-12-31.*
+
 *2026-12-26, closed as built. Owner: "I dont have access to s21. why would I need ro accept my own terms". So agreeing to Google's book purchase terms is no longer asked of the owner. The two book cases of A1 (purchase sent to the background, purchase declined) were not reached and stay under Not yet verified: Google's one-time "Review and agree" terms screen comes before the payment sheet, and the owner does not have the phone. They are not passed. The Watch line in `plan.md` shows from real users whether purchases end properly.*
 
 *2026-12-26: A1 probed on the S21 store app 1.149.13; 4 of the 6 cases reached. Not reached: the book purchase sent to the background and the book purchase declined (see Not yet verified). Merged as PR #2585 (f3684c73e); docs only.*
