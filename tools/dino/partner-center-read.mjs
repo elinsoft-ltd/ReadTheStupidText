@@ -6,7 +6,7 @@
 // Docs: learn.microsoft.com/windows/uwp/monetize/get-app-data, get-an-app and manage-app-submissions.
 import { pathToFileURL } from "node:url";
 
-const API_ROOT = "https://manage.devcenter.microsoft.com/v1.0/my/";
+export const API_ROOT = "https://manage.devcenter.microsoft.com/v1.0/my/";
 const TOKEN_HOST = "https://login.microsoftonline.com/";
 const RESOURCE = "https://manage.devcenter.microsoft.com";
 // The API does not record who created a submission, so "created through the API" cannot be read from it.

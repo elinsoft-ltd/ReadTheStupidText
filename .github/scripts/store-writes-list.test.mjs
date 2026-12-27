@@ -32,6 +32,8 @@ const WRITES_BY_CALL = {
   '.github/scripts/testflight-upload.sh': 'uploads the ipa with altool through a variable command line',
   '.github/workflows/appstore-submit.yml': 'runs ios-review-cadence.mjs appstore',
   '.github/workflows/dino-book-store-products.yml': 'runs store-products.mjs --apply (in-app products, no-ask)',
+  '.github/workflows/partner-center-trailer.yml': 'runs partner-center-trailer.mjs, with --apply when asked',
+  'tools/dino/partner-center-trailer.mjs': 'commits a Microsoft Store submission through a template URL the pattern does not match',
   '.github/workflows/play-alpha-catch-up.yml': 'runs play-alpha-catch-up.mjs',
   '.github/workflows/play-submit.yml': 'runs play-upload.mjs',
   '.github/workflows/release-dino.yml': 'calls store-submit.yml, testflight-upload.sh and play-upload.mjs',
@@ -44,6 +46,19 @@ const entryFile = (entry) => (typeof entry === 'string' ? entry : entry.path ?? 
 test('the list names only files that exist', () => {
   for (const entry of LIST.scripts) assert.ok(existsSync(path.join(REPO, entryFile(entry))), `${entryFile(entry)} is listed but missing`);
   for (const entry of LIST.workflows) assert.ok(existsSync(path.join(REPO, '.github', 'workflows', entryFile(entry))), `${entryFile(entry)} is listed but missing`);
+});
+
+// GitHub keeps one pending run per concurrency group (names are case insensitive) and cancels the older one, so a trailer run in the
+// release submit's group could cancel a release's waiting Store submission (Slice 480 C2).
+test('the trailer workflow never shares the release Store submit concurrency group', () => {
+  const group = (file) => {
+    const found = /^\s*concurrency:\s*\n\s*group:\s*(.+?)\s*$/m.exec(readFileSync(path.join(REPO, '.github', 'workflows', file), 'utf8'));
+    assert.ok(found, `${file} names no concurrency group`);
+    return found[1].toLowerCase();
+  };
+  const submitPrefix = group('store-submit.yml').split('${{')[0];
+  const trailer = group('partner-center-trailer.yml');
+  assert.ok(submitPrefix && !trailer.startsWith(submitPrefix), `${trailer} is in store-submit.yml's group`);
 });
 
 test('the reviewed exceptions name files that exist', () => {
