@@ -1,3 +1,4 @@
+# run-alone: needs the Gingerbread Man that only a fresh install's skip-first-run adds
 # Slice 741, iOS simulator: a right swipe on the picture of the reading page turns back one page and stays in the book; before the fix iOS 26's swipe-back-anywhere gesture left the book.
 # The Gingerbread Man, page 6 ("met a Horse"); one page back is page 5 ("met a Cow"). Views: the three reading modes, upright and sideways; on an iPad device pattern the same file covers the tablet layouts
 # (the stacked page among them). The open book is covered by ios-open-book-swipe-back.yaml (an iPad simulator with the open book forced on).

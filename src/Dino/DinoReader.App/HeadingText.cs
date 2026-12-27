@@ -15,6 +15,6 @@ public static class HeadingText
 		// The i and ı pairs are mapped by hand: the device's culture data has put the dotless I on a Turkish heading three times.
 		return DottedILanguages.Contains(culture.TwoLetterISOLanguageName)
 			? text.Replace('i', 'İ').Replace('ı', 'I').ToUpperInvariant()
-			: text.ToUpper(culture);
+			: text.ToUpperInvariant();
 	}
 }

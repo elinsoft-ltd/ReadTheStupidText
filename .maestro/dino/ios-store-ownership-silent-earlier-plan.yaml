@@ -1,3 +1,4 @@
+# run-alone: starts on the first-run page and leaves the record of an ended plan behind
 # Slice 754 part C, the iOS twin of store-ownership-silent-earlier-plan.yaml: the store tells the prices and never says what the account owns, and this shopper HAS a sign of an earlier purchase (a kept record of a plan that ended). Buy waits for the answer with Cancel; Cancel frees the page and sells nothing;
 # a second press ends in "Couldn't reach the store. Try again." with Try again, and the book is never sold.
 # It needs its own run (a flow list of one): it starts on the first-run page and leaves the record of an ended plan behind. fake-subscription state=expired leaves that record, then fake-purchases ownership=silent ends each read of the account after 20 s without an answer, as IosPurchases when its query runs into its limit.

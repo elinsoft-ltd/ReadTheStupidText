@@ -1,3 +1,4 @@
+# run-alone: starts on the first-run page and needs a shelf without the sold book
 # Slice 754 part D, the iOS twin of store-locked-shelf-buy.yaml: Buy on a locked book on the shelf, for a lapsed plan's book and for an older copy of a book that is now sold. Buy sells it and it opens at once;
 # where no payment can be taken the press says so, with Try again. The pretend store has the platform's own name, so every mode=on line says store=google: only Google Play numbers "cannot take payments" as 3.
 # Against the old code every press said "The purchase didn't go through. Please try again.", so the flow stops at the first wait for "Google Play can't take payments on this phone".

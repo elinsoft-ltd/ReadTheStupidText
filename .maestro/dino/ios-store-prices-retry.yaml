@@ -1,3 +1,4 @@
+# run-alone: needs an install with no saved prices (the failing price reads must be the first ones)
 # Slice 647 parts B to D, iOS twin of store-prices-retry.yaml: a store that does not answer the price read at first still shows its prices with no tap, and says so honestly when it never does.
 # The Debug pretend store (hook fake-purchases failprices=<n>) fails the next n price reads with a store error the shared schedule asks again, and writes "[Purchases] fake price read failed left=<n>" for each.
 # Halves 1 and 2 are one sequence (the app keeps prices it has read, by design: BookPurchases.Keep / BookAccess.KeepPrices, so a second failing round after live prices would never show the message).

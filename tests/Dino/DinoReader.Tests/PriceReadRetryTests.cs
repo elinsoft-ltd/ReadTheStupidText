@@ -45,6 +45,52 @@ public class PriceReadRetryTests
         Assert.Equal(3, reads);
     }
 
+    // Slice 633 item 14: the run was split; each end of it keeps its own answer.
+    [Fact]
+    public async Task A_schedule_that_ran_to_its_end_tells_the_owner_once()
+    {
+        int ended = 0;
+        using var retry = new PriceReadRetry(() => Task.CompletedTask, wait: (_, _) => Task.CompletedTask, ended: () => ended++);
+
+        retry.Note(retryable: true);
+        await retry.Schedule;
+
+        Assert.Equal(1, ended);
+        Assert.False(retry.IsRunning);
+    }
+
+    [Fact]
+    public async Task A_read_that_throws_ends_the_schedule_without_telling_the_owner_no_price_came()
+    {
+        int ended = 0;
+        List<string> trace = [];
+        using var retry = new PriceReadRetry(() => throw new InvalidOperationException("boom"), trace.Add, (_, _) => Task.CompletedTask, () => ended++);
+
+        retry.Note(retryable: true);
+        await retry.Schedule;
+
+        Assert.Equal(0, ended);
+        Assert.False(retry.IsRunning);
+        Assert.Contains(trace, line => line.Contains("ended by InvalidOperationException"));
+    }
+
+    [Fact]
+    public async Task A_schedule_replaced_by_a_trigger_does_not_tell_the_owner()
+    {
+        int ended = 0;
+        var gate = new TaskCompletionSource();
+        using var retry = new PriceReadRetry(() => Task.CompletedTask, wait: (_, cancel) => gate.Task.WaitAsync(cancel), ended: () => ended++);
+
+        retry.Note(retryable: true);
+        Task first = retry.Schedule;
+        retry.Trigger(force: true); // replaces the running schedule: the first one ends cancelled
+        await first;
+        gate.SetResult();
+        await retry.Schedule;
+
+        Assert.Equal(1, ended); // only the second schedule ran to its end
+    }
+
     [Fact]
     public async Task A_read_that_succeeds_ends_the_schedule()
     {
@@ -351,5 +397,38 @@ public class PriceReadRetryTests
         Assert.Equal(7, await read);
         Assert.Equal(7, await buy);
         Assert.Equal(2, await attempt.JoinOrStart(Start));
+    }
+
+    // Slice 633 item 14: the outcome each exception caught in BookPurchases leads to.
+    [Fact]
+    public void A_buy_that_threw_is_a_plain_failure()
+    {
+        Assert.Equal(BuyOutcome.Failed, PurchaseCatches.BuyThrew);
+    }
+
+    [Theory]
+    [InlineData(PurchaseProofs.AndroidStore)]
+    [InlineData(PurchaseProofs.IosStore)]
+    [InlineData(null)]
+    public void A_buy_that_threw_on_a_store_other_than_Windows_carries_the_fixed_threw_code(string? store) =>
+        Assert.Equal(StoreCodes.OfFailedPurchase(StoreCodes.PurchaseThrew), PurchaseCatches.BuyThrownCode(store, unchecked((int)0x80070005)));
+
+    [Fact]
+    public void A_buy_that_threw_on_Windows_carries_its_HRESULT_code()
+    {
+        int hresult = unchecked((int)0x80070005);
+        Assert.Equal(StoreCodes.OfFailedPurchase(StoreCodes.OfHResult(hresult)), PurchaseCatches.BuyThrownCode(PurchaseProofs.WindowsStore, hresult));
+    }
+
+    [Theory]
+    [InlineData(0x803F6107, false)]
+    [InlineData(0x80070005, true)]
+    [InlineData(0, true)]
+    public void A_price_read_that_threw_is_asked_again_unless_the_app_is_not_associated_with_the_Store(uint hresult, bool retryable)
+    {
+        int code = unchecked((int)hresult);
+        Assert.Equal(retryable, PurchaseCatches.ThrownReadRetryable(code));
+        Assert.Equal(StoreCauses.Reason(StoreCauses.OfStoreHResult(code)), PurchaseCatches.ThrownReadReason(code));
+        Assert.Equal(retryable, PurchaseCatches.ThrownReadReason(code) == FallbackReason.StoreFailed);
     }
 }

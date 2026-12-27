@@ -142,6 +142,30 @@ public class TurkishLanguageTests
         public override TextInfo TextInfo => InvariantCulture.TextInfo;
     }
 
+    private sealed class WithTurkishCasingData(string name) : CultureInfo(name)
+    {
+        public override TextInfo TextInfo => new CultureInfo("tr-TR").TextInfo;
+    }
+
+    // Slice 633 item 20: every other language upper-cases without the device's culture data, so a phone whose casing data is Turkish never dots an English or German i.
+    [Theory]
+    [InlineData("en", "Bu bilgisayar", "BU BILGISAYAR")]
+    [InlineData("de", "Bücher und Kinder", "BÜCHER UND KINDER")]
+    [InlineData("fr", "école et île", "ÉCOLE ET ÎLE")]
+    public void Other_languages_upper_case_the_same_whatever_the_device_casing_data(string language, string heading, string expected)
+    {
+        CultureInfo app = AppResources.Culture;
+        try
+        {
+            AppResources.UseCulture(new WithTurkishCasingData(language));
+            Assert.Equal(expected, HeadingText.Upper(heading));
+        }
+        finally
+        {
+            AppResources.UseCulture(app);
+        }
+    }
+
     [Theory]
     [InlineData("az")]
     [InlineData("crh")]
