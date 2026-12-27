@@ -38,6 +38,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 698: Dino: the shop shows book titles, texts and previews in the story language (part C) ([slice](slices/698-dino-shop-story-language.md))
+- [session] Part C on the iOS simulator at 867 x 613.
+- [phone] Part C on a real hinge device.
+- [phone] Part C: what a screen reader says on the two-screen book page.
+
 ### Slice 622: Dino: pre-made voice that does not match the book's text on old app versions, and text updates that stay "behind" ([slice](slices/622-dino-text-mismatch-old-versions-and-stuck-text-updates.md))
 - [chrome] Item 2: a live `premade_audio` first row with `double9` set, from the first Dino release that contains PR #2678.
 - [phone] Item 2: the on-phone fallback itself. S21 on 2026-12-27, debug build `1d4e76098f1e`: `pack-no-ask` causes 4, 2 and 5 pass, no crash or ANR, but the pack was installed before each read, so no fallback and no `fallback versions` line appeared. It needs a scripted state where the pack fetch still fails when the book is read, which does not exist.
@@ -191,7 +196,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] Part B: the flag button on the preview with three story languages.
 - [phone] Part B: the loading overlay with Cancel while the other language's sound downloads.
 - [phone] A Farsi pick made in the shop, followed by the shelf and kept across a restart: on the emulator and the S21 those two steps ran with the pick at English.
-- [session] Part B design gap: the book page "Languages" heading is as before, not changed to board 5.
+- [session] Part B design gap, now only on the phone-size book page: its "Languages" heading is as before, not changed to board 5, and it also lacks "About this book" (board 5).
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 

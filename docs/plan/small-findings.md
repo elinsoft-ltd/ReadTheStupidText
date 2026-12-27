@@ -149,3 +149,22 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 
 - worker/sonos-fault-usage.ts:34 the 20 unanswered action names are copied by hand from the Sonos WSDL (reviews/s749-medium.md #1)
 - worker/sonos-fault-usage.test.mjs:60 the test's name list duplicates the production list (reviews/s749-medium.md #2)
+
+### Slice 698: Dino: the shop shows book titles, texts and previews in the story language (part C)
+
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:1113 `LogShelfPanes` is over the 30-line method limit, Debug only (reviews/rtst-698c-shelf-high.md #3)
+- src/Dino/DinoReader.App/Tour/GalleryPage.TourWide.cs:41 `PadTourTiles` pads the Duo shelf outside the tour but logs `[Tour] shelf gap=` (reviews/rtst-698c-shelf-high.md #4)
+- src/Dino/DinoReader.App/Store/StorePage.AllBooks.cs:114 the All books first row is not rebuilt when only the two-pane width changes (reviews/rtst-698c-shelf-high.md #5)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:2723 the `ApplyTwoPaneBar` comment does not name the book page among the places that hide the bar (reviews/rtst-698c-shelf-high.md #6)
+- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:50 "See all" from a book opened from All books keeps the grid's old scroll position (reviews/rtst-698c-duofix-medium.md #2)
+- src/Dino/DinoReader.App/Store/StoreCardView.cs:121 All books cards on the Duo keep the big pill, "On your shelf" can wrap (reviews/rtst-698c-device-medium.md #1)
+- src/Dino/DinoReader.App/Store/StorePage.Shape.cs:28 a retry after folding back compares equal sizes and skips the rebuild (reviews/rtst-698c-device-medium.md #2)
+- src/Dino/DinoReader.App/StorePage.xaml.cs:1930 the `[StoreDuo]` log line is not rewritten when a notice goes away (reviews/rtst-698c-device-medium.md #3)
+- src/Dino/DinoReader.App/Store/StorePage.Panes.cs:453 `LogDuoPage` is over 30 lines (reviews/rtst-698c-device-medium.md #4)
+- src/Dino/DinoReader.App/StorePage.xaml.cs:1493 the home's title, badge and language button stay reachable by a screen reader under a book page (reviews/rtst-698c-covered-medium.md #1)
+- src/Dino/DinoReader.Core/StorePaneState.cs:62 the two-pane member sheet hides the visible left page from screen readers (reviews/rtst-698c-covered-medium.md #2)
+- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:114 the same book reopened after closing keeps the right screen scrolled (reviews/rtst-698c-scroll-medium.md #1)
+- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:138 the comment names a case no longer possible (reviews/rtst-698c-scroll-medium.md #2)
+- src/Dino/DinoReader.App/Reading/ReadingScreenLayout.cs:283 the Duo switch row's height is not recomputed when `SettlePreviewLanguage` places the switch on its own (reviews/rtst-698c-high.md #3)
+- src/Dino/DinoReader.App/Reading/ReadingScreenLayout.cs:45 the empty header column leaves an 8 dp gap before the Duo preview title (reviews/rtst-698c-high.md #4)
+- src/Dino/DinoReader.App/StorePage.xaml:316 `AllBooksLeft` cannot scroll, so many chips can push the first covers off screen (reviews/rtst-698c-high.md #7)
