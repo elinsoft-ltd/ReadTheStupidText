@@ -39,7 +39,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ## Dino Reader
 
 ### Slice 757: Dino: the paired (Duo) setup and tour match the boards ([slice](slices/757-dino-duo-setup-and-tour-match-the-boards.md))
-- [session] iOS setup flow after the last fix (42d22fb39): O3 and O5 keep the home indicator's inset once, O1, O2 and O6 still reach the bottom edge. The iOS passes are of 944f92fb2, before that fix. Run 52051092184 on main 6df818d6a failed before the flow started, so it gave no answer. Queue entry #75 waits (`node tools/dino/ios-queue/queue.mjs run 75`); after a pass, look at the screenshots of O1, O2, O3, O5 and O6.
 - [session] iOS: item 1 while turning between paired and unpaired.
 - [session] Windows: not run on a device.
 
