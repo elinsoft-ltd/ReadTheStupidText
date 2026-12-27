@@ -551,6 +551,29 @@ public class LockClockAreaTests
     }
 
     [Fact]
+    public void Flicking_again_and_again_never_lets_the_remembered_time_run_out_under_the_touching_hand()
+    {
+        var ms = new Ms();
+        LockClock clock = Unlocked(LockArea.GrownUp, ms);
+        Wait(clock, 20); // 10 left
+        for (int i = 0; i < 12; i++) // each Down follows the last Up within the grace
+        {
+            clock.Touch(LockTouchPhase.Down);
+            clock.Touch(LockTouchPhase.Up);
+            ms.Now += 900;
+            Wait(clock, 1);
+        }
+
+        clock.Touch(LockTouchPhase.Down); // a tap on a cover
+        clock.Touch(LockTouchPhase.Up);
+        ms.Now += 50;
+        clock.UndoTouch();
+
+        Assert.False(clock.Locked);
+        Assert.True(clock.SecondsLeft >= 20, $"{clock.SecondsLeft} s left");
+    }
+
+    [Fact]
     public void A_finger_up_that_never_arrives_is_forgotten_after_ten_seconds()
     {
         var ms = new Ms();

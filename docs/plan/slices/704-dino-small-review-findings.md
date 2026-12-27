@@ -80,6 +80,14 @@
   - `GalleryPage.xaml.cs:2731` `_settledWatch` is never cleared, so a later visit writes no second settled line (same file, #3)
   - `LayoutPassTrace.cs:91` the settled check uses one static last-event time shared by all pages (same file, #4)
 
+#### Small review findings (part A, not fixed; review high of 2026-12-27)
+
+- `LockClock.FingerIsDown` drops a finger after 10 s without a touch event, so a still hold over 10 s counts as lifted (the doc comment of `UndoTouch` still says a long still hold is never aged).
+- `ReadingPage.Preview.cs` `PreviewPhoneOffline` reads `Connectivity` directly, not `NetworkProbe.IsOffline()` and the Debug fake-offline hook.
+- `GrownUpMode.Leave()` clears `_previewOnTop` although a preview page may still be up (the area then reads the story's None until the preview leaves).
+- `LayoutPassTrace` walks the tree once per burst but never detaches its handlers (Debug trace only).
+- `LockClockAreaTests` has no test for an Up then a Down within the grace window beyond the flick test added after the review; the iOS, Windows and Gallery fixes are pinned only by source-text tests.
+
 #### Not yet verified (part A)
 
 Cloud session 2026-12-27: the pure rules and the source-reading tests ran on Linux (see the PR's CLOUD CHECKS comment); no Android, iOS, Windows or PowerShell build was possible, so each line below is for a device or the PC.

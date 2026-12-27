@@ -260,7 +260,7 @@ public sealed class LockClock
             }
 
             long now = _nowMilliseconds();
-            bool touchOpen = _beforeTouch is not null && (FingerIsDown(now) || now - _touchAt <= TouchUndoGraceMilliseconds);
+            bool touchOpen = _beforeTouch is not null && FingerIsDown(now); // only a finger that is still down: a Down after an Up (a flick, a quick second tap) remembers anew, or the first one's time would run out under a grown-up who keeps touching
             _fingerDown = phase != LockTouchPhase.Up && (FingerIsDown(now) || phase == LockTouchPhase.Down);
             _touchAt = now;
             if (phase == LockTouchPhase.Up)
