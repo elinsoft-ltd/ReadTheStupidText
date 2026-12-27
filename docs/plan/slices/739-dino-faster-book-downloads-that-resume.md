@@ -157,6 +157,18 @@ Sizes (dino-content `files.json`): standard pictures about 2 to 5 MB a book, aud
   - Built (cloud batch 1, feat/s739c): Core `SideBySideAudio` (when the audio may start, when a pack may publish, how the two ends combine: `BookAccepted` from the book's first body bytes via `SummedProgress.WhenBookStarts`, `Judged` from `SlowLinkWatch`'s new `onDecided` or the end of the watched fetch, `OnShelf`, `AbandonAsync` waits for the audio task); `StoreDownloadRun` starts it after `Prepare`, lands it after the import and abandons it on every other exit (a drop keeps the audio's unfinished part, anything else deletes it). `AudioPackStore.InstallBesideAsync`: download under a new `_downloadGate`, no gate while it waits for the book, publish under `_gate` after a generation check (`DeleteBookAsync` and `RemoveAsync` raise it); a per-pack gate stops one pack downloading twice; `_partsInFlight` keeps `CleanupInterrupted` off a part in flight; the old `InstallAsync` also takes the pack gate and `_downloadGate`, so callers that pass no book task keep today's behaviour. `SummedProgress` shows nothing from the audio until the book has started. `StoreClient` wires it (`InstallPacksBesideAsync`); the stage turns to audio at `RecordImported`. No new event, screen or text. Tests: `SideBySideAudioTests` (19), `AudioPackStoreBesideTests` (10), each mutation-checked (a rule broken once, the test failed, restored).
   - Limits of the build: the stage timings `store_download_time` still time the book fetch alone (`BookFetch` wraps only the book). A watch that is restarted after it judged (the high-res fall-back) does not hold the audio back a second time.
 
+#### From review (part C, batch 1)
+
+- Review 1 (high, 335de9ac): 2 important, both fixed with a test each. #1 a stop while a pack waited for the download gate deleted an earlier kept part (the gate is now taken before the part is registered). #2 a switch to the quick package started the audio beside it on the slow link (the audio now waits until the quick package is whole; a slow verdict that does not drop the download still releases it).
+
+#### Small review findings (not fixed, part C)
+
+- `AudioPackStore.InstallHoldingGatesAsync` holds `_gate` while it queues on `_downloadGate`, so a full install of another pack can delay a publish, a delete or a remove by one download (no deadlock).
+- `SideBySideAudio` judgement is one-shot per run but the watch is made per attempt: a failed attempt that ran 3 s or more (a slow purchase-lag 403) can release the audio early during the retry.
+- `StoreClient.InstallPacksBesideAsync` marks the audio cancelled from a late read of the run's token: missed when the cancel came before the audio started, and set when every pack had already published.
+- `AudioPackStore.Stopped` and the abandon path report `PackCancelled` for a stop the grown-up did not cause (book failed or dropped, book deleted).
+- `SummedProgress.ResetBook` is swallowed by the new guard while the audio has bytes: the bar sits still for a moment, then goes back once.
+
 #### Not yet verified (part C)
 
 - [phone] C2 on a real phone, a free book with its audio on Wi-Fi: start the download from the book page and watch the logcat `DinoStore` lines: `audio_fetch` should start while the book is still fetching and the book should still open when the audio ends later; see no bar going back and the row say the book stage until the import.
