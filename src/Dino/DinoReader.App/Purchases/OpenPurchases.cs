@@ -169,6 +169,34 @@ public sealed class OpenPurchases(Func<string> load, Action<string> save, Func<D
     }
 
     /// <summary>
+    /// Gives each purchase of one finished read its <see cref="Verdict"/> and hands it to <paramref name="settle"/>. An older try left to a newer one (null verdict) is asked again once the others are settled, in this same read,
+    /// so it ends with the newer one's read and its seconds, not at the next read. A purchase is settled once: <see cref="Settle"/> drops a second answer.
+    /// </summary>
+    public void SettleRead(IReadOnlyList<OpenPurchase> askable, PurchaseSnapshot read, bool hadInternet, DateTimeOffset readStarted, Action<OpenPurchase, string> settle)
+    {
+        var left = new List<OpenPurchase>();
+        foreach (OpenPurchase open in askable)
+        {
+            if (Verdict(open, read, hadInternet, readStarted) is { } verdict)
+            {
+                settle(open, verdict);
+            }
+            else
+            {
+                left.Add(open);
+            }
+        }
+
+        foreach (OpenPurchase open in left)
+        {
+            if (Verdict(open, read, hadInternet, readStarted) is { } verdict)
+            {
+                settle(open, verdict);
+            }
+        }
+    }
+
+    /// <summary>
     /// Bought or pending when the read holds the product and that proves this purchase: it was not claimed by another one, and no newer purchase of the same product is open to take it. A plan the account had before the start is not bought.
     /// </summary>
     public string? Held(OpenPurchase purchase, PurchaseSnapshot? read)

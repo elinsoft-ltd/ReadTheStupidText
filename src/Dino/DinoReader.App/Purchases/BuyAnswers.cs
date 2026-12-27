@@ -27,15 +27,23 @@ public sealed class BuyAnswers
     private readonly List<BuyAttempt> _unanswered = [];
     private BuyAttempt? _waiting;
 
-    /// <summary>Call before the sheet opens.</summary>
+    /// <summary>Call before the sheet opens. A Buy still waiting is given up first (as <see cref="GiveUp"/> would), so its call ends as unanswered and its late answer is kept.</summary>
     public BuyAttempt Next(string product)
     {
         var attempt = new BuyAttempt(product);
+        BuyAttempt? older;
         lock (_lock)
         {
+            older = _waiting;
+            if (older is not null)
+            {
+                _unanswered.Add(older);
+            }
+
             _waiting = attempt;
         }
 
+        older?.First.TrySetResult(new BuyAnswer(BuyOutcome.Cancelled, Unanswered: true));
         return attempt;
     }
 

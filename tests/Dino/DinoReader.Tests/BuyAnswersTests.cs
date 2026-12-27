@@ -127,4 +127,20 @@ public class BuyAnswersTests
 
         Assert.Equal(BuyOutcome.Bought, (await plan.Answer).Outcome);
     }
+
+    // A second Buy starts while the first still waits: the first ends as unanswered at once and keeps its late answer.
+    [Fact]
+    public async Task A_second_buy_ends_the_waiting_one_as_unanswered_and_keeps_its_late_answer()
+    {
+        var buys = new BuyAnswers();
+        BuyAttempt first = buys.Next(Book);
+        BuyAttempt second = buys.Next(Other);
+
+        Assert.True((await first.Answer).Unanswered);
+        buys.GiveUp(first); // nothing more: it was given up already
+        Assert.False(second.Answer.IsCompleted);
+        Assert.True(buys.Take([Book], new BuyAnswer(BuyOutcome.Failed, StoreCode: 6)));
+        Assert.Equal(6, (await first.Late).StoreCode);
+        Assert.False(second.Answer.IsCompleted);
+    }
 }
