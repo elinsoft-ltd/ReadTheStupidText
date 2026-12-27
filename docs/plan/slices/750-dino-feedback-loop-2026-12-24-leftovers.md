@@ -567,7 +567,7 @@
 - `D:/ReadTheStupidText-worktrees/reviews/s750a-high.md` (A7 and A8, 1 important: the loop did not follow a replacement whose book packages failed, fixed in 2f50e65a2; 6 small)
 - `D:/ReadTheStupidText-worktrees/reviews/s750a-medium.md` (fix check, 1 important: a bare command substitution under `bash -e`, fixed in e41bf006a; 3 small)
 - `D:/ReadTheStupidText-worktrees/reviews/s750a-a6-medium.md` (A6 code, 0 important, 3 small)
-- Pictures of A6, `elinsoft-ltd/dino-marketing` PR #32: `D:/ReadTheStupidText-worktrees/reviews/s750a-marketing-medium.md` (0 findings) and `D:/ReadTheStupidText-worktrees/reviews/s750a-marketing-high.md` (0 important, 2 small)
+- Pictures of A6, `elinsoft-ltd/dino-marketing` PR #32: `D:/ReadTheStupidText-worktrees/reviews/s750a-marketing-medium-2.md` (0 findings) and `D:/ReadTheStupidText-worktrees/reviews/s750a-marketing-high-2.md` (0 important, 2 small)
 
 *From review:*
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750-medium.md findings 5/5 "falls back to the shared raw with no warning"
@@ -576,14 +576,18 @@
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750a-high.md findings 7/7 "when the replacement boots and the app installs but the book packages fail"
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750a-medium.md findings 4/4 "The old code ran the call in an"
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750a-a6-medium.md findings 3/3 "on the ring path a clock reaching below row 458 can be accepted"
-- review read: D:/ReadTheStupidText-worktrees/reviews/s750a-marketing-medium.md findings 0/0 "returned no findings"
-- review read: D:/ReadTheStupidText-worktrees/reviews/s750a-marketing-high.md findings 2/2 "hide part of each cover title"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750a-a7-medium.md findings 3/3 "the fix for review 1 finding 1 is right and complete"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750a-marketing-medium-2.md findings 0/0 "returned no findings"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750a-marketing-high-2.md findings 2/2 "hide part of each cover title"
 - The two important findings (`s750-b2-high.md` #1 Hindi, #2 flow 1's second try) are fixed in commit caa9c7c4a. The small ones are in A8 and in the list below.
 
 #### Small review findings (not fixed)
 
-- iPhone Duo outer picture 6, all 22 sets: the round three-dot buttons of the unlocked shelf hide part of each cover title; a raw taken in the locked state, as picture 5 is, has none (reviews/s750a-marketing-high.md #1)
-- docs/store-listings/screenshots/captions.json:143 the Arabic and Farsi captions of picture 6 have no full stop at the end, the English has one (reviews/s750a-marketing-high.md #2)
+- .github/scripts/ios-sim-duo-replace.test.mjs:171 two of the 16 tests fail on a Windows checkout (CRLF workflow file, the patterns expect a bare newline); they pass on Linux, where CI runs them. Fix: turn CRLF into LF when the test reads the workflow, line 11 (reviews/s750a-a7-medium.md #1)
+- .github/scripts/ios-sim-duo-replace.test.mjs:178 the `bash -e` test runs a copy of the pattern, not the workflow's own line (reviews/s750a-a7-medium.md #2)
+- .github/workflows/dinoreader-ios-sim.yml:720 when the time limit cuts the replacement before it prints its udid, the loop keeps the old simulator (reviews/s750a-a7-medium.md #3)
+- iPhone Duo outer picture 6, all 22 sets: the round three-dot buttons of the unlocked shelf hide part of each cover title; a raw taken in the locked state, as picture 5 is, has none (reviews/s750a-marketing-high-2.md #1)
+- docs/store-listings/screenshots/captions.json:143 the Arabic and Farsi captions of picture 6 have no full stop at the end, the English has one (reviews/s750a-marketing-high-2.md #2)
 - tools/emulator/store-captions.ps1:124 a language with no raw of its own for picture 3 falls back to the shared raw with no warning (reviews/s750-medium.md #1)
 - tools/emulator/store-captions.ps1:106 the per-language suffix pattern takes two letters while `-Lang` accepts longer codes; no shipped language reaches it (reviews/s750-medium.md #2)
 - tools/emulator/store-captions.ps1:118 `-eq` is case-insensitive, so a hand-typed upper-case `-Lang` writes to an upper-case folder (reviews/s750-medium.md #3)
