@@ -96,7 +96,7 @@
   - tools/dino/new-books-push/send.mjs:88 an old-shape week state can be recounted to include books already announced; a one-time transition, avoided by a merge before 26 December 2026 03:00 UTC or after 27 December 05:45 UTC (#2527 merged 2026-12-25), small (reviews/701c-high.md #2)
 
 **E. The caption card and swipes on the reading page**
-**Touches, part E:** `src/Dino/DinoReader.App/PictureTextPages.cs` (over 20 lines), `src/Dino/DinoReader.Core/PictureTextBook.cs` (under 20 lines), `src/Dino/DinoReader.Core/CaptionDrag.cs` (under 20 lines), `src/Dino/DinoReader.App/AndroidCardScroll.cs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/IosCardScroll.cs` (under 20 lines), `src/Dino/DinoReader.App/ReadingSurface.cs` (under 20 lines), `.maestro/dino/text-card-cut-lines.yaml` (under 20 lines), `tests/Dino/DinoReader.Tests/PictureTextBookTests.cs` (under 20 lines)
+**Touches, part E:** `src/Dino/DinoReader.App/PictureTextPages.cs` (over 20 lines), `src/Dino/DinoReader.Core/PictureTextBook.cs` (under 20 lines), `src/Dino/DinoReader.Core/CaptionDrag.cs` (under 20 lines), `src/Dino/DinoReader.App/AndroidCardScroll.cs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/IosCardScroll.cs` (under 20 lines), `src/Dino/DinoReader.App/ReadingSurface.cs` (under 20 lines), `.maestro/dino/text-card-cut-lines.yaml` (under 20 lines), `tests/Dino/DinoReader.Tests/PictureTextBookTests.cs` (under 20 lines), `tools/emulator/screenshot-frames.json` (under 20 lines)
 **Waits for:** none
 
 - [x] **E1.** (Built, batch 1 of branch feat/s750e; the device checks are under *Not yet verified, part E* below.) Slice 740 (sideways card, half a line):
