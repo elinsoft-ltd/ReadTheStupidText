@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-27, merged as PR #2641 (6df818d6a): all three items checked on Android, and on iOS before the last fix; what is left is under Not yet verified.*
+*Built 2026-12-27, merged as PR #2641 (6df818d6a): all three items checked on Android and iOS, the iOS setup flow also after the last fix; what is left is under Not yet verified.*
 
 **Untried:** none
 
@@ -43,6 +43,7 @@ Three CS1061 compile errors on the MAUI heads (`Page.SafeAreaEdges`, `View row`)
 - Android, emulator RTST_Fold8_inner with gesture navigation: items 1-3 pass. With the fold closed the normal inset is back; rows are full width again after the tour; T1 shows 3 whole covers per row, the 4th reachable by swipe. Ending with the real T5 lock tap leaves the right layout (the unlock itself was done by test hook).
 - Android again after the last fix (42d22fb39), same emulator, setup flow with 3-button and with gesture navigation: pass. The O3 and O5 cards end 16 dp above the bar or the gesture area, the whole words panel is visible, O1, O2 and O6 still reach the bottom, and every button clears the bar. The tour was not run again (the fix does not touch it).
 - iOS, iPad Pro 13-inch simulator in the Duo shape, at 944f92fb2: [setup pass](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/52034618940), [tour pass](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/52036669811); T1 shows 4 whole tiles, ring clear.
+- iOS setup flow after the last fix, iPad Pro 13-inch: pass, queue entry #79 on main 631b6ac73 (holds 6df818d6a), [run 52063041691](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/52063041691), 213 s. Screenshots looked at (draft release `ios-sim-shots-dino-52063041691-1`): O1, O2 and O6 reach the bottom edge; O3 and O5 keep one bottom inset, Pip is whole. Entry #75 (run 52055591002) had failed with the iOS "Open in Dino?" sheet on screen; it showed no layout fault.
 - Known, not from this slice: ending the tour through the test hook (`Testing/TourHook.cs:36-60`) leaves a narrow rail because it asks for no layout pass. Test hook only, same on `origin/main`.
 - Covers are blank in the test store on both platforms (cause not checked on Android).
 
@@ -73,6 +74,5 @@ Fixed finding #1 (s757-high.md): src/Dino/DinoReader.App/OnboardingShell.Edges.c
 
 #### Not yet verified
 
-- iOS after the last fix (42d22fb39): O3 and O5 keep the home indicator's inset once, O1, O2 and O6 still reach the bottom edge. The iOS passes above are of 944f92fb2, before that fix. The setup flow waits in the iOS queue as entry #75 (`node tools/dino/ios-queue/queue.mjs run 75`); another branch's run held the queue for 50 minutes.
 - Item 1 on iOS while turning between paired and unpaired.
 - Windows: not run on a device.
