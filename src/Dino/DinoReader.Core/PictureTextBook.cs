@@ -87,6 +87,14 @@ public static partial class PictureTextBook
         return verticalPadding + Math.Max(1, VisibleLines(availableHeight, estimatedPitch, verticalPadding)) * estimatedPitch;
     }
 
+    /// <summary>The space the scroll counts above the first line when the card's padding is the label's margin inside the scroll (the upright card, Slice 750 E1): the padding's top. Every offset, the fit and the cut test count it.</summary>
+    public static double ScrollPadWhenOnLabel(double paddingTop) => paddingTop;
+
+    /// <summary>The height of the scrolling area of a card whose padding stays on the Border around it (the sideways and stacked cards, Slice 750 E1): the padding is taken off <paramref name="cardHeight"/> first and the scroll
+    /// counts none above its first line (<c>_scrollPad</c> is 0), so the Border's padding shows on all four sides and a whole number of lines fills what is left.</summary>
+    public static double WholeLinesHeightInPaddedCard(double cardHeight, double verticalPadding, TextLines? lines, double estimatedPitch) =>
+        WholeLinesHeight(cardHeight - verticalPadding, lines, estimatedPitch, 0);
+
     /// <summary>The first line the card shows so that the sentence starting on <paramref name="startLine"/> is in view (Slice 171): that line at the top, but never so far down that the card is left
     /// part empty at the end of the text. A sentence longer than the card keeps its start in view.</summary>
     public static int TopLineFor(int startLine, int totalLines, int visibleLines)

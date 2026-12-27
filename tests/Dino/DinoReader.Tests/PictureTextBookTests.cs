@@ -451,29 +451,27 @@ public class PictureTextBookTests
     }
 
     // Slice 750 E1: where the padding goes decides the sum the scroll uses. The upright card puts it on the label's margin (so the scroll's padding is its top); the sideways and stacked cards leave it on the Border (so it is 0).
-    // Either moved back onto the other place changes what the card cuts, so the source must still say so.
+    // The app calls these two for the sum (PictureTextPages.PanelContent and FitFreeCard), so the sums are the Core's and testable. A card whose padding is the Border's counts none above its first line and loses it from the
+    // height; one whose padding is the label's margin counts its top. With the free card's rule used for the upright card (or the reverse) the heights below differ, so a change of the wiring shows here.
     [Fact]
-    public void TheCardsPaddingWiring_StaysWhereTheScrollSumExpectsIt()
+    public void PaddingOnTheBorder_IsTakenOffTheCardAndNothingIsCountedAboveTheFirstLine()
     {
-        string source = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "PictureTextPages.cs")).Replace("\r\n", "\n");
-        string free = Between(source, "private View FreeCardContent(", "private void FitFreeCard(");
-        string upright = Between(source, "private View PanelContent(", "private static void ShowFadeWhenScrolled(");
+        TextLines lines = PhonePage();
+        const double padding = 20; // 10 above and 10 below
 
-        Assert.Contains("panel.Padding = padding;", free);
-        Assert.Contains("_scrollPad = 0;", free);
-        Assert.DoesNotContain("Margin", free);
-        Assert.Contains("_label!.Margin = padding;", upright);
-        Assert.Contains("_scrollPad = padding.Top;", upright);
-        Assert.Contains("WholeLinesHeight(panel.Height - verticalPadding, _lines, pitch, 0)", Between(source, "private void FitFreeCard(", "private void OnCardSwiped("));
+        double scroll = PictureTextBook.WholeLinesHeightInPaddedCard(150, padding, lines, 50);
+
+        Assert.Equal(PictureTextBook.WholeLinesHeight(130, lines, 50, 0), scroll, 6);
+        Assert.NotEqual(PictureTextBook.WholeLinesHeight(150, lines, 50, 10), scroll); // not the label-margin sum
+        Assert.True(scroll + padding <= 150 + 1e-6, "the padding and the scroll fit the card");
     }
 
-    private static string Between(string text, string from, string to)
+    [Fact]
+    public void PaddingOnTheLabel_IsCountedAboveTheFirstLine()
     {
-        int start = text.IndexOf(from, StringComparison.Ordinal);
-        Assert.True(start >= 0, from);
-        int end = text.IndexOf(to, start, StringComparison.Ordinal);
-        Assert.True(end > start, to);
-        return text[start..end];
+        Assert.Equal(10, PictureTextBook.ScrollPadWhenOnLabel(10));
+        TextLines lines = PhonePage();
+        Assert.Equal(PictureTextBook.UprightCardHeight(504.33, 8, lines, 50, PictureTextBook.ScrollPadWhenOnLabel(10)), PictureTextBook.UprightCardHeight(504.33, 8, lines, 50, 10), 6);
     }
 
     // The S21 page the bug was seen on: 17 lines, the first taller and the last shorter than the rest, a card of 113.67 dp with 10 dp around the text.

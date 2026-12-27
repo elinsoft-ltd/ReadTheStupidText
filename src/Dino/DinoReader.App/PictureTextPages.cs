@@ -974,7 +974,7 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 #if DEBUG
 		NotePitch(pitch, known > 0);
 #endif
-		double height = PictureTextBook.WholeLinesHeight(panel.Height - verticalPadding, _lines, pitch, 0);
+		double height = PictureTextBook.WholeLinesHeightInPaddedCard(panel.Height, verticalPadding, _lines, pitch);
 		double current = scroll.MaximumHeightRequest;
 		if (Math.Abs(current - height) >= 0.5)
 		{
@@ -1005,7 +1005,7 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 	{
 		_label!.Margin = padding;
 		// The padding is on the label inside the scroll, so the scroll shows padding.Top above the first line and every offset counts it. The sideways and stacked cards (FreeCardContent) keep it on the Border and use 0.
-		_scrollPad = padding.Top;
+		_scrollPad = PictureTextBook.ScrollPadWhenOnLabel(padding.Top);
 		var scroll = new ScrollView { Content = _label, VerticalOptions = LayoutOptions.End };
 		_scroll = scroll;
 		_settle = new CaptionSettle();
