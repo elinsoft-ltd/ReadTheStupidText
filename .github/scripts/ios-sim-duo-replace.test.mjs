@@ -168,11 +168,18 @@ test('the Duo loop replaces a lost simulator before the second try and counts it
     assert.match(LOOP, /ios-sim-duo-replace\.sh "\$SIM_UDID" "\$APP_PATH" "\$BUNDLE_ID" "\$RUNNER_TEMP\/full-shelf" < \/dev\/null/);
     assert.match(LOOP, /SIM_UDID="\$\{replaced#udid=\}"\n\s+export SIM_UDID/);
     assert.match(LOOP, /no usable replacement simulator for \$old_udid; no second try/);
-    assert.match(LOOP, /replace_rc=\$\?\n[^\n]*\n\s+if \[ -n "\$\{replaced#udid=\}" \] && \[ "\$\{replaced#udid=\}" != "\$old_udid" \]/, 'a new udid is adopted even when the call failed after it');
+    assert.match(LOOP, /replace_rc=0\n[^\n]*\|\| replace_rc=\$\?\n[^\n]*\n\s+if \[ -n "\$\{replaced#udid=\}" \] && \[ "\$\{replaced#udid=\}" != "\$old_udid" \]/, 'a new udid is adopted even when the call failed after it');
     const fits = LOOP.indexOf('ios-sim-duo-retry-fits.sh');
     const replaceCall = LOOP.indexOf('ios-sim-duo-replace.sh');
     const secondTry = LOOP.indexOf('trying it once more');
     assert.ok(fits < replaceCall && replaceCall < secondTry, 'fit check, then the replacement, then the second try');
+});
+
+test('under bash -e (the step has no shell key) a failed replacement call does not end the step and its udid is kept', () => {
+    const script = 'set -uo pipefail\nreplace_rc=0\nreplaced="$(echo udid=NEW; exit 1)" || replace_rc=$?\necho "reached $replace_rc ${replaced#udid=}"';
+    const r = spawnSync(BASH, ['-e', '-c', script], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /reached 1 NEW/);
 });
 
 test('a flow that failed on a booted simulator keeps its second try on it: the replacement is skipped when replace_s is 0', () => {

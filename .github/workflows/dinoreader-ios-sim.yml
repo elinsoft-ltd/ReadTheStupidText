@@ -715,8 +715,9 @@ jobs:
               fi
               if [ "$replace_s" != "0" ]; then
                 old_udid="$SIM_UDID"
-                replaced="$(duo_limited "$replace_s" bash .github/scripts/ios-sim-duo-replace.sh "$SIM_UDID" "$APP_PATH" "$BUNDLE_ID" "$RUNNER_TEMP/full-shelf" < /dev/null)"
-                replace_rc=$?
+                # The step runs under `bash -e` (no shell: key), so the failure is caught with || on the same line.
+                replace_rc=0
+                replaced="$(duo_limited "$replace_s" bash .github/scripts/ios-sim-duo-replace.sh "$SIM_UDID" "$APP_PATH" "$BUNDLE_ID" "$RUNNER_TEMP/full-shelf" < /dev/null)" || replace_rc=$?
                 # A new simulator that exists is adopted even when its book packages failed (the script still prints its udid, and GITHUB_ENV already names it).
                 if [ -n "${replaced#udid=}" ] && [ "${replaced#udid=}" != "$old_udid" ]; then
                   # Everything after this line (duo_diagnose, duo_limited's pkill, the Maestro calls, the shot collection, the later flows) reads SIM_UDID.
