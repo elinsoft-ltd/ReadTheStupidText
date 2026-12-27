@@ -10,13 +10,13 @@ public class StorePaneRulesTests
     private static StoreOpen Open(bool all = false, bool plus = false, params string[] books) => new(all, books, plus);
 
     [Fact]
-    public void The_home_shows_the_first_book_in_the_right_pane_without_a_back_button_and_the_bar_under_the_left_pane()
+    public void The_home_carries_its_rows_in_both_panes_without_a_back_button_and_the_bar_under_the_left_pane()
     {
         StoreShown shown = StorePaneRules.Resolve(StoreOpen.Home, twoPane: true, First);
 
         Assert.Equal(StoreLeftPane.Home, shown.Left);
-        Assert.Equal(StoreRightPane.FirstBook, shown.Right);
-        Assert.Equal(First, shown.BookId);
+        Assert.Equal(StoreRightPane.HomeRows, shown.Right);
+        Assert.Null(shown.BookId); // Slice 698 C: no first book at the right any more
         Assert.False(shown.RightBack);
         Assert.True(shown.BarShown);
     }
@@ -38,7 +38,7 @@ public class StorePaneRulesTests
         StoreShown shown = StorePaneRules.Resolve(Open(all: true), twoPane: true, First);
 
         Assert.Equal(StoreLeftPane.AllBooks, shown.Left);
-        Assert.Equal(StoreRightPane.Filters, shown.Right);
+        Assert.Equal(StoreRightPane.BooksGrid, shown.Right);
         Assert.Null(shown.BookId);
         Assert.False(shown.RightBack);
         Assert.False(shown.BarShown);
@@ -55,7 +55,7 @@ public class StorePaneRulesTests
         Assert.True(shown.RightBack);
 
         StoreOpen back = StorePaneRules.AfterBack(open, twoPane: true);
-        Assert.Equal(StoreRightPane.Filters, StorePaneRules.Resolve(back, twoPane: true, First).Right);
+        Assert.Equal(StoreRightPane.BooksGrid, StorePaneRules.Resolve(back, twoPane: true, First).Right);
         Assert.True(back.AllBooks);
     }
 
@@ -81,7 +81,7 @@ public class StorePaneRulesTests
         open = StorePaneRules.AfterBack(open, twoPane: true);
         Assert.Null(open.TopBook);
         StoreShown shown = StorePaneRules.Resolve(open, twoPane: true, First);
-        Assert.Equal(StoreRightPane.FirstBook, shown.Right);
+        Assert.Equal(StoreRightPane.HomeRows, shown.Right);
         Assert.False(shown.RightBack);
         Assert.Equal(StoreBackStep.Nothing, StorePaneRules.NextBack(open, twoPane: true));
     }
@@ -123,7 +123,7 @@ public class StorePaneRulesTests
         StoreShown two = StorePaneRules.Resolve(StoreOpen.Home, twoPane: true, First);
         StoreShown phone = StorePaneRules.AfterFold(StoreOpen.Home, nowTwoPane: false, First);
 
-        Assert.Equal(StoreRightPane.FirstBook, two.Right);
+        Assert.Equal(StoreRightPane.HomeRows, two.Right);
         Assert.Equal(StoreRightPane.None, phone.Right); // nobody tapped it: no book page on the phone
         Assert.Equal(StoreLeftPane.Home, phone.Left);
         Assert.Null(phone.BookId);
@@ -165,7 +165,7 @@ public class StorePaneRulesTests
 
         Assert.Equal(StoreLeftPane.AllBooks, phone.Left);
         Assert.Equal(StoreRightPane.None, phone.Right); // the phone's chips row and "Add filter"; the filters are the page's selection, which a fold does not touch
-        Assert.Equal(StoreRightPane.Filters, back.Right);
+        Assert.Equal(StoreRightPane.BooksGrid, back.Right);
     }
 
     [Fact]
@@ -214,15 +214,116 @@ public class StorePaneRulesTests
         StoreOpen all = StorePaneRules.OpenAllBooks(open);
 
         Assert.Empty(all.Books);
-        Assert.Equal(StoreRightPane.Filters, StorePaneRules.Resolve(all, twoPane: true, First).Right);
+        Assert.Equal(StoreRightPane.BooksGrid, StorePaneRules.Resolve(all, twoPane: true, First).Right);
         StoreShown back = StorePaneRules.Resolve(StorePaneRules.AfterBack(all, twoPane: true), twoPane: true, First);
         Assert.Equal(StoreLeftPane.Home, back.Left);
-        Assert.Equal(StoreRightPane.FirstBook, back.Right); // Back returns to the home with the first book
+        Assert.Equal(StoreRightPane.HomeRows, back.Right); // Back returns to the home with the first book
     }
 
     [Fact]
-    public void With_no_home_book_the_right_pane_is_empty()
+    public void The_right_pane_of_the_home_carries_its_rows_whether_or_not_a_first_book_exists()
     {
-        Assert.Equal(StoreRightPane.None, StorePaneRules.Resolve(StoreOpen.Home, twoPane: true, firstBookId: null).Right);
+        Assert.Equal(StoreRightPane.HomeRows, StorePaneRules.Resolve(StoreOpen.Home, twoPane: true, firstBookId: null).Right);
+        Assert.Null(StorePaneRules.Resolve(StoreOpen.Home, twoPane: true, First).BookId); // Slice 698 C: no first book is peeked at
+    }
+
+    // Slice 698 C (boards D1, D3): which pane a home row is in, how many covers stand across, the cover sizes.
+    [Theory]
+    [InlineData(DuoHomeRow.Free, DuoPane.Left)]
+    [InlineData(DuoHomeRow.JustArrived, DuoPane.Left)]
+    [InlineData(DuoHomeRow.KidsFavourites, DuoPane.Right)]
+    [InlineData(DuoHomeRow.Popular, DuoPane.Right)]
+    public void Free_books_and_Just_arrived_are_at_the_left_Kids_favourites_and_Popular_at_the_right(DuoHomeRow row, DuoPane pane) =>
+        Assert.Equal(pane, DuoShopRules.HomePaneOf(row));
+
+    [Fact]
+    public void The_home_covers_are_92_by_123_three_across_at_the_left_and_88_by_117_four_across_at_the_right()
+    {
+        Assert.Equal((92d, 123d, 3), (DuoShopRules.HomeCoverOf(DuoPane.Left), DuoShopRules.HomeCoverHeightOf(DuoPane.Left), DuoShopRules.HomeAcrossOf(DuoPane.Left)));
+        Assert.Equal((88d, 117d, 4), (DuoShopRules.HomeCoverOf(DuoPane.Right), DuoShopRules.HomeCoverHeightOf(DuoPane.Right), DuoShopRules.HomeAcrossOf(DuoPane.Right)));
+    }
+
+    [Theory]
+    [InlineData(349, 3)] // the board's left screen (433 less the 84 rail)
+    [InlineData(433, 3)]
+    [InlineData(300, 2)] // 268 room: two covers fit, three do not
+    public void The_left_pane_keeps_three_covers_across_while_they_fit(double pane, int expected) =>
+        Assert.Equal(expected, DuoShopRules.CardsAcross(pane, StoreLayout.DuoSide, StoreLayout.DuoLeftCover, StoreLayout.DuoGap, StoreLayout.DuoLeftAcross));
+
+    [Theory]
+    [InlineData(433, 4)]
+    [InlineData(400, 3)] // 368 room: 4 x 88 + 3 x 12 = 388 does not fit, so three
+    [InlineData(380, 3)]
+    [InlineData(266, 2)]
+    public void The_right_pane_keeps_four_covers_across_while_they_fit(double pane, int expected) =>
+        Assert.Equal(expected, DuoShopRules.CardsAcross(pane, StoreLayout.DuoSide, StoreLayout.DuoRightCover, StoreLayout.DuoGap, StoreLayout.DuoRightAcross));
+
+    [Fact]
+    public void The_boards_rows_fit_their_panes_and_nothing_crosses_the_hinge()
+    {
+        StorePanes panes = StoreLayout.PanesOf(867, 0, new FoldGutter(433.5, 0));
+
+        Assert.True(DuoShopRules.Fits(panes.Left, 3, 92, 12));
+        Assert.True(DuoShopRules.Fits(panes.Right, 4, 88, 12));
+        Assert.False(DuoShopRules.Fits(panes.Left, 4, 92, 12));
+        Assert.False(DuoShopRules.CrossesHinge(panes, 16, 300)); // the left row ends well before the line
+        Assert.True(DuoShopRules.CrossesHinge(panes, panes.Left - 10, 20));
+        Assert.True(DuoShopRules.CrossesHinge(panes, panes.Left + panes.Line - 1, 50));
+        Assert.False(DuoShopRules.CrossesHinge(panes, panes.Left + panes.Line, 50)); // starting at the line's far side is clear
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(18)]
+    public void All_books_has_at_most_one_row_of_three_at_the_left_and_the_rest_in_the_right_grid(int total)
+    {
+        (int left, int right) = DuoShopRules.AllBooksSplit(total);
+
+        Assert.Equal(Math.Min(total, 3), left);
+        Assert.Equal(total - left, right);
+    }
+
+    [Fact]
+    public void The_language_button_is_in_the_right_pane_inside_its_side_padding_on_every_fold()
+    {
+        foreach (double fold in new[] { 300d, 433.5, 500 })
+        {
+            StorePanes panes = StoreLayout.PanesOf(867, 0, new FoldGutter(fold, 0));
+            double left = DuoShopRules.LanguageButtonLeft(panes, 76);
+
+            Assert.False(DuoShopRules.CrossesHinge(panes, left, 76));
+            Assert.Equal(867 - 16, left + 76, 6);
+            Assert.True(left >= panes.Left + panes.Line);
+        }
+    }
+
+    [Fact]
+    public void The_book_page_cover_and_buttons_are_the_boards()
+    {
+        Assert.Equal((132d, 176d), (StoreLayout.SizesOf(StoreShape.TwoPane, 867).BookCover, StoreLayout.DuoBookCoverHeight));
+        Assert.Equal((52d, 26d, 16d), (StoreLayout.DuoButtonHeight, StoreLayout.DuoButtonRadius, StoreLayout.DuoButtonText));
+    }
+
+    [Fact]
+    public void The_Duo_shelf_is_the_board_147_by_196_with_14_titles()
+    {
+        Assert.Equal((147d, 196d, 14d, 14d), (StoreLayout.DuoShelfCoverWidth, StoreLayout.DuoShelfCoverHeight, StoreLayout.DuoShelfTitle, StoreLayout.DuoShelfGap));
+        StorePanes panes = StoreLayout.PanesOf(867, 0, new FoldGutter(433.5, 0));
+        Assert.True(DuoShopRules.Fits(panes.Left, 2, StoreLayout.DuoShelfCoverWidth, StoreLayout.DuoShelfGap + 0));
+    }
+
+    [Fact]
+    public void The_preview_controls_close_button_and_content_fit_their_panes()
+    {
+        StorePanes panes = StoreLayout.PanesOf(867, 0, new FoldGutter(433.5, 0));
+
+        Assert.Equal(256, DuoShopRules.PreviewControlsWidth);
+        Assert.True(DuoShopRules.PreviewControlsWidth <= DuoShopRules.PreviewContentWidth(panes));
+        Assert.True(DuoShopRules.CloseButtonClearsHinge(panes));
+        Assert.Equal(1.9, DuoShopRules.PreviewLineHeight(rightToLeft: true));
+        Assert.Equal(1.55, DuoShopRules.PreviewLineHeight(rightToLeft: false));
     }
 }

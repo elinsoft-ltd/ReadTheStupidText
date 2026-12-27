@@ -195,28 +195,52 @@ public static class StoreLayout
         _ => Phone(shape),
     };
 
-    // The Duo boards (867 x 613, two panes of 433 and a 1 px line): the home at the left (side padding 18, covers 112 apart 14, row titles 20, themes in 2 columns), the book page at the right (back button, cover 120 radius 14 beside the title 22
-    // and info 14, the buttons in one column at sides 18, then blurb, tiles and rows as the phone's). All books at the left in 3 columns (gaps 12 across, 14 down, sides 18), its filters at the right, always open (sides 20, top 18, groups 16 apart),
-    // on cream with the dark pane line. The Dino Plus page: covers 76, headline 26 and benefits 15 at the left (sides 24), the plans at the right from 40 below the top.
+    // The Duo boards (Slice 698 C, duo_* boards D1 to D8; 867 x 613, two panes of 433 and a 1 px line, side padding 16 in both): the home spreads its rows over both panes (left: Free books and Just arrived, covers 92 x 123, three across; right: Kids'
+    // favourites and Popular, covers 88 x 117, four across; row headings 18, cards 12 apart), All books has the chips, the count and the first row of three at the left and a 4-across grid at the right (gaps 16 down, 12 across; no filter panel), the book
+    // page has the cover 132 (radius 16) beside the title 21 at the left and About, the flags and "If you like this one" (88 x 117 covers) at the right, the buttons are 52 high with radius 26 and 16 text. The Dino Plus page: covers 76, headline 26
+    // and benefits 15 at the left (sides 24), the plans at the right from 40 below the top.
     private static StoreSizes TwoPane(StorePanes panes) => Phone(StoreShape.TwoPane) with
     {
         Panes = panes,
-        SidePad = 18, CardWidth = 112, CardGap = 14, RowTitle = 20, RowLine = 13, ThemeColumns = 2,
-        AllBooksSide = 18, AllBooksMaxWidth = double.PositiveInfinity, AllBooksGapX = 12, AllBooksGapY = 14, AllBooksColumns = TwoPaneColumns(panes.Left), AllBooksBackLeft = 8, GridCoverRadius = 14, GridTitle = 14,
-        BookMaxWidth = double.PositiveInfinity, BookSide = 18, BookCover = 120, BookCoverRadius = 14, BookTitle = 22, BookInfo = 14, BookBlurb = 15, PageBackLeft = 8,
+        SidePad = DuoSide, CardWidth = DuoLeftCover, CardGap = DuoGap, RowTitle = 18, RowLine = 13, ThemeColumns = 2,
+        AllBooksSide = DuoSide, AllBooksMaxWidth = double.PositiveInfinity, AllBooksGapX = DuoGap, AllBooksGapY = DuoGridGapY, AllBooksColumns = DuoShopRules.CardsAcross(panes.Right, DuoSide, DuoRightCover, DuoGap, DuoRightAcross), AllBooksBackLeft = 8, GridCoverRadius = 12, GridTitle = 13.5,
+        BookMaxWidth = double.PositiveInfinity, BookSide = DuoSide, BookCover = 132, BookCoverRadius = 16, BookTitle = 21, BookInfo = 13, BookBlurb = 15, PageBackLeft = 8, BookHeaderGap = 14,
+        InsideTileWidth = DuoRightCover, InsideTileHeight = DuoRightCoverHeight, BookRowCard = DuoRightCover,
         PlusColumn = 500, PlusSide = 24, PlusTop = 0, PlusPaneTop = 40, PlusTwoColumns = true,
-        FilterPanel = true, FilterPanelWidth = panes.Right + panes.Line, PanelCream = true, PanelPadX = 20, PanelPadTop = 18, PanelGroupGap = 16,
+        FilterPanel = false,
         PopupSheets = false,
     };
 
-    /// <summary>All books' left pane holds the 3 columns of the board; a pane too narrow for 3 covers of 80 keeps 2 (a narrow Duo window or a large text scale). The columns follow the pane's width, never the window's.</summary>
-    public static int TwoPaneColumns(double leftPane)
-    {
-        double room = Math.Max(0, leftPane - (2 * 18));
-        return room - (2 * 12) >= 3 * TwoPaneMinCover ? 3 : 2;
-    }
+    public const double DuoSide = 16;
+    public const double DuoGap = 12;
+    public const double DuoGridGapY = 16;
+    public const double DuoLeftCover = 92;
+    public const double DuoLeftCoverHeight = 123;
+    public const double DuoRightCover = 88;
+    public const double DuoRightCoverHeight = 117;
+    public const int DuoLeftAcross = 3;
+    public const int DuoRightAcross = 4;
 
-    private const double TwoPaneMinCover = 80;
+    /// <summary>The Duo's book buttons (board D5): 52 high, fully round (radius 26), text 16 / 600.</summary>
+    public const double DuoButtonHeight = 52;
+    public const double DuoButtonRadius = 26;
+    public const double DuoButtonText = 16;
+
+    /// <summary>The book page's cover is 132 x 176 on the Duo (board D5).</summary>
+    public const double DuoBookCoverHeight = 176;
+
+    /// <summary>The Duo shelf (board D8): covers 147 x 196, titles 14 / 600 (right-aligned Vazirmatn for Farsi), 14 apart, 6 between a cover and its title; the language button top-right of the right pane.</summary>
+    public const double DuoShelfCoverWidth = 147;
+    public const double DuoShelfCoverHeight = 196;
+    public const double DuoShelfTitle = 14;
+    public const double DuoShelfGap = 14;
+
+    /// <summary>The header row of every Duo page is 64 high; the language button (44 high) is centred in it at the right pane's right edge, inside its side padding (boards D1, D4, D5, D8).</summary>
+    public const double DuoHeaderHeight = 64;
+    public const double DuoLanguageButtonHeight = 44;
+
+    /// <summary>All books' right pane holds the 4-across grid and the left pane the first row of 3; a pane too narrow for the covers gives up one column at a time (never under 2). The columns follow the pane's width, never the window's.</summary>
+    public static int TwoPaneColumns(double leftPane) => DuoShopRules.CardsAcross(leftPane, DuoSide, DuoLeftCover, DuoGap, DuoLeftAcross);
 
     // The Win boards (1280 wide, the rail 210): side padding 36, covers 150 apart 14, row titles 20, themes in 3 columns; All books beside the 300 filter panel (covers 14 radius, 16 and 18 apart); the book page's cover 250 beside badges,
     // title 32, info 14, blurb 16 and the buttons (at most 420 wide, the column at most 520), the inside tiles 150 x 200, the rows' 140 cards under 17 px titles; the Dino Plus page in two columns (sides 56, plans column 400, 48 between).
@@ -297,17 +321,27 @@ public static class StoreLayout
     public static double ButtonsColumnWidth(double gridWidth, double sides, double cover, double gap, double max) =>
         Math.Min(max, Math.Max(0, gridWidth - sides - cover - gap));
 
-    // The free preview on an unfolded fold-out phone (Slice 648 F3, boards DuoPreview and DuoPreviewEnd): the picture fills the left pane; the right pane holds the header (title 18, the "Free preview" chip), the white words panel (radius 18,
-    // padding 18, sides 16, words 21 at line height 1.55, scrolling with the sentence being read) and the controls 56, 72, 56 with 28 between. The end of preview replaces the right pane's content (padding 22 and 24, cover 64, title 21) and darkens the picture.
+    // The free preview on an unfolded fold-out phone (Slice 698 C4, boards duo_Preview_fa and duo_Preview_en; before: Slice 648 F3): the picture fills the left pane with a 44 round close button at (12, 12); the right pane (sides 22) holds a 64 high
+    // row with the title (18/700 Vazirmatn right-aligned for Farsi, 18/600 Fredoka for English) and the "Free preview" chip, the language switch under it (segments 40 high, flag 28, text 15/600; with three or more languages the flag button and
+    // its menu instead), the words with no card behind them (22: line 1.9 right-aligned for Farsi, 1.55 for English, scrolling with the sentence being read) and the controls 60, 80, 60 with 28 between, 26 above the bottom. The end of preview replaces
+    // the right pane's content (padding 22 and 24, cover 64, title 21) and darkens the picture.
     public const double DuoPreviewTitle = 18;
-    public const double DuoPreviewWords = 21;
+    public const double DuoPreviewWords = 22;
     public const double DuoPreviewLineHeight = 1.55;
-    public const double DuoPreviewPanelRadius = 18;
-    public const double DuoPreviewPanelPadding = 18;
-    public const double DuoPreviewPanelSide = 16;
-    public const double DuoPreviewSideButton = 56;
-    public const double DuoPreviewPlayButton = 72;
+    public const double DuoPreviewLineHeightRtl = 1.9;
+    public const double DuoPreviewHeaderHeight = 64;
+    public const double DuoPreviewPadX = 22;
+    public const double DuoPreviewChipHeight = 30;
+    public const double DuoPreviewClose = 44;
+    public const double DuoPreviewCloseInset = 12;
+    public const double DuoPreviewSwitchPad = 4;
+    public const double DuoPreviewSwitchSegment = 40;
+    public const double DuoPreviewSwitchFlag = 28;
+    public const double DuoPreviewSwitchText = 15;
+    public const double DuoPreviewSideButton = 60;
+    public const double DuoPreviewPlayButton = 80;
     public const double DuoPreviewControlGap = 28;
+    public const double DuoPreviewControlsBottom = 26;
     public const double DuoEndPadX = 24;
     public const double DuoEndPadY = 22;
     public const double DuoEndCover = 64;
@@ -318,6 +352,12 @@ public static class StoreLayout
 
     /// <summary>The distance from one line of the words to the next, in dp (board DuoPreview: 21 px at line height 1.55). MAUI's LineHeight multiplies the font's own line height, so the multiplier is worked out from the measured one (<see cref="DuoLineHeightFor"/>).</summary>
     public const double DuoPreviewLinePitch = DuoPreviewWords * DuoPreviewLineHeight;
+
+    /// <summary>The same for right-to-left text (Farsi, board duo_Preview_fa: 22 at line height 1.9).</summary>
+    public const double DuoPreviewLinePitchRtl = DuoPreviewWords * DuoPreviewLineHeightRtl;
+
+    /// <summary>The line pitch of the words in the story language's direction.</summary>
+    public static double DuoPreviewPitchOf(bool rightToLeft) => rightToLeft ? DuoPreviewLinePitchRtl : DuoPreviewLinePitch;
 
     /// <summary>The words already read in the two-pane preview (board DuoPreview: #6f6884); the sentence being read and the ones to come are ink, the current one on the highlight.</summary>
     public const string DuoPreviewReadInk = "#6f6884";
@@ -333,14 +373,14 @@ public static class StoreLayout
     public const double DuoPlusBackRow = 14 + 44;
 
     /// <summary>The LineHeight multiplier that makes lines <see cref="DuoPreviewLinePitch"/> apart, from the pitch a label drew at <paramref name="currentMultiplier"/>. An unknown pitch keeps the board's own 1.55.</summary>
-    public static double DuoLineHeightFor(double measuredPitch, double currentMultiplier)
+    public static double DuoLineHeightFor(double measuredPitch, double currentMultiplier, bool rightToLeft = false)
     {
         if (!double.IsFinite(measuredPitch) || measuredPitch <= 0 || !double.IsFinite(currentMultiplier) || currentMultiplier <= 0)
         {
-            return DuoPreviewLineHeight;
+            return rightToLeft ? DuoPreviewLineHeightRtl : DuoPreviewLineHeight;
         }
 
-        return DuoPreviewLinePitch * currentMultiplier / measuredPitch;
+        return DuoPreviewPitchOf(rightToLeft) * currentMultiplier / measuredPitch;
     }
 
     /// <summary>The bottom margin the home's list needs so it is cut exactly at the bar's top: where its room ends (its top and the room it is offered, both counted from the same root) less where the bar starts. Never negative.</summary>
@@ -474,4 +514,76 @@ public static class StoreLayout
 
     /// <summary>The tallest a pop-up's scrolling part may be: the share of the window's height it may use, never below <paramref name="floor"/>.</summary>
     public static double SheetScrollMax(double windowHeight, double share, double floor) => Math.Max(floor, windowHeight * share);
+}
+
+/// <summary>Which pane a row of the home draws in on the Duo (board D1/D3): the left screen holds "Free books" and "Just arrived", the right screen "Kids' favourites" and "Popular".</summary>
+public enum DuoHomeRow
+{
+    Free,
+    JustArrived,
+    KidsFavourites,
+    Popular,
+}
+
+/// <summary>The two panes' side of a Duo page.</summary>
+public enum DuoPane
+{
+    Left,
+    Right,
+}
+
+/// <summary>
+/// The Duo shop's pure placement rules (Slice 698 part C, boards duo_Home_fa, duo_All_fa, duo_Book_fa, duo_Preview_*, duo_Shelf_fa): which pane a row or a control belongs to, how many covers fit across a pane, and that nothing crosses the hinge.
+/// The pages only apply these answers.
+/// </summary>
+public static class DuoShopRules
+{
+    /// <summary>The pane a home row is drawn in. Themes and the other rows come after the drawn rows, on the right.</summary>
+    public static DuoPane HomePaneOf(DuoHomeRow row) => row is DuoHomeRow.Free or DuoHomeRow.JustArrived ? DuoPane.Left : DuoPane.Right;
+
+    /// <summary>The cover width of a home row in its pane (92 at the left, 88 at the right) and how many stand across it.</summary>
+    public static double HomeCoverOf(DuoPane pane) => pane == DuoPane.Left ? StoreLayout.DuoLeftCover : StoreLayout.DuoRightCover;
+
+    public static double HomeCoverHeightOf(DuoPane pane) => pane == DuoPane.Left ? StoreLayout.DuoLeftCoverHeight : StoreLayout.DuoRightCoverHeight;
+
+    public static int HomeAcrossOf(DuoPane pane) => pane == DuoPane.Left ? StoreLayout.DuoLeftAcross : StoreLayout.DuoRightAcross;
+
+    /// <summary>How many covers of <paramref name="card"/> with <paramref name="gap"/> between stand across a pane <paramref name="paneWidth"/> wide inside <paramref name="side"/> padding: <paramref name="wanted"/>, or fewer (never under 2, never under 1 when none fits) in a narrow pane.</summary>
+    public static int CardsAcross(double paneWidth, double side, double card, double gap, int wanted)
+    {
+        double room = Math.Max(0, paneWidth - (2 * side));
+        int fit = (int)Math.Floor((room + gap) / (card + gap));
+        return Math.Max(1, Math.Min(wanted, Math.Max(fit, Math.Min(2, wanted))));
+    }
+
+    /// <summary>The books of All books drawn at the left (the first row, <see cref="StoreLayout.DuoLeftAcross"/> of them) and at the right (the rest, in the 4-across grid), for <paramref name="total"/> books and <paramref name="leftAcross"/> covers across the left pane.</summary>
+    public static (int Left, int Right) AllBooksSplit(int total, int leftAcross = StoreLayout.DuoLeftAcross)
+    {
+        int left = Math.Clamp(total, 0, Math.Max(0, leftAcross));
+        return (left, Math.Max(0, total) - left);
+    }
+
+    /// <summary>The language button's left edge in window space: its right edge sits <see cref="StoreLayout.DuoSide"/> inside the right pane's right edge, so it is always right of the hinge.</summary>
+    public static double LanguageButtonLeft(StorePanes panes, double buttonWidth) => panes.Total - StoreLayout.DuoSide - buttonWidth;
+
+    /// <summary>True when something at <paramref name="x"/>, <paramref name="width"/> wide, touches the hinge (the pane line, x = Left to Left + Line), in window space.</summary>
+    public static bool CrossesHinge(StorePanes panes, double x, double width) => x < panes.Left + panes.Line && x + width > panes.Left;
+
+    /// <summary>Whether a pane holds what a page puts in it: the covers and their gaps fit its width inside the side padding.</summary>
+    public static bool Fits(double paneWidth, int count, double card, double gap) =>
+        count <= 0 || (count * card) + ((count - 1) * gap) <= paneWidth - (2 * StoreLayout.DuoSide) + 0.001;
+
+    /// <summary>
+    /// The width of the words and controls of the preview's right pane: the pane less its two 22 sides; the switch, the chip and the controls all sit inside it (the controls: 60 + 28 + 80 + 28 + 60 = 256).
+    /// </summary>
+    public static double PreviewContentWidth(StorePanes panes) => Math.Max(0, panes.Right - (2 * StoreLayout.DuoPreviewPadX));
+
+    public const double PreviewControlsWidth = (2 * StoreLayout.DuoPreviewSideButton) + StoreLayout.DuoPreviewPlayButton + (2 * StoreLayout.DuoPreviewControlGap);
+
+    /// <summary>The close button of the preview sits at (12, 12) on the picture, in the left pane, and ends before the hinge.</summary>
+    public static bool CloseButtonClearsHinge(StorePanes panes) =>
+        !CrossesHinge(panes, StoreLayout.DuoPreviewCloseInset, StoreLayout.DuoPreviewClose);
+
+    /// <summary>The words' line height multiplier of the preview: 1.9 for right-to-left text, 1.55 otherwise.</summary>
+    public static double PreviewLineHeight(bool rightToLeft) => rightToLeft ? StoreLayout.DuoPreviewLineHeightRtl : StoreLayout.DuoPreviewLineHeight;
 }
