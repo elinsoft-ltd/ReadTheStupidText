@@ -1,7 +1,7 @@
 ### Slice 750 — Dino: leftovers of the 2026-12-24-0033 night
 **Product:** Dino
 
-*In progress: part A built 2026-12-27 (PR #2633) except its new small items A6 to A8; parts B to U open.*
+*In progress: part A built 2026-12-27 (PR #2633) except its new small items A6 to A8; part F built 2026-12-27 (PR #2647); parts B to E and G to U open.*
 
 **Untried:** none
 
@@ -136,7 +136,7 @@
   - tools/dino/DinoReader.BookBuilder/FrozenReader.cs `CopyBook` deletes and copies a book's folder outside the lock, so two builders on the same book and commit can still collide (already so before this slice)
   - tools/CLAUDE.md:49 the store-app rule does not say that `pm clear` or a reinstall wipes the `no-usage` marker, so it must be written again after either
   - .github/workflows/dinoreader.yml:81 the comment still names the group `dino-tests`
-- [ ] **F3.** Slice 719 leftovers and Slice 739:
+- [x] **F3.** Slice 719 leftovers and Slice 739:
   - .github/scripts/check-reader-schema.mjs:22 `AnimalSoundTables.cs` and `AnimalSoundWords.cs` are not in `READER_SET`, although `KoreanNames.cs` reads animal names from them (reviews/s719-high.md #2) (done)
   - .claude/test-map.json:42 the local `dino-content` group runs only `AudioClipManifestTests`, while the CI job also runs `FarsiGlossaryTests` (reviews/s719-high.md #3) (done)
   - .claude/skills/create-dino-story/fa-forbidden.json:40 the `forms` list of one forbidden phrase leaves out five verb forms (reviews/s719-high.md #4) (done)
@@ -146,15 +146,22 @@
   - src/Dino/DinoReader.Core/Story.cs:60 deleting `PageDraft.cs` leaves `PageRegion.Toggled()` and `ImportedText.PageText` (`ImportedText.cs:7`) with callers only in tests (reviews/s719-2-high.md #5) (done)
   - .github/scripts/publish-store-books.mjs:1924 a book skipped for an inside-picture, high-res-picture or shared-id problem still shows `<text hidden>` as the reason (reviews/s719-2-check.md #1) (done)
   - .github/workflows/tools-selftests.yml:351 with no `if:`, the download-hold self-test is skipped when an earlier setup step fails, while the test steps after it still run (reviews/s719-2-check.md #2) (done)
-  - content/dino/happy-birthday-seagull/audio/ko/manifest.json:782 it and good-enough still speak their Korean ending and now-story lines with a sentence-like title bare; they need `spoken` forms and 4 new clips (reviews/s719k-content-high.md #1)
+  - content/dino/happy-birthday-seagull/audio/ko/manifest.json:782 it and good-enough still speak their Korean ending and now-story lines with a sentence-like title bare; they need `spoken` forms and 4 new clips (reviews/s719k-content-high.md #1) (done: 4 Korean clips made, happy-birthday-seagull ending 5.26 s and now-story 5.68 s, book 7 to 8, ko pack 2 to 3; good-enough ending 5.29 s and now-story 4.68 s, book 27 to 28, ko pack 3 to 4; private content PR https://github.com/elinsoft-ltd/dino-content/pull/20, commit 58dd24d, pinned in `content.lock`; checked by check-audio (44 manifests line up) and by length only, nobody has listened to them)
   - src/Dino/DinoReader.App/AudioPackStore.cs:936 the `audio_unpack` time also includes the manifest check and publishing the folder (reviews/s739a-high.md #3) (done)
+
+*Built, part F (2026-12-27, PR #2647):*
+- F1: shared book folders read-only on Linux and macOS too, safer lock put-back, a failed own pull undone, hints.
+- F2: the frozen reader lock waits only for a held lock, fixed lock files, the book copy runs under a lock.
+- F3: reader set, Farsi forms and whole-word match, flow id check, `dino-content` group, dead `PageRegion.Toggled` and `ImportedText.PageText` removed, store skip reasons, self-test order, `audio_unpack` time, 4 Korean clips.
+- The targets self-test and two READERS line numbers were updated because this branch added `FarsiGlossaryTests` to the `dino-content` group and Slice 752 moved lines in `test-build-key.ps1` on main.
 
 ### Not yet verified, part F
 
-- Only the cloud (Linux, root) ran the new tests; on root the deny-write and read-only-folder assertions cannot fail, so the 0555 folders of `shared.mjs` need one run as a normal user on the PC (`node --test tools/dino/content/shared.test.mjs`).
-- `FrozenReader.IsHeldByAnotherProcess`: Linux HResult 11 was measured here; the Windows values 32 and 33 (and macOS 35) are from the .NET documentation, not run.
-- The Farsi whole-word change was run only over the Farsi text this checkout holds (resx, resw, docs, tests: 3660 lines, 5 new hits, all my own test lines and comments); no book text (`content/dino`) is in the cloud, so run `BookBuilder check` on the PC.
-- `AudioPackStore.cs`, `tools-selftests.yml` and the `run.ps1` change were not built or run here.
+- `FrozenReader.IsHeldByAnotherProcess`: Linux HResult 11 was measured; the Windows values 32 and 33 were not exercised by a run on their own (they and macOS 35 are from the .NET documentation).
+- `tools/dino/picture-lessons/run.ps1` was not run on the PC.
+- Nobody has listened to the 4 new Korean clips (not an owner step: the owner reviews only Farsi and English).
+
+Passed on the PC: `node --test tools/dino/content/shared.test.mjs` as a normal user (27 passed, 1 skipped); BookBuilder `check` for Farsi (all 23 books current, no new Farsi hits); `AudioPackStore.cs` builds in the Windows Release build (`Build-TestPackage.ps1 -App dino`, exit 0). The `tools-selftests.yml` jobs ran green on GitHub for PR #2647.
 
 **G. Shelf audio packs and crash code**
 **Touches, part G:** `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (over 20 lines), `src/Dino/DinoReader.Core/ShelfAudioPlan.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingListenPage.cs` (under 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/ReadWaitOverlay.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/TestStore.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashReporter.cs` (under 20 lines), `worker/crashes.ts` (under 20 lines), `docs/analytics/dino-voice-queries.md` (under 20 lines), `tools/phone/checks/first-run-voice.ps1` (under 20 lines)
@@ -561,6 +568,8 @@
 
 **For the index pass:** `plan.md`, the *Outstanding work* line "Dino iPhone Duo store pictures have no Hindi set": the outer set has Hindi since 2026-12-27 (`elinsoft-ltd/dino-marketing` PR #30); only `iphone-duo-inner-captioned` still has none. This slice's row stays open (A6 to A8 and parts B to U).
 
+**For the index pass (part F):** `plan.md`, the Slice 750 row: part F is built (PR #2647) and the row still names only PR #2633; it stays `in progress` (A6 to A8, parts B to E and G to U).
+
 ## Review
 
 - `D:/ReadTheStupidText-worktrees/reviews/s750-medium.md` (batch 1, 0 important)
@@ -568,11 +577,16 @@
 - `D:/ReadTheStupidText-worktrees/reviews/s750-b2-medium.md` (fix check, 0 important)
 - `D:/ReadTheStupidText-worktrees/reviews/s750-b3-medium.md` (the unused variable GitHub's actionlint named, 0 important)
 - Pictures, `elinsoft-ltd/dino-marketing` PR #30 (merged 2026-12-27): `D:/ReadTheStupidText-worktrees/reviews/s750-marketing-medium.md` (0 important) and `s750-marketing-high.md` (0 important, 3 small)
+- Part F: `D:/ReadTheStupidText-worktrees/reviews/s750f-high.md` (0 important, 9 small), `D:/ReadTheStupidText-worktrees/reviews/s750f-content-medium.md` (0 findings), `D:/ReadTheStupidText-worktrees/reviews/s750f-fixes-medium.md` (0 findings)
+- Part F tests: `test-map.mjs run` exit 0 on 76e6b9ad1 (record `D:/ReadTheStupidText-worktrees/reviews/s750f-tests.json`), 17 groups on GitHub and `scripts-node-owner` on the PC
 
 *From review:*
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750-medium.md findings 5/5 "falls back to the shared raw with no warning"
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750-b2-high.md findings 6/6 "Hindi has no per-language record picture"
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750-b2-medium.md findings 4/4 "no longer keep room for the three record-language flows"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750f-high.md findings 9/9 "falls over on a filesystem that refuses hard links"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750f-content-medium.md findings 0/0 "the four new clip names are the hash of their"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750f-fixes-medium.md findings 0/0 "the only content change is version 27 to 28 in package.json"
 - The two important findings (`s750-b2-high.md` #1 Hindi, #2 flow 1's second try) are fixed in commit caa9c7c4a. The small ones are in A8 and in the list below.
 
 #### Small review findings (not fixed)
@@ -587,3 +601,12 @@
 - the iPhone Duo `captions.json`, picture 3: the French, Ukrainian and Turkish captions use another form of "you" than the app text in the picture (reviews/s750-marketing-high.md #1)
 - iPhone Duo outer picture 3, the 21 non-English sets: the book title and "Wolf" stay English (reviews/s750-marketing-high.md #2)
 - iPhone Duo outer picture 3, Arabic: the app says "25 أسطر" and should say "سطرًا"; an older app text, not from this slice (reviews/s750-marketing-high.md #3)
+- tools/dino/content/shared.mjs:118 `putLockBack` falls over on a filesystem that refuses hard links (EPERM) and the lock is lost; nothing shipped reaches it (reviews/s750f-high.md #1)
+- tools/dino/content/shared.mjs:132 the lock-clearing race is narrowed, not closed: with three pulls at once two can believe they hold the lock (reviews/s750f-high.md #2)
+- tools/dino/DinoReader.BookBuilder/BookCommands.cs:474 the whole-word regex can backtrack heavily on a long made-up chain and has no match timeout (reviews/s750f-high.md #3)
+- tools/dino/DinoReader.BookBuilder/BookCommands.cs:470 the compound tail is a closed list, so a compound with a person ending is still not caught (reviews/s750f-high.md #4)
+- tools/dino/DinoReader.BookBuilder/FrozenReader.cs:75 the lock kinds, folder name and bucket mask are inline literals, repeated in the tests (reviews/s750f-high.md #5)
+- tools/dino/DinoReader.BookBuilder/FrozenReader.cs:74 two commits or books that share one of the 16 lock files wait for each other, and the old per-commit `.lock` files stay (reviews/s750f-high.md #6)
+- tools/dino/content/shared.mjs:228 `makeReadOnlyPosix` sits between the Windows doc comment and `makeReadOnly`, so that comment reads as the wrong function's (reviews/s750f-high.md #7)
+- src/Dino/DinoReader.App/AudioPackStore.cs:933 the `audio_unpack` time is now also recorded for a pack thrown away as not fitting (reviews/s750f-high.md #8)
+- tools/phone/check-flow-ids.mjs:78 an id built at run time from a value never written out in the source is now reported missing; no shipped flow changes (reviews/s750f-high.md #9)
