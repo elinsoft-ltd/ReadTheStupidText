@@ -122,7 +122,7 @@
 **Touches, part F:** `tools/dino/content/shared.mjs` (under 20 lines), `tools/dino/content/pull.mjs` (under 20 lines), `tools/dino/picture-lessons/run.ps1` (under 20 lines), `tools/dino/premade-audio/clip_manifest.py` (under 20 lines), `.claude/skills/dino-cover/SKILL.md` (under 20 lines), `tools/dino/DinoReader.BookBuilder/FrozenReader.cs` (under 20 lines), `tools/dino/DinoReader.BookBuilder/BookCommands.cs` (under 20 lines), `tools/CLAUDE.md` (under 20 lines), `.github/workflows/dinoreader.yml` (under 20 lines), `.github/scripts/check-reader-schema.mjs` (under 20 lines), `.github/scripts/publish-store-books.mjs` (under 20 lines), `.claude/skills/create-dino-story/fa-forbidden.json` (under 20 lines), `tools/phone/check-flow-ids.mjs` (under 20 lines), `src/Dino/DinoReader.Core/Story.cs` (under 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (under 20 lines), `src/Dino/DinoReader.Core/ImportedText.cs` (under 20 lines), `.claude/test-map.json` (under 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `content.lock` (under 20 lines), `tools/dino/content/shared.test.mjs` (over 20 lines), `tools/dino/content/pull-push.test.mjs` (over 20 lines), `tools/dino/premade-audio/test_premade_audio.py` (over 20 lines), `tools/phone/check-flow-ids.test.mjs` (under 20 lines), `.github/scripts/check-reader-schema.test.mjs` (under 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines), `tests/Dino/DinoReader.Tests/ReaderSchemaTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/SmallFindings719FarsiTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/ScanLayoutTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/StorySegmenterTests.cs` (under 20 lines)
 **Waits for:** none
 
-- [ ] **F1.** Slice 727 (shared book content):
+- [x] **F1.** Slice 727 (shared book content):
   - `tools/dino/content/shared.mjs:187` on Linux and macOS only files are chmod 0444, so a rename-over writer changes the shared version; the shared folders several worktrees read exist only on the Windows PC, and CI's `--from-bucket` pull never links (`reviews/s727-high.md` #2)
   - `tools/dino/picture-lessons/run.ps1:93` the logs-only pull now links, building the whole shared version, and `--include` is ignored; harmless on this PC whose cache is full (`reviews/s727-high.md` #3)
   - `tools/dino/content/pull.mjs:386` a `pull --own` that fails while placing files leaves a half copy and does not restore the link; a rerun finishes it (`reviews/s727-high.md` #4)
@@ -130,24 +130,31 @@
   - `tools/dino/content/shared.mjs:124` clearing a dead lock can overwrite a newer holder's lock, so two pulls hold it (`reviews/s727-high.md` #6)
   - `.claude/skills/dino-cover/SKILL.md:75` some book-writing routines and hints still do not say `pull --own`; hints only (`reviews/s727-high.md` #7)
   - `tools/dino/premade-audio/clip_manifest.py:79` the unreadable-manifest rename skips the shared-books guard: raw `PermissionError`, no hint, nothing lost (`reviews/s727-check.md` #1)
-- [ ] **F2.** Slice 718 (book builder and rules):
+- [x] **F2.** Slice 718 (book builder and rules):
   - tools/dino/DinoReader.BookBuilder/FrozenReader.cs:103 the lock wait retries every `IOException` for 30 minutes, not only a held lock
   - tools/dino/DinoReader.BookBuilder/FrozenReader.cs:87 the `built` marker holds the lock path instead of the commit, and `.lock` files pile up
   - tools/dino/DinoReader.BookBuilder/FrozenReader.cs `CopyBook` deletes and copies a book's folder outside the lock, so two builders on the same book and commit can still collide (already so before this slice)
   - tools/CLAUDE.md:49 the store-app rule does not say that `pm clear` or a reinstall wipes the `no-usage` marker, so it must be written again after either
   - .github/workflows/dinoreader.yml:81 the comment still names the group `dino-tests`
 - [ ] **F3.** Slice 719 leftovers and Slice 739:
-  - .github/scripts/check-reader-schema.mjs:22 `AnimalSoundTables.cs` and `AnimalSoundWords.cs` are not in `READER_SET`, although `KoreanNames.cs` reads animal names from them (reviews/s719-high.md #2)
-  - .claude/test-map.json:42 the local `dino-content` group runs only `AudioClipManifestTests`, while the CI job also runs `FarsiGlossaryTests` (reviews/s719-high.md #3)
-  - .claude/skills/create-dino-story/fa-forbidden.json:40 the `forms` list of one forbidden phrase leaves out five verb forms (reviews/s719-high.md #4)
-  - tools/dino/DinoReader.BookBuilder/BookCommands.cs:470 with `wholeWord`, compounds and stretched spellings are no longer caught (reviews/s719-high.md #5)
-  - tools/phone/check-flow-ids.mjs:72 `isBuiltFromName` accepts any capital or digit ending after a built prefix, so a misspelled id passes (reviews/s719-high.md #6)
-  - tools/phone/check-flow-ids.mjs:122 missing space in `) :textExists(` (reviews/s719-high.md #7)
-  - src/Dino/DinoReader.Core/Story.cs:60 deleting `PageDraft.cs` leaves `PageRegion.Toggled()` and `ImportedText.PageText` (`ImportedText.cs:7`) with callers only in tests (reviews/s719-2-high.md #5)
-  - .github/scripts/publish-store-books.mjs:1924 a book skipped for an inside-picture, high-res-picture or shared-id problem still shows `<text hidden>` as the reason (reviews/s719-2-check.md #1)
-  - .github/workflows/tools-selftests.yml:351 with no `if:`, the download-hold self-test is skipped when an earlier setup step fails, while the test steps after it still run (reviews/s719-2-check.md #2)
+  - .github/scripts/check-reader-schema.mjs:22 `AnimalSoundTables.cs` and `AnimalSoundWords.cs` are not in `READER_SET`, although `KoreanNames.cs` reads animal names from them (reviews/s719-high.md #2) (done)
+  - .claude/test-map.json:42 the local `dino-content` group runs only `AudioClipManifestTests`, while the CI job also runs `FarsiGlossaryTests` (reviews/s719-high.md #3) (done)
+  - .claude/skills/create-dino-story/fa-forbidden.json:40 the `forms` list of one forbidden phrase leaves out five verb forms (reviews/s719-high.md #4) (done)
+  - tools/dino/DinoReader.BookBuilder/BookCommands.cs:470 with `wholeWord`, compounds and stretched spellings are no longer caught (reviews/s719-high.md #5) (done)
+  - tools/phone/check-flow-ids.mjs:72 `isBuiltFromName` accepts any capital or digit ending after a built prefix, so a misspelled id passes (reviews/s719-high.md #6) (done)
+  - tools/phone/check-flow-ids.mjs:122 missing space in `) :textExists(` (reviews/s719-high.md #7) (done)
+  - src/Dino/DinoReader.Core/Story.cs:60 deleting `PageDraft.cs` leaves `PageRegion.Toggled()` and `ImportedText.PageText` (`ImportedText.cs:7`) with callers only in tests (reviews/s719-2-high.md #5) (done)
+  - .github/scripts/publish-store-books.mjs:1924 a book skipped for an inside-picture, high-res-picture or shared-id problem still shows `<text hidden>` as the reason (reviews/s719-2-check.md #1) (done)
+  - .github/workflows/tools-selftests.yml:351 with no `if:`, the download-hold self-test is skipped when an earlier setup step fails, while the test steps after it still run (reviews/s719-2-check.md #2) (done)
   - content/dino/happy-birthday-seagull/audio/ko/manifest.json:782 it and good-enough still speak their Korean ending and now-story lines with a sentence-like title bare; they need `spoken` forms and 4 new clips (reviews/s719k-content-high.md #1)
-  - src/Dino/DinoReader.App/AudioPackStore.cs:936 the `audio_unpack` time also includes the manifest check and publishing the folder (reviews/s739a-high.md #3)
+  - src/Dino/DinoReader.App/AudioPackStore.cs:936 the `audio_unpack` time also includes the manifest check and publishing the folder (reviews/s739a-high.md #3) (done)
+
+### Not yet verified, part F
+
+- Only the cloud (Linux, root) ran the new tests; on root the deny-write and read-only-folder assertions cannot fail, so the 0555 folders of `shared.mjs` need one run as a normal user on the PC (`node --test tools/dino/content/shared.test.mjs`).
+- `FrozenReader.IsHeldByAnotherProcess`: Linux HResult 11 was measured here; the Windows values 32 and 33 (and macOS 35) are from the .NET documentation, not run.
+- The Farsi whole-word change was run only over the Farsi text this checkout holds (resx, resw, docs, tests: 3660 lines, 5 new hits, all my own test lines and comments); no book text (`content/dino`) is in the cloud, so run `BookBuilder check` on the PC.
+- `AudioPackStore.cs`, `tools-selftests.yml` and the `run.ps1` change were not built or run here.
 
 **G. Shelf audio packs and crash code**
 **Touches, part G:** `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (over 20 lines), `src/Dino/DinoReader.Core/ShelfAudioPlan.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingListenPage.cs` (under 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/ReadWaitOverlay.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/TestStore.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashReporter.cs` (under 20 lines), `worker/crashes.ts` (under 20 lines), `docs/analytics/dino-voice-queries.md` (under 20 lines), `tools/phone/checks/first-run-voice.ps1` (under 20 lines)
