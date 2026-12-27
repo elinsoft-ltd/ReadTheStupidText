@@ -1,3 +1,4 @@
+# run-alone: starts on the first-run page; an earlier flow's saved price would hide the message
 # Slice 754 part D (D1 to D3), the iOS twin of store-payments-blocked.yaml: the store says it cannot take payments here (code 3 on the price read): the shop and the book page say so with Try again, with no Buy and no word about the internet.
 # Once the store prices again Try again brings the Buy button, and a payment that was not accepted (code 3 after the sheet was open) says its own message.
 # The pretend store has the platform's own name, so every mode=on line says store=google: only Google Play numbers "cannot take payments" as 3. The App Store itself never sends this answer; what this shows on iOS is the pages, not StoreKit.

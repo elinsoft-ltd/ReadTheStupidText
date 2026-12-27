@@ -1,3 +1,4 @@
+# run-alone: starts from the first run of a fresh install
 # Slice 601: the iOS freeze after a subscription change (both deaths of the owner's 2026-12-10 test were 10 s scene-update watchdog kills of a main thread busy in layout, with a full shelf). Puts 16 tiles on the shelf from the four local test
 # books (hook `big-shelf`, no network, no download through a Get pill: every even tile is a sold book the subscription opened, so a lapse locks 8 tiles and a renewal opens them), then flips the pretend subscription with the Debug hook while the Store tab
 # is on top, the way a real buy starts there, goes back to the shelf, switches tabs fast, renews it, flips a cancel stand-in (auto-renew off: same end date) and lapses it again, with the app sent to the background right after, since the second death's stack ran

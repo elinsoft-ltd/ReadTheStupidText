@@ -1,3 +1,4 @@
+# run-alone: starts on the first-run page; an earlier flow's kept purchase would hide the Buy
 # Slice 754 part D (D6), the iOS twin of store-purchase-finishing.yaml: the store says "bought" and the reads after it say nothing. The book page says the purchase is being finished and offers no Buy; once the store lists the purchase the book downloads by itself, with no tap.
 # The Debug pretend store does it: fake-purchases afterbuy=6 (the Buy ends bought; the next 6 reads of the account say nothing, then the purchase is listed). The app asks after 3, 6, 10, 15 and 20 s, so the line stands for almost a minute (a simulator is slower than Android's emulator).
 # It needs its own run (a flow list of one): it starts on the first-run page, and an earlier flow's kept purchase would hide the Buy.

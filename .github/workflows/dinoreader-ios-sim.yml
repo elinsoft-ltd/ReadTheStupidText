@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       flow:
-        description: 'Maestro flow to run (a .yaml under .maestro/dino/)'
+        description: 'Maestro flow to run: the full path .maestro/dino/<name>.yaml, never a bare name (a bare name fails the check)'
         required: false
         type: string
         default: '.maestro/dino/ios-read-back-reread-background.yaml'
@@ -167,27 +167,9 @@ jobs:
 
       # The input is untrusted text: every entry must be a file directly under .maestro/dino/ before any step uses it. The checked list goes to $RUNNER_TEMP/flows.txt, one path per line (Slice 561).
       - name: Check the flow input
-        run: |
-          set -euo pipefail
-          n=0
-          : > "$RUNNER_TEMP/flows.txt"
-          set -f   # no pathname globbing: a pattern in the untrusted input must not expand to every flow file
-          for f in $(printf '%s' "$FLOW" | tr ',' ' '); do
-            case "$f" in
-              .maestro/dino/*.yaml) ;;
-              *) echo "::error::flow must be a .yaml directly under .maestro/dino/, got: $f"; exit 1 ;;
-            esac
-            case "${f#.maestro/dino/}" in
-              */*|*..*) echo "::error::flow must not contain a further path or '..': $f"; exit 1 ;;
-            esac
-            test -f "$f" || { echo "::error::no such flow file: $f"; exit 1; }
-            echo "$f" >> "$RUNNER_TEMP/flows.txt"
-            n=$((n + 1))
-          done
-          test "$n" -gt 0 || { echo "::error::no flow given"; exit 1; }
-          # Slice 627 item 23: 12 flows x 900 s = 180 min must fit the "Run the flow" step's 200-minute cap.
-          test "$n" -le 12 || { echo "::error::at most 12 flows per run, got $n"; exit 1; }
-          echo "flows ($n):"; cat "$RUNNER_TEMP/flows.txt"
+        # Slice 633 item 8: the decision is .github/scripts/ios-sim-flows.mjs. It reads FLOW from the environment (never inline in the shell), keeps the path checks and the 12-flow cap
+        # (Slice 627 item 23: 12 flows x 900 s = 180 min must fit the "Run the flow" step's 200-minute cap), writes flows.txt, and refuses a flow marked `# run-alone: <reason>` in a list of more than one.
+        run: node .github/scripts/ios-sim-flows.mjs
 
       - name: Set up .NET 11
         id: dn1
