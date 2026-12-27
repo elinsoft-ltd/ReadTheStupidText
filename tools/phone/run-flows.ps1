@@ -39,6 +39,8 @@ $script:RequestedSerial = $Serial   # review 1: the emulator common.ps1 below se
 . (Join-Path $PSScriptRoot 'common.ps1')
 . (Join-Path $PSScriptRoot 'flows-lib.ps1')
 . (Join-Path $PSScriptRoot '..\emulator\dialog-guard.ps1')   # Slice 529: Get-ScreenCycleCommands
+. (Join-Path $PSScriptRoot '..\emulator\build-cache.ps1')
+Set-PhoneBuildKeyInputs $App   # Slice 752: the same key run-checks wrote into the install marker
 
 $script:ExitNoPhone = 2
 $script:ExitLeaseBusy = 4
@@ -183,7 +185,8 @@ function Get-DevAppProblem([string]$Phone) {
     if ($listing -notmatch "(?m)^package:$([regex]::Escape($script:Package))\s*$") { return "$($script:Package) is not installed on the phone: run with -Install" }
     $dump = Join-PmLines (Invoke-Adb $Phone @('shell', 'dumpsys', 'package', $script:Package))
     if (-not (Test-DebuggableInstall $dump)) { return "$($script:Package) is installed but not the Debug build (no DEBUGGABLE flag, so no test hooks): run with -Install" }
-    return $null
+    $markerText = (Invoke-Adb $Phone @('shell', "cat $($script:InstallMarkerPrefix)$($script:Package) 2>/dev/null")) -join ' '   # Slice 752: the marker run-checks wrote after its own install
+    return (Get-RunChecksMarkerProblem (ConvertFrom-InstallMarker $markerText) (Get-BuildKey) (Get-PackageLastUpdate $dump) $script:Package)
 }
 
 function Stop-MaestroTree([Diagnostics.Process]$Process) {

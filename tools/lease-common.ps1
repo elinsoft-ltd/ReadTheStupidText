@@ -201,3 +201,14 @@ function Wait-ForLease([string]$Key, [string]$Owner, [int]$Minutes, [double]$Wai
         Start-Sleep -Seconds $PollSeconds
     }
 }
+
+# Slice 752: pure; what `dumpsys package <pkg>` says about the installed build ("versionCode=N lastUpdateTime=T"); '' when the package is not installed.
+# Shared by the phone lease record and the emulator install record.
+function Get-InstalledBuildIdentity([string]$PackageDump) {
+    $code = [regex]::Match("$PackageDump", 'versionCode=(\d+)')
+    $update = [regex]::Match("$PackageDump", 'lastUpdateTime=([^\r\n]+)')
+    if (-not $code.Success -and -not $update.Success) { return '' }
+    $codeText = if ($code.Success) { $code.Groups[1].Value } else { '?' }
+    $updateText = if ($update.Success) { ($update.Groups[1].Value.Trim() -replace '\s+', '_') } else { '?' }
+    return "versionCode=$codeText lastUpdateTime=$updateText"
+}

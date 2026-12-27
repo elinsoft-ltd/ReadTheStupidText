@@ -324,6 +324,7 @@ function Install-CachedApk([string]$Phone, [int]$TimeoutSeconds) {
     $problem = Resolve-InstallProof $exitCode $result $before $update
     if ($problem) { throw "install of $package FAILED: $problem" }
     Write-Host "   installed $package from the cache: adb exit $exitCode, $($result.Trim()), lastUpdateTime $before -> $update"
+    $script:KnownUpdate = $update   # Slice 752
     $marker = ConvertTo-InstallMarker $script:Platform $script:CachedKey $update
     Invoke-Adb $Phone @('shell', "echo '$marker' > $($script:InstallMarkerPath)") | Out-Null
 }
@@ -578,6 +579,12 @@ function Switch-ToVariant([string]$V, [string]$Phone, $State) {
     return $null
 }
 
+# Slice 752: before each check, the phone must still show the build run-checks installed or kept; $null when it does, else the stop text (nothing is installed over a foreign build).
+function Get-InstalledChange([string]$Phone) {
+    $state = Get-InstalledState $Phone
+    return (Get-InstalledChangeProblem $script:KnownUpdate $state.Update $state.Marker $script:CachedKey $package)
+}
+
 # Timing checks (the AOT ones) run on a quiet machine; the first one takes it and the cleanup gives it back. $null when quiet, else why not.
 function Enter-QuietForTiming($Plan, $State) {
     if ($Plan.Variant -cne $script:VariantAot -or $State.Quiet) { return $null }
@@ -591,6 +598,8 @@ function Invoke-PlannedCheck($Step, [string]$Phone, $State) {
     if (-not (Confirm-OwnLease $State)) { [void]$State.Rows.Add((New-Row $plan.Name $script:StatusSkipped $script:LeaseLostReason)); return $null }
     $stop = Switch-ToVariant $Step.Variant $Phone $State
     if ($stop) { return $stop }
+    $changed = Get-InstalledChange $Phone
+    if ($changed) { return [pscustomobject]@{ Reason = $changed; Code = $script:ExitSomeSkipped } }
     $notReady = Confirm-PhoneReady $Phone
     if ($notReady) { return $notReady }
     $busy = Enter-QuietForTiming $plan $State
@@ -716,7 +725,7 @@ function Resolve-DeviceInstall([string]$Phone, $State) {
     Write-Host "   $package ($($script:Variant)): $($plan.Reason)"
     Write-Host "   $(Format-InstallCompare $installed.VersionCode $installed.Update $installed.Marker $script:CachedKey)"   # Slice 236 item 9: what the phone has against the cached build, before any check runs
     if ($plan.Action -eq $script:ActionSkip) { return $plan.Reason }
-    if ($plan.Action -eq $script:ActionKeep) { return $null }
+    if ($plan.Action -eq $script:ActionKeep) { $script:KnownUpdate = $installed.Update; return $null }   # Slice 752: the build kept is the one every later check must still find
     if (-not (Confirm-OwnLease $State)) { return $script:LeaseLostReason }
     $timeout = Get-StepTimeout $script:AdbTransferTimeoutSeconds (Get-StageSecondsLeft) $script:MinStepSeconds
     if (-not $timeout) { return $script:NoBudgetReason }
