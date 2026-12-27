@@ -3,9 +3,6 @@ namespace DinoReader.Core;
 /// <summary>How the text of a scanned or PDF import is put together and told apart from the grown-up's edits (Slice 64).</summary>
 public static class ImportedText
 {
-    /// <summary>One page's text: its recognised lines, one per row, in reading order.</summary>
-    public static string PageText(IEnumerable<string> lines) => string.Join('\n', lines);
-
     /// <summary>The lines left once the excluded regions' lines are removed (Slice 79); null regions leave every line, and a
     /// line in no region is kept. Region line indexes outside the list are ignored.</summary>
     public static IReadOnlyList<PageLine> IncludedLines(IReadOnlyList<PageLine> lines, IReadOnlyList<PageRegion>? regions)

@@ -79,8 +79,10 @@ test('an id removed on purpose passes under notVisible only', () => {
 });
 
 test('an id built from a name prefix or a prefix constant plus a value is found, a misspelled one is not (Slice 719)', () => {
-  const corpus = 'var host = new Grid { AutomationId = "FilterChip" + ChoiceId(choice) }; private const string CoverId = "NewBooksCover-"; slot.AutomationId = CoverId + index; const string Lonely = "LonelyCover-"; Log("Shelf" + name);';
+  const corpus = 'var host = new Grid { AutomationId = "FilterChip" + ChoiceId(choice) }; private const string CoverId = "NewBooksCover-"; slot.AutomationId = CoverId + index; const string Lonely = "LonelyCover-"; Log("Shelf" + name); enum StoreTag { KidsFavourite, Free }';
   assert.equal(idExists('FilterChipKidsFavourite', corpus), true);
+  assert.equal(idExists('FilterChipFree', corpus), true);
+  assert.equal(idExists('FilterChipKidsFavorite', corpus), false, 'a misspelled ending the code cannot add is reported (Slice 750 part F)');
   assert.equal(idExists('NewBooksCover-4', corpus), true);
   assert.equal(idExists('FilterChp', corpus), false);
   assert.equal(idExists('FilterChipkids', corpus), false, 'the added part starts a new word');

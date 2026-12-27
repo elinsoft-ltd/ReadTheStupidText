@@ -930,6 +930,7 @@ public sealed partial class AudioPackStore
 
 			long unpackStarted = StoreDownloadStages.Start();
 			Unpack(part, tmp, language);
+			StoreDownloadStages.Report(StoreDownloadStage.AudioUnpack, unpackStarted, (stage, elapsed) => StoreTimeLog.Stage(stage, elapsed, counted)); // the unpacking only: the manifest check and PublishFolder below are not in this time
 			if (fits?.Invoke(PremadeAudio.Parse(File.ReadAllText(Path.Combine(tmp, PremadeAudio.ManifestFile)))) == false)
 			{
 				_log($"{label}: made for another text than the phone's, not kept");
@@ -938,7 +939,6 @@ public sealed partial class AudioPackStore
 			}
 
 			PublishFolder(bookId, language, pack.Version, tmp, replaceSameVersion);
-			StoreDownloadStages.Report(StoreDownloadStage.AudioUnpack, unpackStarted, (stage, elapsed) => StoreTimeLog.Stage(stage, elapsed, counted));
 			_log($"{label}: installed");
 			Report(bookId, language, AudioPackUsage.PackDone, pack.Version);
 			NotifyPacksChanged();

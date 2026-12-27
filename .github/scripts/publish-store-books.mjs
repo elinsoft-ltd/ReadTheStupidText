@@ -1953,15 +1953,29 @@ const STEM_REASONS = [
     'has no titles\\.json \\(its title in every other language, so the app needs no row for it\\)',
     'has \\d+ pages(?: but \\d+ pictures|; a store book has \\d+ to \\d+)?',
 ];
-const FIXED_REASON = new RegExp(`^[a-z0-9-]+(?:/book\\.json (?:${BOOK_JSON_REASONS.join('|')})| (?:${STEM_REASONS.join('|')}))$`);
+/**
+ * Slice 750 part F: the fixed reasons about a book's inside pictures, high-res pictures and shared id (StoreBuilder.cs `InsidePictures`, HighResPack.cs, BookCommands.IdProblems).
+ * They hold stems, ids, file names, numbers and fixed words only, so they stay whole in the public log instead of `<text hidden>`.
+ */
+const PICTURE_REASONS = [
+    '[a-z0-9-]+/inside has none of the \\d+ small page pictures; make them with: pwsh tools/dino/prepare-story-pictures\\.ps1 content/dino/[a-z0-9-]+/pictures content/dino/[a-z0-9-]+ \\d+ -Inside',
+    '[a-z0-9-]+/inside has \\d+ of the \\d+ small page pictures; publish all of them or none',
+    '[a-z0-9-]+/inside/[A-Za-z0-9._-]+ is not a JPEG with a readable size',
+    '[a-z0-9-]+/inside/[A-Za-z0-9._-]+ is \\d+x\\d+, not \\d+x\\d+',
+    '[a-z0-9-]+/high-res/[A-Za-z0-9._-]+ is not a readable JPEG',
+    '[a-z0-9-]+ has a complete high-res/ folder but its pictures are pointers, not the files \\(run: node tools/dino/content/content\\.mjs pull --dir content/dino --include "content/dino/[a-z0-9-]+/high-res/\\*\\*"\\); not built, so no book is published without its high-res pack',
+    'the books [a-z0-9-]+(?:, [a-z0-9-]+)* share the id [A-Za-z0-9_-]+',
+];
+const FIXED_REASON = new RegExp(`^(?:[a-z0-9-]+(?:/book\\.json (?:${BOOK_JSON_REASONS.join('|')})| (?:${STEM_REASONS.join('|')}))|${PICTURE_REASONS.join('|')})$`);
 /** BookBuilder joins a book's problems with "; ", which a few fixed reasons also hold: those are not split there. */
-const NEXT_PROBLEM = /; (?!a store book has |the store (?:drops it|keeps at most) )/;
+const NEXT_PROBLEM = /; (?!a store book has |the store (?:drops it|keeps at most) |make them with: |publish all of them or none|not built, so no book is published)/;
 /** A failure whose message can quote the book: what failed and the exception type stay, the rest goes. */
 const CUT_REASONS = [
     /^([a-z0-9-]+ (?:does|did) not build: )./,
     /^([a-z0-9-]+ has an invalid id )./,
     /^([a-z0-9-]+\/book\.json (?:has an unknown theme|blurbs has the language key) )./,
     /^([a-z0-9-]+\/titles\.json needs a title for exactly the other languages )./,
+    /^([a-z0-9-]+: the high-res pictures could not be read )./,
     /^(::error::The (?:audio pack|listening track) of [a-z0-9-]+ \[[A-Za-z-]+\] could not be (?:built|staged): (?:[A-Za-z]+Exception: )?)./,
     /^((?:Unhandled exception\. )?(?:[A-Za-z]+\.)*[A-Za-z]+Exception: )./,
 ];

@@ -131,7 +131,7 @@ public class StorySegmenterTests
     // A scanned page's lines and regions, with the page text the app makes of them.
     private sealed record PageReading(IReadOnlyList<PageLine> Lines, IReadOnlyList<PageRegion>? Regions = null)
     {
-        public string Text => ImportedText.PageText(ImportedText.IncludedLines(Lines, Regions).Select(l => l.Text));
+        public string Text => string.Join('\n', ImportedText.IncludedLines(Lines, Regions).Select(l => l.Text));
     }
 
     // The Bright Stadium page (Slice 79): a sign over a four-line story block, the sign classed as background.
@@ -177,7 +177,7 @@ public class StorySegmenterTests
     }
 
     private static PageReading WithSignToggled(PageReading reading) =>
-        reading with { Regions = [reading.Regions![0].Toggled(), .. reading.Regions.Skip(1)] };
+        reading with { Regions = [reading.Regions![0] with { Included = !reading.Regions[0].IsIncluded }, .. reading.Regions.Skip(1)] };
 
     [Fact]
     public void Story_page_with_regions_survives_the_json_round_trip()
@@ -296,6 +296,6 @@ public class StorySegmenterTests
 
         Assert.Equal(4, page.Lines!.Count);
         Assert.Equal([0, 1, 2, 3], page.Regions!.Single().LineIndexes);
-        Assert.Equal(reading.Text, ImportedText.PageText(page.IncludedLines.Select(l => l.Text)));
+        Assert.Equal(reading.Text, string.Join('\n', page.IncludedLines.Select(l => l.Text)));
     }
 }

@@ -85,6 +85,10 @@ test('every *Names.cs and *Rules.cs file of the core is in the reader set, or ex
   assert.deepEqual(Object.keys(NOT_READING).filter((name) => !files.includes(`${name}.cs`)), [], 'exempt files that are gone');
 });
 
+test('the animal-sound tables KoreanNames reads are in the reader set (Slice 750 part F)', () => {
+  for (const name of ['AnimalSoundTables', 'AnimalSoundWords']) assert.ok(READER_SET.includes(`src/Dino/DinoReader.Core/${name}.cs`), name);
+});
+
 test('files outside the reader set need nothing', () => {
   assert.deepEqual(problems(change({ changed: ['src/Dino/DinoReader.Core/CoverPalette.cs'] })), []);
 });
