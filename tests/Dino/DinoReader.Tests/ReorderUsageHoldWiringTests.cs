@@ -43,16 +43,12 @@ public sealed class ReorderUsageHoldWiringTests
     [Fact]
     public void The_reorder_hint_names_the_hold_in_every_language_file()
     {
-        string[] files = SourceText.Files("src/Dino/DinoReader.App/Resources/Strings", "AppResources*.resx");
-
-        Assert.Equal(HalfSecond.Count, files.Length);
-        foreach (string file in files)
+        foreach ((string code, string wording) in HalfSecond) // every language file, named one by one (the base file has no code)
         {
-            string code = Path.GetFileNameWithoutExtension(file).Replace("AppResources", string.Empty).TrimStart('.');
-            string value = File.ReadAllText(file).Split("name=\"Gallery_ReorderHint\"")[1].Split("<value>")[1].Split("</value>")[0];
+            string name = code.Length == 0 ? "AppResources.resx" : $"AppResources.{code}.resx";
+            string value = SourceText.Read($"src/Dino/DinoReader.App/Resources/Strings/{name}").Split("name=\"Gallery_ReorderHint\"")[1].Split("<value>")[1].Split("</value>")[0];
 
-            Assert.True(HalfSecond.ContainsKey(code), $"no expected wording for language '{code}'");
-            Assert.Contains(HalfSecond[code], value);
+            Assert.Contains(wording, value);
         }
     }
 

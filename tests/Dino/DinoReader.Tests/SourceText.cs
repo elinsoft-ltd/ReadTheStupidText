@@ -8,10 +8,6 @@ internal static class SourceText
     /// <summary>The text of <paramref name="relativePath"/> (forward slashes, from the repo root).</summary>
     public static string Read(string relativePath) => File.ReadAllText(Path.Combine(RepoRoot(), relativePath.Replace('/', Path.DirectorySeparatorChar)));
 
-    /// <summary>The files of <paramref name="relativeFolder"/> (forward slashes, from the repo root) that match <paramref name="pattern"/>, in no fixed order.</summary>
-    public static string[] Files(string relativeFolder, string pattern) =>
-        Directory.GetFiles(Path.Combine(RepoRoot(), relativeFolder.Replace('/', Path.DirectorySeparatorChar)), pattern);
-
     /// <summary>The text of the method named <paramref name="name"/>: from its signature to the matching closing brace. Empty when there is none, so a missing method fails a Contains.</summary>
     public static string BodyOf(string source, string name)
     {
