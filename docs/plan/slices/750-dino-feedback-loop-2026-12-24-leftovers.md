@@ -1,7 +1,7 @@
 ### Slice 750 — Dino: leftovers of the 2026-12-24-0033 night
 **Product:** Dino
 
-*In progress: part A built 2026-12-27, merged as PR #2633 (6c6b642ff); its new small items A6 to A8 built 2026-12-27, merged as PR #2646 (7f496833c); part D merged as PR #2654 (7fa5a6dda), part E as PR #2649 (051017845), part F as PR #2647 (c6028d1e7) and part H as PR #2656 (3259e1f58), all on 2026-12-27; parts B, C, G and I to U open (part U built in agent-progress-board PR #326, not merged).*
+*In progress: part A built 2026-12-27, merged as PR #2633 (6c6b642ff); its new small items A6 to A8 built 2026-12-27, merged as PR #2646 (7f496833c); part D merged as PR #2654 (7fa5a6dda), part E as PR #2649 (051017845), part F as PR #2647 (c6028d1e7) and part H as PR #2656 (3259e1f58), all on 2026-12-27; part I built and checked 2026-12-27, not merged (iOS not compiled); parts B, C, G and J to U open (part U built in agent-progress-board PR #326, not merged).*
 
 **Untried:** none
 
@@ -288,11 +288,11 @@ Small findings, not fixed:
 - [x] **I1.** Slice 721 (purchases):
   - src/Dino/DinoReader.App/Platforms/iOS/Purchases/IosPurchases.cs:276 iOS Ask to Buy, with the app killed while the sheet is open, reads as `abandoned`, not `pending`; very narrow (reviews/s721a-high.md #6) (no change: the pending mark is only in memory (`_pending` in `IosPurchases.OutcomeOf`) and is set from Apple's answer; after a kill the next start reads Apple's list and Ask to Buy's approval arrives through the transaction listener, so a pending sheet that never got an answer is counted by the store read, not lost; a persisted mark would need new state written on every Buy for a case that needs a kill while the Ask to Buy sheet is open)
   - src/Dino/DinoReader.App/Platforms/iOS/Purchases/IosPurchases.cs:185 an iOS failure or cancel that arrives after the wait was cancelled loses its code and reads as `abandoned`; not reachable today (reviews/s721a-high.md #7) (no change: every caller of `BookPurchases.BuyAsync` passes `CancellationToken.None` (StorePage.xaml.cs two calls, DinoTestCommands.Purchases.cs), so `request.WaitAsync(cancel)` in `IosPurchases.BuyAsync` never cancels; nothing to fix until a caller passes a real token)
-  - src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs:71 `BuyAsync` is far over the 30-line method rule; a code-shape point (reviews/s721a-high.md #10) (done: split into `NoStoreAnswer`, `AskProductAsync`, `NoProductToBuy`, `SheetParams`, `SheetDidNotOpen`, `WaitForAnswerAsync`; same order: connect, activity check, buy-time ask, `_plans` read once, `PlaySheet` before the sheet, `Buys.Next`, builder, launch, `Abandon` on refusal; not built here)
+  - src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs:71 `BuyAsync` is far over the 30-line method rule; a code-shape point (reviews/s721a-high.md #10) (done: split into `NoStoreAnswer`, `AskProductAsync`, `NoProductToBuy`, `SheetParams`, `SheetDidNotOpen`, `WaitForAnswerAsync`; same order: connect, activity check, buy-time ask, `_plans` read once, `PlaySheet` before the sheet, `Buys.Next`, builder, launch, `Abandon` on refusal; built by GitHub's Android job 2026-12-27, see *Checked, part I*)
   - src/Dino/DinoReader.App/Purchases/SwitchablePurchases.cs:31 missing space before `=>` (reviews/s721a-high.md #11) (done)
   - src/Dino/DinoReader.App/Purchases/BuyAnswers.cs:36 a second `Next` drops the waiting attempt, whose `Answer` then never completes; no reachable path was found (reviews/s721a-check.md #3) (done: `Next` now gives the waiting attempt up like `GiveUp` (unanswered, kept for its late answer); test `A_second_buy_ends_the_waiting_one_as_unanswered_and_keeps_its_late_answer`)
   - src/Dino/DinoReader.App/Purchases/OpenPurchases.cs:163 an older try left to a newer one is settled only by the next store read, with a larger seconds value (reviews/s721a-check2.md #1) (done: `OpenPurchases.SettleRead` gives the older try its verdict again in the same read once the newer one is settled (single lock, `Settle` still counts once), test `One_read_settles_the_older_try_left_to_the_newer_one_in_the_same_read`; `BookPurchases.SettleOpenPurchases` now calls it instead of its own loop, and the `=> Current.CodeRedemptions` space slip is fixed)
-- [x] **I2.** Slice 735 (a recording survives a failed save; built in batch 1 of branch feat/s750i, not built or run here, see *Not yet verified, part I*):
+- [x] **I2.** Slice 735 (a recording survives a failed save; built in batch 1 of branch feat/s750i; built by GitHub for Android and Windows, not for iOS, and checked 2026-12-27, see *Checked, part I* and *Not yet verified, part I*):
   - `RecordPage.cs`: with an unsaved take on a page that is not visible, only `shown` is counted, no outcome. (done: `ResolveUnsavedAsync` counts `left_unsaved` when the page is not visible; the file stays)
   - `RecordPage.cs`: "Record again" over an unsaved take drops it with no `left_unsaved` count. (done: `KeepTakeAsync` counts `left_unsaved` for the take it replaces)
   - `RecordSaveRulesTests.cs`: the "Keep the old one" test covers only the slot's Drop, not the page's count and file delete. (done: the decision is `RecordSaveRules.KeepOld` in Core, returning the take to delete and whether it had not saved; tests in `RecordSaveRulesTests.cs`)
@@ -302,10 +302,10 @@ Small findings, not fixed:
   - `RecordPage.cs`: during a save from Next or Finish the recorder state stays idle and the wait overlay only shows after 500 ms, so Skip and Record again stay live for that time (`SkipAsync` and `StartRecordingAsync` do not look at `_busy`). Read in the code, not run. (done: both return at once while `_busy.IsBusy`; the page's own calls during a save (`GoToAsync`, the dialogs) are not those two methods)
   - `RecordPage.cs`: when a first take does not save, the dialog opens while the state is still `Stopping`, so the recording layout is what shows behind it. Read in the code, not run. (done: the state is set to Idle and the page drawn before any dialog)
   - Redesign notes: a part card covered only by an older sentence clip shows Recorded but recording it again saves at once (no change: by design, Slice 395: an older sentence clip and a part clip never replace each other, so `OldClipsOf` has no old take to hold it over); a failed take replaced by a held one gets no outcome (done: the `left_unsaved` count in `KeepTakeAsync`); `OldTakeButtonsShown` only called by its test (done: both cards use it); the comment that said the edge swipe is off only while recording (done: corrected in `ShowHeaderButtons`).
-- [x] **I3.** Slice 486 (families record the title and the ending):
+- [x] **I3.** Slice 486 (families record the title and the ending; built by GitHub for Android and Windows, not for iOS, and checked 2026-12-27, see *Checked, part I*):
   - Small 4 (`reviews/486-high.md`): title said again when a recorded page 1 fails while paused and the user taps Play. Needs a corrupt recording plus a pause in the same instant. (done: `ApplyRecordingFailed` keeps `_titleSaidAt` when the failure comes while paused, and `ContinueAtAsync` asks `TakeOpeningSaid`, so Play starts with the page; source check in `RecordSplitTests.cs` (it is in the scanner group); `ReadingSession.cs` added to the Touches line, 1 line)
   - Small 5 (`reviews/486-high.md`): dropped spaces (`inPage =StoryRecordings`, `UseDinoInk=`, the shot-195 row of `screenshot-frames.json`). Formatting only. (done, also the `ios-back-cover-en` row; `RecordSplitWalk.cs` in its own commit with a `reader-schema-ok` line)
-  - Small 6 (`reviews/486-high.md`): a book update that rewords a translated title keeps family clips that say the old name. (no change: `StarterUpdate` moves the title and ending clips on purpose, "a refresh keeps its title" (StarterUpdate.cs, the `k.Line is not null` move); whether a shipped book rewords a translated title needs `content/dino`, which the cloud does not have: under Not yet verified)
+  - Small 6 (`reviews/486-high.md`): a book update that rewords a translated title keeps family clips that say the old name. (no change: `StarterUpdate` moves the title and ending clips on purpose, "a refresh keeps its title" (StarterUpdate.cs, the `k.Line is not null` move); checked 2026-12-27 in the content store's history since 2026-12-18, 19 books: two titles were reworded, both on 2026-12-21 (`ali-cogia` in Turkish, `x-marks-the-treasure` in Farsi), and two Farsi ones only got vowel marks; a family that recorded an old wording keeps hearing its own clip and can press Record again)
   - Small 7 (`reviews/486-high.md`): `HasFamilyLine` now restarts a voiced read when the screen text arrives, which can say the title again. Reach unconfirmed. (no change: `ReplanVoicedRead` runs only when the screen-text flag flips during a voiced read, and only restarts at the sentence being heard; the title repeats only when that sentence is the first one of a read from the start with a family title, and the session does not keep whether the title is still playing, so a restart without it could cut it; a one-off repeat of a short title is the milder outcome)
   - Small 8 (`reviews/486-high.md`): a book fully recorded before this slice (or one whose ending was passed with Skip) gets the new step only by walking "Record again" through every line. The slice does not say how such a book adds them. (no change: a note, not a fault: such a book gets the title and ending steps by walking Record again from the book's Record screen, which is how every recorded line is changed)
   - `reviews/486-check.md` #1: "the iOS edge swipe leaves the title or ending step" (done: `RecordPage.OnDisappearing` counts `LineBack` when `_left` is false, after the early return for a page shown on top; Back and Done set `_left` in `FinishUpCoreAsync` before the pop, so one leave counts once; `RecordTitleEndingTests.cs` places 2 to 3)
@@ -314,20 +314,28 @@ Small findings, not fixed:
   - `reviews/486-check-2.md` #4: "the recorded row is 352 units wide" (reach unconfirmed) (no change: 140 + 2 x 84 + 2 x 22 = 352 against a 320-wide screen; the row gets no width input, so a fit needs a layout change that can only be judged on a narrow screen; under Not yet verified)
   - `reviews/486-check-3.md` #1: "the flow header says a recorded step has no Play; true only once saved" (done: header says saved, and that a held or unsaved take still has Play)
 
+  **Checked, part I (2026-12-27, commit 17e077258):**
+  - GitHub: every picked test group passed (14 of 14; none ran on the PC). The Android build and the Windows builds (x64 and ARM64) passed. The iOS build job was skipped on the pull request, so iOS has not been compiled for this change before the merge.
+  - Android emulator, debug build 594920508520: `record-save-fails`, `record-title-and-ending`, `record-per-character`, `store-locked-shelf-buy`, `store-purchase-finishing` and `store-ownership-silent` all PASS.
+  - Windows VM `dino-record`: PASS; key R ended in "Microphone is off", so no recording was made there.
+  - Windows VM `dino-store`: FAIL in round 1 of 10: "no book in All books has both a free preview and cards in its "If you like this one" row". It is the failure recorded by Slice 698 part B and by part H here, its repair is listed under S1; part I did not cause it. Evidence: `D:/ReadTheStupidText-worktrees/reviews/s750i-dino-store-20261227/`.
+
+  *Review, part I:* `D:/ReadTheStupidText-worktrees/reviews/s750i-high.md` (at 2ab38a248: 0 important, 8 small) and `D:/ReadTheStupidText-worktrees/reviews/s750i-medium.md` (at 17e077258: 0 important, 4 small). High #1 (`SettleRead` had no caller) and #2 (formatting) were fixed in the second cloud run; the other ten are under *Small review findings (not fixed)*.
+
+  Rules to lift: none
+
 ### Not yet verified, part I
 
-Nothing of part I was built or run in the cloud (no MAUI build, no device).
-
-- Android and iOS, Store: buy a book, press Buy again while the first sheet is up; expected: the first call ends as unanswered and its late answer still settles it (`BuyAnswers.Next`); Play's `BuyAsync` behaves as before after the split.
+- Android and iOS, Store: buy a book, press Buy again while the first sheet is up; expected: the first call ends as unanswered and its late answer still settles it (`BuyAnswers.Next`); Play's `BuyAsync` behaves as before after the split. The emulator flows use the pretend store, so the real Play sheet and Apple's stay unseen.
+- iOS build of this change: first compiled by the release run after the merge.
 - Record screen, Windows: the title step once saved shows "Record again · R" in the caption and R records again.
 - Record screen, phone 320 wide (iPhone SE size): a saved title step; expected: the row fits or at least the buttons stay tappable (352 units wide today).
 - Record screen, Japanese or Chinese app language: title and ending lines sit as loosely as the board (486-check-2 #3).
-- Record screen: first take over a line with no clip, `record-state clips=fail-next-save`; expected: the dialog shows the idle layout (Record, not Stop) behind it; Record again afterwards counts `left_unsaved`.
+- Record screen: first take over a line with no clip, `record-state clips=fail-next-save`; expected: the dialog shows the idle layout (Record, not Stop) behind it; Record again afterwards counts `left_unsaved`. `record-save-fails` passed for the told-and-Try-again path; the idle layout behind the dialog and the `left_unsaved` count after Record again were not looked at.
 - Record screen, a line with an old clip: record, stop, Use Dino's voice on another line within 4 seconds, Undo; expected: the held take is saved, no `new-*` file stays in the cache.
 - iOS: during Next with a failing save, the edge swipe stays off.
 - iOS, Record screen on the title or ending step: swipe in from the left edge to leave; expected: one `record_line` `back` count, none for Back or Done pressed, none when a dialog or page is shown over the screen.
 - Reading page, a book whose page 1 has a corrupt family recording and a title: start the read, pause while the title plays, let the recording fail, tap Play; expected: the page is read and the title is not said a second time.
-- Whether a shipped book rewords a translated title (Small 6): compare `titles.json` of the shipped books with their earlier versions in the content store.
 
 **J. Usage counts and first-run language names**
 **Touches, part J:** `src/Dino/DinoReader.App/RateReminder/RatePopupPage.cs` (under 20 lines), `src/Dino/DinoReader.App/GrownUpMode.cs` (under 20 lines), `src/Dino/DinoReader.App/UiUsage.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.DinoPlus.cs` (under 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooks/StorePage.JustArrived.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/UiUsageTests.cs` (over 20 lines), `tools/dino/dino-usage-report.ps1` (under 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.Languages.cs` (under 20 lines)
@@ -682,6 +690,8 @@ Nothing of part I was built or run in the cloud (no MAUI build, no device).
 - `D:/ReadTheStupidText-worktrees/reviews/s750c-uk-high.md` (part C, sirous.uk: high, 1 important: two texts said the Books tab is behind the grown-ups' gate, fixed; 3 small)
 - `D:/ReadTheStupidText-worktrees/reviews/s750c-uk-medium-2.md` (part C, sirous.uk: check of that fix, 0 important)
 - `D:/ReadTheStupidText-worktrees/reviews/s750c-uk-medium.md` (part C, sirous.uk: medium, 0 important, 4 small)
+- `D:/ReadTheStupidText-worktrees/reviews/s750i-high.md` (part I: high, in the cloud, at 2ab38a248, 0 important, 8 small)
+- `D:/ReadTheStupidText-worktrees/reviews/s750i-medium.md` (part I: medium, in the cloud, at 17e077258, 0 important, 4 small)
 
 *From review:*
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750-medium.md findings 5/5 "falls back to the shared raw with no warning"
@@ -733,8 +743,33 @@ Nothing of part I was built or run in the cloud (no MAUI build, no device).
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750c-uk-medium.md findings 4/4 "longer than its sibling cards"
 - The important finding (`s750c-uk-high.md` #1) is fixed in sirous.uk PR #17. The small ones are in the list below.
 
+*From review, part I:*
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750i-high.md findings 8/8 "has no caller outside its test"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750i-medium.md findings 4/4 "stays set until the next read of any kind"
+- #1 and #2 (`reviews/s750i-high.md`): fixed in the second cloud run.
+- Skipped #3 (`reviews/s750i-high.md`): "for a moment after a failed save the slot is empty" - small, listed and not fixed; `RecordPage.cs`: the edge swipe in that gap on iOS.
+- Skipped #4 (`reviews/s750i-high.md`): "is counted and told as a Next failure" - small, listed and not fixed; `RecordPage.cs`: a failed save from Undo.
+- Skipped #5 (`reviews/s750i-high.md`): "can count one take more than once" - small, listed and not fixed; `RecordPage.cs`: the `left_unsaved` number.
+- Skipped #6 (`reviews/s750i-high.md`): "the first call's continuation" - small, listed and not fixed; `BuyAnswers.cs`: two overlapping Buys on Android.
+- Skipped #7 (`reviews/s750i-high.md`): "is an identity function" - small, listed and not fixed; `RecordSaveRules.cs`: `OldTakeButtonsShown`.
+- Skipped #8 (`reviews/s750i-high.md`): "is still a whitespace-sensitive regex" - small, listed and not fixed; `RecordSplitTests.cs`: the source check of the saving rule.
+- Skipped #1 (`reviews/s750i-medium.md`): "stays set until the next read of any kind" - small, listed and not fixed; `ReadingSession.Recordings.cs`: the title-said mark.
+- Skipped #2 (`reviews/s750i-medium.md`): "can add a second or an unprompted" - small, listed and not fixed; `RecordPage.cs`: the `back` count.
+- Skipped #3 (`reviews/s750i-medium.md`): "it never runs a paused failed page 1 or the swipe" - small, listed and not fixed; `RecordSplitTests.cs`: a test gap.
+- Skipped #4 (`reviews/s750i-medium.md`): "is a plain int written by the recording-failed callback" - small, listed and not fixed; `ReadingSession.Recordings.cs`: plain access, as the fields beside it.
+
 #### Small review findings (not fixed)
 
+- (part I) src/Dino/DinoReader.App/RecordPage.cs:1139 for a moment after a failed save the slot is empty and `_saving` is 0, so an iOS swipe in that gap could leave with the failed take in no slot and no dialog; very narrow (reviews/s750i-high.md #3)
+- (part I) src/Dino/DinoReader.App/RecordPage.cs:1481 a failed save from Undo is counted and told as a Next failure (reviews/s750i-high.md #4)
+- (part I) src/Dino/DinoReader.App/RecordPage.cs:1044 a page left more than once while not visible can count one unsaved take more than once; unconfirmed on a device (reviews/s750i-high.md #5)
+- (part I) src/Dino/DinoReader.App/Purchases/BuyAnswers.cs:46 two overlapping `BuyAsync` calls on Android share one `LastBuyNote`, so the first can write its note over the second's; no reachable path to overlapping Buys was found (reviews/s750i-high.md #6)
+- (part I) src/Dino/DinoReader.Core/RecordSaveRules.cs:121 `OldTakeButtonsShown` is an identity function and its test repeats the body (reviews/s750i-high.md #7)
+- (part I) tests/Dino/DinoReader.Tests/RecordSplitTests.cs:333 the check that replaced the inverted-condition one is still a whitespace-sensitive regex over the page's source (reviews/s750i-high.md #8)
+- (part I) src/Dino/DinoReader.App/Reading/ReadingSession.Recordings.cs:216 `_titleSaidAt` stays set until the next read of any kind, so a later read from sentence 0 that is not the Play after the failure skips the title (reviews/s750i-medium.md #1)
+- (part I) src/Dino/DinoReader.App/RecordPage.cs:294 a window close or a pop while a queued Back still waits for `_busy` can add a second or an unprompted `back` count (reviews/s750i-medium.md #2)
+- (part I) tests/Dino/DinoReader.Tests/RecordSplitTests.cs:488 the new test only looks for source strings and never runs a paused failed page 1 or the swipe (reviews/s750i-medium.md #3)
+- (part I) src/Dino/DinoReader.App/Reading/ReadingSession.Recordings.cs:14 `_titleSaidAt` is a plain int written by the recording-failed callback and read elsewhere, as the neighbouring fields are (reviews/s750i-medium.md #4)
 - .github/scripts/ios-sim-duo-replace.test.mjs:171 two of the 16 tests fail on a Windows checkout (CRLF workflow file, the patterns expect a bare newline); they pass on Linux, where CI runs them. Fix: turn CRLF into LF when the test reads the workflow, line 11 (reviews/s750a-a7-medium.md #1)
 - .github/scripts/ios-sim-duo-replace.test.mjs:178 the `bash -e` test runs a copy of the pattern, not the workflow's own line (reviews/s750a-a7-medium.md #2)
 - .github/workflows/dinoreader-ios-sim.yml:720 when the time limit cuts the replacement before it prints its udid, the loop keeps the old simulator (reviews/s750a-a7-medium.md #3)
