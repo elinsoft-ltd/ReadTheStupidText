@@ -77,27 +77,94 @@ public class NewBooksPushTests
     {
         string root = RepoRoot();
         string allowed = Path.Combine(root, "src", "Dino", "DinoReader.App", "Platforms", "Android", "NewBooksPushPlatform.android.cs");
-        string[] markers = ["Permissions.PostNotifications", "Manifest.Permission.PostNotifications", "POST_NOTIFICATIONS", "dino.readaloud.notification.asked"];
-        string[] offenders = Directory.EnumerateFiles(Path.Combine(root, "src", "Dino"), "*.cs", SearchOption.AllDirectories)
-            .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
+        string[] offenders = ProductionSources(root)
             .Where(file => !string.Equals(file, allowed, StringComparison.OrdinalIgnoreCase))
-            .Where(file => File.ReadAllText(file) is { } text && markers.Any(text.Contains))
+            .Where(file => AsksForNotifications(ScannedText(file)))
             .Select(file => Path.GetRelativePath(root, file))
-            .Where(file => !file.EndsWith("NewBooksPushController.cs", StringComparison.Ordinal)) // the old key is read there (and only there), never written
             .ToArray();
 
         Assert.Empty(offenders);
     }
 
-    [Fact]
-    public void The_old_asked_key_is_never_written_in_production_code()
-    {
-        string source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "NewBooks", "NewBooksPushController.cs"));
-        string[] writes = source.Split('\n').Where(line => line.Contains("Preferences.Default.Set(OldPlayAskedKey")).ToArray();
+    // Slice 704 A3: the scan has teeth (a marker that is missing from it would let the play-time ask come back).
+    [Theory]
+    [InlineData("Permissions.PostNotifications", true)]
+    [InlineData("Manifest.Permission.PostNotifications", true)]
+    [InlineData("\"android.permission.POST_NOTIFICATIONS\"", true)]
+    [InlineData("\"dino.readaloud.notification.asked\"", true)]
+    [InlineData("ActivityCompat.RequestPermissions(activity, perms, 1)", true)]
+    [InlineData("await Permissions.RequestAsync<Permissions.PostNotifications>()", true)]
+    [InlineData("await Permissions.RequestAsync<MyNotificationPermission>()", true)]
+    [InlineData("await Permissions.RequestAsync<Permissions.Microphone>()", false)] // the voice step and the record page ask for the microphone
+    [InlineData("var status = Permissions.CheckStatusAsync<Permissions.Microphone>()", false)]
+    public void The_permission_scan_knows_each_way_to_ask(string line, bool asks) => Assert.Equal(asks, AsksForNotifications(line));
 
-        Assert.Single(writes); // only the setter the Debug hook calls
-        Assert.DoesNotContain(".OldPlayAsked = true", File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "OnboardingNotifyPage.cs")));
+    [Fact]
+    public void The_controller_file_is_scanned_too_except_the_old_keys_one_place()
+    {
+        string controller = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "NewBooks", "NewBooksPushController.cs");
+        string text = File.ReadAllText(controller);
+
+        Assert.Contains(ProductionSources(RepoRoot()), file => string.Equals(file, controller, StringComparison.OrdinalIgnoreCase));
+        Assert.True(AsksForNotifications(text), "the controller holds the old key's literal, so only the scan's cut of the OldPlayAskedKey line keeps it clean");
+        Assert.False(AsksForNotifications(ScannedText(controller)));
     }
+
+    [Fact]
+    public void The_old_asked_key_is_written_only_by_its_setter_and_the_debug_hook()
+    {
+        string root = RepoRoot();
+        string[] allowed = [Path.Combine("NewBooks", "NewBooksPushController.cs"), Path.Combine("Testing", "DinoTestCommands.NewBooks.cs")];
+        string[] offenders = ProductionSources(root)
+            .Where(file => !allowed.Any(a => file.EndsWith(a, StringComparison.OrdinalIgnoreCase)))
+            .Where(file => OldKeyWrite.IsMatch(File.ReadAllText(file)) || File.ReadAllText(file).Contains("OldPlayAskedKey"))
+            .Select(file => Path.GetRelativePath(root, file))
+            .ToArray();
+        string controller = File.ReadAllText(Path.Combine(root, "src", "Dino", "DinoReader.App", "NewBooks", "NewBooksPushController.cs"));
+
+        Assert.Empty(offenders);
+        Assert.Single(controller.Split('\n').Where(line => line.Contains("Preferences.Default.Set(OldPlayAskedKey"))); // only the setter the Debug hook calls
+        Assert.Matches(OldKeyWrite, "NewBooksPushController.Prefs.OldPlayAsked = true;"); // the scan sees a write from another file
+        Assert.DoesNotMatch(OldKeyWrite, "if (NewBooksPushController.Prefs.OldPlayAsked == true)");
+    }
+
+    // One notify_ask per answer: counted in the Yes and Not now paths only, never in the blocked page's Done and never for a page the lock or the back button closed.
+    [Fact]
+    public void One_answer_gives_one_notify_ask_and_a_closed_page_none()
+    {
+        string page = SourceText.Read("src/Dino/DinoReader.App/OnboardingNotifyPage.cs");
+
+        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(page, @"CountAnswer\(").Count); // its definition and the two calls
+        Assert.Equal(1, System.Text.RegularExpressions.Regex.Matches(SourceText.BodyOf(page, "YesAsync"), @"CountAnswer\(").Count);
+        Assert.Equal(1, System.Text.RegularExpressions.Regex.Matches(SourceText.BodyOf(page, "NotNowAsync"), @"CountAnswer\(").Count);
+        Assert.DoesNotContain("CountAnswer(", SourceText.BodyOf(page, "DoneBlockedAsync"));
+        Assert.DoesNotContain("CountAnswer(", SourceText.BodyOf(page, "OnBackButtonPressed"));
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(page, @"UsageEventName\.NotifyAsk"));
+        Assert.Contains("UsageEventName.NotifyAsk", SourceText.BodyOf(page, "CountAnswer"));
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex OldKeyWrite = new(@"OldPlayAsked\s*=(?!=)", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    // Every ask for the notification permission (the typed ones, a built name, a native call, the old key's literal); the microphone's request is another permission.
+    private static readonly System.Text.RegularExpressions.Regex[] AskMarkers =
+    [
+        new(@"Permissions\.PostNotifications"),
+        new(@"Manifest\.Permission\.PostNotifications"),
+        new(@"POST_NOTIFICATIONS"),
+        new(@"dino\.readaloud\.notification\.asked"),
+        new(@"RequestPermissions\("),
+        new(@"Permissions\.RequestAsync(?!<Permissions\.Microphone>)"),
+    ];
+
+    private static bool AsksForNotifications(string text) => AskMarkers.Any(marker => marker.IsMatch(text));
+
+    // The controller keeps the old key's name for its read (and the Debug setter): the line that names OldPlayAskedKey is the one allowed place there.
+    private static string ScannedText(string file) =>
+        string.Join('\n', File.ReadAllLines(file).Where(line => !line.Contains("OldPlayAskedKey")));
+
+    private static IEnumerable<string> ProductionSources(string root) =>
+        Directory.EnumerateFiles(Path.Combine(root, "src", "Dino"), "*.cs", SearchOption.AllDirectories)
+            .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"));
 
     private static string RepoRoot()
     {

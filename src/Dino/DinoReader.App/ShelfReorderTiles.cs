@@ -497,7 +497,7 @@ internal static class ReorderTouchPan
 			return new ReorderFinger((_rawX - onSurface[0]) / _density, (_rawY - onSurface[1]) / _density, (_rawY - onScroll[1]) / _density);
 		}
 
-		// Review check #1/medium #2: the drag starts only past the platform's touch slop. MAUI's tap recognizer on Android is a GestureDetector (TapAndPanGestureDetector), which stops reporting a single tap once the finger leaves the slop, so a touch that stays under it is still a tap; a drag's own Up is swallowed (Handled), so no synthetic Cancel is needed.
+		// Review check #1/medium #2 (Slice 665: after the hold, a finger that stayed within the slop; one that moved first is a swipe): the touch slop is what separates a tap from a drag. MAUI's tap recognizer on Android is a GestureDetector (TapAndPanGestureDetector), which stops reporting a single tap once the finger leaves the slop, so a touch that stays under it is still a tap; a drag's own Up is swallowed (Handled), so no synthetic Cancel is needed.
 		private static double TouchSlopDp(Android.Content.Context? context, float density) =>
 			context is null ? 0 : Android.Views.ViewConfiguration.Get(context)?.ScaledTouchSlop / (double)density ?? 0;
 

@@ -126,10 +126,17 @@ internal static class RecordCard
 #if ANDROID || IOS || WINDOWS
 	// Slice 651: the measurer builds its font through MAUI's font manager and UIKit objects, which iOS only allows on the UI thread (the cut ran in Task.Run and threw
 	// UIKitThreadAccessException, so the Record intro never left). Only the construction hops to the UI thread; the measuring itself is lock-guarded and runs on the worker.
+	// Slice 704 A4: the call is blocking (not awaited) on purpose. It blocks only a worker: a caller already on the UI thread takes the first branch and builds in place, so no thread ever waits on itself, and the cut
+	// (RecordIntroPage, Task.Run) stays one synchronous call that RecordBooks also uses. An awaited cut would change every caller of Pieces for no change in behaviour.
+	// Windows has no hop here: WindowsTextMeasurer's constructor moves its own font lookup to the UI thread (FamilySource), so a second hop was only a second blocking marshal.
 	private static PlatformTextMeasurer MeasurerOnMainThread(string font, double fontSize) =>
+#if WINDOWS
+		new PlatformTextMeasurer(font, fontSize);
+#else
 		MainThread.IsMainThread
 			? new PlatformTextMeasurer(font, fontSize)
 			: MainThread.InvokeOnMainThreadAsync(() => new PlatformTextMeasurer(font, fontSize)).GetAwaiter().GetResult();
+#endif
 #endif
 
 	/// <summary>The height <paramref name="text"/> takes at <paramref name="width"/>: its wrapped lines (a blank line between paragraphs counts as a line) at the label's line height.</summary>

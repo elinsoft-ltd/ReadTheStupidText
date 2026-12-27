@@ -74,6 +74,76 @@ public class LayoutPassTallyTests
         Assert.Equal(LayoutPassTally.CountThreshold, last?.Count);
     }
 
+    // Slice 704 A6: the burst counter lets the trace start its source counts afresh at each burst.
+    [Fact]
+    public void EachNewBurst_CountsOneMore_AndEventsInsideABurstDoNot()
+    {
+        var tally = new LayoutPassTally();
+        Assert.Equal(0, tally.Burst);
+
+        tally.Record(0);
+        tally.Record(100);
+        Assert.Equal(1, tally.Burst);
+
+        tally.Record(100 + LayoutPassTally.QuietGapMilliseconds + 1);
+        Assert.Equal(2, tally.Burst);
+    }
+
+    // Slice 704 A6: the settled line needs a layout event after the call before a quiet gap counts.
+    [Fact]
+    public void Settled_AQuietGapBeforeAnyEventAfterTheCallIsNotSettling()
+    {
+        var check = new SettledCheck(startedMilliseconds: 1000, eventsAtStart: 5);
+
+        Assert.Equal(SettledVerdict.Wait, check.Decide(1400, eventsNow: 5, lastEventMilliseconds: 100)); // the old event is long past, but none came after the call
+        Assert.Equal(SettledVerdict.Wait, check.Decide(1800, eventsNow: 5, lastEventMilliseconds: 100));
+    }
+
+    [Fact]
+    public void Settled_AfterAnEventAndAWholeQuietCheck()
+    {
+        var check = new SettledCheck(1000, 5);
+
+        Assert.Equal(SettledVerdict.Wait, check.Decide(1400, eventsNow: 6, lastEventMilliseconds: 1300)); // events still came 100 ms ago
+        Assert.Equal(SettledVerdict.Settled, check.Decide(1800, eventsNow: 6, lastEventMilliseconds: 1300));
+    }
+
+    [Fact]
+    public void Settled_AnEventResetsTheQuietTime_SoALoopNeverSettles()
+    {
+        var check = new SettledCheck(0, 0);
+
+        for (int i = 1; i < SettledCheck.MaxChecks; i++)
+        {
+            long now = i * SettledCheck.QuietMilliseconds;
+            Assert.Equal(SettledVerdict.Wait, check.Decide(now, eventsNow: i, lastEventMilliseconds: now - 50));
+        }
+    }
+
+    [Fact]
+    public void Settled_APageThatNeverLaysOutIsSettledAfterTheGrace_NotLeftSilent()
+    {
+        var check = new SettledCheck(0, 0);
+
+        Assert.Equal(SettledVerdict.Wait, check.Decide(SettledCheck.NoEventGraceMilliseconds - 1, 0, 0));
+        Assert.Equal(SettledVerdict.Settled, check.Decide(SettledCheck.NoEventGraceMilliseconds, 0, 0));
+    }
+
+    [Fact]
+    public void Settled_APageThatNeverGoesQuietGivesUpAtTheCap_WithAWord()
+    {
+        var check = new SettledCheck(0, 0);
+        SettledVerdict last = SettledVerdict.Wait;
+
+        for (int i = 1; i <= SettledCheck.MaxChecks; i++)
+        {
+            long now = i * SettledCheck.QuietMilliseconds;
+            last = check.Decide(now, eventsNow: i, lastEventMilliseconds: now - 10);
+        }
+
+        Assert.Equal(SettledVerdict.GaveUp, last);
+    }
+
     [Fact]
     public void Format_NamesPageCountAndDuration()
     {

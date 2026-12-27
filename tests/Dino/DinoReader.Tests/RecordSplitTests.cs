@@ -482,4 +482,18 @@ public sealed class RecordSplitTests
             }
         }
     }
+
+    // Slice 704 A4: the measurer is built on the UI thread on Android and iOS only; Windows builds its own font on the UI thread inside the measurer, so the cut adds no second hop there.
+    [Fact]
+    public void The_cuts_main_thread_hop_is_left_out_on_windows_and_blocks_only_a_worker()
+    {
+        string source = SourceText.Read("src/Dino/DinoReader.App/RecordPieces.cs").Replace("\r\n", "\n").Replace("\t", "");
+        string hop = source[source.IndexOf("MeasurerOnMainThread(string font", StringComparison.Ordinal)..];
+        hop = hop[..hop.IndexOf("HeightOf", StringComparison.Ordinal)]; // the helper's own text: up to the next method
+
+        Assert.Contains("=>\n#if WINDOWS\nnew PlatformTextMeasurer(font, fontSize);\n#else", hop);
+        Assert.Contains("MainThread.IsMainThread", hop); // a caller on the UI thread builds in place and never waits on itself
+        Assert.Contains("InvokeOnMainThreadAsync", hop);
+        Assert.Contains("MainThread.InvokeOnMainThreadAsync", SourceText.Read("src/Dino/DinoReader.App/Platforms/Windows/WindowsTextMeasurer.cs"));
+    }
 }

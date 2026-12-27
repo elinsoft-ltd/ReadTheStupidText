@@ -133,7 +133,7 @@
   <data name="Corner_TabBooks" xml:space="preserve"><value>Kitaplar</value></data>
   <data name="Gallery_ShelfTitleShort" xml:space="preserve"><value>Masallar</value></data>
   <data name="Gallery_Reorder" xml:space="preserve"><value>Sırala</value></data>
-  <data name="Gallery_ReorderHint" xml:space="preserve"><value>Bir kitabı raftaki yeni yerine sürükleyin.</value></data>
+  <data name="Gallery_ReorderHint" xml:space="preserve"><value>Bir kitaba yarım saniye basılı tutun, sonra raftaki yeni yerine sürükleyin.</value></data>
   <data name="Cover_Waiting" xml:space="preserve"><value>Kapak resmi bekleniyor</value></data>
   <data name="Reorder_SaveFailedTitle" xml:space="preserve"><value>Yeni sıralama kaydedilemedi</value></data>
   <data name="Reorder_SaveFailedBody" xml:space="preserve"><value>Dosya hâlâ kullanılıyor. Yeniden denemek için Bitti’ye, eski sıralamayı korumak için İptal’e dokunun.</value></data>

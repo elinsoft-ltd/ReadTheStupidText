@@ -454,40 +454,139 @@ public class FreePreviewTests
     public void The_fetch_result_decides_through_the_rule_whether_the_pick_is_saved(bool stopped, bool ready, bool sameStory, bool hasSound)
     {
         PreviewSwitchResult result = PreviewSwitchRule.Of(stopped, ready, sameStory, hasSound);
-        string? failure = PreviewSwitchRule.FailureOf(result);
+        PreviewSwitchFailure failure = PreviewSwitchRule.FailureOf(result, offline: false);
 
-        Assert.Equal(result, PreviewSwitchRule.ResultOfFailure(failure));
-        Assert.Equal(!stopped && ready && sameStory && hasSound, PreviewSwitchRule.SavesPick(PreviewSwitchRule.ResultOfFailure(failure)));
-        Assert.Equal(failure is null, PreviewSwitchRule.SavesPick(result));
+        Assert.Equal(result, PreviewSwitchRule.ResultOf(failure));
+        Assert.Equal(!stopped && ready && sameStory && hasSound, PreviewSwitchRule.SavesPick(PreviewSwitchRule.ResultOf(failure)));
+        Assert.Equal(failure == PreviewSwitchFailure.None, PreviewSwitchRule.SavesPick(result));
     }
 
     [Theory]
-    [InlineData("cancelled")]
-    [InlineData("end sheet opened")]
-    [InlineData("page left")]
-    [InlineData("no sound")]
-    public void A_cancelled_or_failed_load_never_saves_whatever_the_failure_word(string failure)
+    [InlineData(PreviewSwitchFailure.Cancelled)]
+    [InlineData(PreviewSwitchFailure.EndSheetOpened)]
+    [InlineData(PreviewSwitchFailure.PageLeft)]
+    [InlineData(PreviewSwitchFailure.NoInternet)]
+    [InlineData(PreviewSwitchFailure.SoundFailed)]
+    public void A_cancelled_or_failed_load_never_saves_whatever_the_failure(PreviewSwitchFailure failure)
     {
-        Assert.False(PreviewSwitchRule.SavesPick(PreviewSwitchRule.ResultOfFailure(failure)));
-        Assert.Equal(PreviewSwitchResult.Failed, PreviewSwitchRule.ResultOfFailure(PreviewSwitchRule.Missing));
-        Assert.True(PreviewSwitchRule.SavesPick(PreviewSwitchRule.ResultOfFailure(null)));
+        Assert.False(PreviewSwitchRule.SavesPick(PreviewSwitchRule.ResultOf(failure)));
+        Assert.True(PreviewSwitchRule.SavesPick(PreviewSwitchRule.ResultOf(PreviewSwitchFailure.None)));
+    }
+
+    [Theory]
+    [InlineData(true, PreviewSwitchFailure.NoInternet)]
+    [InlineData(false, PreviewSwitchFailure.SoundFailed)]
+    public void A_failed_load_says_no_internet_only_when_the_phone_has_none(bool offline, PreviewSwitchFailure expected)
+    {
+        Assert.Equal(expected, PreviewSwitchRule.FailureOf(PreviewSwitchResult.Failed, offline));
+        Assert.True(PreviewSwitchRule.ShowsMissingPill(expected));
+    }
+
+    [Theory]
+    [InlineData(PreviewSwitchFailure.None)]
+    [InlineData(PreviewSwitchFailure.Cancelled)]
+    [InlineData(PreviewSwitchFailure.EndSheetOpened)]
+    [InlineData(PreviewSwitchFailure.PageLeft)]
+    public void A_save_or_a_cancel_shows_no_missing_sound_pill(PreviewSwitchFailure failure) =>
+        Assert.False(PreviewSwitchRule.ShowsMissingPill(failure));
+
+    [Fact]
+    public void A_cancelled_switch_stays_a_cancel_whether_or_not_the_phone_is_offline()
+    {
+        Assert.Equal(PreviewSwitchFailure.Cancelled, PreviewSwitchRule.FailureOf(PreviewSwitchResult.Cancelled, offline: true));
+        Assert.Equal(PreviewSwitchFailure.None, PreviewSwitchRule.FailureOf(PreviewSwitchResult.Saved, offline: true));
+    }
+
+    // Slice 704 A2: the opening language is one the language button lists.
+    [Fact]
+    public void The_opening_language_is_one_the_button_lists_when_two_or_more_have_sound()
+    {
+        StoreItem item = Book(3, PreviewAddress, ("fa", 2), ("en", 1)); // sound in fa and en only (the book's own full packs)
+
+        Assert.Equal("fa", PreviewCache.ReadingLanguage(item, "de", null, ["de", "fa", "en"])); // German has no preview sound: the list's first language
+        Assert.Equal("en", PreviewCache.ReadingLanguage(item, "de", "en", ["de", "fa", "en"])); // the pick, which has sound
+        Assert.Equal("en", PreviewCache.ReadingLanguage(item, "en", null, ["en", "fa"])); // the app language, which has sound
+    }
+
+    [Fact]
+    public void The_opening_language_keeps_the_old_rule_when_the_button_will_not_show()
+    {
+        StoreItem item = Book(3, PreviewAddress, ("fa", 2));
+
+        Assert.Equal("en", PreviewCache.ReadingLanguage(item, "en", null, ["en", "fa"])); // one language with sound: no button, the app language as before
+        Assert.Equal("en", PreviewCache.ReadingLanguage(Book(3, null), "en", null, ["en", "fa"]));
     }
 
     [Fact]
     public void The_preview_page_keeps_the_pick_only_through_the_rule_and_opens_in_the_saved_language()
     {
-        string root = AppContext.BaseDirectory;
-        while (!File.Exists(Path.Combine(root, "ReadTheStupidText.slnx")))
-        {
-            root = Path.GetDirectoryName(root) ?? throw new DirectoryNotFoundException("repo root");
-        }
-
-        string page = File.ReadAllText(Path.Combine(root, "src", "Dino", "DinoReader.App", "Reading", "ReadingPage.Preview.cs"));
+        string page = SourceText.Read("src/Dino/DinoReader.App/Reading/ReadingPage.Preview.cs");
 
         Assert.Contains("remember: PreviewSwitchRule.SavesPick(result)", page);
         Assert.DoesNotContain("SavesPick(PreviewSwitchResult.Saved)", page);
-        Assert.Contains("PreviewSwitchRule.ResultOfFailure(failure)", page);
+        Assert.Contains("PreviewSwitchRule.ResultOf(failure)", page);
         Assert.Contains("PreviewSwitchRule.Of(", page);
         Assert.Equal("fa", PreviewCache.ReadingLanguage(Book(3, PreviewAddress, ("fa", 2)), "en", "fa"));
+    }
+
+    // Slice 704 A2: the page wiring (the page is a MAUI type this project does not build, so its source is read).
+    private static string PreviewPage() => SourceText.Read("src/Dino/DinoReader.App/Reading/ReadingPage.Preview.cs");
+
+    [Fact]
+    public void The_failure_reasons_are_an_enum_and_no_free_word_is_compared()
+    {
+        string page = PreviewPage();
+
+        Assert.DoesNotContain("\"page left\"", page);
+        Assert.DoesNotContain("\"end sheet opened\"", page);
+        Assert.DoesNotContain("string? failure", page);
+        Assert.Contains("PreviewSwitchFailure.PageLeft", SourceText.BodyOf(page, "FetchPreviewSoundAsync"));
+    }
+
+    [Fact]
+    public void The_switch_method_is_no_longer_than_thirty_lines()
+    {
+        string body = SourceText.BodyOf(PreviewPage(), "SwitchPreviewLanguageAsync");
+
+        Assert.NotEmpty(body);
+        Assert.True(body.Split('\n').Length <= 30, $"SwitchPreviewLanguageAsync has {body.Split('\n').Length} lines");
+    }
+
+    [Fact]
+    public void A_failed_switch_resumes_the_read_only_when_a_read_may_start()
+    {
+        string keep = SourceText.BodyOf(PreviewPage(), "KeepOldPreviewLanguage");
+
+        Assert.Contains("MayStartPreviewRead()", keep);
+        Assert.Contains("_session.Resume(", keep);
+        Assert.True(keep.IndexOf("MayStartPreviewRead()", StringComparison.Ordinal) < keep.IndexOf("_session.Resume(", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void An_exception_from_the_preview_open_becomes_a_failed_open_and_the_wait_ends_either_way()
+    {
+        string open = SourceText.BodyOf(PreviewPage(), "OpenPreviewSoundAsync");
+
+        Assert.Contains("catch (Exception", open);
+        Assert.Contains("catch (OperationCanceledException)", open);
+        Assert.Contains("DownloadEnded()", open);
+        Assert.Contains("// no-fallback:", open);
+    }
+
+    [Fact]
+    public void The_missing_sound_pill_says_no_internet_only_for_no_internet()
+    {
+        string pill = SourceText.BodyOf(PreviewPage(), "ShowPreviewSoundMissing");
+
+        Assert.Contains("failure == PreviewSwitchFailure.NoInternet ?", pill);
+        Assert.Contains("Reading_SoundFailed", pill);
+        Assert.Contains("offline: PreviewPhoneOffline()", SourceText.BodyOf(PreviewPage(), "FetchPreviewSoundAsync"));
+    }
+
+    [Fact]
+    public void Leaving_the_page_interrupts_a_running_switch_and_the_store_opens_in_a_listed_language()
+    {
+        Assert.Contains("_previewSwitch.Interrupt()", SourceText.BodyOf(PreviewPage(), "RaisePreviewLeft"));
+        Assert.Contains("StoryLanguages.Current().All)", SourceText.Read("src/Dino/DinoReader.App/Store/StorePage.Preview.cs").Split("PreviewCache.ReadingLanguage(")[1].Split(';')[0]);
     }
 }

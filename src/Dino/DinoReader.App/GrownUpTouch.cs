@@ -25,7 +25,7 @@ internal static class GrownUpTouch
 		mode.Touch(phase);
 		if (phase == LockTouchPhase.Down)
 		{
-			Log($"touch area={mode.Clock.Area} left={mode.Clock.SecondsLeft}"); // Debug only: the flows read which area a touch restarted
+			Log($"touch area={mode.Clock.Area} left={mode.Clock.SecondsLeft}"); // Debug only (Log is [Conditional]: no string and no clock read in Release): the flows read which area a touch restarted
 		}
 	}
 
@@ -44,12 +44,22 @@ internal static class GrownUpTouch
 	/// <summary>Registers the text-change watcher once, for every entry and editor of the app.</summary>
 	public static void RegisterTyping()
 	{
-		EntryHandler.Mapper.AppendToMapping(nameof(IText.Text), (_, _) => Typed());
-		EditorHandler.Mapper.AppendToMapping(nameof(IText.Text), (_, _) => Typed());
+		EntryHandler.Mapper.AppendToMapping(nameof(IText.Text), (handler, _) => TypedIn(handler.VirtualView));
+		EditorHandler.Mapper.AppendToMapping(nameof(IText.Text), (handler, _) => TypedIn(handler.VirtualView));
+	}
+
+	// Only typing counts: a programmatic set (a handler connecting, a cleared filter) leaves the field unfocused.
+	private static void TypedIn(IView? view)
+	{
+		if (view is VisualElement { IsFocused: true })
+		{
+			Typed();
+		}
 	}
 
 	private static GrownUpMode? Mode() => _mode ??= IPlatformApplication.Current?.Services.GetService<GrownUpMode>();
 
+	[System.Diagnostics.Conditional("DEBUG")]
 	private static void Log(string line)
 	{
 #if DEBUG

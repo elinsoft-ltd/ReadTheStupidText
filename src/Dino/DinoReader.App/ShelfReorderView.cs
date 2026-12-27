@@ -327,7 +327,7 @@ internal sealed class ShelfReorderView : Grid
 #if ANDROID || IOS
 		ReorderPanCallbacks? callbacks = null;
 		callbacks = new ReorderPanCallbacks((x, y) => PanBegin(entry, x, y, callbacks!), PanMove, cancelled => PanEnd(entry, cancelled));
-		ReorderTouchPan.Attach(entry.View, _surface, _scroll, callbacks); // Slice 382: a touch that moves drags at once, no hold; Slice 628: the finger is read on the surface itself
+		ReorderTouchPan.Attach(entry.View, _surface, _scroll, callbacks); // Slice 382, Slice 665: a touch drags only after it stays still for ReorderHold.HoldMs (a quick swipe scrolls the shelf); Slice 628: the finger is read on the surface itself
 #else
 		var drag = new DragGestureRecognizer { CanDrag = true };
 		drag.DragStarting += (_, e) => StartDrag(entry, e);
@@ -365,6 +365,7 @@ internal sealed class ShelfReorderView : Grid
 
 		if (action is DinoKeyAction.ReorderLeft or DinoKeyAction.ReorderRight or DinoKeyAction.ReorderUp or DinoKeyAction.ReorderDown)
 		{
+			StopSpaceHold(); // an arrow while Space is still being held: the hold is over, or the timer would lift the book the arrow moved to
 			MoveByKey(action);
 			return true;
 		}
@@ -444,7 +445,7 @@ internal sealed class ShelfReorderView : Grid
 		timer.IsRepeating = false;
 		timer.Tick += (_, _) =>
 		{
-			StopSpaceHold();
+			ClearSpaceHold(); // a completed hold is not "stopped": only a real cancel logs that
 			DebugLog($"keyboard hold {ReorderHold.HoldMs} ms reached: lift");
 			ToggleKeyboardLift();
 		};
@@ -454,12 +455,23 @@ internal sealed class ShelfReorderView : Grid
 
 	private void StopSpaceHold()
 	{
-		if (_spaceHold is not null)
+		if (ClearSpaceHold())
 		{
-			_spaceHold.Stop();
-			_spaceHold = null;
 			DebugLog("keyboard hold stopped");
 		}
+	}
+
+	// True when a hold was pending; ends it without a log line.
+	private bool ClearSpaceHold()
+	{
+		if (_spaceHold is null)
+		{
+			return false;
+		}
+
+		_spaceHold.Stop();
+		_spaceHold = null;
+		return true;
 	}
 
 	private void ToggleKeyboardLift()

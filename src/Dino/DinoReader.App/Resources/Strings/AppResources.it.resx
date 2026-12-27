@@ -136,7 +136,7 @@
   <!-- Slice 325 part C: the kids' shelf's short title -->
   <data name="Gallery_ShelfTitleShort" xml:space="preserve"><value>Storie</value></data>
   <data name="Gallery_Reorder" xml:space="preserve"><value>Riordina</value></data>
-  <data name="Gallery_ReorderHint" xml:space="preserve"><value>Trascina un libro in un nuovo posto sullo scaffale.</value></data>
+  <data name="Gallery_ReorderHint" xml:space="preserve"><value>Tieni premuto un libro per mezzo secondo, poi trascinalo in un nuovo posto sullo scaffale.</value></data>
   <data name="Cover_Waiting" xml:space="preserve"><value>In attesa dell’immagine di copertina</value></data>
   <data name="Reorder_SaveFailedTitle" xml:space="preserve"><value>Impossibile salvare il nuovo ordine</value></data>
   <data name="Reorder_SaveFailedBody" xml:space="preserve"><value>Qualcosa sta ancora usando il file. Tocca Fatto per riprovare, o Annulla per tenere il vecchio ordine.</value></data>

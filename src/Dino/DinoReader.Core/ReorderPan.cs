@@ -1,8 +1,8 @@
 namespace DinoReader.Core;
 
 /// <summary>
-/// When a touch on a cover in the reorder mode becomes a drag (Slice 382, no MAUI): in edit mode a touch that moves further than <see cref="ThresholdDp"/> starts the drag at once, with no hold;
-/// a touch that stays under it is a tap (which lifts). Also where the finger is on the grid surface, so the view can place the dragged cover and the lit spot while the grid scrolls under the finger.
+/// The numbers of a touch on a cover in the reorder mode (Slice 382, no MAUI). A touch becomes a drag only after it stays within <see cref="ThresholdDp"/> (the platform's slop) for <see cref="ReorderHold.HoldMs"/> (Slice 665,
+/// decided by <see cref="ReorderHold"/>); a touch that moves further than that before the hold ends is a swipe and scrolls the shelf. Also where the finger is on the grid surface, so the view can place the dragged cover and the lit spot while the grid scrolls under the finger.
 /// </summary>
 public static class ReorderPan
 {
