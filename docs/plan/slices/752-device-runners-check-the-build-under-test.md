@@ -3,7 +3,7 @@
 
 *Plan cleanup 2026-12-26 (origin/main 307dd3b17): keep open, all 5 work items unbuilt; no open PR touches the `Touches` files and nothing is waited on. The table's `Invoke-DesktopTest.ps1` lines 323-335 are now 362-373 (same behaviour).*
 
-*Planned 2026-12-26 (ClaudeSkills Slice 595 item 9, from the note `docs/plan/notes/2026-12-24-0033-feedback-loop.md`). No outside waits.*
+*In progress (claimed).*
 
 **Untried:** none
 
