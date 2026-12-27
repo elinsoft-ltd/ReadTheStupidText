@@ -1,6 +1,8 @@
 # Slice 664 — Dino: seven new languages (Italian, Polish, Ukrainian, Korean, Turkish, Romanian, Hindi) in the app, every book with Gemini audio, the stores and the sites
 **Product:** Dino
 
+*Plan cleanup 2026-12-27 (Watch for part H): not due. Microsoft Store serves 1.150.11 (`displaycatalog`); App Store 1.149.1 (iTunes lookup, 18 languages, no `HI`); public Play page 1.148.0. 1.150.6, which contains Hindi, is waiting for Apple's review (Slice 444 check, 16:01 UTC). PR 16 is a mergeable draft, PR 17 a conflicting draft; `site/dino/index.html` still says 15; `/api/stories` has `hi`.*
+
 *Plan cleanup 2026-12-26 (Watch for part H): one store has Hindi, two do not. The public Microsoft Store catalogue (`displaycatalog`, product 9N9VHRLCZXN5, read today) lists package 1.150.9.0 with 22 languages, `hi` among them; this replaces "no public app has Hindi" below. App Store 1.149.1 (18 languages, no `HI`) and public Play page 1.148.0. The sites stay held until the iTunes lookup lists `HI` and Play serves such a version. sirous.uk PR 16 is an open, mergeable draft; elinsoft-site PR 17 is an open draft that now has conflicts, so rebase it before step b. The Microsoft description text was not read and still needs the owner's go.*
 
 *Plan cleanup 2026-12-25 (Watch for part H): not due. `/api/stories` now has `hi` audio on all 23 stories, but no public app has Hindi: App Store 1.149.1 (18 languages, iTunes lookup), Play production 1.148.0 (tracks read; closed testing has 1.150.1); the Microsoft public version was not read. `site/dino/index.html` still says 15; sirous.uk PR 16 and elinsoft-site PR 17 are open drafts.*

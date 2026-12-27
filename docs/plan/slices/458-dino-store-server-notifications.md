@@ -1,6 +1,8 @@
 # Slice 458 — Dino: count trial conversions, renewals, cancellations and refunds from the stores' server notifications
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-27 (first real trial start Watch): unfired. `dino_usage` (40582 rows, latest 14:48 UTC, 90 days, test builds left out) has no `trial_started` row; the only `store` row is `ios.subscribed.code` of 2026-12-11. The one non-store `started.trial` time is a Windows app `purchase` row of 2026-12-05 09:53 (1.137.2.0).*
+
 *Plan-cleanup check 2026-12-25 (first real trial start Watch): unfired. `dino_usage` (38917 rows, latest 22:09:28Z) has 0 rows with `trial_started` in blob1 or blob9; the only `store` row is `ios.subscribed.code` of 2026-12-11. Follow-ups 1-5 and skipped #5/#6 wait for real rows.*
 
 *Live read 2026-12-11 (21:30 UTC, owner asked to do the Play half): the Play service account `auto-deploy-to-google-play@read-the-stupid-text` cannot turn the API on itself (`serviceusage.services.get` 403 PERMISSION_DENIED on project 607390827721), and the IAM API is disabled too (403 SERVICE_DISABLED), so `dino-rtdn-push` cannot be created by tool either. Route: the owner pastes one Cloud Shell block (enable Pub/Sub and IAM, create `dino-rtdn-push`, the topic, the Play publisher binding, the push subscription, and `roles/pubsub.viewer` for the Play service account so the session can read it back), then sets the Play Console RTDN topic field; the session then reads it back and fills `STORE_GOOGLE_PUSH_EMAIL` by PR.*

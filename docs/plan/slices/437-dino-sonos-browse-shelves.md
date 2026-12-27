@@ -1,6 +1,8 @@
 # Slice 437 — Dino: Sonos opens in the parent's language with shelves (Bedtime, New, ages, Free, A–Z)
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-27 (origin/main c7438ef5a): still no `"images"` binding in either wrangler file (count 0), and the live cover with `?sq=1` comes back 288x384, uncropped. Whether the account has Cloudflare Images was not checked. It stays one Outstanding work line.*
+
 *Plan-cleanup check 2026-12-23: the `IMAGES` binding is still absent (`git show origin/main:<file> | grep -c images` prints 0 for `wrangler.jsonc` and `wrangler.workers-dev.jsonc`; `worker/sonos-art.ts:68` serves the cover uncropped without it). Whether the Cloudflare account has Images was not checked. Not this slice's own work: it stays one *Outstanding work* line.*
 
 *Built 2026-11-27 (wave 2), merged as PR #1398 (d3dd9953); the Sonos sandbox run is not done (see Not yet verified).* Premise check at claim: `Track`/`trackOf` (`worker/sonos.ts:51-93`) drop tags, ages and access, so they are extended here; no `Accept-Language` read exists yet, the request reaches `answer(..., httpRequest)` (`sonos.ts:234, 262`); Slice 436's `worker/sonos-reporting.ts` is on main; line numbers below are approximate.

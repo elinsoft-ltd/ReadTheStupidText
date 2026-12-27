@@ -3,6 +3,8 @@
 
 *Checked 2026-12-26 (plan cleanup): keep open, nothing built (`origin/main` has no `dino-own-tests.mjs` and no `dino-own` group). ClaudeSkills Slice 592 is built (2026-12-25, PRs #977 and #987), and this repo's `test-map.mjs` is the same file as ClaudeSkills `main`'s. Not a wait: the picker held part A only for a `.claude/test-map.json` clash with draft PR #2621.*
 
+*Checked 2026-12-27 (plan cleanup): keep open, all of A1-A5 and B1-B2 left. `origin/main` still has no `dino-own-tests.mjs` and no `dino-own` group, and `test-map.mjs` is still byte for byte ClaudeSkills `main`'s. PR #2621 merged 2026-12-27, so the clash named on 2026-12-26 is over. No wait holds part A (the picker has 743a behind another slice in the order only); part B waits for part A.*
+
 *Planned 2026-12-25 (owner's ask; no outside waits).*
 
 **Untried:** a test list group whose test classes are worked out from the changed files (not a fixed list), run by GitHub's `test` job and counted by the merge check; this repo's Dino groups all have a fixed command today

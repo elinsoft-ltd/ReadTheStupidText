@@ -2,6 +2,8 @@
 
 **Product:** Dino
 
+*Cleanup check 2026-12-27 (origin/main c7438ef5a): keep open, not started. 9 of the 26 lines stay closed, 17 are left (13 original, a to d). The file and code claims of the 13 were read again and hold; a to d were not rerun, their screenshots are still there, the named code is unchanged since part A and `reorder-drag.ps1` still swipes 30% of the view. The comment of the `LayoutPassTrace.cs:180` line now sits near line 238. No `Starts after`; the picker holds 746 only behind Slice 698c in the order.*
+
 *Cleanup check 2026-12-26 (origin/main 307dd3b17): keep open, not started. 9 of the 22 lines are closed (ticked below), 13 are left and still true in the code. Part C of Slice 704 is merged (#2616), so the flow and workflow lines are free; part A, which then held `LayoutPassTrace.cs` and `tests/Dino/DinoReader.Tests/**`, merged on 2026-12-27 (#2658), so nothing holds this slice.*
 
 *Planned (2026-12-25, moved out of Slice 719 by the plan cleanup). Four lines added 2026-12-27 from the checks of Slice 704 part A (lines a to d below).*

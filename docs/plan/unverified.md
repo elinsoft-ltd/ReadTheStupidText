@@ -51,7 +51,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part I) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
 - [phone] Android and iOS, Store: buy a book and press Buy again while the first sheet is up; the first call ends as unanswered and its late answer still settles it. The emulator flows use the pretend store, so the real Play sheet and Apple's are unseen.
-- [session] The iOS build of this change: the pull request skipped it, so the release run after the merge is the first to compile it.
 - [session] Windows, Record screen: the title step once saved shows "Record again · R" in the caption and R records again.
 - [phone] Record screen, 320 wide (iPhone SE size), a saved title step: the row fits, or at least the buttons stay tappable (352 units wide today).
 - [phone] Record screen, Japanese or Chinese app language: the title and ending lines sit as loosely as the board.
@@ -66,10 +65,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] A1, real fingers: a second finger on an empty spot as a cover is pressed, then release; the time is what it was before the first finger (on the emulator the cover does not open with two fingers down).
 - [cloud] A6 on iOS: open a book and come back to the same tab; `[Layout] tab settled` is written again (`ios-layout-walk` passed for tab changes only).
 - [phone] A5: the vertical quick swipe of `reorder-drag.ps1` fails on the emulator (moved 487 px of the 547 px it wants), likely the script's limit; open line d of Slice 746.
-
-### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part C) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
-- [session] This repository's `site/dino` pages of PR #2662 go live with the next Workers Builds run of main: https://dinoreader.sirous.uk/privacy shows "27 December 2026" (read 2026-12-27: it shows 26 December).
-- [session] `privacy-in-step` is not green: it stays red until elinsoft-site PR #23 (Slice 756) merges.
 
 ### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part U) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
 - [owner] ~~**You:** merge agent-progress-board PR #326 (this deploys the progress board) | open https://github.com/ashkansirous/agent-progress-board/pull/326, press "Ready for review", then "Merge pull request"~~ Done 2026-12-27: owner, "Progress board fix is on you."; the session merged it (28e92a5), Workers Builds deploy success.
@@ -844,7 +839,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 511: Dino: the Microsoft Store submit job hides the real error ([slice](slices/511-dino-microsoft-store-submit-hides-error.md))
 - [owner] ~~Only if that log shows an in-progress UI-made submission: delete it or let certification finish in [Dino in Partner Center](https://partner.microsoft.com/dashboard/products/9N9VHRLCZXN5/overview) (owner only, never a store write by an agent).~~ Done 2026-12-16: the read-only partner-center-read workflow (run 49863221020, GET only) shows lastPublished id=1152921505702724472 status=Published and no pending submission; the old 1152921505702585470 is not listed (the API may not list portal-made ones, so the check says INCONCLUSIVE for that id). The step was conditional on an in-progress submission and none shows.
-- [session] **Check (Claude by the release run log; not the owner's):** The first release after merge: the failed publish step's annotation must name the Ingestion API reason (the `Select-String` patterns are untested against a real msstore failure log). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 
 ### Slice 506: Dino: Japanese and Chinese pre-made clips ([slice](slices/506-dino-ja-zh-clip-misses.md))
 - [phone] A ja and a zh read plays from the pack (`read_voice` `premade`, no `text_mismatch` row). (live check 2026-12-18: unreachable: no existing flow or hook reads a ja or zh book and checks `read_voice` premade; the `premade-audio-*` flows use the Farsi fixture pack, and a new flow needs its own slice (as Slice 506's line says))

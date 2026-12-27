@@ -1,6 +1,8 @@
 # Slice 663 — Dino: remove every trace of the old on-device voice packs, and fix the wrong language counts
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-27 (Outstanding work line for this slice): still open, `git grep -n "own packs" origin/main` on the two files prints line 3 of both (c7438ef5a).*
+
 *Plan-cleanup check 2026-12-23 (Outstanding work line for this slice): still open. `git grep -n "own packs" origin/main -- .claude/skills/voice-pick .claude/agents/voice-pick.md` prints line 3 of both files; `user-says` finds no message about it. The slice stays closed; the reword stays an Outstanding work line.*
 
 *Plan-cleanup check 2026-12-18: verdict close. Read on origin/main: PRs #2117, #2124, #2176, #2178 are all MERGED; every A and B item is ticked; `RETIRED_PACKS = []` at `check-packs-defaults.mjs:31`. The only thing left is the `description` frontmatter reword of `.claude/skills/voice-pick/SKILL.md:3` and `.claude/agents/voice-pick.md:3` (both still say "with the apps' own packs", read live). That is a human step the Edit tool refuses, not slice work: moved to one Outstanding work line in the index block. The line below is the earlier status, kept as history.*

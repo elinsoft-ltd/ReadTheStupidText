@@ -1,7 +1,9 @@
 ### Slice 750 — Dino: leftovers of the 2026-12-24-0033 night
 **Product:** Dino
 
-*In progress: part A built 2026-12-27, merged as PR #2633 (6c6b642ff); its new small items A6 to A8 built 2026-12-27, merged as PR #2646 (7f496833c); part D merged as PR #2654 (7fa5a6dda), part E as PR #2649 (051017845), part F as PR #2647 (c6028d1e7) and part H as PR #2656 (3259e1f58), all on 2026-12-27; part C merged as PR #2662 (39693f148) and part I as PR #2663 (c2ffcf0b3), both on 2026-12-27 (part I not compiled for iOS yet); part U merged as agent-progress-board PR #326 (28e92a5) on 2026-12-27 and live; parts B, G and J to T open.*
+*Plan cleanup 2026-12-27: keep open. Parts B, G and J to T are this slice's own planned work (A5 moved the small-findings lines into them) and their boxes are still open; the single review lines in them were not re-read in this check. The picker holds N for M, O for N and S for R, all three not done. Three claims below were out of date: part I is compiled for iOS (`dinoreader-ios` run 52131306710 on 246da233a, which contains #2663: Compile check success); part C's privacy page is live (https://dinoreader.sirous.uk/privacy read today: "27 December 2026"); elinsoft-site PR #23 merged 2026-12-27 13:56Z. `privacy-in-step` is still red (run of 15:59Z), now only on Slice 739's Cancel sentence, which Slice 758 owns. Both "For the index pass" notes about the Hindi line and parts F and U are already applied in `plan.md`.*
+
+*In progress: part A built 2026-12-27, merged as PR #2633 (6c6b642ff); its new small items A6 to A8 built 2026-12-27, merged as PR #2646 (7f496833c); part D merged as PR #2654 (7fa5a6dda), part E as PR #2649 (051017845), part F as PR #2647 (c6028d1e7) and part H as PR #2656 (3259e1f58), all on 2026-12-27; part C merged as PR #2662 (39693f148) and part I as PR #2663 (c2ffcf0b3), both on 2026-12-27 (part I's iOS compile check passed later that day, run 52131306710); part U merged as agent-progress-board PR #326 (28e92a5) on 2026-12-27 and live; parts B, G and J to T open.*
 
 **Untried:** none
 
@@ -85,8 +87,8 @@
 
 ### Not yet verified, part C
 
-- This repository's site pages go live with the Worker's next deploy after the merge; not confirmed live yet: https://dinoreader.sirous.uk/privacy shows "27 December 2026" after the batched release.
-- `privacy-in-step` is not green: it stays red until elinsoft-site PR #23 (Slice 756) merges.
+- Done, read 2026-12-27: https://dinoreader.sirous.uk/privacy shows "27 December 2026", so this repository's site pages are live.
+- Replaced 2026-12-27: elinsoft-site PR #23 (Slice 756) is merged; `privacy-in-step` is still red only for the Cancel sentence of Slice 739, which is Slice 758's work, not this slice's. The "three places" and "draft PR #23" wording under C1 is the state before that merge.
 
 **D. New-books push and its notification**
 **Touches, part D:** `src/Dino/DinoReader.Core/NewBooksPush.cs` (about 40 lines), `src/Dino/DinoReader.Core/NewBooksUsage.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooks/NewBooksPushController.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Waiting/WaitController.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/NewBooksPushTests.cs` (about 140 lines), `tests/Dino/DinoReader.Tests/NewBooksUsageTests.cs` (about 40 lines), `.maestro/dino/notify-ask-blocked-unlock.yaml` (under 20 lines)
@@ -327,7 +329,7 @@ Small findings, not fixed:
 ### Not yet verified, part I
 
 - Android and iOS, Store: buy a book, press Buy again while the first sheet is up; expected: the first call ends as unanswered and its late answer still settles it (`BuyAnswers.Next`); Play's `BuyAsync` behaves as before after the split. The emulator flows use the pretend store, so the real Play sheet and Apple's stay unseen.
-- iOS build of this change: first compiled by the release run after the merge.
+- Done, read 2026-12-27: the iOS compile check passed with this change in it (`dinoreader-ios` run 52131306710 on 246da233a, unsigned simulator build; nothing was run on an iPhone).
 - Record screen, Windows: the title step once saved shows "Record again · R" in the caption and R records again.
 - Record screen, phone 320 wide (iPhone SE size): a saved title step; expected: the row fits or at least the buttons stay tappable (352 units wide today).
 - Record screen, Japanese or Chinese app language: title and ending lines sit as loosely as the board (486-check-2 #3).

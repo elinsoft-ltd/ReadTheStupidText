@@ -1,6 +1,8 @@
 # Slice 571 — Dino: find and fix why the app dies in the foreground with no crash report
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-27 (item 4 Watch line, stays): `app_opened` in 30 days, largest 1.14x builds are 1.140.4 ios 48 and android 44, 1.149.1 ios 41; none near ~100 per platform, so no rate was computed.*
+
 *Plan-cleanup check 2026-12-25 (item 4 Watch line, stays): `app_opened` in 30 days, largest 1.14x builds are 1.140.4 ios 47 and android 44 (1.149.1 ios 30), still under ~100 per platform, so no rate was computed. `pull-crashes.mjs --app dino --from 2026-12-11 --to 2026-12-25 --channel store` holds 25 `unclean_exit` (android 21, ios 4; 1.140.4: 4).*
 
 *Built 2026-12-10, merged as PR #1801 (335fa29b1), no device run (items 1 and 2 and the Android Close part of item 3 built; the iOS deaths are not explained yet, see the Watch lines; item 4 is a Watch line). Planned 2026-12-09 from production. The owner (2026-12-09): "if the code ran in production, it is already tested. if it crashed, we have tested it and we have a bug to fix that should be planned". Slice 244's iPhone check is therefore closed as tested in production, and what production showed is this bug.*

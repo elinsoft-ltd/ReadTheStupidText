@@ -2,6 +2,8 @@
 
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-27: the Watch fired. `dino_usage` holds 3 `sonos_fault` `Server.ServiceUnknownError:getUserInfo` rows (2026-12-27 10:01:15, 10:02:04, 11:19:21 UTC, GB), so the change is live and the action is named; `worker/sonos/smapi.ts` `answer` on `origin/main` still has no `getUserInfo` case. Item 1 is done by that read. Item 3 is now Slice 759; the Watch line can go. The "not live" line below is the 2026-12-26 state.*
+
 *Closed by the plan cleanup 2026-12-26. Item 2 built (PR #2632, merged 64f0052d7). Items 1 and 3 wait on an outside event (the first `sonos_fault` row that names the action), so they moved to the Slice 749 Watch line in `plan.md`; the method support is a new slice when it fires.*
 
 **Live state (read 2026-12-26 22:04 UTC):** not live. Workers Builds skipped the merge commit; the last Worker deployment was 2026-12-26 19:55:41 UTC, before the merge at 21:57:36 UTC.

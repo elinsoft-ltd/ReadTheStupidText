@@ -1,6 +1,10 @@
 ### Slice 756 — Dino: usage counts say which campaign an install came from
 **Product:** Dino
 
+**Needs owner:** answer whether to build part B (Apple Ads install source) or skip it and compare installs by country and date instead; remove this line with the answer.
+
+*Plan cleanup 2026-12-27: keep open for part B only. Read: PR #2637 merged, release-dino run 52045640855 succeeded, elinsoft-site PR 23 merged and the live privacy page carries the install-campaign text; no iOS source code exists on `origin/main`; no answer to the part B question found in the decisions, ClaudeSkills or the owner's messages. Part A is built, so part B has no other slice or part ahead of it. The `Needs owner` line was added because the picker still offered part B (`756b`) despite the hold. The public Play page shows "Updated on Dec 21, 2026", so the two after-release checks in `unverified.md` cannot be run yet.*
+
 *Planned: part A merged as PR #2637 (4743dc6a3, 2026-12-27) and released by the pipeline (release-dino run 52045640855, in dino-v1.150.10; Play production not submitted); part B (iOS) not built.*
 
 **Untried:** the Play Install Referrer library in this app, and the exact text it returns for our own campaign link, a Google ad, a Facebook ad and an install with no campaign; for iOS, Apple's AdServices token in a children's app
