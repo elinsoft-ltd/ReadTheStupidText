@@ -22,6 +22,7 @@ public sealed class PriceReadRetry(Func<Task> read, Action<string>? trace = null
     private readonly object _lock = new();
     private CancellationTokenSource? _running;
     private bool _wanted;
+    private int _failedReads; // the reads that failed since the last good one
     private Task _schedule = Task.CompletedTask;
 
     /// <summary>The schedule that is running (or the last one), so a test can wait for it to end.</summary>
@@ -56,6 +57,19 @@ public sealed class PriceReadRetry(Func<Task> read, Action<string>? trace = null
             {
                 return _running is not null;
             }
+        }
+    }
+
+    /// <summary>
+    /// Slice 754 E1: counts a finished read and says which try of the failing job it was, 1 for the first. A good read ends the job, so the next one is 1 again. Told before anything is reported about the read.
+    /// </summary>
+    public int CountRead(bool failed)
+    {
+        lock (_lock)
+        {
+            int tried = _failedReads + 1;
+            _failedReads = failed ? tried : 0;
+            return tried;
         }
     }
 
@@ -328,14 +342,14 @@ public static class BuyCheck
     }
 
     /// <summary>
-    /// The one outcome count of a press that ended with no sheet. Owned is the existing "already owned"; the others are failed, or cancelled by the person, with a code of the check (a waiting purchase is not counted as pending again: that
-    /// count belongs to the purchase itself). The Worker keeps a code only on a failed row until Slice 754 part E.
+    /// The one outcome count of a press that ended with no sheet. Owned is the existing "already owned", and so is a purchase being finished: it has its own bought count, and this press failed at nothing. The others are failed, or cancelled
+    /// by the person, with a code of the check (a waiting purchase is not counted as pending again: that count belongs to the purchase itself).
     /// </summary>
     public static PurchaseCount Count(OpenPurchase press, BuyOutcome ended, int seconds) => ended switch
     {
-        BuyOutcome.Bought => press.Ended(PurchaseDetail.AlreadyOwned, seconds),
+        BuyOutcome.Bought or BuyOutcome.Finishing => press.Ended(PurchaseDetail.AlreadyOwned, seconds),
         BuyOutcome.Cancelled => press.Ended(PurchaseDetail.Cancelled, seconds) with { StoreCode = StoreCodes.PurchaseCheckCancelled },
-        BuyOutcome.Pending or BuyOutcome.Finishing => press.Ended(PurchaseDetail.Failed, seconds, storeCode: StoreCodes.PurchaseCheckWaiting),
+        BuyOutcome.Pending => press.Ended(PurchaseDetail.Failed, seconds, storeCode: StoreCodes.PurchaseCheckWaiting),
         BuyOutcome.PaymentsBlocked => press.Ended(PurchaseDetail.Failed, seconds, storeCode: PaymentsBlock.PlayBillingUnavailable), // the store's own code, as a Buy it refused
         BuyOutcome.PaymentsNotAllowed => press.Ended(PurchaseDetail.Failed, seconds, storeCode: BuyTimeAsk.StoreKitPurchaseNotAllowed),
         _ => press.Ended(PurchaseDetail.Failed, seconds, storeCode: StoreCodes.PurchaseCheckUnanswered),

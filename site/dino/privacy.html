@@ -94,6 +94,9 @@
   above (such as the page range or a version number); whether a family recording is on the book; the app version;
   the platform (Android, iPhone or Windows); and, added by the server, the time the batch arrived and the random session number described below.
   </p>
+  <p>About the store, the app also counts, once per visit, whether a list of books was shown (a fresh one, the phone&rsquo;s saved one or none, and the wait as a coarse bucket) and whether a price with a buy button was shown; that this device cannot pay in its app store; and that a purchase is still being finished by the app store, and how that ended.
+  When a store request fails, the count says which side was asked (this project&rsquo;s server, Google, Apple, Microsoft or the phone itself), for which kind of thing, the error number it answered, the kind of network (none, Wi-Fi, mobile, cable or other), which try it was and how many milliseconds it took. A purchase count can also say that the app store had not yet told the app what is already owned.
+  These come from fixed lists and numbers: never a network name, an address, a price or an account.</p>
   <p>Each batch of counts also says a few coarse things about the device, as fixed lists and ranges: the form factor
   (phone, tablet, desktop or other), the operating system&rsquo;s major version, the processor type (arm64, x64, x86,
   arm or other), the number of processor cores as a range (1 to 4, 5 to 8, or 9 or more) and the memory as a range in

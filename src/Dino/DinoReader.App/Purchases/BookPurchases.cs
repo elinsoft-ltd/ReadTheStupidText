@@ -129,7 +129,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
             bool opened = await platform.ManageSubscriptionAsync();
             if (!opened)
             {
-                fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed); // the platform's own sheet or page failed without throwing (iOS: a StoreKit error); the page says so
+                ReportFallback(FallbackArea.Store, FallbackReason.StoreFailed, StoreCallSite.Manage); // the platform's own sheet or page failed without throwing (iOS: a StoreKit error); the page says so
             }
 
             return opened;
@@ -137,7 +137,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Debug.WriteLine($"Dino Reader could not open the subscription page: {ex.Message}");
-            fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed);
+            ReportFallback(FallbackArea.Store, FallbackReason.StoreFailed, StoreCallSite.Manage);
             return false;
         }
     }
@@ -378,7 +378,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
 
         string askedOffer = PurchaseDetail.OfferOf(withTrial);
         bool planHeld = SubscriptionProducts.Is(productId) && HoldsPlan; // Slice 721: before the store call, so a plan the account already had is never taken for this buy's doing
-        OpenPurchase? open = BeginBuy(productId, listed, askedOffer, planHeld); // Slice 455: before the store call, so a sheet the person walks away from still shows as started
+        OpenPurchase? open = BeginBuy(productId, listed, askedOffer, planHeld, ownedUnread: MustReadBeforeBuy(productId, listed)); // Slice 754 E6: still unread here means the sheet opens without the store having said what the account owns; Slice 455: before the store call, so a sheet the person walks away from still shows as started
         BuyOutcome outcome;
         BuyOutcome ended;
         try
@@ -395,7 +395,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         catch (Exception ex)
         {
             Debug.WriteLine($"Dino Reader purchase failed: {ex}");
-            fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed); // the grown-up sees a plain "didn't work" message; nothing changes
+            ReportFallback(FallbackArea.Store, FallbackReason.StoreFailed, StoreCallSite.Buy); // the grown-up sees a plain "didn't work" message; nothing changes
             PurchaseTrace.Line($"buy threw: {ex.GetType().Name} 0x{ex.HResult:X8}");
             int thrown = platform.StoreName == PurchaseProofs.WindowsStore ? StoreCodes.OfHResult(ex.HResult) : StoreCodes.PurchaseThrew;
             Settle(open, OpenPurchases.ByAnswer, PurchaseDetail.Failed, askedOffer, storeCode: StoreCodes.OfFailedPurchase(thrown));
@@ -406,7 +406,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         if (outcome == BuyOutcome.NotForSale)
         {
             PurchaseTrace.Line($"price problem {FallbackReason.PricesMissing}: at buy unpriced={productId}"); // Slice 647a: the group price showed, the book's own product is not in the store
-            fallbacks.Report(FallbackArea.Store, FallbackReason.PricesMissing);
+            ReportFallback(FallbackArea.Store, FallbackReason.PricesMissing, StoreCallSite.Buy);
         }
         else if ((outcome == BuyOutcome.StoreUnreachable || ended == BuyOutcome.StoreUnreachable) && !SubscriptionProducts.Is(productId) && HasInternet())
         {
@@ -455,6 +455,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         }
 
         _ownership.NoteBought(productId);
+        FinishingCount.Bought(productId);
         KickFinishing(now: false);
     }
 
@@ -465,6 +466,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         PurchaseTrace.Line($"bought: product={productId} listed={!finishing}"); // the Debug-visible branch marker
         if (finishing)
         {
+            FinishingCount.Shown(productId);
             RaiseChanged();
         }
 
@@ -493,14 +495,14 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     private bool HoldsPlan => SubscriptionActive || Snapshot.Owned.Any(SubscriptionProducts.Is);
 
     // Slice 721: notes the purchase as open (before its started count and the store's sheet); null when nothing is counted (no counter, or a book the listing does not know).
-    private OpenPurchase? BeginBuy(string productId, StoreItem[] listed, string askedOffer, bool planHeld)
+    private OpenPurchase? BeginBuy(string productId, StoreItem[] listed, string askedOffer, bool planHeld, bool ownedUnread = false)
     {
         if (_usage is null || CountOf(productId, listed, PurchaseDetail.Started, askedOffer) is not { } count)
         {
             return null;
         }
 
-        OpenPurchase open = _openPurchases.Begin(productId, askedOffer, count.BookId, count.Language, planHeld);
+        OpenPurchase open = _openPurchases.Begin(productId, askedOffer, count.BookId, count.Language, planHeld, ownedUnread);
         _usage.Record(open.Started());
         return open;
     }
@@ -768,7 +770,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Debug.WriteLine($"Dino Reader could not open the redeem screen: {ex.Message}");
-            fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed);
+            ReportFallback(FallbackArea.Store, FallbackReason.StoreFailed, StoreCallSite.Redeem);
             _usage?.Record(new PurchaseCount(PurchaseDetail.Code, PurchaseDetail.Failed));
             return false;
         }
@@ -1012,6 +1014,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
 
     private async Task<ReadResult> ReadInTurnAsync(StoreReadGate<ReadResult>.Turn turn, StoreItem[] listed, string[] products, bool restore, bool interactive, bool subscriptionOnly, CancellationToken cancel)
     {
+        long asked = Stopwatch.GetTimestamp(); // Slice 754 E1: how long the store took, for the row of a failed read
         try
         {
             IReadOnlyList<OpenPurchase> askable = _openPurchases.Askable(platform.BuyStillOpen); // Slice 721: before the store is read, so a buy that only stops waiting during this read is left to the next one
@@ -1019,13 +1022,15 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
             var ask = new PriceAsk(listed, subscriptionOnly ? null : answer => ShowPricesEarly(turn, answer)); // Slice 754: the same products, plus what to do when the group's one has no price or the owned purchases are slow
             int ownershipStarted = _ownership.ReadStarting(); // Slice 754: before the store is asked, so an answer from before a redeemed code is known as old
             PurchaseSnapshot read = NormaliseSubscription(await AskStoreAsync(ask, restore, interactive, cancel));
+            _storeAskMs = MillisecondsSince(asked);
             if (!KeepsAnswer(turn))
             {
                 return new ReadResult(_snapshot, null, false); // nobody gets this: whoever waited has the other read's answer
             }
 
             bool hasInternet = HasInternet(); // read once per read: the only thing that says "store not reached"
-            PriceProblem? problem = ReportReadProblems(listed, read, hasInternet);
+            int tryNo = Retry.CountRead(ReadFailed(read));
+            PriceProblem? problem = ReportReadProblems(listed, read, hasInternet, tryNo);
             _answered = true; // the first answer is in (a good one or not): a saved price may show from here, never before
             IReadOnlySet<string> ownedShownBefore = OwnedShown;
             IReadOnlySet<string> finishingBefore = Finishing;
@@ -1073,7 +1078,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
             StoreAnswer answerBefore = Answer; // the one end for every read (slice design, 2026-12-19): the answer as it was before anything is recorded, then the outcome, then Retry.Note, then Changed once if the answer or the shown prices changed
             _readCompletedThisSession = false; // Slice 666: a failed read leaves nothing to stamp FromBefore from
             PurchaseTrace.Line($"could not read the store's purchases: {ex.GetType().Name} at {FirstFrame(ex)}"); // the Release log too: a throw here once hid a crash in the price query (Slice 358)
-            fallbacks.Report(FallbackArea.Store, StoreCauses.Reason(StoreCauses.OfStoreHResult(ex.HResult))); // Slice 460: a Store that says "not associated" (0x803F6107) has its own reason; anything else is "other" (store_failed)
+            ReportFallback(FallbackArea.Store, StoreCauses.Reason(StoreCauses.OfStoreHResult(ex.HResult)), StoreCallSite.Prices, MillisecondsSince(asked), Retry.CountRead(failed: true)); // Slice 460: a Store that says "not associated" (0x803F6107) has its own reason; anything else is "other" (store_failed)
             _answered = true;
             bool shownChanged = ShowSavedAfterFailure(listed); // Slice 647 part B: the read failed, so a saved price may show
             NoteThrownRead(listed, ex); // review 647bcd-check 1: a read that threw is a failure with a missing price, like any other outcome
@@ -1114,7 +1119,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             PurchaseTrace.Line($"could not prepare the store's purchase read: {ex.GetType().Name} at {FirstFrame(ex)}");
-            fallbacks.Report(FallbackArea.Store, StoreCauses.Reason(StoreCauses.OfStoreHResult(ex.HResult)));
+            ReportFallback(FallbackArea.Store, StoreCauses.Reason(StoreCauses.OfStoreHResult(ex.HResult)), StoreCallSite.Owned);
         }
     }
 
@@ -1193,6 +1198,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     private async Task ApplyEndAsync(ISubscriptionEnd source, string header, long readNumber)
     {
         await _endGate.WaitAsync();
+        long asked = Stopwatch.GetTimestamp();
         try
         {
             WorkerSubscription? answer = await source.AskAsync(header, CancellationToken.None);
@@ -1201,7 +1207,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
                 PurchaseTrace.Line("subscription end: no Worker answer, the kept record stands");
                 if (HasInternet())
                 {
-                    fallbacks.Report(FallbackArea.Store, FallbackReason.StoreUnreachable); // the Worker could not be asked though the device is online: the kept record decides
+                    fallbacks.ReportStore(FallbackArea.Store, FallbackReason.StoreUnreachable, new StoreCallFacts(StoreCallSource.OurServer, StoreCallSite.PlanEnd, ElapsedMs: MillisecondsSince(asked), Network: UsageCounter.NetworkKind())); // the Worker could not be asked though the device is online: the kept record decides
                 }
 
                 return;
@@ -1215,7 +1221,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             PurchaseTrace.Line($"subscription end failed: {ex.GetType().Name}");
-            fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed);
+            fallbacks.ReportStore(FallbackArea.Store, FallbackReason.StoreFailed, new StoreCallFacts(StoreCallSource.OurServer, StoreCallSite.PlanEnd, ElapsedMs: MillisecondsSince(asked), Network: UsageCounter.NetworkKind()));
         }
         finally
         {
@@ -1275,9 +1281,9 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
 
     // A device with no internet is the calm "connect" case: no event for it (the store was not reached), whatever the platform answered.
     // Slice 647 part D: the price problem of this read is returned, not sent: it goes out only when the retry schedule ended with no price (OnPriceScheduleEnded). Null: no price problem (or no internet).
-    private PriceProblem? ReportReadProblems(IReadOnlyCollection<StoreItem> items, PurchaseSnapshot read, bool hasInternet)
+    private PriceProblem? ReportReadProblems(IReadOnlyCollection<StoreItem> items, PurchaseSnapshot read, bool hasInternet, int tryNo)
     {
-        ReportOwnershipFailedOnce(read, hasInternet);
+        ReportOwnershipFailedOnce(read, hasInternet, tryNo);
         if (!read.Reachable && !PricesAnswered(read))
         {
             if (!hasInternet)
@@ -1289,7 +1295,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
             // every other failed read, on Windows, Android and iOS alike, is "other" (store_failed), set here so the three platforms report the same way.
             string reason = StoreCodes.UnreachableReason(read.PricesFailed, StoreCauses.Reason(read.Failure ?? StoreCause.Other)); // Slice 565: Play refused setup with its own code (no account: 3): a billing_error carrying it, not store_failed
             int? code = reason == FallbackReason.BillingError ? read.StoreCode : null;
-            return new PriceProblem(reason, code, null, StoreCodes.ProblemKey(reason, 0, code));
+            return AtThisRead(new PriceProblem(reason, code, null, StoreCodes.ProblemKey(reason, 0, code)), tryNo);
         }
 
         if (read.Reachable)
@@ -1305,11 +1311,17 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
 
         if (read.Owned.Any(product => !read.Proofs.ContainsKey(product)))
         {
-            fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed); // an owned book has no proof to send (Windows: no Store ID key), so its files are not asked for until the next read
+            ReportFallback(FallbackArea.Store, FallbackReason.StoreFailed, StoreCallSite.Owned); // an owned book has no proof to send (Windows: no Store ID key), so its files are not asked for until the next read
         }
 
-        return problem;
+        return problem is null ? null : AtThisRead(problem, tryNo);
     }
+
+    // Slice 754 E1: a price problem goes out when the retry schedule ends, so it takes the facts of the read that found it with it.
+    private PriceProblem AtThisRead(PriceProblem problem, int tryNo) => problem with { Call = StoreFacts(StoreCallSite.Prices, _storeAskMs, tryNo) };
+
+    // Slice 754 E1: a read that did not get all it asked for: the next one is another try of the same job.
+    private static bool ReadFailed(PurchaseSnapshot read) => read.Retryable || read.PricesFailed || !read.Reachable || read.Subscription is null;
 
     // Slice 754: the books' own products filled the cards, so nobody would hear that the group's product is gone from the store: the existing prices_missing row names the group, once per session.
     private void ReportMissingGroupOnce(IReadOnlyCollection<StoreItem> items, PurchaseSnapshot read)
@@ -1322,14 +1334,14 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     }
 
     // Slice 754: the store did not say all of what the account owns (Play's bought-books or plans query timed out or failed): what was known is kept, the read is asked again, and it is one store fallback per change, not one per read.
-    private void ReportOwnershipFailedOnce(PurchaseSnapshot read, bool hasInternet)
+    private void ReportOwnershipFailedOnce(PurchaseSnapshot read, bool hasInternet, int tryNo)
     {
         bool plansAnswered = read.Subscription is not null;
         bool failed = hasInternet && BookAccess.OwnershipFailed(read.Reachable, plansAnswered, PricesAnswered(read));
         if (failed && !_reportedOwnershipFailed)
         {
             PurchaseTrace.Line($"the store did not say all the account owns (books={read.Reachable} plans={plansAnswered}): the last known purchases are kept");
-            fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed);
+            ReportFallback(FallbackArea.Store, FallbackReason.StoreFailed, StoreCallSite.Owned, _storeAskMs, tryNo);
         }
 
         _reportedOwnershipFailed = failed || (_reportedOwnershipFailed && !(read.Reachable && plansAnswered)); // only a read that heard about both ends it
@@ -1343,7 +1355,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         if (read.Incomplete && !before)
         {
             PurchaseTrace.Line("store read incomplete: an entitlement could not be verified and was left out");
-            fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed);
+            ReportFallback(FallbackArea.Store, FallbackReason.StoreFailed, StoreCallSite.Owned);
         }
     }
 
@@ -1393,14 +1405,29 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
             return;
         }
 
-        if (problem.Groups is { } groups)
-        {
-            fallbacks.ReportBook(FallbackArea.Store, problem.Reason, groups); // prices_missing: the price groups without a price end the detail
-            return;
-        }
-
-        fallbacks.ReportCode(FallbackArea.Store, problem.Reason, problem.Code); // billing_error carries the store code; any other reason is a plain fallback
+        // prices_missing: the price groups without a price end the detail; billing_error carries the store code; any other reason is a plain fallback
+        fallbacks.ReportStore(FallbackArea.Store, problem.Reason, problem.Call ?? StoreFacts(StoreCallSite.Prices, null, null), problem.Code, problem.Groups);
     }
+
+    // Slice 754 E1: a call to the platform's own store that failed, reported where it failed.
+    private void ReportFallback(string area, string reason, string site, int? elapsedMs = null, int? tryNo = null) =>
+        fallbacks.ReportStore(area, reason, StoreFacts(site, elapsedMs, tryNo));
+
+    // What the count row needs to say whose fault it was, read at the failure: the time is the whole store read, the try is the retry's own count (none for a call nobody retries).
+    private StoreCallFacts StoreFacts(string site, int? elapsedMs, int? tryNo) =>
+        new(StoreCallSource.OfPlatform(platform.StoreName), site, Try: tryNo, ElapsedMs: elapsedMs, Network: UsageCounter.NetworkKind());
+
+    private volatile int _storeAskMs; // the last finished store read; a report made after it is about it
+
+    private static int MillisecondsSince(long asked) => StoreCallFacts.Milliseconds(Stopwatch.GetElapsedTime(asked));
+
+    // Slice 754 E3: purchase_finishing. It only watches the ledger; what is being finished is decided there.
+    private const string FinishingShownKey = "dino.purchase.finishing.shown";
+    private FinishingCounts? _finishingCount;
+    private FinishingCounts FinishingCount => LazyInitializer.EnsureInitialized(ref _finishingCount, () => new FinishingCounts(
+        () => Preferences.Default.Get(FinishingShownKey, string.Empty),
+        saved => Preferences.Default.Set(FinishingShownKey, saved),
+        detail => _usage?.RecordPrice(DinoReader.Core.UsageEventName.PurchaseFinishing, detail)));
 
     private PriceMemory Saved => LazyInitializer.EnsureInitialized(ref _saved, _priceCache.Read)!;
 
@@ -1584,7 +1611,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         bool blocked = PaymentsBlock.After(_paymentsBlocked, StoreName, hasInternet, answered: !pricesFailed, code);
         if (blocked != _paymentsBlocked)
         {
-            TraceMarked($"payments blocked={blocked} code={code}"); // Part E counts here how often this state shows (`payments_blocked`); part D adds no event.
+            TraceMarked($"payments blocked={blocked} code={code}"); // its count (payments_blocked) is made where the text is on screen: UsageCounter.RecordPaymentsBlocked
         }
 
         _paymentsBlocked = blocked;
@@ -1637,10 +1664,14 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     private void NoteOwnership(PurchaseSnapshot read, bool hasInternet, int ownershipStarted)
     {
         bool plansKnown = read.Subscription is { } status && (status.State != SubscriptionState.Unknown || !subscription.Grants);
-        foreach (string product in _ownership.Note(read.Reachable, plansKnown, hasInternet, ownershipStarted, new ListedPurchases(read.Owned, read.Pending, Complete: !read.Incomplete)))
+        var listed = new ListedPurchases(read.Owned, read.Pending, Complete: !read.Incomplete);
+        IReadOnlySet<string> finishingBefore = Finishing;
+        foreach (string product in _ownership.Note(read.Reachable, plansKnown, hasInternet, ownershipStarted, listed))
         {
             _arrived.Enqueue(product);
         }
+
+        FinishingCount.Read(finishingBefore, Finishing, listed);
     }
 }
 

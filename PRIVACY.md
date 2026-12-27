@@ -139,6 +139,15 @@ A count is a name plus a few values from fixed lists:
   purchase, fetching the book, adding it to the shelf, fetching its audio, unpacking its audio; from a fixed list)
   and how long it took as a coarse bucket (under 0.5 s up to over 20 s); no book and no text.
 
+- `store_list` and `store_offer` (Dino): once per visit to the store, whether a list of books was shown (a fresh one,
+  the phone's saved one or none, and the wait as a coarse bucket) and whether a price with a buy button was shown.
+- `payments_blocked` and `purchase_finishing` (Dino): that this device cannot pay in its app store, and that a book
+  or subscription purchase is still being finished by the app store and how that ended. No price, account or book.
+- A failed store request (Dino, on the `fallback` count) also says which side was asked (this project's server,
+  Google, Apple, Microsoft or the phone itself), for which kind of thing, the error number it answered, the kind of
+  network (none, Wi-Fi, mobile, cable or other), which try it was and how many milliseconds it took; a purchase count can
+  say that the app store had not yet told the app what is already owned. Never a network name or an address.
+
 - `store_download_resume` (Dino): that a book or audio download from the store that was cut off carried on from
   where it stopped, had to start again, or was given up (file `book` or `audio`, outcome from a fixed list); no
   book and no text.

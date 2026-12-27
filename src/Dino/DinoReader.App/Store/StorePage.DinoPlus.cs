@@ -234,6 +234,7 @@ public partial class StorePage
 		bool loading = page.Yearly == DinoPlusPrice.Loading || page.Monthly == DinoPlusPrice.Loading;
 		PlusFailedBlock.IsVisible = page.AllFailed;
 		PlusFailedText.Text = PurchaseText.Of(page.Hold);
+		CountIfPaymentsBlocked(page.Hold); // Slice 754 E3
 		PlusTryAgain.IsVisible = page.OffersTryAgain;
 		PlusLoadingRow.IsVisible = loading && _plusLoadingShown;
 		DrawPlusPlan(PlusYearly, PlusYearlyCard, PlusYearlyPress, PlusYearlyPrice, AppResources.DinoPlus_Yearly, page.Yearly, prices.GetValueOrDefault(SubscriptionProducts.Yearly), page.Selected == DinoPlusPlan.Yearly);

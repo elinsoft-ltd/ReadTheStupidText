@@ -71,6 +71,32 @@ SELECT blob9 AS filters_in_use, blob3 AS language, $Weighted AS downloads
 FROM $Dataset WHERE blob1 = 'store_download' AND $Window
 GROUP BY filters_in_use, language $Enough ORDER BY downloads DESC
 "@
+    # Slice 754 E: one store_list and one store_offer per visit to the shop, payments_blocked once per run of the app.
+    'Shop visits: books seen and how soon (blob9 detail is "live|saved|none:duration bucket")' = @"
+SELECT blob9 AS list_and_wait, blob7 AS platform, $Weighted AS visits
+FROM $Dataset WHERE blob1 = 'store_list' AND $Window
+GROUP BY list_and_wait, platform $Enough ORDER BY visits DESC
+"@
+    'Shop visits by country: a price with a Buy button or not (blob9: buy, loading, unpriced, blocked, not_sold)' = @"
+SELECT blob10 AS country, blob7 AS platform, blob9 AS offer, $Weighted AS visits
+FROM $Dataset WHERE blob1 = 'store_offer' AND $Window
+GROUP BY country, platform, offer $Enough ORDER BY visits DESC LIMIT 200
+"@
+    'Devices that cannot pay, by country (runs of the app, not people)' = @"
+SELECT blob10 AS country, blob7 AS platform, $Weighted AS runs
+FROM $Dataset WHERE blob1 = 'payments_blocked' AND $Window
+GROUP BY country, platform $Enough ORDER BY runs DESC
+"@
+    'Purchases listed late (blob9 detail is "shown|listed|ruled_out:book|plan")' = @"
+SELECT blob9 AS state_and_kind, blob7 AS platform, $Weighted AS purchases
+FROM $Dataset WHERE blob1 = 'purchase_finishing' AND $Window
+GROUP BY state_and_kind, platform $Enough ORDER BY purchases DESC
+"@
+    'Store failures: whose (double12: 1 our server, 2 Google, 3 Apple, 4 Microsoft, 5 the phone), what (double13, docs/analytics/events.md), answer (double14 HTTP), network (double15: 1 offline, 2 wifi, 3 cellular, 4 ethernet, 5 other)' = @"
+SELECT blob9 AS failure, double12 AS source, double13 AS site, double14 AS http_status, double15 AS network, blob7 AS platform, $Weighted AS first_failures
+FROM $Dataset WHERE blob1 = 'fallback' AND double12 > 0 AND double3 = 1 AND $Window
+GROUP BY failure, source, site, http_status, network, platform $Enough ORDER BY first_failures DESC LIMIT 200
+"@
     'Reading: shelf books vs own books' = @"
 SELECT blob4 AS source, $Weighted AS opened
 FROM $Dataset WHERE blob1 = 'book_opened' AND $Window

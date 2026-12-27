@@ -84,6 +84,12 @@ public static class StoreCodes
     /// <summary>Slice 754: the person pressed Cancel, left the page or the grown-up lock came back while the check ran (on a cancelled purchase).</summary>
     public const int PurchaseCheckCancelled = 900_009;
 
+    /// <summary>Slice 754 E2: Apple gave no answer to the price request in the time the app waits (on a <c>store:billing_error</c>); an answer that names no error stays <see cref="None"/>.</summary>
+    public const int PriceTimedOut = 900_010;
+
+    /// <summary>The code of a failed iPhone price request: <see cref="PriceTimedOut"/> when no answer came, else the one in Apple's <paramref name="error"/>.</summary>
+    public static int OfStoreKitPrices(bool answered, string? error) => answered ? OfStoreKitError(error) : PriceTimedOut;
+
     /// <summary>A Windows <c>StorePurchaseStatus</c> with no HRESULT is sent as this plus its number (300003 is NetworkError, 300004 ServerError).</summary>
     public const int WindowsStatusBase = 300_000;
 
@@ -98,54 +104,6 @@ public static class StoreCodes
 
     /// <summary>True when <paramref name="code"/> is a number a row may carry.</summary>
     public static bool IsCode(int? code) => code is >= 0;
-}
-
-/// <summary>
-/// Slice 565: the latest real store code seen per (area, reason, language) in the session, so the session-total row sent at the usage flush carries the code too (not only the first row);
-/// a first row with no code and a later one with a real code both end up on the row that counts them.
-/// </summary>
-public sealed class FallbackCodeMemory
-{
-    private readonly Dictionary<(string Area, string Reason, string Language), int> _latest = [];
-
-    /// <summary>Remembers <paramref name="code"/> when it is real and the fallback carries a code.</summary>
-    public void Note(string area, string reason, string language, int? code)
-    {
-        if (!StoreCodes.Carries(area, reason))
-        {
-            return;
-        }
-
-        lock (_latest)
-        {
-            if (code is { } real && StoreCodes.IsCode(real))
-            {
-                _latest[(area, reason, language)] = real;
-            }
-            else
-            {
-                _latest.Remove((area, reason, language)); // a report with no code (a timeout) is the latest one: an older code must not ride on its row
-            }
-        }
-    }
-
-    /// <summary>The latest real code for this fallback, or null.</summary>
-    public int? Latest(string area, string reason, string language)
-    {
-        lock (_latest)
-        {
-            return _latest.TryGetValue((area, reason, language), out int code) ? code : null;
-        }
-    }
-
-    /// <summary>The latest real code for this fallback, or null, and forgets it: a later session-total row with no new code of its own never repeats an old one.</summary>
-    public int? Take(string area, string reason, string language)
-    {
-        lock (_latest)
-        {
-            return _latest.Remove((area, reason, language), out int code) ? code : null;
-        }
-    }
 }
 
 /// <summary>

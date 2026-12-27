@@ -31,9 +31,10 @@ public sealed record StoreListAnswer<TList>(StoreListFirst First, TList? List, T
 /// <param name="delay">Waits a time.</param>
 /// <param name="backOnline">Completes when the network returns.</param>
 /// <param name="onAskAgain">Told the number of the ask about to run (2 is the first repeat) and whether the network's return started it; for a log line.</param>
+/// <param name="onFailed">Slice 754 E: told once when the asking is over (a list, no list, Cancel or the page left) if any ask failed: the last failed answer and which try it was, so one load is one count.</param>
 public sealed class StoreListRun<TList>(
     Func<CancellationToken, Task<TList>> ask, Func<TList, bool> answered, Func<Task<TList?>> saved,
-    Func<TimeSpan, CancellationToken, Task> delay, Func<CancellationToken, Task> backOnline, Action<int, bool>? onAskAgain = null)
+    Func<TimeSpan, CancellationToken, Task> delay, Func<CancellationToken, Task> backOnline, Action<int, bool>? onAskAgain = null, Action<TList, int>? onFailed = null)
     where TList : class
 {
     /// <summary>The first thing to draw. <paramref name="stop"/> is the Cancel button, <paramref name="left"/> the page being left (the only one that ends it with <see cref="OperationCanceledException"/>).</summary>
@@ -67,16 +68,29 @@ public sealed class StoreListRun<TList>(
 
     private async Task<TList> AskAsync(CancellationToken cancel, TaskCompletionSource<bool>? firstTry)
     {
-        TList answer = await ask(cancel);
-        firstTry?.TrySetResult(answered(answer));
-        for (int repeat = 0; !answered(answer) && repeat < StoreListSchedule.Gaps.Count; repeat++)
+        (TList? List, int Try) failed = (null, 0);
+        try
         {
-            bool networkReturned = await PauseAsync(StoreListSchedule.Gaps[repeat], cancel);
-            onAskAgain?.Invoke(repeat + 2, networkReturned);
-            answer = await ask(cancel);
-        }
+            TList answer = await ask(cancel);
+            firstTry?.TrySetResult(answered(answer));
+            for (int repeat = 0; !answered(answer) && repeat < StoreListSchedule.Gaps.Count; repeat++)
+            {
+                failed = (answer, repeat + 1);
+                bool networkReturned = await PauseAsync(StoreListSchedule.Gaps[repeat], cancel);
+                onAskAgain?.Invoke(repeat + 2, networkReturned);
+                answer = await ask(cancel);
+            }
 
-        return answer;
+            failed = answered(answer) ? failed : (answer, StoreListSchedule.Gaps.Count + 1);
+            return answer;
+        }
+        finally
+        {
+            if (failed.List is { } last)
+            {
+                onFailed?.Invoke(last, failed.Try);
+            }
+        }
     }
 
     // The gap before the next ask, cut short when the network returns (true).

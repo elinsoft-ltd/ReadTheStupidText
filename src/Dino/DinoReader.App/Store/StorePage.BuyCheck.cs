@@ -38,6 +38,7 @@ public partial class StorePage
 			return false;
 		}
 
+		CountIfPaymentsBlocked(outcome); // Slice 754 E3
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[StoreBuy] payment dialog outcome={outcome}"); // the committed flow reads this to prove which message opened
 #endif

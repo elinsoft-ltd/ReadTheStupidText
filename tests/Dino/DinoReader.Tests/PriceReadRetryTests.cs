@@ -7,6 +7,19 @@ namespace DinoReader.Tests;
 /// <summary>Slice 647a: the price read's retry schedule, the start read, one product per price group and the Buy-time product ask.</summary>
 public class PriceReadRetryTests
 {
+    // Slice 754 E1: the try number of a failed read's count row.
+    [Fact]
+    public void Each_failed_read_is_the_next_try_until_a_good_read_starts_the_count_again()
+    {
+        using var retry = new PriceReadRetry(() => Task.CompletedTask);
+
+        Assert.Equal(1, retry.CountRead(failed: true));
+        Assert.Equal(2, retry.CountRead(failed: true));
+        Assert.Equal(3, retry.CountRead(failed: false)); // the good read was the third try
+        Assert.Equal(1, retry.CountRead(failed: false));
+        Assert.Equal(1, retry.CountRead(failed: true));
+    }
+
     private const string Group = "uk.sirous.dinoreader.book.goldilocks";
 
     private static StoreItem Book(string id, BookSale sale = BookSale.Paid, string? group = Group) =>
