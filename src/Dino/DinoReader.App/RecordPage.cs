@@ -93,6 +93,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 	}
 
 	private bool Unsaved => _slot.Unsaved;
+	private int _saving; // saves running now (SaveTrackedAsync): the slot is empty meanwhile, so the edge swipe stays off by this count
 	private RecordSaveWhere _lastSaveWhere; // Slice 735: the place the last save failed, for the left_unsaved count of "Keep the old one"
 
 	private Playing _playing = Playing.None;
@@ -290,6 +291,11 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 		}
 
 		_popped = true; // really gone (our Back, a swipe, the system's back): a later leave must not pop the page beneath
+		if (!_left)
+		{
+			CountLine(UsageDetail.LineBack); // Slice 486: the iOS edge swipe leaves the title or ending step the way Back does; Back and Done set _left first
+		}
+
 		InBackground(FinishUpAsync); // a swipe back or a system back leaves the same way Back does: the take stays
 	}
 
@@ -589,7 +595,8 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 		bool replacesRest = _take is { } take && StoryRecordings.ReplacesBeyond(_story!, take.Piece.Key, take.Piece.Cover);
 		bool widerPlays = StoryRecordings.WiderSentenceClipsOver(_story!, piece.Key, piece.Cover).Count > 0; // a kept whole-sentence clip covers this part's words: the take is not heard until it is removed
 		var view = new RecordCardView(says, piece.Text, setup.Language, font, chip, Recording, replacesRest, widerPlays);
-		return RecordViews.WordsCard(view, HasClip() ? PlayOldTakeAsync : null, HasClip() ? KeepOldAsync : null);
+		bool oldTake = RecordSaveRules.OldTakeButtonsShown(HasClip());
+		return RecordViews.WordsCard(view, oldTake ? PlayOldTakeAsync : null, oldTake ? KeepOldAsync : null);
 	}
 
 	// Slice 486 (mock RC2 and RC3): the words to say centred under their prompt, with the take's length in its green tag.
@@ -597,7 +604,8 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 	{
 		RecordChip chip = _take is not null ? RecordChip.NewTake : KeptClip() is not null ? RecordChip.Recorded : RecordChip.None;
 		int seconds = _story is { } story ? StoryRecordings.ClipOf(story, piece.Key)?.Seconds ?? 0 : 0;
-		return RecordViews.LineCard(new RecordLineView(line, piece.Text, setup.Language, chip, TimeSpan.FromSeconds(seconds), Recording), HasClip() ? PlayOldTakeAsync : null, HasClip() ? KeepOldAsync : null);
+		bool oldTake = RecordSaveRules.OldTakeButtonsShown(HasClip());
+		return RecordViews.LineCard(new RecordLineView(line, piece.Text, setup.Language, chip, TimeSpan.FromSeconds(seconds), Recording), oldTake ? PlayOldTakeAsync : null, oldTake ? KeepOldAsync : null);
 	}
 
 	// The picture over the words: the piece's page; for the title (Slice 486) the book's cover, else its first page; for the ending the last page.
@@ -664,7 +672,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 	{
 		RecordRowShown shown = Shown();
 		_header.BackHidden = !shown.Back;
-		RecordSwipeBack.Allow(RecordSaveRules.EdgeSwipeAllowed(shown.Back, _slot.Waiting)); // Slice 735: also off while any take waits (unsaved or not). review 1 #4: the iOS edge swipe pops the page like Back, so it is off while only Stop works
+		RecordSwipeBack.Allow(RecordSaveRules.EdgeSwipeAllowed(shown.Back, _slot.Waiting, _saving > 0)); // the iOS edge swipe pops the page like Back, so it is off while only Stop works (Back not shown), while any take waits (unsaved or not: Slice 735) and while a save runs (the slot is empty then)
 		_header.ButtonHidden = !shown.Done;
 		Log($"[Record] buttons skip={shown.Skip} record={shown.Record} stop={shown.Stop} redo={shown.Redo} next={shown.Next} back={shown.Back} done={shown.Done}");
 	}
@@ -675,7 +683,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 
 	private Task SkipAsync()
 	{
-		if (!Idle || Listening || !RecordSaveRules.MayReplaceTake(Unsaved)) // Slice 735: a take that did not save is not skipped over
+		if (!Idle || Listening || _busy.IsBusy || !RecordSaveRules.MayReplaceTake(Unsaved)) // Slice 735: a take that did not save is not skipped over; a save from Next or Finish runs (_busy): Skip waits for nothing and does nothing
 		{
 			return Task.CompletedTask;
 		}
@@ -771,7 +779,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 
 	private async Task StartRecordingAsync()
 	{
-		if (!Idle || _story is null || Piece is not { } piece)
+		if (!Idle || _busy.IsBusy || _story is null || Piece is not { } piece) // _busy: a save from Next or Finish runs, so Record does nothing until it ends (the page's own calls to this method are never made inside _busy)
 		{
 			return;
 		}
@@ -926,6 +934,12 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 			// no-fallback: the person is told the recording failed; nothing is saved
 			Debug.WriteLine($"Dino Reader could not save the recording: {ex}");
 			await CancelRecorderAsync(); // review 3 #1: a recorder that did not stop is cancelled before its file is deleted, so no native session stays open on it
+			_state = RecorderState.Idle; // before any dialog: the recording layout must not show behind it
+			if (_visible)
+			{
+				Render();
+			}
+
 			if (_take?.Path != active.Path)
 			{
 				TryDelete(active.Path); // a take that failed to save stays as the New take
@@ -962,6 +976,11 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 
 	private async Task KeepTakeAsync(Take take)
 	{
+		if (Unsaved)
+		{
+			CountSave(_lastSaveWhere, RecordSaveOutcome.LeftUnsaved); // "Record again" over a take that did not save: the new take replaces it, which is that take's one outcome
+		}
+
 		if (RecordSaveRules.SavesAtOnce(OldClipsOf(take.Piece.Key).Count > 0))
 		{
 			await SaveFirstTakeAsync(take); // no clip yet: saved at once; a later take that saves replaces a failed one
@@ -979,7 +998,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 	{
 		try
 		{
-			await SaveTakeAsync(take);
+			await SaveTrackedAsync(take);
 		}
 		catch
 		{
@@ -1001,7 +1020,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 
 		try
 		{
-			await SaveTakeAsync(take);
+			await SaveTrackedAsync(take);
 			return true;
 		}
 		catch (Exception ex)
@@ -1030,6 +1049,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 			if (!_visible)
 			{
 				Log($"[Record] unsaved take kept, page not visible key={take.Piece.Key}");
+				CountSave(where, RecordSaveOutcome.LeftUnsaved); // the take's one outcome: the page went away with it unsaved (its file stays)
 				return false;
 			}
 
@@ -1063,7 +1083,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 
 		try
 		{
-			await SaveTakeAsync(take);
+			await SaveTrackedAsync(take);
 			return true;
 		}
 		catch (Exception ex)
@@ -1111,6 +1131,21 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 #endif
 
 	// Slice 143: saving shows the wait overlay if it takes over 500 ms; there is no Cancel, a half-saved recording is worse than waiting.
+	private async Task SaveTrackedAsync(Take take)
+	{
+		_saving++;
+		ShowHeaderButtons(); // the slot is empty while the take is saved: the edge swipe goes off by the count, also if the page redraws
+		try
+		{
+			await SaveTakeAsync(take);
+		}
+		finally
+		{
+			_saving--;
+			ShowHeaderButtons();
+		}
+	}
+
 	private async Task SaveTakeAsync(Take take)
 	{
 		_wait.Begin(WaitStage.Saving, AppResources.Wait_Saving, canCancel: false);
@@ -1160,17 +1195,16 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 	// "Keep the old one" (frame 191): the new take is dropped and the kept clip stays.
 	private Task KeepOldAsync()
 	{
-		if (RecordSaveRules.KeepOldAllowed(HasClip(), _slot.Waiting) && _take is { } take)
+		if (RecordSaveRules.KeepOld(_slot, HasClip()) is { } kept) // the decision, the dropped take and whether it had not saved are Core's (tested there)
 		{
-			if (Unsaved)
+			if (kept.WasUnsaved)
 			{
 				CountSave(_lastSaveWhere, RecordSaveOutcome.LeftUnsaved); // Slice 735: the person chose to drop the take that did not save
 			}
 
 			CountLine(UsageDetail.LineKeepOld);
 			StopPlayback();
-			TryDelete(take.Path);
-			_slot.Drop();
+			TryDelete(kept.Dropped?.Path);
 			Log($"[Record] kept-old piece={_index + 1} key={Piece?.Key}");
 			Render();
 		}
@@ -1449,13 +1483,17 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 			return; // the removal was already committed
 		}
 
+		if (!await CommitTakeAsync(RecordSaveWhere.Next)) // a new take held on another line is saved here, not dropped with its file left behind; one that does not save stays (told) and Undo waits
+		{
+			return;
+		}
+
 		_undo = null;
 		await undo.Window.CancelAsync();
 		_toastHost.Children.Clear();
 		_pieces.Insert(Math.Min(undo.Index, _pieces.Count), undo.Piece);
 		_index = Math.Min(undo.Index, _pieces.Count - 1);
 		CountLine(undo.Key, UsageDetail.LineUndo);
-		_take = null;
 		StopPlayback();
 		Log($"[Record] undo key={undo.Key}");
 		Render();
