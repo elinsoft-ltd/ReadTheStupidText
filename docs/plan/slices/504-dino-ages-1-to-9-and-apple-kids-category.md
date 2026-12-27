@@ -1,7 +1,7 @@
 # Slice 504 — Dino: for ages 1 to 9, in Apple's Kids category, and the iOS resubmission
 **Product:** Dino
 
-*Plan-cleanup check 2026-12-27 16:00: verdict **keep open**, own work left = redraw the captions and merge dino-marketing PR 8, then B6. Live reads: PR 8 OPEN; `git merge-tree` still conflicts on the 12 `en` captioned iPad 13 and iPhone 6.9 PNGs. **New:** the redraw is bigger than those 12. PR 8's `iphone-6.9-captioned/de` shot 4 also says "15 Sprachen" (opened; `ipad-13-captioned/de` says 22), and `captions.json` has 22 languages while PR 8 holds 20 (no `ko`, `hi`). ClaudeSkills Slice 605 item 3 is still unticked. App Store public lookup: 1.149.1, 7 iPhone and 7 iPad shots; Slice 444 records 1.150.6 WAITING_FOR_REVIEW (read 2026-12-27 14:00 UTC, not re-read here). The owner's 2026-12-27 "part of the slice" answer in Slice 444 covers the Duo push only, so B6 still needs the owner's ask. In PR 8's raw iPad shot `4-language-ja` the clipped last line and the resize corner are still there. Play tracks not read.*
+*Plan-cleanup check 2026-12-27 16:00: verdict **keep open**, own work left = redraw the captions and merge dino-marketing PR 8, then B6. Live reads: PR 8 OPEN; `git merge-tree` still conflicts on the 12 `en` captioned iPad 13 and iPhone 6.9 PNGs. **New:** the redraw is bigger than those 12. PR 8's `iphone-6.9-captioned/de` shot 4 also says "15 Sprachen" (opened; `ipad-13-captioned/de` says 22), and `captions.json` has 22 languages while PR 8 holds 20 (no `ko`, `hi`). ClaudeSkills Slice 605 item 3 is still unticked. App Store public lookup: 1.149.1, 7 iPhone and 7 iPad shots; Slice 444 records 1.150.6 WAITING_FOR_REVIEW (read 2026-12-27 14:00 UTC, not re-read here). The owner's 2026-12-27 "part of the slice" answer in Slice 444 covers the Duo push only, so B6 still needs the owner's ask. In PR 8's raw iPad shot `4-language-ja` the clipped last line and the resize corner are still there. Play tracks not read.* *Replaced later on 2026-12-27, here and in the older checks below: dino-marketing PR 8 is merged (e448227a) and the captions are redrawn; only B6 is left.*
 
 *Plan-cleanup check 2026-12-26 (21:34 run): verdict **keep open**, own work left = merging dino-marketing PR 8 and B6. Live reads: PR 8 OPEN and **CONFLICTING** with marketing `main` (`git merge-tree`: 12 `en` captioned PNGs of iPad 13 and iPhone 6.9, re-captioned there by Slice 736; replaces "clean against `main`" in the resume line). ClaudeSkills Slice 605 item 3 (merge gate) is unticked. Part B is released: `dino-v1.150.9` contains 46edf4b04 (release run 52000223661). **Item 8c is done:** that run's `store-submit-dino / submit` succeeded and the public Microsoft listing now says 1 to 9 (displaycatalog en-US, de-DE, fr-FR, ja-JP, last modified 2026-12-26T20:43Z). App Store public lookup: 1.149.1, 7 iPhone and 7 iPad shots. Play tracks not read.*
 
@@ -9,11 +9,11 @@
 
 *Plan-cleanup check 2026-12-23 21:10: verdict **keep open**, own work left = B1 (iPad 13; Duo hook line), B2 (iPad 13), B3 (iPad 13), B4 (iOS simulator), B6, and merging dino-marketing PR 8 (still OPEN). Live reads: App Store Connect GET: 1.149.1 READY_FOR_SALE (1.137.3 and 1.140.4 too), every review submission COMPLETE, no editable version, `kidsAgeBand` FIVE_AND_UNDER. **The live en-US shot 6 of 1.149.1 still says "For ages 3 to 9. No ads." and shows the "Unlocked" countdown, on iPhone 6.9 and iPad 13** (both images viewed). The public Microsoft listing still says "3 to 9" (displaycatalog, 2026-12-23); the public Play text says "1 TO 9". The owner's read of the store text is not a step: `CLAUDE.md:49` says listing text is "never shown to the user for a yes, 2026-11-15". The store-screenshots run ids below can no longer be read (`gh run view 50968862158` gives HTTP 404). Play tracks not read.*
 
-**Status:** built except B6 (2026-12-26): B1-B5 meet their Verify (see *Part B results (2026-12-26)*); open are the caption redraw and merge of dino-marketing PR 8 (see resume) and the screenshot push (B6), which waits for the owner's own ask (`home/rules/store-publishing.md`). Reopened 2026-12-21; owner that day: "all 4 should be reopened. add a sub part for actually running them, and getting the results".
+**Status:** built except B6 (2026-12-27): B1-B5 meet their Verify (see *Part B results (2026-12-26)*) and dino-marketing PR 8 is merged with the captions redrawn (*Part B results (2026-12-27)*); open is only the screenshot push (B6), which waits for the owner's own ask (`home/rules/store-publishing.md`). Reopened 2026-12-21; owner that day: "all 4 should be reopened. add a sub part for actually running them, and getting the results".
 
-resume: first draw PR 8's captioned pictures again (read 2026-12-26: dino-marketing PR 8 is open and conflicts with `main` since marketing PR 27, Slice 736, which redrew the same iPhone and iPad captioned pictures; its iPhone shot 4 still says 15): caption PR 8's raw shots again with `main`'s captioner, Slice 736's new `store-captions.ps1`, for iPhone 6.9 and iPad 13 in all 22 languages of `captions.json`, not only the 12 conflicting `en` files (read 2026-12-27: PR 8's German iPhone shot 4 says 15 too). Then run a check pass on the redrawn pictures and merge. The 2026-12-26 refusal was for the old pictures (`merge-gate.mjs` `ranOnFixedCode` needs a file both reviews list to have changed; both fixes changed only pictures the first review `s504-dm-medium.md` never listed; ClaudeSkills Slice 605 item 3, `docs/plan/slices/605-night-1226-tooling.md`, not built). If the gate refuses again, stop and report it; do not retry. Nothing is left to build in this repo. Then B6, only on the owner's own ask: push the sets and read them back per store.
+resume: nothing is left to build. Only B6 remains, and only on the owner's own ask: push the sets and read them back per store.
 
-*Built: items 1-6 and 8a-8b 2026-12-05, merged as PR #1536 (b637acfc); item 7b (the Debug hook hiding the grown-ups countdown) 2026-12-10, merged as PR #1809 (adb48839c). Part B (B1-B5) merged as PR #2607 (46edf4b04, 2026-12-26), released by the pipeline that day (batched release at 4db4d79f0); left: dino-marketing PR 8 (conflicting: draw its captioned pictures again with Slice 736's script before it merges) and B6, the screenshot push on the owner's ask. Earlier text of this line: reviewed high + medium, suite passed (Dino 5460/5462, Shared 1809, worker 739; `reviews/s504-suite.md`), not yet verified on a device or in any store. **Priority: first** (owner, 2026-12-05: "plan it as priority but dont do it"). Take it before every other planned Dino slice.*
+*Built: items 1-6 and 8a-8b 2026-12-05, merged as PR #1536 (b637acfc); item 7b (the Debug hook hiding the grown-ups countdown) 2026-12-10, merged as PR #1809 (adb48839c). Part B (B1-B5) merged as PR #2607 (46edf4b04, 2026-12-26), released by the pipeline that day (batched release at 4db4d79f0); dino-marketing PR 8 merged 2026-12-27 (e448227a); left: B6, the screenshot push on the owner's ask. Earlier text of this line: reviewed high + medium, suite passed (Dino 5460/5462, Shared 1809, worker 739; `reviews/s504-suite.md`), not yet verified on a device or in any store. **Priority: first** (owner, 2026-12-05: "plan it as priority but dont do it"). Take it before every other planned Dino slice.*
 
 *Plan-cleanup check 2026-12-05 (night end): verdict **keep open**, own work left = item 7b only. Live reads: PR #1536 MERGED 2026-12-05T15:30Z; App Store Connect API: 1.137.2 REJECTED, review submission 2026-12-03 UNRESOLVED_ISSUES, nothing in review, `kidsAgeBand` still null on both app infos (Made for Kids not set); `git grep LockChip origin/main -- src/Dino` finds only the `UnlockChip` class, no Debug hook to hide the countdown (7b not built). Item 8 (store writes, resubmit) moved to *Outstanding work* as an owner-ask step, and the three follow-up nits moved to a proposed new slice "Dino: Slice 504 review nits"; neither holds this slice.*
 
@@ -94,7 +94,7 @@ Items 8c (Microsoft text, a Watch line) and 8d (the rejection-thread reply, owne
 - iPhone 6.9 (`store-screenshots.yml` run 50968855397): success, 7 shots, the HOOK line; shot 6 1320x2868, 3676047 B, viewed: no "Unlocked" seconds.
 - iPad 13 (run 50968862158): failed twice with 5 of 7 shots, the first time because shots 3 and 6 came out portrait ("not turned"). Rerun attempt 4: `StoryTile` not visible after 60 s in `store-shot-ios-shelfprep.yaml`, then the iOS driver not ready (likely a slow runner). Shot 6 NOT retaken; the old one still shows the countdown. Log: `D:/ReadTheStupidText-worktrees/reviews/s504-ipad13-run50968862158-attempt4.log`.
 - iPhone Duo (run 50968868672): 6 shots OK (outer shot 6 1398x2034, 2077732 B); the video step failed with `RECORDING_FAILED exit_code=22`; the Duo log prints no hook lines.
-- The screenshots are in the private repo `elinsoft-ltd/dino-marketing`, https://github.com/elinsoft-ltd/dino-marketing/pull/8 (open, unmerged: its merge gate needs closing lines for a review finding about the missing iPad shot).
+- The screenshots are in the private repo `elinsoft-ltd/dino-marketing`, https://github.com/elinsoft-ltd/dino-marketing/pull/8 (not merged on 2026-12-22: its merge gate needed closing lines for a review finding about the missing iPad shot; merged 2026-12-27).
 
 **B3, captions (not met: iPad 13 not redone).** Phone and iPhone 6.9 captions 20 of 20 languages; `store-size-check.ps1` 140 files ok, 20 folders, 0 failed each; `test-store-captions.ps1` all passed (it prints no count); en, de and fa sheets viewed. `tablet-framed` re-rendered.
 
@@ -153,6 +153,16 @@ The same link-screen flow on `main` before the fix failed (105 s). On iOS the ha
 
 Findings seen, not fixed (moved out 2026-12-26 to *Outstanding work*, not this slice's work): the Japanese text card in iPad shot `4-language-ja` cuts off its last line; all 7 iPad shots show the iPadOS window resize corner bottom right.
 
+### Part B results (2026-12-27)
+
+**dino-marketing PR 8 merged:** https://github.com/elinsoft-ltd/dino-marketing/pull/8, merge commit e448227a, branch commit e7584517. The merge gate did not refuse this time (on 2026-12-26 it had refused the old pictures; ClaudeSkills Slice 605 item 3).
+
+**Captions redrawn:** marketing `main` was merged in (exactly 12 conflicts, all `en` captioned pictures), then the iPhone 6.9 and iPad 13 captioned pictures were drawn again in all 22 languages from the raws with the current `store-captions.ps1`: 154 + 154 pictures. `store-size-check` 44 folders, 0 failed; both self-tests passed. Captions were looked at in all 22 languages in both forms: shot 4 says 22, shot 6 says ages 1 to 9, no countdown. `phone-captioned` and the `iphone-duo` folders were left as on `main`.
+
+The tracked contact sheets folder `sheets/` in dino-marketing was not regenerated, so its iPhone and iPad sheets do not show the redrawn pictures.
+
+Nothing was sent to any store; B6 is not done. No analytics events (nothing a user sees in the app changes).
+
 ## Built notes (2026-12-05)
 
 - Decision (coordinator): the Sonos shelf id `age-3-5` and the constant `Shelf.Ages35` stay (saved Sonos favourites); only the shelf title is "Ages 1–5" (`worker/sonos-labels.ts`). Book subtitles still show each book's own range.
@@ -206,9 +216,16 @@ Findings seen, not fixed (moved out 2026-12-26 to *Outstanding work*, not this s
 - Skipped #3 (`D:/ReadTheStupidText-worktrees/reviews/s504e-high-2.md`): "The iOS error 115 fix is ticked done while the same line" - small; the flow has passed since (run 51918193936).
 - Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s504g-medium.md`): "The new pattern also matches a phone held upright" - small, not reachable: `LANDSCAPE=yes` is set only for Dino on `ipad-13`.
 
+##### Redrawn pictures review (2026-12-27)
+
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s504-dm-redraw-medium.md` findings 2/2 "the round three-dot menu buttons cover letters of book titles"
+- Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s504-dm-redraw-medium.md`): "the round three-dot menu buttons cover letters of book titles" - small, not important: an older layout, not fixed in PR 8.
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s504-dm-redraw-medium.md`): "has 21 language folders and no `hi`" - small, not important: Duo is not in this change.
+
 #### Small review findings (not fixed)
 
 - 5 lines, moved to docs/plan/small-findings.md
+- 2 lines (redrawn pictures, 2026-12-27), moved to docs/plan/small-findings.md
 
 ## Review
 
@@ -218,6 +235,7 @@ Findings seen, not fixed (moved out 2026-12-26 to *Outstanding work*, not this s
 - `D:/ReadTheStupidText-worktrees/reviews/s504g-medium.md` (0 important)
 - `D:/ReadTheStupidText-worktrees/reviews/s504h-medium.md` (0 important; check pass after `main` was merged in)
 - `D:/ReadTheStupidText-worktrees/reviews/s504i-medium.md` (check pass on the synced `.github/scripts/test-map.mjs`, a byte copy of the ClaudeSkills original that `test-map-copy.test.mjs` asks for)
+- `D:/ReadTheStupidText-worktrees/reviews/s504-dm-redraw-medium.md` (medium, 0 important; dino-marketing PR 8, redrawn pictures; 2 small findings not fixed)
 - Suite record: `D:/ReadTheStupidText-worktrees/reviews/s504c-suite.md`
 
 #### Follow-ups (medium nits; MOVED OUT 2026-12-05 to the proposed new slice "Dino: Slice 504 review nits", no longer hold this slice)
@@ -231,7 +249,7 @@ Findings seen, not fixed (moved out 2026-12-26 to *Outstanding work*, not this s
 - Store pushes: App Store text and Play text done 2026-12-05 (item 8a, 8b). Not done: Microsoft text (8c, Watch below) and screenshots. Play target audience done: read in Play Console 2026-12-21, "5 and under", "6-8" and "9-12" were already selected; nothing changed, saved or sent.
 - Apple "Made for Kids" and band "5 and under": set (8a). The reply on the rejection thread is an owner step (below).
 - iOS resubmitted as 1.137.3 (8a); Apple REJECTED it (read 2026-12-09, submission b4e2d2c3 UNRESOLVED_ISSUES); follow-up moved to a proposed new slice, see the 2026-12-09 note.
-- Screenshots with the new caption "For ages 1 to 9. No ads.": re-rendered for phone, iPhone 6.9 and iPad 13 (2026-12-26); not pushed (B6).
+- Screenshots with the new caption "For ages 1 to 9. No ads.": re-rendered for phone, iPhone 6.9 and iPad 13 (2026-12-26), iPhone 6.9 and iPad 13 redrawn again in 22 languages (2026-12-27); not pushed (B6).
 - Sonos link page gate: passed on the S21 and on the iOS simulator (B4).
 
 #### Not yet verified
@@ -241,7 +259,7 @@ Findings seen, not fixed (moved out 2026-12-26 to *Outstanding work*, not this s
 - The shot 6 retake, the four flows, the caption re-render, the Sonos gate and the Store chips moved into Part B (2026-12-21), items B1-B6.
 
 - [chrome] What is in review on the Play tracks before the screenshot push: https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing
-- [owner] **You:** Say when to push the Dino screenshots to the stores (after dino-marketing PR 8 is merged) | https://appstoreconnect.apple.com/apps/6825053435/distribution and https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing
+- [owner] **You:** Say when to push the Dino screenshots to the stores (dino-marketing PR 8 merged 2026-12-27) | https://appstoreconnect.apple.com/apps/6825053435/distribution and https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing
 - [owner] **You:** check or remove the Dino link in your Sonos household (Sonos app on the phone).
 - [owner] Kids-category sentence on `site/dino/privacy.html` (5.1.4 wording not checked); `ja`, `ar`, `fa` store text read by hand.
 - [owner] Store writes and live read-back (item 8): App Store and Google Play text read back equal (8a, 8b); Apple's review answer is open (WAITING_FOR_REVIEW); Microsoft not written (8c).

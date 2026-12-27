@@ -179,14 +179,17 @@ public sealed class AudioCoverageTests
     [Fact]
     public void ALiveListIsParsed_WithItsPackUrls()
     {
-        const string json = """{"stories":[{"id":"aa","version":12,"audio":{"fa":{"version":2,"url":"/dl/fa.zip"}}},{"title":"no id"},{"id":"bb","version":1}]}""";
+        const string json = """{"stories":[{"id":"aa","version":12,"downloadUrl":"/dl/text","audio":{"fa":{"version":2,"url":"/dl/fa.zip"}}},{"title":"no id"},{"id":"bb","version":1}]}""";
 
         IReadOnlyList<LiveStory> stories = LiveAudioCheck.ParseList(json);
 
         Assert.Equal(2, stories.Count);
         Assert.Equal(12, stories[0].Version);
         Assert.Equal("/dl/fa.zip", stories[0].AudioUrls["fa"]);
+        Assert.Equal("/dl/text", stories[0].TextUrl); // Slice 622: the live text package and each pack's version, for the text compare
+        Assert.Equal(2, stories[0].PackVersions!["fa"]);
         Assert.Empty(stories[1].AudioUrls);
+        Assert.Null(stories[1].TextUrl);
     }
 
     [Fact]

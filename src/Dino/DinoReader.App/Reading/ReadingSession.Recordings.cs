@@ -40,7 +40,7 @@ public sealed partial class ReadingSession
 		bool counted = false;
 		try
 		{
-			_usage.RecordFallback(story, area, reason, language, () => counted = true);
+			_usage.RecordFallback(story, area, reason, language, () => counted = true, read?.Misses?.FirstPositionFor(reason)); // Slice 622: this report often comes before the read's own, so it names the missed position too
 		}
 		catch (Exception)
 		{
