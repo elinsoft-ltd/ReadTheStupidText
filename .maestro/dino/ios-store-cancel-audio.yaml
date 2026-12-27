@@ -1,12 +1,11 @@
 # Slice 739 part D (D3; verification point 4), the iOS twin of store-cancel-audio.yaml: Cancel while the book's audio downloads keeps the book. The page says "On the shelf" and the audio is not there.
-# The Debug hooks do it: test-store mode=ok lands the book at once, force-pack-failure mode=stall holds its audio pack until somebody cancels. Only the Gingerbread book has a pack in the test store (Swedish), so shelf-audio lang=sv makes Swedish a story language first.
+# The Debug hooks do it: test-store mode=rich lands the book at once, force-pack-failure mode=stall holds its audio pack until somebody cancels. In rich mode a paid book (Gingerbread here) lists audio in sv and en; the Get's own run fetches the main language's pack only (en), so that pack is the run's audio step.
 # It needs its own run (a flow list of one): it starts on the first-run page, and an earlier flow could have put the book on the shelf.
 # "Without that audio": a stalled pack has no other end than the cancel, so "On the shelf" after the tap means the book stayed and the pack did not come. A Cancel that dropped the book as well would bring Get back; without a pack to hold, the page would say "On the shelf" with no Cancel to tap.
 # iOS only: every hook after the first launch goes as openLink through helpers/ios-hook.yaml. The price is a bare number (a dollar sign does not survive the URL).
-# expect-log: HOOK test-store ok ok
+# expect-log: HOOK test-store ok rich
 # expect-log: HOOK fake-purchases ok on paid=1 owned=1
 # expect-log: HOOK skip-first-run ok
-# expect-log: HOOK shelf-audio started sv
 # expect-log: HOOK force-pack-failure ok stall
 # expect-log: analytics-event download_cancel_tapped detail=audio
 # expect-log: cancelled, nothing kept
@@ -30,7 +29,7 @@ onFlowComplete:
     # No clearState: the CI simulator install is fresh; the flow uses the Debug test store and the pretend store only.
     arguments:
       cmd: test-store
-      mode: ok
+      mode: rich
 - extendedWaitUntil:
     visible: "Choose your language" # the first-run page (the id FirstRunLanguage is not exposed on iOS, Slice 606)
     timeout: 180000
@@ -54,11 +53,6 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: "My stories"
     timeout: 60000
-# Swedish becomes a story language. The one book with a Swedish pack is not on the shelf yet, so this fetches nothing by itself.
-- runFlow:
-    file: helpers/ios-hook.yaml
-    env:
-      URL: "dino-test://shelf-audio?lang=sv"
 - runFlow:
     file: helpers/ios-hook.yaml
     env:

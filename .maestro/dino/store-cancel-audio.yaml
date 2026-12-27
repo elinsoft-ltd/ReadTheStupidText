@@ -1,12 +1,11 @@
 # Slice 739 part D (D3; verification point 4): Cancel while the book's audio downloads keeps the book. The page says "On the shelf" and the audio is not there.
-# The Debug hooks do it: test-store mode=ok lands the book at once, force-pack-failure mode=stall holds its audio pack until somebody cancels. Only the Gingerbread book has a pack in the test store (Swedish), so shelf-audio lang=sv makes Swedish a story language first.
+# The Debug hooks do it: test-store mode=rich lands the book at once, force-pack-failure mode=stall holds its audio pack until somebody cancels. In rich mode a paid book (Gingerbread here) lists audio in sv and en; the Get's own run fetches the main language's pack only (en), so that pack is the run's audio step.
 # "Without that audio": a stalled pack has no other end than the cancel, and the app's own line "cancelled, nothing kept" is written only when a running pack fetch was cancelled and thrown away.
 # Against the old code: no Cancel shows during a download, so the flow stops at the wait for StoreRowCancelWait. A Cancel that dropped the book as well would bring Get back, so the wait for "On the shelf" would fail.
 # The gate is not tapped: the enter-grown-up hook stands in for it. Twin: ios-store-cancel-audio.yaml.
-# expect-log: HOOK test-store ok ok
+# expect-log: HOOK test-store ok rich
 # expect-log: HOOK fake-purchases ok on paid=1 owned=1
 # expect-log: HOOK skip-first-run ok
-# expect-log: HOOK shelf-audio started sv
 # expect-log: HOOK force-pack-failure ok stall
 # expect-log: Debug failure forced (Stall)
 # expect-log: analytics-event download_cancel_tapped detail=audio
@@ -32,7 +31,7 @@ onFlowComplete:
     clearState: true
     arguments:
       cmd: test-store
-      mode: ok
+      mode: rich
 - extendedWaitUntil:
     visible:
       id: FirstRunLanguage
@@ -54,12 +53,6 @@ onFlowComplete:
     visible:
       id: StoryTile
     timeout: 60000
-# Swedish becomes a story language. The one book with a Swedish pack is not on the shelf yet, so this fetches nothing by itself.
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: shelf-audio
-      lang: sv
 - launchApp:
     stopApp: false
     arguments:
