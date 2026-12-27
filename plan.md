@@ -34,6 +34,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 | 750 | Dino: leftovers of the 2026-12-24-0033 night | in progress: parts A, C, D, E, F, H, I and U merged (C's `site/dino` pages are live; I passed the iOS compile check, run 52131306710; U: agent-progress-board PR 326, 28e92a5, live 2026-12-27); parts B, G and J to T open | #2633, #2646, #2647, #2649, #2654, #2656, #2662, #2663 | | [750](docs/plan/slices/750-dino-feedback-loop-2026-12-24-leftovers.md) |
 | 753 | Dino: shelf covers touch after a book is added | planned (new 2026-12-26) | | | [753](docs/plan/slices/753-dino-shelf-covers-out-of-line-after-a-book-is-added.md) |
 | 755 | Dino: leftovers from night 2026-12-26-0118 | planned (new 2026-12-26; not started; items 1 and 6 done by check 2026-12-27; left: items 2-5, 7 and 9; no wait, only behind 698c in the order) | | | [755](docs/plan/slices/755-dino-night-1226-leftovers.md) |
+| 760 | Dino: leftovers from night 2026-12-26-1223 | planned (new 2026-12-27) | | | [760](docs/plan/slices/760-dino-night-1226-1223-leftovers.md) |
 | 759 | Dino Sonos: answer `getUserInfo` | planned (new 2026-12-27, found by Slice 749) | | | [759](docs/plan/slices/759-dino-sonos-answers-get-user-info.md) |
 ### Notes
 
@@ -55,6 +56,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 - [Older outstanding work](docs/plan/notes/2026-10-25-outstanding-older.md): Slice 43-95 unverified items moved out of plan.md (2026-10-25).
 - [2026-10-28 Download stall](docs/plan/notes/2026-10-28-download-stall.md): why a pack download hung on the phone and the fix (PR #537; Slices 182/183 follow).
 - [Earlier feedback-loop notes](docs/plan/notes/feedback-loop-notes-index.md): the index lines of every feedback loop from 2026-10-30 to 2026-12-08 (moved verbatim, 2026-12-06 and 2026-12-10).
+- [Feedback loop, night 2026-12-26-1223](docs/plan/notes/2026-12-26-1223-feedback-loop.md): new Slice 760 and ClaudeSkills Slice 612.
 - [Feedback loop, night 2026-12-26-0118](docs/plan/notes/2026-12-26-0118-feedback-loop.md): new Slice 755 and ClaudeSkills Slice 605; the night driver crashed at 08:33Z.
 - [Feedback loop, night 2026-12-24-0033](docs/plan/notes/2026-12-24-0033-feedback-loop.md): new Slice 750 and ClaudeSkills Slice 595; the night stopped on slice-picker timeouts.
 - [Outstanding work, full text](docs/plan/notes/2026-10-30-outstanding-detail.md): the verbatim per-slice unverified items that plan.md's Outstanding work now shortens (2026-10-30).
@@ -76,7 +78,6 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 - [Feedback loop, night 2026-12-15-0131](docs/plan/notes/2026-12-15-0131-feedback-loop.md): new Slice 654 (44 items); Slices 635 and 640 un-parked; two passes over 36 sessions.
 - [Feedback loop, night 2026-12-13-1212](docs/plan/notes/2026-12-13-1212-feedback-loop.md): ClaudeSkills Slice 111; Slice 637 item 8; Slice 480 check nits; design import route corrected (DesignSync cannot reach the canvas); no parked rows.
 - [Feedback loop, night 2026-12-12-2209](docs/plan/notes/2026-12-12-2209-feedback-loop.md): ClaudeSkills Slice 110 (#710); Slice 637 item 7; Slice 636 unverified lines; pass 2 not run.
-- [Feedback loop, night 2026-12-11-1425](docs/plan/notes/2026-12-11-1425-feedback-loop.md): new Slice 621; Slice 458 un-parked; rows 615-617 fixed; Slice 618 resume line.
 - [Feedback loop, night 2026-12-12-0955](docs/plan/notes/2026-12-12-0955-feedback-loop.md): new Slice 635 (80 items, three passes, not converged); Worker still undeployed (Slice 627 item 1, build f2808070 failed); no parked rows.
 - [Feedback loop, night 2026-12-12-0031](docs/plan/notes/2026-12-12-0031-feedback-loop.md): new Slice 627 (28 items); findings guard re-installed; Worker still undeployed (Slice 627 item 1); no parked rows.
 - [Plan intro paragraphs, 2026-12-09](docs/plan/notes/2026-12-09-plan-intro-paragraphs.md): the improvement-batch and M3 paragraphs, moved verbatim.
