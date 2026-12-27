@@ -1,7 +1,7 @@
 ### Slice 750 — Dino: leftovers of the 2026-12-24-0033 night
 **Product:** Dino
 
-*In progress: part A built 2026-12-27, merged as PR #2633 (6c6b642ff); its new small items A6 to A8 built 2026-12-27, merged as PR #2646 (7f496833c); part D merged as PR #2654 (7fa5a6dda), part E as PR #2649 (051017845), part F as PR #2647 (c6028d1e7) and part H as PR #2656 (3259e1f58), all on 2026-12-27; parts B, C, G and I to U open.*
+*In progress: part A built 2026-12-27, merged as PR #2633 (6c6b642ff); its new small items A6 to A8 built 2026-12-27, merged as PR #2646 (7f496833c); part D merged as PR #2654 (7fa5a6dda), part E as PR #2649 (051017845), part F as PR #2647 (c6028d1e7) and part H as PR #2656 (3259e1f58), all on 2026-12-27; parts B, C, G and I to U open (part U built in agent-progress-board PR #326, not merged).*
 
 **Untried:** none
 
@@ -623,10 +623,13 @@ Small findings, not fixed:
   - plugin/scripts/report-progress.mjs:841 on a board with no projects list, the raw key prefix is sent as the project (reviews/s715-check.md #3)
   - src/domain/steps.ts:638 there before this slice: a report under a step replaces other helpers' rows there (reviews/s715-high.md #1)
   - plugin/scripts/report-progress.mjs:839 `--key` still needs a git folder and the docs do not say so (reviews/s715-high.md #2)
+  - Built, not merged: all five findings are in agent-progress-board Slice 96, draft PR [#326](https://github.com/ashkansirous/agent-progress-board/pull/326), so nothing is live on the board. It waits on the owner merging that PR (the merge deploys the board's Worker, and the owner's approval for that repo names only other slices). Tick U1 when the PR is merged.
 
 **For the index pass:** `plan.md`, the *Outstanding work* line "Dino iPhone Duo store pictures have no Hindi set": the outer set has Hindi since 2026-12-27 (`elinsoft-ltd/dino-marketing` PR #30); only `iphone-duo-inner-captioned` still has none. A6 to A8 are done; this slice's row stays open (parts B to U).
 
 **For the index pass (part F):** `plan.md`, the Slice 750 row: part F is built (PR #2647) and the row still names only PR #2633; it stays `in progress` (A6 to A8, parts B to E and G to U).
+
+**For the index pass (part U):** `plan.md`, the Slice 750 row: part U is built in agent-progress-board PR #326 and waits on the owner merging it; the row stays `in progress` for its other open parts.
 
 ## Review
 
@@ -647,6 +650,8 @@ Small findings, not fixed:
 - `D:/ReadTheStupidText-worktrees/reviews/s750e-medium-device-fixes.md` (the fixes after the device run, 0 important, 4 small)
 - `D:/ReadTheStupidText-worktrees/reviews/s750e-medium-flow-step14.md` (the flow's last change, 0 important, 3 small)
 - `D:/ReadTheStupidText-worktrees/reviews/s750d-high.md` (part D, D1: high, in the cloud, at 7997b875a, 0 important, 5 small)
+- `D:/ReadTheStupidText-worktrees/reviews/apb-96-high.md` (part U: high, in the cloud, at 86c5172808, 1 important: a helper row shown twice, fixed; 4 small)
+- `D:/ReadTheStupidText-worktrees/reviews/apb-96-medium.md` (part U: medium pass on the fix, at code head 8d35fac42, 0 important, 3 small); the cloud run at that head reported lint 0, typecheck 0, vitest 1345 passed, plugin 772 passed, 0 failed
 
 *From review:*
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750-medium.md findings 5/5 "falls back to the shared raw with no warning"
@@ -677,6 +682,17 @@ Small findings, not fixed:
 - Skipped #3 (`reviews/s750d-high.md`): "the claim that subscriptions go with the token" - `NewBooksPush.cs:397`: this is assumed, not proven by the sources read. The phone check under Not yet verified covers it.
 - Skipped #4 (`reviews/s750d-high.md`): "runs into the next member" - `NewBooksPushTests.cs:249`: this makes a weaker test for expression-bodied methods and is no fault in the app.
 - #5 (`reviews/s750d-high.md`): fixed here, in the part D Touches line.
+
+*From review, part U:*
+- review read: D:/ReadTheStupidText-worktrees/reviews/apb-96-high.md findings 5/5 "shows that row twice"
+- review read: D:/ReadTheStupidText-worktrees/reviews/apb-96-medium.md findings 3/3 "the new test covers only a marked row matched by label"
+- Skipped #2 (`reviews/apb-96-high.md`): "marked helper rows cannot be cleared by a whole-list report" - small, listed and not fixed; agent-progress-board `src/domain/steps.ts:641`: a crashed helper's rows cannot be cleared.
+- Skipped #3 (`reviews/apb-96-high.md`): "client-facing text now contradicts the behaviour" - small, listed and not fixed; agent-progress-board `src/mcp/schemas.ts:94`: the MCP text still says shorter lists drop rows.
+- Skipped #4 (`reviews/apb-96-high.md`): "its closing brace sits on the same line" - small, listed and not fixed; agent-progress-board `src/domain/steps.ts:599`: brace formatting.
+- Skipped #5 (`reviews/apb-96-high.md`): "The name and that rule no longer describe what it cuts" - small, listed and not fixed; agent-progress-board `src/domain/steps.ts:386`: that repo's root CLAUDE.md kept-rows rule is outdated, and a comment names a missing `fitKeptRows`.
+- Skipped #1 (`reviews/apb-96-medium.md`): "no case pins that an id-less step sharing a label" - small, listed and not fixed; agent-progress-board `test/helperRows.test.ts:95`: the helper-row test is thin.
+- Skipped #2 (`reviews/apb-96-medium.md`): "The two rules differ" - small, listed and not fixed; agent-progress-board `src/domain/steps.ts:682`: plain and hook reports match ids differently.
+- Skipped #3 (`reviews/apb-96-medium.md`): "counts as an ordinary sent step, not a kept row, for the step limit" - small, listed and not fixed; agent-progress-board `src/domain/steps.ts:664`: the limit count.
 
 #### Small review findings (not fixed)
 
