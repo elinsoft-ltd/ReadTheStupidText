@@ -12,11 +12,18 @@ public class NewBooksUsageTests
         public List<(string From, int Total)> Counts { get; } = [];
         public int Failed { get; private set; }
 
-        public Task<bool> ShowAsync(bool canShow, Func<Task> push, string from, int total, bool countThrows = false) =>
+        public Task<bool> ShowAsync(bool canShow, Func<Task> push, string from, int total, bool countThrows = false, bool saveThrows = false) =>
             NewBooksShownCount.ShowAsync(
                 canShow,
                 push,
-                () => Events.Add("saved"),
+                () =>
+                {
+                    Events.Add("saved");
+                    if (saveThrows)
+                    {
+                        throw new InvalidOperationException("save failed");
+                    }
+                },
                 _ => Failed++,
                 (f, t) =>
                 {
@@ -91,6 +98,17 @@ public class NewBooksUsageTests
         Assert.True(await run.ShowAsync(true, () => Task.CompletedTask, UsageDetail.NewBooksFromStart, 2, countThrows: true));
 
         Assert.Equal(0, run.Failed);
+    }
+
+    [Fact]
+    public async Task A_failed_save_after_the_push_still_counts_the_pop_up_once_and_keeps_it_up()
+    {
+        var run = new Run();
+
+        Assert.True(await run.ShowAsync(true, () => Task.CompletedTask, UsageDetail.NewBooksFromStart, 3, saveThrows: true));
+
+        Assert.Equal(0, run.Failed); // the push-failed path undoes the pop-up's state: it must not run for a pop-up that is on screen
+        Assert.Equal([(UsageDetail.NewBooksFromStart, 3)], run.Counts);
     }
 
     private static Func<string, string?> Message(string? since) => key => key == NewBooksPushRules.SinceKey ? since : null;

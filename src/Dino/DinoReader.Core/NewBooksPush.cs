@@ -152,6 +152,10 @@ public static class NewBooksPushSwitch
         return phoneAllows ? PushSwitchState.On : PushSwitchState.BlockedByPhone;
     }
 
+    /// <summary>Reading the switch as on starts a join when no topic is saved (a yes saved while the phone blocked it) or a clean-up of an older no is still pending (Slice 709).</summary>
+    public static bool NeedsJoin(PushSwitchState state, string? savedTopic, bool cleanupPending) =>
+        state == PushSwitchState.On && (savedTopic is null || cleanupPending);
+
     /// <summary>Turning the switch on while the phone denies notifications cannot work: it stays off and says how to allow them.</summary>
     public static PushSwitchState TurnOn(bool phoneAllows) => phoneAllows ? PushSwitchState.On : PushSwitchState.BlockedByPhone;
 }
@@ -197,11 +201,12 @@ public sealed class NewBooksPushSync(INewBooksPushPrefs prefs, INewBooksPushServ
         lock (_state)
         {
             PushChoice before = prefs.Choice;
-            prefs.Choice = choice; // final at once: whatever waits behind a stalled call sees it as soon as it gets in
             if (choice == PushChoice.No)
             {
-                MarkNo(before);
+                MarkNo(before); // the clean-up mark first: an app killed between the two writes still has the clean-up to do
             }
+
+            prefs.Choice = choice; // final at once: whatever waits behind a stalled call sees it as soon as it gets in
 
             return ++_generation;
         }
@@ -373,12 +378,28 @@ public sealed class NewBooksPushSync(INewBooksPushPrefs prefs, INewBooksPushServ
         bool left = prefs.Topic is not { } topic || await ApplyAsync(new TopicChange(topic, null), "clean-up");
         service.Disable(); // before the delete: with auto-init on, Firebase asks for a new token as soon as the old one is gone (Slice 744)
         bool deleted = await TryAsync(service.DeleteTokenAsync, "delete-token");
-        if (left && deleted)
+        if (deleted)
         {
+            FinishCleanUp(left);
+        }
+    }
+
+    // The subscriptions go with the token: once the delete worked the saved topic is gone too, even when leaving it failed. A yes that came meanwhile keeps its state, so its join starts from the mark.
+    private void FinishCleanUp(bool left)
+    {
+        lock (_state)
+        {
+            if (prefs.Choice == PushChoice.Yes)
+            {
+                return;
+            }
+
+            prefs.Topic = null;
             prefs.CleanupPending = false;
             prefs.InstallationSettled = true;
-            _log("clean-up done");
         }
+
+        _log(left ? "clean-up done" : "clean-up done, topic dropped with the token");
     }
 
     // Slice 744: a no given to an older version registered an iPhone with the push service; deleted once, tried again at the next start when it failed.

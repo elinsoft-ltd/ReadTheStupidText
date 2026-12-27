@@ -81,10 +81,13 @@
   - elinsoft-site `src/data/links.ts:72`: offers a problem report with no platform limit, though the policy gives it to Android and iPhone only.
 
 **D. New-books push and its notification**
-**Touches, part D:** `src/Dino/DinoReader.Core/NewBooksPush.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooksPushRouter.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooksFlow.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Waiting/WaitController.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/NewBooksPushTests.cs` (under 20 lines), `tools/dino/new-books-push/send.mjs` (under 20 lines), `.maestro/dino/notify-ask-blocked-unlock.yaml` (under 20 lines)
+**Touches, part D:** `src/Dino/DinoReader.Core/NewBooksPush.cs` (about 40 lines), `src/Dino/DinoReader.Core/NewBooksUsage.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooks/NewBooksPushController.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Waiting/WaitController.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/NewBooksPushTests.cs` (about 140 lines), `tests/Dino/DinoReader.Tests/NewBooksUsageTests.cs` (about 40 lines), `.maestro/dino/notify-ask-blocked-unlock.yaml` (under 20 lines)
 **Waits for:** none
+**Analytics, part D:** none: nothing a user sees changes
 
-- [ ] **D1.** Push, "not now" and the tap counts:
+- [x] **D1.** (Built, batch 1 of branch feat/s750d.) Push, "not now" and the tap counts. **Built:** (b) `NewBooksPushSync.CleanUpAsync`: once the token delete worked, the saved topic and the pending mark are cleared even when leaving the topic failed (`FinishCleanUp`); a failed delete keeps both, and a yes that came meanwhile keeps its state so its join starts from the mark. (c) `Request` writes `CleanupPending` before `Choice` for a no (test `A_no_writes_the_clean_up_mark_before_the_choice`). (d) the source test now asserts the exact `InBackground(...)` call of `TurnOnAsync` and `TurnOffAsync`; the stalled-yes test says what it guards (the gate-held case is `A_yes_behind_a_stalled_start_up_call_is_saved_at_once`); the switch-read condition moved to `NewBooksPushSwitch.NeedsJoin` (Core) with a test. (e) `WaitController` lost `counted`. (f) the stale closing comment of `notify-ask-blocked-unlock.yaml` is corrected. (g) source tests for `Receive` (counts through `Taps`, then queues), `AttachUsage` (`NewBooksNotificationOpened`), `App.xaml.cs`, `MainActivity` and the iOS delegate. (h) `NewBooksShownCount.ShowAsync` runs `onShown` inside the same catch as the count: a failing save after the push still counts once, keeps the pop-up and never runs the push-failed path. Each new test was broken once and failed. **Settled with a reason:** (a) no change to `DeleteTokenAsync` on iOS: on 27 December 2026 the firebase-ios-sdk main branch sources were read on the PC (`FIRMessaging.h`, `FIRMessaging.m`, `FIRMessagingTokenManager.m`; the app pins the 12.19.3.1 package, whose own source was not read). They do not show that `Installations.delete` first, or skipping `DeleteData`, removes the token and topics on the server, and an older yes-then-no leaves the same saved state, so the order stays unchanged, as Slice 744 wrote it. In those sources `deleteData` deletes the token first and registers again only when auto-init is on. (i) `send.mjs`: no change; the window of the one-time recount ended 27 December 2026 05:45 UTC and #2527 merged on 25 December. **Results:** the Android debug build and the Windows Release build are ok on the PC; the 13 test groups of the change passed on GitHub at 7997b875a (`test-map.mjs verify`). Emulator flows passed: `notify-ask-blocked-unlock` (99.0 s), `notify-ask-unlock` (161.6 s).
+  Emulator flows, second run (same code, 7997b875a): `new-books-push-tap` PASS (95.8 s), `notify-ask-stalled` PASS (105.3 s), `new-books-banner` PASS (243.8 s).
+  **Not yet verified, part D:** on a phone, a no after a yes whose leave fails offline, then an online start: no second leave, no new token, and no topic message arrives; the iOS build of the changed shared code (`WaitController`, `NewBooksPushController`), which no check here has compiled. Original items:
   - src/Dino/DinoReader.Core/NewBooksPush.cs:272 a clean-up still pending from an older "not now" runs DeleteData first, which can register the phone before deleting it (reviews/s744-high-2.md #4)
   - src/Dino/DinoReader.Core/NewBooksPush.cs:359 if leaving the topic fails but the delete works, the topic stays saved and the next start tries to leave it again (reviews/s744-high-2.md #5)
   - `src/Dino/DinoReader.Core/NewBooksPush.cs:171` a "no" is stored before its clean-up mark, so a kill between the two writes loses the clean-up (reviews/s709-high.md #2)
@@ -568,6 +571,7 @@
 - `D:/ReadTheStupidText-worktrees/reviews/s750a-medium.md` (fix check, 1 important: a bare command substitution under `bash -e`, fixed in e41bf006a; 3 small)
 - `D:/ReadTheStupidText-worktrees/reviews/s750a-a6-medium.md` (A6 code, 0 important, 3 small)
 - Pictures of A6, `elinsoft-ltd/dino-marketing` PR #32: `D:/ReadTheStupidText-worktrees/reviews/s750a-marketing-medium-2.md` (0 findings) and `D:/ReadTheStupidText-worktrees/reviews/s750a-marketing-high-2.md` (0 important, 2 small)
+- `D:/ReadTheStupidText-worktrees/reviews/s750d-high.md` (part D, D1: high, in the cloud, at 7997b875a, 0 important, 5 small)
 
 *From review:*
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750-medium.md findings 5/5 "falls back to the shared raw with no warning"
@@ -580,6 +584,14 @@
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750a-marketing-medium-2.md findings 0/0 "returned no findings"
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750a-marketing-high-2.md findings 2/2 "hide part of each cover title"
 - The two important findings (`s750-b2-high.md` #1 Hindi, #2 flow 1's second try) are fixed in commit caa9c7c4a. The small ones are in A8 and in the list below.
+
+*From review, part D:*
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750d-high.md findings 5/5 "so a kill between the writes keeps Choice=Yes with the mark set"
+- Skipped #1 (`reviews/s750d-high.md`): "the two writes are adjacent synchronous prefs writes inside one lock" - `NewBooksPush.cs:206`: only a kill exactly between the two writes of a no keeps the yes. The switch then still shows on, as if never tapped, so the person sees it and can tap again. One save for both values is the full fix.
+- Skipped #2 (`reviews/s750d-high.md`): "save with no log or fallback" - `NewBooksUsage.cs:31`: when saving the shown time fails, all that happens is that the pop-up comes again.
+- Skipped #3 (`reviews/s750d-high.md`): "the claim that subscriptions go with the token" - `NewBooksPush.cs:397`: this is assumed, not proven by the sources read. The phone check under Not yet verified covers it.
+- Skipped #4 (`reviews/s750d-high.md`): "runs into the next member" - `NewBooksPushTests.cs:249`: this makes a weaker test for expression-bodied methods and is no fault in the app.
+- #5 (`reviews/s750d-high.md`): fixed here, in the part D Touches line.
 
 #### Small review findings (not fixed)
 
@@ -609,3 +621,7 @@
 - tools/emulator/store-captions.ps1:429 on the ring path a clock reaching below row 458 can be accepted and left on the cover; no shipped raw does this (reviews/s750a-a6-medium.md #1)
 - tools/dino/promo/store/store-media.mjs:55 `stills` and `cut` still paint the whole StatusBox, which would cut the new cover's top if the preview were redone from shots taken after A1 (reviews/s750a-a6-medium.md #2)
 - tools/emulator/test-store-captions.ps1:357 no test goes through `New-FramedShot` with a ring picture (reviews/s750a-a6-medium.md #3)
+- (part D) src/Dino/DinoReader.Core/NewBooksPush.cs:206 a kill between the two writes of a no keeps the yes (reviews/s750d-high.md #1)
+- (part D) src/Dino/DinoReader.Core/NewBooksUsage.cs:31 a failed save of the shown time is swallowed with no log (reviews/s750d-high.md #2)
+- (part D) src/Dino/DinoReader.Core/NewBooksPush.cs:397 that topic subscriptions go with the token is assumed, not proven (reviews/s750d-high.md #3)
+- (part D) tests/Dino/DinoReader.Tests/NewBooksPushTests.cs:249 the source-reading helper runs into the next member for expression-bodied methods (reviews/s750d-high.md #4)
