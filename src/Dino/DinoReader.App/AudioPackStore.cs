@@ -921,6 +921,7 @@ public sealed partial class AudioPackStore
 		}
 		catch (Exception ex)
 		{
+			// no-fallback: FailureResult logs it and reports the pack's own usage event (PackCancelled, PackFailed); audio never fails the book
 			PackInstall result = FailureResult(ex, label, bookId, language, pack, cancel, ref keepPart);
 			keepPart |= result == PackInstall.Cancelled && !downloaded && keepPartOnStop(); // the book dropped: an unfinished zip waits for the next try
 			return result;
@@ -1135,6 +1136,7 @@ public sealed partial class AudioPackStore
 		}
 		catch (Exception ex)
 		{
+			// no-fallback: FailureResult logs it and reports the pack's own usage event (PackCancelled, PackFailed); audio never fails the book
 			return FailureResult(ex, label, bookId, language, pack, cancel, ref keepPart);
 		}
 		finally
