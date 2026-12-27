@@ -29,6 +29,8 @@ public sealed partial class ReadingSession
 		public Story? Story { get; init; } // Slice 351: the book and reading language this read started for, so a late callback reports for them, not for whatever the screen shows by then
 
 		public string? Language { get; init; }
+
+		public ClipMisses? Misses { get; init; } // Slice 622: which pack positions missed, so a piece's fallback names the first one; null for a title or an ending
 	}
 
 	private StepRead? _stepRead;
@@ -45,11 +47,11 @@ public sealed partial class ReadingSession
 	}
 
 	// The read as steps (PlaybackSteps): a piece's clip, an animal's recording, or a piece with no clip shown for a beat. When the last step has ended the read is over.
-	private void BeginSteps(IReadOnlyList<VoicedSegment> segments, IReadOnlyList<PartTakeSpan> takes, int id, CancellationToken cancellation, string? silentReason, Story story, string language)
+	private void BeginSteps(IReadOnlyList<VoicedSegment> segments, IReadOnlyList<PartTakeSpan> takes, int id, CancellationToken cancellation, string? silentReason, Story story, string language, ClipMisses? misses = null)
 	{
 		cancellation.ThrowIfCancellationRequested();
 		PartTakePlan plan = PartTakes.Plan(segments, takes); // Slice 443: a part take stands in for its own segments only; every other segment keeps the book's own step
-		var read = new StepRead(id, plan.Steps, cancellation) { SilentReason = silentReason, Story = story, Language = language, Takes = plan.Takes };
+		var read = new StepRead(id, plan.Steps, cancellation) { SilentReason = silentReason, Story = story, Language = language, Misses = misses, Takes = plan.Takes };
 		_stepRead = read;
 		_pendingAdvance = false;
 		if (read.Steps.Count == 0)

@@ -117,6 +117,8 @@
     <Compile Include="..\..\..\src\Dino\DinoReader.App\ReadAloudRules.cs" Link="Linked\ReadAloudRules.cs" />
     <!-- The pending read_voice count (Slice 297), split out of ReadingSession so it needs no MAUI main thread. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\PendingVoiceCount.cs" Link="Linked\PendingVoiceCount.cs" />
+    <!-- The versions on a premade_audio fallback row (Slice 622): plain .NET, so the "never waits on the caller's thread" contract is tested on the real file. -->
+    <Compile Include="..\..\..\src\Dino\DinoReader.App\PremadeFallbackVersions.cs" Link="Linked\PremadeFallbackVersions.cs" />
     <!-- The iOS update button's link and text per install channel (Slice 276). -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\IosUpdateTarget.cs" Link="Linked\IosUpdateTarget.cs" />
     <!-- The pure font/size fallback behind the iOS text attributes (Slice 244). -->

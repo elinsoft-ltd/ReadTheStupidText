@@ -59,9 +59,14 @@ public sealed class UsageCounter
 	/// <summary>Slice 643: false while no real config is held, when the default has telemetry off and a count recorded now is dropped, so a one-time note must not be used up.</summary>
 	public bool ConfigKnown => _config.HasCopy;
 
-	public UsageCounter(AppConfigClient config)
+	private static readonly TimeSpan VersionsLimit = TimeSpan.FromSeconds(2); // Slice 622: the longest a send waits for a fallback row whose versions are still being read
+
+	private readonly PremadeFallbackVersions _versions; // Slice 622: every premade_audio fallback row gets its text and pack version here
+
+	public UsageCounter(AppConfigClient config, IServiceProvider services)
 	{
 		_config = config;
+		_versions = new PremadeFallbackVersions(StarterStories.RecordedVersion, (id, language) => services.GetRequiredService<AudioPackStore>().InstalledVersion(id, language), AudioPackLog.Write); // the store asks for this counter when it is built, so it is asked for at the first lookup only
 		_listenTimer = new System.Threading.Timer(_ => OnListenTimer(), null, Timeout.Infinite, Timeout.Infinite);
 		_configHold = new ConfigFallbackHold(() => config.HasCopy, (area, reason, language) => RecordGeneralFallback(area, reason, language));
 		config.Fetched += (_, _) => _configHold.Release(); // every successful fetch, not only a changed config
@@ -360,7 +365,7 @@ public sealed class UsageCounter
 	/// Slice 273: counts that a feature fell back (<paramref name="area"/> and <paramref name="reason"/> are <see cref="FallbackArea"/> and <see cref="FallbackReason"/> values) while reading <paramref name="story"/> in <paramref name="language"/>.
 	/// The first of each (area, reason, book, language) in this session is queued at once with count 1; if it happened again, <see cref="FlushAsync"/> queues one more row with the session total (<see cref="FallbackTally"/>).
 	/// </summary>
-	public void RecordFallback(Story story, string area, string reason, string? language = null, Action? counted = null, int? textVersion = null, int? packVersion = null, int? missedPosition = null)
+	public void RecordFallback(Story story, string area, string reason, string? language = null, Action? counted = null, int? missedPosition = null)
 	{
 		string? detail = FallbackUsage.Detail(area, reason);
 		if (detail is null)
@@ -380,9 +385,14 @@ public sealed class UsageCounter
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Usage] fallback {detail} times={times} {(first ? "queued" : "counted, sent with the session flush")} book={story.Id} lang={readIn}");
 #endif
-		if (first)
+		if (first && area == FallbackArea.PremadeAudio)
 		{
-			RecordCore(UsageEventName.Fallback, story, detail, language, times, textVersion: textVersion, packVersion: packVersion, missedPosition: missedPosition); // Slice 622: the versions ride on the first row only; Slice 572: so does the first missed position
+			_versions.Then(story.SourceId, readIn, installed => // Slice 622: the versions ride on the first row only; Slice 572: so does the first missed position
+				RecordCore(UsageEventName.Fallback, story, detail, language, times, textVersion: installed.Text, packVersion: installed.Pack, missedPosition: missedPosition));
+		}
+		else if (first)
+		{
+			RecordCore(UsageEventName.Fallback, story, detail, language, times);
 		}
 	}
 
@@ -664,9 +674,10 @@ public sealed class UsageCounter
 		RecordShelfBook(UsageEventName.StoreDownloadEnded, bookId, language, UsageDetail.StoreDownloadEnded(outcome));
 
 	/// <summary>Sends what is queued, a batch at a time. Never throws; a batch that could not be delivered stays queued and is tried again after a growing pause. Calls overlap safely.</summary>
-	public Task FlushAsync()
+	public async Task FlushAsync()
 	{
+		await _versions.SettledAsync(VersionsLimit); // Slice 622: a first fallback row still reading its versions goes with this send; done at once when none is
 		QueueFallbackRepeats();
-		return _sender.FlushAsync();
+		await _sender.FlushAsync();
 	}
 }
