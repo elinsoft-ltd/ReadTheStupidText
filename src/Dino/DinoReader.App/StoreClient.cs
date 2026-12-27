@@ -577,6 +577,9 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	/// <summary>Slice 739 D2: the grown-up's Cancel on the book page: stops the run in flight for <paramref name="bookId"/> even when the page only joined it (the first-books queue started it). A no-op when none runs.</summary>
 	public bool CancelRun(string bookId) => _runs.Cancel(bookId);
 
+	/// <summary>Slice 739 D2: a person asking for the book again ends the note that they cancelled it.</summary>
+	public void ForgetUserCancel(string bookId) => _runs.ForgetUserCancel(bookId);
+
 	/// <summary>Slice 739 D2: true when the user cancelled this book's download this launch and has not asked for it again, so the background queue does not fetch it by itself.</summary>
 	public bool WasCancelledByUser(string bookId) => _runs.WasCancelledByUser(bookId);
 

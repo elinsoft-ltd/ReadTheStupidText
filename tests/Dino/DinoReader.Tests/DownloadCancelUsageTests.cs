@@ -74,7 +74,8 @@ public class DownloadCancelUsageTests
         string page = File.ReadAllText(Path.Combine(app, "Store", "StorePage.BookPage.cs"));
 
         Assert.Matches(@"else if \(store\.WasCancelledByUser\(job\.BookId\)\)\s*\{\s*EndRide\(job\.BookId, null, DownloadOutcome\.Cancelled\)", arrivals);
-        Assert.True(page.IndexOf("_client.CancelRun(", StringComparison.Ordinal) < page.IndexOf("row.CancelDownload();", StringComparison.Ordinal));
+        Assert.True(arrivals.IndexOf("store.ForgetUserCancel(item.Id);", StringComparison.Ordinal) is > 0 && arrivals.IndexOf("store.ForgetUserCancel(item.Id);", StringComparison.Ordinal) < arrivals.IndexOf("_rides[item.Id] = ride;", StringComparison.Ordinal), "a Get clears the note before its ride exists");
+        Assert.True(page.IndexOf("_client.CancelRun(",StringComparison.Ordinal) < page.IndexOf("row.CancelDownload();", StringComparison.Ordinal));
     }
 
     private static int Count(string text, string needle) => text.Split(needle).Length - 1;
