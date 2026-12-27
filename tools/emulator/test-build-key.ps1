@@ -138,6 +138,11 @@ function Test-MismatchSummary {
     $stop = [pscustomobject]@{ Problem = $null; NotRun = 'BUILD MISMATCH: x'; BuildMismatch = $true }
     $text = Format-FlowsSummary 'dino' @($pass, $stop) 1.0
     Assert-Equal 'Slice 752: a build mismatch is named in the summary' 'dino: 1 passed, 0 failed, 1 not run (build mismatch) in 1.0 s.' $text
+    $tablet = [pscustomobject]@{ Problem = $null; NotRun = 'SKIP t: needs tablet'; SkipReason = 'needs tablet' }
+    $withSkip = Format-FlowsSummary 'dino' @($pass, $tablet, $stop) 1.0
+    Assert-Equal 'Slice 752: a mismatch next to a skip is still a build mismatch, with the skip label' 'dino: 1 passed, 0 failed, 2 not run (build mismatch; 1 skipped, needs tablet) in 1.0 s.' $withSkip
+    $withFail = Format-FlowsSummary 'dino' @([pscustomobject]@{ Problem = 'p'; NotRun = $null }, $stop) 1.0
+    Assert-Equal 'Slice 752: a failed flow next to a mismatch still says build mismatch' 'dino: 0 passed, 1 failed, 1 not run (build mismatch) in 1.0 s.' $withFail
     $plain = Format-FlowsSummary 'dino' @($pass, [pscustomobject]@{ Problem = 'p'; NotRun = $null }) 1.0
     Assert-Equal 'Slice 752: results without BuildMismatch still say app crashed' 'dino: 1 passed, 1 failed, 0 not run (app crashed) in 1.0 s.' $plain
 }

@@ -265,7 +265,7 @@ function Format-FlowsSummary([string]$App, [object[]]$Results, [double]$Seconds)
     $skipped = $skipResults.Count   # Slice 533: each skip is labelled by its typed SkipReason (no voice, needs tablet), next to the real counts
     $skipLabel = Format-SkipReasons $skipResults
     $mismatch = @($Results | Where-Object { $_.PSObject.Properties['BuildMismatch'] }).Count -gt 0   # Slice 752: a refused build is not a crash
-    $why = if (@($Results | Where-Object { Test-RunnerStuck $_ }).Count -gt 0) { 'runner stuck' } elseif ($mismatch -and $skipped -eq 0) { 'build mismatch' } elseif ($skipped -gt 0 -and $skipped -eq $notRun -and $failed -eq 0) { "skipped, $skipLabel" } elseif ($skipped -gt 0) { "app crashed; $skipped skipped, $skipLabel" } else { 'app crashed' }
+    $why = if (@($Results | Where-Object { Test-RunnerStuck $_ }).Count -gt 0) { 'runner stuck' } elseif ($mismatch -and $skipped -gt 0) { "build mismatch; $skipped skipped, $skipLabel" } elseif ($mismatch) { 'build mismatch' } elseif ($skipped -gt 0 -and $skipped -eq $notRun -and $failed -eq 0) { "skipped, $skipLabel" } elseif ($skipped -gt 0) { "app crashed; $skipped skipped, $skipLabel" } else { 'app crashed' }
     return ('{0}: {1} passed, {2} failed, {3} not run ({4}) in {5:n1} s.' -f $App, $passed, $failed, $notRun, $why, $Seconds)
 }
 
