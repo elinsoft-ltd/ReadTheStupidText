@@ -319,7 +319,8 @@ public partial class StorePage
 		DrawBookProgress(row);
 		BookCancelWait.IsVisible = row.IsWaitingForStore;
 		BookOnShelf.IsVisible = plan.Main == BookMain.OnShelf;
-		BookWaiting.IsVisible = plan.Main == BookMain.Waiting;
+		BookWaiting.IsVisible = plan.Main is BookMain.Waiting or BookMain.Finishing;
+		BookWaiting.Text = plan.Main == BookMain.Finishing ? AppResources.DinoPlus_PurchaseFinishing : AppResources.Store_Waiting;
 		BookPricesFailed.IsVisible = plan.Main == BookMain.PricesFailed; // PricesLoading, ConnectToBuy and NotForSaleNow show the row's own strips (BookStrips)
 	}
 

@@ -33,6 +33,9 @@ public enum StoreRowState
 	/// <summary>Slice 346: a purchase waiting for approval.</summary>
 	Waiting,
 
+	/// <summary>Slice 754 part D: just bought, and the store has not listed it yet: a calm line on the book page, no button.</summary>
+	Finishing,
+
 	/// <summary>Slice 647 part C: a sold book whose price is still being asked for on the quiet retry schedule: a calm "checking prices" strip with a spinner, no button, no red note.</summary>
 	PricesLoading,
 }
@@ -150,10 +153,10 @@ public sealed partial class StoreRow(StoreItem item, bool onShelf) : INotifyProp
 
 	public string TryAgainLabel => AppResources.Store_TryAgain;
 
-	/// <summary>A sold book with nothing to press because its purchase waits for approval: one calm line at the end of the row.</summary>
-	public bool HasNote => _state == StoreRowState.Waiting;
+	/// <summary>A sold book with nothing to press because its purchase waits for approval (or is being finished, Slice 754 part D): one calm line on the book page.</summary>
+	public bool HasNote => _state is StoreRowState.Waiting or StoreRowState.Finishing;
 
-	public string NoteText => AppResources.Store_Waiting;
+	public string NoteText => _state == StoreRowState.Finishing ? AppResources.DinoPlus_PurchaseFinishing : AppResources.Store_Waiting;
 
 	/// <summary>Slice 358 (mock S3): the store did not answer, so a sold book has no price; the sand strip with the cloud glyph. A server error strip, when there is one, says it instead.</summary>
 	public bool HasSandNote => _state == StoreRowState.ConnectToBuy && !HasError;
@@ -330,10 +333,11 @@ public sealed partial class StoreRow(StoreItem item, bool onShelf) : INotifyProp
 			StoreAction.NotForSaleNow => StoreRowState.NotForSaleNow,
 			StoreAction.PricesLoading => StoreRowState.PricesLoading,
 			StoreAction.Waiting => StoreRowState.Waiting,
+			StoreAction.Finishing => StoreRowState.Finishing,
 			_ => StoreRowState.Get,
 		});
 #if DEBUG
-		if (_state is StoreRowState.ConnectToBuy or StoreRowState.NotForSaleNow or StoreRowState.PricesLoading)
+		if (_state is StoreRowState.ConnectToBuy or StoreRowState.NotForSaleNow or StoreRowState.PricesLoading or StoreRowState.Finishing)
 		{
 			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[StoreSale] row state={_state}");
 		}
@@ -528,6 +532,7 @@ public partial class StorePage : ContentView, ICornerTabView
 			ClearOnScreen();
 			_client.Sales.Purchases.Changed -= OnPurchasesChanged;
 			_client.Sales.ConfigChanged -= OnConfigChanged; // Slice 754 B3
+			_client.ReleaseArrivals(TakeArrivedBook); // Slice 754 part D
 		}
 	}
 
@@ -559,7 +564,7 @@ public partial class StorePage : ContentView, ICornerTabView
 	private StoreCardPlan PlanHere(StoreItem item, bool onShelf)
 	{
 		PurchaseSnapshot snapshot = _client.Sales.Purchases.Snapshot;
-		return BookAccess.Plan(SoldHere, item, onShelf, _client.Sales.Purchases.OwnedShown, snapshot.Pending, BookAccess.PriceOf(item, snapshot.Prices), _client.Sales.Purchases.Answer, lapsed: _client.Sales.IsLocked(item.Id));
+		return BookAccess.Plan(SoldHere, item, onShelf, _client.Sales.Purchases.OwnedShown, snapshot.Pending, BookAccess.PriceOf(item, snapshot.Prices), _client.Sales.Purchases.Answer, lapsed: _client.Sales.IsLocked(item.Id), finishing: _client.Sales.IsFinishing(item));
 	}
 
 	private bool IsIncludedHere(StoreItem item) => BookAccess.IsSold(SoldHere, item) && _client.Sales.SubscriptionActive;
@@ -660,8 +665,9 @@ public partial class StorePage : ContentView, ICornerTabView
 	private void ApplyPricesNotice()
 	{
 		PriceNotice notice = PriceNoticeNow();
-		bool failed = notice == PriceNotice.Failed;
+		bool failed = notice is PriceNotice.Failed or PriceNotice.PaymentsBlocked or PriceNotice.PaymentsNotAllowed; // Slice 754 part D: the same block, with the message of the store's answer
 		bool loading = notice == PriceNotice.Loading;
+		ShowNoticeText(notice);
 		foreach (StoreRow row in _allRows)
 		{
 			row.SetPageNoticeShown(failed);
@@ -825,9 +831,10 @@ public partial class StorePage : ContentView, ICornerTabView
 		}
 	}
 
-	// "Couldn't reach the store" only when the store was not reached; any other answer without the plan's price says the Plus page's own "Prices couldn't load". Both offer Try again and Cancel; Try again repeats the wait (the loop above).
+	// "Couldn't reach the store" only when the store was not reached; any other answer without the plan's price says the Plus page's own message for it (Slice 754 part D: payments blocked and purchases turned off have theirs).
+	// All offer Try again and Cancel; Try again repeats the wait (the loop above).
 	private Task<bool> AskPlanPriceAgainAsync(BookPurchases purchases) =>
-		AskTryAgainAsync(purchases.Answer == StoreAnswer.NotReached ? null : AppResources.DinoPlus_PricesFailed);
+		AskTryAgainAsync(purchases.Answer == StoreAnswer.NotReached ? null : PurchaseText.Of(DinoPlusPage.HoldOf(purchases.Answer, purchases.Finishing)));
 
 	private async void OnSubscriptionTermsTapped(object? sender, TappedEventArgs e)
 	{
@@ -898,6 +905,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		_client.Sales.Purchases.Changed += OnPurchasesChanged;
 		_client.Sales.ConfigChanged -= OnConfigChanged; // never twice
 		_client.Sales.ConfigChanged += OnConfigChanged; // Slice 754 B3
+		_client.TakeArrivals(TakeArrivedBook); // Slice 754 part D: a bought book the store lists late downloads on its own row
 		StoryLanguages.PickChanged -= OnStoryPickChanged; // never twice
 		StoryLanguages.PickChanged += OnStoryPickChanged;
 		CountShopStoryLanguage();
@@ -1558,6 +1566,10 @@ public partial class StorePage : ContentView, ICornerTabView
 		{
 			await GetAsync(row);
 		}
+		else if (await SayPaymentAnswerAsync(outcome))
+		{
+			await BuyAsync(row);
+		}
 	}
 
 	// Slice 754 B3: a Buy or Subscribe never waits for the settings (nothing user-facing awaits the remote config). While they are unknown the press goes on as if books are sold and they are fetched behind it;
@@ -2031,7 +2043,7 @@ public partial class StorePage : ContentView, ICornerTabView
 			return; // the replan found the book on the shelf after all
 		}
 
-		if (row.State is StoreRowState.Buy or StoreRowState.ConnectToBuy or StoreRowState.NotForSaleNow or StoreRowState.PricesLoading)
+		if (row.State is StoreRowState.Buy or StoreRowState.ConnectToBuy or StoreRowState.NotForSaleNow or StoreRowState.PricesLoading or StoreRowState.Finishing)
 		{
 			row.SetState(row.State, error); // review 647bcd 5: a row that says "Checking prices..." keeps that, never a Try again that can only fail the same way
 			return;

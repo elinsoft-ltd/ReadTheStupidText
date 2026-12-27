@@ -42,6 +42,8 @@ internal sealed class PreviewEndSheet : Grid
 	private VerticalStackLayout _content = null!; // set by NewCard, which the constructor runs first
 	private readonly List<Border> _faces = []; // the drawn faces of the big buttons: in two panes their sides are narrower so the Dino Plus line keeps the star beside its words on one line (D7, board DuoPreviewEnd)
 	private Border _grabber = null!;
+	private Grid _mainButton = null!; // set by NewCard
+	private Grid? _plusButton; // a member's sheet has none
 	private bool _popup;
 	private RoundRectangle _cardShape = null!;
 
@@ -144,6 +146,18 @@ internal sealed class PreviewEndSheet : Grid
 
 	public bool IsOpen => IsVisible;
 
+	/// <summary>Slice 754 part D: which buttons the plan allows now (<see cref="BookPagePlan.EndSheetMainButton"/>); the way back to the store always stays.</summary>
+	public void Offer(BookPagePlan plan)
+	{
+		_mainButton.IsVisible = plan.EndSheetMainButton;
+		if (_plusButton is not null)
+		{
+			_plusButton.IsVisible = plan.EndSheetPlusButton;
+		}
+
+		PreviewStore.Mark($"end sheet buttons main={plan.EndSheetMainButton} plus={_plusButton is { IsVisible: true }}"); // Debug-visible branch marker
+	}
+
 	public void Open()
 	{
 		Shape(); // the size may have changed while the sheet was hidden
@@ -160,10 +174,12 @@ internal sealed class PreviewEndSheet : Grid
 		_grabber = new Border { WidthRequest = 40, HeightRequest = 5, BackgroundColor = Grabber, StrokeThickness = 0, HorizontalOptions = LayoutOptions.Center, StrokeShape = new RoundRectangle { CornerRadius = 3 } };
 		content.Add(_grabber);
 		content.Add(NewHeader(info));
-		content.Add(NewBigButton(PreviewEndChoice.Buy, "PreviewEndBuy", info.Member ? AppResources.BookPage_GetForFree : BuyText(info.BuyPrice), Coral, CoralEdge, star: false));
+		_mainButton = NewBigButton(PreviewEndChoice.Buy, "PreviewEndBuy", info.Member ? AppResources.BookPage_GetForFree : BuyText(info.BuyPrice), Coral, CoralEdge, star: false);
+		content.Add(_mainButton);
 		if (!info.Member)
 		{
-			content.Add(NewBigButton(PreviewEndChoice.DinoPlus, "PreviewEndPlus", info.PlusLabel, Plus, PlusEdge, star: true));
+			_plusButton = NewBigButton(PreviewEndChoice.DinoPlus, "PreviewEndPlus", info.PlusLabel, Plus, PlusEdge, star: true);
+			content.Add(_plusButton);
 		}
 
 		content.Add(NewBackLink());

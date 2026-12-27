@@ -86,7 +86,8 @@
                     </Label.Triggers>
                 </Label>
                 <!-- Slice 398 (mock SB6): a locked book's two full-width pills, 32 high: Subscribe again (opens the Store tab) and Buy · price (the store sheet). Parents' shelf only. -->
-                <VerticalStackLayout IsVisible="{Binding IsLapsed}" Spacing="5">
+                <Label AutomationId="LapsedFinishing" IsVisible="{Binding IsFinishing}" Text="{Binding FinishingLabel}" FontSize="12.5" LineHeight="1.4" TextColor="{StaticResource Body}" HorizontalTextAlignment="Center" />
+                <VerticalStackLayout IsVisible="{Binding ShowPills}" Spacing="5">
                     <Button AutomationId="LapsedSubscribe" Text="{Binding SubscribeAgainLabel}" HeightRequest="32" CornerRadius="16" Padding="8,0" FontSize="12.5" FontAttributes="Bold" HorizontalOptions="Fill"
                             BackgroundColor="{StaticResource Brand}" TextColor="White" Clicked="OnLapsedSubscribeClicked" />
                     <Button AutomationId="LapsedBuy" Text="{Binding BuyThisLabel}" HeightRequest="32" CornerRadius="16" Padding="8,0" FontSize="12.5" FontAttributes="Bold" HorizontalOptions="Fill"

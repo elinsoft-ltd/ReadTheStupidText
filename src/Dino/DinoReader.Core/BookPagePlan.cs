@@ -60,8 +60,11 @@ public enum BookMain
     /// <summary>Slice 647: the price is still being asked for: the sand "Checking prices..." strip with a spinner (the row's own strip), no button.</summary>
     PricesLoading,
 
-    /// <summary>Slice 647: no paid book has a price and the retries are over: the page's own message with Try again (the red note of the single book is replaced by it).</summary>
+    /// <summary>Slice 647: no paid book has a price and the retries are over: the page's own message with Try again (the red note of the single book is replaced by it). Slice 754 part D: which message is <see cref="BookPageInput.Notice"/>'s.</summary>
     PricesFailed,
+
+    /// <summary>Slice 754 part D: just bought (or a plan that includes it was) and not listed by the store yet: one calm line in place of every buy button.</summary>
+    Finishing,
 }
 
 /// <summary>What the plan needs to know about one book: the card plan (<see cref="BookAccess.Plan"/>) and the row's live state (a download running, a failed download).</summary>
@@ -95,6 +98,12 @@ public enum BookTap
 /// <summary>Slice 648 C2: what the book page's buttons show. <see cref="PlusMonthlyPrice"/> is the store's own monthly string, or null (the Dino Plus button then reads without a price).</summary>
 public sealed record BookPagePlan(BookMain Main, string? BuyPrice, bool IncludedLine, bool DinoPlusButton, string? PlusMonthlyPrice, bool PreviewButton = false)
 {
+    /// <summary>Slice 754 part D: the free preview's end sheet shows its main button (Buy, or a member's Get for free). Never a Buy where no payment can be taken or while the purchase is being finished.</summary>
+    public bool EndSheetMainButton { get; init; }
+
+    /// <summary>Slice 754 part D: the end sheet's Dino Plus button: never for a member, and only where <see cref="EndSheetMainButton"/> would be a Buy.</summary>
+    public bool EndSheetPlusButton { get; init; }
+
     /// <summary>The paid, not-subscribed book that can still be bought: the cases the Dino Plus button is offered in.</summary>
     private static bool Purchasable(BookMain main) => main is BookMain.Buy or BookMain.ConnectToBuy or BookMain.NotForSaleNow or BookMain.PricesLoading or BookMain.PricesFailed;
 
@@ -111,14 +120,22 @@ public sealed record BookPagePlan(BookMain Main, string? BuyPrice, bool Included
     {
         BookMain main = MainOf(input);
         bool included = main == BookMain.GetForFree;
-        bool plus = !input.Free && !input.Member && Purchasable(main);
+        bool offered = !input.Free && !input.Member && Purchasable(main);
+        bool plus = offered && !NoPayments(input.Notice); // Slice 754 part D: where no payment can be taken, a plan can't be bought either
         string? monthly = input.Prices == BookPagePrices.Loaded && BookAccess.HasPrice(input.MonthlyPrice) ? input.MonthlyPrice : null;
-        bool preview = (plus || included) && input.PreviewListed && input.PreviewReachable; // Slice 648 E3 (rule 7): the Dino Plus button's case, a listed preview, and a way to get it (the network, or the copy already kept); Slice 693 B1: a member's "Get for free" case too
-        return new BookPagePlan(main, main == BookMain.Buy ? input.Card.Price : null, included, plus, plus ? monthly : null, preview);
+        bool preview = (offered || included) && input.PreviewListed && input.PreviewReachable; // Slice 648 E3 (rule 7): the Dino Plus button's case, a listed preview, and a way to get it (the network, or the copy already kept); Slice 693 B1: a member's "Get for free" case too
+        bool sells = !NoPayments(input.Notice) && main != BookMain.Finishing;
+        return new BookPagePlan(main, main == BookMain.Buy ? input.Card.Price : null, included, plus, plus ? monthly : null, preview)
+        {
+            EndSheetMainButton = included || sells,
+            EndSheetPlusButton = !included && sells,
+        };
     }
 
     // A book the store answered without a price: when the whole page has no price the page's message with Try again replaces the single red note; one unpriced book among priced ones keeps its own note.
-    private static BookMain NotForSale(BookPageInput input) => input.Notice == PriceNotice.Failed ? BookMain.PricesFailed : BookMain.NotForSaleNow;
+    private static BookMain NotForSale(BookPageInput input) => input.Notice == PriceNotice.Failed || NoPayments(input.Notice) ? BookMain.PricesFailed : BookMain.NotForSaleNow;
+
+    private static bool NoPayments(PriceNotice notice) => notice is PriceNotice.PaymentsBlocked or PriceNotice.PaymentsNotAllowed;
 
     private static BookMain MainOf(BookPageInput input)
     {
@@ -140,6 +157,7 @@ public sealed record BookPagePlan(BookMain Main, string? BuyPrice, bool Included
             StoreAction.NotForSaleNow => NotForSale(input),
             StoreAction.PricesLoading => BookMain.PricesLoading,
             StoreAction.Waiting => BookMain.Waiting,
+            StoreAction.Finishing => BookMain.Finishing,
             _ => input.Member && !input.Free && !input.BoughtOrOwned ? BookMain.GetForFree : BookMain.Get,
         };
     }
