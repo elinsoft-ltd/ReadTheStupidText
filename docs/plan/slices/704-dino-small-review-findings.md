@@ -28,14 +28,16 @@
 **Waits for:** none
 *2026-12-25: nothing holds part A. Slice 702 part A, which edited `ReorderPan.cs` and `ShelfReorderView.cs`, merged as #2390 on 2026-12-22. The note was moved off the line above because the picker could not read it and left 704a out.*
 
-- [ ] **A1.** Grown-up lock (Slice 691):
+- [x] **A1.** Grown-up lock (Slice 691) (built 2026-12-27, tests in `LockClockAreaTests`):
   - `LockClock.cs:254` a second finger or button overwrites the remembered time (reviews/s691-high.md #4)
   - `GrownUpMode.cs:104` `_previewOnTop` is cleared only through `ForgetPreviewPage`; Enter, Leave and Lock do not reset it (reviews/s691-high.md #5)
   - `GrownUpTouch.cs:47` the text-change mapper counts every `Text` mapping, not only typing (reviews/s691-high.md #6)
   - `SceneDelegate.cs:92` the iOS touch watcher fails on the first finger lifted and is attached once, at WillConnect (reviews/s691-high.md #7)
   - `GrownUpTouch.cs:28` `Log` builds its string in Release before the `#if DEBUG` drops it (reviews/s691-high.md #8)
   - `GrownUpMode.cs:107` a reading page shown before the old preview leaves would keep the Store's time on a story (reviews/s691-medium-2.md #1)
+    - *Closed, not fixed (2026-12-27):* `GrownUpMode.cs:106` cannot tell the preview's own reading page from a story page, and the one place that can (the page itself) is `Store/StorePage.Preview.cs:115`, outside part A's Touches. The order the finding fears cannot happen: a story opens only from the shelf, which is under the preview page, and the preview raises `PreviewLeft` when it leaves (`ReadingPage.xaml.cs:749`). Dropping the skip would send every preview exit through None and lose the Store's time (`LockClock.cs:239`).
   - `LockClock.cs:232` coming back to the Store from UpdatePage or CloseQuestion keeps at most 30 s until the next touch (reviews/s691-medium-2.md #2)
+    - *Closed, not fixed (2026-12-27):* `LockClock.SetArea` only gets a `LockArea`, and a story, the update page and the close question all map to None (`LockTapRules.AreaOf`), so the clock cannot tell a story from a modal screen. Telling them apart needs a new area value in `UiScreen.ForLock` and the gate's rules. The cost is at most 30 s until the next touch, which gives the Store's full time again (`LockClock.Touch`).
   - `LockClock.cs:256` a finger-up that never arrives leaves `_fingerDown` set; worst outcome an early lock (reviews/s691-medium-2.md #3)
   - `LockClock.cs:229` `SetArea` clears the remembered touch even when the area is unchanged (reviews/s691-medium-2.md #4)
   - `DinoKeyboard.cs:82` `PointerCaptureLost` in the middle of a hold counts as an Up (reviews/s691-medium-2.md #5)

@@ -513,4 +513,145 @@ public class LockClockAreaTests
             Assert.True(LockTapRules.TouchCounts(screen, false), screen);
         }
     }
+
+    // Slice 704 part A1: review findings of Slice 691.
+    [Fact]
+    public void A_second_finger_down_keeps_what_the_first_one_remembered()
+    {
+        var ms = new Ms();
+        LockClock clock = Unlocked(LockArea.GrownUp, ms);
+        Wait(clock, 20);
+        clock.Touch(LockTouchPhase.Down); // finger A on a cover, 10 seconds were left
+        ms.Now += 100;
+        clock.Touch(LockTouchPhase.Down); // finger B anywhere: the time was put back to 30 by A
+        ms.Now += 50;
+
+        clock.UndoTouch();
+
+        Assert.Equal(10, clock.SecondsLeft);
+    }
+
+    [Fact]
+    public void A_down_long_after_the_last_touch_remembers_anew()
+    {
+        var ms = new Ms();
+        LockClock clock = Unlocked(LockArea.GrownUp, ms);
+        Wait(clock, 20);
+        clock.Touch(LockTouchPhase.Down);
+        clock.Touch(LockTouchPhase.Up);
+        ms.Now += LockClock.TouchUndoGraceMilliseconds + 1;
+        Wait(clock, 5); // 25 left of 30
+        clock.Touch(LockTouchPhase.Down);
+        clock.Touch(LockTouchPhase.Up);
+        ms.Now += 50;
+
+        clock.UndoTouch();
+
+        Assert.Equal(25, clock.SecondsLeft);
+    }
+
+    [Fact]
+    public void A_finger_up_that_never_arrives_is_forgotten_after_ten_seconds()
+    {
+        var ms = new Ms();
+        LockClock clock = Unlocked(LockArea.GrownUp, ms);
+        Wait(clock, 20);
+        clock.Touch(LockTouchPhase.Down); // the Up is lost
+        ms.Now += LockClock.StaleFingerMilliseconds + 1;
+
+        clock.UndoTouch(); // a press with no touch near it: nothing to put back
+
+        Assert.Equal(30, clock.SecondsLeft);
+    }
+
+    [Fact]
+    public void A_new_down_after_a_lost_up_remembers_the_time_it_finds()
+    {
+        var ms = new Ms();
+        LockClock clock = Unlocked(LockArea.GrownUp, ms);
+        Wait(clock, 20);
+        clock.Touch(LockTouchPhase.Down); // the Up is lost
+        ms.Now += LockClock.StaleFingerMilliseconds + 1;
+        Wait(clock, 12); // 18 left
+        clock.Touch(LockTouchPhase.Down);
+        ms.Now += 50;
+
+        clock.UndoTouch();
+
+        Assert.Equal(18, clock.SecondsLeft);
+    }
+
+    [Fact]
+    public void Reporting_the_same_area_again_keeps_the_open_touch()
+    {
+        var ms = new Ms();
+        LockClock clock = Unlocked(LockArea.GrownUp, ms);
+        Wait(clock, 20);
+        clock.Touch(LockTouchPhase.Down);
+        clock.SetArea(LockArea.GrownUp); // a page appearing reports the area it is in already
+        ms.Now += 50;
+
+        clock.UndoTouch();
+
+        Assert.Equal(10, clock.SecondsLeft);
+    }
+
+    [Fact]
+    public void Reporting_the_same_area_again_keeps_a_finger_that_is_still_down()
+    {
+        var ms = new Ms();
+        LockClock clock = Unlocked(LockArea.GrownUp, ms);
+        Wait(clock, 20);
+        clock.Touch(LockTouchPhase.Down);
+        clock.SetArea(LockArea.GrownUp);
+        ms.Now += 4000; // a long still hold
+        clock.UndoTouch();
+
+        Assert.Equal(10, clock.SecondsLeft);
+    }
+
+    [Fact]
+    public void The_grown_up_modes_flag_for_a_preview_is_reset_on_enter_and_leave()
+    {
+        string source = SourceText.Read("src/Dino/DinoReader.App/GrownUpMode.cs");
+
+        Assert.Contains("_previewOnTop = false", SourceText.BodyOf(source, "Enter"));
+        Assert.Contains("_previewOnTop = false", SourceText.BodyOf(source, "Leave"));
+    }
+
+    [Fact]
+    public void Typing_counts_only_in_a_focused_field_and_the_log_is_debug_only()
+    {
+        string source = SourceText.Read("src/Dino/DinoReader.App/GrownUpTouch.cs");
+
+        Assert.Contains("IsFocused: true", SourceText.BodyOf(source, "TypedIn"));
+        Assert.Contains("TypedIn(", SourceText.BodyOf(source, "RegisterTyping"));
+        Assert.Contains("[System.Diagnostics.Conditional(\"DEBUG\")]\n\tprivate static void Log", source.Replace("\r\n", "\n"));
+    }
+
+    [Fact]
+    public void The_ios_watcher_fails_only_when_no_finger_remains_and_attaches_once_per_window()
+    {
+        string source = SourceText.Read("src/Dino/DinoReader.App/Platforms/iOS/SceneDelegate.cs");
+
+        string finish = SourceText.BodyOf(source, "FinishWhenNoFingerRemains");
+        Assert.Contains("AllTouches", finish);
+        Assert.Contains("UIGestureRecognizerState.Failed", finish);
+        Assert.DoesNotContain("Failed", SourceText.BodyOf(source, "TouchesEnded"));
+        string watch = SourceText.BodyOf(source, "WatchTouches");
+        Assert.Contains("_watchedWindow", watch);
+        Assert.Contains("no window", watch);
+        Assert.Contains("WatchTouches(", SourceText.BodyOf(source, "ObserveSceneStates"));
+    }
+
+    [Fact]
+    public void A_lost_pointer_capture_is_an_up_only_when_the_pointer_left_the_screen()
+    {
+        string hook = SourceText.BodyOf(SourceText.Read("src/Dino/DinoReader.App/Platforms/Windows/DinoKeyboard.cs"), "HookPointer");
+        int lost = hook.IndexOf("PointerCaptureLostEvent", StringComparison.Ordinal);
+
+        Assert.True(lost > 0);
+        Assert.Contains("IsInContact", hook[lost..]);
+        Assert.DoesNotContain("PointerCaptureLostEvent, up", hook);
+    }
 }
