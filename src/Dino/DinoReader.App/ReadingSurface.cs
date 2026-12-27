@@ -665,7 +665,7 @@ public sealed class OpenBookWords : Grid
 		_wordSize = on ? StoreLayout.DuoPreviewWords : FoldLayout.OpenBookWordsSize;
 		_panel.StrokeShape = new RoundRectangle { CornerRadius = 0 };
 		_panel.Padding = default;
-		_panel.Margin = default;
+		_panel.Margin = on ? new Thickness(StoreLayout.DuoPreviewPadX, 0) : default; // the right screen's 22 sides, as the title and the switch
 		_panel.BackgroundColor = Colors.Transparent; // C4: the words have no card behind them
 		_scroll.Padding = on ? default : new Thickness(FoldLayout.OpenBookPageInset, 0);
 		_label.FontSize = _wordSize;

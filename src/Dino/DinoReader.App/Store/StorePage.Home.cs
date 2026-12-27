@@ -49,12 +49,14 @@ public partial class StorePage
 		_tourFreeRow = null;
 		ReleaseHomeCards();
 		HomeRows.Children.Clear();
+		PlaceHomePanes(false); // the themes and the All books button go back to the one column first, so clearing the right screen never drops them
 		HomeRowsLeft.Children.Clear();
 		HomeRowsRight.Children.Clear();
-		PlaceHomePanes(_sizes.IsTwoPane);
+		HomeRows.IsVisible = !_sizes.IsTwoPane;
 		if (_sizes.IsTwoPane)
 		{
 			FillHomeDuo(plan);
+			PlaceHomePanes(true); // after the rows: the themes and the button stand under them
 		}
 		else if (plan.ShowFree)
 		{
