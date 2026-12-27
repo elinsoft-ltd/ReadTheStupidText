@@ -65,5 +65,17 @@ public class DownloadCancelUsageTests
         Assert.DoesNotContain("IsDownloading", tapLine);
     }
 
+    // Review 1 finding 1: a queue job with no ride of its own (an earlier launch's) still frees the row the grown-up cancelled, and the run is stopped before the row's own state changes.
+    [Fact]
+    public void A_cancel_frees_the_row_even_when_the_queue_job_has_no_ride()
+    {
+        string app = Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App");
+        string arrivals = File.ReadAllText(Path.Combine(app, "BackgroundBooks.Arrivals.cs"));
+        string page = File.ReadAllText(Path.Combine(app, "Store", "StorePage.BookPage.cs"));
+
+        Assert.Matches(@"else if \(store\.WasCancelledByUser\(job\.BookId\)\)\s*\{\s*EndRide\(job\.BookId, null, DownloadOutcome\.Cancelled\)", arrivals);
+        Assert.True(page.IndexOf("_client.CancelRun(", StringComparison.Ordinal) < page.IndexOf("row.CancelDownload();", StringComparison.Ordinal));
+    }
+
     private static int Count(string text, string needle) => text.Split(needle).Length - 1;
 }

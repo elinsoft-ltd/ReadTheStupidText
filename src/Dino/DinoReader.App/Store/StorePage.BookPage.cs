@@ -52,8 +52,8 @@ public partial class StorePage
 		}
 
 		_usage.RecordDownloadCancelTapped(row.Item.Id, row.Item.Language, _client.CancelStageOf(row.Item.Id, row.IsWaitingForStore));
+		_client.CancelRun(row.Item.Id); // first: the run's end must find the "cancelled by the user" note
 		row.CancelDownload();
-		_client.CancelRun(row.Item.Id);
 	}
 
 	private async Task BookMainTappedAsync(StoreRow? row)

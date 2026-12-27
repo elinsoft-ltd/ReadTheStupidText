@@ -155,6 +155,10 @@ public sealed partial class BackgroundBooks
 			{
 				EndRide(job.BookId, atStart, DownloadOutcome.Cancelled);
 			}
+			else if (store.WasCancelledByUser(job.BookId))
+			{
+				EndRide(job.BookId, null, DownloadOutcome.Cancelled); // Slice 739 D1: a job that started before the page's ride (an earlier launch's queue) ends the ride the grown-up cancelled; never one made after a new Get (that clears the note)
+			}
 
 			return;
 		}
