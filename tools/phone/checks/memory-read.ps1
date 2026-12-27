@@ -9,8 +9,9 @@
   skip-first-run brings those books only on an app that never chose a language, so the check imports them itself (`import-test-book`); one already on the shelf is left as it is, never copied a second time.
   The hooks get each book's package id, not its file name: they look a book up by id or by its title, and "tortoise-and-hare" is not in the title "The Tortoise and the Hare" (the S21 run of 2026-12-24 failed on it).
   The live store sells two of the four, so on an app with no subscription they are locked and do not open (S21 run 3 of 2026-12-24). `pack-repair mode=no-listing` hides the listing, so nothing counts as sold
-  and all four open. The app keeps that in memory only and forgets it at its next launch: no purchase or subscription record is written, and nothing has to be put back, also when the check fails.
-  It also keeps the fixture packs in place: with the listing known, opening a book downloads the real pack over the fixture one while the book starts.
+  and all four open. The app keeps that in memory only and forgets it at its next launch: the hook itself writes no purchase or subscription record, and nothing has to be put back, also when the check fails. (The import before it does record the four books as any download does.)
+  Hiding the listing does not keep the fixture packs in place: it only stops the open-book trigger that, with the listing known, downloads the real pack over the fixture one. A background pack run can still replace a fixture pack.
+  skip-first-run does not change a language the app already stored, so the check sets it to the packs' language (fa) with the `set-language` hook.
   Each book is read from page 1 at 2x for -ReadSeconds (or to its end when that comes first), not whole: a whole one takes about 102 s (book-end), and ten of those do not fit the 10-minute budget.
   Only the first book has the fixture audio pack at the start; the others get theirs just before their first read, so all of them play clips.
   Every reading is printed in full as it is taken, so a run that fails midway keeps the numbers it had.
@@ -69,10 +70,19 @@ function Read-AppMemory([string]$When) {
     return $row
 }
 
+# skip-first-run does not change a language the app already stored, so a phone last left in English would read every book silently: set the packs' language with the Debug set-language hook
+# (Dino's starts no voice pack and ignores voice=). The error names the stored language when the hook is refused or does not answer.
+function Set-PackLanguage([int]$AppPid) {
+    $sent = Send-DevHook $Phone $App 'set-language' @{ lang = $packLanguage }
+    $answer = Wait-LogMatch $Phone $package $AppPid 'HOOK set-language (ok|failed)' $setupAnswerSeconds $sent "waiting for set-language $packLanguage"
+    if (-not $answer -or $answer.Line -notmatch 'HOOK set-language ok') { throw "The app's stored language could not be set to '$packLanguage' (the packs' language; a stored other language plays every book silently): $(if ($answer) { $answer.Line.Trim() } else { "no answer in $setupAnswerSeconds s" })" }
+}
+
 # Launches the app fresh, past its first run, in the packs' language; returns its process id.
 function Start-DinoPastFirstRun {
     $started = Start-DevAppWithHook $Phone $package 'skip-first-run' $packLanguage
     if (-not (Wait-LogMatch $Phone $package $started 'HOOK skip-first-run ok' $setupAnswerSeconds 0 'waiting for the app to skip first run')) { throw "The skip-first-run hook did not report ok within $setupAnswerSeconds s." }
+    Set-PackLanguage $started
     return $started
 }
 

@@ -38,6 +38,38 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part U) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
+- [owner] **You:** merge agent-progress-board PR #326 (this deploys the progress board) | open https://github.com/ashkansirous/agent-progress-board/pull/326, press "Ready for review", then "Merge pull request"
+
+### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part H) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
+- [session] Windows VM `dino-store`: the opened-book check in the All books rounds, the polling after a one-off UI Automation error and the grid message in a real failure; waits for the shop-books repair in part R, S1.
+- [session] Windows VM `dino-force-end`: the clean-up after a failed step.
+- [phone] S21 `memory-read` on a phone whose stored language is English.
+- [session] A Store install of a newer package, to see whether the next start sends a false `unclean_exit`.
+
+### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part E) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
+- [phone] Android open book (tablet or unfolded): a sideways swipe on the right-page words turns exactly one page; a curved swipe that starts upward and ends sideways turns one page on the card; two fingers on the card or the picture turn none; a thumb resting elsewhere does not stop a one-finger card swipe.
+- [cloud] iOS card swipes: the log line `text-card swipe holds the scroll`, one page per swipe, a flick of the length that turns the picture (if the picture turns on a flick shorter than 100 pt, the card needs a shorter length), a vertical drag still scrolls, a thumb elsewhere does not stop the swipe, and the open book's words turn the page. Also the fade at the very end of a long page.
+- [session] Windows head: built, not run; the card swipe, the open book's words and the fade at the very end of a long page.
+
+### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part F) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
+- [session] `FrozenReader.IsHeldByAnotherProcess`: the Windows HResult values 32 and 33 (and macOS 35) were not exercised by a run on their own.
+- [session] `tools/dino/picture-lessons/run.ps1` was not run on the PC.
+- [session] Nobody has listened to the 4 new Korean clips (not an owner step: the owner reviews only Farsi and English).
+
+### Slice 596: Dino: onboarding with a bundled Three Little Pigs page, no waiting, and books that download in the background ([slice](slices/596-dino-onboarding-bundled-page-and-background-downloads.md))
+- [phone] Android, throttled link: the S21 judged the link slow and the book then landed in standard. Still open: the first book switches to low quality after 3 seconds and is replaced by standard at the end, with only the thin bar showing.
+- [phone] Android shelf: the clock was seen at about 10% and 60%. Still open: a comparison with SD1 with real cover art under the dark layer; 0, 25, 50, 75 and 100%; the failed cover with its banner and the updating bar against SD2-SD4; one of them in Farsi (the clock does not mirror).
+- [phone] Android: a book open while the update is staged is swapped after it is closed; no flow covers it yet.
+- [phone] Android tablet emulator on Wi-Fi: the pop-up showed once. Still open: the comparison with SD5, the other button (OK), what each button does to later downloads, book 1 switching to low on the slow link, and the normal link plan (book 1 in standard, the rest in high).
+- [cloud] iPhone simulator: the failed cover, the updating bar, the swap, and a comparison of the shelf with the mocks SD1-SD4.
+- [cloud] iPad simulator: the normal and slow plans, the pop-up and each of its buttons.
+- [session] Windows VM (it has no network, so none of this has run): a normal link gets book 1 in standard and the rest in high; a throttled link shows the pop-up once, each button works, and the dark cover draws as a clock.
+- [session] The Worker that accepts `shelf_arrived`, `download_plan`, `first_download`, `quality_upgrade` and the new screen and controls is live before any app release with this slice, or those counts are dropped (the merge 9e2d75486 is marked `[skip ci]`, so it did not build the Worker).
+
+### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part D) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
+- [phone] A no after a yes whose leave fails offline, then an online start: no second leave, no new token, and no topic message arrives.
+
 ### Slice 757: Dino: the paired (Duo) setup and tour match the boards ([slice](slices/757-dino-duo-setup-and-tour-match-the-boards.md))
 - [session] iOS: item 1 while turning between paired and unpaired.
 - [session] Windows: not run on a device.

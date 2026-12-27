@@ -107,11 +107,25 @@ public sealed class LogUserTextTests : IDisposable
 
         string[] unscrubbed = [.. Directory.EnumerateFiles(Path.Combine(RepoRoot(), "src"), "*.cs", SearchOption.AllDirectories)
             .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
-            .Where(path => File.ReadAllText(path).Contains("RollingFileSystemLog.ToCurrent()", StringComparison.Ordinal))
+            .Where(path => File.ReadLines(path).Any(IsUnscrubbedWriterLine))
             .Select(path => Path.GetFileName(path))
             .Order(StringComparer.Ordinal)];
 
-        Assert.Equal(["AndroidSystemLog.cs", "IosSystemLog.cs"], unscrubbed);
+        // The two phone system logs build the file writer on purpose; CrashLog.cs defines it and ToCurrent().
+        Assert.Equal(["AndroidSystemLog.cs", "CrashLog.cs", "IosSystemLog.cs"], unscrubbed);
+    }
+
+    // A code line (not a comment) that makes an unscrubbed rolling-log writer: ToCurrent(), a direct new RollingFileSystemLog( or the raw CrashLog.Writer.
+    private static bool IsUnscrubbedWriterLine(string line)
+    {
+        if (line.TrimStart().StartsWith("//", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        return line.Contains("RollingFileSystemLog.ToCurrent()", StringComparison.Ordinal)
+            || line.Contains("new RollingFileSystemLog(", StringComparison.Ordinal)
+            || line.Contains("CrashLog.Writer", StringComparison.Ordinal);
     }
 
     private static string RepoRoot()

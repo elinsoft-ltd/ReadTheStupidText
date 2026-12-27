@@ -4,7 +4,7 @@ namespace Sirous.Reading.Mobile.Shared.Crashes;
 
 /// <summary>
 /// Writes the rolling log's trace lines (Slice 243 item 5, built in Slice 249): the screen shown or left, Back, reading events, lifecycle, memory warnings, the synthesis queue.
-/// Both apps and both phone platforms go through here with the words of <see cref="TraceLines"/>. The lines go to the platform's system log (logcat / unified log, so a device
+/// Both apps, both phone platforms and the Windows head (which writes only the scrubbed rolling file) go through here with the words of <see cref="TraceLines"/>. The lines go to the platform's system log (logcat / unified log, so a device
 /// check can read them) and, while crash reporting is allowed, to the rolling file whose tail goes out with a report. Never throws, and never takes text: callers pass kinds only.
 /// </summary>
 public static class AppTrace

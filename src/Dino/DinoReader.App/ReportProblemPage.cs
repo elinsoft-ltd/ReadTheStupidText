@@ -11,7 +11,7 @@ namespace DinoReader;
 /// <summary>
 /// "Report a problem" in the grown-ups' corner (Slice 249): says in plain words what is sent (the app's recent technical log, no names, titles or typed text), and has one
 /// Send button. Sending is a wait with Cancel (the shared overlay after 500 ms). On success the page shows a code to quote when writing to us, with a Copy button; on failure it says
-/// so, keeps the report for the crash queue's retry and offers Try again with the same code. Android and iOS; the row is not shown on Windows (crash reporting is off there).
+/// so, keeps the report for the crash queue's retry and offers Try again with the same code. Android and iOS; the row is not shown on Windows (it sends crash reports but has no Report a problem page).
 /// </summary>
 public sealed class ReportProblemPage : SettingsSubPage
 {

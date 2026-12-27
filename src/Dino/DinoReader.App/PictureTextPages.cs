@@ -38,10 +38,9 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 	private const int MeasureRetries = 5;
 	private const int MeasureRetryMs = 60;
 	private static readonly Thickness UprightPanelPadding = new(14, 10);
-	// The fade is as tall as the label's top margin, so it never covers the first visible line (that line sits one margin below the top of the viewport).
-	private const double FadeHeight = 10;
+	// The fade is solid over the label's whole top margin, where the end of the line above lies, and then clears over this tail, which falls in the blank above the first visible line's letters (Slice 750 E1).
+	private const double FadeSoftEnd = 4;
 	private const float FadeAlpha = 0.95f;
-	private const float FadeSolidUntil = 0.6f;
 	private const double SidewaysGap = LandscapeLayout.SidewaysGap;
 	private const double UprightPictureTop = 6;
 	private const double UprightPictureSide = 14;
@@ -951,6 +950,7 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 	private View FreeCardContent(Border panel, Thickness padding)
 	{
 		panel.Padding = padding;
+		// The padding is the Border's here, outside the scroll, so the scroll's own top space is 0 and the fit takes the padding off the card's height (FitFreeCard). The upright card (PanelContent) puts it on the label, so there it is padding.Top.
 		_scrollPad = 0;
 		var scroll = new ScrollView { Content = _label, VerticalOptions = LayoutOptions.Start };
 		_scroll = scroll;
@@ -973,7 +973,7 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 #if DEBUG
 		NotePitch(pitch, known > 0);
 #endif
-		double height = PictureTextBook.WholeLinesHeight(panel.Height - verticalPadding, _lines, pitch, 0);
+		double height = PictureTextBook.WholeLinesHeightInPaddedCard(panel.Height, verticalPadding, _lines, pitch);
 		double current = scroll.MaximumHeightRequest;
 		if (Math.Abs(current - height) >= 0.5)
 		{
@@ -1003,7 +1003,8 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 	private View PanelContent(Thickness padding)
 	{
 		_label!.Margin = padding;
-		_scrollPad = padding.Top;
+		// The padding is on the label inside the scroll, so the scroll shows padding.Top above the first line and every offset counts it. The sideways and stacked cards (FreeCardContent) keep it on the Border and use 0.
+		_scrollPad = PictureTextBook.ScrollPadWhenOnLabel(padding.Top);
 		var scroll = new ScrollView { Content = _label, VerticalOptions = LayoutOptions.End };
 		_scroll = scroll;
 		_settle = new CaptionSettle();
@@ -1023,16 +1024,20 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 		fade.IsVisible = scroll.ScrollY > 1;
 	}
 
-	private BoxView TopFade() => new()
+	private BoxView TopFade()
 	{
-		HeightRequest = FadeHeight,
-		VerticalOptions = LayoutOptions.Start,
-		IsVisible = false,
-		InputTransparent = true,
-		Background = new LinearGradientBrush(
-			[new GradientStop(_theme.TextCard.WithAlpha(FadeAlpha), 0f), new GradientStop(_theme.TextCard.WithAlpha(FadeAlpha), FadeSolidUntil), new GradientStop(_theme.TextCard.WithAlpha(0f), 1f)],
-			new Point(0, 0), new Point(0, 1)),
-	};
+		(double height, float solidShare) = PictureTextBook.TopFadeShape(UprightPanelPadding.Top, FadeSoftEnd);
+		return new BoxView
+		{
+			HeightRequest = height,
+			VerticalOptions = LayoutOptions.Start,
+			IsVisible = false,
+			InputTransparent = true,
+			Background = new LinearGradientBrush(
+				[new GradientStop(_theme.TextCard.WithAlpha(FadeAlpha), 0f), new GradientStop(_theme.TextCard.WithAlpha(FadeAlpha), solidShare), new GradientStop(_theme.TextCard.WithAlpha(0f), 1f)],
+				new Point(0, 0), new Point(0, 1)),
+		};
+	}
 
 	private SwipeGestureRecognizer PanelSwipe(SwipeDirection direction)
 	{
