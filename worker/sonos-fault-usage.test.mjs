@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { SonosAction } from "./sonos-soap.ts";
 import { LinkStep, faultEvent, linkStepEvent, recordLinkStep, recordSonosFault } from "./sonos-fault-usage.ts";
 
 const REQUEST = new Request("https://dino.test/sonos", { method: "POST" });
@@ -48,6 +49,18 @@ test("a fault is one sonos_fault row: code, a colon, the SOAP method", () => {
 
 test("a method that is not plain letters is counted as unparsed, never copied", () => {
   for (const bad of [null, "get Metadata", "x".repeat(41), "<script>", "Sonos_HOME_ONE_abc123"]) assert.equal(faultEvent("Server.ServiceUnknownError", bad, NOW).detail, "Server.ServiceUnknownError:unparsed");
+});
+
+test("a real SMAPI action this service does not answer is named, other names stay unparsed", () => {
+  assert.equal(faultEvent("Server.ServiceUnknownError", "getUserInfo", NOW).detail, "Server.ServiceUnknownError:getUserInfo");
+  for (const bad of ["GetUserInfo", "getuserinfo", "getUserInfo2", ""]) assert.equal(faultEvent("Server.ServiceUnknownError", bad, NOW).detail, "Server.ServiceUnknownError:unparsed");
+});
+
+test("every answered action is in the list and the list holds the 29 WSDL actions", () => {
+  for (const name of Object.values(SonosAction)) assert.equal(faultEvent("X", name, NOW).detail, `X:${name}`);
+  const wsdl = "getSessionId getMetadata getExtendedMetadata getExtendedMetadataText getUserInfo rateItem search getMediaMetadata getMediaURI createItem deleteItem getScrollIndices getLastUpdate reportStatus setPlayedSeconds reportPlaySeconds reportPlayStatus reportAccountAction getAppLink getDeviceLinkCode getDeviceAuthToken refreshAuthToken getContentKey createContainer addToContainer renameContainer deleteContainer removeFromContainer reorderContainer".split(" ");
+  assert.equal(wsdl.length, 29);
+  for (const name of wsdl) assert.equal(faultEvent("X", name, NOW).detail, `X:${name}`);
 });
 
 test("recording writes one data point, hands the work to defer, and returns true", async () => {

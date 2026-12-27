@@ -204,16 +204,21 @@ public static class BookPageRows
     /// <summary>The most books "If you like this one" shows.</summary>
     public const int MostLikeThis = 6;
 
-    /// <summary>"From the same author": the other books that share at least one author name with this one (case and edge spaces ignored; a book with two authors is found under each), in list order; empty (the row is hidden) when there are none or the book has no author.</summary>
+    /// <summary>"From the same author": the other books that share at least one original writer with this one (case and edge spaces ignored; a book with two authors is found under each), in list order; empty (the row is hidden) when there are none or the book has no known writer. A book marked traditional has no known writer (Decision 179), also when a second name stands beside the marker: that name is a retelling credit, and a retelling credit does not group books.</summary>
     public static IReadOnlyList<StoreItem> SameAuthor(StoreItem book, IEnumerable<StoreItem> all)
     {
-        IReadOnlyList<string> authors = book.AuthorNames;
+        IReadOnlyList<string> authors = Writers(book);
         if (authors.Count == 0)
         {
             return [];
         }
 
-        return [.. all.Where(other => other.Id != book.Id && other.AuthorNames.Any(name => authors.Contains(name, StringComparer.OrdinalIgnoreCase)))];
+        return [.. all.Where(other => other.Id != book.Id && Writers(other).Any(name => authors.Contains(name, StringComparer.OrdinalIgnoreCase)))];
+    }
+
+    private static IReadOnlyList<string> Writers(StoreItem book)
+    {
+        return book.AuthorNames.Any(BackCover.IsTraditional) ? [] : book.AuthorNames;
     }
 
     /// <summary>"If you like this one": up to <see cref="MostLikeThis"/> other books that share a theme with it, then (to fill the row) books of the same age range; never the book itself or a book already in <paramref name="above"/> (the author row); empty (hidden) when none.</summary>

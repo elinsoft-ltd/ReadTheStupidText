@@ -1,8 +1,8 @@
-// Slice 605: closed testing (Play track `alpha`) always catches up with internal testing.
+// Slice 605: closed testing (Play track `alpha`) catches up with internal testing once a day (owner, 2026-12-26).
 // Reads the `internal` and `alpha` tracks; when internal's newest versionCode is ahead of alpha's, sets alpha to the same
 // release (status `completed`, newer drafts and halted releases kept) and commits with ERROR_IF_IN_REVIEW. A staged or halted alpha is
-// never written over. If Play refuses because changes are in review, the edit is deleted and the run ends red (the next hourly
-// run retries). Writes only `alpha`; never production or beta.
+// never written over. If Play refuses because changes are in review, the edit is deleted and the run ends red (closed testing
+// waits for the next daily run). Writes only `alpha`; never production or beta.
 // Usage: node play-alpha-catch-up.mjs <packageName>. Env: PLAY_SERVICE_ACCOUNT_JSON.
 import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -114,10 +114,10 @@ export function describe(result) {
     return {
         'internal-empty': 'Play internal track has no release; nothing to copy.',
         'no-source': 'Play internal track has no completed release (a draft, in-progress or halted one is never copied); nothing to copy.',
-        'edit-conflict': `Closed testing (alpha) is still behind internal testing${code}: another Play edit committed first, twice in a row; the next run retries.`,
+        'edit-conflict': `Closed testing (alpha) is still behind internal testing${code}: another Play edit committed first, twice in a row; it waits for the next daily run.`,
         'up-to-date': 'Closed testing (alpha) is already at or ahead of internal testing.',
         'caught-up': `Closed testing (alpha) now matches internal testing${code}.`,
-        'in-review': `Closed testing (alpha) is still behind internal testing${code}: a submission is in review; the next run retries.`,
+        'in-review': `Closed testing (alpha) is still behind internal testing${code}: a submission is in review; it waits for the next daily run.`,
         'alpha-staged': `Closed testing (alpha) is behind internal testing${code} and was left alone: it has a staged rollout under way. Finish it in the Play Console.`,
         'alpha-halted': `Closed testing (alpha) is behind internal testing${code} and was left alone: this build is halted there. Resume it in the Play Console or ship a newer build.`,
     }[result.outcome];

@@ -2,7 +2,9 @@
 
 **Product:** Dino
 
-*Planned (2026-12-25, moved out of the Slice 438 and 479 Watch lines by the plan cleanup). No outside waits.*
+*Closed by the plan cleanup 2026-12-26. Item 2 built (PR #2632, merged 64f0052d7). Items 1 and 3 wait on an outside event (the first `sonos_fault` row that names the action), so they moved to the Slice 749 Watch line in `plan.md`; the method support is a new slice when it fires.*
+
+**Live state (read 2026-12-26 22:04 UTC):** not live. Workers Builds skipped the merge commit; the last Worker deployment was 2026-12-26 19:55:41 UTC, before the merge at 21:57:36 UTC.
 
 **Untried:** that the faults come from the linked home calling a method we lack (the action name has not been seen)
 
@@ -24,10 +26,30 @@ So the linked home likely calls a method we lack. Not proven: a too-large or non
 
 ## Work
 
-1. [ ] (probe) Find the action name. Workers observability is on (`wrangler.jsonc`); read the invocation logs' `SOAPAction` header for a fault time if a tool can reach them. Otherwise ship item 2 and read the next row.
-2. [ ] Count the action name in the fault row from a closed list of Sonos SMAPI action names (current Sonos docs); never free text from the request body.
-3. [ ] For the action Sonos really calls, answer it as the Sonos docs require, with a worker test.
+1. (not done; moved 2026-12-26 to the Watch line in `plan.md`) (probe) Find the action name. Workers observability is on (`wrangler.jsonc`); read the invocation logs' `SOAPAction` header for a fault time if a tool can reach them. Otherwise ship item 2 and read the next row.
+   - Probe run on the PC 2026-12-26: not found. The Workers Observability query API answered 403 to the stored read-only analytics token. `dino_usage` holds 16 `Server.ServiceUnknownError:unparsed` rows from 2026-12-22 01:18:03 to 2026-12-26 09:16:10 UTC (15 GB, 1 US). Items 1 and 3 stay open until the next row after the deploy names the action; no action is guessed.
+2. [x] Count the action name in the fault row from a closed list of Sonos SMAPI action names (current Sonos docs); never free text from the request body. Built: `faultEvent` accepts the 29 actions of portType SonosSoap in the Sonos WSDL 1.19.6 (read 2026-12-26: the answered ones from `SonosAction`, the other 20 in `UNANSWERED_SMAPI_ACTIONS` in `worker/sonos-fault-usage.ts`); exact case; anything else and no name stay `unparsed`. Tests in `sonos-fault-usage.test.mjs` and `sonos.test.mjs`.
+3. (not done; moved 2026-12-26 to the Watch line in `plan.md`; a new slice when it fires) For the action Sonos really calls, answer it as the Sonos docs require, with a worker test.
+   - Already read in the Sonos docs: there is no "method not implemented" fault, `Server.ServiceUnknownError` is the default; empty results are valid for `reportAccountAction`, `reportPlayStatus` and `setPlayedSeconds`; `reportPlaySeconds` returns `<interval>`; `getUserInfo` needs `userIdHashCode`.
 
 ## Verification
 
 Worker tests; after the deploy, `dino_usage` shows no new `unparsed` fault from the linked home, and any remaining fault names its action.
+
+## Review
+
+One medium review, `D:/ReadTheStupidText-worktrees/reviews/s749-medium.md`: 0 important, 2 small, not fixed.
+
+#### From review
+
+- Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s749-medium.md`): "hand-copied from the Sonos WSDL and cannot be checked here" - checked afterwards against the live WSDL on 2026-12-26: 29 names there and 29 in the code, the same.
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s749-medium.md`): "so it checks the list against itself" - the repeat is on purpose, as an independent copy.
+- review read: D:/ReadTheStupidText-worktrees/reviews/s749-medium.md findings 2/2 "The 20 unanswered action names are hand-copied from the Sonos WSDL"
+
+#### Small review findings (not fixed)
+
+- 2 lines, moved to docs/plan/small-findings.md
+
+#### Not yet verified
+
+- [session] After a Workers Builds run of `main` succeeds, the next `dino_usage` `sonos_fault` row from the linked home names its action instead of `unparsed`.

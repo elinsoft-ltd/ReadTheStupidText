@@ -4,6 +4,60 @@ Findings the reviewers marked small and nobody promoted, moved here from each me
 
 The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-dino-small-review-findings.md`); those added after it, up to 2026-12-23, in Slice 719 (`docs/plan/slices/719-dino-small-review-findings-since-704.md`).
 
+### Slice 756: Dino: usage counts say which campaign an install came from (part A)
+
+- src/Dino/DinoReader.Core/InstallCampaign.cs:42 a test version of an ad link, such as `test-meta-parents-en-2701`, is reported as `other` (reviews/s756a-high.md #4)
+- src/Dino/DinoReader.App/UsageLaunch.cs:197 `install_source` is marked sent when queued, not delivered (reviews/s756a-high.md #5)
+- src/Dino/DinoReader.App/UsageCounter.cs:87 with telemetry on and `sampleRate` 0, every launch counts as "not picked", so `install_source` is marked sent on every install and never sent (reviews/s756a-high.md #6)
+- docs/analytics/ninjalog-dashboards/ads.json:13 the `purchases` column leaves out trials that later become paid (reviews/s756a-high.md #7)
+- docs/analytics/ninjalog-queries.md:165 existing installs count as "installs" whenever they update, not only in "the first weeks", and what Play answers after its 90 days was not probed (reviews/s756a-high.md #8)
+
+### Slice 751: Dino: books by different authors grouped as one author in the shop
+
+- src/Dino/DinoReader.Core/BookPagePlan.cs:203 only a retelling credit beside "Traditional" is ignored; other reteller names would still group (no shipped book reaches it) (reviews/s751-medium.md #1)
+- src/Dino/DinoReader.Core/BookPagePlan.cs:203 a real writer named beside the marker is dropped too (by design) (reviews/s751-medium.md #2)
+- src/Dino/DinoReader.Core/StoreCatalog.cs:27 `AuthorNames` returns `Authors` untrimmed (from before this change) (reviews/s751-medium.md #3)
+- tests/Dino/DinoReader.Tests/BookPagePlanTests.cs:313 no test for the marker as second name or in other letter case inside `Authors` (reviews/s751-medium.md #4)
+
+### Slice 748: Dino: an iOS simulator run survives a simulator that dies mid-batch
+
+- .github/scripts/ios-sim-replace.sh:98 the replacement boot and install bypass `retry.mjs`, so a boot that hits its cap gets no `OUTSIDE_CAUSE` marker and no rerun (reviews/s748-high.md #3)
+- .github/scripts/ios-sim-replace.sh:47 the cap warning names the first word of the command (`env`), not what was capped (reviews/s748-high.md #4)
+- .github/scripts/ios-sim-replace.sh:50 the KILL pass misses children re-parented after TERM (reviews/s748-high.md #5)
+- .github/workflows/dinoreader-ios-sim.yml:772 the replacement simulator skips the cold start and the Maestro driver warm-up (reviews/s748-high.md #6)
+- .github/workflows/dinoreader-ios-sim.yml:563 the 200 min step cap does not count replacement time (reviews/s748-high.md #7)
+- .github/scripts/ios-sim-replace.test.mjs:45 test gaps in the contract with the workflow, partly covered since (reviews/s748-high.md #8)
+- .github/scripts/ios-sim-replace.sh:101 a capped `log show` drops the partial log (reviews/s748-medium.md #1)
+- .github/scripts/ios-sim-replace.sh:72 two 20 s list timeouts can delete a healthy simulator (reviews/s748-medium.md #2)
+- .github/workflows/dinoreader-ios-sim.yml:866 other `simctl` and Maestro calls in the flow loop are uncapped, older code (reviews/s748-medium.md #3)
+
+### Slice 747: Dino: the store book job retries a failed upload
+
+- .github/scripts/publish-store-books.test.mjs:836 the tests build their own `put` from `putWithRetries`, so the wrapping inside `putToBucket` / `putToFreeBucket` itself is not run by a test (reviews/s747-medium.md #1, reviews/s747-high.md #3)
+- .github/scripts/publish-store-books.mjs:1518 bucket reads during an upload (`packageInBucket`, `packageSizeInBucket`, `metaInBucket`) are still tried once, so a 502 on a read can still fail a book; older than this slice, which covers uploads and copies only (reviews/s747-high.md #1)
+- .github/scripts/publish-store-books.mjs:1463 a put that keeps failing costs 3 wrangler runs and 20 s of waiting per file, with no overall cap (reviews/s747-high.md #2)
+
+### Slice 736: Dino: store phone pictures with captions that fit, saying 22 languages, Hindi included
+
+- tools/emulator/store-captions.ps1:274 a Japanese or Chinese caption may be broken between two Latin letters or digits (reviews/s736-high.md #2)
+- tools/emulator/store-captions.ps1:268 the break loop can cut a surrogate pair in Japanese or Chinese (reviews/s736-high.md #3)
+- tools/emulator/store-captions.ps1:309 `MeasureString` padding makes lines break or shrink a little early (reviews/s736-high.md #4)
+- tools/emulator/store-captions.ps1:259 an explicit break skips the Japanese and Chinese line rules, and a lone `\r` is not split (reviews/s736-high.md #6)
+- tools/emulator/store-captions.ps1:303 a Vazirmatn caption block sits about 6 px lower than centred (reviews/s736-medium.md #1)
+- tools/emulator/store-captions.ps1:297 the comment still says a line's height is ascent plus descent, and the line 41 comment has a leftover (reviews/s736-medium.md #2)
+- tools/emulator/store-captions.ps1:41 the 1.15 line-pitch floor applies to every font, tall stacked marks included (reviews/s736-medium.md #3)
+- tools/emulator/store-captions.ps1:278 any punctuation, a middle dot or a version dot included, counts as a clause end in Japanese and Chinese (reviews/s736-b3-medium.md #1)
+- tools/emulator/store-captions.ps1:279 a punctuation-ending pair wins however uneven it is (reviews/s736-b3-medium.md #2)
+- tools/emulator/test-store-captions.ps1:123 three paths of the Japanese and Chinese punctuation preference have no test (reviews/s736-b3-medium.md #3)
+- tools/emulator/store-captions.ps1:281 a sentence-end break has no minimum first-line length, so a short opening word can stand alone (reviews/s736-b4-medium.md #1)
+
+### Slice 480: Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone
+
+- .claude/skills/ad-builder/SKILL.md:35 in elinsoft-ltd/dino-marketing, the flyer copy's languages heading still says "Stories in 15 languages" (reviews/s480-trailer-medium.md #4)
+- tools/dino/promo/youtube/lib/channel.mjs:16 in elinsoft-ltd/dino-marketing, the channel description (line 16) and the banner text (line 49) still say 15 languages (reviews/s480-trailer-high.md #4)
+- Some ad packs under docs/marketing/packs/ in elinsoft-ltd/dino-marketing also say 15 languages (index pass 2026-12-26)
+- The app screen in store phone picture 3 is English in every language; nobody checked whether that is intended (Slice 736 record, 2026-12-26)
+
 ### Slice 713: The VM, emulator, phone and recording locks ask the PC lock first
 
 - tools/lease-common.ps1:127 the PC-lock wait has no deadline, so the callers' own time limits do not bound it (reviews/s713-high.md #2)
@@ -510,3 +564,8 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - `RecordSplitTests.cs`: the source check of the saving rule would still pass if the condition were inverted.
 - `RecordPage.cs`: during a save from Next or Finish the recorder state stays idle and the wait overlay only shows after 500 ms, so Skip and Record again stay live for that time (`SkipAsync` and `StartRecordingAsync` do not look at `_busy`). Read in the code, not run.
 - `RecordPage.cs`: when a first take does not save, the dialog opens while the state is still `Stopping`, so the recording layout is what shows behind it. Read in the code, not run.
+
+### Slice 749: Dino Sonos: Sonos calls a method the service does not support
+
+- worker/sonos-fault-usage.ts:34 the 20 unanswered action names are copied by hand from the Sonos WSDL (reviews/s749-medium.md #1)
+- worker/sonos-fault-usage.test.mjs:60 the test's name list duplicates the production list (reviews/s749-medium.md #2)

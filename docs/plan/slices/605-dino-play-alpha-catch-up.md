@@ -3,6 +3,8 @@
 
 *Built 2026-12-11, merged as PR #1865 (72c3810a3) with [skip ci] under the open batch release: not live until the next release; the live read of the Play internal and alpha tracks after the next internal upload is not yet verified.*
 
+*Changed 2026-12-26.* Owner, verbatim: "cancel the process where I automatically send the app versions every 6 hours to be reviewed by google for internal testing to send it every 24 hours". This replaces the 2026-12-10 "directly" rule below and Slice 599's two-track upload: a Dino release (and the hand-run `play-submit.yml`) uploads to `internal` only, and the catch-up runs once a day (cron `17 5 * * *`, plus by hand) and is the only automatic send to `alpha`.
+
 **Touches:** `.github/scripts/play-upload.mjs`, `.github/scripts/play-upload.test.mjs`, `.github/scripts/play-alpha-catch-up.mjs` (new), `.github/scripts/play-alpha-catch-up.test.mjs` (new), `.github/workflows/play-alpha-catch-up.yml` (new)
 
 **Why.** Owner, 2026-12-10, verbatim: "anthing you push to internal testing should directly go to both internal testings". Every build on the Play internal track also goes to closed testing (Play track `alpha`), with no question to the owner. Production stays the owner's own ask (ClaudeSkills `home/rules/store-publishing.md`). Slice 599 built the two-edit upload (`internal`, then `alpha`) but treats a refused alpha write as a warning only.

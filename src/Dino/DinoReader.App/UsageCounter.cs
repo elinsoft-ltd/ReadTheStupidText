@@ -1,4 +1,5 @@
 using DinoReader.Core;
+using BackgroundWork = Sirous.Reading.Application.BackgroundWork;
 using FallbackArea = Sirous.Reading.Application.Usage.FallbackArea;
 using FallbackReason = Sirous.Reading.Application.Usage.FallbackReason;
 using FallbackTally = Sirous.Reading.Application.Usage.FallbackTally;
@@ -38,6 +39,7 @@ public sealed class UsageCounter
 	private readonly Dictionary<(string Book, string Language), (Story Story, string? Language)> _fallbackStories = []; // the book and language behind each tally entry, for the flush's repeat rows
 	private readonly UsageSession _session = new(); // Slice 250: one per process start, in memory only; a cold start is a new session
 	private readonly UsageLaunch _launch = new(new PreferencesLaunchStore(), DateOnly.FromDateTime(DateTime.UtcNow), () => Environment.TickCount64); // Slice 351: counts this launch; buckets only, the stored day and count are never sent
+	private readonly InstallCampaignRun _installCampaign = new(new PreferencesInstallCampaignStore(), PlatformInstallSource(), LogInstallCampaign); // Slice 756: which campaign this install came from
 	private const int ListenTimerSlackMilliseconds = 50;
 	private readonly object _listen = new(); // Slice 288: guards the tally, the story it is for and its timer
 	private readonly ListenTally _tally = new(() => Environment.TickCount64);
@@ -81,6 +83,32 @@ public sealed class UsageCounter
 
 		WaitController.Finished -= RecordWait; // guarded: a second counter must not stay subscribed twice
 		WaitController.Finished += RecordWait;
+		config.Fetched += (_, _) => StartInstallCampaign(); // Slice 756: a first launch has no config yet, so its install_source is only taken once one arrives
+		StartInstallCampaign();
+	}
+
+	// Slice 756: off the caller's thread, so asking the store never delays start-up. Nothing is read or sent while the grown-up's switch is off.
+	private void StartInstallCampaign() => BackgroundWork.Run(FallbackArea.Config, () => Task.Run(() => _installCampaign.RunAsync(Enabled, SendInstallSource)));
+
+	// Slice 756: true when the one install_source of this install is settled: it was queued, or counts are on and this launch was not picked by the sample rate.
+	private bool SendInstallSource(string campaign) =>
+		RecordGeneral(UsageEventName.InstallSource, UsageEvent.NoLanguage, campaign) || InstallCampaignRun.NotPicked(Enabled && _config.HasCopy, _config.Current.Telemetry, _session.Roll);
+
+	// Slice 756: Android asks Google Play; the other platforms have no source yet (part B adds iOS), so their counts carry no installCampaign.
+	private static IInstallSource? PlatformInstallSource()
+	{
+#if ANDROID
+		return new InstallReferrerSource();
+#else
+		return null;
+#endif
+	}
+
+	private static void LogInstallCampaign(string what)
+	{
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Usage] {what}"); // a Debug-only line per branch (read, failed, unavailable), so a device check reads which one ran; never the store's text
+#endif
 	}
 
 	/// <summary>Slice 623: true once a store test check said this install made a test buy; every batch then carries the tester flag and the Worker writes it to the beta dataset, queued counts included.</summary>
@@ -572,10 +600,11 @@ public sealed class UsageCounter
 			Screen = UiScreen.Current, // Slice 352: where in the app this happened (blob20)
 			ListenNo = _launch.ListenNo, // Slice 500: the range of this phone's listen number, never the number (double7)
 			PlanState = SubscriptionStore.Shared.PlanState, // Slice 500: trial, paid, expired or never, from the held record (double8)
+			InstallCampaign = _installCampaign.Campaign, // Slice 756: which campaign the install came from; left out until it is known (Ninjalog only)
 		};
 #if DEBUG
 		// Slice 320 item 7: a Debug-only line per count that reached the queue, with the seq it was given (the line in RecordLogged is written before sampling, so it has none), so a flow reads the sequence on a device. Nothing is sent from here.
-		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Usage] seq={stamped.Seq} {stamped.Name} session={stamped.Session} uiLang={stamped.UiLang} installAge={stamped.InstallAge} launchNo={stamped.LaunchNo} listenNo={stamped.ListenNo} planState={stamped.PlanState} sinceLaunch={stamped.SinceLaunch} screen={stamped.Screen} detail={stamped.Detail}{(stamped.Count is null ? "" : $" count={stamped.Count}")}"); // Slice 376 item 5: count (an audio_pack_download's pack version) only for a count that reached the queue
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Usage] seq={stamped.Seq} {stamped.Name} session={stamped.Session} uiLang={stamped.UiLang} installAge={stamped.InstallAge} launchNo={stamped.LaunchNo} listenNo={stamped.ListenNo} planState={stamped.PlanState} sinceLaunch={stamped.SinceLaunch} screen={stamped.Screen} detail={stamped.Detail}{(stamped.Count is null ? "" : $" count={stamped.Count}")}{(stamped.InstallCampaign is null ? "" : $" installCampaign={stamped.InstallCampaign}")}"); // Slice 376 item 5: count (an audio_pack_download's pack version) only for a count that reached the queue
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write(stamped.MarkerLine()); // Slice 754: the shared marker (feature-analytics); one line per count that reached the queue or waits for the settings
 #endif
 		return stamped;

@@ -1,6 +1,8 @@
 ### Slice 754 — Dino: the shop always shows the books, the prices and a way to buy
 **Product:** Dino
 
+*Plan check 2026-12-26 21:50 UTC: keep open (D and E, draft PRs #2621 and #2622). A, B and C are done. B and C are in `dino-v1.150.9` (release run 52000223661): TestFlight uploaded, Play internal committed (alpha refused, `CHANGES_ALREADY_IN_REVIEW`), Microsoft Store submission committed; App Store and Play production were not submitted by that run. The A5 watch is a `plan.md` line and does not hold the slice.*
+
 *Planned 2026-12-26 (owner ask; no outside waits). Parts A to E each build and merge alone.*
 
 **Untried:** the crash has not been reproduced locally; that the app's list route can answer from the shared copy the Sonos route uses, without a book update or a paid check going stale (work item A1 is the probe)
@@ -256,4 +258,4 @@ Part A:
 - `D:\ReadTheStupidText-worktrees\reviews\s754a-medium.md`: the check pass over those fixes, no important finding.
 - Small, left: a Sonos request gets a 5 to 30 minute old list at once while another request rebuilds; a failed rebuild answers with the list picked up before it, even if another request stored a newer one meanwhile; the rewritten test in `worker/downloads.test.mjs` covers the path without a shared copy only.
 - Alexa passes no shared copy, so it still answers 503 when its own rebuild fails.
-- `check-reader-schema.test.mjs` fails on `main` for `RecordSaveRules.cs` (Slice 735), which is on neither of its lists. That line and the "cached ~60 s" comment in `publish-store-books.mjs` go in their own small pull request, so that this production fix does not wait for script tests it does not touch.
+- Done in PR #2597 (checked 2026-12-26: `check-reader-schema.test.mjs` passes 12 of 12 on `main`; the "cached ~60 s" comment is gone): the missing `RecordSaveRules` list entry from Slice 735.

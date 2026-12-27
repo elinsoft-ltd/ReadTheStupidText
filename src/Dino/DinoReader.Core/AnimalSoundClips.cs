@@ -124,7 +124,7 @@ public static class AnimalSoundClips
 {
     public const string Extension = ".m4a";
 
-    /// <summary>The bundled asset name is this prefix plus <see cref="FileNameOf"/> (the Windows package drops folders, so the asset names are flat).</summary>
+    /// <summary>The bundled asset name is this prefix plus <see cref="FileNameOf"/>; the file in <c>Resources/Raw/animal-sounds</c> carries that name too (the Windows package drops folders and ignores a LogicalName that renames a file).</summary>
     public const string AssetPrefix = "animal-";
 
     private static readonly IReadOnlySet<AnimalKind> WithoutClip = new HashSet<AnimalKind> { AnimalKind.Bear, AnimalKind.Lion, AnimalKind.Rabbit, AnimalKind.Wolf };
@@ -138,9 +138,9 @@ public static class AnimalSoundClips
     /// <summary>The animals that have a recording.</summary>
     public static IReadOnlyList<AnimalKind> Kinds => Enum.GetValues<AnimalKind>().Where(Has).ToList();
 
-    /// <summary>The clip's file name inside <c>Resources/Raw/animal-sounds</c>, e.g. <c>pig.m4a</c>.</summary>
+    /// <summary>The name of the clip's cached copy, e.g. <c>pig.m4a</c> (not the file's name in the repo or the package: see <see cref="AssetNameOf"/>).</summary>
     public static string FileNameOf(AnimalKind kind) => kind.ToString().ToLowerInvariant() + Extension;
 
-    /// <summary>The name the clip is bundled under in the app package, e.g. <c>animal-pig.m4a</c>.</summary>
+    /// <summary>The clip's file name both inside <c>Resources/Raw/animal-sounds</c> and in the app package, e.g. <c>animal-pig.m4a</c>.</summary>
     public static string AssetNameOf(AnimalKind kind) => AssetPrefix + FileNameOf(kind);
 }

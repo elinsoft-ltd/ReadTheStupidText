@@ -9,7 +9,7 @@ the four Partner Center secrets (the `STORE_PRODUCT_ID` variable is already set)
 
 > **Google Play (Android/MAUI, Batch 6, Slice 34).** The Android app builds in
 > the same release pipeline (`release-rtst.yml` orchestrates; `android.yml` builds the
-> AAB/APK; Dino's `play-test-dino` job puts every release on Play internal + closed testing by itself, never production, Slice 599; `play-submit.yml` is the hand-run route), mirroring this
+> AAB/APK; Dino's `play-test-dino` job puts every release on Play internal testing by itself and `play-alpha-catch-up.yml` copies it to closed testing once a day, never production, Slice 599; `play-submit.yml` is the hand-run route), mirroring this
 > document's trust model (CI-held upload key; Google Play App Signing re-signs
 > for distribution — same shape as this file's [Signing](#signing) section).
 > App id `uk.sirous.readthestupidtext`. The signed `.aab` build already works
@@ -494,21 +494,21 @@ and loudness-matched into a short AAC `.m4a`; licence pages read 2026-11-03. Bea
 
 | File | Sound, author, source |
 | --- | --- |
-| `cat.m4a` | "cat meow" by tuberatanka, https://freesound.org/people/tuberatanka/sounds/110011/ |
-| `bee.m4a` | "Insects - Bee; Honeybee, Buzz, Close Perspective" by TheKingOfGeeks360, https://freesound.org/people/TheKingOfGeeks360/sounds/846433/ |
-| `bird.m4a` | "BIRDSong_Blackcap, Recording 9 _JW Audio" by JW_Audio, https://freesound.org/people/JW_Audio/sounds/827197/ |
-| `duck.m4a` | "single quack from a duck" by Mikes-MultiMedia, https://freesound.org/people/Mikes-MultiMedia/sounds/418509/ |
-| `frog.m4a` | "Frog.ogg" by egomassive, https://freesound.org/people/egomassive/sounds/536759/ |
-| `goat.m4a` | "goat.mp3" by saha213131, https://freesound.org/people/saha213131/sounds/683259/ |
-| `hen.m4a` | "chicken sound - clucking.wav" by chanyatenn, https://freesound.org/people/chanyatenn/sounds/424076/ |
-| `horse.m4a` | "horse neigh shortened.wav" by shadoWisp, https://freesound.org/people/shadoWisp/sounds/269571/ |
-| `rooster.m4a` | "Rooster Crow 1" by BenjaminNelan, https://freesound.org/people/BenjaminNelan/sounds/435508/ |
-| `cow.m4a` | "Moo 3 - Moo Moo the Cow" by manofham, https://freesound.org/people/manofham/sounds/700380/ |
-| `owl.m4a` | "owl_hooting_000102_0145S3 002-070 000-002 068-074.wav" by Gerent, https://freesound.org/people/Gerent/sounds/558396/ |
-| `sheep.m4a` | "bah bala oveja/baa bleat sheep.WAV" by SergioJbs, https://freesound.org/people/SergioJbs/sounds/669872/ |
-| `pig.m4a` | "oink.wav" by krzpia, https://freesound.org/people/krzpia/sounds/510974/ |
-| `mouse.m4a` | "Mouse Squeaks.wav" by shyguy014, https://freesound.org/people/shyguy014/sounds/463789/ |
-| `dog.m4a` | "Ladrido [Bark]" by SmirnoffLulo, https://freesound.org/people/SmirnoffLulo/sounds/585873/ |
+| `animal-cat.m4a` | "cat meow" by tuberatanka, https://freesound.org/people/tuberatanka/sounds/110011/ |
+| `animal-bee.m4a` | "Insects - Bee; Honeybee, Buzz, Close Perspective" by TheKingOfGeeks360, https://freesound.org/people/TheKingOfGeeks360/sounds/846433/ |
+| `animal-bird.m4a` | "BIRDSong_Blackcap, Recording 9 _JW Audio" by JW_Audio, https://freesound.org/people/JW_Audio/sounds/827197/ |
+| `animal-duck.m4a` | "single quack from a duck" by Mikes-MultiMedia, https://freesound.org/people/Mikes-MultiMedia/sounds/418509/ |
+| `animal-frog.m4a` | "Frog.ogg" by egomassive, https://freesound.org/people/egomassive/sounds/536759/ |
+| `animal-goat.m4a` | "goat.mp3" by saha213131, https://freesound.org/people/saha213131/sounds/683259/ |
+| `animal-hen.m4a` | "chicken sound - clucking.wav" by chanyatenn, https://freesound.org/people/chanyatenn/sounds/424076/ |
+| `animal-horse.m4a` | "horse neigh shortened.wav" by shadoWisp, https://freesound.org/people/shadoWisp/sounds/269571/ |
+| `animal-rooster.m4a` | "Rooster Crow 1" by BenjaminNelan, https://freesound.org/people/BenjaminNelan/sounds/435508/ |
+| `animal-cow.m4a` | "Moo 3 - Moo Moo the Cow" by manofham, https://freesound.org/people/manofham/sounds/700380/ |
+| `animal-owl.m4a` | "owl_hooting_000102_0145S3 002-070 000-002 068-074.wav" by Gerent, https://freesound.org/people/Gerent/sounds/558396/ |
+| `animal-sheep.m4a` | "bah bala oveja/baa bleat sheep.WAV" by SergioJbs, https://freesound.org/people/SergioJbs/sounds/669872/ |
+| `animal-pig.m4a` | "oink.wav" by krzpia, https://freesound.org/people/krzpia/sounds/510974/ |
+| `animal-mouse.m4a` | "Mouse Squeaks.wav" by shyguy014, https://freesound.org/people/shyguy014/sounds/463789/ |
+| `animal-dog.m4a` | "Ladrido [Bark]" by SmirnoffLulo, https://freesound.org/people/SmirnoffLulo/sounds/585873/ |
 
 ### Dino: audio packs of a store book (Slice 246 B2)
 
@@ -876,6 +876,7 @@ without a release. Store forms (the owner or Claude in the signed-in browser, af
 - **Slice 735 (Dino): a recording that did not save.** New count `record_save_failed` (about a book, closed `detail` `<first|next|back_swipe|leave>:<shown|retry_saved|retry_failed|left_unsaved>`: where on the Record screen saving a take failed, and whether it was saved in the end); `worker/events/dino.ts` `EVENT_RULES`. No recording, text, title or id. It falls under the already declared **App activity > App interactions** (Google Play) and **Usage Data > Product Interaction** (App Store, analytics, not linked, no tracking) rows: no new data type and no console form changed. `site/dino/privacy.html` says it.
 - **Slice 739 B (Dino): a dropped download carries on.** New count `store_download_resume` (about no book, language `und`, closed `detail` `<file>:<outcome>`: file `book` or `audio`, outcome `resumed`, `restarted` or `gave_up`; `worker/events/dino.ts` `EVENT_RULES`), once per file of a user's store download that was cut and then continued, started again or was given up. No title, id or text. One more anonymous interaction count, so the declared **App activity > App interactions** (Google Play) and **Usage Data > Product Interaction** (App Store) rows cover it: no new data type and no console form changed. `site/dino/privacy.html` and `PRIVACY.md` say it.
 - **Slice 754 (Dino): what the shop showed, and whose fault a store failure was.** New counts, all about no book, closed `detail` only (`worker/events/dino.ts` `EVENT_RULES`): `store_list` (`<live|saved|none>:<duration bucket>`) and `store_offer` (`buy`, `loading`, `unpriced`, `blocked`, `not_sold`), once per shop visit; `payments_blocked` (the platform), once per run; `purchase_finishing` (`<shown|listed|ruled_out>:<book|plan>`). A `fallback` row of the area `store` also carries who was asked, for what, the HTTP status, the network kind (offline, Wi-Fi, mobile, cable, other; never its name), the try and the milliseconds; a `purchase` row can say that ownership was not read yet. No price, account, address, title or id. They fall under the already declared **App activity > App interactions** (Google Play) and **Usage Data > Product Interaction** (App Store, analytics, not linked, no tracking) rows: no new data type and no console form changed. `site/dino/privacy.html` and `PRIVACY.md` say it.
+- **Slice 756 (Dino, Android): which campaign an install came from.** New count `install_source` (about no book, language `und`; `detail` is the name of one of our own links or ads, or `google-ads`, `apple-ads`, `organic`, `other`, `unavailable`; `worker/events/dino.ts` `EVENT_RULES`), once per install, and the same value as `installCampaign` on every later count (forwarded to Ninjalog only). It is read from Google Play's own Install Referrer library: no ad SDK, no advertising ID, and Play's text, click ids and times are dropped on the device. One more anonymous fact on the counts, so the declared **App activity > App interactions** (Google Play) row is expected to cover it; no console form was changed. `site/dino/privacy.html` says it.
 - **Slice 692 (Dino): the new-books question's answer.** New count `notify_ask` (about no book, closed `detail` `<where>:<answer>`: where `onboarding` or `unlock`; answer `yes_allowed`, `yes_blocked` or `not_now`; `worker/events/dino.ts` `EVENT_RULES`), one per answer. No token, topic or id. It is one more anonymous interaction count, so the already declared **App activity > App interactions** (Google Play) and **Usage Data > Product Interaction** (App Store, analytics, not linked, no tracking) rows cover it: no new data type and no console form changed. `site/dino/privacy.html` and `PRIVACY.md` say it.
 - **Slice 712 (Dino): the new-books pop-up and notification taps.** New counts `new_books_shown` (about no book, closed `detail` `start` or `notification`; `count` is how many books the pop-up held) and `new_books_notification_opened` (about no book, no detail), one per pop-up shown and one per tap (`worker/events/dino.ts` `EVENT_RULES`). No token, topic or id. They are two more anonymous interaction counts, so the already declared **App activity > App interactions** (Google Play) and **Usage Data > Product Interaction** (App Store, analytics, not linked, no tracking) rows cover them: no new data type and no console form changed. `site/dino/privacy.html` and `PRIVACY.md` say it.
 - **Slice 486 (Dino): the book's name and ending line.** New counts `record_line` (about a book, closed `detail` `<title|ending>:<action>`: the two steps on the Record screen were shown, a button on them was tapped, or a take was kept) and `spoken_line` (`<title|ending|now_story>:<family|narrator>`: whose voice said the line while the book was read); `worker/events/dino.ts` `EVENT_RULES`. No recording, title, text or id. They fall under the already declared **App activity > App interactions** (Google Play) and **Usage Data > Product Interaction** (App Store, analytics, not linked, no tracking) rows: no new data type and no console form changed. `site/dino/privacy.html` and `PRIVACY.md` say it.

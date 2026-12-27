@@ -21,6 +21,8 @@
 
 **Waits for:** nothing.
 
+*Cleanup check 2026-12-26 (night): keep open. Work items 1-4 are not on `origin/main` (`testflight-submit-dino` still says `runs-on: macos-26`, no `testflight-upload-api.mjs`); draft PR #2492 is at dd2df8d4e. For the probe: the newest release, dino-v1.150.9, was already uploaded by the Mac job (run 52000223661, `testflight-submit-dino` success), so probing with that `.ipa` proves nothing. Use a release whose upload is missing (1.149.16 was on 2026-12-25; App Store Connect not re-read).*
+
 **Migrations:** none
 
 split-ok: two unrelated release steps in two workflows (this one and Slice 711), each useful alone; asked for as two slices.

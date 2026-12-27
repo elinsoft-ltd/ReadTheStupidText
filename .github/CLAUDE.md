@@ -25,7 +25,9 @@ Loaded when you edit workflows or scripts. Complements the root `CLAUDE.md`.
 >
 > **Play gets every Dino release by itself, on test tracks only (Slice 599):** `release-dino.yml`'s `play-test-dino` job (after
 > `release-publish-dino`, only when the Android build was signed) runs `.github/scripts/play-upload.mjs`, which puts the new versionCode on
-> `internal` and `alpha`, each its own edit committed with `changesInReviewBehavior=ERROR_IF_IN_REVIEW`. Nothing is ever sent to production or
+> `internal` only, committed with `changesInReviewBehavior=ERROR_IF_IN_REVIEW`. Closed testing (`alpha`, which Google reviews) is fed only by
+> `play-alpha-catch-up.yml`, once a day: never add a more frequent send, a review would then always be running and other Play changes could not
+> be sent without cancelling it (owner, 2026-12-26). Nothing is ever sent to production or
 > production review automatically: that stays the owner's own step (`ship-targets.test.mjs` fails if a workflow names the production track or
 > another job runs the script). `release-rtst.yml` has no Play job (maintenance mode). `play-submit.yml` (dispatch only, input `tag`) stays the
 > hand-run route for an older tag, on the owner's ask. Why the in-review setting is not a guard: on 2026-12-05 Google accepted
@@ -36,8 +38,8 @@ Loaded when you edit workflows or scripts. Complements the root `CLAUDE.md`.
 > for each file in `worker/schema/` (idempotent; a new column on an old table still gets its `ALTER` by hand first) and exits 1 on any failure, which stops the deploy.
 > It applies only when `D1_SCHEMA_GATE=1` is a Workers Builds build variable and the branch is `main` (or `--force` from the desk), and says "NOT applied" otherwise.
 > It runs from `build.command` of both wrangler configs (`node worker/check-site-eol.mjs && node worker/apply-d1-schema.mjs`; kept equal by hand: `check-configs` does not read `build`), and does nothing until the owner gives the Workers Builds token D1 edit permission and sets `D1_SCHEMA_GATE=1`.
-> A priority fix does not wait for the 6-hourly batch: dispatch `release-dino.yml` (`workflow_dispatch` on `main`, no input needed) as soon as the PR merges; Play internal and
-> closed testing and TestFlight follow by themselves, and the moment the build is on those tracks the coordinator tells the owner in one line what it is and links the
+> A priority fix does not wait for the 6-hourly batch: dispatch `release-dino.yml` (`workflow_dispatch` on `main`, no input needed) as soon as the PR merges; Play internal
+> testing and TestFlight follow by themselves (closed testing at the next daily catch-up), and the moment the build is on those tracks the coordinator tells the owner in one line what it is and links the
 > console page for the store "go". Store review and production stay the owner's own ask (`store-publishing.md`); no workflow input sends them. The one job that does is `store-submit-dino` in `release-dino.yml`, which commits a Microsoft Store (Windows) submission on every Dino release that ships the `dinowin` build, but only when the repository variable `DINOREADER_STORE_APP_ID` is set; Google Play review and production and App Store review are never sent by a job.
 >
 > **Push `paths`:** (`release-rtst.yml` has none since Slice 507.) `release-rtst.yml` was everything except what only Dino reads (its app, Core, tests,
@@ -92,7 +94,7 @@ Loaded when you edit workflows or scripts. Complements the root `CLAUDE.md`.
 > `ship-targets.mjs` include
 > `global.json` and `Directory.Build.props` (since Slice 734 not `GitVersion.yml`, `release-shared.yml`, `tests.yml`, `find-release.sh` or `ship-targets.mjs`: they start the release and make no app due), so a PR that edits any of them (even a Dino
 > Reader-only PR adding a project to the solution) builds all platforms, cuts a version and submits to
-> TestFlight on merge (Dino also goes to Play internal + closed testing, Slice 599) (the Store only if a Windows path also changed, see above). Expect that, or batch such
+> TestFlight on merge (Dino also goes to Play internal testing, Slice 599) (the Store only if a Windows path also changed, see above). Expect that, or batch such
 > edits. (Slice 70: docs/plan/slices/70-split-build-pipeline.md)
 
 > **The SDK is pinned in `global.json`** (`11.0.100` is the floor, `rollForward: latestPatch`, so any installed 11.0.1xx at or above it; Slice 379 part B moved the repo to .NET 11): runner images
@@ -204,6 +206,7 @@ carry-forward patterns are per app (`^ReadTheStupidText-...ipa$`, `^DinoReader-.
 **iPhone simulator checks go through the queue (Slice 728).** Never dispatch `dinoreader-ios-sim.yml` for one check: `node tools/dino/ios-queue/queue.mjs add .maestro/dino/<name>.yaml [--branch <pushed branch>] [--device <pattern>]`, then `queue.mjs run <id>...` (the ids `add` printed; in the background, it can take hours when GitHub has no Mac) when a session needs its answer: it prints those answers and exits by them, running the queue only when one has none yet. Plain `queue.mjs run` runs everything waiting, at the end of a wave or night; `queue.mjs status` shows the answers. `run` merges the queued branches, as they are on origin, into a throwaway `ios-queue/batch-*` branch that never gets a pull request. A run that stops at the build or the cold start answers its branches' entries FAIL (any branch listed can be the cause): fix, push and `add` again. Exceptions, dispatched on their own: iPhone Duo store shots (`duo_store_shots`) and Release stall runs (`release_spans`). (Slice 728: docs/plan/slices/728-mac-jobs-second-place.md)
 
 - Nothing heavy runs beside a simulator's first boot on the `xcode-27` runner. (Slice 728: docs/plan/slices/728-mac-jobs-second-place.md)
+- A simulator lost mid-batch is replaced by the flow step of `dinoreader-ios-sim.yml`; a dispatch with `force_sim_loss=true` proves it; search the log for `REPLACEMENT SIM`. (Slice 748: docs/plan/slices/748-dino-ios-sim-run-survives-a-dead-simulator.md)
 
 **`workflow_dispatch` takes at most 10 inputs** (GitHub rejects an 11th; Slice 483's 11-input `packs.yml` failed): fold a new knob into an existing input or drop one first. Non-book folders under `content/dino` (no `book.json`) are skipped by BookBuilder `Books.BookFolders`; a `Book.json` wrong-case file still fails (Slice 538 item 31).
 
