@@ -1,15 +1,13 @@
 # Slice 596 — Dino: onboarding with a bundled Three Little Pigs page, no waiting, and books that download in the background
 **Product:** Dino
 
-*Plan cleanup check 2026-12-26 (origin/main 307dd3b17): keep open, in progress, not yet built on main. PR #2602 (draft, branch `feat/s596-onb-bg-dl`) has items 4-11 ticked and its checks green, but it conflicts with main (read 21:41 UTC, last commit 09:19 UTC). Left: resolve the conflicts and merge; its device checks are unverified and do not hold the slice. No wait is left: Slice 701 part A is built.*
+*Built 2026-12-26, merged 2026-12-27 as PR #2602 (9e2d75486): items 4-11; the device runs of 2026-12-26 and 27 are under Android device run, and what is still open is under Not yet verified.*
 
 *Plan cleanup check 2026-12-25 (origin/main 7bfef7e52): keep open, not started; items 4-11 are the open own work, no outside wait. The start condition is now met: Slice 701 A1-A7 are ticked on main, and the picker holds this slice only for a file clash (draft PR #2564, `GalleryPage.xaml.cs`), not for a wait. `git grep -w` for `DownloadPlan`, `CoverProgress`, `shelf_arrived`, `download_plan`, `first_download`, `quality_upgrade`, `Shelf_Updating` and `SlowInternet` in `src`/`worker` finds nothing; the `Gallery_UpdatingBooks` wait (`GalleryPage.xaml.cs:918`) and the queue banner are still there. `ShowGetting` and `FirstBooksPage*.cs` are gone (701 part A). Live `api/stories`: 4 of 23 books list a low-quality package.*
 
 *For the builder (read 2026-12-25): nothing adds jobs to the background queue any more (`FirstBookPrefetch.cs`, class `BackgroundBooks`, summary lines 7-8; only `ResumeAsync`, `Retry` and `Cancel` are called from outside it). Items 4-7 therefore have to put books added from the Store and the tour into that queue. Of item 10's removed keys only `Gallery_UpdatingBooks` and the four `FirstBooks_Queue_*` are still in `AppResources.resx`. The five deleted `FirstBooksPage*`/`FirstBooksLoadCopy.cs` paths and the two `onboarding-sample` paths (built by 701 part B) were taken out of **Touches** today.*
 
 *2026-12-21: the onboarding half moved to [Slice 701](701-dino-onboarding-redesign.md) (owner: the sample page is built there; this slice keeps only its background downloads). Items 1 and 3 moved there (parts B). Item 2 is gone: Slice 701 removes the "Choose your first books" step, so there is no picker to wait after. Owner decisions 2 to 4 above are superseded by the 2026-12-21 design (5 steps, Continue always live, Skip beside Record). Items 4 to 11 stay; they now apply to books added from the Store and the tour, and item 11 keeps only the flows and rules of items 4 to 10. This slice starts after Slice 701 part A (same files: `FirstBooksPage*.cs`, `OnboardingSteps*.cs`).*
-
-*Built 2026-12-26 (PR #2602): items 4-11; the device runs of 2026-12-26 and 27 are under Android device run, and what is still open is under Not yet verified.*
 
 *Settled after the review (2026-12-26, coordinator), the open point on item 9 (setup ends in the Store, so at the first shelf arrival the first book's download has likely only just started): `shelf_arrived` is taken once, 20 seconds after the shelf first shows with at least one book added after setup (during the tour or after it), and reports what is ready at that moment; it is taken whether or not the shelf is still in front; a failed download counts as not ready; the 20% threshold stays.*
 
@@ -275,30 +273,16 @@ Small findings, listed and not fixed in PR #2602:
 
 #### Small review findings (not fixed)
 
-- `src/Dino/DinoReader.App/GalleryPage.xaml.cs:2377` A copy staged while another tab is open is not swapped in on return to Books. (`reviews/s596-onb-bg-dl-high.md` #9)
-- `src/Dino/DinoReader.App/BackgroundBooks.Arrivals.cs:196` `download_plan` can be sent twice in one run. (`reviews/s596-onb-bg-dl-high.md` #10)
-- `src/Dino/DinoReader.App/FirstBookPrefetch.cs:367` `store_download` is counted twice when a Store Get joins an already running resumed job. (`reviews/s596-onb-bg-dl-high.md` #11)
-- `src/Dino/DinoReader.App/GalleryPage.Arrivals.cs:265` The slow-internet pop-up can be used up unread, and Back or Esc is not counted. (`reviews/s596-onb-bg-dl-high.md` #12)
-- `src/Dino/DinoReader.App/DownloadQuality.cs:3` The fix added a second `using DinoReader.Core;` (compiler warning CS0105). (`reviews/s596-onb-bg-dl-check.md` #3)
-- `src/Dino/DinoReader.App/StarterStories.cs:416` A swapped book can still drop out of a playlist in two narrow cases. (`reviews/s596-onb-bg-dl-check.md` #4)
-- `src/Dino/DinoReader.App/StarterStories.cs:335` A swap marker with no FreshId deletes every copy whose id is not OldId, without checking that the OldId copy exists. (`reviews/s596-onb-bg-dl-check.md` #5)
-- `src/Dino/DinoReader.Core/TourSteps.cs:178` The wait has no time limit: a trickling download keeps the hold for as long as it lasts. (`reviews/s596-onb-bg-dl-check2.md` #2)
-- `src/Dino/DinoReader.App/Tour/TourSession.cs:11` The class comment still says a target that cannot be measured lets the hold go; the new hold exists with no layer at all. (`reviews/s596-onb-bg-dl-check2.md` #3)
-- `src/Dino/DinoReader.App/Tour/TourSession.cs:201` No event says that T2 waited for its book or how the wait ended. (`reviews/s596-onb-bg-dl-check2.md` #4)
-- `src/Dino/DinoReader.Core/TourSteps.cs:182` The `TourFreeShelf` doc comment lost a space: "at T1(Slice 701 ...". (`reviews/s596-onb-bg-dl-check2.md` #5)
-- `src/Dino/DinoReader.App/Tour/TourSession.cs:181` An unanswered slow-internet pop-up drops the wait hold, so the shelf locks. (`reviews/s596-onb-bg-dl-check3.md` #1)
-- `src/Dino/DinoReader.App/BackgroundBooks.Arrivals.cs:36` A second caller overwrites the earlier ride without ending it, so the background fetch never finishes. (`reviews/s596-onb-bg-dl-check4.md` #1)
-- `tests/Dino/DinoReader.Tests/PurchaseStoreCodeSourceTests.cs:138` Nothing asserts that the ride's userStarted flag reaches DownloadAsync. (`reviews/s596-onb-bg-dl-check4.md` #2)
-- `.maestro/dino/book-text-and-sound-in-step.yaml:25` On the cleared app a fa audio run downloads real packs from the live store before the test store is on. (`reviews/s596-onb-bg-dl-check5.md` #2)
+- 15 lines, moved to docs/plan/small-findings.md
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-27)
 
 For `src/Dino/DinoReader.App/CLAUDE.md`. Its background-queue and book-update lines were already rewritten in PR #2602; only these two are still to add.
 
 - A queued download leaves the queue for good only on a 403 after the purchase-lag retries of a user-started Get (`BackgroundJobRules.NotDone`, `src/Dino/DinoReader.Core/BackgroundQueue.cs`): a 402, a resumed or retried 403 and every other failure stay as failed, with Try again. (Slice 596: docs/plan/slices/596-dino-onboarding-bundled-page-and-background-downloads.md)
 - A swap gives a book a new story id: anything that stores story ids is moved to the new id inside the swap, before the old copy is deleted (`StarterStories.TakePlaceAsync`: shelf order and playlists). (Slice 596: docs/plan/slices/596-dino-onboarding-bundled-page-and-background-downloads.md)
 
-#### For README.md
+#### For README.md (lifted 2026-12-27)
 
 - Dino: a book you add downloads in the background while you use the app; its cover on the shelf lights up like a clock until it is ready, and a newer or sharper copy arrives behind a thin bar while the book keeps working.
 
