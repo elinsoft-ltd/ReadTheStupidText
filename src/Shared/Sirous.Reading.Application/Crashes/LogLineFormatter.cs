@@ -31,6 +31,11 @@ public static partial class LogLineFormatter
     [GeneratedRegex(@"file://[^\s""'()<>]*|(?<![\w])[A-Za-z]:[\\/][^\s""'()<>]*|\\\\[^\s""'()<>]*|[^\s""'()<>]*\\[^\s""'()<>]*|(?<![\w/:.\-])/[^\s""'()<>/]+(?:/[^\s""'()<>/]*)+")]
     private static partial Regex BarePath();
 
+    // A Windows user profile path, whose user name may hold spaces (up to four words) or an apostrophe: the name is read up to the next separator, so "C:\Users\John Smith\x"
+    // goes whole. It runs before the quotes and the bare paths. A name with a space and no separator after it (the path ends there) is not found; only its first word goes.
+    [GeneratedRegex(@"(?<![\w])[A-Za-z]:[\\/]Users[\\/][^\\/\s""«»“”<>|*?:]+(?: [^\\/\s""«»“”<>|*?:]+){0,3}[\\/][^\s""'()<>]*", RegexOptions.IgnoreCase)]
+    private static partial Regex UserProfilePath();
+
     /// <summary>The line for a call: time, level letter, optional activity id, the message and the exception detail; no line break inside.</summary>
     public static string Format(DateTimeOffset time, char level, string message, int? activityId, Exception? error)
     {
@@ -71,7 +76,8 @@ public static partial class LogLineFormatter
     /// <summary>The message with every quoted piece of text and every file path replaced by a placeholder, cut to <paramref name="maxChars"/> characters.</summary>
     public static string ScrubMessage(string? message, int maxChars = MaxMessageChars)
     {
-        string unquoted = QuotedText().Replace(message ?? string.Empty, TextPlaceholder);
+        string profileGone = UserProfilePath().Replace(message ?? string.Empty, PathPlaceholder);
+        string unquoted = QuotedText().Replace(profileGone, TextPlaceholder);
         string scrubbed = BarePath().Replace(unquoted, PathPlaceholder);
         return CutChars(scrubbed, maxChars);
     }

@@ -84,6 +84,21 @@ public sealed class CrashReviewFixTests : IDisposable
         Assert.Equal(expected, LogLineFormatter.ScrubMessage(message));
     }
 
+    [Theory]
+    [InlineData(@"could not open C:\Users\John Smith\Documents\x.pdf please", "could not open <path> please")]
+    [InlineData(@"could not open C:\Users\Mary Ann Lee\x.pdf", "could not open <path>")]
+    [InlineData(@"could not open C:\Users\O'Brien\AppData\x.pdf please", "could not open <path> please")]
+    [InlineData(@"could not open 'C:\Users\O'Brien\AppData\x.pdf' please", "could not open <text> please")]
+    [InlineData(@"could not open c:/users/John Smith/x.pdf please", "could not open <path> please")]
+    public void A_user_profile_folder_with_a_space_or_an_apostrophe_is_scrubbed_whole(string message, string expected)
+    {
+        string scrubbed = LogLineFormatter.ScrubMessage(message);
+
+        Assert.Equal(expected, scrubbed);
+        Assert.DoesNotContain("Smith", scrubbed);
+        Assert.DoesNotContain("Brien", scrubbed);
+    }
+
     [Fact]
     public void The_tail_of_a_big_log_is_read_from_the_end_and_still_has_whole_lines_and_the_cap()
     {
