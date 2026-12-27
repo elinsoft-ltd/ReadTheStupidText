@@ -77,7 +77,28 @@ test('a failed try that left no maestro folder does not end the step', () => {
     assert.match(r.stdout, /reached \[\]/);
 });
 
+// Slice 750 A7: a lost simulator is replaced before the second try, and the replacement's time counts with the flow's limit.
+const REPLACE = 1120;
+
+test('replacement: the replacement and the flow limit both fit', () => {
+    assert.equal(run(1200, STEP - 1200 - REPLACE - RESERVE, STEP, RESERVE, 0, REPLACE).status, 0);
+});
+
+test('replacement: one second short means no second try, and the message names the replacement', () => {
+    const r = run(1200, STEP - 1200 - REPLACE - RESERVE + 1, STEP, RESERVE, 0, REPLACE);
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /no second try: the simulator is lost, so a replacement \(1120 s\)/);
+});
+
+test('replacement 0 or left out behaves as before', () => {
+    assert.equal(run(1200, STEP - 1500, STEP, RESERVE, 0, 0).status, 0);
+    assert.equal(run(1200, STEP - 1499, STEP, RESERVE, 0, 0).status, 1);
+    assert.match(run(1200, STEP - 1499, STEP, RESERVE, 0, 0).stdout, /^no second try: the flow's limit is 1200 s/);
+});
+
 test('bad arguments exit 2', () => {
+    assert.equal(run(1, 2, 3, 4, 5, 'x').status, 2);
+    assert.equal(run(1, 2, 3, 4, 5, 6, 7).status, 2);
     assert.equal(run(1, 2, 3, 4).status, 2);
     assert.equal(run('x', 1, 2, 3, 4).status, 2);
 });

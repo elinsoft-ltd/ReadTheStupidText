@@ -1,6 +1,6 @@
 # Slice 750 A2 (Slice 444): iPhone Duo App Store shot 3 of 6, "record", in fr hi it ja ko nb nl pl (set b of three, 8 languages: Hindi is a listing language too). See store-shot-ios-duo-record-langs-a.yaml: the same steps, one picture store-dino-ios-duo-3-record-<lang> per language.
 appId: uk.sirous.dinoreader.dbg
-name: Store screenshot Duo 3 of 6, record in 7 languages (b), Dino Reader, iOS
+name: Store screenshot Duo 3 of 6, record in 8 languages: fr hi it ja ko nb nl pl (b), Dino Reader, iOS
 ---
 - launchApp:
     permissions:

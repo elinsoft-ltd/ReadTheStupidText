@@ -344,6 +344,41 @@ try {
         Assert-Equal "StatusBox: refused, $name" $true ($message -like '*not on a plain background*')
         Assert-Equal "StatusBox: no file after a refusal, $name" $false (Test-Path (Join-Path $work 'out\refused.png'))
     }
+    # StatusRing (Slice 750a A6): a cover that starts inside the ring's backdrop disc. The disc goes, over the cream and over the cover; the cover outside it keeps its pixels.
+    $box = $FrameSpecs['iphone-duo-outer'].StatusBox; $ring = $FrameSpecs['iphone-duo-outer'].StatusRing
+    $cream = [System.Drawing.Color]::FromArgb(255, 255, 246, 230); $sky = [System.Drawing.Color]::FromArgb(255, 176, 210, 246)
+    $disc = Join-Path $work 'disc.png'
+    $bmp = New-Object System.Drawing.Bitmap(1398, 2034, [System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
+    $g = [System.Drawing.Graphics]::FromImage($bmp); $g.Clear($cream)
+    $brush = New-Object System.Drawing.SolidBrush($sky); $g.FillRectangle($brush, 942, $ring[3], 406, 300); $brush.Dispose()
+    $pale = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(200, 236, 238, 236)); $g.FillEllipse($pale, 1174, 312, 160, 160); $pale.Dispose()
+    $g.FillRectangle([System.Drawing.Brushes]::Black, 1193, 260, 123, 165)
+    $g.Dispose(); $bmp.Save($disc, [System.Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
+    $bmp = [System.Drawing.Bitmap]::new($disc)
+    try {
+        $message = ''; try { Hide-StatusBox $bmp $box $ring } catch { $message = "$_" }
+        Assert-Equal 'StatusRing: a backdrop reaching into the cover is accepted' '' $message
+        $creamLeft = 0; foreach ($y in 240..($ring[3] - 1)) { foreach ($x in 1165..1344) { if ($bmp.GetPixel($x, $y).ToArgb() -ne $cream.ToArgb()) { $creamLeft++ } } }
+        Assert-Equal 'StatusRing: clock and backdrop are gone above the cover' 0 $creamLeft
+        $wrong = 0; foreach ($y in $ring[3]..520) { foreach ($x in 942..1347) { if ($bmp.GetPixel($x, $y).ToArgb() -ne $sky.ToArgb()) { $wrong++ } } }
+        Assert-Equal 'StatusRing: the cover is whole, with no backdrop and no cream on it' 0 $wrong
+    } finally { $bmp.Dispose() }
+    foreach ($low in @{ Name = 'wide'; Mark = @(1200, 440, 60, 60) }, @{ Name = 'narrow, inside the circle'; Mark = @(1220, 440, 20, 60) }) {
+        $bad = Join-Path $work 'lowring.png'; New-ClockPng $bad 1398 2034 @(, $low.Mark)
+        $bmp = [System.Drawing.Bitmap]::new($bad)
+        try {
+            $message = ''; try { Hide-StatusBox $bmp $box $ring } catch { $message = "$_" }
+            Assert-Equal "StatusRing: a clock lower than the ring is refused, $($low.Name)" $true ($message -like '*status ring*')
+        } finally { $bmp.Dispose() }
+    }
+    $same = Join-Path $work 'same.png'; New-ClockPng $same 1398 2034 @(, @(1193, 260, 123, 165))
+    $with = [System.Drawing.Bitmap]::new($same); $without = [System.Drawing.Bitmap]::new($same)
+    try {
+        Hide-StatusBox $with $box $ring; Hide-StatusBox $without $box
+        $diff = 0; foreach ($y in 230..500) { foreach ($x in 1150..1360) { if ($with.GetPixel($x, $y).ToArgb() -ne $without.GetPixel($x, $y).ToArgb()) { $diff++ } } }
+        Assert-Equal 'StatusRing: a plain shot gives the same pixels with and without the field' 0 $diff
+    } finally { $with.Dispose(); $without.Dispose() }
+    Assert-Equal 'only the outer Duo has a StatusRing' 'iphone-duo-outer' ((@($FrameSpecs.Keys) | Where-Object { $FrameSpecs[$_].StatusRing } | Sort-Object) -join ',')
     # The inner Duo, measured on the six shots of run 51730228893 (2853 x 2007): the app uses rows 24 to 1904, the clock and its ring stand at x 2646-2772, y 99-299, and a few black pixels sit in the top right corner. The used rows stay, the clock and the corner go.
     $inner = Get-FrameSpec 'iphone-duo-inner'
     $innerRaw = Join-Path $work 'inner.png'; $innerOut = Join-Path $work 'out\inner.png'

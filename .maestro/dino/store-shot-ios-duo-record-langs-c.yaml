@@ -1,6 +1,6 @@
 # Slice 750 A2 (Slice 444): iPhone Duo App Store shot 3 of 6, "record", in pt ro ru sv tr uk zh (set c of three). See store-shot-ios-duo-record-langs-a.yaml: the same steps, one picture store-dino-ios-duo-3-record-<lang> per language.
 appId: uk.sirous.dinoreader.dbg
-name: Store screenshot Duo 3 of 6, record in 7 languages (c), Dino Reader, iOS
+name: Store screenshot Duo 3 of 6, record in 7 languages: pt ro ru sv tr uk zh (c), Dino Reader, iOS
 ---
 - launchApp:
     permissions:
