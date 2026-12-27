@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Planned 2026-12-26 (owner ask; plan line only, not built in this change). No outside waits, but it starts after the two-authors-per-book change (owner, same message), because the fix and that change touch the same author field. 2026-12-26: the two-authors change merged as PR #2583.*
+*In progress (claimed).*
 
 *Plan cleanup 2026-12-26, verdict keep open. Read from the live `https://dinoreader.sirous.uk/api/stories` (23 books): the author text of Ali Cogia and the Jar of Olives is "Traditional", a placeholder and not a writer's name, and **ten** books carry it, so its row lists nine others, not four: The Fisherman and the Jinni, Ali Baba and the Forty Thieves, The Gingerbread Man, The Three Little Pigs, Goldilocks and the Three Bears, Jack and the Beanstalk, Little Red Riding Hood, The Little Red Hen, The Three Billy Goats Gruff. The other shared names are Ashkan Sirous (6 books), Aesop (3) and Brothers Grimm (2); no listed book has a separate `authors` list. So the cause is not a reteller's name, as "What is wrong" guessed: it is the shared word "Traditional". Where "five books" and "four others" stand below, read these ten and nine.*
 
