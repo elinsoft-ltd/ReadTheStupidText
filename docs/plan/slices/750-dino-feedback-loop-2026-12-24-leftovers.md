@@ -552,6 +552,8 @@
   - src/domain/steps.ts:638 there before this slice: a report under a step replaces other helpers' rows there (reviews/s715-high.md #1)
   - plugin/scripts/report-progress.mjs:839 `--key` still needs a git folder and the docs do not say so (reviews/s715-high.md #2)
 
+**For the index pass:** `plan.md`, the *Outstanding work* line "Dino iPhone Duo store pictures have no Hindi set": the outer set has Hindi since 2026-12-27 (`elinsoft-ltd/dino-marketing` PR #30); only `iphone-duo-inner-captioned` still has none. This slice's row stays open (A6 to A8 and parts B to U).
+
 ## Review
 
 - `D:/ReadTheStupidText-worktrees/reviews/s750-medium.md` (batch 1, 0 important)
