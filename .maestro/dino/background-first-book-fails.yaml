@@ -1,0 +1,47 @@
+# Slice 596 item 6 (SD2, SD4), Android: a first download that failed keeps its dark cover, with a retry badge, and the parents' shelf says so with Try again; Try again brings the book.
+# The test store lists its books but refuses every download (503); after the banner shows, the hook switches it to ok.
+# To see it fail against the old behaviour: before this slice the banner also showed while books were on their way, and no cover had a CoverRetry badge.
+# expect-log: HOOK test-store ok status503
+# expect-log: [ShelfArriving] id=
+# expect-log: [FirstBackground] banner OneFailed
+# expect-log: HOOK test-store ok ok
+# expect-log: [FirstBackground] banner Hidden
+appId: uk.sirous.dinoreader.dbg
+name: A book that did not download says so and Try again brings it
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs, own books, saved onboarding step and tour), on purpose: the flow is the fresh install's first run.
+    clearState: true
+    permissions:
+      all: allow
+    arguments:
+      cmd: test-store
+      mode: status503
+- runFlow:
+    file: helpers/first-run-to-tour.yaml
+- tapOn:
+    id: StoreCard
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: CoverRetry
+    timeout: 90000
+- assertVisible: "1 book didn.t download."
+- assertVisible:
+    id: QueueBannerRetry
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: test-store
+      mode: ok
+- tapOn:
+    id: QueueBannerRetry
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: ArrivingCover
+    timeout: 60000
+- assertNotVisible:
+    id: QueueBanner
+- assertVisible:
+    id: StoryTile

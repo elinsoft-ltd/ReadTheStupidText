@@ -73,14 +73,25 @@
                         </Border.StrokeShape>
                         <local:IconView Kind="Lock" Color="#FFC24D" Size="20" StrokeWidth="2.2" HorizontalOptions="Center" VerticalOptions="Center" />
                     </Border>
+                    <!-- Slice 596 (mock SD1, SD2, SD4): a book still on its way lies under a dark layer that clears clockwise; a tap shakes it. -->
+                    <local:ArrivingCover AutomationId="ArrivingCover" IsVisible="{Binding IsArriving}" Corner="{DynamicResource TileCoverRadius}">
+                        <local:ArrivingCover.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnStoryTapped" />
+                        </local:ArrivingCover.GestureRecognizers>
+                    </local:ArrivingCover>
                     <local:TileOverlay IsVisible="{Binding ShowMore}" OpenRequested="OnOpenRequested" ReadRequested="OnReadRequested" HoldRequested="OnHoldRequested" />
                 </Grid>
+                <!-- Slice 596 (mock SD3): the thin bar of a book that is being fetched again; it hides itself on every other tile. -->
+                <local:UpdatingBar />
                 <Label Style="{StaticResource TileTitle}" Text="{Binding Title}" FontFamily="{Binding TitleFont}" FlowDirection="{Binding Title, Converter={x:Static local:TextFlowConverter.Instance}}" AutomationId="StoryTileTitle">
                     <Label.GestureRecognizers>
                         <TapGestureRecognizer Tapped="OnStoryTapped" />
                     </Label.GestureRecognizers>
                     <Label.Triggers>
                         <DataTrigger TargetType="Label" Binding="{Binding IsLapsed}" Value="True">
+                            <Setter Property="TextColor" Value="{StaticResource Body}" />
+                        </DataTrigger>
+                        <DataTrigger TargetType="Label" Binding="{Binding IsArriving}" Value="True">
                             <Setter Property="TextColor" Value="{StaticResource Body}" />
                         </DataTrigger>
                     </Label.Triggers>

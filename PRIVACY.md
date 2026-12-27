@@ -152,6 +152,13 @@ A count is a name plus a few values from fixed lists:
   where it stopped, had to start again, or was given up (file `book` or `audio`, outcome from a fixed list); no
   book and no text.
 
+- `shelf_arrived`, `download_plan`, `first_download` and `quality_upgrade` (Dino): how books come while the app is
+  used: whether none, some or all of the added books could be opened shortly after the shelf first showed them (and the picture quality of the first of them), whether the
+  internet was judged normal or slow on a phone or a tablet, or that a grown-up had chosen to download only high
+  quality, whether a book download worked, failed or worked on a later try (and in which picture quality), and whether
+  a book's better pictures arrived (from which picture quality to which; all from fixed lists; no speed, no book and no
+  text).
+
 - `install_source` (Dino, Android only): once per install, where the install came from. The app asks the Google
   Play app on the device for it, through Google Play's own Install Referrer (once; if Google Play does not answer,
   again the next times the app starts, three times at most). It keeps only one value on the device, sends it as

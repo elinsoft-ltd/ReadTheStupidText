@@ -135,7 +135,8 @@ public class PurchaseStoreCodeSourceTests
         string client = Source("StoreClient.cs");
         InOrder(Purchases, "Task<ReadResult> ReadInTurnAsync(", "RaiseChanged();", "TellArrived(listed);");
         InOrder(client, "private void OnBoughtBookListed(", "_arrivals?.Invoke(item) != true", "GetArrivedBookAsync(item)");
-        InOrder(client, "public async Task GetArrivedBookAsync(", "InstalledIdsAsync()", "DownloadAsync(item, new Progress<double>(), CancellationToken.None);"); // no packLanguages: all the chosen ones
+        InOrder(client, "public async Task GetArrivedBookAsync(", "InstalledIdsAsync()", "Background.AddFromStoreAsync(item,", "userStarted: false)"); // Slice 596: through the one queue; nobody tapped Get, so its stage times are not counted
+        InOrder(Source("BackgroundBooks.Arrivals.cs"), "AddFromStoreAsync(StoreItem item,", "DownloadPlan.JobsFor(item, languages.Main, languages.All)"); // all the chosen languages
         InOrder(Source("Store", "StorePage.BuyCheck.cs"), "private async Task GetArrivedAsync(", "await ReplanRowsAsync();", "await GetAsync(row);");
     }
 

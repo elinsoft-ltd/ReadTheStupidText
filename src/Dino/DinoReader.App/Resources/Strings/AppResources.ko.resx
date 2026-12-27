@@ -337,7 +337,6 @@
   <data name="Reading_NoInternetWordsShow" xml:space="preserve"><value>인터넷이 없어요. 글은 계속 보이고, 다시 연결되면 소리가 나와요.</value></data>
   <data name="StoryLanguages_FlagMap" xml:space="preserve"><value>en:GB,fa:IR,fr:FR,es:ES,pt:PT,zh:CN,ar:SA,ru:RU,ja:JP,da:DK,fi:FI,sv:SE,nb:NO,nl:NL,de:DE,it:IT,pl:PL,uk:UA,ko:KR,ro:RO,tr:TR,hi:IN</value></data>
   <!-- Slice 181: staged book update wait (source text) -->
-  <data name="Gallery_UpdatingBooks" xml:space="preserve"><value>책을 업데이트하는 중…</value></data>
   <!-- /Slice 181 -->
   <!-- Slice 183: machine draft, other languages for native review -->
   <!-- Slice 208 -->
@@ -412,10 +411,6 @@
   <data name="Sub_BannerTitle" xml:space="preserve"><value>구독이 끝났어요</value></data>
   <data name="Sub_BannerBody_Other" xml:space="preserve"><value>책 {0}권이 잠겨 있어요. 아이에게는 보이지 않아요. 다시 구독하거나, 간직하고 싶은 책을 구매하세요.</value></data>
   <data name="Sub_BannerBody_One" xml:space="preserve"><value>책 1권이 잠겨 있어요. 아이에게는 보이지 않아요. 다시 구독하거나, 간직하고 싶은 책을 구매하세요.</value></data>
-  <data name="FirstBooks_Queue_One" xml:space="preserve"><value>책 1권이 더 오고 있어요</value></data>
-  <data name="FirstBooks_Queue_Other" xml:space="preserve"><value>책 {0}권이 더 오고 있어요</value></data>
-  <data name="FirstBooks_Queue_Audio" xml:space="preserve"><value>책의 소리를 받는 중</value></data>
-  <data name="FirstBooks_Queue_Failed" xml:space="preserve"><value>일부 책을 받지 못했어요</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>스토어에서 요금제 보기</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>구매 · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>구독을 확인할 수 없어요</value></data>

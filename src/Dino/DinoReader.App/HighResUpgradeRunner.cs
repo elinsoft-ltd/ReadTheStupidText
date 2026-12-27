@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using DinoReader.Core;
+using Sirous.Reading.Application;
+using Sirous.Reading.Application.Usage;
 
 namespace DinoReader;
 
@@ -27,12 +29,27 @@ public sealed class HighResUpgradeRunner(StoreClient store, StagedBookUpdates st
 		}
 
 		pictures.InitializeDevice(); // a no-op when start-up already read it; a display that was not ready then is read now, still on the main thread
-		pictures.ConnectionChanged += (_, _) => _ = RunAsync(CancellationToken.None); // the trigger and the reading come from the same source (iOS: the path monitor's own snapshot)
+		pictures.ConnectionChanged += (_, _) => // the trigger and the reading come from the same source (iOS: the path monitor's own snapshot)
+		{
+			BackgroundWork.Run(FallbackArea.Store, () => store.Background.ResumeAsync(), FallbackReason.StoreFailed); // Slice 596: books saved by an earlier run whose store list could not be read then
+			_ = RunAsync(CancellationToken.None);
+		};
+		store.Background.Changed += OnQueueChanged; // Slice 596: better copies come after every new book and its sound
 		store.LibraryChanged += (_, _) => _ = RunAsync(CancellationToken.None); // a book was installed: it may be one that wants its high-res pack
 		staged.Swapped += (_, _) => _ = RunAsync(CancellationToken.None); // an update was swapped in: its new version may want its high-res pack
 		pictures.StartWatching();
 		_ = RunAsync(CancellationToken.None);
 	}
+
+	private void OnQueueChanged()
+	{
+		if (!NewBooksWaiting())
+		{
+			BackgroundWork.Run(FallbackArea.Store, () => RunAsync(CancellationToken.None), FallbackReason.StoreFailed);
+		}
+	}
+
+	private bool NewBooksWaiting() => store.Background.Remaining > 0;
 
 	/// <summary>One pass. A call that arrives while a pass runs is not lost: the running call runs one more pass when it ends, so the last trigger is always seen. Never throws.</summary>
 	public async Task RunAsync(CancellationToken cancel)
@@ -92,6 +109,12 @@ public sealed class HighResUpgradeRunner(StoreClient store, StagedBookUpdates st
 			await MainThread.InvokeOnMainThreadAsync(pictures.InitializeDevice); // review round 6 #5: a display not ready at start-up is read again at each pass
 		}
 
+		if (NewBooksWaiting())
+		{
+			HighResLog.Write("new books are still coming, no better copy started"); // the queue's last change starts a pass
+			return;
+		}
+
 		StoreListing? listing = null; // read once per pass: the quick part's listing is the high-res part's too
 		if (pictures.Network() != PictureNetwork.None)
 		{
@@ -126,7 +149,8 @@ public sealed class HighResUpgradeRunner(StoreClient store, StagedBookUpdates st
 	{
 		HashSet<string> onShelf = await store.InstalledIdsAsync();
 		IReadOnlyDictionary<string, int> quick = upgrades.InstalledQuick();
-		var shelfVersions = onShelf.Where(id => !quick.ContainsKey(id)).ToDictionary(id => id, StarterStories.RecordedVersion, StringComparer.OrdinalIgnoreCase); // Slice 463: a quick copy becomes standard first; high-res follows the standard copy
+		HashSet<string> straightToHigh = listed.Where(item => quick.ContainsKey(item.Id) && GoesStraightToHigh(item)).Select(item => item.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+		var shelfVersions = onShelf.Where(id => !quick.ContainsKey(id) || straightToHigh.Contains(id)).ToDictionary(id => id, StarterStories.RecordedVersion, StringComparer.OrdinalIgnoreCase); // Slice 463: a quick copy becomes standard first; high-res follows the standard copy, unless the grown-up wants only high quality (Slice 596)
 		var stagedHigh = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 		foreach (string id in onShelf)
 		{
@@ -140,6 +164,8 @@ public sealed class HighResUpgradeRunner(StoreClient store, StagedBookUpdates st
 		var fetchableIds = fetchable.Select(i => i.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
 		return HighResUpgradePlan.Derive(pictures.DeviceWantsHighRes, shelfVersions, listed, fetchableIds, upgrades.InstalledHigh(), stagedHigh, upgrades.Ledger);
 	}
+
+	private bool GoesStraightToHigh(StoreItem item) => DownloadPlan.Again(store.Conditions, BookVariant.Quick, item) == PictureSize.High;
 
 	// Slice 463: the quick-to-standard upgrade. Nothing recorded as quick, nothing to do (no store call). A failed or killed download stages nothing (the package is fetched whole first), so the book simply stays quick and the next
 	// trigger derives it again.
@@ -196,9 +222,9 @@ public sealed class HighResUpgradeRunner(StoreClient store, StagedBookUpdates st
 		var fetchableIds = fetchable.Select(i => i.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
 		IReadOnlyList<StoreItem> due = await DeriveQuickAsync(listing.Items, fetchableIds);
 		HighResLog.Write($"{due.Count} book(s) due for their standard package over the quick one");
-		foreach (StoreItem item in due)
+		foreach (StoreItem item in due.Where(item => !GoesStraightToHigh(item)))
 		{
-			if (!await UpgradeQuickOneAsync(item, cancel))
+			if (NewBooksWaiting() || !await UpgradeQuickOneAsync(item, cancel))
 			{
 				return;
 			}
@@ -225,12 +251,13 @@ public sealed class HighResUpgradeRunner(StoreClient store, StagedBookUpdates st
 	private async Task<bool> UpgradeQuickOneAsync(StoreItem item, CancellationToken cancel)
 	{
 		HighResLog.Write($"{item.Id}: fetching the standard package of v{item.Version} to replace the quick one");
-		PackageFetch fetch = await store.FetchPackageFileAsync(item.DownloadUrl, cancel);
+		PackageFetch fetch = await BookUpdating.TrackAsync(item.Id, step => store.FetchPackageFileAsync(item.DownloadUrl, cancel, step));
 		if (fetch.File is { } file)
 		{
 			return StageStandard(item.Id, item.Version, file);
 		}
 
+		CountFailedFetch(fetch, BookVariant.Quick, BookVariant.Standard);
 		if (fetch.Gone)
 		{
 			upgrades.RecordQuickUpgrade(item.Id, item.Version, HighResUpgradePlan.OutcomeForMissingPackage()); // a 404 counts as one failure of the ledger, like the high-res package's
@@ -247,12 +274,22 @@ public sealed class HighResUpgradeRunner(StoreClient store, StagedBookUpdates st
 		return skipThisBook;
 	}
 
+	// Slice 596: quality_upgrade is "done" at the swap (StagedBookUpdates); a fetch that gave no file is "failed" here. A refused purchase is not a download that failed.
+	private static void CountFailedFetch(PackageFetch fetch, BookVariant from, BookVariant to)
+	{
+		if (!fetch.Refused)
+		{
+			UiUsage.Downloads(Core.UsageEventName.QualityUpgrade, DownloadUsage.Upgrade(from, to, done: false));
+		}
+	}
+
 	private bool StageStandard(string id, int version, string file)
 	{
 		try
 		{
 			staged.Stage(id, version, file, standard: true);
-			HighResLog.Write($"{id}: standard v{version} staged, swapped in at the next cold start or when the shelf next appears");
+			staged.NotifyStaged(); // Slice 596: the shelf swaps it in as soon as no book is open, with nothing over the page
+			HighResLog.Write($"{id}: standard v{version} staged, swapped in when no book is open");
 			return true;
 		}
 		catch (Exception ex) when (ex is not OperationCanceledException)
@@ -273,7 +310,7 @@ public sealed class HighResUpgradeRunner(StoreClient store, StagedBookUpdates st
 		using var leftUnmetered = pictures.WatchConnection(network => network != PictureNetwork.Unmetered, cancel);
 		foreach (StoreItem item in due)
 		{
-			if (pictures.Network() != PictureNetwork.Unmetered || !await UpgradeOneAsync(item, leftUnmetered.Token))
+			if (NewBooksWaiting() || pictures.Network() != PictureNetwork.Unmetered || !await UpgradeOneAsync(item, leftUnmetered.Token))
 			{
 				return;
 			}
@@ -284,12 +321,13 @@ public sealed class HighResUpgradeRunner(StoreClient store, StagedBookUpdates st
 	private async Task<bool> UpgradeOneAsync(StoreItem item, CancellationToken cancel)
 	{
 		HighResLog.Write($"{item.Id}: fetching the high-res pack of v{item.Version}");
-		PackageFetch fetch = await store.FetchPackageFileAsync(item.HdDownloadUrl!, cancel);
+		PackageFetch fetch = await BookUpdating.TrackAsync(item.Id, step => store.FetchPackageFileAsync(item.HdDownloadUrl!, cancel, step));
 		if (fetch.File is { } file)
 		{
 			return StageFetched(item.Id, item.Version, file);
 		}
 
+		CountFailedFetch(fetch, upgrades.InstalledVariant(item.Id, item.Version), BookVariant.High);
 		if (fetch.Gone)
 		{
 			upgrades.Record(item.Id, item.Version, HighResUpgradePlan.OutcomeForMissingPackage()); // review round 7 #6: a 404 counts as one failure, given up after MaxFailures for this version
@@ -306,7 +344,8 @@ public sealed class HighResUpgradeRunner(StoreClient store, StagedBookUpdates st
 		try
 		{
 			staged.Stage(id, version, file, highRes: true);
-			HighResLog.Write($"{id}: high-res v{version} staged, swapped in at the next cold start or when the shelf next appears"); // review round 6 #6: no shelf signal and no overlay for a background upgrade
+			staged.NotifyStaged();
+			HighResLog.Write($"{id}: high-res v{version} staged, swapped in when no book is open");
 			return true;
 		}
 		catch (Exception ex) when (ex is not OperationCanceledException)

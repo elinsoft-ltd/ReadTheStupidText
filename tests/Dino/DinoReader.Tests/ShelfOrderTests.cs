@@ -102,6 +102,33 @@ public sealed class ShelfOrderTests : IDisposable
     }
 
     [Fact]
+    public async Task ANewCopyOfABookKeepsTheOldOnesPlaceInTheSavedOrder()
+    {
+        var library = new FileStoryLibrary(_root);
+        string a = StoryIds.New();
+        string b = StoryIds.New();
+        string c = StoryIds.New();
+        await library.AddAsync(Make(a, 1));
+        await library.AddAsync(Make(b, 2));
+        await library.AddAsync(Make(c, 3));
+        await library.SaveOrderAsync([a, b, c]);
+
+        string copy = StoryIds.New(); // the swap: the new copy is imported, takes the place, then the old one goes
+        await library.AddAsync(Make(copy, 2));
+        await library.ReplaceInOrderAsync(b, copy);
+        await library.DeleteAsync(b);
+
+        Assert.Equal([a, copy, c], (await library.ListAsync()).Select(s => s.Id));
+    }
+
+    [Fact]
+    public void ReplaceLeavesTheOrderAloneWhenTheOldBookIsNotListedOrTheNewOneAlreadyHasAPlace()
+    {
+        Assert.Equal(["a", "b"], ShelfOrder.Replace(["a", "b"], "gone", "new"));
+        Assert.Equal(["new", "old"], ShelfOrder.Replace(["new", "old"], "old", "new"));
+    }
+
+    [Fact]
     public async Task ACorruptOrderFileLeavesTodaysOrder()
     {
         var library = new FileStoryLibrary(_root);

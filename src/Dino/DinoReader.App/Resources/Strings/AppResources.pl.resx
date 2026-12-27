@@ -337,7 +337,6 @@
   <data name="Reading_NoInternetWordsShow" xml:space="preserve"><value>Brak internetu. Słowa nadal się pokazują, a dźwięk pojawi się, gdy wrócisz do sieci.</value></data>
   <data name="StoryLanguages_FlagMap" xml:space="preserve"><value>en:GB,fa:IR,fr:FR,es:ES,pt:PT,zh:CN,ar:SA,ru:RU,ja:JP,da:DK,fi:FI,sv:SE,nb:NO,nl:NL,de:DE,it:IT,pl:PL,uk:UA,ko:KR,ro:RO,tr:TR,hi:IN</value></data>
   <!-- Slice 181: staged book update wait (source text) -->
-  <data name="Gallery_UpdatingBooks" xml:space="preserve"><value>Aktualizuję Twoje książki…</value></data>
   <!-- /Slice 181 -->
   <!-- Slice 183: machine draft, other languages for native review -->
   <!-- Slice 208 -->
@@ -412,10 +411,6 @@
   <data name="Sub_BannerTitle" xml:space="preserve"><value>Subskrypcja się skończyła</value></data>
   <data name="Sub_BannerBody_Other" xml:space="preserve"><value>Zablokowane książki: {0}. Dziecko ich nie widzi. Subskrybuj ponownie albo kup te, które chcesz zachować.</value></data>
   <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 książka jest zablokowana. Dziecko jej nie widzi. Subskrybuj ponownie albo kup tę, którą chcesz zachować.</value></data>
-  <data name="FirstBooks_Queue_One" xml:space="preserve"><value>Jeszcze 1 książka jest w drodze</value></data>
-  <data name="FirstBooks_Queue_Other" xml:space="preserve"><value>Książki w drodze: {0}</value></data>
-  <data name="FirstBooks_Queue_Audio" xml:space="preserve"><value>Pobieram dźwięk do Twoich książek</value></data>
-  <data name="FirstBooks_Queue_Failed" xml:space="preserve"><value>Nie udało się pobrać niektórych książek</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>Zobacz plany w Sklepie</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>Kup · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>Nie można sprawdzić subskrypcji</value></data>
