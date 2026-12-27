@@ -879,6 +879,16 @@ jobs:
 
       # Slice 592 item 3: keep what takeScreenshot took (the ios-back-cover-* rows of tools/emulator/screenshot-frames.json point at these files) in a draft release, no Actions artifacts.
       # The draft is named ios-sim-shots-dino-<run id>-<attempt>; a run with no screenshot makes none.
+      # Slice 633 item 13: delete this workflow's own screenshot drafts older than 7 days (drafts named ios-sim-shots-dino-*, never a published release, never this run's). A failure is a warning, never a failed run.
+      # It uses the job's own token (contents: write, the same the draft release needs).
+      - name: Delete old screenshot drafts
+        if: ${{ always() && env.DUO != 'yes' && steps.flow.outcome != 'skipped' }}
+        timeout-minutes: 3
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/ios-sim-shot-drafts.mjs
+
       - name: Keep the flow screenshots
         if: ${{ always() && env.DUO != 'yes' && steps.flow.outcome != 'skipped' }}
         timeout-minutes: 12   # Slice 733 B3: create 3 x 60 s + waits 60 s = 240 s, upload 3 x 120 s + waits 60 s = 420 s: 660 s
