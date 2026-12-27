@@ -23,11 +23,13 @@ public partial class StorePage
 		if (windowWidth > 0 && windowHeight > 0)
 		{
 			StoreSizes next = TourSizes(windowWidth, windowHeight) ?? StoreLayout.SizesOf(windowWidth, windowHeight, DesktopTips.IsWindows, FoldState.Screen, FoldState.Gutter, DuoRailWidth(windowWidth, windowHeight));
-			if (next != _sizes)
+			if (next != _sizes || _halfAppliedFrom is not null)
 			{
-				StoreSizes before = _sizes;
+				StoreSizes before = _halfAppliedFrom ?? _sizes;
 				_sizes = next;
+				_halfAppliedFrom = before; // Slice 698 C: a pass that throws half-way (the gallery catches it) is done again on the next one, never left half in the old shape
 				ApplySizes(before);
+				_halfAppliedFrom = null;
 			}
 
 			ReshapeOpenSheets(); // a turn or resize can change the window without changing the sizes record (834x1194 to 1194x834), so the open pop-ups follow the window every time
@@ -43,6 +45,7 @@ public partial class StorePage
 		DesktopTips.IsWindows || FoldLayout.DuoPagesOf(FoldState.Screen, windowWidth, windowHeight, FoldState.Gutter) is null ? 0 : TourRailWidth();
 
 	private double _contentWidth;
+	private StoreSizes? _halfAppliedFrom;
 
 	private void ApplySizes(StoreSizes before)
 	{
@@ -75,11 +78,12 @@ public partial class StorePage
 	private void ApplyHomeSizes(StoreSizes before)
 	{
 		Thickness sides = new(_sizes.SidePad, 0);
-		SetIfChanged(PricesFailedBlock, sides);
-		SetIfChanged(PricesLoadingBlock, sides);
+		Thickness notice = _sizes.IsTwoPane && _sizes.Panes is { } panes ? new(StoreLayout.DuoSide, 0, DuoShopRules.NoticeRight(panes), 0) : sides; // Slice 698 C: the home reaches over both screens; its notices and footer stay on the left one
+		SetIfChanged(PricesFailedBlock, notice);
+		SetIfChanged(PricesLoadingBlock, notice);
 		SetIfChanged(HomeAllBooks, sides);
 		SetPaddingIfChanged(HomeThemes, sides);
-		SetPaddingIfChanged(HomeFooterSlot, sides);
+		SetPaddingIfChanged(HomeFooterSlot, notice);
 		MemberBadgeRow.Padding = new Thickness(_sizes.SidePad, 4, _sizes.SidePad, 2);
 		bool rowsChanged = before.SidePad != _sizes.SidePad || before.CardWidth != _sizes.CardWidth || before.CardGap != _sizes.CardGap || before.RowTitle != _sizes.RowTitle || before.RowLine != _sizes.RowLine || before.ThemeColumns != _sizes.ThemeColumns;
 		if (rowsChanged)
@@ -176,21 +180,16 @@ public partial class StorePage
 		{
 			foreach (View view in right)
 			{
-				if (!ReferenceEquals(view.Parent, BookRightColumn))
-				{
-					(view.Parent as Layout)?.Remove(view);
-					BookRightColumn.Add(view);
-				}
+				BookRightColumn.MoveInto(view);
 			}
 		}
 		else if (BookRightColumn.Children.Count > 0)
 		{
-			BookRightColumn.Children.Clear();
-			BookDetails.Add(BookLanguages);
-			BookColumn.Add(BookBlurb);
-			BookColumn.Add(BookInsideSection);
-			BookColumn.Add(BookAuthorSection);
-			BookColumn.Add(BookLikeSection);
+			BookDetails.MoveInto(BookLanguages);
+			BookColumn.MoveInto(BookBlurb);
+			BookColumn.MoveInto(BookInsideSection);
+			BookColumn.MoveInto(BookAuthorSection);
+			BookColumn.MoveInto(BookLikeSection);
 		}
 
 		BookRightScroll.IsVisible = two;
@@ -245,18 +244,14 @@ public partial class StorePage
 	// The buttons are one view with a single parent: under the page's header on the phone, in the header grid's second row (beside the cover) on a tablet.
 	private void PlaceBookButtons(StoreSizes s)
 	{
-		bool inHeader = ReferenceEquals(BookButtons.Parent, BookHeaderGrid);
-		if (s.ButtonsBesideCover != inHeader)
+		if (s.ButtonsBesideCover)
 		{
-			((Layout)BookButtons.Parent).Remove(BookButtons);
-			if (s.ButtonsBesideCover)
-			{
-				BookHeaderGrid.Add(BookButtons, 1, 1);
-			}
-			else
-			{
-				BookColumn.Insert(1, BookButtons);
-			}
+			Grid.SetColumn(BookButtons, 1); // its row is set below
+			BookHeaderGrid.MoveInto(BookButtons);
+		}
+		else
+		{
+			BookColumn.MoveInto(BookButtons, 1);
 		}
 
 		BookButtons.Padding = s.BlurbBesideCover ? new Thickness(0, WindowsButtonsTop, 0, 0) : s.ButtonsBesideCover ? new Thickness(0, 8, 0, 0) : new Thickness(s.BookSide, 18, s.BookSide, 0);
@@ -297,14 +292,15 @@ public partial class StorePage
 		bool inHeader = ReferenceEquals(BookBlurb.Parent, BookHeaderGrid);
 		if (s.BlurbBesideCover != inHeader)
 		{
-			((Layout)BookBlurb.Parent).Remove(BookBlurb);
 			if (s.BlurbBesideCover)
 			{
-				BookHeaderGrid.Add(BookBlurb, 1, 1);
+				Grid.SetColumn(BookBlurb, 1);
+				Grid.SetRow(BookBlurb, 1);
+				BookHeaderGrid.MoveInto(BookBlurb);
 			}
 			else
 			{
-				BookColumn.Insert(BookColumn.IndexOf(BookInsideSection), BookBlurb);
+				BookColumn.MoveInto(BookBlurb, BookColumn.IndexOf(BookInsideSection));
 			}
 		}
 

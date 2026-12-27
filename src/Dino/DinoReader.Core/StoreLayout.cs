@@ -601,7 +601,24 @@ public static class DuoShopRules
     /// The right margin of the shelf's banners in the content column right of the rail: they start at the covers' left side and end <see cref="StoreLayout.DuoShelfSide"/> before the hinge, so they stay on the left screen.
     /// </summary>
     public static double ShelfBannerRight(BookPages pages, double windowWidth, double rightInset) =>
-        windowWidth - Math.Max(0, rightInset) - (pages.Left.X + pages.Left.Width - StoreLayout.DuoShelfSide);
+        EndBeforeHinge(windowWidth - Math.Max(0, rightInset), pages.Left.X + pages.Left.Width);
+
+    /// <summary>
+    /// The right margin of a notice on a shop page that reaches over both screens (the prices strips, the footer, the wait's words): like the shelf's banners it ends <see cref="StoreLayout.DuoShelfSide"/> before the hinge, so it stays on the left screen.
+    /// </summary>
+    public static double NoticeRight(StorePanes panes) => EndBeforeHinge(panes.Total, panes.Left);
+
+    private static double EndBeforeHinge(double space, double hinge) => space - (hinge - StoreLayout.DuoShelfSide);
+
+    /// <summary>Whether a pane shows all the whole covers it can: as many as fit across it, or every book of its fullest row when there are fewer (the live store decides how many there are).</summary>
+    public static bool ShowsWholeCovers(int standing, int books, int fits) => standing >= Math.Min(books, fits);
+
+    /// <summary>
+    /// The size and the side padding of a card's pill: 12 with 9 at the sides on the phone's 118 card and up, 11 with 4 on the Duo's 92 and 88 cards, so "On your shelf" (about 78 wide at 12) stays on one line there too. A longer translation still wraps inside the card.
+    /// </summary>
+    public static (double Font, double Side) PillOf(double cardWidth) => cardWidth is > 0 and < NarrowCard ? (11, 4) : (12, 9);
+
+    private const double NarrowCard = 110;
 
     /// <summary>
     /// The width of the words and controls of the preview's right pane: the pane less its two 22 sides; the switch, the chip and the controls all sit inside it (the controls: 60 + 28 + 80 + 28 + 60 = 256).

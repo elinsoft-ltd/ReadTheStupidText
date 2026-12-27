@@ -296,12 +296,7 @@ public partial class ReadingPage
 	{
 		if (duo)
 		{
-			if (BackButton.Parent != Root)
-			{
-				(BackButton.Parent as Layout)?.Children.Remove(BackButton);
-				Root.Children.Add(BackButton);
-			}
-
+			Root.MoveInto(BackButton);
 			Grid.SetRow(BackButton, 0);
 			Grid.SetRowSpan(BackButton, Math.Max(1, Root.RowDefinitions.Count));
 			Grid.SetColumn(BackButton, 0);
@@ -313,8 +308,7 @@ public partial class ReadingPage
 		}
 		else if (BackButton.Parent == Root)
 		{
-			Root.Children.Remove(BackButton);
-			Header.Children.Insert(0, BackButton);
+			Header.MoveInto(BackButton, 0);
 			Grid.SetRow(BackButton, 0);
 			Grid.SetRowSpan(BackButton, 1);
 			Grid.SetColumn(BackButton, 0);
@@ -350,8 +344,8 @@ public partial class ReadingPage
 			Header.Children.Add(_previewTrailing);
 		}
 
-		MoveInto(_previewTrailing, _languageButton, 0);
-		MoveInto(_previewTrailing, _previewChip, 1);
+		_previewTrailing.MoveInto(_languageButton, 0);
+		_previewTrailing.MoveInto(_previewChip, 1);
 		_previewChip.HorizontalOptions = LayoutOptions.End;
 	}
 
@@ -374,14 +368,14 @@ public partial class ReadingPage
 		_languageOnPicture = kind == PreviewSwitchKind.Menu && !split;
 		if (_languageOnPicture)
 		{
-			MoveInto(SurfaceHost, _languageButton, SurfaceHost.Children.Count);
+			SurfaceHost.MoveInto(_languageButton);
 			_languageButton.VerticalOptions = LayoutOptions.Start;
 			_languageButton.HorizontalOptions = LayoutOptions.End;
 			_languageButton.Margin = new Thickness(0, PreviewSwitchInset, PreviewSwitchInset, 0);
 		}
 		else if (_languageButton.Parent == SurfaceHost)
 		{
-			MoveInto(HeaderControls, _languageButton, 0);
+			HeaderControls.MoveInto(_languageButton, 0);
 			_languageButton.Margin = new Thickness(0);
 			_languageButton.VerticalOptions = LayoutOptions.Center;
 		}
@@ -436,23 +430,11 @@ public partial class ReadingPage
 			return;
 		}
 
-		MoveInto(HeaderControls, _languageButton, 0);
-		_previewTrailing.Remove(_previewChip);
+		HeaderControls.MoveInto(_languageButton, 0);
 		Grid.SetColumn(_previewChip, 1);
 		_previewChip.HorizontalOptions = LayoutOptions.Start;
-		Header.Children.Add(_previewChip);
+		Header.MoveInto(_previewChip);
 		Header.Children.Remove(_previewTrailing);
-	}
-
-	private static void MoveInto(Layout target, View view, int index)
-	{
-		if (view.Parent == target)
-		{
-			return;
-		}
-
-		(view.Parent as Layout)?.Children.Remove(view);
-		target.Children.Insert(index, view);
 	}
 
 	// Slice 698 B4 (boards 6, 7; 648 F3 on two panes): the free preview's header title is 18 in the face of its own script, Vazirmatn bold for Farsi, Fredoka SemiBold for English (the XAML's Bold attribute draws as the regular weight

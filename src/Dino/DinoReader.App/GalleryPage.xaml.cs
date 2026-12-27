@@ -350,6 +350,9 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		_shapeKey = null;
 		Debug.WriteLine($"Dino Reader gallery pass failed: {ex}");
 		DinoFallbacks.Report(FallbackArea.Ui, FallbackReason.LayoutFailed);
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Redesign] pass=failed {ex.GetType().Name}: {ex.Message.ReplaceLineEndings(" ")}"); // Slice 698 C: a swallowed layout fault names itself, for the fold flow
+#endif
 	}
 
 	// The shelf bits are given back (as a forced rebuild) unless the rebuild was applied, so the next pass of any kind rebuilds, even a check-only one.
@@ -2114,6 +2117,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		CheckFirstLook(); // Slice 596: the slow-internet pop-up and the one shelf_arrived count
 #if DEBUG
 		LogBannerState($"[Subscription] banners locked={locked} offline={(locksOn is null ? "none" : "shown")}"); // the subscription flow's expect-log markers
+		Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(InsetsLogDelayMilliseconds), LogShelfPanes); // a banner that came later is measured too; an unchanged line is not written again
 #endif
 	}
 

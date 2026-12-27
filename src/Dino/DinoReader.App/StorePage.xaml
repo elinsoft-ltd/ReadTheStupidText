@@ -321,6 +321,8 @@
                     <GridItemsLayout Orientation="Vertical" Span="2" VerticalItemSpacing="16" HorizontalItemSpacing="14" />
                 </CollectionView.ItemsLayout>
                 <CollectionView.Header>
+                    <!-- Slice 698 C: the list's Header is only ever this host; the header itself moves out of the host to the left screen and back (Android's list never lets go of a header view it drew). -->
+                    <VerticalStackLayout x:Name="AllBooksHeaderHost" Spacing="0">
                     <VerticalStackLayout x:Name="AllBooksListHeader" Spacing="0">
                         <!-- Board AllBooks: the chips wrap onto more rows (gap 8: 8 across, and each 44 high touch row holds a 36 high chip, so the rows are 8 apart), 10 under Back; the count line has 10 above and 8 below. -->
                         <FlexLayout x:Name="AllBooksChips" Wrap="Wrap" Direction="Row" AlignItems="Start" JustifyContent="Start" Margin="0,6,0,0" />
@@ -345,6 +347,7 @@
                                 <Label Grid.Column="1" Text="{x:Static res:AppResources.Wait_CheckingPrices}" FontSize="13.5" LineHeight="1.4" TextColor="{StaticResource StripSandText}" VerticalOptions="Center" />
                             </Grid>
                         </Border>
+                    </VerticalStackLayout>
                     </VerticalStackLayout>
                 </CollectionView.Header>
                 <CollectionView.Footer>

@@ -465,6 +465,7 @@ public partial class StorePage
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[BookPage] opened id={row.Item.Id} author={sameAuthor.Count} like={like.Count}");
 #endif
+		ScheduleDuoLog();
 	}
 
 	private void FillBookRow(View section, HorizontalStackLayout host, IReadOnlyList<StoreItem> items)

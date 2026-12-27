@@ -77,6 +77,7 @@ public partial class StorePage
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[StoreHome] shown free={plan.Free.Count} highlights={string.Join('+', plan.Highlights.Select(r => r.Kind))} tiles={plan.Tiles.Count}");
 #endif
+		ScheduleDuoLog();
 	}
 
 	private string HomeKeyOf(StoreHomePlan<StoreRow> plan) =>
@@ -117,26 +118,14 @@ public partial class StorePage
 		HomeDuoGrid.IsVisible = two;
 		if (two)
 		{
-			foreach (View view in new View[] { HomeThemes, HomeAllBooks })
-			{
-				if (!ReferenceEquals(view.Parent, HomeRowsRight))
-				{
-					(view.Parent as Layout)?.Remove(view);
-					HomeRowsRight.Add(view);
-				}
-			}
-
+			HomeRowsRight.MoveInto(HomeThemes);
+			HomeRowsRight.MoveInto(HomeAllBooks);
 			return;
 		}
 
-		if (ReferenceEquals(HomeThemes.Parent, HomeRowsRight))
-		{
-			HomeRowsRight.Remove(HomeThemes);
-			HomeRowsRight.Remove(HomeAllBooks);
-			int at = HomeStack.IndexOf(HomeDuoGrid) + 1;
-			HomeStack.Insert(at, HomeThemes);
-			HomeStack.Insert(at + 1, HomeAllBooks);
-		}
+		int at = HomeStack.IndexOf(HomeDuoGrid) + 1;
+		HomeStack.MoveInto(HomeThemes, at);
+		HomeStack.MoveInto(HomeAllBooks, at + 1);
 	}
 
 	private VerticalStackLayout NewHighlights(StoreHomePlan<StoreRow> plan)

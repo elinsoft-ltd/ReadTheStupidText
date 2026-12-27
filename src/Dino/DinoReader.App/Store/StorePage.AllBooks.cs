@@ -129,6 +129,7 @@ public partial class StorePage
 		FillAppliedChips(language);
 		SyncFilterPanel(); // Slice 648 F1: the Windows panel (always open, no sheet) takes the sheet's place
 		RefreshFilterSheet();
+		ScheduleDuoLog();
 	}
 
 	// Slice 698 C2 (board duo_All_fa): on two panes the first row of three covers (92 x 123) is drawn under the count line in the left screen and the grid at the right holds the rest, four across; elsewhere the one grid holds every book. Answers how many books the first row took.

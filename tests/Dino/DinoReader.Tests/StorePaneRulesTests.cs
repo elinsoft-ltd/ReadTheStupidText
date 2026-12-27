@@ -371,6 +371,82 @@ public class StorePaneRulesTests
         Assert.Contains("covers.Concat(banners).Any(Crosses)", page);
     }
 
+    // The shop home reaches over both screens: its prices notice and Try again lay across the hinge (emulator run on 7d59345af).
+    [Theory]
+    [InlineData(867, 433.5, 84)]
+    [InlineData(857, 428.5, 84)] // the Fold8 emulator with the Duo hook
+    [InlineData(867, 433.5, 0)] // no rail
+    public void A_shop_notice_over_both_screens_stays_on_the_left_one(double width, double fold, double rail)
+    {
+        StorePanes panes = StoreLayout.SizesOf(width, 613, windows: false, new FoldScreen(FoldDevice.Duo, true), new FoldGutter(fold, 0), leftInset: rail).Panes!.Value;
+        double end = panes.Total - DuoShopRules.NoticeRight(panes);
+
+        Assert.True(DuoShopRules.CrossesHinge(panes, StoreLayout.DuoSide, panes.Total - (2 * StoreLayout.DuoSide))); // the margins it had
+        Assert.False(DuoShopRules.CrossesHinge(panes, StoreLayout.DuoSide, end - StoreLayout.DuoSide));
+        Assert.Equal(panes.Left - StoreLayout.DuoShelfSide, end, 6);
+        Assert.True(end - StoreLayout.DuoSide >= 280);
+    }
+
+    [Fact]
+    public void The_shop_gives_every_notice_that_place_and_counts_them_in_its_hinge_check()
+    {
+        string shape = StoreSource("StorePage.Shape.cs");
+        string panes = StoreSource("StorePage.Panes.cs");
+
+        Assert.Contains("DuoShopRules.NoticeRight(panes), 0) : sides", shape);
+        Assert.Contains("SetIfChanged(PricesFailedBlock, notice); SetIfChanged(PricesLoadingBlock, notice);", shape);
+        Assert.Contains("SetPaddingIfChanged(HomeFooterSlot, notice);", shape);
+        Assert.Contains("foreach (View state in new View[] { LoadingView, OfflineView, EmptyView }) { Grid.SetColumnSpan(state, two ? 1 : 3); }", panes);
+        Assert.Contains("_waitOverlay.Padding = two ? new Thickness(StoreLayout.DuoSide, 0, DuoShopRules.NoticeRight(panes), 0) : default;", panes);
+        foreach (string notice in new[] { "PricesFailedBlock, PricesLoadingBlock, PurchaseFooter", "AllBooksPricesFailed, AllBooksPricesLoading, AllBooksNoMatch", "BookPreviewFailed, BookStrips, BookPricesFailed", "Append(OfflineView).Append(EmptyView).Append(RestoreResultView)" })
+        {
+            Assert.Contains(notice, panes);
+        }
+
+        Assert.Contains("bool crossed = notices.Append(page.Left)", panes);
+    }
+
+    // The live store decides how many books a row has: 3 of 3 is whole on a screen that fits 4; 3 of 4, or none of 1, is not.
+    [Theory]
+    [InlineData(3, 3, 4, true)]
+    [InlineData(4, 9, 4, true)]
+    [InlineData(1, 1, 4, true)]
+    [InlineData(3, 4, 4, false)]
+    [InlineData(0, 1, 4, false)]
+    public void A_screen_shows_whole_covers_when_all_that_fit_or_all_there_are_stand_on_it(int standing, int books, int fits, bool whole) =>
+        Assert.Equal(whole, DuoShopRules.ShowsWholeCovers(standing, books, fits));
+
+    [Theory]
+    [InlineData(88, 11, 4)]
+    [InlineData(92, 11, 4)]
+    [InlineData(118, 12, 9)]
+    [InlineData(0, 12, 9)] // a grid cell without a fixed width
+    public void A_narrow_cards_pill_is_smaller_so_on_your_shelf_stays_on_one_line(double card, double font, double side)
+    {
+        Assert.Equal((font, side), DuoShopRules.PillOf(card));
+        Assert.True(card == 0 || 78 * font / 12 <= card - (2 * side)); // the words are about 78 wide at 12
+    }
+
+    // All books lost its chips and count after fold and unfold: the list keeps the native view of a header set to null, so moving that header view into the left screen threw on Android ("already has a parent") and the rest of the pass was lost.
+    // The header is a host that never leaves the list, views move only through ViewMoves.MoveInto, and a pass that failed is done again.
+    [Fact]
+    public void The_shops_views_move_between_the_screens_in_one_shared_way_and_never_out_of_a_list_header()
+    {
+        string[] files = ["StorePage.Shape.cs", "StorePage.Panes.cs", "StorePage.Home.cs", "StorePage.AllBooks.cs", "StorePage.BookPage.cs"];
+        string all = string.Join(' ', files.Select(StoreSource)) + AppSource("StorePage.xaml.cs");
+
+        Assert.Equal(["AllBooksHeaderHost", "null"], Regex.Matches(all, @"AllBooksList\.Header = (\w+)").Select(m => m.Groups[1].Value).Distinct().Order(StringComparer.Ordinal));
+        Assert.Matches(@"<CollectionView\.Header> (<!--.*?--> )?<VerticalStackLayout x:Name=""AllBooksHeaderHost""", AppSource("StorePage.xaml"));
+        Assert.DoesNotMatch(@"Parent as Layout\)\?\.|\(Layout\)\w+\.Parent\)|BookRightColumn\.Children\.Clear", all);
+        Assert.Contains("AllBooksLeft.MoveInto(AllBooksListHeader, 0)", all);
+        Assert.Contains("next != _sizes || _halfAppliedFrom is not null", all);
+    }
+
+    private static string StoreSource(string file) => AppSource("Store", file);
+
+    private static string AppSource(params string[] path) =>
+        Regex.Replace(File.ReadAllText(Path.Combine([StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", .. path])), @"\s+", " ");
+
     // The chip was recomputed only beside a rail or on the Duo: folding the Duo closed while unlocked left it hidden under the bar.
     [Fact]
     public void Every_chrome_apply_recomputes_the_unlock_chip_before_the_header_fits_its_title()

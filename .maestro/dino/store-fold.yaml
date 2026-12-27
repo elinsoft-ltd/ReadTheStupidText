@@ -1,7 +1,7 @@
 # Slice 648 part F3 (D11; boards DuoMain, DuoAllBooks, DuoPreview, DuoPreviewEnd, DuoPlans): the store on an unfolded fold-out phone, on the Fold8 and Fold8 Ultra emulators and the iOS simulator with the Duo override (the fold comes from the Debug `fold-state` hook; the real hinge is owed to a foldable).
 # Two panes (the sides of the fold), as Slice 698 part C draws them: the home's rows on both sides with the bottom bar under the left one, a tapped book as one page over both sides, All books with its chips, count and first three covers at the left and the grid at the right (the filters are the
 # "Add filter" pop-up), the free preview (picture left, words and controls right) with its end choices in the right pane over the darkened picture, and Dino Plus over both. Folding and unfolding with a book open and with filters on keeps what was open.
-# The last part is the unfolded Surface Duo (Slice 698 part C, boards D1 to D8) with the LIVE store and two story languages: the Debug lines [StoreDuo] and [ShelfPanes] measure the drawn views (whole covers on each screen, the screen the language button is on, nothing on the hinge) on the home, All books, the book page and
+# The last part is the unfolded Surface Duo (Slice 698 part C, boards D1 to D8) with the LIVE store and two story languages: the Debug lines [StoreDuo] and [ShelfPanes] measure the drawn views (every row shows as many whole covers as fit, or all its books when the live store has fewer; the screen the language button is on; no cover, button or notice on the hinge) on the home, All books, the book page and
 # the shelf; Farsi is picked with the shop's button, the free preview is closed on its picture, and the shelf shows the Farsi title. `language=right` needs two story languages, so only that part can write it.
 # Against a build from before Slice 698 part C the [StoreDuo] and [ShelfPanes] lines and right=homerows never appear, so this flow fails there. The gate is not tapped: the enter-grown-up hook stands in for it.
 # iOS: one book is left unsold (the simulator locks the other live-sold books off the shelf), the hooks go through helpers/ios-hook.yaml and the price is a bare number, as in store-tablet.yaml.
@@ -26,9 +26,11 @@
 # expect-log: right=plus
 # expect-log: HOOK fold-state ok duo-inner
 # expect-log: HOOK install-audio-pack ok
-# expect-log: [StoreDuo] page=home left=3 right=4 language=right hinge=clear
-# expect-log: [StoreDuo] page=allbooks left=3 right=4 language=right hinge=clear
-# expect-log: [StoreDuo] page=book left=0 right=4 language=right hinge=clear
+# expect-log: [StoreDuo] page=home covers=whole language=right hinge=clear
+# expect-log: [StoreDuo] page=allbooks covers=whole language=right hinge=clear
+# expect-log: [StoreDuo] page=book covers=whole language=right hinge=clear
+# expect-no-log: hinge=crossed
+# expect-no-log: covers=cut
 # expect-log: [ShelfPanes] left=2 right=2 language=right hinge=clear cover=14
 # expect-log: store_story_language session=
 appId: uk.sirous.dinoreader.dbg

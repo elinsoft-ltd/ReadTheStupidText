@@ -116,6 +116,11 @@ public sealed class StoreCardView : ContentView
 			WidthRequest = CardWidth;
 		}
 
+		if (_attached is { } row && _progressLabel is null)
+		{
+			_pillHost.Content = NewPill(row, CardWidth); // the pill's size follows the card's width (a fold changes it)
+		}
+
 		ReserveWords();
 	}
 
@@ -203,7 +208,7 @@ public sealed class StoreCardView : ContentView
 		_coverBox.StrokeThickness = row.EdgeThickness;
 		ReserveWords();
 		_progressLabel = row.IsDownloading ? NewProgress(row) : null;
-		_pillHost.Content = (View?)_progressLabel ?? NewPill(row);
+		_pillHost.Content = (View?)_progressLabel ?? NewPill(row, CardWidth);
 		SemanticProperties.SetDescription(this, row.CardDescription);
 	}
 
@@ -215,7 +220,7 @@ public sealed class StoreCardView : ContentView
 	}
 
 	// The pill under a card (boards Main, AllBooksNone, MemberMain): the same rule as the book page's rows (StorePills); a paid book with no price has none.
-	private static Border? NewPill(StoreRow row)
+	private static Border? NewPill(StoreRow row, double cardWidth)
 	{
 		if (row.Pill == StorePill.None)
 		{
@@ -230,7 +235,8 @@ public sealed class StoreCardView : ContentView
 			_ => (Colors.White, Ink, Color.FromArgb("#e6dcc8")),
 		};
 		// Review s648d 5: the pill is 22 high at least and grows with its words: a long translation (uk "Входить у підписку", de, ru, fi, fa) wraps to a second line inside the 118 wide card, never cut and never truncated, a price included.
-		var label = new Label { Text = row.PillText, FontSize = 12, FontAttributes = FontAttributes.Bold, TextColor = ink, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.WordWrap };
+		(double font, double side) = DuoShopRules.PillOf(cardWidth);
+		var label = new Label { Text = row.PillText, FontSize = font,FontAttributes = FontAttributes.Bold, TextColor = ink, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.WordWrap };
 		DinoFonts.ApplyBold(label); // boards: pills are 700; SemiBold is the heaviest Fredoka face the app carries
 		bool star = row.Pill == StorePill.Included; // the gold star of the Included pill (board MemberMain): 12 px, 7 px in from the edge, 4 px before the word
 		View content = label;
@@ -245,7 +251,7 @@ public sealed class StoreCardView : ContentView
 		return new Border
 		{
 			MinimumHeightRequest = PillHeight,
-			Padding = star ? new Thickness(7, 2, 9, 2) : new Thickness(9, 2),
+			Padding = star ? new Thickness(Math.Min(7, side), 2, side, 2) : new Thickness(side, 2),
 			BackgroundColor = fill,
 			Stroke = edge ?? Colors.Transparent,
 			StrokeThickness = edge is null ? 0 : PillBorder,
