@@ -116,6 +116,12 @@ function sameBuild(report, crash) {
   return !crash.version || !report.build || String(report.build) === crash.version;
 }
 
+/** The external crash source a report's platform pairs with: only report.mjs reads it. Windows has none (the Store crash pull is not read here), so its own name pairs with nothing. */
+export function crashSourceOf(platform) {
+  if (platform === "ios") return "apple";
+  return platform === "windows" ? "windows" : "play";
+}
+
 /**
  * Pairs each `unclean_exit` report with the closest external crash of its platform and build, within PAIR_WINDOW_MS, each crash used once (the closest pair is made first).
  * Returns [{ report, crash|null, diffMinutes|null }] in the reports' order.
@@ -124,7 +130,7 @@ export function pairUncleanExits(reports, crashes) {
   const exits = reports.filter((report) => report.kind === KIND_UNCLEAN);
   const candidates = [];
   exits.forEach((report, index) => {
-    const source = report.platform === "ios" ? "apple" : "play";
+    const source = crashSourceOf(report.platform);
     crashes.forEach((crash, crashIndex) => {
       if (crash.source !== source || crash.time === null || !sameBuild(report, crash)) return;
       const diff = Math.abs(crash.time - reportTime(report));

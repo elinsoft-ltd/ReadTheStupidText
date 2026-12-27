@@ -204,20 +204,38 @@ function Find-GridCards {
     return @(Find-AllById $grid 'StoreCard')
 }
 
-function Test-WaitMet {
-    # Waits for the condition: $false only when the wait itself times out, "the app died" when the app is gone; any other error is thrown on.
-    param([scriptblock] $Condition, [int] $TimeoutSec)
-    $unmet = 'not met'
-    try { Wait-Until $Condition $TimeoutSec $unmet | Out-Null } catch {
-        Assert-AppAlive
-        if ($_.Exception.Message -ne "$unmet (waited $TimeoutSec s)") { throw }
-        return $false
+function Test-TransientUiaError {
+    # A UI Automation read that failed because the page was being drawn: the element went away (ElementNotAvailableException) or the call failed in COM. Looks through the wrappers PowerShell adds.
+    param($Exception)
+    for ($e = $Exception; $e; $e = $e.InnerException) {
+        if ($e -is [System.Windows.Automation.ElementNotAvailableException] -or $e -is [System.Runtime.InteropServices.COMException]) { return $true }
     }
-    return $true
+    return $false
+}
+
+function Test-WaitMet {
+    # Waits for the condition: $false only when the wait itself times out, "the app died" when the app is gone. A one-off ElementNotAvailableException or COMException while the page is drawn is polled again;
+    # when the time runs out the last one is in $script:LastWaitError (empty when the last poll had none). Any other error is thrown on.
+    param([scriptblock] $Condition, [int] $TimeoutSec)
+    $script:LastWaitError = ''
+    $deadline = (Get-Date).AddSeconds($TimeoutSec)
+    while ((Get-Date) -lt $deadline) {
+        try {
+            if (& $Condition) { return $true }
+            $script:LastWaitError = ''
+        } catch {
+            Assert-AppAlive
+            if (-not (Test-TransientUiaError $_.Exception)) { throw }
+            $script:LastWaitError = $_.Exception.Message
+        }
+        Start-Sleep -Milliseconds 500
+    }
+    Assert-AppAlive
+    return $false
 }
 
 function Get-CountLineBooks {
-    # The number of books the All books count line names ("4 books · Not on my shelf").
+    # The number of books the All books count line names ("4 books, Not on my shelf").
     param([string] $Line)
     return [int]($Line -replace '^\D*(\d+).*$', '$1')
 }
@@ -225,8 +243,10 @@ function Get-CountLineBooks {
 function Wait-GridCards {
     # The grid draws the number of books its count line says (both test-book filters fit one row).
     param([int] $Expected)
-    if (-not (Test-WaitMet { @(Find-GridCards).Count -eq $Expected } 10)) {
-        throw "FAIL the grid draws $(@(Find-GridCards).Count) cards, its count line names $Expected books (waited 10 s)"
+    $script:GridSeen = 'none read'
+    if (-not (Test-WaitMet { $script:GridSeen = @(Find-GridCards).Count; $script:GridSeen -eq $Expected } 10)) {
+        $lastError = if ($script:LastWaitError) { "; the last read failed: $script:LastWaitError" } else { '' }
+        throw "FAIL the grid last showed $script:GridSeen cards, its count line names $Expected books (waited 10 s)$lastError"
     }
     Start-Sleep -Milliseconds 600   # fixed-wait: the cards' fade-in ends
     return "$Expected cards drawn"
@@ -392,6 +412,7 @@ function Get-BookTitle {
 function Find-LikeCards {
     # The cards of the open book page's "If you like this one" row, scrolled into view or not. Every page under the book page draws the same card id, but comes before it in the tree: only cards after the row's
     # title count. The title is hidden with an empty row. (The "More by the same author" row is always empty here: the test books name no author.)
+    # Find-UiaExact cannot do this: it returns one element and no tree order, and the order of the title against the cards is the whole test, so one FindAll (a single call, in tree order) takes both ids' elements.
     $byCard = New-Object System.Windows.Automation.PropertyCondition($script:AutomationElement::AutomationIdProperty, 'StoreCard')
     $byTitle = New-Object System.Windows.Automation.PropertyCondition($script:AutomationElement::NameProperty, $LikeTitle)
     $either = New-Object System.Windows.Automation.OrCondition($byCard, $byTitle)
@@ -516,6 +537,10 @@ function Open-RoundBookFromAllBooks {
     $card = Select-CardOf $cards $Book
     if (-not $card) { throw "FAIL All books draws no card of '$Book' (cards: $(@($cards | ForEach-Object { $_.Current.Name }) -join ' / '))" }
     Open-GridCard $card
+    $script:Opened = 'no title read'
+    if (-not (Test-WaitMet { $script:Opened = Get-BookTitle; $script:Opened -eq $Book } 10)) {
+        throw "FAIL the card of '$Book' in All books opened the book page of '$script:Opened', not '$Book'"
+    }
 }
 
 function Open-RoundBookFromHome {
@@ -583,7 +608,7 @@ function Test-BackToStoreRounds {
         $script:StoreStep = "$roundName, opening the book page"
         $watch = [System.Diagnostics.Stopwatch]::StartNew()
         try { $done = Invoke-RoundByRoute $fromHome $book $roundName }
-        catch { throw "$($_.Exception.Message) [$script:StoreStep; rounds done: $($seen -join ', ')]" }
+        catch { throw "$($_.Exception.Message) [$script:StoreStep, failed after $([math]::Round($watch.Elapsed.TotalSeconds, 1)) s; rounds done: $($seen -join ', ')]" }
         $book = $done.Book
         $seen += "$round via $($done.Route) $($done.Cards) cards $([math]::Round($watch.Elapsed.TotalSeconds, 1)) s"
     }
