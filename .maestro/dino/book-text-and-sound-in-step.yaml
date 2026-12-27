@@ -8,6 +8,7 @@
 # Starts from a cleared app: a book an earlier flow left taken by an ended plan is hidden on the locked shelf and skip-first-run past the first run adds no test book.
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK install-audio-pack ok
+# expect-log: HOOK store-pack-schema ok three-little-pigs fa schema=current compatible=
 # expect-log: HOOK seed-old-book ok
 # expect-log: [BookUpdate] book_update staged
 # expect-log: [BookUpdate] book_update updated
@@ -44,6 +45,15 @@ name: A book behind the store updates at once and keeps its sound
       id: PackInstallNeverShown
     timeout: 6000
     optional: true
+# Slice 641: an update the installed sound cannot follow is not taken, and a language the store lists no sound for counts as reader 1. So the test store lists a Farsi pack this reader reads
+# (version 1, as the installed fixture pack, so nothing is downloaded for it).
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: store-pack-schema
+      id: three-little-pigs
+      lang: fa
+      schema: current
 - launchApp:
     stopApp: false
     arguments:

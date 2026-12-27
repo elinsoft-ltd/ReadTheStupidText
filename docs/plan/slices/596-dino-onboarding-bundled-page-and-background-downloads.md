@@ -9,7 +9,7 @@
 
 *2026-12-21: the onboarding half moved to [Slice 701](701-dino-onboarding-redesign.md) (owner: the sample page is built there; this slice keeps only its background downloads). Items 1 and 3 moved there (parts B). Item 2 is gone: Slice 701 removes the "Choose your first books" step, so there is no picker to wait after. Owner decisions 2 to 4 above are superseded by the 2026-12-21 design (5 steps, Continue always live, Skip beside Record). Items 4 to 11 stay; they now apply to books added from the Store and the tour, and item 11 keeps only the flows and rules of items 4 to 10. This slice starts after Slice 701 part A (same files: `FirstBooksPage*.cs`, `OnboardingSteps*.cs`).*
 
-*Built 2026-12-26 (PR #2602): items 4-11; two S21 flows passed, the other device checks are under Not yet verified.*
+*Built 2026-12-26 (PR #2602): items 4-11; the device runs of 2026-12-26 and 27 are under Android device run, and what is still open is under Not yet verified.*
 
 *Settled after the review (2026-12-26, coordinator), the open point on item 9 (setup ends in the Store, so at the first shelf arrival the first book's download has likely only just started): `shelf_arrived` is taken once, 20 seconds after the shelf first shows with at least one book added after setup (during the tour or after it), and reports what is ready at that moment; it is taken whether or not the shelf is still in front; a failed download counts as not ready; the 20% threshold stays.*
 
@@ -211,6 +211,7 @@ Stops firing, on purpose: `wait_shown`/`wait_cancelled` `getting_file:*` and `ge
 - `shelf_arrived` was redefined after the review (the *Settled after the review* line above).
 - Device fix (S21, `background-first-book.yaml`): tour step 2 was lost because the lock's 30 seconds ran out while the tour's book downloaded, so it landed on a locked shelf. The lock now waits while that download runs (Slice 701: no auto-lock during the tour; Core `TourBookWait`); a failed or queued book leaves the normal clock. It waits only while the Books tab is in front; leaving the tab gives the normal clock.
 - The dark part of a cover is a flat near-black layer, not the mock's `brightness(.35) saturate(.7)` filter: no head can filter a picture live (`ArrivingCover.cs`, `ClockDrawable`).
+- After merging origin/main, a bought book that the store lists late downloads through this slice's background queue, as a dark cover with Try again if it fails (`StoreClient.GetArrivedBookAsync`, `userStarted: false`).
 
 Behaviours left in:
 
@@ -229,6 +230,12 @@ Behaviours left in:
 
 review read: reviews/s596-onb-bg-dl-high.md findings 13/13 "After a relaunch without the store, saved failed books look like they are downloading."
 review read: reviews/s596-onb-bg-dl-check.md findings 5/5 "The banner can report a failed book that is already on the shelf."
+review read: reviews/s596-onb-bg-dl-check2.md findings 5/5 "While the book downloads, the whole grown-up shelf is usable with the lock's clock frozen, on every tab."
+review read: reviews/s596-onb-bg-dl-check3.md findings 1/1 "The slow-internet pop-up counts as a blocker, so it drops the new wait hold at T2."
+review read: reviews/s596-onb-bg-dl-check4.md findings 2/2 "A second caller overwrites the earlier ride without ending it, so the background fetch never finishes."
+review read: reviews/s596-onb-bg-dl-check5.md findings 2/2 "The flow still fails: the reader-schema gate skips the update, so no book_update staged or swap line is written."
+
+Applied, from the later passes: #1 of `reviews/s596-onb-bg-dl-check2.md` (the wait for the tour's book holds the lock only while the Books tab is in front) and #1 of `reviews/s596-onb-bg-dl-check5.md` (the flow lists a Farsi pack the reader can read before it makes the book old). `reviews/s596-onb-bg-dl-check6.md` has no findings.
 
 Applied, from the first review (`reviews/s596-onb-bg-dl-high.md`):
 
@@ -261,6 +268,10 @@ Small findings, listed and not fixed in PR #2602:
 - Skipped #3 (`reviews/s596-onb-bg-dl-check2.md`): "The class comment still says a target that cannot be measured lets the hold go; the new hold exists with no layer at all." - small.
 - Skipped #4 (`reviews/s596-onb-bg-dl-check2.md`): "No event says that T2 waited for its book or how the wait ended." - small.
 - Skipped #5 (`reviews/s596-onb-bg-dl-check2.md`): "The `TourFreeShelf` doc comment lost a space: "at T1(Slice 701 ..."." - small.
+- Skipped #2 (`reviews/s596-onb-bg-dl-check5.md`): "On the cleared app a fa audio run downloads real packs from the live store before the test store is on." - small, not promoted; on the 2026-12-27 S21 run the live downloads were over before the fixture pack was installed.
+- Skipped #1 (`reviews/s596-onb-bg-dl-check3.md`): "The slow-internet pop-up counts as a blocker, so it drops the new wait hold at T2." - small.
+- Skipped #1 (`reviews/s596-onb-bg-dl-check4.md`): "A second caller overwrites the earlier ride without ending it, so the background fetch never finishes." - small.
+- Skipped #2 (`reviews/s596-onb-bg-dl-check4.md`): "Nothing asserts that the ride's userStarted flag reaches DownloadAsync." - small.
 
 #### Small review findings (not fixed)
 
@@ -276,6 +287,9 @@ Small findings, listed and not fixed in PR #2602:
 - `src/Dino/DinoReader.App/Tour/TourSession.cs:201` No event says that T2 waited for its book or how the wait ended. (`reviews/s596-onb-bg-dl-check2.md` #4)
 - `src/Dino/DinoReader.Core/TourSteps.cs:182` The `TourFreeShelf` doc comment lost a space: "at T1(Slice 701 ...". (`reviews/s596-onb-bg-dl-check2.md` #5)
 - `src/Dino/DinoReader.App/Tour/TourSession.cs:181` An unanswered slow-internet pop-up drops the wait hold, so the shelf locks. (`reviews/s596-onb-bg-dl-check3.md` #1)
+- `src/Dino/DinoReader.App/BackgroundBooks.Arrivals.cs:36` A second caller overwrites the earlier ride without ending it, so the background fetch never finishes. (`reviews/s596-onb-bg-dl-check4.md` #1)
+- `tests/Dino/DinoReader.Tests/PurchaseStoreCodeSourceTests.cs:138` Nothing asserts that the ride's userStarted flag reaches DownloadAsync. (`reviews/s596-onb-bg-dl-check4.md` #2)
+- `.maestro/dino/book-text-and-sound-in-step.yaml:25` On the cleared app a fa audio run downloads real packs from the live store before the test store is on. (`reviews/s596-onb-bg-dl-check5.md` #2)
 
 #### For CLAUDE.md
 
@@ -290,17 +304,25 @@ For `src/Dino/DinoReader.App/CLAUDE.md`. Its background-queue and book-update li
 
 #### Not yet verified
 
-Only the two S21 flows under *Android device run* are recorded. The app-size check of *Verification* belongs to Slice 701, which ships the sample.
+What the scripted runs reached is under *Android device run*; the lines below are what is still open. The app-size check of *Verification* belongs to Slice 701, which ships the sample.
 
-- [phone] Android, throttled link: the first book switches to low quality after 3 seconds and is replaced by standard at the end, with only the thin bar showing.
-- [phone] Android: the shelf at 0, 25, 50, 75 and 100%, the failed cover with its banner and the updating bar, each compared with SD1-SD4, one of them in Farsi (the clock does not mirror).
-- [phone] Android: a staged update never blocks opening a book, and is swapped in after the book is closed (`book-text-and-sound-in-step.yaml`).
-- [phone] Android tablet emulator on Wi-Fi: a normal link gets book 1 in standard and the rest in high; a throttled link shows the pop-up once on the shelf, compared with SD5, and each button does what decision 10 says (`slow-internet-popup-tablet.yaml`).
+- [phone] Android, throttled link: with the test store stalled the S21 judged the link slow (`download_plan phone:slow`) and the book then landed in standard (`first_download standard:done`; logs in `reviews/s596-phone-3` and `-4`). Still open: the first book switches to low quality after 3 seconds and is replaced by standard at the end, with only the thin bar showing.
+- [phone] Android shelf: the clock was seen at about 10% and 60%. Still open: a comparison with SD1 with real cover art under the dark layer (the Debug test store lists books without covers outside its Rich mode, `TestStore.cs` `CoverUrlOfAsync`, so the run shows only the title); 0, 25, 50, 75 and 100%; the failed cover with its banner and the updating bar against SD2-SD4; one of them in Farsi (the clock does not mirror).
+- [phone] Android: a book open while the update is staged is swapped after it is closed; no flow covers it yet.
+- [phone] Android tablet emulator on Wi-Fi: the flow showed the pop-up once and pressed "Only download high quality", and it did not come back. Still open: the comparison with SD5, the other button (OK), what each button does to later downloads (decision 10), book 1 switching to low on the slow link (the stalled run delivered it in standard), and the normal link plan (book 1 in standard, the rest in high).
 - [cloud] iPhone simulator: the dark cover, the failed cover, the updating bar and the swap (`ios-background-first-book.yaml`).
 - [cloud] iPad simulator: the normal and slow plans, the pop-up and each of its buttons.
-- [session] Windows VM: a normal link gets book 1 in standard and the rest in high; a throttled link shows the pop-up once, each button works, and the dark cover draws as a clock.
+- [session] Windows VM (it has no network, so none of this has run): a normal link gets book 1 in standard and the rest in high; a throttled link shows the pop-up once, each button works, and the dark cover draws as a clock.
 - [session] The Worker that accepts `shelf_arrived`, `download_plan`, `first_download`, `quality_upgrade` and the new screen and controls is live before any app release with this slice, or those counts are dropped (a merge that skips CI also skips Workers Builds).
 
 #### Android device run
 
 S21, scripted flows, 2026-12-26. On bea4534e1: `background-first-book-fails` passed; `background-first-book` failed (the shelf locked while the tour's book was still downloading, so tour step 2 never showed; fixed in 1f793cd46, then `reviews/s596-onb-bg-dl-check2.md`). On 1f793cd46: `background-first-book` passed.
+
+2026-12-27, build 5321f4cc17ff (only test files changed after it):
+
+- S21: `background-first-book` PASS, `background-first-book-fails` PASS, `onboarding-tour` PASS (`reviews/s596-phone-3`).
+- S21: `background-first-book` PASS again (`reviews/s596-phone-4`). Its pictures show the dark cover with a light wedge clockwise from 12 o'clock at about 10% and 60%, and no loading screen over the shelf.
+- S21: `book-text-and-sound-in-step` failed twice on test setup (first an ended test plan hid the book on the shelf; then the test store listed no Farsi sound, so the reader check of Slice 641 skipped the update). After the flow was fixed it passed in 70.8 s (`reviews/s596-phone-5`): the update was staged, the bar showed (`[ShelfUpdating]`), the book was swapped from v36 to v37 and 78 of 78 pieces kept their clip. The swap came while the shelf was free, before the book was opened.
+- Tablet emulator: `slow-internet-popup-tablet` PASS (157.2 s, `reviews/s596-device-tablet`). `background-first-book` was not reached there.
+- Windows VM (no network): `dino-onboarding-keys` (twice), `dino-onboarding` and the skip flow PASS on the rerun (`reviews/s596-vm-device-2`). The first run failed on `dino-onboarding-keys` and `dino-onboarding` (`reviews/s596-vm-device`) while the emulator ran at the same time; the cause is not proven.
