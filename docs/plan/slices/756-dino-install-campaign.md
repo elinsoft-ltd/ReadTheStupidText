@@ -30,7 +30,7 @@ Decided by this planning session, from the owner's request and standing rules:
 7. Android and iOS both get a source. The iOS part here is Apple Ads. If Apple's rules for the Kids category (Slice 504) forbid it, part B stops and the owner decides.
 
 **A. Android, Worker, privacy text and dashboard**
-**Touches, part A:** `src/Dino/DinoReader.Core/InstallCampaign.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `src/Dino/DinoReader.App/UsageLaunch.cs` (over 20 lines), `src/Dino/DinoReader.App/UsageLaunchStore.cs` (under 20 lines), `src/Dino/DinoReader.App/UsageCounter.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/Android/InstallReferrerSource.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/DinoReader.App.csproj` (under 20 lines), `worker/events/dino.ts` (over 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/ninjalog.ts` (under 20 lines), `worker/events.test.mjs` (over 20 lines), `worker/ninjalog.test.mjs` (under 20 lines), `docs/analytics/events.md` (under 20 lines), `docs/analytics/ninjalog-queries.md` (over 20 lines), `docs/analytics/ninjalog-dashboards/ads.json` (new) (over 20 lines), `site/dino/privacy.html` (under 20 lines), `tools/dino/ninjalog-dashboards.mjs` (under 20 lines), `STORE.md` (under 20 lines), `tests/Dino/DinoReader.Tests/UsageContextTests.cs` (over 20 lines), `.claude/test-map.json` (under 20 lines)
+**Touches, part A:** `src/Dino/DinoReader.Core/InstallCampaign.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `src/Dino/DinoReader.App/UsageLaunch.cs` (over 20 lines), `src/Dino/DinoReader.App/UsageLaunchStore.cs` (under 20 lines), `src/Dino/DinoReader.App/UsageCounter.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/Android/InstallReferrerSource.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/DinoReader.App.csproj` (under 20 lines), `worker/events/dino.ts` (over 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/ninjalog.ts` (under 20 lines), `worker/events.test.mjs` (over 20 lines), `worker/ninjalog.test.mjs` (under 20 lines), `docs/analytics/events.md` (under 20 lines), `docs/analytics/ninjalog-queries.md` (over 20 lines), `docs/analytics/ninjalog-dashboards/ads.json` (new) (over 20 lines), `site/dino/privacy.html` (under 20 lines), `tools/dino/ninjalog-dashboards.mjs` (under 20 lines), `STORE.md` (under 20 lines), `PRIVACY.md` (under 20 lines), `tests/Dino/DinoReader.Tests/UsageContextTests.cs` (over 20 lines), `.claude/test-map.json` (under 20 lines)
 **Waits for:** none
 
 - [x] **A1.** Probe: a Debug build with the `Xamarin.Google.Android.InstallReferrer` package reads the referrer on an emulator with Play and on the phone. Write the result code and the returned text into this slice. Check which permissions the package adds, and that none is the advertising ID.
@@ -43,7 +43,17 @@ Decided by this planning session, from the owner's request and standing rules:
 - [x] **A4.** The Worker accepts the count and the field, checks the value again (anything else becomes `other`) and forwards it to Ninjalog. Builds without the field keep working.
 - [x] **A5.** The privacy page says the counts include the name of the ad or link an install came from, and that no ad company's code is in the app. Update `events.md`, the queries, and the `ads` dashboard: taps, installs, setup finished, book finished, trial and purchase per campaign, leaving out the owner's own phones as the `dino-marketing` dashboard does.
   A2 and A3 are built; tick them when their tests in `UsageContextTests.cs` have passed (on 2026-12-27 they compiled but had not run: the PC's test lock stayed taken, and GitHub runs them after the push).
-- [ ] **Open, handled by the coordinator:** copy the two changes of `site/dino/privacy.html` (the paragraph "On Android the counts also include the name of the ad or link ..." and the Install referrer sentence under Permissions) to `src/pages/dino/privacy.astro` in `elinsoft-ltd/elinsoft-site`; `privacy-in-step.yml` is red while the live page differs.
+- [ ] **Open, handled by the coordinator:** copy the changes of `site/dino/privacy.html` (the paragraph "On Android the counts also include the name of the ad or link ...", the Ninjalog sentences under the counts and the Install referrer sentence under Permissions) to `src/pages/dino/privacy.astro` in `elinsoft-ltd/elinsoft-site`; `privacy-in-step.yml` is red while the live page differs.
+
+#### Review notes (part A)
+
+*From review:* not fixed.
+
+- Skipped #4 (`reviews/s756a-high.md`): "A test version of an ad link, such as `test-meta-parents-en-2701`, is reported as `other`." - small, not fixed in this PR
+- Skipped #5 (`reviews/s756a-high.md`): "`install_source` is marked sent when queued, not delivered." - small, not fixed in this PR
+- Skipped #6 (`reviews/s756a-high.md`): "With telemetry on and `sampleRate` 0, every launch counts as" - small, not fixed in this PR
+- Skipped #7 (`reviews/s756a-high.md`): "The `purchases` column leaves out trials that later become paid." - small, not fixed in this PR
+- Skipped #8 (`reviews/s756a-high.md`): "Existing installs count as" - small, not fixed in this PR
 
 **B. iOS: installs from Apple Ads**
 **Touches, part B:** `src/Dino/DinoReader.App/Platforms/iOS/AppleAdsSource.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/UsageLaunch.cs` (under 20 lines), `worker/apple-ads-source.ts` (new) (over 20 lines), `worker/apple-ads-source.test.mjs` (new) (over 20 lines), `worker/index.ts` (under 20 lines), `site/dino/privacy.html` (under 20 lines)

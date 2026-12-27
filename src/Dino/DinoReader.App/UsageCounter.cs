@@ -1,4 +1,5 @@
 using DinoReader.Core;
+using BackgroundWork = Sirous.Reading.Application.BackgroundWork;
 using FallbackArea = Sirous.Reading.Application.Usage.FallbackArea;
 using FallbackCodeMemory = Sirous.Reading.Application.Usage.FallbackCodeMemory;
 using FallbackReason = Sirous.Reading.Application.Usage.FallbackReason;
@@ -80,7 +81,7 @@ public sealed class UsageCounter
 	}
 
 	// Slice 756: off the caller's thread, so asking the store never delays start-up. Nothing is read or sent while the grown-up's switch is off.
-	private void StartInstallCampaign() => _ = Task.Run(() => _installCampaign.RunAsync(Enabled, SendInstallSource));
+	private void StartInstallCampaign() => BackgroundWork.Run(FallbackArea.Config, () => Task.Run(() => _installCampaign.RunAsync(Enabled, SendInstallSource)));
 
 	// Slice 756: true when the one install_source of this install is settled: it was queued, or counts are on and this launch was not picked by the sample rate.
 	private bool SendInstallSource(string campaign) =>
