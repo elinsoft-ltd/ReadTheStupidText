@@ -1194,16 +1194,6 @@ function Get-InstalledBuildRecordPath([string]$PhoneKey, [string]$Dir = '') {
     return Join-Path $Dir ('installed-{0}.json' -f ($PhoneKey -replace '[^\w.-]', '_'))
 }
 
-# Pure: what `dumpsys package <pkg>` says about the installed build ("versionCode=N lastUpdateTime=T"); '' when the package is not installed.
-function Get-InstalledBuildIdentity([string]$PackageDump) {
-    $code = [regex]::Match("$PackageDump", 'versionCode=(\d+)')
-    $update = [regex]::Match("$PackageDump", 'lastUpdateTime=([^\r\n]+)')
-    if (-not $code.Success -and -not $update.Success) { return '' }
-    $codeText = if ($code.Success) { $code.Groups[1].Value } else { '?' }
-    $updateText = if ($update.Success) { ($update.Groups[1].Value.Trim() -replace '\s+', '_') } else { '?' }
-    return "versionCode=$codeText lastUpdateTime=$updateText"
-}
-
 # Pure: $null when the build is the one recorded (or nothing was recorded for it), else the refusal text.
 function Get-InstalledBuildRefusal([string]$Recorded, [string]$Current, [string]$Package) {
     if (-not $Recorded -or $Recorded -ceq $Current) { return $null }
