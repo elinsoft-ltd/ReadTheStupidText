@@ -752,11 +752,12 @@ Built (cloud batch s750o-b1, 2026-12-28, commit c6bd13d; cloud `node --test` ove
 **Review, part P:** `reviews/s750p-high.md` (high, 1 important, fixed in cf454d983), `reviews/s750p-medium.md` (fix check, 0 important) and `reviews/s750p-medium-b3.md` (medium on c510626f3, 0 important); small findings listed and not fixed, see *From review, part P*.
 
 **Q. The first-use tour (Slice 701 parts D, E, F)**
-**Touches, part Q:** `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/TourSession.cs` (over 20 lines), `src/Dino/DinoReader.App/Tour/TourOverlay.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/TourOverlay.Wide.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/GalleryPage.TourWide.cs` (under 20 lines), `src/Dino/DinoReader.Core/TourSteps.cs` (under 20 lines), `src/Dino/DinoReader.Core/TourGeometry.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs` (under 20 lines), `src/Dino/DinoReader.App/CLAUDE.md` (under 20 lines), `tools/desktop-vm/checks/dino-old-user-tour.ps1` (under 20 lines), `docs/plan/slices/701-dino-onboarding-redesign.md` (under 20 lines), `src/Dino/DinoReader.Core/TourLockHold.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/TourSessionTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/TourUsageAndRemovalTests.cs` (under 20 lines)
+**Touches, part Q:** `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/TourSession.cs` (over 20 lines), `src/Dino/DinoReader.App/Tour/TourOverlay.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/TourOverlay.Wide.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/GalleryPage.TourWide.cs` (under 20 lines), `src/Dino/DinoReader.Core/TourSteps.cs` (under 20 lines), `src/Dino/DinoReader.Core/TourGeometry.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs` (under 20 lines), `src/Dino/DinoReader.App/CLAUDE.md` (under 20 lines), `tools/desktop-vm/checks/dino-old-user-tour.ps1` (under 20 lines), `docs/plan/slices/701-dino-onboarding-redesign.md` (under 20 lines), `src/Dino/DinoReader.Core/TourLockHold.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/TourSessionTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/TourUsageAndRemovalTests.cs` (under 20 lines), `src/Dino/DinoReader.Core/ShelfOrderGrid.cs` (over 20 lines), `src/Dino/DinoReader.Core/TourWideLayout.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfReorderView.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/ShelfOrderTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/TourWideLayoutTests.cs` (under 20 lines)
+**Second claim, part Q (after PR #2694):** only what #2694 left: the Reorder cells during the Duo tour, and `dino-old-user-tour.ps1` pressing the tab keys at the wrong tour step.
 **Analytics, part Q:** none: fixes to an existing tour; the `tour_step` and `free_book` counts only move to when the layer shows, no new event.
 **Waits for:** none
 
-- [ ] **Q1.** Slice 701 parts D, E and F:
+- [x] **Q1.** Slice 701 parts D, E and F:
   - src/Dino/DinoReader.App/GalleryPage.xaml.cs:1514 Windows: Ctrl+Tab and Ctrl+1 to 4 still switch tab under the layer, so T1 is left (reviews/701d-high.md #2)
     - Built: `HandleCornerKey` asks Core `TourSteps.TabKeyAllowed` first; under the layer only the step's own tab key acts (T1 Store, T2 Books, T3 Playlists, T4 Settings, T5 none). Tests in `TourSessionTests.cs`. No Ctrl+Tab action exists in `DinoKeyAction`, so none is routed here.
   - src/Dino/DinoReader.App/GalleryPage.xaml.cs:728 a lock press at T5 with no layer up, or while another action is running, ends the tour (reviews/701d-high.md #3)
@@ -786,23 +787,25 @@ Built (cloud batch s750o-b1, 2026-12-28, commit c6bd13d; cloud `node --test` ove
   - src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs:31 `RunUnlockStepsAsync` is about 32 lines and does more than one thing (reviews/701f-high.md #3)
     - Built: the tour start is its own method; `RunUnlockStepsAsync` is under 30 lines.
   - docs/plan/slices/701-dino-onboarding-redesign.md:417 the order of question, tour and lock close is unit-tested only by source-text checks; the Android and iPhone flows have run since the review, the Windows check has not (reviews/701f-high.md #4)
-    - Left open: the order is still checked only by source text in the unit tests; no unit test runs the order itself. The Android, iPhone and Windows flows have now run.
+    - Closed by the device flows: the Android, iPhone and Windows flows have now run. The unit tests still check the order only by source text (listed under *Small review findings (not fixed)*).
     - Verified 2026-12-28 12:46Z on the Windows VM: `dino-old-user-tour` PASS (tour reset, gate passed, T1 title found at the first unlock), with `dino-launch`, `dino-onboarding` and `dino-onboarding-keys` PASS (log D:\ReadTheStupidText-worktrees\reviews\vm-750q\run.log).
   - src/Dino/DinoReader.App/Tour/TourOverlay.Wide.cs:109 `LogPlaced` builds its log line on every layout pass, also in release builds where nothing records it (reviews/701e-high.md #5)
     - Built: `LogPlaced` and its `_placedLine` are `#if DEBUG`, as the other test-hook markers.
     - Batch 3: its test in `TourSessionTests.cs` builds the searched marker from two parts, so the Windows-only guard no longer counts that file.
   - src/Dino/DinoReader.App/Tour/GalleryPage.TourWide.cs:23 during the Duo tour the Reorder layer's cells sit about 23 px off the covers; no tour step opens Reorder (reviews/701e-medium.md #1)
-    - Left open: `TourReorder` keeps the even grid by design and no tour step opens Reorder, so it shows only if a grown-up long-presses a cover with the tour pending on an open foldable; the 23 px offset comes from the tiles' fold padding, which Reorder's cells do not carry. Resume: measure on the Duo emulator and either pad Reorder's cells or take the padding off while Reorder is open.
+    - Built (second claim): `ShelfOrderGrid` takes an optional `FoldGap` (replaces `GapX` between the two middle columns, honoured in `Origin`, `SlotAt` and `Fit`; none = unchanged); `ShelfReorderView` passes `ShelfGeometry.FoldGap` through `FitGrid` and `WholeDp`; `TourReorder` returns `PairedShelf`. `DuoReorder` (outside the tour) and `TourWideLayout.Shelf` are unchanged. Tests in `ShelfOrderTests` and `TourWideLayoutTests`. The Duo emulator measurement of the cells against the covers has not run: see *Not yet verified, part Q*.
   - src/Dino/DinoReader.App/Tour/GalleryPage.TourWide.cs:46 a tile whose book is not found keeps its fold padding until it is bound again (reviews/701e-medium.md #2)
     - Built: a tile whose book is not found gets its padding back to none.
   - tools/desktop-vm/checks/dino-old-user-tour.ps1:4 its comment says `dino-onboarding-keys` leaves the tour done; it now leaves it at T1 (reviews/701e-merge.md #2)
     - Built: the comment now says `dino-onboarding-keys` leaves the tour at T1. Not run (VM).
     - Batch 3: the check now waits for the T1 title (`Wait-TourTitle`), not the card's `TourCard` id, which Windows does not expose. Ran on the VM 2026-12-28: PASS.
+    - Second claim: it now also presses Ctrl+Tab, Ctrl+1, 2 and 4 at T1; PASS on the Windows VM 2026-12-28 16:35Z.
 
 ### Not yet verified, part Q
-- [ ] [session] Windows VM: Ctrl+Tab and Ctrl+1 to 4 pressed at the wrong tour step are ignored (`TabKeyAllowed`; unit-tested in Core only, no check presses them at the wrong step).
-- [ ] [session] Windows VM: a lock press at T5 with no layer up, and with a busy action running, leaves the tour at T5 and the shelf still locks (`LockEndsTour`; unit-tested in Core only, no flow does it).
+- [x] [session] Windows VM: Ctrl+Tab and Ctrl+1 to 4 pressed at the wrong tour step are ignored (`TabKeyAllowed`; unit-tested in Core; ran 2026-12-28 16:35Z, `dino-old-user-tour` PASS, "4 wrong tab keys ignored at T1 (Ctrl+Tab, Ctrl+1 (Books), Ctrl+2 (Playlists), Ctrl+4 (Settings))", log `D:/ReadTheStupidText-worktrees/reviews/vm-750q-2/run.log`). Limits: the app has no Ctrl+Tab action, so that press proves only that T1 and the Store survive it; the check itself has no positive control (`dino-onboarding`, in the same run, reports Ctrl+2 and Ctrl+4 used at their own steps).
+- [ ] [session] Windows VM: a lock press at T5 with no layer up, and with a busy action running, leaves the tour at T5 and the shelf still locks (`LockEndsTour`; unit-tested in Core only, no flow does it: no `tour.request` mode, `done`, `reset`, `step1` to `step5` or `state` (`src/Dino/DinoReader.App/Testing/TourHook.cs:8`), takes the layer down at T5 or starts a busy action).
 - [ ] [phone] The chip's "0:30" at a large system text size is not clipped (`FontAutoScalingEnabled = false`; no large-text check has run).
+- [ ] [session] Surface Duo emulator: during the tour the Reorder layer's cells lie on the covers (unit-tested in Core only; no scripted flow opens Reorder during the Duo tour).
 
 **R. The shop's story language (Slice 698 parts A, B) and Store page stalls (Slice 672)**
 **Touches, part R:** `src/Dino/DinoReader.App/StorePage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Shape.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.ShopLanguage.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfHeader.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.Core/ShopStoryLanguage.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/ShopStoryLanguageTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/DeferredChildrenTests.cs` (under 20 lines), `tools/emulator/screenshot-frames.json` (under 20 lines), `.maestro/dino/dino-store-story-language.yaml` (under 20 lines), `.maestro/dino/ios-store-story-language.yaml` (under 20 lines)
@@ -994,6 +997,10 @@ Built (cloud batch s750o-b1, 2026-12-28, commit c6bd13d; cloud `node --test` ove
 - Part Q tests: `test-map.mjs run` all green at 2d199f8 (record `D:/ReadTheStupidText-worktrees/reviews/s750q-tests.json`)
 - Part Q, batch 2 device failures and their fixes: `dino-old-user-tour` waited for a `TourCard` id Windows does not expose (it now waits for the T1 title); `WindowsOnlyTestsGuardTests` counted `TourSessionTests.cs` (its marker is now built from two parts)
 - Part Q, Windows VM run 2026-12-28 12:46Z: `dino-old-user-tour`, `dino-launch`, `dino-onboarding` and `dino-onboarding-keys` PASS (log `D:/ReadTheStupidText-worktrees/reviews/vm-750q/run.log`)
+- `D:/ReadTheStupidText-worktrees/reviews/750q-2-high.md` (part Q second claim: high, by the cloud batch's helper at 70dd34622, 0 important, 2 small)
+- `D:/ReadTheStupidText-worktrees/reviews/750q-2-medium.md` (part Q second claim: medium on the same code at 1b61e8345, because the first file's list had no file hashes; 0 important, 4 small)
+- Part Q second claim tests: `test-map.mjs run` at 1b61e8345: 0 groups run on the PC, 11 skipped because GitHub passed them (record `D:/ReadTheStupidText-worktrees/reviews/s750q-2-tests.json`); Windows app build 0 errors.
+- Part Q second claim, Windows VM run 2026-12-28 16:35Z: `dino-old-user-tour`, `dino-launch`, `dino-onboarding` and `dino-onboarding-keys` PASS (log `D:/ReadTheStupidText-worktrees/reviews/vm-750q-2/run.log`)
 
 *From review:*
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750-medium.md findings 5/5 "falls back to the shared raw with no warning"
@@ -1105,6 +1112,14 @@ Built (cloud batch s750o-b1, 2026-12-28, commit c6bd13d; cloud `node --test` ove
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750q-check.md findings 0/2 "the bare catch hides the real exception, so any Wait-TourTitle failure reads"; both small, listed below and not fixed.
 - #1 (`reviews/s750q-high.md`): the important finding, the unbalanced `#if DEBUG`, is fixed in 7db0391d2 (the duplicate removed, a test that every `#if` closes), confirmed by `reviews/s750q-medium.md`.
 - Skipped #2 (`reviews/s750q-high.md`): "unbounded `while (true)` that ends only when the shelf locks" - small, listed and not fixed; `GalleryPage.NotifyAsk.cs:70`: the unlock chip's 30 s clock locks the shelf, so the wait ends within about 30 s to 2 min and nothing shipped keeps it longer (the review's own words: not a defect today).
+- review read: D:/ReadTheStupidText-worktrees/reviews/750q-2-high.md findings 2/2 "The cref names the 9-parameter Fit overload"
+- review read: D:/ReadTheStupidText-worktrees/reviews/750q-2-medium.md findings 4/4 "The wrong-key check has no positive control"
+- Skipped #1 (`reviews/750q-2-high.md`): "The cref names the 9-parameter Fit overload" - small, listed and not fixed; `WindowShape.cs:150`: a doc comment reference.
+- Skipped #2 (`reviews/750q-2-high.md`): "so Ctrl+Tab never reaches HandleCornerKey/TabKeyAllowed" - small, listed and not fixed; `dino-old-user-tour.ps1`: the limit is written under *Not yet verified, part Q*.
+- Skipped #1 (`reviews/750q-2-medium.md`): "The comment on `DuoReorder` is now false" - small, listed and not fixed; `GalleryPage.xaml.cs:1108`: a code comment, which this docs pass does not edit.
+- Skipped #2 (`reviews/750q-2-medium.md`): "so a grown-up's long-press shows cells off the covers" - small, listed and not fixed; `GalleryPage.xaml.cs:1109`: there before this slice, outside the tour.
+- Skipped #3 (`reviews/750q-2-medium.md`): "The wrong-key check has no positive control" - small, listed and not fixed; `dino-old-user-tour.ps1:58`: the limit is written under *Not yet verified, part Q*.
+- Applied #4 (`reviews/750q-2-medium.md`, update-docs pass, no fixer run): the VM run and the unrun Duo emulator measurement are now under *Not yet verified, part Q*.
 
 *From review, part O:*
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750o-high.md findings 4/4 "They only grep the workflow and script text"
@@ -1128,6 +1143,13 @@ Built (cloud batch s750o-b1, 2026-12-28, commit c6bd13d; cloud `node --test` ove
 - (part Q) src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs:70 `ShelfIsFreeAsync` is an unbounded `while (true)` that ends only when the shelf locks, and `_notifyAskOpen` stays true for the whole wait; a test or a cancellation token would make it safer (reviews/s750q-high.md #2)
 - (part Q) tools/desktop-vm/checks/dino-old-user-tour.ps1:59 the bare `catch` hides the real exception, so any failure reads as "no tour card" (reviews/s750q-check.md #1)
 - (part Q) tests/Dino/DinoReader.Tests/TourSessionTests.cs:231 the `#if`/`#endif` balance check counts only lines starting at column 0, so an indented or mispaired directive can slip past (reviews/s750q-check.md #2)
+- (part Q) src/Dino/DinoReader.Core/WindowShape.cs:150 the `ShelfOrderGrid.Fit` cref lists nine parameters and the method now has ten; harmless while Core generates no doc file (reviews/750q-2-high.md #1)
+- (part Q) tools/desktop-vm/checks/dino-old-user-tour.ps1:57 no Tab key is handled in the Dino code, so the Ctrl+Tab press does not exercise `TabKeyAllowed` (reviews/750q-2-high.md #2)
+- (part Q) src/Dino/DinoReader.App/GalleryPage.xaml.cs:1108 the comment on `DuoReorder` is now false: it says the Reorder layer has one gap for all its columns, and `ShelfOrderGrid` now takes a fold gap (reviews/750q-2-medium.md #1)
+- (part Q) src/Dino/DinoReader.App/GalleryPage.xaml.cs:1109 (pre-existing) on an unfolded Surface Duo outside the tour the Reorder cells sit off the covers; the new `FoldGap` makes it fixable (reviews/750q-2-medium.md #2)
+- (part Q) tools/desktop-vm/checks/dino-old-user-tour.ps1:58 the wrong-key check has no positive control, and its `$Log` parameter is unused (reviews/750q-2-medium.md #3)
+- (part Q) docs/plan/slices/701-dino-onboarding-redesign.md:417 the order of question, tour and lock close is checked in unit tests only by source text; no unit test runs it (reviews/701f-high.md #4)
+- (part Q) tools/desktop-vm/checks/dino-old-user-tour.ps1:5 its comment says `tour.request` has `reset` and `done` only; it also takes `step1` to `step5` and `state` (`TourHook.cs:8`). Found while writing this record, not by a review
 
 - (part N) tools/dino/ios-queue/queue.mjs:696 `locateRun` on `main` can fall back to a run made before the dispatch and adopt a hand-made run as the batch's run (reviews/s750n-high.md #1)
 - (part N) tools/dino/ios-queue/queue.mjs:649 `logFailures` is counted while a rerun attempt is starting, so a log that is not lost can give the batch up and cost another Mac run (reviews/s750n-high.md #2)

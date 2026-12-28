@@ -19,9 +19,9 @@ public partial class GalleryPage
 	private WindowShapeSeam.ShelfGeometry TourShelf(ChromeShape chrome, WindowShapeSeam.ShelfGeometry own) =>
 		chrome.Narrow && TourPages() is { } pages ? TourWideLayout.PairedShelf(pages, _windowSize.Width, chrome.RailWidth, SideInsets.Of(this).Right) : own;
 
-	// The Reorder layer has one gap for all its columns, so it keeps the even grid, whose middle gap lies on the fold.
+	// The Reorder layer stands on the shelf's own paired geometry: its grid takes the fold gap between the middle columns (ShelfOrderGrid.FoldGap), so its cells sit on the covers.
 	private WindowShapeSeam.ShelfGeometry TourReorder(ChromeShape chrome, WindowShapeSeam.ShelfGeometry own) =>
-		chrome.Narrow && TourPages() is { } pages ? TourWideLayout.Shelf(pages, _windowSize.Width, chrome.RailWidth, SideInsets.Of(this).Right) : own;
+		chrome.Narrow && TourPages() is { } pages ? TourWideLayout.PairedShelf(pages, _windowSize.Width, chrome.RailWidth, SideInsets.Of(this).Right) : own;
 
 	private bool _tourTilesPadded; // the shelf's tiles carry the fold's gap, so the pass after the tour takes it off again
 

@@ -209,7 +209,7 @@ public static class TourWideLayout
     /// <summary>
     /// The shelf's grid while the tour runs on an open foldable (boards duo_T2 to duo_T5): four columns in the list right of the rail, two covers on each screen with the middle gap on the fold, so no cover lies on it.
     /// <paramref name="rail"/> is the rail's width and <paramref name="rightInset"/> what the system keeps free at the right, which the list does not reach.
-    /// This is the even grid, which the Reorder layer keeps (it knows one gap); the shelf itself stands as the boards draw it, <see cref="PairedShelf"/>.
+    /// This is the even grid, which the Duo shop's Reorder layer keeps; the tour's shelf and its Reorder layer stand as the boards draw it, <see cref="PairedShelf"/>.
     /// </summary>
     public static WindowShapeSeam.ShelfGeometry Shelf(BookPages pages, double windowWidth, double rail, double rightInset)
     {
