@@ -25,6 +25,15 @@ public sealed class UiScreenTracker
             return false;
         }
 
+        if (UiScreens.LockReadsBeneath(_current) && _beneath.Count > 0 && _beneath.Peek().Screen == screen)
+        {
+            // The page beneath a name-only popup shows itself again as the popup closes: it never left, so it is put back, not counted.
+            (_, _) = _beneath.Pop();
+            _current = screen;
+            _currentOwner = owner;
+            return false;
+        }
+
         if (!IsModal(screen))
         {
             _beneath.Clear();
