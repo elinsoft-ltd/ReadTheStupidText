@@ -1,7 +1,7 @@
 # order: first in the Dino list (Invoke-DesktopTest.ps1 $Apps), so it has no `# after:` header; dino-onboarding declares `# after: dino-onboarding-keys`. On a guest whose first run is already done it throws at once ("first run already done, key walk not run").
 # The Windows keys of the first run (Slice 701 parts A and B). It runs FIRST in the Dino list (before dino-launch) because it needs the fresh app.
 # Steps: language page: a press on English saves it and moves on (no Continue) -> the story languages: Space ticks the focused row, Esc does nothing (setup never goes back), Enter is Continue -> the listen step, from the page inside the
-# app: Space presses the focused flag, Enter is Continue -> the voice step: Enter is Record; a refused microphone, Stop or Skip ends it -> the shelf is empty, so setup ends in the Store, unlocked (the rail's lock row reads unlocked).
+# app: Space presses the focused flag, a held Enter is Continue and does not press Record -> the voice step: Enter is Record; a refused microphone, Stop or Skip ends it -> the shelf is empty, so setup ends in the Store, unlocked (the rail's lock row reads unlocked).
 # Slice 701 part E (boards win_O1 to win_O5): on each of the four steps the logo or the picture is on the left and the step on the right half, the listen step says its sentence and three rows, and the notifications step never comes.
 # Slice 701 part E (board win_T1): setup ends in the Store with the tour's first step on it: the pop-up is under the Free books row, Esc does nothing to it and the corner stays unlocked. The check leaves it so: dino-onboarding walks the five steps,
 # dino-onboarding-skip sets the tour done.
@@ -115,7 +115,7 @@ function Assert-KeyUsed {
 }
 
 function Test-ListenKeys {
-    # Slice 701 part B: the page inside the app shows on an empty shelf. Space on the focused Swedish flag reads the page in Swedish (the flag then reads "..., selected"), Esc does nothing, Enter is Continue, live from the start.
+    # Slice 701 part B: the page inside the app shows on an empty shelf. Space on the focused Swedish flag reads the page in Swedish (the flag then reads "..., selected"), Esc does nothing, a held Enter is Continue, live from the start.
     # The VM has no sound device, so the read itself is not proved here (the phone flows prove it).
     param($Package)
     Wait-Until { Find-UiaById (Get-DinoWindow) 'OnboardingContinue' } 60 'FAIL Enter on the story languages did not open the listen step (no OnboardingContinue)' | Out-Null
@@ -136,10 +136,44 @@ function Test-ListenKeys {
     Press-Key $VkEscape
     Start-Sleep -Milliseconds $NoEffectWaitMs
     if (-not (Find-UiaById (Get-DinoWindow) 'OnboardingContinue')) { throw 'FAIL Esc left the listen step (setup never goes back)' }
-    Focus-DinoWindow
-    Press-Key $VkEnter
-    Wait-Until { Find-UiaVisibleById (Get-DinoWindow) 'OnboardingRecord' } 30 'FAIL Enter on the listen step did not open the voice step' | Out-Null
+    Test-HeldEnter $Package
     $script:Notes.Add('Space on the Swedish flag switched the page')
+}
+
+function Get-RecordPressSign {
+    # What shows that Record was pressed on the voice step, or $null. The trace line comes first: it stays when the page has moved on.
+    param($Package, [int] $AppProcessId)
+    $line = Get-TraceLines $Package | Where-Object { $_ -match 'Dino keyboard: Enter used \(OnboardingVoicePage' } | Select-Object -First 1
+    if ($line) { return "window-trace.log: $line" }
+    if (Find-ConsentButtonFocused $AppProcessId) { return 'the microphone question is up' }
+    $record = Find-UiaVisibleById (Get-DinoWindow) 'OnboardingRecord'
+    if ($record -and $record.Current.Name -eq 'Stop') { return 'the Record button reads Stop' }
+    if (Find-UiaExact (Get-DinoWindow) "The recording didn't work. Please try again.") { return 'the message that the recording did not work is up' }   # the VM has no microphone
+    return $null
+}
+
+function Test-HeldEnter {
+    # Slice 750 P2: Enter held down on Continue (key-downs with no key-up, as Windows repeats a held key) opens the voice step and must not press Record there. A single Enter as Continue is Test-StoryLanguagesKeys.
+    param($Package)
+    $appId = (Get-DinoWindow).Current.ProcessId
+    Focus-DinoWindow
+    (Find-UiaById (Get-DinoWindow) 'OnboardingContinue').SetFocus()
+    Start-Sleep -Milliseconds 300
+    $deadline = (Get-Date).AddSeconds(30); $shownAt = $null; $sign = $null; $repeats = 0
+    try {
+        while (-not $sign -and (Get-Date) -lt $deadline -and (-not $shownAt -or ((Get-Date) - $shownAt).TotalMilliseconds -lt $NoEffectWaitMs)) {
+            foreach ($i in 1..3) { [NativeKeys]::keybd_event($VkEnter, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 100 }   # a look at the page is slower than a key repeat, so three per look
+            if ($shownAt) { $repeats += 3 } elseif (Find-UiaVisibleById (Get-DinoWindow) 'OnboardingRecord') { $shownAt = Get-Date }
+            $sign = Get-RecordPressSign $Package $appId
+        }
+    } finally { [NativeKeys]::keybd_event($VkEnter, 0, $KeyUp, [UIntPtr]::Zero) }
+    Start-Sleep -Milliseconds $NoEffectWaitMs
+    if (-not $sign) { $sign = Get-RecordPressSign $Package $appId }
+    if (-not (Get-TraceLines $Package | Where-Object { $_ -match 'Dino keyboard: Enter not used \(OnboardingListenPage' })) { throw 'FAIL the held Enter did not reach the focused Continue button (no "Enter not used" line of the listen step), so this proves nothing' }
+    if ($sign) { throw "FAIL a held Enter that left the listen step pressed Record on the voice step ($sign)" }
+    if (-not $shownAt) { throw 'FAIL Enter held on the listen step did not open the voice step' }
+    if ($repeats -eq 0) { throw 'FAIL the held Enter sent no key-down while the voice step showed, so this proves nothing' }
+    $script:Notes.Add("a held Enter opened the voice step and $repeats repeats there did not press Record")
 }
 
 function Test-VoiceKeys {
@@ -214,7 +248,7 @@ Invoke-Check -ResultFile $ResultFile -Body {
         Test-ListenKeys $pkg
         Test-VoiceKeys $pkg
         Test-SetupEndsInStore
-        'language: a press on English moved on; story languages: Space, Esc did nothing, Enter continued; listen: Space on the Swedish flag, Esc did nothing, Enter continued; voice: Esc did nothing, Enter is Record; the empty shelf ended setup in the unlocked Store; screenshots onboarding-wn1/wn2/wn3/wn4/store.png; ' + ($script:Notes -join '; ')
+        'language: a press on English moved on; story languages: Space, Esc did nothing, Enter continued; listen: Space on the Swedish flag, Esc did nothing, a held Enter continued; voice: Esc did nothing, Enter is Record; the empty shelf ended setup in the unlocked Store; screenshots onboarding-wn1/wn2/wn3/wn4/store.png; ' + ($script:Notes -join '; ')
     } catch {
         $tail = (Get-TraceLines $pkg | Select-Object -Last 25) -join ' | '
         throw "$($_.Exception.Message) -- window-trace.log tail: $tail"
