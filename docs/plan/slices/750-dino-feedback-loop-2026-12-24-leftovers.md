@@ -850,6 +850,7 @@ Built (cloud batch s750o-b1, 2026-12-28, commit c6bd13d; cloud `node --test` ove
 - `D:/ReadTheStupidText-worktrees/reviews/s750q-high.md` (part Q: high, 1 important: an unbalanced `#if DEBUG` in `TourOverlay.Wide.cs`, fixed in 7db0391d2; 1 small, not fixed: `ShelfIsFreeAsync` is an unbounded `while (true)` loop)
 - `D:/ReadTheStupidText-worktrees/reviews/s750q-medium.md` (part Q: medium on the fixes, at 7db0391d2, 0 important)
 - `D:/ReadTheStupidText-worktrees/reviews/s750q-medium-2.md` (part Q: medium on the batch-3 fixes, at 2b3f103e0, 0 important)
+- `D:/ReadTheStupidText-worktrees/reviews/s750q-check.md` (part Q: medium check pass at ae81f53e3 after the merge of origin/main, 0 important, 2 small, not fixed)
 - Part Q tests: `test-map.mjs run` all green at 2d199f8 (record `D:/ReadTheStupidText-worktrees/reviews/s750q-tests.json`)
 - Part Q, batch 2 device failures and their fixes: `dino-old-user-tour` waited for a `TourCard` id Windows does not expose (it now waits for the T1 title); `WindowsOnlyTestsGuardTests` counted `TourSessionTests.cs` (its marker is now built from two parts)
 - Part Q, Windows VM run 2026-12-28 12:46Z: `dino-old-user-tour`, `dino-launch`, `dino-onboarding` and `dino-onboarding-keys` PASS (log `D:/ReadTheStupidText-worktrees/reviews/vm-750q/run.log`)
@@ -950,6 +951,7 @@ Built (cloud batch s750o-b1, 2026-12-28, commit c6bd13d; cloud `node --test` ove
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750q-high.md findings 2/2 "unbalanced `#if DEBUG`: the file has three `#if DEBUG` and two `#endif`"
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750q-medium.md findings 0/0 "TourOverlay.Wide.cs now has 2 `#if DEBUG` and 2 `#endif`, no `#else`"
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750q-medium-2.md findings 0/0 "removes the literal `#if DEBUG` marker that WindowsOnlyTestsGuardTests.cs:11 scans for"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750q-check.md findings 0/2: both small, listed below and not fixed.
 - #1 (`reviews/s750q-high.md`): the important finding, the unbalanced `#if DEBUG`, is fixed in 7db0391d2 (the duplicate removed, a test that every `#if` closes), confirmed by `reviews/s750q-medium.md`.
 - Skipped #2 (`reviews/s750q-high.md`): "unbounded `while (true)` that ends only when the shelf locks" - small, listed and not fixed; `GalleryPage.NotifyAsk.cs:70`: the unlock chip's 30 s clock locks the shelf, so the wait ends within about 30 s to 2 min and nothing shipped keeps it longer (the review's own words: not a defect today).
 
@@ -963,6 +965,8 @@ Built (cloud batch s750o-b1, 2026-12-28, commit c6bd13d; cloud `node --test` ove
 #### Small review findings (not fixed)
 
 - (part Q) src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs:70 `ShelfIsFreeAsync` is an unbounded `while (true)` that ends only when the shelf locks, and `_notifyAskOpen` stays true for the whole wait; a test or a cancellation token would make it safer (reviews/s750q-high.md #2)
+- (part Q) tools/desktop-vm/checks/dino-old-user-tour.ps1:59 the bare `catch` hides the real exception, so any failure reads as "no tour card" (reviews/s750q-check.md #1)
+- (part Q) tests/Dino/DinoReader.Tests/TourSessionTests.cs:231 the `#if`/`#endif` balance check counts only lines starting at column 0, so an indented or mispaired directive can slip past (reviews/s750q-check.md #2)
 
 - (part N) tools/dino/ios-queue/queue.mjs:696 `locateRun` on `main` can fall back to a run made before the dispatch and adopt a hand-made run as the batch's run (reviews/s750n-high.md #1)
 - (part N) tools/dino/ios-queue/queue.mjs:649 `logFailures` is counted while a rerun attempt is starting, so a log that is not lost can give the batch up and cost another Mac run (reviews/s750n-high.md #2)
