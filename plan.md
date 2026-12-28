@@ -14,6 +14,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 761 | A changed device script runs only the GitHub tool tests that read it | planned (new 2026-12-28, owner ask; probe first; no outside waits) | | | [761](docs/plan/slices/761-github-runs-only-the-picked-tool-tests.md) |
 | 743 | A changed Dino file runs only its own tests, and a base class also the tests of its subclasses | planned (new 2026-12-25, owner ask; parts A, B; no outside waits) | | | [743](docs/plan/slices/743-dino-file-runs-only-its-own-tests.md) |
 
 ### Dino Reader
