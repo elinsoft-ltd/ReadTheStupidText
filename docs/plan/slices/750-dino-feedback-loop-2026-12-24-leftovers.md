@@ -608,7 +608,7 @@ Built (cloud batch s750n-b1, 2026-12-27; tests: `queue.test.mjs` 57 pass, the ne
   - tools/desktop-vm/checks/dino-store.ps1:166 would tap the lock and lock an already unlocked Store, same cause (`Test-UnlockedCornerShown` can replace the check; found on the way, not run)
     - Closed: `Open-StoreTab` asks `Test-UnlockedCornerShown` before and after the gate (not run, needs the VM).
   - src/Dino/DinoReader.App/OnboardingNotifyPage.cs:203 the blocked state can leave an empty tinted panel with very large text or a short window (reviews/701c-high.md #3)
-    - Closed: `FitPanel` hides the panel when the bell has no room on a page that is not paired (source check in `NewBooksPushTests`; MAUI code, not built here).
+    - Closed: `FitPanel` hides the panel when the bell has no room and the example card is hidden (the blocked state) on a page that is not paired (source check in `NewBooksPushTests`; MAUI code, not built here).
 - [ ] **P2.** Slice 701 parts B and E (listen and voice pages):
   - src/Dino/DinoReader.App/OnboardingListenPage.cs:620 Enter as Continue is not counted on Windows (reviews/701b-high.md #5)
     - Closed: Enter as Continue calls `UiUsage.Tap(UiControls.Continue)`, the existing Continue event (source check in `NewBooksPushTests`).

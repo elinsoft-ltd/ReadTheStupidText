@@ -133,7 +133,7 @@ public class NewBooksPushTests
     public void The_notify_panel_is_hidden_when_the_bell_has_no_room_instead_of_staying_an_empty_tinted_box()
     {
         string page = SourceText.Read("src/Dino/DinoReader.App/OnboardingNotifyPage.cs");
-        Assert.Contains("_panel.IsVisible = shape.Paired || circle > 0;", page);
+        Assert.Contains("_panel.IsVisible = shape.Paired || circle > 0 || _card.IsVisible;", page);
         Assert.Contains("_panel.MinimumHeightRequest = _panel.IsVisible ? free : 0;", page);
     }
 

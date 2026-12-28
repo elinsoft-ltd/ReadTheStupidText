@@ -209,7 +209,7 @@ internal sealed class OnboardingNotifyPage : ContentPage
 		double circle = room < MinCircle ? 0 : Math.Min(sizes.Circle, Math.Floor(room));
 		SizeBell(circle);
 		_card.Margin = new Thickness(0, circle > 0 ? sizes.PanelGap : 0, 0, 0);
-		_panel.IsVisible = shape.Paired || circle > 0; // Slice 750 P1: with no room for the bell (large text, short window) an empty tinted panel would only take the room the text needs
+		_panel.IsVisible = shape.Paired || circle > 0 || _card.IsVisible; // Slice 750 P1: with no room for the bell and no example card (the blocked state with large text, a short window) an empty tinted panel would only take the room the text needs
 		_panel.MinimumHeightRequest = _panel.IsVisible ? free : 0;
 	}
 
