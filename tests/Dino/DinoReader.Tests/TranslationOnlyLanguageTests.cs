@@ -12,36 +12,85 @@ public class TranslationOnlyLanguageTests
     private static readonly string[] WithSpeakerParser =
         ["en", "fa", "fr", "es", "pt", "zh", "ar", "ru", "ja", "da", "fi", "sv", "nb", "nl", "de", "it", "pl", "uk", "ko", "ro", "tr", "hi"];
 
+    // Slice 750 T1: the whole rules record, not only the speech verbs, is compared with English. Only the script and the quote marks of a language may differ.
+    private static readonly HashSet<string> MayDiffer =
+        ["Script", "StraightQuote", "CurlyOpenQuote", "CurlyCloseQuote", "ExtraOpenQuotes", "ExtraCloseQuotes", "QuotePairs"];
+
+    // A language or a book that has no audio pack on purpose; empty today: every supported language has a manifest in every book with English audio.
+    private static readonly HashSet<string> LanguagesWithoutAudio = [];
+    private static readonly HashSet<string> BooksWithoutAudio = [];
+
+    internal static IReadOnlyList<string> RuleDifferences(LanguageRules rules, LanguageRules other) =>
+        typeof(LanguageRules).GetProperties()
+            .Where(p => p.GetIndexParameters().Length == 0 && p.DeclaringType == typeof(LanguageRules) && p.Name != "EqualityContract" && !MayDiffer.Contains(p.Name))
+            .Where(p => !SameValue(p.GetValue(rules), p.GetValue(other)))
+            .Select(p => p.Name)
+            .ToList();
+
+    private static bool SameValue(object? a, object? b) => (a, b) switch
+    {
+        (null, null) => true,
+        (null, _) or (_, null) => false,
+        (IEnumerable<string> x, IEnumerable<string> y) when a is not string => x.Count() == y.Count() && (a is ISet<string> || a is IReadOnlySet<string> ? new HashSet<string>(x).SetEquals(y) : x.SequenceEqual(y)),
+        _ => a.Equals(b),
+    };
+
     [Fact]
     public void NoNewLanguageHasASpeakerParser()
     {
         IEnumerable<string> own = UiLanguage.Supported.Where(code =>
-            code != UiLanguage.English && !LanguageRules.For(code).SpeechVerbs.SetEquals(LanguageRules.English.SpeechVerbs));
+            code != UiLanguage.English && RuleDifferences(LanguageRules.For(code), LanguageRules.English).Count > 0);
 
         Assert.Empty(own.Except(WithSpeakerParser));
+    }
+
+    [Fact]
+    public void AnyRuleOtherThanTheScriptAndTheQuotesCountsAsAParser()
+    {
+        Assert.Empty(RuleDifferences(LanguageRules.English with { Script = ScriptStyle.Unspaced, StraightQuote = '\'', ExtraCloseQuotes = "\u00BB" }, LanguageRules.English));
+        Assert.Equal(["AdverbSuffix"], RuleDifferences(LanguageRules.English with { AdverbSuffix = "mente" }, LanguageRules.English));
+        Assert.Equal(["SentenceTerminators"], RuleDifferences(LanguageRules.English with { SentenceTerminators = ".!?\u3002" }, LanguageRules.English));
     }
 
     [Fact]
     public void EveryTranslationSpeaksEachLineInTheEnglishVoice()
     {
         var differing = new List<string>();
+        var missing = new List<string>();
         int compared = 0;
         foreach (BookFolder book in Books.All)
         {
             IReadOnlyList<string>? english = VoicesOf(book, UiLanguage.English);
             if (english is null) continue;
 
-            // Persian and Arabic read the speaker first, so their lines are in another order.
-            foreach (string language in UiLanguage.Supported.Where(l => l != UiLanguage.English && !SpeakerFirst.Applies(l)))
+            foreach (string language in UiLanguage.Supported.Where(l => l != UiLanguage.English))
             {
-                if (VoicesOf(book, language) is not { } voices) continue;
+                if (VoicesOf(book, language) is not { } voices)
+                {
+                    if (!LanguagesWithoutAudio.Contains(language) && !BooksWithoutAudio.Contains(book.Stem)) missing.Add($"{book.Stem}/{language}");
+                    continue;
+                }
+
                 compared++;
-                if (!voices.SequenceEqual(english)) differing.Add($"{book.Stem}/{language}");
+                // Persian and Arabic read the speaker first, so their lines are in another order: the same voices, as many lines each.
+                bool same = SpeakerFirst.Applies(language) ? CountsPerVoice(voices).SequenceEqual(CountsPerVoice(english)) : voices.SequenceEqual(english);
+                if (!same) differing.Add($"{book.Stem}/{language}");
             }
         }
 
         Assert.True(compared > 0, "no audio manifests to compare: pull them with tools/dino/content/content.mjs");
+        Assert.Empty(missing);
         Assert.Empty(differing);
+    }
+
+    private static List<KeyValuePair<string, int>> CountsPerVoice(IEnumerable<string> voices) =>
+        voices.GroupBy(v => v, StringComparer.Ordinal).Select(g => new KeyValuePair<string, int>(g.Key, g.Count())).OrderBy(p => p.Key, StringComparer.Ordinal).ToList();
+
+    [Fact]
+    public void CountsPerVoiceIgnoreTheOrderButNotTheCount()
+    {
+        Assert.Equal(CountsPerVoice(["a", "b", "a"]), CountsPerVoice(["b", "a", "a"]));
+        Assert.NotEqual(CountsPerVoice(["a", "b", "a"]), CountsPerVoice(["a", "b", "b"]));
     }
 
     private static IReadOnlyList<string>? VoicesOf(BookFolder book, string language)
