@@ -351,6 +351,13 @@ public static class OnboardingLayout
     public static double FittedNameSize(double size, double nameWidth, double room) =>
         nameWidth <= room || nameWidth <= 0 || room <= 0 ? size : Math.Floor(size * room / nameWidth / LanguageNameSizeStep) * LanguageNameSizeStep;
 
+    /// <summary>
+    /// The one check after a name was shrunk from a measure at the base size: <paramref name="size"/> is the size already set, <paramref name="previousWidth"/> the width measured before it was set, <paramref name="checkedWidth"/> the width measured
+    /// after. A width that did not fall with the size is a stale measure (the platform has not re-measured yet), so the size stays; only a width that fell and is still over <paramref name="room"/> shrinks once more. Never compounds on a stale measure.
+    /// </summary>
+    public static double CheckedNameSize(double size, double previousWidth, double checkedWidth, double room) =>
+        checkedWidth <= 0 || checkedWidth >= previousWidth ? size : FittedNameSize(size, checkedWidth, room);
+
     /// <summary>The heading of a setup step: 28 (24 on the iPhone 8), 34 on a tablet, 30 on a paired page (24 on a compact one), and the panes' sizes as before.</summary>
     public static double LanguagesHeading(OnboardingShape shape) => shape switch
     {

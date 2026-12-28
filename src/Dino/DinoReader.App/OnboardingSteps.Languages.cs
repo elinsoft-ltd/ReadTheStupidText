@@ -190,7 +190,6 @@ internal sealed class LanguageButtonGrid : Grid
 	private const double Line = OnboardingLayout.LanguageTileBorder;
 	private const double FlagRingThickness = 1.5;
 	private const double TickSize = OnboardingLayout.LanguageTickSize;
-	private const int FitPasses = 3; // a scaled system font does not shrink quite in step with its size
 	private const double EdgeDepth = 3;
 	private const double WaitingOpacity = 0.45;
 	private const string LineColour = "#e6dcc8";
@@ -279,21 +278,27 @@ internal sealed class LanguageButtonGrid : Grid
 		}
 
 		double room = OnboardingLayout.LanguageNameRoom(cell.Root.Width, tile, cell.Picked, cell.Tick.IsVisible);
-		double size = tile.Name;
-		cell.Name.FontSize = size;
-		for (int pass = 0; pass < FitPasses; pass++)
+		// Slice 750 J2: measure once at the base size and set the size once; one check measure may shrink again only when its width really fell (a width that did not fall is stale).
+		double baseSize = tile.Name;
+		cell.Name.FontSize = baseSize;
+		double first = cell.Name.Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
+		double size = OnboardingLayout.FittedNameSize(baseSize, first, room);
+		double check = 0;
+		if (size < baseSize)
 		{
-			double width = cell.Name.Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
-			double fitted = OnboardingLayout.FittedNameSize(size, width, room);
-			if (fitted >= size)
+			cell.Name.FontSize = size;
+			check = cell.Name.Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
+			double final = OnboardingLayout.CheckedNameSize(size, first, check, room);
+			if (final < size)
 			{
-				break;
+				cell.Name.FontSize = size = final;
 			}
-
-			cell.Name.FontSize = size = fitted;
 		}
 
-		cell.Name.InvalidateMeasure(); // the unbounded measure above must not be what the layout keeps
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[LanguageFit] code={cell.Code} length={cell.Name.Text.Length} base={baseSize:0.##} first={first:0.#} check={check:0.#} room={room:0.#} final={size:0.##}");
+#endif
+		cell.Name.InvalidateMeasure(); // the unbounded measures above must not be what the layout keeps
 	}
 
 	// A transparent Button over the whole cell gives it the keyboard focus, a ring, and Space or Enter on the Windows head, and one element for a screen reader.

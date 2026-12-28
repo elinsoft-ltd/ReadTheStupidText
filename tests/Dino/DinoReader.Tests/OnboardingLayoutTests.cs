@@ -182,6 +182,30 @@ public class OnboardingLayoutTests
         Assert.Equal(16, OnboardingLayout.FittedNameSize(16, 60, 0));
     }
 
+    // Slice 750 J2: a stale measure (the same width at a smaller size) must not shrink the name a second time.
+    [Fact]
+    public void A_width_that_did_not_fall_with_the_size_gives_no_second_shrink()
+    {
+        double size = OnboardingLayout.FittedNameSize(16, 100, 85); // 13.5
+        Assert.Equal(13.5, size);
+        Assert.Equal(size, OnboardingLayout.CheckedNameSize(size, 100, 100, 85));
+        Assert.Equal(size, OnboardingLayout.CheckedNameSize(size, 100, 120, 85));
+    }
+
+    [Fact]
+    public void A_width_that_fell_and_fits_keeps_the_size()
+    {
+        Assert.Equal(13.5, OnboardingLayout.CheckedNameSize(13.5, 100, 84, 85));
+    }
+
+    [Fact]
+    public void A_long_name_that_fell_but_is_still_too_wide_shrinks_once_more()
+    {
+        double size = OnboardingLayout.CheckedNameSize(13.5, 100, 90, 80); // 90 at 13.5 -> 12 at most
+        Assert.Equal(12, size);
+        Assert.Equal(13.5, OnboardingLayout.CheckedNameSize(13.5, 100, 0, 80)); // not measured
+    }
+
     // The mock's tile: 12 at the sides, 2 of border only when not picked, and a tick that is not shown takes nothing.
     [Theory]
     [InlineData(false, false, 89)]
