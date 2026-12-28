@@ -524,6 +524,16 @@ Built (cloud batch s750n-b1, 2026-12-27; tests: `queue.test.mjs` 57 pass, the ne
 - [ ] `queue.mjs run` against real GitHub: a killed `run` during `git worktree add` (locked worktree removed by `--force --force`), and a deleted run (the real 404 text of `gh run view`, matched here as `HTTP 404` or "could not find any workflow run").
 - [ ] A real second release run of one published version (rerun of the release workflow after publish): the guard line "left out on purpose" is printed and store, Play and TestFlight jobs are skipped.
 
+**Checked, part N (2026-12-27, head 8bda6dc3b):**
+- Built 2026-12-27 in the cloud, PR #2685, head 8bda6dc3b.
+- Tests on the PC (record `D:/ReadTheStupidText-worktrees/reviews/s750n-tests.json`): `scripts-node-owner`, `tools-node` (740 cases) and the three emulator pwsh groups pass. `dino-no-test-books`, `dino-other` and `scripts-node` passed on GitHub at commit 8a228f8, with their files unchanged since. actionlint on both changed workflows is clean.
+- `tools-node` failed on its first run (exit 4294967295 after 48 s, no failing test name in the output, cause unknown) and passed on the rerun with no code change.
+- No device check: nothing in the app changed. The open live checks stay in *Not yet verified, part N*, unticked.
+
+**Analytics, part N:** none: build and CI tooling only.
+
+**Review, part N:** `reviews/s750n-high.md` (high, 0 important, so no second review; five small findings, listed and not fixed, see *From review, part N*).
+
 **O. Mac gate, setup retries and the Duo retry (Slice 733 parts C, E, F, G)**
 **Touches, part O:** `.github/scripts/pr-gate.mjs` (under 20 lines), `.github/scripts/pr-gate.test.mjs` (under 20 lines), `.github/scripts/rerun-no-runner.mjs` (under 20 lines), `.github/scripts/setup-retry.test.mjs` (under 20 lines), `.github/scripts/ship-targets.test.mjs` (under 20 lines), `.github/scripts/ios-sim-store-shots.sh` (under 20 lines), `.github/scripts/ios-sim-duo-retry-fits.test.mjs` (under 20 lines), `.github/workflows/store-screenshots.yml` (under 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines)
 **Waits for:** N (same workflow file)
@@ -744,6 +754,7 @@ Built (cloud batch s750n-b1, 2026-12-27; tests: `queue.test.mjs` 57 pass, the ne
 - `D:/ReadTheStupidText-worktrees/reviews/s750m-high.md` (part M: high, in the cloud, at 8a90bd562, 3 important, fixed in fb816d37b, 5 small)
 - `D:/ReadTheStupidText-worktrees/reviews/s750m-medium.md` (part M: check of the fixes, in the cloud, at fb816d37b, 0 important, 2 small)
 - Part M tests: `test-map.mjs run` exit 0 at fb816d37b (record `D:/ReadTheStupidText-worktrees/reviews/s750m-tests.json`), 8 groups on GitHub and `scripts-node-owner` on the PC
+- `D:/ReadTheStupidText-worktrees/reviews/s750n-high.md` (part N: high, in the cloud, at 8bda6dc3b, 0 important, 5 small)
 
 *From review:*
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750-medium.md findings 5/5 "falls back to the shared raw with no warning"
@@ -823,7 +834,21 @@ Built (cloud batch s750n-b1, 2026-12-27; tests: `queue.test.mjs` 57 pass, the ne
 - Skipped #1 (`reviews/s750m-medium.md`): "an unlisted one would count as an app line" - small, left as it is; `dinoreader-ios-sim.yml`: a `log show` header line missing from the filter.
 - Skipped #2 (`reviews/s750m-medium.md`): "the child env may hold both" - small, left as it is; `ios-sim-expect-log.test.mjs`: how the test sets PATH on Windows.
 
+*From review, part N:*
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750n-high.md findings 5/5 "adopt a hand-made run as the batch's run"
+- Skipped #1 (`reviews/s750n-high.md`): "adopt a hand-made run as the batch's run" - small, listed and not fixed; `queue.mjs`: `locateRun` on `main`.
+- Skipped #2 (`reviews/s750n-high.md`): "a rerun attempt just started, the log is not lost" - small, listed and not fixed; `queue.mjs`: the `logFailures` count.
+- Skipped #3 (`reviews/s750n-high.md`): "nothing in the slice shows it was run from a GitHub runner" - small, listed and not fixed; `mac-preflight.mjs`: the Cloudflare API probe. Three HEAD requests from this PC on 2026-12-27 each answered 400, which the probe counts as up; not tried from a GitHub runner.
+- Skipped #4 (`reviews/s750n-high.md`): "looks at the whole run" - small, listed and not fixed; `queue.mjs`: `hasOutsideFailure`.
+- Skipped #5 (`reviews/s750n-high.md`): "A transient 404 during a GitHub incident" - small, listed and not fixed; `queue.mjs`: `readGh`.
+
 #### Small review findings (not fixed)
+
+- (part N) tools/dino/ios-queue/queue.mjs:696 `locateRun` on `main` can fall back to a run made before the dispatch and adopt a hand-made run as the batch's run (reviews/s750n-high.md #1)
+- (part N) tools/dino/ios-queue/queue.mjs:649 `logFailures` is counted while a rerun attempt is starting, so a log that is not lost can give the batch up and cost another Mac run (reviews/s750n-high.md #2)
+- (part N) .github/scripts/mac-preflight.mjs:25 the unsigned HEAD probe of the Cloudflare API has no confirmed status from a runner; a 403 or no answer would fail every sim and shots preflight. Three HEAD requests from this PC on 2026-12-27 each answered 400, which the probe counts as up; not tried from a GitHub runner (reviews/s750n-high.md #3)
+- (part N) tools/dino/ios-queue/queue.mjs:270 the outside cause is judged per run, not per step, so a later real build or cold-start failure in that job is not answered FAIL (reviews/s750n-high.md #4)
+- (part N) tools/dino/ios-queue/queue.mjs:611 the first HTTP 404 on `gh run view` gives the batch up with no retry (reviews/s750n-high.md #5)
 
 - (part M) .github/workflows/dinoreader-ios-sim.yml:1196 `log_matches` is case-sensitive with an ASCII `\w`, unlike `Test-LogMarker`; no shipped marker is affected (reviews/s750m-high.md #4)
 - (part M) .github/workflows/dinoreader-ios-sim.yml:1203 the expect-log found check is a plain substring `grep -qF`, not the word-boundary matcher (reviews/s750m-high.md #5)
