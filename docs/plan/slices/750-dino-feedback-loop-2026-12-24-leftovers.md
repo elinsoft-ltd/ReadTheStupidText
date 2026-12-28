@@ -30,34 +30,58 @@
 **Not yet verified (A7):** a simulator run in which a Duo flow's simulator is lost and replaced (delete the simulator mid-run, as `force_sim_loss` does for the normal loop; the Duo loop has no such switch), the book packages found on the new one, the second try passing on it, and the time of the whole step with a replacement. Only the scripts against a pretend `xcrun` and the loop's text were checked, on Linux, not on a Mac. The normal path (no simulator lost, the picture check by name, the new limits) has not run on a Mac since these changes either: a Duo outer run takes up to 240 minutes, and the next one shows it.
 
 **B. Phone checks and PC lock scripts**
-**Touches, part B:** `tools/lease-common.ps1` (under 20 lines), `tools/pc-lock-check.ps1` (over 20 lines), `tools/emulator/activity.ps1` (under 20 lines), `tools/emulator/common.ps1` (under 20 lines), `tools/emulator/start-warm.ps1` (under 20 lines), `tools/phone/checks/themed-icon.ps1` (over 20 lines), `tools/phone/checks/_themedicon.ps1` (over 20 lines), `.claude/test-map.json` (under 20 lines)
+**Touches, part B:** `tools/lease-common.ps1` (under 20 lines), `tools/pc-lock-check.ps1` (over 20 lines), `tools/emulator/activity.ps1` (under 20 lines), `tools/emulator/common.ps1` (under 20 lines), `tools/emulator/start-warm.ps1` (under 20 lines), `tools/phone/checks/themed-icon.ps1` (over 20 lines), `tools/phone/checks/_themedicon.ps1` (over 20 lines), `.claude/test-map.json` (under 20 lines), `tools/test-pc-lock-check.ps1` (over 20 lines), `tools/phone/test-phone-lib.ps1` (over 20 lines), `tools/emulator/stop.ps1` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines), `.github/scripts/test-map.mjs` (over 20 lines, only the byte copy of ClaudeSkills' original)
 **Waits for:** none
+**Analytics, part B:** none: test tooling only, nothing a user sees changes
 
-- [ ] **B1.** Slice 713 (PC lock):
+- [x] **B1.** (Batch 1 of branch feat/s750b: every finding built except the third, closed as left with its reason; self-test `tools/test-pc-lock-check.ps1` run in pwsh 7.7 on Linux: all pass, and each new check fails on the old code. What only Windows shows is under *Not yet verified, part B*.) Slice 713 (PC lock):
   - tools/lease-common.ps1:127 the PC-lock wait has no deadline, so the callers' own time limits do not bound it (reviews/s713-high.md #2)
+    Built: `Wait-PcLockFreeUntil` (`pc-lock-check.ps1`) takes a deadline and returns `$false` with `$script:PcLockLastHold` set when it passes; `Request-Lease` takes an optional `$Deadline`, `Wait-ForLease` passes its own and ends with the holder's text, `Lock-Emulator` passes `$TimeoutSeconds` and throws; with no deadline it keeps waiting and printing as Slice 713 decided. `lease.ps1 -Take` has no time limit of its own (`tools/phone/lease.ps1:78` exits 4 only for a held lease; not in Touches), so it waits as before; `run-checks -Budget` is bounded by `Start-BudgetSleep` (`tools/emulator/run-budget.ps1:75`).
   - tools/pc-lock-check.ps1:99 an "inside" marker is checked only for a live PID, so it can outlive the lease it stood for (reviews/s713-high.md #3)
+    Built: `Test-PcLockMarkerValid`: a `lease-<kind>-<key>@pid` mark counts only while that lease is live (an emulator lease also still the mark's process), an activity mark only while its file is registered; a parent's marks still count in a child (the child-process check passes).
   - tools/emulator/activity.ps1:144 the PC lock is taken before the wait for work already running, so that wait counts against the 60-minute locked limit (reviews/s713-high.md #4)
+    Left, no safe order: the order is the Slice 713 Decision (item 3, 2026-12-26: `pc-lock.mjs` sees only host test runs, so the lock comes first and replaces the hold-off of new work). Quiet mutex first would (a) deadlock when a PC-lock holder calls `Enter-QuietMachine` itself (`Request-PcLock` gives it a no-op handle under its token, `activity.ps1:144`): it waits for the mutex this process holds while this process waits for the holder, to the deadline; (b) let a host test run slip in between. `Invoke-DesktopTest.ps1`'s `Enter-VmLock` after the same lock is unchanged.
   - tools/pc-lock-check.ps1:78 any lock of the same session passes, including a `tools: ` one taken by a sibling process (reviews/s713-high.md #5)
+    Built: `Get-PcLockHold` lets a same-session lock pass only when its step does not start with `tools: ` (`Test-PcLockToolsStep`); the holder and its children pass by `PC_LOCK_TOKEN` as before.
   - tools/pc-lock-check.ps1:120 a same-session lock that is not yet `locked`, or belongs to another agent's step, yields a no-op handle (reviews/s713-high.md #6)
+    Built: `Request-PcLock` gives the no-op handle only for a `locked` same-session step that is not a tools lock and whose holder pid is this process or an ancestor (`Test-PcLockAncestor`); a pending one, or another process's step, is asked for and waited for to the deadline, so no process waits on its own lock.
   - tools/pc-lock-check.ps1:13 after a self-test runs in-process in a terminal, processes started from that terminal skip the PC lock silently (reviews/s713-high.md #7)
+    Built: `RTST_PC_LOCK_OFF` reads `<pid>:<end time>` (10 minutes) and is honoured only before its end, so a terminal's later processes ask the lock again while a self-test's own children still skip it; the leftover can still last up to 10 minutes after the last self-test load (a bound, not a removal).
   - tools/emulator/common.ps1:75 `stop.ps1` waits for the PC lock when adb shows no emulator (reviews/s713-high.md #8)
+    Built: `Lock-Emulator -Stopping`; `stop.ps1` (added to Touches) passes it, so stopping never asks.
   - tools/emulator/start-warm.ps1:164 the clean snapshot can now be saved while another session holds the PC lock (reviews/s713-check.md #1)
+    Built: `Save-CleanSnapshotUnderLease` first calls `Get-PcLockHold`; with a holder it prints `SNAPSHOT: not saving ...: <holder>. The next boot is cold again.` and returns, never waiting (the start/stop mutex is held).
   - .claude/test-map.json:284 a local `test-map.mjs run` after changing only start-warm.ps1 does not run test-pc-lock-check (reviews/s713-check-2.md #1)
-- [ ] **B2.** Slice 498 (themed icon check):
+    Built: a line for `tools/emulator/start-warm.ps1` running `tools-selftests-root-pwsh` and `tools-selftests-scan-pwsh` (`test-map.mjs pick` lists both for it). `common.ps1`, `activity.ps1`, `lease-common.ps1` and `pc-lock-check.ps1` already map to the root group (test-map.json lines 250 to 272); `test-pc-lock-check.ps1` still reads `start-warm.ps1` by its last two statements.
+- [x] **B2.** (Batch 1 of branch feat/s750b: every finding built; the pure helpers, the fake phone and the fake launcher run in `tools/phone/test-phone-lib.ps1` from its themed-icon section on, in pwsh 7.7 on Linux: all pass, and the new checks fail on the old code. Nothing ran on the S21 or an emulator in that batch; the S21 run came later, see *Checked, part B*, and what is still open is under *Not yet verified, part B*.) Slice 498 (themed icon check):
   - tools/phone/checks/themed-icon.ps1:129 the check can pass without a picture of the dev app's icon (reviews/498-high.md #2)
+    Built: both apps carry the label "Dino" (`ApplicationTitle`, `src/Dino/DinoReader.App/DinoReader.App.csproj:27`; the dev build only changes the package, `tools/phone/common.ps1:842`), so the launcher cannot say which icon is which. The check now wants one icon per installed Dino app (`Find-DinoOnDrawer $Expected`, on every page, one screenshot per page), crops all of them, and fails when fewer are found or the dev app is not installed.
   - tools/phone/checks/_themedicon.ps1:48 any non-empty dump without the Apply button counts as Apply finished (reviews/498-high.md #3)
+    Built: `Test-ApplyFinished` needs a greyed Apply button, or no button plus a palette switch row, the "Colour palette" entry of the page it closes to, or the home screen.
   - tools/phone/checks/themed-icon.ps1:223 the check reports PASS even when every crop reads FullColour or -1 hues (reviews/498-high.md #4)
+    Built: `Get-ThemedIconOutcome`: a good run is MEASURED (`New-CheckResult ... $true`, never PASS); it fails with no crop, fewer icons than installed apps, or no crop reading Themed (FullColour or Blank on the dev app alone fails).
   - tools/phone/checks/_themedicon.ps1:137 a blank or grey crop (-1 hues) is reported "Themed" (reviews/498-high.md #5)
+    Built: `Get-IconColourVerdict` returns `Blank` for -1 hues; the comment is corrected.
   - tools/phone/checks/_themedicon.ps1:95 the crop takes in drawer background around the icon (reviews/498-high.md #6)
+    Built: the crop is the icon's own square (from 12 % of the node's height, 59 % high), inset 15 % on every edge; on the S21's numbers it lies inside the drawn icon with a margin. The 15 % was reasoned; the S21 crops were looked at on 2026-12-28, see *Checked, part B*.
   - tools/phone/checks/_themedicon.ps1:86 failure messages quote up to 12 labels from the screen (reviews/498-high.md #7)
+    Built: `Format-ScreenSummary` names packages, node and label counts, the labels the check looks for (Wallpaper and style, Colour palette, Apply, Dino x N) and the ids; no other text.
   - tools/phone/checks/themed-icon.ps1:43 a check of about three minutes prints no progress line (reviews/498-high.md #8)
+    Built: `Write-StepProgress` prints one line every 15 s from every poll loop.
   - tools/phone/checks/themed-icon.ps1:193 a retry cannot put themed back once the master is off (reviews/498-check.md #1)
+    Built: `Restore-Switches` keeps the master on while the themed switch failed in that try and `RestoreTryFitSeconds` (45 s) of the restore's time remain; the last try turns it off anyway, and any switch not back is reported by name.
   - tools/phone/checks/themed-icon.ps1:79 failed dumps on the first switch read no longer say why (reviews/498-check.md #3)
+    Built: `Read-Switches` keeps the last poll's reason (`Why`) and `Format-SwitchStates` appends it when a switch is unknown (`master=unknown themed=unknown (UIDUMP-UNAVAILABLE ...)`).
   - tools/phone/checks/themed-icon.ps1:97 failed dumps use up the Settings scroll attempts (reviews/498-check.md #4)
+    Built: `Open-PalettePage` counts swipes sent (a failed dump sends none) and is also bounded by `SettingsFindSeconds` (90 s); the message says "after N swipes sent".
   - tools/phone/checks/themed-icon.ps1:159 any non-empty dump counts as a read drawer page (reviews/498-medium2.md #2)
+    Built: a page counts as read only when `Test-DrawerOpen` or a readable `applist_page_indicator` shows it (a sparse last page passes by the indicator).
   - tools/phone/checks/themed-icon.ps1:146 DrawerPollSeconds (5 s) does not bound a round, and EstimateSeconds is still 180 (reviews/498-medium2.md #3)
+    Built: the drawer polls use `Get-PhoneDumpXml -Quick` (one plain dump, 8 s adb limit; the last round uses the full chain), so a round is about 5 s plus one short dump. `EstimateSeconds` stays 180: the quick polls remove the overrun the finding named, and `tools/phone/test-run-checks.ps1:664` repeats the number (not in Touches).
   - tools/phone/checks/themed-icon.ps1:171 the failure message counts every swipe sent but calls them "sideways pages" (reviews/498-medium3.md #1)
+    Built: the message says "N swipes sent (the drawer has M pages)"; the self-test asserts the new words.
   - tools/phone/checks/_themedicon.ps1:80 with no dump naming the current page, a lost swipe or a later start page ends the search early (reviews/498-medium3.md #2)
+    Built: with no page ever named, `Get-DrawerMove` pages back as many swipes as there are pages, then forward, to a hard cap of 2 x pages + 3 swipes.
 
 **C. Privacy page, public site copy and the other sites**
 **Touches, part C:** `site/dino/privacy.html` (under 20 lines), `site/dino/index.html` (under 20 lines), `.github/scripts/check-elinsoft-privacy.mjs` (under 20 lines), `.github/scripts/check-elinsoft-privacy.test.mjs` (under 20 lines), `.github/scripts/test-map.mjs` (under 20 lines); other repos, named in the items: elinsoft-site (its privacy page and links file) and sirous.uk (its products file)
@@ -84,6 +108,39 @@
   - `check-elinsoft-privacy.test.mjs:30`: the test name says equal, but it first asserts a difference.
   - `check-elinsoft-privacy.mjs:75`: the live fetch has no timeout (the job limit is 5 minutes).
   - elinsoft-site `src/data/links.ts:72`: offers a problem report with no platform limit, though the policy gives it to Android and iPhone only.
+
+### Not yet verified, part B
+
+- [session] Real mutexes between processes for `Lock-Emulator`, `Save-CleanSnapshotUnderLease` and `Enter-QuietMachine`.
+- [session] A real `pc-lock.mjs` (only the fake script ran): the same-session `tools: ` hold, the ancestor test of `Request-PcLock` (`Get-CimInstance` on Windows), the pending state.
+- [phone] Which evidence `Test-ApplyFinished` accepted on the real palette page: the step passed on the S21, but the check does not log which one.
+- [phone] The time of each quick drawer round: it is not logged.
+
+**Checked, part B (2026-12-28, PR #2698):**
+- [x] Windows PowerShell 5.1 (5.1.26100): `tools/test-pc-lock-check.ps1` (31 s), `tools/phone/test-phone-lib.ps1` (84 s) and `tools/phone/test-run-checks.ps1` (21 s) all pass.
+- [x] `themed-icon` on the S21 (R3CR30FQT0V), dev build beside the store app 1.149.13: MEASURED in 140 s, one crop per Dino icon, 2 hues each, both read Themed. Both crops were looked at: icon only, no label or drawer background. The switches went back to `master=off themed=off`; progress lines came every 15 to 18 s. Log: `D:/ReadTheStupidText-worktrees/reviews/s750b-b2-themed-icon.log`.
+- [x] `stop.ps1` against a real emulator (instance 2, emulator-5556, no PC lock held): `start-warm.ps1 -Instance 2` booted from the snapshot (15 s), `stop.ps1 -Instance 2` stopped it (11 s) and left emulator-5554 running, a second stop said there was nothing to stop; all exit 0.
+
+*Changed while building, part B:* `.github/scripts/test-map.mjs` is refreshed to the current ClaudeSkills original, because `test-map-copy.test.mjs` failed for every change under `.github/` (part C did the same).
+
+**Review, part B:** `reviews/s750b-high.md` (high, in the cloud, of 891afdb45: 0 important, 4 small) and `reviews/s750b-medium.md` (the `test-map.mjs` copy: 0 important, 1 small).
+
+*From review, part B:*
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750b-high.md findings 4/4 "It is dead test code and tests nothing"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750b-medium.md findings 1/1 "none at run time, only a repeated comment"
+- Skipped #1 (`reviews/s750b-high.md`): "small - tools/pc-lock-check.ps1:20-27 (`Test-PcLockOff`, `$script:PcLockOffSeconds = 600`)" - not fixed: small, no wrong behaviour in normal use.
+- Skipped #2 (`reviews/s750b-high.md`): "small - tools/emulator/common.ps1:114-118 (`Lock-Emulator`)" - not fixed: small, no wrong behaviour in normal use.
+- Skipped #3 (`reviews/s750b-high.md`): "small - tools/phone/checks/_themedicon.ps1:150-152 (`Get-IconCropBox`)" - not fixed: small, no wrong behaviour in normal use.
+- Skipped #4 (`reviews/s750b-high.md`): "small - tools/test-pc-lock-check.ps1 (new block after "the start leaves only the mark it inherited")" - not fixed: small, no wrong behaviour in normal use.
+- Skipped #1 (`reviews/s750b-medium.md`): "small .github/scripts/test-map.mjs:2538 The comment line above `cloudPasses` is written twice (belongs in ClaudeSkills)" - not fixed: small, no wrong behaviour in normal use; the text is owned by ClaudeSkills, so the fix belongs there.
+
+#### Small review findings (not fixed), part B
+
+- tools/pc-lock-check.ps1:20 the self-test switch-off is written once at load, so a self-test running over 10 minutes would then ask the real `pc-lock.mjs` (reviews/s750b-high.md #1)
+- tools/emulator/common.ps1:114 `Lock-Emulator` uses `$TimeoutSeconds` for the PC-lock wait and again for the mutex wait, so a caller can wait twice that long (reviews/s750b-high.md #2)
+- tools/phone/checks/_themedicon.ps1:150 `Get-IconCropBox` computes right and bottom before clamping, so a box starting off-screen loses width (reviews/s750b-high.md #3)
+- tools/test-pc-lock-check.ps1 a `Start-Emulator` stub is defined and at once replaced, so it tests nothing (reviews/s750b-high.md #4)
+- .github/scripts/test-map.mjs:2538 the comment line above `cloudPasses` is written twice; fix in the ClaudeSkills original (reviews/s750b-medium.md #1)
 
 ### Not yet verified, part C
 

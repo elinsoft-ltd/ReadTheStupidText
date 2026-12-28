@@ -6,13 +6,17 @@
   All through adb and uiautomator dumps (Samsung One UI 7, English phone), nothing in the app is touched:
   1. Settings > Wallpaper and style > Colour palette. Reads the master switch (color_theme_switch_bar) and the "Apply palette to app icons" switch (switch_app_icon) and writes both to
      themed-icon-first-state.txt in the output folder BEFORE any tap. Taps only a switch that is off (master first: the themed row is greyed until it is on), then Apply, and waits until the page confirms or closes.
-  2. In up to 4 rounds: Home, a dump shows the home screen, the drawer swipe (scaled from 1080x2400 to the real screen), a dump proves the drawer is open. Then sideways, from page 1, until a node labelled Dino
-     shows or the last page of the drawer's page indicator was read (over 10 pages when it can't be read). Every Dino label is listed with its bounds (the dev app and the store app can both be there; the check
-     does not say which is which).
-  3. Proof: screencap themed-icon-s21.png plus one crop per Dino icon; the detail line quotes the paths, the installed versions of both packages and how many hues each crop has (few = themed, many = full colour).
-     The hue count is a helper, not the verdict: an agent still looks at the picture.
+  2. In up to 4 rounds: Home, a dump shows the home screen, the drawer swipe (scaled from 1080x2400 to the real screen), a dump proves the drawer is open (the polls are quick dumps, so a round is bounded; the
+     last round uses the full dump chain). Then sideways, from page 1, until the Dino icons of every installed Dino app showed or the last page of the drawer's page indicator was read (with no readable
+     indicator: back the page count, then forward). The dev app and the store app both carry the label "Dino" (ApplicationTitle in the csproj; only the package differs, the dev build is built with
+     ApplicationId ...dbg), so the launcher cannot say which icon is which: the check wants one icon per installed Dino app and crops every one. A drawer page counts as read only when it shows the drawer.
+  3. Proof: screencap themed-icon-s21.png (one per page with a Dino icon) plus one crop per Dino icon; the detail line quotes the paths, the installed versions of both packages and how many hues each crop has
+     (few = themed, many = full colour, none = Blank). The hue count is a helper, not the verdict: an agent still looks at the picture, so a good run is MEASURED, never PASS. It FAILS when no crop was made, when
+     an installed Dino app has no icon found, or when no crop reads themed.
   4. finally: puts back only the switches this run turned on, themed icons first, then the master, Apply, reopens the page and reads both again. A switch not back at its first state fails the check, by name.
-     It has its own time limit (RestoreSeconds), so it also runs when the check's budget is used up.
+     While the themed switch could not be put back and time remains, the master stays on (it greys the themed row, so no later try could turn themed off). It has its own time limit (RestoreSeconds), so it also
+     runs when the check's budget is used up.
+  A progress line comes every 15 s. A failure message names packages, counts and the labels the check looks for, never other text from the screen.
   Every step that cannot find its node fails with that step's name. The phone's network is never touched.
 #>
 param(
@@ -28,8 +32,11 @@ $ErrorActionPreference = 'Stop'
 $script:StorePackage = 'uk.sirous.dinoreader'
 $script:SettingsPackage = 'com.android.settings'
 $script:WallpaperText = 'Wallpaper and style'
-$script:PalettePattern = '^Colou?r palette$'   # whole text: a Settings row's summary may name the palette too
-$script:MaxSettingsScrolls = 12
+$script:PalettePattern = $script:PaletteEntryPattern   # whole text: a Settings row's summary may name the palette too
+$script:MaxSettingsScrolls = 12   # swipes sent in Settings (a swipe is counted when sent, a failed dump sends none)
+$script:SettingsFindSeconds = 90  # the time bound of that search: failed dumps cost time, not swipes
+$script:CheckStarted = Get-Date
+$script:NextProgress = [datetime]::MinValue
 $script:DefaultDrawerPages = 10   # the drawer's page limit when its page indicator can't be read
 $script:DrawerRounds = 4          # Home and swipe again: a launcher that is redrawing (after the palette change) can lose a swipe
 $script:DrawerPollSeconds = 5     # one round's wait for Home, and then for the open drawer
@@ -38,13 +45,25 @@ $script:StepWaitSeconds = 20
 $script:ScreenshotName = 'themed-icon-s21.png'
 
 $script:RestoreSeconds = 150   # the restore's own time: it runs also when the check's budget is used up, and never longer than this
+$script:RestoreTryFitSeconds = 45   # a try needs about this long: with less left, the master is turned off even when the themed switch could not be put back
 
-function Get-ScreenNodes { return @(Read-NodesWithEnabled (Get-PhoneDumpXml $Phone)) }
+# -Quick: one plain dump with a short adb timeout (Get-PhoneDumpXml -Quick), so a poll cannot outlast the seconds its caller gave it by more than that timeout.
+function Get-ScreenNodes([switch]$Quick) {
+    if ($Quick) { return @(Read-NodesWithEnabled (Get-PhoneDumpXml $Phone -Quick)) }
+    return @(Read-NodesWithEnabled (Get-PhoneDumpXml $Phone))
+}
+
+# A progress line at most every ProgressSeconds (_device.ps1 asks that no wait is silent); the check runs about three minutes.
+function Write-StepProgress([string]$Step) {
+    if ((Get-Date) -lt $script:NextProgress) { return }
+    $script:NextProgress = (Get-Date).AddSeconds($script:ProgressSeconds)
+    Write-Host ("   themed-icon: {0} ({1:0} s into the check)" -f $Step, ((Get-Date) - $script:CheckStarted).TotalSeconds)
+}
 
 # One poll of the screen: its nodes and what a failure message says of them. A failed dump (the launcher or the page is redrawing) is only a poll without an answer; the end of the budget is not.
-function Read-ScreenPoll {
+function Read-ScreenPoll([switch]$Quick) {
     try {
-        $nodes = @(Get-ScreenNodes)
+        $nodes = @(Get-ScreenNodes -Quick:$Quick)
         return [pscustomobject]@{ Nodes = $nodes; Summary = (Format-ScreenSummary $nodes); Failed = $false }
     } catch {
         if (Test-BudgetError $_.Exception.Message) { throw (Get-BudgetErrorMessage $_.Exception.Message) }
@@ -53,11 +72,12 @@ function Read-ScreenPoll {
 }
 
 # Polls the screen until $Find (a scriptblock over the nodes) returns something or the seconds are up; Node is then $null. Summary is what the last poll saw.
-function Search-Screen([string]$Step, [scriptblock]$Find, [int]$Seconds) {
+function Search-Screen([string]$Step, [scriptblock]$Find, [int]$Seconds, [switch]$Quick) {
     $until = (Get-Date).AddSeconds($Seconds)
     do {
         Assert-WithinBudget $Step
-        $poll = Read-ScreenPoll
+        Write-StepProgress $Step
+        $poll = Read-ScreenPoll -Quick:$Quick
         $node = & $Find $poll.Nodes
         if ($node) { break }
         Start-Sleep -Milliseconds 800
@@ -87,12 +107,13 @@ function Read-Switches {
     $until = (Get-Date).AddSeconds($script:StepWaitSeconds)
     do {
         Assert-WithinBudget 'reading both switches'
-        $nodes = (Read-ScreenPoll).Nodes
-        $states = @{ master = (Get-SwitchState $nodes $script:MasterRowId); themed = (Get-SwitchState $nodes $script:ThemedRowId) }
+        Write-StepProgress 'reading both switches'
+        $poll = Read-ScreenPoll
+        $states = @{ master = (Get-SwitchState $poll.Nodes $script:MasterRowId); themed = (Get-SwitchState $poll.Nodes $script:ThemedRowId); Why = $poll.Summary }
         if ($states.master -and $states.themed) { return $states }
         Start-Sleep -Milliseconds 800
     } while ((Get-Date) -lt $until)
-    return $states
+    return $states   # Why: what the last poll saw or why it failed (Format-SwitchStates names it when a switch is missing)
 }
 
 # Settings, scroll to Wallpaper and style, Colour palette; returns when a switch of the page is on screen (both fit the S21's page without a scroll). It does not ask for both: with one missing, the restore
@@ -100,14 +121,18 @@ function Read-Switches {
 function Open-PalettePage($Size) {
     Invoke-Adb $Phone @('shell', 'am', 'start', '-a', 'android.settings.SETTINGS', '--activity-clear-task') | Out-Null
     $row = $null
-    for ($i = 0; $i -le $script:MaxSettingsScrolls -and -not $row; $i++) {
+    $sent = 0
+    $until = (Get-Date).AddSeconds($script:SettingsFindSeconds)
+    while (-not $row) {
         Assert-WithinBudget "find $($script:WallpaperText)"
+        Write-StepProgress "find $($script:WallpaperText)"
         $poll = Read-ScreenPoll
         $row = Find-TextNode $poll.Nodes ('^' + [regex]::Escape($script:WallpaperText) + '$')
-        # a failed dump says nothing about this view: it is read again, not scrolled past
-        if ($poll.Failed) { Start-Sleep -Milliseconds 800 } elseif (-not $row) { Invoke-SwipeOn $Size 'Scroll' }
+        if ($row -or (Get-Date) -ge $until -or ($sent -ge $script:MaxSettingsScrolls -and -not $poll.Failed)) { break }   # bounded by swipes sent and by time
+        # a failed dump says nothing about this view: it is read again, not scrolled past, and sends no swipe
+        if ($poll.Failed) { Start-Sleep -Milliseconds 800 } else { Invoke-SwipeOn $Size 'Scroll'; $sent++ }
     }
-    if (-not $row) { throw "step 'find $($script:WallpaperText)': not found in Settings after $($script:MaxSettingsScrolls) scrolls ($($poll.Summary))." }
+    if (-not $row) { throw "step 'find $($script:WallpaperText)': not found in Settings after $sent swipes sent ($($poll.Summary))." }
     $c = Get-NodeCentre $row; Invoke-TapAt $c.X $c.Y
     $palette = Wait-ForNode "open $($script:WallpaperText)" { param($n) Find-TextNode $n $script:PalettePattern }
     $c = Get-NodeCentre $palette; Invoke-TapAt $c.X $c.Y
@@ -139,68 +164,91 @@ function Get-DrawerReady($Size) {
     for ($round = 1; $round -le $script:DrawerRounds; $round++) {
         Assert-WithinBudget $step
         Invoke-Adb $Phone @('shell', 'input', 'keyevent', 'KEYCODE_HOME') | Out-Null
-        $seen = Search-Screen $step { param($n) Test-HomeSeen $n } $script:DrawerPollSeconds
+        # Quick dumps bound a round to about DrawerPollSeconds plus one short dump; the last round uses the full dump chain (it can free a held UiAutomation slot, a quick dump never does).
+        $quick = $round -lt $script:DrawerRounds
+        $seen = Search-Screen $step { param($n) Test-HomeSeen $n } $script:DrawerPollSeconds -Quick:$quick
         if (-not $seen.Node) { continue }
         Start-Sleep -Seconds $script:HomeSettleSeconds
         Invoke-SwipeOn $Size 'Up'
         $swipes++
-        $seen = Search-Screen $step { param($n) Test-DrawerOpen $n } $script:DrawerPollSeconds
+        $seen = Search-Screen $step { param($n) Test-DrawerOpen $n } $script:DrawerPollSeconds -Quick:$quick
         if ($seen.Node) { return }
     }
     throw "step '$step': not seen after $($script:DrawerRounds) rounds, $swipes swipes sent ($($seen.Summary))."
 }
 
-# Pages sideways until a Dino label shows or the drawer indicator's last page was read, from page 1 (Get-DrawerMove; DefaultDrawerPages swipes' worth when the indicator can't be read); returns every Dino label
-# of that page. A page whose dump failed is read again, not swiped past.
-function Find-DinoOnDrawer($Size) {
+# Pages sideways until $Expected Dino icons were found (one per installed Dino app: the dev and the store app carry the same label) or the drawer indicator's last page was read, from page 1 (Get-DrawerMove:
+# with no readable indicator it pages back DefaultDrawerPages swipes first, then forward). A page counts as read only when it shows the drawer (Test-DrawerOpen) or its page indicator (a sparse last page); a
+# dump of another window, the home screen or the status bar alone is read again. A page whose dump failed is read again, not swiped past. Returns every Dino label found; with $OutDir each carries the Shot
+# (screencap path) of its own page. Fewer than $Expected at the end is returned as found, not thrown: the caller decides. None at all throws.
+function Find-DinoOnDrawer($Size, [int]$Expected = 1, [string]$OutDir = '') {
     $step = 'find Dino in the drawer'
     $pages = $script:DefaultDrawerPages
     $swipes = 0
     $fromFirst = $false; $indicated = $false
+    $recorded = @{}; $found = @()
     while ($true) {
-        $seen = Search-Screen $step { param($n) if (@($n).Count -gt 0) { [pscustomobject]@{ Nodes = $n } } } $script:StepWaitSeconds
-        if (-not $seen.Node) { throw "step '$step': the screen could not be read for $($script:StepWaitSeconds) s after $swipes sideways pages ($($seen.Summary))." }
+        Write-StepProgress $step
+        $seen = Search-Screen $step { param($n) if (@($n).Count -gt 0 -and ((Test-DrawerOpen $n) -or (Get-DrawerPage $n))) { [pscustomobject]@{ Nodes = $n } } } $script:StepWaitSeconds
+        if (-not $seen.Node) { throw "step '$step': the drawer could not be read for $($script:StepWaitSeconds) s after $swipes swipes sent ($($seen.Summary))." }
         $labels = @(Get-DinoLabelNodes $seen.Node.Nodes)
-        if ($labels.Count -gt 0) { return $labels }
         $page = Get-DrawerPage $seen.Node.Nodes
         $current = 0
         if ($page) { $pages = $page.Count; $current = [int]$page.Current }
+        if ($labels.Count -gt 0) {
+            $key = if ($current -gt 0) { "page $current" } else { Format-DinoLabels $labels }   # a page read twice (a lost swipe, paging back) counts once
+            if (-not $recorded.ContainsKey($key)) {
+                $recorded[$key] = $true
+                if ($OutDir) {
+                    $shot = Save-ScreenShot $OutDir "themed-icon-s21-$($recorded.Count).png"
+                    foreach ($label in $labels) { Add-Member -InputObject $label -NotePropertyName Shot -NotePropertyValue $shot }
+                }
+                $found += $labels
+                if ($found.Count -ge $Expected) { return $found }
+            }
+        }
         if ($current -gt 0) { $indicated = $true }
         if ($current -eq 1) { $fromFirst = $true }
         $move = Get-DrawerMove $current $pages $swipes $fromFirst $indicated
-        if ($move -ceq 'Done' -or $move -ceq 'GiveUp') { throw "step '$step': no node labelled Dino after $swipes sideways pages of $pages ($($seen.Summary))." }
+        if ($move -ceq 'Done' -or $move -ceq 'GiveUp') {
+            if ($found.Count -gt 0) { return $found }
+            throw "step '$step': no node labelled Dino after $swipes swipes sent (the drawer has $pages pages) ($($seen.Summary))."
+        }
         Invoke-SwipeOn $Size $move
         $swipes++
     }
 }
 
-function Save-ScreenShot([string]$OutDir) {
-    $remote = "/sdcard/$($script:ScreenshotName)"
+function Save-ScreenShot([string]$OutDir, [string]$Name = $script:ScreenshotName) {
+    $remote = "/sdcard/$Name"
     Invoke-Adb $Phone @('shell', 'screencap', '-p', $remote) | Out-Null
-    $local = Join-Path $OutDir $script:ScreenshotName
+    $local = Join-Path $OutDir $Name
     Invoke-Adb $Phone @('pull', $remote, $local) | Out-Null
     Invoke-Adb $Phone @('shell', 'rm', '-f', $remote) | Out-Null
     if (-not (Test-Path $local)) { throw "step 'screenshot': $local was not pulled." }
     return $local
 }
 
-# One crop per Dino label (Get-IconCropBox: only the icon, whether the node holds it or is the label under it); returns "path (N hues, Verdict)" strings.
+# One crop per Dino label (Get-IconCropBox: only the icon, whether the node holds it or is the label under it), from the screenshot of the label's own page (its Shot, else $Screenshot);
+# returns Text ("path (label: N hues, Verdict)") and Verdict per crop.
 function Save-IconCrops([string]$Screenshot, $Labels, [string]$OutDir) {
     Add-Type -AssemblyName System.Drawing
-    $bitmap = New-Object System.Drawing.Bitmap $Screenshot
-    try {
-        $index = 0
-        return @($Labels | ForEach-Object {
-            $index++
+    $index = 0
+    return @($Labels | ForEach-Object {
+        $index++
+        $shot = if ($_.PSObject.Properties['Shot']) { $_.Shot } else { $Screenshot }
+        $bitmap = New-Object System.Drawing.Bitmap $shot
+        try {
             $box = Get-IconCropBox $_ $bitmap.Width $bitmap.Height
             if (-not $box) { throw "step 'crop the icons': the icon of $(Format-DinoLabels $_) is not on the $($bitmap.Width)x$($bitmap.Height) screenshot." }
             $rect = New-Object System.Drawing.Rectangle $box.Left, $box.Top, $box.Width, $box.Height
             $crop = $bitmap.Clone($rect, $bitmap.PixelFormat)
             $path = Join-Path $OutDir "themed-icon-crop-$index.png"
             try { $crop.Save($path, [System.Drawing.Imaging.ImageFormat]::Png); $hues = Get-HueCount (Read-CropPixels $crop) } finally { $crop.Dispose() }
-            "'$path' ($($_.Label): $hues hues, $(Get-IconColourVerdict $hues))"
-        })
-    } finally { $bitmap.Dispose() }
+            $verdict = Get-IconColourVerdict $hues
+            [pscustomobject]@{ Text = "'$path' ($($_.Label): $hues hues, $verdict)"; Verdict = $verdict }
+        } finally { $bitmap.Dispose() }
+    })
 }
 
 function Read-CropPixels($Crop) {
@@ -221,11 +269,14 @@ function Complete-Apply([bool]$Tapped) {
 # One try at putting back only what this run turned on (themed first, then master), Apply, then the page reopened and both switches compared with the first state. A switch that cannot be read or
 # tapped is a problem, by name, and does not keep the other from going back. Problems go into $Log as they happen, so a later throw keeps them; $Log.Unapplied stays set until a tap is known to be
 # applied. Returns whether the phone is as found.
-function Restore-Switches($Size, $First, [string[]]$TurnedOn, $Log) {
+function Restore-Switches($Size, $First, [string[]]$TurnedOn, $Log, [bool]$MoreTries = $false) {
     Open-PalettePage $Size
     $tapped = $false
+    $Log.ThemedFailed = $false   # of this try only
     foreach ($name in (Get-SwitchRestoreOrder $TurnedOn)) {
-        try { if (Set-PaletteSwitch $name $false) { $tapped = $true } } catch { $tapped = $true; $Log.Problems += "$name switch not put back: $($_.Exception.Message)" }
+        # Turning the master off greys the themed row, so no later try could put themed back: while themed is still on and another try fits, the master stays on (the last try puts back what it can).
+        if ($name -ceq 'master' -and $Log.ThemedFailed -and $MoreTries) { $Log.Problems += 'master switch left on for the next try: the themed switch is not back yet'; continue }
+        try { if (Set-PaletteSwitch $name $false) { $tapped = $true } } catch { $tapped = $true; $Log.Problems += "$name switch not put back: $($_.Exception.Message)"; if ($name -ceq 'themed') { $Log.ThemedFailed = $true } }
     }
     if ($tapped) { $Log.Unapplied = $true }
     if ($Log.Unapplied) { try { Complete-Apply $tapped; $Log.Unapplied = $false } catch { $Log.Problems += "restore not applied: $($_.Exception.Message)" } }
@@ -245,7 +296,7 @@ function Invoke-SwitchRestore($Size, $First, [string[]]$TurnedOn) {
         Set-CheckDeadline (Get-Date).AddSeconds($script:RestoreSeconds)
         $until = Get-ActiveDeadline
         do {
-            try { if (Restore-Switches $Size $First $TurnedOn $log) { return @() } }
+            try { if (Restore-Switches $Size $First $TurnedOn $log ((Get-Date).AddSeconds($script:RestoreTryFitSeconds) -lt $until)) { return @() } }
             catch { $log.Problems += "restore failed, may still be on: $($TurnedOn -join ' and ') switch: $($_.Exception.Message)" }
             Start-Sleep -Milliseconds 800
         } while ((Get-Date) -lt $until)
@@ -272,15 +323,18 @@ try {
         Set-PaletteSwitch $name $true | Out-Null
     }
     if ($turnedOn.Count -gt 0) { Invoke-ApplyAndWait }
+    $devVersion = Get-InstalledVersionText (Invoke-Adb $Phone @('shell', 'dumpsys', 'package', $devPackage))
+    $storeVersion = Get-InstalledVersionText (Invoke-Adb $Phone @('shell', 'dumpsys', 'package', $script:StorePackage))
+    if ($devVersion -ceq 'not installed') { throw "step 'dev app installed': $devPackage is not installed, so there is no dev icon to crop." }
+    $expected = if ($storeVersion -ceq 'not installed') { 1 } else { 2 }   # both carry the label "Dino": one icon each
     Get-DrawerReady $size
-    $labels = Find-DinoOnDrawer $size
-    $shot = Save-ScreenShot $outDir
-    $crops = Save-IconCrops $shot $labels $outDir
-    $versions = "dev $devPackage $(Get-InstalledVersionText (Invoke-Adb $Phone @('shell', 'dumpsys', 'package', $devPackage))), store $($script:StorePackage) $(Get-InstalledVersionText (Invoke-Adb $Phone @('shell', 'dumpsys', 'package', $script:StorePackage)))"
-    $detail = "screenshot '$shot'; Dino labels: $(Format-DinoLabels $labels); crops: $($crops -join ', '); installed: $versions; first switches: $(Format-SwitchStates $first); an agent still looks at the picture"
+    $labels = Find-DinoOnDrawer $size $expected $outDir
+    $crops = @(Save-IconCrops (Join-Path $outDir $script:ScreenshotName) $labels $outDir)
+    $outcome = Get-ThemedIconOutcome @($crops | ForEach-Object { $_.Verdict }) $expected
+    $detail = "screenshots in '$outDir'; Dino labels: $(Format-DinoLabels $labels); crops: $(($crops | ForEach-Object { $_.Text }) -join ', '); installed: dev $devPackage $devVersion, store $($script:StorePackage) $storeVersion; first switches: $(Format-SwitchStates $first); $($outcome.Detail); an agent still looks at the pictures"
 } catch { $failure = $_ } finally {
     $script:RestoreProblems = @(Invoke-SwitchRestore $size $first $turnedOn)
 }
 if ($failure) { throw "$($failure.Exception.Message)$(if ($script:RestoreProblems.Count) { ' | ' + ($script:RestoreProblems -join '; ') })" }
 if ($script:RestoreProblems.Count) { return (New-CheckResult $false "switches not put back: $($script:RestoreProblems -join '; '); $detail") }
-return (New-CheckResult $true "$detail; switches put back to $(Format-SwitchStates $first)")
+return (New-CheckResult $outcome.Passed "$detail; switches put back to $(Format-SwitchStates $first)" $outcome.Passed)   # MEASURED, never PASS: no pass criterion of its own (_lib.ps1, New-CheckResult)

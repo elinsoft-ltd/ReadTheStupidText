@@ -29,7 +29,7 @@ function Stop-RecordedEmulator($state) {
     return $true
 }
 
-$mutex = Lock-Emulator 60
+$mutex = Lock-Emulator 60 -Stopping   # Slice 750 part B: stopping never waits for the PC lock
 try {
     if (-not (Test-Path $script:StateFile)) { Write-Host 'No emulator recorded by start-warm.ps1; nothing to stop.'; exit 0 }
     $state = Get-Content $script:StateFile -Raw | ConvertFrom-Json
