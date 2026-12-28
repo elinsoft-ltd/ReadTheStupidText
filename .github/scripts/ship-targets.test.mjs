@@ -1056,7 +1056,7 @@ test('a pull request that moves the book pin runs the clip test and the Farsi wo
     const text = readFileSync(`${WORKFLOWS_DIR}tests.yml`, 'utf8').replaceAll('\r\n', '\n');
     const job = text.split(/\n(?= {2}[\w-]+:\n)/).find((part) => part.startsWith('  dino-content:\n'));
     const command = runStepsOf(job).find((step) => step.includes('dotnet test'));
-    for (const name of ['AudioClipManifestTests', 'FarsiGlossaryTests']) assert.ok(command.includes(`--filter-class "DinoReader.Tests.${name}"`), name);
+    for (const name of ['AudioClipManifestTests', 'FarsiGlossaryTests', 'TranslationOnlyLanguageTests']) assert.ok(command.includes(`--filter-class "DinoReader.Tests.${name}"`), name);
 });
 
 test('dino-store.yml push paths cover every path of the dinostore group (one source of truth) plus its own extras', () => {
