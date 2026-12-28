@@ -35,6 +35,16 @@ public sealed class UiScreenTrackerUsageTests
     }
 
     [Fact]
+    public void The_screen_beneath_the_slow_popup_shown_again_is_not_counted()
+    {
+        UiScreenTracker tracker = Over(UiScreens.Shelf, UiScreens.SlowPopup);
+
+        Assert.False(tracker.Show(UiScreens.Shelf, "page"));
+        Assert.Equal(UiScreens.Shelf, tracker.Current);
+        Assert.True(tracker.Show(UiScreens.CornerBooks, "other"));
+    }
+
+    [Fact]
     public void A_different_screen_shown_over_the_popup_is_still_counted()
     {
         UiScreenTracker tracker = Over(UiScreens.CornerBooks, UiScreens.RatePopup);
