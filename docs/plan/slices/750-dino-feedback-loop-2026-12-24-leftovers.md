@@ -30,7 +30,7 @@
 **Not yet verified (A7):** a simulator run in which a Duo flow's simulator is lost and replaced (delete the simulator mid-run, as `force_sim_loss` does for the normal loop; the Duo loop has no such switch), the book packages found on the new one, the second try passing on it, and the time of the whole step with a replacement. Only the scripts against a pretend `xcrun` and the loop's text were checked, on Linux, not on a Mac. The normal path (no simulator lost, the picture check by name, the new limits) has not run on a Mac since these changes either: a Duo outer run takes up to 240 minutes, and the next one shows it.
 
 **B. Phone checks and PC lock scripts**
-**Touches, part B:** `tools/lease-common.ps1` (under 20 lines), `tools/pc-lock-check.ps1` (over 20 lines), `tools/emulator/activity.ps1` (under 20 lines), `tools/emulator/common.ps1` (under 20 lines), `tools/emulator/start-warm.ps1` (under 20 lines), `tools/phone/checks/themed-icon.ps1` (over 20 lines), `tools/phone/checks/_themedicon.ps1` (over 20 lines), `.claude/test-map.json` (under 20 lines), `tools/test-pc-lock-check.ps1` (over 20 lines), `tools/phone/test-phone-lib.ps1` (over 20 lines), `tools/emulator/stop.ps1` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines)
+**Touches, part B:** `tools/lease-common.ps1` (under 20 lines), `tools/pc-lock-check.ps1` (over 20 lines), `tools/emulator/activity.ps1` (under 20 lines), `tools/emulator/common.ps1` (under 20 lines), `tools/emulator/start-warm.ps1` (under 20 lines), `tools/phone/checks/themed-icon.ps1` (over 20 lines), `tools/phone/checks/_themedicon.ps1` (over 20 lines), `.claude/test-map.json` (under 20 lines), `tools/test-pc-lock-check.ps1` (over 20 lines), `tools/phone/test-phone-lib.ps1` (over 20 lines), `tools/emulator/stop.ps1` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines), `.github/scripts/test-map.mjs` (over 20 lines, only the byte copy of ClaudeSkills' original)
 **Waits for:** none
 **Analytics, part B:** none: test tooling only, nothing a user sees changes
 
@@ -53,7 +53,7 @@
     Built: `Save-CleanSnapshotUnderLease` first calls `Get-PcLockHold`; with a holder it prints `SNAPSHOT: not saving ...: <holder>. The next boot is cold again.` and returns, never waiting (the start/stop mutex is held).
   - .claude/test-map.json:284 a local `test-map.mjs run` after changing only start-warm.ps1 does not run test-pc-lock-check (reviews/s713-check-2.md #1)
     Built: a line for `tools/emulator/start-warm.ps1` running `tools-selftests-root-pwsh` and `tools-selftests-scan-pwsh` (`test-map.mjs pick` lists both for it). `common.ps1`, `activity.ps1`, `lease-common.ps1` and `pc-lock-check.ps1` already map to the root group (test-map.json lines 250 to 272); `test-pc-lock-check.ps1` still reads `start-warm.ps1` by its last two statements.
-- [x] **B2.** (Batch 1 of branch feat/s750b: every finding built; the pure helpers, the fake phone and the fake launcher run in `tools/phone/test-phone-lib.ps1` from its themed-icon section on, in pwsh 7.7 on Linux: all pass, and the new checks fail on the old code. Nothing ran on the S21 or an emulator, see *Not yet verified, part B*.) Slice 498 (themed icon check):
+- [x] **B2.** (Batch 1 of branch feat/s750b: every finding built; the pure helpers, the fake phone and the fake launcher run in `tools/phone/test-phone-lib.ps1` from its themed-icon section on, in pwsh 7.7 on Linux: all pass, and the new checks fail on the old code. Nothing ran on the S21 or an emulator in that batch; the S21 run came later, see *Checked, part B*, and what is still open is under *Not yet verified, part B*.) Slice 498 (themed icon check):
   - tools/phone/checks/themed-icon.ps1:129 the check can pass without a picture of the dev app's icon (reviews/498-high.md #2)
     Built: both apps carry the label "Dino" (`ApplicationTitle`, `src/Dino/DinoReader.App/DinoReader.App.csproj:27`; the dev build only changes the package, `tools/phone/common.ps1:842`), so the launcher cannot say which icon is which. The check now wants one icon per installed Dino app (`Find-DinoOnDrawer $Expected`, on every page, one screenshot per page), crops all of them, and fails when fewer are found or the dev app is not installed.
   - tools/phone/checks/_themedicon.ps1:48 any non-empty dump without the Apply button counts as Apply finished (reviews/498-high.md #3)
@@ -63,7 +63,7 @@
   - tools/phone/checks/_themedicon.ps1:137 a blank or grey crop (-1 hues) is reported "Themed" (reviews/498-high.md #5)
     Built: `Get-IconColourVerdict` returns `Blank` for -1 hues; the comment is corrected.
   - tools/phone/checks/_themedicon.ps1:95 the crop takes in drawer background around the icon (reviews/498-high.md #6)
-    Built: the crop is the icon's own square (from 12 % of the node's height, 59 % high), inset 15 % on every edge; on the S21's numbers it lies inside the drawn icon with a margin. The 15 % is reasoned, not yet seen on the phone.
+    Built: the crop is the icon's own square (from 12 % of the node's height, 59 % high), inset 15 % on every edge; on the S21's numbers it lies inside the drawn icon with a margin. The 15 % was reasoned; the S21 crops were looked at on 2026-12-28, see *Checked, part B*.
   - tools/phone/checks/_themedicon.ps1:86 failure messages quote up to 12 labels from the screen (reviews/498-high.md #7)
     Built: `Format-ScreenSummary` names packages, node and label counts, the labels the check looks for (Wallpaper and style, Colour palette, Apply, Dino x N) and the ids; no other text.
   - tools/phone/checks/themed-icon.ps1:43 a check of about three minutes prints no progress line (reviews/498-high.md #8)
@@ -111,10 +111,36 @@
 
 ### Not yet verified, part B
 
-- Not built here (Windows only): `powershell` 5.1 runs of both self-tests (the code avoids 5.1-only gaps, but only pwsh 7.7 ran); real mutexes between processes for `Lock-Emulator`, `Save-CleanSnapshotUnderLease` and `Enter-QuietMachine`; a real `pc-lock.mjs` (only the fake script ran): the same-session `tools: ` hold, the ancestor test of `Request-PcLock` (`Get-CimInstance` on Windows, `/proc` here), the pending state; `stop.ps1` against a real emulator.
-- Not yet verified on a device: `themed-icon` on the S21 or an emulator with the store app installed beside the dev app (the 15 % crop inset, both Dino icons found, the MEASURED row), the Apply evidence on the real palette page, and the quick drawer polls.
-- [ ] A `powershell` 5.1 run of `tools/test-pc-lock-check.ps1` and `tools/phone/test-phone-lib.ps1` (CI's `tools-selftests` does it on a pull request).
-- [ ] One `themed-icon` run on the S21: `run-checks.ps1 -App dino -Checks themed-icon`, the table row reads MEASURED with a crop of each Dino icon.
+- [session] Real mutexes between processes for `Lock-Emulator`, `Save-CleanSnapshotUnderLease` and `Enter-QuietMachine`.
+- [session] A real `pc-lock.mjs` (only the fake script ran): the same-session `tools: ` hold, the ancestor test of `Request-PcLock` (`Get-CimInstance` on Windows), the pending state.
+- [phone] Which evidence `Test-ApplyFinished` accepted on the real palette page: the step passed on the S21, but the check does not log which one.
+- [phone] The time of each quick drawer round: it is not logged.
+
+**Checked, part B (2026-12-28, PR #2698):**
+- [x] Windows PowerShell 5.1 (5.1.26100): `tools/test-pc-lock-check.ps1` (31 s), `tools/phone/test-phone-lib.ps1` (84 s) and `tools/phone/test-run-checks.ps1` (21 s) all pass.
+- [x] `themed-icon` on the S21 (R3CR30FQT0V), dev build beside the store app 1.149.13: MEASURED in 140 s, one crop per Dino icon, 2 hues each, both read Themed. Both crops were looked at: icon only, no label or drawer background. The switches went back to `master=off themed=off`; progress lines came every 15 to 18 s. Log: `D:/ReadTheStupidText-worktrees/reviews/s750b-b2-themed-icon.log`.
+- [x] `stop.ps1` against a real emulator (instance 2, emulator-5556, no PC lock held): `start-warm.ps1 -Instance 2` booted from the snapshot (15 s), `stop.ps1 -Instance 2` stopped it (11 s) and left emulator-5554 running, a second stop said there was nothing to stop; all exit 0.
+
+*Changed while building, part B:* `.github/scripts/test-map.mjs` is refreshed to the current ClaudeSkills original, because `test-map-copy.test.mjs` failed for every change under `.github/` (part C did the same).
+
+**Review, part B:** `reviews/s750b-high.md` (high, in the cloud, of 891afdb45: 0 important, 4 small) and `reviews/s750b-medium.md` (the `test-map.mjs` copy: 0 important, 1 small).
+
+*From review, part B:*
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750b-high.md findings 4/4 "It is dead test code and tests nothing"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750b-medium.md findings 1/1 "none at run time, only a repeated comment"
+- Skipped #1 (`reviews/s750b-high.md`): "small - tools/pc-lock-check.ps1:20-27 (`Test-PcLockOff`, `$script:PcLockOffSeconds = 600`)" - not fixed: small, no wrong behaviour in normal use.
+- Skipped #2 (`reviews/s750b-high.md`): "small - tools/emulator/common.ps1:114-118 (`Lock-Emulator`)" - not fixed: small, no wrong behaviour in normal use.
+- Skipped #3 (`reviews/s750b-high.md`): "small - tools/phone/checks/_themedicon.ps1:150-152 (`Get-IconCropBox`)" - not fixed: small, no wrong behaviour in normal use.
+- Skipped #4 (`reviews/s750b-high.md`): "small - tools/test-pc-lock-check.ps1 (new block after "the start leaves only the mark it inherited")" - not fixed: small, no wrong behaviour in normal use.
+- Skipped #1 (`reviews/s750b-medium.md`): "small .github/scripts/test-map.mjs:2538 The comment line above `cloudPasses` is written twice (belongs in ClaudeSkills)" - not fixed: small, no wrong behaviour in normal use; the text is owned by ClaudeSkills, so the fix belongs there.
+
+#### Small review findings (not fixed), part B
+
+- tools/pc-lock-check.ps1:20 the self-test switch-off is written once at load, so a self-test running over 10 minutes would then ask the real `pc-lock.mjs` (reviews/s750b-high.md #1)
+- tools/emulator/common.ps1:114 `Lock-Emulator` uses `$TimeoutSeconds` for the PC-lock wait and again for the mutex wait, so a caller can wait twice that long (reviews/s750b-high.md #2)
+- tools/phone/checks/_themedicon.ps1:150 `Get-IconCropBox` computes right and bottom before clamping, so a box starting off-screen loses width (reviews/s750b-high.md #3)
+- tools/test-pc-lock-check.ps1 a `Start-Emulator` stub is defined and at once replaced, so it tests nothing (reviews/s750b-high.md #4)
+- .github/scripts/test-map.mjs:2538 the comment line above `cloudPasses` is written twice; fix in the ClaudeSkills original (reviews/s750b-medium.md #1)
 
 ### Not yet verified, part C
 
