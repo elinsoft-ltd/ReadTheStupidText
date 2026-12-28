@@ -192,6 +192,7 @@ internal sealed class LanguageButtonGrid : Grid
 	private const double TickSize = OnboardingLayout.LanguageTickSize;
 	private const double EdgeDepth = 3;
 	private const double WaitingOpacity = 0.45;
+	private const int SettleMilliseconds = 150; // how long the layout is quiet before the fitted names are checked against the settled width
 	private const string LineColour = "#e6dcc8";
 	private static readonly Color FlagRingColour = Color.FromRgba(43 / 255.0, 37 / 255.0, 64 / 255.0, 0.12);
 
@@ -199,6 +200,7 @@ internal sealed class LanguageButtonGrid : Grid
 	private readonly bool _ticks;
 	private readonly List<LanguageCell> _cells = [];
 	private LanguageTile? _tile; // null until the buttons are placed
+	private int _settleVersion;
 
 	/// <summary>Builds one button per language, in the given order. <paramref name="fixedCode"/> (the story languages step) is always ticked and cannot be pressed, and turns the ticks on.</summary>
 	public LanguageButtonGrid(IEnumerable<(string Code, string Name)> languages, string idPrefix, string control, Action<string> pressed, string? fixedCode = null)
@@ -206,6 +208,7 @@ internal sealed class LanguageButtonGrid : Grid
 		_pressed = pressed;
 		_ticks = fixedCode is not null;
 		FlowDirection = FlowDirection.LeftToRight;
+		SizeChanged += (_, _) => ScheduleSettle(); // the pane the buttons share settles after the buttons were first sized
 		foreach ((string code, string name) in languages)
 		{
 			LanguageCell cell = Build(code, name, idPrefix + code, control, canPress: code != fixedCode);
@@ -217,6 +220,9 @@ internal sealed class LanguageButtonGrid : Grid
 	private sealed record LanguageCell(string Code, Grid Root, Border Face, Grid Row, Label Name, IconView Tick, Button? Hit)
 	{
 		public bool Picked { get; set; }
+
+		/// <summary>The room the name was last fitted to; 0 before its first fit.</summary>
+		public double FittedRoom { get; set; }
 	}
 
 	/// <summary>The heading above the buttons: semibold, left-aligned, a level 1 heading for screen readers.</summary>
@@ -256,7 +262,11 @@ internal sealed class LanguageButtonGrid : Grid
 		var root = new Grid { Children = { face } };
 		Button? hit = canPress ? AddHit(root, code, name, id, control) : null;
 		var cell = new LanguageCell(code, root, face, row, label, tick, hit);
-		root.SizeChanged += (_, _) => Dispatcher.Dispatch(() => FitName(cell)); // after the layout pass that gave the button its width
+		root.SizeChanged += (_, _) =>
+		{
+			Dispatcher.Dispatch(() => FitName(cell)); // after the layout pass that gave the button its width
+			ScheduleSettle();
+		};
 		return cell;
 	}
 
@@ -277,7 +287,8 @@ internal sealed class LanguageButtonGrid : Grid
 			return;
 		}
 
-		double room = OnboardingLayout.LanguageNameRoom(cell.Root.Width, tile, cell.Picked, cell.Tick.IsVisible);
+		double room = RoomOf(cell, tile);
+		cell.FittedRoom = room;
 		// Slice 750 J2: measure once at the base size and set the size once; one check measure may shrink again only when its width really fell (a width that did not fall is stale).
 		double baseSize = tile.Name;
 		cell.Name.FontSize = baseSize;
@@ -296,9 +307,43 @@ internal sealed class LanguageButtonGrid : Grid
 		}
 
 #if DEBUG
-		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[LanguageFit] code={cell.Code} length={cell.Name.Text.Length} base={baseSize:0.##} first={first:0.#} check={check:0.#} room={room:0.#} final={size:0.##}");
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[LanguageFit] code={cell.Code} length={cell.Name.Text.Length} base={baseSize:0.##} first={first:0.#} check={check:0.#} room={room:0.#} final={size:0.##} width={cell.Root.Width:0.#} labelWidth={cell.Name.Width:0.#} flag={tile.Flag:0.#} padding={tile.Padding:0.#} gap={tile.Gap:0.#} picked={cell.Picked} ticked={cell.Tick.IsVisible}");
 #endif
 		cell.Name.InvalidateMeasure(); // the unbounded measures above must not be what the layout keeps
+	}
+
+	private static double RoomOf(LanguageCell cell, LanguageTile tile) =>
+		OnboardingLayout.LanguageNameRoom(cell.Root.Width, tile, cell.Picked, cell.Tick.IsVisible);
+
+	// Slice 750 J2: the width read when a fit runs can be one that a later layout pass replaces (3 columns sideways read a tile of 112 dp that was drawn 126 dp, and the fit stayed). So once the layout has been quiet for a moment, each name
+	// is checked against the width its tile has settled at, and fitted again only when its room really changed; a new layout event starts the check over, and it stops after a few passes.
+	private void ScheduleSettle(int pass = 0)
+	{
+		int version = pass == 0 ? ++_settleVersion : _settleVersion;
+		Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(SettleMilliseconds), () =>
+		{
+			if (version == _settleVersion && SettleFits() && pass + 1 < OnboardingLayout.LanguageSettlePasses)
+			{
+				ScheduleSettle(pass + 1);
+			}
+		});
+	}
+
+	private bool SettleFits()
+	{
+		if (_tile is not { } tile)
+		{
+			return false;
+		}
+
+		bool refitted = false;
+		foreach (LanguageCell cell in _cells.Where(cell => cell.Root.Width > 0 && cell.Name.Handler is not null && OnboardingLayout.NeedsRefit(cell.FittedRoom, RoomOf(cell, tile))))
+		{
+			FitName(cell);
+			refitted = true;
+		}
+
+		return refitted;
 	}
 
 	// A transparent Button over the whole cell gives it the keyboard focus, a ring, and Space or Enter on the Windows head, and one element for a screen reader.
@@ -366,6 +411,8 @@ internal sealed class LanguageButtonGrid : Grid
 			PlaceFlag(_cells[i], tile);
 			FitName(_cells[i]); // a new shape of the same width raises no SizeChanged
 		}
+
+		ScheduleSettle(); // the width read above is the one of the shape before this one
 	}
 
 	private static void PlaceFlag(LanguageCell cell, LanguageTile tile)

@@ -213,4 +213,25 @@ public class OnboardingLayoutTests
     [InlineData(true, true, 65)]
     public void A_name_gets_what_the_flag_and_a_shown_tick_leave(bool picked, bool ticked, double room) =>
         Assert.Equal(room, OnboardingLayout.LanguageNameRoom(156, 28, picked, ticked));
+
+    // Slice 750 J2 (S21 sideways, 3 columns): "Nederlands" was fitted to a tile read at 111.8 dp (room 48.8 -> 9) and stayed so although the tile was drawn 126 dp (room 63 -> 11.75).
+    [Fact]
+    public void A_name_fitted_to_a_width_the_tile_has_left_is_fitted_again()
+    {
+        var tile = new LanguageTile(Flag: 24, Name: 16, Padding: 12, Gap: 10);
+        double fitted = OnboardingLayout.LanguageNameRoom(111.8, tile, picked: false, ticked: false);
+        double settled = OnboardingLayout.LanguageNameRoom(126, tile, picked: false, ticked: false);
+        Assert.True(OnboardingLayout.NeedsRefit(fitted, settled));
+        Assert.True(OnboardingLayout.FittedNameSize(16, 84.7, settled) > OnboardingLayout.FittedNameSize(16, 84.7, fitted));
+    }
+
+    [Fact]
+    public void A_name_whose_room_did_not_change_is_not_fitted_again_and_a_room_not_known_never_asks()
+    {
+        Assert.False(OnboardingLayout.NeedsRefit(63, 63));
+        Assert.False(OnboardingLayout.NeedsRefit(63, 63.4));
+        Assert.True(OnboardingLayout.NeedsRefit(0, 63)); // never fitted
+        Assert.False(OnboardingLayout.NeedsRefit(63, 0));
+        Assert.False(OnboardingLayout.NeedsRefit(0, 0));
+    }
 }

@@ -358,6 +358,18 @@ public static class OnboardingLayout
     public static double CheckedNameSize(double size, double previousWidth, double checkedWidth, double room) =>
         checkedWidth <= 0 || checkedWidth >= previousWidth ? size : FittedNameSize(size, checkedWidth, room);
 
+    /// <summary>A change in a name's room under this many dp is the same room (device pixels are whole).</summary>
+    public const double LanguageRoomSettle = 0.5;
+
+    /// <summary>How many times, at most, the fitted names are checked against the width the tiles settled at after the last layout pass.</summary>
+    public const int LanguageSettlePasses = 6;
+
+    /// <summary>
+    /// Slice 750 J2: a name fitted to <paramref name="fittedRoom"/> (0: not fitted yet) is fitted again when its tile now gives it <paramref name="room"/>, because the width read at the fit was one that a later layout pass replaced
+    /// (3 columns sideways read a tile of 112 dp that was drawn 126 dp). A room that is not known yet never asks for a fit.
+    /// </summary>
+    public static bool NeedsRefit(double fittedRoom, double room) => room > 0 && Math.Abs(fittedRoom - room) >= LanguageRoomSettle;
+
     /// <summary>The heading of a setup step: 28 (24 on the iPhone 8), 34 on a tablet, 30 on a paired page (24 on a compact one), and the panes' sizes as before.</summary>
     public static double LanguagesHeading(OnboardingShape shape) => shape switch
     {
