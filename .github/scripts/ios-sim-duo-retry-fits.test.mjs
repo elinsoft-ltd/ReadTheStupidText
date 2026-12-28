@@ -8,7 +8,8 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const SCRIPT = fileURLToPath(new URL('./ios-sim-duo-retry-fits.sh', import.meta.url));
-const WORKFLOW = readFileSync(fileURLToPath(new URL('../workflows/dinoreader-ios-sim.yml', import.meta.url)), 'utf8');
+// The checkout may be CRLF (core.autocrlf on Windows); the patterns below match LF.
+const WORKFLOW = readFileSync(fileURLToPath(new URL('../workflows/dinoreader-ios-sim.yml', import.meta.url)), 'utf8').replace(/\r\n/g, '\n');
 // Plain `bash` on a Windows PC can be the WSL launcher (733f #8); Git Bash lives beside git.
 const BASH = process.platform === 'win32' ? join(execFileSync('git', ['--exec-path'], { encoding: 'utf8' }).trim(), '../../../bin/bash.exe') : 'bash';
 const run = (...args) => spawnSync(BASH, [SCRIPT, ...args.map(String)], { encoding: 'utf8' });

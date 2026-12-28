@@ -9,7 +9,8 @@ import { fileURLToPath } from 'node:url';
 // Slice 750 M1: the step "Check the expect-log markers" of dinoreader-ios-sim.yml, run under bash on Linux with a pretend `xcrun` (no Mac needed).
 // The script is cut out of the workflow file, so the test always runs what the job runs.
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const workflow = readFileSync(join(root, '.github/workflows/dinoreader-ios-sim.yml'), 'utf8');
+// The checkout may be CRLF (core.autocrlf on Windows); the patterns below match LF.
+const workflow = readFileSync(join(root, '.github/workflows/dinoreader-ios-sim.yml'), 'utf8').replace(/\r\n/g, '\n');
 
 function stepScript() {
     const start = workflow.indexOf('      - name: Check the expect-log markers');
