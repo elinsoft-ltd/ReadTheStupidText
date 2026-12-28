@@ -28,29 +28,36 @@ internal static class SentenceBoxes
 			return null;
 		}
 
-		float density = view.Resources?.DisplayMetrics?.Density ?? 1f;
-		float ascent = paint.Ascent();
-		float descent = paint.Descent();
 		var boxes = new List<MarkerBox>();
 		for (int line = layout.GetLineForOffset(start); line <= layout.GetLineForOffset(start + length - 1); line++)
 		{
-			int from = Math.Max(start, layout.GetLineStart(line));
-			int to = Math.Min(start + length, layout.GetLineVisibleEnd(line));
-			if (to <= from)
+			if (BoxOfLine(label, canvas, view, layout, paint, line, start, length) is { } box)
 			{
-				continue;
+				boxes.Add(box);
 			}
-
-			(float left, float right) = AcrossLine(layout, line, from, to);
-			int baseline = layout.GetLineBaseline(line);
-			boxes.Add(new MarkerBox(
-				label.X - canvas.X + ((view.CompoundPaddingLeft + left) / density),
-				label.Y - canvas.Y + ((view.CompoundPaddingTop + baseline + ascent) / density),
-				(right - left) / density,
-				(descent - ascent) / density));
 		}
 
 		return boxes;
+	}
+
+	// The box of the part of the sentence that sits on one line, or null when none of it does.
+	private static MarkerBox? BoxOfLine(Label label, View canvas, Android.Widget.TextView view, Android.Text.Layout layout, Android.Graphics.Paint paint, int line, int start, int length)
+	{
+		int from = Math.Max(start, layout.GetLineStart(line));
+		int to = Math.Min(start + length, layout.GetLineVisibleEnd(line));
+		if (to <= from)
+		{
+			return null;
+		}
+
+		float density = view.Resources?.DisplayMetrics?.Density ?? 1f;
+		float ascent = paint.Ascent();
+		(float left, float right) = AcrossLine(layout, line, from, to);
+		return new MarkerBox(
+			label.X - canvas.X + ((view.CompoundPaddingLeft + left) / density),
+			label.Y - canvas.Y + ((view.CompoundPaddingTop + layout.GetLineBaseline(line) + ascent) / density),
+			(right - left) / density,
+			(paint.Descent() - ascent) / density);
 	}
 
 	// The left and right of characters from..to of one line, in layout pixels.

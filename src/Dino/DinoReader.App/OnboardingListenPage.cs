@@ -450,7 +450,7 @@ internal sealed class OnboardingListenPage : OnboardingSamplePage
 			return;
 		}
 
-		double words = _text.Measure(inner, double.PositiveInfinity).Height; // the label's margin, the marker's halo, is in it
+		double words = Math.Ceiling(_text.Measure(inner, double.PositiveInfinity).Height); // the label's margin, the marker's halo, is in it; rounded up so a fraction of a pixel never makes the text scroll (Slice 750 P2)
 		if (words <= 0)
 		{
 			return;
@@ -566,6 +566,11 @@ internal sealed class OnboardingListenPage : OnboardingSamplePage
 
 	private void ReadIn(string code)
 	{
+		if (_left)
+		{
+			return; // a flag tapped just after Continue must not restart the audio (Slice 750 P2)
+		}
+
 		string before = _language;
 		_language = _sample.Held(code);
 		if (_language != before)
@@ -662,6 +667,7 @@ internal sealed class OnboardingListenPage : OnboardingSamplePage
 		switch (action)
 		{
 			case DinoKeyAction.PickContinue when !_continue.IsFocused:
+				UiUsage.Tap(UiControls.Continue); // Enter as Continue counts like the press (the focused button counts itself); Slice 750 P2
 				BackgroundWork.Run(FallbackArea.Ui, ContinueAsync, FallbackReason.TapFailed);
 				return true;
 			case DinoKeyAction.PickToggle when !_continue.IsFocused:

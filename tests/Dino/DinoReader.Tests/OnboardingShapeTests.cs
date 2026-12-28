@@ -74,6 +74,8 @@ public class OnboardingShapeTests
     [InlineData(375, 667, false, OnboardingMode.Stack, 24, 6, 44)] // i8_O1
     [InlineData(852, 393, false, OnboardingMode.Split, 21, 8, 46)]
     [InlineData(700, 760, true, OnboardingMode.Split, 30, 12, 64)] // narrower than any Dino window
+    [InlineData(1280, 720, true, OnboardingMode.Paired, 30, 6, 44)] // Slice 750 P2: real Windows window sizes: a laptop screen and the test VM's work area
+    [InlineData(1024, 700, true, OnboardingMode.Paired, 30, 6, 44)]
     public void The_language_steps_are_one_centred_column_on_a_tablet_only(double w, double h, bool windows, OnboardingMode mode, double heading, double gap, double height)
     {
         OnboardingShape shape = OnboardingLayout.LanguagesShape(w, h, windows, FoldScreen.None, null);
@@ -82,6 +84,7 @@ public class OnboardingShapeTests
         Assert.Equal(heading, OnboardingLayout.LanguagesHeading(shape));
         Assert.Equal(gap, OnboardingLayout.LanguageGap(shape));
         Assert.Equal(height, OnboardingLayout.LanguageButtonHeight(shape));
+        if (mode == OnboardingMode.Paired) { Assert.True(shape.LeftPane > 0); return; } // the paired page's left half is the picture
         Assert.Equal(mode == OnboardingMode.Split ? OnboardingLayout.Shape(w, h, windows, intro: false).LeftPane : 0, shape.LeftPane);
     }
 
@@ -127,4 +130,21 @@ public class OnboardingShapeTests
     [InlineData(30, 20, 0)]
     public void The_centred_column_is_440_at_most(double width, double pad, double expected) =>
         Assert.Equal(expected, OnboardingLayout.CentredWidth(width, pad));
+
+    [Fact]
+    public void The_notify_panel_is_hidden_when_the_bell_has_no_room_instead_of_staying_an_empty_tinted_box()
+    {
+        // MAUI page code cannot run on Linux: a source check (Slice 750 part P).
+        string page = SourceText.Read("src/Dino/DinoReader.App/OnboardingNotifyPage.cs");
+        Assert.Contains("_panel.IsVisible = shape.Paired || circle > 0;", page);
+        Assert.Contains("_panel.MinimumHeightRequest = _panel.IsVisible ? free : 0;", page);
+    }
+
+    [Fact]
+    public void The_voice_pages_skip_button_is_capped_beside_the_record_button()
+    {
+        string page = SourceText.Read("src/Dino/DinoReader.App/OnboardingVoicePage.cs");
+        Assert.Contains("_skip.MaximumWidthRequest", page);
+        Assert.Contains("_foot.SizeChanged += (_, _) => CapSkip();", page);
+    }
 }

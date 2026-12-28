@@ -102,6 +102,19 @@ public class OnboardingSampleTests
         }
     }
 
+    // Slice 750 P2: the picture is a smaller copy made by ffmpeg, so its bytes differ from the book's; its pixel size is compared: the page's own picture scaled to the sample width, not another page's.
+    [Fact]
+    public void The_sample_picture_is_the_published_page_picture_made_smaller()
+    {
+        string published = Path.Combine(BookFolderOrSkip(), "pictures", $"{OnboardingDemo.Page.PageIndex + 1}.jpg");
+        Assert.SkipUnless(File.Exists(published) && !File.ReadAllText(published).StartsWith("version https", StringComparison.Ordinal), "the page picture is not pulled");
+        var (width, height) = JpegSize.Of(File.ReadAllBytes(published))!.Value;
+        var (sampleWidth, sampleHeight) = JpegSize.Of(File.ReadAllBytes(Path.Combine(SampleFolder, OnboardingDemo.PictureAsset)))!.Value;
+
+        Assert.True(sampleWidth <= width, "the sample picture is not larger than the published one");
+        Assert.InRange(Math.Abs((double)sampleHeight / sampleWidth - (double)height / width), 0, 0.01);
+    }
+
     [Fact]
     public void A_clip_is_compared_by_its_bytes_or_by_what_its_git_lfs_pointer_records()
     {
@@ -170,4 +183,30 @@ public class OnboardingSampleTests
     private sealed record Manifest(IReadOnlyList<Entry> Entries);
 
     private sealed record Entry(int Index, int Sentence, string Clip, string Text);
+
+    // MAUI page code cannot run on Linux: source checks for the listen page and the box code (Slice 750 part P).
+    [Fact]
+    public void A_flag_after_Continue_restarts_nothing_and_Enter_as_Continue_is_counted()
+    {
+        string page = SourceText.Read("src/Dino/DinoReader.App/OnboardingListenPage.cs");
+        int readIn = page.IndexOf("private void ReadIn(string code)", StringComparison.Ordinal);
+        Assert.True(readIn > 0);
+        Assert.Contains("if (_left)", page.Substring(readIn, 200));
+        int enter = page.IndexOf("case DinoKeyAction.PickContinue when !_continue.IsFocused:", StringComparison.Ordinal);
+        Assert.Contains("UiUsage.Tap(UiControls.Continue)", page.Substring(enter, 250));
+    }
+
+    [Fact]
+    public void The_Android_sentence_boxes_are_short_methods()
+    {
+        string[] lines = SourceText.Read("src/Dino/DinoReader.App/SentenceBoxes.cs").ReplaceLineEndings("\n").Split('\n');
+        int start = Array.FindIndex(lines, l => l.Contains("#if ANDROID", StringComparison.Ordinal));
+        int end = Array.FindIndex(lines, start, l => l.Contains("#elif IOS", StringComparison.Ordinal));
+        int open = -1;
+        for (int i = start; i < end; i++)
+        {
+            if (lines[i].StartsWith("\tpublic static") || lines[i].StartsWith("\tprivate static")) { open = i; }
+            if (lines[i] == "\t}") { Assert.True(i - open <= 31, $"the method at line {open + 1} is {i - open + 1} lines"); }
+        }
+    }
 }
