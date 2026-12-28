@@ -559,7 +559,9 @@ public class ShopStoryLanguageTests
     {
         string app = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App");
         Assert.Contains("ApplyShopLanguageButtons();", File.ReadAllText(Path.Combine(app, "Store", "StorePage.Panes.cs")));
-        Assert.Contains("_flagShop ? _flag.Width : 0", File.ReadAllText(Path.Combine(app, "ShelfHeader.cs")));
+        string header = File.ReadAllText(Path.Combine(app, "ShelfHeader.cs"));
+        Assert.Contains("_flagShop ? _flag.Width : 0", header);
+        Assert.Contains("_flag.SizeChanged += (_, _) => FitWhenFlagChanged();", header); // the button is laid out after the first Fit, so its width re-fits the title
     }
 
     [Fact]
