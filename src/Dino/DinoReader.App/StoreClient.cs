@@ -203,7 +203,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		}
 	});
 
-	/// <summary>Slice 459: the first run's background queue (the other ticked books, then the other languages' packs); the store client owns it so it outlives the picker.</summary>
+	/// <summary>Slice 459: the first run's background queue (the other books, then the other languages' packs); the store client owns it so it outlives the page that started it.</summary>
 	public BackgroundBooks Background => LazyInitializer.EnsureInitialized(ref _background, () => new BackgroundBooks(this));
 
 	private BackgroundBooks? _background;
@@ -1103,7 +1103,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		}
 	}
 
-	/// <summary>Slice 459 (Decision 1: untick of the prefetched book "cancels and deletes it"): removes a book this run put on the shelf, with its packs.</summary>
+	/// <summary>Slice 459: removes a book from the shelf with its packs (today only the Debug full-shelf hook calls it; the first-run picker is gone, Slice 701).</summary>
 	public async Task RemoveFromShelfAsync(string bookId)
 	{
 		IReadOnlyList<Story> shelf = await library.ListAsync();

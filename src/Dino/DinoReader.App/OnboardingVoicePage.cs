@@ -62,7 +62,7 @@ internal sealed class OnboardingVoicePage : OnboardingSamplePage
 		_face = new Border { StrokeThickness = 0, Content = new Grid { Children = { _mic, _stop } } };
 		_skip = OnboardingText.SkipStepButton(() => BackgroundWork.Run(FallbackArea.Ui, SkipAsync, FallbackReason.TapFailed));
 		_lock = new IconView { Kind = IconKind.Lock, Color = Color.FromArgb(PrivacyInk), StrokeWidth = 2, VerticalOptions = LayoutOptions.Center };
-		_privacy = new Label { Text = OnboardingText.StaysTitle(), TextColor = Color.FromArgb(PrivacyInk), FontFamily = DinoFonts.Ui, VerticalOptions = LayoutOptions.Center };
+		_privacy = new Label { Text = OnboardingText.StaysTitle(), TextColor = Color.FromArgb(PrivacyInk), FontFamily = DinoFonts.ForText(OnboardingText.StaysTitle(), DinoFonts.Ui), VerticalOptions = LayoutOptions.Center };
 		_record.Clicked += (_, _) => PressRecord(); // no-tap-count: PressRecord counts Record or Stop through UiUsage.CountThenRun
 		_wait = new WaitController(_waitOverlay);
 		Content = new Grid { Children = { Build(new OnboardingPicture(picturePath), BuildFoot(), OnboardingStep.Voice, footFills: true), _waitOverlay } };
@@ -83,6 +83,7 @@ internal sealed class OnboardingVoicePage : OnboardingSamplePage
 		_foot.Children.Add(_recordBlock); // added before Skip: Windows gives the page's first focus to the first button added; the rows place them
 		_foot.Children.Add(_skip);
 		Grid.SetRow(_recordBlock, 1);
+		_foot.SizeChanged += (_, _) => CapSkip();
 		return _foot;
 	}
 
@@ -99,6 +100,14 @@ internal sealed class OnboardingVoicePage : OnboardingSamplePage
 		_skip.HorizontalOptions = paired ? LayoutOptions.Fill : LayoutOptions.Start;
 		_skip.VerticalOptions = LayoutOptions.Start;
 		_skip.Margin = new Thickness(0, paired ? 0 : (record - _skip.HeightRequest) / 2, 0, 0); // level with the middle of the record button beside it
+		CapSkip();
+	}
+
+	// Beside the record button (not paired) Skip gets only the room left of the button's edge, so a long word in a large system font never reaches over it (Slice 750 P2).
+	private void CapSkip()
+	{
+		bool beside = _foot.RowDefinitions.Count == 2 && _foot.Width > 0;
+		_skip.MaximumWidthRequest = beside ? Math.Max(1, (_foot.Width - _record.WidthRequest) / 2 - Gap) : double.PositiveInfinity;
 	}
 
 	protected override void Place(OnboardingShape shape)
@@ -112,7 +121,7 @@ internal sealed class OnboardingVoicePage : OnboardingSamplePage
 		_record.CornerRadius = (int)(size / 2);
 		_mic.Size = shape.Paired ? sizes.Mic : wide ? MicWideSize : MicSize;
 		_lock.Size = _privacy.FontSize = wide ? PrivacyWideSize : PrivacySize;
-		_privacy.Text = OnboardingText.StaysTitle(); // a fold that is reported after the page was built makes the device a phone
+		_privacy.Text = OnboardingText.StaysTitle(); _privacy.FontFamily = DinoFonts.ForText(_privacy.Text, DinoFonts.Ui); // a fold that is reported after the page was built makes the device a phone
 		PlaceFoot(shape.Paired, sizes, size);
 	}
 

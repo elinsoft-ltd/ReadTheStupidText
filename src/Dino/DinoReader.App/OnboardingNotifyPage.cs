@@ -58,7 +58,7 @@ internal sealed class OnboardingNotifyPage : ContentPage
 	};
 	private readonly Border _circle = new() { StrokeThickness = 0, BackgroundColor = Colors.White, HorizontalOptions = LayoutOptions.Center };
 	private readonly Border _panel = new() { StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = PanelCorner }, BackgroundColor = DinoTokens.Get(DinoTokens.BrandTint) };
-	private readonly Label _note = new() { LineHeight = 1.4, FontFamily = DinoFonts.Ui, TextColor = DinoTokens.Get(DinoTokens.Body), HorizontalTextAlignment = TextAlignment.Center };
+	private readonly Label _note = new() { LineHeight = 1.4, TextColor = DinoTokens.Get(DinoTokens.Body), HorizontalTextAlignment = TextAlignment.Center };
 	private readonly OnboardingExplainer _explainer = new(
 		AppResources.OnboardingWide_NotifyLead,
 		new OnboardingRow(OnboardingExplainer.PagesIcon, AppResources.OnboardingWide_NotifyWhenTitle, AppResources.OnboardingWide_NotifyWhenBody),
@@ -209,7 +209,8 @@ internal sealed class OnboardingNotifyPage : ContentPage
 		double circle = room < MinCircle ? 0 : Math.Min(sizes.Circle, Math.Floor(room));
 		SizeBell(circle);
 		_card.Margin = new Thickness(0, circle > 0 ? sizes.PanelGap : 0, 0, 0);
-		_panel.MinimumHeightRequest = free;
+		_panel.IsVisible = shape.Paired || circle > 0 || _card.IsVisible; // Slice 750 P1: with no room for the bell and no example card (the blocked state with large text, a short window) an empty tinted panel would only take the room the text needs
+		_panel.MinimumHeightRequest = _panel.IsVisible ? free : 0;
 	}
 
 	// The coral button's words stay on one line and whole: a little smaller when they are too wide (long languages, large system text), and the button as much taller as the text button under it grew.
@@ -272,6 +273,7 @@ internal sealed class OnboardingNotifyPage : ContentPage
 		_head.Children.Add(heading);
 		SizeHeading();
 		_note.Text = note;
+		_note.FontFamily = DinoFonts.ForText(note, DinoFonts.Ui);
 		_note.FlowDirection = UiFlow.ForText(note);
 	}
 
@@ -419,7 +421,7 @@ internal sealed class OnboardingNotifyPage : ContentPage
 	{
 		Text = text,
 		FontAttributes = bold ? FontAttributes.Bold : FontAttributes.None,
-		FontFamily = DinoFonts.Ui,
+		FontFamily = DinoFonts.ForText(text, DinoFonts.Ui),
 		TextColor = DinoTokens.Get(colour),
 		HorizontalTextAlignment = TextAlignment.Start,
 		FlowDirection = UiFlow.ForText(text),
@@ -431,7 +433,7 @@ internal sealed class OnboardingNotifyPage : ContentPage
 		Text = text,
 		FontSize = 17,
 		FontAttributes = FontAttributes.Bold,
-		FontFamily = DinoFonts.Ui,
+		FontFamily = DinoFonts.ForText(text, DinoFonts.Ui),
 		TextColor = DinoTokens.Get(DinoTokens.Brand),
 		BackgroundColor = Colors.Transparent,
 		BorderWidth = 0,

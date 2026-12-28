@@ -1056,7 +1056,7 @@ test('a pull request that moves the book pin runs the clip test and the Farsi wo
     const text = readFileSync(`${WORKFLOWS_DIR}tests.yml`, 'utf8').replaceAll('\r\n', '\n');
     const job = text.split(/\n(?= {2}[\w-]+:\n)/).find((part) => part.startsWith('  dino-content:\n'));
     const command = runStepsOf(job).find((step) => step.includes('dotnet test'));
-    for (const name of ['AudioClipManifestTests', 'FarsiGlossaryTests']) assert.ok(command.includes(`--filter-class "DinoReader.Tests.${name}"`), name);
+    for (const name of ['AudioClipManifestTests', 'FarsiGlossaryTests', 'TranslationOnlyLanguageTests']) assert.ok(command.includes(`--filter-class "DinoReader.Tests.${name}"`), name);
 });
 
 test('dino-store.yml push paths cover every path of the dinostore group (one source of truth) plus its own extras', () => {
@@ -1426,13 +1426,36 @@ test('part C: a step that can decide "run nothing" is never itself a way for a j
     const files = [...Object.keys(DECIDED), ...Object.keys(SINCE_PASS_JOBS), 'dinoreader-android.yml', 'dinoreader-ios.yml', 'dinoreader-windows.yml'];
     for (const file of files) {
         const lines = readFileSync(`${WORKFLOWS_DIR}${file}`, 'utf8').split(/\r?\n/);
+        const text = lines.join('\n');
         lines.forEach((line, i) => {
             if (!/continue-on-error:/.test(line)) return;
-            const following = lines.slice(Math.max(0, i - 3), i + 8).join('\n');
-            // the other uses: saving a build cache (a failed save loses a cache, never a test), and a Mac job's setup retry tries (Slice 733 C1; the last step of each group fails the job)
-            assert.match(following, /changed-since-pass\.mjs|uses: actions\/cache\/save|uses: actions\/(?:checkout|setup-dotnet|setup-java|setup-node)@/, `${file}:${i + 1}: continue-on-error outside a decide step`);
+            const step = stepAround(lines, i);
+            // a Mac job's setup retry try (Slice 733 C1): the step itself is a checkout or setup action, has an `id`, and a later step reads `steps.<id>.outcome`
+            if (/^\s+uses: actions\/(?:checkout|setup-dotnet|setup-java|setup-node)@/m.test(step)) {
+                const id = step.match(/^\s+id:\s*(\S+)/m)?.[1];
+                assert.ok(id && text.includes(`steps.${id}.outcome`), `${file}:${i + 1}: a setup try with continue-on-error needs an id that a later step reads`);
+                return;
+            }
+            // the other uses: saving a build cache (a failed save loses a cache, never a test), and the decide steps
+            assert.match(step, /changed-since-pass\.mjs|uses: actions\/cache\/save/, `${file}:${i + 1}: continue-on-error outside a decide step`);
         });
     }
+});
+
+/** The text of the step (from its `- ` line to the next one) that holds line `i`. */
+function stepAround(lines, i) {
+    let start = i;
+    while (start > 0 && !/^      - /.test(lines[start])) start -= 1;
+    let end = i + 1;
+    while (end < lines.length && !/^      - /.test(lines[end]) && !/^  \S/.test(lines[end])) end += 1;
+    return lines.slice(start, end).join('\n');
+}
+
+test('part C: stepAround returns the step of a line, and a setup try with no id is refused by the guard', () => {
+    const lines = ['      - name: A', '        uses: actions/checkout@v7', '        continue-on-error: true', '      - name: B', '        run: x'];
+    assert.match(stepAround(lines, 2), /checkout/);
+    assert.doesNotMatch(stepAround(lines, 2), /run: x/);
+    assert.equal(stepAround(lines, 2).match(/^\s+id:\s*(\S+)/m), null);
 });
 
 test('part C: the lists of the other checks are what they read (the entries taken out cannot change a result; the wide guards keep their wide list)', () => {

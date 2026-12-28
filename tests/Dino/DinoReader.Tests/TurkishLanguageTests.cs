@@ -137,8 +137,11 @@ public class TurkishLanguageTests
     public void Of_with_and_from_a_name_do_not_speak(string text) => Assert.Null(FirstSpeaker(text));
 
     // Azerbaijani and Crimean Tatar share the i/ı pairs.
-    private sealed class WithoutCasingData(string name) : CultureInfo(name)
+    // Slice 750 T2: built on "en", which every machine has, and told to answer as <language>: "crh" is not a defined culture on every Windows version and would throw.
+    private sealed class WithoutCasingData(string language) : CultureInfo("en")
     {
+        public override string TwoLetterISOLanguageName => language;
+
         public override TextInfo TextInfo => InvariantCulture.TextInfo;
     }
 
@@ -183,12 +186,41 @@ public class TurkishLanguageTests
         }
     }
 
-    // The page cannot be built in a unit test, so its source is read: the banner date is written in the chosen app language.
+    // Slice 750 T2: the date is written in the culture the caller passes (the app language's), never the device's.
     [Fact]
-    public void The_offline_banner_date_uses_the_app_language()
+    public void The_lock_date_is_written_in_the_culture_it_is_given()
+    {
+        var lockDate = new DateTimeOffset(2026, 3, 5, 12, 0, 0, TimeSpan.Zero);
+        var turkish = (CultureInfo)new CultureInfo("tr-TR").Clone();
+        turkish.DateTimeFormat.ShortDatePattern = "dd.MM.yyyy";
+        var english = (CultureInfo)new CultureInfo("en-US").Clone();
+        english.DateTimeFormat.ShortDatePattern = "M/d/yyyy";
+        DateTime local = lockDate.ToLocalTime().DateTime;
+
+        Assert.Equal(local.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture), SubscriptionAccess.FormatLockDate(lockDate, turkish));
+        Assert.Equal(local.ToString("M/d/yyyy", CultureInfo.InvariantCulture), SubscriptionAccess.FormatLockDate(lockDate, english));
+    }
+
+    // The page builds its offline body through this helper, so the banner date is written in the chosen app language.
+    [Fact]
+    public void The_offline_body_names_the_lock_date_in_the_app_language()
+    {
+        var lockDate = new DateTimeOffset(2026, 3, 5, 12, 0, 0, TimeSpan.Zero);
+        var turkish = (CultureInfo)new CultureInfo("tr-TR").Clone();
+        turkish.DateTimeFormat.ShortDatePattern = "dd.MM.yyyy";
+        var english = (CultureInfo)new CultureInfo("en-US").Clone();
+        english.DateTimeFormat.ShortDatePattern = "M/d/yyyy";
+        DateTime local = lockDate.ToLocalTime().DateTime;
+
+        Assert.Equal("Çevrimdışı. Kitaplar " + local.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) + " tarihine kadar açık.", SubscriptionAccess.OfflineBody("Çevrimdışı. Kitaplar {0} tarihine kadar açık.", lockDate, turkish));
+        Assert.Equal("Offline until " + local.ToString("M/d/yyyy", CultureInfo.InvariantCulture), SubscriptionAccess.OfflineBody("Offline until {0}", lockDate, english));
+    }
+
+    [Fact]
+    public void The_gallery_page_builds_the_offline_body_through_the_helper()
     {
         string page = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "Dino", "DinoReader.App", "GalleryPage.xaml.cs"));
-        Assert.Contains("SubscriptionAccess.FormatLockDate(lockDate, AppResources.Culture)", page);
+        Assert.Contains("SubscriptionAccess.OfflineBody(AppResources.Sub_OfflineBody, lockDate, AppResources.Culture)", page);
     }
 
     private static string RepositoryRoot()

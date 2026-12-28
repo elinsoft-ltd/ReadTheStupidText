@@ -1,9 +1,9 @@
 ### Slice 480 — Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone
 **Product:** Dino
-**Needs owner:** nothing to ask again (the owner asked for this trailer 2026-12-26 and 2026-12-27). C3 is the main chat's: `.claude/store-writes.json` lists `partner-center-trailer.yml`, so even its dry run needs the owner's own message in that session, which a night has not (read from the guard's code, not from a denial). Remove this line when C3 is done.
-**Status:** in progress 2026-12-27: items 1 to 6 built 2026-12-26, merged as PR #2589 (d52a66a38) and dino-marketing PR #26 (4baf3a4, its merge in that repo); part C's C1 merged as PR #2670 (04c7a15) and C2 as PR #2673 (b39316123). Left: C3. The Play preview-video change is saved in the console for the owner to send for review (*Outstanding work*).
+**Needs owner:** watch both trailers with the sound on (D3; nobody has listened to them yet, only measured), then one yes for YouTube and one per store before a send. C3 is the main chat's: `.claude/store-writes.json` lists `partner-center-trailer.yml`, so even its dry run needs the owner's own message in that session, which a night has not.
+**Status:** in progress 2026-12-28: items 1 to 6 built 2026-12-26, merged as PR #2589 (d52a66a38) and dino-marketing PR #26 (4baf3a4, its merge in that repo); part C's C1 merged as PR #2670 (04c7a15) and C2 as PR #2673 (b39316123); C3a merged as PR #2691 (d6b6347e3); C3's script half built (PR #2696, not merged). Left: C3. The Play preview-video change is saved in the console for the owner to send for review (*Outstanding work*).
 
-resume: C3. The read-only run is done (run 52127606244, 2026-12-27 15:07Z) and both files are in the private bucket (read 2026-12-27 16:02Z). Left: the dry run of `partner-center-trailer.yml` (no run yet), then the apply, then a read-back. The dry run and the apply are both run only by the main chat, which holds the owner's go, never by a night session.
+resume: D3 (D1 and D2 are built and checked 2026-12-28; the owner was given both files to watch). C3's dry run 52298073796 passed 2026-12-28 with the old silent render (6 accepted differences, draft deleted, nothing committed). Its apply is on hold: item 4's render is silent and must not be sent. After D3 the new file needs its own dry run, then the apply on the owner's yes, then `partner-center-read.yml` once it is published, to read back the trailer and the Chinese title. All run only by the main chat, never by a night session.
 
 *Plan cleanup 2026-12-27 (16:02 UTC check): keep open. Read live: PRs #2589, #2670 and #2673 MERGED. `partner-center-read.yml` run 52127606244 (15:07Z, after #2673 merged): lastPublished 1152921505702850774 Published, `trailers: none`, `hasAdvancedListingPermission: true`, no pending line. `gh run list --workflow partner-center-trailer.yml`: empty, so no dry run yet. `marketing/trailer/<sha256>.mp4` and `.png` in `dino-content-source` answer HEAD 200 with the sizes in `partner-center-trailer.json` (2752499, 1045310). A Play edit opened, read and deleted: en-GB is the only preview video of 17 listings and is `j7EsKF6VTSU`; the API cannot say whether it was sent for review. The YouTube watch page is public. Own work left: C3 (dry run, apply, read-back).*
 
@@ -104,6 +104,30 @@ The footage came from Slice 434's VM run 13 (`dino-store-shots`), taken while ot
 - [x] 6. Record the new video id, the Play edit and the Microsoft Store submission in Slice 291's file. **Verify:** `git show origin/main:docs/plan/slices/291-*.md` (after merge) holds the new YouTube video id from item 5 and, only if the owner asked for the store push that turn, the Play edit id and the Microsoft submission id; otherwise it says they are not sent yet.
   - Proof: recorded in Slice 291's file (`docs/plan/slices/291-store-listings-and-screenshots.md`); no Play edit or Microsoft submission id, because they are not sent.
 
+## Part D: two trailers with sound, one for Windows and one for Android
+
+**Owner, 2026-12-28:** "why doesnt it have any sounds?" and "it sis proper for windows only, what about android?" (on item 4's trailer), then "yes" to: make two new trailers with sound, one for Windows and one for Android, send nothing to a store without asking first, and the owner watches both before anything goes to a store.
+
+**Why:** item 4's render has an empty sound track (measured 2026-12-28: -91 dB from start to end), because the VM has no sound device and nobody added the voices afterwards. Every app screen in it is the Windows app, and it was also saved as the Play preview video. Its caption "Record Grandma as the wolf" stands over Jack and the Beanstalk, which has no wolf. So item 4's render goes to no store: C3's apply and the saved Play change (video j7EsKF6VTSU) are on hold.
+
+**Touches, part D:** `tools/desktop-vm/checks/dino-store-shots.ps1` and its self-test (only if D1 needs new shots); tools/dino/promo/store-landscape/index.html and README.md (in D:\DinoMarketing), tools/dino/promo/store-android/ (new, in D:\DinoMarketing), tools/dino/promo/check-trailer-sound.mjs (new, in D:\DinoMarketing).
+
+**Analytics:** none: marketing videos, nothing a user of the app sees changes.
+
+Rules for both videos: real app screens only, at speed 1; the voices are the app's own clips of exactly the sentence that is highlighted on screen; a still page may be held while its sentence is read (the highlight does not move inside a sentence), so a voice is never cut off; music is Fun Funk Upbeat (the owner's pick, `reels/assets/bgm/`), ducked at least 8 dB under every voice (`reels/music.mjs` rules); end card with the icon, "Dino" and "Some books need a subscription", no other store's name or logo and no QR code. Book audio is never committed to git. The language count in a caption is read from the app's language list, not copied.
+
+- [x] D1. **Windows, 1920 x 1080, 20 to 40 s.** Keep item 3's footage. Scenes: "Stories read aloud" (page 1's last sentence, the page turn, then page 2's first sentence, each with its voice); "A voice for every character" shows and plays at least two different characters' own lines (Pip's "Yay! Now I can play all day!" and the Wolf's "Little pig, little pig, let me come in!"); the recording screen with the caption "Record Grandma's voice"; the languages with a voice heard in at least two of them; the shelf; the end card. No saved shot shows a character's line highlighted, so `dino-store-shots` takes those shots in one more VM run, alone on the machine. **Verify:** `store-size-check.ps1 -Target windows-trailer` and `windows-thumbnail` ok; each voice's place in the finished sound track found by matching it against its clip; loudness per scene, none silent; ducking at least 8 dB; flash scan of every frame clean; `media-review` passes.
+  - Built 2026-12-28 (dino-marketing PR #41, 5693118; the shots' script is PR #2708 here). File: `D:\DinoMarketing\tools\dino\promo\store-landscape\renders\dino-microsoft-store-trailer.mp4`, 39.8 s, 5,122,029 bytes, sha256 bec1a54fbba015f1d21de5cea0f5f0006051744f8cce423fbbcf1f3811a2573a, thumbnail beside it (sha256 3e61194559c1c84edbc94672bf064c8be933ab681e1a19549ea2b80426be230e). The silent render is kept beside it as `previous-silent-2026-12-26.mp4`.
+  - *Changed while building:* the languages scene voices Spanish only (English and Japanese are shown): with a voice in two languages it stood still for 15 s and left about 2 s each for the recording screen, the shelf and the end card; English is heard in the scenes before. The narrator's "said Pip." and "said Wolf." are played, because they are highlighted. The 3 blank frames at the page turn are cut out.
+  - Proof: VM run 2026-12-28 exit 0, both shots right on the first try; `store-size-check` ok for windows-trailer and windows-thumbnail; sound check 0 problems (7 voices within 0.02 s, scenes -18.5 to -20.7 dB, ducking 11.8 to 12.0 dB); flash scan of 1,194 frames: only the planned cuts; `media-review` PASS. Small, left: the shelf caption covers part of one book cover.
+  - Review: `reviews/s480d1-high.md` 0 important; `reviews/s480d1-layout-high.md` 1 important, fixed; `reviews/s480d1-layout-medium.md` 0 important. Small findings are listed there, not fixed.
+- [x] D2. **Android, 1080 x 1920 upright, at most 30 s (Play autoplays the first 30 s).** From the saved Android recordings (`promo/recordings/`, the owner agreed to their reuse 2026-12-28), an app screen inside the first 2 s. Scenes: "Stories read aloud" (the wolf in the tub), "A voice for every character" (the Giant's sung line), the languages caption (Lion and the Mouse in German), "New books on the shelf" (the scroll), the end card. **Verify:** `ffprobe` 1080 x 1920, 30 fps, at most 30 s, with sound; the same voice, loudness and ducking checks as D1; `reels/frame-check.mjs` 0 problems; `media-review` passes.
+  - Built 2026-12-28 (dino-marketing PR #40, 77d0700; the flow `reel-pigs-read` is PR #2706 here, 8ea5b6683). File: `D:\DinoMarketing\tools\dino\promo\store-android\renders\dino-android-trailer.mp4`, 29.6 s, sha256 c08eecb982e33dee91d3dd2837b7a8d4a896d8552a8ce90b462333227df39a49.
+  - *Changed while building:* the pigs page was recorded again (`pigs-read-tall`), because the saved recording is one still with Play showing and only the start of the sentence. It is taller than the other recordings, so that scene has plain side strips. The Giant's scene keeps the owner's cut (Slice 671 Decision 31), so its highlight covers more words than he sings.
+  - Proof: 1080 x 1920, 30 fps; sound check 0 problems (3 voices, ducking 12 dB, scenes -17.9 to -18.7 dB); `frame-check` 0 problems; `media-review` PASS (second look).
+  - Review: `reviews/s480d2-high.md` 2 important, both in the sound check, fixed; `reviews/s480d2-medium.md` 0 important. Small findings are listed there, not fixed.
+- [ ] D3. The owner watches both. After their yes: upload both to YouTube, put the Windows files in the private bucket and the workflow's spec for C3, and change the saved Play video to the Android one. Each store write still needs the owner's own yes that turn. YouTube video j7EsKF6VTSU comes down once Play shows the new one.
+
 ## Part C — the Microsoft Store trailer goes through the submission API
 
 **Touches, part C:** `tools/dino/partner-center-read.mjs`, `tools/dino/partner-center-read.test.mjs`, `tools/dino/partner-center-trailer.mjs` (new), its test (new) and `tools/dino/partner-center-trailer.json` (new), `.github/workflows/partner-center-trailer.yml` (new), `.claude/store-writes.json`, `.github/scripts/store-writes-list.test.mjs`, `.claude/test-map.json`.
@@ -116,7 +140,29 @@ The footage came from Slice 434's VM run 13 (`dino-store-shots`), taken while ot
 
 - [x] C1. The read-only `partner-center-read` also prints `hasAdvancedListingPermission` and the live submission's trailers. Read them before C2; if the permission is false, stop there.
 - [x] C2. A manual-only workflow and script for product 9N9VHRLCZXN5: clone the live submission, add or replace only the trailer and its thumbnail (every other field, package, price and listing as the clone gives it), upload the ZIP, commit only with an explicit apply input. The default is a dry run that commits nothing and leaves no pending submission. Refuses when a submission is pending. CI gets the video without making anything newly public. Both are Microsoft store writes in `.claude/store-writes.json`. Merging starts no app release.
+- [x] C3a. In `tools/dino/partner-center-trailer.mjs` and its test: after creating the submission, GET it before the PUT and log the fields that differ between the POST answer and that GET; use that GET as the baseline for the PUT body and for the comparison after the PUT; for each differing field (both comparisons) print the old and the new value through `scrub()` (the log is public: never `fileUploadUrl` or anything signed; keep the line cap). Any difference from the GET baseline still refuses the commit: no ignore list, no looser check, the zh-hans title included. Never dispatch `partner-center-trailer.yml` and write to no store. Added stop after review (`reviews/s480c3a-high.md` #2): the first read's `listings`, `pricing` and `applicationPackages` are also compared with a GET of the published submission (`lastPublishedApplicationSubmission.id`), after the other comparison and before any commit, and a difference, no published id, or a failed or wrong read refuses in dry run and apply alike (no ignore list; the published submission is only read).
 - [ ] C3. After the merge: the read-only run and the dry run. The apply is the main chat's to run (it holds the owner's go).
+
+C3, the first dry run (run 52286391273, 2026-12-28): it created submission 1152921505702864523, uploaded the ZIP, found the trailer saved, then stopped and deleted the submission, because these fields differed between the POST (create) answer and the later GET: `pricing.isAdvancedPricingModel`, `listings.zh-hans.baseListing.title`, `applicationPackages.0/1/2.targetPlatform`, `friendlyName`. The cause is not proven. Microsoft's docs: `isAdvancedPricingModel` is read-only, `friendlyName` is generated by Microsoft, most package fields are filled by Partner Center; nothing on the zh-hans title. Possible: the POST answer is shaped differently from a GET answer, so nothing really changed (C3a logs that). Left after C3a: a new dry run by the main chat; if it still shows differences, the main chat decides from the printed values.
+
+C3, the second dry run (run 52292891950, 2026-12-28, with the merged PR #2691 script): refused and deleted its draft 1152921505702864969. The create answer against the first read: 0 differences. The first read against the published submission 1152921505702858334: "as published". After the PUT the GET differs from the first read in exactly these fields:
+
+- `pricing.isAdvancedPricingModel`: true -> false
+- `listings.zh-hans.baseListing.title`: "Dino: 儿童绘本与故事" -> "Dino Book Reader" (the product's old reserved name)
+- `applicationPackages.0/1/2.targetPlatform`: "Windows10" -> (missing)
+- `friendlyName`: "Submission 196" -> (missing)
+
+Why these are accepted (read 2026-12-28 by the main chat): every Dino release already does this kind of PUT and then commits (`store-submit.yml`, `msstore submission update`). The last one (job 161436328481, submission 1152921505702858334) got a PUT answer with `IsAdvancedPricingModel` false and the zh-hans title as sent; the published submission now reads true and the right Chinese title, and the public page (apps.microsoft.com, `hl=zh-CN`) shows the Chinese title. Slice 412 recorded the same draft behaviour on 2026-11-24. So the draft's GET does not show what gets published for these fields.
+
+English is different, and not explained: the same release sent the en-us title "Dino Book Reader", and the public English page (`hl=en-US` and `en-GB`) shows that old name, not "Dino: Kids Books & Stories". The de title is null in the release's PUT answer; the public German page is right.
+
+C3's script half: built (PR #2696), on this PC (the cloud dispatch did not start on 2026-12-28: the auto mode permission check denied the headless `claude -p` RemoteTrigger dispatch for PR #2696). It replaces C3a's "no ignore list" for the saved submission against the first read only: exactly the four differences above are printed as `accepted` and do not refuse, in dry run and apply alike. A title counts only when the text sent equals the published submission's title for that language and the draft reads back "Dino Book Reader". Everything else still refuses, `pricing.priceId`, another direction and another title value included; the create-answer and published comparisons are unchanged. `partner-center-read` also prints the published submission's listing titles, one line per language.
+
+What is left of C3, main chat only: a clean dry run; the apply (needs the owner's go); the read-back of the trailer and of the Chinese title once it is published.
+
+Titles before the apply, for that read-back (`partner-center-read.yml` run 52297752722, 2026-12-28, after PR #2696 merged): published 1152921505702858334 has en-us "Dino Book Reader", zh-hans "Dino: 儿童绘本与故事", no title on the other 13 listings; `trailers: none`; no pending submission line. The old English name is Slice 762.
+
+C3a: built (PR #2691). After creating the submission the script GETs it before the PUT and uses that as the baseline; differing values are printed, with `notesForCertification` and upload addresses shown as `[removed]`. *Changed while building:* added after review, a stop the request did not ask for: the first read's `listings`, `pricing` and `applicationPackages` must equal the last published submission's, else it refuses, dry run and apply alike. Built on this PC (the cloud dispatch did not start on 2026-12-28: the permission check refused creating the routine `run-wave-ReadTheStupidText-side-1`).
 
 C1: built on this PC (the cloud dispatch did not start on 2026-12-27: creating the cloud routine needed an approval). Review `D:/ReadTheStupidText-worktrees/reviews/s480c-c1-medium.md`: 0 important findings; 1 small, listed and not fixed (C1 ticked before its live read). The pull request also adds the one `# run-alone:` line to `.maestro/dino/ios-store-cancel-audio.yaml` (Slice 739 part D left it off and `queue.test.mjs` failed on `main`; the same line is in draft PR #2666).
 
@@ -129,6 +175,24 @@ C2 review: high `D:/ReadTheStupidText-worktrees/reviews/s480c-c2-high.md`: 1 imp
 - Skipped #4 (`reviews/s480c-c2-high.md`): "The 400-character cap can cut \"It was NOT deleted: check Partner Center\" off the error." - small, listed and not fixed.
 - Skipped #5 (`reviews/s480c-c2-high.md`): "After a cancel the three delete attempts run with no pause between them." - small, listed and not fixed.
 - Skipped #6 (`reviews/s480c-c2-high.md`): "A Dino release while the trailer is in certification can drop the trailer submission." - small, listed and not fixed.
+
+C3a review: high `D:/ReadTheStupidText-worktrees/reviews/s480c3a-high.md`: 2 important, fixed; 2 small, listed and not fixed:
+
+- Skipped #3 (`reviews/s480c3a-high.md`): "`scrub()` misses a signature inside a percent-encoded URL." - small, listed and not fixed.
+- Skipped #4 (`reviews/s480c3a-high.md`): "Two texts that differ only in invisible characters print alike, with no note." - small, listed and not fixed.
+
+C3a check pass over the fixes: medium `D:/ReadTheStupidText-worktrees/reviews/s480c3a-medium.md`: 0 important; 1 small, listed and not fixed (a failed read of the published submission drops the changed-field count from the error):
+
+- Skipped #1 (`reviews/s480c3a-medium.md`): "A failed published read drops the" - small, listed and not fixed.
+
+- review read: D:/ReadTheStupidText-worktrees/reviews/s480c3a-high.md findings 4/4 "Nothing compares the first read with the live published submission."
+- review read: D:/ReadTheStupidText-worktrees/reviews/s480c3a-medium.md findings 1/1 "The per-field lines are still printed and the commit is still refused."
+
+C3 echo change review: high `D:/ReadTheStupidText-worktrees/reviews/s480c-echoes-high.md`: 0 important; 1 small, listed and not fixed:
+
+- Skipped #1 (`reviews/s480c-echoes-high.md`): "The old-name title is accepted for every language" - small, listed and not fixed.
+
+- review read: D:/ReadTheStupidText-worktrees/reviews/s480c-echoes-high.md findings 1/1 "In the second dry run only zh-hans differed"
 
 ## Verification
 
@@ -270,7 +334,8 @@ third review: redesign of the recording lock's wait for busy `node` processes, r
 
 - [session] The new `Test-ForeignBusy` path in `tools/recording-lock.ps1` (reused-PID check by StartTime) has unit tests only (`tools/test-recording-lock.ps1`), no live recording run.
 - [session] Windows VM: Esc and Back leaving the reading and recording pages after item 2f (the second back arrow removed) have not been reported from a live run.
-- [session] Upload the new Dino trailer to the Microsoft Store through its API and read it back (C3). The owner asked for it 2026-12-26 and again 2026-12-27, so never ask for it again. The old unlisted video 5-XsKgwvaA4 stays up until the Play change is live.
+- [session] Part D and then C3 with the new Windows file. The old unlisted video 5-XsKgwvaA4 stays up until the Play change is live.
+- [session] The accepted draft differences (C3's script half) have unit tests only, no dry run since; that the Chinese title is published as sent with the trailer is known only from the read-back after the apply (C3).
 
 #### For the index pass
 

@@ -2,7 +2,7 @@
 // GET only: the one POST is the Azure AD token request (it changes nothing in the Store). Never create, delete or commit a submission.
 // Env: AZURE_AD_TENANT_ID, AZURE_AD_APPLICATION_CLIENT_ID, AZURE_AD_APPLICATION_SECRET, STORE_APP_ID (e.g. 9N9VHRLCZXN5); optional EXPECT_SUBMISSION_ID (printed as found / not found).
 // Run: node tools/dino/partner-center-read.mjs   (exit 1 on a failed read)
-// Slice 480 C1: also prints hasAdvancedListingPermission and the live submission's trailers. The run log is public: never print fileUploadUrl or any other signed URL.
+// Slice 480 C1: also prints hasAdvancedListingPermission and the live submission's trailers; C3: and its listing titles. The run log is public: never print fileUploadUrl or any other signed URL.
 // Docs: learn.microsoft.com/windows/uwp/monetize/get-app-data, get-an-app and manage-app-submissions.
 import { pathToFileURL } from "node:url";
 
@@ -79,7 +79,10 @@ export async function readSubmissions(fetchFn, token, appId) {
     if (!ref?.id) continue;
     const sub = await getJson(fetchFn, `${API_ROOT}applications/${appId}/submissions/${ref.id}`, token);
     const row = { kind, id: ref.id, status: sub.status ?? "unknown", errors: detailList(sub.statusDetails?.errors), warnings: detailList(sub.statusDetails?.warnings) };
-    if (kind === "lastPublished") row.trailers = Array.isArray(sub.trailers) ? sub.trailers : [];
+    if (kind === "lastPublished") {
+      row.trailers = Array.isArray(sub.trailers) ? sub.trailers : [];
+      row.listings = sub.listings;
+    }
     rows.push(row);
   }
   return { advancedListing: app.hasAdvancedListingPermission, rows };
@@ -113,6 +116,13 @@ function formatAsset(language, asset) {
   return [`      ${cleanText(language)}: title=${cleanText(asset?.title)}`, ...(thumbnails.length ? thumbnails : ["        thumbnail: none"])];
 }
 
+// The titles as published; a draft can read back another one (Slice 480 C3). "?" is a listing with no title of its own.
+export function formatTitles(listings) {
+  const entries = Object.entries(listings ?? {});
+  if (entries.length === 0) return ["  listing titles: none"];
+  return ["  listing titles:", ...entries.map(([language, listing]) => `    ${cleanText(language)}: ${cleanText(listing?.baseListing?.title)}`)];
+}
+
 export function formatRows(rows, expectId) {
   if (rows.length === 0) return ["no pending or published submission found"];
   const lines = [`note: apiCreated is ${API_ORIGIN_NOTE}`];
@@ -120,7 +130,7 @@ export function formatRows(rows, expectId) {
     lines.push(`${r.kind}: id=${cleanText(r.id)} status=${cleanText(r.status)}`);
     for (const e of r.errors) lines.push(`  error: ${e}`);
     for (const w of r.warnings) lines.push(`  warning: ${w}`);
-    if (r.kind === "lastPublished") lines.push(...formatTrailers(r.trailers));
+    if (r.kind === "lastPublished") lines.push(...formatTrailers(r.trailers), ...formatTitles(r.listings));
   }
   if (expectId) lines.push(rows.some((r) => r.id === expectId) ? `expected submission ${expectId}: found` : `expected submission ${expectId}: not listed by the API (INCONCLUSIVE: the API may not list a submission made in Partner Center; check Partner Center itself)`);
   return lines;

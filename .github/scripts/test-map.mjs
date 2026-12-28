@@ -791,17 +791,25 @@ async function readPairs(def, listFile, spawnOpts, slashed) {
   return slashed.every((t) => by.has(t)) ? by : null;
 }
 
-async function keepStage(def, files, listFile, spawnOpts, slashed, { root, perTest, blobs, os = null, force = false } = {}) {
+// Slice 614: the system this run is on, as a half is named; TEST_MAP_PLATFORM is a seam for tests (`linux`, `windows`).
+export const platformOf = (env = process.env, platform = process.platform) => env.TEST_MAP_PLATFORM || (platform === 'win32' ? 'windows' : platform);
+
+// A recorded pass counts when it was taken by the same half; a whole run (os null) also counts the half passes of its own system
+// (a Windows-half pass on Windows, a Linux-half pass on Linux), never those of the other one.
+const passCounts = (p, os, platform) => p.os === os || (os === null && HALF_OSES.includes(p.os) && p.os === platform);
+
+async function keepStage(def, files, listFile, spawnOpts, slashed, { root, perTest, blobs, os = null, force = false, platform = platformOf() } = {}) {
   if (!def.pairs || files.some((f) => PICK_DECIDERS.includes(f))) return noKeep;
   const by = await readPairs(def, listFile, spawnOpts, slashed);
   if (!by) return noKeep;
   const have = blobs ?? workingBlobs(root);
   const passFor = (t) => ({ os, by: Object.fromEntries([...new Set(by.get(t))].sort().map((f) => [f, blobOf(have, f)])), own: blobOf(have, t) });
-  const same = (t) => { const p = perTest?.[t]; const now = passFor(t); return !!p && p.os === now.os && p.own === now.own && JSON.stringify(p.by) === JSON.stringify(now.by); };
+  const same = (t) => { const p = perTest?.[t]; const now = passFor(t); return !!p && passCounts(p, now.os, platform) && p.own === now.own && JSON.stringify(p.by) === JSON.stringify(now.by); };
   const kept = new Set(force || !perTest ? [] : slashed.filter(same));
   const at = [...kept].map((t) => perTest[t].at).sort()[0];
   const next = (ran, passed) => {
-    const carried = Object.entries(perTest ?? {}).filter(([t]) => kept.has(t) || (slashed.includes(t) && !ran.includes(t)));
+    // Every earlier pass stays, the other half's too (each is checked by its blobs when used), except a test run again now.
+    const carried = Object.entries(perTest ?? {}).filter(([t]) => kept.has(t) || !ran.includes(t));
     return { ...Object.fromEntries(carried), ...Object.fromEntries(passed.map((t) => [t, { ...passFor(t), at: new Date().toISOString() }])) };
   };
   return { kept, since: at ? `at ${at}` : '', next };
@@ -2317,7 +2325,7 @@ async function runOneGroup(opts, list, start, run, latestRecord, tmpDir, io, ord
     reads = await readsHash(opts.root, list.groups[name]); // before the tests, so a file changed while they run is not in the pass
     // A failure over other read files is not on this code: neither its passed test files nor its time-outs count.
     onSameCode = !list.groups[name].reads || (reads && prior?.reads === reads) ? prior : null;
-    const known = { passedBefore: opts.force ? [] : onSameCode?.passedTests, inThisRun: passedInRun(run, now.tree), log: (line) => io.out(`${name}: ${line}`), limitMs: asShort ? shortLimitMs() : 0, keep: { perTest: record.groups[name]?.perTest, blobs: now.blobs, os: half, force: opts.force } };
+    const known = { passedBefore: opts.force ? [] : onSameCode?.passedTests, inThisRun: passedInRun(run, now.tree), log: (line) => io.out(`${name}: ${line}`), limitMs: asShort ? shortLimitMs() : 0, keep: { perTest: record.groups[name]?.perTest, blobs: now.blobs, os: half, force: opts.force, platform: platformOf(io.env ?? process.env) } };
     r = await runCommand(opts.root, halfDef(list.groups[name], half), testable(list, files), tmpDir, env, known);
   } finally {
     lock?.release();
@@ -2463,12 +2471,31 @@ export function cloudBody(head, groups) {
 // Only these authors' comments count: anyone else who can comment on the pull request could forge a pass.
 const CLOUD_AUTHORS = ['OWNER', 'MEMBER', 'COLLABORATOR'];
 
-// The newest comment of the commit's pull requests, by an allowed author, whose first line is the marker (a footer GitHub adds is after the block).
-function newestCloudComment(call, head) {
-  const marker = `${CLOUD_MARKER} ${head}`;
-  const prs = ghItems(call, `commits/${head}/pulls`, '.[] | {number, state}');
-  const comments = prs.flatMap((pr) => ghItems(call, `issues/${pr.number}/comments?per_page=100`, '.[] | {id, body, html_url, author_association}'));
-  return comments.filter((c) => CLOUD_AUTHORS.includes(c.author_association)).filter((c) => String(c.body ?? '').split(/\r?\n/)[0].trim() === marker).sort((a, b) => a.id - b.id).pop();
+// Slice 614: the commits of `<base>..<head>`, newest first (a pass may come from any of them); only the head with no base.
+const branchCommits = (root, base, head) => (base ? git(root, 'rev-list', `${base}..${head}`) : [head]);
+
+// The pull requests of the head. The head may be a commit GitHub does not know yet (the run often starts before the push), so
+// its answer may fail or be empty: then the newest commit of the branch that is the head of an open pull request is used,
+// found with one list call whatever the number of commits. An unreadable answer ends the search (no pass).
+function cloudPulls(call, head, commits) {
+  try {
+    const prs = ghItems(call, `commits/${head}/pulls`, '.[] | {number, state}');
+    if (prs.length || commits.length < 2) return prs;
+  } catch (e) {
+    if (e instanceof SyntaxError || commits.length < 2) throw e;
+  }
+  const open = ghItems(call, 'pulls?state=open&per_page=100', '.[] | {number, sha: .head.sha}');
+  const newest = commits.find((c) => open.some((p) => p.sha === c));
+  return open.filter((p) => p.sha === newest);
+}
+
+// The comments of the head's pull requests by an allowed author whose first line is the marker with a commit, on the branch or
+// no longer on it, newest first. The comment id is the age (ids only grow); the order of the list says nothing.
+function cloudComments(call, head, commits) {
+  const prs = cloudPulls(call, head, commits);
+  const all = prs.flatMap((pr) => ghItems(call, `issues/${pr.number}/comments?per_page=100`, '.[] | {id, body, html_url, author_association}'));
+  const named = (c) => /^CLOUD CHECKS ([0-9a-f]{40})$/.exec(String(c.body ?? '').split(/\r?\n/)[0].trim())?.[1];
+  return all.filter((c) => CLOUD_AUTHORS.includes(c.author_association) && named(c)).map((c) => ({ ...c, sha: named(c) })).sort((a, b) => b.id - a.id);
 }
 
 function cloudBlock(comment, head) {
@@ -2477,24 +2504,64 @@ function cloudBlock(comment, head) {
   return data.groups;
 }
 
-// group name -> its Linux pass in the comment (with `url`); only a group with halves, only a pass whose hash is the head's.
+// Slice 614: the newest comment that has the group decides it, from any commit of `<base>..<head>`. A comment on such a commit
+// that can't be read ends the search: no group still open gets a pass from an older one. A comment naming a commit no longer
+// on the branch (amended or rebased away) never gives a pass; the hashes it failed, newer than the deciding comment, are kept
+// in `failed` (group name -> set of hashes), for they still veto.
+function newestEntries(comments, wanted, commits) {
+  const found = new Map();
+  const failed = new Map();
+  for (const c of comments) {
+    const onBranch = commits.includes(c.sha);
+    let groups;
+    try { groups = cloudBlock(c, c.sha); } catch { if (onBranch) break; continue; }
+    for (const n of wanted.filter((w) => !found.has(w) && groups[w])) {
+      if (onBranch) found.set(n, { ...groups[n], url: c.html_url, sha: c.sha });
+      else if (groups[n].exit !== 0) failed.set(n, new Set([...(failed.get(n) ?? []), groups[n].hash]));
+    }
+  }
+  return { found, failed };
+}
+
+// How a Linux pass of an earlier commit still counts at the head: the group's hash is the head's (`same`), or a merge of the base
+// branch between them did not ask for it again (the walk of *A merge of main keeps passes*).
+function passHow(list, root, base, head, n, e, hash) {
+  if (e.os !== 'linux' || e.exit !== 0) return null;
+  if (e.hash === hash) return e.sha === head ? 'head' : 'same';
+  if (!base) return null;
+  const record = { groups: { [n]: { exit: 0, hash: e.hash, files: e.files } } };
+  return mergeCover(list, root, { base, head, record, groups: [{ group: n }] }).kept.has(n) ? 'merge' : null;
+}
+
+// group name -> its Linux pass (with `url`, `sha` of the commit it came from and `how`); only a group with halves.
 // Nothing GitHub can't answer, or a comment that can't be read, is a cloud pass: the PC runs the group whole.
-export function cloudPasses(list, names, head, root, gh = runGh) {
+// Nothing GitHub can't answer, or a comment that can't be read, is a cloud pass: the PC runs the group whole.
+export function cloudPasses(list, names, head, root, gh = runGh, base = null) {
   const wanted = names.filter((n) => hasHalves(list.groups?.[n]));
   if (!wanted.length) return new Map();
   try {
-    const comment = newestCloudComment(budgetedGh(root, gh), head);
-    if (!comment) return new Map();
-    const groups = cloudBlock(comment, head);
+    const commits = branchCommits(root, base, head);
+    const { found: entries, failed } = newestEntries(cloudComments(budgetedGh(root, gh), head, commits), wanted, commits);
     const hashes = hashesFor(list, wanted.map((group) => ({ group })), commitBlobs(root, head));
-    const passed = (n) => groups[n]?.os === 'linux' && groups[n].exit === 0 && groups[n].hash === hashes.get(n);
-    return new Map(wanted.filter(passed).map((n) => [n, { ...groups[n], url: comment.html_url }]));
+    const vetoed = (n) => [entries.get(n).hash, hashes.get(n)].some((hash) => failed.get(n)?.has(hash));
+    const how = (n) => (entries.has(n) && !vetoed(n) ? passHow(list, root, base, head, n, entries.get(n), hashes.get(n)) : null);
+    return new Map(wanted.filter(how).map((n) => [n, { ...entries.get(n), how: how(n) }]));
   } catch {
     return new Map();
   }
 }
 
-const cloudLine = (name, url, rest) => `${name}: Linux tests passed in the cloud (${url}), ${rest}`;
+// A pass of the head's own commit, or one kept across a merge of main (judged by the walk), needs the group's changed files
+// within the comment's. One of an earlier commit with the same hash needs the very same changed files of the group: `pass.files`
+// is every changed file of that commit's diff, so the group's are picked from it by its lines, as `files` was.
+export function passCoversFiles(pass, files, list, name) {
+  if (pass.how !== 'same') return filesCover(pass, files);
+  if (!Array.isArray(pass.files)) return false;
+  const passed = pick(list, pass.files).groups.find((g) => g.group === name)?.files ?? [];
+  return passed.length === files.length && files.every((f) => passed.includes(f));
+}
+
+const cloudLine = (name, pass, rest) => `${name}: Linux tests passed in the cloud (${pass.url}), ${rest} (cloud pass from commit ${short(pass.sha)})`;
 
 // The groups of this run whose Linux half the cloud passed for this very commit, so only the Windows half runs here.
 function cloudHalves(opts, list, groups, hashes, record, io) {
@@ -2504,9 +2571,9 @@ function cloudHalves(opts, list, groups, hashes, record, io) {
   const same = open.filter((g) => committed.get(g.group) === hashes.get(g.group));
   if (!same.length) return new Map();
   io.out(`${ASKING_GITHUB} for the cloud's test passes...`);
-  const passes = cloudPasses(list, same.map((g) => g.group), headSha(opts.root), opts.root, io.gh ?? runGh);
-  const taken = same.filter((g) => passes.has(g.group) && filesCover(passes.get(g.group), g.files));
-  for (const g of taken) io.out(cloudLine(g.group, passes.get(g.group).url, 'only the Windows tests run here'));
+  const passes = cloudPasses(list, same.map((g) => g.group), headSha(opts.root), opts.root, io.gh ?? runGh, opts.base);
+  const taken = same.filter((g) => passes.has(g.group) && passCoversFiles(passes.get(g.group), g.files, list, g.group));
+  for (const g of taken) io.out(cloudLine(g.group, passes.get(g.group), 'only the Windows tests run here'));
   return new Map(taken.map((g) => [g.group, 'windows']));
 }
 
@@ -2523,9 +2590,9 @@ function halvesCovered(opts, list, c, io) {
   const windows = open.filter((g) => halfCovered(c.record, g.group, c.hashes.get(g.group), g.files, 'windows'));
   if (!windows.length) return new Map();
   io.out(`${ASKING_GITHUB} for the cloud's test passes of ${c.head}...`);
-  const passes = cloudPasses(list, windows.map((g) => g.group), c.head, opts.root, io.gh ?? runGh);
-  const both = windows.filter((g) => passes.has(g.group) && filesCover(passes.get(g.group), g.files));
-  return new Map(both.map((g) => [g.group, cloudLine(g.group, passes.get(g.group).url, 'Windows tests on this PC')]));
+  const passes = cloudPasses(list, windows.map((g) => g.group), c.head, opts.root, io.gh ?? runGh, opts.base);
+  const both = windows.filter((g) => passes.has(g.group) && passCoversFiles(passes.get(g.group), g.files, list, g.group));
+  return new Map(both.map((g) => [g.group, cloudLine(g.group, passes.get(g.group), 'Windows tests on this PC')]));
 }
 
 // Prints the comment the cloud session posts: its Linux passes from the record, for a clean tree at the commit named.

@@ -10,8 +10,10 @@
 # 4. Leaves store-<nn>-<name>.png (the shots) and footage-<clip>-<nnnn>.png (10 frames per second, the same 1920 x 1080 area) in the results folder; the runner's -CopyOut copies the shots and
 #    encodes each clip's frames to <clip>.mp4 on the host one clip at a time (ffmpeg), deleting the frames.
 # Shots: 01 book page, 02 reading with the highlighted line, 03 the recording screen, 04 the same page in English, Spanish and Japanese (store-04-lang-en|es|ja.png; the story-language hook through its
-# request file), 05 the 12-book shelf, 06 the Store tab of the grown-ups' corner, where each book shows its "Ages x-y" (through the real gate). Clips: shelf, page, voices, record, languages.
-param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
+# request file), 05 the 12-book shelf, 06 the Store tab of the grown-ups' corner, where each book shows its "Ages x-y" (through the real gate), 07 and 08 Pip's and the Wolf's own lines lit while they are read
+# (Slice 480 D1; lit-store-07... and lit-store-08... beside them are the lit words alone, as they were read back). Clips: shelf, page, voices, record, languages.
+# $Only = 'character-shots' (Invoke-DesktopTest.ps1 -CharacterShotsOnly) takes shots 07 and 08 and nothing else.
+param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName, [Parameter(Position = 1)] [ValidateSet('', 'character-shots')] [string] $Only = '')
 . "$PSScriptRoot\_lib.ps1"
 
 $TargetWidth = 1920
@@ -41,6 +43,16 @@ $PlayName = 'Play'   # and while it is not (Reading_Play); while a sentence load
 $SoundNoteIds = 'ReadingAudioStatus', 'ReadingSoundNote'   # SoundStatusPill and PackRepairCard: any words about missing sound on the reading page
 $LastSentenceOfPage1 = 2   # The Three Little Pigs in English, counted from 0: page 1 holds sentences 0 to 2, and 2 takes 5.8 s to read
 $FirstSentenceOfPage2 = 3   # 2.4 s; sentence 4, on the same page, takes 3.3 s (the voices clip presses Right to get there)
+# Slice 480 D1: the lines two characters say themselves, in English (sentences counted from 0; the lit words are the whole sentence, "said Pip." included). Pop says Pip's words too, on the next page.
+$CharacterLines = @(
+    @{ Name = 'store-07-voice-pip.png'; Sentence = 5; Words = '"Yay! Now I can play all day!" said Pip.' }
+    @{ Name = 'store-08-voice-wolf.png'; Sentence = 17; Words = '"Little pig, little pig, let me come in!" said Wolf.' }
+)
+$CharacterShotTries = 3
+$LitColor = 0xFF, 0xE2, 0x7A   # SentenceFill in the app's App.xaml, the fill behind the sentence being read
+$LitTolerance = 12   # per colour channel
+$LitStep = 4   # the grid the lit words are looked for on, in pixels
+$WordsArea = 640, 96, 1256, 712   # the words' card on the reading page (x, y, width, height)
 $script:HeldKeys = @()   # the virtual keys a clip has pressed and not released yet (Send-KeyDown, Send-KeyUp)
 $HookOk = 'HOOK full-shelf ok'
 $HookFailed = 'HOOK full-shelf failed'
@@ -456,10 +468,11 @@ function Suspend-Reading {
 }
 
 function Set-ReadingMark {
-    # Pauses the book and moves its mark to $Sentence (from 0) with the arrow keys: a paused book only moves the mark, one sentence a press, and stops at the first one, so 12 Lefts from the first pages always end there.
-    param([int] $Sentence)
+    # Pauses the book and moves its mark to $Sentence (from 0) with the arrow keys: a paused book only moves the mark, one sentence a press, and stops at the first one, so 12 Lefts from the first pages always end there
+    # ($Back is more for a book that is further on).
+    param([int] $Sentence, [int] $Back = 12)
     Suspend-Reading
-    foreach ($key in (@(0x25) * 12) + (@(0x27) * $Sentence)) { [NativeKeys]::Chord($key); Start-Sleep -Milliseconds 50 }   # fixed-wait: two presses stay two
+    foreach ($key in (@(0x25) * $Back) +(@(0x27) * $Sentence)) { [NativeKeys]::Chord($key); Start-Sleep -Milliseconds 50 }   # fixed-wait: two presses stay two
 }
 
 function Test-BeingRead {
@@ -483,6 +496,95 @@ function Save-ReadingShot {
     $note = Save-Shot $Name
     Test-BeingRead $Name
     return $note
+}
+
+function Get-LitStrips {
+    # Slice 480 D1: where the picture shows the lit fill in the words' card: one strip (X, Y, Width, Height) per $LitStep rows, from its first to its last lit point, so the unlit words beside it are left out.
+    param($Bitmap)
+    for ($y = $WordsArea[1]; $y -lt $WordsArea[1] + $WordsArea[3]; $y += $LitStep) {
+        $lit = @(for ($x = $WordsArea[0]; $x -lt $WordsArea[0] + $WordsArea[2]; $x += $LitStep) {
+            $p = $Bitmap.GetPixel($x, $y)
+            if ([math]::Abs($p.R - $LitColor[0]) -le $LitTolerance -and [math]::Abs($p.G - $LitColor[1]) -le $LitTolerance -and [math]::Abs($p.B - $LitColor[2]) -le $LitTolerance) { $x }
+        })
+        if ($lit.Count -ge 5) { [pscustomobject]@{ X = $lit[0]; Y = $y; Width = $lit[-1] - $lit[0] + $LitStep; Height = $LitStep } }
+    }
+}
+
+function Save-LitWords {
+    # Slice 480 D1: a copy of the shot with everything but the lit words painted white. Returns whether any were lit.
+    param([string] $ShotPath, [string] $Path)
+    Add-Type -AssemblyName System.Drawing
+    $shot = New-Object System.Drawing.Bitmap $ShotPath
+    $lit = New-Object System.Drawing.Bitmap $shot.Width, $shot.Height
+    $pen = [System.Drawing.Graphics]::FromImage($lit)
+    try {
+        $pen.Clear([System.Drawing.Color]::White)
+        $strips = @(Get-LitStrips $shot)
+        foreach ($s in $strips) {
+            $box = New-Object System.Drawing.Rectangle $s.X, $s.Y, $s.Width, $s.Height
+            $pen.DrawImage($shot, $box, $box, [System.Drawing.GraphicsUnit]::Pixel)
+        }
+        $lit.Save($Path, [System.Drawing.Imaging.ImageFormat]::Png)
+        return $strips.Count -gt 0
+    } finally { $pen.Dispose(); $lit.Dispose(); $shot.Dispose() }
+}
+
+function Read-PictureWords {
+    # Slice 480 D1: the English words in a picture, by Windows' own text recognition (as tools/dino/ocr-starter-pages.ps1; Windows PowerShell only, which is what the guest runs a check in). Throws when it has no English.
+    param([string] $Path)
+    Add-Type -AssemblyName System.Runtime.WindowsRuntime
+    $null = [Windows.Storage.StorageFile, Windows.Storage, ContentType = WindowsRuntime]
+    $null = [Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType = WindowsRuntime]
+    $null = [Windows.Graphics.Imaging.BitmapDecoder, Windows.Foundation, ContentType = WindowsRuntime]
+    $null = [Windows.Globalization.Language, Windows.Globalization, ContentType = WindowsRuntime]
+    $asTask = @([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]
+    $wait = { param($Operation, [Type] $Type) $task = $asTask.MakeGenericMethod($Type).Invoke($null, @($Operation)); $null = $task.Wait(20000); return $task.Result }
+    $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage([Windows.Globalization.Language]::new('en-US'))
+    if (-not $engine) { throw 'Windows has no English text recognition here' }
+    $file = & $wait ([Windows.Storage.StorageFile]::GetFileFromPathAsync($Path)) ([Windows.Storage.StorageFile])
+    $stream = & $wait ($file.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
+    try {
+        $decoder = & $wait ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
+        $picture = & $wait ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
+        return (& $wait ($engine.RecognizeAsync($picture)) ([Windows.Media.Ocr.OcrResult])).Text
+    } finally { $stream.Dispose() }
+}
+
+function ConvertTo-PlainLetters {
+    # Pure: only the letters, small, with l, 1 and | read as i (text recognition mixes those up).
+    param([string] $Text)
+    return $Text.ToLowerInvariant() -replace '[l1|]', 'i' -replace '[^a-z]', ''
+}
+
+function Test-LitSentence {
+    # Slice 480 D1: records a fault, naming the shot, unless the lit words in it are exactly $Words, so a neighbour's line never passes for it. Returns the words read.
+    param([string] $Name, [string] $Words)
+    $litPath = Join-Path $ResultsDir "lit-$Name"
+    if (-not (Save-LitWords (Join-Path $ResultsDir $Name) $litPath)) { Add-PictureFault "FAIL $Name has no lit words"; return '' }
+    try { $read = Read-PictureWords $litPath } catch { Add-PictureFault "FAIL the lit words of $Name could not be read: $($_.Exception.Message)"; return '' }
+    if ((ConvertTo-PlainLetters $read) -cne (ConvertTo-PlainLetters $Words)) { Add-PictureFault "FAIL $Name lights '$read', not '$Words'" }
+    return $read
+}
+
+function Save-CharacterShot {
+    # Slice 480 D1: a shot while $Line's sentence is read. The mark is set and the focus ring cleared while the book is paused and the words are read back after it is paused again: a play left alone shows the no-sound
+    # chip after about 2.5 s (item 2h). A try with a fault is taken again; only the last try's faults count.
+    param([hashtable] $Line)
+    $faultsBefore = $script:PictureFaults
+    for ($try = 1; $try -le $CharacterShotTries; $try++) {
+        $script:PictureFaults = $faultsBefore
+        Set-ReadingMark $Line.Sentence -Back 24
+        $null = Clear-FocusVisual
+        Start-Sleep -Milliseconds 700   # fixed-wait: the page has drawn
+        $null = Set-ReadingState 'reading'   # when it never does, Test-BeingRead says so
+        Start-Sleep -Milliseconds 300   # fixed-wait: the button and the line are drawn
+        $size = Save-ClientScreenshot -Window (Get-DinoWindow) -Path (Join-Path $ResultsDir $Line.Name) -Width $TargetWidth -Height $TargetHeight
+        Test-BeingRead $Line.Name
+        Suspend-Reading
+        $read = Test-LitSentence $Line.Name $Line.Words
+        if ($script:PictureFaults.Count -eq $faultsBefore.Count) { break }
+    }
+    return "$($Line.Name) $size lights '$read' (try $([math]::Min($try, $CharacterShotTries)))"
 }
 
 function Open-FirstBook {
@@ -622,6 +724,13 @@ Invoke-Check -ResultFile $ResultFile -Body {
     $notes += Install-ShelfAudio $pkg   # after the pigs are on the shelf, before their book opens
     $notes += 'window ' + (Set-StoreWindow $pkg)
     Wait-Until { Find-UiaVisibleById (Get-DinoWindow) 'GalleryTitle' } 20 'the shelf is not showing' | Out-Null
+    if ($Only -eq 'character-shots') {
+        Open-FirstBook $pkg
+        $null = Set-ReadingState 'reading' 10   # the book starts reading by itself; the shots pause it only after that
+        $notes += @($CharacterLines | ForEach-Object { Save-CharacterShot $_ })
+        if ($script:PictureFaults.Count) { throw ((@($script:PictureFaults) + "all shots: $($notes -join '; ')") -join ' | ') }
+        return $notes -join '; '
+    }
     $notes += Save-Clip 'shelf' 3 (New-KeyPresses 0x27 0.5, 1.2, 1.9, 2.5)   # Right arrows along the shelf
     $notes += Save-Shot 'store-05-shelf.png'
     Open-FirstBook $pkg
@@ -632,6 +741,7 @@ Invoke-Check -ResultFile $ResultFile -Body {
     # The voices clip starts on page 2's first sentence and Right at 1.0 s moves the lit words to the next one, on the same page. The VM has no sound device, so a play left alone fails after about 2.5 s and the
     # no-sound chip shows; the press starts a new play before that. The wait is while the book is paused, so the page has drawn.
     $notes += Save-Clip 'voices' 3 (New-KeyPresses 0x27 1.0) -Before { Set-ReadingMark $FirstSentenceOfPage2; Start-Sleep -Milliseconds 700; $null = Set-ReadingState 'reading'; Test-BeingRead 'the voices clip' } -After { Test-BeingRead 'the voices clip'; Suspend-Reading }
+    $notes += @($CharacterLines | ForEach-Object { Save-CharacterShot $_ })
     $notes += Save-LanguageShots $pkg   # the book is paused here; leaves the reading page first
     Unlock-Shelf
     $notes += Save-RecordShot

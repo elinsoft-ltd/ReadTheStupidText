@@ -38,6 +38,32 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part Q) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
+- [session] Windows VM: Ctrl+Tab and Ctrl+1 to 4 pressed at the wrong tour step are ignored (`TabKeyAllowed`; unit-tested in Core only, no check presses them at the wrong step).
+- [session] Windows VM: a lock press at T5 with no layer up, and with a busy action running, leaves the tour at T5 and the shelf still locks (`LockEndsTour`; unit-tested in Core only, no flow does it).
+- [phone] The chip's "0:30" at a large system text size is not clipped (`FontAutoScalingEnabled = false`; no large-text check has run).
+
+### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part B) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
+- [session] Real mutexes between processes for `Lock-Emulator`, `Save-CleanSnapshotUnderLease` and `Enter-QuietMachine`.
+- [session] A real `pc-lock.mjs` (only the fake script ran): the same-session `tools: ` hold, the ancestor test of `Request-PcLock` (`Get-CimInstance` on Windows), the pending state.
+- [phone] Which evidence `Test-ApplyFinished` accepted on the real palette page: the step passed on the S21, but the check does not log which one.
+- [phone] The time of each quick drawer round: it is not logged.
+
+### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part O) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
+- [session] A real Mac run: the 2-minute limit on checkout and `setup-dotnet` in `dinoreader-ios.yml`, `dinoreader-ios-sim.yml` and `store-screenshots.yml` is a guess; read the slowest step times of real runs before keeping it.
+- [session] A real rerun of one job after an outside cause (attempt 2 listing only that job) and a real Duo run with a failed upload: the step fails without a second flow try.
+- [session] A real run where shot 1 fails twice on an iPhone or iPad device: the rest of that device stops with the one error line.
+
+### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part N) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
+- [session] A real Mac run of `ios-sim-install-maestro.sh` with the first source failing: the `maestro.zip` checksum line matches the pattern, download and unzip fit the 150 s limit, then `maestro --version` prints once.
+- [session] `queue.mjs run` against real GitHub: a `run` killed during `git worktree add` (locked worktree removed), and a deleted run (the real 404 text of `gh run view`).
+- [session] A real second release run of one published version: the guard line "left out on purpose" is printed and the store, Play and TestFlight jobs are skipped.
+
+### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part G) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
+- [phone] Untick then tick a language while an opened book's own-language download runs: one card for the whole shelf, with no gap. No scripted check exists.
+- [phone] A book opened while a long run is on: its pack comes after the pack in flight. No scripted check exists.
+- [phone] Whether any platform raises only `Resumed` on return (`CrashReporter.cs`) is not shown.
+
 ### Slice 698: Dino: the shop shows book titles, texts and previews in the story language (part C) ([slice](slices/698-dino-shop-story-language.md))
 - [session] Part C on the iOS simulator at 867 x 613.
 - [phone] Part C on a real hinge device.
@@ -143,7 +169,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [cloud] iOS: the package holds `animal-pig.m4a`; pull requests build no iOS package, so list the next iOS build's contents.
 
 ### Slice 480: Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
-- [session] Upload the new Dino trailer to the Microsoft Store through its API and read it back (no sign-in; Microsoft's submission API carries trailers, checked 2026-12-27). Owner, 2026-12-26: "yes, push the new Dino trailer to Play and Microsoft", asked for again 2026-12-27, so never ask for it again. Play: the video is saved for en-GB, not sent for review, in https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing ; the owner sends it for review when the closed-testing review of 1.150.3 is done. Play Console showed an "AI asset declaration" (label assets as AI or not) on the listing's review step; left unanswered, saving worked without it. The old unlisted video 5-XsKgwvaA4 stays up until the Play change is live.
+- [session] Slice 480 part D: two new trailers with sound (Windows for Microsoft, Android for Play); the owner watches both, then one yes per store. The render of 2026-12-26 is silent and shows only Windows screens (owner, 2026-12-28), so it is not sent: the Play change saved for en-GB (video j7EsKF6VTSU) stays unsent until it holds the Android video. Play Console showed an "AI asset declaration" on the listing's review step; left unanswered. The old unlisted video 5-XsKgwvaA4 stays up until the Play change is live.
 - [session] The new `Test-ForeignBusy` path in `tools/recording-lock.ps1` (reused-PID check by StartTime) has unit tests only (`tools/test-recording-lock.ps1`), no live recording run.
 - [session] Windows VM: Esc and Back leaving the reading and recording pages after item 2f (the second back arrow removed) have not been reported from a live run.
 
@@ -164,9 +190,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 704: Dino: the small review findings left open since Slice 664 (part C) ([slice](slices/704-dino-small-review-findings.md))
 - [cloud] The iOS marker step failing on a forbidden line: tried on made-up logs only; a red run on a real forbidden line has not been seen.
 - [cloud] The helper's tap-at-once path on All books (`helpers/open-store-book.yaml`).
-
-### Slice 701: Dino: onboarding redesign (part F) ([slice](slices/701-dino-onboarding-redesign.md))
-- [session] Windows VM: the old-app user's tour at the first unlock, never run: `tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Package <Release test MSIX> -Check dino-old-user-tour`.
 
 ### Slice 744: Dino: "Not now" on an iPhone sends nothing to Google ([slice](slices/744-dino-iphone-not-now-sends-nothing-to-google.md))
 - [session] That "Not now" makes no request to firebaseinstallations.googleapis.com on the wire: needs a signed build or a real iPhone.
@@ -363,7 +386,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] On a Store install, sign-out, shutdown and an in-app Store update give no false unclean exit.
 - [session] The registration of `WindowsSystemLog` in `MobileSharedServices.Windows.cs` has no unit test; it was only compiled and started on the VM.
 - [phone] iOS: compiled only; the `pack-no-ask` behaviour on an iPhone or simulator is untried.
-- [phone] Saving the story languages during an opened book's own-language download on a device: only `OpenedBookAudio.DroppedBy` has a unit test, the wiring in `ShelfAudioPacks` has none.
+- [phone] Saving the story languages during an opened book's own-language download on a device: the download must go on (Slice 750 part G). `OpenedBookAudio.LeftFamily` and `ActionFor` have unit tests, the wiring in `ShelfAudioPacks` has none, and no scripted check exists.
 - [phone] A book behind because a normal update is staged or its text fetch failed: the device run made it behind through a refused `skipped_schema` update only.
 - [session] `src/Dino/DinoReader.App/Testing/TestStore.cs` `FixtureListing` lists the fixture pack without a reader schema (only the `store-pack-schema` and `list-audio-pack` hooks set one), so other Debug flows that expect a test-store pack are probably broken since reader schema 2. Not checked.
 - [cloud] Part C: the wait on an iOS simulator or iPhone.

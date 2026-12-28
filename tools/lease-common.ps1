@@ -122,9 +122,11 @@ function Test-LeaseBlocks($Held, [string]$Owner, [string]$Kind) {
 
 # $true and the lease is written (or renewed by the same owner); $false when another owner holds it. Read, decision and write are one guarded step,
 # and an expired lease is replaced under the same guard. A free device is asked of the PC lock first, before that guard (Slice 713); renewing a held lease is not.
-function Request-Lease([string]$Key, [string]$Owner, [int]$Minutes, [int64]$Now = 0, [string]$Kind = 'phone') {
+# A caller with a time limit passes $Deadline: when it passes while the PC lock is held, nothing is taken and $false comes back with $script:PcLockLastHold set (Slice 750 part B).
+function Request-Lease([string]$Key, [string]$Owner, [int]$Minutes, [int64]$Now = 0, [string]$Kind = 'phone', [datetime]$Deadline = [datetime]::MinValue) {
     if ($Minutes -lt 1 -or $Minutes -gt $script:MaxLeaseMinutes) { throw "Lease minutes must be 1 to $($script:MaxLeaseMinutes) (got $Minutes)." }
-    if (-not (Read-Lease $Key $Now $Kind)) { Wait-PcLockFree "the $Kind lease for $Key" }
+    $script:PcLockLastHold = $null
+    if (-not (Read-Lease $Key $Now $Kind) -and -not (Wait-PcLockFreeUntil "the $Kind lease for $Key" $Deadline)) { return $false }
     $taken = Invoke-WithLeaseLock $Key {
         $held = Read-Lease $Key $Now $Kind
         if (Test-LeaseBlocks $held $Owner $Kind) { return $false }
@@ -192,7 +194,8 @@ function Wait-ForLease([string]$Key, [string]$Owner, [int]$Minutes, [double]$Wai
     $deadline = (Get-Date).AddMinutes($WaitMinutes)
     $nextNotice = Get-Date
     while ($true) {
-        if (Request-Lease $Key $Owner $Minutes 0 $Kind) { return $null }
+        if (Request-Lease $Key $Owner $Minutes 0 $Kind $deadline) { return $null }
+        if ($script:PcLockLastHold) { return $script:PcLockLastHold }   # the deadline passed while the PC lock was held: the wait is over, the device is not taken
         $held = Read-Lease $Key 0 $Kind
         if (-not $held) { if ((Get-Date) -ge $deadline) { return '(lease unreadable)' }; Start-Sleep -Milliseconds 200; continue }  # released between the request and the read: try again shortly
         $holder = Format-LeaseHolder $held 0 $Kind

@@ -114,7 +114,7 @@ const READERS = {
     },
     'tools/rtst-maintenance.ps1': {
         'emulator-nobuild': 'tools/emulator/install-debug.ps1:21',
-        'emulator-rest': 'tools/emulator/store-captions.ps1:27',
+        'emulator-rest': 'tools/emulator/store-captions.ps1:28',
         phone: 'tools/phone/test-phone-leftovers.ps1:479',
         phonerun: 'tools/phone/run-checks.ps1:64',
         scan: SCAN,
@@ -139,8 +139,8 @@ const READERS = {
         'emulator-rest': 'tools/emulator/test-jdk-pick.ps1:96',
         scan: SCAN,
     },
-    'tools/phone/fixtures/*.txt': { phone: 'tools/phone/test-timing.ps1:14', phonerun: 'tools/phone/test-run-checks.ps1:303' },
-    'src/Dino/DinoReader.App/Resources/Raw/testbooks/*.dino': { phonerun: 'tools/phone/test-run-checks.ps1:688' },
+    'tools/phone/fixtures/*.txt': { phone: 'tools/phone/test-timing.ps1:14', phonerun: 'tools/phone/test-run-checks.ps1:304' },
+    'src/Dino/DinoReader.App/Resources/Raw/testbooks/*.dino': { phonerun: 'tools/phone/test-run-checks.ps1:691' },
     'tools/rtst/**': { scan: SCAN },
     'tools/crashes/*.ps1': { scan: SCAN },
     'tools/crashes/stub-server.mjs': { 'emulator-rest': 'tools/emulator/test-need-stubs.ps1:42' },
@@ -178,10 +178,11 @@ const READERS = {
         root: 'tools/recording-lock.ps1:6',
         scan: SCAN,
     },
+    'tools/emulator/start-warm.ps1': { root: 'tools/test-pc-lock-check.ps1:160', scan: SCAN },   // Slice 750 part B: the self-test parses it and runs two of its functions and its last two statements
     'tools/emulator/speed.ps1': everyGroup(RUNNER),
     'tools/emulator/dialog-guard.ps1': everyGroup('tools/emulator/speed.ps1:3'),
     'tools/emulator/run-flows.ps1': {
-        'emulator-nobuild': 'tools/emulator/test-no-build.ps1:48',
+        'emulator-nobuild': 'tools/emulator/test-no-build.ps1:46',
         'emulator-rest': 'tools/emulator/test-activity.ps1:113',
         phonerun: 'tools/phone/test-run-flows.ps1:283',
         scan: 'tools/emulator/test-build-key.ps1:242',
@@ -192,20 +193,20 @@ const READERS = {
         scan: 'tools/emulator/test-build-key.ps1:240',
     },
     'tools/emulator/lint-flows.ps1': {
-        'emulator-lint': '.github/workflows/tools-selftests.yml:432',
+        'emulator-lint': '.github/workflows/tools-selftests.yml:437',
         'emulator-lintselftest': 'tools/emulator/test-lint-flows.ps1:8',
-        'emulator-nobuild': 'tools/emulator/run-flows.ps1:64',
+        'emulator-nobuild': 'tools/emulator/run-flows.ps1:95',
         scan: SCAN,
     },
-    'tools/emulator/auto-apps.ps1': { 'emulator-nobuild': 'tools/emulator/run-flows.ps1:56', 'emulator-rest': 'tools/emulator/test-auto-apps.ps1:7', scan: SCAN },
+    'tools/emulator/auto-apps.ps1': { 'emulator-nobuild': 'tools/emulator/run-flows.ps1:74', 'emulator-rest': 'tools/emulator/test-auto-apps.ps1:7', scan: SCAN },
     'tools/emulator/run-budget.ps1': { 'emulator-nobuild': 'tools/emulator/run-flows.ps1:71', 'emulator-rest': 'tools/emulator/test-budget.ps1:11', scan: SCAN },
-    'tools/emulator/budget-watchdog.ps1': { 'emulator-rest': 'tools/emulator/test-budget.ps1:113', scan: SCAN },
-    'tools/emulator/need-stubs.ps1': { 'emulator-nobuild': 'tools/emulator/run-flows.ps1:58', 'emulator-rest': 'tools/emulator/test-need-stubs.ps1:8', scan: SCAN },
-    'tools/emulator/layout-check.lib.ps1': { 'emulator-nobuild': 'tools/emulator/run-flows.ps1:59', 'emulator-rest': 'tools/emulator/test-layout-check.ps1:6', scan: SCAN },
+    'tools/emulator/budget-watchdog.ps1': { 'emulator-rest': 'tools/emulator/test-budget.ps1:151', scan: SCAN },
+    'tools/emulator/need-stubs.ps1': { 'emulator-nobuild': 'tools/emulator/run-flows.ps1:76', 'emulator-rest': 'tools/emulator/test-need-stubs.ps1:8', scan: SCAN },
+    'tools/emulator/layout-check.lib.ps1': { 'emulator-nobuild': 'tools/emulator/run-flows.ps1:77', 'emulator-rest': 'tools/emulator/test-layout-check.ps1:6', scan: SCAN },
     'tools/emulator/layout-check.ps1': { 'emulator-rest': 'tools/emulator/test-layout-check.ps1:90', scan: SCAN },
     'tools/emulator/contact-sheet.ps1': { 'emulator-rest': 'tools/emulator/test-contact-sheet.ps1:6', scan: SCAN },
     'tools/emulator/store-captions.ps1': { 'emulator-rest': 'tools/emulator/test-store-captions.ps1:6', scan: SCAN },
-    'tools/emulator/store-frames.ps1': { 'emulator-rest': 'tools/emulator/store-captions.ps1:47', scan: SCAN },
+    'tools/emulator/store-frames.ps1': { 'emulator-rest': 'tools/emulator/store-captions.ps1:51', scan: SCAN },
     'tools/emulator/store-screenshots.ps1': { 'emulator-rest': 'tools/emulator/test-store-screenshots.ps1:6', scan: SCAN },
     'tools/emulator/store-size-check.ps1': { 'emulator-rest': 'tools/emulator/test-store-size-check.ps1:6', scan: SCAN },
     'tools/emulator/reset-dino-language.ps1': { 'emulator-rest': 'tools/emulator/test-reset-dino-language.ps1:6', scan: SCAN },
@@ -262,6 +263,56 @@ test('Slice 726 B4: every reader named in READERS is a line of a file that exist
     assert.deepEqual(stale, []);
 });
 
+// Slice 750 K2: a cited line must still refer to the file it is cited for. Three ways it may:
+//  - it names the file (its name, or the folder or glob's literal start), compared without punctuation and case ("shipTargets" for ship-targets.mjs);
+//  - the reader walks a folder: the cited file lies in the folder of a `/**` or `*` path and the line reads `$PSScriptRoot` or `Get-ChildItem`;
+//  - the citation is one of the SHARED lines (a reader of every script or every flow) or an INDIRECT one, each with its reason.
+const squash = (text) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
+const SHARED = {
+    [SCAN]: /Get-ChildItem \$toolsRoot -Recurse/,
+    [RUNNER]: /Join-Path \$PSScriptRoot '/,
+    [LINT['emulator-lint']]: /\.maestro/,
+    [LINT['emulator-lintselftest']]: /\.maestro/,
+    [DINO_FLOW['emulator-rest']]: /\.maestro\\dino/,
+    [PLANNED_ON_PHONE]: /store-restore/,
+    [B5_RULE]: /Slice 726/,
+};
+const INDIRECT = {
+    'tools/phone/run-checks.ps1:68': 'loads build-cache.ps1, which loads path-length.ps1 (build-cache.ps1:6)',
+    'tools/emulator/test-need-stubs.ps1:42': 'checks the script each `# needs:` value names in need-stubs.ps1:8-9 (report-problem-stub.mjs, stub-server.mjs)',
+};
+function citedLineRefersTo(path, reader, line) {
+    if (SHARED[reader]) return SHARED[reader].test(line);
+    if (INDIRECT[reader]) return true;
+    const parts = path.split('/');
+    const base = parts.pop();
+    const folder = (parts.at(-1) ?? '').replace(/s$/, '');
+    const [, citedFile] = reader.match(/^(.+):\d+$/);
+    if (citedFile === path) return true; // a self-test cites its own line
+    if (path.includes('*')) {
+        const literal = base.split('*')[0];
+        if (citedFile.startsWith(`${parts.join('/')}/`) || citedFile.split('/').pop().startsWith(literal) && literal.length > 3) {
+            if (/\$PSScriptRoot|Get-ChildItem/.test(line) || citedFile.split('/').pop().startsWith(literal)) return true;
+        }
+    }
+    const tokens = [base.replace(/\.[^.]+$/, ''), base.split('*')[0].replace(/\.[^.]+$/, ''), folder].map(squash).filter((token) => token.length >= 4);
+    return tokens.some((token) => squash(line).includes(token));
+}
+
+test('Slice 750 K2: every reader line still names the file it is cited for, or is a shared or indirect reader', () => {
+    const wrong = [];
+    for (const [path, row] of Object.entries(READERS)) {
+        for (const [group, reader] of Object.entries(row)) {
+            const [, file, number] = reader.match(/^(.+):(\d+)$/);
+            const line = read(file).split('\n')[number - 1];
+            if (!citedLineRefersTo(path, reader, line)) wrong.push(`${path} [${group}] ${reader}: ${line.trim().slice(0, 80)}`);
+        }
+    }
+    assert.deepEqual(wrong, []);
+    // The check can fail: a line that names nothing of the file is refused.
+    assert.equal(citedLineRefersTo('tools/emulator/run-budget.ps1', 'tools/emulator/run-flows.ps1:60', '# Past the budget every error is the watchdog'), false);
+});
+
 test('Slice 726 C4: a file in a new folder under tools/ or .maestro/ selects no group, and pick exits 1 naming it', () => {
     assert.deepEqual(list.rules.filter((line) => ['tools/**', '.maestro/**'].includes(line.path)), [], 'a catch-all line is back');
     const files = ['tools/newfolder/x.ps1', '.maestro/newfolder/a.yaml', '.maestro/dino/newfolder/a.yaml'];
@@ -275,7 +326,7 @@ test('Slice 726 C4: a file in a new folder under tools/ or .maestro/ selects no 
 // `--base` `pick` judges "deleted" from origin/main, calls such a file unknown and fails a pull request that never touched it.
 test('Slice 726 C3: both pick calls of the scope step judge a deleted file against the base of their diff', () => {
     const scope = workflow.slice(workflow.indexOf('\n        id: scope\n'), workflow.indexOf('\n  reader-schema-selftest:'));
-    assert.ok(scope.includes('changed="$(git diff --name-only "$BASE" "$GITHUB_SHA")"'), 'the diff of the scope step');
+    assert.ok(scope.includes('changed="$(git diff --name-only --no-renames "$BASE" "$GITHUB_SHA")"'), 'the diff of the scope step');
     const picks = scope.match(/test-map\.mjs pick [^\n|>]*/g) ?? [];
     assert.equal(picks.length, 2, 'the pick calls of the scope step');
     assert.deepEqual(picks.filter((call) => !call.includes(' --base "$BASE" ')), []);
@@ -326,11 +377,7 @@ test('Slice 726 A3: a pick of the pwsh groups still starts both shells on GitHub
     const json = (files) => JSON.stringify(pick(list, files), null, 2);
     assert.ok(json(['tools/phone/run-checks.ps1']).includes(wanted));
     assert.deepEqual(picked('tools/phone/run-checks.ps1'), inPwsh(['emulator-rest', 'phone', 'phonerun', 'scan']));
-    const tracked = trackedFiles(fileURLToPath(new URL('../../', import.meta.url)));
-    for (const line of pickingLines) {
-        const file = tracked.find((f) => pathMatches(line.path, f) && pick(list, [f]).groups.some((g) => g.lines.some((l) => l.path === line.path)));
-        if (file) assert.ok(json([file]).includes(wanted), `${line.path}: ${file}`);
-    }
+    // (Slice 750 K2: a loop over every picking line stood here; it took only files where the line won and skipped the rest, so it could not fail.)
 });
 
 // Slice 708: what each changed flow picks, as folders of the groups ('emulator-lint' stands for its pwsh group).
@@ -402,4 +449,22 @@ test('Slice 633 item 21: the scope job keeps the audio-cast path a pin moved and
     const moved = ['content/dino/three-little-pigs/audio-cast.json'].filter((file) => !dropped.test(file));
     assert.ok(moved.flatMap(everyPicked).includes('tools-python'));
     assert.ok(moved.length > 0 && !['content/dino/three-little-pigs/pictures/1.jpg'].filter((file) => !dropped.test(file)).length);
+});
+
+// Slice 750 K1, K2: files that tests read pick the group that holds those tests.
+test('Slice 750: the Alexa package and the store contract fixtures pick worker-node, keeping the groups they had; the flip flow picks the group of IosFlipBaselineGuardTests', () => {
+    const groupsOf = (file) => pick(list, [file]).groups.map((g) => g.group);
+    assert.ok(groupsOf('alexa/skill-package/interactionModels/custom/en-GB.json').includes('worker-node'));
+    assert.ok(groupsOf('alexa/skill-package/skill.json').includes('worker-node'));
+    assert.deepEqual(groupsOf('alexa/skill-package/assets/icon.png').filter((g) => g.startsWith('dino-tests')).length, 3, 'the icon keeps the Dino suite');
+    assert.ok(groupsOf('alexa/skill-package/assets/icon.png').includes('worker-node'));
+    assert.ok(groupsOf('tests/contracts/store/x.json').includes('worker-node'));
+    assert.equal(groupsOf('tests/contracts/store/x.json').filter((g) => g.startsWith('dino-tests')).length, 3, 'the fixtures keep the Dino suite');
+    assert.ok(groupsOf('.maestro/dino/ios-subscription-flip.yaml').includes('dino-scanners'));
+    assert.ok(list.groups['dino-scanners'].command.includes('IosFlipBaseline'), 'the group that holds the class');
+    assert.ok(groupsOf('.maestro/dino/notify-ask-unlock.yaml').includes('dino-other'), 'TourUsageAndRemovalTests reads this flow');
+    assert.ok(list.groups['dino-other'].command.includes('TourUsageAndRemovalTests'), 'the group that holds the class');
+    // Already so before this slice: a change to the list alone, and dinoreader.yml alone, run the guards that read them.
+    assert.ok(groupsOf('.claude/test-map.json').includes('scripts-node'));
+    assert.ok(groupsOf('.github/workflows/dinoreader.yml').includes('dino-scanners'));
 });

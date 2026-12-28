@@ -19,9 +19,9 @@ public partial class GalleryPage
 	private WindowShapeSeam.ShelfGeometry TourShelf(ChromeShape chrome, WindowShapeSeam.ShelfGeometry own) =>
 		chrome.Narrow && TourPages() is { } pages ? TourWideLayout.PairedShelf(pages, _windowSize.Width, chrome.RailWidth, SideInsets.Of(this).Right) : own;
 
-	// The Reorder layer has one gap for all its columns, so it keeps the even grid, whose middle gap lies on the fold.
+	// The Reorder layer stands on the shelf's own paired geometry: its grid takes the fold gap between the middle columns (ShelfOrderGrid.FoldGap), so its cells sit on the covers.
 	private WindowShapeSeam.ShelfGeometry TourReorder(ChromeShape chrome, WindowShapeSeam.ShelfGeometry own) =>
-		chrome.Narrow && TourPages() is { } pages ? TourWideLayout.Shelf(pages, _windowSize.Width, chrome.RailWidth, SideInsets.Of(this).Right) : own;
+		chrome.Narrow && TourPages() is { } pages ? TourWideLayout.PairedShelf(pages, _windowSize.Width, chrome.RailWidth, SideInsets.Of(this).Right) : own;
 
 	private bool _tourTilesPadded; // the shelf's tiles carry the fold's gap, so the pass after the tour takes it off again
 
@@ -52,8 +52,8 @@ public partial class GalleryPage
 
 		int index = tile.BindingContext is StoryTile { Story.Id: { } id } ? _items.ToList().FindIndex(item => item is StoryTile shown && shown.Story.Id == id) : -1;
 		(double left, double right) = _shelfGeometry.PadOf(Math.Max(0, index));
-		var room = new Thickness(left, 0, right, 0);
-		if (index >= 0 && tile.Padding != room)
+		var room = index >= 0 ? new Thickness(left, 0, right, 0) : default; // a tile whose book is not found keeps no fold padding of the column it left (Slice 750 Q1)
+		if (tile.Padding != room)
 		{
 			tile.Padding = room;
 		}

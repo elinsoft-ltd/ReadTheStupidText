@@ -434,10 +434,6 @@ public static class BookAccess
     public static bool MayUpdate(bool paidBooksOn, StoreItem item, IReadOnlySet<string> owned) =>
         !IsSold(paidBooksOn, item) || OwnedProduct(item, owned) is not null;
 
-    /// <summary>The books the first-run picker offers: only books that are not sold (the four free ones), in the listing's order.</summary>
-    public static IReadOnlyList<StoreItem> FirstRunOffer(bool paidBooksOn, IEnumerable<StoreItem> items) =>
-        items.Where(item => !IsSold(paidBooksOn, item)).ToList();
-
     /// <summary>The store's order (Slice 461): the books that are not sold first, then the sold ones, each group in the order it came in (the listing's tagged-first order is kept inside both). Never drops or adds a row.</summary>
     public static IReadOnlyList<T> FreeFirst<T>(bool paidBooksOn, IEnumerable<T> rows, Func<T, StoreItem> itemOf)
     {

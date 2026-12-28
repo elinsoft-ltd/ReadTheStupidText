@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { verdict, Verdict, hasOutsideCause, failedActionsRuns, failStandsMinutes } from './pr-gate.mjs';
+import { verdict, Verdict, hasOutsideCause, failedActionsRuns, failStandsMinutes, rerunnableRuns, standMinutesFor, failureHasStood, readJobCached } from './pr-gate.mjs';
 
 const OWN = 'all-checks';
 const run = (name, status, conclusion = null) => ({ name, status, conclusion });
@@ -200,4 +200,58 @@ test('only failed Actions check runs of a run that may be rerun are read: not a 
   const workflowRuns = [{ id: 1, name: 'dinoreader-ios', check_suite_id: 10, status: 'completed', conclusion: 'failure' },
     { id: 2, name: 'release-dino', check_suite_id: 20, status: 'completed', conclusion: 'failure' }];
   assert.deepEqual(failedActionsRuns(runs, workflowRuns, 'all-checks').map((run) => run.id), [1]);
+});
+
+// Slice 750 part O (733e findings 1, 2, 4): only a run the rerun script will rerun stands 45 minutes, and main's wiring is tested.
+const wfRun = (name, suite, attempt = 1) => ({ id: suite, name, check_suite_id: suite, run_attempt: attempt, status: 'completed', conclusion: 'failure' });
+const failingResult = { verdict: Verdict.Fail, failed: ['x: failure'], waiting: [], counted: 1 };
+
+test('rerunnableRuns keeps only a watched workflow on its first attempt', () => {
+  const runs = [actionsRun(1, 10), actionsRun(2, 20), actionsRun(3, 30), actionsRun(4, 40)];
+  const workflowRuns = [wfRun('dinoreader-ios-sim', 10), wfRun('tests', 20), wfRun('store-screenshots', 30, 2), wfRun('dinoreader-ios', 40, 1)];
+  assert.deepEqual(rerunnableRuns(runs, workflowRuns).map((r) => r.id), [1, 4]);
+});
+
+test('a marked job in an unwatched workflow or after the one rerun stands only 10 minutes, and no job is read', async () => {
+  let reads = 0;
+  const readJobs = async () => { reads += 1; return [markedFailure]; };
+  for (const wf of [wfRun('tests', 10), wfRun('dinoreader-ios-sim', 10, 2)]) {
+    assert.equal(await standMinutesFor([actionsRun(1, 10)], [wf], 'all-checks', failingResult, readJobs), 10);
+  }
+  assert.equal(reads, 0);
+});
+
+test('a marked job of a watched first attempt stands 45 minutes; the jobs are read only while failing with nothing running', async () => {
+  const readJobs = async () => [markedFailure];
+  const runs = [actionsRun(1, 10)];
+  const workflowRuns = [wfRun('dinoreader-ios-sim', 10)];
+  assert.equal(await standMinutesFor(runs, workflowRuns, 'all-checks', failingResult, readJobs), 45);
+  const readFails = async () => { throw new Error('must not read'); };
+  assert.equal(await standMinutesFor(runs, workflowRuns, 'all-checks', { ...failingResult, waiting: ['y'] }, readFails), 10);
+  assert.equal(await standMinutesFor(runs, workflowRuns, 'all-checks', { verdict: Verdict.Pending, failed: [], waiting: ['y'] }, readFails), 10);
+});
+
+test('failureHasStood: the 45 against 10 minutes decides when the same failure has stood', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 0 });
+  const state = { key: null, since: 0 };
+  assert.equal(failureHasStood(state, failingResult, 10), false);
+  t.mock.timers.tick(11 * 60000);
+  assert.equal(failureHasStood(state, failingResult, 45), false);
+  assert.equal(failureHasStood(state, failingResult, 10), true);
+  t.mock.timers.tick(35 * 60000);
+  assert.equal(failureHasStood(state, failingResult, 45), true);
+  assert.equal(failureHasStood(state, { ...failingResult, waiting: ['y'] }, 10), false);
+  assert.equal(state.key, null);
+});
+
+test('readJobCached reads a job once, and does not remember a failed read', async () => {
+  const cache = new Map();
+  let calls = 0;
+  const ok = async () => { calls += 1; return markedFailure; };
+  assert.equal(await readJobCached(cache, { id: 5 }, ok), markedFailure);
+  assert.equal(await readJobCached(cache, { id: 5 }, ok), markedFailure);
+  assert.equal(calls, 1);
+  const bad = async () => { throw new Error('boom'); };
+  assert.deepEqual(await readJobCached(cache, { id: 6 }, bad), { conclusion: 'failure', steps: [] });
+  assert.equal(cache.has(6), false);
 });

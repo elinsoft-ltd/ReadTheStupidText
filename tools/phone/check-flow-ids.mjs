@@ -75,7 +75,9 @@ function wordPattern(value) {
  */
 function isBuiltFromName(id, corpus) {
   const cuts = [...id.matchAll(/(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Za-z])(?=\d)/g)].map((match) => match.index);
-  return cuts.some((cut) => new RegExp(`AutomationId\\s*=\\s*"${id.slice(0, cut)}"\\s*\\+`).test(corpus) && wordPattern(id.slice(cut)).test(corpus));
+  // The literal may be one arm of a condition, `AutomationId = (panel ? "FilterPanel" : "FilterSheet") + name` (Slice 750 part P).
+  const literal = (prefix) => `(?:"${prefix}"|\\([^()"]*\\?\\s*"${prefix}"\\s*:\\s*"[^"]*"\\s*\\)|\\([^()"]*\\?\\s*"[^"]*"\\s*:\\s*"${prefix}"\\s*\\))`;
+  return cuts.some((cut) => new RegExp(`AutomationId\\s*=\\s*${literal(id.slice(0, cut))}\\s*\\+`).test(corpus) && wordPattern(id.slice(cut)).test(corpus));
 }
 
 /** `NewBooksCover-4` from `const string CoverId = "NewBooksCover-"` and `CoverId + index`. */

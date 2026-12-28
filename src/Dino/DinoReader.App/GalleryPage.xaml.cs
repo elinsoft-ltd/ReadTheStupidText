@@ -750,7 +750,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	{
 		if (_mode.IsGrownUp)
 		{
-			TourSession.LockPressed(); // Slice 701 part D (T5): the layer and the hold go, "done" is stored, then the lock below locks, in that order
+			TourSession.LockPressed(_busy.IsBusy); // Slice 701 part D (T5): with the layer up and no other action running, the layer and the hold go, "done" is stored, then the lock below locks, in that order
 		}
 
 		BackgroundWork.Run(FallbackArea.Ui, () => _busy.RunAsync(ToggleLockAsync), FallbackReason.TapFailed);
@@ -1628,12 +1628,26 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		return true;
 	}
 
+	private static CornerTab? KeyTabOf(DinoKeyAction action) => action switch
+	{
+		DinoKeyAction.CornerBooks => CornerTab.Books,
+		DinoKeyAction.CornerPlaylists => CornerTab.Playlists,
+		DinoKeyAction.CornerStore => CornerTab.Store,
+		DinoKeyAction.CornerSettings => CornerTab.Settings,
+		_ => null,
+	};
+
 	// Esc and Ctrl+1/2/3 (Slice 325): an open language list closes first; then the corner's way back is the coral pill's path, a tab key picks a tab, and on the shelf Esc asks to close the app.
 	private bool HandleCornerKey(DinoKeyAction action)
 	{
 		if (StoryLanguageMenu.DismissOpen(GalleryRoot))
 		{
 			return true;
+		}
+
+		if (KeyTabOf(action) is { } keyTab && !TourSteps.TabKeyAllowed(TourSession.Current, TourSession.IsOverlayUp, keyTab))
+		{
+			return true; // Slice 750 Q1: under the tour's layer a tab key switches nothing but the step's own tab
 		}
 
 		switch (action)
@@ -2113,7 +2127,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		if (locksOn is { } lockDate)
 		{
 			OfflineBannerTitle.Text = AppResources.Sub_OfflineTitle;
-			OfflineBannerBody.Text = AppResources.Format(AppResources.Sub_OfflineBody, SubscriptionAccess.FormatLockDate(lockDate, AppResources.Culture));
+			OfflineBannerBody.Text = SubscriptionAccess.OfflineBody(AppResources.Sub_OfflineBody, lockDate, AppResources.Culture);
 		}
 
 		CheckFirstLook(); // Slice 596: the slow-internet pop-up and the one shelf_arrived count

@@ -138,6 +138,26 @@ test("a trailer with missing fields is still printed", () => {
   ]);
 });
 
+const titled = (title) => ({ baseListing: { title } });
+
+test("the published listing titles are printed, one line per language, and a pending submission's are not", async () => {
+  const listings = { "en-us": titled("Dino: Kids Books & Stories"), "zh-hans": titled("\u513f\u7ae5"), de: titled(null), fr: null };
+  const lines = await readLines({ live: { listings }, pending: { status: "PendingCommit", listings: { "en-us": titled("Draft title") } } });
+  const start = lines.indexOf("  listing titles:");
+  assert.deepEqual(lines.slice(start + 1, start + 5), ["    en-us: Dino: Kids Books & Stories", "    zh-hans: \u513f\u7ae5", "    de: ?", "    fr: ?"]);
+  assert.ok(lines.every((l) => !l.includes("Draft title")));
+});
+
+test("a published submission without listings prints none", async () => {
+  for (const live of [{}, { listings: {} }, { listings: null }]) assert.ok((await readLines({ live })).includes("  listing titles: none"));
+});
+
+test("a listing title cannot run a workflow command, break a line, pass the cap or show a signed URL", async () => {
+  const bad = "x\r\n::error::a ##[add-mask]b https://bin.blob.core.windows.net/x?sv=1&sig=SECRETSIG ";
+  const lines = await readLines({ live: { listings: { [bad]: titled(bad + "y".repeat(5000)) } } });
+  assert.ok(lines.every((l) => !/::|##\[|[\r\n]|SECRETSIG/.test(l) && l.length < 1000), lines.join("\n"));
+});
+
 test("API text cannot run a workflow command, break a line or pass the cap", async () => {
   const bad = "x\r\n::error::a ##[add-mask]b :::warning::c";
   const trailer = { id: bad, videoFileName: bad, videoFileId: bad, trailerAssets: { [bad]: { title: bad + "y".repeat(5000), imageList: [{ fileName: bad, id: bad }] } } };

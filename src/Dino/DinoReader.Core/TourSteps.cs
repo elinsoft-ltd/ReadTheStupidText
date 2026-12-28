@@ -44,6 +44,24 @@ public static class TourSteps
     /// <summary>A saved number made valid: a value outside 1..5 means the tour has not begun.</summary>
     public static TourStep? Saved(int stored) => stored is >= 1 and <= Count ? (TourStep)stored : null;
 
+    /// <summary>
+    /// A lock press ends the tour only at T5 with the layer on screen and no other action running (Slice 750 Q1): a press with no layer up, or while another action holds the page, leaves the tour where it is.
+    /// </summary>
+    public static bool LockEndsTour(TourStep? current, bool layerUp, bool busy) => current == TourStep.Lock && layerUp && !busy;
+
+    /// <summary>
+    /// While the layer is up, a key that switches tab (Ctrl+1 to 4, Ctrl+Tab) changes nothing unless it opens the tab the step itself points at (T1 the Store, T2 Books, T3 Playlists, T4 Settings); T5 allows none (Slice 750 Q1).
+    /// With no layer up every tab is free.
+    /// </summary>
+    public static bool TabKeyAllowed(TourStep? current, bool layerUp, CornerTab tab) => !layerUp || current switch
+    {
+        TourStep.FreeBook => tab == CornerTab.Store,
+        TourStep.BookMenu => tab == CornerTab.Books,
+        TourStep.Playlists => tab == CornerTab.Playlists,
+        TourStep.Settings => tab == CornerTab.Settings,
+        _ => false,
+    };
+
     /// <summary>The name a <c>tour_step</c> count carries for <paramref name="step"/> (mirrored in <c>worker/events/lists.ts</c>).</summary>
     public static string NameOf(TourStep step) => step switch
     {
@@ -223,6 +241,9 @@ public static class TourPoll
     public const int BaseMilliseconds = 400;
     public const int MaxMilliseconds = 5000;
     private const int QuickLooks = 5;
+
+    /// <summary>True for the quick looks (about 2 s): while a step's target is still being waited for, the lock's hold bridges the gap between one measured layer and the next, so it never drops for a poll (Slice 750 Q1).</summary>
+    public static bool Bridges(int misses) => misses <= QuickLooks;
 
     public static int DelayMilliseconds(int misses) =>
         misses < QuickLooks ? BaseMilliseconds : (int)Math.Min(MaxMilliseconds, BaseMilliseconds * Math.Pow(2, misses - QuickLooks + 1));
