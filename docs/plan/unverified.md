@@ -38,6 +38,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part J) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
+- [phone] An unchanged music tick sends no `music_track`; a Sonos Connect press that does nothing sends no tap; after leaving the store's just-arrived group, later store taps carry no new-books origin; the Dino Plus preselected yearly-plan press; playlist reorder moved and not moved; the rate popup's Back, Esc and card-closing presses (not reached by the emulator runs).
+- [cloud] J2 on iOS: the iOS build was not run on this PC (no Mac), and the sideways language names were not looked at on any iPhone or iPhone simulator.
+
 ### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part P) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
 - [phone] `OnboardingListenPage.cs:444`: change the system font size while the listen step is open; the panel is not refit when only the text size changes in place (not reproduced; open in draft PR #2705).
 - [session] Windows VM: a held Enter that leaves the listen step could press Record on the voice page (`OnboardingVoicePage.cs:279`; not tested; open in draft PR #2705).
