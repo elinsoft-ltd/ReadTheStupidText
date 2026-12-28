@@ -9,7 +9,8 @@ namespace DinoReader;
 /// <summary>
 /// The five-step tour after setup (Slice 701 part D): the saved progress (<see cref="TourProgress"/>), the layer and the hold on the lock's clock, for the one gallery page that carries it. Main thread only.
 /// The owner's rule, kept by construction: the grown-up lock is never left open. The layer stands only while a target was measured this very pass (<see cref="TourOverlay.Place"/>); the lock's hold is
-/// <see cref="TourLock"/>, a function of which surfaces are on screen, and every way out (the page leaves, the shelf locks, an error, a target that cannot be measured) removes the layer and lets the hold go.
+/// <see cref="TourLock"/>, a function of which surfaces are on screen, and every way out (the page leaves, the shelf locks, an error, a target that cannot be measured) hides the layer's parts (the layer itself stays on the page, laid out,
+/// until the page leaves or an error takes it off) and lets the hold go; only the first quick looks after setup or a tapped step keep a short bridging hold (<see cref="TourSurface.Between"/>).
 /// A broken-off tour keeps its saved step and resumes at the next grown-up unlock of the page that carries it.
 /// </summary>
 internal static class TourSession
@@ -25,6 +26,7 @@ internal static class TourSession
 	private static bool _polling;
 	private static bool _subscribed;
 	private static int _misses;
+	private static int _pollGeneration;
 	private static readonly TourSheetHold Sheet = new();
 	private static readonly TourFreeBook FreeBook = new();
 	private static readonly TourPullOnce Pulls = new();
@@ -38,11 +40,8 @@ internal static class TourSession
 	/// <summary>Setup is over: the tour begins at T1 (once). True when a tour is pending now, which the setup's end answers by opening the Store unlocked.</summary>
 	public static bool BeginAfterSetup()
 	{
-		if (Progress.Begin())
-		{
-			CountOnce(TourStep.FreeBook);
-		}
-
+		FreeBook.Reset(); // a new tour: T1's shelf count starts again
+		Progress.Begin(); // the step is counted when its layer shows (EvaluateCore), never before
 		return Progress.IsPending;
 	}
 
@@ -60,7 +59,7 @@ internal static class TourSession
 			return false;
 		}
 
-		CountOnce(TourStep.FreeBook);
+		FreeBook.Reset();
 		Changed();
 		return true;
 	}
@@ -98,6 +97,8 @@ internal static class TourSession
 		Sheet.Clear();
 		TourLock.ReleaseAll();
 		_prepared = null;
+		Pulls.Reset(); // the next grown-up unlock may bring the Store to the front once more (Slice 750 Q1)
+		FreeBook.Reset(); // and judges the shelf's free books afresh
 	}
 
 	/// <summary>A test hook set the tour back: the once-per-run memories start again.</summary>
@@ -112,8 +113,14 @@ internal static class TourSession
 	/// <summary>Something the tour watches changed (a size, a tab, a rebuilt shelf, the store's rows): look again now.</summary>
 	public static void Changed()
 	{
+		bool backedOff = _misses > 0;
 		_misses = 0;
 		Evaluate();
+		if (backedOff && _polling)
+		{
+			_polling = false; // the look already waiting was set for a long back-off: it is replaced by a quick one
+			StartPolling();
+		}
 	}
 
 	/// <summary>The real control of <paramref name="step"/> was pressed. Ignored unless that is the step the tour is at. T5 is <see cref="LockPressed"/>.</summary>
@@ -129,14 +136,10 @@ internal static class TourSession
 			Sheet.Arm(); // the sheet this tap opened (and only that one) holds the lock's clock while it is open
 		}
 
-		TourStep? next = Progress.Advance(step);
-		if (next is { } now)
-		{
-			CountOnce(now);
-		}
-
+		Progress.Advance(step); // the next step is counted when its layer shows, never here
 		_prepared = null;
-		Remove(); // the next step's target is looked for from scratch: it appears only when it is on screen and measured
+		TourLock.Enter(TourSurface.Between); // the hold goes on across the gap: the old layer's goes first below, the next one's (or the quick looks') takes over
+		TakeDown(); // the next step's target is looked for from scratch: the ring comes back only when it is on screen and measured
 		Evaluate();
 	}
 
@@ -144,11 +147,11 @@ internal static class TourSession
 	/// The lock was pressed while unlocked. At T5 this ends the tour, in this order: the layer and the hold go, "done" is stored, "done" is counted; the caller then locks. A kill between any two of these never replays the tour
 	/// and never leaves the shelf open (a new process starts locked). At any other step it does nothing.
 	/// </summary>
-	public static void LockPressed()
+	public static void LockPressed(bool busy)
 	{
-		if (Progress.Current != TourStep.Lock)
+		if (!TourSteps.LockEndsTour(Progress.Current, IsOverlayUp, busy))
 		{
-			return;
+			return; // T5's layer is not on screen, or another action runs: the press locks the shelf and the tour stays at T5
 		}
 
 		Remove();
@@ -183,6 +186,7 @@ internal static class TourSession
 		TourLock.Leave(TourSurface.StepSurface);
 		TourLock.Leave(TourSurface.Setup);
 		TourLock.Leave(TourSurface.BookOnItsWay);
+		TourLock.Leave(TourSurface.Between);
 		_failures++;
 	}
 
@@ -191,6 +195,7 @@ internal static class TourSession
 		TourHost? host = _host;
 		if (host is null || _failures >= MaxFailures)
 		{
+			TourLock.Leave(TourSurface.Between);
 			return;
 		}
 
@@ -200,6 +205,7 @@ internal static class TourSession
 		if (step is not { } now || !grownUp || host.IsBlocked())
 		{
 			TourLock.Leave(TourSurface.BookOnItsWay);
+			TourLock.Leave(TourSurface.Between);
 			Remove();
 			LeaveSetup();
 			return;
@@ -230,11 +236,13 @@ internal static class TourSession
 			}
 
 			TourLock.Enter(TourSurface.Overlay); // before the setup's hold is let go of, so the clock never runs between the two
-			CountOnce(now);
+			CountOnce(now); // counted only now that the layer shows
+			TourLock.Leave(TourSurface.Between);
 		}
 		else
 		{
-			TakeDown(); // no measured target: no dimming layer, the normal lock clock, and the tour looks again at the next pass
+			TakeDown(); // no measured target: no dimming layer, and the tour looks again at the next pass
+			KeepBridge(); // for the first quick looks the hold goes on, so it does not drop for one poll after setup or between steps
 		}
 
 		if (!waiting)
@@ -242,10 +250,28 @@ internal static class TourSession
 			TourLock.Leave(TourSurface.BookOnItsWay); // it landed (or failed): the full time again, and the layer's own hold once the ⋮ is measured
 		}
 
-		LeaveSetup();
+		LeaveSetup(!placed && TourPoll.Bridges(_misses));
 	}
 
-	private static void LeaveSetup() => TourLock.Leave(TourSurface.Setup);
+	private static void KeepBridge()
+	{
+		if (TourPoll.Bridges(_misses))
+		{
+			TourLock.Enter(TourSurface.Between);
+		}
+		else
+		{
+			TourLock.Leave(TourSurface.Between); // the target never came: the normal lock clock, and the tour goes on looking
+		}
+	}
+
+	private static void LeaveSetup(bool keep = false)
+	{
+		if (!keep)
+		{
+			TourLock.Leave(TourSurface.Setup);
+		}
+	}
 
 	private static void SyncStepSurface(TourHost host, bool wanted)
 	{
@@ -323,7 +349,14 @@ internal static class TourSession
 		}
 
 		_polling = true;
-		_host.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(TourPoll.DelayMilliseconds(_misses)), Poll);
+		int generation = ++_pollGeneration;
+		_host.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(TourPoll.DelayMilliseconds(_misses)), () =>
+		{
+			if (generation == _pollGeneration)
+			{
+				Poll(); // a look that Changed replaced does nothing
+			}
+		});
 	}
 
 	private static void Poll()

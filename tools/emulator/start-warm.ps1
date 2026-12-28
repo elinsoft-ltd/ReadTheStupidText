@@ -93,6 +93,12 @@ function Test-OtherEmulatorOnline {
 # Slice 241: the clean snapshot uninstalls the dev apps and the Maestro driver, so it is made only while this process holds the emulator lease (a run-flows call
 # that started it, or one taken here); with another owner on the emulator it is skipped and the next boot is cold again.
 function Save-CleanSnapshotUnderLease {
+    # Slice 750 part B: the inside mark of this start lets the snapshot lease through the PC lock, so look at the holder here: saving uninstalls the dev apps, which another session's step may be using. Never waits (the start/stop mutex is held).
+    $hold = Get-PcLockHold
+    if ($hold) {
+        Write-Host "SNAPSHOT: not saving $($script:CleanSnapshotName): $hold. The next boot is cold again."
+        return
+    }
     $owner = "start-warm-snapshot-$PID"
     $taken = [bool](Request-Lease $script:Serial $owner 10 0 'emulator')
     $held = if ($taken) { $null } else { Read-Lease $script:Serial 0 'emulator' }

@@ -184,8 +184,20 @@ try {
     $script:SnapshotSaved = $false
     $text = & { . $main } 6>&1 | Out-String
     Assert-Equal 'the clean-snapshot lease is not waited for under the start/stop mutex' $false ($text -match 'PC LOCK: ')
-    Assert-Equal 'and the snapshot is saved' $true $script:SnapshotSaved
+    Assert-Equal 'and the snapshot is not saved while another session holds the PC lock' $false $script:SnapshotSaved
+    Assert-Equal 'a printed line says why, with the holder' $true ($text -match 'SNAPSHOT: not saving' -and $text -match 'the PC lock is locked for slice 900')
     Assert-Equal 'the start leaves only the mark it inherited' 'emulator-start-1@1' $env:RTST_PC_LOCK_INSIDE
+    function Start-Emulator { Save-CleanSnapshotUnderLease }
+    Reset-Fake
+    $env:RTST_PC_LOCK_INSIDE = 'emulator-start-1@1'
+    $null = & { . $main } 6>&1
+    Assert-Equal 'a free PC lock saves the snapshot' $true $script:SnapshotSaved
+    Reset-Fake @{}; $env:PC_LOCK_TOKEN = 'theirs'; $env:RTST_PC_LOCK_INSIDE = 'emulator-start-1@1'
+    $script:SnapshotSaved = $false
+    $null = & { . $main } 6>&1
+    Assert-Equal 'the holder of the PC lock saves it' $true $script:SnapshotSaved
+    Reset-Fake; $env:RTST_PC_LOCK_INSIDE = 'emulator-start-1@1'
+    function Start-Emulator { Set-FakeLock @{ looks = 3 }; Save-CleanSnapshotUnderLease }
     function Start-Emulator { throw 'the boot failed' }
     Reset-Fake
     Assert-Equal 'a failed start throws' 'the boot failed' (Get-ThrownText { . $main })
@@ -210,11 +222,70 @@ try {
     Assert-Equal 'a nested request asks nothing and releases nothing' $true ((Get-Calls 'request') -eq 1 -and (Test-Path $script:LockFile))
     Release-PcLock $handle
     Assert-Equal 'the release frees the lock and puts the variable back' $true (-not (Test-Path $script:LockFile) -and $env:PC_LOCK_TOKEN -eq 'an old token')
-    Reset-Fake @{}; $env:CLAUDE_CODE_SESSION_ID = 'other'
+    Reset-Fake @{ pid = $PID }; $env:CLAUDE_CODE_SESSION_ID = 'other'
     Release-PcLock (Request-PcLock 'a test' $soon)
-    Assert-Equal 'a lock the session took itself is used and not released' $true ((Get-Calls 'request') -eq 0 -and (Test-Path $script:LockFile))
+    Assert-Equal 'a lock the session took for this process is used and not released' $true ((Get-Calls 'request') -eq 0 -and (Test-Path $script:LockFile))
+    $script:PcLockParentProbe = { param($id) if ($id -eq $PID) { 777 } else { 0 } }
+    Reset-Fake @{ pid = 777 }; $env:CLAUDE_CODE_SESSION_ID = 'other'
+    Release-PcLock (Request-PcLock 'a test' $soon)
+    Assert-Equal 'a lock the session took for a parent process is used too' 0 (Get-Calls 'request')
+    Reset-Fake @{}; $env:CLAUDE_CODE_SESSION_ID = 'other'
+    Assert-Equal 'a step of another agent of the session (another holder) is waited for, up to the deadline' $true ("$(Get-ThrownText { Request-PcLock 'a test' (Get-Date) })" -match 'not free in time')
+    Reset-Fake @{ state = 'pending'; pid = $PID }; $env:CLAUDE_CODE_SESSION_ID = 'other'
+    Assert-Equal 'a pending lock of the session does not count as held' $true ("$(Get-ThrownText { Request-PcLock 'a test' (Get-Date) })" -match 'not free in time' -and (Get-Calls 'request') -eq 1)
+    $script:PcLockParentProbe = $null
     Reset-Fake @{ step = 'tools: a recording' }; $env:CLAUDE_CODE_SESSION_ID = 'other'
     Assert-Equal 'a lock another run of the session took is waited for, up to the deadline' $true ("$(Get-ThrownText { Request-PcLock 'a test' (Get-Date) })" -match 'not free in time')
+
+    # --- who passes (Get-PcLockHold)
+    Reset-Fake @{ step = 'tools: a recording' }; $env:CLAUDE_CODE_SESSION_ID = 'other'
+    Assert-Equal 'a tools lock of the same session holds a sibling process' $true ("$(Get-PcLockHold)" -match 'tools: a recording')
+    $env:PC_LOCK_TOKEN = 'theirs'
+    Assert-Equal 'the holder and its children (the token) pass' $null (Get-PcLockHold)
+    Reset-Fake @{ step = 'timing run' }; $env:CLAUDE_CODE_SESSION_ID = 'other'
+    Assert-Equal 'a session lock whose step is not a tools one passes' $null (Get-PcLockHold)
+
+    # --- a time limit ends the PC-lock wait
+    Reset-Fake @{}
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    Assert-Equal 'a wait with a deadline gives up while the lock is held' $false (Wait-PcLockFreeUntil 'the test' (Get-Date).AddSeconds(1) 6>$null)
+    Assert-Equal 'and names the holder' $true ("$script:PcLockLastHold" -match 'slice 900')
+    Assert-Equal 'within the deadline' $true ($sw.Elapsed.TotalSeconds -lt 20)
+    Assert-Equal 'a lease is not taken then' $false ([bool](Request-Lease 'dev-1' 'me' 30 0 'phone' (Get-Date).AddSeconds(1) 6>$null))
+    Assert-Equal 'and none was written' $null (Read-Lease 'dev-1' 0 'phone')
+    $held = Wait-ForLease 'dev-1' 'me' 30 0.02 'phone' 0 6>$null
+    Assert-Equal 'Wait-ForLease ends at its own wait with the PC lock holder' $true ("$held" -match 'the PC lock is locked for slice 900' -and -not (Read-Lease 'dev-1' 0 'phone'))
+    Assert-Equal 'Lock-Emulator ends at its timeout and starts nothing' $true ("$(Get-ThrownText { Lock-Emulator 1 6>$null })" -match 'not free within 1 s')
+    Assert-Equal 'stopping an emulator never asks' $true ($null -ne (Lock-Emulator 1 -Stopping))
+    Reset-Fake @{ looks = 2 }
+    Assert-Equal 'a wait with a deadline still ends when the holder frees it first' $true (Wait-PcLockFreeUntil 'the test' (Get-Date).AddSeconds(30) 6>$null)
+
+    # --- an inside mark stops counting when what it stood for is gone
+    Reset-Fake
+    $null = Request-Lease 'emulator-9' 'me' 30 0 'emulator'
+    Assert-Equal 'a lease taken in this process puts it inside' $true (Test-PcLockInside)
+    Remove-Item (Get-LeasePath 'emulator-9' 'emulator') -Force   # released elsewhere
+    Assert-Equal 'a lease released elsewhere no longer counts' $false (Test-PcLockInside)
+    Remove-PcLockInside 'lease-emulator-emulator-9'
+    $null = Request-Lease 'emulator-9' 'me' 30 0 'emulator'
+    Write-Lease 'emulator-9' 'me' 1 ([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - 600) 'emulator'   # expired
+    Assert-Equal 'an expired lease no longer counts' $false (Test-PcLockInside)
+    Remove-PcLockInside 'lease-emulator-emulator-9'
+    Reset-Fake
+    $activity = Start-Activity 'flows-dino-i1' 0
+    Assert-Equal 'a registered activity puts it inside' $true (Test-PcLockInside)
+    Remove-Item $activity -Force
+    Assert-Equal 'an activity file removed no longer counts' $false (Test-PcLockInside)
+
+    # --- the self-test's switch-off ends: its own children skip the lock, a terminal's later processes do not
+    Reset-Fake
+    $env:RTST_PC_LOCK_OFF = Get-PcLockOffValue
+    Assert-Equal 'a self-test and its children skip the real lock' $null (Get-PcLockNode)
+    $env:RTST_PC_LOCK_OFF = "999:$([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - 5)"
+    Assert-Equal 'a switch-off left behind by a self-test that ended asks the lock again' $true ($null -ne (Get-PcLockNode))
+    $env:RTST_PC_LOCK_OFF = "$PID"
+    Assert-Equal 'an old bare-pid value switches nothing off' $true ($null -ne (Get-PcLockNode))
+    Remove-Item Env:RTST_PC_LOCK_OFF
     Reset-Fake; $env:FAKE_MODE = 'dropped'
     Assert-Equal 'a dropped request throws' $true ("$(Get-ThrownText { Request-PcLock 'a test' $soon })" -match 'was dropped')
     $env:FAKE_MODE = 'request-fails'

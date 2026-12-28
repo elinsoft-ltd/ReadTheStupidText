@@ -14,6 +14,9 @@ public enum TourSurface
 
     /// <summary>Slice 596: T2 waits for its book, which is still downloading (<see cref="TourBookWait"/>).</summary>
     BookOnItsWay,
+
+    /// <summary>Slice 750 Q1: the few quick looks after setup or a tapped step, while the next target is not measured yet; it ends with the first measured layer, or after <see cref="TourPoll.Bridges"/> runs out.</summary>
+    Between,
 }
 
 /// <summary>
