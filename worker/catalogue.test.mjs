@@ -6,8 +6,8 @@ import assert from "node:assert/strict";
 import vm from "node:vm";
 import { readFileSync } from "node:fs";
 
-// The 15 app languages (READING_LANGUAGES in events.ts, not exported; the store books carry the same 15).
-const READING_LANGUAGES = ["en", "fa", "fr", "es", "pt", "zh", "ar", "ru", "ja", "da", "fi", "sv", "nb", "nl", "de", "it", "pl", "uk", "ko", "ro", "tr", "hi"];
+// The app languages, in the order of the AppLanguage enum (READING_LANGUAGES in events.ts, not exported; the store books carry the same codes).
+const READING_LANGUAGES = ["en", "fa", "fr", "es", "pt", "zh", "ar", "ru", "ja", "da", "fi", "sv", "nb", "nl", "de", "it", "pl", "uk", "ro", "tr", "ko", "hi"];
 
 const page = readFileSync(new URL("../site/dino/books.html", import.meta.url), "utf8");
 

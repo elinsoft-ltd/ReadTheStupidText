@@ -13,7 +13,7 @@
 
 ### Resume notes (housekeeping 2, 2026-12-28)
 
-- resume: (part T) sessions slice-750t and slice-750t-try2 ended within about a minute on a Claude usage limit (5-hour, then weekly on the second account); no PR or commit from them. Next: the pool's retry builds T1, T2 from origin/main.
+- resume: (part T) PR #2703 (branch feat/s750t-2) carries T2 and all of T1 but the Hindi names change. Next: the small Hindi pull request from commit a229710cc (`HindiNames.cs`, `HindiSpeakerTests.cs`), with the `reader-schema-ok:` line in its commit; see the top of T1.
 - resume: (part P) session slice-750p ended at 14:32Z on the 5-hour limit at stage shipping. Branch feat/s750p, PR #2693 (draft/open, not merged). Next: ship from that branch; conflicts with main only in this slice file.
 - resume: (part K) session slice-750k ended at 14:34Z on the 5-hour limit while its cloud run was building. Branch feat/s750k, PR #2700 (draft). Next: continue from the branch.
 - resume: (part Q rest) session slice-750q-try2 ended at 14:37Z on the 5-hour limit while its cloud run was building. Branch feat/s750q-2, PR #2702 (draft). Next: continue from the branch.
@@ -868,37 +868,77 @@ Built (cloud batch s750o-b1, 2026-12-28, commit c6bd13d; cloud `node --test` ove
   - src/Dino/DinoReader.Core/ShelfTitleRules.cs:190 a space was lost in the `ShelfSizes` doc comment (`for one<see cref`) (reviews/s714-high.md #4)
 
 **T. Languages, Hindi, Turkish and add-a-language checks**
-**Touches, part T:** `src/Dino/DinoReader.App/LockBar.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingListenPage.cs` (under 20 lines), `src/Dino/DinoReader.Core/HindiNames.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources.hi.resx` (under 20 lines), `src/Dino/DinoReader.Core/UiLanguage.cs` (under 20 lines), `src/Dino/DinoReader.Core/TurkishRules.cs` (under 20 lines), `src/Dino/DinoReader.Core/CLAUDE.md` (under 20 lines), `src/Dino/DinoReader.App/CornerTabs.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/TranslationOnlyLanguageTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/CornerTabsLabelFitTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/TurkishLanguageTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/AudioPackWaitTests.cs` (under 20 lines), `README.md` (under 20 lines), `worker/catalogue.test.mjs` (under 20 lines), `.claude/test-map.json` (under 20 lines)
+**Touches, part T:** `.github/workflows/dinoreader.yml` (under 20 lines), `src/Dino/DinoReader.Core/SubscriptionAccess.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/OnboardingPairedTests.cs` (under 20 lines), `src/Dino/DinoReader.App/LockBar.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingListenPage.cs` (under 20 lines), `src/Dino/DinoReader.Core/HindiNames.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources.hi.resx` (under 20 lines), `src/Dino/DinoReader.Core/UiLanguage.cs` (under 20 lines), `src/Dino/DinoReader.Core/TurkishRules.cs` (under 20 lines), `src/Dino/DinoReader.Core/CLAUDE.md` (under 20 lines), `src/Dino/DinoReader.App/CornerTabs.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/TranslationOnlyLanguageTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/CornerTabsLabelFitTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/TurkishLanguageTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/AudioPackWaitTests.cs` (under 20 lines), `README.md` (under 20 lines), `worker/catalogue.test.mjs` (under 20 lines), `.claude/test-map.json` (under 20 lines), `src/Dino/DinoReader.App/OnboardingPairedParts.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/CornerTabs.Stacked.cs` (under 20 lines), `src/Dino/DinoReader.Core/LabelFit.cs` (new, under 40 lines), `worker/sonos-link.ts` (1 line), `.github/workflows/tests.yml` (2 lines), `.github/scripts/ship-targets.test.mjs` (1 line), `tests/Dino/DinoReader.Tests/StoreCatalogLanguageLimitTests.cs` (under 40 lines), `tests/Dino/DinoReader.Tests/HindiSpeakerTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/ClosingQuoteSentenceTests.cs` (new, under 40 lines), `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingVoicePage.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.Languages.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `tools/test-test-targets.ps1` (under 20 lines)
 **Waits for:** none
 
 - [ ] **T1.** Slice 664 (Hindi, 22 languages), Slice 717 and add-dino-language:
+  - **Why T1 is still open:** only the Hindi names change (`HindiNames.cs`, `HindiSpeakerTests.cs`, the two `HindiNames.cs` lines below) is left. It was taken out of PR #2703 because it changes a file `check-reader-schema.mjs` guards and needs a `reader-schema-ok:` line in its commit (Hindi names are read only for a story written in Hindi, and all 23 store books are written in English, read live 2026-12-28; `ReaderSchema.Version` is not raised). It comes next as its own small pull request of part T; the change is in commit a229710cc. Two points for that pull request, from the cloud review of ee1108d9 (PR #2703 comment), line numbers as in a229710cc:
+    - `HindiNames.cs:164`: the "having done" trim drops any trailing word ending in कर, names too (शंकर, भास्कर, प्रभाकर).
+    - `HindiNames.cs:166`: the "while doing" rule drops the word before a name when it ends in ता, ती or ते, which also matches names and nouns (सीता, माता).
   - src/Dino/DinoReader.App/LockBar.cs:100 `FontFamily = DinoFonts.Ui` keeps Hindi text off the bundled Noto, so the system font draws it; also LockBar.cs:102, OnboardingListenPage, OnboardingNotifyPage, OnboardingSteps, OnboardingSteps.Languages, OnboardingVoicePage and PackRepairCard; Korean has the same gap (reviews/664g-high.md #4)
+    - Built in part: `LockBar.cs` (`ShowHint`, `ShowToast`) and `OnboardingPairedParts.cs` (`Words`, the logo name) now take `DinoFonts.ForText(text, DinoFonts.Ui)`, so Hindi and Korean use the bundled Noto. No single place chooses the font (`DinoFonts.Ui` is a constant), so each label sets it with its text. `PackRepairCard.cs:122` and `:129` already did; `OnboardingListenPage.cs:291` already did. Also built: `OnboardingNotifyPage.cs` (`_note` with its text, `CardText`, `TextButton`), `OnboardingVoicePage.cs` (`_privacy`, both places that set it) and `OnboardingSteps.Languages.cs` (`_body` with its text, `LanguageButtonGrid.Heading`); `OnboardingPairedTests` pins each line. Not built here: the Android, iOS and Windows draw.
   - src/Dino/DinoReader.Core/HindiNames.cs:161 a new name in "टिंकू हँसकर बोला", "काँव-काँव करता कौआ बोला", "टिंकू तो बोला" or "टिंकू फिर से बोला" still gets the previous character's voice, and "शेर आया और दहाड़ा फिर बोला" gives nobody; accepted by the coordinator (reviews/664g-check2.md #2)
+    - For the Hindi pull request (see the top of T1). The change: `IsNewName` drops a trailing "having done" word (हँसकर) and a name after a "while doing" word (काँव-काँव करता कौआ); `SubjectOf` reads `और X तो` and `और X फिर से` as a stressed new name (`HindiNames.cs`). New cases in `HindiSpeakerTests` (3 + 1 give nobody; `शेर आया और दहाड़ा फिर बोला` already gave the lion, now pinned); every older case in `HindiSpeakerTests` still passes.
   - src/Dino/DinoReader.Core/HindiNames.cs:376 missing space in `&&!key.EndsWith`; the findings file's Outcome says fixed, but the line still has it (reviews/664g-check2.md #3)
+    - For the Hindi pull request (see the top of T1). The change adds the space.
   - Noto Sans Devanagari has no Latin letters, so the system font draws them (noted in reviews/664g-high.md, not a numbered finding)
+    - Closed with evidence: `DinoFonts.ForText` (`DinoFonts.cs:26`) picks Noto Sans Devanagari for any text that holds Devanagari, so a Latin word inside it is drawn by that font file's fallback (the system font); nothing in code is wrong and a font file change is outside this slice.
   - a closing quote after a sentence end goes to the next phrase, in every language (from the build, not a numbered finding; not read in the code)
+    - Not real in the splitter: `StorySentences.EndAt` takes the closing quote marks into the sentence (`while IsClosingQuote`), shown for en, fr and de by `ClosingQuoteSentenceTests`. In an uncased script (Hindi, Farsi, Japanese, Chinese) a quote followed by words stays in one box on purpose (`StorySentences` summary, `AttributionFollows`); changing it would change how shipped books split and which clip a piece finds, so it is left.
   - src/Dino/DinoReader.App/Resources/Strings/AppResources.hi.resx:132 character names before की are not in the oblique form (also lines 126, 136 and 254) (from the build, not a numbered finding)
+    - Closed with evidence, nothing changed: no line of `AppResources.hi.resx` holds a character name before की, का or के (the names before a postposition are `Dino`, `Sonos`, `Google Play`, `App Store`, `Microsoft Store`, which do not change in the oblique); lines 126, 132, 136 and 254 are `Settings_RedeemLine_Google`, `Corner_TabBooks`, `Cover_Waiting`, `Update_Body`. The numbers in the finding are from an older file.
   - src/Dino/DinoReader.Core/UiLanguage.cs:6 (also :14, :23) comments keep the old count "fifteen"; also worker/CLAUDE.md, .claude/agents/dino-story-writer.md:3 and worker/sonos-link.ts:41 (reviews/664h-medium.md #5)
+    - Built: `UiLanguage.cs` (:6, :7, :14, :23) and `worker/sonos-link.ts:41` say no number. `worker/CLAUDE.md` and `.claude/agents/dino-story-writer.md:3` hold no "fifteen" any more (grep).
   - reviews/664h-index-after-release.patch no longer applies at site/dino/index.html:160; the lines are written out in step a of After the release with Hindi (part H) - small (reviews/664h-check.md #2)
+    - Closed, nothing edited: `site/dino/index.html` is not changed here (told not to). Whether it still needs the lines of step a is for the owner when the release page is next touched; the patch file is on the owner's PC, not in the repository.
   - README.md:29 says the live app works in 22 languages, ahead of the release - small (reviews/664h-check.md #3)
+    - Closed with evidence: `git ls-tree -r dino-v1.150.12` (and .13, .14) holds `AppResources.hi.resx`, so Hindi has been released and "22 languages" is true today. Nothing changed.
   - README.md:29 "It ships four starter stories" is wrong, a release build bundles no book (predates this diff) - small (reviews/664h-check.md #4)
+    - Closed with evidence: README.md:29 now says "No book ships inside the app". Nothing changed.
   - `StoreClient.cs:417`: the B4 trace leaves out one edge: a failed try with no recorded listed version is retried at the hourly tick or at once on opening the book (Slice 717).
+    - Closed: the edge is real and the code is right. A failed try with no recorded `ListedVersion` is due again at the next hourly tick (`PackRepairDue.IsDue`, `PackRepairDue.cs:25-42`: `now - LastAttemptUtc >= Interval`) or at once when the book is opened (`PackRepair.OnBookOpened` forces the try); only a changed listed version, a first try or an offline try with the network back is due sooner. No code change; written here in place of the 717 trace.
   - `.claude/test-map.json:151`: a change to only `worker/stories.ts` does not pick `StoreCatalogLanguageLimitTests`, which compares the app limit with the Worker limit (Slice 717).
+    - Built: a line for `worker/stories.ts` in `.claude/test-map.json` running `dino-shelf` and `dino-packs` (the groups that hold the class) and `worker-node`.
   - `StoreCatalogLanguageLimitTests.cs:1`: no test asserts `languagesCut` above 0 (the cut branches at `StoreCatalog.cs:251` and `:330`) (Slice 717).
+    - Closed with evidence: the cut branches (`StoreCatalog.cs:262` and `:365`) test the number of KEPT languages, which are filed by canonical code, so at most 22 can be kept against a limit of 50: no input reaches `languagesCut > 0`. Tests added that pin it (`Regional_spellings_...`, `The_limits_hold_every_app_language_...`) and fail if a limit goes below the language count.
   - worker/catalogue.test.mjs:10 the test's own copy of the 21 codes still lists `ko` after `uk` (compared after `.sort()`, so it still passes) (reviews/s717c-medium.md #1)
+    - Built: `ko` now follows `tr` as in the `AppLanguage` enum, and the comment names no count.
   - tests/Dino/DinoReader.Tests/TranslationOnlyLanguageTests.cs:35 a new speaker-first language gets no speaker check, although SKILL.md:72 calls this test "the whole speaker check" (reviews/add-language-medium.md #3)
+    - Built: a speaker-first language (fa, ar) is compared by the number of lines per voice (`CountsPerVoice`, with its own test); the narrator's lines are not counted, only that the narrator is there, because a tag with an action is two narrator clips (`reviews/s750t-high-2.md` #1). The class passed 5/5 on the PC with the books linked.
   - .claude/test-map.json:167 the voice check does not run on a PR that only moves the book pin (`content.lock`) (reviews/add-language-medium.md #4)
+    - Built: the class is added to the `dino-content` filter in `.github/workflows/tests.yml` and to `ship-targets.test.mjs`, and the same filter is in the `dino-content` command of `.claude/test-map.json` and in `tools/test-test-targets.ps1` (`reviews/s750t-high-2.md` #2).
   - tests/Dino/DinoReader.Tests/TranslationOnlyLanguageTests.cs:37 a missing audio manifest is skipped silently; `compared > 0` is met by the older languages alone (reviews/add-language-medium.md #5)
+    - Built: a language with no manifest in a book that has English audio fails the test, apart from the empty named sets `LanguagesWithoutAudio` and `BooksWithoutAudio`. With no book files at all the test fails as before. Run with the books on the PC: the class passed 5/5.
   - tests/Dino/DinoReader.Tests/TranslationOnlyLanguageTests.cs:19 the "no new parser" guard compares only `SpeechVerbs`, although SKILL.md:21 says the test fails a new parser (reviews/add-language-medium.md #6)
+    - Built: `RuleDifferences` compares every property of `LanguageRules` with English, allowing only the script and the quote marks; it has its own test and the 21 listed languages still pass.
   - src/Dino/DinoReader.Core/CLAUDE.md:14 broken sentence left by the rewrite: "Also, and every shipped book needs a translation table" (reviews/add-language-medium.md #7)
+    - Built: the sentence reads "Every shipped book also needs a translation table".
   - tests/Dino/DinoReader.Tests/AudioPackWaitTests.cs:129 `CancelOrLeave_EndsAHeldRead(Cancelled)` failed once in a full dino-tests run under load (`MissesPack` True), 35/35 passed when the class ran alone, 2026-12-24; not from this change
-- [ ] **T2.** Slice 704 part E (Turkish, corner tabs):
+    - Built: the race is in the test, not the app. `PackWaiter` ends a Cancel with `MissesPack = now.Decision != Read` (`PackWait.cs:152`) where `now` is the last look; the test cancelled after a fixed 100 ms, which under load could come before the loop's own 5 ms pause had looked again. The test now waits until the waiter has looked three times (bounded by `Patience`), no longer sleep. 38 of 38 pass.
+- [x] **T2.** Slice 704 part E (Turkish, corner tabs):
   - tests/Dino/DinoReader.Tests/CornerTabsLabelFitTests.cs:12 the tests only check that the source text holds the call strings and the formula, so they cannot fail on wrong behaviour; a pure Core helper for the shrink size would give a real test (reviews/s704e-high.md #1)
+    - Built: `DinoReader.Core/LabelFit.SizeFor` holds the shrink; `CornerTabs.FitBarLabel` and `FitStackedLabel` call it; tests of the numbers replace the formula grep.
   - src/Dino/DinoReader.App/CornerTabs.cs:94 the shrink has no lower limit, so a long word in a narrow column can get very small (reviews/s704e-high.md #2)
+    - Built: floor of `LabelFit.FloorShare` (0.75) of the full size, below it the label's tail truncation applies; a label that fits is unchanged (tests).
   - src/Dino/DinoReader.App/CornerTabs.cs:84 `FitBarLabel` reads and sets `FontSize` without the "Grid only while Handler is attached" guard the app `CLAUDE.md` asks of `CornerTabs`; harmless (reviews/s704e-high.md #3)
+    - Built: `FitBarLabel` returns while `Handler` is null and `HandlerChanged` fits every label (`FitAllBarLabels`). Not built here: the MAUI draw.
   - tests/Dino/DinoReader.Tests/TurkishLanguageTests.cs:158 the E3 test only greps `GalleryPage.xaml.cs` for the call text, so it cannot fail on behaviour (reviews/s704e-high.md #4)
+    - Built: the page's offline body comes from `SubscriptionAccess.OfflineBody(template, lockDate, culture)` (Core), tested for Turkish and English; one source check stays only to pin that the page calls it.
   - tests/Dino/DinoReader.Tests/TurkishLanguageTests.cs:134 `new CultureInfo("crh")` is not a defined culture on every Windows version and can throw there (reviews/s704e-high.md #5)
+    - Built: the test culture is built on "en" and answers `TwoLetterISOLanguageName` as "az" or "crh", so no machine culture is needed.
   - src/Dino/DinoReader.Core/TurkishRules.cs:70 a speaker followed by a listener that is not in the first-name list ("dedi Pip Zeki'ye") still gets no speaker, the same silent miss as before (reviews/s704e-high.md #6)
+    - Left, with the reason: "dedi Pip Tavuk'a" and "dedi Kırmızı Tavuk'a" (an existing test, no speaker) have the same shape, a capitalised word, then a capitalised name with an apostrophe dative; only a list of adjectives and titles tells them apart, and the first-name list is what the rule uses now. No safe rule exists; every existing Turkish case is unchanged.
+
+*Built, part T (2026-12-28):* two cloud runs (heads ee1108d9 and c7252a350), finished on the PC at e5bb5642a. T2 is done; T1 is open for the Hindi names change only.
+
+*Analytics, part T:* none: layout, font and test changes only, no new event.
+
+### Not yet verified, part T
+
+- [ ] `[phone]` Android: Hindi and Korean text draws in the bundled Noto, not the system font. Seen on the emulator (Debug, 2026-12-28): Hindi and Korean text drew with no empty boxes in the lock toast and the shelf title, and in the Korean lock hint, but a picture cannot tell the bundled Noto from the system font. Not reached: the Hindi lock hint, the `hi-language-onboarding-read` flow (cut by the 10-minute cap twice) and the paired onboarding pages with their logo name.
+- [ ] `[session]` iOS and Windows: the same Hindi and Korean texts (lock hint, lock toast, paired onboarding pages, logo name) draw in the bundled Noto. Not run.
+- [x] `[phone]` the bottom bar's labels on a 320 dp phone at a large font scale: PASS on the Android emulator (Debug, 2026-12-28) in Turkish at font scale 1.3 and in German at 1.3 and 2.0: long labels shrink to about 0.75, then are cut with "...", with no overlap. Turkish at 2.0 was not captured. Evidence: `D:/ReadTheStupidText-worktrees/reviews/s750t-device/`.
+- [x] `[pc]` `TranslationOnlyLanguageTests.EveryTranslationSpeaksEachLineInTheEnglishVoice` with the books pulled (the cloud has no `content/dino`): the class passed 5/5 on the PC with the books linked.
 
 **U. The agent board plugin (another repo)**
 **Touches, part U:** `docs/plan/slices/750-dino-feedback-loop-2026-12-24-leftovers.md` (under 20 lines); the code is all in another repo, the agent-board plugin, and the items name its files
@@ -969,6 +1009,10 @@ Built (cloud batch s750o-b1, 2026-12-28, commit c6bd13d; cloud `node --test` ove
 - `D:/ReadTheStupidText-worktrees/reviews/750q-2-medium.md` (part Q second claim: medium on the same code at 1b61e8345, because the first file's list had no file hashes; 0 important, 4 small)
 - Part Q second claim tests: `test-map.mjs run` at 1b61e8345: 0 groups run on the PC, 11 skipped because GitHub passed them (record `D:/ReadTheStupidText-worktrees/reviews/s750q-2-tests.json`); Windows app build 0 errors.
 - Part Q second claim, Windows VM run 2026-12-28 16:35Z: `dino-old-user-tour`, `dino-launch`, `dino-onboarding` and `dino-onboarding-keys` PASS (log `D:/ReadTheStupidText-worktrees/reviews/vm-750q-2/run.log`)
+- `D:/ReadTheStupidText-worktrees/reviews/s750t-high-2.md` (part T: high at c7252a350, 2 important, both fixed: the narrator count for fa and ar in `TranslationOnlyLanguageTests.cs`, and the `dino-content` command in `tools/test-test-targets.ps1`; 1 small)
+- `D:/ReadTheStupidText-worktrees/reviews/s750t-medium.md` (part T: medium check pass on the fixes, 0 important, 1 small)
+- Part T tests: `test-map.mjs run` exit 0 at e5bb5642a on the PC (`scripts-node-owner`, `shared-dino`, `shared-guards`, `shared-windows-tests`: 1428 cases; record `D:/ReadTheStupidText-worktrees/reviews/s750t-2-tests.json`); the Dino groups run on GitHub
+- Part T, Android emulator, Debug build, 2026-12-28: `ko-language-onboarding-read` PASS; the bottom bar checks PASS (evidence `D:/ReadTheStupidText-worktrees/reviews/s750t-device/`)
 
 *From review:*
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750-medium.md findings 5/5 "falls back to the shared raw with no warning"
@@ -1096,6 +1140,13 @@ Built (cloud batch s750o-b1, 2026-12-28, commit c6bd13d; cloud `node --test` ove
 - Skipped #3 (`reviews/s750o-high.md`): "They only grep the workflow and script text" - small, listed and not fixed; `ios-sim-duo-retry-fits.test.mjs`: the new wiring tests.
 - Applied #4 (`reviews/s750o-high.md`, update-docs pass, no fixer run): the duplicate first "Closed" line under part E finding 4 is removed from O1.
 
+*From review, part T:*
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750t-high-2.md findings 3/3 "the new fa/ar voice-count check fails on the shipped books"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750t-medium.md findings 1/1 "a fa/ar manifest that lost most narrator lines still passes"
+- #1 and #2 (`reviews/s750t-high-2.md`): fixed (that file's Outcome section), confirmed by the check pass `reviews/s750t-medium.md`.
+- Skipped #3 (`reviews/s750t-high-2.md`): "two statements on one line, before the trailing comment meant for the whole block" - small, listed and not fixed; `OnboardingVoicePage.cs:124`: style only, no wrong behaviour.
+- Skipped #1 (`reviews/s750t-medium.md`): "a fa/ar manifest that lost most narrator lines still passes" - small, listed and not fixed; `TranslationOnlyLanguageTests.cs:90`: test gap only, no wrong behaviour.
+
 #### Small review findings (not fixed)
 
 - (part P) src/Dino/DinoReader.App/OnboardingListenPage.cs:670 Enter as Continue counts the `Continue` tap before the `_left` / busy guard, so a held Enter counts once per key repeat while `ContinueAsync` acts once (reviews/s750p-high.md #2)
@@ -1218,3 +1269,7 @@ Built (cloud batch s750o-b1, 2026-12-28, commit c6bd13d; cloud `node --test` ove
 - (part C) sirous.uk src/data/products.ts:372 the card text is much longer than its sibling cards (reviews/s750c-uk-medium.md #3)
 - (part C) sirous.uk src/data/products.ts:339 the description reads clumsily around the free stories aside (reviews/s750c-uk-medium.md #4)
 - (part D) tests/Dino/DinoReader.Tests/NewBooksPushTests.cs:249 the source-reading helper runs into the next member for expression-bodied methods (reviews/s750d-high.md #4)
+- (part T) src/Dino/DinoReader.App/OnboardingVoicePage.cs:124 two statements on one line (reviews/s750t-high-2.md #3)
+- (part T) tests/Dino/DinoReader.Tests/TranslationOnlyLanguageTests.cs:90 a truncated narrator track still passes for fa/ar (reviews/s750t-medium.md #1)
+- (part T) src/Dino/DinoReader.Core/LabelFit.cs:28 the 0.75 floor cuts a label longer than that with "...", as the Turkish "Çalma list..." did on the emulator (cloud review of ee1108d9, PR #2703 comment, #2)
+- (part T) tests/Dino/DinoReader.Tests/TranslationOnlyLanguageTests.cs:35 `RuleDifferences` compares a reference-typed rule member other than a string collection with `Equals`, so a new translation-only language with its own instance would be reported as having a speaker parser; test noise only (cloud review of ee1108d9, PR #2703 comment, #6)

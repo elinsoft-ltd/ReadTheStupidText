@@ -17,6 +17,7 @@ internal sealed class OnboardingLogoPane : Grid
 	public OnboardingLogoPane()
 	{
 		BackgroundColor = DinoTokens.Get(DinoTokens.BrandTint);
+		_name.FontFamily = DinoFonts.ForText(_name.Text, DinoFonts.Ui);
 		DinoFonts.ApplyBold(_name);
 		_stack = new VerticalStackLayout { VerticalOptions = LayoutOptions.Center, Children = { _frame, _name } };
 		Children.Add(_stack);
@@ -99,7 +100,7 @@ internal sealed class OnboardingExplainer : ScrollView
 	}
 
 	private static Label Words(string text, double size, string colour) =>
-		new() { Text = text, FontSize = size, FontFamily = DinoFonts.Ui, TextColor = DinoTokens.Get(colour), FlowDirection = UiFlow.ForText(text) };
+		new() { Text = text, FontSize = size, FontFamily = DinoFonts.ForText(text, DinoFonts.Ui), TextColor = DinoTokens.Get(colour), FlowDirection = UiFlow.ForText(text) };
 
 	private static Border BuildCircle(string icon) => new()
 	{

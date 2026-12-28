@@ -90,9 +90,6 @@ internal sealed partial class CornerTabs
 
 		label.FontSize = _sizes.TabLabelSize;
 		double natural = label.Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
-		if (natural > room)
-		{
-			label.FontSize = Math.Floor(_sizes.TabLabelSize * (room - StackedLabelSpare) / natural * 10) / 10;
-		}
+		label.FontSize = LabelFit.SizeFor(_sizes.TabLabelSize, natural, room, StackedLabelSpare);
 	}
 }

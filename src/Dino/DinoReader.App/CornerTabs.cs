@@ -64,6 +64,7 @@ internal sealed partial class CornerTabs : Grid
 		SizeChanged += (_, _) => LogEdges();
 #endif
 		_wantSizes = _sizes;
+		HandlerChanged += (_, _) => FitAllBarLabels(); // Slice 750 T2: the labels are fitted once the native side is there
 		FlowDirection = FlowDirection.LeftToRight; // never mirrored (Slice 96)
 		for (int i = 0; i < TabCount; i++)
 		{
@@ -83,8 +84,21 @@ internal sealed partial class CornerTabs : Grid
 	}
 
 	// Slice 704e E4: a bar label wider than its column ("Çalma listeleri") shrinks to fit on its one line; one that fits keeps the mock's size.
+	private void FitAllBarLabels()
+	{
+		for (int i = 0; i <= LockIndex; i++)
+		{
+			FitBarLabel(i);
+		}
+	}
+
 	private void FitBarLabel(int i)
 	{
+		if (Handler is null)
+		{
+			return; // Grid only while Handler is attached; HandlerChanged fits every label once it is
+		}
+
 		if (_sizes.TabStacked)
 		{
 			FitStackedLabel(i); // Slice 701 part E: the tour's narrow rail (Tour/CornerTabs.Stacked.cs)
@@ -100,10 +114,7 @@ internal sealed partial class CornerTabs : Grid
 		var label = (Label)column.Children[1];
 		label.FontSize = _sizes.TabLabel; // measured at full size each time, so a wider column or a shorter word grows it back
 		double natural = label.Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
-		if (natural > room)
-		{
-			label.FontSize = Math.Floor(_sizes.TabLabel * (room - 1) / natural * 10) / 10; // 1 dp spare: glyph widths do not scale exactly
-		}
+		label.FontSize = LabelFit.SizeFor(_sizes.TabLabel, natural, room); // Slice 750 T2: shrinks to the column, never below the floor (the tail truncation takes over there)
 	}
 
 	private static Button NewHit(string automationId) =>
