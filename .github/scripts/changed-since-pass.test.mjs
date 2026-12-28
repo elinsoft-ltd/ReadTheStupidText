@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
     EVERYTHING, jobVerdict, runsOfPullRequest, findPassedRun, makeGit, changedOwnFiles, pathsRun, readPullRequestPaths, canSkip, filesSincePass, filesSincePassOfJobs, listChanged, parseArgs, decideSkip, speaksAgainst, neverStarted,
 } from './changed-since-pass.mjs';
@@ -560,7 +561,7 @@ async function runDecide(repoDir, head, passedSha) {
     const summary = `${outFile}.summary`;
     writeFileSync(outFile, ''); writeFileSync(summary, '');
     const env = { ...process.env, ...envOf(head), GITHUB_API_URL: `http://127.0.0.1:${server.address().port}`, GITHUB_TOKEN: 't', GITHUB_OUTPUT: outFile, GITHUB_STEP_SUMMARY: summary };
-    const script = new URL('./changed-since-pass.mjs', import.meta.url).pathname;
+    const script = fileURLToPath(new URL('./changed-since-pass.mjs', import.meta.url));
     const child = spawn(process.execPath, [script, '.github/workflows/wf.yml', 'build', '--decide'], { cwd: repoDir, env });
     let stdout = '';
     child.stdout.on('data', (d) => { stdout += d; });
