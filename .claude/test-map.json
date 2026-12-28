@@ -176,6 +176,7 @@
     { "path": "worker/stories.ts", "run": ["dino-shelf", "dino-packs", "worker-node"], "why": "StoreCatalogLanguageLimitTests reads it (Slice 750 part T)" },
     { "path": "worker/store-tags.ts", "run": ["dino-tests-1", "dino-tests-2", "dino-tests-3", "worker-node"] },
     { "path": "site/**", "run": ["worker-node"] },
+    { "path": "site/dino/privacy.html", "add": ["scripts-node"], "why": "publish-store-books.test.mjs:567 pins a sentence of it (Slice 750 L2)" },
     { "path": "site/dino/icon.png", "run": ["dino-tests-1", "dino-tests-2", "dino-tests-3", "worker-node"] },
     { "path": "alexa/**", "none": true, "why": "Alexa skill manifests and interaction models reach no test" },
     { "path": "alexa/skill-package/assets/**", "run": ["dino-tests-1", "dino-tests-2", "dino-tests-3"] },

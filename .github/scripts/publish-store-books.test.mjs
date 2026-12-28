@@ -573,7 +573,7 @@ test('Slice 704 B2: a change under a book\'s inside/ folder is picture-only for 
 
 test('Slice 704 B3: the privacy page says which notification count depends on the answer', () => {
     const page = readFileSync(new URL('../../site/dino/privacy.html', import.meta.url), 'utf8');
-    assert.match(page, /this step count is the same whatever the answer; the answer itself is the separate count described next/);
+    assert.match(page, /this step count is the same whatever the answer; the answer itself is the separate count described below/);
 });
 
 test('Slice 693 A3: a changed-meta book that also lacks pictures sends the pictures first, then meta.json', () => {

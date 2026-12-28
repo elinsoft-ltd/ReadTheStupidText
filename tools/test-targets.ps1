@@ -47,9 +47,23 @@ function Remove-ParkedFiles([string[]]$Changed) {
     return $kept
 }
 
+# Slice 750 L2: Windows PowerShell 5.1 decodes a native command's output with [Console]::OutputEncoding and encodes what it pipes into one with $OutputEncoding, both the OEM/ANSI page by default,
+# so a non-ASCII file name came back or went in as `?`. Both are UTF-8 for the call (pwsh already is), then put back.
+function Invoke-NodeUtf8([scriptblock]$Command) {
+    $oldPipe = $global:OutputEncoding
+    $oldConsole = $null
+    $utf8 = New-Object System.Text.UTF8Encoding($false)
+    try { $oldConsole = [Console]::OutputEncoding; [Console]::OutputEncoding = $utf8 } catch { $oldConsole = $null }   # no console handle (a redirected CI step): the pipe setting alone still holds
+    $global:OutputEncoding = $utf8
+    try { & $Command } finally {
+        $global:OutputEncoding = $oldPipe
+        if ($oldConsole) { try { [Console]::OutputEncoding = $oldConsole } catch { $null = $_ } }
+    }
+}
+
 function Get-ChangedFiles {
     if ($Files) { return @(Remove-ParkedFiles @($Files)) }
-    $out = & node $shipTargets --local --files --base $Base --repo-root $repoRoot
+    $out = Invoke-NodeUtf8 { & node $shipTargets --local --files --base $Base --repo-root $repoRoot }
     # Unknown only on a node/git failure or its `*` answer; a clean tree is an empty list, not "unknown".
     if ($LASTEXITCODE -ne 0 -or @($out) -contains $unknown) { return @($unknown) }
     return @(Remove-ParkedFiles @($out | Where-Object { $_ }))
@@ -58,7 +72,7 @@ function Get-ChangedFiles {
 # The CI flags (windows, android, dinoapp, dinowin) for these files, as device runs.
 function Get-ShipRuns([string[]]$Changed) {
     $flags = @{}
-    $lines = @($Changed | & node $shipTargets --local --stdin)
+    $lines = @(Invoke-NodeUtf8 { $Changed | & node $shipTargets --local --stdin })   # names go in as UTF-8 (ship-targets.mjs reads only standard input)
     # A node failure or an answer with no flags must mean "test more", never "no apps".
     if ($LASTEXITCODE -ne 0 -or $lines.Count -eq 0) { return @($script:allRuns) }
     $lines | ForEach-Object { $k, $v = $_ -split '=', 2; $flags[$k] = ($v -eq 'true') }
@@ -150,7 +164,7 @@ function Invoke-Pick([string[]]$Changed) {
     $fileList = [System.IO.Path]::GetTempFileName()
     try {
         [System.IO.File]::WriteAllLines($fileList, $Changed)
-        $json = & node $testMapScript pick --json --root $repoRoot --files-from $fileList
+        $json = Invoke-NodeUtf8 { & node $testMapScript pick --json --root $repoRoot --files-from $fileList }
         $pickExit = $LASTEXITCODE
     } finally { Remove-Item -LiteralPath $fileList -Force }
     $result = if ($json) { ($json | Out-String) | ConvertFrom-Json }
@@ -201,7 +215,14 @@ function Write-FastChecks([string[]]$Changed) {
 }
 
 # @(...) keeps an emptied list (every file was an RTST one) an empty array; a bare $null would pipe as one null file and name everything.
-if ($Checks) { Write-FastChecks @(Get-ChangedFiles); return }
+# Slice 750 L2: a list that cannot be read (malformed JSON) used to end the script with no line at all; it now says so on the error stream and ends with exit code 1.
+if ($Checks) {
+    try { Write-FastChecks @(Get-ChangedFiles) } catch {
+        [Console]::Error.WriteLine("ERROR: test-targets.ps1 -Checks could not name the checks: $($_.Exception.Message) (is .claude/test-map.json valid JSON?)")
+        exit 1
+    }
+    return
+}
 
 $result = Get-DeviceRuns @(Get-ChangedFiles)
 if ($script:rtstParked) { Write-Host $rtstParkedLine }

@@ -402,6 +402,15 @@ test('Slice 750 L1: the Sonos logo script and its test pick tools-node, keeping 
     assert.ok(existsSync(fileURLToPath(new URL('../../tools/dino/icon/sonos-logos.test.mjs', import.meta.url))));
 });
 
+test('Slice 750 L2: a change to the privacy page picks scripts-node (keeping worker-node) and starts release-scripts.yml', () => {
+    const groups = pick(list, ['site/dino/privacy.html']).groups.map((g) => g.group);
+    assert.ok(groups.includes('scripts-node') && groups.includes('worker-node'), groups.join(', '));
+    const releaseScripts = readFileSync(fileURLToPath(new URL('../workflows/release-scripts.yml', import.meta.url)), 'utf8');
+    assert.match(releaseScripts, /^ {6}- 'site\/dino\/privacy\.html'$/m);
+    // A change to the list alone runs the node tests that read it (Slice 750 L2 item 7).
+    assert.ok(pick(list, ['.claude/test-map.json']).groups.some((g) => g.group === 'scripts-node'));
+});
+
 // Slice 708: what each changed flow picks, as folders of the groups ('emulator-lint' stands for its pwsh group).
 const EVERY_FLOW = ['emulator-lint', 'emulator-lintselftest'];
 const everyPicked = (file) => pick(list, [file]).groups.map((g) => g.group).sort();
