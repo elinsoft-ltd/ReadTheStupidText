@@ -11,6 +11,13 @@
 
 **Touches:** `docs/plan/small-findings.md` (over 20 lines), `docs/plan/unverified.md` (under 20 lines), `docs/plan/slices/444-dino-iphone-duo-store-screenshots-and-preview.md` (under 20 lines), `docs/plan/slices/714-dino-store-screenshot-layout-defects.md` (under 20 lines), `src/Dino/DinoReader.App` (under 20 lines), `src/Dino/DinoReader.Core/FoldLayout.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/FoldLayoutTests.cs` (under 20 lines), `.maestro/dino/store-shot-ios-duo-record-langs-a.yaml` (new, over 20 lines), `.maestro/dino/store-shot-ios-duo-record-langs-b.yaml` (new, over 20 lines), `.maestro/dino/store-shot-ios-duo-record-langs-c.yaml` (new, over 20 lines), `.maestro/dino/helpers/duo-record-shot.yaml` (new, over 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines), `tools/dino/promo/store` (under 20 lines), `tools/emulator/store-captions.ps1` (over 20 lines), `tools/emulator/test-store-captions.ps1` (over 20 lines), `tools/emulator/store-frames.ps1` (under 20 lines), `.github/scripts/ios-sim-duo-retry-fits.test.mjs` (under 20 lines), `.github/scripts/ios-sim-steady.sh` (under 20 lines), `.github/CLAUDE.md` (under 20 lines), `.github/scripts/ios-sim-duo-retry-fits.sh` (under 20 lines), `.github/scripts/ios-sim-shelf-packages.sh` (new, over 20 lines), `.github/scripts/ios-sim-duo-replace.sh` (new, over 20 lines), `.github/scripts/ios-sim-duo-record-names.sh` (new, over 20 lines), `.github/scripts/ios-sim-duo-replace.test.mjs` (new, over 20 lines)
 
+### Resume notes (housekeeping 2, 2026-12-28)
+
+- resume: (part T) sessions slice-750t and slice-750t-try2 ended within about a minute on a Claude usage limit (5-hour, then weekly on the second account); no PR or commit from them. Next: the pool's retry builds T1, T2 from origin/main.
+- resume: (part P) session slice-750p ended at 14:32Z on the 5-hour limit at stage shipping. Branch feat/s750p, PR #2693 (draft/open, not merged). Next: ship from that branch; conflicts with main only in this slice file.
+- resume: (part K) session slice-750k ended at 14:34Z on the 5-hour limit while its cloud run was building. Branch feat/s750k, PR #2700 (draft). Next: continue from the branch.
+- resume: (part Q rest) session slice-750q-try2 ended at 14:37Z on the 5-hour limit while its cloud run was building. Branch feat/s750q-2, PR #2702 (draft). Next: continue from the branch.
+
 **Why.** Four audit agents and one verifier read the night's sessions; these items had no record. Note: `docs/plan/notes/2026-12-24-0033-feedback-loop.md`.
 
 **A. The five leftovers**
