@@ -159,6 +159,8 @@ function Test-HeldEnter {
     Focus-DinoWindow
     (Find-UiaById (Get-DinoWindow) 'OnboardingContinue').SetFocus()
     Start-Sleep -Milliseconds 300
+    $unusedPattern = 'Dino keyboard: Enter not used \(OnboardingListenPage'
+    $unusedBefore = @(Get-TraceLines $Package | Where-Object { $_ -match $unusedPattern }).Count   # a stale line from an earlier press must not pass
     $deadline = (Get-Date).AddSeconds(30); $shownAt = $null; $sign = $null; $repeats = 0
     try {
         while (-not $sign -and (Get-Date) -lt $deadline -and (-not $shownAt -or ((Get-Date) - $shownAt).TotalMilliseconds -lt $NoEffectWaitMs)) {
@@ -169,7 +171,7 @@ function Test-HeldEnter {
     } finally { [NativeKeys]::keybd_event($VkEnter, 0, $KeyUp, [UIntPtr]::Zero) }
     Start-Sleep -Milliseconds $NoEffectWaitMs
     if (-not $sign) { $sign = Get-RecordPressSign $Package $appId }
-    if (-not (Get-TraceLines $Package | Where-Object { $_ -match 'Dino keyboard: Enter not used \(OnboardingListenPage' })) { throw 'FAIL the held Enter did not reach the focused Continue button (no "Enter not used" line of the listen step), so this proves nothing' }
+    if (@(Get-TraceLines $Package | Where-Object { $_ -match $unusedPattern }).Count -le $unusedBefore) { throw 'FAIL the held Enter did not reach the focused Continue button (no "Enter not used" line of the listen step), so this proves nothing' }
     if ($sign) { throw "FAIL a held Enter that left the listen step pressed Record on the voice step ($sign)" }
     if (-not $shownAt) { throw 'FAIL Enter held on the listen step did not open the voice step' }
     if ($repeats -eq 0) { throw 'FAIL the held Enter sent no key-down while the voice step showed, so this proves nothing' }

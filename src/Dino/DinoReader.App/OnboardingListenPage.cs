@@ -81,11 +81,12 @@ internal abstract class OnboardingSamplePage : ContentPage, IDinoKeyTarget
 	private OnboardingShell _shell = null!;
 	private Size _windowSize;
 	private OnboardingShape? _shape;
-	private readonly FirstFrameWatch _firstFrame = new("listen");
+	private readonly FirstFrameWatch _firstFrame;
 
 	protected OnboardingSamplePage(string automationId, string name, string heading)
 	{
 		_name = name;
+		_firstFrame = new FirstFrameWatch(name);
 		NavigationPage.SetHasNavigationBar(this, false);
 		SafeAreaEdges = new SafeAreaEdges(SafeAreaRegions.Container);
 		BackgroundColor = DinoTokens.Get(DinoTokens.Cream);
@@ -167,11 +168,7 @@ internal abstract class OnboardingSamplePage : ContentPage, IDinoKeyTarget
 	protected override void OnHandlerChanged()
 	{
 		base.OnHandlerChanged();
-		if (Handler is not null && _shape is null)
-		{
-			Size guess = FirstFrameWatch.Guess();
-			LayOut(guess.Width, guess.Height);
-		}
+		FirstFrameWatch.PlaceFirst(this, _shape is not null, LayOut);
 	}
 
 	protected override void OnSizeAllocated(double width, double height)

@@ -33,6 +33,7 @@ public sealed class OnboardingLanguagesPage : ContentPage, IDinoKeyTarget
 	private readonly OnboardingShell _shell;
 	private Size _windowSize;
 	private OnboardingShape? _shape;
+	private readonly FirstFrameWatch _firstFrame = new("story-languages");
 
 	public OnboardingLanguagesPage(UsageCounter usage, IServiceProvider services)
 	{
@@ -83,9 +84,17 @@ public sealed class OnboardingLanguagesPage : ContentPage, IDinoKeyTarget
 		LayOut(Width, Height);
 	});
 
+	// Slice 750 P2: placed once before the first draw, like the other setup pages; the real size from OnSizeAllocated still wins.
+	protected override void OnHandlerChanged()
+	{
+		base.OnHandlerChanged();
+		FirstFrameWatch.PlaceFirst(this, _shape is not null, LayOut);
+	}
+
 	protected override void OnSizeAllocated(double width, double height)
 	{
 		base.OnSizeAllocated(width, height);
+		_firstFrame.Seen(width, height, _shape is not null);
 		LayOut(width, height);
 	}
 

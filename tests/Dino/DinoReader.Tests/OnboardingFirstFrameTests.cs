@@ -30,6 +30,20 @@ public class OnboardingFirstFrameTests
         Assert.Equal((0d, 0d), OnboardingFirstFrame.Guess(false, width, height, density));
 
     [Fact]
+    public void A_known_window_size_wins_over_the_display_and_the_windows_default()
+    {
+        Assert.Equal((540d, 1100d), OnboardingFirstFrame.Guess(false, 2400, 1080, 2.75, 540, 1100));
+        Assert.Equal((600d, 400d), OnboardingFirstFrame.Guess(true, 3840, 2160, 1.5, 600, 400));
+    }
+
+    [Theory]
+    [InlineData(-1, 700)]
+    [InlineData(500, 0)]
+    [InlineData(0, 0)]
+    public void An_unknown_window_size_falls_back_to_the_display(double windowWidth, double windowHeight) =>
+        Assert.Equal((1080d / 2.75, 2400d / 2.75), OnboardingFirstFrame.Guess(false, 1080, 2400, 2.75, windowWidth, windowHeight));
+
+    [Fact]
     public void Windows_gets_the_default_window_never_the_monitor()
     {
         Assert.Equal((OnboardingFirstFrame.WindowsDefaultWidth, OnboardingFirstFrame.WindowsDefaultHeight), OnboardingFirstFrame.Guess(true, 3840, 2160, 1.5));

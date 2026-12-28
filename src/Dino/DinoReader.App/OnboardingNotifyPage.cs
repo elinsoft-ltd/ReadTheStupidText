@@ -147,11 +147,7 @@ internal sealed class OnboardingNotifyPage : ContentPage
 	protected override void OnHandlerChanged()
 	{
 		base.OnHandlerChanged();
-		if (Handler is not null && _shape is null)
-		{
-			Size guess = FirstFrameWatch.Guess();
-			LayOut(guess.Width, guess.Height);
-		}
+		FirstFrameWatch.PlaceFirst(this, _shape is not null, LayOut);
 	}
 
 	protected override void OnSizeAllocated(double width, double height)

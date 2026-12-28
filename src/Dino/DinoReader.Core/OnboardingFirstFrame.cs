@@ -13,11 +13,16 @@ public static class OnboardingFirstFrame
     public const double WindowsDefaultHeight = 720;
 
     /// <summary>
-    /// The size to place a page for. On Windows the default window. On Android and iOS the display in dp as it is held now (the display size is the window's, less the insets, which the real size corrects). (0, 0)
+    /// The size to place a page for. The window's own size in dp when it is known and above 0 (a page made mid-session in a split screen or a resized window). Else on Windows the default window. On Android and iOS the display in dp as it is held now (the display size is the window's, less the insets, which the real size corrects). (0, 0)
     /// when the display is not known yet (a density of 0 or less): the page then waits for its first real size.
     /// </summary>
-    public static (double Width, double Height) Guess(bool windows, double displayWidthPixels, double displayHeightPixels, double density)
+    public static (double Width, double Height) Guess(bool windows, double displayWidthPixels, double displayHeightPixels, double density, double windowWidth = 0, double windowHeight = 0)
     {
+        if (windowWidth > 0 && windowHeight > 0)
+        {
+            return (windowWidth, windowHeight);
+        }
+
         if (windows)
         {
             return (WindowsDefaultWidth, WindowsDefaultHeight);
