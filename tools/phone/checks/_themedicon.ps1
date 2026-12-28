@@ -14,7 +14,11 @@ $script:ThemedMaxHues = 2         # one tint (plus its neighbouring bin) is a th
 $script:LauncherPackage = 'com.sec.android.app.launcher'
 $script:PageIndicatorId = 'applist_page_indicator'
 $script:IconInsideMinRatio = 0.6  # a node at least this tall for its width holds the icon and its label (the S21's launcher icons are 249x289); a flatter one is the label alone
-$script:IconHeightShare = 0.74    # the icon's share of such a node, from its top (icon at 12 to 71 percent, label from 77 percent, measured on the S21's Home)
+$script:IconTopShare = 0.12       # the icon's top and height in such a node (icon at 12 to 71 percent, label from 77 percent, measured on the S21's Home)
+$script:IconHeightShare = 0.59
+$script:IconCropInset = 0.15      # the crop leaves out this share of the icon's side on every edge: the drawer's background shows round the icon's rounded corners and would count as a hue
+$script:PaletteEntryPattern = '^Colou?r palette$'   # the entry of Wallpaper and style that the palette page closes to; checks/themed-icon.ps1 uses the same pattern
+$script:ScreenKnownLabels = @{ 'Wallpaper and style' = '^Wallpaper and style$'; 'Colour palette' = '^Colou?r palette$'; 'Apply' = '^Apply$' }   # the labels the check itself looks for: the only ones a failure message may name
 
 # Read-UiNodes plus Enabled (common.ps1's nodes do not carry it): the themed row is greyed until the master is on, and Apply is greyed until something changed.
 function Read-NodesWithEnabled([string]$Xml) {
@@ -42,11 +46,15 @@ function Find-NodeByIdName($Nodes, [string]$IdName) {
     return (@($Nodes | Where-Object { $_.Id -and $_.Id.EndsWith(":id/$IdName", [StringComparison]::Ordinal) }) | Select-Object -First 1)
 }
 
-# Apply has taken effect when the page closed (no button any more) or stayed with the button greyed (nothing left to apply). An empty dump proves neither.
+# Apply has taken effect when its button is shown greyed (nothing left to apply), or the button is gone and the screen shows positive evidence of where it went: the palette page itself
+# (a switch row), the page it closes to (the "Colour palette" entry of Wallpaper and style) or the home screen. A dump with none of these (a status bar alone, an overlay, a frame
+# of a redraw, an empty dump) proves nothing (Slice 750 part B).
 function Test-ApplyFinished($Nodes) {
     if (@($Nodes).Count -eq 0) { return $false }
     $button = Find-NodeByIdName $Nodes $script:ApplyButtonId
-    return [bool](-not $button -or $button.Enabled -eq $false)
+    if ($button) { return [bool]($button.Enabled -eq $false) }
+    if ((Find-NodeByIdName $Nodes $script:MasterRowId) -or (Find-NodeByIdName $Nodes $script:ThemedRowId) -or (Test-HomeSeen $Nodes)) { return $true }
+    return [bool](@($Nodes | Where-Object { $_.Text -match $script:PaletteEntryPattern }).Count -gt 0)
 }
 
 # `wm size` prints "Physical size: 1080x2400" (and "Override size: ..." when changed; the override is what the screen really is). $null when neither line is there.
@@ -77,7 +85,9 @@ function Get-SwipePoints($Size, [string]$Direction) {
 function Get-DrawerMove([int]$Current, [int]$Pages, [int]$Swipes, [bool]$FromFirst, [bool]$Indicated) {
     if ($FromFirst -and $Current -ge $Pages) { return 'Done' }
     if ($Swipes -ge 2 * $Pages + 3) { return 'GiveUp' }
-    if (-not $Indicated) { if ($Swipes -ge $Pages - 1) { return 'GiveUp' } else { return 'Left' } }
+    # No dump ever named the page, so the page the drawer opened on is unknown: page back first (a swipe back from page 1 moves nothing), as many swipes as the drawer has pages,
+    # then forward; the cap above ends it, with three swipes of room for lost ones (Slice 750 part B).
+    if (-not $Indicated) { if ($Swipes -lt $Pages) { return 'Right' } else { return 'Left' } }
     if ($FromFirst) { return 'Left' }
     return 'Right'
 }
@@ -113,14 +123,18 @@ function Test-DrawerOpen($Nodes, [int]$MinLabels = 12) {
     return (@($launcher | Where-Object { $_.Clickable -and ($_.Text -or $_.Desc) }).Count -ge $MinLabels)
 }
 
-# What a dump showed, for a failure message: the packages, the first labels and the ids' last parts. SystemUI is left out (its notifications are private).
+# What a dump showed, for a failure message: the packages, how many nodes and labelled nodes, which of the labels the check itself looks for (ScreenKnownLabels, Dino) it saw, and the ids' last parts.
+# No other label is quoted: Settings shows the account name and widgets show personal text, and a failure message can land in a public slice file. SystemUI is left out (its notifications are private).
 function Format-ScreenSummary($Nodes, [int]$Max = 12) {
     $app = @(Select-AppNodes $Nodes)
     if ($app.Count -eq 0) { return 'on screen: nothing readable' }
     $packages = @($app | ForEach-Object { $_.Package } | Where-Object { $_ } | Select-Object -Unique)
-    $labels = @($app | ForEach-Object { if ($_.Text) { $_.Text } else { $_.Desc } } | Where-Object { $_ } | Select-Object -Unique -First $Max)
+    $labelled = @($app | Where-Object { $_.Text -or $_.Desc })
+    $known = @($script:ScreenKnownLabels.Keys | Sort-Object | Where-Object { $pattern = $script:ScreenKnownLabels[$_]; @($app | Where-Object { $_.Text -match $pattern }).Count -gt 0 })
+    $dino = @(Get-DinoLabelNodes $app).Count
+    if ($dino -gt 0) { $known += "Dino x$dino" }
     $ids = @($app | ForEach-Object { $_.Id -replace '^.*:id/', '' } | Where-Object { $_ } | Select-Object -Unique -First $Max)
-    return "on screen: packages $($packages -join ', '); labels $($labels -join ', '); ids $($ids -join ', ')"
+    return "on screen: packages $($packages -join ', '); $($app.Count) nodes, $($labelled.Count) labelled; looked-for labels $(if ($known.Count) { $known -join ', ' } else { 'none' }); ids $($ids -join ', ')"
 }
 
 # The box of the icon a Dino label belongs to, clamped to the screen: inside the node when it is tall enough to hold icon and label, else the square above the label. $null when nothing of it is on the screen.
@@ -128,8 +142,11 @@ function Get-IconCropBox($Node, [int]$ScreenWidth, [int]$ScreenHeight) {
     $width = $Node.Right - $Node.Left; $height = $Node.Bottom - $Node.Top
     $holdsIcon = $height -ge $script:IconInsideMinRatio * $width
     $side = if ($holdsIcon) { [int][Math]::Min($width, $script:IconHeightShare * $height) } else { $width }
-    $top = if ($holdsIcon) { $Node.Top } else { $Node.Top - $side }
+    $top = if ($holdsIcon) { $Node.Top + [int]($script:IconTopShare * $height) } else { $Node.Top - $side }
     $left = $Node.Left + [int](($width - $side) / 2)
+    # Only the middle of the icon's square: the corners of a rounded icon and the drawer behind them are not the icon (Slice 750 part B).
+    $inset = [int]($script:IconCropInset * $side)
+    $left += $inset; $top += $inset; $side -= 2 * $inset
     $right = [Math]::Min($ScreenWidth, $left + $side); $bottom = [Math]::Min($ScreenHeight, $top + $side)
     $left = [Math]::Max(0, $left); $top = [Math]::Max(0, $top)
     if ($right -le $left -or $bottom -le $top) { return $null }
@@ -167,10 +184,24 @@ function Get-HueCount($Pixels) {
     return @($bins | Where-Object { $_ -ge $script:MinColouredShare * $coloured }).Count
 }
 
-# 'Themed' (at most ThemedMaxHues hues, or a purely grey crop), 'FullColour' (more); 'Blank' is not decided here: the agent looks at the picture.
+# 'Blank' (-1 hues: no coloured pixel, a blank or purely grey crop; not a themed icon), 'Themed' (one to ThemedMaxHues hues), 'FullColour' (more). The agent still looks at the picture.
 function Get-IconColourVerdict([int]$HueCount) {
+    if ($HueCount -lt 0) { return 'Blank' }
     if ($HueCount -le $script:ThemedMaxHues) { return 'Themed' }
     return 'FullColour'
+}
+
+# The check has no pass criterion of its own (an agent looks at the pictures), so a result is MEASURED, never PASS; it fails only when the evidence is missing or says "not themed".
+# $Verdicts: one per Dino icon cropped; $Expected: the Dino apps installed (the dev app, and the store app when it is there: both carry the label "Dino", only the package differs, so the launcher
+# cannot say which icon is which). Returns Passed (false = FAIL) and Detail.
+function Get-ThemedIconOutcome([string[]]$Verdicts, [int]$Expected) {
+    $found = @($Verdicts).Count
+    $list = if ($found) { @($Verdicts) -join ', ' } else { 'none' }
+    if ($found -eq 0) { return [pscustomobject]@{ Passed = $false; Detail = 'no crop of a Dino icon was made, so nothing proves the dev app icon' } }
+    if ($found -lt $Expected) { return [pscustomobject]@{ Passed = $false; Detail = "$found Dino icon$(if ($found -ne 1) { 's' }) found ($list) for $Expected installed Dino apps: a crop of the dev app's icon is not proven" } }
+    $themed = @(@($Verdicts) | Where-Object { $_ -ceq 'Themed' }).Count
+    if ($themed -eq 0) { return [pscustomobject]@{ Passed = $false; Detail = "no Dino icon reads themed ($list): the dev app's icon is not themed" } }
+    return [pscustomobject]@{ Passed = $true; Detail = "$themed of $found Dino icon$(if ($found -ne 1) { 's' }) read themed ($list)$(if ($Expected -gt 1) { '; the store app shares the label, so an agent must tell the dev icon from its crop' })" }
 }
 
 # Which switches to tap to reach "themed icons on": the master first (the themed row is greyed until it is on), then the themed row; only a switch that is off. $null state = the node was not found (the caller fails).
@@ -198,7 +229,9 @@ function Get-SwitchRestoreProblems($First, $After) {
 
 # The first-state record written before any tap: "master=on themed=off".
 function Format-SwitchStates($States) {
-    return ((@('master', 'themed') | ForEach-Object { "$_=$(if (-not $States.$_) { 'unknown' } elseif ($States.$_.Checked) { 'on' } else { 'off' })" }) -join ' ')
+    $text = ((@('master', 'themed') | ForEach-Object { "$_=$(if (-not $States.$_) { 'unknown' } elseif ($States.$_.Checked) { 'on' } else { 'off' })" }) -join ' ')
+    if ($States.Why -and (-not $States.master -or -not $States.themed)) { $text += " ($($States.Why))" }   # why a switch could not be read, e.g. UIDUMP-UNAVAILABLE (Slice 750 part B)
+    return $text
 }
 
 # versionName and versionCode from `dumpsys package <pkg>` lines; 'not installed' when the package has none.
