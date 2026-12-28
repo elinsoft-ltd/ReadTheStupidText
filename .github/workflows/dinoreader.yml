@@ -27,6 +27,7 @@ on:
       - 'tests/Dino/DinoReader.Tests/**'
       - 'tests/contracts/**'
       - 'worker/store-tags.ts'
+      - 'worker/stories.ts'
       - 'tools/dino/icon/**'
       - 'src/Dino/Branding/**'
       - 'site/dino/icon.png'

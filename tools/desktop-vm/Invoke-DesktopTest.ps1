@@ -35,6 +35,8 @@ param(
     [string] $WithShelfPackages,
     # Slice 480: host folder of ready sound packs (<book id>\<language>-v<n>\manifest.json and its clips, as the app keeps them in LocalState\audio-packs); staged in the guest app's LocalState\shelf-audio after the install. The dino-store-shots check moves them to audio-packs once the books are on the shelf (the app sweeps packs of other books when it starts).
     [string] $WithShelfAudio,
+    # Slice 480 D1: with -Check dino-store-shots, only its shots 07 and 08 (a character's own line lit while it is read).
+    [switch] $CharacterShotsOnly,
     # Slice 225 item 20: the VM start needs this much free physical memory (GB); below it the script stops at once with a plain message, before the build and before Start-VM.
     # (Two starts failed late with 0x8007000E and 0x800705AA at about 6.9 GB free on 2026-10-31.)
     [double] $MinFreeMemoryGB = 8
@@ -45,6 +47,8 @@ $ErrorActionPreference = 'Stop'
 $script:ActiveVmRoot = $VmRoot
 . "$PSScriptRoot\..\emulator\build-cache.ps1"
 . "$PSScriptRoot\..\recording-lock.ps1"   # Slice 480
+
+if ($CharacterShotsOnly -and $Check -ne 'dino-store-shots') { throw '-CharacterShotsOnly belongs to -Check dino-store-shots.' }
 
 # -App auto: one run per touched app, each through this same script, so a failing app does not hide the next one.
 if ($App -eq 'auto') {
@@ -383,6 +387,7 @@ try {
         Write-Host "Running check $check..."
         $checkArgs = @($AppProfile.Name)
         if ($check -eq 'dino-record') { $checkArgs += Get-RecordAlertArgument }
+        if ($check -eq 'dino-store-shots' -and $CharacterShotsOnly) { $checkArgs += 'character-shots' }
         $r = Invoke-InteractiveScript -Session $session -GuestScript "$($script:GuestWorkDir)\checks\$check.ps1" -ScriptArgs $checkArgs
         $message = if ($r.noResult) { "$($r.message); screen: $(Get-ScreenText (Save-VmScreenshot -Reason "check-$check"))" } else { $r.message }
         $results += [pscustomobject]@{ check = $check; pass = [bool]$r.pass; message = $message }
