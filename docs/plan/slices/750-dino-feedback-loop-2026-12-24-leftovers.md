@@ -951,7 +951,7 @@ Built (cloud batch s750o-b1, 2026-12-28, commit c6bd13d; cloud `node --test` ove
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750q-high.md findings 2/2 "unbalanced `#if DEBUG`: the file has three `#if DEBUG` and two `#endif`"
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750q-medium.md findings 0/0 "TourOverlay.Wide.cs now has 2 `#if DEBUG` and 2 `#endif`, no `#else`"
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750q-medium-2.md findings 0/0 "removes the literal `#if DEBUG` marker that WindowsOnlyTestsGuardTests.cs:11 scans for"
-- review read: D:/ReadTheStupidText-worktrees/reviews/s750q-check.md findings 0/2: both small, listed below and not fixed.
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750q-check.md findings 0/2 "the bare catch hides the real exception, so any Wait-TourTitle failure reads"; both small, listed below and not fixed.
 - #1 (`reviews/s750q-high.md`): the important finding, the unbalanced `#if DEBUG`, is fixed in 7db0391d2 (the duplicate removed, a test that every `#if` closes), confirmed by `reviews/s750q-medium.md`.
 - Skipped #2 (`reviews/s750q-high.md`): "unbounded `while (true)` that ends only when the shelf locks" - small, listed and not fixed; `GalleryPage.NotifyAsk.cs:70`: the unlock chip's 30 s clock locks the shelf, so the wait ends within about 30 s to 2 min and nothing shipped keeps it longer (the review's own words: not a defect today).
 
