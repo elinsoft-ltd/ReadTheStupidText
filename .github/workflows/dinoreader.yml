@@ -60,6 +60,7 @@ on:
       - '.maestro/dino/ios-*.yaml' # Slice 719: the flows and the Farsi word files the group `dino-other` reads
       - '.maestro/dino/store-shot-*.yaml'
       - '.maestro/dino/needs-file/store-shot-*.yaml'
+      - '.maestro/dino/notify-ask-unlock.yaml' # Slice 750 K2: TourUsageAndRemovalTests reads it
       - '.claude/skills/create-dino-story/fa-forbidden.json'
       # ClaudeSkills Slice 601 item 5: NoBundledBooksTests lists every file under .github/ but scripts/ (the list sends them to `dino-no-test-books`), the usage tests list worker/events/*.ts.
       - '.github/workflows/**'

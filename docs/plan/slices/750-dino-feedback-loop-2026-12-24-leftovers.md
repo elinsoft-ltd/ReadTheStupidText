@@ -457,28 +457,67 @@ Small findings, not fixed:
   - src/Dino/DinoReader.App/OnboardingSteps.Languages.cs:276 `FitName`: sideways in 3 columns "Nederlands", "Українська" and "Português" are drawn at roughly 55-70% of the other names although there is spare room; cause not established; small (S21 check 2026-12-25, board card bug-language-names-shrunk-sideways)
 
 **K. GitHub check scripts and the test list**
-**Touches, part K:** `.github/scripts/changed-since-pass.mjs` (under 20 lines), `.github/scripts/changed-since-pass.test.mjs` (under 20 lines), `.github/scripts/pr-gate.mjs` (under 20 lines), `.github/scripts/ship-targets.mjs` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `tests/Dino/DinoReader.Tests/WindowsOnlyTestsGuardTests.cs` (under 20 lines), `.claude/test-map.json` (under 20 lines), `docs/plan/slices/734-checks-run-only-when-affected.md` (under 20 lines)
+**Touches, part K:** `.github/scripts/changed-since-pass.mjs` (under 20 lines), `.github/scripts/changed-since-pass.test.mjs` (under 20 lines), `.github/scripts/pr-gate.mjs` (under 20 lines), `.github/scripts/ship-targets.mjs` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `tests/Dino/DinoReader.Tests/WindowsOnlyTestsGuardTests.cs` (under 20 lines), `.claude/test-map.json` (under 20 lines), `docs/plan/slices/734-checks-run-only-when-affected.md` (under 20 lines), `tools/test-test-targets.ps1` (under 20 lines), `.github/workflows/dinoreader.yml` (under 20 lines)
 **Waits for:** none
 
-- [ ] **K1.** Slice 742 and Slice 734 (check scripts):
+- [x] **K1.** Slice 742 and Slice 734 (check scripts):
   - .github/scripts/changed-since-pass.mjs:80 `speaksAgainst` sees only the latest attempt of a run; `verify` walks every attempt (reviews/742-high.md #2)
+    - Closed: with `--guard-lists` the jobs are fetched with `filter=all` and `speaksAgainst` walks the attempts newest first like `runVerdict`; the pass itself is read from the newest attempt of each job (`latestAttempts`); tests added, two fail on the old code.
   - .github/scripts/changed-since-pass.mjs:82 a skipped matrix leg is not mapped to its plain job name (no caller asks for a leg) (reviews/742-high.md #3)
+    - Closed: `speaksAgainst` also looks at the plain job name of a skipped matrix leg; test added.
   - `.github/scripts/changed-since-pass.test.mjs:134` no end-to-end test of the skip decision (the success path of `filesSincePass` and the `build=` output) (reviews/s734b-high.md #2)
+    - Closed: the part C tests (`apiFor`, `passRun`) already cover the success path of `filesSincePass`; new end-to-end test runs the real script with a fake API over HTTP and a real git repository: a notes-only push gives `build=false`, an app edit `build=true`, with the output file and the summary.
   - `.github/scripts/changed-since-pass.mjs:174` a merge of `main` alone never re-checks the merged result (accepted, Decision 2) (reviews/s734b-high.md #3)
+    - Closed with a sentence, no change: a merge of `main` alone adds no own file of the pull request, and Slice 734 Decision 2 accepted that it is not re-checked.
   - `.github/scripts/pr-gate.mjs:39` a draft iPhone run now ends `success`, so it can supersede an older cancelled run on the same commit (reviews/s734b-check3.md #1)
+    - Closed with a sentence, no change: it needs ready, draft, closed, reopened in that order; a draft cannot merge and marking ready starts a new run, so no real path reaches main unbuilt.
   - `.github/scripts/changed-since-pass.mjs:118` `readPullRequestPaths` takes the first 4-space `paths:` line under any trigger (reviews/s734b-check4.md #1)
+    - Closed: `readPullRequestPaths` reads only inside the `pull_request:` trigger; tests hold a push block above and below it.
   - `.github/scripts/changed-since-pass.test.mjs:170` the real-workflow test counts items by the reader's own rule, so a badly indented line would still pass (reviews/s734b-check4.md #2)
+    - Closed: the real-workflow test now counts every list dash apart from the reader (regular expressions, any indent) and demands 6 spaces and single quotes; undoing the reader change fails the new push-block test.
   - `.github/scripts/ship-targets.mjs:532` `releaseWorkflows` counts a release file by its own rule, apart from `shipTargets` (harmless: ignored files are filtered first) (reviews/s734a-high.md #1)
+    - Closed with a sentence, no change: `releaseWorkflows` counts `dinorelease` through `touchedGroups`, the same table `shipTargets` reads; ignored files are filtered first, so the two rules cannot differ today.
   - `.claude/test-map.json:161` `site-checks.yml` lists `alexa/skill-package/**` and `tests/contracts/store/**`, which Worker tests read, but the test list never sends them to `worker-node`, so the PC run picks nothing for them (reviews/s734c-high.md #1)
+    - Closed: lines `alexa/skill-package/**` and `tests/contracts/store/**` add `worker-node` and keep the Dino suites; test added.
   - `docs/plan/slices/734-checks-run-only-when-affected.md:139` C3 is ticked on unit tests only; the live pushes are under *Not yet verified* (reviews/s734c-high.md #2)
-- [ ] **K2.** Slice 726 (tests chosen by file paths):
+    - Closed: the C3 line now says done in code and unit tests only, no live run seen, the live pushes still open under Not yet verified.
+- [x] **K2.** Slice 726 (tests chosen by file paths):
   - .github/scripts/test-map-selftests.test.mjs:114 the loop at the end of the A3 test cannot fail; the assertions above it do the real check (reviews/s726a-high.md #1)
+    - Closed: the loop is dropped (it could not fail); the assertions above it do the check.
   - .claude/test-map.json:206 a change to the test list alone runs no test, so neither guard of the list runs; pre-existing (reviews/s726b-high.md #2)
+    - Closed: already fixed by earlier work, the line `.claude/test-map.json` (run `tools-selftests-root-pwsh`, `scripts-node`) picks the groups that run both guards; a test now pins it.
   - .github/scripts/test-map-selftests.test.mjs:251 the reader guard only checks that each cited `file:line` is a non-blank line (reviews/s726b-high.md #3)
+    - Closed: the guard now also checks that the cited line names the file (or is a shared or indirect reader, each with its reason); 11 drifted citations corrected (`run-flows.ps1:74,76,77,95`, `store-captions.ps1:28,51`, `test-budget.ps1:151`, `test-no-build.ps1:46`, `tools-selftests.yml:437`, `test-run-checks.ps1:304,691`); the guard fails on the old `store-captions.ps1:27` (checked once by undoing it).
   - .claude/test-map.json:286 flow files that Dino .NET tests read pick no `dino-tests`; pre-existing (reviews/s726b-high.md #5)
+    - Closed: `.maestro/dino/ios-*.yaml`, `store-shot-*.yaml` and `needs-file/store-shot-*.yaml` already add `dino-other` (`PurchasesHookPlanTests`, `FullShelfPlanTests`); a line for `ios-subscription-flip.yaml` now also adds `dino-scanners` for `IosFlipBaselineGuardTests` (a second run: the review found `dino-other` already runs that class, listed under the small findings); test added. `.maestro/dino/notify-ask-unlock.yaml` was still missing, found by the second high review (`TourUsageAndRemovalTests` reads it): it now adds `dino-other`, the same path is in the `pull_request` paths of `dinoreader.yml`, and a test pins it (510034de1).
   - .github/workflows/tools-selftests.yml:91 `scope` never sees a renamed file's old name; pre-existing; if ClaudeSkills fixes finding 2, add `--no-renames` here (reviews/s726c-medium.md #3)
+    - Closed: read `test-map.mjs`. A deleted name is safe: `pickBranch` (`test-map.mjs:195-200`) moves an unknown name the branch deleted from `unknown` to `deleted` (`deletedFiles`, :310), and both pick calls of `scope` pass `--base` (held by the Slice 726 C3 test). So `--no-renames` is added to both `git diff --name-only` calls of the scope job (`tools-selftests.yml:88,116`); its test string changed with it. Not built here: the live workflow.
   - tests/Dino/DinoReader.Tests/WindowsOnlyTestsGuardTests.cs:27 the guard matches file names, not classes, and knows only three markers (reviews/s726d-high.md #3)
+    - Closed with a sentence, no change: matching by class or adding `IsLinux()`, `IsOSPlatform` and `Skip =` as markers would flag files the job of `dinoreader.yml` does not name today, and naming them is a workflow change outside part K's Touches; the three markers stay right for every file today (the guard passes).
   - .claude/test-map.json:198 a change to `dinoreader.yml` alone does not pick the guard that reads it (reviews/s726d-high.md #4)
+    - Closed: already fixed by earlier work, `.claude/test-map.json` line `.github/workflows/dinoreader.yml` (add `dino-scanners`, which holds `WindowsOnlyTestsGuardTests`); a test now pins it (`test-map-selftests.test.mjs`, Slice 750 K1, K2 test).
+
+**Checked, part K (2026-12-28, commit d72959f10):**
+- GitHub was red at 84acb3172 on `selftests (powershell)` and `selftests (pwsh)`: two exact-list assertions in `tools/test-test-targets.ps1` did not know the new test-map lines (`dino-scanners` for `ios-subscription-flip.yaml`, `worker-node` for `alexa/skill-package`). On Windows only, the "--decide end to end" test in `.github/scripts/changed-since-pass.test.mjs` started node with `/D:/...` (URL pathname; now `fileURLToPath`). All fixed in d72959f10.
+- After the fix `tools/test-test-targets.ps1` passes in pwsh and in Windows PowerShell 5.1.
+- `test-map.mjs run` exit 0 on the PC (record `D:/ReadTheStupidText-worktrees/reviews/s750k-tests.json`): both pre-checks and `scripts-node-owner` passed on the PC. `test-map.mjs verify` at d72959f10: 5 of 5 groups covered; `dino-no-test-books`, `scripts-node`, `tools-selftests-root-pwsh` and `tools-selftests-scan-pwsh` passed on GitHub (the last two in run 52335336036).
+- No device check: only scripts, the test list and a workflow changed.
+- Analytics: none, nothing a user sees changed.
+- Second review round, fix 510034de1; targeted runs on the PC: `test-map-selftests.test.mjs` 30/30, `ship-targets.test.mjs` 217/217, `tools/test-test-targets.ps1` passes. `test-map.mjs run` at 510034de1 exit 0: both pre-checks and `scripts-node-owner` passed on the PC; `dino-no-test-books`, `dino-scanners`, `scripts-node`, `tools-selftests-root-pwsh` and `tools-selftests-scan-pwsh` passed on GitHub.
+
+Rules to lift: none
+
+#### Small review findings (not fixed), part K
+
+- .github/scripts/changed-since-pass.mjs:258 the jobs are fetched with `per_page=100` and no paging, so a run with more than 100 job records over all attempts could lose the newest attempt and be judged from an older one; unlikely at today's job counts, guard mode only (reviews/s750k-high.md #1; reviews/s750k-high2.md #6)
+- .github/scripts/test-map-selftests.test.mjs:294 the glob branch of `citedLineRefersTo` accepts a cited file inside the glob's folder (or starting with its literal) whatever the line says, so the K2 guard cannot catch drift for glob paths (reviews/s750k-high.md #2; reviews/s750k-high2.md #4)
+- .github/scripts/test-map-selftests.test.mjs:10 `trackedFiles`, `pathMatches`, `fileURLToPath` and `pickingLines` may be unused after the loop was dropped (not verified by the review); a search on 2026-12-28 found all four still used (reviews/s750k-high.md #3)
+- .claude/test-map.json:86 the reason on the `ios-subscription-flip.yaml` line is false: `dino-other` already runs `IosFlipBaselineGuardTests` (`Ios*` filter), so the line only adds a second run in `dino-scanners`; the K2 Closed line and the assertion at `tools/test-test-targets.ps1:123` say the same (reviews/s750k-high2.md #2)
+- .claude/test-map.json:180 an interaction-model change picks `worker-node` only, not `tools-node`, which also reads the models (`tools/dino/alexa-book-names.test.mjs:35`); predates this slice (reviews/s750k-high2.md #3)
+- .github/scripts/test-map-selftests.test.mjs:298 a cited line that only names the parent folder (`phone`, `emulator`, `tool`) satisfies the reader guard (reviews/s750k-high2.md #5)
+- .github/scripts/changed-since-pass.test.mjs:560 the end-to-end test leaves `out-<ms>.txt` and its `.summary` in the system temp folder on every run (reviews/s750k-high2.md #7)
+
+third review: the merge gate cannot read the cloud high review (`reviews/s750k-high.md`, its findings carry `(small)`), so a second high review replaced it (`reviews/s750k-high2.md`); that one found 1 important point after the first check pass (`reviews/s750k-medium.md`) had run, and the fix of that point needs its own check pass (`reviews/s750k-medium2.md`)
 
 **L. Tooling self-tests, Sonos logos and the test-list scripts**
 **Touches, part L:** `.github/workflows/tools-selftests.yml` (under 20 lines), `tools/desktop-vm/checks/dino-keyboard.ps1` (under 20 lines), `tools/dino/icon/make-sonos-logos.mjs` (under 20 lines), `tools/dino/icon/sonos-logos.test.mjs` (under 20 lines), `.claude/test-map.json` (under 20 lines), `.github/scripts/publish-store-books.mjs` (under 20 lines), `.github/scripts/publish-store-books.test.mjs` (under 20 lines), `tools/dino/DinoReader.BookBuilder/BookHash.cs` (under 20 lines), `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs` (under 20 lines), `tools/test-targets.ps1` (under 20 lines), `site/dino/privacy.html` (under 20 lines)
@@ -1005,6 +1044,11 @@ Built (cloud batch s750o-b1, 2026-12-28, commit c6bd13d; cloud `node --test` ove
 - Part Q tests: `test-map.mjs run` all green at 2d199f8 (record `D:/ReadTheStupidText-worktrees/reviews/s750q-tests.json`)
 - Part Q, batch 2 device failures and their fixes: `dino-old-user-tour` waited for a `TourCard` id Windows does not expose (it now waits for the T1 title); `WindowsOnlyTestsGuardTests` counted `TourSessionTests.cs` (its marker is now built from two parts)
 - Part Q, Windows VM run 2026-12-28 12:46Z: `dino-old-user-tour`, `dino-launch`, `dino-onboarding` and `dino-onboarding-keys` PASS (log `D:/ReadTheStupidText-worktrees/reviews/vm-750q/run.log`)
+- `D:/ReadTheStupidText-worktrees/reviews/s750k-high.md` (part K: high, in the cloud, at 57677da2, 0 important, 3 small)
+- `D:/ReadTheStupidText-worktrees/reviews/s750k-medium.md` (part K: check of the test fixes, 0 findings)
+- `D:/ReadTheStupidText-worktrees/reviews/s750k-high2.md` (part K: second high, at bc479ccbf, 1 important fixed in 510034de1, 6 small)
+- `D:/ReadTheStupidText-worktrees/reviews/s750k-medium2.md` (part K: check pass on that fix, bc479ccbf..510034de1, 0 findings)
+
 - `D:/ReadTheStupidText-worktrees/reviews/750q-2-high.md` (part Q second claim: high, by the cloud batch's helper at 70dd34622, 0 important, 2 small)
 - `D:/ReadTheStupidText-worktrees/reviews/750q-2-medium.md` (part Q second claim: medium on the same code at 1b61e8345, because the first file's list had no file hashes; 0 important, 4 small)
 - Part Q second claim tests: `test-map.mjs run` at 1b61e8345: 0 groups run on the PC, 11 skipped because GitHub passed them (record `D:/ReadTheStupidText-worktrees/reviews/s750q-2-tests.json`); Windows app build 0 errors.
@@ -1139,6 +1183,22 @@ Built (cloud batch s750o-b1, 2026-12-28, commit c6bd13d; cloud `node --test` ove
 - Skipped #2 (`reviews/s750o-high.md`): "so the effect is only a misleading line" - small, listed and not fixed; `ios-sim-store-shots.sh`: `stop_when_first_shot_failed` says "failed twice" also for the no-time or SIM_BROKEN case.
 - Skipped #3 (`reviews/s750o-high.md`): "They only grep the workflow and script text" - small, listed and not fixed; `ios-sim-duo-retry-fits.test.mjs`: the new wiring tests.
 - Applied #4 (`reviews/s750o-high.md`, update-docs pass, no fixer run): the duplicate first "Closed" line under part E finding 4 is removed from O1.
+
+*From review, part K:*
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750k-high.md findings 3/3 "jobs of all attempts share one page"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750k-medium.md findings 0/0 "is still an exact list without the scanners"
+- Skipped #1 (`reviews/s750k-high.md`): "jobs of all attempts share one page" - small, listed and not fixed; `changed-since-pass.mjs`: no paging of the jobs.
+- Skipped #2 (`reviews/s750k-high.md`): "the K2 guard cannot catch drift for glob paths" - small, listed and not fixed; `test-map-selftests.test.mjs`: the glob branch of the reader guard.
+- Skipped #3 (`reviews/s750k-high.md`): "may now be unused imports/variables" - small, listed and not fixed; `test-map-selftests.test.mjs`: the imports.
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750k-high2.md findings 7/7 "still picks no Dino .NET test, although K2 is ticked"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750k-medium2.md findings 0/0 "which reads the flow at line 250"
+- Fixed finding #1 (s750k-high2.md): .claude/test-map.json, .github/workflows/dinoreader.yml - .github/scripts/test-map-selftests.test.mjs
+- Skipped #2 (`reviews/s750k-high2.md`): "the new line's reason is false" - small, listed and not fixed; `test-map.json`: the flip flow line.
+- Skipped #3 (`reviews/s750k-high2.md`): "an interaction-model change picks" - small, listed and not fixed; `test-map.json`: the Alexa package line.
+- Skipped #4 (`reviews/s750k-high2.md`): "the reader guard accepts any line of a cited file" - small, listed and not fixed; `test-map-selftests.test.mjs`: the glob branch of the reader guard.
+- Skipped #5 (`reviews/s750k-high2.md`): "a line that only names the parent folder" - small, listed and not fixed; `test-map-selftests.test.mjs`: the folder token.
+- Skipped #6 (`reviews/s750k-high2.md`): "read as one page of 100 with no paging" - small, listed and not fixed; `changed-since-pass.mjs`: the jobs request.
+- Skipped #7 (`reviews/s750k-high2.md`): "in the system temp folder on every run" - small, listed and not fixed; `changed-since-pass.test.mjs`: the leftover output files.
 
 *From review, part T:*
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750t-high-2.md findings 3/3 "the new fa/ar voice-count check fails on the shipped books"
