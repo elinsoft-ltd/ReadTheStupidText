@@ -228,10 +228,30 @@ Passed on the PC: `node --test tools/dino/content/shared.test.mjs` as a normal u
   - src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashReporter.cs:373 minutes in use may stop counting after a return that raises only Resumed; unconfirmed (reviews/720e-high.md #4) **Built, unconfirmed cause:** `Resumed` also calls `SetRunning(true)` (idempotent: `ForegroundClock.Enter` keeps the first time, the timer is `??=`); whether a platform raises only Resumed is not shown, AppTrace already treats it as foreground.
   - src/Dino/DinoReader.App/Testing/TestStore.cs:450 `FixtureListing` sets no reader schema; also a Slice 720 line in unverified.md (noted in reviews/720e-medium2.md, not a numbered finding) **already fixed:** `TestStore.cs:450` `FixtureListing` sets `Schema = FixturePackSchema.ThisReader`.
 
+Verified, part G: the Windows Release build passed on 7c88595f8 (`Build-TestPackage.ps1 -App dino`, exit 0, package key f2032dc64087) and GitHub's x64 and ARM64 builds passed. On 2026-12-28 on the S21, debug build of 7c88595f8 (key 852e38fc5cf6): `first-run-voice` PASS (13 s, the read waited 1 s for its pack, then played its clips) and `pack-no-ask` PASS (268 s, causes 4, 5 and 2); no crash in the log.
+
 ### Not yet verified, part G
-- `ShelfAudioPacks.cs`, `AudioPackStore.cs`, `CrashReporter.cs`, `ReadWaitOverlay.cs` are MAUI heads: not built here (the Core, its tests and the source-pin test ran on Linux). Needs the Windows Release build (`Build-TestPackage.ps1 -App dino`).
-- `tools/phone/checks/pack-no-ask.ps1` was edited, not run (a phone and the live store are needed).
-- No device run of: a save of the story languages during an own-language download (it must go on), untick then tick while that download runs (one card for the whole shelf, no gap), a book opened while a long run is on (it comes after the pack in flight).
+- [phone] Saving the story languages during an opened book's own-language download: the download must go on. No scripted check exists for this.
+- [phone] Untick then tick the language while that download runs: one card for the whole shelf, with no gap. No scripted check exists for this.
+- [phone] A book opened while a long run is on: its pack comes after the pack in flight. No scripted check exists for this.
+- [phone] Whether any platform raises only `Resumed` on return (`CrashReporter.cs`, G2) is not shown.
+
+#### Small review findings (not fixed), part G
+
+- src/Dino/DinoReader.Core/PackWait.cs:155 `_settledAt` is never cleared when a later look says Wait again, so `pack_wait` can report too few seconds in a narrow case; only an analytics figure (reviews/rtst-750g-high.md #2, reviews/rtst-750g-medium.md #3)
+- src/Dino/DinoReader.App/ShelfAudioPacks.cs:783 the early stop of a visible run ends its card while the rest still downloads, and logs "finished"; needs a failed pack then an open (reviews/rtst-750g-high.md #3)
+- docs/plan/unverified.md:352 still names the removed `OpenedBookAudio.DroppedBy`; left for the index pass (reviews/rtst-750g-high.md #4)
+- src/Dino/DinoReader.App/ShelfAudioPacks.cs:238 `Forget` uses the ids read before the pass, so a book added meanwhile is forgotten until the page registers it again; brief (reviews/rtst-750g-high.md #5)
+- tools/phone/checks/first-run-voice.ps1:44 a correct build on a very fast line is still reported FAIL; a possible false FAIL is kept over a false PASS in a hand-run check (reviews/rtst-750g-medium.md #1)
+- src/Dino/DinoReader.Core/ShelfRunBook.cs:98 `NapAsync` clears `_woken` after the nap, erasing a `Wake()` that lands in between; nil in effect, the run goes on to its listing request (reviews/rtst-750g-medium.md #2)
+- src/Dino/DinoReader.Core/PackWait.cs:126 `WaitedFor` reads the injectable clock with `Stopwatch.GetElapsedTime`, so a test clock must use Stopwatch ticks; matters only to tests (reviews/rtst-750g-medium.md #3)
+- tools/phone/checks/pack-no-ask.ps1:104 the behind-text pattern lost its suffix and matches any book's line; a hand-run check, the next wait would then say why it failed (reviews/rtst-750g-medium.md #4)
+- src/Dino/DinoReader.App/ShelfAudioPacks.cs:67 `TextChanged` plans every family language, on purpose; no defect found, a plan test would pin it (reviews/rtst-750g-medium.md #5)
+- src/Dino/DinoReader.Core/ShelfAudioPlan.cs:103 a rejected pack is skipped only when the text check failed (`textBehind` null); meant, and nothing shipped reaches a loop (reviews/rtst-750g-medium-2.md #1)
+- tests/Dino/DinoReader.Tests/ShelfAudioPlanTests.cs:204 the renamed test covers only the null case; the empty set is pinned in `BookTextCurrencyTests.cs` (reviews/rtst-750g-medium-2.md #2)
+- src/Dino/DinoReader.App/ShelfAudioPacks.cs:757 the log line "packs planned as before" is no longer exact after a failed text check; a log line only (reviews/rtst-750g-medium-2.md #3)
+
+For the index pass, part G: `docs/plan/unverified.md:352` names `OpenedBookAudio.DroppedBy`, which this part removed (now `LeftFamily` and `ActionFor`); `origin/main`'s copy of this file carries a "resume: (part G, 2026-12-27)" note that is overtaken once PR #2681 merges and is to be dropped; the italic status line still lists part G as open (not edited on this branch, `origin/main` has rewritten that line).
 
 **H. Windows crash reports and Windows VM checks**
 **Touches, part H:** `src/Dino/DinoReader.App/Platforms/Windows/StoreUpdater.windows.cs` (under 20 lines), `src/Dino/DinoReader.App/SettingsPage.cs` (under 20 lines), `src/Dino/DinoReader.App/ReportProblemPage.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/LogLineFormatter.cs` (under 20 lines), `tests/Shared/Shared.Tests/Crashes/LogUserTextTests.cs` (under 20 lines), `tools/desktop-vm/checks/dino-force-end.ps1` (under 20 lines), `tools/desktop-vm/checks/dino-store.ps1` (over 20 lines), `tools/phone/test-run-checks.ps1` (under 20 lines), `tools/phone/checks/memory-read.ps1` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/InstallChannel.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/AppTrace.cs` (under 20 lines), `tools/crashes/report.mjs` (under 20 lines), `tools/crashes/report.test.mjs` (under 20 lines), `.claude/test-map.json` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines), `tests/Shared/Shared.Tests/Crashes/CrashReviewFixTests.cs` (under 20 lines)
@@ -679,6 +699,10 @@ Small findings, not fixed:
 - Pictures, `elinsoft-ltd/dino-marketing` PR #30 (merged 2026-12-27): `D:/ReadTheStupidText-worktrees/reviews/s750-marketing-medium.md` (0 important) and `s750-marketing-high.md` (0 important, 3 small)
 - Part F: `D:/ReadTheStupidText-worktrees/reviews/s750f-high.md` (0 important, 9 small), `D:/ReadTheStupidText-worktrees/reviews/s750f-content-medium.md` (0 findings), `D:/ReadTheStupidText-worktrees/reviews/s750f-content-high.md` (0 important, 1 small), `D:/ReadTheStupidText-worktrees/reviews/s750f-fixes-medium.md` (0 findings)
 - Part F tests: `test-map.mjs run` exit 0 on 76e6b9ad1 (record `D:/ReadTheStupidText-worktrees/reviews/s750f-tests.json`), 17 groups on GitHub and `scripts-node-owner` on the PC
+- `D:/ReadTheStupidText-worktrees/reviews/rtst-750g-high.md` (part G: high, in the cloud, at 158836ab2, 1 important: `first-run-voice.ps1`'s inconclusive branch could hide a real failure, fixed by reverting it in 4c2867880; small ones listed)
+- `D:/ReadTheStupidText-worktrees/reviews/rtst-750g-medium.md` (part G: fix check at 4c2867880, 0 important, 5 small)
+- `D:/ReadTheStupidText-worktrees/reviews/rtst-750g-medium-2.md` (part G: check of 7c88595f8, 0 important, 3 small)
+- Part G tests: `test-map.mjs run` exit 0 on 7c88595f8, 18 groups passed on GitHub (record `D:/ReadTheStupidText-worktrees/reviews/s750g-tests.json`)
 - `D:/ReadTheStupidText-worktrees/reviews/s750a-high.md` (A7 and A8, 1 important: the loop did not follow a replacement whose book packages failed, fixed in 2f50e65a2; 6 small)
 - `D:/ReadTheStupidText-worktrees/reviews/s750a-medium.md` (fix check, 1 important: a bare command substitution under `bash -e`, fixed in e41bf006a; 3 small)
 - `D:/ReadTheStupidText-worktrees/reviews/s750a-a6-medium.md` (A6 code, 0 important, 3 small)
@@ -721,6 +745,12 @@ Small findings, not fixed:
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750e-medium-device-fixes.md findings 4/4 "The soft tail reaches 4 dp"
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750e-medium-flow-step14.md findings 3/3 "the flow still passes when every swipe turns two pages"
 - Skipped #1 (`reviews/s750e-medium-8bafab707.md`): "So the start line's own resting top is dropped" - the finding asks to compare without the rounding, but that line reaches the fallback only when its own resting top cuts letters, and the same filter drops it for that; a JavaScript port of the rule gave the same result with and without the suggested fix in 14998882 random cases, 4060193 of them in the fallback.
+
+*From review, part G:*
+- review read: D:/ReadTheStupidText-worktrees/reviews/rtst-750g-high.md findings 5/5 "so a real failure becomes MEASURED instead of FAIL"
+- review read: D:/ReadTheStupidText-worktrees/reviews/rtst-750g-medium.md findings 5/5 "landing between the nap finishing and that write is erased"
+- review read: D:/ReadTheStupidText-worktrees/reviews/rtst-750g-medium-2.md findings 3/3 "the renamed test covers only the null case"
+- The important finding (`rtst-750g-high.md` #1) is fixed in 4c2867880, confirmed by the check pass `reviews/rtst-750g-medium.md`. The small ones are under *Small review findings (not fixed), part G*.
 
 *From review, part D:*
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750d-high.md findings 5/5 "so a kill between the writes keeps Choice=Yes with the mark set"
