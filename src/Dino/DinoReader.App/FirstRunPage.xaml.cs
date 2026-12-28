@@ -142,6 +142,7 @@ public partial class FirstRunPage : ContentPage
 	private bool _picked;
 	private Size _windowSize;
 	private OnboardingShape? _shape;
+	private readonly FirstFrameWatch _firstFrame = new("language");
 
 	public FirstRunPage(ISettingsStore settings, UsageCounter usage, IServiceProvider services)
 	{
@@ -189,9 +190,21 @@ public partial class FirstRunPage : ContentPage
 		LayOut(Width, Height);
 	});
 
+	// Slice 750 P2: the shell and the grid are placed once, from the display's size, as soon as the page has a handler and before its first draw (a phone started sideways showed bare stacked views for about 2.8 s); the real size from OnSizeAllocated still wins.
+	protected override void OnHandlerChanged()
+	{
+		base.OnHandlerChanged();
+		if (Handler is not null && _shape is null)
+		{
+			Size guess = FirstFrameWatch.Guess();
+			LayOut(guess.Width, guess.Height);
+		}
+	}
+
 	protected override void OnSizeAllocated(double width, double height)
 	{
 		base.OnSizeAllocated(width, height);
+		_firstFrame.Seen(width, height, _shape is not null);
 		LayOut(width, height);
 	}
 

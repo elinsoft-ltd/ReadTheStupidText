@@ -81,6 +81,7 @@ internal abstract class OnboardingSamplePage : ContentPage, IDinoKeyTarget
 	private OnboardingShell _shell = null!;
 	private Size _windowSize;
 	private OnboardingShape? _shape;
+	private readonly FirstFrameWatch _firstFrame = new("listen");
 
 	protected OnboardingSamplePage(string automationId, string name, string heading)
 	{
@@ -162,9 +163,21 @@ internal abstract class OnboardingSamplePage : ContentPage, IDinoKeyTarget
 		LayOut(Width, Height);
 	});
 
+	// Slice 750 P2: the shell is placed once, from the display's size, as soon as the page has a handler and before its first draw; the real size from OnSizeAllocated still wins.
+	protected override void OnHandlerChanged()
+	{
+		base.OnHandlerChanged();
+		if (Handler is not null && _shape is null)
+		{
+			Size guess = FirstFrameWatch.Guess();
+			LayOut(guess.Width, guess.Height);
+		}
+	}
+
 	protected override void OnSizeAllocated(double width, double height)
 	{
 		base.OnSizeAllocated(width, height);
+		_firstFrame.Seen(width, height, _shape is not null);
 		LayOut(width, height);
 	}
 

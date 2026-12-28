@@ -2,7 +2,9 @@
 # onboarding-landscape.yaml turns the phone after the page is up, so it cannot show this. Nothing is downloaded: the flow stops on the language page.
 # Shots, read by eye in this order: shot-start-first (straight after the launch, the splash or whatever the app shows), shot-start-page (as soon as the language page is on the screen) and shot-start-settled (2 s later).
 # The fault: shot-start-page shows an empty or one-column page, or the heading and the buttons on top of each other, and shot-start-settled shows the two panes. Both the same two panes: no fault.
-# The flow itself passes in both cases, because Maestro only sees the page once its elements have a size; it fails only when the page never splits.
+# The flow fails on the fault: the app writes `[Start] first-frame page=language placed=<True|False>` (Debug only, FirstFrameWatch) when the page gets its first real size, and placed=False means the shell had no shape
+# when it was first drawn. The expect-log line below needs placed=True. The marker tells whether the shell was placed before the first draw; the shots still show what the eye sees.
+# expect-log: [Start] first-frame page=language placed=True
 # expect-log: [Landscape] firstrun split=True columns=3 page=language
 appId: uk.sirous.dinoreader.dbg
 name: First run started sideways is split from its first frame
