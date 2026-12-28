@@ -758,6 +758,20 @@ public sealed partial class AudioPackStore
 		return null;
 	}
 
+	// The look at the pack folders that decides only whether a "queued" count is sent: a disk error there is no reason to fail the install (Slice 750 G), so the pack then counts as not installed.
+	private bool IsInstalledAt(string bookId, string language, int version)
+	{
+		try
+		{
+			return InstalledVersion(bookId, language) == version;
+		}
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+		{
+			// no-fallback: only the "queued" count depends on this look; the install itself goes on and reads the folders again where a failure is reported as a pack result
+			return false;
+		}
+	}
+
 	private SemaphoreSlim PackGate(string bookId, string language) => _packGates.GetOrAdd(Key(bookId, language), _ => new SemaphoreSlim(1, 1));
 
 	private async Task<PackInstall> InstallHoldingGatesAsync(string bookId, string language, AudioPackInfo pack, IProgress<long>? bytes, CancellationToken cancel, IAudioPackFetcher? fetcher, bool replaceSameVersion, CancellationToken? gateCancel, Func<PremadeAudio, bool>? fits, Action<StoreDownloadStage, TimeSpan>? counted, Action<ResumeOutcome>? resumeCounted)
@@ -769,7 +783,7 @@ public sealed partial class AudioPackStore
 		{
 			if (!_gate.Wait(0, CancellationToken.None))
 			{
-				if (trip.BehindAnother && (replaceSameVersion || InstalledVersion(bookId, language) != pack.Version))
+				if (trip.BehindAnother && (replaceSameVersion || !IsInstalledAt(bookId, language, pack.Version)))
 				{
 					Report(bookId, language, AudioPackUsage.PackQueued, pack.Version); // Slice 720 C2: not for a pack that is already in, nor for a gate held only by a cleanup
 				}

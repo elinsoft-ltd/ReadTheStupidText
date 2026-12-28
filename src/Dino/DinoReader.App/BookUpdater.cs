@@ -263,7 +263,7 @@ public sealed class BookUpdater(StoreClient store, StarterStories starters, Stag
 
 	/// <summary>
 	/// Slice 313: called with every store listing the app fetches for audio (launch, return, a language change), not weekly. A shelf book whose text is behind the store's is staged now
-	/// (the shown shelf swaps it in at once, else the next time the shelf appears) and counted (<c>book_update</c>). Returns the ids whose text is still older, so their packs wait for the text.
+	/// (the shown shelf swaps it in at once, else the next time the shelf appears) and counted (<c>book_update</c>). Returns the ids whose text is still older: the audio run fetches a pack for them only when none is installed in that language, and keeps it only if it fits the text on the phone (Slice 720 D3); an installed pack is kept and not replaced.
 	/// Nothing behind: no plan, no network, an empty set.
 	/// </summary>
 	public async Task<ISet<string>> SyncTextAsync(IReadOnlyList<StoreItem> items, Func<CancellationToken, Task> beforeDownload, CancellationToken cancel)
@@ -589,7 +589,7 @@ public sealed class BookUpdater(StoreClient store, StarterStories starters, Stag
 
 	private async Task<StageOutcome> FetchAndStageAsync(StoreItem item, CancellationToken cancel)
 	{
-		// Slice 641: an update the installed sound would not follow is not taken at all; the installed book and packs stay (it stays behind, so its packs wait too).
+		// Slice 641: an update the installed sound would not follow is not taken at all; the installed book and packs stay (it stays behind; its installed packs stay, and a missing one is fetched only if it fits the text on the phone).
 		if (ReaderGate.Blocking(item, store.Packs.InstalledLanguages(item.Id)) is { } unreadable)
 		{
 			staged.RecordReaders(item); // one staged earlier is not swapped in either

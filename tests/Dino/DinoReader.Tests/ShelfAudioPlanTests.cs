@@ -199,4 +199,24 @@ public sealed class ShelfAudioPlanTests
         Assert.True(new ShelfAudioState(ShelfAudioPhase.WaitingForInternet, 0, 1).IsActive);
         Assert.Equal(0, ShelfAudioState.Idle.Fraction);
     }
+
+    [Fact]
+    public void A_pack_already_found_not_to_fit_is_not_fetched_again_when_the_text_check_failed()
+    {
+        // The text check failed (textBehind is null); the record of the rejected pack still holds for this text (Slice 750 G).
+        ShelfAudioWork work = ShelfAudioPlan.For([Book("a", "A", farsiPack: 3)], Shelf("a"), Farsi, Installed(), English, textBehind: null, rejected: (id, version) => id == "a" && version == 3);
+
+        Assert.Empty(work.Needed);
+        Assert.Empty(work.NoAudioTitles);
+    }
+
+    [Fact]
+    public void A_newer_version_of_a_rejected_pack_and_an_installed_older_one_are_still_planned()
+    {
+        ShelfAudioWork newer = ShelfAudioPlan.For([Book("a", "A", farsiPack: 4)], Shelf("a"), Farsi, Installed(), English, rejected: (_, version) => version == 3);
+        ShelfAudioWork update = ShelfAudioPlan.For([Book("a", "A", farsiPack: 3)], Shelf("a"), Farsi, Installed(("a", Farsi, 2)), English, rejected: (_, _) => true);
+
+        Assert.Single(newer.Needed);
+        Assert.Single(update.Needed); // an installed older pack was fetched under the fit rule before and is updated by the ordinary rule
+    }
 }

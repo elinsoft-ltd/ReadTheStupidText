@@ -63,18 +63,39 @@ public class ShelfRun
     /// <summary>The run waits before it tries the store listing again (Slice 720): nothing is on its way meanwhile.</summary>
     public bool Napping => Volatile.Read(ref _nap) is { Task.IsCompleted: false };
 
-    /// <summary>Ends the wait before the next try, if there is one: somebody asked for a book now.</summary>
-    public void Wake() => Volatile.Read(ref _nap)?.TrySetResult();
+    private int _woken; // a wake that came while no nap was waiting (the listing request was in flight): the next nap returns at once
+
+    /// <summary>Ends the wait before the next try, or, when none waits, the next one: somebody asked for a book now and the run must not sleep through it.</summary>
+    public void Wake()
+    {
+        Volatile.Write(ref _woken, 1);
+        Volatile.Read(ref _nap)?.TrySetResult();
+    }
+
+    /// <summary>The run was started for the opened books' own language only (the language is not in the family set): a save of the story languages leaves it running (Slice 750 G).</summary>
+    public bool OpenedOnly { get; set; }
+
+    /// <summary>
+    /// A book was asked for by name after the plan was made, and the plan holds no pack for it (Slice 750 G): the run stops after the pack it is on, and the follow-up plans again with that book first,
+    /// instead of fetching it after every other pack. Only a planned run says yes; "every book" asks (a text swap, the network back) never cut a run short.
+    /// </summary>
+    public bool AskedBeyondPlan => Planned && Asked.NamedBooks.Any(id => Asked.Covers(id) && !Pending.Contains(id));
 
     /// <summary>Waits <paramref name="delay"/> before the next try, or until <see cref="Wake"/>; a cancel throws.</summary>
     public async Task NapAsync(TimeSpan delay, CancellationToken cancel)
     {
         var nap = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         Volatile.Write(ref _nap, nap);
+        if (Interlocked.Exchange(ref _woken, 0) == 1)
+        {
+            nap.TrySetResult(); // woken before it slept
+        }
+
         using var timer = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         await Task.WhenAny(nap.Task, Task.Delay(delay, timer.Token));
         timer.Cancel();
         Volatile.Write(ref _nap, null);
+        Volatile.Write(ref _woken, 0);
         cancel.ThrowIfCancellationRequested();
     }
 }
@@ -90,6 +111,9 @@ public sealed class ShelfAsks
     private bool _everyBook;
 
     public bool Any => _everyBook || _books.Count > 0;
+
+    /// <summary>The books asked for by name (not the "every book" ask).</summary>
+    public IReadOnlyCollection<string> NamedBooks => _books;
 
     public bool Covers(string bookId) => (_everyBook || _books.Contains(bookId)) && !_answered.Contains(bookId);
 
@@ -208,7 +232,9 @@ public sealed class ShelfRunBook<TRun> where TRun : ShelfRun
             _runs.Remove(run.Code);
         }
 
-        _unwinding[run.Code] = run.Completion.Task;
+        // The next run waits for this one and for the run this one itself still waited for: a run stopped before it unwound must not let a third run overtake the first (Slice 750 G).
+        Task earlier = UnwindingOf(run.Code);
+        _unwinding[run.Code] = earlier.IsCompleted ? run.Completion.Task : Task.WhenAll(earlier, run.Completion.Task);
         return true;
     }
 
@@ -266,10 +292,16 @@ public sealed class ShelfRunBook<TRun> where TRun : ShelfRun
     /// <see cref="End"/> and the start of the follow-up run as one step (Slice 720), so what was asked for is never without a run. The next run (quiet; the caller starts it) is null when nothing was
     /// asked for, the run had already left the book (a cancel, a removal) or <paramref name="allowed"/> is false.
     /// </summary>
-    public (ShelfRunEnd Ended, TRun? Next) EndAndFollow(TRun run, bool allowed, Func<Task, TRun> create)
+    public (ShelfRunEnd Ended, TRun? Next) EndAndFollow(TRun run, bool allowed, Func<Task, TRun> create) =>
+        EndAndFollow(run, () => allowed, create);
+
+    /// <summary>
+    /// As above, but <paramref name="allowed"/> is asked only after the run has left the book, so a rule that throws can never leave a retired-in-name run registered (Slice 750 G).
+    /// </summary>
+    public (ShelfRunEnd Ended, TRun? Next) EndAndFollow(TRun run, Func<bool> allowed, Func<Task, TRun> create)
     {
         ShelfRunEnd ended = End(run);
-        TRun? next = ended.Retired && run.PlanAgain ? Begin(run.Code, visible: false, allowed, create).Run : null;
+        TRun? next = ended.Retired && run.PlanAgain ? Begin(run.Code, visible: false, allowed(), create).Run : null;
         return (ended, next);
     }
 

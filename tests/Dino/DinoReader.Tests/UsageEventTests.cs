@@ -328,6 +328,8 @@ public class UsageEventTests
     [InlineData(UsageEventName.BookOpened, false, true)]
     [InlineData(UsageEventName.BookFinished, false, true)]
     [InlineData(UsageEventName.IntroStep, true, true)]
+    [InlineData(UsageEventName.PackWait, true, false)]
+    [InlineData(UsageEventName.PackWait, false, true)]
     public void ADemoReadCountsNoBookOpenOrFinish(string eventName, bool demoRead, bool counts)
     {
         Assert.Equal(counts, DemoReadCounting.Counts(eventName, demoRead));

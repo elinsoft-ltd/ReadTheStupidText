@@ -37,13 +37,41 @@ public sealed class OpenedBookAudio
         return family.Any(member => BundledTranslations.Key(member) == key) ? shelf : shelf.Where(id => AsksFor(id, key)).ToHashSet(StringComparer.OrdinalIgnoreCase);
     }
 
-    /// <summary>
-    /// What a save of the story languages drops: each <paramref name="known"/> language (a state, a run or a Cancel mark) the family does not hold loses its run, card and mark. <c>FetchAgain</c> is set when its run was
-    /// <paramref name="live"/> and an opened book is written in it (a language the family just removed, or never held): a quiet run for the opened books must follow, or nothing is fetching that book's pack.
-    /// </summary>
-    public IReadOnlyList<(string Language, bool FetchAgain)> DroppedBy(IEnumerable<string> family, IEnumerable<string> known, IReadOnlyCollection<string> live)
+    /// <summary>The languages a save of the story languages takes out of the picture: each <paramref name="known"/> language (a state, a run or a Cancel mark) the family does not hold.</summary>
+    public static IReadOnlyList<string> LeftFamily(IEnumerable<string> family, IEnumerable<string> known)
     {
         HashSet<string> kept = [.. family.Select(BundledTranslations.Key)];
-        return [.. known.Where(code => !kept.Contains(BundledTranslations.Key(code))).Select(code => (code, live.Contains(code) && AnyAsksFor(code)))];
+        return [.. known.Where(code => !kept.Contains(BundledTranslations.Key(code))).Distinct()];
     }
+
+    /// <summary>
+    /// What happens to one such language's run (Slice 750 G), decided in the same locked step that acts on it. A live run that was never a family language's (<paramref name="liveOpenedOnly"/>) and still serves an opened
+    /// book is left alone (<see cref="ShelfDropAction.Keep"/>: restarting it would throw away a download in flight); any other live run an opened book is written in is replaced by a quiet run for those books
+    /// (<see cref="ShelfDropAction.Restart"/>: nothing else would fetch that pack); the rest is stopped.
+    /// </summary>
+    public ShelfDropAction ActionFor(string language, bool live, bool liveOpenedOnly) =>
+        live && AnyAsksFor(language) ? (liveOpenedOnly ? ShelfDropAction.Keep : ShelfDropAction.Restart) : ShelfDropAction.Stop;
+
+    /// <summary>Forgets the opened books that are no longer on the shelf (a removed book keeps no run asking for its own language); returns how many were forgotten.</summary>
+    public int Forget(Func<string, bool> onShelf)
+    {
+        int forgotten = 0;
+        foreach (string id in _own.Keys.Where(id => !onShelf(id)).ToList())
+        {
+            if (_own.TryRemove(id, out _))
+            {
+                forgotten++;
+            }
+        }
+
+        return forgotten;
+    }
+}
+
+/// <summary>What a save of the story languages does with the run of a language that left the family set.</summary>
+public enum ShelfDropAction
+{
+    Stop,
+    Restart,
+    Keep,
 }
