@@ -12,7 +12,10 @@ public sealed class SettingsSonosPlaylistCountsTests
     public void The_Sonos_link_is_a_screen_and_its_Connect_press_is_counted()
     {
         Assert.Contains("SonosLinkPage => UiScreens.SonosLink", App("UiUsage.cs"));
-        Assert.Contains("UiUsage.Tap(UiControls.Connect)", App("SonosLinkPage.xaml.cs"));
+        string handler = App("SonosLinkPage.xaml.cs");
+        string connect = handler[handler.IndexOf("OnConnectClicked", StringComparison.Ordinal)..];
+        Assert.Contains("UiUsage.Tap(UiControls.Connect)", connect);
+        Assert.True(connect.IndexOf("_done || _code.Length == 0", StringComparison.Ordinal) < connect.IndexOf("UiUsage.Tap(UiControls.Connect)", StringComparison.Ordinal)); // counted only after the guard: MAUI page, read from the source
         Assert.DoesNotContain("no-tap-count", App("SonosLinkPage.xaml"));
         Assert.Contains(UiScreens.SonosLink, UiScreens.All);
         Assert.Contains(UiControls.Connect, UiControls.All);
@@ -38,6 +41,8 @@ public sealed class SettingsSonosPlaylistCountsTests
             Assert.Contains($"UiSettings.{setting}", page);
         }
 
+        Assert.Contains("ToggleTrack(track.Id, !on, out bool changed) && changed", page); // a tick already in the asked state sends nothing; MusicPlaylist.TryChangeOn is run in MusicPlaylistTests
+
         Assert.Equal(["dino_and_mine", "only_mine"], UiSettings.Values[UiSettings.MusicChoice]);
         Assert.Equal(["play_next", "repeat_same"], UiSettings.Values[UiSettings.MusicMode]);
         Assert.Equal(["added", "removed"], UiSettings.Values[UiSettings.MusicOwn]);
@@ -53,7 +58,10 @@ public sealed class SettingsSonosPlaylistCountsTests
         string tab = App("Playlists", "PlaylistsTab.cs");
 
         Assert.Contains("UiUsage.Setting(UiSettings.PlaylistLockScreen, UiSettings.OnOff(e.Value))", tab);
-        Assert.Contains("UiUsage.Tap(UiControls.Reorder)", tab);
+        string drop = tab[tab.IndexOf("private async Task DropOnAsync", StringComparison.Ordinal)..];
+        Assert.Contains("UiUsage.Tap(UiControls.Reorder)", drop); // counted in DropOnAsync, after the drop is known to move a card (MAUI page: read from the source)
+        Assert.True(drop.IndexOf("moved == targetId", StringComparison.Ordinal) < drop.IndexOf("UiUsage.Tap(UiControls.Reorder)", StringComparison.Ordinal));
+        Assert.Contains("DropCompleted", tab); // a drag that ended outside any card forgets its card
         Assert.DoesNotContain("no-tap-count", tab.Split('\n').Where(l => l.Contains("DragStarting") || l.Contains("Toggled")).Aggregate("", (a, b) => a + b));
     }
 

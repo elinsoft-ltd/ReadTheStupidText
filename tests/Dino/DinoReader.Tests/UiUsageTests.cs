@@ -352,16 +352,44 @@ public sealed class RatePopupUsageTests
     }
 
     [Fact]
-    public void Every_choice_and_a_tap_outside_is_counted_in_the_page_and_no_marker_is_left()
+    public void Closing_a_name_only_pop_up_does_not_count_the_screen_beneath_as_shown_again()
+    {
+        Assert.False(UiScreens.CountsRestoreAfter(UiScreens.RatePopup));
+        Assert.False(UiScreens.CountsRestoreAfter(UiScreens.NewBooks));
+        Assert.True(UiScreens.CountsRestoreAfter(UiScreens.Gate)); // a gate or question leaves the page, so coming back is a showing
+        Assert.True(UiScreens.CountsRestoreAfter(UiScreens.CloseQuestion));
+    }
+
+    // The page is MAUI code that DinoReader.Tests (plain net11.0, Linux) cannot build, so the page's wiring is read from the source; what a press does is tested on RateCardLifecycle.Accepts above.
+    [Fact]
+    public void Every_press_goes_through_the_one_counted_path_that_asks_the_card_first()
     {
         string page = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "RateReminder", "RatePopupPage.cs"));
 
         Assert.Contains("RateChoice.Rate => UiControls.Rate", page);
         Assert.Contains("RateChoice.NotNow => UiControls.NotNow", page);
         Assert.Contains("RateChoice.Never => UiControls.Never", page);
-        Assert.Contains("PressAsync(RateChoice.NotNow), UiControls.NotNow)", page); // a tap outside
-        Assert.Contains("ControlOf(choice))", page);
+        Assert.Matches(@"if \(_life\.Accepts\(choice\)\)\s+\{\s+UiUsage\.Tap\(ControlOf\(choice\)\);", page);
+        Assert.Equal(5, System.Text.RegularExpressions.Regex.Matches(page, "CountedPressAsync\\(").Count); // scrim, Back, Esc, the buttons and the method itself
+        Assert.DoesNotContain("UiUsage.Tap(UiControls.NotNow)", page); // no count before the card has been asked
         Assert.DoesNotContain("no-tap-count: the reminder has no usage event", page);
+    }
+
+    [Fact]
+    public void The_grown_up_lock_reads_the_screen_beneath_a_pop_up_never_the_current_name()
+    {
+        string app = Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App");
+        string[] allowed = ["UsageCounter.cs", "UiUsage.cs"]; // the count's own stamp and the tracker's wrapper
+        string[] readers = Directory.EnumerateFiles(app, "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
+            .Where(f => File.ReadAllLines(f).Any(l => l.Contains("UiScreen.Current") && !l.TrimStart().StartsWith("//") && !l.TrimStart().StartsWith("///")))
+            .Select(Path.GetFileName)
+            .Where(n => !allowed.Contains(n))
+            .ToArray()!;
+
+        Assert.Empty(readers); // a lock rule that reads UiScreen.Current sees "rate_popup" while the pop-up is up (reviews/s724b-high.md #4)
+        Assert.DoesNotContain("UiScreen.Current", File.ReadAllText(Path.Combine(app, "GrownUpMode.cs")));
+        Assert.Contains("UiScreen.ForLock != UiScreens.Reading", File.ReadAllText(Path.Combine(app, "GrownUpMode.cs")));
     }
 
     // ---- Slice 724 part C: the store's presses ----
@@ -505,5 +533,21 @@ public sealed class NewBooksPopupUsageTests
 
         Assert.Contains("BookPageOpened, item.Id, item.Language, StoreOrigin.Hold.TakeForBookPage(", store);
         Assert.Contains("StoreOrigin.Hold.Set(StoreOrigins.NewBooks)", flow);
+    }
+
+    [Fact]
+    public void Clearing_the_group_clears_the_held_origin_even_when_the_group_is_already_empty()
+    {
+        // StorePage is MAUI code (not buildable in this project): the order inside ClearJustArrived is read from the source, and the hold's own behaviour is run.
+        string source = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "NewBooks", "StorePage.JustArrived.cs"));
+        int clear = source.IndexOf("private void ClearJustArrived()", StringComparison.Ordinal);
+        string body = source[clear..source.IndexOf("// The rows of the group", clear, StringComparison.Ordinal)];
+
+        Assert.True(body.IndexOf("StoreOrigin.Hold.Clear()", StringComparison.Ordinal) < body.IndexOf("_justArrivedIds.Count == 0", StringComparison.Ordinal));
+
+        var hold = new StoreOriginHold();
+        hold.Set(StoreOrigins.NewBooks);
+        hold.Clear();
+        Assert.Equal(string.Empty, hold.TakeForBookPage(inGroup: true));
     }
 }
