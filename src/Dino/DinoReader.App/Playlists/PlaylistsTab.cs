@@ -304,8 +304,16 @@ internal sealed class PlaylistsTab : ContentView, ICornerTabView
 	private void AllowReorder(Grid card, string id)
 	{
 		var drag = new DragGestureRecognizer { CanDrag = true };
-		drag.DragStarting += (_, _) => _dragging = id;
-		drag.DropCompleted += (_, _) => Dispatcher.DispatchDelayed(DragForgetAfter, () => ForgetDrag(id)); // a drag that ended outside any card leaves nothing set (the platform may send Drop and DropCompleted in either order, so the Drop gets a moment first)
+		drag.DragStarting += (_, _) =>
+		{
+			_dragging = id;
+			_dragToken++; // a forget timer from an earlier drag must not clear this one
+		};
+		drag.DropCompleted += (_, _) =>
+		{
+			int token = _dragToken;
+			Dispatcher.DispatchDelayed(DragForgetAfter, () => ForgetDrag(token));
+		}; // a drag that ended outside any card leaves nothing set (the platform may send Drop and DropCompleted in either order, so the Drop gets a moment first)
 		card.GestureRecognizers.Add(drag);
 		var drop = new DropGestureRecognizer { AllowDrop = true };
 		drop.Drop += (_, _) =>
@@ -317,9 +325,11 @@ internal sealed class PlaylistsTab : ContentView, ICornerTabView
 
 	private static readonly TimeSpan DragForgetAfter = TimeSpan.FromSeconds(1);
 
-	private void ForgetDrag(string id)
+	private int _dragToken;
+
+	private void ForgetDrag(int token)
 	{
-		if (_dragging == id)
+		if (token == _dragToken)
 		{
 			_dragging = null;
 		}

@@ -62,6 +62,7 @@ public sealed class SettingsSonosPlaylistCountsTests
         Assert.Contains("UiUsage.Tap(UiControls.Reorder)", drop); // counted in DropOnAsync, after the drop is known to move a card (MAUI page: read from the source)
         Assert.True(drop.IndexOf("moved == targetId", StringComparison.Ordinal) < drop.IndexOf("UiUsage.Tap(UiControls.Reorder)", StringComparison.Ordinal));
         Assert.Contains("DropCompleted", tab); // a drag that ended outside any card forgets its card
+        Assert.Contains("token == _dragToken", tab); // a timer of an earlier drag never clears a newer one (reviews/s750j-high.md #1; MAUI page, source check)
         Assert.DoesNotContain("no-tap-count", tab.Split('\n').Where(l => l.Contains("DragStarting") || l.Contains("Toggled")).Aggregate("", (a, b) => a + b));
     }
 
