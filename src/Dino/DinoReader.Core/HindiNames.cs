@@ -160,17 +160,28 @@ internal sealed class HindiNames
     // The only word of a part, not shaped like a verb form and never heard of: somebody this reader cannot name.
     private bool IsNewName(Clause clause, int from, int end)
     {
-        List<string> keys = clause.Words.Take(end).Skip(from).Select(w => w.Key).Where(k => !HindiWords.Particles.Contains(k)).ToList();
-        // टिंकू हँसकर बोला: how it was done does not make the name two words.
-        while (keys.Count > 1 && keys[^1].EndsWith(HavingDone, StringComparison.Ordinal) && !HindiWords.Never.Contains(keys[^1])) keys.RemoveAt(keys.Count - 1);
-        // काँव-काँव करता कौआ बोला: a name after a "while doing" word.
-        if (keys.Count > 1 && keys[^2] is var before && (before.EndsWith("ता", StringComparison.Ordinal) || before.EndsWith("ती", StringComparison.Ordinal) || before.EndsWith("ते", StringComparison.Ordinal))) keys = [keys[^1]];
+        List<string> written = clause.Words.Take(end).Skip(from).Select(w => w.Key).Where(k => !HindiWords.Particles.Contains(k)).ToList();
+        List<string> keys = AfterSound(BeforeManner(written));
         return keys is [var key] && MayBeSubject(key) && !IsKnown(Direct(key)) && HindiWords.EndingGender(key) == Gender.Unknown
             && !HindiWords.VerbForms.Any(f => key.EndsWith(f, StringComparison.Ordinal));
     }
 
-    // दहाड़ा फिर बोला: the single word is a verb (a past form ends in ा, ी, े, ए, ीं), not a name.
-    private static bool LooksLikePastVerb(string key) => new[] { "ा", "ी", "े", "ए", "ीं", "ईं" }.Any(e => key.EndsWith(e, StringComparison.Ordinal));
+    // टिंकू हँसकर बोला: how it was done does not make the name two words. In खूब हँसकर both words say how, so it stays as written.
+    private static List<string> BeforeManner(List<string> keys)
+    {
+        int count = keys.Count;
+        while (count > 1 && HindiWords.Manners.Contains(keys[count - 1])) count--;
+        return count == 1 && IsHow(keys[0]) ? keys : keys.GetRange(0, count);
+    }
+
+    // काँव-काँव करता कौआ बोला: a name after a sound somebody is making.
+    private static List<string> AfterSound(List<string> keys) =>
+        keys is [var sound, var doing, var name] && sound.Contains('-') && HindiWords.Making.Contains(doing) && !IsHow(name) ? [name] : keys;
+
+    private static bool IsHow(string key) => key.Contains('-') || HindiWords.Degrees.Contains(key);
+
+    // दहाड़ा फिर बोला: the single word is a verb (a past form ends in ा, ी, े, ए, ई, ीं), not a name.
+    private static bool LooksLikePastVerb(string key) => new[] { "ा", "ी", "े", "ए", "ई", "ीं", "ईं" }.Any(e => key.EndsWith(e, StringComparison.Ordinal));
 
     private static bool AllNever(Clause clause, int from, int end) => Enumerable.Range(from, Math.Max(0, end - from)).All(i => HindiWords.Never.Contains(clause.Words[i].Key));
 
