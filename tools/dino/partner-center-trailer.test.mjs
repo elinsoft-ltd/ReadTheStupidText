@@ -13,6 +13,9 @@ const NEW_ID = "222";
 const NEW_URL = `${APP_URL}/submissions/${NEW_ID}`;
 const SIGNATURE = "SeCrEt+SiG";
 const UPLOAD_URL = `https://bin.blob.core.windows.net/ingestion/x?sv=2014&sig=${SIGNATURE}&sp=rwl`;
+const PUBLISHED_ID = "111";
+const PUBLISHED_URL = `${APP_URL}/submissions/${PUBLISHED_ID}`;
+const READ_PUBLISHED = `GET app/submissions/${PUBLISHED_ID}`;
 
 function png(width, height) {
   const bytes = Buffer.alloc(40);
@@ -39,6 +42,9 @@ const cloneBody = () => ({
   fileUploadUrl: UPLOAD_URL,
   trailers: [],
 });
+/** The published submission: the same listings, pricing and packages; its other fields are its own. */
+const publishedBody = (over = {}) => ({ ...cloneBody(), id: PUBLISHED_ID, friendlyName: "Submission 8", status: "Published", ...over });
+const published = (body) => ({ [`GET ${PUBLISHED_URL}`]: () => answer(200, body) });
 
 const answer = (status, body) => ({ ok: status < 300, status, headers: new Headers(), text: async () => (typeof body === "string" ? body : JSON.stringify(body)), json: async () => body });
 
@@ -50,6 +56,7 @@ function store({ app = {}, replies = {}, statuses = ["CommitStarted", "PreProces
     [`POST ${APP_URL}/submissions`]: () => answer(201, (state.submission = cloneBody())),
     [`PUT ${NEW_URL}`]: (body) => answer(200, (state.submission = { ...JSON.parse(body), trailers: JSON.parse(body).trailers.map((t) => ({ ...t, id: "77", videoFileId: "78" })) })),
     [`GET ${NEW_URL}`]: () => answer(200, state.submission),
+    [`GET ${PUBLISHED_URL}`]: () => answer(200, publishedBody()),
     [`POST ${NEW_URL}/commit`]: () => answer(202, { status: "CommitStarted" }),
     [`GET ${NEW_URL}/status`]: () => answer(200, { status: statuses.length > 1 ? statuses.shift() : statuses[0], statusDetails: { errors: [{ code: "MissingFiles", details: `see ${UPLOAD_URL}` }] } }),
     [`DELETE ${NEW_URL}`]: () => ((state.submission = null), answer(204, "")),
@@ -90,7 +97,7 @@ async function run(fake, { apply = false, env = ENV, thumbnail = THUMBNAIL, spec
 test("a dry run puts the trailer in, checks it, never commits and deletes its submission", async () => {
   const { error, text, zips, masked, state } = await run(store());
   assert.equal(error, null);
-  assert.deepEqual(state.calls, ["GET app", CREATE, `GET app/submissions/${NEW_ID}`, `PUT app/submissions/${NEW_ID}`, "UPLOAD", `GET app/submissions/${NEW_ID}`, DELETE, "GET app"]);
+  assert.deepEqual(state.calls, ["GET app", CREATE, `GET app/submissions/${NEW_ID}`, `PUT app/submissions/${NEW_ID}`, "UPLOAD", `GET app/submissions/${NEW_ID}`, READ_PUBLISHED, DELETE, "GET app"]);
   assert.equal(state.submission, null);
   assert.deepEqual(Object.keys(zips[0]), [VIDEO_PATH, THUMBNAIL_PATH]);
   assert.match(text, /trailers: none[\s\S]*trailers: 1[\s\S]*image types: Screenshot, PromotionalArt16x9/);
@@ -120,6 +127,8 @@ test("apply commits once and does not delete", async () => {
   assert.equal(error, null);
   assert.equal(count(state, COMMIT), 1);
   assert.equal(count(state, DELETE), 0);
+  assert.equal(state.calls[state.calls.indexOf(COMMIT) - 1], READ_PUBLISHED);
+  assert.match(text, /listings, pricing and packages are as published/);
   assert.match(text, /submission 222 is committed; status PreProcessing/);
 });
 
@@ -208,7 +217,7 @@ test("a zh-hans title that changes after the PUT refuses the commit", async () =
 test("the first read, not the create answer, is what is sent and compared; their differences are printed", async () => {
   const first = { friendlyName: "Submission 9", pricing: { priceId: "Free", isAdvancedPricingModel: true }, applicationPackages: [{ fileName: "a.msix" }] };
   let sent;
-  const fake = store({ replies: reads(first) });
+  const fake = store({ replies: { ...reads(first), ...published(publishedBody({ pricing: first.pricing, applicationPackages: first.applicationPackages })) } });
   const fetchFn = (url, init) => { if (init?.method === "PUT" && url === NEW_URL) sent = JSON.parse(init.body); return fake.fetchFn(url, init); };
   const { error, lines, state } = await run({ ...fake, fetchFn }, { apply: true });
   assert.equal(error, null);
@@ -277,6 +286,96 @@ test("both comparisons stop at 50 lines and still name the whole count", async (
   assert.ok(lines.includes("create answer against the first read: 60 field(s) differ"));
   assert.equal(lines.filter((l) => l.endsWith("old 1 -> new 2")).length, 50);
   assert.equal(lines.filter((l) => l.endsWith("old 2 -> new 3")).length, 50);
+});
+
+const onPublished = (state) => state.calls.filter((c) => c.endsWith(`/submissions/${PUBLISHED_ID}`) || c.includes(`/submissions/${PUBLISHED_ID}/`));
+const assertRefused = (state) => {
+  assert.equal(count(state, COMMIT), 0);
+  assert.equal(count(state, DELETE), 1);
+  assert.equal(state.submission, null);
+};
+
+for (const apply of [false, true]) {
+  test(`a first read that is not as published refuses, apply ${apply}; the published submission is only read`, async () => {
+    const live = publishedBody({ pricing: { priceId: "Tier2" }, applicationPackages: [{ fileName: "b.msix", id: "9" }], listings: { ...cloneBody().listings, "zh-hans": { baseListing: { title: "live" } } } });
+    const { error, lines, state } = await run(store({ replies: published(live) }), { apply });
+    assert.equal(error.message, "3 field(s) of the first read are not as published, so this is not committed");
+    assert.ok(lines.includes(`published submission ${PUBLISHED_ID} (old) against the first read (new):`));
+    assert.ok(lines.includes('  differs: pricing.priceId: old "Tier2" -> new "Free"'));
+    assert.ok(lines.includes('  differs: applicationPackages.0.fileName: old "b.msix" -> new "a.msix"'));
+    assert.ok(lines.includes('  differs: listings.zh-hans: old { "baseListing": { "title": "live" } } -> new (missing)'));
+    assert.deepEqual(onPublished(state), [READ_PUBLISHED]);
+    assertRefused(state);
+  });
+}
+
+test("one run prints both comparisons and names both in the refusal", async () => {
+  const replies = { ...reads({}, { visibility: "Private" }), ...published(publishedBody({ pricing: { priceId: "Tier2" } })) };
+  const { error, lines, state } = await run(store({ replies }), { apply: true });
+  assert.equal(error.message, "1 other field(s) changed; 1 field(s) of the first read are not as published, so this is not committed");
+  assert.ok(lines.includes('  differs: visibility: old "Public" -> new "Private"'));
+  assert.ok(lines.includes('  differs: pricing.priceId: old "Tier2" -> new "Free"'));
+  assertRefused(state);
+});
+
+test("an app that names no published submission refuses", async () => {
+  for (const lastPublishedApplicationSubmission of [undefined, {}, { id: "../x" }]) {
+    const { error, state } = await run(store({ app: { lastPublishedApplicationSubmission } }), { apply: true });
+    assert.match(error.message, /names no published submission/);
+    assert.equal(state.calls.filter((c) => c.startsWith("GET app/submissions/") && !c.endsWith(NEW_ID)).length, 0);
+    assertRefused(state);
+  }
+});
+
+test("a published submission that cannot be read, or is another one, refuses", async () => {
+  const cases = [
+    [() => answer(500, `oops ${UPLOAD_URL}`), /HTTP 500/],
+    [() => { throw new Error("socket closed"); }, /socket closed/],
+    [() => answer(200, ""), /published submission 111 could not be read/],
+    [() => answer(200, publishedBody({ id: "333" })), /published submission 111 could not be read/],
+  ];
+  for (const [reply, message] of cases) {
+    const { error, state } = await run(store({ replies: { [`GET ${PUBLISHED_URL}`]: reply } }), { apply: true });
+    assert.match(error.message, message);
+    assert.deepEqual(onPublished(state), [READ_PUBLISHED]);
+    assertRefused(state);
+  }
+});
+
+test("the published read's upload address is masked and never logged, and signed or secret values stay hidden", async () => {
+  // run() itself fails when a signature reaches a line.
+  const fileUploadUrl = "https://bin.blob.core.windows.net/ingestion/p?sig=SeCrEtPublished";
+  const live = publishedBody({ fileUploadUrl, pricing: { priceId: "Free", note: fileUploadUrl, notesForCertification: "password: hunter2" } });
+  const { error, text, masked } = await run(store({ replies: published(live) }), { apply: true });
+  assert.match(error.message, /2 field\(s\) of the first read are not as published/);
+  assert.ok(masked.includes(fileUploadUrl));
+  assert.doesNotMatch(text, /ingestion\/p\?sig=S|fileUploadUrl|hunter2/);
+  assert.match(text, /differs: pricing\.notesForCertification: old \[removed\] -> new \(missing\)/);
+});
+
+test("the published comparison stops at 50 lines and names the whole count", async () => {
+  const many = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`f${i}`, 1]));
+  const { error, lines } = await run(store({ replies: published(publishedBody({ pricing: { priceId: "Free", ...many } })) }));
+  assert.match(error.message, /60 field\(s\) of the first read are not as published/);
+  assert.equal(lines.filter((l) => l.endsWith("old 1 -> new (missing)")).length, 50);
+});
+
+test("notesForCertification is never shown: as a path, as a nested key, in a whole listing or the root", () => {
+  const notes = "user: t@example.com password: hunter2";
+  assert.equal(describeValue(notes, "notesForCertification"), "[removed]");
+  assert.equal(describeValue(notes, "x.notesForCertification.0"), "[removed]");
+  assert.equal(describeValue({ notesForCertification: notes }, "(root)"), '{ "notesForCertification": "[removed]" }');
+  assert.equal(describeValue({ "en-us": [{ notesForCertification: notes }] }, "listings"), '{ "en-us": [ { "notesForCertification": "[removed]" } ] }');
+});
+
+test("a differing notesForCertification refuses the commit and neither value is printed", async () => {
+  const replies = reads({ notesForCertification: "password: hunter1" }, { notesForCertification: "password: hunter2" });
+  const { error, text, lines, state } = await run(store({ replies }), { apply: true });
+  assert.match(error.message, /1 other field\(s\) changed/);
+  assert.ok(lines.includes("  differs: notesForCertification: old (missing) -> new [removed]"));
+  assert.ok(lines.includes("  differs: notesForCertification: old [removed] -> new [removed] (they differ only in white space, after the cut or in a removed part)"));
+  assert.doesNotMatch(text, /hunter/);
+  assertRefused(state);
 });
 
 test("a failed commit prints its errors and deletes the submission", async () => {

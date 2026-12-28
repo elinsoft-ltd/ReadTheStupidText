@@ -39,6 +39,8 @@ const Status = { PendingCommit: "PendingCommit", CommitStarted: "CommitStarted",
 const ACCEPTED_STATUSES = new Set(["PreProcessing", "Certification", "PendingPublication", "Publishing", "Published", "Release"]);
 // The only fields that may differ between the submission as first read and what we commit.
 const OWN_FIELDS = new Set(["trailers", "fileUploadUrl", "status", "statusDetails"]);
+// What must also be, in the submission as first read, as it is in the published one.
+const PUBLISHED_FIELDS = ["listings", "pricing", "applicationPackages"];
 
 /** A failure after which our submission must stay: its commit was requested and may have gone through. */
 class CommittedError extends Error {}
@@ -204,16 +206,17 @@ export function diffFields(before, after, at = "") {
 export const diffPaths = (before, after) => diffFields(before, after).map((field) => field.path);
 
 const REMOVED = "[removed]";
-const UPLOAD_ADDRESS_KEY = /(^|\.)fileUploadUrl(\.|$)/i;
+// The upload address is signed; Microsoft asks for test account names and passwords in notesForCertification.
+const HIDDEN_KEY = /(^|\.)(fileUploadUrl|notesForCertification)(\.|$)/i;
 
-/** One value of the submission for the public log: each text inside it is scrubbed on its own, then the whole; an upload address is never shown. */
+/** One value of the submission for the public log: each text inside it is scrubbed on its own, then the whole; a hidden field is never shown. */
 export function describeValue(value, fieldPath = "") {
   if (value === undefined) return "(missing)";
   const clean = (key, inner) => {
-    if (UPLOAD_ADDRESS_KEY.test(key)) return REMOVED;
+    if (HIDDEN_KEY.test(key)) return REMOVED;
     return typeof inner === "string" ? scrub(inner) : inner;
   };
-  return UPLOAD_ADDRESS_KEY.test(fieldPath) ? REMOVED : scrub(JSON.stringify(value, clean, 1));
+  return HIDDEN_KEY.test(fieldPath) ? REMOVED : scrub(JSON.stringify(value, clean, 1));
 }
 
 /** One line per differing field, at most MAX_DIFF_LINES. */
@@ -225,12 +228,41 @@ function logDifferences(fields, log) {
   }
 }
 
-function assertOnlyTrailersChanged(baseline, saved, log) {
+/** Why the saved submission must not be committed, or null; each differing field is printed. */
+function changedBeyondTrailer(baseline, saved, log) {
   const others = (submission) => Object.fromEntries(Object.entries(submission ?? {}).filter(([key]) => !OWN_FIELDS.has(key)));
   const fields = diffFields(others(baseline), others(saved));
-  if (fields.length === 0) return log("nothing but the trailer differs from the submission as it was read before the change");
+  if (fields.length === 0) {
+    log("nothing but the trailer differs from the submission as it was read before the change");
+    return null;
+  }
   logDifferences(fields, log);
-  throw new Error(`${fields.length} other field(s) changed, so this is not committed`);
+  return `${fields.length} other field(s) changed`;
+}
+
+const publishedPart = (submission) => Object.fromEntries(PUBLISHED_FIELDS.map((key) => [key, submission?.[key]]));
+
+/** The published submission, which is only ever read. */
+async function readPublished(ctx) {
+  const id = ctx.publishedId;
+  if (!/^\d+$/.test(id ?? "")) throw new Error("the app names no published submission to compare with, so this is not committed");
+  const published = await ctx.call("GET", submissionPath(id));
+  maskUploadAddress(ctx, published?.fileUploadUrl);
+  if (published?.id !== id) throw new Error(`the published submission ${id} could not be read, so this is not committed`);
+  return published;
+}
+
+/** Why the first read must not be committed, or null: it is what we send, so it must be what is published. */
+async function changedFromPublished(ctx, baseline) {
+  const published = await readPublished(ctx);
+  ctx.log(`published submission ${ctx.publishedId} (old) against the first read (new):`);
+  const fields = diffFields(publishedPart(published), publishedPart(baseline));
+  if (fields.length === 0) {
+    ctx.log("listings, pricing and packages are as published");
+    return null;
+  }
+  logDifferences(fields, ctx.log);
+  return `${fields.length} field(s) of the first read are not as published`;
 }
 
 /** A trailer reduced to what we set; the API adds ids, and may answer with "\" in a path or another case in a language code. */
@@ -332,7 +364,9 @@ async function putTrailer(ctx, created, files) {
   maskUploadAddress(ctx, saved?.fileUploadUrl);
   assertTrailerSaved(trailer, saved);
   ctx.log("saved submission against the first read:");
-  assertOnlyTrailersChanged(baseline, saved, ctx.log);
+  // Both comparisons run before the refusal, so one dry run prints everything.
+  const problems = [changedBeyondTrailer(baseline, saved, ctx.log), await changedFromPublished(ctx, baseline)].filter(Boolean);
+  if (problems.length) throw new Error(`${problems.join("; ")}, so this is not committed`);
 }
 
 const readStatus = (ctx, id) => ctx.call("GET", `${submissionPath(id)}/status`, { uncancellable: true });
@@ -403,7 +437,7 @@ export async function sendTrailer(env, { apply = false } = {}, deps) {
   const files = await fetchAssets(deps.bucket, deps.spec);
   const clone = await createSubmission(ctx.call, app);
   ctx.log(`created submission ${clone.id} (${apply ? "apply" : "dry run"})`);
-  await changeAndTidyUp(ctx, clone, files, apply);
+  await changeAndTidyUp({ ...ctx, publishedId: app.lastPublishedApplicationSubmission?.id }, clone, files, apply);
 }
 
 export function parseArgs(argv) {
