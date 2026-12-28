@@ -22,6 +22,37 @@ public class RateCardLifecycleTests
         Assert.Equal(choice, life.Outcome);
     }
 
+    [Theory]
+    [InlineData(RateChoice.Rate, true)]
+    [InlineData(RateChoice.NotNow, true)]
+    [InlineData(RateChoice.Never, true)]
+    public void A_person_s_press_on_the_open_card_is_accepted_and_so_counted(RateChoice choice, bool expected)
+    {
+        Assert.Equal(expected, new RateCardLifecycle().Accepts(choice));
+    }
+
+    [Fact]
+    public void A_press_the_card_ignores_is_not_accepted_so_it_is_not_counted()
+    {
+        var closing = new RateCardLifecycle();
+        closing.Press(RateChoice.NotNow, holdOnRate: false);
+        Assert.All(new[] { RateChoice.Rate, RateChoice.NotNow, RateChoice.Never }, choice =>
+        {
+            Assert.False(closing.Accepts(choice)); // Back or Esc while the card closes
+            Assert.Equal(RateCardEffects.None, closing.Press(choice, holdOnRate: false)); // Accepts says what Press does
+        });
+
+        var holding = new RateCardLifecycle();
+        holding.Press(RateChoice.Rate, holdOnRate: true);
+        Assert.False(holding.Accepts(RateChoice.Rate)); // Rate taps are ignored while the Store's dialog is up
+        Assert.True(holding.Accepts(RateChoice.NotNow)); // Not now is the visible Cancel
+        Assert.True(holding.Accepts(RateChoice.Never));
+
+        var closed = new RateCardLifecycle();
+        closed.Removed();
+        Assert.False(closed.Accepts(RateChoice.NotNow));
+    }
+
     [Fact]
     public void A_second_press_while_closing_does_nothing_and_keeps_the_first_outcome()
     {

@@ -3,7 +3,8 @@
 # The step bar sits in the left pane with the heading; the language buttons are in the right pane, and on step 2 Continue is under them.
 # Shots: shot-WN1-language, shot-WN2-languages (the phone-sideways frames of the language and story-languages steps).
 # layout-check
-# expect-log: [Landscape] firstrun split=True columns=3 page=language
+# Sideways the column count follows the room (Slice 750 J2): 2 on the S21 (725 dp page), 3 on the RTST_Test emulator (865 dp), so the marker stops before the number.
+# expect-log: [Landscape] firstrun split=True columns=
 # expect-log: [Landscape] firstrun split=False columns=2 page=language
 # expect-log: [Redesign] onboarding page=languages shape=split
 # Slice 701 part D: the tour is set to done at the start (helpers/tour-done.yaml), so setup ends as this flow expects; the tour has its own flows (onboarding-tour, ios-onboarding-tour).
@@ -28,7 +29,9 @@ onFlowComplete:
     timeout: 15000
 # "of 4": a test install has no push, so the notifications step is not counted.
 - assertVisible: "Step 1 of 4"
-- assertVisible: Deutsch
+# French, the third language (second row of two columns): sideways on the S21 the German row is below the fold.
+- assertVisible:
+    id: FirstRunLanguage-fr
 - takeScreenshot: shot-WN1-language
 - setOrientation: PORTRAIT
 - extendedWaitUntil:
