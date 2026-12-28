@@ -70,6 +70,9 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | the servant | خدمتکار | Khedmatkār | ali-cogia |
 | the inn | کاروان‌سرا | Kārvānsarā | ali-cogia (an old travellers' inn; plain Farsi, never «مسافرخونه» here) |
 | the lamp | چراغ | Cherāgh | ali-cogia |
+| Crow | کَلاغ | Kalāgh | fox-and-crow (the everyday word; never «زاغ» or «زاغک», the bookish word of the schoolbook poem; Fox's sweet talk calls her «کَلاغ جون», his good morning «کَلاغ خانوم») |
+| Fox (the sly fox) | روباه | Rubāh | fox-and-crow (no short vowel to mark; the same word as in gingerbread-man) |
+| the Queen of all the Birds | مَلِکه‌ی همه‌ی پرنده‌ها | Maleke-ye hame-ye parande-hā | fox-and-crow (marked so the voice says "maleke", queen) |
 
 ## Words
 
@@ -133,4 +136,5 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | "Somebody has been ...-ing" (English "Somebody's been sleeping in my bed!") | the past-perfect with «بوده»: «یکی تو تخت من خوابیده بوده!»; the same for every "someone has been sitting / eating ..." line («یکی رو صندلی من نشسته بوده») | the plain «یکی تو تخت من خوابیده!» (it says someone is asleep now) | "wrong translation. It should say \"yeki too takhte man khabide boode!\"" (owner, 2026-12-18, goldilocks page 9, said twice: Papa and Mama Bear's lines; Baby Bear's "is sleeping, here she is" is a present line and stays «خوابیده، ایناهاش») |
 | "I got caught in the rain, and your door was open" | «تو بارون گیر کردم و در خونه‌تون باز بود» | «بارون خیسم کرد، در خونه‌تونم باز بود» | "wrong translation. It should say \"too baroon gir kardam va dare khoonatoon baz bood\"" (owner, 2026-12-18, goldilocks page 10) |
 | "Come back soon, with your mum!" | «با مامانت زود بیا پیشمون!» | «بازم بیا پیشمون، با مامانت!» | "wrong translation! should say \"ba mamanet zood bia pishemoon! \"" (owner, 2026-12-18, goldilocks page 14) |
+| flap, flap (wings) | «پَر، پَر، پَر!»; flew off «پَر زد و رفت» (with the fatha) | «پِر، پِر»، «پِر زد» | the verb is "par zadan", from «پَر», wing or feather (fox-and-crow, 2026-12-28) |
 | tickle, "That tickles!" | «قِلقِلَک» (with its vowel marks, in every form: «قِلقِلَک داد»، «قِلقِلَکم میاد») | an unmarked «قلقلک» | the voice reads "gholgholak"; it must be "ghelghelak": "it is being read as \"gholgholak\" but it should be read as \"ghelghelak\"" (owner, 2026-12-18, review page of batch 2, page 10, found in billy-goats-gruff page 10: «ها ها ها! قلقلکم میاد!»; the word also stands in destination-seagull-island and love-from-seagull-island) |
