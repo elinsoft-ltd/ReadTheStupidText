@@ -565,9 +565,10 @@ jobs:
               PATH="$DUO_BIN:$PATH" duo_limited 60 maestro --device "$SIM_UDID" hierarchy || true
               echo "::endgroup::"
             }
-            # Uploads one file; a failed upload fails the run.
+            # Uploads one file; a failed upload fails the run, but not the try: the flow itself passed, so it is not run again (Slice 750 part O, 733f #2). UPLOAD_FAILED is read after the flows.
+            UPLOAD_FAILED=0
             duo_upload() {
-              node .github/scripts/retry.mjs --label "shot upload" --cause service:https://api.github.com/ --limit 120 -- gh release upload "$TAG" "$1" --clobber --repo "$GITHUB_REPOSITORY" || { echo "::error::could not upload $(basename "$1")"; TRY_RC=1; }
+              node .github/scripts/retry.mjs --label "shot upload" --cause service:https://api.github.com/ --limit 120 -- gh release upload "$TAG" "$1" --clobber --repo "$GITHUB_REPOSITORY" || { echo "::error::could not upload $(basename "$1")"; UPLOAD_FAILED=1; }
             }
             # Runs a command in its own process group with a time limit (perl: macOS has no timeout command). On the limit the whole group gets TERM, then KILL, so the Maestro JVM and
             # its children die with the launcher; the simulator's recorder and the XCTest driver are stopped by name too. Exit code 124 on the limit.
@@ -601,7 +602,7 @@ jobs:
             # is reported as failed with the reason. A try's folder (out-<flow>-try<n>) and failure picture (failed-<flow>-try<n>.png) are its own, so try 1's diagnosis is never taken for try 2's.
             # A missing shot, a missing footage file or a wrong picture size fails that try. Uploads use --clobber, so a good try 2 replaces anything try 1 uploaded under the same name.
             # A retry also leaves the flows after it room for their first try (1200 s each): flow_index counts the flows started, the outer set has 10 (six shots, the footage and the three record-language flows of Slice 750 A2, 7, 8 and 7 languages, 22 pictures).
-            DUO_STEP_START="$SECONDS"
+            DUO_STEP_START=0   # Slice 750 part O (733f #3): bash counts SECONDS from the start of this step's shell, so the step's own setup before this line is already counted against DUO_STEP_LIMIT_SECONDS
             # Slice 750 A7: the most a replacement simulator takes, counted in the fit check: is-booted 20 + the old app log 60 + 20 + the boot (settle included) 600 + the install 300 + the book packages and the rest of the call 120 = 1120 s (the caps of ios-sim-replace.sh and a 1120 s limit on the whole call).
             DUO_REPLACE_SECONDS=1120
             : > "$RUNNER_TEMP/sim-replaced.txt"
@@ -668,14 +669,15 @@ jobs:
                 vtarget="$RUNNER_TEMP/store-dino-iphone-duo-$DUO_DISPLAY-video-1-reading.mp4"
                 cp "$video" "$vtarget"
                 echo "DUO footage $(basename "$vtarget"): $(wc -c < "$vtarget") bytes"
-                duo_upload "$vtarget"
                 # Maestro writes commands-<flow>.json under the test output dir; the cut marks are required for the footage.
+                # Slice 750 part O (733f #6): the video is uploaded only with its own cut marks, so the draft never holds one try's video beside the other try's commands.json.
                 cmds="$(find "$out" -name 'commands*.json' | head -n 1)"
                 if [ -n "$cmds" ]; then
+                  duo_upload "$vtarget"
                   cp "$cmds" "$RUNNER_TEMP/store-dino-iphone-duo-$DUO_DISPLAY-video-1-reading.commands.json"
                   duo_upload "$RUNNER_TEMP/store-dino-iphone-duo-$DUO_DISPLAY-video-1-reading.commands.json"
                 else
-                  echo "::error::no commands*.json (the cut marks) under $out for $name: the footage cannot be cut"
+                  echo "::error::no commands*.json (the cut marks) under $out for $name: the footage cannot be cut, so its video is not uploaded"
                   TRY_RC=1
                 fi
               fi
@@ -723,6 +725,7 @@ jobs:
                 echo "::error::$name failed (after $try tries); the next flows still run"
               fi
             done
+            [ "$UPLOAD_FAILED" = "0" ] || rc=1
             echo "flow exit code $rc (Duo $DUO_DISPLAY, draft release $TAG)"
             echo "rc=$rc" >> "$GITHUB_OUTPUT"
             echo "### iPhone Duo $DUO_DISPLAY" >> "$GITHUB_STEP_SUMMARY"

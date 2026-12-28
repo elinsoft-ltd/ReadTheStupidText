@@ -726,7 +726,17 @@ run_units() {
     rc=0
     run_unit "$label" "$accepted" "$udid" "$bundle_id" "$unit" "$index" || rc=$?
     [ "$rc" -eq 0 ] || stop_when_shelfprep_failed "$label" "$unit"
+    [ "$rc" -eq 0 ] || stop_when_first_shot_failed "$label" "$unit" "$index"
   done
+}
+
+# Slice 750 part O (733f #5): shot 1 fills the shelf (the full-shelf hook); when it failed twice every later shot would run twice on a short shelf and use up the budget, so the rest of the device is stopped with one error line.
+stop_when_first_shot_failed() {
+  local label="$1" unit="$2" index="$3"
+  [ "$index" -eq 1 ] || return 0
+  grep -qsE 'dino-test://full-shelf|cmd: full-shelf' "$unit" || return 0
+  SHELF_PREP_FAILED=yes
+  echo "::error::$label: $(basename "$unit" .yaml) (the shot that fills the shelf) failed twice; no later shot or clip is taken on $label because the shelf is not the full 12-book shelf"
 }
 
 # Slice 433 item 6: fills VIDEO_UNITS (and VIDEO_COUNT) from the VIDEO_FLOWS glob; empty when the variable is empty or matches nothing.
@@ -1157,6 +1167,9 @@ device_verdict() {
     if [ -n "$EXPECTED_VIDEOS" ] && { [ "$vtotal" -lt "$EXPECTED_VIDEOS" ] || [ "$vgot" -lt "$EXPECTED_VIDEOS" ]; }; then
       problem "$label: $vgot preview recording(s), $EXPECTED_VIDEOS expected for this flow set ($vtotal named by the flows)"
     fi
+  fi
+  if [ $((total + vtotal)) -gt 0 ] && [ "$got" -eq 0 ] && [ "$vgot" -eq 0 ]; then
+    problem "$label: every attempted shot and clip failed; nothing was produced on this device"
   fi
   if [ "$PROBLEMS" -eq "$problems_before" ] && [ "$got" -eq "$total" ] && [ "$vgot" -eq "$vtotal" ]; then
     note "**RESULT $label: OK, all $total shots at an App Store size, $vgot of $vtotal clips.**"

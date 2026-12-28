@@ -560,29 +560,64 @@ Built (cloud batch s750n-b1, 2026-12-27; tests: `queue.test.mjs` 57 pass, the ne
 **Review, part N:** `reviews/s750n-high.md` (high, 0 important, so no second review; five small findings, listed and not fixed, see *From review, part N*).
 
 **O. Mac gate, setup retries and the Duo retry (Slice 733 parts C, E, F, G)**
-**Touches, part O:** `.github/scripts/pr-gate.mjs` (under 20 lines), `.github/scripts/pr-gate.test.mjs` (under 20 lines), `.github/scripts/rerun-no-runner.mjs` (under 20 lines), `.github/scripts/setup-retry.test.mjs` (under 20 lines), `.github/scripts/ship-targets.test.mjs` (under 20 lines), `.github/scripts/ios-sim-store-shots.sh` (under 20 lines), `.github/scripts/ios-sim-duo-retry-fits.test.mjs` (under 20 lines), `.github/workflows/store-screenshots.yml` (under 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines)
+**Touches, part O:** `.github/scripts/pr-gate.mjs` (50 lines), `.github/scripts/pr-gate.test.mjs` (56 lines), `.github/scripts/rerun-no-runner.test.mjs` (7 lines), `.github/scripts/setup-retry.test.mjs` (32 lines), `.github/scripts/ship-targets.test.mjs` (29 lines), `.github/scripts/ios-sim-store-shots.sh` (13 lines), `.github/scripts/ios-sim-duo-retry-fits.test.mjs` (77 lines), `.github/workflows/dinoreader-ios-sim.yml` (13 lines); planned but not changed: `.github/scripts/rerun-no-runner.mjs`, `.github/workflows/store-screenshots.yml`
 **Waits for:** N (same workflow file)
 
-- [ ] **O1.** Slice 733 parts E, C, G, F:
+Built (cloud batch s750o-b1, 2026-12-28, commit c6bd13d; cloud `node --test` over 5 files: 301 pass, 0 fail). Each finding below is closed by the line under it.
+
+- [x] **O1.** Slice 733 parts E, C, G, F:
   - (part E) `reviews/s733e-high.md` finding 1: `.github/scripts/pr-gate.mjs:158` `standMinutesFor` lets any failed Actions job with the marker stand 45 minutes, even in workflows `rerun-no-runner` never reruns, or after the one rerun failed again, so the gate waits for a rerun that will not come.
+    - Closed: Built: `rerunnableRuns` keeps only a watched workflow on attempt 1, so other workflows and a rerun that failed again stand 10 minutes (`pr-gate.mjs`; tests in `pr-gate.test.mjs`).
   - (part E) `reviews/s733e-high.md` finding 2: `.github/scripts/pr-gate.mjs:127` `readFailedJobs` makes one jobs API call per failed run on every poll while the gate is failing with nothing running (up to 45 minutes); it could cache by run id.
+    - Closed: Built: `readJobCached` remembers a finished job by id, so a failing gate reads each job once (test: reads once, a failed read is not remembered).
   - (part E) `reviews/s733e-high.md` finding 3: `.github/scripts/rerun-no-runner.mjs:100` `readEarlierJobs` has no test with a partial-rerun job list; the real rerun is on the not-yet-verified list.
+    - Closed: Built: test with a partial-rerun list (attempt 2 holding only the rerun job) in `rerun-no-runner.test.mjs`; the real rerun stays under *Not yet verified, part O*.
   - (part E) `reviews/s733e-high.md` finding 4: `.github/scripts/pr-gate.test.mjs:1` the tests cover the pure functions only; nothing runs `main()`, so the wiring of `standMinutesFor` into `failureHasStood` (45 against 10) is untested.
+    - Closed: Built: `standMinutesFor` and `failureHasStood` are exported and tested for the 45 against 10 wiring; `main()` itself only calls them.
   - (part C) `reviews/s733c-high.md` finding 1: `.github/scripts/setup-retry.test.mjs:55` the test never checks the fallback step's body (the Java `JAVA_HOME_21_arm64` branch, the Node major match) or that the original `if` is kept on tries 2 and 3 and on the wait steps.
+    - Closed: Built: `conditionProblems` in `setup-retry.test.mjs` checks the kept original `if` on every later step of a group, the Java `JAVA_HOME_21_arm64` body and the Node major match.
   - (part C) `reviews/s733c-high.md` finding 2: `.github/workflows/store-screenshots.yml:114` (also `dinoreader-ios.yml:129` and `:173`, `dinoreader-ios-sim.yml:96` and `:189`) the 2-minute limit on checkout and `setup-dotnet` is a guess; a slow Mac runner could pass it three times and fail a job that used to pass.
+    - Closed: Left: a guess no run can settle from the cloud; three tries cost at most 7 minutes and a hung step must still end. Listed under *Not yet verified, part O*.
   - (part C) `reviews/s733c-high.md` finding 3: `.github/scripts/ship-targets.test.mjs:1431` the relaxed `continue-on-error` guard accepts any checkout or setup action within its line window; it should match the step's own `id`.
+    - Closed: Built: the guard finds the step around the line and needs its `id` read by a later `steps.<id>.outcome` (`ship-targets.test.mjs`, with a helper test).
   - (part C) `reviews/s733c-high.md` finding 4: `.github/workflows/dinoreader-ios-sim.yml:77` the recorded worst case is 456 min against a 360/330 job limit, so a run whose every try fails ends at the job limit and the `Outside cause` step does not run.
+    - Closed: Left, on purpose: `dinoreader-ios-sim.yml:83-84` already says a run whose every try fails ends at the job limit, and a job-limit stop is not an outside cause, so no marker and no 45-minute wait is right.
   - (part G) `reviews/s733g-medium.md` finding 1: a finished run whose log stays unreadable and that has a job which failed in another way (not a no-runner one) still keeps its batch; no real run of that kind was found.
+    - Closed: Left, with evidence: `tools/dino/ios-queue/queue.mjs:631-651` counts a log failure per batch and after `LOG_GIVE_UP_RUNS` throws `LogLostError` (entries go back to waiting); no real run of that kind exists. Not on this part's Touches.
   - (part F) `.github/workflows/dinoreader-ios-sim.yml:708` the second Duo try runs on the same simulator with no restart, so a stuck simulator or a left-over alert would fail it the same way; not reproduced (reviews/s733f-high.md #3)
+    - Closed: Left, not reproduced: a lost simulator is already replaced before try 2 (`dinoreader-ios-sim.yml` `ios-sim-replace.sh is-booted`); a stuck but booted one has no sign to act on.
   - (part F) `.github/workflows/dinoreader-ios-sim.yml:704` the fit check does not count a failed try's diagnosis, kill grace and picture upload (reviews/s733f-high.md #4, reviews/s733f-medium-2.md #1)
+    - Closed: Left: the first try's diagnosis and upload are inside `SECONDS` when the fit check runs; the second try's own tail is paid from the 300 s reserve, and a larger reserve would starve the three record-language flows (14400 s is exactly used).
   - (part F) `.github/workflows/dinoreader-ios-sim.yml:630` `DUO_STEP_START` is taken after the step's setup, so those seconds are not counted against the step limit (reviews/s733f-medium-2.md #4, reviews/s733f-medium.md #3)
+    - Closed: Built: `DUO_STEP_START=0`, because bash `SECONDS` counts from the step shell's start (test in `ios-sim-duo-retry-fits.test.mjs`).
   - (part F) `.github/workflows/dinoreader-ios-sim.yml:596` a failed upload marks the try failed, so a flow that passed runs again whole (reviews/s733f-medium.md #2)
+    - Closed: Built: a failed upload sets `UPLOAD_FAILED` and fails the step at the end, not the try, so a passed flow is not run again.
   - (part F) `.github/workflows/dinoreader-ios-sim.yml:631` `DUO_FLOW_COUNT=7` and the literal 1200 repeat the flow glob and the flow limit, and nothing checks them (reviews/s733f-high.md #7, reviews/s733f-medium-2.md #2)
+    - Closed: Already fixed: `DUO_FLOW_COUNT` is gone (`dinoreader-ios-sim.yml:609` has `DUO_RETRY_KEEP=7`); built a test that `DUO_RETRY_KEEP` matches the flow glob and that the 1200 is the default limit.
   - (part F) `.github/workflows/dinoreader-ios-sim.yml:690` after a second try the draft can hold one try's video beside the other try's `commands.json` (reviews/s733f-high.md #6)
+    - Closed: Built: the video is uploaded only in the branch that found its `commands.json`.
   - (part F) `.github/scripts/ios-sim-store-shots.sh:723` when shot 1 (which fills the shelf) fails twice, every later shot still runs twice on a short shelf and uses up the budget (reviews/s733f-high.md #5)
+    - Closed: Built: `stop_when_first_shot_failed` stops the rest of the device after shot 1 fails twice (`ios-sim-store-shots.sh`, tested).
   - (part F) `.github/scripts/ios-sim-store-shots.sh:717` no single end-of-device error line when every attempted shot or clip failed (reviews/s733f-medium.md #4)
+    - Closed: Built: `device_verdict` reports `every attempted shot and clip failed` when nothing came out.
   - (part F) `.github/scripts/ios-sim-duo-retry-fits.test.mjs:85` the workflow wiring test does not check the 5th argument or the `flow_index` increment (reviews/s733f-medium-2.md #3)
+    - Closed: Built: wiring test for the fit call's arguments and the `flow_index` increment.
   - (part F) `.github/scripts/ios-sim-duo-retry-fits.test.mjs:10` the test calls plain `bash` with a Windows path, which from PowerShell may resolve to WSL bash; not run that way (reviews/s733f-high.md #8)
+    - Closed: Built: the test uses Git Bash beside git on Windows, as `ios-sim-store-shots-landscape.test.mjs` does.
+
+### Not yet verified, part O
+- [ ] A real Mac run (dispatch is not allowed from the cloud): the 2-minute limit on checkout and `setup-dotnet` in `dinoreader-ios.yml`, `dinoreader-ios-sim.yml` and `store-screenshots.yml` is a guess; read the slowest step times of real runs before keeping it.
+- [ ] A real rerun of one job after an outside cause (attempt 2 listing only that job) and a real Duo run with a failed upload, to see the step fail without a second flow try.
+- [ ] A real run where shot 1 fails twice on an iPhone or iPad device: the rest of that device stops with the one error line.
+
+**Checked, part O (2026-12-28, commit c6bd13d):**
+- Built in the cloud (batch s750o-b1): `node --test` over `pr-gate`, `rerun-no-runner`, `setup-retry`, `ship-targets` and `ios-sim-duo-retry-fits` tests, 301 pass, 0 fail.
+- Tests on the PC (record `D:/ReadTheStupidText-worktrees/reviews/s750o-tests.json`): `scripts-node-owner` passed; the control-characters and line-endings hygiene checks passed.
+- No device check: CI scripts and tests only. The open live checks stay in *Not yet verified, part O*, unticked.
+
+**Analytics, part O:** none: CI scripts and tests only.
+
+**Review, part O:** `reviews/s750o-high.md` (high, 0 important, so no second review; three small findings listed and not fixed, see *From review, part O*; the fourth, a duplicate line in this file, is fixed in this docs pass).
 
 **P. Onboarding pages and their checks (Slice 701 parts A, B, C, E)**
 **Touches, part P:** `src/Dino/DinoReader.App/StoreClient.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.Route.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingListenPage.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingVoicePage.cs` (under 20 lines), `src/Dino/DinoReader.App/SentenceBoxes.cs` (under 20 lines), `src/Dino/DinoReader.App/FirstRunPage.xaml.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/OnboardingSampleTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/OnboardingShapeTests.cs` (under 20 lines), `tools/desktop-vm/checks/dino-onboarding.ps1` (under 20 lines), `tools/desktop-vm/checks/dino-keyboard.ps1` (under 20 lines), `tools/desktop-vm/checks/dino-onboarding-keys.ps1` (under 20 lines), `tools/desktop-vm/checks/dino-store.ps1` (under 20 lines), `tools/phone/check-flow-ids.mjs` (under 20 lines), `.maestro/dino/ios-onboarding-phone.yaml` (under 20 lines)
@@ -877,6 +912,13 @@ Built (cloud batch s750n-b1, 2026-12-27; tests: `queue.test.mjs` 57 pass, the ne
 - Skipped #4 (`reviews/s750n-high.md`): "looks at the whole run" - small, listed and not fixed; `queue.mjs`: `hasOutsideFailure`.
 - Skipped #5 (`reviews/s750n-high.md`): "A transient 404 during a GitHub incident" - small, listed and not fixed; `queue.mjs`: `readGh`.
 
+*From review, part O:*
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750o-high.md findings 4/4 "They only grep the workflow and script text"
+- Skipped #1 (`reviews/s750o-high.md`): "a failed diagnosis upload failing a run whose flows all passed is harsh" - small, listed and not fixed; `dinoreader-ios-sim.yml`: `UPLOAD_FAILED` is never cleared, as the slice asked that a failed upload fails the run.
+- Skipped #2 (`reviews/s750o-high.md`): "so the effect is only a misleading line" - small, listed and not fixed; `ios-sim-store-shots.sh`: `stop_when_first_shot_failed` says "failed twice" also for the no-time or SIM_BROKEN case.
+- Skipped #3 (`reviews/s750o-high.md`): "They only grep the workflow and script text" - small, listed and not fixed; `ios-sim-duo-retry-fits.test.mjs`: the new wiring tests.
+- Applied #4 (`reviews/s750o-high.md`, update-docs pass, no fixer run): the duplicate first "Closed" line under part E finding 4 is removed from O1.
+
 #### Small review findings (not fixed)
 
 - (part N) tools/dino/ios-queue/queue.mjs:696 `locateRun` on `main` can fall back to a run made before the dispatch and adopt a hand-made run as the batch's run (reviews/s750n-high.md #1)
@@ -884,6 +926,10 @@ Built (cloud batch s750n-b1, 2026-12-27; tests: `queue.test.mjs` 57 pass, the ne
 - (part N) .github/scripts/mac-preflight.mjs:25 the unsigned HEAD probe of the Cloudflare API has no confirmed status from a runner; a 403 or no answer would fail every sim and shots preflight. Three HEAD requests from this PC on 2026-12-27 each answered 400, which the probe counts as up; not tried from a GitHub runner (reviews/s750n-high.md #3)
 - (part N) tools/dino/ios-queue/queue.mjs:270 the outside cause is judged per run, not per step, so a later real build or cold-start failure in that job is not answered FAIL (reviews/s750n-high.md #4)
 - (part N) tools/dino/ios-queue/queue.mjs:611 the first HTTP 404 on `gh run view` gives the batch up with no retry (reviews/s750n-high.md #5)
+
+- (part O) .github/workflows/dinoreader-ios-sim.yml:728 `UPLOAD_FAILED` is never cleared, so a failed first-try diagnosis upload fails a run whose later try passed (reviews/s750o-high.md #1)
+- (part O) .github/scripts/ios-sim-store-shots.sh:733 `stop_when_first_shot_failed` says "failed twice" also for the no-time or SIM_BROKEN case, a misleading line (reviews/s750o-high.md #2)
+- (part O) .github/scripts/ios-sim-duo-retry-fits.test.mjs:1 the new wiring tests only grep the workflow text (reviews/s750o-high.md #3)
 
 - (part M) .github/workflows/dinoreader-ios-sim.yml:1196 `log_matches` is case-sensitive with an ASCII `\w`, unlike `Test-LogMarker`; no shipped marker is affected (reviews/s750m-high.md #4)
 - (part M) .github/workflows/dinoreader-ios-sim.yml:1203 the expect-log found check is a plain substring `grep -qF`, not the word-boundary matcher (reviews/s750m-high.md #5)

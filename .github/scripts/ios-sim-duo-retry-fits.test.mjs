@@ -1,13 +1,17 @@
 // Slice 733 F2: a Duo flow's second try starts only when its limit fits in what is left of the step's limit.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { join } from 'node:path';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const SCRIPT = fileURLToPath(new URL('./ios-sim-duo-retry-fits.sh', import.meta.url));
 const WORKFLOW = readFileSync(fileURLToPath(new URL('../workflows/dinoreader-ios-sim.yml', import.meta.url)), 'utf8');
-const run = (...args) => spawnSync('bash', [SCRIPT, ...args.map(String)], { encoding: 'utf8' });
+// Plain `bash` on a Windows PC can be the WSL launcher (733f #8); Git Bash lives beside git.
+const BASH = process.platform === 'win32' ? join(execFileSync('git', ['--exec-path'], { encoding: 'utf8' }).trim(), '../../../bin/bash.exe') : 'bash';
+const run = (...args) => spawnSync(BASH, [SCRIPT, ...args.map(String)], { encoding: 'utf8' });
 
 // The outer Duo step's limit, as the workflow writes it: in minutes for GitHub and in seconds for the retry decision.
 const STEP_MINUTES = Number(/timeout-minutes: \$\{\{ inputs\.duo_store_shots && \(inputs\.duo_display == 'inner' && \d+ \|\| (\d+)\)/.exec(WORKFLOW)?.[1]);
@@ -72,7 +76,7 @@ test('a failed try that left no maestro folder does not end the step', () => {
     // The step runs under bash -e with pipefail: the line that looks for the failure picture, run as written.
     const line = WORKFLOW.split('\n').find((l) => l.trimStart().startsWith('failpng='));
     const script = ['out=no-such-folder', line.trim(), 'echo "reached [$failpng]"'].join('\n'); // newlines: the line ends in a comment
-    const r = spawnSync('bash', ['-e', '-o', 'pipefail', '-c', script], { encoding: 'utf8' });
+    const r = spawnSync(BASH, ['-e', '-o', 'pipefail', '-c', script], { encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stdout, /reached \[\]/);
 });
@@ -108,4 +112,69 @@ test('the workflow uses it, keeps flow 1 as the stop and keeps each try apart', 
     assert.match(WORKFLOW, /out-\$name-try\$try/);
     assert.match(WORKFLOW, /failed-\$name-try\$try\.png/);
     assert.match(WORKFLOW, /the flows after it need its shelf and are not run/);
+});
+
+// Slice 750 part O (Slice 733 part F leftovers).
+const SHOTS = readFileSync(fileURLToPath(new URL('./ios-sim-store-shots.sh', import.meta.url)), 'utf8').replace(/\r/g, '');
+const FIT_CALL = WORKFLOW.split('\n').find((l) => l.includes('bash .github/scripts/ios-sim-duo-retry-fits.sh'));
+
+test('the fit call passes five or six arguments: the later first tries (DUO_RETRY_KEEP less flow_index, times the flow limit) and the replacement', () => {
+    assert.match(FIT_CALL, /"\$limit" "\$\(\(SECONDS - DUO_STEP_START\)\)" "\$DUO_STEP_LIMIT_SECONDS" 300 "\$\(\( \(DUO_RETRY_KEEP > flow_index \? DUO_RETRY_KEEP - flow_index : 0\) \* 1200 \)\)" "\$replace_s"/);
+    assert.match(WORKFLOW, /flow_index=\$\(\(flow_index \+ 1\)\)/);
+});
+
+test('DUO_RETRY_KEEP and the 1200 s are the flow glob and the flow limit: 733f #7', () => {
+    const loop = WORKFLOW.match(/for f in (.*); do\n\s+flow_index=\$\(\(flow_index \+ 1\)\)/)[1];
+    const recordSets = loop.match(/\{([a-z,]+)\}/)[1].split(',').length;
+    const numbered = Number(loop.match(/duo-\[1-(\d)\]/)[1]);
+    const footage = (loop.match(/store-shot-ios-duo-video-1-reading\.yaml/g) ?? []).length;
+    const keep = Number(WORKFLOW.match(/DUO_RETRY_KEEP=(\d+)/)[1]);
+    assert.equal(keep, numbered + footage, 'the first flows keep room; the record-language flows come last');
+    assert.ok(recordSets > 0);
+    assert.match(WORKFLOW, /limit=1200\n/, 'the default flow limit the fit call multiplies by');
+});
+
+test('the step start counts the step setup: DUO_STEP_START is 0, as bash SECONDS counts from the step shell start (733f #3)', () => {
+    assert.match(WORKFLOW, /DUO_STEP_START=0 /);
+    assert.doesNotMatch(WORKFLOW, /DUO_STEP_START="\$SECONDS"/);
+});
+
+test('a failed upload does not fail the try (the flow is not run again) but does fail the step (733f #2)', () => {
+    const upload = WORKFLOW.split('\n').find((l) => l.includes('could not upload $(basename "$1")'));
+    assert.match(upload, /UPLOAD_FAILED=1/);
+    assert.doesNotMatch(upload, /TRY_RC=1/);
+    assert.match(WORKFLOW, /\[ "\$UPLOAD_FAILED" = "0" \] \|\| rc=1\n\s+echo "flow exit code/);
+});
+
+test('the footage video is uploaded only inside the branch that found its commands.json (733f #6)', () => {
+    const block = WORKFLOW.slice(WORKFLOW.indexOf('cmds="$(find "$out" -name \'commands*.json\''));
+    const videoUpload = block.indexOf('duo_upload "$vtarget"');
+    assert.ok(videoUpload > 0);
+    assert.ok(block.indexOf('if [ -n "$cmds" ]; then') < videoUpload);
+    assert.ok(videoUpload < block.indexOf('else'));
+    const before = WORKFLOW.slice(0, WORKFLOW.indexOf('cmds="$(find'));
+    assert.ok(!before.slice(before.indexOf('DUO footage')).includes('duo_upload "$vtarget"'));
+});
+
+function shotsFn(name) {
+    return new RegExp(`^${name}\\(\\) \\{\\n[\\s\\S]*?^\\}$`, 'm').exec(SHOTS)[0];
+}
+
+test('shot 1 (the full-shelf fill) failing stops the rest of the device with one error line; another unit or index does not (733f #5)', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'first-shot-'));
+    try {
+        writeFileSync(join(dir, 'fill.yaml'), '- openLink: dino-test://full-shelf\n');
+        writeFileSync(join(dir, 'plain.yaml'), '- tapOn: x\n');
+        const call = (unit, index) => spawnSync(BASH, ['-c', `${shotsFn('stop_when_first_shot_failed')}\nSHELF_PREP_FAILED=no\nstop_when_first_shot_failed iphone '${dir.replace(/\\/g, '/')}/${unit}' ${index}\necho "flag=$SHELF_PREP_FAILED"`], { encoding: 'utf8' }).stdout;
+        assert.match(call('fill.yaml', 1), /::error::iphone: fill \(the shot that fills the shelf\) failed twice[^\n]*\nflag=yes/);
+        assert.equal(call('fill.yaml', 2), 'flag=no\n');
+        assert.equal(call('plain.yaml', 1), 'flag=no\n');
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+test('a device where every attempted shot and clip failed ends with one error line (733f #4)', () => {
+    assert.match(SHOTS, /\[ "\$got" -eq 0 \] && \[ "\$vgot" -eq 0 \][\s\S]{0,120}every attempted shot and clip failed/);
+    assert.match(SHOTS, /run_units[\s\S]*stop_when_first_shot_failed "\$label" "\$unit" "\$index"/);
 });
