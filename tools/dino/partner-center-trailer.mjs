@@ -37,8 +37,10 @@ const MAX_DIFF_LINES = 50;
 
 const Status = { PendingCommit: "PendingCommit", CommitStarted: "CommitStarted", CommitFailed: "CommitFailed" };
 const ACCEPTED_STATUSES = new Set(["PreProcessing", "Certification", "PendingPublication", "Publishing", "Published", "Release"]);
-// The only fields that may differ between the clone and what we commit.
+// The only fields that may differ between the submission as first read and what we commit.
 const OWN_FIELDS = new Set(["trailers", "fileUploadUrl", "status", "statusDetails"]);
+// What must also be, in the submission as first read, as it is in the published one.
+const PUBLISHED_FIELDS = ["listings", "pricing", "applicationPackages"];
 
 /** A failure after which our submission must stay: its commit was requested and may have gone through. */
 class CommittedError extends Error {}
@@ -194,19 +196,73 @@ export function buildTrailer(clone, title) {
 
 const isObject = (value) => value !== null && typeof value === "object";
 
-/** Paths (never values) where two JSON values differ. */
-export function diffPaths(before, after, at = "") {
-  if (!isObject(before) || !isObject(after) || Array.isArray(before) !== Array.isArray(after)) return Object.is(before, after) ? [] : [at || "(root)"];
+/** Where two JSON values differ: { path, before, after }; a missing value is undefined. */
+export function diffFields(before, after, at = "") {
+  if (!isObject(before) || !isObject(after) || Array.isArray(before) !== Array.isArray(after)) return Object.is(before, after) ? [] : [{ path: at || "(root)", before, after }];
   const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
-  return [...keys].flatMap((key) => diffPaths(before[key], after[key], at ? `${at}.${key}` : key));
+  return [...keys].flatMap((key) => diffFields(before[key], after[key], at ? `${at}.${key}` : key));
 }
 
-function assertOnlyTrailersChanged(clone, saved, log) {
+export const diffPaths = (before, after) => diffFields(before, after).map((field) => field.path);
+
+const REMOVED = "[removed]";
+// The upload address is signed; Microsoft asks for test account names and passwords in notesForCertification.
+const HIDDEN_KEY = /(^|\.)(fileUploadUrl|notesForCertification)(\.|$)/i;
+
+/** One value of the submission for the public log: each text inside it is scrubbed on its own, then the whole; a hidden field is never shown. */
+export function describeValue(value, fieldPath = "") {
+  if (value === undefined) return "(missing)";
+  const clean = (key, inner) => {
+    if (HIDDEN_KEY.test(key)) return REMOVED;
+    return typeof inner === "string" ? scrub(inner) : inner;
+  };
+  return HIDDEN_KEY.test(fieldPath) ? REMOVED : scrub(JSON.stringify(value, clean, 1));
+}
+
+/** One line per differing field, at most MAX_DIFF_LINES. */
+function logDifferences(fields, log) {
+  for (const { path: at, before, after } of fields.slice(0, MAX_DIFF_LINES)) {
+    const [old, now] = [describeValue(before, at), describeValue(after, at)];
+    const note = old === now ? " (they differ only in white space, after the cut or in a removed part)" : "";
+    log(`  differs: ${scrub(at)}: old ${old} -> new ${now}${note}`);
+  }
+}
+
+/** Why the saved submission must not be committed, or null; each differing field is printed. */
+function changedBeyondTrailer(baseline, saved, log) {
   const others = (submission) => Object.fromEntries(Object.entries(submission ?? {}).filter(([key]) => !OWN_FIELDS.has(key)));
-  const paths = diffPaths(others(clone), others(saved));
-  if (paths.length === 0) return log("nothing but the trailer differs from the live listing's copy");
-  for (const p of paths.slice(0, MAX_DIFF_LINES)) log(`  differs: ${scrub(p)}`);
-  throw new Error(`${paths.length} other field(s) changed, so this is not committed`);
+  const fields = diffFields(others(baseline), others(saved));
+  if (fields.length === 0) {
+    log("nothing but the trailer differs from the submission as it was read before the change");
+    return null;
+  }
+  logDifferences(fields, log);
+  return `${fields.length} other field(s) changed`;
+}
+
+const publishedPart = (submission) => Object.fromEntries(PUBLISHED_FIELDS.map((key) => [key, submission?.[key]]));
+
+/** The published submission, which is only ever read. */
+async function readPublished(ctx) {
+  const id = ctx.publishedId;
+  if (!/^\d+$/.test(id ?? "")) throw new Error("the app names no published submission to compare with, so this is not committed");
+  const published = await ctx.call("GET", submissionPath(id));
+  maskUploadAddress(ctx, published?.fileUploadUrl);
+  if (published?.id !== id) throw new Error(`the published submission ${id} could not be read, so this is not committed`);
+  return published;
+}
+
+/** Why the first read must not be committed, or null: it is what we send, so it must be what is published. */
+async function changedFromPublished(ctx, baseline) {
+  const published = await readPublished(ctx);
+  ctx.log(`published submission ${ctx.publishedId} (old) against the first read (new):`);
+  const fields = diffFields(publishedPart(published), publishedPart(baseline));
+  if (fields.length === 0) {
+    ctx.log("listings, pricing and packages are as published");
+    return null;
+  }
+  logDifferences(fields, ctx.log);
+  return `${fields.length} field(s) of the first read are not as published`;
 }
 
 /** A trailer reduced to what we set; the API adds ids, and may answer with "\" in a path or another case in a language code. */
@@ -257,16 +313,24 @@ export function zipFiles(entries, run = execFileSync) {
   }
 }
 
+// A "+" in the signature would be read as a space, so it goes as %2B (Microsoft's own sample does this).
+const encodePlus = (fileUploadUrl) => String(fileUploadUrl ?? "").replaceAll("+", "%2B");
+
 function uploadTarget(fileUploadUrl) {
-  // A "+" in the signature would be read as a space, so it goes as %2B (Microsoft's own sample does this).
-  const target = String(fileUploadUrl ?? "").replaceAll("+", "%2B");
+  const target = encodePlus(fileUploadUrl);
   if (!URL.canParse(target) || new URL(target).protocol !== "https:") throw new Error("the submission has no usable upload address");
   return target;
 }
 
+/** Hides an upload address in the run log; each answer may carry its own signature, so each is masked as soon as it is read. */
+function maskUploadAddress(ctx, fileUploadUrl) {
+  const target = encodePlus(fileUploadUrl);
+  const signature = URL.canParse(target) ? new URL(target).searchParams.get("sig") : null;
+  for (const secret of new Set([fileUploadUrl, target, signature])) if (secret) ctx.mask(secret);
+}
+
 async function uploadZip(ctx, fileUploadUrl, zip) {
   const target = uploadTarget(fileUploadUrl);
-  for (const secret of new Set([fileUploadUrl, target, new URL(target).searchParams.get("sig")])) if (secret) ctx.mask(secret);
   const init = { method: "PUT", headers: { "x-ms-blob-type": "BlockBlob" }, body: zip, signal: limit(UPLOAD_TIMEOUT_MS, ctx.cancel) };
   const res = await ctx.fetchFn(target, init);
   // The body of a storage error can quote the signed request, so only the code is named.
@@ -276,15 +340,33 @@ async function uploadZip(ctx, fileUploadUrl, zip) {
 
 // ---- the run ----
 
-async function putTrailer(ctx, clone, files) {
-  const trailer = buildTrailer(clone, ctx.spec.title);
-  reportChange(clone, trailer, ctx.log);
-  await ctx.call("PUT", submissionPath(clone.id), { body: { ...clone, trailers: [trailer] } });
+/** The new submission as a GET gives it. The create answer can differ from it with nothing changed (C3's first dry run), so only two GETs are compared. */
+async function readBaseline(ctx, created) {
+  maskUploadAddress(ctx, created.fileUploadUrl);
+  const baseline = await ctx.call("GET", submissionPath(created.id));
+  if (baseline?.id !== created.id) throw new Error("the new submission could not be read back");
+  maskUploadAddress(ctx, baseline.fileUploadUrl);
+  const fields = diffFields(created, baseline);
+  ctx.log(`create answer against the first read: ${fields.length} field(s) differ`);
+  logDifferences(fields, ctx.log);
+  return baseline;
+}
+
+async function putTrailer(ctx, created, files) {
+  const baseline = await readBaseline(ctx, created);
+  const trailer = buildTrailer(baseline, ctx.spec.title);
+  reportChange(baseline, trailer, ctx.log);
+  await ctx.call("PUT", submissionPath(created.id), { body: { ...baseline, trailers: [trailer] } });
   const zip = ctx.zip({ [VIDEO_PATH]: files.video, [THUMBNAIL_PATH]: files.thumbnail });
-  await uploadZip(ctx, clone.fileUploadUrl, zip);
-  const saved = await ctx.call("GET", submissionPath(clone.id));
+  // The create answer's address, as Microsoft's steps say; the one in a GET is not needed.
+  await uploadZip(ctx, created.fileUploadUrl, zip);
+  const saved = await ctx.call("GET", submissionPath(created.id));
+  maskUploadAddress(ctx, saved?.fileUploadUrl);
   assertTrailerSaved(trailer, saved);
-  assertOnlyTrailersChanged(clone, saved, ctx.log);
+  ctx.log("saved submission against the first read:");
+  // Both comparisons run before the refusal, so one dry run prints everything.
+  const problems = [changedBeyondTrailer(baseline, saved, ctx.log), await changedFromPublished(ctx, baseline)].filter(Boolean);
+  if (problems.length) throw new Error(`${problems.join("; ")}, so this is not committed`);
 }
 
 const readStatus = (ctx, id) => ctx.call("GET", `${submissionPath(id)}/status`, { uncancellable: true });
@@ -355,7 +437,7 @@ export async function sendTrailer(env, { apply = false } = {}, deps) {
   const files = await fetchAssets(deps.bucket, deps.spec);
   const clone = await createSubmission(ctx.call, app);
   ctx.log(`created submission ${clone.id} (${apply ? "apply" : "dry run"})`);
-  await changeAndTidyUp(ctx, clone, files, apply);
+  await changeAndTidyUp({ ...ctx, publishedId: app.lastPublishedApplicationSubmission?.id }, clone, files, apply);
 }
 
 export function parseArgs(argv) {

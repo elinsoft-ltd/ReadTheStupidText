@@ -1,9 +1,9 @@
 ### Slice 480 — Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone
 **Product:** Dino
 **Needs owner:** nothing to ask again (the owner asked for this trailer 2026-12-26 and 2026-12-27). C3 is the main chat's: `.claude/store-writes.json` lists `partner-center-trailer.yml`, so even its dry run needs the owner's own message in that session, which a night has not (read from the guard's code, not from a denial). Remove this line when C3 is done.
-**Status:** in progress 2026-12-27: items 1 to 6 built 2026-12-26, merged as PR #2589 (d52a66a38) and dino-marketing PR #26 (4baf3a4, its merge in that repo); part C's C1 merged as PR #2670 (04c7a15) and C2 as PR #2673 (b39316123). Left: C3. The Play preview-video change is saved in the console for the owner to send for review (*Outstanding work*).
+**Status:** in progress 2026-12-28: items 1 to 6 built 2026-12-26, merged as PR #2589 (d52a66a38) and dino-marketing PR #26 (4baf3a4, its merge in that repo); part C's C1 merged as PR #2670 (04c7a15) and C2 as PR #2673 (b39316123); C3a built (PR #2691, not merged). Left: C3. The Play preview-video change is saved in the console for the owner to send for review (*Outstanding work*).
 
-resume: C3. The read-only run is done (run 52127606244, 2026-12-27 15:07Z) and both files are in the private bucket (read 2026-12-27 16:02Z). Left: the dry run of `partner-center-trailer.yml` (no run yet), then the apply, then a read-back. The dry run and the apply are both run only by the main chat, which holds the owner's go, never by a night session.
+resume: C3. Read-only run 52127606244 done, both files in the private bucket (2026-12-27). First dry run 52286391273 (2026-12-28) stopped: the POST answer and the later GET differ (under part C). Left, once PR #2691 is merged: a new dry run of `partner-center-trailer.yml` by the main chat, which reads its printed differences (both comparisons: the create answer and the saved submission against the first read, and the published submission against the first read), then the apply and a read-back. All run only by the main chat, which holds the owner's go, never by a night session.
 
 *Plan cleanup 2026-12-27 (16:02 UTC check): keep open. Read live: PRs #2589, #2670 and #2673 MERGED. `partner-center-read.yml` run 52127606244 (15:07Z, after #2673 merged): lastPublished 1152921505702850774 Published, `trailers: none`, `hasAdvancedListingPermission: true`, no pending line. `gh run list --workflow partner-center-trailer.yml`: empty, so no dry run yet. `marketing/trailer/<sha256>.mp4` and `.png` in `dino-content-source` answer HEAD 200 with the sizes in `partner-center-trailer.json` (2752499, 1045310). A Play edit opened, read and deleted: en-GB is the only preview video of 17 listings and is `j7EsKF6VTSU`; the API cannot say whether it was sent for review. The YouTube watch page is public. Own work left: C3 (dry run, apply, read-back).*
 
@@ -116,7 +116,12 @@ The footage came from Slice 434's VM run 13 (`dino-store-shots`), taken while ot
 
 - [x] C1. The read-only `partner-center-read` also prints `hasAdvancedListingPermission` and the live submission's trailers. Read them before C2; if the permission is false, stop there.
 - [x] C2. A manual-only workflow and script for product 9N9VHRLCZXN5: clone the live submission, add or replace only the trailer and its thumbnail (every other field, package, price and listing as the clone gives it), upload the ZIP, commit only with an explicit apply input. The default is a dry run that commits nothing and leaves no pending submission. Refuses when a submission is pending. CI gets the video without making anything newly public. Both are Microsoft store writes in `.claude/store-writes.json`. Merging starts no app release.
+- [x] C3a. In `tools/dino/partner-center-trailer.mjs` and its test: after creating the submission, GET it before the PUT and log the fields that differ between the POST answer and that GET; use that GET as the baseline for the PUT body and for the comparison after the PUT; for each differing field (both comparisons) print the old and the new value through `scrub()` (the log is public: never `fileUploadUrl` or anything signed; keep the line cap). Any difference from the GET baseline still refuses the commit: no ignore list, no looser check, the zh-hans title included. Never dispatch `partner-center-trailer.yml` and write to no store. Added stop after review (`reviews/s480c3a-high.md` #2): the first read's `listings`, `pricing` and `applicationPackages` are also compared with a GET of the published submission (`lastPublishedApplicationSubmission.id`), after the other comparison and before any commit, and a difference, no published id, or a failed or wrong read refuses in dry run and apply alike (no ignore list; the published submission is only read).
 - [ ] C3. After the merge: the read-only run and the dry run. The apply is the main chat's to run (it holds the owner's go).
+
+C3, the first dry run (run 52286391273, 2026-12-28): it created submission 1152921505702864523, uploaded the ZIP, found the trailer saved, then stopped and deleted the submission, because these fields differed between the POST (create) answer and the later GET: `pricing.isAdvancedPricingModel`, `listings.zh-hans.baseListing.title`, `applicationPackages.0/1/2.targetPlatform`, `friendlyName`. The cause is not proven. Microsoft's docs: `isAdvancedPricingModel` is read-only, `friendlyName` is generated by Microsoft, most package fields are filled by Partner Center; nothing on the zh-hans title. Possible: the POST answer is shaped differently from a GET answer, so nothing really changed (C3a logs that). Left after C3a: a new dry run by the main chat; if it still shows differences, the main chat decides from the printed values.
+
+C3a: built (PR #2691). After creating the submission the script GETs it before the PUT and uses that as the baseline; differing values are printed, with `notesForCertification` and upload addresses shown as `[removed]`. *Changed while building:* added after review, a stop the request did not ask for: the first read's `listings`, `pricing` and `applicationPackages` must equal the last published submission's, else it refuses, dry run and apply alike. Built on this PC (the cloud dispatch did not start on 2026-12-28: the permission check refused creating the routine `run-wave-ReadTheStupidText-side-1`).
 
 C1: built on this PC (the cloud dispatch did not start on 2026-12-27: creating the cloud routine needed an approval). Review `D:/ReadTheStupidText-worktrees/reviews/s480c-c1-medium.md`: 0 important findings; 1 small, listed and not fixed (C1 ticked before its live read). The pull request also adds the one `# run-alone:` line to `.maestro/dino/ios-store-cancel-audio.yaml` (Slice 739 part D left it off and `queue.test.mjs` failed on `main`; the same line is in draft PR #2666).
 
@@ -129,6 +134,18 @@ C2 review: high `D:/ReadTheStupidText-worktrees/reviews/s480c-c2-high.md`: 1 imp
 - Skipped #4 (`reviews/s480c-c2-high.md`): "The 400-character cap can cut \"It was NOT deleted: check Partner Center\" off the error." - small, listed and not fixed.
 - Skipped #5 (`reviews/s480c-c2-high.md`): "After a cancel the three delete attempts run with no pause between them." - small, listed and not fixed.
 - Skipped #6 (`reviews/s480c-c2-high.md`): "A Dino release while the trailer is in certification can drop the trailer submission." - small, listed and not fixed.
+
+C3a review: high `D:/ReadTheStupidText-worktrees/reviews/s480c3a-high.md`: 2 important, fixed; 2 small, listed and not fixed:
+
+- Skipped #3 (`reviews/s480c3a-high.md`): "`scrub()` misses a signature inside a percent-encoded URL." - small, listed and not fixed.
+- Skipped #4 (`reviews/s480c3a-high.md`): "Two texts that differ only in invisible characters print alike, with no note." - small, listed and not fixed.
+
+C3a check pass over the fixes: medium `D:/ReadTheStupidText-worktrees/reviews/s480c3a-medium.md`: 0 important; 1 small, listed and not fixed (a failed read of the published submission drops the changed-field count from the error):
+
+- Skipped #1 (`reviews/s480c3a-medium.md`): "A failed published read drops the" - small, listed and not fixed.
+
+- review read: D:/ReadTheStupidText-worktrees/reviews/s480c3a-high.md findings 4/4 "Nothing compares the first read with the live published submission."
+- review read: D:/ReadTheStupidText-worktrees/reviews/s480c3a-medium.md findings 1/1 "The per-field lines are still printed and the commit is still refused."
 
 ## Verification
 
@@ -271,6 +288,7 @@ third review: redesign of the recording lock's wait for busy `node` processes, r
 - [session] The new `Test-ForeignBusy` path in `tools/recording-lock.ps1` (reused-PID check by StartTime) has unit tests only (`tools/test-recording-lock.ps1`), no live recording run.
 - [session] Windows VM: Esc and Back leaving the reading and recording pages after item 2f (the second back arrow removed) have not been reported from a live run.
 - [session] Upload the new Dino trailer to the Microsoft Store through its API and read it back (C3). The owner asked for it 2026-12-26 and again 2026-12-27, so never ask for it again. The old unlisted video 5-XsKgwvaA4 stays up until the Play change is live.
+- [session] C3a's comparisons have unit tests only, no dry run since: whether a real clone's `listings`, `pricing` and `applicationPackages` match the published submission is not known until the new dry run (C3).
 
 #### For the index pass
 
