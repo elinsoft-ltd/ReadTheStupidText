@@ -90,6 +90,14 @@ test('an id built from a name prefix or a prefix constant plus a value is found,
   assert.equal(idExists('ShelfGone', corpus), false, 'a prefix that is not an AutomationId builds no id');
 });
 
+test('an id whose prefix is one arm of a condition is found (Slice 750 part P)', () => {
+  const corpus = 'AutomationId = (panel ? "FilterPanel" : "FilterSheet") + StoreHomeText.ChoiceId(choice); enum StoreTag { KidsFavourite }';
+  assert.equal(idExists('FilterSheetKidsFavourite', corpus), true);
+  assert.equal(idExists('FilterPanelKidsFavourite', corpus), true);
+  assert.equal(idExists('FilterSheetKidsFavorite', corpus), false);
+  assert.equal(idExists('FilterOtherKidsFavourite', corpus), false);
+});
+
 test('run: an id under notVisible that only a comment or a document names is missing (Slice 719)', () => {
   const root = mkdtempSync(join(tmpdir(), 'flow-ids-absent-'));
   try {

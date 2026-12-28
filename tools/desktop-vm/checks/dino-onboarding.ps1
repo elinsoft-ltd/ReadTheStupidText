@@ -35,9 +35,14 @@ function Wait-Present {
 }
 
 function Press-Present {
-    # A button below the fold is in the UIA tree with empty bounds (keyboard focus did not scroll it into view in the VM): its invoke pattern presses it where it is.
+    # Slice 750 P1: the button must be on screen (non-empty bounds) when it is pressed, so the check proves a person can reach it. One below the fold is scrolled into view with the ScrollItem pattern first; if it still has no bounds the check fails.
     param([string] $Id, [string] $Failure)
-    Invoke-Uia (Wait-Until { Find-UiaById (Get-DinoWindow) $Id } 30 $Failure)
+    $el = Wait-Until { Find-UiaById (Get-DinoWindow) $Id } 30 $Failure
+    if ($el.Current.BoundingRectangle.IsEmpty) {
+        try { $el.GetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern).ScrollIntoView() } catch { $null = $_ }
+        Wait-Until { -not $el.Current.BoundingRectangle.IsEmpty } 5 "FAIL $Id is in the tree but has no place on screen (not reachable)" | Out-Null
+    }
+    Invoke-Uia $el
 }
 
 function Find-GridCards {
