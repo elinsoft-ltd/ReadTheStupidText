@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using DinoReader.Core;
 
 namespace DinoReader.Tests;
@@ -366,7 +367,7 @@ public class ShopStoryLanguageTests
         var store = new FakeStore();
         store.Open().Set(Farsi);
 
-        Assert.Equal(Farsi, store.Open().Current());
+        Assert.Equal(Farsi, store.Open().Reading());
     }
 
     [Fact]
@@ -398,7 +399,7 @@ public class ShopStoryLanguageTests
 
         pick.Set("de");
 
-        Assert.Equal((English, 0), (pick.Current(), told));
+        Assert.Equal((English, 0), (pick.Reading(), told));
     }
 
     [Fact]
@@ -421,11 +422,22 @@ public class ShopStoryLanguageTests
         var store = new FakeStore();
         StoryPick pick = store.Open();
         pick.Set(Farsi);
-        Assert.Equal(Farsi, pick.Current());
+        Assert.Equal(Farsi, pick.Reading());
 
         store.Set = StoryLanguageSet.Create("de", []);
 
-        Assert.Equal("de", pick.Current());
+        Assert.Equal("de", pick.Reading());
+    }
+
+    [Fact]
+    public void A_pick_needs_all_four_delegates()
+    {
+        StoryLanguageSet set = StoryLanguageSet.Create(English, [Farsi]);
+
+        Assert.Throws<ArgumentNullException>(() => new StoryPick(null!, () => null, _ => { }, () => { }));
+        Assert.Throws<ArgumentNullException>(() => new StoryPick(() => set, null!, _ => { }, () => { }));
+        Assert.Throws<ArgumentNullException>(() => new StoryPick(() => set, () => null, null!, () => { }));
+        Assert.Throws<ArgumentNullException>(() => new StoryPick(() => set, () => null, _ => { }, null!));
     }
 
     [Fact]
@@ -435,9 +447,14 @@ public class ShopStoryLanguageTests
 
         Assert.Contains("\"dino.story.sides\"", source);
         Assert.Contains("\"dino.story.reading\"", source);
-        Assert.Contains("Rules.Set(language)", source);
-        Assert.Contains("Rules.ForgetIfLeft(set);", source);
-        Assert.Contains("Rules.Changed += language => PickChanged?.Invoke(language);", source);
+
+        // The field that holds the StoryPick, whatever it is called; its read, write and remove all go through PickKey, whatever the lambda parameter is called.
+        Match field = Regex.Match(source, @"static readonly StoryPick (\w+) = new\(\s*\w+,\s*\(\)\s*=>\s*Preferences\.Default\.Get\(PickKey,\s*\(string\?\)null\),\s*\w+\s*=>\s*Preferences\.Default\.Set\(PickKey,\s*\w+\),\s*\(\)\s*=>\s*Preferences\.Default\.Remove\(PickKey\)\s*\);");
+        Assert.True(field.Success, "StoryPick must be built with a read, a write and a remove that all use PickKey");
+        string rules = Regex.Escape(field.Groups[1].Value);
+        Assert.Matches(rules + @"\.Set\(\w+\)", source);
+        Assert.Matches(rules + @"\.ForgetIfLeft\(\w+\);", source);
+        Assert.Matches(rules + @"\.Changed \+= (?:\(?(\w+)\)? => PickChanged\?\.Invoke\(\1\)|\w+);", source);
     }
 
     [Fact]
