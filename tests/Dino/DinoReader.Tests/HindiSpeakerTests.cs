@@ -70,6 +70,11 @@ public class HindiSpeakerTests
     [InlineData("शेर आया लेकिन टिंकू बोला।")]
     [InlineData("शेर आया और टिंकू बोला।")]
     [InlineData("शेर ने चूहे को देखा तो टिंकू चिल्लाया।")]
+    // Slice 750 T1: how the new name is said does not make the lion the speaker.
+    [InlineData("शेर आया और टिंकू हँसकर बोला।")]
+    [InlineData("शेर आया और टिंकू तो बोला।")]
+    [InlineData("शेर आया और टिंकू फिर से बोला।")]
+    [InlineData("शेर आया और काँव-काँव करता कौआ बोला।")]
     public void A_new_name_in_a_later_part_is_never_the_earlier_subject(string sentence)
     {
         Assert.Null(QuoteSpeaker($"“अरे!” {sentence}"));
@@ -97,6 +102,7 @@ public class HindiSpeakerTests
     [InlineData("शेर तो हक्का-बक्का होकर बोला।", "शेर")]
     [InlineData("शेर ने सिर उठाया फिर दहाड़ लगाई और बोला।", "शेर")]
     [InlineData("शेर ने चूहे को देखा तो हँसकर बोला।", "शेर")]
+    [InlineData("शेर आया और दहाड़ा फिर बोला।", "शेर")]
     [InlineData("शेर ने जब चूहे को देखा तब बोला।", "शेर")]
     [InlineData("शेर ने पंजा उठाया तो डर गया और बोला।", "शेर")]
     // Ordinary narration.
