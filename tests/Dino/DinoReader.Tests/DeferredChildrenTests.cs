@@ -40,4 +40,12 @@ public class DeferredChildrenTests
         current.Insert(DeferredChildren.InsertIndex(original, current, B), B);
         Assert.Equal(original, current);
     }
+
+    [Fact]
+    public void A_page_lands_after_the_wait_overlay_added_before_the_pinned_message_and_before_it()
+    {
+        // StoreRoot: pane line, [page], result message. The constructor then inserts the wait overlay before the message (Slice 672 R3).
+        object paneLine = new(), page = new(), result = new(), overlay = new();
+        Assert.Equal(2, DeferredChildren.InsertIndex([paneLine, page, result], [paneLine, overlay, result], page));
+    }
 }

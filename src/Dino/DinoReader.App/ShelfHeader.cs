@@ -66,6 +66,7 @@ internal sealed class ShelfHeader : Grid
 		_row.SizeChanged += (_, _) => FitWhenWidthChanged(); // Slice 714: the row is laid out after the header, and RowWidth may be its width
 		_chip.HandlerChanged += (_, _) => FitWhenChipChanged(); // Slice 387: the chip can only be measured once it has a native view
 		_chip.SizeChanged += (_, _) => FitWhenChipChanged(); // and its words grow with the font scale
+		_flag.SizeChanged += (_, _) => FitWhenFlagChanged(); // Slice 750 R2: the shop button is laid out after SetFlagShop's Fit, so its own width is read again
 	}
 
 	// MAUI allows an AutomationId to be set once, so each label keeps its own id for good; Fit moves the accessibility tree and the opacity between them.
@@ -326,6 +327,17 @@ internal sealed class ShelfHeader : Grid
 	}
 
 	private double _lastChip;
+	private double _lastFlag;
+
+	private double FlagRoom() => _isRail ? 0 : _flagShown ? Math.Max(_sizes.FlagWidth, _flagShop ? _flag.Width : 0) : 0;
+
+	private void FitWhenFlagChanged()
+	{
+		if (_flagShop && Math.Abs(FlagRoom() - _lastFlag) > 0.5)
+		{
+			Fit(); // the flag's width does not depend on the title, so this settles in one pass
+		}
+	}
 
 	// The chip's width in the row: 0 while it is hidden (locked) or in a rail (it is in the title row there); its measured width once it has a native view.
 	private double ChipRoom()
@@ -359,7 +371,8 @@ internal sealed class ShelfHeader : Grid
 		// Each title label measures its own fixed words (no Text swap, no probe): its desired width with no limit.
 		double full = _titleFull.Measure(double.PositiveInfinity, double.PositiveInfinity).Width + ShelfTitleRules.TitleSlack;
 		double shortWidth = _titleShort.Measure(double.PositiveInfinity, double.PositiveInfinity).Width + ShelfTitleRules.TitleSlack;
-		double flag = _isRail ? 0 : _flagShown ? _sizes.FlagWidth : 0;
+		double flag = FlagRoom(); // the shop button is as wide as its content, so its laid-out width counts when it is wider than the shelf's
+		_lastFlag = flag;
 		_lastChip = ChipRoom();
 		double iconWidth = ShowsIcon ? _iconFrame.WidthRequest : 0;
 		double available = _isRail ? RailRoom(0) : ShelfTitleRules.AvailableForTitle(RowWidth, _sizes.Header.Left + _sizes.Header.Right, iconWidth, flag, _lastChip, _sizes.HeaderGap);
