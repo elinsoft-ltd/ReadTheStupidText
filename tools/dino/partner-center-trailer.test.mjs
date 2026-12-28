@@ -318,6 +318,95 @@ test("one run prints both comparisons and names both in the refusal", async () =
   assertRefused(state);
 });
 
+// C3's second dry run: what the draft's GET shows after every PUT although the published submission comes out right.
+const ZH_TITLE = "Dino: \u513f\u7ae5\u7ed8\u672c\u4e0e\u6545\u4e8b";
+const OLD_NAME = "Dino Book Reader";
+const zhListings = (title) => ({ ...cloneBody().listings, "zh-hans": { baseListing: { title } } });
+const packages = (...targets) => targets.map((targetPlatform, i) => ({ fileName: `${i}.msix`, ...(targetPlatform && { targetPlatform }) }));
+const SENT = { friendlyName: "Submission 196", pricing: { priceId: "Free", isAdvancedPricingModel: true }, listings: zhListings(ZH_TITLE), applicationPackages: packages("Windows10", "Windows10") };
+const ECHO = { friendlyName: undefined, pricing: { priceId: "Free", isAdvancedPricingModel: false }, listings: zhListings(OLD_NAME), applicationPackages: packages(undefined, undefined) };
+const ACCEPTED_LINES = [
+  "  accepted: pricing.isAdvancedPricingModel: old true -> new false",
+  `  accepted: listings.zh-hans.baseListing.title: old "${ZH_TITLE}" -> new "${OLD_NAME}"`,
+  '  accepted: applicationPackages.0.targetPlatform: old "Windows10" -> new (missing)',
+  '  accepted: applicationPackages.1.targetPlatform: old "Windows10" -> new (missing)',
+  '  accepted: friendlyName: old "Submission 196" -> new (missing)',
+];
+/** A run whose first read is `first` (also what is published, unless `live` says otherwise) and whose read after the PUT is `later`. */
+const echoRun = ({ first = SENT, later = ECHO, live = {}, apply = true } = {}) => run(store({ replies: { ...reads(first, later), ...published(publishedBody({ ...first, ...live })) } }), { apply });
+
+for (const apply of [false, true]) {
+  test(`the known draft echoes are printed as accepted and do not refuse, apply ${apply}`, async () => {
+    const { error, lines, state } = await echoRun({ apply });
+    assert.equal(error, null);
+    assert.deepEqual(lines.filter((l) => l.startsWith("  accepted: ")).sort(), [...ACCEPTED_LINES].sort());
+    assert.ok(lines.includes("nothing but the trailer and 5 accepted field(s) differs from the submission as it was read before the change"));
+    assert.equal(count(state, COMMIT), apply ? 1 : 0);
+    assert.equal(count(state, DELETE), apply ? 0 : 1);
+  });
+
+  test(`a real change next to the known echoes still refuses, apply ${apply}`, async () => {
+    const { error, lines, state } = await echoRun({ apply, later: { ...ECHO, pricing: { priceId: "Tier2", isAdvancedPricingModel: false } } });
+    assert.equal(error.message, "1 other field(s) changed, so this is not committed");
+    assert.ok(lines.includes('  differs: pricing.priceId: old "Free" -> new "Tier2"'));
+    assert.equal(lines.filter((l) => l.startsWith("  accepted: ")).length, 5);
+    assertRefused(state);
+  });
+}
+
+test("a near miss of a known echo is refused", async () => {
+  const pricing = (isAdvancedPricingModel) => ({ pricing: { priceId: "Free", ...(isAdvancedPricingModel !== undefined && { isAdvancedPricingModel }) } });
+  const other = (field, value) => ({ listings: { ...cloneBody().listings, "zh-hans": { baseListing: { title: ZH_TITLE, [field]: value } } } });
+  const cases = [
+    ["pricing.isAdvancedPricingModel", pricing(false), pricing(true)],
+    ["pricing.isAdvancedPricingModel", pricing(true), pricing(undefined)],
+    ["pricing.isAdvancedPricingModel", pricing(undefined), pricing(false)],
+    ["pricing", pricing(true), { pricing: undefined }],
+    ["friendlyName", { friendlyName: "Submission 196" }, { friendlyName: "Submission 197" }],
+    ["friendlyName", { friendlyName: "Submission 196" }, { friendlyName: null }],
+    ["friendlyName", {}, { friendlyName: "Submission 196" }],
+    ["applicationPackages.0.targetPlatform", { applicationPackages: packages("Windows10") }, { applicationPackages: packages("Windows8") }],
+    ["applicationPackages.0.targetPlatform", { applicationPackages: packages(undefined) }, { applicationPackages: packages("Windows10") }],
+    ["applicationPackages.1", { applicationPackages: packages("Windows10", "Windows10") }, { applicationPackages: packages("Windows10") }],
+    ["listings.zh-hans.baseListing.title", { listings: zhListings(ZH_TITLE) }, { listings: zhListings("Another name") }],
+    ["listings.zh-hans.baseListing.title", { listings: zhListings(ZH_TITLE) }, { listings: zhListings(undefined) }],
+    ["listings.zh-hans.baseListing.title", { listings: zhListings(OLD_NAME) }, { listings: zhListings(ZH_TITLE) }],
+    ["listings.zh-hans.baseListing.title", { listings: zhListings(null) }, { listings: zhListings(OLD_NAME) }],
+    ["listings.zh-hans.baseListing.shortTitle", { listings: other("shortTitle", "Dino").listings }, { listings: other("shortTitle", OLD_NAME).listings }],
+  ];
+  for (const [field, first, later] of cases) {
+    const { error, lines, state } = await echoRun({ first, later });
+    assert.equal(error?.message, "1 other field(s) changed, so this is not committed", field);
+    assert.ok(lines.some((l) => l.startsWith(`  differs: ${field}: `)), field);
+    assert.ok(!lines.some((l) => l.startsWith("  accepted: ")), field);
+    assertRefused(state);
+  }
+});
+
+test("a title that was not sent as published is refused in both comparisons", async () => {
+  for (const title of [OLD_NAME, "Another name", undefined]) {
+    const { error, lines, state } = await echoRun({ live: { listings: zhListings(title) } });
+    assert.equal(error.message, "1 other field(s) changed; 1 field(s) of the first read are not as published, so this is not committed");
+    assert.ok(lines.includes(`  differs: listings.zh-hans.baseListing.title: old "${ZH_TITLE}" -> new "${OLD_NAME}"`));
+    assertRefused(state);
+  }
+});
+
+test("the published comparison accepts none of the known echoes", async () => {
+  const { error, lines, state } = await echoRun({ first: { ...ECHO, friendlyName: "Submission 196" }, later: {}, live: SENT });
+  assert.equal(error.message, "4 field(s) of the first read are not as published, so this is not committed");
+  assert.ok(!lines.some((l) => l.startsWith("  accepted: ")));
+  assertRefused(state);
+});
+
+test("a published submission that cannot be read refuses after the changed fields are printed, and proves no title", async () => {
+  const replies = { ...reads(SENT, ECHO), [`GET ${PUBLISHED_URL}`]: () => answer(500, "oops") };
+  const { error, lines, state } = await run(store({ replies }), { apply: true });
+  assert.match(error.message, /HTTP 500/);
+  assert.ok(lines.includes(`  differs: listings.zh-hans.baseListing.title: old "${ZH_TITLE}" -> new "${OLD_NAME}"`));
+  assertRefused(state);
+});
+
 test("an app that names no published submission refuses", async () => {
   for (const lastPublishedApplicationSubmission of [undefined, {}, { id: "../x" }]) {
     const { error, state } = await run(store({ app: { lastPublishedApplicationSubmission } }), { apply: true });
