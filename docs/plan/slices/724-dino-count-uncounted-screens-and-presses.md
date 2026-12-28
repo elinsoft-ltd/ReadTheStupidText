@@ -12,7 +12,7 @@
 **Untried:** none
 
 **Analytics:** no new event name; the existing `screen`, `tap` and `setting_changed` counts get new closed-list values (all without personal data, no title, no file name):
-- `screen new_books`: the new-books pop-up is on screen. Answers: how many people see it (the book count is Slice 712's `new_books_shown`).
+- The new-books pop-up's showing is Slice 712's `new_books_shown` (it carries the book count); no `screen new_books` row is sent, so the pop-up is only a name that the presses below carry.
 - `tap new_books:book`, `new_books:more`, `new_books:main`, `new_books:back`: a cover, the "+N" tile, the main button, Back. Answers: do people tap a book or leave. Counts that follow carry the origin `new_books`, so a store visit, a download or a purchase can be traced to the pop-up.
 - `screen rate_popup` and one `tap rate_popup:<choice>` per choice it offers. Answers: how often it is shown and what people choose.
 - `tap corner_store:plus_yearly`, `corner_store:plus_monthly`, `corner_store:plus_continue`, `corner_store:terms`, `corner_store:privacy`, `corner_store:manage_subscription`, `corner_store:all_books_open`, `corner_store:all_books_close`, `corner_store:filter_open`, `corner_store:filter_clear`. Answers: which plan people pick before the store's own sheet, and whether All books and the filter are used.
@@ -63,9 +63,9 @@
 
 **Waits for:** none
 
-- [x] **A1.** Screen `new_books` in both closed lists; the pop-up shows it when it opens and restores the screen beneath when it closes (modal). The lock clock behaves as today, with a test.
+- [x] **A1.** Screen `new_books` (a name only, no `screen new_books:shown` row: Slice 712's `new_books_shown` is the count of its showing) in both closed lists; the pop-up shows it when it opens and restores the screen beneath when it closes (modal). The lock clock behaves as today, with a test.
 - [x] **A2.** Controls `book`, `more`, `main`, `back` on that screen in both lists; the four `no-tap-count` markers in `NewBooksPage.cs` are replaced by counted presses.
-- [x] **A3.** Origin `new_books` in both lists; the store page, download and purchase counts that follow a press on the pop-up carry it.
+- [x] **A3.** Origin `new_books` in both lists; the store page, download and purchase counts that follow a press on the pop-up carry it (the origin is cleared with the group, also when the group is empty: Slice 750 part J).
 - [x] **A4.** Tests: one per press that it sends `tap new_books:<control>`; one that `book_page_opened` after a cover press carries the origin; `UiUsageTests`, `SilentButtonGuardTests` and `node --test worker/events.test.mjs` pass. The screen and controls are added to `docs/analytics/dino-session-queries.md`.
 
 *Part A, Built 2026-12-25:* screen `new_books` (modal, name only), controls `book`, `more`, `main`, `back` (Back once per close, on screen or Android Back), origin `new_books` on `book_page_opened`; tests `NewBooksPopupUsageTests` and a Worker block.
@@ -95,6 +95,7 @@
 - [x] **B1.** Screen `rate_popup` in both lists, shown when the popup opens and restored when it closes. Done: `UiScreens.RatePopup` in both lists, `RatePopupPage` in `UiScreen.ScreenOf`, modal in `UiScreenTracker` (restored on close); the lock rules read the screen beneath the card (*Changed while building (part B)* below).
 - [x] **B2.** One control per choice the popup offers, in both lists; each choice sends `tap rate_popup:<choice>`, a tap outside sends the "not now" one. The markers at `RatePopupPage.cs:51,237` go. Done: controls `rate`, `not_now`, `never` in both lists; buttons, scrim, Android Back and Esc send them; both markers gone.
 - [x] **B3.** Tests: shown once per popup; each choice sends its tap; the list tests pass. Done: `RatePopupUsageTests` and `worker/events.test.mjs` block; `UiUsage`, `SilentButtonGuard`, `LockClock`, `FallbackGuard` and Lifecycle tests pass (171), `node --test worker/events.test.mjs` 124 pass.
+- *Not yet verified (B1-B3):* the on-phone `[Usage] tap` check for Rate, Don't ask again, Android Back and a tap outside, and iOS, is still open (see *Part B, Not yet verified*); the items are ticked for the built code only.
 
 *Part B, Built 2026-12-24:* screen `rate_popup` and controls `rate`, `not_now`, `never`, counted in `src/Dino/DinoReader.App/RateReminder/RatePopupPage.cs`.
 
@@ -127,6 +128,7 @@
 - [x] **C2.** Controls `terms`, `privacy`, `manage_subscription` in both lists; the three links are counted. Done: not counted while another link or store sheet is open (`_external.IsActive`).
 - [x] **C3.** Controls `all_books_open`, `all_books_close`, `filter_open`, `filter_clear` in both lists; those presses are counted. `filter_applied` stays as it is. Done: counted only when the press does something (All books closed/open, sheet openable, a filter on).
 - [x] **C4.** Tests: each press sends its tap on the store screen; the list tests pass; no `no-tap-count` marker is left on these presses. Done: source-reading tests in `UiUsageTests` (counted in its handler behind a guard), `worker/events.test.mjs` block; UiUsage/SilentButtonGuard/FallbackGuard/LockClock 134 pass, `node --test worker/events.test.mjs` 127 pass. The seven markers left in `StorePage.xaml` only say the handler (in another file, which the guard cannot read) counts; no marker is left in the handlers.
+- *Not yet verified (C1-C3):* the on-phone `[Usage] tap` check for `plus_yearly`, `terms`, `privacy`, `manage_subscription` and `filter_clear`, and iOS, is still open (see *Part C, Not yet verified*); the items are ticked for the built code only.
 
 *Part C, Built 2026-12-25:* ten store controls in `UiControls`/`lists.ts`, counted in `StorePage.xaml.cs` and `Store/StorePage.{DinoPlus,AllBooks,Filter}.cs`; rows in `docs/analytics/events.md`; `rate_popup` added to `docs/analytics/dino-session-queries.md`. The press on a tile that opens All books (`StorePage.Home.cs`) is not the All books button and stays marked.
 

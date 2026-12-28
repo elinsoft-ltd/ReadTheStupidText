@@ -158,6 +158,7 @@ public partial class FirstRunPage : ContentPage
 	{
 		_question.Margin = new Thickness(0, 0, 0, HeadingGap);
 		_languageShell = new OnboardingShell(_question, new ScrollView { Content = _languages }, foot: null, stepBar: new OnboardingStepBar(OnboardingStep.Language));
+		_languageShell.SizeChanged += (_, _) => Dispatcher.Dispatch(OnShellSized);
 		LanguagePanel.Children.Add(_languageShell);
 		ShowSelection();
 	}
@@ -204,8 +205,21 @@ public partial class FirstRunPage : ContentPage
 		}
 
 		_windowSize = new Size(width, height);
-		OnboardingShape shape = OnboardingLayout.LanguagesShape(width, height, DesktopTips.IsWindows, FoldState.Screen, FoldState.Gutter);
-		_languageShell.PlaceLanguages(shape, OnboardingLayout.LanguagesFit(height, shape, LanguageNames.All.Count, foot: false));
+		Arrange(LanguageButtonGrid.ShapeIn(_windowSize, _languageShell));
+	}
+
+	// The shell gets its own width after the page's: only then are the columns of a phone held sideways known.
+	private void OnShellSized()
+	{
+		if (!_windowSize.IsZero && LanguageButtonGrid.ShapeIn(_windowSize, _languageShell) is var shape && shape != _shape)
+		{
+			Arrange(shape);
+		}
+	}
+
+	private void Arrange(OnboardingShape shape)
+	{
+		_languageShell.PlaceLanguages(shape, OnboardingLayout.LanguagesFit(_windowSize.Height, shape, LanguageNames.All.Count, foot: false));
 		if (shape != _shape)
 		{
 			_shape = shape;
@@ -219,7 +233,7 @@ public partial class FirstRunPage : ContentPage
 	private void LogLayout()
 	{
 #if DEBUG
-		if (_shape is { } shape)
+		if (_shape is { } shape && OnboardingLayout.LanguageRoomKnown(shape))
 		{
 			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Landscape] firstrun split={shape.Split} columns={OnboardingLayout.LanguageColumns(shape)} page=language selected={_selected}");
 			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Redesign] onboarding page=language shape={LanguageButtonGrid.NameOf(shape)}");

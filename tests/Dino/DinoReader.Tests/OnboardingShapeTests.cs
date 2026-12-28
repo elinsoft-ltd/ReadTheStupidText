@@ -48,12 +48,12 @@ public class OnboardingShapeTests
     [Theory]
     [InlineData(393, 852, 2, 50, 28)]
     [InlineData(375, 667, 2, 44, 26)]
-    [InlineData(852, 393, 3, 46, 24)]
+    [InlineData(852, 393, 3, 46, 24, 478)] // OL1: the list is 852 less the 300 pane and its paddings of 24 and 50
     [InlineData(1180, 820, 2, 64, 34)]
     [InlineData(820, 1180, 2, 64, 34)]
-    public void Language_buttons_follow_the_frames(double w, double h, int columns, double height, double flag)
+    public void Language_buttons_follow_the_frames(double w, double h, int columns, double height, double flag, double listWidth = 0)
     {
-        OnboardingShape shape = Phone(w, h);
+        OnboardingShape shape = OnboardingLayout.WithLanguageRoom(Phone(w, h), listWidth);
         Assert.Equal(columns, OnboardingLayout.LanguageColumns(shape));
         Assert.Equal(height, OnboardingLayout.LanguageButtonHeight(shape));
         Assert.Equal(flag, OnboardingLayout.FlagSize(shape));

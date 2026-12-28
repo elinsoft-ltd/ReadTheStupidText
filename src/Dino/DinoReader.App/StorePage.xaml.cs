@@ -899,7 +899,6 @@ public partial class StorePage : ContentView, ICornerTabView
 			return;
 		}
 
-
 		bool opened = await _external.RunAsync(_client.Sales.Purchases.ManageSubscriptionAsync);
 		if (!opened)
 		{

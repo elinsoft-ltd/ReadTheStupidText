@@ -69,11 +69,13 @@ public partial class SonosLinkPage : ContentPage
 
 	private async void OnConnectClicked(object? sender, EventArgs e)
 	{
-		UiUsage.Tap(UiControls.Connect); // Slice 724 part D
 		if (_done || _code.Length == 0)
 		{
+			UiUsage.NoteGrownUp(); // nothing to connect: still a grown-up touch for the lock, but not counted
 			return;
 		}
+
+		UiUsage.Tap(UiControls.Connect); // Slice 724 part D: counted only when the press starts a connect
 
 		ErrorLabel.IsVisible = false;
 		string language = _languages[Math.Max(0, LanguagePicker.SelectedIndex)];

@@ -260,6 +260,9 @@ public static class DinoPlusPage
     }
 
     // The plan the member tapped when its price is there; else the yearly one (the page's default), else the monthly one.
+    /// <summary>Slice 724 part C: a press on a plan counts only when it changes the plan the page shows as chosen (<paramref name="shown"/>, which includes the preselected yearly plan): repeat presses on it, and the first one on the preselected plan, do nothing.</summary>
+    public static bool ChangesPlan(DinoPlusPlan? shown, DinoPlusPlan pressed) => shown != pressed;
+
     private static DinoPlusPlan? Selected(DinoPlusPlan? chosen, DinoPlusPrice yearly, DinoPlusPrice monthly)
     {
         if (chosen == DinoPlusPlan.Yearly && yearly == DinoPlusPrice.Ready)
