@@ -480,39 +480,84 @@ Small findings, not fixed:
 - [x] The step "Check the expect-log markers" on a real Mac: ran in run 52172669268 attempt 2 (2026-12-27), exit 0, 67713 app log lines read, `log show` exit code 0, 9 markers found, 5 missing (warnings; the flows had failed early), no forbidden line and no bash or perl error. A red run on a real forbidden line has still been seen only in `ios-sim-expect-log.test.mjs`.
 
 **N. Mac queue and Mac job retries (Slices 728 and 733 parts A to D)**
-**Touches, part N:** `tools/dino/ios-queue/queue.mjs` (over 20 lines), `.github/scripts/mac-minutes.mjs` (under 20 lines), `.github/scripts/ios-sim-install-maestro.sh` (under 20 lines), `.github/scripts/retry.mjs` (under 20 lines), `.github/scripts/mac-preflight.mjs` (under 20 lines), `.github/scripts/mac-preflight.test.mjs` (under 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines), `docs/plan/slices/733-mac-jobs-retry-every-step.md` (under 20 lines)
+**Touches, part N:** `tools/dino/ios-queue/queue.mjs` (over 20 lines), `.github/scripts/mac-minutes.mjs` (under 20 lines), `.github/scripts/ios-sim-install-maestro.sh` (under 20 lines), `.github/scripts/retry.mjs` (under 20 lines), `.github/scripts/mac-preflight.mjs` (under 20 lines), `.github/scripts/mac-preflight.test.mjs` (under 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines), `docs/plan/slices/733-mac-jobs-retry-every-step.md` (under 20 lines), `tools/dino/ios-queue/queue.test.mjs` (over 20 lines), `.github/scripts/mac-minutes.test.mjs` (under 20 lines), `.github/scripts/retry.test.mjs` (under 20 lines), `.github/scripts/ios-no-runner.test.mjs` (under 20 lines), `.github/workflows/release-dino.yml` (under 20 lines), `.github/scripts/release-ios-marker.test.mjs` (new) (over 20 lines), `.github/CLAUDE.md` (under 20 lines), `.maestro/dino/ios-preview-language.yaml` (under 20 lines; the `# run-alone:` line N1 needs), `.github/scripts/ios-sim-install-maestro.test.mjs` (new) (over 20 lines)
 **Waits for:** M (same workflow file)
 
-- [ ] **N1.** Slice 728 (the iOS queue):
+Built (cloud batch s750n-b1, 2026-12-27; tests: `queue.test.mjs` 57 pass, the new ones fail on the old code; `retry`, `mac-preflight`, `mac-minutes`, `ios-sim-install-maestro` and `release-ios-marker` tests pass on Linux). Each finding below is closed by the line under it.
+
+- [x] **N1.** Slice 728 (the iOS queue):
   - tools/dino/ios-queue/queue.mjs:522 a file held open during cleanup can leave a full checkout behind and delays deleting the throwaway branch (reviews/728a-high.md #4)
+    - Built: `removeLeftover` removes the worktree and the branch each on its own; a worktree that fails no longer keeps the branch on origin, and the leftover is rewritten with `branch: null`. Test: 'a worktree that cannot be removed does not keep the throwaway branch on origin ...'.
   - tools/dino/ios-queue/queue.mjs:522 a `run` killed during `git worktree add` leaves a locked worktree that is retried for ever (reviews/728a-high.md #5)
+    - Built: `git worktree remove --force --force` (a worktree locked by an unfinished `add` needs the second force) and a `worktree prune` after it. Same test checks both force flags; the real locked state of a killed `add` is not reproduced here.
   - tools/dino/ios-queue/queue.mjs:700 a dispatched batch whose run was deleted blocks the queue until `ios-queue.json` is edited by hand (reviews/728a-high.md #6)
+    - Built: a 404 on `gh run view` is a `RunGoneError` (not retried); the batch ends, its entries wait again with the note "run N no longer exists on GitHub" and the queue goes on. Test: 'a dispatched batch whose run was deleted goes back to waiting and is run again'.
   - tools/dino/ios-queue/queue.mjs:196 `ios-preview-language` can share a run with another store flow (reviews/728a-high.md #7)
+    - Built: the header rule also reads "one store flow per iOS run", and `ios-preview-language.yaml` gets the `# run-alone:` line the workflow's flow check and the queue's own-run test both need. Tests: the real-flow place test and the run-alone marker test.
   - tools/dino/ios-queue/queue.mjs:610 on `main`, a dispatch with no printed run address waits for every `main` run, then says the run could not be started and drops it (reviews/728a-high.md #8)
+    - Built: when `gh workflow run` itself succeeded, the first `main` run created at or after the dispatch is the batch's run (the queue lock lets one batch dispatch at a time); only a failed dispatch or a dead session's batch keeps the old wait. Test: 'on main a dispatch with no printed run address is found by its start time ...'.
   - tools/dino/ios-queue/queue.mjs:583 a finished run whose log can never be downloaded keeps the batch and stops every later `run` (reviews/728a-check.md #1)
+    - Built: the batch counts the `run`s that could not read the log (`logFailures`); at 3 the entries go back to waiting with the reason and the batch ends. Test: 'a finished run whose log never comes is given up after three runs ...'.
   - tools/dino/ios-queue/queue.mjs:655 a broken branch with more entries than one batch holds is merged again by the same `run` (reviews/728a-check.md #2)
+    - Built: a branch that fails its merge (not one that only conflicts with another branch) keeps all its waiting entries out of this `run`. Test: 'a broken branch with more entries than one batch holds is merged once in a run ...'.
   - tools/dino/ios-queue/queue.mjs:737 `run <id>` with an open entry returns only when the whole queue is done (reviews/728a-check.md #3)
+    - Built: with ids, only those entries are the `run`'s own, so it ends when they have an answer (others ride along in a batch when they fit). Test: 'run <id> returns when that entry has its answer ...'.
   - tools/dino/ios-queue/queue.mjs:259 a failed code step is judged by name only, so an outside failure in the build or cold start answers every branch entry FAIL (reviews/728a-check.md #4)
+    - Built: when a job's `Outside cause` step ran (`hasOutsideCause`, the marker the workflow's retry helper writes) the code step does not count; the entries wait with "... for a cause outside our code". Test: 'a build that failed with the Outside cause step run blames no branch ...'. Limit: a code step that fails outside our code without that marker still answers FAIL.
   - tools/dino/ios-queue/queue.mjs:511 a flow deleted from `main` stays waiting, not GONE, when its batch also merges a branch (reviews/728a-check.md #5)
+    - Built: an entry with no branch is answered GONE when `origin/main` lacks the flow, whether or not a branch was merged; an entry with a branch still waits. Test: 'a flow deleted from main is answered GONE also when its batch merges a branch'.
   - tools/dino/ios-queue/queue.mjs:588 a jobless view that already says attempt 4 is not waited on (reviews/728a-check2.md #1)
+    - Built: a failed run with no job listed is always waited on (within the grace period), whatever its attempt. Test: 'a jobless view that already says attempt 4 is waited on ...'.
   - tools/dino/ios-queue/queue.mjs:583 the re-read checks only `status`, not `attempt` or the job list, so a later attempt that finished meanwhile is read as giving no answer (reviews/728a-check2.md #2)
+    - Built: the re-read compares `attempt` and the job conclusions; a change throws `RunMovedError` and the batch's run is waited for and judged again. Test: 'a later attempt that finished while the log was read is judged ...'.
   - .github/scripts/mac-minutes.mjs:33 a hand-typed `--to` of today or later counts unfinished days as whole ones, so an unfinished week can print as complete (reviews/728d-high.md #1)
-- [ ] **N2.** Slice 733 parts A, B and D:
+    - Built: `readRange` refuses a `--to` after yesterday (UTC) and names the latest finished day. Test in `mac-minutes.test.mjs`.
+- [x] **N2.** Slice 733 parts A, B and D:
   - (part A) `reviews/s733a-high.md` finding 2: `mark_ios` can log "Marked ..." when the tag lookup failed, because `|| echo` turns off `set -e` inside it.
+    - Built: every command of `mark_ios` ends in `|| return 1` with a warning line, so it never logs "Marked" after a failed lookup or create. Test (`release-ios-marker.test.mjs`, runs the function cut from the workflow with a fake `gh`, called as `mark_ios ... || echo`): fails on the old text.
   - (part A) `reviews/s733a-high.md` finding 3: `name-cancelled-builds-dino` still fails attempt 2 when the iPhone build was cancelled, so a release that published fine ends with a red run; the slice and `.github/CLAUDE.md` do not say so.
+    - Built (words only): said in `docs/plan/slices/733-mac-jobs-retry-every-step.md` (finding 3 line) and in the `.github/CLAUDE.md` bullet "Dino publishes without the iPhone build": the run's colour is not the release's state; read `release-publish-dino` and its `ipa` output. The job itself is left as it is (it names the missing runner and `rerun-no-runner.yml` reads it).
   - (part A) `reviews/s733a-high.md` finding 4: the already-published guard gives a bare `gh` error if the draft is missing, and prints no line saying the store and Play jobs are left out on purpose.
+    - Built: the guard reads `isDraft` with an explicit failure message that names the missing release, and prints "The store, Play and TestFlight jobs of this run are left out on purpose" for a published one. Tests: the two guard tests run the cut-out text with a fake `gh`.
   - (part A) `reviews/s733a-high.md` finding 5: the workflow wiring test only matches strings; the `mark_ios` and `seed_ios_marker` shell has no test.
+    - Built: `.github/scripts/release-ios-marker.test.mjs` runs the guard, `mark_ios` and `seed_ios_marker` (cut from `release-dino.yml`, so they cannot drift) under bash with a fake `gh`: failed lookup, failed create, create once, never move back, seed on the newest release with an `.ipa`, no `.ipa` anywhere.
   - (part A) `reviews/s733a-high.md` finding 6: the reviewer did not re-check the `release-shared.yml` claim that its draft step skips a published release (`proceed=false`).
+    - Re-checked: `release-shared.yml` "Create or reuse the draft release" (`state` false = published) writes `proceed=false` and exits 0; `release-publish-dino` needs `needs.shared.outputs.proceed == 'true'`; `store-submit-dino`, `play-test-dino` and `testflight-submit-dino` each need `release-publish-dino.outputs.released == 'true'`. Held by the last test of `release-ios-marker.test.mjs`. A real second run of one version is not run here (see Not yet verified, part N).
   - (part B) high review finding 6: `ios-sim-install-maestro.sh:21` the fallback `bash '$0' --from-zip` re-runs the script tail (`GITHUB_PATH` append, `maestro --version`) and the parent runs it again; the checksum line format and the 150 s limit for the 349 MB release zip plus unzip were not shown on a Mac.
+    - Built: `--from-zip` ends with `exit 0` after `install_from_zip`, so the tail runs once, in the parent. Tests (`ios-sim-install-maestro.test.mjs`, fake `curl`, `unzip`, `shasum`, `java`): `--from-zip` appends no `GITHUB_PATH` and runs no `maestro`; the normal path writes the PATH line once and runs `maestro --version` once; fails on the old script. The checksum line format and the 150 s limit on a real Mac stay in Not yet verified, part N.
   - (part B) check pass finding 1: `.github/scripts/retry.mjs:111` the `::error::<label> failed after <n> tries` line is also printed for a `--cause none` call, so a best-effort upload turned into `exit 0` leaves a red error annotation on a green job; should be `::warning::` when `options.cause === 'none'`.
+    - Built: `::warning::` for `--cause none`, `::error::` otherwise. Test in `retry.test.mjs` ('a best-effort call (cause none) leaves a warning ...').
   - (part B) check pass finding 2: `.github/workflows/dinoreader-ios-sim.yml:62` the comment says the step caps (275) fit inside the job, but the boot cap is now 22 and the book fetch 41, so the sum is about 287 (332 with release_spans) and can pass the 330/360 job limit; update the comment and the arithmetic.
+    - Already fixed, nothing changed: `.github/workflows/dinoreader-ios-sim.yml:77` now lists the caps (draft release 5 + workload 8 + restore 17 + build 45 + npm 8 + book fetch 41 + mouse program 4 + boot 22 + Maestro 12 + cold start 6 + unfold 60 + driver warm-up 25 + shots 160 + setup tries 43 = 456, checked by adding them) and line 78 says a run whose steps fail every try ends at the job limit on purpose.
   - (part B) extra check finding 1: `docs/plan/slices/733-mac-jobs-retry-every-step.md:87` the `third review:` line renders as part of the B4 item (no bullet or blank line); kept as is on purpose.
+    - Left on purpose, as the finding says: the line is now `docs/plan/slices/733-mac-jobs-retry-every-step.md:121` (`third review: actionlint SC2016 comment fix ...`), a review trail line, no behaviour. Nothing changed.
   - (part B) merge check finding 1: `.github/scripts/ios-sim-install-maestro.sh:27` `--from-zip` should exit after `install_from_zip` (the same fallback as high review finding 6).
+    - Built with the finding above (`exit 0` after `install_from_zip`; same tests).
   - (part B) merge check finding 2: `.github/workflows/dinoreader-ios-sim.yml:359` `duo_upload` passes `--cause none` although a failed upload fails the run, so a GitHub upload outage there writes no outside-cause marker.
+    - Built: `duo_upload` (now line 570) passes `--cause service:https://api.github.com/`, so a down GitHub marks the outside cause (rule tested in `retry.test.mjs`). Test: the workflow line names that service and not `--cause none`. Not run on a Mac; line 165 (the draft release call, also `--cause none` with `exit 1`) is not in this finding and is left.
   - (part B) merge check finding 3: `.github/scripts/retry.mjs:59` the child runs detached and the helper forwards no SIGTERM/SIGINT, so a cancelled job may leave the child group running.
+    - Built: `runOnce` forwards SIGTERM and SIGINT to the child's process group, the helper starts no further try after it and exits 143 (130 for SIGINT). Test: a real helper process with a command that has a grandchild is sent SIGTERM; both are gone, one try only, exit 143 (Linux; fails on the old helper).
   - (part D) finding 1: `.github/scripts/mac-preflight.test.mjs:75` the test 'the real marker line goes to GITHUB_ENV on failure only' cannot fail on what it names; should run `preflight()` with a fetch that answers 503 and `GITHUB_ENV` set, then read the file.
+    - Built: the test runs `preflight()` with `GITHUB_ENV` set, once with every service up (file absent) and once with a 503 (file holds `OUTSIDE_CAUSE=1`). The old unknown-job check stays as its own test.
   - (part D) finding 2: `.github/scripts/mac-preflight.mjs:22` the 'Cloudflare (book store)' probe asks only the Worker; the book fetch also runs `wrangler r2 object get --remote`, which is never probed, so an outage there passes the preflight and then costs a Mac.
+    - Built: the `sim` and `shots` lists also ask `https://api.cloudflare.com/client/v4/user/tokens/verify` ("Cloudflare API (book fetch)"; unsigned it answers 4xx, which counts as up). Test: that service alone down is named. Limit: this is the API wrangler uses, not an R2 object read.
   - (part D) finding 3: `.github/scripts/mac-preflight.mjs:19` the Java probe is the fixed `aka.ms` redirect, not the URL `setup-java` resolves from its manifest; from the review sandbox the proxy blocked aka.ms, Maestro, Homebrew, the Worker and the .NET hosts.
+    - Built: the Java service asks the manifest `actions/setup-java` reads for the Microsoft distribution (`https://aka.ms/download-jdk/microsoft-openjdk-versions.json`, read in its `installer.ts` on `main`, 2026-12-27) and, as the other source, the archive link; either answering is up. Test in `mac-preflight.test.mjs`. The sandbox blocking those hosts is not a repo matter.
+
+### Not yet verified, part N
+- [ ] On a real Mac run (dispatch is not allowed from a cloud batch): `ios-sim-install-maestro.sh` end to end, with the first source failing (for example by a blocked URL in a throwaway branch run): the checksum line of `checksums_sha256.txt` for `maestro.zip` must match the `grep -E ' [*]?maestro\.zip$'` pattern, and download plus unzip of the 349 MB zip must fit the 150 s limit; then `maestro --version` prints once.
+- [ ] `queue.mjs run` against real GitHub: a killed `run` during `git worktree add` (locked worktree removed by `--force --force`), and a deleted run (the real 404 text of `gh run view`, matched here as `HTTP 404` or "could not find any workflow run").
+- [ ] A real second release run of one published version (rerun of the release workflow after publish): the guard line "left out on purpose" is printed and store, Play and TestFlight jobs are skipped.
+
+**Checked, part N (2026-12-27, head 8bda6dc3b):**
+- Built 2026-12-27 in the cloud, PR #2685, head 8bda6dc3b.
+- Tests on the PC (record `D:/ReadTheStupidText-worktrees/reviews/s750n-tests.json`): `scripts-node-owner`, `tools-node` (740 cases) and the three emulator pwsh groups pass. `dino-no-test-books`, `dino-other` and `scripts-node` passed on GitHub at commit 8a228f8, with their files unchanged since. actionlint on both changed workflows is clean.
+- `tools-node` failed on its first run (exit 4294967295 after 48 s, no failing test name in the output, cause unknown) and passed on the rerun with no code change.
+- No device check: nothing in the app changed. The open live checks stay in *Not yet verified, part N*, unticked.
+
+**Analytics, part N:** none: build and CI tooling only.
+
+**Review, part N:** `reviews/s750n-high.md` (high, 0 important, so no second review; five small findings, listed and not fixed, see *From review, part N*).
 
 **O. Mac gate, setup retries and the Duo retry (Slice 733 parts C, E, F, G)**
 **Touches, part O:** `.github/scripts/pr-gate.mjs` (under 20 lines), `.github/scripts/pr-gate.test.mjs` (under 20 lines), `.github/scripts/rerun-no-runner.mjs` (under 20 lines), `.github/scripts/setup-retry.test.mjs` (under 20 lines), `.github/scripts/ship-targets.test.mjs` (under 20 lines), `.github/scripts/ios-sim-store-shots.sh` (under 20 lines), `.github/scripts/ios-sim-duo-retry-fits.test.mjs` (under 20 lines), `.github/workflows/store-screenshots.yml` (under 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines)
@@ -738,6 +783,7 @@ Small findings, not fixed:
 - `D:/ReadTheStupidText-worktrees/reviews/s750m-high.md` (part M: high, in the cloud, at 8a90bd562, 3 important, fixed in fb816d37b, 5 small)
 - `D:/ReadTheStupidText-worktrees/reviews/s750m-medium.md` (part M: check of the fixes, in the cloud, at fb816d37b, 0 important, 2 small)
 - Part M tests: `test-map.mjs run` exit 0 at fb816d37b (record `D:/ReadTheStupidText-worktrees/reviews/s750m-tests.json`), 8 groups on GitHub and `scripts-node-owner` on the PC
+- `D:/ReadTheStupidText-worktrees/reviews/s750n-high.md` (part N: high, in the cloud, at 8bda6dc3b, 0 important, 5 small)
 
 *From review:*
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750-medium.md findings 5/5 "falls back to the shared raw with no warning"
@@ -823,7 +869,21 @@ Small findings, not fixed:
 - Skipped #1 (`reviews/s750m-medium.md`): "an unlisted one would count as an app line" - small, left as it is; `dinoreader-ios-sim.yml`: a `log show` header line missing from the filter.
 - Skipped #2 (`reviews/s750m-medium.md`): "the child env may hold both" - small, left as it is; `ios-sim-expect-log.test.mjs`: how the test sets PATH on Windows.
 
+*From review, part N:*
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750n-high.md findings 5/5 "adopt a hand-made run as the batch's run"
+- Skipped #1 (`reviews/s750n-high.md`): "adopt a hand-made run as the batch's run" - small, listed and not fixed; `queue.mjs`: `locateRun` on `main`.
+- Skipped #2 (`reviews/s750n-high.md`): "a rerun attempt just started, the log is not lost" - small, listed and not fixed; `queue.mjs`: the `logFailures` count.
+- Skipped #3 (`reviews/s750n-high.md`): "nothing in the slice shows it was run from a GitHub runner" - small, listed and not fixed; `mac-preflight.mjs`: the Cloudflare API probe. Three HEAD requests from this PC on 2026-12-27 each answered 400, which the probe counts as up; not tried from a GitHub runner.
+- Skipped #4 (`reviews/s750n-high.md`): "looks at the whole run" - small, listed and not fixed; `queue.mjs`: `hasOutsideFailure`.
+- Skipped #5 (`reviews/s750n-high.md`): "A transient 404 during a GitHub incident" - small, listed and not fixed; `queue.mjs`: `readGh`.
+
 #### Small review findings (not fixed)
+
+- (part N) tools/dino/ios-queue/queue.mjs:696 `locateRun` on `main` can fall back to a run made before the dispatch and adopt a hand-made run as the batch's run (reviews/s750n-high.md #1)
+- (part N) tools/dino/ios-queue/queue.mjs:649 `logFailures` is counted while a rerun attempt is starting, so a log that is not lost can give the batch up and cost another Mac run (reviews/s750n-high.md #2)
+- (part N) .github/scripts/mac-preflight.mjs:25 the unsigned HEAD probe of the Cloudflare API has no confirmed status from a runner; a 403 or no answer would fail every sim and shots preflight. Three HEAD requests from this PC on 2026-12-27 each answered 400, which the probe counts as up; not tried from a GitHub runner (reviews/s750n-high.md #3)
+- (part N) tools/dino/ios-queue/queue.mjs:270 the outside cause is judged per run, not per step, so a later real build or cold-start failure in that job is not answered FAIL (reviews/s750n-high.md #4)
+- (part N) tools/dino/ios-queue/queue.mjs:611 the first HTTP 404 on `gh run view` gives the batch up with no retry (reviews/s750n-high.md #5)
 
 - (part M) .github/workflows/dinoreader-ios-sim.yml:1196 `log_matches` is case-sensitive with an ASCII `\w`, unlike `Test-LogMarker`; no shipped marker is affected (reviews/s750m-high.md #4)
 - (part M) .github/workflows/dinoreader-ios-sim.yml:1203 the expect-log found check is a plain substring `grep -qF`, not the word-boundary matcher (reviews/s750m-high.md #5)

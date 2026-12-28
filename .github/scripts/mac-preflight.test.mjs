@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { OUTSIDE_CAUSE_LINE } from './retry.mjs';
 import { SERVICES, TRIES, downServices, preflight, probeStatus, serviceIsUp, urlIsUp } from './mac-preflight.mjs';
 
 const noSleep = async () => {};
@@ -72,12 +73,39 @@ test('marker written only on failure', async () => {
     assert.match(lines.join('\n'), /NuGet/);
 });
 
-test('the real marker line goes to GITHUB_ENV on failure only', () => {
+test('the real marker line goes to GITHUB_ENV when a service is down, and nothing is written when all are up', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'preflight-'));
+    const env = join(dir, 'env');
+    const before = process.env.GITHUB_ENV;
+    process.env.GITHUB_ENV = env;
+    try {
+        assert.equal(await preflight('ios', { fetch: answering(200), sleep: noSleep, log: () => {} }), 0);
+        assert.equal(existsSync(env), false);
+        assert.equal(await preflight('ios', { fetch: answering(503), sleep: noSleep, log: () => {} }), 1);
+        assert.equal(readFileSync(env, 'utf8'), `${OUTSIDE_CAUSE_LINE}\n`);
+    } finally {
+        if (before === undefined) delete process.env.GITHUB_ENV; else process.env.GITHUB_ENV = before;
+    }
+});
+
+test('an unknown job exits 2 and writes no marker', () => {
     const dir = mkdtempSync(join(tmpdir(), 'preflight-'));
     const env = join(dir, 'env');
     const script = fileURLToPath(new URL('./mac-preflight.mjs', import.meta.url));
     const r = spawnSync('node', [script, 'bogus'], { env: { ...process.env, GITHUB_ENV: env }, encoding: 'utf8' });
     assert.equal(r.status, 2);
     assert.equal(existsSync(env), false);
-    assert.ok(readFileSync(script, 'utf8').includes('OUTSIDE_CAUSE_LINE'));
+});
+
+test('the book fetch outage is asked: the Cloudflare API behind `wrangler r2 object get --remote`, not only the Worker', async () => {
+    for (const job of ['sim', 'shots']) assert.ok(SERVICES[job].some((s) => s.urls.some((u) => u.startsWith('https://api.cloudflare.com/'))), job);
+    const fetch = async (url) => ({ status: url.startsWith('https://api.cloudflare.com/') ? 503 : 200 });
+    assert.deepEqual(await downServices('sim', { fetch, sleep: noSleep }), ['Cloudflare API (book fetch)']);
+});
+
+test('the Java probe asks the manifest setup-java reads, and the archive as the other source', async () => {
+    const java = SERVICES.sim.find((s) => s.name === 'Java download');
+    assert.ok(java.urls.includes('https://aka.ms/download-jdk/microsoft-openjdk-versions.json'));
+    const manifestOnly = async (url) => ({ status: url.endsWith('versions.json') ? 200 : 503 });
+    assert.equal(await serviceIsUp(java, { fetch: manifestOnly, sleep: noSleep }), true);
 });

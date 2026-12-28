@@ -253,18 +253,25 @@ jobs:
         run: |
           set -euo pipefail
           # Slice 733 A4: a later run (a rerun of this run, an old run) never touches a release that is already published: no edit, no delete, no store or Play send.
-          if [ "$(gh release view "dino-v${VERSION}" --repo "$REPO" --json isDraft --jq .isDraft)" != "true" ]; then
+          if ! is_draft=$(gh release view "dino-v${VERSION}" --repo "$REPO" --json isDraft --jq .isDraft); then
+            echo "::error::dino-v${VERSION} has no release, neither a draft nor a published one (or gh could not read it); the draft job of this run should have made it. Nothing was published."
+            exit 1
+          fi
+          if [ "$is_draft" != "true" ]; then
             echo "::warning::dino-v${VERSION} is already published; leaving it exactly as it is."
+            echo "::notice::The store, Play and TestFlight jobs of this run are left out on purpose (released=false): they run only for a release this run published."
             echo "released=false" >> "$GITHUB_OUTPUT"; echo "ipa=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           # Slice 733 A2: the iPhone marker tag goes on the release of version $1 (forward only, never moved; idempotent).
+          # Every command ends in `|| return 1`: the caller runs this in `mark_ios ... || echo`, which turns `set -e` off inside it (Slice 750 N2).
           mark_ios() {
             local v="$1" sha newest
-            sha=$(gh api "repos/${REPO}/git/ref/tags/dino-v${v}" --jq .object.sha)
-            newest=$(gh api --paginate "repos/${REPO}/git/matching-refs/tags/dino-ios-v" --jq '.[].ref' | sed 's#^refs/tags/dino-ios-v##' | { grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' || true; } | sort -V | tail -n 1)
+            sha=$(gh api "repos/${REPO}/git/ref/tags/dino-v${v}" --jq .object.sha) || { echo "::warning::Could not read the tag dino-v${v}; no marker was made."; return 1; }
+            [ -n "$sha" ] || { echo "::warning::dino-v${v} has no commit; no marker was made."; return 1; }
+            newest=$(gh api --paginate "repos/${REPO}/git/matching-refs/tags/dino-ios-v" --jq '.[].ref' | sed 's#^refs/tags/dino-ios-v##' | { grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' || true; } | sort -V | tail -n 1) || { echo "::warning::Could not list the dino-ios-v markers; no marker was made."; return 1; }
             if [ -n "$newest" ] && [ "$(printf '%s\n%s\n' "$newest" "$v" | sort -V | tail -n 1)" = "$newest" ]; then echo "dino-ios-v${newest} is already at or past ${v}; not adding a marker."; return 0; fi
-            gh api "repos/${REPO}/git/refs" -f "ref=refs/tags/dino-ios-v${v}" -f "sha=${sha}" > /dev/null
+            gh api "repos/${REPO}/git/refs" -f "ref=refs/tags/dino-ios-v${v}" -f "sha=${sha}" > /dev/null || { echo "::warning::Could not create the tag dino-ios-v${v}."; return 1; }
             echo "Marked dino-ios-v${v} at ${sha}"
           }
           # The first marker goes on the newest published release that has its own .ipa, before anything can go out without one.

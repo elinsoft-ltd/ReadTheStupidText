@@ -16,16 +16,19 @@ export const TRIES = 3;
 const NUGET = { name: 'NuGet', urls: ['https://api.nuget.org/v3/index.json'] };
 const NPM = { name: 'npm', urls: ['https://registry.npmjs.org/'] };
 const DOTNET = { name: '.NET download', urls: ['https://builds.dotnet.microsoft.com/dotnet/release-metadata/releases-index.json', 'https://dotnetcli.blob.core.windows.net/dotnet/release-metadata/releases-index.json'] };
-const JAVA = { name: 'Java download', urls: ['https://aka.ms/download-jdk/microsoft-jdk-21-macos-aarch64.tar.gz'] };
+// actions/setup-java (distribution microsoft) reads its version list from this manifest (aka.ms/download-jdk/microsoft-openjdk-versions.json, a copy is bundled in the action) and then downloads the archive the list names from aka.ms too: either answering is enough.
+const JAVA = { name: 'Java download', urls: ['https://aka.ms/download-jdk/microsoft-openjdk-versions.json', 'https://aka.ms/download-jdk/microsoft-jdk-21-macos-aarch64.tar.gz'] };
 const MAESTRO = { name: 'Maestro', urls: ['https://get.maestro.mobile.dev', 'https://github.com/mobile-dev-inc/Maestro/releases'] };
 const HOMEBREW = { name: 'Homebrew', urls: ['https://formulae.brew.sh/api/formula/ffmpeg.json'] };
 const CLOUDFLARE = { name: 'Cloudflare (book store)', urls: ['https://dinoreader.sirous.uk/api/stories'] };
+// The book fetch (fetch-shelf-packages.mjs) runs `wrangler r2 object get --remote`, which talks to the Cloudflare API, not to the Worker. Unsigned, the API answers 4xx (up); no answer or a 5xx is an outage.
+const CLOUDFLARE_API = { name: 'Cloudflare API (book fetch)', urls: ['https://api.cloudflare.com/client/v4/user/tokens/verify'] };
 
 /** The services each Mac job uses (read from its steps): dinoreader-ios `build`, dinoreader-ios-sim `simulator`, store-screenshots `shots`. */
 export const SERVICES = {
     ios: [DOTNET, NUGET],
-    sim: [DOTNET, NUGET, JAVA, NPM, MAESTRO, CLOUDFLARE],
-    shots: [DOTNET, NUGET, JAVA, NPM, MAESTRO, HOMEBREW, CLOUDFLARE],
+    sim: [DOTNET, NUGET, JAVA, NPM, MAESTRO, CLOUDFLARE, CLOUDFLARE_API],
+    shots: [DOTNET, NUGET, JAVA, NPM, MAESTRO, HOMEBREW, CLOUDFLARE, CLOUDFLARE_API],
 };
 
 /** The HTTP status of a HEAD request, or null when nothing answered. */

@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, existsSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { mkdtempSync, readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseArgs, retry, retryLine, runOnce, serviceIsDown, OUTSIDE_CAUSE_LINE } from './retry.mjs';
 
 const noSleep = () => Promise.resolve();
@@ -140,3 +142,49 @@ for (const [name, text] of WORKFLOWS) {
         }
     });
 }
+
+test('a best-effort call (cause none) leaves a warning, not an error annotation, after its last try', async () => {
+    const logged = [];
+    await retry({ ...base, cause: 'none', label: 'shots upload' }, harness([{ code: 1 }, { code: 1 }, { code: 1 }], { log: (l) => logged.push(l) }).deps);
+    assert.ok(logged.includes('::warning::shots upload failed after 3 tries'), logged.join('\n'));
+    assert.equal(logged.some((l) => l.startsWith('::error::')), false);
+});
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+
+test('a cancelled job stops the child group too: SIGTERM to the helper reaches the command and its grandchild, and no try follows', { skip: process.platform === 'win32' }, async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'retry-signal-'));
+    const pids = join(dir, 'pids');
+    const child = join(dir, 'child.mjs');
+    writeFileSync(child, `import { spawn } from 'node:child_process';
+import { appendFileSync } from 'node:fs';
+const grand = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+appendFileSync(${JSON.stringify(pids)}, process.pid + ' ' + grand.pid + '\\n');
+setInterval(() => {}, 1000);
+`);
+    const helper = spawn(process.execPath, [join(HERE, 'retry.mjs'), '--tries', '3', '--wait', '1', '--cause', 'none', '--', process.execPath, child], { stdio: 'ignore' });
+    const exited = new Promise((resolve) => helper.on('close', (code, signal) => resolve({ code, signal })));
+    for (let i = 0; i < 100 && !existsSync(pids); i += 1) await new Promise((r) => setTimeout(r, 100));
+    assert.ok(existsSync(pids), 'the command did not start');
+    await new Promise((r) => setTimeout(r, 300));
+    helper.kill('SIGTERM');
+    const { code } = await exited;
+    assert.equal(code, 143);
+    const lines = readFileSync(pids, 'utf8').trim().split('\n');
+    assert.equal(lines.length, 1, 'a cancelled job must not start another try');
+    for (const pid of lines[0].split(' ').map(Number)) {
+        let alive = true;
+        for (let i = 0; i < 30 && alive; i += 1) {
+            try { process.kill(pid, 0); await new Promise((r) => setTimeout(r, 100)); } catch { alive = false; }
+        }
+        assert.equal(alive, false, `process ${pid} is still running`);
+    }
+});
+
+test('the Duo shot upload in dinoreader-ios-sim.yml fails its try, so it names the service and is not best-effort', () => {
+    const workflow = readFileSync(join(HERE, '..', 'workflows', 'dinoreader-ios-sim.yml'), 'utf8');
+    const line = workflow.split('\n').find((l) => l.includes('--label "shot upload"'));
+    assert.ok(line, 'the shot upload call is gone');
+    assert.match(line, /--cause service:https:\/\/api\.github\.com\//);
+    assert.doesNotMatch(line, /--cause none/);
+});

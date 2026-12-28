@@ -148,7 +148,7 @@ test('Duo store shots and Release stall runs are refused with the way to run the
 
 test('the real flows get the place their header or the table gives them', () => {
     const place = (name) => placeOf(flow(name), readFileSync(join(REPO, flow(name)), 'utf8'));
-    for (const name of ['ios-subscription-flip', 'ios-two-picture-sizes', 'ios-store-prices-retry', 'ios-store-payment-required', 'ios-reorder-big-shelf', 'ios-store-not-for-sale', 'ios-store-ownership-silent', 'ios-store-ownership-silent-earlier-plan', 'ios-store-payments-blocked', 'ios-store-purchase-finishing', 'ios-store-locked-shelf-buy']) assert.equal(place(name), PLACE.own, name);
+    for (const name of ['ios-subscription-flip', 'ios-two-picture-sizes', 'ios-store-prices-retry', 'ios-store-payment-required', 'ios-reorder-big-shelf', 'ios-store-not-for-sale', 'ios-store-ownership-silent', 'ios-store-ownership-silent-earlier-plan', 'ios-store-payments-blocked', 'ios-store-purchase-finishing', 'ios-store-locked-shelf-buy', 'ios-preview-language']) assert.equal(place(name), PLACE.own, name);
     for (const name of ['ios-onboarding-phone','ios-reading-speed-row', 'ios-store-server-errors', 'ios-onboarding-skip']) assert.equal(place(name), PLACE.first, name);
     for (const name of ['ios-layout-walk', 'ios-shelf-fit']) assert.equal(place(name), PLACE.last, name);
     for (const name of ['ios-back-cover', 'ios-backup-restore-recordings', 'ios-shelf-audio-on-start', 'ios-landscape-gate']) assert.equal(place(name), PLACE.any, name);
@@ -731,4 +731,167 @@ test('status shows waiting, running and answered entries and the flows per run',
 test('a wrong command line is refused before anything is read', async () => {
     const never = () => assert.fail('no command should run');
     for (const argv of [[], ['add'], ['run', 'x'], ['run', '--branch', 'x'], ['go'], ['add', flow('a'), flow('b')]]) await assert.rejects(main(argv, never), /usage:/);
+});
+
+// ---------------------------------------------------------------- Slice 750 part N1: leftovers of the review of Slice 728
+
+const sessionWith = (repo, hub, wrap) => {
+    const deps = session(repo, hub);
+    const { git } = deps;
+    deps.git = (args, cwd) => wrap(args, () => git(args, cwd));
+    return deps;
+};
+
+test('a worktree that cannot be removed does not keep the throwaway branch on origin, and is removed with the force twice', async () => {
+    const repo = makeRepo({ one: { 'one.txt': '1' } });
+    const removes = [];
+    let held = true;
+    const deps = sessionWith(repo, fakeGitHub(repo), (args, run) => {
+        if (args[0] === 'worktree' && args[1] === 'remove') {
+            removes.push(args);
+            if (held) throw Object.assign(new Error('x'), { stderr: 'error: failed to delete: Permission denied' });
+        }
+        return run();
+    });
+    addFlow(deps, flow('a'), { branch: 'one' });
+    assert.equal(await runQueue(deps), 0);
+    assert.deepEqual(remoteBranches(repo), ['main', 'one']);
+    assert.equal(queueOf(repo).leftovers.length, 1);
+    assert.equal(queueOf(repo).leftovers[0].branch, null);
+    assert.ok(removes.length > 0 && removes.every((args) => args.filter((arg) => arg === '--force').length === 2), 'a locked worktree needs --force twice');
+    held = false;
+    assert.equal(await runQueue(deps), 0);
+    assertNothingLeft(repo, ['one']);
+});
+
+test('a flow whose header says one store flow per iOS run runs alone', () => {
+    assert.equal(placeOf(flow('x'), '# iOS only. One store flow per iOS run, and one free book stays unsold.'), PLACE.own);
+});
+
+const gone404 = (hub, gone) => (args) => {
+    if (args[1] === 'view' && gone.has(Number(args[2]))) throw Object.assign(new Error('gh failed'), { stderr: `HTTP 404: Not Found (https://api.github.com/repos/o/r/actions/runs/${args[2]})` });
+    return hub.gh(args);
+};
+
+test('a dispatched batch whose run was deleted goes back to waiting and is run again', async () => {
+    const repo = makeRepo();
+    const hub = fakeGitHub(repo, () => RUNNING_THEN_DONE);
+    const dead = session(repo, hub, { pid: DEAD_PID });
+    addFlow(dead, flow('a'));
+    await runUntilKilled(dead);
+    const next = session(repo, hub, { alive: (pid) => pid !== DEAD_PID, gh: gone404(hub, new Set([100])) });
+    assert.equal(await runQueue(next), 3);
+    assert.equal(queueOf(repo).batch, null);
+    assert.equal(entriesOf(repo)[0].state, STATE.waiting);
+    assert.match(entriesOf(repo)[0].note, /run 100 no longer exists/);
+    assert.equal(await runQueue(next), 0);
+    assert.equal(hub.dispatches.length, 2);
+});
+
+test('on main a dispatch with no printed run address is found by its start time, not by waiting for every main run', async () => {
+    const repo = makeRepo();
+    const hub = fakeGitHub(repo, () => ({ noUrl: true }));
+    const deps = session(repo, hub);
+    addFlow(deps, flow('a'));
+    assert.equal(await runQueue(deps), 0);
+    assert.equal(hub.dispatches.length, 1);
+    assert.equal(entriesOf(repo)[0].answer.runId, 100);
+});
+
+test('a finished run whose log never comes is given up after three runs: the entries wait again and the queue goes on', async () => {
+    const repo = makeRepo();
+    const hub = fakeGitHub(repo, () => ({ log: null }));
+    const deps = session(repo, hub);
+    addFlow(deps, flow('a'));
+    for (let round = 0; round < 2; round += 1) {
+        await assert.rejects(runQueue(deps), /its log could not be read/);
+        assert.equal(entriesOf(repo)[0].state, STATE.running);
+    }
+    assert.equal(await runQueue(deps), 3);
+    assert.equal(queueOf(repo).batch, null);
+    assert.equal(entriesOf(repo)[0].state, STATE.waiting);
+    assert.match(entriesOf(repo)[0].note, /could not be read in 3 runs/);
+    assert.equal(hub.dispatches.length, 1);
+});
+
+test('a broken branch with more entries than one batch holds is merged once in a run, and all its entries wait', async () => {
+    const files = { 'code.txt': 'branch' };
+    for (let i = 0; i < MAX_FLOWS + 1; i += 1) files[flow(`n${i}`)] = 'x';
+    const repo = makeRepo({ broken: files });
+    commit(repo.primary, { 'code.txt': 'main moved' }, 'main moves');
+    rawGit(['push', 'origin', 'main'], repo.primary);
+    const merges = [];
+    const deps = sessionWith(repo, fakeGitHub(repo), (args, run) => {
+        if (args[0] === 'merge' && args[1] === '--no-ff') merges.push(args);
+        return run();
+    });
+    for (let i = 0; i < MAX_FLOWS + 1; i += 1) addFlow(deps, flow(`n${i}`), { branch: 'broken' });
+    assert.equal(await runQueue(deps), 3);
+    assert.equal(merges.length, 1);
+    assert.ok(entriesOf(repo).every((one) => one.state === STATE.waiting && /conflicts/.test(one.note)));
+    assertNothingLeft(repo, ['broken']);
+});
+
+test('run <id> returns when that entry has its answer, not when the whole queue is done', async () => {
+    const repo = makeRepo();
+    commit(repo.primary, { [flow('own')]: '# it needs its own run (a flow list of one).' }, 'own');
+    rawGit(['push', 'origin', 'main'], repo.primary);
+    const hub = fakeGitHub(repo);
+    const deps = session(repo, hub);
+    addFlow(deps, flow('a'));
+    addFlow(deps, flow('own'));
+    const [first] = entriesOf(repo);
+    assert.equal(await runQueue(deps, [first.id]), 0);
+    assert.equal(hub.dispatches.length, 1);
+    assert.deepEqual(entriesOf(repo).map((one) => one.state), [STATE.answered, STATE.waiting]);
+});
+
+test('a build that failed with the Outside cause step run blames no branch: the entries stay waiting', async () => {
+    const repo = makeRepo({ one: { 'one.txt': '1' } });
+    const views = [{ conclusion: 'failure', jobs: [{ conclusion: 'failure', steps: [step('Build the simulator app'), step('Outside cause', 'success')] }] }];
+    const deps = session(repo, fakeGitHub(repo, () => ({ log: '', views })));
+    addFlow(deps, flow('a'), { branch: 'one' });
+    assert.equal(await runQueue(deps), 3);
+    assert.equal(entriesOf(repo)[0].state, STATE.waiting);
+    assert.match(entriesOf(repo)[0].note, /Build the simulator app.* outside our code/);
+});
+
+test('a flow deleted from main is answered GONE also when its batch merges a branch', async () => {
+    const repo = makeRepo({ one: { 'one.txt': '1' } });
+    const hub = fakeGitHub(repo);
+    const deps = session(repo, hub);
+    addFlow(deps, flow('a'));
+    addFlow(deps, flow('b'), { branch: 'one' });
+    rawGit(['rm', '-q', flow('a')], repo.primary);
+    rawGit(['commit', '-q', '-m', 'drop a'], repo.primary);
+    rawGit(['push', 'origin', 'main'], repo.primary);
+    assert.equal(await runQueue(deps), 1);
+    assert.equal(entriesOf(repo)[0].answer?.result, 'GONE');
+    assert.deepEqual(hub.dispatches.map(({ flows }) => flows), [[flow('b')]]);
+});
+
+test('a jobless view that already says attempt 4 is waited on until the attempt shows its jobs', async () => {
+    const repo = makeRepo();
+    const hub = fakeGitHub(repo, () => ({ views: [{ ...JOBLESS, attempt: 4 }, { ...IN_PROGRESS, attempt: 4 }, { attempt: 4 }] }));
+    const deps = session(repo, hub);
+    addFlow(deps, flow('a'));
+    assert.equal(await runQueue(deps), 0);
+    assert.equal(entriesOf(repo)[0].answer.problem, null);
+});
+
+test('a later attempt that finished while the log was read is judged, not read as giving no answer', async () => {
+    const repo = makeRepo();
+    const noMac3 = { ...NO_MAC, attempt: 3 };
+    const hub = fakeGitHub(repo, () => ({ log: null, views: [...Array.from({ length: 11 }, () => noMac3), { attempt: 4 }] }));
+    let logCalls = 0;
+    const deps = session(repo, hub, {
+        gh: (args) => {
+            if (args.includes('--log') && (logCalls += 1) > 3) hub.runs.get(100).log = passLine(flow('a'));
+            return hub.gh(args);
+        },
+    });
+    addFlow(deps, flow('a'));
+    assert.equal(await runQueue(deps), 0);
+    assert.equal(entriesOf(repo)[0].answer.result, 'PASS');
+    assert.equal(hub.dispatches.length, 1);
 });

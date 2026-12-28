@@ -28,7 +28,9 @@ function checkDay(day) {
 
 /** The first and last day to print: the ones asked for, else the 14 full days up to yesterday. */
 export function readRange({ from, to }, now) {
-    const last = checkDay(to ?? addDays(toDay(now), -1));
+    const yesterday = addDays(toDay(now), -1);
+    const last = checkDay(to ?? yesterday);
+    if (last > yesterday) throw new Error(`--to ${last} is not a finished day (UTC): the bill of an unfinished day is partial, so a week would print as complete; the latest is ${yesterday}`);
     const first = checkDay(from ?? addDays(last, 1 - DEFAULT_DAYS));
     if (first > last) throw new Error(`--from ${first} is after --to ${last}`);
     return { from: first, to: last };
