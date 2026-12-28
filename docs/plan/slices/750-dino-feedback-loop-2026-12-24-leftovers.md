@@ -588,28 +588,48 @@ Built (cloud batch s750n-b1, 2026-12-27; tests: `queue.test.mjs` 57 pass, the ne
 **Touches, part P:** `src/Dino/DinoReader.App/StoreClient.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.Route.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingListenPage.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingVoicePage.cs` (under 20 lines), `src/Dino/DinoReader.App/SentenceBoxes.cs` (under 20 lines), `src/Dino/DinoReader.App/FirstRunPage.xaml.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/OnboardingSampleTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/OnboardingShapeTests.cs` (under 20 lines), `tools/desktop-vm/checks/dino-onboarding.ps1` (under 20 lines), `tools/desktop-vm/checks/dino-keyboard.ps1` (under 20 lines), `tools/desktop-vm/checks/dino-onboarding-keys.ps1` (under 20 lines), `tools/desktop-vm/checks/dino-store.ps1` (under 20 lines), `tools/phone/check-flow-ids.mjs` (under 20 lines), `.maestro/dino/ios-onboarding-phone.yaml` (under 20 lines)
 **Waits for:** none
 
-- [ ] **P1.** Slice 701 parts A and C (picker removal leftovers, notify page):
+- [x] **P1.** Slice 701 parts A and C (picker removal leftovers, notify page):
   - src/Dino/DinoReader.App/StoreClient.cs:871 code left dead by the picker removal (`RemoveFromShelfAsync`, `allowQuick`, `BookAccess.FirstRunOffer`); small (reviews/701a-high.md #4)
+    - Closed: removed the dead `BookAccess.FirstRunOffer` and its two tests; `allowQuick` is already gone from `StoreClient` (`StoreClient.cs:849` passes `MayGoQuick`); `RemoveFromShelfAsync` is still used by `DinoTestCommands.FullShelf.cs:61`, so it stays with a corrected comment.
   - src/Dino/DinoReader.App/OnboardingSteps.Route.cs:244 comments and docs still describe the old setup (also `Testing/CLAUDE.md`, `DinoTestCommands.FirstBooks.cs`, `StoreClient.cs`); wording only (reviews/701a-high.md #5)
+    - Closed: `OnboardingSteps.Route.cs` (230 lines now) already describes the Slice 701 setup (`:54`, `:139`); the old picker wording was in `StoreClient.cs`, `DinoTestCommands.FirstBooks.cs` and `Testing/CLAUDE.md`, now reworded.
   - tools/desktop-vm/checks/dino-onboarding.ps1:33 `Press-Present` presses a button with empty bounds, so the check no longer proves "All books" and "Get" can be reached (reviews/701a-check2.md #1)
+    - Closed: `Press-Present` scrolls the element into view and fails when it still has no bounds (not run, needs the VM).
   - tools/desktop-vm/checks/dino-keyboard.ps1:345 the Ctrl+L failure text and the comment at line 327 still name the `LockChip` (reviews/701a-check2.md #2)
+    - Closed: the Ctrl+L comment and failure text name the corner's lock row, not the `LockChip` (not run).
   - .maestro/dino/ios-onboarding-phone.yaml:5 the LIMIT comment still speaks of the removed "always on" chip text (reviews/701a-check2.md #3)
+    - Closed: the removed 'always on' sentence is out of the LIMIT comment.
   - tools/desktop-vm/checks/dino-onboarding-keys.ps1:1 the header says the check "returns at once" after a done first run, but it throws; older than this change (reviews/701a-check2.md #4)
+    - Closed: the header says it throws ("first run already done, key walk not run"), as `dino-onboarding-keys.ps1:207` does.
   - tools/desktop-vm/checks/dino-keyboard.ps1:267 will likely fail on the Store tab because `main`'s Windows Store hides the lock chip (not caused by this part; `Test-UnlockedCornerShown` can replace the check; found on the way, not run)
+    - Closed: the Ctrl+digit check uses `Test-UnlockedCornerShown` (not run, needs the VM).
   - tools/phone/check-flow-ids.mjs reports `FilterSheetKidsFavourite` as missing (`store-home.yaml`:104, `store-tablet.yaml`:148) because it cannot follow the id chosen by a condition at `src/Dino/DinoReader.App/Store/StorePage.Filter.cs`:226; the same on `main`
+    - Closed: `isBuiltFromName` follows `(cond ? "A" : "B") + name`; the script now reports 0 missing and `check-flow-ids.test.mjs` has a test that fails without it.
   - tools/desktop-vm/checks/dino-store.ps1:166 would tap the lock and lock an already unlocked Store, same cause (`Test-UnlockedCornerShown` can replace the check; found on the way, not run)
+    - Closed: `Open-StoreTab` asks `Test-UnlockedCornerShown` before and after the gate (not run, needs the VM).
   - src/Dino/DinoReader.App/OnboardingNotifyPage.cs:203 the blocked state can leave an empty tinted panel with very large text or a short window (reviews/701c-high.md #3)
+    - Closed: `FitPanel` hides the panel when the bell has no room on a page that is not paired (source check in `OnboardingShapeTests`; MAUI code, not built here).
 - [ ] **P2.** Slice 701 parts B and E (listen and voice pages):
   - src/Dino/DinoReader.App/OnboardingListenPage.cs:620 Enter as Continue is not counted on Windows (reviews/701b-high.md #5)
+    - Closed: Enter as Continue calls `UiUsage.Tap(UiControls.Continue)`, the existing Continue event (source check).
   - src/Dino/DinoReader.App/OnboardingListenPage.cs:530 `ReadIn` lacks the `_left` check that Continue and Space have, so a flag tapped just after Continue restarts the audio (reviews/701b-high.md #6)
+    - Closed: `ReadIn` returns when `_left` (source check).
   - tests/Dino/DinoReader.Tests/OnboardingSampleTests.cs:55 `page.jpg` is only checked to exist, not to be the published picture (reviews/701b-high.md #7)
+    - Closed: a new test compares the published page picture's shape and size with `page.jpg`; it skips here because `content/dino` is not pulled, so it has not run.
   - src/Dino/DinoReader.App/SentenceBoxes.cs:18 the Android `Read` and `ShowLine` exceed the 30-line method rule (reviews/701b-check.md #2)
+    - Closed: the Android `Read` is split with `BoxOfLine`; `ShowLine` is not in this file now; a test counts method lines (Android, not built here).
   - src/Dino/DinoReader.App/OnboardingListenPage.cs:444 the panel is not refitted on a text size change in place; not reproduced (reviews/701b-device-check.md #1)
+    - Open, not reproduced: `Place` already dispatches `FitPanel` on every size pass (`:440`) and `_picture.SizeChanged` does too (`:390`), but nothing hooks a text size change that leaves the shape alone. Resume: reproduce on a device by changing the system font size while the step is open.
   - src/Dino/DinoReader.App/OnboardingListenPage.cs:436 pixel rounding could make the panel's text scroll by a pixel or a line; inferred, not reproduced (reviews/701b-device-check.md #2)
+    - Closed (cause clear, not reproduced): the measured words height is rounded up with `Math.Ceiling` in `FitPanel`, so a fraction of a pixel cannot make the text scroll.
   - src/Dino/DinoReader.App/OnboardingVoicePage.cs:279 Windows: a held Enter that left the listen step can press Record on the voice page; not reproduced (reviews/701b-device-check2.md #1)
+    - Open, not reproduced: `OnKey` (`:292`) takes any `PickContinue` once the page is the active one and the page has no key-repeat guard. A time guard after `OnAppearing` could break `dino-onboarding-keys`, which presses Enter soon after the page shows; resume: reproduce with a held Enter on the VM first.
   - src/Dino/DinoReader.App/OnboardingVoicePage.cs:89 on layouts that are not paired, Skip is drawn over the record button's row with no width cap, so a long word in a large system font could reach over the button (reviews/701e-high.md #3)
+    - Closed: `CapSkip` caps Skip's width to the room beside the record button when the page is not paired (source check; MAUI code, not built here).
   - tests/Dino/DinoReader.Tests/OnboardingShapeTests.cs:76 no row of this test uses a real Windows window size any more (reviews/701e-high.md #4)
+    - Closed: two rows with real Windows window sizes (1280x720 and 1024x700, Paired, passing).
   - src/Dino/DinoReader.App/FirstRunPage.xaml.cs:197 in a sideways phone window the first language page is not laid out for about 2 s after start on a Debug emulator. Likely cause, read from code and frames: the page's shell is measured before the first `LayOut`/`Place`. Part E did not change the file (seen on the emulator, not from a review file).
+    - Open, likely cause not proven: `OnAppearing` now also calls `LayOut(Width, Height)` so a size that arrived before the page was shown lays out at once; not checked on the emulator. Resume: Debug emulator held sideways, read the first frames.
 
 **Q. The first-use tour (Slice 701 parts D, E, F)**
 **Touches, part Q:** `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/TourSession.cs` (over 20 lines), `src/Dino/DinoReader.App/Tour/TourOverlay.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/TourOverlay.Wide.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/GalleryPage.TourWide.cs` (under 20 lines), `src/Dino/DinoReader.Core/TourSteps.cs` (under 20 lines), `src/Dino/DinoReader.Core/TourGeometry.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs` (under 20 lines), `src/Dino/DinoReader.App/CLAUDE.md` (under 20 lines), `tools/desktop-vm/checks/dino-old-user-tour.ps1` (under 20 lines), `docs/plan/slices/701-dino-onboarding-redesign.md` (under 20 lines)
