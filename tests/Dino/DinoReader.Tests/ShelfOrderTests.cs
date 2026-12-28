@@ -291,4 +291,65 @@ public class ShelfOrderLayoutRulesTests
     [InlineData(0, -20, true)]
     public void HoldSurvivesDriftUpToTheSlop(double dx, double dy, bool cancels) =>
         Assert.Equal(cancels, ShelfOrderLayoutRules.MovedPastHoldSlop(dx, dy));
+    // Slice 750 part Q: a fold gap replaces GapX between the two middle columns. Four columns of 100 wide, gap 14, fold gap 82, left 10, rows 150 + 8.
+    private static ShelfOrderGrid FoldGrid(double foldGap) => new(4, 100, 150, 14, 8, 10, 0, foldGap);
+
+    [Theory]
+    [InlineData(0, 10)]
+    [InlineData(1, 124)]
+    [InlineData(2, 306)] // 10 + 2 x 114 + (82 - 14): the fold gap sits between columns 1 and 2
+    [InlineData(3, 420)]
+    [InlineData(4, 10)] // second row, first column
+    [InlineData(6, 306)]
+    public void AFoldGapReplacesTheMiddleGapInOrigin(int index, double x)
+    {
+        (double ox, double oy) = FoldGrid(82).Origin(index);
+
+        Assert.Equal(x, ox, 6);
+        Assert.Equal(index / 4 * 158, oy, 6);
+    }
+
+    [Fact]
+    public void WithoutAFoldGapEveryResultIsTheEvenGrid()
+    {
+        ShelfOrderGrid none = FoldGrid(0);
+        ShelfOrderGrid even = new(4, 100, 150, 14, 8, 10, 0);
+
+        Assert.Equal(even, none);
+        for (int i = 0; i < 8; i++)
+        {
+            Assert.Equal(10 + ((i % 4) * 114), none.Origin(i).X, 6);
+        }
+
+        Assert.Equal(2, none.SlotAt(250, 5, 8));
+        Assert.Equal(4, none.SlotAt(5, 160, 8));
+    }
+
+    [Theory]
+    [InlineData(20, 0, 8, 0)]
+    [InlineData(130, 0, 8, 1)] // left of the fold
+    [InlineData(300, 0, 8, 2)] // right of the fold
+    [InlineData(500, 0, 8, 3)]
+    [InlineData(112, 0, 8, 0)] // in the ordinary gap: the column to its left, as without a fold gap
+    [InlineData(230, 0, 8, 1)] // inside the fold gap, nearer the left side
+    [InlineData(270, 0, 8, 2)] // inside the fold gap, nearer the right side
+    [InlineData(300, 160, 8, 6)] // second row
+    [InlineData(500, 160, 8, 7)] // last book
+    [InlineData(500, 160, 7, 6)] // clamped to the last of 7 books
+    public void SlotAtKnowsTheFoldGap(double x, double y, int count, int expected) =>
+        Assert.Equal(expected, FoldGrid(82).SlotAt(x, y, count));
+
+    [Fact]
+    public void FitWithAFoldGapKeepsWholeDpTilesAndSplitsTheSpare()
+    {
+        // 867 wide, 24 at each side, pair gap 14, fold 82: (867 - 48 - 3 x 14 - 68) / 4 = 177.25, floored to 177, spare 1 gives 0 to the left.
+        ShelfOrderGrid grid = ShelfOrderGrid.Fit(867, 4, 24, 24, 0, 14, 8, 20, 6, 82);
+
+        Assert.Equal(177, grid.TileWidth);
+        Assert.Equal(24, grid.Left);
+        Assert.Equal(82, grid.FoldGap);
+        Assert.Equal(24 + 177 + 14 + 177 + 82, grid.Origin(2).X, 6);
+        Assert.Equal(ShelfOrderGrid.Fit(867, 4, 24, 24, 0, 14, 8, 20, 6), ShelfOrderGrid.Fit(867, 4, 24, 24, 0, 14, 8, 20, 6, 0));
+        Assert.Equal(0, ShelfOrderGrid.Fit(867, 3, 24, 24, 0, 14, 8, 20, 6, 82).FoldGap); // an odd column count has no middle
+    }
 }
