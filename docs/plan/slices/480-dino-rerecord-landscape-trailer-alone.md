@@ -162,6 +162,12 @@ C3a check pass over the fixes: medium `D:/ReadTheStupidText-worktrees/reviews/s4
 - review read: D:/ReadTheStupidText-worktrees/reviews/s480c3a-high.md findings 4/4 "Nothing compares the first read with the live published submission."
 - review read: D:/ReadTheStupidText-worktrees/reviews/s480c3a-medium.md findings 1/1 "The per-field lines are still printed and the commit is still refused."
 
+C3 echo change review: high `D:/ReadTheStupidText-worktrees/reviews/s480c-echoes-high.md`: 0 important; 1 small, listed and not fixed:
+
+- Skipped #1 (`reviews/s480c-echoes-high.md`): "The old-name title is accepted for every language" - small, listed and not fixed.
+
+- review read: D:/ReadTheStupidText-worktrees/reviews/s480c-echoes-high.md findings 1/1 "In the second dry run only zh-hans differed"
+
 ## Verification
 
 - Item 1's self-test: a build or flow run started while the recording lock is held waits; a recording started while a build runs waits.
