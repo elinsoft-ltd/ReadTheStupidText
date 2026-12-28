@@ -613,6 +613,7 @@ Built (cloud batch s750n-b1, 2026-12-27; tests: `queue.test.mjs` 57 pass, the ne
 
 **Q. The first-use tour (Slice 701 parts D, E, F)**
 **Touches, part Q:** `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/TourSession.cs` (over 20 lines), `src/Dino/DinoReader.App/Tour/TourOverlay.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/TourOverlay.Wide.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/GalleryPage.TourWide.cs` (under 20 lines), `src/Dino/DinoReader.Core/TourSteps.cs` (under 20 lines), `src/Dino/DinoReader.Core/TourGeometry.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs` (under 20 lines), `src/Dino/DinoReader.App/CLAUDE.md` (under 20 lines), `tools/desktop-vm/checks/dino-old-user-tour.ps1` (under 20 lines), `docs/plan/slices/701-dino-onboarding-redesign.md` (under 20 lines), `src/Dino/DinoReader.Core/TourLockHold.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/TourSessionTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/TourUsageAndRemovalTests.cs` (under 20 lines)
+**Analytics, part Q:** none: fixes to an existing tour; the `tour_step` and `free_book` counts only move to when the layer shows, no new event.
 **Waits for:** none
 
 - [ ] **Q1.** Slice 701 parts D, E and F:
@@ -645,7 +646,8 @@ Built (cloud batch s750n-b1, 2026-12-27; tests: `queue.test.mjs` 57 pass, the ne
   - src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs:31 `RunUnlockStepsAsync` is about 32 lines and does more than one thing (reviews/701f-high.md #3)
     - Built: the tour start is its own method; `RunUnlockStepsAsync` is under 30 lines.
   - docs/plan/slices/701-dino-onboarding-redesign.md:417 the order of question, tour and lock close is unit-tested only by source-text checks; the Android and iPhone flows have run since the review, the Windows check has not (reviews/701f-high.md #4)
-    - Left open: the order is still checked by source text; the Android and iPhone flows ran, the Windows check (`dino-old-user-tour`) needs the VM on the PC. Resume: run `-Check dino-old-user-tour` there.
+    - Left open: the order is still checked only by source text in the unit tests; no unit test runs the order itself. The Android, iPhone and Windows flows have now run.
+    - Verified 2026-12-28 12:46Z on the Windows VM: `dino-old-user-tour` PASS (tour reset, gate passed, T1 title found at the first unlock), with `dino-launch`, `dino-onboarding` and `dino-onboarding-keys` PASS (log D:\ReadTheStupidText-worktrees\reviews\vm-750q\run.log).
   - src/Dino/DinoReader.App/Tour/TourOverlay.Wide.cs:109 `LogPlaced` builds its log line on every layout pass, also in release builds where nothing records it (reviews/701e-high.md #5)
     - Built: `LogPlaced` and its `_placedLine` are `#if DEBUG`, as the other test-hook markers.
     - Batch 3: its test in `TourSessionTests.cs` builds the searched marker from two parts, so the Windows-only guard no longer counts that file.
@@ -655,7 +657,12 @@ Built (cloud batch s750n-b1, 2026-12-27; tests: `queue.test.mjs` 57 pass, the ne
     - Built: a tile whose book is not found gets its padding back to none.
   - tools/desktop-vm/checks/dino-old-user-tour.ps1:4 its comment says `dino-onboarding-keys` leaves the tour done; it now leaves it at T1 (reviews/701e-merge.md #2)
     - Built: the comment now says `dino-onboarding-keys` leaves the tour at T1. Not run (VM).
-    - Batch 3: the check now waits for the T1 title (`Wait-TourTitle`), not the card's `TourCard` id, which Windows does not expose. Not run (VM); the PC reruns it.
+    - Batch 3: the check now waits for the T1 title (`Wait-TourTitle`), not the card's `TourCard` id, which Windows does not expose. Ran on the VM 2026-12-28: PASS.
+
+### Not yet verified, part Q
+- [ ] [session] Windows VM: Ctrl+Tab and Ctrl+1 to 4 pressed at the wrong tour step are ignored (`TabKeyAllowed`; unit-tested in Core only, no check presses them at the wrong step).
+- [ ] [session] Windows VM: a lock press at T5 with no layer up, and with a busy action running, leaves the tour at T5 and the shelf still locks (`LockEndsTour`; unit-tested in Core only, no flow does it).
+- [ ] [phone] The chip's "0:30" at a large system text size is not clipped (`FontAutoScalingEnabled = false`; no large-text check has run).
 
 **R. The shop's story language (Slice 698 parts A, B) and Store page stalls (Slice 672)**
 **Touches, part R:** `src/Dino/DinoReader.App/StorePage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Shape.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.ShopLanguage.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfHeader.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.Core/ShopStoryLanguage.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/ShopStoryLanguageTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/DeferredChildrenTests.cs` (under 20 lines), `tools/emulator/screenshot-frames.json` (under 20 lines), `.maestro/dino/dino-store-story-language.yaml` (under 20 lines), `.maestro/dino/ios-store-story-language.yaml` (under 20 lines)
@@ -805,6 +812,12 @@ Built (cloud batch s750n-b1, 2026-12-27; tests: `queue.test.mjs` 57 pass, the ne
 - `D:/ReadTheStupidText-worktrees/reviews/s750m-medium.md` (part M: check of the fixes, in the cloud, at fb816d37b, 0 important, 2 small)
 - Part M tests: `test-map.mjs run` exit 0 at fb816d37b (record `D:/ReadTheStupidText-worktrees/reviews/s750m-tests.json`), 8 groups on GitHub and `scripts-node-owner` on the PC
 - `D:/ReadTheStupidText-worktrees/reviews/s750n-high.md` (part N: high, in the cloud, at 8bda6dc3b, 0 important, 5 small)
+- `D:/ReadTheStupidText-worktrees/reviews/s750q-high.md` (part Q: high, 1 important: an unbalanced `#if DEBUG` in `TourOverlay.Wide.cs`, fixed in 7db0391d2; 1 small, not fixed: `ShelfIsFreeAsync` is an unbounded `while (true)` loop)
+- `D:/ReadTheStupidText-worktrees/reviews/s750q-medium.md` (part Q: medium on the fixes, at 7db0391d2, 0 important)
+- `D:/ReadTheStupidText-worktrees/reviews/s750q-medium-2.md` (part Q: medium on the batch-3 fixes, at 2b3f103e0, 0 important)
+- Part Q tests: `test-map.mjs run` all green at 2d199f8 (record `D:/ReadTheStupidText-worktrees/reviews/s750q-tests.json`)
+- Part Q, batch 2 device failures and their fixes: `dino-old-user-tour` waited for a `TourCard` id Windows does not expose (it now waits for the T1 title); `WindowsOnlyTestsGuardTests` counted `TourSessionTests.cs` (its marker is now built from two parts)
+- Part Q, Windows VM run 2026-12-28 12:46Z: `dino-old-user-tour`, `dino-launch`, `dino-onboarding` and `dino-onboarding-keys` PASS (log `D:/ReadTheStupidText-worktrees/reviews/vm-750q/run.log`)
 
 *From review:*
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750-medium.md findings 5/5 "falls back to the shared raw with no warning"
@@ -898,7 +911,16 @@ Built (cloud batch s750n-b1, 2026-12-27; tests: `queue.test.mjs` 57 pass, the ne
 - Skipped #4 (`reviews/s750n-high.md`): "looks at the whole run" - small, listed and not fixed; `queue.mjs`: `hasOutsideFailure`.
 - Skipped #5 (`reviews/s750n-high.md`): "A transient 404 during a GitHub incident" - small, listed and not fixed; `queue.mjs`: `readGh`.
 
+*From review, part Q:*
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750q-high.md findings 2/2 "unbalanced `#if DEBUG`: the file has three `#if DEBUG` and two `#endif`"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750q-medium.md findings 0/0 "TourOverlay.Wide.cs now has 2 `#if DEBUG` and 2 `#endif`, no `#else`"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750q-medium-2.md findings 0/0 "removes the literal `#if DEBUG` marker that WindowsOnlyTestsGuardTests.cs:11 scans for"
+- #1 (`reviews/s750q-high.md`): the important finding, the unbalanced `#if DEBUG`, is fixed in 7db0391d2 (the duplicate removed, a test that every `#if` closes), confirmed by `reviews/s750q-medium.md`.
+- Skipped #2 (`reviews/s750q-high.md`): "unbounded `while (true)` that ends only when the shelf locks" - small, listed and not fixed; `GalleryPage.NotifyAsk.cs:70`: the unlock chip's 30 s clock locks the shelf, so the wait ends within about 30 s to 2 min and nothing shipped keeps it longer (the review's own words: not a defect today).
+
 #### Small review findings (not fixed)
+
+- (part Q) src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs:70 `ShelfIsFreeAsync` is an unbounded `while (true)` that ends only when the shelf locks, and `_notifyAskOpen` stays true for the whole wait; a test or a cancellation token would make it safer (reviews/s750q-high.md #2)
 
 - (part N) tools/dino/ios-queue/queue.mjs:696 `locateRun` on `main` can fall back to a run made before the dispatch and adopt a hand-made run as the batch's run (reviews/s750n-high.md #1)
 - (part N) tools/dino/ios-queue/queue.mjs:649 `logFailures` is counted while a rerun attempt is starting, so a log that is not lost can give the batch up and cost another Mac run (reviews/s750n-high.md #2)
