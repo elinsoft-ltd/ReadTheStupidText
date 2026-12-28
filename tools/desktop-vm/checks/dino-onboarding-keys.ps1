@@ -1,4 +1,4 @@
-# order: first in the Dino list (Invoke-DesktopTest.ps1 $Apps), so it has no `# after:` header; dino-onboarding declares `# after: dino-onboarding-keys`. On a guest whose first run is already done it returns at once ("first run already done").
+# order: first in the Dino list (Invoke-DesktopTest.ps1 $Apps), so it has no `# after:` header; dino-onboarding declares `# after: dino-onboarding-keys`. On a guest whose first run is already done it throws at once ("first run already done, key walk not run").
 # The Windows keys of the first run (Slice 701 parts A and B). It runs FIRST in the Dino list (before dino-launch) because it needs the fresh app.
 # Steps: language page: a press on English saves it and moves on (no Continue) -> the story languages: Space ticks the focused row, Esc does nothing (setup never goes back), Enter is Continue -> the listen step, from the page inside the
 # app: Space presses the focused flag, Enter is Continue -> the voice step: Enter is Record; a refused microphone, Stop or Skip ends it -> the shelf is empty, so setup ends in the Store, unlocked (the rail's lock row reads unlocked).

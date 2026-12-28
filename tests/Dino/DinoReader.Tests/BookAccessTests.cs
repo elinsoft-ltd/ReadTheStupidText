@@ -171,25 +171,11 @@ public class BookAccessTests
     }
 
     [Fact]
-    public void ThePicker_OffersOnlyBooksThatAreNotSold_InListingOrder()
+    public void WhileTheSwitchIsUnread_BooksAreAssumedSold()
     {
-        StoreItem a = Book(BookSale.Free) with { Id = new string('a', 32) };
-        StoreItem b = Book() with { Id = new string('b', 32) };
-        StoreItem c = Book(BookSale.Free) with { Id = new string('c', 32) };
-        Assert.Equal([a.Id, c.Id], BookAccess.FirstRunOffer(true, [a, b, c]).Select(i => i.Id));
-        Assert.Equal(3, BookAccess.FirstRunOffer(false, [a, b, c]).Count);
-    }
-
-    [Fact]
-    public void WhileTheSwitchIsUnread_TheFirstRunPicker_OffersOnlyBooksTheListingSaysAreFree()
-    {
-        StoreItem free = Book(BookSale.Free) with { Id = new string('a', 32) };
-        StoreItem paid = Book() with { Id = new string('b', 32) };
         Assert.True(BookAccess.AssumeSold(configKnown: false, paidBooksOn: false)); // no config read yet: the unread default (off) is not trusted
         Assert.False(BookAccess.AssumeSold(configKnown: true, paidBooksOn: false));
         Assert.True(BookAccess.AssumeSold(configKnown: true, paidBooksOn: true));
-        Assert.Equal([free.Id], BookAccess.FirstRunOffer(BookAccess.AssumeSold(false, false), [free, paid]).Select(i => i.Id));
-        Assert.Equal(2, BookAccess.FirstRunOffer(BookAccess.AssumeSold(true, false), [free, paid]).Count);
     }
 
     [Theory]

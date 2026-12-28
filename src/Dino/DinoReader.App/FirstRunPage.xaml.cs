@@ -173,6 +173,7 @@ public partial class FirstRunPage : ContentPage
 		base.OnAppearing();
 		FoldState.Changed -= OnFoldChanged; // -= first: a second OnAppearing never leaves a duplicate
 		FoldState.Changed += OnFoldChanged;
+		LayOut(Width, Height); // Slice 750 P2: a size that arrived before the page was on screen lays the shell out now, not at the next size change (a repeat at the same size does nothing)
 	}
 
 	protected override void OnDisappearing()

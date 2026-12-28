@@ -288,7 +288,7 @@ function Test-CornerKeys {
         Wait-VisibleAnyId @($tab[2]) 10 "FAIL $($tab[0]) did not show its content ($($tab[2]))" | Out-Null
         if ($tab[0] -eq 'CornerStore') { Save-StoreTabPictures }
         Wait-VisibleId 'GalleryLock' 5 "FAIL the lock left the rail on $($tab[0])" | Out-Null
-        if (-not (Find-UiaVisibleById (Get-DinoWindow) 'LockChip')) { throw "FAIL the shelf locked while Ctrl+digit picked $($tab[0]) (a key is a grown-up tap)" }
+        if (-not (Test-UnlockedCornerShown (Get-DinoWindow))) { throw "FAIL the shelf locked while Ctrl+digit picked $($tab[0]) (a key is a grown-up tap)" }
     }
     Focus-DinoWindow
     Press-Key $VkEscape
@@ -348,7 +348,7 @@ function Test-EscOnShelf {
 }
 
 function Test-CtrlL {
-    # Slice 418 (mock WL1, WL2): Ctrl+L is the lock. On the locked shelf it opens the gate (GateCard); Esc closes it onto the locked shelf; after the gate is passed it locks at once (the LockChip goes).
+    # Slice 418 (mock WL1, WL2): Ctrl+L is the lock. On the locked shelf it opens the gate (GateCard); Esc closes it onto the locked shelf; after the gate is passed it locks at once (the corner's lock row reads locked again).
     param($Package)
     $lockTrace = 'Dino keyboard: Ctrl\+L used'
     Enter-KidsShelf
@@ -366,7 +366,7 @@ function Test-CtrlL {
     $before = Count-Trace $Package $lockTrace
     Press-Ctrl 0x4C
     Wait-Until { (Count-Trace $Package $lockTrace) -gt $before } 10 'FAIL Ctrl+L on the unlocked shelf wrote no "Ctrl+L used" trace line (the unlock may have expired first)' | Out-Null
-    Wait-Until { Test-LockedShelfShown (Get-DinoWindow) } 10 'FAIL Ctrl+L on the unlocked shelf did not lock it (the LockChip is still showing)' | Out-Null
+    Wait-Until { Test-LockedShelfShown (Get-DinoWindow) } 10 'FAIL Ctrl+L on the unlocked shelf did not lock it (the corner still reads unlocked)' | Out-Null
     Wait-VisibleId 'GalleryLock' 5 'FAIL the locked shelf is not showing for the reading keys' | Out-Null   # Test-ReadingKeys taps a tile on this locked shelf, the state kids read in
 }
 

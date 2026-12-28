@@ -128,6 +128,50 @@ public class NewBooksPushTests
         Assert.DoesNotMatch(OldKeyWrite, "if (NewBooksPushController.Prefs.OldPlayAsked == true)");
     }
 
+    // Slice 750 part P: MAUI page code cannot run on Linux, so these are source checks.
+    [Fact]
+    public void The_notify_panel_is_hidden_when_the_bell_has_no_room_instead_of_staying_an_empty_tinted_box()
+    {
+        string page = SourceText.Read("src/Dino/DinoReader.App/OnboardingNotifyPage.cs");
+        Assert.Contains("_panel.IsVisible = shape.Paired || circle > 0 || _card.IsVisible;", page);
+        Assert.Contains("_panel.MinimumHeightRequest = _panel.IsVisible ? free : 0;", page);
+    }
+
+    [Fact]
+    public void The_voice_pages_skip_button_is_capped_beside_the_record_button()
+    {
+        string page = SourceText.Read("src/Dino/DinoReader.App/OnboardingVoicePage.cs");
+        Assert.Contains("_skip.MaximumWidthRequest", page);
+        Assert.Contains("_foot.SizeChanged += (_, _) => CapSkip();", page);
+    }
+
+    [Fact]
+    public void A_flag_after_Continue_restarts_nothing_and_Enter_as_Continue_is_counted()
+    {
+        string page = SourceText.Read("src/Dino/DinoReader.App/OnboardingListenPage.cs");
+        int readIn = page.IndexOf("private void ReadIn(string code)", StringComparison.Ordinal);
+        Assert.True(readIn > 0);
+        Assert.Contains("if (_left)", page.Substring(readIn, 200));
+        int enter = page.IndexOf("case DinoKeyAction.PickContinue when !_continue.IsFocused:", StringComparison.Ordinal);
+        Assert.True(enter > 0);
+        Assert.Contains("UiUsage.Tap(UiControls.Continue)", page.Substring(enter, 250));
+        Assert.Contains("Math.Ceiling(_text.Measure(inner, double.PositiveInfinity).Height)", page);
+    }
+
+    [Fact]
+    public void The_Android_sentence_boxes_are_short_methods()
+    {
+        string[] lines = SourceText.Read("src/Dino/DinoReader.App/SentenceBoxes.cs").ReplaceLineEndings("\n").Split('\n');
+        int start = Array.FindIndex(lines, l => l.Contains("#if ANDROID", StringComparison.Ordinal));
+        int end = Array.FindIndex(lines, start, l => l.Contains("#elif IOS", StringComparison.Ordinal));
+        int open = -1;
+        for (int i = start; i < end; i++)
+        {
+            if (lines[i].StartsWith("\tpublic static", StringComparison.Ordinal) || lines[i].StartsWith("\tprivate static", StringComparison.Ordinal)) { open = i; }
+            if (lines[i] == "\t}") { Assert.True(i - open <= 31, $"the method at line {open + 1} is {i - open + 1} lines"); }
+        }
+    }
+
     // One notify_ask per answer: counted in the Yes and Not now paths only, never in the blocked page's Done and never for a page the lock or the back button closed.
     [Fact]
     public void One_answer_gives_one_notify_ask_and_a_closed_page_none()
