@@ -1,7 +1,7 @@
 # after: dino-launch
 # Slice 701 part F2 (Windows): an install that never ran the new setup (an old-app user: no tour state) gets the five-step tour at its first grown-up unlock. Windows has no push, so there is no notifications page before it:
 # the first unlock goes straight to the tour from the Store (T1, the card "Start with a free book"). Opt-in (not in the default Dino list); run it with -Check dino-old-user-tour after dino-launch.
-# Flow: tour.request `reset` (the VM checks leave the tour done: dino-onboarding-keys sets it) -> the lock puts the shelf in kids' mode -> the real grown-up gate (no bypass) -> the Store tab and the layer's card (TourCard).
+# Flow: tour.request `reset` (dino-onboarding-keys leaves the tour at T1, not done; `reset` sets the never-started state this check needs) -> the lock puts the shelf in kids' mode -> the real grown-up gate (no bypass) -> the Store tab and the layer's card (TourCard).
 # Then tour.request `done` ends the tour, so a later check sees the shelf as before. The Release VM build writes no [Tour] log lines: the check reads the layer's own automation ids.
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 . "$PSScriptRoot\_lib.ps1"

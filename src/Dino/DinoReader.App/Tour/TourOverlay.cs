@@ -40,6 +40,7 @@ internal sealed partial class TourOverlay : AbsoluteLayout
 	private readonly Label _chipLabel;
 	private readonly View[] _parts; // what shows while the layer is up; the chip is T5's own
 	private TourStep? _words;
+	private string? _announcement; // the words set for the pop-up but not yet read out: a screen reader hears them when the pop-up shows, never before
 
 	public TourOverlay()
 	{
@@ -59,7 +60,7 @@ internal sealed partial class TourOverlay : AbsoluteLayout
 		SemanticProperties.SetHeadingLevel(_title, SemanticHeadingLevel.Level1);
 		_card = NewCard();
 		_pointer = new BoxView { Color = Colors.White, CornerRadius = PointerCorner, Rotation = 45, InputTransparent = true, WidthRequest = TourGeometry.PointerSize, HeightRequest = TourGeometry.PointerSize };
-		_chipLabel = new Label { FontSize = BodySize, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#5B57E8"), HorizontalTextAlignment = TextAlignment.Center, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.NoWrap };
+		_chipLabel = new Label { FontSize = BodySize, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#5B57E8"), HorizontalTextAlignment = TextAlignment.Center, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.NoWrap, FontAutoScalingEnabled = false }; // a picture of the 0:30 on a chip as wide as the real one: a large system text size must not clip it (Slice 750 Q1)
 		_chip = new Border { AutomationId = "TourChip", Stroke = DinoTokens.Get(DinoTokens.Amber), StrokeThickness = RingThickness, BackgroundColor = Colors.White, InputTransparent = true, IsVisible = false, Padding = 0, Content = _chipLabel };
 		_parts = [.. _dim, _cornerView, _ring, _card, _pointer];
 		foreach (View part in _parts)
@@ -137,6 +138,7 @@ internal sealed partial class TourOverlay : AbsoluteLayout
 		SetShown(true);
 		Apply(layout, cardWidth);
 		PlaceChip(step, chip);
+		AnnounceShown();
 		LogPlaced(stage, layout);
 		return true;
 	}
@@ -148,10 +150,12 @@ internal sealed partial class TourOverlay : AbsoluteLayout
 	/// <summary>Takes the layer's parts off the screen (the layer stays laid out); always false, so a caller can <c>return Hide()</c>.</summary>
 	public bool Hide()
 	{
-		if (IsUp)
+		if (IsUp || _announcement is not null)
 		{
 			_words = null; // the pop-up is read out again the next time it comes up
 		}
+
+		_announcement = null;
 
 		SetShown(false);
 		return false;
@@ -229,7 +233,16 @@ internal sealed partial class TourOverlay : AbsoluteLayout
 		_title.FlowDirection = UiFlow.ForText(title);
 		_body.FlowDirection = UiFlow.ForText(body);
 		_hint.FlowDirection = UiFlow.ForText(hint ?? string.Empty);
-		SemanticScreenReader.Announce(hint is null ? $"{title}. {body}" : $"{title}. {body}. {hint}");
+		_announcement = hint is null ? $"{title}. {body}" : $"{title}. {body}. {hint}"; // read out by Place once the pop-up is really shown (Slice 750 Q1)
+	}
+
+	private void AnnounceShown()
+	{
+		if (_announcement is { } words)
+		{
+			_announcement = null;
+			SemanticScreenReader.Announce(words);
+		}
 	}
 
 	internal static (string Title, string Body, string? Hint) WordsOf(TourStep step) => step switch

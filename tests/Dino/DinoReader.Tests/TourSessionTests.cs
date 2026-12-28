@@ -1,0 +1,272 @@
+using DinoReader.BookBuilder;
+using DinoReader.Core;
+using Xunit;
+
+namespace DinoReader.Tests;
+
+/// <summary>
+/// Slice 750 part Q1 (a second file of the class, so the one test-map line covers it): the rules behind <c>TourSession</c> that DinoReader.Tests can run (the session itself is MAUI code and is checked by source text where it cannot run on Linux).
+/// </summary>
+public partial class TourUsageAndRemovalTests
+{
+    private sealed class MemoryStore : ITourStore
+    {
+        public int Step { get; set; }
+
+        public bool Done { get; set; }
+    }
+
+    private static string Session() => File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "Tour", "TourSession.cs"));
+
+
+    // ---- a lock press ends the tour only at T5 with the layer up and nothing else running ----
+
+    [Theory]
+    [InlineData(TourStep.Lock, true, false, true)]
+    [InlineData(TourStep.Lock, false, false, false)] // no layer up
+    [InlineData(TourStep.Lock, true, true, false)] // another action runs
+    [InlineData(TourStep.Settings, true, false, false)]
+    [InlineData(null, true, false, false)]
+    public void ALockPressEndsTheTourOnlyAtT5WithItsLayerUpAndNothingElseRunning(TourStep? current, bool layerUp, bool busy, bool ends)
+    {
+        Assert.Equal(ends, TourSteps.LockEndsTour(current, layerUp, busy));
+    }
+
+    [Fact]
+    public void ALockPressThatDoesNotEndTheTourLeavesTheSavedStepAtT5()
+    {
+        var progress = new TourProgress(new MemoryStore { Step = (int)TourStep.Lock });
+
+        if (TourSteps.LockEndsTour(progress.Current, layerUp: false, busy: false))
+        {
+            progress.Complete();
+        }
+
+        Assert.Equal(TourStep.Lock, progress.Current);
+        Assert.False(progress.IsDone);
+    }
+
+    // ---- tab keys under the layer ----
+
+    [Theory]
+    [InlineData(TourStep.FreeBook, CornerTab.Store, true)]
+    [InlineData(TourStep.FreeBook, CornerTab.Books, false)]
+    [InlineData(TourStep.FreeBook, CornerTab.Settings, false)]
+    [InlineData(TourStep.BookMenu, CornerTab.Books, true)]
+    [InlineData(TourStep.BookMenu, CornerTab.Playlists, false)]
+    [InlineData(TourStep.Playlists, CornerTab.Playlists, true)]
+    [InlineData(TourStep.Playlists, CornerTab.Store, false)]
+    [InlineData(TourStep.Settings, CornerTab.Settings, true)]
+    [InlineData(TourStep.Settings, CornerTab.Books, false)]
+    [InlineData(TourStep.Lock, CornerTab.Books, false)]
+    [InlineData(TourStep.Lock, CornerTab.Store, false)]
+    public void WithTheLayerUpATabKeyOpensOnlyTheStepsOwnTab(TourStep step, CornerTab tab, bool allowed)
+    {
+        Assert.Equal(allowed, TourSteps.TabKeyAllowed(step, layerUp: true, tab));
+    }
+
+    [Theory]
+    [InlineData(CornerTab.Books)]
+    [InlineData(CornerTab.Playlists)]
+    [InlineData(CornerTab.Store)]
+    [InlineData(CornerTab.Settings)]
+    public void WithNoLayerUpEveryTabKeyWorks(CornerTab tab)
+    {
+        Assert.True(TourSteps.TabKeyAllowed(TourStep.FreeBook, layerUp: false, tab));
+        Assert.True(TourSteps.TabKeyAllowed(null, layerUp: false, tab));
+    }
+
+    [Fact]
+    public void TheGalleryAsksTheTourBeforeAnyTabKeyActs()
+    {
+        string gallery = App("GalleryPage.xaml.cs");
+        int handle = gallery.IndexOf("private bool HandleCornerKey(DinoKeyAction action)", StringComparison.Ordinal);
+        int ask = gallery.IndexOf("TourSteps.TabKeyAllowed(TourSession.Current, TourSession.IsOverlayUp, keyTab)", handle, StringComparison.Ordinal);
+        int pick = gallery.IndexOf("OnTabRequested(CornerTab.Books)", handle, StringComparison.Ordinal);
+
+        Assert.True(handle > 0 && ask > handle && ask < pick, "a tab key is checked against the tour before it switches a tab");
+    }
+
+    // ---- the hold's quick bridge ----
+
+    [Fact]
+    public void TheHoldBridgesOnlyTheQuickLooks()
+    {
+        Assert.True(TourPoll.Bridges(0));
+        Assert.True(TourPoll.Bridges(5));
+        Assert.False(TourPoll.Bridges(6));
+        Assert.False(TourPoll.Bridges(40));
+    }
+
+    [Fact]
+    public void TheBridgeIsASurfaceOfItsOwnThatKeepsTheHoldAcrossTheGap()
+    {
+        var hold = new TourLockHold();
+        hold.Enter(TourSurface.Setup);
+        hold.Enter(TourSurface.Between); // before the setup's own hold goes
+        Assert.False(hold.Leave(TourSurface.Setup)); // still held: no gap for a poll
+        hold.Enter(TourSurface.Overlay);
+        Assert.False(hold.Leave(TourSurface.Between));
+        Assert.True(hold.Leave(TourSurface.Overlay));
+    }
+
+    [Fact]
+    public void ALockClearsTheBridgeToo()
+    {
+        var hold = new TourLockHold();
+        hold.Enter(TourSurface.Between);
+        hold.Clear();
+        Assert.False(hold.Held);
+    }
+
+    // ---- T1's baseline and the once-per-run pull restart with a new unlock ----
+
+    [Fact]
+    public void AResetBaselineJudgesTheShelfAfresh()
+    {
+        var free = new TourFreeBook();
+        Assert.False(free.Landed(new TourFreeShelf(OnShelf: 3, NoFreeRow: false, Loaded: true))); // baseline 3
+        Assert.False(free.Landed(new TourFreeShelf(OnShelf: 1, NoFreeRow: false, Loaded: true))); // books deleted: baseline 1
+        free.Reset(); // a lock or a new tour
+        Assert.False(free.Landed(new TourFreeShelf(OnShelf: 4, NoFreeRow: false, Loaded: true))); // a new baseline, not a landing against the old 1
+    }
+
+    [Fact]
+    public void TheStoreIsBroughtToTheFrontOncePerUnlock()
+    {
+        var pulls = new TourPullOnce();
+        Assert.True(pulls.TryPull(TourStep.FreeBook));
+        Assert.False(pulls.TryPull(TourStep.FreeBook));
+        pulls.Reset(); // the shelf locked
+        Assert.True(pulls.TryPull(TourStep.FreeBook));
+    }
+
+    // ---- the session's own order of work, where it cannot run on Linux ----
+
+    [Fact]
+    public void ASessionCountsAStepOnlyWhereItsLayerShows()
+    {
+        string session = Session();
+
+        Assert.Equal(1, System.Text.RegularExpressions.Regex.Matches(session, @"CountOnce\(now\);").Count); // the placed branch of EvaluateCore
+        Assert.DoesNotContain("CountOnce(TourStep.FreeBook)", session); // not when a tour begins
+        int tapped = session.IndexOf("public static void Tapped(TourStep step)", StringComparison.Ordinal);
+        string body = session[tapped..session.IndexOf("public static void LockPressed(bool busy)", tapped, StringComparison.Ordinal)];
+        Assert.DoesNotContain("CountOnce", body); // not when a step is tapped, before the next layer shows
+        int placed = session.IndexOf("if (placed)", StringComparison.Ordinal);
+        int count = session.IndexOf("CountOnce(now);", StringComparison.Ordinal);
+        Assert.True(placed > 0 && count > placed, "the count follows the measured, shown layer");
+    }
+
+    [Fact]
+    public void TheHoldGoesOnAcrossATappedStepAndAfterSetup()
+    {
+        string session = Session();
+        int tapped = session.IndexOf("public static void Tapped(TourStep step)", StringComparison.Ordinal);
+        string body = session[tapped..session.IndexOf("public static void LockPressed(bool busy)", tapped, StringComparison.Ordinal)];
+
+        Assert.True(body.IndexOf("TourLock.Enter(TourSurface.Between);", StringComparison.Ordinal) < body.IndexOf("TakeDown();", StringComparison.Ordinal), "the bridge is taken before the old layer's hold goes");
+        Assert.DoesNotContain("Remove();", body);
+        Assert.Contains("LeaveSetup(!placed && TourPoll.Bridges(_misses));", session);
+        Assert.Contains("TourLock.Leave(TourSurface.Between);", session); // measured, blocked, locked or failed: the bridge ends
+    }
+
+    [Fact]
+    public void ALookWaitingOnABackOffIsReplacedWhenSomethingChanges()
+    {
+        string session = Session();
+        int changed = session.IndexOf("public static void Changed()", StringComparison.Ordinal);
+        string body = session[changed..session.IndexOf("public static void Tapped(TourStep step)", changed, StringComparison.Ordinal)];
+
+        Assert.Contains("StartPolling();", body);
+        Assert.Contains("if (generation == _pollGeneration)", session); // the replaced look does nothing when it fires
+    }
+
+    [Fact]
+    public void TheShelfLockingRestartsThePullAndTheFreeBookBaseline()
+    {
+        string session = Session();
+        int locked = session.IndexOf("public static void OnLocked()", StringComparison.Ordinal);
+        string body = session[locked..session.IndexOf("internal static void RewindForTest()", locked, StringComparison.Ordinal)];
+
+        Assert.Contains("Pulls.Reset();", body);
+        Assert.Contains("FreeBook.Reset();", body);
+    }
+
+    [Fact]
+    public void TheLockPressGoesThroughTheCoreRuleWithTheLayerAndBusyState()
+    {
+        string session = Session();
+
+        Assert.Contains("TourSteps.LockEndsTour(Progress.Current, IsOverlayUp, busy)", session);
+        Assert.Contains("TourSession.LockPressed(_busy.IsBusy);", App("GalleryPage.xaml.cs"));
+    }
+
+    // ---- the pop-up's words reach a screen reader when it shows ----
+
+    [Fact]
+    public void ThePopUpIsAnnouncedOnlyOnceItIsShown()
+    {
+        string overlay = App("Tour", "TourOverlay.cs");
+        int words = overlay.IndexOf("private void SetWords(TourStep step)", StringComparison.Ordinal);
+        string body = overlay[words..overlay.IndexOf("private void AnnounceShown()", words, StringComparison.Ordinal)];
+
+        Assert.DoesNotContain("SemanticScreenReader.Announce", body); // setting the words says nothing
+        int shown = overlay.IndexOf("SetShown(true);", StringComparison.Ordinal);
+        int announce = overlay.IndexOf("AnnounceShown();", shown, StringComparison.Ordinal);
+        Assert.True(shown > 0 && announce > shown, "the words are read out after the pop-up is shown");
+        Assert.Contains("_words = null;", overlay[overlay.IndexOf("public bool Hide()", StringComparison.Ordinal)..]); // a pop-up that did not show is read out when it does
+    }
+
+    [Fact]
+    public void TheDebugOnlyPlacedLineIsNotBuiltInARelease()
+    {
+        string wide = App("Tour", "TourOverlay.Wide.cs");
+        int log = wide.IndexOf("private void LogPlaced(", StringComparison.Ordinal);
+        string body = wide[log..];
+
+        Assert.True(body.IndexOf("#if DEBUG", StringComparison.Ordinal) < body.IndexOf("string.Create(", StringComparison.Ordinal), "the line is built only in a Debug build");
+        Assert.Contains("#endif", body);
+    }
+
+    // ---- the old install's tour after the question ----
+
+    [Fact]
+    public void TheOldInstallTourBeginsOnlyWhileTheShelfIsStillUnlockedAndWaitsForAModal()
+    {
+        string ask = App("NewBooks", "GalleryPage.NotifyAsk.cs");
+
+        Assert.Contains("_mode.IsGrownUp && TourSession.BeginForOldInstall()", ask); // a lock right after the answer starts nothing and counts nothing
+        Assert.DoesNotContain("NotifyAskMaxTries", ask); // the wait for a modal ends only with a lock
+        int wait = ask.IndexOf("private async Task<bool> ShelfIsFreeAsync()", StringComparison.Ordinal);
+        Assert.Contains("while (true)", ask[wait..]);
+    }
+
+    [Fact]
+    public void RunUnlockStepsAsyncIsShortAndTheTourStartIsItsOwnMethod()
+    {
+        string ask = App("NewBooks", "GalleryPage.NotifyAsk.cs");
+        int start = ask.IndexOf("private async Task RunUnlockStepsAsync(", StringComparison.Ordinal);
+        int end = ask.IndexOf("// The shelf may have locked", start, StringComparison.Ordinal);
+
+        Assert.True(ask[start..end].Split('\n').Length <= 32, "the method keeps to its own work");
+        Assert.Contains("private Task BeginOldInstallTourAsync()", ask);
+    }
+
+    // ---- a tile whose book is not found ----
+
+    [Fact]
+    public void ATileWhoseBookIsNotFoundGivesBackItsFoldPadding()
+    {
+        string wide = App("Tour", "GalleryPage.TourWide.cs");
+
+        Assert.Contains("var room = index >= 0 ? new Thickness(left, 0, right, 0) : default;", wide);
+        Assert.Contains("if (tile.Padding != room)", wide);
+    }
+
+    [Fact]
+    public void TheTimeChipDoesNotFollowTheSystemTextSize()
+    {
+        Assert.Contains("FontAutoScalingEnabled = false", App("Tour", "TourOverlay.cs"));
+    }
+}
