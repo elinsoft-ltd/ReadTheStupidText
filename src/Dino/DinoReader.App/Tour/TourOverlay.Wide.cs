@@ -103,17 +103,22 @@ internal sealed partial class TourOverlay
 		_ => (AppResources.Tour_T5_Title, AppResources.TourWide_T5_Body, AppResources.Tour_T5_Hint),
 	};
 
+#if DEBUG
 	private string? _placedLine; // the last "[Tour] placed" line: one per change, not one per look
+#endif
 
 	// For the flows and a person with a log: which look was drawn, and where the ring and the pop-up stand.
+	// Debug builds only, as the other test-hook log markers: a release build records nothing, so it builds no line on a layout pass (Slice 750 Q1).
 	private void LogPlaced(TourStage stage, TourLayout layout)
 	{
+#if DEBUG
 		string line = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"placed step={TourSteps.NumberOf(stage.Step)} look={stage.Look.ToString().ToLowerInvariant()} ring={layout.Hole.X:0},{layout.Hole.Y:0},{layout.Hole.Width:0}x{layout.Hole.Height:0} card={layout.Card.X:0},{layout.Card.Y:0},{layout.Card.Width:0}x{layout.Card.Height:0} side={layout.Side.ToString().ToLowerInvariant()}");
 		if (line != _placedLine)
 		{
 			_placedLine = line;
 			TourSession.TourLog(line);
 		}
+#endif
 	}
 }
 

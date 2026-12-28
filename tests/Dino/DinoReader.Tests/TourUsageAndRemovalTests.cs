@@ -5,7 +5,7 @@ using Xunit;
 namespace DinoReader.Tests;
 
 /// <summary>Slice 701 part D5 and the analytics: the old tip and highlight are gone for good, and each <c>tour_step</c> count has its place, its Worker rule and its row.</summary>
-public class TourUsageAndRemovalTests
+public partial class TourUsageAndRemovalTests
 {
     private static string Root => StarterBuilder.RepoRoot();
 
@@ -41,7 +41,7 @@ public class TourUsageAndRemovalTests
         Assert.Contains("RecordGeneral(UsageEventName.TourStep, LanguageChoice.Current(), detail)", session);
         Assert.Contains("Count(TourSteps.NameOf(step))", session); // a step reached
         Assert.Contains("Count(TourUsage.Done)", session); // the tour ending
-        int lockPressed = session.IndexOf("public static void LockPressed()", StringComparison.Ordinal);
+        int lockPressed = session.IndexOf("public static void LockPressed(bool busy)", StringComparison.Ordinal);
         string body = session[lockPressed..session.IndexOf("private static void Evaluate()", lockPressed, StringComparison.Ordinal)];
         Assert.True(body.IndexOf("Remove();", StringComparison.Ordinal) < body.IndexOf("Progress.Complete()", StringComparison.Ordinal), "the layer goes before done is stored");
         Assert.True(body.IndexOf("TourLock.ReleaseAll();", StringComparison.Ordinal) < body.IndexOf("Progress.Complete()", StringComparison.Ordinal), "the hold goes before done is stored");
@@ -52,7 +52,7 @@ public class TourUsageAndRemovalTests
     public void TheLockTapEndsTheTourBeforeTheShelfLocks()
     {
         string gallery = App("GalleryPage.xaml.cs");
-        int end = gallery.IndexOf("TourSession.LockPressed();", StringComparison.Ordinal);
+        int end = gallery.IndexOf("TourSession.LockPressed(_busy.IsBusy);", StringComparison.Ordinal);
         int lockNow = gallery.IndexOf("_busy.RunAsync(ToggleLockAsync)", end, StringComparison.Ordinal);
 
         Assert.True(end > 0 && lockNow > end, "the tour ends (layer and hold gone, done stored) and only then the lock is toggled");
@@ -228,16 +228,16 @@ public class TourUsageAndRemovalTests
     {
         string ask = App("NewBooks", "GalleryPage.NotifyAsk.cs");
 
-        Assert.Matches(@"InvokeOnMainThreadAsync\(\(\) =>\s*\{\s*if \(TourSession\.BeginForOldInstall\(\)\)\s*\{\s*ApplyShape\(\);", ask);
+        Assert.Matches(@"InvokeOnMainThreadAsync\(\(\) =>\s*\{\s*if \(_mode\.IsGrownUp && TourSession\.BeginForOldInstall\(\)\)\s*\{\s*ApplyShape\(\);", ask);
     }
 
     [Fact]
-    public void AnOldInstallBeginsTheTourOnceAndCountsItsFirstStep()
+    public void AnOldInstallBeginsTheTourOnceAndCountsItsFirstStepOnlyWhenItsLayerShows()
     {
         string session = App("Tour", "TourSession.cs");
 
         Assert.Contains("if (!Progress.NeverStarted || !Progress.Begin())", session);
-        Assert.Contains("CountOnce(TourStep.FreeBook);", session); // the existing tour_step free_book count: an old-app user's tour is counted with the others
+        Assert.DoesNotContain("CountOnce(TourStep.FreeBook);", session); // Slice 750 Q1: T1 is counted by the pass that shows its layer (CountOnce(now)), never when the tour begins
     }
 
     [Fact]
