@@ -52,8 +52,8 @@ public partial class GalleryPage
 
 		int index = tile.BindingContext is StoryTile { Story.Id: { } id } ? _items.ToList().FindIndex(item => item is StoryTile shown && shown.Story.Id == id) : -1;
 		(double left, double right) = _shelfGeometry.PadOf(Math.Max(0, index));
-		var room = new Thickness(left, 0, right, 0);
-		if (index >= 0 && tile.Padding != room)
+		var room = index >= 0 ? new Thickness(left, 0, right, 0) : default; // a tile whose book is not found keeps no fold padding of the column it left (Slice 750 Q1)
+		if (tile.Padding != room)
 		{
 			tile.Padding = room;
 		}

@@ -1,7 +1,7 @@
 # after: dino-launch
 # Slice 701 part F2 (Windows): an install that never ran the new setup (an old-app user: no tour state) gets the five-step tour at its first grown-up unlock. Windows has no push, so there is no notifications page before it:
 # the first unlock goes straight to the tour from the Store (T1, the card "Start with a free book"). Opt-in (not in the default Dino list); run it with -Check dino-old-user-tour after dino-launch.
-# Flow: tour.request `reset` (the VM checks leave the tour done: dino-onboarding-keys sets it) -> the lock puts the shelf in kids' mode -> the real grown-up gate (no bypass) -> the Store tab and the layer's card (TourCard).
+# Flow: tour.request `reset` (dino-onboarding-keys leaves the tour at T1, not done; `reset` sets the never-started state this check needs) -> the lock puts the shelf in kids' mode -> the real grown-up gate (no bypass) -> the Store tab and the layer's T1 title (TourTitle, "Start with a free book"; the card's Border has no automation id on Windows).
 # Then tour.request `done` ends the tour, so a later check sees the shelf as before. The Release VM build writes no [Tour] log lines: the check reads the layer's own automation ids.
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 . "$PSScriptRoot\_lib.ps1"
@@ -56,8 +56,9 @@ Invoke-Check -ResultFile $ResultFile -Body {
         Invoke-Uia (Wait-VisibleId 'GalleryLock' 15 'FAIL the lock is not on the shelf')
         Wait-VisibleName $HoldRingName 15 'FAIL the gate did not open from the lock' | Out-Null
         $answer = Pass-Gate; $log += "gate passed (answer $answer)"
-        Wait-VisibleId 'TourCard' 60 'FAIL no tour card after the first unlock (an old-app install must get the tour; Windows has no notifications page before it)' | Out-Null
-        $log += 'the tour card shows at the first unlock'
+        try { Wait-TourTitle { Get-DinoWindow } $TourT1Title 60 | Out-Null }
+        catch { throw 'FAIL no tour card after the first unlock (an old-app install must get the tour; Windows has no notifications page before it; waited 60 s for the T1 title)' }
+        $log += 'the tour card shows at the first unlock (T1 title found)'
         if (Find-UiaVisibleById (Get-DinoWindow) 'NotifyAskPage') { throw 'FAIL the notifications page showed on Windows (it has no push)' }
     } catch {
         $dump = Get-VisibleNames (Get-DinoWindow)

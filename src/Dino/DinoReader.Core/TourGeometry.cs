@@ -103,7 +103,7 @@ public static class TourGeometry
         return 2 * half < Math.Max(face.Width, face.Height) ? face : new TourRect(centreX - half, centreY - half, 2 * half, 2 * half);
     }
 
-    /// <summary>T5's 0:30 chip over the real lock chip: exactly as wide (so it never reaches over the title beside it), <see cref="ChipHeight"/> high (never lower than the real chip) and centred on it.</summary>
+    /// <summary>T5's 0:30 chip over the real lock chip: exactly as wide (so it never reaches over the title beside it), <see cref="ChipHeight"/> high (never lower than the real chip) and centred on it. Its label does not follow the system text size (the chip is a fixed picture), so "0:30" never clips.</summary>
     public static TourRect ChipOver(TourRect chip)
     {
         double height = Math.Max(chip.Height, ChipHeight);

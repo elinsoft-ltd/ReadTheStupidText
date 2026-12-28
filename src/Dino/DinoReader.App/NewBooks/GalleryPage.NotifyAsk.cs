@@ -13,7 +13,6 @@ namespace DinoReader;
 public partial class GalleryPage
 {
 	private const int NotifyAskRetryMilliseconds = 400;
-	private const int NotifyAskMaxTries = 12;
 	private bool _notifyAskOpen;
 
 	private void AfterFirstUnlock()
@@ -50,13 +49,7 @@ public partial class GalleryPage
 
 			if (steps.Contains(UnlockStep.Tour))
 			{
-				await MainThread.InvokeOnMainThreadAsync(() =>
-				{
-					if (TourSession.BeginForOldInstall())
-					{
-						ApplyShape(); // no page closes here, so nothing else asks: an open foldable gets the tour's narrow rail from this pass
-					}
-				});
+				await BeginOldInstallTourAsync();
 			}
 		}
 		finally
@@ -65,9 +58,19 @@ public partial class GalleryPage
 		}
 	}
 
+	// The shelf may have locked while the question was up or right after the answer: the tour then begins nothing (no saved T1, no count), and the next unlock offers it again.
+	private Task BeginOldInstallTourAsync() => MainThread.InvokeOnMainThreadAsync(() =>
+	{
+		if (_mode.IsGrownUp && TourSession.BeginForOldInstall())
+		{
+			ApplyShape(); // no page closes here, so nothing else asks: an open foldable gets the tour's narrow rail from this pass
+		}
+	});
+
+	// Waits for as long as the shelf stays unlocked: a modal that stays up past a few seconds no longer costs the offer until the next unlock. A lock ends the wait (false).
 	private async Task<bool> ShelfIsFreeAsync()
 	{
-		for (int tries = 0; tries < NotifyAskMaxTries; tries++)
+		while (true)
 		{
 			await Task.Delay(NotifyAskRetryMilliseconds);
 			if (!_mode.IsGrownUp)
@@ -80,8 +83,6 @@ public partial class GalleryPage
 				return true;
 			}
 		}
-
-		return false;
 	}
 
 	// True when the grown-up answered; false when the page was closed with nothing decided.
