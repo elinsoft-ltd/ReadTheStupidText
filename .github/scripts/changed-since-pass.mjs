@@ -69,7 +69,7 @@ export async function findPassedRun(runs, jobsOf, job, strict = false) {
     for (const run of runs) {
         const jobs = await jobsOf(run);
         if (strict && speaksAgainst(run, jobs, job)) return null;
-        const verdict = jobVerdict(jobs, job);
+        const verdict = jobVerdict(latestAttempts(jobs), job);
         if (verdict === PASSED) return { sha: run.head_sha, runId: run.id };
         if (verdict === FAILED) return null;
     }
@@ -94,10 +94,25 @@ export const neverStarted = (run, jobs) => run.status === COMPLETED && run.concl
 export function speaksAgainst(run, jobs, name) {
     if (run.status !== COMPLETED) return true;
     if (neverStarted(run, jobs)) return false;
-    const legs = jobs.filter((job) => job.name === name || job.name.startsWith(`${name} (`));
+    // GitHub lists a skipped matrix job without its leg (`selftests` for `selftests (pwsh)`), as `jobsAbout` in test-map.mjs does.
+    const plain = /^(.+) \([^()]*\)$/.exec(name)?.[1];
+    const legs = jobs.filter((job) => [name, plain].includes(job.name) || job.name.startsWith(`${name} (`));
     if (legs.length === 0) return !CALM_JOBS.includes(run.conclusion);
-    if (!legs.every((job) => CALM_JOBS.includes(job.conclusion))) return true;
-    return legs.some((job) => job.conclusion === 'skipped') && !CALM_RUNS.includes(run.conclusion);
+    // Every attempt, the newest first, up to the one that holds the job's success (`runVerdict` in test-map.mjs); jobs with no `run_attempt` are one attempt.
+    for (const attempt of [...new Set(legs.map((job) => job.run_attempt ?? 0))].sort((a, b) => b - a)) {
+        const own = legs.filter((job) => (job.run_attempt ?? 0) === attempt);
+        if (!own.every((job) => CALM_JOBS.includes(job.conclusion))) return true;
+        if (own.some((job) => job.conclusion === 'skipped') && !CALM_RUNS.includes(run.conclusion)) return true;
+        if (own.some((job) => job.conclusion === PASSED)) return false;
+    }
+    return false;
+}
+
+/** Pure: the newest attempt of each job name (the API's `filter=latest`, which `filter=all` does not give). */
+export function latestAttempts(jobs) {
+    const newest = new Map();
+    for (const job of jobs) if (!newest.has(job.name) || (job.run_attempt ?? 0) > (newest.get(job.name).run_attempt ?? 0)) newest.set(job.name, job);
+    return [...newest.values()];
 }
 
 /** git(args) -> trimmed stdout, throws on a non-zero exit. */
@@ -199,7 +214,13 @@ export function pathsRun(paths, file) {
 
 /** Pure: the `on.pull_request.paths` list of a workflow (single-quoted items under the 4-space `paths:` key; blank and comment lines are skipped like the parity test; any other unreadable line gives []). */
 export function readPullRequestPaths(text) {
-    const lines = text.split(/\r?\n/);
+    const all = text.split(/\r?\n/);
+    // Only inside the `pull_request:` trigger (2-space key): a `push:` block's `paths:` above it is not read.
+    const trigger = all.findIndex((line) => /^ {2}pull_request:\s*(#.*)?$/.test(line));
+    if (trigger < 0) return [];
+    const after = all.slice(trigger + 1);
+    const end = after.findIndex((line) => /^ {0,2}\S/.test(line) && !/^\s*#/.test(line));
+    const lines = end < 0 ? after : after.slice(0, end);
     const start = lines.findIndex((line) => line === '    paths:');
     if (start < 0) return [];
     const paths = [];
@@ -234,7 +255,7 @@ export async function filesSincePass({ workflow, job, env, git, guard = false, a
         const repo = env.GITHUB_REPOSITORY;
         const file = workflow.split('/').pop();
         const runs = (await apiGet(`repos/${repo}/actions/workflows/${file}/runs?event=pull_request&per_page=100`)).workflow_runs;
-        const jobsOf = async (run) => (await apiGet(`repos/${repo}/actions/runs/${run.id}/jobs?filter=latest&per_page=100`)).jobs;
+        const jobsOf = async (run) => (await apiGet(`repos/${repo}/actions/runs/${run.id}/jobs?filter=${guard ? 'all' : 'latest'}&per_page=100`)).jobs;
         const found = await findPassedRun(runsOfPullRequest(runs, env.PR_NUMBER, env.GITHUB_RUN_ID, env.GITHUB_RUN_NUMBER ?? null), jobsOf, job, guard);
         if (!found) return { files: [EVERYTHING], reason: `no earlier run of this pull request passed ${job} (or the newest one failed${guard ? ', was cancelled or is still running' : ''})` };
         git(['cat-file', '-e', `${found.sha}^{commit}`]);

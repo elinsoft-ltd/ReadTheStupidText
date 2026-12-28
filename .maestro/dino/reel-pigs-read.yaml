@@ -1,0 +1,79 @@
+# Slice 480 D2: footage for the upright Android trailer, scene "Stories read aloud": The Three Little Pigs, page 14 (the Wolf in the tub), Picture + text, READ with the book's own pre-made English clips (reel-pigs holds the same page still, for the reel). Raw app footage, recorded alone on the machine (tools/emulator/record-reel.ps1 -Flows ... -NoNineSixteen). The phone's own tall screen is needed: on the 9:16 screen the words card holds one line, so only "The Wolf climbed up on" of the first sentence is ever seen; on the tall one it holds the whole sentence. Needs the network: the free English pack comes from the live store.
+# To see it fail against the old behaviour: with no English pack the page shows "This part has no sound" and no "premade clip plays" line is written.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK fetch-audio-pack ok
+# expect-log: HOOK open-book opened
+# expect-log: [AudioPack] premade clip plays
+appId: uk.sirous.dinoreader.dbg
+name: Reel footage, the Wolf in the tub is read aloud, Three Little Pigs page 14 (Dino)
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, voice/OCR packs, downloaded audio packs, own books); fine here: skip-first-run puts the test books back and the English pack is fetched below. Without it an app opened once after its install stays in its introduction (pending=step-Listen) and the shelf never shows.
+    clearState: true
+    permissions:
+      all: allow
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fetch-audio-pack
+      id: three-little-pigs
+      lang: en
+# Holds are optional waits for an id that never shows: they last their full timeout. This one lets every shelf book's pack arrive, so no download mark blinks in the status bar.
+- extendedWaitUntil:
+    visible:
+      id: ReelHold
+    timeout: 70000
+    optional: true
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: open-book
+      id: three-little-pigs
+      page: "14"
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 90000
+# The reading language is kept between runs (reel-lion leaves it on German): put it on English first (not recorded).
+# (the button exists only when the book is readable in two or more story languages: a clean install has English only)
+- runFlow:
+    when:
+      visible:
+        id: ReadingLanguage
+    commands:
+      - tapOn:
+          id: ReadingLanguage
+          waitToSettleTimeoutMs: 300
+      - tapOn:
+          text: "English"
+          waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: ReelHold
+    timeout: 2500
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- startRecording: reel-pigs-read
+- extendedWaitUntil:
+    visible:
+      id: ReelHold
+    timeout: 1500
+    optional: true
+- tapOn:
+    text: "Play"
+    waitToSettleTimeoutMs: 300
+# The page's first three sentences last 5.4, 3.2 and 4.4 s.
+- extendedWaitUntil:
+    visible:
+      id: ReelHold
+    timeout: 16000
+    optional: true
+- stopRecording

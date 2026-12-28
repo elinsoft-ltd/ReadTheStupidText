@@ -31,7 +31,7 @@ $workerNode = 'node --test "worker/*.test.mjs"'
 $toolsNode = 'node --test "tools/**/*.test.mjs" ".claude/skills/**/*.test.mjs" tests/skill-size.test.mjs'
 $desktopOpenBook = 'pwsh -NoProfile -File tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Check dino-open-book'   # Slice 699 part D: desktop checks
 $desktopPageTurn = 'pwsh -NoProfile -File tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Check dino-page-turn'
-$dinoContent = 'dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --filter-class "DinoReader.Tests.AudioClipManifestTests" --filter-class "DinoReader.Tests.FarsiGlossaryTests"'   # Slice 697 / 699 part C: a book pin (content.lock) runs this and tools-python; Slice 750 part F: it runs the Farsi glossary check too
+$dinoContent = 'dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --filter-class "DinoReader.Tests.AudioClipManifestTests" --filter-class "DinoReader.Tests.FarsiGlossaryTests" --filter-class "DinoReader.Tests.TranslationOnlyLanguageTests"'   # Slice 697 / 699 part C: a book pin (content.lock) runs this and tools-python; Slice 750 part F: it runs the Farsi glossary check too; Slice 750 part T: and the voice-per-translation check
 # Slice 699 part E: the area groups' commands are long class lists, so they are read from the list by name.
 $testList = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot '../.claude/test-map.json') | ConvertFrom-Json
 function Get-GroupCommand([string]$Group) { return $testList.groups.$Group.command }
@@ -119,7 +119,8 @@ $selfTests = @($lintFlows, $lintSelfTest, $contactSheet)
 $dinoFlowSelftests = Get-SelftestCommands @('emulator-lint', 'emulator-lintselftest', 'emulator-rest')
 $rtstFlowSelftests = Get-SelftestCommands @('emulator-lint', 'emulator-lintselftest', 'phonerun')
 Assert-Lines 'Slice 376 item 4: a flow edit names the flow lint and the self-tests, no build' @('.maestro/dino/back-cover.yaml') (@($dinoFlowSelftests) + $selfTests)
-Assert-Lines 'Slice 719: an ios-* flow also runs the Dino group and the Node test (queue.test.mjs reads its header)' @('.maestro/dino/ios-subscription-flip.yaml') (@($dinoOther, $toolsNode) + $dinoFlowSelftests + $selfTests)
+Assert-Lines 'Slice 719: an ios-* flow also runs the Dino group and the Node test (queue.test.mjs reads its header)' @('.maestro/dino/ios-back-cover.yaml') (@($dinoOther, $toolsNode) + $dinoFlowSelftests + $selfTests)
+Assert-Lines 'Slice 750 K2: the subscription flip flow also runs the scanners, where IosFlipBaselineGuardTests is' @('.maestro/dino/ios-subscription-flip.yaml') (@($dinoOther, $dinoScanners, $toolsNode) + $dinoFlowSelftests + $selfTests)
 Assert-Lines 'Slice 719: a store-shot flow also runs the Dino group whose tests read it' @('.maestro/dino/store-shot-ios-1-picture.yaml') (@($dinoOther) + $dinoFlowSelftests + $selfTests)
 Assert-Lines 'Slice 719: the Duo record flow also runs the Node test that reads it' @('.maestro/dino/store-shot-ios-duo-3-record.yaml') (@($dinoOther, $toolsNode) + $dinoFlowSelftests + $selfTests)
 Assert-Lines 'Slice 376 item 4: an RTST flow edit names them too' @('.maestro/rtst/speed.yaml') (@($rtstFlowSelftests) + $selfTests)
@@ -131,9 +132,9 @@ $publicName = 'node tools/dino/check-public-name.mjs'
 Assert-Lines 'Slice 699: a store-listing note reaches no test, and still names the public-name check, no build' @('docs/store-listings/dino/app-review-notes.md') @($publicName)
 Assert-Lines 'Slice 635 item 65: a site page names the Worker tests and the public-name check, no build' @('site/index.html') @($workerNode, $publicName)
 Assert-Lines 'Slice 635 item 65: PRIVACY.md names the public-name check' @('PRIVACY.md') @($publicName)
-Assert-Lines 'Slice 635 item 65: the Alexa skill package names the public-name check' @('alexa/skill-package/skill.json') @($publicName)
+Assert-Lines 'Slice 635 item 65, Slice 750 K1: the Alexa skill package names the Worker tests and the public-name check' @('alexa/skill-package/skill.json') @($workerNode, $publicName)
 Assert-Lines 'Slice 635 item 65: a slice file names the public-name check' @('docs/plan/slices/635-feedback-loop-2026-12-12-0955-leftovers.md') @($publicName)
-Assert-Lines 'Slice 675 part D: a new pin (content.lock) names only the orphan-clip test (Slice 697), the Farsi glossary check (Slice 750 part F), the Python tool tests (Slice 633 item 21) and the public-name check, never the full Dino suite' @('content.lock') @($dinoContent, $toolsPython, $publicName)
+Assert-Lines 'Slice 675 part D: a new pin (content.lock) names only the orphan-clip test (Slice 697), the Farsi glossary check (Slice 750 part F), the voice-per-translation check (Slice 750 part T), the Python tool tests (Slice 633 item 21) and the public-name check, never the full Dino suite' @('content.lock') @($dinoContent, $toolsPython, $publicName)
 Assert-Lines 'Slice 704 D1: a book file (content/dino, git-ignored) reaches no test group, only the public-name check' @('content/dino/some-book/book.json') @($publicName)
 Assert-Lines 'Slice 635 item 65: a Worker source file names the Worker tests and the public-name check' @('worker/sonos.ts') @($workerNode, $publicName)
 Assert-Lines 'Slice 635 item 65: the check itself names the tool tests and the public-name check' @('tools/dino/check-public-name.mjs') @($toolsNode, $publicName)

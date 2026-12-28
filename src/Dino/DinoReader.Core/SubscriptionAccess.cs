@@ -80,6 +80,9 @@ public static class SubscriptionAccess
     /// <summary>The lock date as the banner names it: the culture's own short date (day, month and year in that language's order and script), so the sentence around it reads right in every shipped language.</summary>
     public static string FormatLockDate(DateTimeOffset lockDate, System.Globalization.CultureInfo culture) => lockDate.ToLocalTime().ToString("d", culture);
 
+    /// <summary>The offline banner's body: the translated sentence (its {0} is the date) with the lock date written in the app language's own culture.</summary>
+    public static string OfflineBody(string template, DateTimeOffset lockDate, System.Globalization.CultureInfo culture) => string.Format(culture, template, FormatLockDate(lockDate, culture));
+
     /// <summary>The owned products as the books must see them: the subscription's products count only while <see cref="Grants"/> holds, whatever the last store read left (the offline rule can end access between reads).</summary>
     public static IReadOnlySet<string> OwnedWhile(IReadOnlySet<string> owned, bool grants) =>
         grants || !owned.Any(SubscriptionProducts.Is) ? owned : new HashSet<string>(owned.Where(p => !SubscriptionProducts.Is(p)));
