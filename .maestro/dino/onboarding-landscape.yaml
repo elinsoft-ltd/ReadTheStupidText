@@ -29,7 +29,9 @@ onFlowComplete:
     timeout: 15000
 # "of 4": a test install has no push, so the notifications step is not counted.
 - assertVisible: "Step 1 of 4"
-- assertVisible: Deutsch
+# French, the third language (second row of two columns): sideways on the S21 the German row is below the fold.
+- assertVisible:
+    id: FirstRunLanguage-fr
 - takeScreenshot: shot-WN1-language
 - setOrientation: PORTRAIT
 - extendedWaitUntil:
