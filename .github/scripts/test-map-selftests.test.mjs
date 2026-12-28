@@ -178,6 +178,7 @@ const READERS = {
         root: 'tools/recording-lock.ps1:6',
         scan: SCAN,
     },
+    'tools/emulator/start-warm.ps1': { root: 'tools/test-pc-lock-check.ps1:160', scan: SCAN },   // Slice 750 part B: the self-test parses it and runs two of its functions and its last two statements
     'tools/emulator/speed.ps1': everyGroup(RUNNER),
     'tools/emulator/dialog-guard.ps1': everyGroup('tools/emulator/speed.ps1:3'),
     'tools/emulator/run-flows.ps1': {
