@@ -38,6 +38,17 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part Q) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
+- [session] Windows VM: Ctrl+Tab and Ctrl+1 to 4 pressed at the wrong tour step are ignored (`TabKeyAllowed`; unit-tested in Core only, no check presses them at the wrong step).
+- [session] Windows VM: a lock press at T5 with no layer up, and with a busy action running, leaves the tour at T5 and the shelf still locks (`LockEndsTour`; unit-tested in Core only, no flow does it).
+- [phone] The chip's "0:30" at a large system text size is not clipped (`FontAutoScalingEnabled = false`; no large-text check has run).
+
+### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part B) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
+- [session] Real mutexes between processes for `Lock-Emulator`, `Save-CleanSnapshotUnderLease` and `Enter-QuietMachine`.
+- [session] A real `pc-lock.mjs` (only the fake script ran): the same-session `tools: ` hold, the ancestor test of `Request-PcLock` (`Get-CimInstance` on Windows), the pending state.
+- [phone] Which evidence `Test-ApplyFinished` accepted on the real palette page: the step passed on the S21, but the check does not log which one.
+- [phone] The time of each quick drawer round: it is not logged.
+
 ### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part O) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
 - [session] A real Mac run: the 2-minute limit on checkout and `setup-dotnet` in `dinoreader-ios.yml`, `dinoreader-ios-sim.yml` and `store-screenshots.yml` is a guess; read the slowest step times of real runs before keeping it.
 - [session] A real rerun of one job after an outside cause (attempt 2 listing only that job) and a real Duo run with a failed upload: the step fails without a second flow try.
@@ -179,9 +190,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 704: Dino: the small review findings left open since Slice 664 (part C) ([slice](slices/704-dino-small-review-findings.md))
 - [cloud] The iOS marker step failing on a forbidden line: tried on made-up logs only; a red run on a real forbidden line has not been seen.
 - [cloud] The helper's tap-at-once path on All books (`helpers/open-store-book.yaml`).
-
-### Slice 701: Dino: onboarding redesign (part F) ([slice](slices/701-dino-onboarding-redesign.md))
-- [session] Windows VM: the old-app user's tour at the first unlock, never run: `tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Package <Release test MSIX> -Check dino-old-user-tour`.
 
 ### Slice 744: Dino: "Not now" on an iPhone sends nothing to Google ([slice](slices/744-dino-iphone-not-now-sends-nothing-to-google.md))
 - [session] That "Not now" makes no request to firebaseinstallations.googleapis.com on the wire: needs a signed build or a real iPhone.
