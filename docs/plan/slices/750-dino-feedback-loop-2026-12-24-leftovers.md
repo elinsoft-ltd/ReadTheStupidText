@@ -3,7 +3,7 @@
 
 *Plan cleanup 2026-12-27: keep open. Parts B, G and J to T are this slice's own planned work (A5 moved the small-findings lines into them) and their boxes are still open; the single review lines in them were not re-read in this check. The picker holds N for M, O for N and S for R, all three not done. Three claims below were out of date: part I is compiled for iOS (`dinoreader-ios` run 52131306710 on 246da233a, which contains #2663: Compile check success); part C's privacy page is live (https://dinoreader.sirous.uk/privacy read today: "27 December 2026"); elinsoft-site PR #23 merged 2026-12-27 13:56Z. `privacy-in-step` is still red (run of 15:59Z), now only on Slice 739's Cancel sentence, which Slice 758 owns. Both "For the index pass" notes about the Hindi line and parts F and U are already applied in `plan.md`.*
 
-*In progress (2026-12-28): part A merged as PR #2633 (6c6b642ff), its new small items A6 to A8 as PR #2646 (7f496833c); B as PR #2698 (a48f097a9), C as #2662 (39693f148), D as #2654 (7fa5a6dda), E as #2649 (051017845), F as #2647 (c6028d1e7), G as #2681 (82fc634d7), H as #2656 (3259e1f58), I as #2663 (c2ffcf0b3; its iOS compile check passed, run 52131306710), K as #2700 (49c7fbf43), M as #2683 (fde37bf8b), N as #2685 (294c1761a), O as #2695 (6c2edcdbc); Q as #2694 (1d7f1d00c) and #2702 (e901f00c9); U as agent-progress-board PR #326 (28e92a5), live 2026-12-27. P merged as PR #2693 (6dae0bc40): P1 done, P2's last three findings open in draft PR #2705. T merged as PR #2703 (de8e5bd01): only T1's Hindi names change open, in draft PR #2710. Part J built 2026-12-28 on `feat/s750j`, PR #2692 open (not merged): J1 and J2 done, some J1 checks not reached and J2 not looked at on iOS (see *Not yet verified, part J*). Open, with sessions running: L (draft PR #2711), R (PR #2707); S waits for R.*
+*In progress (2026-12-28): part A merged as PR #2633 (6c6b642ff), its new small items A6 to A8 as PR #2646 (7f496833c); B as PR #2698 (a48f097a9), C as #2662 (39693f148), D as #2654 (7fa5a6dda), E as #2649 (051017845), F as #2647 (c6028d1e7), G as #2681 (82fc634d7), H as #2656 (3259e1f58), I as #2663 (c2ffcf0b3; its iOS compile check passed, run 52131306710), K as #2700 (49c7fbf43), M as #2683 (fde37bf8b), N as #2685 (294c1761a), O as #2695 (6c2edcdbc); Q as #2694 (1d7f1d00c) and #2702 (e901f00c9); U as agent-progress-board PR #326 (28e92a5), live 2026-12-27. P merged as PR #2693 (6dae0bc40): P1 done, P2's last three findings open in draft PR #2705. T merged as PR #2703 (de8e5bd01): only T1's Hindi names change open, in draft PR #2710. Part J built 2026-12-28 on `feat/s750j`, PR #2692 open (not merged): J1 and J2 done, some J1 checks not reached and J2 not looked at on iOS (see *Not yet verified, part J*). Part L built 2026-12-28 on `feat/s750l`, PR #2711 open (not merged): L1 and L2 done (see *Not yet verified, part L*). Open, with sessions running: R (PR #2707); S waits for R.*
 
 **Untried:** none
 
@@ -559,7 +559,8 @@ Rules to lift: none
 third review: the merge gate cannot read the cloud high review (`reviews/s750k-high.md`, its findings carry `(small)`), so a second high review replaced it (`reviews/s750k-high2.md`); that one found 1 important point after the first check pass (`reviews/s750k-medium.md`) had run, and the fix of that point needs its own check pass (`reviews/s750k-medium2.md`)
 
 **L. Tooling self-tests, Sonos logos and the test-list scripts**
-**Touches, part L:** `.github/workflows/tools-selftests.yml` (under 20 lines), `tools/desktop-vm/checks/dino-keyboard.ps1` (under 20 lines), `tools/dino/icon/make-sonos-logos.mjs` (under 20 lines), `tools/dino/icon/sonos-logos.test.mjs` (under 20 lines), `.claude/test-map.json` (under 20 lines), `.github/scripts/publish-store-books.mjs` (under 20 lines), `.github/scripts/publish-store-books.test.mjs` (under 20 lines), `tools/dino/DinoReader.BookBuilder/BookHash.cs` (under 20 lines), `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs` (under 20 lines), `tools/test-targets.ps1` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `tools/test-test-targets.ps1` (under 20 lines), `tests/Dino/DinoReader.Tests/AudioAlignmentTests.cs` (under 20 lines), `.github/workflows/release-scripts.yml` (under 20 lines); other repo, named in the items: elinsoft-site (its privacy page, one sentence)
+**Touches, part L:** `.github/workflows/tools-selftests.yml` (under 20 lines), `tools/desktop-vm/checks/dino-keyboard.ps1` (141 lines), `tools/desktop-vm/checks/_lib.ps1` (under 20 lines), `tools/dino/icon/make-sonos-logos.mjs` (under 20 lines), `tools/dino/icon/sonos-logos.test.mjs` (under 20 lines), `.claude/test-map.json` (under 20 lines), `.github/scripts/publish-store-books.mjs` (under 20 lines), `.github/scripts/publish-store-books.test.mjs` (under 20 lines), `tools/dino/DinoReader.BookBuilder/BookHash.cs` (under 20 lines), `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs` (under 20 lines), `tools/test-targets.ps1` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `tools/test-test-targets.ps1` (under 20 lines), `tests/Dino/DinoReader.Tests/AudioAlignmentTests.cs` (under 20 lines), `.github/workflows/release-scripts.yml` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (over 20 lines); other repo, named in the items: elinsoft-site (its privacy page, one sentence)
+**Analytics:** none: tooling and one privacy sentence
 **Waits for:** none
 
 ### Review and decisions, part L
@@ -570,18 +571,19 @@ third review: redesign of the dino-keyboard paid-row check, replaces s750l-pc-me
 - `inside/` stays out of `BookHash`: hashing it would give every store book with inside pictures a new version, and each reader a new download, for no change in the book. Instead the publish run compares the live picture with the built one (the store answers a HEAD with an ETag that is the MD5 of the file, read live 2026-12-28) and sends a picture that differs again, under the same version. `BookHash.cs` says so in its comment.
 - The privacy sentence reads "the separate count described below" in place of "described next", here and in elinsoft-site `src/pages/dino/privacy.astro`; the B3 test follows it.
 - An inside-picture request that got neither 200 nor 404 fails the publish run at its end, naming the picture; the rest of the run still goes on.
+- The Windows VM run showed an app bug: the locked shelf comes up without its lock row after a restart. It is planned as Slice 763 (`docs/plan/slices/763-dino-windows-lock-row-missing-after-restart.md`, PR #2717, on `origin/main`) and the app is not changed here; the check opens the gate with Ctrl+L instead.
 
 - [x] **L1.** Slice 633 (tooling follow-ups) and Slice 716 (Sonos logos):
   - .github/workflows/tools-selftests.yml:144 the `tooling` flag still turns true for any `tools-selftests-*` group, including the three groups that now belong to `selftests-slow`, so a change that picks only a slow group also starts the whole `selftests` job (reviews/s633-2-high.md #2)
     - Closed: `tooling` is decided from the pick with the slow groups filtered out (`slow_groups` in the scope step); its only other reader is the `selftests` job `if` (`tools-selftests.yml:410`); test added and undone once.
   - tools/desktop-vm/checks/dino-keyboard.ps1:267 the Store page scroll only saves a second screenshot and asserts nothing, so the check still cannot fail on a missing paid row (reviews/s633-2-high.md #3)
-    - Closed: the paid row is `dino-keyboard`'s last stage, `Test-StorePaidRow`. The Store loads its books once per app process, so the stage restarts the app, sells the test books with `store-fake` before the Store is first opened, needs a card in view whose name ends in its price (`<title>, $2.99`) at the top or after some wheel notch, then restarts again and unlocks and locks once, so the next check finds the shelf's lock (Slice 763). A Store without its home fails. `Ensure-Unlocked` no longer opens the gate twice on a locked shelf. Not run here: Windows VM only.
+    - Closed: the paid row is `dino-keyboard`'s last stage, `Test-StorePaidRow`. The Store loads its books once per app process, so the stage restarts the app, sells the test books with `store-fake` before the Store is first opened, needs a card in view whose name ends in its price (`<title>, $2.99`) at the top or after some wheel notch, then restarts again and unlocks and locks once, so the next check finds the shelf's lock (Slice 763). A Store without its home fails. `Ensure-Unlocked` no longer opens the gate twice on a locked shelf. Ran on the Windows VM 2026-12-28: `dino-keyboard` passed twice with the final lookup (`reviews/s750l-device/run5`, `run6`), $2.99 on The Three Little Pigs and The Tortoise and the Hare.
   - .github/workflows/tools-selftests.yml:566 the comment says the two scans took 2-4 min each, but in run 51792545785 they took 3 s and 8 s (powershell); the `tool-tests` comment on line 300 also lost an "and" (reviews/s633-2-check.md #2)
     - Closed: the comment now says the scans took 3 s and 8 s (powershell) in run 51792545785; the `tool-tests` comment has its "and".
   - .github/workflows/tools-selftests.yml:566 the comment's "neither job's Windows PowerShell leg passes 8 min" is not true of run 51792545785: selftests-slow (powershell) took 8m51s (reviews/s633-2-check.md #3)
     - Closed: the comments now say selftests-slow (powershell) took 8m51s in run 51792545785, over the 8 min once aimed at.
   - tools/dino/icon/make-sonos-logos.mjs:266 a rename of the app leaves the support banner's dino at the old x (reviews/s716-high.md #1)
-    - Closed: `bannerGroupX` reads the x that `make-wordmarks.mjs` set from the name's real width and the dino follows it; source test added. Not run here: needs sharp and the traced art.
+    - Closed: `bannerGroupX` reads the x that `make-wordmarks.mjs` set from the name's real width and the dino follows it; source test added. The logos check ran on this PC and passed (`reviews/s750l-device/sonos-run.log`).
   - .claude/test-map.json:274 `sonos-logos.test.mjs` is not picked for this change, so no CI job runs it; fix: send `tools/dino/icon/*sonos-logos*.mjs` to `tools-node` (reviews/s716-high.md #2)
     - Closed: line `tools/dino/icon/*sonos-logos*.mjs` adds `tools-node`, keeping the Dino groups; that group's command globs `tools/**/*.test.mjs`, which holds the test; test added.
   - tools/dino/icon/sonos-logos.test.mjs:12 `full-logo.svg` is pinned at 180 x 20, but `make-wordmarks.mjs` computes the width from the app name (reviews/s716-high.md #3)
@@ -611,6 +613,16 @@ third review: redesign of the dino-keyboard paid-row check, replaces s750l-pc-me
     - Closed: `Invoke-Pick` runs node through `Invoke-NodeUtf8` (console output encoding UTF-8); case added in `tools/test-test-targets.ps1`, run in pwsh and Windows PowerShell 5.1.
   - `tools/test-targets.ps1:61` `Get-ShipRuns` still pipes names, so 5.1 hands a non-ASCII name to `ship-targets.mjs` as `?`; old behaviour, and no tracked file name is non-ASCII today (not a numbered finding in reviews/s704d-medium.md)
     - Closed: `Get-ShipRuns` pipes inside `Invoke-NodeUtf8` (`$OutputEncoding` UTF-8), since `ship-targets.mjs` reads only standard input; case added with a fake `ship-targets.mjs`, run in pwsh and Windows PowerShell 5.1.
+
+*Changed while building, part L:* `Enter-KidsShelf` (`tools/desktop-vm/checks/_lib.ps1`) looks again for up to 10 s when the countdown chip shows and the lock (GalleryLock) reads neither locked nor unlocked, then fails naming what it saw (commit 0ba35f604).
+
+**Windows VM runs, part L (2026-12-28, evidence `D:/ReadTheStupidText-worktrees/reviews/s750l-device/`):**
+- `run8`, the full Dino list: `dino-gate` failed with "the countdown chip shows but no lock (GalleryLock) reads unlocked". `run9` and `run9b`, `dino-gate` alone: passed twice, before the change.
+- `run10`, the full list with the change: 12 pass, `dino-keyboard` and `dino-gate` among them; 3 fail (`dino-desktop-polish`, `dino-playlists`, `dino-lock-touch`). The cause of `run8`'s failure is likely the single look at the lock, not proven (it could be intermittent).
+- The three failures are planned as Slice 765 (`docs/plan/slices/765-dino-vm-three-checks-fail.md`, on `main`). Part L changed no app code; whether `dino-desktop-polish` and `dino-lock-touch` failed before part L was not checked.
+
+### Not yet verified, part L
+- [ ] The `site/dino/privacy.html` wording is not live until a Worker deploy of `main` succeeds (Workers Builds skips a `[skip ci]` merge).
 
 **M. iOS simulator workflow and Maestro flows**
 **Touches, part M:** `.github/workflows/dinoreader-ios-sim.yml` (over 20 lines), `.maestro/dino/helpers/open-store-book.yaml` (under 20 lines), `.maestro/dino/helpers/locks-by-itself.yaml` (under 20 lines), `.maestro/dino/ios-notify-ask-unlock.yaml` (under 20 lines), `.maestro/dino/ios-lock-gate-card.yaml` (under 20 lines), `.maestro/dino/ios-preview-language.yaml` (under 20 lines), `.maestro/dino/lock-store.yaml` (under 20 lines), `.maestro/dino/read-aloud-card-pause.yaml` (under 20 lines), `.maestro/dino/update-blocked-by-sound-reader.yaml` (under 20 lines), `.maestro/dino/reading-sound-getting.yaml` (under 20 lines), `docs/plan/slices/704-dino-small-review-findings.md` (under 20 lines), `docs/plan/slices/723-dino-test-sound-packs-carry-the-reader-version.md` (under 20 lines), `.github/scripts/ios-sim-expect-log.test.mjs` (new) (over 20 lines)
@@ -1104,6 +1116,15 @@ Built (cloud batch s750o-b1, 2026-12-28, commit c6bd13d; cloud `node --test` ove
 - D:\ReadTheStupidText-worktrees\reviews\s750p-high.md (first review, 1 important, fixed in cf454d983)
 - D:\ReadTheStupidText-worktrees\reviews\s750p-medium-2.md (check pass on the fixed code at c1b5741db, 0 important)
 - Part P tests: `test-map.mjs run` passed (record `D:/ReadTheStupidText-worktrees/reviews/s750p-tests.json`); GitHub `dinoreader.yml` run 52300789578 success on c510626f3
+- `D:/ReadTheStupidText-worktrees/reviews/s750l-pc-high.md` (part L, 2 important, both fixed; 2 small)
+- `D:/ReadTheStupidText-worktrees/reviews/s750l-pc-medium.md` (part L, 0 important, 4 small, removed by the redesign)
+- `D:/ReadTheStupidText-worktrees/reviews/s750l-pc-medium-2.md` (part L, check of the redesigned check, 0 important, 4 small)
+- `D:/ReadTheStupidText-worktrees/reviews/s750l-pc-medium-3.md` (part L, after the VM runs, 1 important: the cleanup restart left the next check without the shelf's lock, fixed in afbcd8846)
+- `D:/ReadTheStupidText-worktrees/reviews/s750l-pc-medium-4.md` (part L, fix check, 0 important, 1 small, fixed in 0ba35f604)
+- `D:/ReadTheStupidText-worktrees/reviews/s750l-pc-medium-5.md` (part L, the `Enter-KidsShelf` look-again in `_lib.ps1`, 0 important, 3 small)
+- `D:/ReadTheStupidText-worktrees/reviews/s750l-el-high.md` (part L, elinsoft-site PR #25, merged as 3633df22, the privacy sentence, live)
+- `D:/ReadTheStupidText-worktrees/reviews/s750l-el-medium.md` (part L, elinsoft-site PR #25)
+- Part L tests: `test-map.mjs run` exit 0 on 971f183de (record `D:/ReadTheStupidText-worktrees/reviews/s750l-tests.json`), 10 groups on GitHub and `scripts-node-owner` on the PC
 - `D:/ReadTheStupidText-worktrees/reviews/s750q-high.md` (part Q: high, 1 important: an unbalanced `#if DEBUG` in `TourOverlay.Wide.cs`, fixed in 7db0391d2; 1 small, not fixed: `ShelfIsFreeAsync` is an unbounded `while (true)` loop)
 - `D:/ReadTheStupidText-worktrees/reviews/s750q-medium.md` (part Q: medium on the fixes, at 7db0391d2, 0 important)
 - `D:/ReadTheStupidText-worktrees/reviews/s750q-medium-2.md` (part Q: medium on the batch-3 fixes, at 2b3f103e0, 0 important)
@@ -1312,6 +1333,30 @@ Built (cloud batch s750o-b1, 2026-12-28, commit c6bd13d; cloud `node --test` ove
 - Skipped #2 (`reviews/s750j-b4-redesign-high.md`): "on a small phone held sideways long names are still very small in two columns" - small, listed and not fixed; `OnboardingLayout.cs:186`: worked out, not measured; older than this change and better than three columns.
 
 *From review, part L:*
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750l-pc-high.md findings 4/4 "the new malformed-list case fails on Windows PowerShell 5.1"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750l-pc-medium.md findings 4/4 "The check still passes with no paid row when"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750l-pc-medium-2.md findings 4/4 "A failed last stage carries two trace tails"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750l-pc-medium-3.md findings 5/5 "The cleanup restart leaves the next check on a shelf likely to have no lock row"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750l-pc-medium-4.md findings 1/1 "If the rail is still rebuilding after the unlock"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750l-el-high.md findings 2/2 "the next sentence is about store listings and app updates"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750l-el-medium.md findings 2/2 "A parent reads about purchases instead"
+- #1 and #2 (`reviews/s750l-pc-high.md`): fixed (that file's Outcome section), confirmed by the check pass `reviews/s750l-pc-medium.md` (no fixer report file).
+- #1 (`reviews/s750l-pc-medium-3.md`): fixed in afbcd8846, confirmed by the check pass `reviews/s750l-pc-medium-4.md` (no fixer report file).
+- Skipped #1 (`reviews/s750l-pc-medium-2.md`): "A failed last stage carries two trace tails" - small, listed and not fixed; `tools/desktop-vm/checks/dino-keyboard.ps1:569`: diagnosis only.
+- #2 (`reviews/s750l-pc-medium-2.md`): no longer applies; the 10 s fallback wait it is about is gone.
+- Skipped #3 (`reviews/s750l-pc-medium-2.md`): "after about 2 s if five UI Automation searches in a row throw" - small, listed and not fixed; `tools/desktop-vm/checks/dino-keyboard.ps1:362`: the restart wait.
+- Skipped #4 (`reviews/s750l-pc-medium-2.md`): "the price-settled wait watches the book page" - small, listed and not fixed; `tools/desktop-vm/checks/dino-keyboard.ps1:266`: older than this part.
+- Skipped #2 (`reviews/s750l-pc-medium-3.md`): "The wheel turns only over the middle of the window" - small, listed and not fixed; `tools/desktop-vm/checks/dino-keyboard.ps1:269`: not reached on the VM.
+- Skipped #3 (`reviews/s750l-pc-medium-3.md`): "one of the two things the restart wait needs" - small, listed and not fixed; `tools/desktop-vm/checks/dino-keyboard.ps1:346`: failure text only.
+- Skipped #4 (`reviews/s750l-pc-medium-3.md`): "so a failed screenshot also loses the window and element details" - small, listed and not fixed; `tools/desktop-vm/checks/dino-keyboard.ps1:343`: diagnosis only.
+- Skipped #5 (`reviews/s750l-pc-medium-3.md`): "does not wait for the stopped process to end before starting the app again" - small, listed and not fixed; `tools/desktop-vm/checks/dino-keyboard.ps1:360`: not seen in any run.
+- #1 (`reviews/s750l-pc-medium-4.md`): fixed in 0ba35f604, confirmed by the check pass `reviews/s750l-pc-medium-5.md` (no fixer report file).
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750l-pc-medium-5.md findings 3/3 "does not catch errors from its condition"
+- Skipped #1 (`reviews/s750l-pc-medium-5.md`): "does not catch errors from its condition" - small, listed and not fixed; `tools/desktop-vm/checks/_lib.ps1:321`: inferred from the code.
+- Skipped #2 (`reviews/s750l-pc-medium-5.md`): "the diagnostic re-read in the" - small, listed and not fixed; `tools/desktop-vm/checks/_lib.ps1:325`.
+- Skipped #3 (`reviews/s750l-pc-medium-5.md`): "with no countdown chip, one look that finds the lock reading neither state" - small, listed and not fixed; `tools/desktop-vm/checks/_lib.ps1:318`: older than this change.
+- Skipped #1 (`reviews/s750l-el-high.md`, `reviews/s750l-el-medium.md`): "A parent reads about purchases instead" - small, listed and not fixed; elinsoft-site `src/pages/dino/privacy.astro:74`: older than this part.
+- Skipped #2 (`reviews/s750l-el-high.md`, `reviews/s750l-el-medium.md`): "the next sentence is about store listings and app updates" - small, listed and not fixed; elinsoft-site `src/pages/dino/privacy.astro:142`: older than this part.
 - Skipped #3 (`reviews/s750l-pc-high.md`): "`SpokenCastProblems` passes casts that `audio_cast.py` rejects." - small, listed and not fixed; `AudioAlignment.cs:210`: the render still refuses such a cast, nothing shipped is affected.
 - Skipped #4 (`reviews/s750l-pc-high.md`): "the cast problems are reported once per language pack." - small, listed and not fixed; `AudioAlignment.cs:197`: reporting only, no wrong pass or fail.
 - `reviews/s750l-pc-medium.md` small #1-#4 (soft pass with no Store home, `store-fake` in `finally`, unlock used up by the reply, rows staying paid): all removed by the L1 redesign after the VM run.
@@ -1453,3 +1498,6 @@ Built (cloud batch s750o-b1, 2026-12-28, commit c6bd13d; cloud `node --test` ove
 - (part T) tests/Dino/DinoReader.Tests/TranslationOnlyLanguageTests.cs:90 a truncated narrator track still passes for fa/ar (reviews/s750t-medium.md #1)
 - (part T) src/Dino/DinoReader.Core/LabelFit.cs:28 the 0.75 floor cuts a label longer than that with "...", as the Turkish "Çalma list..." did on the emulator (cloud review of ee1108d9, PR #2703 comment, #2)
 - (part T) tests/Dino/DinoReader.Tests/TranslationOnlyLanguageTests.cs:35 `RuleDifferences` compares a reference-typed rule member other than a string collection with `Equals`, so a new translation-only language with its own instance would be reported as having a speaker parser; test noise only (cloud review of ee1108d9, PR #2703 comment, #6)
+- (part L) tools/desktop-vm/checks/_lib.ps1:321 `Wait-Until` does not catch errors from its condition, so a UI Automation exception while the rail is rebuilding ends the 10 s look-again on the first look; inferred from code (reviews/s750l-pc-medium-5.md #1)
+- (part L) tools/desktop-vm/checks/_lib.ps1:325 the diagnostic re-read in the `catch` is unguarded: a UI Automation error there replaces the `FAIL Enter-KidsShelf` message (reviews/s750l-pc-medium-5.md #2)
+- (part L) tools/desktop-vm/checks/_lib.ps1:318 (older than this change) with no countdown chip, one look that finds the lock reading neither state still returns as if the shelf were locked (reviews/s750l-pc-medium-5.md #3)
