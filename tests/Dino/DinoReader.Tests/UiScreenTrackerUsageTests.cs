@@ -3,7 +3,7 @@ using DinoReader.Core;
 namespace DinoReader.Tests;
 
 // Slice 750 part J: the screen beneath a name-only popup is not counted again when it shows itself as the popup closes.
-public sealed class UiScreenTrackerTests
+public sealed class UiScreenTrackerUsageTests
 {
     private static UiScreenTracker Over(string beneath, string popup)
     {
