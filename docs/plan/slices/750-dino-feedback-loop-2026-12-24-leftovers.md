@@ -832,10 +832,10 @@ Built (cloud batch s750o-b1, 2026-12-28, commit c6bd13d; cloud `node --test` ove
   - src/Dino/DinoReader.App/Store/StorePage.ShopLanguage.cs:56 `ApplyShopLanguageButtons` sets the home button twice per call (same PR #2563 review, #5) **Fixed (part R):** the loop covers All books and the book page; the home button is set once.
   - src/Dino/DinoReader.App/ShelfHeader.cs:205 `ApplyFlagShape` sets the shelf colour on every non-shop apply, safe today (same PR #2563 review, #6) **Answered (part R):** by design: the shelf look is written on every non-shop apply so a switch back from the shop always lands on it (`ShelfHeader.cs:205`); it writes the same values, so no layout or event follows.
   - src/Dino/DinoReader.App/GalleryPage.xaml.cs:1334 `ApplyBarHeaderRow` re-runs `ApplyLanguageButton` on every pass, idempotent (same PR #2563 review, #7) **Answered (part R):** idempotent (the same visibility, language and shape) and run from the one `UiPass` queue, so no loop (`GalleryPage.xaml.cs`). No change.
-  - .maestro/dino/ios-store-story-language.yaml the flow title regex was unverified on a device; the Android flow has since passed on the emulator, the iOS one has not run (same PR #2563 review, #8) **Moved to *Not yet verified, part R* below** (the iOS flow has not run on a simulator since).
-  - .maestro/dino/helpers/open-store-book.yaml the fast scroll in All books can jump past a card; two of seven emulator runs stopped there (likely, not proven; no app fault seen) **Answered (part R):** `helpers/open-store-book.yaml` already scrolls back UP to the title when centring swiped it off the top (the not-optional second scroll, 2026-12-26), so a jump past a card is recovered; no file change (part S also names the file). The iOS scroll to the title was changed after run 52354654196 (centerElement: false on iOS only), not yet proven on a simulator.
+  - .maestro/dino/ios-store-story-language.yaml the flow title regex was unverified on a device; the Android flow has since passed on the emulator, the iOS one has not run (same PR #2563 review, #8) **Moved to *Not yet verified, part R* below** (passed there on 2026-12-28).
+  - .maestro/dino/helpers/open-store-book.yaml the fast scroll in All books can jump past a card; two of seven emulator runs stopped there (likely, not proven; no app fault seen) **Answered (part R):** `helpers/open-store-book.yaml` already scrolls back UP to the title when centring swiped it off the top (the not-optional second scroll, 2026-12-26), so a jump past a card is recovered; no change for Android (part S also names the file). The iPhone scroll to the title no longer centres the card (`centerElement: false` on iOS only, 7995c1f31, after run 52354654196); the flow passed on the simulator in run 52378819449.
 - [x] **R3.** Slice 672 (Store page stalls):
-  - `StorePage.xaml.cs:487`: the handler cost now falls on the main thread at the first tap of All books, the book page, the filter sheet or Plus, with no loading state; fine only if each page stays under 500 ms, unmeasured (reviews/s672-2-high.md) **Answered (part R):** the cost is the `StorePage.AttachPage` span in `ShowPage` (`StorePage.xaml.cs:539`); the measurement is under *Not yet verified, part R* (unticked).
+  - `StorePage.xaml.cs:487`: the handler cost now falls on the main thread at the first tap of All books, the book page, the filter sheet or Plus, with no loading state; fine only if each page stays under 500 ms, unmeasured (reviews/s672-2-high.md) **Answered (part R):** the cost is the `StorePage.AttachPage` span in `ShowPage` (`StorePage.xaml.cs:539`); the measurement is under *Not yet verified, part R* (ticked, 2026-12-28).
   - `StorePage.xaml.cs:451`: `ApplyBoldTree(this)` runs before `DeferHiddenPages`; the show paths re-apply it only to some pages, so static bold words elsewhere (e.g. AllBooksPage's Back button and count label) may keep their first-pass font; not confirmed (reviews/s672-2-high.md) **Answered (part R):** the first pass reaches every deferred page while it is still in the tree and sets font properties on the elements (no handler needed), so the static words keep their face when the page is attached; `DinoFonts.FollowText` re-applies when their text changes; each show path applies its dynamic words (`StorePage.AllBooks.cs:174`, `BookPage.cs:343`, `DinoPlus.cs:250`, `Filter.cs:291`). Nothing added to the first Store opening. Test `The_bold_pass_runs_before_the_pages_leave_the_tree...` guards it.
   - `DeferredChildrenTests.cs:30`: the tests cover only the pure index rule, not where a page lands next to the wait overlay or PaneLine (reviews/s672-2-high.md) **Fixed (part R):** `A_page_lands_after_the_wait_overlay_added_before_the_pinned_message_and_before_it` covers the overlay; the pane line is an original child, so the existing rules cover it.
 
@@ -843,11 +843,11 @@ third review: the two cloud reviews of part R list their files without hashes, a
 
 *Not yet verified, part R*
 
-- [ ] [session] First-open time of All books, the filter sheet, the book page and Plus against 500 ms (read the `StorePage.AttachPage` span in the log on a device).
-- [ ] [session] The Store home title beside the shop button on a narrow phone (the `ShelfHeader.Fit` change).
-- [ ] [session] Unfolding with a book page open: the two-pane home's own button shows at once.
-- [ ] [session] The Android and iOS story-language flows (`dino-store-story-language`, `ios-store-story-language`), the iOS title regex included.
-- [ ] [session] "Prices couldn't load" on the dev app (no store products).
+- [x] [session] First-open time of All books, the filter sheet, the book page and Plus against 500 ms (read the `StorePage.AttachPage` span in the log on a device). Measured 2026-12-28 on the Android emulator (Debug build, the main-thread trace's log line), all under 500 ms: All books 258 to 331 ms (`AttachPage` 63 to 107), book page 273 to 387 ms (`AttachPage` 91 to 197). The filter sheet and Plus opened with no stall line naming `AttachPage`; the trace writes a line from 250 ms up (`MainThreadStallTrace.cs:9`), so their page attach stayed under that. One 276 ms stall with no name followed the filter sheet.
+- [x] [session] The Store home title beside the shop button on a narrow phone (the `ShelfHeader.Fit` change). 2026-12-28: whole and not overlapped at 411 dp and at 360 dp (945x2100, density 420). Small, not fixed: at 360 dp the shop button's right edge sits about 15 px past the content margin.
+- [x] [session] Unfolding with a book page open: the two-pane home's own button shows at once. 2026-12-28, emulator at fccd28277: after unfolding with a book page open, `StoreLanguageHome` was in the UI tree without backing out (seen in the first dump, about 6 s after the unfold; not polled earlier). The open book page covers both panes with its own button on the same spot, so this was read from the tree, not seen by eye, and Back was not tapped. No tracked flow covers it; `dino-store-fold` passed (185.9 s).
+- [x] [session] The Android and iOS story-language flows (`dino-store-story-language`, `ios-store-story-language`), the iOS title regex included. Android `dino-store-story-language` passed on the emulator at 411 dp (241.8 s) and 360 dp (274.1 s), 2026-12-28. The iPhone flow failed in run 52354654196 (the card tap landed on the All books header); the scroll was changed in 7995c1f31, and it passed at fccd28277 (612 s, no crash report; run 52378819449, attempt 2, 2026-12-28).
+- [x] [session] "Prices couldn't load" on the dev app (no store products). Not seen on the dev app, 2026-12-28: with the pretend store Plus shows its prices; without it the shop says Google Play can't take payments on this phone, with Try again.
 
 **S. Shop language, rest, and shelf layout on the iPhone Duo (Slices 698 part B, 714)**
 **Touches, part S:** `src/Dino/DinoReader.App/ReadingPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/StoryLanguages.cs` (under 20 lines), `src/Dino/DinoReader.Core/StoryPick.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Shape.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/ShopStoryLanguageTests.cs` (under 20 lines), `.maestro/dino/helpers/open-store-book.yaml` (under 20 lines), `src/Dino/DinoReader.App/TileOverlay.xaml` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfEdges.cs` (under 20 lines), `src/Dino/DinoReader.App/StoryLanguageButton.cs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/Folding/IosFoldAdapter.cs` (under 20 lines), `src/Dino/DinoReader.Core/ShelfTitleRules.cs` (under 20 lines)
@@ -979,6 +979,11 @@ third review: the two cloud reviews of part R list their files without hashes, a
 - `D:/ReadTheStupidText-worktrees/reviews/750q-2-medium.md` (part Q second claim: medium on the same code at 1b61e8345, because the first file's list had no file hashes; 0 important, 4 small)
 - Part Q second claim tests: `test-map.mjs run` at 1b61e8345: 0 groups run on the PC, 11 skipped because GitHub passed them (record `D:/ReadTheStupidText-worktrees/reviews/s750q-2-tests.json`); Windows app build 0 errors.
 - Part Q second claim, Windows VM run 2026-12-28 16:35Z: `dino-old-user-tour`, `dino-launch`, `dino-onboarding` and `dino-onboarding-keys` PASS (log `D:/ReadTheStupidText-worktrees/reviews/vm-750q-2/run.log`)
+- `D:/ReadTheStupidText-worktrees/reviews/s750r-high.md` (part R: high, in the cloud, at 3b55045de, 1 important, fixed in 9089f9f8c; 3 small)
+- `D:/ReadTheStupidText-worktrees/reviews/s750r-medium.md` (part R: medium, in the cloud, at 9089f9f8c, 0 important, 2 small)
+- `D:/ReadTheStupidText-worktrees/reviews/s750r-check.md` (part R: medium check pass on the working tree with the uncommitted test edit, against e901f00c9, 0 important, 2 small)
+- `D:/ReadTheStupidText-worktrees/reviews/s750r-b3-medium.md` (part R: medium on the iPhone scroll fix, in the cloud, at 7995c1f31, 0 important, 5 small)
+- Part R tests: `test-map.mjs run` exit 0 at fccd28277 (record `D:/ReadTheStupidText-worktrees/reviews/s750r-tests.json`): 0 groups run on the PC, 10 passed on GitHub; Windows app build 0 errors. Device evidence: `D:/ReadTheStupidText-worktrees/reviews/s750r-device/`.
 
 *From review:*
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750-medium.md findings 5/5 "falls back to the shared raw with no warning"
@@ -1106,7 +1111,35 @@ third review: the two cloud reviews of part R list their files without hashes, a
 - Skipped #3 (`reviews/s750o-high.md`): "They only grep the workflow and script text" - small, listed and not fixed; `ios-sim-duo-retry-fits.test.mjs`: the new wiring tests.
 - Applied #4 (`reviews/s750o-high.md`, update-docs pass, no fixer run): the duplicate first "Closed" line under part E finding 4 is removed from O1.
 
+*From review, part R:*
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750r-high.md findings 4/4 "is stale at the moment it matters"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750r-medium.md findings 2/2 "the re-fit can miss a squeezed button"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750r-check.md findings 2/2 "reads a hand-written file list"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750r-b3-medium.md findings 5/5 "with the card still partly under the fixed header"
+- #1 (`reviews/s750r-high.md`): the important finding, the stale shop button width, is fixed in 9089f9f8c, confirmed by `reviews/s750r-medium.md`.
+- #2 and #3 (`reviews/s750r-high.md`): the R1 note and the cited line numbers are corrected in this file.
+- Skipped #4 (`reviews/s750r-high.md`): "the check is per line" - small, listed and not fixed; `ShopStoryLanguageTests.cs`: a call split over two lines would pass.
+- Skipped #1 (`reviews/s750r-medium.md`): "the re-fit can miss a squeezed button" - small, not changed; the check pass `reviews/s750r-check.md` read MAUI's grid layout and found that the flag's `Auto` column is measured with infinite width, so the button is not squeezed.
+- Skipped #2 (`reviews/s750r-medium.md`): "is an exact source-text pin" - small, listed and not fixed; `ShopStoryLanguageTests.cs`: the file's existing source-text style.
+- Skipped #1 (`reviews/s750r-check.md`): "also counts as a grown-up tap" - small, listed and not fixed; `GalleryPage.xaml.cs:161`: `UiUsage.Tap` where `TapQuiet` records the same event.
+- Skipped #2 (`reviews/s750r-check.md`): "reads a hand-written file list" - small, listed and not fixed; `ShopStoryLanguageTests.cs`: a later shop source file is not scanned.
+- Skipped #1 (`reviews/s750r-b3-medium.md`): "with the card still partly under the fixed header" - small, listed and not fixed; `open-store-book.yaml`: the simulator run under *Not yet verified, part R* is what shows it.
+- Skipped #2 (`reviews/s750r-b3-medium.md`): "can stop at the bottom edge" - small, listed and not fixed; `open-store-book.yaml`: the reviewer marked it speculative.
+- Skipped #3 (`reviews/s750r-b3-medium.md`): "is now true for Android only" - small, listed and not fixed; `open-store-book.yaml`: a flow comment, which this docs pass does not edit.
+- Skipped #4 (`reviews/s750r-b3-medium.md`): "a later edit to one copy can miss the other" - small, listed and not fixed; `open-store-book.yaml`: the two scroll steps differ only in `centerElement`.
+- Applied #5 (`reviews/s750r-b3-medium.md`, update-docs pass, no fixer run): the R2 bullet no longer says "no file change" for the iPhone, and the simulator run stays unticked under *Not yet verified, part R*.
+
 #### Small review findings (not fixed)
+
+- (part R) tests/Dino/DinoReader.Tests/ShopStoryLanguageTests.cs:542 the no-app-resource test checks line by line, so a call split over two lines would pass (reviews/s750r-high.md #4)
+- (part R) src/Dino/DinoReader.App/ShelfHeader.cs:69 the re-fit might miss a squeezed shop button; the check pass read that the button is not squeezed (reviews/s750r-medium.md #1)
+- (part R) tests/Dino/DinoReader.Tests/ShopStoryLanguageTests.cs:569 the `SizeChanged` hook is pinned by exact source text (reviews/s750r-medium.md #2)
+- (part R) src/Dino/DinoReader.App/GalleryPage.xaml.cs:161 the shelf flag tap uses `UiUsage.Tap`, which on Settings and Playlists also counts as a grown-up tap (reviews/s750r-check.md #1)
+- (part R) tests/Dino/DinoReader.Tests/ShopStoryLanguageTests.cs:539 the scanned shop files are a hand-written list that leaves out `StorePage.BuyCheck.cs`, `StorePage.VisitCounts.cs` and later files (reviews/s750r-check.md #2)
+- (part R) .maestro/dino/helpers/open-store-book.yaml:56 `centerElement: false` may stop with the card still partly under the fixed header; not proven on a simulator (reviews/s750r-b3-medium.md #1)
+- (part R) .maestro/dino/helpers/open-store-book.yaml:56 on iOS a card scrolled in from below may stop at the bottom edge; speculative (reviews/s750r-b3-medium.md #2)
+- (part R) .maestro/dino/helpers/open-store-book.yaml:74 the comment on the UP scroll speaks of centring, which is now Android only (reviews/s750r-b3-medium.md #3)
+- (part R) .maestro/dino/helpers/open-store-book.yaml:47 the scroll step is written twice, differing only in `centerElement` (reviews/s750r-b3-medium.md #4)
 
 - (part P) src/Dino/DinoReader.App/OnboardingListenPage.cs:670 Enter as Continue counts the `Continue` tap before the `_left` / busy guard, so a held Enter counts once per key repeat while `ContinueAsync` acts once (reviews/s750p-high.md #2)
 - (part P) tests/Dino/DinoReader.Tests/NewBooksPushTests.cs:1 the new source-string tests prove text, not behaviour, and break on a harmless reformat (reviews/s750p-high.md #3, reviews/s750p-medium.md #1)
