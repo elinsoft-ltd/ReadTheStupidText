@@ -369,6 +369,12 @@ public static class FoldLayout
         Math.Abs(windowWidth - displayWidth) <= FillsDisplayTolerance && Math.Abs(windowHeight - displayHeight) <= FillsDisplayTolerance;
 
     /// <summary>
+    /// Slice 750 S2: whether the iOS adapter publishes what it read. Always while the window is a foldable shape; a plain shape only the first time and when the last thing published was a foldable one (a window that turned into
+    /// a plain shape must not keep the old <see cref="FoldState.FillsDisplay"/>). Otherwise a later activate never overwrites what the Debug fold-state hook set on a plain simulator.
+    /// </summary>
+    public static bool IosPublishes(bool isFoldable, bool reported, bool lastPublishedFoldable) => isFoldable || !reported || lastPublishedFoldable;
+
+    /// <summary>
     /// Whether the shelf's covers and the menu bar run the window's full width (Slice 714 decision 5): only on the closed (outer) iPhone Duo under a bar, where the system keeps 84 pt free on the right for the full height
     /// but draws only the clock and the camera ring there. Everywhere else, a split of the inner screen included (its window does not fill the display), they keep the system's side insets.
     /// </summary>

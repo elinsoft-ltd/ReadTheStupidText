@@ -191,7 +191,7 @@ public sealed record ShelfTileSizes
     public double MenuGlyph { get; init; } = 18;
 }
 
-/// <summary>The sizes of the kids' shelf's chrome and grid for one<see cref="ChromeShape"/> (the fields of the other chrome kind are 0). Dp.</summary>
+/// <summary>The sizes of the kids' shelf's chrome and grid for one <see cref="ChromeShape"/> (the fields of the other chrome kind are 0). Dp.</summary>
 public sealed record ShelfSizes
 {
     public Edges Header { get; init; }
