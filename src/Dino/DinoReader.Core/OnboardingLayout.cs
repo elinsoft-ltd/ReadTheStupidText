@@ -35,7 +35,7 @@ public readonly record struct OnboardingShape(OnboardingMode Mode, OnboardingFam
     /// <summary>A paired page's strip between the picture and the step that nothing may stand on: the fold, 0 in a window with none.</summary>
     public double Gap { get; init; }
 
-    /// <summary>A paired page's step pane, in dp; 0 in every other mode.</summary>
+    /// <summary>A paired page's step pane, in dp; on a phone held sideways the width of a language step's button list (<see cref="OnboardingLayout.WithLanguageRoom"/>), 0 until it is known; 0 in every other mode.</summary>
     public double StepPane { get; init; }
 }
 
@@ -172,13 +172,37 @@ public static class OnboardingLayout
         _ => PhoneLandscapePane,
     };
 
-    /// <summary>Language buttons per row (frames O1, OL1, OTL1): 2 stacked, 3 on a phone held sideways, 2 on the wide panes; the story languages (<paramref name="stories"/>) of a compact paired page 3 where the names have the room (board duo_O2).</summary>
-    public static int LanguageColumns(OnboardingShape shape, bool stories = false) => shape switch
+    /// <summary>The narrowest language button a phone held sideways has in three columns: OL1 drew three at 154 dp; narrower, long names became too small to read.</summary>
+    public const double SidewaysThreeColumnTile = 140;
+
+    /// <summary>
+    /// Language buttons per row (frames O1, OL1, OTL1): 2 stacked and on the wide panes; on a phone held sideways 3 where each button is at least <see cref="SidewaysThreeColumnTile"/> wide, else 2; the story languages
+    /// (<paramref name="stories"/>) of a compact paired page 3 where the names have the room (board duo_O2).
+    /// </summary>
+    public static int LanguageColumns(OnboardingShape shape, bool stories = false)
     {
-        { Split: true, Family: OnboardingFamily.PhoneLandscape } => 3,
-        { Paired: true, Compact: true, StepPane: >= StoriesInThreeFrom } when stories => 3,
-        _ => 2,
-    };
+        if (IsSidewaysPhone(shape))
+        {
+            return LanguageTileWidth(shape, columns: 3) >= SidewaysThreeColumnTile ? 3 : 2;
+        }
+
+        return stories && shape is { Paired: true, Compact: true, StepPane: >= StoriesInThreeFrom } ? 3 : 2;
+    }
+
+    /// <summary>One button's width when a phone held sideways shows <paramref name="columns"/> of them side by side in its list.</summary>
+    public static double LanguageTileWidth(OnboardingShape shape, int columns) => (shape.StepPane - ((columns - 1) * LanguageGap(shape))) / columns;
+
+    /// <summary>
+    /// The shape of a language step whose button list is <paramref name="listWidth"/> dp wide. Only a phone held sideways carries it, for its columns depend on it; every other shape comes back as it is. Only the two language steps ask for this, so
+    /// a width that changes never re-places another setup page.
+    /// </summary>
+    public static OnboardingShape WithLanguageRoom(OnboardingShape shape, double listWidth) =>
+        IsSidewaysPhone(shape) ? shape with { StepPane = Math.Max(0, listWidth) } : shape;
+
+    /// <summary>False on a phone held sideways until the button list has been laid out: its columns are not settled yet.</summary>
+    public static bool LanguageRoomKnown(OnboardingShape shape) => !IsSidewaysPhone(shape) || shape.StepPane > 0;
+
+    private static bool IsSidewaysPhone(OnboardingShape shape) => shape is { Split: true, Family: OnboardingFamily.PhoneLandscape };
 
     /// <summary>From this window width a Windows setup page is paired; no Dino window is narrower than <see cref="WindowLayout.MinimumWindowWidth"/>.</summary>
     public const double PairedFromWidth = 760;
@@ -316,9 +340,14 @@ public static class OnboardingLayout
     private const double LanguageNameTabletSize = 17;
     private const double LanguageNamePairedSize = 15;
 
-    /// <summary>The sizes inside a language button; <paramref name="stories"/> is the story languages step, whose three columns on a compact paired page are drawn closer (board duo_O2).</summary>
+    /// <summary>The sizes inside a language button; <paramref name="stories"/> is the story languages step, whose three columns on a compact paired page are drawn closer (board duo_O2). A phone held sideways has board OL1's sizes on both steps.</summary>
     public static LanguageTile LanguageTileOf(OnboardingShape shape, bool stories)
     {
+        if (IsSidewaysPhone(shape))
+        {
+            return new LanguageTile(FlagSize(shape), Name: 15, Padding: 10, Gap: 8);
+        }
+
         if (shape.Paired && LanguageColumns(shape, stories) > 2)
         {
             return new LanguageTile(Flag: 22, Name: 14, Padding: 8, Gap: 6);
@@ -357,18 +386,6 @@ public static class OnboardingLayout
     /// </summary>
     public static double CheckedNameSize(double size, double previousWidth, double checkedWidth, double room) =>
         checkedWidth <= 0 || checkedWidth >= previousWidth ? size : FittedNameSize(size, checkedWidth, room);
-
-    /// <summary>A change in a name's room under this many dp is the same room (device pixels are whole).</summary>
-    public const double LanguageRoomSettle = 0.5;
-
-    /// <summary>How many times, at most, the fitted names are checked against the width the tiles settled at after the last layout pass.</summary>
-    public const int LanguageSettlePasses = 6;
-
-    /// <summary>
-    /// Slice 750 J2: a name fitted to <paramref name="fittedRoom"/> (0: not fitted yet) is fitted again when its tile now gives it <paramref name="room"/>, because the width read at the fit was one that a later layout pass replaced
-    /// (3 columns sideways read a tile of 112 dp that was drawn 126 dp). A room that is not known yet never asks for a fit.
-    /// </summary>
-    public static bool NeedsRefit(double fittedRoom, double room) => room > 0 && Math.Abs(fittedRoom - room) >= LanguageRoomSettle;
 
     /// <summary>The heading of a setup step: 28 (24 on the iPhone 8), 34 on a tablet, 30 on a paired page (24 on a compact one), and the panes' sizes as before.</summary>
     public static double LanguagesHeading(OnboardingShape shape) => shape switch

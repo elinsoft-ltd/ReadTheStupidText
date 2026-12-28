@@ -214,24 +214,72 @@ public class OnboardingLayoutTests
     public void A_name_gets_what_the_flag_and_a_shown_tick_leave(bool picked, bool ticked, double room) =>
         Assert.Equal(room, OnboardingLayout.LanguageNameRoom(156, 28, picked, ticked));
 
-    // Slice 750 J2 (S21 sideways, 3 columns): "Nederlands" was fitted to a tile read at 111.8 dp (room 48.8 -> 9) and stayed so although the tile was drawn 126 dp (room 63 -> 11.75).
-    [Fact]
-    public void A_name_fitted_to_a_width_the_tile_has_left_is_fitted_again()
+    // Slice 750 J2: a phone held sideways, by the width its page has after the insets.
+    private const double SidewaysPanePaddings = 24 + 50; // OL1's right pane (OnboardingShell.SplitPadding, in the head)
+
+    private static OnboardingShape Sideways(double pageWidth) => OnboardingLayout.WithLanguageRoom(
+        OnboardingLayout.LanguagesShape(852, 393, windows: false, FoldScreen.None, null),
+        pageWidth - OnboardingLayout.PhoneLandscapePane - SidewaysPanePaddings);
+
+    [Theory]
+    [InlineData(725, 2)] // the S21
+    [InlineData(734, 2)] // an iPhone 15 Pro inside its side insets
+    [InlineData(809, 2)]
+    [InlineData(810, 3)] // three of exactly 140
+    [InlineData(852, 3)] // OL1's window: three of 154
+    public void A_phone_held_sideways_has_three_columns_only_where_the_buttons_are_wide_enough(double pageWidth, int columns)
     {
-        var tile = new LanguageTile(Flag: 24, Name: 16, Padding: 12, Gap: 10);
-        double fitted = OnboardingLayout.LanguageNameRoom(111.8, tile, picked: false, ticked: false);
-        double settled = OnboardingLayout.LanguageNameRoom(126, tile, picked: false, ticked: false);
-        Assert.True(OnboardingLayout.NeedsRefit(fitted, settled));
-        Assert.True(OnboardingLayout.FittedNameSize(16, 84.7, settled) > OnboardingLayout.FittedNameSize(16, 84.7, fitted));
+        OnboardingShape shape = Sideways(pageWidth);
+        Assert.Equal(columns, OnboardingLayout.LanguageColumns(shape));
+        Assert.Equal(columns, OnboardingLayout.LanguageColumns(shape, stories: true));
+        Assert.True(OnboardingLayout.LanguageTileWidth(shape, columns) >= OnboardingLayout.SidewaysThreeColumnTile);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_phone_held_sideways_has_the_button_sizes_of_board_OL1(bool stories)
+    {
+        var drawn = new LanguageTile(Flag: 24, Name: 15, Padding: 10, Gap: 8);
+        Assert.Equal(drawn, OnboardingLayout.LanguageTileOf(Sideways(725), stories));
+        Assert.Equal(drawn, OnboardingLayout.LanguageTileOf(Sideways(852), stories));
+    }
+
+    // "Nederlands" was drawn at 9 on the S21: three buttons of 112 dp had no room for it.
+    [Theory]
+    [InlineData(725, false, 15)]
+    [InlineData(725, true, 15)]
+    [InlineData(810, false, 10.5)]
+    [InlineData(810, true, 10.5)]
+    public void Every_language_name_is_readable_on_a_phone_held_sideways(double pageWidth, bool stories, double smallest)
+    {
+        OnboardingShape shape = Sideways(pageWidth);
+        LanguageTile tile = OnboardingLayout.LanguageTileOf(shape, stories);
+        double width = OnboardingLayout.LanguageTileWidth(shape, OnboardingLayout.LanguageColumns(shape, stories));
+        foreach ((string name, double wide) in NameWidthsAt16)
+        {
+            foreach (bool picked in new[] { false, true })
+            {
+                double room = OnboardingLayout.LanguageNameRoom(width, tile, picked, ticked: picked && stories);
+                double size = OnboardingLayout.FittedNameSize(tile.Name, wide * tile.Name / 16, room);
+                Assert.True(size >= smallest, $"{name} is too small to read: {size:0.0}");
+            }
+        }
     }
 
     [Fact]
-    public void A_name_whose_room_did_not_change_is_not_fitted_again_and_a_room_not_known_never_asks()
+    public void Only_a_phone_held_sideways_carries_the_width_of_its_button_list()
     {
-        Assert.False(OnboardingLayout.NeedsRefit(63, 63));
-        Assert.False(OnboardingLayout.NeedsRefit(63, 63.4));
-        Assert.True(OnboardingLayout.NeedsRefit(0, 63)); // never fitted
-        Assert.False(OnboardingLayout.NeedsRefit(63, 0));
-        Assert.False(OnboardingLayout.NeedsRefit(0, 0));
+        OnboardingShape sideways = OnboardingLayout.LanguagesShape(852, 393, windows: false, FoldScreen.None, null);
+        Assert.False(OnboardingLayout.LanguageRoomKnown(sideways));
+        Assert.Equal(2, OnboardingLayout.LanguageColumns(sideways)); // until it is laid out
+        Assert.True(OnboardingLayout.LanguageRoomKnown(OnboardingLayout.WithLanguageRoom(sideways, 351)));
+        Assert.Equal(sideways, OnboardingLayout.WithLanguageRoom(sideways, -14));
+        foreach ((double width, double height, bool windows) in new[] { (360.0, 780.0, false), (1180.0, 820.0, false), (820.0, 1180.0, false), (1280.0, 768.0, true), (700.0, 528.0, true) })
+        {
+            OnboardingShape shape = OnboardingLayout.LanguagesShape(width, height, windows, FoldScreen.None, null);
+            Assert.True(OnboardingLayout.LanguageRoomKnown(shape));
+            Assert.Equal(shape, OnboardingLayout.WithLanguageRoom(shape, 500));
+        }
     }
 }
