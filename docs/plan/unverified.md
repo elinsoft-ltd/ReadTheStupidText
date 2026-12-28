@@ -38,8 +38,17 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part P) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
+- [phone] `OnboardingListenPage.cs:444`: change the system font size while the listen step is open; the panel is not refit when only the text size changes in place (not reproduced; open in draft PR #2705).
+- [session] Windows VM: a held Enter that leaves the listen step could press Record on the voice page (`OnboardingVoicePage.cs:279`; not tested; open in draft PR #2705).
+- [phone] Debug emulator held sideways: the first language page is not laid out for about 2 s after start (`FirstRunPage.xaml.cs:197`; read the first frames; open in draft PR #2705).
+
+### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part T) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
+- [phone] Android: Hindi and Korean text draws in the bundled Noto, not the system font (a picture cannot tell them apart); the Hindi lock hint, the `hi-language-onboarding-read` flow and the paired onboarding pages with their logo name were not reached.
+- [session] iOS and Windows: the same Hindi and Korean texts (lock hint, lock toast, paired onboarding pages, logo name) draw in the bundled Noto.
+
 ### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part Q) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
-- [session] Windows VM: Ctrl+Tab and Ctrl+1 to 4 pressed at the wrong tour step are ignored (`TabKeyAllowed`; unit-tested in Core only, no check presses them at the wrong step).
+- [session] Surface Duo emulator: during the tour the Reorder layer's cells lie on the covers (unit-tested in Core only; no scripted flow opens Reorder during the Duo tour).
 - [session] Windows VM: a lock press at T5 with no layer up, and with a busy action running, leaves the tour at T5 and the shelf still locks (`LockEndsTour`; unit-tested in Core only, no flow does it).
 - [phone] The chip's "0:30" at a large system text size is not clipped (`FontAutoScalingEnabled = false`; no large-text check has run).
 
@@ -169,7 +178,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [cloud] iOS: the package holds `animal-pig.m4a`; pull requests build no iOS package, so list the next iOS build's contents.
 
 ### Slice 480: Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
-- [session] Slice 480 part D: two new trailers with sound (Windows for Microsoft, Android for Play); the owner watches both, then one yes per store. The render of 2026-12-26 is silent and shows only Windows screens (owner, 2026-12-28), so it is not sent: the Play change saved for en-GB (video j7EsKF6VTSU) stays unsent until it holds the Android video. Play Console showed an "AI asset declaration" on the listing's review step; left unanswered. The old unlisted video 5-XsKgwvaA4 stays up until the Play change is live.
+- [owner] Slice 480 part D: two new trailers with sound (Windows for Microsoft, Android for Play) are built and checked (2026-12-28); watch both with the sound on, then one yes per store. The render of 2026-12-26 is silent and shows only Windows screens (owner, 2026-12-28), so it is not sent: the Play change saved for en-GB (video j7EsKF6VTSU) stays unsent until it holds the Android video. Play Console showed an "AI asset declaration" on the listing's review step; left unanswered. The old unlisted video 5-XsKgwvaA4 stays up until the Play change is live.
 - [session] The new `Test-ForeignBusy` path in `tools/recording-lock.ps1` (reused-PID check by StartTime) has unit tests only (`tools/test-recording-lock.ps1`), no live recording run.
 - [session] Windows VM: Esc and Back leaving the reading and recording pages after item 2f (the second back arrow removed) have not been reported from a live run.
 
