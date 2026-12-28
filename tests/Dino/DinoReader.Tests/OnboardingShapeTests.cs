@@ -74,6 +74,8 @@ public class OnboardingShapeTests
     [InlineData(375, 667, false, OnboardingMode.Stack, 24, 6, 44)] // i8_O1
     [InlineData(852, 393, false, OnboardingMode.Split, 21, 8, 46)]
     [InlineData(700, 760, true, OnboardingMode.Split, 30, 12, 64)] // narrower than any Dino window
+    [InlineData(1280, 720, true, OnboardingMode.Paired, 30, 6, 44)] // Slice 750 P2: real Windows window sizes: a laptop screen and the test VM's work area
+    [InlineData(1024, 700, true, OnboardingMode.Paired, 30, 6, 44)]
     public void The_language_steps_are_one_centred_column_on_a_tablet_only(double w, double h, bool windows, OnboardingMode mode, double heading, double gap, double height)
     {
         OnboardingShape shape = OnboardingLayout.LanguagesShape(w, h, windows, FoldScreen.None, null);
@@ -82,6 +84,7 @@ public class OnboardingShapeTests
         Assert.Equal(heading, OnboardingLayout.LanguagesHeading(shape));
         Assert.Equal(gap, OnboardingLayout.LanguageGap(shape));
         Assert.Equal(height, OnboardingLayout.LanguageButtonHeight(shape));
+        if (mode == OnboardingMode.Paired) { Assert.True(shape.LeftPane > 0); return; } // the paired page's left half is the picture
         Assert.Equal(mode == OnboardingMode.Split ? OnboardingLayout.Shape(w, h, windows, intro: false).LeftPane : 0, shape.LeftPane);
     }
 

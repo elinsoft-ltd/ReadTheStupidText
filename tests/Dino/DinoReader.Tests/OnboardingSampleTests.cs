@@ -102,6 +102,19 @@ public class OnboardingSampleTests
         }
     }
 
+    // Slice 750 P2: the picture is a smaller copy made by ffmpeg, so its bytes differ from the book's; its pixel size is compared: the page's own picture scaled to the sample width, not another page's.
+    [Fact]
+    public void The_sample_picture_is_the_published_page_picture_made_smaller()
+    {
+        string published = Path.Combine(BookFolderOrSkip(), "pictures", $"{OnboardingDemo.Page.PageIndex + 1}.jpg");
+        Assert.SkipUnless(File.Exists(published) && !File.ReadAllText(published).StartsWith("version https", StringComparison.Ordinal), "the page picture is not pulled");
+        var (width, height) = JpegSize.Of(File.ReadAllBytes(published))!.Value;
+        var (sampleWidth, sampleHeight) = JpegSize.Of(File.ReadAllBytes(Path.Combine(SampleFolder, OnboardingDemo.PictureAsset)))!.Value;
+
+        Assert.True(sampleWidth <= width, "the sample picture is not larger than the published one");
+        Assert.InRange(Math.Abs((double)sampleHeight / sampleWidth - (double)height / width), 0, 0.01);
+    }
+
     [Fact]
     public void A_clip_is_compared_by_its_bytes_or_by_what_its_git_lfs_pointer_records()
     {
