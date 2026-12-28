@@ -27,7 +27,7 @@ public sealed class OnboardingLanguagesPage : ContentPage, IDinoKeyTarget
 	private readonly LanguageButtonGrid _languages;
 	private StoryLanguageSet _set;
 	private readonly Label _heading = LanguageButtonGrid.Heading(AppResources.Onboarding_LanguagesTitle);
-	private readonly Label _body = new() { LineHeight = 1.4, FontFamily = DinoFonts.Ui, TextColor = DinoTokens.Get(DinoTokens.Body) };
+	private readonly Label _body = new() { LineHeight = 1.4, TextColor = DinoTokens.Get(DinoTokens.Body) };
 	private readonly CoralButton _continue = new() { Text = AppResources.Common_Continue, AutomationId = "OnboardingLanguagesContinue", TextSize = ContinueTextSize, EdgeDepth = ContinueEdge };
 	private readonly VerticalStackLayout _head;
 	private readonly OnboardingShell _shell;
@@ -44,6 +44,7 @@ public sealed class OnboardingLanguagesPage : ContentPage, IDinoKeyTarget
 		AutomationId = "OnboardingLanguages";
 		_set = StoryLanguages.Current();
 		_body.Text = AppResources.Format(AppResources.Onboarding_LanguagesBody, StoryLanguages.NameInAppLanguage(_set.Main));
+		_body.FontFamily = DinoFonts.ForText(_body.Text, DinoFonts.Ui);
 		_languages = new LanguageButtonGrid(LanguageNames.All.OrderBy(l => l.Code == _set.Main ? 0 : 1), RowIdPrefix, UiControls.Pick, Toggle, fixedCode: _set.Main);
 		UiUsage.Press(_continue, UiControls.Continue, () => _ = _busy.RunAsync(ContinueAsync));
 		_head = new VerticalStackLayout { Children = { _heading, _body } };
@@ -223,7 +224,7 @@ internal sealed class LanguageButtonGrid : Grid
 	/// <summary>The heading above the buttons: semibold, left-aligned, a level 1 heading for screen readers.</summary>
 	public static Label Heading(string text)
 	{
-		var label = new Label { Text = text, FontAttributes = FontAttributes.Bold, FontFamily = DinoFonts.Ui, LineHeight = 1.2, TextColor = DinoTokens.Get(DinoTokens.Ink) };
+		var label = new Label { Text = text, FontAttributes = FontAttributes.Bold, FontFamily = DinoFonts.ForText(text, DinoFonts.Ui), LineHeight = 1.2, TextColor = DinoTokens.Get(DinoTokens.Ink) };
 		SemanticProperties.SetHeadingLevel(label, SemanticHeadingLevel.Level1);
 		return label;
 	}

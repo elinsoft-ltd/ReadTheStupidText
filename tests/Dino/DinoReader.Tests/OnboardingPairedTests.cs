@@ -179,5 +179,18 @@ public class OnboardingPairedTests
         Assert.Contains("flags ? [follow, speaker, change] : [follow, speaker]", listen);
     }
 
+    // Hindi and Korean need the bundled Noto: a label's font follows its own text, set together with the text.
+    [Theory]
+    [InlineData("OnboardingNotifyPage.cs", "_note.FontFamily = DinoFonts.ForText(note, DinoFonts.Ui);")]
+    [InlineData("OnboardingNotifyPage.cs", "FontFamily = DinoFonts.ForText(text, DinoFonts.Ui),")]
+    [InlineData("OnboardingVoicePage.cs", "_privacy.FontFamily = DinoFonts.ForText(_privacy.Text, DinoFonts.Ui);")]
+    [InlineData("OnboardingSteps.Languages.cs", "_body.FontFamily = DinoFonts.ForText(_body.Text, DinoFonts.Ui);")]
+    [InlineData("OnboardingSteps.Languages.cs", "FontFamily = DinoFonts.ForText(text, DinoFonts.Ui), LineHeight = 1.2")]
+    public void An_onboarding_label_takes_the_font_of_its_own_script(string file, string line)
+    {
+        Assert.Contains(line, Source(file));
+        Assert.DoesNotContain("FontFamily = DinoFonts.Ui,", Source(file));
+    }
+
     private static string Source(string file) => File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", file));
 }
