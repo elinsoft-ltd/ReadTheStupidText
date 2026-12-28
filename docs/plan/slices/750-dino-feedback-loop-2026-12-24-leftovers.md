@@ -3,7 +3,7 @@
 
 *Plan cleanup 2026-12-27: keep open. Parts B, G and J to T are this slice's own planned work (A5 moved the small-findings lines into them) and their boxes are still open; the single review lines in them were not re-read in this check. The picker holds N for M, O for N and S for R, all three not done. Three claims below were out of date: part I is compiled for iOS (`dinoreader-ios` run 52131306710 on 246da233a, which contains #2663: Compile check success); part C's privacy page is live (https://dinoreader.sirous.uk/privacy read today: "27 December 2026"); elinsoft-site PR #23 merged 2026-12-27 13:56Z. `privacy-in-step` is still red (run of 15:59Z), now only on Slice 739's Cancel sentence, which Slice 758 owns. Both "For the index pass" notes about the Hindi line and parts F and U are already applied in `plan.md`.*
 
-*In progress: part A built 2026-12-27, merged as PR #2633 (6c6b642ff); its new small items A6 to A8 built 2026-12-27, merged as PR #2646 (7f496833c); part D merged as PR #2654 (7fa5a6dda), part E as PR #2649 (051017845), part F as PR #2647 (c6028d1e7) and part H as PR #2656 (3259e1f58), all on 2026-12-27; part C merged as PR #2662 (39693f148) and part I as PR #2663 (c2ffcf0b3), both on 2026-12-27 (part I's iOS compile check passed later that day, run 52131306710); part U merged as agent-progress-board PR #326 (28e92a5) on 2026-12-27 and live; part M merged as PR #2683 (fde37bf8b) on 2026-12-27; parts B, G, J to L and N to T open.*
+*In progress: part A built 2026-12-27, merged as PR #2633 (6c6b642ff); its new small items A6 to A8 built 2026-12-27, merged as PR #2646 (7f496833c); part D merged as PR #2654 (7fa5a6dda), part E as PR #2649 (051017845), part F as PR #2647 (c6028d1e7) and part H as PR #2656 (3259e1f58), all on 2026-12-27; part C merged as PR #2662 (39693f148) and part I as PR #2663 (c2ffcf0b3), both on 2026-12-27 (part I's iOS compile check passed later that day, run 52131306710); part U merged as agent-progress-board PR #326 (28e92a5) on 2026-12-27 and live; part M merged as PR #2683 (fde37bf8b) on 2026-12-27; part P built 2026-12-28 on `feat/s750p` (head c510626f3, not merged): P1 done, P2 open for three findings (see *Not yet verified, part P*); parts B, G, J to L, N, O and Q to T open.*
 
 **Untried:** none
 
@@ -631,6 +631,27 @@ Built (cloud batch s750n-b1, 2026-12-27; tests: `queue.test.mjs` 57 pass, the ne
   - src/Dino/DinoReader.App/FirstRunPage.xaml.cs:197 in a sideways phone window the first language page is not laid out for about 2 s after start on a Debug emulator. Likely cause, read from code and frames: the page's shell is measured before the first `LayOut`/`Place`. Part E did not change the file (seen on the emulator, not from a review file).
     - Open, likely cause not proven: `OnAppearing` now also calls `LayOut(Width, Height)` so a size that arrived before the page was shown lays out at once; not checked on the emulator. Resume: Debug emulator held sideways, read the first frames.
 
+*Changed while building, part P:*
+- The first high review found that the P1 panel fix hid the notify panel while the example alert card was still in it; `OnboardingNotifyPage.cs:212` now reads `shape.Paired || circle > 0 || _card.IsVisible`, so the panel hides only when it would be empty (cf454d983).
+- The listen-step language test in `UiUsageTests.cs` was left failing by the `_left` guard added to `ReadIn` (GitHub run 52290044499 failed only on it); its regex is anchored after the guard (c510626f3). The file was added to the Touches line for that.
+- P2 stays unticked: three of its findings are still open (listed in *Not yet verified, part P*). P1 is ticked.
+
+### Not yet verified, part P
+- [ ] `OnboardingListenPage.cs:444`: no refit of the panel when only the text size changes in place; not reproduced. Change the system font size on a device while the listen step is open.
+- [ ] `OnboardingVoicePage.cs:279`: Windows, a held Enter that left the listen step could press Record on the voice page. The held-Enter case was not tested. Reproduce with a held Enter on the VM first.
+- [ ] `FirstRunPage.xaml.cs:197`: in a sideways phone window the first language page is not laid out for about 2 s after start. The landscape emulator flow logged `[Layout] slow page=FirstRunPage passes=80 ms=492`; the `LayOut(Width, Height)` call added in `OnAppearing` has not been checked on the emulator for this. Read the first frames on a Debug emulator held sideways.
+- [ ] VM `dino-store` fails ("no book in All books has both a free preview and cards in its If you like this one row"): the known part H failure (see *Checked, part H*), not caused by part P.
+- The `tools/desktop-vm`, `tools/phone` and `.maestro` changes are covered by no push workflow: they are live once merged, no release needed.
+
+**Checked, part P (2026-12-28, head c510626f3):**
+- Tests on the PC: `test-map.mjs run` passed (record `D:/ReadTheStupidText-worktrees/reviews/s750p-tests.json`). GitHub `dinoreader.yml` run 52300789578 succeeded on c510626f3; the earlier run 52290044499 failed only on `UiUsageTests`, fixed in c510626f3.
+- Devices, passed: Windows Release build and Android Debug build; emulator flows `onboarding-phone`, `notify-ask-onboarding` and `onboarding-landscape`; VM checks `dino-onboarding`, `dino-onboarding-keys`, `dino-keyboard` and `dino-launch`. VM `dino-store` failed as listed above.
+- The `NewBooksPushTests` checks for the MAUI page code read source text only, so they prove the lines exist, not the behaviour (review `s750p-high.md` #3).
+
+**Analytics, part P:** none new: Enter as Continue on the listen step now counts the existing `Continue` tap through `UiUsage.Tap(UiControls.Continue)` (`OnboardingListenPage.cs:670`).
+
+**Review, part P:** `reviews/s750p-high.md` (high, 1 important, fixed in cf454d983), `reviews/s750p-medium.md` (fix check, 0 important) and `reviews/s750p-medium-b3.md` (medium on c510626f3, 0 important); small findings listed and not fixed, see *From review, part P*.
+
 **Q. The first-use tour (Slice 701 parts D, E, F)**
 **Touches, part Q:** `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/TourSession.cs` (over 20 lines), `src/Dino/DinoReader.App/Tour/TourOverlay.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/TourOverlay.Wide.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/GalleryPage.TourWide.cs` (under 20 lines), `src/Dino/DinoReader.Core/TourSteps.cs` (under 20 lines), `src/Dino/DinoReader.Core/TourGeometry.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs` (under 20 lines), `src/Dino/DinoReader.App/CLAUDE.md` (under 20 lines), `tools/desktop-vm/checks/dino-old-user-tour.ps1` (under 20 lines), `docs/plan/slices/701-dino-onboarding-redesign.md` (under 20 lines)
 **Waits for:** none
@@ -804,6 +825,10 @@ Built (cloud batch s750n-b1, 2026-12-27; tests: `queue.test.mjs` 57 pass, the ne
 - `D:/ReadTheStupidText-worktrees/reviews/s750m-medium.md` (part M: check of the fixes, in the cloud, at fb816d37b, 0 important, 2 small)
 - Part M tests: `test-map.mjs run` exit 0 at fb816d37b (record `D:/ReadTheStupidText-worktrees/reviews/s750m-tests.json`), 8 groups on GitHub and `scripts-node-owner` on the PC
 - `D:/ReadTheStupidText-worktrees/reviews/s750n-high.md` (part N: high, in the cloud, at 8bda6dc3b, 0 important, 5 small)
+- `D:/ReadTheStupidText-worktrees/reviews/s750p-high.md` (part P: high, in the cloud, 1 important: `FitPanel` hid the panel with the example card in it, fixed in cf454d983; 2 small)
+- `D:/ReadTheStupidText-worktrees/reviews/s750p-medium.md` (part P: check of that fix at cf454d983, 0 important, 1 small)
+- `D:/ReadTheStupidText-worktrees/reviews/s750p-medium-b3.md` (part P: medium over c510626f3, the `UiUsageTests` regex anchored after the `_left` guard, 0 important, 2 small)
+- Part P tests: `test-map.mjs run` passed (record `D:/ReadTheStupidText-worktrees/reviews/s750p-tests.json`); GitHub `dinoreader.yml` run 52300789578 success on c510626f3
 
 *From review:*
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750-medium.md findings 5/5 "falls back to the shared raw with no warning"
@@ -897,7 +922,23 @@ Built (cloud batch s750n-b1, 2026-12-27; tests: `queue.test.mjs` 57 pass, the ne
 - Skipped #4 (`reviews/s750n-high.md`): "looks at the whole run" - small, listed and not fixed; `queue.mjs`: `hasOutsideFailure`.
 - Skipped #5 (`reviews/s750n-high.md`): "A transient 404 during a GitHub incident" - small, listed and not fixed; `queue.mjs`: `readGh`.
 
+*From review, part P:*
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750p-high.md findings 3/3 "Enter as Continue is counted before the `_left` / busy guard"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750p-medium.md findings 1/1 "only checks that two source lines exist"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750p-medium-b3.md findings 2/2 "the lazy `(?s).*?` gap is not bound to the ReadIn body"
+- The important finding (`reviews/s750p-high.md` #1) is fixed in cf454d983, confirmed by the check pass `reviews/s750p-medium.md`; the `UiUsageTests` regex follow-up is c510626f3, checked by `reviews/s750p-medium-b3.md`.
+- Skipped #2 (`reviews/s750p-high.md`): "A held or repeated Enter counts one Continue event per key repeat" - small, listed and not fixed; `OnboardingListenPage.cs:670`: the `UiUsage.Tap` still runs before the `_left` check in `ContinueAsync` (read in the code, 2026-12-28).
+- Skipped #3 (`reviews/s750p-high.md`): "Source-string tests prove text, not behaviour" - small, listed and not fixed; `NewBooksPushTests.cs`: the reviewer accepted it, since the slice file labels them source checks.
+- Skipped #1 (`reviews/s750p-medium.md`): "only checks that two source lines exist" - small, listed and not fixed; `NewBooksPushTests.cs`: the reviewer wrote "No change needed in this PR".
+- Skipped #1 (`reviews/s750p-medium-b3.md`): "the lazy `(?s).*?` gap is not bound to the ReadIn body" - small, listed and not fixed; `UiUsageTests.cs:157`: a test-strength nit, no shipped caller reaches it.
+- Skipped #2 (`reviews/s750p-medium-b3.md`): "never asserts it exists" - small, listed and not fixed; `UiUsageTests.cs:157`: a test gap with no wrong behaviour now.
+
 #### Small review findings (not fixed)
+
+- (part P) src/Dino/DinoReader.App/OnboardingListenPage.cs:670 Enter as Continue counts the `Continue` tap before the `_left` / busy guard, so a held Enter counts once per key repeat while `ContinueAsync` acts once (reviews/s750p-high.md #2)
+- (part P) tests/Dino/DinoReader.Tests/NewBooksPushTests.cs:1 the new source-string tests prove text, not behaviour, and break on a harmless reformat (reviews/s750p-high.md #3, reviews/s750p-medium.md #1)
+- (part P) tests/Dino/DinoReader.Tests/UiUsageTests.cs:157 the lazy `(?s).*?` gap is not bound to ReadIn's body, so a record in another method with the same shape would satisfy it (reviews/s750p-medium-b3.md #1)
+- (part P) tests/Dino/DinoReader.Tests/UiUsageTests.cs:157 the regex skips the `_left` guard but never asserts it exists (reviews/s750p-medium-b3.md #2)
 
 - (part N) tools/dino/ios-queue/queue.mjs:696 `locateRun` on `main` can fall back to a run made before the dispatch and adopt a hand-made run as the batch's run (reviews/s750n-high.md #1)
 - (part N) tools/dino/ios-queue/queue.mjs:649 `logFailures` is counted while a rerun attempt is starting, so a log that is not lost can give the batch up and cost another Mac run (reviews/s750n-high.md #2)
