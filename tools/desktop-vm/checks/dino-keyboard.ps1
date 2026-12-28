@@ -272,6 +272,14 @@ function Save-StoreTabPictures {
     Scroll-DinoWindowDown
     Start-Sleep -Milliseconds 500
     Save-WindowScreenshot -Window (Get-DinoWindow) -Path (Join-Path $folder 'keyboard-store-tab-scrolled.png')
+    Assert-StorePaidRowShown
+}
+
+function Assert-StorePaidRowShown {
+    # Slice 750 L1: the scroll must bring a paid book's row into view. A card's pill has AutomationId StoreRowPrice for a book that is for sale
+    # (src/Dino/DinoReader.App/Store/StoreCardView.cs:270, set at :261); an offline or empty Store shows no card, so only a shown Store home must hold one.
+    if (-not (Find-UiaVisibleById (Get-DinoWindow) 'StoreHome')) { return }
+    Wait-Until { Invoke-UiaRetry { Find-UiaVisibleById (Get-DinoWindow) 'StoreRowPrice' } 'element StoreRowPrice' } 10 'FAIL no paid row (StoreRowPrice) on the Store tab after scrolling down' | Out-Null
 }
 
 function Test-CornerKeys {
