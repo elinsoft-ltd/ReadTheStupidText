@@ -1112,7 +1112,6 @@ third review: the two cloud reviews of part R list their files without hashes, a
 - `D:/ReadTheStupidText-worktrees/reviews/s750t-medium.md` (part T: medium check pass on the fixes, 0 important, 1 small)
 - Part T tests: `test-map.mjs run` exit 0 at e5bb5642a on the PC (`scripts-node-owner`, `shared-dino`, `shared-guards`, `shared-windows-tests`: 1428 cases; record `D:/ReadTheStupidText-worktrees/reviews/s750t-2-tests.json`); the Dino groups run on GitHub
 - Part T, Android emulator, Debug build, 2026-12-28: `ko-language-onboarding-read` PASS; the bottom bar checks PASS (evidence `D:/ReadTheStupidText-worktrees/reviews/s750t-device/`)
->
 - `D:/ReadTheStupidText-worktrees/reviews/s750j-high.md` (part J: high, in the cloud, at 1ac62efae, 1 important: a timer of an earlier playlist drag could clear a newer one, fixed in 297cea552; 4 small)
 - `D:/ReadTheStupidText-worktrees/reviews/s750j-medium.md` (part J: medium at 297cea552, 0 important, 2 small)
 - `D:/ReadTheStupidText-worktrees/reviews/s750j-b3-medium.md` (part J: medium at 297cea552, 0 important, 2 small, the same text as `s750j-medium.md`)
@@ -1290,7 +1289,6 @@ third review: the two cloud reviews of part R list their files without hashes, a
 - #1 and #2 (`reviews/s750t-high-2.md`): fixed (that file's Outcome section), confirmed by the check pass `reviews/s750t-medium.md`.
 - Skipped #3 (`reviews/s750t-high-2.md`): "two statements on one line, before the trailing comment meant for the whole block" - small, listed and not fixed; `OnboardingVoicePage.cs:124`: style only, no wrong behaviour.
 - Skipped #1 (`reviews/s750t-medium.md`): "a fa/ar manifest that lost most narrator lines still passes" - small, listed and not fixed; `TranslationOnlyLanguageTests.cs:90`: test gap only, no wrong behaviour.
->
 
 *From review, part J:*
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750j-high.md findings 5/5 "a stale timer from an earlier drag can clear a newer drag of the same card"
