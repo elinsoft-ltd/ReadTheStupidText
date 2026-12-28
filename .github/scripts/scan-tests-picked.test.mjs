@@ -56,6 +56,7 @@ const LISTS = {
   [`${DINO}PurchasesHookPlanTests.cs`]: ['.maestro/dino/ios-zz-new.yaml', `${APP}Testing/ZzNew.cs`],
   [`${DINO}ReadingMomentsTests.cs`]: [`${APP}Reading/ZzNew.cs`],
   [`${DINO}SilentButtonGuardTests.cs`]: [APP_CS],
+  [`${DINO}UiUsageTests.cs`]: [APP_CS],
   [`${DINO}TourUsageAndRemovalTests.cs`]: [APP_CS],
   [`${DINO}OnboardingSampleTests.cs`]: [`${APP}Resources/Raw/onboarding-sample/zz-new.json`],
   [`${DINO}NoSpeechEngineTests.cs`]: [APP_CS],

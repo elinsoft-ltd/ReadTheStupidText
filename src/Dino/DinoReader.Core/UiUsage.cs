@@ -60,6 +60,9 @@ public static class UiScreens
     /// <summary>Slice 724 part A: false for the new-books pop-up, whose showing is Slice 712's count, so it sends no <c>screen:shown</c> row.</summary>
     public static bool CountsShown(string screen) => screen != NewBooks;
 
+    /// <summary>Slice 724 part A: whether the screen put back when the modal <paramref name="closed"/> closes is counted as shown again. Not after a name-only pop-up (<see cref="LockReadsBeneath"/>): the screen beneath was never left, so its <c>screen:shown</c> was counted once already.</summary>
+    public static bool CountsRestoreAfter(string closed) => !LockReadsBeneath(closed);
+
     /// <summary>The wizard screen for the 0-based step <paramref name="step"/> (<see cref="IntroSteps"/>), or null outside the four.</summary>
     public static string? IntroOf(int step) => step switch
     {

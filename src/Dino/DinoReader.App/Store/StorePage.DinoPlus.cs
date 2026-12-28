@@ -38,9 +38,9 @@ public partial class StorePage
 
 	private void OnPlusYearlyClicked(object? sender, EventArgs e)
 	{
-		if (_plusChosen != DinoPlusPlan.Yearly)
+		if (DinoPlusPage.ChangesPlan(PlusState().Selected, DinoPlusPlan.Yearly))
 		{
-			UiUsage.Tap(UiControls.PlusYearly); // Slice 724 part C: only a press that changes the plan counts
+			UiUsage.Tap(UiControls.PlusYearly); // Slice 724 part C: only a press that changes the plan shown as chosen counts (the preselected yearly plan too)
 		}
 
 		ChoosePlusPlan(DinoPlusPlan.Yearly);
@@ -48,7 +48,7 @@ public partial class StorePage
 
 	private void OnPlusMonthlyClicked(object? sender, EventArgs e)
 	{
-		if (_plusChosen != DinoPlusPlan.Monthly)
+		if (DinoPlusPage.ChangesPlan(PlusState().Selected, DinoPlusPlan.Monthly))
 		{
 			UiUsage.Tap(UiControls.PlusMonthly);
 		}

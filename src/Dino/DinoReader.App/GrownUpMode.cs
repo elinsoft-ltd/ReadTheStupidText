@@ -106,7 +106,7 @@ public sealed class GrownUpMode : INotifyPropertyChanged
 	public void SetPreviewOnTop(bool onTop)
 	{
 		_previewOnTop = onTop;
-		if (onTop || UiScreen.Current != UiScreens.Reading)
+		if (onTop || UiScreen.ForLock != UiScreens.Reading)
 		{
 			ScreenChanged(); // leaving: the preview's reading page is still the current screen, which is no place; the Store's own appearing sets the area, so the time never drops through None
 		}
