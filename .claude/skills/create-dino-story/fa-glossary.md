@@ -70,6 +70,9 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | the servant | خدمتکار | Khedmatkār | ali-cogia |
 | the inn | کاروان‌سرا | Kārvānsarā | ali-cogia (an old travellers' inn; plain Farsi, never «مسافرخونه» here) |
 | the lamp | چراغ | Cherāgh | ali-cogia |
+| the North Wind | بادِ شُمال | Bād-e shomāl | north-wind-and-sun (the spoken "shomāl", with the damma) |
+| the Sun (the character) | خورشید | Khorshid | north-wind-and-sun (no short vowel to mark; the «و» is silent) |
+| the Traveller | مُسافِر | Mosāfer | north-wind-and-sun |
 
 ## Words
 
@@ -123,6 +126,8 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | brass jar (the jinni's jar) | کوزه‌ی مسی («کوزه») | «کوزه‌ی برنجی» | «برنج» is also rice; copper is what Burton's "yellow copper" jar is (fisherman-and-jinni, 2026-12-17) |
 | please (begging) | خواهش می‌کنم | «تو رو خدا» | nothing religious in a book, not even in an everyday phrase (fisherman-and-jinni, 2026-12-17) |
 | idioms and similes | translate by meaning with the phrase a Farsi speaker would say | word-for-word copy of the English | owner, 2026-12-17 |
+| a big warm coat (an old tale's cloak) | پالتو | «کُت»، «ردا» | a thick winter coat is «پالتو» in everyday Farsi (north-wind-and-sun, 2026-12-28) |
+| come off, take off (clothes: "dar biyād", "dar miyād") | «دَربیاد»، «دَرمیاد»، «دَربیاره» (fatha on the «د») | an unmarked «دربیاد» | the same verb as «دَراومده», which was read "der-" unmarked (north-wind-and-sun, 2026-12-28) |
 | Squawk! (Seagull's call) | «اِسکواک!» (sounds like "Eskwāk"), in every book; three calls keep the line's punctuation: «اِسکواک! اِسکواک! اِسکواک!» or «اِسکواک، اِسکواک، اِسکواک.» | «قاق» (never, in any book) | "I dont like it that we translated Squawk to ghaagh! why not squawk like in english" and "Add a rule in your translation to call it squack allways" (owner, 2026-12-15, destination-seagull-island) |
 | "can ever beat me" (the Hare's boast; spoken "bebare") | «هیچ‌کی نمی‌تونه از من بِبَره!» (marked for the voice) | an unmarked «ببره» | the voice reads "bebore"; it must be "bebare": "it is being read as \"bebore\"! but it should be \"bebare\"!" (owner, 2026-12-18, tortoise-and-hare page 1) |
 | "Night-night, everybody" (the linking -e after «شب») | «شبِ همه‌تون بخیر» (kasra marked) | an unmarked «شب همه‌تون بخیر» | the voice reads "Shab hamatoon"; it must be "Shabe hamatoon": "it is being read as \"Shab hamatoon\" but it should be \"Shabe hamatoon\"" (owner, 2026-12-18, gingerbread-man page 14) |
