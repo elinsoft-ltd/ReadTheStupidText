@@ -342,13 +342,13 @@ public class ShelfOrderLayoutRulesTests
     [Fact]
     public void FitWithAFoldGapKeepsWholeDpTilesAndSplitsTheSpare()
     {
-        // 867 wide, 24 at each side, pair gap 14, fold 82: (867 - 48 - 28 - 68) / 4 = 180.75, floored to 180, spare 3 gives 1 to the left.
+        // 867 wide, 24 at each side, pair gap 14, fold 82: (867 - 48 - 3 x 14 - 68) / 4 = 177.25, floored to 177, spare 1 gives 0 to the left.
         ShelfOrderGrid grid = ShelfOrderGrid.Fit(867, 4, 24, 24, 0, 14, 8, 20, 6, 82);
 
-        Assert.Equal(180, grid.TileWidth);
-        Assert.Equal(25, grid.Left);
+        Assert.Equal(177, grid.TileWidth);
+        Assert.Equal(24, grid.Left);
         Assert.Equal(82, grid.FoldGap);
-        Assert.Equal(25 + 180 + 14 + 180 + 82, grid.Origin(2).X, 6);
+        Assert.Equal(24 + 177 + 14 + 177 + 82, grid.Origin(2).X, 6);
         Assert.Equal(ShelfOrderGrid.Fit(867, 4, 24, 24, 0, 14, 8, 20, 6), ShelfOrderGrid.Fit(867, 4, 24, 24, 0, 14, 8, 20, 6, 0));
         Assert.Equal(0, ShelfOrderGrid.Fit(867, 3, 24, 24, 0, 14, 8, 20, 6, 82).FoldGap); // an odd column count has no middle
     }
