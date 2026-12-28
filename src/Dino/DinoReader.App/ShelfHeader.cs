@@ -359,7 +359,7 @@ internal sealed class ShelfHeader : Grid
 		// Each title label measures its own fixed words (no Text swap, no probe): its desired width with no limit.
 		double full = _titleFull.Measure(double.PositiveInfinity, double.PositiveInfinity).Width + ShelfTitleRules.TitleSlack;
 		double shortWidth = _titleShort.Measure(double.PositiveInfinity, double.PositiveInfinity).Width + ShelfTitleRules.TitleSlack;
-		double flag = _isRail ? 0 : _flagShown ? _sizes.FlagWidth : 0;
+		double flag = _isRail ? 0 : _flagShown ? Math.Max(_sizes.FlagWidth, _flagShop ? _flag.Width : 0) : 0; // the shop button is as wide as its content, so its laid-out width counts when it is wider than the shelf's
 		_lastChip = ChipRoom();
 		double iconWidth = ShowsIcon ? _iconFrame.WidthRequest : 0;
 		double available = _isRail ? RailRoom(0) : ShelfTitleRules.AvailableForTitle(RowWidth, _sizes.Header.Left + _sizes.Header.Right, iconWidth, flag, _lastChip, _sizes.HeaderGap);

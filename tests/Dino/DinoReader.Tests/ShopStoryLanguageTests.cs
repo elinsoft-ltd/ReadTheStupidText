@@ -525,4 +525,52 @@ public class ShopStoryLanguageTests
         Assert.Contains("new PreviewLanguageSwitch(_readable, OnPreviewSwitchPickedAsync, duo)", layout, StringComparison.Ordinal);
         Assert.DoesNotContain("new Border", layout[layout.IndexOf("private void PlaceDuoClose", StringComparison.Ordinal)..layout.IndexOf("private const double PreviewTrailingSpacing", StringComparison.Ordinal)], StringComparison.Ordinal); // the back button is moved, not rebuilt
     }
+
+    // Slice 750 R2: the shop's app text is never read through the story language, so a regression that did would fail here (the one-line rule above cannot).
+    [Fact]
+    public void No_app_resource_in_the_shop_is_chosen_by_the_story_language()
+    {
+        string app = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App");
+        string[] files = [Path.Combine(app, "StorePage.xaml.cs"), .. new[] { "AllBooks", "BookPage", "DinoPlus", "Filter", "Home", "Panes", "Preview", "Shape", "ShopLanguage" }.Select(n => Path.Combine(app, "Store", $"StorePage.{n}.cs"))];
+        foreach (string file in files)
+        {
+            foreach (string line in File.ReadAllLines(file).Where(l => l.Contains("AppResources.", StringComparison.Ordinal)))
+            {
+                Assert.DoesNotContain("StoryLanguages.", line, StringComparison.Ordinal);
+                Assert.DoesNotContain("ShopContentLanguage", line, StringComparison.Ordinal);
+            }
+        }
+    }
+
+    [Fact]
+    public void The_shelfs_flag_tap_is_counted_and_the_shop_path_is_not_counted_twice()
+    {
+        string app = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App");
+        string gallery = File.ReadAllText(Path.Combine(app, "GalleryPage.xaml.cs"));
+        string menu = gallery[gallery.IndexOf("private async Task OpenLanguageMenuAsync", StringComparison.Ordinal)..];
+        menu = menu[..menu.IndexOf("private void ApplyLanguageButton", StringComparison.Ordinal)];
+
+        Assert.Equal(1, menu.Split("UiUsage.Tap(UiControls.Language)").Length - 1);
+        Assert.True(menu.IndexOf("ChooseHeaderLanguageAsync", StringComparison.Ordinal) < menu.IndexOf("UiUsage.Tap(UiControls.Language)", StringComparison.Ordinal)); // the shop branch returns first and counts in its own path
+    }
+
+    [Fact]
+    public void A_fold_with_a_book_page_open_redraws_the_home_button_and_the_title_fit_counts_the_shop_buttons_own_width()
+    {
+        string app = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App");
+        Assert.Contains("ApplyShopLanguageButtons();", File.ReadAllText(Path.Combine(app, "Store", "StorePage.Panes.cs")));
+        Assert.Contains("_flagShop ? _flag.Width : 0", File.ReadAllText(Path.Combine(app, "ShelfHeader.cs")));
+    }
+
+    [Fact]
+    public void The_bold_pass_runs_before_the_pages_leave_the_tree_and_every_show_path_applies_its_own_dynamic_words()
+    {
+        string app = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App");
+        string page = File.ReadAllText(Path.Combine(app, "StorePage.xaml.cs"));
+        Assert.True(page.IndexOf("DinoFonts.ApplyBoldTree(this);", StringComparison.Ordinal) < page.IndexOf("DeferHiddenPages();", StringComparison.Ordinal), "the first bold pass reaches every deferred page while it is still in the tree");
+        foreach ((string file, string root) in new[] { ("StorePage.AllBooks.cs", "AllBooksChips"), ("StorePage.BookPage.cs", "BookPage"), ("StorePage.DinoPlus.cs", "PlusPage"), ("StorePage.Filter.cs", "FilterSheetCard") })
+        {
+            Assert.Contains($"DinoFonts.ApplyBoldTree({root})", File.ReadAllText(Path.Combine(app, "Store", file)));
+        }
+    }
 }
