@@ -111,9 +111,10 @@ function Get-InstalledKey([string]$App) {
 
 # Asks the PC lock first (Slice 713), except when the emulator already runs: then nothing new starts, and stopping it must not wait for a holder who waits for it to go quiet.
 function Lock-Emulator([int]$TimeoutSeconds) {
-    if (-not (Test-EmulatorPresent)) { Wait-PcLockFree "the emulator $($script:Serial)" }
+    $cleaningUp = $global:RtstRunBudget -and $global:RtstRunBudget.CleaningUp   # a run-flows.ps1 -Budget run that ends only stops emulators: no wait for the PC lock then
+    if (-not $cleaningUp -and -not (Test-EmulatorPresent)) { Wait-PcLockFree "the emulator $($script:Serial)" }
     $mutex = New-Object System.Threading.Mutex($false, $script:MutexName)
-    try { $got = $mutex.WaitOne([TimeSpan]::FromSeconds($TimeoutSeconds)) } catch [System.Threading.AbandonedMutexException] { $got = $true }
+    try { $got = if ($global:RtstRunBudget) { Wait-BudgetMutex $mutex $TimeoutSeconds 'another start or stop of the emulator ran' } else { $mutex.WaitOne([TimeSpan]::FromSeconds($TimeoutSeconds)) } } catch [System.Threading.AbandonedMutexException] { $got = $true }
     if (-not $got) { throw 'Another start/stop of the warm emulator is still running.' }
     return $mutex
 }
@@ -155,6 +156,7 @@ function Wait-BootCompleted([int]$TimeoutSeconds, $Process = $null) {
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
     while ((Get-Date) -lt $deadline) {
         if ((Test-EmulatorOnline) -and (Test-BootCompleted)) { return $true }
+        if ($global:RtstRunBudget) { Assert-RunBudget 'the emulator booted' }   # a throw, not $false: a caller takes $false as a bad snapshot and deletes it
         if ($Process -and $Process.HasExited) { return $false }
         Start-Sleep -Milliseconds 500
     }

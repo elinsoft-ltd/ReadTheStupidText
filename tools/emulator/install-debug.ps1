@@ -22,6 +22,8 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'common.ps1')
 . (Join-Path $PSScriptRoot 'build-cache.ps1')
 Set-EmulatorInstance (Resolve-EmulatorInstance $Instance)
+# Inside a run-flows.ps1 -Budget run only: the pause around a build (Get-ApkForKey) needs run-budget.ps1's $script: values in this script's own scope.
+if ($global:RtstRunBudget) { . (Join-Path $PSScriptRoot 'run-budget.ps1') }
 
 $apps = @{
     rtst = @{ Project = 'src\Rtst\ReadTheStupidText.Mobile\ReadTheStupidText.Mobile.csproj'; Package = $script:EmulatorPackages.rtst }
@@ -72,19 +74,24 @@ function Build-Apk([string]$Dir, [string]$Key) {
 # first (it may wait for a quiet-machine timing run) so that no build lock is held during that wait. The key is computed again once
 # the locks are held: the build compiles what is on disk now, and the files may have changed while this run waited. $script:key and
 # $script:buildDir are updated to the key the build really has.
+# Under a run's -Budget the wait to start the activity counts and is cut; waiting for the build locks and building do not (as in tools/phone/run-checks.ps1).
 function Get-ApkForKey {
     $activity = Start-Activity "build-$App-android"
     try {
-        $locks = Enter-BuildLocks $App $platform $script:key $buildScope
+        if ($global:RtstRunBudget) { Assert-RunBudget 'the build waited to start'; Suspend-RunBudget }
+        $buildClock = [Diagnostics.Stopwatch]::StartNew()
         try {
-            $script:key = Get-BuildKey
-            $script:buildDir = Get-BuildDir $App $platform $script:key
-            $cached = if ($Rebuild) { $null } else { Find-CachedBuild $script:buildDir $apkFilter }
-            if ($cached) { Write-Host "Another agent built the $App APK for key $($script:key) meanwhile; reusing it."; return $cached }
-            $priority = Set-BuildPriority  # BelowNormal: the build never starves flows or the VM (children inherit it)
-            try { Build-Apk $script:buildDir $script:key | Out-Host }  # the build's own output must not become this function's result
-            finally { Restore-ProcessPriority $priority }
-        } finally { Exit-BuildLocks $locks }
+            $locks = Enter-BuildLocks $App $platform $script:key $buildScope
+            try {
+                $script:key = Get-BuildKey
+                $script:buildDir = Get-BuildDir $App $platform $script:key
+                $cached = if ($Rebuild) { $null } else { Find-CachedBuild $script:buildDir $apkFilter }
+                if ($cached) { Write-Host "Another agent built the $App APK for key $($script:key) meanwhile; reusing it."; return $cached }
+                $priority = Set-BuildPriority  # BelowNormal: the build never starves flows or the VM (children inherit it)
+                try { Build-Apk $script:buildDir $script:key | Out-Host }  # the build's own output must not become this function's result
+                finally { Restore-ProcessPriority $priority }
+            } finally { Exit-BuildLocks $locks }
+        } finally { if ($global:RtstRunBudget) { Resume-RunBudget $buildClock.Elapsed } }
     } finally { Stop-Activity $activity }
     return Find-CachedBuild $script:buildDir $apkFilter
 }
