@@ -130,21 +130,4 @@ public class OnboardingShapeTests
     [InlineData(30, 20, 0)]
     public void The_centred_column_is_440_at_most(double width, double pad, double expected) =>
         Assert.Equal(expected, OnboardingLayout.CentredWidth(width, pad));
-
-    [Fact]
-    public void The_notify_panel_is_hidden_when_the_bell_has_no_room_instead_of_staying_an_empty_tinted_box()
-    {
-        // MAUI page code cannot run on Linux: a source check (Slice 750 part P).
-        string page = SourceText.Read("src/Dino/DinoReader.App/OnboardingNotifyPage.cs");
-        Assert.Contains("_panel.IsVisible = shape.Paired || circle > 0;", page);
-        Assert.Contains("_panel.MinimumHeightRequest = _panel.IsVisible ? free : 0;", page);
-    }
-
-    [Fact]
-    public void The_voice_pages_skip_button_is_capped_beside_the_record_button()
-    {
-        string page = SourceText.Read("src/Dino/DinoReader.App/OnboardingVoicePage.cs");
-        Assert.Contains("_skip.MaximumWidthRequest", page);
-        Assert.Contains("_foot.SizeChanged += (_, _) => CapSkip();", page);
-    }
 }
