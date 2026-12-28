@@ -136,6 +136,8 @@ C3's script half: built (PR #2696), on this PC (the cloud dispatch did not start
 
 What is left of C3, main chat only: a clean dry run; the apply (needs the owner's go); the read-back of the trailer and of the Chinese title once it is published.
 
+Titles before the apply, for that read-back (`partner-center-read.yml` run 52297752722, 2026-12-28, after PR #2696 merged): published 1152921505702858334 has en-us "Dino Book Reader", zh-hans "Dino: 儿童绘本与故事", no title on the other 13 listings; `trailers: none`; no pending submission line. The old English name is Slice 762.
+
 C3a: built (PR #2691). After creating the submission the script GETs it before the PUT and uses that as the baseline; differing values are printed, with `notesForCertification` and upload addresses shown as `[removed]`. *Changed while building:* added after review, a stop the request did not ask for: the first read's `listings`, `pricing` and `applicationPackages` must equal the last published submission's, else it refuses, dry run and apply alike. Built on this PC (the cloud dispatch did not start on 2026-12-28: the permission check refused creating the routine `run-wave-ReadTheStupidText-side-1`).
 
 C1: built on this PC (the cloud dispatch did not start on 2026-12-27: creating the cloud routine needed an approval). Review `D:/ReadTheStupidText-worktrees/reviews/s480c-c1-medium.md`: 0 important findings; 1 small, listed and not fixed (C1 ticked before its live read). The pull request also adds the one `# run-alone:` line to `.maestro/dino/ios-store-cancel-audio.yaml` (Slice 739 part D left it off and `queue.test.mjs` failed on `main`; the same line is in draft PR #2666).
