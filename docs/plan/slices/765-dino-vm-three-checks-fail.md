@@ -27,7 +27,7 @@ Not checked: whether failures 1 and 3 happened before Slice 750 part L. That par
 
 #### Work
 
-- [ ] 1. Find each cause, app or check script, and write it here before changing anything. For failures 1 and 3, also run them with `origin/main`'s check scripts from before Slice 750 part L.
+- [ ] 1. Probe: run the three checks on the Windows VM, and for failure 2 dump whether UI Automation lists `ReadingPlaylistLock` while the playlist reading page is open. Find each cause, app or check script, and write it here before changing anything. For failures 1 and 3, also run them with the check scripts from before Slice 750 part L.
 - [ ] 2. Fix failure 2 where the cause is.
 - [ ] 3. Fix failure 1 where the cause is. The mock's 270 dp rail stays; a check is not loosened to hide an app fault.
 - [ ] 4. Confirm failure 3 goes away with item 2; if not, find and fix its own cause. A failed check must not leave the app in a state that fails the next one.
