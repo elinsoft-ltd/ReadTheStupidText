@@ -528,27 +528,46 @@ third review: the merge gate cannot read the cloud high review (`reviews/s750k-h
 - The privacy sentence reads "the separate count described below" in place of "described next", here and in elinsoft-site `src/pages/dino/privacy.astro`; the B3 test follows it.
 - An inside-picture request that got neither 200 nor 404 fails the publish run at its end, naming the picture; the rest of the run still goes on.
 
-- [ ] **L1.** Slice 633 (tooling follow-ups) and Slice 716 (Sonos logos):
+- [x] **L1.** Slice 633 (tooling follow-ups) and Slice 716 (Sonos logos):
   - .github/workflows/tools-selftests.yml:144 the `tooling` flag still turns true for any `tools-selftests-*` group, including the three groups that now belong to `selftests-slow`, so a change that picks only a slow group also starts the whole `selftests` job (reviews/s633-2-high.md #2)
+    - Closed: `tooling` is decided from the pick with the slow groups filtered out (`slow_groups` in the scope step); its only other reader is the `selftests` job `if` (`tools-selftests.yml:410`); test added and undone once.
   - tools/desktop-vm/checks/dino-keyboard.ps1:267 the Store page scroll only saves a second screenshot and asserts nothing, so the check still cannot fail on a missing paid row (reviews/s633-2-high.md #3)
+    - Closed: after the scroll `Assert-StorePaidRowShown` waits for a visible `StoreRowPrice` when the Store home shows (id set at `src/Dino/DinoReader.App/Store/StoreCardView.cs:261`, named at `:270`). Not built here: Windows VM only.
   - .github/workflows/tools-selftests.yml:566 the comment says the two scans took 2-4 min each, but in run 51792545785 they took 3 s and 8 s (powershell); the `tool-tests` comment on line 300 also lost an "and" (reviews/s633-2-check.md #2)
+    - Closed: the comment now says the scans took 3 s and 8 s (powershell) in run 51792545785; the `tool-tests` comment has its "and".
   - .github/workflows/tools-selftests.yml:566 the comment's "neither job's Windows PowerShell leg passes 8 min" is not true of run 51792545785: selftests-slow (powershell) took 8m51s (reviews/s633-2-check.md #3)
+    - Closed: the comments now say selftests-slow (powershell) took 8m51s in run 51792545785, over the 8 min once aimed at.
   - tools/dino/icon/make-sonos-logos.mjs:266 a rename of the app leaves the support banner's dino at the old x (reviews/s716-high.md #1)
+    - Closed: `bannerGroupX` reads the x that `make-wordmarks.mjs` set from the name's real width and the dino follows it; source test added. Not run here: needs sharp and the traced art.
   - .claude/test-map.json:274 `sonos-logos.test.mjs` is not picked for this change, so no CI job runs it; fix: send `tools/dino/icon/*sonos-logos*.mjs` to `tools-node` (reviews/s716-high.md #2)
+    - Closed: line `tools/dino/icon/*sonos-logos*.mjs` adds `tools-node`, keeping the Dino groups; that group's command globs `tools/**/*.test.mjs`, which holds the test; test added.
   - tools/dino/icon/sonos-logos.test.mjs:12 `full-logo.svg` is pinned at 180 x 20, but `make-wordmarks.mjs` computes the width from the app name (reviews/s716-high.md #3)
+    - Closed: the test reads the width from the file and checks the name's right edge sits within 6 of it.
   - tools/dino/icon/sonos-logos.test.mjs:52 the solid-white test reads only explicit `fill=` attributes, so a path with no fill passes (reviews/s716-high.md #4)
+    - Closed: every `<path>` of the badge and full logo must carry `fill="#FFFFFF"`; undone once (a fill removed) and the test failed.
   - tools/dino/icon/make-sonos-logos.mjs:317 `--sheet` with no file name writes all 12 files, then throws (reviews/s716-high.md #5)
-- [ ] **L2.** Slice 704 parts B and D (publish script, test-list script):
+    - Closed: `sheetPath()` runs first in `main` and refuses a missing file name before anything is written; source test added.
+- [x] **L2.** Slice 704 parts B and D (publish script, test-list script):
   - `.github/scripts/publish-store-books.mjs:346` a publish run still passes when only some inside-picture requests are refused; the fix covers the all-refused case only (reviews/704b-high.md #1)
+    - Closed: `liveInsideChecker` records every request with neither 200 nor 404 (or no answer); its `error` names each picture, the run goes on and fails at its end; tests added.
   - `tools/dino/DinoReader.BookBuilder/BookHash.cs:34` `inside/` is not part of the content hash: a change to only `inside/` gets no new version (reviews/704b-high.md #2)
+    - Closed as decided: `inside/` stays out of the hash (`BookHash.cs` comment); `insidePictureLive` compares the HEAD ETag (MD5 hex, quotes and `W/` removed) with the built file and `putMissingInside` resends a differing picture under the same version. No usable ETag: the safe side, treated as unchanged and nothing sent, with a warning. Tests added; the compare was undone once and the test failed.
   - `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs:217` `check-audio` now passes a cast whose `spoken` entry has a non-string `say`, `kind` or `lang` (reviews/704b-high.md #3)
+    - Closed: `AudioAlignment.SpokenCastProblems` reports every `spoken` entry whose kind, say or lang is not a string (or is not an object) as a pack problem; `AudioAlignmentTests.ACastSpokenEntryWithANonStringSayKindOrLang_IsReportedAsAProblem` added and passes.
   - `.github/scripts/publish-store-books.test.mjs:567` the B3 test pins the privacy page wording, but a change under `site/` does not run it (reviews/704b-high.md #4)
+    - Closed: `site/dino/privacy.html` is in the `release-scripts.yml` paths and a test-map line adds `scripts-node` (keeping `worker-node`); test added.
   - `site/dino/privacy.html:89` the reworded sentence says the answer count is "described next", but another item comes first (reviews/704b-high.md #5)
+    - Closed: the sentence reads "the separate count described below" (`site/dino/privacy.html`), the B3 test follows. The same sentence in elinsoft-site `src/pages/dino/privacy.astro` is done by the PC, not by this session.
   - `.github/scripts/publish-store-books.test.mjs:563` neither `test-map.json` nor `release-scripts.yml` runs the B3 test when `privacy.html` changes; the same gap as 704b-high.md #4 (reviews/704b-check.md #1)
+    - Closed: same change as the privacy-page finding above (path in `release-scripts.yml`, line adding `scripts-node`).
   - `.claude/test-map.json:216` a list-only change still runs no node test that reads the list (reviews/s704d-medium.md #1)
+    - Closed: already fixed by earlier work, `.claude/test-map.json:246` (line `.claude/test-map.json` runs `scripts-node`); `test-map-selftests.test.mjs` now pins it (Slice 750 L2).
   - `tools/test-targets.ps1:139` a malformed list makes `-Checks` print no lines (reviews/s704d-medium.md #2)
+    - Closed: `-Checks` prints `ERROR: ... could not name the checks` on stderr and exits 1 on a malformed list; case added (fails without the change; run in pwsh).
   - `tools/test-targets.ps1:153` PowerShell 5.1 decodes node output as non-UTF-8 (reviews/s704d-medium.md #3)
+    - Closed: `Invoke-Pick` runs node through `Invoke-NodeUtf8` (console output encoding UTF-8); case added in `tools/test-test-targets.ps1`. Not built here: Windows PowerShell 5.1.
   - `tools/test-targets.ps1:61` `Get-ShipRuns` still pipes names, so 5.1 hands a non-ASCII name to `ship-targets.mjs` as `?`; old behaviour, and no tracked file name is non-ASCII today (not a numbered finding in reviews/s704d-medium.md)
+    - Closed: `Get-ShipRuns` pipes inside `Invoke-NodeUtf8` (`$OutputEncoding` UTF-8), since `ship-targets.mjs` reads only standard input; case added with a fake `ship-targets.mjs`. Not built here: Windows PowerShell 5.1 (run in pwsh only).
 
 **M. iOS simulator workflow and Maestro flows**
 **Touches, part M:** `.github/workflows/dinoreader-ios-sim.yml` (over 20 lines), `.maestro/dino/helpers/open-store-book.yaml` (under 20 lines), `.maestro/dino/helpers/locks-by-itself.yaml` (under 20 lines), `.maestro/dino/ios-notify-ask-unlock.yaml` (under 20 lines), `.maestro/dino/ios-lock-gate-card.yaml` (under 20 lines), `.maestro/dino/ios-preview-language.yaml` (under 20 lines), `.maestro/dino/lock-store.yaml` (under 20 lines), `.maestro/dino/read-aloud-card-pause.yaml` (under 20 lines), `.maestro/dino/update-blocked-by-sound-reader.yaml` (under 20 lines), `.maestro/dino/reading-sound-getting.yaml` (under 20 lines), `docs/plan/slices/704-dino-small-review-findings.md` (under 20 lines), `docs/plan/slices/723-dino-test-sound-packs-carry-the-reader-version.md` (under 20 lines), `.github/scripts/ios-sim-expect-log.test.mjs` (new) (over 20 lines)
