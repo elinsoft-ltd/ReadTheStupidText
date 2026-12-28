@@ -396,25 +396,42 @@ Small findings, not fixed:
 **Touches, part K:** `.github/scripts/changed-since-pass.mjs` (under 20 lines), `.github/scripts/changed-since-pass.test.mjs` (under 20 lines), `.github/scripts/pr-gate.mjs` (under 20 lines), `.github/scripts/ship-targets.mjs` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `tests/Dino/DinoReader.Tests/WindowsOnlyTestsGuardTests.cs` (under 20 lines), `.claude/test-map.json` (under 20 lines), `docs/plan/slices/734-checks-run-only-when-affected.md` (under 20 lines)
 **Waits for:** none
 
-- [ ] **K1.** Slice 742 and Slice 734 (check scripts):
+- [x] **K1.** Slice 742 and Slice 734 (check scripts):
   - .github/scripts/changed-since-pass.mjs:80 `speaksAgainst` sees only the latest attempt of a run; `verify` walks every attempt (reviews/742-high.md #2)
+    - Closed: with `--guard-lists` the jobs are fetched with `filter=all` and `speaksAgainst` walks the attempts newest first like `runVerdict`; the pass itself is read from the newest attempt of each job (`latestAttempts`); tests added, two fail on the old code.
   - .github/scripts/changed-since-pass.mjs:82 a skipped matrix leg is not mapped to its plain job name (no caller asks for a leg) (reviews/742-high.md #3)
+    - Closed: `speaksAgainst` also looks at the plain job name of a skipped matrix leg; test added.
   - `.github/scripts/changed-since-pass.test.mjs:134` no end-to-end test of the skip decision (the success path of `filesSincePass` and the `build=` output) (reviews/s734b-high.md #2)
+    - Closed: the part C tests (`apiFor`, `passRun`) already cover the success path of `filesSincePass`; new end-to-end test runs the real script with a fake API over HTTP and a real git repository: a notes-only push gives `build=false`, an app edit `build=true`, with the output file and the summary.
   - `.github/scripts/changed-since-pass.mjs:174` a merge of `main` alone never re-checks the merged result (accepted, Decision 2) (reviews/s734b-high.md #3)
+    - Closed with a sentence, no change: a merge of `main` alone adds no own file of the pull request, and Slice 734 Decision 2 accepted that it is not re-checked.
   - `.github/scripts/pr-gate.mjs:39` a draft iPhone run now ends `success`, so it can supersede an older cancelled run on the same commit (reviews/s734b-check3.md #1)
+    - Closed with a sentence, no change: it needs ready, draft, closed, reopened in that order; a draft cannot merge and marking ready starts a new run, so no real path reaches main unbuilt.
   - `.github/scripts/changed-since-pass.mjs:118` `readPullRequestPaths` takes the first 4-space `paths:` line under any trigger (reviews/s734b-check4.md #1)
+    - Closed: `readPullRequestPaths` reads only inside the `pull_request:` trigger; tests hold a push block above and below it.
   - `.github/scripts/changed-since-pass.test.mjs:170` the real-workflow test counts items by the reader's own rule, so a badly indented line would still pass (reviews/s734b-check4.md #2)
+    - Closed: the real-workflow test now counts every list dash apart from the reader (regular expressions, any indent) and demands 6 spaces and single quotes; undoing the reader change fails the new push-block test.
   - `.github/scripts/ship-targets.mjs:532` `releaseWorkflows` counts a release file by its own rule, apart from `shipTargets` (harmless: ignored files are filtered first) (reviews/s734a-high.md #1)
+    - Closed with a sentence, no change: `releaseWorkflows` counts `dinorelease` through `touchedGroups`, the same table `shipTargets` reads; ignored files are filtered first, so the two rules cannot differ today.
   - `.claude/test-map.json:161` `site-checks.yml` lists `alexa/skill-package/**` and `tests/contracts/store/**`, which Worker tests read, but the test list never sends them to `worker-node`, so the PC run picks nothing for them (reviews/s734c-high.md #1)
+    - Closed: lines `alexa/skill-package/**` and `tests/contracts/store/**` add `worker-node` and keep the Dino suites; test added.
   - `docs/plan/slices/734-checks-run-only-when-affected.md:139` C3 is ticked on unit tests only; the live pushes are under *Not yet verified* (reviews/s734c-high.md #2)
-- [ ] **K2.** Slice 726 (tests chosen by file paths):
+    - Closed: the C3 line now says done in code and unit tests only, no live run seen, the live pushes still open under Not yet verified.
+- [x] **K2.** Slice 726 (tests chosen by file paths):
   - .github/scripts/test-map-selftests.test.mjs:114 the loop at the end of the A3 test cannot fail; the assertions above it do the real check (reviews/s726a-high.md #1)
+    - Closed: the loop is dropped (it could not fail); the assertions above it do the check.
   - .claude/test-map.json:206 a change to the test list alone runs no test, so neither guard of the list runs; pre-existing (reviews/s726b-high.md #2)
+    - Closed: already fixed by earlier work, the line `.claude/test-map.json` (run `tools-selftests-root-pwsh`, `scripts-node`) picks the groups that run both guards; a test now pins it.
   - .github/scripts/test-map-selftests.test.mjs:251 the reader guard only checks that each cited `file:line` is a non-blank line (reviews/s726b-high.md #3)
+    - Closed: the guard now also checks that the cited line names the file (or is a shared or indirect reader, each with its reason); 11 drifted citations corrected (`run-flows.ps1:74,76,77,95`, `store-captions.ps1:28,51`, `test-budget.ps1:151`, `test-no-build.ps1:46`, `tools-selftests.yml:437`, `test-run-checks.ps1:304,691`); the guard fails on the old `store-captions.ps1:27` (checked once by undoing it).
   - .claude/test-map.json:286 flow files that Dino .NET tests read pick no `dino-tests`; pre-existing (reviews/s726b-high.md #5)
+    - Closed: `.maestro/dino/ios-*.yaml`, `store-shot-*.yaml` and `needs-file/store-shot-*.yaml` already add `dino-other` (`PurchasesHookPlanTests`, `FullShelfPlanTests`); `IosFlipBaselineGuardTests` is in `dino-scanners`, so a line for `ios-subscription-flip.yaml` now adds it; test added.
   - .github/workflows/tools-selftests.yml:91 `scope` never sees a renamed file's old name; pre-existing; if ClaudeSkills fixes finding 2, add `--no-renames` here (reviews/s726c-medium.md #3)
+    - Closed: read `test-map.mjs`. A deleted name is safe: `pickBranch` (`test-map.mjs:195-200`) moves an unknown name the branch deleted from `unknown` to `deleted` (`deletedFiles`, :310), and both pick calls of `scope` pass `--base` (held by the Slice 726 C3 test). So `--no-renames` is added to both `git diff --name-only` calls of the scope job (`tools-selftests.yml:88,116`); its test string changed with it. Not built here: the live workflow.
   - tests/Dino/DinoReader.Tests/WindowsOnlyTestsGuardTests.cs:27 the guard matches file names, not classes, and knows only three markers (reviews/s726d-high.md #3)
+    - Closed with a sentence, no change: matching by class or adding `IsLinux()`, `IsOSPlatform` and `Skip =` as markers would flag files the job of `dinoreader.yml` does not name today, and naming them is a workflow change outside part K's Touches; the three markers stay right for every file today (the guard passes).
   - .claude/test-map.json:198 a change to `dinoreader.yml` alone does not pick the guard that reads it (reviews/s726d-high.md #4)
+    - Closed: already fixed by earlier work, `.claude/test-map.json` line `.github/workflows/dinoreader.yml` (add `dino-scanners`, which holds `WindowsOnlyTestsGuardTests`); a test now pins it (`test-map-selftests.test.mjs`, Slice 750 K1, K2 test).
 
 **L. Tooling self-tests, Sonos logos and the test-list scripts**
 **Touches, part L:** `.github/workflows/tools-selftests.yml` (under 20 lines), `tools/desktop-vm/checks/dino-keyboard.ps1` (under 20 lines), `tools/dino/icon/make-sonos-logos.mjs` (under 20 lines), `tools/dino/icon/sonos-logos.test.mjs` (under 20 lines), `.claude/test-map.json` (under 20 lines), `.github/scripts/publish-store-books.mjs` (under 20 lines), `.github/scripts/publish-store-books.test.mjs` (under 20 lines), `tools/dino/DinoReader.BookBuilder/BookHash.cs` (under 20 lines), `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs` (under 20 lines), `tools/test-targets.ps1` (under 20 lines), `site/dino/privacy.html` (under 20 lines)

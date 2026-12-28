@@ -156,7 +156,7 @@ test('readPullRequestPaths skips blank lines, comment lines and a trailing comme
 
 test('readPullRequestPaths gives no list (so the build runs) on an item it cannot read', () => {
     for (const bad of ['      - "b/**"', '      - b/**', '      -   ']) {
-        assert.deepEqual(readPullRequestPaths(`    paths:\n      - 'a/**'\n${bad}\n      - 'c/**'\n`), []);
+        assert.deepEqual(readPullRequestPaths(`on:\n  pull_request:\n    paths:\n      - 'a/**'\n${bad}\n      - 'c/**'\n`), []);
     }
 });
 
@@ -166,13 +166,21 @@ test('readPullRequestPaths reads every item of the real dinoreader-*.yml workflo
     assert.equal(files.length, 3);
     for (const f of files) {
         const text = readFileSync(new URL(f, dir), 'utf8');
-        const lines = text.split(/\r?\n/);
-        const at = lines.findIndex((l) => l === '    paths:');
-        let count = 0;
-        for (const l of lines.slice(at + 1)) { if (/^ {0,5}\S/.test(l)) break; if (/^ {6}- /.test(l)) count++; }
-        assert.ok(count > 0, f);
-        assert.equal(readPullRequestPaths(text).length, count, f);
+        // Counted apart from the reader: cut the pull_request trigger and its paths block out with regular expressions, count every list dash at any indent.
+        const trigger = /\n {2}pull_request:[^\n]*\n((?: {3,}[^\n]*\n|\s*\n)*)/.exec(text)[1];
+        const block = /\n? {4}paths:[^\n]*\n((?: {5,}[^\n]*\n|\s*\n)*)/.exec(`\n${trigger}`)[1];
+        const dashes = block.split('\n').filter((l) => /^\s*-(\s|$)/.test(l));
+        assert.ok(dashes.length > 0, f);
+        assert.ok(dashes.every((l) => /^ {6}- '/.test(l)), `${f}: an item is not indented 6 spaces and single-quoted`);
+        assert.equal(readPullRequestPaths(text).length, dashes.length, f);
     }
+});
+
+test('readPullRequestPaths ignores a push trigger\'s paths above pull_request and reads only the pull_request list', () => {
+    const text = "on:\n  push:\n    paths:\n      - 'push/**'\n  pull_request:\n    branches: [main]\n    paths:\n      - 'pr/**'\n  workflow_dispatch:\n";
+    assert.deepEqual(readPullRequestPaths(text), ['pr/**']);
+    assert.deepEqual(readPullRequestPaths("on:\n  push:\n    paths:\n      - 'push/**'\n  pull_request:\n    branches: [main]\n"), []);
+    assert.deepEqual(readPullRequestPaths("on:\n  pull_request:\n    branches: [main]\n  push:\n    paths:\n      - 'push/**'\n"), []);
 });
 
 // ---- Slice 734 part C: the same rule for every other check ----
@@ -511,4 +519,74 @@ test('Slice 601: a newer run (higher run number) is not looked at by the current
         assert.deepEqual((await ask('2')).files, ['notes/n.md'], 'run 2 does not look at run 3');
         assert.deepEqual((await ask(null)).files, [EVERYTHING], 'with no run number the running run counts against, as before');
     });
+});
+
+// ---- Slice 750 part K ----
+test('Slice 750 K1: a failed attempt 1 and a skipped attempt 2 in a run that ended well still speaks against the job (as runVerdict does); a passing attempt 2 does not', () => {
+    const ok = { status: 'completed', conclusion: 'success' };
+    const at = (name, conclusion, run_attempt) => ({ name, conclusion, run_attempt });
+    assert.equal(speaksAgainst(ok, [at('suite', 'failure', 1), at('suite', 'skipped', 2)], 'suite'), true);
+    assert.equal(speaksAgainst(ok, [at('suite', 'failure', 1), at('suite', 'success', 2)], 'suite'), false);
+    assert.equal(speaksAgainst(ok, [at('suite', 'skipped', 1), at('suite', 'skipped', 2)], 'suite'), false);
+});
+
+test('Slice 750 K1: a skipped matrix leg is looked up by its plain job name', () => {
+    const ok = { status: 'completed', conclusion: 'cancelled' };
+    assert.equal(speaksAgainst(ok, [job('selftests', 'skipped')], 'selftests (pwsh)'), true, 'skipped in a cancelled run');
+    assert.equal(speaksAgainst({ ...ok, conclusion: 'success' }, [job('selftests', 'skipped')], 'selftests (pwsh)'), false);
+    assert.equal(speaksAgainst({ ...ok, conclusion: 'success' }, [job('selftests', 'failure')], 'selftests (pwsh)'), true, 'a plain name that failed');
+});
+
+test('Slice 750 K1: with --guard-lists an older attempt that failed ends the search even when the newest attempt skipped the job', async () => {
+    await withPassedRepo(async (repo, passed, git) => {
+        const jobs = [{ name: 'shared', conclusion: 'failure', run_attempt: 1 }, { name: 'shared', conclusion: 'skipped', run_attempt: 2 }];
+        const apiGet = async (path) => (path.includes('/jobs') ? { jobs } : { workflow_runs: [passRun(1, 1, passed)] });
+        const result = await filesSincePass({ workflow: WORKFLOW, job: 'shared', env: envOf(passed), git, guard: true, apiGet });
+        assert.deepEqual(result.files, [EVERYTHING]);
+    });
+});
+
+// The whole script, as the workflow runs it: a real git repository and a fake GitHub API over HTTP.
+async function runDecide(repoDir, head, passedSha) {
+    const { createServer } = await import('node:http');
+    const { spawn } = await import('node:child_process');
+    const server = createServer((request, response) => {
+        const body = request.url.includes('/jobs') ? { jobs: [job('build', 'success')] } : { workflow_runs: [passRun(1, 1, passedSha)] };
+        response.setHeader('content-type', 'application/json');
+        response.end(JSON.stringify(body));
+    });
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const outFile = join(repoDir, '..', `out-${Date.now()}.txt`);
+    const summary = `${outFile}.summary`;
+    writeFileSync(outFile, ''); writeFileSync(summary, '');
+    const env = { ...process.env, ...envOf(head), GITHUB_API_URL: `http://127.0.0.1:${server.address().port}`, GITHUB_TOKEN: 't', GITHUB_OUTPUT: outFile, GITHUB_STEP_SUMMARY: summary };
+    const script = new URL('./changed-since-pass.mjs', import.meta.url).pathname;
+    const child = spawn(process.execPath, [script, '.github/workflows/wf.yml', 'build', '--decide'], { cwd: repoDir, env });
+    let stdout = '';
+    child.stdout.on('data', (d) => { stdout += d; });
+    await new Promise((resolve) => child.on('close', resolve));
+    server.close();
+    return { stdout, output: readFileSync(outFile, 'utf8'), summary: readFileSync(summary, 'utf8') };
+}
+
+test('Slice 750 K1: --decide end to end: a notes-only push gives build=false, an app edit gives build=true', async () => {
+    const repo = makeRepo();
+    try {
+        repo.write('.github/workflows/wf.yml', "on:\n  pull_request:\n    paths:\n      - 'src/**'\n");
+        repo.git('add', '-A'); repo.git('commit', '-q', '-m', 'wf');
+        repo.git('switch', '-q', '-c', 'feat');
+        repo.write('src/a.cs', 'a2');
+        const passed = repo.commit('app');
+        repo.write('notes/n.md', 'n2');
+        const notes = repo.commit('notes');
+        const skipped = await runDecide(repo.dir, notes, passed);
+        assert.equal(skipped.output, 'build=false\n');
+        assert.match(skipped.stdout, /^Build skipped: /);
+        assert.match(skipped.summary, /Build skipped/);
+        repo.write('src/b.cs', 'b2');
+        const code = repo.commit('code');
+        const built = await runDecide(repo.dir, code, passed);
+        assert.equal(built.output, 'build=true\n');
+        assert.match(built.stdout, /^Build runs: /);
+    } finally { rmSync(repo.dir, { recursive: true, force: true }); }
 });

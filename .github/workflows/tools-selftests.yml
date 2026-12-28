@@ -85,7 +85,7 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           # A job whose list is `*` has the whole pull request.
-          lists="$(for f in "$RUNNER_TEMP"/files-*.txt; do if [ "$(head -n 1 "$f")" = '*' ]; then git diff --name-only "$BASE" "$GITHUB_SHA"; else cat "$f"; fi; done)"
+          lists="$(for f in "$RUNNER_TEMP"/files-*.txt; do if [ "$(head -n 1 "$f")" = '*' ]; then git diff --name-only --no-renames "$BASE" "$GITHUB_SHA"; else cat "$f"; fi; done)"
           if printf '%s\n' "$lists" | grep -qx 'content.lock'; then echo "lock=true" >> "$GITHUB_OUTPUT"; else echo "lock=false" >> "$GITHUB_OUTPUT"; fi
 
       - name: Set up Node
@@ -113,7 +113,7 @@ jobs:
           # The paths a pin moved, minus the picture-only ones (the same rule as the `paths` filter above: pictures, high-res, characters, root jpgs and art.md run nothing).
           # Slice 694 part E: the second grep drops the moved picture logs, originals and review notes too, so a picture approval or a note change starts no audio job.
           # The whole pull request: the list of a job that has no earlier pass (`*`).
-          changed="$(git diff --name-only "$BASE" "$GITHUB_SHA")"
+          changed="$(git diff --name-only --no-renames "$BASE" "$GITHUB_SHA")"
           for job in reader-schema-selftest audio-alignment content-from-bucket flow-lint selftests selftests-slow tool-tests; do
             if [ "$(head -n 1 "$RUNNER_TEMP/files-$job.txt")" = '*' ]; then printf '%s\n' "$changed" > "$RUNNER_TEMP/files-$job.txt"; fi
           done
