@@ -37,8 +37,10 @@ const MAX_DIFF_LINES = 50;
 
 const Status = { PendingCommit: "PendingCommit", CommitStarted: "CommitStarted", CommitFailed: "CommitFailed" };
 const ACCEPTED_STATUSES = new Set(["PreProcessing", "Certification", "PendingPublication", "Publishing", "Published", "Release"]);
-// The only fields that may differ between the submission as first read and what we commit.
+// The only fields that may differ between the submission as first read and what we commit, next to isKnownEcho's.
 const OWN_FIELDS = new Set(["trailers", "fileUploadUrl", "status", "statusDetails"]);
+// The product's old reserved name: a draft can read it back for a title that is published as sent.
+const OLD_PRODUCT_NAME = "Dino Book Reader";
 // What must also be, in the submission as first read, as it is in the published one.
 const PUBLISHED_FIELDS = ["listings", "pricing", "applicationPackages"];
 
@@ -220,24 +222,38 @@ export function describeValue(value, fieldPath = "") {
 }
 
 /** One line per differing field, at most MAX_DIFF_LINES. */
-function logDifferences(fields, log) {
+function logDifferences(fields, log, label = "differs") {
   for (const { path: at, before, after } of fields.slice(0, MAX_DIFF_LINES)) {
     const [old, now] = [describeValue(before, at), describeValue(after, at)];
     const note = old === now ? " (they differ only in white space, after the cut or in a removed part)" : "";
-    log(`  differs: ${scrub(at)}: old ${old} -> new ${now}${note}`);
+    log(`  ${label}: ${scrub(at)}: old ${old} -> new ${now}${note}`);
   }
 }
 
-/** Why the saved submission must not be committed, or null; each differing field is printed. */
-function changedBeyondTrailer(baseline, saved, log) {
+/**
+ * True for a difference the draft's GET shows after every PUT although the published submission comes out right (C3's second dry run; each Dino release
+ * does the same PUT). `before` is what we sent. Any other field, direction or title value is a real change.
+ */
+function isKnownEcho({ path: at, before, after }, published) {
+  if (at === "pricing.isAdvancedPricingModel") return before === true && after === false;
+  if (at === "friendlyName" || /^applicationPackages\.\d+\.targetPlatform$/.test(at)) return after === undefined;
+  const language = /^listings\.([^.]+)\.baseListing\.title$/.exec(at)?.[1];
+  if (!language || typeof before !== "string") return false;
+  return after === OLD_PRODUCT_NAME && before === published?.listings?.[language]?.baseListing?.title;
+}
+
+/** Why the saved submission must not be committed, or null; each differing field is printed, the known echoes as accepted. */
+function changedBeyondTrailer(baseline, saved, published, log) {
   const others = (submission) => Object.fromEntries(Object.entries(submission ?? {}).filter(([key]) => !OWN_FIELDS.has(key)));
   const fields = diffFields(others(baseline), others(saved));
-  if (fields.length === 0) {
-    log("nothing but the trailer differs from the submission as it was read before the change");
-    return null;
-  }
-  logDifferences(fields, log);
-  return `${fields.length} other field(s) changed`;
+  const accepted = fields.filter((field) => isKnownEcho(field, published));
+  const refused = fields.filter((field) => !accepted.includes(field));
+  logDifferences(accepted, log, "accepted");
+  logDifferences(refused, log);
+  if (refused.length) return `${refused.length} other field(s) changed`;
+  const known = accepted.length ? ` and ${accepted.length} accepted field(s)` : "";
+  log(`nothing but the trailer${known} differs from the submission as it was read before the change`);
+  return null;
 }
 
 const publishedPart = (submission) => Object.fromEntries(PUBLISHED_FIELDS.map((key) => [key, submission?.[key]]));
@@ -253,8 +269,7 @@ async function readPublished(ctx) {
 }
 
 /** Why the first read must not be committed, or null: it is what we send, so it must be what is published. */
-async function changedFromPublished(ctx, baseline) {
-  const published = await readPublished(ctx);
+function changedFromPublished(ctx, baseline, published) {
   ctx.log(`published submission ${ctx.publishedId} (old) against the first read (new):`);
   const fields = diffFields(publishedPart(published), publishedPart(baseline));
   if (fields.length === 0) {
@@ -363,9 +378,13 @@ async function putTrailer(ctx, created, files) {
   const saved = await ctx.call("GET", submissionPath(created.id));
   maskUploadAddress(ctx, saved?.fileUploadUrl);
   assertTrailerSaved(trailer, saved);
+  // A failed published read refuses too, but only after the saved submission's differences are printed.
+  const { published, readError } = await readPublished(ctx).then((answer) => ({ published: answer }), (e) => ({ readError: e }));
   ctx.log("saved submission against the first read:");
+  const changed = changedBeyondTrailer(baseline, saved, published, ctx.log);
+  if (readError) throw readError;
   // Both comparisons run before the refusal, so one dry run prints everything.
-  const problems = [changedBeyondTrailer(baseline, saved, ctx.log), await changedFromPublished(ctx, baseline)].filter(Boolean);
+  const problems = [changed, changedFromPublished(ctx, baseline, published)].filter(Boolean);
   if (problems.length) throw new Error(`${problems.join("; ")}, so this is not committed`);
 }
 
