@@ -22,6 +22,21 @@ public class MusicPlaylistTests
 	}
 
 	[Fact]
+	public void A_tick_press_counts_as_a_change_only_when_the_tick_really_moves()
+	{
+		MusicPlaylist list = New();
+
+		Assert.False(list.TryChangeOn("a", true)); // already on: asking for the state it has changes nothing
+		Assert.True(list.TryChangeOn("a", false));
+		Assert.False(list.TryChangeOn("a", false)); // already off
+		Assert.True(list.TryChangeOn("a", true));
+		Assert.False(list.TryChangeOn("nope", true)); // not a shown track
+
+		MusicPlaylist last = New(off: ["a", "b", "c"]);
+		Assert.False(last.TryChangeOn("d", false)); // the last ticked track cannot be switched off
+	}
+
+	[Fact]
 	public void The_next_track_follows_the_order_and_wraps_to_the_first()
 	{
 		MusicPlaylist list = New();

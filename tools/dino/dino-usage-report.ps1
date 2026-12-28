@@ -113,7 +113,7 @@ SELECT blob2 AS book, blob9 AS pages_recorded, $Weighted AS recordings
 FROM $Dataset WHERE blob1 = 'recording_made' AND $Window
 GROUP BY book, pages_recorded $Enough ORDER BY recordings DESC LIMIT 200
 "@
-    'Voice changes' = @"
+    'Voice changes (old app versions only; Dino now has no voice picker)' = @"
 SELECT blob9 AS what_changed, blob3 AS language, $Weighted AS changes
 FROM $Dataset WHERE blob1 = 'voice_changed' AND $Window
 GROUP BY what_changed, language $Enough ORDER BY changes DESC

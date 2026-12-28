@@ -105,6 +105,13 @@ public sealed class MusicPlaylist
 		return true;
 	}
 
+	/// <summary>Slice 724 part D: <see cref="TrySetOn"/>, but true only when the track's tick really changed (a press that asks for the state it already has, or the last ticked track, is no change).</summary>
+	public bool TryChangeOn(string id, bool on)
+	{
+		bool was = IsOn(id);
+		return TrySetOn(id, on) && IsOn(id) != was;
+	}
+
 	/// <summary>Moves the track at <paramref name="from"/> so it ends at <paramref name="to"/> (both indexes in <see cref="Order"/>); out-of-range indexes change nothing.</summary>
 	public bool Move(int from, int to)
 	{

@@ -3,7 +3,7 @@
 
 *Plan cleanup 2026-12-27: keep open. Parts B, G and J to T are this slice's own planned work (A5 moved the small-findings lines into them) and their boxes are still open; the single review lines in them were not re-read in this check. The picker holds N for M, O for N and S for R, all three not done. Three claims below were out of date: part I is compiled for iOS (`dinoreader-ios` run 52131306710 on 246da233a, which contains #2663: Compile check success); part C's privacy page is live (https://dinoreader.sirous.uk/privacy read today: "27 December 2026"); elinsoft-site PR #23 merged 2026-12-27 13:56Z. `privacy-in-step` is still red (run of 15:59Z), now only on Slice 739's Cancel sentence, which Slice 758 owns. Both "For the index pass" notes about the Hindi line and parts F and U are already applied in `plan.md`.*
 
-*In progress: part A built 2026-12-27, merged as PR #2633 (6c6b642ff); its new small items A6 to A8 built 2026-12-27, merged as PR #2646 (7f496833c); part D merged as PR #2654 (7fa5a6dda), part E as PR #2649 (051017845), part F as PR #2647 (c6028d1e7) and part H as PR #2656 (3259e1f58), all on 2026-12-27; part C merged as PR #2662 (39693f148) and part I as PR #2663 (c2ffcf0b3), both on 2026-12-27 (part I's iOS compile check passed later that day, run 52131306710); part U merged as agent-progress-board PR #326 (28e92a5) on 2026-12-27 and live; part M merged as PR #2683 (fde37bf8b) on 2026-12-27; part P built 2026-12-28 on `feat/s750p` (head c510626f3, not merged): P1 done, P2 open for three findings (see *Not yet verified, part P*); parts B, G, J to L, N, O and Q to T open.*
+*In progress (2026-12-28): part A merged as PR #2633 (6c6b642ff), its new small items A6 to A8 as PR #2646 (7f496833c); B as PR #2698 (a48f097a9), C as #2662 (39693f148), D as #2654 (7fa5a6dda), E as #2649 (051017845), F as #2647 (c6028d1e7), G as #2681 (82fc634d7), H as #2656 (3259e1f58), I as #2663 (c2ffcf0b3; its iOS compile check passed, run 52131306710), K as #2700 (49c7fbf43), M as #2683 (fde37bf8b), N as #2685 (294c1761a), O as #2695 (6c2edcdbc); Q as #2694 (1d7f1d00c) and #2702 (e901f00c9); U as agent-progress-board PR #326 (28e92a5), live 2026-12-27. P merged as PR #2693 (6dae0bc40): P1 done, P2's last three findings open in draft PR #2705. T merged as PR #2703 (de8e5bd01): only T1's Hindi names change open, in draft PR #2710. Part J built 2026-12-28 on `feat/s750j`, PR #2692 open (not merged): J1 and J2 done, some J1 checks not reached and J2 not looked at on iOS (see *Not yet verified, part J*). Open, with sessions running: L (draft PR #2711), R (PR #2707); S waits for R.*
 
 **Untried:** none
 
@@ -11,11 +11,9 @@
 
 **Touches:** `docs/plan/small-findings.md` (over 20 lines), `docs/plan/unverified.md` (under 20 lines), `docs/plan/slices/444-dino-iphone-duo-store-screenshots-and-preview.md` (under 20 lines), `docs/plan/slices/714-dino-store-screenshot-layout-defects.md` (under 20 lines), `src/Dino/DinoReader.App` (under 20 lines), `src/Dino/DinoReader.Core/FoldLayout.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/FoldLayoutTests.cs` (under 20 lines), `.maestro/dino/store-shot-ios-duo-record-langs-a.yaml` (new, over 20 lines), `.maestro/dino/store-shot-ios-duo-record-langs-b.yaml` (new, over 20 lines), `.maestro/dino/store-shot-ios-duo-record-langs-c.yaml` (new, over 20 lines), `.maestro/dino/helpers/duo-record-shot.yaml` (new, over 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines), `tools/dino/promo/store` (under 20 lines), `tools/emulator/store-captions.ps1` (over 20 lines), `tools/emulator/test-store-captions.ps1` (over 20 lines), `tools/emulator/store-frames.ps1` (under 20 lines), `.github/scripts/ios-sim-duo-retry-fits.test.mjs` (under 20 lines), `.github/scripts/ios-sim-steady.sh` (under 20 lines), `.github/CLAUDE.md` (under 20 lines), `.github/scripts/ios-sim-duo-retry-fits.sh` (under 20 lines), `.github/scripts/ios-sim-shelf-packages.sh` (new, over 20 lines), `.github/scripts/ios-sim-duo-replace.sh` (new, over 20 lines), `.github/scripts/ios-sim-duo-record-names.sh` (new, over 20 lines), `.github/scripts/ios-sim-duo-replace.test.mjs` (new, over 20 lines)
 
-### Resume notes (housekeeping 2, 2026-12-28)
+### Resume notes (index pass, 2026-12-28)
 
-- resume: (part P) session slice-750p ended at 14:32Z on the 5-hour limit at stage shipping. Branch feat/s750p, PR #2693 (draft/open, not merged). Next: ship from that branch; conflicts with main only in this slice file.
-- resume: (part K) session slice-750k ended at 14:34Z on the 5-hour limit while its cloud run was building. Branch feat/s750k, PR #2700 (draft). Next: continue from the branch.
-- resume: (part Q rest) session slice-750q-try2 ended at 14:37Z on the 5-hour limit while its cloud run was building. Branch feat/s750q-2, PR #2702 (draft). Next: continue from the branch.
+- resume: (part P, P2) the three open findings (listed in *Not yet verified, part P*) are in draft PR #2705 (branch fix/s750p).
 
 **Why.** Four audit agents and one verifier read the night's sessions; these items had no record. Note: `docs/plan/notes/2026-12-24-0033-feedback-loop.md`.
 
@@ -430,54 +428,134 @@ Small findings, not fixed:
 - Reading page, a book whose page 1 has a corrupt family recording and a title: start the read, pause while the title plays, let the recording fail, tap Play; expected: the page is read and the title is not said a second time.
 
 **J. Usage counts and first-run language names**
-**Touches, part J:** `src/Dino/DinoReader.App/RateReminder/RatePopupPage.cs` (under 20 lines), `src/Dino/DinoReader.App/GrownUpMode.cs` (under 20 lines), `src/Dino/DinoReader.App/UiUsage.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.DinoPlus.cs` (under 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooks/StorePage.JustArrived.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/UiUsageTests.cs` (over 20 lines), `tools/dino/dino-usage-report.ps1` (under 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.Languages.cs` (under 20 lines)
+**Touches, part J:** `src/Dino/DinoReader.App/RateReminder/RatePopupPage.cs` (under 20 lines), `src/Dino/DinoReader.App/GrownUpMode.cs` (under 20 lines), `src/Dino/DinoReader.App/UiUsage.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.DinoPlus.cs` (under 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooks/StorePage.JustArrived.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/UiUsageTests.cs` (over 20 lines), `tools/dino/dino-usage-report.ps1` (under 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.Languages.cs` (under 20 lines), `src/Dino/DinoReader.App/SonosLinkPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Playlists/PlaylistsTab.cs` (under 20 lines), `src/Dino/DinoReader.App/MusicSettingsPage.cs` (under 20 lines), `src/Dino/DinoReader.App/RateReminder/RateCardLifecycle.cs` (under 20 lines), `src/Dino/DinoReader.Core/MusicPlaylist.cs` (under 20 lines), `src/Dino/DinoReader.Core/SubscriptionCard.cs` (under 20 lines), `src/Dino/DinoReader.Core/UiUsage.cs` (under 20 lines), `src/Dino/DinoReader.Core/OnboardingLayout.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/OnboardingLayoutTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/SettingsSonosPlaylistCountsTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/DinoPlusPageTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/MusicPlaylistTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/RateReminder/RateCardLifecycleTests.cs` (under 20 lines), `docs/plan/slices/724-dino-count-uncounted-screens-and-presses.md` (under 20 lines), `.github/scripts/scan-tests-picked.test.mjs` (under 20 lines), `src/Dino/DinoReader.Core/UiScreenTracker.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/UiScreenTrackerUsageTests.cs` (over 20 lines), `src/Dino/DinoReader.App/FirstRunPage.xaml.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/OnboardingShapeTests.cs` (under 20 lines), `.maestro/dino/onboarding-landscape.yaml` (under 20 lines), `docs/analytics/events.md` (under 20 lines)
 **Waits for:** none
 
-- [ ] **J1.** Slice 724 (counts of screens and presses):
+- [x] **J1.** Slice 724 (counts of screens and presses):
   - src/Dino/DinoReader.App/RateReminder/RatePopupPage.cs:72 Android Back (and Esc at :93) count `tap rate_popup:not_now` even when the press is ignored (card closing, or held by the Store dialog) (reviews/s724b-medium.md #1)
+    - Built (cloud batch s750j-b1): the scrim, Back, Esc and the buttons go through `CountedPressAsync`, which counts only when `RateCardLifecycle.Accepts(choice)` says the card takes the press (not while it closes, not a Rate tap held by the Store dialog); tests `RateCardLifecycleTests`.
   - tests/Dino/DinoReader.Tests/UiUsageTests.cs:293 one test greps the source of `RatePopupPage.cs` instead of pressing (reviews/s724b-medium.md #2)
+    - Built: the grep test is replaced by `RateCardLifecycleTests` (presses `Accepts`/`Press`); one source check stays for the page wiring, because `RatePopupPage` is MAUI code that `DinoReader.Tests` (plain net11.0) cannot build.
   - docs/plan/slices/724-dino-count-uncounted-screens-and-presses.md B1-B3 are ticked while the device check is open (reviews/s724b-medium.md #3)
+    - Built: a *Not yet verified (B1-B3)* line sits under B3 in the 724 file; the ticks stay for built work.
   - src/Dino/DinoReader.App/GrownUpMode.cs:107 `SetPreviewOnTop` still reads `UiScreen.Current`, not `UiScreen.ForLock` (reviews/s724b-check.md #1)
+    - Built: `SetPreviewOnTop` reads `UiScreen.ForLock`.
   - src/Dino/DinoReader.App/UiUsage.cs:75 closing the rate popup counts `screen <beneath>:shown` once more (reviews/s724b-high.md #2)
+    - Built: `UiScreen.ModalClosed` counts the screen beneath as shown again only when `UiScreens.CountsRestoreAfter(closed screen)` (false after the rate popup and the new-books pop-up); test `Closing_a_name_only_pop_up_does_not_count...`.
   - tests/Dino/DinoReader.Tests/UiUsageTests.cs:285 nothing guards the app's `ForLock` reads by a test (reviews/s724b-high.md #4)
+    - Built: test `The_grown_up_lock_reads_the_screen_beneath...` scans every app file and fails on a `UiScreen.Current` read outside `UsageCounter.cs` and `UiUsage.cs` (source scan: MAUI code).
   - src/Dino/DinoReader.App/Store/StorePage.DinoPlus.cs:41 a first press on the preselected yearly plan counts, repeat presses on the chosen plan do not (reviews/s724c-high.md #1)
+    - Built: the count asks `DinoPlusPage.ChangesPlan(PlusState().Selected, plan)`, so the preselected yearly plan's first press and repeat presses are not counted; test `ThePreselectedYearlyPlan_IsNotChangedByPressingIt...`.
   - tests/Dino/DinoReader.Tests/UiUsageTests.cs:318 the new tests read the handler source instead of pressing (reviews/s724c-high.md #2)
+    - Left as source reading with evidence: the store handlers are MAUI page code that cannot build in `DinoReader.Tests`; the decision itself is now `DinoPlusPage.ChangesPlan`, run by a test.
   - src/Dino/DinoReader.App/StorePage.xaml.cs:758 a stray blank line (reviews/s724c-high.md #3)
+    - Built: the stray blank line before `ManageSubscriptionAsync` is gone.
   - docs/plan/slices/724-dino-count-uncounted-screens-and-presses.md C1-C3 are ticked while the device check is open (reviews/s724c-high.md #5)
+    - Built: a *Not yet verified (C1-C3)* line sits under C4 in the 724 file.
   - tests/Dino/DinoReader.Tests/UiUsageTests.cs:376 the part A press and origin tests only grep source text (reviews/s724a-high.md #2)
+    - Built where it can run: `Clearing_the_group_clears_the_held_origin...` runs `StoreOriginHold`; the page wiring stays a source check (MAUI page).
   - src/Dino/DinoReader.App/NewBooks/StorePage.JustArrived.cs:44 `ClearJustArrived` returns early when `_justArrivedIds` is empty, so a hold can stay set (reviews/s724a-high.md #3)
+    - Built: `ClearJustArrived` clears the origin hold before the empty-group return; test reads the order and runs the hold.
   - docs/plan/slices/724-dino-count-uncounted-screens-and-presses.md:12 the Analytics line and A1/A3 still list `screen new_books` (reviews/s724a-high.md #4)
+    - Built: the 724 file's Analytics line and A1/A3 now say no `screen new_books` row is sent.
   - tools/dino/dino-usage-report.ps1:92,137 still query the removed `voice_changed` and `voice_pack_download`, so they return only old rows (part D's D5 finding, left by part E: outside its Touches)
+    - Built: `voice_changed` (now at :118) is labelled "old app versions only" like `voice_pack_download` (:163, already labelled); the worker no longer takes either name, so both return old rows only and are kept for them.
   - (part D) `SonosLinkPage.xaml.cs:72`: the Connect tap is counted before the already-linked / no-code guard, so a press that does nothing still counts.
+    - Built: the Connect press is counted after the already-linked / no-code guard; an ignored press only touches the lock (`NoteGrownUp`).
   - (part D) `PlaylistsTab.cs:312`: the reorder tap is sent before the drop decides whether the card moves, and `_dragging` can stay set after a drag that ended outside any card.
+    - Built: `tap playlists:reorder` is counted in `DropOnAsync` after the drop is known to move a card; `DropCompleted` forgets a drag that ended outside any card (after 1 s, because Drop and DropCompleted can come in either order).
   - (part D) `MusicSettingsPage.cs:803`: a tick already in the asked state can still send `music_track`.
+    - Built: `MusicPlaylist.TryChangeOn` is true only when the tick really moved, and `music_track` is sent only then; test in `MusicPlaylistTests`.
   - (part D) `SettingsSonosPlaylistCountsTests.cs` checks the source text, not that a press sends an event.
-- [ ] **J2.** Slice 725 (first-run language names):
+    - Built where code can run: the music and plan decisions are run by tests; the Sonos and playlist page wiring stays a source check (MAUI pages), now reading the order of guard and count.
+    - Built (cloud batch s750j-b3-2): the screen beneath a name-only popup is not counted again when it shows after the popup closes: `UiScreenTracker.Show` pops the entry and returns false when the current screen is a `LockReadsBeneath` popup and the screen shown equals the one beneath it, whichever of `ModalClosed` or Appearing runs first (found by the emulator run of rate-reminder-card: seq=17 `corner_books:shown`); tests `UiScreenTrackerUsageTests`. No new event.
+- [x] **J2.** Slice 725 (first-run language names):
   - src/Dino/DinoReader.App/OnboardingSteps.Languages.cs:276 `FitName`: sideways in 3 columns "Nederlands", "Українська" and "Português" are drawn at roughly 55-70% of the other names although there is spare room; cause not established; small (S21 check 2026-12-25, board card bug-language-names-shrunk-sideways)
+    - Cause search (cloud batch s750j-b1; a first guess, the real cause is given further down): the size rule itself is sound and tested (`OnboardingLayout.FittedNameSize`, linear, floors to 0.25; `OnboardingLayoutTests` lines 147-182), and `FitName` restarts from `tile.Name` on every call, so a one-off narrow `Root.Width` is corrected by the next `SizeChanged`. What can make 55-70% from a name that needs only a little less: the loop in `FitName` (`OnboardingSteps.Languages.cs:284`) runs `FitPasses` = 3 passes and each pass scales the *current* size by `room / measured width`; if `cell.Name.Measure(...)` returns the width measured at the previous size (a cached or not-yet-invalidated measure after `FontSize` is set), the second and third pass shrink again by the same ratio, compounding (e.g. 0.85 x 0.85 x 0.85 = 61%). This fits only the longest names ("Nederlands", "Українська", "Português") being hit, and it cannot be proved on Linux (MAUI measure).
+    - Built (cloud batch s750j-b3): `FitName` now measures once at the base size `tile.Name`, sets the size once with `OnboardingLayout.FittedNameSize`, and takes one check measure; the new pure `OnboardingLayout.CheckedNameSize` shrinks again only when the checked width is still over the room and really fell against the first width (a width that did not fall is stale: the size stays). The old 3-pass compounding loop and `FitPasses` are gone. Tests in `OnboardingLayoutTests` (stale measure gives no second shrink, a width that fell and fits, a long name that needs the second step, not measured). A Debug-only line `[LanguageFit] code= length= base= first= check= room= final=` (`TestHookLog`) is written per fit so the PC can read it on the phone. No analytics event. Not built here: the MAUI head (`OnboardingSteps.Languages.cs`).
+    - S21 run 2026-12-28 13:35 (`[LanguageFit]` lines): the one-measure fit is right, but the room was not: sideways in 3 columns the last fit of every name read a tile of 111.8 dp (room 48.8; another rotation 107.8) while the tile was drawn 126 dp (room 63), and no later fit came, so "Nederlands" stayed at 9 instead of about 11.75. The width read at a fit can be one that a later layout pass replaces (`FitName` reads `Root.Width` when its queued call runs; `Place` reads the width of the shape before it).
+    - Built (fix after the S21 run): after the layout has been quiet for 150 ms the head checks every name against the width its tile has settled at (`ScheduleSettle`/`SettleFits` in `OnboardingSteps.Languages.cs`, started by each tile's and the grid's `SizeChanged` and by `Place`), and fits again only when `OnboardingLayout.NeedsRefit` says the room changed by 0.5 dp or more; at most `LanguageSettlePasses` (6) passes, and a new layout event restarts the check. The `[LanguageFit]` line now also has `width`, `labelWidth`, `flag`, `padding`, `gap`, `picked` and `ticked`. Tests in `OnboardingLayoutTests` (`NeedsRefit`). The MAUI head is not run on Linux: the S21 read of the lines is the check.
+    - S21 recheck 2026-12-28 13:59 (arm64 build key 64a720cf4199, `onboarding-landscape`, files `reviews/s750j-j2-r2/`): FAIL again. The last fit before the sideways screenshot still read `width=111.8 labelWidth=49.7 room=48.8` (nl final=9, pt 10.5, uk 9.25; Deutsch 13.25 too), while the tile is drawn about 330 px = 126 dp wide; the settle pass with `width=156 room=89 final=16` came only at 13:59:35, back in portrait. So no `SizeChanged` (and no settle) reports the drawn width while sideways: `Root.Width` itself says 111.8.
+    - Correction (2026-12-28): the 126 dp was a density mistake. The S21 has 3.0 pixels per dp, so the 330 px tile is 110 dp, which is the 111.8 the fit read: the width was right all along, and both checks above were judged by the wrong number. The settle code of the fix after the S21 run (`ScheduleSettle`, `SettleFits`, `NeedsRefit` and their tests) solved a problem that never existed and is removed. The one-measure fit, `CheckedNameSize` and the `[LanguageFit]` line stay.
+    - The real cause: the S21's page is 725 dp wide sideways after the insets, which leaves a 351 dp list; three columns make tiles of 112 dp, too narrow for the long names. Board OL1 drew three columns in an 852 dp window, tiles of 154 dp.
+    - third review: redesign of the sideways language names (J2), replaces `reviews/s750j-b4-j2fix-medium.md`
+    - Built (redesign, 2026-12-28): a phone held sideways takes OL1's tile on both language steps (flag 24, name 15, side padding 10, gap 8), and has three columns only where each tile is at least 140 dp wide (`OnboardingLayout.SidewaysThreeColumnTile`; a page of 810 dp or more), else two. The S21 gets two of about 172 dp, every name at the full 15, ticked too; OL1's own window keeps three. The list's width travels in the shape (`OnboardingLayout.WithLanguageRoom`, `StepPane`), asked for by the two language steps only, so the listen, voice and notify pages never re-place for it; it comes from `OnboardingShell.RightWidth`, the one source of the pane's paddings, once the shell has its sideways width. `onboarding-landscape` no longer expects a column count sideways (2 on the S21, 3 on the RTST_Test emulator). No analytics event: a layout change of an existing screen.
+    - Passed on devices 2026-12-28 (`onboarding-landscape`, files `reviews/s750j-j2-r3/`):
+      - S21 (R3CR30FQT0V, APK key 1aaae03c70bf), PASS 52.4 s: sideways the language page logs `[Landscape] firstrun split=True columns=2`, and all 22 names on both language steps end at `base=15 final=15 width=171.7`, the ticked one too; upright two columns, 16/16, width 156.
+      - RTST_Test emulator (APK key d9bce4b5eb3f), PASS 88.9 s: sideways three columns, 15/15 at width 158.6; upright two columns, 16/16 at 181.7. The harness then exited 1 only because disk D: was full when it saved its logcat; the log was read from the emulator's buffer.
+      - Correction to the expectation: only the first language page writes the `[Landscape] firstrun` line. The story-languages step logs `[Redesign] onboarding page=languages shape=split`, and its column count was read from the pictures and the widths.
+      - On step 2 sideways the names below the fold were checked from the log, not from a picture.
+
+### Not yet verified, part J
+
+- J1 verified 2026-12-28 on emulator-5554 (APK key fb2967ef709a, `rate-reminder-card` PASS 68.7 s, `reviews/s750j-j1/dino-rate-reminder-card.log`): `corner_books:shown` seq=14, `rate_popup:shown` 15, `rate_popup:not_now` 16 once, then seq=17 is the `tab_settings` tap; no second `corner_books:shown` after the popup closes.
+- Not reached by tonight's emulator runs (music-settings and sonos-link-screen PASS, new-books-banner cut by the budget; logs `.emulator/logcat-i1/`): an unchanged music tick sends no `music_track`; a Sonos Connect press that does nothing sends no tap; after leaving the store's just-arrived group, later store taps carry no new-books origin; the Dino Plus preselected yearly-plan press; the playlist reorder moved / not-moved cases; the rate popup's Back, Esc and card-closing presses.
+- Process note: the cloud worker wrote `[ci skip]` in three branch commit messages (83ce457, 86ffeb1, 0114129) against its brief; the head commit has none, so the PR checks run.
+- J2 verified 2026-12-28 on the S21 and the RTST_Test emulator (`onboarding-landscape`, `reviews/s750j-j2-r3/`; the numbers are under J2 above).
+- [cloud] J2 on iOS: the iOS build was not run on this PC (no Mac), so its compile is left to GitHub's checks; the sideways language names were not looked at on any iPhone or iPhone simulator.
 
 **K. GitHub check scripts and the test list**
-**Touches, part K:** `.github/scripts/changed-since-pass.mjs` (under 20 lines), `.github/scripts/changed-since-pass.test.mjs` (under 20 lines), `.github/scripts/pr-gate.mjs` (under 20 lines), `.github/scripts/ship-targets.mjs` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `tests/Dino/DinoReader.Tests/WindowsOnlyTestsGuardTests.cs` (under 20 lines), `.claude/test-map.json` (under 20 lines), `docs/plan/slices/734-checks-run-only-when-affected.md` (under 20 lines)
+**Touches, part K:** `.github/scripts/changed-since-pass.mjs` (under 20 lines), `.github/scripts/changed-since-pass.test.mjs` (under 20 lines), `.github/scripts/pr-gate.mjs` (under 20 lines), `.github/scripts/ship-targets.mjs` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `tests/Dino/DinoReader.Tests/WindowsOnlyTestsGuardTests.cs` (under 20 lines), `.claude/test-map.json` (under 20 lines), `docs/plan/slices/734-checks-run-only-when-affected.md` (under 20 lines), `tools/test-test-targets.ps1` (under 20 lines), `.github/workflows/dinoreader.yml` (under 20 lines)
 **Waits for:** none
 
-- [ ] **K1.** Slice 742 and Slice 734 (check scripts):
+- [x] **K1.** Slice 742 and Slice 734 (check scripts):
   - .github/scripts/changed-since-pass.mjs:80 `speaksAgainst` sees only the latest attempt of a run; `verify` walks every attempt (reviews/742-high.md #2)
+    - Closed: with `--guard-lists` the jobs are fetched with `filter=all` and `speaksAgainst` walks the attempts newest first like `runVerdict`; the pass itself is read from the newest attempt of each job (`latestAttempts`); tests added, two fail on the old code.
   - .github/scripts/changed-since-pass.mjs:82 a skipped matrix leg is not mapped to its plain job name (no caller asks for a leg) (reviews/742-high.md #3)
+    - Closed: `speaksAgainst` also looks at the plain job name of a skipped matrix leg; test added.
   - `.github/scripts/changed-since-pass.test.mjs:134` no end-to-end test of the skip decision (the success path of `filesSincePass` and the `build=` output) (reviews/s734b-high.md #2)
+    - Closed: the part C tests (`apiFor`, `passRun`) already cover the success path of `filesSincePass`; new end-to-end test runs the real script with a fake API over HTTP and a real git repository: a notes-only push gives `build=false`, an app edit `build=true`, with the output file and the summary.
   - `.github/scripts/changed-since-pass.mjs:174` a merge of `main` alone never re-checks the merged result (accepted, Decision 2) (reviews/s734b-high.md #3)
+    - Closed with a sentence, no change: a merge of `main` alone adds no own file of the pull request, and Slice 734 Decision 2 accepted that it is not re-checked.
   - `.github/scripts/pr-gate.mjs:39` a draft iPhone run now ends `success`, so it can supersede an older cancelled run on the same commit (reviews/s734b-check3.md #1)
+    - Closed with a sentence, no change: it needs ready, draft, closed, reopened in that order; a draft cannot merge and marking ready starts a new run, so no real path reaches main unbuilt.
   - `.github/scripts/changed-since-pass.mjs:118` `readPullRequestPaths` takes the first 4-space `paths:` line under any trigger (reviews/s734b-check4.md #1)
+    - Closed: `readPullRequestPaths` reads only inside the `pull_request:` trigger; tests hold a push block above and below it.
   - `.github/scripts/changed-since-pass.test.mjs:170` the real-workflow test counts items by the reader's own rule, so a badly indented line would still pass (reviews/s734b-check4.md #2)
+    - Closed: the real-workflow test now counts every list dash apart from the reader (regular expressions, any indent) and demands 6 spaces and single quotes; undoing the reader change fails the new push-block test.
   - `.github/scripts/ship-targets.mjs:532` `releaseWorkflows` counts a release file by its own rule, apart from `shipTargets` (harmless: ignored files are filtered first) (reviews/s734a-high.md #1)
+    - Closed with a sentence, no change: `releaseWorkflows` counts `dinorelease` through `touchedGroups`, the same table `shipTargets` reads; ignored files are filtered first, so the two rules cannot differ today.
   - `.claude/test-map.json:161` `site-checks.yml` lists `alexa/skill-package/**` and `tests/contracts/store/**`, which Worker tests read, but the test list never sends them to `worker-node`, so the PC run picks nothing for them (reviews/s734c-high.md #1)
+    - Closed: lines `alexa/skill-package/**` and `tests/contracts/store/**` add `worker-node` and keep the Dino suites; test added.
   - `docs/plan/slices/734-checks-run-only-when-affected.md:139` C3 is ticked on unit tests only; the live pushes are under *Not yet verified* (reviews/s734c-high.md #2)
-- [ ] **K2.** Slice 726 (tests chosen by file paths):
+    - Closed: the C3 line now says done in code and unit tests only, no live run seen, the live pushes still open under Not yet verified.
+- [x] **K2.** Slice 726 (tests chosen by file paths):
   - .github/scripts/test-map-selftests.test.mjs:114 the loop at the end of the A3 test cannot fail; the assertions above it do the real check (reviews/s726a-high.md #1)
+    - Closed: the loop is dropped (it could not fail); the assertions above it do the check.
   - .claude/test-map.json:206 a change to the test list alone runs no test, so neither guard of the list runs; pre-existing (reviews/s726b-high.md #2)
+    - Closed: already fixed by earlier work, the line `.claude/test-map.json` (run `tools-selftests-root-pwsh`, `scripts-node`) picks the groups that run both guards; a test now pins it.
   - .github/scripts/test-map-selftests.test.mjs:251 the reader guard only checks that each cited `file:line` is a non-blank line (reviews/s726b-high.md #3)
+    - Closed: the guard now also checks that the cited line names the file (or is a shared or indirect reader, each with its reason); 11 drifted citations corrected (`run-flows.ps1:74,76,77,95`, `store-captions.ps1:28,51`, `test-budget.ps1:151`, `test-no-build.ps1:46`, `tools-selftests.yml:437`, `test-run-checks.ps1:304,691`); the guard fails on the old `store-captions.ps1:27` (checked once by undoing it).
   - .claude/test-map.json:286 flow files that Dino .NET tests read pick no `dino-tests`; pre-existing (reviews/s726b-high.md #5)
+    - Closed: `.maestro/dino/ios-*.yaml`, `store-shot-*.yaml` and `needs-file/store-shot-*.yaml` already add `dino-other` (`PurchasesHookPlanTests`, `FullShelfPlanTests`); a line for `ios-subscription-flip.yaml` now also adds `dino-scanners` for `IosFlipBaselineGuardTests` (a second run: the review found `dino-other` already runs that class, listed under the small findings); test added. `.maestro/dino/notify-ask-unlock.yaml` was still missing, found by the second high review (`TourUsageAndRemovalTests` reads it): it now adds `dino-other`, the same path is in the `pull_request` paths of `dinoreader.yml`, and a test pins it (510034de1).
   - .github/workflows/tools-selftests.yml:91 `scope` never sees a renamed file's old name; pre-existing; if ClaudeSkills fixes finding 2, add `--no-renames` here (reviews/s726c-medium.md #3)
+    - Closed: read `test-map.mjs`. A deleted name is safe: `pickBranch` (`test-map.mjs:195-200`) moves an unknown name the branch deleted from `unknown` to `deleted` (`deletedFiles`, :310), and both pick calls of `scope` pass `--base` (held by the Slice 726 C3 test). So `--no-renames` is added to both `git diff --name-only` calls of the scope job (`tools-selftests.yml:88,116`); its test string changed with it. Not built here: the live workflow.
   - tests/Dino/DinoReader.Tests/WindowsOnlyTestsGuardTests.cs:27 the guard matches file names, not classes, and knows only three markers (reviews/s726d-high.md #3)
+    - Closed with a sentence, no change: matching by class or adding `IsLinux()`, `IsOSPlatform` and `Skip =` as markers would flag files the job of `dinoreader.yml` does not name today, and naming them is a workflow change outside part K's Touches; the three markers stay right for every file today (the guard passes).
   - .claude/test-map.json:198 a change to `dinoreader.yml` alone does not pick the guard that reads it (reviews/s726d-high.md #4)
+    - Closed: already fixed by earlier work, `.claude/test-map.json` line `.github/workflows/dinoreader.yml` (add `dino-scanners`, which holds `WindowsOnlyTestsGuardTests`); a test now pins it (`test-map-selftests.test.mjs`, Slice 750 K1, K2 test).
+
+**Checked, part K (2026-12-28, commit d72959f10):**
+- GitHub was red at 84acb3172 on `selftests (powershell)` and `selftests (pwsh)`: two exact-list assertions in `tools/test-test-targets.ps1` did not know the new test-map lines (`dino-scanners` for `ios-subscription-flip.yaml`, `worker-node` for `alexa/skill-package`). On Windows only, the "--decide end to end" test in `.github/scripts/changed-since-pass.test.mjs` started node with `/D:/...` (URL pathname; now `fileURLToPath`). All fixed in d72959f10.
+- After the fix `tools/test-test-targets.ps1` passes in pwsh and in Windows PowerShell 5.1.
+- `test-map.mjs run` exit 0 on the PC (record `D:/ReadTheStupidText-worktrees/reviews/s750k-tests.json`): both pre-checks and `scripts-node-owner` passed on the PC. `test-map.mjs verify` at d72959f10: 5 of 5 groups covered; `dino-no-test-books`, `scripts-node`, `tools-selftests-root-pwsh` and `tools-selftests-scan-pwsh` passed on GitHub (the last two in run 52335336036).
+- No device check: only scripts, the test list and a workflow changed.
+- Analytics: none, nothing a user sees changed.
+- Second review round, fix 510034de1; targeted runs on the PC: `test-map-selftests.test.mjs` 30/30, `ship-targets.test.mjs` 217/217, `tools/test-test-targets.ps1` passes. `test-map.mjs run` at 510034de1 exit 0: both pre-checks and `scripts-node-owner` passed on the PC; `dino-no-test-books`, `dino-scanners`, `scripts-node`, `tools-selftests-root-pwsh` and `tools-selftests-scan-pwsh` passed on GitHub.
+
+Rules to lift: none
+
+#### Small review findings (not fixed), part K
+
+- .github/scripts/changed-since-pass.mjs:258 the jobs are fetched with `per_page=100` and no paging, so a run with more than 100 job records over all attempts could lose the newest attempt and be judged from an older one; unlikely at today's job counts, guard mode only (reviews/s750k-high.md #1; reviews/s750k-high2.md #6)
+- .github/scripts/test-map-selftests.test.mjs:294 the glob branch of `citedLineRefersTo` accepts a cited file inside the glob's folder (or starting with its literal) whatever the line says, so the K2 guard cannot catch drift for glob paths (reviews/s750k-high.md #2; reviews/s750k-high2.md #4)
+- .github/scripts/test-map-selftests.test.mjs:10 `trackedFiles`, `pathMatches`, `fileURLToPath` and `pickingLines` may be unused after the loop was dropped (not verified by the review); a search on 2026-12-28 found all four still used (reviews/s750k-high.md #3)
+- .claude/test-map.json:86 the reason on the `ios-subscription-flip.yaml` line is false: `dino-other` already runs `IosFlipBaselineGuardTests` (`Ios*` filter), so the line only adds a second run in `dino-scanners`; the K2 Closed line and the assertion at `tools/test-test-targets.ps1:123` say the same (reviews/s750k-high2.md #2)
+- .claude/test-map.json:180 an interaction-model change picks `worker-node` only, not `tools-node`, which also reads the models (`tools/dino/alexa-book-names.test.mjs:35`); predates this slice (reviews/s750k-high2.md #3)
+- .github/scripts/test-map-selftests.test.mjs:298 a cited line that only names the parent folder (`phone`, `emulator`, `tool`) satisfies the reader guard (reviews/s750k-high2.md #5)
+- .github/scripts/changed-since-pass.test.mjs:560 the end-to-end test leaves `out-<ms>.txt` and its `.summary` in the system temp folder on every run (reviews/s750k-high2.md #7)
+
+third review: the merge gate cannot read the cloud high review (`reviews/s750k-high.md`, its findings carry `(small)`), so a second high review replaced it (`reviews/s750k-high2.md`); that one found 1 important point after the first check pass (`reviews/s750k-medium.md`) had run, and the fix of that point needs its own check pass (`reviews/s750k-medium2.md`)
 
 **L. Tooling self-tests, Sonos logos and the test-list scripts**
 **Touches, part L:** `.github/workflows/tools-selftests.yml` (under 20 lines), `tools/desktop-vm/checks/dino-keyboard.ps1` (under 20 lines), `tools/dino/icon/make-sonos-logos.mjs` (under 20 lines), `tools/dino/icon/sonos-logos.test.mjs` (under 20 lines), `.claude/test-map.json` (under 20 lines), `.github/scripts/publish-store-books.mjs` (under 20 lines), `.github/scripts/publish-store-books.test.mjs` (under 20 lines), `tools/dino/DinoReader.BookBuilder/BookHash.cs` (under 20 lines), `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs` (under 20 lines), `tools/test-targets.ps1` (under 20 lines), `site/dino/privacy.html` (under 20 lines)
@@ -1002,6 +1080,11 @@ Built (cloud batch s750o-b1, 2026-12-28, commit c6bd13d; cloud `node --test` ove
 - Part Q tests: `test-map.mjs run` all green at 2d199f8 (record `D:/ReadTheStupidText-worktrees/reviews/s750q-tests.json`)
 - Part Q, batch 2 device failures and their fixes: `dino-old-user-tour` waited for a `TourCard` id Windows does not expose (it now waits for the T1 title); `WindowsOnlyTestsGuardTests` counted `TourSessionTests.cs` (its marker is now built from two parts)
 - Part Q, Windows VM run 2026-12-28 12:46Z: `dino-old-user-tour`, `dino-launch`, `dino-onboarding` and `dino-onboarding-keys` PASS (log `D:/ReadTheStupidText-worktrees/reviews/vm-750q/run.log`)
+- `D:/ReadTheStupidText-worktrees/reviews/s750k-high.md` (part K: high, in the cloud, at 57677da2, 0 important, 3 small)
+- `D:/ReadTheStupidText-worktrees/reviews/s750k-medium.md` (part K: check of the test fixes, 0 findings)
+- `D:/ReadTheStupidText-worktrees/reviews/s750k-high2.md` (part K: second high, at bc479ccbf, 1 important fixed in 510034de1, 6 small)
+- `D:/ReadTheStupidText-worktrees/reviews/s750k-medium2.md` (part K: check pass on that fix, bc479ccbf..510034de1, 0 findings)
+
 - `D:/ReadTheStupidText-worktrees/reviews/750q-2-high.md` (part Q second claim: high, by the cloud batch's helper at 70dd34622, 0 important, 2 small)
 - `D:/ReadTheStupidText-worktrees/reviews/750q-2-medium.md` (part Q second claim: medium on the same code at 1b61e8345, because the first file's list had no file hashes; 0 important, 4 small)
 - Part Q second claim tests: `test-map.mjs run` at 1b61e8345: 0 groups run on the PC, 11 skipped because GitHub passed them (record `D:/ReadTheStupidText-worktrees/reviews/s750q-2-tests.json`); Windows app build 0 errors.
@@ -1013,6 +1096,16 @@ Built (cloud batch s750o-b1, 2026-12-28, commit c6bd13d; cloud `node --test` ove
 - `D:/ReadTheStupidText-worktrees/reviews/s750t-hindi-medium.md` (part T, Hindi names: medium at d9e16b82e, 4 important, all fixed; 1 small)
 - `D:/ReadTheStupidText-worktrees/reviews/s750t-hindi-check.md` (part T, Hindi names: medium check pass on the fixes, 0 important, 3 small)
 - Part T, Hindi names tests: the Hindi, speaker and Devanagari classes passed 268 of 268 on the PC, before the commit of 9b7d78e55; the full Dino groups run on GitHub. No device check: the change is only in the Hindi speaker parser, which no shipped book reaches.
+- `D:/ReadTheStupidText-worktrees/reviews/s750j-high.md` (part J: high, in the cloud, at 1ac62efae, 1 important: a timer of an earlier playlist drag could clear a newer one, fixed in 297cea552; 4 small)
+- `D:/ReadTheStupidText-worktrees/reviews/s750j-medium.md` (part J: medium at 297cea552, 0 important, 2 small)
+- `D:/ReadTheStupidText-worktrees/reviews/s750j-b3-medium.md` (part J: medium at 297cea552, 0 important, 2 small, the same text as `s750j-medium.md`)
+- `D:/ReadTheStupidText-worktrees/reviews/s750j-b3-2-medium.md` (part J: medium at 224ff026a, 0 important, 3 small)
+- `D:/ReadTheStupidText-worktrees/reviews/s750j-b3-medium-2.md` (part J: medium at 224ff026a, 0 important, 3 small, the same text as `s750j-b3-2-medium.md`)
+- `D:/ReadTheStupidText-worktrees/reviews/s750j-b3-2-medium-2.md` (part J: medium at 86ffeb1d9, 1 important: the slow popup was not in the screen tracker's modal list, fixed in 011412961)
+- `D:/ReadTheStupidText-worktrees/reviews/s750j-b4-fix-medium.md` (part J: medium check of that fix, 0 important, 1 small)
+- `D:/ReadTheStupidText-worktrees/reviews/s750j-b4-j2fix-medium.md` (part J: medium on the settle and refit fix of J2, 0 important, 3 small; superseded by the redesign review)
+- `D:/ReadTheStupidText-worktrees/reviews/s750j-b4-redesign-high.md` (part J: high on the redesign of J2, 0 important, 2 small)
+- `D:/ReadTheStupidText-worktrees/reviews/s750j-b4-check-medium.md` (part J: medium check of the flow fix, 0 findings)
 
 *From review:*
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750-medium.md findings 5/5 "falls back to the shared raw with no warning"
@@ -1140,6 +1233,22 @@ Built (cloud batch s750o-b1, 2026-12-28, commit c6bd13d; cloud `node --test` ove
 - Skipped #3 (`reviews/s750o-high.md`): "They only grep the workflow and script text" - small, listed and not fixed; `ios-sim-duo-retry-fits.test.mjs`: the new wiring tests.
 - Applied #4 (`reviews/s750o-high.md`, update-docs pass, no fixer run): the duplicate first "Closed" line under part E finding 4 is removed from O1.
 
+*From review, part K:*
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750k-high.md findings 3/3 "jobs of all attempts share one page"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750k-medium.md findings 0/0 "is still an exact list without the scanners"
+- Skipped #1 (`reviews/s750k-high.md`): "jobs of all attempts share one page" - small, listed and not fixed; `changed-since-pass.mjs`: no paging of the jobs.
+- Skipped #2 (`reviews/s750k-high.md`): "the K2 guard cannot catch drift for glob paths" - small, listed and not fixed; `test-map-selftests.test.mjs`: the glob branch of the reader guard.
+- Skipped #3 (`reviews/s750k-high.md`): "may now be unused imports/variables" - small, listed and not fixed; `test-map-selftests.test.mjs`: the imports.
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750k-high2.md findings 7/7 "still picks no Dino .NET test, although K2 is ticked"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750k-medium2.md findings 0/0 "which reads the flow at line 250"
+- Fixed finding #1 (s750k-high2.md): .claude/test-map.json, .github/workflows/dinoreader.yml - .github/scripts/test-map-selftests.test.mjs
+- Skipped #2 (`reviews/s750k-high2.md`): "the new line's reason is false" - small, listed and not fixed; `test-map.json`: the flip flow line.
+- Skipped #3 (`reviews/s750k-high2.md`): "an interaction-model change picks" - small, listed and not fixed; `test-map.json`: the Alexa package line.
+- Skipped #4 (`reviews/s750k-high2.md`): "the reader guard accepts any line of a cited file" - small, listed and not fixed; `test-map-selftests.test.mjs`: the glob branch of the reader guard.
+- Skipped #5 (`reviews/s750k-high2.md`): "a line that only names the parent folder" - small, listed and not fixed; `test-map-selftests.test.mjs`: the folder token.
+- Skipped #6 (`reviews/s750k-high2.md`): "read as one page of 100 with no paging" - small, listed and not fixed; `changed-since-pass.mjs`: the jobs request.
+- Skipped #7 (`reviews/s750k-high2.md`): "in the system temp folder on every run" - small, listed and not fixed; `changed-since-pass.test.mjs`: the leftover output files.
+
 *From review, part T:*
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750t-high-2.md findings 3/3 "the new fa/ar voice-count check fails on the shipped books"
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750t-medium.md findings 1/1 "a fa/ar manifest that lost most narrator lines still passes"
@@ -1153,6 +1262,33 @@ Built (cloud batch s750o-b1, 2026-12-28, commit c6bd13d; cloud `node --test` ove
 - Skipped #1 (`reviews/s750t-hindi-check.md`): "an unlisted how-much word before a manner word" - no store book is written in Hindi and the app has no way to add one's own text, so no user reaches it.
 - Skipped #2 (`reviews/s750t-hindi-check.md`): "a place word after a sound phrase" - no store book is written in Hindi and the app has no way to add one's own text, so no user reaches it.
 - Skipped #3 (`reviews/s750t-hindi-check.md`): "a degree word alone before the verb" - no store book is written in Hindi and the app has no way to add one's own text, so no user reaches it.
+
+*From review, part J:*
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750j-high.md findings 5/5 "a stale timer from an earlier drag can clear a newer drag of the same card"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750j-medium.md findings 2/2 "If a new drag's DragStarting ran in the gap between Drop and that read"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750j-b3-medium.md findings 2/2 "It does not check that DragStarting bumps the token"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750j-b3-2-medium.md findings 3/3 "the Debug `[LanguageFit]` line is the only trace"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750j-b3-medium-2.md findings 3/3 "it is fragile if the numbers change"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750j-b3-2-medium-2.md findings 1/1 "the new branch never fires for the slow popup"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750j-b4-fix-medium.md findings 1/1 "It proves the generic rule, not the real path"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750j-b4-j2fix-medium.md findings 3/3 "delayed callback has no page-gone check and is never cancelled"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750j-b4-redesign-high.md findings 2/2 "the flow asserts `Deutsch` sideways, which is below the fold on the S21"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750j-b4-check-medium.md findings 0/0 "the assert no longer depends on German being above the fold"
+- #1 (`reviews/s750j-high.md`): fixed in 297cea552 with a drag token (read in the code; no fixer report file).
+- #2 (`reviews/s750j-high.md`): fixed in 83ce45782 (cloud batch s750j-b3-2, see J1 above) and seen on the emulator (J1 verified line; no fixer report file).
+- Skipped #3 (`reviews/s750j-high.md`): "It is a latent ordering risk" - small, listed and not fixed; `StorePage.JustArrived.cs:44`: J1 asked for the origin hold to be cleared before the empty-group return.
+- Skipped #4 (`reviews/s750j-high.md`): "The difference is only keys and Back on an already-closing card" - small, listed and not fixed; `RatePopupPage.cs`: the lock time on an ignored key press.
+- Skipped #5 (`reviews/s750j-high.md`): "parameter adds nothing" - small, listed and not fixed; `RateCardLifecycleTests.cs` and the source checks: test strength only.
+- Skipped #1 (`reviews/s750j-medium.md`, `reviews/s750j-b3-medium.md`): "the field was already unsynchronised before this fix" - small, listed and not fixed; `PlaylistsTab.cs`: the read of the dragged id.
+- Skipped #2 (`reviews/s750j-medium.md`, `reviews/s750j-b3-medium.md`): "only checks that the text exists in the source" - small, listed and not fixed; `SettingsSonosPlaylistCountsTests.cs`: a MAUI page source check.
+- Skipped #1 (`reviews/s750j-b3-2-medium.md`, `reviews/s750j-b3-medium-2.md`): "No change needed, only noting the residual case" - small, listed and not fixed; `OnboardingLayout.cs`: `CheckedNameSize`.
+- Skipped #2 (`reviews/s750j-b3-2-medium.md`, `reviews/s750j-b3-medium-2.md`): "it is fragile if the numbers change" - small, listed and not fixed; `OnboardingLayoutTests.cs`: test strength and two missing boundary cases.
+- Skipped #3 (`reviews/s750j-b3-2-medium.md`, `reviews/s750j-b3-medium-2.md`): "so a null Text is probably handled above" - small, listed and not fixed; `OnboardingSteps.Languages.cs`: the Debug-only log line.
+- #1 (`reviews/s750j-b3-2-medium-2.md`): fixed in 011412961, confirmed by the check pass `reviews/s750j-b4-fix-medium.md` (no fixer report file).
+- Skipped #1 (`reviews/s750j-b4-fix-medium.md`): "It proves the generic rule, not the real path" - small, listed and not fixed; `UiScreenTrackerUsageTests.cs`: the popup test puts Shelf beneath it, the real one is CornerBooks.
+- #1, #2 and #3 (`reviews/s750j-b4-j2fix-medium.md`): no longer apply; the settle and refit code they are about was removed by the redesign.
+- #1 (`reviews/s750j-b4-redesign-high.md`): fixed. `onboarding-landscape` no longer asserts `Deutsch` sideways, because in two columns the German row is below the fold on the S21 (worked out from the sizes, not run); it asserts `FirstRunLanguage-fr` (second row) instead. The upright `Deutsch` assert stays. Confirmed by the check pass `reviews/s750j-b4-check-medium.md` (no fixer report file) and by the S21 run.
+- Skipped #2 (`reviews/s750j-b4-redesign-high.md`): "on a small phone held sideways long names are still very small in two columns" - small, listed and not fixed; `OnboardingLayout.cs:186`: worked out, not measured; older than this change and better than three columns.
 
 #### Small review findings (not fixed)
 
@@ -1183,6 +1319,17 @@ Built (cloud batch s750o-b1, 2026-12-28, commit c6bd13d; cloud `node --test` ove
 - (part O) .github/workflows/dinoreader-ios-sim.yml:728 `UPLOAD_FAILED` is never cleared, so a failed first-try diagnosis upload fails a run whose later try passed (reviews/s750o-high.md #1)
 - (part O) .github/scripts/ios-sim-store-shots.sh:733 `stop_when_first_shot_failed` says "failed twice" also for the no-time or SIM_BROKEN case, a misleading line (reviews/s750o-high.md #2)
 - (part O) .github/scripts/ios-sim-duo-retry-fits.test.mjs:1 the new wiring tests only grep the workflow text (reviews/s750o-high.md #3)
+
+- (part J) src/Dino/DinoReader.App/NewBooks/StorePage.JustArrived.cs:44 the origin hold is cleared even when the group is empty, a latent ordering risk; no path that fires it was found (reviews/s750j-high.md #3)
+- (part J) src/Dino/DinoReader.App/RateReminder/RatePopupPage.cs:303 a Back or Esc the card ignores no longer puts the grown-up lock time back (reviews/s750j-high.md #4)
+- (part J) tests/Dino/DinoReader.Tests/RateReminder/RateCardLifecycleTests.cs:29 the `expected` parameter is always true, and the popup and page checks count source text (reviews/s750j-high.md #5)
+- (part J) src/Dino/DinoReader.App/Playlists/PlaylistsTab.cs:340 `DropOnAsync` reads `_dragging` later than the drop, so a new drag in that gap would be consumed (reviews/s750j-medium.md #1, reviews/s750j-b3-medium.md #1)
+- (part J) tests/Dino/DinoReader.Tests/SettingsSonosPlaylistCountsTests.cs:65 the drag-token check only looks for source text (reviews/s750j-medium.md #2, reviews/s750j-b3-medium.md #2)
+- (part J) src/Dino/DinoReader.Core/OnboardingLayout.cs:387 `CheckedNameSize` keeps a name that may still overflow when the checked width did not fall (reviews/s750j-b3-2-medium.md #1, reviews/s750j-b3-medium-2.md #1)
+- (part J) tests/Dino/DinoReader.Tests/OnboardingLayoutTests.cs:204 one case sits on a rounding step, and the two boundary cases of `CheckedNameSize` have no test (reviews/s750j-b3-2-medium.md #2, reviews/s750j-b3-medium-2.md #2)
+- (part J) src/Dino/DinoReader.App/OnboardingSteps.Languages.cs:324 the Debug log reads `cell.Name.Text.Length` with no null guard (reviews/s750j-b3-2-medium.md #3, reviews/s750j-b3-medium-2.md #3)
+- (part J) tests/Dino/DinoReader.Tests/UiScreenTrackerUsageTests.cs:40 the slow-popup test puts Shelf beneath it, the real one is CornerBooks (reviews/s750j-b4-fix-medium.md #1)
+- (part J) src/Dino/DinoReader.Core/OnboardingLayout.cs:186 on a small phone held sideways long names are still very small in two columns; worked out, not measured (reviews/s750j-b4-redesign-high.md #2)
 
 - (part M) .github/workflows/dinoreader-ios-sim.yml:1196 `log_matches` is case-sensitive with an ASCII `\w`, unlike `Test-LogMarker`; no shipped marker is affected (reviews/s750m-high.md #4)
 - (part M) .github/workflows/dinoreader-ios-sim.yml:1203 the expect-log found check is a plain substring `grep -qF`, not the word-boundary matcher (reviews/s750m-high.md #5)
