@@ -104,7 +104,7 @@ function Wait-PcLockFree([string]$What) {
     if (Test-PcLockInside) { return }
     while ($hold = Get-PcLockHold) {
         Write-Host "PC LOCK: $What waits: $hold."
-        Start-Sleep -Seconds $script:PcLockPollSeconds
+        if ($global:RtstRunBudget) { Start-BudgetSleep $script:PcLockPollSeconds "$What waited for the PC lock" } else { Start-Sleep -Seconds $script:PcLockPollSeconds }   # run-flows.ps1 -Budget
     }
 }
 

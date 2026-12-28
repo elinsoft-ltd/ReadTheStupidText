@@ -128,7 +128,7 @@ function Start-Activity([string]$Kind, [int]$WaitMinutes = 90) {
             }
             if ((Get-Date) -gt $deadline) { throw "Not starting ${Kind}: still waiting after $WaitMinutes minutes because $why." }
             Write-Host "Waiting before starting ${Kind}: $why..."
-            Start-Sleep -Seconds 15
+            if ($global:RtstRunBudget) { Start-BudgetSleep 15 "waiting to start $Kind" } else { Start-Sleep -Seconds 15 }
         }
     } finally { $admit.Dispose() }
 }

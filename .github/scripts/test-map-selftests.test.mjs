@@ -198,6 +198,8 @@ const READERS = {
         scan: SCAN,
     },
     'tools/emulator/auto-apps.ps1': { 'emulator-nobuild': 'tools/emulator/run-flows.ps1:56', 'emulator-rest': 'tools/emulator/test-auto-apps.ps1:7', scan: SCAN },
+    'tools/emulator/run-budget.ps1': { 'emulator-nobuild': 'tools/emulator/run-flows.ps1:71', 'emulator-rest': 'tools/emulator/test-budget.ps1:11', scan: SCAN },
+    'tools/emulator/budget-watchdog.ps1': { 'emulator-rest': 'tools/emulator/test-budget.ps1:113', scan: SCAN },
     'tools/emulator/need-stubs.ps1': { 'emulator-nobuild': 'tools/emulator/run-flows.ps1:58', 'emulator-rest': 'tools/emulator/test-need-stubs.ps1:8', scan: SCAN },
     'tools/emulator/layout-check.lib.ps1': { 'emulator-nobuild': 'tools/emulator/run-flows.ps1:59', 'emulator-rest': 'tools/emulator/test-layout-check.ps1:6', scan: SCAN },
     'tools/emulator/layout-check.ps1': { 'emulator-rest': 'tools/emulator/test-layout-check.ps1:90', scan: SCAN },

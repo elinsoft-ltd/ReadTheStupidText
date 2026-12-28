@@ -149,7 +149,7 @@ function Enter-BuildLock([string]$Name, [string]$What) {
         $got = $mutex.WaitOne(0)
         if (-not $got) {
             Write-Host "Waiting for another build of $What to finish (up to $($script:BuildLockWaitMinutes) min)..."
-            $got = $mutex.WaitOne([TimeSpan]::FromMinutes($script:BuildLockWaitMinutes))
+            $got = if ($global:RtstRunBudget) { Wait-BudgetMutex $mutex (60 * $script:BuildLockWaitMinutes) "another build of $What ran" } else { $mutex.WaitOne([TimeSpan]::FromMinutes($script:BuildLockWaitMinutes)) }
         }
     } catch [System.Threading.AbandonedMutexException] { $got = $true }
     if (-not $got) { $mutex.Dispose(); throw "Another build of $What was still running after $($script:BuildLockWaitMinutes) minutes." }
