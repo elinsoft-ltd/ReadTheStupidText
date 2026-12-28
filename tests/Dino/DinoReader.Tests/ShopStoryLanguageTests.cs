@@ -73,7 +73,7 @@ public class ShopStoryLanguageTests
         Assert.DoesNotContain("StoryLanguages.", source[source.IndexOf("private string PanelKey()", StringComparison.Ordinal)..][..300]);
     }
 
-    // The app reads a row's title, credits and about text through ShopStoryLanguage.TextOf (the code the tests above run): the one line that reads the pick is ShopText; app text never does.
+    // A row's title, credits and about text come from ShopStoryLanguage.TextOf (the code the tests above run): ShopText reads the story pick and the app language, TextFor builds the text from those two and reuses it only while the item, the pick and the app language are all unchanged; app text never reads the pick.
     [Theory]
     [InlineData("public string Title =>")]
     [InlineData("public string Credits =>")]
@@ -84,7 +84,12 @@ public class ShopStoryLanguageTests
 
         Assert.Contains("ShopText", lines.Single(l => l.Contains(member)));
         string shopText = lines.Single(l => l.Contains("public ShopStoryLanguage.BookText ShopText"));
-        Assert.Contains("ShopStoryLanguage.TextOf(Item, StoryLanguages.Pick(), LanguageChoice.Current()", shopText);
+        Assert.Contains("=> TextFor(StoryLanguages.Pick(), LanguageChoice.Current());", shopText);
+        int start = source.IndexOf("private ShopStoryLanguage.BookText TextFor(string pick, string app)", StringComparison.Ordinal);
+        string textFor = source[start..source.IndexOf("public bool TitleAlignsEnd", start, StringComparison.Ordinal)];
+        Assert.Contains("if (_shopText is { } kept && ReferenceEquals(kept.Item, Item) && kept.Pick == pick && kept.App == app)", textFor);
+        Assert.Contains("ShopStoryLanguage.BookText text = ShopStoryLanguage.TextOf(Item, pick, app,", textFor);
+        Assert.Contains("_shopText = (Item, pick, app, text);", textFor);
         foreach (string appText in new[] { "public string GetHint", "public string ProgressHint", "public string Detail", "public string Meta" })
         {
             string line = lines.Single(l => l.Contains(appText));
