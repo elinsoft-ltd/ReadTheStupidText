@@ -860,9 +860,8 @@ Built (cloud batch s750o-b1, 2026-12-28, commit c6bd13d; cloud `node --test` ove
 - `D:/ReadTheStupidText-worktrees/reviews/s750m-medium.md` (part M: check of the fixes, in the cloud, at fb816d37b, 0 important, 2 small)
 - Part M tests: `test-map.mjs run` exit 0 at fb816d37b (record `D:/ReadTheStupidText-worktrees/reviews/s750m-tests.json`), 8 groups on GitHub and `scripts-node-owner` on the PC
 - `D:/ReadTheStupidText-worktrees/reviews/s750n-high.md` (part N: high, in the cloud, at 8bda6dc3b, 0 important, 5 small)
-- `D:/ReadTheStupidText-worktrees/reviews/s750p-high.md` (part P: high, in the cloud, 1 important: `FitPanel` hid the panel with the example card in it, fixed in cf454d983; 2 small)
-- `D:/ReadTheStupidText-worktrees/reviews/s750p-medium.md` (part P: check of that fix at cf454d983, 0 important, 1 small)
-- `D:/ReadTheStupidText-worktrees/reviews/s750p-medium-b3.md` (part P: medium over c510626f3, the `UiUsageTests` regex anchored after the `_left` guard, 0 important, 2 small)
+- D:\ReadTheStupidText-worktrees\reviews\s750p-high.md (first review, 1 important, fixed in cf454d983)
+- D:\ReadTheStupidText-worktrees\reviews\s750p-medium-2.md (check pass on the fixed code at c1b5741db, 0 important)
 - Part P tests: `test-map.mjs run` passed (record `D:/ReadTheStupidText-worktrees/reviews/s750p-tests.json`); GitHub `dinoreader.yml` run 52300789578 success on c510626f3
 
 *From review:*
@@ -981,6 +980,9 @@ Built (cloud batch s750o-b1, 2026-12-28, commit c6bd13d; cloud `node --test` ove
 - (part P) tests/Dino/DinoReader.Tests/NewBooksPushTests.cs:1 the new source-string tests prove text, not behaviour, and break on a harmless reformat (reviews/s750p-high.md #3, reviews/s750p-medium.md #1)
 - (part P) tests/Dino/DinoReader.Tests/UiUsageTests.cs:157 the lazy `(?s).*?` gap is not bound to ReadIn's body, so a record in another method with the same shape would satisfy it (reviews/s750p-medium-b3.md #1)
 - (part P) tests/Dino/DinoReader.Tests/UiUsageTests.cs:157 the regex skips the `_left` guard but never asserts it exists (reviews/s750p-medium-b3.md #2)
+- (part P) tools/desktop-vm/checks/dino-onboarding.ps1:42 the Invoke fallback is gone, the check fails when a button has no bounds and ScrollItem is unsupported (reviews/s750p-medium-2.md #1)
+- (part P) src/Dino/DinoReader.App/OnboardingVoicePage.cs:110 CapSkip measures the record button, not the wider record block (reviews/s750p-medium-2.md #3)
+- (part P) tests/Dino/DinoReader.Tests/OnboardingSampleTests.cs:110 the picture test reads the JPEG as text (reviews/s750p-medium-2.md #5)
 
 - (part N) tools/dino/ios-queue/queue.mjs:696 `locateRun` on `main` can fall back to a run made before the dispatch and adopt a hand-made run as the batch's run (reviews/s750n-high.md #1)
 - (part N) tools/dino/ios-queue/queue.mjs:649 `logFailures` is counted while a rerun attempt is starting, so a log that is not lost can give the batch up and cost another Mac run (reviews/s750n-high.md #2)
