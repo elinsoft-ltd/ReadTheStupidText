@@ -193,11 +193,37 @@ export function pick(list, files) {
 const unknownLine = (unknown) => `UNKNOWN files (nothing runs for them: add a line to ${LIST_PATH} saying which tests each needs): ${unknown.join(', ')}`;
 
 // An unknown file the branch deleted needs no line (`check` refuses a line that matches no tracked file): it moves from
-// `unknown` to `deleted`. `head` null: the tree tested is the working tree.
+// `unknown` to `deleted`, and its groups are those the list at the merge base gave it, limited to groups still in today's
+// list (Slice 577b B29). An old list that is missing or unreadable adds no group. `head` null: the tree tested is the working tree.
 function pickBranch(list, files, root, base, head = null) {
   const picked = pick(list, files);
   const gone = picked.unknown.length ? deletedFiles(root, base, head) : new Set();
-  return { ...picked, unknown: picked.unknown.filter((f) => !gone.has(f)), deleted: picked.unknown.filter((f) => gone.has(f)) };
+  const deleted = picked.unknown.filter((f) => gone.has(f));
+  const groups = deleted.length ? [...picked.groups, ...oldGroups(list, deleted, root, base, head)] : picked.groups;
+  const merged = new Map();
+  for (const g of groups) {
+    const e = merged.get(g.group);
+    if (!e) merged.set(g.group, { ...g, files: [...g.files], lines: [...g.lines] });
+    else {
+      for (const f of g.files) if (!e.files.includes(f)) e.files.push(f);
+      for (const l of g.lines) if (!e.lines.some((x) => x.path === l.path && x.kind === l.kind)) e.lines.push(l);
+    }
+  }
+  return { ...picked, groups: [...merged.values()].sort((a, b) => a.group.localeCompare(b.group)), unknown: picked.unknown.filter((f) => !gone.has(f)), deleted };
+}
+
+// The groups the list at the merge base picked for the deleted files that still exist in today's list.
+function oldGroups(list, deleted, root, base, head) {
+  try {
+    const mergeBase = execFileSync('git', ['-C', root, 'merge-base', base, head ?? 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    const text = execFileSync('git', ['-C', root, 'show', `${mergeBase}:${LIST_PATH}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
+    const old = JSON.parse(text);
+    if (!Array.isArray(old?.rules)) return [];
+    const now = new Set(groupNames(list));
+    return pick(old, deleted).groups.filter((g) => now.has(g.group)).map((g) => ({ ...g, kind: kindOf(list, g.group), ...(isManual(list, g.group) ? { manual: true } : {}) }));
+  } catch {
+    return [];
+  }
 }
 
 const deletedLines = (result) => (result.deleted?.length ? [`deleted, no line needed: ${result.deleted.join(', ')}`] : []);
@@ -359,7 +385,7 @@ export function readFileList(source) {
 }
 
 export function parseArgs(argv) {
-  const opts = { base: DEFAULT_BASE, files: null, list: null, json: false, root: null, head: null, record: null, tests: false, os: null, group: null, force: false };
+  const opts = { base: DEFAULT_BASE, files: null, list: null, json: false, root: null, head: null, record: null, tests: false, os: null, group: null, force: false, times: false };
   const value = (i, name) => {
     if (i + 1 >= argv.length) throw new Error(`${name} needs a value`);
     return argv[i + 1];
@@ -373,6 +399,7 @@ export function parseArgs(argv) {
     else if (a === '--record') opts.record = resolve(value(i++, a));
     else if (a === '--tests') opts.tests = true;
     else if (a === '--force') opts.force = true;
+    else if (a === '--times') opts.times = true;
     else if (OS_FLAGS.includes(a)) opts.os = a.slice(2);
     else if (a === '--root')opts.root = resolve(value(i++, a));
     else if (a === '--group') opts.group = value(i++, a);
@@ -400,6 +427,29 @@ export function formatPick(result) {
   return out.join('\n');
 }
 
+// Slice 577b B15: the last recorded minutes of each group, from the folder's run log (the newest run that ran the group).
+export function lastMinutes(logFile) {
+  const minutes = new Map();
+  let text = '';
+  try { text = readFileSync(logFile, 'utf8'); } catch { return minutes; }
+  for (const line of text.split('\n').filter((l) => l.trim())) {
+    try {
+      for (const row of JSON.parse(line).groups ?? []) if (row.status === RAN && row.seconds > 0) minutes.set(row.group, row.seconds / 60);
+    } catch { /* an unreadable line is left out */ }
+  }
+  return minutes;
+}
+
+// `pick --times` runs nothing: each group the change needs with its last recorded minutes, and how many have none.
+export function timesListing(groups, minutes) {
+  const lines = groups.map((g) => `${g.group}: ${minutes.has(g.group) ? `${minutes.get(g.group).toFixed(1)} minutes (last recorded run)` : 'no recorded time'}`);
+  const known = groups.filter((g) => minutes.has(g.group));
+  const none = groups.length - known.length;
+  const total = known.reduce((sum, g) => sum + minutes.get(g.group), 0);
+  lines.push(`total: ${total.toFixed(1)} minutes recorded for ${known.length} of ${groups.length} group(s); ${none} group(s) with no recorded time${none ? ' (the total leaves them out)' : ''}`);
+  return lines;
+}
+
 function cmdPick(argv, io) {
   const opts = parseArgs(argv);
   const list = readList(opts.list);
@@ -408,6 +458,10 @@ function cmdPick(argv, io) {
   const files = opts.files ?? changedFiles(opts.root, opts.base);
   if (opts.tests) return printTests(opts, list, pickOrStop(opts, list, files), testable(list, files), io);
   const result = pickBranch(list, files, opts.root, opts.base);
+  if (opts.times) {
+    for (const line of timesListing(result.groups.filter((g) => !g.manual), lastMinutes(runLogPath(opts.record ?? recordPath(opts.root))))) io.out(line);
+    return result.unknown.length ? 1 : 0;
+  }
   io.out(opts.json ? JSON.stringify(result, null, 2) : formatPick(result));
   return result.unknown.length ? 1 : 0;
 }
@@ -1968,6 +2022,25 @@ function tryNote(write, io) {
   }
 }
 
+// Slice 577b B2: the program cannot read the brief, so it warns only on what it knows for certain: no --root was given, the root
+// is a primary checkout (its git dir is the common dir), linked worktrees exist, and nothing changed there. A run with --root,
+// in a linked worktree, in a CI or cloud checkout (no linked worktree), or with changes in the primary checkout stays quiet.
+const safeChanged = (opts) => { try { return changedFiles(opts.root, opts.base); } catch { return ['?']; } };
+
+export function primaryCheckoutWarning(argv, root, files) {
+  if (argv.includes('--root') || files.length) return null;
+  try {
+    const dir = repoPath(root, '--git-dir');
+    const common = repoPath(root, '--git-common-dir');
+    if (!dir || dir !== common) return null;
+    const trees = git(root, 'worktree', 'list', '--porcelain').filter((l) => l.startsWith('worktree '));
+    if (trees.length < 2) return null;
+    return `test-map: WARNING: this run tests the primary checkout ${repoPath(root, '--show-toplevel') ?? root}, which has no changes, while ${trees.length - 1} linked worktree(s) exist. If a worktree was meant, run again with --root <worktree>.`;
+  } catch {
+    return null;
+  }
+}
+
 async function cmdRun(argv, io) {
   const opts = parseArgs(argv);
   const list = readList(opts.list);
@@ -1975,6 +2048,8 @@ async function cmdRun(argv, io) {
   if (problems.length) throw new Error(`the test list is invalid:\n${problems.join('\n')}`);
   lowerPriority((t) => io.err(t));
   io.out(whereLine(opts.root));
+  const primary = primaryCheckoutWarning(argv, opts.root, opts.files ?? safeChanged(opts));
+  if (primary) io.err(primary);
   if (!(await checksPass(opts, list, io))) return 1;
   return runGroups(opts, list, io, howStarted(argv));
 }
