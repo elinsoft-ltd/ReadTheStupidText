@@ -523,6 +523,10 @@ third review: the merge gate cannot read the cloud high review (`reviews/s750k-h
 **Touches, part L:** `.github/workflows/tools-selftests.yml` (under 20 lines), `tools/desktop-vm/checks/dino-keyboard.ps1` (under 20 lines), `tools/dino/icon/make-sonos-logos.mjs` (under 20 lines), `tools/dino/icon/sonos-logos.test.mjs` (under 20 lines), `.claude/test-map.json` (under 20 lines), `.github/scripts/publish-store-books.mjs` (under 20 lines), `.github/scripts/publish-store-books.test.mjs` (under 20 lines), `tools/dino/DinoReader.BookBuilder/BookHash.cs` (under 20 lines), `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs` (under 20 lines), `tools/test-targets.ps1` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `tools/test-test-targets.ps1` (under 20 lines), `tests/Dino/DinoReader.Tests/AudioAlignmentTests.cs` (under 20 lines), `.github/workflows/release-scripts.yml` (under 20 lines); other repo, named in the items: elinsoft-site (its privacy page, one sentence)
 **Waits for:** none
 
+### Review and decisions, part L
+
+third review: redesign of the dino-keyboard paid-row check, replaces s750l-pc-medium.md
+
 **Decisions, part L (2026-12-28):**
 - `inside/` stays out of `BookHash`: hashing it would give every store book with inside pictures a new version, and each reader a new download, for no change in the book. Instead the publish run compares the live picture with the built one (the store answers a HEAD with an ETag that is the MD5 of the file, read live 2026-12-28) and sends a picture that differs again, under the same version. `BookHash.cs` says so in its comment.
 - The privacy sentence reads "the separate count described below" in place of "described next", here and in elinsoft-site `src/pages/dino/privacy.astro`; the B3 test follows it.
@@ -532,7 +536,7 @@ third review: the merge gate cannot read the cloud high review (`reviews/s750k-h
   - .github/workflows/tools-selftests.yml:144 the `tooling` flag still turns true for any `tools-selftests-*` group, including the three groups that now belong to `selftests-slow`, so a change that picks only a slow group also starts the whole `selftests` job (reviews/s633-2-high.md #2)
     - Closed: `tooling` is decided from the pick with the slow groups filtered out (`slow_groups` in the scope step); its only other reader is the `selftests` job `if` (`tools-selftests.yml:410`); test added and undone once.
   - tools/desktop-vm/checks/dino-keyboard.ps1:267 the Store page scroll only saves a second screenshot and asserts nothing, so the check still cannot fail on a missing paid row (reviews/s633-2-high.md #3)
-    - Closed: after the scroll `Assert-StorePaidRowShown` waits for a visible `StoreRowPrice` when the Store home shows (id set at `src/Dino/DinoReader.App/Store/StoreCardView.cs:261`, named at `:270`). Not built here: Windows VM only.
+    - Closed: the paid row is `dino-keyboard`'s last stage, `Test-StorePaidRow`. The Store loads its books once per app process, so the stage restarts the app, sells the test books with `store-fake` before the Store is first opened, needs a card in view whose name ends in its price (`<title>, $2.99`) at the top or after some wheel notch, then restarts again and unlocks and locks once, so the next check finds the shelf's lock (Slice 763). A Store without its home fails. `Ensure-Unlocked` no longer opens the gate twice on a locked shelf. Not run here: Windows VM only.
   - .github/workflows/tools-selftests.yml:566 the comment says the two scans took 2-4 min each, but in run 51792545785 they took 3 s and 8 s (powershell); the `tool-tests` comment on line 300 also lost an "and" (reviews/s633-2-check.md #2)
     - Closed: the comment now says the scans took 3 s and 8 s (powershell) in run 51792545785; the `tool-tests` comment has its "and".
   - .github/workflows/tools-selftests.yml:566 the comment's "neither job's Windows PowerShell leg passes 8 min" is not true of run 51792545785: selftests-slow (powershell) took 8m51s (reviews/s633-2-check.md #3)
@@ -563,11 +567,11 @@ third review: the merge gate cannot read the cloud high review (`reviews/s750k-h
   - `.claude/test-map.json:216` a list-only change still runs no node test that reads the list (reviews/s704d-medium.md #1)
     - Closed: already fixed by earlier work, `.claude/test-map.json:246` (line `.claude/test-map.json` runs `scripts-node`); `test-map-selftests.test.mjs` now pins it (Slice 750 L2).
   - `tools/test-targets.ps1:139` a malformed list makes `-Checks` print no lines (reviews/s704d-medium.md #2)
-    - Closed: `-Checks` prints `ERROR: ... could not name the checks` on stderr and exits 1 on a malformed list; case added (fails without the change; run in pwsh).
+    - Closed: `-Checks` prints `ERROR: ... could not name the checks` on stderr and exits 1 on a malformed list; case added (fails without the change; run in pwsh and Windows PowerShell 5.1).
   - `tools/test-targets.ps1:153` PowerShell 5.1 decodes node output as non-UTF-8 (reviews/s704d-medium.md #3)
-    - Closed: `Invoke-Pick` runs node through `Invoke-NodeUtf8` (console output encoding UTF-8); case added in `tools/test-test-targets.ps1`. Not built here: Windows PowerShell 5.1.
+    - Closed: `Invoke-Pick` runs node through `Invoke-NodeUtf8` (console output encoding UTF-8); case added in `tools/test-test-targets.ps1`, run in pwsh and Windows PowerShell 5.1.
   - `tools/test-targets.ps1:61` `Get-ShipRuns` still pipes names, so 5.1 hands a non-ASCII name to `ship-targets.mjs` as `?`; old behaviour, and no tracked file name is non-ASCII today (not a numbered finding in reviews/s704d-medium.md)
-    - Closed: `Get-ShipRuns` pipes inside `Invoke-NodeUtf8` (`$OutputEncoding` UTF-8), since `ship-targets.mjs` reads only standard input; case added with a fake `ship-targets.mjs`. Not built here: Windows PowerShell 5.1 (run in pwsh only).
+    - Closed: `Get-ShipRuns` pipes inside `Invoke-NodeUtf8` (`$OutputEncoding` UTF-8), since `ship-targets.mjs` reads only standard input; case added with a fake `ship-targets.mjs`, run in pwsh and Windows PowerShell 5.1.
 
 **M. iOS simulator workflow and Maestro flows**
 **Touches, part M:** `.github/workflows/dinoreader-ios-sim.yml` (over 20 lines), `.maestro/dino/helpers/open-store-book.yaml` (under 20 lines), `.maestro/dino/helpers/locks-by-itself.yaml` (under 20 lines), `.maestro/dino/ios-notify-ask-unlock.yaml` (under 20 lines), `.maestro/dino/ios-lock-gate-card.yaml` (under 20 lines), `.maestro/dino/ios-preview-language.yaml` (under 20 lines), `.maestro/dino/lock-store.yaml` (under 20 lines), `.maestro/dino/read-aloud-card-pause.yaml` (under 20 lines), `.maestro/dino/update-blocked-by-sound-reader.yaml` (under 20 lines), `.maestro/dino/reading-sound-getting.yaml` (under 20 lines), `docs/plan/slices/704-dino-small-review-findings.md` (under 20 lines), `docs/plan/slices/723-dino-test-sound-packs-carry-the-reader-version.md` (under 20 lines), `.github/scripts/ios-sim-expect-log.test.mjs` (new) (over 20 lines)
@@ -1230,6 +1234,11 @@ Built (cloud batch s750o-b1, 2026-12-28, commit c6bd13d; cloud `node --test` ove
 - #1 and #2 (`reviews/s750t-high-2.md`): fixed (that file's Outcome section), confirmed by the check pass `reviews/s750t-medium.md`.
 - Skipped #3 (`reviews/s750t-high-2.md`): "two statements on one line, before the trailing comment meant for the whole block" - small, listed and not fixed; `OnboardingVoicePage.cs:124`: style only, no wrong behaviour.
 - Skipped #1 (`reviews/s750t-medium.md`): "a fa/ar manifest that lost most narrator lines still passes" - small, listed and not fixed; `TranslationOnlyLanguageTests.cs:90`: test gap only, no wrong behaviour.
+
+*From review, part L:*
+- Skipped #3 (`reviews/s750l-pc-high.md`): "`SpokenCastProblems` passes casts that `audio_cast.py` rejects." - small, listed and not fixed; `AudioAlignment.cs:210`: the render still refuses such a cast, nothing shipped is affected.
+- Skipped #4 (`reviews/s750l-pc-high.md`): "the cast problems are reported once per language pack." - small, listed and not fixed; `AudioAlignment.cs:197`: reporting only, no wrong pass or fail.
+- `reviews/s750l-pc-medium.md` small #1-#4 (soft pass with no Store home, `store-fake` in `finally`, unlock used up by the reply, rows staying paid): all removed by the L1 redesign after the VM run.
 
 #### Small review findings (not fixed)
 

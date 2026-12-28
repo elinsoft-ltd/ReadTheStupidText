@@ -186,9 +186,15 @@ try {
     # Item 8: a list that is not JSON must say so and end with a non-zero exit code, not print nothing.
     [System.IO.File]::WriteAllText((Join-Path $fixtureClaude 'test-map.json'), '{ this is not json')
     $hostExe = (Get-Process -Id $PID).Path
-    $bad = @(& $hostExe -NoProfile -File $script -Checks -RepoRoot $fixture -Files @('tests/Dino/DinoReader.Tests/A.cs') 2>&1 | ForEach-Object { "$_" })
-    if ($LASTEXITCODE -ne 1) { $failed++; Write-Host "FAIL: a malformed list should end with exit code 1; got $LASTEXITCODE" }
-    if (($bad -join "`n") -notmatch 'ERROR: test-targets\.ps1 -Checks could not name the checks') { $failed++; Write-Host "FAIL: a malformed list should say so; got: $($bad -join ' | ')" }
+    # Windows PowerShell 5.1 turns a child's redirected stderr into a terminating error under 'Stop', and may wrap a long line into several.
+    $previousPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        $bad = @(& $hostExe -NoProfile -File $script -Checks -RepoRoot $fixture -Files @('tests/Dino/DinoReader.Tests/A.cs') 2>&1 | ForEach-Object { "$_" })
+        $badExit = $LASTEXITCODE
+    } finally { $ErrorActionPreference = $previousPreference }
+    if ($badExit -ne 1) { $failed++; Write-Host "FAIL: a malformed list should end with exit code 1; got $badExit" }
+    if ((($bad -join '') -replace '\s', '') -notmatch 'ERROR:test-targets\.ps1-Checkscouldnotnamethechecks') { $failed++; Write-Host "FAIL: a malformed list should say so; got: $($bad -join ' | ')" }
 } finally {
     Remove-Item -LiteralPath (Join-Path $fixtureScripts 'test-map.mjs'), (Join-Path $fixtureScripts 'ship-targets.mjs'), (Join-Path $fixtureClaude 'test-map.json') -Force
     Remove-Item -LiteralPath $fixtureScripts, $fixtureClaude, (Join-Path $fixture '.github'), $fixture -Force
