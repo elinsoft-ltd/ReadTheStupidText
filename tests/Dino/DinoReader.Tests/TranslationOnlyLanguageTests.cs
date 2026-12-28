@@ -72,8 +72,9 @@ public class TranslationOnlyLanguageTests
                 }
 
                 compared++;
-                // Persian and Arabic read the speaker first, so their lines are in another order: the same voices, as many lines each.
-                bool same = SpeakerFirst.Applies(language) ? CountsPerVoice(voices).SequenceEqual(CountsPerVoice(english)) : voices.SequenceEqual(english);
+                // Persian and Arabic read the speaker first, so their lines are in another order, and a tag with an action is two narrator clips (SpeakerFirst.ActionMarker):
+                // each character voice has as many lines as in English; the narrator's lines are not counted, but the narrator must be there on both sides.
+                bool same = SpeakerFirst.Applies(language) ? SameCharacterLines(voices, english, NarratorOf(book)) : voices.SequenceEqual(english);
                 if (!same) differing.Add($"{book.Stem}/{language}");
             }
         }
@@ -86,11 +87,31 @@ public class TranslationOnlyLanguageTests
     private static List<KeyValuePair<string, int>> CountsPerVoice(IEnumerable<string> voices) =>
         voices.GroupBy(v => v, StringComparer.Ordinal).Select(g => new KeyValuePair<string, int>(g.Key, g.Count())).OrderBy(p => p.Key, StringComparer.Ordinal).ToList();
 
+    private static bool SameCharacterLines(IReadOnlyList<string> voices, IReadOnlyList<string> english, string narrator) =>
+        voices.Contains(narrator) && english.Contains(narrator)
+        && CountsPerVoice(voices.Where(v => v != narrator)).SequenceEqual(CountsPerVoice(english.Where(v => v != narrator)));
+
+    private static string NarratorOf(BookFolder book)
+    {
+        using JsonDocument cast = JsonDocument.Parse(File.ReadAllText(Path.Combine(book.Dir, AudioPacks.CastFile)));
+        return cast.RootElement.GetProperty("narrator").GetProperty("voice").GetString()!;
+    }
+
     [Fact]
     public void CountsPerVoiceIgnoreTheOrderButNotTheCount()
     {
         Assert.Equal(CountsPerVoice(["a", "b", "a"]), CountsPerVoice(["b", "a", "a"]));
         Assert.NotEqual(CountsPerVoice(["a", "b", "a"]), CountsPerVoice(["a", "b", "b"]));
+    }
+
+    [Fact]
+    public void SpeakerFirstLinesMayDifferOnlyInTheNarratorsCount()
+    {
+        Assert.True(SameCharacterLines(["n", "a", "n", "n"], ["a", "n"], "n"));
+        Assert.False(SameCharacterLines(["n", "a", "a"], ["n", "a"], "n"));
+        Assert.False(SameCharacterLines(["n", "b"], ["n", "a"], "n"));
+        Assert.False(SameCharacterLines(["a"], ["n", "a"], "n"));
+        Assert.False(SameCharacterLines(["n", "a"], ["a"], "n"));
     }
 
     private static IReadOnlyList<string>? VoicesOf(BookFolder book, string language)
