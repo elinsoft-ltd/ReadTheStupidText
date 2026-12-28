@@ -30,8 +30,9 @@
 **Not yet verified (A7):** a simulator run in which a Duo flow's simulator is lost and replaced (delete the simulator mid-run, as `force_sim_loss` does for the normal loop; the Duo loop has no such switch), the book packages found on the new one, the second try passing on it, and the time of the whole step with a replacement. Only the scripts against a pretend `xcrun` and the loop's text were checked, on Linux, not on a Mac. The normal path (no simulator lost, the picture check by name, the new limits) has not run on a Mac since these changes either: a Duo outer run takes up to 240 minutes, and the next one shows it.
 
 **B. Phone checks and PC lock scripts**
-**Touches, part B:** `tools/lease-common.ps1` (under 20 lines), `tools/pc-lock-check.ps1` (over 20 lines), `tools/emulator/activity.ps1` (under 20 lines), `tools/emulator/common.ps1` (under 20 lines), `tools/emulator/start-warm.ps1` (under 20 lines), `tools/phone/checks/themed-icon.ps1` (over 20 lines), `tools/phone/checks/_themedicon.ps1` (over 20 lines), `.claude/test-map.json` (under 20 lines)
+**Touches, part B:** `tools/lease-common.ps1` (under 20 lines), `tools/pc-lock-check.ps1` (over 20 lines), `tools/emulator/activity.ps1` (under 20 lines), `tools/emulator/common.ps1` (under 20 lines), `tools/emulator/start-warm.ps1` (under 20 lines), `tools/phone/checks/themed-icon.ps1` (over 20 lines), `tools/phone/checks/_themedicon.ps1` (over 20 lines), `.claude/test-map.json` (under 20 lines), `tools/test-pc-lock-check.ps1` (over 20 lines), `tools/phone/test-phone-lib.ps1` (over 20 lines)
 **Waits for:** none
+**Analytics, part B:** none: test tooling only, nothing a user sees changes
 
 - [ ] **B1.** Slice 713 (PC lock):
   - tools/lease-common.ps1:127 the PC-lock wait has no deadline, so the callers' own time limits do not bound it (reviews/s713-high.md #2)
