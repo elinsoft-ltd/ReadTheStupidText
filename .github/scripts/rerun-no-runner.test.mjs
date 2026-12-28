@@ -244,6 +244,13 @@ test('once per run: an earlier attempt with the marker means no more, and no wai
     assert.match(summaries.at(-1), /earlier attempt/);
 });
 
+test('a partial rerun list (the one job of attempt 2) still shows the marker of attempt 1: no third try (Slice 750 part O)', () => {
+    const { reruns, waits } = outsideRun({ 1: [markedJob(11), { id: 12, name: 'preflight', conclusion: 'success', steps: [step('Build', 'success')] }], 2: [markedJob(13)] }, { attempt: 3 });
+    assert.deepEqual([reruns, waits], [[], []]);
+    const partial = outsideRun({ 1: [{ id: 12, name: 'preflight', conclusion: 'success', steps: [step('Build', 'success')] }], 2: [markedJob(13)] }, { attempt: 2 });
+    assert.deepEqual(partial.reruns, [['run', 'rerun', '5', '--job', '13']]);
+});
+
 test('an earlier attempt that only had no runner does not use up the one outside-cause rerun', () => {
     const { reruns } = outsideRun({ 1: SIMULATOR_JOBS, 2: [markedJob(12)] }, { attempt: 2 });
     assert.deepEqual(reruns, [['run', 'rerun', '5', '--job', '12']]);

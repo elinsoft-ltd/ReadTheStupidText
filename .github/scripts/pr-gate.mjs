@@ -20,6 +20,8 @@ const FAIL_STANDS_MINUTES = 10;   // a failure with nothing running must stand t
 const OUTSIDE_CAUSE_STANDS_MINUTES = 45; // Slice 733 part E: rerun-no-runner reruns a marked job once after 30 minutes, and the rerun needs time to finish
 const OUTSIDE_CAUSE_STEP = 'Outside cause';
 const RELEASE_PREFIX = 'release-';  // a release run is never rerun for an outside cause
+// The workflows rerun-no-runner.mjs reruns for an outside cause (its OUTSIDE_RERUN_WORKFLOWS), and only once: a run on attempt 2 is not rerun again.
+const OUTSIDE_RERUN_WORKFLOWS = ['dinoreader-ios', 'dinoreader-ios-sim', 'store-screenshots'];
 const READ_TRIES = 5;             // a failed `gh api` read is retried before it fails the gate
 const READ_RETRY_SECONDS = 15;
 
@@ -95,6 +97,14 @@ export function failedActionsRuns(allCheckRuns, allWorkflowRuns, ownName) {
     && run.app?.slug === 'github-actions' && !releaseSuites.has(run.check_suite?.id));
 }
 
+/** Pure: the failed check runs whose workflow run is still due its one outside-cause rerun (a watched workflow, on attempt 1). */
+export function rerunnableRuns(failedRuns, workflowRuns) {
+  const dueSuites = new Set(workflowRuns
+    .filter((wf) => OUTSIDE_RERUN_WORKFLOWS.includes(wf.name) && Number(wf.run_attempt ?? 1) < 2)
+    .map((wf) => wf.check_suite_id));
+  return failedRuns.filter((run) => dueSuites.has(run.check_suite?.id));
+}
+
 /** Pure: how long a failure must stand: 45 minutes when a failed job marked an outside cause, else 10. */
 export const failStandsMinutes = (failedJobs) => (failedJobs.some(hasOutsideCause) ? OUTSIDE_CAUSE_STANDS_MINUTES : FAIL_STANDS_MINUTES);
 
@@ -124,22 +134,27 @@ async function readChecks(repo, sha) {
   return { runs, statuses, workflowRuns };
 }
 
-/** A check run of GitHub Actions is the job with the same id; its steps say whether the marker ran. A failed read counts as no marker. */
-async function readFailedJobs(repo, runs) {
-  const jobs = await Promise.all(runs.map(async (run) => {
-    try {
-      const { stdout } = await execFileAsync('gh', ['api', `repos/${repo}/actions/jobs/${run.id}`], { encoding: 'utf8' });
-      return JSON.parse(stdout);
-    } catch (error) {
-      console.log(`gh api job ${run.id} failed: ${error.message.split('\n')[0]}`);
-      return { conclusion: 'failure', steps: [] };
-    }
-  }));
-  return jobs;
+/** One job read through `fetchJob`, remembered by check run id: a finished job never changes and a rerun is a new job id. A failed read counts as no marker and is not remembered. */
+export async function readJobCached(cache, run, fetchJob) {
+  if (cache.has(run.id)) return cache.get(run.id);
+  try {
+    const job = await fetchJob(run.id);
+    cache.set(run.id, job);
+    return job;
+  } catch (error) {
+    console.log(`gh api job ${run.id} failed: ${error.message.split('\n')[0]}`);
+    return { conclusion: 'failure', steps: [] };
+  }
 }
 
+/** A check run of GitHub Actions is the job with the same id; its steps say whether the marker ran. */
+const readFailedJobs = (repo, runs, cache) => Promise.all(runs.map((run) => readJobCached(cache, run, async (id) => {
+  const { stdout } = await execFileAsync('gh', ['api', `repos/${repo}/actions/jobs/${id}`], { encoding: 'utf8' });
+  return JSON.parse(stdout);
+})));
+
 /** Tracks how long the same failure has stood with nothing running; true once it has stood `minutes` long. */
-function failureHasStood(state, result, minutes = FAIL_STANDS_MINUTES) {
+export function failureHasStood(state, result, minutes = FAIL_STANDS_MINUTES) {
   if (result.verdict !== Verdict.Fail || result.waiting.length > 0) {
     state.key = null;
     return false;
@@ -153,9 +168,10 @@ function failureHasStood(state, result, minutes = FAIL_STANDS_MINUTES) {
 }
 
 /** 45 minutes when a failed job marked an outside cause (it is rerun once after 30), else 10; reads jobs only while the gate is failing with nothing running. */
-async function standMinutesFor(repo, runs, workflowRuns, ownName, result) {
+export async function standMinutesFor(runs, workflowRuns, ownName, result, readJobs) {
   if (result.verdict !== Verdict.Fail || result.waiting.length > 0) return FAIL_STANDS_MINUTES;
-  return failStandsMinutes(await readFailedJobs(repo, failedActionsRuns(runs, workflowRuns, ownName)));
+  const due = rerunnableRuns(failedActionsRuns(runs, workflowRuns, ownName), workflowRuns);
+  return due.length === 0 ? FAIL_STANDS_MINUTES : failStandsMinutes(await readJobs(due));
 }
 
 async function main([repo, sha, ownName, ownRunId]) {
@@ -164,11 +180,13 @@ async function main([repo, sha, ownName, ownRunId]) {
   }
   const started = Date.now();
   const failure = { key: null, since: 0 };
+  const jobCache = new Map();
+  const readJobs = (due) => readFailedJobs(repo, due, jobCache);
   let stable = 0;
   while ((Date.now() - started) / 60000 < MAX_MINUTES) {
     const { runs, statuses, workflowRuns } = await readChecks(repo, sha);
     const result = verdict(runs, statuses, ownName, workflowRuns, ownRunId);
-    const standMinutes = await standMinutesFor(repo, runs, workflowRuns, ownName, result);
+    const standMinutes = await standMinutesFor(runs, workflowRuns, ownName, result, readJobs);
     if (failureHasStood(failure, result, standMinutes)) {
       console.log(`Failed checks (stood ${standMinutes} minutes, nothing running):\n  ${result.failed.join('\n  ')}`);
       process.exit(1);

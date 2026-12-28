@@ -38,6 +38,21 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part O) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
+- [session] A real Mac run: the 2-minute limit on checkout and `setup-dotnet` in `dinoreader-ios.yml`, `dinoreader-ios-sim.yml` and `store-screenshots.yml` is a guess; read the slowest step times of real runs before keeping it.
+- [session] A real rerun of one job after an outside cause (attempt 2 listing only that job) and a real Duo run with a failed upload: the step fails without a second flow try.
+- [session] A real run where shot 1 fails twice on an iPhone or iPad device: the rest of that device stops with the one error line.
+
+### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part N) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
+- [session] A real Mac run of `ios-sim-install-maestro.sh` with the first source failing: the `maestro.zip` checksum line matches the pattern, download and unzip fit the 150 s limit, then `maestro --version` prints once.
+- [session] `queue.mjs run` against real GitHub: a `run` killed during `git worktree add` (locked worktree removed), and a deleted run (the real 404 text of `gh run view`).
+- [session] A real second release run of one published version: the guard line "left out on purpose" is printed and the store, Play and TestFlight jobs are skipped.
+
+### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part G) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
+- [phone] Untick then tick a language while an opened book's own-language download runs: one card for the whole shelf, with no gap. No scripted check exists.
+- [phone] A book opened while a long run is on: its pack comes after the pack in flight. No scripted check exists.
+- [phone] Whether any platform raises only `Resumed` on return (`CrashReporter.cs`) is not shown.
+
 ### Slice 698: Dino: the shop shows book titles, texts and previews in the story language (part C) ([slice](slices/698-dino-shop-story-language.md))
 - [session] Part C on the iOS simulator at 867 x 613.
 - [phone] Part C on a real hinge device.
@@ -363,7 +378,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] On a Store install, sign-out, shutdown and an in-app Store update give no false unclean exit.
 - [session] The registration of `WindowsSystemLog` in `MobileSharedServices.Windows.cs` has no unit test; it was only compiled and started on the VM.
 - [phone] iOS: compiled only; the `pack-no-ask` behaviour on an iPhone or simulator is untried.
-- [phone] Saving the story languages during an opened book's own-language download on a device: only `OpenedBookAudio.DroppedBy` has a unit test, the wiring in `ShelfAudioPacks` has none.
+- [phone] Saving the story languages during an opened book's own-language download on a device: the download must go on (Slice 750 part G). `OpenedBookAudio.LeftFamily` and `ActionFor` have unit tests, the wiring in `ShelfAudioPacks` has none, and no scripted check exists.
 - [phone] A book behind because a normal update is staged or its text fetch failed: the device run made it behind through a refused `skipped_schema` update only.
 - [session] `src/Dino/DinoReader.App/Testing/TestStore.cs` `FixtureListing` lists the fixture pack without a reader schema (only the `store-pack-schema` and `list-audio-pack` hooks set one), so other Debug flows that expect a test-store pack are probably broken since reader schema 2. Not checked.
 - [cloud] Part C: the wait on an iOS simulator or iPhone.
