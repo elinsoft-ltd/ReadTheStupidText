@@ -34,27 +34,4 @@ public class OnboardingFirstFrameTests
     {
         Assert.Equal((OnboardingFirstFrame.WindowsDefaultWidth, OnboardingFirstFrame.WindowsDefaultHeight), OnboardingFirstFrame.Guess(true, 3840, 2160, 1.5));
     }
-
-    [Theory]
-    [InlineData("FirstRunPage.xaml.cs")]
-    [InlineData("OnboardingListenPage.cs")]
-    [InlineData("OnboardingNotifyPage.cs")]
-    public void Every_page_on_the_shell_places_it_before_the_first_draw_and_marks_the_first_size(string file)
-    {
-        string source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", file));
-        Assert.Contains("OnHandlerChanged", source);
-        Assert.Contains("FirstFrameWatch.Guess()", source);
-        Assert.Contains("_firstFrame.Seen(width, height, _shape is not null)", source);
-    }
-
-    private static string RepoRoot()
-    {
-        string? dir = AppContext.BaseDirectory;
-        while (dir is not null && !File.Exists(Path.Combine(dir, "ReadTheStupidText.slnx")))
-        {
-            dir = Path.GetDirectoryName(dir);
-        }
-
-        return dir ?? throw new InvalidOperationException("repository root not found");
-    }
 }

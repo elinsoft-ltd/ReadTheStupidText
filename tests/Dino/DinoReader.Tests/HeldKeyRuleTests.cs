@@ -14,18 +14,4 @@ public class HeldKeyRuleTests
     [InlineData(true, false, false, false, false)] // a key that is not one-shot (an arrow) repeats
     public void Repeat_of_a_one_shot_key(bool repeat, bool oneShot, bool used, bool textField, bool swallowed) =>
         Assert.Equal(swallowed, HeldKeyRule.SwallowRepeat(repeat, oneShot, used, textField));
-
-    [Fact]
-    public void The_windows_keyboard_asks_the_rule_and_still_traces_the_first_unused_press()
-    {
-        string dir = AppContext.BaseDirectory;
-        while (!File.Exists(Path.Combine(dir, "ReadTheStupidText.slnx")))
-        {
-            dir = Path.GetDirectoryName(dir)!;
-        }
-
-        string source = File.ReadAllText(Path.Combine(dir, "src", "Dino", "DinoReader.App", "Platforms", "Windows", "DinoKeyboard.cs"));
-        Assert.Contains("HeldKeyRule.SwallowRepeat(e.KeyStatus.WasKeyDown, IsOneShotKey(key), _used.Contains(e.Key), TextFieldHasFocus(sender))", source);
-        Assert.Contains("not used", source);
-    }
 }

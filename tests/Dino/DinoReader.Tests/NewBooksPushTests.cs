@@ -1129,4 +1129,24 @@ public class NewBooksPushTests
         Assert.False(prefs.CleanupPending);
         Assert.Contains(Wanted, service.Held);
     }
+
+    [Theory]
+    [InlineData("FirstRunPage.xaml.cs")]
+    [InlineData("OnboardingListenPage.cs")]
+    [InlineData("OnboardingNotifyPage.cs")]
+    public void Slice_750_P2_a_page_on_the_shell_is_placed_before_its_first_draw_and_marks_its_first_size(string file)
+    {
+        string source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", file));
+        Assert.Contains("OnHandlerChanged", source);
+        Assert.Contains("FirstFrameWatch.Guess()", source);
+        Assert.Contains("_firstFrame.Seen(width, height, _shape is not null)", source);
+    }
+
+    [Fact]
+    public void Slice_750_P2_the_windows_keyboard_swallows_a_held_one_shot_key_used_or_not_and_traces_the_first_unused_press()
+    {
+        string source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Platforms", "Windows", "DinoKeyboard.cs"));
+        Assert.Contains("HeldKeyRule.SwallowRepeat(e.KeyStatus.WasKeyDown, IsOneShotKey(key), _used.Contains(e.Key), TextFieldHasFocus(sender))", source);
+        Assert.Contains("not used", source);
+    }
 }
