@@ -86,6 +86,7 @@
     { "path": ".maestro/dino/ios-subscription-flip.yaml", "add": ["dino-scanners"], "why": "IosFlipBaselineGuardTests.cs:16 reads it, and that class is in dino-scanners, not dino-other (Slice 750 K2)" },
     { "path": ".maestro/dino/store-shot-*.yaml", "add": ["dino-other"], "why": "FullShelfPlanTests.cs:77 reads them (Slice 719)" },
     { "path": ".maestro/dino/needs-file/store-shot-*.yaml", "add": ["dino-other"], "why": "FullShelfPlanTests.cs:77 reads them (Slice 719)" },
+    { "path": ".maestro/dino/notify-ask-unlock.yaml", "add": ["dino-other"], "why": "TourUsageAndRemovalTests.cs:250 reads it, and that class is in dino-other (Slice 750 K2)" },
     { "path": ".maestro/dino/store-shot-ios-duo-3-record.yaml", "add": ["tools-node"], "why": "tools/dino/promo/store/store-media.test.mjs:179 reads it (Slice 719)" },
 
     { "path": "src/**", "run": ["shared-tests", "shared-debug-hooks", "shared-windows-tests"] },
