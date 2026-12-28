@@ -227,6 +227,7 @@ public partial class TourUsageAndRemovalTests
 
         Assert.True(body.IndexOf("#if DEBUG", StringComparison.Ordinal) < body.IndexOf("string.Create(", StringComparison.Ordinal), "the line is built only in a Debug build");
         Assert.Contains("#endif", body);
+        Assert.Equal(System.Text.RegularExpressions.Regex.Matches(wide, @"(?m)^#if ").Count, System.Text.RegularExpressions.Regex.Matches(wide, @"(?m)^#endif").Count); // every #if closes (CS1038)
     }
 
     // ---- the old install's tour after the question ----

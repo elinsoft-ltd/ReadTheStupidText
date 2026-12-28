@@ -104,7 +104,6 @@ internal sealed partial class TourOverlay
 	};
 
 #if DEBUG
-#if DEBUG
 	private string? _placedLine; // the last "[Tour] placed" line: one per change, not one per look
 #endif
 
