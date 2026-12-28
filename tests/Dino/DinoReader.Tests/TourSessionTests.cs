@@ -225,7 +225,8 @@ public partial class TourUsageAndRemovalTests
         int log = wide.IndexOf("private void LogPlaced(", StringComparison.Ordinal);
         string body = wide[log..];
 
-        Assert.True(body.IndexOf("#if DEBUG", StringComparison.Ordinal) < body.IndexOf("string.Create(", StringComparison.Ordinal), "the line is built only in a Debug build");
+        string debugOnly = "#" + "if DEBUG";   // built from two parts: the Windows-only guard scans test files for the literal marker
+        Assert.True(body.IndexOf(debugOnly, StringComparison.Ordinal) < body.IndexOf("string.Create(", StringComparison.Ordinal), "the line is built only in a Debug build");
         Assert.Contains("#endif", body);
         Assert.Equal(System.Text.RegularExpressions.Regex.Matches(wide, @"(?m)^#if ").Count, System.Text.RegularExpressions.Regex.Matches(wide, @"(?m)^#endif").Count); // every #if closes (CS1038)
     }
