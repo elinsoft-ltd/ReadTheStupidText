@@ -44,15 +44,33 @@ name: Open a book's page from the Store (helper)
             id: StoreAllBooksPage
           timeout: 30000
 # The home lies under All books and stays in the view tree (Maestro on Android also reads views marked not important for accessibility), so its card for the same title would match: both steps look only inside StoreAllBooksPage.
-- scrollUntilVisible:
-    element:
-      text: ${TITLE}
-      childOf:
-        id: StoreAllBooksPage
-    speed: 90
-    centerElement: true
-    timeout: 60000
-    optional: true
+# iOS: centring stopped with the card half under the fixed header and the tap hit the header (run 52354654196), so there Maestro stops only when the whole card is on screen. Android is unchanged.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: ${TITLE}
+            childOf:
+              id: StoreAllBooksPage
+          speed: 90
+          centerElement: false
+          timeout: 60000
+          optional: true
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: ${TITLE}
+            childOf:
+              id: StoreAllBooksPage
+          speed: 90
+          centerElement: true
+          timeout: 60000
+          optional: true
 # Centring can swipe a title already fully in view off the top, and the scroll above only goes down (S21, 2026-12-26): then scroll back up to it. Not optional, so a title missing from the list still fails here.
 - runFlow:
     when:
