@@ -5,7 +5,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { sha256Hex } from "./content/layout.mjs";
-import { DINO_APP_ID, THUMBNAIL_PATH, VIDEO_PATH, buildTrailer, diffPaths, parseArgs, readSpec, scrub, sendTrailer, stage, zipFiles } from "./partner-center-trailer.mjs";
+import { DINO_APP_ID, THUMBNAIL_PATH, VIDEO_PATH, buildTrailer, describeValue, diffPaths, parseArgs, readSpec, scrub, sendTrailer, stage, zipFiles } from "./partner-center-trailer.mjs";
 
 const ENV = { AZURE_AD_TENANT_ID: "tenant", AZURE_AD_APPLICATION_CLIENT_ID: "cid", AZURE_AD_APPLICATION_SECRET: "sec", STORE_APP_ID: DINO_APP_ID };
 const APP_URL = `https://manage.devcenter.microsoft.com/v1.0/my/applications/${DINO_APP_ID}`;
@@ -90,7 +90,7 @@ async function run(fake, { apply = false, env = ENV, thumbnail = THUMBNAIL, spec
 test("a dry run puts the trailer in, checks it, never commits and deletes its submission", async () => {
   const { error, text, zips, masked, state } = await run(store());
   assert.equal(error, null);
-  assert.deepEqual(state.calls, ["GET app", CREATE, `PUT app/submissions/${NEW_ID}`, "UPLOAD", `GET app/submissions/${NEW_ID}`, DELETE, "GET app"]);
+  assert.deepEqual(state.calls, ["GET app", CREATE, `GET app/submissions/${NEW_ID}`, `PUT app/submissions/${NEW_ID}`, "UPLOAD", `GET app/submissions/${NEW_ID}`, DELETE, "GET app"]);
   assert.equal(state.submission, null);
   assert.deepEqual(Object.keys(zips[0]), [VIDEO_PATH, THUMBNAIL_PATH]);
   assert.match(text, /trailers: none[\s\S]*trailers: 1[\s\S]*image types: Screenshot, PromotionalArt16x9/);
@@ -184,14 +184,99 @@ test("a submission without an English listing is deleted again", async () => {
   assert.equal(count(state, DELETE), 1);
 });
 
-test("a change in any other field refuses the commit, names the path and deletes", async () => {
-  const replies = { [`GET ${NEW_URL}`]: (state) => answer(200, { ...state.submission, pricing: { priceId: "Tier2" } }) };
-  const { error, text, state } = await run(store({ replies }), { apply: true });
+const PUT = `PUT app/submissions/${NEW_ID}`;
+/** The first read answers with `first` over the created submission, every read after the PUT with `later` over the saved one. */
+const reads = (first, later = {}) => ({ [`GET ${NEW_URL}`]: (state) => answer(200, { ...state.submission, ...(state.calls.includes(PUT) ? later : first) }) });
+
+test("a change in any other field refuses the commit, prints old and new and deletes", async () => {
+  const { error, lines, state } = await run(store({ replies: reads({}, { pricing: { priceId: "Tier2" } }) }), { apply: true });
   assert.match(error.message, /1 other field\(s\) changed/);
-  assert.match(text, /differs: pricing\.priceId/);
-  assert.doesNotMatch(text, /Tier2/);
+  assert.ok(lines.includes('  differs: pricing.priceId: old "Free" -> new "Tier2"'));
   assert.equal(count(state, COMMIT), 0);
   assert.equal(count(state, DELETE), 1);
+});
+
+test("a zh-hans title that changes after the PUT refuses the commit", async () => {
+  const titled = (title) => ({ listings: { ...cloneBody().listings, "zh-hans": { baseListing: { title } } } });
+  const { error, lines, state } = await run(store({ replies: reads(titled("one"), titled("two")) }), { apply: true });
+  assert.match(error.message, /1 other field\(s\) changed/);
+  assert.ok(lines.includes('  differs: listings.zh-hans.baseListing.title: old "one" -> new "two"'));
+  assert.equal(count(state, COMMIT), 0);
+  assert.equal(count(state, DELETE), 1);
+});
+
+test("the first read, not the create answer, is what is sent and compared; their differences are printed", async () => {
+  const first = { friendlyName: "Submission 9", pricing: { priceId: "Free", isAdvancedPricingModel: true }, applicationPackages: [{ fileName: "a.msix" }] };
+  let sent;
+  const fake = store({ replies: reads(first) });
+  const fetchFn = (url, init) => { if (init?.method === "PUT" && url === NEW_URL) sent = JSON.parse(init.body); return fake.fetchFn(url, init); };
+  const { error, lines, state } = await run({ ...fake, fetchFn }, { apply: true });
+  assert.equal(error, null);
+  assert.deepEqual({ ...sent, trailers: [] }, { ...cloneBody(), ...first });
+  assert.equal(count(state, COMMIT), 1);
+  assert.deepEqual(lines.filter((l) => /differ/.test(l)), [
+    "create answer against the first read: 3 field(s) differ",
+    "  differs: pricing.isAdvancedPricingModel: old (missing) -> new true",
+    '  differs: applicationPackages.0.id: old "9" -> new (missing)',
+    '  differs: friendlyName: old (missing) -> new "Submission 9"',
+    "nothing but the trailer differs from the submission as it was read before the change",
+  ]);
+});
+
+test("a first read that fails or is not our submission deletes it before anything is sent", async () => {
+  const cases = [
+    [() => answer(500, `oops ${UPLOAD_URL}`), /HTTP 500/],
+    [() => answer(200, ""), /could not be read back/],
+    [() => answer(200, { ...cloneBody(), id: "333" }), /could not be read back/],
+  ];
+  for (const [reply, message] of cases) {
+    const { error, state } = await run(store({ replies: { [`GET ${NEW_URL}`]: reply } }), { apply: true });
+    assert.match(error.message, message);
+    assert.equal(count(state, PUT), 0);
+    assert.equal(count(state, DELETE), 1);
+  }
+});
+
+test("the ZIP goes to the create answer's address, whatever the first read holds, and every address is masked", async () => {
+  const other = "https://bin.blob.core.windows.net/ingestion/y?sig=SeCrEtOther";
+  for (const fileUploadUrl of [undefined, null, other]) {
+    const { error, masked, state } = await run(store({ replies: reads({ fileUploadUrl }) }));
+    assert.equal(error, null);
+    assert.equal(state.upload.url, UPLOAD_URL.replace("+", "%2B"));
+    assert.ok(masked.includes(UPLOAD_URL));
+    assert.equal(masked.includes(other), fileUploadUrl === other);
+  }
+});
+
+test("a signed address in a differing field is not printed, at any depth and in both comparisons", async () => {
+  // run() itself fails when the signature reaches a line.
+  const signed = { note: UPLOAD_URL, list: [`see ${UPLOAD_URL} here`, { fileUploadUrl: "SeCrEt" }], [UPLOAD_URL]: 1, plain: "kept" };
+  const { error, text } = await run(store({ replies: reads({ a: signed, b: UPLOAD_URL, c: { fileUploadUrl: "SeCrEt" } }, { a: 1, b: `x ${UPLOAD_URL}`, c: { fileUploadUrl: "SeCrEt2" } }) }), { apply: true });
+  assert.match(error.message, /3 other field\(s\) changed/);
+  assert.match(text, /differs: a: old \(missing\) -> new \{ "note"/);
+  assert.match(text, /differs: a: old \{ "note".* -> new 1/);
+  assert.match(text, /"plain": "kept"/);
+  assert.match(text, /differs: c\.fileUploadUrl: old \[removed\] -> new \[removed\] \(they differ only/);
+});
+
+test("a value is one capped line, tells a text from a number, and is never a workflow command", () => {
+  assert.equal(describeValue("1"), '"1"');
+  assert.equal(describeValue(1), "1");
+  assert.equal(describeValue(null), "null");
+  assert.equal(describeValue(undefined), "(missing)");
+  assert.equal(describeValue(["a", { b: false }]), '[ "a", { "b": false } ]');
+  assert.doesNotMatch(describeValue("a\n::error::x ##[group]"), /\n|::|##\[/);
+  assert.ok(describeValue({ long: "x".repeat(5000) }).length <= 400);
+});
+
+test("both comparisons stop at 50 lines and still name the whole count", async () => {
+  const many = (value) => ({ extra: Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`f${i}`, value])) });
+  const created = { [`POST ${APP_URL}/submissions`]: (state) => answer(201, (state.submission = { ...cloneBody(), ...many(1) })) };
+  const { error, lines } = await run(store({ replies: { ...created, ...reads(many(2), many(3)) } }));
+  assert.match(error.message, /60 other field\(s\) changed/);
+  assert.ok(lines.includes("create answer against the first read: 60 field(s) differ"));
+  assert.equal(lines.filter((l) => l.endsWith("old 1 -> new 2")).length, 50);
+  assert.equal(lines.filter((l) => l.endsWith("old 2 -> new 3")).length, 50);
 });
 
 test("a failed commit prints its errors and deletes the submission", async () => {
