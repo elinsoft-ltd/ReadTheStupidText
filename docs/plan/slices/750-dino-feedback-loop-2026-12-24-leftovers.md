@@ -745,7 +745,7 @@ Built (cloud batch s750o-b1, 2026-12-28, commit c6bd13d; cloud `node --test` ove
     - Built: `LogPlaced` and its `_placedLine` are `#if DEBUG`, as the other test-hook markers.
     - Batch 3: its test in `TourSessionTests.cs` builds the searched marker from two parts, so the Windows-only guard no longer counts that file.
   - src/Dino/DinoReader.App/Tour/GalleryPage.TourWide.cs:23 during the Duo tour the Reorder layer's cells sit about 23 px off the covers; no tour step opens Reorder (reviews/701e-medium.md #1)
-    - Left open: `TourReorder` keeps the even grid by design and no tour step opens Reorder, so it shows only if a grown-up long-presses a cover with the tour pending on an open foldable; the 23 px offset comes from the tiles' fold padding, which Reorder's cells do not carry. Resume: measure on the Duo emulator and either pad Reorder's cells or take the padding off while Reorder is open.
+    - Built (second claim): `ShelfOrderGrid` takes an optional `FoldGap` (replaces `GapX` between the two middle columns, honoured in `Origin`, `SlotAt` and `Fit`; none = unchanged); `ShelfReorderView` passes `ShelfGeometry.FoldGap` through `FitGrid` and `WholeDp`; `TourReorder` returns `PairedShelf`. `DuoReorder` (outside the tour) and `TourWideLayout.Shelf` are unchanged. Tests in `ShelfOrderTests` and `TourWideLayoutTests`. Not done: the Duo emulator measurement of the cells against the covers.
   - src/Dino/DinoReader.App/Tour/GalleryPage.TourWide.cs:46 a tile whose book is not found keeps its fold padding until it is bound again (reviews/701e-medium.md #2)
     - Built: a tile whose book is not found gets its padding back to none.
   - tools/desktop-vm/checks/dino-old-user-tour.ps1:4 its comment says `dino-onboarding-keys` leaves the tour done; it now leaves it at T1 (reviews/701e-merge.md #2)
@@ -753,7 +753,7 @@ Built (cloud batch s750o-b1, 2026-12-28, commit c6bd13d; cloud `node --test` ove
     - Batch 3: the check now waits for the T1 title (`Wait-TourTitle`), not the card's `TourCard` id, which Windows does not expose. Ran on the VM 2026-12-28: PASS.
 
 ### Not yet verified, part Q
-- [ ] [session] Windows VM: Ctrl+Tab and Ctrl+1 to 4 pressed at the wrong tour step are ignored (`TabKeyAllowed`; unit-tested in Core only, no check presses them at the wrong step).
+- [ ] [session] Windows VM: Ctrl+Tab and Ctrl+1 to 4 pressed at the wrong tour step are ignored (`TabKeyAllowed`; unit-tested in Core only; `dino-old-user-tour.ps1` now presses Ctrl+Tab, Ctrl+1, 2 and 4 at T1 but has not run on the VM yet).
 - [ ] [session] Windows VM: a lock press at T5 with no layer up, and with a busy action running, leaves the tour at T5 and the shelf still locks (`LockEndsTour`; unit-tested in Core only, no flow does it).
 - [ ] [phone] The chip's "0:30" at a large system text size is not clipped (`FontAutoScalingEnabled = false`; no large-text check has run).
 
