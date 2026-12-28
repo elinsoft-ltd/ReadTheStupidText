@@ -70,6 +70,11 @@ public class HindiSpeakerTests
     [InlineData("शेर आया लेकिन टिंकू बोला।")]
     [InlineData("शेर आया और टिंकू बोला।")]
     [InlineData("शेर ने चूहे को देखा तो टिंकू चिल्लाया।")]
+    // Slice 750 T1: how the new name is said does not make the lion the speaker.
+    [InlineData("शेर आया और टिंकू हँसकर बोला।")]
+    [InlineData("शेर आया और टिंकू तो बोला।")]
+    [InlineData("शेर आया और टिंकू फिर से बोला।")]
+    [InlineData("शेर आया और काँव-काँव करता कौआ बोला।")]
     public void A_new_name_in_a_later_part_is_never_the_earlier_subject(string sentence)
     {
         Assert.Null(QuoteSpeaker($"“अरे!” {sentence}"));
@@ -97,6 +102,7 @@ public class HindiSpeakerTests
     [InlineData("शेर तो हक्का-बक्का होकर बोला।", "शेर")]
     [InlineData("शेर ने सिर उठाया फिर दहाड़ लगाई और बोला।", "शेर")]
     [InlineData("शेर ने चूहे को देखा तो हँसकर बोला।", "शेर")]
+    [InlineData("शेर आया और दहाड़ा फिर बोला।", "शेर")]
     [InlineData("शेर ने जब चूहे को देखा तब बोला।", "शेर")]
     [InlineData("शेर ने पंजा उठाया तो डर गया और बोला।", "शेर")]
     // Ordinary narration.
@@ -110,10 +116,28 @@ public class HindiSpeakerTests
     [InlineData("गधा थोड़ी देर सोचता रहा, फिर बोला।", "गधा")]
     [InlineData("खरगोश उछलता हुआ आया और बोला।", "खरगोश")]
     [InlineData("मुर्गी ने चूज़े को बुलाया तो प्यार से बोली।", "मुर्गी")]
+    // Slice 750 T1: what is done to a thing, how it is done and a past verb in ई are no new name.
+    [InlineData("शेर आया और दुम हिलाकर बोला।", "शेर")]
+    [InlineData("शेर आया तो पंजा उठाकर बोला।", "शेर")]
+    [InlineData("शेर ने चूहे को देखा तो दुम हिलाकर बोला।", "शेर")]
+    [InlineData("शेर आया तो खूब हँसकर बोला।", "शेर")]
+    [InlineData("शेर आया तो बेहद घबराकर बोला।", "शेर")]
+    [InlineData("शेर आया और मंद-मंद मुस्कुराकर बोला।", "शेर")]
+    [InlineData("शेर आया और बातें करता वहीं बोला।", "शेर")]
+    [InlineData("लोमड़ी आई और शरमाई फिर बोली।", "लोमड़ी")]
+    [InlineData("सीता खुशी-खुशी बोली।", "सीता")]
     public void A_later_part_keeps_the_earlier_subject_only_without_its_own(string sentence, string name)
     {
         Assert.Equal(name, QuoteSpeaker($"“अरे!” {sentence}"));
         Assert.Equal(name, QuoteSpeaker($"{sentence.TrimEnd('।')}, “अरे!”"));
+    }
+
+    [Theory]
+    [InlineData("शंकर ने हाथ हिलाया। “अरे!” नटखट शंकर बोला।")]
+    [InlineData("शंकर ने हाथ हिलाया। नटखट शंकर बोला, “अरे!”")]
+    public void A_known_name_ending_in_कर_is_never_trimmed(string text)
+    {
+        Assert.Equal("शंकर", QuoteSpeaker(text));
     }
 
     [Theory]
