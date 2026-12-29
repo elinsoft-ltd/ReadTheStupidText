@@ -457,6 +457,13 @@ public class StorePaneRulesTests
         Assert.Contains("BookLanguagesTitle.IsVisible = BookLanguages.IsVisible;", page);
     }
 
+    // Slice 760 item 4 (device finding, S21): a phone's sizes never differ from the start, so ApplySizes never runs there; the constructor places the book page's headings and flags itself.
+    [Fact]
+    public void A_phone_places_the_book_page_headings_and_flags_when_the_page_is_built()
+    {
+        Assert.Matches(@"InitializeComponent\(\); PlaceBookHeadings\(_sizes\);", AppSource("StorePage.xaml.cs"));
+    }
+
     // Board D5: "See all" stands beside "If you like this one" on two panes only, opens All books with no filter (which closes the book page) and is counted.
     [Fact]
     public void The_Duo_book_page_has_See_all_beside_If_you_like_this_one()

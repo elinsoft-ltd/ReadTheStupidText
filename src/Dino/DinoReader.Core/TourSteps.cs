@@ -200,7 +200,7 @@ public static class TourBookWait
         step == TourStep.BookMenu && booksInFront && !anyBookReady && arrivals.Any(book => book.State == QueuedBookState.Downloading);
 }
 
-/// <summary>What the Store and the shelf say about free books at T1(Slice 701 part D, finding 4): how many free books are on the shelf, whether the Store is in front with its home drawn and no free row in it, whether the Store has loaded. A row that is only missing because the tab is hidden or not laid out yet is not "no free row".</summary>
+/// <summary>What the Store and the shelf say about free books at T1 (Slice 701 part D, finding 4): how many free books are on the shelf, whether the Store is in front with its home drawn and no free row in it, whether the Store has loaded. A row that is only missing because the tab is hidden or not laid out yet is not "no free row".</summary>
 public readonly record struct TourFreeShelf(int OnShelf, bool NoFreeRow, bool Loaded);
 
 /// <summary>

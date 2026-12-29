@@ -18,7 +18,7 @@ test('a published release is kept', () => {
 });
 
 test('another prefix is kept', () => {
-    const others = ['store-shots-dino-iphone-duo-outer-1-1', 'dino-v1.2.3', 'ios-sim-shots-rtst-1-1', 'x-ios-sim-shots-dino-1-1'];
+    const others = ['store-shots-dino-ipad-1-1', 'dino-v1.2.3', 'ios-sim-shots-rtst-1-1', 'x-ios-sim-shots-dino-1-1'];
     assert.deepEqual(selectOldDrafts(others.map((tag) => draft(tag, ago(MAX_AGE_MS * 3))), NOW), []);
 });
 
@@ -50,4 +50,14 @@ test('the list reads every page until a short one', () => {
     const all = listAllReleases('o/r', (p) => { asked.push(p); return p < 3 ? page(100) : page(7); });
     assert.deepEqual(asked, [1, 2, 3]);
     assert.equal(all.length, 207);
+});
+
+test('an old Duo store-shot draft is chosen, the current run\'s is kept', () => {
+    const list = [draft('store-shots-dino-iphone-duo-outer-100-1', ago(MAX_AGE_MS * 2)), draft('store-shots-dino-iphone-duo-inner-555-2', ago(MAX_AGE_MS * 2))];
+    assert.deepEqual(tags(selectOldDrafts(list, NOW, 555)), ['store-shots-dino-iphone-duo-outer-100-1']);
+});
+
+test('the oldest drafts come first, so a cut-off backlog loses the newest', () => {
+    const list = [draft('ios-sim-shots-dino-3-1', ago(MAX_AGE_MS * 2)), draft('ios-sim-shots-dino-1-1', ago(MAX_AGE_MS * 4)), draft('ios-sim-shots-dino-2-1', ago(MAX_AGE_MS * 3))];
+    assert.deepEqual(tags(selectOldDrafts(list, NOW)), ['ios-sim-shots-dino-1-1', 'ios-sim-shots-dino-2-1', 'ios-sim-shots-dino-3-1']);
 });

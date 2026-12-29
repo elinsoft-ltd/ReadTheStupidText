@@ -60,6 +60,16 @@ function Test-KeyBehaviour {
         Assert-Equal 'an input change gives a new key' $true ($changed -ne $base)
         Set-Content (Join-Path $repo 'src\b.txt') 'new untracked input'
         Assert-Equal 'an untracked input file gives a new key' $true ((Get-BuildKey) -ne $changed)
+        # Slice 760 item 8: a note under src is no input; a .md under a Resources folder still is (a wildcard can pack it into the app).
+        $beforeNote = Get-BuildKey
+        Set-Content (Join-Path $repo 'src\CLAUDE.md') 'a note'
+        Assert-Equal 'Slice 760: a new Markdown note under src keeps the key' $beforeNote (Get-BuildKey)
+        $null = New-Item -ItemType Directory -Force (Join-Path $repo 'src\Resources\Raw')
+        Set-Content (Join-Path $repo 'src\Resources\Raw\packed.md') 'packed'
+        $withPacked = Get-BuildKey
+        Assert-Equal 'Slice 760: a Markdown file under Resources gives a new key' $true ($withPacked -ne $beforeNote)
+        Set-Content (Join-Path $repo 'src\CLAUDE.md') 'a changed note'
+        Assert-Equal 'Slice 760: editing a Markdown note under src keeps the key' $withPacked (Get-BuildKey)
         Assert-Equal 'the recorded inputs are the ones the key was hashed from' $true (@($script:BuildKeyResults[(Get-BuildKey)].Inputs).Count -gt 0)
         Assert-Equal 'the Dino emulator display version is a key input line' $true (@($script:BuildKeyResults[(Get-BuildKey)].Inputs) -contains "build-arg:ApplicationDisplayVersion=$($script:EmulatorDinoDisplayVersion)")
         Assert-Equal 'Slice 448: the extra-input hook is empty by default (emulator keys unchanged)' 0 @($script:ExtraBuildKeyInputs).Count
