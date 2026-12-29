@@ -475,7 +475,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 #endif
 	}
 
-	// Slice 750 S1: the tablet's title above the card takes the face of its own script like the header title (Vazirmatn, Noto); a Latin title gets the app style's Fredoka back. Size and the XAML's Bold stay.
+	// Slice 750 S1: the tablet's title above the card takes the face of its own script like the header title (Vazirmatn, Noto); a Latin title gets the app style's Fredoka back. The XAML's Bold goes through the one bold rule (Slice 750 S, batch 3): Vazirmatn SemiBold, Fredoka SemiBold or the Bold attribute.
 	private void ApplySideTitleFont(string title)
 	{
 		string family = DinoFonts.ForText(title, DinoFonts.Ui);
@@ -487,6 +487,8 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		{
 			SideTitle.FontFamily = family;
 		}
+
+		DinoFonts.ApplyBold(SideTitle);
 	}
 
 	/// <summary>The title on screen (the translated one when the book is shown translated); the Windows window title names the book with it.</summary>
