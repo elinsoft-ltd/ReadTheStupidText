@@ -698,7 +698,7 @@ function Save-RecordShot {
 
 function Unlock-Shelf {
     # The real gate (hold, then the sum), never a bypass; leaves the shelf unlocked.
-    $HoldRingName = 'Press and hold for 2 seconds'
+    $HoldRingName = 'Press and hold for 1 second'
     Enter-KidsShelf
     Invoke-Uia (Wait-Until { Find-UiaVisibleById (Get-DinoWindow) 'GalleryLock' } 15 'FAIL the lock is not on the shelf')
     $answer = [string](Invoke-GateHold -FindRing { Wait-Until { Find-UiaExact (Get-DinoWindow) $HoldRingName } 15 'FAIL the gate did not open' } -PackageName $PackageName -HoldMs 3500)

@@ -12,14 +12,14 @@
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 . "$PSScriptRoot\_lib.ps1"
 
-$HoldRingName = 'Press and hold for 2 seconds'   # Gate_HoldDescription on the HoldRing
+$HoldRingName = 'Press and hold for 1 second'   # Gate_HoldDescription on the HoldRing
 $TraceFileName = 'window-trace.log'
 $StoreFakeFileName = 'store-fake.request'
 $PaidPrice = '$2.99'
 $PaidStoreRequest = "paid=all state=none price=$PaidPrice"   # every test book sold, no subscription
 $VkSpace = 0x20; $VkEnter = 0x0D; $VkEscape = 0x1B; $VkLeft = 0x25; $VkRight = 0x27; $VkDigit0 = 0x30; $VkTab = 0x09; $VkUp = 0x26; $VkDown = 0x28
 $HoldMs = 3600
-$ShortHoldMs = 1200
+$ShortHoldMs = 500
 $RestartsForLockRow = 14   # Slice 763: the fault showed in about 1 cold start in 10 on the build just before the fix, so 14 restarts miss it about 23% of the time (0.9^14). With 8 restarts the whole check took about 131 s of the 240 s limit of one check (Invoke-InteractiveScript), measured on the VM 2026-12-29
 $LockRowSeconds = 10
 $BooksTabSelectedName = 'Books, selected'   # CornerTabs.Restyle: Store_ChipSelected '{0}, selected' on the Books hit (CornerTabBooks); its UIA Name on Windows, verified on the VM 2026-12-29

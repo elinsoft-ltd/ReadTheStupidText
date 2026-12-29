@@ -4,6 +4,42 @@ Findings the reviewers marked small and nobody promoted, moved here from each me
 
 All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/750-dino-feedback-loop-2026-12-24-leftovers.md`, item A5): 8 were already fixed and deleted, 388 are in its parts B to U. Lines held by Slice 704 part A, 719 or 746 stay in those slices' files. A new section goes below, newest first.
 
+### Slice 767: Dino: the grown-up hold takes 1 second instead of 2
+
+Comments only: nothing a user sees and no behaviour.
+
+- `.maestro/dino/helpers/pass-grown-up-gate.yaml:13` comment says "3 s hold", and that Maestro's 3000 ms longPressOn falls short of it (reviews/767-high.md #1)
+- `.maestro/dino/store-get-gate.yaml:1` comment says "3 s hold" (reviews/767-high.md #1)
+- `.maestro/dino/store-get-gate.yaml:65` comment says "3 s hold", and that Maestro's 3000 ms longPressOn falls short of it (reviews/767-high.md #1)
+- `.maestro/dino/lock.yaml:3` comment says "3 s hold" (reviews/767-high.md #1)
+- `.maestro/dino/dino-landscape-gate.yaml:3` comment says "3 s hold" (reviews/767-high.md #1)
+- `.maestro/dino/dino-tablet-upright-cards-gate.yaml:2` comment says "3 s hold" (reviews/767-high.md #1)
+- `.maestro/dino/ios-landscape-gate.yaml:3` comment says "3 s hold" (reviews/767-high.md #1)
+- `.maestro/dino/ios-lock-gate-card.yaml:2` comment says "3 s hold" (reviews/767-high.md #1)
+- `src/Dino/DinoReader.App/GatePage.xaml:13` markup comment says "a 3 second hold" (reviews/767-high.md #2)
+- `tools/desktop-vm/checks/dino-keyboard.ps1:188` comment says "full 2 s" (reviews/767-medium.md #1)
+- `src/Dino/DinoReader.App/Testing/GatePage.GateSolve.cs:8` doc comment says "the real 2 s hold" (reviews/767-medium.md #2)
+- `tools/desktop-vm/checks/dino-settings.ps1:2` header says "hold 2 s" (reviews/767-medium.md #3)
+- `tools/desktop-vm/checks/_lib.ps1:406` comment says "hold 2 s" (reviews/767-medium.md #3)
+- `src/Dino/DinoReader.Core/DinoKeyMap.cs:116` comment says "3 second hold" (noticed by the coordinator, in no review file)
+- `.maestro/dino/ios-sonos-gate.yaml:2` comment says "3 s hold" (noticed by the docs step, in no review file)
+- `.maestro/dino/ios-notify-ask-unlock.yaml:2` comment says "3 s hold" (noticed by the docs step, in no review file)
+
+### Slice 746: Dino: small review findings held by Slice 704 parts A and C
+
+- src/Dino/DinoReader.Core/ShelfOrderGrid.cs:89 the reorder tiles start 3 to 9 dp lower than the shelf covers they overlay, and at 225% the reorder rows are further apart than the shelf's (reviews/s746-b1-high.md #2)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:382 other replays skip the 300 ms delay and use up tries (reviews/s746-g-medium.md #1)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:303 the fourth failed pass drops a handler event's replay (reviews/s746-g-medium.md #2)
+- src/Dino/DinoReader.App/CornerTabs.cs:215 `AskTipFit` no longer checks the Grid's own `Handler`, only the tip's (reviews/s746-g-medium.md #3)
+- tests/Dino/DinoReader.Tests/PassRetryTests.cs:236 the fake page does not mirror `EndUiPass`'s streak reset (reviews/s746-g-medium.md #4)
+- tests/Dino/DinoReader.Tests/CornerLayoutTests.cs:216 the rail heights are invented, not derived from a real rail; the 852x411 phone is near the edge (reviews/s746-b3-medium.md #3)
+- .maestro/dino/ios-release-stall-spans.yaml:95 the 3 s wait before the "no tour card" branch could race a late tour card (reviews/s746-b3-medium.md #4)
+- .maestro/dino/ios-release-stall-spans.yaml:22 the flow requires "Hear Dino read", the tour flow also accepts "Read Pip's line" (reviews/s746-b3-medium.md #5)
+- src/Dino/DinoReader.App/CornerTabs.cs:356 a running lock pulse is lost when the rebuild throws (reviews/s746-g2-medium.md #1)
+- src/Dino/DinoReader.App/CornerTabs.cs:102 a click from a replaced build is dropped but already counted (reviews/s746-g2-medium.md #2)
+- tests/Dino/DinoReader.Tests/CornerTabsLabelFitTests.cs:12 stays green if `SizeChanged` no longer fits the bar label (reviews/s746-g2-medium.md #3)
+- src/Dino/DinoReader.App/CornerTabs.cs:354 `Rebuild` is about 43 lines (reviews/s746-g2-medium.md #4)
+
 ### Slice 762: Dino: the Microsoft Store's English name is still the old one
 
 - .github/scripts/store-listings.mjs:169 the `mergeListings` comment still says Dino's `en` and `de` are kept exactly and does not describe `titles` or `log` (reviews/s762-high.md #2)
