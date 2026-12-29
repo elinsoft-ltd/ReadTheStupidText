@@ -85,9 +85,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 ## Outstanding work
 
 - **Slice 766, order:** the Worker must be live with 495137b55 (#2755) or later before the Dino release carrying it reaches people, or the old allow list drops the new events. Worker met (Cloudflare deployment 93b501a8, main 089cc9801, 2026-12-29 15:32 UTC); left: the Dino release, then boxes 4 and 8 on the S21. ([slice](docs/plan/slices/766-dino-sonos-works-on-a-real-speaker.md))
-=======
 - **Nothing released (release-dino runs 52431323918 and 52487064659, 2026-12-29):** planned as [Slice 768](docs/plan/slices/768-dino-publishes-when-no-mac-takes-the-iphone-build.md).
->>>>>>> origin/main
 - **`play-alpha-catch-up.yml` shows red while Play has a submission in review, no slice yet (read 2026-12-28, run 52313430382):** the step exits 1 on Play's refusal (designed wait, tries again next run), so five scheduled runs since 2026-12-26 look like failures.
 
 - **`ship-targets.mjs --local` says "no release" when one will happen (code re-read 2026-12-27, not planned yet):** `mainLocal` passes only the working tree's changed files to `shipTargets` and never reads the `dino-store-v` or `dino-ios-v` markers, so a submission or iPhone build still pending on `main` is missed (PR #2610, 2026-12-26: `--local` printed `dinowin=false`, the run published `dino-v1.150.8` and tried a submission). `--local` should count the pending markers too. Check: `git grep -n -A9 "^function mainLocal" origin/main -- .github/scripts/ship-targets.mjs`.
