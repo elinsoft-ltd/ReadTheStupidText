@@ -59,7 +59,7 @@ Own base classes in `src/Dino`: `SettingsSubPage` (7 pages, in `SettingsPage.cs`
 
 **A. Dino's own files**
 
-*Built 2026-12-29 (PR #2729). The slice is still in progress: part B is planned.*
+*Built 2026-12-29, merged as PR #2729 (2047faa73). The slice is still in progress: part B is planned.*
 
 **Touches, part A:** `.github/scripts/dino-own-tests.mjs` (new) (over 20 lines), `.github/scripts/dino-own-tests.test.mjs` (new) (over 20 lines), `.github/scripts/test-map-areas.mjs` (over 20 lines), `.github/scripts/test-map-areas.test.mjs` (over 20 lines), `.github/scripts/ship-targets.mjs` (over 20 lines), `.github/scripts/ship-targets.test.mjs` (over 20 lines), `.github/workflows/dinoreader.yml` (under 20 lines), `.claude/test-map.json` (over 20 lines), `tests/CLAUDE.md` (under 20 lines), `.github/scripts/scan-tests-picked.test.mjs` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines), `tools/test-test-targets.ps1` (over 20 lines), `tools/test-targets.ps1` (under 20 lines)
 **Waits for:** none
@@ -130,7 +130,7 @@ Own base classes in `src/Dino`: `SettingsSubPage` (7 pages, in `SettingsPage.cs`
 *Verification of the picks (run of the program on file names, 2026-12-29):* one Dino file: `node .github/scripts/dino-own-tests.mjs --scanners src/Dino/DinoReader.Core/StoreLayout.cs` prints the 4 classes `PreviewTabletWordsTests`, `StoreLayoutTests`, `StorePaneRulesTests`, `TourLayoutTests` and the scanner classes. `SettingsSubPage` (in `SettingsPage.cs`): `node .github/scripts/dino-own-tests.mjs src/Dino/DinoReader.App/SettingsPage.cs` prints `LifecycleSubscriptionTests` and `SettingsSonosPlaylistCountsTests` (the pages `AboutPage`, `AnimalSoundsPage`, `MusicSettingsPage`, `ReadingSpeedPage`, `ReportProblemPage`, `StoryLanguagesPage`, `UsageCountsPage` inherit it). For `SettingsPage.cs` those two classes are also scanner classes, so its 73 classes equal the scanner set (`GrownUpHeader.cs`, which has no test of its own, gives the same 73). The GitHub proof of inheritance is the final form's log line, which names the seven inheriting pages and says `own tests 1 ... their tests 2`; the proof that subclass tests get added to a pick is the unit tests in `dino-own-tests.test.mjs`. Own classes that are not scanners were seen on GitHub in the two earlier probes (`StoreLayout.cs`, `ResumableDownload.cs`), with the probe form of the program.
 
 **Not yet verified, part A.**
-- A job skipped on the head that carries an earlier pass: no such case was made on GitHub; the rule is read from `test-map.mjs` (`sameWork`, `feeding`).
+- `dino-own` counted from an earlier pass when its job is skipped on the head: not seen on GitHub; the rule is read from `test-map.mjs` (`sameWork`, `feeding`). After the docs commit the same rule was seen working for `scripts-node` and the two pwsh self-test groups on fced7c075 (passed on 48c417a, skipped after).
 - A pull request where `shared-own` picks a class has not run on GitHub yet.
 
 *From review:* every important finding was fixed. They were high #1 to #4, fixed in 26014865e, and the medium pass (`reviews/s743a-medium.md`) judged those four fixes right; the medium and check passes found no important finding. The small findings were not fixed and are listed below.
@@ -139,17 +139,7 @@ Own base classes in `src/Dino`: `SettingsSubPage` (7 pages, in `SettingsPage.cs`
 - review read: `reviews/s743a-check.md` findings 4/4 "the 8000-character split limits the printed line only"
 
 #### Small review findings (not fixed)
-- .github/scripts/ship-targets.mjs:372 `OWN_GROUPS` is defined twice (also in `test-map-areas.mjs`), and `dino-own` counts as one narrow group, so a pull request touching dozens of Dino files never falls back to the whole project (reviews/s743a-high.md #5)
-- .github/scripts/test-map-areas.mjs:201 the "class run by no group" check counts the rest and whole-project groups, so it can hardly fail on the real list (reviews/s743a-high.md #6)
-- .github/scripts/dino-own-tests.mjs:162 `ownTests` is 33 lines, over the 3-30 line limit (reviews/s743a-high.md #7)
-- .github/scripts/dino-own-tests.mjs:265 a changed Dino file with no test of its own only prints a line and the run is green; a type used only through extension methods, reflection or XAML is not found by the name match (reviews/s743a-medium.md #1)
-- .github/scripts/dino-own-tests.mjs:156 `readsFile` has no end boundary, so `App.cs` also matches `App.csproj`: more classes picked than needed, never fewer (reviews/s743a-medium.md #2)
-- .github/scripts/dino-own-tests.mjs:218 the `--unshallow` fetch is wrong for a `--base` with no `origin/` prefix; `ship-targets.mjs` always passes `origin/main` (reviews/s743a-medium.md #3)
-- .github/scripts/dino-own-tests.mjs:61 `where T : class` followed by an identifier can be read as a type declaration, which only widens the pick (not run to confirm) (reviews/s743a-medium.md #4)
-- .github/scripts/dino-own-tests.mjs:277 the 8000-character split limits the printed line only, not the inner `dotnet test` command, so a very wide change fails loudly on the PC (reviews/s743a-check.md #1)
-- tools/test-targets.ps1:214 the line printed for an unreadable change (`--base origin/main`) covers committed changes only and ignores the script's own `-Base` (read from the code, not run) (reviews/s743a-check.md #2)
-- .github/scripts/test-map.mjs:789 `test-map.mjs run` puts every changed file on one command line without splitting, so over about 8000 characters `cmd.exe` refuses it (reviews/s743a-check.md #3)
-- .github/scripts/dino-own-tests.mjs:241 `test-map.mjs run --group dino-own` (or `shared-own`) with no changed file exits with an error instead of running nothing (read from the code, not run) (reviews/s743a-check.md #4)
+- 11 lines, moved to docs/plan/small-findings.md
 
 **B. The shared code Dino is built from**
 
@@ -173,6 +163,6 @@ Own base classes in `src/Dino`: `SettingsSubPage` (7 pages, in `SettingsPage.cs`
 - D:/ReadTheStupidText-worktrees/reviews/s743a-medium.md
 - D:/ReadTheStupidText-worktrees/reviews/s743a-check.md
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-29)
 
 Nothing to lift for part A: its rule is already in `tests/CLAUDE.md`, edited on this branch (Slice 743: docs/plan/slices/743-dino-file-runs-only-its-own-tests.md). Nothing for `README.md`.

@@ -533,6 +533,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 698 | Dino: the shop shows book titles, texts and previews in the story language | built, parts A to C merged; C (Surface Duo) #2677 (308240914, 2026-12-27); open checks in unverified.md | #2529, #2545, #2563, #2623, #2677 | | [698](../slices/698-dino-shop-story-language.md) |
 | 710 | Dino: the TestFlight upload stops waiting for a Mac | built, merged #2492 (d2ab0c509, 2026-12-29, `[skip ci]`); takes effect at the next batched Dino release; no real upload to Apple has run; checks in unverified.md | #2492 | | [710](../slices/710-dino-testflight-upload-without-a-mac.md) |
 | 759 | Dino Sonos: answer `getUserInfo` | built, merged #2726 (b5c6417b9, 2026-12-29), Worker deployed; not proven to fix the failed add until a new link; checks in unverified.md | #2726 | | [759](../slices/759-dino-sonos-answers-get-user-info.md) |
+| 758 | Dino: the website's privacy page gets the missing sentence about cancelling a download | built: elinsoft-site PR 26 (355dee60), live; `privacy-in-step` run 52434547577 green; docs #2731 (e5917ca2b, 2026-12-29) | #2731 | | [758](../slices/758-dino-privacy-page-cancel-sentence.md) |
 
 ## Shared
 
