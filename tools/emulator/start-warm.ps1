@@ -42,14 +42,14 @@ function Save-StateIfMissing {
     $owner = Get-EmulatorPortOwnerPid
     if (-not $owner) { return }
     $null = New-Item -ItemType Directory -Force $script:StateDir
-    @{ pid = $owner; port = $script:Port; serial = $script:Serial } | ConvertTo-Json | Set-Content $script:StateFile
+    @{ pid = $owner; port = $script:Port; serial = $script:Serial; startedBy = 'adopted' } | ConvertTo-Json | Set-Content $script:StateFile
 }
 
 # Starts the emulator process in the given boot mode ('cold' or 'snapshot') and records its pid. Returns the process.
 function Start-EmulatorProcess([string]$Mode) {
     $emulatorArgs = Get-EmulatorStartArguments $script:AvdName $script:Port $Gpu $MemoryMb $Mode
     $proc = Start-Process -FilePath $script:EmulatorExe -ArgumentList $emulatorArgs -WindowStyle Hidden -PassThru
-    @{ pid = $proc.Id; port = $script:Port; serial = $script:Serial } | ConvertTo-Json | Set-Content $script:StateFile
+    @{ pid = $proc.Id; port = $script:Port; serial = $script:Serial; startedBy = 'start-warm' } | ConvertTo-Json | Set-Content $script:StateFile
     return $proc
 }
 

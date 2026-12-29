@@ -259,7 +259,7 @@ function Find-FlowFiles([string]$FlowDir, [string]$Flow) {
 # Slice 225 item 12: a Maestro driver (dev.mobile.maestro) left running from an earlier flow made `uiautomator dump` print "Killed" on the emulator. It is force-stopped before every dump;
 # Maestro installs and starts its driver again when the next flow needs it. $AdbCall takes the adb arguments (a self-test passes a recorder).
 $script:MaestroDriverPackage = 'dev.mobile.maestro'
-function Invoke-EmulatorAdbText([string[]]$AdbArgs) { return (& $script:Adb -s $script:Serial @AdbArgs 2>&1 | Out-String) }
+function Invoke-EmulatorAdbText([string[]]$AdbArgs) { Assert-AdbWriteAllowed $script:Serial $AdbArgs 'emulator'; return (& $script:Adb -s $script:Serial @AdbArgs 2>&1 | Out-String) }   # Slice 760 item 12: a write on a leased emulator is refused
 
 # Pure: run-flows' end-of-run line. Takes the results as an array (pass $list.ToArray()): `@($list).Count` on a List[object] throws "Argument types do not match" in pwsh 7.6.
 function Format-FlowsSummary([string]$App, [object[]]$Results, [double]$Seconds) {

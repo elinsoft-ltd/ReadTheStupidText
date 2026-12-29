@@ -7,6 +7,7 @@ param([Parameter(Mandatory)][string]$Flows, [int]$LockWaitMinutes = 4, [int]$Flo
 # -PushFrom copies the paid books' packages in as tools/emulator/store-screenshots.ps1 does (pm clear first).
 $root = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 . (Join-Path $root 'tools\recording-lock.ps1')
+. (Join-Path $root 'tools\lease-common.ps1')   # Slice 760 item 12: Assert-AdbWriteAllowed
 $adb = Join-Path $env:ANDROID_HOME 'platform-tools\adb.exe'
 $serial = 'emulator-5554'
 $pkg = 'uk.sirous.dinoreader.dbg'
@@ -70,6 +71,7 @@ try {
         if ($LASTEXITCODE -ne 0) { $code = $LASTEXITCODE; $stop = $true; Write-Host "INSTALL failed (install-debug.ps1 -NoBuild exited $code): nothing pushed, no flow run." }
     }
     if ($PushFrom -and -not $stop) {
+        Assert-AdbWriteAllowed $serial @('shell', 'pm', 'clear', $pkg) 'emulator'   # Slice 760 item 12: never wipe the app of a run that holds the emulator lease
         & $adb -s $serial shell pm clear $pkg | Out-Host
         & $adb -s $serial shell rm -rf /data/local/tmp/full-shelf | Out-Host
         & $adb -s $serial shell mkdir -p /data/local/tmp/full-shelf | Out-Host

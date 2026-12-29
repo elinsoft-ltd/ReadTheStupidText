@@ -215,3 +215,52 @@ function Get-InstalledBuildIdentity([string]$PackageDump) {
     $updateText = if ($update.Success) { ($update.Groups[1].Value.Trim() -replace '\s+', '_') } else { '?' }
     return "versionCode=$codeText lastUpdateTime=$updateText"
 }
+
+# Slice 760 item 11: pure. Whether an emulator that sits idle is stopped. Only an emulator these tools started (state file written by start-warm.ps1 with startedBy 'start-warm', never one
+# it only adopted from a person) and that nothing uses: no live lease, no live flows run, idle for at least $MinIdleMinutes. The first reason that applies is returned: 'stop' or 'keep-<reason>'.
+function Get-IdleEmulatorVerdict([bool]$Running, [string]$StartedBy, [bool]$LeaseHeld, [bool]$FlowsActive, [double]$IdleMinutes, [double]$MinIdleMinutes) {
+    if (-not $Running) { return 'keep-not-running' }
+    if ($StartedBy -ne 'start-warm') { return 'keep-not-started-by-tools' }
+    if ($LeaseHeld) { return 'keep-leased' }
+    if ($FlowsActive) { return 'keep-flows-running' }
+    if ($IdleMinutes -lt $MinIdleMinutes) { return 'keep-not-idle-long-enough' }
+    return 'stop'
+}
+
+# Slice 760 item 12: pure. True when the adb argument list (without or with a leading `-s <serial>`) changes the device: install, push, a shell `input`, `pm clear`, `am force-stop|start|broadcast`, `settings put`, `wm`, `rm` and the like.
+# Reads (dumpsys, getprop, logcat, ls, cat, screencap, `pm list`, `uiautomator dump`) are free.
+function Test-AdbWriteArguments([string[]]$AdbArgs) {
+    $parts = @($AdbArgs | Where-Object { $null -ne $_ })
+    if ($parts.Count -ge 2 -and $parts[0] -eq '-s') { $parts = @($parts | Select-Object -Skip 2) }
+    if ($parts.Count -eq 0) { return $false }
+    if ($parts[0] -in 'install', 'install-multiple', 'uninstall', 'push', 'reboot', 'root', 'unroot', 'remount', 'emu') { return $true }
+    if ($parts[0] -ne 'shell' -or $parts.Count -lt 2) { return $false }
+    $word = $parts[1]
+    $next = if ($parts.Count -ge 3) { $parts[2] } else { '' }
+    if ($word -in 'input', 'monkey', 'wm', 'svc', 'rm', 'mkdir', 'mv', 'cp', 'touch', 'kill', 'pkill', 'reboot') { return $true }
+    if ($word -eq 'settings') { return ($next -in 'put', 'delete') }
+    if ($word -eq 'pm') { return ($next -in 'clear', 'uninstall', 'install', 'disable', 'disable-user', 'enable', 'grant', 'revoke', 'reset-permissions') }
+    if ($word -eq 'am') { return ($next -in 'force-stop', 'start', 'startservice', 'broadcast', 'kill', 'kill-all', 'instrument') }
+    if ($word -eq 'run-as') { return (($parts | Select-Object -Skip 3 -First 1) -notin 'cat', 'ls', 'tar', 'find', 'stat', 'wc') }
+    return $false
+}
+
+# Pure: 'allow' or 'refuse'. A write is refused only when another owner holds a live lease on the device and the caller names its own owner (RTST_DEVICE_OWNER, else RTST_PHONE_OWNER);
+# a caller with no owner name cannot be told from the holder, so it is allowed (set the variable to be covered). $Held is the result of Read-Lease, or $null.
+function Get-AdbWriteVerdict([string[]]$AdbArgs, $Held, [string]$Owner) {
+    if (-not (Test-AdbWriteArguments $AdbArgs)) { return 'allow' }
+    if (-not $Held -or -not $Owner) { return 'allow' }
+    if ("$($Held.Owner)" -ceq $Owner) { return 'allow' }
+    return 'refuse'
+}
+
+# Throws before a raw adb write on a device whose lease another owner holds. $Kind is 'emulator' (key = adb serial) or 'phone'.
+function Assert-AdbWriteAllowed([string]$Key, [string[]]$AdbArgs, [string]$Kind = 'emulator') {
+    if (-not (Test-AdbWriteArguments $AdbArgs)) { return }
+    $owner = Get-DeviceLeaseOwner ''
+    if ($owner -eq "-$PID") { $owner = '' }   # no owner variable set: the fallback name is no real owner
+    $held = Read-Lease $Key 0 $Kind
+    if ((Get-AdbWriteVerdict $AdbArgs $held $owner) -eq 'refuse') {
+        throw "adb write refused: $Key is leased by $(Format-LeaseHolder $held 0 $Kind), not by '$owner'. Take the lease (or wait for it) before changing the device: adb $($AdbArgs -join ' ')"
+    }
+}

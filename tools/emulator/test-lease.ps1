@@ -83,6 +83,30 @@ try {
     Remove-Item $script:EmulatorLeaseDir -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+# Slice 760 item 11: an idle emulator is stopped only when these tools started it, nothing leases or uses it, and it has been idle long enough.
+Assert-Equal 'idle verdict: stop' 'stop' (Get-IdleEmulatorVerdict $true 'start-warm' $false $false 60 45)
+Assert-Equal 'idle verdict: not running' 'keep-not-running' (Get-IdleEmulatorVerdict $false 'start-warm' $false $false 60 45)
+Assert-Equal 'idle verdict: adopted from a person' 'keep-not-started-by-tools' (Get-IdleEmulatorVerdict $true 'adopted' $false $false 600 45)
+Assert-Equal 'idle verdict: an old state file without the field' 'keep-not-started-by-tools' (Get-IdleEmulatorVerdict $true '' $false $false 600 45)
+Assert-Equal 'idle verdict: a live lease holds it' 'keep-leased' (Get-IdleEmulatorVerdict $true 'start-warm' $true $false 600 45)
+Assert-Equal 'idle verdict: a flows run holds it' 'keep-flows-running' (Get-IdleEmulatorVerdict $true 'start-warm' $false $true 600 45)
+Assert-Equal 'idle verdict: not idle long enough' 'keep-not-idle-long-enough' (Get-IdleEmulatorVerdict $true 'start-warm' $false $false 44.9 45)
+
+# Slice 760 item 12: writes through raw adb are refused on a device another owner has leased; reads are free.
+$heldByOther = [pscustomobject]@{ Owner = 'run-a'; Taken = 0; Expires = 1; OwnerPid = 0 }
+Assert-Equal 'adb write: pm clear is a write' $true (Test-AdbWriteArguments @('shell', 'pm', 'clear', 'pkg'))
+Assert-Equal 'adb write: input tap with a serial is a write' $true (Test-AdbWriteArguments @('-s', 'emulator-5554', 'shell', 'input', 'tap', '1', '2'))
+Assert-Equal 'adb write: pm list is a read' $false (Test-AdbWriteArguments @('shell', 'pm', 'list', 'packages'))
+Assert-Equal 'adb write: dumpsys is a read' $false (Test-AdbWriteArguments @('shell', 'dumpsys', 'window'))
+Assert-Equal 'adb write: settings get is a read' $false (Test-AdbWriteArguments @('shell', 'settings', 'get', 'global', 'x'))
+Assert-Equal 'adb write: settings put is a write' $true (Test-AdbWriteArguments @('shell', 'settings', 'put', 'global', 'x', '1'))
+Assert-Equal 'adb write: run-as cat is a read' $false (Test-AdbWriteArguments @('shell', 'run-as', 'pkg', 'cat', 'f'))
+Assert-Equal 'adb write: refused for another owner' 'refuse' (Get-AdbWriteVerdict @('shell', 'pm', 'clear', 'pkg') $heldByOther 'run-b')
+Assert-Equal 'adb write: allowed for the holder' 'allow' (Get-AdbWriteVerdict @('shell', 'pm', 'clear', 'pkg') $heldByOther 'run-a')
+Assert-Equal 'adb write: allowed when nothing is leased' 'allow' (Get-AdbWriteVerdict @('shell', 'pm', 'clear', 'pkg') $null 'run-b')
+Assert-Equal 'adb read: allowed on a leased device' 'allow' (Get-AdbWriteVerdict @('shell', 'dumpsys', 'window') $heldByOther 'run-b')
+Assert-Equal 'adb write: allowed for a caller with no owner name' 'allow' (Get-AdbWriteVerdict @('shell', 'pm', 'clear', 'pkg') $heldByOther '')
+
 if ($failed) { Write-Host "$failed check(s) failed."; exit 1 }
 Write-Host "All emulator-lease checks pass (PowerShell $($PSVersionTable.PSVersion))."
 exit 0
