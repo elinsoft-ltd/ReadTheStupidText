@@ -91,7 +91,10 @@ public static class UiScreenActions
     public const string ResultFailed = "result_failed";
     public const string CallbackOpened = "callback_opened";
 
-    public static readonly IReadOnlyList<string> All = [Shown, Next, Back, Skip, Close, QuickUpgraded, ResultReturned, ResultFailed, CallbackOpened];
+    /// <summary>Slice 766 item 7: the grown-up gate was passed and the app starts the return to Sonos (the result or the opened address); the three endings above still say how it ended.</summary>
+    public const string Handback = "handback";
+
+    public static readonly IReadOnlyList<string> All = [Shown, Next, Back, Skip, Close, QuickUpgraded, ResultReturned, ResultFailed, CallbackOpened, Handback];
 }
 
 /// <summary>Slice 352: the controls a <c>tap</c> count names (closed list, equal to the Worker's <c>CONTROLS</c>). One flat list: the screen in the count says where it was.</summary>

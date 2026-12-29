@@ -71,11 +71,50 @@ public sealed class SonosLinkWiringTests
         Assert.Equal(["a"], opened);
     }
 
+    // Slice 766 item 6: the grown-up gate comes first, then the confirm, then the hand-back; the loading wait covers only the network call.
+    [Fact]
+    public void The_gate_comes_before_the_confirm_and_the_confirm_before_the_hand_back()
+    {
+        string source = App("SonosLinkPage.xaml.cs");
+        string press = Body(source, "async void OnConnectClicked");
+
+        AssertInOrder(press, "SonosResult.WaitingHostOf(this)", "await PassGateAsync()");
+        AssertInOrder(press, "await PassGateAsync()", "await ConnectAsync(language)");
+        AssertInOrder(press, "await PassGateAsync()", "await OpenSonosAsync(pending)");
+        Assert.DoesNotContain("_gate.RequestAsync", Body(source, "async Task OpenSonosAsync"));
+        Assert.DoesNotContain("_gate.RequestAsync", Body(source, "async Task ConnectAsync"));
+        Assert.Contains("_wait.RunAsync(WaitStage.GettingFile, AppResources.SonosLink_Connecting, canCancel: true, token => PostAsync(language, token))", Body(source, "async Task ConnectAsync"));
+    }
+
+    [Fact]
+    public void A_gate_that_is_left_sends_no_confirm_and_a_failed_hand_back_keeps_its_callback_for_a_retry()
+    {
+        string source = App("SonosLinkPage.xaml.cs");
+        string gate = Body(source, "async Task<bool> PassGateAsync");
+        string press = Body(source, "async void OnConnectClicked");
+
+        AssertInOrder(gate, "await _gate.RequestAsync(Navigation)", "return false;");
+        AssertInOrder(press, "if (!await PassGateAsync())", "return;");
+        string open = Body(source, "async Task OpenSonosAsync");
+        AssertInOrder(open, "_pendingCallback = callback;", "_pendingCallback = null;"); // cleared only after the return worked
+        Assert.DoesNotContain("SendConfirmAsync", open);
+    }
+
+    [Fact]
+    public void The_handback_is_counted_once_when_the_return_starts_before_either_route()
+    {
+        string open = Body(App("SonosLinkPage.xaml.cs"), "async Task OpenSonosAsync");
+
+        AssertInOrder(open, "UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.Handback);", "ReturnResultAsync(sonosHost, handBack)");
+        AssertInOrder(open, "UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.Handback);", "Launcher.Default.OpenAsync(callback)");
+        Assert.Contains("if (!_handbackCounted)", open);
+    }
+
     // Review finding 2: how the hand-over to Sonos ended is counted, one count per ending.
     [Fact]
     public void A_returned_result_is_counted_after_the_activity_is_told_to_finish()
     {
-        string body = Body(App("SonosLinkPage.xaml.cs"), "async Task ReturnResultAsync");
+        string body = Body(App("SonosLinkPage.xaml.cs"), "async Task<bool> ReturnResultAsync");
 
         AssertInOrder(body, "host.Finish();", "UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.ResultReturned);");
     }
@@ -83,7 +122,7 @@ public sealed class SonosLinkWiringTests
     [Fact]
     public void A_result_that_could_not_be_returned_is_counted()
     {
-        string body = Body(App("SonosLinkPage.xaml.cs"), "async Task ReturnResultAsync");
+        string body = Body(App("SonosLinkPage.xaml.cs"), "async Task<bool> ReturnResultAsync");
 
         AssertInOrder(body, "catch (Exception ex)", "UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.ResultFailed);");
     }

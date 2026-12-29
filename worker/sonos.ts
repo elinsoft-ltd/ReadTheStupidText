@@ -6,7 +6,7 @@
 // A new Sonos route or action goes in its part's file.
 
 import type { CatalogueRuntime, ObjectServer } from "./stories.ts";
-import { recordLinkStep, recordSonosFault, LinkStep } from "./sonos-fault-usage.ts";
+import { recordLinkRefusal, recordLinkStep, recordSonosFault, LinkStep } from "./sonos-fault-usage.ts";
 import type { LinkStepName } from "./sonos-fault-usage.ts";
 import { FaultCode, FaultMessage, SonosAction, SoapFault, acceptedLanguages, faultResponse, hasLoginToken, parseSonosRequest, readBoundedText } from "./sonos-soap.ts";
 import { answerLinkAction, handleLinkApi, isJsonRequest, isLinkAction, refusedLoginStep, requireHome } from "./sonos-link.ts";
@@ -64,7 +64,7 @@ async function respond(request: Request, env: { DOWNLOADS?: R2Bucket }, pathPref
   const origin = new URL(request.url).origin;
   if (isLinkAction(parsed.action)) {
     if (links === undefined) throw new SoapFault(FaultCode.Unknown, FaultMessage.Unsupported);
-    const answered = await answerLinkAction(parsed, links, origin);
+    const answered = await answerLinkAction(parsed, links, origin, (call, reason) => void recordLinkRefusal(usage, call, reason, request));
     void recordLinkStep(usage, LINK_STEP_OF_ACTION[parsed.action] as LinkStepName, request);
     return answered;
   }

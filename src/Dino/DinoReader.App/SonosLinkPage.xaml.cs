@@ -37,6 +37,11 @@ public partial class SonosLinkPage : ContentPage
 	private bool _claimResolved;
 	private bool _proofSent;
 	private bool _proofRefused;
+	private bool _gatePassed;
+	private bool _handbackCounted;
+#if ANDROID
+	private Android.App.Activity? _sonosHost; // the activity a Sonos app waits on, taken at every press before the gate (the page has no window any more if it is closed meanwhile)
+#endif
 
 	public SonosLinkPage(BookPurchases purchases, GrownUpGate gate, GrownUpMode mode)
 	{
@@ -64,6 +69,8 @@ public partial class SonosLinkPage : ContentPage
 			_claim = null;
 			_claimResolved = false;
 			_pendingCallback = null;
+			_gatePassed = false;
+			_handbackCounted = false;
 		}
 
 		_code = code;
@@ -87,14 +94,23 @@ public partial class SonosLinkPage : ContentPage
 		_connecting = true;
 		try
 		{
+#if ANDROID
+			_sonosHost = SonosResult.WaitingHostOf(this); // before the gate
+#endif
+			// Slice 766 item 6: the grown-up gate comes first, then the confirm (Sonos gets its token only now), then the hand-back. A gate that is left or failed sends nothing and leaves the page usable.
+			if (!await PassGateAsync())
+			{
+				return;
+			}
+
 			if (_pendingCallback is { } pending)
 			{
-				await OpenSonosAsync(pending);
+				await OpenSonosAsync(pending); // a hand-back that failed is tried again without a second confirm
 			}
 #if DEBUG
 			else if (DinoReader.Testing.SonosTestHandBack.TryTake())
 			{
-				Log("test hand-back"); // Slice 504 B4: no Worker, no store, no remembered proof; straight to the gate and the opening
+				Log("test hand-back"); // Slice 504 B4: no Worker, no store, no remembered proof; straight to the opening (the gate was passed above)
 				await OpenSonosAsync(new Uri(DinoReader.Testing.SonosTestHandBack.Callback.OriginalString + TestCallbackTail));
 			}
 #endif
@@ -113,6 +129,21 @@ public partial class SonosLinkPage : ContentPage
 			_connecting = false;
 			ConnectButton.IsEnabled = true;
 		}
+	}
+
+	// Slice 504 (Kids category): leaving the app for Sonos is a link out, so a child who opened this screen must pass the grown-up gate first. Slice 766 item 6: it is asked before the confirm, so a child who stops at the gate
+	// has told Sonos nothing and Sonos keeps getting its "not yet" answer; a passed gate is kept for this code, so a retry after a network failure does not ask again. The home is only linked after the gate.
+	private async Task<bool> PassGateAsync()
+	{
+		if (_gatePassed || _mode.IsGrownUp || await _gate.RequestAsync(Navigation))
+		{
+			_gatePassed = true;
+			return true;
+		}
+
+		ConnectButton.Text = AppResources.SonosLink_TryAgain;
+		Log("not connected: grown-up gate not passed");
+		return false;
 	}
 
 	private async Task ConnectAsync(string language)
@@ -229,27 +260,26 @@ public partial class SonosLinkPage : ContentPage
 		await OpenSonosAsync(callback);
 	}
 
-	// Slice 504 (Kids category): leaving the app for Sonos is a link out, so a child who opened this screen must pass the grown-up gate first; the home stays linked either way.
-	// A refused or cancelled gate keeps the callback (the code is used up) and leaves _done clear, so a later Connect press re-runs only the gate and the opening (review finding 1).
+	// The hand-back, after the gate and the confirm (Slice 766 item 6). The callback is kept until the return worked, so a failed one is tried again by the next Connect press without a second confirm;
+	// _done is set only when it worked. `handback` is counted once per link, when the return starts (both routes), the endings below say how it ended.
 	private async Task OpenSonosAsync(Uri callback)
 	{
-#if ANDROID
-		Android.App.Activity? sonosHost = SonosResult.WaitingHostOf(this); // before the gate: the page has no window any more if it is closed meanwhile
-#endif
-		if (!_mode.IsGrownUp && !await _gate.RequestAsync(Navigation))
+		_pendingCallback = callback;
+		if (!_handbackCounted)
 		{
-			_pendingCallback = callback;
-			ConnectButton.Text = AppResources.SonosLink_TryAgain;
-			Log("sonos not opened: grown-up gate not passed");
-			return;
+			_handbackCounted = true;
+			UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.Handback);
 		}
 
-		_pendingCallback = null;
-		_done = true;
 #if ANDROID
-		if (sonosHost is { IsFinishing: false, IsDestroyed: false } && SonosLink.HandBackOf(callback) is { } handBack)
+		if (_sonosHost is { IsFinishing: false, IsDestroyed: false } sonosHost && SonosLink.HandBackOf(callback) is { } handBack)
 		{
-			await ReturnResultAsync(sonosHost, handBack);
+			if (await ReturnResultAsync(sonosHost, handBack))
+			{
+				_pendingCallback = null;
+				_done = true;
+			}
+
 			return;
 		}
 #endif
@@ -264,11 +294,14 @@ public partial class SonosLinkPage : ContentPage
 		}
 		catch (Exception ex)
 		{
-			// no-fallback: Sonos could not be opened (the platform throws different types when no app handles the link); the grown-up sees the could-not-reach line and stays on the screen
+			// no-fallback: Sonos could not be opened (the platform throws different types when no app handles the link); the grown-up sees the could-not-reach line and stays on the screen, and Connect tries the hand-back again
 			ShowError(AppResources.SonosLink_Failed, $"sonos not opened {ex.GetType().Name}");
+			ConnectButton.Text = AppResources.SonosLink_TryAgain;
 			return;
 		}
 
+		_pendingCallback = null;
+		_done = true;
 		if (Navigation.NavigationStack.Contains(this))
 		{
 			await Navigation.PopAsync();
@@ -278,7 +311,7 @@ public partial class SonosLinkPage : ContentPage
 #if ANDROID
 	// Slice 766 item 4: a Sonos app that started Dino for a result gets the values as that result, not as a callback address. The result is set first, so any way the activity ends from here still returns it;
 	// the page leaves the stack before the finish, because finishing takes the window (and its stack) down.
-	private async Task ReturnResultAsync(Android.App.Activity host, SonosHandBack handBack)
+	private async Task<bool> ReturnResultAsync(Android.App.Activity host, SonosHandBack handBack)
 	{
 		try
 		{
@@ -291,12 +324,15 @@ public partial class SonosLinkPage : ContentPage
 			host.Finish();
 			UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.ResultReturned); // queued on the device at once; the process stays and sends it
 			Log("result returned");
+			return true;
 		}
 		catch (Exception ex)
 		{
-			// no-fallback: the result could not be handed over; the grown-up sees the could-not-reach line, as when Sonos cannot be opened
+			// no-fallback: the result could not be handed over; the grown-up sees the could-not-reach line, as when Sonos cannot be opened, and Connect tries again
 			UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.ResultFailed);
 			ShowError(AppResources.SonosLink_Failed, $"result not returned {ex.GetType().Name}");
+			ConnectButton.Text = AppResources.SonosLink_TryAgain;
+			return false;
 		}
 	}
 #endif
