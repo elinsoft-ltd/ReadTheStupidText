@@ -2,7 +2,7 @@
 
 **Product:** Shared
 
-*Planned 2026-12-28 (owner's ask; no outside waits).*
+*In progress (claimed).*
 
 **Untried:** the merge check (`test-map.mjs verify`) counting a green self-test job in which some steps were skipped
 
