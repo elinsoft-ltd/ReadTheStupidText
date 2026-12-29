@@ -59,6 +59,8 @@ Own base classes in `src/Dino`: `SettingsSubPage` (7 pages, in `SettingsPage.cs`
 
 **A. Dino's own files**
 
+*In progress (claimed).*
+
 **Touches, part A:** `.github/scripts/dino-own-tests.mjs` (new) (over 20 lines), `.github/scripts/dino-own-tests.test.mjs` (new) (over 20 lines), `.github/scripts/test-map-areas.mjs` (over 20 lines), `.github/scripts/test-map-areas.test.mjs` (over 20 lines), `.github/scripts/ship-targets.mjs` (over 20 lines), `.github/scripts/ship-targets.test.mjs` (over 20 lines), `.github/workflows/dinoreader.yml` (under 20 lines), `.claude/test-map.json` (over 20 lines), `tests/CLAUDE.md` (under 20 lines)
 **Waits for:** none
 
