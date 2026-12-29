@@ -14,22 +14,22 @@ public enum BoldFace
     /// <summary>The family keeps its own Bold attribute: a bundled Noto (one Regular file), or a Fredoka label whose text is right to left (today's look: Fredoka plus Bold, the system font fills in).</summary>
     KeepBold,
 
-    /// <summary>Vazirmatn SemiBold (Slice 750 S, batch 3), a static wght=600 instance of the variable Vazirmatn with no font attribute: Android draws the variable Vazirmatn's "Bold" as the regular weight, so the weight is in the file.</summary>
-    PersianSemiBold,
+    /// <summary>Vazirmatn ExtraBold (Slice 750 S, batch 4), a static wght=800 instance of the variable Vazirmatn with no font attribute: Android's "Bold" only thickens the regular face, to about weight 600, plainly lighter than Fredoka SemiBold, so the weight is in the file.</summary>
+    PersianExtraBold,
 }
 
-/// <summary>The one rule that picks a bold label's face (Slice 648 D): SemiBold for text Fredoka can draw, the system fallback bold for the rest, Vazirmatn left alone. Pure, so it is unit-tested.</summary>
+/// <summary>The one rule that picks a bold label's face (Slice 648 D): SemiBold for text Fredoka can draw, the system fallback bold for the rest, Vazirmatn ExtraBold for a Vazirmatn label. Pure, so it is unit-tested.</summary>
 public static class UiBoldRules
 {
     /// <summary>The bundled Fredoka covers Basic Latin, Latin-1, general punctuation and currency (no Latin Extended-A, so Turkish and Polish letters come from the system font).</summary>
     private const int LastCoveredLetter = 0xFF;
 
-    /// <summary><paramref name="familyIsPersian"/>: the label's family is Vazirmatn or its SemiBold (whatever the words); <paramref name="familyKeepsBold"/>: a bundled Noto.</summary>
+    /// <summary><paramref name="familyIsPersian"/>: the label's family is Vazirmatn or its ExtraBold (whatever the words); <paramref name="familyKeepsBold"/>: a bundled Noto.</summary>
     public static BoldFace FaceOf(bool familyIsPersian, bool familyKeepsBold, string? text)
     {
         if (familyIsPersian)
         {
-            return BoldFace.PersianSemiBold;
+            return BoldFace.PersianExtraBold;
         }
 
         if (familyKeepsBold || TextDirection.StartsRightToLeft(text))

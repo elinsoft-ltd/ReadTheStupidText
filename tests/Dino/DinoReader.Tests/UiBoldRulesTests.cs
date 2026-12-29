@@ -3,7 +3,7 @@ using DinoReader.Core;
 namespace DinoReader.Tests;
 
 // Slice 648 D item 3: the face a bold Store label takes. Android drew the variable Fredoka's Bold attribute as the regular weight, so Latin words take the static SemiBold face with no Bold attribute;
-// words with letters Fredoka lacks keep Fredoka plus Bold (the system font that fills in is drawn bold); Vazirmatn keeps its own Bold.
+// words with letters Fredoka lacks keep Fredoka plus Bold (the system font that fills in is drawn bold); a Vazirmatn label takes the static Vazirmatn ExtraBold face with no Bold attribute.
 public class UiBoldRulesTests
 {
     [Theory]
@@ -38,8 +38,8 @@ public class UiBoldRulesTests
     [InlineData("Книги")]
     [InlineData("")]
     [InlineData(null)]
-    public void A_label_in_vazirmatn_takes_the_semibold_face_whatever_the_words(string? text) =>
-        Assert.Equal(BoldFace.PersianSemiBold, UiBoldRules.FaceOf(true, false, text));
+    public void A_label_in_vazirmatn_takes_the_extrabold_face_whatever_the_words(string? text) =>
+        Assert.Equal(BoldFace.PersianExtraBold, UiBoldRules.FaceOf(true, false, text));
 
     [Theory]
     [InlineData("한국어")]

@@ -250,7 +250,7 @@ internal static class RecordViews
 		};
 		if (!ending)
 		{
-			DinoFonts.ApplyBold(words); // a bold Farsi title takes the Vazirmatn SemiBold face (Android draws the variable font's Bold light)
+			DinoFonts.ApplyBold(words); // a bold Farsi title takes the Vazirmatn ExtraBold face (Android's thickened regular face is only about weight 600)
 		}
 
 		return words;
@@ -258,7 +258,7 @@ internal static class RecordViews
 
 	private static double OwnLineHeightOf(string readingFont) => readingFont switch
 	{
-		DinoFonts.Persian or DinoFonts.PersianSemiBold => BoardLineHeight.VazirmatnOwn,
+		DinoFonts.Persian or DinoFonts.PersianExtraBold => BoardLineHeight.VazirmatnOwn,
 		DinoFonts.Korean => BoardLineHeight.NotoSansKoreanOwn,
 		DinoFonts.Hindi => BoardLineHeight.NotoSansDevanagariOwn,
 		_ => BoardLineHeight.AndikaOwn,

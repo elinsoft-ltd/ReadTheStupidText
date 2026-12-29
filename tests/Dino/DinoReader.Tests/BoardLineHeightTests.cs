@@ -31,24 +31,24 @@ public sealed class BoardLineHeightTests
     public void TheTitleAndEndingCardUsesTheRule() =>
         Assert.Contains("BoardLineHeight.Multiplier(ending ? EndingLineHeight : TitleLineHeight", File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "RecordViews.cs")));
 
-    // Slice 750 S batch 3: Vazirmatn-SemiBold.ttf is a static wght=600 instance of the variable Vazirmatn.ttf: no fvar, weight class 600, the layout tables kept, the same line metrics, other widths.
+    // Slice 750 S batch 4: Vazirmatn-ExtraBold.ttf is a static wght=800 instance of the variable Vazirmatn.ttf: no fvar, weight class 800, the layout tables kept, the same line metrics, other widths.
     [Fact]
-    public void TheVazirmatnSemiBoldFileIsAStaticInstanceOfTheVariableFont()
+    public void TheVazirmatnExtraBoldFileIsAStaticInstanceOfTheVariableFont()
     {
         byte[] variable = FontBytes("Vazirmatn.ttf");
-        byte[] semi = FontBytes("Vazirmatn-SemiBold.ttf");
+        byte[] extra = FontBytes("Vazirmatn-ExtraBold.ttf");
 
         Assert.True(HasTable(variable, "fvar"));
-        Assert.False(HasTable(semi, "fvar"));
+        Assert.False(HasTable(extra, "fvar"));
         foreach (string table in new[] { "GSUB", "GPOS", "GDEF", "cmap" })
         {
-            Assert.True(HasTable(semi, table), table);
+            Assert.True(HasTable(extra, table), table);
         }
 
-        Assert.Equal(600, BinaryPrimitives.ReadUInt16BigEndian(semi.AsSpan(TableAt(semi, "OS/2") + 4)));
-        Assert.Equal(variable.AsSpan(TableAt(variable, "hhea"), 10).ToArray(), semi.AsSpan(TableAt(semi, "hhea"), 10).ToArray()); // version, ascender, descender, line gap
-        Assert.NotEqual(variable.AsSpan(TableAt(variable, "hmtx"), 400).ToArray(), semi.AsSpan(TableAt(semi, "hmtx"), 400).ToArray());
-        Assert.Equal(BoardLineHeight.VazirmatnOwn, OwnLineHeightOf("Vazirmatn-SemiBold.ttf"), precision: 6);
+        Assert.Equal(800, BinaryPrimitives.ReadUInt16BigEndian(extra.AsSpan(TableAt(extra, "OS/2") + 4)));
+        Assert.Equal(variable.AsSpan(TableAt(variable, "hhea"), 10).ToArray(), extra.AsSpan(TableAt(extra, "hhea"), 10).ToArray()); // version, ascender, descender, line gap
+        Assert.NotEqual(variable.AsSpan(TableAt(variable, "hmtx"), 400).ToArray(), extra.AsSpan(TableAt(extra, "hmtx"), 400).ToArray());
+        Assert.Equal(BoardLineHeight.VazirmatnOwn, OwnLineHeightOf("Vazirmatn-ExtraBold.ttf"), precision: 6);
     }
 
     private static byte[] FontBytes(string file) => File.ReadAllBytes(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Resources", "Fonts", file));

@@ -97,7 +97,8 @@ onFlowComplete:
 - runFlow:
     file: helpers/open-store-book.yaml
     env:
-      TITLE: ".*Three Little Pigs.*"
+      # The Three Little Pigs in Swedish: the shop shows titles in the story language, which this flow set to Swedish above (the app stays English).
+      TITLE: ".*De tre små grisarna.*"
 # (a) The app is English; the preview opens in Swedish.
 - assertVisible:
     id: StoreBookPreview
@@ -198,7 +199,7 @@ onFlowComplete:
 - runFlow:
     file: helpers/open-store-book.yaml
     env:
-      TITLE: ".*Three Little Pigs.*"
+      TITLE: ".*De tre små grisarna.*"
 - extendedWaitUntil:
     visible:
       text: "Get for free"
