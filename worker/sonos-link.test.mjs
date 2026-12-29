@@ -145,7 +145,8 @@ test("getAppLink returns the app link with a link code and keeps one pending row
   assert.equal(status, 200);
   const code = between(text, "linkCode");
   assert.match(code, /^[0-9a-f]{32}$/);
-  assert.equal(between(text, "appUrl"), `https://dino.test/dino/sonos-link.html?code=${code}`);
+  assert.equal(between(text, "appUrl"), `https://dino.test/dino/sonos-link.html?code=${code}&amp;scope=mcs&amp;client_id=uk.sirous.dinoreader&amp;response_type=code&amp;state=STATE42&amp;redirect_uri=sonos%3A%2F%2Fsonos.com%2Fapplink`);
+  assert.equal(between(text, "regUrl"), `https://dino.test/dino/sonos-link.html?code=${code}`);
   assert.equal(between(text, "appUrlStringId"), "SIGN_IN");
   const pending = rows(w.db, "sonos_pending_links");
   assert.equal(pending.length, 1);
@@ -164,7 +165,7 @@ test("getAppLink refuses a missing household or a callback that is not Sonos's",
   assert.equal(isSonosCallback("https://play.sonos.com/x?state=1"), true);
   assert.equal(isSonosCallback("https://sonos.com.evil.example/"), false);
   assert.equal(isSonosCallback("sonos-app://x?state=1"), true);
-  assert.equal(callbackWithCode(CALLBACK, "abc"), "sonos://sonos.com/applink?state=STATE42&code=abc");
+  assert.equal(callbackWithCode(CALLBACK, "abc"), "sonos://sonos.com/applink?code=abc&state=STATE42");
 });
 
 test("getDeviceAuthToken asks Sonos to retry until the app confirms, then gives tokens; the callback carries the code and state", async () => {
@@ -176,8 +177,8 @@ test("getDeviceAuthToken asks Sonos to retry until the app confirms, then gives 
   assert.match(early.text, /<ExceptionInfo>NOT_LINKED_RETRY<\/ExceptionInfo><SonosError>5<\/SonosError>/);
   const confirmed = await w.api({ op: "confirm", code, language: "fa" });
   assert.equal(confirmed.status, 200);
-  assert.equal(confirmed.json.callback, `${CALLBACK}&code=${code}`);
-  const done = await w.soap("getDeviceAuthToken", `<ns:householdId>${HOME_1}</ns:householdId><ns:linkCode>${code}</ns:linkCode>`);
+  assert.equal(confirmed.json.callback, `sonos://sonos.com/applink?code=${code}&state=STATE42`);
+  const done =await w.soap("getDeviceAuthToken", `<ns:householdId>${HOME_1}</ns:householdId><ns:linkCode>${code}</ns:linkCode>`);
   assert.equal(done.status, 200);
   assert.match(between(done.text, "authToken"), /^[0-9a-f]{64}$/);
   assert.match(between(done.text, "privateKey"), /^[0-9a-f]{64}$/);
@@ -187,6 +188,109 @@ test("getDeviceAuthToken asks Sonos to retry until the app confirms, then gives 
   assert.equal(rows(w.db, "sonos_pending_links").length, 0);
   const stored = JSON.stringify(homes);
   for (const secret of [HOME_1, between(done.text, "authToken"), between(done.text, "privateKey")]) assert.ok(!stored.includes(secret), "only hashes are stored");
+});
+
+// Slice 759: Sonos asks for the account's details and reports that it added the account; both failed on every link before.
+const userIdOf = (text) => between(text, "userIdHashCode");
+
+test("getUserInfo names the linked home by one opaque id, the same as in the token answer, and the same after a relink", async () => {
+  const w = world();
+  const code = await startLink(w);
+  await w.api({ op: "confirm", code, language: "fa" });
+  const linked = await w.soap("getDeviceAuthToken", `<ns:householdId>${HOME_1}</ns:householdId><ns:linkCode>${code}</ns:linkCode>`);
+  const login = { token: between(linked.text, "authToken"), key: between(linked.text, "privateKey"), householdId: HOME_1 };
+  assert.match(linked.text, /<\/privateKey><userInfo><userIdHashCode>[0-9a-f]{64}<\/userIdHashCode><\/userInfo><\/getDeviceAuthTokenResult>/);
+  const info = await w.soap("getUserInfo", "", { login });
+  assert.equal(info.status, 200);
+  assert.match(info.text, /<getUserInfoResponse xmlns="http:\/\/www\.sonos\.com\/Services\/1\.1"><getUserInfoResult><userIdHashCode>[0-9a-f]{64}<\/userIdHashCode><\/getUserInfoResult><\/getUserInfoResponse>/);
+  assert.equal(userIdOf(info.text), userIdOf(linked.text));
+  const again = await fullLink(w, { language: "en" });
+  assert.equal(userIdOf((await w.soap("getUserInfo", "", { login: again.login })).text), userIdOf(info.text));
+  const other = await fullLink(w, { household: HOME_2 });
+  assert.notEqual(userIdOf((await w.soap("getUserInfo", "", { login: other.login })).text), userIdOf(info.text));
+  assert.ok(!JSON.stringify(rows(w.db, "sonos_homes")).includes(userIdOf(info.text)), "the id is not our stored home hash");
+  assert.ok(!info.text.includes(HOME_1));
+});
+
+test("reportAccountAction answers a linked home with an empty result, without the catalogue", async () => {
+  const w = world();
+  const { login } = await fullLink(w);
+  const { status, text } = await w.soap("reportAccountAction", "<ns:type>addAccount</ns:type>", { login, files: {} });
+  assert.equal(status, 200);
+  assert.match(text, /<reportAccountActionResponse xmlns="http:\/\/www\.sonos\.com\/Services\/1\.1"><reportAccountActionResult><\/reportAccountActionResult><\/reportAccountActionResponse>/);
+});
+
+test("getUserInfo and reportAccountAction with no login or an old token get the relink fault", async () => {
+  const w = world();
+  const { login } = await fullLink(w);
+  await fullLink(w); // a relink ends the first token
+  for (const action of ["getUserInfo", "reportAccountAction"]) {
+    for (const stale of [null, login]) {
+      const { status, text } = await w.soap(action, "", { login: stale });
+      assert.equal(status, 500);
+      assert.match(text, /<faultcode>Client\.AuthTokenExpired<\/faultcode>/);
+    }
+  }
+});
+
+test("a reported account action is counted as a link step, and neither account call leaves a fault row", async () => {
+  const w = world();
+  const { login } = await fullLink(w);
+  const points = [];
+  const deferred = [];
+  const usage = { dataset: { writeDataPoint: (point) => points.push(point) }, telemetryEnabled: async () => true, defer: (work) => deferred.push(work) };
+  for (const action of ["getUserInfo", "reportAccountAction"]) {
+    const request = new Request("https://dino.test/sonos", { method: "POST", body: envelope(action, "", login) });
+    assert.equal((await handleSonos(request, bucket, "", serveObject, usage, undefined, w.links)).status, 200);
+  }
+  await Promise.all(deferred);
+  assert.deepEqual(points.map((point) => [point.blobs[0], point.blobs[8]]), [["sonos_link", "account_reported"]]);
+});
+
+// Slice 759: Sonos's cloud browses with the token and the household only (the key is for refreshing), so a login without a key is a login.
+function browseEnvelope(loginXml) {
+  return `<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Header><credentials xmlns="${NS}">${loginXml}</credentials></s:Header><s:Body><getMetadata xmlns="${NS}"><id>root</id><index>0</index><count>100</count></getMetadata></s:Body></s:Envelope>`;
+}
+
+async function postRaw(w, body, usage) {
+  const response = await handleSonos(new Request("https://dino.test/sonos", { method: "POST", body }), bucket, "", serveObject, usage, undefined, w.links);
+  return { status: response.status, text: await response.text() };
+}
+
+test("a browse whose login has the token and household but no key opens the shelves; a refresh without the key is refused", async () => {
+  const w = world();
+  const { login } = await fullLink(w);
+  const keyless = `<loginToken><token>${login.token}</token><householdId>${HOME_1}</householdId></loginToken>`;
+  for (const xml of [keyless, keyless.replace("</token>", "</token><key></key>"), keyless.replace("</token>", "</token><key/>")]) {
+    const { status, text } = await postRaw(w, browseEnvelope(xml));
+    assert.equal(status, 200, text);
+    assert.match(text, /<getMetadataResult>/);
+  }
+  const refresh = await postRaw(w, browseEnvelope(keyless).replaceAll("getMetadata", "refreshAuthToken"));
+  assert.match(refresh.text, /Client\.AuthTokenExpired/);
+  assert.equal((await browse(w, login)).status, 200, "the refused refresh changed nothing");
+});
+
+test("a refused login is counted with its reason, and the row names no home or token", async () => {
+  const w = world();
+  const { login } = await fullLink(w);
+  const cases = [
+    ["", "login_missing"],
+    [`<loginToken><token>${login.token}</token></loginToken>`, "login_partial"],
+    [`<loginToken><token>${login.token}</token><householdId>${HOME_2}</householdId></loginToken>`, "login_other_home"],
+    [`<loginToken><token>${"0".repeat(64)}</token><householdId>${HOME_1}</householdId></loginToken>`, "login_old_token"],
+  ];
+  for (const [xml, reason] of cases) {
+    const points = [];
+    const deferred = [];
+    const usage = { dataset: { writeDataPoint: (point) => points.push(point) }, telemetryEnabled: async () => true, defer: (work) => deferred.push(work) };
+    const { status, text } = await postRaw(w, browseEnvelope(xml), usage);
+    assert.equal(status, 500);
+    assert.match(text, /Client\.AuthTokenExpired/);
+    for (let seen = 0; seen < deferred.length; seen = deferred.length) await Promise.all(deferred.slice(seen));
+    assert.deepEqual(points.map((point) => `${point.blobs[0]} ${point.blobs[8]}`).sort(), ["sonos_fault Client.AuthTokenExpired:getMetadata", `sonos_link ${reason}`]);
+    assert.ok(!JSON.stringify(points).includes(login.token) && !JSON.stringify(points).includes("Sonos_HOME"));
+  }
 });
 
 test("one token pair per link: a second getDeviceAuthToken for the same code fails and the first pair keeps working", async () => {
@@ -1272,7 +1376,7 @@ function countedWorld() {
     return response.text();
   };
   const api = async (body) => (await handleSonos(new Request("https://dino.test/sonos", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }), bucket, "", serveObject, usage, undefined, w.links)).status;
-  const details = async () => (await new Promise((resolve) => setTimeout(resolve, 20)), points.map((point) => point.blobs.filter((blob) => /^(sonos_|app_link|confirm_|token_|refresh|Client\.|Server\.)/.test(blob))));
+  const details = async () => (await new Promise((resolve) => setTimeout(resolve, 20)), points.map((point) => point.blobs.filter((blob) => /^(sonos_|app_link|confirm_|token_|refresh|login_|refused:|Client\.|Server\.)/.test(blob))));
   return { w, soap, api, details, points };
 }
 
@@ -1302,9 +1406,11 @@ test("every link step and fault is counted once, with the step or fault code and
     ["sonos_link", "token_retry"],
     ["sonos_link", "confirm_ok"],
     ["sonos_link", "confirm_refused"],
+    ["sonos_link", "refused:confirm:unknown_link"],
     ["sonos_link", "token_ok"],
     ["sonos_link", "refresh"],
     ["sonos_fault", "Client.AuthTokenExpired:getMetadata"],
+    ["sonos_link", "login_old_token"],
   ]);
   assert.equal(points.find((point) => point.blobs.includes("confirm_ok")).blobs.includes("1.4.0"), true, "the confirm's app version is kept");
   const everything = JSON.stringify(points);
@@ -1328,4 +1434,107 @@ test("an iPhone proof of Apple's real length is accepted by confirm and renew, a
   const tooLong = `ios:uk.sirous.dinoreader.sub.monthly:${"a".repeat(9000)}`;
   assert.equal((await w.api({ op: "confirm", code: await startLink(w, HOME_2), language: "en", proof: tooLong })).status, 400);
   assert.equal((await w.api({ op: "renew", oldProof: APPLE_PROOF_RENEWED, newProof: tooLong })).status, 400);
+});
+
+// Slice 766 items 6 and 7: the appUrl carries every field Sonos documents (code, scope, client_id, response_type, state, redirect_uri), the hand-back is redirect_uri plus code and state, and every refused link is counted with a closed reason.
+const IOS_CALLBACK = "sonos-2://x-callback-url/addAccount?state=sid%3D1%26hhid%3Dh1%26callbackPath%3D%2FaddAccount";
+const ANDROID_CALLBACK = "sonos://sonos.com/applink?state=sid%3D2%26callbackPath%3D%2FaddAccount%26x%3Da";
+const ENCODED_STATE_CALLBACK = "sonos-2://x-callback-url/addAccount?state=sid%3D1%26hhid%3Dh%2B1%2525x%2520y%3D%3D&other=1";
+
+async function linkWith(w, callback) {
+  const { text } = await w.soap("getAppLink", `<ns:householdId>${HOME_1}</ns:householdId><ns:callbackPath>${callback.replaceAll("&", "&amp;")}</ns:callbackPath>`);
+  const raw = between(text, "appUrl");
+  return { params: new URL(raw.replaceAll("&amp;", "&")).searchParams, code: between(text, "linkCode"), raw };
+}
+
+for (const [name, callback, state, redirect] of [
+  ["an iOS callback", IOS_CALLBACK, "sid=1&hhid=h1&callbackPath=/addAccount", "sonos-2://x-callback-url/addAccount"],
+  ["an Android callback", ANDROID_CALLBACK, "sid=2&callbackPath=/addAccount&x=a", "sonos://sonos.com/applink"],
+  ["a state with encoded separators, a percent, a plus and a space", ENCODED_STATE_CALLBACK, "sid=1&hhid=h+1%25x%20y==", "sonos-2://x-callback-url/addAccount"],
+]) {
+  test(`the appUrl of ${name} holds every documented field once, each encoded once, and the confirm hands back redirect_uri with code and state`, async () => {
+    const w = world();
+    const { params, code, raw } = await linkWith(w, callback);
+    assert.deepEqual([...params.keys()], ["code", "scope", "client_id", "response_type", "state", "redirect_uri"]);
+    assert.equal(params.get("code"), code);
+    assert.equal(params.get("response_type"), "code");
+    assert.equal(params.get("scope"), "mcs");
+    assert.equal(params.get("client_id"), "uk.sirous.dinoreader");
+    assert.equal(params.get("state"), state, "state is the callback's state after one decoding");
+    assert.equal(params.get("redirect_uri"), redirect);
+    assert.ok(raw.startsWith("https://dino.test/dino/sonos-link.html?code="), "the page is unchanged");
+    assert.ok(!raw.includes("&amp;amp;"), "XML-escaped once");
+    const confirmed = await w.api({ op: "confirm", code, language: "en" });
+    assert.equal(confirmed.status, 200);
+    assert.equal(confirmed.json.callback, `${redirect}?code=${code}&state=${encodeURIComponent(state)}`, "redirect_uri, then exactly code and state");
+    const back = new URL(confirmed.json.callback);
+    assert.equal(back.searchParams.get("state"), state, "state comes back as Sonos gave it");
+    assert.equal(back.searchParams.get("code"), code);
+  });
+}
+
+test("a callback with no state, an empty state or a broken percent sequence is refused and nothing is stored", async () => {
+  const w = world();
+  for (const callback of ["sonos://sonos.com/applink", "sonos://sonos.com/applink?state=", "sonos://sonos.com/applink?state=%E0%A4%A", "sonos://sonos.com/applink?code=1"]) {
+    const { status, text } = await w.soap("getAppLink", `<ns:householdId>${HOME_1}</ns:householdId><ns:callbackPath>${callback}</ns:callbackPath>`);
+    assert.equal(status, 500, callback);
+    assert.match(text, /Server\.ServiceUnknownError/);
+  }
+  assert.equal(rows(w.db, "sonos_pending_links").length, 0);
+});
+
+test("a link started before this change (a callback with no readable state) still hands back with the old shape", () => {
+  assert.equal(callbackWithCode("sonos://sonos.com/applink?x=1", "abc"), "sonos://sonos.com/applink?x=1&code=abc");
+  assert.equal(callbackWithCode(IOS_CALLBACK, "abc"), `sonos-2://x-callback-url/addAccount?code=abc&state=${encodeURIComponent("sid=1&hhid=h1&callbackPath=/addAccount")}`);
+});
+
+test("a released app that confirms before the grown-up gate still gets its tokens: Sonos is told to ask again until the confirm, then it gets them", async () => {
+  const w = world();
+  const { code } = await linkWith(w, IOS_CALLBACK);
+  const early = await w.soap("getDeviceAuthToken", `<ns:householdId>${HOME_1}</ns:householdId><ns:linkCode>${code}</ns:linkCode>`);
+  assert.match(early.text, /NOT_LINKED_RETRY/);
+  assert.equal((await w.api({ op: "confirm", code, language: "en" })).status, 200);
+  const done = await w.soap("getDeviceAuthToken", `<ns:householdId>${HOME_1}</ns:householdId><ns:linkCode>${code}</ns:linkCode>`);
+  assert.ok(between(done.text, "authToken"));
+});
+
+test("every refused link is one row with a closed reason, beside confirm_refused and token_failed, and no row holds an address, a code, a state or a household (Slice 766 item 7)", async () => {
+  const { soap, api, details, points } = countedWorld();
+  const callbackXml = (c) => `<ns:householdId>${HOME_1}</ns:householdId><ns:callbackPath>${c}</ns:callbackPath>`;
+  await soap("getAppLink", `<ns:callbackPath>${IOS_CALLBACK}</ns:callbackPath>`); // no household
+  await soap("getAppLink", callbackXml("https://evil.example/x?state=1")); // not Sonos's
+  await soap("getAppLink", callbackXml("sonos://sonos.com/applink")); // no state
+  const code = between(await soap("getAppLink", callbackXml(IOS_CALLBACK)), "linkCode");
+  assert.equal(await api({ op: "confirm", code: "nope" }), 400);
+  assert.equal(await api({ op: "confirm", code, language: "en", proof: "android:uk.sirous.dinoreader.book.x:abcdefgh" }), 400); // not a subscription
+  assert.equal(await api({ op: "confirm", code: "e".repeat(32), language: "en" }), 404);
+  await soap("getDeviceAuthToken", `<ns:householdId>${HOME_2}</ns:householdId><ns:linkCode>${code}</ns:linkCode>`); // another home: the token call fails for good
+  await soap("getDeviceAuthToken", `<ns:linkCode>${code}</ns:linkCode>`); // no household
+  const refused = (await details()).map((row) => row[1]).filter((detail) => detail.startsWith("refused:"));
+  assert.deepEqual(refused, [
+    "refused:app_link:no_household",
+    "refused:app_link:bad_callback",
+    "refused:app_link:no_state",
+    "refused:confirm:bad_request",
+    "refused:confirm:not_subscription",
+    "refused:confirm:unknown_link",
+    "refused:token:not_linked",
+    "refused:token:bad_request",
+  ]);
+  const everything = JSON.stringify(points);
+  for (const secret of [HOME_1, HOME_2, code, "x-callback-url", "STATE42", "sid", "evil.example"]) assert.ok(!everything.includes(secret), `no ${secret} in a row`);
+});
+
+test("a database that cannot be read counts the link as refused with the reason unavailable, for getAppLink, the token call and the confirm", async () => {
+  const seen = [];
+  const usage = { dataset: { writeDataPoint: (point) => seen.push(point) }, telemetryEnabled: async () => true };
+  const down = () => { throw new Error("d1 down"); };
+  const links = { ...world().links, db: { prepare: down, batch: down } };
+  const soapCall = (action, inner) => handleSonos(new Request("https://dino.test/sonos", { method: "POST", body: envelope(action, inner, null) }), bucket, "", serveObject, usage, undefined, links);
+  await soapCall("getAppLink", `<ns:householdId>${HOME_1}</ns:householdId><ns:callbackPath>${IOS_CALLBACK}</ns:callbackPath>`);
+  await soapCall("getDeviceAuthToken", `<ns:householdId>${HOME_1}</ns:householdId><ns:linkCode>${"a".repeat(32)}</ns:linkCode>`);
+  await handleSonos(new Request("https://dino.test/sonos", { method: "POST", body: JSON.stringify({ op: "confirm", code: "a".repeat(32), language: "en" }), headers: { "Content-Type": "application/json" } }), bucket, "", serveObject, usage, undefined, links);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  const refused = seen.map((point) => point.blobs[8]).filter((detail) => detail.startsWith("refused:"));
+  assert.deepEqual(refused.sort(), ["refused:app_link:unavailable", "refused:confirm:unavailable", "refused:token:unavailable"]);
 });

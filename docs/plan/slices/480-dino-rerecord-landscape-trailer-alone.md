@@ -1,7 +1,7 @@
 ### Slice 480 — Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone
 **Product:** Dino
 **Needs owner:** watch both trailers with the sound on (D3; nobody has listened to them yet, only measured), then one yes for YouTube and one per store before a send. C3 is the main chat's: `.claude/store-writes.json` lists `partner-center-trailer.yml`, so even its dry run needs the owner's own message in that session, which a night has not.
-**Status:** in progress 2026-12-28: items 1 to 6 built 2026-12-26, merged as PR #2589 (d52a66a38) and dino-marketing PR #26 (4baf3a4, its merge in that repo); part C's C1 merged as PR #2670 (04c7a15) and C2 as PR #2673 (b39316123); C3a merged as PR #2691 (d6b6347e3); C3's script half built (PR #2696, not merged). Left: C3. The Play preview-video change is saved in the console for the owner to send for review (*Outstanding work*).
+**Status:** in progress 2026-12-28: items 1 to 6 built 2026-12-26, merged as PR #2589 (d52a66a38) and dino-marketing PR #26 (4baf3a4, its merge in that repo); part C's C1 merged as PR #2670 (04c7a15) and C2 as PR #2673 (b39316123); C3a merged as PR #2691 (d6b6347e3); C3's script half merged as PR #2696 (22558ada8); part D's D1 and D2 built and checked 2026-12-28, merged as PRs #2706 (8ea5b6683), #2708 (058bdba87) and #2709 (c123d661d). Left: D3 (the owner watches both trailers), then C3. The Play preview-video change saved in the console holds the old silent video and is not to be sent (*Outstanding work*).
 
 resume: D3 (D1 and D2 are built and checked 2026-12-28; the owner was given both files to watch). C3's dry run 52298073796 passed 2026-12-28 with the old silent render (6 accepted differences, draft deleted, nothing committed). Its apply is on hold: item 4's render is silent and must not be sent. After D3 the new file needs its own dry run, then the apply on the owner's yes, then `partner-center-read.yml` once it is published, to read back the trailer and the Chinese title. All run only by the main chat, never by a night session.
 
@@ -134,7 +134,7 @@ Rules for both videos: real app screens only, at speed 1; the voices are the app
 
 **Analytics:** none: a release tool, nothing a user of the app sees.
 
-**Owner:** 2026-12-26: "yes, push the new Dino trailer to Play and Microsoft"; 2026-12-27, asked again: "New Dino trailer I fucking asked for it". 2026-12-27: the owner sends the waiting Play change themselves once the review in progress (closed testing 1.150.3) is done.
+**Owner:** 2026-12-26: "yes, push the new Dino trailer to Play and Microsoft"; 2026-12-27, asked again: "New Dino trailer I fucking asked for it". 2026-12-27: the owner sends the waiting Play change themselves once the review in progress (closed testing 1.150.3) is done. Superseded 2026-12-28 (part D above): that saved change holds the silent, Windows-only video, so it is not sent; the owner watches the two new trailers first, then one yes per store.
 
 **Why:** the Microsoft trailer was not sent because Partner Center asked for a sign-in. The Microsoft Store submission API carries `trailers` (files in the ZIP sent to `fileUploadUrl`; https://learn.microsoft.com/en-us/windows/uwp/monetize/manage-app-submissions), and CI already holds that API's credentials.
 

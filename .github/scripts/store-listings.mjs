@@ -6,8 +6,8 @@
  *
  * Sources: RTST `docs/store-listings/<lang>.md`, Dino `docs/store-listings/dino/<lang>.md`. Only the 13 languages
  * added by Slice 374 are built, plus `de` for RTST (Slice 193; an existing Partner Center RTST German listing is replaced by `de.md`,
- * the user approved that text 2026-11-01) and `en` (Slice 291 item 3: the stale Partner Center RTST English is replaced by `en.md`). Dino's en and de were pushed by hand earlier, so they are left exactly as
- * the Store has them (the output never names them).
+ * the user approved that text 2026-11-01) and `en` (Slice 291 item 3: the stale Partner Center RTST English is replaced by `en.md`). Dino's en and de were pushed by hand earlier, so their text is left exactly as
+ * the Store has them (the output never names them); only their titles are sent (Slice 762: the English `publicName` of tools/dino/public-name.json on every en-* listing, the German title of de.md on the existing German listing).
  * Layouts: every file but RTST `de.md` uses one-line labels (`Short description (...): text`). RTST `de.md` is sectioned: headings are
  * matched by prefix ("Short description", "Search terms", "Long description", "Microsoft Store only"), search terms are numbered
  * lines (`1. term`); renaming a heading or using another list style fails the build with "missing ..." for that language.
@@ -34,7 +34,7 @@ export const LANGUAGES = {
   ja: 'ja', nb: 'nb', pt: 'pt-br', ru: 'ru', es: 'es', sv: 'sv',
 };
 
-/** Read The Stupid Text also carries German (Slice 193) and English (Slice 291 item 3): their `de.md` and `en.md` use headed sections instead of one-line labels, which parseRtst reads as a fallback. Dino's German and English were pushed by hand and stay out. */
+/** Read The Stupid Text also carries German (Slice 193) and English (Slice 291 item 3): their `de.md` and `en.md` use headed sections instead of one-line labels, which parseRtst reads as a fallback. Dino's German and English text were pushed by hand and stay out; their titles alone are sent by mergeListings (Slice 762). */
 export function languagesFor(app) {
   return app === APPS.rtst ? { ...LANGUAGES, de: 'de', en: 'en' } : LANGUAGES;
 }
@@ -169,7 +169,7 @@ function setField(obj, name, value) {
  * language not built (Dino's en and de; RTST builds de and en) is kept exactly. Refuses a submission without Pricing.PriceId, as
  * `msstore submission update` does, so a bad read can never reset the app's price. Property names follow the casing already present.
  */
-export function mergeListings(submission, built, websiteUrl) {
+export function mergeListings(submission, built, websiteUrl, titles) {
   const merged = structuredClone(submission);
   const pricing = merged.Pricing ?? merged.pricing;
   const priceId = pricing && (pricing.PriceId ?? pricing.priceId);
@@ -183,7 +183,55 @@ export function mergeListings(submission, built, websiteUrl) {
     if (target && code === 'en') warnOtherEnglish(Object.keys(listings), warnings);
   }
   if (websiteUrl) setWebsiteOnEveryListing(listings, websiteUrl, cased);
-  return { submission: merged, warnings };
+  if (titles) setTitlesOnly(listings, titles, cased, warnings);
+  return { submission: merged, warnings, log: titleLog(submission[keyIgnoringCase(submission, 'Listings') ?? 'Listings'] ?? {}, listings, titles) };
+}
+
+/** Slice 762: sets only the title of every existing en and en-* listing (titles.en) and of the existing German listing (titles.de); creates nothing and changes nothing else. */
+function setTitlesOnly(listings, titles, cased, warnings) {
+  const keys = Object.keys(listings);
+  const targets = [];
+  if (titles.en) keys.filter((k) => k.toLowerCase().split('-')[0] === 'en').forEach((k) => targets.push([k, titles.en]));
+  const de = titles.de && findListingKey(keys, 'de');
+  if (de) targets.push([de, titles.de]);
+  const done = [];
+  for (const [key, title] of targets) {
+    const listing = listings[key];
+    const baseKey = listing && typeof listing === 'object' ? keyIgnoringCase(listing, cased('BaseListing')) : undefined;
+    const base = baseKey === undefined ? undefined : listing[baseKey];
+    if (base && typeof base === 'object') { setField(base, cased('Title'), title); done.push(key); }
+  }
+  if (!done.some((k) => k.toLowerCase().startsWith('en'))) warnings.push('title: no English listing took the title');
+  if (!done.some((k) => k.toLowerCase().startsWith('de'))) warnings.push('title: no German listing took the title');
+}
+
+function titleOf(listings, key) {
+  const listing = listings?.[key];
+  const baseKey = listing && typeof listing === 'object' ? keyIgnoringCase(listing, 'BaseListing') : undefined;
+  const base = baseKey === undefined ? undefined : listing[baseKey];
+  const titleKey = base && typeof base === 'object' ? keyIgnoringCase(base, 'Title') : undefined;
+  return titleKey === undefined ? undefined : base[titleKey];
+}
+
+/** Log lines (titles only) for every en*, de* and zh* listing: the title as the draft read and as the merged payload sends it. Only when the title pass is on. */
+function titleLog(before, after, titles) {
+  if (!titles) return [];
+  const read = before;
+  const sent = after;
+  return Object.keys(sent)
+    .filter((k) => ['en', 'de', 'zh'].includes(k.toLowerCase().split('-')[0]))
+    .map((k) => `title ${k}: read ${JSON.stringify(titleOf(read, k) ?? null)}, sent ${JSON.stringify(titleOf(sent, k) ?? null)}`);
+}
+
+/** Slice 762: Dino's English title (publicName) and German title (the `## Title` section of de.md); `errors` names each one that is missing or empty. */
+export function dinoTitles(publicNameJson, deText) {
+  const errors = [];
+  let en;
+  try { en = JSON.parse(publicNameJson ?? '').publicName; } catch { en = undefined; }
+  if (typeof en !== 'string' || !en.trim()) { errors.push('en: missing publicName in tools/dino/public-name.json'); en = undefined; }
+  const de = deText === undefined ? undefined : sectionBody(deText, 'Title')?.split('\n').map((l) => l.trim()).find(Boolean);
+  if (!de) errors.push('de: missing title under the Title heading of de.md');
+  return { titles: { en: en?.trim(), de }, errors };
 }
 
 /** Sets the website of every listing in the submission, built or not (the Store keeps one website per language). */
@@ -299,9 +347,19 @@ function main() {
     for (const e of errors) console.error(`::error::store listing ${args.app} ${e}`);
     process.exit(1);
   }
+  let titles;
+  if (args.app === APPS.dino) {
+    const found = dinoTitles(readOrUndefined(join(args.root, 'tools', 'dino', 'public-name.json')), readOrUndefined(join(folder, 'de.md')));
+    if (found.errors.length) {
+      for (const e of found.errors) console.error(`::error::store listing ${args.app} ${e}`);
+      process.exit(1);
+    }
+    titles = found.titles;
+  }
   let result = { listings };
   if (args.submission) {
-    const merged = mergeListings(JSON.parse(readFileSync(args.submission, 'utf8')), listings, websiteFor(args.app));
+    const merged = mergeListings(JSON.parse(readFileSync(args.submission, 'utf8')), listings, websiteFor(args.app), titles);
+    merged.log.forEach((l) => console.error(l));
     merged.warnings.forEach((w) => console.error(`::warning::store listing ${args.app} ${w}`));
     result = merged.submission;
   }

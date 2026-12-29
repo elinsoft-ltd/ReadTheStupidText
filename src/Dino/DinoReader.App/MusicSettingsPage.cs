@@ -774,7 +774,7 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 		tick.AutomationId = TrackIdPrefix + track.Id;
 		Taps.AddTap(tick, () =>
 		{
-			if (ToggleTrack(track.Id, !on))
+			if (ToggleTrack(track.Id, !on, out bool changed) && changed)
 			{
 				UiUsage.Setting(UiSettings.MusicTrack, UiSettings.OnOff(!on)); // Slice 724 part D: never which track
 			}
@@ -798,9 +798,12 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 		return length;
 	}
 
-	private bool ToggleTrack(string id, bool on)
+	private bool ToggleTrack(string id, bool on) => ToggleTrack(id, on, out _);
+
+	// Slice 724 part D: "changed" is whether the tick really moved; a press that asks for the state the track already has is not counted.
+	private bool ToggleTrack(string id, bool on, out bool changed)
 	{
-		bool changed = _playlist!.TrySetOn(id, on);
+		changed = _playlist!.TryChangeOn(id, on);
 		if (changed)
 		{
 			Save();

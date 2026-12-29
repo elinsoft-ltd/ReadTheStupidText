@@ -11,7 +11,7 @@ namespace DinoReader;
 /// as a generated page, so mixed stories read as one book.
 /// </summary>
 public sealed class ScanPages(string text, IReadOnlyList<StoryPage> storyPages, IReadOnlyList<SentenceSpan> sentences,
-	Func<string?, string?> resolveImage, ITextMeasurer measurer, string font, ReadingTheme theme, Action<TappedEventArgs> onTap, Action<SwipedEventArgs> onSwipe) : IPageRenderer
+	Func<string?, string?> resolveImage, ITextMeasurer measurer, string font, ReadingTheme theme, Action<TappedEventArgs> onTap, Action<SwipedEventArgs> onSwipe, PagePictureSwap swap) : IPageRenderer
 {
 	private sealed record Slot(int StoryPage, string? Image, Size ImageSize, ComposedPage? Generated)
 	{
@@ -22,6 +22,7 @@ public sealed class ScanPages(string text, IReadOnlyList<StoryPage> storyPages, 
 	private ScanLayout _layout = null!;
 	private List<Slot> _slots = [];
 	private Size _card;
+	private readonly PagePictureSwap _swap = swap; // the surface's own (Slice 755 9b): it outlives a relayout
 	private ZoomablePage? _view;
 
 	public int PageCount => _slots.Count;
@@ -75,7 +76,6 @@ public sealed class ScanPages(string text, IReadOnlyList<StoryPage> storyPages, 
 
 	public void DrawPage(PageLayers layers, int page)
 	{
-		layers.Boxes.Children.Clear();
 		layers.Text.Children.Clear();
 		_view = null;
 		// A picture takes pinch and pan, so its layer must be hit-testable; a generated page leaves taps to the card.
@@ -84,6 +84,7 @@ public sealed class ScanPages(string text, IReadOnlyList<StoryPage> storyPages, 
 		layers.Boxes.CascadeInputTransparent = !scan;
 		if (!InRange(page))
 		{
+			_swap.Clear(layers.Boxes);
 			return;
 		}
 
@@ -91,9 +92,11 @@ public sealed class ScanPages(string text, IReadOnlyList<StoryPage> storyPages, 
 		if (slot.IsScan)
 		{
 			_view = ZoomablePage.Create(slot.Image!, slot.ImageSize, _card, onTap, onSwipe);
-			layers.Boxes.Children.Add(_view.Container);
+			_swap.Show(layers.Boxes, _view.Container, page, _card);
 			return;
 		}
+
+		_swap.Clear(layers.Boxes);
 
 		foreach (ComposedLine line in slot.Generated!.Lines)
 		{

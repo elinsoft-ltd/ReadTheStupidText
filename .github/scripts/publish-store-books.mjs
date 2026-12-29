@@ -51,6 +51,7 @@
  * Env: STORE_API_URL (default https://dinoreader.sirous.uk/api/stories), CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID.
  */
 
+import { createHash } from 'node:crypto';
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -321,12 +322,34 @@ export function insideStatusExists(status, label, warn = console.warn) {
     return true;
 }
 
-/** Slice 693 A3: asks the live store (HEAD, the Worker answers it from its list; the query only steps past any cache) whether one inside picture is there. A network error counts as present, with a warning. */
-export async function insidePictureLive(base, id, name, { fetchFn = fetch, warn = console.warn } = {}) {
+/** Slice 750 L2: the MD5 hex in a HEAD answer's ETag (quoted, maybe with a W/ prefix), lower case; null when the value is no such hex (a multipart or other ETag says nothing about the bytes). */
+export function md5FromEtag(etag) {
+    const hex = /^(?:W\/)?"?([0-9a-fA-F]{32})"?$/.exec(String(etag ?? '').trim());
+    return hex ? hex[1].toLowerCase() : null;
+}
+
+/**
+ * Slice 750 L2: whether the live picture is the built one, by the HEAD answer's ETag (the MD5 of the file). `inside/` is not in the content hash
+ * (BookHash.cs), so a changed picture goes out again under the same version. No usable ETag, or no built file to compare: the safe side is "same"
+ * (never re-send on a doubtful answer), with a warning.
+ */
+export function insideEtagSame(response, builtPath, label, warn = console.warn) {
+    if (!builtPath) return true;
+    const live = md5FromEtag(response.headers?.get?.('etag'));
+    if (!live) {
+        warn(`warning: ${label} has no usable ETag; treating it as unchanged`);
+        return true;
+    }
+    return live === createHash('md5').update(readFileSync(builtPath)).digest('hex');
+}
+
+/** Slice 693 A3: asks the live store (HEAD, the Worker answers it from its list; the query only steps past any cache) whether one inside picture is there (and, with `builtPath`, is the built one: Slice 750 L2). A network error counts as present, with a warning. */
+export async function insidePictureLive(base, id, name, { fetchFn = fetch, warn = console.warn, builtPath = null } = {}) {
     const url = `${base}/${id}/${name.replace(/\.jpg$/, '')}`;
     try {
         const response = await fetchFn(`${url}?t=${Date.now()}`, { method: 'HEAD', headers: { 'Cache-Control': 'no-cache' }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
-        return insideStatusExists(response.status, url, warn);
+        const exists = insideStatusExists(response.status, url, warn);
+        return exists && response.status === 200 ? insideEtagSame(response, builtPath, url, warn) : exists;
     } catch (error) {
         warn(`warning: ${url} could not be asked (${error instanceof Error ? error.message : String(error)}); treating it as present`);
         return true;
@@ -334,25 +357,30 @@ export async function insidePictureLive(base, id, name, { fetchFn = fetch, warn 
 }
 
 /**
- * Slice 693 A3: before the uploads, asks the live store (all at once) which inside pictures exist for the up-to-date books whose
+ * Slice 693 A3: before the uploads, asks the live store (all at once) which inside pictures exist (and are the built ones) for the up-to-date books whose
  * built folder has them. Returns a synchronous `insideExists(upload)`; a picture it never asked about counts as present. Its
- * `error` is set when no request at all got a 200 or 404, so a store that refuses every ask fails the run instead of passing as complete.
+ * `error` (Slice 750 L2) is set when any request got neither 200 nor 404 (or no answer), naming each such picture: the run goes on with the rest and fails at its end.
  */
 export async function liveInsideChecker(plan, root, base, options = {}) {
     const asked = plan.filter((item) => item.outcome === Outcome.UpToDate)
         .flatMap((item) => insideUploads(item, join(root, item.id), insideFilesIn(join(root, item.id))).map((upload) => ({ upload, id: item.id })));
     const { fetchFn = fetch } = options;
-    let answered = 0;
-    const counting = async (url, init) => {
-        const response = await fetchFn(url, init);
-        if (response.status === 200 || response.status === 404) answered += 1;
-        return response;
+    const refused = [];
+    const counting = (label) => async (url, init) => {
+        try {
+            const response = await fetchFn(url, init);
+            if (response.status !== 200 && response.status !== 404) refused.push(`${label} (${response.status})`);
+            return response;
+        } catch (error) {
+            refused.push(`${label} (${error instanceof Error ? error.message : String(error)})`);
+            throw error;
+        }
     };
-    const answers = await Promise.all(asked.map(({ upload, id }) => insidePictureLive(base, id, upload.name, { ...options, fetchFn: counting })));
+    const answers = await Promise.all(asked.map(({ upload, id }) => insidePictureLive(base, id, upload.name, { ...options, fetchFn: counting(`${id}/${upload.name}`), builtPath: upload.path })));
     const known = new Map(asked.map(({ upload }, index) => [upload.key, answers[index]]));
     const exists = (upload) => known.get(upload.key) ?? true;
-    exists.error = asked.length > 0 && answered === 0
-        ? new Error(`the live store answered none of the ${asked.length} inside picture requests with 200 or 404, so missing pictures could not be found`)
+    exists.error = refused.length > 0
+        ? new Error(`the live store answered ${refused.length} of the ${asked.length} inside picture requests with neither 200 nor 404, so those pictures could not be checked: ${refused.sort().join(', ')}`)
         : null;
     return exists;
 }

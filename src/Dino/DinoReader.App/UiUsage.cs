@@ -65,13 +65,15 @@ internal static class UiScreen
 	{
 		object closed = modal is NavigationPage { RootPage: { } root } ? root : modal;
 		string? restored;
+		string leaving;
 		lock (Gate)
 		{
+			leaving = Tracker.Current;
 			restored = Tracker.Restore(closed);
 		}
 
 		AreaChanged();
-		if (restored is not null && UiScreens.CountsShown(restored))
+		if (restored is not null && UiScreens.CountsShown(restored) && UiScreens.CountsRestoreAfter(leaving)) // a pop-up that is only a name leaves the screen beneath counted already
 		{
 			UiUsage.Screen(UiScreenActions.Shown);
 		}

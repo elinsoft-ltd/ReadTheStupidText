@@ -14,6 +14,7 @@
 # expect-log: [AudioPack] premade clip plays
 # expect-log: HOOK open-book opened page=1
 # expect-log: [Reading] left the page, read stopped
+# expect-log: by=loaded
 appId: uk.sirous.dinoreader.dbg
 name: Read with the real audio pack, Back, read again, change page, background and return, three times
 ---

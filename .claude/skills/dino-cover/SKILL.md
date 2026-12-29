@@ -72,7 +72,7 @@ and `Keep out:` drops "text or writing of any kind" for "any text other than the
 
 A ChatGPT cover gets its high-res copy from Real-ESRGAN x4plus, exactly as `create-dino-story` SKILL.md and `prompts.md` *High-res copy* say (glance for halos, `~/.claude/skills/picture-draw/chatgpt-png-to-jpg.ps1`, `picture-files.ps1 -Verdict ... -Candidate <name>.jpg -Page cover -HiresOf <png>`; the log page id is `cover`). Then:
 
-- **First, in a worktree whose `content/dino` is the shared read-only link:** `node tools/dino/content/content.mjs pull --own --dir content/dino`; without it every write below is refused. Afterwards `content.mjs push --dir content/dino` sends the files (the caller pushes, never an agent).
+- **First, in a worktree whose `content/dino` is the shared read-only link:** `node tools/dino/content/content.mjs pull --own --dir content/dino --include "content/dino/<stem>/**"` (this book's media only); without it every write below is refused. Afterwards `content.mjs push --dir content/dino` sends the files (the caller pushes, never an agent).
 - `pwsh tools/dino/prepare-story-pictures.ps1 <hires folder> content/dino/<stem> <pageCount> -HighRes` (the folder holds every page and the cover) makes `content/dino/<stem>/cover.jpg` (3:4, at most 896x1200, JPEG 85), `cover-thumb.jpg` (288x384) and `high-res/cover.jpg`. With a Gemini cover: `prepare-story-pictures.ps1 <working folder> <target> <pageCount>` as for pages.
 - Log `installed` for `cover` once the owner accepts (`picture-files.ps1`/`picture-log.ps1 add ... -Event installed`) and write the acceptance (file, size, date, the owner's words) in the book's `art.md` the same turn.
 

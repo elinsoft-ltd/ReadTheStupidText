@@ -304,19 +304,35 @@ internal sealed class PlaylistsTab : ContentView, ICornerTabView
 	private void AllowReorder(Grid card, string id)
 	{
 		var drag = new DragGestureRecognizer { CanDrag = true };
-		drag.DragStarting += (_, _) => _dragging = id;
+		drag.DragStarting += (_, _) =>
+		{
+			_dragging = id;
+			_dragToken++; // a forget timer from an earlier drag must not clear this one
+		};
+		drag.DropCompleted += (_, _) =>
+		{
+			int token = _dragToken;
+			Dispatcher.DispatchDelayed(DragForgetAfter, () => ForgetDrag(token));
+		}; // a drag that ended outside any card leaves nothing set (the platform may send Drop and DropCompleted in either order, so the Drop gets a moment first)
 		card.GestureRecognizers.Add(drag);
 		var drop = new DropGestureRecognizer { AllowDrop = true };
 		drop.Drop += (_, _) =>
 		{
-			if (_dragging is { } moved && moved != id)
-			{
-				UiUsage.Tap(UiControls.Reorder); // Slice 724 part D: once when a drag lands on another card
-			}
-
 			BackgroundWork.Run(FallbackArea.Ui, () => DropOnAsync(id), FallbackReason.TapFailed);
 		};
 		card.GestureRecognizers.Add(drop);
+	}
+
+	private static readonly TimeSpan DragForgetAfter = TimeSpan.FromSeconds(1);
+
+	private int _dragToken;
+
+	private void ForgetDrag(int token)
+	{
+		if (token == _dragToken)
+		{
+			_dragging = null;
+		}
 	}
 
 	private async Task DropOnAsync(string targetId)
@@ -328,6 +344,7 @@ internal sealed class PlaylistsTab : ContentView, ICornerTabView
 			return;
 		}
 
+		UiUsage.Tap(UiControls.Reorder); // Slice 724 part D: counted once, when the drop is on another card and the order is going to change
 		await _store.UpdateAsync(state => state with { Playlists = PlaylistRules.MovePlaylist(state.Playlists, moved, state.Playlists.ToList().FindIndex(p => p.Id == targetId)) });
 		PlaylistLog.Write($"moved '{moved}' onto '{targetId}'");
 	}

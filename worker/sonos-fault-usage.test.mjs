@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { SonosAction } from "./sonos-soap.ts";
-import { LinkStep, faultEvent, linkStepEvent, recordLinkStep, recordSonosFault } from "./sonos-fault-usage.ts";
+import { LinkStep, REFUSAL_REASONS, RefusalReason, RefusedCall, faultEvent, linkRefusalEvent, linkStepEvent, recordLinkRefusal, recordLinkStep, recordSonosFault } from "./sonos-fault-usage.ts";
 
 const REQUEST = new Request("https://dino.test/sonos", { method: "POST" });
 const NOW = new Date("2026-12-10T10:00:00Z");
@@ -52,8 +52,8 @@ test("a method that is not plain letters is counted as unparsed, never copied", 
 });
 
 test("a real SMAPI action this service does not answer is named, other names stay unparsed", () => {
-  assert.equal(faultEvent("Server.ServiceUnknownError", "getUserInfo", NOW).detail, "Server.ServiceUnknownError:getUserInfo");
-  for (const bad of ["GetUserInfo", "getuserinfo", "getUserInfo2", ""]) assert.equal(faultEvent("Server.ServiceUnknownError", bad, NOW).detail, "Server.ServiceUnknownError:unparsed");
+  assert.equal(faultEvent("Server.ServiceUnknownError", "rateItem", NOW).detail, "Server.ServiceUnknownError:rateItem");
+  for (const bad of ["RateItem", "rateitem", "rateItem2", ""]) assert.equal(faultEvent("Server.ServiceUnknownError", bad, NOW).detail, "Server.ServiceUnknownError:unparsed");
 });
 
 test("every answered action is in the list and the list holds the 29 WSDL actions", () => {
@@ -85,6 +85,34 @@ test("with telemetry off, no dataset or no usage, nothing is written", async () 
   assert.equal(off.points.length, 0);
   assert.equal(await recordSonosFault({ dataset: undefined, telemetryEnabled: async () => true }, "x", "y", REQUEST), false);
   assert.equal(await recordSonosFault(undefined, "x", "y", REQUEST), false);
+});
+
+test("a refused link is one sonos_link row `refused:<call>:<reason>`, only for a pair on the closed list (Slice 766 item 7)", async () => {
+  for (const [call, reasons] of Object.entries(REFUSAL_REASONS)) {
+    for (const reason of reasons) {
+      const event = linkRefusalEvent(call, reason, "1.2.3", NOW);
+      assert.equal(event.name, "sonos_link");
+      assert.equal(event.platform, "sonos");
+      assert.equal(event.detail, `refused:${call}:${reason}`);
+      assert.equal(event.version, "1.2.3");
+    }
+  }
+  assert.deepEqual(Object.keys(REFUSAL_REASONS), Object.values(RefusedCall));
+  assert.equal(linkRefusalEvent(RefusedCall.Token, RefusalReason.NoState, null, NOW), null, "a reason another call owns");
+  assert.equal(linkRefusalEvent("getMetadata", RefusalReason.BadRequest, null, NOW), null);
+  assert.equal(linkRefusalEvent(RefusedCall.Confirm, "https://sonos.com/x?state=1", null, NOW), null, "free text is never copied");
+});
+
+test("a refusal is written once in production, with no version dropped for a plain build, and nothing for a 99.0.0 test build or with telemetry off", async () => {
+  const { points, deferred, usage } = usageOf();
+  assert.equal(await recordLinkRefusal(usage, RefusedCall.AppLink, RefusalReason.NoState, REQUEST, null, NOW), true);
+  assert.equal(points.length, 1);
+  assert.equal(deferred.length, 1);
+  assert.ok(points[0].blobs.includes("refused:app_link:no_state"));
+  assert.equal(await recordLinkRefusal(usage, RefusedCall.Confirm, RefusalReason.UnknownLink, REQUEST, "99.0.0", NOW), false);
+  assert.equal(await recordLinkRefusal(usageOf({ enabled: false }).usage, RefusedCall.Confirm, RefusalReason.UnknownLink, REQUEST, null, NOW), false);
+  assert.equal(await recordLinkRefusal({ dataset: undefined, telemetryEnabled: async () => true }, RefusedCall.Confirm, RefusalReason.UnknownLink, REQUEST), false, "no dataset (workers.dev, tests): production only");
+  assert.equal(points.length, 1);
 });
 
 test("a failing dataset or a failing switch never throws", async () => {

@@ -334,7 +334,10 @@ public sealed class StarterStories(IStoryLibrary library, PlaylistStore playlist
 		Story? fresh = marker.FreshId is null ? null : copies.FirstOrDefault(c => c.Id == marker.FreshId);
 		if (marker.FreshId is null)
 		{
-			await DeleteAllAsync(copies.Where(c => c.Id != marker.OldId));
+			if (copies.Any(c => c.Id == marker.OldId)) // Slice 760 item 16: with no old copy to keep nothing is deleted, or the child's only copy of the book would go
+			{
+				await DeleteAllAsync(copies.Where(c => c.Id != marker.OldId));
+			}
 		}
 		else if (fresh is not null)
 		{

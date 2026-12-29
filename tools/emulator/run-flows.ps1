@@ -115,7 +115,9 @@ function New-WorktreeRunMark([string]$Owner, [string]$Root) {
         }
     } catch { return $null }
     $path = Join-Path $gitDir ("device-test-running-$Owner-$PID-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
-    try { Set-Content -LiteralPath $path -Value "$Owner pid $PID started $((Get-Date).ToString('o'))" } catch { Write-Warning "Run mark not written ($($_.Exception.Message)); the run goes on without one."; return $null }
+    # Slice 760 item 19: the file names who holds the worktree (owner, pid, worktree, command line, start time) as one JSON line, so nobody searches session logs for it; a reader that only looks for the file is unaffected.
+    $info = [ordered]@{ owner = $Owner; pid = $PID; worktree = "$Root"; command = [Environment]::CommandLine; started = (Get-Date).ToString('o') }
+    try { Set-Content -LiteralPath $path -Value ($info | ConvertTo-Json -Compress) } catch { Write-Warning "Run mark not written ($($_.Exception.Message)); the run goes on without one."; return $null }
     return $path
 }
 function Remove-WorktreeRunMark([string]$Path) {

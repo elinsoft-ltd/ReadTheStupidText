@@ -4,7 +4,7 @@
   Slice 284's builder ran a self-test in a form CI does not use (`-File`, which hides a stale $LASTEXITCODE) and CI went red.
   CI's `pwsh` / `powershell` shells run a temp script with `pwsh -command ". '{0}'"` / `powershell -command ". '{0}'"`, with `$ErrorActionPreference = 'stop'` put in front and
   `if ((Test-Path -LiteralPath variable:\LASTEXITCODE)) { exit $LASTEXITCODE }` added at the end (GitHub Actions workflow syntax, "Exit codes and error action preference").
-  This script builds the same temp script and starts the same command. Steps this script cannot reproduce (a multi-line `run: |` such as the PSScriptAnalyzer lint, which installs a module; a step with `if:`, `env:`, `shell:` or `working-directory:`)
+  This script builds the same temp script and starts the same command. Steps this script cannot reproduce (a multi-line `run: |` such as the PSScriptAnalyzer lint, which installs a module; a step with `if:` (other than the group-pick form), `env:`, `shell:` or `working-directory:`)
   are printed as SKIPPED with the reason, never run wrongly and never dropped silently.
 .PARAMETER Shell
   pwsh, powershell or both (default: the matrix of the workflow).
@@ -28,12 +28,18 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'emulator\speed.ps1')   # Stop-ProcessTree (taskkill /T /F), the repo's way to end a process and its children
 $script:StepTimeoutSeconds = 600
 
-# Why this script cannot reproduce a run step the way CI would, or '' when it can: a step with its own `if:`, `env:`, `shell:` or `working-directory:`, or a multi-line `run: |` block.
+# Slice 761 item 3: the one `if:` this script runs as if it were true. GitHub starts the step only when the `scope` job picked the step's group; the PC runs the group because its command asked for the step.
+# Matched on the whole value; any other `if:` is still reported as skipped.
+$script:GroupPickCondition = '^\$\{\{ contains\(needs\.scope\.outputs\.(selftestgroups|slowgroups|toolgroups), '' [a-z0-9-]+ ''\) \}\}$'
+
+# Why this script cannot reproduce a run step the way CI would, or '' when it can: a step with its own `if:` (but the group-pick form above), `env:`, `shell:` or `working-directory:`, or a multi-line `run: |` block.
 # Such a step is listed as SKIPPED with the reason, never run wrongly and never dropped silently.
-function Get-StepSkipReason($Keys, [string]$Command) {
+function Get-StepSkipReason($Keys, [string]$Command, [string]$IfValue = '') {
     if ($Command -match '^[|>][+-]?$') { return 'multi-line run: block (this script runs one-line commands only)' }
     foreach ($key in @('if', 'env', 'shell', 'working-directory')) {
-        if ($Keys -contains $key) { return "the step sets $key`: (this script does not reproduce it)" }
+        if ($Keys -notcontains $key) { continue }
+        if ($key -eq 'if' -and $IfValue -match $script:GroupPickCondition) { continue }
+        return "the step sets $key`: (this script does not reproduce it)"
     }
     return ''
 }
@@ -42,10 +48,10 @@ function Get-StepSkipReason($Keys, [string]$Command) {
 function Get-CiRunLines([string]$YamlText, [string[]]$Jobs = @('selftests', 'selftests-slow', 'tool-tests')) {
     $steps = New-Object Collections.Generic.List[object]
     $inJob = $false
-    $cur = @{ Name = ''; Command = $null; Keys = (New-Object Collections.Generic.List[string]) }   # a hashtable: the block below changes its members, not a copy of a variable
+    $cur = @{ Name = ''; Command = $null; If = ''; Keys = (New-Object Collections.Generic.List[string]) }   # a hashtable: the block below changes its members, not a copy of a variable
     $flush = {
-        if ($null -ne $cur.Command) { $steps.Add([pscustomobject]@{ Name = $cur.Name; Command = $cur.Command; SkipReason = (Get-StepSkipReason $cur.Keys.ToArray() $cur.Command) }) }
-        $cur.Command = $null; $cur.Name = ''; $cur.Keys.Clear()
+        if ($null -ne $cur.Command) { $steps.Add([pscustomobject]@{ Name = $cur.Name; Command = $cur.Command; SkipReason = (Get-StepSkipReason $cur.Keys.ToArray() $cur.Command $cur.If) }) }
+        $cur.Command = $null; $cur.Name = ''; $cur.If = ''; $cur.Keys.Clear()
     }
     foreach ($line in ($YamlText -split "\r?\n")) {
         if ($line -match '^  (\w[\w-]*):\s*$') { & $flush; $inJob = ($Jobs -contains $Matches[1]); continue }
@@ -53,7 +59,7 @@ function Get-CiRunLines([string]$YamlText, [string[]]$Jobs = @('selftests', 'sel
         if ($line -match '^      - (\w[\w-]*):\s*(.*?)\s*$') { & $flush; $key = $Matches[1]; $value = $Matches[2] }
         elseif ($line -match '^        (\w[\w-]*):\s*(.*?)\s*$') { $key = $Matches[1]; $value = $Matches[2] }
         else { continue }
-        if ($key -eq 'name') { $cur.Name = $value } elseif ($key -eq 'run') { $cur.Command = $value } else { $cur.Keys.Add($key) }
+        if ($key -eq 'name') { $cur.Name = $value } elseif ($key -eq 'run') { $cur.Command = $value } else { $cur.Keys.Add($key); if ($key -eq 'if') { $cur.If = $value } }
     }
     & $flush
     return $steps.ToArray()

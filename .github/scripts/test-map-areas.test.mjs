@@ -5,8 +5,13 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { additions, areaProblems, classesIn, declaredTypes, filterOf, main, matchesClass, stripProse, testClasses, workingFiles, PROJECTS } from './test-map-areas.mjs';
+import { additions as addedTo, areaProblems as problemsOf, classesIn, declaredTypes, filterOf, main, matchesClass, stripProse, testClasses, workingFiles, PROJECTS } from './test-map-areas.mjs';
+import { SCANNER_READS } from './dino-own-tests.mjs';
 import { hashesFor, LIST_PATH, readList, resolveFile } from './test-map.mjs';
+
+/** The made-up lists here hold no SCANNER_READS entry: the real table names classes of the real project. */
+const areaProblems = (l, f, r, table = {}) => problemsOf(l, f, r, table);
+const additions = (l, f, r, table = {}) => addedTo(l, f, r, table);
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const DINO = PROJECTS.dino;
@@ -33,6 +38,8 @@ const list = (lines, groups) => ({
     rules: [{ path: 'src/**', run: ['all'] }, ...lines],
 });
 const groups = (areaNames) => ({ all: `dotnet test ${DINO}X.csproj`, 'dino-store': run(DINO, ...areaNames) });
+/** Only the area group: with no whole-project group beside it, a class the filters leave out is run by nothing. */
+const narrow = (names) => ({ 'dino-store': run(DINO, ...names) });
 const storeLine = { path: 'src/Dino/**/Store*.cs', run: ['dino-store'] };
 
 test('a finished list has no problems', () => {
@@ -42,8 +49,8 @@ test('a finished list has no problems', () => {
 
 test('a test class in no area group is named', () => {
     const { files, read } = repo({ StoreTests: '', LonelyTests: '' });
-    const problems = areaProblems(list([storeLine], groups(['DinoReader.Tests.Store*'])), files, read);
-    assert.deepEqual(problems, ['DinoReader.Tests.LonelyTests is in no area group']);
+    const problems = areaProblems(list([storeLine], narrow(['DinoReader.Tests.Store*'])), files, read);
+    assert.deepEqual(problems, ['DinoReader.Tests.LonelyTests is run by no group']);
 });
 
 test('a class that names a type of a file whose line does not run it is named', () => {
@@ -162,7 +169,7 @@ test('only top-level types count, and only classes with tests', () => {
 function runMain(t, root) {
     const printed = [];
     const log = t.mock.method(console, 'log', (line) => printed.push(line));
-    const code = main([], root);
+    const code = main([], root, {});
     log.mock.restore();
     return { code, text: printed.join('\n') };
 }
@@ -171,7 +178,7 @@ test('a new test class is seen before it is added to git, an ignored file is not
     const root = mkdtempSync(join(tmpdir(), 'test-map-areas-'));
     t.after(() => rmSync(root, { recursive: true, force: true }));
     const put = (file, text) => { mkdirSync(dirname(join(root, file)), { recursive: true }); writeFileSync(join(root, file), text); };
-    put(LIST_PATH, JSON.stringify(list([storeLine], groups(['DinoReader.Tests.Store*']))));
+    put(LIST_PATH, JSON.stringify(list([storeLine], narrow(['DinoReader.Tests.Store*']))));
     put('.gitignore', 'obj/\n');
     put(`${DINO}StoreTests.cs`, testFile('StoreTests', ''));
     put(`${DINO}StoreOldTests.cs`, testFile('StoreOldTests', ''));
@@ -183,23 +190,60 @@ test('a new test class is seen before it is added to git, an ignored file is not
     rmSync(join(root, `${DINO}StoreOldTests.cs`));
     const { code, text } = runMain(t, root);
     assert.equal(code, 1);
-    assert.match(text, /DinoReader\.Tests\.LonelyTests is in no area group\n1 problem\(s\)/);
+    assert.match(text, /DinoReader\.Tests\.LonelyTests is run by no group\n1 problem\(s\)/);
 });
 
 const realList = () => readList(resolve(ROOT, LIST_PATH));
 
 test('the real list: every Dino test class is in a group and no line skips a class that names its file', () => {
     const read = (file) => readFileSync(resolve(ROOT, file), 'utf8');
-    assert.deepEqual(areaProblems(realList(), workingFiles(ROOT), read), []);
+    assert.deepEqual(areaProblems(realList(), workingFiles(ROOT), read, SCANNER_READS), []);
 });
 
-test('the real list: a registration or startup file runs the scanners and its own tests only', () => {
+test('the real list: a Dino file runs dino-own, and a registration or startup file only that with the shared guards (Slice 743)', () => {
     const { rules } = realList();
     for (const file of ['src/Dino/DinoReader.App/Registration/PurchasesRegistration.cs', 'src/Dino/DinoReader.App/MauiProgram.cs']) {
-        assert.deepEqual(resolveFile(rules, file).lines.flatMap((l) => l.only ?? l.run), ['dino-wiring', 'dino-scanners', 'shared-guards'], file);
+        assert.deepEqual(resolveFile(rules, file).lines.flatMap((l) => l.only ?? l.run), ['dino-own', 'shared-guards', 'shared-own'], file);
     }
     const store = resolveFile(rules, 'src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs');
-    assert.deepEqual(store.lines.flatMap((l) => l.run), ['dino-store', 'dino-scanners', 'shared-guards']);
+    assert.deepEqual(store.lines.flatMap((l) => l.run), ['dino-own', 'shared-guards', 'shared-own', 'shared-windows-tests']);
+    assert.deepEqual(resolveFile(rules, 'src/Dino/DinoReader.Core/X.cs').lines.flatMap((l) => l.run), ['dino-own', 'shared-guards', 'shared-own', 'shared-windows-tests']);
+});
+
+test('a line that runs dino-own is not held to a class list: the program names the classes (Slice 743)', () => {
+    const { files, read } = repo({ StoreTests: '', ShelfTests: 'StoreThing.Go();' });
+    const own = { path: 'src/Dino/**', run: ['dino-own'] };
+    const two = { ...groups(['DinoReader.Tests.Store*']), 'dino-own': { command: 'node x.mjs {changed}' } };
+    two['dino-own'] = 'node x.mjs {changed}';
+    assert.deepEqual(areaProblems(list([own], two), files, read).filter((p) => /names/.test(p)), []);
+    assert.equal(areaProblems(list([storeLine], groups(['DinoReader.Tests.Store*'])), files, read).filter((p) => /names/.test(p)).length, 1);
+});
+
+test('a class that reads only some files is on the table, not in the scanner group, and may be left out of it (Slice 743)', () => {
+    const { files, read } = repo({ StoreTests: '', PathTests: 'Read("src", "x");', ScanTests: 'Read("src", "y");' });
+    const wanted = list([storeLine], { ...groups(['DinoReader.Tests.Store*', 'DinoReader.Tests.P*']), 'dino-scanners': run(DINO, 'DinoReader.Tests.ScanTests') });
+    assert.deepEqual(areaProblems(wanted, files, read, { 'DinoReader.Tests.PathTests': ['src/Dino/DinoReader.Core/StoreThing.cs'] }), []);
+    assert.deepEqual(areaProblems(wanted, files, read).map((p) => p.split(' ')[0]), ['DinoReader.Tests.PathTests']);
+});
+
+test('a table entry for a class that does not exist, or that also sits in the scanner group, is named (Slice 743)', () => {
+    const { files, read } = repo({ StoreTests: '', ScanTests: 'Read("src", "y");' });
+    const wanted = list([storeLine], { ...groups(['DinoReader.Tests.Store*', 'DinoReader.Tests.Scan*']), 'dino-scanners': run(DINO, 'DinoReader.Tests.ScanTests') });
+    const problems = areaProblems(wanted, files, read, { 'DinoReader.Tests.GoneTests': [], 'DinoReader.Tests.ScanTests': [] });
+    assert.deepEqual(problems, [
+        'SCANNER_READS names DinoReader.Tests.GoneTests, which is no test class',
+        'DinoReader.Tests.ScanTests is in SCANNER_READS and in dino-scanners: it would run on every line',
+    ]);
+});
+
+test('the real table names real classes, none of them in the scanner group, and each reads only the files it lists (Slice 743)', () => {
+    const read = (file) => readFileSync(resolve(ROOT, file), 'utf8');
+    const classes = testClasses(workingFiles(ROOT), read, DINO);
+    const held = new Set(classesIn(filterOf(realList().groups['dino-scanners'].command), classes));
+    for (const name of Object.keys(SCANNER_READS)) {
+        assert.ok(classes.has(name), name);
+        assert.ok(!held.has(name), name);
+    }
 });
 
 test('the real list: every line that runs the Dino scanners runs the Shared source guards', () => {
