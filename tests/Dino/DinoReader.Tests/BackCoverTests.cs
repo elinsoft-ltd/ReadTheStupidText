@@ -310,7 +310,7 @@ public class BackCoverTests
         {
             Directory.CreateDirectory(folder);
             File.WriteAllText(Path.Combine(folder, "story.md"), "Hi.");
-            File.WriteAllText(Path.Combine(folder, "book.json"), File.ReadAllText(Path.Combine(Books.ContentRoot(), "lion-and-mouse", "book.json")).Replace("\"storyBy\"", "\"storyByX\""));
+            File.WriteAllText(Path.Combine(folder, "book.json"), File.ReadAllText(Path.Combine(Books.RequireContentRoot(), "lion-and-mouse", "book.json")).Replace("\"storyBy\"", "\"storyByX\""));
 
             Assert.Throws<InvalidOperationException>(() => Books.ReadInfo(folder));
         }

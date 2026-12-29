@@ -595,6 +595,15 @@ function Test-SubFlow([string]$File, [int]$Index, [string]$Path, [string]$Dir) {
     foreach ($problem in $inner) { Add-Problem $File ($Index + 1) "runFlow ${Path}: $problem" }
 }
 
+# Slice 769 A2: a plain (unquoted) value that holds `: ` (or ends in a colon) is not valid YAML, so Maestro refuses the whole flow ("evalScript: ${a ? 'on' : B}" cost a device
+# run in Slice 753). A value that starts with a quote, a flow bracket, a block-scalar mark or an anchor/tag is not a plain scalar and is not judged.
+function Test-PlainScalarColon([string]$File, [int]$Index, [string]$Code) {
+    if ($Code -notmatch '^\s*(?:-\s+)?[A-Za-z_][\w.-]*:\s+(\S.*)$') { return }
+    $value = $Matches[1].Trim()
+    if ('"''[{|>&*!%@`#'.Contains($value.Substring(0, 1))) { return }
+    if ($value -match ':\s|:$') { Add-Problem $File ($Index + 1) "a plain (unquoted) value holds ': ' (or ends in ':'), which YAML reads as a second key, so Maestro cannot parse the flow: put the whole value in double quotes" }
+}
+
 # -LaunchOnly (a followed sub-flow): only the launchApp and runFlow rules; the sub-flow file is linted in full on its own.
 function Test-FlowBody([string]$File, [string[]]$Lines, [int]$Separator, [switch]$LaunchOnly, [string]$Dir) {
     $blocks = New-Object Collections.ArrayList
@@ -617,6 +626,7 @@ function Test-FlowBody([string]$File, [string[]]$Lines, [int]$Separator, [switch
             if ($path) { Test-SubFlow $File $i $path $Dir }
         }
         if ($LaunchOnly) { continue }
+        Test-PlainScalarColon $File $i $code
         if ($code.TrimStart().StartsWith('-') -and (Test-IsCommandItem $indent $blocks)) { Test-CommandLine $File $Lines $i $code; Test-ScreenshotListed $File $i $code }
         $bare = Remove-QuotedText $code  # a "clearState" inside a string is not the command
         if ($bare -match '\bclearState\b' -and $bare -notmatch '\bclearState\s*:\s*false\b') { Test-ClearState $File $Lines $i }  # also the inline form {clearState: true}

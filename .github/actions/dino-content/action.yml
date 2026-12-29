@@ -56,6 +56,11 @@ runs:
         echo "::error::The book files come from the private content store, whose read key is not given to a pull request from a fork. Run this check from a branch of the main repository."
         exit 1
 
+    # Slice 769 A4: a test that needs the books skips when content/dino is missing (a cloud session), but never in a job that fetched it: this line tells the tests so, and a missing book then fails.
+    - name: Say that this job has the book files
+      shell: bash
+      run: echo "DINO_CONTENT_EXPECTED=1" >> "$GITHUB_ENV"
+
     - name: Set up Node
       uses: actions/setup-node@v7
       with:
