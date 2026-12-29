@@ -2,6 +2,8 @@
 
 **Product:** Dino
 
+*Folded into Slice 766 item 6 (owner, 2026-12-29: "agree with them all" to answering `getUserInfo` in the Sonos link repair). Build it there; this file keeps the record.*
+
 *Widened and built 2026-12-29 (owner ask, after another failed real-Sonos link), merged as PR #2726 (b5c6417b9, 2026-12-29); the Worker is deployed ("Workers Builds: readthestupidtext" succeeded on that commit). Not proven to fix the failed add until the owner links again.*
 
 **Untried:** a link from the real Sonos app with this build, and how the Sonos app reacts to each missing answer (its side cannot be read)
