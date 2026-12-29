@@ -176,8 +176,8 @@ function Open-StoreTab {
     if (-not (Test-UnlockedCornerShown (Get-DinoWindow))) {   # Slice 750 P1: the Windows Store hides the lock chip, so the corner's lock row is what says unlocked
         [NativeKeys]::SetForegroundWindow([IntPtr](Get-DinoWindow).Current.NativeWindowHandle) | Out-Null
         [NativeKeys]::Chord([byte[]](0x11, 0x4C))   # Ctrl+L, not the lock row: a restarted shelf can lack that row (Slice 763)
-        Wait-Until { Find-UiaExact (Get-DinoWindow) 'Press and hold for 2 seconds' } 10 'FAIL Ctrl+L did not open the gate' | Out-Null
-        $sum = Invoke-GateHold -FindRing { Find-UiaExact (Get-DinoWindow) 'Press and hold for 2 seconds' } -PackageName $PackageName
+        Wait-Until { Find-UiaExact (Get-DinoWindow) 'Press and hold for 1 second' } 10 'FAIL Ctrl+L did not open the gate' | Out-Null
+        $sum = Invoke-GateHold -FindRing { Find-UiaExact (Get-DinoWindow) 'Press and hold for 1 second' } -PackageName $PackageName
         Invoke-Uia (Wait-Until { Find-UiaExact (Get-DinoWindow) ([string]$sum) } 10 "FAIL no answer key $sum")
         Wait-Until { Test-UnlockedCornerShown (Get-DinoWindow) } 15 'FAIL the right answer did not unlock the shelf' | Out-Null
     }
