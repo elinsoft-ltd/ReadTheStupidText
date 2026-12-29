@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-29, not yet verified on iOS.*
+*Built 2026-12-29, merged as PR #2752 (9af4a4c), not yet verified on iOS.*
 
 Owner, 2026-12-29 (asked 2026-12-28): "reduce the parent screen lock wait form 2 seconds to 1 second." Scope agreed in the same chat ("agree with them all"): every grown-up gate, every language, every test that names the time.
 
@@ -58,24 +58,7 @@ All five items edited. Texts: singular per language in `Gate_HoldBody` and `Gate
 
 #### Small review findings (not fixed)
 
-Not fixed because they are small and in comments only: nothing a user sees and no behaviour.
-
-- `.maestro/dino/helpers/pass-grown-up-gate.yaml:13` comment says "3 s hold", and that Maestro's 3000 ms longPressOn falls short of it (reviews/767-high.md #1)
-- `.maestro/dino/store-get-gate.yaml:1` comment says "3 s hold" (reviews/767-high.md #1)
-- `.maestro/dino/store-get-gate.yaml:65` comment says "3 s hold", and that Maestro's 3000 ms longPressOn falls short of it (reviews/767-high.md #1)
-- `.maestro/dino/lock.yaml:3` comment says "3 s hold" (reviews/767-high.md #1)
-- `.maestro/dino/dino-landscape-gate.yaml:3` comment says "3 s hold" (reviews/767-high.md #1)
-- `.maestro/dino/dino-tablet-upright-cards-gate.yaml:2` comment says "3 s hold" (reviews/767-high.md #1)
-- `.maestro/dino/ios-landscape-gate.yaml:3` comment says "3 s hold" (reviews/767-high.md #1)
-- `.maestro/dino/ios-lock-gate-card.yaml:2` comment says "3 s hold" (reviews/767-high.md #1)
-- `src/Dino/DinoReader.App/GatePage.xaml:13` markup comment says "a 3 second hold" (reviews/767-high.md #2)
-- `tools/desktop-vm/checks/dino-keyboard.ps1:188` comment says "full 2 s" (reviews/767-medium.md #1)
-- `src/Dino/DinoReader.App/Testing/GatePage.GateSolve.cs:8` doc comment says "the real 2 s hold" (reviews/767-medium.md #2)
-- `tools/desktop-vm/checks/dino-settings.ps1:2` header says "hold 2 s" (reviews/767-medium.md #3)
-- `tools/desktop-vm/checks/_lib.ps1:406` comment says "hold 2 s" (reviews/767-medium.md #3)
-- `src/Dino/DinoReader.Core/DinoKeyMap.cs:116` comment says "3 second hold" (noticed by the coordinator, in no review file)
-- `.maestro/dino/ios-sonos-gate.yaml:2` comment says "3 s hold" (noticed by the docs step, in no review file)
-- `.maestro/dino/ios-notify-ask-unlock.yaml:2` comment says "3 s hold" (noticed by the docs step, in no review file)
+- 16 lines, moved to docs/plan/small-findings.md
 
 ## Not yet verified
 

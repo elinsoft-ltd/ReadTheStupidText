@@ -538,6 +538,8 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 753 | Dino: shelf covers touch after a book is added | built, merged #2735 (be6cdbc4d, 2026-12-29); checked on the S21 and the Android emulator; the fault does not show on the iPhone simulator (queue #111), no iOS code needed | #2735 | | [753](../slices/753-dino-shelf-covers-out-of-line-after-a-book-is-added.md) |
 | 755 | Dino: leftovers from night 2026-12-26-0118 | built, merged #2736 (093345d4e, 2026-12-29); page turns keep the old picture until the new one is there, checked on the S21, the iPhone simulator and Windows (one one-frame blink seen on Windows); checks in unverified.md | #2736 | | [755](../slices/755-dino-night-1226-leftovers.md) |
 | 762 | Dino: the Microsoft Store's English name is still the old one | built, merged #2745 (ce97814cd, 2026-12-29); takes effect with the next Dino Windows release; checks in unverified.md | #2745 | | [762](../slices/762-dino-microsoft-store-english-name.md) |
+| 746 | Dino: small review findings held by Slice 704 parts A and C | built, merged #2738 (e3e2456, 2026-12-29, `[skip ci]`); not live (waits for the driver's batched release); checks in unverified.md | #2738 | | [746](../slices/746-dino-small-review-findings-held-by-704-a-and-c.md) |
+| 767 | Dino: the grown-up hold takes 1 second instead of 2 | built, merged #2752 (9af4a4c, 2026-12-29, `[skip ci]`); not live (waits for the driver's batched release); iOS not checked; checks in unverified.md | #2752 | | [767](../slices/767-dino-grown-up-hold-one-second.md) |
 
 ## Shared
 
