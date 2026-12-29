@@ -8,7 +8,7 @@
 
 **Analytics:** none: the existing lock row comes back, nothing new to see or tap; a failed layout pass is already reported as `ui:layout_failed`.
 
-**Touches:** `tools/desktop-vm/checks/dino-keyboard.ps1` (over 20 lines)
+**Touches:** `tools/desktop-vm/checks/dino-keyboard.ps1` (over 20 lines), `.maestro/dino/lock-row-after-restart.yaml` (new, over 20 lines)
 
 #### What was seen (device)
 
