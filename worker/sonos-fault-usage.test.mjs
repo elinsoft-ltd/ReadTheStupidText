@@ -52,8 +52,8 @@ test("a method that is not plain letters is counted as unparsed, never copied", 
 });
 
 test("a real SMAPI action this service does not answer is named, other names stay unparsed", () => {
-  assert.equal(faultEvent("Server.ServiceUnknownError", "getUserInfo", NOW).detail, "Server.ServiceUnknownError:getUserInfo");
-  for (const bad of ["GetUserInfo", "getuserinfo", "getUserInfo2", ""]) assert.equal(faultEvent("Server.ServiceUnknownError", bad, NOW).detail, "Server.ServiceUnknownError:unparsed");
+  assert.equal(faultEvent("Server.ServiceUnknownError", "rateItem", NOW).detail, "Server.ServiceUnknownError:rateItem");
+  for (const bad of ["RateItem", "rateitem", "rateItem2", ""]) assert.equal(faultEvent("Server.ServiceUnknownError", bad, NOW).detail, "Server.ServiceUnknownError:unparsed");
 });
 
 test("every answered action is in the list and the list holds the 29 WSDL actions", () => {
