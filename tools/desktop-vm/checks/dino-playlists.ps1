@@ -68,7 +68,15 @@ function Find-ReadingLock {
     param([Parameter(Mandatory)] [string] $Name)
     $w = Get-AppWindows 'DinoReader.App' | Select-Object -First 1
     if (-not $w) { return $null }
-    return (Find-UiaExact $w $Name)
+    # The shelf's and corner's own lock (GalleryLock) carries the same two names: it is never the reading page's lock.
+    $all = $w.FindAll($script:TreeScope::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+    foreach ($e in $all) {
+        try {
+            if ($e.Current.Name -cne $Name -or $e.Current.AutomationId -ceq 'GalleryLock' -or $e.Current.BoundingRectangle.IsEmpty) { continue }
+            if (-not (Test-InsideToolTip $e)) { return $e }
+        } catch { continue }
+    }
+    return $null
 }
 
 function Test-ReadingLock {
@@ -87,7 +95,7 @@ function Restore-KidsShelf {
     if (-not (Get-AppWindows 'DinoReader.App')) { return 'app not running, nothing to clean up' }
     if (Test-LockedShelfShown (Get-DinoWindow)) { return 'already on the locked shelf' }
     $steps = @()
-    $onReading = (Find-UiaVisibleById (Get-DinoWindow) 'ReadingPlaylistLine') -or (Find-ReadingLock $script:LockedLockName) -or (Find-ReadingLock $script:UnlockedLockName)
+    $onReading = [bool](Find-UiaVisibleById (Get-DinoWindow) 'ReadingPlaylistLine')   # the reading page only: the corner's own lock has the same names
     if ($onReading) {
         $locked = Find-ReadingLock $script:LockedLockName
         if ($locked) {
@@ -98,7 +106,7 @@ function Restore-KidsShelf {
             $steps += 'gate passed on the reading page'
         }
         Invoke-Uia (Wait-VisibleId 'ReadingBack' 10 'FAIL clean-up: no Back button on the reading page')
-        Wait-Until { Test-UnlockedCornerShown (Get-DinoWindow) } 15 'FAIL clean-up: Back did not return to the unlocked corner' | Out-Null
+        Wait-Until { (Test-UnlockedCornerShown (Get-DinoWindow)) -or (Test-LockedShelfShown (Get-DinoWindow)) } 15 'FAIL clean-up: Back did not return to the corner or the shelf' | Out-Null   # the 30 s auto-lock may have run already
         $steps += 'Back to the corner'
     }
     Enter-KidsShelf   # a tap on the lock locks an unlocked corner; does nothing when it is locked already
