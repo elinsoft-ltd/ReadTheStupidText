@@ -554,7 +554,7 @@
             <!-- Slice 698 C3 (board duo_Book_fa): on two panes the book page's right screen: About this book, the flags, "If you like this one", then Inside and the same author's books. The views move here from BookColumn in code (PlaceBookPanes) and back. -->
             <ScrollView x:Name="BookRightScroll" Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" IsVisible="False">
                 <VerticalStackLayout x:Name="BookRightColumn" Padding="0,56,0,28" Spacing="0">
-                    <!-- Board D5's two headings: they stay here, shown with what they head (FillBookBlurb, FillBookFlags) -->
+                    <!-- Board D5's two headings, shown with what they head (FillBookBlurb, FillBookFlags). Declared here for two panes; on one pane with the blurb under the header, code moves them into BookColumn (PlaceBookHeadings). -->
                     <Label x:Name="BookAboutTitle" AutomationId="StoreBookAboutTitle" Text="{x:Static res:AppResources.BookPage_About}" IsVisible="False" FontSize="16" FontAttributes="Bold" TextColor="#2b2540" Margin="16,0" SemanticProperties.HeadingLevel="Level2" />
                     <Label x:Name="BookLanguagesTitle" AutomationId="StoreBookLanguagesTitle" Text="{x:Static res:AppResources.TourWide_LanguagesTitle}" IsVisible="False" FontSize="16" FontAttributes="Bold" TextColor="#2b2540" Margin="16,14,16,0" SemanticProperties.HeadingLevel="Level2" />
                 </VerticalStackLayout>

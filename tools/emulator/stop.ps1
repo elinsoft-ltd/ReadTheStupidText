@@ -13,14 +13,14 @@ Set-EmulatorInstance (Resolve-EmulatorInstance $Instance)
 
 function Stop-RecordedEmulator($state) {
     $ErrorActionPreference = 'Continue'  # adb writes to stderr once the emulator is already gone
-    $proc = Get-Process -Id $state.pid -ErrorAction SilentlyContinue
+    $proc = Get-RecordedProcess $state   # $null when the recorded pid now belongs to another process (another start time): it is never killed
     $owner = Get-EmulatorPortOwnerPid  # the VM may outlive the launcher pid
     if (-not $proc -and -not $owner) { Write-Host 'Recorded emulator is not running.'; return $true }
     # `emu kill` asks the emulator to exit cleanly; no snapshot is written.
     & $script:Adb -s $state.serial emu kill 2>$null | Out-Null
     $deadline = (Get-Date).AddSeconds(60)
-    while ((Get-Date) -lt $deadline -and ((Get-Process -Id $state.pid -ErrorAction SilentlyContinue) -or (Get-EmulatorPortOwnerPid))) { Start-Sleep -Milliseconds 500 }
-    foreach ($id in @($state.pid, (Get-EmulatorPortOwnerPid)) | Where-Object { $_ }) {
+    while ((Get-Date) -lt $deadline -and ((Get-RecordedProcess $state) -or (Get-EmulatorPortOwnerPid))) { Start-Sleep -Milliseconds 500 }
+    foreach ($id in @((Get-RecordedProcess $state).Id, (Get-EmulatorPortOwnerPid)) | Where-Object { $_ }) {
         if (Get-Process -Id $id -ErrorAction SilentlyContinue) { & taskkill.exe /T /F /PID $id 2>&1 | Out-Null }
     }
     Start-Sleep -Seconds 1

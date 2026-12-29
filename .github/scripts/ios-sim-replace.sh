@@ -108,6 +108,15 @@ save_old_log() {
   } >> "$LOST_LOG" 2>/dev/null || true
 }
 
+# Slice 760 item 3: a replacement simulator gets the same URL-scheme approval as the first one (no "Open in Dino?" sheet). The Duo caller sets its own boot script first and keeps it.
+use_scheme_approval() {
+  [ -z "${SIM_BEFORE_BOOT_SCRIPT:-}" ] || return 0
+  local id
+  id="${STORE_BUNDLE_ID:-$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$1/Info.plist" 2>/dev/null </dev/null || true)}"
+  [ -n "$id" ] || return 0
+  export STORE_BUNDLE_ID="$id" STORE_PREFS_SCHEME_ONLY=1 SIM_BEFORE_BOOT_SCRIPT="$DIR/ios-sim-store-prefs.sh"
+}
+
 cmd_replace() {
   local old="$1" app="$2" out new line
   if is_booted "$old"; then
@@ -118,6 +127,7 @@ cmd_replace() {
   say "::warning::simulator $old is not booted: saving its app log where readable, then making a new simulator"
   save_old_log "$old"
   out="$(mktemp)"
+  use_scheme_approval "$app"
   # An empty GITHUB_ENV: the boot script must not hand the later steps a simulator that has no app yet; it is written below, after the install.
   run_capped "$BOOT_CAP" "$out" env RETRY_ATTEMPT=2 GITHUB_ENV= SIM_SETTLE_SECONDS="${SIM_SETTLE_SECONDS:-20}" bash "$DIR/ios-sim-boot.sh" || {
     say "::warning::the replacement simulator could not be made or booted (see the lines above)"

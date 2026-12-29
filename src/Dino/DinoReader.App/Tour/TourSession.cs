@@ -108,6 +108,7 @@ internal static class TourSession
 		FreeBook.Reset();
 		Counted.Clear();
 		_prepared = null;
+		_host?.Relayout?.Invoke(); // Slice 760 item 20: the hook ends or resets the tour with no tap, so the shelf lays out again (no narrow rail left behind)
 	}
 
 	/// <summary>Something the tour watches changed (a size, a tab, a rebuilt shelf, the store's rows): look again now.</summary>

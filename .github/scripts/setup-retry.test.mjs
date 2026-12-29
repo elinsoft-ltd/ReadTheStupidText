@@ -87,6 +87,80 @@ test('a single-try setup step is reported', () => {
     assert.ok(problems(old, 'build').length > 0);
 });
 
+// Slice 760 item 10: the checkout of a job that gates a pull request hung until the job's own limit (up to 29 min). Every job of these files with a checkout has 3 short tries that fit inside
+// the job's limit, or a line in SINGLE_TRY_JOBS. A new job with a bare checkout fails here.
+const GATE_FILES = ['release-scripts.yml', 'tools-selftests.yml', 'shared-debug-hooks.yml', 'dinoreader-windows.yml', 'pr-gate.yml'];
+/** Jobs still on one checkout without a limit of its own; the list only gets shorter. */
+const SINGLE_TRY_JOBS = {
+    'tools-selftests.yml': ['reader-schema-selftest', 'audio-alignment', 'content-from-bucket', 'flow-lint', 'tool-tests', 'selftests', 'selftests-slow'],
+    'dinoreader-windows.yml': ['version', 'build'], // release-dino.yml calls them too
+    'pr-gate.yml': ['all-checks'], // two different sparse checkouts, the second only when the first has no gate script
+};
+const CHECKOUT = /^\s+(?:- )?uses:\s*actions\/checkout@/m;
+
+function checkoutJobs(text) {
+    const body = text.slice(text.search(/^jobs:/m));
+    return [...body.matchAll(/^ {2}([\w-]+):/gm)].map((m) => m[1]).filter((job) => macJobSteps(body, job).some((s) => CHECKOUT.test(s)));
+}
+
+export function gateCheckoutProblems(raw, job) {
+    const text = raw.replaceAll('\r\n', '\n');
+    const body = text.slice(text.search(/^jobs:/m));
+    const steps = macJobSteps(body, job);
+    const first = steps.findIndex((s) => CHECKOUT.test(s));
+    const tries = steps.filter((s) => CHECKOUT.test(s));
+    if (tries.length !== 3) return [`${job}: ${tries.length} checkout step(s), not 3 tries`];
+    const [t1, wait2, t2, wait3, t3, failed] = steps.slice(first, first + 6);
+    if (![t1, t2, t3].every((s) => CHECKOUT.test(s ?? ''))) return [`${job}: the tries are not one wait apart`];
+    const out = [];
+    const settings = (s) => withBlock(s).replace(/\s+#.*$/gm, '').trimEnd();
+    if (new Set(tries.map(settings)).size !== 1) out.push(`${job}: the tries differ in with`);
+    tries.forEach((s, n) => {
+        if (!/^\d+$/.test(field(s, 'timeout-minutes') ?? '')) out.push(`${job}: try ${n + 1} has no timeout-minutes`);
+        if (field(s, 'continue-on-error') !== 'true') out.push(`${job}: try ${n + 1} has no continue-on-error: true`);
+    });
+    const after = (step, n) => ifOf(step ?? '') === `steps.${field(tries[n - 1], 'id')}.outcome == 'failure'`;
+    [[wait2, 1, 'wait 2'], [t2, 1, 'try 2'], [wait3, 2, 'wait 3'], [t3, 2, 'try 3'], [failed, 3, 'the failing step']].forEach(([step, n, what]) => {
+        if (!after(step, n)) out.push(`${job}: ${what} does not run only when try ${n} failed`);
+    });
+    if (!/^\s+exit 1$/m.test(failed ?? '')) out.push(`${job}: nothing fails the job after try 3`);
+    const jobLimit = Number(body.slice(body.search(new RegExp(`^  ${job}:`, 'm'))).split(/^ {4}steps:/m)[0].match(/^ {4}timeout-minutes:\s*(\d+)/m)?.[1] ?? 0);
+    const waits = [wait2, wait3].reduce((sum, s) => sum + Number(s.match(/^\s+sleep (\d+)$/m)?.[1] ?? 0), 0) / 60;
+    const needed = tries.reduce((sum, s) => sum + Number(field(s, 'timeout-minutes')), 0) + waits;
+    if (!(jobLimit > needed)) out.push(`${job}: the tries take up to ${needed} min, the job's limit is ${jobLimit || 'not set'}`);
+    return out;
+}
+
+const readWorkflow = (file) => readFileSync(fileURLToPath(new URL(`../workflows/${file}`, import.meta.url)), 'utf8').replaceAll('\r\n', '\n');
+
+for (const file of GATE_FILES) {
+    test(`${file}: every gate job's checkout has 3 short tries inside the job's limit`, () => {
+        const text = readWorkflow(file);
+        const single = SINGLE_TRY_JOBS[file] ?? [];
+        const jobs = checkoutJobs(text);
+        assert.ok(jobs.length > 0, 'the file has a job with a checkout');
+        assert.deepEqual(single.filter((job) => !jobs.includes(job)), [], 'a job of SINGLE_TRY_JOBS is gone: remove its line');
+        assert.deepEqual(jobs.filter((job) => !single.includes(job)).flatMap((job) => gateCheckoutProblems(text, job)), []);
+    });
+}
+
+test('a gate job with a bare checkout, no job limit, a too short one or no failing step is reported', () => {
+    const bare = 'jobs:\n  scope:\n    timeout-minutes: 5\n    steps:\n      - uses: actions/checkout@v7\n      - name: Next\n        run: echo\n';
+    assert.deepEqual(checkoutJobs(bare), ['scope']);
+    assert.deepEqual(gateCheckoutProblems(bare, 'scope'), ['scope: 1 checkout step(s), not 3 tries']);
+
+    const good = readWorkflow('shared-debug-hooks.yml');
+    const breakIt = (from, to) => {
+        assert.ok(good.includes(from), from);
+        return gateCheckoutProblems(good.replace(from, to), 'changed').join('\n');
+    };
+    assert.match(breakIt('    timeout-minutes: 10\n', ''), /limit is not set/);
+    assert.match(breakIt('    timeout-minutes: 10\n', '    timeout-minutes: 5\n'), /up to 7 min, the job's limit is 5/);
+    assert.match(breakIt('        timeout-minutes: 2\n', ''), /try 1 has no timeout-minutes/);
+    assert.match(breakIt('          exit 1\n', ''), /nothing fails the job/);
+    assert.match(breakIt("steps.co2.outcome == 'failure'", 'always()'), /wait 3 does not run only when try 2 failed/);
+});
+
 test('a later try, wait or fallback that drops the original if is reported, and so is a fallback with no image Java or Node check', () => {
     const t1 = "      - name: Set up Node\n        id: nd1\n        if: ${{ env.DUO == 'yes' }}\n        uses: actions/setup-node@v7\n        with:\n          node-version: 26";
     const wait = "      - name: Wait\n        if: ${{ env.DUO == 'yes' && steps.nd1.outcome == 'failure' }}";

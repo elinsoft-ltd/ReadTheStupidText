@@ -10,6 +10,8 @@
 # per run), and by ios-sim-store-shots.sh on a simulator it shut down itself (the fallback when the pre-boot values did not survive the first boot).
 # macOS bash 3.2.
 #
+# Slice 760 item 3: STORE_PREFS_SCHEME_ONLY=1 writes only the URL-scheme approval (the plain flow runs need no Reduce Motion), so every simulator, also a replacement one, never shows "Open in Dino?".
+#
 # Usage: ios-sim-store-prefs.sh <udid> [bundle id]   (bundle id default: $STORE_BUNDLE_ID)
 # Prints both entries; exits 1 when either does not read back from its file.
 set -uo pipefail
@@ -36,6 +38,7 @@ rc=0
 scheme="$(set_key "$SCHEME_PLIST" "$SCHEME_KEY" string "$BUNDLE_ID")"
 echo "scheme approval in $SCHEME_PLIST: $SCHEME_KEY = $scheme"
 [ "$scheme" = "$BUNDLE_ID" ] || { echo "::warning::the URL scheme approval did not take: '$scheme', expected '$BUNDLE_ID'"; rc=1; }
+if [ "${STORE_PREFS_SCHEME_ONLY:-}" = "1" ]; then exit "$rc"; fi
 motion="$(set_key "$MOTION_PLIST" ReduceMotionEnabled integer 1)"
 echo "Reduce Motion in $MOTION_PLIST: ReduceMotionEnabled = $motion"
 [ "$motion" = "1" ] || { echo "::warning::Reduce Motion did not take on $UDID: '$motion'"; rc=1; }

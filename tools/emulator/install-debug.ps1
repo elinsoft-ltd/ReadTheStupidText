@@ -126,6 +126,7 @@ Remove-InstalledKey $App  # until the install succeeds, the device holds no know
 Remove-StaleDevPackages $App  # Slice 221: the plain Dino store id goes from an emulator, never from a phone
 & $script:Adb -s $script:Serial install --no-incremental -r $apk.FullName
 if ($LASTEXITCODE -ne 0) { throw 'adb install failed.' }
+Set-EmulatorLastUsed $script:Serial   # stop-idle.ps1: an install with no lease is still a use
 if ($App -eq 'dino') {
     $dinoProblem = Resolve-DinoPackageProblem "$(& $script:Adb -s $script:Serial shell pm list packages 2>&1 | Out-String)" $script:Serial
     if ($dinoProblem) { throw "Dino package check failed: $dinoProblem" }
