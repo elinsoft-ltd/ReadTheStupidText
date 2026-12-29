@@ -1,6 +1,8 @@
 ### Slice 732: Dino: the stores get 22 languages (new public version and listing texts, 29 December or later)
 **Product:** Dino
 
+*Note 2026-12-29 (feedback loop): row moved from parked to planned. It was parked because item 6 waits for the owner's go per store; that still holds.*
+
 *In progress 2026-12-29: everything prepared, waiting on the owner's go per store (item 6). Draft PR [#2727](https://github.com/elinsoft-ltd/ReadTheStupidText/pull/2727) holds the Microsoft change of item 5 and stays a draft until the owner's go for Microsoft.*
 
 Still true from the earlier cleanup checks:
