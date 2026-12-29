@@ -137,7 +137,7 @@ Built in the cloud on 2026-12-29 (batch 1); the box stays unticked: the two line
 - dropped: ShelfNativeList.cs:89 iOS `VisibleCells` order: iOS only, needs a device.
 
 **Slice 765 (5)**
-- fixed: the hidden Back, the view switch and the transport of the locked reading page now carry `ExcludedWithChildren` (`PlaylistScreen.ApplyPlaylistControls`).
+- dropped: the hidden Back of the locked reading page stays listed to assistive technology: a first fix (`ExcludedWithChildren` on Back, view switch, transport) was reverted after review 1 (#1): `dino-playlists` proves "Back does nothing while locked" by clicking the found Back, and an excluded Back may not be found, so the proof would pass without running; whether UI Automation still finds an excluded element cannot be shown here. It needs a VM run first, then the check and the app change together.
 - dropped: dino-playlists.ps1:93 `Restore-KidsShelf` does not close an open gate card and may pass the 240 s limit: needs a VM run to design.
 - dropped: :72 `Find-ReadingLock` walks the whole tree: a hand-written `FindAll` by `NameProperty` is refused by `_dryrun.ps1` (use `Find-UiaExact`), and nothing breaks.
 - dropped: :98 clean-up does not see the reading page without `ReadingPlaylistLine`: `ReadingBack` may also be in the tree behind the shelf, so it is no proof of the page; needs the VM.
@@ -192,16 +192,24 @@ Built in the cloud on 2026-12-29 (batch 1); the box stays unticked: the two line
 - dropped: StorePaneState.cs:62 the two-pane member sheet hides the left page: which pane the sheet covers is only visible on a fold-out device.
 - dropped: StorePage.BookPage.cs:138 comment names a case no longer possible: the comment names the fold return and the first-book rebuild, both still there.
 
-**Counts:** fixed 55, dropped 91, left 2 (Slice 504, dino-marketing): 55 + 91 + 2 = 148 (checked: the file held 148 lines starting with `- ` before and holds 2 now).
+**Counts:** fixed 54, dropped 92, left 2 (Slice 504, dino-marketing): 54 + 92 + 2 = 148 (checked: the file held 148 lines starting with `- ` before and holds 2 now).
 
-**Changed behaviour a user can meet (no new screen, button or choice):** the locked reading page and the covered Store home are hidden from screen readers (platform property `ExcludedWithChildren`, as `StorePage` already does elsewhere); a failed animal clip reports the existing `speech:animal_clip_play_failed` count. Nothing else: no analytics event is new; no book reading changed (`ReaderSchema.Version` unchanged).
+**Changed behaviour a user can meet (no new screen, button or choice):** the covered Store home's title and member badge row (with the language button) are hidden from screen readers under a covering page (platform property `ExcludedWithChildren`, as `StorePage` already does for the list); a failed animal clip reports the existing `speech:animal_clip_play_failed` count. Nothing else: no analytics event is new; no book reading changed (`ReaderSchema.Version` unchanged).
 
-**Not built here (MAUI, Android, iOS, Windows):** `PagePictureSwap.cs`, `PlaylistScreen.cs`, `CornerTabs.cs` (split of `Rebuild`), `StorePage.xaml.cs`, `ReadingSession.Premade.cs`, `GalleryPage.xaml.cs` (comment). Core, tests and the node scripts were run: `ShelfColumnsCheckTests`, `PageSwapTests` (42 passed), the script tests of `store-listings`, `ios-no-runner`, `rerun-no-runner`, `asc-confirm-build`, `testflight-upload-api`, `fetch-live-audio-packs`, `test-map-selftests`. PowerShell: `tools/emulator/test-lease.ps1` does not run on Linux (`Start-Process -WindowStyle`), so only the changed function was run through `pwsh` (the new write and read lines give the wanted answers); `test-targets.ps1`, `dino-keyboard.ps1` and `dino-playlists.ps1` were not run here.
+**Not built here (MAUI, Android, iOS, Windows):** `PagePictureSwap.cs`, `CornerTabs.cs` (split of `Rebuild`), `StorePage.xaml.cs`, `ReadingSession.Premade.cs`, `GalleryPage.xaml.cs` (comment). Core, tests and the node scripts were run: `ShelfColumnsCheckTests`, `PageSwapTests` (42 passed), the script tests of `store-listings`, `ios-no-runner`, `rerun-no-runner`, `asc-confirm-build`, `testflight-upload-api`, `fetch-live-audio-packs`, `test-map-selftests`. PowerShell: `tools/emulator/test-lease.ps1` does not run on Linux (`Start-Process -WindowStyle`), so only the changed function was run through `pwsh` (the new write and read lines give the wanted answers); `test-targets.ps1`, `dino-keyboard.ps1` and `dino-playlists.ps1` were not run here.
+
+**Small findings of Part B's reviews (not fixed)**
+- .github/scripts/testflight-upload-api.mjs:332 the commit retry can meet a 409 after a first commit that Apple applied but whose answer was lost, so a received upload is reported as failed (reviews/s769-2-high.md #2)
+- .github/scripts/store-listings.mjs:230 the 200-character limit is checked for the English title only, and a `public-name.json` holding JSON `null` is called "not valid JSON" (reviews/s769-2-high.md #3)
+- .github/workflows/release-dino.yml:529 setup 5 + upload 30 + confirm 40 fills the job's 75 minutes with no slack (reviews/s769-2-high.md #4)
+- tools/lease-common.ps1:432 `Test-DumpsysWrites` leaves `deviceidle whitelist`, `tempwhitelist` and `battery ac|usb|status|level` as reads (reviews/s769-2-high.md #5)
+- tools/test-targets.ps1:205 the `-Base` value is printed unquoted in the command (reviews/s769-2-high.md #6)
+
+**Triage of review 1** (`/root/reviews/s769-2-high.md`, 1 important, 5 small): #1 fixed by reverting the accessibility change of the locked reading page and the `dino-playlists.ps1` comment (both files equal `origin/main` again); #2 to #6 small, listed above.
 
 **To check on the PC**
 - Windows VM, `dino-keyboard`: the lock-row stage (Books tab name polled, restart count in the failure text) and the gate stage (comment only).
-- Windows VM, `dino-playlists`: the locked reading page no longer exposes Back to UI Automation; the check clicks it only when found, so confirm it still passes and still shows the page stays.
-- Windows PowerShell 5.1 parse of `dino-keyboard.ps1`, `dino-playlists.ps1`, `lease-common.ps1`, `test-targets.ps1`; `test-lease.ps1` and `test-test-targets.ps1` in both shells.
+- Windows PowerShell 5.1 parse of `dino-keyboard.ps1`, `lease-common.ps1`, `test-targets.ps1`; `test-lease.ps1` and `test-test-targets.ps1` in both shells.
 - Emulator flow `dino-shelf-columns` (new `onFlowComplete` rotation) and the Maestro lint of the 14 flows whose comments changed.
 - iOS simulator queue: `ios-release-stall-spans.yaml` (the voice step accepts "Read Pip’s line"; Continue only on the first wording).
-- Windows head Release build (`Build-TestPackage.ps1 -App dino`) and the Android Debug build: `CornerTabs.cs`, `PagePictureSwap.cs`, `PlaylistScreen.cs`, `StorePage.xaml.cs`, `ReadingSession.Premade.cs` were edited without a build; with TalkBack or Narrator look at the locked playlist page and the Store home under a book page.
+- Windows head Release build (`Build-TestPackage.ps1 -App dino`) and the Android Debug build: `CornerTabs.cs`, `PagePictureSwap.cs`, `StorePage.xaml.cs`, `ReadingSession.Premade.cs` were edited without a build; with TalkBack or Narrator look at the Store home under a book page.
