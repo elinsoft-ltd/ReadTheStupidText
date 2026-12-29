@@ -112,6 +112,7 @@ internal sealed class PagePictureSwap
 
 		if (!layer.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(PageSwap.LimitMilliseconds), () => OnTick(layer, generation)))
 		{
+			_rules.Finish();
 			Swap(layer, PageSwapReason.Limit); // no dispatcher to wait with: never hold the old page
 		}
 	}
@@ -133,7 +134,7 @@ internal sealed class PagePictureSwap
 
 	private void OnTick(AbsoluteLayout layer, int generation)
 	{
-		if (_rules.OnTick(generation, _clock.ElapsedMilliseconds) is { } reason)
+		if (_rules.Expire(generation) is { } reason)
 		{
 			Swap(layer, reason);
 		}
@@ -191,7 +192,9 @@ internal sealed class PagePictureSwap
 	[Conditional("DEBUG")]
 	private void Log(long milliseconds, PageSwapReason reason)
 	{
+#if DEBUG
 		string by = reason switch { PageSwapReason.Loaded => "loaded", PageSwapReason.Limit => "limit", _ => "at-once" };
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write(FormattableString.Invariant($"[Reading] page picture shown page={_page + 1} after={milliseconds} by={by}"));
+#endif
 	}
 }

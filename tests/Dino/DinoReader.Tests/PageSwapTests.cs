@@ -64,6 +64,18 @@ public class PageSwapTests
     }
 
     [Fact]
+    public void A_timer_a_few_milliseconds_early_still_ends_the_swap_and_only_for_its_own_turn()
+    {
+        PageSwap swap = Shown();
+        swap.Begin(1, true, true, 0);
+        int first = swap.Generation;
+        swap.Begin(2, true, true, 10);
+        Assert.Null(swap.Expire(first));
+        Assert.Equal(PageSwapReason.Limit, swap.Expire(swap.Generation));
+        Assert.Null(swap.Expire(swap.Generation));
+    }
+
+    [Fact]
     public void A_picture_still_loading_at_the_limit_is_swapped_anyway()
     {
         PageSwap swap = Shown();

@@ -77,6 +77,10 @@ public sealed class PageSwap
         return End(PageSwapReason.Limit);
     }
 
+    /// <summary>The caller's own timer for the limit fired (it is the clock, so a timer a few milliseconds early still ends the swap).</summary>
+    public PageSwapReason? Expire(int generation) =>
+        !_pending || generation != Generation ? null : End(PageSwapReason.Limit);
+
     /// <summary>A new layout, theme or renderer, or leaving the page: the swap is over now and a late event does nothing. The page shown stays known.</summary>
     public bool Finish()
     {
