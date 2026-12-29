@@ -48,3 +48,25 @@ Index-pass line for `worker/CLAUDE.md` (lifted 2026-12-29): `sonos_link` has one
 - **You**, on the Sonos: remove Dino Reader from the Sonos app, add it again, and a book plays. Expected rows: `app_link`, `confirm_ok`, `token_ok`, `account_reported`. If it still fails with those four rows and no fault, the cause is on the Sonos side of the setup (the integration's settings in the developer portal), not a missing answer.
 
 *From review:* not recorded (review files not read): no review file for this slice was found under `D:/ReadTheStupidText-worktrees/reviews/`.
+
+## Part 2: Sonos's cloud is treated as logged out (2026-12-29)
+
+*Built 2026-12-29 after the owner's next try failed too; not proven on a real Sonos.*
+
+The first part went live at 00:58 UTC. The owner's links at 06:54 and 07:05 UTC then ran `app_link`, `confirm_ok`, `token_ok`, `account_reported` with no fault, and Dino on Sonos still showed "something went wrong".
+
+- **Live rows:** every recorded `Client.AuthTokenExpired:getMetadata` fault since 2026-12-28 13:30 came from IE (likely Sonos's cloud), also right after a fresh token: `token_ok` 13:32:25, fault 13:32:40. The 07:05:06 faults came 20 minutes after the 06:54 token. Answered calls leave no row.
+- **Sonos docs, read 2026-12-29:** the private key is for refreshing a token and "shouldn't be expected" in every request (getdeviceauthtoken); the browse example has the token and household only (use-authentication-tokens).
+- **Our code:** `loginTokenOf` in `worker/sonos-soap.ts` dropped a login with no key, so such a call was answered as logged out. Every worker test sent a key, so none could fail.
+
+Work:
+
+- [x] 6. A login needs the token and the household; the key only for `refreshAuthToken`, which is refused without it.
+- [x] 7. A refused login is counted with its reason, as a `sonos_link` step beside the fault row: `login_missing`, `login_partial`, `login_other_home` (a household we never linked), `login_old_token`. No household or token in any row.
+- [x] 8. Tests: a browse without a key opens the shelves (missing, empty and self-closed key); a refresh without one is refused; each refusal reason. Both fail on the old code.
+
+Index-pass line for `worker/CLAUDE.md`: `sonos_link` has four more details, the login refusal reasons above.
+
+**If it still fails after this deploy,** read the reason first: `index=dino_usage platform=sonos detail=login_* | stats count by detail, country`.
+
+**Still open, app side:** on Android the Sonos docs want the partner app to finish with a result (`com.sonos.MusicServicesWizard.extras.callbackPath`, `.code`, `.state`); Dino opens the callback address instead on every platform (`SonosLinkPage.OpenSonosAsync`). Whether that causes the "wasn't added" message is not known. Check it on the S21 with logcat before changing it (Slice 479 C2).

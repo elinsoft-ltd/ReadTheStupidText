@@ -23,6 +23,11 @@ export const LinkStep = {
   TokenFailed: "token_failed",
   Refresh: "refresh",
   AccountReported: "account_reported",
+  // Slice 759: why a call's login was refused (beside its Client.AuthTokenExpired fault row).
+  LoginMissing: "login_missing",
+  LoginPartial: "login_partial",
+  LoginOtherHome: "login_other_home",
+  LoginOldToken: "login_old_token",
 } as const;
 export type LinkStepName = (typeof LinkStep)[keyof typeof LinkStep];
 

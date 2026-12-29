@@ -63,7 +63,8 @@ export type SonosActionName = (typeof SonosAction)[keyof typeof SonosAction];
 /** What Sonos puts in the SOAP header after linking: `credentials/loginToken` (https://docs.sonos.com/docs/use-authentication-tokens). */
 export interface LoginToken {
   readonly token: string;
-  readonly key: string;
+  /** Slice 759: null when the call carries none. Sonos sends the key to refresh a token; its browse example has the token and the household only. */
+  readonly key: string | null;
   readonly householdId: string;
 }
 
@@ -136,6 +137,12 @@ function wholeNumberParam(xml: string, name: string): number | null {
   return text !== null && WHOLE_NUMBER.test(text) ? Number(text) : null;
 }
 
+/** Slice 759: true when the envelope's header has a loginToken element, whatever is in it. */
+export function hasLoginToken(xml: string): boolean {
+  const bodyAt = xml.search(/<(?:[\w.-]+:)?Body\b/);
+  return bodyAt >= 0 && new RegExp(`<(?:[\\w.-]+:)?${LOGIN_TOKEN}\\b`).test(xml.slice(0, bodyAt));
+}
+
 // Slice 438: the login token is read from the part of the envelope before the Body only, so a Body parameter can never pass for it.
 function loginTokenOf(xml: string): LoginToken | null {
   const bodyAt = xml.search(/<(?:[\w.-]+:)?Body\b/);
@@ -146,7 +153,7 @@ function loginTokenOf(xml: string): LoginToken | null {
   const token = elementText(inner, Param.Token);
   const key = elementText(inner, Param.Key);
   const householdId = elementText(inner, Param.HouseholdId);
-  return token === null || key === null || householdId === null || token === "" || householdId === "" ? null : { token, key, householdId };
+  return token === null || householdId === null || token === "" || householdId === "" ? null : { token, key, householdId };
 }
 
 /** Reads the action and parameters from the Body's action element only; the SOAPAction header is never used. Null when the Body has no action. */

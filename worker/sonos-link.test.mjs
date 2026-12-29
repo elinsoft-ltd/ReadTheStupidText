@@ -246,6 +246,52 @@ test("a reported account action is counted as a link step, and neither account c
   assert.deepEqual(points.map((point) => [point.blobs[0], point.blobs[8]]), [["sonos_link", "account_reported"]]);
 });
 
+// Slice 759: Sonos's cloud browses with the token and the household only (the key is for refreshing), so a login without a key is a login.
+function browseEnvelope(loginXml) {
+  return `<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Header><credentials xmlns="${NS}">${loginXml}</credentials></s:Header><s:Body><getMetadata xmlns="${NS}"><id>root</id><index>0</index><count>100</count></getMetadata></s:Body></s:Envelope>`;
+}
+
+async function postRaw(w, body, usage) {
+  const response = await handleSonos(new Request("https://dino.test/sonos", { method: "POST", body }), bucket, "", serveObject, usage, undefined, w.links);
+  return { status: response.status, text: await response.text() };
+}
+
+test("a browse whose login has the token and household but no key opens the shelves; a refresh without the key is refused", async () => {
+  const w = world();
+  const { login } = await fullLink(w);
+  const keyless = `<loginToken><token>${login.token}</token><householdId>${HOME_1}</householdId></loginToken>`;
+  for (const xml of [keyless, keyless.replace("</token>", "</token><key></key>"), keyless.replace("</token>", "</token><key/>")]) {
+    const { status, text } = await postRaw(w, browseEnvelope(xml));
+    assert.equal(status, 200, text);
+    assert.match(text, /<getMetadataResult>/);
+  }
+  const refresh = await postRaw(w, browseEnvelope(keyless).replaceAll("getMetadata", "refreshAuthToken"));
+  assert.match(refresh.text, /Client\.AuthTokenExpired/);
+  assert.equal((await browse(w, login)).status, 200, "the refused refresh changed nothing");
+});
+
+test("a refused login is counted with its reason, and the row names no home or token", async () => {
+  const w = world();
+  const { login } = await fullLink(w);
+  const cases = [
+    ["", "login_missing"],
+    [`<loginToken><token>${login.token}</token></loginToken>`, "login_partial"],
+    [`<loginToken><token>${login.token}</token><householdId>${HOME_2}</householdId></loginToken>`, "login_other_home"],
+    [`<loginToken><token>${"0".repeat(64)}</token><householdId>${HOME_1}</householdId></loginToken>`, "login_old_token"],
+  ];
+  for (const [xml, reason] of cases) {
+    const points = [];
+    const deferred = [];
+    const usage = { dataset: { writeDataPoint: (point) => points.push(point) }, telemetryEnabled: async () => true, defer: (work) => deferred.push(work) };
+    const { status, text } = await postRaw(w, browseEnvelope(xml), usage);
+    assert.equal(status, 500);
+    assert.match(text, /Client\.AuthTokenExpired/);
+    for (let seen = 0; seen < deferred.length; seen = deferred.length) await Promise.all(deferred.slice(seen));
+    assert.deepEqual(points.map((point) => `${point.blobs[0]} ${point.blobs[8]}`).sort(), ["sonos_fault Client.AuthTokenExpired:getMetadata", `sonos_link ${reason}`]);
+    assert.ok(!JSON.stringify(points).includes(login.token) && !JSON.stringify(points).includes("Sonos_HOME"));
+  }
+});
+
 test("one token pair per link: a second getDeviceAuthToken for the same code fails and the first pair keeps working", async () => {
   const w = world();
   const { code, login } = await fullLink(w);
@@ -1329,7 +1375,7 @@ function countedWorld() {
     return response.text();
   };
   const api = async (body) => (await handleSonos(new Request("https://dino.test/sonos", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }), bucket, "", serveObject, usage, undefined, w.links)).status;
-  const details = async () => (await new Promise((resolve) => setTimeout(resolve, 20)), points.map((point) => point.blobs.filter((blob) => /^(sonos_|app_link|confirm_|token_|refresh|Client\.|Server\.)/.test(blob))));
+  const details = async () => (await new Promise((resolve) => setTimeout(resolve, 20)), points.map((point) => point.blobs.filter((blob) => /^(sonos_|app_link|confirm_|token_|refresh|login_|Client\.|Server\.)/.test(blob))));
   return { w, soap, api, details, points };
 }
 
@@ -1362,6 +1408,7 @@ test("every link step and fault is counted once, with the step or fault code and
     ["sonos_link", "token_ok"],
     ["sonos_link", "refresh"],
     ["sonos_fault", "Client.AuthTokenExpired:getMetadata"],
+    ["sonos_link", "login_old_token"],
   ]);
   assert.equal(points.find((point) => point.blobs.includes("confirm_ok")).blobs.includes("1.4.0"), true, "the confirm's app version is kept");
   const everything = JSON.stringify(points);
