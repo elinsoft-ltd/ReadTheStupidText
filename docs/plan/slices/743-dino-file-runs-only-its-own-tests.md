@@ -153,7 +153,7 @@ Own base classes in `src/Dino`: `SettingsSubPage` (7 pages, in `SettingsPage.cs`
 
 **B. The shared code Dino is built from**
 
-*Built 2026-12-29 (cloud batch 1, PR #2733); GitHub's run and the review are below.*
+*Built 2026-12-29 (cloud batch 1, PR #2733); GitHub's run and the review are below. The PC pass and GitHub's jobs are recorded under PC pass.*
 
 **Touches, part B:** `.github/scripts/dino-own-tests.mjs` (over 20 lines), `.github/scripts/dino-own-tests.test.mjs` (over 20 lines), `.github/scripts/ship-targets.mjs` (under 20 lines), `.github/scripts/ship-targets.test.mjs` (under 20 lines), `.github/workflows/tests.yml` (under 20 lines), `.claude/test-map.json` (over 20 lines), `tests/CLAUDE.md` (under 20 lines), `tools/test-test-targets.ps1` (under 20 lines)
 **Waits for:** A (uses its program and its group)
@@ -182,10 +182,13 @@ Own base classes in `src/Dino`: `SettingsSubPage` (7 pages, in `SettingsPage.cs`
 
 Files with no test of their own: 200 of the 428 `.cs` files under `src/Shared` (`node` over all of them with `ownTests`; the program names each on its standard error as `no test of its own: <file>`; the list is not repeated here). Time of the test step in GitHub's job: before and after not measured for the shared job (no run of a pull request that changes a shared file exists in this batch's reach; the Dino job's 3 min 39 s before and 40 s after of part A are for Dino files); see *Not yet verified, part B*.
 
+*PC pass (2026-12-29).*
+- `test-map.mjs verify --head 56a6b64a4cc164c685bd6539e63cb2e176cada99` exits 0: 5 groups covered (`dino-no-test-books`, `scripts-node`, `scripts-node-owner`, `tools-selftests-root-pwsh`, `tools-selftests-scan-pwsh`). `test-map-areas.mjs` exits 0.
+- On Windows, `dino-own-tests.mjs --project sharedwindows --run src/Shared/Sirous.Reading.Application/Reading/ISpeechReader.cs` picked `Shared.Windows.Tests.WindowsTargetTests`: 3 passed, 0 failed. For the same file `--project shared` listed 1 name and `--project dino --scanners` 73, the same as the table.
+- What GitHub found that the cloud could not (no `pwsh` there): 13 checks of `tools/test-test-targets.ps1` still expected the whole-project groups for `src/Shared` files. The four expectations (a `Mobile.Shared` iOS file, the sherpa packaging props, Infrastructure, Domain) are now exact sets of the new groups; the self-test passes in `pwsh` and Windows PowerShell 5.1, and GitHub's `selftests (pwsh)` job passed on 56a6b64a4.
+
 **Not yet verified, part B.**
-- The GitHub `test` and `shared` jobs on a pull request that changes a shared file (their log lines and times): this batch's one last GitHub round carries no `src` change (`git diff origin/main...HEAD` lists no file under `src/`), so no shared file is picked there. The GitHub time of the test step for a shared file is therefore not measured.
-- `Shared.Windows.Tests` picked classes in the Windows job: the group runs the whole project there; the program's own pick was only run on Linux (refusal path, tested) and by name.
-- `test-map.mjs run --linux --base origin/main` passed `dino-no-test-books`, `scripts-node` and `scripts-node-owner`; `tools-selftests-root-pwsh` failed here only because `pwsh` is not installed in this cloud session (exit 127), listed as `not built here`. `test-map.mjs verify` names that group as missing; `test-map-areas.mjs` exits 0.
+- *Watch:* read the GitHub `test` and `shared` jobs (their log lines and the time of the test step) on the first pull request that changes a `src/Shared` file. The GitHub time of the test step for a shared file is not measured yet.
 
 *From review (`reviews/s743b-high.md`, 0 important):* the small findings were not fixed.
 - `dino-own-tests.mjs:267`: the picked `Shared.Windows.Tests` classes have no group of their own; the whole one-class project runs in job `shared-windows`, so nothing is dropped, but the pick itself is only printed.
@@ -193,6 +196,10 @@ Files with no test of their own: 200 of the 428 `.cs` files under `src/Shared` (
 - `.claude/test-map.json:89`: a test that calls extension methods through an instance never names the static class, so a name match misses it (same limit as part A).
 - `.claude/test-map.json:110`: the `Info.plist` line for `IosTestHookSchemeTests` still runs `dino-tests-1`.
 - `ship-targets.mjs:337`: `shared-debug-hooks` is left out of the `shared` job by name; a second Debug-only group would need the same.
+
+*Check pass (`reviews/s743b-check.md`, 0 important):* small, not fixed: `tools/test-test-targets.ps1:116` checks the command only, not that `SherpaVersionPinTests` is picked by it.
+- review read: `reviews/s743b-high.md` findings 5/5 "Every picked Windows class is dropped"
+- review read: `reviews/s743b-check.md` findings 1/1 "this self-test still passes"
 
 **Verification:** `node .github/scripts/test-map.mjs run` and `verify`; `node .github/scripts/test-map-areas.mjs` exits 0. On a pull request that changes one Dino file, GitHub's `test` job log lists only that file's own test classes and the scanners. On one that changes `SettingsSubPage`, it also lists the classes that test its subclasses.
 
@@ -207,7 +214,11 @@ Files with no test of their own: 200 of the 428 `.cs` files under `src/Shared` (
 - D:/ReadTheStupidText-worktrees/reviews/s743a-high.md
 - D:/ReadTheStupidText-worktrees/reviews/s743a-medium.md
 - D:/ReadTheStupidText-worktrees/reviews/s743a-check.md
+- D:/ReadTheStupidText-worktrees/reviews/s743b-high.md
+- D:/ReadTheStupidText-worktrees/reviews/s743b-check.md
 
 #### For CLAUDE.md
 
 Nothing to lift for part A: its rule is already in `tests/CLAUDE.md`, edited on this branch (Slice 743: docs/plan/slices/743-dino-file-runs-only-its-own-tests.md). Nothing for `README.md`.
+
+Part B also has nothing to lift: its rule is in `tests/CLAUDE.md`, edited on this branch. Nothing for `README.md`.
