@@ -60,6 +60,7 @@ internal sealed partial class CornerTabs : Grid
 	public CornerTabs()
 	{
 		_wantRail = _rail;
+		SizeChanged += (_, _) => AskTipFit(); // Slice 746 line e: the rail's size changed
 #if DEBUG
 		SizeChanged += (_, _) => LogEdges();
 #endif
@@ -196,8 +197,42 @@ internal sealed partial class CornerTabs : Grid
 		_seconds = seconds;
 		if (_tip is not null)
 		{
-			_tip.Text = TipText(seconds);
+			string text = TipText(seconds);
+			bool longer = text.Length != _tip.Text?.Length; // only a change of length (30s to 9s) can change the number of lines: no remeasure on every tick
+			_tip.Text = text;
+			if (longer)
+			{
+				AskTipFit();
+			}
 		}
+	}
+
+	// Slice 746 line e: the open lock's tip shows only when the rail has the height for it (CornerLayout.RailTipFits); the tabs and the lock row never move.
+	// The tip is measured from its text at the rail's width, also while hidden (made visible only for the measure; no layout pass runs in between), and
+	// hiding it changes no height of the rail: the Star row takes what the foot leaves, so no size-changed loop.
+	private void AskTipFit()
+	{
+		if (!_rail || _tip is null || Handler is null)
+		{
+			return;
+		}
+
+		bool want = !_locked && ShowsLockTip;
+		bool fits = want && Width > 0 && Height > 0 && TipFitsNow();
+		if (_tip.IsVisible != fits)
+		{
+			_tip.IsVisible = fits;
+		}
+	}
+
+	private bool TipFitsNow()
+	{
+		Label tip = _tip!;
+		bool wasVisible = tip.IsVisible;
+		tip.IsVisible = true;
+		double height = tip.Measure(Width, double.PositiveInfinity).Height;
+		tip.IsVisible = wasVisible;
+		return CornerLayout.RailTipFits(Height, _sizes, Math.Max(_sizes.TabHeight, RailLockHeight), height);
 	}
 
 	/// <summary>Asks for the tabs as the bottom bar (<paramref name="rail"/> false) or as the rail's rows, with <paramref name="sizes"/>. Only records the wish: the Grid is changed by <see cref="RebuildIfNeeded"/>.</summary>
@@ -593,8 +628,8 @@ internal sealed partial class CornerTabs : Grid
 		{
 			if (_tip is not null)
 			{
-				_tip.IsVisible = open && ShowsLockTip;
 				_tip.Text = TipText(_seconds);
+				AskTipFit();
 			}
 		}
 		else if (_lockLabel!.Parent is VerticalStackLayout column)

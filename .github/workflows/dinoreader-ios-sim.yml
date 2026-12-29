@@ -1040,11 +1040,12 @@ jobs:
           echo "== [Layout] uikit / after / no-dispatcher / no-platform-view lines (<line number in the trace>:<line>, first 200)"
           grep -n -E '^\[Layout\] (uikit|after|no-dispatcher|no-platform-view)' "$TRACE" | head -n 200 || true
           if ! grep -q '\[Layout\] slow page=' "$TRACE"; then
-            echo "layout-trace.log exists but holds no slow line: the trace ran and no page had a burst of 40 layout events or 500 ms."
             # Slice 746: page watching (the slow-page lines) is compiled out of Release, so a measuring run says only that the trace ran; "no slow page" holds for a Debug trace.
             if [ "$STALL_SPANS" = true ]; then
+              echo "layout-trace.log exists but holds no slow-page line: the trace ran; page watching is not compiled into this Release build, so the [Main] lines above are the result."
               { echo "### Layout trace lines"; echo "The trace ran. Page watching is not compiled into this Release build, so no slow-page lines can appear: the spans above are the result."; } >> "$GITHUB_STEP_SUMMARY"
             else
+              echo "layout-trace.log exists but holds no slow line: the trace ran and no page had a burst of 40 layout events or 500 ms."
               { echo "### Layout trace lines"; echo "The trace ran: no slow page."; } >> "$GITHUB_STEP_SUMMARY"
             fi
             exit 0
