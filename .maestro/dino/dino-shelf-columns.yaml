@@ -20,6 +20,8 @@
 # expect-no-log: HOOK shelf-reorder-move failed
 appId: uk.sirous.dinoreader.dbg
 name: The shelf's covers keep their columns after an add, a remove and a reorder, upright and sideways
+onFlowComplete:
+  - setOrientation: PORTRAIT
 ---
 - launchApp:
     # clearState: wipes the app's data; fine here: the flow uses the Debug test store and the pretend store only, and needs a fresh install so the sold books are not on the shelf already.

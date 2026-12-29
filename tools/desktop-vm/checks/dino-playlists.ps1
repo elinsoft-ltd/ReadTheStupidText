@@ -84,7 +84,7 @@ function Test-ReadingLock {
     Wait-Until { (Find-ReadingLock $script:UnlockedLockName) -or (Find-ReadingLock $script:LockedLockName) } 60 'FAIL the reading page did not open in playlist mode (no lock row, by either accessible name)' | Out-Null
     Wait-Until { Find-ReadingLock $script:LockedLockName } $LockWaitSec "FAIL the lock row never said '$($script:LockedLockName)'" | Out-Null
     $back = Find-UiaById (Get-DinoWindow) 'ReadingBack'
-    if ($back) { Invoke-Uia $back }   # ReadingBack has no Invoke pattern: this is a mouse click on the hidden Back
+    if ($back) { Invoke-Uia $back }   # ReadingBack has no Invoke pattern: this is a mouse click on the hidden Back. Since Slice 769 the locked page excludes it from the accessibility tree, so the lookup may find nothing: then there is nothing to click and the Back stage below still asserts the page stays
     Start-Sleep -Seconds 2   # fixed-wait: a Back that wrongly worked would need this long to show the shelf
     if (-not (Find-UiaVisibleById (Get-DinoWindow) 'ReadingPlaylistLine')) { throw 'FAIL Back left the locked reading page (no ReadingPlaylistLine)' }
     if (-not (Find-ReadingLock $script:LockedLockName)) { throw 'FAIL the lock row no longer says Locked after the click on Back' }

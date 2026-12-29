@@ -89,6 +89,7 @@ public partial class ReadingPage
 		{
 			view.Opacity = active ? 1 : 0;
 			view.InputTransparent = !active;
+			AutomationProperties.SetExcludedWithChildren(view, !active); // Slice 769 B1: faded out and dead to touch, so a screen reader must not offer Back, the view switch or the transport either
 		}
 
 		Surface.InputTransparent = !active;
