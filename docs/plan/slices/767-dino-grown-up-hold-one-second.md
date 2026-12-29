@@ -24,11 +24,15 @@ The hold is the first half of the grown-up gate (hold, then a sum). Two seconds 
 
 ## Work
 
-- [ ] 1. `HoldTracker.GateHold` becomes 1 second; the comments in `HoldTracker.cs:5`, `GatePage.xaml.cs:9` and `GalleryPage.xaml.cs:748` say 1 second. Works the same on Android, iOS and Windows (shared code).
-- [ ] 2. `Gate_HoldBody` and `Gate_HoldDescription` say 1 second in all 22 `.resx` files, each in that language's singular; Farsi keeps Persian digits (۱).
-- [ ] 3. `GalleryTests.cs:78-79`: 0.9 s is not complete, 1 s is complete.
-- [ ] 4. The desktop checks that find the hold ring by its English name (`$HoldRingName = 'Press and hold for 2 seconds'` in the 13 `tools/desktop-vm/checks/dino-*.ps1` files) and the quote in `tools/desktop-vm/CLAUDE.md:13` use the new text. `_lib.ps1`'s default hold of 3500 ms still passes and stays.
-- [ ] 5. (Found at the claim, 2026-12-28.) The same time is named or relied on in places items 1-4 miss: the "hold for 2 seconds" comment in `ScreenReader.cs:17-18`; the hold text in the ten `.maestro/dino` flows and helpers listed in Touches (the Japanese alternative in `helpers/pass-grown-up-gate.yaml` must equal the new Japanese string); and `$ShortHoldMs = 1200` in `dino-gate.ps1:19`, the "too short" Space hold, which would now complete the gate, so it becomes 500.
+- [x] 1. `HoldTracker.GateHold` becomes 1 second; the comments in `HoldTracker.cs:5`, `GatePage.xaml.cs:9` and `GalleryPage.xaml.cs:748` say 1 second. Works the same on Android, iOS and Windows (shared code).
+- [x] 2. `Gate_HoldBody` and `Gate_HoldDescription` say 1 second in all 22 `.resx` files, each in that language's singular; Farsi keeps Persian digits (۱).
+- [x] 3. `GalleryTests.cs:78-79`: 0.9 s is not complete, 1 s is complete.
+- [x] 4. The desktop checks that find the hold ring by its English name (`$HoldRingName = 'Press and hold for 2 seconds'` in the 13 `tools/desktop-vm/checks/dino-*.ps1` files) and the quote in `tools/desktop-vm/CLAUDE.md:13` use the new text. `_lib.ps1`'s default hold of 3500 ms still passes and stays.
+- [x] 5. (Found at the claim, 2026-12-28.) The same time is named or relied on in places items 1-4 miss: the "hold for 2 seconds" comment in `ScreenReader.cs:17-18`; the hold text in the ten `.maestro/dino` flows and helpers listed in Touches (the Japanese alternative in `helpers/pass-grown-up-gate.yaml` must equal the new Japanese string); and `$ShortHoldMs = 1200` in `dino-gate.ps1:19`, the "too short" Space hold, which would now complete the gate, so it becomes 500.
+
+## Built (batch 1, 2026-12-29)
+
+All five items edited. Texts: singular per language in `Gate_HoldBody` and `Gate_HoldDescription` of all 22 resx files (Arabic "ثانية واحدة", Farsi "۱ ثانیه", Polish "1 sekundę", Russian/Ukrainian "1 секунду", Finnish "1 sekunti", Japanese "1秒間", Korean "1초", Chinese "1 秒"). Also set `$ShortHoldMs = 500` in `dino-keyboard.ps1` (same 1200 ms Space hold as `dino-gate.ps1`, which would now complete the gate). Left alone on purpose: the 2 s amber pulse, `LockClock`, `Gate_HoldCaptionWindows`, `_lib.ps1`'s 3500 ms, the Maestro 3000 ms long press, the design mock. A search outside `docs/` and RTST finds no remaining text naming the old two-second hold. The app, the VM checks and the Maestro flows were not built or run here.
 
 ## Verification
 
