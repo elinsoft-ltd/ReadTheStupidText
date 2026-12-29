@@ -333,7 +333,7 @@ public partial class ReadingPage
 		return opened;
 	}
 
-	private static bool PreviewPhoneOffline() => Connectivity.Current.NetworkAccess is NetworkAccess.None or NetworkAccess.Local;
+	private static bool PreviewPhoneOffline() => NetworkProbe.IsOffline(); // Slice 760 item 16: the one probe, with the Debug fake-offline hook
 
 	// Slice 698 B4: how the switch ended, counted once about no book (language = the one asked for).
 	private void RecordPreviewSwitch(string language, PreviewSwitchFailure failure)
