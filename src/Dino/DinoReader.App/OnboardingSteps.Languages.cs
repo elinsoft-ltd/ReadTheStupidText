@@ -33,6 +33,7 @@ public sealed class OnboardingLanguagesPage : ContentPage, IDinoKeyTarget
 	private readonly OnboardingShell _shell;
 	private Size _windowSize;
 	private OnboardingShape? _shape;
+	private readonly FirstFrameWatch _firstFrame = new("story-languages");
 
 	public OnboardingLanguagesPage(UsageCounter usage, IServiceProvider services)
 	{
@@ -49,6 +50,7 @@ public sealed class OnboardingLanguagesPage : ContentPage, IDinoKeyTarget
 		UiUsage.Press(_continue, UiControls.Continue, () => _ = _busy.RunAsync(ContinueAsync));
 		_head = new VerticalStackLayout { Children = { _heading, _body } };
 		_shell = new OnboardingShell(_head, new ScrollView { Content = _languages }, _continue, stepBar: new OnboardingStepBar(OnboardingStep.StoryLanguages)) { Stories = true };
+		_shell.SizeChanged += (_, _) => Dispatcher.Dispatch(OnShellSized);
 		Content = _shell;
 		ShowTicks();
 	}
@@ -84,9 +86,17 @@ public sealed class OnboardingLanguagesPage : ContentPage, IDinoKeyTarget
 		LayOut(Width, Height);
 	});
 
+	// Slice 750 P2: placed once before the first draw, like the other setup pages; the real size from OnSizeAllocated still wins.
+	protected override void OnHandlerChanged()
+	{
+		base.OnHandlerChanged();
+		FirstFrameWatch.PlaceFirst(this, _shape is not null, LayOut);
+	}
+
 	protected override void OnSizeAllocated(double width, double height)
 	{
 		base.OnSizeAllocated(width, height);
+		_firstFrame.Seen(width, height, _shape is not null);
 		LayOut(width, height);
 	}
 
@@ -99,8 +109,21 @@ public sealed class OnboardingLanguagesPage : ContentPage, IDinoKeyTarget
 		}
 
 		_windowSize = new Size(width, height);
-		OnboardingShape shape = OnboardingLayout.LanguagesShape(width, height, DesktopTips.IsWindows, FoldState.Screen, FoldState.Gutter);
-		_shell.PlaceLanguages(shape, OnboardingLayout.LanguagesFit(height, shape, LanguageNames.All.Count, foot: true));
+		Arrange(LanguageButtonGrid.ShapeIn(_windowSize, _shell));
+	}
+
+	// The shell gets its own width after the page's: the columns of a phone held sideways, first taken from the window's width, then follow the shell's.
+	private void OnShellSized()
+	{
+		if (!_windowSize.IsZero && LanguageButtonGrid.ShapeIn(_windowSize, _shell) is var shape && shape != _shape)
+		{
+			Arrange(shape);
+		}
+	}
+
+	private void Arrange(OnboardingShape shape)
+	{
+		_shell.PlaceLanguages(shape, OnboardingLayout.LanguagesFit(_windowSize.Height, shape, LanguageNames.All.Count, foot: true));
 		if (shape != _shape)
 		{
 			_shape = shape;
@@ -125,7 +148,7 @@ public sealed class OnboardingLanguagesPage : ContentPage, IDinoKeyTarget
 	private void LogShape()
 	{
 #if DEBUG
-		if (_shape is { } shape)
+		if (_shape is { } shape && OnboardingLayout.LanguageRoomKnown(shape))
 		{
 			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Redesign] onboarding page=languages shape={LanguageButtonGrid.NameOf(shape)}");
 		}
@@ -182,7 +205,7 @@ public sealed class OnboardingLanguagesPage : ContentPage, IDinoKeyTarget
 }
 
 /// <summary>
-/// The language buttons of the first run's two language steps (Slice 701, boards O1 and O2): a round flag and the language's own name, in two columns (three on a phone held sideways). A picked one is filled brand blue; the story
+/// The language buttons of the first run's two language steps (Slice 701, boards O1 and O2): a round flag and the language's own name, in two columns (three on a phone held sideways that has the room). A picked one is filled brand blue; the story
 /// languages step also ticks it. The same buttons stay for the page's life and are only re-placed and re-coloured, so the keyboard focus never jumps.
 /// </summary>
 internal sealed class LanguageButtonGrid : Grid
@@ -191,7 +214,6 @@ internal sealed class LanguageButtonGrid : Grid
 	private const double Line = OnboardingLayout.LanguageTileBorder;
 	private const double FlagRingThickness = 1.5;
 	private const double TickSize = OnboardingLayout.LanguageTickSize;
-	private const int FitPasses = 3; // a scaled system font does not shrink quite in step with its size
 	private const double EdgeDepth = 3;
 	private const double WaitingOpacity = 0.45;
 	private const string LineColour = "#e6dcc8";
@@ -219,6 +241,43 @@ internal sealed class LanguageButtonGrid : Grid
 	private sealed record LanguageCell(string Code, Grid Root, Border Face, Grid Row, Label Name, IconView Tick, Button? Hit)
 	{
 		public bool Picked { get; set; }
+	}
+
+	/// <summary>
+	/// The shape of a language step in a window of this size, with the room <paramref name="shell"/> leaves its buttons. Before the shell is first sized the room comes from the window's width without its side insets; right after a turn the
+	/// shell still has its upright width and gives no room yet (<see cref="OnboardingLayout.LanguageRoomWidth"/>).
+	/// </summary>
+	public static OnboardingShape ShapeIn(Size window, OnboardingShell shell)
+	{
+		OnboardingShape shape = OnboardingLayout.LanguagesShape(window.Width, window.Height, DesktopTips.IsWindows, FoldState.Screen, FoldState.Gutter);
+		double? sideInsets = shell.Width <= 0 ? WindowSideInsets() : null; // a sized shell has none of them
+		double width = OnboardingLayout.LanguageRoomWidth(window.Width, window.Height, shell.Width, shell.Height, sideInsets);
+		return OnboardingLayout.WithLanguageRoom(shape, OnboardingShell.RightWidth(width, shape));
+	}
+
+	// The window's left and right insets together, in dp; null while they cannot be read. Asked of the app's window, not the page's view: at the first placement the view is not in a window yet.
+	private static double? WindowSideInsets()
+	{
+#if IOS
+		UIKit.UIWindow[] windows = [.. UIKit.UIApplication.SharedApplication.ConnectedScenes.OfType<UIKit.UIWindowScene>().SelectMany(scene => scene.Windows)];
+		UIKit.UIWindow? window = windows.FirstOrDefault(w => w.IsKeyWindow) ?? windows.FirstOrDefault();
+		double sum = window is null ? 0 : (double)(window.SafeAreaInsets.Left + window.SafeAreaInsets.Right);
+		return sum > 0 ? sum : null; // every iPhone wide enough for three columns has a notch: two empty sides mean "not known yet"
+#elif ANDROID
+		if (Platform.CurrentActivity is not { Window.DecorView: { } decor } activity)
+		{
+			return null;
+		}
+
+		// The root insets exist only once the window is attached; from Android 11 the window's metrics have them before that.
+		AndroidX.Core.View.WindowInsetsCompat? insets = AndroidX.Core.View.ViewCompat.GetRootWindowInsets(decor)
+			?? (OperatingSystem.IsAndroidVersionAtLeast(30) && activity.WindowManager?.CurrentWindowMetrics.WindowInsets is { } early ? AndroidX.Core.View.WindowInsetsCompat.ToWindowInsetsCompat(early) : null);
+		int bars = AndroidX.Core.View.WindowInsetsCompat.Type.SystemBars() | AndroidX.Core.View.WindowInsetsCompat.Type.DisplayCutout();
+		double density = decor.Resources?.DisplayMetrics?.Density ?? 1;
+		return insets?.GetInsets(bars) is { } sides ? (sides.Left + sides.Right) / density : null;
+#else
+		return 0; // Windows: no shape there takes its room from this
+#endif
 	}
 
 	/// <summary>The heading above the buttons: semibold, left-aligned, a level 1 heading for screen readers.</summary>
@@ -280,21 +339,27 @@ internal sealed class LanguageButtonGrid : Grid
 		}
 
 		double room = OnboardingLayout.LanguageNameRoom(cell.Root.Width, tile, cell.Picked, cell.Tick.IsVisible);
-		double size = tile.Name;
-		cell.Name.FontSize = size;
-		for (int pass = 0; pass < FitPasses; pass++)
+		// Slice 750 J2: measure once at the base size and set the size once; one check measure may shrink again only when its width really fell (a width that did not fall is stale).
+		double baseSize = tile.Name;
+		cell.Name.FontSize = baseSize;
+		double first = cell.Name.Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
+		double size = OnboardingLayout.FittedNameSize(baseSize, first, room);
+		double check = 0;
+		if (size < baseSize)
 		{
-			double width = cell.Name.Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
-			double fitted = OnboardingLayout.FittedNameSize(size, width, room);
-			if (fitted >= size)
+			cell.Name.FontSize = size;
+			check = cell.Name.Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
+			double final = OnboardingLayout.CheckedNameSize(size, first, check, room);
+			if (final < size)
 			{
-				break;
+				cell.Name.FontSize = size = final;
 			}
-
-			cell.Name.FontSize = size = fitted;
 		}
 
-		cell.Name.InvalidateMeasure(); // the unbounded measure above must not be what the layout keeps
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[LanguageFit] code={cell.Code} length={cell.Name.Text.Length} base={baseSize:0.##} first={first:0.#} check={check:0.#} room={room:0.#} final={size:0.##} width={cell.Root.Width:0.#} labelWidth={cell.Name.Width:0.#} flag={tile.Flag:0.#} padding={tile.Padding:0.#} gap={tile.Gap:0.#} picked={cell.Picked} ticked={cell.Tick.IsVisible}");
+#endif
+		cell.Name.InvalidateMeasure(); // the unbounded measures above must not be what the layout keeps
 	}
 
 	// A transparent Button over the whole cell gives it the keyboard focus, a ring, and Space or Enter on the Windows head, and one element for a screen reader.

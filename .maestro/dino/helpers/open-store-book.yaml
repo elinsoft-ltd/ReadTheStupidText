@@ -44,32 +44,44 @@ name: Open a book's page from the Store (helper)
             id: StoreAllBooksPage
           timeout: 30000
 # The home lies under All books and stays in the view tree (Maestro on Android also reads views marked not important for accessibility), so its card for the same title would match: both steps look only inside StoreAllBooksPage.
-- scrollUntilVisible:
-    element:
-      text: ${TITLE}
-      childOf:
-        id: StoreAllBooksPage
-    speed: 90
-    centerElement: true
-    timeout: 60000
-    optional: true
-# Centring can swipe a title already fully in view off the top, and the scroll above only goes down (S21, 2026-12-26): then scroll back up to it. Not optional, so a title missing from the list still fails here.
+# iOS: centring stopped with the card half under the fixed header and the tap hit the header (run 52354654196), so there Maestro stops only when the whole card is on screen. Android is unchanged.
 - runFlow:
     when:
-      notVisible:
-        text: ${TITLE}
-        childOf:
-          id: StoreAllBooksPage
+      platform: iOS
     commands:
       - scrollUntilVisible:
           element:
             text: ${TITLE}
             childOf:
               id: StoreAllBooksPage
-          direction: UP
-          speed: 40
+          speed: 90
           centerElement: false
           timeout: 60000
+          optional: true
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: ${TITLE}
+            childOf:
+              id: StoreAllBooksPage
+          speed: 90
+          centerElement: true
+          timeout: 60000
+          optional: true
+# Centring can swipe a title already fully in view off the top, and the scroll above only goes down (S21, 2026-12-26): then scroll back up to it. A bare scroll, not optional and not behind a `when: notVisible` guard (that guard
+# waited about 6 s on every passing call): a title already in view is found before any swipe (not centred, the same as the All books button above), so it returns at once, and a title missing from the list still fails here.
+- scrollUntilVisible:
+    element:
+      text: ${TITLE}
+      childOf:
+        id: StoreAllBooksPage
+    direction: UP
+    speed: 40
+    centerElement: false
+    timeout: 60000
 - tapOn:
     text: ${TITLE}
     childOf:

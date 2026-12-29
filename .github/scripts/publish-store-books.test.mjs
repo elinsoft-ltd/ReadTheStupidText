@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { publishedStateFrom } from './r2-wrangler.mjs';
-import { audioBehindLines, listenLanguages, audioEntry, bucketAudioFromState, completeAudioIds, judgedAudioIds, mayChangeOnR2, refusalMessage, completeIdsOf, onlyCompleteBooks, refuseAudioGaps, audioPackIsLive, audioUploadExists, withBucketListen, pruneUnbuiltAudio, audioPacksBehind, validPackVersions, audioUploadsFor, bytesFromMeta, hdBytesFromMeta, MAX_DELETIONS, MAX_VERSION_BUMPS, Outcome, checkDeletionLimit, delistKey, hashFromMeta, highestPackage, liveFromApi, liveStateOf, metaDiffers, planDeletions, planStoreUploads, runDeletions, readBuilt, runMetaRefresh, runUploads, stillBehind, summaryText, uploadsFor, quickPackageName, INSIDE_FILES, insideFilesIn, insidePictureLive, liveInsideChecker } from './publish-store-books.mjs';
+import { md5FromEtag, audioBehindLines, listenLanguages, audioEntry, bucketAudioFromState, completeAudioIds, judgedAudioIds, mayChangeOnR2, refusalMessage, completeIdsOf, onlyCompleteBooks, refuseAudioGaps, audioPackIsLive, audioUploadExists, withBucketListen, pruneUnbuiltAudio, audioPacksBehind, validPackVersions, audioUploadsFor, bytesFromMeta, hdBytesFromMeta, MAX_DELETIONS, MAX_VERSION_BUMPS, Outcome, checkDeletionLimit, delistKey, hashFromMeta, highestPackage, liveFromApi, liveStateOf, metaDiffers, planDeletions, planStoreUploads, runDeletions, readBuilt, runMetaRefresh, runUploads, stillBehind, summaryText, uploadsFor, quickPackageName, INSIDE_FILES, insideFilesIn, insidePictureLive, liveInsideChecker } from './publish-store-books.mjs';
 
 import { addedEntry, applyAddedAtToBuiltMetas, normalisedTime, resolveAddedAt, withAddedAt } from './publish-store-books.mjs';
 import { accessOf, applyAccessToBuiltMetas, refuseSharedProductIds, withAccess, paidSwitchOn, storeSafeOf } from './publish-store-books.mjs';
@@ -522,10 +523,10 @@ test('Slice 704 B2: a store that answers no inside request with 200 or 404 is re
     try {
         for (const status of [401, 403, 429, 500]) {
             const refused = await liveInsideChecker(plan, root, 'https://x.example/stories', { fetchFn: async () => ({ status }), warn: () => {} });
-            assert.match(refused.error.message, /none of the 3 inside picture requests/, `status ${status}`);
+            assert.match(refused.error.message, /3 of the 3 inside picture requests with neither 200 nor 404/, `status ${status}`);
         }
         const offline = await liveInsideChecker(plan, root, 'https://x.example/stories', { fetchFn: async () => { throw new Error('offline'); }, warn: () => {} });
-        assert.match(offline.error.message, /none of the 3/);
+        assert.match(offline.error.message, /3 of the 3 inside picture requests with neither 200 nor 404/);
         for (const status of [200, 404]) {
             const answered = await liveInsideChecker(plan, root, 'https://x.example/stories', { fetchFn: async () => ({ status }), warn: () => {} });
             assert.equal(answered.error, null, `status ${status}`);
@@ -572,7 +573,7 @@ test('Slice 704 B2: a change under a book\'s inside/ folder is picture-only for 
 
 test('Slice 704 B3: the privacy page says which notification count depends on the answer', () => {
     const page = readFileSync(new URL('../../site/dino/privacy.html', import.meta.url), 'utf8');
-    assert.match(page, /this step count is the same whatever the answer; the answer itself is the separate count described next/);
+    assert.match(page, /this step count is the same whatever the answer; the answer itself is the separate count described below/);
 });
 
 test('Slice 693 A3: a changed-meta book that also lacks pictures sends the pictures first, then meta.json', () => {
@@ -624,6 +625,46 @@ test('Slice 693 A3: liveInsideChecker asks only up-to-date books that hold pictu
         assert.equal(exists({ key: `dinoreader/stories/${A}/inside-2.jpg` }), false);
         assert.equal(exists({ key: `dinoreader/stories/${A}/inside-1.jpg` }), true);
         assert.equal(exists({ key: `dinoreader/stories/${B}/inside-2.jpg` }), true);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
+test('Slice 750 L2: one refused inside picture request fails the run at its end, naming the picture, and the other pictures still count', async () => {
+    const { root, plan } = insideBook('{"version":3}');
+    try {
+        const fetchFn = async (url) => ({ status: url.includes('inside-2') ? 503 : url.includes('inside-3') ? 404 : 200 });
+        const exists = await liveInsideChecker(plan, root, 'https://s/api/stories', { fetchFn, warn: () => {} });
+        assert.match(exists.error.message, new RegExp(`1 of the 3 inside picture requests with neither 200 nor 404.*${A}/inside-2\\.jpg \\(503\\)`));
+        assert.equal(exists({ key: `dinoreader/stories/${A}/inside-3.jpg` }), false);
+        assert.equal(exists({ key: `dinoreader/stories/${A}/inside-2.jpg` }), true);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
+test('Slice 750 L2: md5FromEtag reads the quoted MD5 hex, with or without W/, and nothing else', () => {
+    const hex = 'D41D8CD98F00B204E9800998ECF8427E';
+    assert.equal(md5FromEtag(`"${hex}"`), hex.toLowerCase());
+    assert.equal(md5FromEtag(`W/"${hex}"`), hex.toLowerCase());
+    assert.equal(md5FromEtag(hex.toLowerCase()), hex.toLowerCase());
+    for (const bad of [null, undefined, '', '"abc"', '"d41d8cd98f00b204e9800998ecf8427e-3"']) assert.equal(md5FromEtag(bad), null);
+});
+
+test('Slice 750 L2: a live inside picture whose ETag differs from the built file is sent again; a matching or unusable ETag is not', async () => {
+    const { root, plan } = insideBook('{"version":3}');
+    try {
+        const built = (n) => createHash('md5').update(readFileSync(join(root, A, `inside-${n}.jpg`))).digest('hex');
+        const etags = { 1: `"${built(1)}"`, 2: `W/"${'0'.repeat(32)}"`, 3: null };
+        const warnings = [];
+        const fetchFn = async (url) => ({ status: 200, headers: { get: () => etags[/inside-(\d)/.exec(url)[1]] } });
+        const exists = await liveInsideChecker(plan, root, 'https://s/api/stories', { fetchFn, warn: (text) => warnings.push(text) });
+        assert.equal(exists({ key: `dinoreader/stories/${A}/inside-1.jpg` }), true);
+        assert.equal(exists({ key: `dinoreader/stories/${A}/inside-2.jpg` }), false);
+        assert.equal(exists({ key: `dinoreader/stories/${A}/inside-3.jpg` }), true);
+        assert.equal(exists.error, null);
+        assert.equal(warnings.length, 1);
+        assert.match(warnings[0], /inside-3.*no usable ETag/);
     } finally {
         rmSync(root, { recursive: true, force: true });
     }

@@ -1,0 +1,179 @@
+using DinoReader.BookBuilder;
+using DinoReader.Core;
+using Xunit;
+
+namespace DinoReader.Tests;
+
+// Slice 766: the app files that use MAUI and Android types are not linked into this project, so their wiring is pinned by reading the source.
+public sealed class SonosLinkWiringTests
+{
+    private static string App(params string[] path) =>
+        File.ReadAllText(Path.Combine([StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", .. path])).ReplaceLineEndings("\n");
+
+    private static string MainActivity() => App("Platforms", "Android", "MainActivity.cs");
+
+    // The method's text from its signature to its closing brace (braces in strings are balanced in these methods).
+    private static string Body(string source, string signature)
+    {
+        int start = source.IndexOf(signature, StringComparison.Ordinal);
+        Assert.True(start >= 0, $"no method '{signature}'");
+        int depth = 0;
+        for (int i = source.IndexOf('{', start); i < source.Length; i++)
+        {
+            depth += source[i] == '{' ? 1 : source[i] == '}' ? -1 : 0;
+            if (depth == 0)
+            {
+                return source[start..(i + 1)];
+            }
+        }
+
+        throw new InvalidOperationException($"'{signature}' has no closing brace");
+    }
+
+    private static void AssertInOrder(string text, string first, string then)
+    {
+        int at = text.IndexOf(first, StringComparison.Ordinal);
+        Assert.True(at >= 0, $"no '{first}'");
+        Assert.True(text.IndexOf(then, at + first.Length, StringComparison.Ordinal) >= 0, $"no '{then}' after '{first}'");
+    }
+
+    [Fact]
+    public void A_code_goes_to_the_handler_attached_last_and_an_ending_window_detaches_only_its_own()
+    {
+        var slot = new SonosLinkSlot();
+        List<string> first = [], second = [];
+        Action<string> openFirst = first.Add, openSecond = second.Add;
+
+        slot.Attach(openFirst);
+        slot.Attach(openSecond); // Sonos starts a second window over the app's own
+        slot.Offer("a");
+        slot.Detach(openFirst); // the hidden window ending must not remove the newer one
+        slot.Offer("b");
+
+        Assert.Empty(first);
+        Assert.Equal(["a", "b"], second);
+    }
+
+    [Fact]
+    public void A_code_with_no_handler_waits_and_is_handed_over_once()
+    {
+        var slot = new SonosLinkSlot();
+        List<string> opened = [];
+        Action<string> open = opened.Add;
+        slot.Attach(open);
+        slot.Detach(open);
+
+        slot.Offer("a");
+        Assert.Empty(opened);
+        slot.Attach(open);
+        slot.Attach(open); // every activation attaches again
+
+        Assert.Equal(["a"], opened);
+    }
+
+    // Slice 766 item 6: the grown-up gate comes first, then the confirm, then the hand-back; the loading wait covers only the network call.
+    [Fact]
+    public void The_gate_comes_before_the_confirm_and_the_confirm_before_the_hand_back()
+    {
+        string source = App("SonosLinkPage.xaml.cs");
+        string press = Body(source, "async void OnConnectClicked");
+
+        AssertInOrder(press, "SonosResult.WaitingHostOf(this)", "await PassGateAsync()");
+        AssertInOrder(press, "await PassGateAsync()", "await ConnectAsync(language)");
+        AssertInOrder(press, "await PassGateAsync()", "await OpenSonosAsync(pending)");
+        Assert.DoesNotContain("_gate.RequestAsync", Body(source, "async Task OpenSonosAsync"));
+        Assert.DoesNotContain("_gate.RequestAsync", Body(source, "async Task ConnectAsync"));
+        Assert.Contains("_wait.RunAsync(WaitStage.GettingFile, AppResources.SonosLink_Connecting, canCancel: true, token => PostAsync(language, token))", Body(source, "async Task ConnectAsync"));
+    }
+
+    [Fact]
+    public void A_gate_that_is_left_sends_no_confirm_and_a_failed_hand_back_keeps_its_callback_for_a_retry()
+    {
+        string source = App("SonosLinkPage.xaml.cs");
+        string gate = Body(source, "async Task<bool> PassGateAsync");
+        string press = Body(source, "async void OnConnectClicked");
+
+        AssertInOrder(gate, "await _gate.RequestAsync(Navigation)", "return false;");
+        AssertInOrder(press, "if (!await PassGateAsync())", "return;");
+        string open = Body(source, "async Task OpenSonosAsync");
+        AssertInOrder(open, "_pendingCallback = callback;", "_pendingCallback = null;"); // cleared only after the return worked
+        Assert.DoesNotContain("SendConfirmAsync", open);
+    }
+
+    // The shelf can lock between two presses (a failed confirm, the phone put down), so a passed gate is never remembered.
+    [Fact]
+    public void Every_press_asks_the_gate_unless_grown_up_mode_is_on_and_no_passed_gate_is_remembered()
+    {
+        string source = App("SonosLinkPage.xaml.cs");
+
+        Assert.DoesNotContain("_gatePassed", source);
+        Assert.Contains("if (_mode.IsGrownUp || await _gate.RequestAsync(Navigation))", Body(source, "async Task<bool> PassGateAsync"));
+    }
+
+    [Fact]
+    public void A_callback_address_nothing_opens_keeps_the_callback_and_the_page()
+    {
+        string source = App("SonosLinkPage.xaml.cs");
+        string route = Body(source, "async Task<bool> OpenCallbackAsync");
+        string open = Body(source, "async Task OpenSonosAsync");
+        string failed = Body(source, "void ShowNotOpened");
+
+        AssertInOrder(route, "if (await Launcher.Default.OpenAsync(callback))", "return true;");
+        string whenFalse = route[route.IndexOf("return true;", StringComparison.Ordinal)..route.IndexOf("catch (Exception ex)", StringComparison.Ordinal)];
+        Assert.Contains("ShowNotOpened(", whenFalse);
+        Assert.DoesNotContain("CallbackOpened", whenFalse);
+        AssertInOrder(route, "catch (Exception ex)", "return false;");
+        Assert.Contains("ShowError(AppResources.SonosLink_Failed, marker);", failed);
+        Assert.Contains("ConnectButton.Text = AppResources.SonosLink_TryAgain;", failed);
+        AssertInOrder(open, "#endif\n\t\tif (!await OpenCallbackAsync(callback))\n\t\t{\n\t\t\treturn;", "_pendingCallback = null;\n\t\t_done = true;");
+    }
+
+    [Fact]
+    public void The_handback_is_counted_once_when_the_return_starts_before_either_route()
+    {
+        string open = Body(App("SonosLinkPage.xaml.cs"), "async Task OpenSonosAsync");
+
+        AssertInOrder(open, "UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.Handback);", "ReturnResultAsync(sonosHost, handBack)");
+        AssertInOrder(open, "UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.Handback);", "OpenCallbackAsync(callback)");
+        Assert.Contains("if (!_handbackCounted)", open);
+    }
+
+    // Review finding 2: how the hand-over to Sonos ended is counted, one count per ending.
+    [Fact]
+    public void A_returned_result_is_counted_after_the_activity_is_told_to_finish()
+    {
+        string body = Body(App("SonosLinkPage.xaml.cs"), "async Task<bool> ReturnResultAsync");
+
+        AssertInOrder(body, "host.Finish();", "UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.ResultReturned);");
+    }
+
+    [Fact]
+    public void A_result_that_could_not_be_returned_is_counted()
+    {
+        string body = Body(App("SonosLinkPage.xaml.cs"), "async Task<bool> ReturnResultAsync");
+
+        AssertInOrder(body, "catch (Exception ex)", "UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.ResultFailed);");
+    }
+
+    [Fact]
+    public void An_opened_callback_address_is_counted_on_every_platform()
+    {
+        string source = App("SonosLinkPage.xaml.cs");
+        string body = Body(source, "async Task<bool> OpenCallbackAsync");
+
+        AssertInOrder(body, "if (await Launcher.Default.OpenAsync(callback))", "UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.CallbackOpened);");
+        AssertInOrder(Body(source, "async Task OpenSonosAsync"), "#endif\n", "await OpenCallbackAsync(callback)"); // outside the Android-only block
+    }
+
+    // Review finding 1: the window attaches its handler on Window.Created, which base.OnPostCreate raises. In OnCreate the first, hidden window's handler is still the attached one.
+    [Fact]
+    public void A_link_that_started_an_activity_is_handed_over_after_its_window_is_created()
+    {
+        string source = MainActivity();
+
+        Assert.DoesNotContain("SonosLinkRouter.Receive", Body(source, "void OnCreate(Bundle? savedInstanceState)"));
+        string posted = Body(source, "void OnPostCreate(Bundle? savedInstanceState)");
+        AssertInOrder(posted, "base.OnPostCreate(savedInstanceState);", "SonosLinkRouter.Receive(Intent?.DataString);");
+        AssertInOrder(posted, "if (savedInstanceState is null && !LaunchedFromHistory)", "SonosLinkRouter.Receive(Intent?.DataString);");
+    }
+}

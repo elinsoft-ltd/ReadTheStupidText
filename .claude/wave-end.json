@@ -2,7 +2,7 @@
   "commands": [
     {
       "name": "iPhone simulator checks",
-      "run": ["node", "tools/dino/ios-queue/queue.mjs", "run"],
+      "run": ["node", "tools/dino/ios-queue/queue.mjs", "run", "--all"],
       "minutes": 120,
       "waitingExitCodes": [3]
     }

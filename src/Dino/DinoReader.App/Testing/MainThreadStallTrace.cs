@@ -37,9 +37,18 @@ internal static class MainThreadStallTrace
 		return line;
 	}
 
+	// Slice 746 line g: Windows finds its main thread through the active window, and MainThread throws "Unable to find main thread" on the timer's thread (the app ends) until there is one.
+	// The timer starts in MauiProgram, before the first window, so its ticks are skipped (not posted, not counted as a wait) until then. Android and iOS always have one.
+	private static bool HasMainThread =>
+#if WINDOWS
+		WindowStateManager.Default.GetActiveWindow()?.DispatcherQueue is not null;
+#else
+		true;
+#endif
+
 	private static void Tick()
 	{
-		if (Meter.OnTimer(Clock.ElapsedMilliseconds) is { } tick)
+		if (HasMainThread && Meter.OnTimer(Clock.ElapsedMilliseconds) is { } tick)
 		{
 			MainThreadSpans.Recorder.ResetWindow(); // the window is what the main thread did from this post to the tick running
 			MainThread.BeginInvokeOnMainThread(() => Ran(tick));

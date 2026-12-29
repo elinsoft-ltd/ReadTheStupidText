@@ -142,6 +142,23 @@ internal static partial class DinoTestCommands
 			return StartedOutcome;
 		}
 
+		if (command.Name == ShelfColumnsName)
+		{
+			_ = BackgroundWork.Run(FallbackArea.Ui, () => ShelfColumnsAsync(command), FallbackReason.TapFailed); // catches everything itself and logs it
+			return StartedOutcome;
+		}
+
+		if (command.Name == ShelfRemoveName)
+		{
+			_ = BackgroundWork.Run(FallbackArea.Ui, () => ShelfRemoveAsync(command), FallbackReason.TapFailed);
+			return StartedOutcome;
+		}
+
+		if (command.Name == ShelfSpacingName)
+		{
+			return SetShelfSpacing(command.Get(ModeKey, string.Empty));
+		}
+
 		if (command.Name == FullShelfName)
 		{
 			_ = FullShelfAsync(offline: false);

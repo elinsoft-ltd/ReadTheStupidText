@@ -81,10 +81,12 @@ internal abstract class OnboardingSamplePage : ContentPage, IDinoKeyTarget
 	private OnboardingShell _shell = null!;
 	private Size _windowSize;
 	private OnboardingShape? _shape;
+	private readonly FirstFrameWatch _firstFrame;
 
 	protected OnboardingSamplePage(string automationId, string name, string heading)
 	{
 		_name = name;
+		_firstFrame = new FirstFrameWatch(name);
 		NavigationPage.SetHasNavigationBar(this, false);
 		SafeAreaEdges = new SafeAreaEdges(SafeAreaRegions.Container);
 		BackgroundColor = DinoTokens.Get(DinoTokens.Cream);
@@ -162,9 +164,17 @@ internal abstract class OnboardingSamplePage : ContentPage, IDinoKeyTarget
 		LayOut(Width, Height);
 	});
 
+	// Slice 750 P2: the shell is placed once, from the display's size, as soon as the page has a handler and before its first draw; the real size from OnSizeAllocated still wins.
+	protected override void OnHandlerChanged()
+	{
+		base.OnHandlerChanged();
+		FirstFrameWatch.PlaceFirst(this, _shape is not null, LayOut);
+	}
+
 	protected override void OnSizeAllocated(double width, double height)
 	{
 		base.OnSizeAllocated(width, height);
+		_firstFrame.Seen(width, height, _shape is not null);
 		LayOut(width, height);
 	}
 

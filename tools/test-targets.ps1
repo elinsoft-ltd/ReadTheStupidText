@@ -10,7 +10,7 @@
   pipeline, for run-flows.ps1 and Invoke-DesktopTest.ps1 -App auto. A caller may add an app; it never drops one silently.
   Slice 207: -Checks prints the fast checks the same diff needs instead: one `dotnet build` line per Dino app the code change names
   (Mobile.Shared always names the Dino Android app) and the test lines. Slice 699 part B: the test lines are the `command` of each group
-  `test-map.mjs pick --json` picks from .claude/test-map.json; a file no line matches (UNKNOWN) prints every group's command and says so.
+  `test-map.mjs pick --json` picks from .claude/test-map.json; a file no line matches (UNKNOWN) prints every group's command and says so. A `{changed}` in a command is printed filled: the changed files, or `--base origin/main` when unread.
   Slice 616: a file under src/Rtst/ or tests/Rtst/ (or ReadTheStupidText.Rtst.slnx) is dropped from the change first and one line says RTST is parked:
   no RTST build, test or device run is ever named. A change that cannot be read names every Dino check. A tooling-only change prints no build line; it prints the test lines the list gives it (for a tools/ script the tools-selftests-<folder>-pwsh groups that read it, for a tools/ .mjs file tools-node).
 .EXAMPLE
@@ -47,9 +47,23 @@ function Remove-ParkedFiles([string[]]$Changed) {
     return $kept
 }
 
+# Slice 750 L2: Windows PowerShell 5.1 decodes a native command's output with [Console]::OutputEncoding and encodes what it pipes into one with $OutputEncoding, both the OEM/ANSI page by default,
+# so a non-ASCII file name came back or went in as `?`. Both are UTF-8 for the call (pwsh already is), then put back.
+function Invoke-NodeUtf8([scriptblock]$Command) {
+    $oldPipe = $global:OutputEncoding
+    $oldConsole = $null
+    $utf8 = New-Object System.Text.UTF8Encoding($false)
+    try { $oldConsole = [Console]::OutputEncoding; [Console]::OutputEncoding = $utf8 } catch { $oldConsole = $null }   # no console handle (a redirected CI step): the pipe setting alone still holds
+    $global:OutputEncoding = $utf8
+    try { & $Command } finally {
+        $global:OutputEncoding = $oldPipe
+        if ($oldConsole) { try { [Console]::OutputEncoding = $oldConsole } catch { $null = $_ } }
+    }
+}
+
 function Get-ChangedFiles {
     if ($Files) { return @(Remove-ParkedFiles @($Files)) }
-    $out = & node $shipTargets --local --files --base $Base --repo-root $repoRoot
+    $out = Invoke-NodeUtf8 { & node $shipTargets --local --files --base $Base --repo-root $repoRoot }
     # Unknown only on a node/git failure or its `*` answer; a clean tree is an empty list, not "unknown".
     if ($LASTEXITCODE -ne 0 -or @($out) -contains $unknown) { return @($unknown) }
     return @(Remove-ParkedFiles @($out | Where-Object { $_ }))
@@ -58,7 +72,7 @@ function Get-ChangedFiles {
 # The CI flags (windows, android, dinoapp, dinowin) for these files, as device runs.
 function Get-ShipRuns([string[]]$Changed) {
     $flags = @{}
-    $lines = @($Changed | & node $shipTargets --local --stdin)
+    $lines = @(Invoke-NodeUtf8 { $Changed | & node $shipTargets --local --stdin })   # names go in as UTF-8 (ship-targets.mjs reads only standard input)
     # A node failure or an answer with no flags must mean "test more", never "no apps".
     if ($LASTEXITCODE -ne 0 -or $lines.Count -eq 0) { return @($script:allRuns) }
     $lines | ForEach-Object { $k, $v = $_ -split '=', 2; $flags[$k] = ($v -eq 'true') }
@@ -150,7 +164,7 @@ function Invoke-Pick([string[]]$Changed) {
     $fileList = [System.IO.Path]::GetTempFileName()
     try {
         [System.IO.File]::WriteAllLines($fileList, $Changed)
-        $json = & node $testMapScript pick --json --root $repoRoot --files-from $fileList
+        $json = Invoke-NodeUtf8 { & node $testMapScript pick --json --root $repoRoot --files-from $fileList }
         $pickExit = $LASTEXITCODE
     } finally { Remove-Item -LiteralPath $fileList -Force }
     $result = if ($json) { ($json | Out-String) | ConvertFrom-Json }
@@ -186,13 +200,31 @@ function Get-FastCheckSelfTests([string[]]$Changed) {
     return $commands
 }
 
+# Slice 743 part A: the commands of dino-own and shared-own hold `{changed}`; printed as it is, the program runs nothing. Filled as `test-map.mjs run` does (each file quoted).
+$changedToken = '{changed}'
+$unreadableChange = '--base origin/main'   # what ship-targets.mjs hands CI
+$maxCommandLength = 8000   # cmd.exe takes 8191 characters
+
+# A list too long for one command line is printed as several lines: the program works file by file, so together they pick the same classes.
+function Expand-Changed([string]$Command, [string[]]$Changed) {
+    if (-not $Command.Contains($changedToken)) { return $Command }
+    if ($Changed -contains $unknown) { return $Command.Replace($changedToken, $unreadableChange) }
+    $batch = ''
+    foreach ($file in $Changed) {
+        $quoted = '"' + $file + '"'
+        if ($batch -and ($Command.Length + $batch.Length + $quoted.Length) -gt $maxCommandLength) { $Command.Replace($changedToken, $batch); $batch = '' }
+        $batch = if ($batch) { "$batch $quoted" } else { $quoted }
+    }
+    $Command.Replace($changedToken, $batch)
+}
+
 function Write-FastChecks([string[]]$Changed) {
     $builds = @(Get-FastCheckBuilds $Changed)
     $picked = Get-FastCheckTests $Changed
     $tests = @($picked.Commands)
     $selfTests = @(Get-FastCheckSelfTests $Changed)
     foreach ($app in $builds) { Write-Output $buildCommands[$app] }
-    foreach ($command in $tests) { Write-Output $command }
+    foreach ($command in $tests) { Expand-Changed $command $Changed }
     foreach ($command in $selfTests) { Write-Output $command }
     if ($script:rtstParked) { Write-Host $rtstParkedLine }
     if ($picked.Note) { Write-Host "note: $($picked.Note)" }
@@ -201,7 +233,14 @@ function Write-FastChecks([string[]]$Changed) {
 }
 
 # @(...) keeps an emptied list (every file was an RTST one) an empty array; a bare $null would pipe as one null file and name everything.
-if ($Checks) { Write-FastChecks @(Get-ChangedFiles); return }
+# Slice 750 L2: a list that cannot be read (malformed JSON) used to end the script with no line at all; it now says so on the error stream and ends with exit code 1.
+if ($Checks) {
+    try { Write-FastChecks @(Get-ChangedFiles) } catch {
+        [Console]::Error.WriteLine("ERROR: test-targets.ps1 -Checks could not name the checks: $($_.Exception.Message) (is .claude/test-map.json valid JSON?)")
+        exit 1
+    }
+    return
+}
 
 $result = Get-DeviceRuns @(Get-ChangedFiles)
 if ($script:rtstParked) { Write-Host $rtstParkedLine }

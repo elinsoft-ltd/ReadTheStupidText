@@ -35,7 +35,7 @@ public readonly record struct OnboardingShape(OnboardingMode Mode, OnboardingFam
     /// <summary>A paired page's strip between the picture and the step that nothing may stand on: the fold, 0 in a window with none.</summary>
     public double Gap { get; init; }
 
-    /// <summary>A paired page's step pane, in dp; 0 in every other mode.</summary>
+    /// <summary>A paired page's step pane, in dp; on a phone held sideways the width of a language step's button list (<see cref="OnboardingLayout.WithLanguageRoom"/>), 0 until it is known; 0 in every other mode.</summary>
     public double StepPane { get; init; }
 }
 
@@ -172,13 +172,52 @@ public static class OnboardingLayout
         _ => PhoneLandscapePane,
     };
 
-    /// <summary>Language buttons per row (frames O1, OL1, OTL1): 2 stacked, 3 on a phone held sideways, 2 on the wide panes; the story languages (<paramref name="stories"/>) of a compact paired page 3 where the names have the room (board duo_O2).</summary>
-    public static int LanguageColumns(OnboardingShape shape, bool stories = false) => shape switch
+    /// <summary>The narrowest language button a phone held sideways has in three columns: OL1 drew three at 154 dp; narrower, long names became too small to read.</summary>
+    public const double SidewaysThreeColumnTile = 140;
+
+    /// <summary>
+    /// Language buttons per row (frames O1, OL1, OTL1): 2 stacked and on the wide panes; on a phone held sideways 3 where each button is at least <see cref="SidewaysThreeColumnTile"/> wide, else 2; the story languages
+    /// (<paramref name="stories"/>) of a compact paired page 3 where the names have the room (board duo_O2).
+    /// </summary>
+    public static int LanguageColumns(OnboardingShape shape, bool stories = false)
     {
-        { Split: true, Family: OnboardingFamily.PhoneLandscape } => 3,
-        { Paired: true, Compact: true, StepPane: >= StoriesInThreeFrom } when stories => 3,
-        _ => 2,
-    };
+        if (IsSidewaysPhone(shape))
+        {
+            return LanguageTileWidth(shape, columns: 3) >= SidewaysThreeColumnTile ? 3 : 2;
+        }
+
+        return stories && shape is { Paired: true, Compact: true, StepPane: >= StoriesInThreeFrom } ? 3 : 2;
+    }
+
+    /// <summary>One button's width when a phone held sideways shows <paramref name="columns"/> of them side by side in its list.</summary>
+    public static double LanguageTileWidth(OnboardingShape shape, int columns) => (shape.StepPane - ((columns - 1) * LanguageGap(shape))) / columns;
+
+    /// <summary>
+    /// The shape of a language step whose button list is <paramref name="listWidth"/> dp wide. Only a phone held sideways carries it, for its columns depend on it; every other shape comes back as it is. Only the two language steps ask for this, so
+    /// a width that changes never re-places another setup page.
+    /// </summary>
+    public static OnboardingShape WithLanguageRoom(OnboardingShape shape, double listWidth) =>
+        IsSidewaysPhone(shape) ? shape with { StepPane = Math.Max(0, listWidth) } : shape;
+
+    /// <summary>False on a phone held sideways while there is no width to take the list's room from (<see cref="LanguageRoomWidth"/>): its columns are not settled yet.</summary>
+    public static bool LanguageRoomKnown(OnboardingShape shape) => !IsSidewaysPhone(shape) || shape.StepPane > 0;
+
+    /// <summary>
+    /// The width a language step takes its button list's room from, 0 for none. A shell that has never been sized (width 0 or less) in a window wider than tall gives the window's width without its side insets
+    /// (<paramref name="sideInsets"/>, left and right together), so a sideways start has its columns before the shell has its own; while the insets are not known (null) it gives none. A sized shell gives its own width when it is wider than
+    /// tall; one still upright right after a turn gives none.
+    /// </summary>
+    public static double LanguageRoomWidth(double windowWidth, double windowHeight, double shellWidth, double shellHeight, double? sideInsets)
+    {
+        if (shellWidth <= 0)
+        {
+            return windowWidth > windowHeight && sideInsets is { } insets ? Math.Max(0, windowWidth - insets) : 0;
+        }
+
+        return shellWidth > shellHeight ? shellWidth : 0;
+    }
+
+    private static bool IsSidewaysPhone(OnboardingShape shape) => shape is { Split: true, Family: OnboardingFamily.PhoneLandscape };
 
     /// <summary>From this window width a Windows setup page is paired; no Dino window is narrower than <see cref="WindowLayout.MinimumWindowWidth"/>.</summary>
     public const double PairedFromWidth = 760;
@@ -316,9 +355,14 @@ public static class OnboardingLayout
     private const double LanguageNameTabletSize = 17;
     private const double LanguageNamePairedSize = 15;
 
-    /// <summary>The sizes inside a language button; <paramref name="stories"/> is the story languages step, whose three columns on a compact paired page are drawn closer (board duo_O2).</summary>
+    /// <summary>The sizes inside a language button; <paramref name="stories"/> is the story languages step, whose three columns on a compact paired page are drawn closer (board duo_O2). A phone held sideways has board OL1's sizes on both steps.</summary>
     public static LanguageTile LanguageTileOf(OnboardingShape shape, bool stories)
     {
+        if (IsSidewaysPhone(shape))
+        {
+            return new LanguageTile(FlagSize(shape), Name: 15, Padding: 10, Gap: 8);
+        }
+
         if (shape.Paired && LanguageColumns(shape, stories) > 2)
         {
             return new LanguageTile(Flag: 22, Name: 14, Padding: 8, Gap: 6);
@@ -350,6 +394,13 @@ public static class OnboardingLayout
     /// </summary>
     public static double FittedNameSize(double size, double nameWidth, double room) =>
         nameWidth <= room || nameWidth <= 0 || room <= 0 ? size : Math.Floor(size * room / nameWidth / LanguageNameSizeStep) * LanguageNameSizeStep;
+
+    /// <summary>
+    /// The one check after a name was shrunk from a measure at the base size: <paramref name="size"/> is the size already set, <paramref name="previousWidth"/> the width measured before it was set, <paramref name="checkedWidth"/> the width measured
+    /// after. A width that did not fall with the size is a stale measure (the platform has not re-measured yet), so the size stays; only a width that fell and is still over <paramref name="room"/> shrinks once more. Never compounds on a stale measure.
+    /// </summary>
+    public static double CheckedNameSize(double size, double previousWidth, double checkedWidth, double room) =>
+        checkedWidth <= 0 || checkedWidth >= previousWidth ? size : FittedNameSize(size, checkedWidth, room);
 
     /// <summary>The heading of a setup step: 28 (24 on the iPhone 8), 34 on a tablet, 30 on a paired page (24 on a compact one), and the panes' sizes as before.</summary>
     public static double LanguagesHeading(OnboardingShape shape) => shape switch

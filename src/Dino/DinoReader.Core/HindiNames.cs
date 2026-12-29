@@ -136,7 +136,10 @@ internal sealed class HindiNames
         if (agent > 0) return WithAgent(clause, agent, end, verb, ownVerb);
         if (HasPronounSubject(clause, 0, end)) return Unsayable;
         // शेर आया तो टिंकू बोला
-        if (ownVerb && IsNewName(clause, LastJoiner(clause, 0, end) + 1, end)) return Unsayable;
+        int joiner0 = LastJoiner(clause, 0, end);
+        if (ownVerb && IsNewName(clause, joiner0 + 1, end)) return Unsayable;
+        // शेर आया और टिंकू तो बोला, … टिंकू फिर से बोला: after और the name opens its clause, and तो or फिर only stress it.
+        if (ownVerb && clause.AfterAnd && joiner0 == 1 && AllNever(clause, 2, end) && !LooksLikePastVerb(clause.Words[0].Key) && IsNewName(clause, 0, 1)) return Unsayable;
         List<Phrase> phrases = Unmarked(clause, 0, end, verb);
         // शेर आया तो चूहा बोला: the first noun belongs to what happened before.
         int joiner = phrases.Count > 1 ? LastJoiner(clause, 0, phrases[^1].Start) : -1;
@@ -157,10 +160,30 @@ internal sealed class HindiNames
     // The only word of a part, not shaped like a verb form and never heard of: somebody this reader cannot name.
     private bool IsNewName(Clause clause, int from, int end)
     {
-        List<string> keys = clause.Words.Take(end).Skip(from).Select(w => w.Key).Where(k => !HindiWords.Particles.Contains(k)).ToList();
+        List<string> written = clause.Words.Take(end).Skip(from).Select(w => w.Key).Where(k => !HindiWords.Particles.Contains(k)).ToList();
+        List<string> keys = AfterSound(BeforeManner(written));
         return keys is [var key] && MayBeSubject(key) && !IsKnown(Direct(key)) && HindiWords.EndingGender(key) == Gender.Unknown
             && !HindiWords.VerbForms.Any(f => key.EndsWith(f, StringComparison.Ordinal));
     }
+
+    // टिंकू हँसकर बोला: how it was done does not make the name two words. In खूब हँसकर both words say how, so it stays as written.
+    private static List<string> BeforeManner(List<string> keys)
+    {
+        int count = keys.Count;
+        while (count > 1 && HindiWords.Manners.Contains(keys[count - 1])) count--;
+        return count == 1 && IsHow(keys[0]) ? keys : keys.GetRange(0, count);
+    }
+
+    // काँव-काँव करता कौआ बोला: a name after a sound somebody is making.
+    private static List<string> AfterSound(List<string> keys) =>
+        keys is [var sound, var doing, var name] && sound.Contains('-') && HindiWords.Making.Contains(doing) && !IsHow(name) ? [name] : keys;
+
+    private static bool IsHow(string key) => key.Contains('-') || HindiWords.Degrees.Contains(key);
+
+    // दहाड़ा फिर बोला: the single word is a verb (a past form ends in ा, ी, े, ए, ई, ीं), not a name.
+    private static bool LooksLikePastVerb(string key) => new[] { "ा", "ी", "े", "ए", "ई", "ीं", "ईं" }.Any(e => key.EndsWith(e, StringComparison.Ordinal));
+
+    private static bool AllNever(Clause clause, int from, int end) => Enumerable.Range(from, Math.Max(0, end - from)).All(i => HindiWords.Never.Contains(clause.Words[i].Key));
 
     // A ने phrase names who says कहा. For another verb it stays the subject unless a later part shows its own (… तो चूहा चिल्लाया).
     private Subject WithAgent(Clause clause, int agent, int end, HindiVerb verb, bool ownVerb)
@@ -373,7 +396,7 @@ internal sealed class HindiNames
 
     // Before बोला an unknown word is as often how it was said, so the shapes of "having done" and "while doing" are out.
     private static bool MayBeSubject(string key) =>
-        Nameable(key) && !key.EndsWith(HavingDone, StringComparison.Ordinal) &&!key.EndsWith("ते", StringComparison.Ordinal) && !key.EndsWith("के", StringComparison.Ordinal);
+        Nameable(key) && !key.EndsWith(HavingDone, StringComparison.Ordinal) && !key.EndsWith("ते", StringComparison.Ordinal) && !key.EndsWith("के", StringComparison.Ordinal);
 
     private void Count(Clause clause)
     {

@@ -339,4 +339,15 @@ public class FoldLayoutTests
         Assert.Equal(own, ShelfTitleRules.HeaderSizesOf(rail, FoldInner, fillsDisplay: true, CornerTab.Books));
         Assert.Equal(own, ShelfTitleRules.HeaderSizesOf(rail, UltraInner, fillsDisplay: true, CornerTab.Books));
     }
+
+    [Theory]
+    [InlineData(true, false, false, true)] // a foldable shape is always published
+    [InlineData(true, true, true, true)]
+    [InlineData(false, false, false, true)] // the first reading, plain
+    [InlineData(false, true, false, false)] // a plain shape after a plain one: the Debug hook's state stays
+    [InlineData(false, true, true, true)] // a window that turned plain after a foldable one: publish, so FillsDisplay is not kept
+    public void The_iOS_adapter_publishes_a_plain_shape_only_first_or_after_a_foldable_one(bool isFoldable, bool reported, bool lastFoldable, bool expected)
+    {
+        Assert.Equal(expected, FoldLayout.IosPublishes(isFoldable, reported, lastFoldable));
+    }
 }

@@ -76,6 +76,9 @@ public sealed class RateCardLifecycle
 		}
 	}
 
+	/// <summary>True when <see cref="Press"/> would do something now: the open card takes every choice, the held Windows card every choice but Rate, and a closing or closed card none. A person's press is counted only then.</summary>
+	public bool Accepts(RateChoice choice) => Phase == RateCardPhase.Showing || (Phase == RateCardPhase.Holding && choice != RateChoice.Rate);
+
 	/// <summary>The Store wait ended on its own: the card leaves with the Rate already recorded.</summary>
 	public RateCardEffects Finish()
 	{

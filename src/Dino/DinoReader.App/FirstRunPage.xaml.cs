@@ -142,6 +142,7 @@ public partial class FirstRunPage : ContentPage
 	private bool _picked;
 	private Size _windowSize;
 	private OnboardingShape? _shape;
+	private readonly FirstFrameWatch _firstFrame = new("language");
 
 	public FirstRunPage(ISettingsStore settings, UsageCounter usage, IServiceProvider services)
 	{
@@ -158,6 +159,7 @@ public partial class FirstRunPage : ContentPage
 	{
 		_question.Margin = new Thickness(0, 0, 0, HeadingGap);
 		_languageShell = new OnboardingShell(_question, new ScrollView { Content = _languages }, foot: null, stepBar: new OnboardingStepBar(OnboardingStep.Language));
+		_languageShell.SizeChanged += (_, _) => Dispatcher.Dispatch(OnShellSized);
 		LanguagePanel.Children.Add(_languageShell);
 		ShowSelection();
 	}
@@ -189,9 +191,17 @@ public partial class FirstRunPage : ContentPage
 		LayOut(Width, Height);
 	});
 
+	// Slice 750 P2: the shell and the grid are placed once, from the display's size, as soon as the page has a handler and before its first draw (a phone started sideways showed bare stacked views for about 2.8 s); the real size from OnSizeAllocated still wins.
+	protected override void OnHandlerChanged()
+	{
+		base.OnHandlerChanged();
+		FirstFrameWatch.PlaceFirst(this, _shape is not null, LayOut);
+	}
+
 	protected override void OnSizeAllocated(double width, double height)
 	{
 		base.OnSizeAllocated(width, height);
+		_firstFrame.Seen(width, height, _shape is not null);
 		LayOut(width, height);
 	}
 
@@ -204,8 +214,21 @@ public partial class FirstRunPage : ContentPage
 		}
 
 		_windowSize = new Size(width, height);
-		OnboardingShape shape = OnboardingLayout.LanguagesShape(width, height, DesktopTips.IsWindows, FoldState.Screen, FoldState.Gutter);
-		_languageShell.PlaceLanguages(shape, OnboardingLayout.LanguagesFit(height, shape, LanguageNames.All.Count, foot: false));
+		Arrange(LanguageButtonGrid.ShapeIn(_windowSize, _languageShell));
+	}
+
+	// The shell gets its own width after the page's: the columns of a phone held sideways, first taken from the window's width, then follow the shell's.
+	private void OnShellSized()
+	{
+		if (!_windowSize.IsZero && LanguageButtonGrid.ShapeIn(_windowSize, _languageShell) is var shape && shape != _shape)
+		{
+			Arrange(shape);
+		}
+	}
+
+	private void Arrange(OnboardingShape shape)
+	{
+		_languageShell.PlaceLanguages(shape, OnboardingLayout.LanguagesFit(_windowSize.Height, shape, LanguageNames.All.Count, foot: false));
 		if (shape != _shape)
 		{
 			_shape = shape;
@@ -219,7 +242,7 @@ public partial class FirstRunPage : ContentPage
 	private void LogLayout()
 	{
 #if DEBUG
-		if (_shape is { } shape)
+		if (_shape is { } shape && OnboardingLayout.LanguageRoomKnown(shape))
 		{
 			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Landscape] firstrun split={shape.Split} columns={OnboardingLayout.LanguageColumns(shape)} page=language selected={_selected}");
 			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Redesign] onboarding page=language shape={LanguageButtonGrid.NameOf(shape)}");

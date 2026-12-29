@@ -5,6 +5,8 @@
  * Usage: asc-confirm-build.mjs <rtst|dino> <marketing-version> <build-number>
  * The build number is the uploaded ipa's CFBundleVersion: matching the version alone would pass a re-run on an earlier upload of
  * the same version.
+ * With `--check` after the three arguments it asks once, never fails for a missing build, and writes `present=true|false` to $GITHUB_OUTPUT
+ * (Slice 710: the Mac fallback upload skips a build the API upload already delivered).
  * Needs ASC_API_KEY_P8_BASE64, ASC_API_KEY_ID, ASC_API_ISSUER_ID (the same secrets the upload step uses).
  *
  * altool can log a 500 on "CHANGE UPLOAD STATE TO COMPLETE", retry and still say "UPLOAD SUCCEEDED"; it can also print that
@@ -13,12 +15,19 @@
  * only the wait ending with no match fails. The marketing version is not matched: it comes from an include that a build still
  * processing may lack, and the build number is unique per app upload.
  */
+import { appendFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { APPS, ascToken, createAscClient } from './ios-review-cadence.mjs';
 
 export const WAIT_SECONDS = 1800; // Slice 592: Apple took 15-19 minutes to list a valid upload (1.138.0, 1.138.4); 600 s gave up 15 s early
 export const POLL_SECONDS = 30;
+export const CHECK_FLAG = '--check';
+
+/** One ask, no waiting: the build with this number, or null. */
+export function checkBuild(list) {
+    return waitForBuild({ list, waitSeconds: 0 });
+}
 
 /**
  * The app's builds with this build number. A build's `version` attribute is its CFBundleVersion, so the filter finds the
@@ -64,14 +73,21 @@ function requireEnv(name) {
 }
 
 async function main() {
-    const [key, version, buildNumber] = process.argv.slice(2);
+    const [key, version, buildNumber, flag] = process.argv.slice(2);
     const app = APPS[key];
     if (!app || !version || !buildNumber) throw new Error(`Usage: asc-confirm-build.mjs <${Object.keys(APPS).join('|')}> <marketing-version> <build-number>`);
     const privateKeyPem = Buffer.from(requireEnv('ASC_API_KEY_P8_BASE64'), 'base64').toString('utf8');
     const keyId = requireEnv('ASC_API_KEY_ID');
     const issuerId = requireEnv('ASC_API_ISSUER_ID');
     const asc = createAscClient({ token: () => ascToken({ keyId, issuerId, privateKeyPem, nowSeconds: Math.floor(Date.now() / 1000) }) });
-    const build = await waitForBuild({ list: () => findBuilds(asc, app.id, buildNumber) });
+    const list = () => findBuilds(asc, app.id, buildNumber);
+    if (flag === CHECK_FLAG) {
+        const present = (await checkBuild(list)) !== null;
+        console.log(`${app.name} ${version} (build ${buildNumber}) ${present ? 'is' : 'is not'} in App Store Connect.`);
+        if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `present=${present}\n`);
+        return;
+    }
+    const build = await waitForBuild({ list });
     if (!build) throw new Error(`${app.name} ${version} (build ${buildNumber}) did not appear in App Store Connect within ${WAIT_SECONDS} s: the upload was not received.`);
     console.log(`App Store Connect has ${app.name} ${version} (build ${build.buildNumber}, ${build.processingState}).`);
 }
