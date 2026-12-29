@@ -64,11 +64,11 @@ test('Slice 733 A3: a job with no steps list (still queued) is not a no-runner j
 test('Slice 733 A3/A4/A5: release-dino.yml wires the decision, the draft guard and the TestFlight skip', () => {
     const yml = readFileSync(new URL('../workflows/release-dino.yml', import.meta.url), 'utf8');
     const publish = yml.split('release-publish-dino:')[1].split('schema-packs-gate:')[0];
-    assert.match(publish, /needs\.build-dinoios\.result != 'failure' && needs\.build-dinoios\.result != 'skipped' && github\.run_attempt >= 2/);
+    assert.match(publish, /needs\.build-dinoios\.result == 'success' \|\| github\.run_attempt >= 2/);
     assert.match(publish, /actions: read/);
     assert.match(publish, /node \.github\/scripts\/ios-no-runner\.mjs/);
     assert.match(publish, /isDraft/);
-    const gated = publish.split("if: needs.build-dinoios.result != 'success' && needs.build-dinoios.result != 'failure' && needs.build-dinoios.result != 'skipped'").slice(1);
+    const gated = publish.split("if: needs.build-dinoios.result != 'success'").slice(1);
     assert.equal(gated.length, 2);
     for (const g of gated) assert.match(g.split('\n')[0], /^ && needs\.shared\.outputs\.dinoios == 'true' && needs\.shared\.outputs\.ios_signed == 'true'$/);
     const testflight = yml.split('testflight-submit-dino:')[1].split('steps:')[0];
@@ -136,36 +136,73 @@ const base = (ios, attempt = 2, over = {}) => ({
     'needs.build-dinoios.result': ios, 'github.run_attempt': attempt, ...over,
 });
 
-test('Slice 768: release-publish-dino publishes without the iPhone build for any result but success, failure, skipped (attempt 2+)', () => {
+// The evaluator shows what the yml does for a value, not which value GitHub sends a never-acquired job (not observed).
+test('Slice 768: release-publish-dino starts at attempt 2+ whatever the iPhone result is; attempt 1 only after success', () => {
     const cond = ifOf(jobText(releaseYml(), 'release-publish-dino'));
-    const publishes = (ios, attempt, opts = {}) => evalIf(cond, { ctx: base(ios, attempt, opts.over), cancelled: opts.cancelled });
-    for (const ios of ['success']) for (const a of [1, 2]) assert.equal(publishes(ios, a), true, `${ios} attempt ${a}`);
-    for (const ios of ['cancelled', 'abandoned', 'some-new-word']) {
-        assert.equal(publishes(ios, 2), true, `${ios} attempt 2`);
-        assert.equal(publishes(ios, 3), true, `${ios} attempt 3`);
-        assert.equal(publishes(ios, 1), false, `${ios} attempt 1 publishes nothing`);
+    const starts = (ios, attempt, opts = {}) => evalIf(cond, { ctx: base(ios, attempt, opts.over), cancelled: opts.cancelled });
+    for (const a of [1, 2, 3]) assert.equal(starts('success', a), true, `success attempt ${a}`);
+    for (const ios of ['failure', 'skipped', 'cancelled', 'abandoned', 'some-new-word']) {
+        assert.equal(starts(ios, 2), true, `${ios} attempt 2`);
+        assert.equal(starts(ios, 3), true, `${ios} attempt 3`);
+        assert.equal(starts(ios, 1), false, `${ios} attempt 1 publishes nothing`);
     }
-    for (const ios of ['failure', 'skipped']) for (const a of [1, 2]) assert.equal(publishes(ios, a), false, `${ios} attempt ${a}`);
-    assert.equal(publishes('abandoned', 2, { cancelled: true }), false, 'a cancelled run');
-    assert.equal(publishes('abandoned', 2, { over: { 'needs.build-dinoapp.result': 'failure' } }), false, 'failed Android build');
-    assert.equal(publishes('abandoned', 2, { over: { 'needs.build-dinowin.result': 'failure' } }), false, 'failed Windows build');
-    assert.equal(publishes('abandoned', 2, { over: { 'needs.build-dinowin.result': 'abandoned' } }), false, 'Windows build is not allowed to be no-runner');
-    // iOS not due: the iPhone result (skipped) does not matter.
-    assert.equal(publishes('skipped', 1, { over: { 'needs.shared.outputs.dinoios': 'false' } }), true, 'iOS not due');
+    assert.equal(starts('abandoned', 2, { cancelled: true }), false, 'a cancelled run');
+    assert.equal(starts('success', 2, { cancelled: true }), false, 'a cancelled run, iPhone success');
+    assert.equal(starts('abandoned', 2, { over: { 'needs.build-dinoapp.result': 'failure' } }), false, 'failed Android build');
+    assert.equal(starts('abandoned', 2, { over: { 'needs.build-dinowin.result': 'failure' } }), false, 'failed Windows build');
+    assert.equal(starts('abandoned', 2, { over: { 'needs.build-dinowin.result': 'abandoned' } }), false, 'Windows build is not allowed to be no-runner');
+    assert.equal(starts('skipped', 1, { over: { 'needs.shared.outputs.dinoios': 'false' } }), true, 'iOS not due');
+    assert.equal(starts('failure', 1, { over: { 'needs.shared.outputs.ios_signed': 'false' } }), true, 'iOS not signed');
 });
 
-test('Slice 768: the two step if:s run the no-runner script for the same results, only when iOS was due and signed', () => {
+test('Slice 768: the step if:s run the no-runner script for every iPhone result but success, only when iOS was due and signed', () => {
     const text = jobText(releaseYml(), 'release-publish-dino');
     for (const name of ['Checkout (the no-runner script only)', 'The iPhone build got no Mac']) {
         const step = '- name: ' + name + text.split('- name: ' + name)[1].split('\n      - name:')[0];
         const cond = ifOf(step);
         const runs = (ios, over) => evalIf(cond, { ctx: base(ios, 2, over) });
-        for (const ios of ['success', 'failure', 'skipped']) assert.equal(runs(ios), false, `${name}: ${ios}`);
-        for (const ios of ['cancelled', 'abandoned', 'some-new-word']) assert.equal(runs(ios), true, `${name}: ${ios}`);
+        assert.equal(runs('success'), false, `${name}: success`);
+        for (const ios of ['failure', 'skipped', 'cancelled', 'abandoned', 'some-new-word']) assert.equal(runs(ios), true, `${name}: ${ios}`);
         assert.equal(runs('abandoned', { 'needs.shared.outputs.dinoios': 'false' }), false, `${name}: iOS not due`);
         assert.equal(runs('abandoned', { 'needs.shared.outputs.ios_signed': 'false' }), false, `${name}: not signed`);
     }
     assert.match(text, /IOS_NO_RUNNER: \$\{\{ needs\.build-dinoios\.result != 'success' \}\}/);
+});
+
+test('Slice 768: the no-Mac step prints the raw result from env, never pasted into the script, and nothing after it can publish on its failure', () => {
+    const text = jobText(releaseYml(), 'release-publish-dino');
+    const step = text.split('- name: The iPhone build got no Mac')[1].split('\n      - name:')[0];
+    assert.match(step, /IOS_BUILD_RESULT: \$\{\{ needs\.build-dinoios\.result \}\}/);
+    const run = step.split('run: |')[1];
+    assert.doesNotMatch(run, /\$\{\{/);
+    assert.match(run, /echo ".*\$\{IOS_BUILD_RESULT\}.*"\n/);
+    assert.match(run, /\$\{IOS_BUILD_RESULT\}[^\n]*>> "\$GITHUB_STEP_SUMMARY"/);
+    assert.match(run, /node \.github\/scripts\/ios-no-runner\.mjs\s*$/);
+    const yml = releaseYml();
+    const code = yml.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
+    assert.doesNotMatch(code, /\balways\(\)/);
+    // The only failure() allowed is the TestFlight Mac fallback's own text (it reads its upload job, not the publish job).
+    for (const l of code.split('\n')) if (/failure\(\)/.test(l)) assert.doesNotMatch(l, /release-publish-dino/);
+    // Everything after the publish job starts only when its output `released` is true, which only its Publish step sets.
+    for (const j of ['store-submit-dino', 'play-test-dino', 'testflight-submit-dino']) {
+        if (!code.includes(`\n  ${j}:\n`)) continue;
+        assert.match(jobText(code, j), /release-publish-dino\.outputs\.released == 'true'/, j);
+    }
+});
+
+test('Slice 768: ios-no-runner.mjs refuses a failed build with steps, a timeout, a skipped build, a cancelled build after a step, and attempt 1', () => {
+    const refused = (build, attempt = 2) => decide({ attempt, jobs: [...others, build] }).publishWithoutIpa === false;
+    assert.ok(refused(job(IOS_JOB_NAME, 'failure', [{ name: 'Build' }])), 'failed with steps');
+    assert.ok(refused(job(IOS_JOB_NAME, 'failure')), 'failed without steps');
+    assert.ok(refused(job(IOS_JOB_NAME, 'timed_out', [{ name: 'Build' }])), 'timed out with steps');
+    assert.ok(refused(job(IOS_JOB_NAME, 'timed_out')), 'timed out without steps');
+    assert.ok(refused(job(IOS_JOB_NAME, 'skipped')), 'skipped, no steps');
+    assert.ok(refused(job(IOS_JOB_NAME, 'skipped', [{ name: 'x' }])), 'skipped with steps');
+    assert.ok(refused(job(IOS_JOB_NAME, 'cancelled', [{ name: 'Build' }])), 'cancelled after a step');
+    assert.ok(refused(job(IOS_JOB_NAME, 'success', [{ name: 'Build' }])), 'success needs no exception');
+    assert.ok(refused(job(IOS_JOB_NAME, 'failure', [{ name: 'Build' }]), 1), 'attempt 1');
+    assert.ok(refused(noRunner, 1), 'attempt 1 even for a no-runner job');
+    assert.equal(decide().publishWithoutIpa, true, 'only a cancelled build with no steps at attempt 2');
 });
 
 test('Slice 768: name-cancelled-builds-dino starts for the same results, never when all are success, failure or skipped, and its jq agrees', () => {
@@ -183,8 +220,7 @@ test('Slice 768: name-cancelled-builds-dino starts for the same results, never w
             assert.equal(starts(results, true), false, `${jobs[i]} ${word} in a cancelled run`);
         }
     }
-    assert.match(text, /GITHUB_STEP_SUMMARY/);
-    assert.match(text, /\.value\.result\)"\) <<< "\$NEEDS" >> "\$GITHUB_STEP_SUMMARY"|"- \\\(\.key\): \\\(\.value\.result\)"/);
+    assert.match(text, /jq -r 'to_entries\[\] \| "- \\\(\.key\): \\\(\.value\.result\)"' <<< "\$NEEDS" >> "\$GITHUB_STEP_SUMMARY"/);
 });
 
 test('Slice 768: the real jq filter of name-cancelled-builds-dino names an abandoned job and no finished one', (t) => {

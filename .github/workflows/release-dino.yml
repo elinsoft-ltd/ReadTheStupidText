@@ -221,7 +221,9 @@ jobs:
       && needs.shared.outputs.proceed == 'true'
       && (needs.shared.outputs.dinowin != 'true' || needs.build-dinowin.result == 'success')
       && (needs.shared.outputs.dinoapp != 'true' || (needs.shared.outputs.android_signed != 'true' || needs.build-dinoapp.result == 'success'))
-      && (needs.shared.outputs.dinoios != 'true' || (needs.shared.outputs.ios_signed != 'true' || needs.build-dinoios.result == 'success' || (needs.build-dinoios.result != 'failure' && needs.build-dinoios.result != 'skipped' && github.run_attempt >= 2)))
+      && (needs.shared.outputs.dinoios != 'true' || (needs.shared.outputs.ios_signed != 'true' || needs.build-dinoios.result == 'success' || github.run_attempt >= 2))
+    # Slice 768 review finding #1: no condition reads the word GitHub gives a never-acquired job (not observed). From attempt 2 the job
+    # starts for any iPhone result, and ios-no-runner.mjs (the only decider) fails the step below unless no Mac ever took the build.
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -231,7 +233,7 @@ jobs:
       ipa: ${{ steps.publish.outputs.ipa }}
     steps:
       - name: Checkout (the no-runner script only)
-        if: needs.build-dinoios.result != 'success' && needs.build-dinoios.result != 'failure' && needs.build-dinoios.result != 'skipped' && needs.shared.outputs.dinoios == 'true' && needs.shared.outputs.ios_signed == 'true'
+        if: needs.build-dinoios.result != 'success' && needs.shared.outputs.dinoios == 'true' && needs.shared.outputs.ios_signed == 'true'
         uses: actions/checkout@v7
         with:
           persist-credentials: false
@@ -241,13 +243,17 @@ jobs:
 
       # Slice 733 A3: a cancelled run never gets here: the job's `if:` has !cancelled() and this step has no always(), so it is skipped after a cancel.
       - name: The iPhone build got no Mac (a build that ran stops the release)
-        if: needs.build-dinoios.result != 'success' && needs.build-dinoios.result != 'failure' && needs.build-dinoios.result != 'skipped' && needs.shared.outputs.dinoios == 'true' && needs.shared.outputs.ios_signed == 'true'
+        if: needs.build-dinoios.result != 'success' && needs.shared.outputs.dinoios == 'true' && needs.shared.outputs.ios_signed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RUN_ID: ${{ github.run_id }}
           RUN_ATTEMPT: ${{ github.run_attempt }}
-        run: node .github/scripts/ios-no-runner.mjs
+          IOS_BUILD_RESULT: ${{ needs.build-dinoios.result }}
+        run: |
+          echo "needs.build-dinoios.result = ${IOS_BUILD_RESULT} (attempt ${RUN_ATTEMPT}; Slice 768 records the raw word)"
+          echo "### iPhone build result in needs: \`${IOS_BUILD_RESULT}\` (attempt ${RUN_ATTEMPT})" >> "$GITHUB_STEP_SUMMARY"
+          node .github/scripts/ios-no-runner.mjs
 
       - name: Publish dino-v${{ needs.shared.outputs.version }}
         id: publish
