@@ -6,7 +6,7 @@
 
 *Plan-cleanup check 2026-12-27: keep open, not started. Items 1 and 6 are done (ticked below); items 2-5, 7 and 9 are left. The picker holds it only behind Slice 698c in the order (no wait).*
 
-*Planned by the feedback loop, 2026-12-26. Entry numbers are in [the note](../notes/2026-12-26-0118-feedback-loop.md).*
+*In progress (claimed).*
 
 **Untried:** none
 
