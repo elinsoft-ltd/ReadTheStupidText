@@ -1,7 +1,9 @@
 // Slice 728 part A: one queue for the iPhone simulator checks, so one GitHub Mac job answers many of them.
 //   node tools/dino/ios-queue/queue.mjs add <flow> [--branch <b>] [--device <pattern>]
-//   node tools/dino/ios-queue/queue.mjs run        dispatches dinoreader-ios-sim.yml for everything waiting, waits, writes each answer
-//   node tools/dino/ios-queue/queue.mjs run <id>.. the answers of these entries (`add` prints the id); runs the queue only if one has no answer yet
+//   node tools/dino/ios-queue/queue.mjs run        dispatches dinoreader-ios-sim.yml for the waiting entries of the CURRENT branch (main's code when on main), waits, writes each answer (Slice 760 item 18)
+//   node tools/dino/ios-queue/queue.mjs run --all  the same for everything waiting, of every branch (the end of a wave or night: `.claude/wave-end.json`)
+//   node tools/dino/ios-queue/queue.mjs run <id>.. the answers of these entries (`add` prints the id); runs the queue only if one has no answer yet, and then ONLY these ids (never another entry beside them)
+//   node tools/dino/ios-queue/queue.mjs remove <id> takes a waiting (or answered) entry out of the queue; an entry in a running batch is refused
 //   node tools/dino/ios-queue/queue.mjs status
 // <flow> is the full path .maestro/dino/<name>.yaml. Without --branch the flow runs on main's code. --device is the workflow's device_patterns.
 // The queue is one JSON file beside the worktrees (<primary>-worktrees/ios-queue.json), shared by every session on this PC, never in git.
@@ -414,7 +416,8 @@ const newOwner = (deps) => ({ token: deps.token, pid: deps.pid, beatAt: new Date
 const isOpen = (entry) => entry.state !== STATE.answered;
 
 function takeNew(queue, deps, mine, tried) {
-    const candidates = queue.entries.filter((entry) => entry.state === STATE.waiting && !tried.has(entry.id));
+    // Slice 760 item 18: only the entries this `run` was asked for join its batch; a waiting entry of another branch or id is left for its own `run`.
+    const candidates = queue.entries.filter((entry) => entry.state === STATE.waiting && !tried.has(entry.id) && mine.has(entry.id));
     const seed = candidates.find((entry) => mine.has(entry.id));
     if (!seed) return { kind: 'done' };
     const picked = pickBatch(candidates, seed);
@@ -835,11 +838,28 @@ function notPassedLine(entries) {
  * Runs everything that waits now (later entries ride along when they fit), then prints those answers. With `ids`, prints and judges
  * those entries only, answered by whichever run; nothing is run when they all have an answer.
  */
-export async function runQueue(deps, ids = []) {
+/** Pure: the entries a `run` without ids covers: all of them with `--all`, else those of `currentBranch` (an entry with no branch is main's code). */
+export function entriesOfBranch(entries, currentBranch, all = false) {
+    return all ? entries : entries.filter((entry) => (entry.branch ?? TRUNK) === currentBranch);
+}
+
+/** Takes one entry out of the queue. A running one is refused: its batch is on GitHub or being prepared. */
+export function removeEntry(deps, id) {
+    const removed = deps.store.update((queue) => {
+        const at = queue.entries.findIndex((entry) => entry.id === id);
+        if (at < 0) throw new QueueError(`no such entry in the queue: #${id}`);
+        if (queue.entries[at].state === STATE.running) throw new QueueError(`#${id} is in a running batch: wait for its answer, or stop that run first`);
+        return queue.entries.splice(at, 1)[0];
+    });
+    deps.log(`removed: ${describe(removed)}`);
+    return removed;
+}
+
+export async function runQueue(deps, ids = [], scope = {}) {
     const { entries: known } = deps.store.read();
     const unknown = ids.filter((id) => !known.some((entry) => entry.id === id));
     if (unknown.length > 0) throw new QueueError(`no such entry in the queue: ${unknown.map((id) => `#${id}`).join(', ')}`);
-    const open = known.filter(isOpen);
+    const open = ids.length === 0 && scope.currentBranch ? entriesOfBranch(known.filter(isOpen), scope.currentBranch, scope.all) : known.filter(isOpen);
     const needsRun = ids.length === 0 || open.some((entry) => ids.includes(entry.id));
     const mine = new Set(needsRun ? open.filter((entry) => ids.length === 0 || ids.includes(entry.id)).map((entry) => entry.id) : []);
     const asked = ids.length === 0 ? mine : new Set(ids);
@@ -932,6 +952,7 @@ export function realDeps(folder = dirname(fileURLToPath(import.meta.url))) {
         gh: (args) => execText('gh', args, primary),
         sleep: (ms) => new Promise((resolve) => { setTimeout(resolve, ms); }),
         now: Date.now,
+        cwd: process.cwd(), // the checkout `run` was started from: its branch is the one a plain `run` covers
         log: (line) => console.log(line),
         alive: isAlive,
         pid: process.pid,
@@ -952,19 +973,29 @@ function stopOnSignals(deps) {
     }
 }
 
-const USAGE = 'usage: queue.mjs add <.maestro/dino/name.yaml> [--branch <b>] [--device <pattern>] | run [<id>...] | status';
+const USAGE = 'usage: queue.mjs add <.maestro/dino/name.yaml> [--branch <b>] [--device <pattern>] | run [<id>...|--all] | remove <id> | status';
+
+function currentBranchOf(deps) {
+    const name = deps.git(['rev-parse', '--abbrev-ref', 'HEAD'], deps.cwd).trim();
+    if (!name || name === 'HEAD') throw new QueueError('a detached HEAD has no branch: name the ids (run <id>...) or pass --all');
+    return name;
+}
 
 export async function main(argv, makeDeps = realDeps) {
-    const { values, positionals: [command, ...rest] } = parseArgs({ args: argv, allowPositionals: true, options: { branch: { type: 'string' }, device: { type: 'string' } } });
-    const isAdd = command === 'add' && rest.length === 1;
-    const takes = command === 'run' ? rest.every((id) => /^\d+$/.test(id)) : command === 'status' && rest.length === 0;
-    if (!isAdd && !(takes && Object.keys(values).length === 0)) throw new QueueError(USAGE);
+    const { values, positionals: [command, ...rest] } = parseArgs({ args: argv, allowPositionals: true, options: { branch: { type: 'string' }, device: { type: 'string' }, all: { type: 'boolean' } } });
+    const { all = false, ...addOptions } = values;
+    const isAdd = command === 'add' && rest.length === 1 && !all;
+    const isRun = command === 'run' && rest.every((id) => /^\d+$/.test(id)) && Object.keys(addOptions).length === 0 && !(all && rest.length > 0);
+    const isOther = (command === 'status' && rest.length === 0) || (command === 'remove' && rest.length === 1 && /^\d+$/.test(rest[0]));
+    if (!isAdd && !isRun && !(isOther && Object.keys(values).length === 0)) throw new QueueError(USAGE);
     const deps = makeDeps();
-    if (isAdd) addFlow(deps, rest[0], values);
+    if (isAdd) addFlow(deps, rest[0], addOptions);
     if (command === 'status') deps.log(statusText(deps.store.read(), deps));
+    if (command === 'remove') removeEntry(deps, Number(rest[0]));
     if (command !== 'run') return EXIT.ok;
     stopOnSignals(deps);
-    return runQueue(deps, rest.map(Number));
+    const ids = rest.map(Number);
+    return runQueue(deps, ids, ids.length === 0 && !all ? { currentBranch: currentBranchOf(deps) } : { all: true });
 }
 
 if (isEntryPoint(import.meta.url)) {

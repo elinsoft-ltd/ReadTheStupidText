@@ -9,8 +9,8 @@ import { after, test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { MAX_FLOWS as FLOW_INPUT_MAX_FLOWS, runAloneReason } from '../../../.github/scripts/ios-sim-flows.mjs';
 import {
-    addFlow, flowPathProblem, flowsPerRun, interrupt, judgeRun, main, MAX_FLOWS, openStore, ownBuildReason, parseLog, pickBatch, PLACE,
-    placeOf, primaryOf, QueueError, runQueue, STATE, statusText, WORKFLOW,
+    addFlow, entriesOfBranch, flowPathProblem, flowsPerRun, interrupt, judgeRun, main, MAX_FLOWS, openStore, ownBuildReason, parseLog, pickBatch, PLACE,
+    placeOf, primaryOf, QueueError, removeEntry, runQueue, STATE, statusText, WORKFLOW,
 } from './queue.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -115,6 +115,7 @@ function session(repo, hub, extra = {}) {
         alive: () => true,
         pid: process.pid,
         token: `session-${Math.random()}`,
+        cwd: repo.primary,
         ...extra,
     };
 }
@@ -894,4 +895,56 @@ test('a later attempt that finished while the log was read is judged, not read a
     assert.equal(await runQueue(deps), 0);
     assert.equal(entriesOf(repo)[0].answer.result, 'PASS');
     assert.equal(hub.dispatches.length, 1);
+});
+
+// Slice 760 item 18: remove, run with ids starts only those ids, a plain run covers only the current branch, --all covers everything.
+test('remove takes a waiting entry out, refuses a running one and an unknown id', () => {
+    const repo = makeRepo();
+    const deps = session(repo, fakeGitHub(repo));
+    addFlow(deps, flow('a'));
+    addFlow(deps, flow('b'));
+    removeEntry(deps, 1);
+    assert.deepEqual(entriesOf(repo).map((one) => one.id), [2]);
+    deps.store.update((queue) => { queue.entries[0].state = STATE.running; });
+    assert.throws(() => removeEntry(deps, 2), /running batch/);
+    assert.throws(() => removeEntry(deps, 9), /no such entry in the queue: #9/);
+});
+
+test('run with an id starts only that id, never another waiting entry beside it', async () => {
+    const repo = makeRepo();
+    const hub = fakeGitHub(repo);
+    const deps = session(repo, hub);
+    addFlow(deps, flow('a'));
+    addFlow(deps, flow('b'));
+    assert.equal(await main(['run', '2'], () => deps), 0);
+    assert.deepEqual(hub.dispatches.map((one) => one.flows), [[flow('b')]]);
+    assert.deepEqual(entriesOf(repo).map((one) => [one.id, one.state]), [[1, STATE.waiting], [2, STATE.answered]]);
+});
+
+test('a plain run covers the entries of the branch it is started on; --all covers every branch', async () => {
+    const repo = makeRepo({ 'feat/x': { [flow('d')]: 'd' } });
+    const hub = fakeGitHub(repo);
+    const deps = session(repo, hub);
+    addFlow(deps, flow('a'));
+    addFlow(deps, flow('d'), { branch: 'feat/x' });
+    assert.equal(await main(['run'], () => deps), 0);
+    assert.deepEqual(entriesOf(repo).map((one) => [one.id, one.state]), [[1, STATE.answered], [2, STATE.waiting]]);
+    assert.equal(await main(['run', '--all'], () => deps), 0);
+    assert.deepEqual(entriesOf(repo).map((one) => one.state), [STATE.answered, STATE.answered]);
+});
+
+test('entriesOfBranch: main\'s code belongs to main, a named branch to itself, --all to everyone', () => {
+    const list = [{ id: 1, branch: null }, { id: 2, branch: 'feat/x' }];
+    assert.deepEqual(entriesOfBranch(list, 'main').map((one) => one.id), [1]);
+    assert.deepEqual(entriesOfBranch(list, 'feat/x').map((one) => one.id), [2]);
+    assert.deepEqual(entriesOfBranch(list, 'feat/x', true).map((one) => one.id), [1, 2]);
+});
+
+test('the arguments: remove needs one numeric id, --all takes no ids, a plain run on a detached HEAD is refused', async () => {
+    const repo = makeRepo();
+    const deps = session(repo, fakeGitHub(repo), { git: (args, cwd = repo.primary) => (args[0] === 'rev-parse' && args[1] === '--abbrev-ref' ? 'HEAD\n' : rawGit(args, cwd)) });
+    await assert.rejects(main(['remove'], () => deps), /usage/);
+    await assert.rejects(main(['remove', 'x'], () => deps), /usage/);
+    await assert.rejects(main(['run', '--all', '1'], () => deps), /usage/);
+    await assert.rejects(main(['run'], () => deps), /detached HEAD/);
 });
