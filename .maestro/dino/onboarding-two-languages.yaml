@@ -1,13 +1,15 @@
-# Slice 362, Slice 418 (onboarding mock 2026-11-19 frames NO2, NO4): a family with two story languages. Step 2 ticks Swedish; the grown-up unticks The Three Little Pigs and picks The Gingerbread Man, so the demo page is Gingerbread page 3.
-# Slice 418 decision 1: the listen step has no second-language part. The page plays once in Dino's language (English), there is no language bar and no "tap the other language" bubble, and Continue wakes when the page ends, whatever the family's languages.
-# Shots: shot-N4a-two-languages (the name the contact-sheet manifest knows; now it shows no language bar). The flow stops at the voice step (the full path is onboarding-phone.yaml).
-# Against the old build the OnboardingLanguage-sv segment and the bubble show, so this flow fails there.
+# Slice 701 part B (O3, board i8_O3): a family with two story languages. Step 2 ticks Swedish, so the listen step shows a flag switch on the picture; a tap on the Swedish flag reads the page again in Swedish.
+# The page is the one inside the app, whatever is on the shelf: the launch puts The Gingerbread Man there (hook import-test-book), and the listen step still shows page 5 of The Three Little Pigs.
+# Shots: shot-N4a-two-languages. The flow stops at the voice step (the full path is onboarding-phone.yaml).
+# Against a build from before part B there is no switch, so this flow fails there.
 # layout-check
-# expect-log: HOOK test-store ok ok
-# expect-log: [Onboarding] listen enter kind=Listen page=3 language=en
-# expect-log: [Onboarding] listen page-ended continue=True
+# expect-log: HOOK import-test-book ok gingerbread-man
+# expect-log: [Onboarding] listen enter page=5 language=en
+# expect-log: [Onboarding] listen language=sv
+# expect-log: [Onboarding] listen page-ended
+# Slice 701 part D: the tour is set to done at the start (helpers/tour-done.yaml), so setup ends as this flow expects; the tour has its own flows (onboarding-tour, ios-onboarding-tour).
 appId: uk.sirous.dinoreader.dbg
-name: First run with two story languages, the listen step plays once with no language bar
+name: First run with two story languages, the flag switch replays the page in Swedish
 ---
 - launchApp:
     # clearState: wipes the app's data (settings, downloaded packs, own books, saved onboarding step), on purpose: the flow is the fresh install's first run, which starts with the language page and an empty shelf.
@@ -15,14 +17,16 @@ name: First run with two story languages, the listen step plays once with no lan
     permissions:
       all: allow
     arguments:
-      cmd: test-store
-      mode: ok
+      cmd: import-test-book
+      id: gingerbread-man
+- runFlow:
+    file: helpers/tour-done.yaml
 - extendedWaitUntil:
     visible:
       id: FirstRunLanguage
     timeout: 25000
 - tapOn:
-    text: "Continue"
+    id: FirstRunLanguage-en
     waitToSettleTimeoutMs: 300
 - tapOn:
     id: android:id/button2
@@ -32,7 +36,6 @@ name: First run with two story languages, the listen step plays once with no lan
     visible:
       id: OnboardingLanguages
     timeout: 15000
-# Swedish is the language the test store lists a pre-made audio pack in (for The Gingerbread Man).
 - scrollUntilVisible:
     element:
       id: StoryLanguageRow-sv
@@ -44,42 +47,33 @@ name: First run with two story languages, the listen step plays once with no lan
 - tapOn:
     id: OnboardingLanguagesContinue
     waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible:
-      id: FirstBooksPicker
-    timeout: 30000
-# Pigs is card 0 (ticked at the start): unticked. The card order comes from TestStore.Stems plus StoreTags.TaggedFirst (tagged books first): Pigs, Tortoise and the Hare, Good Enough, The Gingerbread Man. Change either and these indexes shift. The first book ticked is the only one on the shelf when the listen step looks for its demo page (the rest download in the background), so Gingerbread (card 3) is ticked first and card 2 second.
-- tapOn:
-    id: FirstBookCard-0
-    waitToSettleTimeoutMs: 300
-- tapOn:
-    id: FirstBookCard-3
-    waitToSettleTimeoutMs: 300
-- tapOn:
-    id: FirstBookCard-2
-    waitToSettleTimeoutMs: 300
-- tapOn:
-    id: FirstBooksContinue
-    waitToSettleTimeoutMs: 300
-# NO4: the page plays in English; with two story languages there is still no language bar and no bubble.
+# O3: the page starts in English; the switch holds one flag per story language.
 - extendedWaitUntil:
     visible:
       id: OnboardingListen
     timeout: 60000
-- assertNotVisible:
+- assertVisible:
+    id: OnboardingLanguage-en
+- assertVisible:
     id: OnboardingLanguage-sv
-- assertVisible: "Every character has its own voice, and Dino reads with feeling."
+- tapOn:
+    id: OnboardingLanguage-sv
+    waitToSettleTimeoutMs: 800
 - takeScreenshot: shot-N4a-two-languages
-# Continue wakes when the page ends (it is dim while it plays); tapping it until the voice step shows.
-- repeat:
-    times: 45
-    while:
-      notVisible:
-        id: OnboardingVoice
-    commands:
-      - tapOn:
-          id: OnboardingContinue
-          optional: true
-          waitToSettleTimeoutMs: 1500
-- assertVisible: "Record Granny’s lines"
-- assertVisible: "Skip this step"
+- extendedWaitUntil:
+    # fixed-wait: this id never shows; the four Swedish clips take about 15 s, and the end of the page changes nothing on the screen (the marker "listen page-ended" proves it).
+    visible:
+      id: OnboardingNeverShown
+    timeout: 25000
+    optional: true
+- tapOn:
+    id: OnboardingContinue
+    waitToSettleTimeoutMs: 500
+# O4 is in the main story language (English).
+- extendedWaitUntil:
+    visible:
+      id: OnboardingVoice
+    timeout: 15000
+- assertVisible: "Read Pip’s line"
+- assertVisible:
+    id: OnboardingSkipStep

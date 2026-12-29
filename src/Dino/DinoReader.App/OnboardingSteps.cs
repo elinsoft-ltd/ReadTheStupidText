@@ -6,12 +6,44 @@ using Sirous.Reading.Mobile.Shared.Waiting;
 
 namespace DinoReader;
 
-/// <summary>What the Record page is told when the onboarding's voice step opens it (Slice 362): the name of the character whose lines are recorded, shown in its header ("Pim's lines").</summary>
-internal sealed record OnboardingRecordMode(string CharacterName);
+/// <summary>
+/// The saved flags of the first run's language steps. Slice 701 took the book picker out: <see cref="Pending"/> (set until the shelf held two books) is only read now, for an install that updated in the middle of the old path.
+/// </summary>
+public static class FirstBooksGate
+{
+	private const string PendingKey = "dino.firstbooks.pending";
+	private const string StoryLanguagesPendingKey = "dino.firstbooks.storylanguages.pending";
+
+	/// <summary>True on an install that was on the removed book picker (or before it) when it updated.</summary>
+	public static bool Pending
+	{
+		get => Preferences.Default.Get(PendingKey, false);
+		set => Preferences.Default.Set(PendingKey, value);
+	}
+
+	/// <summary>True from the language pick until the story languages step's Continue has saved its pick: a kill on that step reopens it (Slice 362).</summary>
+	public static bool StoryLanguagesPending
+	{
+		get => Preferences.Default.Get(StoryLanguagesPendingKey, false);
+		set => Preferences.Default.Set(StoryLanguagesPendingKey, value);
+	}
+
+	/// <summary>An install killed or updated on the old book picker (Slice 701) goes on at the step after it, the listen step. The step is saved before the flag goes, so a kill in between loses nothing.</summary>
+	public static void LeaveOldPicker()
+	{
+		if (!Pending)
+		{
+			return;
+		}
+
+		OnboardingState.Begin(OnboardingStep.Listen);
+		Pending = false;
+	}
+}
 
 /// <summary>
-/// Where a new install is on the onboarding path after its books (Slice 362): the saved step, so a restart resumes at the same screen. Steps 1 to 3 are held by the language and book gates
-/// (<see cref="FirstRunState"/>, <see cref="FirstBooksGate"/>); this holds the listen, voice and corner steps. Absent means onboarding is not running: never started, or finished. The old wizard's saved step is another key, so an old install's half-done wizard never lands in the new path.
+/// Where a new install is on the onboarding path after its languages (Slice 362): the saved step, so a restart resumes at the same screen. The two language steps are held by their gates
+/// (<see cref="FirstRunState"/>, <see cref="FirstBooksGate"/>); this holds the listen, voice and notifications steps. Absent means onboarding is not running: never started, or finished. The old wizard's saved step is another key, so an old install's half-done wizard never lands in the new path.
 /// </summary>
 internal static class OnboardingState
 {
@@ -34,8 +66,8 @@ internal static class OnboardingState
 }
 
 /// <summary>
-/// The one owned record of the voice step's try (Slice 362, Decision 1; <see cref="OnboardingTryRecord"/>): the book and the exact clips recorded in the step, saved the moment a clip is recorded and kept in a preference.
-/// Adding and deleting run under one async lock, so the gallery and the steps never delete at the same time. The record is cleared only after every listed clip is gone; a failure keeps it, reports the fallback and the next start retries.
+/// The clips an older version's voice step recorded into a book (Slice 362, Decision 1; <see cref="OnboardingTryRecord"/>). Slice 701 records into no book any more (<see cref="OnboardingVoicePage.DeleteTry"/>), so this only deletes what such an install left behind.
+/// Deleting runs under one async lock, so the gallery and the steps never delete at the same time. The record is cleared only after every listed clip is gone; a failure keeps it, reports the fallback and the next start retries.
 /// </summary>
 internal static class OnboardingTryStore
 {
@@ -43,21 +75,6 @@ internal static class OnboardingTryStore
 	private static readonly SemaphoreSlim Lock = new(1, 1);
 
 	public static OnboardingTryRecord? Current => OnboardingTryRecord.FromJson(Preferences.Default.Get(RecordKey, string.Empty));
-
-	/// <summary>A clip was recorded in the voice step: it joins the record at once (before anything else can lose track of it).</summary>
-	public static async Task AddAsync(IStoryLibrary library, string bookId, StoryClipKey key, string file)
-	{
-		await Lock.WaitAsync();
-		try
-		{
-			// The clip joins whatever record exists (also one of another book, left by a failed deletion): ids are never dropped, the next deletion settles every book.
-			Preferences.Default.Set(RecordKey, (Current ?? new OnboardingTryRecord(bookId, [])).With(key, file, bookId).ToJson());
-		}
-		finally
-		{
-			Lock.Release();
-		}
-	}
 
 	/// <summary>Deletes exactly the recorded clips and clears the record; nothing happens without one.</summary>
 	public static async Task DeleteAsync(IStoryLibrary library)
@@ -95,46 +112,53 @@ internal static class OnboardingTryStore
 	}
 }
 
-/// <summary>The words of the onboarding steps that are not a plain string: the step's name, the privacy card's title for this device, and the copy with <c>**bold**</c> words.</summary>
+/// <summary>The words of the voice step that depend on the device, and its Skip button.</summary>
 internal static class OnboardingText
 {
-	/// <summary>The name after "Step 3 of 5 ·" (NO1 Language, NO2 Story languages, NO3 Books, NO4 Listen, NO5 to NO7 Your voice).</summary>
-	public static string StepName(OnboardingStep step) => step switch
-	{
-		OnboardingStep.Language => AppResources.Onboarding_Step_Language,
-		OnboardingStep.StoryLanguages => AppResources.StoryLanguages_SettingsTitle,
-		OnboardingStep.Books => AppResources.Onboarding_Step_Books,
-		OnboardingStep.Listen => AppResources.Onboarding_Step_Listen,
-		OnboardingStep.Notifications => AppResources.NewBooksPush_StepName,
-		_ => AppResources.Record_YourVoice,
-	};
+	private const double SkipHeight = 52;
+	private const double SkipTextSize = 17;
+	private const double SkipSidePadding = 24;
+	private const double SkipWideHeight = 60;
+	private const double SkipWideTextSize = 21;
+	private const double SkipWideSidePadding = 28;
+	private const double SkipLongTextSize = 14;
+	private const double SkipLongSidePadding = 10;
+	private const int LongWord = 8;
 
-	/// <summary>"Your voice stays on this phone / tablet / computer" (N5).</summary>
-	public static string StaysTitle() => DeviceInfo.Idiom == DeviceIdiom.Tablet ? AppResources.Onboarding_StaysTitle_Tablet
-		: DeviceInfo.Idiom == DeviceIdiom.Phone ? AppResources.Onboarding_StaysTitle_Phone
-		: AppResources.Onboarding_StaysTitle_Device;
-
-	/// <summary>"Skip this step" (mock NO5, NO6; Slice 418 decision 2): the brand-coloured text button at the bottom of both voice screens, 44 high. <paramref name="skipped"/> runs after the press is counted.</summary>
-	public static Button SkipStepLink(Action skipped)
-	{
-		var link = new Button
+	/// <summary>"Your voice stays only on this phone / iPad / tablet / computer" (boards i8_O5, pad_O5, win_O5 and duo_O5). An unfolding phone is a phone, also when it is open.</summary>
+	public static string StaysTitle() =>
+		OnboardingLayout.DeviceOf(FoldState.Screen, DeviceInfo.Idiom == DeviceIdiom.Phone, DeviceInfo.Idiom == DeviceIdiom.Tablet, OperatingSystem.IsIOS()) switch
 		{
-			AutomationId = "OnboardingSkipStep", Text = AppResources.Onboarding_SkipStep, FontSize = 15.5, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#4a46d6"),
-			BackgroundColor = Colors.Transparent, BorderWidth = 0, HeightRequest = 44, Padding = new Thickness(0),
+			OnboardingDevice.Phone => AppResources.Onboarding_StaysTitle_Phone,
+			OnboardingDevice.Ipad => AppResources.Onboarding_StaysTitle_Ipad,
+			OnboardingDevice.Tablet => AppResources.Onboarding_StaysTitle_Tablet,
+			_ => AppResources.Onboarding_StaysTitle_Device,
 		};
-		return UiUsage.Press(link, UiControls.Skip, skipped);
+
+	/// <summary>"Skip" beside the record button (board i8_O5): a plain text link in the brand colour, with a button's press target. <paramref name="skipped"/> runs after the press is counted.</summary>
+	public static Button SkipStepButton(Action skipped)
+	{
+		var skip = new Button
+		{
+			AutomationId = "OnboardingSkipStep", Text = AppResources.Onboarding_SkipStep, FontAttributes = FontAttributes.Bold, TextColor = DinoTokens.Get(DinoTokens.Brand),
+			BackgroundColor = Colors.Transparent, BorderWidth = 0, LineBreakMode = LineBreakMode.NoWrap,
+		};
+		SizeSkip(skip, wide: false);
+		return UiUsage.Press(skip, UiControls.Skip, skipped);
 	}
 
-	/// <summary>Puts <paramref name="text"/> in <paramref name="label"/>, its <c>**bold**</c> words as bold spans (the label's colour, size and font apply to every span).</summary>
-	public static void ShowMarkup(Label label, string text)
+	/// <summary>
+	/// The link's phone size, or the tablet's (board pad_O5) when <paramref name="wide"/>. On a phone a long word is set smaller, so it still fits beside the record button on a 375 wide screen; with a row of its own
+	/// (<paramref name="ownRow"/>, boards win_O5 and duo_O5) it keeps its size.
+	/// </summary>
+	public static void SizeSkip(Button skip, bool wide, bool ownRow = false)
 	{
-		var formatted = new FormattedString();
-		foreach (MarkupRun run in OnboardingMarkup.Split(text))
-		{
-			formatted.Spans.Add(new Span { Text = run.Text, FontAttributes = run.Bold ? FontAttributes.Bold : FontAttributes.None });
-		}
-
-		label.FormattedText = formatted;
+		bool longWord = !wide && !ownRow && skip.Text.Length > LongWord;
+		double height = wide ? SkipWideHeight : SkipHeight;
+		skip.HeightRequest = height;
+		skip.CornerRadius = (int)(height / 2);
+		skip.FontSize = wide ? SkipWideTextSize : longWord ? SkipLongTextSize : SkipTextSize;
+		skip.Padding = new Thickness(wide ? SkipWideSidePadding : longWord ? SkipLongSidePadding : SkipSidePadding, 0);
 	}
 }
 
@@ -152,26 +176,24 @@ internal static class OnboardingUsage
 }
 
 /// <summary>
-/// The step bar every onboarding screen starts with (mock A): one segment per step (six where the notification step is shown, five where push is unavailable), 5 high, the done and current ones brand blue, the later ones sand, and under them "Step {0} of {1} · {2}" in 12.5 semibold.
-/// Never mirrored, like the rest of the first run.
+/// The step bar every onboarding screen starts with (Slice 701, mock Main): one segment per step (five, four where push is unavailable), 5 high, the done and current ones brand blue, the later ones sand.
+/// No label: a screen reader hears "Step {0} of {1}". Never mirrored, like the rest of the first run.
 /// </summary>
-internal sealed class OnboardingStepBar : VerticalStackLayout
+internal sealed class OnboardingStepBar : Grid
 {
 	private const double SegmentHeight = 5;
 	private const double SegmentGap = 5;
 	private const double SegmentCorner = 3;
-	private const double LabelSize = 12.5;
 	private const string LaterFill = "#e6e0d4";
 
 	public OnboardingStepBar(OnboardingStep step)
 	{
-		Spacing = 6;
+		ColumnSpacing = SegmentGap;
 		FlowDirection = FlowDirection.LeftToRight;
-		var segments = new Grid { ColumnSpacing = SegmentGap };
 		int count = OnboardingFlow.Count(NewBooksPushController.Available); // a step that cannot show is left out, not counted (Slice 629 decision 5)
 		for (int i = 0; i < count; i++)
 		{
-			segments.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+			ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
 			bool filled = i < OnboardingFlow.FilledAt(step);
 			var segment = new Border
 			{
@@ -180,15 +202,10 @@ internal sealed class OnboardingStepBar : VerticalStackLayout
 				StrokeShape = new RoundRectangle { CornerRadius = SegmentCorner },
 				BackgroundColor = filled ? DinoTokens.Get(DinoTokens.Brand) : Color.FromArgb(LaterFill),
 			};
-			segments.Add(segment, i, 0);
+			this.Add(segment, i, 0);
 		}
 
-		string text = AppResources.Format(AppResources.Onboarding_StepOf, OnboardingFlow.NumberOf(step), count, OnboardingText.StepName(step));
-		var label = new Label { Text = text, FontSize = LabelSize, FontAttributes = FontAttributes.Bold, TextColor = DinoTokens.Get(DinoTokens.Body), FontFamily = DinoFonts.Ui };
-		OwnScript.InOwnScriptAligned(label);
-		SemanticProperties.SetDescription(label, text);
-		Children.Add(segments);
-		Children.Add(label);
+		SemanticProperties.SetDescription(this, AppResources.Format(AppResources.Onboarding_StepOf, OnboardingFlow.NumberOf(step), count));
 		AutomationId = "OnboardingStepBar";
 	}
 }

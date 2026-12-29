@@ -5,6 +5,24 @@
 appId: uk.sirous.dinoreader.dbg
 name: Open a book's page from the Store (helper)
 ---
+# A short home (one row) has All books on screen already: tap it at once (run 50674205294: the helper's centred scroll gave up after 60 s there). Both steps are optional: when the button only counts as visible while off screen
+# the tap misses and the scroll below runs as before; a button that shows a moment later is found by that scroll as well, so the guard needs no long wait: when the tap missed, nothing opens and an optional wait would run to its end, long enough for a 20 s lock to close the Store, so it is 5 s (a tap that did land opens the page well inside that; a page that opens later than that meets the fallback below, which then finds the page open or its scroll fails loudly, never a silent pass). The long wait stays only for the real opening below.
+- runFlow:
+    when:
+      visible:
+        id: StoreAllBooks
+      notVisible:
+        id: StoreAllBooksPage
+    commands:
+      - tapOn:
+          id: StoreAllBooks
+          waitToSettleTimeoutMs: 300
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: StoreAllBooksPage
+          timeout: 5000
+          optional: true
 # From the home (default or rich test list): open All books. When All books is already open (a flow came back to it with Back) the book is searched there.
 - runFlow:
     when:
@@ -26,14 +44,50 @@ name: Open a book's page from the Store (helper)
             id: StoreAllBooksPage
           timeout: 30000
 # The home lies under All books and stays in the view tree (Maestro on Android also reads views marked not important for accessibility), so its card for the same title would match: both steps look only inside StoreAllBooksPage.
-- scrollUntilVisible:
-    element:
-      text: ${TITLE}
-      childOf:
-        id: StoreAllBooksPage
-    speed: 90
-    centerElement: true
-    timeout: 60000
+# iOS: centring stopped with the card half under the fixed header and the tap hit the header (run 52354654196), so there Maestro stops only when the whole card is on screen. Android is unchanged.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: ${TITLE}
+            childOf:
+              id: StoreAllBooksPage
+          speed: 90
+          centerElement: false
+          timeout: 60000
+          optional: true
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: ${TITLE}
+            childOf:
+              id: StoreAllBooksPage
+          speed: 90
+          centerElement: true
+          timeout: 60000
+          optional: true
+# Centring can swipe a title already fully in view off the top, and the scroll above only goes down (S21, 2026-12-26): then scroll back up to it. Not optional, so a title missing from the list still fails here.
+- runFlow:
+    when:
+      notVisible:
+        text: ${TITLE}
+        childOf:
+          id: StoreAllBooksPage
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: ${TITLE}
+            childOf:
+              id: StoreAllBooksPage
+          direction: UP
+          speed: 40
+          centerElement: false
+          timeout: 60000
 - tapOn:
     text: ${TITLE}
     childOf:

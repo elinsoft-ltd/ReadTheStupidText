@@ -10,8 +10,8 @@
 # -Inside (Slice 648 A3): `pwsh tools/dino/prepare-story-pictures.ps1 content/dino/<stem>/pictures content/dino/<stem> 3 -Inside` writes <targetFolder>/inside/1.jpg..3.jpg (288x384, quality 80, like the cover thumbnail)
 # from the book's first 3 page pictures in <sourceFolder> (1.jpg..3.jpg); BookBuilder publishes them as inside-1..3.jpg beside the cover. Re-run it after a page 1-3 picture changes.
 # Fails, writing nothing, when a picture is missing or the folder holds more pages than <pageCount>.
-# A normal run (no switch) also writes inside/1.jpg..3.jpg this way (Slice 693 A1), from whichever of pages 1 to 3 the source folder has, so a new book gets them with its pictures and a redraw of page 1, 2 or 3
-# rewrites its small copy; the store build refuses a book with page pictures and no inside pictures (Slice 693 A2).
+# A normal run (no switch) also writes inside/1.jpg..3.jpg this way (Slice 693 A1), one for each of pages 1 to 3 the book has, so a new book gets them with its pictures and every run (a redraw of page 1, 2
+# or 3 included) re-encodes all of them from the source pages, which keeps each small copy current; the store build refuses a book with page pictures and no inside pictures (Slice 693 A2).
 param(
   [Parameter(Mandatory = $true)][string]$SourceFolder,
   [Parameter(Mandatory = $true)][string]$TargetFolder,
@@ -73,7 +73,7 @@ function Save-Quick {
 }
 
 function Save-InsideAvailable {
-  # Slice 693 A1: the normal run's share: the small copy of each of pages 1 to 3 the source holds (a redraw may hold only some of them), never failing for one it lacks.
+  # Slice 693 A1: the normal run's share: the small copy of each of pages 1 to 3. A normal run has already required all pages 1 to <pageCount>, so a page is skipped here only in a book of fewer than 3 pages.
   $folder = [IO.Path]::GetFullPath((Join-Path $TargetFolder 'inside'))
   $made = 0
   foreach ($n in 1..$insideCount) {

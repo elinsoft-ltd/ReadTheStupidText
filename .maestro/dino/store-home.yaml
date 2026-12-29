@@ -21,7 +21,7 @@ name: The Store home shows its rows and themes; a tile opens All books with a fi
       cmd: test-store
       mode: rich
 - extendedWaitUntil:
-    visible: "Continue"
+    visible: "Choose your language"
     timeout: 180000
 - runFlow:
     when:

@@ -105,6 +105,9 @@ public sealed class RecordIntroPage : ContentPage, IGrownUpPage
 		_library = library;
 		_services = services;
 		NavigationPage.SetHasNavigationBar(this, false);
+#if WINDOWS
+		NavigationPage.SetHasBackButton(this, false); // Slice 480: MAUI draws its own back arrow over a pushed page on Windows, even with no navigation bar
+#endif
 		SafeAreaEdges = new SafeAreaEdges(SafeAreaRegions.Container);
 		BackgroundColor = DinoTokens.Get(DinoTokens.Sand);
 		_wait = new WaitController(_waitOverlay);
@@ -711,9 +714,11 @@ public sealed class RecordIntroPage : ContentPage, IGrownUpPage
 		var name = new Label { Text = RecordCard.NameOf(speaker), FontSize = 15, FontAttributes = FontAttributes.Bold, TextColor = DinoTokens.Get(ticked ? DinoTokens.Ink : DinoTokens.Body), VerticalOptions = LayoutOptions.Center };
 		OwnScript.InOwnScript(name);
 		row.Add(name, 1);
-		row.Add(CountLabel(story, book, speaker, lines, has), 2);
+		Label count = CountLabel(story, book, speaker, lines, has);
+		row.Add(count, 2);
 		row.AutomationId = SpeakerIdPrefix + (speaker.Id.Length == 0 ? "storyteller" : speaker.Id);
-		SemanticProperties.SetDescription(row, RecordCard.NameOf(speaker));
+		// iOS reaches nothing inside a row that has a Description, so the count is part of the row's own name, as on the language cards (Slice 444)
+		SemanticProperties.SetDescription(row, count.Text.Length == 0 ? RecordCard.NameOf(speaker) : $"{RecordCard.NameOf(speaker)}, {count.Text}");
 		Taps.AddTap(row, () => ToggleAsync(speaker.Id), UiControls.Pick);
 		return row;
 	}
@@ -735,7 +740,7 @@ public sealed class RecordIntroPage : ContentPage, IGrownUpPage
 	}
 
 	// "24 lines" for a book with nothing recorded; with recordings the speaker's own progress ("0 of 24", green "9 of 9" when done).
-	private View CountLabel(Story story, RecordBook book, RecordSpeaker speaker, int? lines, bool has)
+	private Label CountLabel(Story story, RecordBook book, RecordSpeaker speaker, int? lines, bool has)
 	{
 		RecordSpeakerCount shown = RecordIntroRules.SpeakerCount(lines, has, () => RecordBooks.LinesProgress(story, _lines[_language], speaker.Id), CutPending(_language)); // Slice 557: the content is worked out in Core
 		return shown.Kind switch
@@ -847,7 +852,7 @@ public sealed class RecordIntroPage : ContentPage, IGrownUpPage
 		}
 
 		_bottom.ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)];
-		bool canListen = canStart && RecordSplitWalk.Recorded(story, book, _choice.Mode, _choice.Ticked, _language).Count > 0; // nothing recorded in this scope: Listen would do nothing
+		bool canListen = canStart && (RecordSplitWalk.Recorded(story, book, _choice.Mode, _choice.Ticked, _language).Count > 0 || RecordLines.AnyRecorded(story, _language)); // nothing recorded in this scope, no title and no ending: Listen would do nothing
 		_bottom.Add(OutlinedButton(AppResources.Record_Listen, ListenId, canListen, () => ListenAsync(story, book)), 0, 0);
 		bool allDone = canStart && CachedPieces() is { Count: > 0 } cut && RecordSplitWalk.FirstUnrecorded(story, cut) < 0;
 		_bottom.Add(StartButton(allDone ? AppResources.Record_Again : AppResources.Record_Rest, RestId, canStart, () => StartAsync(story, book, resume: !allDone), OutlinedLabelSize), 1, 0);
@@ -1025,7 +1030,7 @@ public sealed class RecordIntroPage : ContentPage, IGrownUpPage
 	{
 		RecordChoices.Save(story.Id, _language, _choice);
 		IReadOnlyList<RecordPiece> pieces = RecordSplitWalk.Recorded(story, book, _choice.Mode, _choice.Ticked, _language);
-		if (pieces.Count > 0)
+		if (pieces.Count > 0 || RecordLines.AnyRecorded(story, _language)) // Slice 486: the Record screen puts the recorded title and ending around the pieces
 		{
 			await OpenRecordPageAsync(new RecordSetup(story, book, _choice, pieces, Listening: true, _language), 0);
 		}

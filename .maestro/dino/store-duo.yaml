@@ -1,0 +1,212 @@
+# Slice 698 part C (boards D1 to D8): the store and the shelf on an unfolded Surface Duo, with the LIVE store (needs the internet) and two story languages. The fold comes from the Debug `fold-state` hook; the real hinge is owed to a foldable.
+# The Debug lines [StoreDuo] and [ShelfPanes] measure the drawn views (every row shows as many whole covers as fit, or all its books when the live store has fewer; the screen the language button is on; no cover, button or notice on the hinge) on the home, All books, the book page and
+# the shelf; Farsi is picked with the shop's button, the free preview is closed on its picture, and the shelf shows the Farsi title. `language=right` needs two story languages.
+# Against a build from before Slice 698 part C the [StoreDuo] and [ShelfPanes] lines never appear, so this flow fails there. The gate is not tapped: the enter-grown-up hook stands in for it.
+# The Fold8 part of the two-pane store is store-fold.yaml; it is a flow of its own so that each fits one run.
+# iOS: the hooks go through helpers/ios-hook.yaml.
+# Android emulator: the window only changes size with the fold when `tools/emulator/fold-follow.sh fold8|ultra <seconds> &` runs beside this flow (start it, run the flow with run-flows.ps1, stop it; its header says how).
+# expect-log: HOOK fold-state ok duo-inner
+# expect-log: HOOK install-audio-pack ok
+# expect-log: [StoreDuo] page=home covers=whole language=right hinge=clear
+# expect-log: [StoreDuo] page=allbooks covers=whole language=right hinge=clear
+# expect-log: [StoreDuo] page=book covers=whole language=right hinge=clear
+# expect-no-log: hinge=crossed
+# expect-no-log: covers=cut
+# expect-no-log: back=True bar=True
+# expect-log: [ShelfPanes] left=2 right=2 language=right hinge=clear cover=145
+# expect-log: store_story_language session=
+appId: uk.sirous.dinoreader.dbg
+name: The store and the shelf on an unfolded Surface Duo, in Farsi with the live store
+onFlowComplete:
+  - runFlow:
+      file: helpers/fold-state.yaml
+      env:
+        MODE: none
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs, own books, the fold state); fine here: skip-first-run puts the test books on the shelf, and the hooks below add Farsi and set the fold state.
+    clearState: true
+    arguments:
+      cmd: test-store
+      mode: offline
+- extendedWaitUntil:
+    visible: "Choose your language"
+    timeout: 180000
+# English app and Farsi as the second story language; the small fixture pack puts Farsi on the Three Little Pigs of the shelf. Then the live store back on.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: skip-first-run, lang: en}}
+      - extendedWaitUntil:
+          visible:
+            id: StoryTile
+          timeout: 60000
+      - launchApp: {stopApp: false, arguments: {cmd: shelf-audio, lang: fa}}
+      - launchApp: {stopApp: false, arguments: {cmd: install-audio-pack, id: three-little-pigs, lang: fa}}
+      - launchApp: {stopApp: false, arguments: {cmd: test-store, mode: "off"}}
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://skip-first-run?lang=en"
+      - extendedWaitUntil:
+          visible:
+            id: StoryTile
+          timeout: 60000
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://shelf-audio?lang=fa"
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://install-audio-pack?id=three-little-pigs&lang=fa"
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://test-store?mode=off"
+- extendedWaitUntil:
+    visible: "The Three Little Pigs"
+    timeout: 30000
+- runFlow:
+    file: helpers/fold-state.yaml
+    env:
+      MODE: duo-inner
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: enter-grown-up, tab: store}}
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://enter-grown-up?tab=store"
+- extendedWaitUntil:
+    visible:
+      id: StoreHomeDuo
+    timeout: 60000
+# D1 and D2: the shop's own language button on the right screen, and its menu.
+- extendedWaitUntil:
+    visible:
+      id: StoreLanguageHome
+    timeout: 30000
+- takeScreenshot: shot-Duo698Main
+- tapOn:
+    id: StoreLanguageHome
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      text: "فارسی"
+    timeout: 8000
+- takeScreenshot: shot-Duo698Menu
+- tapOn:
+    text: "فارسی"
+    waitToSettleTimeoutMs: 300
+# D3: the titles are in Farsi, the headings stay English.
+- extendedWaitUntil:
+    visible:
+      text: "(?!Story language).*[\u0600-\u06FF]+.*"
+      childOf:
+        id: StoreHome
+    timeout: 60000
+- assertVisible: "Just arrived"
+- takeScreenshot: shot-Duo698HomeFa
+# D5: Goldilocks (its Farsi title has "three bears"): sold, with a free preview in English and Farsi, and not one of the shelf's test books.
+- runFlow:
+    file: helpers/fold-open-store-book.yaml
+    env:
+      TITLE: ".*سه خرس.*"
+- extendedWaitUntil:
+    visible:
+      text: ".*سه خرس.*"
+      id: StoreBookTitle
+    timeout: 30000
+- assertVisible:
+    id: StoreBookLanguages
+- assertVisible:
+    id: StoreLanguageBookPage
+# The right screen's two headings: over the blurb and over the flags.
+- assertVisible:
+    id: StoreBookAboutTitle
+- assertVisible:
+    id: StoreBookLanguagesTitle
+- takeScreenshot: shot-Duo698BookFa
+# D6 and D7: the free preview with its drawn language switch, both ways; the close button on the picture goes back to the book page.
+- tapOn:
+    id: StoreBookPreview
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: ReadingPreviewLanguage
+    timeout: 90000
+- takeScreenshot: shot-Duo698PreviewFa
+- tapOn:
+    id: ReadingPreviewLanguage_en
+    waitToSettleTimeoutMs: 300
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: shot-Duo698PreviewEn
+- tapOn:
+    id: ReadingPreviewLanguage_fa
+    waitToSettleTimeoutMs: 300
+- waitForAnimationToEnd:
+    timeout: 15000
+- tapOn:
+    id: ReadingBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreBookPage
+    timeout: 30000
+# The shop is still in Farsi after the preview (it was left in Farsi).
+- extendedWaitUntil:
+    visible:
+      text: ".*سه خرس.*"
+      id: StoreBookTitle
+    timeout: 30000
+# D4: back on All books, with its own language button.
+- tapOn:
+    id: StoreBookBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: StoreBookPage
+    timeout: 30000
+- assertVisible:
+    id: AllBooksCount
+- assertVisible:
+    id: StoreLanguageAllBooks
+- takeScreenshot: shot-Duo698AllBooksFa
+# The home again, scrolled back up to its first row; its [StoreDuo] line is written with every row drawn.
+- tapOn:
+    id: AllBooksBack
+    waitToSettleTimeoutMs: 300
+- repeat:
+    while:
+      notVisible: "Just arrived"
+    times: 12
+    commands:
+      - swipe:
+          start: "22%,30%"
+          end: "22%,70%"
+          duration: 400
+- assertVisible:
+    id: StoreHomeDuo
+# D8: the shelf shows the last choice (the Farsi title), with the language button on the right screen.
+- tapOn:
+    id: CornerTabBooks
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "سه بچه خوک کوچولو"
+    timeout: 30000
+- assertVisible:
+    id: GalleryLanguage
+- takeScreenshot: shot-Duo698ShelfFa

@@ -15,12 +15,12 @@ public static class StoreBodyReader
         byte[] buffer = new byte[bufferBytes];
         long done = 0;
         int read;
-        while ((read = await body.ReadAsync(buffer, cancel)) > 0)
+        while ((read = await body.ReadAsync(buffer, cancel).ConfigureAwait(false)) > 0)
         {
             done += read;
             StoreDownloadRun.ThrowIfOverCap(done, cap);
 
-            await write(buffer.AsMemory(0, read), cancel);
+            await write(buffer.AsMemory(0, read), cancel).ConfigureAwait(false);
             chunkDone(done);
         }
     }
@@ -31,7 +31,7 @@ public static class StoreBodyReader
         using var copy = new MemoryStream();
         byte[] buffer = new byte[bufferBytes];
         int read;
-        while ((read = await body.ReadAsync(buffer, cancel)) > 0)
+        while ((read = await body.ReadAsync(buffer, cancel).ConfigureAwait(false)) > 0)
         {
             StoreDownloadRun.ThrowIfOverCap(copy.Length + read, cap, tooLargeMessage);
             copy.Write(buffer, 0, read);

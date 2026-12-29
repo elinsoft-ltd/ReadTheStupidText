@@ -1,9 +1,17 @@
 ### Slice 721 — Dino: purchases that never finish (every purchase says how it ended, and why)
 **Product:** Dino
 
+*Plan cleanup 2026-12-27, the Watch line: not due. Microsoft Store serves 1.150.11, App Store 1.149.1 and the public Play page 1.148.0 (both below 1.149.13); tag `dino-v1.149.13` is dated 2026-12-24, so 7 days cannot have passed before 2026-12-31.*
+
+*2026-12-26, closed as built. Owner: "I dont have access to s21. why would I need ro accept my own terms". So agreeing to Google's book purchase terms is no longer asked of the owner. The two book cases of A1 (purchase sent to the background, purchase declined) were not reached and stay under Not yet verified: Google's one-time "Review and agree" terms screen comes before the payment sheet, and the owner does not have the phone. They are not passed. The Watch line in `plan.md` shows from real users whether purchases end properly.*
+
+*2026-12-26: A1 probed on the S21 store app 1.149.13; 4 of the 6 cases reached. Not reached: the book purchase sent to the background and the book purchase declined (see Not yet verified). Merged as PR #2585 (f3684c73e); docs only.*
+
+*Plan cleanup 2026-12-25: keep open, only A1 left, and it can be run now. The S21's store app `uk.sirous.dinoreader` is 1.149.13 (versionCode 1149013), installed from Play (`dumpsys package`: installer `com.android.vending`, updated 2026-12-24 15:26), and tag `dino-v1.149.13` contains part A (f8765af9c), so "needs the store package from a Play test track" is met. The licence-test account is recorded in Slice 358 (ticked 2026-11-14, `ashkan.sirous@gmail.com`; not re-read today). Worker: `PURCHASE_OUTCOMES` on `main` has `abandoned`, and `wrangler deployments list` shows deployments on 2026-12-25, after the merge. iOS: the App Store has 1.149.1, which is older than part A; `dino-ios-v1.150.1` holds it. The Play production version was not read. The week-after-release log read is now a Watch line in `plan.md`, not part of this slice.*
+
 *In progress (2026-12-24): part A merged as PR #2451 (f8765af9c), with A1 open (six real Play sheet cases); iOS's cancelled and failed cases not yet verified. Planned 2026-12-24 (new, owner ask; no outside waits). Corrected the same day: the first version had a part B on iPhone prices, written without a search of the earlier slices; Slices 590 and 647 already built that, so part B is removed (see "Earlier slices").*
 
-**Untried:** what the app records when the Play payment sheet is left open or the app goes to the background during a purchase. It has not been run on a device.
+**Untried:** what the app records when a book purchase goes to the background with the Play payment sheet open. For the yearly subscription this was run on the S21 on 2026-12-26; the book is still untried.
 
 **Touches:** `src/Dino/DinoReader.App/Purchases/BookPurchases.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/Purchases/IosPurchases.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/StoreKit2/Sources/DinoStoreKit/DinoStoreKit.swift` (under 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/Purchases/WindowsPurchases.cs` (under 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Usage/StoreCodes.cs` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines), `tools/phone/checks/**` (over 20 lines)
 
@@ -58,6 +66,8 @@
 
 - [ ] **A1.** Run the probe on the S21 dev app with a Play licence-test account: start the yearly subscription and a book purchase, and each time (a) close the payment sheet, (b) send the app to the background with the sheet open and come back, (c) let the test card decline. Write which events and which local trace lines appear, and whether a result ever reaches the app.
   - Left open: the probe ran, but no payment sheet could be opened, see the A1 result below. None of the six cases (the yearly subscription and a book purchase, each closed, sent to the background and declined) was reached; they are listed under *Not yet verified*.
+  - 2026-12-25: run it on the S21's Play-installed store app (1.149.13, has part A) signed in as the licence tester, not the dev app. Go on only if Google's sheet shows a test payment method; never clear or uninstall the app. A cancelled or failed row from this phone may be counted as a real one (Slice 502 flags only `bought`; whether Slice 623 covers it was not checked), so note the run's time.
+  - 2026-12-26: 4 of 6 cases reached, see "A1 result, 2026-12-26". Left: book (b) and (c). Book (b) and (c) not reached (owner, 2026-12-26, above); no work left to do on A1.
 - [x] **A2.** `purchase.*.failed` carries the store's code (and on iOS the StoreKit error kind) in the event, and the message in the local purchase trace. Android, iOS and Windows.
 - [x] **A3.** A started purchase always gets one outcome event. If the app comes back or starts again with no answer, it asks the store and reports `bought`, `cancelled`, `pending` or `abandoned`, with the seconds since the start.
 - [x] **A4.** A failed acknowledge is reported as a fallback with its code, and retried at the next store read.
@@ -72,16 +82,31 @@
 - What Google's documentation says (read 2026-12-24): the result listener fires on return from the launcher if the sheet was still visible, but not in every case, and the app should ask `queryPurchasesAsync` in `onResume` and on connect. So A3 is built to hold whether or not the listener answers.
 - The A5 phone flow therefore runs on the Debug fake store (`Testing/FakePurchases.cs`), which covers the app's side of the three cases and not Google's sheet.
 
+**A1 result, 2026-12-26 (S21, store app 1.149.13 from Play, licence-test account, no real payment): in all 4 cases reached a result came to the app, but only after Google's sheet or message was closed.**
+
+| Case | Started (UTC) | What Google showed | `buy answer code` | Settled line | What the app showed |
+| --- | --- | --- | --- | --- | --- |
+| Yearly (a) closed | 01:29:55 | Back gave no result at first; Play showed "You'll get these benefits if you subscribe" (No, thanks / Continue); result after "No, thanks" | UserCancelled | `sub_yearly.cancelled.paid` code=-1 seconds=47 | Dino Plus page, no message |
+| Yearly (b) background | 01:30:53 | Home for about 15 s and back: no result on leaving or returning, the sheet was still open; result after Back closed it | UserCancelled | `sub_yearly.cancelled.paid` code=-1 seconds=42 | Books shelf, locked |
+| Yearly (c) declined ("Test card, always declines") | 01:32:28 | "Declined by always denied test instrument", nothing logged until "Got it" was tapped | BillingUnavailable | `sub_yearly.failed.paid` code=3 seconds=101 | "The purchase didn't go through. Please try again." |
+| Book (a) closed (The Ugly Duckling) | 01:40:21 | A "Review and agree" page (consent to immediate performance and losing the right of withdrawal, only button "Agree") before any payment method; closed with Back | UserCancelled | `book.cancelled` code=-1 seconds=30 | Book page with the Buy button, not owned |
+| Book (b) and (c) | not reached | The "Review and agree" page shows no test payment method, so the run stopped under A1's own rule. "Agree" is a legal consent on the owner's account, so no agent tapped it | none | none | none |
+
+- Finding: a declined card reaches the app as `BillingUnavailable`, store code 3. So code 3 on `purchase.*.failed` can mean a declined card, not only that billing is unavailable. (This says nothing about code 3 on `store:billing_error`, which is a failed store read.)
+- Finding: a customer who leaves with Google's sheet or message still open gives no answer until it is closed; one who never comes back is what `abandoned` (A3) is for.
+- The first tap on Subscribe before case (c) had no visible effect; the cause is not known.
+- Not counted: the `no-usage` marker was on for the whole run (01:26Z to 01:42Z), the log shows the usage batches "not sent: TestInstall", and the last batches were dropped the same way before the marker was removed, so this run is not in the production counts.
+
 **Device check**
 
-- Android: only the dev app `uk.sirous.dinoreader.dbg` on the S21 with a licence-test account, through `tools/phone/run-checks.ps1` or `run-flows.ps1`. No real payment is made. Never clear or uninstall the store app `uk.sirous.dinoreader`.
+- Android: only the dev app `uk.sirous.dinoreader.dbg` on the S21 with a licence-test account, through `tools/phone/run-checks.ps1` or `run-flows.ps1`. No real payment is made. Never clear or uninstall the store app `uk.sirous.dinoreader`. (Replaced for A1 on 2026-12-25: the dev app gets no products from Play, so A1 uses the store app, see A1. The rest of the line holds.)
 - iOS: a simulator or TestFlight build with a sandbox account, for the cancelled and failed cases of A2 and A3.
 
 **Verification**
 
 - `node .github/scripts/test-map.mjs run` is green.
 - S21 dev app: each of the three A1 cases ends with exactly one outcome event, and the declined card shows its store code.
-- Ninjalog, the week after the release: no `purchase.*.started` without an outcome on the fixed version, and every `failed` has a code.
+- Ninjalog, the week after the release: no `purchase.*.started` without an outcome on the fixed version, and every `failed` has a code. (Moved 2026-12-25 to a Watch line in `plan.md`; it does not hold this slice.)
 
 **Built (2026-12-24)**
 
@@ -150,7 +175,7 @@ For `src/Dino/DinoReader.App/CLAUDE.md`:
 
 #### Not yet verified
 
-- [phone] The six real Play sheet cases of A1 (yearly subscription and a book: sheet closed, sent to the background, card declined). Needs the store package from a Play test track with a licence-test account.
+- [phone] A1, two of six cases not reached: a book purchase sent to the background, and a book purchase with the declining test card. Google's one-time "Review and agree" terms screen comes before the payment sheet, and the owner does not have the phone (owner, 2026-12-26: "I dont have access to s21. why would I need ro accept my own terms"). No agent presses Agree for the owner.
 - [owner] iOS: the cancelled and failed cases of A2 and A3 on a sandbox account.
 - [phone] The full ten-minute wait before `abandoned` in one run of the app.
 - [session] **Watch:** the week after the release, Ninjalog shows no `purchase.*.started` without an outcome on the fixed version, and every `failed` has a code.

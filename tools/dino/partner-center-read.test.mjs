@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { escapeAnnotation, formatRows, main, missingEnv, tokenRequest } from "./partner-center-read.mjs";
+import { cleanText, escapeAnnotation, formatRows, formatTrailers, main, missingEnv, tokenRequest } from "./partner-center-read.mjs";
 
 const ENV = { AZURE_AD_TENANT_ID: "tenant", AZURE_AD_APPLICATION_CLIENT_ID: "cid", AZURE_AD_APPLICATION_SECRET: "sec", STORE_APP_ID: "APP1" };
 const json = (body) => ({ ok: true, status: 200, json: async () => body });
@@ -77,4 +77,98 @@ test("missing env and failed reads are reported", async () => {
   const failing = async (url) => (url.includes("/oauth2/") ? json({ access_token: "t" }) : { ok: false, status: 403, text: async () => "" });
   await assert.rejects(main(ENV, failing, () => {}), /HTTP 403/);
   assert.deepEqual(formatRows([]), ["no pending or published submission found"]);
+});
+
+// Slice 480 C1: the trailer permission and the live submission's trailers.
+const TRAILER = {
+  id: "T1",
+  videoFileName: "Trailers\\Dino.mp4",
+  videoFileId: "V1",
+  trailerAssets: {
+    "en-us": { title: "Dino trailer", imageList: [{ fileName: "Images\\thumb.png", id: "I1", description: "still" }] },
+    "sv-se": { title: "Dino film", imageList: [] },
+  },
+};
+
+async function readLines({ app = {}, live = {}, pending } = {}) {
+  const lines = [];
+  const fetchFn = async (url) => {
+    if (url.includes("/oauth2/")) return json({ access_token: "tok" });
+    if (url.endsWith("/applications/APP1")) return json({ lastPublishedApplicationSubmission: { id: "10" }, ...(pending && { pendingApplicationSubmission: { id: "11" } }), ...app });
+    return json(url.endsWith("/11") ? pending : { status: "Published", ...live });
+  };
+  await main(ENV, fetchFn, (l) => lines.push(l));
+  return lines;
+}
+
+test("the advanced listing permission is printed once as true, false or not in the answer", async () => {
+  for (const [app, want] of [[{ hasAdvancedListingPermission: true }, "true"], [{ hasAdvancedListingPermission: false }, "false"], [{}, "not in the answer"], [{ hasAdvancedListingPermission: "::error::x" }, "not in the answer"]]) {
+    const lines = await readLines({ app });
+    assert.deepEqual(lines.filter((l) => l.includes("hasAdvancedListingPermission")), [`hasAdvancedListingPermission: ${want}`]);
+  }
+});
+
+test("the live submission's trailers are printed: count, ids, and title and thumbnail per language", async () => {
+  const lines = await readLines({ live: { trailers: [TRAILER] } });
+  const start = lines.indexOf("  trailers: 1");
+  assert.equal(lines[start - 1], "lastPublished: id=10 status=Published");
+  assert.deepEqual(lines.slice(start + 1, start + 6), [
+    "    trailer: id=T1 videoFileName=Trailers\\Dino.mp4 videoFileId=V1",
+    "      en-us: title=Dino trailer",
+    "        thumbnail: fileName=Images\\thumb.png id=I1",
+    "      sv-se: title=Dino film",
+    "        thumbnail: none",
+  ]);
+});
+
+test("a missing or empty trailer list prints none, and a pending submission's trailers are not printed", async () => {
+  for (const live of [{}, { trailers: [] }, { trailers: null }]) {
+    const lines = await readLines({ live, pending: { status: "PendingCommit", trailers: [TRAILER] } });
+    assert.deepEqual(lines.filter((l) => l.includes("trailer")), ["  trailers: none"]);
+  }
+});
+
+test("a trailer with missing fields is still printed", () => {
+  assert.deepEqual(formatTrailers([null, { id: "T2", trailerAssets: { en: null } }]), [
+    "  trailers: 2",
+    "    trailer: id=? videoFileName=? videoFileId=?",
+    "    trailer: id=T2 videoFileName=? videoFileId=?",
+    "      en: title=?",
+    "        thumbnail: none",
+  ]);
+});
+
+const titled = (title) => ({ baseListing: { title } });
+
+test("the published listing titles are printed, one line per language, and a pending submission's are not", async () => {
+  const listings = { "en-us": titled("Dino: Kids Books & Stories"), "zh-hans": titled("\u513f\u7ae5"), de: titled(null), fr: null };
+  const lines = await readLines({ live: { listings }, pending: { status: "PendingCommit", listings: { "en-us": titled("Draft title") } } });
+  const start = lines.indexOf("  listing titles:");
+  assert.deepEqual(lines.slice(start + 1, start + 5), ["    en-us: Dino: Kids Books & Stories", "    zh-hans: \u513f\u7ae5", "    de: ?", "    fr: ?"]);
+  assert.ok(lines.every((l) => !l.includes("Draft title")));
+});
+
+test("a published submission without listings prints none", async () => {
+  for (const live of [{}, { listings: {} }, { listings: null }]) assert.ok((await readLines({ live })).includes("  listing titles: none"));
+});
+
+test("a listing title cannot run a workflow command, break a line, pass the cap or show a signed URL", async () => {
+  const bad = "x\r\n::error::a ##[add-mask]b https://bin.blob.core.windows.net/x?sv=1&sig=SECRETSIG ";
+  const lines = await readLines({ live: { listings: { [bad]: titled(bad + "y".repeat(5000)) } } });
+  assert.ok(lines.every((l) => !/::|##\[|[\r\n]|SECRETSIG/.test(l) && l.length < 1000), lines.join("\n"));
+});
+
+test("API text cannot run a workflow command, break a line or pass the cap", async () => {
+  const bad = "x\r\n::error::a ##[add-mask]b :::warning::c";
+  const trailer = { id: bad, videoFileName: bad, videoFileId: bad, trailerAssets: { [bad]: { title: bad + "y".repeat(5000), imageList: [{ fileName: bad, id: bad }] } } };
+  const lines = await readLines({ live: { status: bad, statusDetails: { errors: [{ code: bad, details: bad }] }, trailers: [trailer] } });
+  assert.ok(lines.some((l) => l.includes("x : :error: :a ## [add-mask]b")));
+  assert.ok(lines.every((l) => !/::|##\[|[\r\n]/.test(l) && l.length < 1000), lines.join("\n"));
+});
+
+test("fileUploadUrl and the query of any other URL are never printed", async () => {
+  const signed = "https://productingestionbin1.blob.core.windows.net/ingestion/1?sv=2014&sig=SECRETSIG&sp=rwl";
+  const lines = await readLines({ live: { fileUploadUrl: signed, statusDetails: { warnings: [{ code: "W", details: `see ${signed}` }] }, trailers: [{ ...TRAILER, videoFileName: signed }] } });
+  assert.ok(lines.every((l) => !l.includes("SECRETSIG") && !l.includes("fileUploadUrl")));
+  assert.equal(cleanText(signed), "https://productingestionbin1.blob.core.windows.net/ingestion/1?[removed]");
 });

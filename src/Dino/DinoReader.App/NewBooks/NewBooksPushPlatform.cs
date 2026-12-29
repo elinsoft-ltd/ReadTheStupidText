@@ -36,6 +36,9 @@ internal static partial class NewBooksPushPlatform
 	/// <summary>Leaves <paramref name="topic"/>; completes only when the service did it.</summary>
 	public static partial Task UnsubscribeAsync(string topic);
 
-	/// <summary>Deletes the phone's Firebase token (and, on iOS, its data) when the switch goes off; completes only when it was done.</summary>
+	/// <summary>Deletes the phone's Firebase token and installation (and, on iOS, its messaging data) when the switch goes off; completes only when it was done.</summary>
 	public static partial Task DeleteTokenAsync();
+
+	/// <summary>Slice 744, iOS only: deletes the Firebase installation an older version made on a "no"; makes none, and completes when there was none. Android never made one on a no.</summary>
+	public static partial Task DeleteLeftoverInstallationAsync();
 }

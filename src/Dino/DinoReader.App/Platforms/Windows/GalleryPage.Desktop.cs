@@ -224,7 +224,7 @@ public partial class GalleryPage
 	private void OnListRightTapped(object sender, Microsoft.UI.Xaml.Input.RightTappedRoutedEventArgs e)
 	{
 		bool pointerDevice = e.PointerDeviceType is Microsoft.UI.Input.PointerDeviceType.Mouse or Microsoft.UI.Input.PointerDeviceType.Pen; // a touch long-press also raises RightTapped, and the tap path already handles touch
-		if (!pointerDevice || !_mode.IsGrownUp || _busy.IsBusy || !CanActOnShelf() || BookAt(sender, e.OriginalSource) is not { IsLapsed: false } tile)
+		if (!pointerDevice || !_mode.IsGrownUp || _busy.IsBusy || !CanActOnShelf() || BookAt(sender, e.OriginalSource) is not { OpensSheet: true } tile)
 		{
 			return; // the locked shelf has no sheet and never asks for the gate here; a lapsed (greyed) book has no dots either (decisions 8 and 10); a second click while the first is opening does nothing
 		}
@@ -244,7 +244,7 @@ public partial class GalleryPage
 		}
 
 		object? focused = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(list.XamlRoot);
-		if (focused is not SelectorItem || BookAt(list, focused) is not { IsLapsed: false } tile)
+		if (focused is not SelectorItem || BookAt(list, focused) is not { OpensSheet: true } tile)
 		{
 			return; // only a book with the keyboard on it; a focused Settings row or header button keeps its own keys
 		}
@@ -388,9 +388,6 @@ public partial class GalleryPage
 		// Read now, Cast and Record close the sheet and then push a page: wait for that to land, and focus only if this page is still the one on screen.
 		Dispatcher.DispatchDelayed(FocusReturnDelay, () => FocusBook(opened.Id));
 	}
-
-	// Slice 618: the first-unlock tip closed; the keyboard goes back to the first book it pointed at.
-	partial void FocusFirstBookAfterTip(string storyId) => Dispatcher.DispatchDelayed(FocusReturnDelay, () => FocusBook(storyId));
 
 	private void FocusBook(string id)
 	{

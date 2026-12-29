@@ -4,6 +4,7 @@
 // item 1 found no DPA yet; the owner chose on 2026-11-19 to forward anyway, so both wrangler configs set the var to "true"). Fire-and-forget after the answer is sent: a Ninjalog failure never changes the app's 204
 // or the Analytics Engine write. Never carries the IP, the raw body or a row the usage rules dropped (the callers hand over only checked counts).
 import type { WrittenCount, WrittenTee } from "./events.ts";
+import { NO_CONTEXT_FIELD } from "./events/lists.ts";
 import { ninjalogTraces, postSpansToNinjalog } from "./ninjalog-spans.ts";
 
 export const NINJALOG_INGEST_URL = "https://app.ninjalog.dev/v1/ingest/json";
@@ -71,6 +72,7 @@ export function ninjalogDocument(sent: SentCount, receivedAt: Date): Record<stri
     launchNo: event.launchNo,
     listenNo: event.listenNo,
     planState: event.planState,
+    installCampaign: present(event.installCampaign, NO_CONTEXT_FIELD), // Slice 756: left out for a build or platform that sends none
     screen: event.screen,
     country: context.country,
     os: context.device.osMajor,

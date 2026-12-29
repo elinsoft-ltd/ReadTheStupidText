@@ -166,7 +166,7 @@
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                                 <shapes:Path Data="{StaticResource CloudGlyph}" Stroke="{StaticResource StripSandText}" StrokeThickness="2.2" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform"
                                              WidthRequest="18" HeightRequest="18" VerticalOptions="Start" />
-                                <Label Grid.Column="1" Text="{x:Static res:AppResources.DinoPlus_PricesFailed}" FontSize="13.5" LineHeight="1.4" TextColor="{StaticResource StripSandText}" VerticalOptions="Center" />
+                                <Label x:Name="PricesFailedText" AutomationId="StorePricesFailedText" Grid.Column="1" Text="{x:Static res:AppResources.DinoPlus_PricesFailed}" FontSize="13.5" LineHeight="1.4" TextColor="{StaticResource StripSandText}" VerticalOptions="Center" />
                             </Grid>
                             <Button AutomationId="StorePricesTryAgain" Text="{x:Static res:AppResources.Store_TryAgain}" HeightRequest="44" CornerRadius="22" Padding="22,0" FontSize="15" FontAttributes="Bold"
                                     BackgroundColor="{StaticResource Brand}" TextColor="White" HorizontalOptions="Center" Clicked="OnPricesTryAgainClicked" />
@@ -184,6 +184,12 @@
                         </Grid>
                     </Border>
                     <VerticalStackLayout x:Name="HomeRows" Spacing="22" />
+                    <!-- Slice 698 C1 (boards duo_Home_fa, duo_Main): on two panes the home's rows stand in two screens, a column each: Free books and Just arrived at the left, Kids' favourites, Popular, the themes and the All books button at the right.
+                         Drawn by RenderHome; hidden everywhere else. -->
+                    <Grid x:Name="HomeDuoGrid" AutomationId="StoreHomeDuo" IsVisible="False" ColumnDefinitions="*,1,*" ColumnSpacing="0" RowDefinitions="Auto">
+                        <VerticalStackLayout x:Name="HomeRowsLeft" Grid.Column="0" Spacing="7.5" />
+                        <VerticalStackLayout x:Name="HomeRowsRight" Grid.Column="2" Spacing="7.5" />
+                    </Grid>
                     <VerticalStackLayout x:Name="HomeThemes" Spacing="10" Padding="18,0" IsVisible="False">
                         <Label x:Name="HomeThemesLabel" FontSize="13" FontAttributes="Bold" CharacterSpacing="0.6" TextColor="#5a5470" SemanticProperties.HeadingLevel="Level2" />
                         <Grid x:Name="HomeTiles" ColumnDefinitions="*,*" ColumnSpacing="10" RowSpacing="10" />
@@ -198,7 +204,7 @@
                                 <local:IconView Grid.Column="2" Kind="Chevron" Color="#5a5470" Size="20" StrokeWidth="2.2" VerticalOptions="Center" />
                             </Grid>
                         </Border>
-                        <!-- no-tap-count: opening All books is navigation, see Store/StorePage.AllBooks.cs --><Button x:Name="HomeAllBooksPress" AutomationId="StoreAllBooks" Style="{StaticResource CardPressButton}" CornerRadius="16" Clicked="OnAllBooksButtonClicked" />
+                        <!-- no-tap-count: counted inside OnAllBooksButtonClicked (Store/StorePage.AllBooks.cs), Slice 724 part C --><Button x:Name="HomeAllBooksPress" AutomationId="StoreAllBooks" Style="{StaticResource CardPressButton}" CornerRadius="16" Clicked="OnAllBooksButtonClicked" />
                     </Grid>
                     <!-- Slice 396 (Subscription mock RR1, RR2, RR3): "Restore purchases" and the footer note, at the bottom of the home (the mock draws neither; the stores require Restore and a parent who bought single books needs it on a new phone).
                          The page moves this block to the offline view while that shows, so Restore stays reachable there. Shown only while books are sold (the remote switch). A running restore turns its icon into a spinner and its
@@ -229,9 +235,9 @@
         <!-- Slice 648 D1: the store's first line holds only the member's gold Dino Plus badge (board MemberMain) at the right; the boards draw no subtitle. With no badge the row is hidden and takes no height. -->
         <!-- Slice 648 F3 (board DuoMain): in two panes the home's own "Store" title (24, padding 22 18 10) in the left pane; the gallery's header row steps aside there. -->
         <Label x:Name="TwoPaneTitle" AutomationId="StoreTwoPaneTitle" Grid.Row="0" IsVisible="False" Padding="18,22,18,10" FontSize="24" FontAttributes="Bold" TextColor="#2b2540" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level1" />
-        <Grid x:Name="MemberBadgeRow" Grid.Row="0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Padding="18,4,18,2" IsVisible="{Binding Source={x:Reference MemberBadge}, Path=IsVisible}">
+        <Grid x:Name="MemberBadgeRow" Grid.Row="0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Padding="18,4,18,2" IsVisible="False">
         <!-- Slice 648 part B (mock board 6): the member badge, right of the header while the subscription entitles (Trial, Active, Grace); it opens the member sheet. -->
-        <Grid x:Name="MemberBadge" Grid.Column="2" IsVisible="False" VerticalOptions="Center">
+        <Grid x:Name="MemberBadge" Grid.Column="1" IsVisible="False" VerticalOptions="Center">
             <Border InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" HeightRequest="36" Padding="12,0" BackgroundColor="#FFF0C2" Stroke="#F2C94C" StrokeThickness="1.5">
                 <Border.StrokeShape>
                     <RoundRectangle CornerRadius="18" />
@@ -291,7 +297,7 @@
                             <Label x:Name="FilterPanelTitle" FontSize="20" FontAttributes="Bold" TextColor="#2b2540" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level2" />
                             <Grid x:Name="FilterPanelClearHost" Grid.Column="1" HeightRequest="44" Margin="0,-10" VerticalOptions="Center" IsVisible="False">
                                 <Label x:Name="FilterPanelClearLabel" FontSize="14" FontAttributes="Bold" TextColor="#5B57E8" VerticalOptions="Center" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" />
-                                <!-- no-tap-count: a filter is not a counted control --><Button x:Name="FilterPanelClearPress" AutomationId="FilterPanelClearAll" Style="{StaticResource CardPressButton}" CornerRadius="12" Clicked="OnFilterPanelClearClicked" />
+                                <!-- no-tap-count: counted inside OnFilterPanelClearClicked (Store/StorePage.Filter.cs), Slice 724 part C --><Button x:Name="FilterPanelClearPress" AutomationId="FilterPanelClearAll" Style="{StaticResource CardPressButton}" CornerRadius="12" Clicked="OnFilterPanelClearClicked" />
                             </Grid>
                         </Grid>
                         <VerticalStackLayout x:Name="FilterPanelGroups" Spacing="18" />
@@ -299,18 +305,24 @@
                 </ScrollView>
             </Grid>
             <!-- Slice 648 D item 7 (board AllBooks): Back and the title are a fixed row above the list, never part of the scrolling header, so Back is always on screen (padding 14 8 18 0, Back 44 wide, 6 to the title). -->
-            <Grid x:Name="AllBooksHeader" ColumnDefinitions="Auto,*" ColumnSpacing="6" Padding="8,14,18,0">
+            <Grid x:Name="AllBooksHeader" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6" Padding="8,14,18,0">
                 <Grid HeightRequest="44" WidthRequest="44" VerticalOptions="Center">
                     <shapes:Path Data="{StaticResource BackChevronGlyph}" Stroke="#2b2540" StrokeThickness="2.6" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="9" HeightRequest="15.4" HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" />
-                    <!-- no-tap-count: closing All books is navigation, see Store/StorePage.AllBooks.cs --><Button AutomationId="AllBooksBack" Style="{StaticResource CardPressButton}" CornerRadius="22" Clicked="OnAllBooksBackClicked" SemanticProperties.Description="{x:Static res:AppResources.DinoPlus_Back}" />
+                    <!-- no-tap-count: counted inside OnAllBooksBackClicked (Store/StorePage.AllBooks.cs), Slice 724 part C --><Button AutomationId="AllBooksBack" Style="{StaticResource CardPressButton}" CornerRadius="22" Clicked="OnAllBooksBackClicked" SemanticProperties.Description="{x:Static res:AppResources.DinoPlus_Back}" />
                 </Grid>
                 <Label x:Name="AllBooksTitle" Grid.Column="1" FontSize="24" FontAttributes="Bold" TextColor="#2b2540" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level1" />
             </Grid>
+            <!-- Slice 698 C2 (board duo_All_fa): on two panes the chips, the count and the first row of three covers stand in the left screen under Back and the title (the page moves AllBooksListHeader here); the grid goes to the right screen. -->
+            <VerticalStackLayout x:Name="AllBooksLeft" Grid.Row="1" Grid.Column="0" IsVisible="False" Padding="16,0" Spacing="0">
+                <HorizontalStackLayout x:Name="AllBooksFirstRow" AutomationId="AllBooksFirstRow" Spacing="12" />
+            </VerticalStackLayout>
             <CollectionView x:Name="AllBooksList" AutomationId="AllBooksGrid" Grid.Row="1" SelectionMode="None" ItemTemplate="{StaticResource StoreGridCardTemplate}" Margin="18,0" MaximumWidthRequest="720" HorizontalOptions="Fill">
                 <CollectionView.ItemsLayout>
                     <GridItemsLayout Orientation="Vertical" Span="2" VerticalItemSpacing="16" HorizontalItemSpacing="14" />
                 </CollectionView.ItemsLayout>
                 <CollectionView.Header>
+                    <!-- Slice 698 C: the list's Header is only ever this host; the header itself moves out of the host to the left screen and back (Android's list never lets go of a header view it drew). -->
+                    <VerticalStackLayout x:Name="AllBooksHeaderHost" Spacing="0">
                     <VerticalStackLayout x:Name="AllBooksListHeader" Spacing="0">
                         <!-- Board AllBooks: the chips wrap onto more rows (gap 8: 8 across, and each 44 high touch row holds a 36 high chip, so the rows are 8 apart), 10 under Back; the count line has 10 above and 8 below. -->
                         <FlexLayout x:Name="AllBooksChips" Wrap="Wrap" Direction="Row" AlignItems="Start" JustifyContent="Start" Margin="0,6,0,0" />
@@ -322,7 +334,7 @@
                             <VerticalStackLayout Spacing="8">
                                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                                     <shapes:Path Data="{StaticResource CloudGlyph}" Stroke="{StaticResource StripSandText}" StrokeThickness="2.2" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="18" HeightRequest="18" VerticalOptions="Start" />
-                                    <Label Grid.Column="1" Text="{x:Static res:AppResources.DinoPlus_PricesFailed}" FontSize="13.5" LineHeight="1.4" TextColor="{StaticResource StripSandText}" VerticalOptions="Center" />
+                                    <Label x:Name="AllBooksPricesFailedText" AutomationId="AllBooksPricesFailedText" Grid.Column="1" Text="{x:Static res:AppResources.DinoPlus_PricesFailed}" FontSize="13.5" LineHeight="1.4" TextColor="{StaticResource StripSandText}" VerticalOptions="Center" />
                                 </Grid>
                                 <Button AutomationId="AllBooksPricesTryAgain" Text="{x:Static res:AppResources.Store_TryAgain}" HeightRequest="44" CornerRadius="22" Padding="22,0" FontSize="15" FontAttributes="Bold"
                                         BackgroundColor="{StaticResource Brand}" TextColor="White" HorizontalOptions="Center" Clicked="OnPricesTryAgainClicked" />
@@ -335,6 +347,7 @@
                                 <Label Grid.Column="1" Text="{x:Static res:AppResources.Wait_CheckingPrices}" FontSize="13.5" LineHeight="1.4" TextColor="{StaticResource StripSandText}" VerticalOptions="Center" />
                             </Grid>
                         </Border>
+                    </VerticalStackLayout>
                     </VerticalStackLayout>
                 </CollectionView.Header>
                 <CollectionView.Footer>
@@ -356,7 +369,7 @@
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                         <Label x:Name="FilterTitle" FontSize="22" FontAttributes="Bold" TextColor="#2b2540" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level2" />
                         <Label x:Name="FilterClearAll" Grid.Column="1" AutomationId="FilterClearAll" FontSize="14" FontAttributes="Bold" TextColor="#5B57E8" HeightRequest="44" VerticalTextAlignment="Center">
-                            <!-- no-tap-count: a filter is not a counted control --><Label.GestureRecognizers><TapGestureRecognizer Tapped="OnFilterClearAllTapped" /></Label.GestureRecognizers>
+                            <!-- no-tap-count: counted inside OnFilterClearAllTapped (Store/StorePage.Filter.cs), Slice 724 part C --><Label.GestureRecognizers><TapGestureRecognizer Tapped="OnFilterClearAllTapped" /></Label.GestureRecognizers>
                         </Label>
                     </Grid>
                     <ScrollView x:Name="FilterScroll">
@@ -376,7 +389,7 @@
 
         <!-- Slice 648c (mock boards 2 and 6b, phone layout; the wide layouts are part F): the book page, a full page over the Store (cream, back at the left). Cover, badges, title, info, the buttons, the blurb,
              "Inside the book" and the two rows. It sits before the Dino Plus page, which opens over it and closes back to it, and before the member sheet. The page draws from BookPagePlan and the row it was opened for. -->
-        <Grid x:Name="BookPage" AutomationId="StoreBookPage" Grid.Row="0" Grid.RowSpan="2" Grid.ColumnSpan="3" IsVisible="False" RowDefinitions="Auto,*" BackgroundColor="#FFF6E6">
+        <Grid x:Name="BookPage" AutomationId="StoreBookPage" Grid.Row="0" Grid.RowSpan="2" Grid.ColumnSpan="3" IsVisible="False" RowDefinitions="Auto,*" ColumnDefinitions="*" BackgroundColor="#FFF6E6">
             <!-- Slice 648 D item 7 (board Book: header padding 14 10 0, Back 44): Back is a fixed row above the scrolling page, never part of it, so it is always on screen. -->
             <Grid x:Name="BookBackHost" HeightRequest="44" WidthRequest="44" HorizontalOptions="Start" Margin="10,14,0,0">
                 <shapes:Path Data="{StaticResource BackChevronGlyph}" Stroke="#2b2540" StrokeThickness="2.6" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="9" HeightRequest="15.4" HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" />
@@ -402,8 +415,9 @@
                         <VerticalStackLayout x:Name="BookDetails" Grid.Column="1" Spacing="7" Padding="0,4,0,0">
                             <local:StoreTagRow x:Name="BookBadges" />
                             <Label x:Name="BookTitle" AutomationId="StoreBookTitle" FontSize="24" FontAttributes="Bold" LineHeight="1.15" TextColor="#2b2540" SemanticProperties.HeadingLevel="Level1" />
+                            <Label x:Name="BookAuthor" AutomationId="StoreBookAuthor" FontSize="13.5" LineHeight="1.4" TextColor="#5a5470" IsVisible="False" />
                             <Label x:Name="BookInfo" AutomationId="StoreBookInfo" FontSize="13.5" LineHeight="1.4" TextColor="#5a5470" />
-                            <Label x:Name="BookLanguages" AutomationId="StoreBookLanguages" FontSize="13.5" LineHeight="1.4" TextColor="#5a5470" MaxLines="2" LineBreakMode="TailTruncation" />
+                            <HorizontalStackLayout x:Name="BookLanguages" AutomationId="StoreBookLanguages" Spacing="8" />
                         </VerticalStackLayout>
                     </Grid>
 
@@ -467,13 +481,15 @@
                             <!-- no-tap-count: counted inside OnBookMainClicked, see above --><Button x:Name="BookTryAgainPress" AutomationId="StoreRowTryAgain" Style="{StaticResource CardPressButton}" CornerRadius="27" Clicked="OnBookMainClicked" />
                         </Grid>
                         <!-- Downloading (mock S1c): the ring and the percent; Slice 346 review #3: the long wait for the store to catch up with a purchase can be stopped. -->
-                        <HorizontalStackLayout x:Name="BookDownloading" AutomationId="StoreBookDownloading" Spacing="10" HeightRequest="54" HorizontalOptions="Center">
-                            <local:StoreProgressRing x:Name="BookRing" VerticalOptions="Center" />
-                            <Label x:Name="BookProgressText" FontSize="16" FontAttributes="Bold" TextColor="{StaticResource BrandEdge}" VerticalOptions="Center" />
-                            <Label x:Name="BookCancelWait" AutomationId="StoreRowCancelWait" IsVisible="False" Text="{x:Static res:AppResources.Common_Cancel}" FontSize="15" TextColor="{StaticResource BrandEdge}"
-                                   TextDecorations="Underline" VerticalOptions="Center" SemanticProperties.Hint="{x:Static res:AppResources.Common_Cancel}">
-                                <!-- no-tap-count: Cancel of a wait is the card's old Cancel, which never counted --><Label.GestureRecognizers><TapGestureRecognizer Tapped="OnBookCancelWaitTapped" /></Label.GestureRecognizers>
-                            </Label>
+                        <HorizontalStackLayout x:Name="BookDownloadRow" Spacing="14" HeightRequest="54" HorizontalOptions="Center" IsVisible="False">
+                            <!-- Slice 739 D1: the ring and percent keep their own spoken description (a description on a container hides its children from VoiceOver, so Cancel sits beside it, not inside it). -->
+                            <HorizontalStackLayout x:Name="BookDownloading" AutomationId="StoreBookDownloading" Spacing="10" VerticalOptions="Center">
+                                <local:StoreProgressRing x:Name="BookRing" VerticalOptions="Center" />
+                                <Label x:Name="BookProgressText" FontSize="16" FontAttributes="Bold" TextColor="{StaticResource BrandEdge}" VerticalOptions="Center" />
+                            </HorizontalStackLayout>
+                            <!-- no-tap-count: Cancel of a download is counted inside OnBookCancelClicked (download_cancel_tapped) --><Button x:Name="BookCancelWait" AutomationId="StoreRowCancelWait" IsVisible="False" Text="{x:Static res:AppResources.Common_Cancel}" FontSize="15" TextColor="{StaticResource BrandEdge}"
+                                    BackgroundColor="Transparent" BorderWidth="0" Padding="8,0" MinimumHeightRequest="44" HeightRequest="44" MinimumWidthRequest="44" VerticalOptions="Center"
+                                    SemanticProperties.Hint="{x:Static res:AppResources.Common_Cancel}" Clicked="OnBookCancelClicked" />
                         </HorizontalStackLayout>
                         <HorizontalStackLayout x:Name="BookOnShelf" AutomationId="StoreBookOnShelf" Spacing="6" HeightRequest="54" HorizontalOptions="Center">
                             <local:IconView Kind="Check" Color="{StaticResource StoreGreen}" Size="18" StrokeWidth="3" VerticalOptions="Center" />
@@ -490,7 +506,7 @@
                                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                                     <shapes:Path Data="{StaticResource CloudGlyph}" Stroke="{StaticResource StripSandText}" StrokeThickness="2.2" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform"
                                                  WidthRequest="18" HeightRequest="18" VerticalOptions="Start" />
-                                    <Label Grid.Column="1" Text="{x:Static res:AppResources.DinoPlus_PricesFailed}" FontSize="13.5" LineHeight="1.4" TextColor="{StaticResource StripSandText}" VerticalOptions="Center" />
+                                    <Label x:Name="BookPricesFailedText" AutomationId="StoreBookPricesFailedText" Grid.Column="1" Text="{x:Static res:AppResources.DinoPlus_PricesFailed}" FontSize="13.5" LineHeight="1.4" TextColor="{StaticResource StripSandText}" VerticalOptions="Center" />
                                 </Grid>
                                 <Button AutomationId="StoreBookPricesTryAgain" Text="{x:Static res:AppResources.Store_TryAgain}" HeightRequest="44" CornerRadius="22" Padding="22,0" FontSize="15" FontAttributes="Bold"
                                         BackgroundColor="{StaticResource Brand}" TextColor="White" HorizontalOptions="Center" Clicked="OnPricesTryAgainClicked" />
@@ -525,11 +541,22 @@
                         </ScrollView>
                     </VerticalStackLayout>
                     <VerticalStackLayout x:Name="BookLikeSection" AutomationId="StoreBookLike" Spacing="8" Padding="0,18,0,0">
-                        <Label x:Name="BookLikeTitle" Text="{x:Static res:AppResources.BookPage_IfYouLike}" FontSize="16" FontAttributes="Bold" TextColor="#2b2540" Margin="20,0" SemanticProperties.HeadingLevel="Level2" />
+                        <!-- Slice 698 C3 (board D5): on two panes "See all" stands at the right of this row (AddBookLikeSeeAll) -->
+                        <Grid x:Name="BookLikeHeader" ColumnDefinitions="*,Auto" ColumnSpacing="0">
+                            <Label x:Name="BookLikeTitle" Text="{x:Static res:AppResources.BookPage_IfYouLike}" FontSize="16" FontAttributes="Bold" TextColor="#2b2540" Margin="20,0" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level2" />
+                        </Grid>
                         <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
                             <HorizontalStackLayout x:Name="BookLikeRow" Spacing="12" Padding="20,0" />
                         </ScrollView>
                     </VerticalStackLayout>
+                </VerticalStackLayout>
+            </ScrollView>
+            <!-- Slice 698 C3 (board duo_Book_fa): on two panes the book page's right screen: About this book, the flags, "If you like this one", then Inside and the same author's books. The views move here from BookColumn in code (PlaceBookPanes) and back. -->
+            <ScrollView x:Name="BookRightScroll" Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" IsVisible="False">
+                <VerticalStackLayout x:Name="BookRightColumn" Padding="0,56,0,28" Spacing="0">
+                    <!-- Board D5's two headings: they stay here, shown with what they head (FillBookBlurb, FillBookFlags) -->
+                    <Label x:Name="BookAboutTitle" AutomationId="StoreBookAboutTitle" Text="{x:Static res:AppResources.BookPage_About}" IsVisible="False" FontSize="16" FontAttributes="Bold" TextColor="#2b2540" Margin="16,0" SemanticProperties.HeadingLevel="Level2" />
+                    <Label x:Name="BookLanguagesTitle" AutomationId="StoreBookLanguagesTitle" Text="{x:Static res:AppResources.TourWide_LanguagesTitle}" IsVisible="False" FontSize="16" FontAttributes="Bold" TextColor="#2b2540" Margin="16,14,16,0" SemanticProperties.HeadingLevel="Level2" />
                 </VerticalStackLayout>
             </ScrollView>
         </Grid>
@@ -567,8 +594,8 @@
                     </VerticalStackLayout>
                     <VerticalStackLayout x:Name="PlusRight" Grid.Row="1" Spacing="14">
                     <VerticalStackLayout x:Name="PlusFailedBlock" AutomationId="StorePlusFailed" IsVisible="False" Spacing="8" HorizontalOptions="Center">
-                        <Label Text="{x:Static res:AppResources.DinoPlus_PricesFailed}" FontSize="14.5" TextColor="#5a5470" HorizontalTextAlignment="Center" />
-                        <Grid HorizontalOptions="Center">
+                        <Label x:Name="PlusFailedText" AutomationId="StorePlusFailedText" Text="{x:Static res:AppResources.DinoPlus_PricesFailed}" FontSize="14.5" TextColor="#5a5470" HorizontalTextAlignment="Center" />
+                        <Grid x:Name="PlusTryAgain" HorizontalOptions="Center">
                             <Border InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" HeightRequest="44" Padding="22,0" BackgroundColor="#ECE7FF" StrokeThickness="0"><Border.StrokeShape><RoundRectangle CornerRadius="22" /></Border.StrokeShape><Label Text="{x:Static res:AppResources.DinoPlus_TryAgain}" FontSize="15" FontAttributes="Bold" TextColor="#3f3bc4" VerticalOptions="Center" /></Border>
                             <!-- no-tap-count: Dino Plus presses, see StorePage.DinoPlus.cs --><Button AutomationId="StorePlusTryAgain" Style="{StaticResource CardPressButton}" CornerRadius="22" Clicked="OnPlusTryAgainClicked" SemanticProperties.Description="{x:Static res:AppResources.DinoPlus_TryAgain}" />
                         </Grid>
@@ -594,7 +621,7 @@
                             <Border.StrokeShape><RoundRectangle CornerRadius="12" /></Border.StrokeShape>
                             <Label Text="{x:Static res:AppResources.DinoPlus_BestValue}" FontSize="12" FontAttributes="Bold" TextColor="White" VerticalOptions="Center" />
                         </Border>
-                        <!-- no-tap-count: Dino Plus presses, see StorePage.DinoPlus.cs --><Button x:Name="PlusYearlyPress" AutomationId="StorePlusYearly" Style="{StaticResource CardPressButton}" CornerRadius="18" Clicked="OnPlusYearlyClicked" />
+                        <!-- no-tap-count: counted inside OnPlusYearlyClicked (Store/StorePage.DinoPlus.cs), Slice 724 part C --><Button x:Name="PlusYearlyPress" AutomationId="StorePlusYearly" Style="{StaticResource CardPressButton}" CornerRadius="18" Clicked="OnPlusYearlyClicked" />
                     </Grid>
                     <Grid x:Name="PlusMonthly">
                         <Border x:Name="PlusMonthlyCard" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" BackgroundColor="White" Stroke="#e6dcc8" StrokeThickness="2" Padding="16,14">
@@ -607,7 +634,7 @@
                                 <Label x:Name="PlusMonthlyPrice" Grid.Column="1" FontSize="17" FontAttributes="Bold" TextColor="#2b2540" VerticalOptions="Center" />
                             </Grid>
                         </Border>
-                        <!-- no-tap-count: Dino Plus presses, see StorePage.DinoPlus.cs --><Button x:Name="PlusMonthlyPress" AutomationId="StorePlusMonthly" Style="{StaticResource CardPressButton}" CornerRadius="18" Clicked="OnPlusMonthlyClicked" />
+                        <!-- no-tap-count: counted inside OnPlusMonthlyClicked (Store/StorePage.DinoPlus.cs), Slice 724 part C --><Button x:Name="PlusMonthlyPress" AutomationId="StorePlusMonthly" Style="{StaticResource CardPressButton}" CornerRadius="18" Clicked="OnPlusMonthlyClicked" />
                     </Grid>
 
                     <Grid x:Name="PlusContinue">
@@ -616,7 +643,7 @@
                             <Border.Shadow><Shadow Brush="#E2583A" Offset="0,4" Radius="0" Opacity="1" /></Border.Shadow>
                             <Label Text="{x:Static res:AppResources.DinoPlus_Continue}" FontSize="18" FontAttributes="Bold" TextColor="White" HorizontalOptions="Center" VerticalOptions="Center" />
                         </Border>
-                        <!-- no-tap-count: Dino Plus presses, see StorePage.DinoPlus.cs --><Button x:Name="PlusContinuePress" AutomationId="StorePlusContinue" Style="{StaticResource CardPressButton}" CornerRadius="28" Clicked="OnPlusContinueClicked" SemanticProperties.Description="{x:Static res:AppResources.DinoPlus_Continue}" />
+                        <!-- no-tap-count: counted inside OnPlusContinueClicked (Store/StorePage.DinoPlus.cs), Slice 724 part C --><Button x:Name="PlusContinuePress" AutomationId="StorePlusContinue" Style="{StaticResource CardPressButton}" CornerRadius="28" Clicked="OnPlusContinueClicked" SemanticProperties.Description="{x:Static res:AppResources.DinoPlus_Continue}" />
                     </Grid>
                     <HorizontalStackLayout Spacing="20" HorizontalOptions="Center">
                         <Label AutomationId="StorePlusRestore" Text="{x:Static res:AppResources.DinoPlus_Restore}" FontSize="13.5" FontAttributes="Bold" TextDecorations="Underline" TextColor="#5B57E8" HeightRequest="44" VerticalTextAlignment="Center">

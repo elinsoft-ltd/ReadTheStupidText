@@ -14,4 +14,5 @@
   <data name="BookPage_Pages" xml:space="preserve"><value>{0} sivua</value></data>
   <data name="BookPage_OnYourShelf" xml:space="preserve"><value>Hyllylläsi</value></data>
   <data name="BookPage_LoadingPicture" xml:space="preserve"><value>Ladataan kuvaa</value></data>
+  <data name="BookPage_About" xml:space="preserve"><value>Tietoa kirjasta</value></data>
 </root>

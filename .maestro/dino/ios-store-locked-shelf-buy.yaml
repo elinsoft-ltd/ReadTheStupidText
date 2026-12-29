@@ -1,0 +1,204 @@
+# run-alone: starts on the first-run page and needs a shelf without the sold book
+# Slice 754 part D, the iOS twin of store-locked-shelf-buy.yaml: Buy on a locked book on the shelf, for a lapsed plan's book and for an older copy of a book that is now sold. Buy sells it and it opens at once;
+# where no payment can be taken the press says so, with Try again. The pretend store has the platform's own name, so every mode=on line says store=google: only Google Play numbers "cannot take payments" as 3.
+# Against the old code every press said "The purchase didn't go through. Please try again.", so the flow stops at the first wait for "Google Play can't take payments on this phone".
+# It needs its own run (a flow list of one): it starts on the first-run page and needs a shelf without the sold book.
+# iOS only: every hook after the first launch goes as openLink through helpers/ios-hook.yaml. The price is a bare number (a dollar sign does not survive the URL). The tile's title is tapped by its text.
+# expect-log: HOOK test-store ok ok
+# expect-log: HOOK fake-purchases ok on paid=1 owned=0 failprices=200
+# expect-log: HOOK fake-subscription ok expired
+# expect-log: HOOK fake-subscription ok none
+# expect-log: [ShelfBuy] outcome=PaymentsBlocked
+# expect-log: [ShelfBuy] outcome=Bought
+appId: uk.sirous.dinoreader.dbg
+name: iOS a locked book on the shelf can be bought there, and opens
+# Put the pretend store back even when the flow fails.
+onFlowComplete:
+  - openLink: "dino-test://fake-purchases?mode=off"
+  - extendedWaitUntil:
+      visible: ".*Open in.*"
+      timeout: 20000
+      optional: true
+  - runFlow:
+      when:
+        visible: ".*Open in.*"
+      commands:
+        - tapOn:
+            text: Open
+---
+- launchApp:
+    # No clearState: the CI simulator install is fresh; the flow uses the Debug test store and the pretend store only.
+    arguments:
+      cmd: test-store
+      mode: ok
+- extendedWaitUntil:
+    visible: "Choose your language" # the first-run page (the id FirstRunLanguage is not exposed on iOS, Slice 606)
+    timeout: 180000
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://fake-purchases?mode=on&paid=gingerbread-man&price=0.99&store=google"
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://skip-first-run?lang=en"
+# A second 'Open in "Dino"?' dialog can follow the first one: the optional Open is tapped until the shelf shows (Slice 606 part 3).
+- repeat:
+    while:
+      notVisible: "My stories"
+    times: 8
+    commands:
+      - tapOn:
+          text: Open
+          optional: true
+- extendedWaitUntil:
+    visible: "My stories"
+    timeout: 60000
+# The sold book goes on the shelf while the plan runs, then the plan lapses: that is the first locked book.
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://fake-subscription?state=active"
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://enter-grown-up?tab=store"
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 30000
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Gingerbread.*"
+- scrollUntilVisible:
+    element:
+      id: StoreRowGet
+      childOf:
+        id: StoreBookPage
+    speed: 90
+    centerElement: true
+    timeout: 60000
+- tapOn:
+    id: StoreRowGet
+    childOf:
+      id: StoreBookPage
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: StoreRowGet
+      childOf:
+        id: StoreBookPage
+    timeout: 120000
+- tapOn:
+    id: StoreBookBack
+- extendedWaitUntil:
+    notVisible:
+      id: StoreBookPage
+    timeout: 20000
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://fake-subscription?state=expired&days=-1&events=real"
+# No payment can be taken: the press says so and sells nothing.
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://fake-purchases?mode=on&paid=gingerbread-man&price=0.99&failprices=200&failcode=3&buy=unreachable&buycode=3&store=google"
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://enter-grown-up?tab=books"
+- tapOn:
+    id: CornerTabBooks
+    waitToSettleTimeoutMs: 500
+- scrollUntilVisible:
+    element:
+      id: LapsedBuy
+    centerElement: true
+    timeout: 30000
+- tapOn:
+    id: LapsedBuy
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible: "Google Play can.t take payments on this phone.*"
+    timeout: 60000
+- assertVisible: "(?i)Try again"
+- tapOn: "Cancel"
+# The store is put right: Buy sells the book, and it opens with a tap.
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://fake-purchases?mode=on&paid=gingerbread-man&price=0.99&store=google"
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://enter-grown-up?tab=books"
+- tapOn:
+    id: CornerTabBooks
+    waitToSettleTimeoutMs: 500
+- scrollUntilVisible:
+    element:
+      id: LapsedBuy
+    centerElement: true
+    timeout: 30000
+- tapOn:
+    id: LapsedBuy
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    notVisible:
+      id: LapsedBuy
+    timeout: 60000
+- scrollUntilVisible:
+    element: "The Gingerbread Man"
+    centerElement: true
+    timeout: 30000
+- tapOn:
+    text: "The Gingerbread Man"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 20000
+- tapOn:
+    id: ReadingBack
+    waitToSettleTimeoutMs: 300
+# The second kind: an older copy, never opened by a plan, of a book that is now sold. A new pretend store owns nothing, kept= leaves the shelf's record as "from before", and no plan runs.
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://fake-purchases?mode=on&paid=gingerbread-man&price=0.99&kept=gingerbread-man&store=google"
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://fake-subscription?state=none"
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://enter-grown-up?tab=books"
+- tapOn:
+    id: CornerTabBooks
+    waitToSettleTimeoutMs: 500
+- scrollUntilVisible:
+    element:
+      id: LapsedBuy
+    centerElement: true
+    timeout: 30000
+- tapOn:
+    id: LapsedBuy
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    notVisible:
+      id: LapsedBuy
+    timeout: 60000
+- scrollUntilVisible:
+    element: "The Gingerbread Man"
+    centerElement: true
+    timeout: 30000
+- tapOn:
+    text: "The Gingerbread Man"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 20000

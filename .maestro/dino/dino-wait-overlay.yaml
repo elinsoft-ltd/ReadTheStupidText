@@ -1,54 +1,13 @@
-# Slice 498: the hopping-dino wait overlay (dino_wait.png) on the two pages that use it, held by the Debug hook dino-wait and screenshotted on each, so the new picture can be looked at (not stretched).
-# First the first-books page of a fresh install (test store), then the Backup page in the Settings tab (the gate is not tapped: enter-grown-up stands in for a passed gate).
-# expect-log: HOOK test-store ok slow
+# Slice 498: the hopping-dino wait overlay (dino_wait.png) on the Backup page in the Settings tab, held by the Debug hook dino-wait and screenshotted, so the picture can be looked at (not stretched).
+# The gate is not tapped: enter-grown-up stands in for a passed gate. (The first-books page, the other page that had it, went with Slice 701.)
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK enter-grown-up ok
 # expect-log: HOOK dino-wait ok
 appId: uk.sirous.dinoreader.dbg
-name: Dino wait overlay on the first-books and Backup pages
+name: Dino wait overlay on the Backup page
 ---
 - launchApp:
-    # clearState: wipes the app's data (settings, downloaded packs, own books), on purpose: the first-books page only shows on a fresh install.
-    clearState: true
-    arguments:
-      cmd: test-store
-      mode: slow
-- extendedWaitUntil:
-    visible:
-      id: FirstRunLanguage
-    timeout: 25000
-- tapOn:
-    text: "Continue"
-    waitToSettleTimeoutMs: 300
-# The Slice 183 "keep downloading when locked?" sheet shows on a fresh install on some devices; dismissed when it is there.
-- tapOn:
-    id: android:id/button2
-    optional: true
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible:
-      id: OnboardingLanguages
-    timeout: 15000
-- tapOn:
-    id: OnboardingLanguagesContinue
-    waitToSettleTimeoutMs: 300
-# The book cards are up, so the page's own list wait is over and will not take the overlay away.
-- extendedWaitUntil:
-    visible:
-      id: FirstBookCard-0
-    timeout: 30000
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: dino-wait
-- extendedWaitUntil:
-    visible:
-      id: WaitLine
-    timeout: 10000
-- takeScreenshot: dino-wait-first-books
-# launchApp-restart: the second half needs a fresh app with the first run done, so it restarts on purpose.
-- launchApp:
-    # clearState: wipes the app's data again, so the second half starts from a finished first run without a book download under way; the flow saves or restores nothing.
+    # clearState: wipes the app's data (settings, downloaded packs, own books), so the flow starts from a finished first run without a book download under way; it saves or restores nothing.
     clearState: true
     arguments:
       cmd: skip-first-run

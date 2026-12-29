@@ -38,10 +38,9 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 	private const int MeasureRetries = 5;
 	private const int MeasureRetryMs = 60;
 	private static readonly Thickness UprightPanelPadding = new(14, 10);
-	// The fade is as tall as the label's top margin, so it never covers the first visible line (that line sits one margin below the top of the viewport).
-	private const double FadeHeight = 10;
+	// The fade is solid over the label's whole top margin, where the end of the line above lies, and then clears over this tail, which falls in the blank above the first visible line's letters (Slice 750 E1).
+	private const double FadeSoftEnd = 4;
 	private const float FadeAlpha = 0.95f;
-	private const float FadeSolidUntil = 0.6f;
 	private const double SidewaysGap = LandscapeLayout.SidewaysGap;
 	private const double UprightPictureTop = 6;
 	private const double UprightPictureSide = 14;
@@ -69,7 +68,7 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 	private double _appTargetY = -1;
 	private long _userScrollTick = long.MinValue / 2;
 
-	// Slice 706: only the upright card has one (it is a whole number of lines high); null on the stacked and sideways cards, which stay where the hand leaves them.
+	// Slice 706, 740: every card has one (each is a whole number of lines high).
 	private CaptionSettle? _settle;
 	private IDispatcherTimer? _settleTimer;
 
@@ -122,6 +121,11 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 
 	public void DrawPage(PageLayers layers, int page)
 	{
+		if (_scroll is { } old)
+		{
+			EndSettle(old); // Slice 731: a page turned while its card still settles leaves no scroll running behind it
+		}
+
 		layers.Boxes.Children.Clear();
 		layers.Text.Children.Clear();
 		_label = null;
@@ -926,17 +930,71 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 		}
 		else
 		{
-			panel.Padding = padding;
-			_scrollPad = 0;
-			_scroll = new ScrollView { Content = _label };
-			WatchScroll(_scroll);
-			panel.Content = _scroll;
+			panel.Content = FreeCardContent(panel, padding);
 		}
 
 		_label.SizeChanged += (_, _) => QueueMeasure();
-		panel.GestureRecognizers.Add(PanelSwipe(SwipeDirection.Left));
-		panel.GestureRecognizers.Add(PanelSwipe(SwipeDirection.Right));
+		ScrollView words = _scroll!;
+		CardScrolls.Platform.WatchSwipe(panel, words, turn => OnCardSwiped(words, turn));
+		if (CardScrolls.Platform.BorderTakesSwipes)
+		{
+			panel.GestureRecognizers.Add(PanelSwipe(SwipeDirection.Left));
+			panel.GestureRecognizers.Add(PanelSwipe(SwipeDirection.Right));
+		}
+
 		return panel;
+	}
+
+	// Slice 740: the stacked and sideways cards keep their size and place (the Border takes the rest of the page, and its padding stays on all four sides so nothing above the first visible line is drawn),
+	// but the scrolling area inside is a whole number of lines high, like the upright card's, and a hand drag or fling rests on whole lines (CaptionSettle).
+	private View FreeCardContent(Border panel, Thickness padding)
+	{
+		panel.Padding = padding;
+		// The padding is the Border's here, outside the scroll, so the scroll's own top space is 0 and the fit takes the padding off the card's height (FitFreeCard). The upright card (PanelContent) puts it on the label, so there it is padding.Top.
+		_scrollPad = 0;
+		var scroll = new ScrollView { Content = _label, VerticalOptions = LayoutOptions.Start };
+		_scroll = scroll;
+		_settle = new CaptionSettle();
+		WatchScroll(scroll);
+		Action fit = () => FitFreeCard(panel, scroll, padding.Top + padding.Bottom);
+		_replace = fit;
+		panel.SizeChanged += (_, _) => fit();
+		return scroll;
+	}
+
+	private void FitFreeCard(Border panel, ScrollView scroll, double verticalPadding)
+	{
+		if (panel.Height <= 0 || !ReferenceEquals(scroll, _scroll))
+		{
+			return; // not measured yet: sized on the card's next SizeChanged
+		}
+
+		double pitch = KnownPitch.TryGetValue(PitchKey, out double known) ? known : FontSize * LineHeight;
+#if DEBUG
+		NotePitch(pitch, known > 0);
+#endif
+		double height = PictureTextBook.WholeLinesHeightInPaddedCard(panel.Height, verticalPadding, _lines, pitch);
+		double current = scroll.MaximumHeightRequest;
+		if (Math.Abs(current - height) >= 0.5)
+		{
+			HoldAppScroll();
+			scroll.MaximumHeightRequest = height;
+			ReleaseAppScroll();
+		}
+	}
+
+	// Slice 731: a swipe that started on the words; the surface turns the page as for a swipe on the picture. At the first or last page nothing turns, so a settle the card still needs goes on.
+	private void OnCardSwiped(ScrollView scroll, CaptionTurn turn)
+	{
+		if (!ReferenceEquals(scroll, _scroll))
+		{
+			return; // the page was drawn again in between
+		}
+
+#if DEBUG
+		TestHookLog.Write($"[Reading] text-card swipe turns next={turn == CaptionTurn.Next} page={_drawnPage + 1}");
+#endif
+		onSwipe(new SwipedEventArgs(null, turn == CaptionTurn.Next ? SwipeDirection.Left : SwipeDirection.Right));
 	}
 
 	// The upright panel: short text sits at the bottom, and a soft fade in the panel's own colour covers its top edge while
@@ -945,7 +1003,8 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 	private View PanelContent(Thickness padding)
 	{
 		_label!.Margin = padding;
-		_scrollPad = padding.Top;
+		// The padding is on the label inside the scroll, so the scroll shows padding.Top above the first line and every offset counts it. The sideways and stacked cards (FreeCardContent) keep it on the Border and use 0.
+		_scrollPad = PictureTextBook.ScrollPadWhenOnLabel(padding.Top);
 		var scroll = new ScrollView { Content = _label, VerticalOptions = LayoutOptions.End };
 		_scroll = scroll;
 		_settle = new CaptionSettle();
@@ -965,16 +1024,20 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 		fade.IsVisible = scroll.ScrollY > 1;
 	}
 
-	private BoxView TopFade() => new()
+	private BoxView TopFade()
 	{
-		HeightRequest = FadeHeight,
-		VerticalOptions = LayoutOptions.Start,
-		IsVisible = false,
-		InputTransparent = true,
-		Background = new LinearGradientBrush(
-			[new GradientStop(_theme.TextCard.WithAlpha(FadeAlpha), 0f), new GradientStop(_theme.TextCard.WithAlpha(FadeAlpha), FadeSolidUntil), new GradientStop(_theme.TextCard.WithAlpha(0f), 1f)],
-			new Point(0, 0), new Point(0, 1)),
-	};
+		(double height, float solidShare) = PictureTextBook.TopFadeShape(UprightPanelPadding.Top, FadeSoftEnd);
+		return new BoxView
+		{
+			HeightRequest = height,
+			VerticalOptions = LayoutOptions.Start,
+			IsVisible = false,
+			InputTransparent = true,
+			Background = new LinearGradientBrush(
+				[new GradientStop(_theme.TextCard.WithAlpha(FadeAlpha), 0f), new GradientStop(_theme.TextCard.WithAlpha(FadeAlpha), solidShare), new GradientStop(_theme.TextCard.WithAlpha(0f), 1f)],
+				new Point(0, 0), new Point(0, 1)),
+		};
+	}
 
 	private SwipeGestureRecognizer PanelSwipe(SwipeDirection direction)
 	{

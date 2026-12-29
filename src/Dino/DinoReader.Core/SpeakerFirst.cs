@@ -294,8 +294,37 @@ public static class SpeakerFirst
     }
 
     // Whether a page starts between piece <paramref name="a"/> and piece <paramref name="b"/>: a real page boundary of the story (Story.PageStarts), never a blank line inside one page (paragraphs are blank-line separated too).
-    internal static bool PageBreakBetween(IReadOnlyList<SplitSegment> pieces, int a, int b, IReadOnlyList<int>? pageStarts) =>
-        pageStarts is not null && pageStarts.Any(p => p > pieces[a].Segment.SourceEnd && p <= pieces[b].Segment.SourceStart);
+    internal static bool PageBreakBetween(IReadOnlyList<SplitSegment> pieces, int a, int b, IReadOnlyList<int>? pageStarts)
+    {
+        if (pageStarts is null)
+        {
+            return false;
+        }
+
+        int next = FirstAfter(pageStarts, pieces[a].Segment.SourceEnd);
+        return next < pageStarts.Count && pageStarts[next] <= pieces[b].Segment.SourceStart;
+    }
+
+    // Slice 719: the page starts rise, and this is asked for every pair of pieces of a book, so the first one after a place is found by halving.
+    private static int FirstAfter(IReadOnlyList<int> starts, int place)
+    {
+        int low = 0;
+        int high = starts.Count;
+        while (low < high)
+        {
+            int middle = (low + high) / 2;
+            if (starts[middle] > place)
+            {
+                high = middle;
+            }
+            else
+            {
+                low = middle + 1;
+            }
+        }
+
+        return low;
+    }
 
     // Slice 695: a tag ending with a continuing mark, followed by the opening quote of another speaker, is the tag of the quote after it: it stays where it is written.
     private static bool IntroducesNextQuote(IReadOnlyList<SplitSegment> pieces, int tagEnd, int first, string text, IReadOnlyList<int>? pageStarts)

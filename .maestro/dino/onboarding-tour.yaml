@@ -1,0 +1,169 @@
+# Slice 701 part D (boards i8_T1 to i8_T5, px_T1 to px_T5, pad_T1 to pad_T5), Android: the five-step tour that ends setup, end to end, with the owner's hard rule (the grown-up lock is never left open) checked on the way.
+# Setup ends in the Store, unlocked, with the layer on the Free books row (T1): a tap on a free book shelves it and opens the shelf (T2, the first book's menu button), the menu opens (T3, Playlists), then Settings (T4), then the lock (T5, the 0:30 chip).
+# The app is then killed at T3: the saved step stays, the next start is locked as always, and the first unlock resumes the tour at T3. At T5 nothing locks for 35 s (the clock is held) and the layer stays; the tap on the lock ends the tour and locks. After it the lock works as usual:
+# an unlock locks again by itself after 30 s, and the tour never comes back.
+# The test store (test-store mode=ok) lists the free books; the first run is walked with Continue and Skip only (a test install has no push, so no notifications step).
+# layout-check
+# expect-log: HOOK test-store ok ok
+# expect-log: [Tour] step 1 reached
+# expect-log: [Tour] shown step=1
+# expect-log: [Tour] hold taken
+# expect-log: [Tour] shown step=2
+# expect-log: [Tour] shown step=3
+# expect-log: [Tour] shown step=4
+# expect-log: [Tour] shown step=5
+# expect-log: [Tour] done
+# expect-log: [Tour] hold released
+appId: uk.sirous.dinoreader.dbg
+name: The five-step tour after setup, killed at T3 and resumed, the lock tap at T5 locks and the lock works again
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs, own books, saved onboarding step and tour), on purpose: the flow is the fresh install's first run.
+    clearState: true
+    permissions:
+      all: allow
+    arguments:
+      cmd: test-store
+      mode: ok
+- extendedWaitUntil:
+    visible:
+      id: FirstRunLanguage
+    timeout: 60000
+- tapOn:
+    id: FirstRunLanguage-en
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: android:id/button2
+    optional: true
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: OnboardingLanguages
+    timeout: 15000
+- tapOn:
+    id: OnboardingLanguagesContinue
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: OnboardingListen
+    timeout: 60000
+- tapOn:
+    id: OnboardingContinue
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: OnboardingSkipStep
+    timeout: 15000
+- tapOn:
+    id: OnboardingSkipStep
+    waitToSettleTimeoutMs: 800
+# T1: the Free books row is ringed; the card says what to do and does not cover the row.
+- extendedWaitUntil:
+    visible:
+      id: TourCard
+    timeout: 60000
+- assertVisible: "Start with a free book"
+- assertVisible: "Tap one to put it on your shelf."
+- assertVisible:
+    id: TourRing
+- takeScreenshot: shot-T1
+# A tap on a free book shelves it (no detail page) and opens the shelf; the layer moves to the first book's menu button.
+- tapOn:
+    id: StoreCard
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible: "More on every book"
+    timeout: 120000
+- assertVisible: "Tap ⋮ to record voices, move or remove a book."
+- takeScreenshot: shot-T2
+# T2: the ringed button is the real one; the tap opens the menu and the tour moves on.
+- tapOn:
+    id: TileMore
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: BookSheetClose
+    timeout: 15000
+- tapOn:
+    id: BookSheetClose
+    waitToSettleTimeoutMs: 500
+# T3: Playlists.
+- extendedWaitUntil:
+    visible: "For bedtime and car rides.*"
+    timeout: 15000
+- assertVisible: "Tap Playlists to try it."
+- takeScreenshot: shot-T3
+# Killed at T3 (a closed app): the saved step stays.
+- stopApp
+# launchApp-restart: the app was just stopped on purpose (a closed app), so this start is the restart whose saved tour step the flow checks
+- launchApp:
+    arguments:
+      cmd: test-store
+      mode: ok
+- extendedWaitUntil:
+    visible:
+      id: GalleryLock
+    timeout: 60000
+# The start is locked, with no layer over the shelf; the first unlock resumes at T3.
+- assertNotVisible:
+    id: TourCard
+- runFlow:
+    file: helpers/pass-grown-up-gate.yaml
+- extendedWaitUntil:
+    visible: "For bedtime and car rides.*"
+    timeout: 30000
+- assertVisible: "Tap Playlists to try it."
+- tapOn:
+    id: GalleryPlaylists
+    waitToSettleTimeoutMs: 500
+# T4: Settings.
+- extendedWaitUntil:
+    visible: "Voices, languages and your plan."
+    timeout: 15000
+- assertVisible: "Tap Settings to look around."
+- takeScreenshot: shot-T4
+- tapOn:
+    id: GallerySettings
+    waitToSettleTimeoutMs: 500
+# T5: the lock and the 0:30 chip; nothing locks by itself while the layer is up.
+- extendedWaitUntil:
+    visible: "Lock before you hand it over"
+    timeout: 15000
+- assertVisible: "0:30"
+- assertVisible: "Tap to make it ready for your child."
+- takeScreenshot: shot-T5
+- extendedWaitUntil:
+    # fixed-wait: this id never shows; it is longer than the 30 s lock time, which the tour holds still.
+    visible:
+      id: OnboardingNeverShown
+    timeout: 35000
+    optional: true
+- assertVisible:
+    id: TourCard
+- assertVisible: "0:30"
+# The tap on the lock ends the tour and locks.
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    notVisible:
+      id: TourCard
+    timeout: 15000
+- assertVisible:
+    id: LockToast
+- takeScreenshot: shot-T5-locked
+# After the tour the lock works as usual: unlock through the gate, no layer comes back, and it locks by itself after 30 s.
+- runFlow:
+    file: helpers/pass-grown-up-gate.yaml
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 15000
+- assertNotVisible:
+    id: TourCard
+- extendedWaitUntil:
+    notVisible:
+      id: LockChip
+    timeout: 60000
+- assertVisible:
+    id: GalleryLock

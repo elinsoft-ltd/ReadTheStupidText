@@ -166,8 +166,13 @@
 		     (Testing/TestBooks, the import-test-book hook and the test store); a Release build has no testbooks asset. Flat names, because the Windows package drops the folder.
 		     The Windows VM test package (Release, no Debug hooks) is built with -p:DinoTestBooks=true: that carries the assets too and makes the test store the default list (tools/desktop-vm). The Store and CI builds never set it. -->
 		<MauiAsset Condition="'$(Configuration)' == 'Debug' Or '$(DinoTestBooks)' == 'true'" Include="Resources\Raw\testbooks\*.dino" LogicalName="%(Filename)%(Extension)" />
-		<!-- Slice 255: the animals' real recordings (CC0, credits in STORE.md), flat names for the same reason: animal-pig.m4a, opened by ReadingClips.cs. -->
-		<MauiAsset Include="Resources\Raw\animal-sounds\*.m4a" LogicalName="animal-%(Filename)%(Extension)" />
+		<!-- Slice 255: the animals' real recordings (CC0, credits in STORE.md), flat names for the same reason: animal-pig.m4a, opened by ReadingClips.cs.
+		     Slice 745: the files already carry their asset names (animal-pig.m4a): the Windows package does not honour a LogicalName that renames a file. -->
+		<MauiAsset Include="Resources\Raw\animal-sounds\*.m4a" LogicalName="%(Filename)%(Extension)" />
+		<!-- Slice 701 part B: page 5 of The Three Little Pigs for the first run's listen and voice steps (picture, words, clips in every story language), so they need no book and no internet. Made by
+		     tools/dino/onboarding-sample/build-sample.mjs, never by hand; flat names for the same reason. -->
+		<!-- The files already carry their asset names (onboarding-sample.json, onboarding-page.jpg, onboarding-en-1.m4a): the Windows package does not honour a LogicalName that renames a file. -->
+		<MauiAsset Include="Resources\Raw\onboarding-sample\*" LogicalName="%(Filename)%(Extension)" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -203,9 +208,12 @@
 		<PackageReference Include="Xamarin.AndroidX.Window.WindowJava" Version="1.5.1.3" />
 		<!-- Slice 470 P3: Firebase Cloud Messaging for the weekly new-books alert (topic subscribe only, no analytics; privacy text in PRIVACY.md). -->
 		<PackageReference Include="Xamarin.Firebase.Messaging" Version="126.0.1" />
+		<!-- Slice 756: Google Play's own Install Referrer (which campaign an install came from); no ad SDK, and the advertising ID is never read. -->
+		<PackageReference Include="Xamarin.Google.Android.InstallReferrer" Version="2.2.0.9" />
 	</ItemGroup>
-	<!-- Slice 470 P2: the owner's Firebase file is not in the repo until the project exists; with no file the build still works and push reports "not available" (NewBooksPushPlatform.Available). -->
-	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' And '$(Configuration)' == 'Release' And Exists('Platforms\Android\google-services.json')">
+	<!-- Slice 470 P2: the owner's Firebase file is not in the repo until the project exists; with no file the build still works and push reports "not available" (NewBooksPushPlatform.Available).
+	     Slice 719: a measuring build (DinoStallSpans) carries no Firebase file here either, like the iOS one below. -->
+	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' And '$(Configuration)' == 'Release' And '$(DinoStallSpans)' != 'true' And Exists('Platforms\Android\google-services.json')">
 		<GoogleServicesJson Include="Platforms\Android\google-services.json" />
 	</ItemGroup>
 	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">

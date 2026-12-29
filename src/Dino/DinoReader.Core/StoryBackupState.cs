@@ -24,7 +24,7 @@ internal static class StoryBackupState
     /// <summary>The stub saved for <paramref name="story"/>: page count and recordings kept, every page's text replaced by its hash (recorded pages) or nothing.</summary>
     public static Story Stub(Story story)
     {
-        HashSet<int> recorded = StoryRecordings.Clips(story).Select(c => c.Key.Page).ToHashSet();
+        HashSet<int> recorded = StoryRecordings.Clips(story).Where(c => c.Key.Line is null).Select(c => c.Key.Page).ToHashSet(); // Slice 486: the family's title and ending belong to no page
         return story with
         {
             Pages = [.. story.Pages.Select((page, index) => new StoryPage(recorded.Contains(index) ? Hash(page.Text) : string.Empty))],
@@ -47,7 +47,8 @@ internal static class StoryBackupState
     {
         bool Fits(int page) => page >= 0 && page < phone.Pages.Count && page < stub.Pages.Count && stub.Pages[page].Text == Hash(phone.Pages[page].Text);
         Dictionary<int, PageRecording>? pages = stub.Recordings?.Where(e => Fits(e.Key)).ToDictionary(e => e.Key, e => e.Value);
-        Dictionary<StoryClipKey, PageRecording>? pieces = stub.PieceRecordings?.Where(e => Fits(e.Key.Page)).ToDictionary(e => e.Key, e => e.Value);
+        bool sameTitle = string.Equals(phone.Title, stub.Title, StringComparison.Ordinal); // Slice 486: what the family's title and ending say
+        Dictionary<StoryClipKey, PageRecording>? pieces = stub.PieceRecordings?.Where(e => e.Key.Line is null ? Fits(e.Key.Page) : sameTitle).ToDictionary(e => e.Key, e => e.Value);
         return phone with
         {
             Recordings = pages is { Count: > 0 } ? pages : null,

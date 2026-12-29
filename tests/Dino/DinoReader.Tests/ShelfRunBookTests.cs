@@ -503,4 +503,72 @@ public class ShelfRunBookTests
         Assert.False(wait.IsCompleted);
         cts.Cancel();
     }
+
+    [Fact]
+    public async Task A_wake_that_comes_while_the_listing_request_is_in_flight_ends_the_next_nap_at_once()
+    {
+        var book = new ShelfRunBook<FakeRun>();
+        FakeRun run = Begin(book, "fa").Run!;
+
+        run.Wake(); // the book was opened while the store was being asked: no nap exists yet
+
+        await run.NapAsync(TimeSpan.FromHours(1), TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        Assert.False(run.Napping);
+
+        Task second = run.NapAsync(TimeSpan.FromHours(1), TestContext.Current.CancellationToken); // one wake is used up by one nap
+        Assert.True(run.Napping);
+        run.Wake();
+        await second.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task A_run_stopped_before_it_unwound_still_makes_the_next_wait_for_the_first()
+    {
+        var book = new ShelfRunBook<FakeRun>();
+        FakeRun a = Begin(book, "fa").Run!;
+        book.Retire(a); // save 1 stops A, B starts and waits for A
+        FakeRun b = Begin(book, "fa").Run!;
+        book.Retire(b); // save 2 stops B before A has finished
+        b.Completion.SetResult(); // B's wait threw at once, so it is complete
+
+        Task third = book.UnwindingOf("fa"); // what run C waits for
+
+        Assert.False(third.IsCompleted); // A is still unwinding
+        a.Completion.SetResult();
+        await third.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public void A_book_asked_for_by_name_outside_the_plan_cuts_the_run_short_but_an_every_book_ask_does_not()
+    {
+        var book = new ShelfRunBook<FakeRun>();
+        FakeRun run = Begin(book, "fa").Run!;
+        run.Pending.Add("first");
+        Assert.False(run.AskedBeyondPlan); // not planned yet: the plan is not final
+
+        run.Planned = true;
+        book.Ask("fa", null); // a text swap or the network back
+        Assert.False(run.AskedBeyondPlan);
+
+        book.Ask("fa", ["first"]); // in the plan: the run gets to it anyway
+        Assert.False(run.AskedBeyondPlan);
+
+        book.Ask("fa", ["opened"]);
+        Assert.True(run.AskedBeyondPlan);
+
+        run.Handled("opened"); // answered
+        Assert.False(run.AskedBeyondPlan);
+    }
+
+    [Fact]
+    public void The_start_rule_is_asked_only_after_the_run_has_left_the_book()
+    {
+        var book = new ShelfRunBook<FakeRun>();
+        FakeRun run = PlannedThenAsked(book);
+
+        Assert.ThrowsAny<Exception>(() => book.EndAndFollow(run, () => throw new InvalidOperationException("preferences unreadable"), previous => new FakeRun("fa", false, previous)));
+
+        Assert.False(book.IsLive("fa")); // the run is gone, not stuck registered with asks nobody answers
+        Assert.True(run.Ended);
+    }
 }

@@ -13,6 +13,7 @@ namespace DinoReader;
 internal sealed class ShelfReorderView : Grid
 {
 	private const double HeaderHeight = 44;
+	private const double HeaderPadding = 10; // above and below it in the ink bar
 	private const double TitleSpacing = WindowShapeSeam.ReorderTitleSpacing; // the row gap in Core is computed against this spacing
 	internal const double EdgeBand = 72; // the Debug hook reorder-drag refuses a drop inside it
 	private const double EdgeStep = 36;
@@ -31,11 +32,14 @@ internal sealed class ShelfReorderView : Grid
 	private readonly Label _titleLabel = new();
 	private readonly Label _doneLabel = new();
 	private readonly Label _hint = new();
+	private readonly Grid _hintHost = new() { SafeAreaEdges = SafeAreaEdges.None }; // the layer keeps the insets; full width (SetReach) the hint keeps the sides itself
+	private double _reach; // Slice 714: how far down the bar and the hint reach at least (0: their own height, and the layer keeps every inset)
 	private readonly List<ReorderEntry> _entries = [];
 	private Border _lit = null!;
 	private ShelfOrderGrid _grid;
 	private WindowShapeSeam.ShelfGeometry _geometry; // copied from the shelf list (Slice 319): its margins and columns
 	private double _titleHeight;
+	private int _titleLines; // as many as the shelf's own tiles (ShelfTitleRules.TileSizesOf)
 	private ReorderEntry? _dragged;
 	private readonly ShelfDragSession _drag = new(); // the drag's end decisions (undo on cancel, keep a landed drop, either event order) live here in Core
 	private bool _closing;
@@ -73,7 +77,8 @@ internal sealed class ShelfReorderView : Grid
 		_hint.FontSize = 13.5;
 		_hint.TextColor = DinoTokens.Get(DinoTokens.Body);
 		_hint.AutomationId = "ReorderHint";
-		this.Add(_hint, 0, 1);
+		_hintHost.Children.Add(_hint);
+		this.Add(_hintHost, 0, 1);
 		var drop = new DropGestureRecognizer { AllowDrop = true };
 		drop.DragOver += OnDragOver;
 		drop.Drop += (_, _) => ApplyDragOutcome(_drag.Drop(Environment.TickCount64));
@@ -100,9 +105,35 @@ internal sealed class ShelfReorderView : Grid
 		? [.. unbuilt.Select(t => t.Story.Id)] // the covers are not (all) built yet: nothing was moved, the order is the one the mode opened with, never a short list
 		: [.. _entries.OrderBy(e => e.Slot).Select(e => e.Id)];
 
+	/// <summary>
+	/// Slice 714 (the outer Duo): with a <paramref name="reach"/> above 0 the grid runs the window's full width and starts at least that far down, below the clock and the camera ring, while Cancel, Done and the hint keep clear
+	/// of the system's right column. 0: the whole layer keeps clear of every inset, as on every other device.
+	/// </summary>
+	public void SetReach(double reach)
+	{
+		if (_reach == reach)
+		{
+			return;
+		}
+
+		_reach = reach;
+		bool full = reach > 0;
+		SafeAreaEdges = full ? new SafeAreaEdges(SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.Container) : SafeAreaEdges.Container; // the bar is a Layout, so its own default (Container) then keeps Cancel and Done clear
+		_hintHost.SafeAreaEdges = full ? new SafeAreaEdges(SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.None) : SafeAreaEdges.None;
+		_hintHost.MinimumHeightRequest = full ? Math.Max(0, reach - HeaderHeight - (2 * HeaderPadding)) : -1;
+		if (full)
+		{
+			_scroll.SafeAreaEdges = SafeAreaEdges.None; // a ScrollView's own default would take the side inset off its content again
+		}
+		else
+		{
+			_scroll.ClearValue(ScrollView.SafeAreaEdgesProperty);
+		}
+	}
+
 	private Grid Header()
 	{
-		var bar = new Grid { BackgroundColor = DinoTokens.Get(DinoTokens.Ink), Padding = new Thickness(8, 10), ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)] };
+		var bar = new Grid { BackgroundColor = DinoTokens.Get(DinoTokens.Ink), Padding = new Thickness(8, HeaderPadding), ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)] };
 		_cancelLabel.FontSize = 15;
 		_cancelLabel.FontAttributes = FontAttributes.Bold;
 		_cancelLabel.TextColor = Colors.White;
@@ -136,7 +167,7 @@ internal sealed class ShelfReorderView : Grid
 	}
 
 	/// <summary>Shows the mode over the gallery with <paramref name="tiles"/> in their shelf order. Slice 628: however the mode is entered, no book starts lifted; every tile is the same size and wiggles, and a plain drag moves any of them.</summary>
-	public void Open(IReadOnlyList<StoryTile> tiles, WindowShapeSeam.ReorderLayerShape shape, double titleHeight)
+	public void Open(IReadOnlyList<StoryTile> tiles, WindowShapeSeam.ReorderLayerShape shape, double titleHeight, int titleLines)
 	{
 		ReorderTrace.Step($"view open begin books={tiles.Count}");
 		_frames.Start(); // before the tiles are built: a freeze while building them is the first frame gap
@@ -145,6 +176,7 @@ internal sealed class ShelfReorderView : Grid
 		_geometry = shape.Grid; // the mock's grid for this platform (Slice 321)
 		ApplyHint(shape.Hint);
 		_titleHeight = titleHeight;
+		_titleLines = titleLines;
 		_bookCount = tiles.Count;
 		_closing = false;
 		_kbIndex = -1;
@@ -212,7 +244,7 @@ internal sealed class ShelfReorderView : Grid
 
 	private void AddEntry(StoryTile tile, int index)
 	{
-		Grid view = ShelfReorderTiles.Build(tile, _grid, _titleHeight, TitleSpacing, Sirous.Reading.Mobile.Shared.Waiting.ReduceMotion.IsOn);
+		Grid view = ShelfReorderTiles.Build(tile, _grid, _titleHeight, _titleLines, TitleSpacing, Sirous.Reading.Mobile.Shared.Waiting.ReduceMotion.IsOn);
 		var entry = new ReorderEntry(tile, view, index); // Slice 628: never lifted at the start
 		_entries.Add(entry);
 		AttachGestures(entry);
@@ -295,7 +327,7 @@ internal sealed class ShelfReorderView : Grid
 #if ANDROID || IOS
 		ReorderPanCallbacks? callbacks = null;
 		callbacks = new ReorderPanCallbacks((x, y) => PanBegin(entry, x, y, callbacks!), PanMove, cancelled => PanEnd(entry, cancelled));
-		ReorderTouchPan.Attach(entry.View, _surface, _scroll, callbacks); // Slice 382: a touch that moves drags at once, no hold; Slice 628: the finger is read on the surface itself
+		ReorderTouchPan.Attach(entry.View, _surface, _scroll, callbacks); // Slice 382, Slice 665: a touch drags only after it stays still for ReorderHold.HoldMs (a quick swipe scrolls the shelf); Slice 628: the finger is read on the surface itself
 #else
 		var drag = new DragGestureRecognizer { CanDrag = true };
 		drag.DragStarting += (_, e) => StartDrag(entry, e);
@@ -333,6 +365,7 @@ internal sealed class ShelfReorderView : Grid
 
 		if (action is DinoKeyAction.ReorderLeft or DinoKeyAction.ReorderRight or DinoKeyAction.ReorderUp or DinoKeyAction.ReorderDown)
 		{
+			StopSpaceHold(); // an arrow while Space is still being held: the hold is over, or the timer would lift the book the arrow moved to
 			MoveByKey(action);
 			return true;
 		}
@@ -363,14 +396,33 @@ internal sealed class ShelfReorderView : Grid
 		_lastLayoutWidth = -1; // a rotation lands here before the scroll has its new width: the next width change, however small, must lay out again
 	}
 
+	/// <summary>Takes the shelf's newly measured title height and line count into the open mode (a fold or unfold, a font size change); nothing when it is closed, the next Open brings them.</summary>
+	public void ResizeTitles(double titleHeight, int titleLines)
+	{
+		if (!IsVisible)
+		{
+			return;
+		}
+
+		_titleHeight = titleHeight;
+		_titleLines = titleLines;
+		foreach (ReorderEntry entry in _entries)
+		{
+			ShelfReorderTiles.ResizeTitle(entry, titleHeight, titleLines);
+		}
+
+		DebugLog($"titles resized lines={titleLines} height={titleHeight:0}");
+		Relayout();
+	}
+
 	// The grid floors its tile to whole dp, so a value that moves by a fraction (the Windows side margin above 1600 dp) is not a new layout: only the decision to lay out again compares
 	// the WHOLE geometry (every value, columns included) in whole dp; the layout itself uses the exact values. Floor, as the shelf's own tile width does.
 	private static WindowShapeSeam.ShelfGeometry WholeDp(WindowShapeSeam.ShelfGeometry g) =>
-		new(Math.Floor(g.Left), Math.Floor(g.Top), Math.Floor(g.Right), g.Columns, Math.Floor(g.GapX), Math.Floor(g.GapY));
+		new(Math.Floor(g.Left), Math.Floor(g.Top), Math.Floor(g.Right), g.Columns, Math.Floor(g.GapX), Math.Floor(g.GapY), Math.Floor(g.FoldGap));
 
 	// The mock's grid starts right under the hint (top 0 on phone and Windows); a tablet's geometry already carries the shelf's old top inset (Slice 321).
 	private ShelfOrderGrid FitGrid(double width, double titleHeight) =>
-		ShelfOrderGrid.Fit(width, _geometry.Columns, _geometry.Left, _geometry.Right, _geometry.Top, _geometry.GapX, _geometry.GapY, titleHeight, TitleSpacing);
+		ShelfOrderGrid.Fit(width, _geometry.Columns, _geometry.Left, _geometry.Right, _geometry.Top, _geometry.GapX, _geometry.GapY, titleHeight, TitleSpacing, _geometry.FoldGap);
 
 	private void ApplyHint(WindowShapeSeam.ReorderHint hint)
 	{
@@ -393,7 +445,7 @@ internal sealed class ShelfReorderView : Grid
 		timer.IsRepeating = false;
 		timer.Tick += (_, _) =>
 		{
-			StopSpaceHold();
+			ClearSpaceHold(); // a completed hold is not "stopped": only a real cancel logs that
 			DebugLog($"keyboard hold {ReorderHold.HoldMs} ms reached: lift");
 			ToggleKeyboardLift();
 		};
@@ -403,12 +455,23 @@ internal sealed class ShelfReorderView : Grid
 
 	private void StopSpaceHold()
 	{
-		if (_spaceHold is not null)
+		if (ClearSpaceHold())
 		{
-			_spaceHold.Stop();
-			_spaceHold = null;
 			DebugLog("keyboard hold stopped");
 		}
+	}
+
+	// True when a hold was pending; ends it without a log line.
+	private bool ClearSpaceHold()
+	{
+		if (_spaceHold is null)
+		{
+			return false;
+		}
+
+		_spaceHold.Stop();
+		_spaceHold = null;
+		return true;
 	}
 
 	private void ToggleKeyboardLift()

@@ -1,6 +1,8 @@
 ### Slice 648 — Dino: store redesign (store home, All books with filters, book page, free preview, Dino Plus page and member badge, wide layouts)
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-25: the three small part A items below stay listed under* From review *in this file (nits, not fixed; the `pt`/`pt-br` one was judged intended by its reviewer), so their* Outstanding work *line in `plan.md` is removed. This replaces the "one Outstanding work line" sentence of the 2026-12-23 note.*
+
 *Plan-cleanup check 2026-12-23 (slice stays closed): the three small part A review items are still in the code on `origin/main`: `StoreValidation.cs` `BlurbProblems` counts raw blurb keys (`++kept`, `en` and `EN` count twice) and trims with .NET `Trim()`, which leaves U+FEFF that the Worker's `trim()` strips; `StoreCatalog.cs` uses `UiLanguage.Resolve` (lines 42, 86, 90, 320), so `pt` and `pt-br` share one key. They are small and listed, not slice work: they live in one Outstanding work line, and no open slice owns them (704 does not name them).*
 
 *Done 2026-12-21: parts A to F are all merged (E: #2274, #2275, fix #2277, 2026-12-20; part F piece 1 (tablets, F2) #2278; piece 2 (Windows, F1) #2280; piece 3 (fold-out phones, F3) #2289, merge 1d73b25dd). Parts are built one at a time, in the order C, D, E, F, each its own PR (owner, 2026-12-19: "do 1 part at a time, not all together").*
@@ -729,7 +731,7 @@ Decisions while building (builder and coordinator):
 
 #### Lifted 2026-12-21 (part F, piece 3: the rule is in `src/Dino/DinoReader.App/CLAUDE.md`, Foldables line; pieces 1 and 2 were already in `src/Dino/DinoReader.App/CLAUDE.md`, `src/Dino/DinoReader.App/Platforms/Windows/CLAUDE.md` and `tools/desktop-vm/CLAUDE.md`)
 
-#### Rules to lift later (part F, piece 3; index pass)
+#### Rules to lift later (part F, piece 3; lifted before 2026-12-26, found already in `src/Dino/DinoReader.App/CLAUDE.md` line 112)
 
 - For `src/Dino/DinoReader.App/CLAUDE.md`: "A Duo or Fold inner screen under 760 wide is Tablet, from 760 two panes; the menu on an unfolded fold-out phone is the bottom bar." (Slice 648: docs/plan/slices/648-dino-store-redesign.md)
 

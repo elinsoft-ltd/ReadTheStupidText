@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       flow:
-        description: 'Maestro flow to run (a .yaml under .maestro/dino/)'
+        description: 'Maestro flow to run: the full path .maestro/dino/<name>.yaml, never a bare name (a bare name fails the check)'
         required: false
         type: string
         default: '.maestro/dino/ios-read-back-reread-background.yaml'
@@ -33,6 +33,7 @@ on:
       # Slice 444: the iPhone Duo App Store set. With duo_store_shots the "Run the flow" step ignores `flow` and runs the six store-shot-ios-duo-<n>-<screen> flows and the footage flow
       # store-shot-ios-duo-video-1-reading in order on the simulator booted from device_patterns (use "iPhone Duo"), then hands the PNGs and the footage to the draft release
       # store-shots-dino-iphone-duo-<display>-<run id>-<run attempt> (no Actions artifacts). One run takes one display; run it again with the other duo_display.
+      # That is the outer display. The inner one runs no flows: ios-sim-duo-inner-shots.sh takes the same six screens in portrait and in landscape (12 PNGs, no footage).
       duo_store_shots:
         description: 'Slice 444: take the iPhone Duo store shots and preview footage (set device_patterns to "iPhone Duo")'
         required: false
@@ -51,16 +52,40 @@ on:
         required: false
         type: boolean
         default: false
+      # Slice 748: delete the simulator once, mid-batch, just before the second flow (the first when there is one flow), to show that the run replaces a lost simulator and the retry passes. Search the log for FORCED SIM LOSS, REPLACEMENT SIM and "retry 1 of".
+      force_sim_loss:
+        description: 'Slice 748: delete the simulator once before the second flow of the list, to prove the replacement of a lost simulator'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
+  # Slice 733 D1: the services the simulator job uses are asked on a Linux runner first; when one is down no Mac is asked for. Its last step marks the outside cause (part E reads it).
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+      - run: node .github/scripts/mac-preflight.mjs sim
+      - name: "Outside cause"
+        if: ${{ failure() && env.OUTSIDE_CAUSE == '1' }}
+        run: echo "::warning::a service the Mac job needs is down (see the preflight lines above)"
+
   simulator:
-    timeout-minutes: ${{ inputs.release_spans && 350 || 300 }}   # Slice 627 item 23: the step caps (build 45 + boot 10 + driver warm-up 20 + flow 200 = 275; Slice 672 release_spans: build 90, so 320) must fit inside the job, so a step cap fires before the job's own limit; GitHub-hosted jobs allow up to 360. Slice 444:a Duo run is flow 1 (2400 s limit) + 6 flows (1200 s limit each) = 9600 s (160 min) at the very worst, plus build, boot, warm-up and the shelf; 90 cut it mid-set
+    needs: preflight
+    # Slice 444 and Slice 733 B3: an inner Duo run's step caps, retries included, are draft release 5 + workload 8 + restore 17 + build 45 + npm 8 + book fetch 41 + mouse program 4 + boot 22 (2 tries) + Maestro 12 + cold start 6 + unfold 60 + driver warm-up 25 + shots 160 + Slice 733 C1 setup tries (checkout 7, .NET 7, Java 7, Node 22) 43 = 456, and the steps without a cap took 5 to 10 min in real runs.
+    # So it gets 360, GitHub's most (release_spans too), and the other runs get 330. A run whose steps fail every try can pass its job limit: it then ends at that limit, which is the intended last stop.
+    timeout-minutes: ${{ (inputs.release_spans || inputs.duo_store_shots) && 360 || 330 }}   # Slice 627 item 23: a step cap should fire before the job's own limit; GitHub-hosted jobs allow up to 360 (Slice 672 release_spans: build 90). Slice 444: an outer Duo run is flow 1 (2400 s limit) + 9 flows (1200 s limit each) = 13200 s (220 min) with one try each (Slice 750 A2: the three record-language flows); Slice 733 F2 gives each flow one more try, 26400 s (440 min) if every flow failed once, which cannot fit, so the flows step has 240 min and a second try starts only when its flow's limit still fits in what is left (ios-sim-duo-retry-fits.sh). Setup before the flows takes about 60 to 90 min in real runs (its step caps add up to about 296), so setup + flows is 300 to 330 of the 360 min; 360 is GitHub's most, and a run that uses every cap ends at the job limit, the intended last stop
     runs-on: xcode-27
     permissions:
-      contents: write   # Slice 444: gh release create --draft, the Duo shots' home. The job has it for every run; the checkout does not keep the token (persist-credentials: false), only the "Run the flow" step gets GH_TOKEN, and only a Duo run uses it
+      contents: write   # Slice 444: gh release create --draft, the Duo shots' home. The job has it for every run; the checkout does not keep the token (persist-credentials: false), only the steps that call gh get GH_TOKEN, and a Duo run uses it in the draft release step and "Run the flow"
     env:
       DUO: ${{ inputs.duo_store_shots && 'yes' || 'no' }}
       DUO_DISPLAY: ${{ inputs.duo_display }}
@@ -72,38 +97,130 @@ jobs:
       SIM_DEVICE_PATTERNS: ${{ inputs.device_patterns }}
     steps:
       - name: Checkout
+        id: co1
+        continue-on-error: true
+        timeout-minutes: 2
         uses: actions/checkout@v7
         with:
-          persist-credentials: false   # Slice 444: the job has contents: write for the Duo draft release; no step needs the token in .git/config (gh gets GH_TOKEN in one step only)
+          persist-credentials: false   # Slice 444: the job has contents: write for the Duo draft release; no step needs the token in .git/config (gh gets GH_TOKEN from its step's env)
+
+      - name: Wait before checkout try 2
+        if: ${{ steps.co1.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: checkout try 1 of 3 failed, trying again in 20 s"
+          echo "- retry: checkout try 1 of 3 failed, trying again in 20 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 20
+
+      - name: Checkout (try 2)
+        if: ${{ steps.co1.outcome == 'failure' }}
+        id: co2
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false   # Slice 444: the job has contents: write for the Duo draft release; no step needs the token in .git/config (gh gets GH_TOKEN from its step's env)
+
+      - name: Wait before checkout try 3
+        if: ${{ steps.co2.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: checkout try 2 of 3 failed, trying again in 40 s"
+          echo "- retry: checkout try 2 of 3 failed, trying again in 40 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 40
+
+      - name: Checkout (try 3)
+        if: ${{ steps.co2.outcome == 'failure' }}
+        id: co3
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false   # Slice 444: the job has contents: write for the Duo draft release; no step needs the token in .git/config (gh gets GH_TOKEN from its step's env)
+
+      - name: checkout fallback or fail
+        if: ${{ steps.co3.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "OUTSIDE_CAUSE=1" >> "$GITHUB_ENV"
+          echo "- retry: checkout failed after 3 tries" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::checkout failed after 3 tries"
+          exit 1
+
+      # Slice 444: the Duo shots' draft release, made before anything is built, so a refusal (HTTP 403, run 51712864799) costs a minute and not the build. A draft needs no --target. It may stay empty when a later step fails.
+      - name: Create the draft release (Duo store shots)
+        if: ${{ env.DUO == 'yes' }}
+        timeout-minutes: 5   # 3 tries x 60 s + waits 60 s = 240 s
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          case "$DUO_DISPLAY" in
+            outer|inner) ;;
+            *) echo "::error::duo_display must be outer or inner, got: $DUO_DISPLAY"; exit 1 ;;
+          esac
+          TAG="store-shots-dino-iphone-duo-$DUO_DISPLAY-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          # Safe to run twice: a first try killed at its limit after the draft was made must not turn the next tries into "already exists".
+          # shellcheck disable=SC2016 # the single quotes are intended: bash -c expands $1..$4 itself
+          node .github/scripts/retry.mjs --label "Duo draft release" --cause none --limit 60 -- bash -c 'gh release view "$1" --repo "$2" >/dev/null 2>&1 || gh release create "$1" --draft --repo "$2" --title "Store screenshots, dino, iPhone Duo $4, run $3" --notes "iPhone Duo $4 display shots (outer: and the preview footage) of Dino from run $3 (dinoreader-ios-sim.yml, Slice 444). Delete this draft once the files are fetched."' _ "$TAG" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$DUO_DISPLAY" || { echo "::error::could not create the draft release $TAG"; exit 1; }
+          echo "DUO_TAG=$TAG" >> "$GITHUB_ENV"
 
       # The input is untrusted text: every entry must be a file directly under .maestro/dino/ before any step uses it. The checked list goes to $RUNNER_TEMP/flows.txt, one path per line (Slice 561).
       - name: Check the flow input
-        run: |
-          set -euo pipefail
-          n=0
-          : > "$RUNNER_TEMP/flows.txt"
-          set -f   # no pathname globbing: a pattern in the untrusted input must not expand to every flow file
-          for f in $(printf '%s' "$FLOW" | tr ',' ' '); do
-            case "$f" in
-              .maestro/dino/*.yaml) ;;
-              *) echo "::error::flow must be a .yaml directly under .maestro/dino/, got: $f"; exit 1 ;;
-            esac
-            case "${f#.maestro/dino/}" in
-              */*|*..*) echo "::error::flow must not contain a further path or '..': $f"; exit 1 ;;
-            esac
-            test -f "$f" || { echo "::error::no such flow file: $f"; exit 1; }
-            echo "$f" >> "$RUNNER_TEMP/flows.txt"
-            n=$((n + 1))
-          done
-          test "$n" -gt 0 || { echo "::error::no flow given"; exit 1; }
-          # Slice 627 item 23: 12 flows x 900 s = 180 min must fit the "Run the flow" step's 200-minute cap.
-          test "$n" -le 12 || { echo "::error::at most 12 flows per run, got $n"; exit 1; }
-          echo "flows ($n):"; cat "$RUNNER_TEMP/flows.txt"
+        # Slice 633 item 8: the decision is .github/scripts/ios-sim-flows.mjs. It reads FLOW from the environment (never inline in the shell), keeps the path checks and the 12-flow cap
+        # (Slice 627 item 23: 12 flows x 900 s = 180 min must fit the "Run the flow" step's 200-minute cap), writes flows.txt, and refuses a flow marked `# run-alone: <reason>` in a list of more than one.
+        run: node .github/scripts/ios-sim-flows.mjs
 
       - name: Set up .NET 11
+        id: dn1
+        continue-on-error: true
+        timeout-minutes: 2
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '11.0.100'
+
+      - name: Wait before setup-dotnet try 2
+        if: ${{ steps.dn1.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: setup-dotnet try 1 of 3 failed, trying again in 20 s"
+          echo "- retry: setup-dotnet try 1 of 3 failed, trying again in 20 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 20
+
+      - name: Set up .NET 11 (try 2)
+        if: ${{ steps.dn1.outcome == 'failure' }}
+        id: dn2
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.100'
+
+      - name: Wait before setup-dotnet try 3
+        if: ${{ steps.dn2.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: setup-dotnet try 2 of 3 failed, trying again in 40 s"
+          echo "- retry: setup-dotnet try 2 of 3 failed, trying again in 40 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 40
+
+      - name: Set up .NET 11 (try 3)
+        if: ${{ steps.dn2.outcome == 'failure' }}
+        id: dn3
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.100'
+
+      - name: setup-dotnet fallback or fail
+        if: ${{ steps.dn3.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "OUTSIDE_CAUSE=1" >> "$GITHUB_ENV"
+          echo "- retry: setup-dotnet failed after 3 tries" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::setup-dotnet failed after 3 tries"
+          exit 1
 
       # Same toolchain pin as dinoreader-ios.yml (workload set 11.0.100 needs Xcode 27.2).
       - name: Select Xcode 27.2
@@ -113,30 +230,99 @@ jobs:
           xcodebuild -version
 
       - name: Install the .NET MAUI iOS workload (pinned)
+        timeout-minutes: 8
         run: |
           set -euo pipefail
           dotnet --version
-          dotnet workload install maui-ios --version 11.0.100
+          # Slice 733 B3: 3 tries of at most 120 s (slowest seen 44 s) plus waits 20+40 s = 7 min worst case; the step limit is 8.
+          node .github/scripts/retry.mjs --label "workload install" --limit 120 --cause download -- dotnet workload install maui-ios --version 11.0.100
           dotnet workload --version
 
       # Slice 390: Dino's StoreKit 2 wrapper (Swift) as an XCFramework; same step as dinoreader-ios.yml.
       - name: Build the StoreKit 2 XCFramework
         run: bash src/Dino/DinoReader.App/Platforms/iOS/StoreKit2/build-xcframework.sh src/Dino/DinoReader.App/obj/DinoStoreKit
 
-      # Maestro needs Java 17 or newer.
-      - name: Set up Java 17
+      # Maestro needs Java 17 or newer. Microsoft's build, not temurin: temurin needs the Adoptium API, which answered 403 (offline) in run 51641338718.
+      - name: Set up Java 21
+        id: jv1
+        continue-on-error: true
+        timeout-minutes: 2
         uses: actions/setup-java@v6
         with:
-          distribution: temurin
+          distribution: microsoft
           java-version: '21'
+
+      - name: Wait before setup-java try 2
+        if: ${{ steps.jv1.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: setup-java try 1 of 3 failed, trying again in 20 s"
+          echo "- retry: setup-java try 1 of 3 failed, trying again in 20 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 20
+
+      - name: Set up Java 21 (try 2)
+        if: ${{ steps.jv1.outcome == 'failure' }}
+        id: jv2
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/setup-java@v6
+        with:
+          distribution: microsoft
+          java-version: '21'
+
+      - name: Wait before setup-java try 3
+        if: ${{ steps.jv2.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: setup-java try 2 of 3 failed, trying again in 40 s"
+          echo "- retry: setup-java try 2 of 3 failed, trying again in 40 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 40
+
+      - name: Set up Java 21 (try 3)
+        if: ${{ steps.jv2.outcome == 'failure' }}
+        id: jv3
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/setup-java@v6
+        with:
+          distribution: microsoft
+          java-version: '21'
+
+      - name: setup-java fallback or fail
+        if: ${{ steps.jv3.outcome == 'failure' }}
+        shell: bash
+        run: |
+          j="${JAVA_HOME_21_arm64:-}"
+          if [ -n "$j" ] && [ -x "$j/bin/java" ]; then
+            echo "JAVA_HOME=$j" >> "$GITHUB_ENV"
+            echo "$j/bin" >> "$GITHUB_PATH"
+            echo "- retry: setup-java failed after 3 tries, using the image's own Java 21" >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::retry: setup-java failed after 3 tries, using the image's own Java 21"
+            exit 0
+          fi
+          echo "OUTSIDE_CAUSE=1" >> "$GITHUB_ENV"
+          echo "- retry: setup-java failed after 3 tries" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::setup-java failed after 3 tries"
+          exit 1
+
+      # Slice 728 B2: Maestro needs only Java, so it installs here while the Mac is quiet, before the restore, the build and the boot.
+      - name: Install Maestro
+        timeout-minutes: 12   # Slice 733 B3: 3 tries x 150 s (slowest seen 74 s) + waits 60 s + the release zip 150 s = 11 min
+        run: bash .github/scripts/ios-sim-install-maestro.sh
 
       # A test-only Debug build must clear the live remote config minVersion gate: the csproj default 1.0 is below it,
       # so the app opened the "Dino needs an update" page (run 43639865693). Same property form as dinoreader-ios.yml.
       # Slice 672: release_spans builds Release with the main-thread spans (DinoStallSpans); a Release build has no test hooks, so it goes with ios-release-stall-spans.yaml only.
+      # Slice 733 B1/B3: the restore is its own step through the retry helper (3 x 300 s + 60 s = 16 min, limit 17). Only a Debug build gets --no-restore (shown on xcode-27, run 51671453624); a Release one restores again by itself.
+      - name: Restore NuGet packages
+        timeout-minutes: 17
+        run: node .github/scripts/retry.mjs --label "NuGet restore" --limit 300 --cause service:https://api.nuget.org/v3/index.json -- dotnet restore "$PROJECT" -p:IncludeAndroid=false -p:Configuration="$CONFIG" -p:RuntimeIdentifier=iossimulator-arm64
+
       - name: Build the simulator app
         timeout-minutes: ${{ inputs.release_spans && 90 || 45 }}   # Slice 627 item 23; Slice 672: a Release simulator build (full trim/AOT) takes about 59 minutes
         run: >
           dotnet build "$PROJECT"
+          ${{ inputs.release_spans && ' ' || '--no-restore' }}
           -f net11.0-ios
           -p:IncludeAndroid=false
           -c "$CONFIG"
@@ -145,8 +331,88 @@ jobs:
           -p:ApplicationDisplayVersion=99.0.0
           -p:ApplicationVersion=99
 
+      # Slice 444 (Duo store shots only), the same as store-screenshots.yml (Slice 404 Decision 5): the paid books of the full-shelf hook come from the packages the store upload
+      # already stored, read with wrangler; a package is never built here. Node 26 and the lockfile's wrangler, as there. These three steps come before the simulator boots, while the
+      # machine is quiet: right after the boot (load average 483) wrangler hit its 4 min limit on the first book (run 51631314338).
+      - name: Set up Node (Duo store shots)
+        if: ${{ env.DUO == 'yes' }}
+        id: nd1
+        continue-on-error: true
+        timeout-minutes: 7
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Wait before setup-node try 2
+        if: ${{ env.DUO == 'yes' && steps.nd1.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: setup-node try 1 of 3 failed, trying again in 20 s"
+          echo "- retry: setup-node try 1 of 3 failed, trying again in 20 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 20
+
+      - name: Set up Node (Duo store shots) (try 2)
+        if: ${{ env.DUO == 'yes' && steps.nd1.outcome == 'failure' }}
+        id: nd2
+        continue-on-error: true
+        timeout-minutes: 7
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Wait before setup-node try 3
+        if: ${{ env.DUO == 'yes' && steps.nd2.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: setup-node try 2 of 3 failed, trying again in 40 s"
+          echo "- retry: setup-node try 2 of 3 failed, trying again in 40 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 40
+
+      - name: Set up Node (Duo store shots) (try 3)
+        if: ${{ env.DUO == 'yes' && steps.nd2.outcome == 'failure' }}
+        id: nd3
+        continue-on-error: true
+        timeout-minutes: 7
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: setup-node fallback or fail
+        if: ${{ env.DUO == 'yes' && steps.nd3.outcome == 'failure' }}
+        shell: bash
+        run: |
+          if command -v node >/dev/null && [ "$(node -p 'process.versions.node.split(".")[0]')" = "26" ]; then
+            echo "- retry: setup-node failed after 3 tries, using the image's own Node 26" >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::retry: setup-node failed after 3 tries, using the image's own Node 26"
+            exit 0
+          fi
+          echo "OUTSIDE_CAUSE=1" >> "$GITHUB_ENV"
+          echo "- retry: setup-node failed after 3 tries" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::setup-node failed after 3 tries"
+          exit 1
+
+      - name: Install wrangler (Duo store shots)
+        if: ${{ env.DUO == 'yes' }}
+        timeout-minutes: 8   # Slice 733 B3: 3 tries x 120 s (slowest seen 37 s) + waits 60 s = 7 min
+        run: node .github/scripts/retry.mjs --label "npm ci" --limit 120 --cause service:https://registry.npmjs.org/ -- npm ci --ignore-scripts --no-audit --no-fund
+
+      # The only step with the Cloudflare secrets. Slice 733 B3: the script keeps its own 3 tries per book (each wrangler call 4 min) and the helper runs the whole script up to 3 times (780 s a try, so one book that hangs through its 3 tries of 4 min fits one try; a kept package is not fetched again): 3 x 780 + 60 s = 40 min, limit 41.
+      - name: Fetch the stored book packages (Duo store shots)
+        if: ${{ env.DUO == 'yes' }}
+        timeout-minutes: 41   # 3 tries x 780 s + waits 60 s = 40 min
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node .github/scripts/retry.mjs --label "book fetch" --limit 780 --cause service:https://dinoreader.sirous.uk/api/stories -- node .github/scripts/fetch-shelf-packages.mjs "$RUNNER_TEMP/full-shelf"
+
+      # Slice 444 (B2): compiled before the boot, while the Mac is quiet: after it (load average 492) this took over a minute of the unfold step (run 51652600806). A failure is only a warning; the unfold step compiles it then.
+      - name: Compile the unfold mouse program (inner display only)
+        if: ${{ env.DUO == 'yes' && env.DUO_DISPLAY == 'inner' }}
+        timeout-minutes: 4
+        run: bash .github/scripts/ios-sim-duo-unfold.sh --build-mouse "$RUNNER_TEMP/duo-mouse"
+
       - name: Boot an iPhone simulator
-        timeout-minutes: 10
+        timeout-minutes: 22   # Slice 733 B3: 2 tries x 600 s (slowest seen 308 s) + 20 s wait
         # Slice 442: the 20 s settle is for the Maestro driver start that follows (the script default is 0).
         # Slice 444 (Duo store shots only): the URL-scheme approval and Reduce Motion are written before the first boot, as the store path does (ios-sim-store-prefs.sh through SIM_BEFORE_BOOT_SCRIPT),
         # so no "Open in Dino?" alert shows up in the footage and the wait overlay does not keep XCTest from going idle. The bundle id is the project's <ApplicationId>, as in ios-sim-store-preboot.sh.
@@ -154,16 +420,12 @@ jobs:
           if [ "$DUO" = "yes" ]; then
             bundle="$(sed -n 's:.*<ApplicationId>\(.*\)</ApplicationId>.*:\1:p' "$PROJECT" | head -n 1)"
             [ -n "$bundle" ] || { echo "::error::no ApplicationId in $PROJECT"; exit 1; }
-            SIM_SETTLE_SECONDS=20 STORE_BUNDLE_ID="$bundle" SIM_BEFORE_BOOT_SCRIPT="$PWD/.github/scripts/ios-sim-store-prefs.sh" bash .github/scripts/ios-sim-boot.sh
+            SIM_SETTLE_SECONDS=20 STORE_BUNDLE_ID="$bundle" SIM_BEFORE_BOOT_SCRIPT="$PWD/.github/scripts/ios-sim-store-prefs.sh" node .github/scripts/retry.mjs --label "simulator boot" --tries 2 --limit 600 -- bash .github/scripts/ios-sim-boot.sh
           else
-            SIM_SETTLE_SECONDS=20 bash .github/scripts/ios-sim-boot.sh
+            SIM_SETTLE_SECONDS=20 node .github/scripts/retry.mjs --label "simulator boot" --tries 2 --limit 600 -- bash .github/scripts/ios-sim-boot.sh
           fi
-
-      - name: Show the booted device type and runtime
-        run: xcrun simctl list devices booted
-
-      - name: Install Maestro
-        run: bash .github/scripts/ios-sim-install-maestro.sh
+          # Only a log line (also before each Duo flow): this image has shown loads over 400 (actions/runner-images issue 15553), which would explain slow flows.
+          echo "load average after boot: $(sysctl -n vm.loadavg 2>&1 || true)"
 
       - name: Install the app
         run: |
@@ -174,53 +436,22 @@ jobs:
           PLIST="$APP/Info.plist"
           BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PLIST")"
           PROCESS_NAME="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$PLIST")"
-          echo "BUNDLE_ID=$BUNDLE_ID" >> "$GITHUB_ENV"
-          echo "PROCESS_NAME=$PROCESS_NAME" >> "$GITHUB_ENV"
+          {
+            echo "BUNDLE_ID=$BUNDLE_ID"
+            echo "PROCESS_NAME=$PROCESS_NAME"
+            echo "APP_PATH=$PWD/$APP"   # Slice 748: the flow step installs the app again on a replacement simulator
+          } >> "$GITHUB_ENV"
           echo "bundle id $BUNDLE_ID, process $PROCESS_NAME"
           xcrun simctl install "$SIM_UDID" "$APP"
 
-      # Slice 444 (Duo store shots only), the same as store-screenshots.yml (Slice 404 Decision 5): the paid books of the full-shelf hook come from the packages the store upload
-      # already stored, read with wrangler; a package is never built here. Node 26 and the lockfile's wrangler, as there.
-      - name: Set up Node (Duo store shots)
-        if: ${{ env.DUO == 'yes' }}
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26
-
-      - name: Install wrangler (Duo store shots)
-        if: ${{ env.DUO == 'yes' }}
-        run: npm ci --ignore-scripts --no-audit --no-fund
-
-      # The only step with the Cloudflare secrets. It copies the newest package of every book into <app data container>/Library/full-shelf/<id>.dino (FullShelfPlan.PackageFolder;
+      # Copies the newest package of every book (downloaded before the boot) into <app data container>/Library/full-shelf/<id>.dino (FullShelfPlan.PackageFolder;
       # the container exists after the app's first start, so a launch and a terminate come first when it does not yet), the same as copy_full_shelf_packages in ios-sim-store-shots.sh.
-      - name: Fetch the stored book packages and put them on the simulator (Duo store shots)
+      - name: Put the book packages on the simulator (Duo store shots)
         if: ${{ env.DUO == 'yes' }}
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
-          SHELF_ROOT="$RUNNER_TEMP/full-shelf"
-          node .github/scripts/fetch-shelf-packages.mjs "$SHELF_ROOT"
-          container="$(xcrun simctl get_app_container "$SIM_UDID" "$BUNDLE_ID" data 2>/dev/null || true)"
-          if [ -z "$container" ]; then
-            xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
-            sleep 3
-            xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
-            container="$(xcrun simctl get_app_container "$SIM_UDID" "$BUNDLE_ID" data)"
-          fi
-          folder="$container/Library/full-shelf"
-          mkdir -p "$folder"
-          count=0
-          for dir in "$SHELF_ROOT"/*/; do
-            id="$(basename "$dir")"
-            newest="$(find "$dir" -maxdepth 1 -name 'story-v*.dino' 2>/dev/null | sed -n 's/.*story-v\([0-9][0-9]*\)\.dino$/\1 &/p' | sort -n | tail -n 1 | cut -d' ' -f2- || true)"
-            [ -n "$newest" ] || continue
-            cp "$newest" "$folder/$id.dino"
-            count=$((count + 1))
-          done
-          echo "copied $count book package(s) to $folder"
-          [ "$count" -gt 0 ]
+          # Slice 750 A7: one script for this step and for a replacement simulator of the Duo flow loop (ios-sim-duo-replace.sh).
+          bash .github/scripts/ios-sim-shelf-packages.sh "$SIM_UDID" "$BUNDLE_ID" "$RUNNER_TEMP/full-shelf"
 
       # Slice 379 part B: prove a cold start without Maestro (the iOS 27.2 run 43935624690 never got a driver, so it said nothing
       # about the UIKit scene lifecycle). Launch, wait, then fail when the app's launchd job is gone or a crash report exists.
@@ -267,12 +498,25 @@ jobs:
           fi
           echo "cold start ok: $BUNDLE_ID alive after 20 s, no crash report"
 
+      # Slice 444 (B2): the Duo boots folded and its inner display is black then, so an inner run opens it here and stops when that fails. The app install, the book copy and the cold start come before it:
+      # they work on the folded phone (every outer run does them so) and are on disk, and both attempts of run 51661529978 lost the simulator service one to two minutes after the unfold.
+      # Device Hub stays open afterwards: closing it shut the simulator down (run 51678396453). The step logs simctl's screenshot sizes of both displays.
+      - name: Unfold the iPhone Duo simulator (inner display only)
+        if: ${{ env.DUO == 'yes' && env.DUO_DISPLAY == 'inner' }}
+        timeout-minutes: 60   # a hung screen service restarts the phone, 2 times at most: 863 s to the end of the 600 s budget's last try + 2 x (841 s restart + 413 s clicks) + 165 s evidence = 3536 s
+        run: UNFOLD_MOUSE="$RUNNER_TEMP/duo-mouse" bash .github/scripts/ios-sim-duo-unfold.sh "$SIM_UDID"
+
       # Slice 393 item 23: start Maestro's iOS driver (retried) before the flow, so the flow does not pay for the cold driver start.
       # A driver that never answers is a warning here; the flow's own driver start follows.
       # Slice 442: worst case 3 attempts x 360 s + 2 x 10 s pause = 1100 s, and the step allows 20 min = 1200 s; the script's own 1080 s budget (18 min) stops it first, so the step timeout never kills an attempt half-way.
+      # Slice 444 (B2): on the unfolded Duo it goes through ios-sim-steady.sh, which brings the phone back after a dropped simulator service and tries again, 1380 s in all.
       - name: Warm the Maestro driver
-        timeout-minutes: 20
+        timeout-minutes: ${{ inputs.duo_store_shots && inputs.duo_display == 'inner' && 25 || 20 }}
         run: |
+          if [ "$DUO" = "yes" ] && [ "$DUO_DISPLAY" = "inner" ]; then
+            DRIVER_READY_BUDGET_SECONDS=1080 STEADY_BUDGET_SECONDS=1380 bash .github/scripts/ios-sim-steady.sh run "$SIM_UDID" -- bash .github/scripts/ios-sim-driver-ready.sh "$SIM_UDID" || echo "::warning::the Maestro driver did not answer the warm-up; the flow starts it itself"
+            exit 0
+          fi
           DRIVER_READY_BUDGET_SECONDS=1080 bash .github/scripts/ios-sim-driver-ready.sh "$SIM_UDID" || echo "::warning::the Maestro driver did not answer the warm-up; the flow starts it itself"
 
       # The flow's appId is the Android dev package; the iOS app's bundle id has no .dbg suffix.
@@ -281,26 +525,31 @@ jobs:
       - name: Run the flow
         id: flow
         # Slice 627 item 23: a hung step must fail at its own cap, not at the job's 240 minutes (run 48916517680 sat here ~2 hours although each flow has a 900 s limit).
-        # A normal run is at most 12 flows (the "Check the flow input" step refuses more) at 900 s each = 180 min, so the cap is 200 and a long batch is never cut before its PASS/FAIL summary; a Duo run is 160 min at the very worst (see the job's timeout note).
-        timeout-minutes: ${{ inputs.duo_store_shots && 170 || 200 }}
+        # A normal run is at most 12 flows (the "Check the flow input" step refuses more) at 900 s each = 180 min, so the cap is 200 and a long batch is never cut before its PASS/FAIL summary; an outer Duo run is 240 min (Slice 733 F2, Slice 750 A2: each flow may be tried twice when the second try fits, see the job's timeout note). The inner display: 15 min at most to make sure the phone is up and unfolded, 120 for the shots (INNER_BUDGET_SECONDS; no screen starts with under 5 min left), about 8 for the last screen, and the uploads, so 160.
+        timeout-minutes: ${{ inputs.duo_store_shots && (inputs.duo_display == 'inner' && 160 || 240) || 200 }}   # Slice 733 F2: an outer Duo run was 170 (160 for one try of each flow + diagnostics); 210 for retries; now 240 (Slice 750 A2: ten flows; Slice 750 A8: 14100 s for one try of each, 2400 + 6 x 1200 + 1440 + 1620 + 1440), 14400 s, with 300 s kept for the summary and uploads. Flow 1 killed at its limit (about 2470 s used) still gets its second try with 7200 s kept for the 6 flows after it (DUO_RETRY_KEEP); the three record-language flows run last on what is left
         env:
+          DUO_STEP_LIMIT_SECONDS: ${{ inputs.duo_store_shots && '14400' || '0' }}   # = the outer Duo step's 240 min above (60 x timeout-minutes; change both together); read by the retry decision (the inner display never reaches it). Reserve 300 s + 1200 s per flow still to come
           MAESTRO_DRIVER_STARTUP_TIMEOUT: '600000'
+          FORCE_SIM_LOSS: ${{ inputs.force_sim_loss && 'yes' || 'no' }}   # Slice 748
           GH_TOKEN: ${{ github.token }}   # Slice 444: only this step (the Duo branch's gh release calls)
         run: |
           set -uo pipefail
-          # Slice 444: the iPhone Duo store set. One Maestro run per flow (the first failed flow stops the set; 40 minutes at most for flow 1, 20 for each other flow; the step fails at the end), the shot files named
+          # Slice 444: the iPhone Duo store set. One Maestro run per flow (only a flow 1 that failed both tries stops the set, the others need just its shelf; 40 minutes at most per try for flow 1, 20 for each other flow; every flow gets a second try when it fits the step's limit; the step fails at the end), the shot files named
           # store-dino-iphone-duo-<display>-<n>-<screen>.png and checked for the Duo display's exact portrait size (a wrong size is a failure: never cropped, stretched or rotated),
-          # the footage flow's recording (+ its commands.json, the cut marks) named store-dino-iphone-duo-<display>-video-1-reading.mp4. Everything goes to the draft release as it is taken.
+          # the footage flow's recording (+ its commands.json, the cut marks) named store-dino-iphone-duo-<display>-video-1-reading.mp4. Everything goes to the draft release as it is taken. The inner display is taken another way, by ios-sim-duo-inner-shots.sh: 12 shots (six screens, two orientations) and no footage.
           if [ "$DUO" = "yes" ]; then
             case "$DUO_DISPLAY" in
               outer) WANT_W=1398; WANT_H=2034 ;;
               inner) WANT_W=2007; WANT_H=2853 ;;
               *) echo "::error::duo_display must be outer or inner, got: $DUO_DISPLAY"; exit 1 ;;
             esac
-            TAG="store-shots-dino-iphone-duo-$DUO_DISPLAY-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
-              --title "Store screenshots, dino, iPhone Duo $DUO_DISPLAY, run $GITHUB_RUN_ID" \
-              --notes "iPhone Duo $DUO_DISPLAY display shots and preview footage of Dino from run $GITHUB_RUN_ID (dinoreader-ios-sim.yml, Slice 444). Delete this draft once the files are fetched." || { echo "::error::could not create the draft release $TAG"; exit 1; }
+            # The Duo has two displays, and simctl's recordVideo and screenshot need --display then (exit code 22, run 51589848748), which Maestro cannot pass: its calls below find this `xcrun` first on PATH.
+            # It adds the display DUO_DISPLAY names and hands every other call to the real xcrun. Only the Duo's Maestro calls get this PATH.
+            bash .github/scripts/ios-sim-duo-xcrun.sh --self-check || { echo "::error::the self-check of ios-sim-duo-xcrun.sh failed"; exit 1; }
+            DUO_BIN="$RUNNER_TEMP/duo-bin"
+            if ! { mkdir -p "$DUO_BIN" && cp .github/scripts/ios-sim-duo-xcrun.sh "$DUO_BIN/xcrun" && chmod +x "$DUO_BIN/xcrun"; }; then echo "::error::could not install the Duo xcrun in $DUO_BIN"; exit 1; fi
+            TAG="$DUO_TAG"   # the draft release of the "Create the draft release" step
+            TRY_RC=0
             xcrun simctl list devices booted
             touch "$RUNNER_TEMP/flow-start"
             rc=0
@@ -313,12 +562,13 @@ jobs:
                 echo "::warning::The app is not running: it crashed or was killed; see the crash reports and log below."
               fi
               echo "::group::maestro hierarchy"
-              duo_limited 60 maestro --device "$SIM_UDID" hierarchy || true
+              PATH="$DUO_BIN:$PATH" duo_limited 60 maestro --device "$SIM_UDID" hierarchy || true
               echo "::endgroup::"
             }
-            # Uploads one file; a failed upload fails the run.
+            # Uploads one file; a failed upload fails the run, but not the try: the flow itself passed, so it is not run again (Slice 750 part O, 733f #2). UPLOAD_FAILED is read after the flows.
+            UPLOAD_FAILED=0
             duo_upload() {
-              gh release upload "$TAG" "$1" --clobber --repo "$GITHUB_REPOSITORY" || { echo "::error::could not upload $(basename "$1")"; rc=1; }
+              node .github/scripts/retry.mjs --label "shot upload" --cause service:https://api.github.com/ --limit 120 -- gh release upload "$TAG" "$1" --clobber --repo "$GITHUB_REPOSITORY" || { echo "::error::could not upload $(basename "$1")"; UPLOAD_FAILED=1; }
             }
             # Runs a command in its own process group with a time limit (perl: macOS has no timeout command). On the limit the whole group gets TERM, then KILL, so the Maestro JVM and
             # its children die with the launcher; the simulator's recorder and the XCTest driver are stopped by name too. Exit code 124 on the limit.
@@ -331,27 +581,67 @@ jobs:
               fi
               return $lrc
             }
-            for f in .maestro/dino/store-shot-ios-duo-[1-6]-*.yaml .maestro/dino/store-shot-ios-duo-video-1-reading.yaml; do
+            # The inner display has no Maestro flows: on the unfolded phone Maestro does not see the app where it is (run 51689865535). The script takes the same six screens with test hooks and simctl, in two orientations.
+            if [ "$DUO_DISPLAY" = "inner" ]; then
+              if ! STEADY_BUDGET_SECONDS=900 bash .github/scripts/ios-sim-steady.sh ready "$SIM_UDID"; then
+                echo "::error::the iPhone Duo simulator is not booted and unfolded: no shots are taken"
+                echo "rc=1" >> "$GITHUB_OUTPUT"
+                exit 1
+              fi
+              shots="$RUNNER_TEMP/duo-inner-shots"
+              mkdir -p "$shots"
+              # The script uploads each picture as soon as it is taken, tries a failed one again at the end and fails for a shot that is still missing.
+              INNER_RELEASE_TAG="$TAG" bash .github/scripts/ios-sim-duo-inner-shots.sh "$SIM_UDID" "$BUNDLE_ID" "$WANT_W" "$WANT_H" "$shots" || rc=1
+              echo "inner shots: exit code $rc (draft release $TAG)"
+              echo "rc=$rc" >> "$GITHUB_OUTPUT"
+              echo "### iPhone Duo $DUO_DISPLAY" >> "$GITHUB_STEP_SUMMARY"
+              echo "Draft release \`$TAG\`: $(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name] | join(", ")')" >> "$GITHUB_STEP_SUMMARY"
+              exit "$rc"
+            fi
+            # Slice 733 F2: each flow gets one more try. Try 2 starts only when the flow's own limit still fits in what is left of this step's limit (ios-sim-duo-retry-fits.sh); else the flow
+            # is reported as failed with the reason. A try's folder (out-<flow>-try<n>) and failure picture (failed-<flow>-try<n>.png) are its own, so try 1's diagnosis is never taken for try 2's.
+            # A missing shot, a missing footage file or a wrong picture size fails that try. Uploads use --clobber, so a good try 2 replaces anything try 1 uploaded under the same name.
+            # A retry also leaves the flows after it room for their first try (1200 s each): flow_index counts the flows started, the outer set has 10 (six shots, the footage and the three record-language flows of Slice 750 A2, 7, 8 and 7 languages, 22 pictures).
+            DUO_STEP_START=0   # Slice 750 part O (733f #3): bash counts SECONDS from the start of this step's shell, so the step's own setup before this line is already counted against DUO_STEP_LIMIT_SECONDS
+            # Slice 750 A7: the most a replacement simulator takes, counted in the fit check: is-booted 20 + the old app log 60 + 20 + the boot (settle included) 600 + the install 300 + the book packages and the rest of the call 120 = 1120 s (the caps of ios-sim-replace.sh and a 1120 s limit on the whole call).
+            DUO_REPLACE_SECONDS=1120
+            : > "$RUNNER_TEMP/sim-replaced.txt"
+            : > "$RUNNER_TEMP/sim-lost-log.txt"
+            DUO_RETRY_KEEP=7   # the first seven flows keep room for their first tries against a retry (as before Slice 750 A2); the three record-language flows come last and use what is left
+            # The copies run from $RUNNER_TEMP, so the record-language flows' helper is copied beside them with the same appId swap (a relative runFlow file is looked up there).
+            mkdir -p "$RUNNER_TEMP/helpers"
+            sed -e "s/^appId: .*/appId: $BUNDLE_ID/" .maestro/dino/helpers/duo-record-shot.yaml > "$RUNNER_TEMP/helpers/duo-record-shot.yaml"
+            flow_index=0
+            for f in .maestro/dino/store-shot-ios-duo-[1-6]-*.yaml .maestro/dino/store-shot-ios-duo-video-1-reading.yaml .maestro/dino/store-shot-ios-duo-record-langs-{a,b,c}.yaml; do
+              flow_index=$((flow_index + 1))
               name="$(basename "$f" .yaml)"
               run="$RUNNER_TEMP/$name.yaml"
-              out="$RUNNER_TEMP/out-$name"
-              mkdir -p "$out"
               sed -e "s/^appId: .*/appId: $BUNDLE_ID/" "$f" > "$run"
               grep -q "^appId: $BUNDLE_ID\$" "$run" || { echo "::error::the appId line of $f was not swapped for $BUNDLE_ID"; exit 1; }
-              echo "::group::$name"
-              step_rc=0
               # Flow 1 waits up to 600 s for the full shelf and the driver start may take 600 s, so it gets 2400 s; the others 1200 s: one hung flow cannot use the whole job.
               limit=1200
-              case "$name" in store-shot-ios-duo-1-*) limit=2400 ;; esac
-              (cd "$out" && duo_limited "$limit" maestro --device "$SIM_UDID" test --test-output-dir "$out/maestro" "$run") || step_rc=$?
+              # Slice 750 A8: a record-language flow gets room for its slow case. One language, slow: switch and shelf 40 s + open-record 20 s + the line counts cut in the background 110 s (the wait allows 120 s) + animation and picture 10 s = 180 s.
+              # Set a and set c (7 languages): 7 x 180 + 180 s for the launch and the English shelf wait = 1440 s. Set b (8 languages): 8 x 180 + 180 = 1620 s.
+              # The step (14400 s): flow 1 2400 + flows 2 to 6 5 x 1200 + footage 1200 = 9600; the three record-language flows 1440 + 1620 + 1440 = 4500; 300 kept for the summary and uploads: 9600 + 4500 + 300 = 14400 = DUO_STEP_LIMIT_SECONDS. A flow that ends sooner leaves its time to the retries.
+              case "$name" in store-shot-ios-duo-1-*) limit=2400 ;; store-shot-ios-duo-record-langs-b) limit=1620 ;; store-shot-ios-duo-record-langs-*) limit=1440 ;; esac
+              try=1
+              while :; do
+              out="$RUNNER_TEMP/out-$name-try$try"
+              mkdir -p "$out"
+              TRY_RC=0
+              echo "load average before $name (try $try): $(sysctl -n vm.loadavg 2>&1 || true)"
+              echo "::group::$name (try $try)"
+              step_rc=0
+              (cd "$out" && PATH="$DUO_BIN:$PATH" duo_limited "$limit" maestro --device "$SIM_UDID" test --test-output-dir "$out/maestro" "$run") || step_rc=$?
               echo "::endgroup::"
-              echo "$name: exit code $step_rc"
+              echo "$name (try $try): exit code $step_rc"
               if [ "$step_rc" != "0" ]; then
-                rc=1
+                TRY_RC=1
+                # Maestro's own picture of the moment it failed: screenshots/step-<NNN>-<type>-<detail>.png (Maestro 2.12). A step that only warned (optional) leaves one too, so the highest step number is the failure.
+                failpng="$(find "$out/maestro" -path '*/screenshots/step-*.png' | sort | tail -n 1 || true)"   # || true: with no $out/maestro folder, find fails and bash -e would end the step before the retry
+                if [ -n "$failpng" ]; then cp "$failpng" "$RUNNER_TEMP/failed-$name-try$try.png"; duo_upload "$RUNNER_TEMP/failed-$name-try$try.png"; fi
                 duo_diagnose
-                echo "::error::$name failed; the flows after it need its shelf and are not run"
-                break
-              fi
+              else
               found=0
               while IFS= read -r png; do
                 [ -n "$png" ] || continue
@@ -363,11 +653,13 @@ jobs:
                 found=1
                 if [ "$w" != "$WANT_W" ] || [ "$h" != "$WANT_H" ]; then
                   echo "::error::$(basename "$target") is ${w} x ${h}, not the Duo $DUO_DISPLAY size $WANT_W x $WANT_H: not uploaded (the simulator shows another display, or the shot came out rotated)"
-                  rc=1
+                  TRY_RC=1
                   continue
                 fi
                 duo_upload "$target"
               done < <(find "$out" -name 'store-dino-ios-duo-*.png')
+              # Slice 750 A8: by name, not by count: the names the flow's takeScreenshot lines make against the files found, the missing ones named in the message.
+              case "$name" in store-shot-ios-duo-record-langs-*) if ! missing="$(bash .github/scripts/ios-sim-duo-record-names.sh "$f" "$out" < /dev/null)"; then echo "::error::$name: ${missing:-the picture-name check could not run}"; TRY_RC=1; fi ;; esac
               video=""
               if [ "$name" = "store-shot-ios-duo-video-1-reading" ]; then
                 video="$(find "$out" -name "$name.mp4" -o -name 'store-dino-ios-duo-video-*.mp4' | head -n 1)"
@@ -377,23 +669,63 @@ jobs:
                 vtarget="$RUNNER_TEMP/store-dino-iphone-duo-$DUO_DISPLAY-video-1-reading.mp4"
                 cp "$video" "$vtarget"
                 echo "DUO footage $(basename "$vtarget"): $(wc -c < "$vtarget") bytes"
-                duo_upload "$vtarget"
                 # Maestro writes commands-<flow>.json under the test output dir; the cut marks are required for the footage.
+                # Slice 750 part O (733f #6): the video is uploaded only with its own cut marks, so the draft never holds one try's video beside the other try's commands.json.
                 cmds="$(find "$out" -name 'commands*.json' | head -n 1)"
                 if [ -n "$cmds" ]; then
+                  duo_upload "$vtarget"
                   cp "$cmds" "$RUNNER_TEMP/store-dino-iphone-duo-$DUO_DISPLAY-video-1-reading.commands.json"
                   duo_upload "$RUNNER_TEMP/store-dino-iphone-duo-$DUO_DISPLAY-video-1-reading.commands.json"
                 else
-                  echo "::error::no commands*.json (the cut marks) under $out for $name: the footage cannot be cut"
-                  rc=1
+                  echo "::error::no commands*.json (the cut marks) under $out for $name: the footage cannot be cut, so its video is not uploaded"
+                  TRY_RC=1
                 fi
               fi
               # A flow that exits 0 but leaves no file is a failure (as collect_unit in ios-sim-store-shots.sh).
               if [ "$found" != "1" ]; then
                 echo "::error::$name exited 0 but left no store-dino-ios-duo-*.png or .mp4 under $out"
+                TRY_RC=1
+              fi
+              fi
+              [ "$TRY_RC" = "0" ] && break
+              [ "$try" -lt 2 ] || break
+              # Slice 750 A7: a simulator that dropped out ("device is not booted") is replaced before the second try, which would fail on a dead device. A flow that failed on a booted simulator keeps today's second try on it.
+              # The replacement's time is part of the fit check (ios-sim-duo-retry-fits.sh 6th argument); when it does not fit there is no second try, as before.
+              replace_s=0
+              bash .github/scripts/ios-sim-replace.sh is-booted "$SIM_UDID" < /dev/null || replace_s="$DUO_REPLACE_SECONDS"
+              if ! why="$(bash .github/scripts/ios-sim-duo-retry-fits.sh "$limit" "$((SECONDS - DUO_STEP_START))" "$DUO_STEP_LIMIT_SECONDS" 300 "$(( (DUO_RETRY_KEEP > flow_index ? DUO_RETRY_KEEP - flow_index : 0) * 1200 ))" "$replace_s")"; then
+                echo "::warning::$name: $why"
+                break
+              fi
+              if [ "$replace_s" != "0" ]; then
+                old_udid="$SIM_UDID"
+                # The step runs under `bash -e` (no shell: key), so the failure is caught with || on the same line.
+                replace_rc=0
+                replaced="$(duo_limited "$replace_s" bash .github/scripts/ios-sim-duo-replace.sh "$SIM_UDID" "$APP_PATH" "$BUNDLE_ID" "$RUNNER_TEMP/full-shelf" < /dev/null)" || replace_rc=$?
+                # A new simulator that exists is adopted even when its book packages failed (the script still prints its udid, and GITHUB_ENV already names it).
+                if [ -n "${replaced#udid=}" ] && [ "${replaced#udid=}" != "$old_udid" ]; then
+                  # Everything after this line (duo_diagnose, duo_limited's pkill, the Maestro calls, the shot collection, the later flows) reads SIM_UDID.
+                  SIM_UDID="${replaced#udid=}"
+                  export SIM_UDID
+                  echo "$name $old_udid -> $SIM_UDID" >> "$RUNNER_TEMP/sim-replaced.txt"
+                  echo "::warning::$name: the app state of $old_udid is gone; the flows after it run on $SIM_UDID with a clean app state"
+                fi
+                if [ "$replace_rc" != "0" ] || [ -z "${replaced#udid=}" ]; then
+                  echo "::warning::$name: no usable replacement simulator for $old_udid; no second try"
+                  break
+                fi
+              fi
+              echo "::warning::$name failed on try $try; trying it once more"
+              try=2
+              done
+              if [ "$TRY_RC" != "0" ]; then
                 rc=1
+                # Every flow restarts the app and sets its own language, and only the last one records, so a failed flow leaves nothing behind for the next.
+                case "$name" in store-shot-ios-duo-1-*) echo "::error::$name failed (after $try tries); the flows after it need its shelf and are not run"; break ;; esac
+                echo "::error::$name failed (after $try tries); the next flows still run"
               fi
             done
+            [ "$UPLOAD_FAILED" = "0" ] || rc=1
             echo "flow exit code $rc (Duo $DUO_DISPLAY, draft release $TAG)"
             echo "rc=$rc" >> "$GITHUB_OUTPUT"
             echo "### iPhone Duo $DUO_DISPLAY" >> "$GITHUB_STEP_SUMMARY"
@@ -434,18 +766,32 @@ jobs:
             wait "$watchdog_pid" 2>/dev/null || true
           }
           # Slice 660 item 10: wait until the simulator reports booted (`bootstatus -b` also boots a shut-down one); a failure is a warning, the flow decides.
+          # Slice 748: the 300 s cap is now really cut off (TERM, then KILL after a short grace; a plain `wait` after TERM hung up to 9 minutes in two logs), in ios-sim-replace.sh.
           wait_sim_booted() {
-            echo "simctl bootstatus $SIM_UDID -b (at most 300 s)"
-            # macOS has no GNU timeout: run it in the background and kill it after 300 s; a timeout is a warning too.
-            xcrun simctl bootstatus "$SIM_UDID" -b < /dev/null &
-            local boot_pid=$! waited=0
-            while kill -0 "$boot_pid" 2>/dev/null && [ "$waited" -lt 300 ]; do sleep 2; waited=$((waited + 2)); done
-            if kill -0 "$boot_pid" 2>/dev/null; then
-              kill "$boot_pid" 2>/dev/null || true
-              echo "::warning::simctl bootstatus $SIM_UDID -b did not finish in 300 s; continuing"
-            fi
-            wait "$boot_pid" 2>/dev/null || echo "::warning::simctl bootstatus $SIM_UDID -b did not exit cleanly"
+            bash .github/scripts/ios-sim-replace.sh wait-booted "$SIM_UDID" < /dev/null
           }
+          # Slice 748: a simulator that is still not booted after bootstatus is lost (bootstatus cannot bring it back: runs 51826557543, 51779516430): make a new one, install the app again and use it for this retry and the flows after it.
+          # The old one's app log goes to sim-lost-log.txt first (read by the log checks later); the flow is named in sim-replaced.txt. A failure to make one is a warning: the remaining retries try again and the flow still fails in the end.
+          replace_lost_sim() {
+            local replaced old_udid="$SIM_UDID"
+            if replaced="$(bash .github/scripts/ios-sim-replace.sh replace "$SIM_UDID" "$APP_PATH" < /dev/null)"; then
+              SIM_UDID="${replaced#udid=}"
+              export SIM_UDID
+              if [ "$SIM_UDID" != "$old_udid" ]; then
+                echo "$1 $old_udid -> $SIM_UDID" >> "$RUNNER_TEMP/sim-replaced.txt"
+                echo "::warning::$1: the app state of $old_udid is gone; the retry and the flows after it run on $SIM_UDID with a clean app state"
+              fi
+            else
+              echo "::warning::$1: no replacement simulator for $old_udid; the next retry tries again"
+            fi
+          }
+          # Slice 748 (force_sim_loss): delete the simulator once, before the second flow of the list (the first when the list has one), so that flow starts on a dead device.
+          flow_index=0
+          flow_total="$(grep -c . "$RUNNER_TEMP/flows.txt" || true)"
+          loss_at=2
+          [ "${flow_total:-0}" -ge 2 ] || loss_at=1
+          : > "$RUNNER_TEMP/sim-replaced.txt"
+          : > "$RUNNER_TEMP/sim-lost-log.txt"
           wait_sim_booted
           while IFS= read -r flow_file; do
             [ -n "$flow_file" ] || continue
@@ -480,18 +826,24 @@ jobs:
               [ -z "$OLD_DATA" ] || find "$OLD_DATA" -name backup-recordings.result -delete 2>/dev/null || true
             fi
             # Slice 592 item 3: each flow's takeScreenshot files land in its own folder under flow-shots, kept by the "Keep the flow screenshots" step.
-            run_flow_once "$flow_file"
-            # Slice 660 item 10: a flow that failed while the simulator is no longer booted ("not connected / not booted", run 49685624548) is retried once after bootstatus.
-            if [ "$one" != "0" ]; then
-              BOOTED="$(xcrun simctl list devices booted < /dev/null || true)"
-              if ! grep -q "$SIM_UDID" <<<"$BOOTED"; then
-                echo "::warning::$flow_file failed (exit $one) and simulator $SIM_UDID is not booted: waiting for bootstatus, then retrying the flow once"
-                wait_sim_booted
-                sleep 20
-                run_flow_once "$flow_file"
-                echo "retry of $flow_file: exit $one"
-              fi
+            flow_index=$((flow_index + 1))
+            if [ "$FORCE_SIM_LOSS" = "yes" ] && [ "$flow_index" = "$loss_at" ]; then
+              bash .github/scripts/ios-sim-replace.sh force-loss "$SIM_UDID" < /dev/null
             fi
+            run_flow_once "$flow_file"
+            # Slice 660 item 10: a flow that failed while the simulator is no longer booted ("not connected / not booted", run 49685624548) is retried after bootstatus.
+            # Slice 754: up to 3 retries, not 1: on 2026-12-26 the simulator dropped out in 6 of 14 runs, in runs 51931293492 and 51941925316 also in the retry. A flow that fails on a booted simulator is never retried.
+            for retry in 1 2 3; do
+              [ "$one" != "0" ] || break
+              # Slice 748: capped; a list that hangs counts as not booted, so it leads to the retry.
+              if bash .github/scripts/ios-sim-replace.sh is-booted "$SIM_UDID" < /dev/null; then break; fi
+              echo "::warning::$flow_file failed (exit $one) and simulator $SIM_UDID is not booted: waiting for bootstatus, then retry $retry of 3"
+              wait_sim_booted
+              replace_lost_sim "$flow_file"
+              sleep 20
+              run_flow_once "$flow_file"
+              echo "retry $retry of $flow_file: exit $one (simulator $SIM_UDID)"
+            done
             # The backup hook is fire-and-forget: read its result file now (up to 30 s), before the next flow's launchApp can stop the app, and keep a copy for the "Backup restore result" step.
             if [ "$(basename "$flow_file")" = "ios-backup-restore-recordings.yaml" ]; then
               for _ in $(seq 1 30); do
@@ -530,8 +882,19 @@ jobs:
 
       # Slice 592 item 3: keep what takeScreenshot took (the ios-back-cover-* rows of tools/emulator/screenshot-frames.json point at these files) in a draft release, no Actions artifacts.
       # The draft is named ios-sim-shots-dino-<run id>-<attempt>; a run with no screenshot makes none.
+      # Slice 633 item 13: delete this workflow's own screenshot drafts older than 7 days (drafts named ios-sim-shots-dino-*, never a published release, never this run's). A failure is a warning, never a failed run.
+      # It uses the job's own token (contents: write, the same the draft release needs).
+      - name: Delete old screenshot drafts
+        if: ${{ always() && env.DUO != 'yes' && steps.flow.outcome != 'skipped' }}
+        timeout-minutes: 3
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/ios-sim-shot-drafts.mjs
+
       - name: Keep the flow screenshots
         if: ${{ always() && env.DUO != 'yes' && steps.flow.outcome != 'skipped' }}
+        timeout-minutes: 12   # Slice 733 B3: create 3 x 60 s + waits 60 s = 240 s, upload 3 x 120 s + waits 60 s = 420 s: 660 s
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -560,8 +923,10 @@ jobs:
           if [ "${#shots[@]}" -eq 0 ]; then echo "no flow took a screenshot: nothing to keep."; exit 0; fi
           TAG="ios-sim-shots-dino-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           # Best-effort: a GitHub API hiccup must not turn a green flow run red.
-          gh release create "$TAG" --draft --repo "$GITHUB_REPOSITORY" --title "iOS simulator flow screenshots, dino, run $GITHUB_RUN_ID" --notes "takeScreenshot files of dinoreader-ios-sim run $GITHUB_RUN_ID (Slice 592)." || { echo "::warning::could not create the draft release $TAG; the screenshots were not kept"; exit 0; }
-          gh release upload "$TAG" "${shots[@]}" --clobber --repo "$GITHUB_REPOSITORY" || { echo "::warning::could not upload the screenshots to $TAG; deleting the empty draft"; gh release delete "$TAG" --yes --repo "$GITHUB_REPOSITORY" || true; exit 0; }
+          # Safe to run twice: a first try killed at its limit after the draft was made must not turn the next tries into "already exists".
+          # shellcheck disable=SC2016 # the single quotes are intended: bash -c expands $1..$3 itself
+          node .github/scripts/retry.mjs --label "screenshots release" --cause none --limit 60 -- bash -c 'gh release view "$1" --repo "$2" >/dev/null 2>&1 || gh release create "$1" --draft --repo "$2" --title "iOS simulator flow screenshots, dino, run $3" --notes "takeScreenshot files of dinoreader-ios-sim run $3 (Slice 592)."' _ "$TAG" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" || { echo "::warning::could not create the draft release $TAG; the screenshots were not kept"; exit 0; }
+          node .github/scripts/retry.mjs --label "screenshots upload" --cause none --limit 120 -- gh release upload "$TAG" "${shots[@]}" --clobber --repo "$GITHUB_REPOSITORY" || { echo "::warning::could not upload the screenshots to $TAG; deleting the empty draft"; gh release delete "$TAG" --yes --repo "$GITHUB_REPOSITORY" || true; exit 0; }
           echo "kept ${#shots[@]} screenshot(s) in draft release $TAG"
           echo "### Flow screenshots kept" >> "$GITHUB_STEP_SUMMARY"
           echo "Draft release \`$TAG\`: $(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name] | join(", ")')" >> "$GITHUB_STEP_SUMMARY"
@@ -776,11 +1141,19 @@ jobs:
             exit 0
           fi
           LOG="$(xcrun simctl spawn "$SIM_UDID" log show --last 60m --style compact --predicate "process == \"$PROCESS_NAME\"" 2>&1 || true)"
+          # Slice 748: add what was saved from a simulator replaced mid-batch; a count still at zero then is "not checked" (warning), not a failure.
+          REPLACED=0
+          if [ -s "$RUNNER_TEMP/sim-replaced.txt" ]; then
+            REPLACED=1
+            [ ! -s "$RUNNER_TEMP/sim-lost-log.txt" ] || LOG="$LOG"$'\n'"$(cat "$RUNNER_TEMP/sim-lost-log.txt")"
+          fi
           CLIPS="$(grep -c 'premade clip plays' <<<"$LOG" || true)"
           FETCH="$(grep -c 'HOOK fetch-audio-pack ok' <<<"$LOG" || true)"
           echo "premade clip lines: ${CLIPS:-0}; fetch-audio-pack ok lines: ${FETCH:-0}"
           { echo "### Audio-backed run"; echo "- fetch-audio-pack ok lines: ${FETCH:-0}"; echo "- premade clip lines: ${CLIPS:-0}"; } >> "$GITHUB_STEP_SUMMARY"
-          if [ "${CLIPS:-0}" = "0" ] || [ "${FETCH:-0}" = "0" ]; then
+          if { [ "${CLIPS:-0}" = "0" ] || [ "${FETCH:-0}" = "0" ]; } && [ "$REPLACED" = "1" ]; then
+            echo "::warning::clip markers not found, but the simulator was replaced mid-batch (see sim-replaced lines in the flow step): the clip check is not judged"
+          elif [ "${CLIPS:-0}" = "0" ] || [ "${FETCH:-0}" = "0" ]; then
             echo "::error::Expected clip markers missing from the app log (premade clip lines: ${CLIPS:-0}; fetch-audio-pack ok lines: ${FETCH:-0}): the pack was not fetched or the clip never played."
             exit 1
           fi
@@ -800,27 +1173,64 @@ jobs:
           while IFS= read -r flow_file; do
             [ -n "$flow_file" ] && flow_files+=("$flow_file")
           done < "$RUNNER_TEMP/flows.txt"
-          if [ "${#flow_files[@]}" -eq 0 ] || ! grep -q '^# expect-log:' "${flow_files[@]}"; then
-            echo "no flow of the list has an '# expect-log:' marker: no marker check."
+          if [ "${#flow_files[@]}" -eq 0 ] || ! grep -qE '^# expect-(no-)?log:' "${flow_files[@]}"; then
+            echo "no flow of the list has an '# expect-log:' or '# expect-no-log:' marker: no marker check."
             exit 0
           fi
-          LOG="$(xcrun simctl spawn "$SIM_UDID" log show --last 60m --style compact --predicate "process == \"$PROCESS_NAME\"" 2>&1 || true)"
+          # `2>&1` puts an error text or the header lines of `log show` into LOG too: they are not app log lines (APP_LINES below leaves them out), and a failed read is kept in LOG_RC.
+          LOG_RC=0
+          LOG="$(xcrun simctl spawn "$SIM_UDID" log show --last 60m --style compact --predicate "process == \"$PROCESS_NAME\"" 2>&1)" || LOG_RC=$?
           # Slice 625: the app's own lines are in Library/test-hook.log (the Debug build), so the markers are looked for there too.
           DATA="$(xcrun simctl get_app_container "$SIM_UDID" "${BUNDLE_ID:-}" data 2>/dev/null || true)"
           if [ -n "$DATA" ] && [ -f "$DATA/Library/test-hook.log" ]; then
             LOG="$LOG"$'\n'"$(cat "$DATA/Library/test-hook.log")"
           fi
-          echo "app log lines read: $(wc -l <<<"$LOG" | tr -d ' ')"
+          # Slice 748: a simulator that was replaced mid-batch took its app log with it; what could be read of it was saved (sim-lost-log.txt), the rest is not checked.
+          if [ -s "$RUNNER_TEMP/sim-replaced.txt" ]; then
+            [ ! -s "$RUNNER_TEMP/sim-lost-log.txt" ] || LOG="$LOG"$'\n'"$(cat "$RUNNER_TEMP/sim-lost-log.txt")"
+            while IFS= read -r replaced_line; do
+              echo "::warning::markers of flows that ran before this replacement are only checked against the saved log: $replaced_line"
+            done < "$RUNNER_TEMP/sim-replaced.txt"
+          fi
+          # Only the app's own lines count: not the error text of a failed `log show` or its header lines.
+          APP_LINES="$(grep -vE '^(Filtering the log|Skipping info and debug|Timestamp +Ty|Log(ging)? |xcrun: |error: |Error: |An error|simctl )' <<<"$LOG" | grep -v '^[[:space:]]*$' || true)"
+          echo "app log lines read: $(grep -c . <<<"$APP_LINES" || true) (log show exit code $LOG_RC)"
+          # The matcher of Test-LogMarker (tools/emulator/common.ps1): the marker starts a word and ends at a word boundary, except a marker that ends in "=" (a prefix on purpose: the value follows).
+          log_matches() { MARKER="$1" perl -ne 'BEGIN { $m = quotemeta($ENV{MARKER}); $t = substr($ENV{MARKER}, -1) eq "=" ? "" : q{(?!\w|[.\/-]\w)}; $re = qr/(?<!\S)$m$t/ } $f = 1 if /$re/; END { exit($f ? 0 : 1) }'; }
+          # The expected markers are read once.
+          EXPECTED="$(sed -n 's/^# expect-log: *//p' "${flow_files[@]}" | sed 's/[[:space:]]*$//' | sort -u)"
+          expected_has() { local line; while IFS= read -r line; do [ -n "$line" ] && log_matches "$1" <<<"$line" && return 0; done <<<"$EXPECTED"; return 1; }
           found=0; missing=0
           while IFS= read -r marker; do
             [ -n "$marker" ] || continue
-            if grep -qF -- "$marker" <<<"$LOG"; then
+            if grep -qF -- "$marker" <<<"$APP_LINES"; then
               found=$((found + 1)); echo "LOG MARKER FOUND: $marker"
             else
               missing=$((missing + 1)); echo "::warning::LOG MARKER MISSING (not proof it never ran: Console output may not reach the unified log): $marker"
             fi
-          done < <(sed -n 's/^# expect-log: *//p' "${flow_files[@]}" | sed 's/[[:space:]]*$//' | sort -u)
-          { echo "### expect-log markers"; echo "- found: $found"; echo "- missing: $missing"; } >> "$GITHUB_STEP_SUMMARY"
+          done <<<"$EXPECTED"
+          # The forbidden check is only worth its "0" when the app's log was really read: an unreadable or empty log, or no expect-log line found in it at all, says nothing about a forbidden line.
+          not_checked=""
+          if [ "$LOG_RC" -ne 0 ]; then not_checked="log show failed (exit $LOG_RC)"
+          elif [ -z "$APP_LINES" ]; then not_checked="the app log is empty"
+          elif [ -n "$EXPECTED" ] && [ "$found" -eq 0 ]; then not_checked="no expect-log line was found in the app log"; fi
+          # Slice 704c: the `# expect-no-log:` lines are read too, with the matcher's rule: one found in the app log FAILS the step, so a guard such as passes=1280 holds on iOS as on Android.
+          forbidden=0; skipped=0
+          if [ -n "$not_checked" ]; then
+            echo "::warning::forbidden markers NOT checked: $not_checked"
+          else
+            while IFS= read -r marker; do
+              [ -n "$marker" ] || continue
+              # All flows share one log, and the flow runner records no reliable per-flow log window (its timers are seconds, not log times), so a forbidden line that another flow of the list expects (the same matcher: `unclean exit` is inside `unclean exit: session`) is not judged for the whole list. Never silent.
+              if expected_has "$marker"; then
+                skipped=$((skipped + 1)); echo "::warning::forbidden marker also expected by a flow of the list, not judged for any flow: $marker"; continue
+              fi
+              if log_matches "$marker" <<<"$APP_LINES"; then
+                forbidden=$((forbidden + 1)); echo "::error::LOG MARKER FORBIDDEN BUT FOUND: $marker"
+              fi
+            done < <(sed -n 's/^# expect-no-log: *//p' "${flow_files[@]}" | sed 's/[[:space:]]*$//' | sort -u)
+          fi
+          { echo "### expect-log markers"; echo "- found: $found"; echo "- missing: $missing"; echo "- forbidden found: $forbidden"; echo "- forbidden skipped (also expected by a flow of the list): $skipped"; [ -z "$not_checked" ] || echo "- **forbidden markers NOT checked: $not_checked**"; } >> "$GITHUB_STEP_SUMMARY"
           # Slice 651: print every whole `[Record] intro` line (the `busy=` value of `intro Start tapped`, a cut, a thrown exception) from the app's test-hook log, not only the marker check.
           if [ -n "$DATA" ] && [ -f "$DATA/Library/test-hook.log" ]; then
             echo "--- [Record] intro lines in Library/test-hook.log ---"
@@ -828,11 +1238,13 @@ jobs:
           else
             echo "(no Library/test-hook.log: no '[Record] intro' lines to print)"
           fi
-          # Slice 646 items 5 and 6: print every `[Shelf]` and `[FirstBooks] cover` line too; their values say why a header, the tabs or a picker cover is missing.
+          # Slice 646 item 5: print every `[Shelf]` line too; its values say why a header or the tabs are missing.
           if [ -n "$DATA" ] && [ -f "$DATA/Library/test-hook.log" ]; then
-            echo "--- [Shelf] and [FirstBooks] cover lines in Library/test-hook.log ---"
-            grep -F -e '[Shelf]' -e '[FirstBooks] cover' "$DATA/Library/test-hook.log" || echo "(no '[Shelf]' or '[FirstBooks] cover' line in Library/test-hook.log)"
+            echo "--- [Shelf] lines in Library/test-hook.log ---"
+            grep -F -e '[Shelf]' "$DATA/Library/test-hook.log" || echo "(no '[Shelf]' line in Library/test-hook.log)"
           fi
+          # Last, so the dumps above are printed when this step fails.
+          if [ "$forbidden" -gt 0 ]; then exit 1; fi
 
       - name: Fail when the flow failed or the app crashed
         if: always()
@@ -845,3 +1257,9 @@ jobs:
             echo "::error::The flow failed or the app left a crash report (see the steps above and the summary)."
             exit 1
           fi
+
+      # Slice 733 B2: the helper marks an outside cause (OUTSIDE_CAUSE=1 in the job env) after its last failed try that fails its step (never a best-effort call: `--cause none`).
+      # This is the last step of the job, after every step that can call the helper, so the jobs API lists it whenever the marker was written; part E reads it.
+      - name: Outside cause
+        if: ${{ failure() && env.OUTSIDE_CAUSE == '1' }}
+        run: echo "::warning::a download or setup step failed for a cause outside our code (see the retry lines in the job summary)"

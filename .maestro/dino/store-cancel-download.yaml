@@ -1,0 +1,202 @@
+# Slice 739 part D (D1, D2; verification points 1, 2 and 3): Cancel on the book page while the book downloads, and while the app waits to retry after a lost connection. The row goes back to Get with no error, nothing retries later, and Get again ends "On the shelf".
+# The Debug test store does both: mode=stall holds the book part way (30 s before each further piece), mode=retrywait drops every try into the real retry pauses (2, 5, 10 and 20 s, about 37 s, then the row would say Try again). No real network is touched.
+# The pretend store makes one test book sold and owned but not on the shelf, so its page offers Get. Against the old code: no Cancel shows during a download, so the flow stops at the first wait for StoreRowCancelWait.
+# "Ends at once": Get (not Try again) is back within 15 s of the tap. "No retry later": the store answers normally again, a real 45 s passes (longer than the whole 37 s of pauses), and the page still offers Get; a wait that lived on would show Try again or put the book on the shelf.
+# "No part file left" is not on the screen and no line of the app says it. The device stage checks it after this flow: `adb -s <serial> shell run-as uk.sirous.dinoreader.dbg ls -R cache/store-downloads` must list no file (the last Get finished, the two before it were cancelled).
+# Not shown here: that the second download starts from 0% (the test store writes every book from the start, so a kept part would look the same; the kept-part rule is unit-tested). The gate is not tapped: the enter-grown-up hook stands in for it. Twin: ios-store-cancel-download.yaml.
+# expect-log: HOOK test-store ok ok
+# expect-log: HOOK test-store ok stall
+# expect-log: HOOK test-store ok retrywait
+# expect-log: HOOK fake-purchases ok on paid=1 owned=1
+# expect-log: HOOK skip-first-run ok
+# expect-log: analytics-event download_cancel_shown
+# expect-log: analytics-event download_cancel_tapped detail=book
+# expect-log: analytics-event download_cancel_tapped detail=network_wait
+# expect-log: analytics-event store_download_ended detail=cancelled
+# expect-log: [StoreGet] done id=
+# expect-no-log: analytics-event store_download_ended detail=failed
+# expect-no-log: [StoreError] row kind=
+appId: uk.sirous.dinoreader.dbg
+name: Cancel ends a book download and its network wait, and Get starts again
+onFlowComplete:
+  - launchApp:
+      stopApp: false
+      arguments:
+        cmd: test-store
+        mode: "off"
+  - launchApp:
+      stopApp: false
+      arguments:
+        cmd: fake-purchases
+        mode: "off"
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs, own books); fine here: the flow uses the Debug test store and the pretend store only, and needs a fresh install so the owned book is not on the shelf.
+    clearState: true
+    arguments:
+      cmd: test-store
+      mode: ok
+- extendedWaitUntil:
+    visible:
+      id: FirstRunLanguage
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fake-purchases
+      mode: "on"
+      paid: "gingerbread-man"
+      owned: "gingerbread-man"
+      price: "$0.99"
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: enter-grown-up
+      tab: store
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 30000
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Gingerbread.*"
+# The pages under the book page stay in the view tree, so every look-up below is scoped to StoreBookPage.
+- scrollUntilVisible:
+    element:
+      id: StoreRowGet
+      childOf:
+        id: StoreBookPage
+    timeout: 30000
+# 1. Cancel part way through the book.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: test-store
+      mode: stall
+- tapOn:
+    id: StoreRowGet
+    childOf:
+      id: StoreBookPage
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreRowCancelWait
+      childOf:
+        id: StoreBookPage
+    timeout: 15000
+# Real 5 s wait: nothing with this id ever shows, so this times out and optional lets the flow go on. The first piece is written by then and the book is held before the second.
+- extendedWaitUntil:
+    visible:
+      id: HeldDownloadNeverShown
+    timeout: 5000
+    optional: true
+- assertNotVisible:
+    id: StoreRowGet
+    childOf:
+      id: StoreBookPage
+- tapOn:
+    id: StoreRowCancelWait
+    childOf:
+      id: StoreBookPage
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreRowGet
+      childOf:
+        id: StoreBookPage
+    timeout: 15000
+- assertNotVisible:
+    id: StoreRowTryAgain
+    childOf:
+      id: StoreBookPage
+- assertNotVisible:
+    id: StoreRowCancelWait
+    childOf:
+      id: StoreBookPage
+- assertNotVisible:
+    id: StoreBookOnShelf
+    childOf:
+      id: StoreBookPage
+# 2 and 3. Get again straight after the cancel, now into the retry pauses, and Cancel there.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: test-store
+      mode: retrywait
+- tapOn:
+    id: StoreRowGet
+    childOf:
+      id: StoreBookPage
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreRowCancelWait
+      childOf:
+        id: StoreBookPage
+    timeout: 15000
+# Real 5 s wait: the first pause (2 s) is over and the app stands in a longer one.
+- extendedWaitUntil:
+    visible:
+      id: RetryPauseNeverShown
+    timeout: 5000
+    optional: true
+- tapOn:
+    id: StoreRowCancelWait
+    childOf:
+      id: StoreBookPage
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreRowGet
+      childOf:
+        id: StoreBookPage
+    timeout: 15000
+# The connection is back: nobody taps, so nothing may be fetched. Real 45 s wait, longer than all the pauses together.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: test-store
+      mode: ok
+- extendedWaitUntil:
+    visible:
+      id: LateRetryNeverShown
+    timeout: 45000
+    optional: true
+- assertVisible:
+    id: StoreRowGet
+    childOf:
+      id: StoreBookPage
+- assertNotVisible:
+    id: StoreRowTryAgain
+    childOf:
+      id: StoreBookPage
+- assertNotVisible:
+    id: StoreBookOnShelf
+    childOf:
+      id: StoreBookPage
+# 3. Get after the cancelled wait brings the book.
+- tapOn:
+    id: StoreRowGet
+    childOf:
+      id: StoreBookPage
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      text: "On the shelf"
+      childOf:
+        id: StoreBookPage
+    timeout: 60000
+- assertNotVisible:
+    id: StoreRowCancelWait
+    childOf:
+      id: StoreBookPage

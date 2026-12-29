@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { publishedStateFrom } from './r2-wrangler.mjs';
-import { audioBehindLines, listenLanguages, audioEntry, bucketAudioFromState, completeAudioIds, judgedAudioIds, mayChangeOnR2, refusalMessage, completeIdsOf, onlyCompleteBooks, refuseAudioGaps, audioPackIsLive, audioUploadExists, withBucketListen, pruneUnbuiltAudio, audioPacksBehind, validPackVersions, audioUploadsFor, bytesFromMeta, hdBytesFromMeta, MAX_DELETIONS, MAX_VERSION_BUMPS, Outcome, checkDeletionLimit, delistKey, hashFromMeta, highestPackage, liveFromApi, liveStateOf, metaDiffers, planDeletions, planStoreUploads, runDeletions, readBuilt, runMetaRefresh, runUploads, stillBehind, summaryText, uploadsFor, quickPackageName, INSIDE_FILES, insideFilesIn, insidePictureLive, liveInsideChecker } from './publish-store-books.mjs';
+import { md5FromEtag, audioBehindLines, listenLanguages, audioEntry, bucketAudioFromState, completeAudioIds, judgedAudioIds, mayChangeOnR2, refusalMessage, completeIdsOf, onlyCompleteBooks, refuseAudioGaps, audioPackIsLive, audioUploadExists, withBucketListen, pruneUnbuiltAudio, audioPacksBehind, validPackVersions, audioUploadsFor, bytesFromMeta, hdBytesFromMeta, MAX_DELETIONS, MAX_VERSION_BUMPS, Outcome, checkDeletionLimit, delistKey, hashFromMeta, highestPackage, liveFromApi, liveStateOf, metaDiffers, planDeletions, planStoreUploads, runDeletions, readBuilt, runMetaRefresh, runUploads, stillBehind, summaryText, uploadsFor, quickPackageName, INSIDE_FILES, insideFilesIn, insidePictureLive, liveInsideChecker } from './publish-store-books.mjs';
 
 import { addedEntry, applyAddedAtToBuiltMetas, normalisedTime, resolveAddedAt, withAddedAt } from './publish-store-books.mjs';
 import { accessOf, applyAccessToBuiltMetas, refuseSharedProductIds, withAccess, paidSwitchOn, storeSafeOf } from './publish-store-books.mjs';
@@ -15,7 +16,8 @@ import { accessOf, applyAccessToBuiltMetas, refuseSharedProductIds, withAccess, 
 import { FREE_BUCKET_NAME, accessOfMeta, builtMetaOf, lazyFreeBucketApi,deleteBeforeDelisting, deletePaidPublicFiles, deletePublicBook, planPaidCleanup, knownPublicKeys, knownStateOfMeta, freeBucketApi, freeWranglerArgs, isPublicCopy, nextCursorOf, storyIdOfKey, withPublicCopy } from './publish-store-books.mjs';
 
 import { holdUnsellable, productIdsToCheck, saleContentOf } from './publish-store-books.mjs';
-import { PLAIN_INCLUDES, bookBuilderRunner, bookOrder,buildAudioPacks, byBookOutputs, deadlineOf, includesFor, parseBehind, publishBook, publishBuiltBook, runByBook, takeReadKeys, toolEnv } from './publish-store-books.mjs';
+import { PUT_TRIES, putWithRetries } from './publish-store-books.mjs';
+import { PLAIN_INCLUDES, bookBuilderRunner, bookOrder,buildAudioPacks, byBookOutputs, deadlineOf, hideBuilderText, includesFor, parseBehind, publishBook, publishBuiltBook, runByBook, takeReadKeys, toolEnv } from './publish-store-books.mjs';
 
 // Slice 662: a new paid book is listed only when it can be bought.
 const PAID_NEW = { id: 'paid-new', version: 1, liveVersion: null, outcome: Outcome.Upload };
@@ -228,6 +230,15 @@ test('Slice 570 final #2: a store book that book.json makes paid is cleaned alth
     rmSync(root, { recursive: true, force: true });
 });
 
+test('Slice 719: a paid starter that is not built this run is cleaned too; a free starter is not', () => {
+    const root = finalRoot({});
+    const contentById = new Map([storeContent(ID570, 'paid', 'starter'), storeContent(FINAL_OTHER, 'free', 'starter')]);
+    const { targets } = planPaidCleanup(root, [], { contentById, live: [{ id: ID570, version: 3 }] });
+    assert.deepEqual([...targets.keys()], [ID570]);
+    assert.ok(targets.get(ID570).includes(`dinoreader/stories/${ID570}/story-v3.dino`));
+    rmSync(root, { recursive: true, force: true });
+});
+
 test('Slice 570 final #2: a built folder with a broken meta.json is still cleaned when book.json says paid', () => {
     const root = finalRoot({ [ID570]: 'oops' });
     const { targets } = planPaidCleanup(root, [{ id: ID570 }], { contentById: new Map([storeContent(ID570, 'paid')]), warn: () => {} });
@@ -431,7 +442,7 @@ test('Slice 648 A3: insideFilesIn lists only the inside pictures the folder hold
         INSIDE_FILES.forEach((name) => writeFileSync(join(folder, name), 'jpg'));
         assert.deepEqual(insideFilesIn(folder), INSIDE_FILES);
         const puts = [];
-        runMetaRefresh([{ id: A, version: 3, outcome: Outcome.UpToDate }], root, { put: (upload) => puts.push(upload.name), liveMeta: () => '{"version":3}' });
+        runMetaRefresh([{ id: A, version: 3, outcome: Outcome.UpToDate }], root, { put: (upload) => puts.push(upload.name), liveMeta: () => '{"version":3}', insideExists: () => false });
         assert.deepEqual(puts, ['inside-1.jpg', 'inside-2.jpg', 'inside-3.jpg', 'meta.json']);
     } finally {
         rmSync(root, { recursive: true, force: true });
@@ -474,14 +485,95 @@ test('Slice 693 A3: a failing picture put does not skip the changed meta.json, a
         const puts = [];
         const put = (upload) => { if (upload.name === 'inside-2.jpg') throw new Error('wrangler broke'); puts.push(upload.name); };
         assert.throws(() => runMetaRefresh(plan, root, { put, liveMeta: () => '{"version":3,"x":1}', insideExists: () => false }), (error) => {
-            assert.match(error.message, new RegExp(`${A}: inside pictures: wrangler broke`));
+            assert.match(error.message, new RegExp(`${A}: inside pictures: inside-2.jpg: wrangler broke`));
             assert.deepEqual(error.done, [A]);
             return true;
         });
-        assert.deepEqual(puts, ['inside-1.jpg', 'meta.json']); // the failed picture stops that book's pictures (the next run retries the rest); meta.json still goes
+        assert.deepEqual(puts, ['inside-1.jpg', 'inside-3.jpg', 'meta.json']); // the other pictures are still tried; meta.json still goes
     } finally {
         rmSync(root, { recursive: true, force: true });
     }
+});
+
+test('Slice 704 B2: two failing picture puts are both tried and both named', () => {
+    const { root, plan } = insideBook('{"version":3}');
+    try {
+        const put = (upload) => { throw new Error(`no ${upload.name}`); };
+        assert.throws(() => runMetaRefresh(plan, root, { put, liveMeta: () => '{"version":3}', insideExists: () => false }), /inside-1\.jpg: no inside-1\.jpg, inside-2\.jpg: no inside-2\.jpg, inside-3\.jpg: no inside-3\.jpg/);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
+test('Slice 704 B2: without an inside check no picture is sent, even for a book whose package is not there', () => {
+    const { root, plan } = insideBook('{"version":3}');
+    try {
+        const puts = [];
+        runMetaRefresh(plan, root, { put: (upload) => puts.push(upload.name), liveMeta: () => '{"version":3}', packageExists: () => false });
+        assert.deepEqual(puts, []);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
+test('Slice 704 B2: a store that answers no inside request with 200 or 404 is reported as an error', async () => {
+    const { root, plan } = insideBook('{"version":3}');
+    const warn = console.warn;
+    console.warn = () => {};
+    try {
+        for (const status of [401, 403, 429, 500]) {
+            const refused = await liveInsideChecker(plan, root, 'https://x.example/stories', { fetchFn: async () => ({ status }), warn: () => {} });
+            assert.match(refused.error.message, /3 of the 3 inside picture requests with neither 200 nor 404/, `status ${status}`);
+        }
+        const offline = await liveInsideChecker(plan, root, 'https://x.example/stories', { fetchFn: async () => { throw new Error('offline'); }, warn: () => {} });
+        assert.match(offline.error.message, /3 of the 3 inside picture requests with neither 200 nor 404/);
+        for (const status of [200, 404]) {
+            const answered = await liveInsideChecker(plan, root, 'https://x.example/stories', { fetchFn: async () => ({ status }), warn: () => {} });
+            assert.equal(answered.error, null, `status ${status}`);
+        }
+        const nothingAsked = await liveInsideChecker([], root, 'https://x.example/stories');
+        assert.equal(nothingAsked.error, null);
+    } finally {
+        console.warn = warn;
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
+test('Slice 704 B2: a dry run makes no request to the store (no HEAD, no put)', () => {
+    const root = mkdtempSync(join(tmpdir(), 'dry-run-'));
+    try {
+        const folder = join(root, 'store', A);
+        mkdirSync(folder, { recursive: true });
+        writeFileSync(join(folder, 'meta.json'), '{"version":3}');
+        INSIDE_FILES.forEach((name) => writeFileSync(join(folder, name), 'jpg'));
+        mkdirSync(join(root, 'content', 'dino', 'a-book'), { recursive: true });
+        writeFileSync(join(root, 'content', 'dino', 'a-book', 'book.json'), JSON.stringify({ id: A, access: 'free' }));
+        writeFileSync(join(root, 'live.json'), JSON.stringify({ stories: [{ id: A, version: 3, title: 'A' }] }));
+        writeFileSync(join(root, 'preload.mjs'), "globalThis.fetch = async (url) => { console.log(`FETCH ${url}`); return { status: 404, ok: false }; };\n");
+        const script = fileURLToPath(new URL('./publish-store-books.mjs', import.meta.url));
+        const run = spawnSync(process.execPath, ['--import', pathToFileURL(join(root, 'preload.mjs')).href, script, '--dry-run', '--root', join(root, 'store'), '--live-file', join(root, 'live.json'), '--force-paid-switch-on'],
+            { cwd: root, encoding: 'utf8', env: { ...process.env, CLOUDFLARE_API_TOKEN: '', CLOUDFLARE_ACCOUNT_ID: '' } });
+        assert.equal(run.status, 0, run.stderr);
+        assert.match(run.stdout, new RegExp(`${Outcome.UpToDate}: ${A}`));
+        assert.doesNotMatch(run.stdout, /FETCH /);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
+test('Slice 704 B2: a change under a book\'s inside/ folder is picture-only for tools-selftests', () => {
+    const yml = readFileSync(new URL('../workflows/tools-selftests.yml', import.meta.url), 'utf8');
+    const line = yml.split('\n').find((text) => text.includes("{ grep -vE '^content/dino/"));
+    const exempt = [...line.matchAll(/grep -vE '([^']+)'/g)].map((match) => new RegExp(match[1]));
+    const moved = (path) => !exempt.some((pattern) => pattern.test(path));
+    assert.equal(moved('content/dino/a-book/inside/inside-1.jpg'), false);
+    assert.equal(moved('content/dino/a-book/inside/prompt.md'), false);
+    assert.equal(moved('content/dino/a-book/story.md'), true);
+});
+
+test('Slice 704 B3: the privacy page says which notification count depends on the answer', () => {
+    const page = readFileSync(new URL('../../site/dino/privacy.html', import.meta.url), 'utf8');
+    assert.match(page, /this step count is the same whatever the answer; the answer itself is the separate count described below/);
 });
 
 test('Slice 693 A3: a changed-meta book that also lacks pictures sends the pictures first, then meta.json', () => {
@@ -533,6 +625,46 @@ test('Slice 693 A3: liveInsideChecker asks only up-to-date books that hold pictu
         assert.equal(exists({ key: `dinoreader/stories/${A}/inside-2.jpg` }), false);
         assert.equal(exists({ key: `dinoreader/stories/${A}/inside-1.jpg` }), true);
         assert.equal(exists({ key: `dinoreader/stories/${B}/inside-2.jpg` }), true);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
+test('Slice 750 L2: one refused inside picture request fails the run at its end, naming the picture, and the other pictures still count', async () => {
+    const { root, plan } = insideBook('{"version":3}');
+    try {
+        const fetchFn = async (url) => ({ status: url.includes('inside-2') ? 503 : url.includes('inside-3') ? 404 : 200 });
+        const exists = await liveInsideChecker(plan, root, 'https://s/api/stories', { fetchFn, warn: () => {} });
+        assert.match(exists.error.message, new RegExp(`1 of the 3 inside picture requests with neither 200 nor 404.*${A}/inside-2\\.jpg \\(503\\)`));
+        assert.equal(exists({ key: `dinoreader/stories/${A}/inside-3.jpg` }), false);
+        assert.equal(exists({ key: `dinoreader/stories/${A}/inside-2.jpg` }), true);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
+test('Slice 750 L2: md5FromEtag reads the quoted MD5 hex, with or without W/, and nothing else', () => {
+    const hex = 'D41D8CD98F00B204E9800998ECF8427E';
+    assert.equal(md5FromEtag(`"${hex}"`), hex.toLowerCase());
+    assert.equal(md5FromEtag(`W/"${hex}"`), hex.toLowerCase());
+    assert.equal(md5FromEtag(hex.toLowerCase()), hex.toLowerCase());
+    for (const bad of [null, undefined, '', '"abc"', '"d41d8cd98f00b204e9800998ecf8427e-3"']) assert.equal(md5FromEtag(bad), null);
+});
+
+test('Slice 750 L2: a live inside picture whose ETag differs from the built file is sent again; a matching or unusable ETag is not', async () => {
+    const { root, plan } = insideBook('{"version":3}');
+    try {
+        const built = (n) => createHash('md5').update(readFileSync(join(root, A, `inside-${n}.jpg`))).digest('hex');
+        const etags = { 1: `"${built(1)}"`, 2: `W/"${'0'.repeat(32)}"`, 3: null };
+        const warnings = [];
+        const fetchFn = async (url) => ({ status: 200, headers: { get: () => etags[/inside-(\d)/.exec(url)[1]] } });
+        const exists = await liveInsideChecker(plan, root, 'https://s/api/stories', { fetchFn, warn: (text) => warnings.push(text) });
+        assert.equal(exists({ key: `dinoreader/stories/${A}/inside-1.jpg` }), true);
+        assert.equal(exists({ key: `dinoreader/stories/${A}/inside-2.jpg` }), false);
+        assert.equal(exists({ key: `dinoreader/stories/${A}/inside-3.jpg` }), true);
+        assert.equal(exists.error, null);
+        assert.equal(warnings.length, 1);
+        assert.match(warnings[0], /inside-3.*no usable ETag/);
     } finally {
         rmSync(root, { recursive: true, force: true });
     }
@@ -740,6 +872,68 @@ test('runUploads sends only what is behind, in order, and reports it', () => {
         assert.deepEqual(sent, [`dinoreader/stories/${A}/cover.jpg`, `dinoreader/stories/${A}/story-v6.dino`, `dinoreader/stories/${A}/meta.json`]);
         assert.deepEqual(done, [{ id: A, version: 6 }]);
     });
+});
+
+// Slice 747: a failed put is tried again a few times before the book fails.
+const noRetryWait = { wait: () => {}, log: () => {} };
+
+test('Slice 747: a put that fails once then succeeds publishes the book, order kept, meta.json last', () => {
+    withStore([{ id: A, version: 6 }], (root) => {
+        const sent = [];
+        const logs = [];
+        const failed = new Set();
+        const put = (upload) => putWithRetries(upload.key, () => {
+            sent.push(upload.name);
+            if (upload.name === 'story-v6.dino' && !failed.has(upload.key)) { failed.add(upload.key); throw new Error('502'); }
+        }, { wait: () => {}, log: (line) => logs.push(line) });
+        const done = runUploads(planStoreUploads(readBuilt(root), []), root, { put, packageExists: () => false });
+        assert.deepEqual(done, [{ id: A, version: 6 }]);
+        assert.deepEqual(sent, ['cover.jpg', 'story-v6.dino', 'story-v6.dino', 'meta.json']);
+        assert.equal(logs.length, 1);
+        assert.match(logs[0], /story-v6\.dino/);
+        assert.match(logs[0], /try 1 of 3/);
+    });
+});
+
+test('Slice 747: a put that always fails is tried PUT_TRIES times, fails that book only, and its meta.json is never sent', () => {
+    withStore([{ id: A, version: 6 }, { id: B, version: 3 }], (root) => {
+        const sent = [];
+        const waits = [];
+        const put = (upload) => putWithRetries(upload.key, () => {
+            sent.push(upload.key);
+            if (upload.key.includes(A) && upload.name === 'story-v6.dino') throw new Error('wrangler upload exited with status 1.');
+        }, { wait: (seconds) => waits.push(seconds), log: () => {} });
+        assert.throws(() => runUploads(planStoreUploads(readBuilt(root), []), root, { put, packageExists: () => false }), (error) => {
+            assert.match(error.message, /1 store book\(s\) failed/);
+            assert.deepEqual(error.done, [{ id: B, version: 3 }]);
+            return true;
+        });
+        assert.equal(sent.filter((key) => key.endsWith(`${A}/story-v6.dino`)).length, PUT_TRIES);
+        assert.equal(sent.includes(`dinoreader/stories/${A}/meta.json`), false);
+        assert.equal(sent.includes(`dinoreader/stories/${B}/meta.json`), true);
+        assert.equal(waits.length, PUT_TRIES - 1);
+        assert.ok(waits[1] > waits[0]);
+    });
+});
+
+test('Slice 747: the same helper covers the free-bucket copy, and a failed public copy still only warns', () => {
+    const upload = { key: `dinoreader/stories/${A}/story-v6.dino`, path: '/s/a/story-v6.dino', name: 'story-v6.dino' };
+    let tries = 0;
+    const putFree = (item) => putWithRetries(item.key, () => { tries++; if (tries < 2) throw new Error('502'); }, noRetryWait);
+    const warnings = [];
+    const copy = withPublicCopy(() => {}, { putFree, readMeta: () => JSON.stringify({ access: 'free' }), warn: (line) => warnings.push(line) });
+    copy(upload);
+    assert.equal(tries, 2);
+    assert.deepEqual(warnings, []);
+    const failing = withPublicCopy(() => {}, { putFree: (item) => putWithRetries(item.key, () => { throw new Error('502'); }, noRetryWait), readMeta: () => JSON.stringify({ access: 'free' }), warn: (line) => warnings.push(line) });
+    failing(upload);
+    assert.equal(warnings.length, 1);
+});
+
+test('Slice 747: a spawn error is thrown as it is after the tries', () => {
+    let tries = 0;
+    assert.throws(() => putWithRetries('k', () => { tries++; throw new Error('spawn ENOENT'); }, noRetryWait), /spawn ENOENT/);
+    assert.equal(tries, PUT_TRIES);
 });
 
 test('Slice 265: the audio packs built in this run go up first, before the cover, package and meta.json', () => {
@@ -1522,6 +1716,48 @@ test('Slice 711 B: the BookBuilder output reaches the public log and the errors 
     }
 });
 
+const TEAPOT = 'The purple teapot sang to the moon';
+const SKIPPED = '::error::store book lion is invalid and was skipped (not built, not uploaded): ';
+const REASON_CASES = [
+    ['fixed reasons stay whole, the others go', `${SKIPPED}lion/book.json needs an English blurb (blurbs.en); lion has 9 pages; ${TEAPOT}`, `${SKIPPED}lion/book.json needs an English blurb (blurbs.en); lion has 9 pages; <text hidden>`],
+    ['a build failure keeps its head', `${SKIPPED}lion does not build: ${TEAPOT}`, `${SKIPPED}lion does not build: <text hidden>`],
+    ['a book that validates and then fails to build keeps its head', `${SKIPPED}lion did not build: ${TEAPOT}`, `${SKIPPED}lion did not build: <text hidden>`],
+    ...[
+        'lion/book.json needs one or two themes (bedtime, animals, funny, fairy-tales)',
+        'lion has no titles.json (its title in every other language, so the app needs no row for it)',
+        'lion has 9 pages; a store book has 10 to 18',
+        'lion/book.json has 3 themes; a store book has at most 2',
+        'lion/book.json blurbs.fa is blank; the store drops it (write the blurb or remove the key)',
+        'lion/book.json blurbs.pt-br is 300 characters; the store keeps at most 200',
+        'lion/book.json blurbs.de is language number 31; the store keeps at most 30 languages and drops the rest',
+    ].map((reason) => [`stays whole: ${reason}`, `${SKIPPED}${reason}; lion has no story.md`, `${SKIPPED}${reason}; lion has no story.md`]),
+    ...[
+        'lion has an invalid id ',
+        'lion/book.json has an unknown theme ',
+        'lion/book.json blurbs has the language key ',
+        'lion/titles.json needs a title for exactly the other languages ',
+    ].map((head) => [`keeps its head only: ${head.trim()}`, `${SKIPPED}${head}${TEAPOT}`, `${SKIPPED}${head}<text hidden>`]),
+    ...[
+        'lion/inside has none of the 3 small page pictures; make them with: pwsh tools/dino/prepare-story-pictures.ps1 content/dino/lion/pictures content/dino/lion 3 -Inside',
+        'lion/inside has 2 of the 3 small page pictures; publish all of them or none',
+        'lion/inside/2.jpg is not a JPEG with a readable size',
+        'lion/inside/2.jpg is 300x400, not 288x384',
+        'lion/high-res/4.jpg is not a readable JPEG',
+        'lion has a complete high-res/ folder but its pictures are pointers, not the files (run: node tools/dino/content/content.mjs pull --dir content/dino --include "content/dino/lion/high-res/**"); not built, so no book is published without its high-res pack',
+        'the books lion, tiger share the id 0123abcd-ef',
+    ].map((reason) => [`Slice 750 F: a picture or id reason stays whole: ${reason.slice(0, 40)}`, `${SKIPPED}${reason}; lion has no story.md`, `${SKIPPED}${reason}; lion has no story.md`]),
+    ['Slice 750 F: a high-res read failure keeps its head and hides the message', `${SKIPPED}lion: the high-res pictures could not be read (${TEAPOT})`, `${SKIPPED}lion: the high-res pictures could not be read <text hidden>`],
+    ['Slice 750 F: a picture reason with a book sentence in a file name part is still hidden', `${SKIPPED}lion/inside/${TEAPOT}.jpg is not a JPEG with a readable size`, `${SKIPPED}<text hidden>`],
+    ['a pack failure keeps the book, the language and the exception type', `::error::The audio pack of lion [pt-br] could not be built: IOException: ${TEAPOT}`, '::error::The audio pack of lion [pt-br] could not be built: IOException: <text hidden>'],
+    ['a staging failure has no exception type', `::error::The listening track of lion [fa] could not be staged: ${TEAPOT}`, '::error::The listening track of lion [fa] could not be staged: <text hidden>'],
+    ['a crash keeps the exception type', `Unhandled exception. System.ArgumentNullException: ${TEAPOT}`, 'Unhandled exception. System.ArgumentNullException: <text hidden>'],
+    ['a caught exception keeps its type', `JsonException: ${TEAPOT}`, 'JsonException: <text hidden>'],
+    ['a sentence after a stem stays hidden', `lion has 9 pages of ${TEAPOT}`, '<line hidden: not a known check message>'],
+];
+for (const [name, line, shown] of REASON_CASES) {
+    test(`Slice 719: the public log says why a book failed, never its words: ${name}`, () => assert.equal(hideBuilderText(line), shown));
+}
+
 test('Slice 711 B1: a book whose upload or pull throws is named and the next one goes on', async () => {
     const result = await runByBook(books('ant', 'bear'), new Map(), {
         publishOne: async (book) => {
@@ -1564,7 +1800,7 @@ async function withBuiltBook(audio, body) {
         const live = [{ id: A, version: 1, audio: { sv: { version: 1 } } }, { id: B, version: 1, audio: { en: { version: 1 } } }];
         const contentById = new Map([[A, { stem: 'lion', info: { id: A, kind: 'store', access: 'free' } }], [B, { stem: 'bear', info: { id: B, kind: 'store', access: 'free' } }]]);
         const ctx = { args: [], live, bucketAudio: () => null, contentById, storeSafe: false, state: {}, complete: new Set([A, B]) };
-        await body({ publish: () => publishBuiltBook(A, root, ctx, io), writes });
+        await body({ publish: () => publishBuiltBook(A, root, ctx, io), writes, io });
     } finally {
         rmSync(root, { recursive: true, force: true });
     }
@@ -1577,6 +1813,15 @@ test('Slice 711 B2: a built book is written with its packs first and meta.json l
         assert.equal(writes[0], `dinoreader/stories/${A}/audio-en-v2.zip`);
         assert.equal(writes.at(-1), `dinoreader/stories/${A}/meta.json`);
         assert.ok(writes.every((key) => key.includes(A)), writes.join(' '));
+    });
+});
+
+test('Slice 704 B2: an inside check the store never answered is reported as the book\'s error, and the book still goes up', async () => {
+    await withBuiltBook({ en: { version: 2 } }, async ({ publish, writes, io }) => {
+        io.insideChecker = async () => Object.assign(() => true, { error: new Error('the live store answered none') });
+        const outcome = await publish();
+        assert.deepEqual(outcome.errors.map((error) => error.message), ['the live store answered none']);
+        assert.equal(writes.at(-1), `dinoreader/stories/${A}/meta.json`);
     });
 });
 

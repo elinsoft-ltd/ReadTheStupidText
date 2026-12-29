@@ -122,6 +122,7 @@ public sealed class HighResUpgrades
 		HighResLog.Write($"{id}: v{version} outcome {outcome}");
 		if (outcome == HighResOutcome.Done)
 		{
+			ForgetInstalledQuick(id); // Slice 596: "Only download high quality" goes from low straight to high
 			SetInstalledHigh(id, version);
 		}
 

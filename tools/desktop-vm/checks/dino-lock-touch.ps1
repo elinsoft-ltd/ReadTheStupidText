@@ -6,7 +6,7 @@
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 . "$PSScriptRoot\_lib.ps1"
 
-$HoldRingName = 'Press and hold for 3 seconds'   # Gate_HoldDescription on the HoldRing
+$HoldRingName = 'Press and hold for 2 seconds'   # Gate_HoldDescription on the HoldRing
 $HoldMs = 3500
 $IdleSec = 12                                     # the quiet time before each touch: the countdown must have dropped by about this much
 $StoreMin = 100                                   # a fresh Store time (120) read a second or two late is still above this; 30 seconds never is

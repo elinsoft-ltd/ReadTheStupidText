@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="OnboardingWide_ListenLead" xml:space="preserve"><value>Dino läser berättelsen högt medan ditt barn följer med i bilderna.</value></data>
+  <data name="OnboardingWide_FollowTitle" xml:space="preserve"><value>Följ med</value></data>
+  <data name="OnboardingWide_FollowBody" xml:space="preserve"><value>Raden som läses lyser upp i gult.</value></data>
+  <data name="OnboardingWide_SpeakerTitle" xml:space="preserve"><value>Vem som pratar</value></data>
+  <data name="OnboardingWide_SpeakerBody" xml:space="preserve"><value>En etikett visar vilken figur som pratar.</value></data>
+  <data name="OnboardingWide_SwitchTitle" xml:space="preserve"><value>Byt språk</value></data>
+  <data name="OnboardingWide_SwitchBody" xml:space="preserve"><value>Tryck på en flagga för att höra samma sida på ditt andra språk.</value></data>
+  <data name="OnboardingWide_NotifyLead" xml:space="preserve"><value>Högst en avisering i veckan, lördag kväll.</value></data>
+  <data name="OnboardingWide_NotifyWhenTitle" xml:space="preserve"><value>När vi säger till</value></data>
+  <data name="OnboardingWide_NotifyWhenBody" xml:space="preserve"><value>Bara de veckor då det finns nya böcker i Butik.</value></data>
+  <data name="OnboardingWide_NotifyChoiceTitle" xml:space="preserve"><value>Du väljer</value></data>
+  <data name="OnboardingWide_NotifyChoiceBody" xml:space="preserve"><value>Stäng av det när som helst i Inställningar.</value></data>
+</root>

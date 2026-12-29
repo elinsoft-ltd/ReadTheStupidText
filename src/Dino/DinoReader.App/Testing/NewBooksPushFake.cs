@@ -11,12 +11,17 @@ internal static class NewBooksPushFake
 	public const string Allow = "allow";
 	public const string Deny = "deny";
 
-	/// <summary>"allow" or "deny" while the fake is on, empty when it is off.</summary>
+	/// <summary>Slice 709: the phone allows notifications and joining the topic never ends, as on a dead connection.</summary>
+	public const string Stall = "stall";
+
+	/// <summary>"allow", "deny" or "stall" while the fake is on, empty when it is off.</summary>
 	public static string Mode => Preferences.Default.Get(ModeKey, string.Empty);
 
 	public static bool On => Mode.Length > 0;
 
-	public static bool Allows => Mode == Allow;
+	public static bool Allows => Mode is Allow or Stall;
+
+	public static Task SubscribeAsync() => Mode == Stall ? new TaskCompletionSource().Task : Task.CompletedTask;
 
 	public static void Set(string mode) => Preferences.Default.Set(ModeKey, mode);
 
@@ -25,5 +30,7 @@ internal static class NewBooksPushFake
 	public static bool On => false;
 
 	public static bool Allows => false;
+
+	public static Task SubscribeAsync() => Task.CompletedTask;
 #endif
 }

@@ -63,8 +63,10 @@ internal sealed class ShelfHeader : Grid
 		Children.Add(_row);
 		Children.Add(_edgeLine);
 		SizeChanged += (_, _) => FitWhenWidthChanged();
+		_row.SizeChanged += (_, _) => FitWhenWidthChanged(); // Slice 714: the row is laid out after the header, and RowWidth may be its width
 		_chip.HandlerChanged += (_, _) => FitWhenChipChanged(); // Slice 387: the chip can only be measured once it has a native view
 		_chip.SizeChanged += (_, _) => FitWhenChipChanged(); // and its words grow with the font scale
+		_flag.SizeChanged += (_, _) => FitWhenFlagChanged(); // Slice 750 R2: the shop button is laid out after SetFlagShop's Fit, so its own width is read again
 	}
 
 	// MAUI allows an AutomationId to be set once, so each label keeps its own id for good; Fit moves the accessibility tree and the opacity between them.
@@ -145,7 +147,7 @@ internal sealed class ShelfHeader : Grid
 		ApplyIcon();
 		SetTitleFont(sizes.Title);
 		_raisePending = true; // the chrome changed: the log line carries it even when the title state is the same
-		_flag.SetRound(sizes.FlagButton, sizes.Flag);
+		ApplyFlagShape();
 		_flag.IsVisible = flagShown;
 		if (_isRail)
 		{
@@ -160,6 +162,64 @@ internal sealed class ShelfHeader : Grid
 		Fit();
 	}
 
+	/// <summary>
+	/// Slice 714: under a bar the open tab can have other header sizes (<see cref="ShelfTitleRules.HeaderSizesOf"/>, the closed iPhone Duo); the row's parts keep their places. A no-op for the same sizes and in a rail
+	/// (<see cref="Apply"/> sizes a rail).
+	/// </summary>
+	public void SetSizes(ShelfSizes sizes)
+	{
+		if (_isRail || sizes == _sizes)
+		{
+			return;
+		}
+
+		_sizes = sizes;
+		ApplyIcon();
+		SetTitleFont(sizes.Title);
+		ApplyFlagShape();
+		ApplyBarSpacing();
+		_raisePending = true;
+		Fit();
+	}
+
+	private bool _flagShop; // Slice 698 B1: the Store home's header button wears the shop's look
+
+	/// <summary>Slice 698 B1: the one flag button is the shop's (flag and chevron, 44 high) while the Store home is open and the shelf's own look on every other tab.</summary>
+	public void SetFlagShop(bool shop)
+	{
+		if (_flagShop != shop)
+		{
+			_flagShop = shop;
+			ApplyFlagShape();
+			Fit();
+		}
+	}
+
+	private void ApplyFlagShape()
+	{
+		if (_flagShop)
+		{
+			_flag.SetShop();
+			return;
+		}
+
+		_flag.Colour(DinoTokens.Get(DinoTokens.ControlFill), DinoTokens.Get(DinoTokens.Muted)); // the shelf's own fill after the shop's
+		if (_sizes.FlagButtonWidth > 0)
+		{
+			_flag.SetPill(_sizes.FlagButtonWidth, _sizes.FlagButton, _sizes.Flag);
+		}
+		else
+		{
+			_flag.SetRound(_sizes.FlagButton, _sizes.Flag);
+		}
+	}
+
+	private void ApplyBarSpacing()
+	{
+		_row.ColumnSpacing = _sizes.HeaderGap;
+		_row.Padding = new Thickness(_sizes.Header.Left, _sizes.Header.Top, _sizes.Header.Right, _sizes.Header.Bottom);
+	}
+
 	/// <summary>The language button appeared or went: the title has less or more room, so it fits again.</summary>
 	public void SetFlagShown(bool shown)
 	{
@@ -171,6 +231,28 @@ internal sealed class ShelfHeader : Grid
 		}
 	}
 
+	private double _reach; // Slice 714: the least height of the header area (0: its row's own height)
+
+	/// <summary>
+	/// Slice 714 decision 6 (<see cref="FoldLayout.ShelfHeaderReach"/>): the header area reaches at least this far down, with its row still at the top, so the covers under it start below the outer Duo's clock and camera ring.
+	/// 0 gives the header its row's own height.
+	/// </summary>
+	public void SetReach(double reach)
+	{
+		if (_reach == reach)
+		{
+			return;
+		}
+
+		_reach = reach;
+		_row.VerticalOptions = reach > 0 ? LayoutOptions.Start : LayoutOptions.Fill;
+		MinimumHeightRequest = reach > 0 ? reach : -1;
+		Fit();
+	}
+
+	// The width the row's pieces share. Over the outer Duo's covers the header is as wide as the window while its row stops at the system's right column (84 pt), so the row's own width counts there.
+	private double RowWidth => _reach > 0 && _row.Width > 0 ? _row.Width : Width;
+
 	private void ClearHosts()
 	{
 		_row.Children.Clear();
@@ -180,10 +262,9 @@ internal sealed class ShelfHeader : Grid
 	private void ApplyBar()
 	{
 		ClearHosts();
-		_row.ColumnSpacing = _sizes.HeaderGap;
+		ApplyBarSpacing();
 		_row.RowSpacing = 0;
 		_row.RowDefinitions = [];
-		_row.Padding = new Thickness(_sizes.Header.Left, _sizes.Header.Top, _sizes.Header.Right, _sizes.Header.Bottom);
 		// Mock L4: the chip sits right after the title (the title column is as wide as the words that fit, Fit sets it), the flag at the far end.
 		_row.ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)];
 		_row.Add(_iconFrame, 0, 0);
@@ -229,9 +310,9 @@ internal sealed class ShelfHeader : Grid
 
 	private void FitWhenWidthChanged()
 	{
-		if (Math.Abs(Width - _lastWidth) > 0.5)
+		if (Math.Abs(RowWidth - _lastWidth) > 0.5)
 		{
-			_lastWidth = Width;
+			_lastWidth = RowWidth;
 			Fit();
 		}
 	}
@@ -246,6 +327,17 @@ internal sealed class ShelfHeader : Grid
 	}
 
 	private double _lastChip;
+	private double _lastFlag;
+
+	private double FlagRoom() => _isRail ? 0 : _flagShown ? Math.Max(_sizes.FlagWidth, _flagShop ? _flag.Width : 0) : 0;
+
+	private void FitWhenFlagChanged()
+	{
+		if (_flagShop && Math.Abs(FlagRoom() - _lastFlag) > 0.5)
+		{
+			Fit(); // the flag's width does not depend on the title, so this settles in one pass
+		}
+	}
 
 	// The chip's width in the row: 0 while it is hidden (locked) or in a rail (it is in the title row there); its measured width once it has a native view.
 	private double ChipRoom()
@@ -279,10 +371,11 @@ internal sealed class ShelfHeader : Grid
 		// Each title label measures its own fixed words (no Text swap, no probe): its desired width with no limit.
 		double full = _titleFull.Measure(double.PositiveInfinity, double.PositiveInfinity).Width + ShelfTitleRules.TitleSlack;
 		double shortWidth = _titleShort.Measure(double.PositiveInfinity, double.PositiveInfinity).Width + ShelfTitleRules.TitleSlack;
-		double flag = _isRail ? 0 : _flagShown ? _sizes.FlagButton : 0;
+		double flag = FlagRoom(); // the shop button is as wide as its content, so its laid-out width counts when it is wider than the shelf's
+		_lastFlag = flag;
 		_lastChip = ChipRoom();
 		double iconWidth = ShowsIcon ? _iconFrame.WidthRequest : 0;
-		double available = _isRail ? RailRoom(0) : ShelfTitleRules.AvailableForTitle(Width, _sizes.Header.Left + _sizes.Header.Right, iconWidth, flag, _lastChip, _sizes.HeaderGap);
+		double available = _isRail ? RailRoom(0) : ShelfTitleRules.AvailableForTitle(RowWidth, _sizes.Header.Left + _sizes.Header.Right, iconWidth, flag, _lastChip, _sizes.HeaderGap);
 		ShelfTitle previous = TitleState;
 		TitleState = ShelfTitleRules.Fit(available, full, shortWidth);
 #if DEBUG

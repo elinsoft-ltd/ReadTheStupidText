@@ -43,7 +43,7 @@ filter on app version and platform". The "New users" dashboard (Slices 419, 421)
 - [x] 4. Uploaded 2026-11-22: all four dashboards saved with 17 widgets; on iOS every table widget returned rows over 7
       days. https://app.ninjalog.dev/t/ashkan-sirous/dino-book-reader/-/d/new-users-ios
 
-## Rules to lift
+## Rules to lift (lifted 2026-12-26)
 
 - Ninjalog dashboards are generated: edit the template, run `node tools/dino/ninjalog-dashboards.mjs --upload` with
   `NINJALOG_MCP_TOKEN` set; never edit `docs/analytics/ninjalog-dashboards/` or a dashboard in the app by hand (the next

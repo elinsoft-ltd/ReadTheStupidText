@@ -6,7 +6,7 @@
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
     <style>
       /* Slice 444 item 4: the iPhone Duo app preview (886 x 1920, portrait, Apple's standard iPhone preview size), 19 s, in the caption look of index.html (Slice 433): the app's Brand panel in the vertical middle, Fredoka, the app's own palette.
-         The Duo shows one display per render (outer 1398 x 2034 or inner 2007 x 2853, both about 0.69 / 0.70 wide-to-tall), so the footage is scaled to the width (886 x 1289 outer, 886 x 1260 inner), never stretched or cropped, and centred on the app's sand;
+         The Duo shows one display per render (outer 1398 x 2034, portrait, or inner 2853 x 2007, landscape), so the footage is scaled to the width (886 x 1289 outer, 886 x 623 inner), never stretched or cropped, and centred on the app's sand;
          `object-fit: contain` in a 886 x 1300 box keeps either display undistorted. Only ONE footage clip exists for the Duo (assets/footage/duo/1-reading.mp4, store-media.mjs cut); the four other segments are the Duo's own screenshots
          (assets/footage/duo/<n>-<screen>.png, store-media.mjs stills): real app screens only. Palette and font are the app's own (src/Dino/DinoReader.App/App.xaml: Brand, Sand, Ink; Resources/Fonts/Fredoka). */
       @font-face { font-family: "Fredoka"; src: url("assets/fonts/Fredoka.ttf"); font-weight: 300 700; }

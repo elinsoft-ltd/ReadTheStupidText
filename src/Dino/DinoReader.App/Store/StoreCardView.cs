@@ -46,6 +46,7 @@ public sealed class StoreCardView : ContentView
 	private readonly VerticalStackLayout _words = new() { Spacing = WordsGap }; // the title and the pill under the cover
 	private readonly ContentView _pillHost = new() { HorizontalOptions = LayoutOptions.Start };
 	private StoreRow? _attached;
+	private Label? _progressLabel; // Slice 739 A3: the progress label the pill host shows while the row downloads, null otherwise
 
 	public StoreCardView()
 	{
@@ -115,6 +116,11 @@ public sealed class StoreCardView : ContentView
 			WidthRequest = CardWidth;
 		}
 
+		if (_attached is { } row && _progressLabel is null)
+		{
+			_pillHost.Content = NewPill(row, CardWidth); // the pill's size follows the card's width (a fold changes it)
+		}
+
 		ReserveWords();
 	}
 
@@ -166,8 +172,22 @@ public sealed class StoreCardView : ContentView
 	{
 		if (e.PropertyName is nameof(StoreRow.Cover) or nameof(StoreRow.CardDescription) or nameof(StoreRow.EdgeBrush) && sender is StoreRow row)
 		{
-			Dispatcher.Dispatch(() => Redraw(row));
+			string? name = e.PropertyName;
+			Dispatcher.Dispatch(() => RedrawOrStep(row, name));
 		}
+	}
+
+	// Slice 739 A3: while the card shows its progress label for a row that is still downloading, a step only sets that label's text and the spoken description; every other change redraws the card as before.
+	private void RedrawOrStep(StoreRow row, string? changed)
+	{
+		if (!StoreRowChange.IsProgressOnly(changed) || StoreRowChange.CardNeedsFullRedraw(row.IsDownloading, _progressLabel is not null && ReferenceEquals(_pillHost.Content, _progressLabel)) || !ReferenceEquals(row, Row))
+		{
+			Redraw(row);
+			return;
+		}
+
+		_progressLabel!.Text = row.ProgressText;
+		SemanticProperties.SetDescription(this, row.CardDescription);
 	}
 
 	private void Redraw(StoreRow row)
@@ -179,12 +199,16 @@ public sealed class StoreCardView : ContentView
 
 		_cover.Source = row.Cover;
 		_title.Text = row.Title;
+		// Slice 698 A3: a right-to-left title and its pill sit at the right edge; the card keeps its left-to-right layout. The title takes its direction from its own text and keeps Start, which is the right edge there.
+		_title.FlowDirection = UiFlow.ForText(row.Title);
+		_pillHost.HorizontalOptions = row.TitleAlignsEnd ? LayoutOptions.End : LayoutOptions.Start;
 		_title.FontFamily = row.TitleFont; // Fredoka or Vazirmatn for this title, then the one bold rule (Slice 648 D item 3): Latin words take the SemiBold face
 		DinoFonts.ApplyBold(_title);
 		_coverBox.Stroke = row.EdgeBrush; // the warm gold edge of a just-arrived book (Slice 470)
 		_coverBox.StrokeThickness = row.EdgeThickness;
 		ReserveWords();
-		_pillHost.Content = row.IsDownloading ? NewProgress(row) : NewPill(row);
+		_progressLabel = row.IsDownloading ? NewProgress(row) : null;
+		_pillHost.Content = (View?)_progressLabel ?? NewPill(row, CardWidth);
 		SemanticProperties.SetDescription(this, row.CardDescription);
 	}
 
@@ -196,7 +220,7 @@ public sealed class StoreCardView : ContentView
 	}
 
 	// The pill under a card (boards Main, AllBooksNone, MemberMain): the same rule as the book page's rows (StorePills); a paid book with no price has none.
-	private static Border? NewPill(StoreRow row)
+	private static Border? NewPill(StoreRow row, double cardWidth)
 	{
 		if (row.Pill == StorePill.None)
 		{
@@ -211,7 +235,8 @@ public sealed class StoreCardView : ContentView
 			_ => (Colors.White, Ink, Color.FromArgb("#e6dcc8")),
 		};
 		// Review s648d 5: the pill is 22 high at least and grows with its words: a long translation (uk "Входить у підписку", de, ru, fi, fa) wraps to a second line inside the 118 wide card, never cut and never truncated, a price included.
-		var label = new Label { Text = row.PillText, FontSize = 12, FontAttributes = FontAttributes.Bold, TextColor = ink, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.WordWrap };
+		(double font, double side) = DuoShopRules.PillOf(cardWidth);
+		var label = new Label { Text = row.PillText, FontSize = font,FontAttributes = FontAttributes.Bold, TextColor = ink, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.WordWrap };
 		DinoFonts.ApplyBold(label); // boards: pills are 700; SemiBold is the heaviest Fredoka face the app carries
 		bool star = row.Pill == StorePill.Included; // the gold star of the Included pill (board MemberMain): 12 px, 7 px in from the edge, 4 px before the word
 		View content = label;
@@ -226,7 +251,7 @@ public sealed class StoreCardView : ContentView
 		return new Border
 		{
 			MinimumHeightRequest = PillHeight,
-			Padding = star ? new Thickness(7, 2, 9, 2) : new Thickness(9, 2),
+			Padding = star ? new Thickness(Math.Min(7, side), 2, side, 2) : new Thickness(side, 2),
 			BackgroundColor = fill,
 			Stroke = edge ?? Colors.Transparent,
 			StrokeThickness = edge is null ? 0 : PillBorder,

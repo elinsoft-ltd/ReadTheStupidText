@@ -90,55 +90,17 @@
   <data name="Backup_Failed" xml:space="preserve"><value>备份没有成功，请重试。</value></data>
   <data name="Backup_TooLarge" xml:space="preserve"><value>太大，无法恢复</value></data>
   <data name="Backup_SaveSkipped" xml:space="preserve"><value>有 {0} 个故事无法加入备份。</value></data>
-  <data name="FirstRun_Hello" xml:space="preserve"><value>你好！Dino 要用哪种语言？</value></data>
-  <data name="FirstRun_HelloBody" xml:space="preserve"><value>用于应用的按钮和文字。你之后可以在设置中更改。</value></data>
-  <data name="FirstRun_Continue" xml:space="preserve"><value>继续</value></data>
-  <data name="FirstBooks_Title" xml:space="preserve"><value>选择你的第一批书</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_Body" xml:space="preserve"><value>至少选两本。你随时可以去商店获取更多。</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_BodyShort" xml:space="preserve"><value>至少选两本。更多书随时可去商店获取。</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_PickTwo" xml:space="preserve"><value>选 2 本书开始</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_PickOneMore" xml:space="preserve"><value>再选 1 本</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_Picked" xml:space="preserve"><value>已选 {0} 本 · {1}</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_PickedNoSize" xml:space="preserve"><value>已选 {0} 本</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_Getting" xml:space="preserve"><value>正在获取你的书…</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_BookOf" xml:space="preserve"><value>第 {0} 本，共 {1} 本</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_OfflineTitle" xml:space="preserve"><value>连接网络以选择你的第一批书</value><comment>Machine draft: needs native review</comment></data>
-  <data name="Onboarding_StepOf" xml:space="preserve"><value>第 {0} 步，共 {1} 步 · {2}</value></data>
-  <data name="Onboarding_Step_Language" xml:space="preserve"><value>语言</value></data>
-  <data name="Onboarding_Step_Books" xml:space="preserve"><value>图书</value></data>
-  <data name="Onboarding_Step_Listen" xml:space="preserve"><value>聆听</value></data>
-  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>你们家用哪些语言阅读？</value></data>
-  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0}始终开启。再添加孩子会听到的其他语言。</value></data>
-  <data name="Onboarding_LanguagesBodyShort" xml:space="preserve"><value>{0}始终开启。</value></data>
-  <data name="Onboarding_WhyMoreTitle" xml:space="preserve"><value>为什么要选不止一种？</value></data>
-  <data name="Onboarding_WhyMoreBody" xml:space="preserve"><value>很多孩子在家听一种语言，在学校或和祖辈在一起时听另一种。每本书都会用你选的每种语言朗读，孩子可以在任何一页切换。最多选三种。</value></data>
-  <data name="StoryLanguages_AppLanguageAlwaysOn" xml:space="preserve"><value>应用语言 · 始终开启</value></data>
-  <data name="FirstBooks_GetThese" xml:space="preserve"><value>获取这些书</value></data>
+  <data name="FirstRun_Hello" xml:space="preserve"><value>选择你的语言</value></data>
+  <data name="Onboarding_StepOf" xml:space="preserve"><value>第 {0} 步，共 {1} 步</value></data>
+  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>故事语言</value></data>
+  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0}始终开启。如果你们会说多种语言，想用不同的语言读故事，可以再选最多 2 种。</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>听 Dino 朗读</value></data>
-  <data name="Onboarding_ListenBody" xml:space="preserve"><value>每个角色都有自己的声音，Dino 读得很有感情。</value></data>
-  <data name="Onboarding_SkipStep" xml:space="preserve"><value>跳过此步骤</value></data>
-  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>来当角色的声音</value></data>
-  <data name="Onboarding_VoiceBody" xml:space="preserve"><value>录下这一页上{0}的台词，然后听听由**你**来演{0}的这一页。你也可以跳过这一步。</value></data>
-  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>你的声音只留在这部手机上</value></data>
-  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>你的声音只留在这台平板上</value></data>
-  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>你的声音只留在这台电脑上</value></data>
-  <data name="Onboarding_StaysBody" xml:space="preserve"><value>它绝不会上传，不会传给我们，也不会传到云端。这次试录会在设置结束时删除。</value></data>
-  <data name="Onboarding_MicAsk" xml:space="preserve"><value>Dino 会请求使用麦克风。</value></data>
-  <data name="Onboarding_RecordLines" xml:space="preserve"><value>录{0}的台词</value></data>
-  <data name="Onboarding_MicOffBody" xml:space="preserve"><value>Dino 需要麦克风才能录音。你可以在“设置”中允许。</value></data>
-  <data name="Onboarding_OpenSettings" xml:space="preserve"><value>打开设置</value></data>
-  <data name="Onboarding_ContinueWithoutRecording" xml:space="preserve"><value>不录音，继续</value></data>
-  <data name="Onboarding_LinesTitle" xml:space="preserve"><value>{0}的台词</value></data>
-  <data name="Onboarding_ThatsYou" xml:space="preserve"><value>这就是你！</value></data>
-  <data name="Onboarding_ThatsYouBody" xml:space="preserve"><value>这是用你的声音演的{0}。这只是一次试录，所以会在设置结束时删除。以后你可以在书的“•••”菜单中为任何角色录音。</value></data>
-  <data name="Onboarding_YourVoiceChip" xml:space="preserve"><value>{0} · 你的声音</value></data>
-  <data name="Onboarding_PlayAgain" xml:space="preserve"><value>再播一次</value></data>
-  <data name="Tour_StartReading" xml:space="preserve"><value>开始阅读</value></data>
-  <data name="FirstBooks_OfflineBody" xml:space="preserve"><value>开始前 Dino 需要两本书。请打开 Wi-Fi 或移动数据，然后重试。</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_CancelledTitle" xml:space="preserve"><value>书还没有加载完</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_CancelledBody" xml:space="preserve"><value>列表还没准备好，你就停止了。点按“重试”来选择你的第一批书。</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_FailedTitle" xml:space="preserve"><value>无法加载书籍</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_FailedBody" xml:space="preserve"><value>是我们这边出了问题，不是你的网络。请稍等片刻，然后重试。</value><comment>Machine draft: needs native review</comment></data>
+  <data name="Onboarding_SkipStep" xml:space="preserve"><value>跳过</value></data>
+  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>读一读{0}的台词</value></data>
+  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>你的声音只留在这部手机上。</value></data>
+  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>你的声音只留在这台平板上。</value></data>
+  <data name="Onboarding_StaysTitle_Ipad" xml:space="preserve"><value>你的声音只留在这台 iPad 上。</value></data>
+  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>你的声音只留在这台电脑上。</value></data>
   <data name="Intro_Counter" xml:space="preserve"><value>第 {0} 步，共 {1} 步</value></data>
   <data name="Gallery_GrownUpMode" xml:space="preserve"><value>家长模式</value></data>
   <data name="Language_Title" xml:space="preserve"><value>语言</value></data>
@@ -172,7 +134,7 @@
   <!-- Slice 325 part C: the kids' shelf's short title -->
   <data name="Gallery_ShelfTitleShort" xml:space="preserve"><value>故事</value></data>
   <data name="Gallery_Reorder" xml:space="preserve"><value>重新排序</value></data>
-  <data name="Gallery_ReorderHint" xml:space="preserve"><value>将一本书拖到书架上的新位置。</value></data>
+  <data name="Gallery_ReorderHint" xml:space="preserve"><value>按住一本书半秒,然后把它拖到书架上的新位置。</value></data>
   <data name="Cover_Waiting" xml:space="preserve"><value>正在等待封面图片</value></data>
   <data name="Reorder_SaveFailedTitle" xml:space="preserve"><value>无法保存新的顺序</value></data>
   <data name="Reorder_SaveFailedBody" xml:space="preserve"><value>文件仍被占用。点按“完成”重试，或点按“取消”保留原来的顺序。</value></data>
@@ -187,8 +149,8 @@
   <data name="Book_RemoveBodyStore" xml:space="preserve"><value>它的页面、图片和声音将从这部手机中删除。你可以随时从商店免费重新添加。</value></data>
   <data name="Book_RemoveConfirm" xml:space="preserve"><value>移除</value></data>
   <data name="Language_Footer" xml:space="preserve"><value>其他语言的故事仍会用它自己的语言朗读，除非该故事开启了“翻译成我的语言”。</value></data>
-  <data name="Gate_HoldBody" xml:space="preserve"><value>请按住 3 秒。</value></data>
-  <data name="Gate_HoldDescription" xml:space="preserve"><value>请按住 3 秒</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>请按住 2 秒。</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>请按住 2 秒</value></data>
   <data name="Gallery_CornerTitle" xml:space="preserve"><value>家长角</value></data>
   <data name="Lock_Locked" xml:space="preserve"><value>已锁定</value></data>
   <data name="Lock_Unlocked" xml:space="preserve"><value>已解锁</value></data>
@@ -242,6 +204,11 @@
   <data name="Rec_NoMicTitle" xml:space="preserve"><value>麦克风已关闭</value></data>
   <data name="Rec_NoMic" xml:space="preserve"><value>请在设备设置中允许 Dino: Kids Books &amp; Stories 使用麦克风，然后重试。</value></data>
   <data name="Rec_Failed" xml:space="preserve"><value>录音失败了。请再试一次。</value></data>
+  <data name="Rec_NotSaved" xml:space="preserve"><value>这段录音没有保存。</value></data>
+  <data name="Rec_NotSavedLeave" xml:space="preserve"><value>这段录音没有保存。再试一次，还是不保存就离开？</value></data>
+  <data name="Rec_TryAgain" xml:space="preserve"><value>再试一次</value></data>
+  <data name="Rec_NotNow" xml:space="preserve"><value>以后再说</value></data>
+  <data name="Rec_LeaveWithoutSaving" xml:space="preserve"><value>不保存并离开</value></data>
   <!-- /Slice 111 -->
   <!-- Slice 279 -->
   <data name="Record_Title" xml:space="preserve"><value>录下你的声音</value></data>
@@ -325,13 +292,11 @@
   <data name="Speed_Sub" xml:space="preserve"><value>慢一点，小朋友更容易听懂</value></data>
   <data name="Speed_EndSlow" xml:space="preserve"><value>0.8x · 慢</value></data>
   <data name="Speed_Value" xml:space="preserve"><value>{0}x</value></data>
-  <data name="Storyteller_Size" xml:space="preserve"><value>{0} MB</value></data>
   <!-- /Slice 115 -->
   <data name="Add_FileSub" xml:space="preserve"><value>.pdf · .docx · .txt</value></data>
   <!-- Slice 78: the page-review wizard -->
   <data name="Wizard_Next" xml:space="preserve"><value>下一步</value></data>
   <data name="Wait_Translating" xml:space="preserve"><value>正在翻译…</value></data>
-  <data name="Wait_WaitingInternet" xml:space="preserve"><value>正在等待网络</value><comment>Machine draft: needs native review</comment></data>
   <data name="Wait_Saving" xml:space="preserve"><value>正在保存…</value></data>
   <data name="Wait_GettingBook" xml:space="preserve"><value>正在准备这本书…</value></data>
   <data name="Wait_BackingUp" xml:space="preserve"><value>正在备份书籍…</value></data>
@@ -368,7 +333,6 @@
   <data name="Reading_SoundFailed" xml:space="preserve"><value>无法获取{0}声音。恐龙稍后会再试。</value><comment>Machine draft: needs native review</comment></data>
   <data name="Reading_NoInternetWordsShow" xml:space="preserve"><value>没有网络。文字仍会显示，恢复联网后就会有声音。</value><comment>Machine draft: needs native review</comment></data>
   <!-- Slice 181: staged book update wait (machine draft, needs native review) -->
-  <data name="Gallery_UpdatingBooks" xml:space="preserve"><value>正在更新你的书…</value></data>
   <!-- /Slice 181 -->
   <!-- Slice 183: machine draft, for native review -->
   <!-- Slice 208: machine draft, for native review -->
@@ -443,10 +407,6 @@
   <data name="Sub_BannerTitle" xml:space="preserve"><value>你的订阅已结束</value></data>
   <data name="Sub_BannerBody_Other" xml:space="preserve"><value>有 {0} 本书已锁定，孩子看不到。请重新订阅，或购买你想保留的书。</value></data>
   <data name="Sub_BannerBody_One" xml:space="preserve"><value>有 1 本书已锁定，孩子看不到。请重新订阅，或购买你想保留的那本。</value></data>
-  <data name="FirstBooks_Queue_One" xml:space="preserve"><value>还有 1 本书正在路上</value></data>
-  <data name="FirstBooks_Queue_Other" xml:space="preserve"><value>还有 {0} 本书正在路上</value></data>
-  <data name="FirstBooks_Queue_Audio" xml:space="preserve"><value>正在获取你的书的语音</value></data>
-  <data name="FirstBooks_Queue_Failed" xml:space="preserve"><value>有些书没能下载</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>在商店查看方案</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>购买 · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>无法检查你的订阅</value></data>

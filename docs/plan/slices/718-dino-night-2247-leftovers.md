@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built (2026-12-24, PR #2480).*
+*Built 2026-12-24, merged as PR #2480 (47cffe647); released in the 2026-12-24 20:00Z batch.*
 
 **Untried:** none
 
@@ -40,13 +40,8 @@
    - Done (PC, 2026-12-24): deleted `store-shots-dino-ipad-13-50942274279` and `-iphone-6.9-50942269847` (both empty), `-iphone-6.9-50968855397` (7 pictures) and `-iphone-duo-outer-50968868672-3` (6 pictures); all 13 pictures are on PR 8's branch, compared by hash. Kept `-ipad-13-50968862158`: its 5 pictures are saved nowhere in git; Slice 504 retakes iPad 13 and can delete it then. The three `iphone-duo-outer` drafts of 2026-12-24 belong to live work and were not touched.
 
 #### Small review findings (not fixed)
-- `tools/dino/DinoReader.BookBuilder/FrozenReader.cs:103`: the lock wait retries every `IOException` for 30 minutes, not only a held lock.
-- `tools/dino/DinoReader.BookBuilder/FrozenReader.cs:87`: the `built` marker holds the lock path instead of the commit, and `.lock` files pile up.
-- `FrozenReader.CopyBook` deletes and copies a book's folder outside the lock, so two builders on the same book and commit can still collide (already so before this slice).
-- `site/dino/index.html:8,163`, `STORE.md:163`, `worker/CLAUDE.md:68` and `docs/store-listings/dino/**` still say 15 languages: Slice 664 part H.
 
-- `tools/CLAUDE.md:49`: the store-app rule does not say that `pm clear` or a reinstall wipes the `no-usage` marker, so it must be written again after either.
-- `.github/workflows/dinoreader.yml:81`: the comment still names the group `dino-tests`.
+- 5 lines, moved to docs/plan/small-findings.md. One more (the "still say 15 languages" line) is settled: `site/dino/index.html` says 15 on purpose until a public release has Hindi (Slice 664), and the store texts follow in Slice 732.
 
 ## Review
 - Review 1 (high): `D:/ReadTheStupidText-worktrees/reviews/s718-high.md`: no important finding, 5 small.
@@ -56,10 +51,10 @@
 - review read: `D:/ReadTheStupidText-worktrees/reviews/s718-high.md` findings 5/5 "the letter filters are case-sensitive and anchored on"
 - review read: `D:/ReadTheStupidText-worktrees/reviews/s718-medium.md` findings 2/2 "The comment still names the group"
 
-#### Index pass (to lift after the merge)
+#### Index pass (lifted 2026-12-24)
 - `.github/CLAUDE.md:140` and `tests/CLAUDE.md:34` name the test group `dino-tests`; it is now `dino-tests-1`, `-2` and `-3` (`--group dino-tests` fails).
 - For ClaudeSkills `docs/plan/small-findings.md`: `skills/run-wave/wave-step.mjs` `agentLog` prints only the last 20 lines without saying so, which is how a finished 23-book rebuild was read as "stopped at 20" (item 5); print `last 20 of <N> lines` first.
 
 #### Not yet verified
-- [session] Item 1: the next Dino release run's `schema-packs-gate` job is green on GitHub (the same script passed live on the PC, 2026-12-24).
+- ~~[session] Item 1: the next Dino release run's `schema-packs-gate` job is green on GitHub (the same script passed live on the PC, 2026-12-24).~~ Passed: `schema-packs-gate` ended `success` in release-dino run 51657524266 (main 33eacd38, read 2026-12-24).
 - [session] Item 5: the lock was tested with unit tests only, not with a real parallel all-books rebuild on the PC.

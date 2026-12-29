@@ -40,4 +40,13 @@ public sealed class StoreFakeRequestPlanTests
         Assert.Equal(["good-enough", "gingerbread-man"], plan.Paid);
         Assert.Equal(SubscriptionState.Trial, plan.Status(DateTimeOffset.UnixEpoch)!.State);
     }
+
+    [Theory]
+    [InlineData("paid=all state=none", "ok")]
+    [InlineData("paid=all downloads=STALL", "stall")]
+    [InlineData("downloads=retrywait paid=all", "retrywait")]
+    public void Downloads_names_how_a_book_download_answers_and_is_ok_when_left_out(string text, string downloads)
+    {
+        Assert.Equal(downloads, StoreFakeRequestPlan.Parse(text).Downloads);
+    }
 }

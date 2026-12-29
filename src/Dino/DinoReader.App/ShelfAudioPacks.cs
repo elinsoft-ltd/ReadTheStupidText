@@ -67,14 +67,9 @@ public sealed class ShelfAudioPacks
 	public void TextChanged()
 	{
 		StoryLanguageSet set = StoryLanguages.Current();
-		IReadOnlyList<string> languages;
-		lock (_gate)
-		{
-			// Only the main language and the ones with audio installed on the shelf (a language with none has no pack to make for this text), plus any with a live run.
-			languages = set.All.Where(l => _book.IsLive(l) || _installed.ForShelf(set.All, set.Main).Contains(l)).ToList();
-		}
-
-		languages = _opened.RunLanguages(languages, (id, own) => !set.All.Contains(own) && StillNeedsPack(id, own)); // an opened book's own language is planned again too
+		// Every family language: one with no pack installed may be waiting for exactly this text (a behind book's pack that did not fit it, Slice 750 G). The plan itself finds nothing to fetch for a
+		// language that needs nothing, and a cancelled language stays cancelled (Begin's start rule).
+		IReadOnlyList<string> languages = _opened.RunLanguages(set.All, (id, own) => !set.All.Contains(own) && StillNeedsPack(id, own)); // an opened book's own language is planned again too
 
 		foreach (string language in languages)
 		{
@@ -241,6 +236,11 @@ public sealed class ShelfAudioPacks
 	private async Task ScanOnceAsync()
 	{
 		ISet<string> ids = await _store.InstalledIdsAsync();
+		if (_opened.Forget(ids.Contains) > 0)
+		{
+			AudioPackLog.Write("shelf audio: opened book(s) no longer on the shelf forgotten, they ask for no pack"); // a removed book keeps no run asking for its own language (Slice 750 G)
+		}
+
 		IReadOnlyList<string> languages = StoryLanguages.Current().All;
 		AudioPackStore packs = _store.Packs;
 		InstalledShelfAudio found = await Task.Run(() => ScanInstalled(packs, ids, languages));
@@ -363,11 +363,16 @@ public sealed class ShelfAudioPacks
 			scope = RepairScope.Everything.Merge(scope); // a grown-up's own action: every missing pack is due at once, ignoring the hour (Slice 360 Design)
 		}
 
+		if (visible && TryReplaceOpenedOnly(code, scope))
+		{
+			return;
+		}
+
 		ShelfRunBegin<Run> begun;
 		lock (_gate)
 		{
 			// The start decision and the registering of the run are one step: a Cancel or a removal landing meanwhile either comes before it (and is seen here) or retires the run made here.
-			begun = _book.Begin(code, visible, MayRun(code, visible, cancelled), previous => new Run(code, visible, previous));
+			begun = _book.Begin(code, visible, MayRun(code, visible, cancelled), previous => NewRun(code, visible, previous, null));
 			if (begun.Kind == ShelfRunBeginKind.Joined)
 			{
 				Join(begun.Run!, scope);
@@ -390,6 +395,38 @@ public sealed class ShelfAudioPacks
 		}
 
 		Launch(begun.Run!);
+	}
+
+	// Call under _gate. A run for a language outside the family set serves the opened books only (Slice 750 G): a save of the story languages never restarts it.
+	private Run NewRun(string code, bool visible, Task previous, RepairScope? scope) =>
+		new(code, visible, previous) { Scope = scope ?? RepairScope.Ordinary, OpenedOnly = !StoryLanguages.Current().All.Contains(code) };
+
+	// The grown-up ticked a language again while its quiet run still fetches for the opened books only: joining that run would show a card for those books, a gap, then a second card for the rest. The run is
+	// replaced in one step by a visible one that plans the whole shelf (Slice 750 G; one step under the lock, so a waiting read never finds the language without a run).
+	private bool TryReplaceOpenedOnly(string code, RepairScope? scope)
+	{
+		Run? stopped;
+		Run? next;
+		lock (_gate)
+		{
+			if (!_book.TryGet(code, out Run? live) || !live!.OpenedOnly || !StoryLanguages.Current().All.Contains(code))
+			{
+				return false;
+			}
+
+			(stopped, next) = _book.Restart(code, MayRun(code, visible: true, cancelled: false), (old, previous) => NewRun(code, true, previous, (old?.Scope ?? RepairScope.Ordinary).Merge(scope)));
+			_states.Remove(code);
+		}
+
+		AudioPackLog.Write($"shelf audio {code}: ticked again while it fetched for the opened books only, run replaced by one for the whole shelf");
+		stopped?.Cts.Cancel(); // outside the lock, as in Stop
+		RaiseChanged();
+		if (next is not null)
+		{
+			Launch(next);
+		}
+
+		return true;
 	}
 
 	// Call under _gate: whether a run in this language may live, for every start and for the follow-up of a run. A language of the family set, or (quietly) one an opened book is written in
@@ -442,41 +479,56 @@ public sealed class ShelfAudioPacks
 	private void StopRemoved(StoryLanguageSet set)
 	{
 		BackgroundWork.Run(FallbackArea.Pack, RescanAsync, FallbackReason.PackSyncFailed); // the language set changed: the child's list follows it
-		IReadOnlyList<(string Language, bool FetchAgain)> dropped;
+		IReadOnlyList<string> left;
 		lock (_gate)
 		{
 			string[] known = [.. _states.Keys.Concat(_book.LiveCodes).Concat(Marked()).Distinct()]; // a persisted Cancel mark counts too: it can outlive any run or state (a restart)
-			dropped = _opened.DroppedBy(set.All, known, _book.LiveCodes);
+			left = OpenedBookAudio.LeftFamily(set.All, known);
 		}
 
-		foreach ((string code, bool fetchAgain) in dropped)
+		foreach (string code in left)
 		{
 			SetMarked(code, false);
-			if (!fetchAgain)
-			{
-				Stop(code, null);
-				AudioPackLog.Write($"shelf audio {code}: language removed, run stopped, packs kept");
-				continue;
-			}
-
-			AudioPackLog.Write($"shelf audio {code}: not a family language, run restarted for the opened books only");
-			RestartForOpened(code);
+			DropRun(code);
 		}
 	}
 
-	// An opened book is written in it (Slice 720 D2): a quiet run fetches for those books only, with the stopped run's scope, so a book just opened stays due. One step under the lock: a read that
-	// waits for that book's pack looks every so often, and must never find the language without a run (it would go on without sound).
-	private void RestartForOpened(string code)
+	// What a save does with the run of a language that left the family set (Slice 750 G). The decision (the Core's <see cref="OpenedBookAudio.ActionFor"/>) and the act are one step under the lock, so a run that began
+	// meanwhile is judged as it is, never from an earlier snapshot. A language an opened book is written in is never left without a run (the restart is one step, a waiting read finds a run at every look).
+	private void DropRun(string code)
 	{
-		Run? stopped;
-		Run? next;
+		Run? stopped = null;
+		Run? next = null;
+		ShelfDropAction action;
 		lock (_gate)
 		{
-			(stopped, next) = _book.Restart(code, MayRun(code, visible: false, cancelled: false), (old, previous) => new Run(code, false, previous) { Scope = old?.Scope ?? RepairScope.Ordinary });
-			_states.Remove(code);
+			bool live = _book.TryGet(code, out Run? run);
+			action = _opened.ActionFor(code, live, live && run!.OpenedOnly);
+			if (action == ShelfDropAction.Restart)
+			{
+				(stopped, next) = _book.Restart(code, MayRun(code, visible: false, cancelled: false), (old, previous) => NewRun(code, false, previous, old?.Scope)); // the stopped run's scope, so a book just opened stays due
+				_states.Remove(code);
+			}
+			else if (action == ShelfDropAction.Stop)
+			{
+				stopped = live && _book.Retire(run!) ? run : null;
+				_states.Remove(code);
+			}
 		}
 
-		stopped?.Cts.Cancel(); // outside the lock, as in Stop
+		string log = action switch
+		{
+			ShelfDropAction.Keep => "not a family language, its run for the opened books goes on",
+			ShelfDropAction.Restart => "not a family language, run restarted for the opened books only",
+			_ => "language removed, run stopped, packs kept",
+		};
+		AudioPackLog.Write($"shelf audio {code}: {log}");
+		if (action == ShelfDropAction.Keep)
+		{
+			return;
+		}
+
+		stopped?.Cts.Cancel(); // outside the lock: continuations of the awaited wait may run inline on this thread and take _gate
 		RaiseChanged();
 		if (next is not null)
 		{
@@ -566,9 +618,9 @@ public sealed class ShelfAudioPacks
 		Run? next;
 		lock (_gate)
 		{
-			bool allowed = run.PlanAgain && MayRun(run.Code, visible: false, cancelled: false);
+			// The run leaves the book first and the start rule is asked after it (Slice 750 G): a rule that throws can then never leave an ended run registered, with asks that no run answers.
 			// The follow-up's scope is only what the joining requests asked for, never the first run's own scope (that would try its packs twice).
-			(ShelfRunEnd ended, next) = _book.EndAndFollow(run, allowed, previous => new Run(run.Code, false, previous) { Scope = run.Again });
+			(ShelfRunEnd ended, next) = _book.EndAndFollow(run, MayFollow(run.Code), previous => NewRun(run.Code, false, previous, run.Again));
 			if (!ended.Retired)
 			{
 				return null;
@@ -589,6 +641,21 @@ public sealed class ShelfAudioPacks
 
 		return next;
 	}
+
+	// Call under _gate. A follow-up that cannot be decided (the preferences could not be read) is not made: it is reported, and the next launch or return to the app plans again.
+	private Func<bool> MayFollow(string code) => () =>
+	{
+		try
+		{
+			return MayRun(code, visible: false, cancelled: false);
+		}
+		catch (Exception ex)
+		{
+			AudioPackLog.Write($"shelf audio {code}: could not decide on the follow-up run, will plan at the next launch or return to the app ({ex.GetType().Name})");
+			_store.Fallbacks.Report(FallbackArea.Pack, FallbackReason.PackSyncFailed);
+			return false;
+		}
+	};
 
 	// Publishes a state of the run: dropped once the run was cancelled or ended, so a late update never brings back a card the grown-up cancelled.
 	private bool Publish(Run run, ShelfAudioState state)
@@ -619,7 +686,7 @@ public sealed class ShelfAudioPacks
 			{
 				ISet<string> shelf = _opened.ShelfFor(code, StoryLanguages.Current().All, await _store.InstalledIdsAsync());
 				IReadOnlyList<StoreItem> fetchable = await _store.FetchableAsync(listing.Items, cancel); // Slice 346: a sold book the store account does not own gets no audio request (it would be refused); the shelf copy is never touched
-				ISet<string> textBehind = await TextBehindAsync(fetchable, cancel);
+				ISet<string>? textBehind = await TextBehindAsync(fetchable, cancel);
 				ShelfAudioWork planned = ShelfAudioPlan.For(fetchable, shelf, code, _store.Packs.InstalledVersion, LanguageChoice.Current(), textBehind, (id, version) => PackFitCheck.IsRejected(id, code, version));
 				return OnlyDue(run, planned);
 			}
@@ -673,14 +740,15 @@ public sealed class ShelfAudioPacks
 
 	// Slice 313: the text comes first. A text sync that fails for any reason other than the cancel leaves the plan as it was before (no book held back): audio is optional and never blocks the run.
 	// The text's downloads go on any network, like the packs' (Slice 360, Decision 3).
-	private async Task<ISet<string>> TextBehindAsync(IReadOnlyList<StoreItem> items, CancellationToken cancel)
+	// Null (not an empty set) when the check failed: an empty set says the text is current, and the plan treats the two differently for a pack already found not to fit.
+	private async Task<ISet<string>?> TextBehindAsync(IReadOnlyList<StoreItem> items, CancellationToken cancel)
 	{
 		try
 		{
 			ISet<string> behind = await _textSync.SyncTextAsync(items, _ => Task.CompletedTask, cancel);
 			if (behind.Count > 0)
 			{
-				AudioPackLog.Write($"shelf audio: {behind.Count} book(s) have older text than the store, their packs wait: {BookTextCurrency.NameBehind(behind, items.Select(i => new StoreBookVersion(i.Id, i.Version)), StarterStories.RecordedVersion)}");
+				AudioPackLog.Write($"shelf audio: {behind.Count} book(s) have older text than the store, their text is brought up to date and a pack is fetched only when none is installed, and kept only if it fits: {BookTextCurrency.NameBehind(behind, items.Select(i => new StoreBookVersion(i.Id, i.Version)), StarterStories.RecordedVersion)}");
 			}
 
 			return behind;
@@ -689,7 +757,7 @@ public sealed class ShelfAudioPacks
 		{
 			AudioPackLog.Write($"shelf audio: the book text check failed, packs planned as before: {ex.Message}");
 			_store.Fallbacks.Report(Sirous.Reading.Application.Usage.FallbackArea.Store, Sirous.Reading.Application.Usage.FallbackReason.UpdateCheckFailed);
-			return new HashSet<string>();
+			return null;
 		}
 	}
 
@@ -713,6 +781,13 @@ public sealed class ShelfAudioPacks
 			ShelfAudioPick pick;
 			lock (_gate)
 			{
+				if (run.AskedBeyondPlan && MayFollow(code)())
+				{
+					// A book was opened that this plan holds no pack for: the rest waits, so the follow-up run (made when this one ends) plans again with that book first (Slice 750 G).
+					AudioPackLog.Write($"shelf audio {code}: stops after {state.Done} of {total}, an opened book was not in the plan, the next run plans again");
+					break;
+				}
+
 				pick = ShelfFetchOrder.TakeNext(left, waiting => waiting.Item.Id, _openedBook); // Slice 720: the book just opened goes first
 			}
 
@@ -788,6 +863,14 @@ public sealed class ShelfAudioPacks
 		try
 		{
 			IReadOnlyList<string>? phoneTexts = pick.MustFit ? await _store.SpokenTextsAsync(id, run.Code, cancel) : null;
+			if (pick.MustFit && phoneTexts is null)
+			{
+				// The phone's texts are not known (the book left the shelf meanwhile, or holds no whole table for the language): no pack can be judged to fit, so none is downloaded only to be thrown away (Slice 750 G).
+				PackFitCheck.Reject(id, run.Code, version, textState);
+				AudioPackLog.Write($"shelf audio {run.Code}: {id} v{version} not downloaded, the texts on the phone cannot be read to check it");
+				return PackInstall.NotFitting;
+			}
+
 			Func<PremadeAudio, bool>? fits = pick.MustFit ? audio => PackFit.Fits(audio, phoneTexts) : null;
 			while (true)
 			{

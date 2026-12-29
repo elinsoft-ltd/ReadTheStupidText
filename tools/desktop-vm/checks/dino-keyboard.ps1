@@ -7,11 +7,16 @@
 # Runs before dino-window (which closes the app). Its prerequisite is `# after: dino-launch`, so a single `-Check dino-keyboard` run goes
 # dino-onboarding-keys, dino-onboarding, dino-launch, then this check: it starts on the shelf dino-launch leaves, with no book opened and no page turned.
 # A full run reaches it after dino-settings, which ends on the kids' shelf.
+# The last stage looks for a paid book's price on the Store tab. It restarts the app before (the Store loads its books once per process) and after,
+# so later checks start on a locked shelf with free books.
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 . "$PSScriptRoot\_lib.ps1"
 
-$HoldRingName = 'Press and hold for 3 seconds'   # Gate_HoldDescription on the HoldRing
+$HoldRingName = 'Press and hold for 2 seconds'   # Gate_HoldDescription on the HoldRing
 $TraceFileName = 'window-trace.log'
+$StoreFakeFileName = 'store-fake.request'
+$PaidPrice = '$2.99'
+$PaidStoreRequest = "paid=all state=none price=$PaidPrice"   # every test book sold, no subscription
 $VkSpace = 0x20; $VkEnter = 0x0D; $VkEscape = 0x1B; $VkLeft = 0x25; $VkRight = 0x27; $VkDigit0 = 0x30; $VkTab = 0x09; $VkUp = 0x26; $VkDown = 0x28
 $HoldMs = 3600
 $ShortHoldMs = 1200
@@ -155,13 +160,19 @@ function Ensure-Unlocked {
     # Slice 418: reading does not lock the shelf, but the 30 seconds may have run out while a check was slow; the gate is passed again only then.
     param($Package)
     if (Find-UiaVisibleById (Get-DinoWindow) 'LockChip') { return }
-    Open-GateFromShelf
-    Test-GateByKeyboard $Package
+    Test-GateByKeyboard $Package   # opens the gate itself
+}
+
+function Open-GateByCtrlL {
+    # The gate without the lock row: after a restart the locked shelf can come up with no row (an app fault, Slice 763), and a paid row does not depend on it.
+    Focus-DinoWindow
+    Press-Ctrl 0x4C
+    Wait-Until { Find-UiaExact (Get-DinoWindow) $HoldRingName } 10 'FAIL Ctrl+L on the restarted shelf did not open the gate' | Out-Null
 }
 
 function Test-GateByKeyboard {
-    param($Package)
-    Open-GateFromShelf
+    param($Package, [switch] $GateIsOpen)
+    if (-not $GateIsOpen) { Open-GateFromShelf }
     Focus-DinoWindow
 
     # Letting go early empties the ring: the sum must not appear.
@@ -250,6 +261,150 @@ function Press-Ctrl {
     [NativeKeys]::keybd_event($VkControl, 0, [DinoKeyScan]::KeyUp, [UIntPtr]::Zero)
 }
 
+function Wait-StorePricesSettled {
+    # Slice 633 item 11: waits for the Store tab itself, not a fixed 4 s: no spinner and no row still reading its price (an offline or empty Store has neither, so it settles at once).
+    Wait-Until { -not (Find-UiaVisibleById (Get-DinoWindow) 'StoreLoading') -and -not (Find-UiaVisibleById (Get-DinoWindow) 'StoreRowPricesLoading') } 20 'FAIL the Store tab never finished loading its prices' | Out-Null
+}
+
+function Scroll-DinoWindowDown {
+    # Mouse wheel over the middle of the window (MOUSEEVENTF_WHEEL 0x0800, one notch = -120), so a row below the first screen comes into view.
+    param([int] $Notches = 5)
+    $r = (Get-DinoWindow).Current.BoundingRectangle
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2))
+    $down = [BitConverter]::ToUInt32([BitConverter]::GetBytes([int]-120), 0)
+    1..$Notches | ForEach-Object { [Win32.Mouse]::mouse_event(0x0800, 0, 0, $down, [UIntPtr]::Zero); Start-Sleep -Milliseconds 150 }
+}
+
+function Save-StoreTabPictures {
+    # The Store tab as it first shows, then scrolled down (the first screen cannot show a paid book's row). It scrolls a notch at a time and looks after each, so the card cannot be jumped past.
+    Wait-StorePricesSettled
+    $folder = Split-Path $ResultFile
+    Save-WindowScreenshot -Window (Get-DinoWindow) -Path (Join-Path $folder 'keyboard-store-tab.png')
+    $seen = [bool](Find-StorePaidCard)
+    foreach ($notch in 1..5) {
+        Scroll-DinoWindowDown 1
+        Start-Sleep -Milliseconds 500
+        if (-not $seen) { $seen = [bool](Find-StorePaidCard) }
+    }
+    Save-WindowScreenshot -Window (Get-DinoWindow) -Path (Join-Path $folder 'keyboard-store-tab-scrolled.png')
+    Assert-StorePaidRowShown $seen
+}
+
+function Get-StoreCards {
+    # Every Store card in the window. A card is one element for UI Automation, named by its title, then ", " and its price or state (as dino-store.ps1 reads it); on Windows the price pill inside it has no element of its own.
+    return Invoke-UiaRetry {
+        $cond = New-Object System.Windows.Automation.PropertyCondition($script:AutomationElement::AutomationIdProperty, 'StoreCard')
+        (Get-DinoWindow).FindAll($script:TreeScope::Descendants, $cond)
+    } 'the Store cards'
+}
+
+function Test-StoreCardInView {
+    # A card scrolled away keeps its bounds, so its middle must lie inside the window.
+    param($Card)
+    $r = $Card.Current.BoundingRectangle
+    if ($r.IsEmpty) { return $false }
+    return (Get-DinoWindow).Current.BoundingRectangle.Contains($r.X + $r.Width / 2, $r.Y + $r.Height / 2)
+}
+
+function Find-StorePaidCard {
+    return Invoke-UiaRetry {
+        Get-StoreCards | Where-Object { $_.Current.Name.EndsWith(", $PaidPrice") -and (Test-StoreCardInView $_) } | Select-Object -First 1
+    } 'a card with a price'
+}
+
+function Assert-StorePaidRowShown {
+    # Slice 750 L1: a paid book's row must have been on screen at the top or at some place further down (it can scroll out again).
+    param([bool] $Seen)
+    if ($Seen) { return }
+    $names = @(Get-StoreCards | ForEach-Object { $_.Current.Name }) -join '; '
+    throw "FAIL no paid row (a StoreCard named '..., $PaidPrice') on the Store tab, at the top or scrolling down -- cards: $names"
+}
+
+function Send-StoreFake {
+    # Writes the store-fake request (Testing/StoreFakeHook.cs) and waits for its outcome line in window-trace.log (only lines stamped after the request count), as dino-store.ps1 does.
+    param($Package, [string] $Text)
+    $state = Join-Path $env:LOCALAPPDATA "Packages\$($Package.PackageFamilyName)\LocalState"
+    $sentAt = (Get-Date).TimeOfDay
+    Set-Content -Path (Join-Path $state $StoreFakeFileName) -Value $Text
+    $line = Wait-Until {
+        @(Get-TraceLines $Package) | Where-Object { $_ -match '^(\d\d):(\d\d):(\d\d)\.(\d+) HOOK store-fake (ok|failed)' -and ([TimeSpan]::new(0, [int]$Matches[1], [int]$Matches[2], [int]$Matches[3], [int]$Matches[4].PadRight(3, '0').Substring(0, 3)) -ge $sentAt) } | Select-Object -Last 1
+    } 30 'FAIL the store-fake hook wrote no outcome line (is the package a -p:DinoTestBooks=true build?)'
+    if ($line -notmatch 'HOOK store-fake ok') { throw "FAIL $line" }
+}
+
+function Get-TraceTail {
+    param($Package)
+    return (Get-TraceLines $Package | Select-Object -Last 25) -join ' | '
+}
+
+function Get-ShelfState {
+    # What a wait for the shelf saw when it ran out: a picture, and every window's title areas and locks with their names and bounds. Never throws.
+    try {
+        Save-Screen (Join-Path (Split-Path $ResultFile) 'keyboard-restart.png')
+        $windows = @(Get-AppWindows 'DinoReader.App')
+        $parts = foreach ($w in $windows) {
+            foreach ($id in 'GalleryTitle', 'GalleryLock') {
+                $cond = New-Object System.Windows.Automation.PropertyCondition($script:AutomationElement::AutomationIdProperty, $id)
+                foreach ($e in $w.FindAll($script:TreeScope::Descendants, $cond)) { "$id '$($e.Current.Name)' [$($e.Current.BoundingRectangle)]" }
+            }
+        }
+        return "$($windows.Count) window(s); $($parts -join '; ')"
+    } catch { return "not read: $($_.Exception.Message)" }
+}
+
+function Restart-Dino {
+    # A new app process: the Store view and the pretend store live only as long as the process. window-trace.log is appended to, but trimmed at a new run's
+    # first line (WindowTrace.cs), so no line count taken before a restart is compared after it.
+    param($Package)
+    Get-Process DinoReader.App -ErrorAction SilentlyContinue | Stop-Process -Force
+    Start-Sleep -Milliseconds 1500
+    Start-PackagedApp $Package
+    try {
+        Wait-Until {
+            Invoke-UiaRetry {
+                $w = Get-AppWindows 'DinoReader.App' | Select-Object -First 1
+                $w -and (Find-UiaVisibleById $w 'GalleryTitle') -and (Find-UiaVisibleById $w 'StoryTile')   # a new process always starts locked
+            } 'the shelf after a restart'
+        } 30 'FAIL the shelf did not show after a restart' | Out-Null
+    } catch { throw "$($_.Exception.Message) -- on screen: $(Get-ShelfState)" }
+}
+
+function Restore-KidsShelf {
+    # Ends the pretend store with a new process, then leaves the locked shelf with its lock row: the checks after this one open the gate from the lock, and a restarted shelf can lack it until it was unlocked once (Slice 763).
+    param($Package)
+    Restart-Dino $Package
+    Open-GateByCtrlL
+    Test-GateByKeyboard $Package -GateIsOpen
+    Enter-KidsShelf
+    Wait-VisibleId 'GalleryLock' 10 'FAIL the locked shelf has no lock after the cleanup restart' | Out-Null
+}
+
+function Test-StorePaidRow {
+    # Slice 750 L1: a paid book's card shows its price. The sale is sent before this process opens the Store for the first time: a Store already loaded keeps its free cards.
+    param($Package)
+    Restart-Dino $Package
+    $passed = $false
+    try {
+        Send-StoreFake $Package $PaidStoreRequest
+        Open-GateByCtrlL
+        Test-GateByKeyboard $Package -GateIsOpen
+        Focus-DinoWindow
+        Press-Ctrl 0x33
+        # The All books button marks the home (a MAUI Grid's own id is not a safe mark on Windows); it is below the first screen, so not asked to be visible.
+        Wait-Until { Invoke-UiaRetry { Find-UiaById (Get-DinoWindow) 'StoreAllBooks' } 'element StoreAllBooks' } 20 'FAIL Ctrl+3 did not show the Store home (no StoreAllBooks) with the pretend store on' | Out-Null
+        Save-StoreTabPictures
+        $passed = $true
+    } catch {
+        throw "$($_.Exception.Message) -- trace before the cleanup restart: $(Get-TraceTail $Package)"
+    } finally {
+        # After a failed stage the cleanup's own fault is only logged, so it never replaces the stage's error.
+        try { Restore-KidsShelf $Package } catch {
+            if ($passed) { throw }
+            Write-Host "dino-keyboard: the cleanup failed too: $($_.Exception.Message)"
+        }
+    }
+}
+
 function Test-CornerKeys {
     # Slice 418 (frames WL1, WL2): on the unlocked shelf Ctrl+2, Ctrl+3, Ctrl+4 and Ctrl+1 pick Playlists, Store, Settings and Books (four tabs: DinoKeyMap.ResolveShortcut), which show inside the rail's content area (the lock stays in the rail),
     # and Esc on Books asks to close the app (there is no corner to go back from). Proved by the trace line DinoKeyboard writes for a Ctrl tab key and by what each tab shows.
@@ -262,9 +417,8 @@ function Test-CornerKeys {
         Press-Ctrl ([byte]$tab[1])
         Wait-Until { (Count-Trace $Package ("corner tab " + $tab[0])) -gt $before } 10 "FAIL Ctrl+digit did not pick $($tab[0])" | Out-Null
         Wait-VisibleAnyId @($tab[2]) 10 "FAIL $($tab[0]) did not show its content ($($tab[2]))" | Out-Null
-        if ($tab[0] -eq 'CornerStore') { Start-Sleep -Seconds 4; Save-WindowScreenshot -Window (Get-DinoWindow) -Path (Join-Path (Split-Path $ResultFile) 'keyboard-store-tab.png') }   # fixed-wait: lets the price read finish so the picture shows its outcome
         Wait-VisibleId 'GalleryLock' 5 "FAIL the lock left the rail on $($tab[0])" | Out-Null
-        if (-not (Find-UiaVisibleById (Get-DinoWindow) 'LockChip')) { throw "FAIL the shelf locked while Ctrl+digit picked $($tab[0]) (a key is a grown-up tap)" }
+        if (-not (Test-UnlockedCornerShown (Get-DinoWindow))) { throw "FAIL the shelf locked while Ctrl+digit picked $($tab[0]) (a key is a grown-up tap)" }
     }
     Focus-DinoWindow
     Press-Key $VkEscape
@@ -324,7 +478,7 @@ function Test-EscOnShelf {
 }
 
 function Test-CtrlL {
-    # Slice 418 (mock WL1, WL2): Ctrl+L is the lock. On the locked shelf it opens the gate (GateCard); Esc closes it onto the locked shelf; after the gate is passed it locks at once (the LockChip goes).
+    # Slice 418 (mock WL1, WL2): Ctrl+L is the lock. On the locked shelf it opens the gate (GateCard); Esc closes it onto the locked shelf; after the gate is passed it locks at once (the corner's lock row reads locked again).
     param($Package)
     $lockTrace = 'Dino keyboard: Ctrl\+L used'
     Enter-KidsShelf
@@ -342,7 +496,7 @@ function Test-CtrlL {
     $before = Count-Trace $Package $lockTrace
     Press-Ctrl 0x4C
     Wait-Until { (Count-Trace $Package $lockTrace) -gt $before } 10 'FAIL Ctrl+L on the unlocked shelf wrote no "Ctrl+L used" trace line (the unlock may have expired first)' | Out-Null
-    Wait-Until { Test-LockedShelfShown (Get-DinoWindow) } 10 'FAIL Ctrl+L on the unlocked shelf did not lock it (the LockChip is still showing)' | Out-Null
+    Wait-Until { Test-LockedShelfShown (Get-DinoWindow) } 10 'FAIL Ctrl+L on the unlocked shelf did not lock it (the corner still reads unlocked)' | Out-Null
     Wait-VisibleId 'GalleryLock' 5 'FAIL the locked shelf is not showing for the reading keys' | Out-Null   # Test-ReadingKeys taps a tile on this locked shelf, the state kids read in
 }
 
@@ -380,7 +534,7 @@ function Test-ReadingKeys {
 }
 
 function Invoke-Stage {
-    # Slice 420 item 5: one named stage; the result line lists every stage that ran, and a failure names the stage, so a run shows that Ctrl+L and Ctrl+1/2/3 ran (not only one PASS line).
+    # Slice 420 item 5: one named stage; the result line lists every stage that ran, and a failure names the stage, so a run shows that Ctrl+L and Ctrl+1/2/3/4 ran (not only one PASS line).
     param([string] $Name, [scriptblock] $Body)
     try { & $Body } catch {
         $message = $_.Exception.Message
@@ -409,9 +563,9 @@ Invoke-Check -ResultFile $ResultFile -Body {
         Invoke-Stage 'reading-page keys' { $script:ReadingTitle = Test-ReadingKeys $pkg }
         $title = $script:ReadingTitle
         Invoke-Stage 'cream title bar' { Wait-ToneAfter $pkg 'Cream' $creamSeen 'FAIL the title bar never went back to cream on the kids'' pages' }
-        "stages passed: $($script:StagesPassed -join '; '). gate passed with Space held and the sum typed; Esc closed the sheet; Space, Right, Left and Esc worked on the reading page (window title '$title'; trace line after the press: gate Space $script:GateSpaceMs ms, reading page $($script:KeyTimings -join ', ')); title bar went ink in the corner and back to cream"
+        Invoke-Stage 'Store tab shows a paid row' { Test-StorePaidRow $pkg }   # last: it restarts the app
+        "stages passed: $($script:StagesPassed -join '; '). gate passed with Space held and the sum typed; Esc closed the sheet; Space, Right, Left and Esc worked on the reading page (window title '$title'; trace line after the press: gate Space $script:GateSpaceMs ms, reading page $($script:KeyTimings -join ', ')); title bar went ink in the corner and back to cream; the Store tab showed a paid row"
     } catch {
-        $tail = (Get-TraceLines $pkg | Select-Object -Last 25) -join ' | '
-        throw "$($_.Exception.Message) -- window-trace.log tail: $tail"
+        throw "$($_.Exception.Message) -- window-trace.log tail: $(Get-TraceTail $pkg)"
     }
 }

@@ -12,7 +12,7 @@ public class AnimalCharacterTests
     private static Character C(string id, string name, Gender gender = Gender.Male) => new(id, name, gender, 10);
 
     private static Story StoryWith(params CastMember[] cast) =>
-        Story.NewOwnBook(Guid.NewGuid().ToString("N"), "en", DateTimeOffset.UnixEpoch, 0) with { Cast = cast };
+        TestStories.Empty(Guid.NewGuid().ToString("N")) with { Cast = cast };
 
     // ---- the stored animal ----
 

@@ -8,25 +8,6 @@ public class OnboardingNonDemoFirstBookTests
     private static RecordSentence Line(int page, string speaker) => new(page, 0, "text", speaker, true);
 
     [Fact]
-    public void A_ticked_free_book_is_fetched_first_even_when_another_book_was_ticked_before_it()
-    {
-        string[] ticked = ["other-book", OnboardingDemo.LionAndMouseId.ToUpperInvariant()];
-
-        FirstBookPlan plan = FirstBooks.PlanContinue(ticked, new HashSet<string>(), null, PrefetchState.Idle, ["en"], null);
-
-        Assert.Equal(ticked[1], plan.First!.BookId);
-        Assert.Equal([new BackgroundJob("other-book", BackgroundJobKind.Package, null)], plan.Background);
-    }
-
-    [Fact]
-    public void With_no_free_book_ticked_the_first_ticked_book_is_still_first()
-    {
-        FirstBookPlan plan = FirstBooks.PlanContinue(["b", "a"], new HashSet<string>(), null, PrefetchState.Idle, ["en"], null);
-
-        Assert.Equal("b", plan.First!.BookId);
-    }
-
-    [Fact]
     public void A_book_that_is_not_a_demo_book_gets_its_first_page_with_two_speakers_and_the_first_of_them()
     {
         var book = new RecordBook([Line(0, "Ann"), Line(1, "Ann"), Line(1, "Bo"), Line(1, RecordSplit.Storyteller), Line(2, "Cy")], []);

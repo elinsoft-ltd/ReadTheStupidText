@@ -528,34 +528,24 @@ function Get-LeaseMinutes([int64]$ExistingExpires, [int64]$Now, [int]$WantedMinu
 }
 
 # ---- the installed dev build (Slice 213 review): a different variant is never replaced silently
-$script:InstallMarkerPrefix = '/sdcard/Download/rtst-run-checks-install-'   # + the dev package
-$script:InstallMarkerFields = 3
-$script:PlatformPrefix = '^android-'
 $script:ActionInstall = 'Install'
 $script:ActionKeep = 'Keep'
 $script:ActionSkip = 'Skip'
+# Slice 752: the install marker helpers (InstallMarkerPrefix, ConvertFrom-InstallMarker, ConvertTo-InstallMarker, Get-PackageLastUpdate) live in tools/phone/common.ps1, which phone/run-flows.ps1 also needs; load common.ps1 first.
 
-# What run-checks wrote after its own install: "<platform> <key> <lastUpdateTime with _ for spaces>". $null for anything else.
-function ConvertFrom-InstallMarker([string]$Text) {
-    $fields = "$Text".Trim() -split '\s+'
-    if ($fields.Count -ne $script:InstallMarkerFields -or $fields[0] -notmatch $script:PlatformPrefix) { return $null }
-    return [pscustomobject]@{ Platform = $fields[0]; Key = $fields[1]; Updated = $fields[2] }
-}
-
-function ConvertTo-InstallMarker([string]$Platform, [string]$Key, [string]$LastUpdate) {
-    $updated = $LastUpdate.Trim() -replace '\s+', '_'
-    return "$Platform $Key $updated"
+# Slice 752: pure; $null while the installed build is still the one run-checks installed or kept ($Known = its lastUpdateTime), else the stop text naming both builds.
+# An unreadable install ($Now empty) is a change, never a match.
+function Get-InstalledChangeProblem([string]$Known, [string]$Now, $Marker, [string]$Key, [string]$Package) {
+    if ($Known -and $Now -ceq $Known) { return $null }
+    $nowText = if ($Now) { "lastUpdateTime $Now" } else { 'not readable on the phone' }
+    $markerText = if ($Marker) { "marker key $($Marker.Key), $($Marker.Platform)" } else { 'no run-checks marker' }
+    $knownText = if ($Known) { "lastUpdateTime $Known" } else { 'no install of its own recorded' }
+    return "STOP: the installed $Package changed during the run (another session or route replaced it). Under test: key $Key, $knownText. Installed now: $nowText, $markerText. Nothing was installed over it; run again with -Reinstall."
 }
 
 function Get-VariantOfPlatform([string]$Platform) {
     if ($Platform -like '*-aot') { return $script:VariantAot }
     return $script:VariantDebug
-}
-
-# `lastUpdateTime=` of `dumpsys package`, spaces as _; $null when the package is not installed.
-function Get-PackageLastUpdate([string]$PackageDump) {
-    if ("$PackageDump" -match 'lastUpdateTime=([^\r\n]+)') { return ($Matches[1].Trim() -replace '\s+', '_') }
-    return $null
 }
 
 function New-InstallPlan([string]$Action, [string]$Reason) {

@@ -7,7 +7,7 @@
 // off or missing the request is answered like a success and nothing is written; likewise an unstamped version and an Intel android/ios device (a robot
 // or emulator). The point's positions are fixed, new ones only at the end: blob1-12 app, platform, version, channel, kind, exception type, country, OS major, form factor, arch, cores,
 // RAM; blob13 last screen, blob14 memory warning ("true"/"false"), both "" when unknown (Slice 720; no value on rows before it); double1-3 weight, core and RAM lower bounds;
-// double4 minutes in use, -1 when unknown (0 on rows before Slice 720, so read it only where double4 != 0 or blob14 != ""). Like events.ts this file is importable by node's type stripping (worker/crashes.test.mjs): keep it free of enums and parameter properties.
+// double4 minutes in use, -1 when unknown (0 on rows before Slice 720 too: in a query always drop double4 = -1, and count a 0 only where blob13 or blob14 is non-empty). Like events.ts this file is importable by node's type stripping (worker/crashes.test.mjs): keep it free of enums and parameter properties.
 
 import { JSON_CONTENT_TYPE, NO_CACHE } from "./download-keys.mjs";
 import {

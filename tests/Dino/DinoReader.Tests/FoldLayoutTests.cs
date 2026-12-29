@@ -229,6 +229,74 @@ public class FoldLayoutTests
         Assert.Equal(CornerLayout.SizesOf(shape), CornerLayout.SizesOf(shape, w, FoldScreen.None));
     }
 
+    // Slice 714 decisions 5 and 6: only the closed Duo's covers run full width, and only its Books tab gets the tall header area.
+    [Fact]
+    public void The_outer_Duos_covers_start_below_the_clock_and_the_camera_ring()
+    {
+        const double ringBottom = 151; // measured, see FoldLayout.OuterDuoHeaderReach
+
+        Assert.True(FoldLayout.ShelfIsFullWidth(DuoOuter, rail: false, fillsDisplay: true));
+        Assert.Equal(FoldLayout.OuterDuoHeaderReach, FoldLayout.ShelfHeaderReach(DuoOuter, rail: false, fillsDisplay: true, CornerTab.Books));
+        Assert.True(FoldLayout.OuterDuoHeaderReach > ringBottom);
+    }
+
+    // Slice 750 A1: the second row of covers must not run under the tab bar. Measured in the same draft release (466 x 678 pt): with a reach of 160 the second row's covers started at 405 pt, a cover is 183 pt tall, the tab bar's top is at 581 pt.
+    [Fact]
+    public void The_outer_Duos_second_row_of_covers_ends_at_or_above_the_tab_bars_top()
+    {
+        const double measuredReach = 160, measuredSecondRowTop = 405, coverHeight = 183, tabBarTop = 581;
+        double rowStep = measuredSecondRowTop - measuredReach; // the first row's top is the reach; this is one row down
+        double reach = FoldLayout.ShelfHeaderReach(DuoOuter, rail: false, fillsDisplay: true, CornerTab.Books);
+
+        double secondRowBottom = reach + rowStep + coverHeight;
+
+        Assert.True(secondRowBottom <= tabBarTop, $"the second row ends at {secondRowBottom} pt, the bar starts at {tabBarTop} pt");
+        Assert.Equal(588, measuredReach + rowStep + coverHeight); // the old reach: about 7 pt cut
+    }
+
+    // Slice 714: the closed screen is measured (466 x 678); the inner one is the simulator's 2853 x 2007 px at 3x.
+    [Theory]
+    [InlineData(466, 678, 466, 678, true)] // the whole closed screen
+    [InlineData(465.7, 678, 466, 678, true)] // rounding
+    [InlineData(475, 669, 951, 669, false)] // a Split View half of the inner screen: wider than the closed screen
+    [InlineData(433.5, 669, 951, 669, false)]
+    public void A_window_fills_its_display_only_when_both_sides_match(double w, double h, double displayWidth, double displayHeight, bool fills)
+    {
+        Assert.Equal(fills, FoldLayout.FillsDisplay(w, h, displayWidth, displayHeight));
+    }
+
+    [Fact] // Slice 714: iOS reports a Split View half of the inner Duo as the outer screen, so the display decides
+    public void A_split_view_half_of_the_inner_Duo_does_not_go_full_width()
+    {
+        FoldScreen half = FoldLayout.IosScreenOf(475, 669);
+        bool fills = FoldLayout.FillsDisplay(475, 669, 951, 669);
+
+        Assert.Equal(DuoOuter, half);
+        Assert.False(FoldLayout.ShelfIsFullWidth(half, rail: false, fills));
+        Assert.Equal(0, FoldLayout.ShelfHeaderReach(half, rail: false, fills, CornerTab.Books));
+    }
+
+    [Theory]
+    [InlineData(CornerTab.Playlists)]
+    [InlineData(CornerTab.Store)]
+    [InlineData(CornerTab.Settings)]
+    public void The_outer_Duos_other_tabs_keep_the_headers_own_height(CornerTab tab) =>
+        Assert.Equal(0, FoldLayout.ShelfHeaderReach(DuoOuter, rail: false, fillsDisplay: true, tab));
+
+    [Theory]
+    [MemberData(nameof(NotTheOuterDuo))]
+    public void No_other_screen_goes_full_width(FoldScreen screen, bool rail)
+    {
+        Assert.False(FoldLayout.ShelfIsFullWidth(screen, rail, fillsDisplay: true));
+        Assert.Equal(0, FoldLayout.ShelfHeaderReach(screen, rail, fillsDisplay: true, CornerTab.Books));
+    }
+
+    public static TheoryData<FoldScreen, bool> NotTheOuterDuo() => new()
+    {
+        { FoldScreen.None, false }, { FoldScreen.None, true }, { DuoInner, true }, { DuoInner, false }, { DuoOuter, true },
+        { FoldOuter, false }, { FoldInner, false }, { UltraOuter, false }, { UltraInner, true },
+    };
+
     [Fact]
     public void An_outer_screen_keeps_the_phone_bar_sizes()
     {
@@ -245,5 +313,30 @@ public class FoldLayoutTests
 
         Assert.Equal(ChromeKind.Bar, shape.Kind);
         Assert.Equal(2, LandscapeLayout.ShelfLayout(428, 613, FoldScreen.None).Columns);
+    }
+
+    // Slice 698 C5: only an unfolded Duo with a known fold has the boards' two screens; everything else keeps its menu and shelf.
+    [Fact]
+    public void The_Duo_pages_are_for_an_unfolded_Duo_only()
+    {
+        var fold = new FoldGutter(433.5, 0);
+
+        Assert.Equal(433.5, FoldLayout.DuoPagesOf(DuoInner, 867, 613, fold)!.Value.Right.X);
+        Assert.Null(FoldLayout.DuoPagesOf(DuoInner, 867, 613, null)); // no fold reported
+        Assert.Null(FoldLayout.DuoPagesOf(DuoInner, 613, 867, new FoldGutter(306.5, 0))); // held upright
+        Assert.Null(FoldLayout.DuoPagesOf(DuoInner, 433, 613, new FoldGutter(216.5, 0))); // a split
+        Assert.All(new[] { DuoOuter, FoldOuter, FoldInner, UltraOuter, UltraInner }, screen => Assert.Null(FoldLayout.DuoPagesOf(screen, 867, 613, fold)));
+    }
+
+    // Board D8: the shelf's language button is a 44 high pill with a 30 flag beside the Duo's rail; the Folds' tour rail keeps its round button.
+    [Fact]
+    public void Only_the_Duos_narrow_rail_has_the_language_pill()
+    {
+        ChromeShape rail = CornerLayout.NarrowRailOf(867, 0);
+        ShelfSizes own = ShelfTitleRules.SizesOf(rail);
+
+        Assert.Equal(own with { FlagButton = 44, Flag = 30, FlagButtonWidth = 66 }, ShelfTitleRules.HeaderSizesOf(rail, DuoInner, fillsDisplay: true, CornerTab.Books));
+        Assert.Equal(own, ShelfTitleRules.HeaderSizesOf(rail, FoldInner, fillsDisplay: true, CornerTab.Books));
+        Assert.Equal(own, ShelfTitleRules.HeaderSizesOf(rail, UltraInner, fillsDisplay: true, CornerTab.Books));
     }
 }

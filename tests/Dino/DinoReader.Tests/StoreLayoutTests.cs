@@ -193,8 +193,8 @@ public class StoreLayoutTests
     [Fact]
     public void Two_panes_are_the_sides_of_the_fold_with_a_one_pixel_line_between()
     {
-        // the Duo: no fold position known on iOS beyond the middle (a gutter of no width); the 40 pt island strip is the page's padding
-        StorePanes duo = StoreLayout.PanesOf(867, FoldLayout.DuoIslandStrip, new FoldGutter(433.5, 0));
+        // the Duo: no fold position known on iOS beyond the middle (a gutter of no width); PanesOf still takes a left inset
+        StorePanes duo = StoreLayout.PanesOf(867, 40, new FoldGutter(433.5, 0));
 
         Assert.Equal(1, duo.Line);
         Assert.Equal(867 - 40, duo.Total, 6);
@@ -221,35 +221,32 @@ public class StoreLayoutTests
     {
         StoreSizes s = StoreLayout.SizesOf(867, 613, windows: false, Duo, new FoldGutter(433.5, 0));
 
-        // DuoMain: the home at the left
-        Assert.Equal(18, s.SidePad);
-        Assert.Equal(112, s.CardWidth);
-        Assert.Equal(14, s.CardGap);
-        Assert.Equal(20, s.RowTitle);
+        // D1: the home's rows at the left have covers 92 apart 12, sides 16, row headings 18
+        Assert.Equal(16, s.SidePad);
+        Assert.Equal(92, s.CardWidth);
+        Assert.Equal(12, s.CardGap);
+        Assert.Equal(18, s.RowTitle);
         Assert.Equal(2, s.ThemeColumns);
 
-        // the book page at the right: the cover 120 (radius 14) beside the title 22 and info 14, the buttons in one column at sides 18
-        Assert.Equal(120, s.BookCover);
-        Assert.Equal(14, s.BookCoverRadius);
-        Assert.Equal(22, s.BookTitle);
-        Assert.Equal(14, s.BookInfo);
-        Assert.Equal(18, s.BookSide);
-        Assert.Equal(16, s.BookHeaderGap);
+        // D5: the book page's cover 132 (radius 16) beside the title 21 and info 13; the "If you like this one" covers are 88 x 117
+        Assert.Equal(132, s.BookCover);
+        Assert.Equal(16, s.BookCoverRadius);
+        Assert.Equal(21, s.BookTitle);
+        Assert.Equal(13, s.BookInfo);
+        Assert.Equal(16, s.BookSide);
+        Assert.Equal(14, s.BookHeaderGap);
+        Assert.Equal((88, 117, 88), (s.InsideTileWidth, s.InsideTileHeight, s.BookRowCard));
+        Assert.Equal(6, s.BookBlurbTop); // the gap under the "About this book" heading
         Assert.False(s.ButtonsBesideCover);
         Assert.False(s.BlurbBesideCover);
         Assert.Equal(double.PositiveInfinity, s.BookMaxWidth);
 
-        // DuoAllBooks: 3 columns, gaps 14 down and 12 across, sides 18; the filters always open on cream, sides 20, top 18, groups 16
-        Assert.Equal(3, s.AllBooksColumns);
+        // D4: the right pane is a 4-across grid, gaps 16 down and 12 across, sides 16; the chips replace the old filter panel
+        Assert.Equal(4, s.AllBooksColumns);
         Assert.Equal(12, s.AllBooksGapX);
-        Assert.Equal(14, s.AllBooksGapY);
-        Assert.Equal(18, s.AllBooksSide);
-        Assert.True(s.FilterPanel);
-        Assert.True(s.PanelCream);
-        Assert.Equal(20, s.PanelPadX);
-        Assert.Equal(18, s.PanelPadTop);
-        Assert.Equal(16, s.PanelGroupGap);
-        Assert.Equal(s.Panes!.Value.Right + 1, s.FilterPanelWidth, 6); // the panel's own 1 px line is the pane line
+        Assert.Equal(16, s.AllBooksGapY);
+        Assert.Equal(16, s.AllBooksSide);
+        Assert.False(s.FilterPanel);
 
         // DuoPlans: the plans in the right pane from 40 below the top, sides 24
         Assert.True(s.PlusTwoColumns);
@@ -262,14 +259,15 @@ public class StoreLayoutTests
     }
 
     [Fact]
-    public void The_Duo_numbers_follow_the_fold_not_the_window_in_the_panel_and_the_columns()
+    public void The_Duo_columns_follow_the_pane_not_the_window()
     {
-        StoreSizes left = StoreLayout.SizesOf(867, 613, windows: false, Duo, new FoldGutter(300, 0));
-        StoreSizes right = StoreLayout.SizesOf(867, 613, windows: false, Duo, new FoldGutter(500, 0));
+        StoreSizes wide = StoreLayout.SizesOf(867, 613, windows: false, Duo, new FoldGutter(433.5, 0));
+        StoreSizes narrowRight = StoreLayout.SizesOf(867, 613, windows: false, Duo, new FoldGutter(600, 0)); // the right pane is 266 wide: 4 covers of 88 do not fit
 
-        Assert.True(left.FilterPanelWidth > right.FilterPanelWidth);
+        Assert.Equal(4, wide.AllBooksColumns);
+        Assert.Equal(2, narrowRight.AllBooksColumns);
         Assert.Equal(3, StoreLayout.TwoPaneColumns(380));
-        Assert.Equal(2, StoreLayout.TwoPaneColumns(230)); // a pane too narrow for three covers of 80 keeps two
+        Assert.Equal(2, StoreLayout.TwoPaneColumns(230)); // a pane too narrow for three covers of 92 keeps two
     }
 
     [Fact]
@@ -309,10 +307,10 @@ public class StoreLayoutTests
     public void The_preview_pages_are_the_stores_panes_also_when_no_fold_position_is_known()
     {
         BookPages? halves = StoreLayout.PreviewPagesOf(800, 800, UltraInner, gutter: null); // a horizontal hinge reports no gutter: the Store draws equal halves, so does the preview
-        StorePanes panes = StoreLayout.PanesOf(800, FoldLayout.ContentLeftInset(UltraInner), null);
+        StorePanes panes = StoreLayout.PanesOf(800, 0, null);
 
         Assert.NotNull(halves);
-        Assert.Equal(FoldLayout.ContentLeftInset(UltraInner) + panes.Left + panes.Line, halves!.Value.Right.X, 3);
+        Assert.Equal(panes.Left + panes.Line, halves!.Value.Right.X, 3);
         Assert.Equal(panes.Right, halves.Value.Right.Width, 3);
         Assert.Null(StoreLayout.PreviewPagesOf(613, 867, Duo, null));
         Assert.Null(StoreLayout.PreviewPagesOf(1280, 800, FoldScreen.None, null));
@@ -322,12 +320,13 @@ public class StoreLayoutTests
     public void The_Duo_preview_numbers_are_the_boards()
     {
         Assert.Equal(18, StoreLayout.DuoPreviewTitle);
-        Assert.Equal(21, StoreLayout.DuoPreviewWords);
+        Assert.Equal(22, StoreLayout.DuoPreviewWords); // C4: no card behind the words, so no panel radius, padding or sides
         Assert.Equal(1.55, StoreLayout.DuoPreviewLineHeight);
-        Assert.Equal(18, StoreLayout.DuoPreviewPanelRadius);
-        Assert.Equal(18, StoreLayout.DuoPreviewPanelPadding);
-        Assert.Equal(16, StoreLayout.DuoPreviewPanelSide);
-        Assert.Equal((56, 72, 28), (StoreLayout.DuoPreviewSideButton, StoreLayout.DuoPreviewPlayButton, StoreLayout.DuoPreviewControlGap));
+        Assert.Equal(1.9, StoreLayout.DuoPreviewLineHeightRtl);
+        Assert.Equal((64, 22, 30), (StoreLayout.DuoPreviewHeaderHeight, StoreLayout.DuoPreviewPadX, StoreLayout.DuoPreviewChipHeight));
+        Assert.Equal((44, 12), (StoreLayout.DuoPreviewClose, StoreLayout.DuoPreviewCloseInset));
+        Assert.Equal((4, 40, 28, 15), (StoreLayout.DuoPreviewSwitchPad, StoreLayout.DuoPreviewSwitchSegment, StoreLayout.DuoPreviewSwitchFlag, StoreLayout.DuoPreviewSwitchText));
+        Assert.Equal((60, 80, 28, 26), (StoreLayout.DuoPreviewSideButton, StoreLayout.DuoPreviewPlayButton, StoreLayout.DuoPreviewControlGap, StoreLayout.DuoPreviewControlsBottom));
         Assert.Equal((24, 22, 64, 21), (StoreLayout.DuoEndPadX, StoreLayout.DuoEndPadY, StoreLayout.DuoEndCover, StoreLayout.DuoEndTitle));
         Assert.Equal(0.45, StoreLayout.DuoEndPictureDim); // brightness .55
     }
@@ -664,13 +663,17 @@ public class StoreLayoutTests
     [Fact]
     public void The_two_pane_previews_lines_stand_21_times_1_55_apart_whatever_the_fonts_own_line_height()
     {
-        Assert.Equal(32.55, StoreLayout.DuoPreviewLinePitch, 3);
-        // The Fold8 drew 52 dp lines at 1.55: the font's own line is 33.55 per 1.0, so the multiplier is 32.55 / 33.55.
-        double drawn = StoreLayout.DuoPreviewLinePitch / 1.55 * 1.6 * 1.55; // 52.08
+        Assert.Equal(34.1, StoreLayout.DuoPreviewLinePitch, 3);
+        Assert.Equal(41.8, StoreLayout.DuoPreviewLinePitchRtl, 3); // Farsi: 22 at 1.9
+        Assert.Equal(StoreLayout.DuoPreviewLinePitchRtl, StoreLayout.DuoPreviewPitchOf(true));
+        // The Fold8 drew lines 1.6 times too far apart at 1.55: the multiplier is the board's pitch over the font's own.
+        double drawn = StoreLayout.DuoPreviewLinePitch / 1.55 * 1.6 * 1.55;
         double fitted = StoreLayout.DuoLineHeightFor(drawn, 1.55);
         Assert.Equal(StoreLayout.DuoPreviewLinePitch, drawn / 1.55 * fitted, 3);
         Assert.Equal(1.55, StoreLayout.DuoLineHeightFor(0, 1.55)); // no reading yet: the board's number
         Assert.Equal(1.55, StoreLayout.DuoLineHeightFor(double.NaN, 1.55));
+        Assert.Equal(1.9, StoreLayout.DuoLineHeightFor(0, 1.9, rightToLeft: true));
+        Assert.Equal(StoreLayout.DuoPreviewLinePitchRtl, 40 / 1.0 * StoreLayout.DuoLineHeightFor(40, 1, rightToLeft: true), 3);
     }
 
     [Fact]
@@ -693,4 +696,16 @@ public class StoreLayoutTests
         Assert.Equal(expected, StoreLayout.BarClearance(top, room, barTop));
 
     private static StoreSizes PhoneNumbers(StoreShape shape) => StoreLayout.SizesOf(StoreShape.Phone, 393) with { Shape = shape };
+
+    // Slice 698 C5: the Duo's 84 rail comes out of the left pane; with no inset (the Folds, and the Duo's callers before) the panes are what they were.
+    [Fact]
+    public void A_rail_left_of_the_store_narrows_the_left_pane_only()
+    {
+        var fold = new FoldGutter(433.5, 0);
+        StorePanes bare = StoreLayout.SizesOf(867, 613, windows: false, Duo, fold).Panes!.Value;
+        StorePanes beside = StoreLayout.SizesOf(867, 613, windows: false, Duo, fold, leftInset: 84).Panes!.Value;
+
+        Assert.Equal(bare.Left - 84, beside.Left, 6);
+        Assert.Equal((bare.Line, bare.Right), (beside.Line, beside.Right));
+    }
 }

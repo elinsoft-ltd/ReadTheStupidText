@@ -61,14 +61,14 @@ public partial class TileOverlay : ContentView
 		Live.Add(new WeakReference<TileOverlay>(this));
 	}
 
-	/// <summary>The dots button of the cover on screen for <paramref name="storyId"/> (Slice 618), or null while that cover is not laid out and visible.</summary>
-	internal static View? MoreButtonOf(string storyId)
+	/// <summary>The visible white circle of the dots button on the cover for <paramref name="storyId"/> (its parent is the tap area; Slice 618, Slice 701 T2), or null while that cover is not laid out and visible.</summary>
+	internal static View? MoreFaceOf(string storyId)
 	{
 		foreach (WeakReference<TileOverlay> reference in Live)
 		{
 			if (reference.TryGetTarget(out TileOverlay? overlay) && overlay is { IsVisible: true, Width: > 0, BindingContext: StoryTile tile } && tile.Story.Id == storyId)
 			{
-				return overlay.MoreButton;
+				return overlay.MoreFace;
 			}
 		}
 

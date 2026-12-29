@@ -14,16 +14,41 @@ public partial class StorePage
 {
 	private static readonly TimeSpan PictureLoadingDelay = TimeSpan.FromMilliseconds(500); // a picture that arrives within 500 ms shows no spinner (the shared loading rule)
 	private const int InsideCount = 3; // owner decision 9: the book's own first 3 page pictures
+	private const double BlurbLineHeight = 1.5; // the XAML's own value
+	private const double RightToLeftBlurbLineHeight = 1.8; // board 5: Vazirmatn needs the taller line
 	private double RowCardWidth => _sizes.BookRowCard; // Slice 648 F2: 118 on the phone, 140 on the iPad boards (StoreLayout)
 	private double InsideTileWidth => _sizes.InsideTileWidth;
 	private double InsideTileHeight => _sizes.InsideTileHeight;
 	private static readonly Color InsideTileFill = Color.FromArgb("#F0E8D8");
 
 	private StoreRow? _bookRow;
+	private bool _bookCancelShown; // Slice 739 D4: this download's first Cancel showing has been counted
 	private bool _bookOpen;
 	private int _bookVisit; // bumped per open: a picture or timer from an earlier open is ignored
 	private bool _bookRefreshQueued;
+	private bool _bookProgressQueued;
 	private CancellationTokenSource? _bookCancel;
+	private Label _bookLikeSeeAll = null!; // Slice 698 C3: made once by the constructor
+	private const string BookLikeSeeAllId = "StoreBookLikeSeeAll";
+
+	// Slice 698 C3 (board D5): the home rows' "See all" beside "If you like this one", shown on two panes only (ApplyBookLikeHeader).
+	private void AddBookLikeSeeAll()
+	{
+		_bookLikeSeeAll = NewSeeAll(AppResources.BookPage_IfYouLike, BookLikeSeeAllId, OnBookLikeSeeAll);
+		_bookLikeSeeAll.IsVisible = false;
+		BookLikeHeader.Add(_bookLikeSeeAll, 1);
+	}
+
+	// All books with no filter; the book page closes, so Back there behaves as after any See all.
+	private void OnBookLikeSeeAll()
+	{
+		if (_bookOpen)
+		{
+			UiUsage.Tap(UiControls.LikeSeeAll);
+		}
+
+		OpenAllBooks(null);
+	}
 
 	// no-tap-count (the book page's navigation): opening a card and going back are not counted controls; the actions on the page (Get, Buy) count as the card's pill did
 	private void OnBookBackClicked(object? sender, EventArgs e) // no-tap-count: see above
@@ -39,9 +64,17 @@ public partial class StorePage
 		await BackgroundWork.Run(FallbackArea.Store, () => { UiUsage.Tap(UiControls.Download); return BookMainTappedAsync(row); }, FallbackReason.StoreFailed);
 	}
 
-	private void OnBookCancelWaitTapped(object? sender, TappedEventArgs e) // no-tap-count: the card's old Cancel of the wait never counted
+	// Slice 739 D1/D4: Cancel on a downloading book (purchase wait, network wait, book, audio). Counted here by where it was pressed (download_cancel_tapped); the run is stopped even when the page only joined it (D2).
+	private void OnBookCancelClicked(object? sender, EventArgs e)
 	{
-		_bookRow?.CancelDownload();
+		if (_bookRow is not { } row || !DownloadCancelRules.IsCancelVisible(row.IsDownloading, row.IsCancelling))
+		{
+			return;
+		}
+
+		_usage.RecordDownloadCancelTapped(row.Item.Id, row.Item.Language, _client.CancelStageOf(row.Item.Id, row.IsWaitingForStore));
+		_client.CancelRun(row.Item.Id); // first: the run's end must find the "cancelled by the user" note
+		row.CancelDownload();
 	}
 
 	private async Task BookMainTappedAsync(StoreRow? row)
@@ -78,6 +111,7 @@ public partial class StorePage
 			}
 		}
 
+		bool otherBook = _bookRow?.Item.Id != row.Item.Id;
 		_bookRow = row;
 		_bookOpen = true;
 		_peek = kind == BookOpen.Peek;
@@ -91,14 +125,24 @@ public partial class StorePage
 		}
 
 		BookBackHost.IsVisible = !_peek;
-		BookPage.IsVisible = true;
+		ShowPage(BookPage);
 		SyncCoveredPages();
-		BackgroundWork.Run(FallbackArea.Store, () => BookScroll.ScrollToAsync(0, 0, false), FallbackReason.StoreFailed);
+		ScrollBookPageToTop(otherBook);
 		FillBookHeader(row);
 		BindableLayout.SetItemsSource(BookStrips, new[] { row });
 		FillBookRows(row);
 		StartBookPictures(row, visit);
 		RefreshBookPage();
+	}
+
+	// Two panes: the right screen scrolls on its own. The same book opened again (the right pane's first book rebuilt, or back after a fold) keeps its place there.
+	private void ScrollBookPageToTop(bool otherBook)
+	{
+		BackgroundWork.Run(FallbackArea.Store, () => BookScroll.ScrollToAsync(0, 0, false), FallbackReason.StoreFailed);
+		if (otherBook)
+		{
+			BackgroundWork.Run(FallbackArea.Store, () => BookRightScroll.ScrollToAsync(0, 0, false), FallbackReason.StoreFailed);
+		}
 	}
 
 	private void CloseBookPage()
@@ -134,6 +178,12 @@ public partial class StorePage
 	// A row's state changed (a download step, a replan): redraw once on the main thread, however many names the row raised.
 	private void OnBookRowChanged(object? sender, PropertyChangedEventArgs e)
 	{
+		if (StoreRowChange.IsProgressOnly(e.PropertyName))
+		{
+			QueueBookProgress(); // Slice 739 A3: a download step moves only the ring, the percentage and its spoken description
+			return;
+		}
+
 		if (_bookRefreshQueued)
 		{
 			return;
@@ -147,45 +197,132 @@ public partial class StorePage
 		});
 	}
 
+	// Slice 739 A3: one small update per main-thread turn, however many steps arrived; a full redraw queued after it covers the same fields.
+	private void QueueBookProgress()
+	{
+		if (_bookProgressQueued || _bookRefreshQueued)
+		{
+			return;
+		}
+
+		_bookProgressQueued = true;
+		Dispatcher.Dispatch(() =>
+		{
+			_bookProgressQueued = false;
+			if (_bookOpen && _bookRow is { } row)
+			{
+				DrawBookProgress(row);
+			}
+		});
+	}
+
+	private void DrawBookProgress(StoreRow row)
+	{
+		BookRing.Progress = row.Progress;
+		BookProgressText.Text = row.ProgressText;
+		SemanticProperties.SetDescription(BookDownloading, row.ProgressHint);
+	}
+
+	// Slice 739 D1/D4: Cancel shows for the whole download (never once pressed, until the cancelled run has ended); its first showing in a download is counted once.
+	private void DrawBookCancel(StoreRow row, bool downloadShown)
+	{
+		bool visible = downloadShown && DownloadCancelRules.IsCancelVisible(row.IsDownloading, row.IsCancelling);
+		BookCancelWait.IsVisible = visible;
+		if (!row.IsDownloading)
+		{
+			_bookCancelShown = false;
+		}
+		else if (visible && !_bookCancelShown)
+		{
+			_bookCancelShown = true;
+			_usage.RecordDownloadCancelShown(row.Item.Id, row.Item.Language);
+		}
+	}
+
 	private void FillBookHeader(StoreRow row)
 	{
 		StoreItem item = row.Item;
 		BookTitle.Text = row.Title;
 		BookTitle.FontFamily = row.TitleFont;
+		BookTitle.FlowDirection = UiFlow.ForText(row.Title); // Slice 698 A3: a right-to-left title sits at the right edge (its own Start)
 		DinoFonts.ApplyBold(BookTitle); // the family write above drops the SemiBold face an earlier walk gave, so the bold rule runs again here (board: 600)
+		FillBookAuthor(row);
 		BookBadges.Tags = row.Badges;
 		BookInfo.Text = BookPageText.Info(item);
 		BookInfo.IsVisible = BookInfo.Text.Length > 0;
-		BookLanguages.Text = BookPageText.Languages(item);
-		BookLanguages.IsVisible = BookLanguages.Text.Length > 0;
-		string? blurb = item.BlurbIn(LanguageChoice.Current()); // the app's language, English when the book has none in it; a book with no blurb shows none
+		FillBookFlags(item);
+		FillBookBlurb(row);
+	}
+
+	private const double FlagLineSize = 24;
+	private const double FlagLineRing = 1.5;
+	private const double FlagLineMoreSize = 13.5;
+	private static readonly Color FlagLineRingColour = Color.FromRgba(43 / 255.0, 37 / 255.0, 64 / 255.0, 0.12);
+
+	// Slice 698 B3 (board 5): the Languages line is flags only, 24 dp in a 1.5 dp ring, 8 apart, then "+N more" for the rest; the shop's story language leads. Nothing here is text of the book, so it is not read as names.
+	private void FillBookFlags(StoreItem item)
+	{
+		ShopStoryLanguage.FlagsLine line = BookPageText.LanguageFlags(item, StoryLanguages.ShopContentLanguage());
+		BookLanguages.Children.Clear();
+		foreach (string language in line.Shown)
+		{
+			BookLanguages.Children.Add(new FlagRing(language, FlagLineSize, FlagLineRing, FlagLineRingColour));
+		}
+
+		if (line.More > 0)
+		{
+			BookLanguages.Children.Add(new Label { Text = BookPageText.MoreFlags(line.More), FontSize = FlagLineMoreSize, TextColor = Color.FromArgb("#5a5470"), VerticalOptions = LayoutOptions.Center });
+		}
+
+		BookLanguages.IsVisible = line.Shown.Count > 0;
+		BookLanguagesTitle.IsVisible = BookLanguages.IsVisible;
+		SemanticProperties.SetDescription(BookLanguages, StoryLanguages.Names(line.Shown));
+	}
+
+	// Slice 698 A2 (board 5): the author line under the title, in the story language, muted; hidden when empty. Direction and font follow its own text, Start alignment as the title.
+	private void FillBookAuthor(StoreRow row)
+	{
+		string credits = ShopStoryLanguage.AuthorLine(row.ShopText); // the credits in the story language; empty hides the line (never the card's language-name fallback)
+		BookAuthor.Text = credits;
+		BookAuthor.IsVisible = credits.Length > 0;
+		BookAuthor.FlowDirection = UiFlow.ForText(credits);
+		BookAuthor.FontFamily = DinoFonts.ForText(credits, DinoFonts.Ui);
+	}
+
+	// The story language (Slice 698 A2), English when the book has none in it; a book with no blurb shows none. Its direction, font and line height follow its own text (A3).
+	private void FillBookBlurb(StoreRow row)
+	{
+		string? blurb = row.ShopText.Blurb;
 		BookBlurb.Text = blurb ?? string.Empty;
 		BookBlurb.IsVisible = blurb is not null;
+		BookAboutTitle.IsVisible = BookBlurb.IsVisible;
+		BookBlurb.FlowDirection = UiFlow.ForText(BookBlurb.Text);
+		BookBlurb.FontFamily = DinoFonts.ForText(BookBlurb.Text, DinoFonts.Ui);
+		BookBlurb.LineHeight = BookBlurb.FlowDirection == FlowDirection.RightToLeft ? RightToLeftBlurbLineHeight : BlurbLineHeight;
 	}
 
 	/// <summary>The input of the pure plan: the card plan for the book now, the row's live state, the member and price facts. The price state is the one seam for Slice 647's page-wide price notice.</summary>
 	private BookPageInput BookInputOf(StoreRow row)
 	{
 		PurchaseSnapshot snapshot = _client.Sales.Purchases.Snapshot;
-		StoreCardPlan card = _client.Sales.PlanFor(row.Item, row.State == StoreRowState.Downloaded);
+		StoreCardPlan card = PlanHere(row.Item, row.State == StoreRowState.Downloaded); // Slice 754 B3: the card's own rule, also while the settings are unknown
 		string? monthly = snapshot.Prices.GetValueOrDefault(SubscriptionProducts.Monthly);
-		bool bought = BookAccess.BoughtProduct(row.Item, snapshot.Owned) is not null;
+		bool bought = BookAccess.BoughtProduct(row.Item, _client.Sales.Purchases.OwnedShown) is not null; // Slice 754: as the card, also before the store has answered
 		bool gone = row.Error?.Kind == HttpErrorKind.NotFound;
 		PriceNotice notice = PriceNoticeNow();
-		return new BookPageInput(card, row.IsFree, _client.Sales.IsIncluded(row.Item), bought, row.IsDownloading, row.State == StoreRowState.Failed, gone, monthly, BookPagePriceState.Of(notice, monthly), notice,
+		return new BookPageInput(card, row.IsFree, IsIncludedHere(row.Item), bought, row.IsDownloading, row.State == StoreRowState.Failed, gone, monthly, BookPagePriceState.Of(notice, monthly), notice,
 			PreviewListed: row.Item.HasPreview, PreviewReachable: PreviewReachable(row.Item)); // Slice 648 E3 (rule 7)
 	}
 
 	// Slice 647's page-wide price notice, read the same way for the list's message and the book page (None while books are not sold).
 	private PriceNotice PriceNoticeNow()
 	{
-		if (!_client.Sales.SwitchKnownOn)
+		if (!SoldHere)
 		{
 			return PriceNotice.None;
 		}
 
-		HashSet<string> onShelf = [.. _allRows.Where(r => r.State == StoreRowState.Downloaded).Select(r => r.Item.Id)];
-		return _client.Sales.NoticeOf(_allRows.Select(r => r.Item), onShelf);
+		return BookAccess.NoticeOf([.. _allRows.Select(r => PlanHere(r.Item, r.State == StoreRowState.Downloaded))], _client.Sales.Purchases.Answer);
 	}
 
 	/// <summary>Draws the buttons from the plan; called on open, whenever the row changes and whenever the card is drawn (a price arrived, a purchase finished).</summary>
@@ -237,13 +374,12 @@ public partial class StorePage
 		BookIncludedLine.IsVisible = plan.IncludedLine;
 		BookTryAgainButton.IsVisible = plan.Main == BookMain.TryAgain;
 		SemanticProperties.SetDescription(BookTryAgainPress, StoreText.GetHint(row.Title)); // the card's old Try again pill said "Get <title>" to VoiceOver too (Slice 630)
-		BookDownloading.IsVisible = plan.Main == BookMain.Downloading;
-		BookRing.Progress = row.Progress;
-		BookProgressText.Text = row.ProgressText;
-		BookCancelWait.IsVisible = row.IsWaitingForStore;
-		SemanticProperties.SetDescription(BookDownloading, row.ProgressHint);
+		BookDownloadRow.IsVisible = plan.Main == BookMain.Downloading;
+		DrawBookProgress(row);
+		DrawBookCancel(row, plan.Main == BookMain.Downloading);
 		BookOnShelf.IsVisible = plan.Main == BookMain.OnShelf;
-		BookWaiting.IsVisible = plan.Main == BookMain.Waiting;
+		BookWaiting.IsVisible = plan.Main is BookMain.Waiting or BookMain.Finishing;
+		BookWaiting.Text = plan.Main == BookMain.Finishing ? AppResources.DinoPlus_PurchaseFinishing : AppResources.Store_Waiting;
 		BookPricesFailed.IsVisible = plan.Main == BookMain.PricesFailed; // PricesLoading, ConnectToBuy and NotForSaleNow show the row's own strips (BookStrips)
 	}
 
@@ -363,6 +499,7 @@ public partial class StorePage
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[BookPage] opened id={row.Item.Id} author={sameAuthor.Count} like={like.Count}");
 #endif
+		ScheduleDuoLog();
 	}
 
 	private void FillBookRow(View section, HorizontalStackLayout host, IReadOnlyList<StoreItem> items)

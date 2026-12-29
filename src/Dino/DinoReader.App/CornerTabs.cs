@@ -10,7 +10,7 @@ namespace DinoReader;
 /// labelled "Unlocked". One instance serves both shapes; <see cref="Apply"/> restyles it and the page moves it between the page and the rail. The AutomationIds keep the old ones (Store is <c>GalleryStore</c>, Settings
 /// <c>GallerySettings</c>), the lock is <c>GalleryLock</c>. Layout never mirrors (Slice 96).
 /// </summary>
-internal sealed class CornerTabs : Grid
+internal sealed partial class CornerTabs : Grid
 {
 	private const int TabCount = 4;
 	private const int LockIndex = 4;
@@ -46,6 +46,8 @@ internal sealed class CornerTabs : Grid
 	private int _hovered = -1;
 	private bool _wantRail; // what the page asked for; it is built by RebuildIfNeeded, only while this Grid has its native side
 	private CornerSizes _wantSizes;
+	private bool _fullWidth;
+	private bool _wantFullWidth;
 	private bool _textsDirty;
 	private bool _locked = true;
 	private int _seconds;
@@ -58,7 +60,11 @@ internal sealed class CornerTabs : Grid
 	public CornerTabs()
 	{
 		_wantRail = _rail;
+#if DEBUG
+		SizeChanged += (_, _) => LogEdges();
+#endif
 		_wantSizes = _sizes;
+		HandlerChanged += (_, _) => FitAllBarLabels(); // Slice 750 T2: the labels are fitted once the native side is there
 		FlowDirection = FlowDirection.LeftToRight; // never mirrored (Slice 96)
 		for (int i = 0; i < TabCount; i++)
 		{
@@ -70,9 +76,45 @@ internal sealed class CornerTabs : Grid
 		for (int i = 0; i <= LockIndex; i++)
 		{
 			_roots[i] = new Border { StrokeThickness = 0, BackgroundColor = Colors.Transparent };
+			int index = i;
+			_roots[i].SizeChanged += (_, _) => FitBarLabel(index); // the column's width is known only after layout
 		}
 
 		Rebuild();
+	}
+
+	// Slice 704e E4: a bar label wider than its column ("Çalma listeleri") shrinks to fit on its one line; one that fits keeps the mock's size.
+	private void FitAllBarLabels()
+	{
+		for (int i = 0; i <= LockIndex; i++)
+		{
+			FitBarLabel(i);
+		}
+	}
+
+	private void FitBarLabel(int i)
+	{
+		if (Handler is null)
+		{
+			return; // Grid only while Handler is attached; HandlerChanged fits every label once it is
+		}
+
+		if (_sizes.TabStacked)
+		{
+			FitStackedLabel(i); // Slice 701 part E: the tour's narrow rail (Tour/CornerTabs.Stacked.cs)
+			return;
+		}
+
+		double room = _roots[i].Width;
+		if (_rail || room <= 0 || _roots[i].Content is not Grid content || content.Children[0] is not VerticalStackLayout column)
+		{
+			return;
+		}
+
+		var label = (Label)column.Children[1];
+		label.FontSize = _sizes.TabLabel; // measured at full size each time, so a wider column or a shorter word grows it back
+		double natural = label.Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
+		label.FontSize = LabelFit.SizeFor(_sizes.TabLabel, natural, room); // Slice 750 T2: shrinks to the column, never below the floor (the tail truncation takes over there)
 	}
 
 	private static Button NewHit(string automationId) =>
@@ -83,6 +125,9 @@ internal sealed class CornerTabs : Grid
 
 	/// <summary>The lock was tapped.</summary>
 	public event Action? LockRequested;
+
+	/// <summary>The view of <paramref name="tab"/>'s item, which the tour rings (Slice 701 part D).</summary>
+	public View TabView(CornerTab tab) => _roots[Array.IndexOf(Tabs, tab)];
 
 	/// <summary>The lock item's view, which the pulse ring and the hint point at.</summary>
 	public View LockView => _roots[LockIndex];
@@ -156,17 +201,21 @@ internal sealed class CornerTabs : Grid
 	}
 
 	/// <summary>Asks for the tabs as the bottom bar (<paramref name="rail"/> false) or as the rail's rows, with <paramref name="sizes"/>. Only records the wish: the Grid is changed by <see cref="RebuildIfNeeded"/>.</summary>
-	public void Apply(bool rail, CornerSizes sizes)
+	/// <param name="rail">The rail's rows, else the bottom bar.</param>
+	/// <param name="sizes">The sizes to build with.</param>
+	/// <param name="fullWidth">Slice 714 (<see cref="FoldLayout.ShelfIsFullWidth"/>): the bar's items run to the window's sides, not only its white background; the bottom inset is kept.</param>
+	public void Apply(bool rail, CornerSizes sizes, bool fullWidth = false)
 	{
 		_wantRail = rail;
 		_wantSizes = sizes;
+		_wantFullWidth = fullWidth;
 	}
 
 	/// <summary>The app language changed: the labels and the screen-reader names follow it at the next <see cref="RebuildIfNeeded"/>.</summary>
 	public void ApplyTexts() => _textsDirty = true;
 
 	/// <summary>The shape or the words asked for are not built yet.</summary>
-	public bool NeedsRebuild => _textsDirty || _wantRail != _rail || _wantSizes != _sizes;
+	public bool NeedsRebuild => _textsDirty || _wantRail != _rail || _wantSizes != _sizes || _wantFullWidth != _fullWidth;
 
 	/// <summary>Builds what was asked for. The page calls it only while this Grid's Handler is attached (a Grid with no native side is not mutated).</summary>
 	public void RebuildIfNeeded()
@@ -178,6 +227,7 @@ internal sealed class CornerTabs : Grid
 
 		_rail = _wantRail;
 		_sizes = _wantSizes;
+		_fullWidth = _wantFullWidth;
 		_textsDirty = true; // stays set if Rebuild throws, so the half-built Grid is built again
 		_building = true;
 		try
@@ -190,6 +240,36 @@ internal sealed class CornerTabs : Grid
 			_building = false;
 		}
 	}
+
+#if DEBUG
+	private string? _edgesLine; // Slice 738 item 2 (Debug only): "[Fold] edges" = what a run judges the rule by, in window points
+
+	private void LogEdges()
+	{
+		double left = double.NaN, safe = double.NaN, first = double.NaN;
+		var (own, content) = (Handler?.PlatformView, _roots[0].Content?.Handler?.PlatformView);
+#if IOS
+		if (own is UIKit.UIView v && content is UIKit.UIView c && v.Window is { } w)
+		{
+			(left, first, safe) = (v.ConvertPointToView(CoreGraphics.CGPoint.Empty, null).X, c.ConvertPointToView(CoreGraphics.CGPoint.Empty, null).X, w.SafeAreaInsets.Left);
+		}
+#elif ANDROID
+		if (own is Android.Views.View v && content is Android.Views.View c && v.IsAttachedToWindow)
+		{
+			int[] a = new int[2], b = new int[2];
+			v.GetLocationInWindow(a);
+			c.GetLocationInWindow(b);
+			float d = v.Resources?.DisplayMetrics?.Density ?? 1f;
+			(left, first, safe) = (a[0] / d, b[0] / d, (v.RootWindowInsets?.DisplayCutout?.SafeInsetLeft ?? 0) / d);
+		}
+#endif
+		string line = $"[Fold] edges shape={(_rail ? "rail" : "bar")} left={left:0.#} width={Width:0.#} safeLeft={safe:0.#} firstContent={first:0.#}";
+		if (line != _edgesLine)
+		{
+			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write(_edgesLine = line);
+		}
+	}
+#endif
 
 	private bool _building; // Rebuild runs: its own final Restyle is the only one allowed while the Grid may be half-built
 
@@ -207,15 +287,24 @@ internal sealed class CornerTabs : Grid
 		RowDefinitions = [];
 		ColumnDefinitions = [];
 		BackgroundColor = _rail ? Colors.Transparent : Colors.White;
-		SafeAreaEdges = _rail ? SafeAreaEdges.None : new SafeAreaEdges(SafeAreaRegions.Container);
+		SafeAreaEdges = _rail ? new SafeAreaEdges(SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.None, SafeAreaRegions.None) : new SafeAreaEdges(SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.Container); // Slice 738: the bar's line and background run edge to edge, its items clear a side inset (RebuildBar); the rail's background runs to the screen edge, its content clears a left safe area
 		Padding = new Thickness(0);
-		if (_rail)
+		if (_sizes.TabStacked)
+		{
+			RebuildStackedRail();
+		}
+		else if (_rail)
 		{
 			RebuildRail();
 		}
 		else
 		{
 			RebuildBar();
+			if (_fullWidth)
+			{
+				ShelfEdges.Apply(this, edgeToEdge: true); // walks the descendants, which include the bar itself, so it sets the bar to None too
+				SafeAreaEdges = new SafeAreaEdges(SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.Container); // after Apply: the bar keeps the home bar's bottom inset (Slice 714)
+			}
 		}
 
 		Restyle();
@@ -232,6 +321,7 @@ internal sealed class CornerTabs : Grid
 		{
 			ColumnSpacing = 0,
 			Padding = new Thickness(_sizes.TabBar.Left, 0, _sizes.TabBar.Right, 0),
+			SafeAreaEdges = new SafeAreaEdges(SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.None),
 			ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)],
 		};
 		this.Add(items, 0, 1);
@@ -421,7 +511,11 @@ internal sealed class CornerTabs : Grid
 			string name = NameOf(Tabs[i]);
 			SemanticProperties.SetDescription(_hits[i], selected ? AppResources.Format(AppResources.Store_ChipSelected, name) : name); // the current tab is told to a screen reader, not only shown by colour
 			_roots[i].Opacity = _locked && Tabs[i] != CornerTab.Books ? FadedOpacity : 1;
-			if (_rail)
+			if (_sizes.TabStacked)
+			{
+				RestyleStacked(i, selected);
+			}
+			else if (_rail)
 			{
 				RestyleRail(i, selected, hovered: i == _hovered && !selected);
 			}
@@ -443,6 +537,7 @@ internal sealed class CornerTabs : Grid
 		pill.BackgroundColor = selected ? DinoTokens.Get(DinoTokens.BrandTint) : Colors.Transparent;
 		((IconView)pill.Content!).Color = ink;
 		((Label)column.Children[1]).TextColor = ink;
+		FitBarLabel(i); // new words (language change) in a column of the same width raise no SizeChanged
 	}
 
 	// Mock WL1: the selected row is the light purple one with purple words; a plain row is ink 3a3450.
@@ -488,6 +583,7 @@ internal sealed class CornerTabs : Grid
 		_lockLabel.TextColor = colour;
 		_hits[LockIndex].Text = _lockLabel.Text;
 		SemanticProperties.SetDescription(_hits[LockIndex], open ? AppResources.Lock_UnlockedA11y : AppResources.Lock_LockedA11y);
+		FitBarLabel(LockIndex); // "Locked" and the bold "Unlocked" differ in width
 	}
 
 	private void RestyleLockLayout(bool open)

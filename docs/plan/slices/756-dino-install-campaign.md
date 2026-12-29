@@ -1,0 +1,80 @@
+### Slice 756 — Dino: usage counts say which campaign an install came from
+**Product:** Dino
+
+**Needs owner:** answer whether to build part B (Apple Ads install source) or skip it and compare installs by country and date instead; remove this line with the answer.
+
+*Plan cleanup 2026-12-27: keep open for part B only. Read: PR #2637 merged, release-dino run 52045640855 succeeded, elinsoft-site PR 23 merged and the live privacy page carries the install-campaign text; no iOS source code exists on `origin/main`; no answer to the part B question found in the decisions, ClaudeSkills or the owner's messages. Part A is built, so part B has no other slice or part ahead of it. The `Needs owner` line was added because the picker still offered part B (`756b`) despite the hold. The public Play page shows "Updated on Dec 21, 2026", so the two after-release checks in `unverified.md` cannot be run yet.*
+
+*Planned: part A merged as PR #2637 (4743dc6a3, 2026-12-27) and released by the pipeline (release-dino run 52045640855, in dino-v1.150.10; Play production not submitted); part B (iOS) not built.*
+
+**Untried:** the Play Install Referrer library in this app, and the exact text it returns for our own campaign link, a Google ad, a Facebook ad and an install with no campaign; for iOS, Apple's AdServices token in a children's app
+
+**Analytics:** `install_source` (once per install, when the source is known; detail = the campaign name, `google-ads`, `apple-ads`, `organic`, `other` or `unavailable`): where do installs come from; field `installCampaign` on every later count (same values): do people from a campaign finish setup, finish a book, start a trial, buy
+
+**First work item of each part:**
+
+1. A probe (A1 for Android, B1 for iOS), its answer written here before the rest of the part is built.
+
+## Why
+
+Owner, 2026-12-26: "you are also missing a way to measure them. I have some dashboards and info in ninja analytics tools, but not a proper connection between the ads and downloads."
+
+Today a tap on a `go.elinsoft.co.uk` link is counted by campaign (Slice 508) and the app counts first launches, readings and purchases, but nothing joins the two. The Ninjalog dashboard `visits-downloads-weekly` says so itself. Slice 508 left this out on 2026-12-05 because the stores' own reports were enough then; this request replaces that choice.
+
+## Decisions
+
+Decided by this planning session, from the owner's request and standing rules:
+
+1. No ad-network SDK, pixel or events API, in the app or on the site (owner, 2026-12-18). Android uses Google Play's own Install Referrer; the advertising ID is never read.
+2. Only a campaign name is kept and sent. The app takes `utm_campaign` when it matches the slug pattern of `worker/campaign-links.ts`; otherwise it reduces the text to one of the fixed words. The raw text, click ids (`gclid`, `gbraid`, `fbclid`) and the timestamps are never stored, logged or sent.
+3. The usage-counts switch in Settings covers it: with counts off, nothing is sent.
+4. The first `app_opened` can leave before the source is known, so `install_source` is its own count, sent once per install.
+5. An install made before this release is read once too: Google keeps the value for 90 days.
+6. All 20 Analytics Engine blobs are taken (`worker/events/batch.ts`), so the field goes to Ninjalog only.
+7. Android and iOS both get a source. The iOS part here is Apple Ads. If Apple's rules for the Kids category (Slice 504) forbid it, part B stops and the owner decides.
+
+**A. Android, Worker, privacy text and dashboard**
+**Touches, part A:** `src/Dino/DinoReader.Core/InstallCampaign.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `src/Dino/DinoReader.App/UsageLaunch.cs` (over 20 lines), `src/Dino/DinoReader.App/UsageLaunchStore.cs` (under 20 lines), `src/Dino/DinoReader.App/UsageCounter.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/Android/InstallReferrerSource.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/DinoReader.App.csproj` (under 20 lines), `worker/events/dino.ts` (over 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/ninjalog.ts` (under 20 lines), `worker/events.test.mjs` (over 20 lines), `worker/ninjalog.test.mjs` (under 20 lines), `docs/analytics/events.md` (under 20 lines), `docs/analytics/ninjalog-queries.md` (over 20 lines), `docs/analytics/ninjalog-dashboards/ads.json` (new) (over 20 lines), `site/dino/privacy.html` (under 20 lines), `tools/dino/ninjalog-dashboards.mjs` (under 20 lines), `STORE.md` (under 20 lines), `PRIVACY.md` (under 20 lines), `tests/Dino/DinoReader.Tests/UsageContextTests.cs` (over 20 lines), `.claude/test-map.json` (under 20 lines)
+**Waits for:** none
+
+- [x] **A1.** Probe: a Debug build with the `Xamarin.Google.Android.InstallReferrer` package reads the referrer on an emulator with Play and on the phone. Write the result code and the returned text into this slice. Check which permissions the package adds, and that none is the advertising ID.
+  **Read on 2026-12-26** (Debug build with `Xamarin.Google.Android.InstallReferrer` 2.2.0.9, side-loaded by `tools/phone/run-checks.ps1` as `uk.sirous.dinoreader.dbg` on the S21, Android 15, Play Store 55.1.15): result code `0` (OK), text `utm_source=google-play&utm_medium=organic`. The same run logged one `install_source` with detail `organic` and `installCampaign=organic` on every count after it.
+  - A side-loaded install reads as `organic`, not as a failure, so `organic` also holds installs that did not come through Play.
+  - Not read: the emulator, because this PC has no Android image with Play (only `google_apis`) and installing one is a system install nobody asked for. Not readable before a public build: the text for our own campaign link, a Google ad and a Facebook ad.
+  - The package adds one permission, `com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE`; the built APK has no advertising ID permission (`com.google.android.gms.permission.AD_ID`).
+- [x] **A2.** `InstallCampaign` in Core turns the returned text into one allowed value (decision 2), with tests: our slug, an encoded slug, upper case, an over-long value, a click id only, organic, empty, rubbish.
+- [x] **A3.** The app reads the source once in the background, saves only the value, sends `install_source`, and stamps `installCampaign` on every later count. A failed read is tried again at the next launch, three times at most, then `unavailable`. It never delays start-up. Tests: sent once, stamped, counts off, retry.
+- [x] **A4.** The Worker accepts the count and the field, checks the value again (anything else becomes `other`) and forwards it to Ninjalog. Builds without the field keep working.
+- [x] **A5.** The privacy page says the counts include the name of the ad or link an install came from, and that no ad company's code is in the app. Update `events.md`, the queries, and the `ads` dashboard: taps, installs, setup finished, book finished, trial and purchase per campaign, leaving out the owner's own phones as the `dino-marketing` dashboard does.
+  **Checked on 2026-12-27, commit 63f5253fb:** GitHub ran the usage tests (1,579 passed) and the shared guards (1,888 passed). On the S21 (Android 15, fresh Debug install) the first start sent one `install_source` = `organic` and stamped every later count; the second start sent none and still stamped; every batch was held back as `DebugBuild`.
+  **Not yet verified:** the text from a real campaign link, a Google ad and a Facebook ad. That needs the public Play version.
+- [x] **Done 2026-12-27 (elinsoft-site PR 23, merged and live; the one sentence still missing there is Slice 739's, planned as Slice 758):** copy the changes of `site/dino/privacy.html` (the paragraph "On Android the counts also include the name of the ad or link ...", the Ninjalog sentences under the counts and the Install referrer sentence under Permissions) to `src/pages/dino/privacy.astro` in `elinsoft-ltd/elinsoft-site`; `privacy-in-step.yml` is red while the live page differs.
+
+#### Review notes (part A)
+
+*From review:* not fixed.
+
+- Skipped #4 (`reviews/s756a-high.md`): "A test version of an ad link, such as `test-meta-parents-en-2701`, is reported as `other`." - small, not fixed in this PR
+- Skipped #5 (`reviews/s756a-high.md`): "`install_source` is marked sent when queued, not delivered." - small, not fixed in this PR
+- Skipped #6 (`reviews/s756a-high.md`): "With telemetry on and `sampleRate` 0, every launch counts as" - small, not fixed in this PR
+- Skipped #7 (`reviews/s756a-high.md`): "The `purchases` column leaves out trials that later become paid." - small, not fixed in this PR
+- Skipped #8 (`reviews/s756a-high.md`): "Existing installs count as" - small, not fixed in this PR
+
+These five are also in `docs/plan/small-findings.md`.
+
+**B. iOS: installs from Apple Ads**
+**Touches, part B:** `src/Dino/DinoReader.App/Platforms/iOS/AppleAdsSource.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/UsageLaunch.cs` (under 20 lines), `worker/apple-ads-source.ts` (new) (over 20 lines), `worker/apple-ads-source.test.mjs` (new) (over 20 lines), `worker/index.ts` (under 20 lines), `site/dino/privacy.html` (under 20 lines)
+**Waits for:** A (uses its field, its stored value and its Worker check)
+
+**On hold: do not build part B until the owner answers** (asked 2026-12-27: skip it for now and measure by country and date instead?). Apple's rules, read 2026-12-27, are unclear. [App Review Guideline 1.3](https://developer.apple.com/app-store/review/guidelines/): "Kids Category apps may not send personally identifiable information or device information to third parties"; no page read says whether an attribution token counts. For it, [Apple Ads help](https://ads.apple.com/app-store/help/reporting/0028-apple-ads-attribution-api): "AdServices does not engage in tracking as defined under the App Tracking Transparency framework". Facts for a later build: the token lasts 24 hours, a 404 is retried every 5 seconds, three times at most, and ad groups with age or gender settings give no attribution. No token has been read on a device.
+
+- [ ] **B1.** Probe: read Apple's current Kids category and AdServices rules, and get a token on a real iPhone build without a tracking question. Write the answer here. If Apple forbids it, stop part B and ask the owner.
+- [ ] **B2.** The app gets the token once and sends it to the Worker; the Worker asks Apple and answers only `apple-ads` or `organic`. The token and Apple's reply are never stored or logged. Tests: both answers, a slow answer, a refusal.
+- [ ] **B3.** `install_source` and `installCampaign` work on iOS as in A3.
+
+## Verification
+
+- Core, app and Worker tests green; the usage flow on an Android emulator and an iOS simulator shows one `install_source` and the field on the next count.
+- One install with no campaign shows `organic`.
+
+After the Google Play release (goes to *Not yet verified*, it needs a public build): install once from `https://go.elinsoft.co.uk/play/test-install-en-2701` on a phone that has never had the app; Ninjalog shows that campaign on `install_source` and on a later `book_opened`. What a Google ad sends can only be read from a real ad, on the first day of the ad test in the private marketing repo.

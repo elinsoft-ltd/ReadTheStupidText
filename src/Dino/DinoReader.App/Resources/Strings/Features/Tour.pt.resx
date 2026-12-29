@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Tour_T1_Title" xml:space="preserve"><value>Comece com um livro grátis</value></data>
+  <data name="Tour_T1_Body" xml:space="preserve"><value>Toque num para o pôr na sua estante.</value></data>
+  <data name="Tour_T2_Title" xml:space="preserve"><value>Mais em cada livro</value></data>
+  <data name="Tour_T2_Body" xml:space="preserve"><value>Toque em ⋮ para gravar vozes, mover ou remover um livro.</value></data>
+  <data name="Tour_T3_Body" xml:space="preserve"><value>Para a hora de dormir e viagens de carro. O Dino lê as suas escolhas, uma a seguir à outra.</value></data>
+  <data name="Tour_T3_Hint" xml:space="preserve"><value>Toque em Playlists para experimentar.</value></data>
+  <data name="Tour_T4_Body" xml:space="preserve"><value>Vozes, idiomas e o seu plano.</value></data>
+  <data name="Tour_T4_Hint" xml:space="preserve"><value>Toque em Definições para espreitar.</value></data>
+  <data name="Tour_T5_Title" xml:space="preserve"><value>Bloqueie antes de entregar</value></data>
+  <data name="Tour_T5_Body" xml:space="preserve"><value>Depois o seu filho só pode ler. Bloqueia sozinho após 30 segundos. O temporizador no topo mostra o tempo que falta.</value></data>
+  <data name="Tour_T5_Hint" xml:space="preserve"><value>Toque para deixar pronto para o seu filho.</value></data>
+  <data name="Tour_Loading" xml:space="preserve"><value>A obter o seu livro…</value></data>
+  <data name="Tour_ChipLocksIn" xml:space="preserve"><value>Bloqueia em {0} segundos</value></data>
+</root>

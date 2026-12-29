@@ -153,6 +153,13 @@ public static class FoldLayout
         return screen.Device == FoldDevice.Duo ? InnerCornerGapDuo : InnerCornerGapFold;
     }
 
+    /// <summary>
+    /// The two screens of an unfolded Duo (Slice 698 part C, boards D1 to D8), or null on every other window: there the menu is the 84 rail on every tab, locked and unlocked, and each screen holds its own part of the page.
+    /// The Folds, the closed Duo, a split and a Duo held upright (under <see cref="StoreLayout.TwoPaneFromWidth"/>) keep their own menu and shelf.
+    /// </summary>
+    public static BookPages? DuoPagesOf(FoldScreen screen, double width, double height, FoldGutter? fold) =>
+        screen.Device == FoldDevice.Duo ? TourWideLayout.PagesOf(screen, width, height, fold) : null;
+
     /// <summary>The kids' shelf's cream rail on a foldable's inner screen: 220; null elsewhere.</summary>
     public static double? ShelfRailWidth(double width, FoldScreen screen) =>
         EffectiveScreen(screen, width).IsInner ? InnerShelfRail : null;
@@ -351,13 +358,35 @@ public static class FoldLayout
     /// </summary>
     public static (PageRect Cover, PageRect Words) BackCoverPages(BookPages pages) => (pages.Right, pages.Left);
 
-    /// <summary>
-    /// Safe areas (item 10): the left strip a camera cutout or the Duo's island takes. Content starts after it; backgrounds still run under it. The Duo's island strip is 40 pt on the left of both screens;
-    /// the Folds have no strip (their camera hole is handled by the system insets the page already reads).
-    /// </summary>
-    public static double ContentLeftInset(FoldScreen screen) => screen.Device == FoldDevice.Duo ? DuoIslandStrip : 0;
+    /// <summary>How far apart, in points, a window's side and its display's side may be while the window still fills it.</summary>
+    public const double FillsDisplayTolerance = 1;
 
-    public const double DuoIslandStrip = 40;
+    /// <summary>
+    /// Whether a window of this size fills its display. iOS tells the fold screen from the window's shape alone, so a Split View half of the inner Duo is reported as the outer screen too (<see cref="IosScreenOf"/>),
+    /// and it can be wider than the closed screen: no width tells the two apart, only the display does.
+    /// </summary>
+    public static bool FillsDisplay(double windowWidth, double windowHeight, double displayWidth, double displayHeight) =>
+        Math.Abs(windowWidth - displayWidth) <= FillsDisplayTolerance && Math.Abs(windowHeight - displayHeight) <= FillsDisplayTolerance;
+
+    /// <summary>
+    /// Whether the shelf's covers and the menu bar run the window's full width (Slice 714 decision 5): only on the closed (outer) iPhone Duo under a bar, where the system keeps 84 pt free on the right for the full height
+    /// but draws only the clock and the camera ring there. Everywhere else, a split of the inner screen included (its window does not fill the display), they keep the system's side insets.
+    /// </summary>
+    public static bool ShelfIsFullWidth(FoldScreen screen, bool rail, bool fillsDisplay) =>
+        screen is { Device: FoldDevice.Duo, Inner: false } && !rail && fillsDisplay;
+
+    /// <summary>
+    /// How far down the outer Duo's header area reaches, from the window's top (Slice 714 decision 6): just below the clock and the camera ring, so covers scroll out of sight before they pass under them.
+    /// iOS has no public value for the ring's bottom, so this is measured: draft release store-shots-dino-iphone-duo-outer-51641105745-1, shots 5 and 6, 466 x 678 pt, right safe inset 84 pt for the full height,
+    /// clock and ring 397.7 to 438.7 across and 86.7 to 151.0 down. 153 (Slice 750 A1, was 160): 2 pt under the ring's bottom, so nothing is under the ring, and the second row of covers ends at the tab bar's top
+    /// (about 581 pt) instead of about 7 pt below it.
+    /// </summary>
+    public const double OuterDuoHeaderReach = 153;
+
+    /// <summary>The least height of the shelf's header under a bar: <see cref="OuterDuoHeaderReach"/> over the outer Duo's covers; 0 (the header's own height) on every other tab and screen.</summary>
+    public static double ShelfHeaderReach(FoldScreen screen, bool rail, bool fillsDisplay, CornerTab shownTab) =>
+        ShelfIsFullWidth(screen, rail, fillsDisplay) && shownTab == CornerTab.Books ? OuterDuoHeaderReach : 0;
+
     public const double DuoHomeBarInset = 20;
     public const double AndroidGestureInset = 24;
 
@@ -433,12 +462,12 @@ public static class FoldLayout
             gutter.X - (windowWidth / 2));
     }
 
-    /// <summary>Which pane of the wide onboarding a step puts on which page (items 8): the cream pane with the heading left, everything the child taps right. Null with no open book.</summary>
+    /// <summary>
+    /// Which pane of the wide onboarding a step puts on which page (item 8; Slice 701 part E, boards duo_O1-O6): the logo or the picture on the left page (<c>Heading</c>), the whole step with everything that is tapped on the right one
+    /// (<c>Choices</c>). Null with no open book.
+    /// </summary>
     public static (PageRect Heading, PageRect Choices)? OnboardingPages(BookPages? pages) =>
         pages is { } book ? (book.Left, book.Right) : null;
-
-    /// <summary>The wide onboarding's languages text (item 8): "{0} is always on." and the why-more explanation, without the phone line "Add any others your child hears.".</summary>
-    public static string OnboardingLanguagesBody(string alwaysOn, string whyMore) => string.Concat(alwaysOn, " ", whyMore);
 }
 
 /// <summary>The reading views on an open book (item 2).</summary>
@@ -456,29 +485,34 @@ public enum OpenBookView
 
 /// <summary>
 /// The app-wide fold state the platform adapters keep current (Android: Jetpack WindowManager; iOS: the scene's size) and the pages read. <see cref="FoldScreen.None"/> and no gutter until an adapter says otherwise, so every
-/// other device keeps its layouts.
+/// other device keeps its layouts. <see cref="FillsDisplay"/> is true unless the iOS adapter saw a window smaller than its display (a Split View).
 /// </summary>
 public static class FoldState
 {
     private static FoldScreen _screen = FoldScreen.None;
     private static FoldGutter? _gutter;
+    private static bool _fillsDisplay = true;
 
     public static FoldScreen Screen => _screen;
 
     public static FoldGutter? Gutter => _gutter;
 
-    /// <summary>Raised when the screen or the gutter changed (a fold or unfold); pages re-lay themselves out, keeping their page.</summary>
+    /// <summary>Whether the app's window fills its display (<see cref="FoldLayout.FillsDisplay"/>).</summary>
+    public static bool FillsDisplay => _fillsDisplay;
+
+    /// <summary>Raised when the screen, the gutter or <see cref="FillsDisplay"/> changed (a fold or unfold, a Split View change); pages re-lay themselves out, keeping their page.</summary>
     public static event Action? Changed;
 
-    public static void Set(FoldScreen screen, FoldGutter? gutter)
+    public static void Set(FoldScreen screen, FoldGutter? gutter, bool fillsDisplay = true)
     {
-        if (screen == _screen && gutter == _gutter)
+        if (screen == _screen && gutter == _gutter && fillsDisplay == _fillsDisplay)
         {
             return;
         }
 
         _screen = screen;
         _gutter = gutter;
+        _fillsDisplay = fillsDisplay;
         Changed?.Invoke();
     }
 }

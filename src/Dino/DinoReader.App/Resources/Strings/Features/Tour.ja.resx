@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Tour_T1_Title" xml:space="preserve"><value>むりょうの ほんから はじめよう</value></data>
+  <data name="Tour_T1_Body" xml:space="preserve"><value>どれか 1さつを タップして ほんだなに いれましょう。</value></data>
+  <data name="Tour_T2_Title" xml:space="preserve"><value>ほんごとの そのほかの こと</value></data>
+  <data name="Tour_T2_Body" xml:space="preserve"><value>⋮ を タップすると こえの ろくおん、いどう、さくじょが できます。</value></data>
+  <data name="Tour_T3_Body" xml:space="preserve"><value>おやすみまえや くるまの おでかけに。ディノが えらんだ ほんを つづけて よみます。</value></data>
+  <data name="Tour_T3_Hint" xml:space="preserve"><value>プレイリストを タップして ためしましょう。</value></data>
+  <data name="Tour_T4_Body" xml:space="preserve"><value>こえ、ことば、プランの せってい。</value></data>
+  <data name="Tour_T4_Hint" xml:space="preserve"><value>せっていを タップして みてみましょう。</value></data>
+  <data name="Tour_T5_Title" xml:space="preserve"><value>わたす まえに ロックしましょう</value></data>
+  <data name="Tour_T5_Body" xml:space="preserve"><value>おこさまは よむことだけ できます。30びょうで じどうで ロックされます。うえの タイマーに のこりじかんが でます。</value></data>
+  <data name="Tour_T5_Hint" xml:space="preserve"><value>タップして おこさまの じゅんびを しましょう。</value></data>
+  <data name="Tour_Loading" xml:space="preserve"><value>ほんを よういしています…</value></data>
+  <data name="Tour_ChipLocksIn" xml:space="preserve"><value>{0}びょうで ロックされます</value></data>
+</root>

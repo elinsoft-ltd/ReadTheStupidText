@@ -1,6 +1,49 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { shelfListingOf,isReusable, oneLine, packagesToFetch } from './fetch-shelf-packages.mjs';
+import { downloadPackage, shelfListingOf, isReusable, oneLine, packagesToFetch } from './fetch-shelf-packages.mjs';
+
+const book = { id: 'paid1', title: 'Paid', key: 'dinoreader/stories/paid1/story-v16.dino' };
+const NO_FILE = 'no-such-folder/story-v16.dino.part';
+const timedOut = { error: new Error('spawnSync node ETIMEDOUT'), status: null, stdout: '', stderr: '' };
+const exitedNonZero = { status: 1, stdout: '', stderr: 'fetch\nfailed' };
+const worked = { status: 0, stdout: '', stderr: '' };
+
+/** Runs one download whose wrangler calls answer `results` in turn. */
+function download(...results) {
+    const calls = [];
+    const lines = [];
+    const run = (args) => {
+        calls.push(args);
+        return results[calls.length - 1];
+    };
+    return { calls, lines, start: () => downloadPackage(book, NO_FILE, run, (line) => lines.push(line)) };
+}
+
+for (const [name, failure, why] of [['times out', timedOut, 'ETIMEDOUT'], ['exits non-zero', exitedNonZero, 'wrangler exited 1']]) {
+    test(`a book is tried again when wrangler ${name}, and the log names the book and the try`, () => {
+        const { calls, lines, start } = download(failure, worked);
+        start();
+        assert.equal(calls.length, 2);
+        assert.deepEqual(calls[1], calls[0]);
+        assert.equal(lines.length, 1);
+        assert.match(lines[0], /^try 1 of 3 for "Paid" \(dinoreader\/stories\/paid1\/story-v16\.dino\) failed/);
+        assert.ok(lines[0].includes(why));
+        assert.equal(lines[0].includes('\n'), false);
+    });
+}
+
+test('the third failure of a book ends with the error that names it, and there is no fourth try', () => {
+    const { calls, start } = download(timedOut, timedOut, exitedNonZero, worked);
+    assert.throws(start, { message: 'the stored package of "Paid" (dinoreader/stories/paid1/story-v16.dino) could not be read (wrangler exited 1): fetch failed' });
+    assert.equal(calls.length, 3);
+});
+
+test('a book read at the first try is read once and logs nothing', () => {
+    const { calls, lines, start } = download(worked);
+    start();
+    assert.equal(calls.length, 1);
+    assert.deepEqual(lines, []);
+});
 
 const list = {
     stories: [

@@ -90,55 +90,17 @@
   <data name="Backup_Failed" xml:space="preserve"><value>پشتیبان‌گیری انجام نشد. دوباره امتحان کنید.</value></data>
   <data name="Backup_TooLarge" xml:space="preserve"><value>برای بازیابی بسیار بزرگ است</value></data>
   <data name="Backup_SaveSkipped" xml:space="preserve"><value>افزودن {0} به پشتیبان ممکن نبود.</value></data>
-  <data name="FirstRun_Hello" xml:space="preserve"><value>سلام! داینو از چه زبانی استفاده کند؟</value></data>
-  <data name="FirstRun_HelloBody" xml:space="preserve"><value>برای دکمه‌ها و واژه‌های برنامه. بعداً می‌توانید آن را در تنظیمات عوض کنید.</value></data>
-  <data name="FirstRun_Continue" xml:space="preserve"><value>ادامه</value></data>
-  <data name="FirstBooks_Title" xml:space="preserve"><value>اولین کتاب‌هایتان را انتخاب کنید</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_Body" xml:space="preserve"><value>دست‌کم دو کتاب انتخاب کنید. هر وقت خواستید می‌توانید کتاب‌های بیشتری از فروشگاه بگیرید.</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_BodyShort" xml:space="preserve"><value>دست‌کم دو کتاب انتخاب کنید. بیشتر در فروشگاه، هر وقت خواستید.</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_PickTwo" xml:space="preserve"><value>برای شروع 2 کتاب انتخاب کنید</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_PickOneMore" xml:space="preserve"><value>1 کتاب دیگر انتخاب کنید</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_Picked" xml:space="preserve"><value>{0} انتخاب شد · {1}</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_PickedNoSize" xml:space="preserve"><value>{0} انتخاب شد</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_Getting" xml:space="preserve"><value>در حال گرفتن کتاب‌هایتان…</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_BookOf" xml:space="preserve"><value>کتاب {0} از {1}</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_OfflineTitle" xml:space="preserve"><value>برای انتخاب اولین کتاب‌هایتان به اینترنت وصل شوید</value><comment>Machine draft: needs native review</comment></data>
-  <data name="Onboarding_StepOf" xml:space="preserve"><value>مرحلهٔ {0} از {1} · {2}</value></data>
-  <data name="Onboarding_Step_Language" xml:space="preserve"><value>زبان</value></data>
-  <data name="Onboarding_Step_Books" xml:space="preserve"><value>کتاب‌ها</value></data>
-  <data name="Onboarding_Step_Listen" xml:space="preserve"><value>گوش دادن</value></data>
-  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>خانوادهٔ شما به چه زبان‌هایی می‌خواند؟</value></data>
-  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} همیشه روشن است. زبان‌های دیگری را که فرزندتان می‌شنود اضافه کنید.</value></data>
-  <data name="Onboarding_LanguagesBodyShort" xml:space="preserve"><value>{0} همیشه روشن است.</value></data>
-  <data name="Onboarding_WhyMoreTitle" xml:space="preserve"><value>چرا بیش از یکی؟</value></data>
-  <data name="Onboarding_WhyMoreBody" xml:space="preserve"><value>بسیاری از کودکان در خانه یک زبان می‌شنوند و در مدرسه یا پیش پدربزرگ و مادربزرگ زبانی دیگر. هر کتاب به هر زبانی که انتخاب کنید خوانده می‌شود و فرزندتان می‌تواند در هر صفحه زبان را عوض کند. تا سه زبان انتخاب کنید.</value></data>
-  <data name="StoryLanguages_AppLanguageAlwaysOn" xml:space="preserve"><value>زبان برنامه · همیشه روشن</value></data>
-  <data name="FirstBooks_GetThese" xml:space="preserve"><value>این کتاب‌ها را بگیرید</value></data>
+  <data name="FirstRun_Hello" xml:space="preserve"><value>زبان خود را انتخاب کنید</value></data>
+  <data name="Onboarding_StepOf" xml:space="preserve"><value>مرحلهٔ {0} از {1}</value></data>
+  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>قصه‌ها به زبان</value></data>
+  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} همیشه روشن است. اگر دوزبانه هستید و می‌خواهید قصه‌ها را به زبان‌های مختلف بخوانید، تا ۲ زبان دیگر انتخاب کنید.</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>به خواندن داینو گوش دهید</value></data>
-  <data name="Onboarding_ListenBody" xml:space="preserve"><value>هر شخصیت صدای خودش را دارد و داینو با احساس می‌خواند.</value></data>
-  <data name="Onboarding_SkipStep" xml:space="preserve"><value>این مرحله را رد کنید</value></data>
-  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>صدای یک شخصیت باشید</value></data>
-  <data name="Onboarding_VoiceBody" xml:space="preserve"><value>جمله‌های {0} را در این صفحه ضبط کنید، بعد صفحه را با **صدای خودتان** در نقش {0} بشنوید. می‌توانید این مرحله را رد کنید.</value></data>
-  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>صدای شما روی این گوشی می‌ماند</value></data>
-  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>صدای شما روی این تبلت می‌ماند</value></data>
-  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>صدای شما روی این رایانه می‌ماند</value></data>
-  <data name="Onboarding_StaysBody" xml:space="preserve"><value>هرگز بارگذاری نمی‌شود، نه برای ما و نه در فضای ابری. این آزمایش وقتی راه‌اندازی تمام شود پاک می‌شود.</value></data>
-  <data name="Onboarding_MicAsk" xml:space="preserve"><value>داینو اجازهٔ میکروفون را می‌خواهد.</value></data>
-  <data name="Onboarding_RecordLines" xml:space="preserve"><value>ضبط جمله‌های {0}</value></data>
-  <data name="Onboarding_MicOffBody" xml:space="preserve"><value>داینو برای ضبط به میکروفون نیاز دارد. می‌توانید در تنظیمات اجازه بدهید.</value></data>
-  <data name="Onboarding_OpenSettings" xml:space="preserve"><value>باز کردن تنظیمات</value></data>
-  <data name="Onboarding_ContinueWithoutRecording" xml:space="preserve"><value>ادامه بدون ضبط</value></data>
-  <data name="Onboarding_LinesTitle" xml:space="preserve"><value>جمله‌های {0}</value></data>
-  <data name="Onboarding_ThatsYou" xml:space="preserve"><value>این خودِ شمایید!</value></data>
-  <data name="Onboarding_ThatsYouBody" xml:space="preserve"><value>این {0} با صدای شماست. این فقط یک آزمایش بود، پس وقتی راه‌اندازی تمام شود پاک می‌شود. بعداً می‌توانید هر شخصیتی را از منوی ••• یک کتاب ضبط کنید.</value></data>
-  <data name="Onboarding_YourVoiceChip" xml:space="preserve"><value>{0} · صدای شما</value></data>
-  <data name="Onboarding_PlayAgain" xml:space="preserve"><value>دوباره پخش کن</value></data>
-  <data name="Tour_StartReading" xml:space="preserve"><value>شروع خواندن</value></data>
-  <data name="FirstBooks_OfflineBody" xml:space="preserve"><value>Dino پیش از شروع به دو کتاب نیاز دارد. وای‌فای یا داده همراه را روشن کنید و دوباره تلاش کنید.</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_CancelledTitle" xml:space="preserve"><value>بارگیری کتاب‌ها کامل نشد</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_CancelledBody" xml:space="preserve"><value>فهرست را پیش از آماده شدن متوقف کردید. برای انتخاب نخستین کتاب‌هایتان «دوباره تلاش کن» را بزنید.</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_FailedTitle" xml:space="preserve"><value>نتوانستیم کتاب‌ها را بارگیری کنیم</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_FailedBody" xml:space="preserve"><value>مشکل از سمت ما بود، نه از اتصال شما. کمی صبر کنید و دوباره تلاش کنید.</value><comment>Machine draft: needs native review</comment></data>
+  <data name="Onboarding_SkipStep" xml:space="preserve"><value>رد کردن</value></data>
+  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>جملهٔ {0} را بخوانید</value></data>
+  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>صدای شما فقط روی این گوشی می‌ماند.</value></data>
+  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>صدای شما فقط روی این تبلت می‌ماند.</value></data>
+  <data name="Onboarding_StaysTitle_Ipad" xml:space="preserve"><value>صدای شما فقط روی این آیپد می‌ماند.</value></data>
+  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>صدای شما فقط روی این رایانه می‌ماند.</value></data>
   <data name="Intro_Counter" xml:space="preserve"><value>{0} از {1}</value></data>
   <data name="Gallery_GrownUpMode" xml:space="preserve"><value>حالت بزرگسال</value></data>
   <data name="Language_Title" xml:space="preserve"><value>زبان</value></data>
@@ -172,7 +134,7 @@
   <!-- Slice 325 part C: the kids' shelf's short title -->
   <data name="Gallery_ShelfTitleShort" xml:space="preserve"><value>داستان‌ها</value></data>
   <data name="Gallery_Reorder" xml:space="preserve"><value>چیدمان دوباره</value></data>
-  <data name="Gallery_ReorderHint" xml:space="preserve"><value>یک کتاب را به جای تازه‌ای در قفسه بکشید.</value></data>
+  <data name="Gallery_ReorderHint" xml:space="preserve"><value>یک کتاب را نیم‌ثانیه نگه دارید، بعد آن را به جای تازه‌ای در قفسه بکشید.</value></data>
   <data name="Cover_Waiting" xml:space="preserve"><value>در انتظار تصویر جلد</value></data>
   <data name="Reorder_SaveFailedTitle" xml:space="preserve"><value>ذخیرهٔ ترتیب تازه ممکن نشد</value></data>
   <data name="Reorder_SaveFailedBody" xml:space="preserve"><value>هنوز چیزی از فایل استفاده می‌کند. برای تلاش دوباره «تمام» را بزنید یا برای نگه داشتن ترتیب قبلی «لغو» را بزنید.</value></data>
@@ -187,8 +149,8 @@
   <data name="Book_RemoveBodyStore" xml:space="preserve"><value>صفحه‌ها، تصویرها و صداهای آن از این گوشی پاک می‌شوند. می‌توانید دوباره آن را رایگان از فروشگاه اضافه کنید.</value></data>
   <data name="Book_RemoveConfirm" xml:space="preserve"><value>برداشتن</value></data>
   <data name="Language_Footer" xml:space="preserve"><value>داستانی به زبان دیگر همچنان به زبان خودش خوانده می‌شود، مگر اینکه «ترجمه به زبان من» برای آن داستان روشن باشد.</value></data>
-  <data name="Gate_HoldBody" xml:space="preserve"><value>برای ۳ ثانیه فشار دهید و نگه دارید.</value></data>
-  <data name="Gate_HoldDescription" xml:space="preserve"><value>برای ۳ ثانیه فشار دهید و نگه دارید</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>برای ۲ ثانیه فشار دهید و نگه دارید.</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>برای ۲ ثانیه فشار دهید و نگه دارید</value></data>
   <data name="Gallery_CornerTitle" xml:space="preserve"><value>گوشهٔ بزرگ‌ترها</value></data>
   <data name="Lock_Locked" xml:space="preserve"><value>قفل‌شده</value></data>
   <data name="Lock_Unlocked" xml:space="preserve"><value>باز</value></data>
@@ -242,6 +204,11 @@
   <data name="Rec_NoMicTitle" xml:space="preserve"><value>میکروفون خاموش است</value></data>
   <data name="Rec_NoMic" xml:space="preserve"><value>در تنظیمات دستگاه، میکروفون را برای Dino: Kids Books &amp; Stories فعال کنید و دوباره امتحان کنید.</value></data>
   <data name="Rec_Failed" xml:space="preserve"><value>ضبط انجام نشد. دوباره امتحان کنید.</value></data>
+  <data name="Rec_NotSaved" xml:space="preserve"><value>این ضبط ذخیره نشد.</value></data>
+  <data name="Rec_NotSavedLeave" xml:space="preserve"><value>این ضبط ذخیره نشد. دوباره تلاش کنید یا بدون آن خارج شوید؟</value></data>
+  <data name="Rec_TryAgain" xml:space="preserve"><value>دوباره تلاش کنید</value></data>
+  <data name="Rec_NotNow" xml:space="preserve"><value>حالا نه</value></data>
+  <data name="Rec_LeaveWithoutSaving" xml:space="preserve"><value>خروج بدون ذخیره</value></data>
   <!-- /Slice 111 -->
   <!-- Slice 279 -->
   <data name="Record_Title" xml:space="preserve"><value>ضبط صدای شما</value></data>
@@ -325,13 +292,11 @@
   <data name="Speed_Sub" xml:space="preserve"><value>آهسته‌تر برای کوچولوها آسان‌تر است</value></data>
   <data name="Speed_EndSlow" xml:space="preserve"><value>۰٫۸x · آهسته</value></data>
   <data name="Speed_Value" xml:space="preserve"><value>{0}x</value></data>
-  <data name="Storyteller_Size" xml:space="preserve"><value>{0} مگابایت</value></data>
   <!-- /Slice 115 -->
   <data name="Add_FileSub" xml:space="preserve"><value>.pdf · .docx · .txt</value></data>
   <!-- Slice 78: the page-review wizard -->
   <data name="Wizard_Next" xml:space="preserve"><value>بعدی</value></data>
   <data name="Wait_Translating" xml:space="preserve"><value>در حال ترجمه…</value></data>
-  <data name="Wait_WaitingInternet" xml:space="preserve"><value>در انتظار اینترنت</value><comment>Machine draft: needs native review</comment></data>
   <data name="Wait_Saving" xml:space="preserve"><value>در حال ذخیره…</value></data>
   <data name="Wait_GettingBook" xml:space="preserve"><value>در حال آماده‌سازی کتاب…</value></data>
   <data name="Wait_BackingUp" xml:space="preserve"><value>در حال پشتیبان‌گیری از کتاب‌ها…</value></data>
@@ -368,7 +333,6 @@
   <data name="Reading_SoundFailed" xml:space="preserve"><value>صدای {0} دریافت نشد. داینو به‌زودی دوباره تلاش می‌کند.</value><comment>Machine draft: needs native review</comment></data>
   <data name="Reading_NoInternetWordsShow" xml:space="preserve"><value>اینترنت نیست. کلمه‌ها همچنان نمایش داده می‌شوند و صدا با وصل شدن دوباره به اینترنت می‌آید.</value><comment>Machine draft: needs native review</comment></data>
   <!-- Slice 181: staged book update wait (machine draft, needs native review) -->
-  <data name="Gallery_UpdatingBooks" xml:space="preserve"><value>در حال به‌روزرسانی کتاب‌هایت…</value></data>
   <!-- /Slice 181 -->
   <!-- Slice 183: machine draft, for native review -->
   <!-- Slice 208: machine draft, for native review -->
@@ -443,10 +407,6 @@
   <data name="Sub_BannerTitle" xml:space="preserve"><value>اشتراک شما تمام شد</value></data>
   <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} کتاب قفل است. فرزندت آن‌ها را نمی‌بیند. دوباره مشترک شو، یا کتاب‌هایی را که می‌خواهی نگه داری بخر.</value></data>
   <data name="Sub_BannerBody_One" xml:space="preserve"><value>۱ کتاب قفل است. فرزندت آن را نمی‌بیند. دوباره مشترک شو، یا کتابی را که می‌خواهی نگه داری بخر.</value></data>
-  <data name="FirstBooks_Queue_One" xml:space="preserve"><value>۱ کتاب دیگر در راه است</value></data>
-  <data name="FirstBooks_Queue_Other" xml:space="preserve"><value>{0} کتاب دیگر در راه است</value></data>
-  <data name="FirstBooks_Queue_Audio" xml:space="preserve"><value>صدای کتاب‌هایت در حال گرفتن است</value></data>
-  <data name="FirstBooks_Queue_Failed" xml:space="preserve"><value>گرفتن بعضی از کتاب‌ها شدنی نبود</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>دیدن طرح‌ها در فروشگاه</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>خرید · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>اشتراکت را نمی‌شود بررسی کرد</value></data>

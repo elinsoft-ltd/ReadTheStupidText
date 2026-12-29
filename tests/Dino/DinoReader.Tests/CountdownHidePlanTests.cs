@@ -43,4 +43,18 @@ public class CountdownHidePlanTests : IDisposable
         Assert.Contains("bad mode", error);
         Assert.True(CountdownHidePlan.Hidden);
     }
+
+    [Fact]
+    public void Enter_grown_up_hides_the_words_only_when_it_is_asked_to()
+    {
+        Assert.True(CountdownHidePlan.TryApplyOptional("", out _));
+        Assert.False(CountdownHidePlan.Hidden);
+
+        Assert.True(CountdownHidePlan.TryApplyOptional("hide", out _));
+        Assert.True(CountdownHidePlan.TryApplyOptional("", out _));
+        Assert.True(CountdownHidePlan.Hidden);
+
+        Assert.False(CountdownHidePlan.TryApplyOptional("off", out string error));
+        Assert.Contains("bad mode", error);
+    }
 }

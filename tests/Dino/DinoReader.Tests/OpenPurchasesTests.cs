@@ -45,6 +45,31 @@ public class OpenPurchasesTests
         Assert.Equal(string.Empty, _saved); // forgotten once counted
     }
 
+    // Slice 754: a press the check before the store's sheet ended, with no sheet.
+    [Theory]
+    [InlineData(SheetStep.Unreachable, BuyOutcome.StoreUnreachable, "book.failed", StoreCodes.PurchaseCheckUnanswered)]
+    [InlineData(SheetStep.Waiting, BuyOutcome.Pending, "book.failed", StoreCodes.PurchaseCheckWaiting)]
+    [InlineData(SheetStep.Finishing, BuyOutcome.Finishing, "book.already_owned", null)] // part E: bought a moment ago and not listed yet: paid for already, not a failure
+    [InlineData(SheetStep.Owned, BuyOutcome.Bought, "book.already_owned", null)]
+    [InlineData(null, BuyOutcome.Cancelled, "book.cancelled", StoreCodes.PurchaseCheckCancelled)]
+    [InlineData(null, BuyOutcome.PaymentsBlocked, "book.failed", PaymentsBlock.PlayBillingUnavailable)] // part D: the store's own code
+    [InlineData(null, BuyOutcome.PaymentsNotAllowed, "book.failed", 200_103)]
+    public void A_press_the_check_ended_is_one_outcome_with_the_checks_code_and_the_book(SheetStep? step, BuyOutcome ended, string detail, int? code)
+    {
+        OpenPurchases purchases = Fresh();
+        OpenPurchase press = purchases.Begin(Book, PurchaseDetail.OfferPaid, BookId, "en");
+        if (step is { } stopped)
+        {
+            Assert.Equal(ended, BuyCheck.Ended(stopped, asked: true));
+        }
+
+        SettleResult Once() => purchases.Settle(press, OpenPurchases.ByAnswer, _ => BuyCheck.Count(press, ended, 5), Queue);
+
+        Assert.Equal((SettleResult.Queued, SettleResult.AlreadySettled), (Once(), Once()));
+        PurchaseCount count = Assert.Single(_queued);
+        Assert.Equal((detail, code, BookId, 5), (count.Detail, count.StoreCode, count.BookId, count.Seconds));
+    }
+
     [Fact]
     public void A_late_second_answer_counts_nothing()
     {
@@ -114,7 +139,7 @@ public class OpenPurchasesTests
         Fresh().Begin(Book, PurchaseDetail.OfferPaid, BookId, "en");
 
         using var note = System.Text.Json.JsonDocument.Parse(_saved);
-        Assert.Equal(["BookId", "Claimed", "Id", "Language", "Offer", "PlanHeld", "Product", "StartedAt"], note.RootElement[0].EnumerateObject().Select(p => p.Name).Order());
+        Assert.Equal(["BookId", "Claimed", "Id", "Language", "Offer", "OwnedUnread", "PlanHeld", "Product", "StartedAt"], note.RootElement[0].EnumerateObject().Select(p => p.Name).Order());
     }
 
     [Theory]
@@ -290,6 +315,28 @@ public class OpenPurchasesTests
         Settle(purchases, second, newerOutcome);
 
         Assert.Equal(olderOutcome, purchases.Verdict(first, read, true, purchases.ReadStarting()));
+    }
+
+    // One read: the newer try is settled bought, and the older one left to it ends in the same read, once.
+    [Fact]
+    public void One_read_settles_the_older_try_left_to_the_newer_one_in_the_same_read()
+    {
+        OpenPurchases purchases = Fresh();
+        OpenPurchase first = purchases.Begin(Book, PurchaseDetail.OfferPaid, BookId, "en");
+        purchases.StopWaiting(first.Id);
+        _now = _now.Add(OpenPurchases.AbandonAfter);
+        OpenPurchase second = purchases.Begin(Book, PurchaseDetail.OfferPaid, BookId, "en");
+        purchases.StopWaiting(second.Id);
+        var settled = new List<(string Id, string Outcome)>();
+
+        purchases.SettleRead([first, second], Read(owned: [Book]), true, purchases.ReadStarting(), (open, outcome) =>
+        {
+            settled.Add((open.Id, outcome));
+            Settle(purchases, open, outcome, OpenPurchases.ByRead);
+        });
+
+        Assert.Equal([(second.Id, PurchaseDetail.Bought), (first.Id, PurchaseDetail.Abandoned)], settled);
+        Assert.Equal(2, _queued.Count);
     }
 
     [Fact]

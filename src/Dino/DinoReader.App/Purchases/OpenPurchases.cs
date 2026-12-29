@@ -9,16 +9,16 @@ namespace DinoReader;
 /// Slice 721: a purchase that was started and has no outcome yet. Kept on the device only, so an app that was killed behind the store's sheet can still say how it ended. <paramref name="Product"/> is the app's store product,
 /// <paramref name="Offer"/> what the card asked for, <paramref name="BookId"/> and <paramref name="Language"/> the book of a book buy (null for a plan), <paramref name="Id"/> the id its outcome count carries (the Worker drops a second row
 /// with it). <paramref name="PlanHeld"/> is true for a plan buy started by an account that already had a plan, and <paramref name="Claimed"/> once another purchase of the same product was settled bought or pending: either way, a read
-/// that holds the product does not prove this one. Never an account, a price or a purchase token.
+/// that holds the product does not prove this one. <paramref name="OwnedUnread"/> (Slice 754 E6) is true when its sheet opened although the store had not said what the account owns. Never an account, a price or a purchase token.
 /// </summary>
-public sealed record OpenPurchase(string Product, string Offer, string? BookId, string? Language, DateTimeOffset StartedAt, string Id, bool PlanHeld = false, bool Claimed = false)
+public sealed record OpenPurchase(string Product, string Offer, string? BookId, string? Language, DateTimeOffset StartedAt, string Id, bool PlanHeld = false, bool Claimed = false, bool OwnedUnread = false)
 {
     /// <summary>The count that this purchase was started: it carries no id (the id belongs to the one outcome).</summary>
-    public PurchaseCount Started() => new(PurchaseDetail.WhatOf(Product), PurchaseDetail.Started, Offer, BookId, Language);
+    public PurchaseCount Started() => new(PurchaseDetail.WhatOf(Product), PurchaseDetail.Started, Offer, BookId, Language, OwnedUnread: OwnedUnread);
 
     /// <summary>The count of how it ended. <paramref name="storeCode"/> is kept only on <see cref="PurchaseDetail.Failed"/>.</summary>
     public PurchaseCount Ended(string outcome, int seconds, string? offer = null, PurchaseMark mark = PurchaseMark.None, int? storeCode = null) =>
-        new(PurchaseDetail.WhatOf(Product), outcome, offer ?? Offer, BookId, Language, mark, Id, outcome == PurchaseDetail.Failed ? storeCode : null, seconds);
+        new(PurchaseDetail.WhatOf(Product), outcome, offer ?? Offer, BookId, Language, mark, Id, outcome == PurchaseDetail.Failed ? storeCode : null, seconds, OwnedUnread);
 }
 
 /// <summary>How <see cref="OpenPurchases.Settle"/> ended.</summary>
@@ -67,9 +67,9 @@ public sealed class OpenPurchases(Func<string> load, Action<string> save, Func<D
     /// Notes a purchase before its started count is queued and its sheet opens. A store read does not settle it until <see cref="StopWaiting"/>. <paramref name="holdsPlan"/> says whether the account has a plan at this moment (kept for a
     /// plan buy only).
     /// </summary>
-    public OpenPurchase Begin(string product, string offer, string? bookId, string? language, bool holdsPlan = false)
+    public OpenPurchase Begin(string product, string offer, string? bookId, string? language, bool holdsPlan = false, bool ownedUnread = false)
     {
-        var started = new OpenPurchase(product, offer, bookId, language, now(), Guid.NewGuid().ToString("N"), holdsPlan && SubscriptionProducts.Is(product));
+        var started = new OpenPurchase(product, offer, bookId, language, now(), Guid.NewGuid().ToString("N"), holdsPlan && SubscriptionProducts.Is(product), OwnedUnread: ownedUnread);
         lock (_lock)
         {
             List<OpenPurchase> open = Open();
@@ -166,6 +166,34 @@ public sealed class OpenPurchases(Func<string> load, Action<string> save, Func<D
 
         bool complete = read is { Reachable: true, Incomplete: false } && hadInternet && !(SubscriptionProducts.Is(purchase.Product) && read.Subscription is null);
         return complete && MayAbandon(purchase, readStarted) ? PurchaseDetail.Abandoned : null;
+    }
+
+    /// <summary>
+    /// Gives each purchase of one finished read its <see cref="Verdict"/> and hands it to <paramref name="settle"/>. An older try left to a newer one (null verdict) is asked again once the others are settled, in this same read,
+    /// so it ends with the newer one's read and its seconds, not at the next read. A purchase is settled once: <see cref="Settle"/> drops a second answer.
+    /// </summary>
+    public void SettleRead(IReadOnlyList<OpenPurchase> askable, PurchaseSnapshot read, bool hadInternet, DateTimeOffset readStarted, Action<OpenPurchase, string> settle)
+    {
+        var left = new List<OpenPurchase>();
+        foreach (OpenPurchase open in askable)
+        {
+            if (Verdict(open, read, hadInternet, readStarted) is { } verdict)
+            {
+                settle(open, verdict);
+            }
+            else
+            {
+                left.Add(open);
+            }
+        }
+
+        foreach (OpenPurchase open in left)
+        {
+            if (Verdict(open, read, hadInternet, readStarted) is { } verdict)
+            {
+                settle(open, verdict);
+            }
+        }
     }
 
     /// <summary>

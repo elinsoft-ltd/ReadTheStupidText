@@ -40,4 +40,18 @@ public static class LanguagePick
     /// <summary>The one rule for the shelf's language button (kids' shelf, two or more choosable languages); the button and the tile titles both use it.</summary>
     public static bool ShelfButtonShown(bool grownUp, IReadOnlyList<string> choosable) =>
         !grownUp && choosable.Count >= MinimumChoices;
+
+    /// <summary>Slice 698 B1: the shop's language button (home, All books, book page): shown with two or more story languages (every one of the family's, the app language included), hidden with one. The shelf keeps <see cref="ShelfButtonShown"/>.</summary>
+    public static bool ShopButtonShown(IReadOnlyList<string> storyLanguages) => storyLanguages.Count >= MinimumChoices;
+
+    /// <summary>Slice 698 B4: what a free preview draws for its language: nothing with one language, the two-way switch with two, the flag button and its menu with three or more.</summary>
+    public static PreviewSwitchKind PreviewSwitchOf(int languages) => languages < MinimumChoices ? PreviewSwitchKind.None : languages == MinimumChoices ? PreviewSwitchKind.TwoWay : PreviewSwitchKind.Menu;
+}
+
+/// <summary>Slice 698 B4: the control a preview's language choice is drawn as.</summary>
+public enum PreviewSwitchKind
+{
+    None,
+    TwoWay,
+    Menu,
 }

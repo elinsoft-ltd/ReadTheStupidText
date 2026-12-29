@@ -70,13 +70,13 @@ public class HoldTrackerTests
     }
 
     [Fact]
-    public void Holding_ProgressRisesAndCompletesAtThreeSeconds()
+    public void Holding_ProgressRisesAndCompletesAtTwoSeconds()
     {
         var hold = new HoldTracker(HoldTracker.GateHold);
         hold.Start(Second);
-        Assert.Equal(0.5, hold.Progress(Second + TimeSpan.FromSeconds(1.5)), 3);
-        Assert.False(hold.IsComplete(Second + TimeSpan.FromSeconds(2.9)));
-        Assert.True(hold.IsComplete(Second + TimeSpan.FromSeconds(3)));
+        Assert.Equal(0.5, hold.Progress(Second + TimeSpan.FromSeconds(1)), 3);
+        Assert.False(hold.IsComplete(Second + TimeSpan.FromSeconds(1.9)));
+        Assert.True(hold.IsComplete(Second + TimeSpan.FromSeconds(2)));
     }
 
     [Fact]

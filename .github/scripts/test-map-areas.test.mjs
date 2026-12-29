@@ -1,16 +1,20 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { additions, areaProblems, classesIn, declaredTypes, filterOf, matchesClass, stripProse, testClasses, PROJECTS } from './test-map-areas.mjs';
-import { hashesFor, LIST_PATH, readList, resolveFile, trackedFiles } from './test-map.mjs';
+import { additions, areaProblems, classesIn, declaredTypes, filterOf, main, matchesClass, stripProse, testClasses, workingFiles, PROJECTS } from './test-map-areas.mjs';
+import { hashesFor, LIST_PATH, readList, resolveFile } from './test-map.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const DINO = PROJECTS.dino;
 const SHARED = PROJECTS.shared;
 const run = (project, ...names) => `dotnet test ${project}X.csproj ${names.map((n) => `--filter-class "${n}"`).join(' ')}`;
 const testFile = (name, body, namespace = 'DinoReader.Tests') => `namespace ${namespace};\n\npublic class ${name}\n{\n    [Fact]\n    public void Works() { ${body} }\n}\n`;
+/** A `dotnet test` of a project with no class filter, whatever other arguments follow. */
+const isWholeProject = (command) => /dotnet test\s+\S+\.csproj(?!.*--filter)/.test(command ?? '');
 const source = (type) => `namespace DinoReader.Core;\n\npublic static class ${type}\n{\n}\n`;
 
 /** A tiny repo: one store source file, one other source file, and the Dino test classes. */
@@ -98,6 +102,12 @@ test('the code in an interpolation hole stays, the text around it goes', () => {
     for (const name of ['Gone', 'Lost', 'Braced']) assert.ok(!code.includes(name), name);
 });
 
+test('a type after a nested string literal in an interpolation hole stays (Slice 719)', () => {
+    const code = stripProse('var a = $"Lost {string.Join(", ", Kept.One)} Gone {Kept.Two("}")}"; var b = $$"""Lost {{string.Join("; ", Kept.Three)}}"""; Kept.Four();');
+    for (const name of ['One', 'Two', 'Three', 'Four']) assert.ok(code.includes(`Kept.${name}`), `${name}: ${code}`);
+    for (const name of ['Lost', 'Gone', '"']) assert.ok(!code.includes(name), `${name}: ${code}`);
+});
+
 test('a shared class cannot compile a Dino file, so it is never missed there', () => {
     const shared = { [`${SHARED}ATests.cs`]: testFile('ATests', 'StoreThing.Go();', 'ReadTheStupidText.Tests') };
     const { files, read } = repo({ StoreTests: '' }, shared);
@@ -117,6 +127,20 @@ test('a quoted filter value glued to the next argument is named', () => {
     assert.deepEqual(problems, ['group dino-store: --filter-class "DinoReader.Tests.Store*" is glued to the next argument']);
 });
 
+test('a dotnet test group that chains a second command is named on the pull request that writes it (Slice 719)', () => {
+    const { files, read } = repo({ StoreTests: '' });
+    for (const chain of ['&& node x.mjs', '|| exit 0', '; node x.mjs']) {
+        const command = `${run(DINO, 'DinoReader.Tests.Store*')} ${chain}`;
+        const problems = areaProblems(list([storeLine], { all: `dotnet test ${DINO}X.csproj`, 'dino-store': command }), files, read);
+        assert.deepEqual(problems, ['group dino-store: the command must be one `dotnet test`, with nothing chained after it (CI adds the build configuration at its end)']);
+    }
+});
+
+test('a whole-project command is seen with other arguments after the project, a filtered one is not (Slice 719)', () => {
+    for (const rest of ['', ' ', ' --configuration Release', ' --no-build']) assert.ok(isWholeProject(`dotnet test ${DINO}X.csproj${rest}`), rest);
+    for (const command of [run(DINO, 'N.A'), `dotnet test ${DINO}X.csproj --no-build --filter-not-class "N.A"`, 'node --test "a/*.mjs"', undefined]) assert.ok(!isWholeProject(command), command);
+});
+
 test('filters are read from the command, and leaving classes out inverts them', () => {
     assert.equal(filterOf(`dotnet test ${DINO}X.csproj`), null);
     assert.equal(filterOf('node --test "a/*.mjs"'), null);
@@ -134,11 +158,39 @@ test('only top-level types count, and only classes with tests', () => {
     assert.deepEqual([...testClasses(files, read, DINO).keys()], ['DinoReader.Tests.StoreTests']);
 });
 
+/** Runs the script on a real git folder and returns its exit code and what it printed. */
+function runMain(t, root) {
+    const printed = [];
+    const log = t.mock.method(console, 'log', (line) => printed.push(line));
+    const code = main([], root);
+    log.mock.restore();
+    return { code, text: printed.join('\n') };
+}
+
+test('a new test class is seen before it is added to git, an ignored file is not, and a deleted one does not stop the check (ClaudeSkills Slice 590)', (t) => {
+    const root = mkdtempSync(join(tmpdir(), 'test-map-areas-'));
+    t.after(() => rmSync(root, { recursive: true, force: true }));
+    const put = (file, text) => { mkdirSync(dirname(join(root, file)), { recursive: true }); writeFileSync(join(root, file), text); };
+    put(LIST_PATH, JSON.stringify(list([storeLine], groups(['DinoReader.Tests.Store*']))));
+    put('.gitignore', 'obj/\n');
+    put(`${DINO}StoreTests.cs`, testFile('StoreTests', ''));
+    put(`${DINO}StoreOldTests.cs`, testFile('StoreOldTests', ''));
+    execFileSync('git', ['init', '-q', root]);
+    execFileSync('git', ['-C', root, 'add', '.'], { stdio: 'ignore' });
+    put(`${DINO}obj/IgnoredTests.cs`, testFile('IgnoredTests', ''));
+    assert.equal(runMain(t, root).code, 0);
+    put(`${DINO}LonelyTests.cs`, testFile('LonelyTests', ''));
+    rmSync(join(root, `${DINO}StoreOldTests.cs`));
+    const { code, text } = runMain(t, root);
+    assert.equal(code, 1);
+    assert.match(text, /DinoReader\.Tests\.LonelyTests is in no area group\n1 problem\(s\)/);
+});
+
 const realList = () => readList(resolve(ROOT, LIST_PATH));
 
 test('the real list: every Dino test class is in a group and no line skips a class that names its file', () => {
     const read = (file) => readFileSync(resolve(ROOT, file), 'utf8');
-    assert.deepEqual(areaProblems(realList(), trackedFiles(ROOT), read), []);
+    assert.deepEqual(areaProblems(realList(), workingFiles(ROOT), read), []);
 });
 
 test('the real list: a registration or startup file runs the scanners and its own tests only', () => {
@@ -179,7 +231,7 @@ test('the real list: no command is too long for the Windows shell', () => {
 
 test('the real list: no line for a file under .github/ names a whole test project', () => {
     const { rules, groups: named } = realList();
-    const whole = (group) => /dotnet test\s+\S+\.csproj\s*$/.test((named[group]?.command ?? '').trim());
+    const whole = (group) => isWholeProject(named[group]?.command);
     const bad = [];
     for (const rule of rules.filter((r) => r.path.startsWith('.github/') && r.path !== '.github/**')) {
         for (const group of [...(rule.run ?? []), ...(rule.only ?? []), ...(rule.add ?? [])]) if (whole(group)) bad.push(`${rule.path} -> ${group}`);
@@ -199,7 +251,7 @@ test('the real list: dino-no-test-books holds only NoBundledBooksTests, and ever
 // Slice 718: `dino-tests` became three groups (each under the 600 s cap of one group); together they must run exactly what the one group ran.
 test('the real list: dino-tests-1, -2 and -3 run every Dino test class exactly once, a class added later included', () => {
     const read = (file) => readFileSync(resolve(ROOT, file), 'utf8');
-    const classes = testClasses(trackedFiles(ROOT), read, DINO);
+    const classes = testClasses(workingFiles(ROOT), read, DINO);
     const added = new Map([...classes, ['DinoReader.Tests.AClassAddedLaterTests', { project: DINO }], ['DinoReader.Tests.ZetaTests', { project: DINO }], ['Other.Namespace.QTests', { project: DINO }]]);
     const { groups } = realList();
     const names = ['dino-tests-1', 'dino-tests-2', 'dino-tests-3'];

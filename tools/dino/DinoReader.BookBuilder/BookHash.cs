@@ -9,6 +9,12 @@ namespace DinoReader.BookBuilder;
 /// that reach the package (id, title, ages, author, credits, colour, added date, cast, animals, names by language). The version is not in it: <c>check</c> compares the hash with the one stored
 /// beside the version, so changing a book without <c>stamp</c> (which raises the version and stores the new hash) fails the check. Text files are hashed with LF line
 /// endings, so a Windows checkout and a Linux one agree.
+/// <para>
+/// <c>inside/</c> (the three small pictures of the store page) is NOT in the hash, on purpose (Slice 750 L2): hashing it would give every store book with inside pictures a new version,
+/// and every reader a new download, for no change in the book. A changed inside picture goes out another way: <c>publish-store-books.mjs</c> asks the live store for each picture (HEAD),
+/// compares the answer's ETag (the MD5 hex of the file, quoted, maybe with a <c>W/</c> prefix) with the built file's MD5, and sends one that differs again under the same version
+/// (<c>putMissingInside</c>). A picture whose answer has no usable ETag is left as it is (the safe side: nothing is sent on a doubtful answer).
+/// </para>
 /// </summary>
 internal static class BookHash
 {
@@ -57,7 +63,7 @@ internal static class BookHash
         var options = new JsonSerializerOptions(Books.JsonOptions) { WriteIndented = false };
         return JsonSerializer.Serialize(new
         {
-            info.Id, info.Title, info.AgeMin, info.AgeMax, info.Author, info.Credits, info.Colour, info.Added, info.Cast, info.TextInPictures, info.StoryBy, info.Retold, info.Illustration, NamesByLanguage = SortedNames(info.NamesByLanguage),
+            info.Id, info.Title, info.AgeMin, info.AgeMax, info.Author, info.Authors, info.Credits, info.Colour, info.Added, info.Cast, info.TextInPictures, info.StoryBy, info.Retold, info.Illustration, NamesByLanguage = SortedNames(info.NamesByLanguage),
             ThanksByLanguage = info.ThanksByLanguage is { Count: > 0 } thanks ? new SortedDictionary<string, string>(thanks, StringComparer.Ordinal) : null, // Slice 494: null (left out of the hash) for a book without one, an empty map too
             Animals = info.Animals?.OrderBy(a => a.Key, StringComparer.Ordinal).ToDictionary(a => a.Key, a => a.Value),
             NotAnimals = info.NotAnimals?.Order(StringComparer.Ordinal).ToArray(),

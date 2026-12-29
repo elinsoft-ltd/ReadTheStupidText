@@ -22,7 +22,6 @@ public static class PagesRegistration
 		services.AddTransient<UsageCountsPage>();
 		services.AddTransient<AboutPage>();
 		services.AddTransient<FirstRunPage>();
-		services.AddTransient<FirstBooksPage>();
 		services.AddSingleton<GrownUpMode>();
 		services.AddTransient<RecordPage>();
 		services.AddTransient<RecordIntroPage>();

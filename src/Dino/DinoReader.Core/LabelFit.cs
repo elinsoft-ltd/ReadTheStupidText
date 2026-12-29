@@ -1,0 +1,30 @@
+namespace DinoReader.Core;
+
+/// <summary>
+/// The font size of a one-line label whose words are wider than its column (Slice 704e E4, Slice 750 T2): a label that fits keeps its full size, a wider one shrinks in proportion, and none shrinks below
+/// <see cref="FloorShare"/> of the full size (a long word in a narrow column, such as Turkish or German on a 320 dp phone at a large font scale, would otherwise get unreadably small); below that the label's own tail truncation applies.
+/// Pure, so the shrink is unit-tested; the app measures the label and applies the result.
+/// </summary>
+public static class LabelFit
+{
+    /// <summary>The smallest share of the full size a label shrinks to.</summary>
+    public const double FloorShare = 0.75;
+
+    /// <summary>The room kept free in the column: glyph widths do not scale exactly with the size.</summary>
+    public const double DefaultSpare = 1;
+
+    /// <summary>
+    /// The size for a label whose text is <paramref name="natural"/> wide at <paramref name="full"/> size in a column <paramref name="room"/> wide. The full size when the text fits, when nothing was measured yet
+    /// (natural or room not above 0) or when it is not a size; else the proportional size, rounded down to 0.1, and never below <see cref="FloorShare"/> of the full size.
+    /// </summary>
+    public static double SizeFor(double full, double natural, double room, double spare = DefaultSpare)
+    {
+        if (!(full > 0) || !(natural > 0) || !(room > 0) || natural <= room)
+        {
+            return full;
+        }
+
+        double proportional = Math.Floor(full * Math.Max(0, room - spare) / natural * 10) / 10;
+        return Math.Max(proportional, Math.Floor(full * FloorShare * 10) / 10);
+    }
+}

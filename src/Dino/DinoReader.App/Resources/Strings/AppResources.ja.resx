@@ -90,55 +90,17 @@
   <data name="Backup_Failed" xml:space="preserve"><value>バックアップに失敗しました。もう一度お試しください。</value></data>
   <data name="Backup_TooLarge" xml:space="preserve"><value>大きすぎて復元できませんでした</value></data>
   <data name="Backup_SaveSkipped" xml:space="preserve"><value>{0} 件をバックアップに追加できませんでした。</value></data>
-  <data name="FirstRun_Hello" xml:space="preserve"><value>こんにちは！ダイノはどの言語を使いますか？</value></data>
-  <data name="FirstRun_HelloBody" xml:space="preserve"><value>アプリのボタンや言葉の言語です。あとで設定で変更できます。</value></data>
-  <data name="FirstRun_Continue" xml:space="preserve"><value>続ける</value></data>
-  <data name="FirstBooks_Title" xml:space="preserve"><value>はじめの本をえらぼう</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_Body" xml:space="preserve"><value>2冊以上えらんでください。ほかの本は、いつでもストアで手に入ります。</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_BodyShort" xml:space="preserve"><value>2冊以上えらんでください。ほかの本はいつでもストアで。</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_PickTwo" xml:space="preserve"><value>2冊えらんではじめよう</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_PickOneMore" xml:space="preserve"><value>あと1冊えらんでね</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_Picked" xml:space="preserve"><value>{0}冊えらびました · {1}</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_PickedNoSize" xml:space="preserve"><value>{0}冊えらびました</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_Getting" xml:space="preserve"><value>本をよういしています…</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_BookOf" xml:space="preserve"><value>{0}冊目 / 全{1}冊</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_OfflineTitle" xml:space="preserve"><value>インターネットにつないで、はじめの本をえらびましょう</value><comment>Machine draft: needs native review</comment></data>
-  <data name="Onboarding_StepOf" xml:space="preserve"><value>ステップ {0}/{1} · {2}</value></data>
-  <data name="Onboarding_Step_Language" xml:space="preserve"><value>言語</value></data>
-  <data name="Onboarding_Step_Books" xml:space="preserve"><value>ほん</value></data>
-  <data name="Onboarding_Step_Listen" xml:space="preserve"><value>きく</value></data>
-  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>ご家族はどの言語で読みますか？</value></data>
-  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0}は常にオンです。お子さまが耳にする言語があれば、ほかにも追加してください。</value></data>
-  <data name="Onboarding_LanguagesBodyShort" xml:space="preserve"><value>{0}は常にオンです。</value></data>
-  <data name="Onboarding_WhyMoreTitle" xml:space="preserve"><value>なぜ複数選ぶの？</value></data>
-  <data name="Onboarding_WhyMoreBody" xml:space="preserve"><value>家では1つの言語、学校や祖父母のところでは別の言語、というお子さまはたくさんいます。どの本も、選んだすべての言語で読み上げられ、お子さまはどのページでも切り替えられます。最大3つまで選べます。</value></data>
-  <data name="StoryLanguages_AppLanguageAlwaysOn" xml:space="preserve"><value>アプリの言語 · 常にオン</value></data>
-  <data name="FirstBooks_GetThese" xml:space="preserve"><value>この本を入手</value></data>
+  <data name="FirstRun_Hello" xml:space="preserve"><value>言語をえらんでください</value></data>
+  <data name="Onboarding_StepOf" xml:space="preserve"><value>ステップ {0}/{1}</value></data>
+  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>おはなしの言語</value></data>
+  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0}は常にオンです。ふたつ以上の言語を使うご家族で、いろいろな言語でおはなしを読みたいときは、あと2つまでえらべます。</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>ダイノの読み聞かせを聞こう</value></data>
-  <data name="Onboarding_ListenBody" xml:space="preserve"><value>どのキャラクターにも自分の声があり、ダイノは気持ちを込めて読みます。</value></data>
-  <data name="Onboarding_SkipStep" xml:space="preserve"><value>このステップをスキップ</value></data>
-  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>キャラクターの声になろう</value></data>
-  <data name="Onboarding_VoiceBody" xml:space="preserve"><value>このページの{0}のせりふを録音して、**あなた**が{0}を演じるページを聞いてみましょう。スキップもできます。</value></data>
-  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>あなたの声はこのスマートフォンの中だけに残ります</value></data>
-  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>あなたの声はこのタブレットの中だけに残ります</value></data>
-  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>あなたの声はこのコンピューターの中だけに残ります</value></data>
-  <data name="Onboarding_StaysBody" xml:space="preserve"><value>声が送信されることはありません。私たちにも、クラウドにも。この試し録りは、セットアップが終わると削除されます。</value></data>
-  <data name="Onboarding_MicAsk" xml:space="preserve"><value>ダイノがマイクの許可を求めます。</value></data>
-  <data name="Onboarding_RecordLines" xml:space="preserve"><value>{0}のせりふを録音</value></data>
-  <data name="Onboarding_MicOffBody" xml:space="preserve"><value>録音にはマイクが必要です。設定で許可できます。</value></data>
-  <data name="Onboarding_OpenSettings" xml:space="preserve"><value>設定を開く</value></data>
-  <data name="Onboarding_ContinueWithoutRecording" xml:space="preserve"><value>録音せずに続ける</value></data>
-  <data name="Onboarding_LinesTitle" xml:space="preserve"><value>{0}のせりふ</value></data>
-  <data name="Onboarding_ThatsYou" xml:space="preserve"><value>あなたの声です！</value></data>
-  <data name="Onboarding_ThatsYouBody" xml:space="preserve"><value>あなたの声の{0}です。これは試し録りなので、セットアップが終わると削除されます。キャラクターの録音は、あとで本の「•••」メニューからいつでもできます。</value></data>
-  <data name="Onboarding_YourVoiceChip" xml:space="preserve"><value>{0} · あなたの声</value></data>
-  <data name="Onboarding_PlayAgain" xml:space="preserve"><value>もう一度再生</value></data>
-  <data name="Tour_StartReading" xml:space="preserve"><value>読み始める</value></data>
-  <data name="FirstBooks_OfflineBody" xml:space="preserve"><value>はじめる前に、Dinoには2冊の本が必要です。Wi-Fiかモバイルデータをオンにして、もういちどためしてください。</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_CancelledTitle" xml:space="preserve"><value>本のよみこみが おわりませんでした</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_CancelledBody" xml:space="preserve"><value>じゅんびができる前に、リストをとめました。「もういちど」をおして、さいしょの本をえらびましょう。</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_FailedTitle" xml:space="preserve"><value>本をよみこめませんでした</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_FailedBody" xml:space="preserve"><value>つながりではなく、こちらがわで問題がおきました。すこしまってから、もういちどためしてください。</value><comment>Machine draft: needs native review</comment></data>
+  <data name="Onboarding_SkipStep" xml:space="preserve"><value>とばす</value></data>
+  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>{0}のせりふを読もう</value></data>
+  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>あなたの声はこのスマートフォンの中だけに残ります。</value></data>
+  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>あなたの声はこのタブレットの中だけに残ります。</value></data>
+  <data name="Onboarding_StaysTitle_Ipad" xml:space="preserve"><value>あなたの声はこのiPadの中だけに残ります。</value></data>
+  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>あなたの声はこのコンピューターの中だけに残ります。</value></data>
   <data name="Intro_Counter" xml:space="preserve"><value>{0} / {1}</value></data>
   <data name="Gallery_GrownUpMode" xml:space="preserve"><value>保護者モード</value></data>
   <data name="Language_Title" xml:space="preserve"><value>言語</value></data>
@@ -172,7 +134,7 @@
   <!-- Slice 325 part C: the kids' shelf's short title -->
   <data name="Gallery_ShelfTitleShort" xml:space="preserve"><value>おはなし</value></data>
   <data name="Gallery_Reorder" xml:space="preserve"><value>並べ替え</value></data>
-  <data name="Gallery_ReorderHint" xml:space="preserve"><value>本を本棚の新しい場所にドラッグします。</value></data>
+  <data name="Gallery_ReorderHint" xml:space="preserve"><value>本を0.5秒押さえてから、本棚の新しい場所にドラッグします。</value></data>
   <data name="Cover_Waiting" xml:space="preserve"><value>表紙の絵を待っています</value></data>
   <data name="Reorder_SaveFailedTitle" xml:space="preserve"><value>新しい順番を保存できませんでした</value></data>
   <data name="Reorder_SaveFailedBody" xml:space="preserve"><value>ファイルがまだ使用中です。「完了」でもう一度試すか、「キャンセル」で元の順番のままにします。</value></data>
@@ -187,8 +149,8 @@
   <data name="Book_RemoveBodyStore" xml:space="preserve"><value>ページ、写真、声がこのスマホから削除されます。ストアから無料でもう一度追加できます。</value></data>
   <data name="Book_RemoveConfirm" xml:space="preserve"><value>外す</value></data>
   <data name="Language_Footer" xml:space="preserve"><value>別の言語の物語は、その物語で「自分の言語に翻訳」をオンにしない限り、その言語のまま読み上げられます。</value></data>
-  <data name="Gate_HoldBody" xml:space="preserve"><value>3秒間長押ししてください。</value></data>
-  <data name="Gate_HoldDescription" xml:space="preserve"><value>3秒間長押ししてください</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>2秒間長押ししてください。</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>2秒間長押ししてください</value></data>
   <data name="Gallery_CornerTitle" xml:space="preserve"><value>おとなのコーナー</value></data>
   <data name="Lock_Locked" xml:space="preserve"><value>ロック中</value></data>
   <data name="Lock_Unlocked" xml:space="preserve"><value>ロック解除中</value></data>
@@ -242,6 +204,11 @@
   <data name="Rec_NoMicTitle" xml:space="preserve"><value>マイクがオフです</value></data>
   <data name="Rec_NoMic" xml:space="preserve"><value>端末の設定で Dino: Kids Books &amp; Stories にマイクを許可してから、もう一度お試しください。</value></data>
   <data name="Rec_Failed" xml:space="preserve"><value>録音できませんでした。もう一度お試しください。</value></data>
+  <data name="Rec_NotSaved" xml:space="preserve"><value>この録音は保存されませんでした。</value></data>
+  <data name="Rec_NotSavedLeave" xml:space="preserve"><value>この録音は保存されませんでした。もう一度試しますか？それとも保存せずに閉じますか？</value></data>
+  <data name="Rec_TryAgain" xml:space="preserve"><value>もう一度試す</value></data>
+  <data name="Rec_NotNow" xml:space="preserve"><value>今はしない</value></data>
+  <data name="Rec_LeaveWithoutSaving" xml:space="preserve"><value>保存せずに閉じる</value></data>
   <!-- /Slice 111 -->
   <!-- Slice 279 -->
   <data name="Record_Title" xml:space="preserve"><value>あなたの声を録音</value></data>
@@ -325,13 +292,11 @@
   <data name="Speed_Sub" xml:space="preserve"><value>ゆっくりのほうが小さな子には聞きやすいです</value></data>
   <data name="Speed_EndSlow" xml:space="preserve"><value>0.8x · ゆっくり</value></data>
   <data name="Speed_Value" xml:space="preserve"><value>{0}x</value></data>
-  <data name="Storyteller_Size" xml:space="preserve"><value>{0} MB</value></data>
   <!-- /Slice 115 -->
   <data name="Add_FileSub" xml:space="preserve"><value>.pdf · .docx · .txt</value></data>
   <!-- Slice 78: the page-review wizard -->
   <data name="Wizard_Next" xml:space="preserve"><value>次へ</value></data>
   <data name="Wait_Translating" xml:space="preserve"><value>翻訳しています…</value></data>
-  <data name="Wait_WaitingInternet" xml:space="preserve"><value>インターネットを待っています</value><comment>Machine draft: needs native review</comment></data>
   <data name="Wait_Saving" xml:space="preserve"><value>保存しています…</value></data>
   <data name="Wait_GettingBook" xml:space="preserve"><value>本を準備しています…</value></data>
   <data name="Wait_BackingUp" xml:space="preserve"><value>本をバックアップしています…</value></data>
@@ -368,7 +333,6 @@
   <data name="Reading_SoundFailed" xml:space="preserve"><value>{0}の音を取得できませんでした。ダイノがもうすぐもう一度試します。</value><comment>Machine draft: needs native review</comment></data>
   <data name="Reading_NoInternetWordsShow" xml:space="preserve"><value>インターネットに接続されていません。文字は表示されたままで、オンラインに戻ると音が聞こえます。</value><comment>Machine draft: needs native review</comment></data>
   <!-- Slice 181: staged book update wait (machine draft, needs native review) -->
-  <data name="Gallery_UpdatingBooks" xml:space="preserve"><value>本を更新しています…</value></data>
   <!-- /Slice 181 -->
   <!-- Slice 183: machine draft, for native review -->
   <!-- Slice 208: machine draft, for native review -->
@@ -443,10 +407,6 @@
   <data name="Sub_BannerTitle" xml:space="preserve"><value>定期購入が終了しました</value></data>
   <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0}冊の本がロックされています。お子さまには表示されません。もう一度定期購入するか、残したい本を購入してください。</value></data>
   <data name="Sub_BannerBody_One" xml:space="preserve"><value>1冊の本がロックされています。お子さまには表示されません。もう一度定期購入するか、残したい本を購入してください。</value></data>
-  <data name="FirstBooks_Queue_One" xml:space="preserve"><value>あと1冊の本が届きます</value></data>
-  <data name="FirstBooks_Queue_Other" xml:space="preserve"><value>あと{0}冊の本が届きます</value></data>
-  <data name="FirstBooks_Queue_Audio" xml:space="preserve"><value>本の音声を取得しています</value></data>
-  <data name="FirstBooks_Queue_Failed" xml:space="preserve"><value>取得できなかった本があります</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>ストアでプランを見る</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>購入 · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>定期購入を確認できません</value></data>

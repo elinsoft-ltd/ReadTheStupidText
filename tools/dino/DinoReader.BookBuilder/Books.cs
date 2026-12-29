@@ -39,7 +39,7 @@ internal sealed record BookInfo(
     Dictionary<string, string>? CreditsByLanguage = null, string? StoryBy = null, bool? Retold = null, string? Illustration = null,
     Dictionary<string, Dictionary<string, string>>? NamesByLanguage = null, JsonElement? Tags = null, string? Access = null, string? ProductId = null,
     Dictionary<string, string>? ThanksByLanguage = null, Dictionary<string, BookSchema>? Schema = null,
-    string[]? Themes = null, Dictionary<string, string>? Blurbs = null)
+    string[]? Themes = null, Dictionary<string, string>? Blurbs = null, string[]? Authors = null)
 {
     /// <summary>Slice 346: the closed set <c>access</c> may hold. A book with no <c>access</c> is paid; only <c>free</c> is free.</summary>
     public static readonly string[] AccessValues = ["free", "paid"];
@@ -53,7 +53,7 @@ internal sealed record BookInfo(
 /// credit line, the age range and the author the store card and filters use (Slice 112), the generated cover colour and the characters its speech tags must give a voice.</summary>
 internal sealed record StoreStorySpec(string Id, string Title, string Stem, string Text, int ColourIndex, string Credits, int AgeMin, int AgeMax, string Author, IReadOnlyList<string> Characters, int Version, string Added,
     IReadOnlyDictionary<string, string>? CreditsByLanguage = null, IReadOnlyDictionary<string, string>? Titles = null, string? ContentHash = null, long? LiveBytes = null, long? LiveHdBytes = null,
-    IReadOnlyDictionary<string, string>? Blurbs = null, IReadOnlyList<string>? Themes = null);
+    IReadOnlyDictionary<string, string>? Blurbs = null, IReadOnlyList<string>? Themes = null, IReadOnlyList<string>? Authors = null);
 
 /// <summary>One book's folder under <c>content/dino</c>: its files, its <c>book.json</c> and its text.</summary>
 internal sealed class BookFolder(string stem, string path, BookInfo info)
@@ -103,7 +103,7 @@ internal sealed class BookFolder(string stem, string path, BookInfo info)
 
     public StoreStorySpec ToSpec() =>
         new(Info.Id, Info.Title, Stem, Text ?? string.Empty, Info.Colour, Info.Credits, Info.AgeMin, Info.AgeMax, Info.Author, Info.Characters ?? [], Info.Version, Info.Added, Info.CreditsByLanguage, Titles,
-            Blurbs: Info.Blurbs, Themes: Info.Themes);
+            Blurbs: Info.Blurbs, Themes: Info.Themes, Authors: Info.Authors);
 }
 
 /// <summary>Every book under <c>content/dino</c> (Slice 157), read once: the shared loader of the builder and of the tests that validate the books.</summary>
@@ -126,6 +126,8 @@ internal static class Books
     private static readonly string[] RequiredKeys = ["kind", "id", "title", "version", "ageMin", "ageMax", "author", "credits", "colour", "added", "order", "storyBy"];
 
     private const int MaxAge = 18;
+    private const int MaxAuthors = 4;
+    private const int MaxAuthorLength = 100;
     private const string AddedFormat = "yyyy-MM-dd";
 
     private static readonly Lazy<IReadOnlyList<BookFolder>> Loaded = new(Load);
@@ -213,6 +215,7 @@ internal static class Books
             _ when info.AgeMin < 0 || info.AgeMax > MaxAge || info.AgeMin > info.AgeMax => $"ages must satisfy 0 <= ageMin <= ageMax <= {MaxAge}",
             _ when info.Colour < 0 => "colour must be 0 or more",
             _ when info.Author is null || info.Credits is null => "author and credits must be strings",
+            _ when AuthorsProblem(info) is { } authors => authors,
             _ when info.Kind == BookKind.Starter && info.ContentHash is null => "a starter needs contentHash (run stamp)",
             _ when CreditsByLanguageProblem(info.CreditsByLanguage) is { } credits => credits,
             _ when info.Access is not null && !BookInfo.AccessValues.Contains(info.Access, StringComparer.Ordinal) => $"access must be one of {string.Join(", ", BookInfo.AccessValues)} (or left out for paid), not \"{info.Access}\"",
@@ -273,6 +276,41 @@ internal static class Books
     }
 
     /// <summary>Slice 494: <c>thanksByLanguage</c> (when present and not empty) may only use the app's language codes, holds no blank sentence, and has an <c>en</c> entry (the fallback and the older app's credits line).</summary>
+    /// <summary>Owner 2026-12-26: <c>authors</c> lists a book's authors one by one (the shop finds the book under each name); <c>author</c> stays the one line older apps show, so every listed name must appear in it.</summary>
+    public static string? AuthorsProblem(BookInfo info)
+    {
+        if (info.Authors is not { Length: > 0 } authors)
+        {
+            return null;
+        }
+
+        if (authors.Length > MaxAuthors)
+        {
+            return $"authors lists {authors.Length} names; the most is {MaxAuthors}";
+        }
+
+        for (int i = 0; i < authors.Length; i++)
+        {
+            string name = authors[i]?.Trim() ?? string.Empty;
+            if (name.Length == 0 || name.Length > MaxAuthorLength)
+            {
+                return $"authors[{i}] must be a name of 1 to {MaxAuthorLength} characters";
+            }
+
+            if (authors.Take(i).Any(earlier => string.Equals(earlier.Trim(), name, StringComparison.OrdinalIgnoreCase)))
+            {
+                return $"authors lists \"{name}\" twice";
+            }
+
+            if (!info.Author.Contains(name, StringComparison.OrdinalIgnoreCase))
+            {
+                return $"author must read as one line holding every name in authors; \"{name}\" is not in \"{info.Author}\"";
+            }
+        }
+
+        return null;
+    }
+
     public static string? ThanksByLanguageProblem(BookInfo info)
     {
         if (info.ThanksByLanguage is not { Count: > 0 } thanks)

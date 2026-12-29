@@ -6,13 +6,21 @@ import {
   AUDIO_PACK_OUTCOMES, BOOK_SOURCES, BOOK_UPDATE_RESULTS, BOOK_UPDATE_VERSION, CONTROLS, FALLBACK_AREAS, FALLBACK_BOOK_AREA, FALLBACK_BOOK_REASONS, FALLBACK_GROUPS_REASON, FALLBACK_GROUP_PATTERN, FALLBACK_REASONS, FALLBACK_STORE_AREA, FALLBACK_STORE_BOOK_REASON, FALLBACK_STORE_CODE_DETAILS,
   PRICES_MAX_CODE, PRICES_MAX_TRY, PRICES_SHOWN_SOURCES,
   INSTALL_AGES, INTRO_ACTIONS, INTRO_ENDS, INTRO_STARTS, INTRO_STEPS, LAUNCH_NUMBERS, LISTEN_NUMBERS, MAX_COUNT, MAX_SECONDS, MAX_SEQ, MAX_SINCE_LAUNCH, MIN_SAMPLE_RATE,
-  NOTIFY_ASK_ANSWERS, NOTIFY_ASK_WHERE, NO_BOOK, NO_CONTEXT_FIELD, NO_COUNT, NO_DETAIL, NO_LANGUAGE, NO_SCREEN, NO_SEQ, NO_SESSION, OLD_INSTALL_AGES, OLD_LAUNCH_NUMBERS, OWN_BOOK, OWN_BOOK_KINDS, PACK_OUTCOMES, PACK_WAIT_ENDS, PAGE_BUCKETS,
-  PLAN_STATES, PLATFORMS, PURCHASE_BOOK, PURCHASE_FAILED, PURCHASE_OFFERS, PURCHASE_OUTCOMES, PURCHASE_SEPARATOR, PURCHASE_SUBSCRIPTIONS, PURCHASE_WHATS, READING_LANGUAGES, READ_ORIGINS,
+  NEW_BOOKS_SOURCES, NOTIFY_ASK_ANSWERS, NOTIFY_ASK_WHERE, NO_BOOK, NO_CONTEXT_FIELD, NO_COUNT, NO_DETAIL, NO_LANGUAGE, NO_SCREEN, NO_SEQ, NO_SESSION, OLD_INSTALL_AGES, OLD_LAUNCH_NUMBERS, OWN_BOOK, OWN_BOOK_KINDS, PACK_WAIT_ENDS, PAGE_BUCKETS, TOUR_STEPS,
+  PLAN_STATES, PLATFORMS, PURCHASE_BOOK, PURCHASE_OFFERS, PURCHASE_OUTCOMES, PURCHASE_SEPARATOR, PURCHASE_SUBSCRIPTIONS, PURCHASE_WHATS, READING_LANGUAGES, READ_ORIGINS,
   READ_STOP_REASONS, READ_VOICES, RTST_DURATION_BUCKETS, SCREENS, SCREEN_ACTIONS, SESSION_PATTERN, SETTING_VALUES, SHELF_SOURCE, STORE_BOOK_KINDS, STORE_BOOK_OFFER, STORE_FILTERS,
-  STORE_OFFERS, STORE_PLAN_SOURCES, STORE_PLATFORMS, STORE_SEPARATOR, STORE_SUBSCRIPTION_KINDS, STORY_LANGUAGE_COUNTS, WINDOWS_STORE_PLATFORM, STORY_LANGUAGE_WHERE, VOICE_CHANGES, WAIT_DETAIL_SEPARATOR, WAIT_STAGES,
-  FILTER_AGE_PATTERN, FILTER_IDS, PLUS_OPENED_FROM, PREVIEW_END_CHOICES,
+  STORE_OFFERS, STORE_PLAN_SOURCES, STORE_DOWNLOAD_STAGES, STORE_DOWNLOAD_RESUME_FILES, STORE_DOWNLOAD_RESUME_OUTCOMES, DOWNLOAD_CANCEL_STAGES, DOWNLOAD_ENDED_OUTCOMES, STORE_PLATFORMS, STORE_SEPARATOR, STORE_SUBSCRIPTION_KINDS, STORY_LANGUAGE_COUNTS, WINDOWS_STORE_PLATFORM, STORY_LANGUAGE_WHERE, WAIT_DETAIL_SEPARATOR, WAIT_STAGES,
+  BOOK_PAGE_ORIGINS, FILTER_AGE_PATTERN, FILTER_IDS, PLUS_OPENED_FROM, PREVIEW_END_CHOICES,
+  RECORD_LINES, RECORD_LINE_ACTIONS, RECORD_SAVE_WHERE, RECORD_SAVE_OUTCOMES, SPOKEN_LINES, SPOKEN_LINE_VOICES, SHOP_LANGUAGE_OUTCOMES, SHOP_LANGUAGE_WHERE,
+  INSTALL_CAMPAIGN_WORDS,
+  BOOK_QUALITIES, DOWNLOAD_PLANS, FIRST_DOWNLOAD_RESULTS, PLAN_DEVICES, SHELF_READY, UPGRADE_FROM, UPGRADE_RESULTS, UPGRADE_TO,
   isRecord, matches, oneOf,
 } from "./lists.ts";
+import { parseCampaign } from "../campaign-links.ts";
+import {
+  MAX_HTTP_STATUS, MIN_HTTP_STATUS, PURCHASE_CODED_OUTCOMES, PURCHASE_EVENT, PURCHASE_FINISHING_KINDS, PURCHASE_FINISHING_STATES,
+  STORE_CALL_NETWORKS, STORE_CALL_SITES, STORE_CALL_SOURCES, STORE_LIST_SOURCES, STORE_OFFER_STATES,
+} from "./lists.ts"; // Slice 754 part E
 
 /** What an event name allows: the sources it may come from and the one extra value (`detail`) it carries. */
 interface EventRule {
@@ -32,7 +40,15 @@ interface EventRule {
   readonly sourceOf?: (detail: string) => string;
   /** Slice 458: true for an event only the Worker writes (from a store's signed notification); `parseEvent` refuses it from an app's batch, `isStoreCount` is the check the Worker's own row passes. */
   readonly serverOnly?: boolean;
+  /** Slice 756: when set, the detail that is kept instead of the one sent (`install_source`: anything that is not a known campaign becomes `other`). */
+  readonly cleanDetail?: (value: unknown) => string;
 }
+
+/** Slice 756: a campaign name of our short links or one of the fixed words, as the app sends it; anything else is `other` (`parseCampaign` answers that for a name off the pattern). */
+const installCampaignOf = (value: unknown): string => {
+  if (typeof value !== "string") return parseCampaign("").campaign;
+  return oneOf(INSTALL_CAMPAIGN_WORDS, value) ? value : parseCampaign(value).campaign;
+};
 
 const emptyDetail = (value: unknown): boolean => value === undefined || value === NO_DETAIL;
 const detailIn = (list: readonly string[]) => (value: unknown): boolean => oneOf(list, value);
@@ -41,6 +57,18 @@ const detailIn = (list: readonly string[]) => (value: unknown): boolean => oneOf
 const waitDetail = (value: unknown): boolean => {
   const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
   return parts.length === 2 && oneOf(WAIT_STAGES, parts[0]) && oneOf(RTST_DURATION_BUCKETS, parts[1]);
+};
+
+// Slice 739 A5: a store_download_time count's detail is "<stage>:<duration bucket>", like "book_fetch:2-5": both halves come from closed lists.
+const storeDownloadTimeDetail = (value: unknown): boolean => {
+  const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
+  return parts.length === 2 && oneOf(STORE_DOWNLOAD_STAGES, parts[0]) && oneOf(RTST_DURATION_BUCKETS, parts[1]);
+};
+
+// Slice 739 B6: a store_download_resume count's detail is "<file>:<outcome>", like "book:resumed": both halves come from closed lists.
+const storeDownloadResumeDetail = (value: unknown): boolean => {
+  const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
+  return parts.length === 2 && oneOf(STORE_DOWNLOAD_RESUME_FILES, parts[0]) && oneOf(STORE_DOWNLOAD_RESUME_OUTCOMES, parts[1]);
 };
 
 // An own-book count's detail is a kind alone (older apps) or "<kind>:<page bucket>", like "pdf:6-10" (Slice 178): both halves come from closed lists.
@@ -60,6 +88,27 @@ const introStepDetail = (value: unknown): boolean => {
 const notifyAskDetail = (value: unknown): boolean => {
   const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
   return parts.length === 2 && oneOf(NOTIFY_ASK_WHERE, parts[0]) && oneOf(NOTIFY_ASK_ANSWERS, parts[1]);
+};
+
+// Slice 698: a shop_language_pick count's detail is "<where>:<outcome>", like "home:saved": both halves come from closed lists.
+const shopLanguagePickDetail = (value: unknown): boolean => {
+  const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
+  return parts.length === 2 && oneOf(SHOP_LANGUAGE_WHERE, parts[0]) && oneOf(SHOP_LANGUAGE_OUTCOMES, parts[1]);
+};
+
+// Slice 486: a record_line count's detail is "<line>:<action>", like "title:skip", and a spoken_line's is "<line>:<voice>", like "ending:family": all from closed lists.
+const recordLineDetail = (value: unknown): boolean => {
+  const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
+  return parts.length === 2 && oneOf(RECORD_LINES, parts[0]) && oneOf(RECORD_LINE_ACTIONS, parts[1]);
+};
+// Slice 735: a record_save_failed count's detail is "<where>:<outcome>", like "next:retry_saved": both halves come from closed lists.
+const recordSaveFailedDetail = (value: unknown): boolean => {
+  const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
+  return parts.length === 2 && oneOf(RECORD_SAVE_WHERE, parts[0]) && oneOf(RECORD_SAVE_OUTCOMES, parts[1]);
+};
+const spokenLineDetail = (value: unknown): boolean => {
+  const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
+  return parts.length === 2 && oneOf(SPOKEN_LINES, parts[0]) && oneOf(SPOKEN_LINE_VOICES, parts[1]);
 };
 
 // A story-languages count's detail is "<count>:<where>", like "2:settings" (Slice 173): both halves come from closed lists.
@@ -118,8 +167,8 @@ const purchaseDetail = (value: unknown): boolean => {
 };
 const purchaseSource = (detail: string): string => (detail.startsWith(PURCHASE_BOOK + PURCHASE_SEPARATOR) ? SHELF_SOURCE : NO_BOOK);
 
-/** Slice 721: true for a purchase count about a buy that failed, the one outcome with a store code. */
-const isFailedPurchase = (detail: string): boolean => detail.split(PURCHASE_SEPARATOR)[1] === PURCHASE_FAILED;
+/** Slice 721: true for a purchase count whose outcome carries a store code: a failed buy, and since Slice 754 E6 a cancelled one (900009: stopped during the check before the sheet). */
+const isCodedPurchase = (detail: string): boolean => oneOf(PURCHASE_CODED_OUTCOMES, detail.split(PURCHASE_SEPARATOR)[1]);
 
 // Slice 604: the reorder mode's closed lists (ReorderUsage in DinoReader.Core holds the same two; ReorderUsageTests compares them).
 const REORDER_BOOK_BUCKETS = ["1_5", "6_12", "13_25", "26_plus"] as const;
@@ -132,6 +181,12 @@ const originDetail = (value: unknown): boolean => emptyDetail(value) || oneOf(RE
 const pairDetail = (left: readonly string[], right: readonly string[]) => (value: unknown): boolean => {
   const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
   return parts.length === 2 && oneOf(left, parts[0]) && oneOf(right, parts[1]);
+};
+
+// Slice 596: "<from>:<to>:<result>", like "quick:standard:done", every part on its closed list; a copy is never "upgraded" to the quality it already has.
+const qualityUpgradeDetail = (value: unknown): boolean => {
+  const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
+  return parts.length === 3 && oneOf(UPGRADE_FROM, parts[0]) && oneOf(UPGRADE_TO, parts[1]) && parts[0] !== parts[1] && oneOf(UPGRADE_RESULTS, parts[2]);
 };
 
 // Slice 352: a changed setting, "<setting>:<value>", the value from that setting's own list.
@@ -152,19 +207,34 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   store_download: { sources: [SHELF_SOURCE], detail: detailIn(STORE_FILTERS) },
   own_book_added: { sources: [OWN_BOOK], detail: ownBookDetail },
   recording_made: { sources: BOOK_SOURCES, detail: detailIn(PAGE_BUCKETS) },
-  voice_changed: { sources: [NO_BOOK], detail: detailIn(VOICE_CHANGES) },
   reading_language_changed: { sources: [NO_BOOK], detail: detailIn(READING_LANGUAGES) },
   app_opened: { sources: [NO_BOOK], detail: emptyDetail },
+  install_source: { sources: [NO_BOOK], detail: () => true, cleanDetail: installCampaignOf, language: NO_LANGUAGE }, // Slice 756: once per install; an unknown value is kept as `other`, never as sent
   wait_shown: { sources: [NO_BOOK], detail: waitDetail, language: NO_LANGUAGE },
   wait_cancelled: { sources: [NO_BOOK], detail: waitDetail, language: NO_LANGUAGE },
+  store_download_time: { sources: [NO_BOOK], detail: storeDownloadTimeDetail, language: NO_LANGUAGE },
+  store_download_resume: { sources: [NO_BOOK], detail: storeDownloadResumeDetail, language: NO_LANGUAGE },
+  // Slice 739 D4: Cancel on a store book's download; about the store book and its language, closed detail only.
+  download_cancel_shown: { sources: [SHELF_SOURCE], detail: emptyDetail },
+  download_cancel_tapped: { sources: [SHELF_SOURCE], detail: detailIn(DOWNLOAD_CANCEL_STAGES) },
+  store_download_ended: { sources: [SHELF_SOURCE], detail: detailIn(DOWNLOAD_ENDED_OUTCOMES) },
   intro_started: { sources: [NO_BOOK], detail: detailIn(INTRO_STARTS) },
   intro_step: { sources: [NO_BOOK], detail: introStepDetail },
   intro_ended: { sources: [NO_BOOK], detail: detailIn(INTRO_ENDS) },
   notify_ask: { sources: [NO_BOOK], detail: notifyAskDetail },
+  tour_step: { sources: [NO_BOOK], detail: detailIn(TOUR_STEPS) }, // Slice 701 part D
+  // Slice 596: the background downloads; about no book, so no title and no id, and no language.
+  shelf_arrived: { sources: [NO_BOOK], detail: pairDetail(SHELF_READY, BOOK_QUALITIES), language: NO_LANGUAGE },
+  download_plan: { sources: [NO_BOOK], detail: pairDetail(PLAN_DEVICES, DOWNLOAD_PLANS), language: NO_LANGUAGE },
+  first_download: { sources: [NO_BOOK], detail: pairDetail(BOOK_QUALITIES, FIRST_DOWNLOAD_RESULTS), language: NO_LANGUAGE },
+  quality_upgrade: { sources: [NO_BOOK], detail: qualityUpgradeDetail, language: NO_LANGUAGE },
+  new_books_shown: { sources: [NO_BOOK], detail: detailIn(NEW_BOOKS_SOURCES), counts: true, deviceCount: false }, // Slice 712: `count` is how many books the pop-up held
+  new_books_notification_opened: { sources: [NO_BOOK], detail: emptyDetail },
   story_languages_set: { sources: [NO_BOOK], detail: storyLanguagesDetail },
   story_language_added: { sources: [NO_BOOK], detail: emptyDetail },
   story_language_switched: { sources: [...BOOK_SOURCES, NO_BOOK], detail: emptyDetail },
-  voice_pack_download: { sources: [NO_BOOK], detail: detailIn(PACK_OUTCOMES) },
+  store_story_language: { sources: [NO_BOOK], detail: emptyDetail }, // Slice 698 A5: `language` is the story language the shop shows; once per language per app run
+  shop_language_pick: { sources: [NO_BOOK], detail: shopLanguagePickDetail }, // Slice 698 B2: `language` is the language chosen; detail "<where>:<outcome>"
   // Slice 250: playback events, each about a book (a shelf book or the grown-up's own); only read_stopped has a detail.
   read_started: { sources: BOOK_SOURCES, detail: originDetail },
   read_paused: { sources: BOOK_SOURCES, detail: emptyDetail, seconds: true },
@@ -176,6 +246,11 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   book_listened: { sources: BOOK_SOURCES, detail: emptyDetail },
   // Slice 267: which voice a read used, and how one pre-made audio pack download went; closed lists only (docs/analytics/dino-voice-queries.md).
   read_voice: { sources: BOOK_SOURCES, detail: detailIn(READ_VOICES), counts: true },
+  // Slice 486: the book's name and its ending line: the two steps on the Record screen, and whose voice said each in a read.
+  record_line: { sources: BOOK_SOURCES, detail: recordLineDetail },
+  spoken_line: { sources: BOOK_SOURCES, detail: spokenLineDetail },
+  // Slice 735: a take of the Record screen did not save, and whether it was saved in the end.
+  record_save_failed: { sources: BOOK_SOURCES, detail: recordSaveFailedDetail },
   // Slice 376 item 5: `count` is the pack version the download asked for (double3), so a `failed:missing` says which version the store did not have; no `deviceCount`.
   audio_pack_download: { sources: [SHELF_SOURCE], detail: detailIn(AUDIO_PACK_OUTCOMES), counts: true, deviceCount: false },
   // Slice 720: a read stopped waiting for its sound pack; `count` is the whole seconds it waited (double3); no `deviceCount`.
@@ -186,7 +261,14 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   fallback: { sources: [...BOOK_SOURCES, NO_BOOK], detail: fallbackDetail, counts: true, storeCodeOn: (detail) => oneOf(FALLBACK_STORE_CODE_DETAILS, detail) }, // Slice 565: deviceCount is the store code of store:billing_error (and store:acknowledge_failed, Slice 721) only
   // Slice 455: a buy, restore or code outcome (what.outcome[.offer]); a book's count names the book (shelf), every other one names none.
   // Slice 721: an outcome's `seconds` is the time since the buy started, a `failed` one's deviceCount the store's code; both -1 from an app before it.
-  purchase: { sources: [SHELF_SOURCE, NO_BOOK], detail: purchaseDetail, sourceOf: purchaseSource, seconds: true, storeCodeOn: isFailedPurchase },
+  purchase: { sources: [SHELF_SOURCE, NO_BOOK], detail: purchaseDetail, sourceOf: purchaseSource, seconds: true, storeCodeOn: isCodedPurchase },
+  // Slice 754 part E: what the shop showed on a visit and what the store would let a parent do; about no book, `purchase_finishing` too (it says only "book" or "plan").
+  // store_list: which list the visit showed first and after how long ("live:1-2", "none:>20"); store_offer: the best the visit offered; payments_blocked: "payments off" or "purchases turned off" was on screen, once per run, by store;
+  // purchase_finishing: a bought product waited for the store's own list ("shown:book"), and how that ended ("listed:book", "ruled_out:plan").
+  store_list: { sources: [NO_BOOK], detail: pairDetail(STORE_LIST_SOURCES, RTST_DURATION_BUCKETS) },
+  store_offer: { sources: [NO_BOOK], detail: detailIn(STORE_OFFER_STATES) },
+  payments_blocked: { sources: [NO_BOOK], detail: detailIn(PLATFORMS) },
+  purchase_finishing: { sources: [NO_BOOK], detail: pairDetail(PURCHASE_FINISHING_STATES, PURCHASE_FINISHING_KINDS) },
   // Slice 647: the store's price read. prices_shown: the first time a paid book had a price to show in the session ("live:2": a read, the 2nd try; "saved:1": the saved price, nothing was read in time);
   // prices_recovered: a live price after a failure ("billing_error:12": the first failure's reason and store code). Once per session each, about no book.
   prices_shown: { sources: [NO_BOOK], detail: pricesShownDetail },
@@ -205,7 +287,7 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   reorder_left: { sources: [NO_BOOK], detail: detailIn(REORDER_LEFT_DETAILS) },
   reorder_slow: { sources: [NO_BOOK], detail: emptyDetail },
   // Slice 648 E5: the store redesign. A book page and the free preview are about a store book (shelf source, its id); the Dino Plus page and a filter are about no book.
-  book_page_opened: { sources: [SHELF_SOURCE], detail: emptyDetail },
+  book_page_opened: { sources: [SHELF_SOURCE], detail: (value) => emptyDetail(value) || oneOf(BOOK_PAGE_ORIGINS, value) }, // Slice 724 part A: the origin of a visit that began on the new-books pop-up
   preview_started: { sources: [SHELF_SOURCE], detail: emptyDetail },
   preview_finished: { sources: [SHELF_SOURCE], detail: emptyDetail },
   preview_end_choice: { sources: [SHELF_SOURCE], detail: detailIn(PREVIEW_END_CHOICES) },
@@ -271,15 +353,52 @@ export interface UsageEvent {
   readonly listenNo: string;
   /** Slice 500: the phone's plan state (PLAN_STATES), or "none". Stored as double8 (its 1-based position, 0 for none). */
   readonly planState: string;
+  /** Slice 756: where the install came from (a campaign name or an INSTALL_CAMPAIGN_WORDS word), or "none" when the build sent none. Goes to Ninjalog only, no column in Analytics Engine. */
+  readonly installCampaign: string;
   /** Slice 351: whole seconds since the launch started (0 to a day), or -1. */
   readonly sinceLaunch: number;
   /** Slice 352: the screen the app was on (SCREENS), or "none". Stored as blob20. */
   readonly screen: string;
+  /** Slice 754 E1: who was asked and what came back (`fallback` rows of the area `store` only), or null when the build sent none. Stored as double12-double17. */
+  readonly storeCall?: StoreCall | null;
+  /** Slice 754 E6: the buy's sheet opened although the store had not said what the family owns (`purchase` only). Stored as double18 = 1. */
+  readonly ownedUnread?: boolean;
+}
+
+/** Slice 754 E1: the facts of one failed store call, each on its closed list or number range; "" or -1 for one that was missing or malformed. */
+export interface StoreCall {
+  readonly source: string;
+  readonly site: string;
+  readonly httpStatus: number;
+  readonly network: string;
+  readonly tryNo: number;
+  readonly elapsedMs: number;
+}
+
+const FALLBACK_EVENT = "fallback";
+const STORE_DETAIL_PREFIX = "store:";
+const NO_VALUE = "";
+
+/** Slice 754 E1: the call facts of a store fallback, or null when none came (an older app) or the row is about something else. A malformed one is dropped, never the event. */
+function storeCallOf(raw: Record<string, unknown>, name: string, detail: string): StoreCall | null {
+  if (name !== FALLBACK_EVENT || !detail.startsWith(STORE_DETAIL_PREFIX)) return null;
+  const { failSource, failSite, network } = raw;
+  const status = countOrNone(raw["httpStatus"]);
+  const call: StoreCall = {
+    source: oneOf(STORE_CALL_SOURCES, failSource) ? failSource : NO_VALUE,
+    site: oneOf(STORE_CALL_SITES, failSite) ? failSite : NO_VALUE,
+    httpStatus: status >= MIN_HTTP_STATUS && status <= MAX_HTTP_STATUS ? status : NO_COUNT,
+    network: oneOf(STORE_CALL_NETWORKS, network) ? network : NO_VALUE,
+    tryNo: countOrNone(raw["tryNo"]),
+    elapsedMs: countOrNone(raw["elapsedMs"]),
+  };
+  return Object.values(call).every((value) => value === NO_VALUE || value === NO_COUNT) ? null : call;
 }
 
 /** The optional fields of a count, all "none" (a caller that has none of them, like a speaker row, spreads this and sets only what it has). Typed on UsageEvent, so a new field there fails to compile wherever a row is built. */
-export const NO_EXTRA_FIELDS: Pick<UsageEvent, "detail" | "session" | "seq" | "count" | "deviceCount" | "textVersion" | "packVersion" | "missedPosition" | "seconds" | "uiLang" | "installAge" | "launchNo" | "listenNo" | "planState" | "sinceLaunch" | "screen"> = {
+export const NO_EXTRA_FIELDS: Pick<UsageEvent, "detail" | "session" | "seq" | "count" | "deviceCount" | "textVersion" | "packVersion" | "missedPosition" | "seconds" | "uiLang" | "installAge" | "launchNo" | "listenNo" | "planState" | "installCampaign" | "sinceLaunch" | "screen"> = {
   screen: NO_SCREEN,
+  installCampaign: NO_CONTEXT_FIELD,
   listenNo: NO_CONTEXT_FIELD,
   planState: NO_CONTEXT_FIELD,
   uiLang: NO_CONTEXT_FIELD,
@@ -322,7 +441,8 @@ export function parseEvent(raw: unknown): UsageEvent | null {
   const { name, book, language, source, hasRecording, version, platform, day, sampleRate } = raw;
   const rule = ruleFor(name);
   if (rule === null || rule.serverOnly === true || !rule.detail(raw["detail"])) return null;
-  const detail = typeof raw["detail"] === "string" ? raw["detail"] : NO_DETAIL;
+  const sentDetail = typeof raw["detail"] === "string" ? raw["detail"] : NO_DETAIL;
+  const detail = rule.cleanDetail === undefined ? sentDetail : rule.cleanDetail(raw["detail"]);
   const valid =
     typeof name === "string" &&
     oneOf(rule.sources, source) &&
@@ -342,7 +462,8 @@ export function parseEvent(raw: unknown): UsageEvent | null {
   const session = matches(SESSION_PATTERN, raw["session"]) ? raw["session"] : NO_SESSION;
   const seq = session !== NO_SESSION && isSeq(raw["seq"]) ? raw["seq"] : NO_SEQ;
   const premadeAudioDetail = name === "fallback" && detail.startsWith(PREMADE_AUDIO_DETAIL_PREFIX); // Slice 622
-  return { name, book, language, source, hasRecording, version, platform, day, sampleRate, detail, session, seq, count: rule.counts ? countOrNone(raw["count"]) : NO_COUNT, deviceCount: keepsDeviceCount(rule, detail) ? countOrNone(raw["deviceCount"]) : NO_COUNT, textVersion: premadeAudioDetail ? countOrNone(raw["textVersion"]) : NO_COUNT, packVersion: premadeAudioDetail ? countOrNone(raw["packVersion"]) : NO_COUNT, missedPosition: premadeAudioDetail ? countOrNone(raw["missedPosition"]) : NO_COUNT, seconds: rule.seconds ? secondsOrNone(raw["seconds"]) : NO_COUNT, ...contextOf(raw) };
+  return { name, book, language, source, hasRecording, version, platform, day, sampleRate, detail, session, seq, count: rule.counts ? countOrNone(raw["count"]) : NO_COUNT, deviceCount: keepsDeviceCount(rule, detail) ? countOrNone(raw["deviceCount"]) : NO_COUNT, textVersion: premadeAudioDetail ? countOrNone(raw["textVersion"]) : NO_COUNT, packVersion: premadeAudioDetail ? countOrNone(raw["packVersion"]) : NO_COUNT, missedPosition: premadeAudioDetail ? countOrNone(raw["missedPosition"]) : NO_COUNT, seconds: rule.seconds ? secondsOrNone(raw["seconds"]) : NO_COUNT, ...contextOf(raw),
+    storeCall: storeCallOf(raw, name, detail), ownedUnread: name === PURCHASE_EVENT && raw["ownedUnread"] === true }; // Slice 754 part E
 }
 
 /** Slice 458: true when the Worker's own `store` count is well formed: a closed detail, the source that detail demands (a book kind names a shelf book, a subscription kind a plan or none) and a book that matches its source. */
@@ -353,7 +474,7 @@ export function isStoreCount(event: Pick<UsageEvent, "name" | "detail" | "source
 }
 
 /** Slice 351: the who-and-when fields of a count, each on its closed list or whole-number range, else "none" / -1 (never drops the event). */
-function contextOf(raw: Record<string, unknown>): Pick<UsageEvent, "uiLang" | "installAge" | "launchNo" | "listenNo" | "planState" | "sinceLaunch" | "screen"> {
+function contextOf(raw: Record<string, unknown>): Pick<UsageEvent, "uiLang" | "installAge" | "launchNo" | "listenNo" | "planState" | "installCampaign" | "sinceLaunch" | "screen"> {
   const since = raw["sinceLaunch"];
   return {
     screen: oneOf(SCREENS, raw["screen"]) ? raw["screen"] : NO_SCREEN, // Slice 352: blob20
@@ -362,6 +483,7 @@ function contextOf(raw: Record<string, unknown>): Pick<UsageEvent, "uiLang" | "i
     launchNo: oneOf(LAUNCH_NUMBERS, raw["launchNo"]) || oneOf(OLD_LAUNCH_NUMBERS, raw["launchNo"]) ? (raw["launchNo"] as string) : NO_CONTEXT_FIELD,
     listenNo: oneOf(LISTEN_NUMBERS, raw["listenNo"]) ? raw["listenNo"] : NO_CONTEXT_FIELD,
     planState: oneOf(PLAN_STATES, raw["planState"]) ? raw["planState"] : NO_CONTEXT_FIELD,
+    installCampaign: raw["installCampaign"] === undefined || raw["installCampaign"] === null ? NO_CONTEXT_FIELD : installCampaignOf(raw["installCampaign"]), // Slice 756: an older build or a platform with no source sends none
     sinceLaunch: Number.isInteger(since) && (since as number) >= 0 && (since as number) <= MAX_SINCE_LAUNCH ? (since as number) : NO_COUNT,
   };
 }

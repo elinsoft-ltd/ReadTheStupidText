@@ -11,9 +11,19 @@ public sealed partial class ReadingSession
 {
 	private readonly HashSet<StoryClipKey> _unplayable = []; // clips of a recording that failed to play this session: read from the book's own clips (Slice 279: a clip is a run of a page's sentences)
 
+	private int _titleSaidAt = -1; // Slice 750 part I: the sentence whose recording failed while paused after the title was said; the next read from it starts with the page
+
+	// Whether a read from this sentence starts with the page (the title is already said); the mark is used up by the next read, whichever sentence it starts at.
+	private bool TakeOpeningSaid(int sentence, bool said)
+	{
+		bool already = said || _titleSaidAt == sentence;
+		_titleSaidAt = -1;
+		return already;
+	}
+
 	/// <summary>A parent's clip that plays: its key, the story's sentence numbers it covers (first and last) and its length in seconds.</summary>
 	private readonly record struct ClipSpan(StoryClipKey Key, int First, int Last, int Seconds);
-	private (int ReadId, int Sentence)? _continueRead; // a read cut short before a recorded page: where the read goes on once it ends
+	private (int ReadId, int Sentence, bool OpeningSaid)? _continueRead; // a read cut short before a recorded page: where the read goes on once it ends (Slice 486: or the title said on its own before a recorded page 1)
 
 	// Slice 351 B: a fallback that happens while a book is read carries that book and the reading language (shelf id or own), so a query can tie a silent read to a book; with no open book it is the old no-book count.
 	// A step's fallback names the book and language its read started for (read); one with no read uses the open book and the screen's language.
@@ -30,7 +40,7 @@ public sealed partial class ReadingSession
 		bool counted = false;
 		try
 		{
-			_usage.RecordFallback(story, area, reason, language, () => counted = true);
+			_usage.RecordFallback(story, area, reason, language, () => counted = true, read?.Misses?.FirstPositionFor(reason)); // Slice 622: this report often comes before the read's own, so it names the missed position too
 		}
 		catch (Exception)
 		{
@@ -168,6 +178,11 @@ public sealed partial class ReadingSession
 		int next = clipLast + 1;
 		if (next >= _sentences.Count)
 		{
+			if (TrySayEnding(id))
+			{
+				return; // Slice 486: the ending line is said, and its end finishes the read (EndRead)
+			}
+
 			_activeReadId = 0;
 			_voiceCount.ClearIfRead(id);
 			Finished = true;
@@ -198,11 +213,12 @@ public sealed partial class ReadingSession
 		{
 			_player.Stop();
 			_recorded = RecordedPlay.None;
+			_titleSaidAt = clipFirst; // the title was said before this recording: Play from here must not say it again
 			RaiseStateChanged();
 			return; // paused by the user: the page reads from the book's clips when they resume playing, not on its own
 		}
 
-		_ = ContinueAtAsync(clipFirst);
+		_ = ContinueAtAsync(clipFirst, openingSaid: true); // Slice 486: the title was said before the recording began
 	}
 
 	[Conditional("DEBUG")] // which clip played or was missing, so a device check can tell a recording from the book's own audio (Slice 279)
@@ -227,7 +243,7 @@ public sealed partial class ReadingSession
 		}
 
 		int boundary = _sentences[next.First].Start;
-		_continueRead = (id, next.First);
+		_continueRead = (id, next.First, OpeningSaid: true);
 		return segments.Where(s => s.SourceEnd <= boundary).ToList(); // a segment running over the break is left to the recording, so its words are not heard twice
 	}
 }

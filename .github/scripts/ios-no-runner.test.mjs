@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync as readRaw } from 'node:fs';
+import { IOS_JOB_NAME, decideNoIpa } from './ios-no-runner.mjs';
+
+const readFileSync = (path, enc) => readRaw(path, enc).replaceAll('\r\n', '\n');
+
+const job = (name, conclusion, steps = []) => ({ name, status: 'completed', conclusion, steps });
+const noRunner = job(IOS_JOB_NAME, 'cancelled');
+const others = [job('shared / version', 'success', [{}]), job('build-dinowin / build', 'success', [{}])];
+const decide = (over = {}) => decideNoIpa({ attempt: 2, jobs: [...others, noRunner], ...over });
+
+test('Slice 733 A3: attempt 2 with a cancelled, step-less iPhone build publishes without the .ipa', () => {
+    assert.equal(decide().publishWithoutIpa, true);
+    assert.equal(decide({ attempt: 3 }).publishWithoutIpa, true);
+});
+
+test('Slice 733 A3: attempt 1 never does (the retry is not used up)', () => {
+    assert.equal(decide({ attempt: 1 }).publishWithoutIpa, false);
+});
+
+test('Slice 733 A3: a cancelled run never publishes: the job needs !cancelled() and the step has no always()', () => {
+    const yml = readFileSync(new URL('../workflows/release-dino.yml', import.meta.url), 'utf8');
+    const publish = yml.split('release-publish-dino:')[1].split('schema-packs-gate:')[0];
+    assert.match(publish.split('runs-on:')[0], /!cancelled\(\)/);
+    const step = publish.split('- name: The iPhone build got no Mac')[1].split('- name: Publish')[0];
+    assert.doesNotMatch(step, /always\(\)/);
+    assert.doesNotMatch(step, /RUN_CANCELLED/);
+});
+
+test('Slice 733 A3: release-dino.yml uses no status function outside an if: line (actionlint rejects it)', () => {
+    const yml = readFileSync(new URL('../workflows/release-dino.yml', import.meta.url), 'utf8');
+    const lines = yml.split('\n');
+    let inIf = false;
+    const bad = [];
+    lines.forEach((line, i) => {
+        const code = line.replace(/^(\s*)#.*$/, '').replace(/\s#\s.*$/, '');
+        if (/^\s*(-\s+)?if:/.test(code)) inIf = /if:\s*[>|][-+]?\s*$/.test(code) ? 'block' : 'line';
+        else if (inIf === 'block' && !/^\s+\S/.test(code)) inIf = false;
+        else if (inIf === 'line') inIf = false;
+        const isIf = /^\s*(-\s+)?if:/.test(code) || inIf === 'block';
+        if (!isIf && /\b(cancelled|success|failure|always)\(\)/.test(code)) bad.push(`${i + 1}: ${line.trim()}`);
+    });
+    assert.deepEqual(bad, []);
+});
+
+test('Slice 733 A3: a build that ran and failed, timed out or was cancelled after a step stops the release', () => {
+    for (const build of [job(IOS_JOB_NAME, 'failure', [{}]), job(IOS_JOB_NAME, 'cancelled', [{}]), job(IOS_JOB_NAME, 'timed_out', [{}]), job(IOS_JOB_NAME, 'failure')]) {
+        assert.equal(decide({ jobs: [...others, build] }).publishWithoutIpa, false, build.conclusion);
+    }
+});
+
+test('Slice 733 A3: a missing or doubled iPhone build job never publishes without it', () => {
+    assert.equal(decide({ jobs: others }).publishWithoutIpa, false);
+    assert.equal(decide({ jobs: [...others, noRunner, noRunner] }).publishWithoutIpa, false);
+    assert.equal(decide({ jobs: [...others, job('build-dinoios', 'cancelled')] }).publishWithoutIpa, false);
+});
+
+test('Slice 733 A3: a job with no steps list (still queued) is not a no-runner job', () => {
+    assert.equal(decide({ jobs: [...others, { name: IOS_JOB_NAME, status: 'queued', conclusion: null }] }).publishWithoutIpa, false);
+});
+
+test('Slice 733 A3/A4/A5: release-dino.yml wires the decision, the draft guard and the TestFlight skip', () => {
+    const yml = readFileSync(new URL('../workflows/release-dino.yml', import.meta.url), 'utf8');
+    const publish = yml.split('release-publish-dino:')[1].split('schema-packs-gate:')[0];
+    assert.match(publish, /needs\.build-dinoios\.result == 'cancelled' && github\.run_attempt >= 2/);
+    assert.match(publish, /actions: read/);
+    assert.match(publish, /node \.github\/scripts\/ios-no-runner\.mjs/);
+    assert.match(publish, /isDraft/);
+    const gated = publish.split("if: needs.build-dinoios.result == 'cancelled'").slice(1);
+    assert.equal(gated.length, 2);
+    for (const g of gated) assert.match(g.split('\n')[0], /^ && needs\.shared\.outputs\.dinoios == 'true' && needs\.shared\.outputs\.ios_signed == 'true'$/);
+    const testflight = yml.split('testflight-submit-dino:')[1].split('steps:')[0];
+    assert.match(testflight, /release-publish-dino\.outputs\.ipa == 'true'/);
+});

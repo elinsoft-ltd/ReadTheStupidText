@@ -43,59 +43,9 @@ public class FlavourCastTests
 public class VoiceFlavourTests
 {
     [Fact]
-    public void Normal_changes_nothing()
-    {
-        FlavourShape shape = VoiceFlavours.ShapeOf(VoiceFlavour.Normal);
-
-        Assert.Equal(0, shape.Semitones);
-        Assert.Equal(1f, shape.Pace);
-    }
-
-    [Theory]
-    [InlineData(VoiceFlavour.Small, true, true)]
-    [InlineData(VoiceFlavour.Bouncy, true, true)]
-    [InlineData(VoiceFlavour.Big, false, false)]
-    [InlineData(VoiceFlavour.Sleepy, false, false)]
-    public void Small_and_bouncy_are_higher_and_quicker_big_and_sleepy_lower_and_slower(VoiceFlavour flavour, bool higher, bool quicker)
-    {
-        FlavourShape shape = VoiceFlavours.ShapeOf(flavour);
-
-        Assert.Equal(higher, shape.Semitones > 0);
-        Assert.Equal(quicker, shape.Pace > 1f);
-    }
-
-    [Fact]
-    public void Every_shift_stays_within_four_semitones()
-    {
-        foreach (VoiceFlavour flavour in Enum.GetValues<VoiceFlavour>())
-        {
-            Assert.InRange(VoiceFlavours.ShapeOf(flavour).Semitones, -4.0, 4.0);
-        }
-    }
-
-    [Fact]
-    public void The_storyteller_is_slower_than_normal_with_no_pitch_change_and_warmer_pauses()
-    {
-        FlavourShape storyteller = VoiceFlavours.ShapeOf(VoiceFlavour.Storyteller);
-
-        Assert.Equal(0, storyteller.Semitones);
-        Assert.InRange(storyteller.Pace, 0.9f, 0.99f);
-        Assert.True(storyteller.SentenceGap > VoiceFlavours.ShapeOf(VoiceFlavour.Normal).SentenceGap);
-    }
-
-    [Fact]
     public void The_storyteller_is_not_offered_as_a_choice()
     {
         Assert.DoesNotContain(VoiceFlavour.Storyteller, VoiceFlavours.Pickable);
         Assert.Equal(5, VoiceFlavours.Pickable.Count);
-    }
-}
-
-public class FlavourGapTests
-{
-    [Fact]
-    public void Normal_gap_matches_the_engine_default()
-    {
-        Assert.Equal(Sirous.Reading.Application.Reading.VoicedAudio.DefaultSentenceGap, VoiceFlavours.ShapeOf(VoiceFlavour.Normal).SentenceGap);
     }
 }

@@ -1,4 +1,5 @@
 using DinoReader.Core;
+using Microsoft.Maui.Controls.Shapes;
 
 namespace DinoReader;
 
@@ -21,12 +22,14 @@ public partial class StorePage
 		_contentWidth = contentWidth;
 		if (windowWidth > 0 && windowHeight > 0)
 		{
-			StoreSizes next = StoreLayout.SizesOf(windowWidth, windowHeight, DesktopTips.IsWindows, FoldState.Screen, FoldState.Gutter);
-			if (next != _sizes)
+			StoreSizes next = TourSizes(windowWidth, windowHeight) ?? StoreLayout.SizesOf(windowWidth, windowHeight, DesktopTips.IsWindows, FoldState.Screen, FoldState.Gutter, DuoRailWidth(windowWidth, windowHeight));
+			if (next != _sizes || _halfAppliedFrom is not null)
 			{
-				StoreSizes before = _sizes;
+				StoreSizes before = _halfAppliedFrom ?? _sizes;
 				_sizes = next;
+				_halfAppliedFrom = before; // Slice 698 C: a pass that throws half-way (the gallery catches it) is done again on the next one, never left half in the old shape
 				ApplySizes(before);
+				_halfAppliedFrom = null;
 			}
 
 			ReshapeOpenSheets(); // a turn or resize can change the window without changing the sizes record (834x1194 to 1194x834), so the open pop-ups follow the window every time
@@ -37,7 +40,12 @@ public partial class StorePage
 #endif
 	}
 
+	// Slice 698 C5 (boards D1 to D5): an unfolded Duo has the 84 rail left of the Store, which takes its width out of the left pane so the pane line stays on the fold; 0 everywhere else.
+	private double DuoRailWidth(double windowWidth, double windowHeight) =>
+		DesktopTips.IsWindows || FoldLayout.DuoPagesOf(FoldState.Screen, windowWidth, windowHeight, FoldState.Gutter) is null ? 0 : TourRailWidth();
+
 	private double _contentWidth;
+	private StoreSizes? _halfAppliedFrom;
 
 	private void ApplySizes(StoreSizes before)
 	{
@@ -70,11 +78,12 @@ public partial class StorePage
 	private void ApplyHomeSizes(StoreSizes before)
 	{
 		Thickness sides = new(_sizes.SidePad, 0);
-		SetIfChanged(PricesFailedBlock, sides);
-		SetIfChanged(PricesLoadingBlock, sides);
+		Thickness notice = _sizes.IsTwoPane && _sizes.Panes is { } panes ? new(StoreLayout.DuoSide, 0, DuoShopRules.NoticeRight(panes), 0) : sides; // Slice 698 C: the home reaches over both screens; its notices and footer stay on the left one
+		SetIfChanged(PricesFailedBlock, notice);
+		SetIfChanged(PricesLoadingBlock, notice);
 		SetIfChanged(HomeAllBooks, sides);
 		SetPaddingIfChanged(HomeThemes, sides);
-		SetPaddingIfChanged(HomeFooterSlot, sides);
+		SetPaddingIfChanged(HomeFooterSlot, notice);
 		MemberBadgeRow.Padding = new Thickness(_sizes.SidePad, 4, _sizes.SidePad, 2);
 		bool rowsChanged = before.SidePad != _sizes.SidePad || before.CardWidth != _sizes.CardWidth || before.CardGap != _sizes.CardGap || before.RowTitle != _sizes.RowTitle || before.RowLine != _sizes.RowLine || before.ThemeColumns != _sizes.ThemeColumns;
 		if (rowsChanged)
@@ -134,6 +143,7 @@ public partial class StorePage
 		StoreSizes s = _sizes;
 		BookColumn.MaximumWidthRequest = s.BookMaxWidth;
 		BookBackHost.Margin = new Thickness(s.PageBackLeft, BookBackTop, 0, 0);
+		PlaceBookPanes(s.IsTwoPane); // before the blurb's own placement: it takes back what the right screen held
 		BookHeaderGrid.Padding = new Thickness(s.BookSide, 4, s.BookSide, 0);
 		BookHeaderGrid.ColumnSpacing = s.BookHeaderGap;
 		BookCoverBox.WidthRequest = s.BookCover;
@@ -142,13 +152,14 @@ public partial class StorePage
 		Grid.SetRowSpan(BookCoverBox, s.BlurbBesideCover ? 3 : s.ButtonsBesideCover ? 2 : 1);
 		BookTitle.FontSize = s.BookTitle;
 		BookInfo.FontSize = s.BookInfo;
-		BookLanguages.FontSize = s.BookInfo;
 		PlaceBookButtons(s);
 		PlaceBookBlurb(s);
+		ApplyBookButtonLook(s.IsTwoPane);
 		BookBlurb.FontSize = s.BookBlurb;
 		ApplyBookSection(BookInsideSection, BookInsideTitle, BookInsideTiles, s.BookInsideTop, s.InsideGap);
 		ApplyBookSection(BookAuthorSection, BookAuthorTitle, BookAuthorRow, s.BookRowTop, 12);
 		ApplyBookSection(BookLikeSection, BookLikeTitle, BookLikeRow, s.BookRowTop, 12);
+		ApplyBookLikeHeader(s.IsTwoPane);
 		foreach (Border tile in BookInsideTiles.Children.OfType<Border>())
 		{
 			tile.WidthRequest = s.InsideTileWidth;
@@ -160,6 +171,80 @@ public partial class StorePage
 			card.CardWidth = s.BookRowCard;
 		}
 	}
+
+	// Slice 698 C3 (board duo_Book_fa): on two panes the book page is one page over both screens. The left holds Back, the cover, the title, author, info, "Listen to 2 pages free" and Buy (BookColumn); the right holds "About this book" and the blurb,
+	// "Languages" and the flags, "If you like this one" (88 x 117 covers), then Inside and the same author's books (BookRightColumn, its top under the language button's row). The same views move between the two and back; nothing is rebuilt.
+	private void PlaceBookPanes(bool two)
+	{
+		View[] right = [BookAboutTitle, BookBlurb, BookLanguagesTitle, BookLanguages, BookLikeSection, BookInsideSection, BookAuthorSection];
+		if (two)
+		{
+			for (int at = 0; at < right.Length; at++)
+			{
+				BookRightColumn.MoveInto(right[at], at);
+			}
+		}
+		else if (ReferenceEquals(BookLikeSection.Parent, BookRightColumn))
+		{
+			BookDetails.MoveInto(BookLanguages);
+			BookColumn.MoveInto(BookBlurb);
+			BookColumn.MoveInto(BookInsideSection);
+			BookColumn.MoveInto(BookAuthorSection);
+			BookColumn.MoveInto(BookLikeSection);
+		}
+
+		BookRightScroll.IsVisible = two;
+		Grid.SetColumn(BookRightScroll, two ? 2 : 0);
+		BookRightColumn.Padding = new Thickness(0, StoreLayout.DuoBookRightTop, 0, 28);
+		BookLanguages.Margin = two ? new Thickness(_sizes.BookSide, StoreLayout.DuoBookHeadingGap, _sizes.BookSide, 0) : default;
+	}
+
+	// Slice 698 C3 (board D5): on two panes "If you like this one" is 18 with "See all" at its right, 16 under the flags. The link's 44 high touch row reaches into the gaps above and below, so the words stand where the board has them.
+	private void ApplyBookLikeHeader(bool duo)
+	{
+		_bookLikeSeeAll.IsVisible = duo;
+		_bookLikeSeeAll.Margin = new Thickness(0, 0, _sizes.BookSide, 0);
+		BookLikeHeader.Margin = new Thickness(0, duo ? -StoreLayout.DuoBookLikeOverlap : 0);
+		if (duo)
+		{
+			BookLikeTitle.FontSize = StoreLayout.DuoBookLikeTitle;
+			BookLikeSection.Padding = new Thickness(0, StoreLayout.DuoBookLikeTop, 0, 0);
+		}
+	}
+
+	// The book buttons on two panes are 52 high, radius 26 and 16 / 600 (board D5); elsewhere 54, 27 and 17 as before.
+	private void ApplyBookButtonLook(bool duo)
+	{
+		double height = duo ? StoreLayout.DuoButtonHeight : 54;
+		double radius = duo ? StoreLayout.DuoButtonRadius : 27;
+		double text = duo ? StoreLayout.DuoButtonText : 17;
+		foreach (Grid host in new[] { BookPreviewButton, BookGetButton, BookBuyButton, BookTryAgainButton })
+		{
+			if (host.Children.OfType<Border>().FirstOrDefault() is not { } face)
+			{
+				continue;
+			}
+
+			face.HeightRequest = height;
+			face.StrokeShape = new RoundRectangle { CornerRadius = radius };
+			foreach (Label label in LabelsOf(face))
+			{
+				label.FontSize = text;
+			}
+
+			if (host.Children.OfType<Button>().FirstOrDefault() is { } press)
+			{
+				press.CornerRadius = (int)radius;
+			}
+		}
+	}
+
+	private static IEnumerable<Label> LabelsOf(Border face) => face.Content switch
+	{
+		Label label => [label],
+		HorizontalStackLayout row => row.Children.OfType<Label>(),
+		_ => [],
+	};
 
 	private void ApplyBookSection(VerticalStackLayout section, Label title, HorizontalStackLayout row, double top, double gap)
 	{
@@ -173,18 +258,14 @@ public partial class StorePage
 	// The buttons are one view with a single parent: under the page's header on the phone, in the header grid's second row (beside the cover) on a tablet.
 	private void PlaceBookButtons(StoreSizes s)
 	{
-		bool inHeader = ReferenceEquals(BookButtons.Parent, BookHeaderGrid);
-		if (s.ButtonsBesideCover != inHeader)
+		if (s.ButtonsBesideCover)
 		{
-			((Layout)BookButtons.Parent).Remove(BookButtons);
-			if (s.ButtonsBesideCover)
-			{
-				BookHeaderGrid.Add(BookButtons, 1, 1);
-			}
-			else
-			{
-				BookColumn.Insert(1, BookButtons);
-			}
+			Grid.SetColumn(BookButtons, 1); // its row is set below
+			BookHeaderGrid.MoveInto(BookButtons);
+		}
+		else
+		{
+			BookColumn.MoveInto(BookButtons, 1);
 		}
 
 		BookButtons.Padding = s.BlurbBesideCover ? new Thickness(0, WindowsButtonsTop, 0, 0) : s.ButtonsBesideCover ? new Thickness(0, 8, 0, 0) : new Thickness(s.BookSide, 18, s.BookSide, 0);
@@ -225,14 +306,15 @@ public partial class StorePage
 		bool inHeader = ReferenceEquals(BookBlurb.Parent, BookHeaderGrid);
 		if (s.BlurbBesideCover != inHeader)
 		{
-			((Layout)BookBlurb.Parent).Remove(BookBlurb);
 			if (s.BlurbBesideCover)
 			{
-				BookHeaderGrid.Add(BookBlurb, 1, 1);
+				Grid.SetColumn(BookBlurb, 1);
+				Grid.SetRow(BookBlurb, 1);
+				BookHeaderGrid.MoveInto(BookBlurb);
 			}
 			else
 			{
-				BookColumn.Insert(BookColumn.IndexOf(BookInsideSection), BookBlurb);
+				BookColumn.MoveInto(BookBlurb, BookColumn.IndexOf(BookInsideSection));
 			}
 		}
 

@@ -78,6 +78,10 @@ name: Record only the character's words and read the book back
     visible:
       id: RecordButton
     timeout: 20000
+# Slice 486: the book's name is asked first; it is skipped here.
+- tapOn:
+    id: RecordSkip
+    waitToSettleTimeoutMs: 300
 # Line 1: only Pip's words, never the narration of the same sentence.
 - assertVisible: ".*Yay! Now I can play all day!.*"
 - assertNotVisible: ".*Pip was in a big hurry.*"

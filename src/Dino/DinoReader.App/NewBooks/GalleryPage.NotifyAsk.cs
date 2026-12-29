@@ -8,27 +8,26 @@ using FallbackReason = Sirous.Reading.Application.Usage.FallbackReason;
 namespace DinoReader;
 
 /// <summary>
-/// Slice 629 (mock <c>NotifyAskUnlock</c>): on an install that never answered about new book notifications, the first unlock covers the shelf with <see cref="OnboardingNotifyPage"/> before the menu tip
-/// (<see cref="NewBooksPushRules.UnlockSteps"/>). The tip comes after it closes. Locking (also by leaving the app) closes it with nothing decided, so it comes back at the next unlock.
+/// Slice 629 (mock <c>NotifyAskUnlock</c>): on an install that never answered about new book notifications, the first unlock covers the shelf with <see cref="OnboardingNotifyPage"/>, and (Slice 701 part F) an install whose tour never began then gets the tour (<see cref="NewBooksPushRules.UnlockSteps"/>). Locking (also by leaving the app) closes it with nothing decided, so it comes back at the next unlock.
 /// </summary>
 public partial class GalleryPage
 {
 	private const int NotifyAskRetryMilliseconds = 400;
-	private const int NotifyAskMaxTries = 12;
 	private bool _notifyAskOpen;
 
 	private void AfterFirstUnlock()
 	{
-		if (NewBooksPushRules.UnlockSteps(NewBooksPushController.Available, NewBooksPushController.Prefs.Choice, NewBooksPushController.Prefs.OldPlayAsked)[0] != UnlockStep.NotifyAsk)
+		var steps = NewBooksPushRules.UnlockSteps(NewBooksPushController.Available, NewBooksPushController.Prefs.Choice, NewBooksPushController.Prefs.OldPlayAsked, TourSession.NeverStarted);
+		if (steps.Count == 0)
 		{
-			ArmMenuTip();
 			return;
 		}
 
-		_ = BackgroundWork.Run(FallbackArea.Store, AskAboutNewBooksAsync, FallbackReason.StoreFailed);
+		_ = BackgroundWork.Run(FallbackArea.Store, () => RunUnlockStepsAsync(steps), FallbackReason.StoreFailed);
 	}
 
-	private async Task AskAboutNewBooksAsync()
+	// Slice 701 part F: an install that never ran the new setup gets, at its first grown-up unlock, the question (only if never answered) and then the tour. A lock that closes the question decides nothing: neither follows.
+	private async Task RunUnlockStepsAsync(IReadOnlyList<UnlockStep> steps)
 	{
 		if (_notifyAskOpen)
 		{
@@ -43,10 +42,14 @@ public partial class GalleryPage
 				return; // the gate or another page is still up: the question waits for the next unlock
 			}
 
-			bool decided = await ShowNotifyAskAsync();
-			if (decided && _mode.IsGrownUp)
+			if (steps.Contains(UnlockStep.NotifyAsk) && !await ShowNotifyAskAsync())
 			{
-				ArmMenuTip();
+				return;
+			}
+
+			if (steps.Contains(UnlockStep.Tour))
+			{
+				await BeginOldInstallTourAsync();
 			}
 		}
 		finally
@@ -55,9 +58,19 @@ public partial class GalleryPage
 		}
 	}
 
+	// The shelf may have locked while the question was up or right after the answer: the tour then begins nothing (no saved T1, no count), and the next unlock offers it again.
+	private Task BeginOldInstallTourAsync() => MainThread.InvokeOnMainThreadAsync(() =>
+	{
+		if (_mode.IsGrownUp && TourSession.BeginForOldInstall())
+		{
+			ApplyShape(); // no page closes here, so nothing else asks: an open foldable gets the tour's narrow rail from this pass
+		}
+	});
+
+	// Waits for as long as the shelf stays unlocked: a modal that stays up past a few seconds no longer costs the offer until the next unlock. A lock ends the wait (false).
 	private async Task<bool> ShelfIsFreeAsync()
 	{
-		for (int tries = 0; tries < NotifyAskMaxTries; tries++)
+		while (true)
 		{
 			await Task.Delay(NotifyAskRetryMilliseconds);
 			if (!_mode.IsGrownUp)
@@ -70,8 +83,6 @@ public partial class GalleryPage
 				return true;
 			}
 		}
-
-		return false;
 	}
 
 	// True when the grown-up answered; false when the page was closed with nothing decided.

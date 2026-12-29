@@ -55,9 +55,6 @@ public sealed record PageRegion(NormalizedRect Box, IReadOnlyList<int> LineIndex
 {
     /// <summary>Whether the region's lines are part of the page text.</summary>
     public bool IsIncluded => Included ?? !Background;
-
-    /// <summary>The region with its state flipped (an explicit choice, kept even if it matches the heuristic).</summary>
-    public PageRegion Toggled() => this with { Included = !IsIncluded };
 }
 
 /// <summary>One page: its text and, for a scanned or photographed page, the image file name inside the story folder
@@ -108,10 +105,6 @@ public sealed record Story(
     /// <summary>A gallery photo chosen as the cover is stored as <c>cover-&lt;short id&gt;.jpg</c> in the story folder.</summary>
     public const string CoverFilePrefix = "cover";
     public const string CoverFileExtension = ".jpg";
-
-    /// <summary>A new own book (Slice 107): empty, in the grown-up's language, with the translate switch on so it reads and shows in "my language" wherever a translator exists.</summary>
-    public static Story NewOwnBook(string id, string language, DateTimeOffset created, int coverColourIndex) =>
-        new(id, string.Empty, language, created, [], [], CoverStyle.FirstPage, coverColourIndex, string.Empty, TranslateToMyLanguage: true);
 
     /// <summary>The cast of the story's own language (<see cref="Cast"/>) or of another language it has been read in (Slice 108, Decision 113):
     /// each language has its own voices and pins. Empty when that language has no cast yet.</summary>

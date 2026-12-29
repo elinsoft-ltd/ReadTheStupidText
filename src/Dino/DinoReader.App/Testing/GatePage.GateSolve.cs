@@ -5,7 +5,7 @@ using Sirous.Reading.Mobile.Shared.Testing;
 namespace DinoReader;
 
 /// <summary>
-/// Slice 638: the gate side of the Debug hook <c>gate-solve</c>. Armed, the next gate that reaches its sum step (after the real 3 s hold, which the flow still does) types the answer on the pad's own path and presses OK,
+/// Slice 638: the gate side of the Debug hook <c>gate-solve</c>. Armed, the next gate that reaches its sum step (after the real 2 s hold, which the flow still does) types the answer on the pad's own path and presses OK,
 /// then logs <c>HOOK gate-solve passed</c> or <c>failed &lt;reason&gt;</c>. It works once per arming.
 /// </summary>
 public partial class GatePage

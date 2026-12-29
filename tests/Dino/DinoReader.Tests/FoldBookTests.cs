@@ -262,11 +262,8 @@ public class FoldBookTests
     }
 
     [Fact]
-    public void The_Duo_keeps_content_off_its_island_strip_and_no_other_device_does()
+    public void Only_the_Duo_and_the_Folds_with_a_gesture_handle_have_a_bottom_inset()
     {
-        Assert.Equal(40, FoldLayout.ContentLeftInset(new FoldScreen(FoldDevice.Duo, true)));
-        Assert.Equal(0, FoldLayout.ContentLeftInset(new FoldScreen(FoldDevice.Fold8, true)));
-        Assert.Equal(0, FoldLayout.ContentLeftInset(FoldScreen.None));
         Assert.Equal(20, FoldLayout.BottomInset(new FoldScreen(FoldDevice.Duo, false)));
         Assert.Equal(24, FoldLayout.BottomInset(new FoldScreen(FoldDevice.Fold8Ultra, true)));
         Assert.Null(FoldLayout.BottomInset(FoldScreen.None));
@@ -338,12 +335,6 @@ public class FoldBookTests
         Assert.Equal(new FoldLayout.GatePlacement(0, 0, 0, 3, 10, 0), plan);
     }
 
-    [Fact]
-    public void The_wide_languages_text_is_the_short_line_then_the_explanation()
-    {
-        Assert.Equal("English is always on. Why more.", FoldLayout.OnboardingLanguagesBody("English is always on.", "Why more."));
-    }
-
     [Theory]
     [InlineData(867, 613)]
     [InlineData(857, 643)]
@@ -370,11 +361,11 @@ public class FoldBookTests
     }
 
     [Fact]
-    public void On_the_Duo_the_left_pane_ends_at_the_crease_after_the_islands_strip()
+    public void On_the_Duo_the_left_pane_ends_at_the_crease()
     {
         OnboardingShape shape = OnboardingLayout.Shape(867, 613, false, false, new FoldScreen(FoldDevice.Duo, true), new FoldGutter(433.5, 0));
 
-        Assert.Equal(433.5 - FoldLayout.DuoIslandStrip, shape.LeftPane, 3);
+        Assert.Equal(433.5, shape.LeftPane, 3);
     }
 
     [Theory]
@@ -426,6 +417,12 @@ public class FoldBookTests
 
             Assert.Equal(2, raised);
             Assert.Equal(FoldScreen.None, FoldState.Screen);
+            Assert.True(FoldState.FillsDisplay);
+
+            FoldState.Set(FoldScreen.None, null, fillsDisplay: false); // Slice 714: a Split View change alone is a change
+
+            Assert.Equal(3, raised);
+            Assert.False(FoldState.FillsDisplay);
         }
         finally
         {

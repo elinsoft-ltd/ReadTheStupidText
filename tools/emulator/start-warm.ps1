@@ -93,6 +93,12 @@ function Test-OtherEmulatorOnline {
 # Slice 241: the clean snapshot uninstalls the dev apps and the Maestro driver, so it is made only while this process holds the emulator lease (a run-flows call
 # that started it, or one taken here); with another owner on the emulator it is skipped and the next boot is cold again.
 function Save-CleanSnapshotUnderLease {
+    # Slice 750 part B: the inside mark of this start lets the snapshot lease through the PC lock, so look at the holder here: saving uninstalls the dev apps, which another session's step may be using. Never waits (the start/stop mutex is held).
+    $hold = Get-PcLockHold
+    if ($hold) {
+        Write-Host "SNAPSHOT: not saving $($script:CleanSnapshotName): $hold. The next boot is cold again."
+        return
+    }
     $owner = "start-warm-snapshot-$PID"
     $taken = [bool](Request-Lease $script:Serial $owner 10 0 'emulator')
     $held = if ($taken) { $null } else { Read-Lease $script:Serial 0 'emulator' }
@@ -144,20 +150,24 @@ function Test-InstanceTaken {
 
 # -Instance any: the first free instance, chosen under a machine-wide lock so two callers never pick the same one.
 function Select-FreeInstance {
+    Wait-PcLockFree 'a free emulator instance'   # Slice 713: before the mutex, never while holding it (other callers would wait behind it)
     $pick = New-Object System.Threading.Mutex($false, 'Global\RTST_EmulatorPick')
     try { $got = $pick.WaitOne([TimeSpan]::FromSeconds($TimeoutSeconds)) } catch [System.Threading.AbandonedMutexException] { $got = $true }
     if (-not $got) { throw 'Another caller is choosing an emulator instance.' }
+    Add-PcLockInside 'emulator-pick'   # so Lock-Emulator does not ask again under the mutex
     try {
         foreach ($candidate in 1..$script:InstanceCount) {
             Set-EmulatorInstance $candidate
             if (-not (Test-InstanceTaken)) { return Lock-Emulator $TimeoutSeconds }
         }
         throw "Both emulator instances are running (in use). Wait for one to be stopped, or pass -Instance 1|2 to reuse one on purpose."
-    } finally { $pick.ReleaseMutex() }
+    } finally { Remove-PcLockInside 'emulator-pick'; $pick.ReleaseMutex() }
 }
 
 $mutex = if ($Instance -eq 'any') { Select-FreeInstance } else { Lock-Emulator $TimeoutSeconds }
 try {
+    # Slice 713: inside while the mutex is held (the snapshot lease must not wait for the PC lock under it). Keyed by PID, so a parent's mark stays.
+    Add-PcLockInside "emulator-start-$PID"
     if (Test-EmulatorPresent) {
         # Possibly still booting under another caller: wait for it instead of launching a second one.
         if (-not (Wait-BootCompleted $TimeoutSeconds)) { throw "$($script:Serial) is up but did not finish booting in $TimeoutSeconds s." }
@@ -169,5 +179,6 @@ try {
     if ($NetSpeed -or $NetDelay) { Set-NetThrottle $NetSpeed $NetDelay }
     Write-Host "Instance: $($script:EmuInstance) ($($script:Serial), AVD $($script:AvdName))"
 } finally {
+    Remove-PcLockInside "emulator-start-$PID"
     $mutex.ReleaseMutex()
 }

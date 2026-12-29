@@ -1,0 +1,711 @@
+{
+ "story": "966400017c494fb5b045786f53852c9e",
+ "version": 36,
+ "page": 5,
+ "languages": {
+  "ar": [
+   {
+    "text": "دقّ على الباب.",
+    "speaker": null,
+    "clips": [
+     "ar-1.m4a"
+    ]
+   },
+   {
+    "text": "طق، طق، طق!",
+    "speaker": null,
+    "clips": [
+     "ar-2.m4a"
+    ]
+   },
+   {
+    "text": "قال الذئب: «يا خنزيري الصغير، يا خنزيري الصغير، دعني أدخل!»",
+    "speaker": "Wolf",
+    "clips": [
+     "ar-3.m4a",
+     "ar-4.m4a"
+    ]
+   },
+   {
+    "text": "قال بيب: «لا، لا، لا! أبدًا أبدًا!»",
+    "speaker": "Pip",
+    "clips": [
+     "ar-5.m4a",
+     "ar-6.m4a"
+    ]
+   }
+  ],
+  "da": [
+   {
+    "text": "Han bankede på døren.",
+    "speaker": null,
+    "clips": [
+     "da-1.m4a"
+    ]
+   },
+   {
+    "text": "Bank, bank, bank!",
+    "speaker": null,
+    "clips": [
+     "da-2.m4a"
+    ]
+   },
+   {
+    "text": "Lille gris, lille gris, luk mig ind! sagde Ulven.",
+    "speaker": "Wolf",
+    "clips": [
+     "da-3.m4a",
+     "da-4.m4a"
+    ]
+   },
+   {
+    "text": "Nej, nej, nej! Ikke for alle hårene på min lille hage! sagde Pip.",
+    "speaker": "Pip",
+    "clips": [
+     "da-5.m4a",
+     "da-6.m4a"
+    ]
+   }
+  ],
+  "de": [
+   {
+    "text": "Er klopfte an die Tür.",
+    "speaker": null,
+    "clips": [
+     "de-1.m4a"
+    ]
+   },
+   {
+    "text": "Klopf, klopf, klopf!",
+    "speaker": null,
+    "clips": [
+     "de-2.m4a"
+    ]
+   },
+   {
+    "text": "Schweinchen, Schweinchen, lass mich rein! sagte der Wolf.",
+    "speaker": "Wolf",
+    "clips": [
+     "de-3.m4a",
+     "de-4.m4a"
+    ]
+   },
+   {
+    "text": "Nein, nein, nein! Bei meinem Ringelschwänzchen, du kommst nicht rein! sagte Pip.",
+    "speaker": "Pip",
+    "clips": [
+     "de-5.m4a",
+     "de-6.m4a"
+    ]
+   }
+  ],
+  "en": [
+   {
+    "text": "He knocked on the door.",
+    "speaker": null,
+    "clips": [
+     "en-1.m4a"
+    ]
+   },
+   {
+    "text": "Knock, knock, knock!",
+    "speaker": null,
+    "clips": [
+     "en-2.m4a"
+    ]
+   },
+   {
+    "text": "“Little pig, little pig, let me come in!” said Wolf.",
+    "speaker": "Wolf",
+    "clips": [
+     "en-3.m4a",
+     "en-4.m4a"
+    ]
+   },
+   {
+    "text": "“No, no, no! Not by the hair of my chinny chin chin!” said Pip.",
+    "speaker": "Pip",
+    "clips": [
+     "en-5.m4a",
+     "en-6.m4a"
+    ]
+   }
+  ],
+  "es": [
+   {
+    "text": "Llamó a la puerta.",
+    "speaker": null,
+    "clips": [
+     "es-1.m4a"
+    ]
+   },
+   {
+    "text": "¡Toc, toc, toc!",
+    "speaker": null,
+    "clips": [
+     "es-2.m4a"
+    ]
+   },
+   {
+    "text": "¡Cerdito, cerdito, déjame entrar! dijo el Lobo.",
+    "speaker": "Wolf",
+    "clips": [
+     "es-3.m4a",
+     "es-4.m4a"
+    ]
+   },
+   {
+    "text": "¡No, no, no! ¡Ni por los pelitos de mi barbillita! dijo Pip.",
+    "speaker": "Pip",
+    "clips": [
+     "es-5.m4a",
+     "es-6.m4a"
+    ]
+   }
+  ],
+  "fa": [
+   {
+    "text": "در خونه رو زد.",
+    "speaker": null,
+    "clips": [
+     "fa-1.m4a"
+    ]
+   },
+   {
+    "text": "تق تق تق!",
+    "speaker": null,
+    "clips": [
+     "fa-2.m4a"
+    ]
+   },
+   {
+    "text": "گرگ گفت: «خوک کوچولو! خوک کوچولو! بذار بیام تو!»",
+    "speaker": "Wolf",
+    "clips": [
+     "fa-3.m4a",
+     "fa-4.m4a"
+    ]
+   },
+   {
+    "text": "پیپ گفت: «نه نه نه! به موهای چونه‌ی کوچولوم قسم، نمی‌ذارم!»",
+    "speaker": "Pip",
+    "clips": [
+     "fa-5.m4a",
+     "fa-6.m4a"
+    ]
+   }
+  ],
+  "fi": [
+   {
+    "text": "Se koputti oveen.",
+    "speaker": null,
+    "clips": [
+     "fi-1.m4a"
+    ]
+   },
+   {
+    "text": "Kop, kop, kop!",
+    "speaker": null,
+    "clips": [
+     "fi-2.m4a"
+    ]
+   },
+   {
+    "text": "Pikku possu, pikku possu, päästä mut sisään! sanoi Susi.",
+    "speaker": "Wolf",
+    "clips": [
+     "fi-3.m4a",
+     "fi-4.m4a"
+    ]
+   },
+   {
+    "text": "Ei, ei, ei! En päästä, en ikinä ikinä! sanoi Pip.",
+    "speaker": "Pip",
+    "clips": [
+     "fi-5.m4a",
+     "fi-6.m4a"
+    ]
+   }
+  ],
+  "fr": [
+   {
+    "text": "Il a frappé à la porte.",
+    "speaker": null,
+    "clips": [
+     "fr-1.m4a"
+    ]
+   },
+   {
+    "text": "Toc, toc, toc !",
+    "speaker": null,
+    "clips": [
+     "fr-2.m4a"
+    ]
+   },
+   {
+    "text": "Petit cochon, petit cochon, laisse-moi entrer ! a dit le Loup.",
+    "speaker": "Wolf",
+    "clips": [
+     "fr-3.m4a",
+     "fr-4.m4a"
+    ]
+   },
+   {
+    "text": "Non, non, non ! Pas par les poils de mon petit menton ! a dit Pip.",
+    "speaker": "Pip",
+    "clips": [
+     "fr-5.m4a",
+     "fr-6.m4a"
+    ]
+   }
+  ],
+  "hi": [
+   {
+    "text": "उसने दरवाज़ा खटखटाया।",
+    "speaker": null,
+    "clips": [
+     "hi-1.m4a"
+    ]
+   },
+   {
+    "text": "खट, खट, खट!",
+    "speaker": null,
+    "clips": [
+     "hi-2.m4a"
+    ]
+   },
+   {
+    "text": "नन्हे सूअर, नन्हे सूअर, मुझे आने दो अंदर! भेड़िया बोला।",
+    "speaker": "Wolf",
+    "clips": [
+     "hi-3.m4a",
+     "hi-4.m4a"
+    ]
+   },
+   {
+    "text": "नहीं, नहीं, नहीं! मेरी ठुड्डी के बालों की कसम, नहीं आने दूँगा अंदर! पिप बोला।",
+    "speaker": "Pip",
+    "clips": [
+     "hi-5.m4a",
+     "hi-6.m4a"
+    ]
+   }
+  ],
+  "it": [
+   {
+    "text": "Bussò alla porta.",
+    "speaker": null,
+    "clips": [
+     "it-1.m4a"
+    ]
+   },
+   {
+    "text": "Toc, toc, toc!",
+    "speaker": null,
+    "clips": [
+     "it-2.m4a"
+    ]
+   },
+   {
+    "text": "Porcellino, porcellino, fammi entrare! disse il Lupo.",
+    "speaker": "Wolf",
+    "clips": [
+     "it-3.m4a",
+     "it-4.m4a"
+    ]
+   },
+   {
+    "text": "No, no, no! Neanche per un pelo del mio mentino! disse Pip.",
+    "speaker": "Pip",
+    "clips": [
+     "it-5.m4a",
+     "it-6.m4a"
+    ]
+   }
+  ],
+  "ja": [
+   {
+    "text": "オオカミは、ドアをノックしました。",
+    "speaker": null,
+    "clips": [
+     "ja-1.m4a"
+    ]
+   },
+   {
+    "text": "トン！トン！トン！",
+    "speaker": null,
+    "clips": [
+     "ja-2.m4a"
+    ]
+   },
+   {
+    "text": "こぶたくん、こぶたくん、中に入れてよ！ と、オオカミは言いました。",
+    "speaker": "Wolf",
+    "clips": [
+     "ja-3.m4a",
+     "ja-4.m4a"
+    ]
+   },
+   {
+    "text": "いやだ、いやだ、いやだよ！ぜったいに入れないよ！ と、ピップは言いました。",
+    "speaker": "Pip",
+    "clips": [
+     "ja-5.m4a",
+     "ja-6.m4a"
+    ]
+   }
+  ],
+  "ko": [
+   {
+    "text": "늑대가 문을 두드렸어요.",
+    "speaker": null,
+    "clips": [
+     "ko-1.m4a"
+    ]
+   },
+   {
+    "text": "똑, 똑, 똑!",
+    "speaker": null,
+    "clips": [
+     "ko-2.m4a"
+    ]
+   },
+   {
+    "text": "아기 돼지야, 아기 돼지야, 문 열어 줘! 늑대가 말했어요.",
+    "speaker": "Wolf",
+    "clips": [
+     "ko-3.m4a",
+     "ko-4.m4a"
+    ]
+   },
+   {
+    "text": "안 돼, 안 돼, 안 돼! 내 턱수염을 걸고 절대 안 돼! 핍이 말했어요.",
+    "speaker": "Pip",
+    "clips": [
+     "ko-5.m4a",
+     "ko-6.m4a"
+    ]
+   }
+  ],
+  "nb": [
+   {
+    "text": "Han banket på døra.",
+    "speaker": null,
+    "clips": [
+     "nb-1.m4a"
+    ]
+   },
+   {
+    "text": "Bank, bank, bank!",
+    "speaker": null,
+    "clips": [
+     "nb-2.m4a"
+    ]
+   },
+   {
+    "text": "Lille gris, lille gris, slipp meg inn! sa Ulven.",
+    "speaker": "Wolf",
+    "clips": [
+     "nb-3.m4a",
+     "nb-4.m4a"
+    ]
+   },
+   {
+    "text": "Nei, nei, nei! Ikke for alle hårene på den lille haka mi! sa Pip.",
+    "speaker": "Pip",
+    "clips": [
+     "nb-5.m4a",
+     "nb-6.m4a"
+    ]
+   }
+  ],
+  "nl": [
+   {
+    "text": "Hij klopte op de deur.",
+    "speaker": null,
+    "clips": [
+     "nl-1.m4a"
+    ]
+   },
+   {
+    "text": "Klop, klop, klop!",
+    "speaker": null,
+    "clips": [
+     "nl-2.m4a"
+    ]
+   },
+   {
+    "text": "Biggetje, biggetje, laat me binnen! zei de Wolf.",
+    "speaker": "Wolf",
+    "clips": [
+     "nl-3.m4a",
+     "nl-4.m4a"
+    ]
+   },
+   {
+    "text": "Nee, nee, nee! Echt niet, bij de haartjes op mijn kinnetje! zei Pip.",
+    "speaker": "Pip",
+    "clips": [
+     "nl-5.m4a",
+     "nl-6.m4a"
+    ]
+   }
+  ],
+  "pl": [
+   {
+    "text": "Zapukał do drzwi.",
+    "speaker": null,
+    "clips": [
+     "pl-1.m4a"
+    ]
+   },
+   {
+    "text": "Puk, puk, puk!",
+    "speaker": null,
+    "clips": [
+     "pl-2.m4a"
+    ]
+   },
+   {
+    "text": "Świnko, świnko, wpuść mnie do środka! powiedział Wilk.",
+    "speaker": "Wolf",
+    "clips": [
+     "pl-3.m4a",
+     "pl-4.m4a"
+    ]
+   },
+   {
+    "text": "Nie, nie, nie! Za nic w świecie, na mój mały ryjek! powiedział Pip.",
+    "speaker": "Pip",
+    "clips": [
+     "pl-5.m4a",
+     "pl-6.m4a"
+    ]
+   }
+  ],
+  "pt": [
+   {
+    "text": "Ele bateu na porta.",
+    "speaker": null,
+    "clips": [
+     "pt-1.m4a"
+    ]
+   },
+   {
+    "text": "Toc, toc, toc!",
+    "speaker": null,
+    "clips": [
+     "pt-2.m4a"
+    ]
+   },
+   {
+    "text": "Porquinho, porquinho, me deixa entrar! disse o Lobo.",
+    "speaker": "Wolf",
+    "clips": [
+     "pt-3.m4a",
+     "pt-4.m4a"
+    ]
+   },
+   {
+    "text": "Não, não, não! Nem pelos pelinhos do meu queixinho! disse o Pip.",
+    "speaker": "Pip",
+    "clips": [
+     "pt-5.m4a",
+     "pt-6.m4a"
+    ]
+   }
+  ],
+  "ro": [
+   {
+    "text": "A bătut la ușă.",
+    "speaker": null,
+    "clips": [
+     "ro-1.m4a"
+    ]
+   },
+   {
+    "text": "Cioc, cioc, cioc!",
+    "speaker": null,
+    "clips": [
+     "ro-2.m4a"
+    ]
+   },
+   {
+    "text": "Purcelușule, purcelușule, lasă-mă să intru! spuse Lupul.",
+    "speaker": "Wolf",
+    "clips": [
+     "ro-3.m4a",
+     "ro-4.m4a"
+    ]
+   },
+   {
+    "text": "Nu, nu, nu! Pe codița mea cârlionțată, nu te las! spuse Pip.",
+    "speaker": "Pip",
+    "clips": [
+     "ro-5.m4a",
+     "ro-6.m4a"
+    ]
+   }
+  ],
+  "ru": [
+   {
+    "text": "Он постучал в дверь.",
+    "speaker": null,
+    "clips": [
+     "ru-1.m4a"
+    ]
+   },
+   {
+    "text": "Тук, тук, тук!",
+    "speaker": null,
+    "clips": [
+     "ru-2.m4a"
+    ]
+   },
+   {
+    "text": "Поросёнок, поросёнок, впусти меня! сказал Волк.",
+    "speaker": "Wolf",
+    "clips": [
+     "ru-3.m4a",
+     "ru-4.m4a"
+    ]
+   },
+   {
+    "text": "Нет, нет, нет! Ни за что, ни за что на свете! сказал Пип.",
+    "speaker": "Pip",
+    "clips": [
+     "ru-5.m4a",
+     "ru-6.m4a"
+    ]
+   }
+  ],
+  "sv": [
+   {
+    "text": "Han knackade på dörren.",
+    "speaker": null,
+    "clips": [
+     "sv-1.m4a"
+    ]
+   },
+   {
+    "text": "Knack, knack, knack!",
+    "speaker": null,
+    "clips": [
+     "sv-2.m4a"
+    ]
+   },
+   {
+    "text": "Lilla gris, lilla gris, släpp in mig! sa Vargen.",
+    "speaker": "Wolf",
+    "clips": [
+     "sv-3.m4a",
+     "sv-4.m4a"
+    ]
+   },
+   {
+    "text": "Nej, nej, nej! Inte för alla hår på min lilla haka! sa Pip.",
+    "speaker": "Pip",
+    "clips": [
+     "sv-5.m4a",
+     "sv-6.m4a"
+    ]
+   }
+  ],
+  "tr": [
+   {
+    "text": "Kapıyı çalmış.",
+    "speaker": null,
+    "clips": [
+     "tr-1.m4a"
+    ]
+   },
+   {
+    "text": "Tak, tak, tak!",
+    "speaker": null,
+    "clips": [
+     "tr-2.m4a"
+    ]
+   },
+   {
+    "text": "Küçük domuzcuk, küçük domuzcuk, aç kapıyı, gireyim! demiş Kurt.",
+    "speaker": "Wolf",
+    "clips": [
+     "tr-3.m4a",
+     "tr-4.m4a"
+    ]
+   },
+   {
+    "text": "Hayır, hayır, hayır! Asla açmam, hiç mi hiç! demiş Pip.",
+    "speaker": "Pip",
+    "clips": [
+     "tr-5.m4a",
+     "tr-6.m4a"
+    ]
+   }
+  ],
+  "uk": [
+   {
+    "text": "Він постукав у двері.",
+    "speaker": null,
+    "clips": [
+     "uk-1.m4a"
+    ]
+   },
+   {
+    "text": "Тук, тук, тук!",
+    "speaker": null,
+    "clips": [
+     "uk-2.m4a"
+    ]
+   },
+   {
+    "text": "Поросятко, поросятко, впусти мене! сказав Вовк.",
+    "speaker": "Wolf",
+    "clips": [
+     "uk-3.m4a",
+     "uk-4.m4a"
+    ]
+   },
+   {
+    "text": "Ні, ні, ні! Ні за мої вусики, ні за мій хвостик! сказав Піп.",
+    "speaker": "Pip",
+    "clips": [
+     "uk-5.m4a",
+     "uk-6.m4a"
+    ]
+   }
+  ],
+  "zh": [
+   {
+    "text": "他敲了敲门。",
+    "speaker": null,
+    "clips": [
+     "zh-1.m4a"
+    ]
+   },
+   {
+    "text": "咚！咚！咚！",
+    "speaker": null,
+    "clips": [
+     "zh-2.m4a"
+    ]
+   },
+   {
+    "text": "小猪，小猪，让我进去吧！ 大灰狼说。",
+    "speaker": "Wolf",
+    "clips": [
+     "zh-3.m4a",
+     "zh-4.m4a"
+    ]
+   },
+   {
+    "text": "不行，不行，不行！我下巴上的小毛毛都不答应！ 皮普说。",
+    "speaker": "Pip",
+    "clips": [
+     "zh-5.m4a",
+     "zh-6.m4a"
+    ]
+   }
+  ]
+ }
+}

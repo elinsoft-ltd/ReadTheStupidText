@@ -1,10 +1,12 @@
-# Slice 629 (mock NotifyAsk, frame 13a): the last onboarding step asks about new book notifications. The push stand-in (new-books mode=push-allow) makes push "available" on a test install and reaches nothing.
+# Slice 629 (Slice 701, boards i8_O6, px_O6 and pad_O6): the last onboarding step asks about new book notifications and says when the alert comes. The push stand-in (new-books mode=push-allow) makes push "available" on a test install and reaches nothing.
 # "Not now" saves the answer: setup ends on the locked shelf, the first unlock asks nothing, and the Settings switch "New book notifications" is off.
+# The launch puts The Three Little Pigs on the shelf (hook import-test-book; Slice 701 took the books step out), so setup ends on the shelf and the book is there to open.
 # Scripted only. Against a build without the step the NotifyAskPage id never shows, so this flow fails there.
 # layout-check
 # expect-log: [NotifyAsk] shown onboarding=True
 # expect-log: [NotifyAsk] not now
 # expect-log: HOOK open-book opened page=1
+# Slice 701 part D: the tour is set to done at the start (helpers/tour-done.yaml), so setup ends as this flow expects; the tour has its own flows (onboarding-tour, ios-onboarding-tour).
 appId: uk.sirous.dinoreader.dbg
 name: First run, the notification question is the last step and Not now is kept
 ---
@@ -14,8 +16,10 @@ name: First run, the notification question is the last step and Not now is kept
     permissions:
       all: allow
     arguments:
-      cmd: test-store
-      mode: ok
+      cmd: import-test-book
+      id: three-little-pigs
+- runFlow:
+    file: helpers/tour-done.yaml
 - extendedWaitUntil:
     visible:
       id: FirstRunLanguage
@@ -26,7 +30,7 @@ name: First run, the notification question is the last step and Not now is kept
       cmd: new-books
       mode: push-allow
 - tapOn:
-    text: "Continue"
+    id: FirstRunLanguage-en
     waitToSettleTimeoutMs: 300
 - tapOn:
     id: android:id/button2
@@ -38,16 +42,6 @@ name: First run, the notification question is the last step and Not now is kept
     timeout: 15000
 - tapOn:
     id: OnboardingLanguagesContinue
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible:
-      id: FirstBooksPicker
-    timeout: 30000
-- tapOn:
-    id: FirstBookCard-1
-    waitToSettleTimeoutMs: 300
-- tapOn:
-    id: FirstBooksContinue
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     visible:
@@ -72,6 +66,10 @@ name: First run, the notification question is the last step and Not now is kept
     timeout: 15000
 - assertVisible:
     id: NotifyAskYes
+- assertVisible: "Tell you about new books\\?"
+- assertVisible: "New this week: .*"
+- assertVisible: "At most one alert a week, on Saturday evening.*"
+- takeScreenshot: shot-notify-ask-onboarding
 - tapOn:
     id: NotifyAskNotNow
     waitToSettleTimeoutMs: 800

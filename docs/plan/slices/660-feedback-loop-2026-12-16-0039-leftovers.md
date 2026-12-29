@@ -2,6 +2,8 @@
 
 **Product:** Shared
 
+*Plan-cleanup check 2026-12-25 (item 10 Watch line fired; slice stays closed): since 2026-12-23 the retry ran 6 times in 5 runs of `dinoreader-ios-sim.yml`: it passed once (51663278325) and failed 5 times (51846329248, 51826862306, 51826557543 twice, 51779516430); in 51826557543 and 51779516430 the device could not be booted again. The Watch line is replaced by Slice 748, "an iOS simulator run survives a simulator that dies mid-batch".*
+
 *Plan-cleanup check 2026-12-23 (item 10 watch, slice stays closed): the Actions API now lists only 2 runs of `dinoreader-ios-sim.yml` (51196275501 success, 51185889625 failure, both 2026-12-22, `feat/s672`, attempt 1). Their logs show the retry code only as script text: no retry and no "did not finish in 300 s" warning fired. The retry is still unproven on a real runner; it stays a Watch line.*
 
 *2026-12-18 plan-cleanup check: verdict close. All 15 items are built. ClaudeSkills PR #679 is still OPEN (`gh pr view 679`, updatedAt 2026-12-09) and now conflicts with ClaudeSkills main (`git merge-tree` CONFLICT in `skills/feedback-loop/secrets-read-guard.mjs`); it is another repo's change owned by Slice 515, so it moved to an Outstanding work line (rebase, then merge on the local gate, or close). The first real macOS run of `dinoreader-ios-sim.yml` is a Watch line, not slice work (the workflow has the `bootstatus` retry on main; runs after PR #2157 are `gh run list -w dinoreader-ios-sim.yml`: success 50086730226, failure 50101512679 on 2026-12-17, not read for the retry path).*

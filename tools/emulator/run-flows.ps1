@@ -17,6 +17,7 @@
   Slice 532: a flow whose header says `# needs: slow-link` runs with its DOWNLOAD held, not the link: `adb root`, then a `tc` ingress police on wlan0 starts when logcat shows
   `[Prefetch] downloading` and is removed after -HoldSeconds (default 20) and after the flow, also when it fails (`DOWNLOAD HOLD:` lines say which path ran). The link itself is throttled
   (-NetSpeed kbit/s, -NetDelay) only when you pass one, and reset to full/none after the flow; Wi-Fi is not changed. The phone runner skips such flows.
+  No flow has this header since Slice 701 part A, which also removed the line `[Prefetch] downloading` from the app: see $script:DownloadHoldMarker in common.ps1 before writing a new one.
   Slice 207: lint-flows.ps1 runs first and stops the run when it finds a problem. A lease on the emulator (tools/lease-common.ps1, owner from
   $env:RTST_DEVICE_OWNER, else $env:RTST_PHONE_OWNER, else run-flows-<pid>) keeps two runs off one serial: the second prints `LEASE waiting on <owner>`
   once a minute for up to -LeaseWaitMinutes (default 15), then exits 4 naming the holder.
@@ -31,6 +32,10 @@
   its timeouts. (2) The emulator boots from its clean snapshot (start-warm.ps1; -ColdBoot skips it). (3) On a build cache miss the emulator boots while the APK builds. (4) One call runs every requested
   flow (-Flow takes a comma list); with -Split (or RTST_SPLIT=1) and 4 or more flows the second half runs at the same time on emulator 2 (booted and installed then, stopped after). The split is opt-in
   (default: one emulator, Slice 207's limit); emulator 2 gets 180 s to boot, then its flows run on emulator 1 instead.
+  ClaudeSkills Slice 111: -Budget <minutes> (1 to 120) is a hard end for the whole run, counted from the start of this script: the lint, the lease wait, the install, the emulator start, the preflight,
+  reruns and saving evidence all count; only building the APK does not (its time is added to the end). At the end the flow that runs is stopped with its Maestro processes, the cleanup runs, the summary
+  lists the cut flow as TIMEOUT (budget) and the flows that never started as NOTRUN (budget), and the run exits 9 (also when a flow failed before the cut: the summary says so). The emulator stays up.
+  -App auto and the -Split run on emulator 2 get the time left (run-budget.ps1, budget-watchdog.ps1). Without -Budget there is no overall limit, unless a run that started this one has a deadline.
 #>
 param(
     [Parameter(Mandatory)][ValidateSet('rtst', 'dino', 'auto')][string]$App,
@@ -46,11 +51,24 @@ param(
     # Slice 532: the throttle a flow with `# needs: slow-link` runs under (emulator console presets or numbers, speeds in kbit/s). Optional: the default is no throttle (the download is held instead, -HoldSeconds). Set before that flow, reset to full/none after it.
     [string]$NetSpeed = '',
     [string]$NetDelay = '',
-    [int]$HoldSeconds = 20   # Slice 532: how long a `# needs: slow-link` flow's download is held (tc police on wlan0) once `[Prefetch] downloading` shows; released after that and after the flow
+    [int]$HoldSeconds = 20,   # Slice 532: how long a `# needs: slow-link` flow's download is held (tc police on wlan0) once `[Prefetch] downloading` shows; released after that and after the flow
+    [ValidateRange(1, 120)][int]$Budget   # ClaudeSkills Slice 111: minutes from the start of this script after which the run is ended (exit 9); not given = no limit
 )
+$runStart = Get-Date
 $ErrorActionPreference = 'Stop'
 # A script error ends the run with exit 1 (after the finally blocks), so a run that errored never looks green to a caller that reads the exit code.
-trap { Write-Host "run-flows.ps1: $($_.Exception.Message)"; exit 1 }
+# Past the budget every error is the budget's: the watchdog has ended the child process that failed.
+trap {
+    Write-Host "run-flows.ps1: $($_.Exception.Message)"
+    if (-not (Test-RunBudgetOver $_.Exception.Message)) { exit 1 }
+    Write-BudgetSummary
+    exit $script:ExitBudgetEnded
+}
+# What the summary of a cut run reads; set here because -App auto runs this script inside itself, where an unset name would show the outer run's value.
+$files = @(); $results = $null; $secondRun = $null; $secondExit = $null
+$budgetNames = $null   # the flows of this emulator, once a -Split is decided
+$budgetFlow = $null    # the flow that runs now
+. (Join-Path $PSScriptRoot 'run-budget.ps1')
 . (Join-Path $PSScriptRoot '..\rtst-maintenance.ps1'); Assert-RtstTestsAllowed $App   # Slice 510
 . (Join-Path $PSScriptRoot 'common.ps1')
 . (Join-Path $PSScriptRoot 'auto-apps.ps1')
@@ -60,8 +78,22 @@ trap { Write-Host "run-flows.ps1: $($_.Exception.Message)"; exit 1 }
 $Instance = Resolve-EmulatorInstance $Instance   # 'tablet' -> '3'
 Set-EmulatorInstance $Instance
 
+# The summary of a run its budget ended. The flow list may not be known yet (the lint or the lease wait took all the time): then it is read here.
+function Write-BudgetSummary {
+    $names = $budgetNames
+    if (-not $names) { $names = @($files | ForEach-Object { $_.BaseName }) }
+    if (-not $names -and $Flow) { $names = @(Split-FlowList $Flow) }
+    if (-not $names -and $App -ne 'auto') { $names = @(Find-FlowFiles (Join-Path $script:RepoRoot ".maestro\$App") '' | ForEach-Object { $_.BaseName }) }
+    $ended = if ($results) { $results.ToArray() } else { @() }
+    Format-BudgetSummary $App $names $ended $budgetFlow ((Get-Date) - $runStart).TotalSeconds | ForEach-Object { Write-Host $_ }
+}
+
+$budgetRun = Start-RunBudget $Budget $runStart $script:StateDir   # $null without a limit; also $null inside an -App auto run, whose budget covers this one
+# Everything below runs in this block (not re-indented, to keep the diff small): its finally ends the watchdog, whatever ended the run.
+try {
 # Slice 207: a flow with a wrong command name, a bad escape or an unexplained clearState fails here, before any build or device time is spent.
 & (Join-Path $PSScriptRoot 'lint-flows.ps1')
+Assert-RunBudget 'the flows were linted'
 if ($LASTEXITCODE -ne 0) { Write-Host 'The flow lint failed (see above): fix the flows first. Nothing was built or run.'; exit 1 }
 
 # Slice 284 item 3: this run marks its worktree as busy with its own uniquely named file in the git dir (the agents' `device-test-running*` marks), removed in the outer finally
@@ -100,13 +132,18 @@ $runMark = New-WorktreeRunMark 'run-flows' $PSScriptRoot
 # -App auto: one run per touched app, each through this same script, so a failing app does not hide the next one.
 if ($App -eq 'auto') {
     $touched = Select-AutoApps @(& (Join-Path $PSScriptRoot '..\test-targets.ps1') -Platform android -Raw)   # Slice 510: RTST is skipped, not failed (auto-apps.ps1, Slice 518 item 24)
+    Assert-RunBudget 'the touched apps were looked up'   # a cut git call must not read as "nothing touched"
     if ($touched.Count -eq 0) { Write-Host 'NO ANDROID APP IS TOUCHED BY THIS CHANGE: no flows ran. That is a skip, not a test pass.'; exit 0 }
     $worst = 0
     foreach ($name in $touched) {
         $flowArgs = if ($Flow) { @('-Flow', ((Split-FlowList $Flow) -join ',')) } else { @() }
         & $PSCommandPath -App $name -Instance $Instance -Install:$Install -NoBuild:$NoBuild -Split:$Split -ColdBoot:$ColdBoot -LogTimeoutSeconds $LogTimeoutSeconds @flowArgs
-        if ($LASTEXITCODE -eq $script:EmulatorExitCacheMissed -and $worst -eq 0) { $worst = $script:EmulatorExitCacheMissed }   # "build first" stays distinct from a failure...
-        elseif ($LASTEXITCODE -ne 0) { $worst = 1 }   # ...but a real failure of any app wins
+        $code = $LASTEXITCODE
+        $worst = Join-AutoExitCode $worst $code   # "build first" (6) and "budget over" (9) stay distinct from a failure, but a real failure of any app wins
+        if ($code -eq $script:ExitBudgetEnded) {
+            foreach ($rest in @($touched | Select-Object -Skip ([array]::IndexOf(@($touched), $name) + 1))) { Write-Host "NOTRUN all flows of $rest (budget)" }
+            break
+        }
     }
     exit $worst
 }
@@ -167,6 +204,7 @@ function Wait-LogMarkers([string[]]$Expected) {
         $log = Get-TestLog
         $missing = @($Expected | Where-Object { -not (Test-LogMarker $log $_) })
         if ($missing.Count -eq 0) { return @() }
+        Assert-RunBudget 'waiting for the log markers of a flow'
         Start-Sleep -Milliseconds 700
     } while ((Get-Date) -lt $deadline)
     return $missing
@@ -303,13 +341,16 @@ function Restart-Emulator {
     try {
         Write-Host "EMULATOR RESTART: stopping and starting $($script:Serial) from $($script:StateDir)."
         & (Join-Path $PSScriptRoot 'stop.ps1') -Instance $Instance | Out-Null
+        Assert-RunBudget 'the emulator restarted'
         & (Join-Path $PSScriptRoot 'start-warm.ps1') -Instance $Instance -ColdBoot | Out-Null   # a dead system_server: not from a snapshot taken on the same image
+        Assert-RunBudget 'the emulator restarted'
     } finally { Pop-Location }
     $installed = & $script:Adb -s $script:Serial shell pm list packages $packages[$App] 2>&1 | Out-String
     $stale = (Get-InstalledKey $App) -ne (Get-BuildKey)  # a restart on a different baseline: the installed build is not the current one
     if ($stale -or -not ($installed -match [regex]::Escape($packages[$App]))) {
         $null = & (Join-Path $PSScriptRoot 'install-debug.ps1') -App $App -Instance $Instance
         Exit-OnNoBuildMiss
+        Assert-RunBudget 'the app was installed after the restart'
     }
 }
 
@@ -318,17 +359,52 @@ function Exit-OnNoBuildMiss {
     if ($LASTEXITCODE -eq $script:EmulatorExitCacheMissed) { exit $script:EmulatorExitCacheMissed }
 }
 
+# Slice 752: the refusal text when the app on the device is no longer the build under test (the record's key, or what the device shows now, differs); $null when it is.
+function Get-RunBuildProblem {
+    $identity = Get-DeviceBuildIdentity $packages[$App]
+    if (-not $identity) {   # an unreadable answer may be a dead emulator: let the health guard restart it, then read once more; still unreadable is a mismatch
+        $null = Confirm-EmulatorHealthy 'before the build check'
+        $identity = Get-DeviceBuildIdentity $packages[$App]
+    }
+    return (Get-InstalledBuildProblem (Read-InstalledRecord $App) $script:UnderTestKey $script:RepoRoot $identity)
+}
+
+# Slice 752: the NOT-RUN result of a flow whose build check failed. It is neither PASS nor FAIL, and the run exits non-zero (a NotRun that is not a skip).
+# $Previous is the flow's own result when the change was found after it ran: its problem and crash line stay in the text.
+function New-BuildMismatchResult([System.IO.FileInfo]$File, [string]$Problem, $Previous = $null) {
+    $evidence = ''
+    if ($Previous -and $Previous.Problem) { $evidence = " The flow itself reported: $((("$($Previous.Problem)" -split '\r?\n')[0]).Trim())" }
+    elseif ($Previous) {
+        $crash = @(@($Previous.Crash) | Where-Object { $_ })   # a result with no Crash property gives one null entry: not a crash
+        if ($crash.Count -gt 0) { $evidence = " The flow itself crashed: $(Get-FirstCrashLine $crash)" }
+    }
+    return [pscustomobject]@{ Name = $File.BaseName; Seconds = 0.0; Problem = $null; Crash = @(); CrashLog = ''; NotRun = "$Problem$evidence"; BuildMismatch = $true; Phases = ''; Retried = $null; FirstRunSeconds = 0.0; RunnerStuck = $false; StuckPid = 0; RetryLogs = @() }
+}
+
+# Slice 752: checks the build before and after one flow and returns that flow's result; a mismatch never reinstalls, it stops the run (the caller sets the stop line).
+function Invoke-FlowOnBuildUnderTest([System.IO.FileInfo]$File, [scriptblock]$Run) {
+    $before = Get-RunBuildProblem
+    if ($before) { return (New-BuildMismatchResult $File $before) }
+    $r = & $Run
+    $after = Get-RunBuildProblem
+    if ($after -and -not (Test-RunnerStuck $r)) { return (New-BuildMismatchResult $File $after $r) }
+    return $r
+}
+
 # Slice 215: the health check before a flow and after a failed one. Returns $true when the emulator is healthy now (after one restart when it was not).
 # The second consecutive unhealthy check (the count resets when a flow ends on a healthy emulator) stops it (exit 5) naming the problem: the emulator keeps dying, and a flow result on it means nothing.
 function Confirm-EmulatorHealthy([string]$When) {
+    Assert-RunBudget "the emulator was checked ($When)"
     $problem = Get-EmulatorHealthProblem
     if (-not $problem) { return $true }
+    Assert-RunBudget "the emulator was checked ($When)"   # an adb call the budget ended is no unhealthy emulator
     $script:UnhealthyCount++
     Write-Host "EMULATOR UNHEALTHY ($When): $problem"
     Save-EmulatorEvidence (Join-Path $script:MaestroOut ("unhealthy-{0}-{1}" -f (Get-Date -Format 'yyyyMMdd-HHmmss'), $script:UnhealthyCount))
     if ($script:UnhealthyCount -ge 2) { Write-Host "EMULATOR UNHEALTHY twice in this run (last: $problem). Stopping: restart it by hand and look at the evidence folder under $($script:MaestroOut)."; exit $script:ExitEmulatorUnhealthy }
     Restart-Emulator
     $again = Get-EmulatorHealthProblem
+    Assert-RunBudget 'the emulator was checked after the restart'
     if ($again) { $script:UnhealthyCount++; Write-Host "EMULATOR UNHEALTHY after the restart: $again. Stopping."; exit $script:ExitEmulatorUnhealthy }
     Write-Host "Emulator healthy again after the restart; the flow runs once more."
     return [bool]$false
@@ -377,11 +453,14 @@ function Test-MaestroPreflight([string]$Maestro, [int]$TimeoutSeconds = $script:
 }
 
 function Confirm-EmulatorPreflight([string]$Maestro) {
+    Assert-RunBudget 'the preflight started'
     if (-not (Set-ProcessJavaHome)) { exit $script:ExitJdkNotFound }   # Slice 389: a dead JAVA_HOME is replaced for this process; no JDK at all stops here with one line (exit 7, not the emulator's 5)
     if (Test-MaestroPreflight $Maestro $script:PreflightFirstTimeoutSeconds) { Write-Host 'PREFLIGHT passed: the emulator and the Maestro driver answer.'; return }
+    Assert-RunBudget 'the preflight ran'
     Write-Host 'PREFLIGHT failed: cold-booting the emulator and trying once more.'
     Restart-Emulator
     if (Test-MaestroPreflight $Maestro $script:PreflightFirstTimeoutSeconds) { Write-Host 'PREFLIGHT passed after the cold boot.'; return }
+    Assert-RunBudget 'the preflight ran'
     Write-Host "PREFLIGHT failed again after a cold boot. Stopping: no flow result on this emulator would mean anything (output: $(Join-Path $script:StateDir "preflight-i$Instance.err"))."
     exit $script:ExitEmulatorUnhealthy
 }
@@ -433,6 +512,7 @@ $script:HoldJob = $null
 
 function Invoke-Flow([string]$Maestro, [System.IO.FileInfo]$File) {
     $ErrorActionPreference = 'Continue'
+    Assert-RunBudget "$($File.BaseName) started"
     $needs = @(Get-FlowNeeds $File.FullName)   # read once: every check below derives from this one list (Slice 532 review #6)
     $cellular = $needs -contains 'cellular-only'   # Slice 532 review #1: slow-link never changes Wi-Fi; a flow runs on the link its header names
     $cycle = $needs -contains 'screen-cycle'
@@ -518,7 +598,7 @@ function Invoke-FlowBody([string]$Maestro, [System.IO.FileInfo]$File, [bool]$Cyc
     $exit = $run.ExitCode
     $phasesLine = Get-FlowPhasesLine $File.BaseName $startedAt $sw.Elapsed.TotalSeconds
     $problem = $null
-    if ($exit -ne 0) { $problem = Format-MaestroFailure $run.Stderr $run.Stdout; Save-MaestroOutput $File.BaseName $run }
+    if ($exit -ne 0) { $problem = Format-MaestroFailure $run.Stderr $run.Stdout; Save-MaestroOutput $File.BaseName $run; Assert-RunBudget "$($File.BaseName) ran" }
     else {
         $missing = Wait-LogMarkers @(Get-ExpectedLogs $File.FullName)
         $forbidden = @(Get-LogAssertionProblems (Get-TestLog) (Get-Content $File.FullName -Raw))   # Slice 595 item 21: after the positive markers, so the run is complete
@@ -590,12 +670,15 @@ function Invoke-FlowCrashRetry([string]$Maestro, [System.IO.FileInfo]$File) {
 # Slice 241 item 3: on a cache miss the emulator boots (detached, in the background) while the APK builds, and both are waited for before the install.
 function Build-BeforeLease {
     $key = Get-BuildKey
-    $needed = $Install -or ((Get-InstalledKey $App) -ne $key)
+    $record = Read-InstalledRecord $App
+    $needed = $Install -or ((Get-InstalledKey $App) -ne $key) -or -not ($record -and $record.Identity)   # Slice 752: an old record with no identity is reinstalled too, so the cache check and exit 6 come before the lease and boot
     if ($needed -and -not (Find-CachedBuild (Get-NoBuildLookupDir (Get-BuildDir $App (Get-EmulatorBuildPlatform $App) $key)) '*-Signed.apk')) {
         if (Test-NoBuildRequested $NoBuild) { Write-EmulatorNoBuildMiss $App $key; exit $script:EmulatorExitCacheMissed }
+        Assert-RunBudget 'the build was looked up'
         $boot = if (Test-EmulatorPresent) { $null } else { Start-EmulatorBootInBackground $Instance -ColdBoot:$ColdBoot }
         if ($boot) { Write-Host "Cache miss: building the $App APK while $($script:Serial) boots." }
         $built = $false
+        # install-debug.ps1 itself takes the build's time out of a -Budget, after its wait to start the build.
         try { & (Join-Path $PSScriptRoot 'install-debug.ps1') -App $App -Instance $Instance -BuildOnly; $built = $true }
         finally {
             # A failed build shows its own error: the boot is not waited for and its failure never replaces the build's, but the boot this call started is stopped.
@@ -621,7 +704,8 @@ function Find-RequestedFlows([string]$FlowDir) {
 # Slice 241: stops a detached emulator boot this run started (the start-warm wrapper first, so it cannot start the emulator after stop.ps1 ran, then the emulator).
 function Stop-BackgroundBoot($Boot, [int]$InstanceNumber) {
     if (-not $Boot.HasExited) { & taskkill.exe /T /F /PID $Boot.Id 2>&1 | Out-Null }
-    & (Join-Path $PSScriptRoot 'stop.ps1') -Instance $InstanceNumber | Out-Null
+    Set-RunBudgetCleaningUp $true   # also past the budget: an emulator this run booted for nothing does not stay
+    try { & (Join-Path $PSScriptRoot 'stop.ps1') -Instance $InstanceNumber | Out-Null } finally { Set-RunBudgetCleaningUp $false }
 }
 
 # Slice 241 item 4: the second half of the flows on emulator 2, as a detached run-flows call (output to a file). Returns the process, or $null when nothing goes there.
@@ -647,6 +731,10 @@ function Start-SecondHalf($Names, $Boot) {
 }
 
 function Wait-SecondHalf($Process) {
+    if ($global:RtstRunBudget) {   # emulator 2's run has the same end and stops itself; it gets a minute more for its own cleanup, and one that still hangs is ended here
+        $left = [math]::Max(0, ($global:RtstRunBudget.Deadline - (Get-Date)).TotalSeconds) + $script:SecondHalfCleanupSeconds
+        if (-not $Process.WaitForExit([int](1000 * $left))) { Write-Host 'SPLIT: the run on emulator 2 did not end after its budget; ending it.'; Stop-ProcessTree $Process.Id }
+    }
     $Process.WaitForExit()
     $null = $Process.Handle
     $log = Join-Path $script:StateDir 'split-i2.log'
@@ -678,6 +766,7 @@ function Assert-LeaseHeld([string]$Owner, [string]$When) {
 }
 
 $script:UnhealthyCount = 0  # Slice 215: emulator deaths seen in this run; the second one stops it (exit 5)
+$script:SecondHalfCleanupSeconds = 90
 $script:ActivityWaitMinutes = 90
 $script:ActivityWaitSliceMinutes = 10
 Build-BeforeLease
@@ -686,7 +775,8 @@ Build-BeforeLease
 $leaseOwner = Get-DeviceLeaseOwner 'run-flows'
 $leaseTaken = $false
 try {
-    $heldBy = Wait-ForLease $script:Serial $leaseOwner $script:EmulatorLeaseMinutes $LeaseWaitMinutes 'emulator'
+    $heldBy = Wait-ForLease $script:Serial $leaseOwner $script:EmulatorLeaseMinutes (Limit-MinutesToRunBudget $LeaseWaitMinutes) 'emulator'
+    if ($heldBy) { Assert-RunBudget "waiting for $($script:Serial), used by $heldBy" }
     if ($heldBy) { Write-Host "LEASE held: $($script:Serial) is used by $heldBy; waited $LeaseWaitMinutes min. Not running flows."; exit $script:ExitLeaseHeld }
     $leaseTaken = $true
     $maestro = Find-Maestro
@@ -711,10 +801,10 @@ try {
     $splitAsked = ($Split.IsPresent -or $env:RTST_SPLIT -eq '1') -and $Instance -eq 1
     $splitPlan = Split-FlowNames @($files | ForEach-Object { $_.BaseName }) $splitAsked
     $boot2 = $null
-    $secondRun = $null
     if ($splitPlan.Second.Count -gt 0) { $null = & (Join-Path $PSScriptRoot 'new-avd.ps1'); $boot2 = Start-EmulatorBootInBackground 2; $priorTwoEmulators = $env:RTST_ALLOW_TWO_EMULATORS; $env:RTST_ALLOW_TWO_EMULATORS = '1' }
     if ($Install) { & (Join-Path $PSScriptRoot 'install-debug.ps1') -App $App -Instance $Instance }
     else { & (Join-Path $PSScriptRoot 'start-warm.ps1') -Instance $Instance -ColdBoot:$ColdBoot | Out-Null }
+    Assert-RunBudget 'the emulator started'
 
     # Slice 215: health first. A dead system_server must be reported and restarted here, not surface below as "not installed" (2026-10-31 kill test).
     $null = Confirm-EmulatorHealthy 'before the install check'
@@ -722,10 +812,14 @@ try {
     # Without -Install the installed app must be the build for the current inputs; a stale one is replaced (from the cache when it exists).
     if (-not $Install) {
         $currentKey = Get-BuildKey
-        if ((Get-InstalledKey $App) -ne $currentKey) {
-            Write-Host "The installed $App build is not the one for the current inputs (key $currentKey); installing it first."
+        $script:UnderTestKey = $currentKey
+        $identityProblem = Get-InstalledBuildProblem (Read-InstalledRecord $App) $currentKey $script:RepoRoot (Get-DeviceBuildIdentity $packages[$App])   # Slice 752: another key, another identity or an old record all reinstall here, before the first flow
+        if ((Get-InstalledKey $App) -ne $currentKey -or $identityProblem) {
+            Write-Host "The installed $App build is not known to be the one under test (key $currentKey); installing it first."
+            if ($identityProblem) { Write-Host $identityProblem }
             & (Join-Path $PSScriptRoot 'install-debug.ps1') -App $App -Instance $Instance
             Exit-OnNoBuildMiss
+            Assert-RunBudget 'the app was installed'
         }
     }
 
@@ -736,6 +830,7 @@ try {
     if ($installProblem -and $installProblem -like 'EMULATOR UNHEALTHY*') { Write-Host $installProblem; $null = Confirm-EmulatorHealthy 'at the install check'; $installed = & $script:Adb -s $script:Serial shell pm list packages $packages[$App]; $installProblem = Resolve-InstallProblem (Join-PmLines $installed) $packages[$App] }
     if ($installProblem) { throw "$installProblem; run install-debug.ps1 -App $App (or pass -Install)." }
 
+    if (-not $script:UnderTestKey) { $script:UnderTestKey = Get-BuildKey }   # with -Install the key is taken here; the record install-debug just wrote is the baseline
     $total = [Diagnostics.Stopwatch]::StartNew()
     $stuckPid = 0
     $activity = Start-FlowsActivity "flows-$App-i$Instance" $leaseOwner
@@ -747,6 +842,7 @@ try {
         $secondRun = Start-SecondHalf @($splitPlan.Second) $boot2
         $myNames = @($splitPlan.First)
         if (@($splitPlan.Second).Count -gt 0 -and -not $secondRun) { $myNames += @($splitPlan.Second) }   # emulator 2 did not come up: its flows run here
+        $budgetNames = $myNames
         $results = New-Object System.Collections.Generic.List[object]
         $noTtsEngine = Test-NoTtsEngineConfirmed { Get-EmulatorTtsServices }   # Slice 317 item 4: two probes a few seconds apart; a `# needs: voice` flow is skipped before it runs only when both say no engine
         $crashedIn = $null
@@ -757,16 +853,22 @@ try {
                 $results.Add([pscustomobject]@{ Name = $file.BaseName; Seconds = 0; Problem = $null; Crash = @(); NotRun = $stopLine })
                 continue
             }
+            Assert-RunBudget "$($file.BaseName) was next"
             Assert-LeaseHeld $leaseOwner 'during the flows'  # renewed between flows
+            $budgetFlow = $file.BaseName
             $fileNeeds = @(Get-FlowNeeds $file.FullName)
-            $r = if (Test-TabletSkip $fileNeeds $Instance) { New-TabletSkipResult $file $Instance } elseif (Test-NoVoiceSkip $fileNeeds $noTtsEngine) { New-NoVoiceSkipResult $file } else { Invoke-FlowCrashRetry $maestro $file }
-            Write-Host ("{0,-5} {1} ({2:n1} s){3}" -f $(if ($r.Problem) { 'FAIL' } elseif ($r.NotRun) { 'SKIP' } else { 'PASS' }), $r.Name, $r.Seconds, $(if ($r.Retried) { ' [crash-retried]' } else { '' }))
+            $r = Invoke-FlowOnBuildUnderTest $file { if (Test-TabletSkip $fileNeeds $Instance) { New-TabletSkipResult $file $Instance } elseif (Test-NoVoiceSkip $fileNeeds $noTtsEngine) { New-NoVoiceSkipResult $file } else { Invoke-FlowCrashRetry $maestro $file } }
+            if ($r.Problem -or $r.NotRun) { Assert-RunBudget "$($file.BaseName) ran" }   # a flow the budget cut is a timeout, not a failure of the app
+            $buildStop = [bool]$r.PSObject.Properties['BuildMismatch']   # Slice 752: the build changed under the run; the flow is reported neither PASS nor FAIL
+            Write-Host ("{0,-5} {1} ({2:n1} s){3}" -f $(if ($buildStop) { 'NOTRUN' } elseif ($r.Problem) { 'FAIL' } elseif ($r.NotRun) { 'SKIP' } else { 'PASS' }), $r.Name, $r.Seconds, $(if ($r.Retried) { ' [crash-retried]' } else { '' }))
             if ($r.Phases) { Write-Host $r.Phases }
             if ($r.Problem) { Write-Host ($r.Problem -replace '(?m)^', '      ') }
             $reason = Get-RunStopReason $r   # Slice 301: a stuck Maestro tree (it may still hold the device) or a crash ends the run; the stuck one is named as that, never as an app crash
-            if ($reason) { $crashedIn = $r.Name; $stopLine = Format-RunStopLine $r.Name $reason; Write-Host $stopLine; Write-Host 'The remaining flows on this emulator are not run.' }
+            if ($buildStop) { $crashedIn = $r.Name; $stopLine = $r.NotRun; Write-Host $stopLine; Write-Host 'The remaining flows on this emulator are not run.' }
+            elseif ($reason) { $crashedIn = $r.Name; $stopLine = Format-RunStopLine $r.Name $reason; Write-Host $stopLine; Write-Host 'The remaining flows on this emulator are not run.' }
             if (Test-RunnerStuck $r) { $stuckPid = $r.StuckPid }
             $results.Add($r)
+            $budgetFlow = $null
         }
         if (-not $stuckPid) { Clear-AnrDialog 'after the flows' }
     } finally {
@@ -782,13 +884,20 @@ try {
     foreach ($logLine in @(Format-RetryLogLines $results.ToArray())) { Write-Host $logLine }
     foreach ($stuckSummary in @(Format-RunnerStuckSummary $results.ToArray())) { Write-Host $stuckSummary }
     $secondExit = if ($secondRun) { Wait-SecondHalf $secondRun } else { 0 }
+    if ($secondExit -eq $script:ExitBudgetEnded -and $failed -eq 0 -and $notRun -eq 0) { exit $script:ExitBudgetEnded }   # only emulator 2's flows were cut (its summary is above)
     if ($failed -gt 0 -or $notRun -gt 0 -or $secondExit -ne 0) { exit 1 }
 } finally {
+    $cut = $global:RtstRunBudget -and (Test-RunBudgetOver '')
+    Set-RunBudgetCleaningUp $true   # from here on nothing throws because of the budget: the cleanup below always runs to its end
+    if ($cut -and $secondRun -and $null -eq $secondExit) { $null = Wait-SecondHalf $secondRun }   # it reports its own flows, and emulator 2 must not be stopped under it
+    if ($cut -and $leaseTaken -and -not $script:DialogGuardLeaseLost) { try { $null = Invoke-AdbBounded @('-s', $script:Serial, 'shell', 'am', 'force-stop', $script:MaestroDriverPackage) } catch { Write-Host "BUDGET: warning, the Maestro driver could not be stopped: $($_.Exception.Message)" } }   # its host side was ended; a driver left on the emulator breaks the next run's first flow
     try { $null = Remove-MaestroTempDir $script:MaestroTempDir } catch { Write-Warning "Maestro temp APK cleanup failed: $($_.Exception.Message)" }   # Slice 315 item 2: also when discovery, install or boot threw
     if ($leaseTaken) { Remove-Lease $script:Serial $leaseOwner 0 'emulator' | Out-Null }
     if ($boot2) { if ($null -eq $priorTwoEmulators) { Remove-Item Env:RTST_ALLOW_TWO_EMULATORS -ErrorAction SilentlyContinue } else { $env:RTST_ALLOW_TWO_EMULATORS = $priorTwoEmulators }; & (Join-Path $PSScriptRoot 'stop.ps1') -Instance 2 | Out-Null }   # only a split boots emulator 2, so only a split stops it
+    Set-RunBudgetCleaningUp $false   # an -App auto run goes on with its next app
 }
 } finally {
     try { Remove-WorktreeRunMark $runMark } catch { Write-Warning "Run mark removal failed: $($_.Exception.Message)" }
     try { if ($null -eq $priorNoBuild) { Remove-Item Env:RTST_NO_BUILD -ErrorAction SilentlyContinue } else { $env:RTST_NO_BUILD = $priorNoBuild } } catch { Write-Warning "Restoring RTST_NO_BUILD failed: $($_.Exception.Message)" }
 }
+} finally { Stop-RunBudget $budgetRun }

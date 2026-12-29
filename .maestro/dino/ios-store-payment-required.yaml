@@ -1,3 +1,4 @@
+# run-alone: needs the app's first run of a fresh install (the first-run page must show)
 # Slice 561 item 4 (batch 8): iOS a 402 on Get tells the family to buy the book first, a 404 says the book left the Store (Slice 357 L1096 / Slice 364 L580; stays open until a person reads the log). Mirror: store-payment-required.yaml.
 # The pretend store makes three-little-pigs owned but not on the shelf (Get pill); the Debug test store refuses with 402 (strip "You need to buy this book first. Bought it already? Restore purchases"), then 404 (strip "This book isn't in the Store any more." and no Try again button). Every hook goes as openLink.
 # ORDER: inside the flow the pretend store (fake-purchases, paid and owned) goes on in the first launch's arguments and the first-run page is awaited BEFORE skip-first-run (openLink): skip-first-run puts the starter books on the shelf and takes an owned book with them, so run the other way round the sold book says "On the shelf" and no Get pill exists (Slice 630 device run 49065798730). Mirror: store-payment-required.yaml. Independent of run order between flows. This flow sells three-little-pigs, ios-store-server-errors sells gingerbread-man, and a 402 or 404 downloads nothing, so neither flow leaves the other's book on the shelf (no clearState on iOS). Only a rerun of the same flow after a download would find the book on the shelf. The price is passed as a bare number (a dollar sign does not survive the URL). The iOS job drops the expect-log lines, so "[StoreError] row kind=PaymentRequired" and "kind=NotFound" are unread: the proof is the strip text on screen, in English only. The 429 and 503 half is ios-store-server-errors.yaml.
@@ -47,7 +48,7 @@ onFlowComplete:
       price: "0.99"
       buy: ok
 - extendedWaitUntil:
-    visible: "Continue" # the first-run page (the id FirstRunLanguage is not exposed on iOS, Slice 606)
+    visible: "Choose your language" # the first-run page (the id FirstRunLanguage is not exposed on iOS, Slice 606)
     timeout: 300000
     # Optional: in a batch, an earlier flow on the same simulator has finished the first run already, so the shelf page shows instead.
     optional: true
@@ -65,7 +66,7 @@ onFlowComplete:
 # Only now is the first run skipped (only when it is still showing): with the sold book owned already it is left off the shelf.
 - runFlow:
     when:
-      visible: "Continue"
+      visible: "Choose your language"
     commands:
       - openLink: "dino-test://skip-first-run?lang=en"
       - extendedWaitUntil:

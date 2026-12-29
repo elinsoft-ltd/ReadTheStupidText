@@ -7,7 +7,7 @@ import { join } from "node:path";
 
 import { spawn, spawnSync } from "node:child_process";
 
-import { EXIT_TIMEOUT, killChildren, trackChild,appleCrashTime, appleCrashVersion, buildReport, daysSince, formatSummary, pairUncleanExits, parseArgs, progress, readAppleCrashes, readPlayCrashes, resolveTimeoutSeconds, startWatchdog } from "./report.mjs";
+import { crashSourceOf, EXIT_TIMEOUT, killChildren, trackChild,appleCrashTime, appleCrashVersion, buildReport, daysSince, formatSummary, pairUncleanExits, parseArgs, progress, readAppleCrashes, readPlayCrashes, resolveTimeoutSeconds, startWatchdog } from "./report.mjs";
 
 const log = (time, version) => `Incident Identifier: x\nDate/Time:         ${time}\nVersion:           ${version} (20261101.9)\n`;
 const exit = (minute, version = "1.88.0", platform = "ios", extra = {}) => ({ app: "dino", platform, version, channel: "testflight", kind: "unclean_exit", exceptionType: "unclean_exit", message: "m", stack: "", logTail: "", minute, ...extra });
@@ -43,6 +43,14 @@ test("a crash of another version, another platform or more than 24 hours away is
   const other = apple("2026-11-01T10:05:00Z", "1.73.1");
   const play = { source: "play", time: Date.parse("2026-11-01T10:05:00Z"), version: "42" };
   assert.equal(pairUncleanExits([exit("2026-11-01T10:10Z")], [far, other, play])[0].crash, null);
+});
+
+test("a Windows unclean exit has its own source and never pairs with a Play or Apple crash", () => {
+  assert.equal(crashSourceOf("windows"), "windows");
+  assert.equal(crashSourceOf("android"), "play");
+  assert.equal(crashSourceOf("ios"), "apple");
+  const play = { source: "play", time: Date.parse("2026-11-01T10:05:00Z"), version: "42" };
+  assert.equal(pairUncleanExits([exit("2026-11-01T10:10Z", "1.88.0", "windows")], [play])[0].crash, null);
 });
 
 test("an Android unclean exit pairs with a Play report of the same versionCode, and with any when the report has no build", () => {

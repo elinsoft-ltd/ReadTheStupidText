@@ -2,6 +2,11 @@
 
 Moved verbatim from `plan.md` (2026-10-25). They still hold unless a later Decision reverses them; note that the Batch 8 and Batch 9 "one `v<x.y.z>` per merge" lines are reversed by Decision 137 (Slice 130).
 
+- **(Slices 281-283, Alexa and Sonos)** Any login or account linking; parents' own recordings on speakers (they never leave the phone); casting from the app (AirPlay, Bluetooth, local Sonos control); pictures on Echo Show screens; Alexa languages other than English in the first skill. (Counting speaker plays moved in scope 2026-11-07: Slices 289 and 282.)
+- **(Slices 287-289, usage dashboard)** Counting people or devices (no install or device id is added); per-book stats for parents' own books (one "Own books" line); a sign-in or private view of the dashboard (it is public, user 2026-11-08); TestFlight/App Review rows (`dino_usage_beta`).
+- **(Batch 31)** Animals and sounds for parent-provided books (photos, PDFs, typed: unchanged); robotic-voice checks beyond English unless English shows flavours are the cause; reading speeds above 1.2x in Dino; vowel marks for languages other than Farsi and Arabic.
+- **(Batch 28)** Any install, device or advertising id; per-family profiles or parental-consent flows; third-party analytics SDKs; analytics in RTST; remote config for RTST.
+- **(Batch 27)** Splitting into two repos or publishing the shared code as NuGet packages; renaming the shared projects or their namespaces beyond Mobile.Shared; a commit flag that skips one product's release.
 - **(Batch 23)** Children's or emotive voice models (none permissive and phone-sized; Chatterbox, Orpheus too big); an expressive Farsi voice (none exists; parent recordings, Slice 111, are the Farsi answer); Kokoro for Spanish/French/Italian/Portuguese until English proves out; flavours in RTST.
 - **(Batch 22)** Cloud translation or TTS; sharing recordings between devices; voice cloning from a parent's recordings; several recorded voices per book (Mum, Dad, Grandma); iOS live translation of own books (Apple Translation framework, not researched); store search, language, length and "has pictures" filters.
 - **(Batch 13)** Fuzzy re-mapping of edited story text onto OCR boxes (an edited page reads

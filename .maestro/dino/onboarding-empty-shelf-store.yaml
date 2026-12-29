@@ -1,0 +1,69 @@
+# Slice 701: a fresh install with no book. The listen and voice steps still show, from the page inside the app (part B: they are never passed over), and setup then ends with the grown-up in the Store,
+# unlocked (the countdown chip LockChip shows), never on an empty locked shelf. A later launch opens the locked shelf and never setup again.
+# Against a build from before part B the listen step is passed over on an empty shelf, so this flow fails there.
+# layout-check
+# expect-log: HOOK test-store ok ok
+# expect-log: [Onboarding] listen enter page=5 language=en
+# expect-log: [Onboarding] voice skip
+# expect-log: [Onboarding] route finish store
+# Slice 701 part D: the tour is set to done at the start (helpers/tour-done.yaml), so setup ends as this flow expects; the tour has its own flows (onboarding-tour, ios-onboarding-tour).
+appId: uk.sirous.dinoreader.dbg
+name: First run with an empty shelf ends in the unlocked Store
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs, own books, saved onboarding step), on purpose: the flow is the fresh install's first run with an empty shelf.
+    clearState: true
+    permissions:
+      all: allow
+    arguments:
+      cmd: test-store
+      mode: ok
+- runFlow:
+    file: helpers/tour-done.yaml
+- extendedWaitUntil:
+    visible:
+      id: FirstRunLanguage
+    timeout: 60000
+- tapOn:
+    id: FirstRunLanguage-en
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: OnboardingLanguages
+    timeout: 15000
+- tapOn:
+    id: OnboardingLanguagesContinue
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: OnboardingListen
+    timeout: 15000
+- tapOn:
+    id: OnboardingContinue
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: OnboardingVoice
+    timeout: 15000
+- tapOn:
+    id: OnboardingSkipStep
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 15000
+- launchApp:
+    # launchApp-restart: the saved onboarding step is read at start-up, so only a fresh start proves setup is over.
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: GalleryLock
+    timeout: 60000
+- assertNotVisible:
+    id: LockChip
+- assertNotVisible:
+    id: FirstRunLanguage

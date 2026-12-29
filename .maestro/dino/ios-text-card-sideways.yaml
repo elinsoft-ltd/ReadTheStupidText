@@ -1,0 +1,69 @@
+# Slice 740, simulator: does the caption card rest on whole lines. The Gingerbread Man, page 5, words shown, nothing playing: first upright (an iPad held upright draws the stacked card; an iPhone the upright card),
+# then held sideways (the sideways card) at first draw, after a slow drag up on the card and after a fling. Run it once on an iPhone and once on an iPad (workflow input device_patterns).
+# The pictures are the proof, a person looks at them: a green run is NOT a pass. Each state is pictured at once and again a few seconds later, so a pill that lies over the card shows as going or staying.
+# The drags and the turn are not asserted (Maestro's setOrientation and swipe may do nothing on a simulator): compare the pictures.
+# iOS only: hooks go as launch arguments, one per launch; dinoreader-ios-sim.yml swaps the appId for the bundle id. HoldForShot never shows: an optional wait.
+appId: uk.sirous.dinoreader.dbg
+name: iOS caption card rests on whole lines
+---
+- launchApp:
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+- setOrientation: PORTRAIT
+- launchApp:
+    # launchApp-restart: iOS takes a hook only as a launch argument, so the app starts again with the book open.
+    arguments:
+      cmd: open-book
+      id: gingerbread-man
+      page: "5"
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryText
+      text: '.*met a Cow.*'
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ios740-1-upright
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 8000
+    optional: true
+- takeScreenshot: ios740-2-upright-later
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ios740-3-sideways
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 8000
+    optional: true
+- takeScreenshot: ios740-4-sideways-later
+- swipe:
+    start: 75%, 70%
+    end: 75%, 50%
+    duration: 2000
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 4000
+    optional: true
+- takeScreenshot: ios740-5-sideways-drag
+- swipe:
+    start: 75%, 70%
+    end: 75%, 35%
+    duration: 150
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 4000
+    optional: true
+- takeScreenshot: ios740-6-sideways-fling
+- setOrientation: PORTRAIT

@@ -167,7 +167,7 @@ public static class DinoFonts
 	private static (string? Family, FontAttributes Attributes)? BoldStyleOf(string? family, string? text)
 	{
 		bool ownBold = family == Persian || IsNoto(family); // these keep their family and take the Bold attribute
-		if (!ownBold &&!string.IsNullOrEmpty(family) && family != Ui && family != UiSemiBold)
+		if (!ownBold && !string.IsNullOrEmpty(family) && family != Ui && family != UiSemiBold)
 		{
 			return null;
 		}

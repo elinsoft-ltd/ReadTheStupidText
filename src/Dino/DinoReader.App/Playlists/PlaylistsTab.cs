@@ -272,7 +272,11 @@ internal sealed class PlaylistsTab : ContentView, ICornerTabView
 		row.Add(new IconView { Kind = IconKind.Phone, Size = 22, Color = DinoTokens.Get(DinoTokens.Ink), VerticalOptions = LayoutOptions.Center }, 0);
 		row.Add(Stack(AppResources.Playlists_LockScreenTitle, AppResources.Playlists_LockScreenSub), 1);
 		var toggle = new Switch { IsToggled = Preferences.Default.Get(LockScreenCardKey, true), OnColor = Color.FromArgb(BrandPurple), VerticalOptions = LayoutOptions.Center, AutomationId = "PlaylistsLockScreenSwitch" };
-		toggle.Toggled += (_, e) => ApplyLockScreenCard(e.Value); // no-tap-count: a Switch, not a Button; the closed setting list has no lock-screen setting
+		toggle.Toggled += (_, e) =>
+		{
+			UiUsage.Setting(UiSettings.PlaylistLockScreen, UiSettings.OnOff(e.Value)); // Slice 724 part D
+			ApplyLockScreenCard(e.Value);
+		};
 		SemanticProperties.SetDescription(toggle, AppResources.Playlists_LockScreenTitle);
 		row.Add(toggle, 2);
 		return Card(row);
@@ -300,11 +304,35 @@ internal sealed class PlaylistsTab : ContentView, ICornerTabView
 	private void AllowReorder(Grid card, string id)
 	{
 		var drag = new DragGestureRecognizer { CanDrag = true };
-		drag.DragStarting += (_, _) => _dragging = id; // no-tap-count: a drag, not a tap
+		drag.DragStarting += (_, _) =>
+		{
+			_dragging = id;
+			_dragToken++; // a forget timer from an earlier drag must not clear this one
+		};
+		drag.DropCompleted += (_, _) =>
+		{
+			int token = _dragToken;
+			Dispatcher.DispatchDelayed(DragForgetAfter, () => ForgetDrag(token));
+		}; // a drag that ended outside any card leaves nothing set (the platform may send Drop and DropCompleted in either order, so the Drop gets a moment first)
 		card.GestureRecognizers.Add(drag);
 		var drop = new DropGestureRecognizer { AllowDrop = true };
-		drop.Drop += (_, _) => BackgroundWork.Run(FallbackArea.Ui, () => DropOnAsync(id), FallbackReason.TapFailed); // no-tap-count: a drop, not a tap
+		drop.Drop += (_, _) =>
+		{
+			BackgroundWork.Run(FallbackArea.Ui, () => DropOnAsync(id), FallbackReason.TapFailed);
+		};
 		card.GestureRecognizers.Add(drop);
+	}
+
+	private static readonly TimeSpan DragForgetAfter = TimeSpan.FromSeconds(1);
+
+	private int _dragToken;
+
+	private void ForgetDrag(int token)
+	{
+		if (token == _dragToken)
+		{
+			_dragging = null;
+		}
 	}
 
 	private async Task DropOnAsync(string targetId)
@@ -316,6 +344,7 @@ internal sealed class PlaylistsTab : ContentView, ICornerTabView
 			return;
 		}
 
+		UiUsage.Tap(UiControls.Reorder); // Slice 724 part D: counted once, when the drop is on another card and the order is going to change
 		await _store.UpdateAsync(state => state with { Playlists = PlaylistRules.MovePlaylist(state.Playlists, moved, state.Playlists.ToList().FindIndex(p => p.Id == targetId)) });
 		PlaylistLog.Write($"moved '{moved}' onto '{targetId}'");
 	}

@@ -7,8 +7,10 @@ namespace DinoReader.Testing;
 /// A pretend store for scripted device flows (Slice 346): which test books are sold, which the account owns, what a Buy does, so Buy, Restore, the wait overlay and the picker can be checked with no money
 /// and no real store. Switched on by the Debug <c>fake-purchases</c> hook (<see cref="SwitchablePurchases.Override"/> and <see cref="BookSales.ForcedEnabled"/>); it lives only in a Debug build (or the
 /// Windows VM test package, which writes no [Purchases] markers) and in this process. The Worker is never asked: the test store's books come from the app's own assets.
+/// <paramref name="storeName"/> is the store it says it is (<see cref="StoreName"/>): the platform's own, unless the hook says <c>store=google</c>. Only Google Play numbers "cannot take payments" as 3, so a flow that needs that answer on
+/// an iPhone has to say so.
 /// </summary>
-internal sealed class FakePurchases : IBookPurchases
+internal sealed partial class FakePurchases(string storeName) : IBookPurchases
 {
     internal const string ProductPrefix = "uk.sirous.dinoreader.book.test-";
     private const string Marker = "[Purchases]";
@@ -47,6 +49,12 @@ internal sealed class FakePurchases : IBookPurchases
     /// <summary>Slice 647: how many more price reads fail with a store error the shared schedule asks again (a Play service-unavailable); each failed read writes a marker. The <c>failprices=&lt;n&gt;</c> hook sets it; 0 = every read answers.</summary>
     public int FailPriceReads { get; set; }
 
+    /// <summary>Slice 754 part D: the store's number those failed price reads carry (<c>failcode=&lt;n&gt;</c>).</summary>
+    public int FailPriceCode { get; init; } = PurchasesHookPlan.DefaultFailCode;
+
+    /// <summary>Slice 754 part D: a Buy cannot reach the store (<c>buy=unreachable</c>, with <see cref="FailCode"/>): no sheet opens, as when Play refuses the connection.</summary>
+    public bool RefusesConnection { get; init; }
+
     /// <summary>Slice 647: store products the pretend store answers WITHOUT a price (the store answered, this product has none), while its other products keep <see cref="Price"/>. The <c>unpriced=&lt;stem|id&gt;,...</c> hook fills it.</summary>
     public HashSet<string> UnpricedProducts { get; } = new(StringComparer.Ordinal);
 
@@ -55,20 +63,35 @@ internal sealed class FakePurchases : IBookPurchases
     /// <summary>Slice 397: whether the pretend store allows the free trial (false = the account used it: the plain-price card). The <c>trial=used</c> hook switches it off.</summary>
     public bool TrialAvailable { get; set; } = true;
 
-    public string StoreName => PurchaseProofs.AndroidStore;
+    public string StoreName { get; } = storeName;
 
     public static string ProductOf(string bookId) => ProductPrefix + bookId;
 
     /// <summary>Replaces the set of sold test books (stems or book ids; no asset is read, so it is instant).</summary>
-    public static void SetPaid(IEnumerable<string> stemsOrIds) => _paidNames = new HashSet<string>(stemsOrIds, StringComparer.OrdinalIgnoreCase);
+    public static void SetPaid(IEnumerable<string> stemsOrIds, bool groupUnpriced = false)
+    {
+        _groupUnpriced = groupUnpriced;
+        _paidNames = new HashSet<string>(stemsOrIds, StringComparer.OrdinalIgnoreCase);
+    }
+
+    // Slice 754: the sold books are listed in a price group whose own product has no price (group=unpriced); without the word they are in no group.
+    private static volatile bool _groupUnpriced;
 
     /// <summary>The test store's line for a book, sold with its fake product when the hook said so (by its stem or its id).</summary>
-    public static StoreItem Marked(StoreItem item, string stem) =>
-        _paidNames.Contains(item.Id) || _paidNames.Contains(stem) ? item with { Sale = BookSale.Paid, ProductId = ProductOf(item.Id), UnlockedBy = [ProductOf(item.Id), .. SubscriptionProducts.All] } : item; // like the Worker's list: the subscription products unlock every paid book (Slice 384)
+    public static StoreItem Marked(StoreItem item, string stem)
+    {
+        if (!_paidNames.Contains(item.Id) && !_paidNames.Contains(stem))
+        {
+            return item;
+        }
 
-    public Task<PurchaseSnapshot> RefreshAsync(IReadOnlyCollection<string> productIds, bool interactive, CancellationToken cancel) => Task.FromResult(Snapshot(productIds));
+        StoreItem sold = item with { Sale = BookSale.Paid, ProductId = ProductOf(item.Id), UnlockedBy = [ProductOf(item.Id), .. SubscriptionProducts.All] }; // like the Worker's list: the subscription products unlock every paid book (Slice 384)
+        return _groupUnpriced ? sold with { PriceGroup = GroupProduct, PriceProductId = GroupProduct } : sold;
+    }
 
-    public Task<PurchaseSnapshot> RestoreAsync(IReadOnlyCollection<string> productIds, CancellationToken cancel) => Task.FromResult(Snapshot(productIds));
+    public Task<PurchaseSnapshot> RefreshAsync(IReadOnlyCollection<string> productIds, bool interactive, CancellationToken cancel) => ReadAsync(productIds);
+
+    public Task<PurchaseSnapshot> RestoreAsync(IReadOnlyCollection<string> productIds, CancellationToken cancel) => ReadAsync(productIds);
 
     /// <summary>Slice 384: the pretend subscription (set by a Buy of a plan, or the <c>fake-subscription</c> hook); null = the store knows none. The plan products' prices are fixed.</summary>
     public SubscriptionStatus? Subscription { get; set; }
@@ -98,6 +121,15 @@ internal sealed class FakePurchases : IBookPurchases
             return unreachable;
         }
 
+        if (RefusesConnection)
+        {
+            LastBuyNote = new BuyNote(StoreCode: FailCode);
+            BuyOutcome refused = SubscriptionProducts.Is(productId) ? BuyOutcome.Failed : BuyOutcome.StoreUnreachable; // as AndroidPurchases.BuyAsync when the connection is refused
+            WriteMarker($"{Marker} buy product={productId} outcome={refused} connection refused code={FailCode}");
+            return refused;
+        }
+
+        NoteSheet(productId);
         if (LeavesSheet)
         {
             await SheetLeftAsync(productId, cancel);
@@ -106,7 +138,7 @@ internal sealed class FakePurchases : IBookPurchases
             return BuyOutcome.Cancelled;
         }
 
-        LastBuyNote = NextBuy == BuyOutcome.Failed ? new BuyNote(StoreCode: FailCode) : BuyNote.None;
+        LastBuyNote = NextBuy == BuyOutcome.Failed ? new BuyNote(StoreCode: FailCode, SheetOpened: true) : BuyNote.None;
         if (NextBuy == BuyOutcome.Bought && SubscriptionProducts.Is(productId))
         {
             Subscription = withTrial
@@ -130,6 +162,8 @@ internal sealed class FakePurchases : IBookPurchases
             PendingProducts.Add(productId);
         }
 
+        _ownership = NextBuy == BuyOutcome.Bought ? OwnershipAnswer.AtOnce : _ownership; // Slice 754: a store that just sold something knows it; a read already waiting stays silent
+        StartSilenceAfterBuy();
         WriteMarker($"{Marker} buy product={productId} outcome={NextBuy}");
         return NextBuy;
     }
@@ -169,6 +203,9 @@ internal sealed class FakePurchases : IBookPurchases
 #endif
     }
 
+    private Dictionary<string, string> BookPrices(IEnumerable<string> productIds) =>
+        productIds.Where(p => !SubscriptionProducts.Is(p) && !UnpricedProducts.Contains(p) && p != GroupProduct).ToDictionary(p => p, _ => Price);
+
     private PurchaseSnapshot Snapshot(IReadOnlyCollection<string> productIds)
     {
         if (Offline)
@@ -180,10 +217,10 @@ internal sealed class FakePurchases : IBookPurchases
         {
             FailPriceReads--;
             WriteMarker($"{Marker} fake price read failed left={FailPriceReads}"); // one line per failed read: a flow counts the retries (2, 5 and 15 s apart) from these
-            return PurchaseSnapshot.Empty with { PricesFailed = true, StoreCode = PretendStoreCode, Retryable = true };
+            return PurchaseSnapshot.Empty with { PricesFailed = true, StoreCode = FailPriceCode, Retryable = FailPriceCode == PurchasesHookPlan.DefaultFailCode };
         }
 
-        Dictionary<string, string> prices = productIds.Where(p => !SubscriptionProducts.Is(p) && !UnpricedProducts.Contains(p)).ToDictionary(p => p, _ => Price);
+        Dictionary<string, string> prices = BookPrices(productIds);
         if (productIds.Any(SubscriptionProducts.Is))
         {
             prices[SubscriptionProducts.Monthly] = MonthlyPrice;

@@ -20,6 +20,7 @@ public partial class StorePage
 	private ReadingPage? _previewPage; // the preview's reading page while it is on the navigation stack over the gallery
 	private bool _previewNetworkWatched; // the book page listens to the network (rule 7) from its opening to its closing
 	private bool _previewFailed; // the last open did not work: the strip with Try again shows on the book page
+	private string _pickBeforePreview = string.Empty; // the story language when the preview opened: a different one when it closes means the preview switched it (Slice 698 B4)
 
 	// event-handler: the preview button and the failure strip's Try again; the work runs through BackgroundWork.Run
 	private async void OnPreviewClicked(object? sender, EventArgs e)
@@ -37,10 +38,11 @@ public partial class StorePage
 
 		PromotePeek(row); // Slice 648 F3 review 3: a fold while the preview loads or plays must keep this book, so the right pane's first book becomes an opened one
 		_previewBusy = true;
+		_pickBeforePreview = StoryLanguages.Pick();
 		SetPreviewFailed(false);
 		try
 		{
-			string language = PreviewCache.ReadingLanguage(row.Item, StoryLanguages.Current().Main, StoryLanguages.Pick()); // Slice 693 B2: the child's remembered pick when the preview has its sound, else the app language
+			string language = PreviewCache.ReadingLanguage(row.Item, StoryLanguages.Current().Main, StoryLanguages.Pick(), StoryLanguages.Current().All); // Slice 693 B2: the child's remembered pick when the preview has its sound, else the app language; Slice 704 A2: always one the language button lists
 			PreviewOpened opened = await _wait.RunAsync(WaitStage.GettingFile, AppResources.Preview_Waiting, canCancel: true, async cancel =>
 			{
 				using CancellationTokenSource link = CancellationTokenSource.CreateLinkedTokenSource(cancel, _lifetime.Token); // Cancel on the wait, or leaving the page, stops the download
@@ -95,6 +97,18 @@ public partial class StorePage
 		{
 			ForgetPreviewPage(page);
 		}
+
+		if (!string.Equals(_pickBeforePreview, StoryLanguages.Pick(), StringComparison.Ordinal))
+		{
+			BackgroundWork.Run(FallbackArea.Store, RedrawAfterPreviewAsync, FallbackReason.StoreFailed); // Slice 698 B4: a switch made in the preview shows in the shop it returns to
+		}
+	}
+
+	private async Task RedrawAfterPreviewAsync()
+	{
+		await PageReturnedAsync(); // never inline: a pop ends inside the page's own Loaded event on Windows
+		_pickBeforePreview = StoryLanguages.Pick();
+		RedrawForStoryLanguage();
 	}
 
 	// The preview page is gone for any reason (Back, an end choice, a failed push): the store is an ordinary tab again. The gallery's next appearing settles whether the tab is still wanted (a grown-up mode that ended, another tab) and closes it as before.
@@ -118,7 +132,8 @@ public partial class StorePage
 		string? cover = story.CoverImageFile is { } file ? _previewStore.Library.TryResolveFile(story.Id, file) : null;
 		var end = new PreviewEndInfo(row.Title, cover, plan.BuyPrice, BookPageText.PlusButton(plan.PlusMonthlyPrice), Member: plan.IncludedLine); // Slice 693 B4: a member's sheet offers Get for free, never a price or Dino Plus
 		IReadOnlyList<string> languages = PreviewCache.SwitchableLanguages(row.Item, StoryLanguages.Current().All); // Slice 693 B3: the language button shows when two or more of the user's languages have preview sound
-		page.MarkPreview(new PreviewReading(row.Item, opened.ReadingLanguage, opened.PageCount, end, choice => PreviewChosenAsync(row, choice), PreviewRailChosenAsync, languages, OpenPreviewInAsync(row.Item)));
+		page.MarkPreview(new PreviewReading(row.Item, opened.ReadingLanguage, opened.PageCount, end, choice => PreviewChosenAsync(row, choice), PreviewRailChosenAsync, languages, OpenPreviewInAsync(row.Item),
+			PlanNow: () => BookPagePlan.Choose(BookInputOf(row)))); // Slice 754 part D: asked again as the end sheet opens
 		page.Load(story);
 		return page;
 	}
@@ -245,7 +260,7 @@ public partial class StorePage
 	}
 
 	private void RecordBookPageOpened(StoreItem item) =>
-		_usage.RecordShelfBook(UsageEventName.BookPageOpened, item.Id, item.Language, string.Empty); // Slice 648 E5b
+		_usage.RecordShelfBook(UsageEventName.BookPageOpened, item.Id, item.Language, StoreOrigin.Hold.TakeForBookPage(_justArrivedIds.Contains(item.Id))); // Slice 648 E5b; Slice 724 part A: the origin of a visit that began on the new-books pop-up
 
 	private void RecordPlusOpened(string from) =>
 		_usage.RecordGeneral(UsageEventName.DinoPlusOpened, UsageEvent.NoLanguage, from); // Slice 648 E5b: where from is one of StoreUsage.PlusOpenedFrom

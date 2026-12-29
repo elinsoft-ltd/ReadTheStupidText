@@ -30,4 +30,8 @@
   <data name="DinoPlus_ManageGoogle" xml:space="preserve"><value>Google Playで管理</value></data>
   <data name="DinoPlus_ManageMicrosoft" xml:space="preserve"><value>Microsoft Storeで管理</value></data>
   <data name="DinoPlus_Close" xml:space="preserve"><value>閉じる</value></data>
+  <data name="DinoPlus_PaymentsBlocked" xml:space="preserve"><value>このスマートフォンでは Google Play で支払いができません。お住まいの国、Play のアカウント、または古い Play ストアが原因かもしれません。</value></data>
+  <data name="DinoPlus_PaymentsNotAllowed" xml:space="preserve"><value>このデバイスでは購入がオフになっています。デバイスの設定で許可できます。</value></data>
+  <data name="DinoPlus_PaymentNotAccepted" xml:space="preserve"><value>支払いが承認されませんでした。カードまたはお支払い方法を確認して、もう一度お試しください。</value></data>
+  <data name="DinoPlus_PurchaseFinishing" xml:space="preserve"><value>購入の手続きを完了しています。もう一度購入する必要はありません。</value></data>
 </root>

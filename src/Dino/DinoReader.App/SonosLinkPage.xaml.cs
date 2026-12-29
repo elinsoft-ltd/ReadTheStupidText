@@ -71,8 +71,11 @@ public partial class SonosLinkPage : ContentPage
 	{
 		if (_done || _code.Length == 0)
 		{
+			UiUsage.NoteGrownUp(); // nothing to connect: still a grown-up touch for the lock, but not counted
 			return;
 		}
+
+		UiUsage.Tap(UiControls.Connect); // Slice 724 part D: counted only when the press starts a connect
 
 		ErrorLabel.IsVisible = false;
 		string language = _languages[Math.Max(0, LanguagePicker.SelectedIndex)];
@@ -84,6 +87,13 @@ public partial class SonosLinkPage : ContentPage
 			{
 				await OpenSonosAsync(pending);
 			}
+#if DEBUG
+			else if (DinoReader.Testing.SonosTestHandBack.TryTake())
+			{
+				Log("test hand-back"); // Slice 504 B4: no Worker, no store, no remembered proof; straight to the gate and the opening
+				await OpenSonosAsync(DinoReader.Testing.SonosTestHandBack.Callback);
+			}
+#endif
 			else
 			{
 				await ConnectAsync(language);
@@ -232,6 +242,7 @@ public partial class SonosLinkPage : ContentPage
 		try
 		{
 			await Launcher.Default.OpenAsync(callback);
+			Log("sonos opened");
 		}
 		catch (Exception ex)
 		{

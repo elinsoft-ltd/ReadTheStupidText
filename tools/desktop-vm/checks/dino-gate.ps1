@@ -7,7 +7,7 @@
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 . "$PSScriptRoot\_lib.ps1"
 
-$HoldRingName = 'Press and hold for 3 seconds'   # Gate_HoldDescription on the card's HoldRing (the title is hidden from UIA on the hold step, so the name is the ring's alone)
+$HoldRingName = 'Press and hold for 2 seconds'   # Gate_HoldDescription on the card's HoldRing (the title is hidden from UIA on the hold step, so the name is the ring's alone)
 $CardId = 'GateCard'                               # the card's AutomationId (GatePage.xaml)
 $CardWidth = 440
 $ShortCardWidth = 470

@@ -19,11 +19,15 @@ internal enum TestStoreMode
 	UnknownTag,
 	/// <summary>Slice 357: the list is served as in Ok, but every book download is refused with that HTTP status and no body (as the Worker does), so a flow sees the row's own text per status.</summary>
 	Status402,
+	/// <summary>Slice 739 part D: refused as <see cref="StoreRefusedException"/> with 403, as the live store client throws it, so a sold book goes into the purchase wait and a flow can tap Cancel there.</summary>
+	Status403,
 	Status404,
 	Status429,
 	Status503,
 	/// <summary>Slice 648c: the list as in Ok, but every book carries ages, minutes, a blurb, an author and themes (<see cref="TestStore.RichOf"/>), so a flow sees the book page's info line, blurb and both book rows. The default list is unchanged.</summary>
 	Rich,
+	/// <summary>Slice 739 D5: the list as in Ok, but every book fetch drops at once and goes into the store client's real retry wait (2, 5, 10, 20 s, about 37 s in all, or until the phone is back online), so a flow can tap Cancel on the book page during the network wait. Audio is held by <c>force-pack-failure mode=stall</c> with this store in <c>ok</c>.</summary>
+	RetryWait,
 }
 
 #if DEBUG
@@ -448,7 +452,7 @@ internal static class TestStore
 	}
 
 	private static AudioPackInfo FixtureListing(string stem, string language = AudioLanguage) =>
-		new(1, FixturePack(language).Length, UrlScheme + AudioAssetPrefix + stem + (language == AudioLanguage ? string.Empty : LanguageMark + language) + PackExtension);
+		new(1, FixturePack(language).Length, UrlScheme + AudioAssetPrefix + stem + (language == AudioLanguage ? string.Empty : LanguageMark + language) + PackExtension) { Schema = FixturePackSchema.ThisReader };
 
 	private const char LanguageMark = '@';
 	private const string PackExtension = ".zip";
@@ -518,6 +522,7 @@ internal static class TestStore
 	private static System.Net.HttpStatusCode? RefusalOf(TestStoreMode mode) => mode switch
 	{
 		TestStoreMode.Status402 => System.Net.HttpStatusCode.PaymentRequired,
+		TestStoreMode.Status403 => System.Net.HttpStatusCode.Forbidden,
 		TestStoreMode.Status404 => System.Net.HttpStatusCode.NotFound,
 		TestStoreMode.Status429 => System.Net.HttpStatusCode.TooManyRequests,
 		TestStoreMode.Status503 => System.Net.HttpStatusCode.ServiceUnavailable,
@@ -529,6 +534,11 @@ internal static class TestStore
 	{
 		if (RefusalOf(Mode) is { } refusal)
 		{
+			if (refusal == System.Net.HttpStatusCode.Forbidden)
+			{
+				throw new StoreRefusedException(refusal, null); // Slice 739 part D: only this type starts the purchase wait
+			}
+
 			throw new HttpRequestException($"The test store refuses with {(int)refusal}.", null, refusal); // Slice 357: the Worker's answer for the status, with no body
 		}
 

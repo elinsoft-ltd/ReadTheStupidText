@@ -1,6 +1,8 @@
 ### Slice 685 — Dino: no file of the old icon artwork left in the repo
 **Product:** Dino
 
+*Built 2026-12-18, merged as PR #2219 (6d5a8e506).*
+
 **Touches:** `docs/design/dino-reader/icons/**`, `docs/design/dino-reader/dino_reader_icons/**`, `docs/design/rtst-phone/dino_reader_icons/**`, `tools/dino/icon/old-icon-hashes.txt`, `tests/Dino/DinoReader.Tests/DinoIconFilesTests.cs`
 
 **Source.** Owner, 2026-12-18: "what the fuck?! this is the fucking old one! why do we have it?!" and "clean the project, we should not have the old shit in the repo!"

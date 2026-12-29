@@ -143,12 +143,88 @@ public static class PreviewCache
     public static string ReadingLanguage(StoreItem item, string appLanguage, string? pick = null) =>
         !string.IsNullOrWhiteSpace(pick) && item.PreviewAudioIn(pick) is not null ? pick : appLanguage;
 
+    /// <summary>
+    /// Slice 704 A2: the same, and when the language button will show (two or more of <paramref name="storyLanguages"/> have preview sound) the opening language is always one of them, by the fallback the book's own language
+    /// button uses (<see cref="LanguagePick.Effective"/>), so the button never shows a flag its menu does not list and the child can always go back.
+    /// </summary>
+    public static string ReadingLanguage(StoreItem item, string appLanguage, string? pick, IEnumerable<string> storyLanguages)
+    {
+        string language = ReadingLanguage(item, appLanguage, pick);
+        IReadOnlyList<string> switchable = SwitchableLanguages(item, storyLanguages);
+        return switchable.Count >= LanguagePick.MinimumChoices && !switchable.Contains(language) ? LanguagePick.Effective(switchable, appLanguage, language) : language;
+    }
+
     /// <summary>Slice 693 B3: the user's story languages the preview has sound in, in the user's order; the preview's language button shows when there are <see cref="LanguagePick.MinimumChoices"/> or more.</summary>
     public static IReadOnlyList<string> SwitchableLanguages(StoreItem item, IEnumerable<string> storyLanguages) =>
         [.. storyLanguages.Where(language => item.PreviewAudioIn(language) is not null)];
 
     /// <summary>Rule 7: the button needs the network, or a kept copy of this very listed version.</summary>
     public static bool Reachable(PreviewCacheRecord? kept, StoreItem item, bool online) => online || kept?.HoldsStoryOf(item) == true;
+}
+
+/// <summary>Slice 698 B4: how a preview's language switch ended. Only <see cref="Saved"/> remembers the pick.</summary>
+public enum PreviewSwitchResult
+{
+    /// <summary>The new language's sound is on the phone: the page changed and the pick is saved.</summary>
+    Saved,
+
+    /// <summary>The wait's Cancel, the end sheet or leaving the page stopped it: nothing is saved.</summary>
+    Cancelled,
+
+    /// <summary>Offline, a failed download or no sound in that language: nothing is saved and the preview stays as it was.</summary>
+    Failed,
+}
+
+/// <summary>Slice 698 B4: the preview switch's one rule (Decision 9: the sound first, the pick only after it loaded).</summary>
+public static class PreviewSwitchRule
+{
+    /// <summary>The result from what the fetch found: <paramref name="stopped"/> when it was cancelled or the page went; else only a ready file of the same story with its sound is a save.</summary>
+    public static PreviewSwitchResult Of(bool stopped, bool ready, bool sameStory, bool hasSound) =>
+        stopped ? PreviewSwitchResult.Cancelled : ready && sameStory && hasSound ? PreviewSwitchResult.Saved : PreviewSwitchResult.Failed;
+
+    /// <summary>Only a switch whose sound loaded is remembered.</summary>
+    public static bool SavesPick(PreviewSwitchResult result) => result == PreviewSwitchResult.Saved;
+
+    /// <summary>Why the old language stays for a <paramref name="result"/> (Slice 704 A2): none for a save; a cancel is a cancel; a failed load is "no internet" only when the phone is <paramref name="offline"/>, else a failed sound.</summary>
+    public static PreviewSwitchFailure FailureOf(PreviewSwitchResult result, bool offline) => result switch
+    {
+        PreviewSwitchResult.Saved => PreviewSwitchFailure.None,
+        PreviewSwitchResult.Cancelled => PreviewSwitchFailure.Cancelled,
+        _ => offline ? PreviewSwitchFailure.NoInternet : PreviewSwitchFailure.SoundFailed,
+    };
+
+    /// <summary>The result a failure stands for: none is a save, a missing sound (no internet or failed) a failed load, any other reason (cancel, end sheet, page left) a cancel.</summary>
+    public static PreviewSwitchResult ResultOf(PreviewSwitchFailure failure) => failure switch
+    {
+        PreviewSwitchFailure.None => PreviewSwitchResult.Saved,
+        PreviewSwitchFailure.NoInternet or PreviewSwitchFailure.SoundFailed => PreviewSwitchResult.Failed,
+        _ => PreviewSwitchResult.Cancelled,
+    };
+
+    /// <summary>True when the sound-status pill says the sound is missing (and why): only for a failed load, never for a cancel.</summary>
+    public static bool ShowsMissingPill(PreviewSwitchFailure failure) => ResultOf(failure) == PreviewSwitchResult.Failed;
+}
+
+/// <summary>Slice 704 A2: why a preview's language switch kept the old language. Replaces the free words the page used to compare.</summary>
+public enum PreviewSwitchFailure
+{
+    /// <summary>It worked: the new language's sound is on the phone.</summary>
+    None,
+
+    /// <summary>The wait's Cancel stopped it.</summary>
+    Cancelled,
+
+    /// <summary>The end sheet opened while it ran.</summary>
+    EndSheetOpened,
+
+    /// <summary>The page was left while it ran.</summary>
+    PageLeft,
+
+    /// <summary>The load failed and the phone has no internet.</summary>
+    NoInternet,
+
+    /// <summary>The load failed with the internet there (a failed or missing pack, an unsupported language).</summary>
+    SoundFailed,
 }
 
 /// <summary>Slice 648 E5: the closed words of the store redesign's usage counts; <c>worker/events/lists.ts</c> holds the same lists and <c>StoreUsageTests</c> compares them.</summary>

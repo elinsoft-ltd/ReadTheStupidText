@@ -25,7 +25,16 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 
 	/// <summary>Slice 398: no "⋯" menu on a locked tile. Slice 418 decision 10: none on a locked shelf either. The gallery's own IsVisible binding replaces the overlay's root binding to Mode.IsGrownUp,
 	/// so the lock has to be here; the tiles are built again on every lock change (OnModeChanged).</summary>
-	public bool ShowMore => TileMenuRule.ShowMore(Mode.IsGrownUp, IsLapsed);
+	public bool ShowMore => TileMenuRule.ShowMore(Mode.IsGrownUp, IsLapsed || IsArriving);
+
+	/// <summary>Slice 596: the book is still on its way: a dark cover that brightens (<see cref="ArrivingCover"/>), no menu, and a tap only shakes it.</summary>
+	public bool IsArriving { get; init; }
+
+	/// <summary>Slice 596: the book is on the shelf with its pictures and its sound.</summary>
+	public bool IsReady => !IsArriving;
+
+	/// <summary>Whether the book has an options sheet: not a locked one, not one that is still on its way.</summary>
+	public bool OpensSheet => !IsLapsed && IsReady;
 
 	/// <summary>Slice 398: MAUI has no greyscale filter for an image on every platform, so a locked cover gets a grey veil over it that takes the colour out as far as a veil can.</summary>
 	public bool ShowGreyVeil => IsLapsed;
@@ -39,6 +48,13 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 	public string LockedLabel => IsUnbought ? AppResources.PaidShelf_Locked : AppResources.Sub_Locked;
 
 	public string SubscribeAgainLabel => IsUnbought ? AppResources.PaidShelf_Subscribe : AppResources.Sub_Again;
+
+	/// <summary>Slice 754 part D: the locked book was just bought (or a plan was) and the store has not listed it yet: one calm line in place of both pills.</summary>
+	public bool IsFinishing { get; init; }
+
+	public bool ShowPills => IsLapsed && !IsFinishing;
+
+	public string FinishingLabel => AppResources.DinoPlus_PurchaseFinishing;
 
 	/// <summary>"Buy · £0.99" with the store's price (Slice 398); with no price known the plain "Buy this book".</summary>
 	public string BuyThisLabel => BuyPrice is { Length: > 0 } price ? AppResources.Format(AppResources.Sub_BuyPrice, price) : AppResources.Sub_BuyThis;
@@ -61,7 +77,7 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 	public string RtlCoverFont => DinoFonts.Persian;
 
 	/// <summary>The font of the title under the cover (Slice 323): Vazirmatn for a Farsi or Arabic title, as on the reading page, else the UI font of the screens. It follows the title's own direction, not the app language.
-	/// The label's direction follows its own text through <c>TextFlowHandlers</c>.</summary>
+	/// The label's direction follows its own text through <c>TextFlowConverter</c>, so a right-to-left title sits at the right edge of its tile (Slice 698 A3).</summary>
 	public string TitleFont => DinoFonts.ForText(Title, DinoFonts.Ui);
 
 	/// <summary>The font of a left-to-right generated cover's title: Andika Bold, or the bundled Noto for Korean and Hindi (Slice 664 D1, G1).</summary>
@@ -91,7 +107,7 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 	public string ShownKey => string.Join('|',
 		Title, TileOpacity, ShowGreyVeil, CoverAccessibleName, LockedLabel, SubscribeAgainLabel, BuyThisLabel, BuyPrice, IsLapsed, IsUnbought, DisplayTitle,
 		HasImage, CoverImagePath, ShowGeneratedCover, ShowLatinCoverTitle, ShowRtlCoverTitle, CoverFill, CoverColour, RtlCoverFont, TitleFont, CoverFont, CoverWeight,
-		MoreHint, HasYourVoice, YourVoiceLabel);
+		MoreHint, HasYourVoice, YourVoiceLabel, IsFinishing, ShowPills, FinishingLabel, IsArriving, IsReady, OpensSheet);
 
 	/// <summary>Slice 606: the values only the grown-ups' corner changes (the lock): kept out of <see cref="ShownKey"/> so leaving or entering the corner does not replace the tile (28 ms a tile on iOS, 633 ms for 20).
 	/// The shelf compares this key apart and, when only it differs, calls <see cref="NotifyCornerChanged"/> on the tile on show: <see cref="ShowMore"/> reads the live <see cref="Mode"/>, so one property change redraws the "..." dot.</summary>
@@ -103,17 +119,27 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 	/// <summary>Slice 606: equality is the tile's values only; the synthesized one would also compare the event's backing delegate, so a bound tile would differ from an equal fresh one.</summary>
 	public bool Equals(StoryTile? other) => other is not null
 		&& Story == other.Story && CoverColour == other.CoverColour && CoverImagePath == other.CoverImagePath && Mode == other.Mode
-		&& DisplayTitle == other.DisplayTitle && IsLapsed == other.IsLapsed && IsUnbought == other.IsUnbought && BuyPrice == other.BuyPrice;
+		&& DisplayTitle == other.DisplayTitle && IsLapsed == other.IsLapsed && IsUnbought == other.IsUnbought && BuyPrice == other.BuyPrice && IsFinishing == other.IsFinishing
+		&& IsArriving == other.IsArriving;
 
-	public override int GetHashCode() => HashCode.Combine(Story, CoverColour, CoverImagePath, Mode, DisplayTitle, IsLapsed, HashCode.Combine(IsUnbought, BuyPrice));
+	public override int GetHashCode() => HashCode.Combine(Story, CoverColour, CoverImagePath, Mode, DisplayTitle, IsLapsed, HashCode.Combine(IsUnbought, BuyPrice, IsFinishing, IsArriving));
 
 	/// <summary>Slice 606: tells the bound tile that the corner changed (the "..." dot shows or hides) without replacing it.</summary>
 	public void NotifyCornerChanged() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowMore)));
 
-	public static StoryTile From(Story story, IStoryLibrary library, GrownUpMode mode, string? displayTitle = null, bool lapsed = false, string? buyPrice = null, bool unbought = false)
+	public static StoryTile From(Story story, IStoryLibrary library, GrownUpMode mode, string? displayTitle = null, bool lapsed = false, string? buyPrice = null, bool unbought = false, bool finishing = false)
 	{
 		string? image = library.TryResolveFile(story.Id, story.CoverImageFile);
-		return new StoryTile(story, Color.FromArgb(CoverPalette.ColourAt(story.CoverColourIndex)), image, mode) { DisplayTitle = displayTitle, IsLapsed = lapsed, BuyPrice = buyPrice, IsUnbought = unbought };
+		return new StoryTile(story, Color.FromArgb(CoverPalette.ColourAt(story.CoverColourIndex)), image, mode) { DisplayTitle = displayTitle, IsLapsed = lapsed, BuyPrice = buyPrice, IsUnbought = unbought, IsFinishing = finishing };
+	}
+
+	private const string ArrivingPrefix = "arriving:"; // never a stored story's id, so the real tile takes the dark one's place when the book lands
+
+	/// <summary>Slice 596: the tile of a book that is not on the shelf yet: the store's cover and title over an empty story that only carries the book's store id.</summary>
+	public static StoryTile Arriving(StoreItem item, string? coverPath, GrownUpMode mode, string title)
+	{
+		var story = new Story(ArrivingPrefix + item.Id, title, item.Language, DateTimeOffset.MinValue, [], [], CoverStyle.Colour, 0, string.Empty, SourceId: item.Id);
+		return new StoryTile(story, Color.FromArgb(CoverPalette.ColourAt(story.CoverColourIndex)), coverPath, mode) { DisplayTitle = title, IsArriving = true };
 	}
 }
 
@@ -145,9 +171,9 @@ public static class NetworkProbe
 /// <summary>Maps the Core layout (<see cref="GalleryLayout"/>) onto the grid's items.</summary>
 public static class GalleryItems
 {
-	public static List<StoryTile> Build(IReadOnlyList<Story> stories, IStoryLibrary library, GrownUpMode mode, Func<Story, string>? titleOf = null, Func<Story, bool>? lapsedOf = null, Func<Story, string?>? priceOf = null, Func<Story, bool>? unboughtOf = null) =>
+	public static List<StoryTile> Build(IReadOnlyList<Story> stories, IStoryLibrary library, GrownUpMode mode, Func<Story, string>? titleOf = null, Func<Story, bool>? lapsedOf = null, Func<Story, string?>? priceOf = null, Func<Story, bool>? unboughtOf = null, Func<Story, bool>? finishingOf = null) =>
 		GalleryLayout.Build(stories)
-			.Select(e => StoryTile.From(e.Story, library, mode, titleOf?.Invoke(e.Story), lapsedOf?.Invoke(e.Story) ?? false, priceOf?.Invoke(e.Story), unboughtOf?.Invoke(e.Story) ?? false))
+			.Select(e => StoryTile.From(e.Story, library, mode, titleOf?.Invoke(e.Story), lapsedOf?.Invoke(e.Story) ?? false, priceOf?.Invoke(e.Story), unboughtOf?.Invoke(e.Story) ?? false, finishingOf?.Invoke(e.Story) ?? false))
 			.ToList();
 }
 

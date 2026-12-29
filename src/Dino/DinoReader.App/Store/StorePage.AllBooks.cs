@@ -26,14 +26,25 @@ public partial class StorePage
 	private IReadOnlyList<StoreRow> _gridRows = [];
 	private string _gridLanguage = string.Empty;
 	private string _chipsKey = string.Empty;
+	private bool _gridDuo;
 
-	private void OnAllBooksButtonClicked(object? sender, EventArgs e) // no-tap-count: opening All books is navigation
+	private void OnAllBooksButtonClicked(object? sender, EventArgs e)
 	{
+		if (!_allBooksOpen)
+		{
+			UiUsage.Tap(UiControls.AllBooksOpen); // Slice 724 part C: not counted while All books is already open
+		}
+
 		OpenAllBooks(null);
 	}
 
-	private void OnAllBooksBackClicked(object? sender, EventArgs e) // no-tap-count: closing All books is navigation
+	private void OnAllBooksBackClicked(object? sender, EventArgs e)
 	{
+		if (_allBooksOpen)
+		{
+			UiUsage.Tap(UiControls.AllBooksClose);
+		}
+
 		CloseAllBooks();
 	}
 
@@ -49,7 +60,7 @@ public partial class StorePage
 			CloseBookPage(); // Slice 648 F3 review 4 (D5): All books opened from the home closes the right pane's book and its trail so the filters show; Back returns to the home with its first book
 		}
 
-		AllBooksPage.IsVisible = true;
+		ShowPage(AllBooksPage);
 		SyncCoveredPages();
 		_chipsKey = string.Empty;
 		RenderAllBooks();
@@ -57,7 +68,7 @@ public partial class StorePage
 		// Review s648d 2: no ScrollTo: CloseAllBooks clears the source and RenderAllBooks sets it again, which starts at the top with the header (Back, chips, count) in view.
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[AllBooks] opened filters={string.Join('+', _selection.Choices.Select(c => c.Key))} shown={_gridRows.Count}");
-		Testing.LayoutPassTrace.NoteWhenSettled(Dispatcher, "[AllBooks] settled", () => _allBooksOpen);
+		Testing.LayoutPassTrace.NoteWhenSettled(Dispatcher, this, "[AllBooks] settled", () => _allBooksOpen);
 #endif
 	}
 
@@ -74,6 +85,7 @@ public partial class StorePage
 		AllBooksPage.IsVisible = false;
 		SyncCoveredPages();
 		AllBooksList.ItemsSource = null;
+		ReleaseRowCards(AllBooksFirstRow);
 		_gridRows = [];
 		AllBooksChips.Children.Clear();
 		_chipsKey = string.Empty;
@@ -96,12 +108,15 @@ public partial class StorePage
 	private void RenderAllBooks()
 	{
 		IReadOnlyList<StoreRow> shown = StoreFilter.Apply(_allRows, r => r.Item, r => r.IsOnShelf, _selection);
-		string language = LanguageChoice.Current(); // a row's Title reads the language without a change notice, so a new language needs new item views
-		if (!shown.SequenceEqual(_gridRows) || language != _gridLanguage)
+		string language = ShopStoryLanguage.AppTextLanguage(StoryLanguages.Pick(), LanguageChoice.Current()); // app text (the chips) stays in the app language
+		string titleLanguage = ShopStoryLanguage.TitleCacheLanguage(StoryLanguages.Pick(), language); // a row's Title reads the language without a change notice, so a new story language needs new item views (Slice 698 A1)
+		bool duo = _sizes.IsTwoPane;
+		if (!shown.SequenceEqual(_gridRows) || titleLanguage != _gridLanguage || duo != _gridDuo)
 		{
 			_gridRows = shown;
-			_gridLanguage = language;
-			AllBooksList.ItemsSource = _gridRows;
+			_gridLanguage = titleLanguage;
+			_gridDuo = duo;
+			AllBooksList.ItemsSource = _gridRows.Skip(FillFirstRow(duo)).ToList();
 		}
 
 		AllBooksTitle.Text = AppResources.Store_AllBooks;
@@ -114,6 +129,25 @@ public partial class StorePage
 		FillAppliedChips(language);
 		SyncFilterPanel(); // Slice 648 F1: the Windows panel (always open, no sheet) takes the sheet's place
 		RefreshFilterSheet();
+		ScheduleDuoLog();
+	}
+
+	// Slice 698 C2 (board duo_All_fa): on two panes the first row of three covers (92 x 123) is drawn under the count line in the left screen and the grid at the right holds the rest, four across; elsewhere the one grid holds every book. Answers how many books the first row took.
+	private int FillFirstRow(bool duo)
+	{
+		ReleaseRowCards(AllBooksFirstRow);
+		if (!duo)
+		{
+			return 0;
+		}
+
+		(int left, _) = DuoShopRules.AllBooksSplit(_gridRows.Count,DuoShopRules.CardsAcross(_sizes.Panes?.Left ?? 0, StoreLayout.DuoSide, StoreLayout.DuoLeftCover, StoreLayout.DuoGap, StoreLayout.DuoLeftAcross));
+		foreach (StoreRow row in _gridRows.Take(left))
+		{
+			AllBooksFirstRow.Children.Add(NewRowCard(row, StoreLayout.DuoLeftCover));
+		}
+
+		return left;
 	}
 
 	// The chips are built again only when the selection (or the language) changed.
@@ -184,7 +218,14 @@ public partial class StorePage
 		SemanticProperties.SetDescription(host, AppResources.StoreHome_AddFilter);
 		AutomationProperties.SetIsInAccessibleTree(host, true);
 		var tap = new TapGestureRecognizer();
-		tap.Tapped += (_, _) => OpenFilterSheet(); // no-tap-count: opening the filter sheet is navigation
+		tap.Tapped += (_, _) =>
+		{
+			if (FilterSheetOpenable)
+			{
+				UiUsage.Tap(UiControls.FilterOpen); // Slice 724 part C
+				OpenFilterSheet();
+			}
+		};
 		host.GestureRecognizers.Add(tap);
 		return host;
 	}

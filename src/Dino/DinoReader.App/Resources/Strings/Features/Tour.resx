@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Tour_T1_Title" xml:space="preserve"><value>Start with a free book</value></data>
+  <data name="Tour_T1_Body" xml:space="preserve"><value>Tap one to put it on your shelf.</value></data>
+  <data name="Tour_T2_Title" xml:space="preserve"><value>More on every book</value></data>
+  <data name="Tour_T2_Body" xml:space="preserve"><value>Tap ⋮ to record voices, move or remove a book.</value></data>
+  <data name="Tour_T3_Body" xml:space="preserve"><value>For bedtime and car rides. Dino reads your picks one after another.</value></data>
+  <data name="Tour_T3_Hint" xml:space="preserve"><value>Tap Playlists to try it.</value></data>
+  <data name="Tour_T4_Body" xml:space="preserve"><value>Voices, languages and your plan.</value></data>
+  <data name="Tour_T4_Hint" xml:space="preserve"><value>Tap Settings to look around.</value></data>
+  <data name="Tour_T5_Title" xml:space="preserve"><value>Lock before you hand it over</value></data>
+  <data name="Tour_T5_Body" xml:space="preserve"><value>Then your child can only read. It locks itself after 30 seconds. The timer at the top shows the time left.</value></data>
+  <data name="Tour_T5_Hint" xml:space="preserve"><value>Tap to make it ready for your child.</value></data>
+  <data name="Tour_Loading" xml:space="preserve"><value>Getting your book…</value></data>
+  <data name="Tour_ChipLocksIn" xml:space="preserve"><value>Locks in {0} seconds</value></data>
+</root>

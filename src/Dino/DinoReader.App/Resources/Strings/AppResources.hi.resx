@@ -90,55 +90,17 @@
   <data name="Backup_Failed" xml:space="preserve"><value>बैकअप नहीं हो पाया। कृपया फिर कोशिश करें।</value></data>
   <data name="Backup_TooLarge" xml:space="preserve"><value>वापस लाने के लिए बहुत बड़ी है</value></data>
   <data name="Backup_SaveSkipped" xml:space="preserve"><value>{0} को बैकअप में नहीं रखा जा सका।</value></data>
-  <data name="FirstRun_Hello" xml:space="preserve"><value>नमस्ते! Dino कौन-सी भाषा में चले?</value></data>
-  <data name="FirstRun_HelloBody" xml:space="preserve"><value>ऐप के बटन और शब्द इसी भाषा में होंगे। इसे बाद में सेटिंग्स में बदला जा सकता है।</value></data>
-  <data name="FirstRun_Continue" xml:space="preserve"><value>आगे बढ़ें</value></data>
-  <data name="FirstBooks_Title" xml:space="preserve"><value>अपनी पहली किताबें चुनें</value></data>
-  <data name="FirstBooks_Body" xml:space="preserve"><value>कम से कम दो चुनें। और किताबें स्टोर से कभी भी ली जा सकती हैं।</value></data>
-  <data name="FirstBooks_BodyShort" xml:space="preserve"><value>कम से कम दो चुनें। और किताबें स्टोर में हैं।</value></data>
-  <data name="FirstBooks_PickTwo" xml:space="preserve"><value>शुरू करने के लिए 2 किताबें चुनें</value></data>
-  <data name="FirstBooks_PickOneMore" xml:space="preserve"><value>1 और चुनें</value></data>
-  <data name="FirstBooks_Picked" xml:space="preserve"><value>{0} चुनीं · {1}</value></data>
-  <data name="FirstBooks_PickedNoSize" xml:space="preserve"><value>{0} चुनीं</value></data>
-  <data name="FirstBooks_Getting" xml:space="preserve"><value>आपकी किताबें आ रही हैं…</value></data>
-  <data name="FirstBooks_BookOf" xml:space="preserve"><value>किताब {0} / {1}</value></data>
-  <data name="FirstBooks_OfflineTitle" xml:space="preserve"><value>पहली किताबें चुनने के लिए इंटरनेट से जुड़ें</value></data>
-  <data name="FirstBooks_OfflineBody" xml:space="preserve"><value>शुरू करने से पहले Dino को दो किताबें चाहिए। Wi-Fi या मोबाइल डेटा चालू करके फिर कोशिश करें।</value></data>
-  <data name="FirstBooks_CancelledTitle" xml:space="preserve"><value>किताबें पूरी नहीं आईं</value></data>
-  <data name="FirstBooks_CancelledBody" xml:space="preserve"><value>सूची तैयार होने से पहले ही आपने उसे रोक दिया। पहली किताबें चुनने के लिए “फिर कोशिश करें” दबाएँ।</value></data>
-  <data name="FirstBooks_FailedTitle" xml:space="preserve"><value>किताबें नहीं आ सकीं</value></data>
-  <data name="FirstBooks_FailedBody" xml:space="preserve"><value>गड़बड़ी हमारी तरफ़ से है, आपके इंटरनेट में नहीं। थोड़ा रुककर फिर कोशिश करें।</value></data>
-  <data name="Onboarding_StepOf" xml:space="preserve"><value>चरण {0} / {1} · {2}</value></data>
-  <data name="Onboarding_Step_Language" xml:space="preserve"><value>भाषा</value></data>
-  <data name="Onboarding_Step_Books" xml:space="preserve"><value>किताबें</value></data>
-  <data name="Onboarding_Step_Listen" xml:space="preserve"><value>सुनें</value></data>
-  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>आपका परिवार किन भाषाओं में पढ़ता है?</value></data>
-  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} हमेशा चालू रहती है। आपका बच्चा जो दूसरी भाषाएँ सुनता है, उन्हें भी जोड़ें।</value></data>
-  <data name="Onboarding_LanguagesBodyShort" xml:space="preserve"><value>{0} हमेशा चालू रहती है।</value></data>
-  <data name="Onboarding_WhyMoreTitle" xml:space="preserve"><value>एक से ज़्यादा क्यों?</value></data>
-  <data name="Onboarding_WhyMoreBody" xml:space="preserve"><value>कई बच्चे घर पर एक भाषा सुनते हैं और स्कूल में या दादा-दादी, नाना-नानी से दूसरी। आप जो भाषाएँ चुनेंगे, हर किताब उन सब में पढ़ी जाएगी, और बच्चा किसी भी पन्ने पर भाषा बदल सकेगा। तीन तक चुनें।</value></data>
-  <data name="StoryLanguages_AppLanguageAlwaysOn" xml:space="preserve"><value>ऐप की भाषा · हमेशा चालू</value></data>
-  <data name="FirstBooks_GetThese" xml:space="preserve"><value>ये किताबें लें</value></data>
+  <data name="FirstRun_Hello" xml:space="preserve"><value>अपनी भाषा चुनें</value></data>
+  <data name="Onboarding_StepOf" xml:space="preserve"><value>चरण {0} / {1}</value></data>
+  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>कहानियों की भाषाएँ</value></data>
+  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} हमेशा चालू रहती है। अगर आप एक से ज़्यादा भाषाएँ बोलते हैं और कहानियाँ अलग-अलग भाषाओं में पढ़ना चाहते हैं, तो 2 तक और चुनें।</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Dino को पढ़ते हुए सुनें</value></data>
-  <data name="Onboarding_ListenBody" xml:space="preserve"><value>हर किरदार की अपनी आवाज़ है, और Dino भाव के साथ पढ़ता है।</value></data>
-  <data name="Onboarding_SkipStep" xml:space="preserve"><value>यह चरण छोड़ें</value></data>
-  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>किसी किरदार की आवाज़ बनें</value></data>
-  <data name="Onboarding_VoiceBody" xml:space="preserve"><value>इस पन्ने पर {0} की बातें रिकॉर्ड करें, फिर {0} की जगह **अपनी** आवाज़ में पन्ना सुनें। चाहें तो इसे छोड़ सकते हैं।</value></data>
-  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>आपकी आवाज़ इसी फ़ोन में रहती है</value></data>
-  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>आपकी आवाज़ इसी टैबलेट में रहती है</value></data>
-  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>आपकी आवाज़ इसी कंप्यूटर में रहती है</value></data>
-  <data name="Onboarding_StaysBody" xml:space="preserve"><value>यह कभी अपलोड नहीं होती, न हमारे पास, न क्लाउड पर। यह रिकॉर्डिंग बस आज़माने के लिए है और सेटअप पूरा होते ही मिट जाती है।</value></data>
-  <data name="Onboarding_MicAsk" xml:space="preserve"><value>Dino माइक्रोफ़ोन की अनुमति माँगेगा।</value></data>
-  <data name="Onboarding_RecordLines" xml:space="preserve"><value>{0} की बातें रिकॉर्ड करें</value></data>
-  <data name="Onboarding_MicOffBody" xml:space="preserve"><value>रिकॉर्ड करने के लिए Dino को माइक्रोफ़ोन चाहिए। इसकी अनुमति सेटिंग्स में दी जा सकती है।</value></data>
-  <data name="Onboarding_OpenSettings" xml:space="preserve"><value>सेटिंग्स खोलें</value></data>
-  <data name="Onboarding_ContinueWithoutRecording" xml:space="preserve"><value>बिना रिकॉर्ड किए आगे बढ़ें</value></data>
-  <data name="Onboarding_LinesTitle" xml:space="preserve"><value>{0} की बातें</value></data>
-  <data name="Onboarding_ThatsYou" xml:space="preserve"><value>यह आप हैं!</value></data>
-  <data name="Onboarding_ThatsYouBody" xml:space="preserve"><value>यहाँ {0} आपकी आवाज़ में है। यह बस आज़माने के लिए था, इसलिए सेटअप पूरा होते ही मिट जाएगा। बाद में किसी भी किताब के ••• मेन्यू से कोई भी किरदार रिकॉर्ड किया जा सकता है।</value></data>
-  <data name="Onboarding_YourVoiceChip" xml:space="preserve"><value>{0} · आपकी आवाज़</value></data>
-  <data name="Onboarding_PlayAgain" xml:space="preserve"><value>फिर सुनें</value></data>
-  <data name="Tour_StartReading" xml:space="preserve"><value>पढ़ना शुरू करें</value></data>
+  <data name="Onboarding_SkipStep" xml:space="preserve"><value>छोड़ें</value></data>
+  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>{0} की पंक्ति पढ़ें</value></data>
+  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>आपकी आवाज़ सिर्फ़ इसी फ़ोन में रहती है।</value></data>
+  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>आपकी आवाज़ सिर्फ़ इसी टैबलेट में रहती है।</value></data>
+  <data name="Onboarding_StaysTitle_Ipad" xml:space="preserve"><value>आपकी आवाज़ सिर्फ़ इसी iPad में रहती है।</value></data>
+  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>आपकी आवाज़ सिर्फ़ इसी कंप्यूटर में रहती है।</value></data>
   <data name="Intro_Counter" xml:space="preserve"><value>{0} / {1}</value></data>
   <data name="Gallery_GrownUpMode" xml:space="preserve"><value>बड़ों वाला मोड</value></data>
   <data name="Language_Title" xml:space="preserve"><value>भाषा</value></data>
@@ -170,7 +132,7 @@
   <data name="Corner_TabBooks" xml:space="preserve"><value>किताबें</value></data>
   <data name="Gallery_ShelfTitleShort" xml:space="preserve"><value>कहानियाँ</value></data>
   <data name="Gallery_Reorder" xml:space="preserve"><value>क्रम बदलें</value></data>
-  <data name="Gallery_ReorderHint" xml:space="preserve"><value>किताब को खींचकर अलमारी में नई जगह पर रखें।</value></data>
+  <data name="Gallery_ReorderHint" xml:space="preserve"><value>किताब को आधे सेकंड तक दबाए रखें, फिर उसे खींचकर अलमारी में नई जगह पर रखें।</value></data>
   <data name="Cover_Waiting" xml:space="preserve"><value>कवर की तस्वीर का इंतज़ार है</value></data>
   <data name="Reorder_SaveFailedTitle" xml:space="preserve"><value>नया क्रम सहेजा नहीं जा सका</value></data>
   <data name="Reorder_SaveFailedBody" xml:space="preserve"><value>फ़ाइल अभी काम में आ रही है। फिर कोशिश करने के लिए “हो गया” दबाएँ, या पुराना क्रम रखने के लिए “रद्द करें”।</value></data>
@@ -185,8 +147,8 @@
   <data name="Book_RemoveBodyStore" xml:space="preserve"><value>इसके पन्ने, तस्वीरें और आवाज़ें इस फ़ोन से हट जाएँगी। स्टोर से इसे फिर से मुफ़्त में लिया जा सकता है।</value></data>
   <data name="Book_RemoveConfirm" xml:space="preserve"><value>हटाएँ</value></data>
   <data name="Language_Footer" xml:space="preserve"><value>दूसरी भाषा की कहानी अपनी ही भाषा में पढ़ी जाती है, जब तक उस कहानी के लिए “मेरी भाषा में अनुवाद करें” चालू न हो।</value></data>
-  <data name="Gate_HoldBody" xml:space="preserve"><value>3 सेकंड तक दबाकर रखें।</value></data>
-  <data name="Gate_HoldDescription" xml:space="preserve"><value>3 सेकंड तक दबाकर रखें</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>2 सेकंड तक दबाकर रखें।</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>2 सेकंड तक दबाकर रखें</value></data>
   <data name="Gallery_CornerTitle" xml:space="preserve"><value>बड़ों का कोना</value></data>
   <data name="Lock_Locked" xml:space="preserve"><value>लॉक है</value></data>
   <data name="Lock_Unlocked" xml:space="preserve"><value>खुला है</value></data>
@@ -231,6 +193,11 @@
   <data name="Rec_NoMicTitle" xml:space="preserve"><value>माइक्रोफ़ोन बंद है</value></data>
   <data name="Rec_NoMic" xml:space="preserve"><value>डिवाइस की सेटिंग्स में Dino: बच्चों की कहानियाँ को माइक्रोफ़ोन की अनुमति दें, फिर कोशिश करें।</value></data>
   <data name="Rec_Failed" xml:space="preserve"><value>रिकॉर्डिंग नहीं हो पाई। कृपया फिर कोशिश करें।</value></data>
+  <data name="Rec_NotSaved" xml:space="preserve"><value>यह रिकॉर्डिंग सेव नहीं हुई।</value></data>
+  <data name="Rec_NotSavedLeave" xml:space="preserve"><value>यह रिकॉर्डिंग सेव नहीं हुई। फिर से कोशिश करें, या इसके बिना बाहर निकलें?</value></data>
+  <data name="Rec_TryAgain" xml:space="preserve"><value>फिर से कोशिश करें</value></data>
+  <data name="Rec_NotNow" xml:space="preserve"><value>अभी नहीं</value></data>
+  <data name="Rec_LeaveWithoutSaving" xml:space="preserve"><value>सेव किए बिना बाहर निकलें</value></data>
   <data name="Record_Title" xml:space="preserve"><value>अपनी आवाज़ रिकॉर्ड करें</value></data>
   <data name="Record_YourVoice" xml:space="preserve"><value>आपकी आवाज़</value></data>
   <data name="Record_NoteRead" xml:space="preserve"><value>हर स्क्रीन के शब्द बोलकर पढ़ें।</value></data>
@@ -307,10 +274,8 @@
   <data name="Speed_Sub" xml:space="preserve"><value>धीमी रफ़्तार छोटे बच्चों के लिए आसान है</value></data>
   <data name="Speed_EndSlow" xml:space="preserve"><value>0.8x · धीमी</value></data>
   <data name="Speed_Value" xml:space="preserve"><value>{0}x</value></data>
-  <data name="Storyteller_Size" xml:space="preserve"><value>{0} MB</value></data>
   <data name="Wizard_Next" xml:space="preserve"><value>आगे</value></data>
   <data name="Wait_Translating" xml:space="preserve"><value>अनुवाद हो रहा है…</value></data>
-  <data name="Wait_WaitingInternet" xml:space="preserve"><value>इंटरनेट का इंतज़ार है</value></data>
   <data name="Wait_Saving" xml:space="preserve"><value>सहेजा जा रहा है…</value></data>
   <data name="Wait_GettingBook" xml:space="preserve"><value>किताब आ रही है…</value></data>
   <data name="Wait_BackingUp" xml:space="preserve"><value>किताबों का बैकअप हो रहा है…</value></data>
@@ -347,7 +312,6 @@
   <data name="Reading_SoundFailed" xml:space="preserve"><value>{0} आवाज़ नहीं आ सकी। Dino जल्द ही फिर कोशिश करेगा।</value></data>
   <data name="Reading_NoInternetWordsShow" xml:space="preserve"><value>इंटरनेट नहीं है। शब्द फिर भी दिखते हैं, और इंटरनेट लौटते ही आवाज़ आ जाएगी।</value></data>
   <data name="StoryLanguages_FlagMap" xml:space="preserve"><value>en:GB,fa:IR,fr:FR,es:ES,pt:PT,zh:CN,ar:SA,ru:RU,ja:JP,da:DK,fi:FI,sv:SE,nb:NO,nl:NL,de:DE,it:IT,pl:PL,uk:UA,ko:KR,ro:RO,tr:TR,hi:IN</value></data>
-  <data name="Gallery_UpdatingBooks" xml:space="preserve"><value>आपकी किताबें अपडेट हो रही हैं…</value></data>
   <data name="BackCover_StoryBy" xml:space="preserve"><value>कहानी: {0}</value></data>
   <data name="BackCover_OriginalStoryBy" xml:space="preserve"><value>मूल कहानी: {0}</value></data>
   <data name="BackCover_Traditional" xml:space="preserve"><value>एक पुरानी लोककथा</value></data>
@@ -419,10 +383,6 @@
   <data name="Sub_BannerTitle" xml:space="preserve"><value>आपकी सदस्यता खत्म हो गई</value></data>
   <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} किताबें लॉक हैं। वे आपके बच्चे को नहीं दिखतीं। फिर से सदस्यता लें, या जो किताबें रखनी हों उन्हें खरीद लें।</value></data>
   <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 किताब लॉक है। वह आपके बच्चे को नहीं दिखती। फिर से सदस्यता लें, या जो किताब रखनी हो उसे खरीद लें।</value></data>
-  <data name="FirstBooks_Queue_One" xml:space="preserve"><value>1 और किताब आ रही है</value></data>
-  <data name="FirstBooks_Queue_Other" xml:space="preserve"><value>{0} और किताबें आ रही हैं</value></data>
-  <data name="FirstBooks_Queue_Audio" xml:space="preserve"><value>आपकी किताबों की आवाज़ आ रही है</value></data>
-  <data name="FirstBooks_Queue_Failed" xml:space="preserve"><value>कुछ किताबें डाउनलोड नहीं हो सकीं</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>स्टोर में प्लान देखें</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>खरीदें · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>आपकी सदस्यता जाँची नहीं जा सकी</value></data>

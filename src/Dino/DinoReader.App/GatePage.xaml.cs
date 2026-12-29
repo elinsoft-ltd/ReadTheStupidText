@@ -6,7 +6,7 @@ using DinoReader.Resources.Strings;
 namespace DinoReader;
 
 /// <summary>
-/// The grown-up gate: a bottom sheet, or from 600 wide a centred card (a short card under 540 high). Step 1: press and hold the lock for 3 seconds (a "Continue" button
+/// The grown-up gate: a bottom sheet, or from 600 wide a centred card (a short card under 540 high). Step 1: press and hold the lock for 2 seconds (a "Continue" button
 /// when a screen reader is on). Step 2: answer a sum on a number pad; a wrong answer rolls a new
 /// sum. <see cref="Result"/> completes true on a right answer and false on any way out.
 /// </summary>

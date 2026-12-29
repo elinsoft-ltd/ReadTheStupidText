@@ -31,3 +31,9 @@ internal static class NewBooksHandOff
 		}
 	}
 }
+
+/// <summary>Slice 724 part A: the one hold of the store-visit origin (<see cref="StoreOriginHold"/>), set by a press on the new-books pop-up that passed the lock.</summary>
+internal static class StoreOrigin
+{
+	public static StoreOriginHold Hold { get; } = new();
+}

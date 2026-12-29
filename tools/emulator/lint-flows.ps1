@@ -212,6 +212,7 @@ function Test-MarkerGlued([string]$Marker) {
 function Get-SourceFiles([string]$Dir) {
     # Slice 406 item 3e: an unreadable folder (access denied, an IOException, a path past the length limit, a folder removed mid-walk) holds no source we can lint; it never aborts the lint.
     # Slice 406 item 3f: every folder dropped for being unreadable, a junction or a symlink is collected in $script:SkippedFolders and reported once by Write-SkippedFoldersWarning (obj/bin are skipped on purpose and not counted).
+    if ($global:RtstRunBudget) { Assert-RunBudget 'the flow lint read the source' }   # run-flows.ps1 -Budget: this lint can take minutes
     try { $entries = @([IO.Directory]::EnumerateFileSystemEntries($Dir)) }
     catch [UnauthorizedAccessException], [IO.IOException], [ArgumentException], [NotSupportedException] { $script:SkippedFolders.Add($Dir); $entries = @() }
     foreach ($item in $entries) {
@@ -378,7 +379,9 @@ function Get-LogTemplates([string]$Source) {
     $literals = @([regex]::Matches($Source, '"(?:[^"\\\r\n]|\\.|"")*"') | ForEach-Object { $_.Value.Substring(1, $_.Value.Length - 2) })
     $literals += @([regex]::Matches([string]$script:SwiftSource, '#"([^\r\n]*?)"#') | ForEach-Object { $_.Groups[1].Value })   # a Swift raw string `#"a "b" c"#` holds quotes the line above would cut
     $all = New-Object Collections.Generic.HashSet[string]   # Slice 595 item 5: one-word literals too, for Test-MarkerGlued
+    $read = 0
     foreach ($literal in $literals) {
+        if ($global:RtstRunBudget -and (++$read % 500) -eq 0) { Assert-RunBudget 'the flow lint read the log lines' }
         $isTemplate = $literal.Contains(' ')
         $literal = Convert-ForeignInterpolation $literal
         foreach ($text in (Expand-ConstHoles $literal $consts)) {
@@ -651,7 +654,7 @@ $script:Literals = ''
 $script:Templates = if ($null -eq $script:SourceText) { '' } else { Get-LogTemplates $script:RawSource }
 Get-TemplatePieces $script:Templates
 Write-SkippedFoldersWarning
-foreach ($file in $files) { Test-FlowFile $file }
+foreach ($file in $files) { if ($global:RtstRunBudget) { Assert-RunBudget 'the flow lint ran' }; Test-FlowFile $file }
 foreach ($problem in $script:Problems) { Write-Host $problem }
 if ($script:Unchecked.Count) { Write-Host ("lint-flows: warning: {0} '# expect-log:' marker(s) start with a run-time value or are one word, and are not checked against the source (unchecked marker), the first at {1}" -f $script:Unchecked.Count, $script:Unchecked[0]) }
 Write-Host ("lint-flows: {0} flow(s) checked, {1} finding(s)." -f $files.Count, $script:Problems.Count)

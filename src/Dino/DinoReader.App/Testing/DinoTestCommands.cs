@@ -186,15 +186,21 @@ internal static partial class DinoTestCommands
 			return StartedOutcome;
 		}
 
+		if (command.Name == SonosHandBackName)
+		{
+			SonosHandBackHook();
+			return StartedOutcome;
+		}
+
 		if (command.Name == RateReminderName)
 		{
 			RateReminderHook(command);
 			return StartedOutcome;
 		}
 
-		if (command.Name == ShelfTipHook.Name)
+		if (command.Name == TourHook.Name)
 		{
-			Log($"{ShelfTipHook.Name} {ShelfTipHook.Apply(command.Get(ModeKey, string.Empty))}");
+			Log($"{TourHook.Name} {TourHook.Apply(command.Get(ModeKey, string.Empty))}");
 			return StartedOutcome;
 		}
 
@@ -222,6 +228,12 @@ internal static partial class DinoTestCommands
 			return StartedOutcome;
 		}
 
+		if (command.Name == OpenRecordPlan.Name)
+		{
+			_ = BackgroundWork.Run(FallbackArea.Ui, () => OpenRecordAsync(command.Get(IdKey, string.Empty)), FallbackReason.TapFailed); // OpenRecordAsync catches everything itself and logs it
+			return StartedOutcome;
+		}
+
 		if (command.Name == ShelfOrderResetName)
 		{
 			ShelfOrderReset();
@@ -238,6 +250,13 @@ internal static partial class DinoTestCommands
 		{
 			string secondsText = command.Get(SecondsKey, string.Empty);
 			int? seconds = secondsText == RealSeconds ? null : int.TryParse(secondsText, out int parsed) ? parsed : FlowLockSeconds;
+			// Slice 444 B2: mode=hide also holds the countdown words back, as lock-countdown does, for a run with one hook per launch.
+			if (!CountdownHidePlan.TryApplyOptional(command.Get(ModeKey, string.Empty), out string modeError))
+			{
+				Log($"{command.Name} failed {modeError}");
+				return $"failed {modeError}";
+			}
+
 			_ = EnterGrownUpAsync(command.Name, command.Get(TabKey, TabBooks), seconds);
 			return TestHookDispatcher.Ok;
 		}

@@ -1,5 +1,25 @@
 namespace DinoReader;
 
+/// <summary>Slice 756: keeps where the install came from in local preferences: one <c>InstallCampaign</c> value, never the store's text.</summary>
+public sealed class PreferencesInstallCampaignStore : IInstallCampaignStore
+{
+	private const string CampaignKey = "dino.usage.installcampaign";
+	private const string FailedReadsKey = "dino.usage.installcampaign.failed";
+	private const string SentKey = "dino.usage.installcampaign.sent";
+
+	public string? Campaign => Preferences.Default.Get<string?>(CampaignKey, null);
+
+	public int FailedReads => Preferences.Default.Get(FailedReadsKey, 0);
+
+	public bool CampaignSent => Preferences.Default.Get(SentKey, false);
+
+	public void SaveCampaign(string campaign) => Preferences.Default.Set(CampaignKey, campaign);
+
+	public void SaveFailedReads(int failed) => Preferences.Default.Set(FailedReadsKey, failed);
+
+	public void SaveCampaignSent() => Preferences.Default.Set(SentKey, true);
+}
+
 /// <summary>Keeps the launch history (Slice 351) in local preferences; it is never read by anything that sends.</summary>
 public sealed class PreferencesLaunchStore : ILaunchStore
 {

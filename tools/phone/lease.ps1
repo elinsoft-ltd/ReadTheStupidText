@@ -7,7 +7,7 @@
                                       Scripts also renew the caller's own lease by themselves when under 15 minutes remain.
   -Release [-Owner <name>]            removes the lease; -Owner defaults to $env:RTST_PHONE_OWNER, and with neither it says so and exits 2 (Slice 393 item 4); exits 4 when another owner holds a live one. An expired lease is free. Then (Slice 225) writes back the stay_on_while_plugged_in value
                                       recorded when this owner took the lease (nothing recorded by this owner: nothing changed). The screen is left to the phone's own timeout.
-  -Show                               (also what no parameters at all means) prints who holds the phone, or that it is free. A corrupt lease file is named as such, with its age and when it frees itself (Slice 216).
+  -Show (alias -Status)               (also what no parameters at all means) prints who holds the phone, or that it is free. A corrupt lease file is named as such, with its age and when it frees itself (Slice 216).
   -Clear -Corrupt                     removes the lease file only when it is corrupt (does not parse); a valid lease, live or expired, is never touched. Exits 0 when the file was cleared or there was nothing to clear. With no phone connected it checks every phone lease file instead (no pairing needed).
   The lease is a file in <worktrees folder>\.phone\ (one per phone, keyed by `getprop ro.serialno`, not by the adb name), taken under a named mutex and written through a temp file and a rename. Scripts that touch the phone (audio-timing,
   reset-dev-app, tap) exit 4 when a live lease belongs to someone else than $env:RTST_PHONE_OWNER; set that variable to your owner name after -Take.
@@ -18,7 +18,7 @@ param(
     [Parameter(Mandatory, ParameterSetName = 'Take')][switch]$Take,
     [Parameter(Mandatory, ParameterSetName = 'Renew')][switch]$Renew,
     [Parameter(Mandatory, ParameterSetName = 'Release')][switch]$Release,
-    [Parameter(ParameterSetName = 'Show')][switch]$Show,   # Slice 393 item 4: no parameters at all is -Show, not a parameter-set error
+    [Parameter(ParameterSetName = 'Show')][Alias('Status')][switch]$Show,   # Slice 393 item 4: no parameters at all is -Show, not a parameter-set error
     [Parameter(Mandatory, ParameterSetName = 'Clear')][switch]$Clear,
     [Parameter(Mandatory, ParameterSetName = 'Clear')][switch]$Corrupt,
     [Parameter(Mandatory, ParameterSetName = 'Take')][Parameter(Mandatory, ParameterSetName = 'Renew')][Parameter(ParameterSetName = 'Release')][string]$Owner,

@@ -25,7 +25,7 @@ public partial class StorePage
 	private const int PlusBusyRetries = 10; // a Restore or redeem holds the price read: wait for it, then read again
 	private static readonly TimeSpan PlusBusyWait = TimeSpan.FromSeconds(1.5);
 
-	// no-tap-count (the Plus page's presses): the closed UiControls list has no subscription control yet; the store's own sheet is the fact that matters and the store holds it
+	// no-tap-count (the Plus page's other presses): opening, Try again and closing are navigation; the plan and Continue presses count (Slice 724 part C), the store's own sheet outcome is held by the store
 	private void OnPlusButtonClicked(object? sender, EventArgs e) // no-tap-count: see above
 	{
 		OpenPlusPage(StoreUsage.FromBookPage);
@@ -36,13 +36,23 @@ public partial class StorePage
 		ClosePlusPage();
 	}
 
-	private void OnPlusYearlyClicked(object? sender, EventArgs e) // no-tap-count: see above
+	private void OnPlusYearlyClicked(object? sender, EventArgs e)
 	{
+		if (DinoPlusPage.ChangesPlan(PlusState().Selected, DinoPlusPlan.Yearly))
+		{
+			UiUsage.Tap(UiControls.PlusYearly); // Slice 724 part C: only a press that changes the plan shown as chosen counts (the preselected yearly plan too)
+		}
+
 		ChoosePlusPlan(DinoPlusPlan.Yearly);
 	}
 
-	private void OnPlusMonthlyClicked(object? sender, EventArgs e) // no-tap-count: see above
+	private void OnPlusMonthlyClicked(object? sender, EventArgs e)
 	{
+		if (DinoPlusPage.ChangesPlan(PlusState().Selected, DinoPlusPlan.Monthly))
+		{
+			UiUsage.Tap(UiControls.PlusMonthly);
+		}
+
 		ChoosePlusPlan(DinoPlusPlan.Monthly);
 	}
 
@@ -51,14 +61,27 @@ public partial class StorePage
 		await BackgroundWork.Run(FallbackArea.Store, () =>
 		{
 			_plusPriceFailed = false;
+			if (PlusState().Hold != DinoPlusHold.None)
+			{
+				_client.Sales.RetryPricesNow(); // Slice 754 part D: while the store asks again the answer is "loading", so the page shows that instead of the held message
+			}
+
 			RefreshPlusPage();
 			return ReadPlusPricesAsync(_plusVisit);
 		}, FallbackReason.StoreFailed);
 	}
 
-	private async void OnPlusContinueClicked(object? sender, EventArgs e) // no-tap-count: see above
+	private async void OnPlusContinueClicked(object? sender, EventArgs e)
 	{
-		await BackgroundWork.Run(FallbackArea.Store, () => _busy.RunAsync(PlusContinueAsync), FallbackReason.StoreFailed);
+		await BackgroundWork.Run(FallbackArea.Store, () =>
+		{
+			if (PlusState().Selected is not null)
+			{
+				UiUsage.Tap(UiControls.PlusContinue); // Slice 724 part C: before the store's own sheet opens, and only when a plan is chosen
+			}
+
+			return _busy.RunAsync(PlusContinueAsync);
+		}, FallbackReason.StoreFailed);
 	}
 
 	private void OnPlusRestoreTapped(object? sender, TappedEventArgs e) // no-tap-count: runs the Store's own Restore, which counts its tap
@@ -90,7 +113,7 @@ public partial class StorePage
 			ApplySubscriptionCard();
 		}
 
-		if (!_client.Sales.SwitchKnownOn)
+		if (!SoldHere)
 		{
 #if DEBUG
 			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write("[DinoPlus] page not opened: books are not sold");
@@ -111,7 +134,7 @@ public partial class StorePage
 		_plusLoadingShown = false;
 		_plusLoadingTimer = false; // a timer of the earlier open sees the new visit number and does nothing
 		int visit = ++_plusVisit;
-		PlusPage.IsVisible = true;
+		ShowPage(PlusPage);
 		SyncCoveredPages();
 		SyncRightPane(); // Slice 648 F3: the Plus page covers both panes, the right pane's first book gives way
 		RefreshPlusPage();
@@ -186,8 +209,10 @@ public partial class StorePage
 
 	private DinoPlusPagePlan PlusState()
 	{
-		IReadOnlyDictionary<string, string> prices = _client.Sales.Purchases.Snapshot.Prices;
-		return DinoPlusPage.Choose(_cardPlan!, prices.GetValueOrDefault(SubscriptionProducts.Monthly), prices.GetValueOrDefault(SubscriptionProducts.Yearly), _plusPriceFailed, _plusChosen);
+		BookPurchases purchases = _client.Sales.Purchases;
+		IReadOnlyDictionary<string, string> prices = purchases.Snapshot.Prices;
+		StoreAnswer answer = purchases.Answer;
+		return DinoPlusPage.Choose(_cardPlan!, prices.GetValueOrDefault(SubscriptionProducts.Monthly), prices.GetValueOrDefault(SubscriptionProducts.Yearly), DinoPlusPage.PriceReadFailed(_plusPriceFailed, answer), _plusChosen, DinoPlusPage.HoldOf(answer, purchases.Finishing));
 	}
 
 	// Draws the page from the rules; called whenever the card is drawn (a price arrived, a purchase finished) and on every choice.
@@ -208,6 +233,9 @@ public partial class StorePage
 		IReadOnlyDictionary<string, string> prices = _client.Sales.Purchases.Snapshot.Prices;
 		bool loading = page.Yearly == DinoPlusPrice.Loading || page.Monthly == DinoPlusPrice.Loading;
 		PlusFailedBlock.IsVisible = page.AllFailed;
+		PlusFailedText.Text = PurchaseText.Of(page.Hold);
+		CountIfPaymentsBlocked(page.Hold); // Slice 754 E3
+		PlusTryAgain.IsVisible = page.OffersTryAgain;
 		PlusLoadingRow.IsVisible = loading && _plusLoadingShown;
 		DrawPlusPlan(PlusYearly, PlusYearlyCard, PlusYearlyPress, PlusYearlyPrice, AppResources.DinoPlus_Yearly, page.Yearly, prices.GetValueOrDefault(SubscriptionProducts.Yearly), page.Selected == DinoPlusPlan.Yearly);
 		DrawPlusPlan(PlusMonthly, PlusMonthlyCard, PlusMonthlyPress, PlusMonthlyPrice, AppResources.DinoPlus_Monthly, page.Monthly, prices.GetValueOrDefault(SubscriptionProducts.Monthly), page.Selected == DinoPlusPlan.Monthly);
@@ -222,6 +250,11 @@ public partial class StorePage
 		DinoFonts.ApplyBoldTree(PlusPage); // Slice 648 D item 3: the headline, plan names, prices and buttons take the SemiBold face
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[DinoPlus] page yearly={page.Yearly} monthly={page.Monthly} selected={page.Selected?.ToString() ?? "none"} loadingShown={PlusLoadingRow.IsVisible} failed={page.AllFailed} trial={page.PlansHaveTrial}");
+		if (page.Hold != DinoPlusHold.None)
+		{
+			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[DinoPlus] page hold={page.Hold}"); // the committed flow reads this to prove which message the page says
+		}
+
 #endif
 	}
 
@@ -326,7 +359,7 @@ public partial class StorePage
 		}
 
 		ShapeMemberSheet();
-		MemberSheetView.IsVisible = true;
+		ShowPage(MemberSheetView);
 		SyncCoveredPages();
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[DinoPlus] member sheet opened kind={_cardPlan.Kind} plan={MemberPlanValue.Text} renews={MemberRenewsRow.IsVisible} fix={MemberFixPayment.IsVisible} manage={MemberManageLabel.Text} popup={_sizes.PopupSheets}");
@@ -336,6 +369,11 @@ public partial class StorePage
 	/// <summary>System Back (Android): closes the Plus page or the member sheet and stays in the Store tab; false when neither is open.</summary>
 	public bool HandleBack()
 	{
+		if (StoryLanguageMenu.DismissOpen(StoreRoot))
+		{
+			return true; // Slice 698 B1: Back closes the shop's language list first, with no pick
+		}
+
 		if (MemberSheetView.IsVisible)
 		{
 			CloseMemberSheet();

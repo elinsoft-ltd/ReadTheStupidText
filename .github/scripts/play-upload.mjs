@@ -1,4 +1,4 @@
-// Slice 478 (tracks: Slice 599): upload an .aab to Google Play's internal and closed-testing tracks WITHOUT ever cancelling a submission in review.
+// Slice 478 (tracks: Slice 599): upload an .aab to Google Play's internal testing track WITHOUT ever cancelling a submission in review.
 // r0adkll/upload-google-play@v1.1.5 (and v1, the newest) has no `changesInReviewBehavior` input, so its commit
 // defaults to CANCEL_IN_REVIEW_AND_SUBMIT. This script commits with ERROR_IF_IN_REVIEW instead; on
 // CHANGES_ALREADY_IN_REVIEW it deletes the edit, writes a notice and exits 0 (the release is not failed).
@@ -13,9 +13,9 @@ export const SKIP_NOTICE = 'Play test-track upload skipped: a submission is in r
 export const IN_REVIEW_REASON = 'CHANGES_ALREADY_IN_REVIEW';
 const API = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications';
 const UPLOAD = 'https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications';
-// Slice 599: the release goes to Play's internal track, then to closed testing (`alpha`), each in its own edit and commit
-// (a review on one track must not block the other); never production or any other track.
-export const TEST_TRACKS = ['internal', 'alpha'];
+// A release goes to Play's internal testing track only; never production or any other track. Closed testing gets the newest
+// internal build from the daily play-alpha-catch-up run, so Google's review starts at most once a day (owner, 2026-12-26).
+export const TEST_TRACK = 'internal';
 const SCOPE = 'https://www.googleapis.com/auth/androidpublisher';
 
 export class PlayApiError extends Error {
@@ -71,23 +71,23 @@ export async function getToken(account, fetchFn = fetch) {
     return body.access_token;
 }
 
-// One edit, one track, one commit. `versionCode` is reused when an earlier track already uploaded the bundle; else the bundle is uploaded.
+// One edit, the internal track, one commit.
 // Returns { uploaded: true, versionCode } or { uploaded: false, reason: 'in-review' }. Any other error is thrown.
-async function uploadToTrack({ packageName, track, versionCode, aab, token, fetchFn, log }) {
+export async function uploadTestTrack({ packageName, aab, token, fetchFn = fetch, log = () => {} }) {
     const base = `${API}/${packageName}/edits`;
     const edit = await call(fetchFn, base, { method: 'POST' }, token);
     const editUrl = `${base}/${edit.id}`;
-    const code = versionCode ?? (await call(fetchFn, `${UPLOAD}/${packageName}/edits/${edit.id}/bundles?uploadType=media`,
-        { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: aab }, token)).versionCode;
-    await call(fetchFn, `${editUrl}/tracks/${track}`, {
+    const { versionCode } = await call(fetchFn, `${UPLOAD}/${packageName}/edits/${edit.id}/bundles?uploadType=media`,
+        { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: aab }, token);
+    await call(fetchFn, `${editUrl}/tracks/${TEST_TRACK}`, {
         method: 'PUT', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ track, releases: [{ versionCodes: [String(code)], status: 'completed' }] }),
+        body: JSON.stringify({ track: TEST_TRACK, releases: [{ versionCodes: [String(versionCode)], status: 'completed' }] }),
     }, token);
     try {
         await call(fetchFn, `${editUrl}:commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW`, { method: 'POST' }, token);
     } catch (err) {
         if (!isInReviewError(err)) throw err;
-        log(`${track}: commit refused: CHANGES_ALREADY_IN_REVIEW, deleting the edit`);
+        log(`${TEST_TRACK}: commit refused: CHANGES_ALREADY_IN_REVIEW, deleting the edit`);
         try {
             await call(fetchFn, editUrl, { method: 'DELETE' }, token);
         } catch (delErr) {
@@ -95,26 +95,7 @@ async function uploadToTrack({ packageName, track, versionCode, aab, token, fetc
         }
         return { uploaded: false, reason: 'in-review' };
     }
-    return { uploaded: true, versionCode: code };
-}
-
-// internal first, then alpha, each in its own edit and commit; an in-review refusal on one track skips only that track.
-// Returns { versionCode, committed: [track], skipped: [track] }. Any other error is thrown (earlier tracks stay committed).
-export async function uploadTestTracks({ packageName, aab, token, fetchFn = fetch, log = () => {} }) {
-    const committed = [];
-    const skipped = [];
-    let versionCode;
-    for (const track of TEST_TRACKS) {
-        let result;
-        try {
-            result = await uploadToTrack({ packageName, track, versionCode, aab, token, fetchFn, log });
-        } catch (err) {
-            if (committed.length) log(`${track} failed after ${committed.join(' and ')} committed versionCode ${versionCode}: ${err.message}`);
-            throw err;
-        }
-        if (result.uploaded) { committed.push(track); versionCode = result.versionCode; } else skipped.push(track);
-    }
-    return { versionCode, committed, skipped };
+    return { uploaded: true, versionCode };
 }
 
 export function findAab(spec) {
@@ -125,19 +106,11 @@ export function findAab(spec) {
     return join(dir, hit);
 }
 
-// A skipped track means Play did not get this release there: a warning (not a notice) naming the tracks, plus a summary line.
-// Slice 605: a skipped alpha also gets its own named annotation and a summary heading, so a lagging closed track is seen in the run.
-export const ALPHA_BEHIND_TITLE = 'Play alpha behind internal';
-export function writeSkipWarning(skipped, summaryPath = process.env.GITHUB_STEP_SUMMARY) {
-    const text = `${SKIP_NOTICE} (not updated: ${skipped.join(', ')})`;
+// A skipped upload means Play did not get this release: a warning (not a notice) naming the track, plus a summary line.
+export function writeSkipWarning(summaryPath = process.env.GITHUB_STEP_SUMMARY) {
+    const text = `${SKIP_NOTICE} (not updated: ${TEST_TRACK})`;
     console.log(`::warning title=Play upload::${text}`);
-    const lines = [text];
-    if (skipped.includes('alpha')) {
-        const behind = 'Closed testing (alpha) was not updated and may be behind internal testing; the play-alpha-catch-up workflow retries hourly.';
-        console.log(`::warning title=${ALPHA_BEHIND_TITLE}::${behind}`);
-        lines.unshift(`## ${ALPHA_BEHIND_TITLE}`, behind);
-    }
-    if (summaryPath) appendFileSync(summaryPath, `${lines.join('\n')}\n`);
+    if (summaryPath) appendFileSync(summaryPath, `${text}\n`);
 }
 
 // JSON.parse's own message quotes part of its input, which here is the secret: never pass it on.
@@ -155,9 +128,9 @@ async function main() {
     if (!packageName || !spec) throw new Error('usage: play-upload.mjs <packageName> <aab>');
     const token = await getToken(parseAccount(process.env.PLAY_SERVICE_ACCOUNT_JSON));
     const aab = readFileSync(findAab(spec));
-    const result = await uploadTestTracks({ packageName, aab, token, log: (m) => console.log(`play-upload: ${m}`) });
-    if (result.committed.length) console.log(`play-upload: committed versionCode ${result.versionCode} to ${result.committed.join(' and ')}`);
-    if (result.skipped.length) writeSkipWarning(result.skipped);
+    const result = await uploadTestTrack({ packageName, aab, token, log: (m) => console.log(`play-upload: ${m}`) });
+    if (result.uploaded) console.log(`play-upload: committed versionCode ${result.versionCode} to ${TEST_TRACK}`);
+    else writeSkipWarning();
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -1,15 +1,16 @@
-# Slice 629 (mock NotifyAskUnlock, frame 13b): an install that never answered is asked at the first unlock, before the menu tip. "Yes, tell me" saves the answer and the tip follows once the page is closed.
+# Slice 629 (Slice 701, boards i8_O6, px_O6 and pad_O6, without the step bar): an install that never answered is asked at the first unlock. "Yes, tell me" saves the answer and closes the page (Slice 701 part D removed the menu tip that followed it).
 # The push stand-in (new-books mode=push-allow) makes push "available" on a test install and reaches nothing. Unlock through the real grown-up gate.
 # Scripted only. Against a build without the page the NotifyAskPage id never shows, so this flow fails there.
 # layout-check
 # expect-log: [NotifyAsk] shown onboarding=False
 # expect-log: [NotifyAsk] yes state=On
-# expect-log: HOOK shelf-tip ok on
+# expect-log: [Tour] step 1 reached
+# Slice 701 part F: an old-app install (no tour state: the flow resets it after skip-first-run) is asked, then shown the tour from the Store; an updater who answered before gets the tour with no question.
 appId: uk.sirous.dinoreader.dbg
-name: First unlock asks about new book notifications before the menu tip
+name: First unlock asks about new book notifications
 ---
 - launchApp:
-    # clearState: wipes the dev app's data (settings, own books, the saved push answer and the shown menu tip); fine here: the flow uses the starter shelf only.
+    # clearState: wipes the dev app's data (settings, own books, the saved push answer); fine here: the flow uses the starter shelf only.
     clearState: true
     permissions:
       all: allow
@@ -25,34 +26,36 @@ name: First unlock asks about new book notifications before the menu tip
     arguments:
       cmd: new-books
       mode: push-allow
+# Slice 701 part F: skip-first-run marks the tour done; an old-app install has no tour state, so the flow resets it.
 - launchApp:
     stopApp: false
     arguments:
-      cmd: shelf-tip
-      mode: "on"
+      cmd: tour
+      mode: reset
 - runFlow:
     file: helpers/pass-grown-up-gate.yaml
 - extendedWaitUntil:
     visible:
       id: NotifyAskPage
     timeout: 30000
-- assertNotVisible:
-    id: ShelfMenuTipGotIt
+- assertVisible: "Tell you about new books\\?"
+- assertVisible: "At most one alert a week, on Saturday evening.*"
 - takeScreenshot: shot-notify-ask-unlock
 - tapOn:
     id: NotifyAskYes
     waitToSettleTimeoutMs: 800
-- extendedWaitUntil:
-    visible:
-      id: ShelfMenuTipGotIt
-    timeout: 30000
 - assertNotVisible:
     id: NotifyAskPage
-# The second half ends by closing its tip: the tip floats over a tile on purpose, and the layout check reads the screen the flow ends on.
-# Slice 692: an updater who answered the old play-time pop-up has a final answer: no page at the first unlock, the menu tip comes straight away.
+# Slice 701 part F: the tour follows the answer, from the Store (T1).
+- extendedWaitUntil:
+    visible:
+      id: TourCard
+    timeout: 60000
+- assertVisible: "Start with a free book"
+# Slice 692: an updater who answered the old play-time pop-up has a final answer: no page at the first unlock.
 - launchApp:
     # launchApp-restart: a fresh install for the updater case.
-    # clearState: wipes the dev app's data (settings, the saved push answer, the shown menu tip); the flow goes on with the starter shelf only.
+    # clearState: wipes the dev app's data (settings, the saved push answer); the flow goes on with the starter shelf only.
     clearState: true
     permissions:
       all: allow
@@ -74,23 +77,24 @@ name: First unlock asks about new book notifications before the menu tip
       cmd: new-books
       mode: old-asked
       value: "true"
+- runFlow:
+    file: helpers/pass-grown-up-gate.yaml
+- assertNotVisible:
+    id: NotifyAskPage
+# Slice 701 part F: the same updater with the tour never begun gets the tour at once, with no question before it. (Until here the tour was done, so none showed.)
 - launchApp:
     stopApp: false
     arguments:
-      cmd: shelf-tip
-      mode: "on"
+      cmd: tour
+      mode: reset
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 300
 - runFlow:
     file: helpers/pass-grown-up-gate.yaml
 - extendedWaitUntil:
     visible:
-      id: ShelfMenuTipGotIt
-    timeout: 30000
+      id: TourCard
+    timeout: 60000
 - assertNotVisible:
     id: NotifyAskPage
-- tapOn:
-    id: ShelfMenuTipGotIt
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    notVisible:
-      id: ShelfMenuTipGotIt
-    timeout: 10000

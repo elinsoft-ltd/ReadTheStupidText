@@ -55,9 +55,46 @@ function Get-InstalledKeyFile([string]$App) {
     return Join-Path $script:StateDir "installed-$App-i$($script:EmuInstance).key"
 }
 
-function Save-InstalledKey([string]$App, [string]$Key) {
+# Slice 752: the record is three lines: the key (first, so Get-InstalledKey keeps its meaning), "worktree=<path>", "identity=versionCode=N lastUpdateTime=T".
+function Save-InstalledKey([string]$App, [string]$Key, [string]$Worktree = '', [string]$Identity = '') {
     $null = New-Item -ItemType Directory -Force $script:StateDir
-    Set-Content (Get-InstalledKeyFile $App) $Key
+    Set-Content (Get-InstalledKeyFile $App) @($Key, "worktree=$Worktree", "identity=$Identity")
+}
+
+# The whole record, or $null when none; Worktree and Identity are '' in an old one-line record.
+function Read-InstalledRecord([string]$App) {
+    $file = Get-InstalledKeyFile $App
+    if (-not (Test-Path $file)) { return $null }
+    $lines = @(Get-Content $file -ErrorAction SilentlyContinue)
+    $key = if ($lines.Count -gt 0) { "$($lines[0])".Trim() } else { '' }
+    $tree = ($lines | Where-Object { "$_" -like 'worktree=*' } | Select-Object -First 1)
+    $identity = ($lines | Where-Object { "$_" -like 'identity=*' } | Select-Object -First 1)
+    return [pscustomobject]@{ Key = $key; Worktree = $(if ($tree) { "$tree".Substring(9).Trim() } else { '' }); Identity = $(if ($identity) { "$identity".Substring(9).Trim() } else { '' }) }
+}
+
+# Slice 752: the identity (versionCode, lastUpdateTime) the device shows for a package now; '' when it cannot be read (an adb error never counts as a match).
+function Get-DeviceBuildIdentity([string]$Package) {
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { $dump = (& $script:Adb -s $script:Serial shell dumpsys package $Package 2>&1 | Out-String) } catch { $dump = '' } finally { $ErrorActionPreference = $previous }
+    return (Get-InstalledBuildIdentity $dump)
+}
+
+# Pure: the installed side of a refusal: key and worktree from the record (or "unknown, installed outside install-debug"), then what the device shows.
+function Format-InstalledBuildText($Record, [string]$DeviceIdentity) {
+    $seen = if ($DeviceIdentity) { $DeviceIdentity } else { 'identity unreadable' }
+    if (-not $Record) { return "unknown, installed outside install-debug; device shows $seen" }
+    if ($Record.Identity -and $DeviceIdentity -and $Record.Identity -cne $DeviceIdentity) { return "unknown, installed outside install-debug; device shows $seen" }   # the record no longer describes what is installed
+    $tree = if ($Record.Worktree) { $Record.Worktree } else { 'unknown worktree' }
+    $key = if ($Record.Key) { $Record.Key } else { 'unknown key' }
+    return "key $key, worktree $tree; device shows $seen"
+}
+
+# Pure: $null when the installed build is the one under test (record key = $CurrentKey and the device still shows the identity install-debug recorded), else the refusal naming both builds.
+function Get-InstalledBuildProblem($Record, [string]$CurrentKey, [string]$Worktree, [string]$DeviceIdentity) {
+    $same = $Record -and $Record.Key -ceq $CurrentKey -and $Record.Identity -and $DeviceIdentity -and $Record.Identity -ceq $DeviceIdentity
+    if ($same) { return $null }
+    return "BUILD MISMATCH: the installed build is not the one under test. Under test: key $CurrentKey, worktree $Worktree. Installed: $(Format-InstalledBuildText $Record $DeviceIdentity)."
 }
 
 function Remove-InstalledKey([string]$App) {
@@ -67,12 +104,20 @@ function Remove-InstalledKey([string]$App) {
 function Get-InstalledKey([string]$App) {
     $file = Get-InstalledKeyFile $App
     if (-not (Test-Path $file)) { return $null }
-    return (Get-Content $file -Raw -ErrorAction SilentlyContinue).Trim()
+    $first = @(Get-Content $file -ErrorAction SilentlyContinue) | Select-Object -First 1   # the key is the first line only (Slice 752)
+    if ($null -eq $first) { return '' }
+    return "$first".Trim()
 }
 
-function Lock-Emulator([int]$TimeoutSeconds) {
+# Asks the PC lock first (Slice 713), except when the emulator already runs: then nothing new starts, and stopping it must not wait for a holder who waits for it to go quiet.
+# -Stopping (stop.ps1): stopping an emulator never asks, whether or not adb shows one. The wait ends after $TimeoutSeconds like the mutex wait: past it nothing starts (Slice 750 part B).
+function Lock-Emulator([int]$TimeoutSeconds, [switch]$Stopping) {
+    $cleaningUp = $global:RtstRunBudget -and $global:RtstRunBudget.CleaningUp   # a run-flows.ps1 -Budget run that ends only stops emulators: no wait for the PC lock then
+    if (-not $Stopping -and -not $cleaningUp -and -not (Test-EmulatorPresent) -and -not (Wait-PcLockFreeUntil "the emulator $($script:Serial)" (Get-Date).AddSeconds($TimeoutSeconds))) {
+        throw "The PC lock was not free within $TimeoutSeconds s for the emulator $($script:Serial): $($script:PcLockLastHold)."
+    }
     $mutex = New-Object System.Threading.Mutex($false, $script:MutexName)
-    try { $got = $mutex.WaitOne([TimeSpan]::FromSeconds($TimeoutSeconds)) } catch [System.Threading.AbandonedMutexException] { $got = $true }
+    try { $got = if ($global:RtstRunBudget) { Wait-BudgetMutex $mutex $TimeoutSeconds 'another start or stop of the emulator ran' } else { $mutex.WaitOne([TimeSpan]::FromSeconds($TimeoutSeconds)) } } catch [System.Threading.AbandonedMutexException] { $got = $true }
     if (-not $got) { throw 'Another start/stop of the warm emulator is still running.' }
     return $mutex
 }
@@ -114,6 +159,7 @@ function Wait-BootCompleted([int]$TimeoutSeconds, $Process = $null) {
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
     while ((Get-Date) -lt $deadline) {
         if ((Test-EmulatorOnline) -and (Test-BootCompleted)) { return $true }
+        if ($global:RtstRunBudget) { Assert-RunBudget 'the emulator booted' }   # a throw, not $false: a caller takes $false as a bad snapshot and deletes it
         if ($Process -and $Process.HasExited) { return $false }
         Start-Sleep -Milliseconds 500
     }
@@ -223,7 +269,8 @@ function Format-FlowsSummary([string]$App, [object[]]$Results, [double]$Seconds)
     $skipResults = @($Results | Where-Object { Test-FlowSkipped $_ })
     $skipped = $skipResults.Count   # Slice 533: each skip is labelled by its typed SkipReason (no voice, needs tablet), next to the real counts
     $skipLabel = Format-SkipReasons $skipResults
-    $why = if (@($Results | Where-Object { Test-RunnerStuck $_ }).Count -gt 0) { 'runner stuck' } elseif ($skipped -gt 0 -and $skipped -eq $notRun -and $failed -eq 0) { "skipped, $skipLabel" } elseif ($skipped -gt 0) { "app crashed; $skipped skipped, $skipLabel" } else { 'app crashed' }
+    $mismatch = @($Results | Where-Object { $_.PSObject.Properties['BuildMismatch'] }).Count -gt 0   # Slice 752: a refused build is not a crash
+    $why = if (@($Results | Where-Object { Test-RunnerStuck $_ }).Count -gt 0) { 'runner stuck' } elseif ($mismatch -and $skipped -gt 0) { "build mismatch; $skipped skipped, $skipLabel" } elseif ($mismatch) { 'build mismatch' } elseif ($skipped -gt 0 -and $skipped -eq $notRun -and $failed -eq 0) { "skipped, $skipLabel" } elseif ($skipped -gt 0) { "app crashed; $skipped skipped, $skipLabel" } else { 'app crashed' }
     return ('{0}: {1} passed, {2} failed, {3} not run ({4}) in {5:n1} s.' -f $App, $passed, $failed, $notRun, $why, $Seconds)
 }
 
@@ -474,8 +521,8 @@ function Test-LogMarkerCanMatch([string]$Marker) {
 
 # Slice 532: `# needs: slow-link` = the emulator's network is throttled for the flow (`adb emu network speed|delay`), so a download lasts long enough for its wait UI to show. The values are the
 # emulator console's presets (speed gsm|hscsd|gprs|umts|edge|hsdpa|lte|evdo|full, delay gprs|edge|umts|none) or numbers (speed kbit/s, NOT KB/s: 1000 = about 122 KB/s, `network status` shows both; or <up>:<down>, delay ms or <min>:<max>). A flow that needs it
-# and a run that passes no -NetSpeed/-NetDelay gets NO throttle (the default is empty; the download is held by the tc police below instead). Why no plain rate: measured on the tablet emulator (Slice 532 review #3), Wi-Fi on: at 1000 the store list and prefetch time out; at 4000 first-books-cancel-real-store
-# passes but the book download stalls (first-book-slow-link's WaitLine never clears in 200 s, also at 8000); at 16000 the prefetch lands in about 2 s, before the wait UI matters. Pure: the console commands for a speed and a delay; an empty one is left out.
+# and a run that passes no -NetSpeed/-NetDelay gets NO throttle (the default is empty; the download is held by the tc police below instead). Why no plain rate: measured on the tablet emulator (Slice 532 review #3), Wi-Fi on: at 1000 the store list and prefetch time out; at 4000 the list
+# loads but the book download stalls (its WaitLine never clears in 200 s, also at 8000); at 16000 the prefetch lands in about 2 s, before the wait UI matters. Pure: the console commands for a speed and a delay; an empty one is left out.
 $script:SlowLinkDefaultSpeed = ''   # resume pass: no plain rate fits (see Start-DownloadHold below); a run throttles the link only when it passes -NetSpeed/-NetDelay
 $script:SlowLinkDefaultDelay = ''
 $script:NetThrottleOffSpeed = 'full'
@@ -515,10 +562,12 @@ function Reset-NetThrottle {
 }
 
 # Slice 532 (resume): `# needs: slow-link` holds only the DOWNLOAD, not the link: a bandwidth throttle either stalls the store list or lets the book land in about 2 s, so no plain rate fits. Instead, with `adb root`,
-# a `tc` ingress police on wlan0 drops (nearly) all incoming packets once logcat shows `[Prefetch] downloading` (FirstBookPrefetch.cs: the list is already read), for -HoldSeconds, then the police is removed
+# a `tc` ingress police on wlan0 drops (nearly) all incoming packets once logcat shows $script:DownloadHoldMarker, for -HoldSeconds, then the police is removed
 # (also by run-flows.ps1's finally). Pure: the tc commands. The emulator's Wi-Fi interface is wlan0; the policer lets 1 kbit/s through, enough to keep the socket open but not to finish the book.
 $script:DownloadHoldInterfaces = @('eth0', 'wlan0')   # probed 2026-12-07 on the tablet emulator: its traffic runs over eth0 (10.0.2.15) while Wi-Fi shows NO-CARRIER; both are policed, a missing one is skipped
 $script:DownloadHoldInterface = 'wlan0'
+# Slice 701 part A removed the first-book prefetch, the only code that wrote this line, and with it the last flow that has `# needs: slow-link`. The app writes no line when a Store download starts: a new slow-link flow adds
+# one (TestHookLog) and names it here first, else its hold ends with "marker ... not seen, nothing held".
 $script:DownloadHoldMarker = '[Prefetch] downloading'
 $script:DownloadHoldDefaultSeconds = 20
 $script:DownloadHoldPrio = 4242   # review: a prio no system filter uses, so the release deletes only our police

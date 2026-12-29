@@ -28,6 +28,7 @@ public sealed class GrownUpMode : INotifyPropertyChanged
 	public void Enter()
 	{
 		ResetTab();
+		_previewOnTop = false; // a preview page that left without telling must not keep the Store's time on every screen
 		_pendingMessage = null;
 		Clock.Unlock();
 		Set(true);
@@ -39,6 +40,7 @@ public sealed class GrownUpMode : INotifyPropertyChanged
 	public void Leave()
 	{
 		ResetTab();
+		_previewOnTop = false;
 		Clock.Lock(LockReason.ByHand);
 		Set(false);
 		RaiseCountdown();
@@ -96,7 +98,7 @@ public sealed class GrownUpMode : INotifyPropertyChanged
 	/// <summary>The screen changed (<see cref="UiScreen.Show"/>) or a free preview opened or left (Slice 691): the clock moves to the area of the screen now shown.</summary>
 	public void ScreenChanged()
 	{
-		Clock.SetArea(LockTapRules.AreaOf(UiScreen.Current, _previewOnTop));
+		Clock.SetArea(LockTapRules.AreaOf(UiScreen.ForLock, _previewOnTop));
 		RaiseCountdown();
 	}
 
@@ -104,7 +106,7 @@ public sealed class GrownUpMode : INotifyPropertyChanged
 	public void SetPreviewOnTop(bool onTop)
 	{
 		_previewOnTop = onTop;
-		if (onTop || UiScreen.Current != UiScreens.Reading)
+		if (onTop || UiScreen.ForLock != UiScreens.Reading)
 		{
 			ScreenChanged(); // leaving: the preview's reading page is still the current screen, which is no place; the Store's own appearing sets the area, so the time never drops through None
 		}

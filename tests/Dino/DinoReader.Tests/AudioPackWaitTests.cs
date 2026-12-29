@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO.Compression;
 using System.Text;
 using DinoReader.Core;
@@ -72,6 +73,42 @@ public sealed class AudioPackWaitTests : IDisposable
         Assert.Empty(_shown);
     }
 
+    // Slice 750 G: the shelf run's own call is app code, so the source pins it: a book the run is done with leaves through Handled (which also answers the ask), never only Pending.Remove.
+    [Fact]
+    public void TheShelfRun_MarksEachBookItFinishesWithHandled_AndNeverOnlyWithPendingRemove()
+    {
+        string source = File.ReadAllText(Path.Combine(DinoReader.BookBuilder.StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "ShelfAudioPacks.cs"));
+
+        Assert.Contains("run.Handled(pick.Item.Id)", source);
+        Assert.DoesNotContain("Pending.Remove(", source);
+    }
+
+    [Fact]
+    public async Task WaitedFor_StopsAtTheLookThatSettledThePack_NotAtTheLaterStartOfAHeldRead()
+    {
+        long clock = 0;
+        bool mayStart = false;
+        var looks = new Queue<PackWaitLook>([Coming(), Coming() with { Installed = true }, Coming() with { Installed = true }, Coming() with { Installed = true }]);
+        var waiter = new PackWaiter(looks.Dequeue, async stop => { clock += Stopwatch.Frequency * 5; mayStart = clock >= Stopwatch.Frequency * 15; await Task.Yield(); }, _shown.Add, () => mayStart, () => clock);
+
+        PackWaitResult result = await waiter.RunAsync(0); // looks at 5 s (the pack is in), 10 s and 15 s (the screen is on again, the read may start)
+
+        Assert.Equal(PackWaitEnd.Installed, result.End);
+        Assert.Equal(TimeSpan.FromSeconds(5), result.WaitedFor);
+    }
+
+    [Fact]
+    public async Task WaitedFor_OfACancel_IsTheTimeUntilTheCancel()
+    {
+        long clock = 0;
+        var waiter = new PackWaiter(() => Coming(), stop => Task.Delay(Timeout.Infinite, stop), _shown.Add, () => true, () => clock);
+        Task<PackWaitResult> run = waiter.RunAsync(0);
+        clock = Stopwatch.Frequency * 7;
+        waiter.Cancel();
+
+        Assert.Equal(TimeSpan.FromSeconds(7), (await run.WaitAsync(Patience, TestContext.Current.CancellationToken)).WaitedFor);
+    }
+
     [Fact]
     public async Task Run_WhileThePackArrives_ShowsItsPercent_AndEndsWhenItIsIn()
     {
@@ -106,15 +143,24 @@ public sealed class AudioPackWaitTests : IDisposable
         Assert.Equal(["book/fa", "book/sv"], _shown.Select(look => look.Subject));
     }
 
+    private int _looks;
+
     [Theory]
     [InlineData(PackWaitEnd.Cancelled)]
     [InlineData(PackWaitEnd.Left)]
     public async Task CancelOrLeave_EndsAHeldRead(PackWaitEnd expected)
     {
-        var looks = 0;
-        var waiter = new PackWaiter(() => looks++ == 0 ? Coming() : Coming() with { Installed = true }, stop => Task.Delay(5, stop), _shown.Add, () => false);
+        _looks = 0;
+        var waiter = new PackWaiter(() => Interlocked.Increment(ref _looks) == 1 ? Coming() : Coming() with { Installed = true }, stop => Task.Delay(5, stop), _shown.Add, () => false);
         Task<PackWaitResult> run = waiter.RunAsync(0);
-        await Task.Delay(100, TestContext.Current.CancellationToken);
+        // Slice 750 T1: wait for the state the check needs, the pack in while the read is held back, never a longer sleep: a fixed 100 ms could end before the loop's own 5 ms pause under load (the Cancel then met the look that still waited, MissesPack true).
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        limit.CancelAfter(Patience);
+        while (Volatile.Read(ref _looks) < 3)
+        {
+            await Task.Delay(1, limit.Token);
+        }
+
         Assert.False(run.IsCompleted);
 
         if (expected == PackWaitEnd.Cancelled)

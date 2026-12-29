@@ -26,8 +26,13 @@ public partial class StorePage
 	/// <summary>The Windows panel is docked at the right of All books: no sheet, no "Add filter" (Slice 648 F1, W5).</summary>
 	private bool PanelDocked => _allBooksOpen && _sizes.FilterPanel;
 
-	private void OnFilterPanelClearClicked(object? sender, EventArgs e) // no-tap-count: a filter is not a counted control
+	private void OnFilterPanelClearClicked(object? sender, EventArgs e)
 	{
+		if (!_selection.IsEmpty)
+		{
+			UiUsage.Tap(UiControls.FilterClear); // Slice 724 part C: "Clear all" counts only while a filter is on
+		}
+
 		ChangeSelection(_selection.Cleared());
 	}
 
@@ -38,7 +43,11 @@ public partial class StorePage
 		if (FilterPanelView.IsVisible != docked)
 		{
 			FilterPanelView.IsVisible = docked;
-			AllBooksPage.ColumnDefinitions[1].Width = new GridLength(docked ? _sizes.FilterPanelWidth : 0); // a fixed width, never Auto: the column must not wait for the panel to be measured
+			if (!_sizes.IsTwoPane)
+			{
+				AllBooksPage.ColumnDefinitions[1].Width = new GridLength(docked ? _sizes.FilterPanelWidth : 0); // two panes keep their fold line there (Slice 698 C2: no panel)
+			}
+ // a fixed width, never Auto: the column must not wait for the panel to be measured
 		}
 
 		if (!docked)
@@ -107,14 +116,21 @@ public partial class StorePage
 		CloseFilterSheet();
 	}
 
-	private void OnFilterClearAllTapped(object? sender, TappedEventArgs e) // no-tap-count: a filter is not a counted control
+	private void OnFilterClearAllTapped(object? sender, TappedEventArgs e)
 	{
+		if (!_selection.IsEmpty)
+		{
+			UiUsage.Tap(UiControls.FilterClear);
+		}
+
 		ChangeSelection(_selection.Cleared());
 	}
 
+	private bool FilterSheetOpenable => _allBooksOpen && !_filterOpen && !PanelDocked;
+
 	private void OpenFilterSheet()
 	{
-		if (!_allBooksOpen || _filterOpen || PanelDocked)
+		if (!FilterSheetOpenable)
 		{
 			return;
 		}
@@ -122,7 +138,7 @@ public partial class StorePage
 		FillFilterGroups(FilterGroups, panel: false);
 		ShapeFilterSheet();
 		_filterOpen = true;
-		FilterSheetView.IsVisible = true;
+		ShowPage(FilterSheetView);
 		SyncCoveredPages();
 		RefreshFilterSheet();
 #if DEBUG

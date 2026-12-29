@@ -4,12 +4,12 @@
 #   2 Start recording -> the Record screen: one piece, Skip / Record / key labels "Skip . S", "Record . R"
 #   3 S -> trace line "Dino keyboard: S used" (a piece skipped)
 #   4 Esc -> back out of the Record screen (before R: R may raise the microphone consent prompt, a window outside the app)
-#   (In a full run dino-onboarding has already denied the first-use microphone prompt, so stage 5 sees no prompt and expects the alert; run alone on a clean image it denies the prompt itself.)
+#   (Slice 701 part B: in a full run dino-onboarding-keys already denied the prompt on the voice step, so stage 5 finds consent decided; alone, stage 5 is the first use of the microphone and denies the prompt itself.)
 #   5 reopen, R last -> the trace line "Dino keyboard: R used" AND a recording state (Stop button) or the app's "Microphone is off" alert; the system consent prompt, if it shows, is denied through its UIA button first (Slice 319), the window that has focus after R is named; R again stops
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName, [Parameter(Position = 1)] [string] $AlertTextsBase64)
 . "$PSScriptRoot\_lib.ps1"
 
-$HoldRingName = 'Press and hold for 3 seconds'
+$HoldRingName = 'Press and hold for 2 seconds'
 $HoldMs = 3500
 $TraceFileName = 'window-trace.log'
 $VkEscape = 0x1B; $VkR = 0x52; $VkS = 0x53

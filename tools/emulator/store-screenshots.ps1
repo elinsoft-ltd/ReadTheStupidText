@@ -93,13 +93,13 @@ function Invoke-StatusBarDemo([object[]]$Commands, [scriptblock]$AdbCall = { par
     return @($failures)
 }
 
-# Slice 433 item 1: the emulator is run at the size that makes the raw shot fit the store frame exactly, so nothing is stretched, letterboxed or cut beyond the bars. The raw shot is the frame's area under the caption band plus the status bar on top and the
-# navigation bar at the bottom (store-captions.ps1 cuts both off): Play phone 1080 x (1920 - 288 band + bars), Play tablet 1440 x (2560 + bars). `wm size` changes the display size and keeps the density, and `wm size reset` puts it back.
+# Slice 433 item 1: the emulator is run at the size that makes the raw shot fit the store frame exactly, so nothing is stretched, letterboxed or cut beyond the bars. The raw shot is the frame's area under the caption band plus the cut on top (Get-TopCut of the status bar) and the
+# navigation bar at the bottom (store-captions.ps1 cuts both off): Play phone 1080 x (1920 - 252 band + cuts), Play tablet 1440 x (2560 + bars). `wm size` changes the display size and keeps the density, and `wm size reset` puts it back.
 # Pure: the width and height to give `wm size`.
 function Get-StoreShotWmSize([string]$Form, [int]$StatusPx, [int]$NavPx) {
     $spec = Get-FrameSpec $Form
     $band = Get-BandHeight $spec.Height $spec.Band
-    return @([int]$spec.Width, [int]($spec.Height - $band + $StatusPx + $NavPx))
+    return @([int]$spec.Width, [int]($spec.Height - $band + (Get-TopCut $spec $StatusPx) + $NavPx))
 }
 function Get-WmSizeEnterCommands([int[]]$Size) { return , @(, @('shell', 'wm', 'size', "$($Size[0])x$($Size[1])")) }   # the leading comma keeps the one command an array of arrays through the pipeline
 function Get-WmSizeExitCommands { return , @(, @('shell', 'wm', 'size', 'reset')) }

@@ -93,6 +93,10 @@ jobs:
         id: audiocheck
         env:
           FETCH: ${{ steps.manifests.outcome }}
+          # Slice 719: the job's Cloudflare keys are blanked in every step that runs the book builder on its own.
+          CLOUDFLARE_API_TOKEN: ''
+          CLOUDFLARE_ACCOUNT_ID: ''
+          CLOUDFLARE_PURGE_TOKEN: ''
         run: |
           status=0
           # A content store fetch failure is an infrastructure failure, not an audio gap: status is still written (no verdict file means nothing is published) and the failing step says which.
@@ -126,10 +130,18 @@ jobs:
       # Slice 641: the schema fields written for every book language must be exactly what the frozen older readers find; a mismatch stops the job before anything is uploaded.
       # It reads the audio manifests pulled above; a clip left as a pointer file counts as present.
       - name: Check the reader schema fields of every book
+        env:
+          CLOUDFLARE_API_TOKEN: ''
+          CLOUDFLARE_ACCOUNT_ID: ''
+          CLOUDFLARE_PURGE_TOKEN: ''
         run: dotnet run --project tools/dino/DinoReader.BookBuilder --configuration Release -- check-schema
 
-      # Built once, in a step with no secrets; the book loop below runs it with --no-build.
+      # Built once, in a step with no secrets (the job's own are blanked); the book loop below runs it with --no-build.
       - name: Build the book builder
+        env:
+          CLOUDFLARE_API_TOKEN: ''
+          CLOUDFLARE_ACCOUNT_ID: ''
+          CLOUDFLARE_PURGE_TOKEN: ''
         run: dotnet build tools/dino/DinoReader.BookBuilder --configuration Release
 
       # Slice 711 B: book by book (books with audio behind first): pull that book's clips, tracks and high-res pictures, build all its packs, `build <stem> --live`, upload it, then the next, so what is finished is live and stays.
@@ -185,6 +197,10 @@ jobs:
       - name: Prove the cuts and list the clips the previews need
         id: needs
         if: always() && steps.previews.outputs.count != '' && steps.previews.outputs.count != '0'
+        env:
+          CLOUDFLARE_API_TOKEN: ''
+          CLOUDFLARE_ACCOUNT_ID: ''
+          CLOUDFLARE_PURGE_TOKEN: ''
         run: |
           dotnet build tools/dino/DinoReader.BookBuilder --configuration Release
           : > "$RUNNER_TEMP/preview-plan-ok.txt"
@@ -229,6 +245,10 @@ jobs:
       - name: Build the previews
         id: previewbuild
         if: always() && steps.needs.outputs.ok != '' && steps.needs.outputs.ok != '0'
+        env:
+          CLOUDFLARE_API_TOKEN: ''
+          CLOUDFLARE_ACCOUNT_ID: ''
+          CLOUDFLARE_PURGE_TOKEN: ''
         run: |
           failed=""
           while read -r stem version package packs; do

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using DeviceContext = Sirous.Reading.Application.Usage.DeviceContext;
+using StoreCallFacts = Sirous.Reading.Application.Usage.StoreCallFacts;
 
 namespace DinoReader.Core;
 
@@ -18,21 +19,52 @@ public static class UsageEventName
     public const string StoreDownload = "store_download";
     public const string OwnBookAdded = "own_book_added";
     public const string RecordingMade = "recording_made";
-    public const string VoiceChanged = "voice_changed";
     public const string ReadingLanguageChanged = "reading_language_changed";
     public const string AppOpened = "app_opened";
+
+    /// <summary>Slice 756: where this install came from, once per install when it is known; detail is an <see cref="InstallCampaign"/> value. About no book.</summary>
+    public const string InstallSource = "install_source";
     public const string WaitShown = "wait_shown";
     public const string WaitCancelled = "wait_cancelled";
+
+    /// <summary>Slice 739 A5: how long one stage of a user's store download took, detail <see cref="UsageDetail.StoreDownloadTime"/>.</summary>
+    public const string StoreDownloadTime = "store_download_time";
+
+    /// <summary>Slice 739 B6: how a store download that was cut ended, detail <see cref="UsageDetail.StoreDownloadResume"/>.</summary>
+    public const string StoreDownloadResume = "store_download_resume";
+
+    /// <summary>Slice 739 D4: the book page first showed Cancel in a download run (a store book, no detail).</summary>
+    public const string DownloadCancelShown = "download_cancel_shown";
+
+    /// <summary>Slice 739 D4: Cancel was pressed, detail <see cref="UsageDetail.DownloadCancelTapped"/> (a store book).</summary>
+    public const string DownloadCancelTapped = "download_cancel_tapped";
+
+    /// <summary>Slice 739 D4: how a run started on the store page ended, detail <see cref="UsageDetail.StoreDownloadEnded"/> (a store book).</summary>
+    public const string StoreDownloadEnded = "store_download_ended";
     public const string IntroStarted = "intro_started";
     public const string IntroStep = "intro_step";
     public const string IntroEnded = "intro_ended";
 
     /// <summary>Slice 692: a grown-up's answer to the new-book news page, detail <see cref="UsageDetail.NotifyAsk"/>.</summary>
     public const string NotifyAsk = "notify_ask";
+
+    /// <summary>Slice 701 part D: a step of the tour after setup was reached, or the tour ended; detail is a <see cref="TourUsage"/> name (<c>free_book</c> .. <c>lock</c>, <c>done</c>).</summary>
+    public const string TourStep = "tour_step";
+
+    /// <summary>Slice 712: the new-books pop-up was put on screen; <c>count</c> is how many books it held, detail <see cref="UsageDetail.NewBooksFromStart"/> or <see cref="UsageDetail.NewBooksFromNotification"/>.</summary>
+    public const string NewBooksShown = "new_books_shown";
+
+    /// <summary>Slice 712: a new-books notification was tapped (no detail).</summary>
+    public const string NewBooksNotificationOpened = "new_books_notification_opened";
     public const string StoryLanguagesSet = "story_languages_set";
     public const string StoryLanguageAdded = "story_language_added";
     public const string StoryLanguageSwitched = "story_language_switched";
-    public const string VoicePackDownload = "voice_pack_download";
+
+    /// <summary>Slice 698 A5: the shop showed its books in a story language other than the app language, once per language per app run (language = the story language; no book, no detail).</summary>
+    public const string StoreStoryLanguage = "store_story_language";
+
+    /// <summary>Slice 698 B2: a choice on the shop's language button or the preview's switch, detail <see cref="UsageDetail.ShopLanguagePick"/> (<c>&lt;where&gt;:&lt;outcome&gt;</c>); language = the language chosen.</summary>
+    public const string ShopLanguagePick = "shop_language_pick";
 
     // Slice 250: the playback events. Each names its book; read_stopped's detail is a ReadStopReason name (ReadPlaybackNames).
     public const string ReadStarted = "read_started";
@@ -47,6 +79,13 @@ public static class UsageEventName
     // Slice 267: which voice a read used (detail: AudioPackUsage.ReadVoice), and how one pre-made audio pack download went (detail: started / done / failed:<kind>; Count: the pack version it asked for, Slice 376 item 5).
     public const string ReadVoice = "read_voice";
     public const string AudioPackDownload = "audio_pack_download";
+
+    // Slice 486: the two steps around a book on the Record screen, its name and its ending line (detail: UsageDetail.RecordLine, "<line>:<action>"), and whose voice said each while the book was read (detail: UsageDetail.SpokenLine, "<line>:<voice>").
+    public const string RecordLine = "record_line";
+    public const string SpokenLine = "spoken_line";
+
+    // Slice 735: a take of the Record screen did not save (detail: RecordSaveRules.Detail, "<where>:<outcome>").
+    public const string RecordSaveFailed = "record_save_failed";
 
     // Slice 720: a read that waited for its sound pack stopped waiting (detail: AudioPackUsage.WaitEnd; Count: whole seconds waited; blob3: the reading language).
     public const string PackWait = "pack_wait";
@@ -87,6 +126,20 @@ public static class UsageEventName
     public const string PreviewEndChoice = "preview_end_choice";
     public const string DinoPlusOpened = "dino_plus_opened";
     public const string FilterApplied = "filter_applied";
+
+    // Slice 754 E3: what a shop visit showed and what the store would let a parent do, all about no book (details: ShopUsage; StoreUsageVisitTests compares them with the Worker's lists).
+    // store_list and store_offer: once per visit (ShopVisitCounts); payments_blocked: once per run, detail the platform (PaymentsBlockedOnce); purchase_finishing: once when shown and once at its end (FinishingCounts).
+    public const string StoreList = "store_list";
+    public const string StoreOffer = "store_offer";
+    public const string PaymentsBlocked = "payments_blocked";
+    public const string PurchaseFinishing = "purchase_finishing";
+
+    // Slice 596: the background downloads, all about no book (details: DownloadUsage). shelf_arrived: once per install, 20 seconds after the shelf first shows with a book added after setup (during the tour or after it); download_plan: once per run, when the link is judged
+    // (or not judged because of "only high quality"); first_download: each try of a book's first download; quality_upgrade: each book fetched again in a better quality.
+    public const string ShelfArrived = "shelf_arrived";
+    public const string DownloadPlan = "download_plan";
+    public const string FirstDownload = "first_download";
+    public const string QualityUpgrade = "quality_upgrade";
 }
 
 /// <summary>
@@ -170,8 +223,9 @@ public static class DemoReadCounting
     private static readonly HashSet<string> BookCounts =
     [
         UsageEventName.BookOpened, UsageEventName.BookFinished, UsageEventName.BookLeft,
-        UsageEventName.ReadStarted, UsageEventName.ReadPaused, UsageEventName.ReadResumed, UsageEventName.ReadStopped, UsageEventName.ReadVoice, UsageEventName.BookListened,
+        UsageEventName.ReadStarted, UsageEventName.ReadPaused, UsageEventName.ReadResumed, UsageEventName.ReadStopped, UsageEventName.ReadVoice, UsageEventName.SpokenLine, UsageEventName.BookListened,
         UsageEventName.BookFirstFinish, UsageEventName.BookReplayed, UsageEventName.BookStartedMonth, // Slice 643: a demo read writes no play note either
+        UsageEventName.PackWait, // Slice 750 G: the other reading counts leave the demo out, so does the wait for its pack
     ];
 
     /// <summary>Whether the count <paramref name="eventName"/> may be recorded for a read that is (<paramref name="demoRead"/>) or is not a demo.</summary>
@@ -229,10 +283,6 @@ public static class UsageDetail
     public const string LanguagesFromIntro = "intro";
     public const string LanguagesFromSettings = "settings";
 
-    public const string PackDone = "done";
-    public const string PackFailed = "failed";
-    public const string PackCancelled = "cancelled";
-
     /// <summary>Separates a wait count's stage from its duration bucket in <c>detail</c> (Slice 148): <c>stalled:2-5</c>.</summary>
     public const char WaitSeparator = ':';
 
@@ -252,6 +302,18 @@ public static class UsageDetail
     /// <summary>The detail of a wait count: the wait's stage (a <c>UsageWaitStage</c> name) and how long its overlay showed (a <c>UsageBuckets.Duration</c> bucket).</summary>
     public static string Wait(string stage, string durationBucket) => string.Concat(stage, WaitSeparator, durationBucket);
 
+    /// <summary>The detail of a <c>store_download_time</c> count (Slice 739 A5): a <see cref="StoreDownloadStage"/> wire name and a <c>UsageBuckets.Duration</c> bucket, like <c>book_fetch:2-5</c>.</summary>
+    public static string StoreDownloadTime(string stage, string durationBucket) => string.Concat(stage, WaitSeparator, durationBucket);
+
+    /// <summary>The detail of a <c>store_download_resume</c> count (Slice 739 B6): the file (<c>book</c> or <c>audio</c>) and the outcome (<c>resumed</c>, <c>restarted</c>, <c>gave_up</c>), like <c>book:resumed</c>.</summary>
+    public static string StoreDownloadResume(ResumeFile file, ResumeOutcome outcome) => ResumeWire.Detail(file, outcome);
+
+    /// <summary>The detail of a <c>download_cancel_tapped</c> count (Slice 739 D4): <c>purchase_wait</c>, <c>network_wait</c>, <c>book</c> or <c>audio</c>.</summary>
+    public static string DownloadCancelTapped(DownloadCancelStage stage) => DownloadCancelWire.NameOf(stage);
+
+    /// <summary>The detail of a <c>store_download_ended</c> count (Slice 739 D4): <c>done</c>, <c>failed</c>, <c>cancelled</c> or <c>audio_cancelled</c>.</summary>
+    public static string StoreDownloadEnded(DownloadEndedOutcome outcome) => DownloadCancelWire.NameOf(outcome);
+
     /// <summary>The detail of an intro step count (Slice 155): the step (an <see cref="IntroSteps"/> name) and the action (<c>tried</c> or <c>skipped</c>), like <c>store:tried</c>.</summary>
     public static string IntroStepAction(string step, bool tried) => string.Concat(step, WaitSeparator, tried ? IntroTried : IntroSkipped);
 
@@ -267,8 +329,70 @@ public static class UsageDetail
     /// <summary>The detail of a <c>notify_ask</c> count (Slice 692): <c>&lt;where&gt;:&lt;answer&gt;</c>, like <c>unlock:yes_blocked</c>.</summary>
     public static string NotifyAsk(bool onboarding, string answer) => string.Concat(onboarding ? NotifyWhereOnboarding : NotifyWhereUnlock, WaitSeparator, answer);
 
+    /// <summary>Slice 698 B2: where a shop language choice was made (<c>shop_language_pick</c> detail, first half) and how it ended (second half).</summary>
+    public const string ShopWhereHome = "home";
+    public const string ShopWhereAllBooks = "all_books";
+    public const string ShopWhereBookPage = "book_page";
+    public const string ShopWherePreview = "preview";
+    public const string ShopSaved = "saved";
+    public const string ShopCancelled = "cancelled";
+    public const string ShopFailed = "failed";
+
+    /// <summary>The detail of a <c>shop_language_pick</c> count (Slice 698 B2), like <c>home:saved</c> or <c>preview:failed</c>.</summary>
+    public static string ShopLanguagePick(string where, string outcome) => string.Concat(where, WaitSeparator, outcome);
+
+    /// <summary>The outcome word of a preview switch's result.</summary>
+    public static string ShopOutcomeOf(PreviewSwitchResult result) => result switch
+    {
+        PreviewSwitchResult.Saved => ShopSaved,
+        PreviewSwitchResult.Cancelled => ShopCancelled,
+        _ => ShopFailed,
+    };
+
+    /// <summary>Slice 712: where a <c>new_books_shown</c> pop-up came from (its detail): the cold start, or a tapped notification.</summary>
+    public const string NewBooksFromStart = "start";
+    public const string NewBooksFromNotification = "notification";
+
     /// <summary>The answer a Yes counts as, from what the switch shows afterwards.</summary>
     public static string NotifyYesAnswer(PushSwitchState state) => state == PushSwitchState.BlockedByPhone ? NotifyYesBlocked : NotifyYesAllowed;
+
+    /// <summary>Slice 486: the lines around a book, in a <c>record_line</c> or <c>spoken_line</c> detail (first half). The playlist's "Now, the story of ..." is only ever spoken.</summary>
+    public const string LineTitle = "title";
+    public const string LineEnding = "ending";
+    public const string LineNowStory = "now_story";
+
+    /// <summary>Slice 486: what happened on the title or ending step of the Record screen (second half): it was shown, a button was tapped, or the family's take was kept (<see cref="LineRecorded"/>). A step ends recorded, or with skip, or it is left with done or back.</summary>
+    public const string LineShown = "shown";
+    public const string LineRecord = "record";
+    public const string LineStop = "stop";
+    public const string LineRecordAgain = "record_again";
+    public const string LinePlay = "play";
+    public const string LinePlayOld = "play_old";
+    public const string LineKeepOld = "keep_old";
+    public const string LineNext = "next";
+    public const string LineSkip = "skip";
+    public const string LineDone = "done";
+    public const string LineBack = "back";
+    public const string LineUseDino = "use_dino";
+    public const string LineUndo = "undo";
+    public const string LineRecorded = "recorded";
+
+    /// <summary>Slice 486: whose voice said a line of a read.</summary>
+    public const string VoiceFamily = "family";
+    public const string VoiceNarrator = "narrator";
+
+    /// <summary>The detail of a <c>record_line</c> count (Slice 486): <c>&lt;line&gt;:&lt;action&gt;</c>, like <c>title:skip</c>.</summary>
+    public static string RecordLine(SpokenLine line, string action) => string.Concat(LineName(line), WaitSeparator, action);
+
+    /// <summary>The detail of a <c>spoken_line</c> count (Slice 486): <c>&lt;line&gt;:&lt;voice&gt;</c>, like <c>ending:family</c>.</summary>
+    public static string SpokenLine(SpokenLine line, bool family) => string.Concat(LineName(line), WaitSeparator, family ? VoiceFamily : VoiceNarrator);
+
+    private static string LineName(SpokenLine line) => line switch
+    {
+        Core.SpokenLine.Ending => LineEnding,
+        Core.SpokenLine.NowStory => LineNowStory,
+        _ => LineTitle,
+    };
 
     /// <summary>The detail of a story-languages count (Slice 173): how many story languages there are now (1 to 3) and where the parent set them (<see cref="LanguagesFromIntro"/> or <see cref="LanguagesFromSettings"/>), like <c>2:settings</c>.</summary>
     public static string StoryLanguages(int count, string where) => string.Concat(count.ToString(CultureInfo.InvariantCulture), WaitSeparator, where);
@@ -324,14 +448,13 @@ public static class IntroSteps
     // Slice 362: the steps of the new first run (OnboardingFlow, five since Slice 418; the retired Corner name stays for apps that sent it) count under these closed names; the old wizard names above stay for apps released before it and for the wizard's last installs.
     public const string Language = "language";
     public const string StoryLanguages = "story_languages";
-    public const string Books = "books";
     public const string Listen = "listen";
     public const string Voice = "voice";
     public const string Corner = "corner";
     public const string Notifications = "notifications";
 
-    /// <summary>The names of the first run's steps (Slice 362; Slice 629 added notifications; Corner is retired but kept), which the Worker lists next to the wizard's.</summary>
-    public static readonly IReadOnlyList<string> Onboarding = [Language, StoryLanguages, Books, Listen, Voice, Notifications, Corner];
+    /// <summary>The names of the first run's steps (Slice 362; Slice 629 added notifications; Corner is retired but kept), which the Worker lists next to the wizard's. The Worker also keeps the retired "books" (Slice 701) for apps that still send it.</summary>
+    public static readonly IReadOnlyList<string> Onboarding = [Language, StoryLanguages, Listen, Voice, Notifications, Corner];
 
     /// <summary>The retired add-your-own-book step (Slice 278): no longer shown, but apps released before it still send <c>add:tried</c> and <c>add:skipped</c>, so the Worker keeps the name.</summary>
     public const string Add = "add";
@@ -364,9 +487,31 @@ public static class IntroSteps
 /// <see cref="Id"/> (Slice 523) is a stable random id (32 hex digits) on a <c>purchase</c> count only, so the queued count can be replaced in place by the check's answer and the Worker ignores an id it has already seen; tied to no install or person; left out of the JSON when null.
 /// <see cref="TextVersion"/> and <see cref="PackVersion"/> (Slice 622) are on a <c>premade_audio</c> fallback only: the book text version installed on the phone and the audio pack version installed for the reading language (null when unknown), so a stale text can be told from a stale pack; the Worker keeps them as <c>double9</c> and <c>double10</c>.
 /// <see cref="MissedPosition"/> (Slice 572) is on a <c>premade_audio</c> fallback only: the lowest pack position (the manifest's index; a number, never text) that missed for the row's reason, so a mismatch names its piece; the Worker keeps it as <c>double11</c>.
+/// <see cref="FailSource"/>, <see cref="FailSite"/>, <see cref="HttpStatus"/>, <see cref="Network"/>, <see cref="TryNo"/> and <see cref="ElapsedMs"/> (Slice 754 E1) are on a <c>store:*</c> fallback only (<see cref="WithCall"/>).
+/// <see cref="OwnedUnread"/> (Slice 754 E6) is true on a <c>purchase</c> count whose sheet opened although the store had not said what the account owns; the Worker keeps it as <c>double18</c> = 1; null on every other count.
+/// <see cref="InstallCampaign"/> (Slice 756) is where the install came from (an <c>InstallCampaign</c> value: a campaign name of ours or a fixed word) on every count once it is known, left out until then and on a platform with no source; the Worker forwards it to Ninjalog only.
 /// </summary>
-public sealed record UsageEvent(string Name, string Book, string Language, string Source, bool HasRecording, string Version, string Platform, string Day, double SampleRate, string Detail = "", string? Session = null, int? Seq = null, int? Count = null, int? DeviceCount = null, int? Seconds = null, string? UiLang = null, string? InstallAge = null, string? LaunchNo = null, int? SinceLaunch = null, string? Screen = null, string? ListenNo = null, string? PlanState = null, bool? Test = null, bool? Unverified = null, string? Id = null, int? TextVersion = null, int? PackVersion = null, int? MissedPosition = null)
+public sealed record UsageEvent(string Name, string Book, string Language, string Source, bool HasRecording, string Version, string Platform, string Day, double SampleRate, string Detail = "", string? Session = null, int? Seq = null, int? Count = null, int? DeviceCount = null, int? Seconds = null, string? UiLang = null, string? InstallAge = null, string? LaunchNo = null, int? SinceLaunch = null, string? Screen = null, string? ListenNo = null, string? PlanState = null, bool? Test = null, bool? Unverified = null, string? Id = null, int? TextVersion = null, int? PackVersion = null, int? MissedPosition = null,
+    string? FailSource = null, string? FailSite = null, int? HttpStatus = null, string? Network = null, int? TryNo = null, int? ElapsedMs = null, bool? OwnedUnread = null, string? InstallCampaign = null)
 {
+    /// <summary>Slice 754 E1: this count with the facts of the store call that failed (<c>store:*</c> fallbacks only); the Worker keeps them as <c>double12</c> to <c>double17</c>.</summary>
+    public UsageEvent WithCall(StoreCallFacts facts)
+    {
+        StoreCallFacts kept = facts.InRange();
+        return this with { FailSource = kept.Source, FailSite = kept.Site, HttpStatus = kept.HttpStatus, Network = kept.Network, TryNo = kept.Try, ElapsedMs = kept.ElapsedMs };
+    }
+
+    /// <summary>Slice 754: the line a Debug or test build writes for the count (<c>analytics-event &lt;name&gt; &lt;fields&gt;</c>), so a device check reads what was counted without anything leaving the phone.</summary>
+    public string MarkerLine()
+    {
+        (string Name, object? Value)[] fields =
+        [
+            ("detail", Detail.Length == 0 ? null : Detail), ("count", Count), ("code", DeviceCount), ("seconds", Seconds), ("source", FailSource), ("site", FailSite), ("http", HttpStatus), ("network", Network), ("try", TryNo), ("ms", ElapsedMs),
+            ("ownedUnread", OwnedUnread),
+        ];
+        return string.Join(' ', fields.Where(field => field.Value is not null).Select(field => $"{field.Name}={field.Value}").Prepend($"analytics-event {Name}"));
+    }
+
     private const int PackageIdLength = 32;
     private const string DayFormat = "yyyy-MM-dd";
 

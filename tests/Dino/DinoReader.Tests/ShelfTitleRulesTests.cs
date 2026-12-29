@@ -93,6 +93,111 @@ public class ShelfTitleRulesTests
         Assert.Equal(columns, ShelfTitleRules.Columns(shape, w));
     }
 
+    [Theory] // Slice 714: covers three abreast on a phone-width screen
+    [InlineData(FoldDevice.Fold8, false, 411, 658, true)] // the closed Fold8
+    [InlineData(FoldDevice.Fold8, true, 428, 643, true)] // half an inner screen
+    [InlineData(FoldDevice.Duo, false, 475, 669, false)] // a Split View half of the inner Duo: iOS reports it as the outer screen
+    public void Narrow_covers_have_three_title_lines_and_a_small_menu_circle(FoldDevice device, bool inner, double w, double h, bool fillsDisplay)
+    {
+        FoldScreen screen = new(device, inner);
+        ChromeShape shape = CornerLayout.ChromeOf(w, h, false, screen);
+        int columns = FoldLayout.GalleryColumns(FoldLayout.EffectiveScreen(screen, w), grownUp: false)!.Value;
+
+        ShelfTileSizes sizes = ShelfTitleRules.TileSizesOf(shape, columns, screen, fillsDisplay);
+
+        Assert.Equal(3, columns);
+        Assert.Equal((3, 13d), (sizes.TitleLines, sizes.TitleSize));
+        Assert.Equal((26d, 4d, 14d), (sizes.MenuCircle, sizes.MenuInset, sizes.MenuGlyph));
+        Assert.Equal(sizes, ShelfTitleRules.TileSizesOf(shape, 4, screen, fillsDisplay));
+    }
+
+    private static readonly FoldScreen OuterDuo = new(FoldDevice.Duo, false);
+
+    [Theory] // Slice 714 decision 5, mock F; locked and unlocked draw the same grid
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_outer_Duo_draws_mock_F_with_the_normal_title_and_menu_circle(bool grownUp)
+    {
+        ChromeShape shape = grownUp ? CornerLayout.CornerChromeOf(466, 678, false, OuterDuo) : CornerLayout.ChromeOf(466, 678, false, OuterDuo);
+        int columns = FoldLayout.GalleryColumns(OuterDuo, grownUp)!.Value;
+
+        WindowShapeSeam.ShelfGeometry grid = ShelfTitleRules.Geometry(shape, columns, OuterDuo, fillsDisplay: true);
+        ShelfTileSizes tile = ShelfTitleRules.TileSizesOf(shape, columns, OuterDuo, fillsDisplay: true);
+
+        Assert.Equal(new WindowShapeSeam.ShelfGeometry(16, 0, 16, 3, 14, 16), grid);
+        Assert.InRange((466 - grid.Left - grid.Right - (2 * grid.GapX)) / columns, 134, 136); // the board draws 134 and leaves 4 over at the right; the app's columns share it (135.3)
+        Assert.Equal((2, 14d), (tile.TitleLines, tile.TitleSize));
+        Assert.Equal((34d, 8d, 18d), (tile.MenuCircle, tile.MenuInset, tile.MenuGlyph));
+    }
+
+    [Theory] // Slice 714, mock F's header: padding 14, 84 (the system's own), 10, 16; icon 36; title 21; a flag pill 44 tall
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_outer_Duos_Books_header_is_mock_Fs(bool grownUp)
+    {
+        ChromeShape shape = grownUp ? CornerLayout.CornerChromeOf(466, 678, false, OuterDuo) : CornerLayout.ChromeOf(466, 678, false, OuterDuo);
+
+        ShelfSizes header = ShelfTitleRules.HeaderSizesOf(shape, OuterDuo, fillsDisplay: true, CornerTab.Books);
+
+        Assert.Equal(new Edges(16, 14, 0, 10), header.Header);
+        Assert.Equal((10d, 36d, 10d, 21d), (header.HeaderGap, header.Icon, header.IconRadius, header.Title));
+        Assert.Equal((44d, 30d, 66d, 66d), (header.FlagButton, header.Flag, header.FlagButtonWidth, header.FlagWidth));
+    }
+
+    [Theory]
+    [InlineData(CornerTab.Playlists)]
+    [InlineData(CornerTab.Store)]
+    [InlineData(CornerTab.Settings)]
+    public void The_outer_Duos_other_tabs_keep_the_phones_header(CornerTab tab)
+    {
+        ChromeShape shape = CornerLayout.ChromeOf(466, 678, false, OuterDuo);
+
+        ShelfSizes header = ShelfTitleRules.HeaderSizesOf(shape, OuterDuo, fillsDisplay: true, tab);
+
+        Assert.Equal(ShelfTitleRules.SizesOf(shape), header);
+        Assert.Equal(header.FlagButton, header.FlagWidth); // a round button
+    }
+
+    [Theory]
+    [InlineData(FoldDevice.Duo, true, 951, 674, false)]
+    [InlineData(FoldDevice.Duo, false, 475, 669, false, false)] // a Split View half of the inner Duo: its window does not fill the display
+    [InlineData(FoldDevice.Fold8, false, 411, 658, false)]
+    [InlineData(FoldDevice.Fold8, true, 857, 643, false)]
+    [InlineData(FoldDevice.Fold8Ultra, false, 411, 960, false)]
+    [InlineData(FoldDevice.Fold8Ultra, true, 800, 800, false)]
+    [InlineData(FoldDevice.None, false, 393, 852, false)]
+    [InlineData(FoldDevice.None, false, 440, 956, false)]
+    [InlineData(FoldDevice.None, false, 820, 1180, false)]
+    [InlineData(FoldDevice.None, false, 1100, 760, true)]
+    public void Every_other_screen_keeps_its_shelf_sizes(FoldDevice device, bool inner, double w, double h, bool windows, bool fillsDisplay = true)
+    {
+        FoldScreen screen = new(device, inner);
+        ChromeShape shape = CornerLayout.ChromeOf(w, h, windows, screen);
+
+        Assert.Equal(ShelfTitleRules.SizesOf(shape), ShelfTitleRules.SizesOf(shape, screen, fillsDisplay));
+        Assert.Equal(ShelfTitleRules.SizesOf(shape), ShelfTitleRules.HeaderSizesOf(shape, screen, fillsDisplay, CornerTab.Books));
+        Assert.Equal(ShelfTitleRules.Geometry(shape, 3), ShelfTitleRules.Geometry(shape, 3, screen, fillsDisplay));
+        Assert.Equal(ShelfTitleRules.TileSizesOf(shape, 3), ShelfTitleRules.TileSizesOf(shape, 3, screen, fillsDisplay));
+    }
+
+    [Theory] // Slice 618's tile everywhere else, with the shelf's own title size
+    [InlineData(375, 667, false, 2)]
+    [InlineData(393, 852, false, 2)]
+    [InlineData(440, 956, false, 2)]
+    [InlineData(852, 393, false, 4)]
+    [InlineData(820, 1180, false, 3)] // three columns on a tablet are wide covers
+    [InlineData(1180, 820, false, 4)]
+    [InlineData(1100, 760, true, 4)]
+    public void Every_other_shelf_keeps_two_title_lines_and_the_34_circle(double w, double h, bool windows, int columns)
+    {
+        ChromeShape shape = CornerLayout.ChromeOf(w, h, windows);
+
+        ShelfTileSizes sizes = ShelfTitleRules.TileSizesOf(shape, columns);
+
+        Assert.Equal((2, ShelfTitleRules.SizesOf(shape).TileTitle), (sizes.TitleLines, sizes.TitleSize));
+        Assert.Equal((34d, 8d, 18d), (sizes.MenuCircle, sizes.MenuInset, sizes.MenuGlyph));
+    }
+
     [Fact]
     public void The_header_sizes_follow_frames_K1_to_K4()
     {

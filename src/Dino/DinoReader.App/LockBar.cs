@@ -157,6 +157,7 @@ internal sealed class LockOverlay : Grid
 			formatted.Spans.Add(new Span { Text = text });
 		}
 
+		_hintText.FontFamily = DinoFonts.ForText(text, DinoFonts.Ui); // Hindi and Korean take their bundled Noto, not the system font
 		_hintText.FormattedText = formatted;
 		SemanticProperties.SetDescription(_hint, text);
 		_hintShow.Show();
@@ -165,6 +166,7 @@ internal sealed class LockOverlay : Grid
 	/// <summary>Shows the dark message (with the amber lock) for a few seconds.</summary>
 	public void ShowToast(string text)
 	{
+		_toastText.FontFamily = DinoFonts.ForText(text, DinoFonts.Ui);
 		_toastText.Text = text;
 		SemanticProperties.SetDescription(_toast, text);
 		_toastShow.Show();

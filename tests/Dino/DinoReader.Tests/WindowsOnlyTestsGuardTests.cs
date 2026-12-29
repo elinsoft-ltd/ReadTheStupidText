@@ -10,8 +10,8 @@ public class WindowsOnlyTestsGuardTests
 {
     private static readonly string[] Markers = ["OperatingSystem.IsWindows()", "ffmpeg is not installed", "#if DEBUG"];
 
-    // BookBuilderTests' one branch runs on Linux only, so the Linux job covers it; this file only quotes the markers.
-    private static readonly string[] CoveredOnLinux = ["BookBuilderTests", nameof(WindowsOnlyTestsGuardTests)];
+    // BookBuilderTests' one branch runs on Linux only, so the Linux job covers it; these other files only quote the markers.
+    private static readonly string[] CoveredOnLinux = ["BookBuilderTests", nameof(UiUsageLayoutTraceWiringTests), nameof(WindowsOnlyTestsGuardTests)];
 
     [Fact]
     public void EveryTestFileWithAWindowsOnlyCase_IsNamedInTheWindowsJob()

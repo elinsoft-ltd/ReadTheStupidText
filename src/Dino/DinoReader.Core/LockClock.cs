@@ -49,7 +49,7 @@ public static class LockTapRules
 
     /// <summary>True when a press of <paramref name="control"/> on <paramref name="screen"/> is the child's (a cover, the highlight's Play, the reading-language button and its list on the Books list): the touch that began it must not have restarted the time.</summary>
     public static bool IsChildPress(string screen, string control) =>
-        screen == UiScreens.CornerBooks && control is UiControls.Book or UiControls.Language or UiControls.Play;
+        screen == UiScreens.CornerBooks && control is UiControls.Book or UiControls.Language or UiControls.Play or UiControls.NotReady; // Slice 596: a cover still downloading is a cover too
 
     /// <summary>
     /// True when a key press on <paramref name="screen"/> is a grown-up tap (decision 13): only inside Store, Settings, their sub-pages, a ••• sheet or the reorder mode (<paramref name="sheetOrReorderOpen"/>).
@@ -89,6 +89,9 @@ public sealed class LockClock
 
     /// <summary>How long after the last touch event a press of a child's control (a cover, Play, the reading-language button) still puts the time back to what it was before that finger went down.</summary>
     public const int TouchUndoGraceMilliseconds = 1500;
+
+    /// <summary>How long a finger counts as still down without any touch event after it (a long still hold): older than this, a missing Up is taken as lost and the finger is no longer down.</summary>
+    public const int StaleFingerMilliseconds = 10_000;
 
     private readonly object _gate = new();
     private readonly Func<long> _nowMilliseconds;
@@ -225,9 +228,13 @@ public sealed class LockClock
         lock (_gate)
         {
             bool fromNone = _area == LockArea.None;
+            if (area != _area)
+            {
+                _beforeTouch = null; // a repeated report of the same area (every page appearing) must not forget the touch that is open
+                _fingerDown = false;
+            }
+
             _area = area;
-            _beforeTouch = null;
-            _fingerDown = false;
             TimeSpan total = TotalFor(area);
             bool fullTime = total > _total && (!fromNone || _openedInNone);
             _openedInNone &= fromNone && area == LockArea.None;
@@ -252,16 +259,18 @@ public sealed class LockClock
                 return;
             }
 
-            _touchAt = _nowMilliseconds();
-            _fingerDown = phase != LockTouchPhase.Up && (_fingerDown || phase == LockTouchPhase.Down);
+            long now = _nowMilliseconds();
+            bool touchOpen = _beforeTouch is not null && FingerIsDown(now); // only a finger that is still down: a Down after an Up (a flick, a quick second tap) remembers anew, or the first one's time would run out under a grown-up who keeps touching
+            _fingerDown = phase != LockTouchPhase.Up && (FingerIsDown(now) || phase == LockTouchPhase.Down);
+            _touchAt = now;
             if (phase == LockTouchPhase.Up)
             {
                 return; // lifting a finger restarts nothing; it only keeps the undo window open for the press that follows it
             }
 
-            if (phase == LockTouchPhase.Down)
+            if (phase == LockTouchPhase.Down && !touchOpen)
             {
-                _beforeTouch = _left;
+                _beforeTouch = _left; // a second finger or button while a touch is open keeps what the first one remembered
             }
 
             _left = _total;
@@ -278,7 +287,8 @@ public sealed class LockClock
         {
             TimeSpan? before = _beforeTouch;
             _beforeTouch = null;
-            bool aged = !_fingerDown && _nowMilliseconds() - _touchAt > TouchUndoGraceMilliseconds; // a finger still down (a long still hold) is never aged: its Up has not been seen yet
+            long now = _nowMilliseconds();
+            bool aged = !FingerIsDown(now) && now - _touchAt > TouchUndoGraceMilliseconds; // a finger still down (a long still hold) is never aged: its Up has not been seen yet
             if (_locked || before is not { } restored || aged)
             {
                 return;
@@ -302,6 +312,7 @@ public sealed class LockClock
         lock (_gate)
         {
             _beforeTouch = null;
+            _fingerDown = false; // a press was handled: whatever finger began it is over
             if (!_locked)
             {
                 _left = _total;
@@ -335,6 +346,7 @@ public sealed class LockClock
             }
 
             _beforeTouch = null;
+            _fingerDown = false;
             if (_holds == 0 && !_locked)
             {
                 _left = _total; // a purchase or a recording is a grown-up action: the time starts again when it ends
@@ -363,6 +375,9 @@ public sealed class LockClock
             return true;
         }
     }
+
+    // A finger is down until its Up is seen; an Up that never comes (the window lost focus mid-press) is dropped after StaleFingerMilliseconds without any touch event.
+    private bool FingerIsDown(long now) => _fingerDown && now - _touchAt <= StaleFingerMilliseconds;
 
     private TimeSpan TotalFor(LockArea area) => TimeSpan.FromSeconds(SecondsFor(area));
 

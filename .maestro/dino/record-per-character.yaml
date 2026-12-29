@@ -75,7 +75,13 @@ name: Record a book a line at a time and read it back
     visible:
       id: RecordButton
     timeout: 20000
-- assertVisible: ".*Line 1 of .*"
+# Slice 486: the book's name is asked first and is no line of the count; it is skipped here.
+- tapOn:
+    id: RecordSkip
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: ".*Line 1 of .*"
+    timeout: 15000
 - assertNotVisible: "Storyteller says:"
 # The recording pages carry no instruction, no "stays on this phone" note and no page counter.
 - assertNotVisible: "Read aloud the words on each screen."

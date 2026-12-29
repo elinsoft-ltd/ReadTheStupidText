@@ -91,55 +91,17 @@
   <data name="Backup_Failed" xml:space="preserve"><value>Sikkerhetskopieringen fungerte ikke. Prøv igjen.</value></data>
   <data name="Backup_TooLarge" xml:space="preserve"><value>For stor til å gjenopprettes</value></data>
   <data name="Backup_SaveSkipped" xml:space="preserve"><value>{0} kunne ikke legges til i sikkerhetskopien.</value></data>
-  <data name="FirstRun_Hello" xml:space="preserve"><value>Hei! Hvilket språk skal Dino bruke?</value></data>
-  <data name="FirstRun_HelloBody" xml:space="preserve"><value>Til knappene og ordene i appen. Du kan endre det senere i Innstillinger.</value></data>
-  <data name="FirstRun_Continue" xml:space="preserve"><value>Fortsett</value></data>
-  <data name="FirstBooks_Title" xml:space="preserve"><value>Velg de første bøkene dine</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_Body" xml:space="preserve"><value>Velg minst to. Du kan hente flere fra butikken når som helst.</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_BodyShort" xml:space="preserve"><value>Velg minst to. Flere i butikken når som helst.</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_PickTwo" xml:space="preserve"><value>Velg 2 bøker for å starte</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_PickOneMore" xml:space="preserve"><value>Velg 1 til</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_Picked" xml:space="preserve"><value>{0} valgt · {1}</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_PickedNoSize" xml:space="preserve"><value>{0} valgt</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_Getting" xml:space="preserve"><value>Henter bøkene dine …</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_BookOf" xml:space="preserve"><value>Bok {0} av {1}</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_OfflineTitle" xml:space="preserve"><value>Koble til internett for å velge de første bøkene dine</value><comment>Machine draft: needs native review</comment></data>
-  <data name="Onboarding_StepOf" xml:space="preserve"><value>Steg {0} av {1} · {2}</value></data>
-  <data name="Onboarding_Step_Language" xml:space="preserve"><value>Språk</value></data>
-  <data name="Onboarding_Step_Books" xml:space="preserve"><value>Bøker</value></data>
-  <data name="Onboarding_Step_Listen" xml:space="preserve"><value>Lytt</value></data>
-  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Hvilke språk leser familien din på?</value></data>
-  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} er alltid på. Legg til andre språk barnet ditt hører.</value></data>
-  <data name="Onboarding_LanguagesBodyShort" xml:space="preserve"><value>{0} er alltid på.</value></data>
-  <data name="Onboarding_WhyMoreTitle" xml:space="preserve"><value>Hvorfor mer enn ett?</value></data>
-  <data name="Onboarding_WhyMoreBody" xml:space="preserve"><value>Mange barn hører ett språk hjemme og et annet på skolen eller hos besteforeldrene. Hver bok blir lest opp på hvert språk du velger, og barnet ditt kan bytte på hver side. Velg opptil tre.</value></data>
-  <data name="StoryLanguages_AppLanguageAlwaysOn" xml:space="preserve"><value>Appspråk · alltid på</value></data>
-  <data name="FirstBooks_GetThese" xml:space="preserve"><value>Hent disse bøkene</value></data>
+  <data name="FirstRun_Hello" xml:space="preserve"><value>Velg språket ditt</value></data>
+  <data name="Onboarding_StepOf" xml:space="preserve"><value>Steg {0} av {1}</value></data>
+  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Historier på</value></data>
+  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} er alltid på. Velg opptil 2 til hvis dere er tospråklige og vil lese historiene på forskjellige språk.</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Hør Dino lese</value></data>
-  <data name="Onboarding_ListenBody" xml:space="preserve"><value>Hver figur har sin egen stemme, og Dino leser med følelse.</value></data>
-  <data name="Onboarding_SkipStep" xml:space="preserve"><value>Hopp over dette trinnet</value></data>
-  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>Vær stemmen til en figur</value></data>
-  <data name="Onboarding_VoiceBody" xml:space="preserve"><value>Ta opp {0} sine replikker på denne siden, og hør så siden med **deg** som {0}. Du kan hoppe over dette.</value></data>
-  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>Stemmen din blir på denne telefonen</value></data>
-  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>Stemmen din blir på dette nettbrettet</value></data>
-  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>Stemmen din blir på denne datamaskinen</value></data>
-  <data name="Onboarding_StaysBody" xml:space="preserve"><value>Den blir aldri lastet opp, verken til oss eller til skyen. Denne prøven slettes når oppsettet er ferdig.</value></data>
-  <data name="Onboarding_MicAsk" xml:space="preserve"><value>Dino ber om mikrofonen.</value></data>
-  <data name="Onboarding_RecordLines" xml:space="preserve"><value>Ta opp {0} sine replikker</value></data>
-  <data name="Onboarding_MicOffBody" xml:space="preserve"><value>Dino trenger mikrofonen for å ta opp. Du kan tillate den i Innstillinger.</value></data>
-  <data name="Onboarding_OpenSettings" xml:space="preserve"><value>Åpne innstillinger</value></data>
-  <data name="Onboarding_ContinueWithoutRecording" xml:space="preserve"><value>Fortsett uten opptak</value></data>
-  <data name="Onboarding_LinesTitle" xml:space="preserve"><value>{0} sine replikker</value></data>
-  <data name="Onboarding_ThatsYou" xml:space="preserve"><value>Det er deg!</value></data>
-  <data name="Onboarding_ThatsYouBody" xml:space="preserve"><value>Det er {0} med stemmen din. Dette var bare en prøve, så den slettes når oppsettet er ferdig. Du kan ta opp en figur senere fra •••-menyen til en bok.</value></data>
-  <data name="Onboarding_YourVoiceChip" xml:space="preserve"><value>{0} · stemmen din</value></data>
-  <data name="Onboarding_PlayAgain" xml:space="preserve"><value>Spill av igjen</value></data>
-  <data name="Tour_StartReading" xml:space="preserve"><value>Begynn å lese</value></data>
-  <data name="FirstBooks_OfflineBody" xml:space="preserve"><value>Dino trenger to bøker før du starter. Slå på Wi-Fi eller mobildata og prøv igjen.</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_CancelledTitle" xml:space="preserve"><value>Bøkene ble ikke ferdig lastet</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_CancelledBody" xml:space="preserve"><value>Du stoppet listen før den var klar. Trykk på Prøv igjen for å velge de første bøkene dine.</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_FailedTitle" xml:space="preserve"><value>Vi kunne ikke laste bøkene</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_FailedBody" xml:space="preserve"><value>Noe gikk galt hos oss, ikke med tilkoblingen din. Vent litt og prøv igjen.</value><comment>Machine draft: needs native review</comment></data>
+  <data name="Onboarding_SkipStep" xml:space="preserve"><value>Hopp over</value></data>
+  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>Les replikken til {0}</value></data>
+  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>Stemmen din blir bare på denne telefonen.</value></data>
+  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>Stemmen din blir bare på dette nettbrettet.</value></data>
+  <data name="Onboarding_StaysTitle_Ipad" xml:space="preserve"><value>Stemmen din blir bare på denne iPaden.</value></data>
+  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>Stemmen din blir bare på denne datamaskinen.</value></data>
   <data name="Intro_Counter" xml:space="preserve"><value>{0} av {1}</value></data>
   <data name="Gallery_GrownUpMode" xml:space="preserve"><value>Voksenmodus</value></data>
   <data name="Language_Title" xml:space="preserve"><value>Språk</value></data>
@@ -173,7 +135,7 @@
   <!-- Slice 325 part C: the kids' shelf's short title -->
   <data name="Gallery_ShelfTitleShort" xml:space="preserve"><value>Historier</value></data>
   <data name="Gallery_Reorder" xml:space="preserve"><value>Endre rekkefølge</value></data>
-  <data name="Gallery_ReorderHint" xml:space="preserve"><value>Dra en bok til et nytt sted på hylla.</value></data>
+  <data name="Gallery_ReorderHint" xml:space="preserve"><value>Hold en bok nede et halvt sekund, og dra den så til et nytt sted på hylla.</value></data>
   <data name="Cover_Waiting" xml:space="preserve"><value>Venter på omslagsbildet</value></data>
   <data name="Reorder_SaveFailedTitle" xml:space="preserve"><value>Kunne ikke lagre den nye rekkefølgen</value></data>
   <data name="Reorder_SaveFailedBody" xml:space="preserve"><value>Noe bruker fortsatt filen. Trykk Ferdig for å prøve igjen, eller Avbryt for å beholde den gamle rekkefølgen.</value></data>
@@ -188,8 +150,8 @@
   <data name="Book_RemoveBodyStore" xml:space="preserve"><value>Sidene, bildene og stemmene fjernes fra denne telefonen. Du kan legge den til igjen gratis fra butikken.</value></data>
   <data name="Book_RemoveConfirm" xml:space="preserve"><value>Fjern</value></data>
   <data name="Language_Footer" xml:space="preserve"><value>En historie på et annet språk leses fortsatt på sitt eget språk, med mindre «Oversett til mitt språk» er slått på for den historien.</value></data>
-  <data name="Gate_HoldBody" xml:space="preserve"><value>Trykk og hold i 3 sekunder.</value></data>
-  <data name="Gate_HoldDescription" xml:space="preserve"><value>Trykk og hold i 3 sekunder</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>Trykk og hold i 2 sekunder.</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>Trykk og hold i 2 sekunder</value></data>
   <data name="Gallery_CornerTitle" xml:space="preserve"><value>Voksenhjørnet</value></data>
   <data name="Lock_Locked" xml:space="preserve"><value>Låst</value></data>
   <data name="Lock_Unlocked" xml:space="preserve"><value>Låst opp</value></data>
@@ -243,6 +205,11 @@
   <data name="Rec_NoMicTitle" xml:space="preserve"><value>Mikrofonen er av</value></data>
   <data name="Rec_NoMic" xml:space="preserve"><value>Gi Dino: Kids Books &amp; Stories tilgang til mikrofonen i enhetens innstillinger, og prøv igjen.</value></data>
   <data name="Rec_Failed" xml:space="preserve"><value>Opptaket fungerte ikke. Prøv igjen.</value></data>
+  <data name="Rec_NotSaved" xml:space="preserve"><value>Opptaket ble ikke lagret.</value></data>
+  <data name="Rec_NotSavedLeave" xml:space="preserve"><value>Opptaket ble ikke lagret. Prøv igjen, eller gå uten det?</value></data>
+  <data name="Rec_TryAgain" xml:space="preserve"><value>Prøv igjen</value></data>
+  <data name="Rec_NotNow" xml:space="preserve"><value>Ikke nå</value></data>
+  <data name="Rec_LeaveWithoutSaving" xml:space="preserve"><value>Gå uten å lagre</value></data>
   <!-- /Slice 111 -->
   <!-- Slice 279 -->
   <data name="Record_Title" xml:space="preserve"><value>Ta opp stemmen din</value></data>
@@ -326,11 +293,9 @@
   <data name="Speed_Sub" xml:space="preserve"><value>Saktere er lettere for de små</value></data>
   <data name="Speed_EndSlow" xml:space="preserve"><value>0,8x · sakte</value></data>
   <data name="Speed_Value" xml:space="preserve"><value>{0}x</value></data>
-  <data name="Storyteller_Size" xml:space="preserve"><value>{0} MB</value></data>
   <!-- /Slice 115 -->
   <data name="Wizard_Next" xml:space="preserve"><value>Neste</value></data>
   <data name="Wait_Translating" xml:space="preserve"><value>Oversetter…</value></data>
-  <data name="Wait_WaitingInternet" xml:space="preserve"><value>Venter på internett</value><comment>Machine draft: needs native review</comment></data>
   <data name="Wait_Saving" xml:space="preserve"><value>Lagrer…</value></data>
   <data name="Wait_GettingBook" xml:space="preserve"><value>Henter boken…</value></data>
   <data name="Wait_BackingUp" xml:space="preserve"><value>Sikkerhetskopierer bøkene…</value></data>
@@ -367,7 +332,6 @@
   <data name="Reading_SoundFailed" xml:space="preserve"><value>Kunne ikke hente lyden på {0}. Dino prøver igjen snart.</value><comment>Machine draft: needs native review</comment></data>
   <data name="Reading_NoInternetWordsShow" xml:space="preserve"><value>Ingen internett. Ordene vises fortsatt, og lyden kommer når du er på nett igjen.</value><comment>Machine draft: needs native review</comment></data>
   <!-- Slice 181: staged book update wait (machine draft, needs native review) -->
-  <data name="Gallery_UpdatingBooks" xml:space="preserve"><value>Oppdaterer bøkene dine…</value></data>
   <!-- /Slice 181 -->
   <!-- Slice 183: machine draft, for native review -->
   <!-- Slice 208: machine draft, for native review -->
@@ -442,10 +406,6 @@
   <data name="Sub_BannerTitle" xml:space="preserve"><value>Abonnementet ditt er avsluttet</value></data>
   <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} bøker er låst. Barnet ditt ser dem ikke. Abonner på nytt, eller kjøp de du vil beholde.</value></data>
   <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 bok er låst. Barnet ditt ser den ikke. Abonner på nytt, eller kjøp den du vil beholde.</value></data>
-  <data name="FirstBooks_Queue_One" xml:space="preserve"><value>1 bok til er på vei</value></data>
-  <data name="FirstBooks_Queue_Other" xml:space="preserve"><value>{0} bøker til er på vei</value></data>
-  <data name="FirstBooks_Queue_Audio" xml:space="preserve"><value>Henter lyden til bøkene dine</value></data>
-  <data name="FirstBooks_Queue_Failed" xml:space="preserve"><value>Noen bøker kunne ikke hentes</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>Se abonnementer i butikken</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>Kjøp · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>Kan ikke sjekke abonnementet ditt</value></data>

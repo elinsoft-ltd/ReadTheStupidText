@@ -254,7 +254,8 @@ public static class StarterUpdate
 
         IReadOnlyList<RecordingMove> wholeMoves = RecordingMoves(stored, bundled);
         // Slice 395: sentence clips and part clips move on their own (each its own pages taken and its own count check, a part clip counting the page's segments), so a move of one kind never blocks or drops the other kind.
-        moves.AddRange(PieceMovesOf(stored, bundled, pieces.Keys.Where(k => !k.IsPart).ToList(), wholeMoves, RecordSplitBook.SentenceCounts(stored), RecordSplitBook.SentenceCounts(bundled)));
+        moves.AddRange(pieces.Keys.Where(k => k.Line is not null).Select(k => new ClipMove(k, k))); // Slice 486: the family's title and ending follow the book (a refresh keeps its title), whatever happened to the pages
+        moves.AddRange(PieceMovesOf(stored, bundled, pieces.Keys.Where(k => k.IsSentences).ToList(), wholeMoves, RecordSplitBook.SentenceCounts(stored), RecordSplitBook.SentenceCounts(bundled)));
         List<StoryClipKey> partKeys = pieces.Keys.Where(k => k.IsPart).ToList();
         if (partKeys.Count > 0)
         {

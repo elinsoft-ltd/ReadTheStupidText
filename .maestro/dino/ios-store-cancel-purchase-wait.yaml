@@ -1,0 +1,123 @@
+# run-alone: starts on the first-run page; an earlier flow could have put the book on the shelf
+# Slice 739 part D (verification point 5), the iOS twin of store-cancel-purchase-wait.yaml: the server does not know a purchase yet (403), the page says "Checking your purchases" and tries again after 3, 6, 10, 15, 20 and 30 s; Cancel ends that wait at once and Get is back.
+# Needs the Debug test store's mode=status403 (it refuses every book download with 403 and no body). A build without that word keeps mode ok, the book lands at once and the flow stops at the wait for "Checking your purchases".
+# It needs its own run (a flow list of one): it starts on the first-run page, and an earlier flow could have put the book on the shelf.
+# iOS only: every hook after the first launch goes as openLink through helpers/ios-hook.yaml. The price is a bare number (a dollar sign does not survive the URL).
+# The wait is seen by its Cancel plus the ring's spoken text; the ring and its text are one element to VoiceOver, so the text is looked up with any words around it.
+# expect-log: HOOK test-store ok status403
+# expect-log: HOOK fake-purchases ok on paid=1 owned=1
+# expect-log: HOOK skip-first-run ok
+# expect-log: analytics-event download_cancel_tapped detail=purchase_wait
+appId: uk.sirous.dinoreader.dbg
+name: iOS Cancel ends the wait for a purchase the server does not know yet
+# Put the pretend store back even when the flow fails.
+onFlowComplete:
+  - openLink: "dino-test://fake-purchases?mode=off"
+  - extendedWaitUntil:
+      visible: ".*Open in.*"
+      timeout: 20000
+      optional: true
+  - runFlow:
+      when:
+        visible: ".*Open in.*"
+      commands:
+        - tapOn:
+            text: Open
+---
+- launchApp:
+    # No clearState: the CI simulator install is fresh; the flow uses the Debug test store and the pretend store only.
+    arguments:
+      cmd: test-store
+      mode: ok
+- extendedWaitUntil:
+    visible: "Choose your language" # the first-run page (the id FirstRunLanguage is not exposed on iOS, Slice 606)
+    timeout: 180000
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://fake-purchases?mode=on&paid=gingerbread-man&owned=gingerbread-man&price=0.99"
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://skip-first-run?lang=en"
+# A second 'Open in "Dino"?' dialog can follow the first one: the optional Open is tapped until the shelf shows (Slice 606 part 3).
+- repeat:
+    while:
+      notVisible: "My stories"
+    times: 8
+    commands:
+      - tapOn:
+          text: Open
+          optional: true
+- extendedWaitUntil:
+    visible: "My stories"
+    timeout: 60000
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://enter-grown-up?tab=store"
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 30000
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Gingerbread.*"
+# Every look-up below is scoped to StoreBookPage.
+- scrollUntilVisible:
+    element:
+      id: StoreRowGet
+      childOf:
+        id: StoreBookPage
+    timeout: 60000
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://test-store?mode=status403"
+- tapOn:
+    id: StoreRowGet
+    childOf:
+      id: StoreBookPage
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      text: ".*Checking your purchases.*"
+      childOf:
+        id: StoreBookPage
+    timeout: 30000
+- tapOn:
+    id: StoreRowCancelWait
+    childOf:
+      id: StoreBookPage
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreRowGet
+      childOf:
+        id: StoreBookPage
+    timeout: 20000
+- assertNotVisible:
+    id: StoreRowTryAgain
+    childOf:
+      id: StoreBookPage
+- assertNotVisible:
+    text: ".*Checking your purchases.*"
+    childOf:
+      id: StoreBookPage
+# The server knows the purchase now: Get brings the book.
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://test-store?mode=ok"
+- tapOn:
+    id: StoreRowGet
+    childOf:
+      id: StoreBookPage
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      text: "On the shelf"
+      childOf:
+        id: StoreBookPage
+    timeout: 120000

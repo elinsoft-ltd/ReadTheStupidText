@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="TourWide_StepOf" xml:space="preserve"><value>Tur, pasul {0} din {1}</value></data>
+  <data name="TourWide_T1_Hint" xml:space="preserve"><value>Atinge o carte gratuită ca s-o pui pe raftul tău.</value></data>
+  <data name="TourWide_T2_Body" xml:space="preserve"><value>Atinge ⋮ pe orice copertă ca să înregistrezi voci, să muți sau să ștergi o carte.</value></data>
+  <data name="TourWide_T2_Hint" xml:space="preserve"><value>Atinge ⋮ ca să încerci.</value></data>
+  <data name="TourWide_T3_Body" xml:space="preserve"><value>Alege câteva cărți și Dino le citește una după alta.</value></data>
+  <data name="TourWide_T4_Body" xml:space="preserve"><value>Voci, limbi și planul tău, toate într-un singur loc.</value></data>
+  <data name="TourWide_T5_Body" xml:space="preserve"><value>Apoi copilul tău poate doar să citească. Se blochează singur după 30 de secunde.</value></data>
+  <data name="TourWide_RecordTitle" xml:space="preserve"><value>Înregistrează voci</value></data>
+  <data name="TourWide_RecordLine" xml:space="preserve"><value>Citește replicile unui personaj cu vocea ta.</value></data>
+  <data name="TourWide_MoveTitle" xml:space="preserve"><value>Mută</value></data>
+  <data name="TourWide_MoveLine" xml:space="preserve"><value>Pune cartea într-un loc nou pe raftul tău.</value></data>
+  <data name="TourWide_RemoveTitle" xml:space="preserve"><value>Elimină</value></data>
+  <data name="TourWide_RemoveLine" xml:space="preserve"><value>Ia o carte de pe raftul tău.</value></data>
+  <data name="TourWide_BedtimeTitle" xml:space="preserve"><value>La culcare</value></data>
+  <data name="TourWide_BedtimeLine" xml:space="preserve"><value>Pregătește povești liniștite pentru sfârșitul zilei.</value></data>
+  <data name="TourWide_CarTitle" xml:space="preserve"><value>Drumuri cu mașina</value></data>
+  <data name="TourWide_CarLine" xml:space="preserve"><value>Poveștile continuă pe drum.</value></data>
+  <data name="TourWide_InTurnTitle" xml:space="preserve"><value>Una după alta</value></data>
+  <data name="TourWide_InTurnLine" xml:space="preserve"><value>Fără atingeri între cărți.</value></data>
+  <data name="TourWide_VoicesTitle" xml:space="preserve"><value>Voci</value></data>
+  <data name="TourWide_VoicesLine" xml:space="preserve"><value>Alege cine citește: Dino sau o voce înregistrată de tine.</value></data>
+  <data name="TourWide_LanguagesTitle" xml:space="preserve"><value>Limbi</value></data>
+  <data name="TourWide_LanguagesLine" xml:space="preserve"><value>Schimbă limba aplicației și a poveștilor.</value></data>
+  <data name="TourWide_PlanTitle" xml:space="preserve"><value>Planul tău</value></data>
+  <data name="TourWide_PlanLine" xml:space="preserve"><value>Vezi ce include și administrează-l.</value></data>
+</root>

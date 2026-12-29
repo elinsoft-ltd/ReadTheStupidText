@@ -19,7 +19,7 @@ public class AuthoredVoiceTests
     public void The_suggestion_and_traits_are_saved_and_read_back()
     {
         var member = new CastMember("gull", "Seagull", Gender.Female, "kokoro:x", SuggestedVoice: "duckling2", Traits: SeagullTraits);
-        Story story = Story.NewOwnBook(Guid.NewGuid().ToString("N"), "en", DateTimeOffset.UnixEpoch, 0) with { Cast = [member] };
+        Story story = TestStories.Empty(Guid.NewGuid().ToString("N")) with { Cast = [member] };
 
         CastMember back = StoryJson.Deserialize(StoryJson.Serialize(story)).Cast.Single();
 
@@ -30,7 +30,7 @@ public class AuthoredVoiceTests
     [Fact]
     public void A_cast_without_the_new_fields_reads_as_before_and_edited_means_a_grown_up()
     {
-        Story story = Story.NewOwnBook(Guid.NewGuid().ToString("N"), "en", DateTimeOffset.UnixEpoch, 0) with
+        Story story = TestStories.Empty(Guid.NewGuid().ToString("N")) with
         {
             Cast = [new CastMember("a", "A", Gender.Male, "v"), new CastMember("b", "B", Gender.Male, "v", Edited: true)],
         };
@@ -46,7 +46,7 @@ public class AuthoredVoiceTests
     public void A_trait_this_build_does_not_know_reads_as_absent()
     {
         var member = new CastMember("a", "A", Gender.Male, "v", SuggestedVoice: "owl", Traits: new CharacterTraits(CharacterAge.Old, null, [VoiceQuality.Gruff]));
-        string json = StoryJson.Serialize(Story.NewOwnBook(Guid.NewGuid().ToString("N"), "en", DateTimeOffset.UnixEpoch, 0) with { Cast = [member] }).Replace("\"Old\"", "\"Ancient\"").Replace("\"Gruff\"", "\"Fuzzy\"");
+        string json = StoryJson.Serialize(TestStories.Empty(Guid.NewGuid().ToString("N")) with { Cast = [member] }).Replace("\"Old\"", "\"Ancient\"").Replace("\"Gruff\"", "\"Fuzzy\"");
 
         CastMember back = StoryJson.Deserialize(json).Cast.Single();
 

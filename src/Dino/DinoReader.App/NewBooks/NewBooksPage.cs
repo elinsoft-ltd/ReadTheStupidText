@@ -50,6 +50,9 @@ internal sealed class NewBooksPage : ContentPage
 	private readonly NewBooksSlots _slots;
 	private readonly Func<string?, Task> _openStore;
 	private readonly Func<Task> _back;
+	private readonly BusyGuard _backing = new();
+	private bool _backCounted;
+	private bool _popped;
 
 	public NewBooksPage(NewBooksSlots slots, Func<string?, Task> openStore, Func<Task> back, Func<StoreItem, Task<string?>> coverPath)
 	{
@@ -61,6 +64,34 @@ internal sealed class NewBooksPage : ContentPage
 		BackgroundColor = Color.FromArgb(PageColour);
 		NavigationPage.SetHasNavigationBar(this, false);
 		Content = BuildContent(coverPath);
+	}
+
+	// The on-screen Back and Android Back are one close: counted once and popped once, however many times they are pressed.
+	// A press while the pop runs is dropped; a pop that failed leaves both Backs working.
+	private Task BackAsync() => _backing.RunAsync(PopOnceAsync);
+
+	private async Task PopOnceAsync()
+	{
+		if (_popped)
+		{
+			return;
+		}
+
+		if (!_backCounted)
+		{
+			_backCounted = true;
+			UiUsage.Tap(UiControls.Back);
+		}
+
+		await _back();
+		_popped = true;
+	}
+
+	protected override bool OnBackButtonPressed()
+	{
+		Sirous.Reading.Application.BackgroundWork.Run(
+			Sirous.Reading.Application.Usage.FallbackArea.Ui, BackAsync, Sirous.Reading.Application.Usage.FallbackReason.TapFailed);
+		return true;
 	}
 
 	private Grid BuildContent(Func<StoreItem, Task<string?>> coverPath)
@@ -140,7 +171,7 @@ internal sealed class NewBooksPage : ContentPage
 		View slot = Slot(cover, title, spec);
 		slot.AutomationId = CoverId + index;
 		SemanticProperties.SetDescription(slot, AppResources.Format(AppResources.NewBooks_CoverLabel, title));
-		Taps.AddTap(slot, () => _openStore(item.Id)); // no-tap-count: the takeover is not in the usage screen list; the hook log marks the tap
+		Taps.AddTap(slot, () => _openStore(item.Id), UiControls.Book); // Slice 724 part A: counted on the pop-up's own screen before the lock is asked for
 		return slot;
 	}
 
@@ -163,7 +194,7 @@ internal sealed class NewBooksPage : ContentPage
 		View slot = Slot(tile, AppResources.NewBooks_InStore, spec);
 		slot.AutomationId = MoreId;
 		SemanticProperties.SetDescription(slot, AppResources.Format(AppResources.NewBooks_MoreLabel, _slots.MoreCount));
-		Taps.AddTap(slot, () => _openStore(null)); // no-tap-count: as the covers
+		Taps.AddTap(slot, () => _openStore(null), UiControls.More);
 		return slot;
 	}
 
@@ -206,7 +237,7 @@ internal sealed class NewBooksPage : ContentPage
 			},
 		};
 		SemanticProperties.SetDescription(main, _slots.Total == 1 ? AppResources.NewBooks_SeeOne : AppResources.NewBooks_SeeMany);
-		Taps.AddTap(main, () => _openStore(null)); // no-tap-count: as the covers
+		Taps.AddTap(main, () => _openStore(null), UiControls.Main);
 		return new VerticalStackLayout { Spacing = ButtonGap, Children = { main, BuildBackButton() } };
 	}
 
@@ -227,7 +258,7 @@ internal sealed class NewBooksPage : ContentPage
 			},
 		};
 		SemanticProperties.SetDescription(back, AppResources.NewBooks_Back);
-		Taps.AddTap(back, _back); // no-tap-count: as the covers
+		Taps.AddTap(back, BackAsync); // no-tap-count: BackAsync counts it once per close, shared with Android Back
 		return back;
 	}
 }

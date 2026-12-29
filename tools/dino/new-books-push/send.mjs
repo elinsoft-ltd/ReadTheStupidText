@@ -18,14 +18,16 @@ export const ANDROID_CHANNEL = "new_books";
 export const SEND_FROM_HOUR = 17;
 export const MESSAGE_TTL_SECONDS = 12 * 60 * 60;
 export const COLLAPSE_KEY = "dino-new-books-weekly";
-const SATURDAY = 6;
+// The app tells the grown-up this day in NewBooksPush_OfferBody (src/Dino/DinoReader.App/Resources/Strings/Features/NewBooksPush*.resx): change every
+// language's text with it. send.test.mjs and NewBooksPushTextTests fail when a text names another day.
+export const SATURDAY = 6;
 const STEP_MINUTES = 15;
 const MIN_OFFSET_MINUTES = -12 * 60;
 const MAX_OFFSET_MINUTES = 14 * 60;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_STATE_FILE = "new-books-push-state.json";
 
-export const emptyState = () => ({ weekKey: null, since: null, count: 0, sent: [], lastSendAt: null, pending: [] });
+export const emptyState = () => ({ weekKey: null, since: null, count: 0, headline: null, sent: [], lastSendAt: null, pending: [] });
 
 /** Pure: the topic of a language and a UTC offset in minutes (same text as the app computes). */
 export function topicName(language, offsetMinutes) {
@@ -55,15 +57,36 @@ export function weekKeyOf(nowMs) {
   return new Date(nowMs - back * DAY_MS).toISOString().slice(0, 10);
 }
 
-/** Pure: the books added after `afterMs`, as { count, since } where since = earliest addedAt minus one second (ISO) or null. */
+const addedMs = (story) => Date.parse(story?.addedAt ?? "");
+const textOr = (value, fallback) => (typeof value === "string" && value.trim() !== "" ? value : fallback);
+
+/** Pure (Slice 701): the newest of these books that has a title, as the { title, titles } the week's text needs, or null. Books added at the same moment go by id, so every run names the same one. */
+export function headlineOf(stories) {
+  const titled = (stories ?? []).filter((story) => Number.isFinite(addedMs(story)) && textOr(story.title, null));
+  const [newest] = titled.sort((a, b) => addedMs(b) - addedMs(a) || (String(a.id) < String(b.id) ? -1 : 1));
+  return newest ? { title: newest.title, titles: newest.titles ?? {} } : null;
+}
+
+/** Pure: the books added after `afterMs`, as { count, since, headline } where since = earliest addedAt minus one second (ISO) or null and headline names the newest one. */
 export function pickBatch(stories, afterMs, nowMs, pendingIds = []) {
   const pending = new Set(pendingIds);
-  const times = (stories ?? [])
-    .map((story) => ({ time: Date.parse(story?.addedAt ?? ""), id: story?.id }))
-    .filter(({ time, id }) => Number.isFinite(time) && (time > afterMs || pending.has(id)) && time <= nowMs) // a book held earlier (Slice 662) counts once it is ready, whatever its age
-    .map(({ time }) => time);
-  if (times.length === 0) return { count: 0, since: null };
-  return { count: times.length, since: new Date(Math.min(...times) - 1000).toISOString() };
+  const batch = (stories ?? []).filter((story) => {
+    const time = addedMs(story);
+    return Number.isFinite(time) && (time > afterMs || pending.has(story.id)) && time <= nowMs; // a book held earlier (Slice 662) counts once it is ready, whatever its age
+  });
+  if (batch.length === 0) return { count: 0, since: null, headline: null };
+  return { count: batch.length, since: new Date(Math.min(...batch.map(addedMs)) - 1000).toISOString(), headline: headlineOf(batch) };
+}
+
+/**
+ * Pure (Slice 701): a week begun before the state kept a headline gets it from the store list: the books of that week's window that can be sold and were not held back at its first run.
+ * With none of them listed the state stays as it is: nothing is sent, and the next run looks again.
+ */
+export function withHeadline(state, stories) {
+  if (state.headline || !state.since || !state.lastSendAt) return state;
+  const held = new Set(state.pending ?? []);
+  const { count, headline } = pickBatch((stories ?? []).filter((story) => !held.has(story?.id)), Date.parse(state.since), Date.parse(state.lastSendAt));
+  return headline ? { ...state, count, headline } : state;
 }
 
 /** Pure (Slice 662): the paid stories of a list, as `{ id, productId }`; a story is paid unless its access is "free" (the Worker's rule). */
@@ -83,12 +106,12 @@ export function withoutUnsellable(stories, readiness) {
  */
 export function stateForRun(state, nowMs, stories, held = []) {
   const weekKey = weekKeyOf(nowMs);
-  if (state?.weekKey === weekKey) return state;
+  if (state?.weekKey === weekKey) return withHeadline(state, stories);
   const afterMs = state?.lastSendAt ? Date.parse(state.lastSendAt) : nowMs - 7 * DAY_MS;
   const wasPending = new Set(state?.pending ?? []);
   const batch = pickBatch(stories, afterMs, nowMs, [...wasPending]);
   const pending = held.filter((story) => wasPending.has(story?.id) || Date.parse(story?.addedAt ?? "") > afterMs).map((story) => story.id);
-  return { weekKey, since: batch.since, count: batch.count, sent: [], lastSendAt: new Date(nowMs).toISOString(), pending };
+  return { weekKey, ...batch, sent: [], lastSendAt: new Date(nowMs).toISOString(), pending };
 }
 
 /** Pure: the topics to send now: every language at every due offset not yet in `sent`. */
@@ -105,14 +128,21 @@ export function dueTopics(nowMs, sent) {
   return topics;
 }
 
-/** Pure: the FCM HTTP v1 message body for one topic. The message lives 12 hours (to about 05:00 the next morning in the zone) and a newer one replaces an older one: a phone that was off over the weekend never gets a stale alert. */
-export function buildMessage(topic, language, since, nowMs = Date.now()) {
+/** Pure (Slice 701): the alert's { title, body } in a language, "New this week: <title>" or "... and N more". A book with no title in the language is named by its own title. */
+export function alertText(language, { count, headline }) {
   const text = MESSAGES[language] ?? MESSAGES[DEFAULT_LANGUAGE];
+  const values = [textOr(headline.titles?.[language], headline.title), String(count - 1)];
+  const template = count > 1 ? text.several : text.one;
+  return { title: text.title, body: template.replace(/\{([01])\}/g, (_, index) => values[index]) }; // one pass with a function: a title may hold "$" or braces
+}
+
+/** Pure: the FCM HTTP v1 message body for one topic and a batch { since, count, headline }. The message lives 12 hours (to about 05:00 the next morning in the zone) and a newer one replaces an older one: a phone that was off over the weekend never gets a stale alert. */
+export function buildMessage(topic, language, batch, nowMs = Date.now()) {
   return {
     message: {
       topic,
-      notification: { title: text.title, body: text.body },
-      data: { [SINCE_KEY]: since },
+      notification: alertText(language, batch),
+      data: { [SINCE_KEY]: batch.since },
       android: { ttl: `${MESSAGE_TTL_SECONDS}s`, collapse_key: COLLAPSE_KEY, notification: { channel_id: ANDROID_CHANNEL } },
       apns: {
         headers: { "apns-expiration": String(Math.floor(nowMs / 1000) + MESSAGE_TTL_SECONDS), "apns-collapse-id": COLLAPSE_KEY },
@@ -151,14 +181,15 @@ async function sendOne(url, token, payload, fetchFn) {
 
 /**
  * Sends what is due. Returns { state, sent, failed, plan }. `dryRun` builds the plan and sends nothing. `testTopic` sends one message
- * to that topic (a phone subscribed to it) with the current batch or, with none, a since of one day ago, and changes no state.
+ * to that topic (a phone subscribed to it) with the current batch or, with none, the newest book in the store and a since of one day ago, and changes no state.
  */
 export async function run({ nowMs, state, stories, held = [], account, fetchFn, dryRun = false, testTopic = null, log = () => {}, save = () => {} }) {
-  if (testTopic) return runTest({ nowMs, account, fetchFn, dryRun, testTopic, state, log });
+  if (testTopic) return runTest({ nowMs, account, fetchFn, dryRun, testTopic, state, stories, log });
   const next = stateForRun(state ?? emptyState(), nowMs, stories, held);
   if (next.count === 0 || !next.since) { log(`no new books this week (${next.weekKey}): nothing sent`); return { state: next, sent: [], failed: [], plan: [] }; }
+  if (!next.headline) { log(`${next.count} new book(s) since ${next.since}, but none of them is in the store list with a title: nothing sent, the next run looks again`); return { state: next, sent: [], failed: [], plan: [] }; }
   const plan = dueTopics(nowMs, next.sent);
-  log(`${next.count} new book(s) since ${next.since}; ${plan.length} topic(s) due`);
+  log(`${next.count} new book(s) since ${next.since}; ${plan.length} topic(s) due; "${alertText(DEFAULT_LANGUAGE, next).body}"`);
   if (dryRun || plan.length === 0) return { state: next, sent: [], failed: [], plan };
   return sendAll({ next, plan, account, fetchFn, nowMs, log, save });
 }
@@ -170,7 +201,7 @@ async function sendAll({ next, plan, account, fetchFn, nowMs, log, save = () => 
   const sent = [];
   const failed = [];
   for (const { topic, language } of plan) {
-    const error = await sendOne(url, token, buildMessage(topic, language, next.since, nowMs), fetchFn);
+    const error = await sendOne(url, token, buildMessage(topic, language, next, nowMs), fetchFn);
     if (error) { failed.push({ topic, error }); log(`FAILED ${topic}: ${error}`); continue; }
     sent.push(topic);
     await save({ ...next, sent: [...next.sent, ...sent] });
@@ -178,13 +209,21 @@ async function sendAll({ next, plan, account, fetchFn, nowMs, log, save = () => 
   return { state: { ...next, sent: [...next.sent, ...sent] }, sent, failed, plan };
 }
 
-async function runTest({ nowMs, account, fetchFn, dryRun, testTopic, state, log }) {
+/** Pure: what a test send announces: the state's batch, or with none the newest book in the store list now. */
+function testBatch(state, nowMs, stories) {
+  const current = withHeadline(state ?? emptyState(), stories);
+  if (current.count > 0 && current.headline) return { since: current.since, count: current.count, headline: current.headline };
+  return { since: current.since ?? new Date(nowMs - DAY_MS).toISOString(), count: 1, headline: headlineOf(stories) };
+}
+
+async function runTest({ nowMs, account, fetchFn, dryRun, testTopic, state, stories, log }) {
   const language = testTopic.split("-")[3] ?? DEFAULT_LANGUAGE;
-  const since = state?.since ?? new Date(nowMs - DAY_MS).toISOString();
+  const batch = testBatch(state, nowMs, stories);
+  if (!batch.headline) { log("no book in the store list to name: no test send"); return { state, sent: [], failed: [], plan: [] }; }
   const plan = [{ topic: testTopic, language }];
-  log(`test send to ${testTopic} (since ${since})`);
+  log(`test send to ${testTopic} (since ${batch.since}): "${alertText(language, batch).body}"`);
   if (dryRun) return { state, sent: [], failed: [], plan };
-  const result = await sendAll({ next: { ...emptyState(), since, sent: [] }, plan, account, fetchFn, nowMs, log });
+  const result = await sendAll({ next: { ...emptyState(), ...batch }, plan, account, fetchFn, nowMs, log });
   return { ...result, state };
 }
 

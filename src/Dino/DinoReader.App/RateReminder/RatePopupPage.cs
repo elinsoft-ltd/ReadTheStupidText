@@ -48,7 +48,7 @@ public sealed class RatePopupPage : ContentPage, IDinoKeyTarget
 		SafeAreaEdges = SafeAreaEdges.None;
 		FlowDirection = UiFlow.Screen;
 		var scrim = new Grid { BackgroundColor = Token(DinoTokens.SheetScrim, DinoTokens.NightScrim), Padding = _desktop ? 24 : PhoneMargin };
-		Taps.AddTap(scrim, () => PressAsync(RateChoice.NotNow)); // no-tap-count: the reminder has no usage event (closed list); a tap outside is Not now
+		Taps.AddTap(scrim, () => CountedPressAsync(RateChoice.NotNow)); // no-tap-count: counted in CountedPressAsync, only when the card takes the press (a tap outside is Not now; Slice 724 part B)
 		scrim.Add(Card(storeName));
 		Content = scrim;
 	}
@@ -58,9 +58,18 @@ public sealed class RatePopupPage : ContentPage, IDinoKeyTarget
 	/// <summary>Cancelled when the card leaves while the Windows hold is on (Not now, Back, a lock, removal): the wait for the Store's dialog stops then, and nothing it answers later may open a page. Never cancelled by a normal Rate close.</summary>
 	public CancellationToken Gone => _goneToken;
 
+	/// <summary>Slice 724 part B: the control a choice is counted as; a button is never <see cref="RateChoice.Dismissed"/> (the grown-up lock), which falls back to Not now.</summary>
+	internal static string ControlOf(RateChoice choice) => choice switch
+	{
+		RateChoice.Rate => UiControls.Rate,
+		RateChoice.NotNow => UiControls.NotNow,
+		RateChoice.Never => UiControls.Never,
+		_ => UiControls.NotNow, // Dismissed is never a button; it is only the host's lock, so it is never counted
+	};
+
 	protected override bool OnBackButtonPressed()
 	{
-		_ = PressAsync(RateChoice.NotNow);
+		_ = CountedPressAsync(RateChoice.NotNow); // Android Back is Not now
 		return true;
 	}
 
@@ -80,7 +89,7 @@ public sealed class RatePopupPage : ContentPage, IDinoKeyTarget
 			return false;
 		}
 
-		_ = PressAsync(RateChoice.NotNow);
+		_ = CountedPressAsync(RateChoice.NotNow); // Esc is Not now
 		return true;
 	}
 
@@ -234,7 +243,7 @@ public sealed class RatePopupPage : ContentPage, IDinoKeyTarget
 			Content = content,
 		};
 		SemanticProperties.SetDescription(button, description);
-		Taps.AddTap(button, () => PressAsync(choice)); // no-tap-count: the reminder has no usage event (closed list); the choice is kept in the schedule only
+		Taps.AddTap(button, () => CountedPressAsync(choice)); // no-tap-count: counted in CountedPressAsync as the choice's control, only when the card takes the press (Slice 724 part B)
 		return button;
 	}
 
@@ -289,6 +298,17 @@ public sealed class RatePopupPage : ContentPage, IDinoKeyTarget
 	/// Rate Dino taps are ignored meanwhile and any other way out pops the card and stops the wait, while the recorded Rate stays. The buttons stay visible under the spinner, so Not now is the visible Cancel.
 	/// </summary>
 	private Task PressAsync(RateChoice choice) => RunAsync(_life.Press(choice, _desktop));
+
+	/// <summary>A press a person made (button, scrim, Back, Esc): counted as its control only when the card takes it (<see cref="RateCardLifecycle.Accepts"/>), so a press ignored while the card closes or the Store's dialog holds Rate is no count. Read before the pop, so the count carries the popup's own screen.</summary>
+	private Task CountedPressAsync(RateChoice choice)
+	{
+		if (_life.Accepts(choice))
+		{
+			UiUsage.Tap(ControlOf(choice));
+		}
+
+		return PressAsync(choice);
+	}
 
 	// The one place the lifecycle's effects happen, in the order the machine documents. The result is set even if the pop fails.
 	private async Task RunAsync(RateCardEffects effects)

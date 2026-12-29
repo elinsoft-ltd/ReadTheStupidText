@@ -1,34 +1,22 @@
 # after: dino-onboarding-keys
-# The rest of the first run on the Windows head (Slice 362, mock 2026-11-13 frames N5 to N10, WN5): dino-onboarding-keys leaves the app on the voice step. This check finishes the path with the keyboard and lands on the kids' shelf.
-# With a microphone: R records, R stops, Right goes on (Finish on the last line) -> "That's you!" (N7): Enter is Continue, which deletes the try. Without one (the Record page opens and the microphone is refused, or the recorder fails to open):
-# the "Microphone is off" state shows and its quiet "Continue without recording" is the only way on. Slice 418: there is no corner tour any more (five steps): the app lands on the locked shelf (the title "My stories", the
-# lock without its countdown chip) right after the voice step; a second launch is not part of this check (the flow onboarding-phone.yaml proves later launches open on the shelf).
-# Screenshots go to <results>\onboarding-hear-yourself.png (N7) and onboarding-shelf.png (the locked shelf). The text is ASCII on purpose (Windows PowerShell 5.1 reads a BOM-less file as ANSI).
+# The way from the end of setup to a shelf with books on the Windows head (Slice 701 part A): dino-onboarding-keys leaves the app in the unlocked Store, because the shelf of a fresh install is empty. This check gets the two free
+# test books its later checks need (the package's own test store, no network), then locks the corner and lands on the kids' shelf (the lock reads locked).
+# A second launch is not part of this check (the flow onboarding-phone.yaml proves later launches open on the shelf).
+# Slice 701 part E (boards win_T1 to win_T5): it walks the five-step tour on the way. T1: a tap on a free book in the ringed row shelves it. Then the tour is set done while the second book comes from All books, and goes on at T2: the dots button opens
+# the menu, Ctrl+2 is Playlists, Ctrl+4 is Settings, and Ctrl+L on the last step ends the tour and locks. On every step from T2 on Esc does nothing; the pop-up is under its target (T1, T2) or right of the rail's item (T3 to T5), never over it.
+# Screenshots: <results>\tour-win-T1.png to tour-win-T5.png, and onboarding-shelf.png (the locked shelf). The text is ASCII on purpose (Windows PowerShell 5.1 reads a BOM-less file as ANSI).
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 . "$PSScriptRoot\_lib.ps1"
 
-$VkEnter = 0x0D; $VkRight = 0x27; $VkR = 0x52
-$script:Notes = [System.Collections.Generic.List[string]]::new()   # the harness collects only the string Invoke-Check's body returns, so notes ride on the pass message
+$BooksToGet = 2   # the shelf checks after this one (dino-launch, dino-reorder) need more than one book
+$OnShelfText = 'On the shelf'
+$VkEscape = 0x1B; $VkControl = 0x11
+$DinoWindow = { Get-DinoWindow }
 
 function Get-DinoWindow {
     $w = Get-AppWindows 'DinoReader.App' | Select-Object -First 1
-    if (-not $w) { throw 'Dino Reader is not running (dino-onboarding-keys leaves it on the voice step)' }
+    if (-not $w) { throw 'Dino Reader is not running (dino-onboarding-keys leaves it in the Store)' }
     return $w
-}
-
-function Focus-DinoWindow {
-    $w = Get-DinoWindow
-    [NativeKeys]::SetForegroundWindow([IntPtr]$w.Current.NativeWindowHandle) | Out-Null
-    try { $w.SetFocus() } catch { }
-    Start-Sleep -Milliseconds 400
-}
-
-function Press-Key {
-    param([byte] $Vk)
-    [NativeKeys]::keybd_event($Vk, 0, 0, [UIntPtr]::Zero)
-    Start-Sleep -Milliseconds 120
-    [NativeKeys]::keybd_event($Vk, 0, 2, [UIntPtr]::Zero)
-    Start-Sleep -Milliseconds 400
 }
 
 function Save-Shot {
@@ -46,69 +34,142 @@ function Wait-Present {
     Wait-Until { Test-Present $Id } $Seconds $Failure | Out-Null
 }
 
-# The voice step: record with the keys when the microphone works, else take the quiet way past it.
-function Complete-VoiceStep {
-    Wait-Present 'OnboardingVoice' 30 'FAIL the voice step is not showing (dino-onboarding-keys should have left the app on it)'
-    Focus-DinoWindow
-    Press-Key $VkEnter
-    Wait-Until { (Test-Present 'RecordButton') -or (Test-Present 'OnboardingMicOffTitle') } 30 'FAIL Enter on the voice step opened neither the Record page nor the microphone-off state' | Out-Null
-    if (Test-Present 'RecordButton') {
-        Record-WithKeys
+function Press-Present {
+    # Slice 750 P1: the button must be on screen (non-empty bounds) when it is pressed, so the check proves a person can reach it. One below the fold is scrolled into view with the ScrollItem pattern first; if it still has no bounds the check fails.
+    param([string] $Id, [string] $Failure)
+    $el = Wait-Until { Find-UiaById (Get-DinoWindow) $Id } 30 $Failure
+    if ($el.Current.BoundingRectangle.IsEmpty) {
+        try { $el.GetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern).ScrollIntoView() } catch { $null = $_ }
+        Wait-Until { -not $el.Current.BoundingRectangle.IsEmpty } 5 "FAIL $Id is in the tree but has no place on screen (not reachable)" | Out-Null
+    }
+    Invoke-Uia $el
+}
+
+function Find-GridCards {
+    # The cards of the All books grid only: the home's cards under it have the same id.
+    $grid = Find-UiaById (Get-DinoWindow) 'AllBooksGrid'
+    if (-not $grid) { return @() }
+    $cond = New-Object System.Windows.Automation.PropertyCondition($script:AutomationElement::AutomationIdProperty, 'StoreCard')
+    return @($grid.FindAll($script:TreeScope::Descendants, $cond) | Where-Object { -not $_.Current.BoundingRectangle.IsEmpty })
+}
+
+function Get-OnShelfCount {
+    # A card behind the book page can carry the same words, so the wait below looks for one more of them, not for any.
+    $cond = New-Object System.Windows.Automation.PropertyCondition($script:AutomationElement::NameProperty, $OnShelfText)
+    return (Get-DinoWindow).FindAll($script:TreeScope::Descendants, $cond).Count
+}
+
+function Get-StoreBook {
+    # Opens one card, presses Get and waits until the book page says the book is on the shelf.
+    param([int] $Index)
+    Wait-Until { @(Find-GridCards).Count -gt $Index } 20 "FAIL All books draws fewer than $($Index + 1) cards" | Out-Null
+    Invoke-Uia @(Find-GridCards)[$Index]
+    Wait-Present 'StoreBookBack' 15 "FAIL the page of book card $($Index + 1) did not open"
+    if (-not (Find-UiaById (Get-DinoWindow) 'StoreRowGet')) {
+        Invoke-Uia (Find-UiaVisibleById (Get-DinoWindow) 'StoreBookBack')   # the book the tour's first step put on the shelf: nothing to get
+        Wait-Until { -not (Test-Present 'StoreBookBack') } 15 'FAIL the book page did not close' | Out-Null
         return
     }
-
-    $script:Notes.Add('the microphone is off: Continue without recording')
-    Invoke-Uia (Wait-Until { Find-UiaById (Get-DinoWindow) 'OnboardingContinueWithout' } 20 'FAIL the microphone-off state has no Continue without recording')
+    $before = Get-OnShelfCount
+    Press-Present 'StoreRowGet' "FAIL book card $($Index + 1) has no Get button (the test store's books are free)"
+    # The button leaves the tree once the book is on the shelf; one below the fold is never "visible", so presence is what counts.
+    Wait-Until { (Get-OnShelfCount) -gt $before -and -not (Find-UiaById (Get-DinoWindow) 'StoreRowGet') } 45 "FAIL book card $($Index + 1) did not reach the shelf" | Out-Null
+    Invoke-Uia (Find-UiaVisibleById (Get-DinoWindow) 'StoreBookBack')
+    Wait-Until { -not (Test-Present 'StoreBookBack') } 15 'FAIL the book page did not close' | Out-Null
 }
 
-function Deny-FirstMicPrompt {
-    # The clean image asks on the first R (a Windows prompt, reachable only as the focused element). It is DENIED here, the answer dino-record's stage 5 expects, so a full run still proves the deny path once;
-    # the app then shows its microphone-off state and setup goes on with Continue without recording. Returns $true when that state showed (setup is done), $false when no prompt came (consent already decided: recording started).
-    $script:Notes.Add((Answer-MicConsentPrompt (Get-DinoWindow).Current.ProcessId 'Deny' 20 { (Test-Present 'RecordStopButton') -or (Test-Present 'OnboardingMicOffTitle') }))
-    if (-not (Test-Present 'RecordStopButton')) { Wait-Until { (Test-Present 'OnboardingMicOffTitle') -or (Test-Present 'RecordStopButton') } 15 'FAIL R on the voice step started no recording and showed no microphone-off state' | Out-Null }
-    if (-not (Test-Present 'OnboardingMicOffTitle')) { return $false }
-    $script:Notes.Add('the microphone prompt was denied: Continue without recording')
-    Invoke-Uia (Wait-Until { Find-UiaById (Get-DinoWindow) 'OnboardingContinueWithout' } 20 'FAIL the microphone-off state has no Continue without recording')
-    return $true
+function Get-FirstBooks {
+    Press-Present 'StoreAllBooks' 'FAIL the Store is not showing (dino-onboarding-keys should have left the app in it)'
+    Wait-Present 'AllBooksBack' 15 'FAIL All books did not open'
+    for ($i = 0; $i -lt $BooksToGet; $i++) { Get-StoreBook $i }
+    Invoke-Uia (Find-UiaVisibleById (Get-DinoWindow) 'AllBooksBack')
+    Wait-Until { -not (Test-Present 'AllBooksBack') } 15 'FAIL All books did not close' | Out-Null
 }
 
-function Record-WithKeys {
-    for ($line = 1; $line -le 4 -and -not (Test-Present 'OnboardingHearYourself'); $line++) {
-        Focus-DinoWindow
-        Press-Key $VkR
-        if ($line -eq 1 -and (Deny-FirstMicPrompt)) { return }
-        Wait-Present 'RecordStopButton' 15 "FAIL R did not start recording line $line"
-        Start-Sleep -Milliseconds 1500   # fixed-wait: a second and a half of microphone gives the clip a length
-        Focus-DinoWindow   # the stopping R must reach the app, not another window that took focus meanwhile
-        Press-Key $VkR
-        if (Test-Present 'OnboardingMicOffTitle') { return }
-        Wait-Present 'RecordChip' 20 "FAIL line $line shows no Recorded chip after R stopped it"
-        Press-Key $VkRight
-        Start-Sleep -Seconds 1
-        if (Test-Present 'OnboardingMicOffTitle') { Invoke-Uia (Find-UiaById (Get-DinoWindow) 'OnboardingContinueWithout'); return }
-    }
-
-    if (Test-Present 'OnboardingHearYourself') {
-        Start-Sleep -Seconds 1   # fixed-wait: the chip and the picture draw in after the page shows
-        Save-Shot 'onboarding-hear-yourself.png'
-        Focus-DinoWindow
-        Press-Key $VkEnter
-        $script:Notes.Add('recorded with R, Right, and continued from "That''s you" with Enter')
-    }
+function Focus-DinoWindow {
+    $w = Get-DinoWindow
+    [NativeKeys]::SetForegroundWindow([IntPtr]$w.Current.NativeWindowHandle) | Out-Null
+    try { $w.SetFocus() } catch { $null = $_ }
+    Start-Sleep -Milliseconds 400
 }
 
-function Test-LockedShelfAfterSetup {
-    Wait-Until { Find-UiaById (Get-DinoWindow) 'GalleryTitle' } 60 'FAIL the voice step did not land on the shelf' | Out-Null
-    Wait-Until { Test-LockedShelfShown (Get-DinoWindow) } 20 'FAIL the shelf after setup is not locked (the lock without its countdown chip)' | Out-Null
+function Press-Keys {
+    param([byte[]] $Keys)
+    Focus-DinoWindow
+    [NativeKeys]::Chord($Keys)
+    Start-Sleep -Milliseconds 400
+}
+
+function Assert-EscDoesNothing {
+    # Esc is swallowed while a step is up: the same pop-up stays, and no close question opens.
+    param([string] $Title)
+    Press-Keys @($VkEscape)
+    Start-Sleep -Milliseconds 1200
+    Wait-TourTitle $DinoWindow $Title 5 | Out-Null
+}
+
+function Test-TourFreeBook {
+    # Board win_T1: a tap on a free book in the ringed row shelves it with no detail page, and the tour goes on on the shelf (board win_T2: the pop-up under the first book's dots button).
+    Wait-TourTitle $DinoWindow $TourT1Title 30 | Out-Null
+    Save-Shot 'tour-win-T1.png'
+    Focus-DinoWindow
+    Invoke-Uia (Wait-Until { Find-UiaVisibleById (Get-DinoWindow) 'StoreCard' } 20 'FAIL the Free books row has no card')
+    $title = Wait-TourTitle $DinoWindow $TourT2Title 60
+    Assert-TourUnder $title (Wait-Until { Find-FirstTileMore (Get-DinoWindow) } 15 'FAIL the free book has no dots button on the shelf')
+}
+
+function Test-TourMenu {
+    # Board win_T2: the ringed dots button opens the book's menu; Esc closes the menu and the tour is at Playlists.
+    Wait-TourTitle $DinoWindow $TourT2Title 20 | Out-Null
+    Assert-EscDoesNothing $TourT2Title
+    Save-Shot 'tour-win-T2.png'
+    Focus-DinoWindow
+    Invoke-Uia (Find-FirstTileMore (Get-DinoWindow))
+    Wait-Present 'BookSheetClose' 15 'FAIL the ringed dots button did not open the menu of the book'
+    Press-Keys @($VkEscape)
+    Wait-Until { -not (Test-Present 'BookSheetClose') } 10 'FAIL Esc did not close the menu of the book' | Out-Null
+}
+
+function Test-TourRail {
+    # Boards win_T3 to win_T5: the pop-up stands right of the rail's item and level with it. The steps go on by the keys that press those items: Ctrl+2 (Playlists), Ctrl+4 (Settings), Ctrl+L (the lock).
+    param([string] $Title, [string] $ItemId, [string] $Shot, [byte] $Key)
+    $pop = Wait-TourTitle $DinoWindow $Title 20
+    Assert-TourBesideRail $pop (Wait-Until { Find-UiaVisibleById (Get-DinoWindow) $ItemId } 10 "FAIL the rail has no $ItemId")
+    Assert-EscDoesNothing $Title
+    Save-Shot $Shot
+    Press-Keys @($VkControl, $Key)
+}
+
+function Test-TourToTheLock {
+    param($Package)
+    Set-TourMode $Package 'step2'   # the second book was fetched with the tour set done; it goes on where it stopped
+    Test-TourMenu
+    Test-TourRail 'Playlists' 'GalleryPlaylists' 'tour-win-T3.png' 0x32
+    Test-TourRail 'Settings' 'GallerySettings' 'tour-win-T4.png' 0x34
+    Test-TourRail $TourT5Title 'GalleryLock' 'tour-win-T5.png' 0x4C
+    Wait-NoTour $DinoWindow
+    Wait-Until { Test-LockedShelfShown (Get-DinoWindow) } 15 'FAIL Ctrl+L on the last tour step did not lock the shelf' | Out-Null
+}
+
+function Test-LockedShelf {
+    Enter-KidsShelf
+    Wait-Until { Find-UiaById (Get-DinoWindow) 'GalleryTitle' } 60 'FAIL locking the corner in the Store did not land on the shelf' | Out-Null
+    Wait-Until { Test-LockedShelfShown (Get-DinoWindow) } 20 'FAIL the shelf after setup is not locked (the lock does not read locked)' | Out-Null
     Start-Sleep -Seconds 1   # fixed-wait: the shelf finishes laying out before the screenshot
     Save-Shot 'onboarding-shelf.png'
 }
 
 Invoke-Check -ResultFile $ResultFile -Body {
     $script:ResultPath = $ResultFile
-    $pkg = Get-InstalledPackage $PackageName
-    Complete-VoiceStep
-    Test-LockedShelfAfterSetup
+    $package = Get-InstalledPackage $PackageName   # proves the package is installed before the UI is touched
+    Assert-NoNotificationsStep (Get-DinoWindow)   # setup went from its fourth step, the voice, straight to the Store
+    Test-TourFreeBook
+    Set-TourMode $package 'done'   # the second book comes from All books, which the tour's layer keeps out of reach
+    Wait-NoTour $DinoWindow
+    Press-Keys @($VkControl, 0x33)   # Ctrl+3: the Store
+    Get-FirstBooks
+    Test-TourToTheLock $package
+    Test-LockedShelf
     $title = Find-UiaById (Get-DinoWindow) 'GalleryTitle'
-    "first run finished with the keyboard, the locked shelf shows '$($title.Current.Name)'; the voice step answered Enter; " + ($script:Notes -join '; ')
+    "the tour: a free book from its row, the dots button, Ctrl+2, Ctrl+4 and Ctrl+L, Esc did nothing; $BooksToGet books from the Store; the locked shelf shows '$($title.Current.Name)'; screenshots tour-win-T1 to T5 and onboarding-shelf.png"
 }

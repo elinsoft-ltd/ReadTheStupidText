@@ -5,9 +5,9 @@ using Sirous.Reading.Mobile.Shared.Testing;
 namespace DinoReader.Testing;
 
 /// <summary>
-/// Slice 261: the test books and the test store for the first-run book picker. <c>import-test-book id=&lt;stem|id|a,b|all&gt;</c> puts those former starter books (Debug-only assets, <see cref="TestStore"/>)
+/// Slice 261: the test books and the test store for the first run and the Store page (the first-run book picker is gone, Slice 701). <c>import-test-book id=&lt;stem|id|a,b|all&gt;</c> puts those former starter books (Debug-only assets, <see cref="TestStore"/>)
 /// on the shelf through the store client's own download and logs <c>HOOK import-test-book ok &lt;ids&gt;</c> or <c>failed ...</c>; a flow that opens a book calls it first.
-/// <c>test-store mode=ok|slow|stall|liststall|offline|rich|off</c> switches the store list the picker and the Store page read (off, the default, is the live store); slow makes each book take about three seconds, so
+/// <c>test-store mode=ok|slow|stall|liststall|retrywait|offline|rich|off</c> (Slice 739 D5: retrywait makes every book fetch drop at once and sit in the real retry wait, about 37 s, so a flow can tap Cancel in the network wait; for Cancel during the audio use <c>test-store mode=ok</c> with <c>force-pack-failure mode=stall</c>) switches the store list the Store page reads (off, the default, is the live store); slow makes each book take about three seconds, so
 /// the download wait can be seen; stall holds each book for 30 s per chunk, so a flow can cancel while it is in flight; liststall (Slice 538 item 21) makes every list call wait 60 s unless cancelled, so a flow can tap Cancel on the list wait (a Try again or the silent prefetch stalls the same way until the mode is switched). Outcome: <c>HOOK test-store ok &lt;mode&gt;</c> or <c>failed unknown mode</c>.
 /// </summary>
 internal static partial class DinoTestCommands

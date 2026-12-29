@@ -15,4 +15,5 @@
   <data name="BookPage_Pages" xml:space="preserve"><value>{0} sayfa</value></data>
   <data name="BookPage_OnYourShelf" xml:space="preserve"><value>Rafınızda</value></data>
   <data name="BookPage_LoadingPicture" xml:space="preserve"><value>Resim yükleniyor</value></data>
+  <data name="BookPage_About" xml:space="preserve"><value>Bu kitap hakkında</value></data>
 </root>

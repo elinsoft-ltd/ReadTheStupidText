@@ -1,0 +1,120 @@
+# Slice 739 part D (D3; verification point 4): Cancel while the book's audio downloads keeps the book. The page says "On the shelf" and the audio is not there.
+# The Debug hooks do it: test-store mode=rich lands the book at once, force-pack-failure mode=stall holds its audio pack until somebody cancels. In rich mode a paid book (Gingerbread here) lists audio in sv and en; the Get's own run fetches the main language's pack only (en), so that pack is the run's audio step.
+# "Without that audio": a stalled pack has no other end than the cancel, and the app's own line "cancelled, nothing kept" is written only when a running pack fetch was cancelled and thrown away.
+# Against the old code: no Cancel shows during a download, so the flow stops at the wait for StoreRowCancelWait. A Cancel that dropped the book as well would bring Get back, so the wait for "On the shelf" would fail.
+# The gate is not tapped: the enter-grown-up hook stands in for it. Twin: ios-store-cancel-audio.yaml.
+# expect-log: HOOK test-store ok rich
+# expect-log: HOOK fake-purchases ok on paid=1 owned=1
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK force-pack-failure ok stall
+# expect-log: Debug failure forced (Stall)
+# expect-log: analytics-event download_cancel_tapped detail=audio
+# expect-log: cancelled, nothing kept
+# expect-log: analytics-event store_download_ended detail=audio_cancelled
+# expect-no-log: [StoreError] row kind=
+appId: uk.sirous.dinoreader.dbg
+name: Cancel during the audio keeps the book on the shelf without it
+onFlowComplete:
+  - launchApp:
+      stopApp: false
+      arguments:
+        cmd: force-pack-failure
+        mode: "off"
+  - launchApp:
+      stopApp: false
+      arguments:
+        cmd: fake-purchases
+        mode: "off"
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, story languages, downloaded packs, own books); fine here: the flow uses the Debug test store and the pretend store only, and needs a fresh install so the owned book is not on the shelf.
+    clearState: true
+    arguments:
+      cmd: test-store
+      mode: rich
+- extendedWaitUntil:
+    visible:
+      id: FirstRunLanguage
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fake-purchases
+      mode: "on"
+      paid: "gingerbread-man"
+      owned: "gingerbread-man"
+      price: "$0.99"
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: force-pack-failure
+      mode: stall
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: enter-grown-up
+      tab: store
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 30000
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Gingerbread.*"
+# The pages under the book page stay in the view tree, so every look-up below is scoped to StoreBookPage.
+- scrollUntilVisible:
+    element:
+      id: StoreRowGet
+      childOf:
+        id: StoreBookPage
+    timeout: 30000
+- tapOn:
+    id: StoreRowGet
+    childOf:
+      id: StoreBookPage
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreRowCancelWait
+      childOf:
+        id: StoreBookPage
+    timeout: 15000
+# Real 8 s wait: the book has landed by then and the pack is being held. Nothing with this id ever shows, so this times out and optional lets the flow go on.
+- extendedWaitUntil:
+    visible:
+      id: HeldAudioNeverShown
+    timeout: 8000
+    optional: true
+- tapOn:
+    id: StoreRowCancelWait
+    childOf:
+      id: StoreBookPage
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      text: "On the shelf"
+      childOf:
+        id: StoreBookPage
+    timeout: 15000
+- assertNotVisible:
+    id: StoreRowCancelWait
+    childOf:
+      id: StoreBookPage
+- assertNotVisible:
+    id: StoreRowTryAgain
+    childOf:
+      id: StoreBookPage
+- assertNotVisible:
+    id: StoreRowGet
+    childOf:
+      id: StoreBookPage

@@ -4,6 +4,7 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="StoreHome_GettingBooks" xml:space="preserve"><value>Henter bøgerne…</value></data>
   <data name="StoreHome_FreeBooks" xml:space="preserve"><value>Gratis bøger</value></data>
   <data name="StoreHome_FreeLine" xml:space="preserve"><value>Læs disse gratis</value></data>
   <data name="StoreHome_Highlights" xml:space="preserve"><value>HØJDEPUNKTER</value></data>

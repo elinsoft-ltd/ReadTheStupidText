@@ -2,129 +2,169 @@
 
 Findings the reviewers marked small and nobody promoted, moved here from each merged slice's file. The feedback loop plans a slice at 10 or more open lines.
 
-The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-dino-small-review-findings.md`); those added after it, up to 2026-12-23, in Slice 719 (`docs/plan/slices/719-dino-small-review-findings-since-704.md`).
+All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/750-dino-feedback-loop-2026-12-24-leftovers.md`, item A5): 8 were already fixed and deleted, 388 are in its parts B to U. Lines held by Slice 704 part A, 719 or 746 stay in those slices' files. A new section goes below, newest first.
 
-### Slice 706: Dino: the caption card on the upright reading page cuts the next line in half
+### Slice 622: Dino: pre-made voice that does not match the book's text on old app versions, and text updates that stay "behind"
 
-- tests/Dino/DinoReader.Tests/PictureTextBookTests.cs:349 a page with one taller line can still be cut by the story's own scroll (constructed test data) (reviews/706-high.md #4)
-- src/Dino/DinoReader.App/PictureTextPages.cs:495 the Debug cut verdict can fire just after a late finger lift (reviews/706-check.md #1)
+- `src/Dino/DinoReader.App/UsageCounter.cs:390` a shelf book's first `premade_audio` row is stamped (seq, time, screen) after the background lookup, and a kill during the lookup loses it (reviews/622-2-high.md #1)
+- `src/Dino/DinoReader.App/UsageCounter.cs:679` repeat rows now wait up to 2 s behind a pending lookup, so a suspend or kill in that window loses them (reviews/622-2-high.md #2)
+- `tools/dino/DinoReader.BookBuilder/LiveAudioCheck.cs:181` `check-audio --live` can exit 0 with a book's text never compared (reviews/622-2-high.md #3)
+- `.github/scripts/fetch-live-audio-packs.mjs:43` a null `bytes` in the live list makes a good file fail three times (reviews/622-2-high.md #4)
+- `.github/scripts/fetch-live-audio-packs.mjs:109` the folder argument is not checked, and `check-audio --live` cannot read a custom folder (reviews/622-2-high.md #5)
+- `.github/scripts/fetch-live-audio-packs.mjs:108` a mistyped `--book` silently fetches every book (reviews/622-2-high.md #6)
 
-### Slice 727: Dino: book content is shared and linked into a worktree, copied only when a worktree changes books
+### Slice 504: Dino for ages 1 to 9, Apple Kids category and the iOS resubmission
 
-- `tools/dino/content/shared.mjs:187` on Linux and macOS only files are chmod 0444, so a rename-over writer changes the shared version; small: the shared folders several worktrees read exist only on the Windows PC, and CI's `--from-bucket` pull never links (`reviews/s727-high.md` #2)
-- `tools/dino/picture-lessons/run.ps1:93` the logs-only pull now links, building the whole shared version, and `--include` is ignored; small: harmless on this PC whose cache is full, its comment goes to the small-findings list (`reviews/s727-high.md` #3)
-- `tools/dino/content/pull.mjs:386` a `pull --own` that fails while placing files leaves a half copy and does not restore the link; small: no data is lost and a rerun finishes it (`reviews/s727-high.md` #4)
-- `tools/dino/content/shared.mjs:280` a leftover that cannot be deleted fails a pull whose link succeeded, or hides the build error; small: needs a held file, and a later prune removes the leftover (`reviews/s727-high.md` #5)
-- `tools/dino/content/shared.mjs:124` clearing a dead lock can overwrite a newer holder's lock, so two pulls hold it; small: needs a dead lock and three pulls in one narrow window (`reviews/s727-high.md` #6)
-- `.claude/skills/dino-cover/SKILL.md:75` some book-writing routines and hints still do not say `pull --own`; small: hints only, the write is refused either way (`reviews/s727-high.md` #7)
-- `tools/dino/premade-audio/clip_manifest.py:79` the unreadable-manifest rename skips the shared-books guard: raw `PermissionError`, no hint, nothing lost; small: listed, not fixed (`reviews/s727-check.md` #1)
+- store-listings/screenshots/dino/iphone-6.9-captioned/en/store-dino-iphone-6.9-6-ages.png:1 (dino-marketing) menu dots cover book-cover titles on shot 6, iPhone and iPad (reviews/s504-dm-redraw-medium.md #1)
+- store-listings/screenshots/dino/iphone-duo-inner-captioned:1 (dino-marketing) no `hi` folder (reviews/s504-dm-redraw-medium.md #2)
 
-### Slice 720: Dino: the week's crashes and silent books (Windows store crash, Windows crash reports, reading before the voice is in)
+### Slice 704: Dino: the small review findings left open since Slice 664
 
-- site/dino/privacy.html:119 the list of what a report holds omits build number, memory and app state; the same gap already existed for phones (reviews/720b-high.md #2)
-- site/dino/privacy.html:126 "test devices store review tools use send none" has no check on Windows; unconfirmed whether Microsoft certification runs a Store-signed install (reviews/720b-high.md #4)
-- src/Dino/DinoReader.App/Platforms/Windows/StoreUpdater.windows.cs:62 an in-app Store update may be reported as an unclean exit; unconfirmed, needs a Store install (reviews/720b-high.md #5)
-- src/Dino/DinoReader.App/SettingsPage.cs:426 and ReportProblemPage.cs:14 stale comments, comments only; the builder also named stale comments in InstallChannel.cs and AppTrace.cs, and tools/crashes/report.mjs:127, which would label Windows unclean exits with source "play" (reviews/720b-high.md #6)
-- src/Shared/Sirous.Reading.Application/Crashes/LogLineFormatter.cs:31 an unquoted path whose user name has a space leaves one word of it; existing scrubber shared with phones (reviews/720b-check.md #2)
-- tools/desktop-vm/checks/dino-force-end.ps1:142 a failed run can leave two copies or none for later checks; opt-in check, run last (reviews/720b-check.md #5)
-- tests/Shared/Shared.Tests/Crashes/LogUserTextTests.cs:110 the guard test matches only the literal `RollingFileSystemLog.ToCurrent()`, so a writer built another way would pass it; none exists today (reviews/720b-check2.md #1)
-- tools/desktop-vm/checks/dino-store.ps1:379 `Find-LikeCards` searches by name with its own `FindAll`, which the folder rule says the dry run fails; it needs tree order (reviews/s720a-high.md #2)
-- tools/desktop-vm/checks/dino-store.ps1:213 a one-off UI Automation error while a page is drawn fails the check (reviews/s720a-check-2.md #1)
-- tools/desktop-vm/checks/dino-store.ps1:229 the grid failure message reads the grid again after the wait, so it can contradict itself (reviews/s720a-check-2.md #2)
-- tools/desktop-vm/checks/dino-store.ps1:518 later All books rounds do not confirm the opened page is the chosen book (reviews/s720a-check-2.md #3)
-- tools/desktop-vm/checks/dino-store.ps1:586 the failed round's seconds are not reported (reviews/s720a-check-2.md #4)
-- src/Dino/DinoReader.App/ShelfAudioPacks.cs:73 after a text swap a family language with no pack installed is not planned again; the filter predates part D (reviews/720d-high.md #2)
-- src/Dino/DinoReader.Core/ShelfAudioPlan.cs:91 the rejected record and `MustFit` apply only while the book is in `textBehind`, so a failed text check downloads a rejected pack again and installs it unchecked (reviews/720d-high.md #3)
-- src/Dino/DinoReader.App/ShelfAudioPacks.cs:736 a pack is downloaded in full when the phone's texts are already known to be null (reviews/720d-high.md #4)
-- src/Dino/DinoReader.App/ShelfAudioPacks.cs:152 a removed book keeps asking for its own-language run (reviews/720d-high.md #5)
-- src/Dino/DinoReader.App/ShelfAudioPacks.cs:631 the log line still says a behind book's packs wait, and the summary comments of `BookUpdater.SyncTextAsync` and `FetchAndStageAsync` describe the old hold-back (reviews/720d-high.md #6)
-- src/Dino/DinoReader.App/ShelfAudioPacks.cs:431 untick then re-tick shows a card for the opened books only, a gap, then a second card (reviews/720d-check.md #1)
-- src/Dino/DinoReader.App/ShelfAudioPacks.cs:422 every later save restarts a live own-language run that was never a family language (reviews/720d-check.md #2, reviews/720d-check2.md #1)
-- src/Dino/DinoReader.App/ShelfAudioPacks.cs:431 the stopped run's joined scope is applied twice (reviews/720d-check.md #3, reviews/720d-check2.md #2)
-- src/Dino/DinoReader.App/ShelfAudioPacks.cs:416 `FetchAgain` comes from a `LiveCodes` snapshot, but `Stop` retires whatever run is live later (reviews/720d-check.md #4)
-- src/Dino/DinoReader.App/ShelfAudioPacks.cs:467 two saves in a row can leave two runs for one language running at once (reviews/720d-check.md #5)
-- src/Dino/DinoReader.App/OnboardingListenPage.cs:464 The first-run listen step now holds Continue dim while the demo pack downloads (reviews/720c-high.md #8)
-- src/Dino/DinoReader.App/AudioPackStore.cs:706 A disk error from the new version lookup escapes `InstallAsync` (reviews/720c-high.md #9)
-- src/Dino/DinoReader.App/Reading/ReadWaitOverlay.cs:104 `pack_wait` is also sent for the onboarding demo read, which the other reading counts leave out (reviews/720c-check.md #2)
-- src/Dino/DinoReader.App/Reading/ReadWaitOverlay.cs:82 The reported seconds include the time the read was held after the download ended (reviews/720c-check.md #3)
-- tools/phone/checks/first-run-voice.ps1:43 A pack already in when the book opens still fails the check on a working build (reviews/720c-check.md #4)
-- src/Dino/DinoReader.App/ShelfAudioPacks.cs:536 A book the live run planned without is fetched only after all the others (reviews/720c-check2.md #2)
-- src/Dino/DinoReader.App/ShelfAudioPacks.cs:606 A wake that arrives while the listing request is in flight is lost (reviews/720c-check2.md #3)
-- src/Dino/DinoReader.App/ShelfAudioPacks.cs:534 `MayRun` now runs before the run is retired (reviews/720c-check2.md #4)
-- src/Dino/DinoReader.App/ShelfAudioPacks.cs:690 A very narrow window where a read starts silent although its pack is retried at once (reviews/720c-check3.md #1)
-- src/Dino/DinoReader.App/ShelfAudioPacks.cs:690 The new call to `Handled` in `FetchAllAsync` has no test of its own (reviews/720c-check3.md #2)
-- src/Dino/DinoReader.App/ShelfAudioPacks.cs:452 Saving the story languages restarts an opened book's own-language download; came with part D (reviews/720c-check5.md #2)
-- docs/analytics/dino-voice-queries.md:10 Says `fallback` has no `double4` while line 8 differs (reviews/720c-check6.md #2)
-- worker/crashes.ts:10 the documented query rule for double4 keeps the -1 unknown rows and drops a real 0 whose memory answer is unknown; it should say always drop -1, and 0 counts only where blob13 or blob14 is non-empty (reviews/720e-high.md #2)
-- src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashReporter.cs:373 minutes in use may stop counting after a return that raises only Resumed; unconfirmed (reviews/720e-high.md #4)
-- tools/phone/test-run-checks.ps1:688 a change to the test books only does not run the package id check (reviews/720e-medium3.md #2)
-- tools/phone/checks/memory-read.ps1:74 `skip-first-run` does not change a stored language other than `fa` (reviews/720e-medium3.md #1)
-- tools/phone/checks/memory-read.ps1:13 the comment says hiding the listing keeps the fixture packs in place; it only stops the open-book trigger (reviews/720e-medium4.md #1)
-- tools/phone/checks/memory-read.ps1:12 the comment says no record is written, but the import before it records the books (reviews/720e-medium4.md #2)
-- src/Dino/DinoReader.App/Testing/TestStore.cs:450 `FixtureListing` sets no reader schema; also a Slice 720 line in unverified.md (noted in reviews/720e-medium2.md, not a numbered finding)
+- `src/Dino/DinoReader.Core/LockClock.cs:380` `LockClock.FingerIsDown` drops a finger after 10 s without a touch event, so a still hold over 10 s counts as lifted (the doc comment of `UndoTouch` still says a long still hold is never aged). (reviews/s704a-high.md #2)
+- `src/Dino/DinoReader.App/Reading/ReadingPage.Preview.cs:336` `PreviewPhoneOffline` reads `Connectivity` directly, not `NetworkProbe.IsOffline()` and the Debug fake-offline hook. (reviews/s704a-high.md #3)
+- `src/Dino/DinoReader.App/GrownUpMode.cs:43` `GrownUpMode.Leave()` clears `_previewOnTop` although a preview page may still be up (the area then reads the story's None until the preview leaves). (reviews/s704a-high.md #4)
+- `src/Dino/DinoReader.App/Testing/LayoutPassTrace.cs:178` `LayoutPassTrace` walks the tree once per burst but never detaches its handlers (Debug trace only). (reviews/s704a-high.md #5)
+- `tests/Dino/DinoReader.Tests/LockClockAreaTests.cs:535` `LockClockAreaTests` has no test for an Up then a Down within the grace window beyond the flick test added after the review; the iOS, Windows and Gallery fixes are pinned only by source-text tests. (reviews/s704a-high.md #6, #7)
+- `src/Dino/DinoReader.Core/LockClock.cs:263` a Move with no finger down restarts the time but leaves an older remembered time (reviews/s704a-medium.md #1)
+- `src/Dino/DinoReader.Core/LockClock.cs:271` a Down that comes before the last tap's press has run `UndoTouch` remembers the already-full time (reviews/s704a-medium.md #2)
+- `src/Dino/DinoReader.Core/LockClock.cs:263` the inline comment is over 150 characters and the `Touch` doc comment does not say that a Down after an Up remembers anew (reviews/s704a-medium.md #3)
+- `tests/Dino/DinoReader.Tests/LockClockAreaTests.cs:553` the flick test asserts `>= 20`, not an exact figure, and no test covers Down, Up, a quick second Down, then `UndoTouch` (reviews/s704a-medium.md #4)
+- `tools/desktop-vm/checks/dino-reorder.ps1:137` the check still finds the reorder hint by its English wording (reviews/s704a-check2.md #1)
+- `tests/Dino/DinoReader.Tests/WindowsOnlyTestsGuardTests.cs:14` the guard now skips the whole lock wiring test file (reviews/s704a-check2.md #2)
 
-### Slice 721: Dino: purchases that never finish (every purchase says how it ended, and why)
+### Slice 633: Small tooling and cleanup follow-ups
 
-- src/Dino/DinoReader.App/Platforms/iOS/Purchases/IosPurchases.cs:276 iOS Ask to Buy, with the app killed while the sheet is open, reads as `abandoned`, not `pending`; very narrow, since the pending mark lives only in memory and is set from an answer (reviews/s721a-high.md #6)
-- src/Dino/DinoReader.App/Platforms/iOS/Purchases/IosPurchases.cs:185 an iOS failure or cancel that arrives after the wait was cancelled loses its code and reads as `abandoned`; not reachable today, since every `BuyAsync` caller passes `CancellationToken.None` (reviews/s721a-high.md #7)
-- src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs:71 `BuyAsync` is far over the 30-line method rule; a code-shape point with no wrong behaviour named, and only important findings are fixed (reviews/s721a-high.md #10)
-- src/Dino/DinoReader.App/Purchases/SwitchablePurchases.cs:31 missing space before `=>`; spelling of the code only, no effect on behaviour (reviews/s721a-high.md #11)
-- src/Dino/DinoReader.App/Purchases/BuyAnswers.cs:36 a second `Next` drops the waiting attempt, whose `Answer` then never completes; no reachable path was found, since both Buy surfaces run under a busy guard and the wait overlay (reviews/s721a-check.md #3)
-- src/Dino/DinoReader.App/Purchases/OpenPurchases.cs:163 an older try left to a newer one is settled only by the next store read, with a larger seconds value; nothing is lost while the app is opened again (reviews/s721a-check2.md #1)
+- src/Dino/DinoReader.Core/PricesNoticeView.cs:14 `Changes(shownNow, wanted)` is only `shownNow != wanted` and `PurchaseCatches.BuyThrew` is a constant, so a test of either checks nothing the compiler does not (reviews/s633-high.md #5)
+- src/Dino/DinoReader.App/Purchases/PriceReadRetry.cs:240 `PurchaseCatches` (the Buy and price-read catch decisions) sits in the price-retry file only because the tests already link it; move it to its own file (reviews/s633-high.md #6)
+- .github/workflows/dinoreader-ios-sim.yml "Delete old screenshot drafts": a backlog over about 65 drafts reaches the step's 3-minute limit, which shows a red error line on a green run and prints no total; stop after a fixed number per run instead (run 52103685690)
 
-### Slice 717: Dino: Chinese books play with no voice on every app older than 1.149.9
+### Slice 596: Dino: onboarding with a bundled Three Little Pigs page, no waiting, and books that download in the background
 
-- `StoreCatalogLanguageLimitTests.cs:1`: no test asserts `languagesCut` above 0 (the cut branches at `StoreCatalog.cs:251` and `:330`).
-- `StoreClient.cs:417`: the B4 trace leaves out one edge: a failed try with no recorded listed version is retried at the hourly tick or at once on opening the book.
-- `StoreCatalog.cs:114` and `:117`: the comments still name `MAX_TITLE_LANGUAGES` and `MAX_AUDIO_LANGUAGES`, now `MAX_LANGUAGES_PER_MAP`.
-- `.claude/test-map.json:151`: a change to only `worker/stories.ts` does not pick `StoreCatalogLanguageLimitTests`, which compares the app limit with the Worker limit.
-- worker/catalogue.test.mjs:10 The test's own copy of the 21 codes still lists `ko` after `uk` (compared after `.sort()`, so it still passes), and the comment above it says 15 languages (reviews/s717c-medium.md #1)
-- site/dino/books.html:215 The comment above `LANGUAGE_ORDER` says fifteen languages by total speakers; there are 21 and Korean is last by the Slice 717 part C rule (reviews/s717c-high.md #1)
+- `src/Dino/DinoReader.App/GalleryPage.xaml.cs:2377` A copy staged while another tab is open is not swapped in on return to Books. (`reviews/s596-onb-bg-dl-high.md` #9)
+- `src/Dino/DinoReader.App/BackgroundBooks.Arrivals.cs:196` `download_plan` can be sent twice in one run. (`reviews/s596-onb-bg-dl-high.md` #10)
+- `src/Dino/DinoReader.App/FirstBookPrefetch.cs:367` `store_download` is counted twice when a Store Get joins an already running resumed job. (`reviews/s596-onb-bg-dl-high.md` #11)
+- `src/Dino/DinoReader.App/GalleryPage.Arrivals.cs:265` The slow-internet pop-up can be used up unread, and Back or Esc is not counted. (`reviews/s596-onb-bg-dl-high.md` #12)
+- `src/Dino/DinoReader.App/DownloadQuality.cs:3` The fix added a second `using DinoReader.Core;` (compiler warning CS0105). (`reviews/s596-onb-bg-dl-check.md` #3)
+- `src/Dino/DinoReader.App/StarterStories.cs:416` A swapped book can still drop out of a playlist in two narrow cases. (`reviews/s596-onb-bg-dl-check.md` #4)
+- `src/Dino/DinoReader.App/StarterStories.cs:335` A swap marker with no FreshId deletes every copy whose id is not OldId, without checking that the OldId copy exists. (`reviews/s596-onb-bg-dl-check.md` #5)
+- `src/Dino/DinoReader.Core/TourSteps.cs:178` The wait has no time limit: a trickling download keeps the hold for as long as it lasts. (`reviews/s596-onb-bg-dl-check2.md` #2)
+- `src/Dino/DinoReader.App/Tour/TourSession.cs:11` The class comment still says a target that cannot be measured lets the hold go; the new hold exists with no layer at all. (`reviews/s596-onb-bg-dl-check2.md` #3)
+- `src/Dino/DinoReader.App/Tour/TourSession.cs:201` No event says that T2 waited for its book or how the wait ended. (`reviews/s596-onb-bg-dl-check2.md` #4)
+- `src/Dino/DinoReader.Core/TourSteps.cs:182` The `TourFreeShelf` doc comment lost a space: "at T1(Slice 701 ...". (`reviews/s596-onb-bg-dl-check2.md` #5)
+- `src/Dino/DinoReader.App/Tour/TourSession.cs:181` An unanswered slow-internet pop-up drops the wait hold, so the shelf locks. (`reviews/s596-onb-bg-dl-check3.md` #1)
+- `src/Dino/DinoReader.App/BackgroundBooks.Arrivals.cs:36` A second caller overwrites the earlier ride without ending it, so the background fetch never finishes. (`reviews/s596-onb-bg-dl-check4.md` #1)
+- `tests/Dino/DinoReader.Tests/PurchaseStoreCodeSourceTests.cs:138` Nothing asserts that the ride's userStarted flag reaches DownloadAsync. (`reviews/s596-onb-bg-dl-check4.md` #2)
+- `.maestro/dino/book-text-and-sound-in-step.yaml:25` On the cleared app a fa audio run downloads real packs from the live store before the test store is on. (`reviews/s596-onb-bg-dl-check5.md` #2)
 
-### add-dino-language (PR #2473): Dino: translations keep the English speakers
+### Slice 741: Dino: on an iPhone a right swipe on the picture leaves the book
 
-- tests/Dino/DinoReader.Tests/TranslationOnlyLanguageTests.cs:35 a new speaker-first language gets no speaker check, although SKILL.md:72 calls this test "the whole speaker check" (reviews/add-language-medium.md #3)
-- .claude/test-map.json:167 the voice check does not run on a PR that only moves the book pin (`content.lock`) (reviews/add-language-medium.md #4)
-- tests/Dino/DinoReader.Tests/TranslationOnlyLanguageTests.cs:37 a missing audio manifest is skipped silently; `compared > 0` is met by the older languages alone (reviews/add-language-medium.md #5)
-- tests/Dino/DinoReader.Tests/TranslationOnlyLanguageTests.cs:19 the "no new parser" guard compares only `SpeechVerbs`, although SKILL.md:21 says the test fails a new parser (reviews/add-language-medium.md #6)
-- src/Dino/DinoReader.Core/CLAUDE.md:14 broken sentence left by the rewrite: "Also, and every shipped book needs a translation table" (reviews/add-language-medium.md #7)
-- tests/Dino/DinoReader.Tests/TranslationOnlyLanguageTests.cs:10 the comment says "hi" was built in Slice 664 part G, but Hindi is not on origin/main (no `HindiRules.cs` here; it is on the unmerged branch feat/s664g) (reviews/add-language-medium.md #8)
-- tests/Dino/DinoReader.Tests/AudioPackWaitTests.cs:129 `CancelOrLeave_EndsAHeldRead(Cancelled)` failed once in a full dino-tests run under load (`MissesPack` True), 35/35 passed when the class ran alone, 2026-12-24; not from this change
+- .maestro/dino/ios-open-book-swipe-back.yaml:15 the `expect-log` markers match the whole run's log, so they pass if only one right swipe reached the surface (reviews/s741-2-medium.md #3)
+- .maestro/dino/ios-open-book-swipe-back.yaml:36 the import guard can run before the Gingerbread Man tile is drawn and import without need (reviews/s741-b3-medium.md #1)
+- .maestro/dino/ios-open-book-swipe-back.yaml:38 the conditional import has no `expect-log` line or `stopApp: false`, so a failing import shows only as a timeout (reviews/s741-b3-medium.md #2)
+- .maestro/dino/ios-picture-swipe-back.yaml:4 the flow has only a "run it alone" comment, not the guarded import (reviews/s741-b3-medium.md #3)
+- .maestro/dino/ios-open-book-swipe-back.yaml:199 the words-only asserts depend on the iPad's layout and the header names no device; a layout change could fail a correct app (reviews/s741-3-medium.md #2)
+- tests/Dino/DinoReader.Tests/SwipeBackHoldsTests.cs:128 the source-text tests can pass with the call commented out, and nothing tests the iOS `Sync` itself beyond the shared helpers (reviews/s741-medium.md #1, reviews/s741-high.md #3)
 
-### Slice 726: A changed tools or flow file runs only the test groups that read it
+### Slice 757: Dino: the paired (Duo) setup and tour match the boards
 
-- .github/scripts/test-map-selftests.test.mjs:114 the loop at the end of the A3 test cannot fail; the assertions above it do the real check (reviews/s726a-high.md #1)
-- .claude/test-map.json:206 a change to the test list alone runs no test, so neither guard of the list runs; pre-existing (reviews/s726b-high.md #2)
-- .github/scripts/test-map-selftests.test.mjs:251 the reader guard only checks that each cited `file:line` is a non-blank line (reviews/s726b-high.md #3)
-- tools/test-targets.ps1:15 the help still says a tools change gets `tools-node` and `tools-selftests`, untrue for narrowed paths (reviews/s726b-high.md #4)
-- .claude/test-map.json:286 flow files that Dino .NET tests read pick no `dino-tests`; pre-existing (reviews/s726b-high.md #5)
-- .github/workflows/tools-selftests.yml:91 `scope` never sees a renamed file's old name; pre-existing; if ClaudeSkills fixes finding 2, add `--no-renames` here (reviews/s726c-medium.md #3)
-- tests/Dino/DinoReader.Tests/WindowsOnlyTestsGuardTests.cs:27 the guard matches file names, not classes, and knows only three markers (reviews/s726d-high.md #3)
-- .claude/test-map.json:198 a change to `dinoreader.yml` alone does not pick the guard that reads it (reviews/s726d-high.md #4)
-- .github/scripts/test-map-selftests.test.mjs:17 missing space after a comma in `NOT_REPRODUCED` (reviews/s726d-check.md #2)
+- src/Dino/DinoReader.App/OnboardingShell.Edges.cs:8 `_bottomKept` keeps strong references to layouts that left the pane's tree while paired, released only on unpair (reviews/s757-medium.md #2)
+- src/Dino/DinoReader.App/OnboardingShell.Edges.cs:42 the pane's descendants are read once per Place, so a layout added later keeps the default bottom inset until the next Place; reach not shown (reviews/s757-medium.md #3)
+- src/Dino/DinoReader.App/Tour/StorePage.TourHome.cs:120 the right room is `pages.Right.Width`, not the grid column's real width, and `_tourNarrowed` keeps scroll views of rebuilt rows (reviews/s757-medium.md #4)
+- src/Dino/DinoReader.Core/OnboardingDemo.cs:59 `PipColumns` is public only for tests, and the Pip pixel constants are tied to one bundled picture, so a recropped picture passes unnoticed (reviews/s757-medium.md #5)
+- src/Dino/DinoReader.App/Tour/StorePage.TourHome.cs:138 `_tourNarrowed` keeps scroll views of rebuilt rows until `RestoreTourRows` (reviews/s757-medium-2.md #1)
+- src/Dino/DinoReader.App/Tour/StorePage.TourHome.cs:129 the `_tourSizes ?? _sizes` fallback is unreachable and `_tourSizes` is not cleared when the tour ends (reviews/s757-medium-2.md #2)
+- src/Dino/DinoReader.Core/TourWideLayout.cs:270 `Math.Floor` of a float division can drop one cover on a room that is mathematically n covers; no shipped width hits it (reviews/s757-medium-2.md #3)
+- src/Dino/DinoReader.App/OnboardingShell.Edges.cs:63 unconfirmed: a picture-pane ScrollView now holds mixed Default and None edges on iOS, which might change how top or side insets apply; no wrong behaviour shown (reviews/s757-medium-3.md #1)
+- tests/Dino/DinoReader.Tests/OnboardingDemoTests.cs:89 three of the four Pip cases pass without the fix, and nothing asserts the 16 dp margin (reviews/s757-high.md #4; its #2 and #3 repeat s757-medium.md #4 and s757-medium-2.md #1)
+- src/Dino/DinoReader.App/OnboardingShell.cs:94 the comment still says the picture pane always reaches the bottom edge (reviews/s757-check.md #1)
 
-### Slice 664: Dino: seven new languages, parts G (Hindi) and H (22 everywhere)
+### Slice 752: A device flow never runs on a build that is not the one under test
 
-- docs/store-listings/screenshots/captions.json:97 the new Hindi caption says 15 languages; the app now has 22 (part H1 handles the count) (reviews/664g-high.md #3)
-- src/Dino/DinoReader.App/LockBar.cs:100 `FontFamily = DinoFonts.Ui` keeps Hindi text off the bundled Noto, so the system font draws it; also LockBar.cs:102, OnboardingListenPage, OnboardingNotifyPage, OnboardingSteps, OnboardingSteps.Languages, OnboardingVoicePage and PackRepairCard; Korean has the same gap (reviews/664g-high.md #4)
-- src/Dino/DinoReader.Core/HindiNames.cs:161 a new name in "टिंकू हँसकर बोला", "काँव-काँव करता कौआ बोला", "टिंकू तो बोला" or "टिंकू फिर से बोला" still gets the previous character's voice, and "शेर आया और दहाड़ा फिर बोला" gives nobody; accepted by the coordinator (reviews/664g-check2.md #2)
-- src/Dino/DinoReader.Core/HindiNames.cs:376 missing space in `&&!key.EndsWith`; the findings file's Outcome says fixed, but the line still has it (reviews/664g-check2.md #3)
-- Noto Sans Devanagari has no Latin letters, so the system font draws them (noted in reviews/664g-high.md, not a numbered finding)
-- a closing quote after a sentence end goes to the next phrase, in every language (from the build, not a numbered finding; not read in the code)
-- src/Dino/DinoReader.App/Resources/Strings/AppResources.hi.resx:132 character names before की are not in the oblique form (also lines 126, 136 and 254) (from the build, not a numbered finding)
-- .claude/skills/store-listing/SKILL.md:77 and :128 still say 15 languages (reviews/664h-medium.md #4)
-- src/Dino/DinoReader.Core/UiLanguage.cs:6 (also :14, :23) comments keep the old count; also worker/CLAUDE.md, .claude/agents/dino-story-writer.md:3 and worker/sonos-link.ts:41 (reviews/664h-medium.md #5)
-- reviews/664h-index-after-release.patch no longer applies at site/dino/index.html:160; the lines are written out in step a of After the release with Hindi (part H) - small; the coordinator listed it and did not promote it (reviews/664h-check.md #2)
-- README.md:29 says the live app works in 22 languages, ahead of the release - small; the coordinator listed it and did not promote it (reviews/664h-check.md #3)
-- README.md:29 "It ships four starter stories" is wrong, a release build bundles no book (predates this diff) - small; the coordinator listed it and did not promote it (reviews/664h-check.md #4)
-- sirous.uk src/data/products.ts:371 says "free story store" though 19 of 23 books are paid
-- elinsoft-site privacy.astro:31 effective date unchanged
-- elinsoft-site privacy.astro:106 language count typed by hand
+- tools/phone/run-checks.ps1:601 a changed build is looked for only before each check, so a swap during a check or during the last one is not seen (reviews/s752-high.md #4)
+- tools/phone/run-checks.ps1:602 a changed build ends the stage with `ExitSomeSkipped`, the same code as ordinary skipped checks (reviews/s752-high.md #6)
+- tools/phone/common.ps1:1223 two of the four REFUSED texts (unreadable package, key differs) say "Run with -Install", the other two name `run-checks.ps1 -Prepare -Reinstall` (reviews/s752-medium.md #1)
+- tools/emulator/run-flows.ps1:326 the build check calls `Confirm-EmulatorHealthy` on an empty identity, which counts a death and probes health even when the app is only not installed (reviews/s752-medium.md #2)
+- tools/emulator/run-flows.ps1:341 `New-BuildMismatchResult` drops the flow's own `CrashLog`, `RetryLogs`, `Retried` and `Seconds` (reviews/s752-medium.md #3)
+- tools/emulator/run-flows.ps1:627 `Build-BeforeLease` checks only that the record has an identity, not that it matches the device, so that case reaches the install step after the lease (reviews/s752-medium.md #4)
+- tools/emulator/test-build-key.ps1:178 the `Build-BeforeLease` assertion is a greedy regex that could still pass with the identity clause removed (reviews/s752-medium.md #5)
+- tools/emulator/common.ps1:268 a real failure followed by a refused flow is labelled `build mismatch` only; the counts still print (reviews/s752-b3-medium-2.md #3)
+- tools/emulator/common.ps1:87 "installed outside install-debug" asserts a cause; any identity difference gives that text (reviews/s752-b3-medium-2.md #4)
+- tools/emulator/common.ps1:268 an all-pass run's summary still ends with `(app crashed)` (`Format-FlowsSummary`); found in the device run, on origin/main before this slice
 
-### Slice 715: Helper board reports under `agent-<id>` are refused on a slice card
+### Slice 756: Dino: usage counts say which campaign an install came from (part A)
 
-- plugin/scripts/hooks/session-done.mjs:319 outside an orchestrator session, a brief with `Board parent:` for another card and no `Board step:` still gets the row id, so its steps can be refused (reviews/s715-check.md #1)
-- plugin/scripts/report-progress.test.mjs:184 two test names cite "Slice 715" in the public repo (reviews/s715-check.md #2)
-- plugin/scripts/report-progress.mjs:841 on a board with no projects list, the raw key prefix is sent as the project (reviews/s715-check.md #3)
-- src/domain/steps.ts:638 there before this slice: a report under a step replaces other helpers' rows there (reviews/s715-high.md #1)
-- plugin/scripts/report-progress.mjs:839 `--key` still needs a git folder and the docs do not say so (reviews/s715-high.md #2)
+- src/Dino/DinoReader.Core/InstallCampaign.cs:42 a test version of an ad link, such as `test-meta-parents-en-2701`, is reported as `other` (reviews/s756a-high.md #4)
+- src/Dino/DinoReader.App/UsageLaunch.cs:197 `install_source` is marked sent when queued, not delivered (reviews/s756a-high.md #5)
+- src/Dino/DinoReader.App/UsageCounter.cs:87 with telemetry on and `sampleRate` 0, every launch counts as "not picked", so `install_source` is marked sent on every install and never sent (reviews/s756a-high.md #6)
+- docs/analytics/ninjalog-dashboards/ads.json:13 the `purchases` column leaves out trials that later become paid (reviews/s756a-high.md #7)
+- docs/analytics/ninjalog-queries.md:165 existing installs count as "installs" whenever they update, not only in "the first weeks", and what Play answers after its 90 days was not probed (reviews/s756a-high.md #8)
+
+### Slice 751: Dino: books by different authors grouped as one author in the shop
+
+- src/Dino/DinoReader.Core/BookPagePlan.cs:203 only a retelling credit beside "Traditional" is ignored; other reteller names would still group (no shipped book reaches it) (reviews/s751-medium.md #1)
+- src/Dino/DinoReader.Core/BookPagePlan.cs:203 a real writer named beside the marker is dropped too (by design) (reviews/s751-medium.md #2)
+- src/Dino/DinoReader.Core/StoreCatalog.cs:27 `AuthorNames` returns `Authors` untrimmed (from before this change) (reviews/s751-medium.md #3)
+- tests/Dino/DinoReader.Tests/BookPagePlanTests.cs:313 no test for the marker as second name or in other letter case inside `Authors` (reviews/s751-medium.md #4)
+
+### Slice 748: Dino: an iOS simulator run survives a simulator that dies mid-batch
+
+- .github/scripts/ios-sim-replace.sh:98 the replacement boot and install bypass `retry.mjs`, so a boot that hits its cap gets no `OUTSIDE_CAUSE` marker and no rerun (reviews/s748-high.md #3)
+- .github/scripts/ios-sim-replace.sh:47 the cap warning names the first word of the command (`env`), not what was capped (reviews/s748-high.md #4)
+- .github/scripts/ios-sim-replace.sh:50 the KILL pass misses children re-parented after TERM (reviews/s748-high.md #5)
+- .github/workflows/dinoreader-ios-sim.yml:772 the replacement simulator skips the cold start and the Maestro driver warm-up (reviews/s748-high.md #6)
+- .github/workflows/dinoreader-ios-sim.yml:563 the 200 min step cap does not count replacement time (reviews/s748-high.md #7)
+- .github/scripts/ios-sim-replace.test.mjs:45 test gaps in the contract with the workflow, partly covered since (reviews/s748-high.md #8)
+- .github/scripts/ios-sim-replace.sh:101 a capped `log show` drops the partial log (reviews/s748-medium.md #1)
+- .github/scripts/ios-sim-replace.sh:72 two 20 s list timeouts can delete a healthy simulator (reviews/s748-medium.md #2)
+- .github/workflows/dinoreader-ios-sim.yml:866 other `simctl` and Maestro calls in the flow loop are uncapped, older code (reviews/s748-medium.md #3)
+
+### Slice 747: Dino: the store book job retries a failed upload
+
+- .github/scripts/publish-store-books.test.mjs:836 the tests build their own `put` from `putWithRetries`, so the wrapping inside `putToBucket` / `putToFreeBucket` itself is not run by a test (reviews/s747-medium.md #1, reviews/s747-high.md #3)
+- .github/scripts/publish-store-books.mjs:1518 bucket reads during an upload (`packageInBucket`, `packageSizeInBucket`, `metaInBucket`) are still tried once, so a 502 on a read can still fail a book; older than this slice, which covers uploads and copies only (reviews/s747-high.md #1)
+- .github/scripts/publish-store-books.mjs:1463 a put that keeps failing costs 3 wrangler runs and 20 s of waiting per file, with no overall cap (reviews/s747-high.md #2)
+
+### Slice 736: Dino: store phone pictures with captions that fit, saying 22 languages, Hindi included
+
+- tools/emulator/store-captions.ps1:274 a Japanese or Chinese caption may be broken between two Latin letters or digits (reviews/s736-high.md #2)
+- tools/emulator/store-captions.ps1:268 the break loop can cut a surrogate pair in Japanese or Chinese (reviews/s736-high.md #3)
+- tools/emulator/store-captions.ps1:309 `MeasureString` padding makes lines break or shrink a little early (reviews/s736-high.md #4)
+- tools/emulator/store-captions.ps1:259 an explicit break skips the Japanese and Chinese line rules, and a lone `\r` is not split (reviews/s736-high.md #6)
+- tools/emulator/store-captions.ps1:303 a Vazirmatn caption block sits about 6 px lower than centred (reviews/s736-medium.md #1)
+- tools/emulator/store-captions.ps1:297 the comment still says a line's height is ascent plus descent, and the line 41 comment has a leftover (reviews/s736-medium.md #2)
+- tools/emulator/store-captions.ps1:41 the 1.15 line-pitch floor applies to every font, tall stacked marks included (reviews/s736-medium.md #3)
+- tools/emulator/store-captions.ps1:278 any punctuation, a middle dot or a version dot included, counts as a clause end in Japanese and Chinese (reviews/s736-b3-medium.md #1)
+- tools/emulator/store-captions.ps1:279 a punctuation-ending pair wins however uneven it is (reviews/s736-b3-medium.md #2)
+- tools/emulator/test-store-captions.ps1:123 three paths of the Japanese and Chinese punctuation preference have no test (reviews/s736-b3-medium.md #3)
+- tools/emulator/store-captions.ps1:281 a sentence-end break has no minimum first-line length, so a short opening word can stand alone (reviews/s736-b4-medium.md #1)
+
+### Slice 480: Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone
+
+- .claude/skills/ad-builder/SKILL.md:35 in elinsoft-ltd/dino-marketing, the flyer copy's languages heading still says "Stories in 15 languages" (reviews/s480-trailer-medium.md #4)
+- tools/dino/promo/youtube/lib/channel.mjs:16 in elinsoft-ltd/dino-marketing, the channel description (line 16) and the banner text (line 49) still say 15 languages (reviews/s480-trailer-high.md #4)
+- Some ad packs under docs/marketing/packs/ in elinsoft-ltd/dino-marketing also say 15 languages (index pass 2026-12-26)
+- The app screen in store phone picture 3 is English in every language; nobody checked whether that is intended (Slice 736 record, 2026-12-26)
+
+### Slice 749: Dino Sonos: Sonos calls a method the service does not support
+
+- worker/sonos-fault-usage.ts:34 the 20 unanswered action names are copied by hand from the Sonos WSDL (reviews/s749-medium.md #1)
+- worker/sonos-fault-usage.test.mjs:60 the test's name list duplicates the production list (reviews/s749-medium.md #2)
+
+### Slice 698: Dino: the shop shows book titles, texts and previews in the story language (part C)
+
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:1113 `LogShelfPanes` is over the 30-line method limit, Debug only (reviews/rtst-698c-shelf-high.md #3)
+- src/Dino/DinoReader.App/Tour/GalleryPage.TourWide.cs:41 `PadTourTiles` pads the Duo shelf outside the tour but logs `[Tour] shelf gap=` (reviews/rtst-698c-shelf-high.md #4)
+- src/Dino/DinoReader.App/Store/StorePage.AllBooks.cs:114 the All books first row is not rebuilt when only the two-pane width changes (reviews/rtst-698c-shelf-high.md #5)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:2723 the `ApplyTwoPaneBar` comment does not name the book page among the places that hide the bar (reviews/rtst-698c-shelf-high.md #6)
+- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:50 "See all" from a book opened from All books keeps the grid's old scroll position (reviews/rtst-698c-duofix-medium.md #2)
+- src/Dino/DinoReader.App/Store/StoreCardView.cs:121 All books cards on the Duo keep the big pill, "On your shelf" can wrap (reviews/rtst-698c-device-medium.md #1)
+- src/Dino/DinoReader.App/Store/StorePage.Shape.cs:28 a retry after folding back compares equal sizes and skips the rebuild (reviews/rtst-698c-device-medium.md #2)
+- src/Dino/DinoReader.App/StorePage.xaml.cs:1930 the `[StoreDuo]` log line is not rewritten when a notice goes away (reviews/rtst-698c-device-medium.md #3)
+- src/Dino/DinoReader.App/Store/StorePage.Panes.cs:453 `LogDuoPage` is over 30 lines (reviews/rtst-698c-device-medium.md #4)
+- src/Dino/DinoReader.App/StorePage.xaml.cs:1493 the home's title, badge and language button stay reachable by a screen reader under a book page (reviews/rtst-698c-covered-medium.md #1)
+- src/Dino/DinoReader.Core/StorePaneState.cs:62 the two-pane member sheet hides the visible left page from screen readers (reviews/rtst-698c-covered-medium.md #2)
+- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:114 the same book reopened after closing keeps the right screen scrolled (reviews/rtst-698c-scroll-medium.md #1)
+- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:138 the comment names a case no longer possible (reviews/rtst-698c-scroll-medium.md #2)
+- src/Dino/DinoReader.App/Reading/ReadingScreenLayout.cs:283 the Duo switch row's height is not recomputed when `SettlePreviewLanguage` places the switch on its own (reviews/rtst-698c-high.md #3)
+- src/Dino/DinoReader.App/Reading/ReadingScreenLayout.cs:45 the empty header column leaves an 8 dp gap before the Duo preview title (reviews/rtst-698c-high.md #4)
+- src/Dino/DinoReader.App/StorePage.xaml:316 `AllBooksLeft` cannot scroll, so many chips can push the first covers off screen (reviews/rtst-698c-high.md #7)

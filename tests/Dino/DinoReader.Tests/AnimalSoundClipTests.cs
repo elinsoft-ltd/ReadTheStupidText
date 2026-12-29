@@ -24,7 +24,7 @@ public class AnimalSoundClipTests
     [Fact]
     public void EachClip_IsBundledAsAFile_AndNothingElseIsInTheFolder()
     {
-        string[] expected = AnimalSoundClips.Kinds.Select(AnimalSoundClips.FileNameOf).Order().ToArray();
+        string[] expected = AnimalSoundClips.Kinds.Select(AnimalSoundClips.AssetNameOf).Order().ToArray();
         string[] found = Directory.GetFiles(ClipFolder).Select(Path.GetFileName).OfType<string>().Order().ToArray();
 
         Assert.Equal(expected, found);
@@ -36,7 +36,7 @@ public class AnimalSoundClipTests
     {
         string store = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "STORE.md"));
 
-        Assert.All(AnimalSoundClips.Kinds, k => Assert.Contains($"`{AnimalSoundClips.FileNameOf(k)}`", store));
+        Assert.All(AnimalSoundClips.Kinds, k => Assert.Contains($"`{AnimalSoundClips.AssetNameOf(k)}`", store));
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public class AnimalSoundClipTests
     {
         Assert.Equal("animal-pig.m4a", AnimalSoundClips.AssetNameOf(AnimalKind.Pig));
         string csproj = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "DinoReader.App.csproj"));
-        Assert.Contains("Resources\\Raw\\animal-sounds\\*.m4a\" LogicalName=\"animal-%(Filename)%(Extension)\"", csproj);
+        Assert.Contains("Resources\\Raw\\animal-sounds\\*.m4a\" LogicalName=\"%(Filename)%(Extension)\"", csproj);
     }
 
     [Fact]

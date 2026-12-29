@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Tour_T1_Title" xml:space="preserve"><value>با یک کتاب رایگان شروع کنید</value></data>
+  <data name="Tour_T1_Body" xml:space="preserve"><value>روی یکی بزنید تا در قفسه‌تان قرار بگیرد.</value></data>
+  <data name="Tour_T2_Title" xml:space="preserve"><value>امکانات بیشتر برای هر کتاب</value></data>
+  <data name="Tour_T2_Body" xml:space="preserve"><value>روی ⋮ بزنید تا صداها را ضبط کنید، کتاب را جابه‌جا کنید یا بردارید.</value></data>
+  <data name="Tour_T3_Body" xml:space="preserve"><value>برای وقت خواب و سفر با ماشین. دینو انتخاب‌های شما را پشت سر هم می‌خواند.</value></data>
+  <data name="Tour_T3_Hint" xml:space="preserve"><value>برای امتحان، روی فهرست‌های پخش بزنید.</value></data>
+  <data name="Tour_T4_Body" xml:space="preserve"><value>صداها، زبان‌ها و طرح شما.</value></data>
+  <data name="Tour_T4_Hint" xml:space="preserve"><value>برای گشتن، روی تنظیمات بزنید.</value></data>
+  <data name="Tour_T5_Title" xml:space="preserve"><value>پیش از دادن به کودک، قفل کنید</value></data>
+  <data name="Tour_T5_Body" xml:space="preserve"><value>بعد کودک شما فقط می‌تواند بخواند. بعد از ۳۰ ثانیه خودش قفل می‌شود. زمان‌سنج بالای صفحه زمان باقی‌مانده را نشان می‌دهد.</value></data>
+  <data name="Tour_T5_Hint" xml:space="preserve"><value>برای آماده کردن آن برای کودکتان بزنید.</value></data>
+  <data name="Tour_Loading" xml:space="preserve"><value>در حال گرفتن کتاب شما…</value></data>
+  <data name="Tour_ChipLocksIn" xml:space="preserve"><value>پس از {0} ثانیه قفل می‌شود</value></data>
+</root>

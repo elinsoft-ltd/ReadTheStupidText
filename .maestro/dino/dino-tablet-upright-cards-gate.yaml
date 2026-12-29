@@ -25,19 +25,19 @@ onFlowComplete:
     id: GalleryLock
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
-    visible: Press and hold for 3 seconds
+    visible: Press and hold for 2 seconds
     timeout: 15000
 - assertVisible: FOR GROWN-UPS
 - assertVisible: Cancel
 # Sideways: still the card on the hold step; upright again: the same.
 - setOrientation: LANDSCAPE_LEFT
 - extendedWaitUntil:
-    visible: Press and hold for 3 seconds
+    visible: Press and hold for 2 seconds
     timeout: 15000
 - assertVisible: FOR GROWN-UPS
 - setOrientation: PORTRAIT
 - extendedWaitUntil:
-    visible: Press and hold for 3 seconds
+    visible: Press and hold for 2 seconds
     timeout: 15000
 - assertVisible: FOR GROWN-UPS
 # Cancel closes the gate and leaves the shelf locked.

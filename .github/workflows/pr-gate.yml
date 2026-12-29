@@ -3,9 +3,12 @@ name: pr-gate
 # Slice 456: the one check `main`'s ruleset requires (check name `all-checks`). It runs on every PR (no path filter,
 # unlike every other PR workflow) and passes only when every other check on the head commit finished without a failure
 # (.github/scripts/pr-gate.mjs). Dependabot PRs auto-merge on it (dependabot-auto-merge.yml).
+# Slice 728: it runs again on ready_for_review, because dinoreader-ios.yml skips a draft: the draft's green `all-checks`
+# must not let a merge happen before the iOS build that starts when the PR is marked ready. Keep cancel-in-progress true.
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -52,6 +55,9 @@ jobs:
         run: node .github/scripts/test-map.mjs check
       - name: Check that the area test groups match the source
         run: node .github/scripts/test-map-areas.mjs
+      # ClaudeSkills Slice 601 item 5: a test that lists folders is picked and started for a change in them. Here, on every pull request, since any new test file can break it.
+      - name: Check that every test that lists folders is picked for them
+        run: node --test .github/scripts/scan-tests-picked.test.mjs
 
   all-checks:
     name: all-checks

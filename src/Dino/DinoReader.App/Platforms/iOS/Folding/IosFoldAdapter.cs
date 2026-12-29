@@ -29,9 +29,16 @@ internal static class IosFoldAdapter
 		}
 
 		_reported = true;
-		FoldState.Set(screen, gutter);
+		FoldState.Set(screen, gutter, FillsDisplay(bounds));
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Fold] state device={screen.Device} inner={screen.IsInner} gutter={(gutter is { } g ? $"{g.X:0.#}/{g.Width:0.#}" : "none")}");
 #endif
+	}
+
+	// Slice 714: a Split View half has the outer screen's shape, so only the display's size tells the two apart.
+	private static bool FillsDisplay(CoreGraphics.CGRect bounds)
+	{
+		Microsoft.Maui.Devices.DisplayInfo display = Microsoft.Maui.Devices.DeviceDisplay.Current.MainDisplayInfo;
+		return FoldLayout.FillsDisplay(bounds.Width, bounds.Height, display.Width / display.Density, display.Height / display.Density);
 	}
 }

@@ -40,7 +40,7 @@ onFlowComplete:
       cmd: test-store
       mode: rich
 - extendedWaitUntil:
-    visible: "Continue"
+    visible: "Choose your language"
     timeout: 180000
 - runFlow:
     when:

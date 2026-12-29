@@ -91,55 +91,17 @@
   <data name="Backup_Failed" xml:space="preserve"><value>De back-up is niet gelukt. Probeer het opnieuw.</value></data>
   <data name="Backup_TooLarge" xml:space="preserve"><value>Te groot om terug te zetten</value></data>
   <data name="Backup_SaveSkipped" xml:space="preserve"><value>{0} kon niet aan de back-up worden toegevoegd.</value></data>
-  <data name="FirstRun_Hello" xml:space="preserve"><value>Hallo! Welke taal moet Dino gebruiken?</value></data>
-  <data name="FirstRun_HelloBody" xml:space="preserve"><value>Voor de knoppen en woorden van de app. Je kunt de taal later wijzigen in Instellingen.</value></data>
-  <data name="FirstRun_Continue" xml:space="preserve"><value>Doorgaan</value></data>
-  <data name="FirstBooks_Title" xml:space="preserve"><value>Kies je eerste boeken</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_Body" xml:space="preserve"><value>Kies er minstens twee. Je kunt altijd meer boeken in de winkel halen.</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_BodyShort" xml:space="preserve"><value>Kies er minstens twee. Meer in de winkel, altijd.</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_PickTwo" xml:space="preserve"><value>Kies 2 boeken om te beginnen</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_PickOneMore" xml:space="preserve"><value>Kies er nog 1</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_Picked" xml:space="preserve"><value>{0} gekozen · {1}</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_PickedNoSize" xml:space="preserve"><value>{0} gekozen</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_Getting" xml:space="preserve"><value>Je boeken worden opgehaald…</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_BookOf" xml:space="preserve"><value>Boek {0} van {1}</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_OfflineTitle" xml:space="preserve"><value>Maak verbinding met internet om je eerste boeken te kiezen</value><comment>Machine draft: needs native review</comment></data>
-  <data name="Onboarding_StepOf" xml:space="preserve"><value>Stap {0} van {1} · {2}</value></data>
-  <data name="Onboarding_Step_Language" xml:space="preserve"><value>Taal</value></data>
-  <data name="Onboarding_Step_Books" xml:space="preserve"><value>Boeken</value></data>
-  <data name="Onboarding_Step_Listen" xml:space="preserve"><value>Luisteren</value></data>
-  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>In welke talen leest je gezin?</value></data>
-  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} staat altijd aan. Voeg andere talen toe die je kind hoort.</value></data>
-  <data name="Onboarding_LanguagesBodyShort" xml:space="preserve"><value>{0} staat altijd aan.</value></data>
-  <data name="Onboarding_WhyMoreTitle" xml:space="preserve"><value>Waarom meer dan één?</value></data>
-  <data name="Onboarding_WhyMoreBody" xml:space="preserve"><value>Veel kinderen horen thuis de ene taal en op school of bij opa en oma een andere. Elk boek wordt voorgelezen in elke taal die je kiest, en je kind kan op elke pagina wisselen. Kies er maximaal drie.</value></data>
-  <data name="StoryLanguages_AppLanguageAlwaysOn" xml:space="preserve"><value>App-taal · altijd aan</value></data>
-  <data name="FirstBooks_GetThese" xml:space="preserve"><value>Haal deze boeken</value></data>
-  <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Luister naar Dino</value></data>
-  <data name="Onboarding_ListenBody" xml:space="preserve"><value>Elk personage heeft een eigen stem, en Dino leest met gevoel voor.</value></data>
-  <data name="Onboarding_SkipStep" xml:space="preserve"><value>Sla deze stap over</value></data>
-  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>Wees de stem van een personage</value></data>
-  <data name="Onboarding_VoiceBody" xml:space="preserve"><value>Neem de regels van {0} op deze pagina op en hoor dan de pagina met **jou** als {0}. Je kunt dit overslaan.</value></data>
-  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>Je stem blijft op deze telefoon</value></data>
-  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>Je stem blijft op deze tablet</value></data>
-  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>Je stem blijft op deze computer</value></data>
-  <data name="Onboarding_StaysBody" xml:space="preserve"><value>Hij wordt nooit geüpload, niet naar ons en niet naar de cloud. Deze proef wordt gewist als de installatie klaar is.</value></data>
-  <data name="Onboarding_MicAsk" xml:space="preserve"><value>Dino vraagt om de microfoon.</value></data>
-  <data name="Onboarding_RecordLines" xml:space="preserve"><value>Neem de regels van {0} op</value></data>
-  <data name="Onboarding_MicOffBody" xml:space="preserve"><value>Dino heeft de microfoon nodig om op te nemen. Je kunt hem toestaan in Instellingen.</value></data>
-  <data name="Onboarding_OpenSettings" xml:space="preserve"><value>Instellingen openen</value></data>
-  <data name="Onboarding_ContinueWithoutRecording" xml:space="preserve"><value>Doorgaan zonder opnemen</value></data>
-  <data name="Onboarding_LinesTitle" xml:space="preserve"><value>Regels van {0}</value></data>
-  <data name="Onboarding_ThatsYou" xml:space="preserve"><value>Dat ben jij!</value></data>
-  <data name="Onboarding_ThatsYouBody" xml:space="preserve"><value>Dat is {0} met jouw stem. Dit was maar een proef, dus hij wordt gewist als de installatie klaar is. Later kun je elk personage opnemen via het •••-menu van een boek.</value></data>
-  <data name="Onboarding_YourVoiceChip" xml:space="preserve"><value>{0} · jouw stem</value></data>
-  <data name="Onboarding_PlayAgain" xml:space="preserve"><value>Nog een keer afspelen</value></data>
-  <data name="Tour_StartReading" xml:space="preserve"><value>Begin met lezen</value></data>
-  <data name="FirstBooks_OfflineBody" xml:space="preserve"><value>Dino heeft twee boeken nodig voordat je begint. Zet wifi of mobiele data aan en probeer het opnieuw.</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_CancelledTitle" xml:space="preserve"><value>De boeken zijn niet klaar met laden</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_CancelledBody" xml:space="preserve"><value>Je hebt de lijst gestopt voordat die klaar was. Tik op Opnieuw proberen om je eerste boeken te kiezen.</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_FailedTitle" xml:space="preserve"><value>We konden de boeken niet laden</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_FailedBody" xml:space="preserve"><value>Er ging iets mis aan onze kant, niet met je verbinding. Wacht even en probeer het opnieuw.</value><comment>Machine draft: needs native review</comment></data>
+  <data name="FirstRun_Hello" xml:space="preserve"><value>Kies je taal</value></data>
+  <data name="Onboarding_StepOf" xml:space="preserve"><value>Stap {0} van {1}</value></data>
+  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Verhalen in</value></data>
+  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} staat altijd aan. Kies er nog maximaal 2 als jullie tweetalig zijn en de verhalen in verschillende talen willen lezen.</value></data>
+  <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Hoor Dino voorlezen</value></data>
+  <data name="Onboarding_SkipStep" xml:space="preserve"><value>Overslaan</value></data>
+  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>Lees de zin van {0}</value></data>
+  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>Je stem blijft alleen op deze telefoon.</value></data>
+  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>Je stem blijft alleen op deze tablet.</value></data>
+  <data name="Onboarding_StaysTitle_Ipad" xml:space="preserve"><value>Je stem blijft alleen op deze iPad.</value></data>
+  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>Je stem blijft alleen op deze computer.</value></data>
   <data name="Intro_Counter" xml:space="preserve"><value>{0} van {1}</value></data>
   <data name="Gallery_GrownUpMode" xml:space="preserve"><value>Volwassenenmodus</value></data>
   <data name="Language_Title" xml:space="preserve"><value>Taal</value></data>
@@ -173,7 +135,7 @@
   <!-- Slice 325 part C: the kids' shelf's short title -->
   <data name="Gallery_ShelfTitleShort" xml:space="preserve"><value>Verhalen</value></data>
   <data name="Gallery_Reorder" xml:space="preserve"><value>Opnieuw ordenen</value></data>
-  <data name="Gallery_ReorderHint" xml:space="preserve"><value>Sleep een boek naar een nieuwe plek op de plank.</value></data>
+  <data name="Gallery_ReorderHint" xml:space="preserve"><value>Houd een boek een halve seconde ingedrukt en sleep het dan naar een nieuwe plek op de plank.</value></data>
   <data name="Cover_Waiting" xml:space="preserve"><value>Wachten op de omslagafbeelding</value></data>
   <data name="Reorder_SaveFailedTitle" xml:space="preserve"><value>De nieuwe volgorde kon niet worden opgeslagen</value></data>
   <data name="Reorder_SaveFailedBody" xml:space="preserve"><value>Iets gebruikt het bestand nog. Tik op Klaar om het opnieuw te proberen, of op Annuleren om de oude volgorde te houden.</value></data>
@@ -188,8 +150,8 @@
   <data name="Book_RemoveBodyStore" xml:space="preserve"><value>De pagina’s, plaatjes en stemmen worden van deze telefoon verwijderd. Je kunt het gratis opnieuw toevoegen vanuit de winkel.</value></data>
   <data name="Book_RemoveConfirm" xml:space="preserve"><value>Weghalen</value></data>
   <data name="Language_Footer" xml:space="preserve"><value>Een verhaal in een andere taal wordt nog steeds in zijn eigen taal voorgelezen, tenzij Vertalen naar mijn taal voor dat verhaal aan staat.</value></data>
-  <data name="Gate_HoldBody" xml:space="preserve"><value>Houd 3 seconden ingedrukt.</value></data>
-  <data name="Gate_HoldDescription" xml:space="preserve"><value>Houd 3 seconden ingedrukt</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>Houd 2 seconden ingedrukt.</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>Houd 2 seconden ingedrukt</value></data>
   <data name="Gallery_CornerTitle" xml:space="preserve"><value>Hoek voor volwassenen</value></data>
   <data name="Lock_Locked" xml:space="preserve"><value>Vergrendeld</value></data>
   <data name="Lock_Unlocked" xml:space="preserve"><value>Ontgrendeld</value></data>
@@ -243,6 +205,11 @@
   <data name="Rec_NoMicTitle" xml:space="preserve"><value>De microfoon staat uit</value></data>
   <data name="Rec_NoMic" xml:space="preserve"><value>Sta de microfoon toe voor Dino: Kids Books &amp; Stories in de instellingen van je apparaat en probeer het opnieuw.</value></data>
   <data name="Rec_Failed" xml:space="preserve"><value>De opname is mislukt. Probeer het opnieuw.</value></data>
+  <data name="Rec_NotSaved" xml:space="preserve"><value>Deze opname is niet opgeslagen.</value></data>
+  <data name="Rec_NotSavedLeave" xml:space="preserve"><value>Deze opname is niet opgeslagen. Opnieuw proberen of zonder opname weggaan?</value></data>
+  <data name="Rec_TryAgain" xml:space="preserve"><value>Opnieuw proberen</value></data>
+  <data name="Rec_NotNow" xml:space="preserve"><value>Niet nu</value></data>
+  <data name="Rec_LeaveWithoutSaving" xml:space="preserve"><value>Weggaan zonder opslaan</value></data>
   <!-- /Slice 111 -->
   <!-- Slice 279 -->
   <data name="Record_Title" xml:space="preserve"><value>Neem je stem op</value></data>
@@ -326,11 +293,9 @@
   <data name="Speed_Sub" xml:space="preserve"><value>Langzamer is makkelijker voor kleintjes</value></data>
   <data name="Speed_EndSlow" xml:space="preserve"><value>0,8x · langzaam</value></data>
   <data name="Speed_Value" xml:space="preserve"><value>{0}x</value></data>
-  <data name="Storyteller_Size" xml:space="preserve"><value>{0} MB</value></data>
   <!-- /Slice 115 -->
   <data name="Wizard_Next" xml:space="preserve"><value>Volgende</value></data>
   <data name="Wait_Translating" xml:space="preserve"><value>Vertalen…</value></data>
-  <data name="Wait_WaitingInternet" xml:space="preserve"><value>Wachten op internet</value><comment>Machine draft: needs native review</comment></data>
   <data name="Wait_Saving" xml:space="preserve"><value>Opslaan…</value></data>
   <data name="Wait_GettingBook" xml:space="preserve"><value>Het boek wordt opgehaald…</value></data>
   <data name="Wait_BackingUp" xml:space="preserve"><value>Back-up van de boeken maken…</value></data>
@@ -367,7 +332,6 @@
   <data name="Reading_SoundFailed" xml:space="preserve"><value>Het geluid in {0} kon niet worden opgehaald. Dino probeert het straks opnieuw.</value><comment>Machine draft: needs native review</comment></data>
   <data name="Reading_NoInternetWordsShow" xml:space="preserve"><value>Geen internet. De woorden blijven zichtbaar en het geluid komt zodra je weer online bent.</value><comment>Machine draft: needs native review</comment></data>
   <!-- Slice 181: staged book update wait (machine draft, needs native review) -->
-  <data name="Gallery_UpdatingBooks" xml:space="preserve"><value>Je boeken worden bijgewerkt…</value></data>
   <!-- /Slice 181 -->
   <!-- Slice 183: machine draft, for native review -->
   <!-- Slice 208: machine draft, for native review -->
@@ -442,10 +406,6 @@
   <data name="Sub_BannerTitle" xml:space="preserve"><value>Je abonnement is afgelopen</value></data>
   <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} boeken zijn vergrendeld. Je kind ziet ze niet. Neem opnieuw een abonnement of koop de boeken die je wilt houden.</value></data>
   <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 boek is vergrendeld. Je kind ziet het niet. Neem opnieuw een abonnement of koop het boek dat je wilt houden.</value></data>
-  <data name="FirstBooks_Queue_One" xml:space="preserve"><value>Nog 1 boek onderweg</value></data>
-  <data name="FirstBooks_Queue_Other" xml:space="preserve"><value>Nog {0} boeken onderweg</value></data>
-  <data name="FirstBooks_Queue_Audio" xml:space="preserve"><value>Het geluid van je boeken wordt opgehaald</value></data>
-  <data name="FirstBooks_Queue_Failed" xml:space="preserve"><value>Sommige boeken konden niet worden opgehaald</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>Bekijk de abonnementen in de winkel</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>Kopen · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>Je abonnement kan niet worden gecontroleerd</value></data>

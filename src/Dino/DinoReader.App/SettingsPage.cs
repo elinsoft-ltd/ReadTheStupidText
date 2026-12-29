@@ -423,7 +423,7 @@ internal sealed class SettingsTab : ContentView, ICornerTabView
 	private Grid AnimalRow() =>
 		SettingsRows.NavRow(AppResources.Settings_AnimalSounds_Title, SettingsRows.OnOff(AnimalSoundsPreference.Load()), OpenAsync<AnimalSoundsPage>, _busy);
 
-	// Slice 249: "Report a problem" follows About; the Windows head has no crash reporting, so it has no row.
+	// Slice 249: "Report a problem" follows About; the Windows head sends crash reports but has no Report a problem page, so it has no row.
 	private Grid[] DeviceRows()
 	{
 #if WINDOWS

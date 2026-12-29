@@ -4,13 +4,28 @@ import assert from "node:assert/strict";
 
 import { GateAnswer, createPaidGate } from "./entitlements/gate.ts";
 import { serveObject } from "./downloads.ts";
-import { badRequest, compareEntries, handleStories, parseCreditsByLanguage, parseMeta, parseTitles, refreshStoreTags, toListItem } from "./stories.ts";
+import { badRequest, compareEntries, handleStories, parseAuthors, parseCreditsByLanguage, parseMeta, parseTitles, refreshStoreTags, toListItem } from "./stories.ts";
 
 const baseMeta = { schemaVersion: 1, title: "The Town Mouse", language: "en" };
 
 test("titles pass through trimmed, with codes lower-cased", () => {
   const titles = parseTitles({ fa: "  موش شهری ", "PT-br": "O Rato", de: "Die Stadtmaus" });
   assert.deepEqual(titles, { fa: "موش شهری", "pt-br": "O Rato", de: "Die Stadtmaus" });
+});
+
+test("authors are listed one by one: trimmed, blank and repeated names dropped, at most four", () => {
+  assert.deepEqual(parseAuthors(["  Ashkan Sirous ", "Anne Holm", "ashkan sirous", "", "   ", 7, "a".repeat(101)]), ["Ashkan Sirous", "Anne Holm"]);
+  assert.deepEqual(parseAuthors(["A", "B", "C", "D", "E"]), ["A", "B", "C", "D"]);
+  assert.equal(parseAuthors([]), null);
+  assert.equal(parseAuthors("Anne Holm"), null);
+  assert.equal(parseAuthors(undefined), null);
+});
+
+test("a book's authors reach the listing next to the one combined author line", () => {
+  const meta = parseMeta({ ...baseMeta, author: "Ashkan Sirous & Anne Holm", authors: ["Ashkan Sirous", "Anne Holm"] });
+  assert.deepEqual(meta.authors, ["Ashkan Sirous", "Anne Holm"]);
+  assert.equal(meta.author, "Ashkan Sirous & Anne Holm");
+  assert.equal(parseMeta({ ...baseMeta, author: "Aesop" }).authors, null);
 });
 
 test("bad codes, empty and over-long titles are dropped", () => {

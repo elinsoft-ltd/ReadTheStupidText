@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="TourWide_StepOf" xml:space="preserve"><value>Visita, passo {0} de {1}</value></data>
+  <data name="TourWide_T1_Hint" xml:space="preserve"><value>Toque num livro grátis para o pôr na sua estante.</value></data>
+  <data name="TourWide_T2_Body" xml:space="preserve"><value>Toque em ⋮ em qualquer capa para gravar vozes, mover ou remover um livro.</value></data>
+  <data name="TourWide_T2_Hint" xml:space="preserve"><value>Toque em ⋮ para experimentar.</value></data>
+  <data name="TourWide_T3_Body" xml:space="preserve"><value>Escolha alguns livros e o Dino lê-os um a seguir ao outro.</value></data>
+  <data name="TourWide_T4_Body" xml:space="preserve"><value>Vozes, idiomas e o seu plano, tudo num só lugar.</value></data>
+  <data name="TourWide_T5_Body" xml:space="preserve"><value>Depois o seu filho só pode ler. Bloqueia sozinho após 30 segundos.</value></data>
+  <data name="TourWide_RecordTitle" xml:space="preserve"><value>Gravar vozes</value></data>
+  <data name="TourWide_RecordLine" xml:space="preserve"><value>Leia as falas de uma personagem com a sua própria voz.</value></data>
+  <data name="TourWide_MoveTitle" xml:space="preserve"><value>Mover</value></data>
+  <data name="TourWide_MoveLine" xml:space="preserve"><value>Ponha o livro noutro lugar da sua estante.</value></data>
+  <data name="TourWide_RemoveTitle" xml:space="preserve"><value>Remover</value></data>
+  <data name="TourWide_RemoveLine" xml:space="preserve"><value>Tire um livro da sua estante.</value></data>
+  <data name="TourWide_BedtimeTitle" xml:space="preserve"><value>Hora de dormir</value></data>
+  <data name="TourWide_BedtimeLine" xml:space="preserve"><value>Prepare histórias calmas para o fim do dia.</value></data>
+  <data name="TourWide_CarTitle" xml:space="preserve"><value>Viagens de carro</value></data>
+  <data name="TourWide_CarLine" xml:space="preserve"><value>As histórias continuam pelo caminho.</value></data>
+  <data name="TourWide_InTurnTitle" xml:space="preserve"><value>Um a seguir ao outro</value></data>
+  <data name="TourWide_InTurnLine" xml:space="preserve"><value>Sem tocar em nada entre os livros.</value></data>
+  <data name="TourWide_VoicesTitle" xml:space="preserve"><value>Vozes</value></data>
+  <data name="TourWide_VoicesLine" xml:space="preserve"><value>Escolha quem lê: o Dino ou uma voz que gravou.</value></data>
+  <data name="TourWide_LanguagesTitle" xml:space="preserve"><value>Idiomas</value></data>
+  <data name="TourWide_LanguagesLine" xml:space="preserve"><value>Mude o idioma da aplicação e das histórias.</value></data>
+  <data name="TourWide_PlanTitle" xml:space="preserve"><value>O seu plano</value></data>
+  <data name="TourWide_PlanLine" xml:space="preserve"><value>Veja o que está incluído e faça a gestão.</value></data>
+</root>

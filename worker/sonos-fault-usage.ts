@@ -31,8 +31,14 @@ const FULL_WEIGHT = 1;
 const ISO_DAY_LENGTH = 10;
 const DETAIL_SEPARATOR = ":";
 const UNPARSED_METHOD = "unparsed";
-/** The only method names a fault row may carry: the calls this service answers. The name comes from an unauthenticated body, so anything else is `unparsed`. */
-const KNOWN_METHODS: ReadonlySet<string> = new Set(Object.values(SonosAction));
+/** Sonos SMAPI actions this service does not answer: the rest of portType SonosSoap in the Sonos WSDL 1.19.6 (read 2026-12-26). */
+const UNANSWERED_SMAPI_ACTIONS = [
+  "getSessionId", "getExtendedMetadataText", "getUserInfo", "rateItem", "createItem", "deleteItem", "getScrollIndices",
+  "reportStatus", "setPlayedSeconds", "reportPlaySeconds", "reportPlayStatus", "reportAccountAction", "getDeviceLinkCode",
+  "getContentKey", "createContainer", "addToContainer", "renameContainer", "deleteContainer", "removeFromContainer", "reorderContainer",
+] as const;
+/** The only method names a fault row may carry: every SMAPI action, the answered ones from `SonosAction` (`sonos-soap.ts`) plus the unanswered ones above. The name comes from an unauthenticated body, so anything else (exact case) is `unparsed`. */
+const KNOWN_METHODS: ReadonlySet<string> = new Set<string>([...Object.values(SonosAction), ...UNANSWERED_SMAPI_ACTIONS]);
 
 function baseEvent(name: string, detail: string, version: string, now: Date): UsageEvent {
   return { ...NO_EXTRA_FIELDS, name, book: "", language: "", source: NO_BOOK_SOURCE, hasRecording: false, version, platform: SONOS_PLATFORM, day: now.toISOString().slice(0, ISO_DAY_LENGTH), sampleRate: FULL_WEIGHT, detail };
@@ -43,7 +49,7 @@ export function linkStepEvent(step: LinkStepName, version: string | null, now: D
   return baseEvent(SONOS_LINK_EVENT, step, matches(VERSION_PATTERN, version) ? version : NO_VERSION, now);
 }
 
-/** The row for a fault: `Client.AuthTokenExpired:getMetadata`. A method that is not one of the service's own actions (a made-up SOAP action) is counted as `unparsed`. */
+/** The row for a fault: `Client.AuthTokenExpired:getMetadata`. A method that is not a Sonos SMAPI action (a made-up SOAP action) is counted as `unparsed`. */
 export function faultEvent(code: string, method: string | null, now: Date): UsageEvent {
   const known = method !== null && KNOWN_METHODS.has(method) ? method : UNPARSED_METHOD;
   return baseEvent(SONOS_FAULT_EVENT, `${code}${DETAIL_SEPARATOR}${known}`, NO_VERSION, now);

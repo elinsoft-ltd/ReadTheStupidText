@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Shelf_DownloadFailed_One" xml:space="preserve"><value>1 bog blev ikke hentet.</value></data>
+  <data name="Shelf_DownloadFailed_Other" xml:space="preserve"><value>{0} bøger blev ikke hentet.</value></data>
+  <data name="Shelf_Updating" xml:space="preserve"><value>Opdaterer… {0} %</value></data>
+  <data name="Shelf_Downloading_A11y" xml:space="preserve"><value>{0}, hentes, {1} procent</value></data>
+  <data name="Shelf_DownloadFailed_A11y" xml:space="preserve"><value>{0}, blev ikke hentet. Prøv igen.</value></data>
+  <data name="Shelf_Updating_A11y" xml:space="preserve"><value>{0}, opdateres</value></data>
+  <data name="SlowInternet_Body" xml:space="preserve"><value>Dit internet er meget langsomt, så vi henter dine bøger i lavere kvalitet. Vi henter dem igen i højere kvalitet senere, i baggrunden.</value></data>
+  <data name="SlowInternet_OnlyHigh" xml:space="preserve"><value>Hent kun i høj kvalitet</value></data>
+</root>

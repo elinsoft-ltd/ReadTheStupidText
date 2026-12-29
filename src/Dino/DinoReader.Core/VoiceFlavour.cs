@@ -40,16 +40,9 @@ public enum VoiceFlavour
     Gentle,
 }
 
-/// <summary>The pitch (semitones), pace (engine speed, above 1 is quicker) and sentence gap of a flavour.</summary>
-public readonly record struct FlavourShape(double Semitones, float Pace, TimeSpan SentenceGap, double WobbleDepth = 0);
-
-/// <summary>The shape table for <see cref="VoiceFlavour"/>. Pitch stays within about +-4 semitones so voices don't turn into chipmunks.</summary>
+/// <summary>Which <see cref="VoiceFlavour"/>s may be picked and which a stored cast may hold.</summary>
 public static class VoiceFlavours
 {
-    private static readonly TimeSpan NormalGap = Sirous.Reading.Application.Reading.VoicedAudio.DefaultSentenceGap;
-    private const double BleatWobble = 0.03;
-    private static readonly TimeSpan StorytellerGap = TimeSpan.FromMilliseconds(260);
-
     /// <summary>The flavours a parent can pick for a character, in menu order (the narrator's Storyteller is not one).</summary>
     public static IReadOnlyList<VoiceFlavour> Pickable { get; } =
         [VoiceFlavour.Normal, VoiceFlavour.Small, VoiceFlavour.Big, VoiceFlavour.Bouncy, VoiceFlavour.Sleepy];
@@ -57,25 +50,4 @@ public static class VoiceFlavours
     /// <summary>Every flavour a storyteller character may carry and a stored cast may hold (Slice 116): all but the narrator's own Storyteller.</summary>
     public static IReadOnlyList<VoiceFlavour> Assignable { get; } =
         [.. Pickable, VoiceFlavour.Squeaky, VoiceFlavour.Grumpy, VoiceFlavour.Whisper, VoiceFlavour.Giant, VoiceFlavour.Chirpy, VoiceFlavour.Hushed, VoiceFlavour.Mellow, VoiceFlavour.Perky, VoiceFlavour.Gentle];
-
-    public static FlavourShape ShapeOf(VoiceFlavour flavour) => flavour switch
-    {
-        VoiceFlavour.Small => new FlavourShape(3.0, 1.08f, NormalGap),
-        VoiceFlavour.Big => new FlavourShape(-3.0, 0.92f, NormalGap),
-        VoiceFlavour.Bouncy => new FlavourShape(4.0, 1.15f, NormalGap),
-        VoiceFlavour.Sleepy => new FlavourShape(-1.5, 0.85f, NormalGap),
-        VoiceFlavour.Squeaky => new FlavourShape(4.0, 1.12f, NormalGap),
-        VoiceFlavour.Grumpy => new FlavourShape(-2.5, 0.95f, NormalGap),
-        VoiceFlavour.Whisper => new FlavourShape(-0.5, 0.88f, StorytellerGap),
-        VoiceFlavour.Giant => new FlavourShape(-4.0, 0.86f, StorytellerGap),
-        VoiceFlavour.Chirpy => new FlavourShape(2.0, 1.22f, NormalGap),
-        VoiceFlavour.Hushed => new FlavourShape(1.5, 0.9f, StorytellerGap),
-        VoiceFlavour.Mellow => new FlavourShape(-1.0, 1.05f, NormalGap),
-        VoiceFlavour.Perky => new FlavourShape(2.5, 1.08f, NormalGap),
-        VoiceFlavour.Gentle => new FlavourShape(1.0, 0.97f, NormalGap),
-        VoiceFlavour.Bleat => new FlavourShape(2.0, 1.0f, NormalGap, BleatWobble),
-        VoiceFlavour.BleatLamb => new FlavourShape(3.5, 1.05f, NormalGap, BleatWobble),
-        VoiceFlavour.Storyteller => new FlavourShape(0.0, 0.94f, StorytellerGap),
-        _ => new FlavourShape(0.0, 1.0f, NormalGap),
-    };
 }

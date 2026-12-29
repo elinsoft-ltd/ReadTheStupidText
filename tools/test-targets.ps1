@@ -12,7 +12,7 @@
   (Mobile.Shared always names the Dino Android app) and the test lines. Slice 699 part B: the test lines are the `command` of each group
   `test-map.mjs pick --json` picks from .claude/test-map.json; a file no line matches (UNKNOWN) prints every group's command and says so.
   Slice 616: a file under src/Rtst/ or tests/Rtst/ (or ReadTheStupidText.Rtst.slnx) is dropped from the change first and one line says RTST is parked:
-  no RTST build, test or device run is ever named. A change that cannot be read names every Dino check. A tooling-only change prints no build line; it prints the test lines the list gives it (tools/** picks tools-node and tools-selftests).
+  no RTST build, test or device run is ever named. A change that cannot be read names every Dino check. A tooling-only change prints no build line; it prints the test lines the list gives it (for a tools/ script the tools-selftests-<folder>-pwsh groups that read it, for a tools/ .mjs file tools-node).
 .EXAMPLE
   .\test-targets.ps1                       # both Dino apps, with reasons
   .\test-targets.ps1 -Platform android -Raw
@@ -47,9 +47,23 @@ function Remove-ParkedFiles([string[]]$Changed) {
     return $kept
 }
 
+# Slice 750 L2: Windows PowerShell 5.1 decodes a native command's output with [Console]::OutputEncoding and encodes what it pipes into one with $OutputEncoding, both the OEM/ANSI page by default,
+# so a non-ASCII file name came back or went in as `?`. Both are UTF-8 for the call (pwsh already is), then put back.
+function Invoke-NodeUtf8([scriptblock]$Command) {
+    $oldPipe = $global:OutputEncoding
+    $oldConsole = $null
+    $utf8 = New-Object System.Text.UTF8Encoding($false)
+    try { $oldConsole = [Console]::OutputEncoding; [Console]::OutputEncoding = $utf8 } catch { $oldConsole = $null }   # no console handle (a redirected CI step): the pipe setting alone still holds
+    $global:OutputEncoding = $utf8
+    try { & $Command } finally {
+        $global:OutputEncoding = $oldPipe
+        if ($oldConsole) { try { [Console]::OutputEncoding = $oldConsole } catch { $null = $_ } }
+    }
+}
+
 function Get-ChangedFiles {
     if ($Files) { return @(Remove-ParkedFiles @($Files)) }
-    $out = & node $shipTargets --local --files --base $Base --repo-root $repoRoot
+    $out = Invoke-NodeUtf8 { & node $shipTargets --local --files --base $Base --repo-root $repoRoot }
     # Unknown only on a node/git failure or its `*` answer; a clean tree is an empty list, not "unknown".
     if ($LASTEXITCODE -ne 0 -or @($out) -contains $unknown) { return @($unknown) }
     return @(Remove-ParkedFiles @($out | Where-Object { $_ }))
@@ -58,7 +72,7 @@ function Get-ChangedFiles {
 # The CI flags (windows, android, dinoapp, dinowin) for these files, as device runs.
 function Get-ShipRuns([string[]]$Changed) {
     $flags = @{}
-    $lines = @($Changed | & node $shipTargets --local --stdin)
+    $lines = @(Invoke-NodeUtf8 { $Changed | & node $shipTargets --local --stdin })   # names go in as UTF-8 (ship-targets.mjs reads only standard input)
     # A node failure or an answer with no flags must mean "test more", never "no apps".
     if ($LASTEXITCODE -ne 0 -or $lines.Count -eq 0) { return @($script:allRuns) }
     $lines | ForEach-Object { $k, $v = $_ -split '=', 2; $flags[$k] = ($v -eq 'true') }
@@ -117,9 +131,12 @@ $buildCommands = [ordered]@{
     'dino-windows' = 'dotnet build src/Dino/DinoReader.App/DinoReader.App.csproj -f net11.0-windows10.0.19041.0 -p:IncludeAndroid=false -p:Platform=x64'
 }
 
+# The list is UTF-8 without a BOM; Windows PowerShell 5.1 reads such a file as ANSI unless told (Slice 704 part D).
+function Read-TestList { return Get-Content -Raw -Encoding UTF8 -LiteralPath $testMapList | ConvertFrom-Json }
+
 # Every group's command, in the list's own order: what this script prints for an unknown file or a failed pick (everything except a `manual` group, a check that needs a PC run, Slice 699 part C). `test-map.mjs run` itself stops on an unknown file.
 function Get-AllTestCommands {
-    $list = Get-Content -Raw -LiteralPath $testMapList | ConvertFrom-Json
+    $list = Read-TestList
     return @($list.groups.PSObject.Properties | Where-Object { $_.Value.command -and -not $_.Value.manual } | ForEach-Object { $_.Value.command })
 }
 
@@ -127,10 +144,10 @@ function Get-AllTestCommands {
 function Get-FastCheckTests([string[]]$Changed) {
     if ($Changed -contains $unknown) { return @{ Commands = @(Get-AllTestCommands); Note = 'the changed files could not be read, so every test group runs.' } }
     if ($Changed.Count -eq 0) { return @{ Commands = @(); Note = $null } }
-    # Any failure (node missing, pick exits non-zero, the command line too long, bad JSON) must mean "test more": $ErrorActionPreference = 'Stop' makes a native failure throw, so it is caught here.
+    # Any failure (node missing, pick exits non-zero, bad JSON) must mean "test more": $ErrorActionPreference = 'Stop' makes a native failure throw, so it is caught here.
     try {
         $picked = Invoke-Pick $Changed
-        $list = Get-Content -Raw -LiteralPath $testMapList | ConvertFrom-Json
+        $list = Read-TestList
         $commands = @($picked.Groups | ForEach-Object { $list.groups.($_).command } | Where-Object { $_ })
     } catch {
         return @{ Commands = @(Get-AllTestCommands); Note = "test-map.mjs pick failed ($($_.Exception.Message)), so every test group runs." }
@@ -141,29 +158,19 @@ function Get-FastCheckTests([string[]]$Changed) {
     return @{ Commands = $commands; Note = $null }
 }
 
-# `pick` takes the files as one --files argument, and a Windows command line holds about 32K characters: send the files in batches
-# under $pickBatchChars and join the answers (the groups of every batch, the unknown files of every batch). Returns @{ Groups; Unknown }.
-$pickBatchChars = 6000
+# `pick` reads the files from a UTF-8 file, one a line: a comma in a name would split a --files argument, and a long change set passes the length of a Windows command line.
+# Not a pipe: Windows PowerShell 5.1 takes only the global $OutputEncoding for one, so a non-ASCII name would arrive as `?` (Slice 704 part D). Returns @{ Groups; Unknown }.
 function Invoke-Pick([string[]]$Changed) {
-    $batches = New-Object System.Collections.Generic.List[string]
-    $current = New-Object System.Collections.Generic.List[string]
-    $size = 0
-    foreach ($file in $Changed) {
-        if ($current.Count -gt 0 -and $size + $file.Length + 1 -gt $pickBatchChars) { $batches.Add($current -join ','); $current.Clear(); $size = 0 }
-        $current.Add($file); $size += $file.Length + 1
-    }
-    $batches.Add($current -join ',')
-    $groups = @(); $unknown = @()
-    foreach ($batch in $batches) {
-        $json = & node $testMapScript pick --json --root $repoRoot --files $batch
+    $fileList = [System.IO.Path]::GetTempFileName()
+    try {
+        [System.IO.File]::WriteAllLines($fileList, $Changed)
+        $json = Invoke-NodeUtf8 { & node $testMapScript pick --json --root $repoRoot --files-from $fileList }
         $pickExit = $LASTEXITCODE
-        $result = if ($json) { ($json | Out-String) | ConvertFrom-Json }
-        # Exit 1 with files under `unknown` is an answer: those files have no line. Any other non-zero exit is a failed pick.
-        if ($pickExit -ne 0 -and -not ($pickExit -eq 1 -and $result.unknown)) { throw "exit code $pickExit" }
-        $groups += @($result.groups | ForEach-Object { $_.group })
-        $unknown += @($result.unknown)
-    }
-    return @{ Groups = @($groups | Select-Object -Unique | Sort-Object); Unknown = @($unknown | Select-Object -Unique) }
+    } finally { Remove-Item -LiteralPath $fileList -Force }
+    $result = if ($json) { ($json | Out-String) | ConvertFrom-Json }
+    # Exit 1 with files under `unknown` is an answer: those files have no line. Any other non-zero exit is a failed pick.
+    if ($pickExit -ne 0 -and -not ($pickExit -eq 1 -and $result.unknown)) { throw "exit code $pickExit" }
+    return @{ Groups = @($result.groups | ForEach-Object { $_.group } | Sort-Object -Unique); Unknown = @($result.unknown | Where-Object { $_ }) }
 }
 
 function Get-FastCheckBuilds([string[]]$Changed) {
@@ -208,7 +215,14 @@ function Write-FastChecks([string[]]$Changed) {
 }
 
 # @(...) keeps an emptied list (every file was an RTST one) an empty array; a bare $null would pipe as one null file and name everything.
-if ($Checks) { Write-FastChecks @(Get-ChangedFiles); return }
+# Slice 750 L2: a list that cannot be read (malformed JSON) used to end the script with no line at all; it now says so on the error stream and ends with exit code 1.
+if ($Checks) {
+    try { Write-FastChecks @(Get-ChangedFiles) } catch {
+        [Console]::Error.WriteLine("ERROR: test-targets.ps1 -Checks could not name the checks: $($_.Exception.Message) (is .claude/test-map.json valid JSON?)")
+        exit 1
+    }
+    return
+}
 
 $result = Get-DeviceRuns @(Get-ChangedFiles)
 if ($script:rtstParked) { Write-Host $rtstParkedLine }

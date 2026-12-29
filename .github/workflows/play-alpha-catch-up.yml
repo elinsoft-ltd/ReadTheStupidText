@@ -1,16 +1,18 @@
 name: play-alpha-catch-up
 
-# Slice 605: closed testing (Play track `alpha`) always catches up with internal testing. Every hour (and on demand) it reads both
+# Slice 605: closed testing (Play track `alpha`) catches up with internal testing. Once a day (and on demand) it reads both
 # tracks and, when internal is ahead, sets alpha to the same release with .github/scripts/play-alpha-catch-up.mjs. It writes only
-# `alpha`, never production or beta; a refused commit (changes in review) ends the run red and the next run retries (Slice 621).
+# `alpha`, never production or beta; a refused commit (changes in review) ends the run red and closed testing waits for the next
+# daily run (Slice 621). Once a day, not more often (owner, 2026-12-26): each change to `alpha` starts a Google review, and while
+# one runs no other Play change can be sent without cancelling it. Releases themselves go to `internal` only.
 
 on:
   schedule:
-    - cron: '17 * * * *'
+    - cron: '17 5 * * *'
   workflow_dispatch:
 
 # Own group, never release-dino's: a shared group would let a pending catch-up replace a pending release run. An edit conflict
-# with release-dino's play-test-dino job is a soft retry in the script (next hourly run).
+# with release-dino's play-test-dino job is a soft retry in the script (once, then the next daily run).
 concurrency:
   group: play-alpha-catch-up
   cancel-in-progress: false

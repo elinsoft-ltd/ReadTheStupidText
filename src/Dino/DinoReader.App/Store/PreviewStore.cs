@@ -59,7 +59,7 @@ public sealed class PreviewStore
 	/// <summary>Rule 7: whether the cache holds the listed version of <paramref name="item"/>'s preview (it then opens with no network).</summary>
 	public bool Holds(StoreItem item) => ReadRecord()?.HoldsStoryOf(item) == true;
 
-	/// <summary>Opens the preview of <paramref name="item"/> read in <paramref name="language"/> (<see cref="PreviewCache.ReadingLanguage"/>): the kept copy when it is the listed version, else a download that replaces it; a second open in another language fetches only that language's sound (Slice 693 B3). Never throws.</summary>
+	/// <summary>Opens the preview of <paramref name="item"/> read in <paramref name="language"/> (<see cref="PreviewCache.ReadingLanguage(StoreItem, string, string, IEnumerable{string})"/>): the kept copy when it is the listed version, else a download that replaces it; a second open in another language fetches only that language's sound (Slice 693 B3). Never throws.</summary>
 	public async Task<PreviewOpened> OpenAsync(StoreItem item, string language, CancellationToken cancel)
 	{
 		try

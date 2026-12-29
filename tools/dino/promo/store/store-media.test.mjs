@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
-import { assertCutFits, claimDuoFolder, clearFiles, duoDisplayOf, duoFootageNames,clipTiming, cutArgs, cutOf, cutStart, DUO_STILLS, duoStillName, encodeArgs, footageFolder, loadConfig, markName, markText, nextChange, readMark, recordingName } from './store-media.mjs';
+import { assertCutFits, claimDuoFolder, clearFiles, CLIP_BOXES, duoDisplayOf, duoFootageNames, clipTiming, cutArgs, cutOf, cutStart, DUO_STILLS, duoStillName, encodeArgs, footageFolder, hideBoxFilter, loadConfig, markName, markText, nextChange, paintFilter, readMark, recordingName, STILL_BOXES, statusBoxOf, stillArgs } from './store-media.mjs';
 
 test('a hook clip is anchored on the first screen change after the mark, inside the span; none is refused', () => {
     // iPhone run 45607850849, 1a-reading: frames at 0 and 5.43 s, mark 2.14 s (the turn-page step's start), span 11.48 s.
@@ -174,6 +174,22 @@ test('the Duo flow has the steps the Duo cut marks, and no iPhone clip table ent
     assert.equal(Object.keys(loadConfig().clips).includes('1-reading'), false);
 });
 
+test('the Duo record shot waits for the line counts, which are in the row\'s own name (Slice 444: outer run 51670664799 was photographed with "…")', () => {
+    const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
+    const body = readFileSync(join(root, '.maestro', 'dino', 'store-shot-ios-duo-3-record.yaml'), 'utf8').split(/\r?\n---\r?\n/)[1] ?? '';
+    const before = body.slice(0, body.indexOf('- takeScreenshot:'));
+    assert.match(before, /- extendedWaitUntil:\s+visible:\s+id: RecordSpeaker-storyteller\s+text: "\.\*\[0-9\]\+ lines"\s+timeout: 120000\s+- assertNotVisible:\s+text: "\.\*…"/);
+    const page = readFileSync(join(root, 'src', 'Dino', 'DinoReader.App', 'RecordIntroPage.cs'), 'utf8');
+    assert.match(page, /SemanticProperties\.SetDescription\(row, .*\{count\.Text\}/, 'iOS reaches no child label of the row');
+});
+
+test('the Duo record shot reaches the intro by the open-record hook, with no tap on the shelf (Slice 444: run 51752863580 tapped the tab bar over the tile\'s menu button)', () => {
+    const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
+    const body = readFileSync(join(root, '.maestro', 'dino', 'store-shot-ios-duo-3-record.yaml'), 'utf8').split(/\r?\n---\r?\n/)[1] ?? '';
+    assert.match(body, /- openLink: "dino-test:\/\/open-record\?id=three-little-pigs"[\s\S]*id: RecordIntroStart\s+timeout: 60000/);
+    assert.doesNotMatch(body, /TileMore|scrollUntilVisible/);
+});
+
 test('the Duo stills are the four screens that have a preview caption, named as the workflow uploads them', () => {
     assert.deepEqual(DUO_STILLS, ['2-voices', '3-record', '4-language', '5-shelf']);
     assert.equal(duoStillName('outer', '2-voices'), 'store-dino-iphone-duo-outer-2-voices.png');
@@ -215,6 +231,57 @@ test('the Duo folder belongs to one display: switching display clears the other 
         for (const name of names) assert.equal(existsSync(join(dir, name)), false, `${name} cleared for the other display`);
         assert.equal(existsSync(join(dir, 'keep.txt')), true);
     } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+const FRAMES = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'emulator', 'store-frames.ps1'), 'utf8');
+
+test('only the two Duo displays have a status box, read from store-frames.ps1, so the captions and the preview cannot differ', () => {
+    const box = statusBoxOf(FRAMES, 'iphone-duo-outer');
+    assert.deepEqual({ width: box.width, height: box.height }, { width: 1398, height: 2034 });
+    assert.ok(box.x > 1110 && box.x <= 1193, 'right of the app (its cards end at x 1104), left of the clock (x 1193)');
+    assert.ok(box.x + box.w > 1315 && box.x + box.w <= 1396, 'past the ring (x 1315), inside the screen');
+    assert.ok(box.y <= 260 && box.y + box.h > 452, 'the clock and the dots under the ring (y 260-452)');
+    const inner = statusBoxOf(FRAMES, 'iphone-duo-inner');
+    assert.deepEqual({ width: inner.width, height: inner.height }, { width: 2853, height: 2007 }, 'the inner display is taken in landscape');
+    assert.ok(inner.x > 2478 && inner.x <= 2646 && inner.x + inner.w > 2772 && inner.x + inner.w <= 2849, 'right of the app (its covers end at x 2478), round the clock and its ring (x 2646-2772)');
+    assert.ok(inner.y <= 99 && inner.y + inner.h > 299, 'the clock and the dots under the ring (y 99-299)');
+    assert.equal(statusBoxOf(FRAMES, 'iphone-duo-inner', 'CameraBox'), null, 'no inner recording exists, so no camera box is measured');
+    for (const device of Object.values(loadConfig().devices).filter((d) => !d.label.startsWith('iphone-duo-'))) assert.equal(statusBoxOf(FRAMES, device.label), null, device.label);
+});
+
+test('a missing form, or a status box that cannot be read, is refused, never taken for "no box"', () => {
+    assert.throws(() => statusBoxOf(FRAMES, 'nope'), /no form 'nope'/);
+    assert.throws(() => statusBoxOf("'x' = @{ Width = 10; Height = 20; StatusBox = $Box }", 'x'), /cannot be read/);
+});
+
+test('the status box is filled from the columns beside it, scaled to the picture and widened to even pixels', () => {
+    const box = { x: 1165, y: 240, w: 180, h: 232, width: 1398, height: 2034 };
+    assert.equal(hideBoxFilter(box, { width: 1398, height: 2034 }, 'gbrp'),
+        'split=3[main][a][b];[a]crop=2:232:1162:240,median=radius=1:radiusV=116,crop=2:2:0:116[left];[b]crop=2:232:1346:240,median=radius=1:radiusV=116,crop=2:2:0:116[right];[left][right]hstack,scale=182:232:flags=bilinear[fill];[main][fill]overlay=1164:240:format=gbrp');
+    assert.match(hideBoxFilter(box, { width: 700, height: 1018 }, 'yuv420'), /crop=2:118:580:120,median=radius=1:radiusV=59,crop=2:2:0:58\[left\].*crop=2:118:674:120,.*crop=2:2:0:58\[right\].*scale=92:118.*overlay=582:120:format=yuv420$/);
+    assert.throws(() => hideBoxFilter(box, { width: 2034, height: 1398 }, 'yuv420'), /does not have the shape/, 'a sideways recording is not painted in the wrong place');
+});
+
+test('a recording also has its camera disc painted out, a still has not, and the box keeps off the app', () => {
+    const size = { width: 1398, height: 2034 };
+    const camera = statusBoxOf(FRAMES, 'iphone-duo-outer', 'CameraBox');
+    const status = statusBoxOf(FRAMES, 'iphone-duo-outer');
+    assert.ok(camera.x - 4 > 1110 && camera.x < 1199 && camera.x + camera.w > 1310 && camera.x + camera.w <= 1394, 'the disc (x 1199-1310) and not the view buttons (they end at x 1110)');
+    assert.ok(camera.y < 88 && camera.y + camera.h > 199 && camera.y + camera.h <= status.y, 'the disc (y 88-199), above the clock box');
+    const clip = paintFilter(FRAMES, 'iphone-duo-outer', CLIP_BOXES, size, 'yuv420');
+    assert.deepEqual([...clip.matchAll(/overlay=(\d+:\d+)/g)].map((m) => m[1]), ['1164:240', '1164:60']);
+    const made = [...clip.matchAll(/split=3(\[\w+\])(\[\w+\])(\[\w+\])/g)].flatMap((m) => m.slice(1));
+    assert.equal(new Set(made).size, 6, 'no link name is used by both boxes');
+    assert.equal(paintFilter(FRAMES, 'iphone-duo-outer', STILL_BOXES, size, 'gbrp'), hideBoxFilter(status, size, 'gbrp'));
+    assert.equal(paintFilter(FRAMES, 'iphone-6.9', CLIP_BOXES, size, 'yuv420'), null);
+});
+
+test('the paint runs last in a trim,and a still is written lossless in one frame', () => {
+    const cut = { start: 3, seconds: 6 };
+    const filter = (args) => args[args.indexOf('-vf') + 1];
+    assert.equal(filter(cutArgs('in.mp4', 'out.mp4', cut, 'PAINT')), `${filter(cutArgs('in.mp4', 'out.mp4', cut))},PAINT`);
+    assert.deepEqual(cutArgs('in.mp4', 'out.mp4', cut, null), cutArgs('in.mp4', 'out.mp4', cut));
+    assert.deepEqual(stillArgs('in.png', 'out.png', 'PAINT').slice(-7), ['-vf', 'PAINT', '-frames:v', '1', '-pix_fmt', 'rgb24', 'out.png']);
 });
 
 test('a Duo display comes only from duo-outer or duo-inner', () => {

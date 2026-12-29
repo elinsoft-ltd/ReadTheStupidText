@@ -1,0 +1,44 @@
+using DinoReader.Core;
+using Microsoft.Extensions.DependencyInjection;
+using Sirous.Reading.Application;
+using FallbackArea = Sirous.Reading.Application.Usage.FallbackArea;
+using FallbackReason = Sirous.Reading.Application.Usage.FallbackReason;
+
+namespace DinoReader;
+
+// Slice 701 part D (T1): the Store's "Free books" row is what the tour rings, and a tap on a free book in it puts the book on the shelf with no detail page, then opens the shelf.
+public partial class StorePage
+{
+	private VerticalStackLayout? _tourFreeRow;
+
+	/// <summary>The free row for the tour's ring, or null while it is not drawn (the Store offline or still loading, no free books).</summary>
+	internal View? TourFreeRow => _tourFreeRow is { IsVisible: true, Handler: not null } row && IsVisible ? row : null;
+
+	/// <summary>What T1 needs to know: free books on the shelf, a tappable free row, rows loaded. NoFreeRow is true only when this tab is in front and the drawn home has no free books (decided from the plan, not from the row's visibility).</summary>
+	internal TourFreeShelf TourFreeShelf() => new(_allRows.Count(r => r.IsFree && r.IsOnShelf), IsVisible && _homeDrawnWithoutFree, _allRows.Count > 0);
+
+	private void OnHomeCardOpened(object? sender, EventArgs e) // no-tap-count: opening a book is navigation (a free book's tap at T1 is counted by the shelf's own Book press, see below)
+	{
+		if (TourSession.Current == TourStep.FreeBook && (sender as StoreCardView)?.Row is { IsFree: true } row)
+		{
+			TourGet(row);
+			return;
+		}
+
+		OnCardOpened(sender, e);
+	}
+
+	// Slice 596: no waiting. The book goes in the background queue and the shelf opens at once, where its dark cover shows how far it is; a failed one waits there with its Try again.
+	// The purchase read is not waited for here (the Store is hidden at once, and the book would not be on the shelf until it ended): the download itself waits for it.
+	private void TourGet(StoreRow row)
+	{
+		UiUsage.Tap(UiControls.Book); // the press the tap is, counted once, as every cover press is
+		if (row.State is not (StoreRowState.Downloaded or StoreRowState.Downloading)) // one on its way already is not asked for twice
+		{
+			BackgroundWork.Run(FallbackArea.Store, () => GetAsync(row, settleFirst: false), FallbackReason.StoreFailed); // queued before the tab switch below
+		}
+
+		TourSession.Tapped(TourStep.FreeBook);
+		IPlatformApplication.Current?.Services.GetService<GrownUpMode>()?.SelectTab(CornerTab.Books); // opens the shelf
+	}
+}

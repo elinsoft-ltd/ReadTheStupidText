@@ -2,6 +2,8 @@ using System.Diagnostics;
 using System.IO.Compression;
 using System.Reflection;
 using System.Runtime.Loader;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -49,10 +51,28 @@ internal static class FrozenReader
             return NothingFound(File.ReadAllText(manifest));
         }
 
+        string listing = ListBook(source, bin, stem, language, newer);
+        return Match(bin, listing, File.ReadAllText(manifest), clipsFolder);
+    }
+
+    // Slice 750: the book's copy and its listing live in the commit's shared source folder, so two builders on the same book and commit take turns (the other one's copy was deleted under the first before).
+    private static string ListBook(string source, string bin, string stem, string language, IReadOnlySet<string> newer)
+    {
+        using FileStream held = WaitForLock(LockFileFor(Path.GetDirectoryName(source)!, "book", stem), LockWait, LockRetry);
         CopyBook(Path.Combine(Books.ContentRoot(), stem), Path.Combine(source, Books.ContentFolder, stem), bin, newer);
         string listing = Path.Combine(source, $"sentences-{stem}-{language}.json");
         Run("dotnet", source, Path.Combine(bin, BuilderAssembly), "dump-sentences", stem, "--lang", language, "--out", listing);
-        return Match(bin, File.ReadAllText(listing), File.ReadAllText(manifest), clipsFolder);
+        return File.ReadAllText(listing);
+    }
+
+    /// <summary>
+    /// Slice 750: one of 16 lock files in one folder beside the cache folders, picked from the commit folder's name (and a book's stem), never one file per commit: a lock file that is deleted
+    /// while another process has it open lets two processes hold locks on different files of the same name, so these files stay and cannot pile up. Two keys that share a file only take turns.
+    /// </summary>
+    internal static string LockFileFor(string cache, string kind, string key = "")
+    {
+        byte first = SHA256.HashData(Encoding.UTF8.GetBytes(Path.GetFileName(cache) + "/" + key))[0];
+        return Path.Combine(Path.GetDirectoryName(cache)!, "locks", $"{kind}-{first & 0xF:x}{LockExtension}");
     }
 
     private const string BuiltMarker = "built";
@@ -77,7 +97,7 @@ internal static class FrozenReader
     {
         string source = Path.Combine(cache, SourceFolder);
         string built = Path.Combine(cache, BuiltMarker);
-        using FileStream held = WaitForLock(cache + LockExtension, LockWait, LockRetry);
+        using FileStream held = WaitForLock(LockFileFor(cache, "build"), LockWait, LockRetry);
         if (File.Exists(built))
         {
             return source;
@@ -90,7 +110,7 @@ internal static class FrozenReader
 
         Directory.CreateDirectory(source);
         build();
-        File.WriteAllText(built, held.Name);
+        File.WriteAllText(built, Path.GetFileName(cache));
         return source;
     }
 
@@ -106,9 +126,9 @@ internal static class FrozenReader
             {
                 return new FileStream(lockFile, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
             }
-            catch (IOException) when (DateTime.UtcNow < until)
+            catch (IOException error) when (IsHeldByAnotherProcess(error) && DateTime.UtcNow < until)
             {
-                // no-fallback: another process holds the lock; wait and try again until the time limit.
+                // no-fallback: another process holds the lock; wait and try again until the time limit. Any other IOException goes out at once.
                 if (!told)
                 {
                     Console.WriteLine($"waiting for another builder process to finish {Path.GetFileName(lockFile)}");
@@ -119,6 +139,15 @@ internal static class FrozenReader
             }
         }
     }
+
+    private const int WindowsSharingViolation = 32;
+    private const int WindowsLockViolation = 33;
+    private const int LinuxWouldBlock = 11; // measured on Linux with .NET 11: a FileShare.None open that finds the file locked has HResult 11 (EAGAIN)
+    private const int MacWouldBlock = 35;
+
+    /// <summary>True when the open failed because another process holds the file: a sharing or lock violation on Windows, EAGAIN (the flock refusal) on Linux and macOS.</summary>
+    internal static bool IsHeldByAnotherProcess(IOException error) =>
+        OperatingSystem.IsWindows() ? (error.HResult & 0xFFFF) is WindowsSharingViolation or WindowsLockViolation : error.HResult is LinuxWouldBlock or MacWouldBlock;
 
     private static void BuildInto(string root, string sha, string commit, string cache)
     {

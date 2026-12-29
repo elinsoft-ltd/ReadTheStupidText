@@ -43,7 +43,7 @@ public enum DinoScreen
 	/// <summary>The Settings list (Slice 235 part C, frame 157): Right opens the focused row in the right pane.</summary>
 	Settings,
 
-	/// <summary>The first-run book picker (Slice 325 part D, frame OW2): Space ticks the focused cover, Enter is Continue.</summary>
+	/// <summary>The setup steps (the name is from the book picker they had until Slice 701): Space ticks the focused language or plays the page, Enter is Continue.</summary>
 	FirstBooks,
 
 	/// <summary>The intro wizard (Slice 325 part E, frame OW6): Enter is Next, Esc is Skip all, the arrows step back and forward.</summary>
@@ -160,7 +160,7 @@ public static class DinoKeyMap
 		_ => DinoKeyAction.None,
 	};
 
-	// Slice 325 part D (frame OW2): Space ticks the focused cover and Enter is Continue (the page ignores it until two are picked).
+	// The setup steps (Slice 325 part D, Slice 701): Space ticks what has the focus and Enter is Continue.
 	private static DinoKeyAction OnFirstBooks(DinoKey key) => key switch
 	{
 		DinoKey.Space => DinoKeyAction.PickToggle,

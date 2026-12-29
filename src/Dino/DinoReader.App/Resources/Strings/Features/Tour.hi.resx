@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Tour_T1_Title" xml:space="preserve"><value>एक मुफ़्त किताब से शुरू करें</value></data>
+  <data name="Tour_T1_Body" xml:space="preserve"><value>एक पर टैप करें, वह आपकी शेल्फ़ पर आ जाएगी।</value></data>
+  <data name="Tour_T2_Title" xml:space="preserve"><value>हर किताब पर और कुछ</value></data>
+  <data name="Tour_T2_Body" xml:space="preserve"><value>आवाज़ें रिकॉर्ड करने, किताब को हटाने या खिसकाने के लिए ⋮ पर टैप करें।</value></data>
+  <data name="Tour_T3_Body" xml:space="preserve"><value>सोने के समय और कार के सफ़र के लिए। दीनो आपकी चुनी किताबें एक के बाद एक पढ़ता है।</value></data>
+  <data name="Tour_T3_Hint" xml:space="preserve"><value>आज़माने के लिए प्लेलिस्ट पर टैप करें।</value></data>
+  <data name="Tour_T4_Body" xml:space="preserve"><value>आवाज़ें, भाषाएँ और आपका प्लान।</value></data>
+  <data name="Tour_T4_Hint" xml:space="preserve"><value>देखने के लिए सेटिंग्स पर टैप करें।</value></data>
+  <data name="Tour_T5_Title" xml:space="preserve"><value>देने से पहले लॉक करें</value></data>
+  <data name="Tour_T5_Body" xml:space="preserve"><value>फिर आपका बच्चा सिर्फ़ पढ़ सकता है। यह 30 सेकंड बाद अपने आप लॉक हो जाता है। ऊपर का टाइमर बचा हुआ समय दिखाता है।</value></data>
+  <data name="Tour_T5_Hint" xml:space="preserve"><value>इसे अपने बच्चे के लिए तैयार करने के लिए टैप करें।</value></data>
+  <data name="Tour_Loading" xml:space="preserve"><value>आपकी किताब आ रही है…</value></data>
+  <data name="Tour_ChipLocksIn" xml:space="preserve"><value>{0} सेकंड में लॉक होगा</value></data>
+</root>

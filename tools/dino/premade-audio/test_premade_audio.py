@@ -291,11 +291,13 @@ class CastTests(unittest.TestCase):
         self.assertEqual(-1, args.variants)
         cast = checked(self.spoken_cast({"kind": "title", "lang": "fa", "say": "ignored"}), self.SPOKEN_DUMP)
         with tempfile.TemporaryDirectory() as tmp:
-            generator = generate.Generator(Gemini(environ=KEY, transport=FakeTransport()), cast, tmp, pacing.Pacer(pacing.UsageLog(os.path.join(tmp, "u.json")), 0, 0, 0),
+            transport = FakeTransport()
+            generator = generate.Generator(Gemini(environ=KEY, transport=transport), cast, tmp, pacing.Pacer(pacing.UsageLog(os.path.join(tmp, "u.json")), 0, 0, 0),
                                            "book", "fa", generate.FORMAT_WAV, readonly=True, log=lambda *_: None)
-            piece = next(s for s in self.SPOKEN_DUMP if s["index"] == args.variants)
-            summary = generate.render_variants(generator, piece, args.say)
-            self.assertEqual(2, summary.rendered)
+            self.assertEqual(generate.EXIT_OK, generate.run_variants(args, generator, self.SPOKEN_DUMP))  # finds the piece by its negative index
+            self.assertEqual(["a", "b"], [json.loads(r.body)["input"][0]["content"][0]["text"] for r in transport.requests])  # each variant's say, not the cast's
+            variants = os.path.join(tmp, generate.VARIANTS_FOLDER, "-1")
+            self.assertEqual(2, len(os.listdir(variants)))
             self.assertFalse(os.path.exists(os.path.join(tmp, "manifest.json")))
 
     def test_a_line_with_direction_and_say_keeps_its_direction_in_other_languages(self):
@@ -337,16 +339,21 @@ class CastTests(unittest.TestCase):
         self.assertEqual("deep; sly", picked.delivery(spoken).prompt)
 
     def test_the_real_pigs_directions_land_on_the_same_speaker_in_every_dumped_language(self):
-        dumps = [pathlib.Path(__file__).parent / "testdata" / f"pigs-{lang}.json" for lang in ("en", "fa")]  # dump-sentences three-little-pigs --lang en|fa, checked in
+        languages = ("en", "fa")
+        dumps = [pathlib.Path(__file__).parent / "testdata" / f"pigs-{lang}.json" for lang in languages]  # dump-sentences three-little-pigs --lang en|fa, checked in
+        path = str(REPO / "content" / "dino" / "three-little-pigs" / "audio-cast.json")
+        data = json.loads(pathlib.Path(path).read_text(encoding="utf8"))
+        # A say-only line of a language with no dump here (the Korean sneeze) is not applied by these dumps, so no bound piece is expected from it.
+        expected = [e for e in data["lines"] if e.get("lang") in (None, *languages) or "direction" in e or "as" in e]
         seen = []
-        for path in dumps:
-            dump = json.loads(path.read_text(encoding="utf8"))
-            cast = audio_cast.load(str(REPO / "content" / "dino" / "three-little-pigs" / "audio-cast.json"))
-            cast.check(dump["sentences"], dump["language"])
+        for dump_path in dumps:
+            dump = json.loads(dump_path.read_text(encoding="utf8"))
+            checked(audio_cast.load(path), dump["sentences"], dump["language"])  # every line, of any language, must still match the book
+            cast = checked(audio_cast.AudioCast(dict(data, lines=expected)), dump["sentences"], dump["language"])
             by_index = {s["index"]: s for s in dump["sentences"]}
             seen.append([(by_index[i]["speaker"], by_index[i]["source"], b.get("direction")) for i, b in sorted(cast.bound.items())])
         self.assertEqual(seen[0], seen[1])
-        self.assertEqual(len(audio_cast.load(str(REPO / "content" / "dino" / "three-little-pigs" / "audio-cast.json")).lines), len(seen[0]))
+        self.assertEqual(len(expected), len(seen[0]))
 
     def test_the_real_pigs_cast_is_valid_and_covers_every_speaker(self):
         cast = audio_cast.load(str(REPO / "content" / "dino" / "three-little-pigs" / "audio-cast.json"))

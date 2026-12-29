@@ -10,7 +10,7 @@
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 . "$PSScriptRoot\_lib.ps1"
 
-$HoldRingName = 'Press and hold for 3 seconds'
+$HoldRingName = 'Press and hold for 2 seconds'
 $HoldMs = 3500
 $CoverHoldMs = 1300
 $TraceFileName = 'window-trace.log'
@@ -134,7 +134,7 @@ function Add-Result {
     }
 }
 
-function Get-Hint { try { return Find-UiaByName -Root (Get-DinoWindow) -Name 'Drag a book to a new place' } catch { return $null } }
+function Get-Hint { try { return Find-UiaByName -Root (Get-DinoWindow) -Name 'Hold a book for half a second' } catch { return $null } }
 function Wait-ReorderOpen { Wait-Until { Get-Hint } 10 'reorder layer did not open' | Out-Null }
 function Wait-ReorderClosed { Wait-Until { -not (Get-Hint) } 10 'reorder layer did not close' | Out-Null }
 function Get-LayerTiles {

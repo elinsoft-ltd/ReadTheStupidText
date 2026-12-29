@@ -2,11 +2,11 @@ namespace DinoReader.Core;
 
 /// <summary>
 /// Tracks a press-and-hold against a clock the caller supplies (a stopwatch's elapsed time), so
-/// the gate's "hold for 3 seconds" rule is testable without a UI.
+/// the gate's "hold for 2 seconds" rule is testable without a UI.
 /// </summary>
 public sealed class HoldTracker(TimeSpan required)
 {
-    public static readonly TimeSpan GateHold = TimeSpan.FromSeconds(3);
+    public static readonly TimeSpan GateHold = TimeSpan.FromSeconds(2);
 
     private TimeSpan? _startedAt;
 

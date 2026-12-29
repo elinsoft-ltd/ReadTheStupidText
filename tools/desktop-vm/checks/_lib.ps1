@@ -4,10 +4,16 @@
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, WindowsBase
 Add-Type -AssemblyName System.Windows.Forms
 
+function Add-Win32Members {
+    # Adds a Win32.<Name> class once per session. A second dot-source finds the type already there and skips; a compile error is never hidden (Slice 633 item 10).
+    param([Parameter(Mandatory)] [string] $Name, [Parameter(Mandatory)] [string] $MemberDefinition)
+    if (-not ("Win32.$Name" -as [type])) { Add-Type -Namespace Win32 -Name $Name -MemberDefinition $MemberDefinition }
+}
+
 $script:AutomationElement = [System.Windows.Automation.AutomationElement]
 $script:TreeScope = [System.Windows.Automation.TreeScope]
 
-Add-Type -Namespace Win32 -Name Mouse -MemberDefinition '[DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e);' -ErrorAction SilentlyContinue
+Add-Win32Members -Name Mouse -MemberDefinition '[DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e);'
 
 Add-Type -TypeDefinition @'
 using System; using System.Runtime.InteropServices;
@@ -119,14 +125,14 @@ function Invoke-Uia {
     [Win32.Mouse]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [Win32.Mouse]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
 }
 
-Add-Type -Namespace Win32 -Name ForePid -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);' -ErrorAction SilentlyContinue
+Add-Win32Members -Name ForePid -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);'
 
 function Test-AppInFront {
-    # True when the window in front belongs to a process of the given executable base name. The Start menu, a flyout or no window in front is false.
+    # True when the window in front belongs to a process of the given executable base name and that process answers (a hung window is not "in front" for a check). The Start menu, a flyout or no window in front is false.
     param([Parameter(Mandatory)] [string] $ProcessName)
     $pidOut = [uint32]0
     [Win32.ForePid]::GetWindowThreadProcessId([Win32.ForePid]::GetForegroundWindow(), [ref]$pidOut) | Out-Null
-    return [bool](Get-Process -Id $pidOut -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -eq $ProcessName })
+    return [bool](Get-Process -Id $pidOut -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -eq $ProcessName -and $_.Responding })
 }
 
 function Get-AppWindows {
@@ -138,7 +144,7 @@ function Get-AppWindows {
     return @($wins | Where-Object { $ids -contains $_.Current.ProcessId })
 }
 
-Add-Type -Namespace Win32 -Name Windows -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr FindWindow(string cls, string title);' -ErrorAction SilentlyContinue
+Add-Win32Members -Name Windows -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr FindWindow(string cls, string title);'
 
 function Get-TaskbarElement {
     # AutomationElement.RootElement does not list the taskbar as a child, so go through its window handle.
@@ -225,6 +231,52 @@ function Find-UiaVisibleById {
     return $null
 }
 
+function Assert-NoNotificationsStep {
+    # Slice 701 part E: Windows has no push, so setup has four steps and the question about new books is never asked.
+    param([Parameter(Mandatory)] $Root)
+    if (Find-UiaById $Root 'NotifyAskYes') { throw 'FAIL the notifications step shows on Windows (it has no push: setup is four steps)' }
+}
+
+# Slice 701 part E: the five-step tour on Windows (boards win_T1 to win_T5). Its title is the one element every step has (AutomationId TourTitle); the ringed controls keep their own ids.
+$script:TourT1Title = 'Start with a free book'
+$script:TourT2Title = 'More on every book'
+$script:TourT5Title = 'Lock before you hand it over'
+
+function Set-TourMode {
+    # The test package's way to the tour hook (FullShelfRequest.TourFileName): done, reset or step1 to step5. Returns once the app took the file.
+    param([Parameter(Mandatory)] $Package, [Parameter(Mandatory)] [string] $Mode)
+    $file = Join-Path (Join-Path $env:LOCALAPPDATA "Packages\$($Package.PackageFamilyName)\LocalState") 'tour.request'
+    Set-Content -Path $file -Value $Mode
+    Wait-Until { -not (Test-Path $file) } 10 "FAIL the app did not take the tour request '$Mode'" | Out-Null
+}
+
+function Wait-TourTitle {
+    # The pop-up of a step is up when its title is on screen with these words; returns the title element.
+    param([Parameter(Mandatory)] [scriptblock] $Window, [Parameter(Mandatory)] [string] $Title, [int] $Seconds = 20)
+    return Wait-Until { $t = Find-UiaVisibleById (& $Window) 'TourTitle'; if ($t -and $t.Current.Name -ceq $Title) { $t } } $Seconds "FAIL the tour does not show '$Title'"
+}
+
+function Wait-NoTour {
+    param([Parameter(Mandatory)] [scriptblock] $Window)
+    Wait-Until { -not (Find-UiaVisibleById (& $Window) 'TourTitle') } 15 'FAIL the tour is still on screen' | Out-Null
+}
+
+function Assert-TourBesideRail {
+    # Boards win_T3 to win_T5: the pop-up is right of the rail's item and level with it (its title within three item heights of the item).
+    param([Parameter(Mandatory)] $Title, [Parameter(Mandatory)] $Item)
+    $t = $Title.Current.BoundingRectangle; $i = $Item.Current.BoundingRectangle
+    if ($t.Left -lt $i.Right) { throw "FAIL the pop-up '$($Title.Current.Name)' starts at $([int]$t.Left), over the rail's item that ends at $([int]$i.Right)" }
+    if ([Math]::Abs($t.Top - $i.Top) -gt 3 * $i.Height) { throw "FAIL the pop-up '$($Title.Current.Name)' (top $([int]$t.Top)) is not level with the rail's item (top $([int]$i.Top))" }
+}
+
+function Assert-TourUnder {
+    # Boards win_T1 and win_T2: the pop-up is under what it speaks of, and starts left of its right edge.
+    param([Parameter(Mandatory)] $Title, [Parameter(Mandatory)] $Target)
+    $t = $Title.Current.BoundingRectangle; $o = $Target.Current.BoundingRectangle
+    if ($t.Top -lt $o.Bottom) { throw "FAIL the pop-up '$($Title.Current.Name)' (top $([int]$t.Top)) covers its target, which ends at $([int]$o.Bottom)" }
+    if ($t.Left -gt $o.Right) { throw "FAIL the pop-up '$($Title.Current.Name)' starts at $([int]$t.Left), past its target's right edge $([int]$o.Right)" }
+}
+
 function Find-FirstTileMore {
     # Slice 420: the dots button (AutomationId TileMore) of the first visible book, in reading order. A tap on a cover reads the book (Slice 418 decision 6); a book's sheet opens from this button, shown only while the shelf is unlocked.
     param([Parameter(Mandatory)] $Root)
@@ -233,21 +285,51 @@ function Find-FirstTileMore {
     return @($dots | Sort-Object { [int]($_.Current.BoundingRectangle.Y / 20) }, { $_.Current.BoundingRectangle.X })[0]
 }
 
+# Slice 418: there is one shelf, and the lock (AutomationId GalleryLock: the rail's lock row, or the bar's lock) is on it always. Its screen-reader name says the state (AppResources Lock_LockedA11y / Lock_UnlockedA11y).
+# The countdown chip (LockChip) cannot say it: the Windows Store tab hides the chip while the corner is unlocked (GalleryPage ShowChip).
+$script:LockedLockName = 'Locked. Tap to unlock.'
+$script:UnlockedLockName = 'Unlocked. Tap to lock.'
+
+function Find-ShelfLock {
+    # The lock when it shows and reads $Name, else nothing.
+    param([Parameter(Mandatory)] $Root, [Parameter(Mandatory)] [string] $Name)
+    $lock = Find-UiaVisibleById $Root 'GalleryLock'
+    if ($lock -and $lock.Current.Name -ceq $Name) { return $lock }
+    return $null
+}
+
 function Test-LockedShelfShown {
-    # Slice 418: there is one shelf. The lock (AutomationId GalleryLock) is on it always; the countdown chip (LockChip) shows only while it is unlocked. Locked means the lock without the chip.
     param([Parameter(Mandatory)] $Root)
-    return [bool]((Find-UiaVisibleById $Root 'GalleryLock') -and -not (Find-UiaVisibleById $Root 'LockChip'))
+    return [bool](Find-ShelfLock $Root $script:LockedLockName)
+}
+
+function Test-UnlockedCornerShown {
+    param([Parameter(Mandatory)] $Root)
+    return [bool](Find-ShelfLock $Root $script:UnlockedLockName)
 }
 
 function Enter-KidsShelf {
-    # Slice 418: a check that starts from the locked shelf taps the lock when the shelf is unlocked (the chip shows): a tap on the lock locks at once. Does nothing when it is locked already.
-    $find = { $w = Get-AppWindows 'DinoReader.App' | Select-Object -First 1; if ($w) { Find-UiaVisibleById $w 'LockChip' } }
+    # Slice 418: a check that starts from the locked shelf taps the lock when the corner is unlocked: a tap on the lock locks at once. Does nothing when it is locked already.
     if (-not (Get-AppWindows 'DinoReader.App')) { throw 'FAIL Enter-KidsShelf: Dino Reader has no window (not running, or closed)' }
-    if (-not (& $find)) { return }
-    $lock = Find-UiaVisibleById (Get-AppWindows 'DinoReader.App' | Select-Object -First 1) 'GalleryLock'
-    if (-not $lock) { throw 'FAIL Enter-KidsShelf: the shelf is unlocked but no lock (GalleryLock) is showing' }
+    $window = { Get-AppWindows 'DinoReader.App' | Select-Object -First 1 }
+    $w = & $window
+    $lock = Find-ShelfLock $w $script:UnlockedLockName
+    if (-not $lock) {
+        if (-not (Find-UiaVisibleById $w 'LockChip') -or (Test-LockedShelfShown $w)) { return }
+        # One look can find the lock reading neither state: look again before failing.
+        try {
+            $lock = Wait-Until { $now = & $window; if ($now) { $e = Find-UiaVisibleById $now 'GalleryLock'; if ($e -and $e.Current.Name -cin $script:LockedLockName, $script:UnlockedLockName) { $e } } } 10 'FAIL Enter-KidsShelf: the countdown chip shows but the lock (GalleryLock) reads neither locked nor unlocked'
+        } catch {
+            $failure = $_.Exception.Message
+            $now = & $window
+            $e = if ($now) { Find-UiaVisibleById $now 'GalleryLock' }
+            $seen = if ($e) { "GalleryLock is on screen, named '$($e.Current.Name)'" } else { 'GalleryLock is not on screen' }
+            throw "${failure}: $seen"
+        }
+        if ($lock.Current.Name -ceq $script:LockedLockName) { return }
+    }
     Invoke-Uia $lock
-    $null = Wait-Until { -not (& $find) } 15 'FAIL a tap on the lock did not lock the shelf'   # Wait-Until throws when the time runs out, so a stuck unlocked shelf fails the check here
+    $null = Wait-Until { $now = & $window; $now -and (Test-LockedShelfShown $now) } 15 'FAIL a tap on the lock did not lock the shelf'   # Wait-Until throws when the time runs out, so a stuck unlocked shelf fails the check here
 }
 
 function Get-ConsentDialogAbove {

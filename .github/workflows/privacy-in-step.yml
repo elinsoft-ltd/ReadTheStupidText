@@ -1,0 +1,31 @@
+name: privacy-in-step
+
+# Slice 737: the privacy page the stores link (https://elinsoft.co.uk/dino/privacy) must say what site/dino/privacy.html says.
+# Runs after a merge to main that changes the page or this check, and once a week. It goes red while the elinsoft page is behind;
+# that is the reminder. No pull_request run: the live page is not part of a pull request.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/dino/privacy.html'
+      - '.github/scripts/check-elinsoft-privacy.mjs'
+      - '.github/workflows/privacy-in-step.yml'
+  schedule:
+    - cron: '23 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Compare the live privacy page with site/dino/privacy.html
+        run: node .github/scripts/check-elinsoft-privacy.mjs

@@ -348,6 +348,13 @@ test("a made-up SOAP method is counted as unparsed, never under its own name (re
   assert.match(details[0], /:unparsed$/);
 });
 
+test("a real SMAPI action the service does not answer is named in the fault row", async () => {
+  const { points, usage, settled } = countingUsage();
+  await callCounting(usage, "getUserInfo", "<id>x</id>");
+  await settled();
+  assert.deepEqual(points.filter((point) => point.blobs[0] === "sonos_fault").map((point) => point.blobs[8]), ["Server.ServiceUnknownError:getUserInfo"]);
+});
+
 test("with telemetry off an unknown track writes nothing", async () => {
   const { points, usage } = countingUsage(false);
   const missing = await callCounting(usage, "getMediaURI", "<id>track:en:nope</id>");

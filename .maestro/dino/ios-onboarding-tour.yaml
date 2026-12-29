@@ -1,0 +1,150 @@
+# Slice 701 part D (boards i8_T1 to i8_T5, pad_T1 to pad_T5), iOS: the five-step tour that ends setup, with the kill at T3 and the resume at T3, and the lock checked after T5. Mirror: onboarding-tour.yaml.
+# NEEDS AN UNFINISHED FIRST RUN: it runs first on a fresh simulator (iOS has no clearState); started on a finished first run it fails at its first wait, after the cold-start timeout, on purpose.
+# The launch turns the test store on (test-store mode=ok), which lists the free books; the first run is walked with the buttons only (a test install has no push). The simulator has no microphone, so the voice step is skipped.
+# After the tour the lock works as usual: an unlock locks again by itself after 30 s, and the tour does not come back.
+# iOS only; dinoreader-ios-sim.yml swaps the appId for the bundle id.
+# expect-log: HOOK test-store ok ok
+# expect-log: [Tour] shown step=1
+# expect-log: [Tour] shown step=5
+# expect-log: [Tour] done
+appId: uk.sirous.dinoreader.dbg
+name: iOS five-step tour after setup, killed at T3 and resumed, the lock tap at T5 locks and the lock works again
+---
+- launchApp:
+    arguments:
+      cmd: test-store
+      mode: ok
+- extendedWaitUntil:
+    visible: "Choose your language|Stories in|Hear Dino read|Read Pip’s line"
+    timeout: 300000
+- runFlow:
+    when:
+      visible: "Choose your language"
+    commands:
+      - tapOn:
+          text: "English"
+          waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Stories in|Hear Dino read|Read Pip’s line"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "Stories in"
+    commands:
+      - tapOn:
+          id: OnboardingLanguagesContinue
+          waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Hear Dino read|Read Pip’s line"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "Hear Dino read"
+    commands:
+      - tapOn:
+          id: OnboardingContinue
+          waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: OnboardingSkipStep
+    timeout: 15000
+- tapOn:
+    id: OnboardingSkipStep
+    waitToSettleTimeoutMs: 800
+# T1
+- extendedWaitUntil:
+    visible:
+      id: TourCard
+    timeout: 120000
+- assertVisible: "Start with a free book"
+- takeScreenshot: shot-ios-T1
+- tapOn:
+    id: StoreCard
+    waitToSettleTimeoutMs: 500
+# T2
+- extendedWaitUntil:
+    visible: "More on every book"
+    timeout: 120000
+- takeScreenshot: shot-ios-T2
+- tapOn:
+    id: TileMore
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    visible:
+      id: BookSheetClose
+    timeout: 15000
+- tapOn:
+    id: BookSheetClose
+    waitToSettleTimeoutMs: 800
+# T3, then killed
+- extendedWaitUntil:
+    visible: "For bedtime and car rides.*"
+    timeout: 15000
+- takeScreenshot: shot-ios-T3
+- stopApp
+# launchApp-restart: the app was just stopped on purpose (a closed app), so this start is the restart whose saved tour step the flow checks
+- launchApp:
+    arguments:
+      cmd: test-store
+      mode: ok
+- extendedWaitUntil:
+    visible:
+      id: GalleryLock
+    timeout: 120000
+- assertNotVisible:
+    id: TourCard
+- runFlow:
+    file: helpers/pass-grown-up-gate-ios.yaml
+- extendedWaitUntil:
+    visible: "For bedtime and car rides.*"
+    timeout: 30000
+- tapOn:
+    # The tab bar by position (Playlists 30% across, 95% down): on the CI simulator the tab ids report COMPLETED without switching (runs 49655704929, 49667454904).
+    point: "30%,95%"
+    waitToSettleTimeoutMs: 500
+# T4
+- extendedWaitUntil:
+    visible: "Voices, languages and your plan."
+    timeout: 15000
+- tapOn:
+    point: "70%,95%"
+    waitToSettleTimeoutMs: 500
+# T5
+- extendedWaitUntil:
+    visible: "Lock before you hand it over"
+    timeout: 15000
+# iOS reads the chip by its screen reader text ("Locks in 30 seconds"), which stands in for the drawn "0:30" (run 51852483402).
+- assertVisible: "Locks in 30 seconds|0:30"
+- takeScreenshot: shot-ios-T5
+- extendedWaitUntil:
+    # fixed-wait: this id never shows; it is longer than the 30 s lock time, which the tour holds still.
+    visible:
+      id: OnboardingNeverShown
+    timeout: 35000
+    optional: true
+- assertVisible:
+    id: TourCard
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    notVisible:
+      id: TourCard
+    timeout: 15000
+- assertVisible:
+    id: LockToast
+# The lock works as usual again.
+- runFlow:
+    file: helpers/pass-grown-up-gate-ios.yaml
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 15000
+- assertNotVisible:
+    id: TourCard
+- extendedWaitUntil:
+    notVisible:
+      id: LockChip
+    timeout: 60000
+- assertVisible:
+    id: GalleryLock

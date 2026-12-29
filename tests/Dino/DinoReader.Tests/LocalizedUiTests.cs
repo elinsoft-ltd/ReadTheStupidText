@@ -259,6 +259,23 @@ public partial class LocalizedUiTests
         Assert.Equal("Not now", DinoReader.Resources.Strings.AppResources.RateReminder_NotNow);
     }
 
+    // Slice 730: a value of `undefined` or `null`, or an empty one, reached no screen only by luck.
+    [Fact]
+    public void No_Dino_resx_value_is_empty_undefined_or_null_or_missing()
+    {
+        string[] files = Directory.GetFiles(Path.Combine(RepoRoot(), ResourcesFolder), "*.resx", SearchOption.AllDirectories);
+        Assert.NotEmpty(files);
+        List<string> bad = [];
+        foreach (string file in files)
+            foreach (XElement data in XDocument.Load(file).Root!.Elements("data"))
+            {
+                string? value = data.Element("value")?.Value.Trim();
+                if (value is null || value.Length == 0 || value.Equals("undefined", StringComparison.OrdinalIgnoreCase) || value.Equals("null", StringComparison.OrdinalIgnoreCase))
+                    bad.Add($"{Path.GetFileName(file)}: {(string?)data.Attribute("name")}");
+            }
+        Assert.Empty(bad);
+    }
+
     private static string[] LanguageFiles() =>
         Directory.GetFiles(Path.Combine(RepoRoot(), ResourcesFolder), "AppResources.*.resx")
             .Select(Path.GetFileName).Select(f => f!).ToArray();

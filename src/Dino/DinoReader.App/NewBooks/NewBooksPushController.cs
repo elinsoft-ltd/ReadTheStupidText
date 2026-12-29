@@ -12,6 +12,7 @@ internal sealed class PreferencesNewBooksPushPrefs : INewBooksPushPrefs
 	private const string ChoiceKey = "dino.newbooks.push.choice";
 	private const string TopicKey = "dino.newbooks.push.topic";
 	private const string CleanupKey = "dino.newbooks.push.cleanup";
+	private const string InstallationSettledKey = "dino.newbooks.push.installationsettled";
 
 	// Slice 692: the old play-time pop-up's mark (Slice 477). Read only; the Debug hook is the one writer.
 	internal const string OldPlayAskedKey = "dino.readaloud.notification.asked";
@@ -56,6 +57,12 @@ internal sealed class PreferencesNewBooksPushPrefs : INewBooksPushPrefs
 	{
 		get => Preferences.Default.Get(CleanupKey, false);
 		set => Preferences.Default.Set(CleanupKey, value);
+	}
+
+	public bool InstallationSettled
+	{
+		get => Preferences.Default.Get(InstallationSettledKey, false);
+		set => Preferences.Default.Set(InstallationSettledKey, value);
 	}
 }
 
@@ -128,7 +135,10 @@ internal static class NewBooksPushController
 		await Sync.StartAsync(WantedTopic(), await PhoneAllowsAsync());
 	}
 
-	/// <summary>The ask page or the switch said yes: ask the phone, then join. Returns what the switch shows afterwards; a phone that says no keeps the yes (Slice 629 decision 11), so the topic is joined as soon as the phone allows it.</summary>
+	/// <summary>
+	/// The ask page or the switch said yes: ask the phone, save the yes and return what the switch shows; a phone that says no keeps the yes (Slice 629 decision 11), so the topic is joined as soon as the phone allows it.
+	/// Slice 709: only the phone's own pop-up is waited for. Turning the service on and joining the topic run behind the scenes; a join that fails is tried again at the next start.
+	/// </summary>
 	public static async Task<PushSwitchState> TurnOnAsync()
 	{
 		bool allowed = await RequestPermissionAsync();
@@ -136,18 +146,19 @@ internal static class NewBooksPushController
 		Log($"turn-on allowed={allowed}");
 		if (allowed)
 		{
-			await Sync.TurnOnAsync(WantedTopic());
+			string topic = WantedTopic();
+			InBackground(() => Sync.TurnOnAsync(topic));
 		}
 		else
 		{
-			await Sync.SaveBlockedYesAsync();
+			Sync.SaveBlockedYes();
 		}
 
 		return state;
 	}
 
-	/// <summary>"Not now" on the ask page, or the switch turned off: the choice is final; the topic is left and the token deleted, and a failed clean-up is retried at every start.</summary>
-	public static async Task TurnOffAsync()
+	/// <summary>"Not now" on the ask page, or the switch turned off: the choice is saved when this returns and final; after a yes, behind the scenes the topic is left and the token deleted, and a failed clean-up is retried at every start. With no yes before it, nothing is called (Slice 744).</summary>
+	public static void TurnOff()
 	{
 		if (!Available)
 		{
@@ -155,17 +166,22 @@ internal static class NewBooksPushController
 			return;
 		}
 
-		await Sync.TurnOffAsync();
+		InBackground(() => Sync.TurnOffAsync());
 	}
+
+	// The work runs on this thread up to its first await, and NewBooksPushSync saves the answer before that: it is saved when this returns.
+	private static void InBackground(Func<Task> work) =>
+		_ = BackgroundWork.Run(Sirous.Reading.Application.Usage.FallbackArea.Store, work, Sirous.Reading.Application.Usage.FallbackReason.StoreFailed);
 
 	/// <summary>What the Settings switch shows now (read from the saved choice and the phone's own setting).</summary>
 	public static async Task<PushSwitchState> ReadSwitchAsync()
 	{
-		PushSwitchState state = NewBooksPushSwitch.Read(Prefs.Choice, Available && await PhoneAllowsAsync());
-		if (state == PushSwitchState.On && Prefs.Topic is null)
+		bool allows = Available && await PhoneAllowsAsync();
+		PushSwitchState state = NewBooksPushSwitch.Read(Prefs.Choice, allows); // Slice 709: the choice is read last, so an answer saved while the phone was asked is the one shown
+		if (NewBooksPushSwitch.NeedsJoin(state, Prefs.Topic, Prefs.CleanupPending))
 		{
 			Log("switch read joins the topic"); // a yes saved while the phone blocked it: allowed now
-			_ = BackgroundWork.Run(Sirous.Reading.Application.Usage.FallbackArea.Store, () => Sync.StartAsync(WantedTopic(), true), Sirous.Reading.Application.Usage.FallbackReason.StoreFailed);
+			InBackground(() => Sync.StartAsync(WantedTopic(), true));
 		}
 
 		return state;
@@ -183,16 +199,18 @@ internal static class NewBooksPushController
 			}
 		}
 
-		public Task SubscribeAsync(string topic) => Testing.NewBooksPushFake.On ? Task.CompletedTask : NewBooksPushPlatform.SubscribeAsync(topic);
+		public Task SubscribeAsync(string topic) => Testing.NewBooksPushFake.On ? Testing.NewBooksPushFake.SubscribeAsync() : NewBooksPushPlatform.SubscribeAsync(topic);
 
 		public Task UnsubscribeAsync(string topic) => Testing.NewBooksPushFake.On ? Task.CompletedTask : NewBooksPushPlatform.UnsubscribeAsync(topic);
 
 		public Task DeleteTokenAsync() => Testing.NewBooksPushFake.On ? Task.CompletedTask : NewBooksPushPlatform.DeleteTokenAsync();
+
+		public Task DeleteLeftoverInstallationAsync() => Testing.NewBooksPushFake.On ? Task.CompletedTask : NewBooksPushPlatform.DeleteLeftoverInstallationAsync();
 	}
 
 	// Debug-only log marker (the device check reads which path ran); a release build compiles the call away.
 	[System.Diagnostics.Conditional("DEBUG")]
-	private static void Log(string text)
+	internal static void Log(string text)
 	{
 #if DEBUG
 		TestHookLog.Write($"[NewBooksPush] {text}");

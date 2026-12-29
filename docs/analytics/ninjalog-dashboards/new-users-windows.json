@@ -241,6 +241,49 @@
       "options": {
         "display": "table"
       }
+    },
+    {
+      "id": "new-books-shown",
+      "title": "New-books pop-up: times shown, by start or notification",
+      "x": 0,
+      "y": 42,
+      "w": 4,
+      "h": 5,
+      "query": "index=dino_usage version!=99.0.0 name=new_books_shown platform=windows | timechart count by detail",
+      "range": "7d",
+      "viz": "timechart",
+      "options": {
+        "stacking": "normal",
+        "imputation": "zero"
+      }
+    },
+    {
+      "id": "new-books-presses",
+      "title": "New-books pop-up: presses, by control",
+      "x": 4,
+      "y": 42,
+      "w": 4,
+      "h": 5,
+      "query": "index=dino_usage version!=99.0.0 name=tap detail=new_books:* platform=windows | stats count by detail | sort -count",
+      "range": "7d",
+      "viz": "table",
+      "options": {
+        "display": "table"
+      }
+    },
+    {
+      "id": "new-books-store-visits",
+      "title": "Store visits that began on the new-books pop-up",
+      "x": 8,
+      "y": 42,
+      "w": 4,
+      "h": 5,
+      "query": "index=dino_usage version!=99.0.0 name=book_page_opened detail=new_books platform=windows | timechart count",
+      "range": "7d",
+      "viz": "timechart",
+      "options": {
+        "imputation": "zero"
+      }
     }
   ]
 }

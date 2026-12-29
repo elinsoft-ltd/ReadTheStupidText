@@ -52,4 +52,7 @@ internal static partial class NewBooksPushPlatform
 	// FirebaseMessaging.DeleteToken is deprecated; deleting the installation drops its token and id at Google.
 	public static partial Task DeleteTokenAsync() =>
 		FirebaseInstallations.Instance.Delete().AsAsync().WaitAsync(CallTimeout);
+
+	// Slice 744: a no on an older version never registered an Android phone (Delete calls Google only for an installation already registered), so there is no leftover here.
+	public static partial Task DeleteLeftoverInstallationAsync() => Task.CompletedTask;
 }

@@ -1,20 +1,20 @@
-# Slice 362, Slice 418 (onboarding mock "Dino Reader 2026-11-19 One Shelf with a Lock", frames NO1 to NO8): the whole first run on a phone held upright, one family language, from the language page to the locked shelf, five steps,
-# no corner tour. Scripted only. The test store lists the Hot book (The Three Little Pigs) first and ticks it for the grown-up (Decision 3), so card 1 is the second pick and the demo page is Pigs page 13 (Pop scared, Pim calm; record Pim).
-# Shots: shot-N1-language, shot-N2-languages, shot-N3-books, shot-N4a-listen, shot-N5-voice, shot-N6a-record, shot-N6b-recorded, shot-N7-thats-you, each beside the frame it names (NO1 to NO7; the contact-sheet manifest tools/emulator/screenshot-frames.json still lists the removed tour shots and the 2026-11-13 mock: a manifest update is owed); the log markers below prove the order
-# (the Windows keys and the two-pane frames are tools/desktop-vm/checks/dino-onboarding.ps1). The microphone permission is granted at launch; the emulator's microphone gives silence or noise, which is enough for a file with a length.
-# Against the old first run the "Step 1 of 5" bar never shows, so this flow fails on a build from before Slice 418; onboarding-skip.yaml is the Skip this step path.
+# Slice 362, Slice 701 (O1 Language, O2 Story languages, O3 Hear Dino read, O4 Read Pip's line): the whole first run on a phone held upright, one family language, from the language page to the locked shelf, no corner tour. Scripted only.
+# The listen and voice steps use the page inside the app (onboarding-sample, page 5 of The Three Little Pigs), so they need no book and no internet. The launch still puts that book on the shelf (hook import-test-book), as a restored backup would,
+# so that setup ends on the shelf. The empty shelf, which ends in the Store, is onboarding-empty-shelf-store.yaml.
+# Shots: shot-N1-language, shot-N2-languages, shot-N4a-listen, shot-N5-voice, shot-N6a-record; the log markers below prove the order. The microphone permission is granted at launch; the emulator's microphone gives silence or noise, which is
+# enough for a file with a length.
+# Against a build from before Slice 701 part B the heading "Hear Dino read" never shows, so this flow fails there; onboarding-skip.yaml is the Skip path.
 # layout-check
-# expect-log: HOOK test-store ok ok
+# expect-log: HOOK import-test-book ok three-little-pigs
 # expect-log: [Redesign] onboarding page=language shape=stack
 # expect-log: [Redesign] onboarding page=languages shape=stack
-# expect-log: [FirstBooks] list listed=4 ticked=1
-# expect-log: [FirstBooks] done listed=4 ticked=2 onShelf=1
-# expect-log: [Onboarding] listen enter kind=Listen page=13
-# expect-log: [Onboarding] listen page-ended continue=True
-# expect-log: [Onboarding] voice record opened lines=1
-# expect-log: [Record] finish
-# expect-log: [Onboarding] listen enter kind=HearYourself page=13
+# expect-log: [Onboarding] listen enter page=5 language=en
+# expect-log: [Onboarding] listen page-ended
+# expect-log: [Onboarding] voice enter
+# expect-log: [Onboarding] voice recording
+# expect-log: [Onboarding] voice recorded
 # expect-log: [Onboarding] route voice done tried=True
+# Slice 701 part D: the tour is set to done at the start (helpers/tour-done.yaml), so setup ends as this flow expects; the tour has its own flows (onboarding-tour, ios-onboarding-tour).
 appId: uk.sirous.dinoreader.dbg
 name: First run on a phone, language to the locked shelf
 ---
@@ -24,151 +24,96 @@ name: First run on a phone, language to the locked shelf
     permissions:
       all: allow
     arguments:
-      cmd: test-store
-      mode: ok
-# N1: the step bar, the new heading and line, the phone's language ticked so Continue is live at once.
+      cmd: import-test-book
+      id: three-little-pigs
+# O1: the step bar (thin segments, read out as "Step 1 of 4": a test install has no push, so the notifications step is not counted) and the heading; there is no Continue, a tap on a language saves it and moves on.
+- runFlow:
+    file: helpers/tour-done.yaml
 - extendedWaitUntil:
     visible:
       id: FirstRunLanguage
     timeout: 60000
-- assertVisible: "Step 1 of 5 · Language"
-- assertVisible: "Hello! Which language should Dino use?"
-- assertVisible: "For the app’s buttons and words. You can change it later in Settings."
+- assertVisible: "Step 1 of 4"
+- assertVisible: "Choose your language"
+- assertNotVisible: "Continue"
 - takeScreenshot: shot-N1-language
 - tapOn:
-    text: "Continue"
+    id: FirstRunLanguage-en
     waitToSettleTimeoutMs: 300
 # The Slice 183 "keep downloading when locked?" sheet shows on a fresh install on some devices; dismissed when it is there.
 - tapOn:
     id: android:id/button2
     optional: true
     waitToSettleTimeoutMs: 300
-# N2: the family's languages. The app language is ticked, grey and always on; Continue is live with nothing else ticked.
+# O2: the story languages. The app language is ticked and fixed; Continue is live with nothing else ticked. Back stays here: a finished step is never opened again.
 - extendedWaitUntil:
     visible:
       id: OnboardingLanguages
     timeout: 15000
-- assertVisible: "Step 2 of 5 · Story languages"
-- assertVisible: "Which languages does your family read in?"
-- assertVisible: "Why more than one?"
-- assertVisible: "App language · always on"
+- assertVisible: "Step 2 of 4"
+- assertVisible: "Stories in"
+- assertVisible: "English is always on.*"
 - takeScreenshot: shot-N2-languages
+- pressKey: back
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: OnboardingLanguages
+- assertNotVisible: "Choose your language"
 - tapOn:
     id: OnboardingLanguagesContinue
     waitToSettleTimeoutMs: 300
-# N3: the picker; The Three Little Pigs is ticked at the start (one picked, so "Pick 1 more"), the button reads "Get these books".
-- extendedWaitUntil:
-    visible:
-      id: FirstBooksPicker
-    timeout: 30000
-- assertVisible: "Step 3 of 5 · Books"
-- assertVisible: "Pick 1 more"
-- assertVisible: "Get these books"
-- takeScreenshot: shot-N3-books
-- tapOn:
-    id: FirstBookCard-1
-    waitToSettleTimeoutMs: 300
-- tapOn:
-    id: FirstBooksContinue
-    waitToSettleTimeoutMs: 300
-# NO4: Dino reads the demo page by itself, once, in Dino's language: no language bar and no bubble, and Continue wakes when the page ends.
+# O3: Dino reads the page by itself, once, with the sentence being read highlighted. One story language, so no flag switch. Continue is live from the start; the flow waits so the page can end by itself.
 - extendedWaitUntil:
     visible:
       id: OnboardingListen
     timeout: 60000
-- assertVisible: "Step 4 of 5 · Listen"
-- assertVisible: "Listen to Dino read"
-- assertVisible: "Every character has its own voice, and Dino reads with feeling."
+- assertVisible: "Step 3 of 4"
+- assertVisible: "Hear Dino read"
+- assertVisible:
+    id: OnboardingPageText
+- assertVisible:
+    id: OnboardingContinue
+- assertNotVisible:
+    id: OnboardingLanguageSwitch
 - takeScreenshot: shot-N4a-listen
-- repeat:
-    times: 45
-    while:
-      notVisible:
-        id: OnboardingVoice
-    commands:
-      - tapOn:
-          id: OnboardingContinue
-          optional: true
-          waitToSettleTimeoutMs: 1500
-# N5: be the voice of a character; the privacy card, the microphone note, and the button naming the character.
+- extendedWaitUntil:
+    # fixed-wait: this id never shows; the four clips take about 15 s, and the end of the page changes nothing on the screen (the marker "listen page-ended" proves it).
+    visible:
+      id: OnboardingNeverShown
+    timeout: 25000
+    optional: true
+- tapOn:
+    id: OnboardingContinue
+    waitToSettleTimeoutMs: 500
+# O4: one screen. The heading names the page's speaker, Pip's line is on the card, Skip sits beside Record.
 - extendedWaitUntil:
     visible:
       id: OnboardingVoice
     timeout: 15000
-- assertVisible: "Step 5 of 5 · Your voice"
-- assertVisible: "Be the voice of a character"
-- assertVisible: "Your voice stays on this phone"
-- assertVisible: "Dino will ask for the microphone."
-- assertVisible: "Record Pim’s lines"
-- assertVisible: "Skip this step"
+- assertVisible: "Step 4 of 4"
+- assertVisible: "Read Pip’s line"
+- assertVisible:
+    id: OnboardingLine
+- assertVisible: "Your voice stays only on this phone."
+- assertVisible:
+    id: OnboardingSkipStep
 - takeScreenshot: shot-N5-voice
+# Record, a second and a half of microphone, Stop: setup goes on by itself, with nothing to play back.
 - tapOn:
     id: OnboardingRecord
     waitToSettleTimeoutMs: 300
-# NO6: Pim's lines on that page only, no Done; the same "Skip this step" link at the bottom (the per-line Skip of the ordinary record page is still absent).
 - extendedWaitUntil:
+    # fixed-wait: this id never shows; it is the length of the recording.
     visible:
-      id: RecordButton
-    timeout: 30000
-- assertVisible: "Pim’s lines"
-- assertVisible: ".*Line 1 of .*"
-- assertVisible: "Skip this step"
-- assertNotVisible:
-    id: RecordSkip
-- assertNotVisible:
-    id: GrownUpDone
+      id: OnboardingNeverShown
+    timeout: 1500
+    optional: true
 - takeScreenshot: shot-N6a-record
-# Every line: Record, a second and a half of microphone, Stop, Next (Finish on the last), until the page shows "That's you".
-- repeat:
-    times: 4
-    while:
-      notVisible:
-        id: OnboardingHearYourself
-    commands:
-      - tapOn:
-          id: RecordButton
-          optional: true
-          waitToSettleTimeoutMs: 300
-      - extendedWaitUntil:
-          visible:
-            id: RecordStopButton
-          timeout: 8000
-          optional: true
-      - extendedWaitUntil:
-          visible:
-            id: RecordNeverShown
-          timeout: 1500
-          optional: true
-      - tapOn:
-          id: RecordStopButton
-          optional: true
-          waitToSettleTimeoutMs: 300
-      - extendedWaitUntil:
-          visible:
-            id: RecordChip
-          timeout: 15000
-          optional: true
-      - takeScreenshot: shot-N6b-recorded
-      - tapOn:
-          id: RecordNext
-          optional: true
-          waitToSettleTimeoutMs: 600
-# NO7: "That's you!", the coral chip, Play again and Start reading; Start reading deletes the try and ends setup.
-- extendedWaitUntil:
-    visible:
-      id: OnboardingHearYourself
-    timeout: 30000
-- assertVisible: "That’s you!"
-- assertVisible: "Play again"
-- assertVisible: "Start reading"
-- takeScreenshot: shot-N7-thats-you
 - tapOn:
-    id: OnboardingPlayAgain
-    waitToSettleTimeoutMs: 1500
-- tapOn:
-    id: OnboardingContinue
+    id: OnboardingRecord
     waitToSettleTimeoutMs: 500
-# NO8: straight on the locked shelf, with no card and no tour: the lock, no chip, no "..." on the covers.
+# Straight on the locked shelf, with no card and no tour: the lock, no chip, no "..." on the covers.
 - extendedWaitUntil:
     visible:
       id: StoryTile

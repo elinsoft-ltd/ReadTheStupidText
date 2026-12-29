@@ -8,7 +8,7 @@ name: Pass the grown-up gate on iOS (helper)
     id: GalleryLock
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
-    visible: "Press and hold for 3 seconds.*"
+    visible: "Press and hold for 2 seconds.*"
     timeout: 15000
 # The ring is a GraphicsView with no text of its own: a swipe of equal start and end held 3600 ms presses it (centre of the sheet, about 74% down).
 - swipe:

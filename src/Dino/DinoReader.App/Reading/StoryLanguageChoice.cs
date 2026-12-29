@@ -118,7 +118,7 @@ public partial class ReadingPage
 	private void ApplyLanguageChrome()
 	{
 		_languageButton.Colour(_theme.ControlFill, _theme.BackIcon);
-		_languageButton.SetOnPicture(FloatingHeader, _theme.TextCard);
+		_languageButton.SetOnPicture(FloatingHeader || _languageOnPicture, _theme.TextCard); // Slice 698 B4: a preview's button on the picture sits on the white chip too
 	}
 
 	// Reading pauses while the list is open; the pick restarts the sentence in the new voice (mock 89), the same language carries on.
@@ -143,15 +143,9 @@ public partial class ReadingPage
 
 	private async Task ChooseLanguageAsync(Story story)
 	{
-		SessionState before = _session.State;
-		bool wasActive = before is SessionState.Playing or SessionState.Loading;
-		if (wasActive)
-		{
-			_session.Pause(TraceLines.ReadingReason.Other, counted: false); // the app's own pause is not a count
-		}
-
+		bool wasActive = PauseForLanguageSwitch();
 		_languageButton.SetOpen(true);
-		string? picked = await StoryLanguageMenu.PickAsync(Root, _languageButton, _readable, _session.ReadingLanguage, MenuGap);
+		string? picked = await StoryLanguageMenu.PickAsync(Root, _languageButton, _readable, _session.ReadingLanguage, MenuGap, shop: _preview is not null);
 		_languageButton.SetOpen(false);
 		if (picked is null || picked == _session.ReadingLanguage)
 		{
@@ -165,11 +159,36 @@ public partial class ReadingPage
 
 		if (_preview is { } preview)
 		{
-			await SwitchPreviewLanguageAsync(preview, picked, wasActive); // Slice 693 B3: the sound is fetched first; nothing is remembered
+			await SwitchPreviewLanguageAsync(preview, picked, wasActive); // Slice 693 B3: the sound is fetched first; the pick is saved only after it loaded (Slice 698 B4)
 			return;
 		}
 
 		await SwitchLanguageAsync(_story ?? story, picked, wasActive);
+	}
+
+	// Reading pauses while the choice is made; true when a read was running and so goes on after the choice.
+	private bool PauseForLanguageSwitch()
+	{
+		bool wasActive = _session.State is SessionState.Playing or SessionState.Loading;
+		if (wasActive)
+		{
+			_session.Pause(TraceLines.ReadingReason.Other, counted: false); // the app's own pause is not a count
+		}
+
+		return wasActive;
+	}
+
+	// A shelf book's switch counts with its book; a preview's saved switch counts like the shelf button's, about no book (Slice 698 B4: a preview adds no count of a shelf book). A reading that is not remembered counts nothing new here.
+	private void RecordLanguageSwitched(Story story, string language, bool remembered)
+	{
+		if (_preview is null)
+		{
+			_usage.Record(UsageEventName.StoryLanguageSwitched, story, language: language);
+		}
+		else if (remembered)
+		{
+			_usage.RecordGeneral(UsageEventName.StoryLanguageSwitched, language);
+		}
 	}
 
 	// remember = false is the "Read in {0}" button of the sound card (Slice 360): this reading only, the child's stored pick is left alone.
@@ -184,10 +203,8 @@ public partial class ReadingPage
 		_session.Stop(ReadStopReason.LanguageChanged);
 		_session.SetReadingLanguage(language);
 		_languageButton.SetLanguage(language);
-		if (_preview is null)
-		{
-			_usage.Record(UsageEventName.StoryLanguageSwitched, story, language: language); // a preview adds no count of a shelf book (Slice 693 B3)
-		}
+		_previewTwoWay?.Select(language);
+		RecordLanguageSwitched(story, language, remember);
 
 		await ShowStoryAsync();
 		if (restart && (mayStart?.Invoke() ?? true))

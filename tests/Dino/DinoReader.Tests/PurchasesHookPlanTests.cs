@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using DinoReader.Core;
 using DinoReader.Testing;
 
 namespace DinoReader.Tests;
@@ -9,8 +10,10 @@ namespace DinoReader.Tests;
 /// </summary>
 public sealed class PurchasesHookPlanTests
 {
-	// Launch keys other hooks of DinoTestCommands already pass on (the shared dispatcher's cmd and lang, and the app's own list).
-	private static readonly string[] PassedOnElsewhere = ["cmd", "lang", "mode", "id", "page", "play"];
+	// Slice 633 item 9: the names the iOS entry point passes on besides PurchasesHookPlan.LaunchKeys are read from the source that passes them on
+	// (the app's TestHookDispatcher.AppLaunchKeys lists and the shared dispatcher's own Build call), never typed here.
+	private static readonly Regex KeyConstant = new(@"const\s+string\s+(\w+Key)\s*=\s*(?:""([^""]*)""|[\w.]*?(\w+Key))\s*;", RegexOptions.Compiled);
+	private static readonly Regex KeyName = new(@"\b(\w+Key)\b", RegexOptions.Compiled);
 
 	[Theory]
 	[InlineData("failprices")]
@@ -29,21 +32,118 @@ public sealed class PurchasesHookPlanTests
 	[InlineData("buycode")]
 	[InlineData("book")]
 	[InlineData("offline")]
+	[InlineData("ownership")]
+	[InlineData("group")]
+	[InlineData("failcode")]
+	[InlineData("afterbuy")]
+	[InlineData("store")]
 	public void Every_key_the_purchase_hooks_read_is_a_launch_key(string key)
 	{
 		Assert.Contains(key, PurchasesHookPlan.LaunchKeys);
 	}
 
+	[Theory]
+	[InlineData("", PurchaseProofs.IosStore, PurchaseProofs.IosStore)]
+	[InlineData("", PurchaseProofs.WindowsStore, PurchaseProofs.WindowsStore)]
+	[InlineData("google", PurchaseProofs.IosStore, PurchaseProofs.AndroidStore)]
+	[InlineData("apple", PurchaseProofs.IosStore, null)]
+	[InlineData("Google", PurchaseProofs.IosStore, null)]
+	public void The_store_word_makes_the_pretend_store_Google_Play_and_without_it_the_name_is_the_platforms(string text, string realStore, string? expected)
+	{
+		Assert.Equal(expected, PurchasesHookPlan.StoreNameOf(text, realStore));
+	}
+
+	// Slice 754 part D: only a Google Play store reads code 3 as "cannot take payments", and on an iPhone the pretend store is the App Store unless the line says otherwise (simulator run 52020780983).
+	[Fact]
+	public void An_ios_flow_that_expects_Google_Plays_words_makes_every_pretend_store_Google()
+	{
+		string[] flows = [.. Directory.GetFiles(Path.Combine(RepoRoot(), ".maestro", "dino"), "ios-*.yaml").Where(file => File.ReadAllText(file).Contains("Google Play can.t", StringComparison.Ordinal))];
+
+		Assert.NotEmpty(flows);
+		IEnumerable<string> without = flows.SelectMany(file => File.ReadLines(file)
+			.Where(line => line.Contains("fake-purchases?mode=on", StringComparison.Ordinal) && !line.Contains("&store=google", StringComparison.Ordinal))
+			.Select(line => $"{Path.GetFileName(file)}: {line.Trim()}"));
+		Assert.Empty(without);
+	}
+
+	private static readonly TimeSpan Limit = PurchasesHookPlan.AndroidOwnershipLimit;
+
+	[Theory]
+	[InlineData("")]
+	[InlineData("0")]
+	public void Without_the_ownership_word_the_pretend_store_answers_at_once(string text)
+	{
+		Assert.True(PurchasesHookPlan.OwnershipOf(text, Limit)!.IsAtOnce);
+	}
+
+	[Theory]
+	[InlineData("silent", 15, false)]
+	[InlineData("8", 8, true)]
+	[InlineData("14", 14, true)]
+	[InlineData("15", 15, false)] // the real platform has given up by then
+	[InlineData("60", 15, false)]
+	public void The_ownership_word_says_when_the_read_ends_and_whether_it_answers(string text, int seconds, bool answers)
+	{
+		Assert.Equal(new OwnershipAnswer(TimeSpan.FromSeconds(seconds), answers), PurchasesHookPlan.OwnershipOf(text, Limit));
+	}
+
+	[Theory]
+	[InlineData("slient")]
+	[InlineData("Silent")]
+	[InlineData("-3")]
+	[InlineData("2.5")]
+	[InlineData(" ")]
+	public void A_mistyped_ownership_word_is_refused(string text)
+	{
+		Assert.Null(PurchasesHookPlan.OwnershipOf(text, Limit));
+	}
+
+	[Theory]
+	[InlineData("", false)]
+	[InlineData("unpriced", true)]
+	[InlineData("none", null)]
+	public void The_group_word_takes_unpriced_only(string text, bool? expected)
+	{
+		Assert.Equal(expected, PurchasesHookPlan.GroupUnpricedOf(text));
+	}
+
+	[Theory]
+	[InlineData("", 0)]
+	[InlineData("2", 2)]
+	[InlineData("silent", int.MaxValue)]
+	[InlineData("-1", null)]
+	[InlineData("two", null)]
+	public void The_afterbuy_word_takes_a_number_of_reads_or_silent(string text, int? expected)
+	{
+		Assert.Equal(expected, PurchasesHookPlan.SilentReadsOf(text));
+	}
+
+	[Fact]
+	public void A_silent_pretend_store_gives_up_when_the_real_platforms_do()
+	{
+		Assert.Equal(PurchasesHookPlan.AndroidOwnershipLimit, LimitIn("Android", "AndroidPurchases.cs", "SetupTimeout"));
+		Assert.Equal(PurchasesHookPlan.IosOwnershipLimit, LimitIn("iOS", "IosPurchases.cs", "QueryTimeout"));
+	}
+
+	private static TimeSpan LimitIn(string platform, string file, string name)
+	{
+		string source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Platforms", platform, "Purchases", file));
+		Match limit = Regex.Match(source, $@"TimeSpan {name} = TimeSpan\.FromSeconds\((\d+)\)");
+		Assert.True(limit.Success, $"{file} has no {name} in seconds");
+		return TimeSpan.FromSeconds(int.Parse(limit.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture));
+	}
+
 	[Fact]
 	public void Every_launch_argument_an_ios_flow_passes_is_passed_on()
 	{
+		HashSet<string> passedOn = PassedOnElsewhere(RepoRoot());
 		string folder = Path.Combine(RepoRoot(), ".maestro", "dino");
 		var missing = new List<string>();
 		foreach (string file in Directory.GetFiles(folder, "ios-*.yaml"))
 		{
 			foreach (string key in ArgumentKeys(File.ReadAllLines(file)))
 			{
-				if (!PassedOnElsewhere.Contains(key) && !PurchasesHookPlan.LaunchKeys.Contains(key))
+				if (!passedOn.Contains(key) && !PurchasesHookPlan.LaunchKeys.Contains(key))
 				{
 					missing.Add($"{Path.GetFileName(file)}: {key}");
 				}
@@ -51,6 +151,72 @@ public sealed class PurchasesHookPlanTests
 		}
 
 		Assert.Empty(missing);
+	}
+
+	[Fact]
+	public void The_source_lists_the_keys_the_flows_rely_on()
+	{
+		HashSet<string> passedOn = PassedOnElsewhere(RepoRoot());
+
+		Assert.Contains("cmd", passedOn);
+		Assert.Contains("lang", passedOn);
+		Assert.Contains("mode", passedOn);
+		Assert.Contains("page", passedOn);
+	}
+
+	private static HashSet<string> PassedOnElsewhere(string root)
+	{
+		string[] sources = SourceFiles(root);
+		var values = new Dictionary<string, HashSet<string>>();
+		foreach (string file in sources)
+		{
+			foreach (Match m in KeyConstant.Matches(File.ReadAllText(file)))
+			{
+				AddValue(values, m.Groups[1].Value, m.Groups[2].Success ? m.Groups[2].Value : null, m.Groups[3].Value);
+			}
+		}
+
+		// An alias such as IdKey = TestHookDispatcher.IdKey has no literal of its own: it takes the values of the name it points at.
+		var passed = new HashSet<string>();
+		foreach (string line in sources.SelectMany(File.ReadAllLines).Where(IsPassOnLine))
+		{
+			foreach (Match name in KeyName.Matches(line))
+			{
+				passed.UnionWith(values.GetValueOrDefault(name.Groups[1].Value) ?? []);
+			}
+		}
+
+		return passed;
+	}
+
+	private static void AddValue(Dictionary<string, HashSet<string>> values, string name, string? literal, string alias)
+	{
+		if (!values.TryGetValue(name, out HashSet<string>? set))
+		{
+			values[name] = set = [];
+		}
+
+		if (literal is not null)
+		{
+			set.Add(literal);
+		}
+		else if (values.TryGetValue(alias, out HashSet<string>? target))
+		{
+			set.UnionWith(target);
+		}
+	}
+
+	private static bool IsPassOnLine(string line)
+	{
+		return line.Contains("AppLaunchKeys = [", StringComparison.Ordinal)
+			|| line.Contains("AppLaunchKeys.Concat([", StringComparison.Ordinal)
+			|| line.Contains("TestHookLaunchKeys.Build(", StringComparison.Ordinal);
+	}
+
+	private static string[] SourceFiles(string root)
+	{
+		string[] folders = [Path.Combine("src", "Dino", "DinoReader.App", "Testing"), Path.Combine("src", "Shared", "Sirous.Reading.Mobile.Shared", "Testing")];
+		return folders.SelectMany(f => Directory.GetFiles(Path.Combine(root, f), "*.cs")).OrderBy(f => f, StringComparer.Ordinal).ToArray();
 	}
 
 	private static IEnumerable<string> ArgumentKeys(string[] lines)

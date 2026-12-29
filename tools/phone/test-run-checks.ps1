@@ -5,6 +5,7 @@
   Run it in both `powershell` (5.1) and `pwsh`. Needs no device and touches no adb.
 #>
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'common.ps1')   # Slice 752: the install marker helpers moved here from checks/_lib.ps1
 . (Join-Path $PSScriptRoot 'checks\_lib.ps1')
 
 $failed = 0
@@ -660,6 +661,7 @@ $expected = [ordered]@{
     'reorder-frames'              = @{ Apps = 'dino'; Estimate = 300; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 604
     'short-lines'                 = @{ Apps = 'dino'; Estimate = 0; PerRun = $null; Pack = $false; Variant = 'debug' }   # retired (Slice 320 item 4): never planned, so no budget or pack pre-flight
     'tap-by-text'                 = @{ Apps = 'dino'; Estimate = 90; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 548
+    'themed-icon'                 = @{ Apps = 'dino'; Estimate = 180; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 498 B2
     'translate'                   = @{ Apps = 'rtst'; Estimate = 150; PerRun = $null; Pack = $true; Variant = 'debug' }
     'voice'                       = @{ Apps = 'rtst'; Estimate = 90; PerRun = $null; Pack = $true; Variant = 'debug' }
 }
@@ -989,6 +991,42 @@ Assert-Equal 'run-checks -App rtst exits non-zero' $true ($guardExit -ne 0)
 Assert-Equal 'run-checks -App rtst prints the maintenance message' $true ($guardOut -like '*RTST is in maintenance mode (Slice 507)*')
 Assert-Equal 'run-checks -App rtst never reaches adb or the lease' $false (@($guardOut -split "`n" | Where-Object { $_ -match '^\s*(adb |PREFLIGHT|Taking the phone lease|lease )' }).Count -gt 0)
 $env:RTST_ALLOW_TESTS = $savedAllow
+
+# ---- Slice 752: a build changed between two checks of one variant stops the run and installs nothing
+$know = ConvertFrom-InstallMarker 'android-dbg-arm64 key111111111 2026-12-26_10:00:00'
+Assert-Equal 'Slice 752: the build run-checks installed is still there: no stop' $null (Get-InstalledChangeProblem '2026-12-26_10:00:00' '2026-12-26_10:00:00' $know 'key111111111' 'uk.sirous.dinoreader.dbg')
+$changedText = Get-InstalledChangeProblem '2026-12-26_10:00:00' '2026-12-26_11:11:11' $know 'key111111111' 'uk.sirous.dinoreader.dbg'
+Assert-Equal 'Slice 752: a moved lastUpdateTime stops, naming both builds' $true ($changedText -match '2026-12-26_10:00:00' -and $changedText -match '2026-12-26_11:11:11' -and $changedText -match 'key111111111')
+Assert-Equal 'Slice 752: an unreadable install stops' $true ([bool](Get-InstalledChangeProblem '2026-12-26_10:00:00' $null $null 'key111111111' 'uk.sirous.dinoreader.dbg'))
+Assert-Equal 'Slice 752: a run that recorded no install of its own stops' $true ([bool](Get-InstalledChangeProblem '' '2026-12-26_10:00:00' $null 'key111111111' 'uk.sirous.dinoreader.dbg'))
+function Test-ChangeBetweenChecks {
+    $text = Get-Content (Join-Path $PSScriptRoot 'run-checks.ps1') -Raw
+    foreach ($name in 'Get-InstalledChange', 'Invoke-PlannedCheck') {
+        $match = [regex]::Match($text, "(?ms)^function $name\b.*?^\}")
+        if (-not $match.Success) { $script:failed++; Write-Host "FAIL: run-checks.ps1 has no function $name"; return }
+        . ([scriptblock]::Create($match.Value))
+    }
+    $script:KnownUpdate = '2026-12-26_10:00:00'; $script:CachedKey = 'key111111111'; $script:InstallCalls = 0; $script:ExitSomeSkipped = 3
+    $script:package = 'uk.sirous.dinoreader.dbg'; $script:FakeUpdate = '2026-12-26_10:00:00'
+    $State = [pscustomobject]@{ Rows = (New-Object System.Collections.ArrayList) }
+    function Confirm-OwnLease($S) { return $true }
+    function Switch-ToVariant($V, $P, $S) { return $null }
+    function Get-InstalledState($P) { return [pscustomobject]@{ Update = $script:FakeUpdate; Marker = $null; VersionCode = 1 } }
+    function Install-CachedApk($P, $T) { $script:InstallCalls++ }
+    function Confirm-PhoneReady($P) { return $null }
+    function Enter-QuietForTiming($Plan, $S) { return $null }
+    function Set-CheckDeadline($D) { }
+    function Get-BudgetEnd { return $null }
+    function Get-RowForCheck($a, $b, $c, $d) { return 'row' }
+    $step = [pscustomobject]@{ Plan = [pscustomobject]@{ Name = 'cold-start' }; Variant = 'debug' }
+    $first = Invoke-PlannedCheck $step 'phone' $State
+    Assert-Equal 'Slice 752: the first check of a variant runs on the build installed' $null $first
+    $script:FakeUpdate = '2026-12-26_11:11:11'
+    $second = Invoke-PlannedCheck $step 'phone' $State
+    Assert-Equal 'Slice 752: a build changed between two checks stops the run' $true ([bool]$second -and $second.Reason -match 'changed during the run' -and $second.Code -eq 3)
+    Assert-Equal 'Slice 752: and nothing was installed over it' 0 $script:InstallCalls
+}
+Test-ChangeBetweenChecks
 
 if ($failed) { Write-Host "$failed run-checks checks failed (PowerShell $($PSVersionTable.PSVersion))."; exit 1 }
 Write-Host "All run-checks checks pass (PowerShell $($PSVersionTable.PSVersion))."

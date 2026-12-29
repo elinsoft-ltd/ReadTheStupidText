@@ -152,12 +152,32 @@ function Test-SecondCopy {
     return $second
 }
 
+function Restore-OneCopy {
+    # Whatever happened, later checks start from one running copy: end the extra ones, and start one when none runs. It never throws, so it cannot hide the error that got us here
+    # nor fail a check that passed; a copy it cannot bring back is a warning, and the next check's own wait names it.
+    param($Package)
+    try {
+        $ids = @(Get-DinoIds)
+        $ids | Select-Object -Skip 1 | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }
+        if (-not $ids.Count) {
+            Start-PackagedApp $Package
+            Wait-Until { @(Get-DinoIds).Count -ge 1 } $WindowTimeoutSec 'no Dino Reader copy after the clean-up' | Out-Null
+        }
+    } catch {
+        Write-Warning "dino-force-end clean-up could not leave one copy running: $($_.Exception.Message)"
+    }
+}
+
 Invoke-Check -ResultFile $ResultFile -Body {
     $pkg = Get-InstalledPackage $PackageName
-    $restart = Test-ForcedEnd $pkg
-    $second = Test-SecondCopy $pkg $restart.First
-    Close-DinoCopy $restart.First 'the last copy'
-    $searched = Assert-NothingKept $pkg 'after the last window was closed'
-    $last = Start-DinoCopy $pkg 'Dino Reader started for the later checks'
-    "shelf back $($restart.Took) s after the forced end; second copy ($second) beside the first ($($restart.First)) for $SteadySec s, first still responding and showing the shelf after it closed; last window closed and the process exited; running again ($last); $([int]$Clock.Elapsed.TotalSeconds) s in all. Nothing kept; searched 3 times, last: $searched"
+    try {
+        $restart = Test-ForcedEnd $pkg
+        $second = Test-SecondCopy $pkg $restart.First
+        Close-DinoCopy $restart.First 'the last copy'
+        $searched = Assert-NothingKept $pkg 'after the last window was closed'
+        $last = Start-DinoCopy $pkg 'Dino Reader started for the later checks'
+        "shelf back $($restart.Took) s after the forced end; second copy ($second) beside the first ($($restart.First)) for $SteadySec s, first still responding and showing the shelf after it closed; last window closed and the process exited; running again ($last); $([int]$Clock.Elapsed.TotalSeconds) s in all. Nothing kept; searched 3 times, last: $searched"
+    } finally {
+        Restore-OneCopy $pkg
+    }
 }

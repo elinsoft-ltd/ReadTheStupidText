@@ -214,7 +214,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		}
 
 		bool started = _session.State != SessionState.Idle;
-		bool go = rules.TryClaim(_introRead, _demoRead, _onboarding is not null, started); // Slice 593 (item 10): sentences are cut once in Load, before this runs, so a late split cannot happen here
+		bool go = rules.TryClaim(_introRead, _demoRead, onboarding: false, started); // Slice 593 (item 10): sentences are cut once in Load, before this runs, so a late split cannot happen here
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Reading] autoplay {(go ? "start" : "skip")}");
 #endif
@@ -464,10 +464,10 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		TitleLabel.Text = title;
 		SideTitle.Text = title;
 		BookEndTitle.Text = title; // the back cover's own copy follows a title that changes while it shows
-		_onboarding?.SetBookTitle(title, language); // Slice 362: the onboarding's own title line
 
 		TitleLabel.FlowDirection = DinoFonts.IsRightToLeft(language) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
 		SideTitle.FlowDirection = TitleLabel.FlowDirection;
+		ApplyPreviewTitleFont(); // Slice 698 B4: a phone preview's header layout never changes, so the title's face follows its text here
 		FitOverlayTransport(); // the tablet title and the card's lowering follow the new title at once
 #if WINDOWS
 		DinoTitleBar.Refresh(this); // Slice 235 part B: the window title names the book
@@ -478,17 +478,12 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	internal string? BookTitle => TitleLabel.Text;
 
 	// Slice 235 part B (mock Batch 46 frame 160): the reading screen answers the Windows window's keyboard. The back cover is the silent last page, where Space reads the book again.
-	DinoScreen IDinoKeyTarget.Screen => _onboarding is not null ? DinoScreen.FirstBooks : DinoKeyMap.ReadingScreenOf(PreviewRailShown, OnBackCoverPage);
+	DinoScreen IDinoKeyTarget.Screen => DinoKeyMap.ReadingScreenOf(PreviewRailShown, OnBackCoverPage);
 	bool IDinoKeyTarget.Handle(DinoKeyAction action, DinoKey key)
 	{
 		if (!_onStack || !_visible)
 		{
 			return false;
-		}
-
-		if (_onboarding is not null)
-		{
-			return OnboardingKey(action); // Slice 362: Enter is Continue, Space plays or pauses, Esc does nothing (the step has no way back)
 		}
 
 		// Esc goes back even while the book is still loading or failed to load; only the playback keys wait for the pages to be on screen.
@@ -656,9 +651,9 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 
 	// Slice 552: the layout shapes, header, transport and chip placement are in Reading/ReadingScreenLayout.cs.
 
-	// Back closes the language list first; only then does it leave the book. In the onboarding's listen step it does nothing (Slice 362: the step has no way back, as on Windows and iOS).
+	// Back closes the language list first; only then does it leave the book.
 	// Slice 598 item 10: a locked playlist screen holds the Android back button too.
-	protected override bool OnBackButtonPressed() => StoryLanguageMenu.DismissOpen(Root) || DismissPreviewEnd() || _onboarding is not null || PlaylistLocked || base.OnBackButtonPressed();
+	protected override bool OnBackButtonPressed() => StoryLanguageMenu.DismissOpen(Root) || DismissPreviewEnd() || PlaylistLocked || base.OnBackButtonPressed();
 
 	protected override void OnAppearing()
 	{
@@ -666,6 +661,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		_appeared.TrySetResult();
 		_visible = true;
 		_onStack = true;
+		RecordSwipeBack.HoldContent(this, true); // Slice 741: on iOS the swipe from anywhere pops the book; a swipe on the picture turns a page instead
 		SubscribeLock(); // Slice 598: a playlist page hears the lock again after the gate (or another page) was over it
 		RefreshPlaylistLock();
 		_missingOnPlayReported.Clear(); // once per book and language per visit, so a page kept alive between visits counts each one
@@ -699,6 +695,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Reading] page disappeared state={_session.State}"); // Slice 477 item 3: a device check reads whether a lock raises OnDisappearing (the read must go on either way)
 #endif
 		_visible = false;
+		RecordSwipeBack.HoldContent(this, false);
 		UnsubscribeFold();
 		_introPopQueued = false; // a pop that has not run yet must not fire once the page is covered or leaving
 		_beatCover.Disappeared();
@@ -726,6 +723,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	private void LeavePage()
 	{
 		_onStack = false;
+		RecordSwipeBack.HoldContent(this, false); // review 4 #1: a page replaced as the root never reaches OnDisappearing
 		UnsubscribePreviewLock(); // Slice 648 F1: the preview's rail stops watching the corner's lock with the page
 		ReleasePlaylistScreen(); // Slice 598
 		_moments.Raise(ReadingMoment.PageLeft); // Slice 484: the background music stops with the page
@@ -799,11 +797,6 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 
 	private void OnSentenceChanged(object? sender, int sentence)
 	{
-		if (DemoSentenceChanged(sentence))
-		{
-			return; // Slice 362: the onboarding's demo page ended; the surface stays on the page
-		}
-
 		MarkSentence(sentence);
 		FollowRecordedPages(sentence);
 		int page = Surface.PageOfSentence(sentence, DisplayedPosition);
@@ -886,7 +879,6 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 
 	private void OnSessionStateChanged(object? sender, EventArgs e)
 	{
-		DemoStateChanged();
 		CountFinish();
 		LeaveWhenIntroReadEnds();
 		OpenPreviewEndWhenFinished(); // Slice 648 E4
@@ -925,11 +917,6 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	// After a finished read a swipe also means "from here": Play then starts at the shown page.
 	private void OnPageSwiped(object? sender, int page)
 	{
-		if (DemoHoldsThePage())
-		{
-			return; // Slice 362: the onboarding shows one set page; a swipe changes nothing
-		}
-
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"{Sirous.Reading.Mobile.Shared.Testing.TestHookLog.PagePrefix} {page}");
 #endif
@@ -999,11 +986,6 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 
 	private void OnSentenceTapped(object? sender, int sentence)
 	{
-		if (_onboarding is not null)
-		{
-			return; // Slice 362: the demo page plays from its replay button, not from a tapped sentence
-		}
-
 		UiUsage.Tap(UiControls.Sentence); // Slice 352: a tap on a sentence starts the read there
 
 		CancelIntroRead(); // the grown-up took over: no auto-leave

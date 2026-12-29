@@ -75,8 +75,9 @@ public static class ShelfAudioPlan
     /// <param name="installedVersion">The installed pack version of (book id, language), or null.</param>
     /// <param name="titleLanguage">The screen language the book titles are named in (the listing's title in it, else the story's own).</param>
     /// <param name="textBehind">Slice 313: the shelf books whose text is older than the store's. An installed pack of theirs is kept and not replaced (the text comes first, then the pack); with none installed the
-    /// listed pack is fetched and must fit the text on the phone to be kept (Slice 720 D3, <see cref="PackFit"/>): often only one language's text changed.</param>
-    /// <param name="rejected">The packs (book id, version) already found not to fit the text on the phone; not fetched again.</param>
+    /// listed pack is fetched and must fit the text on the phone to be kept (Slice 720 D3, <see cref="PackFit"/>): often only one language's text changed. <c>null</c> means the text check failed (or was not made),
+    /// so any book may be behind; a set without a book means that book's text is current.</param>
+    /// <param name="rejected">The packs (book id, version) already found not to fit the text on the phone; not fetched again for a book in <paramref name="textBehind"/>, nor for any book while <paramref name="textBehind"/> is null.</param>
     public static ShelfAudioWork For(
         IEnumerable<StoreItem> listing, ISet<string> shelfIds, string language, Func<string, string, int?> installedVersion, string titleLanguage, ISet<string>? textBehind = null,
         Func<string, int, bool>? rejected = null)
@@ -97,6 +98,13 @@ public static class ShelfAudioPlan
             }
             else if (pack is not null && (have is null || have < pack.Version))
             {
+                // The text check failed (textBehind is null), so the text may be behind: a pack already found not to fit is not fetched again (Slice 750 G).
+                // With a set that does not list the book the text is current and the pack is for it: it is fetched again, as before.
+                if (textBehind is null && have is null && rejected?.Invoke(item.Id, pack.Version) == true)
+                {
+                    continue;
+                }
+
                 needed.Add(new ShelfAudioPick(item, pack));
             }
             else if (pack is null && have is null && BundledTranslations.Key(item.Language) != key) // a main language equal to the book's own needs no note: nothing is missing

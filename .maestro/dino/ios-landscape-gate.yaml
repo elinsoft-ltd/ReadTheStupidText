@@ -45,7 +45,7 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: "For grown-ups"
     timeout: 15000
-- assertNotVisible: "Press and hold for 3 seconds."
+- assertNotVisible: "Press and hold for 2 seconds."
 - assertVisible:
     id: GateCardHoldRing
 - assertVisible:
@@ -57,7 +57,7 @@ onFlowComplete:
 - waitForAnimationToEnd:
     timeout: 5000
 - extendedWaitUntil:
-    visible: "Press and hold for 3 seconds."
+    visible: "Press and hold for 2 seconds."
     timeout: 15000
 - assertVisible: "For grown-ups"
 - assertVisible: "Cancel"
@@ -68,7 +68,7 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: "For grown-ups"
     timeout: 15000
-- assertNotVisible: "Press and hold for 3 seconds."
+- assertNotVisible: "Press and hold for 2 seconds."
 # Still the hold step in the card: the ring and Cancel are reachable again.
 - assertVisible:
     id: GateCardHoldRing
@@ -79,7 +79,7 @@ onFlowComplete:
 - waitForAnimationToEnd:
     timeout: 5000
 - extendedWaitUntil:
-    visible: "Press and hold for 3 seconds."
+    visible: "Press and hold for 2 seconds."
     timeout: 15000
 - tapOn:
     text: "Cancel"

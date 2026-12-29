@@ -1,6 +1,7 @@
 # Slice 648 F3 (review: Fold8 run 1): store-fold.yaml's own version of helpers/open-store-book.yaml for two panes. scrollUntilVisible swipes at the middle of the screen, which in two panes is the pane line or the right pane, so the left pane never scrolled.
-# Here the scrolls are bounded swipes inside the left pane (x 22%), at most 12 each, then one short settling swipe so the target ends above the bottom bar before it is tapped. Run only through `runFlow: file: helpers/fold-open-store-book.yaml`
-# with `env: TITLE: ".*Three Little Pigs.*"`; run-flows.ps1 runs the *.yaml files directly in .maestro/dino/, never this subfolder. The caller has the Store tab open in two panes. The book page (StoreBookPage) is open afterwards.
+# Here the scrolls are bounded swipes, at most 12 each: on the home at x 22% (one list over both sides), then one short settling swipe so the target is whole on screen before it is tapped; on All books at x 75% (Slice 698 part C: the left side holds the chips
+# and the first three covers, every other book is in the grid at the right). Run only through `runFlow: file: helpers/fold-open-store-book.yaml`
+# with `env: TITLE: ".*Three Little Pigs.*"`; store-duo.yaml runs it too. run-flows.ps1 runs the *.yaml files directly in .maestro/dino/, never this subfolder. The caller has the Store tab open in two panes. The book page (StoreBookPage) is open afterwards.
 appId: uk.sirous.dinoreader.dbg
 name: Open a book's page from the Store in two panes (helper)
 ---
@@ -40,8 +41,8 @@ name: Open a book's page from the Store in two panes (helper)
     times: 12
     commands:
       - swipe:
-          start: "22%,70%"
-          end: "22%,30%"
+          start: "75%,70%"
+          end: "75%,30%"
           duration: 400
 - tapOn:
     text: ${TITLE}

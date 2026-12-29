@@ -1,0 +1,59 @@
+# Slice 750 A2 (Slice 444): puts the iPhone Duo's "Record your voice" intro of Three Little Pigs on screen in one language, for the three flows store-shot-ios-duo-record-langs-{a,b,c}.yaml, which take the picture themselves
+# (a takeScreenshot with a name from a variable is not in the plain form lint-flows reads). A helper, run only through `runFlow: file: helpers/duo-record-shot.yaml` with
+#   env: SHOT_LANG: <app language code>, LINES_RE: <regex of the row's name and count in that language>.
+# The screen and the state are those of store-shot-ios-duo-3-record.yaml (which stays as it is and still gives the shared picture): the app is running with the full shelf, the test hook sets the language and the intro opens
+# by the open-record hook, with no tap on the shelf. Nothing here waits for English text or Latin digits (Arabic and Farsi write other digits): the waits are on ids, and on LINES_RE, which is the language's own "{0} lines" text with
+# \p{N}+ for the number; the row's name is "<speaker>, <count>" (RecordIntroPage.SpeakerRow), so a count still being cut ("…") does not match it.
+# set-language rebuilds the root and returns to the shelf, so the previous language's intro is gone before the next one opens; the wait for it to go is part of the proof that a picture never shows the language before.
+appId: uk.sirous.dinoreader.dbg
+name: Duo record intro in one language (helper)
+---
+- openLink: "dino-test://set-language?lang=${SHOT_LANG}&voice=0"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 30000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+# The previous language's intro (if any) is gone with the rebuilt root, and the shelf of the new one is up.
+- extendedWaitUntil:
+    notVisible:
+      id: RecordIntroStart
+    timeout: 60000
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+# No tap on the shelf: the hook unlocks it and opens the intro as a tap on Record would (outer run 51752863580 tapped the tile's menu button while it lay under the bottom tab bar and landed on Playlists).
+- openLink: "dino-test://open-record?id=three-little-pigs"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 30000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: RecordIntroStart
+    timeout: 60000
+# The line counts are cut in the background after the page shows (outer run 51670664799 was photographed with "…" for all five speakers); iOS does not reach a row's child labels, so the count is read from the row's own name.
+# This wait is the proof of the language as well: the count text is the new language's own, a number (in any script) between its words, and a count still pending ("…") has no number.
+- extendedWaitUntil:
+    visible:
+      id: RecordSpeaker-storyteller
+      text: "${LINES_RE}"
+    timeout: 120000
+- assertNotVisible:
+    text: ".*…"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    text: ".*(Would Like to Access the Microphone|Don.t Allow).*"
