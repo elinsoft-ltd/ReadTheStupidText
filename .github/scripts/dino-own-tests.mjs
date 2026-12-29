@@ -13,10 +13,44 @@ import { readFileSync } from 'node:fs';
 import { posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isEntryPoint } from '../../tools/dino/music/music-lib.mjs';
-import { PROJECTS, canCompile, declaredTypes, identifiers, stripComments, stripProse, testClasses, workingFiles } from './test-map-areas.mjs';
+import { PROJECTS, canCompile, classesIn, declaredTypes, filterOf, identifiers, stripComments, stripProse, testClasses, workingFiles } from './test-map-areas.mjs';
+import { LIST_PATH, matches, readList } from './test-map.mjs';
 
 const DINO_SOURCE = 'src/Dino/';
 const INHERITANCE_ROOTS = ['src/Dino/', 'src/Shared/'];
+const APP = 'src/Dino/DinoReader.App/';
+/** The group of the list whose classes stay on every Dino pull request: the scanners that read every source file, or that are not listed in SCANNER_READS. */
+const SCANNER_GROUP = 'dino-scanners';
+
+/**
+ * Slice 743 A4: the scanner classes (they read source files as text) that read only some files, and which. Such a class runs for a changed file that
+ * one of its globs names, never for another. A scanner NOT listed here runs on every pull request that changes a Dino file (when it is unclear what
+ * a class reads, it stays there). An empty list: the class reads no file under src/Dino (the worker's event lists, the repo's solution file), so a
+ * Dino source change never needs it; the lines of the files it does read start it. Checked each run by `test-map-areas.mjs`.
+ */
+export const SCANNER_READS = {
+    'DinoReader.Tests.AspectRatioViewSourceGuardTests': [`${APP}AspectRatioView.cs`],
+    'DinoReader.Tests.AnimalFromBookTests': [`${APP}StoryVoicing.cs`, `${APP}SettingsRows.cs`],
+    'DinoReader.Tests.IosFirebasePlistTests': [`${APP}Platforms/iOS/GoogleService-Info.plist`],
+    'DinoReader.Tests.LeanSharedSwitchesTests': [`${APP}DinoReader.App.csproj`],
+    'DinoReader.Tests.NotifyAskWaitCountTests': [`${APP}OnboardingNotifyPage.cs`, `${APP}Resources/Strings/Features/NewBooksPush*.resx`],
+    'DinoReader.Tests.ShelfTileChangeTests': [`${APP}StoryTile.cs`, `${APP}ShelfTileSync.cs`],
+    'DinoReader.Tests.StoreEveryFieldFixtureTests': [`${APP}StoreTagBadge.cs`],
+    'DinoReader.Tests.StoreFreeFirstTests': [`${APP}StorePage.xaml.cs`],
+    'DinoReader.Tests.RecordTitleEndingTests': [`${APP}RecordPage.cs`],
+    'DinoReader.Tests.BookTextCurrencyTests': [],
+    'DinoReader.Tests.AudioPackUsageTests': [],
+    'DinoReader.Tests.PurchaseStoreCodeTests': [],
+    'DinoReader.Tests.PurchaseUsageTests': [],
+    'DinoReader.Tests.ReorderUsageTests': [],
+    'DinoReader.Tests.StoreContractTests': [],
+    'DinoReader.Tests.StoreUsageCallFactsTests': [],
+    'DinoReader.Tests.StoreUsageVisitTests': [],
+    'DinoReader.Tests.UsageFallbackTests': [],
+    'DinoReader.Tests.UsageEventTests': [],
+    'DinoReader.Tests.UsageContextTests': [],
+};
+
 const KEYWORD = /\b(class|struct|interface|record)\s+(?:(?:class|struct)\s+)?([A-Za-z_]\w*)/g;
 
 /** The index just after the bracket that closes the one at `open` (code holds no strings or comments), or the end of the text. */
@@ -125,7 +159,7 @@ const readsFile = (entry, base) => new RegExp(`\\b${escapeRegExp(base)}`).test(s
  * `files`: every tracked file; `read(file)` its text; `readOld(file)` the text of a file deleted on this branch (null when unknown).
  * Returns { dino: [full class names], shared: [full class names], noOwn: [files], reasons: Map(file -> text) }.
  */
-export function ownTests({ changed, files, read, readOld = () => null }) {
+export function ownTests({ changed, files, read, readOld = () => null, scannerReads = SCANNER_READS }) {
     const sources = changed.filter((f) => f.startsWith(DINO_SOURCE) && f.endsWith('.cs'));
     const tracked = new Set(files);
     const inherit = files.filter((f) => INHERITANCE_ROOTS.some((r) => f.startsWith(r)) && !f.startsWith('src/Rtst/') && f.endsWith('.cs'));
@@ -148,11 +182,22 @@ export function ownTests({ changed, files, read, readOld = () => null }) {
         });
         for (const [name, c] of named(new Set(types), [posix.basename(file)])) own.push([name, c.project]);
         const reached = named(sub.types, [...sub.files].map((f) => posix.basename(f)));
+        const scanners = Object.entries(scannerReads).filter(([name, globs]) => classes.has(name) && globs.some((g) => matches(g, file)));
+        for (const [name] of scanners) own.push([name, PROJECTS.dino]);
         for (const [name, project] of [...own, ...reached.map(([n, c]) => [n, c.project])]) picked[project === PROJECTS.dino ? 'dino' : 'shared'].add(name);
         if (!own.length) noOwn.push(file);
         reasons.set(file, `types ${types.join(', ') || '(none)'}; own tests ${own.length}; inheriting types ${[...sub.types].join(', ') || '(none)'}; their tests ${reached.length}`);
     }
     return { dino: [...picked.dino].sort(), shared: [...picked.shared].sort(), noOwn, reasons };
+}
+
+const isDinoSource = (f) => f.startsWith(DINO_SOURCE) && f.endsWith('.cs');
+
+/** The classes of the list's scanner group: the ones every Dino pull request runs (the ones in SCANNER_READS are taken out of that group). */
+export function everyLineScanners(root, files, read, list = readList(resolve(root, LIST_PATH))) {
+    const filter = filterOf(list.groups?.[SCANNER_GROUP]?.command);
+    if (!filter) return [];
+    return classesIn(filter, testClasses(files, read, PROJECTS.dino)).filter((name) => !(name in SCANNER_READS));
 }
 
 const git = (root, ...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
@@ -164,10 +209,11 @@ export function changedAgainst(root, base) {
 }
 
 export function parseArgs(argv) {
-    const opts = { root: resolve(fileURLToPath(new URL('../..', import.meta.url))), base: 'origin/main', project: 'dino', run: false, configuration: '', files: [] };
+    const opts = { root: resolve(fileURLToPath(new URL('../..', import.meta.url))), base: 'origin/main', project: 'dino', run: false, scanners: false, configuration: '', files: [] };
     for (let i = 0; i < argv.length; i++) {
         const a = argv[i];
         if (a === '--run') opts.run = true;
+        else if (a === '--scanners') opts.scanners = true;
         else if (['--root', '--base', '--project', '--configuration'].includes(a)) opts[a.slice(2)] = argv[++i];
         else opts.files.push(a.replaceAll('\\', '/'));
     }
@@ -195,7 +241,7 @@ export function main(argv, io = { out: (s) => console.log(s), err: (s) => consol
     const result = ownTests({ changed, files, read, readOld });
     for (const file of result.noOwn) io.err(`no test of its own: ${file}`);
     for (const [file, why] of result.reasons) io.err(`${file}: ${why}`);
-    const names = result[opts.project];
+    const names = [...new Set([...result[opts.project], ...(opts.scanners && opts.project === 'dino' && changed.some(isDinoSource) ? everyLineScanners(opts.root, files, read) : [])])].sort();
     if (!opts.run) {
         for (const name of names) io.out(name);
         return 0;
