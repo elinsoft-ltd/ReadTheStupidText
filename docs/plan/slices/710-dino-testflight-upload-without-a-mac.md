@@ -7,7 +7,7 @@
 
 *Cleanup check 2026-12-23: keep open, work items 1-4 not built (on `origin/main` there is no `testflight-upload-api.mjs` and `testflight-submit-dino` still says `runs-on: macos-26`). App Store Connect read live: the newest Dino build is 1.149.9 (20261222.142844, VALID); 1.149.10 and 1.149.11 are not there. Slice 711 has since published the reader 2 book sounds, so the order condition under "Getting the newest build up now" is met: `gh run rerun 51345318685 --failed` is due, when the owner asks.*
 
-*In progress (planned 2026-12-23): stopped by the owner 2026-12-24, resumed by the owner 2026-12-26; draft PR #2492 open, not merged.*
+*Built 2026-12-29 by a cloud batch (PR #2492), not merged. No real upload to Apple has run; the next release that builds iOS shows it.*
 
 **Decision (owner, 2026-12-26):** asked whether the night should resume this slice after the 2026-12-24 stop: "resume it." The stop is lifted and the night resumes it.
 
@@ -16,15 +16,13 @@
 - A second job, `testflight-submit-dino-mac` on `macos-26`, `needs` it and runs today's `altool` steps and the confirm step only when it failed. The run stays red, so the failure is seen. The fallback is removed after one green release of the API upload.
 - The unknowns (checksum, key role, extra file) are answered by that first release's log. No `testflight-probe.yml` is written.
 
-**resume:** nothing was uploaded to Apple by this slice. Branch `feat/s710`, draft PR #2492, worktree `s710`. The upload script, its tests and their `test-map.json` and `store-writes.json` entries are written and not reviewed.
-- `testflight-submit-dino` also needs `tools/dino/music` in its sparse checkout (the script imports `music-lib.mjs`).
-- Read in Apple's API reference 2026-12-29: `sourceFileChecksums` is optional in the commit call, and so are its `file` and `composite` parts and their `algorithm` and `hash`; the reference does not say how the hash is written. When Apple refuses the commit call with the checksum, the script sends it once more without that field.
+**The commit checksum.** Read in Apple's API reference 2026-12-29: `sourceFileChecksums` is optional in the commit call, and so are its `file` and `composite` parts and their `algorithm` and `hash`; the reference does not say how the hash is written. When Apple refuses the commit call with the checksum, the script sends it once more without that field.
 
 **Unparked 2026-12-23** (owner: "unpark 710 and 711"). It was parked the same day for the freeze on new work in the night run. Ready to start.
 
 **Untried:** uploading an `.ipa` with the App Store Connect API "build uploads" resources from an `ubuntu-latest` runner with this repo's API key. The repo has only uploaded with `altool` on a Mac.
 
-**Touches:** `.github/workflows/release-dino.yml` (over 20 lines), `.github/scripts/testflight-upload-api.mjs` (new) (over 20 lines), `.github/scripts/testflight-upload-api.test.mjs` (new) (over 20 lines), `.github/scripts/asc-confirm-build.mjs` (under 20 lines), `.github/scripts/asc-confirm-build.test.mjs` (under 20 lines), `.github/scripts/release-ios-marker.test.mjs` (under 20 lines), `.claude/test-map.json` (under 20 lines), `.claude/store-writes.json` (under 20 lines), `.github/scripts/store-writes-list.test.mjs` (under 20 lines), `.github/scripts/ship-targets.mjs` (under 20 lines), `.github/scripts/ship-targets.test.mjs` (under 20 lines), `.github/scripts/altool-verdict.test.mjs` (under 20 lines), `.github/scripts/ios-no-runner.test.mjs` (under 20 lines), `.github/scripts/release-ios-marker.test.mjs` (under 20 lines), `.github/scripts/rerun-no-runner.mjs` (under 20 lines), `.github/scripts/rerun-no-runner.test.mjs` (under 20 lines), `.github/workflows/dinoreader-ios.yml` (under 20 lines), `.github/workflows/dinoreader.yml` (under 20 lines), `.github/CLAUDE.md` (under 20 lines)
+**Touches:** `.github/workflows/release-dino.yml` (over 20 lines), `.github/scripts/testflight-upload-api.mjs` (new) (over 20 lines), `.github/scripts/testflight-upload-api.test.mjs` (new) (over 20 lines), `.github/scripts/asc-confirm-build.mjs` (under 20 lines), `.github/scripts/asc-confirm-build.test.mjs` (under 20 lines), `.github/scripts/release-ios-marker.test.mjs` (under 20 lines), `.claude/test-map.json` (under 20 lines), `.claude/store-writes.json` (under 20 lines), `.github/scripts/store-writes-list.test.mjs` (under 20 lines), `.github/scripts/ship-targets.mjs` (under 20 lines), `.github/scripts/ship-targets.test.mjs` (under 20 lines), `.github/scripts/altool-verdict.test.mjs` (under 20 lines), `.github/scripts/ios-no-runner.test.mjs` (under 20 lines), `.github/scripts/rerun-no-runner.mjs` (under 20 lines), `.github/scripts/rerun-no-runner.test.mjs` (under 20 lines), `.github/workflows/dinoreader-ios.yml` (under 20 lines), `.github/workflows/dinoreader.yml` (under 20 lines), `.github/CLAUDE.md` (under 20 lines)
 
 **Owner, 2026-12-24:** "I dont really care that it gets to test flight. its a fire and forget for me"; "I only care about app store itself. Failing to upload to test flight is not important. I just need to have an update every now and then on test flight".
 
@@ -33,6 +31,8 @@
 *Cleanup check 2026-12-26 (night): keep open. Work items 1-4 are not on `origin/main` (`testflight-submit-dino` still says `runs-on: macos-26`, no `testflight-upload-api.mjs`); draft PR #2492 is at dd2df8d4e. For the probe: the newest release, dino-v1.150.9, was already uploaded by the Mac job (run 52000223661, `testflight-submit-dino` success), so probing with that `.ipa` proves nothing. Use a release whose upload is missing (1.149.16 was on 2026-12-25; App Store Connect not re-read).*
 
 **Migrations:** none
+
+**Analytics:** none: a release pipeline change with nothing a user sees.
 
 split-ok: two unrelated release steps in two workflows (this one and Slice 711), each useful alone; asked for as two slices.
 
@@ -86,3 +86,27 @@ split-ok: two unrelated release steps in two workflows (this one and Slice 711),
 - Moved 2026-12-23 to a *Watch* line in `plan.md` *Outstanding work* (it waits for a release, so it does not hold the slice): the next release run that builds iOS ends `testflight-submit-dino` `success` on `ubuntu-latest`, and `asc-confirm-build.mjs` finds the build.
 
 **Not this slice's work (found 2026-12-23).** Run 51164736929 failed because `build-dinoios` got no `xcode-27` runner in either attempt, so nothing of that release was published (the next run published 1.149.10). The upload change does not remove that wait; recorded as a *Watch* line in `plan.md`.
+
+**Checks at 9a7a92189 (2026-12-29).** `scripts-node-owner` passed on the PC; `scripts-node` and `dino-no-test-books` passed on GitHub; actionlint was clean on both workflows. `tools-selftests-root-pwsh` was still running on GitHub when read, and the merge waits for it.
+
+*From review:*
+- review read: D:/ReadTheStupidText-worktrees/reviews/s710-high-2.md findings 9/9 "the upload step has no timeout of its own"
+- Level high, head 9a7a92189: 0 important, 9 small, none fixed (listed below). An earlier cloud pass was incomplete and does not count.
+
+#### Small review findings (not fixed)
+All small, not fixed. The first is the one to fix first if the upload ever hangs.
+- .github/workflows/release-dino.yml:479 the upload step has no `timeout-minutes` of its own, so a job that hits its 75-minute limit ends `cancelled` and the Mac fallback is skipped (reviews/s710-high-2.md #1)
+- .github/scripts/asc-confirm-build.mjs:85 `--check` reads only `/v1/builds`, so the Mac job can upload a build Apple has but has not listed yet (reviews/s710-high-2.md #2)
+- .github/scripts/testflight-upload-api.mjs:333 a commit answered 429 or 5xx that Apple did not apply is never sent again (reviews/s710-high-2.md #3)
+- .github/scripts/testflight-upload-api.mjs:368 an upload that fails after the reservation stays in Apple's account; whether that blocks a later upload is not confirmed (reviews/s710-high-2.md #4)
+- .github/scripts/asc-confirm-build.mjs:85 with `--check`, a failed API request is logged as "will ask again" and then "is not in App Store Connect" (reviews/s710-high-2.md #5)
+- .github/scripts/testflight-upload-api.mjs:298 a part refused with a temporary 4xx (408, `400 RequestTimeout`) is not sent again (reviews/s710-high-2.md #6)
+- .github/scripts/rerun-no-runner.test.mjs:314 the new test passes without any change in this diff and has a stray `RELEASE_JOBS.length > 0 &&` (reviews/s710-high-2.md #7)
+- .github/workflows/release-dino.yml:601 the Mac job's comment says the confirm step waits up to 10 minutes; it waits 30 (reviews/s710-high-2.md #8)
+- .github/CLAUDE.md:252 the removal rule names only the test in `ios-no-runner.test.mjs`; `release-ios-marker.test.mjs:129` also lists the fallback job (reviews/s710-high-2.md #9)
+
+#### For CLAUDE.md
+None: `.github/CLAUDE.md` was changed on this branch.
+
+#### Not yet verified
+- [session] No real upload to Apple has run (tested with fakes only): the next release run that builds iOS shows whether `testflight-submit-dino` gets the build into App Store Connect (the *Watch* line in `plan.md`).
