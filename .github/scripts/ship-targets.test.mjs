@@ -173,7 +173,9 @@ const GROUP_CASES = [
     ['MauiProgram.cs runs its own tests', 'src/Dino/DinoReader.App/MauiProgram.cs', 'dino-own', 'shared-guards shared-own'],
     ['an unmatched app file runs its own tests, not the whole Dino suite', 'src/Dino/DinoReader.App/X.cs', 'dino-own', 'shared-guards shared-own'],
     ['a wide pull request is still one dino-own group, never the whole project (Slice 743)', 'src/Dino/DinoReader.App/A.cs,src/Dino/DinoReader.App/B.cs,src/Dino/DinoReader.App/Store/C.cs,src/Dino/DinoReader.Core/D.cs,src/Dino/DinoReader.Core/E.cs,src/Dino/DinoReader.Core/F.cs,src/Dino/DinoReader.Core/G.cs', 'dino-own', 'shared-guards shared-own'],
-    ['a shared file runs both whole projects', 'src/Shared/Sirous.Reading.Application/X.cs', '', ''],
+    ['a shared file runs its own tests in Dino and Shared, never a whole project (Slice 743 part B)', 'src/Shared/Sirous.Reading.Application/X.cs', 'dino-own', 'shared-guards shared-own'],
+    ['a shared props file with no reader runs the scanners and the shared classes that read it', 'src/Shared/AndroidProguard.cfg', 'dino-own', 'shared-own'],
+    ['a shared file under Mobile.Shared is also one dino-own group', 'src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashReporter.cs', 'dino-own', 'shared-guards shared-own'],
 ];
 
 const sortedWords = (text) => text.split(' ').sort().join(' ');
@@ -253,6 +255,12 @@ test('a change that picks more than five narrow groups runs the whole project in
     assert.equal(groupOutputs(picked(6)).dinotests_groups, '');
 });
 
+test('the Debug-only hook group is not a group of the Release `shared` job, and Windows-only classes stay in the Windows job (Slice 743 part B)', () => {
+    const jobs = suiteOutputs({ groups: [{ group: 'shared-debug-hooks' }, { group: 'shared-windows-tests' }] });
+    assert.deepEqual([jobs.shared, jobs.sharedwindows], [false, true]);
+    assert.equal(groupOutputs({ groups: [{ group: 'shared-own' }, { group: 'shared-debug-hooks' }] }).shared_groups, 'shared-own');
+});
+
 test('a later shared-windows area group goes to the Windows job, not the Linux one (Slice 719)', () => {
     const jobs = suiteOutputs({ groups: [{ group: 'shared-windows-clipboard' }] });
     assert.deepEqual([jobs.sharedwindows, jobs.shared], [true, false]);
@@ -264,6 +272,7 @@ test('a new shared area group is run by the shared job, and every dotnet test gr
     const list = JSON.parse(readFileSync(fileURLToPath(new URL('../../.claude/test-map.json', import.meta.url)), 'utf8')).groups;
     const orphans = Object.entries(list)
         .filter(([, group]) => !group.manual && group.command.startsWith('dotnet test '))
+        .filter(([name]) => name !== 'shared-debug-hooks') // its own workflow (shared-debug-hooks.yml) runs it, in Debug
         .filter(([name]) => !Object.values(JOB_GROUPS).some((startsJob) => startsJob(name)));
     assert.deepEqual(orphans.map(([name]) => name), []);
 });

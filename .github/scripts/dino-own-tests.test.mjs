@@ -136,10 +136,10 @@ test('a shared class that reads the file by name is picked for the shared projec
     assert.deepEqual(dino(result), ['UsedTests']);
 });
 
-test('a changed file outside src/Dino picks nothing here', () => {
+test('a changed file outside src/Dino and src/Shared picks nothing here', () => {
     const r = repo({ 'Used.cs': 'public class Used { }' }, { UsedTests: 'new Used();' });
     const result = ownTests({ changed: ['README.md', 'tools/x.cs'], files: r.files, read: r.read });
-    assert.deepEqual(result, { dino: [], shared: [], noOwn: [], reasons: new Map() });
+    assert.deepEqual(result, { dino: [], shared: [], sharedwindows: [], noOwn: [], reasons: new Map() });
 });
 
 test('a file that is not C# (xaml, resx) is found by the tests that read it by name and by the scanner table, and is named when no test reads it', () => {
@@ -183,7 +183,7 @@ test('--run starts nothing when no class is picked, and the file with no test is
     const err = [];
     const code = main(['--root', root, '--run', `${CORE}Quiet.cs`], { out: (s) => out.push(s), err: (s) => err.push(s) });
     assert.equal(code, 0);
-    assert.match(out.join('\n'), /no test class picked for 1 changed Dino file\(s\), nothing run/);
+    assert.match(out.join('\n'), /no test class picked in dino for 1 changed Dino or shared file\(s\), nothing run/);
     assert.ok(err.some((l) => l === `no test of its own: ${CORE}Quiet.cs`));
 });
 
@@ -246,11 +246,11 @@ test('an unfilled {changed}, or neither files nor --base, fails the run and says
 test('a list of files that holds no Dino file is a normal run that starts nothing', (t) => {
     const run = startProgram(t, ['README.md', 'tools/x.ps1']);
     assert.equal(run.status, 0, run.stderr);
-    assert.match(run.stdout, /no test class picked for 0 changed Dino file\(s\), nothing run/);
+    assert.match(run.stdout, /no test class picked in dino for 0 changed Dino or shared file\(s\), nothing run/);
 });
 
 test('an unknown --project is refused', () => {
-    assert.throws(() => main(['--project', 'rtst']), /--project is dino or shared/);
+    assert.throws(() => main(['--project', 'rtst']), /--project is dino, shared or sharedwindows/);
 });
 
 test('every `}` and `{` the type reader meets is balanced in a file with a nested type and a string-free body', () => {
@@ -258,4 +258,93 @@ test('every `}` and `{` the type reader meets is balanced in a file with a neste
     const [outer] = declarations(code);
     assert.equal(outer.name, 'I');
     assert.equal(outer.hasBody, true);
+});
+
+// Slice 743 part B: the shared code Dino is built from.
+const APPLICATION = 'src/Shared/Sirous.Reading.Application/';
+const INFRA = 'src/Shared/Sirous.Reading.Infrastructure/';
+const WINDOWS = 'tests/Shared/Shared.Windows.Tests/';
+const sharedSrc = (body) => `namespace Sirous.Reading.Application;\n\n${body}\n`;
+
+/** In-memory repo of made-up sources in src/Shared and src/Dino, and test classes in all three projects. */
+function sharedRepo({ shared = {}, dinoSrc = {}, dinoTests = {}, sharedTests = {}, windowsTests = {} }) {
+    const files = {
+        ...Object.fromEntries(Object.entries(shared).map(([f, text]) => [f, sharedSrc(text)])),
+        ...Object.fromEntries(Object.entries(dinoSrc).map(([f, text]) => [`${CORE}${f}`, src(text)])),
+        ...Object.fromEntries(Object.entries(dinoTests).map(([n, body]) => [`${TESTS}${n}.cs`, testClass(n, body)])),
+        ...Object.fromEntries(Object.entries(sharedTests).map(([n, body]) => [`${SHARED}${n}.cs`, testClass(n, body, 'ReadTheStupidText.Tests')])),
+        ...Object.fromEntries(Object.entries(windowsTests).map(([n, body]) => [`${WINDOWS}${n}.cs`, testClass(n, body, 'Shared.Windows.Tests')])),
+    };
+    return { files: Object.keys(files), read: (f) => files[f] };
+}
+const pickShared = (changed, r) => ownTests({ changed, files: r.files, read: r.read });
+
+test('a shared base class with a Dino subclass brings the tests of the subclass, and its own tests in every project', () => {
+    const r = sharedRepo({
+        shared: { [`${APPLICATION}Base.cs`]: 'public abstract class Base { }' },
+        dinoSrc: { 'Kid.cs': 'public class Kid : Base { }', 'Grandkid.cs': 'public class Grandkid : Kid { }', 'Other.cs': 'public class Other { }' },
+        dinoTests: { KidTests: 'new Kid();', GrandkidTests: 'new Grandkid();', OtherTests: 'new Other();' },
+        sharedTests: { BaseTests: 'Base.Go();' },
+    });
+    const result = pickShared([`${APPLICATION}Base.cs`], r);
+    assert.deepEqual(dino(result), ['GrandkidTests', 'KidTests']);
+    assert.deepEqual(result.shared, ['ReadTheStupidText.Tests.BaseTests']);
+});
+
+test('a shared file picks its own tests in all three projects, and a Dino test class that names a type of it', () => {
+    const r = sharedRepo({
+        shared: { [`${INFRA}Clip.cs`]: 'public class Clip { }', [`${APPLICATION}Used.cs`]: 'public class Used { }' },
+        dinoTests: { ClipDinoTests: 'new Clip();', UsedDinoTests: 'new Used();' },
+        sharedTests: { ClipSharedTests: 'new Clip();' },
+        windowsTests: { ClipWindowsTests: 'new Clip();', UsedWindowsTests: 'new Used();' },
+    });
+    const result = pickShared([`${INFRA}Clip.cs`], r);
+    assert.deepEqual(dino(result), ['ClipDinoTests']);
+    assert.deepEqual(result.shared, ['ReadTheStupidText.Tests.ClipSharedTests']);
+    assert.deepEqual(result.sharedwindows, ['Shared.Windows.Tests.ClipWindowsTests']);
+});
+
+test('Shared.Windows.Tests is its own project: a file of a project it does not reference never picks its classes', () => {
+    const r = sharedRepo({
+        shared: { 'src/Shared/Sirous.Reading.Mobile.Shared/Clip.cs': 'public class Clip { }' },
+        windowsTests: { ClipWindowsTests: 'new Clip();', NameTests: 'Read("Clip.cs");' },
+    });
+    const result = pickShared(['src/Shared/Sirous.Reading.Mobile.Shared/Clip.cs'], r);
+    assert.deepEqual(result.sharedwindows, ['Shared.Windows.Tests.NameTests']);
+    assert.deepEqual(result.shared, []);
+});
+
+test('a shared file with no test of its own is named, and picks no class', () => {
+    const r = sharedRepo({ shared: { [`${APPLICATION}Lonely.cs`]: 'public class Lonely { }' }, dinoTests: { OtherTests: '' } });
+    const result = pickShared([`${APPLICATION}Lonely.cs`], r);
+    assert.deepEqual([result.dino, result.shared, result.sharedwindows], [[], [], []]);
+    assert.deepEqual(result.noOwn, [`${APPLICATION}Lonely.cs`]);
+});
+
+test('a shared interface pulls in its implementers only when it has a method with a body', () => {
+    const r = (iface) => sharedRepo({
+        shared: { [`${APPLICATION}IThing.cs`]: iface },
+        dinoSrc: { 'Impl.cs': 'public class Impl : IThing { }' },
+        dinoTests: { ImplTests: 'new Impl();' },
+    });
+    assert.deepEqual(dino(pickShared([`${APPLICATION}IThing.cs`], r('public interface IThing { void Go(); }'))), []);
+    assert.deepEqual(dino(pickShared([`${APPLICATION}IThing.cs`], r('public interface IThing { void Go() { } }'))), ['ImplTests']);
+});
+
+test('a shared file picked for Shared.Windows.Tests alone starts no dotnet test with an empty filter for the others', () => {
+    assert.equal(testCommand('shared', []), null);
+    assert.equal(testCommand('sharedwindows', []), null);
+    assert.match(testCommand('sharedwindows', ['Shared.Windows.Tests.A']), /Shared\.Windows\.Tests\.csproj --filter-class "Shared\.Windows\.Tests\.A"$/);
+});
+
+test('Windows-only classes are never run, and never reported as passed, on another system', (t) => {
+    if (process.platform === 'win32') return t.skip('the Windows run itself needs dotnet');
+    const { root } = gitRepo(t, {
+        [`${INFRA}Clip.cs`]: sharedSrc('public class Clip { }'),
+        [`${WINDOWS}ClipWindowsTests.cs`]: testClass('ClipWindowsTests', 'new Clip();', 'Shared.Windows.Tests'),
+    });
+    const err = [];
+    const code = main(['--root', root, '--project', 'sharedwindows', '--run', `${INFRA}Clip.cs`], { out: () => {}, err: (s) => err.push(s) });
+    assert.equal(code, 1);
+    assert.ok(err.some((l) => l.startsWith('windows-only: Shared.Windows.Tests.ClipWindowsTests')));
 });

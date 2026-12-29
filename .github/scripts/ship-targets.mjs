@@ -334,7 +334,8 @@ const isWindowsGroup = (group) => group.startsWith('shared-windows-');
 
 export const JOB_GROUPS = {
     // By prefix, so an area group added to the list later is run, never silently dropped.
-    shared: (group) => group.startsWith('shared-') && !isWindowsGroup(group),
+    // Slice 743 part B: `shared-debug-hooks` is its own workflow (shared-debug-hooks.yml, a Debug build); the `shared` job builds Release, where its two classes do not exist and a run would find no test.
+    shared: (group) => group.startsWith('shared-') && !isWindowsGroup(group) && group !== 'shared-debug-hooks',
     sharedwindows: isWindowsGroup,
     dinotests: (group) => isWholeDinoGroup(group) || isDinoArea(group),
     dinocontent: (group) => group === 'dino-content',
