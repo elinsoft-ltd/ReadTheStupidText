@@ -38,8 +38,8 @@ internal sealed partial class CornerTabs : Grid
 	// Slice 648 F1: the Windows corner's lock glyph is 28 (the boards); every other rail keeps 26.
 	private double RailLockGlyphSize => _sizes.RailLockGlyph > 0 ? _sizes.RailLockGlyph : RailGlyph;
 
-	private readonly Border[] _roots = new Border[LockIndex + 1];
-	private readonly Button[] _hits = new Button[LockIndex + 1];
+	private Border[] _roots = []; // this build's items and their hit buttons, made by NewItems for every build and never used by another one (Slice 746 line g)
+	private Button[] _hits = [];
 	private CornerTab _selected = CornerTab.Books;
 	private bool _rail;
 	private CornerSizes _sizes = CornerLayout.SizesOf(CornerLayout.ChromeOf(393, 852, false));
@@ -67,22 +67,56 @@ internal sealed partial class CornerTabs : Grid
 		_wantSizes = _sizes;
 		HandlerChanged += (_, _) => FitAllBarLabels(); // Slice 750 T2: the labels are fitted once the native side is there
 		FlowDirection = FlowDirection.LeftToRight; // never mirrored (Slice 96)
-		for (int i = 0; i < TabCount; i++)
-		{
-			int index = i;
-			_hits[i] = UiUsage.Press(NewHit(Ids[i]), TabControls[i], () => TabRequested?.Invoke(Tabs[index])); // Slice 352: counted before the tab changes
-		}
-
-		_hits[LockIndex] = UiUsage.Press(NewHit(Ids[LockIndex]), UiControls.OpenCorner, () => LockRequested?.Invoke()); // the one control name the Worker's closed list has for it: the lock opens or closes the grown-ups' places
-		for (int i = 0; i <= LockIndex; i++)
-		{
-			_roots[i] = new Border { StrokeThickness = 0, BackgroundColor = Colors.Transparent };
-			int index = i;
-			_roots[i].SizeChanged += (_, _) => FitBarLabel(index); // the column's width is known only after layout
-		}
-
 		Rebuild();
 	}
+
+	// Slice 746 line g: Windows can refuse a view that was in an earlier build for good (COMException 0x800F1000), so every build has its own items, buttons and pulse ring, and none of them is ever put in again.
+	// What a replaced build's views still raise (a size, the pointer, a click) is dropped: each handler asks IsCurrent first.
+	private void NewItems()
+	{
+		Border[] roots = new Border[LockIndex + 1];
+		Button[] hits = new Button[LockIndex + 1];
+		for (int i = 0; i <= LockIndex; i++)
+		{
+			roots[i] = NewRoot(i);
+			hits[i] = i == LockIndex ? NewLockHit(roots[i]) : NewTabHit(i, roots[i]);
+		}
+
+		(_roots, _hits, _hovered) = (roots, hits, -1); // the pointer enters the new item at its next move
+		Pulse = new LockPulse();
+	}
+
+	private Border NewRoot(int i)
+	{
+		var root = new Border { StrokeThickness = 0, BackgroundColor = Colors.Transparent };
+		root.SizeChanged += (_, _) => // the column's width is known only after layout
+		{
+			if (IsCurrent(i, root))
+			{
+				FitBarLabel(i);
+			}
+		};
+		return root;
+	}
+
+	private Button NewTabHit(int i, Border root) => UiUsage.Press(NewHit(Ids[i]), TabControls[i], () => // Slice 352: counted before the tab changes
+	{
+		if (IsCurrent(i, root))
+		{
+			TabRequested?.Invoke(Tabs[i]);
+		}
+	});
+
+	// OpenCorner is the one control name the Worker's closed list has for it: the lock opens or closes the grown-ups' places.
+	private Button NewLockHit(Border root) => UiUsage.Press(NewHit(Ids[LockIndex]), UiControls.OpenCorner, () =>
+	{
+		if (IsCurrent(LockIndex, root))
+		{
+			LockRequested?.Invoke();
+		}
+	});
+
+	private bool IsCurrent(int i, Border root) => ReferenceEquals(_roots[i], root);
 
 	// Slice 704e E4: a bar label wider than its column ("Çalma listeleri") shrinks to fit on its one line; one that fits keeps the mock's size.
 	private void FitAllBarLabels()
@@ -127,28 +161,20 @@ internal sealed partial class CornerTabs : Grid
 	/// <summary>The lock was tapped.</summary>
 	public event Action? LockRequested;
 
-	/// <summary>The view of <paramref name="tab"/>'s item, which the tour rings (Slice 701 part D).</summary>
+	/// <summary>The view of <paramref name="tab"/>'s item, which the tour rings (Slice 701 part D). Ask again each time: a rebuild makes new items.</summary>
 	public View TabView(CornerTab tab) => _roots[Array.IndexOf(Tabs, tab)];
 
 	/// <summary>The lock item's view, which the pulse ring and the hint point at.</summary>
 	public View LockView => _roots[LockIndex];
 
-	/// <summary>The amber ring that pulses around the lock's glyph when a faded tab is tapped (decision 9). It lives in the glyph's box, in both shapes.</summary>
-	public LockPulse Pulse { get; } = new();
+	/// <summary>The amber ring that pulses around the lock's glyph when a faded tab is tapped (decision 9). It lives in the glyph's box, in both shapes; every build has its own.</summary>
+	public LockPulse Pulse { get; private set; } = new();
 
 	/// <summary>Pulses the ring around the lock for 2 seconds (nothing with reduce motion).</summary>
 	public void PulseLock() => Pulse.Run();
 
-	// The glyph and its pulse ring share the box: the ring is taken from the previous build's grid first (a view has one parent).
-	private Grid GlyphWithRing(LockGlyph glyph)
-	{
-		if (Pulse.Ring.Parent is Layout old)
-		{
-			old.Remove(Pulse.Ring);
-		}
-
-		return new Grid { Children = { glyph, Pulse.Ring } };
-	}
+	// The glyph and its pulse ring share the box.
+	private Grid GlyphWithRing(LockGlyph glyph) => new() { Children = { glyph, Pulse.Ring } };
 
 	public CornerTab Selected
 	{
@@ -225,10 +251,10 @@ internal sealed partial class CornerTabs : Grid
 		}
 	}
 
-	// The tip got its native side. During a build nothing is measured: the build's own Restyle asks when it is done.
-	private void AskTipFitOnceBuilt()
+	// The tip got its native side. During a build nothing is measured: the build's own Restyle asks when it is done. A replaced build's tip asks nothing.
+	private void AskTipFitOnceBuilt(Label tip)
 	{
-		if (!_building)
+		if (!_building && ReferenceEquals(tip, _tip))
 		{
 			AskTipFit();
 		}
@@ -327,39 +353,52 @@ internal sealed partial class CornerTabs : Grid
 
 	private void Rebuild()
 	{
+		bool pulsing = Pulse.Ring.IsVisible; // a pulse that runs goes on around the new lock
+		if (pulsing)
+		{
+			Pulse.Stop();
+		}
+
 		Children.Clear();
-		RowDefinitions = [];
-		ColumnDefinitions = [];
-		(_tip, _lockHint, _lockGlyph, _lockLabel, _lockBox) = (null, null, null, null, null); // Slice 746 line g: a build that throws part-way leaves no view of an older build behind; the items and their buttons are taken from their old parents by DetachRoot
+		(_tip, _lockHint, _lockGlyph, _lockLabel, _lockBox) = (null, null, null, null, null); // Slice 746 line g: a build that throws part-way leaves no view of an older build behind
+		NewItems();
+		bool railShape = _rail || _sizes.TabStacked;
+		RowDefinitions = [new RowDefinition(railShape ? GridLength.Star : GridLength.Auto)]; // the rail fills its column, the bar is as high as its items
 		BackgroundColor = _rail ? Colors.Transparent : Colors.White;
-		SafeAreaEdges = _rail ? new SafeAreaEdges(SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.None, SafeAreaRegions.None) : new SafeAreaEdges(SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.Container); // Slice 738: the bar's line and background run edge to edge, its items clear a side inset (RebuildBar); the rail's background runs to the screen edge, its content clears a left safe area
+		SafeAreaEdges = _rail ? new SafeAreaEdges(SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.None, SafeAreaRegions.None) : new SafeAreaEdges(SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.Container); // Slice 738: the bar's line and background run edge to edge, its items clear a side inset (BuildBar); the rail's background runs to the screen edge, its content clears a left safe area
 		Padding = new Thickness(0);
+		var build = new Grid { SafeAreaEdges = SafeAreaEdges.None }; // this Grid keeps the insets; put in when it is complete, as this Grid's only child
 		if (_sizes.TabStacked)
 		{
-			RebuildStackedRail();
+			BuildStackedRail(build);
 		}
 		else if (_rail)
 		{
-			RebuildRail();
+			BuildRail(build);
 		}
 		else
 		{
-			RebuildBar();
-			if (_fullWidth)
-			{
-				ShelfEdges.Apply(this, edgeToEdge: true); // walks the descendants, which include the bar itself, so it sets the bar to None too
-				SafeAreaEdges = new SafeAreaEdges(SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.Container); // after Apply: the bar keeps the home bar's bottom inset (Slice 714)
-			}
+			BuildBar(build);
+		}
+
+		Children.Add(build);
+		if (!railShape && _fullWidth)
+		{
+			ShelfEdges.Apply(this, edgeToEdge: true); // walks the descendants, which include the bar itself, so it sets the bar to None too
+			SafeAreaEdges = new SafeAreaEdges(SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.Container); // after Apply: the bar keeps the home bar's bottom inset (Slice 714)
 		}
 
 		Restyle();
+		if (pulsing)
+		{
+			Pulse.Run();
+		}
 	}
 
-	private void RebuildBar()
+	private void BuildBar(Grid build)
 	{
-		RowSpacing = 0;
-		RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)];
-		this.Add(new BoxView { Color = BarLine, HeightRequest = 1 }, 0, 0);
+		build.RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)];
+		build.Add(new BoxView { Color = BarLine, HeightRequest = 1 }, 0, 0);
 		var items = new Grid
 		{
 			ColumnSpacing = 0,
@@ -367,57 +406,40 @@ internal sealed partial class CornerTabs : Grid
 			SafeAreaEdges = new SafeAreaEdges(SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.None),
 			ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)],
 		};
-		this.Add(items, 0, 1);
+		build.Add(items, 0, 1);
 		for (int i = 0; i <= LockIndex; i++)
 		{
-			DetachRoot(i);
 			BuildBarItem(i);
 			items.Add(_roots[i], i, 0);
 		}
 	}
 
-	private void RebuildRail()
+	private void BuildRail(Grid build)
 	{
-		RowSpacing = _sizes.RailGap;
-		RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto)];
+		build.RowSpacing = _sizes.RailGap;
+		build.RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto)];
 		for (int i = 0; i < TabCount; i++)
 		{
-			DetachRoot(i);
 			BuildRailItem(i);
-			this.Add(_roots[i], 0, i);
+			build.Add(_roots[i], 0, i);
 		}
 
-		DetachRoot(LockIndex);
 		BuildRailLock();
 		var foot = new VerticalStackLayout { Spacing = CornerLayout.RailFootGap, Children = { new BoxView { Color = RailLine, HeightRequest = 1, Margin = new Thickness(0, 0, 0, CornerLayout.RailFootGap) }, _roots[LockIndex] }, VerticalOptions = LayoutOptions.End };
-		_tip = new Label { FontSize = RailTipSize, TextColor = DinoTokens.Get(DinoTokens.Body), Padding = new Thickness(14, 0), IsVisible = false, AutomationId = "LockTip" };
-		_tip.HandlerChanged += (_, _) => AskTipFitOnceBuilt();
-		foot.Children.Add(_tip);
-		this.Add(foot, 0, 5);
-	}
-
-	private void DetachRoot(int i)
-	{
-		if (_roots[i].Parent is Layout previous)
-		{
-			previous.Remove(_roots[i]);
-		}
-
-		if (_hits[i].Parent is Layout oldParent)
-		{
-			oldParent.Remove(_hits[i]); // the previous build's content is dropped; its hit button is reused
-		}
+		var tip = new Label { FontSize = RailTipSize, TextColor = DinoTokens.Get(DinoTokens.Body), Padding = new Thickness(14, 0), IsVisible = false, AutomationId = "LockTip" };
+		tip.HandlerChanged += (_, _) => AskTipFitOnceBuilt(tip);
+		_tip = tip;
+		foot.Children.Add(tip);
+		build.Add(foot, 0, 5);
 	}
 
 	private void BuildBarItem(int i)
 	{
 		Border root = _roots[i];
-		root.GestureRecognizers.Clear();
 		string name = i == LockIndex ? AppResources.Lock_Locked : NameOf(Tabs[i]);
 		_hits[i].Text = name;
 		root.Content = i == LockIndex ? BuildBarLock() : BarContent(i, name);
-		root.HeightRequest = -1; // a bar tab grows with its label (font scale, Arabic and Farsi); only a least height is set
-		root.MinimumHeightRequest = CornerLayout.TabBarMinHeight(_sizes, BarLabelGap);
+		root.MinimumHeightRequest = CornerLayout.TabBarMinHeight(_sizes, BarLabelGap); // a bar tab grows with its label (font scale, Arabic and Farsi); only a least height is set
 		root.StrokeShape = new RoundRectangle { CornerRadius = 0 };
 		root.Padding = new Thickness(0, _sizes.TabBar.Top, 0, _sizes.TabBar.Bottom);
 	}
@@ -452,12 +474,10 @@ internal sealed partial class CornerTabs : Grid
 	private void BuildRailItem(int i)
 	{
 		Border root = _roots[i];
-		root.GestureRecognizers.Clear();
 		string name = NameOf(Tabs[i]);
 		_hits[i].Text = name;
 		root.Content = RailContent(i, name);
 		root.HeightRequest = _sizes.TabHeight;
-		root.MinimumHeightRequest = -1;
 		root.StrokeShape = new RoundRectangle { CornerRadius = _sizes.TabRadius };
 		root.Padding = new Thickness(_sizes.TabPadding, 0);
 		if (DesktopTips.IsWindows)
@@ -497,7 +517,6 @@ internal sealed partial class CornerTabs : Grid
 	private void BuildRailLock()
 	{
 		Border root = _roots[LockIndex];
-		root.GestureRecognizers.Clear();
 		_hits[LockIndex].Text = AppResources.Lock_Locked;
 		_lockGlyph = new LockGlyph(open: false, DinoTokens.Get(DinoTokens.Ink), RailLockGlyphSize);
 		_lockLabel = new Label { FontSize = RailLockSize, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.TailTruncation, MaxLines = 1 };
@@ -515,7 +534,6 @@ internal sealed partial class CornerTabs : Grid
 		SetColumnSpan((BindableObject)_hits[LockIndex], 3);
 		root.Content = row;
 		root.HeightRequest = Math.Max(_sizes.TabHeight, RailLockHeight);
-		root.MinimumHeightRequest = -1;
 		root.StrokeShape = new RoundRectangle { CornerRadius = _sizes.TabRadius };
 		root.Padding = new Thickness(_sizes.TabPadding, 0);
 		if (DesktopTips.IsWindows)
@@ -531,14 +549,19 @@ internal sealed partial class CornerTabs : Grid
 	private void WireHover(Border root, int i)
 	{
 		var pointer = new PointerGestureRecognizer();
-		pointer.PointerEntered += (_, _) => SetHover(i);
-		pointer.PointerExited += (_, _) => SetHover(-1);
+		pointer.PointerEntered += (_, _) => SetHover(root, i, i);
+		pointer.PointerExited += (_, _) => SetHover(root, i, -1);
 		root.GestureRecognizers.Add(pointer);
 	}
 
-	private void SetHover(int index)
+	private void SetHover(Border root, int i, int hovered)
 	{
-		_hovered = index;
+		if (!IsCurrent(i, root))
+		{
+			return; // the pointer left an item of a replaced build
+		}
+
+		_hovered = hovered;
 		Restyle();
 	}
 

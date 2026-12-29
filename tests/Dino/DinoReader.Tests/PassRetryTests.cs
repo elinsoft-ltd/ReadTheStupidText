@@ -151,19 +151,47 @@ public class PassRetryTests
     {
         string rebuild = Member("CornerTabs.cs", "private void Rebuild()");
 
-        Assert.Contains("Children.Clear();\n\t\tRowDefinitions = [];\n\t\tColumnDefinitions = [];\n\t\t(_tip, _lockHint, _lockGlyph, _lockLabel, _lockBox) = (null, null, null, null, null);", rebuild);
+        Assert.Contains("Children.Clear();\n\t\t(_tip, _lockHint, _lockGlyph, _lockLabel, _lockBox) = (null, null, null, null, null);", rebuild);
+        Assert.Contains("\n\t\tNewItems();", rebuild);
+        Assert.Contains("(_roots, _hits, _hovered) = (roots, hits, -1);", Member("CornerTabs.cs", "private void NewItems()"));
+        Assert.Contains("Pulse = new LockPulse();", Member("CornerTabs.cs", "private void NewItems()"));
+    }
+
+    [Fact]
+    public void A_corner_tab_build_puts_in_only_its_own_new_layout_and_never_moves_a_view_of_an_earlier_one()
+    {
+        string all = Source("CornerTabs.cs") + Source("Tour", "CornerTabs.Stacked.cs");
+
+        Assert.Equal(2, all.Split("Children.Add(").Length - 1); // the build itself, and the tip into the rail's foot
+        Assert.Contains("\n\t\tChildren.Add(build);", Member("CornerTabs.cs", "private void Rebuild()"));
+        Assert.DoesNotContain("this.Add(", all);
+        Assert.DoesNotContain(".Remove(", all); // a view taken from its old parent is a view about to be put in again
+        Assert.Equal(1, all.Split("new Border[").Length - 1);
+        Assert.Equal(1, all.Split("new Button[").Length - 1);
+    }
+
+    [Fact]
+    public void What_a_replaced_builds_views_still_raise_is_dropped()
+    {
+        Assert.Contains("ReferenceEquals(_roots[i], root)", Source("CornerTabs.cs"));
+        foreach (string signature in (string[])["private Border NewRoot(", "private Button NewTabHit(", "private Button NewLockHit(", "private void SetHover("])
+        {
+            Assert.Contains("IsCurrent(", Member("CornerTabs.cs", signature));
+        }
+
+        Assert.Contains("ReferenceEquals(tip, _tip)", Member("CornerTabs.cs", "private void AskTipFitOnceBuilt("));
     }
 
     [Fact]
     public void The_rail_foot_uses_the_shared_gap_and_a_new_tip_is_measured_once_it_has_a_native_side()
     {
-        string rail = Member("CornerTabs.cs", "private void RebuildRail()");
+        string rail = Member("CornerTabs.cs", "private void BuildRail(");
 
         Assert.Contains("Spacing = CornerLayout.RailFootGap", rail);
         Assert.Contains("Margin = new Thickness(0, 0, 0, CornerLayout.RailFootGap)", rail);
-        Assert.Contains("_tip.HandlerChanged += (_, _) => AskTipFitOnceBuilt();", rail);
+        Assert.Contains("tip.HandlerChanged += (_, _) => AskTipFitOnceBuilt(tip);", rail);
         Assert.Contains("_tip?.Handler is null", Member("CornerTabs.cs", "private void AskTipFit()"));
-        Assert.Contains("if (!_building)", Member("CornerTabs.cs", "private void AskTipFitOnceBuilt()"));
+        Assert.Contains("if (!_building &&", Member("CornerTabs.cs", "private void AskTipFitOnceBuilt("));
     }
 
     [Fact]
