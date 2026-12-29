@@ -217,7 +217,7 @@ public partial class FirstRunPage : ContentPage
 		Arrange(LanguageButtonGrid.ShapeIn(_windowSize, _languageShell));
 	}
 
-	// The shell gets its own width after the page's: only then are the columns of a phone held sideways known.
+	// The shell gets its own width after the page's: the columns of a phone held sideways, first taken from the window's width, then follow the shell's.
 	private void OnShellSized()
 	{
 		if (!_windowSize.IsZero && LanguageButtonGrid.ShapeIn(_windowSize, _languageShell) is var shape && shape != _shape)
