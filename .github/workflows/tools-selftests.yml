@@ -52,6 +52,7 @@ jobs:
       tooling: ${{ steps.scope.outputs.tooling }}
       toolingslow: ${{ steps.scope.outputs.toolingslow }}
       tooltests: ${{ steps.scope.outputs.tooltests }}
+      selftestgroups: ${{ steps.scope.outputs.selftestgroups }}
       flowlint: ${{ steps.scope.outputs.flowlint }}
       audio: ${{ steps.scope.outputs.audio }}
       guard: ${{ steps.scope.outputs.guard }}
@@ -187,6 +188,8 @@ jobs:
           flag bucketproof '^(tools/dino/content/|\.github/actions/dino-content/|\.github/scripts/(content-lock-paths|compare-live-store)[^/]*\.mjs$|\.github/workflows/tools-selftests\.yml$)' files-content-from-bucket.txt
           flag lock '^content\.lock$' files-audio-alignment.txt
           pick_to selftests
+          # PROBE (Slice 761 item 1, removed after the probe): the part names of the picked groups.
+          node -e "const g=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8')).groups.map(x=>x.group).map(n=>n.replace(/^tools-selftests-/,'').replace(/-(pwsh|powershell)\$/,''));console.log('selftestgroups= '+[...new Set(g)].join(' ')+' ')" "$RUNNER_TEMP/picked-selftests.json" >> "$GITHUB_OUTPUT"
           # Slice 750 L1: the groups of `selftests-slow` (emulator-lintselftest, scan) belong to that job; a pick of only those must not start `selftests` too.
           slow_groups='"group": "tools-selftests-(emulator-lintselftest|scan)-'
           grep -vE "$slow_groups" "$RUNNER_TEMP/picked-selftests.json" > "$RUNNER_TEMP/picked-selftests-fast.json" || true
@@ -542,6 +545,7 @@ jobs:
         run: ./tools/phone/test-phone-lib.ps1
 
       - name: Phone tap self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' phone ') }}
         run: ./tools/phone/test-tap.ps1
 
       - name: Phone quoting self-test (${{ matrix.shell }})
