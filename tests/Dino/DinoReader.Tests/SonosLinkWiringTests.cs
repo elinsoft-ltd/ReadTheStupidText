@@ -1,0 +1,111 @@
+using DinoReader.BookBuilder;
+using DinoReader.Core;
+using Xunit;
+
+namespace DinoReader.Tests;
+
+// Slice 766: the app files that use MAUI and Android types are not linked into this project, so their wiring is pinned by reading the source.
+public sealed class SonosLinkWiringTests
+{
+    private static string App(params string[] path) =>
+        File.ReadAllText(Path.Combine([StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", .. path])).ReplaceLineEndings("\n");
+
+    private static string MainActivity() => App("Platforms", "Android", "MainActivity.cs");
+
+    // The method's text from its signature to its closing brace (braces in strings are balanced in these methods).
+    private static string Body(string source, string signature)
+    {
+        int start = source.IndexOf(signature, StringComparison.Ordinal);
+        Assert.True(start >= 0, $"no method '{signature}'");
+        int depth = 0;
+        for (int i = source.IndexOf('{', start); i < source.Length; i++)
+        {
+            depth += source[i] == '{' ? 1 : source[i] == '}' ? -1 : 0;
+            if (depth == 0)
+            {
+                return source[start..(i + 1)];
+            }
+        }
+
+        throw new InvalidOperationException($"'{signature}' has no closing brace");
+    }
+
+    private static void AssertInOrder(string text, string first, string then)
+    {
+        int at = text.IndexOf(first, StringComparison.Ordinal);
+        Assert.True(at >= 0, $"no '{first}'");
+        Assert.True(text.IndexOf(then, at + first.Length, StringComparison.Ordinal) >= 0, $"no '{then}' after '{first}'");
+    }
+
+    [Fact]
+    public void A_code_goes_to_the_handler_attached_last_and_an_ending_window_detaches_only_its_own()
+    {
+        var slot = new SonosLinkSlot();
+        List<string> first = [], second = [];
+        Action<string> openFirst = first.Add, openSecond = second.Add;
+
+        slot.Attach(openFirst);
+        slot.Attach(openSecond); // Sonos starts a second window over the app's own
+        slot.Offer("a");
+        slot.Detach(openFirst); // the hidden window ending must not remove the newer one
+        slot.Offer("b");
+
+        Assert.Empty(first);
+        Assert.Equal(["a", "b"], second);
+    }
+
+    [Fact]
+    public void A_code_with_no_handler_waits_and_is_handed_over_once()
+    {
+        var slot = new SonosLinkSlot();
+        List<string> opened = [];
+        Action<string> open = opened.Add;
+        slot.Attach(open);
+        slot.Detach(open);
+
+        slot.Offer("a");
+        Assert.Empty(opened);
+        slot.Attach(open);
+        slot.Attach(open); // every activation attaches again
+
+        Assert.Equal(["a"], opened);
+    }
+
+    // Review finding 2: how the hand-over to Sonos ended is counted, one count per ending.
+    [Fact]
+    public void A_returned_result_is_counted_after_the_activity_is_told_to_finish()
+    {
+        string body = Body(App("SonosLinkPage.xaml.cs"), "async Task ReturnResultAsync");
+
+        AssertInOrder(body, "host.Finish();", "UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.ResultReturned);");
+    }
+
+    [Fact]
+    public void A_result_that_could_not_be_returned_is_counted()
+    {
+        string body = Body(App("SonosLinkPage.xaml.cs"), "async Task ReturnResultAsync");
+
+        AssertInOrder(body, "catch (Exception ex)", "UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.ResultFailed);");
+    }
+
+    [Fact]
+    public void An_opened_callback_address_is_counted_on_every_platform()
+    {
+        string body = Body(App("SonosLinkPage.xaml.cs"), "async Task OpenSonosAsync");
+
+        AssertInOrder(body, "if (await Launcher.Default.OpenAsync(callback))", "UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.CallbackOpened);");
+        AssertInOrder(body, "#endif\n\t\ttry", "UiScreenActions.CallbackOpened"); // outside the Android-only block
+    }
+
+    // Review finding 1: the window attaches its handler on Window.Created, which base.OnPostCreate raises. In OnCreate the first, hidden window's handler is still the attached one.
+    [Fact]
+    public void A_link_that_started_an_activity_is_handed_over_after_its_window_is_created()
+    {
+        string source = MainActivity();
+
+        Assert.DoesNotContain("SonosLinkRouter.Receive", Body(source, "void OnCreate(Bundle? savedInstanceState)"));
+        string posted = Body(source, "void OnPostCreate(Bundle? savedInstanceState)");
+        AssertInOrder(posted, "base.OnPostCreate(savedInstanceState);", "SonosLinkRouter.Receive(Intent?.DataString);");
+        AssertInOrder(posted, "if (savedInstanceState is null && !LaunchedFromHistory)", "SonosLinkRouter.Receive(Intent?.DataString);");
+    }
+}

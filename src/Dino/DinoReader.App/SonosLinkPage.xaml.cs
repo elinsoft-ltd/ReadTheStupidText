@@ -15,6 +15,10 @@ public partial class SonosLinkPage : ContentPage
 {
 	private const string SonosEndpoint = StoreClient.BaseAddress + "/sonos";
 	private const string JsonMime = "application/json";
+#if DEBUG
+	// Slice 766 item 4: the test hand-back carries what the Worker's callback does (made-up values), so an emulator run shows the result path too.
+	private const string TestCallbackTail = "/addAccount?state=sid%3D1%26hhid%3Dtest%26callbackPath%3D%2FaddAccount&code=00000000000000000000000000000000";
+#endif
 	private static readonly TimeSpan CallTimeout = TimeSpan.FromSeconds(20);
 	private static readonly HttpClient Http = new(new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false }) { Timeout = Timeout.InfiniteTimeSpan };
 
@@ -91,7 +95,7 @@ public partial class SonosLinkPage : ContentPage
 			else if (DinoReader.Testing.SonosTestHandBack.TryTake())
 			{
 				Log("test hand-back"); // Slice 504 B4: no Worker, no store, no remembered proof; straight to the gate and the opening
-				await OpenSonosAsync(DinoReader.Testing.SonosTestHandBack.Callback);
+				await OpenSonosAsync(new Uri(DinoReader.Testing.SonosTestHandBack.Callback.OriginalString + TestCallbackTail));
 			}
 #endif
 			else
@@ -229,6 +233,9 @@ public partial class SonosLinkPage : ContentPage
 	// A refused or cancelled gate keeps the callback (the code is used up) and leaves _done clear, so a later Connect press re-runs only the gate and the opening (review finding 1).
 	private async Task OpenSonosAsync(Uri callback)
 	{
+#if ANDROID
+		Android.App.Activity? sonosHost = SonosResult.WaitingHostOf(this); // before the gate: the page has no window any more if it is closed meanwhile
+#endif
 		if (!_mode.IsGrownUp && !await _gate.RequestAsync(Navigation))
 		{
 			_pendingCallback = callback;
@@ -239,9 +246,20 @@ public partial class SonosLinkPage : ContentPage
 
 		_pendingCallback = null;
 		_done = true;
+#if ANDROID
+		if (sonosHost is { IsFinishing: false, IsDestroyed: false } && SonosLink.HandBackOf(callback) is { } handBack)
+		{
+			await ReturnResultAsync(sonosHost, handBack);
+			return;
+		}
+#endif
 		try
 		{
-			await Launcher.Default.OpenAsync(callback);
+			if (await Launcher.Default.OpenAsync(callback))
+			{
+				UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.CallbackOpened);
+			}
+
 			Log("sonos opened");
 		}
 		catch (Exception ex)
@@ -256,6 +274,32 @@ public partial class SonosLinkPage : ContentPage
 			await Navigation.PopAsync();
 		}
 	}
+
+#if ANDROID
+	// Slice 766 item 4: a Sonos app that started Dino for a result gets the values as that result, not as a callback address. The result is set first, so any way the activity ends from here still returns it;
+	// the page leaves the stack before the finish, because finishing takes the window (and its stack) down.
+	private async Task ReturnResultAsync(Android.App.Activity host, SonosHandBack handBack)
+	{
+		try
+		{
+			SonosResult.Set(host, handBack);
+			if (Navigation.NavigationStack.Contains(this))
+			{
+				await Navigation.PopAsync(animated: false);
+			}
+
+			host.Finish();
+			UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.ResultReturned); // queued on the device at once; the process stays and sends it
+			Log("result returned");
+		}
+		catch (Exception ex)
+		{
+			// no-fallback: the result could not be handed over; the grown-up sees the could-not-reach line, as when Sonos cannot be opened
+			UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.ResultFailed);
+			ShowError(AppResources.SonosLink_Failed, $"result not returned {ex.GetType().Name}");
+		}
+	}
+#endif
 
 	private void ShowError(string text, string marker)
 	{
@@ -278,8 +322,7 @@ public partial class SonosLinkPage : ContentPage
 /// </summary>
 public static class SonosLinkRouter
 {
-	private static Action<string>? _open;
-	private static string? _pending;
+	private static readonly SonosLinkSlot Slot = new();
 
 	public static void Receive(string? link)
 	{
@@ -288,36 +331,12 @@ public static class SonosLinkRouter
 			return;
 		}
 
-		MainThread.BeginInvokeOnMainThread(() =>
-		{
-			if (_open is { } open)
-			{
-				open(code);
-			}
-			else
-			{
-				_pending = code;
-			}
-		});
+		MainThread.BeginInvokeOnMainThread(() => Slot.Offer(code));
 	}
 
 	/// <summary>The window is up: sends a link that arrived before it, and every later one, to <paramref name="open"/>.</summary>
-	public static void Attach(Action<string> open)
-	{
-		_open = open;
-		if (_pending is { } code)
-		{
-			_pending = null;
-			open(code);
-		}
-	}
+	public static void Attach(Action<string> open) => Slot.Attach(open);
 
-	/// <summary>The window is going away: a link that arrives now waits in <c>_pending</c> for the next window (only if <paramref name="open"/> is still the attached one, so a newer window is not detached).</summary>
-	public static void Detach(Action<string> open)
-	{
-		if (_open == open)
-		{
-			_open = null;
-		}
-	}
+	/// <summary>The window is going away: a link that arrives now waits for the next window (only if <paramref name="open"/> is still the attached one, so a newer window is not detached).</summary>
+	public static void Detach(Action<string> open) => Slot.Detach(open);
 }
