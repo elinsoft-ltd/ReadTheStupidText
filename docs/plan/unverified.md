@@ -258,7 +258,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 735: Dino: a recording survives a failed save ([slice](slices/735-dino-recorded-take-survives-a-failed-save.md))
 - [phone] iPhone: a failed save keeps the take with Try again, and leaving asks first. The simulator run was not repeated: the repo's iOS flows say the simulator has no microphone (not tried in this slice). (live check 2026-12-29: release not live)
 - [phone] iPhone edge swipe: with a new take waiting (saved or not), the swipe from the left edge does nothing, so the take is kept. (live check 2026-12-29: release not live)
-- [session] The flow `record-save-fails.yaml` says in its header that it runs on the iOS simulator; it does not (launch arguments to a running app, and no microphone). (live check 2026-12-26: failed, follow-up in Slice 735)
+- [session] The flow `record-save-fails.yaml` says in its header that it runs on the iOS simulator; it does not (launch arguments to a running app, and no microphone). Failed on 2026-12-26, follow-up in Slice 735. (live check 2026-12-29: release not live)
 - [session] The Windows head: Esc on the leaving dialog was not run. (live check 2026-12-29: release not live)
 - [session] The Leave without saving and Not now paths are covered by unit tests only, not by a flow. (live check 2026-12-29: release not live)
 
@@ -295,7 +295,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 723: Dino: the test sound packs carry the app's reader version ([slice](slices/723-dino-test-sound-packs-carry-the-reader-version.md))
 - [phone] The other flows that use `install-audio-pack` were not run (`premade-audio-three-clips` and `shelf-titles-follow-story-language` passed on the S21 2026-12-29). (live check 2026-12-29: release not live)
-- [cloud] `update-blocked-by-sound-reader` had no iOS run. (live check 2026-12-26: failed, follow-up in Slice 723)
+- [cloud] `update-blocked-by-sound-reader` had no iOS run. Failed on 2026-12-26, follow-up in Slice 723. (live check 2026-12-29: release not live)
 
 ### Slice 739: Dino: book downloads are not held back by the store page (parts A and B) ([slice](slices/739-dino-faster-book-downloads-that-resume.md))
 - [phone] The store card's ring on the Store home during a download (part A): not seen on a device, the download is too short to catch. (live check 2026-12-29: release not live)
@@ -397,7 +397,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Item 5: the lock was tested with unit tests only, not with a real parallel all-books rebuild on the PC. (live check 2026-12-29: release not live)
 
 ### Slice 716: Dino: the new logo on Sonos, and Sonos opens the link page by itself ([slice](slices/716-dino-sonos-new-logo-and-link-page.md))
-- [phone] After the Send: the Sonos app on the S21 shows the new logo and the new description. Not looked at on 2026-12-26. (live check 2026-12-26: failed, follow-up in Slice 716)
+- [phone] After the Send: the Sonos app on the S21 shows the new logo and the new description. Not looked at on 2026-12-26. Failed on 2026-12-26, follow-up in Slice 716. (live check 2026-12-29: release not live)
 
 ### Slice 714: Dino: store screenshot layout defects ([slice](slices/714-dino-store-screenshot-layout-defects.md))
 - [phone] Opening and closing a foldable with Reorder or the menu tip open. (live check 2026-12-29: release not live)
@@ -654,8 +654,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] The failure paths fixed after check pass 3 (`PlaylistReading` music stop when leaving during a failed move and the page re-check after `ReadAsync`; `PlaylistStore` IO-error handling, including the editor not opening on a failed read) have no test and were not run on a device. (live check 2026-12-29: release not live)
 
 ### Slice 636: Feedback loop 2026-12-11-1425 tooling, second half ([slice](slices/636-feedback-loop-2026-12-11-1425-leftovers-part-2.md))
-- [cloud] Item 34: the CI icon check `check-ios-icon.mjs` reads `assetutil --info` JSON keys that were guessed, and `tools/dino/icon/old-ipa-icon-digests.txt` is empty; the first IPA run confirms the keys. (live check 2026-12-26: failed, follow-up in Slice 636; the digests file still holds no digest)
-- [cloud] `pull-app-records.test.ps1` is run by no workflow. (live check 2026-12-26: failed, follow-up in Slice 636; still no file under .github names it)
+- [cloud] Item 34: the CI icon check `check-ios-icon.mjs` reads `assetutil --info` JSON keys that were guessed, and `tools/dino/icon/old-ipa-icon-digests.txt` is empty; the first IPA run confirms the keys. Failed on 2026-12-26 (the digests file still held no digest), follow-up in Slice 636. (live check 2026-12-29: release not live)
+- [cloud] `pull-app-records.test.ps1` is run by no workflow. Failed on 2026-12-26 (no file under .github named it), follow-up in Slice 636. (live check 2026-12-29: release not live)
 
 ### Slice 630: Dino: the store Get pill is reachable on iOS ([slice](slices/630-dino-store-get-pill-reachable-on-ios.md))
 
@@ -687,7 +687,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] Items 2 and 3, iOS part: the iOS simulator CI run (or a device) reading the `[Start]` lines and the `[Main]` `since=setup` stall lines in `layout-trace.log`, and a Release number for iOS. The S21 part is done (see the slice's Findings). A later session reads the CI run. (live check 2026-12-29: release not live)
 
 ### Slice 572: Dino: store books fall back from pre-made audio in production ([slice](slices/572-dino-premade-audio-fallbacks-in-production.md))
-- [session] **Watch** (restored 2026-12-21 by Slice 700; it closes only at zero fallbacks): the fix is in dino-v1.139.4 (PRs #1969, #1972). `dino_usage` read with `analytics-query` on 2026-12-21, app 1.139.4 and later, last 14 days: `read_voice` 249 (weighted), `premade_audio` fallbacks 10, all on 1.140.4 and all `premade_audio:no_pack`. Not met: rerun the query (token and account: docs/plan/notes/2026-12-13-outstanding-detail.md) and find why those reads had no pack. All 10 `premade_audio` fallbacks came from one session (Android, UK, Farsi interface, two Farsi books, version 1.140.4, 2026-12-19 00:23 to 00:27 UTC). (live check 2026-12-23: failed, follow-up in Slice 572)
+- [session] **Watch** (restored 2026-12-21 by Slice 700; it closes only at zero fallbacks): the fix is in dino-v1.139.4 (PRs #1969, #1972). `dino_usage` read with `analytics-query` on 2026-12-21, app 1.139.4 and later, last 14 days: `read_voice` 249 (weighted), `premade_audio` fallbacks 10, all on 1.140.4 and all `premade_audio:no_pack`. Not met: rerun the query (token and account: docs/plan/notes/2026-12-13-outstanding-detail.md) and find why those reads had no pack. All 10 `premade_audio` fallbacks came from one session (Android, UK, Farsi interface, two Farsi books, version 1.140.4, 2026-12-19 00:23 to 00:27 UTC). Failed on 2026-12-23, follow-up in Slice 572. (live check 2026-12-29: release not live)
 - [session] Item 1: en `61bb25b8` (paid; the pack answers 402 without an entitlement) was not compared; the other seven named packs were. (live check 2026-12-29: release not live)
 - [phone] Item 4: `missedPosition` on a real fallback row (a build with this change, a mismatching read, then `double11` read back with `analytics-query` on a `premade_audio` fallback row) is only covered by unit and Worker tests, not by a device or live row; the `StoryVoicing.ReportVoiceUsed` -> `ReadingCounts` wiring has no test of its own. The Worker change goes live by the normal deploy pipeline; the app part with the next release. (live check 2026-12-16: unreachable: `dino_usage` holds 114 `premade_audio` fallback rows in 14 days, all with `double9`/`double10`, but `double11` (missed position) is 0 on all of them, so no row with a real missed position was seen) (live check 2026-12-29: release not live)
 
@@ -817,7 +817,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 555: Dino: the store's logic out of the page, tested without a device ([slice](slices/555-dino-store-logic-out-of-the-page.md))
 - [owner] iOS simulator store flows (browse, buy, restore, offline): no Mac was available.
 - [phone] A successful book download and a cancel mid-download: no flow covers them. (live check 2026-12-29: release not live)
-- [phone] The S21 was not run. (live check 2026-12-11: failed, follow-up in Slice 556)
+- [phone] The S21 was not run. Failed on 2026-12-11, follow-up in Slice 556. (live check 2026-12-29: release not live)
 
 ### Slice 482: Dino: every book starts reading by itself when opened ([slice](slices/482-dino-book-auto-plays-on-open.md))
 - [phone] S21: opening and closing the book sheet gives no second start, and lock and unlock carries on reading as today (the flow passed but does not cover these). (live check 2026-12-29: release not live)
@@ -1075,7 +1075,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] **Device:** Sonos sandbox run in the S21's Sonos app (retagged 2026-12-18 from `[owner]`): the root opens in the phone's language, the shelf order, the paid row ("In the Dino app"), where the subtitle shows, and the element order. (live check 2026-12-29: release not live)
 - [phone] **Device:** A1 on the sandbox (S21 Sonos app; retagged 2026-12-18 from `[owner]`): what a tap on a paid book, adding it to the queue and pressing Play on a shelf that holds one do with `canPlay` false and `Client.ItemNotFound`; whether the app's wording for it reads well. (live check 2026-12-29: release not live)
 - [session] **Device:** the Sonos app accepts the new element order: a folder row `id, itemType, title, artist, albumArtURI, canPlay, canEnumerate` and a book's subtitle in `album`, and shows each where the mock shows its subtitle. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time)) (live check 2026-12-29: release not live)
-- [session] **Session (not the owner's; found 2026-12-06: neither `wrangler.jsonc` nor `wrangler.workers-dev.jsonc` has the `IMAGES` binding yet, so covers are still uncropped):** the square cover crop needs `"images": { "binding": "IMAGES" }` in `wrangler.jsonc` and `wrangler.workers-dev.jsonc` and the Cloudflare Images binding on the account (until then covers are served uncropped). (live check 2026-12-26: failed, follow-up in Slice 437)
+- [session] **Session (not the owner's; found 2026-12-06: neither `wrangler.jsonc` nor `wrangler.workers-dev.jsonc` has the `IMAGES` binding yet, so covers are still uncropped):** the square cover crop needs `"images": { "binding": "IMAGES" }` in `wrangler.jsonc` and `wrangler.workers-dev.jsonc` and the Cloudflare Images binding on the account (until then covers are served uncropped). Failed on 2026-12-26, follow-up in Slice 437. (live check 2026-12-29: release not live)
 - [session] **Device:** the seven folder PNGs and the 15 language tiles on a real Sonos screen (`site/dino/sonos-art/`). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time)) (live check 2026-12-29: release not live)
 - [owner] **For the owner (native read):** the 13 translated label sets (`worker/sonos-labels.ts`; English and Farsi are the mock's words).
 - [session] **Device:** Sonos sends `Accept-Language` on SOAP calls (no live call read). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time)) (live check 2026-12-29: release not live)
@@ -1136,7 +1136,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 453: Dino first-books picker: a cancelled or failed list load must not say "Connect to the internet" ([slice](slices/453-dino-first-books-cancelled-load-copy.md))
 
 ### Slice 445: Dino: Microsoft Store trailer, Partner Center push and Play video link ([slice](slices/445-dino-microsoft-store-trailer-and-play-video-link.md))
-- [cloud] After certification, the live Microsoft Store page for 9N9VHRLCZXN5 shows the 8 screenshots and the trailer (submission 1152921505702529774, in Certification 2026-11-28). (live check 2026-12-23: failed, follow-up in Slice 445)
+- [cloud] After certification, the live Microsoft Store page for 9N9VHRLCZXN5 shows the 8 screenshots and the trailer (submission 1152921505702529774, in Certification 2026-11-28). Failed on 2026-12-23, follow-up in Slice 445. (live check 2026-12-29: release not live)
 
 ### Slice 433: Dino: new-look store screenshots, App Store previews, Play feature graphic ([slice](slices/433-dino-store-screenshots-video-play-appstore.md))
 - [owner] **For the owner (native read):** a native read of the machine-drafted screenshot captions (14 languages other than English, `docs/store-listings/screenshots/captions.json`), live on Play since 2026-11-25.
@@ -1344,7 +1344,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] **For the owner (console and account steps; Not an owner step yet (2026-12-18): waits on the high-resolution pictures that do not exist yet, afterwards a tool reads the run list; waits on your part D, so no runner takes it before then; afterwards read the CI run list):** the first real high-res push on `main` starts no `dino-store` run (needs part D, which needs your Chrome and Gemini account). (live check 2026-12-29: release not live)
 
 ### Slice 349: Dino: grown-ups corner status bar and clipped tab labels ([slice](slices/349-dino-corner-status-bar-and-tab-labels.md))
-- [phone] **Device:** the `[StatusBar] ... darkIcons=False` log line was not seen in logcat (the flow passed without it). (live check 2026-12-08: failed, follow-up in Slice 349)
+- [phone] **Device:** the `[StatusBar] ... darkIcons=False` log line was not seen in logcat (the flow passed without it). Failed on 2026-12-08, follow-up in Slice 349. (live check 2026-12-29: release not live)
 - [phone] **Device:** Farsi screenshots were not inspected (the flow passed). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run)) (live check 2026-12-29: release not live)
 - [phone] **Device:** tab labels at system font scale 1.3. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run)) (live check 2026-12-29: release not live)
 - [owner] ~~**For the owner (TestFlight):** iOS simulator or TestFlight corner screens (status bar and tabs).~~ Done 2026-12-09: ran in production on iOS (`tap *:tab_*` 185 rows in 62 sessions, 18 countries; 1.131.1, 1.136.0 and 1.136.5; 2026-11-19..2026-12-08), no crash or fallback on that path; accepted under the owner's rule that code which ran in production is tested. The look itself has no event.
@@ -1799,7 +1799,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Windows VM read flows (`tools/desktop-vm`), not run; a session or device-test run, not the owner (retagged 2026-12-09; the Windows heads built in the same release run). (live check 2026-12-29: release not live)
 
 ### Slice 554: One tracked runner for background work, and a guard that only goes down ([slice](slices/554-background-work-runner-and-guard.md))
-- [phone] **Device:** Android emulator `crash-report-reaches-stub` failed twice on 2026-12-09: Maestro's crash watch (`run-flows.ps1`, `Find-AppCrashLines` in `tools/emulator/speed.ps1`) kills the run at the flow's deliberate `crash-test kind=managed` crash; the diff does not touch `CrashTestHook` and the harness has no allowance for a deliberate crash; whether `main` passes this flow is unproven. `dino-redesign-shelf` passed. (live check 2026-12-13: failed, follow-up in Slice 554)
+- [phone] **Device:** Android emulator `crash-report-reaches-stub` failed twice on 2026-12-09: Maestro's crash watch (`run-flows.ps1`, `Find-AppCrashLines` in `tools/emulator/speed.ps1`) kills the run at the flow's deliberate `crash-test kind=managed` crash; the diff does not touch `CrashTestHook` and the harness has no allowance for a deliberate crash; whether `main` passes this flow is unproven. `dino-redesign-shelf` passed. Failed on 2026-12-13, follow-up in Slice 554. (live check 2026-12-29: release not live)
 - [owner] ~~**For the owner (TestFlight):** Dino start-up on a TestFlight build (iOS compile done in the release-dino run on main, 2026-12-09 15:56 UTC, head b898b6d3, which includes #1739; checked 2026-12-09).~~ Done 2026-12-18 from real users' events (owner: "clean whatever can be trusted based on teh events"): iOS production `app_opened` 376 in at least 371 sessions, 2026-11-18 to 2026-12-18, versions 1.136.0 to 1.137.3; 4 store-build crashes in that time (unclean exit 3, native 1). The 10-second start time is not in the events.
 
 ### Slice 493: Desktop test VM: the monthly refresh cleans update leftovers and shrinks the disk file ([slice](slices/493-desktop-vm-refresh-cleanup.md))
