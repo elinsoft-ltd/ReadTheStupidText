@@ -1,7 +1,7 @@
 ### Slice 768 — Dino releases Android and Windows when GitHub gives no Mac to the iPhone build
 **Product:** Dino
 
-*Built 2026-12-29, PR #2777.* It merges in a batched release and is live only once a release run on `main` uses the new workflow file.
+*Built 2026-12-29, merged as PR #2777 (4d91978d8) with `[skip ci]`; not yet run live.* The next batched release run on `main` uses the new workflow file.
 
 **Untried:** what `needs.<job>.result` says for a job that no hosted runner ever took, and that `!cancelled()` holds for the jobs after it. GitHub documents only `success`, `failure`, `cancelled` and `skipped`.
 
@@ -68,7 +68,7 @@ No `if:` reads that word. Whether the iPhone build really got no Mac is the scri
 - `reviews/s768-medium-4.md`: 0 important, 1 small (this record, updated since): the check pass on that fix.
 - Fixed finding #1 (s768-medium-3.md): .github/workflows/release-dino.yml - .github/scripts/ios-no-runner.test.mjs (15 of 15 pass; SC2129 itself is proven only by GitHub's actionlint job)
 
-third review: s768-medium-3.md ran before the printf fix was in the worktree, so the fixed release-dino.yml has had no review yet
+third review: s768-medium-3.md ran before the printf fix was in the worktree, the check pass s768-medium-4.md then reviewed the fixed release-dino.yml (0 important)
 
 *From review:*
 
@@ -85,11 +85,7 @@ third review: s768-medium-3.md ran before the printf fix was in the worktree, so
 
 #### Small review findings (not fixed)
 
-- .github/workflows/release-dino.yml:269 `IOS_NO_RUNNER` is true when iOS is not due; safe today, because it is read only inside the iOS-due-and-signed branch (reviews/s768-high.md #4)
-- .github/scripts/ios-no-runner.test.mjs:185 the `failure()` assertion checks nothing, and its comment is misleading (reviews/s768-medium.md #1)
-- .github/scripts/ios-no-runner.test.mjs:188 a renamed or removed job is passed over without a test failure; `testflight-submit-dino-mac` is not in the list (reviews/s768-medium.md #2)
-- .github/scripts/ios-no-runner.test.mjs:172 nothing asserts that the Publish step has no `if:` or that no step before it has `if: always()` (reviews/s768-medium.md #3)
-- .github/scripts/ios-no-runner.test.mjs:68 the wiring test cannot see a gating step whose `if:` was reworded (reviews/s768-medium.md #4)
+- 5 lines, moved to docs/plan/small-findings.md
 
 #### Not yet verified
 
