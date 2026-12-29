@@ -267,12 +267,40 @@ public class OnboardingLayoutTests
         }
     }
 
+    [Theory]
+    [InlineData(852, 393, -1, -1, 0.0, 852)] // never sized, a sideways window
+    [InlineData(852, 393, 0, 0, 118.0, 734)] // never sized: without the side insets
+    [InlineData(852, 393, -1, -1, null, 0)] // never sized, insets not known yet
+    [InlineData(393, 852, -1, -1, 0.0, 0)] // never sized, an upright window
+    [InlineData(852, 393, 734, 372, null, 734)] // sized sideways: its own width
+    [InlineData(852, 393, 734, 372, 118.0, 734)] // the insets are already out of it
+    [InlineData(852, 393, 393, 800, null, 0)] // still upright right after a turn
+    public void The_button_list_takes_its_room_from_the_shell_and_from_the_window_only_before_the_shell_is_sized(double windowWidth, double windowHeight, double shellWidth, double shellHeight, double? sideInsets, double width) =>
+        Assert.Equal(width, OnboardingLayout.LanguageRoomWidth(windowWidth, windowHeight, shellWidth, shellHeight, sideInsets));
+
+    // The guess before the shell is sized and the sized shell agree, so the columns never jump.
+    [Theory]
+    [InlineData(118, 2)] // an iPhone's side insets
+    [InlineData(24, 3)] // a small cutout on an Android phone
+    public void A_phone_started_sideways_has_the_same_columns_before_and_after_its_shell_is_sized(double sideInsets, int columns)
+    {
+        OnboardingShape before = Sideways(OnboardingLayout.LanguageRoomWidth(852, 393, -1, -1, sideInsets));
+        OnboardingShape after = Sideways(OnboardingLayout.LanguageRoomWidth(852, 393, 852 - sideInsets, 372, null));
+        Assert.True(OnboardingLayout.LanguageRoomKnown(before));
+        Assert.Equal(columns, OnboardingLayout.LanguageColumns(before));
+        Assert.Equal(columns, OnboardingLayout.LanguageColumns(after));
+    }
+
+    [Fact]
+    public void Insets_that_are_not_known_give_no_room_before_the_shell_is_sized() =>
+        Assert.False(OnboardingLayout.LanguageRoomKnown(Sideways(OnboardingLayout.LanguageRoomWidth(852, 393, -1, -1, null))));
+
     [Fact]
     public void Only_a_phone_held_sideways_carries_the_width_of_its_button_list()
     {
         OnboardingShape sideways = OnboardingLayout.LanguagesShape(852, 393, windows: false, FoldScreen.None, null);
         Assert.False(OnboardingLayout.LanguageRoomKnown(sideways));
-        Assert.Equal(2, OnboardingLayout.LanguageColumns(sideways)); // until it is laid out
+        Assert.Equal(2, OnboardingLayout.LanguageColumns(sideways)); // with no room yet
         Assert.True(OnboardingLayout.LanguageRoomKnown(OnboardingLayout.WithLanguageRoom(sideways, 351)));
         Assert.Equal(sideways, OnboardingLayout.WithLanguageRoom(sideways, -14));
         foreach ((double width, double height, bool windows) in new[] { (360.0, 780.0, false), (1180.0, 820.0, false), (820.0, 1180.0, false), (1280.0, 768.0, true), (700.0, 528.0, true) })

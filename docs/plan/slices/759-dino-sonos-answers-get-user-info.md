@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Widened and built 2026-12-29 (owner ask, after another failed real-Sonos link). Not proven to fix the failed add until the owner links again.*
+*Widened and built 2026-12-29 (owner ask, after another failed real-Sonos link), merged as PR #2726 (b5c6417b9, 2026-12-29); the Worker is deployed ("Workers Builds: readthestupidtext" succeeded on that commit). Not proven to fix the failed add until the owner links again.*
 
 **Untried:** a link from the real Sonos app with this build, and how the Sonos app reacts to each missing answer (its side cannot be read)
 
@@ -36,7 +36,7 @@ So the missing user details are the stronger suspect: `reportAccountAction` come
 4. [x] Both actions are part of `SonosAction` and out of the unanswered list; the tests use `rateItem` as the unanswered example.
 5. [x] Worker tests: the answers' shape, one id across the token answer, `getUserInfo` and a relink, a different id per home, the unlinked fault, and the counted step.
 
-Index-pass line for `worker/CLAUDE.md`: `sonos_link` has one more detail, `account_reported` (Sonos called `reportAccountAction`).
+Index-pass line for `worker/CLAUDE.md` (lifted 2026-12-29): `sonos_link` has one more detail, `account_reported` (Sonos called `reportAccountAction`).
 
 ## Verification
 
@@ -46,3 +46,5 @@ Index-pass line for `worker/CLAUDE.md`: `sonos_link` has one more detail, `accou
 ## Not yet verified
 
 - **You**, on the Sonos: remove Dino Reader from the Sonos app, add it again, and a book plays. Expected rows: `app_link`, `confirm_ok`, `token_ok`, `account_reported`. If it still fails with those four rows and no fault, the cause is on the Sonos side of the setup (the integration's settings in the developer portal), not a missing answer.
+
+*From review:* not recorded (review files not read): no review file for this slice was found under `D:/ReadTheStupidText-worktrees/reviews/`.

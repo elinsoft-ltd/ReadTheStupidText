@@ -1,13 +1,13 @@
 ### Slice 710 — Dino: the TestFlight upload stops waiting for a Mac
 **Product:** Dino
 
-*Cleanup check 2026-12-27: keep open, work items 1-4 are not on `origin/main` (c7438ef5a: no `testflight-upload-api.mjs`, `testflight-submit-dino` is not changed). Draft PR #2492 (dd2df8d4e) now conflicts with `main` in `.claude/store-writes.json` and this file. App Store Connect read live: 1.150.11, the newest upload, is VALID; 1.149.10, 1.149.11 and 1.149.16 are not there although their releases hold their own `.ipa` (1.150.7 and 1.150.8 are not there either, but their releases carry 1.150.6's `.ipa`, which is up). **Probe with `DinoReader-1.149.16.ipa`.** Side effect: `ios-review-cadence.mjs` takes the newest build by upload date (`sort: '-uploadedDate'`), so after the probe the daily external send would take 1.149.16 until a later upload arrives. 1.150.6 waits for App Store review; Apple may refuse a 1.149.x upload once a 1.150 version is approved (not checked).*
+*Built and merged as PR #2492 (d2ab0c509, 2026-12-29, `[skip ci]`); nothing left to build. Not live: `release-dino.yml` and the scripts take effect at the next batched Dino release. No real upload to Apple has run. The older cleanup checks below are history from before the build: nothing in them (resume note, probe file, `.ipa` to probe with) is current.*
 
-*Cleanup check 2026-12-25: keep open, work items 1-4 not on `origin/main` (no `testflight-upload-api.mjs`; `testflight-submit-dino` still says `runs-on: macos-26`). The build stopped on 2026-12-24 on the owner's word; draft PR #2492 (`feat/s710`, last commit dd2df8d4e) holds the script, its tests and a `resume:` note, and the uncommitted `testflight-probe.yml` is still in worktree `s710`. No outside wait holds it. Release runs that day: the Mac upload passed in 51710518557, 51821665203 and 51841344658, and got no runner in 51770805333 (cancelled, 0 steps), so 1.149.16 is not in App Store Connect while 1.150.0 and 1.150.1 are VALID. The `gh run rerun 51345318685 --failed` in the 2026-12-23 note and under "Getting the newest build up now" is obsolete: newer builds are up. 1.149.16's `.ipa` is on its release and is a missing upload the probe could use (an older version than the newest; whether the daily external send would then pick it was not checked).*
+*History. Cleanup check 2026-12-27: keep open, work items 1-4 are not on `origin/main` (c7438ef5a: no `testflight-upload-api.mjs`, `testflight-submit-dino` is not changed). Draft PR #2492 (dd2df8d4e) now conflicts with `main` in `.claude/store-writes.json` and this file. App Store Connect read live: 1.150.11, the newest upload, is VALID; 1.149.10, 1.149.11 and 1.149.16 are not there although their releases hold their own `.ipa` (1.150.7 and 1.150.8 are not there either, but their releases carry 1.150.6's `.ipa`, which is up). **Probe with `DinoReader-1.149.16.ipa`.** Side effect: `ios-review-cadence.mjs` takes the newest build by upload date (`sort: '-uploadedDate'`), so after the probe the daily external send would take 1.149.16 until a later upload arrives. 1.150.6 waits for App Store review; Apple may refuse a 1.149.x upload once a 1.150 version is approved (not checked).*
 
-*Cleanup check 2026-12-23: keep open, work items 1-4 not built (on `origin/main` there is no `testflight-upload-api.mjs` and `testflight-submit-dino` still says `runs-on: macos-26`). App Store Connect read live: the newest Dino build is 1.149.9 (20261222.142844, VALID); 1.149.10 and 1.149.11 are not there. Slice 711 has since published the reader 2 book sounds, so the order condition under "Getting the newest build up now" is met: `gh run rerun 51345318685 --failed` is due, when the owner asks.*
+*History. Cleanup check 2026-12-25: keep open, work items 1-4 not on `origin/main` (no `testflight-upload-api.mjs`; `testflight-submit-dino` still says `runs-on: macos-26`). The build stopped on 2026-12-24 on the owner's word; draft PR #2492 (`feat/s710`, last commit dd2df8d4e) holds the script, its tests and a `resume:` note, and the uncommitted `testflight-probe.yml` is still in worktree `s710`. No outside wait holds it. Release runs that day: the Mac upload passed in 51710518557, 51821665203 and 51841344658, and got no runner in 51770805333 (cancelled, 0 steps), so 1.149.16 is not in App Store Connect while 1.150.0 and 1.150.1 are VALID. The `gh run rerun 51345318685 --failed` in the 2026-12-23 note and under "Getting the newest build up now" is obsolete: newer builds are up. 1.149.16's `.ipa` is on its release and is a missing upload the probe could use (an older version than the newest; whether the daily external send would then pick it was not checked).*
 
-*Built 2026-12-29 by a cloud batch (PR #2492), not merged. No real upload to Apple has run; the next release that builds iOS shows it.*
+*History. Cleanup check 2026-12-23: keep open, work items 1-4 not built (on `origin/main` there is no `testflight-upload-api.mjs` and `testflight-submit-dino` still says `runs-on: macos-26`). App Store Connect read live: the newest Dino build is 1.149.9 (20261222.142844, VALID); 1.149.10 and 1.149.11 are not there. Slice 711 has since published the reader 2 book sounds, so the order condition under "Getting the newest build up now" is met: `gh run rerun 51345318685 --failed` is due, when the owner asks.*
 
 **Decision (owner, 2026-12-26):** asked whether the night should resume this slice after the 2026-12-24 stop: "resume it." The stop is lifted and the night resumes it.
 
@@ -28,7 +28,7 @@
 
 **Waits for:** nothing.
 
-*Cleanup check 2026-12-26 (night): keep open. Work items 1-4 are not on `origin/main` (`testflight-submit-dino` still says `runs-on: macos-26`, no `testflight-upload-api.mjs`); draft PR #2492 is at dd2df8d4e. For the probe: the newest release, dino-v1.150.9, was already uploaded by the Mac job (run 52000223661, `testflight-submit-dino` success), so probing with that `.ipa` proves nothing. Use a release whose upload is missing (1.149.16 was on 2026-12-25; App Store Connect not re-read).*
+*History. Cleanup check 2026-12-26 (night): keep open. Work items 1-4 are not on `origin/main` (`testflight-submit-dino` still says `runs-on: macos-26`, no `testflight-upload-api.mjs`); draft PR #2492 is at dd2df8d4e. For the probe: the newest release, dino-v1.150.9, was already uploaded by the Mac job (run 52000223661, `testflight-submit-dino` success), so probing with that `.ipa` proves nothing. Use a release whose upload is missing (1.149.16 was on 2026-12-25; App Store Connect not re-read).*
 
 **Migrations:** none
 
@@ -89,23 +89,16 @@ split-ok: two unrelated release steps in two workflows (this one and Slice 711),
 
 **Checks at 9a7a92189 (2026-12-29).** `scripts-node-owner` passed on the PC; `scripts-node` and `dino-no-test-books` passed on GitHub; actionlint was clean on both workflows. `tools-selftests-root-pwsh` was still running on GitHub when read, and the merge waits for it.
 
+**Merge (2026-12-29).** All GitHub checks were green on a71f5ac04 (the iOS build on its second attempt). `selftests (pwsh)` was skipped there and had passed at 9a7a92189.
+
 *From review:*
 - review read: D:/ReadTheStupidText-worktrees/reviews/s710-high-2.md findings 9/9 "the upload step has no timeout of its own"
-- Level high, head 9a7a92189: 0 important, 9 small, none fixed (listed below). An earlier cloud pass was incomplete and does not count.
+- Level high, head 9a7a92189: 0 important, 9 small, none fixed (listed under *Small review findings*). An earlier cloud pass was incomplete and does not count.
 
 #### Small review findings (not fixed)
-All small, not fixed. The first is the one to fix first if the upload ever hangs.
-- .github/workflows/release-dino.yml:479 the upload step has no `timeout-minutes` of its own, so a job that hits its 75-minute limit ends `cancelled` and the Mac fallback is skipped (reviews/s710-high-2.md #1)
-- .github/scripts/asc-confirm-build.mjs:85 `--check` reads only `/v1/builds`, so the Mac job can upload a build Apple has but has not listed yet (reviews/s710-high-2.md #2)
-- .github/scripts/testflight-upload-api.mjs:333 a commit answered 429 or 5xx that Apple did not apply is never sent again (reviews/s710-high-2.md #3)
-- .github/scripts/testflight-upload-api.mjs:368 an upload that fails after the reservation stays in Apple's account; whether that blocks a later upload is not confirmed (reviews/s710-high-2.md #4)
-- .github/scripts/asc-confirm-build.mjs:85 with `--check`, a failed API request is logged as "will ask again" and then "is not in App Store Connect" (reviews/s710-high-2.md #5)
-- .github/scripts/testflight-upload-api.mjs:298 a part refused with a temporary 4xx (408, `400 RequestTimeout`) is not sent again (reviews/s710-high-2.md #6)
-- .github/scripts/rerun-no-runner.test.mjs:314 the new test passes without any change in this diff and has a stray `RELEASE_JOBS.length > 0 &&` (reviews/s710-high-2.md #7)
-- .github/workflows/release-dino.yml:601 the Mac job's comment says the confirm step waits up to 10 minutes; it waits 30 (reviews/s710-high-2.md #8)
-- .github/CLAUDE.md:252 the removal rule names only the test in `ios-no-runner.test.mjs`; `release-ios-marker.test.mjs:129` also lists the fallback job (reviews/s710-high-2.md #9)
+- 9 lines, moved to docs/plan/small-findings.md
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-29)
 None: `.github/CLAUDE.md` was changed on this branch.
 
 #### Not yet verified

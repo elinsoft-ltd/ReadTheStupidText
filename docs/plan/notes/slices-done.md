@@ -531,6 +531,8 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 739 | Dino: book downloads are not held back by the store page, and carry on after a dropped connection | built: A #2546 and B #2557 (2026-12-25, in tag dino-v1.150.1), D #2657 and C2 #2666 (861bb4331, 2026-12-27); C2 and D are not live yet (they wait for the driver's batched release); open checks in unverified.md | #2546, #2557, #2657, #2666 | | [739](../slices/739-dino-faster-book-downloads-that-resume.md) |
 | 622 | Dino: pre-made voice that does not match the book text on old app versions, and text updates that stay "behind" | built: items 1 (part) and 2 first in #1927; items 2 and 3 merged as #2678 (a90802e55, 2026-12-27; 506 live book languages match the text); open checks in unverified.md | #1927, #2678 | | [622](../slices/622-dino-text-mismatch-old-versions-and-stuck-text-updates.md) |
 | 698 | Dino: the shop shows book titles, texts and previews in the story language | built, parts A to C merged; C (Surface Duo) #2677 (308240914, 2026-12-27); open checks in unverified.md | #2529, #2545, #2563, #2623, #2677 | | [698](../slices/698-dino-shop-story-language.md) |
+| 710 | Dino: the TestFlight upload stops waiting for a Mac | built, merged #2492 (d2ab0c509, 2026-12-29, `[skip ci]`); takes effect at the next batched Dino release; no real upload to Apple has run; checks in unverified.md | #2492 | | [710](../slices/710-dino-testflight-upload-without-a-mac.md) |
+| 759 | Dino Sonos: answer `getUserInfo` | built, merged #2726 (b5c6417b9, 2026-12-29), Worker deployed; not proven to fix the failed add until a new link; checks in unverified.md | #2726 | | [759](../slices/759-dino-sonos-answers-get-user-info.md) |
 
 ## Shared
 
