@@ -155,7 +155,7 @@ Own base classes in `src/Dino`: `SettingsSubPage` (7 pages, in `SettingsPage.cs`
 
 *Built 2026-12-29 (cloud batch 1, PR #2733); GitHub's run and the review are below.*
 
-**Touches, part B:** `.github/scripts/dino-own-tests.mjs` (over 20 lines), `.github/scripts/dino-own-tests.test.mjs` (over 20 lines), `.github/scripts/ship-targets.mjs` (under 20 lines), `.github/scripts/ship-targets.test.mjs` (under 20 lines), `.github/workflows/tests.yml` (under 20 lines), `.claude/test-map.json` (over 20 lines), `tests/CLAUDE.md` (under 20 lines)
+**Touches, part B:** `.github/scripts/dino-own-tests.mjs` (over 20 lines), `.github/scripts/dino-own-tests.test.mjs` (over 20 lines), `.github/scripts/ship-targets.mjs` (under 20 lines), `.github/scripts/ship-targets.test.mjs` (under 20 lines), `.github/workflows/tests.yml` (under 20 lines), `.claude/test-map.json` (over 20 lines), `tests/CLAUDE.md` (under 20 lines), `tools/test-test-targets.ps1` (under 20 lines)
 **Waits for:** A (uses its program and its group)
 
 - [x] **B1.** The same rule for `src/Shared/**` (427 `.cs` files; the folder lines run all Dino and shared tests today): own tests in `Shared.Tests`, `Shared.Windows.Tests` and `DinoReader.Tests`, and those of subclasses in both `src/Shared` and `src/Dino`. A test covers a shared base class with a Dino subclass.
