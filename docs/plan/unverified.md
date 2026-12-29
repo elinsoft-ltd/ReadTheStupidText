@@ -564,7 +564,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [cloud] Production path of item 4: send one 99.0.0-stamped batch to the production ingest (needs the owner's ask that turn) and read that no `dino_usage` row with version 99.0.0 appears. (Slice 654 item 17)
 
 ### Slice 650: Dino: the grown-ups' gate card keeps its controls reachable by screen reader ([slice](slices/650-dino-gate-card-screen-reader-children.md))
-- [session] The VM checks `dino-keyboard` and `dino-playlists` failed in the Slice 650 run (`dino-gate`, `onboarding` and `launch` passed); not checked whether they failed before this change too (rerun both on `origin/main` before Slice 650). (live check 2026-12-16: unreachable: no cached Dino Windows MSIX for origin/main bf8c7c8fa (src tree 19dc624e88d3); the run builds nothing)
 - [session] The Android gate flow never ran (no maestro on PATH, no cached Android build). (Slice 654 item 36)
 
 ### Slice 649: Dino: an iPhone subscriber's purchase proof fits the Sonos link ([slice](slices/649-dino-sonos-link-iphone-proof-length.md))
@@ -625,7 +624,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] A purchase and a cancel on the owner's iPhone with a TestFlight build.
 
 ### Slice 598: Dino: playlists for grown-ups ([slice](slices/598-dino-playlists.md))
-- [session] Windows VM: `tools/desktop-vm/checks/dino-playlists.ps1` (tab, two-book playlist, reading lock) was written but not run. (live check 2026-12-16: unreachable: no cached Dino Windows MSIX for origin/main bf8c7c8fa; the run builds nothing)
 - [owner] iPhone: `IosNowPlaying.cs` and `MusicPlayer.ios.cs` are not compiled or run (no Mac); every iPhone line of the slice's Verification is open.
 - [phone] Android phone with no screen lock, setting off: what the lock screen shows for a `VISIBILITY_SECRET` notification (not documented by Google).
 - [owner] iPhone, setting off: that the lock screen shows no player at all with no Now Playing info and no remote commands (not documented by Apple). If something still shows, it goes back to the owner with a screenshot.
