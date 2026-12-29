@@ -17,6 +17,24 @@ public class ContentSkipTests
     }
 
     [Fact]
+    public void DiscoveryTimeTestData_IsOneSkippedRowWhenTheContentIsMissing_NeverAnException()
+    {
+        // The theory's data is built at discovery, where a skip thrown by the hook would be a discovery failure (review of Slice 769 A4).
+        string? reason = ContentSkip.MissingReason();
+
+        var rows = PremadeAudioTests.CjkBooks().ToList();
+
+        if (reason is not null)
+        {
+            Assert.Equal(reason, Assert.Single(rows).Skip);
+        }
+        else
+        {
+            Assert.DoesNotContain(rows, row => row.Skip is not null);
+        }
+    }
+
+    [Fact]
     public void TheHookIsInstalledForTheTestRun()
     {
         Assert.NotNull(Books.MissingContentHook);

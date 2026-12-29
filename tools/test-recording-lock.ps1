@@ -390,7 +390,7 @@ Assert-Equal 'a frozen record clip is no fault' 0 $script:PictureFaults.Count
 $loop = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Read-ClipFrames' }, $true).Extent.Text
 Assert-Equal 'the frame loop looks at no pixel, window or button' $false ($loop -match 'Get-FrameSamples|Test-ClipMotion|Test-BeingRead|Get-ReadingState|Find-Uia|Get-DinoWindow|GetPixel')
 
-$script:virtualClock = $false   # Slice 769 A5: the clips are done; the reading-state tests below wait on a real stopwatch (Start-Sleep and the clock are the real ones again)
+$script:virtualClock = $false; Remove-Item Function:\Start-Sleep -ErrorAction SilentlyContinue   # Slice 769 A5: the shadow of Start-Sleep goes with the virtual clock; the clips are done; the reading-state tests below wait on a real stopwatch (Start-Sleep and the clock are the real ones again)
 
 # Slice 480 item 2e: the script reads the play button before it presses Space. Here Space (32) flips a pretend book between Pause and Play; $script:playsAfter makes it start by itself, $script:loading shows neither.
 function Find-UiaExact($Root, $Name) {

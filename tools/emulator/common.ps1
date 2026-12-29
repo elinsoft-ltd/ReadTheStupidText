@@ -917,7 +917,7 @@ function Set-ProcessJavaHome([string[]]$Roots = (Get-JdkSearchRoots), [bool]$Jav
 
 # Slice 769 A3: a flow that runs `setOrientation` leaves the emulator's auto-rotate and fixed rotation changed for the next flow (the phone runner already puts them back, Slice 753/755).
 # The two system settings every flow's orientation change writes.
-$script:RotationSettingKeys = @('accelerometer_rotation', 'user_rotation')
+$script:RotationSettingKeys = @('user_rotation', 'accelerometer_rotation')   # the fixed rotation goes back first, then auto-rotate (as rotate.ps1 does for portrait), so the screen never swings in between
 
 # What `settings get system <key>` printed, as the value to put back: the digits, 'null' (the key was never set: a restore deletes it) or $null (unreadable, so nothing is ever touched). Pure.
 function ConvertTo-RotationReading([string]$Output) {

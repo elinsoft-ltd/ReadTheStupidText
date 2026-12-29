@@ -16,6 +16,28 @@ internal static class ContentSkip
     /// <summary>True when a missing <c>content/dino</c> may skip the test: the run did not say it fetched the content.</summary>
     public static bool MaySkip(string? expectedValue) => expectedValue != "1";
 
+    /// <summary>
+    /// For test data built at discovery (a <c>MemberData</c> source), where a thrown skip would be a discovery failure: the reason to give the data row as its <c>Skip</c>, or null when the books are
+    /// there or the run is expected to have them (the source then reads them and fails normally, as before).
+    /// </summary>
+    public static string? MissingReason()
+    {
+        if (!MaySkip(Environment.GetEnvironmentVariable(ExpectedVariable)))
+        {
+            return null;
+        }
+
+        try
+        {
+            Books.RequireContentRoot(Books.ContentRoot());
+            return null;
+        }
+        catch (DirectoryNotFoundException missing)
+        {
+            return missing.Message;
+        }
+    }
+
     [ModuleInitializer]
     internal static void Install() => Books.MissingContentHook = Skip;
 

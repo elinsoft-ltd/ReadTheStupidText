@@ -71,8 +71,8 @@ $before = @{ accelerometer_rotation = '1'; user_rotation = '0' }
 Assert-Equal 'nothing changed: no restore command' 0 @(Get-RotationRestoreArguments $before @{ accelerometer_rotation = '1'; user_rotation = '0' }).Count
 $flipped = @(Get-RotationRestoreArguments $before @{ accelerometer_rotation = '0'; user_rotation = '1' })
 Assert-Equal 'both changed: two commands' 2 $flipped.Count
-Assert-Equal 'auto-rotate is put back first' 'shell settings put system accelerometer_rotation 1' ($flipped[0] -join ' ')
-Assert-Equal 'the fixed rotation is put back' 'shell settings put system user_rotation 0' ($flipped[1] -join ' ')
+Assert-Equal 'the fixed rotation is put back first' 'shell settings put system user_rotation 0' ($flipped[0] -join ' ')
+Assert-Equal 'auto-rotate is put back second' 'shell settings put system accelerometer_rotation 1' ($flipped[1] -join ' ')
 $onlyOne = @(Get-RotationRestoreArguments $before @{ accelerometer_rotation = '1'; user_rotation = '1' })
 Assert-Equal 'only the changed key is written' 1 $onlyOne.Count
 $unset = @(Get-RotationRestoreArguments @{ accelerometer_rotation = '1'; user_rotation = 'null' } @{ accelerometer_rotation = '1'; user_rotation = '1' })
