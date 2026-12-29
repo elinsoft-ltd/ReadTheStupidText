@@ -33,6 +33,7 @@ public sealed class OnboardingLanguagesPage : ContentPage, IDinoKeyTarget
 	private readonly OnboardingShell _shell;
 	private Size _windowSize;
 	private OnboardingShape? _shape;
+	private readonly FirstFrameWatch _firstFrame = new("story-languages");
 
 	public OnboardingLanguagesPage(UsageCounter usage, IServiceProvider services)
 	{
@@ -85,9 +86,17 @@ public sealed class OnboardingLanguagesPage : ContentPage, IDinoKeyTarget
 		LayOut(Width, Height);
 	});
 
+	// Slice 750 P2: placed once before the first draw, like the other setup pages; the real size from OnSizeAllocated still wins.
+	protected override void OnHandlerChanged()
+	{
+		base.OnHandlerChanged();
+		FirstFrameWatch.PlaceFirst(this, _shape is not null, LayOut);
+	}
+
 	protected override void OnSizeAllocated(double width, double height)
 	{
 		base.OnSizeAllocated(width, height);
+		_firstFrame.Seen(width, height, _shape is not null);
 		LayOut(width, height);
 	}
 
@@ -103,7 +112,7 @@ public sealed class OnboardingLanguagesPage : ContentPage, IDinoKeyTarget
 		Arrange(LanguageButtonGrid.ShapeIn(_windowSize, _shell));
 	}
 
-	// The shell gets its own width after the page's: only then are the columns of a phone held sideways known.
+	// The shell gets its own width after the page's: the columns of a phone held sideways, first taken from the window's width, then follow the shell's.
 	private void OnShellSized()
 	{
 		if (!_windowSize.IsZero && LanguageButtonGrid.ShapeIn(_windowSize, _shell) is var shape && shape != _shape)
@@ -235,13 +244,40 @@ internal sealed class LanguageButtonGrid : Grid
 	}
 
 	/// <summary>
-	/// The shape of a language step in a window of this size, with the room <paramref name="shell"/> leaves its buttons. Right after a turn the shell still has its upright width, so a shell taller than it is wide gives no room yet
-	/// (<see cref="OnboardingLayout.LanguageRoomKnown"/>).
+	/// The shape of a language step in a window of this size, with the room <paramref name="shell"/> leaves its buttons. Before the shell is first sized the room comes from the window's width without its side insets; right after a turn the
+	/// shell still has its upright width and gives no room yet (<see cref="OnboardingLayout.LanguageRoomWidth"/>).
 	/// </summary>
 	public static OnboardingShape ShapeIn(Size window, OnboardingShell shell)
 	{
 		OnboardingShape shape = OnboardingLayout.LanguagesShape(window.Width, window.Height, DesktopTips.IsWindows, FoldState.Screen, FoldState.Gutter);
-		return OnboardingLayout.WithLanguageRoom(shape, shell.Width > shell.Height ? OnboardingShell.RightWidth(shell.Width, shape) : 0);
+		double? sideInsets = shell.Width <= 0 ? WindowSideInsets() : null; // a sized shell has none of them
+		double width = OnboardingLayout.LanguageRoomWidth(window.Width, window.Height, shell.Width, shell.Height, sideInsets);
+		return OnboardingLayout.WithLanguageRoom(shape, OnboardingShell.RightWidth(width, shape));
+	}
+
+	// The window's left and right insets together, in dp; null while they cannot be read. Asked of the app's window, not the page's view: at the first placement the view is not in a window yet.
+	private static double? WindowSideInsets()
+	{
+#if IOS
+		UIKit.UIWindow[] windows = [.. UIKit.UIApplication.SharedApplication.ConnectedScenes.OfType<UIKit.UIWindowScene>().SelectMany(scene => scene.Windows)];
+		UIKit.UIWindow? window = windows.FirstOrDefault(w => w.IsKeyWindow) ?? windows.FirstOrDefault();
+		double sum = window is null ? 0 : (double)(window.SafeAreaInsets.Left + window.SafeAreaInsets.Right);
+		return sum > 0 ? sum : null; // every iPhone wide enough for three columns has a notch: two empty sides mean "not known yet"
+#elif ANDROID
+		if (Platform.CurrentActivity is not { Window.DecorView: { } decor } activity)
+		{
+			return null;
+		}
+
+		// The root insets exist only once the window is attached; from Android 11 the window's metrics have them before that.
+		AndroidX.Core.View.WindowInsetsCompat? insets = AndroidX.Core.View.ViewCompat.GetRootWindowInsets(decor)
+			?? (OperatingSystem.IsAndroidVersionAtLeast(30) && activity.WindowManager?.CurrentWindowMetrics.WindowInsets is { } early ? AndroidX.Core.View.WindowInsetsCompat.ToWindowInsetsCompat(early) : null);
+		int bars = AndroidX.Core.View.WindowInsetsCompat.Type.SystemBars() | AndroidX.Core.View.WindowInsetsCompat.Type.DisplayCutout();
+		double density = decor.Resources?.DisplayMetrics?.Density ?? 1;
+		return insets?.GetInsets(bars) is { } sides ? (sides.Left + sides.Right) / density : null;
+#else
+		return 0; // Windows: no shape there takes its room from this
+#endif
 	}
 
 	/// <summary>The heading above the buttons: semibold, left-aligned, a level 1 heading for screen readers.</summary>

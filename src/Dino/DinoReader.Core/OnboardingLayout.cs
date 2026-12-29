@@ -199,8 +199,23 @@ public static class OnboardingLayout
     public static OnboardingShape WithLanguageRoom(OnboardingShape shape, double listWidth) =>
         IsSidewaysPhone(shape) ? shape with { StepPane = Math.Max(0, listWidth) } : shape;
 
-    /// <summary>False on a phone held sideways until the button list has been laid out: its columns are not settled yet.</summary>
+    /// <summary>False on a phone held sideways while there is no width to take the list's room from (<see cref="LanguageRoomWidth"/>): its columns are not settled yet.</summary>
     public static bool LanguageRoomKnown(OnboardingShape shape) => !IsSidewaysPhone(shape) || shape.StepPane > 0;
+
+    /// <summary>
+    /// The width a language step takes its button list's room from, 0 for none. A shell that has never been sized (width 0 or less) in a window wider than tall gives the window's width without its side insets
+    /// (<paramref name="sideInsets"/>, left and right together), so a sideways start has its columns before the shell has its own; while the insets are not known (null) it gives none. A sized shell gives its own width when it is wider than
+    /// tall; one still upright right after a turn gives none.
+    /// </summary>
+    public static double LanguageRoomWidth(double windowWidth, double windowHeight, double shellWidth, double shellHeight, double? sideInsets)
+    {
+        if (shellWidth <= 0)
+        {
+            return windowWidth > windowHeight && sideInsets is { } insets ? Math.Max(0, windowWidth - insets) : 0;
+        }
+
+        return shellWidth > shellHeight ? shellWidth : 0;
+    }
 
     private static bool IsSidewaysPhone(OnboardingShape shape) => shape is { Split: true, Family: OnboardingFamily.PhoneLandscape };
 
