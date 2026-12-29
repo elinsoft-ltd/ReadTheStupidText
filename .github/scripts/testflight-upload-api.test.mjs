@@ -240,7 +240,7 @@ test('a build already in App Store Connect is a success with nothing uploaded', 
 
 test('a refusal names the step, the status and Apple\'s code, title and detail, and is not retried', async () => {
     const error = { code: 'FORBIDDEN_ERROR', title: 'Not allowed', detail: 'The key lacks the role.' };
-    for (const [answer, step] of [['findBuild', 'Look for the build'], ['reserveBuild', 'Reserve the build upload'], ['reserveFile', 'Reserve the file'], ['commit', 'Commit the file']]) {
+    for (const [answer, step] of [['findBuild', 'Look for the build'], ['reserveBuild', 'Reserve the build upload'], ['reserveFile', 'Reserve the file']]) {
         const asc = fakeAsc({ [answer]: () => refused(403, [error]) });
         const result = await upload(asc);
         assert.equal(result.error?.message, `${step} failed: HTTP 403; FORBIDDEN_ERROR: Not allowed: The key lacks the role.`);
@@ -311,4 +311,40 @@ test('an upload still processing at the end is left to the confirm step; one App
     assert.equal((await upload(fakeAsc({ state: () => state(UploadState.Processing) }))).outcome, Outcome.Uploaded);
     assert.match((await upload(fakeAsc({ state: () => state(UploadState.AwaitingUpload) }))).error.message, /the upload is AWAITING_UPLOAD after/);
     assert.match((await upload(fakeAsc({ state: () => refused(500) }))).error.message, /the upload is unreadable after/);
+});
+
+const COMMIT_ERROR = { code: 'ENTITY_ERROR.ATTRIBUTE.INVALID', title: 'Invalid attribute', detail: 'sourceFileChecksums is not valid.' };
+
+test('a commit Apple refuses with a client error is sent once more without the checksum, and the log says so', async () => {
+    const asc = fakeAsc({ commit: (attempt) => (attempt === 1 ? refused(409, [COMMIT_ERROR]) : ok({ data: { id: 'file1' } })) });
+    const { outcome, log } = await upload(asc);
+    assert.equal(outcome, Outcome.Uploaded);
+    const commits = asc.calls.filter((call) => call.name === 'commit');
+    assert.equal(commits.length, 2);
+    assert.ok('sourceFileChecksums' in commits[0].body.data.attributes);
+    assert.deepEqual(commits[1].body, { data: { type: 'buildUploadFiles', id: 'file1', attributes: { uploaded: true } } });
+    assert.match(log, /HTTP 409; ENTITY_ERROR\.ATTRIBUTE\.INVALID: Invalid attribute: sourceFileChecksums is not valid\.; sending the commit again without the checksum/);
+});
+
+test('a second refusal of the commit fails with Apple\'s own text, after exactly two commits', async () => {
+    const asc = fakeAsc({ commit: () => refused(403, [COMMIT_ERROR]) });
+    const { error } = await upload(asc);
+    assert.equal(error.message, 'Commit the file failed: HTTP 403; ENTITY_ERROR.ATTRIBUTE.INVALID: Invalid attribute: sourceFileChecksums is not valid.');
+    assert.equal(asc.names().filter((name) => name === 'commit').length, 2);
+    assert.ok(!asc.names().includes('state'));
+});
+
+test('a refused key (401) or a rate limit (429) is not answered by dropping the checksum', async () => {
+    const unauthorized = fakeAsc({ commit: () => refused(401, [COMMIT_ERROR]) });
+    assert.match((await upload(unauthorized)).error.message, /Commit the file failed: HTTP 401/);
+    assert.equal(unauthorized.names().filter((name) => name === 'commit').length, 1);
+    const limited = fakeAsc({ commit: () => refused(429), state: () => state(UploadState.AwaitingUpload) });
+    assert.match((await upload(limited)).error.message, /Commit the file failed: HTTP 429/);
+    assert.equal(limited.names().filter((name) => name === 'commit').length, 1);
+});
+
+test('neither the key, the token nor a part address reaches the log or the error of a failed upload', async () => {
+    const asc = fakeAsc({ commit: () => refused(403, [COMMIT_ERROR]) });
+    const { error, log } = await upload(asc, fakeStorage([500]));
+    assert.doesNotMatch(`${error.message}\n${log}`, /SECRET|signature|Bearer|PRIVATE KEY/);
 });

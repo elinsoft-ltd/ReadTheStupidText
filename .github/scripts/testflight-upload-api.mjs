@@ -44,6 +44,8 @@ const IPA_UTI = 'com.apple.ipa';
 const ASSET_TYPE = 'ASSET';
 const CHECKSUM_ALGORITHM = 'MD5';
 
+const HTTP_UNAUTHORIZED = 401;
+const HTTP_TOO_MANY_REQUESTS = 429;
 const ATTEMPTS = 4;
 const RETRY_DELAY_SECONDS = 5;
 const PART_TIMEOUT_MS = 5 * 60_000;
@@ -303,12 +305,30 @@ async function readState({ asc, uploadId }) {
     return json?.data?.attributes?.state ?? {};
 }
 
-async function commitFile({ asc, uploadId, fileId, ipa }) {
+/** A refusal of the request itself (not the key, not the rate limit): sending it again unchanged cannot help, a changed one can. */
+function isClientRefusal(error) {
+    return error.status >= 400 && error.status < 500 && error.status !== HTTP_UNAUTHORIZED && error.status !== HTTP_TOO_MANY_REQUESTS;
+}
+
+/**
+ * Commits the file with its checksum. Apple's reference does not say how the hash is written, and the checksum is optional: when
+ * Apple refuses the commit with a client error, it is sent once more without it (said in the log); a second refusal fails with Apple's text.
+ */
+async function sendCommit({ asc, fileId, ipa }) {
     const hash = createHash(CHECKSUM_ALGORITHM).update(ipa).digest('hex');
-    const attributes = { uploaded: true, sourceFileChecksums: { file: { hash, algorithm: CHECKSUM_ALGORITHM } } };
-    const body = { data: { type: Resource.BuildUploadFiles, id: fileId, attributes } };
+    const commit = (attributes) => callApi(Step.CommitFile, () => asc.patch(`/v1/${Resource.BuildUploadFiles}/${fileId}`, { data: { type: Resource.BuildUploadFiles, id: fileId, attributes } }));
     try {
-        await callApi(Step.CommitFile, () => asc.patch(`/v1/${Resource.BuildUploadFiles}/${fileId}`, body));
+        await commit({ uploaded: true, sourceFileChecksums: { file: { hash, algorithm: CHECKSUM_ALGORITHM } } });
+    } catch (error) {
+        if (!isClientRefusal(error)) throw error;
+        console.log(`${error.message}; sending the commit again without the checksum (Apple's reference marks it optional).`);
+        await commit({ uploaded: true });
+    }
+}
+
+async function commitFile({ asc, uploadId, fileId, ipa }) {
+    try {
+        await sendCommit({ asc, fileId, ipa });
     } catch (error) {
         if (!isTransient(error)) throw error;
         // A 5xx or a lost answer can hide a commit that worked: the upload's state tells.
