@@ -10,7 +10,7 @@ Owner, 2026-12-29 (asked 2026-12-28): "reduce the parent screen lock wait form 2
 
 **Analytics:** none: the gate's existing events (`tap gate:gate_key`, the gate's shown and result events) already record it; only the hold length changes, nothing new is shown or chosen.
 
-**Touches:** `src/Dino/DinoReader.Core/HoldTracker.cs` (under 20 lines), `src/Dino/DinoReader.App/GatePage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx` (under 20 lines each, 22 files), `tests/Dino/DinoReader.Tests/GalleryTests.cs` (under 20 lines), `tools/desktop-vm/checks/dino-*.ps1` (under 20 lines each, the 13 files that name "hold for 2 seconds"), `tools/desktop-vm/CLAUDE.md` (under 20 lines)
+**Touches:** `src/Dino/DinoReader.Core/HoldTracker.cs` (under 20 lines), `src/Dino/DinoReader.App/GatePage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx` (under 20 lines each, 22 files), `tests/Dino/DinoReader.Tests/GalleryTests.cs` (under 20 lines), `tools/desktop-vm/checks/dino-*.ps1` (under 20 lines each, the 13 files that name "hold for 2 seconds"), `tools/desktop-vm/CLAUDE.md` (under 20 lines), `src/Dino/DinoReader.App/ScreenReader.cs` (under 20 lines), `.maestro/dino/dino-landscape-gate.yaml` (under 20 lines), `.maestro/dino/dino-tablet-upright-cards-gate.yaml` (under 20 lines), `.maestro/dino/ios-landscape-gate.yaml` (under 20 lines), `.maestro/dino/ios-lock-gate-card.yaml` (under 20 lines), `.maestro/dino/ios-sonos-gate.yaml` (under 20 lines), `.maestro/dino/lock.yaml` (under 20 lines), `.maestro/dino/new-books-banner.yaml` (under 20 lines), `.maestro/dino/store-get-gate.yaml` (under 20 lines), `.maestro/dino/helpers/pass-grown-up-gate.yaml` (under 20 lines), `.maestro/dino/helpers/pass-grown-up-gate-ios.yaml` (under 20 lines)
 
 ## Why
 
@@ -28,6 +28,7 @@ The hold is the first half of the grown-up gate (hold, then a sum). Two seconds 
 - [ ] 2. `Gate_HoldBody` and `Gate_HoldDescription` say 1 second in all 22 `.resx` files, each in that language's singular; Farsi keeps Persian digits (۱).
 - [ ] 3. `GalleryTests.cs:78-79`: 0.9 s is not complete, 1 s is complete.
 - [ ] 4. The desktop checks that find the hold ring by its English name (`$HoldRingName = 'Press and hold for 2 seconds'` in the 13 `tools/desktop-vm/checks/dino-*.ps1` files) and the quote in `tools/desktop-vm/CLAUDE.md:13` use the new text. `_lib.ps1`'s default hold of 3500 ms still passes and stays.
+- [ ] 5. (Found at the claim, 2026-12-28.) The same time is named or relied on in places items 1-4 miss: the "hold for 2 seconds" comment in `ScreenReader.cs:17-18`; the hold text in the ten `.maestro/dino` flows and helpers listed in Touches (the Japanese alternative in `helpers/pass-grown-up-gate.yaml` must equal the new Japanese string); and `$ShortHoldMs = 1200` in `dino-gate.ps1:19`, the "too short" Space hold, which would now complete the gate, so it becomes 500.
 
 ## Verification
 
