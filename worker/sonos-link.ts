@@ -13,6 +13,7 @@ import { SubscriptionAnswerKind } from "./entitlements/subscription.ts";
 import type { SubscriptionSource } from "./entitlements/subscription.ts";
 import { Store, SubscriptionState } from "./entitlements/types.ts";
 import { LinkStep, recordLinkStep } from "./sonos-fault-usage.ts";
+import type { LinkStepName } from "./sonos-fault-usage.ts";
 import type { SpeakerUsage } from "./speaker-usage.ts";
 import { FaultCode, FaultMessage, SoapFault, SonosAction, escapeXml, readBoundedText, resultResponse, tag } from "./sonos-soap.ts";
 import type { LoginToken, SonosRequest } from "./sonos-soap.ts";
@@ -519,6 +520,7 @@ async function homeRow(db: D1Database, condition: string, bindings: readonly (st
 
 /** refreshAuthToken: new tokens for the home whose current token and key match; null when they do not. */
 export async function refreshTokens(db: D1Database, login: LoginToken, now: number): Promise<IssuedTokens | null> {
+  if (login.key === null) return null; // Slice 759: only a refresh needs the key
   await purgeExpired(db, now);
   const homeHash = await hashHome(login.householdId);
   const oldToken = await hashToken(login.token);
@@ -628,6 +630,13 @@ export async function requireHome(request: SonosRequest, links: SonosLinks): Pro
 /** Slice 759: the fields of a Sonos `userInfo`: one opaque id per linked home, the same after a relink. It is a hash of the stored home hash, so neither the household id nor our row key is given out; no nickname is sent. */
 export async function userInfoXml(homeHash: string): Promise<string> {
   return tag("userIdHashCode", await hashUser(homeHash));
+}
+
+/** Slice 759: why requireHome refused a call, as a counted step: no login at all, a login with a part missing, a household we never linked, or a linked household with another token. */
+export async function refusedLoginStep(request: SonosRequest, sentLogin: boolean, links: SonosLinks): Promise<LinkStepName> {
+  if (request.login === null) return sentLogin ? LinkStep.LoginPartial : LinkStep.LoginMissing;
+  const homeHash = await hashHome(request.login.householdId);
+  return (await homeRow(requireDb(links), "home_hash = ?1", [homeHash])) === null ? LinkStep.LoginOtherHome : LinkStep.LoginOldToken;
 }
 
 function tokensXml(tokens: IssuedTokens): string {
