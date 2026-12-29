@@ -6,6 +6,7 @@
 # Four cases, each with its own PASS or FAIL line: reading, slow presses; reading, quick presses; paused; and just opened, with the first Left sent while the read is being started.
 # A book always opens on page 1, so the last case first sends quick Right presses to get to the Pip page; each of them starts the read again, which is what keeps it loading.
 # A case passes when page 1's words show at any moment after a Left press. A failure prints every press: when it was sent, and the page and the play button as last seen before the next press.
+# The app writes no current-sentence line (window-trace.log holds only keyboard lines and no Debug hook gives the sentence), and no product hook is added for it, so a failure lists the page and play button instead.
 # The VM has no sound pack: each piece of text is shown for a moment instead of spoken, and the read goes on by itself. The text is ASCII on purpose (Windows PowerShell 5.1 reads a BOM-less file as ANSI).
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 . "$PSScriptRoot\_lib.ps1"
@@ -26,6 +27,7 @@ $SlowSpacingMs = 1300
 $QuickSpacingMs = 300
 $KeyDownMs = 60
 $LookPauseMs = 40
+$EarlyWaitMs = 1500      # how long the just-opened case waits for a state other than 'reading' before its first Left
 $AfterLastPressMs = 3000 # the app can be busy for seconds after a read starts, so quick presses may show late
 $VkSpace = 0x20; $VkEscape = 0x1B; $VkLeft = 0x25; $VkRight = 0x27
 
@@ -209,17 +211,23 @@ function Watch-ForFirstPage {
 
 function Invoke-LeftPresses {
     # Up to $MaxLeftPresses presses, $SpacingMs from one to the next (looks included). Returns the presses and whether page 1 showed.
-    param([int] $SpacingMs)
+    param([int] $SpacingMs, [switch] $EarlyFirst)
     $presses = New-Object System.Collections.ArrayList
+    $firstState = $null
+    if ($EarlyFirst) {
+        # The first Left goes out the moment the play button stops saying Pause (a read being started shows neither); none within $EarlyWaitMs and it goes anyway, and the case's line says so.
+        $early = [System.Diagnostics.Stopwatch]::StartNew()
+        do { $firstState = Get-ReadingState; if ($firstState -ne 'reading') { break }; Start-Sleep -Milliseconds $LookPauseMs } while ($early.ElapsedMilliseconds -lt $EarlyWaitMs)
+    }
     $watch = [System.Diagnostics.Stopwatch]::StartNew()
     for ($n = 1; $n -le $MaxLeftPresses; $n++) {
         $entry = @{ Number = $n; At = [int]$watch.ElapsedMilliseconds; Look = $null }
         [void]$presses.Add($entry)
         Send-Key $VkLeft
         $lookFor = if ($n -eq $MaxLeftPresses) { [Math]::Max($SpacingMs, $AfterLastPressMs) } else { $SpacingMs }
-        if (Watch-ForFirstPage $entry $watch ($entry.At + $lookFor)) { return @{ Shown = $true; Presses = $presses; TookMs = [int]$watch.ElapsedMilliseconds } }
+        if (Watch-ForFirstPage $entry $watch ($entry.At + $lookFor)) { return @{ Shown = $true; Presses = $presses; TookMs = [int]$watch.ElapsedMilliseconds; FirstState = $firstState } }
     }
-    return @{ Shown = $false; Presses = $presses; TookMs = [int]$watch.ElapsedMilliseconds }
+    return @{ Shown = $false; Presses = $presses; TookMs = [int]$watch.ElapsedMilliseconds; FirstState = $firstState }
 }
 
 function Format-Seconds {
@@ -235,10 +243,14 @@ function Get-CaseLine {
     $sentAt = (Get-Date).TimeOfDay
     try {
         $before = Get-Look
-        $run = Invoke-LeftPresses $Case.SpacingMs
+        $run = if ($Case.EarlyFirst) { Invoke-LeftPresses $Case.SpacingMs -EarlyFirst } else { Invoke-LeftPresses $Case.SpacingMs }
         $used = @(Get-TraceSince $Package $sentAt 'Dino keyboard: Left used').Count
     } catch { return "FAIL $($Case.Name): $($_.Exception.Message)" }
     $facts = "before the first press $(Format-Look $before); the app logged $used of $($run.Presses.Count) Left presses as used"
+    if ($Case.EarlyFirst) {
+        $facts += if ($run.FirstState -and $run.FirstState -ne 'reading') { "; the first Left was sent while the play button showed '$($run.FirstState)'" }
+                  else { "; the state was already 'reading' at the first Left, so the loading state was NOT tested here" }
+    }
     if ($run.Shown) { return "PASS $($Case.Name): page 1 showed $(Format-Seconds $run.TookMs) after the first press, at press $($run.Presses.Count); $facts" }
     $list = foreach ($press in $run.Presses) { "  press $($press.Number) at $(Format-Seconds $press.At): $(Format-Look $press.Look)" }
     return (@("FAIL $($Case.Name): page 1 never showed; $facts") + $list) -join [Environment]::NewLine
@@ -273,7 +285,7 @@ $Cases = @(
     @{ Name = 'reading, presses 1.3 s apart'; SpacingMs = $SlowSpacingMs; Enter = ${function:Set-ReadingOnPipPage} }
     @{ Name = 'reading, presses 0.3 s apart'; SpacingMs = $QuickSpacingMs; Enter = ${function:Set-ReadingOnPipPage} }
     @{ Name = 'paused, presses 1.3 s apart'; SpacingMs = $SlowSpacingMs; Enter = ${function:Set-PausedOnPipPage} }
-    @{ Name = 'just opened, presses 0.3 s apart from while the read loads'; SpacingMs = $QuickSpacingMs; Enter = ${function:Set-JustOpenedOnPipPage} }
+    @{ Name = 'just opened, presses 0.3 s apart, first Left while not yet reading'; SpacingMs = $QuickSpacingMs; EarlyFirst = $true; Enter = ${function:Set-JustOpenedOnPipPage} }
 )
 
 Invoke-Check -ResultFile $ResultFile -Body {
