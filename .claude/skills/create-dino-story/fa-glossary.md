@@ -90,6 +90,8 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | "even X too" after a name ending in «ی» ("Shiri-am") | «حتی شیری‌اَم» | «حتی شیری هم» | read "shiram", the «ی» is lost (owner, 2026-12-21, jack-and-the-beanstalk page 4) |
 | a spoken line whose English ends with a comma before "said X" | ends with a full stop in Farsi: «قدم به قدم.» | «قدم به قدم،» | in Farsi the speaker line comes first, so the spoken words end the sentence (owner, 2026-12-21: "sentence should not end with ,") |
 | a word said on its own before «عزیزم» ("Stew, my dear!") | «خورِشتْ، عزیزم!» (sukun on the last letter and a comma) | «خورِشت، عزیزم!» | without the sukun the voice joins them: "khoreshte azizam" (owner, 2026-12-21, freddy-and-the-slipper page 14) |
+| phoenix | قُقنوس | سیمرغ | the owner wants the real word, explained once: «قُقنوسی، مَلِکه‌ی همه‌ی پرنده‌ها» (owner, 2026-12-29, fox-and-crow page 8) |
+| felt very silly | «خیلی احساسِ نادانی کرد» | «خیلی خجالت کشید» | «خجالت کشید» is "was embarrassed", a wrong translation (owner, 2026-12-29, fox-and-crow page 13) |
 | "sang X, so loud that ..." | «غول اون‌قدر بلند خوند، که همه‌ی پرنده‌ها ...» | «غول خوند، اون‌قدر بلند که ...» | word-for-word order is a bad Farsi sentence (owner, 2026-12-21, jack-and-the-beanstalk page 8) |
 | head (spoken "kalle") | کَلّه («کَلّه‌ی قرمز پشمالو») | کله | without the marks the voice reads "kole"; it must be "kalle" (owner, 2026-12-20, freddy-and-the-slipper page 1) |
 | Sir / Your Majesty (address to a king) | قُربان | قربان | the damma on the «ق» gives "ghorbaan" (owner, 2026-12-17) |
