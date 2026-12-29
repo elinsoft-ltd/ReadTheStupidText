@@ -81,6 +81,13 @@ Builds, 2026-12-29: Android Debug, Android AOT and the Windows package compile. 
 - Known: on iOS a view at alpha 0 gets no touch, so the new card's own scroll hears nothing for up to 300 ms after a turn; taps and swipes go to the surface and work.
 - The app files (`PagePictureSwap.cs`, `PictureTextPages.cs`, `ScanPages.cs`) were only reread when this batch was written; the builds above compiled them later.
 
+## Built (batch 3, second run, 2026-12-29)
+
+- **9b:** `ReadingSurface` owns the one `PagePictureSwap` (now public, because the public renderer constructors take it) and passes it to every `PictureTextPages` and `ScanPages`; `Show(content, mode, theme)` calls `_pageSwap.Forget()` so a new book keeps nothing of the book before. `PageSwap` (Core, still pure) takes a `LayoutChange` (`Same`, `Close`, `Far`) from `PageSwap.Classify` (a quarter of each side) instead of a bool: a turn keeps the old page when the size is the same or close; the same page redrawn keeps it only after a small size change; a big change, a page without a picture and the same page at the same size swap at once; a kept redraw of the page whose turn is still pending keeps that turn's start time. `PagePictureSwap.Show` classifies the new card against the card of the view on screen; the old view keeps its old bounds. New unit tests in `PageSwapTests.cs` (small height change on the same page keeps; small change with a new page keeps; rotation and large change do not; same page and size does not; relayout during a pending turn keeps the first deadline; a new book does not keep; `Classify`).
+- Run here (Linux): `PageSwapTests` 20 passed. The Dino groups that need `content/dino` or Windows fail here as before (none names the swap), the pwsh self-tests have no `pwsh`.
+- Not built here: `PagePictureSwap.cs`, `PictureTextPages.cs`, `ScanPages.cs`, `ReadingSurface.cs` (MAUI, Windows/Android/iOS). Reread for Debug and Release (`TestHookLog` stays inside `#if DEBUG`).
+- Box of item 9 stays unticked: the Windows recording with quick double turns and the S21 turns after 9b are for the PC.
+
 ## Review
 
 *From review:*
