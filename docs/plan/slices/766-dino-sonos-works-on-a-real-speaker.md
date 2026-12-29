@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*In progress (2026-12-29, owner ask), high priority. Item 1 done; the server fix goes live with PR #2740; items 2 to 5 open. No book has played yet.*
+*In progress (2026-12-29, owner ask), high priority. Items 1 and 2 done: the server fix is live and Dino's shelves load on the real Sonos. Item 4 is needed and being built; items 3 and 5 open. No book has played yet.*
 
 Owner, 2026-12-29, after four failed tries with his own Sonos: "I tried it. dino does not work on sonos. it shows something went wrong", "how come it passed the tests when it is clearly broken", and: give it to the night run, test it with the S21 on the real Sonos, not on our test servers.
 
@@ -33,9 +33,15 @@ Owner, 2026-12-29, after four failed tries with his own Sonos: "I tried it. dino
   - Phone log: Sonos starts Dino with a VIEW of `https://dino.elinsoft.co.uk/...`; whether for a result is not visible. Dino goes back by opening `sonos-2://x-callback-url/addAccount?state=..&code=..`. Sonos then logs "Deeplink failure. No Deeplink registered that matches", "onAppLinkResult: app link failed; no fallback", "Failed to set the AppLink result:", and HTTP 400 on its own `.../integrations/uk.sirous.dinoreader/authorization` call.
   - Reading of it: two separate failures. Browsing is refused by our server although the link finished (likely cause 1, item 2). For the message after Connect, `onAppLinkResult` points to Sonos waiting for an activity result, which supports possible cause 2 (likely, not proven; item 4).
   - Evidence, local only: `run-all-waves/2026-12-28-1931/s766/item1/` in the worktrees folder.
-- [ ] 2. **Put the server fix live.** The real Sonos talks only to the live Worker, so the fix cannot be tried on it before it is deployed. Review and merge PR #2740 through the usual gate, then check that Workers Builds deployed that commit: a skip-CI merge does not deploy by itself.
+- [x] 2. **Put the server fix live.** The real Sonos talks only to the live Worker, so the fix cannot be tried on it before it is deployed. Review and merge PR #2740 through the usual gate, then check that Workers Builds deployed that commit: a skip-CI merge does not deploy by itself.
+  - PR #2740 merged 2026-12-29 10:03:46 UTC (aa114a07a). A Workers Builds run of `main`, started through the repo's deploy hook at 10:06:07 UTC, ended with success at 10:06:51. The build answer names the branch, not the commit; aa114a07a was the head of `main` then, so that it built that commit is inferred.
 - [ ] 3. **Try again on the real Sonos:** open Dino, browse a language, open a book, play it, and see the play position move for at least 30 seconds. If browsing is still refused, read the reason (`index=dino_usage platform=sonos detail=login_* | stats count by detail, country`), fix what it names and repeat items 2 and 3.
+  - Run of 2026-12-29, 10:07 to 10:17 UTC, with the fix live and no relink: Dino opens on the real Sonos, and its shelves, the story languages, English and Free stories (four books) load with no error. The "access has expired" sheet is gone.
+  - **Playing is not tried yet:** the owner's music was playing in the room the whole time, and the rules say not to interrupt it.
 - [ ] 4. **The message after Connect.** If Sonos still says Dino "wasn't added", read from logcat how Sonos starts Dino and what it waits for, then hand the result back the way the docs describe, on Android. Only if item 3's evidence shows it is needed; it ships with an app release.
+  - Needed. Relinked 2026-12-29 10:20 to 10:24 UTC with the server fix live: Sonos still says "Dino: Kids Books & Stories wasn't added" / "Something went wrong. Please try again."; the account is listed all the same and the shelves load afterwards.
+  - How Sonos starts Dino (`dumpsys activity activities` while the Link screen was open): for a result (`resultTo` is Sonos's main activity), with a VIEW of our https link, inside Sonos's own task. Dino opens the callback address instead of returning a result; Sonos then logs "No Deeplink registered that matches", "onAppLinkResult: app link failed; no fallback" and HTTP 400 on its own authorization call.
+  - Evidence, local only: `run-all-waves/2026-12-28-1931/s766/item4/` in the worktrees folder.
 - [ ] 5. **Keep it proven.** Write the S21 steps down as a repeatable check, with its command or exact steps, so the next Sonos change runs it before a slice is closed.
 
 #### Rules for the runs
