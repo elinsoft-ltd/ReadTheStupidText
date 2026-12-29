@@ -68,3 +68,140 @@ none
 ## Part B: the open small findings
 
 - [ ] B1. Take every open line of `docs/plan/small-findings.md`: fix it, or drop it with a one-line reason here (RTST-only lines are dropped). Delete each handled line from that file. Verify: no line that was open when this part started is left.
+
+#### B1 results
+
+Built in the cloud on 2026-12-29 (batch 1); the box stays unticked: the two lines of Slice 504 (dino-marketing) stay in `small-findings.md` for the PC, and nothing here ran on a device. Hold time read from the code: `HoldTracker.GateHold` is 1 second (Slice 767).
+
+**Slice 768 (5)**
+- fixed: `ios-no-runner.test.mjs` (the failure() assertion now reads the publish job's own text; a renamed or removed job fails, `testflight-submit-dino-mac` is in the list; the Publish step has no `if:` and no step of the job runs on `always()`).
+- dropped: release-dino.yml:269 `IOS_NO_RUNNER` true when iOS is not due: it is read only inside the two steps gated on iOS due and signed (the test now holds those `if:`), so the value never matters.
+- dropped: ios-no-runner.test.mjs:68 wiring test blind to a reworded gating step: the Slice 768 tests evaluate the real `if:` text for every iPhone result, so a reworded condition that changes behaviour fails them; one that does not change behaviour needs no test.
+
+**Slice 763 (14)**
+- fixed: `dino-keyboard.ps1` reads the Books tab name inside `Invoke-UiaRetry` and polls it up to 3 s (:424, :425); the lock-row failure names how many restarts passed (:419); the comments of :413, :170/:376 and :191/:188 now say what is true (first stage, not "last that restarts", 1 s hold, one aside).
+- dropped: dino-keyboard.ps1:25 expected name English only: the VM runs English (tools/desktop-vm/CLAUDE.md, the alerts are matched by English text too).
+- dropped: dino-keyboard.ps1:422 looks once for the lock row: `Wait-VisibleId` waits `$LockRowSeconds` (10 s) per restart, not once.
+- dropped: dino-keyboard.ps1:578 a lock-row failure stops later stages: every stage of this check throws at its first failure by design (`Invoke-Stage`); running on after a failed stage would hide which one broke.
+- dropped: dino-keyboard.ps1:7 header does not say the first stage replaces the `dino-launch` process: the header (line 12) now says the first stage restarts the app many times.
+- dropped: lock-row-after-restart.yaml:21 and :24 no `clearState`: the first `launchApp` passes `skip-first-run` and `lang: en`, which sets the language and puts the test books on the shelf; later restarts keep both, and a `clearState` would delete what the kills are meant to test.
+- dropped: lock-row-after-restart.yaml:8 `expect-log` checked once per flow: the runner reads one log per flow; a per-start marker needs a runner change, and each start also asserts the lock and the selected Books tab on screen.
+- dropped: lock-row-after-restart.yaml:20 uses the `skip-first-run` hook for setup: that is its stated design (header line 2), the check is about restarts, not setup.
+
+**Slice 767 (16)**: all fixed, comments only. "3 s hold", "3 second hold", "2 s", "hold 2 s" now say 1 s in `pass-grown-up-gate.yaml`, `store-get-gate.yaml` (:1, :65), `lock.yaml`, `dino-landscape-gate.yaml`, `dino-tablet-upright-cards-gate.yaml`, `ios-landscape-gate.yaml`, `ios-lock-gate-card.yaml`, `ios-sonos-gate.yaml`, `ios-notify-ask-unlock.yaml`, `GatePage.xaml`, `GatePage.GateSolve.cs`, `DinoKeyMap.cs`, `dino-keyboard.ps1`, `dino-settings.ps1`, `_lib.ps1`; also `src/Dino/DinoReader.App/CLAUDE.md` and `Testing/CLAUDE.md`. The note that Maestro's 3000 ms `longPressOn` falls short is gone (it does not: 1 s); the 3600 ms swipe stays.
+
+**Slice 746 (12)**
+- fixed: `CornerTabs.Rebuild` (:354) split into `BuildShape` and `ApplyFullWidthEdges`, whole blocks, same order; `ios-release-stall-spans.yaml` accepts "Hear Dino read" or "Read Pip’s line" and taps Continue only on the first (:22).
+- dropped: ShelfOrderGrid.cs:89 reorder tiles 3 to 9 dp lower than the shelf: a layout difference that needs a device to measure and judge.
+- dropped: GalleryPage.xaml.cs:382 other replays skip the 300 ms delay and use up tries: timing of the bounded pass retry; changing it needs a Windows device run.
+- dropped: GalleryPage.xaml.cs:303 the fourth failed pass drops a handler event's replay: intended; a pass that threw is asked again by its bounded retry only, and the give-up is logged and reported (`LayoutFailed`).
+- dropped: CornerTabs.cs:215 `AskTipFit` does not check the Grid's `Handler`: the tip is a child of that Grid, so a tip with a native side means the Grid has one.
+- dropped: PassRetryTests.cs:236 fake page does not mirror `EndUiPass`'s streak reset: the streak rule is tested in `PassRetry` itself (lines 22 to 54); the fake only drives it.
+- dropped: CornerLayoutTests.cs:216 invented rail heights: they are the mock's lock row (52) and a three-line tip (54); a measured rail would need the device.
+- dropped: ios-release-stall-spans.yaml:95 3 s wait before the "no tour card" branch: it is `waitForAnimationToEnd` with a limit, which returns when the screen stops moving; a longer limit would only slow a pass.
+- dropped: CornerTabs.cs:356 a running lock pulse lost when the rebuild throws: restarting the ring on a Grid that threw part-way calls the same code that may throw again; the failed build is retried by the bounded pass retry.
+- dropped: CornerTabs.cs:102 a click from a replaced build is dropped but already counted: a replaced build's views are out of the tree, so only a click already in flight in the same frame can reach it.
+- dropped: CornerTabsLabelFitTests.cs:12 stays green if `SizeChanged` stops fitting: it is a source-text test because CornerTabs is MAUI code the test project cannot load; the fit rule itself is tested (`LabelFit`).
+
+**Slice 762 (8)**
+- fixed: `store-listings.mjs` `mergeListings` comment names the `titles` pass and `log` (:169); a corrupt `public-name.json` says "not valid JSON" and a name over 200 characters is an error (:230, test lines added to the existing `dinoTitles` test); `titleLog` lost its aliases (:219).
+- dropped: slice 762 item 1 ticked without the submission history and two dates for the reservation: a statement in a closed slice; reading the history needs Microsoft's API, which this batch never calls.
+- dropped: store-submit.yml:107 single path in the sparse checkout, no test: the same job runs the script, which fails the release step with "missing publicName" when the file is not there, so it cannot go unnoticed.
+- dropped: store-listings.mjs:204 (two lines) warning for a language the caller gave no title for, and prefix matching: the only caller passes both titles or none (`dinoTitles` errors on a missing one), so neither case is reachable.
+- dropped: store-listings.test.mjs:360 no test with one title: the same, the caller never passes one.
+
+**Slice 761 (3)**
+- fixed: `tools-selftests.yml` `groups_to`: a crash of `groups.mjs` now ends the step red (the jobs below do not start) instead of writing an empty list.
+- dropped: tools-selftests.yml:198 a trimmed space on the first or last group name: whether GitHub trims a step output is only provable in a run, which this batch must not dispatch; the value is written with its spaces and the probe that was run found a middle name.
+- dropped: test-map-selftests.test.mjs:19 no test reads the `if:` of the fetch, Python, Pillow and ffmpeg steps: the file is changed by pull request #2747 and the test would be over 20 lines.
+
+**Slice 755 (16)**
+- fixed: `PagePictureSwap.Retire` also sets `ExcludedWithChildren` (the old page's words); the `Begin` comment of `PageSwap.cs` names `OnPicture`, `EndAdd` and the limit; the two-asides comment of dino-keyboard.ps1:188 is rewritten.
+- dropped: PagePictureSwap `OnImage` waits for an image with no source: whether a `Source` is set when `Show` runs is not provable without a device; a guess would make a real picture swap early.
+- dropped: PageSwap `OnTick` used only by tests: it carries 8 test lines of the limit rule; removing it is a cosmetic rewrite of the tests.
+- dropped: an already loaded picture never counts as started (waits 300 ms, `by=limit`): the designed rule, the 8 S21 turns were `by=loaded`.
+- dropped: PageSwap.cs:71 same-page redraw holds until the limit: ended normally on the device; at most 300 ms.
+- dropped: PagePictureSwap.cs:53 `_layout` takes the new size when the old view is kept: no shipped path makes two small resizes in 300 ms (the finding says so).
+- dropped: PageSwap.cs:58 `Classify` depends on direction: the `Far` answer is the safe swap at once.
+- dropped: PageSwapTests.cs:170 and :228 and :251 test gaps for `Forget`, `Show` and a double load: `PagePictureSwap` is MAUI code the test project cannot load; a source-text test of call order would only restate the code.
+- dropped: PagePictureSwap.cs:62 iOS layout pass before the swap: unconfirmed, needs a device.
+- dropped: ios-read-audio.yaml:17 one `by=loaded` satisfies the marker: tightening needs a device run to learn how many lines a pass writes.
+- dropped: the two "seen on Windows" and "seen on the S21" lines: observations from recordings, not defects found in code; a fix needs a wait for the first drawn frame on Windows, which needs eyes on the VM.
+
+**Slice 753 (10)**
+- fixed: `ShelfColumnsCheck.WidthProblem` takes the first positive width as the reference (:105, test added); `dino-shelf-columns.yaml` returns the phone to portrait in `onFlowComplete` (:243).
+- dropped: ShelfColumns.cs:307 the 3 s timeout does not cancel the scroll-and-read, and :339 scrolls by cover height: a Debug hook; the scroll puts the list back by itself and `Combine` uses the measured distance.
+- dropped: ShelfColumnsCheck.cs:135 and :121 edge distance and a short middle row: the rule judges columns and gaps; a wrapping list cannot show a short middle row, and the edge needs the page's padding, which the rule does not have.
+- dropped: ShelfColumns.cs:171 inline "any"/"up"/"down"/"same", "on"/"off": a Debug-only switch next to its parser; constants would change unbuilt MAUI code for no behaviour.
+- dropped: dino-shelf-columns.yaml 8 s wait, :181 steps pass if nothing was saved: flow steps that need a device run to change safely.
+- dropped: ShelfNativeList.cs:89 iOS `VisibleCells` order: iOS only, needs a device.
+
+**Slice 765 (5)**
+- fixed: the hidden Back, the view switch and the transport of the locked reading page now carry `ExcludedWithChildren` (`PlaylistScreen.ApplyPlaylistControls`).
+- dropped: dino-playlists.ps1:93 `Restore-KidsShelf` does not close an open gate card and may pass the 240 s limit: needs a VM run to design.
+- dropped: :72 `Find-ReadingLock` walks the whole tree: a hand-written `FindAll` by `NameProperty` is refused by `_dryrun.ps1` (use `Find-UiaExact`), and nothing breaks.
+- dropped: :98 clean-up does not see the reading page without `ReadingPlaylistLine`: `ReadingBack` may also be in the tree behind the shelf, so it is no proof of the page; needs the VM.
+- dropped: :108 the 30 s auto-lock in the clean-up's gate steps: adds only a clean-up note.
+
+**Slice 760 (9)**
+- fixed: `queue.mjs` doc comment moved above `runQueue` and corrected (:837); `dinoreader-ios-sim.yml` cold start says when `launchctl list` could not be read twice, not that the app crashed (:472); `lease-common.ps1`: `dumpsys battery set|unplug|reset` and `dumpsys deviceidle force-idle|unforce|enable|disable|step` count as writes (:427; no script of the repo calls them; `logcat -c` stays a read, 6 repo scripts call it under their own owner), and `cmd <service> status` is a read (:453); an asynchronous animal clip failure now reports `speech:animal_clip_play_failed` (`ReadingSession.Premade.cs`, the existing event; nothing new for the user).
+- dropped: dino-store-story-language.yaml:115 and ios-store-story-language.yaml:104 flags below the blurb: scrolling to the flags would push the page's own language button out of view and break the steps after it; needs a device.
+- dropped: stop-idle.ps1:25 raw adb or Maestro with no lease writes no stamp: documented (a tool that drives an emulator without a lease calls `Set-EmulatorLastUsed`); no helper can see raw calls.
+- dropped: stop-idle.ps1:34 a lease taken after the second look: the take does not use the emulator mutex, so closing it changes every lease script.
+- dropped: phone/common.ps1:157 a forgotten emulator is never stopped while something reads it: by design, reads count as use.
+
+**Slice 743 part B (6)**
+- fixed: `test-map.json` Info.plist line runs `dino-own` instead of `dino-tests-1` (dino-own picks `IosTestHookSchemeTests` and four more readers, checked with the program).
+- dropped: dino-own-tests.mjs:267 `Shared.Windows.Tests` classes have no group: a group per class needs a Windows job of its own.
+- dropped: dino-own-tests.mjs:24 `PICK_PROJECTS` repeats `PROJECTS`: `dino-own-tests` imports `test-map-areas`, which imports `ship-targets`: the cycle the finding names is real.
+- dropped: test-map.json:89 extension methods named through an instance: a name match cannot see them; the scanners and `shared-guards` run anyway.
+- dropped: ship-targets.mjs:337 `shared-debug-hooks` left out by name: one group, its reason is in the comment.
+- dropped: test-test-targets.ps1:116 checks the command only: the picking is tested in `dino-own-tests.test.mjs`; the PowerShell self-test cannot run here.
+
+**Slice 743 part A (11)**
+- fixed: `test-targets.ps1` hands `--base $Base` (not a fixed `origin/main`) for an unreadable change (:214; the default is the same).
+- dropped: ship-targets.mjs:372 `OWN_GROUPS` twice and dino-own never falling back to the whole project: the import cycle above; the owner's rule is that a Dino change runs its own tests.
+- dropped: test-map-areas.mjs:201 "run by no group" can hardly fail: it is the check; it fails for a class no group and no `SCANNER_READS` entry names.
+- dropped: dino-own-tests.mjs:162 `ownTests` is 33 lines: it shares five maps between its blocks; splitting needs a state object, not whole blocks.
+- dropped: dino-own-tests.mjs:265 no test for a file only prints: documented in tests/CLAUDE.md.
+- dropped: dino-own-tests.mjs:156 `App.cs` matches `App.csproj`: more classes, never fewer.
+- dropped: dino-own-tests.mjs:218 `--unshallow` with a base with no `origin/`: `ship-targets.mjs` always passes `origin/main`.
+- dropped: dino-own-tests.mjs:61 `where T : class` read as a declaration: only widens.
+- dropped: dino-own-tests.mjs:277 the 8000-character split limits the printed line only: `test-targets.ps1` splits the printed lines already; a wide change fails loudly.
+- dropped: test-map.mjs:789 one command line over 8000 characters: `test-map.mjs` is a byte copy of ClaudeSkills' file (`test-map-copy.test.mjs`); it is changed there.
+- dropped: dino-own-tests.mjs:241 `--run` with no file exits with an error: that error is deliberate (an unfilled `{changed}`).
+
+**Slice 710 (9)**
+- fixed: `release-dino.yml` upload step has `timeout-minutes: 30` (setup 5 + upload 30 + confirm 40 = the job's 75; a hung upload fails the step, the job fails and the Mac fallback runs), with a test that fails for 45 (shown); `testflight-upload-api.mjs` sends a commit Apple did not apply again (3 more tries, same checksum; :333) and a part refused with 408 or `RequestTimeout` again (:298), tests added, one test updated (429 now 4 commits); `asc-confirm-build.mjs` no longer says "will ask again" for the one ask of `--check` (:85, test); the `rerun-no-runner.test.mjs` stray `RELEASE_JOBS.length > 0 &&` is gone; the Mac job comment says 30 minutes; `.github/CLAUDE.md` names `release-ios-marker.test.mjs` in the removal rule.
+- dropped: asc-confirm-build.mjs:85 `--check` reads only `/v1/builds`: a build Apple holds but has not listed would be uploaded again, and Apple refuses a duplicate build number, so the cost is a red fallback, not a bad build.
+- dropped: testflight-upload-api.mjs:368 reservation left after a failed upload: whether it blocks a later upload is unconfirmed, and finding out needs Apple's API.
+
+**Slice 622 (6)**
+- fixed: `fetch-live-audio-packs.mjs` accepts a non-empty file for an entry with no byte count and never reuses it (:43); an unknown option or a `--book` with no id is an error (:108); tests added.
+- dropped: UsageCounter.cs:390 and :679 first or repeat `premade_audio` row lost on a kill during a lookup: the stamp after the lookup is the design (Slice 622 decision); changing it reorders the counter.
+- dropped: LiveAudioCheck.cs:181 exit 0 with a text never compared: a book not in the live list is a new unpublished one; skipped languages are counted in the totals line.
+- dropped: fetch-live-audio-packs.mjs:109 folder not checked and `check-audio --live` reads no custom folder: the cache folder is the shared default; a typo makes a new folder and the check then fails to find files.
+
+**Slice 698 (16)**
+- fixed: `StorePage.SyncCoveredPages` also excludes `TwoPaneTitle` and `MemberBadgeRow` (the title, badge and language button) under a covering page (:1493); the `ApplyTwoPaneBar` comment names the book page (:2723).
+- dropped: GalleryPage.xaml.cs:1113 `LogShelfPanes` and StorePage.Panes.cs:453 `LogDuoPage` over 30 lines: Debug loggers in unbuilt MAUI code.
+- dropped: GalleryPage.TourWide.cs:41 logs `[Tour] shelf gap=` outside the tour: a Debug log label.
+- dropped: StorePage.AllBooks.cs:114, StorePage.Shape.cs:28, StoreCardView.cs:121, xaml:316, ReadingScreenLayout.cs:283 and :45: layout and rebuild timing that need a device to judge.
+- dropped: StorePage.BookPage.cs:50 and :114 scroll positions: the same book is kept in place on purpose (the comment above `ScrollBookPageToTop`); a change needs a device.
+- dropped: StorePage.xaml.cs:1930 `[StoreDuo]` log line not rewritten: a Debug log.
+- dropped: StorePaneState.cs:62 the two-pane member sheet hides the left page: which pane the sheet covers is only visible on a fold-out device.
+- dropped: StorePage.BookPage.cs:138 comment names a case no longer possible: the comment names the fold return and the first-book rebuild, both still there.
+
+**Counts:** fixed 55, dropped 91, left 2 (Slice 504, dino-marketing): 55 + 91 + 2 = 148 (checked: the file held 148 lines starting with `- ` before and holds 2 now).
+
+**Changed behaviour a user can meet (no new screen, button or choice):** the locked reading page and the covered Store home are hidden from screen readers (platform property `ExcludedWithChildren`, as `StorePage` already does elsewhere); a failed animal clip reports the existing `speech:animal_clip_play_failed` count. Nothing else: no analytics event is new; no book reading changed (`ReaderSchema.Version` unchanged).
+
+**Not built here (MAUI, Android, iOS, Windows):** `PagePictureSwap.cs`, `PlaylistScreen.cs`, `CornerTabs.cs` (split of `Rebuild`), `StorePage.xaml.cs`, `ReadingSession.Premade.cs`, `GalleryPage.xaml.cs` (comment). Core, tests and the node scripts were run: `ShelfColumnsCheckTests`, `PageSwapTests` (42 passed), the script tests of `store-listings`, `ios-no-runner`, `rerun-no-runner`, `asc-confirm-build`, `testflight-upload-api`, `fetch-live-audio-packs`, `test-map-selftests`. PowerShell: `tools/emulator/test-lease.ps1` does not run on Linux (`Start-Process -WindowStyle`), so only the changed function was run through `pwsh` (the new write and read lines give the wanted answers); `test-targets.ps1`, `dino-keyboard.ps1` and `dino-playlists.ps1` were not run here.
+
+**To check on the PC**
+- Windows VM, `dino-keyboard`: the lock-row stage (Books tab name polled, restart count in the failure text) and the gate stage (comment only).
+- Windows VM, `dino-playlists`: the locked reading page no longer exposes Back to UI Automation; the check clicks it only when found, so confirm it still passes and still shows the page stays.
+- Windows PowerShell 5.1 parse of `dino-keyboard.ps1`, `dino-playlists.ps1`, `lease-common.ps1`, `test-targets.ps1`; `test-lease.ps1` and `test-test-targets.ps1` in both shells.
+- Emulator flow `dino-shelf-columns` (new `onFlowComplete` rotation) and the Maestro lint of the 14 flows whose comments changed.
+- iOS simulator queue: `ios-release-stall-spans.yaml` (the voice step accepts "Read Pip’s line"; Continue only on the first wording).
+- Windows head Release build (`Build-TestPackage.ps1 -App dino`) and the Android Debug build: `CornerTabs.cs`, `PagePictureSwap.cs`, `PlaylistScreen.cs`, `StorePage.xaml.cs`, `ReadingSession.Premade.cs` were edited without a build; with TalkBack or Narrator look at the locked playlist page and the Store home under a book page.
