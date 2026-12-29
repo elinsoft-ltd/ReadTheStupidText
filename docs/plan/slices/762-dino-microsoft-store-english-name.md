@@ -39,10 +39,10 @@
 
 #### Work
 
-- [ ] 1. Probe: find where the English title is lost. Read the Partner Center submission history (and submission 107) in the owner's Chrome, read only, for the Product name of each listing, and make the release log the en-us, de and zh-hans titles as `submission get` read them and as the merged payload sends them. Read the Microsoft docs on `title` in an app submission. Write the result here before item 2; if a sent reserved name is not published, redesign (a name set by hand in Partner Center is the owner's step) instead of building item 2.
-- [ ] 2. Every Dino release sends the settled English title on each `en-*` listing, read from `tools/dino/public-name.json`, never from the draft. Test: a draft holding "Dino Book Reader" comes out with the settled name.
-- [ ] 3. Every Dino release sends the German title from `de.md`. First confirm the API accepts it: `de.md` has "Dino: Kinderbuch & Geschichten" under a heading for Play and the App Store only, and a refused title fails the whole listing update, which the workflow only warns about (the release then ships without any listing text). If it is not accepted, send the English name for `de` or leave `de` alone, and say which here. Test included.
-- [ ] 4. `microsoft.md` and `de.md` say what the release sends.
+- [x] 1. Probe (logging added to `store-listings.mjs`: titles as read and as sent for en*, de*, zh*): find where the English title is lost. Read the Partner Center submission history (and submission 107) in the owner's Chrome, read only, for the Product name of each listing, and make the release log the en-us, de and zh-hans titles as `submission get` read them and as the merged payload sends them. Read the Microsoft docs on `title` in an app submission. Write the result here before item 2; if a sent reserved name is not published, redesign (a name set by hand in Partner Center is the owner's step) instead of building item 2.
+- [x] 2. Every Dino release sends the settled English title on each `en-*` listing, read from `tools/dino/public-name.json`, never from the draft. Test: a draft holding "Dino Book Reader" comes out with the settled name.
+- [x] 3. Every Dino release sends the German title from `de.md`. First confirm the API accepts it: `de.md` has "Dino: Kinderbuch & Geschichten" under a heading for Play and the App Store only, and a refused title fails the whole listing update, which the workflow only warns about (the release then ships without any listing text). If it is not accepted, send the English name for `de` or leave `de` alone, and say which here. Test included.
+- [x] 4. `microsoft.md` and `de.md` say what the release sends.
 
 The change reaches the Store only with a release; this slice sends nothing by itself.
 
