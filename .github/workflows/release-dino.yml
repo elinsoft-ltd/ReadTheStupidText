@@ -204,8 +204,7 @@ jobs:
         run: |
           cancelled=$(jq -r 'to_entries[] | select(.value.result | IN("success", "failure", "skipped") | not) | .key' <<< "$NEEDS" | paste -sd, -)
           echo "::error::Build job(s) ended without a result of success, failure or skipped while the run was not cancelled (no runner took them): ${cancelled}."
-          echo "### Build job ended without a runner: ${cancelled}" >> "$GITHUB_STEP_SUMMARY"
-          echo "Raw result of each job (Slice 768):" >> "$GITHUB_STEP_SUMMARY"
+          printf '### Build job ended without a runner: %s\nRaw result of each job (Slice 768):\n' "$cancelled" >> "$GITHUB_STEP_SUMMARY"
           jq -r 'to_entries[] | "- \(.key): \(.value.result)"' <<< "$NEEDS" >> "$GITHUB_STEP_SUMMARY"
           exit 1
 

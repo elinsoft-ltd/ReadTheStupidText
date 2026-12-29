@@ -56,7 +56,7 @@ No `if:` reads that word. Whether the iPhone build really got no Mac is the scri
 - `release-publish-dino` starts for any iPhone result from run attempt 2 (attempt 1 only after `success`), and `ios-no-runner.mjs` alone decides whether it publishes. The raw `needs.build-dinoios.result` is printed to the log and the step summary.
 - Accepted side effect: a real iPhone failure at attempt 2 or later now shows a red `release-publish-dino` instead of a skipped one. Nothing is published either way.
 - `.github/scripts/test-map.mjs` was copied from its ClaudeSkills original: the PC-only test `test-map-copy.test.mjs` failed because the copy was behind. This is unrelated to the release change.
-- Checks: `node .github/scripts/test-map.mjs run` exit 0 on the PC (`scripts-node-owner` passed after the copy); actionlint exit 0. `scripts-node` and `tools-selftests-root-pwsh` run on GitHub after the push.
+- Checks: `node .github/scripts/test-map.mjs run` exit 0 on the PC (`scripts-node-owner` passed after the copy); actionlint exit 0 on the PC, which has no shellcheck; GitHub's actionlint then failed on SC2129 (three redirects in a row in `name-cancelled-builds-dino`), fixed by writing the two summary lines with one `printf`. `scripts-node` and `tools-selftests-root-pwsh` run on GitHub after the push.
 - Rules to lift: none for the root `CLAUDE.md` or `README.md`; the rule is already in `.github/CLAUDE.md` in this PR. Analytics: none.
 
 ## Review
@@ -64,6 +64,11 @@ No `if:` reads that word. Whether the iPhone build really got no Mac is the scri
 - `reviews/s768-high.md`: 1 important (fixed in batch 3), 3 small.
 - `reviews/s768-medium.md`: 0 important, 4 small.
 - `reviews/s768-medium-2.md`: 0 findings (the `test-map.mjs` copy).
+- `reviews/s768-medium-3.md`: 1 important (the `printf` fix for actionlint was not in the worktree yet; applied after it).
+- `reviews/s768-medium-4.md`: 0 important, 1 small (this record, updated since): the check pass on that fix.
+- Fixed finding #1 (s768-medium-3.md): .github/workflows/release-dino.yml - .github/scripts/ios-no-runner.test.mjs (15 of 15 pass; SC2129 itself is proven only by GitHub's actionlint job)
+
+third review: s768-medium-3.md ran before the printf fix was in the worktree, so the fixed release-dino.yml has had no review yet
 
 *From review:*
 
