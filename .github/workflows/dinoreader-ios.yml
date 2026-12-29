@@ -110,7 +110,7 @@ jobs:
     if: ${{ !cancelled() && needs.preflight.result == 'success' && needs.changed.outputs.build != 'false' && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
     # Slice 733 B3: raised from 90 to hold every try: normal build 60 + workload 8 + restore 17 + dSYM upload 16 + .ipa upload 26 + checkout 7 + setup-dotnet 7 (Slice 733 C1) = 141 (the extra tries never all happen), so 150. A stuck build still ends at 150 min.
     timeout-minutes: 150
-    runs-on: xcode-27   # macOS 27 image with Xcode 27.x (public preview; the .NET 11 iOS SDK 27.x needs it)
+    runs-on: xcode-27   # macOS 27 image with Xcode 27.x (generally available since 2026-10-15; the .NET 11 iOS SDK 27.x needs it)
     permissions:
       contents: write   # gh release upload (release runs only)
     env:
@@ -175,7 +175,7 @@ jobs:
         timeout-minutes: 2
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '11.0.100'
+          dotnet-version: '11.0.101'
 
       - name: Wait before setup-dotnet try 2
         if: ${{ steps.dn1.outcome == 'failure' }}
@@ -192,7 +192,7 @@ jobs:
         timeout-minutes: 2
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '11.0.100'
+          dotnet-version: '11.0.101'
 
       - name: Wait before setup-dotnet try 3
         if: ${{ steps.dn2.outcome == 'failure' }}
@@ -209,7 +209,7 @@ jobs:
         timeout-minutes: 2
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '11.0.100'
+          dotnet-version: '11.0.101'
 
       - name: setup-dotnet fallback or fail
         if: ${{ steps.dn3.outcome == 'failure' }}
@@ -225,15 +225,15 @@ jobs:
       # -p:IncludeAndroid=false, which the csproj honours by dropping net11.0-android, so
       # only maui-ios is needed. (A plain -p:TargetFrameworks=net11.0-ios would also flow
       # into the referenced class libraries and break their restore.)
-      # Each .NET iOS SDK requires one Xcode version. Workload set 11.0.100 carries iOS SDK 27.2
-      # (manifest 27.2.11039), which needs Xcode 27.2: the `xcode-27` image has it at
-      # /Applications/Xcode_27.2.app (its default is 27.1, so it is selected explicitly). A workload
+      # Each .NET iOS SDK requires one Xcode version. Workload set 11.0.101.2 carries iOS SDK 27.3
+      # (manifest 27.3.11109), which needs Xcode 27.3: the `xcode-27` image has it at
+      # /Applications/Xcode_27.3.app (its default is 27.1, so it is selected explicitly). A workload
       # set only works with an SDK of its feature band (11.0.1xx). Bump the SDK, workload set and
-      # Xcode together. (Slice 379)
-      - name: Select Xcode 27.2
+      # Xcode together. (Slice 379, Slice 729)
+      - name: Select Xcode 27.3
         run: |
           set -euo pipefail
-          sudo xcode-select -s /Applications/Xcode_27.2.app/Contents/Developer
+          sudo xcode-select -s /Applications/Xcode_27.3.app/Contents/Developer
           xcodebuild -version
 
       - name: Install the .NET MAUI iOS workload (pinned)
@@ -242,7 +242,7 @@ jobs:
           set -euo pipefail
           dotnet --version
           # Slice 733 B3: 3 tries of at most 120 s (slowest seen 44 s) plus waits 20+40 s = 7 min worst case; the step limit is 8.
-          node .github/scripts/retry.mjs --label "workload install" --limit 120 --cause download -- dotnet workload install maui-ios --version 11.0.100
+          node .github/scripts/retry.mjs --label "workload install" --limit 120 --cause download -- dotnet workload install maui-ios --version 11.0.101.2
           dotnet workload --version
 
       # Slice 390: StoreKit 2 is Swift-only, so Dino's iOS purchases call our own wrapper, built here into an XCFramework (device + simulator)

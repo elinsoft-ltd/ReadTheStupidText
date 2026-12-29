@@ -173,8 +173,8 @@ jobs:
       PROJECT: src/Dino/DinoReader.App/DinoReader.App.csproj
       MANIFEST: src/Dino/DinoReader.App/Platforms/Windows/Package.appxmanifest
       VERSION: ${{ inputs.version || needs.version.outputs.version }}
-      SDK_VERSION: '11.0.100'
-      WORKLOAD_SET: '11.0.100'
+      SDK_VERSION: '11.0.101'
+      WORKLOAD_SET: '11.0.101.2'
     steps:
       - name: Checkout
         uses: actions/checkout@v7

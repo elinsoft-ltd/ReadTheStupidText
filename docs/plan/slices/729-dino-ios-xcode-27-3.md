@@ -30,8 +30,11 @@ split-ok: two unrelated asks (a second Mac service; an Xcode version move), each
 SDK, workload set and Xcode move together, as in Slice 379.
 
 1. [ ] The probe: on this branch, one run of `dinoreader-ios` (device build) and one of `dinoreader-ios-sim` with SDK 11.0.101, workload set 11.0.101.2 and `/Applications/Xcode_27.3.app`; write here whether both build, the simulator boots, and the flow passes. If not, stop and record why.
+   *Batch 1 (cloud): the pins this probe needs are on the branch (release page read: iOS 27.3.11109, Xcode 27.3, SDK 11.0.101, workload set 11.0.101.2). Left: the two runs on the PC.*
 2. [ ] The same pins everywhere Dino builds: the iOS, simulator, screenshot, Android and Windows workflows, `global.json`, the cloud script and its test. Install SDK 11.0.101 and the workload set on the PC and run the Dino tests and an Android Debug build.
+   *Batch 1 (cloud): file changes done in all of those, plus `AndroidRelease.props` and a comment in `build-xcframework.sh`. Left: the PC install, the Dino tests, the Android Debug build and the S21 flow.*
 3. [ ] `.github/CLAUDE.md`: the toolchain pin paragraphs (iOS, Android, Dino Windows) name the new versions. (2026-12-25: the iOS paragraph already says the `xcode-27` image is generally available since 2026-10-15, [#15397](https://github.com/actions/runner-images/issues/15397), added in cd39b0e14; "public preview" is left only in the `runs-on` comment of `dinoreader-ios.yml` and of RTST's `ios.yml`, so fix the Dino one with item 2.)
+   *Batch 1 (cloud): done in the file (iOS, Android, Dino Windows paragraphs and the local-build line, now saying SDK 11.0.101 installed system-wide); the `dinoreader-ios.yml` runs-on comment is corrected. Left: the verification runs.*
 
 **Android and iOS.** The workload set carries both: the S21 gets a launch and one reading flow on the new build.
 

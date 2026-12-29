@@ -191,7 +191,7 @@ jobs:
         timeout-minutes: 2
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '11.0.100'
+          dotnet-version: '11.0.101'
 
       - name: Wait before setup-dotnet try 2
         if: ${{ steps.dn1.outcome == 'failure' }}
@@ -208,7 +208,7 @@ jobs:
         timeout-minutes: 2
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '11.0.100'
+          dotnet-version: '11.0.101'
 
       - name: Wait before setup-dotnet try 3
         if: ${{ steps.dn2.outcome == 'failure' }}
@@ -225,7 +225,7 @@ jobs:
         timeout-minutes: 2
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '11.0.100'
+          dotnet-version: '11.0.101'
 
       - name: setup-dotnet fallback or fail
         if: ${{ steps.dn3.outcome == 'failure' }}
@@ -236,11 +236,11 @@ jobs:
           echo "::error::setup-dotnet failed after 3 tries"
           exit 1
 
-      # Same toolchain pin as dinoreader-ios.yml and ios.yml (workload set 11.0.100 needs Xcode 27.2). Bump them together.
-      - name: Select Xcode 27.2
+      # Same toolchain pin as dinoreader-ios.yml and ios.yml (workload set 11.0.101.2 needs Xcode 27.3). Bump them together.
+      - name: Select Xcode 27.3
         run: |
           set -euo pipefail
-          sudo xcode-select -s /Applications/Xcode_27.2.app/Contents/Developer
+          sudo xcode-select -s /Applications/Xcode_27.3.app/Contents/Developer
           xcodebuild -version
 
       # Slice 433 (run time): the simulator is created and booted in the background while the next steps build the app (about 5 min), with the URL scheme approval and
@@ -267,7 +267,7 @@ jobs:
           set -euo pipefail
           dotnet --version
           # Slice 733 B3: 3 tries of at most 120 s (slowest seen 44 s) plus waits 20+40 s = 7 min worst case; the step limit is 8.
-          node .github/scripts/retry.mjs --label "workload install" --limit 120 --cause download -- dotnet workload install maui-ios --version 11.0.100
+          node .github/scripts/retry.mjs --label "workload install" --limit 120 --cause download -- dotnet workload install maui-ios --version 11.0.101.2
           dotnet workload --version
 
       # Maestro needs Java 17 or newer. Microsoft's build, not temurin: temurin needs the Adoptium API, which answered 403 (offline) in dinoreader-ios-sim run 51641338718.
