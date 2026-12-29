@@ -13,7 +13,7 @@ export const SONOS_PLATFORM = "sonos";
 export const SONOS_LINK_EVENT = "sonos_link";
 export const SONOS_FAULT_EVENT = "sonos_fault";
 
-/** The linking steps counted: Sonos asked for the app link, the app confirmed or was refused, Sonos fetched the tokens (retry, ok, failed) or refreshed them. */
+/** The linking steps counted: Sonos asked for the app link, the app confirmed or was refused, Sonos fetched the tokens (retry, ok, failed) or refreshed them, and reported an account action (sent once it has added the account; Slice 759). */
 export const LinkStep = {
   AppLink: "app_link",
   ConfirmOk: "confirm_ok",
@@ -22,6 +22,7 @@ export const LinkStep = {
   TokenOk: "token_ok",
   TokenFailed: "token_failed",
   Refresh: "refresh",
+  AccountReported: "account_reported",
 } as const;
 export type LinkStepName = (typeof LinkStep)[keyof typeof LinkStep];
 
@@ -33,8 +34,8 @@ const DETAIL_SEPARATOR = ":";
 const UNPARSED_METHOD = "unparsed";
 /** Sonos SMAPI actions this service does not answer: the rest of portType SonosSoap in the Sonos WSDL 1.19.6 (read 2026-12-26). */
 const UNANSWERED_SMAPI_ACTIONS = [
-  "getSessionId", "getExtendedMetadataText", "getUserInfo", "rateItem", "createItem", "deleteItem", "getScrollIndices",
-  "reportStatus", "setPlayedSeconds", "reportPlaySeconds", "reportPlayStatus", "reportAccountAction", "getDeviceLinkCode",
+  "getSessionId", "getExtendedMetadataText", "rateItem", "createItem", "deleteItem", "getScrollIndices",
+  "reportStatus", "setPlayedSeconds", "reportPlaySeconds", "reportPlayStatus", "getDeviceLinkCode",
   "getContentKey", "createContainer", "addToContainer", "renameContainer", "deleteContainer", "removeFromContainer", "reorderContainer",
 ] as const;
 /** The only method names a fault row may carry: every SMAPI action, the answered ones from `SonosAction` (`sonos-soap.ts`) plus the unanswered ones above. The name comes from an unauthenticated body, so anything else (exact case) is `unparsed`. */
