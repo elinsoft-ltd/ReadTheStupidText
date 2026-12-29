@@ -420,6 +420,66 @@ Assert-Equal 'Space is pressed in Set-ReadingState and nowhere else' '1 1' "$([r
 foreach ($clip in 'page', 'voices') { Assert-Equal "the $clip clip is checked at its start and end and leaves the book paused" $true ($source -match "Save-Clip '$clip' 3 .*-Before \{.*Test-BeingRead 'the $clip clip' \} -After \{ Test-BeingRead 'the $clip clip'; Suspend-Reading \}") }
 Assert-Equal 'the check fails on picture faults too' $true ($source -match 'if \(\$script:ChoppyClips\.Count \+ \$script:PictureFaults\.Count\) \{ throw')
 
+# Slice 480 D1: shots 07 and 08, a character's own line lit while it is read. The lit words of a drawn page are cut out and read back; Windows' text recognition is replaced here (a CI machine may have none, pwsh cannot reach it).
+foreach ($name in 'Get-LitStrips', 'Save-LitWords', 'ConvertTo-PlainLetters', 'Test-LitSentence', 'Save-CharacterShot') {
+    $shotFn = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name }.GetNewClosure(), $true)
+    Assert-Equal "$name exists in the check" $true ($null -ne $shotFn)
+    if ($shotFn) { Invoke-Expression $shotFn.Extent.Text }
+}
+foreach ($name in '$CharacterLines', '$CharacterShotTries', '$LitColor', '$LitTolerance', '$LitStep', '$WordsArea') {
+    $constant = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq $name }.GetNewClosure(), $true)
+    Assert-Equal "$name is set in the check" $true ($null -ne $constant)
+    if ($constant) { Invoke-Expression $constant.Extent.Text }
+}
+$fill = [regex]::Match((Get-Content (Join-Path $PSScriptRoot '..\src\Dino\DinoReader.App\App.xaml') -Raw), 'x:Key="SentenceFill">#([0-9A-F]{6})<').Groups[1].Value
+Assert-Equal 'the lit colour is the app''s own' $fill (($LitColor | ForEach-Object { $_.ToString('X2') }) -join '')
+Reset-Clip
+# A page of 1920 x 1080: unlit words (black) left of the lit box on its first row, and below it; the lit box spans two rows.
+$page = New-Object System.Drawing.Bitmap 1920, 1080
+$draw = [System.Drawing.Graphics]::FromImage($page)
+$draw.Clear([System.Drawing.Color]::White)
+$litBrush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb($LitColor[0], $LitColor[1], $LitColor[2]))
+$draw.FillRectangle($litBrush, 1200, 112, 600, 68); $draw.FillRectangle($litBrush, 712, 180, 300, 68)
+foreach ($word in @(720, 130), @(1300, 130), @(800, 200), @(1300, 200), @(800, 400)) { $draw.FillRectangle([System.Drawing.Brushes]::Black, $word[0], $word[1], 80, 30) }
+$page.Save((Join-Path $ResultsDir 'page.png')); $draw.Dispose(); $page.Dispose()
+Assert-Equal 'the page has lit words' $true (Save-LitWords (Join-Path $ResultsDir 'page.png') (Join-Path $ResultsDir 'lit.png'))
+$litPicture = New-Object System.Drawing.Bitmap (Join-Path $ResultsDir 'lit.png')
+Assert-Equal 'only the lit words are kept, on both rows' 'white, black, black, white, white' (@(@(730, 140), @(1310, 140), @(810, 210), @(1310, 210), @(810, 410) | ForEach-Object { if ($litPicture.GetPixel($_[0], $_[1]).R -lt 128) { 'black' } else { 'white' } }) -join ', ')
+$litPicture.Dispose()
+Assert-Equal 'the letters are compared without case, quotes and the l and I mix-up' 'iittiepigietmein' (ConvertTo-PlainLetters '"Little pig, |et me 1n!"')
+function Read-PictureWords([string]$Path) { if ($script:readFails) { throw 'no recognition' }; $script:reads++; return @($script:words)[[math]::Min($script:reads, @($script:words).Count) - 1] }
+function Clear-FocusVisual { $script:clears += Get-ReadingState }
+function Save-ClientScreenshot($Window, $Path, $Width, $Height) { $script:shotStates += Get-ReadingState; Copy-Item $script:pagePath $Path; return "${Width}x$Height" }
+$script:pagePath = Join-Path $script:ActivityDir 'page.png'
+Move-Item (Join-Path $ResultsDir 'page.png') $script:pagePath
+function Reset-CharacterShot([string[]]$Words, [string]$Chip = '') { Reset-Book -Playing $true -Chip $Chip; $script:words = $Words; $script:reads = 0; $script:readFails = $false; $script:clears = @(); $script:shotStates = @() }
+$pip = $CharacterLines[0]; $wolf = $CharacterLines[1]
+Reset-CharacterShot '"Yay! Now l can play all day!" said Pip.'
+Assert-Equal 'a shot that lights Pip''s line passes on its first try and says what it read' $true ((Save-CharacterShot $pip) -match '^store-07-voice-pip\.png 1920x1080 lights ''.*said Pip\.'' \(try 1\)$' -and $script:PictureFaults.Count -eq 0)
+Assert-Equal 'the shot is taken while the book is read, the focus ring cleared while it is paused, and the book is left paused' 'reading stopped stopped' "$($script:shotStates) $($script:clears) $(Get-ReadingState)"
+Assert-Equal 'the mark goes back to the first sentence and on to Pip''s' "24 5" "$(@([NativeKeys]::Events | Where-Object { $_ -eq '37 chord' }).Count) $(@([NativeKeys]::Events | Where-Object { $_ -eq '39 chord' }).Count)"
+Assert-Equal 'the lit words are kept beside the shot' $true (Test-Path (Join-Path $ResultsDir 'lit-store-07-voice-pip.png'))
+Reset-CharacterShot '"Yay! Now I can play all day!" said Pop.'
+$null = Save-CharacterShot $pip
+Assert-Equal 'Pop''s same words after three tries are one fault naming the shot and what it lights' $true ("$($script:PictureFaults)" -match '^FAIL store-07-voice-pip\.png lights ''.*said Pop\.'', not ' -and $script:PictureFaults.Count -eq 1 -and $script:reads -eq 3)
+Reset-CharacterShot 'Knock, knock, knock!', $wolf.Words
+Assert-Equal 'a try on the neighbour''s line is taken again and leaves no fault' $true ((Save-CharacterShot $wolf) -match '\(try 2\)$' -and $script:PictureFaults.Count -eq 0)
+Reset-CharacterShot $wolf.Words 'ReadingAudioStatus'
+$null = Save-CharacterShot $wolf
+Assert-Equal 'the no-sound chip is a fault in a character shot too' "FAIL store-08-voice-wolf.png shows the no-sound chip: 'This part has no sound'" "$($script:PictureFaults)"
+Reset-CharacterShot $wolf.Words; $script:readFails = $true
+$null = Save-CharacterShot $wolf
+Assert-Equal 'words that cannot be read are a fault, never a pass' 'FAIL the lit words of store-08-voice-wolf.png could not be read: no recognition' "$($script:PictureFaults)"
+Reset-CharacterShot $pip.Words
+(New-Object System.Drawing.Bitmap 1920, 1080).Save($script:pagePath)
+$null = Save-CharacterShot $pip
+Assert-Equal 'a shot with nothing lit is a fault' 'FAIL store-07-voice-pip.png has no lit words' "$($script:PictureFaults)"
+$voicePack = [regex]::Matches($source, 'Save-CharacterShot \$_').Count
+Assert-Equal 'the full run and the shots-only run both take them' 2 $voicePack
+$onlyAt = $source.IndexOf("if (`$Only -eq 'character-shots')")
+Assert-Equal 'the shots-only run ends before the first clip' $true ($onlyAt -gt $source.IndexOf('$notes += Install-ShelfAudio $pkg') -and $source.IndexOf("return `$notes -join '; '", $onlyAt) -lt $source.IndexOf("Save-Clip 'shelf' 3"))
+Assert-Equal 'the runner passes -CharacterShotsOnly to this check only' $true ($runner -match "if \(\`$check -eq 'dino-store-shots' -and \`$CharacterShotsOnly\) \{ \`$checkArgs \+= 'character-shots' \}" -and $runner -match "if \(\`$CharacterShotsOnly -and \`$Check -ne 'dino-store-shots'\) \{ throw")
+
 # Slice 480 item 2e: the sound packs. The runner checks and stages them, the check moves them into audio-packs once the books are on the shelf.
 $packsFn = $runnerAst.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Get-ShelfAudioPacks' }, $true)
 Assert-Equal 'Get-ShelfAudioPacks exists in the runner' $true ($null -ne $packsFn)

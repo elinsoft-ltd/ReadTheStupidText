@@ -42,6 +42,40 @@ public class StoreCatalogLanguageLimitTests
         Assert.Equal(Enum.GetValues<AppLanguage>().Length, item.Audio!.Count);
     }
 
+    // Slice 750 T1: the cut branches (StoreCatalog.AudioOf and TextMapOf) test the number of KEPT languages, and a kept language is filed under its canonical code, so at most AppLanguage's count can be kept. With a limit of 50 and 22 languages
+    // a cut is not reachable by any input; these tests pin that, so a change that lowers a limit below the language count shows here (and in The_limits_are_fifty) before it silently drops a pack.
+    private static IEnumerable<string> Regional(int count) => Enumerable.Range(0, count).Select(i => $"en-x{i:00}");
+
+    [Fact]
+    public void Regional_spellings_of_one_language_are_one_pack_and_cut_nothing()
+    {
+        StoreItem item = Assert.Single(StoreCatalog.Parse(Listing(Regional(StoreCatalog.MaxAudioLanguages + 3)), out int skipped, out int cut));
+
+        Assert.Equal(0, cut);
+        Assert.Equal(0, skipped);
+        Assert.Single(item.Audio!);
+    }
+
+    [Fact]
+    public void Regional_spellings_of_one_title_language_cut_nothing()
+    {
+        string titles = string.Join(",", Regional(StoreCatalog.MaxTitleLanguages + 2).Select(code => "\"" + code + "\":\"Bear\""));
+        string json = "{\"stories\":[{\"id\":\"" + Id + "\",\"title\":\"Bear\",\"language\":\"en\",\"schemaVersion\":1,\"version\":1,\"downloadUrl\":\"/d\",\"titles\":{" + titles + "}}]}";
+
+        Assert.Single(StoreCatalog.Parse(json, out _, out int cut));
+
+        Assert.Equal(0, cut);
+    }
+
+    [Fact]
+    public void The_limits_hold_every_app_language_so_a_cut_cannot_happen_for_a_known_language()
+    {
+        int languages = Enum.GetValues<AppLanguage>().Length;
+
+        Assert.True(StoreCatalog.MaxAudioLanguages >= languages);
+        Assert.True(StoreCatalog.MaxTitleLanguages >= languages);
+    }
+
     [Fact]
     public void The_limits_are_fifty()
     {

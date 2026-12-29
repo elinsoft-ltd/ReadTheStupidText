@@ -17,6 +17,15 @@ internal static class HindiWords
     /// <summary>Endings of "while doing" and "to do" forms (काँपता, दहाड़ने): such a word is no name. कर and ते are ruled out apart.</summary>
     public static readonly IReadOnlyList<string> VerbForms = ["ता", "ती", "ना", "ने", "नी"];
 
+    /// <summary>"Having done" words that take no object, so they only say how something is said (टिंकू हँसकर बोला). Not every word in कर: शंकर is a name.</summary>
+    public static readonly IReadOnlySet<string> Manners = Folded("हँसकर, मुस्कुराकर, मुस्कराकर, खिलखिलाकर, डरकर, घबराकर, रोकर, चिल्लाकर, चौंककर, शरमाकर, गरजकर, गुर्राकर, दहाड़कर, फुसफुसाकर, काँपकर, हाँफकर");
+
+    /// <summary>"How much" words before a manner word (खूब हँसकर): no name.</summary>
+    public static readonly IReadOnlySet<string> Degrees = Folded("खूब, ज़रा, तनिक, काफ़ी, बेहद, मंद, थोड़े");
+
+    /// <summary>"While making" a sound: काँव-काँव करता कौआ.</summary>
+    public static readonly IReadOnlySet<string> Making = Folded("करता, करती, करते");
+
     /// <summary>The respectful word after a name (दादी जी), written on it too (दादीजी).</summary>
     public const string Honorific = "जी";
 

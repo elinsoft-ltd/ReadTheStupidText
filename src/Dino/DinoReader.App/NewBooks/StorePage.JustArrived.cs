@@ -41,13 +41,13 @@ public partial class StorePage
 
 	private void ClearJustArrived()
 	{
+		StoreOrigin.Hold.Clear(); // Slice 724 part A: the origin never outlives the group, also when the group is already empty
 		if (_justArrivedIds.Count == 0)
 		{
 			return;
 		}
 
 		_justArrivedIds = [];
-		StoreOrigin.Hold.Clear(); // Slice 724 part A: the origin never outlives the group
 		RenderStore();
 		NewBooksFlow.Log("store group cleared");
 	}

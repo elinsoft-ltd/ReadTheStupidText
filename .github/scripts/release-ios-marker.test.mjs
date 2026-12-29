@@ -9,7 +9,8 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const read = (name) => readFileSync(join(HERE, '..', 'workflows', name), 'utf8');
+// The checkout may be CRLF (core.autocrlf on Windows); the patterns below match LF.
+const read = (name) => readFileSync(join(HERE, '..', 'workflows', name), 'utf8').replace(/\r\n/g, '\n');
 const RELEASE_DINO = read('release-dino.yml');
 const onWindows = process.platform === 'win32';
 

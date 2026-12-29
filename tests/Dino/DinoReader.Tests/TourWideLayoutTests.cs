@@ -355,4 +355,23 @@ public partial class TourLayoutTests
 
         Assert.True(width < 343, "the ring's right edge lies outside the scroll view");
     }
+    // Slice 750 part Q: the Reorder layer's grid, fitted to the paired shelf, puts its cells on the covers. The grid floors its tile to whole dp (under 1 lost per tile, shared out as
+    // the spare's half on the left), so the width is within 1 dp and a left edge within 3 dp (the fourth column adds three lost tiles); the old even grid was about 23 dp off.
+    [Theory]
+    [InlineData(867)]
+    [InlineData(1000)]
+    public void The_reorder_cells_stand_on_the_covers(double width)
+    {
+        BookPages pages = Open(TourStep.BookMenu, FoldDevice.Duo, width, 613, width / 2, 0).Pages!.Value;
+        TourShelfCovers covers = TourWideLayout.ShelfCovers(pages, width, Rail, 0);
+        WindowShapeSeam.ShelfGeometry shelf = TourWideLayout.PairedShelf(pages, width, Rail, 0).BesideRail(Rail); // as the page hands it to the layer
+        ShelfOrderGrid grid = ShelfOrderGrid.Fit(width, shelf.Columns, shelf.Left, shelf.Right, shelf.Top, shelf.GapX, shelf.GapY, 14, 6, shelf.FoldGap);
+        double[] expected = [covers.First, covers.Second, covers.Third, covers.Fourth];
+
+        Assert.True(Math.Abs(grid.TileWidth - covers.Cover) <= 1, $"tile {grid.TileWidth} against cover {covers.Cover}");
+        for (int index = 0; index < 4; index++)
+        {
+            Assert.True(Math.Abs(grid.Origin(index).X - expected[index]) <= 3, $"cell {index} at {grid.Origin(index).X} against cover at {expected[index]}");
+        }
+    }
 }

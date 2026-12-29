@@ -58,7 +58,7 @@ internal sealed class OnboardingNotifyPage : ContentPage
 	};
 	private readonly Border _circle = new() { StrokeThickness = 0, BackgroundColor = Colors.White, HorizontalOptions = LayoutOptions.Center };
 	private readonly Border _panel = new() { StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = PanelCorner }, BackgroundColor = DinoTokens.Get(DinoTokens.BrandTint) };
-	private readonly Label _note = new() { LineHeight = 1.4, FontFamily = DinoFonts.Ui, TextColor = DinoTokens.Get(DinoTokens.Body), HorizontalTextAlignment = TextAlignment.Center };
+	private readonly Label _note = new() { LineHeight = 1.4, TextColor = DinoTokens.Get(DinoTokens.Body), HorizontalTextAlignment = TextAlignment.Center };
 	private readonly OnboardingExplainer _explainer = new(
 		AppResources.OnboardingWide_NotifyLead,
 		new OnboardingRow(OnboardingExplainer.PagesIcon, AppResources.OnboardingWide_NotifyWhenTitle, AppResources.OnboardingWide_NotifyWhenBody),
@@ -282,6 +282,7 @@ internal sealed class OnboardingNotifyPage : ContentPage
 		_head.Children.Add(heading);
 		SizeHeading();
 		_note.Text = note;
+		_note.FontFamily = DinoFonts.ForText(note, DinoFonts.Ui);
 		_note.FlowDirection = UiFlow.ForText(note);
 	}
 
@@ -429,7 +430,7 @@ internal sealed class OnboardingNotifyPage : ContentPage
 	{
 		Text = text,
 		FontAttributes = bold ? FontAttributes.Bold : FontAttributes.None,
-		FontFamily = DinoFonts.Ui,
+		FontFamily = DinoFonts.ForText(text, DinoFonts.Ui),
 		TextColor = DinoTokens.Get(colour),
 		HorizontalTextAlignment = TextAlignment.Start,
 		FlowDirection = UiFlow.ForText(text),
@@ -441,7 +442,7 @@ internal sealed class OnboardingNotifyPage : ContentPage
 		Text = text,
 		FontSize = 17,
 		FontAttributes = FontAttributes.Bold,
-		FontFamily = DinoFonts.Ui,
+		FontFamily = DinoFonts.ForText(text, DinoFonts.Ui),
 		TextColor = DinoTokens.Get(DinoTokens.Brand),
 		BackgroundColor = Colors.Transparent,
 		BorderWidth = 0,

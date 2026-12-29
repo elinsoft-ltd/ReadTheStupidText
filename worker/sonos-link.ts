@@ -38,7 +38,7 @@ const JSON_CONTENT_TYPE = "application/json";
 const D1_ERROR_LOG = "sonos link d1";
 const notLinkedDetail = (info: string, code: number): string => `<ExceptionInfo>${info}</ExceptionInfo><SonosError>${code}</SonosError>`;
 
-/** The fifteen story languages a home can choose (the apps' languages, the same codes as the catalogue's). */
+/** The story languages a home can choose (the apps' languages, the same codes as the catalogue's). */
 export const STORY_LANGUAGES: readonly string[] = ["en", "ar", "da", "de", "es", "fa", "fi", "fr", "hi", "it", "ja", "ko", "nb", "nl", "pl", "pt", "ro", "ru", "sv", "tr", "uk", "zh"];
 
 /** Slice 438: what handleSonos needs to know about links. `db` is the STATS binding; a missing one means no link can be checked and every call faults. */

@@ -21,6 +21,20 @@ public class DinoPlusPageTests
         DinoPlusPage.Choose(Card(null, trial), monthly, yearly, failed, chosen);
 
     [Fact]
+    public void ThePreselectedYearlyPlan_IsNotChangedByPressingIt_ButMonthlyIs()
+    {
+        DinoPlusPagePlan fresh = Page(Monthly, Yearly); // nothing chosen yet: yearly is shown as chosen
+
+        Assert.Equal(DinoPlusPlan.Yearly, fresh.Selected);
+        Assert.False(DinoPlusPage.ChangesPlan(fresh.Selected, DinoPlusPlan.Yearly)); // the first press on the preselected plan changes nothing: not counted
+        Assert.True(DinoPlusPage.ChangesPlan(fresh.Selected, DinoPlusPlan.Monthly));
+
+        DinoPlusPagePlan monthly = Page(Monthly, Yearly, chosen: DinoPlusPlan.Monthly);
+        Assert.False(DinoPlusPage.ChangesPlan(monthly.Selected, DinoPlusPlan.Monthly)); // repeat presses on the chosen plan: not counted
+        Assert.True(DinoPlusPage.ChangesPlan(monthly.Selected, DinoPlusPlan.Yearly));
+    }
+
+    [Fact]
     public void WhilePricesLoad_BothPlansLoad_AndContinueIsOff()
     {
         DinoPlusPagePlan page = Page(null, null);

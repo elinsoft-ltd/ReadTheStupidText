@@ -15,16 +15,16 @@
 | `fallback` | detail `<area>:<reason>` (both closed lists, declared as `FallbackArea` and `FallbackReason` in `src/Shared/Sirous.Reading.Application/Usage/FallbackKind.cs`; the Worker's `FALLBACK_AREAS` and `FALLBACK_REASONS` in `worker/events/lists.ts`), with a third part only as `library:<reason>:<book id>` (story and backup reasons), `store:prices_missing:<price groups>` or `store:buy_ask_failed:<book id>`; book and source (a store book, the grown-up's own book or none); language; count (times in the session); `deviceCount` (the store's code, only on `store:billing_error` and `store:acknowledge_failed`); `textVersion`, `packVersion`, `missedPosition` (only on `premade_audio` rows) | a feature fell back to something else; the first of each area, reason, book and language in a session is queued at once, and one that happened again gets one more row with the session total | where and why do features fall back, and how often | 273 |
 | `fallback` `store:*` | since Slice 754 also `failSource` (`double12`: 1 our_server, 2 google, 3 apple, 4 microsoft, 5 app = the phone itself), `failSite` (`double13`: 1 other, 2 book_list, 3 cover, 4 inside_picture, 5 book_file, 6 book_update, 7 saved_list, 8 shop_page, 9 prices, 10 owned, 11 buy, 12 redeem, 13 manage, 14 plan_end, 15 acknowledge), `httpStatus` (`double14`, 100-599, -1 none), `network` (`double15`: 1 offline, 2 wifi, 3 cellular, 4 ethernet, 5 other; the phone's at the moment the call failed, not when the row was sent), `tryNo` (`double16`, 1-9: which try of a job the app retries, the book list or the price and purchase read, 1 for the first and starting again after a good read; -1 for a call nobody retries), `elapsedMs` (`double17`, -1 none); 0 in a list column = not said (an older app). Read `double12` with `double15`: the source is who was asked, not who is at fault, so a row with `double15` = 1 (offline) is the phone's missing connection, never our server's or a store's failure (`store_no_network` with `our_server` and Wi-Fi or mobile data = the phone had a network and the connection still could not be made). `double9`-`double11` are -1 on these rows. `deviceCount` 900010 on `store:billing_error` = an iPhone price request with no answer in time | a call to a store or to our server for the shop failed. Counted once per session for each reason, source and call site, then one more row with the total, so take `MAX(double3)` per session, reason, `double12` and `double13`. One failed load of the book list is one row, with the number of its last try | which side failed (our server, Google, Apple, Microsoft, the phone or its network), what it answered and how long it took | 754 |
 | `fallback` `store:acknowledge_failed` | `deviceCount` = Play's response code | Google Play refuses to acknowledge a paid purchase (Android) | Are paid purchases at risk of being refunded? | 721 |
-| `screen` | detail `<screen>:<action>` (a screen from Screens below; action `shown` or `quick_upgraded`), language `und`, no book | `shown`: the screen on view changes to a named one, also when a pop-up closes and the screen beneath returns (`new_books` sends none). `quick_upgraded`: the shelf, when a quick first book is replaced by its standard package. The closed list also holds `next`, `back`, `skip` and `close`, which nothing sends | which screens people open, and how often | 352 |
+| `screen` | detail `<screen>:<action>` (a screen from Screens below; action `shown` or `quick_upgraded`), language `und`, no book | `shown`: the screen on view changes to a named one, also when a pop-up closes and the screen beneath returns (not after `rate_popup`, `new_books` or `slow_popup`, which never leave the screen beneath, Slice 750 J1; `new_books` sends no `shown` of its own). `quick_upgraded`: the shelf, when a quick first book is replaced by its standard package. The closed list also holds `next`, `back`, `skip` and `close`, which nothing sends | which screens people open, and how often | 352, 750 |
 | `tap` | detail `<screen>:<control>` (a screen from Screens and a control from Controls below), language `und`, no book | a counted button or control is pressed on a named screen | what do people press on each screen | 352 |
 | `screen` `rate_popup` | detail `rate_popup:shown` | the rate popup opens | How often is the popup shown? | 724 |
-| `tap` `rate_popup` | detail `rate_popup:rate`, `rate_popup:not_now`, `rate_popup:never` | a choice on the rate popup; a tap outside, Android Back and Esc count as `not_now` (also a Back or Esc the popup ignores) | What do people choose? | 724 |
+| `tap` `rate_popup` | detail `rate_popup:rate`, `rate_popup:not_now`, `rate_popup:never` | a choice on the rate popup; a tap outside, Android Back and Esc count as `not_now`; a press the popup does not take (while it closes, or Rate while the store's dialog holds it) is not counted (Slice 750 J1) | What do people choose? | 724, 750 |
 | `tap` `new_books` | detail `new_books:book`, `new_books:more`, `new_books:main`, `new_books:back` | a cover, the "+N" tile, the main button or Back (on screen or Android Back, once per close) on the new-books pop-up; the screen name has no `screen new_books:shown` row (Slice 712's `new_books_shown` is the showing) | do people tap a book, go to the store or leave? | 724 |
 | `book_page_opened` origin | detail `new_books` (else empty) | the first book page the Store opens after a press on the pop-up passed the lock, for a book of its group; spent by that page, cleared when the lock ends. `store_download` (detail is the filter) and `purchase` (detail is `<what>.<outcome>`) cannot carry it | which store visits began on the pop-up | 724 |
 | `new_books_shown` | detail (`start`, `notification`), count (books in the pop-up) | the new-books pop-up is shown, once per pop-up, from a cold start or a notification tap | how many pop-ups were shown, from where, and how many books each held | 712 |
 | `new_books_notification_opened` | none | a new-books notification is tapped (a tap with a valid release time, counted once even if the pop-up cannot open) | how many new-books notifications were opened | 712 |
-| `tap` `corner_store` | detail `corner_store:plus_yearly` | the yearly plan on the Dino Plus page is pressed and it was not the plan last pressed on this visit of the page (so a first press on the preselected yearly plan counts) | Which plan do people pick before the store's sheet? | 724 |
-| `tap` `corner_store` | detail `corner_store:plus_monthly` | the monthly plan on the Dino Plus page is pressed and it was not the plan last pressed on this visit of the page | Which plan do people pick before the store's sheet? | 724 |
+| `tap` `corner_store` | detail `corner_store:plus_yearly` | the yearly plan on the Dino Plus page is pressed and it was not the plan the page showed as chosen (so repeat presses, and the first press on the preselected yearly plan, do not count; Slice 750 J1) | Which plan do people pick before the store's sheet? | 724, 750 |
+| `tap` `corner_store` | detail `corner_store:plus_monthly` | the monthly plan on the Dino Plus page is pressed and it was not the plan the page showed as chosen (Slice 750 J1) | Which plan do people pick before the store's sheet? | 724, 750 |
 | `tap` `corner_store` | detail `corner_store:plus_continue` | Continue on the Dino Plus page is pressed with a plan chosen, before the store's own sheet opens | How many people go on to the store's sheet? | 724 |
 | `tap` `corner_store` | detail `corner_store:terms` | the subscription terms link is pressed (not while another link or store sheet is open) | Do people read the terms? | 724 |
 | `tap` `corner_store` | detail `corner_store:privacy` | the subscription privacy link is pressed (not while another link or store sheet is open) | Do people read the privacy page? | 724 |
@@ -175,7 +175,7 @@ The second half of a `tap` detail, `<screen>:<control>`. Slice 352; later ones S
 - `tab_playlists` — the Playlists tab
 - `settings_row` — a settings row
 - `toggle` — a switch
-- `reorder` — reorder
+- `reorder` — reorder (on a playlist card: counted only when the drop moves a card, Slice 750 J1)
 - `pick` — a pick
 - `dismiss` — dismiss
 - `gate_key` — a key of the grown-up lock
@@ -194,7 +194,7 @@ The second half of a `tap` detail, `<screen>:<control>`. Slice 352; later ones S
 - `filter_open` — the filter sheet opens
 - `filter_clear` — Clear all filters
 - `like_see_all` — See all beside "If you like this one" (Slice 698 part C)
-- `connect` — connect a speaker (Slice 724 part D)
+- `connect` — connect a speaker (Slice 724 part D; counted only when the press starts a connect, Slice 750 J1)
 - `more` — the "+N" tile of the new-books pop-up
 - `main` — the main button of the new-books pop-up
 - `ok` — OK on the slow-internet pop-up (Slice 596)
@@ -214,7 +214,7 @@ The detail of `setting_changed` is `<setting>:<value>`; the values allowed are l
 - `new_books_notification` — values: on / off
 - `music_choice` — values: dino_and_mine, only_mine
 - `music_mode` — values: play_next, repeat_same
-- `music_track` — values: on / off
+- `music_track` — values: on / off (sent only when the tick really changes, Slice 750 J1)
 - `music_repeat_track` — values: picked
 - `music_playlist` — values: reset
 - `music_own` — values: added, removed

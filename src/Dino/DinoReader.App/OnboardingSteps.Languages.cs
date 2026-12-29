@@ -27,7 +27,7 @@ public sealed class OnboardingLanguagesPage : ContentPage, IDinoKeyTarget
 	private readonly LanguageButtonGrid _languages;
 	private StoryLanguageSet _set;
 	private readonly Label _heading = LanguageButtonGrid.Heading(AppResources.Onboarding_LanguagesTitle);
-	private readonly Label _body = new() { LineHeight = 1.4, FontFamily = DinoFonts.Ui, TextColor = DinoTokens.Get(DinoTokens.Body) };
+	private readonly Label _body = new() { LineHeight = 1.4, TextColor = DinoTokens.Get(DinoTokens.Body) };
 	private readonly CoralButton _continue = new() { Text = AppResources.Common_Continue, AutomationId = "OnboardingLanguagesContinue", TextSize = ContinueTextSize, EdgeDepth = ContinueEdge };
 	private readonly VerticalStackLayout _head;
 	private readonly OnboardingShell _shell;
@@ -45,10 +45,12 @@ public sealed class OnboardingLanguagesPage : ContentPage, IDinoKeyTarget
 		AutomationId = "OnboardingLanguages";
 		_set = StoryLanguages.Current();
 		_body.Text = AppResources.Format(AppResources.Onboarding_LanguagesBody, StoryLanguages.NameInAppLanguage(_set.Main));
+		_body.FontFamily = DinoFonts.ForText(_body.Text, DinoFonts.Ui);
 		_languages = new LanguageButtonGrid(LanguageNames.All.OrderBy(l => l.Code == _set.Main ? 0 : 1), RowIdPrefix, UiControls.Pick, Toggle, fixedCode: _set.Main);
 		UiUsage.Press(_continue, UiControls.Continue, () => _ = _busy.RunAsync(ContinueAsync));
 		_head = new VerticalStackLayout { Children = { _heading, _body } };
 		_shell = new OnboardingShell(_head, new ScrollView { Content = _languages }, _continue, stepBar: new OnboardingStepBar(OnboardingStep.StoryLanguages)) { Stories = true };
+		_shell.SizeChanged += (_, _) => Dispatcher.Dispatch(OnShellSized);
 		Content = _shell;
 		ShowTicks();
 	}
@@ -107,8 +109,21 @@ public sealed class OnboardingLanguagesPage : ContentPage, IDinoKeyTarget
 		}
 
 		_windowSize = new Size(width, height);
-		OnboardingShape shape = OnboardingLayout.LanguagesShape(width, height, DesktopTips.IsWindows, FoldState.Screen, FoldState.Gutter);
-		_shell.PlaceLanguages(shape, OnboardingLayout.LanguagesFit(height, shape, LanguageNames.All.Count, foot: true));
+		Arrange(LanguageButtonGrid.ShapeIn(_windowSize, _shell));
+	}
+
+	// The shell gets its own width after the page's: only then are the columns of a phone held sideways known.
+	private void OnShellSized()
+	{
+		if (!_windowSize.IsZero && LanguageButtonGrid.ShapeIn(_windowSize, _shell) is var shape && shape != _shape)
+		{
+			Arrange(shape);
+		}
+	}
+
+	private void Arrange(OnboardingShape shape)
+	{
+		_shell.PlaceLanguages(shape, OnboardingLayout.LanguagesFit(_windowSize.Height, shape, LanguageNames.All.Count, foot: true));
 		if (shape != _shape)
 		{
 			_shape = shape;
@@ -133,7 +148,7 @@ public sealed class OnboardingLanguagesPage : ContentPage, IDinoKeyTarget
 	private void LogShape()
 	{
 #if DEBUG
-		if (_shape is { } shape)
+		if (_shape is { } shape && OnboardingLayout.LanguageRoomKnown(shape))
 		{
 			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Redesign] onboarding page=languages shape={LanguageButtonGrid.NameOf(shape)}");
 		}
@@ -190,7 +205,7 @@ public sealed class OnboardingLanguagesPage : ContentPage, IDinoKeyTarget
 }
 
 /// <summary>
-/// The language buttons of the first run's two language steps (Slice 701, boards O1 and O2): a round flag and the language's own name, in two columns (three on a phone held sideways). A picked one is filled brand blue; the story
+/// The language buttons of the first run's two language steps (Slice 701, boards O1 and O2): a round flag and the language's own name, in two columns (three on a phone held sideways that has the room). A picked one is filled brand blue; the story
 /// languages step also ticks it. The same buttons stay for the page's life and are only re-placed and re-coloured, so the keyboard focus never jumps.
 /// </summary>
 internal sealed class LanguageButtonGrid : Grid
@@ -199,7 +214,6 @@ internal sealed class LanguageButtonGrid : Grid
 	private const double Line = OnboardingLayout.LanguageTileBorder;
 	private const double FlagRingThickness = 1.5;
 	private const double TickSize = OnboardingLayout.LanguageTickSize;
-	private const int FitPasses = 3; // a scaled system font does not shrink quite in step with its size
 	private const double EdgeDepth = 3;
 	private const double WaitingOpacity = 0.45;
 	private const string LineColour = "#e6dcc8";
@@ -229,10 +243,20 @@ internal sealed class LanguageButtonGrid : Grid
 		public bool Picked { get; set; }
 	}
 
+	/// <summary>
+	/// The shape of a language step in a window of this size, with the room <paramref name="shell"/> leaves its buttons. Right after a turn the shell still has its upright width, so a shell taller than it is wide gives no room yet
+	/// (<see cref="OnboardingLayout.LanguageRoomKnown"/>).
+	/// </summary>
+	public static OnboardingShape ShapeIn(Size window, OnboardingShell shell)
+	{
+		OnboardingShape shape = OnboardingLayout.LanguagesShape(window.Width, window.Height, DesktopTips.IsWindows, FoldState.Screen, FoldState.Gutter);
+		return OnboardingLayout.WithLanguageRoom(shape, shell.Width > shell.Height ? OnboardingShell.RightWidth(shell.Width, shape) : 0);
+	}
+
 	/// <summary>The heading above the buttons: semibold, left-aligned, a level 1 heading for screen readers.</summary>
 	public static Label Heading(string text)
 	{
-		var label = new Label { Text = text, FontAttributes = FontAttributes.Bold, FontFamily = DinoFonts.Ui, LineHeight = 1.2, TextColor = DinoTokens.Get(DinoTokens.Ink) };
+		var label = new Label { Text = text, FontAttributes = FontAttributes.Bold, FontFamily = DinoFonts.ForText(text, DinoFonts.Ui), LineHeight = 1.2, TextColor = DinoTokens.Get(DinoTokens.Ink) };
 		SemanticProperties.SetHeadingLevel(label, SemanticHeadingLevel.Level1);
 		return label;
 	}
@@ -288,21 +312,27 @@ internal sealed class LanguageButtonGrid : Grid
 		}
 
 		double room = OnboardingLayout.LanguageNameRoom(cell.Root.Width, tile, cell.Picked, cell.Tick.IsVisible);
-		double size = tile.Name;
-		cell.Name.FontSize = size;
-		for (int pass = 0; pass < FitPasses; pass++)
+		// Slice 750 J2: measure once at the base size and set the size once; one check measure may shrink again only when its width really fell (a width that did not fall is stale).
+		double baseSize = tile.Name;
+		cell.Name.FontSize = baseSize;
+		double first = cell.Name.Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
+		double size = OnboardingLayout.FittedNameSize(baseSize, first, room);
+		double check = 0;
+		if (size < baseSize)
 		{
-			double width = cell.Name.Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
-			double fitted = OnboardingLayout.FittedNameSize(size, width, room);
-			if (fitted >= size)
+			cell.Name.FontSize = size;
+			check = cell.Name.Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
+			double final = OnboardingLayout.CheckedNameSize(size, first, check, room);
+			if (final < size)
 			{
-				break;
+				cell.Name.FontSize = size = final;
 			}
-
-			cell.Name.FontSize = size = fitted;
 		}
 
-		cell.Name.InvalidateMeasure(); // the unbounded measure above must not be what the layout keeps
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[LanguageFit] code={cell.Code} length={cell.Name.Text.Length} base={baseSize:0.##} first={first:0.#} check={check:0.#} room={room:0.#} final={size:0.##} width={cell.Root.Width:0.#} labelWidth={cell.Name.Width:0.#} flag={tile.Flag:0.#} padding={tile.Padding:0.#} gap={tile.Gap:0.#} picked={cell.Picked} ticked={cell.Tick.IsVisible}");
+#endif
+		cell.Name.InvalidateMeasure(); // the unbounded measures above must not be what the layout keeps
 	}
 
 	// A transparent Button over the whole cell gives it the keyboard focus, a ring, and Space or Enter on the Windows head, and one element for a screen reader.

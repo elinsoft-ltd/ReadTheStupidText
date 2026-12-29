@@ -158,6 +158,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			return;
 		}
 
+		UiUsage.Tap(UiControls.Language); // Slice 750 R2: the shelf's flag tap is counted as a press, as the shop's is
 		await _busy.RunAsync(async () =>
 		{
 			StoryLanguageSet set = StoryLanguages.Current();
@@ -2127,7 +2128,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		if (locksOn is { } lockDate)
 		{
 			OfflineBannerTitle.Text = AppResources.Sub_OfflineTitle;
-			OfflineBannerBody.Text = AppResources.Format(AppResources.Sub_OfflineBody, SubscriptionAccess.FormatLockDate(lockDate, AppResources.Culture));
+			OfflineBannerBody.Text = SubscriptionAccess.OfflineBody(AppResources.Sub_OfflineBody, lockDate, AppResources.Culture);
 		}
 
 		CheckFirstLook(); // Slice 596: the slow-internet pop-up and the one shelf_arrived count

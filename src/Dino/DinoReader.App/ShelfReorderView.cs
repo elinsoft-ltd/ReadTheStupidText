@@ -418,11 +418,11 @@ internal sealed class ShelfReorderView : Grid
 	// The grid floors its tile to whole dp, so a value that moves by a fraction (the Windows side margin above 1600 dp) is not a new layout: only the decision to lay out again compares
 	// the WHOLE geometry (every value, columns included) in whole dp; the layout itself uses the exact values. Floor, as the shelf's own tile width does.
 	private static WindowShapeSeam.ShelfGeometry WholeDp(WindowShapeSeam.ShelfGeometry g) =>
-		new(Math.Floor(g.Left), Math.Floor(g.Top), Math.Floor(g.Right), g.Columns, Math.Floor(g.GapX), Math.Floor(g.GapY));
+		new(Math.Floor(g.Left), Math.Floor(g.Top), Math.Floor(g.Right), g.Columns, Math.Floor(g.GapX), Math.Floor(g.GapY), Math.Floor(g.FoldGap));
 
 	// The mock's grid starts right under the hint (top 0 on phone and Windows); a tablet's geometry already carries the shelf's old top inset (Slice 321).
 	private ShelfOrderGrid FitGrid(double width, double titleHeight) =>
-		ShelfOrderGrid.Fit(width, _geometry.Columns, _geometry.Left, _geometry.Right, _geometry.Top, _geometry.GapX, _geometry.GapY, titleHeight, TitleSpacing);
+		ShelfOrderGrid.Fit(width, _geometry.Columns, _geometry.Left, _geometry.Right, _geometry.Top, _geometry.GapX, _geometry.GapY, titleHeight, TitleSpacing, _geometry.FoldGap);
 
 	private void ApplyHint(WindowShapeSeam.ReorderHint hint)
 	{
