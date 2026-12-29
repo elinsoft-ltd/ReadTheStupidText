@@ -70,6 +70,7 @@
     { "path": "tools/dino/sonos-subscribe/**", "add": ["tools-python"] },
     { "path": "tools/dino/sound-words-test/**", "add": ["tools-python"] },
     { "path": "tools/emulator/**", "add": ["tools-download-hold-powershell", "tools-download-hold-pwsh"] },
+    { "path": "tools/emulator/sonos-caller/**", "none": true, "why": "hand-built test caller, in no solution or package (Slice 766)" },
     { "path": "tools/lease-common.ps1", "add": ["tools-download-hold-powershell", "tools-download-hold-pwsh"], "why": "tools/emulator/common.ps1:4 loads it, and test-download-hold.ps1:7 loads that (Slice 719)" },
     { "path": "tools/pc-lock-check.ps1", "add": ["tools-download-hold-powershell", "tools-download-hold-pwsh"], "why": "tools/emulator/activity.ps1:9 loads it, which common.ps1 loads for test-download-hold.ps1 (Slice 713)" },
     { "path": "tools/detached-process.ps1", "add": ["tools-download-hold-powershell", "tools-download-hold-pwsh"], "why": "tools/emulator/speed.ps1:2 loads it, which common.ps1 loads for test-download-hold.ps1 (Slice 719)" },

@@ -72,7 +72,11 @@ public class MainActivity : MauiAppCompatActivity
 	{
 		_fold?.Stop();
 		_fold = null;
-		SystemBarIcons.Applier = null;
+		if (SystemBarIcons.Applier == ApplyDarkIcons)
+		{
+			SystemBarIcons.Applier = null; // only its own: the activity Sonos started ends while the launcher's one lives on (Slice 766 item 4)
+		}
+
 		base.OnDestroy();
 	}
 
@@ -111,6 +115,7 @@ public class MainActivity : MauiAppCompatActivity
 	protected override void OnResume()
 	{
 		base.OnResume();
+		SystemBarIcons.Applier = ApplyDarkIcons; // the activity in front owns the bars, also after a second one took them (Slice 766 item 4)
 		_ = StoreUpdater.ResumePlayUpdateAsync(this);
 	}
 

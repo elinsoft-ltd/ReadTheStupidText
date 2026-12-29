@@ -13,6 +13,13 @@ public static class SonosLink
     public const string CodeParameter = "code";
     public const int CodeLength = 32;
 
+    // Slice 766 item 4: the extras the Sonos app on Android reads from the result (docs.sonos.com/docs/add-app-authentication).
+    public const string CallbackPathExtra = "com.sonos.MusicServicesWizard.extras.callbackPath";
+    public const string CodeExtra = "com.sonos.MusicServicesWizard.extras.code";
+    public const string StateExtra = "com.sonos.MusicServicesWizard.extras.state";
+    private const string StateParameter = "state";
+    private const string SonosPackagePrefix = "com.sonos.";
+
     private const string SiteHost = "dinoreader.sirous.uk";
     // Slice 479 A4: Sonos now gets the Elinsoft host (Slice 467), links already handed out carry the old one; the app's own calls keep SiteHost.
     private const string ElinsoftSiteHost = "dino.elinsoft.co.uk";
@@ -41,13 +48,18 @@ public static class SonosLink
             return null;
         }
 
+        return QueryValueOf(uri, CodeParameter) is { } code && IsCode(code) ? code : null;
+    }
+
+    // The first value of a query parameter, percent-decoded once (a plus stays a plus), or null when the query has none.
+    private static string? QueryValueOf(Uri uri, string name)
+    {
         foreach (string part in uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
         {
             int equals = part.IndexOf('=');
-            if (equals > 0 && part[..equals] == CodeParameter)
+            if (equals > 0 && part[..equals] == name)
             {
-                string value = Uri.UnescapeDataString(part[(equals + 1)..]);
-                return IsCode(value) ? value : null;
+                return Uri.UnescapeDataString(part[(equals + 1)..]);
             }
         }
 
@@ -162,4 +174,22 @@ public static class SonosLink
         uri.Scheme == Uri.UriSchemeHttps
             ? uri.Host == SonosHost || uri.Host.EndsWith("." + SonosHost, StringComparison.Ordinal)
             : uri.Scheme.StartsWith(SonosSchemePrefix, StringComparison.Ordinal);
+
+    /// <summary>
+    /// The three values the Sonos app on Android reads from the activity result (Slice 766 item 4), split from the Worker's callback address; null when the address
+    /// has no path, state or code, so the app opens the address instead.
+    /// </summary>
+    public static SonosHandBack? HandBackOf(Uri callback)
+    {
+        string path = callback.AbsolutePath;
+        string? code = QueryValueOf(callback, CodeParameter);
+        string? state = QueryValueOf(callback, StateParameter);
+        return path.Length <= 1 || string.IsNullOrEmpty(code) || string.IsNullOrEmpty(state) ? null : new SonosHandBack(path, code, state);
+    }
+
+    /// <summary>True for the package of a Sonos app (<c>com.sonos.acr2</c>, ...): only such a caller waits for the link's result.</summary>
+    public static bool IsSonosApp(string? package) => package?.StartsWith(SonosPackagePrefix, StringComparison.Ordinal) == true;
 }
+
+/// <summary>The link's result for the Sonos app on Android: the callback address's path, the link code and the state Sonos gave, decoded once.</summary>
+public sealed record SonosHandBack(string CallbackPath, string Code, string State);
