@@ -20,6 +20,8 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | Baghdad | بَغداد | Baghdād | sinbad-and-the-roc, ali-cogia |
 | Freddy (the fox) | فِرِدی | Feredi | freddy-and-the-slipper; unmarked «فردی» was read "fari" (owner, 2026-12-20: "the names should have been in the glossary and should have been written with proper pronounciation") |
 | Jack | جَک | Jak | jack-and-the-beanstalk (marked 2026-12-20 under the same rule) |
+| Ant (the ant who speaks) | مورچه | Murcheh | ant-and-grasshopper (no short vowel to mark; the ants together are «مورچه‌ها»; Grasshopper calls her «مورچه جون») |
+| Grasshopper | مَلَخ | Malakh | ant-and-grasshopper ("grasshopper's promise" is «قولِ مَلَخی») |
 | Pancake Polly | پُولی پَنکِیکی | Poli Pankeyki | love-from-seagull-island, x-marks-the-treasure (marked there 2026-12-20; short «پُولی»). x-marks-the-treasure writes it joined, «پُولی‌پَنکِیکی»: with a space the voice stops in the middle, "Polly, pancaky" (owner, 2026-12-20: "its one word") |
 | Kathryn | کاتْرین | Kātrin | love-from-seagull-island, x-marks-the-treasure (marked there 2026-12-20) |
 | Golbaghali (the cat) | گُل‌باقالی | Gol-bāghāli | gol-baghali-cat (one word with a zero-width non-joiner, as the cat's name; English spelling "Golbaghali", owner 2026-12-01) |
@@ -87,6 +89,9 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | "even X too" after a name ending in «ی» ("Shiri-am") | «حتی شیری‌اَم» | «حتی شیری هم» | read "shiram", the «ی» is lost (owner, 2026-12-21, jack-and-the-beanstalk page 4) |
 | a spoken line whose English ends with a comma before "said X" | ends with a full stop in Farsi: «قدم به قدم.» | «قدم به قدم،» | in Farsi the speaker line comes first, so the spoken words end the sentence (owner, 2026-12-21: "sentence should not end with ,") |
 | a word said on its own before «عزیزم» ("Stew, my dear!") | «خورِشتْ، عزیزم!» (sukun on the last letter and a comma) | «خورِشت، عزیزم!» | without the sukun the voice joins them: "khoreshte azizam" (owner, 2026-12-21, freddy-and-the-slipper page 14) |
+| "You should save some too!" (advice to a friend) | «تو‌اَم بهتره ذخیره کنی!» | «تو هم یه‌کم جمع کن!» | said the way people speak: "to'am behtare zakhire koni" (owner, 2026-12-29, ant-and-grasshopper page 3) |
+| scolding someone who had fun and did not think ahead | the saying «جیک‌جیکِ مَستونِت بود، فکرِ زِمِستونِت بود؟» | a word-for-word "you sang, now dance" | the Farsi saying carries the point: not thinking of the future, not the singing (owner, 2026-12-29, ant-and-grasshopper page 12) |
+| a noun followed by its own "is ..." («روز درازه», "the day is long") | «روزْ درازه» (sukun on the noun's last letter) | «روز درازه» | without the sukun the voice joins them: "rooze deraze" instead of "rooz deraze" (owner, 2026-12-29, ant-and-grasshopper pages 2 and 5) |
 | "sang X, so loud that ..." | «غول اون‌قدر بلند خوند، که همه‌ی پرنده‌ها ...» | «غول خوند، اون‌قدر بلند که ...» | word-for-word order is a bad Farsi sentence (owner, 2026-12-21, jack-and-the-beanstalk page 8) |
 | head (spoken "kalle") | کَلّه («کَلّه‌ی قرمز پشمالو») | کله | without the marks the voice reads "kole"; it must be "kalle" (owner, 2026-12-20, freddy-and-the-slipper page 1) |
 | Sir / Your Majesty (address to a king) | قُربان | قربان | the damma on the «ق» gives "ghorbaan" (owner, 2026-12-17) |
@@ -111,6 +116,11 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | Pancake Polly with another name and an object | a comma after the names: «کاتْرین و پُولی پَنکِیکی، مُرغ دریایی رو محکم بغل کردن» | «کاتْرین و پُولی پَنکِیکی محکم بغلش کردن» | with no comma and a pronoun object the voice split her name («پُولی، پَنکِیکی رو ...»; owner, 2026-12-15, destination-seagull-island) |
 | Open sesame! (the magic words) | «کُنجِد، باز شو!» (and «کُنجِد!» alone), the same on every page | an unmarked «کنجد»; a made-up «سِسامی» | the Farsi tellings of Ali Baba say «کنجد»; marked so the voice says konjed (ali-baba, 2026-12-06) |
 | barley | جَو (with its vowel mark) | an unmarked «جو» | unmarked it reads «جو» (a stream); Cassim's "Open barley!" (ali-baba, 2026-12-06) |
+| daisy | گُلِ مینا (with its vowel marks) | an unmarked «گل» | unmarked «گل» can read gel (mud); it must be gol (writer, ant-and-grasshopper, 2026-12-28; not yet heard) |
+| fiddle | ویولُن («ویولُنِ کوچولو») | an unmarked «ویولن» | the word children know, marked so the voice says violon (writer, ant-and-grasshopper, 2026-12-28; not yet heard) |
+| hazelnut | فَندُق | an unmarked «فندق» | marked so the voice says fandogh (writer, ant-and-grasshopper, 2026-12-28; not yet heard) |
+| "that's ages and ages away!" | «کو تا زمستون!» | a word-for-word copy | what a Farsi speaker says for "a long way off yet" (writer, ant-and-grasshopper, 2026-12-28) |
+| loan, lend, what I owe | قَرض («قَرض بدین»، «قَرض دادن»، «قَرضَمو پس بدم») | an unmarked «قرض» | marked so the voice says gharz, gharzamo (writer, ant-and-grasshopper, 2026-12-29; not yet heard) |
 | trick | کَلَک (with its vowel marks, in every form: «کَلَکِ»، «کَلَکِت») | an unmarked «کلک» | unmarked the voice reads kolak; it must be kalak (owner, 2026-12-06, ali-baba) |
 | a sound word straight after a noun | a comma between them: «سنگ، غُرُمب! پشت سرش بسته شد» | «سنگ غُرُمب» with no comma | with no comma the voice joins them as one phrase ("sange ghoromb"); the comma makes it "sang, ghoromb" (owner, 2026-12-06, ali-baba) |
 | roll (a ball) | قِل داد (with its vowel mark) | an unmarked «قل» | unmarked the voice may read ghol; it must be ghel (destination-seagull-island, 2026-12-15) |
