@@ -15,7 +15,7 @@
 
 **Analytics:** none: build toolchain only, nothing a user sees changes.
 
-**Touches:** `global.json` (under 20 lines), `.github/workflows/dinoreader-ios.yml` (under 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines), `.github/workflows/store-screenshots.yml` (under 20 lines), `.github/workflows/dinoreader-android.yml` (under 20 lines), `.github/workflows/dinoreader-windows.yml` (under 20 lines), `tools/cloud/ensure-dotnet.sh` (under 20 lines), `tools/cloud/ensure-dotnet.test.mjs` (under 20 lines), `src/Shared/AndroidRelease.props` (under 20 lines), `.github/CLAUDE.md` (under 20 lines)
+**Touches:** `.github/workflows/dinoreader-ios.yml` (under 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines), `.github/workflows/store-screenshots.yml` (under 20 lines), `.github/workflows/dinoreader-android.yml` (under 20 lines), `.github/workflows/dinoreader-windows.yml` (under 20 lines), `src/Shared/AndroidRelease.props` (under 20 lines), `.github/CLAUDE.md` (under 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/StoreKit2/build-xcframework.sh` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines)
 
 **Waits for:** nothing.
 
@@ -33,6 +33,7 @@ SDK, workload set and Xcode move together, as in Slice 379.
    *Batch 1 (cloud): the pins this probe needs are on the branch (release page read: iOS 27.3.11109, Xcode 27.3, SDK 11.0.101, workload set 11.0.101.2). Left: the two runs on the PC.*
 2. [ ] The same pins everywhere Dino builds: the iOS, simulator, screenshot, Android and Windows workflows, `global.json`, the cloud script and its test. Install SDK 11.0.101 and the workload set on the PC and run the Dino tests and an Android Debug build.
    *Batch 1 (cloud): file changes done in all of those, plus `AndroidRelease.props` and a comment in `build-xcframework.sh`. Left: the PC install, the Dino tests, the Android Debug build and the S21 flow.*
+   *Deviation (coordinator, 2026-12-29): `global.json`, the cloud script and its test stay at 11.0.100, as does the floor named in `.github/CLAUDE.md`, because this PC has only SDK 11.0.100 and a system-wide install needs the owner's click on the Windows permission prompt; `rollForward: latestPatch` accepts 11.0.101, and every Dino app workflow pins 11.0.101 itself.*
 3. [ ] `.github/CLAUDE.md`: the toolchain pin paragraphs (iOS, Android, Dino Windows) name the new versions. (2026-12-25: the iOS paragraph already says the `xcode-27` image is generally available since 2026-10-15, [#15397](https://github.com/actions/runner-images/issues/15397), added in cd39b0e14; "public preview" is left only in the `runs-on` comment of `dinoreader-ios.yml` and of RTST's `ios.yml`, so fix the Dino one with item 2.)
    *Batch 1 (cloud): done in the file (iOS, Android, Dino Windows paragraphs and the local-build line, now saying SDK 11.0.101 installed system-wide); the `dinoreader-ios.yml` runs-on comment is corrected. Left: the verification runs.*
 

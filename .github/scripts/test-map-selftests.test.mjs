@@ -193,7 +193,7 @@ const READERS = {
     'tools/emulator/run-flows.ps1': {
         'emulator-nobuild': 'tools/emulator/test-no-build.ps1:46',
         'emulator-rest': 'tools/emulator/test-activity.ps1:113',
-        phonerun: 'tools/phone/test-run-flows.ps1:283',
+        phonerun: 'tools/phone/test-run-flows.ps1:285',
         scan: 'tools/emulator/test-build-key.ps1:252',
     },
     'tools/emulator/install-debug.ps1': {

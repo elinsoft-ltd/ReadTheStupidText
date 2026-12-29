@@ -33,11 +33,11 @@ limited() {
   if command -v timeout >/dev/null 2>&1; then timeout "$secs" "$@"; else "$@"; fi
 }
 
-# The SDK global.json asks for with rollForward latestPatch: same major.minor and feature band (11.0.101 -> 11.0.1xx).
+# The SDK global.json asks for with rollForward latestPatch: same major.minor and feature band (11.0.100 -> 11.0.1xx).
 sdk_band_regex() {
   local v major minor patch
   v="$(grep -E '"version"' "$REPO_ROOT/global.json" 2>/dev/null | head -n 1 | sed -E 's/.*"version"[^"]*"([^"-]+).*/\1/')"
-  IFS=. read -r major minor patch <<< "${v:-11.0.101}"
+  IFS=. read -r major minor patch <<< "${v:-11.0.100}"
   echo "^${major:-11}\\.${minor:-0}\\.${patch:0:1}[0-9][0-9]( |\$)"
 }
 
@@ -115,7 +115,7 @@ sdk_image_tag() {
   echo "${v:-11.0}"
 }
 
-# Pulls the exact tag (11.0.101), else the floating major.minor tag (11.0); sets PULLED_IMAGE to the one that worked.
+# Pulls the exact tag (11.0.100), else the floating major.minor tag (11.0); sets PULLED_IMAGE to the one that worked.
 pull_sdk_image() {
   local exact minor tag out
   exact="$(sdk_image_tag)"; minor="${exact%.*}"
