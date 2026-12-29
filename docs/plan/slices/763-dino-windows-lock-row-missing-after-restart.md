@@ -8,7 +8,7 @@
 
 **Analytics:** none: the existing lock row comes back, nothing new to see or tap; a failed layout pass is already reported as `ui:layout_failed`.
 
-**Touches:** `tests/Dino/DinoReader.Tests/CornerRailRebuildTests.cs` (new) (over 20 lines), `tools/desktop-vm/checks/dino-keyboard.ps1` (over 20 lines), `.claude/test-map.json` (under 20 lines)
+**Touches:** `tools/desktop-vm/checks/dino-keyboard.ps1` (over 20 lines)
 
 #### What was seen (device)
 
@@ -41,8 +41,11 @@ Evidence copies: `D:\ReadTheStupidText-worktrees\reviews\s750l-device\run3\` (`s
   - Answered 2026-12-29 by Slice 746 line g, not by a Debug run (none was made for this item): a Release build with a file log lost the lock row in 2 of 7 cold starts. The first throw is `COMException 0x800F1000` from `Children.Insert` in the second build of the bottom bar: Windows refuses to insert the native view of a tab kept from an earlier build, and every later build fails on that same view (`D:/ReadTheStupidText-worktrees/reviews/s746-vm/s746g-diag`). So the *Likely cause* above had the right place, not the right reason.
 - [ ] 2. Fix it: after a kill and restart the rail has its lock row at the foot and the Books row its selected pill.
   - The code is on `main` since PR #2738 (053ae1d41, Slice 746 line g): every build makes its own tab items, hit buttons and pulse ring. 20 of 20 cold starts on the VM had the lock row and Settings. Left here: the same proof on this slice's own path (setup, kill, start again), with the Books row's selected pill. No app code changes unless that check fails.
-- [ ] 3. A test for the fix that fails without it.
+- [x] 3. A test for the fix that fails without it.
+  - Met by `A_corner_tab_build_puts_in_only_its_own_new_layout_and_never_moves_a_view_of_an_earlier_one` in `tests/Dino/DinoReader.Tests/PassRetryTests.cs`, which came with the fix (053ae1d41). 2026-12-29: `CornerTabs.cs` before the fix (`053ae1d41^`) holds `this.Add(` and `.Remove(`, which the test forbids. With the old `CornerTabs.cs` and `Tour/CornerTabs.Stacked.cs` in the working tree, `--filter-class DinoReader.Tests.PassRetryTests` failed that test (and 3 more of the class: 4 of 16); after `git checkout` of both files all 16 passed. The old files were never committed. No new test file is needed.
 - [ ] 4. A new stage in `tools/desktop-vm/checks/dino-keyboard.ps1` that kills and restarts the app and asserts the lock row shows; then update the comment of its `Open-GateByCtrlL` workaround. The workaround and the helpers `Restart-Dino` and `Get-ShelfState` come with PR #2711 (Slice 750 part L); this is a note, not a wait.
+  - Built 2026-12-29 in `dino-keyboard.ps1`: stage `lock row and Books tab after restarts` (`Test-LockRowAfterRestart`, after `Store tab shows a paid row`). It runs `Restart-Dino` `$RestartsForLockRow` (5) times and after each, before anything opens the gate, asserts `GalleryLock` is visible within 10 s and that the Books hit (`CornerTabBooks`) has the UIA Name `$BooksTabSelectedName` ('Books, selected'); every failure starts with FAIL, names the restart and carries `Get-ShelfState`. The comments of `Open-GateByCtrlL` and `Restore-KidsShelf`, the 'last' comment and the result line name the new stage. Added time when all is well: about 5 restarts of a few seconds each.
+  - Not verified: that the UIA Name of the Books hit is 'Books, selected' on Windows (it is `SemanticProperties.Description` from `CornerTabs.Restyle`; assumed to become the Name). Not yet verified: the stage on the Windows VM, `pwsh -NoProfile -File tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Check dino-keyboard`, on the fixed build and on a build with `CornerTabs.cs` from before 053ae1d41. `pwsh` is not available here, so the script was not even parsed.
 - [ ] 5. Check the same path (setup, kill, start again) on the rail layouts of an Android tablet and an iPad, and fix it there too if it shows.
 
 #### Verification
