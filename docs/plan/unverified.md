@@ -38,6 +38,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 766: Dino on Sonos: a book plays on the owner's real Sonos ([slice](slices/766-dino-sonos-works-on-a-real-speaker.md))
+- [phone] After the Worker is live and the S21 has a Dino release with 495137b55 (it had 1.149.13), add Dino in the Sonos app: it must show Dino as added, with screenshots and the `dino_usage` rows of the same minutes (`handback`, then `token_ok`). This closes boxes 4 and 8; if the add still fails, the slice file names the next route.
+- [owner] **You:** check the Dino service's sign-in setting at Sonos | Open https://developer.sonos.com/ , sign in, open the Dino integration and its version manager: OAuth should be selected and Application Link authentication enabled. Change nothing else.
+
 ### Slice 767: Dino: the grown-up hold takes 1 second instead of 2 ([slice](slices/767-dino-grown-up-hold-one-second.md))
 - [session] The hold text in the iOS build's strings, and the gate on an iOS device: no iOS build was read or run (`GalleryTests` tests the 1 second length). Not an owner step.
 

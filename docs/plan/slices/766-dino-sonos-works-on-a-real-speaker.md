@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*In progress (2026-12-29, owner ask), high priority. Items 1, 2, 3 and 5 done: the server fix is live and a Dino book played on the real Sonos, started from the Sonos app on the S21. Item 4 (the "wasn't added" message after Connect) is built for Android; only an app release can show it on the real Sonos. Items 6 to 8 (owner decisions of 2026-12-29, at the end of this file) are being built in their own pull request, branch `feat/s766-applink` (#2740 and #2748 are merged).*
+*In progress (2026-12-29, owner ask), high priority. Items 1, 2, 3 and 5 done: the server fix is live and a Dino book played on the real Sonos, started from the Sonos app on the S21. Item 4 (the "wasn't added" message after Connect) is built for Android; only an app release can show it on the real Sonos. Items 6 and 7 (owner decisions of 2026-12-29, at the end of this file) and the worker test of item 8 are merged as PR #2755 (495137b55); #2740 (aa114a07a) and #2748 (d68a9224b) are merged too. The Worker is live with #2755 (Cloudflare deployment 93b501a8 of main 089cc9801, 2026-12-29 15:32 UTC); no Dino release carries the app part yet. Open: items 4 and 8, on the real Sonos with that release.*
 
 Owner, 2026-12-29, after four failed tries with his own Sonos: "I tried it. dino does not work on sonos. it shows something went wrong", "how come it passed the tests when it is clearly broken", and: give it to the night run, test it with the S21 on the real Sonos, not on our test servers.
 
@@ -101,7 +101,7 @@ Run it before closing any slice that changes `worker/sonos*` or the app's Sonos 
 - Third pull request, review 1 (high), `reviews/s766-applink-pc-high.md`: 2 important, 4 small. Both important ones fixed: a passed grown-up gate was remembered, so a child could retry later; and an opening the phone answered with false closed the page with no retry. The return address now has the documented order (`code`, then `state`).
 - Third pull request, review 2 (medium, the fixes only), `reviews/s766-applink-pc-medium.md`: 0 important, 5 small. #3 (a contradiction in this file) corrected; the others are listed below.
 
-*For the index pass:* `worker/CLAUDE.md`: a slice that changes `worker/sonos*` or the app's Sonos link is not closed before the *Repeatable check on the real Sonos* of Slice 766 has passed.
+*For the index pass (lifted 2026-12-29):* `worker/CLAUDE.md`: a slice that changes `worker/sonos*` or the app's Sonos link is not closed before the *Repeatable check on the real Sonos* of Slice 766 has passed.
 
 *From review:*
 
