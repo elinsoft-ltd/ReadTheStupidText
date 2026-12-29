@@ -173,7 +173,7 @@ export function ownTests({ changed, files, read, readOld = () => null, scannerRe
         // Only C# declares types; any other file (xaml, resx, csproj, plist) is found by the tests that read it by name and by SCANNER_READS.
         const isCode = file.endsWith('.cs');
         const code = !isCode ? '' : tracked.has(file) ? read(file) : readOld(file);
-        if (code == null) { reasons.set(file, 'unreadable: no text at the head or the merge base'); continue; }
+        if (code == null) { noOwn.push(file); reasons.set(file, 'unreadable: no text at the head or the merge base'); continue; }
         const stripped = stripProse(code);
         const types = declaredTypes(stripped);
         const sub = inheritors(types, parts, declarations(stripped));
@@ -202,11 +202,28 @@ export function everyLineScanners(root, files, read, list = readList(resolve(roo
 
 const git = (root, ...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 
+/** The merge base of HEAD with `base`; a shallow checkout (the `shared` job's) is deepened once, and no merge base at all is an error, never an empty pick. */
+export function mergeBaseOf(root, base) {
+    const find = () => git(root, 'merge-base', base, 'HEAD').trim();
+    try {
+        return find();
+    } catch (first) {
+        if (git(root, 'rev-parse', '--is-shallow-repository').trim() !== 'true') throw first;
+        git(root, 'fetch', '--no-tags', '--unshallow', 'origin', `+refs/heads/${base.replace(/^origin\//, '')}:refs/remotes/${base}`);
+        return find();
+    }
+}
+
 /** The files that differ from the merge base with `base`, as git sees them without rename detection (a rename is a delete and an add). */
 export function changedAgainst(root, base) {
-    const mergeBase = git(root, 'merge-base', base, 'HEAD').trim();
+    const mergeBase = mergeBaseOf(root, base);
     return { mergeBase, changed: git(root, 'diff', '--name-only', '--no-renames', mergeBase, 'HEAD').split(/\r?\n/).filter(Boolean) };
 }
+
+/** For files given by name (the PC): the merge base when there is one, so a file deleted on the branch can still be read from it. */
+const mergeBaseOrNull = (root, base) => {
+    try { return mergeBaseOf(root, base); } catch { return null; }
+};
 
 export function parseArgs(argv) {
     const opts = { root: resolve(fileURLToPath(new URL('../..', import.meta.url))), base: 'origin/main', project: 'dino', run: false, scanners: false, configuration: '', files: [] };
@@ -231,7 +248,7 @@ export function testCommand(project, classNames, configuration = '') {
 
 export function main(argv, io = { out: (s) => console.log(s), err: (s) => console.error(s) }) {
     const opts = parseArgs(argv);
-    const { mergeBase, changed } = opts.files.length ? { mergeBase: null, changed: opts.files } : changedAgainst(opts.root, opts.base);
+    const { mergeBase, changed } = opts.files.length ? { mergeBase: mergeBaseOrNull(opts.root, opts.base), changed: opts.files } : changedAgainst(opts.root, opts.base);
     const files = workingFiles(opts.root);
     const cache = new Map();
     const read = (f) => cache.get(f) ?? cache.set(f, readFileSync(resolve(opts.root, f), 'utf8')).get(f);

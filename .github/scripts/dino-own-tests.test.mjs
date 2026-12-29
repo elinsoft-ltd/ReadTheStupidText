@@ -109,6 +109,7 @@ test('a deleted file is read from the merge base, and a rename is a delete plus 
     assert.deepEqual(dino(pick(['Old.cs', 'Renamed.cs'], r, readOld)), ['MovedTests']);
     const unreadable = pick(['Nowhere.cs'], r, () => null);
     assert.deepEqual(unreadable.dino, []);
+    assert.deepEqual(unreadable.noOwn, [`${CORE}Nowhere.cs`], 'a file nobody can read is named, not dropped');
     assert.match(unreadable.reasons.get(`${CORE}Nowhere.cs`), /unreadable/);
 });
 
@@ -203,6 +204,22 @@ test('without file arguments the files that differ from the base are used, a del
     const code = main(['--root', root, '--base', 'main'], { out: (s) => out.push(s), err: () => {} });
     assert.equal(code, 0);
     assert.deepEqual(out.sort(), ['DinoReader.Tests.EditedTests', 'DinoReader.Tests.GoneTests']);
+});
+
+test('a deleted file given by name is read from the merge base (the PC passes files this way)', (t) => {
+    const { root, git } = gitRepo(t, { [`${CORE}Gone.cs`]: src('public class Gone { }'), [`${TESTS}GoneTests.cs`]: testClass('GoneTests', 'new Gone();') });
+    git('switch', '-q', '-c', 'work');
+    rmSync(join(root, `${CORE}Gone.cs`));
+    git('add', '-A');
+    git('commit', '-qm', 'delete');
+    const out = [];
+    main(['--root', root, '--base', 'main', `${CORE}Gone.cs`], { out: (s) => out.push(s), err: () => {} });
+    assert.deepEqual(out, ['DinoReader.Tests.GoneTests']);
+});
+
+test('a checkout with no merge base is an error, never an empty pick', (t) => {
+    const { root } = gitRepo(t, { [`${CORE}A.cs`]: src('public class A { }') });
+    assert.throws(() => main(['--root', root, '--base', 'origin/main']));
 });
 
 test('an unknown --project is refused', () => {
