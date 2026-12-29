@@ -12,8 +12,8 @@ import type { ProofSeal, ProofSealEnv } from "./proof-seal.ts";
 import { SubscriptionAnswerKind } from "./entitlements/subscription.ts";
 import type { SubscriptionSource } from "./entitlements/subscription.ts";
 import { Store, SubscriptionState } from "./entitlements/types.ts";
-import { LinkStep, recordLinkStep } from "./sonos-fault-usage.ts";
-import type { LinkStepName } from "./sonos-fault-usage.ts";
+import { LinkStep, RefusalReason, RefusedCall, recordLinkRefusal, recordLinkStep } from "./sonos-fault-usage.ts";
+import type { LinkStepName, NoteRefusal, RefusalReasonName } from "./sonos-fault-usage.ts";
 import type { SpeakerUsage } from "./speaker-usage.ts";
 import { FaultCode, FaultMessage, SoapFault, SonosAction, escapeXml, readBoundedText, resultResponse, tag } from "./sonos-soap.ts";
 import type { LoginToken, SonosRequest } from "./sonos-soap.ts";
@@ -35,6 +35,10 @@ const SONOS_SCHEME = /^sonos[a-z0-9+.-]*:$/;
 const SONOS_HOST = "sonos.com";
 const LINK_PAGE_PATH = "/dino/sonos-link.html";
 const APP_URL_STRING_ID = "SIGN_IN";
+// Slice 766 item 6: the appUrl fields Sonos lists (docs.sonos.com/docs/getapplink). The docs pages do not give the values of scope and client_id for this service (not documented): "mcs" and the integration's own name are the ones the Sonos app's own log showed for it (read 2026-12-29).
+const APP_URL_SCOPE = "mcs";
+const APP_URL_CLIENT_ID = "uk.sirous.dinoreader";
+const APP_URL_RESPONSE_TYPE = "code";
 const JSON_CONTENT_TYPE = "application/json";
 const D1_ERROR_LOG = "sonos link d1";
 const notLinkedDetail = (info: string, code: number): string => `<ExceptionInfo>${info}</ExceptionInfo><SonosError>${code}</SonosError>`;
@@ -237,11 +241,40 @@ export function isSonosCallback(text: string | null): text is string {
   return SONOS_SCHEME.test(url.protocol);
 }
 
-/** The callback with the link code added, the way Sonos wants the app to return (`code` and the `state` it already carries). */
+/** The address Sonos gave without its query or fragment: the `redirect_uri` of the appUrl and the base of the hand-back (Slice 766 item 6). */
+export function redirectUriOf(callback: string): string {
+  return callback.split(/[?#]/)[0] as string;
+}
+
+/** The `state` of a Sonos callback, percent-decoded once (a plus stays a plus), or null when it has none, an empty one or one that is not valid percent-encoding. */
+export function stateOf(callback: string): string | null {
+  const query = callback.split("#")[0]?.split("?").slice(1).join("?") ?? "";
+  for (const part of query.split("&")) {
+    const equals = part.indexOf("=");
+    if (equals <= 0 || part.slice(0, equals) !== "state") continue;
+    try {
+      const state = decodeURIComponent(part.slice(equals + 1));
+      return state.length === 0 ? null : state;
+    } catch {
+      // no-fallback: a state that is not valid percent-encoding cannot be handed back unchanged, so the callback is refused
+      return null;
+    }
+  }
+  return null;
+}
+
+/**
+ * The hand-back address: the callback's own address (`redirect_uri`) with exactly `code` then `state` (as decoded once, encoded once), the order Sonos documents (add-app-authentication), so Sonos gets back the value it gave.
+ * A callback with no readable state (a link started before Slice 766 could hold one) keeps the old way: its own query with the code set.
+ */
 export function callbackWithCode(callback: string, code: string): string {
-  const url = new URL(callback);
-  url.searchParams.set("code", code);
-  return url.toString();
+  const state = stateOf(callback);
+  if (state === null) {
+    const url = new URL(callback);
+    url.searchParams.set("code", code);
+    return url.toString();
+  }
+  return `${redirectUriOf(callback)}?code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`;
 }
 
 function validHousehold(householdId: string | null): householdId is string {
@@ -648,27 +681,62 @@ function linkPageUrl(origin: string, code: string): string {
   return `${origin}${LINK_PAGE_PATH}?code=${code}`;
 }
 
-function appLinkXml(origin: string, code: string): string {
-  const url = escapeXml(linkPageUrl(origin, code));
-  const deviceLink = `<deviceLink><regUrl>${url}</regUrl>${tag("linkCode", code)}${tag("showLinkCode", false)}</deviceLink>`;
+// Slice 766 item 6: the appUrl with every field Sonos lists for it (code, scope, client_id, response_type, state, redirect_uri), each percent-encoded once; the page and the app read `code` and ignore the rest.
+function appUrlOf(origin: string, code: string, callback: string, state: string): string {
+  const fields = [
+    ["code", code], ["scope", APP_URL_SCOPE], ["client_id", APP_URL_CLIENT_ID], ["response_type", APP_URL_RESPONSE_TYPE],
+    ["state", state], ["redirect_uri", redirectUriOf(callback)],
+  ];
+  return `${origin}${LINK_PAGE_PATH}?${fields.map(([name, value]) => `${name}=${encodeURIComponent(value as string)}`).join("&")}`;
+}
+
+function appLinkXml(origin: string, code: string, callback: string, state: string): string {
+  const url = escapeXml(appUrlOf(origin, code, callback, state));
+  const deviceLink = `<deviceLink><regUrl>${escapeXml(linkPageUrl(origin, code))}</regUrl>${tag("linkCode", code)}${tag("showLinkCode", false)}</deviceLink>`;
   return `<authorizeAccount><appUrl>${url}</appUrl>${tag("appUrlStringId", APP_URL_STRING_ID)}${deviceLink}</authorizeAccount>`;
 }
 
-async function getAppLink(request: SonosRequest, links: SonosLinks, origin: string): Promise<Response> {
-  if (!validHousehold(request.householdId) || !isSonosCallback(request.callbackPath)) throw new SoapFault(FaultCode.Unknown, FaultMessage.BadLink);
-  const db = requireDb(links);
-  const householdId = request.householdId;
-  const callback = request.callbackPath;
-  const code = await guarded(() => startLink(db, householdId, callback, clock(links)));
-  return resultResponse(SonosAction.GetAppLink, appLinkXml(origin, code));
+/** Why a getAppLink is refused before anything is stored (Slice 766 item 7), or null when it can go on. */
+function appLinkRefusal(request: SonosRequest): RefusalReasonName | null {
+  if (!validHousehold(request.householdId)) return RefusalReason.NoHousehold;
+  if (!isSonosCallback(request.callbackPath)) return RefusalReason.BadCallback;
+  return stateOf(request.callbackPath) === null ? RefusalReason.NoState : null;
 }
 
-async function getDeviceAuthToken(request: SonosRequest, links: SonosLinks): Promise<Response> {
-  if (!validHousehold(request.householdId) || request.linkCode === null || !LINK_CODE_PATTERN.test(request.linkCode)) throw notLinked(FaultCode.NotLinkedFailure, "NOT_LINKED_FAILURE", 6);
+/** A SOAP fault the work throws is counted as a refusal of `call` (a database fault as `unavailable`, a failed token as `not_linked`), then thrown again unchanged. */
+async function refusing<T>(call: typeof RefusedCall.AppLink | typeof RefusedCall.Token, note: NoteRefusal | undefined, work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    if (error instanceof SoapFault && error.code === FaultCode.Unavailable) note?.(call, RefusalReason.Unavailable);
+    if (error instanceof SoapFault && error.code === FaultCode.NotLinkedFailure) note?.(call, RefusalReason.NotLinked);
+    throw error;
+  }
+}
+
+async function getAppLink(request: SonosRequest, links: SonosLinks, origin: string, note?: NoteRefusal): Promise<Response> {
+  const refusal = appLinkRefusal(request);
+  if (refusal !== null) {
+    note?.(RefusedCall.AppLink, refusal);
+    throw new SoapFault(FaultCode.Unknown, FaultMessage.BadLink);
+  }
+  const db = requireDb(links);
+  const householdId = request.householdId as string;
+  const callback = request.callbackPath as string;
+  const state = stateOf(callback) as string;
+  const code = await refusing(RefusedCall.AppLink, note, () => guarded(() => startLink(db, householdId, callback, clock(links))));
+  return resultResponse(SonosAction.GetAppLink, appLinkXml(origin, code, callback, state));
+}
+
+async function getDeviceAuthToken(request: SonosRequest, links: SonosLinks, note?: NoteRefusal): Promise<Response> {
+  if (!validHousehold(request.householdId) || request.linkCode === null || !LINK_CODE_PATTERN.test(request.linkCode)) {
+    note?.(RefusedCall.Token, RefusalReason.BadRequest);
+    throw notLinked(FaultCode.NotLinkedFailure, "NOT_LINKED_FAILURE", 6);
+  }
   const db = requireDb(links);
   const householdId = request.householdId;
   const linkCode = request.linkCode;
-  const tokens = await guarded(() => issueTokens(db, householdId, linkCode, clock(links)));
+  const tokens = await refusing(RefusedCall.Token, note, () => guarded(() => issueTokens(db, householdId, linkCode, clock(links))));
   const userInfo = `<userInfo>${await userInfoXml(await hashHome(householdId))}</userInfo>`; // Slice 759: the same id getUserInfo gives, so Sonos can match the account it just added
   return resultResponse(SonosAction.GetDeviceAuthToken, `${tokensXml(tokens)}${userInfo}`);
 }
@@ -682,9 +750,9 @@ async function refreshAuthToken(request: SonosRequest, links: SonosLinks): Promi
 }
 
 /** The three SMAPI link calls (the caller checked `isLinkAction`). */
-export function answerLinkAction(request: SonosRequest, links: SonosLinks, origin: string): Promise<Response> {
-  if (request.action === SonosAction.GetAppLink) return getAppLink(request, links, origin);
-  if (request.action === SonosAction.GetDeviceAuthToken) return getDeviceAuthToken(request, links);
+export function answerLinkAction(request: SonosRequest, links: SonosLinks, origin: string, note?: NoteRefusal): Promise<Response> {
+  if (request.action === SonosAction.GetAppLink) return getAppLink(request, links, origin, note);
+  if (request.action === SonosAction.GetDeviceAuthToken) return getDeviceAuthToken(request, links, note);
   return refreshAuthToken(request, links);
 }
 
@@ -838,8 +906,20 @@ async function parseJson(request: Request): Promise<unknown> {
 /** Slice 479 B2: the confirm call, counted as `confirm_ok` (200) or `confirm_refused` (any other answer), with the app version when the body carries one. Nothing of the body but its version is read. */
 async function countedConfirm(body: unknown, db: D1Database, links: SonosLinks, request: Request, usage: SpeakerUsage | undefined): Promise<Response> {
   const response = await confirmCall(body, db, links, request);
-  void recordLinkStep(usage, response.status === 200 ? LinkStep.ConfirmOk : LinkStep.ConfirmRefused, request, stringField(body, "version"));
+  const version = stringField(body, "version");
+  void recordLinkStep(usage, response.status === 200 ? LinkStep.ConfirmOk : LinkStep.ConfirmRefused, request, version);
+  if (response.status !== 200) void recordLinkRefusal(usage, RefusedCall.Confirm, await confirmRefusalOf(response), request, version);
   return response;
+}
+
+/** Slice 766 item 7: the closed reason of a refused confirm, from its status and the error word the answer carries (nothing else of the answer is read). */
+async function confirmRefusalOf(response: Response): Promise<RefusalReasonName> {
+  if (response.status === 403) return RefusalReason.SubscriptionInactive;
+  if (response.status === 404) return RefusalReason.UnknownLink;
+  if (response.status === 429) return RefusalReason.RateLimited;
+  if (response.status !== 400) return RefusalReason.Unavailable;
+  const error = stringField(await response.clone().json().catch(() => null), "error"); // no-fallback: an unreadable body is a plain bad request
+  return error === NOT_SUBSCRIPTION_ERROR ? RefusalReason.NotSubscription : RefusalReason.BadRequest;
 }
 
 /** The Dino app's calls (`confirm`, `unlink`): JSON in, JSON out; a failure of D1 is 503 and logged by name only. */
@@ -853,6 +933,7 @@ export async function handleLinkApi(request: Request, links: SonosLinks, usage?:
     return op === LinkOp.Renew ? await renewCall(body, links.db, links, request) : await unlinkCall(body, links.db, clock(links));
   } catch (error) {
     console.warn(`${D1_ERROR_LOG} error=${error instanceof Error ? error.name : typeof error}`);
+    if (op === LinkOp.Confirm) void recordLinkRefusal(usage, RefusedCall.Confirm, RefusalReason.Unavailable, request, stringField(body, "version"));
     return jsonResponse(503, { error: "unavailable" });
   }
 }

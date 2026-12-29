@@ -122,6 +122,26 @@ public class SonosLinkTests
         Assert.Equal(expected, SonosLink.HandBackOf(new Uri($"sonos-2://x-callback-url/addAccount?code={Code}&x=1&state={sent}")));
     }
 
+    // Slice 766 item 6: the address the Worker's confirm returns is the callback's own address with exactly code and state (state decoded once, encoded once).
+    [Theory]
+    [InlineData("sonos-2://x-callback-url/addAccount?code=00000000000000000000000000000000&state=sid%3D1%26hhid%3Dh1%26callbackPath%3D%2FaddAccount", "/addAccount", "sid=1&hhid=h1&callbackPath=/addAccount")] // iOS
+    [InlineData("sonos://sonos.com/applink?code=00000000000000000000000000000000&state=sid%3D2%26callbackPath%3D%2FaddAccount%26x%3Da", "/applink", "sid=2&callbackPath=/addAccount&x=a")] // Android
+    [InlineData("sonos-2://x-callback-url/addAccount?code=00000000000000000000000000000000&state=sid%3D1%26hhid%3Dh%2B1%2525x%2520y%3D%3D", "/addAccount", "sid=1&hhid=h+1%25x%20y==")] // encoded separators, percent, plus, space
+    public void HandBackOf_ReadsTheAddressTheWorkerReturns(string address, string path, string state)
+    {
+        Assert.Equal(new SonosHandBack(path, "00000000000000000000000000000000", state), SonosLink.HandBackOf(new Uri(address)));
+    }
+
+    [Theory]
+    [InlineData("sonos-2://x-callback-url/addAccount?code=00000000000000000000000000000000&state=sid%3D1%26hhid%3Dh1")]
+    [InlineData("sonos-2://x-callback-url/addAccount?code=00000000000000000000000000000000&state=sid%3D1%26hhid%3Dh%2B1%2525x%2520y%3D%3D")]
+    public void CallbackOf_KeepsTheAddressTheWorkerReturnsAsItIs(string address)
+    {
+        Uri? callback = SonosLink.CallbackOf($"{{\"callback\":\"{address}\",\"proofStored\":false}}");
+
+        Assert.Equal(address, callback?.OriginalString);
+    }
+
     [Theory]
     [InlineData("sonos-2://x-callback-url/addAccount?state=S")]
     [InlineData("sonos-2://x-callback-url/addAccount?state=S&code=")]

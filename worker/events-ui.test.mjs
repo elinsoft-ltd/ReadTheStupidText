@@ -32,6 +32,16 @@ test("how a Sonos link ended is accepted on the Sonos link screen (Slice 766)", 
   }
 });
 
+test("the start of the return to Sonos after the gate, sonos_link:handback, is accepted and kept with its platform and version (Slice 766 item 7)", () => {
+  for (const platform of ["android", "ios"]) {
+    const event = parseEvent(ui("screen", "sonos_link:handback", { platform, version: "1.151.0" }));
+    assert.equal(event?.detail, "sonos_link:handback");
+    assert.equal(event?.platform, platform);
+    assert.equal(event?.version, "1.151.0");
+  }
+  assert.equal(parseEvent(ui("screen", "sonos_link:hand_back")), null);
+});
+
 test("every screen with every control is accepted as a tap", () => {
   for (const screen of SCREENS) for (const control of CONTROLS) assert.equal(parseEvent(ui("tap", `${screen}:${control}`))?.name, "tap");
 });
