@@ -20,7 +20,7 @@ $PaidStoreRequest = "paid=all state=none price=$PaidPrice"   # every test book s
 $VkSpace = 0x20; $VkEnter = 0x0D; $VkEscape = 0x1B; $VkLeft = 0x25; $VkRight = 0x27; $VkDigit0 = 0x30; $VkTab = 0x09; $VkUp = 0x26; $VkDown = 0x28
 $HoldMs = 3600
 $ShortHoldMs = 1200
-$RestartsForLockRow = 8   # Slice 763: the fault came in 1 of 10 cold starts on the build just before the fix, 2 of 7 and 3 of 8 on others; at 1 in 10, 5 restarts miss it 59% of the time, 8 miss it 43%, 20 miss it 12%. 20 would not fit the 240 s limit of one check (Invoke-InteractiveScript), so 8
+$RestartsForLockRow = 14   # Slice 763: the fault showed in about 1 cold start in 10 on the build just before the fix, so 14 restarts miss it about 23% of the time (0.9^14). With 8 restarts the whole check took about 131 s of the 240 s limit of one check (Invoke-InteractiveScript), measured on the VM 2026-12-29
 $LockRowSeconds = 10
 $BooksTabSelectedName = 'Books, selected'   # CornerTabs.Restyle: Store_ChipSelected '{0}, selected' on the Books hit (CornerTabBooks); its UIA Name on Windows, verified on the VM 2026-12-29
 $RepeatMs = 250   # a held key repeats about every 33 ms on a real keyboard; keybd_event sends one press, so repeat it by hand
@@ -413,16 +413,20 @@ function Test-LockRowAfterRestart {
     # before the look, because the fault showed only on a process that had not been unlocked. It runs first, straight after setup, as in the runs that showed the fault, and many restarts, as the fault came in 1 of 10 to 3 of 8 cold starts.
     param($Package)
     $script:RestartsRun = 0
-    for ($restart = 1; $restart -le $RestartsForLockRow; $restart++) {
-        Restart-Dino $Package
-        $script:RestartsRun = $restart
-        $where = "restart $restart of $RestartsForLockRow"
-        try { Wait-VisibleId 'GalleryLock' $LockRowSeconds "FAIL the lock row is missing from the shelf after $where" | Out-Null }
-        catch { throw "$($_.Exception.Message) -- on screen: $(Get-ShelfState)" }
-        $books = Invoke-UiaRetry { Find-UiaById (Get-DinoWindow) 'CornerTabBooks' } 'element CornerTabBooks'
-        $name = if ($books) { $books.Current.Name } else { '(no Books tab)' }
-        if ($name -cne $BooksTabSelectedName) { throw "FAIL the Books tab is not the selected one after $where (name '$name', wanted '$BooksTabSelectedName') -- on screen: $(Get-ShelfState)" }
-    }
+    $watch = [System.Diagnostics.Stopwatch]::StartNew()
+    try {
+        for ($restart = 1; $restart -le $RestartsForLockRow; $restart++) {
+            Restart-Dino $Package
+            $script:RestartsRun = $restart
+            $where = "restart $restart of $RestartsForLockRow"
+            try { Wait-VisibleId 'GalleryLock' $LockRowSeconds "FAIL the lock row is missing from the shelf after $where" | Out-Null }
+            catch { throw "$($_.Exception.Message) -- on screen: $(Get-ShelfState)" }
+            $books = Invoke-UiaRetry { Find-UiaById (Get-DinoWindow) 'CornerTabBooks' } 'element CornerTabBooks'
+            $name = if ($books) { $books.Current.Name } else { '(no Books tab)' }
+            if ($name -cne $BooksTabSelectedName) { throw "FAIL the Books tab is not the selected one after $where (name '$name', wanted '$BooksTabSelectedName') -- on screen: $(Get-ShelfState)" }
+        }
+    } catch { throw "$($_.Exception.Message) -- $([int]$watch.Elapsed.TotalSeconds) s after the first restart began" }
+    $script:RestartsSeconds = [int]$watch.Elapsed.TotalSeconds
 }
 
 function Test-CornerKeys {
@@ -569,6 +573,7 @@ Invoke-Check -ResultFile $ResultFile -Body {
     $pkg = Get-InstalledPackage $PackageName
     $script:StagesPassed = @()
     $script:RestartsRun = 0
+    $script:RestartsSeconds = 0
     try {
         Invoke-Stage 'lock row and Books tab after restarts' { Test-LockRowAfterRestart $pkg }   # first: it restarts the app and leaves a fresh locked shelf; window-trace.log is trimmed at a new run's first line, so every trace count below is taken after it
         $inkSeen = Count-Trace $pkg 'title bar tone Ink'
@@ -586,7 +591,7 @@ Invoke-Check -ResultFile $ResultFile -Body {
         $title = $script:ReadingTitle
         Invoke-Stage 'cream title bar' { Wait-ToneAfter $pkg 'Cream' $creamSeen 'FAIL the title bar never went back to cream on the kids'' pages' }
         Invoke-Stage 'Store tab shows a paid row' { Test-StorePaidRow $pkg }   # last stage that restarts the app; it leaves the locked shelf
-        "stages passed: $($script:StagesPassed -join '; '). gate passed with Space held and the sum typed; Esc closed the sheet; Space, Right, Left and Esc worked on the reading page (window title '$title'; trace line after the press: gate Space $script:GateSpaceMs ms, reading page $($script:KeyTimings -join ', ')); title bar went ink in the corner and back to cream; the Store tab showed a paid row; after $script:RestartsRun restarts the shelf showed its lock row and the selected Books tab"
+        "stages passed: $($script:StagesPassed -join '; '). gate passed with Space held and the sum typed; Esc closed the sheet; Space, Right, Left and Esc worked on the reading page (window title '$title'; trace line after the press: gate Space $script:GateSpaceMs ms, reading page $($script:KeyTimings -join ', ')); title bar went ink in the corner and back to cream; the Store tab showed a paid row; after $script:RestartsRun restarts in $script:RestartsSeconds s the shelf showed its lock row and the selected Books tab"
     } catch {
         throw "$($_.Exception.Message) -- window-trace.log tail: $(Get-TraceTail $pkg)"
     }
