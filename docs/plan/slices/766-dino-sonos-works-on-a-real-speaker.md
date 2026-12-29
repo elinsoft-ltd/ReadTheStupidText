@@ -119,3 +119,18 @@ Run it before closing any slice that changes `worker/sonos*` or the app's Sonos 
 - src/Dino/DinoReader.App/Platforms/Android/MainActivity.cs:72 a link from a browser can open in the hidden window while a Sonos-started screen is left open; a second tap works (reviews/s766-result-medium.md #1)
 - src/Dino/DinoReader.App/SonosLinkPage.xaml.cs:258 a callback address that fails to open is not counted (reviews/s766-result-medium.md #2)
 - tools/emulator/sonos-caller/README.md:51 no step says how to close Dino before the "closed" run (reviews/s766-result-check2.md #1)
+
+#### Owner decisions, 2026-12-29 (planning session on the "wasn't added" failure)
+
+Owner, 2026-12-28: "sonos is still failing to authorize. figure out why and fix it ... you can retry it on s21". Asked three questions with suggested answers; owner, 2026-12-29: "agree with them all". These add to the work above; the slice file wins over any brief.
+
+What that session found (2026-12-28, S21 with Dino 1.149.13 at 14:23-14:24 UTC, and the owner's Pixel with 1.150.9 at 13:31-13:33 UTC): in every try `token_ok` came 1 to 5 seconds after `confirm_ok`, before the grown-up gate was passed; the hand-back then got HTTP 400 from Sonos's own `.../integrations/uk.sirous.dinoreader/authorization` ("Failed to set the AppLink result"). Sonos's docs (https://docs.sonos.com/docs/add-app-authentication, https://docs.sonos.com/docs/getapplink) say:
+
+- the `appUrl` must carry `scope`, `client_id`, `response_type`, `state` and `redirect_uri` ("For a Sonos appUrl all of these parameters are required"), `state` taken from the `callbackPath` input and `redirect_uri` from its base URL; ours is `https://<origin>/dino/sonos-link.html?code=<code>` only (`worker/sonos-link.ts:654` on `origin/main`, 2026-12-29);
+- the partner app builds the callback from that `redirect_uri` with `code` and `state` (required; `nickname`, `errorCode`, `errorMessage` optional), "the same value returned in the appUrl";
+- the app returns to Sonos first, then Sonos calls `getDeviceAuthToken`; ours lets the token out at Connect, before the gate;
+- `getUserInfo` and `reportAccountAction` are not listed as needed to add an account.
+
+- [ ] 6. **Follow Sonos's documented app-link shape exactly** (decision 1): the `appUrl` with all five fields; the hand-back built from its `redirect_uri` with `code` and `state` (on Android also the activity result of item 4 if the docs and logcat call for it); Sonos gets its token only after the grown-up gate is passed (confirm moves after the gate, or the token waits for a "handed back" mark). Android and iOS both. Answer `getUserInfo` in this work too (Slice 759's items, folded in here).
+- [ ] 7. **Analytics** (decision 3), each with a test that it fires: `sonos_link` `handback` when the gate is passed and Dino opens the return to Sonos (platform, app version); a `sonos_link` refusal row with its reason for every link the flow refuses; a daily count of finished adds (a `token_ok` that follows a `handback`), with its query written into this file.
+- [ ] 8. **Proof** (decision 2): an add on the S21 shows Dino as added in the Sonos app, on the newest Dino build (update the S21 from 1.149.13 first), with screenshots and the `dino_usage` rows of the same minutes; plus an automatic worker test that checks the `appUrl` and the hand-back address against the documented fields. Item 3 (a book plays) still closes the slice.

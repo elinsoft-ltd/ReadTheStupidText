@@ -4,6 +4,42 @@ Findings the reviewers marked small and nobody promoted, moved here from each me
 
 All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/750-dino-feedback-loop-2026-12-24-leftovers.md`, item A5): 8 were already fixed and deleted, 388 are in its parts B to U. Lines held by Slice 704 part A, 719 or 746 stay in those slices' files. A new section goes below, newest first.
 
+### Slice 762: Dino: the Microsoft Store's English name is still the old one
+
+- .github/scripts/store-listings.mjs:169 the `mergeListings` comment still says Dino's `en` and `de` are kept exactly and does not describe `titles` or `log` (reviews/s762-high.md #2)
+- .github/scripts/store-listings.mjs:230 a corrupt `public-name.json` is reported as "missing publicName", and neither title is length-checked (reviews/s762-high.md #3)
+- .github/scripts/store-listings.mjs:219 pointless aliases `read` and `sent`, and the `Listings` lookup is repeated (reviews/s762-high.md #4)
+- docs/plan/slices/762-dino-microsoft-store-english-name.md (item 1) ticked though the submission history was not read, and the name reservation is dated differently in `microsoft.md` and the probe notes (reviews/s762-high.md #5)
+- .github/workflows/store-submit.yml:107 a single file path in the sparse checkout, with no test tying it to what the script reads (reviews/s762-high.md #6)
+- .github/scripts/store-listings.mjs:204 a warning fires for a language the caller gave no title for (reviews/s762-medium.md #1)
+- .github/scripts/store-listings.mjs:204 the warning check matches by prefix, unlike the targeting (reviews/s762-medium.md #2)
+- .github/scripts/store-listings.test.mjs:360 no test with only one of the two titles (reviews/s762-medium.md #3)
+
+### Slice 761: A changed device script runs only the GitHub tool tests that read it
+
+- `.github/workflows/tools-selftests.yml:198` the probe showed only a middle group name matching, not the first or last of the list, so a trimmed space would skip that group silently (`reviews/761-high.md` #2)
+- `.github/workflows/tools-selftests.yml:198` a crash of the step's `groups.mjs` would write an empty group list with `scope` still green, so the self-tests would be skipped silently (`reviews/761-high.md` #3)
+- `.github/scripts/test-map-selftests.test.mjs:19` no test reads the `if:` of the fetch, Python, Pillow or ffmpeg steps in `tool-tests`, so a group dropped from one of them later would fail no test (`reviews/761-check.md` #1)
+
+### Slice 755: Dino: leftovers from night 2026-12-26-0118
+
+- tools/desktop-vm/checks/dino-keyboard.ps1:188 the comment has two bracketed asides back to back and reads badly (reviews/s755-medium.md #3)
+- src/Dino/DinoReader.App/PagePictureSwap.cs `Retire` hides only the old view's root from the accessibility tree, so for up to 300 ms a screen reader can still find the old page's words (reviews/s755b3-high.md #4)
+- src/Dino/DinoReader.App/PagePictureSwap.cs `OnImage` needs every found image to start loading, so an image with no source would make every turn wait 300 ms (reviews/s755b3-high.md #5)
+- src/Dino/DinoReader.Core/PageSwap.cs `OnTick` is now used only by tests, the app calls `Expire` (reviews/s755b3-medium.md #1)
+- src/Dino/DinoReader.App/PagePictureSwap.cs an already loaded picture never counts as started, so the swap waits the full 300 ms and ends `by=limit`; designed rule, the 8 S21 turns were all `by=loaded` (reviews/s755b3-medium.md #2)
+- src/Dino/DinoReader.Core/PageSwap.cs:71 a same-page redraw after a small resize holds the old page until the 300 ms limit if the new picture never reports loading; on the device it ended normally (see Windows turn 1 under item 9) (reviews/s755b4-high.md #2)
+- src/Dino/DinoReader.App/PagePictureSwap.cs:53 `_layout` takes the new card size even when the old view is kept, so two small resizes inside 300 ms can leave a small page in a much larger card; no shipped path found that makes them (reviews/s755b4-high.md #3)
+- src/Dino/DinoReader.Core/PageSwap.cs:58 `Classify` measures the quarter against the old size only, so it depends on direction; the `Far` answer is the safe swap at once (reviews/s755b4-high.md #4)
+- tests/Dino/DinoReader.Tests/PageSwapTests.cs:170 only the pure rules are tested: `PagePictureSwap.Forget` and the `mine`/`Classify` choice in `Show` have no test (reviews/s755b4-high.md #5)
+- src/Dino/DinoReader.App/PagePictureSwap.cs:62 on iOS the swap runs before the new view has had a layout pass, so a frame could show the picture re-cropped or the card moving; unconfirmed (reviews/s755c-medium.md #1)
+- .maestro/dino/ios-read-audio.yaml:17 one `by=loaded` line satisfies the marker, so turns that still wait 300 ms can pass (reviews/s755c-medium.md #2)
+- tests/Dino/DinoReader.Tests/PageSwapTests.cs:228 no test fails if `Show` listens after the add again or skips `EndAdd` (reviews/s755c-medium.md #3)
+- tests/Dino/DinoReader.Tests/PageSwapTests.cs:251 no test loads one picture twice while another is still waiting (reviews/s755c-medium.md #4)
+- src/Dino/DinoReader.Core/PageSwap.cs:68 the comment of `Begin` does not name `OnPicture` and `EndAdd` as what ends a swap (reviews/s755c-medium.md #6)
+- Seen on Windows, not a review finding: one page turn in three recordings showed an empty picture for one frame (under 95 ms; before this slice up to about 200 ms on the turns recorded). Likely cause, not proven: MAUI reports the file as loaded before WinUI has drawn it, because the new page is invisible (Opacity 0) until the swap. It would take a wait for the first drawn frame on Windows.
+- Seen on the S21, not a review finding, not a page turn, by design of 9b line 3 (a mode change swaps at once): switching picture+text to picture-only shows an empty page for 2 frames (42 ms); not compared with an older build (board card slice-755/bug-mode-switch-blank)
+
 ### Slice 753: Dino: shelf covers go out of line and touch after the list changes
 
 - src/Dino/DinoReader.App/Testing/DinoTestCommands.ShelfColumns.cs:307 the 3 s timeout does not cancel the scroll-and-read (reviews/s753-medium.md #1)

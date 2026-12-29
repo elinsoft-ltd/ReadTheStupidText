@@ -6,7 +6,7 @@
 
 *Plan-cleanup check 2026-12-27: keep open, not started. Items 1 and 6 are done (ticked below); items 2-5, 7 and 9 are left. The picker holds it only behind Slice 698c in the order (no wait).*
 
-*Built 2026-12-29, not merged: item 7 checked on the S21, item 9 (9a, 9b, 9c) on the S21, the iPhone simulator and Windows, where one page turn still blinked for one frame (listed under the small findings).*
+*Built 2026-12-29, merged as PR #2736 (093345d4e): item 7 checked on the S21, item 9 (9a, 9b, 9c) on the S21, the iPhone simulator and Windows, where one page turn still blinked for one frame (listed under the small findings).*
 
 *Planned by the feedback loop, 2026-12-26. Entry numbers are in [the note](../notes/2026-12-26-0118-feedback-loop.md).*
 
@@ -34,7 +34,7 @@
   - *Run on the S21, 2026-12-29, Debug build made first:* PASS `reading-sound-retry-on-open` 106.0 s, `reading-sound-failed-404` 86.5 s, `update-blocked-by-sound-reader` 187.2 s, `premade-audio-plays` 40.8 s, `premade-audio-three-clips` 62.6 s, `shelf-titles-follow-story-language` 54.5 s. FAIL `reading-sound-getting` 42.3 s: the log line `pack repair bee62232085d4c1ab50cdf574530f473/sv v1: Ok` was not seen.
   - *Rerun on the S21 after 7a, 2026-12-29 (build key 3fc4c6c57085, the branch with `origin/main` merged in, head 3fa3da761):* `reading-sound-getting` PASS 43.9 s. The line `pack repair bee62232085d4c1ab50cdf574530f473/sv v1: Ok` came about 25 s after the flow's last step, past the old 15 s wait and inside the new 40 s, so the cause named in 7a is now shown by the rerun. The other six flows passed in the first run (above).
   - **7a, built (batch 3).** Cause, as read before the rerun: the phone runner waited 15 s for a flow's log lines before this (`$script:LogGraceSeconds`, `tools/phone/run-flows.ps1:52`), the emulator runner 40 s (`tools/emulator/run-flows.ps1:48`), and this flow holds its download for 30 s. Make the phone's wait 40 s too, with the reason in its comment. The flow's logcat is saved before that wait (`Save-FlowLogcat` in `Invoke-OneFlow`), so a late line is never in the saved file: save it again after the verdict's wait, still saving when Maestro throws and still before the next flow clears the log. Cover both in `tools/phone/test-run-flows.ps1` in that file's style.
-- [x] 8. *Moved 2026-12-26 to Slice 750 item 5, which already asked for the same lines on `origin/main`.* Its branch has sorted them into its lettered parts, the 744, 742 and 740 blocks included (draft PR #2633, not merged). Old text: "`docs/plan/small-findings.md` holds more than 10 lines added after 2026-12-23 that Slices 704 and 719 do not cover (744, 742, 740 and later blocks). Move them into this slice and fix them."
+- [x] 8. *Moved 2026-12-26 to Slice 750 item 5, which already asked for the same lines on `origin/main`.* Its branch has sorted them into its lettered parts, the 744, 742 and 740 blocks included (draft PR #2633, not merged on 2026-12-26). Old text: "`docs/plan/small-findings.md` holds more than 10 lines added after 2026-12-23 that Slices 704 and 719 do not cover (744, 742, 740 and later blocks). Move them into this slice and fix them."
 - [x] 9. *Done 2026-12-29 by 9a, 9b and 9c; checked on the S21, the iPhone simulator and Windows, results below.* Page turn (code read 2026-12-29, notes below the list): the new page picture was blank for 3 frames (0.1 s) in the Slice 480 recording and was accepted as app behaviour. Check on a device; fix or record why it is right.
   - *Item 9 after 9a on Windows (VM, release package of head 3fa3da761, 31 to 47 fps recording), 2026-12-29:* forward turns 2 to 6 and two turns back show no empty picture. **Turn 1 fails:** the page swapped cleanly at 166 ms, then 175 ms later the same page showed its words beside an empty picture for about 90 ms. Quick double turns were not run. Fixed by 9b.
   - *iOS after 9a (iPhone simulator, run 52469484770, head 3fa3da761 merged with `main`, before 9b), 2026-12-29:* flow `ios-picture-swipe-back` passed (550 s), so swiping back between pages with pictures works. The log prints no turn times, so the length of an empty picture is not measured on iOS.
@@ -120,25 +120,9 @@ Builds, 2026-12-29: Android Debug, Android AOT and the Windows package compile. 
 
 #### Small review findings (not fixed)
 
-- tools/desktop-vm/checks/dino-keyboard.ps1:188 the comment has two bracketed asides back to back and reads badly (reviews/s755-medium.md #3)
-- src/Dino/DinoReader.App/PagePictureSwap.cs `Retire` hides only the old view's root from the accessibility tree, so for up to 300 ms a screen reader can still find the old page's words (reviews/s755b3-high.md #4)
-- src/Dino/DinoReader.App/PagePictureSwap.cs `OnImage` needs every found image to start loading, so an image with no source would make every turn wait 300 ms (reviews/s755b3-high.md #5)
-- docs/plan/unverified.md has no Slice 755 lines for 7a and 9a on the branch; the index pass adds what is left from *Not yet verified* (reviews/s755b3-high.md #7)
-- src/Dino/DinoReader.Core/PageSwap.cs `OnTick` is now used only by tests, the app calls `Expire` (reviews/s755b3-medium.md #1)
-- src/Dino/DinoReader.App/PagePictureSwap.cs an already loaded picture never counts as started, so the swap waits the full 300 ms and ends `by=limit`; designed rule, the 8 S21 turns were all `by=loaded` (reviews/s755b3-medium.md #2)
-- src/Dino/DinoReader.Core/PageSwap.cs:71 a same-page redraw after a small resize holds the old page until the 300 ms limit if the new picture never reports loading; on the device it ended normally (see Windows turn 1 under item 9) (reviews/s755b4-high.md #2)
-- src/Dino/DinoReader.App/PagePictureSwap.cs:53 `_layout` takes the new card size even when the old view is kept, so two small resizes inside 300 ms can leave a small page in a much larger card; no shipped path found that makes them (reviews/s755b4-high.md #3)
-- src/Dino/DinoReader.Core/PageSwap.cs:58 `Classify` measures the quarter against the old size only, so it depends on direction; the `Far` answer is the safe swap at once (reviews/s755b4-high.md #4)
-- tests/Dino/DinoReader.Tests/PageSwapTests.cs:170 only the pure rules are tested: `PagePictureSwap.Forget` and the `mine`/`Classify` choice in `Show` have no test (reviews/s755b4-high.md #5)
-- src/Dino/DinoReader.App/PagePictureSwap.cs:62 on iOS the swap runs before the new view has had a layout pass, so a frame could show the picture re-cropped or the card moving; unconfirmed (reviews/s755c-medium.md #1)
-- .maestro/dino/ios-read-audio.yaml:17 one `by=loaded` line satisfies the marker, so turns that still wait 300 ms can pass (reviews/s755c-medium.md #2)
-- tests/Dino/DinoReader.Tests/PageSwapTests.cs:228 no test fails if `Show` listens after the add again or skips `EndAdd` (reviews/s755c-medium.md #3)
-- tests/Dino/DinoReader.Tests/PageSwapTests.cs:251 no test loads one picture twice while another is still waiting (reviews/s755c-medium.md #4)
-- src/Dino/DinoReader.Core/PageSwap.cs:68 the comment of `Begin` does not name `OnPicture` and `EndAdd` as what ends a swap (reviews/s755c-medium.md #6)
-- Seen on Windows, not a review finding: one page turn in three recordings showed an empty picture for one frame (under 95 ms; before this slice up to about 200 ms on the turns recorded). Likely cause, not proven: MAUI reports the file as loaded before WinUI has drawn it, because the new page is invisible (Opacity 0) until the swap. It would take a wait for the first drawn frame on Windows.
-- Seen on the S21, not a review finding, not a page turn, by design of 9b line 3 (a mode change swaps at once): switching picture+text to picture-only shows an empty page for 2 frames (42 ms); not compared with an older build (board card slice-755/bug-mode-switch-blank)
+- 16 lines, moved to docs/plan/small-findings.md (one more, the missing unverified.md lines, reviews/s755b3-high.md #7, is settled by the index pass)
 
-## For the index pass
+## For the index pass (lifted 2026-12-29)
 
 In `docs/plan/unverified.md`, block Slice 723 (all seven flows of item 7 have passed on the S21, 2026-12-29):
 

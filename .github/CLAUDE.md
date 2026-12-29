@@ -157,6 +157,11 @@ Store/deployment details. The app is **live in the Store** (`9NGT1BN1H92V`);
 `store-submit.yml` pushes updates (bundles both arches → one `.msixbundle` →
 msstore CLI) once the Partner Center secrets are set.
 
+Every Dino release sends the Microsoft Store titles from the repo: `publicName` (`tools/dino/public-name.json`) on the
+`en*` listings, `## Title` of `docs/store-listings/dino/de.md` on the German one (`.github/scripts/store-listings.mjs`).
+A `submission get` or `partner-center-read.yml` that shows no title for a language code with no region (`fr`, `de`) does
+not prove the title is missing: check the public Store page. (Slice 762: docs/plan/slices/762-dino-microsoft-store-english-name.md)
+
 ## Packs releases
 
 `packs-<n>` releases hold packs + `packs.json`, published by the manual `packs.yml` with `--latest=false`. Every app-release tag scan (`release-shared.yml`, `release-rtst.yml` / `release-dino.yml` release-publish-*, `.github/scripts/find-release.sh`) must filter to the product's `^rtst-v`/`^dino-v` (or legacy `^v`) tags, never to `packs-<n>`. (Slice 50: docs/plan/slices/50-voice-packs-first-run-language.md)
