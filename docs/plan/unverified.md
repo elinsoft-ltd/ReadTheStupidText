@@ -38,6 +38,13 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 759: Dino Sonos: answer `getUserInfo` ([slice](slices/759-dino-sonos-answers-get-user-info.md))
+- [phone] **You:** Link Dino on Sonos again | in the Sonos app on your phone, remove Dino Reader, add it again, then play a book on your Sonos. Tagged `[phone]` because a session can run the same link on the S21's Sonos app.
+- [session] After the owner's link, read `dino_usage` rows newer than the b5c6417b9 deploy: expect `app_link`, `confirm_ok`, `token_ok`, `account_reported` and no `sonos_fault` naming `getUserInfo` or `reportAccountAction` (not read yet). If it still fails with those four rows and no fault, the cause is on the Sonos side of the setup (the integration's settings in the developer portal).
+
+### Slice 710: Dino: the TestFlight upload stops waiting for a Mac ([slice](slices/710-dino-testflight-upload-without-a-mac.md))
+- [session] No real upload to Apple has run (tested with fakes only): the next release run that builds iOS shows whether `testflight-submit-dino` gets the build into App Store Connect (the *Watch* line in `plan.md`).
+
 ### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part J) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
 - [phone] An unchanged music tick sends no `music_track`; a Sonos Connect press that does nothing sends no tap; after leaving the store's just-arrived group, later store taps carry no new-books origin; the Dino Plus preselected yearly-plan press; playlist reorder moved and not moved; the rate popup's Back, Esc and card-closing presses (not reached by the emulator runs).
 - [cloud] J2 on iOS: the iOS build was not run on this PC (no Mac), and the sideways language names were not looked at on any iPhone or iPhone simulator.
