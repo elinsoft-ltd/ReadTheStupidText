@@ -156,6 +156,10 @@ A `token_ok` counts as a finished add when B has a `handback` row for the same c
 - src/Dino/DinoReader.App/Platforms/Android/MainActivity.cs:72 a link from a browser can open in the hidden window while a Sonos-started screen is left open; a second tap works (reviews/s766-result-medium.md #1)
 - src/Dino/DinoReader.App/SonosLinkPage.xaml.cs:258 a callback address that fails to open is not counted (reviews/s766-result-medium.md #2)
 - tools/emulator/sonos-caller/README.md:51 no step says how to close Dino before the "closed" run (reviews/s766-result-check2.md #1)
+- worker/sonos-link.ts:703 `getAppLink` refuses a callback with no readable state (`refused:app_link:no_state`); real Sonos callbacks carry one (items 6 to 8 batch 1, review 1 #1; that review's skill fork was not run, see the PR comment)
+- src/Dino/DinoReader.App/SonosLinkPage.xaml.cs:288 `Launcher.OpenAsync` returning false counts as handed back, so the page closes with no message and no retry; as before (batch 1 review #2)
+- worker/sonos-link.ts:936 a confirm that throws writes `refused:confirm:unavailable` but not `confirm_refused` (batch 1 review #3)
+- src/Dino/DinoReader.App/SonosLinkPage.xaml.cs:144 a passed gate is kept for the code, so a retry on the same page does not ask again; intended (batch 1 review #4)
 
 #### Owner decisions, 2026-12-29 (planning session on the "wasn't added" failure)
 
