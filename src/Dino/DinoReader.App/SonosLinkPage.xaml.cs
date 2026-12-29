@@ -17,7 +17,7 @@ public partial class SonosLinkPage : ContentPage
 	private const string JsonMime = "application/json";
 #if DEBUG
 	// Slice 766 item 4: the test hand-back carries what the Worker's callback does (made-up values), so an emulator run shows the result path too.
-	private const string TestCallbackTail = "/addAccount?state=sid%3D1%26hhid%3Dtest%26callbackPath%3D%2FaddAccount&code=00000000000000000000000000000000";
+	private const string TestCallbackTail = "/addAccount?code=00000000000000000000000000000000&state=sid%3D1%26hhid%3Dtest%26callbackPath%3D%2FaddAccount";
 #endif
 	private static readonly TimeSpan CallTimeout = TimeSpan.FromSeconds(20);
 	private static readonly HttpClient Http = new(new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false }) { Timeout = Timeout.InfiniteTimeSpan };
@@ -37,7 +37,6 @@ public partial class SonosLinkPage : ContentPage
 	private bool _claimResolved;
 	private bool _proofSent;
 	private bool _proofRefused;
-	private bool _gatePassed;
 	private bool _handbackCounted;
 #if ANDROID
 	private Android.App.Activity? _sonosHost; // the activity a Sonos app waits on, taken at every press before the gate (the page has no window any more if it is closed meanwhile)
@@ -69,7 +68,6 @@ public partial class SonosLinkPage : ContentPage
 			_claim = null;
 			_claimResolved = false;
 			_pendingCallback = null;
-			_gatePassed = false;
 			_handbackCounted = false;
 		}
 
@@ -132,12 +130,11 @@ public partial class SonosLinkPage : ContentPage
 	}
 
 	// Slice 504 (Kids category): leaving the app for Sonos is a link out, so a child who opened this screen must pass the grown-up gate first. Slice 766 item 6: it is asked before the confirm, so a child who stops at the gate
-	// has told Sonos nothing and Sonos keeps getting its "not yet" answer; a passed gate is kept for this code, so a retry after a network failure does not ask again. The home is only linked after the gate.
+	// has told Sonos nothing and Sonos keeps getting its "not yet" answer. A passed gate is not remembered: every press asks again unless grown-up mode is on at that moment, since the shelf may have locked meanwhile and a child may hold the phone.
 	private async Task<bool> PassGateAsync()
 	{
-		if (_gatePassed || _mode.IsGrownUp || await _gate.RequestAsync(Navigation))
+		if (_mode.IsGrownUp || await _gate.RequestAsync(Navigation))
 		{
-			_gatePassed = true;
 			return true;
 		}
 
@@ -283,20 +280,8 @@ public partial class SonosLinkPage : ContentPage
 			return;
 		}
 #endif
-		try
+		if (!await OpenCallbackAsync(callback))
 		{
-			if (await Launcher.Default.OpenAsync(callback))
-			{
-				UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.CallbackOpened);
-			}
-
-			Log("sonos opened");
-		}
-		catch (Exception ex)
-		{
-			// no-fallback: Sonos could not be opened (the platform throws different types when no app handles the link); the grown-up sees the could-not-reach line and stays on the screen, and Connect tries the hand-back again
-			ShowError(AppResources.SonosLink_Failed, $"sonos not opened {ex.GetType().Name}");
-			ConnectButton.Text = AppResources.SonosLink_TryAgain;
 			return;
 		}
 
@@ -306,6 +291,35 @@ public partial class SonosLinkPage : ContentPage
 		{
 			await Navigation.PopAsync();
 		}
+	}
+
+	// Slice 766 item 6: opens the callback address. False from OpenAsync means nothing took the address, which is a failed hand-back like a throw: the grown-up stays on the screen and Connect tries again.
+	private async Task<bool> OpenCallbackAsync(Uri callback)
+	{
+		try
+		{
+			if (await Launcher.Default.OpenAsync(callback))
+			{
+				UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.CallbackOpened);
+				Log("sonos opened");
+				return true;
+			}
+
+			ShowNotOpened("sonos not opened: nothing takes the address");
+		}
+		catch (Exception ex)
+		{
+			// no-fallback: Sonos could not be opened (the platform throws different types when no app handles the link); the grown-up sees the could-not-reach line and stays on the screen, and Connect tries the hand-back again
+			ShowNotOpened($"sonos not opened {ex.GetType().Name}");
+		}
+
+		return false;
+	}
+
+	private void ShowNotOpened(string marker)
+	{
+		ShowError(AppResources.SonosLink_Failed, marker);
+		ConnectButton.Text = AppResources.SonosLink_TryAgain;
 	}
 
 #if ANDROID

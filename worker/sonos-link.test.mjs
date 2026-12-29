@@ -165,7 +165,7 @@ test("getAppLink refuses a missing household or a callback that is not Sonos's",
   assert.equal(isSonosCallback("https://play.sonos.com/x?state=1"), true);
   assert.equal(isSonosCallback("https://sonos.com.evil.example/"), false);
   assert.equal(isSonosCallback("sonos-app://x?state=1"), true);
-  assert.equal(callbackWithCode(CALLBACK, "abc"), "sonos://sonos.com/applink?state=STATE42&code=abc");
+  assert.equal(callbackWithCode(CALLBACK, "abc"), "sonos://sonos.com/applink?code=abc&state=STATE42");
 });
 
 test("getDeviceAuthToken asks Sonos to retry until the app confirms, then gives tokens; the callback carries the code and state", async () => {
@@ -177,8 +177,8 @@ test("getDeviceAuthToken asks Sonos to retry until the app confirms, then gives 
   assert.match(early.text, /<ExceptionInfo>NOT_LINKED_RETRY<\/ExceptionInfo><SonosError>5<\/SonosError>/);
   const confirmed = await w.api({ op: "confirm", code, language: "fa" });
   assert.equal(confirmed.status, 200);
-  assert.equal(confirmed.json.callback, `${CALLBACK}&code=${code}`);
-  const done = await w.soap("getDeviceAuthToken", `<ns:householdId>${HOME_1}</ns:householdId><ns:linkCode>${code}</ns:linkCode>`);
+  assert.equal(confirmed.json.callback, `sonos://sonos.com/applink?code=${code}&state=STATE42`);
+  const done =await w.soap("getDeviceAuthToken", `<ns:householdId>${HOME_1}</ns:householdId><ns:linkCode>${code}</ns:linkCode>`);
   assert.equal(done.status, 200);
   assert.match(between(done.text, "authToken"), /^[0-9a-f]{64}$/);
   assert.match(between(done.text, "privateKey"), /^[0-9a-f]{64}$/);
@@ -1466,7 +1466,7 @@ for (const [name, callback, state, redirect] of [
     assert.ok(!raw.includes("&amp;amp;"), "XML-escaped once");
     const confirmed = await w.api({ op: "confirm", code, language: "en" });
     assert.equal(confirmed.status, 200);
-    assert.equal(confirmed.json.callback, `${redirect}?state=${encodeURIComponent(state)}&code=${code}`, "redirect_uri, then exactly state and code");
+    assert.equal(confirmed.json.callback, `${redirect}?code=${code}&state=${encodeURIComponent(state)}`, "redirect_uri, then exactly code and state");
     const back = new URL(confirmed.json.callback);
     assert.equal(back.searchParams.get("state"), state, "state comes back as Sonos gave it");
     assert.equal(back.searchParams.get("code"), code);
@@ -1485,7 +1485,7 @@ test("a callback with no state, an empty state or a broken percent sequence is r
 
 test("a link started before this change (a callback with no readable state) still hands back with the old shape", () => {
   assert.equal(callbackWithCode("sonos://sonos.com/applink?x=1", "abc"), "sonos://sonos.com/applink?x=1&code=abc");
-  assert.equal(callbackWithCode(IOS_CALLBACK, "abc"), `sonos-2://x-callback-url/addAccount?state=${encodeURIComponent("sid=1&hhid=h1&callbackPath=/addAccount")}&code=abc`);
+  assert.equal(callbackWithCode(IOS_CALLBACK, "abc"), `sonos-2://x-callback-url/addAccount?code=abc&state=${encodeURIComponent("sid=1&hhid=h1&callbackPath=/addAccount")}`);
 });
 
 test("a released app that confirms before the grown-up gate still gets its tokens: Sonos is told to ask again until the confirm, then it gets them", async () => {

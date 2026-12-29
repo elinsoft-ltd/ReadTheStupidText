@@ -100,13 +100,41 @@ public sealed class SonosLinkWiringTests
         Assert.DoesNotContain("SendConfirmAsync", open);
     }
 
+    // The shelf can lock between two presses (a failed confirm, the phone put down), so a passed gate is never remembered.
+    [Fact]
+    public void Every_press_asks_the_gate_unless_grown_up_mode_is_on_and_no_passed_gate_is_remembered()
+    {
+        string source = App("SonosLinkPage.xaml.cs");
+
+        Assert.DoesNotContain("_gatePassed", source);
+        Assert.Contains("if (_mode.IsGrownUp || await _gate.RequestAsync(Navigation))", Body(source, "async Task<bool> PassGateAsync"));
+    }
+
+    [Fact]
+    public void A_callback_address_nothing_opens_keeps_the_callback_and_the_page()
+    {
+        string source = App("SonosLinkPage.xaml.cs");
+        string route = Body(source, "async Task<bool> OpenCallbackAsync");
+        string open = Body(source, "async Task OpenSonosAsync");
+        string failed = Body(source, "void ShowNotOpened");
+
+        AssertInOrder(route, "if (await Launcher.Default.OpenAsync(callback))", "return true;");
+        string whenFalse = route[route.IndexOf("return true;", StringComparison.Ordinal)..route.IndexOf("catch (Exception ex)", StringComparison.Ordinal)];
+        Assert.Contains("ShowNotOpened(", whenFalse);
+        Assert.DoesNotContain("CallbackOpened", whenFalse);
+        AssertInOrder(route, "catch (Exception ex)", "return false;");
+        Assert.Contains("ShowError(AppResources.SonosLink_Failed, marker);", failed);
+        Assert.Contains("ConnectButton.Text = AppResources.SonosLink_TryAgain;", failed);
+        AssertInOrder(open, "#endif\n\t\tif (!await OpenCallbackAsync(callback))\n\t\t{\n\t\t\treturn;", "_pendingCallback = null;\n\t\t_done = true;");
+    }
+
     [Fact]
     public void The_handback_is_counted_once_when_the_return_starts_before_either_route()
     {
         string open = Body(App("SonosLinkPage.xaml.cs"), "async Task OpenSonosAsync");
 
         AssertInOrder(open, "UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.Handback);", "ReturnResultAsync(sonosHost, handBack)");
-        AssertInOrder(open, "UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.Handback);", "Launcher.Default.OpenAsync(callback)");
+        AssertInOrder(open, "UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.Handback);", "OpenCallbackAsync(callback)");
         Assert.Contains("if (!_handbackCounted)", open);
     }
 
@@ -130,10 +158,11 @@ public sealed class SonosLinkWiringTests
     [Fact]
     public void An_opened_callback_address_is_counted_on_every_platform()
     {
-        string body = Body(App("SonosLinkPage.xaml.cs"), "async Task OpenSonosAsync");
+        string source = App("SonosLinkPage.xaml.cs");
+        string body = Body(source, "async Task<bool> OpenCallbackAsync");
 
         AssertInOrder(body, "if (await Launcher.Default.OpenAsync(callback))", "UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.CallbackOpened);");
-        AssertInOrder(body, "#endif\n\t\ttry", "UiScreenActions.CallbackOpened"); // outside the Android-only block
+        AssertInOrder(Body(source, "async Task OpenSonosAsync"), "#endif\n", "await OpenCallbackAsync(callback)"); // outside the Android-only block
     }
 
     // Review finding 1: the window attaches its handler on Window.Created, which base.OnPostCreate raises. In OnCreate the first, hidden window's handler is still the attached one.

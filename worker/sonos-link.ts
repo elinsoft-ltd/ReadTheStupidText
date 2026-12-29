@@ -264,7 +264,7 @@ export function stateOf(callback: string): string | null {
 }
 
 /**
- * The hand-back address: the callback's own address (`redirect_uri`) with exactly `state` (as decoded once, encoded once) and `code`, so Sonos gets back the value it gave.
+ * The hand-back address: the callback's own address (`redirect_uri`) with exactly `code` then `state` (as decoded once, encoded once), the order Sonos documents (add-app-authentication), so Sonos gets back the value it gave.
  * A callback with no readable state (a link started before Slice 766 could hold one) keeps the old way: its own query with the code set.
  */
 export function callbackWithCode(callback: string, code: string): string {
@@ -274,7 +274,7 @@ export function callbackWithCode(callback: string, code: string): string {
     url.searchParams.set("code", code);
     return url.toString();
   }
-  return `${redirectUriOf(callback)}?state=${encodeURIComponent(state)}&code=${encodeURIComponent(code)}`;
+  return `${redirectUriOf(callback)}?code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`;
 }
 
 function validHousehold(householdId: string | null): householdId is string {

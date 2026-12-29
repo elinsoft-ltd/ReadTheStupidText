@@ -97,6 +97,9 @@ Run it before closing any slice that changes `worker/sonos*` or the app's Sonos 
 - Second pull request, review 2 (medium, the fixes only), `reviews/s766-result-medium.md`: 0 important, 2 small.
 - Second pull request, checks: 13 of 14 test groups passed on GitHub for e228a417b. The 14th (`scripts-node`) failed on a line number cited in `.github/scripts/test-map-selftests.test.mjs`, which is wrong on `main` too; corrected here (283 to 285), and that file's 39 tests pass.
 - Second pull request, check pass on that line and the caller app's README, `reviews/s766-result-check2.md`: 0 important, 2 small (one is this file's merge with `main`, done with the merge).
+- Third pull request (#2755, items 6 to 8), cloud review, `reviews/s766-applink-high.md`: not complete (the review skill was not available there), 4 small, judged again on the PC.
+- Third pull request, review 1 (high), `reviews/s766-applink-pc-high.md`: 2 important, 4 small. Both important ones fixed: a passed grown-up gate was remembered, so a child could retry later; and an opening the phone answered with false closed the page with no retry. The return address now has the documented order (`code`, then `state`).
+- Third pull request, review 2 (medium, the fixes only), `reviews/s766-applink-pc-medium.md`: 0 important, 5 small. #3 (a contradiction in this file) corrected; the others are listed below.
 
 *For the index pass:* `worker/CLAUDE.md`: a slice that changes `worker/sonos*` or the app's Sonos link is not closed before the *Repeatable check on the real Sonos* of Slice 766 has passed.
 
@@ -106,26 +109,33 @@ Run it before closing any slice that changes `worker/sonos*` or the app's Sonos 
 
 #### Built (items 6 to 8, batch 1, 2026-12-29)
 
-**Docs not re-read.** `docs.sonos.com` could not be reached from the cloud session (the host does not resolve there), so the three pages (add-app-authentication, getapplink, getdeviceauthtoken) were not re-checked in this batch. The field names are the ones this file already quotes from them (`scope`, `client_id`, `response_type`, `state`, `redirect_uri`, `code`; the Android extras `callbackPath`, `code`, `state`). Re-read the pages before the S21 proof.
+**Docs re-read 2026-12-29** (add-app-authentication, getapplink, getdeviceauthtoken on `docs.sonos.com`; the cloud session could not reach them, the PC could):
+- `appUrl`: all five of `scope`, `client_id`, `response_type=code`, `state`, `redirect_uri` are required, 2048 characters at most; `state` and `redirect_uri` pass unchanged through the whole process.
+- iOS return: `sonos-2://x-callback-url/addAccount?code=<code>&state=<state>` (optional `nickname`, `errorCode`, `errorMessage`).
+- Android return: no callback address but an activity result with the extras `callbackPath`, `code` and `state`; every example's `callbackPath` is `/addAccount`, the path of `redirect_uri`, as item 4 built it. A result code above 0 is an error; ours is Android's `Result.Ok` (-1).
+- Next route if the real add still fails on Android: the docs' examples use an explicit-intent `appUrl` (`x-sonos-android-app://<package>?S5ActivityName=<activity>&version=sonos-v1&S5AppMinVersion=<n>&...`); ours is an https link, which already opens Dino on the S21.
+- Portal precondition, not checked: OAuth selected for the integration and Application Link authentication enabled in the version manager.
 
 **Not documented (or not proven), never to be read as facts:**
-- the values of `scope` and `client_id` for this service: `mcs` and `uk.sirous.dinoreader` are taken from what the Sonos app logged on the S21 (item 1), not from the pages;
-- which value the Android `callbackPath` extra holds (the path, as item 4 chose, or the whole base address);
+- the values of `scope` and `client_id` for this service (the pages show examples only): `mcs` and `uk.sirous.dinoreader` are what the Sonos app logged on the S21 (item 1);
 - what the `code` of the callback must equal (we hand back our own link code, the one `getDeviceAuthToken` is asked with);
 - how Sonos treats the not-yet answer (`NOT_LINKED_RETRY`): how often it asks again and for how long. The Worker still gives it until the confirm.
+- any encoding rule for the parameters, and what the Android manifest or link verification must hold.
 
 **Worker** (`worker/sonos-link.ts`, `sonos-fault-usage.ts`, `sonos.ts`):
 - `appUrl` is the link page with `code`, `scope=mcs`, `client_id`, `response_type=code`, `state` and `redirect_uri`, each percent-encoded once and then XML-escaped once. `state` is the callback's `state` decoded once (a plus stays a plus); `redirect_uri` is the callback without query or fragment. The `deviceLink` `regUrl` keeps the old address with only `code`. The page (`site/dino/sonos-link.html`) and the app read `code` and ignore the rest, so the site file did not change.
 - `getAppLink` refuses a callback with no readable state (none, empty, broken percent sequence) like a bad callback.
-- The confirm's hand-back is `redirect_uri?state=<state, encoded once>&code=<code>`. A pending row whose callback has no readable state (a link started before this deploy) keeps the old shape. The Worker's order is unchanged (token waits for the confirm), so a released app that confirms before the gate still works. No database change.
+- The confirm's hand-back is `redirect_uri?code=<code>&state=<state, encoded once>` (the documented order). A pending row whose callback has no readable state (a link started before this deploy) keeps the old shape. The Worker's order is unchanged (token waits for the confirm), so a released app that confirms before the gate still works. No database change.
 - Refusal rows: `sonos_link` detail `refused:<call>:<reason>`, closed list in `REFUSAL_REASONS` (`app_link`: `no_household`, `bad_callback`, `no_state`, `unavailable`; `confirm`: `bad_request`, `not_subscription`, `subscription_inactive`, `unknown_link`, `rate_limited`, `unavailable`; `token`: `bad_request`, `not_linked`, `unavailable`). They are written beside `confirm_refused` and `token_failed`, production only (the same `recordLinkStep` rules: no dataset, telemetry off or a 99.0.0 build writes nothing), and hold no address, code, state or household.
 - `getUserInfo` is already built and live (PR #2726, `worker/sonos/account.ts`). Checked by its tests in `worker/sonos-link.test.mjs` ("getUserInfo names the linked home by one opaque id ...", "getUserInfo and reportAccountAction with no login ..."); not rebuilt.
 
-**App** (`SonosLinkPage.xaml.cs`; **not built here**: the MAUI head cannot be built on Linux, the file was re-read for mistakes): Connect now takes the Sonos host (`SonosResult.WaitingHostOf`) first, then asks the grown-up gate (`PassGateAsync`, kept for the code once passed), then sends the confirm inside the loading wait, then hands back. A gate that is left or failed sends no confirm and leaves the page usable. A hand-back that failed keeps the callback and the next press retries it without a second confirm; `_done` is set only when it worked. `handback` (`screen` `sonos_link:handback`) is counted once per link when the return starts, on the Android result route and the opened-address route (iOS and Android alike). The Debug test hand-back still works (gate, then the opening).
+**App** (`SonosLinkPage.xaml.cs`; builds for Windows on the PC): Connect takes the Sonos host (`SonosResult.WaitingHostOf`) first, then asks the grown-up gate on every press (a passed gate is not remembered, so a child cannot retry after the grown-up leaves), then sends the confirm inside the loading wait, then hands back. A gate that is left or failed sends no confirm and leaves the page usable. An opening that fails, or that the phone answers with false, is a failed hand-back: the page stays, offers Try again, and keeps the callback, so the next press asks the gate and retries without a second confirm. `_done` is set only when it worked. `handback` (`screen` `sonos_link:handback`) is counted once per link when the return starts, on the Android result route and the opened-address route (iOS and Android alike).
 
 **Tests run here:** `worker/sonos-link.test.mjs` 94 of 94, `worker/sonos-fault-usage.test.mjs`, `worker/events-ui.test.mjs`, `worker/sonos.test.mjs` all pass, `npm run typecheck` passes; the Dino classes `SonosLink*` and `UiUsage*` (128 tests) pass. New tests: an iOS, an Android and an encoded-separator callback through `getAppLink` and the confirm (fields, order, state byte for byte, hand-back address = `redirect_uri` plus `state` and `code`), a callback with no state, the old-shape fallback, the compatibility of a confirm-before-token order, every refusal reason, and the `handback` event on both sides (Worker list test, `SonosLinkWiringTests` for the app's order: gate, confirm, hand-back, one `handback`).
 
-**Finished adds per day (an estimate).** No id joins the app's `handback` row to the Worker's `token_ok` row, on purpose, and the app's rows carry the batch's send time, so the count is approximate. `dino_usage` columns (read from `toDataPoint`, `worker/events/batch.ts`): `blob1` event, `blob7` platform, `blob9` detail, `blob10` country, `double1` weight (use `SUM(double1)`), `timestamp`. Workers rows have `blob7 = 'sonos'`; the app's `handback` rows have `blob1 = 'screen'`, `blob9 = 'sonos_link:handback'` and platform `android` or `ios`. Analytics Engine SQL has no join, so run two queries and pair them by country in the 10 minutes before:
+**Emulator check, 2026-12-29, 14:05 to 14:10 UTC** (Debug build of the fixed code, caller app `tools/emulator/sonos-caller`), 14 of 14, no crash: Connect shows the grown-up gate before anything is handed back; a refused gate keeps the page with Try again and the retry asks again; after the gate the caller gets `result code=-1 extras=3`; with no Sonos caller the opening fails (`ActivityNotFoundException`), the page stays with its error line and Try again, and once the lock is back the retry asks the gate again. The iOS head was not run.
+
+**Finished adds per day (an estimate).** No id joins the app's `handback` row to the Worker's `token_ok` row, on purpose, and the app's rows carry the batch's send time, so the count is approximate. `dino_usage` columns (read from `toDataPoint`, `worker/events/batch.ts`): `blob1` event, `blob7` platform, `blob9` detail, `blob10` country, `double1` weight (use `SUM(double1)`), `timestamp`. Workers rows have `blob7 = 'sonos'`; the app's `handback` rows have `blob1 = 'screen'`, `blob9 = 'sonos_link:handback'` and platform `android` or `ios`. Analytics Engine SQL has no join, so run two queries and pair them as below:
 
 ```
 -- A: finished token calls per 10 minutes and country
@@ -139,7 +149,7 @@ FROM dino_usage WHERE blob1 = 'screen' AND blob9 = 'sonos_link:handback' AND blo
 GROUP BY slot, country ORDER BY slot
 ```
 
-A `token_ok` counts as a finished add when B has a `handback` row for the same country in its slot or the one before; per day, sum `min(token_ok, handback)` over those pairs. A rough day count without pairing is `min(sum token_ok, sum handback)` per country. Both are estimates: a released app (before this change) sends no `handback`, a cold phone sends its batch late, and two homes in one country at once are not told apart. Not run here (no live read from the cloud session).
+Pair on slot and country: a `token_ok` counts as a finished add when B has a `handback` row for the same country in its slot, the one before or the one after (the app's row carries its batch's send time, so it can land later than the token). Each `handback` pairs once. For the count per day, sum the paired `token_ok` by `intDiv(slot, 86400)` (UTC day). A rough day count without pairing is `min(sum token_ok, sum handback)` per day and country. Both are estimates: a released app from before this change sends no `handback`, a phone that goes offline sends its batch late, and two homes in one country at once are not told apart. Not run yet: no app that sends `handback` is released.
 
 #### Small review findings (not fixed)
 
@@ -151,15 +161,19 @@ A `token_ok` counts as a finished add when B has a `handback` row for the same c
 - src/Dino/DinoReader.App/SonosLinkPage.xaml.cs:250 if the Sonos-started screen ends while the grown-up gate is open, the callback address is opened as before (reviews/s766-result-high.md #4)
 - src/Dino/DinoReader.App/App.xaml.cs:520 a language change, first run or forced update inside the Sonos-started window acts on the first window (reviews/s766-result-high.md #5)
 - src/Dino/DinoReader.App/App.xaml.cs:115 a late stop of an ending Sonos window pauses background work and counts one `app_backgrounded` too many (reviews/s766-result-high.md #6)
-- src/Dino/DinoReader.App/Testing/CLAUDE.md:26 the `sonos-hand-back` hook's text is stale (reviews/s766-result-high.md #7)
 - src/Dino/DinoReader.Core/SonosLink.cs:54 a space in Sonos's `state` would come back as `+`; none seen (reviews/s766-result-high.md #8)
 - src/Dino/DinoReader.App/Platforms/Android/MainActivity.cs:72 a link from a browser can open in the hidden window while a Sonos-started screen is left open; a second tap works (reviews/s766-result-medium.md #1)
 - src/Dino/DinoReader.App/SonosLinkPage.xaml.cs:258 a callback address that fails to open is not counted (reviews/s766-result-medium.md #2)
 - tools/emulator/sonos-caller/README.md:51 no step says how to close Dino before the "closed" run (reviews/s766-result-check2.md #1)
 - worker/sonos-link.ts:703 `getAppLink` refuses a callback with no readable state (`refused:app_link:no_state`); real Sonos callbacks carry one (items 6 to 8 batch 1, review 1 #1; that review's skill fork was not run, see the PR comment)
-- src/Dino/DinoReader.App/SonosLinkPage.xaml.cs:288 `Launcher.OpenAsync` returning false counts as handed back, so the page closes with no message and no retry; as before (batch 1 review #2)
-- worker/sonos-link.ts:936 a confirm that throws writes `refused:confirm:unavailable` but not `confirm_refused` (batch 1 review #3)
-- src/Dino/DinoReader.App/SonosLinkPage.xaml.cs:144 a passed gate is kept for the code, so a retry on the same page does not ask again; intended (batch 1 review #4)
+- worker/sonos-link.ts:936 a confirm that throws writes `refused:confirm:unavailable` but not `confirm_refused` (batch 1 review #3; reviews/s766-applink-pc-high.md #5)
+- worker/sonos-link.ts `refused:confirm:*` also counts a first refused call of a link that then succeeds, so read it as refused calls, not failed adds (reviews/s766-applink-pc-high.md #3)
+- src/Dino/DinoReader.App/SonosLinkPage.xaml.cs `OpenSonosAsync` and `OnConnectClicked` are over 30 lines (reviews/s766-applink-pc-high.md #6)
+- src/Dino/DinoReader.App/Testing/CLAUDE.md:26 on Android without a Sonos caller the test address opens nothing, so it is a failed hand-back, not "stays in front" (reviews/s766-applink-pc-medium.md #1)
+- src/Dino/DinoReader.App/Testing/DinoTestCommands.Sonos.cs:5 the hook comment still describes the old order and address (reviews/s766-applink-pc-medium.md #2)
+- src/Dino/DinoReader.App/SonosLinkPage.xaml.cs:308 an opening answered with false writes no failure event, only the log (reviews/s766-applink-pc-medium.md #4)
+- src/Dino/DinoReader.App/SonosLinkPage.xaml.cs:321 when Sonos cannot be opened, the error line blames the internet ("Dino could not reach its server ..."); it reuses `SonosLink_Failed` (emulator check, 2026-12-29)
+- worker/sonos-link.test.mjs:181 a lost space in `done =await` (reviews/s766-applink-pc-medium.md #5)
 
 #### Owner decisions, 2026-12-29 (planning session on the "wasn't added" failure)
 
