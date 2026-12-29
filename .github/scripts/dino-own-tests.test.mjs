@@ -134,10 +134,20 @@ test('a shared class that reads the file by name is picked for the shared projec
     assert.deepEqual(dino(result), ['UsedTests']);
 });
 
-test('a changed file that is not a Dino source file picks nothing here', () => {
+test('a changed file outside src/Dino picks nothing here', () => {
     const r = repo({ 'Used.cs': 'public class Used { }' }, { UsedTests: 'new Used();' });
-    const result = ownTests({ changed: ['README.md', 'tools/x.cs', `${CORE}Used.json`], files: r.files, read: r.read });
+    const result = ownTests({ changed: ['README.md', 'tools/x.cs'], files: r.files, read: r.read });
     assert.deepEqual(result, { dino: [], shared: [], noOwn: [], reasons: new Map() });
+});
+
+test('a file that is not C# (xaml, resx) is found by the tests that read it by name and by the scanner table, and is named when no test reads it', () => {
+    const r = repo({ 'Used.cs': 'public class Used { }' }, { PageTests: 'Read("Page.xaml");', NoteTests: 'Read("Used.cs");', TableTests: '' });
+    const scannerReads = { 'DinoReader.Tests.TableTests': [`${CORE}Strings/Note*.resx`] };
+    const call = (file) => ownTests({ changed: [`${CORE}${file}`], files: r.files, read: r.read, scannerReads });
+    assert.deepEqual(dino(call('Page.xaml')), ['PageTests']);
+    assert.deepEqual(dino(call('Strings/NoteZz.resx')), ['TableTests']);
+    const quiet = call('Quiet.resx');
+    assert.deepEqual([quiet.dino, quiet.noOwn], [[], [`${CORE}Quiet.resx`]]);
 });
 
 test('inheritors ignores a type that only has the same name as a root', () => {

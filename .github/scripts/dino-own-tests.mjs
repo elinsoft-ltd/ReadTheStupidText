@@ -160,7 +160,7 @@ const readsFile = (entry, base) => new RegExp(`\\b${escapeRegExp(base)}`).test(s
  * Returns { dino: [full class names], shared: [full class names], noOwn: [files], reasons: Map(file -> text) }.
  */
 export function ownTests({ changed, files, read, readOld = () => null, scannerReads = SCANNER_READS }) {
-    const sources = changed.filter((f) => f.startsWith(DINO_SOURCE) && f.endsWith('.cs'));
+    const sources = changed.filter((f) => f.startsWith(DINO_SOURCE));
     const tracked = new Set(files);
     const inherit = files.filter((f) => INHERITANCE_ROOTS.some((r) => f.startsWith(r)) && !f.startsWith('src/Rtst/') && f.endsWith('.cs'));
     const parts = new Map(inherit.map((f) => [f, declarations(stripProse(read(f)))]));
@@ -170,7 +170,9 @@ export function ownTests({ changed, files, read, readOld = () => null, scannerRe
     const noOwn = [];
     const reasons = new Map();
     for (const file of sources) {
-        const code = tracked.has(file) ? read(file) : readOld(file);
+        // Only C# declares types; any other file (xaml, resx, csproj, plist) is found by the tests that read it by name and by SCANNER_READS.
+        const isCode = file.endsWith('.cs');
+        const code = !isCode ? '' : tracked.has(file) ? read(file) : readOld(file);
         if (code == null) { reasons.set(file, 'unreadable: no text at the head or the merge base'); continue; }
         const stripped = stripProse(code);
         const types = declaredTypes(stripped);
@@ -190,8 +192,6 @@ export function ownTests({ changed, files, read, readOld = () => null, scannerRe
     }
     return { dino: [...picked.dino].sort(), shared: [...picked.shared].sort(), noOwn, reasons };
 }
-
-const isDinoSource = (f) => f.startsWith(DINO_SOURCE) && f.endsWith('.cs');
 
 /** The classes of the list's scanner group: the ones every Dino pull request runs (the ones in SCANNER_READS are taken out of that group). */
 export function everyLineScanners(root, files, read, list = readList(resolve(root, LIST_PATH))) {
@@ -241,7 +241,7 @@ export function main(argv, io = { out: (s) => console.log(s), err: (s) => consol
     const result = ownTests({ changed, files, read, readOld });
     for (const file of result.noOwn) io.err(`no test of its own: ${file}`);
     for (const [file, why] of result.reasons) io.err(`${file}: ${why}`);
-    const names = [...new Set([...result[opts.project], ...(opts.scanners && opts.project === 'dino' && changed.some(isDinoSource) ? everyLineScanners(opts.root, files, read) : [])])].sort();
+    const names = [...new Set([...result[opts.project], ...(opts.scanners && opts.project === 'dino' && changed.some((f) => f.startsWith(DINO_SOURCE)) ? everyLineScanners(opts.root, files, read) : [])])].sort();
     if (!opts.run) {
         for (const name of names) io.out(name);
         return 0;

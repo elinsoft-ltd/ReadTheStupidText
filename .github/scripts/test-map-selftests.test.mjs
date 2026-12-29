@@ -493,8 +493,8 @@ test('Slice 750: the Alexa package and the store contract fixtures pick worker-n
     assert.equal(groupsOf('tests/contracts/store/x.json').filter((g) => g.startsWith('dino-tests')).length, 3, 'the fixtures keep the Dino suite');
     assert.ok(groupsOf('.maestro/dino/ios-subscription-flip.yaml').includes('dino-scanners'));
     assert.ok(list.groups['dino-scanners'].command.includes('IosFlipBaseline'), 'the group that holds the class');
-    assert.ok(groupsOf('.maestro/dino/notify-ask-unlock.yaml').includes('dino-other'), 'TourUsageAndRemovalTests reads this flow');
-    assert.ok(list.groups['dino-other'].command.includes('TourUsageAndRemovalTests'), 'the group that holds the class');
+    assert.ok(groupsOf('.maestro/dino/notify-ask-unlock.yaml').includes('dino-file-readers'), 'TourUsageAndRemovalTests reads this flow');
+    assert.ok(list.groups['dino-file-readers'].command.includes('TourUsageAndRemovalTests'), 'the group that holds the class');
     // Already so before this slice: a change to the list alone, and dinoreader.yml alone, run the guards that read them.
     assert.ok(groupsOf('.claude/test-map.json').includes('scripts-node'));
     assert.ok(groupsOf('.github/workflows/dinoreader.yml').includes('dino-scanners'));
