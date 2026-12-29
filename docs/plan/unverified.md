@@ -38,6 +38,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 765: Dino: three checks of the Windows VM list fail ([slice](slices/765-dino-vm-three-checks-fail.md))
+- [session] An Invoke press on the hidden Back of the locked playlist page: `ReadingBack` has no Invoke pattern, so none was tried.
+- [session] The clean-up after a failed `dino-playlists`: the check passed in both VM runs, so that path did not run.
+
 ### Slice 760: Dino: leftovers from night 2026-12-26-1223 ([slice](slices/760-dino-night-1226-1223-leftovers.md))
 - [session] Item 1: the iOS cold start on a Mac (`ios-open-book-swipe-back.yaml` through the queue, `--device 'iPad Pro 13-inch .*'`): the step's log shows the two `retry.mjs` lines and no timeout.
 - [session] Item 3: that iPad run shows no "Open in Dino?" sheet, and a run with `force_sim_loss=true` covers the replacement simulator.
@@ -564,7 +568,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [cloud] Production path of item 4: send one 99.0.0-stamped batch to the production ingest (needs the owner's ask that turn) and read that no `dino_usage` row with version 99.0.0 appears. (Slice 654 item 17)
 
 ### Slice 650: Dino: the grown-ups' gate card keeps its controls reachable by screen reader ([slice](slices/650-dino-gate-card-screen-reader-children.md))
-- [session] The VM checks `dino-keyboard` and `dino-playlists` failed in the Slice 650 run (`dino-gate`, `onboarding` and `launch` passed); not checked whether they failed before this change too (rerun both on `origin/main` before Slice 650). (live check 2026-12-16: unreachable: no cached Dino Windows MSIX for origin/main bf8c7c8fa (src tree 19dc624e88d3); the run builds nothing)
 - [session] The Android gate flow never ran (no maestro on PATH, no cached Android build). (Slice 654 item 36)
 
 ### Slice 649: Dino: an iPhone subscriber's purchase proof fits the Sonos link ([slice](slices/649-dino-sonos-link-iphone-proof-length.md))
@@ -625,7 +628,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] A purchase and a cancel on the owner's iPhone with a TestFlight build.
 
 ### Slice 598: Dino: playlists for grown-ups ([slice](slices/598-dino-playlists.md))
-- [session] Windows VM: `tools/desktop-vm/checks/dino-playlists.ps1` (tab, two-book playlist, reading lock) was written but not run. (live check 2026-12-16: unreachable: no cached Dino Windows MSIX for origin/main bf8c7c8fa; the run builds nothing)
 - [owner] iPhone: `IosNowPlaying.cs` and `MusicPlayer.ios.cs` are not compiled or run (no Mac); every iPhone line of the slice's Verification is open.
 - [phone] Android phone with no screen lock, setting off: what the lock screen shows for a `VISIBILITY_SECRET` notification (not documented by Google).
 - [owner] iPhone, setting off: that the lock screen shows no player at all with no Now Playing info and no remote commands (not documented by Apple). If something still shows, it goes back to the owner with a screenshot.

@@ -264,23 +264,29 @@ function Test-UnlockedCoverReads {
 }
 
 function Test-RailWidth {
-    # Slice 420 item 3 (mock WL1, WL2): the unlocked Windows shelf has a 270 dp rail (CornerLayout.WindowsRail; it was 280 before review pass 1 of Slice 418) with padding 28 left and 20 right, so its rows are 222 dp wide,
-    # and the books start 32 dp right of it. Measured from the UIA rectangles in dp (physical pixels / the window's DPI scale), from the window's left edge, with a few dp of slack for the window frame.
+    # Slice 765: the rail is measured twice, each against its own mock. The locked kids' shelf has the 270 dp rail (CornerLayout.WindowsRail; Slice 420 mock WL1, WL2); the unlocked grown-ups' corner has the 210 dp rail
+    # (CornerLayout.WindowsCornerRail, Slice 648 F1). Numbers measured on the VM at 96 dpi from the window's client edge, which starts 8 dp right of the window's left edge:
+    # kids' shelf: first book 311, rail rows 194 wide ending at 236; corner: first book 254, rail rows 158 wide ending at 184. Each value has a lower and an upper bound ($slack), so a rail of the
+    # wrong width fails either way: the corner's numbers fail the shelf's bounds and the shelf's numbers fail the corner's.
+    param([Parameter(Mandatory)] [ValidateSet('shelf', 'corner')] [string] $Where)
+    $mock = if ($Where -eq 'shelf') { @{ Rail = 270; Widest = 194; RailRight = 236; Tile = 311; Label = "the locked kids' shelf" } } else { @{ Rail = 210; Widest = 158; RailRight = 184; Tile = 254; Label = "the unlocked grown-ups' corner" } }
     $win = Get-DinoWindow
     if (-not ('Rtst.RtstDpiProbe' -as [type])) { Add-Type -Namespace Rtst -Name RtstDpiProbe -MemberDefinition '[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern uint GetDpiForWindow(System.IntPtr hwnd);' }
     $dpi = [Rtst.RtstDpiProbe]::GetDpiForWindow([System.IntPtr]$win.Current.NativeWindowHandle)
     if ($dpi -le 0) { throw 'CHECK ERROR (not an app failure): GetDpiForWindow returned 0' }
     $scale = [double]$dpi / 96
-    $left = $win.Current.BoundingRectangle.X
+    $clientOffset = 8   # dp: the client area starts this far right of the window's left edge
+    $left = $win.Current.BoundingRectangle.X + $clientOffset * $scale
     $slack = 8
     $rows = foreach ($id in 'GalleryLock', 'CornerTabBooks', 'GalleryStore', 'GallerySettings') { $e = Find-UiaVisibleById $win $id; if ($e) { $e.Current.BoundingRectangle } }
-    if (-not $rows) { throw 'FAIL no rail row (lock or tab) is showing on the unlocked shelf, so the rail width cannot be read' }
+    if (-not $rows) { throw "FAIL no rail row (lock or tab) is showing on $($mock.Label), so the rail width cannot be read" }
     $widest = ($rows | ForEach-Object { $_.Width / $scale } | Measure-Object -Maximum).Maximum
     $railRight = ($rows | ForEach-Object { ($_.X + $_.Width - $left) / $scale } | Measure-Object -Maximum).Maximum
-    if ($widest -gt 222 + $slack -or $railRight -gt 250 + $slack) { throw "FAIL the rail is wider than the mock's 270 dp (WL1/WL2): widest row $([int]$widest) dp (mock 222), rail rows end at $([int]$railRight) dp from the window's left edge (mock at most 250)" }
     $tileLeft = ((Find-FirstTile).Current.BoundingRectangle.X - $left) / $scale
-    if ($tileLeft -lt 270 + 32 - $slack) { throw "FAIL the first book starts $([int]$tileLeft) dp from the window's left edge, the mock's 270 dp rail plus 32 dp puts it at 302 or more" }
-    $measured = "rail 270 dp: widest rail row $([int]$widest) dp, rows end at $([int]$railRight) dp, first book at $([int]$tileLeft) dp"
+    $seen = "widest rail row $([int]$widest) dp (expected $($mock.Widest)), rail rows end at $([int]$railRight) dp (expected $($mock.RailRight)), first book at $([int]$tileLeft) dp (expected $($mock.Tile)), all from the client edge, +-$slack"
+    if ([Math]::Abs($widest - $mock.Widest) -gt $slack -or [Math]::Abs($railRight - $mock.RailRight) -gt $slack) { throw "FAIL the rail on $($mock.Label) is not the mock's $($mock.Rail) dp: $seen" }
+    if ([Math]::Abs($tileLeft - $mock.Tile) -gt $slack) { throw "FAIL the first book on $($mock.Label) is not where the mock's $($mock.Rail) dp rail puts it: $seen" }
+    $measured = "rail $($mock.Rail) dp on $($mock.Label): widest rail row $([int]$widest) dp, rows end at $([int]$railRight) dp, first book at $([int]$tileLeft) dp"
     Write-Host "RAILWIDTH $measured (dpi $dpi, scale $scale)"   # printed on a pass too, so a run shows the numbers
     return $measured
 }
@@ -355,8 +361,10 @@ Invoke-Check -ResultFile $ResultFile -Body {
         $script:StagesPassed += 'hover'
         $tabs = Test-TabAndEnter $pkg
         $script:StagesPassed += "tab and Enter ($tabs presses)"
+        $shelfRail = Test-RailWidth 'shelf'   # before the gate: the locked kids' shelf, 270 dp rail
+        $script:StagesPassed += $shelfRail
         Pass-Gate
-        $rail = Test-RailWidth
+        $rail = Test-RailWidth 'corner'       # after the gate: the unlocked grown-ups' corner, 210 dp rail
         $script:StagesPassed += $rail
         $cover = Test-UnlockedCoverReads
         $script:StagesPassed += $cover
@@ -365,7 +373,7 @@ Invoke-Check -ResultFile $ResultFile -Body {
         $arrows = Test-SettingsArrows
         Invoke-Uia (Wait-VisibleId 'GalleryLock' 5 'FAIL no lock on the unlocked shelf')
         Wait-Until { Test-LockedShelfShown (Get-DinoWindow) } 10 'FAIL a tap on the lock did not lock the shelf' | Out-Null
-        "$columns; a hovered book lifted; Tab reached a book in $tabs presses and Enter read it on the locked shelf; right-click opened the sheet, then Shift+F10 opened it from the keyboard and Esc gave the book the keyboard back; $rail; $cover; $arrows; $($script:HoverProbes[-1])"
+        "$columns; a hovered book lifted; Tab reached a book in $tabs presses and Enter read it on the locked shelf; right-click opened the sheet, then Shift+F10 opened it from the keyboard and Esc gave the book the keyboard back; $shelfRail; $rail; $cover; $arrows; $($script:HoverProbes[-1])"
     } catch {
         $tail = (Get-TraceLines $pkg | Select-Object -Last 25) -join ' | '
         throw "$($_.Exception.Message) -- stages passed before it: $($script:StagesPassed -join '; ') -- window-trace.log tail: $tail"   # a failure keeps each earlier stage's measured result

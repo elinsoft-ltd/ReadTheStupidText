@@ -952,6 +952,14 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private void ApplyShelfEdit(IReadOnlyList<StoryTile> built, IReadOnlyDictionary<string, string> stamps)
 	{
 		ShelfSyncResult result = _tileSync.Apply(_items, built, stamps);
+#if ANDROID
+		// Slice 753: every edit of the bound list goes through here (a rebuild after an add, a remove, a swap, a saved reorder), so this is the one place that asks for the covers' column insets again;
+		// Keep moves no tile (a replaced tile keeps its cell), Edit inserts and removes, Reset clears and adds.
+		if (result.Kind != ShelfEditKind.Keep)
+		{
+			ShelfSpacingRefresh.Request(StoryList);
+		}
+#endif
 #if DEBUG
 		DinoReader.Testing.LayoutPassTrace.Note($"[Subscription] shelf edit={result.Kind} events={result.Events} updated={result.Updated}"); // the subscription flow's expect-log marker (Slice 601)
 #endif
@@ -1841,6 +1849,10 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		bool moved = await Testing.ShelfScroller.ScrollAsync(StoryList, pixels, milliseconds);
 		return moved ? string.Empty : "no native list";
 	}
+
+	/// <summary>Slice 753 (Debug hooks <c>shelf-columns</c>, <c>shelf-remove</c>): the shelf's list, its columns and gap in dp, and the source id of every tile in shelf order (null for a tile with none). Main thread; null when the shelf is not a grid.</summary>
+	internal (CollectionView List, int Span, double Gap, IReadOnlyList<string?> SourceIds)? DebugShelfLayout() =>
+		StoryList.ItemsLayout is GridItemsLayout grid ? (StoryList, grid.Span, grid.HorizontalItemSpacing, _items.OfType<StoryTile>().Select(tile => tile.Story.SourceId).ToList()) : null;
 
 	/// <summary>Debug-only hook for the shelf-reorder flow: opens the mode if it is closed, then moves the book at 1-based position <paramref name="from"/> before the one at <paramref name="to"/>, as a drop does.</summary>
 	internal string DebugReorderMove(int from, int to)
