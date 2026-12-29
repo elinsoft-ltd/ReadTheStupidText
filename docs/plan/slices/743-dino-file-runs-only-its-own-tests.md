@@ -153,6 +153,8 @@ Own base classes in `src/Dino`: `SettingsSubPage` (7 pages, in `SettingsPage.cs`
 
 **B. The shared code Dino is built from**
 
+*In progress (claimed).*
+
 **Touches, part B:** `.github/scripts/dino-own-tests.mjs` (over 20 lines), `.github/scripts/dino-own-tests.test.mjs` (over 20 lines), `.github/scripts/ship-targets.mjs` (under 20 lines), `.github/scripts/ship-targets.test.mjs` (under 20 lines), `.github/workflows/tests.yml` (under 20 lines), `.claude/test-map.json` (over 20 lines), `tests/CLAUDE.md` (under 20 lines)
 **Waits for:** A (uses its program and its group)
 
