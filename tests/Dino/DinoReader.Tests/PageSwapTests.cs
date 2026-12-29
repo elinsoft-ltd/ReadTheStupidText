@@ -213,4 +213,15 @@ public class PageSwapTests
         Assert.False(swap.Pending);
         Assert.False(swap.Begin(0, true, LayoutChange.Close, 10));
     }
+
+    [Fact]
+    public void The_timer_of_a_kept_relayout_is_armed_with_the_time_left_of_the_turn()
+    {
+        PageSwap swap = Shown(0);
+        swap.Begin(1, true, LayoutChange.Same, 1000);
+        Assert.Equal(300, swap.RemainingMilliseconds(1000));
+        Assert.True(swap.Begin(1, true, LayoutChange.Close, 1200));
+        Assert.Equal(100, swap.RemainingMilliseconds(1200));
+        Assert.Equal(0, swap.RemainingMilliseconds(1500));
+    }
 }

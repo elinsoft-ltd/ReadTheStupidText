@@ -136,6 +136,9 @@ public sealed class PageSwap
         return was;
     }
 
+    /// <summary>What is left of the limit for the turn on screen, never below 0: a timer armed with this ends the swap at the turn's own deadline, also after a relayout kept its start time.</summary>
+    public long RemainingMilliseconds(long nowMilliseconds) => Math.Max(0, LimitMilliseconds - (nowMilliseconds - _beganAt));
+
     /// <summary>Whole milliseconds since the turn began.</summary>
     public long ElapsedMilliseconds(long nowMilliseconds) => nowMilliseconds - _beganAt;
 

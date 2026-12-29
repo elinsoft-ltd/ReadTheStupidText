@@ -121,7 +121,7 @@ public sealed class PagePictureSwap
 			OnImage(layer, image, generation, started, finished, images.Count);
 		}
 
-		if (!layer.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(PageSwap.LimitMilliseconds), () => OnTick(layer, generation)))
+		if (!layer.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(_rules.RemainingMilliseconds(_clock.ElapsedMilliseconds)), () => OnTick(layer, generation)))
 		{
 			_rules.Finish();
 			Swap(layer, PageSwapReason.Limit); // no dispatcher to wait with: never hold the old page
