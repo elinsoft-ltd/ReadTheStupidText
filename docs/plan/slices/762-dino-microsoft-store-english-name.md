@@ -8,7 +8,7 @@
 
 **Analytics:** none: a release step, nothing a user of the app sees or does.
 
-**Touches:** `.github/scripts/store-listings.mjs` (20 lines), `.github/scripts/store-listings.test.mjs` (20 lines), `docs/store-listings/dino/microsoft.md` (under 20 lines), `docs/store-listings/dino/de.md` (under 20 lines)
+**Touches:** `.github/scripts/store-listings.mjs` (20 lines), `.github/scripts/store-listings.test.mjs` (20 lines), `docs/store-listings/dino/microsoft.md` (under 20 lines), `docs/store-listings/dino/de.md` (under 20 lines), `.github/workflows/store-submit.yml` (under 10 lines: the checkout and its comment)
 
 **Settled name:** "Dino: Kids Books & Stories" (`publicName`, `tools/dino/public-name.json`; Slice 412).
 
@@ -24,6 +24,18 @@
 - `tools/dino/check-public-name.mjs` reads repo files only, never what a release sends or what is live.
 
 **Likely cause, not proven:** the PUT inside `msstore publish` makes the draft read the old reserved English name, `store-listings.mjs` does not rewrite `en`, and the second PUT sends the old name back. Not shown: the `get` between the two PUTs is not logged, and the dropped titles of 12 other languages show that sending a title may not be enough.
+
+#### Probe result (item 1, 2026-12-29): build items 2 and 3
+
+- **A sent title is published.** Release run 52358073257 (submission 1152921505702868544, published) sent "Dino: ..." titles for 13 languages, and the public pages read 2026-12-29 show the names for each of those checked: fr, es, nl, ja, sv, zh. This corrects "a title that was sent is not always in the published submission" above.
+- **The missing titles are a gap in the read, not lost names.** The API's GET leaves `title` out for a language code with no region or script (`fr`, `de`), and gives it for `en-us` and `zh-hans` ([msstore-cli issue 196](https://github.com/microsoft/msstore-cli/issues/196), a user report). It fits every read here: only en-us and zh-hans print a title, German prints none and its public page shows "Dino: Kinderbuch & Geschichten".
+- **The English name is lost in our release.** That same release sent en-us "Dino Book Reader", and the public en-US and en-GB pages show it. `store-listings.mjs` never writes `en`, so it sends back what the draft held. The settled name was live after submission 107 (Slice 413, 2026-11-24), so a later release put the old one back. The CLI's source writes titles only for a new listing, so where the draft gets the old name (the CLI's publish or the Store itself) is not shown; writing the title on every release covers both.
+- **The German title should be accepted.** The API refuses only names that are not reserved. The 14 local names were reserved under Manage app names on 2026-11-24, after the refusal in Slice 412, and submission 108 set the German one from this repo (Slice 413). The 13 sent in the release above come from that same batch.
+- **Microsoft's docs** on the submission's base listing say only "The title for the app listing": not read-only, no rule for null ([Manage app submissions](https://learn.microsoft.com/en-us/windows/uwp/monetize/manage-app-submissions)).
+- **Not read:** the Partner Center submission history; the Chrome extension was not connected (two tries, 2026-12-29, about 09:40Z). The public pages and the release log answer the question without it.
+- **Still untried:** the English and German titles in a real release (the *Watch* line under *Verification*).
+
+**Design for items 1 to 3:** a title-only pass for Dino in `mergeListings`, beside `setWebsiteOnEveryListing`: the `publicName` on every existing `en` and `en-*` listing, the German title on the existing German listing, nothing else in those listings changed and no listing created. The German title is the text under the `Title` heading of `de.md`. A missing or empty English or German title is an error like a bad listing file, so the check that runs before the publish step stops the release. `store-submit.yml` checks out only two folders, so `tools/dino/public-name.json` is added to its sparse checkout. The log lines name each `en*`, `de*` and `zh*` listing with its title as read and as sent (titles only, on stderr).
 
 #### Work
 
