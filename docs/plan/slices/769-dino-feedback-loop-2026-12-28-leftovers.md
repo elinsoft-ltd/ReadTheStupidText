@@ -1,7 +1,7 @@
 # Slice 769 — Dino: leftovers of night 2026-12-28-1931 and the open small review findings
 **Product:** Dino
 
-*Planned 2026-12-29 by the feedback loop.* Each part builds and merges alone.
+*In progress* (claimed 2026-12-29, branch `feat/s769`): Part A first, Part B in its own pull request after it. Planned 2026-12-29 by the feedback loop. Each part builds and merges alone.
 
 **Untried:** none
 
