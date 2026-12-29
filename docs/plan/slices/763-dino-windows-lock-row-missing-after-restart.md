@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built and tested 2026-12-29 (Windows VM, Android tablet emulator, iPad simulator); merge pending in PR #2753.*
+*Built and tested 2026-12-29 (Windows VM, Android tablet emulator, iPad simulator); merged as PR #2753 (64314292a).*
 
 **Untried:** that a Debug build, killed and started again on the Windows VM the same way, loses the lock row too and writes the test-hook line `[Redesign] pass=failed` naming the exception (the fault was seen only on a Release package). Not run, and no longer needed for the fix: the exception was read from a Release build (item 1).
 
@@ -94,20 +94,7 @@ Evidence copies: `D:\ReadTheStupidText-worktrees\reviews\s750l-device\run3\` (`s
 
 #### Small review findings (not fixed)
 
-- tools/desktop-vm/checks/dino-keyboard.ps1:424 the Books tab's Name is read once, with no wait (reviews/s763-medium-medium.md #1)
-- tools/desktop-vm/checks/dino-keyboard.ps1:425 the Name is read outside `Invoke-UiaRetry` (reviews/s763-medium-medium.md #2)
-- tools/desktop-vm/checks/dino-keyboard.ps1:25 the expected name is English only (reviews/s763-medium-medium.md #3)
-- .maestro/dino/lock-row-after-restart.yaml:21 no `clearState`, so the English name depends on the stored language (reviews/s763-flow-medium.md #2)
-- .maestro/dino/lock-row-after-restart.yaml:24 no `clearState`, so an install past first run may have no test books (reviews/s763-flow-medium.md #3)
-- .maestro/dino/lock-row-after-restart.yaml:8 the `expect-log` markers are checked once for the whole flow (reviews/s763-flow-medium.md #4)
-- .maestro/dino/lock-row-after-restart.yaml:20 the flow uses the `skip-first-run` hook for setup (reviews/s763-flow-medium.md #5)
-- tools/desktop-vm/checks/dino-keyboard.ps1:422 the stage looks once for the lock row (reviews/s763-b3-medium.md #1)
-- tools/desktop-vm/checks/dino-keyboard.ps1:578 a lock-row failure stops the later keyboard stages (reviews/s763-b3-medium.md #3)
-- tools/desktop-vm/checks/dino-keyboard.ps1:413 "straight after setup" holds only in a single-check run (reviews/s763-b3-medium.md #4)
-- tools/desktop-vm/checks/dino-keyboard.ps1:7 the header comment does not say the first stage replaces the `dino-launch` process (cloud review of 782ee0ff6 #4, PR #2753 comment)
-- tools/desktop-vm/checks/dino-keyboard.ps1:419 a failure inside `Restart-Dino` or the Books tab lookup does not name the restart (reviews/s763-high.md #1)
-- tools/desktop-vm/checks/dino-keyboard.ps1:170 the comment's "so this stage is the last" does not follow, also line 376 (reviews/s763-high.md #2)
-- tools/desktop-vm/checks/dino-keyboard.ps1:191 the comment says the gate hold is 2 s, it is 1 s (reviews/s763-high.md #3)
+- 14 lines, moved to docs/plan/small-findings.md
 
 #### Seen, not caused here
 
