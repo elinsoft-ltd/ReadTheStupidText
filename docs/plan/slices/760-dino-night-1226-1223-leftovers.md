@@ -4,13 +4,15 @@
 
 *In progress (claimed).*
 
+*Planned by the feedback loop, 2026-12-27. Entry and line numbers are in [the note](../notes/2026-12-26-1223-feedback-loop.md). Items marked (check first) come from the audit and were not re-read by the loop: confirm, then fix or tick with the reason.*
+
 **Untried:** none
 
 **Analytics:** none: fixes to checks, records, tooling notes and layout of existing screens; no new screen, button or choice
 
 **Migrations:** none
 
-**Touches:** `tools/**`, `docs/plan/**`, `.github/**`, `site/dino/index.html`, `src/Dino/DinoReader.App/**`
+**Touches:** `tools/**`, `docs/plan/**`, `.github/**`, `site/dino/index.html`, `src/Dino/DinoReader.App/**`, `src/Dino/DinoReader.Core/**` (item 16, small), `tests/Dino/DinoReader.Tests/**` (item 16, small), `.maestro/dino/**` (items 2, 3 and 16, small), `docs/analytics/**` (item 16, small), `worker/sonos-fault-usage.ts` (item 16, small), `worker/sonos-fault-usage.test.mjs` (item 16, small), `.claude/test-map.json` (small)
 
 ## Work
 
