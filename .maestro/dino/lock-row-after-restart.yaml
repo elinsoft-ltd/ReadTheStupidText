@@ -2,6 +2,7 @@
 # The skip-first-run hook stands in for the setup pages; every later start is plain (no hook), five in all: three upright, two sideways. Runs on RTST_Tablet and on an iPad simulator.
 # "Books, selected" is the tab's screen-reader description (CornerTabs.Restyle), in English; Maestro's `text` also matches the content description (Android) and the label (iOS).
 # LIMIT: on the simulator nothing on screen tells whether the rotation happened, and the iOS job only warns about a missing marker: read its "LOG MARKER FOUND: tabletUpright=False" line, else the sideways starts may be upright ones there.
+# iPad run: dispatch `dinoreader-ios-sim.yml` with device_patterns `iPad Pro 13-inch \(M[0-9]\)`; empty boots an iPhone. After a restart the lock must be below Settings, as only the rail lays it out.
 # needs: tablet
 # expect-log: HOOK skip-first-run ok
 # expect-log: layout=rail
@@ -37,6 +38,8 @@ onFlowComplete:
       - extendedWaitUntil:
           visible:
             id: GalleryLock
+            below:
+              id: GallerySettings
           timeout: 10000
       - assertVisible:
           id: CornerTabBooks
@@ -55,6 +58,8 @@ onFlowComplete:
       - extendedWaitUntil:
           visible:
             id: GalleryLock
+            below:
+              id: GallerySettings
           timeout: 10000
       - assertVisible:
           id: CornerTabBooks
