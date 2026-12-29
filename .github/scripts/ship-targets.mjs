@@ -369,12 +369,20 @@ const CI_CONFIGURATION = '--configuration Release';
 /** A second command after the first one of a group: outside quotes, a `&`, a `|` or a `;`. test-map-areas.mjs refuses it on every pull request. */
 export const CHAINS_COMMANDS = /^(?:[^"&|;]|"[^"]*")*[&|;]/;
 
+/** Slice 743: the one group whose test classes depend on the changed files, and the program that works them out. */
+const OWN_GROUP = 'dino-own';
+const OWN_COMMAND = 'node .github/scripts/dino-own-tests.mjs ';
+
 /** The command CI runs for each named group of one job: the list's own, plus the CI configuration. Throws rather than run less than asked. */
 export function groupCommands(job, names, repoRoot = DEFAULT_REPO_ROOT) {
     if (!WHOLE_GROUPS[job] || names.length === 0) throw new Error(`ship-targets: no test groups to run for job '${job}'`);
     const { groups } = JSON.parse(readFileSync(join(repoRoot, '.claude', 'test-map.json'), 'utf8'));
     return names.map((name) => {
         const command = groups[name]?.command;
+        // Slice 743: the group whose classes are worked out from the changed files; CI hands it the pull request's own files (--base), the PC the list's {changed}.
+        if (name === OWN_GROUP && command?.startsWith(OWN_COMMAND) && JOB_GROUPS[job](name)) {
+            return `${command.replaceAll('{changed}', '--base origin/main')} ${CI_CONFIGURATION}`;
+        }
         // A chain would get the configuration on its last part only, and `||` or `;` could hide a failure.
         if (!JOB_GROUPS[job](name) || !command?.startsWith('dotnet test ') || CHAINS_COMMANDS.test(command)) {
             throw new Error(`ship-targets: '${name}' is not a single 'dotnet test' group of job '${job}'`);

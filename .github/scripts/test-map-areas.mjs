@@ -50,7 +50,7 @@ export function stripProse(text) {
 }
 
 /** C# without comments only: the strings stay, so the files a test reads are still named. */
-const stripComments = (text) => text.replace(PROSE, (literal) => (literal.startsWith('//') || literal.startsWith('/*') ? ' ' : literal));
+export const stripComments = (text) => text.replace(PROSE, (literal) => (literal.startsWith('//') || literal.startsWith('/*') ? ' ' : literal));
 
 /** The area group that holds every class reading source files as text: their asserts can break on any edit of what they read. */
 const SCANNER_GROUP = 'dino-scanners';
@@ -134,9 +134,9 @@ function sourceLines(list, files) {
 }
 
 /** Shared.Tests references no Dino project and links no Dino file, so a shared class naming a Dino type means its own type of that name. */
-const canCompile = (project, file) => !(project === PROJECTS.shared && file.startsWith('src/Dino/'));
+export const canCompile = (project, file) => !(project === PROJECTS.shared && file.startsWith('src/Dino/'));
 
-const identifiers = (code) => new Set(code.match(/\b[A-Za-z_]\w*\b/g) ?? []);
+export const identifiers = (code) => new Set(code.match(/\b[A-Za-z_]\w*\b/g) ?? []);
 
 /**
  * Every (b) violation: a class that names a file's type, or the file itself, and is not run by the file's groups.

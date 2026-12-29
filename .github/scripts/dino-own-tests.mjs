@@ -1,0 +1,212 @@
+#!/usr/bin/env node
+// Slice 743 part A: the test classes a changed Dino source file needs, worked out from the source at each run.
+//   node dino-own-tests.mjs [--root <dir>] [--base <ref>] [--project dino|shared] [--run] [--configuration <c>] [<changed file>...]
+// The rule (owner, 2026-12-25): a changed file runs its own tests; being used by another file is no reason to run that file's tests;
+// a changed base class (or an interface with a method body) also runs the tests of every type that inherits from it, directly or not.
+//   own tests   = the test classes that name a type the file declares, or read the file by its name (a class split over files
+//                 has the same own tests in each file);
+//   no changed files given: the files that differ from the merge base with --base (default origin/main), deleted ones read from there.
+// Prints one full class name per line; a file with no test of its own is named on stderr (never silent). With --run it starts one
+// `dotnet test` of the project with exactly those classes, and starts nothing when no class is picked (an empty filter runs everything).
+import { execFileSync, spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { posix, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { isEntryPoint } from '../../tools/dino/music/music-lib.mjs';
+import { PROJECTS, canCompile, declaredTypes, identifiers, stripComments, stripProse, testClasses, workingFiles } from './test-map-areas.mjs';
+
+const DINO_SOURCE = 'src/Dino/';
+const INHERITANCE_ROOTS = ['src/Dino/', 'src/Shared/'];
+const KEYWORD = /\b(class|struct|interface|record)\s+(?:(?:class|struct)\s+)?([A-Za-z_]\w*)/g;
+
+/** The index just after the bracket that closes the one at `open` (code holds no strings or comments), or the end of the text. */
+function closing(code, open, up, down) {
+    let depth = 0;
+    for (let i = open; i < code.length; i++) {
+        if (code[i] === up) depth++;
+        else if (code[i] === down && --depth === 0) return i + 1;
+    }
+    return code.length;
+}
+
+/** The text after `from` up to the first top-level `{`, `;` or `where`, skipping generic parameters and a primary constructor. */
+function headerAfterName(code, from) {
+    let i = from;
+    while (/\s/.test(code[i] ?? '')) i++;
+    if (code[i] === '<') i = closing(code, i, '<', '>');
+    while (/\s/.test(code[i] ?? '')) i++;
+    if (code[i] === '(') i = closing(code, i, '(', ')');
+    const rest = code.slice(i);
+    const end = rest.search(/[{;]|\bwhere\b/);
+    return { bases: rest.slice(0, end < 0 ? undefined : end), bodyAt: i + (rest.search(/[{;]/) < 0 ? rest.length : rest.search(/[{;]/)) };
+}
+
+/** `Foo<int>, Ns.IBar, Base(x)` -> the simple names. */
+function baseNames(text) {
+    const trimmed = text.trim();
+    if (!trimmed.startsWith(':')) return [];
+    const names = [];
+    let depth = 0;
+    let current = '';
+    for (const c of trimmed.slice(1)) {
+        if (c === '<' || c === '(') depth++;
+        else if (c === '>' || c === ')') depth--;
+        else if (c === ',' && depth === 0) { names.push(current); current = ''; } else if (depth === 0) current += c;
+    }
+    names.push(current);
+    return names.map((n) => n.trim().split('.').pop()).filter((n) => /^[A-Za-z_]\w*$/.test(n));
+}
+
+/** A member with a body in an interface: a default method or property (`=>` or a block), not `Foo();` and not `{ get; set; }`. */
+function interfaceHasBody(code, bodyAt) {
+    if (code[bodyAt] !== '{') return false;
+    const end = closing(code, bodyAt, '{', '}');
+    const inside = code.slice(bodyAt + 1, end - 1);
+    let depth = 0;
+    let header = '';
+    for (let i = 0; i < inside.length; i++) {
+        const c = inside[i];
+        if (c === '{') {
+            if (depth === 0) {
+                const block = inside.slice(i, closing(inside, i, '{', '}'));
+                if (/=>/.test(header) || !/^\{\s*(?:(?:private\s+|protected\s+|internal\s+)?(?:get|set|init)\s*;\s*)+\}$/.test(block)) return true;
+                header = '';
+                i += block.length - 1;
+                continue;
+            }
+            depth++;
+        } else if (c === '}') depth--;
+        else if (c === ';' && depth === 0) {
+            if (/=>/.test(header)) return true;
+            header = '';
+        } else if (depth === 0) header += c;
+    }
+    return false;
+}
+
+/** Every type declared in a file's code (nested ones too): { name, kind, bases, hasBody }. */
+export function declarations(code) {
+    const found = [];
+    for (const m of code.matchAll(KEYWORD)) {
+        const { bases, bodyAt } = headerAfterName(code, m.index + m[0].length);
+        found.push({ name: m[2], kind: m[1], bases: baseNames(bases), hasBody: m[1] === 'interface' && interfaceHasBody(code, bodyAt) });
+    }
+    return found;
+}
+
+/** The types that inherit from any of `roots`, directly or indirectly, with the files that declare them. `parts`: file -> declarations. */
+export function inheritors(roots, parts, rootDeclarations) {
+    const reach = new Set();
+    const queue = [];
+    // An interface without a method body cannot change a type that implements it: only the compiler checks that.
+    const startsFrom = new Set(rootDeclarations.filter((d) => d.kind !== 'interface' || d.hasBody).map((d) => d.name));
+    for (const name of roots) if (startsFrom.has(name)) queue.push(name);
+    const files = new Set();
+    while (queue.length) {
+        const base = queue.shift();
+        for (const [file, declared] of parts) {
+            for (const d of declared.filter((x) => x.bases.includes(base) && !reach.has(x.name) && !roots.includes(x.name))) {
+                reach.add(d.name);
+                files.add(file);
+                queue.push(d.name);
+            }
+        }
+    }
+    return { types: reach, files };
+}
+
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Is the file named as text (`"Foo.cs"` in a path or a comment-free string) in the test class? */
+const readsFile = (entry, base) => new RegExp(`\\b${escapeRegExp(base)}`).test(stripComments(entry.raw));
+
+/**
+ * What the changed files need, by the rule above.
+ * `files`: every tracked file; `read(file)` its text; `readOld(file)` the text of a file deleted on this branch (null when unknown).
+ * Returns { dino: [full class names], shared: [full class names], noOwn: [files], reasons: Map(file -> text) }.
+ */
+export function ownTests({ changed, files, read, readOld = () => null }) {
+    const sources = changed.filter((f) => f.startsWith(DINO_SOURCE) && f.endsWith('.cs'));
+    const tracked = new Set(files);
+    const inherit = files.filter((f) => INHERITANCE_ROOTS.some((r) => f.startsWith(r)) && !f.startsWith('src/Rtst/') && f.endsWith('.cs'));
+    const parts = new Map(inherit.map((f) => [f, declarations(stripProse(read(f)))]));
+    const classes = new Map(Object.values(PROJECTS).flatMap((p) => [...testClasses(files, read, p)]));
+    const used = new Map([...classes].map(([name, c]) => [name, identifiers(c.code)]));
+    const picked = { dino: new Set(), shared: new Set() };
+    const noOwn = [];
+    const reasons = new Map();
+    for (const file of sources) {
+        const code = tracked.has(file) ? read(file) : readOld(file);
+        if (code == null) { reasons.set(file, 'unreadable: no text at the head or the merge base'); continue; }
+        const stripped = stripProse(code);
+        const types = declaredTypes(stripped);
+        const sub = inheritors(types, parts, declarations(stripped));
+        const own = [];
+        const named = (typeSet, fileNames) => [...classes].filter(([name, c]) => {
+            const byType = canCompile(c.project, file) && [...typeSet].some((t) => used.get(name).has(t));
+            return byType || fileNames.some((b) => readsFile(c, b));
+        });
+        for (const [name, c] of named(new Set(types), [posix.basename(file)])) own.push([name, c.project]);
+        const reached = named(sub.types, [...sub.files].map((f) => posix.basename(f)));
+        for (const [name, project] of [...own, ...reached.map(([n, c]) => [n, c.project])]) picked[project === PROJECTS.dino ? 'dino' : 'shared'].add(name);
+        if (!own.length) noOwn.push(file);
+        reasons.set(file, `types ${types.join(', ') || '(none)'}; own tests ${own.length}; inheriting types ${[...sub.types].join(', ') || '(none)'}; their tests ${reached.length}`);
+    }
+    return { dino: [...picked.dino].sort(), shared: [...picked.shared].sort(), noOwn, reasons };
+}
+
+const git = (root, ...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+
+/** The files that differ from the merge base with `base`, as git sees them without rename detection (a rename is a delete and an add). */
+export function changedAgainst(root, base) {
+    const mergeBase = git(root, 'merge-base', base, 'HEAD').trim();
+    return { mergeBase, changed: git(root, 'diff', '--name-only', '--no-renames', mergeBase, 'HEAD').split(/\r?\n/).filter(Boolean) };
+}
+
+export function parseArgs(argv) {
+    const opts = { root: resolve(fileURLToPath(new URL('../..', import.meta.url))), base: 'origin/main', project: 'dino', run: false, configuration: '', files: [] };
+    for (let i = 0; i < argv.length; i++) {
+        const a = argv[i];
+        if (a === '--run') opts.run = true;
+        else if (['--root', '--base', '--project', '--configuration'].includes(a)) opts[a.slice(2)] = argv[++i];
+        else opts.files.push(a.replaceAll('\\', '/'));
+    }
+    if (!['dino', 'shared'].includes(opts.project)) throw new Error(`--project is dino or shared, not ${opts.project}`);
+    return opts;
+}
+
+/** The one `dotnet test` start for these classes; null when there are none (an empty filter would run the whole project). */
+export function testCommand(project, classNames, configuration = '') {
+    if (!classNames.length) return null;
+    const csproj = project === 'dino' ? 'tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj' : 'tests/Shared/Shared.Tests/Shared.Tests.csproj';
+    const config = configuration ? ` --configuration ${configuration}` : '';
+    return `dotnet test ${csproj} ${classNames.map((n) => `--filter-class "${n}"`).join(' ')}${config}`;
+}
+
+export function main(argv, io = { out: (s) => console.log(s), err: (s) => console.error(s) }) {
+    const opts = parseArgs(argv);
+    const { mergeBase, changed } = opts.files.length ? { mergeBase: null, changed: opts.files } : changedAgainst(opts.root, opts.base);
+    const files = workingFiles(opts.root);
+    const cache = new Map();
+    const read = (f) => cache.get(f) ?? cache.set(f, readFileSync(resolve(opts.root, f), 'utf8')).get(f);
+    const readOld = (f) => {
+        try { return mergeBase ? git(opts.root, 'show', `${mergeBase}:${f}`) : null; } catch { return null; }
+    };
+    const result = ownTests({ changed, files, read, readOld });
+    for (const file of result.noOwn) io.err(`no test of its own: ${file}`);
+    for (const [file, why] of result.reasons) io.err(`${file}: ${why}`);
+    const names = result[opts.project];
+    if (!opts.run) {
+        for (const name of names) io.out(name);
+        return 0;
+    }
+    const command = testCommand(opts.project, names, opts.configuration);
+    if (!command) {
+        io.out(`dino-own: no test class picked for ${changed.filter((f) => f.startsWith(DINO_SOURCE)).length} changed Dino file(s), nothing run`);
+        return 0;
+    }
+    io.out(`> ${command}`);
+    return spawnSync(command, { cwd: opts.root, shell: true, stdio: 'inherit' }).status ?? 1;
+}
+
+if (isEntryPoint(import.meta.url)) process.exitCode = main(process.argv.slice(2));
