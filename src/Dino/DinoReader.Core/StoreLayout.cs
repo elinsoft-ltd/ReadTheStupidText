@@ -1,4 +1,3 @@
-// Slice 743 A1 probe (removed before review).
 namespace DinoReader.Core;
 
 /// <summary>
