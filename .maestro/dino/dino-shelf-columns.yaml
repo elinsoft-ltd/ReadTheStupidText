@@ -3,7 +3,7 @@
 # The shelf-columns hook (DinoTestCommands.cs) reads the frame of every cover on screen from the native list (RecyclerView on Android, UICollectionView on iOS), in dp, and judges: two rows or more, one width, one left edge per column, one gap.
 # Every step has its own label (step=<label>), so one early ok line cannot stand in for a later step, and any failed verdict fails the flow (expect-no-log). A last row that is not full is judged by the columns it holds.
 # Steps: start (12 books or so on the 2-column shelf, big-shelf), add (import-test-book thanks-book: a new book id, so LibraryChanged -> the same in-place insert a Store Get ends in), remove (the book on slot 1, the one just added: the library delete and the same refresh),
-# reorder (the reorder mode's move, then Done), then the same four sideways. The Android twin of the fault: run the flow once with `shelf-spacing mode=off` (the Debug switch: no refresh) and it must fail at step=add; with the switch on it must pass.
+# reorder (the reorder mode's move, then Done), then the same four sideways. The Android twin of the fault: run the flow once with `shelf-spacing mode=off` (the Debug switch: no refresh) and it must fail (seen on an S21: upright already at step=start, because big-shelf adds its books in place, and sideways at landscape-add); with the switch on it must pass.
 # Android and iOS alike (the hooks go through the shared dispatcher; on iOS the switch changes nothing and the flow is the simulator's check that the same covers are in line there).
 # expect-log: HOOK shelf-columns ok step=start
 # expect-log: HOOK shelf-columns ok step=add
@@ -17,6 +17,7 @@
 # expect-log: HOOK shelf-remove ok
 # expect-log: HOOK shelf-reorder-move moved
 # expect-no-log: HOOK shelf-columns failed
+# expect-no-log: HOOK shelf-reorder-move failed
 appId: uk.sirous.dinoreader.dbg
 name: The shelf's covers keep their columns after an add, a remove and a reorder, upright and sideways
 ---
@@ -64,7 +65,7 @@ name: The shelf's covers keep their columns after an add, a remove and a reorder
           visible: "Good Enough"
           timeout: 60000
       - launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: active, plan: yearly, days: "365"}}
-      # The Debug switch of the fix: `maestro test -e SPACING=off ...` leaves the fault in (the flow must then fail at step=add); no -e (or SPACING=on) keeps the fix.
+      # The Debug switch of the fix: `maestro test -e SPACING=off ...` leaves the fault in (the flow must then fail: upright at step=start, because big-shelf adds its books in place, sideways at landscape-add); no -e (or SPACING=on) keeps the fix.
       - evalScript: "${output.spacing = typeof SPACING === 'undefined' ? 'on' : SPACING}"
       - launchApp: {stopApp: false, arguments: {cmd: shelf-spacing, mode: "${output.spacing}"}}
       - launchApp: {stopApp: false, arguments: {cmd: big-shelf, tiles: "8"}}
@@ -175,7 +176,27 @@ name: The shelf's covers keep their columns after an add, a remove and a reorder
     visible: "nothing shows this text, a fixed wait for the remove read"
     timeout: 8000
     optional: true
-# Reorder: the book on slot 1 goes behind the one on slot 4 (the move opens the mode), Done saves it and the shelf is rebuilt.
+# Reorder: a move onto its own place (1 to 1) opens the mode (a real move is refused while the view is still building, ShelfReorderView.DebugMove), a fixed wait lets the view finish building,
+# then the book on slot 1 goes behind the one on slot 4 (the mode is open, so OpenReorder does nothing), Done saves it and the shelf is rebuilt.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: shelf-reorder-move, from: "1", to: "1"}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://shelf-reorder-move?from=1&to=1"
+- extendedWaitUntil:
+    visible:
+      id: ReorderDone
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "nothing shows this text, a fixed wait for the reorder view to finish building"
+    timeout: 8000
+    optional: true
 - runFlow:
     when:
       platform: Android
@@ -188,9 +209,9 @@ name: The shelf's covers keep their columns after an add, a remove and a reorder
     env:
       URL: "dino-test://shelf-reorder-move?from=1&to=4"
 - extendedWaitUntil:
-    visible:
-      id: ReorderDone
-    timeout: 30000
+    visible: "nothing shows this text, a fixed wait for the move to land"
+    timeout: 3000
+    optional: true
 - tapOn:
     id: ReorderDone
     waitToSettleTimeoutMs: 500
@@ -303,6 +324,25 @@ name: The shelf's covers keep their columns after an add, a remove and a reorder
     when:
       platform: Android
     commands:
+      - launchApp: {stopApp: false, arguments: {cmd: shelf-reorder-move, from: "1", to: "1"}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://shelf-reorder-move?from=1&to=1"
+- extendedWaitUntil:
+    visible:
+      id: ReorderDone
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "nothing shows this text, a fixed wait for the sideways reorder view to finish building"
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      platform: Android
+    commands:
       - launchApp: {stopApp: false, arguments: {cmd: shelf-reorder-move, from: "1", to: "4"}}
 - runFlow:
     when:
@@ -311,9 +351,9 @@ name: The shelf's covers keep their columns after an add, a remove and a reorder
     env:
       URL: "dino-test://shelf-reorder-move?from=1&to=4"
 - extendedWaitUntil:
-    visible:
-      id: ReorderDone
-    timeout: 30000
+    visible: "nothing shows this text, a fixed wait for the sideways move to land"
+    timeout: 3000
+    optional: true
 - tapOn:
     id: ReorderDone
     waitToSettleTimeoutMs: 500

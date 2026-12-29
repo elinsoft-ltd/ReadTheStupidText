@@ -60,6 +60,15 @@
 
 **Batch 2 (PC): Android Debug and the Windows Release package compile; the flow did not parse on the emulator or the S21, so nothing was checked on a device; lint-flows.ps1 passed the file that Maestro refused.** (Batch 3 fixes follow.)
 
+**Batch 2 (PC), second pass, at f13428754 (seen results).**
+
+- S21, fix switched off: the fault shows. Upright start, add, remove and reorder reads FAILED (gap 6 or 0 dp, wanted 12; row 1 starts at 0 and 166 dp, row 2 at 6 and 166); sideways start ok, add FAILED (gap 9.3, wanted 14), remove and reorder FAILED (18.7).
+- S21, fix on: all 8 shelf-columns reads ok (upright 2 columns at 0 and 172 dp, gap 12; sideways 3 columns at 0, 148 and 296 dp, gap 14).
+- Android emulator, fix on: all 8 reads ok (upright 2 columns at 0 and 197 dp, gap 14; sideways 4 columns).
+- Both runs with the fix on still FAILED as flows, only because `HOOK shelf-reorder-move moved` never appeared: the hook logged `HOOK shelf-reorder-move failed not in grown-up mode or position out of range` in both orientations, so the two reorder reads prove nothing yet.
+- Cause (read in code, batch 3-2): the flow sent `from=1 to=4` in one go; `GalleryPage.DebugReorderMove` opens the mode and calls `ShelfReorderView.DebugMove` at once, and `DebugMove` refuses a real move while `IsBuilding` (`_pending` or `_build` set). A move onto its own place is allowed then.
+- Fix (flow only, batch 3-2): in both orientations and on both platforms the flow first sends `from=1 to=1` (opens the mode), waits for `ReorderDone`, waits 8 s (the view finishes building), sends `from=1 to=4` (the mode is open, `OpenReorder` returns at once on `_reorder.IsVisible`, so nothing is closed or rebuilt), waits 3 s, taps `ReorderDone`. Header `# expect-no-log: HOOK shelf-reorder-move failed` added (an opening move also logs `moved`). The header and SPACING comments no longer say the fault shows at step=add. The file parses with `yaml.safe_load_all`; every new command has the form already used in the file. Not run on a device; the PC rechecks.
+
 **Built (cloud batch 3, code only; the MAUI app was not built here, the Core class and its tests were).**
 
 - The flow: the `evalScript` value at line 68 is now in double quotes (the unquoted value held `: `, which Maestro refused at `:68:77`). The file parses with `yaml.safe_load_all` (two documents: header and commands). It was not checked against the Maestro documentation (no documentation tool in this session); every command in it is one the repo's other flows already use in the same form (`launchApp` with `arguments`, `runFlow` with `when`, `file` and `env`, `extendedWaitUntil` with `optional`, `scrollUntilVisible`, `setOrientation`).
@@ -72,7 +81,7 @@
 
 **Not yet verified (the PC).**
 
-- [ ] The flow with the switch off (`maestro test -e SPACING=off .maestro/dino/dino-shelf-columns.yaml`) fails at `step=add` on the Android emulator and then the S21 (the fault is reproduced; the probe of item 1), portrait and landscape.
+- [ ] The flow with the switch off (`maestro test -e SPACING=off .maestro/dino/dino-shelf-columns.yaml`) fails on the Android emulator and then the S21 (the fault is reproduced; the probe of item 1), portrait and landscape: seen on the S21 upright already at `step=start` (big-shelf adds its books in place) and sideways at `step=landscape-add`.
 - [ ] The flow with the switch on passes every step on the emulator and then the S21, portrait and landscape (item 2). If the fault does not show without the fix, or `InvalidateItemDecorations` does not repair it, stop and correct this file.
 - [ ] The iOS simulator run of the same flow (`dinoreader-ios-sim.yml`, flow `.maestro/dino/dino-shelf-columns.yaml`): the frames read are in line after add, remove and reorder (item 3); write the bounds read here.
 - [x] The first compile of the Android code at 846ebfeab (`ShelfSpacingRefresh.cs`, `NativeCoverFrames`, `DebugShelfLayout`), as built on the PC in batch 2 (Android Debug compiled).
