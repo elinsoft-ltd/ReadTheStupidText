@@ -117,6 +117,7 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | fiddle | ویولُن («ویولُنِ کوچولو») | an unmarked «ویولن» | the word children know, marked so the voice says violon (writer, ant-and-grasshopper, 2026-12-28; not yet heard) |
 | hazelnut | فَندُق | an unmarked «فندق» | marked so the voice says fandogh (writer, ant-and-grasshopper, 2026-12-28; not yet heard) |
 | "that's ages and ages away!" | «کو تا زمستون!» | a word-for-word copy | what a Farsi speaker says for "a long way off yet" (writer, ant-and-grasshopper, 2026-12-28) |
+| loan, lend, what I owe | قَرض («قَرض بدین»، «قَرض دادن»، «قَرضَمو پس بدم») | an unmarked «قرض» | marked so the voice says gharz, gharzamo (writer, ant-and-grasshopper, 2026-12-29; not yet heard) |
 | trick | کَلَک (with its vowel marks, in every form: «کَلَکِ»، «کَلَکِت») | an unmarked «کلک» | unmarked the voice reads kolak; it must be kalak (owner, 2026-12-06, ali-baba) |
 | a sound word straight after a noun | a comma between them: «سنگ، غُرُمب! پشت سرش بسته شد» | «سنگ غُرُمب» with no comma | with no comma the voice joins them as one phrase ("sange ghoromb"); the comma makes it "sang, ghoromb" (owner, 2026-12-06, ali-baba) |
 | roll (a ball) | قِل داد (with its vowel mark) | an unmarked «قل» | unmarked the voice may read ghol; it must be ghel (destination-seagull-island, 2026-12-15) |
