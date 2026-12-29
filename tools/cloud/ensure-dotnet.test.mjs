@@ -125,7 +125,7 @@ test('SDK already installed: skips, no download', () => {
 test('source (a) works: env lines written, docker never called', () => {
   const t = setup({ curl: curlOk, docker: dockerOk });
   assert.equal(t.r.status, 0, t.r.stderr);
-  assert.match(t.r.stdout, /11\.0\.100 ready via dotnet-install\.sh \(dot\.net\) in \d+s/);
+  assert.match(t.r.stdout, /11\.0\.101 ready via dotnet-install\.sh \(dot\.net\) in \d+s/);
   assert.match(t.envText, /export DOTNET_ROOT=".*\/home\/\.dotnet"/);
   assert.match(t.envText, /export PATH=".*\/\.dotnet:.*\/\.dotnet\/tools:\$PATH"/);
   assert.match(t.envText, /DOTNET_CLI_TELEMETRY_OPTOUT=1/);
