@@ -70,6 +70,8 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | the servant | خدمتکار | Khedmatkār | ali-cogia |
 | the inn | کاروان‌سرا | Kārvānsarā | ali-cogia (an old travellers' inn; plain Farsi, never «مسافرخونه» here) |
 | the lamp | چراغ | Cherāgh | ali-cogia |
+| Crow (the thirsty crow) | کَلاغ | Kalāgh | crow-and-pitcher (the same word as in fox-and-crow, another crow; never «زاغ») |
+| the pitcher | کوزه | Kuzeh | crow-and-pitcher (title «کَلاغ و کوزه»; no short vowel to mark) |
 
 ## Words
 
@@ -134,3 +136,7 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | "I got caught in the rain, and your door was open" | «تو بارون گیر کردم و در خونه‌تون باز بود» | «بارون خیسم کرد، در خونه‌تونم باز بود» | "wrong translation. It should say \"too baroon gir kardam va dare khoonatoon baz bood\"" (owner, 2026-12-18, goldilocks page 10) |
 | "Come back soon, with your mum!" | «با مامانت زود بیا پیشمون!» | «بازم بیا پیشمون، با مامانت!» | "wrong translation! should say \"ba mamanet zood bia pishemoon! \"" (owner, 2026-12-18, goldilocks page 14) |
 | tickle, "That tickles!" | «قِلقِلَک» (with its vowel marks, in every form: «قِلقِلَک داد»، «قِلقِلَکم میاد») | an unmarked «قلقلک» | the voice reads "gholgholak"; it must be "ghelghelak": "it is being read as \"gholgholak\" but it should be read as \"ghelghelak\"" (owner, 2026-12-18, review page of batch 2, page 10, found in billy-goats-gruff page 10: «ها ها ها! قلقلکم میاد!»; the word also stands in destination-seagull-island and love-from-seagull-island) |
+| thirsty ("teshne") | تِشنه («تِشنَمه»، «تِشنه‌تر»، «تِشنه‌ش نبود») | an unmarked «تشنه» | marked so the voice says teshne, teshname (writer, crow-and-pitcher, 2026-12-29; not yet heard) |
+| a sip, a gulp; Gulp, gulp, gulp! | یه قُلُپ؛ «قُلُپ، قُلُپ، قُلُپ!» | an unmarked «قلپ» | marked so the voice says gholop (writer, crow-and-pitcher, 2026-12-29; not yet heard) |
+| necessity is the mother of invention | the saying «احتیاج، مادرِ اختراعه» | a word-for-word copy | the Farsi saying itself; the comma keeps the voice from joining «احتیاجِ مادر» (writer, crow-and-pitcher, 2026-12-29; not yet heard) |
+| she didn't stop, wouldn't give up | «وِل‌کُن نبود» | «نایستاد» | what people say of somebody stubborn; marked so the voice says vel-kon (writer, crow-and-pitcher, 2026-12-29; not yet heard) |
