@@ -242,17 +242,23 @@ internal static class RecordViews
 		bool ending = view.Line == SpokenLine.Ending;
 		string font = DinoFonts.ReadingFor(view.Language);
 		double lineHeight = BoardLineHeight.Multiplier(ending ? EndingLineHeight : TitleLineHeight, OwnLineHeightOf(font), DeviceInfo.Platform == DevicePlatform.WinUI);
-		return new Label
+		var words = new Label
 		{
 			AutomationId = PageWordsId, Text = view.Words, FontFamily = font, FontSize = ending ? EndingSize : TitleSize, LineHeight = lineHeight,
 			FontAttributes = ending ? FontAttributes.None : FontAttributes.Bold, FontAutoScalingEnabled = false, TextColor = DinoTokens.Get(DinoTokens.Ink), HorizontalTextAlignment = TextAlignment.Center,
 			FlowDirection = DinoFonts.IsRightToLeft(view.Language) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
 		};
+		if (!ending)
+		{
+			DinoFonts.ApplyBold(words); // a bold Farsi title takes the Vazirmatn ExtraBold face (Android's thickened regular face is only about weight 600)
+		}
+
+		return words;
 	}
 
 	private static double OwnLineHeightOf(string readingFont) => readingFont switch
 	{
-		DinoFonts.Persian => BoardLineHeight.VazirmatnOwn,
+		DinoFonts.Persian or DinoFonts.PersianExtraBold => BoardLineHeight.VazirmatnOwn,
 		DinoFonts.Korean => BoardLineHeight.NotoSansKoreanOwn,
 		DinoFonts.Hindi => BoardLineHeight.NotoSansDevanagariOwn,
 		_ => BoardLineHeight.AndikaOwn,

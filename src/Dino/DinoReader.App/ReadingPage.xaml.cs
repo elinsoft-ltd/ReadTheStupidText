@@ -467,11 +467,28 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 
 		TitleLabel.FlowDirection = DinoFonts.IsRightToLeft(language) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
 		SideTitle.FlowDirection = TitleLabel.FlowDirection;
+		ApplySideTitleFont(title);
 		ApplyPreviewTitleFont(); // Slice 698 B4: a phone preview's header layout never changes, so the title's face follows its text here
 		FitOverlayTransport(); // the tablet title and the card's lowering follow the new title at once
 #if WINDOWS
 		DinoTitleBar.Refresh(this); // Slice 235 part B: the window title names the book
 #endif
+	}
+
+	// Slice 750 S1: the tablet's title above the card takes the face of its own script like the header title (Vazirmatn, Noto); a Latin title gets the app style's Fredoka back. The XAML's Bold goes through the one bold rule (Slice 750 S, batches 3 and 4): Vazirmatn ExtraBold, Fredoka SemiBold or the Bold attribute.
+	private void ApplySideTitleFont(string title)
+	{
+		string family = DinoFonts.ForText(title, DinoFonts.Ui);
+		if (family == DinoFonts.Ui)
+		{
+			SideTitle.ClearValue(Label.FontFamilyProperty);
+		}
+		else
+		{
+			SideTitle.FontFamily = family;
+		}
+
+		DinoFonts.ApplyBold(SideTitle);
 	}
 
 	/// <summary>The title on screen (the translated one when the book is shown translated); the Windows window title names the book with it.</summary>

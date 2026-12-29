@@ -92,6 +92,7 @@ public partial class StorePage
 			if (_allRows.Count > 0)
 			{
 				RenderHome();
+				DinoFonts.ApplyBoldTree(HomeStack); // as every other RenderHome caller: the rebuilt headings and "See all" take the SemiBold face
 			}
 		}
 	}

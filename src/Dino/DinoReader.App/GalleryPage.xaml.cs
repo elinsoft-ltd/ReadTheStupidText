@@ -2721,7 +2721,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 #endif
 		FoldScreen fold = FoldState.Screen;
 		Microsoft.Maui.Devices.DisplayInfo display = Microsoft.Maui.Devices.DeviceDisplay.Current.MainDisplayInfo;
-		string line = $"[Fold] insets l,t,r,b={insets} device={fold.Device} inner={fold.IsInner} window={_windowSize.Width:0.#}x{_windowSize.Height:0.#} screen={display.Width / display.Density:0.#}x{display.Height / display.Density:0.#} fillsDisplay={FoldState.FillsDisplay} fullWidth={_fullWidth}header={_shelfHeader.Height:0.#} list={StoryList.Width:0.#}x{StoryList.Height:0.#} bar={_tabs.Width:0.#}";
+		string line = $"[Fold] insets l,t,r,b={insets} device={fold.Device} inner={fold.IsInner} window={_windowSize.Width:0.#}x{_windowSize.Height:0.#} screen={display.Width / display.Density:0.#}x{display.Height / display.Density:0.#} fillsDisplay={FoldState.FillsDisplay} fullWidth={_fullWidth} header={_shelfHeader.Height:0.#} list={StoryList.Width:0.#}x{StoryList.Height:0.#} bar={_tabs.Width:0.#}";
 		if (line != _insetsLine)
 		{
 			_insetsLine = line;
