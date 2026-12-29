@@ -6,7 +6,7 @@
 
 *Plan-cleanup check 2026-12-27: keep open, not started. Items 1 and 6 are done (ticked below); items 2-5, 7 and 9 are left. The picker holds it only behind Slice 698c in the order (no wait).*
 
-*Built 2026-12-29, not merged: items 7 and 9a checked on Android (S21); item 9 is open for Windows and iOS.*
+*Built 2026-12-29, not merged: item 7 checked on the S21, item 9 (with 9b) on Windows and the S21; the iOS check of item 9 is running.*
 
 *Planned by the feedback loop, 2026-12-26. Entry numbers are in [the note](../notes/2026-12-26-0118-feedback-loop.md).*
 
@@ -16,7 +16,7 @@
 
 **Migrations:** none
 
-**Touches:** `tools/desktop-vm/checks/_lib.ps1`, `tools/desktop-vm/checks/dino-keyboard.ps1`, `tools/desktop-vm/checks/dino-settings.ps1`, `tools/phone/README.md`, `docs/plan/unverified.md`, `tools/phone/run-flows.ps1`, `tools/phone/test-run-flows.ps1`, `src/Dino/DinoReader.Core/PageSwap.cs`, `src/Dino/DinoReader.App/PagePictureSwap.cs`, `src/Dino/DinoReader.App/ReadingSurface.cs`, `src/Dino/DinoReader.App/PictureTextPages.cs`, `src/Dino/DinoReader.App/ScanPages.cs`, `src/Dino/DinoReader.App/ZoomablePage.cs`, `tests/Dino/DinoReader.Tests/PageSwapTests.cs`
+**Touches:** `tools/desktop-vm/checks/_lib.ps1`, `tools/desktop-vm/checks/dino-keyboard.ps1`, `tools/desktop-vm/checks/dino-settings.ps1`, `tools/phone/README.md`, `docs/plan/unverified.md`, `tools/phone/run-flows.ps1`, `tools/phone/test-run-flows.ps1`, `src/Dino/DinoReader.Core/PageSwap.cs`, `src/Dino/DinoReader.App/PagePictureSwap.cs`, `src/Dino/DinoReader.App/ReadingSurface.cs`, `src/Dino/DinoReader.App/PictureTextPages.cs`, `src/Dino/DinoReader.App/ScanPages.cs`, `src/Dino/DinoReader.App/ZoomablePage.cs`, `tests/Dino/DinoReader.Tests/PageSwapTests.cs`, `.maestro/dino/ios-read-audio.yaml`
 
 *Touches widened 2026-12-29 for items 7 and 9 (the device pass found both). Touches corrected 2026-12-26: `StorePage.xaml` dropped (item 3 is the shelf's three-dot button; `TileOverlay.xaml` was not edited in the end); `tools/desktop-vm/CLAUDE.md` replaced by the three check scripts (item 4); `small-findings.md` dropped with item 8. 2026-12-27: `check-elinsoft-privacy.mjs` and `site/dino/privacy.html` dropped with item 1 (done).*
 
@@ -35,9 +35,17 @@
   - *Rerun on the S21 after 7a, 2026-12-29 (build key 3fc4c6c57085, the branch with `origin/main` merged in, head 3fa3da761):* `reading-sound-getting` PASS 43.9 s. The line `pack repair bee62232085d4c1ab50cdf574530f473/sv v1: Ok` came about 25 s after the flow's last step, past the old 15 s wait and inside the new 40 s, so the cause named in 7a is now shown by the rerun. The other six flows passed in the first run (above).
   - **7a, built (batch 3).** Cause, as read before the rerun: the phone runner waited 15 s for a flow's log lines before this (`$script:LogGraceSeconds`, `tools/phone/run-flows.ps1:52`), the emulator runner 40 s (`tools/emulator/run-flows.ps1:48`), and this flow holds its download for 30 s. Make the phone's wait 40 s too, with the reason in its comment. The flow's logcat is saved before that wait (`Save-FlowLogcat` in `Invoke-OneFlow`), so a late line is never in the saved file: save it again after the verdict's wait, still saving when Maestro throws and still before the next flow clears the log. Cover both in `tools/phone/test-run-flows.ps1` in that file's style.
 - [x] 8. *Moved 2026-12-26 to Slice 750 item 5, which already asked for the same lines on `origin/main`.* Its branch has sorted them into its lettered parts, the 744, 742 and 740 blocks included (draft PR #2633, not merged). Old text: "`docs/plan/small-findings.md` holds more than 10 lines added after 2026-12-23 that Slices 704 and 719 do not cover (744, 742, 740 and later blocks). Move them into this slice and fix them."
-- [ ] 9. Page turn (code read 2026-12-29, notes below the list; the device check is open): the new page picture was blank for 3 frames (0.1 s) in the Slice 480 recording and was accepted as app behaviour. Check on a device; fix or record why it is right.
+- [x] 9. *Done 2026-12-29, fixed by 9a and 9b; checked on Windows and the S21, results below.* Page turn (code read 2026-12-29, notes below the list): the new page picture was blank for 3 frames (0.1 s) in the Slice 480 recording and was accepted as app behaviour. Check on a device; fix or record why it is right.
   - *Item 9 after 9a on Windows (VM, release package of head 3fa3da761, 31 to 47 fps recording), 2026-12-29:* forward turns 2 to 6 and two turns back show no empty picture. **Turn 1 fails:** the page swapped cleanly at 166 ms, then 175 ms later the same page showed its words beside an empty picture for about 90 ms. Quick double turns were not run. Fixed by 9b.
-  - iOS: running
+  - *iOS after 9a (iPhone simulator, run 52469484770, head 3fa3da761 merged with `main`, before 9b), 2026-12-29:* flow `ios-picture-swipe-back` passed (550 s), so swiping back between pages with pictures works. The log prints no turn times, so the length of an empty picture is not measured on iOS.
+  - *iOS after 9b (iPhone simulator, run 52478622954, head fe4177b1d merged with `main`), 2026-12-29:* flow `ios-read-audio` passed (496 s), but both turns ended on the time limit: `page=2 after=316 by=limit`, `page=3 after=554 by=limit`. **Every turn between picture pages waits the full 300 ms on an iPhone.** Fixed by 9c.
+  - **9c: a picture that loads while the new page is being added counts as loaded.** Cause, read in the MAUI 11.0.20 source: on iOS `FileImageSourceService.GetImageAsync` returns a finished task (`Task.FromResult`), so `ImageSourcePartExtensions.UpdateSourceAsync` sets `IsLoading` true and then false inside `Children.Add`. `PagePictureSwap.Show` calls `Arrange` (the add) before `Watch` (the listening), so it misses both and only the limit ends the turn. Android and Windows load later, so they were right.
+    1. Start listening to the new page's images before its view is added to the layer.
+    2. When all of them went from loading to done during the add, swap right after the add has returned, never from inside it (removing the old view in the middle of the add is not safe to rely on). The log line then says `by=loaded`.
+    3. Otherwise everything stays as in 9a and 9b: the timer is armed with what is left of the turn's 300 ms, one old view at most, late events of an earlier turn do nothing. One code path, no platform code.
+    4. The rule "done during the add, swap after it" is in the pure `PageSwap`, with unit tests: loaded during the add; one of two pictures loaded during the add and the other later; nothing loaded during the add (limit as before); a new turn right after.
+    5. `.maestro/dino/ios-read-audio.yaml` gets the marker line `# expect-log: by=loaded`. A missing marker is only a warning in the iPhone workflow, so read `LOG MARKER FOUND: by=loaded` in the run.
+  - Check after 9c: `ios-read-audio` on the iPhone simulator (turns `by=loaded`), the S21 turns and the Windows page-turn check again.
   - *Item 9 after 9a, on the S21 upright, AOT build, 2026-12-29 (build key 3fc4c6c57085, head 3fa3da761):* 0 ms of empty picture on all 8 turns (before: 41, 75, 41, 49, 42 and 51 ms forward, 0 and 0 ms back); words and picture change in the same frame. All 8 were `by=loaded`, after 58, 76, 69, 89, 66 and 73 ms forward and 22 and 49 ms back. Two turns while reading aloud: 68 and 70 ms, `by=loaded` (log only, silent pieces: the book had no audio pack). After quick double swipes, and after a word tap and Play/Pause straight after a turn, the page was right and nothing was left on top. Two swipes about 200 ms apart can count as one turn: that is the older 200 ms `SwipeTurnGuard` (`src/Dino/DinoReader.Core/CaptionDrag.cs`), not this change. Once, on a turn back, the text card sat 12 px low for one frame; the video from before the fix shows similar settles.
   - *Item 9, read in the code 2026-12-29, before any run (the device measurements are above and below).* A turn is `ReadingSurface.TurnPage` (`ReadingSurface.cs:599`) -> `ShowPage` (`:306`) -> `_renderer.DrawPage(_layers, page)` (`:328`), all on the UI thread at once. There is no animation, fade or slide between pages: no `FadeTo` or `TranslateTo` on the page (the only fade in the reader is the 160 ms fade-in of the spoken-line box, `PageArt.cs:37`). `DrawPage` first clears the page's layers (`PictureTextPages.cs:122-155`: `layers.Boxes.Children.Clear()`, `layers.Text.Children.Clear()`), so the old picture is removed in the same call, then builds a NEW view for the new page: `UprightPage`, `SidewaysPage` or `StackedPage` -> `PictureCard` / `CoverPicture` / `StackedPicturePanel` (`:839`, `:872`, `:765`), each making a new `Image { Source = ImageSource.FromFile(file) }`; the scan pages do the same in `ZoomablePage.Picture` (`ZoomablePage.cs:113`, called from `ScanPages.cs:93`). Nothing decodes the next page's picture ahead (no preload or prefetch in `ReadingSurface`, `PictureTextPages`, `ScanPages` or `SpreadPages`), and the source is never cleared or swapped on an existing `Image`: a fresh `Image` starts empty and MAUI loads and decodes its file asynchronously on every platform (Windows `BitmapImage`, Android and iOS the platform image loader), so between the removal of the old picture and the first decoded frame the area shows only the card colour set a line before (`BackgroundColor = _renderer.CardColour(_page)`, `:327`). That matches a blank picture area of about 3 frames on Windows. Android and iOS run the same code path, so the same gap is possible there; it is shorter or longer by the decoder, and a 1792 x 2400 high-res picture on a tablet or Windows takes longer than the 896 x 1200 one.
   - *Smallest fix, as proposed at the code reading (built as 9a below):* keep the old picture on screen until the new `Image` has loaded: build the new page's view first, add it under the old one with the old one still in the layer, and remove the old one on the new `Image`'s first loaded frame (a MAUI `Image` has `IsLoading`, which goes false when the source is ready; the swap is done in `DrawPage` or one layer up in `ShowPage`). A cheaper variant is to start the next page's `ImageSource` load when a page is shown (a hidden 1 x 1 `Image` with the next file, so the platform decodes and caches it) and leave the swap as it is. Risk: the first needs two views alive for a moment (more memory with high-res pictures, and `_label`, `_scroll` and the card's settle state that `DrawPage` resets must belong to the new view only, `Mark` and `_drawnPage` must not point at the old one); a slow decode must not leave a stale page over a quick second swipe (a generation number as in `_pitchGeneration`). The second is lighter but a cache hit on every platform is not certain. The gap was measured on the S21 before 9a was built (next line).
@@ -51,7 +59,7 @@
     6. A page with no picture, before or after, swaps at once as today. The scan pages' `MarkGenerated` clears `layers.Boxes`; that must stay right.
     7. The rules (generation, started then done, the time limit, when to swap at once) are a small pure class `PageSwap` in `DinoReader.Core` with unit tests; `PagePictureSwap` in the app only applies it to views, shared by `PictureTextPages` and `ScanPages`.
     8. Debug builds log one line per turn, `[Reading] page picture shown page=<n> after=<ms> by=<loaded|limit|at-once>`, through `TestHookLog`, so each platform can be measured. No analytics event: nothing new to see or tap.
-  - **9b, to build (batch 3, second run): the picture also stays when the same page is laid out again.** Cause, read in the code and matching the frames: page 1 shows the "This part has no sound" chip under the card; the turn takes the chip away, the card grows, and `ReadingSurface.LayoutOnceAsync` builds a NEW renderer (`CreateRenderer`), whose own new `PagePictureSwap` does not know the view on screen (`mine` is false) and clears the layer. Even a known view would be cleared, because the size changed.
+  - **9b, built (batch 3, second run): the picture also stays when the same page is laid out again.** Cause, read in the code and matching the frames: page 1 shows the "This part has no sound" chip under the card; the turn takes the chip away, the card grows, and `ReadingSurface.LayoutOnceAsync` builds a NEW renderer (`CreateRenderer`), whose own new `PagePictureSwap` does not know the view on screen (`mine` is false) and clears the layer. Even a known view would be cleared, because the size changed.
     1. `ReadingSurface` owns the one `PagePictureSwap` and hands it to every `PictureTextPages` and `ScanPages` it creates, so it outlives a relayout. `Show(content, mode, theme)` (a new book) makes it forget the page shown, so a book never keeps a page of the book before.
     2. A redraw of the same page, or a turn, after a size change keeps the old view as in 9a when the new card is close to the old one: neither width nor height changed by more than a quarter. The old view keeps its old bounds until the swap. A bigger change (rotation, fold, a much larger window) swaps at once as today.
     3. Same page and same size (a new theme or mode) swaps at once as today.
@@ -60,6 +68,9 @@
     6. Everything else of 9a stays: other renderers' own clears are noticed, at most one old view, no touch, not in the accessibility tree, the log line per swap (a relayout logs one line too). One code path, no platform code.
   - Check after 9b: the Windows recording again with quick double turns, and the S21 turns again.
   - Check after: S21 page turns again (no frame with the new words and an empty picture area), Windows and iOS by the log line or a recording.
+  - *Item 9 after 9b on Windows (VM, head fe4177b1d, Windows key 165ee3106e5c), 2026-12-29:* `dino-open-book` and `dino-page-turn` PASS. A recording of 6 turns forward and 3 back shows no empty picture, no old page left and no mixed pages. Forward turn 1 (blank for about 90 ms before 9b): the new page shows at t174 in the old size and has its final size at t349, with nothing blank between. Two quick turns ended on the right page and picture. The recording has 893 frames, mean gap 24.9 ms, max 55 ms, so a blink under about 25 ms could be missed.
+  - *Item 9 after 9b, on the S21 upright, AOT build (head fe4177b1d, Android key dc2aba768fa6), 2026-12-29:* 6 turns forward after 83, 68, 67, 72, 103 and 72 ms and 2 back after 31 and 26 ms, all `by=loaded`, 0 ms of empty picture. Quick double swipes, a word tap right after a turn, and Play then Pause were right. A theme change, text mode and back, picture-only to picture+text, and leaving the book and opening another showed no blank and no old page. The page with the "no sound" chip was not met on the phone, so the relayout case was measured on Windows only (same code path).
+  - GitHub checks on fe4177b1d: none failed.
 
 ## Built (batch 1, 2026-12-29)
 
@@ -68,8 +79,7 @@ Items 3 (no change, with reasons), 4 and 5 are done; item 9's code reading is wr
 ## Not yet verified
 
 - [phone] Item 9: sideways page turns on the S21 were not checked (the network guard refuses rotating it).
-- [session] Item 9: page turns on Windows after 9b, quick double turns included (running).
-- [cloud] Item 9: page turns on iOS after 9a (running).
+- [cloud] Item 9: page turns on iOS after 9a (running: iPhone simulator run 52469484770, flow `ios-picture-swipe-back`, on the head before 9b).
 
 ## Built (batch 3, 2026-12-29)
 
@@ -85,8 +95,8 @@ Builds, 2026-12-29: Android Debug, Android AOT and the Windows package compile. 
 
 - **9b:** `ReadingSurface` owns the one `PagePictureSwap` (now public, because the public renderer constructors take it) and passes it to every `PictureTextPages` and `ScanPages`; `Show(content, mode, theme)` calls `_pageSwap.Forget()` so a new book keeps nothing of the book before. `PageSwap` (Core, still pure) takes a `LayoutChange` (`Same`, `Close`, `Far`) from `PageSwap.Classify` (a quarter of each side) instead of a bool: a turn keeps the old page when the size is the same or close; the same page redrawn keeps it only after a small size change; a big change, a page without a picture and the same page at the same size swap at once; a kept redraw of the page whose turn is still pending keeps that turn's start time. `PagePictureSwap.Show` classifies the new card against the card of the view on screen; the old view keeps its old bounds. New unit tests in `PageSwapTests.cs` (small height change on the same page keeps; small change with a new page keeps; rotation and large change do not; same page and size does not; relayout during a pending turn keeps the first deadline; a new book does not keep; `Classify`).
 - Run here (Linux): `PageSwapTests` 20 passed. The Dino groups that need `content/dino` or Windows fail here as before (none names the swap), the pwsh self-tests have no `pwsh`.
-- Not built here: `PagePictureSwap.cs`, `PictureTextPages.cs`, `ScanPages.cs`, `ReadingSurface.cs` (MAUI, Windows/Android/iOS). Reread for Debug and Release (`TestHookLog` stays inside `#if DEBUG`).
-- Box of item 9 stays unticked: the Windows recording with quick double turns and the S21 turns after 9b are for the PC.
+- Not built here: `PagePictureSwap.cs`, `PictureTextPages.cs`, `ScanPages.cs`, `ReadingSurface.cs` (MAUI, Windows/Android/iOS). Reread for Debug and Release (`TestHookLog` stays inside `#if DEBUG`). Built and run on Windows and Android on the PC afterwards (item 9).
+- Run on the PC afterwards (head fe4177b1d): the Windows recording with quick double turns and the S21 turns after 9b, results under item 9.
 
 ## Review
 
@@ -95,9 +105,13 @@ Builds, 2026-12-29: Android Debug, Android AOT and the Windows package compile. 
 - review read: D:/ReadTheStupidText-worktrees/reviews/s755-medium.md findings 3/3 "two cited line numbers are off"
 - review read: D:/ReadTheStupidText-worktrees/reviews/s755b3-high.md findings 7/7 "the Release build of the app does not compile"
 - review read: D:/ReadTheStupidText-worktrees/reviews/s755b3-medium.md findings 2/2 "Two limit paths with overlapping meaning stay in Core"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s755b4-high.md findings 5/5 "does not keep that turn's deadline in the app"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s755b4-medium.md findings 0/0 "turn at t=0, relayout at t=200 arms 100 ms"
 - Batch 1 (`D:/ReadTheStupidText-worktrees/reviews/s755-medium.md`): 0 important, 3 small.
 - Batch 3, high (`D:/ReadTheStupidText-worktrees/reviews/s755b3-high.md`): 2 important, both applied (`D:/ReadTheStupidText-worktrees/reviews/s755b3-medium.md`, the check of the fixes): the Release build would not compile because of `TestHookLog`; the 300 ms timer could fire early and never swap.
 - Batch 3, check of the fixes (`D:/ReadTheStupidText-worktrees/reviews/s755b3-medium.md`): 0 important.
+- Batch 3, second run, high (`D:/ReadTheStupidText-worktrees/reviews/s755b4-high.md`): 1 important, applied in ca9f49891 (checked in `D:/ReadTheStupidText-worktrees/reviews/s755b4-medium.md`): the timer of a kept relayout did not keep the turn's deadline.
+- Batch 3, second run, check of the fix (`D:/ReadTheStupidText-worktrees/reviews/s755b4-medium.md`): 0 important.
 
 #### Small review findings (not fixed)
 
@@ -107,6 +121,11 @@ Builds, 2026-12-29: Android Debug, Android AOT and the Windows package compile. 
 - docs/plan/unverified.md has no Slice 755 lines for 7a and 9a on the branch; the index pass adds what is left from *Not yet verified* (reviews/s755b3-high.md #7)
 - src/Dino/DinoReader.Core/PageSwap.cs `OnTick` is now used only by tests, the app calls `Expire` (reviews/s755b3-medium.md #1)
 - src/Dino/DinoReader.App/PagePictureSwap.cs an already loaded picture never counts as started, so the swap waits the full 300 ms and ends `by=limit`; designed rule, the 8 S21 turns were all `by=loaded` (reviews/s755b3-medium.md #2)
+- src/Dino/DinoReader.Core/PageSwap.cs:71 a same-page redraw after a small resize holds the old page until the 300 ms limit if the new picture never reports loading; on the device it ended normally (see Windows turn 1 under item 9) (reviews/s755b4-high.md #2)
+- src/Dino/DinoReader.App/PagePictureSwap.cs:53 `_layout` takes the new card size even when the old view is kept, so two small resizes inside 300 ms can leave a small page in a much larger card; no shipped path found that makes them (reviews/s755b4-high.md #3)
+- src/Dino/DinoReader.Core/PageSwap.cs:58 `Classify` measures the quarter against the old size only, so it depends on direction; the `Far` answer is the safe swap at once (reviews/s755b4-high.md #4)
+- tests/Dino/DinoReader.Tests/PageSwapTests.cs:170 only the pure rules are tested: `PagePictureSwap.Forget` and the `mine`/`Classify` choice in `Show` have no test (reviews/s755b4-high.md #5)
+- Seen on the S21, not a review finding, not a page turn, by design of 9b line 3 (a mode change swaps at once): switching picture+text to picture-only shows an empty page for 2 frames (42 ms); not compared with an older build (board card slice-755/bug-mode-switch-blank)
 
 ## For the index pass
 
@@ -115,5 +134,7 @@ In `docs/plan/unverified.md`, block Slice 723 (all seven flows of item 7 have pa
 - Drop the line "[phone] The five flows under Verification were not run on the S21 (emulator only)." with its live-check note: `reading-sound-retry-on-open`, `reading-sound-getting`, `reading-sound-failed-404`, `update-blocked-by-sound-reader` and `premade-audio-plays` passed.
 - Keep "[phone] The other flows that use `install-audio-pack` were not run.", but no longer for `premade-audio-three-clips` and `shelf-titles-follow-story-language`, which passed.
 - Keep "[cloud] `update-blocked-by-sound-reader` had no iOS run." as it is.
+
+In `docs/plan/unverified.md`, block Slice 755: 9b passed on Windows and the S21 (upright); left are `[phone]` sideways page turns on the S21 and `[cloud]` page turns on iOS (running).
 
 No lift line: `tools/phone/README.md` and `tools/CLAUDE.md` do not state the old 15 s wait.

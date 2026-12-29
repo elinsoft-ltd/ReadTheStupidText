@@ -224,4 +224,79 @@ public class PageSwapTests
         Assert.Equal(100, swap.RemainingMilliseconds(1200));
         Assert.Equal(0, swap.RemainingMilliseconds(1500));
     }
+
+    // Slice 755 9c: on iOS a file picture goes to loading and done inside the add of the new view.
+    private static int Adding(PageSwap swap, int page, int pictures, long now = 0)
+    {
+        Assert.True(swap.Begin(page, true, LayoutChange.Same, now));
+        swap.StartAdd(pictures);
+        return swap.Generation;
+    }
+
+    [Fact]
+    public void A_picture_loaded_during_the_add_swaps_only_after_the_add()
+    {
+        PageSwap swap = Shown();
+        int gen = Adding(swap, 1, pictures: 1);
+        Assert.Null(swap.OnPicture(gen, 0, false));
+        Assert.Null(swap.OnPicture(gen, 0, true));
+        Assert.Null(swap.OnPicture(gen, 0, false));
+        Assert.True(swap.Pending);
+        Assert.Equal(PageSwapReason.Loaded, swap.EndAdd(gen));
+        Assert.False(swap.Pending);
+        Assert.Null(swap.Expire(gen));
+    }
+
+    [Fact]
+    public void One_of_two_pictures_loaded_during_the_add_waits_for_the_other()
+    {
+        PageSwap swap = Shown();
+        int gen = Adding(swap, 1, pictures: 2);
+        swap.OnPicture(gen, 0, true);
+        Assert.Null(swap.OnPicture(gen, 0, false));
+        Assert.Null(swap.EndAdd(gen));
+        Assert.True(swap.Pending);
+        Assert.Null(swap.OnPicture(gen, 1, false));
+        Assert.Null(swap.OnPicture(gen, 1, true));
+        Assert.Equal(PageSwapReason.Loaded, swap.OnPicture(gen, 1, false));
+    }
+
+    [Fact]
+    public void A_picture_that_starts_during_the_add_and_is_done_later_swaps_when_it_is_done()
+    {
+        PageSwap swap = Shown();
+        int gen = Adding(swap, 1, pictures: 1);
+        swap.OnPicture(gen, 0, true);
+        Assert.Null(swap.EndAdd(gen));
+        Assert.Equal(PageSwapReason.Loaded, swap.OnPicture(gen, 0, false));
+    }
+
+    [Fact]
+    public void Nothing_loaded_during_the_add_waits_for_the_limit()
+    {
+        PageSwap swap = Shown();
+        int gen = Adding(swap, 1, pictures: 1, now: 1000);
+        Assert.Null(swap.OnPicture(gen, 0, false));
+        Assert.Null(swap.EndAdd(gen));
+        Assert.True(swap.Pending);
+        Assert.Equal(300, swap.RemainingMilliseconds(1000));
+        Assert.Equal(PageSwapReason.Limit, swap.Expire(gen));
+    }
+
+    [Fact]
+    public void A_new_turn_right_after_a_picture_loaded_during_the_add_starts_clean()
+    {
+        PageSwap swap = Shown();
+        int first = Adding(swap, 1, pictures: 1);
+        swap.OnPicture(first, 0, true);
+        swap.OnPicture(first, 0, false);
+        int second = Adding(swap, 2, pictures: 1);
+        Assert.Null(swap.EndAdd(first));
+        Assert.Null(swap.OnPicture(first, 0, true));
+        Assert.Null(swap.OnPicture(first, 0, false));
+        Assert.Null(swap.EndAdd(second));
+        Assert.True(swap.Pending);
+        swap.OnPicture(second, 0, true);
+        Assert.Equal(PageSwapReason.Loaded, swap.OnPicture(second, 0, false));
+    }
 }

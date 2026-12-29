@@ -49,12 +49,17 @@ public sealed class PagePictureSwap
 		LayoutChange change = mine ? PageSwap.Classify(_layout.Width, _layout.Height, layout.Width, layout.Height) : LayoutChange.Far;
 		bool keep = _rules.Begin(page, images.Count > 0, change, _clock.ElapsedMilliseconds);
 		int generation = _rules.Generation;
+		if (keep)
+		{
+			Listen(layer, images, generation); // before the add: on iOS a file picture loads inside it (Slice 755 9c)
+		}
+
 		Arrange(layer, content, keep);
 		_layout = layout;
 		_page = page;
 		if (keep)
 		{
-			Watch(layer, images, generation);
+			EndAdd(layer, generation);
 		}
 		else
 		{
@@ -99,26 +104,36 @@ public sealed class PagePictureSwap
 		AutomationProperties.SetIsInAccessibleTree(old, false);
 	}
 
-	private void Watch(AbsoluteLayout layer, List<Image> images, int generation)
+	private void Listen(AbsoluteLayout layer, List<Image> images, int generation)
 	{
-		var started = new HashSet<Image>();
-		var finished = new HashSet<Image>();
-		foreach (Image image in images)
+		_rules.StartAdd(images.Count);
+		for (int i = 0; i < images.Count; i++)
 		{
+			Image image = images[i];
+			int number = i;
 			PropertyChangedEventHandler handler = (_, e) =>
 			{
 				if (e.PropertyName == Image.IsLoadingProperty.PropertyName)
 				{
-					OnImage(layer, image, generation, started, finished, images.Count);
+					OnImage(layer, image, number, generation);
 				}
 			};
 			image.PropertyChanged += handler;
 			_watched.Add((image, handler));
+			if (image.IsLoading)
+			{
+				OnImage(layer, image, number, generation);
+			}
 		}
+	}
 
-		foreach (Image image in images.Where(i => i.IsLoading))
+	// Every picture loaded during the add: swap now that it has returned, with no timer. Otherwise wait for the pictures or the limit.
+	private void EndAdd(AbsoluteLayout layer, int generation)
+	{
+		if (_rules.EndAdd(generation) is { } reason)
 		{
-			OnImage(layer, image, generation, started, finished, images.Count);
+			Swap(layer, reason);
+			return;
 		}
 
 		if (!layer.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(_rules.RemainingMilliseconds(_clock.ElapsedMilliseconds)), () => OnTick(layer, generation)))
@@ -128,16 +143,9 @@ public sealed class PagePictureSwap
 		}
 	}
 
-	private void OnImage(AbsoluteLayout layer, Image image, int generation, HashSet<Image> started, HashSet<Image> finished, int count)
+	private void OnImage(AbsoluteLayout layer, Image image, int number, int generation)
 	{
-		if (image.IsLoading)
-		{
-			started.Add(image);
-			_rules.OnLoading(generation, true);
-			return;
-		}
-
-		if (started.Contains(image) && finished.Add(image) && finished.Count == count && _rules.OnLoading(generation, false) is { } reason)
+		if (_rules.OnPicture(generation, number, image.IsLoading) is { } reason)
 		{
 			Swap(layer, reason);
 		}

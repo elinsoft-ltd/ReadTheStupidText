@@ -32,6 +32,11 @@ public sealed class PageSwap
 
     private bool _pending;
     private bool _started;
+    private readonly HashSet<int> _startedPictures = [];
+    private readonly HashSet<int> _donePictures = [];
+    private int _pictures;
+    private bool _adding;
+    private bool _loadedInAdd;
     private long _beganAt;
     private int _shownPage = -1;
     private bool _shownHasPicture;
@@ -75,6 +80,8 @@ public sealed class PageSwap
         _shownHasPicture = hasPicture;
         _pending = keep;
         _started = false;
+        _adding = false;
+        _loadedInAdd = false;
         if (!sameTurn)
         {
             _beganAt = nowMilliseconds;
@@ -109,7 +116,56 @@ public sealed class PageSwap
             return null;
         }
 
+        if (_started && _adding)
+        {
+            _loadedInAdd = true; // the answer waits for EndAdd: the old view is never removed from inside the add
+            return null;
+        }
+
         return _started ? End(PageSwapReason.Loaded) : null;
+    }
+
+    /// <summary>
+    /// The new page's view, with <paramref name="pictures"/> pictures, is about to be added to the layer (Slice 755 9c). A picture may load inside the add
+    /// (a file picture on iOS does); until <see cref="EndAdd"/> nothing ends the swap as loaded.
+    /// </summary>
+    public void StartAdd(int pictures)
+    {
+        _pictures = pictures;
+        _startedPictures.Clear();
+        _donePictures.Clear();
+        _adding = true;
+        _loadedInAdd = false;
+    }
+
+    /// <summary>The add has returned: <see cref="PageSwapReason.Loaded"/> when every picture went from loading to done during it, else null and the swap goes on waiting.</summary>
+    public PageSwapReason? EndAdd(int generation)
+    {
+        if (!_pending || generation != Generation)
+        {
+            return null;
+        }
+
+        _adding = false;
+        return _loadedInAdd ? End(PageSwapReason.Loaded) : null;
+    }
+
+    /// <summary>The <c>IsLoading</c> of picture number <paramref name="picture"/> of the new page changed. The page counts as loaded when each of its pictures was seen loading and then done.</summary>
+    public PageSwapReason? OnPicture(int generation, int picture, bool isLoading)
+    {
+        if (!_pending || generation != Generation)
+        {
+            return null;
+        }
+
+        if (isLoading)
+        {
+            _startedPictures.Add(picture);
+            return OnLoading(generation, true);
+        }
+
+        bool last = _startedPictures.Contains(picture) && _donePictures.Add(picture) && _donePictures.Count == _pictures;
+        return last ? OnLoading(generation, false) : null;
     }
 
     /// <summary>The clock ticked: after <see cref="LimitMilliseconds"/> without the picture the swap happens anyway.</summary>
