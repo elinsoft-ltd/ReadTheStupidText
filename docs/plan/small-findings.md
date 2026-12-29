@@ -4,6 +4,27 @@ Findings the reviewers marked small and nobody promoted, moved here from each me
 
 All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/750-dino-feedback-loop-2026-12-24-leftovers.md`, item A5): 8 were already fixed and deleted, 388 are in its parts B to U. Lines held by Slice 704 part A, 719 or 746 stay in those slices' files. A new section goes below, newest first.
 
+### Slice 753: Dino: shelf covers go out of line and touch after the list changes
+
+- src/Dino/DinoReader.App/Testing/DinoTestCommands.ShelfColumns.cs:307 the 3 s timeout does not cancel the scroll-and-read (reviews/s753-medium.md #1)
+- src/Dino/DinoReader.App/Testing/DinoTestCommands.ShelfColumns.cs:339 scrolls by the cover height, not the row pitch, and accepts any non-zero move (reviews/s753-medium.md #2)
+- src/Dino/DinoReader.Core/ShelfColumnsCheck.cs:105 a first cover of width 0 makes every later cover read as differing (reviews/s753-medium.md #3)
+- src/Dino/DinoReader.Core/ShelfColumnsCheck.cs:135 the distance from the list edge to a row's first cover is not checked directly (reviews/s753-medium.md #4)
+- src/Dino/DinoReader.App/Testing/DinoTestCommands.ShelfColumns.cs:171 inline literals "any"/"up"/"down"/"same" and "on"/"off" (reviews/s753-medium.md #5)
+- .maestro/dino/dino-shelf-columns.yaml the 8 s wait is a fixed guess at the reorder view's build time (reviews/s753-medium-2.md #1)
+- src/Dino/DinoReader.Core/ShelfColumnsCheck.cs:121 a short row in the middle of the shelf is accepted (reviews/s753-check.md #1)
+- src/Dino/DinoReader.App/Testing/ShelfNativeList.cs:89 iOS frames keep `VisibleCells` order, which `SameFrames` relies on (reviews/s753-check.md #2)
+- .maestro/dino/dino-shelf-columns.yaml:181 the reorder steps would still pass if nothing was saved (reviews/s753-check.md #3)
+- .maestro/dino/dino-shelf-columns.yaml:243 a run that stops in the sideways half leaves the device in landscape (reviews/s753-check.md #4)
+
+### Slice 765: Dino: three checks of the Windows VM list fail
+
+- `tools/desktop-vm/checks/dino-playlists.ps1:93` `Restore-KidsShelf` does not close an open gate card; the worst failure path may also run past the check's 240 s limit (`reviews/765-medium.md` #2)
+- `tools/desktop-vm/checks/dino-playlists.ps1:72` `Find-ReadingLock` walks the whole UI tree on every poll; a property condition would be faster, nothing breaks (`reviews/765-medium-2.md` #1)
+- `tools/desktop-vm/checks/dino-playlists.ps1:98` the clean-up does not see the reading page when `ReadingPlaylistLine` is missing, so it skips Back; the check's own failure is still reported (`reviews/765-medium-2.md` #2)
+- `tools/desktop-vm/checks/dino-playlists.ps1:108` a 30 s auto-lock during the clean-up's gate steps can make the Back wait throw, which adds only a clean-up note (`reviews/765-medium-2.md` #3)
+- the hidden Back of the locked reading page stays listed to assistive technology (app finding from the Windows VM check, `docs/plan/slices/765-dino-vm-three-checks-fail.md`)
+
 ### Slice 760: Dino: leftovers from night 2026-12-26-1223
 
 - `tools/dino/ios-queue/queue.mjs:837` the doc comment of `runQueue` sits above `entriesOfBranch` and still says later entries ride along (reviews/760-high.md #7)

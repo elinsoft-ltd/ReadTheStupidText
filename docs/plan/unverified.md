@@ -38,6 +38,13 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 753: Dino: shelf covers go out of line and touch after the list changes ([slice](slices/753-dino-shelf-covers-out-of-line-after-a-book-is-added.md))
+- [session] The corrected reorder step on the iPhone simulator (`node tools/dino/ios-queue/queue.mjs status`, #111).
+
+### Slice 765: Dino: three checks of the Windows VM list fail ([slice](slices/765-dino-vm-three-checks-fail.md))
+- [session] An Invoke press on the hidden Back of the locked playlist page: `ReadingBack` has no Invoke pattern, so none was tried.
+- [session] The clean-up after a failed `dino-playlists`: the check passed in both VM runs, so that path did not run.
+
 ### Slice 760: Dino: leftovers from night 2026-12-26-1223 ([slice](slices/760-dino-night-1226-1223-leftovers.md))
 - [session] Item 1: the iOS cold start on a Mac (`ios-open-book-swipe-back.yaml` through the queue, `--device 'iPad Pro 13-inch .*'`): the step's log shows the two `retry.mjs` lines and no timeout.
 - [session] Item 3: that iPad run shows no "Open in Dino?" sheet, and a run with `force_sim_loss=true` covers the replacement simulator.
