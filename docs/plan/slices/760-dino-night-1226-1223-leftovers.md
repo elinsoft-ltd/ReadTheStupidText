@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Planned by the feedback loop, 2026-12-27. Entry and line numbers are in [the note](../notes/2026-12-26-1223-feedback-loop.md). Items marked (check first) come from the audit and were not re-read by the loop: confirm, then fix or tick with the reason.*
+*In progress (claimed).*
 
 **Untried:** none
 
