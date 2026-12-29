@@ -6,7 +6,7 @@
 
 *Cleanup check 2026-12-26 (origin/main 307dd3b17): keep open, not started. 9 of the 22 lines are closed (ticked below), 13 are left and still true in the code. Part C of Slice 704 is merged (#2616), so the flow and workflow lines are free; part A, which then held `LayoutPassTrace.cs` and `tests/Dino/DinoReader.Tests/**`, merged on 2026-12-27 (#2658), so nothing holds this slice.*
 
-*Built 2026-12-29 (PR #2738), not merged yet; what is still untried is under "Not yet verified" below.* Planned (2026-12-25, moved out of Slice 719 by the plan cleanup). Four lines added 2026-12-27 from the checks of Slice 704 part A (lines a to d below).
+*Built 2026-12-29, merged as PR #2738 (e3e2456); what is still untried is under "Not yet verified" below.* Planned (2026-12-25, moved out of Slice 719 by the plan cleanup). Four lines added 2026-12-27 from the checks of Slice 704 part A (lines a to d below).
 
 **Untried:** none
 
@@ -119,7 +119,11 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s746-g2-medium.md findings 4
 
 - The menu (bottom bar and side rail) on iOS with the code of 053ae1d41; it compiles for iOS, nobody has seen it there. Tried on 2026-12-29: run 52490102627 stopped on a simulator connection fault before any flow; run 52493226333 failed the first wait of `ios-onboarding-tour.yaml` although "Choose your language" was on screen (the log shows no screen read by the test driver in those 300 s and an idle app; cause not proven); the next run got no Mac from GitHub twice. To check: `dinoreader-ios-sim.yml` with flows `ios-corner-tabs.yaml`, `ios-landscape-gate.yaml` and `ios-onboarding-tour.yaml`.
 
-#### For CLAUDE.md
+#### Small review findings (not fixed)
+
+- 12 lines, moved to docs/plan/small-findings.md
+
+#### For CLAUDE.md (lifted 2026-12-29)
 
 - In `src/Dino/DinoReader.App/CLAUDE.md`, the redraw rule that says "no retry loops": the bounded retry of a failed pass is the exception (3 tries in a row, `DinoReader.Core/PassRetry.cs`), for the Windows `COMException 0x800F1000`. (Slice 746: docs/plan/slices/746-dino-small-review-findings-held-by-704-a-and-c.md)
 - Every build of the corner tabs makes its own views; never put a kept view back in (`CornerTabs.cs`). (Slice 746: docs/plan/slices/746-dino-small-review-findings-held-by-704-a-and-c.md)

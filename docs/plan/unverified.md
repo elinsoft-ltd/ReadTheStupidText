@@ -38,6 +38,15 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 767: Dino: the grown-up hold takes 1 second instead of 2 ([slice](slices/767-dino-grown-up-hold-one-second.md))
+- [session] The hold text in the iOS build's strings, and the gate on an iOS device: no iOS build was read or run (`GalleryTests` tests the 1 second length). Not an owner step.
+
+### Slice 746: Dino: small review findings held by Slice 704 parts A and C ([slice](slices/746-dino-small-review-findings-held-by-704-a-and-c.md))
+- [session] The menu (bottom bar and side rail) on iOS with the merged code, not an owner step: run `dinoreader-ios-sim.yml` with `ios-corner-tabs.yaml`, `ios-landscape-gate.yaml` and `ios-onboarding-tour.yaml`. GitHub runs 52490102627, 52493226333 and 52502393068 did not complete.
+
+### Slice 729: Dino: build the iOS app with Xcode 27.3 ([slice](slices/729-dino-ios-xcode-27-3.md))
+- [owner] **You:** Install .NET SDK 11.0.101 on this PC | 1. Run https://builds.dotnet.microsoft.com/dotnet/Sdk/11.0.101/dotnet-sdk-11.0.101-win-x64.exe and accept the Windows prompt. 2. In a terminal opened as administrator: dotnet workload install android ios maccatalyst maui-android maui-ios maui-windows --version 11.0.101.2
+
 ### Slice 762: Dino: the Microsoft Store's English name is still the old one ([slice](slices/762-dino-microsoft-store-english-name.md))
 - [chrome] That a release's `msstore submission update` carrying the English title "Dino: Kids Books & Stories" is published under that title, and that the same call accepts the German title from `de.md` (needs the next Dino Windows release).
 - [chrome] Partner Center's submission history (and submission 107) was not read: Chrome was not connected.
