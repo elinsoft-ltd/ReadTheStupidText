@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Planned (new 2026-12-28, found by the Slice 750 part L test run). No outside waits.*
+*In progress (claimed).*
 
 **Untried:** that the playlist lock row can be found by UI Automation on Windows at all (read in code below, no probe run); the causes of all three failures.
 
