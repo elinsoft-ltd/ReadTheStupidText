@@ -112,7 +112,7 @@ function Get-SwipeTarget([int]$Start, [int]$Delta, [int]$Min, [int]$Max) {
 # Slice 746 d: Android eats the touch slop at the start of a drag, so a swipe of $Length px moves the shelf by less. The distance the check wants is the swipe's own length less a fifth of it (the slop with room to spare:
 # 566 px moved 487 px = 86%), and never more than one tile: a swipe that is long enough still wants a whole tile, a short one wants proportionally less. A shelf that does not scroll at all (about 0 px) still fails,
 # and so does a picked-up book (the 'drag start' and order checks below), so the number is not lowered to pass.
-function Get-WantedScroll([int]$SwipeLength, [int]$TileHeight) { return [math]::Min($TileHeight, [int][math]::Floor($SwipeLength * 0.8)) }
+function Get-WantedScroll([int]$SwipeLength, [int]$TileHeight) { return [math]::Max(1, [math]::Min($TileHeight, [int][math]::Floor($SwipeLength * 0.8))) }   # at least 1 px, so a swipe the target clamp cut to nothing cannot pass without a scroll
 
 # Slice 665: a quick swipe that starts on a book is not a drag. Vertical: the shelf scrolls by at least a tile and the order is unchanged; sideways: the shelf stays, the order is unchanged. Neither logs '[Reorder] drag start'.
 # Returns the failures; none when both held.
