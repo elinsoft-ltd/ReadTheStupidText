@@ -5,7 +5,8 @@
 // a changed base class (or an interface with a method body) also runs the tests of every type that inherits from it, directly or not.
 //   own tests   = the test classes that name a type the file declares, or read the file by its name (a class split over files
 //                 has the same own tests in each file);
-//   no changed files given: the files that differ from the merge base with --base (default origin/main), deleted ones read from there.
+//   no changed files given: --base is needed, and the files that differ from the merge base with it are used, deleted ones read from there.
+//   Neither, an unfilled `{changed}` or an unknown option is an error: a run that silently picks nothing would look like a pass.
 // Prints one full class name per line; a file with no test of its own is named on stderr (never silent). With --run it starts one
 // `dotnet test` of the project with exactly those classes, and starts nothing when no class is picked (an empty filter runs everything).
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -226,15 +227,19 @@ const mergeBaseOrNull = (root, base) => {
 };
 
 export function parseArgs(argv) {
-    const opts = { root: resolve(fileURLToPath(new URL('../..', import.meta.url))), base: 'origin/main', project: 'dino', run: false, scanners: false, configuration: '', files: [] };
+    const opts = { root: resolve(fileURLToPath(new URL('../..', import.meta.url))), base: '', project: 'dino', run: false, scanners: false, configuration: '', files: [] };
     for (let i = 0; i < argv.length; i++) {
         const a = argv[i];
         if (a === '--run') opts.run = true;
         else if (a === '--scanners') opts.scanners = true;
         else if (['--root', '--base', '--project', '--configuration'].includes(a)) opts[a.slice(2)] = argv[++i];
+        else if (a.startsWith('-')) throw new Error(`unknown option ${a} (PowerShell passes an unquoted {changed} as -encodedCommand: name the changed files, or --base <ref>)`);
         else opts.files.push(a.replaceAll('\\', '/'));
     }
     if (!['dino', 'shared'].includes(opts.project)) throw new Error(`--project is dino or shared, not ${opts.project}`);
+    if (opts.files.includes('{changed}')) throw new Error('{changed} was not filled in: name the changed files instead, or --base <ref>');
+    if (!opts.files.length && !opts.base) throw new Error('nothing to pick from: name the changed files, or --base <ref>');
+    opts.base ||= 'origin/main';
     return opts;
 }
 

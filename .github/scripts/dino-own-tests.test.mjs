@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { declarations, inheritors, main, ownTests, testCommand } from './dino-own-tests.mjs';
 
 const CORE = 'src/Dino/DinoReader.Core/';
@@ -220,6 +221,32 @@ test('a deleted file given by name is read from the merge base (the PC passes fi
 test('a checkout with no merge base is an error, never an empty pick', (t) => {
     const { root } = gitRepo(t, { [`${CORE}A.cs`]: src('public class A { }') });
     assert.throws(() => main(['--root', root, '--base', 'origin/main']));
+});
+
+/** The program as a shell starts it, in a repo where origin/main resolves and nothing changed. */
+function startProgram(t, args) {
+    const { root, git } = gitRepo(t, { [`${CORE}A.cs`]: src('public class A { }') });
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    return spawnSync(process.execPath, [fileURLToPath(new URL('./dino-own-tests.mjs', import.meta.url)), '--root', root, '--run', ...args], { encoding: 'utf8' });
+}
+
+test('an unfilled {changed}, or neither files nor --base, fails the run and says why', (t) => {
+    const refused = [
+        [['{changed}'], /\{changed\} was not filled in/],
+        [['-encodedCommand', 'YwBoAGEAbgBnAGUAZAA='], /unknown option -encodedCommand/],
+        [[], /name the changed files, or --base/],
+    ];
+    for (const [args, message] of refused) {
+        const run = startProgram(t, args);
+        assert.notEqual(run.status, 0, `${args.join(' ')}: ${run.stdout}`);
+        assert.match(run.stderr, message);
+    }
+});
+
+test('a list of files that holds no Dino file is a normal run that starts nothing', (t) => {
+    const run = startProgram(t, ['README.md', 'tools/x.ps1']);
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(run.stdout, /no test class picked for 0 changed Dino file\(s\), nothing run/);
 });
 
 test('an unknown --project is refused', () => {
