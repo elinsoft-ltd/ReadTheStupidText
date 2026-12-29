@@ -45,8 +45,9 @@ Evidence copies: `D:\ReadTheStupidText-worktrees\reviews\s750l-device\run3\` (`s
 - [x] 3. A test for the fix that fails without it.
   - Met by `A_corner_tab_build_puts_in_only_its_own_new_layout_and_never_moves_a_view_of_an_earlier_one` in `tests/Dino/DinoReader.Tests/PassRetryTests.cs`, which came with the fix (053ae1d41). 2026-12-29: `CornerTabs.cs` before the fix (`053ae1d41^`) holds `this.Add(` and `.Remove(`, which the test forbids. With the old `CornerTabs.cs` and `Tour/CornerTabs.Stacked.cs` in the working tree, `--filter-class DinoReader.Tests.PassRetryTests` failed that test (and 3 more of the class: 4 of 16); after `git checkout` of both files all 16 passed. The old files were never committed. No new test file is needed.
 - [x] 4. A new stage in `tools/desktop-vm/checks/dino-keyboard.ps1` that kills and restarts the app and asserts the lock row shows; then update the comment of its `Open-GateByCtrlL` workaround. The workaround and the helpers `Restart-Dino` and `Get-ShelfState` come with PR #2711 (Slice 750 part L); this is a note, not a wait.
-  - Built 2026-12-29: stage `lock row and Books tab after restarts` (`Test-LockRowAfterRestart`), the first stage, straight after setup in a `-Check dino-keyboard` run. It runs `Restart-Dino` `$RestartsForLockRow` (14) times and after each, before anything opens the gate, asserts `GalleryLock` is visible within 10 s and that the Books hit (`CornerTabBooks`) has the UIA Name `$BooksTabSelectedName` ('Books, selected', confirmed on the VM). Every failure starts with FAIL, names the restart and carries `Get-ShelfState`; the summary and failure texts give the seconds. The comment of `Open-GateByCtrlL` names the stage.
+  - Built 2026-12-29: stage `lock row and Books tab after restarts` (`Test-LockRowAfterRestart`), the first stage, straight after setup in a `-Check dino-keyboard` run. It runs `Restart-Dino` `$RestartsForLockRow` (14) times and after each, before anything opens the gate, asserts `GalleryLock` is visible within 10 s and that the Books hit (`CornerTabBooks`) has the UIA Name `$BooksTabSelectedName` ('Books, selected', confirmed on the VM). A missing lock row or unselected Books tab starts with FAIL, names the restart and carries `Get-ShelfState`; the summary and failure texts give the seconds. The comment of `Open-GateByCtrlL` names the stage.
   - Fails without the fix: the old build (dino-windows-6fcdb59a2021, the code before the fix) failed with 'the lock row is missing from the shelf after restart 2 of 14 (waited 10 s)' (`reviews/s763-device/b5-old1.log`). The fixed build (dino-windows-97c976512fd4) passed all 12 stages, 14 restarts in 80 s (`reviews/s763-device/b5-fixed.log`).
+  - After merging `main` (4a01d8625, which brought the 1-second gate hold of Slice 767), a build of that commit (dino-windows-7b115cb149ad) passed all 12 stages, 14 restarts in 95 s (`reviews/s763-device/b7-merged.log`). The try before it (`b6-merged.log`) was stopped at the 10-minute limit on a busy PC with no result.
   - The fault is chance: the old build passed three earlier runs, two with 5 restarts each when the stage ran last (`vm-prefix.log`, `vm-prefix2.log`) and one with 8 restarts at the front (`b4-old1.log`). At about 1 in 10 per cold start, 14 restarts miss it about 23% of the time, so one pass is not proof that the fault is gone.
   - Time: about 131 s for the whole check with 8 restarts (host log stamps); about 170 s with 14 (inferred from screenshot times), limit 240 s.
 - [x] 5. Check the same path (setup, kill, start again) on the rail layouts of an Android tablet and an iPad, and fix it there too if it shows.
@@ -65,6 +66,7 @@ Evidence copies: `D:\ReadTheStupidText-worktrees\reviews\s750l-device\run3\` (`s
 - `reviews/s763-flowfix-medium.md` (check pass on that fix): 0 findings.
 - [Cloud review of 782ee0ff6](https://github.com/elinsoft-ltd/ReadTheStupidText/pull/2753#issuecomment-8187502665) (a PR comment): 1 important (10 restarts might pass the 240 s limit), fixed; 3 small.
 - `reviews/s763-b3-medium.md`: 0 important, 4 small.
+- `reviews/s763-high.md` (the whole change after merging `main`, over 100 code lines): 0 important, 3 small.
 
 *From review:*
 
@@ -72,6 +74,7 @@ Evidence copies: `D:\ReadTheStupidText-worktrees\reviews\s750l-device\run3\` (`s
 - review read: reviews/s763-flow-medium.md findings 5/5 "On iOS the flow can pass without ever showing an iPad rail."
 - review read: reviews/s763-flowfix-medium.md findings 0/0 "all five items in one grid row with the same padding"
 - review read: reviews/s763-b3-medium.md findings 4/4 "A lock-row failure now skips every other keyboard stage"
+- review read: reviews/s763-high.md findings 3/3 "does not name which restart"
 - Applied #1 (`reviews/s763-flow-medium.md`, the Outcome of that file is the fixer report): each restart waits for the lock below Settings, which only the rail gives (476e42af2); checked by `reviews/s763-flowfix-medium.md`.
 - Applied #1 of the cloud review of 782ee0ff6 (fixer report: the CLOUD TRIAGE comment on PR #2753): the count went from 10 to 8, then to 14 after the check's time was measured on the VM. Its #3 (`RestartsRun` not initialised) was fixed too.
 - Answered by the `b5-old1.log` and `b5-fixed.log` runs: cloud review #2 and b3 #1 (the stage not shown to fail without the fix), and b3 #2 (14 restarts not run, item 4 still saying 8).
@@ -85,6 +88,9 @@ Evidence copies: `D:\ReadTheStupidText-worktrees\reviews\s750l-device\run3\` (`s
 - Skipped #1, its second part (`reviews/s763-b3-medium.md`): "one look accepts the lock" - small, not fixed.
 - Skipped #3 (`reviews/s763-b3-medium.md`): "A lock-row failure now skips every other keyboard stage" - small, not fixed.
 - Skipped #4 (`reviews/s763-b3-medium.md`): "holds only for a single-check run" - small, not fixed.
+- Skipped #1 (`reviews/s763-high.md`): "does not name which restart" - small, not fixed.
+- Skipped #2 (`reviews/s763-high.md`): "does not follow" - small, not fixed.
+- Skipped #3 (`reviews/s763-high.md`): "The comment still says the gate hold is 2 s; it is 1 s." - small, not fixed; came with `main`.
 
 #### Small review findings (not fixed)
 
@@ -99,8 +105,11 @@ Evidence copies: `D:\ReadTheStupidText-worktrees\reviews\s750l-device\run3\` (`s
 - tools/desktop-vm/checks/dino-keyboard.ps1:578 a lock-row failure stops the later keyboard stages (reviews/s763-b3-medium.md #3)
 - tools/desktop-vm/checks/dino-keyboard.ps1:413 "straight after setup" holds only in a single-check run (reviews/s763-b3-medium.md #4)
 - tools/desktop-vm/checks/dino-keyboard.ps1:7 the header comment does not say the first stage replaces the `dino-launch` process (cloud review of 782ee0ff6 #4, PR #2753 comment)
+- tools/desktop-vm/checks/dino-keyboard.ps1:419 a failure inside `Restart-Dino` or the Books tab lookup does not name the restart (reviews/s763-high.md #1)
+- tools/desktop-vm/checks/dino-keyboard.ps1:170 the comment's "so this stage is the last" does not follow, also line 376 (reviews/s763-high.md #2)
+- tools/desktop-vm/checks/dino-keyboard.ps1:191 the comment says the gate hold is 2 s, it is 1 s (reviews/s763-high.md #3)
 
 #### Seen, not caused here
 
-- `esc-from-grown-up-page` failed once on the VM ('Esc on the Settings list locked the shelf', `reviews/s763-device/vm-fixed.log`) and passed in the five other runs that reached it (`vm-fixed2`, `vm-prefix`, `vm-prefix2`, `b4-old1`, `b5-fixed`); the cause is not known, likely a race in the check.
+- `esc-from-grown-up-page` failed once on the VM ('Esc on the Settings list locked the shelf', `reviews/s763-device/vm-fixed.log`) and passed in the six other finished runs that reached it (`vm-fixed2`, `vm-prefix`, `vm-prefix2`, `b4-old1`, `b5-fixed`, `b7-merged`); the cause is not known, likely a race in the check.
 - The flow-fix review saw saved sideways-phone dumps where the rail's lock row overlaps Settings (`reviews/s763-flowfix-medium.md`); not checked further.
