@@ -7,7 +7,7 @@
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 . "$PSScriptRoot\_lib.ps1"
 
-$HoldRingName = 'Press and hold for 2 seconds'   # Gate_HoldDescription on the HoldRing
+$HoldRingName = 'Press and hold for 1 second'   # Gate_HoldDescription on the HoldRing
 $HoldMs = 3500
 $LockWaitSec = 60                                 # the gate's 30 s plus the page's own second ticks
 

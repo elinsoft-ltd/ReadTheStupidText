@@ -49,7 +49,7 @@ name: iOS Sonos hand-back gate, refused then passed
     id: SonosLinkConnect
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
-    visible: "Press and hold for 2 seconds.*"
+    visible: "Press and hold for 1 second.*"
     timeout: 15000
 - tapOn: Cancel
 - extendedWaitUntil:
@@ -62,7 +62,7 @@ name: iOS Sonos hand-back gate, refused then passed
     id: SonosLinkConnect
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
-    visible: "Press and hold for 2 seconds.*"
+    visible: "Press and hold for 1 second.*"
     timeout: 15000
 - tapOn: Cancel
 - extendedWaitUntil:
