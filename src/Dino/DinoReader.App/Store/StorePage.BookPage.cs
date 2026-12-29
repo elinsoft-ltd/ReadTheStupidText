@@ -257,11 +257,18 @@ public partial class StorePage
 	private const double BookSectionTop = 18;
 	private const double BookSectionGap = 6;
 	private const double BookLanguagesTop = 14;
+	private static readonly Thickness RightColumnTitleMargin = new(16, 0);
 
 	// Slice 760 item 4 (board 5, Book_fa): on a one-pane page with the blurb under the header (phone and tablet) the page reads buttons, "About this book" and the blurb, then "Languages" and the flags, each heading 16 bold.
 	// The two headings and the flags move into the page column around the blurb; on Windows (blurb beside the cover) the flags stay under the info, and on two panes PlaceBookPanes owns all of them.
 	private void PlaceBookHeadings(StoreSizes s)
 	{
+		if (s.IsTwoPane || s.BlurbBesideCover)
+		{
+			BookAboutTitle.Margin = RightColumnTitleMargin; // the xaml's own margins: the one-pane path below changed them
+			BookLanguagesTitle.Margin = new Thickness(RightColumnTitleMargin.Left, BookLanguagesTop, RightColumnTitleMargin.Right, 0);
+		}
+
 		if (s.IsTwoPane)
 		{
 			return;
@@ -272,6 +279,7 @@ public partial class StorePage
 			BookRightColumn.MoveInto(BookAboutTitle, 0);
 			BookRightColumn.MoveInto(BookLanguagesTitle, 1);
 			BookDetails.MoveInto(BookLanguages);
+			BookLanguages.Margin = default;
 			return;
 		}
 
