@@ -1,0 +1,45 @@
+### Slice 768 — Dino releases Android and Windows when GitHub gives no Mac to the iPhone build
+**Product:** Dino
+
+*Planned.* High priority: while GitHub has no free Mac, no Dino app release goes out at all.
+
+**Untried:** what `needs.<job>.result` says for a job that no hosted runner ever took, and that `!cancelled()` holds for the jobs after it. GitHub documents only `success`, `failure`, `cancelled` and `skipped`.
+
+**Analytics:** none: release workflow only, nothing a user sees
+
+**Touches:** `.github/workflows/release-dino.yml` (over 20 lines), `.github/scripts/ios-no-runner.test.mjs` (over 20 lines), `.github/CLAUDE.md` (under 20 lines)
+
+## What happened
+
+release-dino runs [52431323918](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/52431323918) and [52487064659](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/52487064659) (both 2026-12-29) published nothing. On attempt 2 `build-dinoios / build` ended `cancelled` with no steps (annotation: "The job was not acquired by Runner of type hosted even after multiple attempts"), the Android and Windows builds succeeded, and `release-publish-dino` was `skipped`. [Slice 733](733-mac-jobs-retry-every-step.md) part A says it must publish Android and Windows then.
+
+## Cause
+
+**Proven** (jobs API, read 2026-12-29): `release-publish-dino` and `name-cancelled-builds-dino` were both `skipped` in all six attempts where the iPhone build got no runner (run 51770805333 attempt 1, run 51841344658 attempt 1, and both attempts of the two runs above). `name-cancelled-builds-dino` asks only `!cancelled() && contains(needs.*.result, 'cancelled')`, and no run above was cancelled (they concluded `failure`, or `success` after a rerun). So the workflow does not see that job's result as `cancelled`.
+
+**Likely** (not observed in our runs): the value is `abandoned`, which GitHub does not document. Another project read it from its own job log in 9 of 9 never-assigned jobs while the jobs API said `cancelled` ([Syndic/unnatural_designs#454](https://github.com/Syndic/unnatural_designs/issues/454)). The logs of a skipped job show nothing, so ours cannot be read back.
+
+**The script is not at fault (proven):** `GH_REPO=elinsoft-ltd/ReadTheStupidText RUN_ID=52487064659 RUN_ATTEMPT=2 node .github/scripts/ios-no-runner.mjs` exits 0, "Publishing without the iPhone build" (run 2026-12-29; same for 52431323918). It is never started, because the job and the step `if:`s compare with `'cancelled'`.
+
+## Design
+
+The `if:`s no longer depend on the undocumented word: "no runner" is **any result other than `success`, `failure` and `skipped`**. Whether the iPhone build really got no Mac stays the script's decision (the jobs API: `cancelled` with no steps, attempt 2 or later), unchanged.
+
+- A build that ran and failed (`failure`, or a timeout with steps) still stops the release; a user-cancelled run is still stopped by `!cancelled()`; attempt 1 still publishes nothing.
+- Android and Windows builds still have to be `success`.
+- The publish step's `IOS_NO_RUNNER` is only read when iOS was due and the draft has no `.ipa`, so `!= 'success'` is enough there.
+- The two failed runs cannot be saved by a rerun (a rerun uses the old workflow file). The next release run on `main` carries their changes.
+
+## Work
+
+- [ ] **1.** probe: if GitHub still has no free `xcode-27` Mac, push a throwaway branch with a push-triggered workflow (no release, no secrets): a reusable workflow with one `runs-on: xcode-27` job that only echoes, and a dependent `ubuntu-latest` job with `if: ${{ !cancelled() }}` that prints `toJSON(needs)`. Write the value here and delete the branch. One try: if a Mac takes the job, write that and go on (the design does not depend on the value).
+- [ ] **2.** `release-publish-dino`: the job `if:`, the two step `if:`s and `IOS_NO_RUNNER` follow the Design above.
+- [ ] **3.** `name-cancelled-builds-dino`: its `if:` and its `jq` filter count the same results as "no runner", and the job writes each build's result into the step summary, so the next real case records the value.
+- [ ] **4.** Tests in `ios-no-runner.test.mjs`: take the real `if:` text of both jobs from the yml and evaluate it for iPhone results `success`, `failure`, `skipped`, `cancelled`, `abandoned` and an unknown word, attempts 1 and 2, a cancelled run, and a failed Android or Windows build. Replace the two assertions that expect `== 'cancelled'`. The new test must fail on today's yml for `abandoned`.
+- [ ] **5.** `.github/CLAUDE.md`, the "Dino publishes without the iPhone build" bullet: a never-acquired job is not `cancelled` in `needs`.
+
+## Verification
+
+- `node --test .github/scripts/ios-no-runner.test.mjs` passes, and actionlint passes on the pull request.
+- The script command above on both failed runs still exits 0 (the real data of the failure).
+- **A run in the same form as the failed one cannot be made at will:** only GitHub's own lack of a free Mac produces a never-acquired job. Item 1 tries it while the shortage lasts. Otherwise the proof is the first real release with no Mac: a *Watch* line, not a work item of this slice. Read `gh run list --workflow release-dino.yml --limit 5` and the job's summary.
