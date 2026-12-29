@@ -535,6 +535,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 759 | Dino Sonos: answer `getUserInfo` | built, merged #2726 (b5c6417b9, 2026-12-29), Worker deployed; not proven to fix the failed add until a new link; checks in unverified.md | #2726 | | [759](../slices/759-dino-sonos-answers-get-user-info.md) |
 | 758 | Dino: the website's privacy page gets the missing sentence about cancelling a download | built: elinsoft-site PR 26 (355dee60), live; `privacy-in-step` run 52434547577 green; docs #2731 (e5917ca2b, 2026-12-29) | #2731 | | [758](../slices/758-dino-privacy-page-cancel-sentence.md) |
 | 765 | Dino: three checks of the Windows VM list fail (book position, playlist lock row, lock on the shelf) | built, merged #2737 (c127b44b8, 2026-12-29, `[skip ci]`); faults of the check scripts, no app change; no release (`tools/desktop-vm` is in no push workflow); all 15 checks passed across two sessions; open checks in unverified.md | #2737 | | [765](../slices/765-dino-vm-three-checks-fail.md) |
+| 753 | Dino: shelf covers touch after a book is added | built, merged #2735 (be6cdbc4d, 2026-12-29); checked on the S21 and the Android emulator; the fault does not show on the iPhone simulator (queue #111), no iOS code needed | #2735 | | [753](../slices/753-dino-shelf-covers-out-of-line-after-a-book-is-added.md) |
 
 ## Shared
 
