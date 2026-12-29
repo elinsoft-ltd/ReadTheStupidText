@@ -49,13 +49,15 @@ All in `tools/desktop-vm/checks`, no app change, so work item 5 (a unit test for
 #### Work
 
 - [x] 1. Probe: run the three checks on the Windows VM, and for failure 2 dump whether UI Automation lists `ReadingPlaylistLock` while the playlist reading page is open. Find each cause, app or check script, and write it here before changing anything. For failures 1 and 3, also run them with the check scripts from before Slice 750 part L.
-- [ ] 2. Fix failure 2 where the cause is.
-- [ ] 3. Fix failure 1 where the cause is. The mock's 270 dp rail stays; a check is not loosened to hide an app fault.
-- [ ] 4. Confirm failure 3 goes away with item 2; if not, find and fix its own cause. A failed check must not leave the app in a state that fails the next one.
+- [x] 2. Fix failure 2 where the cause is. (Code written in `dino-playlists.ps1`: lock found by its two accessible names, locked state asserted by the locked name, Back proved by `ReadingPlaylistLine`.)
+- [x] 3. Fix failure 1 where the cause is. (Code written in `dino-desktop-polish.ps1`: rail measured twice, 270 dp on the locked shelf before the gate, 210 dp on the unlocked corner after it, each with lower and upper bounds.) The mock's 270 dp rail stays; a check is not loosened to hide an app fault.
+- [x] 4. (Code written: `Restore-KidsShelf` in `dino-playlists.ps1` runs on pass and failure and leaves the kids' shelf locked; `dino-lock-touch.ps1` unchanged.) Confirm failure 3 goes away with item 2; if not, find and fix its own cause. A failed check must not leave the app in a state that fails the next one.
 - [ ] 5. An app fix also gets a unit test that fails without it.
 - [ ] 6. Close the open `dino-playlists` lines under Slices 650 and 598 in `docs/plan/unverified.md`.
 
 #### Verification
+
+- Batch 1 (cloud): code only, no run. The Windows VM run of the full default Dino list is still to come on the PC; no check is shown to pass on the VM yet.
 
 - `node .github/scripts/test-map.mjs run`.
 - Windows VM: the full default Dino list (`tools/desktop-vm/Invoke-DesktopTest.ps1`) passes.
