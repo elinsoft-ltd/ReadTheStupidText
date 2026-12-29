@@ -46,7 +46,9 @@ extra com.sonos.MusicServicesWizard.extras.code length=32
 extra com.sonos.MusicServicesWizard.extras.state length=40
 ```
 
-in any order of the extras. Leave Dino with Back instead (the Link screen, then the shelf) and it logs `result code=0 extras=0`.
+in any order of the extras. Back on the Link screen goes to Dino's shelf, and Back there asks "Close Dino: Kids Books & Stories?" (Decision 169), so Back alone brings no result.
+
+Run the check twice: with Dino closed, and with Dino already open from the launcher. The Link screen must show at once both times.
 
 `--es package <name>` starts another Dino package than the Debug one. Remove the app afterwards:
 

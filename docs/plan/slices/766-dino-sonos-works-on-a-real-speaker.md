@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*In progress (2026-12-29, owner ask), high priority. Items 1, 2, 3 and 5 done: the server fix is live and a Dino book played on the real Sonos, started from the Sonos app on the S21. Item 4 (the "wasn't added" message after Connect) is built for Android; only an app release can show it on the real Sonos.*
+*In progress (2026-12-29, owner ask), high priority. Items 1, 2, 3 and 5 done: the server fix is live and a Dino book played on the real Sonos, started from the Sonos app on the S21. Item 4 (the "wasn't added" message after Connect) is built for Android; only an app release can show it on the real Sonos. Items 6 to 8 (owner decisions of 2026-12-29, at the end of this file) are still to be built, in their own pull request after #2748.*
 
 Owner, 2026-12-29, after four failed tries with his own Sonos: "I tried it. dino does not work on sonos. it shows something went wrong", "how come it passed the tests when it is clearly broken", and: give it to the night run, test it with the S21 on the real Sonos, not on our test servers.
 
@@ -55,6 +55,8 @@ Owner, 2026-12-29, after four failed tries with his own Sonos: "I tried it. dino
     - The docs do not say outright whether `callbackPath` is the path or the whole base address. The path is chosen because the page says to extract it from the `redirect_uri`, and Sonos's own `state` carries `callbackPath=/addAccount`. Only the real Sonos can confirm it.
     - Finish the activity that hosts the page, not whichever is current: Sonos starts Dino inside its own task, so a second Dino activity can be alive in the same process. A refused gate keeps the retry as it is. Opening Dino from the launcher afterwards must work.
   - **How it is checked:** the split by unit tests; the hand-back on an emulator with a small caller app whose package starts with `com.sonos.`, which starts the link for a result and logs what comes back. The real Sonos can show it only once an app release holds the change (the rules allow only the released Dino on the S21), so this item stays open until then.
+  - **Built** (PR #2748). Emulator run of 2026-12-29, 11:47 to 11:54 UTC, Debug build of e228a417b with the caller app `tools/emulator/sonos-caller`: the Link screen shows at once and all three extras come back (`result code=-1 extras=3`), with Dino closed and with Dino already open; afterwards the launcher shows the ordinary shelf and the grown-up lock holds; a rotation keeps one Link screen; a link with no Sonos caller still opens the callback address. No crash. Back does not leave the shelf, as Decision 169 wants, so leaving without connecting brings Sonos no result until Dino is closed.
+  - **Left:** step 10 of the repeatable check, on the real Sonos with the first released Dino that holds this change. It also shows whether `callbackPath` is meant as the path.
 - [x] 5. **Keep it proven.** Write the S21 steps down as a repeatable check, with its command or exact steps, so the next Sonos change runs it before a slice is closed.
   - The steps are under *Repeatable check on the real Sonos* below, written from the 11:14 run. That run read the speaker with a small local script, which is not in the repo; the steps name the two questions it asked.
 
@@ -91,6 +93,12 @@ Run it before closing any slice that changes `worker/sonos*` or the app's Sonos 
 
 - Review 1 (high), `reviews/s766-high.md`: 0 important, 5 small. #2 (the four `login_*` details were missing from the event catalogue) is fixed in `docs/analytics/events.md`; the other four are listed below, not fixed.
 - Checks: `npm run typecheck` passed locally; the Worker tests passed in GitHub's `test-downloads` job on 379ca06b4.
+- Second pull request (#2748), review 1 (high), `reviews/s766-result-high.md`: 2 important, 6 small. Both important ones fixed: with Dino already open, the Sonos link opened in the hidden first window (now handed over once the new window is ready, `MainActivity.OnPostCreate`); and how the link ended sent no event (three added).
+- Second pull request, review 2 (medium, the fixes only), `reviews/s766-result-medium.md`: 0 important, 2 small.
+- Second pull request, checks: 13 of 14 test groups passed on GitHub for e228a417b. The 14th (`scripts-node`) failed on a line number cited in `.github/scripts/test-map-selftests.test.mjs`, which is wrong on `main` too; corrected here (283 to 285), and that file's 39 tests pass.
+- Second pull request, check pass on that line and the caller app's README, `reviews/s766-result-check2.md`: 0 important, 2 small (one is this file's merge with `main`, done with the merge).
+
+*For the index pass:* `worker/CLAUDE.md`: a slice that changes `worker/sonos*` or the app's Sonos link is not closed before the *Repeatable check on the real Sonos* of Slice 766 has passed.
 
 *From review:*
 
@@ -102,3 +110,12 @@ Run it before closing any slice that changes `worker/sonos*` or the app's Sonos 
 - worker/sonos-link.ts:635 `login_other_home` also covers a home that was unlinked or purged, so read it as "no linked home for this household" (reviews/s766-high.md #3)
 - worker/sonos.ts:46 a refused login costs one extra D1 read even when no row can be written (reviews/s766-high.md #4)
 - worker/sonos-soap.ts:83 the comment on `SonosRequest.login` still says a missing part makes it null (reviews/s766-high.md #5)
+- src/Dino/DinoReader.App/SonosLinkPage.xaml.cs:284 a page pop that threw after the result was set would skip closing the screen; no path found (reviews/s766-result-high.md #3)
+- src/Dino/DinoReader.App/SonosLinkPage.xaml.cs:250 if the Sonos-started screen ends while the grown-up gate is open, the callback address is opened as before (reviews/s766-result-high.md #4)
+- src/Dino/DinoReader.App/App.xaml.cs:520 a language change, first run or forced update inside the Sonos-started window acts on the first window (reviews/s766-result-high.md #5)
+- src/Dino/DinoReader.App/App.xaml.cs:115 a late stop of an ending Sonos window pauses background work and counts one `app_backgrounded` too many (reviews/s766-result-high.md #6)
+- src/Dino/DinoReader.App/Testing/CLAUDE.md:26 the `sonos-hand-back` hook's text is stale (reviews/s766-result-high.md #7)
+- src/Dino/DinoReader.Core/SonosLink.cs:54 a space in Sonos's `state` would come back as `+`; none seen (reviews/s766-result-high.md #8)
+- src/Dino/DinoReader.App/Platforms/Android/MainActivity.cs:72 a link from a browser can open in the hidden window while a Sonos-started screen is left open; a second tap works (reviews/s766-result-medium.md #1)
+- src/Dino/DinoReader.App/SonosLinkPage.xaml.cs:258 a callback address that fails to open is not counted (reviews/s766-result-medium.md #2)
+- tools/emulator/sonos-caller/README.md:51 no step says how to close Dino before the "closed" run (reviews/s766-result-check2.md #1)
