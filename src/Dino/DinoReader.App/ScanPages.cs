@@ -11,7 +11,7 @@ namespace DinoReader;
 /// as a generated page, so mixed stories read as one book.
 /// </summary>
 public sealed class ScanPages(string text, IReadOnlyList<StoryPage> storyPages, IReadOnlyList<SentenceSpan> sentences,
-	Func<string?, string?> resolveImage, ITextMeasurer measurer, string font, ReadingTheme theme, Action<TappedEventArgs> onTap, Action<SwipedEventArgs> onSwipe) : IPageRenderer
+	Func<string?, string?> resolveImage, ITextMeasurer measurer, string font, ReadingTheme theme, Action<TappedEventArgs> onTap, Action<SwipedEventArgs> onSwipe, PagePictureSwap swap) : IPageRenderer
 {
 	private sealed record Slot(int StoryPage, string? Image, Size ImageSize, ComposedPage? Generated)
 	{
@@ -22,7 +22,7 @@ public sealed class ScanPages(string text, IReadOnlyList<StoryPage> storyPages, 
 	private ScanLayout _layout = null!;
 	private List<Slot> _slots = [];
 	private Size _card;
-	private readonly PagePictureSwap _swap = new();
+	private readonly PagePictureSwap _swap = swap; // the surface's own (Slice 755 9b): it outlives a relayout
 	private ZoomablePage? _view;
 
 	public int PageCount => _slots.Count;

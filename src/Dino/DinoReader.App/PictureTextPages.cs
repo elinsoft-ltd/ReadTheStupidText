@@ -16,7 +16,7 @@ namespace DinoReader;
 /// </summary>
 public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> storyPages, IReadOnlyList<SentenceSpan> sentences,
 	Func<string?, string?> resolveImage, string font, ReadingTheme theme, bool rightToLeft, Action<int> onSentence,
-	Action<SwipedEventArgs> onSwipe, bool wordsOver, bool textInPictures, bool sideways, ControlsPlacement controls, double cardTop, bool stacked = false, bool previewWords = false, bool previewSplit = false, bool previewCover = false) : IPageRenderer
+	Action<SwipedEventArgs> onSwipe, bool wordsOver, bool textInPictures, bool sideways, ControlsPlacement controls, double cardTop, PagePictureSwap swap, bool stacked = false, bool previewWords = false, bool previewSplit = false, bool previewCover = false) : IPageRenderer
 {
 	private const double SplitPanelCorner = 18; // Slice 648 F1 (WinPreview): the split preview's words panel: radius 18, padding 24, 24 px words
 	private static readonly Thickness SplitPanelPadding = new(24, 24);
@@ -55,7 +55,7 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 	private ScrollView? _scroll;
 	private double _scrollPad;
 	private int _drawnPage = -1;
-	private readonly PagePictureSwap _swap = new();
+	private readonly PagePictureSwap _swap = swap; // the surface's own (Slice 755 9b): it outlives a relayout
 	private string _pageText = "";
 
 	// Slice 171: the card's line table, read from the label's own native layout once per page and width (never on Mark), and the pitch last seen per font, which sizes a new card before its first read so it does not jump.

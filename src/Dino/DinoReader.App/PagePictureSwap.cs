@@ -5,12 +5,12 @@ using DinoReader.Core;
 namespace DinoReader;
 
 /// <summary>
-/// Slice 755 9a: puts a page's view into the boxes layer so that, on a turn from one picture page to another, the old page stays until the
+/// Slice 755 9a, 9b: puts a page's view into the boxes layer so that, on a turn from one picture page to another, the old page stays until the
 /// new picture is loaded (or 300 ms are over) and the two change in one call. One code path for Android, iOS and Windows. The rules are Core's <see cref="PageSwap"/>.
-/// The old view is never moved to another parent (that would load its picture again); it takes no touch, is out of the accessibility tree
+/// One instance lives in the <see cref="ReadingSurface"/> and goes to every renderer it creates, so it outlives a relayout (9b). The old view is never moved to another parent (that would load its picture again); it takes no touch, is out of the accessibility tree
 /// and is removed on the swap. The new view is drawn with Opacity 0 meanwhile: loading does not depend on opacity.
 /// </summary>
-internal sealed class PagePictureSwap
+public sealed class PagePictureSwap
 {
 	private readonly PageSwap _rules = new();
 	private readonly Stopwatch _clock = Stopwatch.StartNew();
@@ -19,6 +19,16 @@ internal sealed class PagePictureSwap
 	private View? _old;
 	private Size _layout;
 	private int _page;
+
+	/// <summary>A new book: forgets the page shown and any pending swap (the next page is drawn at once). The layer is emptied by that draw.</summary>
+	public void Forget()
+	{
+		Unwatch();
+		_rules.Forget();
+		_current = null;
+		_old = null;
+		_layout = default;
+	}
 
 	/// <summary>Empties the layer at once (a page out of range, or a page the renderer does not draw).</summary>
 	public void Clear(AbsoluteLayout layer)
@@ -36,7 +46,8 @@ internal sealed class PagePictureSwap
 		List<Image> images = ImagesOf(content);
 		bool mine = _current is not null && layer.Children.Contains(_current);
 		Unwatch();
-		bool keep = _rules.Begin(page, images.Count > 0, mine && layout == _layout, _clock.ElapsedMilliseconds);
+		LayoutChange change = mine ? PageSwap.Classify(_layout.Width, _layout.Height, layout.Width, layout.Height) : LayoutChange.Far;
+		bool keep = _rules.Begin(page, images.Count > 0, change, _clock.ElapsedMilliseconds);
 		int generation = _rules.Generation;
 		Arrange(layer, content, keep);
 		_layout = layout;

@@ -8,6 +8,19 @@ public enum PageSwapReason
     Limit,
 }
 
+/// <summary>How the card the page is drawn for compares with the one of the page on screen (Slice 755 9b).</summary>
+public enum LayoutChange
+{
+    /// <summary>Nothing is on screen to keep, or the card changed a lot (rotation, fold, a much larger window): swap at once.</summary>
+    Far,
+
+    /// <summary>The same card size.</summary>
+    Same,
+
+    /// <summary>A small change (neither width nor height moved by more than a quarter): the old page may stay, as at a turn.</summary>
+    Close,
+}
+
 /// <summary>
 /// The rules of a page turn that keeps the old page on screen until the new picture is there (Slice 755 9a). Pure: the caller
 /// reads the clock and applies the answers to views. A turn gets a generation number; an event that carries an earlier one does nothing.
@@ -29,21 +42,54 @@ public sealed class PageSwap
     /// <summary>Whether an old page is still being kept.</summary>
     public bool Pending => _pending;
 
+    /// <summary>Whether a card of <paramref name="newWidth"/> x <paramref name="newHeight"/> is the same as, close to or far from the old one.</summary>
+    public static LayoutChange Classify(double oldWidth, double oldHeight, double newWidth, double newHeight)
+    {
+        if (oldWidth <= 0 || oldHeight <= 0 || newWidth <= 0 || newHeight <= 0)
+        {
+            return LayoutChange.Far;
+        }
+
+        if (oldWidth == newWidth && oldHeight == newHeight)
+        {
+            return LayoutChange.Same;
+        }
+
+        bool close = Math.Abs(newWidth - oldWidth) <= oldWidth / 4 && Math.Abs(newHeight - oldHeight) <= oldHeight / 4;
+        return close ? LayoutChange.Close : LayoutChange.Far;
+    }
+
     /// <summary>
-    /// Starts a turn to <paramref name="page"/>. True: keep the old page until <see cref="OnLoading"/> or <see cref="OnTick"/> ends it
-    /// (only from a page with a picture to another page with one, in the same layout, never for a redraw of the same page).
-    /// False: the old page goes at once. Either way the swap of any earlier turn is over.
+    /// Starts a turn to <paramref name="page"/>, or a redraw of the page on screen after a size change. True: keep the old page until <see cref="OnLoading"/>, <see cref="OnTick"/> or
+    /// <see cref="Expire"/> ends it (only from a page with a picture to a page with one, and only when the card did not change a lot; the same page again only after a small size change).
+    /// False: the old page goes at once. Either way the swap of any earlier turn is over. A kept redraw of the page whose turn is still pending
+    /// keeps that turn's start time, so the hold never adds up.
     /// </summary>
-    public bool Begin(int page, bool hasPicture, bool sameLayout, long nowMilliseconds)
+    public bool Begin(int page, bool hasPicture, LayoutChange change, long nowMilliseconds)
     {
         Generation++;
-        bool keep = sameLayout && hasPicture && _shownHasPicture && page != _shownPage;
+        bool near = change == LayoutChange.Close || (change == LayoutChange.Same && page != _shownPage);
+        bool keep = near && hasPicture && _shownHasPicture;
+        bool sameTurn = keep && _pending && page == _shownPage;
         _shownPage = page;
         _shownHasPicture = hasPicture;
         _pending = keep;
         _started = false;
-        _beganAt = nowMilliseconds;
+        if (!sameTurn)
+        {
+            _beganAt = nowMilliseconds;
+        }
+
         return keep;
+    }
+
+    /// <summary>A new book: no page shown is remembered, so the next page is drawn at once and a book never keeps a page of the book before.</summary>
+    public void Forget()
+    {
+        _shownPage = -1;
+        _shownHasPicture = false;
+        _pending = false;
+        Generation++;
     }
 
     /// <summary>
