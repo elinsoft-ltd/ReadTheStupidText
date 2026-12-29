@@ -69,6 +69,7 @@ $dinoUsage = Get-GroupCommand 'dino-usage'
 $dinoFileReaders = Get-GroupCommand 'dino-file-readers'
 $dinoWired = @($dinoOwn, $sharedGuards, $sharedOwn)   # registration and startup files
 $dinoSource = $dinoWired + @($sharedWinTests)   # every other file of DinoReader.App and DinoReader.Core
+$sharedSource = @($dinoOwn, $sharedDebug, $sharedGuards, $sharedOwn)   # Slice 743 part B: a src/Shared source file runs its own tests, never a whole test project
 # Slice 703 part A: the Python tests, and the download hold self-test that any tools/emulator/ change adds (it sorts before the other tool groups).
 $toolsPython = Get-GroupCommand 'tools-python'
 $downloadHold = @(Get-GroupCommand 'tools-download-hold-powershell'; Get-GroupCommand 'tools-download-hold-pwsh')
@@ -88,11 +89,8 @@ function Assert-NoRtst([string]$Name, [string[]]$Files) {
     if ($rtstLines.Count -gt 0) { $script:failed++; Write-Host "FAIL: $Name names RTST: $($rtstLines -join ' | ')" }
 }
 
-# Mobile.Shared always names the Dino Android app and the shared and Dino test projects, even for iOS-only code (which CI maps to iOS alone).
-$shared = Get-CheckLines @('src/Shared/Sirous.Reading.Mobile.Shared/Platforms/iOS/X.cs')
-foreach ($line in $dinoAndroid, $sharedDebug, $sharedTests, $sharedWinTests, $dinoTests1, $dinoTests2, $dinoTests3) {
-    if ($shared -notcontains $line) { $failed++; Write-Host "FAIL: Mobile.Shared iOS file is missing [$line]; got: $($shared -join ' | ')" }
-}
+# Mobile.Shared always names the Dino Android app, even for iOS-only code (which CI maps to iOS alone).
+Assert-Lines 'Slice 743 part B: a Mobile.Shared iOS file runs the Dino Android build and its own tests, with no Windows-only tests' @('src/Shared/Sirous.Reading.Mobile.Shared/Platforms/iOS/X.cs') (@($dinoAndroid) + $sharedSource)
 Assert-NoRtst 'a Mobile.Shared file' @('src/Shared/Sirous.Reading.Mobile.Shared/PackDownloadHost.cs')
 Assert-NoRtst 'a Domain file' @('src/Shared/Sirous.Reading.Domain/A.cs')
 Assert-NoRtst 'a DinoReader.Core file' @('src/Dino/DinoReader.Core/A.cs')
@@ -115,7 +113,7 @@ Assert-Lines 'Slice 616: the RTST solution file prints nothing to run' @('ReadTh
 Assert-Lines 'Slice 616: an RTST file next to a Dino file leaves only the Dino checks' @('src/Rtst/ReadTheStupidText.Mobile/A.cs', 'src/Dino/DinoReader.Core/A.cs') (@($dinoAndroid, $dinoWindows) + $dinoSource)
 Assert-Lines 'Slice 616: TestFakes.cs (a Shared.Tests file) runs only the shared tests, with no build' @('tests/Shared/Shared.Tests/TestFakes.cs') @($sharedDebug, $sharedTests, $sharedWinTests)
 Assert-Lines 'Slice 616: MainThreadStub.cs runs only the shared tests, with no build' @('tests/Shared/Shared.Tests/MainThreadStub.cs') @($sharedDebug, $sharedTests, $sharedWinTests)
-Assert-Lines 'the Android sherpa packaging props run the shared tests (SherpaVersionPinTests reads them) and the script tests, with no Dino build (Slice 633 item 5)' @('src/Shared/AndroidSherpaPackaging.props') @($scriptsNode, $sharedDebug,$sharedTests, $sharedWinTests)
+Assert-Lines 'the Android sherpa packaging props run the script tests and the Shared classes that read them (SherpaVersionPinTests), with no Dino build (Slice 633 item 5, 743 part B)' @('src/Shared/AndroidSherpaPackaging.props') @($scriptsNode, $sharedOwn)
 Assert-Lines 'a Shared.Tests file runs the shared tests with no build' @('tests/Shared/Shared.Tests/A.cs') @($sharedDebug, $sharedTests, $sharedWinTests)
 Assert-Lines 'Slice 615: a Shared.Windows.Tests file runs only the Windows-only shared tests, with no build' @('tests/Shared/Shared.Windows.Tests/A.cs') @($sharedWinTests)
 Assert-Lines 'a Dino test file runs the Dino tests with no build' @('tests/Dino/DinoReader.Tests/A.cs') @($dinoTests1, $dinoTests2, $dinoTests3)
@@ -228,13 +226,8 @@ try {
     Remove-Item -LiteralPath $fixtureScripts, $fixtureClaude, (Join-Path $fixture '.github'), $fixture -Force
 }
 
-$infra = Get-CheckLines @('src/Shared/Sirous.Reading.Infrastructure/A.cs')
-foreach ($line in $dinoTests1, $dinoTests2, $dinoTests3) { if ($infra -notcontains $line) { $failed++; Write-Host "FAIL: Infrastructure (used by Dino's Windows head) is missing [$line]; got: $($infra -join ' | ')" } }
-
-$domain = Get-CheckLines @('src/Shared/Sirous.Reading.Domain/A.cs')
-foreach ($line in $sharedDebug, $sharedTests, $sharedWinTests, $dinoTests1, $dinoTests2, $dinoTests3) {
-    if ($domain -notcontains $line) { $failed++; Write-Host "FAIL: Domain is missing [$line]; got: $($domain -join ' | ')" }
-}
+Assert-Lines "Slice 743 part B: an Infrastructure file (Dino's Windows head reads with it) runs the Dino Windows build and its own tests" @('src/Shared/Sirous.Reading.Infrastructure/A.cs') (@($dinoWindows) + $sharedSource + @($sharedWinTests))
+Assert-Lines 'Slice 743 part B: a Domain file runs both Dino builds and its own tests' @('src/Shared/Sirous.Reading.Domain/A.cs') (@($dinoAndroid, $dinoWindows) + $sharedSource + @($sharedWinTests))
 
 if ($failed) { Write-Host "$failed check(s) failed."; exit 1 }
 Write-Host "All test-targets -Checks checks pass (PowerShell $($PSVersionTable.PSVersion))."

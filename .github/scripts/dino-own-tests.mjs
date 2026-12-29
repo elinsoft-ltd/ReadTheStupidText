@@ -14,10 +14,25 @@ import { readFileSync } from 'node:fs';
 import { posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isEntryPoint } from '../../tools/dino/music/music-lib.mjs';
-import { PROJECTS, canCompile, classesIn, declaredTypes, filterOf, identifiers, stripComments, stripProse, testClasses, workingFiles } from './test-map-areas.mjs';
+import { PROJECTS, classesIn, declaredTypes, filterOf, identifiers, stripComments, stripProse, testClasses, workingFiles } from './test-map-areas.mjs';
 import { LIST_PATH, matches, readList } from './test-map.mjs';
 
 const DINO_SOURCE = 'src/Dino/';
+/** Slice 743 part B: the changed files the program picks for: Dino's own, and the shared code Dino is built from. */
+const OWN_SOURCES = [DINO_SOURCE, 'src/Shared/'];
+/** The three test projects the program picks classes in; `Shared.Windows.Tests` is its own project (it runs on Windows only). */
+// Written out, not spread from PROJECTS: test-map-areas.mjs imports this file and this file imports PROJECTS from it (a spread would read it before it exists).
+export const PICK_PROJECTS = { dino: 'tests/Dino/DinoReader.Tests/', shared: 'tests/Shared/Shared.Tests/', sharedwindows: 'tests/Shared/Shared.Windows.Tests/' };
+const PROJECT_KEYS = Object.fromEntries(Object.entries(PICK_PROJECTS).map(([key, path]) => [path, key]));
+/** The shared projects Shared.Windows.Tests references (Domain, Application, Infrastructure's Windows target): a type of any other file cannot be named there. */
+const WINDOWS_TEST_SOURCES = ['Domain', 'Application', 'Infrastructure'].map((name) => `src/Shared/Sirous.Reading.${name}/`);
+const isOwnSource = (file) => OWN_SOURCES.some((root) => file.startsWith(root));
+/** Can a class of `project` compile a type declared in `file`? Shared.Tests no Dino file; Shared.Windows.Tests only the three projects it references. */
+export function canCompileType(project, file) {
+    if (project === PICK_PROJECTS.shared) return !file.startsWith(DINO_SOURCE);
+    if (project === PICK_PROJECTS.sharedwindows) return WINDOWS_TEST_SOURCES.some((root) => file.startsWith(root));
+    return true;
+}
 const INHERITANCE_ROOTS = ['src/Dino/', 'src/Shared/'];
 const APP = 'src/Dino/DinoReader.App/';
 /** The group of the list whose classes stay on every Dino pull request: the scanners that read every source file, or that are not listed in SCANNER_READS. */
@@ -158,16 +173,16 @@ const readsFile = (entry, base) => new RegExp(`\\b${escapeRegExp(base)}`).test(s
 /**
  * What the changed files need, by the rule above.
  * `files`: every tracked file; `read(file)` its text; `readOld(file)` the text of a file deleted on this branch (null when unknown).
- * Returns { dino: [full class names], shared: [full class names], noOwn: [files], reasons: Map(file -> text) }.
+ * Returns { dino, shared, sharedwindows: [full class names], noOwn: [files], reasons: Map(file -> text) }.
  */
 export function ownTests({ changed, files, read, readOld = () => null, scannerReads = SCANNER_READS }) {
-    const sources = changed.filter((f) => f.startsWith(DINO_SOURCE));
+    const sources = changed.filter(isOwnSource);
     const tracked = new Set(files);
     const inherit = files.filter((f) => INHERITANCE_ROOTS.some((r) => f.startsWith(r)) && !f.startsWith('src/Rtst/') && f.endsWith('.cs'));
     const parts = new Map(inherit.map((f) => [f, declarations(stripProse(read(f)))]));
-    const classes = new Map(Object.values(PROJECTS).flatMap((p) => [...testClasses(files, read, p)]));
+    const classes = new Map(Object.values(PICK_PROJECTS).flatMap((p) => [...testClasses(files, read, p)]));
     const used = new Map([...classes].map(([name, c]) => [name, identifiers(c.code)]));
-    const picked = { dino: new Set(), shared: new Set() };
+    const picked = Object.fromEntries(Object.keys(PICK_PROJECTS).map((key) => [key, new Set()]));
     const noOwn = [];
     const reasons = new Map();
     for (const file of sources) {
@@ -180,18 +195,18 @@ export function ownTests({ changed, files, read, readOld = () => null, scannerRe
         const sub = inheritors(types, parts, declarations(stripped));
         const own = [];
         const named = (typeSet, fileNames) => [...classes].filter(([name, c]) => {
-            const byType = canCompile(c.project, file) && [...typeSet].some((t) => used.get(name).has(t));
+            const byType = canCompileType(c.project, file) && [...typeSet].some((t) => used.get(name).has(t));
             return byType || fileNames.some((b) => readsFile(c, b));
         });
         for (const [name, c] of named(new Set(types), [posix.basename(file)])) own.push([name, c.project]);
         const reached = named(sub.types, [...sub.files].map((f) => posix.basename(f)));
         const scanners = Object.entries(scannerReads).filter(([name, globs]) => classes.has(name) && globs.some((g) => matches(g, file)));
         for (const [name] of scanners) own.push([name, PROJECTS.dino]);
-        for (const [name, project] of [...own, ...reached.map(([n, c]) => [n, c.project])]) picked[project === PROJECTS.dino ? 'dino' : 'shared'].add(name);
+        for (const [name, project] of [...own, ...reached.map(([n, c]) => [n, c.project])]) picked[PROJECT_KEYS[project]].add(name);
         if (!own.length) noOwn.push(file);
         reasons.set(file, `types ${types.join(', ') || '(none)'}; own tests ${own.length}; inheriting types ${[...sub.types].join(', ') || '(none)'}; their tests ${reached.length}`);
     }
-    return { dino: [...picked.dino].sort(), shared: [...picked.shared].sort(), noOwn, reasons };
+    return { ...Object.fromEntries(Object.entries(picked).map(([key, set]) => [key, [...set].sort()])), noOwn, reasons };
 }
 
 /** The classes of the list's scanner group: the ones every Dino pull request runs (the ones in SCANNER_READS are taken out of that group). */
@@ -236,17 +251,19 @@ export function parseArgs(argv) {
         else if (a.startsWith('-')) throw new Error(`unknown option ${a} (PowerShell passes an unquoted {changed} as -encodedCommand: name the changed files, or --base <ref>)`);
         else opts.files.push(a.replaceAll('\\', '/'));
     }
-    if (!['dino', 'shared'].includes(opts.project)) throw new Error(`--project is dino or shared, not ${opts.project}`);
+    if (!Object.keys(PICK_PROJECTS).includes(opts.project)) throw new Error(`--project is dino, shared or sharedwindows, not ${opts.project}`);
     if (opts.files.includes('{changed}')) throw new Error('{changed} was not filled in: name the changed files instead, or --base <ref>');
     if (!opts.files.length && !opts.base) throw new Error('nothing to pick from: name the changed files, or --base <ref>');
     opts.base ||= 'origin/main';
     return opts;
 }
 
+const CSPROJ = { dino: 'tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj', shared: 'tests/Shared/Shared.Tests/Shared.Tests.csproj', sharedwindows: 'tests/Shared/Shared.Windows.Tests/Shared.Windows.Tests.csproj' };
+
 /** The one `dotnet test` start for these classes; null when there are none (an empty filter would run the whole project). */
 export function testCommand(project, classNames, configuration = '') {
     if (!classNames.length) return null;
-    const csproj = project === 'dino' ? 'tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj' : 'tests/Shared/Shared.Tests/Shared.Tests.csproj';
+    const csproj = CSPROJ[project];
     const config = configuration ? ` --configuration ${configuration}` : '';
     return `dotnet test ${csproj} ${classNames.map((n) => `--filter-class "${n}"`).join(' ')}${config}`;
 }
@@ -263,15 +280,20 @@ export function main(argv, io = { out: (s) => console.log(s), err: (s) => consol
     const result = ownTests({ changed, files, read, readOld });
     for (const file of result.noOwn) io.err(`no test of its own: ${file}`);
     for (const [file, why] of result.reasons) io.err(`${file}: ${why}`);
-    const names = [...new Set([...result[opts.project], ...(opts.scanners && opts.project === 'dino' && changed.some((f) => f.startsWith(DINO_SOURCE)) ? everyLineScanners(opts.root, files, read) : [])])].sort();
+    const names = [...new Set([...result[opts.project], ...(opts.scanners && opts.project === 'dino' && changed.some(isOwnSource) ? everyLineScanners(opts.root, files, read) : [])])].sort();
     if (!opts.run) {
         for (const name of names) io.out(name);
         return 0;
     }
     const command = testCommand(opts.project, names, opts.configuration);
     if (!command) {
-        io.out(`dino-own: no test class picked for ${changed.filter((f) => f.startsWith(DINO_SOURCE)).length} changed Dino file(s), nothing run`);
+        io.out(`dino-own: no test class picked in ${opts.project} for ${changed.filter(isOwnSource).length} changed Dino or shared file(s), nothing run`);
         return 0;
+    }
+    // Shared.Windows.Tests targets Windows: on another system its classes are never run and never counted as passed (the Windows job `shared-windows` runs the project).
+    if (opts.project === 'sharedwindows' && process.platform !== 'win32') {
+        io.err(`windows-only: ${names.join(', ')} run in the Windows job or on the PC, not here`);
+        return 1;
     }
     io.out(`> ${command}`);
     return spawnSync(command, { cwd: opts.root, shell: true, stdio: 'inherit' }).status ?? 1;

@@ -143,11 +143,53 @@ Own base classes in `src/Dino`: `SettingsSubPage` (7 pages, in `SettingsPage.cs`
 
 **B. The shared code Dino is built from**
 
-**Touches, part B:** `.github/scripts/dino-own-tests.mjs` (over 20 lines), `.github/scripts/dino-own-tests.test.mjs` (over 20 lines), `.github/scripts/ship-targets.mjs` (under 20 lines), `.github/scripts/ship-targets.test.mjs` (under 20 lines), `.github/workflows/tests.yml` (under 20 lines), `.claude/test-map.json` (over 20 lines), `tests/CLAUDE.md` (under 20 lines)
+*Built 2026-12-29 (cloud batch 1, PR #2733); GitHub's run and the review are below. The PC pass and GitHub's jobs are recorded under PC pass.*
+
+**Touches, part B:** `.github/scripts/dino-own-tests.mjs` (over 20 lines), `.github/scripts/dino-own-tests.test.mjs` (over 20 lines), `.github/scripts/ship-targets.mjs` (under 20 lines), `.github/scripts/ship-targets.test.mjs` (under 20 lines), `.github/workflows/tests.yml` (under 20 lines), `.claude/test-map.json` (over 20 lines), `tests/CLAUDE.md` (under 20 lines), `tools/test-test-targets.ps1` (under 20 lines)
 **Waits for:** A (uses its program and its group)
 
-- [ ] **B1.** The same rule for `src/Shared/**` (427 `.cs` files; the folder lines run all Dino and shared tests today): own tests in `Shared.Tests`, `Shared.Windows.Tests` and `DinoReader.Tests`, and those of subclasses in both `src/Shared` and `src/Dino`. A test covers a shared base class with a Dino subclass.
-- [ ] **B2.** Before and after for three shared files, written here as in A5.
+- [x] **B1.** The same rule for `src/Shared/**` (427 `.cs` files; the folder lines run all Dino and shared tests today): own tests in `Shared.Tests`, `Shared.Windows.Tests` and `DinoReader.Tests`, and those of subclasses in both `src/Shared` and `src/Dino`. A test covers a shared base class with a Dino subclass.
+- [x] **B2.** Before and after for three shared files, written here as in A5. (Written from counts of this batch's measuring script (a throwaway, not kept: it calls `ownTests` and `everyLineScanners` of the program for each file), see below; the GitHub time is under *Not yet verified, part B*.)
+
+**Part B results (cloud batch 1, 2026-12-29).**
+
+*How it works.* `dino-own-tests.mjs` now picks for every changed file under `src/Dino/` and `src/Shared/` in three projects (`PICK_PROJECTS`: `dino`, `shared`, `sharedwindows`; `--project` takes all three; the result has `dino`, `shared`, `sharedwindows`). Same type reader, same picker as part A: a changed file runs the classes that name a type it declares (only where the project can compile it: `Shared.Tests` no Dino file, `Shared.Windows.Tests` only Domain, Application and Infrastructure) or read it by name, and the classes of every type that inherits from a changed base class (an interface only with a method body), in `src/Shared` and `src/Dino` alike. `--scanners` adds the every-line scanners for a shared file too. The five `src/Shared/Sirous.Reading.*/**` lines now run `dino-own`, `shared-guards`, `shared-own` and `shared-debug-hooks` (plus `shared-windows-tests` on Domain, Application and Infrastructure only); `dino-own` and `shared-own` got `src/Shared/**` in their `tests` globs, so `test-map.mjs verify` asks again when another shared file joins.
+- *The specific lines.* `AndroidRelease.props`: `dino-own`, `shared-own`, `scripts-node` (no test class reads it by name; the script tests do). `AndroidProguard.cfg`: `dino-own`, `shared-own` (no test reads it: the program names it as having no test of its own and runs the scanners). `SherpaOnnxVersion.props`: `dino-own`, `shared-own` (finds `SherpaVersionPinTests` by name), `shared-windows-tests` (the native runtime test loads that version), `scripts-node`. `AndroidSherpaPackaging.props`: `shared-own`, `scripts-node`. `PackConstants.cs`: the folder set plus `scripts-node`. `TestHooks.Dino.plist`: `dino-own` (finds `IosTestHookSchemeTests` by name), `shared-guards`, `shared-own`.
+- *Scanners and debug hooks, read.* The `Shared.Tests` classes that read source as text are the four of `shared-guards` (they scan all of `src`; run on every line) and `LaunchUseTests`, which names the `Mobile.Shared` files it reads (found by name). `StallHookTests` and `TestHookCommandTests` read no file: they test `#if DEBUG` types, so they matter only when a file declares those types; the list cannot express that, so `shared-debug-hooks` (own workflow, Debug build, two classes) stays on every shared `.cs` line and is left off the props/cfg lines. `JOB_GROUPS.shared` in `ship-targets.mjs` now leaves `shared-debug-hooks` out: without `shared-tests` on the line, the `shared` job (Release) would have run it, and its classes do not exist in Release. The Dino scanners that read `src/Shared` by folder stay in `dino-scanners` and run on every line (the program does not tell which, so all of them).
+- *Where `Shared.Windows.Tests` runs.* Only on Windows: the group `shared-windows-tests` (the whole project, one class, 3 tests; GitHub job `shared-windows` of `tests.yml`, `windows-latest`) stays on the Domain, Application and Infrastructure lines and `SherpaOnnxVersion.props`, never on `Documents` or `Mobile.Shared` (the project references neither). The program also names the picked Windows classes (`--project sharedwindows`), and on another system it exits 1 with `windows-only: <classes>`: they are never run, never counted as passed and never dropped silently on Linux. In the cloud and on a Linux runner no Windows class runs; the PC or the Windows job does.
+- *The `shared` job's checkout* in `tests.yml` is now `fetch-depth: 0` (the small fix from part A: no `fatal: Not a valid object name origin/main` line).
+- *The GitHub jobs for a pull request that changes only `src/Shared` files:* `dinoreader.yml` starts on `src/Shared/Sirous.Reading.{Domain,Application,Documents,Infrastructure,Mobile.Shared}/**` and the props/cfg files in its `paths`, and its `select` job picks `dino-own` (job `suite`); `tests.yml` starts on the same paths and picks `shared-own` and `shared-guards` (job `shared`); `shared-windows-tests` starts job `shared-windows`; `shared-debug-hooks.yml` starts on `src/**`. Read from the workflow files and `ship-targets.test.mjs` (which fails when a file the list sends to a group would not start its workflow); not run on GitHub yet.
+- *Tests added* (`dino-own-tests.test.mjs`, `ship-targets.test.mjs`): a shared base class with a Dino subclass and a subclass of that (made-up sources); a shared file picks its own tests in all three projects; `Shared.Windows.Tests` is its own project and cannot name a type of `Mobile.Shared`; a shared file with no test of its own is named and picks no class; a shared interface pulls in implementers only with a method body; no class means no `dotnet test` and no empty filter, for all projects; the Windows classes are refused on a non-Windows system; shared files pick one `dino-own` group and `shared-guards shared-own`, `shared-debug-hooks` is not a `shared` job group.
+- *Run here:* `node .github/scripts/dino-own-tests.mjs --project shared --run src/Shared/Sirous.Reading.Application/Reading/PackConstants.cs` started one `dotnet test` of `Shared.Tests` with the 6 classes it picked: 186 passed, 0 failed (exit 0).
+
+*B2: before and after* (test classes picked; "before" = what the five folder lines ran: every class of `DinoReader.Tests` (396), of `Shared.Tests` (121) and of `Shared.Windows.Tests` (1); "after" = the measuring script over this branch's program, Dino = own + the 73 every-line scanners, Shared = own + the 4 guards, Windows = picked classes; the program counts are exact, `noOwn` is the file's own count of no test of its own). There is no shared base class with a Dino subclass in `src/Shared` today (checked with the program's own type reader over all 428 `.cs` files: the only shared bases have shared subclasses, `ReportedSystemLog` has one in `Mobile.Shared`), so the three files are: the interface with a method body that eight shared types implement, an ordinary class with its own tests, and one with none. The Dino-subclass case is held by the unit test, not by a real file.
+
+| Changed file | Before (Dino + Shared + Windows) | After |
+| --- | --- | --- |
+| `Application/Reading/ISpeechReader.cs` (interface with body, 8 implementers, none in Dino) | 396 + 121 + 1 | 73 + 1 (+4 guards) + 1 |
+| `Application/Reading/PackConstants.cs` (own tests) | 396 + 121 + 1 | 73 + 6 (+4 guards) + 0 |
+| `Application/Activity/ActivityLog.cs` (no test of its own) | 396 + 121 + 1 | 73 + 0 (+4 guards) + 0, named as `no test of its own` |
+
+Files with no test of their own: 200 of the 428 `.cs` files under `src/Shared` (`node` over all of them with `ownTests`; the program names each on its standard error as `no test of its own: <file>`; the list is not repeated here). Time of the test step in GitHub's job: before and after not measured for the shared job (no run of a pull request that changes a shared file exists in this batch's reach; the Dino job's 3 min 39 s before and 40 s after of part A are for Dino files); see *Not yet verified, part B*.
+
+*PC pass (2026-12-29).*
+- `test-map.mjs verify --head 56a6b64a4cc164c685bd6539e63cb2e176cada99` exits 0: 5 groups covered (`dino-no-test-books`, `scripts-node`, `scripts-node-owner`, `tools-selftests-root-pwsh`, `tools-selftests-scan-pwsh`). `test-map-areas.mjs` exits 0.
+- On Windows, `dino-own-tests.mjs --project sharedwindows --run src/Shared/Sirous.Reading.Application/Reading/ISpeechReader.cs` picked `Shared.Windows.Tests.WindowsTargetTests`: 3 passed, 0 failed. For the same file `--project shared` listed 1 name and `--project dino --scanners` 73, the same as the table.
+- What GitHub found that the cloud could not (no `pwsh` there): 13 checks of `tools/test-test-targets.ps1` still expected the whole-project groups for `src/Shared` files. The four expectations (a `Mobile.Shared` iOS file, the sherpa packaging props, Infrastructure, Domain) are now exact sets of the new groups; the self-test passes in `pwsh` and Windows PowerShell 5.1, and GitHub's `selftests (pwsh)` job passed on 56a6b64a4.
+
+**Not yet verified, part B.**
+- *Watch:* read the GitHub `test` and `shared` jobs (their log lines and the time of the test step) on the first pull request that changes a `src/Shared` file. The GitHub time of the test step for a shared file is not measured yet.
+
+*From review (`reviews/s743b-high.md`, 0 important):* the small findings were not fixed.
+- `dino-own-tests.mjs:267`: the picked `Shared.Windows.Tests` classes have no group of their own; the whole one-class project runs in job `shared-windows`, so nothing is dropped, but the pick itself is only printed.
+- `dino-own-tests.mjs:24`: `PICK_PROJECTS` and `canCompileType` repeat `PROJECTS` and `canCompile` of `test-map-areas.mjs` (a circular import forbids the spread).
+- `.claude/test-map.json:89`: a test that calls extension methods through an instance never names the static class, so a name match misses it (same limit as part A).
+- `.claude/test-map.json:110`: the `Info.plist` line for `IosTestHookSchemeTests` still runs `dino-tests-1`.
+- `ship-targets.mjs:337`: `shared-debug-hooks` is left out of the `shared` job by name; a second Debug-only group would need the same.
+
+*Check pass (`reviews/s743b-check.md`, 0 important):* small, not fixed: `tools/test-test-targets.ps1:116` checks the command only, not that `SherpaVersionPinTests` is picked by it.
+- review read: `reviews/s743b-high.md` findings 5/5 "Every picked Windows class is dropped"
+- review read: `reviews/s743b-check.md` findings 1/1 "this self-test still passes"
 
 **Verification:** `node .github/scripts/test-map.mjs run` and `verify`; `node .github/scripts/test-map-areas.mjs` exits 0. On a pull request that changes one Dino file, GitHub's `test` job log lists only that file's own test classes and the scanners. On one that changes `SettingsSubPage`, it also lists the classes that test its subclasses.
 
@@ -162,7 +204,11 @@ Own base classes in `src/Dino`: `SettingsSubPage` (7 pages, in `SettingsPage.cs`
 - D:/ReadTheStupidText-worktrees/reviews/s743a-high.md
 - D:/ReadTheStupidText-worktrees/reviews/s743a-medium.md
 - D:/ReadTheStupidText-worktrees/reviews/s743a-check.md
+- D:/ReadTheStupidText-worktrees/reviews/s743b-high.md
+- D:/ReadTheStupidText-worktrees/reviews/s743b-check.md
 
 #### For CLAUDE.md (lifted 2026-12-29)
 
 Nothing to lift for part A: its rule is already in `tests/CLAUDE.md`, edited on this branch (Slice 743: docs/plan/slices/743-dino-file-runs-only-its-own-tests.md). Nothing for `README.md`.
+
+Part B also has nothing to lift: its rule is in `tests/CLAUDE.md`, edited on this branch. Nothing for `README.md`.
