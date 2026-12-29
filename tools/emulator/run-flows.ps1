@@ -499,7 +499,7 @@ function Read-RotationSettings {
 
 function Restore-RotationSettings($Before) {
     if (-not $Before) { return }
-    foreach ($command in (Get-RotationRestoreArguments $Before (Read-RotationSettings))) {
+    foreach ($command in @(Get-RotationRestoreArguments $Before (Read-RotationSettings))) {
         try { & $script:Adb -s $script:Serial @command | Out-Null; if ($LASTEXITCODE -ne 0) { Write-Host "ROTATION: warning, restore failed: $($command[-2..-1] -join ' ')" } }
         catch { Write-Host "ROTATION: warning, restore threw: $($_.Exception.Message)" }
     }

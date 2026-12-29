@@ -145,6 +145,19 @@ $restore = @(Get-RotationRestoreCommands $savedRotation)
 Assert-Equal 'check2: a saved value is put back' 'shell settings put system accelerometer_rotation 1' ($restore[0] -join ' ')
 Assert-Equal 'check2: a setting that had no value is deleted' 'shell settings delete system user_rotation' ($restore[1] -join ' ')
 Assert-Equal 'check2: an unread setting is left alone' 0 @(Get-RotationRestoreCommands @{}).Count
+# Slice 769 F1: loop EXACTLY as Restore-RotationSettings does; each item must be a whole adb argument list (one command used to unwrap into its words).
+function Get-LoopedRestore($Saved) {
+    $items = @()
+    foreach ($command in @(Get-RotationRestoreCommands $Saved)) { $items += , $command }
+    return , $items
+}
+Assert-Equal 'f1: 0 commands, 0 items' 0 (Get-LoopedRestore @{}).Count
+$loop1 = Get-LoopedRestore @{ accelerometer_rotation = '1' }
+Assert-Equal 'f1: 1 command, 1 item' 1 $loop1.Count
+Assert-Equal 'f1: the one item is a whole argument list' 'shell settings put system accelerometer_rotation 1' ($loop1[0] -join ' ')
+$loop2 = Get-LoopedRestore $savedRotation
+Assert-Equal 'f1: 2 commands, 2 items' 2 $loop2.Count
+foreach ($item in $loop2) { Assert-Equal 'f1: each item starts with shell' 'shell' $item[0] }
 Assert-Equal 'check2: setting value read' '2' (ConvertTo-SettingValue "2`r`n")
 Assert-Equal 'check2: null output is no value' $null (ConvertTo-SettingValue "null`n")
 # --- review check3 1, 2: one behaviour: only a readable setting is ever restored or deleted

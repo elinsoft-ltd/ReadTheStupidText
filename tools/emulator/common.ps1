@@ -930,12 +930,10 @@ function ConvertTo-RotationReading([string]$Output) {
 # The adb argument lists (after `-s <serial>`) that bring the rotation settings from $After back to $Before; both are key -> reading as ConvertTo-RotationReading gives it.
 # A key whose before-reading is unreadable, or that is unchanged, gets no command. Pure.
 function Get-RotationRestoreArguments($Before, $After) {
-    $commands = @()
     foreach ($key in $script:RotationSettingKeys) {
         if (-not $Before.ContainsKey($key) -or $null -eq $Before[$key]) { continue }
         if ($After.ContainsKey($key) -and $After[$key] -ceq $Before[$key]) { continue }
-        if ($Before[$key] -ceq 'null') { $commands += , @('shell', 'settings', 'delete', 'system', $key) }
-        else { $commands += , @('shell', 'settings', 'put', 'system', $key, $Before[$key]) }
+        if ($Before[$key] -ceq 'null') { Write-Output -NoEnumerate @('shell', 'settings', 'delete', 'system', $key) }
+        else { Write-Output -NoEnumerate @('shell', 'settings', 'put', 'system', $key, $Before[$key]) }
     }
-    return $commands
 }

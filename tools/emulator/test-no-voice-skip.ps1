@@ -80,6 +80,21 @@ Assert-Equal 'a key that was never set is deleted' 'shell settings delete system
 Assert-Equal 'a key that could not be read before is never touched' 0 @(Get-RotationRestoreArguments @{ accelerometer_rotation = $null; user_rotation = $null } @{ accelerometer_rotation = '0'; user_rotation = '1' }).Count
 Assert-Equal 'a key unreadable after is restored (value unknown now)' 1 @(Get-RotationRestoreArguments @{ accelerometer_rotation = '1'; user_rotation = '0' } @{ accelerometer_rotation = $null; user_rotation = '0' }).Count
 
+# Slice 769 F1: loop over the result EXACTLY as Restore-RotationSettings does (no wrapping of our own): each item is a whole adb argument list, never a word.
+function Get-LoopedRestore($Before, $After) {
+    $items = @()
+    foreach ($command in @(Get-RotationRestoreArguments $Before $After)) { $items += , $command }
+    return , $items
+}
+$loop0 = Get-LoopedRestore $before @{ accelerometer_rotation = '1'; user_rotation = '0' }
+Assert-Equal 'loop as the runner: 0 commands, 0 items' 0 $loop0.Count
+$loop1 = Get-LoopedRestore $before @{ accelerometer_rotation = '1'; user_rotation = '1' }
+Assert-Equal 'loop as the runner: 1 command, 1 item' 1 $loop1.Count
+Assert-Equal 'loop as the runner: the one item is a whole argument list' 'shell settings put system user_rotation 0' ($loop1[0] -join ' ')
+$loop2 = Get-LoopedRestore $before @{ accelerometer_rotation = '0'; user_rotation = '1' }
+Assert-Equal 'loop as the runner: 2 commands, 2 items' 2 $loop2.Count
+foreach ($item in $loop2) { Assert-Equal 'loop as the runner: each item starts with shell' 'shell' $item[0] }
+
 if ($script:failed) { Write-Host "$($script:failed) check(s) failed."; exit 1 }
 Write-Host 'test-no-voice-skip: all checks passed.'
 exit 0
