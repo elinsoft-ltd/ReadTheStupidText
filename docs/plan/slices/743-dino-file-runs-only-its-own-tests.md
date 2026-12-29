@@ -159,7 +159,7 @@ Own base classes in `src/Dino`: `SettingsSubPage` (7 pages, in `SettingsPage.cs`
 **Waits for:** A (uses its program and its group)
 
 - [x] **B1.** The same rule for `src/Shared/**` (427 `.cs` files; the folder lines run all Dino and shared tests today): own tests in `Shared.Tests`, `Shared.Windows.Tests` and `DinoReader.Tests`, and those of subclasses in both `src/Shared` and `src/Dino`. A test covers a shared base class with a Dino subclass.
-- [x] **B2.** Before and after for three shared files, written here as in A5. (Written from `node /tmp/measure.mjs`-style counts, see below; the GitHub time is under *Not yet verified, part B*.)
+- [x] **B2.** Before and after for three shared files, written here as in A5. (Written from counts of this batch's measuring script (a throwaway, not kept: it calls `ownTests` and `everyLineScanners` of the program for each file), see below; the GitHub time is under *Not yet verified, part B*.)
 
 **Part B results (cloud batch 1, 2026-12-29).**
 
@@ -172,7 +172,7 @@ Own base classes in `src/Dino`: `SettingsSubPage` (7 pages, in `SettingsPage.cs`
 - *Tests added* (`dino-own-tests.test.mjs`, `ship-targets.test.mjs`): a shared base class with a Dino subclass and a subclass of that (made-up sources); a shared file picks its own tests in all three projects; `Shared.Windows.Tests` is its own project and cannot name a type of `Mobile.Shared`; a shared file with no test of its own is named and picks no class; a shared interface pulls in implementers only with a method body; no class means no `dotnet test` and no empty filter, for all projects; the Windows classes are refused on a non-Windows system; shared files pick one `dino-own` group and `shared-guards shared-own`, `shared-debug-hooks` is not a `shared` job group.
 - *Run here:* `node .github/scripts/dino-own-tests.mjs --project shared --run src/Shared/Sirous.Reading.Application/Reading/PackConstants.cs` started one `dotnet test` of `Shared.Tests` with the 6 classes it picked: 186 passed, 0 failed (exit 0).
 
-*B2: before and after* (test classes picked; "before" = what the five folder lines ran: every class of `DinoReader.Tests` (396), of `Shared.Tests` (121) and of `Shared.Windows.Tests` (1); "after" = `node /tmp/measure.mjs <file>` over this branch's program, Dino = own + the 73 every-line scanners, Shared = own + the 4 guards, Windows = picked classes; the program counts are exact, `noOwn` is the file's own count of no test of its own). There is no shared base class with a Dino subclass in `src/Shared` today (checked with the program's own type reader over all 428 `.cs` files: the only shared bases have shared subclasses, `ReportedSystemLog` has one in `Mobile.Shared`), so the three files are: the interface with a method body that eight shared types implement, an ordinary class with its own tests, and one with none. The Dino-subclass case is held by the unit test, not by a real file.
+*B2: before and after* (test classes picked; "before" = what the five folder lines ran: every class of `DinoReader.Tests` (396), of `Shared.Tests` (121) and of `Shared.Windows.Tests` (1); "after" = the measuring script over this branch's program, Dino = own + the 73 every-line scanners, Shared = own + the 4 guards, Windows = picked classes; the program counts are exact, `noOwn` is the file's own count of no test of its own). There is no shared base class with a Dino subclass in `src/Shared` today (checked with the program's own type reader over all 428 `.cs` files: the only shared bases have shared subclasses, `ReportedSystemLog` has one in `Mobile.Shared`), so the three files are: the interface with a method body that eight shared types implement, an ordinary class with its own tests, and one with none. The Dino-subclass case is held by the unit test, not by a real file.
 
 | Changed file | Before (Dino + Shared + Windows) | After |
 | --- | --- | --- |
@@ -186,6 +186,13 @@ Files with no test of their own: 200 of the 428 `.cs` files under `src/Shared` (
 - The GitHub `test` and `shared` jobs on a pull request that changes a shared file (their log lines and times): this batch's one last GitHub round carries no `src` change (`git diff origin/main...HEAD` lists no file under `src/`), so no shared file is picked there. The GitHub time of the test step for a shared file is therefore not measured.
 - `Shared.Windows.Tests` picked classes in the Windows job: the group runs the whole project there; the program's own pick was only run on Linux (refusal path, tested) and by name.
 - `test-map.mjs run --linux --base origin/main` passed `dino-no-test-books`, `scripts-node` and `scripts-node-owner`; `tools-selftests-root-pwsh` failed here only because `pwsh` is not installed in this cloud session (exit 127), listed as `not built here`. `test-map.mjs verify` names that group as missing; `test-map-areas.mjs` exits 0.
+
+*From review (`reviews/s743b-high.md`, 0 important):* the small findings were not fixed.
+- `dino-own-tests.mjs:267`: the picked `Shared.Windows.Tests` classes have no group of their own; the whole one-class project runs in job `shared-windows`, so nothing is dropped, but the pick itself is only printed.
+- `dino-own-tests.mjs:24`: `PICK_PROJECTS` and `canCompileType` repeat `PROJECTS` and `canCompile` of `test-map-areas.mjs` (a circular import forbids the spread).
+- `.claude/test-map.json:89`: a test that calls extension methods through an instance never names the static class, so a name match misses it (same limit as part A).
+- `.claude/test-map.json:110`: the `Info.plist` line for `IosTestHookSchemeTests` still runs `dino-tests-1`.
+- `ship-targets.mjs:337`: `shared-debug-hooks` is left out of the `shared` job by name; a second Debug-only group would need the same.
 
 **Verification:** `node .github/scripts/test-map.mjs run` and `verify`; `node .github/scripts/test-map-areas.mjs` exits 0. On a pull request that changes one Dino file, GitHub's `test` job log lists only that file's own test classes and the scanners. On one that changes `SettingsSubPage`, it also lists the classes that test its subclasses.
 
