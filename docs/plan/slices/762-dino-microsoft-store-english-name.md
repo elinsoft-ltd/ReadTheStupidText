@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Planned (2026-12-28). Found while reading the Microsoft Store submission for Slice 480 C3.*
+*In progress (claimed).*
 
 **Untried:** that a release's `msstore submission update` carrying the English title "Dino: Kids Books & Stories" is published under that title, and that the same call accepts the German title from `de.md` (Slice 412: the API refused a localized title that is not a reserved name, HTTP 400).
 
