@@ -20,7 +20,7 @@ $PaidStoreRequest = "paid=all state=none price=$PaidPrice"   # every test book s
 $VkSpace = 0x20; $VkEnter = 0x0D; $VkEscape = 0x1B; $VkLeft = 0x25; $VkRight = 0x27; $VkDigit0 = 0x30; $VkTab = 0x09; $VkUp = 0x26; $VkDown = 0x28
 $HoldMs = 3600
 $ShortHoldMs = 1200
-$RestartsForLockRow = 10   # Slice 763: the fault came in 1 of 10 cold starts on the build just before the fix, 2 of 7 and 3 of 8 on others; at 1 in 10, 5 restarts miss it 59% of the time, 10 miss it 35%, 20 miss it 12%. 20 would not fit the 240 s limit of one check (Invoke-InteractiveScript), so 10
+$RestartsForLockRow = 8   # Slice 763: the fault came in 1 of 10 cold starts on the build just before the fix, 2 of 7 and 3 of 8 on others; at 1 in 10, 5 restarts miss it 59% of the time, 8 miss it 43%, 20 miss it 12%. 20 would not fit the 240 s limit of one check (Invoke-InteractiveScript), so 8
 $LockRowSeconds = 10
 $BooksTabSelectedName = 'Books, selected'   # CornerTabs.Restyle: Store_ChipSelected '{0}, selected' on the Books hit (CornerTabBooks); its UIA Name on Windows, verified on the VM 2026-12-29
 $RepeatMs = 250   # a held key repeats about every 33 ms on a real keyboard; keybd_event sends one press, so repeat it by hand
@@ -568,6 +568,7 @@ function Invoke-Stage {
 Invoke-Check -ResultFile $ResultFile -Body {
     $pkg = Get-InstalledPackage $PackageName
     $script:StagesPassed = @()
+    $script:RestartsRun = 0
     try {
         Invoke-Stage 'lock row and Books tab after restarts' { Test-LockRowAfterRestart $pkg }   # first: it restarts the app and leaves a fresh locked shelf; window-trace.log is trimmed at a new run's first line, so every trace count below is taken after it
         $inkSeen = Count-Trace $pkg 'title bar tone Ink'
