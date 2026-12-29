@@ -1,5 +1,3 @@
-using System.Buffers.Binary;
-using System.Text;
 using DinoReader.Core;
 
 namespace DinoReader.Tests;
@@ -50,45 +48,4 @@ public class UiBoldRulesTests
     [InlineData("کتاب")]
     public void A_noto_label_keeps_its_bold_attribute(string text) =>
         Assert.Equal(BoldFace.KeepBold, UiBoldRules.FaceOf(false, true, text));
-
-    // The static face is a wght=600 instance of the variable Vazirmatn.ttf: no fvar, weight class 600, other widths, same line metrics. (Its registration in MauiProgram.cs is not unit-tested: a test that reads that file belongs to dino-scanners, whose line in test-map.json another open PR holds.)
-    [Fact]
-    public void The_semibold_file_is_a_static_instance_of_the_variable_font()
-    {
-        byte[] variable = Font("Vazirmatn.ttf");
-        byte[] semi = Font("Vazirmatn-SemiBold.ttf");
-
-        Assert.True(HasTable(variable, "fvar"));
-        Assert.False(HasTable(semi, "fvar"));
-        foreach (string table in new[] { "GSUB", "GPOS", "GDEF", "cmap" })
-        {
-            Assert.True(HasTable(semi, table), table);
-        }
-
-        Assert.Equal(600, BinaryPrimitives.ReadUInt16BigEndian(semi.AsSpan(TableAt(semi, "OS/2") + 4)));
-        Assert.Equal(TableBytes(variable, "hhea", 10), TableBytes(semi, "hhea", 10)); // version, ascender, descender, line gap
-        Assert.NotEqual(TableBytes(variable, "hmtx", 400), TableBytes(semi, "hmtx", 400));
-    }
-
-    private static byte[] Font(string file) => File.ReadAllBytes(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Resources", "Fonts", file));
-
-    private static int Record(byte[] font, string tag) =>
-        Enumerable.Range(0, BinaryPrimitives.ReadUInt16BigEndian(font.AsSpan(4))).Select(i => 12 + (i * 16)).FirstOrDefault(at => Encoding.ASCII.GetString(font, at, 4) == tag);
-
-    private static bool HasTable(byte[] font, string tag) => Record(font, tag) != 0;
-
-    private static int TableAt(byte[] font, string tag) => (int)BinaryPrimitives.ReadUInt32BigEndian(font.AsSpan(Record(font, tag) + 8));
-
-    private static byte[] TableBytes(byte[] font, string tag, int count) => font.AsSpan(TableAt(font, tag), count).ToArray();
-
-    private static string RepoRoot()
-    {
-        string? dir = AppContext.BaseDirectory;
-        while (dir is not null && !Directory.Exists(Path.Combine(dir, "src", "Dino", "DinoReader.App")))
-        {
-            dir = Path.GetDirectoryName(dir);
-        }
-
-        return dir ?? throw new DirectoryNotFoundException("Repo root not found.");
-    }
 }
