@@ -46,7 +46,6 @@ public interface ICornerSubPage
 /// The page every grown-up setting hangs off (Slice 172, Decision 167): a back arrow and a title over a scrolling column of cards. Each settings sub-page (Reading speed, Animal sounds, Usage counts,
 /// About &amp; updates, Story languages, Report a problem) is one of these. Since Slice 325 part B it is never pushed: the Settings tab hosts its content (<see cref="ICornerSubPage"/>), and Back goes up to the list.
 /// </summary>
-// Slice 743 part A probe: a comment only, taken out again before the merge.
 public abstract class SettingsSubPage : ContentPage, IGrownUpPage, ICornerSubPage
 {
 	private const string SubTitleIdPrefix = "SettingsTitle";
