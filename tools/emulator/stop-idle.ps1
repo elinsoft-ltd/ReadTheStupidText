@@ -18,6 +18,8 @@ Set-EmulatorInstance (Resolve-EmulatorInstance $Instance)
 function Get-IdleMinutes([bool]$Busy) {
     $marker = Join-Path (Split-Path $script:StateFile -Parent) ('idle-since-' + [IO.Path]::GetFileName($script:StateFile))
     if ($Busy) { Remove-Item $marker -Force -ErrorAction SilentlyContinue; return 0 }
+    # A marker older than the state file belongs to an earlier emulator (the state file is rewritten at every start): it is dropped.
+    if ((Test-Path $marker) -and (Get-Item $marker).LastWriteTimeUtc -lt (Get-Item $script:StateFile).LastWriteTimeUtc) { Remove-Item $marker -Force -ErrorAction SilentlyContinue }
     if (-not (Test-Path $marker)) { Set-Content $marker (Get-Date).ToUniversalTime().ToString('o'); return 0 }
     return ([datetime]::UtcNow - (Get-Item $marker).LastWriteTimeUtc).TotalMinutes
 }
