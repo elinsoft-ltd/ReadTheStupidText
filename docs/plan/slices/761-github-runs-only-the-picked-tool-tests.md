@@ -2,7 +2,7 @@
 
 **Product:** Shared
 
-*Built 2026-12-29, not yet verified on a pull request that changes one Maestro flow.*
+*Built 2026-12-29, merged as PR #2742 (c5881b00b), not yet verified on a pull request that changes one Maestro flow.*
 
 **Untried:** the merge check (`test-map.mjs verify`) counting a green self-test job in which some steps were skipped
 
@@ -75,9 +75,7 @@ Step times read in seven of those runs: Dino content store self-tests 111 to 160
 
 #### Small review findings (not fixed)
 
-- `.github/workflows/tools-selftests.yml:198` the probe showed only a middle group name matching, not the first or last of the list, so a trimmed space would skip that group silently (`reviews/761-high.md` #2)
-- `.github/workflows/tools-selftests.yml:198` a crash of the step's `groups.mjs` would write an empty group list with `scope` still green, so the self-tests would be skipped silently (`reviews/761-high.md` #3)
-- `.github/scripts/test-map-selftests.test.mjs:19` no test reads the `if:` of the fetch, Python, Pillow or ffmpeg steps in `tool-tests`, so a group dropped from one of them later would fail no test (`reviews/761-check.md` #1)
+- 3 lines, moved to docs/plan/small-findings.md
 
 ## Not yet verified
 

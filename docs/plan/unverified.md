@@ -38,6 +38,14 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 762: Dino: the Microsoft Store's English name is still the old one ([slice](slices/762-dino-microsoft-store-english-name.md))
+- [chrome] That a release's `msstore submission update` carrying the English title "Dino: Kids Books & Stories" is published under that title, and that the same call accepts the German title from `de.md` (needs the next Dino Windows release).
+- [chrome] Partner Center's submission history (and submission 107) was not read: Chrome was not connected.
+
+### Slice 755: Dino: leftovers from night 2026-12-26-0118 ([slice](slices/755-dino-night-1226-leftovers.md))
+- [phone] Item 9: sideways page turns on the S21 were not checked (the network guard refuses rotating it).
+- [cloud] Item 9: page turns on iOS were timed by the log only; no recording was looked at for an empty or shifting frame (needs a recording from an iOS simulator run; reviews/s755c-medium.md #1).
+
 ### Slice 765: Dino: three checks of the Windows VM list fail ([slice](slices/765-dino-vm-three-checks-fail.md))
 - [session] An Invoke press on the hidden Back of the locked playlist page: `ReadingBack` has no Invoke pattern, so none was tried.
 - [session] The clean-up after a failed `dino-playlists`: the check passed in both VM runs, so that path did not run.
@@ -273,8 +281,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Windows: it gives no line positions, so these cards are sized from the estimated line height only and stay where the hand leaves them; look at the sideways, stacked and split-preview cards there.
 
 ### Slice 723: Dino: the test sound packs carry the app's reader version ([slice](slices/723-dino-test-sound-packs-carry-the-reader-version.md))
-- [phone] The five flows under Verification were not run on the S21 (emulator only). (live check 2026-12-26: unreachable: no debug build was ready before the stop time; the 2026-12-25 failure is in Slice 723)
-- [phone] The other flows that use `install-audio-pack` were not run. (live check 2026-12-26: unreachable: no debug build was ready before the stop time)
+- [phone] The other flows that use `install-audio-pack` were not run (`premade-audio-three-clips` and `shelf-titles-follow-story-language` passed on the S21 2026-12-29). (live check 2026-12-26: unreachable: no debug build was ready before the stop time)
 - [cloud] `update-blocked-by-sound-reader` had no iOS run. (live check 2026-12-26: failed, follow-up in Slice 723)
 
 ### Slice 739: Dino: book downloads are not held back by the store page (parts A and B) ([slice](slices/739-dino-faster-book-downloads-that-resume.md))
@@ -1640,6 +1647,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] **Device:** Emulator in Farsi (gallery, gate, wizard, store, backup, reader, swipe direction, highlight on RTL lines); Windows head gallery and reader. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ## Shared
+
+### Slice 761: A changed device script runs only the GitHub tool tests that read it ([slice](slices/761-github-runs-only-the-picked-tool-tests.md))
+- [session] The Maestro-flow check in the slice's *Verification*: read the logs of the next pull request that changes one Maestro flow.
+- [session] The "after" minutes under *Minutes* in the slice are added up from step times, not measured.
 
 ### Slice 743: A changed Dino file runs only its own tests (part B) ([slice](slices/743-dino-file-runs-only-its-own-tests.md))
 - [session] Read the GitHub `test` and `shared` jobs (their log lines and the time of the test step) on the first pull request that changes a `src/Shared` file; the GitHub time of the test step for a shared file is not measured yet.
