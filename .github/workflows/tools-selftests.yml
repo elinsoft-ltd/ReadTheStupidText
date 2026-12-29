@@ -404,7 +404,7 @@ jobs:
 
       # Text files (and pointer stubs for the rest) plus the cover thumbnails the Alexa name test reads. The action also sets up Node and runs `npm ci` in tools/dino/content.
       - name: Fetch the book files from the content store
-        if: ${{ matrix.shell == 'pwsh' && (contains(needs.scope.outputs.toolgroups, ' tools-node ') || contains(needs.scope.outputs.toolgroups, ' skill-size ')) }}
+        if: ${{ matrix.shell == 'pwsh' && (contains(needs.scope.outputs.toolgroups, ' tools-node ') || contains(needs.scope.outputs.toolgroups, ' skill-size ') || contains(needs.scope.outputs.toolgroups, ' tools-python ')) }}
         uses: ./.github/actions/dino-content
         with:
           include: content/dino/*/cover-thumb.jpg
@@ -427,7 +427,7 @@ jobs:
 
       # The encode tests of the pre-made audio tools skip themselves without ffmpeg (Slice 726d).
       - name: Install ffmpeg
-        if: ${{ matrix.shell == 'pwsh' && (contains(needs.scope.outputs.toolgroups, ' tools-node ') || contains(needs.scope.outputs.toolgroups, ' skill-size ')) }}
+        if: ${{ matrix.shell == 'pwsh' && (contains(needs.scope.outputs.toolgroups, ' tools-node ') || contains(needs.scope.outputs.toolgroups, ' skill-size ') || contains(needs.scope.outputs.toolgroups, ' tools-python ')) }}
         shell: pwsh
         run: choco install ffmpeg -y --no-progress
 

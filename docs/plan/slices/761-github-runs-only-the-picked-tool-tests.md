@@ -42,7 +42,7 @@ Step times read in seven of those runs: Dino content store self-tests 111 to 160
 - **Item 3:** `run-selftests-ci-form.ps1` matches the whole value against `^\$\{\{ contains\(needs\.scope\.outputs\.(selftestgroups|slowgroups|toolgroups), ' [a-z0-9-]+ '\) \}\}$` (`$script:GroupPickCondition`); with that form a step is run as the group's `-Only` asks, any other `if:` (or that form with `env:`, `shell:`, `working-directory:`) is still SKIPPED. Its self-test has four new cases.
 - **Item 4, what each step runs for** (all steps of `tool-tests` need `tooltests` or `pslint`; `tooltests` is now only a pick of `tools-download-hold-*`, `tools-node`, `skill-size` or `tools-python`, no longer any self-test group):
   - Download hold self-test: group `tools-download-hold` picked.
-  - Fetch the book files, Install ffmpeg (pwsh): `tools-node` or `skill-size` (the Node tests read the cover thumbnails and the encode tools).
+  - Fetch the book files, Install ffmpeg (pwsh): `tools-node`, `skill-size` or `tools-python` (the Node tests read the cover thumbnails; the Python premade-audio tests read each book's `audio-cast.json` and encode with ffmpeg).
   - Set up Python, Install Pillow (pwsh): `tools-node`, `skill-size` or `tools-python`.
   - Node tests of tools and skills (pwsh): `tools-node` or `skill-size`. Python tests of tools (pwsh): `tools-python`.
   - PowerShell lint: `pslint`, which is any `.ps1`, `PSScriptAnalyzerSettings.psd1` or this workflow in the change since `tool-tests` last passed (it parses and analyses every `.ps1` under `tools`).
