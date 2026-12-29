@@ -4,11 +4,13 @@
  * store-submit.yml runs it before `msstore publish`, so every release carries the current listing text.
  * Pure parsing lives in exported functions (store-listings.test.mjs); the CLI only reads files and prints JSON.
  *
- * Sources: RTST `docs/store-listings/<lang>.md`, Dino `docs/store-listings/dino/<lang>.md`. Only the 13 languages
- * added by Slice 374 are built, plus `de` for RTST (Slice 193; an existing Partner Center RTST German listing is replaced by `de.md`,
- * the user approved that text 2026-11-01) and `en` (Slice 291 item 3: the stale Partner Center RTST English is replaced by `en.md`). Dino's en and de were pushed by hand earlier, so they are left exactly as
+ * Sources: RTST `docs/store-listings/<lang>.md`, Dino `docs/store-listings/dino/<lang>.md`. The 13 languages
+ * added by Slice 374 are built for both apps, plus `de` for RTST (Slice 193; an existing Partner Center RTST German listing is replaced by `de.md`,
+ * the user approved that text 2026-11-01) and `en` (Slice 291 item 3: the stale Partner Center RTST English is replaced by `en.md`),
+ * and, for Dino only, it, pl, uk, ko, tr, ro and hi (Slice 732; `DINO_ONLY_LANGUAGES`). Dino's en and de were pushed by hand earlier, so they are left exactly as
  * the Store has them (the output never names them).
- * Layouts: every file but RTST `de.md` uses one-line labels (`Short description (...): text`). RTST `de.md` is sectioned: headings are
+ * Layouts: most files use one-line labels (`Short description (...): text`). Dino's seven new files hold one `## Microsoft Store (`xx-xx`)` section
+ * (`Title:`, `Short description`, `Search terms`, `Description (...):` and a `Feature lines` line that is not part of the text), which parseDino reads as a fallback. RTST `de.md` is sectioned: headings are
  * matched by prefix ("Short description", "Search terms", "Long description", "Microsoft Store only"), search terms are numbered
  * lines (`1. term`); renaming a heading or using another list style fails the build with "missing ..." for that language.
  *
@@ -34,9 +36,17 @@ export const LANGUAGES = {
   ja: 'ja', nb: 'nb', pt: 'pt-br', ru: 'ru', es: 'es', sv: 'sv',
 };
 
-/** Read The Stupid Text also carries German (Slice 193) and English (Slice 291 item 3): their `de.md` and `en.md` use headed sections instead of one-line labels, which parseRtst reads as a fallback. Dino's German and English were pushed by hand and stay out. */
+/**
+ * The seven languages only Dino has (Slice 664, 732): their files use the `## Microsoft Store (`xx-xx`)` layout that parseDino reads as a fallback.
+ * Bare codes, so findListingKey finds an existing listing in either form (`it` or `it-it`). The documentation of supported Store languages could not be read
+ * when this was written (learn.microsoft.com was not reachable), so a new listing is created under the bare code: check the codes in Partner Center before the first release that sends them.
+ */
+export const DINO_ONLY_LANGUAGES = { it: 'it', pl: 'pl', uk: 'uk', ko: 'ko', tr: 'tr', ro: 'ro', hi: 'hi' };
+
+/** Read The Stupid Text also carries German (Slice 193) and English (Slice 291 item 3): their `de.md` and `en.md` use headed sections instead of one-line labels, which parseRtst reads as a fallback. Dino's German and English were pushed by hand and stay out; Dino also gets the seven new languages, RTST never. */
 export function languagesFor(app) {
-  return app === APPS.rtst ? { ...LANGUAGES, de: 'de', en: 'en' } : LANGUAGES;
+  if (app === APPS.rtst) return { ...LANGUAGES, de: 'de', en: 'en' };
+  return { ...LANGUAGES, ...DINO_ONLY_LANGUAGES };
 }
 
 export const LIMITS = { title: 200, shortDescription: 1000, description: 10000, keywords: 7, keywordLength: 30, keywordWords: 21 };
@@ -92,7 +102,30 @@ export function parseRtst(text) {
   };
 }
 
+/** The description of the `## Microsoft Store (`xx-xx`)` section: the lines after `Description (...):` up to the `Feature lines` line (Microsoft only, not part of the text). */
+function microsoftSectionDescription(section) {
+  const lines = section.split('\n');
+  const start = lines.findIndex((l) => /^Description \([^\n]*\):\s*$/.test(l));
+  if (start < 0) return undefined;
+  const rest = lines.slice(start + 1);
+  const end = rest.findIndex((l) => l.startsWith('Feature lines'));
+  return (end < 0 ? rest : rest.slice(0, end)).join('\n').trim() || undefined;
+}
+
+/** The layout of Slice 664's seven files: one `## Microsoft Store (`it-it`)` section with `Title:`, `Short description (...)`, `Search terms (...)` and `Description (...):` lines. Reads that section and nothing outside it. */
+function parseDinoMicrosoftSection(section) {
+  const terms = labelValue(section, 'Search terms');
+  return {
+    title: /^Title:[ \t]*(.+)$/m.exec(section)?.[1].trim(),
+    shortDescription: labelValue(section, 'Short description'),
+    description: microsoftSectionDescription(section),
+    keywords: terms ? splitTerms(terms) : undefined,
+  };
+}
+
 export function parseDino(text) {
+  const section = sectionBody(text, 'Microsoft Store (`');
+  if (section !== undefined && labelValue(text, 'Microsoft search terms') === undefined) return parseDinoMicrosoftSection(section);
   const body = sectionBody(text, 'Description');
   const terms = labelValue(text, 'Microsoft search terms');
   return {

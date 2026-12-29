@@ -1,5 +1,7 @@
 # Microsoft Store listing: Dino: Kids Books & Stories (Store ID 9N9VHRLCZXN5)
 
+**Which languages the release tool builds (Slice 732):** `.github/scripts/store-listings.mjs` builds 20 Dino listings from the files beside this one: ar, zh, da, nl, fa, fi, fr, ja, nb, pt, ru, es, sv and, since Slice 732, it, pl, uk, ko, tr, ro, hi. Their descriptions say 22 languages. `en` and `de` stay out of the tool: their Microsoft texts (this file) are changed by hand in Partner Center. The next Dino Windows release that commits a Store submission sends the 20 texts; nothing has been sent to the Store by this change.
+
 **Slice 412 (2026-11-18): new product name and search terms, text only, NOT pushed.** The old name is in git history. The name "Dino: Kids Books & Stories" must be reserved in Partner Center first (user step, Slice 412 item 7), and it ships with the next Windows submission together with the manifest `DisplayName` (Slice 412 Part B).
 
 ## Product name and search terms (en-gb / en-us)
