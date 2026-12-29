@@ -212,9 +212,9 @@ internal sealed partial class CornerTabs : Grid
 	// hiding it changes no height of the rail: the Star row takes what the foot leaves, so no size-changed loop.
 	private void AskTipFit()
 	{
-		if (!_rail || _tip is null || Handler is null)
+		if (!_rail || _tip?.Handler is null)
 		{
-			return;
+			return; // a tip with no native side cannot be measured; its HandlerChanged asks again (Slice 746 line g)
 		}
 
 		bool want = !_locked && ShowsLockTip;
@@ -222,6 +222,15 @@ internal sealed partial class CornerTabs : Grid
 		if (_tip.IsVisible != fits)
 		{
 			_tip.IsVisible = fits;
+		}
+	}
+
+	// The tip got its native side. During a build nothing is measured: the build's own Restyle asks when it is done.
+	private void AskTipFitOnceBuilt()
+	{
+		if (!_building)
+		{
+			AskTipFit();
 		}
 	}
 
@@ -321,6 +330,7 @@ internal sealed partial class CornerTabs : Grid
 		Children.Clear();
 		RowDefinitions = [];
 		ColumnDefinitions = [];
+		(_tip, _lockHint, _lockGlyph, _lockLabel, _lockBox) = (null, null, null, null, null); // Slice 746 line g: a build that throws part-way leaves no view of an older build behind; the items and their buttons are taken from their old parents by DetachRoot
 		BackgroundColor = _rail ? Colors.Transparent : Colors.White;
 		SafeAreaEdges = _rail ? new SafeAreaEdges(SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.None, SafeAreaRegions.None) : new SafeAreaEdges(SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.Container); // Slice 738: the bar's line and background run edge to edge, its items clear a side inset (RebuildBar); the rail's background runs to the screen edge, its content clears a left safe area
 		Padding = new Thickness(0);
@@ -347,8 +357,6 @@ internal sealed partial class CornerTabs : Grid
 
 	private void RebuildBar()
 	{
-		_tip = null;
-		_lockHint = null;
 		RowSpacing = 0;
 		RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)];
 		this.Add(new BoxView { Color = BarLine, HeightRequest = 1 }, 0, 0);
@@ -381,8 +389,9 @@ internal sealed partial class CornerTabs : Grid
 
 		DetachRoot(LockIndex);
 		BuildRailLock();
-		var foot = new VerticalStackLayout { Spacing = 4, Children = { new BoxView { Color = RailLine, HeightRequest = 1, Margin = new Thickness(0, 0, 0, 4) }, _roots[LockIndex] }, VerticalOptions = LayoutOptions.End };
+		var foot = new VerticalStackLayout { Spacing = CornerLayout.RailFootGap, Children = { new BoxView { Color = RailLine, HeightRequest = 1, Margin = new Thickness(0, 0, 0, CornerLayout.RailFootGap) }, _roots[LockIndex] }, VerticalOptions = LayoutOptions.End };
 		_tip = new Label { FontSize = RailTipSize, TextColor = DinoTokens.Get(DinoTokens.Body), Padding = new Thickness(14, 0), IsVisible = false, AutomationId = "LockTip" };
+		_tip.HandlerChanged += (_, _) => AskTipFitOnceBuilt();
 		foot.Children.Add(_tip);
 		this.Add(foot, 0, 5);
 	}

@@ -15,8 +15,7 @@ internal sealed partial class CornerTabs
 
 	private void RebuildStackedRail()
 	{
-		_tip = null; // the title's chip counts down; the rail has no room for the words
-		_lockHint = null;
+		// no tip and no hint here (Rebuild cleared both): the title's chip counts down; the rail has no room for the words
 		RowSpacing = _sizes.RailGap;
 		RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto)];
 		for (int i = 0; i < TabCount; i++)

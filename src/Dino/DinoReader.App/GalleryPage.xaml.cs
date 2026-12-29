@@ -195,10 +195,11 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private string? _shelfTitleLanguage; // the language the tile titles were built in (Slice 323); set only after a build finished, so a failed one is tried again
 
 	// Slice 325, "Rebuild/chrome design after the third strike": every shelf rebuild and every chrome re-layout is a request to this ONE queue. One pass runs at a time, a request during a pass replaces
-	// the single pending one (flags OR-ed, so a forced rebuild is never downgraded), a pass that throws is reported once and the next request rebuilds from scratch. No retry, no skip-if-unchanged memory.
+	// the single pending one (flags OR-ed, so a forced rebuild is never downgraded), a pass that throws is reported once and the next request rebuilds from scratch. No skip-if-unchanged memory; the one retry is Core's PassRetry (Slice 746 line g: at most 3 in a row, after a short delay).
 	// ONE model for "work that still has to be done" (the review's stale marks were set and replayed in several places and each round found a path that lost one): every request ORs its bit into _pending
 	// and posts a pass; a pass takes the bits it can run now and gives back every bit whose work did not finish (it could not run, or it threw); Replay posts a pass when anything is waiting.
 	private readonly PendingUiWork _pending = new();
+	private readonly PassRetry _passRetry = new();
 	private bool _chromeApplying; // ApplyChrome detaches and attaches the tabs: their HandlerChanged must not replay while it runs
 	private bool _replayWanted; // a Replay asked for while the chrome was applied: run once when it ends
 
@@ -255,10 +256,12 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	{
 		using var span = MainThreadSpans.Measure(nameof(ApplyChromeAndTab));
 		UiWork left = taken;
+		bool threw = true;
 		try
 		{
 			if (Handler is null)
 			{
+				threw = false;
 				return;
 			}
 
@@ -275,20 +278,33 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 				ApplyTab();
 				left &= ~UiWork.Tab;
 			}
+
+			threw = false;
 		}
 		finally
 		{
-			_pending.Restore(left);
-			if ((left & UiWork.Chrome) != UiWork.None)
-			{
-				LogChromeState("chrome-waits");
-			}
+			EndUiPass(left, threw);
+		}
+	}
 
-			if (_replayWanted) // a handler event during the chrome: decided now that the unfinished bits are back in the record
-			{
-				_replayWanted = false;
-				Replay();
-			}
+	private void EndUiPass(UiWork left, bool threw)
+	{
+		_pending.Restore(left);
+		if ((left & UiWork.Chrome) != UiWork.None)
+		{
+			LogChromeState("chrome-waits");
+		}
+
+		if (!threw && !_pending.Has(PassRetryWork) && _passRetry.Succeeded())
+		{
+			LogPassRetry("recovered");
+		}
+
+		bool replay = _replayWanted && !threw; // a pass that threw is asked for again by its bounded retry only
+		_replayWanted = false;
+		if (replay) // a handler event during the chrome: decided now that the unfinished bits are back in the record
+		{
+			Replay();
 		}
 	}
 
@@ -345,14 +361,37 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		return MainThread.InvokeOnMainThreadAsync(action);
 	}
 
-	// A failed pass leaves the half-built chrome uncounted (the next pass builds it again) and is reported once through the app's fallback reporting.
+	// A failed pass leaves the half-built chrome uncounted (the next pass builds it again) and is reported once per streak of failures through the app's fallback reporting.
 	private void ReportPassFailure(Exception ex)
 	{
 		_shapeKey = null;
+		_pending.Request(PassRetryWork); // owed again from now on, also when the page is torn down before the retry: its next handler replays it
+		PassFailure failure = _passRetry.Failed();
 		Debug.WriteLine($"Dino Reader gallery pass failed: {ex}");
-		DinoFallbacks.Report(FallbackArea.Ui, FallbackReason.LayoutFailed);
+		if (failure.Report)
+		{
+			DinoFallbacks.Report(FallbackArea.Ui, FallbackReason.LayoutFailed);
+		}
+
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Redesign] pass=failed {ex.GetType().Name}: {ex.Message.ReplaceLineEndings(" ")}"); // Slice 698 C: a swallowed layout fault names itself, for the fold flow
+#endif
+		LogPassRetry(failure.Retry ? "asked" : "given-up");
+		if (failure.Retry)
+		{
+			Dispatcher.DispatchDelayed(PassRetry.Delay, Replay); // after the failing pass; Replay posts nothing when the page is gone or another pass did the work meanwhile
+		}
+	}
+
+	// Slice 746 line g: what a failed pass owes. The chrome too, not only the tabs: the shape was forgotten, and the pass that failed may have given back only the part it was in.
+	private const UiWork PassRetryWork = UiWork.Chrome | UiWork.TabBuild;
+
+	// Debug-only marker (Slice 746 line g): which way the retry went.
+	[Conditional("DEBUG")]
+	private static void LogPassRetry(string outcome)
+	{
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Redesign] pass-retry={outcome}");
 #endif
 	}
 
