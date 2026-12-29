@@ -1,7 +1,7 @@
 ### Slice 768 — Dino releases Android and Windows when GitHub gives no Mac to the iPhone build
 **Product:** Dino
 
-*Planned.* High priority: while GitHub has no free Mac, no Dino app release goes out at all.
+*In progress (claimed).* High priority: while GitHub has no free Mac, no Dino app release goes out at all.
 
 **Untried:** what `needs.<job>.result` says for a job that no hosted runner ever took, and that `!cancelled()` holds for the jobs after it. GitHub documents only `success`, `failure`, `cancelled` and `skipped`.
 
@@ -32,7 +32,8 @@ The `if:`s no longer depend on the undocumented word: "no runner" is **any resul
 
 ## Work
 
-- [ ] **1.** probe: if GitHub still has no free `xcode-27` Mac, push a throwaway branch with a push-triggered workflow (no release, no secrets): a reusable workflow with one `runs-on: xcode-27` job that only echoes, and a dependent `ubuntu-latest` job with `if: ${{ !cancelled() }}` that prints `toJSON(needs)`. Write the value here and delete the branch. One try: if a Mac takes the job, write that and go on (the design does not depend on the value).
+- [x] **1.** probe: if GitHub still has no free `xcode-27` Mac, push a throwaway branch with a push-triggered workflow (no release, no secrets): a reusable workflow with one `runs-on: xcode-27` job that only echoes, and a dependent `ubuntu-latest` job with `if: ${{ !cancelled() }}` that prints `toJSON(needs)`. Write the value here and delete the branch. One try: if a Mac takes the job, write that and go on (the design does not depend on the value).
+  - Condition not met, so no branch was pushed: a Mac took the iPhone build of release-dino run [52595864543](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/52595864543) at 2026-12-29 19:31:37Z, 5 min 38 s after it was queued (jobs API). The value of `needs.<job>.result` for a never-acquired job is still not observed; item 3 records it at the next real case.
 - [ ] **2.** `release-publish-dino`: the job `if:`, the two step `if:`s and `IOS_NO_RUNNER` follow the Design above.
 - [ ] **3.** `name-cancelled-builds-dino`: its `if:` and its `jq` filter count the same results as "no runner", and the job writes each build's result into the step summary, so the next real case records the value.
 - [ ] **4.** Tests in `ios-no-runner.test.mjs`: take the real `if:` text of both jobs from the yml and evaluate it for iPhone results `success`, `failure`, `skipped`, `cancelled`, `abandoned` and an unknown word, attempts 1 and 2, a cancelled run, and a failed Android or Windows build. Replace the two assertions that expect `== 'cancelled'`. The new test must fail on today's yml for `abandoned`.
