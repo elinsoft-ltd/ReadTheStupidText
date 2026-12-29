@@ -195,8 +195,7 @@ jobs:
           }
           console.log(` ${[...new Set(names.map(base))].join(' ')} `);
           EOF
-          # Slice 769 B1: a crash of groups.mjs ends the step red (the jobs below then do not start) instead of writing an empty list that would skip every group silently.
-          groups_to() { local picked; picked="$(node "$RUNNER_TEMP/groups.mjs" "$RUNNER_TEMP/picked-$1.json")" || { echo "::error::groups.mjs failed for $1"; exit 1; }; echo "$2=$picked" >> "$GITHUB_OUTPUT"; }
+          groups_to() { local picked; picked="$(node "$RUNNER_TEMP/groups.mjs" "$RUNNER_TEMP/picked-$1.json")" || { echo "::error::groups.mjs failed for $1 (Slice 769 B1: red scope, not an empty list)"; exit 1; }; echo "$2=$picked" >> "$GITHUB_OUTPUT"; }
           pick_to() {
             if ! node .github/scripts/test-map.mjs pick --json --base "$BASE" --files-from "$RUNNER_TEMP/expanded-$1.txt" > "$RUNNER_TEMP/picked-$1.json"; then
               node .github/scripts/test-map.mjs pick --base "$BASE" --files-from "$RUNNER_TEMP/expanded-$1.txt" 2>/dev/null | grep '^UNKNOWN' | sed 's/^/::error::/' || true
