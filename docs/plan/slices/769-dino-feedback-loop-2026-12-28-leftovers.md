@@ -3,6 +3,8 @@
 
 *Planned 2026-12-29 by the feedback loop.* Each part builds and merges alone.
 
+**Untried:** none
+
 **Analytics:** none: test tooling and fixes to existing screens, no new screen, button or choice
 
 **Touches:** `.maestro/dino/**`, `tools/emulator/**`, `tools/desktop-vm/**`, `tests/Shared/**`, `src/Dino/DinoReader.App/**` (under 20 lines), `docs/plan/small-findings.md`
