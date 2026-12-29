@@ -19,6 +19,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 766 | Dino on Sonos: a book plays on the owner's real Sonos, proven through the S21 | planned (in progress: draft PR #2740; new 2026-12-29, owner ask; no outside waits); high priority: Sonos is broken for the owner. Closed only when a book plays on the real speaker | #2740 | | [766](docs/plan/slices/766-dino-sonos-works-on-a-real-speaker.md) |
 | 763 | Dino on Windows: the lock is missing from the shelf after a restart | planned (new 2026-12-28, found by a VM check); high priority: a parent using touch cannot unlock the Store or Settings | | | [763](docs/plan/slices/763-dino-windows-lock-row-missing-after-restart.md) |
 | 765 | Dino: three checks of the Windows VM list fail (book position, playlist lock row, lock on the shelf) | planned (new 2026-12-28, found by the Slice 750 part L test run; causes not known; no outside waits) | | | [765](docs/plan/slices/765-dino-vm-three-checks-fail.md) |
 | 756 | Dino: usage counts say which campaign an install came from (Android through Google Play, iOS through Apple Ads; no ad tracker) | planned (part A (Android) merged as #2637, released by the pipeline (release-dino run 52045640855, in dino-v1.150.10; Play production not submitted); left: part B (iOS, Apple Ads); needs owner: build it or skip it; the privacy copy is live, elinsoft-site PR 23) | #2637 | | [756](docs/plan/slices/756-dino-install-campaign.md) |
