@@ -262,11 +262,27 @@ function New-ClipFrame {
     if ($script:made -eq $script:failFrameAt) { throw 'no memory for a frame' }
     return [pscustomobject]@{ Id = 0; Bitmap = (Add-FakeDispose ([pscustomobject]@{})); Graphics = (Add-FakeDispose ([pscustomobject]@{})) }
 }
+# Slice 769 A5: the clips run on a virtual clock. A real 60 ms spin per grab and real 5 ms pacing sleeps made "four key presses repeat no frame" depend on how busy the PC was (it failed once and passed on a rerun).
+# Get-ClipSeconds (the check's only clock read, asserted below) answers the virtual time; the fake grab and Start-Sleep advance it, so nothing here depends on the real clock while a clip is recorded.
+$script:virtualClock = $false
+$script:virtualNow = 0.0
+function Get-ClipSeconds([System.Diagnostics.Stopwatch]$Watch) { if ($script:virtualClock) { return $script:virtualNow }; return $Watch.Elapsed.TotalSeconds }
+function Start-Sleep {
+    param([Parameter(Position = 0)][double]$Seconds, [int]$Milliseconds)
+    if ($script:virtualClock) { $script:virtualNow += $Seconds + $Milliseconds / 1000.0; return }
+    if ($PSBoundParameters.ContainsKey('Milliseconds')) { Microsoft.PowerShell.Utility\Start-Sleep -Milliseconds $Milliseconds } else { Microsoft.PowerShell.Utility\Start-Sleep -Seconds $Seconds }
+}
+$clockFn = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Get-ClipSeconds' }, $true)
+Assert-Equal 'the check has Get-ClipSeconds, its one clock read' $true ($null -ne $clockFn)
+foreach ($name in 'Read-ClipFrames', 'Measure-GrabSeconds') {
+    $reader = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name }.GetNewClosure(), $true)
+    Assert-Equal "$name reads the clock through Get-ClipSeconds only" $true ($reader.Extent.Text -match 'Get-ClipSeconds' -and $reader.Extent.Text -notmatch '\$watch\.Elapsed')
+}
 function Invoke-FakeGrab {
     $script:grabs++
     $script:steps += 'grab'
     if ($script:slowProbe -and $script:grabs -le $probeGrabs) { Start-Sleep -Milliseconds 110 }
-    if ($script:grabMs) { $grab = [System.Diagnostics.Stopwatch]::StartNew(); while ($grab.Elapsed.TotalMilliseconds -lt $script:grabMs) { } }   # a spin, not a sleep: a sleep is up to 16 ms longer than asked
+    if ($script:grabMs) { $script:virtualNow += $script:grabMs / 1000.0 }   # the grab takes grabMs of virtual time
     if ($script:grabs -eq $script:failGrabAt) { throw 'the grab failed' }
     if ($script:grabs -eq $script:slowGrabAt) { Start-Sleep -Milliseconds 350 }
 }
@@ -279,6 +295,7 @@ function Save-FramePng($Frame, $Path) {
 function Get-FrameSamples($Frame, $Area) { $script:steps += 'look'; return , [int[]](@($(if ($script:frozen) { 0 } else { $Frame.Id * 30 })) * 10) }   # the fake frames have no pixels: each grab is another grey, or all the same
 function Save-ClientScreenshot($Window, $Path, $Width, $Height) { Invoke-FakeGrab; $script:steps += 'encode'; Set-Content -Path $Path -Value $script:grabs }   # what a clip must no longer call
 function Reset-Clip([int]$SlowGrabAt = 0, [int]$FailGrabAt = 0, [int]$FailFrameAt = 0, [bool]$FailEncode = $false, [bool]$SlowProbe = $false, [int]$GrabMs = 0, [bool]$Frozen = $false) {
+    $script:virtualClock = $true   # from the first Reset-Clip on, every clip of this test runs on the virtual clock
     $script:slowProbe = $SlowProbe; $script:grabMs = $GrabMs; $script:frozen = $Frozen; $script:PictureFaults = @()
     $script:HeldKeys = @(); [NativeKeys]::Events.Clear()
     $script:slowGrabAt = $SlowGrabAt;$script:failGrabAt = $FailGrabAt; $script:failFrameAt = $FailFrameAt; $script:failEncode = $FailEncode
@@ -372,6 +389,8 @@ $null = Save-Clip 'record' 1
 Assert-Equal 'a frozen record clip is no fault' 0 $script:PictureFaults.Count
 $loop = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Read-ClipFrames' }, $true).Extent.Text
 Assert-Equal 'the frame loop looks at no pixel, window or button' $false ($loop -match 'Get-FrameSamples|Test-ClipMotion|Test-BeingRead|Get-ReadingState|Find-Uia|Get-DinoWindow|GetPixel')
+
+$script:virtualClock = $false   # Slice 769 A5: the clips are done; the reading-state tests below wait on a real stopwatch (Start-Sleep and the clock are the real ones again)
 
 # Slice 480 item 2e: the script reads the play button before it presses Space. Here Space (32) flips a pretend book between Pause and Play; $script:playsAfter makes it start by itself, $script:loading shows neither.
 function Find-UiaExact($Root, $Name) {

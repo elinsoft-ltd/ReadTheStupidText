@@ -247,10 +247,10 @@ function Test-EscFromGrownUpPage {
     Wait-VisibleId 'SettingsTitle' 10 'FAIL Esc on a Settings sub-page did not go back to the Settings list' | Out-Null
     Start-Sleep -Milliseconds 300
     if (Find-UiaVisibleById (Get-DinoWindow) 'SettingsTitleReadingSpeedPage') { throw 'FAIL the Reading speed page is still showing after Esc' }
-    if (-not (Find-UiaVisibleById (Get-DinoWindow) 'LockChip')) { throw 'FAIL Esc on a Settings sub-page locked the shelf' }
+    Wait-VisibleId 'LockChip' 5 'FAIL Esc on a Settings sub-page locked the shelf' | Out-Null   # Slice 769 A5: waited for, not read once; the chip draws a moment after the title
     Press-Key $VkEscape
     Wait-VisibleId 'StoryTile' 10 'FAIL Esc on the Settings list did not go to the Books tab' | Out-Null
-    if (-not (Find-UiaVisibleById (Get-DinoWindow) 'LockChip')) { throw 'FAIL Esc on the Settings list locked the shelf' }
+    Wait-VisibleId 'LockChip' 5 'FAIL Esc on the Settings list locked the shelf' | Out-Null   # Slice 769 A5: waited for after StoryTile shows, not read once (failed once in two runs)
 }
 
 function Press-Ctrl {
