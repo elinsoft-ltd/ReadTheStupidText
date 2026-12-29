@@ -4,6 +4,14 @@ Findings the reviewers marked small and nobody promoted, moved here from each me
 
 All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/750-dino-feedback-loop-2026-12-24-leftovers.md`, item A5): 8 were already fixed and deleted, 388 are in its parts B to U. Lines held by Slice 704 part A, 719 or 746 stay in those slices' files. A new section goes below, newest first.
 
+### Slice 768: Dino releases Android and Windows when GitHub gives no Mac to the iPhone build
+
+- .github/workflows/release-dino.yml:269 `IOS_NO_RUNNER` is true when iOS is not due; safe today, because it is read only inside the iOS-due-and-signed branch (reviews/s768-high.md #4)
+- .github/scripts/ios-no-runner.test.mjs:185 the `failure()` assertion checks nothing, and its comment is misleading (reviews/s768-medium.md #1)
+- .github/scripts/ios-no-runner.test.mjs:188 a renamed or removed job is passed over without a test failure; `testflight-submit-dino-mac` is not in the list (reviews/s768-medium.md #2)
+- .github/scripts/ios-no-runner.test.mjs:172 nothing asserts that the Publish step has no `if:` or that no step before it has `if: always()` (reviews/s768-medium.md #3)
+- .github/scripts/ios-no-runner.test.mjs:68 the wiring test cannot see a gating step whose `if:` was reworded (reviews/s768-medium.md #4)
+
 ### Slice 763: Dino on Windows: the lock is missing from the shelf after a restart
 
 - tools/desktop-vm/checks/dino-keyboard.ps1:424 the Books tab's Name is read once, with no wait (reviews/s763-medium-medium.md #1)
