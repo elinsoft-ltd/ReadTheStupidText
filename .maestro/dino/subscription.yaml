@@ -1,8 +1,7 @@
 # Slice 384 (a monthly and yearly subscription for every book, next to buying single books): the scripted device check, with the Debug pretend store (hooks fake-purchases and fake-subscription) and the Debug test store: no
 # money, no real store account, no Worker.
-# The test store lists 4 books; fake-purchases marks two of them as sold. The flow buys one book, subscribes (the pretend sheet starts the 7-day trial; the Ended card's yearly buy starts none, withTrial=False), downloads the other sold book through the subscription, lapses the
-# subscription, checks the lapsed book is greyed on the parents' screen (Subscribe again / Buy this book) and gone from the child's shelf while the bought book and the free books never move, then renews it and checks the book is
-# back at once with no download.
+# The test store lists 4 books; fake-purchases marks two of them as sold. The flow buys one book, subscribes (the pretend sheet starts the 7-day trial), downloads the other sold book through the subscription, lapses the
+# subscription, checks the lapsed book is greyed on the parents' screen (Subscribe again / Buy this book) and gone from the child's shelf while the bought book and the free books never move. The yearly buy, the trial and grace flips, the offline notice and the renewal are in subscription-renew.yaml.
 # Against the old behaviour (no subscription card, nothing ever locks) the card, the lapsed actions and the shelf markers all fail.
 # Android and iOS alike (the hooks go through the shared dispatcher). The gate is not tapped: the enter-grown-up hook stands in for it.
 # expect-log: HOOK test-store ok ok
@@ -20,7 +19,7 @@
 # expect-log: [Subscription] store changed shelf action=Owed
 # expect-log: [Subscription] shelf rebuild ms=
 # expect-log: [Subscription] shelf edit=
-# Slice 398 (mock SB6 to SB8): the Books tab's "why" banner and the locked tile's two pills while the book is locked, the child's shelf with neither, and the calm offline notice (hook fake-offline) that is never a lock. Against the old
+# Slice 398 (mock SB6 to SB8): the Books tab's "why" banner and the locked tile's two pills while the book is locked, the child's shelf with neither, and the calm offline notice that is never a lock (checked in subscription-renew.yaml; this flow only resets fake-offline). Against the old
 # behaviour (a plain greyed tile with a caption, no banner, no offline notice) the banner, the lock badge, the price pill and the notice all fail.
 # Slice 465: a phone held upright draws 2 columns since Slice 418 (ShelfTitleRules.Columns); the marker is written once, when the layout is first built (grownUp=False then), so neither 3 nor grownUp=True is ever logged on a phone.
 # expect-log: [Subscription] shelf columns=2

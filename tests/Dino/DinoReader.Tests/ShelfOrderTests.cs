@@ -218,6 +218,36 @@ public class ShelfOrderGridTests
         Assert.Equal((17, 14), fit.Origin(0)); // the rail's 14, not one gap (12)
     }
 
+    // Slice 746 b: a lifted cover grows 10% about its centre and rises 10 dp, so the first row keeps that much room above it or the scroll area's top edge cuts the book.
+    [Theory]
+    [InlineData(360, 0)]
+    [InlineData(1000, 0)]
+    [InlineData(362, 14)]
+    public void FitKeepsRoomAboveTheFirstRowForALiftedCover(double width, double top)
+    {
+        ShelfOrderGrid fit = ShelfOrderGrid.Fit(width, 3, 16, 26, top, 12, 12, 36, 7);
+        double cover = fit.TileHeight - 7 - 36;
+
+        Assert.True(fit.Origin(0).Y >= ShelfOrderGrid.LiftOverhang(cover));
+        double liftedTop = fit.Origin(0).Y + (cover / 2) - (cover * ShelfOrderGrid.LiftScale / 2) - ShelfOrderGrid.LiftRise;
+        Assert.True(liftedTop >= 0, $"the lifted cover starts at {liftedTop}, above the scroll area");
+    }
+
+    [Fact]
+    public void ATallerTopInsetThanTheLiftNeedsIsKept() =>
+        Assert.Equal(60, ShelfOrderGrid.Fit(360, 3, 16, 16, 60, 12, 12, 36, 7).Origin(0).Y);
+
+    [Fact]
+    public void TheSlotMathsFollowTheRoomAboveTheFirstRow()
+    {
+        ShelfOrderGrid fit = ShelfOrderGrid.Fit(360, 3, 16, 16, 0, 12, 12, 36, 7);
+        (double x, double y) = fit.Origin(4);
+
+        Assert.Equal(4, fit.SlotAt(x + 1, y + 1, 6));
+        Assert.Equal(0, fit.SlotAt(fit.Origin(0).X + 1, 0, 6)); // above the first row: still the first slot
+        Assert.Equal(fit.Origin(0).Y + (2 * (fit.TileHeight + 12)) - 12, fit.ContentHeight(6));
+    }
+
     [Fact]
     public void ContentHeightEndsAtTheLastRow() =>
         Assert.Equal(7 + (2 * 170) - 20, Grid.ContentHeight(5));
