@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { checkFlows, runAloneReason, splitFlows, MAX_FLOWS } from './ios-sim-flows.mjs';
+import { checkFlows, runAloneReason, splitFlows, MAX_FLOWS, STALL_FLOW } from './ios-sim-flows.mjs';
 
 const path = (name) => `.maestro/dino/${name}.yaml`;
 const files = (marked = []) => ({
@@ -59,4 +59,15 @@ test('the nine real flows that need a fresh install carry the marker and are ref
         assert.deepEqual(checkFlows(flow, real), { flows: [flow] }, name);
         assert.match(checkFlows(`${flow} ${path('ios-back-cover')}`, real).error ?? '', /needs its own run/, name);
     }
+});
+
+test('a release_spans run is refused with the default flow, a list or any other flow', () => {
+    for (const input of [path('ios-read-back-reread-background'), `${STALL_FLOW} ${path('a')}`, path('a')]) {
+        assert.match(checkFlows(input, { ...files(), releaseSpans: true }).error, /release_spans builds Release, which has no test hooks/);
+    }
+});
+
+test('a release_spans run accepts the stall flow alone, and other runs are not held to it', () => {
+    assert.deepEqual(checkFlows(STALL_FLOW, { ...files(), releaseSpans: true }), { flows: [STALL_FLOW] });
+    assert.deepEqual(checkFlows(path('a'), { ...files(), releaseSpans: false }), { flows: [path('a')] });
 });

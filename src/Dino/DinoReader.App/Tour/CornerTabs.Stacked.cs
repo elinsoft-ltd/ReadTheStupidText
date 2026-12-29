@@ -5,7 +5,7 @@ using Microsoft.Maui.Controls.Shapes;
 namespace DinoReader;
 
 // Slice 701 part E (boards duo_T1 to duo_T5): the menu as the tour's narrow rail on an open foldable: each item its icon over its word, the lock an item at the foot with no line over it and no countdown under it.
-// The items, their buttons and their AutomationIds are the bar's and the rail's own, so the tour rings the same views.
+// The items and their buttons are made as the bar's and the rail's are (NewItems), with the same AutomationIds, so the tour finds them the same way.
 internal sealed partial class CornerTabs
 {
 	private const double StackedLabelSpare = 1; // glyph widths do not scale exactly
@@ -13,23 +13,20 @@ internal sealed partial class CornerTabs
 	private const int StackedLabelRow = 2;
 	private const int StackedRows = 4;
 
-	private void RebuildStackedRail()
+	private void BuildStackedRail(Grid build)
 	{
-		_tip = null; // the title's chip counts down; the rail has no room for the words
-		_lockHint = null;
-		RowSpacing = _sizes.RailGap;
-		RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto)];
+		// no tip and no hint here (Rebuild cleared both): the title's chip counts down; the rail has no room for the words
+		build.RowSpacing = _sizes.RailGap;
+		build.RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto)];
 		for (int i = 0; i < TabCount; i++)
 		{
-			DetachRoot(i);
 			var icon = new IconView { Kind = Icons[i], Size = _sizes.TabIcon, StrokeWidth = 2.2, HorizontalOptions = LayoutOptions.Center };
 			BuildStackedItem(i, NameOf(Tabs[i]), icon, NewStackedLabel(NameOf(Tabs[i])), _sizes.TabHeight);
-			this.Add(_roots[i], 0, i);
+			build.Add(_roots[i], 0, i);
 		}
 
-		DetachRoot(LockIndex);
 		BuildStackedLock();
-		this.Add(_roots[LockIndex], 0, LockIndex + 1);
+		build.Add(_roots[LockIndex], 0, LockIndex + 1);
 	}
 
 	private Label NewStackedLabel(string name) => new()
@@ -55,7 +52,6 @@ internal sealed partial class CornerTabs
 	private void BuildStackedItem(int i, string name, View icon, Label label, double height)
 	{
 		Border root = _roots[i];
-		root.GestureRecognizers.Clear();
 		_hits[i].Text = name;
 		var item = new Grid { RowSpacing = _sizes.TabIconGap, RowDefinitions = [new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)] };
 		item.Add(icon, 0, StackedIconRow);
@@ -64,7 +60,6 @@ internal sealed partial class CornerTabs
 		SetRowSpan((BindableObject)_hits[i], StackedRows);
 		root.Content = item;
 		root.HeightRequest = height;
-		root.MinimumHeightRequest = -1;
 		root.StrokeShape = new RoundRectangle { CornerRadius = _sizes.TabRadius };
 		root.Padding = new Thickness(0);
 	}
