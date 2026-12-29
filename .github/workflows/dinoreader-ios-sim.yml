@@ -422,7 +422,10 @@ jobs:
             [ -n "$bundle" ] || { echo "::error::no ApplicationId in $PROJECT"; exit 1; }
             SIM_SETTLE_SECONDS=20 STORE_BUNDLE_ID="$bundle" SIM_BEFORE_BOOT_SCRIPT="$PWD/.github/scripts/ios-sim-store-prefs.sh" node .github/scripts/retry.mjs --label "simulator boot" --tries 2 --limit 600 -- bash .github/scripts/ios-sim-boot.sh
           else
-            SIM_SETTLE_SECONDS=20 node .github/scripts/retry.mjs --label "simulator boot" --tries 2 --limit 600 -- bash .github/scripts/ios-sim-boot.sh
+            # Slice 760 item 3: every simulator run gets the URL-scheme approval before its first boot (no "Open in Dino?" sheet on an iPad run), without Reduce Motion.
+            bundle="$(sed -n 's:.*<ApplicationId>\(.*\)</ApplicationId>.*:\1:p' "$PROJECT" | head -n 1)"
+            [ -n "$bundle" ] || { echo "::error::no ApplicationId in $PROJECT"; exit 1; }
+            SIM_SETTLE_SECONDS=20 STORE_BUNDLE_ID="$bundle" STORE_PREFS_SCHEME_ONLY=1 SIM_BEFORE_BOOT_SCRIPT="$PWD/.github/scripts/ios-sim-store-prefs.sh" node .github/scripts/retry.mjs --label "simulator boot" --tries 2 --limit 600 -- bash .github/scripts/ios-sim-boot.sh
           fi
           # Only a log line (also before each Duo flow): this image has shown loads over 400 (actions/runner-images issue 15553), which would explain slow flows.
           echo "load average after boot: $(sysctl -n vm.loadavg 2>&1 || true)"
@@ -459,13 +462,14 @@ jobs:
       # ios-sim-collect.sh prints the app's log and crash reports (exit 3 on a report); its log predicate is
       # process == <CFBundleExecutable>, the name the unified log uses for the app's own lines.
       - name: Cold-start the app without Maestro
-        timeout-minutes: 6
+        timeout-minutes: 10   # Slice 760 item 1: launch 2 x 90 s + wait, 20 s, launchctl 2 x 60 s + wait, collector 2 min
         run: |
           set -euo pipefail
           touch "$RUNNER_TEMP/cold-start"
-          xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
+          # Slice 760 item 1: runs 52051092184 and 52058399324 each lost the whole 6 minutes in one unbounded simctl call (the launch itself in one, a step after the launch in the other). Likely a wedged CoreSimulatorService; each call now has its own limit.
+          node .github/scripts/retry.mjs --label "cold-start launch" --tries 2 --limit 90 --cause none -- xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
           sleep 20
-          RUNNING="$(xcrun simctl spawn "$SIM_UDID" launchctl list || true)"
+          RUNNING="$(node .github/scripts/retry.mjs --label "cold-start launchctl list" --tries 2 --limit 60 --cause none -- xcrun simctl spawn "$SIM_UDID" launchctl list || true)"
           if grep -q "UIKitApplication:$BUNDLE_ID" <<<"$RUNNING"; then
             echo "cold start: app alive after 20 s"
             alive=0

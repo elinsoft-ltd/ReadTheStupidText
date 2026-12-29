@@ -154,6 +154,7 @@ public partial class StorePage
 		BookInfo.FontSize = s.BookInfo;
 		PlaceBookButtons(s);
 		PlaceBookBlurb(s);
+		PlaceBookHeadings(s);
 		ApplyBookButtonLook(s.IsTwoPane);
 		BookBlurb.FontSize = s.BookBlurb;
 		ApplyBookSection(BookInsideSection, BookInsideTitle, BookInsideTiles, s.BookInsideTop, s.InsideGap);

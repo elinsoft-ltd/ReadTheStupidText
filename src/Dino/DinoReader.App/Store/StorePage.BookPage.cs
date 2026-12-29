@@ -254,6 +254,37 @@ public partial class StorePage
 		FillBookBlurb(row);
 	}
 
+	private const double BookSectionTop = 18;
+	private const double BookSectionGap = 6;
+	private const double BookLanguagesTop = 14;
+
+	// Slice 760 item 4 (board 5, Book_fa): on a one-pane page with the blurb under the header (phone and tablet) the page reads buttons, "About this book" and the blurb, then "Languages" and the flags, each heading 16 bold.
+	// The two headings and the flags move into the page column around the blurb; on Windows (blurb beside the cover) the flags stay under the info, and on two panes PlaceBookPanes owns all of them.
+	private void PlaceBookHeadings(StoreSizes s)
+	{
+		if (s.IsTwoPane)
+		{
+			return;
+		}
+
+		if (s.BlurbBesideCover)
+		{
+			BookRightColumn.MoveInto(BookAboutTitle, 0);
+			BookRightColumn.MoveInto(BookLanguagesTitle, 1);
+			BookDetails.MoveInto(BookLanguages);
+			return;
+		}
+
+		int blurb = BookColumn.IndexOf(BookBlurb);
+		BookColumn.MoveInto(BookAboutTitle, blurb);
+		BookColumn.MoveInto(BookLanguagesTitle, BookColumn.IndexOf(BookBlurb) + 1);
+		BookColumn.MoveInto(BookLanguages, BookColumn.IndexOf(BookLanguagesTitle) + 1);
+		BookAboutTitle.Margin = new Thickness(s.BookSide, BookSectionTop, s.BookSide, 0);
+		BookBlurb.Margin = new Thickness(s.BookSide, BookSectionGap, s.BookSide, 0);
+		BookLanguagesTitle.Margin = new Thickness(s.BookSide, BookLanguagesTop, s.BookSide, 0);
+		BookLanguages.Margin = new Thickness(s.BookSide, BookSectionGap, s.BookSide, 0);
+	}
+
 	private const double FlagLineSize = 24;
 	private const double FlagLineRing = 1.5;
 	private const double FlagLineMoreSize = 13.5;

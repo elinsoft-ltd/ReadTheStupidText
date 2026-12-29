@@ -10,6 +10,8 @@
 $script:BuildInputPaths = @('src', 'global.json', 'Directory.Build.props', 'Directory.Build.targets', 'Directory.Build.rsp', 'Directory.Packages.props',
     'Directory.Solution.props', 'Directory.Solution.targets', '.editorconfig', '.globalconfig', 'NuGet.config', 'nuget.config', 'ReadTheStupidText.slnx')
 $script:BuildKeyLength = 12
+# Slice 760 item 8: left out of the key's tree (git pathspecs, applied to the throw-away index only): Markdown anywhere except under a Resources folder.
+$script:BuildKeyIgnoredPathspecs = @(':(glob)**/*.md', ':(exclude,glob)**/Resources/**')
 # Slice 433: the emulator's Dino Debug build is stamped with this version so it clears the live remote-config minVersion gate (android 1.131.1 at the time;
 # without it the app opens "Dino needs an update"). It is a build argument, not a file, so it is part of the key as its own line: an old 1.0 APK is never reused.
 $script:EmulatorDinoDisplayVersion = '99.0.0'
@@ -34,6 +36,8 @@ function Get-BuildInputTree {
         $env:GIT_INDEX_FILE = $tempIndex
         Invoke-Git @('read-tree', 'HEAD') | Out-Null
         Invoke-Git (@('add', '-A', '--') + @($present)) | Out-Null
+        # Slice 760 item 8: a Markdown note (a CLAUDE.md under src) is no build input, so editing one never makes a finished build look stale. A .md under a Resources folder can be packed into the app by a wildcard, so it stays.
+        Invoke-Git (@('rm', '--cached', '-r', '-q', '--ignore-unmatch', '--') + $script:BuildKeyIgnoredPathspecs) | Out-Null
         return (Invoke-Git @('write-tree')) | Select-Object -First 1
     } finally {
         Remove-Item Env:GIT_INDEX_FILE -ErrorAction SilentlyContinue
