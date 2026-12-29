@@ -7,7 +7,7 @@
 //   node tools/dino/ios-queue/queue.mjs status
 // <flow> is the full path .maestro/dino/<name>.yaml. Without --branch the flow runs on main's code. --device is the workflow's device_patterns.
 // The queue is one JSON file beside the worktrees (<primary>-worktrees/ios-queue.json), shared by every session on this PC, never in git.
-// `run` exits 0 when everything passed, 1 when something failed, 3 when something got no answer (it stays waiting), 2 on a refusal or an error.
+// `run` exits 0 when everything passed, 1 when something failed, 3 when something got no answer (it stays waiting; also a plain `run` with nothing of its own branch while others wait), 2 on a refusal or an error.
 // "Everything" is the ids named; without ids, what was waiting when it started.
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -855,6 +855,12 @@ export function removeEntry(deps, id) {
     return removed;
 }
 
+/** A plain `run` with nothing of its own branch while other branches wait: lists them and never exits ok. */
+function reportElsewhere(deps, entries) {
+    deps.log(`nothing of this branch is waiting, but these are:\n${entries.map(entryLine).join('\n')}\nanswer them with \`run <id>\` or \`run --all\``);
+    return EXIT.noAnswer;
+}
+
 export async function runQueue(deps, ids = [], scope = {}) {
     const { entries: known } = deps.store.read();
     const unknown = ids.filter((id) => !known.some((entry) => entry.id === id));
@@ -878,6 +884,9 @@ export async function runQueue(deps, ids = [], scope = {}) {
     }
     cleanUpWhenIdle(deps);
     const entries = deps.store.read().entries.filter((entry) => asked.has(entry.id));
+    const isPlain = ids.length === 0 && !scope.all;
+    const elsewhere = isPlain && entries.length === 0 ? deps.store.read().entries.filter(isOpen) : [];
+    if (elsewhere.length > 0) return reportElsewhere(deps, elsewhere);
     deps.log(entries.length === 0 ? 'nothing is waiting' : entries.map(entryLine).join('\n'));
     const exit = exitCodeOf(entries);
     if (exit !== EXIT.ok) deps.log(notPassedLine(entries));

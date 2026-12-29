@@ -933,6 +933,27 @@ test('a plain run covers the entries of the branch it is started on; --all cover
     assert.deepEqual(entriesOf(repo).map((one) => one.state), [STATE.answered, STATE.answered]);
 });
 
+test('a plain run with nothing of its own branch lists what other branches wait for and exits 3, never 0', async () => {
+    const repo = makeRepo({ 'feat/x': { [flow('d')]: 'd' } });
+    const hub = fakeGitHub(repo);
+    const deps = session(repo, hub);
+    addFlow(deps, flow('d'), { branch: 'feat/x' });
+    assert.equal(await main(['run'], () => deps), 3);
+    assert.deepEqual(hub.dispatches, []);
+    assert.deepEqual(entriesOf(repo).map((one) => one.state), [STATE.waiting]);
+    const said = deps.lines.join('\n');
+    assert.match(said, /#1 /);
+    assert.match(said, /run <id>.*run --all/);
+    assert.doesNotMatch(said, /nothing is waiting/);
+});
+
+test('a plain run on an empty queue says nothing is waiting and exits 0', async () => {
+    const repo = makeRepo();
+    const deps = session(repo, fakeGitHub(repo));
+    assert.equal(await main(['run'], () => deps), 0);
+    assert.match(deps.lines.join('\n'), /nothing is waiting/);
+});
+
 test('entriesOfBranch: main\'s code belongs to main, a named branch to itself, --all to everyone', () => {
     const list = [{ id: 1, branch: null }, { id: 2, branch: 'feat/x' }];
     assert.deepEqual(entriesOfBranch(list, 'main').map((one) => one.id), [1]);

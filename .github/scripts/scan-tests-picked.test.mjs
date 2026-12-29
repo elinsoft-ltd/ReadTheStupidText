@@ -209,7 +209,9 @@ test('this test runs on every pull request and first in a local run, whatever ch
   const gate = readText('.github/workflows/pr-gate.yml').replace(/\r\n/g, '\n');
   const job = gate.match(/^ {2}test-map-check:\n(?:(?: {4}.*)?\n)+/m)?.[0] ?? '';
   assert.match(job, new RegExp(`^ +run: node --test ${SELF.replaceAll('.', '\\.')}$`, 'm'), 'pr-gate.yml test-map-check runs it');
-  assert.doesNotMatch(job, /^ +(?:-\s+)?if:/m, 'neither the job nor its steps are conditional');
+  const [checkout, checks] = job.split(/^ +- name: Check that every tracked file.*$/m); // Slice 760 item 10: only the checkout's further tries have a condition
+  assert.doesNotMatch(checkout.replace(/^ +if: \$\{\{ steps\.co[123]\.outcome == 'failure' \}\}$/gm, ''), /^ +(?:-\s+)?if:/m, 'the job is not conditional');
+  assert.doesNotMatch(checks ?? 'if:', /^ *(?:-\s+)?if:/m, 'no step that checks is conditional');
   assert.doesNotMatch(gate, /^ {4}paths(?:-ignore)?:/m, 'pr-gate.yml starts on every pull request');
   assert.ok((list.checks ?? []).some((c) => c.command === `node --test ${SELF}`), `${LIST_PATH} "checks" runs it`);
 });

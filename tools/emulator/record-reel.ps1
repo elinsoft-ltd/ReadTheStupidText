@@ -101,6 +101,7 @@ try {
 } finally {
     Invoke-AdbCapped @('shell', 'wm', 'size', 'reset') | Out-Host
     Invoke-AdbCapped @('shell', 'wm', 'density', 'reset') | Out-Host
+    Set-EmulatorLastUsed $serial   # stop-idle.ps1: a recording takes no emulator lease, so its end is stamped here
     $sizeText = Invoke-AdbCapped @('shell', 'wm', 'size')
     Write-Host (Get-WmSizeReport $sizeText)
     $screenCapped = Test-ScriptCapped

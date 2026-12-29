@@ -43,16 +43,19 @@ function Read-ActivityFile([string]$Path) {
 
 # Live jobs only: an activity file whose process is gone (a crash) is deleted. An unreadable file counts as a live job (it is probably
 # being written right now) until it is older than $script:UnreadableActivitySeconds, then it is deleted as corrupt.
-function Get-LiveActivities {
+# -ReadOnly lists the same jobs and deletes nothing (stop-idle.ps1 -DryRun changes nothing).
+function Get-LiveActivities([switch]$ReadOnly) {
     if (-not (Test-Path $script:ActivityDir)) { return @() }
     $live = foreach ($file in Get-ChildItem $script:ActivityDir -Filter '*.json' -ErrorAction SilentlyContinue) {
         $info = Read-ActivityFile $file.FullName
+        $dead = $false
         if (-not $info) {
-            if (((Get-Date) - $file.LastWriteTime).TotalSeconds -gt $script:UnreadableActivitySeconds) { Remove-Item $file.FullName -Force -ErrorAction SilentlyContinue }
+            if (((Get-Date) - $file.LastWriteTime).TotalSeconds -gt $script:UnreadableActivitySeconds) { $dead = $true }
             else { [pscustomobject]@{ pid = 0; kind = 'starting' } }
         }
         elseif (Test-ActivityProcessAlive $info) { $info }
-        else { Remove-Item $file.FullName -Force -ErrorAction SilentlyContinue }
+        else { $dead = $true }
+        if ($dead -and -not $ReadOnly) { Remove-Item $file.FullName -Force -ErrorAction SilentlyContinue }
     }
     return @($live)
 }

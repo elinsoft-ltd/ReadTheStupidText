@@ -154,7 +154,7 @@ function Stop-HungProcess([Diagnostics.Process]$Process) {
 }
 
 function Invoke-Adb([string]$Serial, [string[]]$Arguments, [int]$TimeoutSeconds = 0) {
-    if ($Serial -and (Test-EmulatorSerial $Serial)) { Assert-AdbWriteAllowed $Serial $Arguments 'emulator' }   # Slice 760 item 12: no write on an emulator another owner has leased
+    if ($Serial -and (Test-EmulatorSerial $Serial)) { Assert-AdbWriteAllowed $Serial $Arguments 'emulator'; Set-EmulatorLastUsed $Serial }   # Slice 760 items 12 and 11: no write on an emulator another owner has leased; the call is a use
     if ($TimeoutSeconds -le 0) { $TimeoutSeconds = if ($Arguments[0] -in 'install', 'pull', 'push') { $script:AdbTransferTimeoutSeconds } else { $script:AdbTimeoutSeconds } }
     $TimeoutSeconds = Limit-SecondsToDeadline $TimeoutSeconds (Get-ActiveDeadline) (Get-Date)   # inside a run-checks check: never past the budget (Slice 213)
     $info = New-Object Diagnostics.ProcessStartInfo $script:Adb
