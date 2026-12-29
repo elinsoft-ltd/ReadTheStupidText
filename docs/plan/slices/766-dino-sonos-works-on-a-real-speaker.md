@@ -2,13 +2,13 @@
 
 **Product:** Dino
 
-*Planned (new 2026-12-29, owner ask), high priority. The server fix is written and waits in draft PR #2740; this slice owns it. No outside waits.*
+*In progress (2026-12-29, owner ask), high priority. Item 1 done; the server fix goes live with PR #2740; items 2 to 5 open. No book has played yet.*
 
 Owner, 2026-12-29, after four failed tries with his own Sonos: "I tried it. dino does not work on sonos. it shows something went wrong", "how come it passed the tests when it is clearly broken", and: give it to the night run, test it with the S21 on the real Sonos, not on our test servers.
 
 **Done means:** a Dino book is heard or shown playing on the real speaker, started from the Sonos app on the S21. Worker tests, a clean log, a connected account or an opened Link screen do not close this slice. Until a book plays, its status is never "built".
 
-**Untried:** everything below on the real Sonos. The causes are read from the logs, the code and the Sonos docs.
+**Untried:** items 2 to 5 below on the real Sonos. The causes are read from the logs, the code and the Sonos docs.
 
 **Analytics:** the login refusal reasons of PR #2740 (`sonos_link` details `login_missing`, `login_partial`, `login_other_home`, `login_old_token`). Item 4 adds none of its own.
 
@@ -24,7 +24,15 @@ Owner, 2026-12-29, after four failed tries with his own Sonos: "I tried it. dino
 
 #### Work
 
-- [ ] 1. **Reproduce, before any change is live.** S21, the installed Sonos app (`com.sonos.acr2`), the owner's Sonos. Open Dino in the Sonos app, then remove it, add it again and Connect. Save screenshots, logcat for Sonos and `uk.sirous.dinoreader`, and the `dino_usage` rows of the same minutes. Write here what each step showed.
+- [x] 1. **Reproduce, before any change is live.** S21, the installed Sonos app (`com.sonos.acr2`), the owner's Sonos. Open Dino in the Sonos app, then remove it, add it again and Connect. Save screenshots, logcat for Sonos and `uk.sirous.dinoreader`, and the `dino_usage` rows of the same minutes. Write here what each step showed.
+  - Run of 2026-12-29 (times UTC): S21, Sonos 92.01.7, released Dino 1.150.9.
+  - 09:40:46, opened the existing Dino in Sonos: the shelves never load, "Your Dino: Kids Books & Stories account access has expired" / "Reauthorize your account to access this service." Server: two `sonos_fault Client.AuthTokenExpired:getMetadata` from IE at 09:40:47.
+  - 09:42 to 09:45, removed Dino, added it, and Authorise opened Dino's Link screen (09:43:20); Connect, grown-up gate, OK at 09:45:09. Server: `app_link` 09:43:11, `confirm_ok` 09:43:55 (sent before the gate), `token_ok` 09:43:59, `account_reported` 09:44:03, plus the normal waiting rows (`token_retry`).
+  - 09:45:10, Sonos showed "Dino: Kids Books & Stories wasn't added" / "Something went wrong. Please try again."; after Done, Dino was nevertheless listed with one connected account.
+  - 09:46:52, opened the newly added Dino: the same "access has expired" sheet. Server: two more `Client.AuthTokenExpired:getMetadata` from IE at 09:46:53. Nothing was browsed or played.
+  - Phone log: Sonos starts Dino with a VIEW of `https://dino.elinsoft.co.uk/...`; whether for a result is not visible. Dino goes back by opening `sonos-2://x-callback-url/addAccount?state=..&code=..`. Sonos then logs "Deeplink failure. No Deeplink registered that matches", "onAppLinkResult: app link failed; no fallback", "Failed to set the AppLink result:", and HTTP 400 on its own `.../integrations/uk.sirous.dinoreader/authorization` call.
+  - Reading of it: two separate failures. Browsing is refused by our server although the link finished (likely cause 1, item 2). For the message after Connect, `onAppLinkResult` points to Sonos waiting for an activity result, which supports possible cause 2 (likely, not proven; item 4).
+  - Evidence, local only: `run-all-waves/2026-12-28-1931/s766/item1/` in the worktrees folder.
 - [ ] 2. **Put the server fix live.** The real Sonos talks only to the live Worker, so the fix cannot be tried on it before it is deployed. Review and merge PR #2740 through the usual gate, then check that Workers Builds deployed that commit: a skip-CI merge does not deploy by itself.
 - [ ] 3. **Try again on the real Sonos:** open Dino, browse a language, open a book, play it, and see the play position move for at least 30 seconds. If browsing is still refused, read the reason (`index=dino_usage platform=sonos detail=login_* | stats count by detail, country`), fix what it names and repeat items 2 and 3.
 - [ ] 4. **The message after Connect.** If Sonos still says Dino "wasn't added", read from logcat how Sonos starts Dino and what it waits for, then hand the result back the way the docs describe, on Android. Only if item 3's evidence shows it is needed; it ships with an app release.
@@ -43,3 +51,19 @@ Owner, 2026-12-29, after four failed tries with his own Sonos: "I tried it. dino
 
 - Item 3's screenshots of the book playing on the speaker, with the time, and the `dino_usage` rows of the same minutes: no `Client.AuthTokenExpired:getMetadata` after the new link, and a `book_listened` row from the speaker if the reporting address is active.
 - `node --test "worker/*.test.mjs"` and `npm run typecheck`.
+
+#### Review
+
+- Review 1 (high), `reviews/s766-high.md`: 0 important, 5 small. #2 (the four `login_*` details were missing from the event catalogue) is fixed in `docs/analytics/events.md`; the other four are listed below, not fixed.
+- Checks: `npm run typecheck` passed locally; the Worker tests passed in GitHub's `test-downloads` job on 379ca06b4.
+
+*From review:*
+
+- review read: reviews/s766-high.md findings 5/5 "A missing key no longer makes it null; only a missing or empty token or household does."
+
+#### Small review findings (not fixed)
+
+- worker/sonos.ts:72 a refused `refreshAuthToken` gets no `login_*` reason (reviews/s766-high.md #1)
+- worker/sonos-link.ts:635 `login_other_home` also covers a home that was unlinked or purged, so read it as "no linked home for this household" (reviews/s766-high.md #3)
+- worker/sonos.ts:46 a refused login costs one extra D1 read even when no row can be written (reviews/s766-high.md #4)
+- worker/sonos-soap.ts:83 the comment on `SonosRequest.login` still says a missing part makes it null (reviews/s766-high.md #5)
