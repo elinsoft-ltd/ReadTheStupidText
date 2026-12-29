@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-29, not merged; items 1, 3, 13, 14 and 17 are open.*
+*Built 2026-12-29, merged as PR #2732 (d813d79f9); items 1, 3, 13, 14 and 17 are open.*
 
 *Planned by the feedback loop, 2026-12-27. Entry and line numbers are in [the note](../notes/2026-12-26-1223-feedback-loop.md). Items marked (check first) come from the audit and were not re-read by the loop: confirm, then fix or tick with the reason.*
 
@@ -169,16 +169,7 @@ Findings files, in `D:\ReadTheStupidText-worktrees\reviews\` (no cloud review th
 
 #### Small review findings (not fixed)
 
-- `.github/CLAUDE.md:206` still says plain `queue.mjs run` runs everything waiting (reviews/760-high.md #5)
-- `tools/dino/ios-queue/queue.mjs:837` the doc comment of `runQueue` sits above `entriesOfBranch` and still says later entries ride along (reviews/760-high.md #7)
-- `.github/workflows/dinoreader-ios-sim.yml:472` when `launchctl list` hangs on both tries, the step reports that the app exited or crashed although it was never checked (reviews/760-high.md #8)
-- `.maestro/dino/dino-store-story-language.yaml:115` the flags moved below the blurb, but the flow asserts `StoreBookLanguages` without scrolling; it may fail on a small phone, also `ios-store-story-language.yaml:104` (reviews/760-high.md #9)
-- `tools/lease-common.ps1:427` `logcat -c`, `dumpsys battery unplug/set` and `dumpsys deviceidle force-idle` count as reads, so a non-holder can clear the holder's log or change battery and idle state (reviews/760-check.md #1)
-- `tools/emulator/stop-idle.ps1:25` an emulator driven by raw `adb` or Maestro with no lease writes no stamp, so a hand-run stop-idle can stop it while in use after 45 minutes (reviews/760-check.md #2)
-- `tools/lease-common.ps1:453` some harmless `cmd` reads, such as `cmd wifi status`, are refused on another owner's emulator (reviews/760-check.md #3)
-- `tools/phone/common.ps1:157` a forgotten emulator is never stopped while something keeps reading it, because every adb helper call stamps it (reviews/760-check.md #4)
-- `tools/emulator/stop-idle.ps1:34` a lease taken just after the second look does not block the stop (reviews/760-check.md #5)
-- `src/Dino/DinoReader.App/Reading/ReadingSession.Premade.cs:185-193` an asynchronous `MediaFailed` deletes the clip and reports no fallback (found in the device check)
+- 9 lines, moved to docs/plan/small-findings.md; the `.github/CLAUDE.md:206` one was fixed in the index pass
 
 #### Not yet verified
 
@@ -189,6 +180,8 @@ Findings files, in `D:\ReadTheStupidText-worktrees\reviews\` (no cloud review th
 - Item 17: a plain `dinoreader-ios-sim.yml` run after the merge shows `old screenshot drafts deleted`.
 
 #### Index notes (for the index pass)
+
+*Done in the index pass of 2026-12-29.*
 
 - `.github/CLAUDE.md` line 206: change the sentence that says a plain `run` runs everything waiting. A plain `run` covers only the entries of the current branch; `run --all` covers everything (item 18).
 - `docs/plan/unverified.md`, Slice 745 block: the `dino-open-book` line is verified; the animal-sound line becomes "the app plays the animal sound on a PC with a sound device".

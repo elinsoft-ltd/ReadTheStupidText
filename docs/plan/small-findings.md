@@ -4,6 +4,27 @@ Findings the reviewers marked small and nobody promoted, moved here from each me
 
 All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/750-dino-feedback-loop-2026-12-24-leftovers.md`, item A5): 8 were already fixed and deleted, 388 are in its parts B to U. Lines held by Slice 704 part A, 719 or 746 stay in those slices' files. A new section goes below, newest first.
 
+### Slice 760: Dino: leftovers from night 2026-12-26-1223
+
+- `tools/dino/ios-queue/queue.mjs:837` the doc comment of `runQueue` sits above `entriesOfBranch` and still says later entries ride along (reviews/760-high.md #7)
+- `.github/workflows/dinoreader-ios-sim.yml:472` when `launchctl list` hangs on both tries, the step reports that the app exited or crashed although it was never checked (reviews/760-high.md #8)
+- `.maestro/dino/dino-store-story-language.yaml:115` the flags moved below the blurb, but the flow asserts `StoreBookLanguages` without scrolling; it may fail on a small phone, also `ios-store-story-language.yaml:104` (reviews/760-high.md #9)
+- `tools/lease-common.ps1:427` `logcat -c`, `dumpsys battery unplug/set` and `dumpsys deviceidle force-idle` count as reads, so a non-holder can clear the holder's log or change battery and idle state (reviews/760-check.md #1)
+- `tools/emulator/stop-idle.ps1:25` an emulator driven by raw `adb` or Maestro with no lease writes no stamp, so a hand-run stop-idle can stop it while in use after 45 minutes (reviews/760-check.md #2)
+- `tools/lease-common.ps1:453` some harmless `cmd` reads, such as `cmd wifi status`, are refused on another owner's emulator (reviews/760-check.md #3)
+- `tools/phone/common.ps1:157` a forgotten emulator is never stopped while something keeps reading it, because every adb helper call stamps it (reviews/760-check.md #4)
+- `tools/emulator/stop-idle.ps1:34` a lease taken just after the second look does not block the stop (reviews/760-check.md #5)
+- `src/Dino/DinoReader.App/Reading/ReadingSession.Premade.cs:185-193` an asynchronous `MediaFailed` deletes the clip and reports no fallback (found in the device check)
+
+### Slice 743: The shared code Dino is built from (part B)
+
+- .github/scripts/dino-own-tests.mjs:267 the picked `Shared.Windows.Tests` classes have no group of their own; the whole one-class project runs in job `shared-windows` and the pick is only printed (reviews/s743b-high.md #1)
+- .github/scripts/dino-own-tests.mjs:24 `PICK_PROJECTS` and `canCompileType` repeat `PROJECTS` and `canCompile` of `test-map-areas.mjs`; a circular import forbids the spread (reviews/s743b-high.md #2)
+- .claude/test-map.json:89 extension methods called through an instance never name the static class, so a name match misses the test (reviews/s743b-high.md #3)
+- .claude/test-map.json:110 the `Info.plist` line for `IosTestHookSchemeTests` still runs `dino-tests-1` (reviews/s743b-high.md #4)
+- .github/scripts/ship-targets.mjs:337 `shared-debug-hooks` is left out of the `shared` job by name; a second Debug-only group would need the same (reviews/s743b-high.md #5)
+- tools/test-test-targets.ps1:116 checks the command only, not that `SherpaVersionPinTests` is picked by it (reviews/s743b-check.md #1)
+
 ### Slice 743: A changed Dino file runs only its own tests (part A)
 
 - .github/scripts/ship-targets.mjs:372 `OWN_GROUPS` is defined twice (also in `test-map-areas.mjs`), and `dino-own` counts as one narrow group, so a pull request touching dozens of Dino files never falls back to the whole project (reviews/s743a-high.md #5)

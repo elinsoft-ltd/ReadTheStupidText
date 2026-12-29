@@ -5,7 +5,7 @@
 
 *Checked 2026-12-27 (plan cleanup): keep open, all of A1-A5 and B1-B2 left. `origin/main` still has no `dino-own-tests.mjs` and no `dino-own` group, and `test-map.mjs` is still byte for byte ClaudeSkills `main`'s. PR #2621 merged 2026-12-27, so the clash named on 2026-12-26 is over. No wait holds part A (the picker has 743a behind another slice in the order only); part B waits for part A.*
 
-*Planned 2026-12-25 (owner's ask; no outside waits).*
+*Built 2026-12-29: part A merged as PR #2729 (2047faa73), part B as PR #2733 (8e4783ad4). Planned 2026-12-25 (owner's ask).*
 
 **Untried:** a test list group whose test classes are worked out from the changed files (not a fixed list), run by GitHub's `test` job and counted by the merge check; this repo's Dino groups all have a fixed command today
 
@@ -59,7 +59,7 @@ Own base classes in `src/Dino`: `SettingsSubPage` (7 pages, in `SettingsPage.cs`
 
 **A. Dino's own files**
 
-*Built 2026-12-29, merged as PR #2729 (2047faa73). The slice is still in progress: part B is planned.*
+*Built 2026-12-29, merged as PR #2729 (2047faa73).*
 
 **Touches, part A:** `.github/scripts/dino-own-tests.mjs` (new) (over 20 lines), `.github/scripts/dino-own-tests.test.mjs` (new) (over 20 lines), `.github/scripts/test-map-areas.mjs` (over 20 lines), `.github/scripts/test-map-areas.test.mjs` (over 20 lines), `.github/scripts/ship-targets.mjs` (over 20 lines), `.github/scripts/ship-targets.test.mjs` (over 20 lines), `.github/workflows/dinoreader.yml` (under 20 lines), `.claude/test-map.json` (over 20 lines), `tests/CLAUDE.md` (under 20 lines), `.github/scripts/scan-tests-picked.test.mjs` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines), `tools/test-test-targets.ps1` (over 20 lines), `tools/test-targets.ps1` (under 20 lines)
 **Waits for:** none
@@ -143,7 +143,7 @@ Own base classes in `src/Dino`: `SettingsSubPage` (7 pages, in `SettingsPage.cs`
 
 **B. The shared code Dino is built from**
 
-*Built 2026-12-29 (cloud batch 1, PR #2733); GitHub's run and the review are below. The PC pass and GitHub's jobs are recorded under PC pass.*
+*Built 2026-12-29 (cloud batch 1), merged as PR #2733 (8e4783ad4); GitHub's run and the review are below. The PC pass and GitHub's jobs are recorded under PC pass.*
 
 **Touches, part B:** `.github/scripts/dino-own-tests.mjs` (over 20 lines), `.github/scripts/dino-own-tests.test.mjs` (over 20 lines), `.github/scripts/ship-targets.mjs` (under 20 lines), `.github/scripts/ship-targets.test.mjs` (under 20 lines), `.github/workflows/tests.yml` (under 20 lines), `.claude/test-map.json` (over 20 lines), `tests/CLAUDE.md` (under 20 lines), `tools/test-test-targets.ps1` (under 20 lines)
 **Waits for:** A (uses its program and its group)
@@ -180,7 +180,7 @@ Files with no test of their own: 200 of the 428 `.cs` files under `src/Shared` (
 **Not yet verified, part B.**
 - *Watch:* read the GitHub `test` and `shared` jobs (their log lines and the time of the test step) on the first pull request that changes a `src/Shared` file. The GitHub time of the test step for a shared file is not measured yet.
 
-*From review (`reviews/s743b-high.md`, 0 important):* the small findings were not fixed.
+*From review (`reviews/s743b-high.md`, 0 important):* the small findings were not fixed; they and the check pass's one are also in docs/plan/small-findings.md (6 lines).
 - `dino-own-tests.mjs:267`: the picked `Shared.Windows.Tests` classes have no group of their own; the whole one-class project runs in job `shared-windows`, so nothing is dropped, but the pick itself is only printed.
 - `dino-own-tests.mjs:24`: `PICK_PROJECTS` and `canCompileType` repeat `PROJECTS` and `canCompile` of `test-map-areas.mjs` (a circular import forbids the spread).
 - `.claude/test-map.json:89`: a test that calls extension methods through an instance never names the static class, so a name match misses it (same limit as part A).
