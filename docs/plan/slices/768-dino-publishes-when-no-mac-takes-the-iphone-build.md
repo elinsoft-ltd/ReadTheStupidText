@@ -1,13 +1,13 @@
 ### Slice 768 — Dino releases Android and Windows when GitHub gives no Mac to the iPhone build
 **Product:** Dino
 
-*In progress (claimed).* High priority: while GitHub has no free Mac, no Dino app release goes out at all.
+*Built 2026-12-29, PR #2777.* It merges in a batched release and is live only once a release run on `main` uses the new workflow file.
 
 **Untried:** what `needs.<job>.result` says for a job that no hosted runner ever took, and that `!cancelled()` holds for the jobs after it. GitHub documents only `success`, `failure`, `cancelled` and `skipped`.
 
 **Analytics:** none: release workflow only, nothing a user sees
 
-**Touches:** `.github/workflows/release-dino.yml` (over 20 lines), `.github/scripts/ios-no-runner.test.mjs` (over 20 lines), `.github/CLAUDE.md` (under 20 lines)
+**Touches:** `.github/workflows/release-dino.yml` (over 20 lines), `.github/scripts/ios-no-runner.test.mjs` (over 20 lines), `.github/CLAUDE.md` (under 20 lines), `.github/scripts/test-map.mjs` (over 20 lines, byte copy of its ClaudeSkills original)
 
 ## What happened
 
@@ -42,6 +42,7 @@ No `if:` reads that word. Whether the iPhone build really got no Mac is the scri
 - [x] **3.** `name-cancelled-builds-dino`: its `if:` and its `jq` filter count the same results as "no runner", and the job writes each build's result into the step summary, so the next real case records the value.
 - [x] **4.** Tests in `ios-no-runner.test.mjs`: take the real `if:` text of both jobs from the yml and evaluate it for iPhone results `success`, `failure`, `skipped`, `cancelled`, `abandoned` and an unknown word, attempts 1 and 2, a cancelled run, and a failed Android or Windows build. Replace the two assertions that expect `== 'cancelled'`. The new test must fail on today's yml for `abandoned`.
   - Shown: on the yml of `origin/main` the new tests fail for `abandoned` (tests 10 to 13 of 13); on this branch all 13 pass. The script check (`ios-no-runner.mjs`, attempt 2) on runs 52487064659 and 52431323918 exits 0 here ("Publishing without the iPhone build").
+  - Added 2026-12-29: the 13 tests above were batch 1. Since batch 3 the file has 15 tests, and 15 of 15 passed in the cloud session.
 - [x] **5.** `.github/CLAUDE.md`, the "Dino publishes without the iPhone build" bullet: a never-acquired job is not `cancelled` in `needs`.
 
 ## Verification
@@ -49,3 +50,42 @@ No `if:` reads that word. Whether the iPhone build really got no Mac is the scri
 - `node --test .github/scripts/ios-no-runner.test.mjs` passes, and actionlint passes on the pull request.
 - The script command above on both failed runs still exits 0 (the real data of the failure).
 - **A run in the same form as the failed one cannot be made at will:** only GitHub's own lack of a free Mac produces a never-acquired job. Item 1 tries it while the shortage lasts. Otherwise the proof is the first real release with no Mac: a *Watch* line, not a work item of this slice. Read `gh run list --workflow release-dino.yml --limit 5` and the job's summary.
+
+## Built
+
+- `release-publish-dino` starts for any iPhone result from run attempt 2 (attempt 1 only after `success`), and `ios-no-runner.mjs` alone decides whether it publishes. The raw `needs.build-dinoios.result` is printed to the log and the step summary.
+- Accepted side effect: a real iPhone failure at attempt 2 or later now shows a red `release-publish-dino` instead of a skipped one. Nothing is published either way.
+- `.github/scripts/test-map.mjs` was copied from its ClaudeSkills original: the PC-only test `test-map-copy.test.mjs` failed because the copy was behind. This is unrelated to the release change.
+- Checks: `node .github/scripts/test-map.mjs run` exit 0 on the PC (`scripts-node-owner` passed after the copy); actionlint exit 0. `scripts-node` and `tools-selftests-root-pwsh` run on GitHub after the push.
+- Rules to lift: none for the root `CLAUDE.md` or `README.md`; the rule is already in `.github/CLAUDE.md` in this PR. Analytics: none.
+
+## Review
+
+- `reviews/s768-high.md`: 1 important (fixed in batch 3), 3 small.
+- `reviews/s768-medium.md`: 0 important, 4 small.
+- `reviews/s768-medium-2.md`: 0 findings (the `test-map.mjs` copy).
+
+*From review:*
+
+- review read: `reviews/s768-high.md` findings 4/4 "the fix only helps if the never-acquired job's"
+- review read: `reviews/s768-medium.md` findings 4/4 "vacuous assertion with a misleading comment."
+- review read: `reviews/s768-medium-2.md` findings 0/0 "No findings (the forked review also returned none)."
+- Applied #1 (`reviews/s768-high.md`, batch 3): the publish job and its two no-runner steps no longer rule out any iPhone result word, and the script alone decides. `name-cancelled-builds-dino` keeps its condition (see Design).
+- Applied #2 and #3 (`reviews/s768-high.md`, batch 3): the test comment says what the evaluator shows, and the summary assertion is anchored on the real `jq` line.
+- Skipped #4 (`reviews/s768-high.md`): "is true when iOS is not due or the build was skipped" - small, listed not fixed; safe today.
+- Skipped #1 (`reviews/s768-medium.md`): "vacuous assertion with a misleading comment" - small, listed not fixed.
+- Skipped #2 (`reviews/s768-medium.md`): "skips a renamed or removed job without a failure" - small, listed not fixed.
+- Skipped #3 (`reviews/s768-medium.md`): "is not tested at its root" - small, listed not fixed.
+- Skipped #4 (`reviews/s768-medium.md`): "a third gating step would pass unnoticed only if reworded" - small, listed not fixed.
+
+#### Small review findings (not fixed)
+
+- .github/workflows/release-dino.yml:269 `IOS_NO_RUNNER` is true when iOS is not due; safe today, because it is read only inside the iOS-due-and-signed branch (reviews/s768-high.md #4)
+- .github/scripts/ios-no-runner.test.mjs:185 the `failure()` assertion checks nothing, and its comment is misleading (reviews/s768-medium.md #1)
+- .github/scripts/ios-no-runner.test.mjs:188 a renamed or removed job is passed over without a test failure; `testflight-submit-dino-mac` is not in the list (reviews/s768-medium.md #2)
+- .github/scripts/ios-no-runner.test.mjs:172 nothing asserts that the Publish step has no `if:` or that no step before it has `if: always()` (reviews/s768-medium.md #3)
+- .github/scripts/ios-no-runner.test.mjs:68 the wiring test cannot see a gating step whose `if:` was reworded (reviews/s768-medium.md #4)
+
+#### Not yet verified
+
+*Watch:* a real release run with no Mac (an outside event, no owner step), as the *Watch* line in Verification says.
