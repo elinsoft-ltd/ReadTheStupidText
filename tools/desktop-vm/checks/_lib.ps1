@@ -315,8 +315,18 @@ function Enter-KidsShelf {
     $w = & $window
     $lock = Find-ShelfLock $w $script:UnlockedLockName
     if (-not $lock) {
-        if ((Find-UiaVisibleById $w 'LockChip') -and -not (Test-LockedShelfShown $w)) { throw 'FAIL Enter-KidsShelf: the countdown chip shows but no lock (GalleryLock) reads unlocked' }
-        return
+        if (-not (Find-UiaVisibleById $w 'LockChip') -or (Test-LockedShelfShown $w)) { return }
+        # One look can find the lock reading neither state: look again before failing.
+        try {
+            $lock = Wait-Until { $now = & $window; if ($now) { $e = Find-UiaVisibleById $now 'GalleryLock'; if ($e -and $e.Current.Name -cin $script:LockedLockName, $script:UnlockedLockName) { $e } } } 10 'FAIL Enter-KidsShelf: the countdown chip shows but the lock (GalleryLock) reads neither locked nor unlocked'
+        } catch {
+            $failure = $_.Exception.Message
+            $now = & $window
+            $e = if ($now) { Find-UiaVisibleById $now 'GalleryLock' }
+            $seen = if ($e) { "GalleryLock is on screen, named '$($e.Current.Name)'" } else { 'GalleryLock is not on screen' }
+            throw "${failure}: $seen"
+        }
+        if ($lock.Current.Name -ceq $script:LockedLockName) { return }
     }
     Invoke-Uia $lock
     $null = Wait-Until { $now = & $window; $now -and (Test-LockedShelfShown $now) } 15 'FAIL a tap on the lock did not lock the shelf'   # Wait-Until throws when the time runs out, so a stuck unlocked shelf fails the check here

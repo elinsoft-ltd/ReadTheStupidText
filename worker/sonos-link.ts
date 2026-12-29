@@ -220,6 +220,7 @@ const hashKey = (key: string): Promise<string> => sha256Hex("key", key);
 const hashCode = (code: string): Promise<string> => sha256Hex("code", code);
 const hashProof = (proof: string): Promise<string> => sha256Hex("proof", proof);
 const hashClaim = (claim: string): Promise<string> => sha256Hex("claim", claim);
+const hashUser = (homeHash: string): Promise<string> => sha256Hex("user", homeHash);
 
 /** True for the one kind of URL Sonos hands us to come back to: its own app scheme (`sonos:`, `sonos-xyz:`) or an https URL on sonos.com. */
 export function isSonosCallback(text: string | null): text is string {
@@ -624,6 +625,11 @@ export async function requireHome(request: SonosRequest, links: SonosLinks): Pro
   return home;
 }
 
+/** Slice 759: the fields of a Sonos `userInfo`: one opaque id per linked home, the same after a relink. It is a hash of the stored home hash, so neither the household id nor our row key is given out; no nickname is sent. */
+export async function userInfoXml(homeHash: string): Promise<string> {
+  return tag("userIdHashCode", await hashUser(homeHash));
+}
+
 function tokensXml(tokens: IssuedTokens): string {
   return [tag("authToken", tokens.authToken), tag("privateKey", tokens.privateKey)].join("");
 }
@@ -654,7 +660,8 @@ async function getDeviceAuthToken(request: SonosRequest, links: SonosLinks): Pro
   const householdId = request.householdId;
   const linkCode = request.linkCode;
   const tokens = await guarded(() => issueTokens(db, householdId, linkCode, clock(links)));
-  return resultResponse(SonosAction.GetDeviceAuthToken, tokensXml(tokens));
+  const userInfo = `<userInfo>${await userInfoXml(await hashHome(householdId))}</userInfo>`; // Slice 759: the same id getUserInfo gives, so Sonos can match the account it just added
+  return resultResponse(SonosAction.GetDeviceAuthToken, `${tokensXml(tokens)}${userInfo}`);
 }
 
 async function refreshAuthToken(request: SonosRequest, links: SonosLinks): Promise<Response> {

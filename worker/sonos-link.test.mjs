@@ -189,6 +189,63 @@ test("getDeviceAuthToken asks Sonos to retry until the app confirms, then gives 
   for (const secret of [HOME_1, between(done.text, "authToken"), between(done.text, "privateKey")]) assert.ok(!stored.includes(secret), "only hashes are stored");
 });
 
+// Slice 759: Sonos asks for the account's details and reports that it added the account; both failed on every link before.
+const userIdOf = (text) => between(text, "userIdHashCode");
+
+test("getUserInfo names the linked home by one opaque id, the same as in the token answer, and the same after a relink", async () => {
+  const w = world();
+  const code = await startLink(w);
+  await w.api({ op: "confirm", code, language: "fa" });
+  const linked = await w.soap("getDeviceAuthToken", `<ns:householdId>${HOME_1}</ns:householdId><ns:linkCode>${code}</ns:linkCode>`);
+  const login = { token: between(linked.text, "authToken"), key: between(linked.text, "privateKey"), householdId: HOME_1 };
+  assert.match(linked.text, /<\/privateKey><userInfo><userIdHashCode>[0-9a-f]{64}<\/userIdHashCode><\/userInfo><\/getDeviceAuthTokenResult>/);
+  const info = await w.soap("getUserInfo", "", { login });
+  assert.equal(info.status, 200);
+  assert.match(info.text, /<getUserInfoResponse xmlns="http:\/\/www\.sonos\.com\/Services\/1\.1"><getUserInfoResult><userIdHashCode>[0-9a-f]{64}<\/userIdHashCode><\/getUserInfoResult><\/getUserInfoResponse>/);
+  assert.equal(userIdOf(info.text), userIdOf(linked.text));
+  const again = await fullLink(w, { language: "en" });
+  assert.equal(userIdOf((await w.soap("getUserInfo", "", { login: again.login })).text), userIdOf(info.text));
+  const other = await fullLink(w, { household: HOME_2 });
+  assert.notEqual(userIdOf((await w.soap("getUserInfo", "", { login: other.login })).text), userIdOf(info.text));
+  assert.ok(!JSON.stringify(rows(w.db, "sonos_homes")).includes(userIdOf(info.text)), "the id is not our stored home hash");
+  assert.ok(!info.text.includes(HOME_1));
+});
+
+test("reportAccountAction answers a linked home with an empty result, without the catalogue", async () => {
+  const w = world();
+  const { login } = await fullLink(w);
+  const { status, text } = await w.soap("reportAccountAction", "<ns:type>addAccount</ns:type>", { login, files: {} });
+  assert.equal(status, 200);
+  assert.match(text, /<reportAccountActionResponse xmlns="http:\/\/www\.sonos\.com\/Services\/1\.1"><reportAccountActionResult><\/reportAccountActionResult><\/reportAccountActionResponse>/);
+});
+
+test("getUserInfo and reportAccountAction with no login or an old token get the relink fault", async () => {
+  const w = world();
+  const { login } = await fullLink(w);
+  await fullLink(w); // a relink ends the first token
+  for (const action of ["getUserInfo", "reportAccountAction"]) {
+    for (const stale of [null, login]) {
+      const { status, text } = await w.soap(action, "", { login: stale });
+      assert.equal(status, 500);
+      assert.match(text, /<faultcode>Client\.AuthTokenExpired<\/faultcode>/);
+    }
+  }
+});
+
+test("a reported account action is counted as a link step, and neither account call leaves a fault row", async () => {
+  const w = world();
+  const { login } = await fullLink(w);
+  const points = [];
+  const deferred = [];
+  const usage = { dataset: { writeDataPoint: (point) => points.push(point) }, telemetryEnabled: async () => true, defer: (work) => deferred.push(work) };
+  for (const action of ["getUserInfo", "reportAccountAction"]) {
+    const request = new Request("https://dino.test/sonos", { method: "POST", body: envelope(action, "", login) });
+    assert.equal((await handleSonos(request, bucket, "", serveObject, usage, undefined, w.links)).status, 200);
+  }
+  await Promise.all(deferred);
+  assert.deepEqual(points.map((point) => [point.blobs[0], point.blobs[8]]), [["sonos_link", "account_reported"]]);
+});
+
 test("one token pair per link: a second getDeviceAuthToken for the same code fails and the first pair keeps working", async () => {
   const w = world();
   const { code, login } = await fullLink(w);

@@ -12,6 +12,7 @@ import { FaultCode, FaultMessage, SonosAction, SoapFault, acceptedLanguages, fau
 import { answerLinkAction, handleLinkApi, isJsonRequest, isLinkAction, requireHome } from "./sonos-link.ts";
 import type { SonosLinks } from "./sonos-link.ts";
 import type { SpeakerUsage } from "./speaker-usage.ts";
+import { answerAccountAction, isAccountAction } from "./sonos/account.ts";
 import { SONOS_PATH, loadTracks } from "./sonos/catalogue.ts";
 import { isSubscribed, unlockPaid } from "./sonos/gate.ts";
 import { answerMedia, mediaOf } from "./sonos/media.ts";
@@ -51,6 +52,11 @@ async function respond(request: Request, env: { DOWNLOADS?: R2Bucket }, pathPref
   }
   // Slice 438: with links, every other call needs the home's login token (an unlinked home gets Client.AuthTokenExpired, which makes Sonos ask the grown-up to link again).
   const home = links === undefined ? null : await requireHome(parsed, links);
+  if (isAccountAction(parsed.action)) {
+    const answered = await answerAccountAction(parsed.action, home);
+    if (parsed.action === SonosAction.ReportAccountAction) void recordLinkStep(usage, LinkStep.AccountReported, request);
+    return answered;
+  }
   const subscribed = await isSubscribed(parsed.action, home, links);
   const tracks = unlockPaid(await loadTracks(request, env, pathPrefix, serve, catalogue), subscribed, home !== null);
   const browse = { tracks, origin, languages: acceptedLanguages(request.headers.get(ACCEPT_LANGUAGE_HEADER)), home, pathPrefix };

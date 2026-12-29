@@ -173,6 +173,28 @@ try {
     [System.IO.File]::WriteAllText((Join-Path $fixtureClaude 'test-map.json'), '{ "groups": { "accented": { "command": "' + $accented + '" } } }')
     $accentedLines = (& $script -Checks -RepoRoot $fixture -Files @('tests/Dino/DinoReader.Tests/A.cs') 6>$null | ForEach-Object { "$_" }) -join "`n"
     if (-not $accentedLines.Contains($accented)) { $failed++; Write-Host "FAIL: a command with a non-ASCII character is not printed as the list has it; got: $accentedLines" }
+    # Slice 750 L2 item 9: node prints UTF-8; the pick's answer must be decoded as UTF-8 in Windows PowerShell 5.1 as well as pwsh. The names are JSON and JavaScript escapes, so this file stays ASCII.
+    $eacute = [string][char]0x00E9
+    Set-Content -LiteralPath (Join-Path $fixtureScripts 'test-map.mjs') -Value 'console.log(JSON.stringify({ groups: [{ group: "caf\u00e9" }], unknown: [] }));'
+    [System.IO.File]::WriteAllText((Join-Path $fixtureClaude 'test-map.json'), '{ "groups": { "caf\u00e9": { "command": "node decoded.mjs" } } }')
+    $decoded = (& $script -Checks -RepoRoot $fixture -Files @('tests/Dino/DinoReader.Tests/A.cs') 6>$null | ForEach-Object { "$_" }) -join "`n"
+    if (-not $decoded.Contains('node decoded.mjs')) { $failed++; Write-Host "FAIL: a pick answer with a non-ASCII group name was not decoded as UTF-8; got: $decoded" }
+    # Item 10: a non-ASCII file name reaches ship-targets.mjs through its standard input as UTF-8 (the fixture answers dinoapp=true only when it reads the name intact).
+    Set-Content -LiteralPath (Join-Path $fixtureScripts 'ship-targets.mjs') -Value 'import { readFileSync } from "node:fs"; console.log("dinoapp=" + readFileSync(0, "utf8").includes("caf\u00e9"));'
+    $raw = @(& $script -Raw -RepoRoot $fixture -Files @("docs/caf$eacute.txt") 6>$null | ForEach-Object { "$_" })
+    if ($raw -notcontains 'dino') { $failed++; Write-Host "FAIL: a non-ASCII file name did not reach ship-targets.mjs intact; got: $($raw -join ' | ')" }
+    # Item 8: a list that is not JSON must say so and end with a non-zero exit code, not print nothing.
+    [System.IO.File]::WriteAllText((Join-Path $fixtureClaude 'test-map.json'), '{ this is not json')
+    $hostExe = (Get-Process -Id $PID).Path
+    # Windows PowerShell 5.1 turns a child's redirected stderr into a terminating error under 'Stop', and may wrap a long line into several.
+    $previousPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        $bad = @(& $hostExe -NoProfile -File $script -Checks -RepoRoot $fixture -Files @('tests/Dino/DinoReader.Tests/A.cs') 2>&1 | ForEach-Object { "$_" })
+        $badExit = $LASTEXITCODE
+    } finally { $ErrorActionPreference = $previousPreference }
+    if ($badExit -ne 1) { $failed++; Write-Host "FAIL: a malformed list should end with exit code 1; got $badExit" }
+    if ((($bad -join '') -replace '\s', '') -notmatch 'ERROR:test-targets\.ps1-Checkscouldnotnamethechecks') { $failed++; Write-Host "FAIL: a malformed list should say so; got: $($bad -join ' | ')" }
 } finally {
     Remove-Item -LiteralPath (Join-Path $fixtureScripts 'test-map.mjs'), (Join-Path $fixtureScripts 'ship-targets.mjs'), (Join-Path $fixtureClaude 'test-map.json') -Force
     Remove-Item -LiteralPath $fixtureScripts, $fixtureClaude, (Join-Path $fixture '.github'), $fixture -Force

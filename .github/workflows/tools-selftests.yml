@@ -141,11 +141,14 @@ jobs:
           flag bucketproof '^(tools/dino/content/|\.github/actions/dino-content/|\.github/scripts/(content-lock-paths|compare-live-store)[^/]*\.mjs$|\.github/workflows/tools-selftests\.yml$)' files-content-from-bucket.txt
           flag lock '^content\.lock$' files-audio-alignment.txt
           pick_to selftests
-          picked_file="$RUNNER_TEMP/picked-selftests.json"
+          # Slice 750 L1: the groups of `selftests-slow` (emulator-lintselftest, scan) belong to that job; a pick of only those must not start `selftests` too.
+          slow_groups='"group": "tools-selftests-(emulator-lintselftest|scan)-'
+          grep -vE "$slow_groups" "$RUNNER_TEMP/picked-selftests.json" > "$RUNNER_TEMP/picked-selftests-fast.json" || true
+          picked_file="$RUNNER_TEMP/picked-selftests-fast.json"
           if grep -q '"group": "tools-selftests-' "$picked_file"; then echo "tooling=true" >> "$GITHUB_OUTPUT"; else echo "tooling=false" >> "$GITHUB_OUTPUT"; fi
           # Slice 633 item 17: the slow self-tests run in their own job, decided from the files changed since THAT job last passed (a pass of `selftests` says nothing about them).
           pick_to selftests-slow
-          if grep -qE '"group": "tools-selftests-(emulator-lintselftest|scan)-' "$RUNNER_TEMP/picked-selftests-slow.json"; then echo "toolingslow=true" >> "$GITHUB_OUTPUT"; else echo "toolingslow=false" >> "$GITHUB_OUTPUT"; fi
+          if grep -qE "$slow_groups" "$RUNNER_TEMP/picked-selftests-slow.json"; then echo "toolingslow=true" >> "$GITHUB_OUTPUT"; else echo "toolingslow=false" >> "$GITHUB_OUTPUT"; fi
           pick_to tool-tests
           # Slice 705 B3: the Node tests of tool-tests also run for a change that picks tools-node, skill-size or tools-python without any self-test group (a skill, a dashboard template).
           flag tooltests '"group": "(tools-selftests-|tools-node"|skill-size"|tools-python")' picked-tool-tests.json
@@ -298,7 +301,7 @@ jobs:
       - name: Lint the Maestro flows against the app source
         run: ./tools/emulator/lint-flows.ps1
 
-  # Slice 703 part A: the node and Python tests of tools/ and the skills (once, on the pwsh leg) the self-tests that `selftests` below has no time left for (both shells) and, last, the PowerShell lint (Slice 633 item 17: it moved here from `selftests`, whose pwsh leg was over 8 min; every change that picks a tools-selftests-* group, as PSScriptAnalyzerSettings.psd1 and this workflow do, also starts this job).
+  # Slice 703 part A: the node and Python tests of tools/ and the skills (once, on the pwsh leg) the self-tests that `selftests` below has no time left for (both shells), and, last, the PowerShell lint (Slice 633 item 17: it moved here from `selftests`, whose pwsh leg was over 8 min; every change that picks a tools-selftests-* group, as PSScriptAnalyzerSettings.psd1 and this workflow do, also starts this job).
   # The node and Python commands are read from .claude/test-map.json, so this job runs what the PC runs. Keep it above `selftests`: test-map-selftests.test.mjs reads from that job to the end of the file.
   tool-tests:
     needs: scope
@@ -409,7 +412,7 @@ jobs:
     needs: scope
     if: needs.scope.outputs.tooling == 'true'
     runs-on: windows-latest
-    timeout-minutes: 25 # Slice 633 item 17: the slow steps run in `selftests-slow` below; each Windows PowerShell 5.1 leg of the two jobs is meant to stay under 8 min (it was 12-17 min as one job, and the old 10-min limit cancelled it twice on PR 1762)
+    timeout-minutes: 25 # Slice 633 item 17: the slow steps run in `selftests-slow` below; each Windows PowerShell 5.1 leg of the two jobs is meant to stay under 8 min (run 51792545785: selftests-slow powershell took 8m51s; it was 12-17 min as one job, and the old 10-min limit cancelled it twice on PR 1762)
     strategy:
       fail-fast: false
       matrix:
@@ -576,7 +579,7 @@ jobs:
           npm ci
           node --test "*.test.mjs"
 
-  # Slice 633 item 17: the self-test steps that took 2-4 min each (flow lint self-test, build-key, and the two scans of every script) in a job of their own, so neither job's Windows PowerShell leg passes 8 min.
+  # Slice 633 item 17: the slow self-test steps (flow lint self-test, build-key, and the two scans of every script; in run 51792545785 the scans took 3 s and 8 s on powershell, so the time is in the others) in a job of their own, so `selftests` stays short. Its own Windows PowerShell leg was 8m51s in that run, over the 8 min once aimed at; the job limit is what holds.
   # Their groups in .claude/test-map.json (emulator-lintselftest, scan) name this job, and the `scope` job decides it from its own list (`toolingslow`).
   selftests-slow:
     needs: scope

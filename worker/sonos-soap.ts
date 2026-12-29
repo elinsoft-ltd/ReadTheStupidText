@@ -55,6 +55,8 @@ export const SonosAction = {
   GetAppLink: "getAppLink",
   GetDeviceAuthToken: "getDeviceAuthToken",
   RefreshAuthToken: "refreshAuthToken",
+  GetUserInfo: "getUserInfo",
+  ReportAccountAction: "reportAccountAction",
 } as const;
 export type SonosActionName = (typeof SonosAction)[keyof typeof SonosAction];
 
