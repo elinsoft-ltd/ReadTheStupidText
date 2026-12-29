@@ -356,3 +356,11 @@ test('the committed Dino German title and public name read cleanly (Slice 762)',
   assert.deepEqual(errors, []);
   assert.equal(titles.en, 'Dino: Kids Books & Stories');
 });
+
+test('the title pass warns when no English or German listing can take the title (Slice 762)', () => {
+  const sub = { Pricing: { PriceId: 'Free' }, Listings: { fr: { BaseListing: {} }, 'en-us': {} } };
+  const { warnings } = mergeListings(sub, {}, undefined, TITLES);
+  assert.ok(warnings.includes('title: no English listing took the title'));
+  assert.ok(warnings.includes('title: no German listing took the title'));
+  assert.deepEqual(mergeListings(titleDraft(), {}, undefined, TITLES).warnings, []);
+});

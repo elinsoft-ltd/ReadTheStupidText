@@ -183,23 +183,26 @@ export function mergeListings(submission, built, websiteUrl, titles) {
     if (target && code === 'en') warnOtherEnglish(Object.keys(listings), warnings);
   }
   if (websiteUrl) setWebsiteOnEveryListing(listings, websiteUrl, cased);
-  if (titles) setTitlesOnly(listings, titles, cased);
+  if (titles) setTitlesOnly(listings, titles, cased, warnings);
   return { submission: merged, warnings, log: titleLog(submission[keyIgnoringCase(submission, 'Listings') ?? 'Listings'] ?? {}, listings, titles) };
 }
 
 /** Slice 762: sets only the title of every existing en and en-* listing (titles.en) and of the existing German listing (titles.de); creates nothing and changes nothing else. */
-function setTitlesOnly(listings, titles, cased) {
+function setTitlesOnly(listings, titles, cased, warnings) {
   const keys = Object.keys(listings);
   const targets = [];
   if (titles.en) keys.filter((k) => k.toLowerCase().split('-')[0] === 'en').forEach((k) => targets.push([k, titles.en]));
   const de = titles.de && findListingKey(keys, 'de');
   if (de) targets.push([de, titles.de]);
+  const done = [];
   for (const [key, title] of targets) {
     const listing = listings[key];
     const baseKey = listing && typeof listing === 'object' ? keyIgnoringCase(listing, cased('BaseListing')) : undefined;
     const base = baseKey === undefined ? undefined : listing[baseKey];
-    if (base && typeof base === 'object') setField(base, cased('Title'), title);
+    if (base && typeof base === 'object') { setField(base, cased('Title'), title); done.push(key); }
   }
+  if (!done.some((k) => k.toLowerCase().startsWith('en'))) warnings.push('title: no English listing took the title');
+  if (!done.some((k) => k.toLowerCase().startsWith('de'))) warnings.push('title: no German listing took the title');
 }
 
 function titleOf(listings, key) {
