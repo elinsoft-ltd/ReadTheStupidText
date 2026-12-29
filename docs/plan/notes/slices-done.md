@@ -740,6 +740,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 654 | Feedback loop 2026-12-15-0131: night-tooling and Dino leftovers (suite-note deadlock, guard tests, flaky test, stale rows) | done 2026-12-25 (plan-cleanup): merged #2147, #2148, #2312, #2317, #2319, #2320, #2367, #2371, #2512; items 50, 56, 57 moved out (Outstanding work and ClaudeSkills plan.md) | #2147, #2148, #2312, #2317, #2319, #2320, #2367, #2371, #2512 | | [654](../slices/654-feedback-loop-2026-12-15-0131-leftovers.md) |
 | 713 | The VM, emulator, phone and recording locks ask the PC lock first | built (items 0-4), merged #2608 (a70794210, 2026-12-26); item 5's two live checks are open, in unverified.md | #2608 | | [713](../slices/713-vm-emulator-phone-locks-ask-the-pc-lock.md) |
 | 733 | Mac jobs: publish Dino without the iPhone build when no Mac comes, and retry every download and setup step | built, merged #2496, #2499, #2506, #2509, #2514, #2554, #2559, #2618 (ac8af39d7, 2026-12-26); checks in unverified.md | #2496, #2499, #2506, #2509, #2514, #2554, #2559, #2618 | | [733](../slices/733-mac-jobs-retry-every-step.md) |
+| 743 | A changed Dino file runs only its own tests, and a base class also the tests of its subclasses | built, merged #2729 (2047faa73) and #2733 (8e4783ad4), 2026-12-29; checks in unverified.md | #2729, #2733 | | [743](../slices/743-dino-file-runs-only-its-own-tests.md) |
 
 ## Batch ordering notes
 
