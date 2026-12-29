@@ -118,7 +118,7 @@ public class TextInPicturesTests
         try
         {
             File.WriteAllText(Path.Combine(dir, BookFolder.StoryFile), "One.");
-            string json = File.ReadAllText(Path.Combine(Books.ContentRoot(), "goldilocks", BookFolder.BookFile));
+            string json = File.ReadAllText(Path.Combine(Books.RequireContentRoot(), "goldilocks", BookFolder.BookFile));
             File.WriteAllText(Path.Combine(dir, BookFolder.BookFile), json.TrimEnd().TrimEnd('}') + ", \"textInPictures\": true }");
             Assert.True(Books.ReadInfo(dir).TextInPictures);
         }
