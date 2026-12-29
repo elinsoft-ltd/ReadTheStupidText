@@ -185,7 +185,7 @@ function Test-GateByKeyboard {
     if ($ms -lt 0) { throw 'FAIL the Space bar never reached the gate (no "Dino keyboard: Space used" in window-trace.log within 10 s): the key hook is not attached or the window has no focus' }
     $script:GateSpaceMs = $ms
 
-    # Holding it for the full 3 s (with key repeats, which must not restart the hold) opens the sum.
+    # Holding it for the full 2 s (the app's Gate_HoldBody; HoldMs is longer on purpose) (with key repeats, which must not restart the hold) opens the sum.
     Hold-Key $VkSpace $HoldMs
     $answer = [int](Wait-Until { Find-GateSum } 10 'FAIL the sum did not appear after holding the Space bar for 3.6 s')
 
