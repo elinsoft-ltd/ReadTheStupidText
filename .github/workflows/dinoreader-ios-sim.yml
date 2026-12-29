@@ -886,7 +886,7 @@ jobs:
 
       # Slice 592 item 3: keep what takeScreenshot took (the ios-back-cover-* rows of tools/emulator/screenshot-frames.json point at these files) in a draft release, no Actions artifacts.
       # The draft is named ios-sim-shots-dino-<run id>-<attempt>; a run with no screenshot makes none.
-      # Slice 633 item 13: delete this workflow's own screenshot drafts older than 7 days (drafts named ios-sim-shots-dino-*, never a published release, never this run's). A failure is a warning, never a failed run.
+      # Slice 633 item 13: delete this workflow's own screenshot drafts older than 7 days (drafts named ios-sim-shots-dino-* and store-shots-dino-iphone-duo-*, oldest first, 150 s at most so a backlog never meets the step's limit, never a published release, never this run's; Slice 760 item 17). A failure is a warning, never a failed run.
       # It uses the job's own token (contents: write, the same the draft release needs).
       - name: Delete old screenshot drafts
         if: ${{ always() && env.DUO != 'yes' && steps.flow.outcome != 'skipped' }}

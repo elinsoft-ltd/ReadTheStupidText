@@ -57,6 +57,12 @@ try {
         $b = New-WorktreeRunMark $owner $root
         Assert-Equal "$script mark name carries the owner" $true ((Split-Path $a -Leaf).StartsWith("device-test-running-$owner-"))
         Assert-Equal "$script two marks are different files" $true ($a -ne $b)
+        # Slice 760 item 19: the mark's content names owner, pid, worktree, command and start time.
+        $info = (Get-Content -Raw $a) | ConvertFrom-Json
+        Assert-Equal "$script mark names its owner" $owner $info.owner
+        Assert-Equal "$script mark names its pid" $PID ([int]$info.pid)
+        Assert-Equal "$script mark names its worktree" $true ([bool]$info.worktree)
+        Assert-Equal "$script mark names its command and start time" $true ([bool]($info.command -and $info.started))
         Assert-Equal "$script both marks exist" 2 (Get-Marks $gitDir).Count
         Assert-Equal "$script mark name starts with device-test-running" $true ((Split-Path $a -Leaf).StartsWith('device-test-running'))
         Remove-WorktreeRunMark $a

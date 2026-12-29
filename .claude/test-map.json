@@ -17,7 +17,7 @@
     "scripts-node-owner": { "short": true, "command":"node --test .github/scripts/test-map-copy.test.mjs .github/scripts/store-writes-list.test.mjs" },
     "worker-node": { "github": { "workflow": ".github/workflows/site-checks.yml", "job": "test-downloads" },"command": "node --test \"worker/*.test.mjs\"" },
     "tools-node": { "github": { "workflow": ".github/workflows/tools-selftests.yml", "job": "tool-tests (pwsh)" },"command": "node --test \"tools/**/*.test.mjs\" \".claude/skills/**/*.test.mjs\" tests/skill-size.test.mjs" },
-    "skill-size": { "github": { "workflow": ".github/workflows/tools-selftests.yml", "job": "tool-tests (pwsh)" },"command": "node --test tests/skill-size.test.mjs" },
+    "skill-size": { "short": true, "github": { "workflow": ".github/workflows/tools-selftests.yml", "job": "tool-tests (pwsh)" },"command": "node --test tests/skill-size.test.mjs" },
     "tools-python": { "github": { "workflow": ".github/workflows/tools-selftests.yml", "job": "tool-tests (pwsh)" },"command": "python -I -W error -m unittest discover -s tools/dino/premade-audio && python -I -W error -m unittest discover -s tools/dino/sonos-subscribe && python -I -W error -m unittest discover -s tools/dino/sound-words-test" },
     "tools-download-hold-powershell": { "github": { "workflow": ".github/workflows/tools-selftests.yml", "job": "tool-tests (powershell)" },"command": "pwsh -NoProfile -File tools/run-selftests-ci-form.ps1 -Shell powershell -Only test-download-hold" },
     "tools-download-hold-pwsh": { "github": { "workflow": ".github/workflows/tools-selftests.yml", "job": "tool-tests (pwsh)" },"command": "pwsh -NoProfile -File tools/run-selftests-ci-form.ps1 -Shell pwsh -Only test-download-hold" },
