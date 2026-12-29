@@ -38,6 +38,13 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 759: Dino Sonos: answer `getUserInfo` ([slice](slices/759-dino-sonos-answers-get-user-info.md))
+- [phone] **You:** Link Dino on Sonos again | in the Sonos app on your phone, remove Dino Reader, add it again, then play a book on your Sonos. Tagged `[phone]` because a session can run the same link on the S21's Sonos app.
+- [session] After the owner's link, read `dino_usage` rows newer than the b5c6417b9 deploy: expect `app_link`, `confirm_ok`, `token_ok`, `account_reported` and no `sonos_fault` naming `getUserInfo` or `reportAccountAction` (not read yet). If it still fails with those four rows and no fault, the cause is on the Sonos side of the setup (the integration's settings in the developer portal).
+
+### Slice 710: Dino: the TestFlight upload stops waiting for a Mac ([slice](slices/710-dino-testflight-upload-without-a-mac.md))
+- [session] No real upload to Apple has run (tested with fakes only): the next release run that builds iOS shows whether `testflight-submit-dino` gets the build into App Store Connect (the *Watch* line in `plan.md`).
+
 ### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part J) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
 - [phone] An unchanged music tick sends no `music_track`; a Sonos Connect press that does nothing sends no tap; after leaving the store's just-arrived group, later store taps carry no new-books origin; the Dino Plus preselected yearly-plan press; playlist reorder moved and not moved; the rate popup's Back, Esc and card-closing presses (not reached by the emulator runs).
 - [cloud] J2 on iOS: the iOS build was not run on this PC (no Mac), and the sideways language names were not looked at on any iPhone or iPhone simulator.
@@ -368,12 +375,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 664: Dino: seven new languages, parts G (Hindi) and H (22 everywhere) ([slice](slices/664-dino-seven-new-languages.md))
 - [phone] Part G: rerun `.maestro/dino/hi-read-book.yaml` after dino-store publishes the Hindi packs.
 - [session] Part G: Hindi on the iOS simulator and the Windows head with the bundled font; the Hindi app name on iOS.
-- [session] Part G: `hi` as the App Store locale code comes from fastlane's list only: read it live (Slice 732 item 4).
 - [session] Part H: look at the new "For parents" row on elinsoft.co.uk/dino in a browser, with the live read after elinsoft-site PR 17 merges. (live check 2026-12-26: unreachable: elinsoft-site PR 17 is still open)
-- [session] Part H: read the live subscription listing texts on Play and the App Store.
 
 ### Slice 732: Dino: the stores get 22 languages ([slice](slices/732-dino-stores-22-languages.md))
-- [owner] **You:** from 29 December, say which stores to update | a session first prepares and shows what would be sent; open [Play publishing](https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing), [App Store](https://appstoreconnect.apple.com/apps/6825053435/distribution) and [Microsoft Store](https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/overview), then answer which to send: a new public version on Play and the App Store, texts on all three (machine translations, no native read)
+- [owner] **You:** say which stores to update | everything is prepared; open [Play publishing](https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing), [App Store](https://appstoreconnect.apple.com/apps/6825053435/distribution) and [Microsoft Store](https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/overview), then answer with the stores to send: "Play" (version 1.150.9 to the public plus texts; a change that was not read is already waiting for Google's review, and this would replace it or send it along), "App Store" (version 1.150.11 plus texts; we have not opened that version on an iPhone; 1.150.6 is waiting for Apple's review and goes public by itself once approved, so the new one comes after it), "Microsoft" (texts only; nothing is waiting there). The texts are machine translations with no native read; details in the [slice](slices/732-dino-stores-22-languages.md)
+- [chrome] Read Play's Publishing overview, and Partner Center's language codes for it, pl, uk, ko, tr, ro and hi, in Chrome (the extension was not connected on 2026-12-29).
 
 ### Slice 706: Dino: the caption card on the upright reading page cuts the next line in half ([slice](slices/706-dino-reading-page-caption-card-cuts-next-line.md))
 - [cloud] iOS on a device or simulator (compiled only).
