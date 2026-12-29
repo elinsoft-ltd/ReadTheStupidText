@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*In progress (claimed).*
+*Built 2026-12-29, not merged; items 1, 3, 13, 14 and 17 are open.*
 
 *Planned by the feedback loop, 2026-12-27. Entry and line numbers are in [the note](../notes/2026-12-26-1223-feedback-loop.md). Items marked (check first) come from the audit and were not re-read by the loop: confirm, then fix or tick with the reason.*
 
@@ -18,15 +18,17 @@
 
 - [ ] 1. (check first) The iOS simulator step "Cold-start the app without Maestro" hit its 6-minute limit in three runs on different branches. Find the cause; the only record is one line in the Slice 741 file.
   - Found (run logs 52058399324 and 52051092184, read 2026-12-29): the step lost its 6 minutes in one unbounded `xcrun simctl` call each time, but not the same one: in the first the call after the 20 s sleep never answered (no `cold start: app alive` line, launch had taken 15 s), in the second `simctl launch` itself took 5.5 min (03:41:19 to 03:46:48). Likely a wedged CoreSimulatorService on the Mac; the logs show no cause. Changed: the launch and the `launchctl list` call run through `retry.mjs` with their own limits (90 s and 60 s, 2 tries), the step limit is 10 minutes (`.github/workflows/dinoreader-ios-sim.yml`, test `ios-sim-scheme-approval.test.mjs`).
-  - Not yet verified: a simulator run that cold-starts the app on a Mac: `node tools/dino/ios-queue/queue.mjs add .maestro/dino/ios-open-book-swipe-back.yaml --branch feat/s760`, then `queue.mjs run <id>`; the step's log must show the two `retry.mjs` lines and no timeout.
+  - Not yet verified on iOS: no GitHub Mac took the job within 50 min (run 52443544582 queued). After the merge the queue entry is added again for main: `node tools/dino/ios-queue/queue.mjs add .maestro/dino/ios-open-book-swipe-back.yaml --device 'iPad Pro 13-inch .*'` (the flow is an iPad flow), then `queue.mjs run <id>`; the step's log must show the two `retry.mjs` lines and no timeout.
 - [x] 2. (check first) The "open book" test link reached the app 41 s late; only a retry was added. Find why.
   - Found in the job log of run 52053027210 (iPad simulator, `ios-open-book-swipe-back.yaml`; the record is the night's `slice-741.md`): the `openLink` step finished at 04:12:06.45 and "Open" was tapped at 04:12:11.58, but the app logged `HOOK fold-state ok duo-inner` only at 04:12:47.28. Its main thread answered test queries at 04:12:41, so the app was not frozen: the 41 s went by before iOS handed it the link. The log does not say why iOS held it; likely the "Open in Dino?" sheet, which item 3 takes away. The retry stays. No code change here.
 - [ ] 3. (check first) iOS "Open in Dino?" sheet failed the Slice 757 and Slice 596 iPad checks: apply the iPhone Duo suppression to every simulator run.
   - Found: the Duo run wrote the URL-scheme approval and Reduce Motion before the first boot (`ios-sim-store-prefs.sh` through `SIM_BEFORE_BOOT_SCRIPT`); the plain boot step and a replacement simulator did not. Changed: the plain boot step now passes the same script with `STORE_PREFS_SCHEME_ONLY=1` (approval only, no Reduce Motion, so the plain flows behave as before), and `ios-sim-replace.sh` `use_scheme_approval` does the same for a replacement simulator unless the caller (the Duo replace script) already chose its own boot script. Test `.github/scripts/ios-sim-scheme-approval.test.mjs`.
-  - Not yet verified: an iPad run with no sheet: `node tools/dino/ios-queue/queue.mjs add .maestro/dino/ios-open-book-swipe-back.yaml --device 'iPad Pro 13-inch .*'` then `run <id>`; and a run with `force_sim_loss=true` for the replacement (`REPLACEMENT SIM` in the log).
-- [ ] 4. (check first) The book page "Languages" heading differs from design board 5. The mock wins: build it as drawn.
+  - Not yet verified on iOS, for the same reason as item 1 (no GitHub Mac took the job within 50 min, run 52443544582 queued): an iPad run with no sheet: `node tools/dino/ios-queue/queue.mjs add .maestro/dino/ios-open-book-swipe-back.yaml --device 'iPad Pro 13-inch .*'` then `run <id>` (added again for main after the merge); and a run with `force_sim_loss=true` for the replacement (`REPLACEMENT SIM` in the log).
+- [x] 4. (check first) The book page "Languages" heading differs from design board 5. The mock wins: build it as drawn.
   - Found (board 5 `Book_fa.dc.html`): buttons, then "About this book" (16, semibold) and the blurb, then "Languages" (16) and the flags, all in the page column. The phone-size page had the flags beside the cover under the info and neither heading. Changed: `PlaceBookHeadings` (`Store/StorePage.BookPage.cs`, called from `ApplyBookPageSizes`) moves both headings and the flags into the page column around the blurb on a one-pane page whose blurb is not beside the cover; Windows and two panes keep their placement. Both headings' texts (`BookPage_About`, `TourWide_LanguagesTitle`) already exist in every app language, so no new string.
-  - Not yet verified (not built here, MAUI): the phone-size book page against board 5 on the emulator: `pwsh tools/emulator/run-flows.ps1 -App dino -Flow store-book-page` (or the shop flow named in Slice 698) with a screenshot beside `Book_fa.dc.html`, and on an iPhone simulator through the queue.
+  - Changed while building: the first S21 run failed (neither heading showed and the flags were beside the cover), because a phone's sizes never change from the start, so `ApplySizes` never ran there. The `StorePage` constructor now calls `PlaceBookHeadings(_sizes)`; a test in `StorePaneRulesTests.cs` fails without it; `store-book-page.yaml` now asserts both headings.
+  - Verified on the S21, 2026-12-29: `PASS store-book-page (119.0 s)`; the picture shows buttons, "About this book", blurb, "Languages", flags, as on board 5.
+  - Not yet verified: the same flow (`store-book-page.yaml`) on an iPhone simulator, through the queue.
 - [x] 5. (check first) The Slice 704a testing found three Windows large-text layout faults and one test-script fault. Confirm each is recorded, then fix.
   - Checked: all four faults are recorded in `docs/plan/slices/704-dino-small-review-findings.md` lines 130 to 135 and are open lines a to d of `docs/plan/slices/746-dino-small-review-findings-held-by-704-a-and-c.md` (lines 42 to 45), a planned slice that owns the fix. Not fixed here, as the batch brief says.
 - [x] 6. `site/dino/index.html:161` says the Books tab is behind the grown-ups' gate (it is not), and lines 163, 169 and 173 say fifteen languages (there are 22). Correct all of them.
@@ -35,26 +37,32 @@
   - Already fixed: `.github/scripts/ios-sim-duo-replace.test.mjs:11` turns CRLF into LF when it reads the workflow (`replaceAll('\r\n', '\n')`); with the workflow file turned to CRLF all 16 tests pass (run 2026-12-29).
 - [x] 7. `src/Dino/DinoReader.App/CLAUDE.md` has no Android Debug build command (no `install-debug` or `BuildOnly` line, read 2026-12-27).
   - Added the "Android Debug build" paragraph to `src/Dino/DinoReader.App/CLAUDE.md`: `pwsh tools/emulator/install-debug.ps1 -App dino -BuildOnly` (flags as in `tools/emulator/README.md` and `tools/CLAUDE.md`, nothing new).
-- [ ] 8. (check first) Editing `src/Dino/DinoReader.App/Testing/CLAUDE.md` changed the device build key, so a device run was refused as stale. Leave `.md` files out of the key.
+- [x] 8. (check first) Editing `src/Dino/DinoReader.App/Testing/CLAUDE.md` changed the device build key, so a device run was refused as stale. Leave `.md` files out of the key.
   - Found: `Get-BuildInputTree` (`tools/emulator/build-cache.ps1`) takes the whole `src` tree, so a CLAUDE.md under it changed the key. Changed: the throw-away index drops every `.md` except under a `Resources` folder (`$script:BuildKeyIgnoredPathspecs`, a wildcard in the csproj can pack those); checked with git on a sample repo (only `src/Resources/Raw/p.md` and `src/a.txt` stay). Test lines added to `tools/emulator/test-build-key.ps1`.
-  - Not yet verified (no pwsh here): `pwsh -NoProfile -File tools/emulator/test-build-key.ps1` and the same in `powershell`.
+  - Verified: the self-tests `test-build-key.ps1` and `test-worktree-mark.ps1` exit 0 in `pwsh` and `powershell`.
 - [x] 9. Write in the emulator tool notes that `emu network speed` answers OK and does nothing; slowing the network needs `tc`.
   - Added to `tools/CLAUDE.md` (the "Device leftovers" and the `adb emu network speed` bullets): `network speed` answers OK and does nothing, slow a download with `tc` (`Start-DownloadHold`).
-- [ ] 10. (check first) GitHub checkout steps hung or hit job limits (28 min once; the 5-minute `scope` job; the 10-minute `shared-debug-hooks` job twice).
+- [x] 10. (check first) GitHub checkout steps hung or hit job limits (28 min once; the 5-minute `scope` job; the 10-minute `shared-debug-hooks` job twice).
   - Found (jobs API, 2026-12-29): the `Checkout` step itself hung. `release-scripts` run 52101091359 `test` 29 min; `tools-selftests` run 52086311283 `scope` stopped at its 5 min limit (the next attempt took 13 s); `shared-debug-hooks` runs 51966796425 and 52072273734 `changed` stopped at 10 min; the same in `dinoreader-windows` run 52074777887 and `pr-gate` run 51961394817. None of these checkouts had a step limit or a second try; only the Mac jobs did (Slice 733 part f).
-- [ ] 11. An Android emulator left running (6 GB) held night slots idle for hours, and a second time kept the Windows VM checks from running. Stop an emulator that no lease holds.
-  - Code done: `Get-IdleEmulatorVerdict` (pure, `tools/lease-common.ps1`) and `tools/emulator/stop-idle.ps1` (`-Instance`, `-MinIdleMinutes 45`, `-DryRun`) stop only an emulator `start-warm.ps1` started itself (its state file now says `startedBy: start-warm`; an adopted one says `adopted` and is never stopped), with no live lease, no registered flows run and no busy look at it for 45 minutes (the first look that finds it unused writes a marker, so the script must run at least twice). Seven cases in `tools/emulator/test-lease.ps1`.
-  - ClaudeSkills part: `skills/run-all-waves` (the night driver, when it frees slots and before it starts the Windows VM checks) should run `pwsh tools/emulator/stop-idle.ps1` on this repository's checkout; nothing here calls it on its own.
-  - Not yet verified: `pwsh -NoProfile -File tools/emulator/test-lease.ps1` (and `powershell`), and `pwsh tools/emulator/stop-idle.ps1 -DryRun` with an emulator running.
-- [ ] 12. (check first) Device helpers ignored a refused lease: one cleared app data on the shared emulator, another sent input into another run. Make raw `adb` writes respect the lease.
-  - Code done: `Test-AdbWriteArguments` and `Get-AdbWriteVerdict` (pure) and `Assert-AdbWriteAllowed` in `tools/lease-common.ps1`; called from `Invoke-EmulatorAdbText` (`tools/emulator/common.ps1`, so `store-screenshots.ps1`, `reset-dino-language.ps1` and the others), from the phone `Invoke-Adb` for an emulator serial (`tools/phone/common.ps1`) and before the `pm clear` of `record-reel.ps1`. A write is refused when another owner holds a live lease and the caller's `RTST_DEVICE_OWNER` or `RTST_PHONE_OWNER` is set; with no owner variable the caller cannot be told from the holder and is allowed (reads are always free). Twelve cases in `tools/emulator/test-lease.ps1`. Not changed: `tools/phone/*` writes to a real phone (its own `Assert-PhoneLease`).
-  - ClaudeSkills part: the device-test agents and skills should export `RTST_DEVICE_OWNER` for every helper they start (`agents/device-test.md`), so the check has a name to compare.
-  - Not yet verified: `pwsh -NoProfile -File tools/emulator/test-lease.ps1`; and a run of `tools/emulator/reset-dino-language.ps1` while another owner's `run-flows.ps1` holds the lease (expect the `adb write refused` line).
+  - Changed: 10 gate jobs in `release-scripts`, `tools-selftests`, `shared-debug-hooks`, `dinoreader-windows` and `pr-gate` try the checkout 3 times (2 min each, waits of 20 s and 40 s, 7 min at most); `release-scripts` `test` has a 15 min limit, `actionlint` 10.
+  - Still one checkout (`SINGLE_TRY_JOBS` in the test): `tools-selftests` `reader-schema-selftest`, `audio-alignment`, `content-from-bucket`, `flow-lint`, `tool-tests`, `selftests`, `selftests-slow`; `dinoreader-windows` `version`, `build`; `pr-gate` `all-checks`.
+- [x] 11. An Android emulator left running (6 GB) held night slots idle for hours, and a second time kept the Windows VM checks from running. Stop an emulator that no lease holds.
+  - Done: `tools/emulator/stop-idle.ps1` (`-Instance`, `-MinIdleMinutes 45`, `-DryRun`), with the pure verdict `Get-IdleEmulatorVerdict` in `tools/lease-common.ps1`. It stops only an emulator whose state file says `startedBy: start-warm` (an adopted one is never stopped), whose recorded `pid` and start time (`procStart`) still match, where that process or its child owns the port, with no live lease, no registered flows run, and a last-used stamp (`last-used-<serial>.stamp`, one per emulator) at least 45 minutes old. No stamp keeps it. Nothing is written before the stop, so `-DryRun` changes nothing.
+  - Verified on the emulator: a dry run after use said `keep-not-idle-long-enough`; leased, `keep-leased`; an unleased dry run said `stop` and stopped nothing; the real run said `Stopped emulator pid 31904` and nothing else was stopped. `test-lease.ps1` passes in `pwsh` and `powershell`.
+  - The ClaudeSkills part (the night driver runs the script) is in the list below the work items.
+- [x] 12. (check first) Device helpers ignored a refused lease: one cleared app data on the shared emulator, another sent input into another run. Make raw `adb` writes respect the lease.
+  - Done: `Test-AdbWriteArguments` (it reads a one-string shell command segment by segment) and `Get-AdbWriteVerdict` (pure) and `Assert-AdbWriteAllowed` in `tools/lease-common.ps1`; called from `Invoke-EmulatorAdbText` (`tools/emulator/common.ps1`, so `store-screenshots.ps1`, `reset-dino-language.ps1` and the others), from the phone `Invoke-Adb` for an emulator serial (`tools/phone/common.ps1`) and before the `pm clear` of `record-reel.ps1`. A write is refused when another owner holds a live lease and the caller's `RTST_DEVICE_OWNER` or `RTST_PHONE_OWNER` is set; with no owner variable the caller cannot be told from the holder and is allowed (reads are always free). Not changed: `tools/phone/*` writes to a real phone (its own `Assert-PhoneLease`).
+  - Verified on the emulator: a write by another owner is refused (`adb write refused: emulator-5554 is leased by 's760-other' ... not by 's760'`, exit 1, nothing changed); after the release, `in-app language is en`, exit 0.
+  - The ClaudeSkills part (the device-test agents export `RTST_DEVICE_OWNER`) is in the list below the work items.
 - [ ] 13. A 14 s check waited about 2 h in the PC test queue although short runs should skip the line, and one run ended with no result. Find why, and do not queue again what GitHub already passed.
   - Done here: the group `skill-size` (a 0.1 s node test, `.claude/test-map.json` line 20) is now `"short": true`, so it takes the short lock instead of the host line. The wait itself and the run that ended with no result live in the test tool, which is not in this repository.
-  - ClaudeSkills part: `skills/test-map/test-map.mjs` (the copy here is `.github/scripts/test-map.mjs`): (1) find why a 14 s group waited about 2 h: read `asShort` at the `isShort(list, name) && !(record.groups[name]?.ms > shortLimitMs())` line, a group with no earlier record or one over the limit goes in the ordinary line, and a short group must also skip the line when the host lock is held by a long group; (2) a group that GitHub already passed on the same pull request must not be queued again (the "skipped job counts as passed" rule applies only to a skipped job); (3) a run that ended with no result needs an exit line naming the group.
+  - The repo part (the `skill-size` group is short) is done; the rest is the ClaudeSkills part, in the list below the work items.
   - Not yet verified: the group list's own `node .github/scripts/test-map.mjs check` passes (run here); the wait itself needs a PC run.
 - [ ] 14. Night fact still unchecked: the animal sounds on Windows were claimed before the report was read and never checked on real Windows. Play one on the Windows build and record the result.
+  - Verified in the Windows VM: `dino-open-book` PASS (its first try failed at the setup voice step after a 60 s wait, cause unknown; the next two runs passed).
+  - Result in the Windows VM: `dino-animal-sound` (new, `tools/desktop-vm/checks/dino-animal-sound.ps1`) FAILS: `pig.m4a` was copied and then deleted before the page turned. The VM has 0 sound devices, the likely cause.
+  - On this PC, which has a sound device, the packaged `animal-pig.m4a` played to its end in the same Windows MediaPlayer, in a probe outside the app.
+  - Not yet verified (the only thing left of this item): the app itself playing the animal sound on a PC with a sound device.
 - [x] 15. (check first) Read the Microsoft Store state in Partner Center (read only): a submit conflict and a 1.150.8 publish that the session said nothing had asked for (`release-dino.yml`'s `store-submit-dino` submits on release by the owner's rule, so that alone explains a publish).
   - Read through the submission API, 2026-12-29 02:52Z: the last published submission is "Submission 196" (1.150.15), nothing is pending, nothing is stuck. 1.150.8 never reached the store: run 51939564594 (the push of PR #2610) failed at submit with `Conflict` and there is no `dino-store-v1.150.8` tag. The same happened to 1.150.6 (run 51925997981).
   - Likely cause, from the times only: 1.150.7 had been submitted 34 minutes earlier (run 51935644209) and was still being processed. So the automatic submit on release explains both the publish and the conflict, and a conflict can come back when two releases land close together; the next release then carries the change (1.150.9 to 1.150.15 submitted fine). Nothing to fix here.
@@ -71,13 +79,13 @@
   - Not yet verified: one plain `dinoreader-ios-sim.yml` run after merge shows `old screenshot drafts deleted: <n> of <m> due`.
 - [x] 18. (check first) The iOS queue runner has no remove command, so two entries were left "waiting", and one `run` call also started another branch's entry.
   - Added `queue.mjs remove <id>` (refuses a running entry), `run <id>...` now batches only those ids (a waiting entry of another branch or id no longer joins), a plain `run` covers only the entries of the branch it was started on (an entry with no branch is main's), and `run --all` covers everything; `.claude/wave-end.json` now runs `run --all` so the wave end still runs every branch. Tests in `tools/dino/ios-queue/queue.test.mjs` (62 pass). `.github/CLAUDE.md` line 206 still says plain `run` runs everything waiting: the owner or a docs slice should change that sentence (not edited here, the batch brief excludes that file).
-- [ ] 19. (check first) The `device-test-running-*` marker is empty and names no owner; a coordinator searched session logs to find who held it.
+- [x] 19. (check first) The `device-test-running-*` marker is empty and names no owner; a coordinator searched session logs to find who held it.
   - Found: the marks `run-flows.ps1` and `Invoke-DesktopTest.ps1` write held one text line `<owner> pid <pid> started <time>` (no worktree, no command); the empty marker is the agents' own (`agents/device-test.md`, ClaudeSkills). Changed: both scripts write one JSON line with owner, pid, worktree, command line and start time (a reader that only looks for the file is unaffected); `tools/emulator/test-worktree-mark.ps1` checks the fields.
-  - ClaudeSkills part: `agents/device-test.md` should write the same fields into its own `device-test-running-*` file.
-  - Not yet verified: `pwsh -NoProfile -File tools/emulator/test-worktree-mark.ps1` (and `powershell`).
-- [ ] 20. (check first) Ending the tour through the test hook (`Testing/TourHook.cs`) asks for no layout pass and leaves a narrow rail (a "Known" note in the Slice 757 file).
+  - Verified: the self-tests pass in both PowerShells.
+  - The ClaudeSkills part (the device-test marker fields) is in the list below the work items.
+- [x] 20. (check first) Ending the tour through the test hook (`Testing/TourHook.cs`) asks for no layout pass and leaves a narrow rail (a "Known" note in the Slice 757 file).
   - Found: the chrome is chosen in `GalleryPage.ApplyShapeOnce` from `TourChrome` (narrow rail while `TourSession.Current` is set), and `TourHook.Apply` changed the saved tour without asking for that pass. Changed: `TourHost.Relayout` (set to `RequestChrome` by the page) is called from `TourSession.RewindForTest`, which the hook already calls (`Tour/TourHost.cs`, `Tour/TourSession.cs`, `Tour/GalleryPage.Tour.cs`).
-  - Not yet verified (foldable only): on the Duo or the unfolded emulator: `tour mode=done` while the shelf is unlocked leaves the normal bottom bar: `pwsh tools/emulator/run-flows.ps1 -App dino -Flow <a Duo flow that ends the tour by hook>`.
+  - Verified on the `fold8-inner` emulator: during the tour `chrome=rail railWidth=84`; after `HOOK tour ok done`, `chrome=bar railWidth=0`. On `duo-inner` the rail stays by design (`GalleryPage.xaml.cs` `DuoChrome`).
 - [x] 16. Sort the open lines of `docs/plan/small-findings.md` written since Slice 750's triage (the Slice 704, 633, 596, 741, 757, 752, 756, 751, 748, 747, 736, 480 and 749 sections) into this slice: fix, or drop with the reason, and remove the line.
 
   - **Slice 704**
@@ -135,3 +143,53 @@
   - PC: the app screen in store phone picture 3 is English in every language; nobody checked whether that is intended (Slice 736 record, 2026-12-26)
   - **Slice 749**
   - dropped `worker/sonos-fault-usage.ts:34` and `sonos-fault-usage.test.mjs:60` the 20 action names copied by hand, twice: the test's own list is a deliberate pin against the WSDL; no plain improvement with a passing test
+
+#### Left for the ClaudeSkills repo
+
+- Item 11: the night driver (`skills/run-all-waves`, when it frees slots and before it starts the Windows VM checks) calls `tools/emulator/stop-idle.ps1` on this repository's checkout; nothing here calls it on its own.
+- Item 12: the device-test agents and skills (`agents/device-test.md`) export `RTST_DEVICE_OWNER` for every helper they start, so the check has a name to compare.
+- Item 13: `skills/test-map/test-map.mjs` (the copy here is `.github/scripts/test-map.mjs`) waits for the short group: (1) find why a 14 s group waited about 2 h: read `asShort` at the `isShort(list, name) && !(record.groups[name]?.ms > shortLimitMs())` line, a group with no earlier record or one over the limit goes in the ordinary line, and a short group must also skip the line when the host lock is held by a long group; (2) a group that GitHub already passed on the same pull request must not be queued again (the "skipped job counts as passed" rule applies only to a skipped job); (3) a run that ended with no result needs an exit line naming the group.
+- Item 19: `agents/device-test.md` writes the marker fields (owner, pid, worktree, command line, start time) into its own `device-test-running-*` file.
+
+## Review
+
+Findings files, in `D:\ReadTheStupidText-worktrees\reviews\` (no cloud review there):
+
+- `760-high.md`: 4 important, all fixed.
+- `760-check.md`: 0 important, 5 small.
+- `760-device-check.md`: 0 findings.
+
+*From review:*
+
+- Applied: `reviews/760-high.md` #1 to #4 (its Outcome section): a one-string shell write is now seen by the lease check; idle time now counts from the last use; `stop-idle.ps1` checks the recorded process and start time; a plain `queue.mjs run` with nothing of its branch waiting now lists the others.
+- No findings skipped: there was no other important finding. The small ones are listed below.
+- review read: reviews/760-high.md findings 10/10 "a non-holder can still write to a leased emulator when the shell command is passed as one string"
+- review read: reviews/760-check.md findings 5/5 "a session that does not hold the lease can still clear the holder's log"
+- review read: reviews/760-device-check.md findings 0/0 "A second placement is safe"
+
+#### Small review findings (not fixed)
+
+- `.github/CLAUDE.md:206` still says plain `queue.mjs run` runs everything waiting (reviews/760-high.md #5)
+- `tools/dino/ios-queue/queue.mjs:837` the doc comment of `runQueue` sits above `entriesOfBranch` and still says later entries ride along (reviews/760-high.md #7)
+- `.github/workflows/dinoreader-ios-sim.yml:472` when `launchctl list` hangs on both tries, the step reports that the app exited or crashed although it was never checked (reviews/760-high.md #8)
+- `.maestro/dino/dino-store-story-language.yaml:115` the flags moved below the blurb, but the flow asserts `StoreBookLanguages` without scrolling; it may fail on a small phone, also `ios-store-story-language.yaml:104` (reviews/760-high.md #9)
+- `tools/lease-common.ps1:427` `logcat -c`, `dumpsys battery unplug/set` and `dumpsys deviceidle force-idle` count as reads, so a non-holder can clear the holder's log or change battery and idle state (reviews/760-check.md #1)
+- `tools/emulator/stop-idle.ps1:25` an emulator driven by raw `adb` or Maestro with no lease writes no stamp, so a hand-run stop-idle can stop it while in use after 45 minutes (reviews/760-check.md #2)
+- `tools/lease-common.ps1:453` some harmless `cmd` reads, such as `cmd wifi status`, are refused on another owner's emulator (reviews/760-check.md #3)
+- `tools/phone/common.ps1:157` a forgotten emulator is never stopped while something keeps reading it, because every adb helper call stamps it (reviews/760-check.md #4)
+- `tools/emulator/stop-idle.ps1:34` a lease taken just after the second look does not block the stop (reviews/760-check.md #5)
+- `src/Dino/DinoReader.App/Reading/ReadingSession.Premade.cs:185-193` an asynchronous `MediaFailed` deletes the clip and reports no fallback (found in the device check)
+
+#### Not yet verified
+
+- Item 1: the iOS cold start on a Mac (`ios-open-book-swipe-back.yaml` through the queue, iPad).
+- Item 3: the iPad run with no "Open in Dino?" sheet, and the replacement simulator with `force_sim_loss=true`.
+- Item 4: `store-book-page.yaml` on an iPhone simulator, through the queue.
+- Item 14: the app itself plays the animal sound on a PC with a sound device.
+- Item 17: a plain `dinoreader-ios-sim.yml` run after the merge shows `old screenshot drafts deleted`.
+
+#### Index notes (for the index pass)
+
+- `.github/CLAUDE.md` line 206: change the sentence that says a plain `run` runs everything waiting. A plain `run` covers only the entries of the current branch; `run --all` covers everything (item 18).
+- `docs/plan/unverified.md`, Slice 745 block: the `dino-open-book` line is verified; the animal-sound line becomes "the app plays the animal sound on a PC with a sound device".
+- `docs/plan/unverified.md`: add the lines under *Not yet verified* above (items 1, 3, 4 on iPhone, 14, 17).
