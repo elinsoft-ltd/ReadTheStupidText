@@ -6,7 +6,7 @@
 # iOS only: the first launch passes the arguments, every later hook goes as openLink on the dino-test:// URL through helpers/ios-hook.yaml (launch arguments are read once per launch). One store flow per iOS run, and one free live book (The Gingerbread Man) stays unsold, see src/Dino/DinoReader.App/Testing/CLAUDE.md.
 # The flag button (ReadingLanguage) and its menu are used only on the Gingerbread Man's own reading page; a preview with exactly two languages hides them. On iOS each row of that menu is read as "Story language: <name>" (its spoken label), never the bare name (run 50650432635).
 # LIMIT: the story-language hook (which would set the pick) is not reachable on iOS (it lists only en, es and ja and runs through the Windows head's request file), so the Swedish pick is made through the real language menu of the shelf's Gingerbread Man, whose Swedish pack the test store lists (shelf-audio lang=sv).
-# LIMIT: the iOS job reads the app log after the flows, but a missing expect-log marker only warns and a found expect-no-log marker fails, so that the sound is really on the phone is not proved here, nor that a playing preview reads on after a switch (the switches here are made while paused; the S21 run heard it). A green flow shows the page text changed in each switch (which the app only does after the language's sound is on the phone, ReadingPage.Preview.cs FetchPreviewSoundAsync) and that no read started afterwards; the failed-switch message check is only a second guard on that. The expect-log lines below are for a person reading the simulator log or an Android twin; dinoreader-ios-sim.yml swaps the appId and drops them.
+# LIMIT: the iOS job reads the app log after the flows, but a missing expect-log marker only warns and a found expect-no-log marker fails, so that the sound is really on the phone is not proved here, nor that a playing preview reads on after a switch (the switches here are made with no read running; the S21 run heard it). A green flow shows the page text changed in each switch (which the app only does after the language's sound is on the phone, ReadingPage.Preview.cs FetchPreviewSoundAsync) and that no read started afterwards; the failed-switch message check is only a second guard on that. The expect-log lines below are for a person reading the simulator log or an Android twin; dinoreader-ios-sim.yml swaps the appId and drops them.
 # expect-log: HOOK test-store ok rich
 # expect-log: HOOK fake-purchases ok on paid=1 owned=0
 # expect-log: HOOK shelf-audio started sv
@@ -111,16 +111,31 @@ onFlowComplete:
     visible:
       id: ReadingPreviewChip
     timeout: 60000
-# The test store's two pages are read out in about 7 seconds, then page 1 is gone and the end sheet opens (runs 50653381327 and 50664921990): pause the read before anything else, so both switches happen on page 1.
+# The test store's two pages are read out in about 7 seconds, then the end sheet opens and there is no Pause (runs 50653381327 and 50664921990): pause the read before anything else. The pause may land on page 1 or page 2 (run 52434474899: page 2).
+# `point` (the middle of the button) is there for speed: Maestro 2.12.0 taps a point in an element as soon as it finds the element, while a plain tap on iOS first waits up to 3 seconds for the screen to stand still (that tap took 4.4 s), and a page being read does not.
 - extendedWaitUntil:
     visible:
       text: "Pause"
     timeout: 15000
 - tapOn:
     text: "Pause"
+    point: "50%,50%"
     waitToSettleTimeoutMs: 500
 - assertVisible:
     text: "Play"
+# Back to page 1, so both switches happen there: with the read paused, "Previous sentence" moves the mark one sentence back, turns the page back with it and starts no read (ReadingPage.xaml.cs SkipAsync). On page 1 already: no tap. The two pages have fewer than 10 sentences.
+- repeat:
+    while:
+      notVisible: ".*Det var en gång.*"
+    times: 10
+    commands:
+      - tapOn:
+          text: "Previous sentence"
+          waitToSettleTimeoutMs: 500
+- assertVisible:
+    text: "Play"
+- assertNotVisible:
+    text: "Pause"
 - extendedWaitUntil:
     visible: ".*Det var en gång.*"
     timeout: 30000
@@ -137,7 +152,7 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: ".*Once upon a time.*"
     timeout: 60000
-# What a switch does to a read that was paused (ReadingPage.Preview.cs ApplyPreviewSwitchAsync, then StoryLanguageChoice.cs SwitchLanguageAsync): it stops the read and shows the page again in the new language; the read starts again only
+# What a switch does when no read is playing: paused, or stopped by "Previous sentence" above (ReadingPage.Preview.cs ApplyPreviewSwitchAsync, then StoryLanguageChoice.cs SwitchLanguageAsync): it drops a paused read and shows the page again in the new language; the read starts again only
 # when it was playing before the switch (restart = wasActive). So here no read runs: "Play" shows and "Pause" does not. The app has no separate paused state to see afterwards: this proves "no read started", not "still paused".
 - assertVisible:
     text: "Play"
