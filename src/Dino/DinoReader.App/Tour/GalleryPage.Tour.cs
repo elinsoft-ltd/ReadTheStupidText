@@ -24,6 +24,7 @@ public partial class GalleryPage
 			Prepare = PrepareTourStep,
 			FreeShelf = () => _store?.TourFreeShelf() ?? new TourFreeShelf(0, false, false),
 			ChipOf = () => _chip.IsVisible ? _chip : null,
+			Relayout = RequestChrome,
 		};
 		GalleryRoot.SizeChanged -= OnTourLayerSizeChanged;
 		GalleryRoot.SizeChanged += OnTourLayerSizeChanged;
