@@ -2,13 +2,13 @@
 
 **Product:** Dino
 
-*Planned (new 2026-12-28, found by a VM check). High priority: a parent using touch cannot unlock the Store or Settings. No outside waits.*
+*In progress (claimed).*
 
 **Untried:** that a Debug build, killed and started again on the Windows VM the same way, loses the lock row too and writes the test-hook line `[Redesign] pass=failed` naming the exception (the fault was seen only on a Release package).
 
 **Analytics:** none: the existing lock row comes back, nothing new to see or tap; a failed layout pass is already reported as `ui:layout_failed`.
 
-**Touches:** `src/Dino/DinoReader.App/CornerTabs.cs` (over 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/CornerRailRebuildTests.cs` (new) (over 20 lines), `tools/desktop-vm/checks/dino-keyboard.ps1` (over 20 lines), `.claude/test-map.json` (under 20 lines)
+**Touches:** `tests/Dino/DinoReader.Tests/CornerRailRebuildTests.cs` (new) (over 20 lines), `tools/desktop-vm/checks/dino-keyboard.ps1` (over 20 lines), `.claude/test-map.json` (under 20 lines)
 
 #### What was seen (device)
 
@@ -37,8 +37,10 @@ Evidence copies: `D:\ReadTheStupidText-worktrees\reviews\s750l-device\run3\` (`s
 
 #### Work
 
-- [ ] 1. Probe: a Debug build on the Windows VM, set up, killed and started again the same way; read the test-hook log line `[Redesign] pass=failed`, which names the exception. Write it here before item 2. If the Debug build does not show the fault, say so here and get the exception from the Release form before changing code.
+- [x] 1. Probe: a Debug build on the Windows VM, set up, killed and started again the same way; read the test-hook log line `[Redesign] pass=failed`, which names the exception. Write it here before item 2. If the Debug build does not show the fault, say so here and get the exception from the Release form before changing code.
+  - Answered 2026-12-29 by Slice 746 line g, not by a Debug run (none was made for this item): a Release build with a file log lost the lock row in 2 of 7 cold starts. The first throw is `COMException 0x800F1000` from `Children.Insert` in the second build of the bottom bar: Windows refuses to insert the native view of a tab kept from an earlier build, and every later build fails on that same view (`D:/ReadTheStupidText-worktrees/reviews/s746-vm/s746g-diag`). So the *Likely cause* above had the right place, not the right reason.
 - [ ] 2. Fix it: after a kill and restart the rail has its lock row at the foot and the Books row its selected pill.
+  - The code is on `main` since PR #2738 (053ae1d41, Slice 746 line g): every build makes its own tab items, hit buttons and pulse ring. 20 of 20 cold starts on the VM had the lock row and Settings. Left here: the same proof on this slice's own path (setup, kill, start again), with the Books row's selected pill. No app code changes unless that check fails.
 - [ ] 3. A test for the fix that fails without it.
 - [ ] 4. A new stage in `tools/desktop-vm/checks/dino-keyboard.ps1` that kills and restarts the app and asserts the lock row shows; then update the comment of its `Open-GateByCtrlL` workaround. The workaround and the helpers `Restart-Dino` and `Get-ShelfState` come with PR #2711 (Slice 750 part L); this is a note, not a wait.
 - [ ] 5. Check the same path (setup, kill, start again) on the rail layouts of an Android tablet and an iPad, and fix it there too if it shows.
