@@ -65,7 +65,7 @@ name: The shelf's covers keep their columns after an add, a remove and a reorder
           timeout: 60000
       - launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: active, plan: yearly, days: "365"}}
       # The Debug switch of the fix: `maestro test -e SPACING=off ...` leaves the fault in (the flow must then fail at step=add); no -e (or SPACING=on) keeps the fix.
-      - evalScript: ${output.spacing = typeof SPACING === 'undefined' ? 'on' : SPACING}
+      - evalScript: "${output.spacing = typeof SPACING === 'undefined' ? 'on' : SPACING}"
       - launchApp: {stopApp: false, arguments: {cmd: shelf-spacing, mode: "${output.spacing}"}}
       - launchApp: {stopApp: false, arguments: {cmd: big-shelf, tiles: "8"}}
       - launchApp: {stopApp: false, arguments: {cmd: unlock, seconds: "900"}}
