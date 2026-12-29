@@ -7,7 +7,7 @@
 
 **Analytics:** none: test tooling and fixes to existing screens, no new screen, button or choice
 
-**Touches:** `.maestro/dino/**`, `tools/emulator/**`, `tools/desktop-vm/**`, `tests/Shared/**`, `src/Dino/DinoReader.App/**` (under 20 lines), `docs/plan/small-findings.md`
+**Touches:** `.maestro/dino/**`, `tools/emulator/**`, `tools/desktop-vm/**`, `tests/Shared/**`, `src/Dino/DinoReader.App/**` (under 20 lines), `docs/plan/small-findings.md`, `tests/Dino/DinoReader.Tests/**` (over 20 lines), `tools/dino/DinoReader.BookBuilder/Books.cs` (under 20 lines), `.github/actions/dino-content/action.yml` (under 20 lines), `.github/scripts/dino-content-expected.test.mjs` (under 20 lines), `tools/test-recording-lock.ps1` (over 20 lines)
 
 ## Part A: what the night left
 
