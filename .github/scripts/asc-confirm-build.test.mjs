@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { findBuilds, waitForBuild, WAIT_SECONDS } from './asc-confirm-build.mjs';
+import { checkBuild, findBuilds, waitForBuild, WAIT_SECONDS } from './asc-confirm-build.mjs';
 
 // Slice 592: Apple listed valid uploads 15-19 minutes after altool's UPLOAD SUCCEEDED; the wait must outlast that.
 test('the default wait outlasts the 19 minutes Apple took to list an upload', () => {
@@ -63,3 +63,15 @@ test('a build that never shows ends null after the bounded wait', async () => {
     assert.equal(await waitForBuild({ list, waitSeconds: 90, pollSeconds: 30, sleep: noSleep }), null);
     assert.equal(calls, 4);
 });
+
+test('--check asks exactly once: a build that is there is found, one that is not ends null without waiting (Slice 710)', quiet(async () => {
+    let calls = 0;
+    assert.deepEqual(await checkBuild(async () => { calls++; return [build('7', 'VALID')]; }), build('7', 'VALID'));
+    assert.equal(calls, 1);
+    calls = 0;
+    assert.equal(await checkBuild(async () => { calls++; return []; }), null);
+    assert.equal(calls, 1);
+    calls = 0;
+    assert.equal(await checkBuild(async () => { calls++; throw new Error('503'); }), null);
+    assert.equal(calls, 1);
+}));
