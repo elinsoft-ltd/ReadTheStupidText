@@ -16,6 +16,8 @@ public static class DinoFonts
 	public const string Reading = "Andika";
 	public const string ReadingBold = "AndikaBold";
 	public const string Persian = "Vazirmatn";
+	/// <summary>Vazirmatn at weight 800, a static fontTools instance of the variable Vazirmatn.ttf (Slice 750 S): the bold of Farsi and Arabic text. With the Bold attribute Android only thickens the regular face, to about weight 600, plainly lighter than Fredoka SemiBold, so the weight is in this file and the text takes no Bold attribute.</summary>
+	public const string PersianExtraBold = "VazirmatnExtraBold";
 
 	/// <summary>Noto Sans KR (Slice 664 D1): Fredoka and Andika have no Hangul, and the system font differs from phone to phone.</summary>
 	public const string Korean = "NotoSansKR";
@@ -34,7 +36,7 @@ public static class DinoFonts
 
 	/// <summary>
 	/// Slice 648 D: the one place a bold Fredoka label, button or span gets its weight. Text Fredoka can draw takes the SemiBold face with no Bold attribute (never both: that would thicken it twice); text with other letters (Turkish, Cyrillic,
-	/// Chinese, Japanese ...) keeps Fredoka plus Bold so the system font that fills in is drawn bold; Vazirmatn text keeps its own Bold. A label or button of another family (Andika, the pill's Medium) is left alone.
+	/// Chinese, Japanese ...) keeps Fredoka plus Bold so the system font that fills in is drawn bold; Vazirmatn text takes the Vazirmatn ExtraBold face with no Bold attribute; Noto keeps its Bold attribute. A label or button of another family (Andika, the pill's Medium) is left alone.
 	/// Safe to call again after a Text change: the face follows the text.
 	/// </summary>
 	public static void ApplyBold(Label label)
@@ -161,21 +163,31 @@ public static class DinoFonts
 		}
 	}
 
-	private static bool IsBold(FontAttributes attributes, string? family) => attributes.HasFlag(FontAttributes.Bold) || family == UiSemiBold;
+	private static bool IsBold(FontAttributes attributes, string? family) => attributes.HasFlag(FontAttributes.Bold) || family is UiSemiBold or PersianExtraBold;
 
 	// The family and attributes a bold label takes for its text, or null when its family is not Fredoka's, Vazirmatn's or Noto's (left alone). A null family means "clear the local value": the app style's Fredoka returns.
 	private static (string? Family, FontAttributes Attributes)? BoldStyleOf(string? family, string? text)
 	{
-		bool ownBold = family == Persian || IsNoto(family); // these keep their family and take the Bold attribute
-		if (!ownBold && !string.IsNullOrEmpty(family) && family != Ui && family != UiSemiBold)
+		bool persian = family is Persian or PersianExtraBold;
+		bool noto = IsNoto(family);
+		if (!persian && !noto && !string.IsNullOrEmpty(family) && family != Ui && family != UiSemiBold)
 		{
 			return null;
 		}
 
-		return UiBoldRules.FaceOf(ownBold, text) switch
+		// A Vazirmatn or Noto label whose words are in another of these scripts takes that script's font (Farsi to Korean, Hindi to Farsi, and back); Latin words keep the family there.
+		string? target = family;
+		if (persian || noto)
+		{
+			string own = ForText(text, string.Empty);
+			target = own.Length > 0 ? own : family;
+		}
+
+		return UiBoldRules.FaceOf(target is Persian or PersianExtraBold, IsNoto(target), text) switch
 		{
 			BoldFace.SemiBold => (UiSemiBold, FontAttributes.None),
-			_ => (family == UiSemiBold ? null : family, FontAttributes.Bold), // the system fallback, Vazirmatn and Noto: Bold on the family that was there
+			BoldFace.PersianExtraBold => (PersianExtraBold, FontAttributes.None), // Vazirmatn's weight is in the file: never the Bold attribute too
+			_ => (target == UiSemiBold ? null : target, FontAttributes.Bold), // the system fallback, a Noto, or a Fredoka label with right-to-left words (today's look: Fredoka plus Bold)
 		};
 	}
 

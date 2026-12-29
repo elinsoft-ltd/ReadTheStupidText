@@ -40,6 +40,7 @@ jobs:
             book-plan.md
             content.lock
             tools/dino/content
+            tools/dino/music
             .github/actions/dino-content
             tools/dino/iap-review-screenshot.png
             .github/scripts

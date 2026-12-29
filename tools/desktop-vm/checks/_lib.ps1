@@ -315,8 +315,18 @@ function Enter-KidsShelf {
     $w = & $window
     $lock = Find-ShelfLock $w $script:UnlockedLockName
     if (-not $lock) {
-        if ((Find-UiaVisibleById $w 'LockChip') -and -not (Test-LockedShelfShown $w)) { throw 'FAIL Enter-KidsShelf: the countdown chip shows but no lock (GalleryLock) reads unlocked' }
-        return
+        if (-not (Find-UiaVisibleById $w 'LockChip') -or (Test-LockedShelfShown $w)) { return }
+        # One look can find the lock reading neither state: look again before failing.
+        try {
+            $lock = Wait-Until { $now = & $window; if ($now) { $e = Find-UiaVisibleById $now 'GalleryLock'; if ($e -and $e.Current.Name -cin $script:LockedLockName, $script:UnlockedLockName) { $e } } } 10 'FAIL Enter-KidsShelf: the countdown chip shows but the lock (GalleryLock) reads neither locked nor unlocked'
+        } catch {
+            $failure = $_.Exception.Message
+            $now = & $window
+            $e = if ($now) { Find-UiaVisibleById $now 'GalleryLock' }
+            $seen = if ($e) { "GalleryLock is on screen, named '$($e.Current.Name)'" } else { 'GalleryLock is not on screen' }
+            throw "${failure}: $seen"
+        }
+        if ($lock.Current.Name -ceq $script:LockedLockName) { return }
     }
     Invoke-Uia $lock
     $null = Wait-Until { $now = & $window; $now -and (Test-LockedShelfShown $now) } 15 'FAIL a tap on the lock did not lock the shelf'   # Wait-Until throws when the time runs out, so a stuck unlocked shelf fails the check here
@@ -393,7 +403,7 @@ function Get-VisibleNames {
 
 function Invoke-PressAndHold {
     # Presses the left mouse button on the element's centre and holds it for $HoldMs (default 3500), nudging the pointer by
-    # one pixel every 250 ms so the app keeps seeing pointer moves. Used for Dino's real grown-up gate (hold 3 s, no bypass).
+    # one pixel every 250 ms so the app keeps seeing pointer moves. Used for Dino's real grown-up gate (hold 2 s, no bypass; the script holds longer on purpose).
     param([Parameter(Mandatory)] $Element, [int] $HoldMs = 3500)
     $r = $Element.Current.BoundingRectangle
     if ($r.IsEmpty) { throw "Invoke-PressAndHold: '$($Element.Current.Name)' has no bounds." }

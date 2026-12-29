@@ -4,8 +4,8 @@ using Microsoft.Maui.Controls.Shapes;
 namespace DinoReader;
 
 // Slice 648 part F2 (the Pad boards): the store's shape. The gallery tells the page its window's size on every layout pass (ApplyShape); the page asks Core's StoreLayout for that shape's numbers and writes the ones that
-// changed onto the views it already has, so a turn of the device or a resize never rebuilds the open book page, the filters or the scroll position. The phone's numbers are the xaml's own; a tablet's are StoreLayout's.
-// Windows and an unfolded fold-out phone get the phone's numbers until F1 and F3.
+// changed onto the views it already has, so a turn of the device or a resize never rebuilds the open book page, the filters or the scroll position. The phone's numbers are the xaml's own, except the book page's two headings and
+// flags, which the constructor places in the page column (PlaceBookHeadings): a phone's sizes never change, so ApplySizes never runs there. A tablet's, Windows' and two panes' numbers are StoreLayout's.
 public partial class StorePage
 {
 	private const double BookBackTop = 14;
@@ -92,6 +92,7 @@ public partial class StorePage
 			if (_allRows.Count > 0)
 			{
 				RenderHome();
+				DinoFonts.ApplyBoldTree(HomeStack); // as every other RenderHome caller: the rebuilt headings and "See all" take the SemiBold face
 			}
 		}
 	}
@@ -154,6 +155,7 @@ public partial class StorePage
 		BookInfo.FontSize = s.BookInfo;
 		PlaceBookButtons(s);
 		PlaceBookBlurb(s);
+		PlaceBookHeadings(s);
 		ApplyBookButtonLook(s.IsTwoPane);
 		BookBlurb.FontSize = s.BookBlurb;
 		ApplyBookSection(BookInsideSection, BookInsideTitle, BookInsideTiles, s.BookInsideTop, s.InsideGap);

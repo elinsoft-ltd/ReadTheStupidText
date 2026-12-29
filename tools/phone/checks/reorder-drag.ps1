@@ -109,6 +109,11 @@ function Get-SwipeTarget([int]$Start, [int]$Delta, [int]$Min, [int]$Max) {
     return [math]::Max($Min, [math]::Min($Max, $target))
 }
 
+# Slice 746 d: Android eats the touch slop at the start of a drag, so a swipe of $Length px moves the shelf by less. The distance the check wants is the swipe's own length less a fifth of it (the slop with room to spare:
+# 566 px moved 487 px = 86%), and never more than one tile: a swipe that is long enough still wants a whole tile, a short one wants proportionally less. A shelf that does not scroll at all (about 0 px) still fails,
+# and so does a picked-up book (the 'drag start' and order checks below), so the number is not lowered to pass.
+function Get-WantedScroll([int]$SwipeLength, [int]$TileHeight) { return [math]::Max(1, [math]::Min($TileHeight, [int][math]::Floor($SwipeLength * 0.8))) }   # at least 1 px, so a swipe the target clamp cut to nothing cannot pass without a scroll
+
 # Slice 665: a quick swipe that starts on a book is not a drag. Vertical: the shelf scrolls by at least a tile and the order is unchanged; sideways: the shelf stays, the order is unchanged. Neither logs '[Reorder] drag start'.
 # Returns the failures; none when both held.
 function Invoke-QuickSwipes([string]$AppPid) {
@@ -123,6 +128,7 @@ function Invoke-QuickSwipes([string]$AppPid) {
         # The target stays inside the view: it goes the way there is room for the swipe (right or left, down or up) and is clamped to the view less the edge margin.
         $toX = if ($kind -eq 'sideways') { Get-SwipeTarget $from.X ([int](($view.Right - $view.Left) * 0.3)) ($view.Left + $margin) ($view.Right - $margin) } else { $from.X }
         $toY = if ($kind -eq 'vertical') { Get-SwipeTarget $from.Y ([int](($view.Bottom - $view.Top) * 0.3)) ($view.Top + $margin) ($view.Bottom - $margin) } else { $from.Y }
+        $wanted = Get-WantedScroll ([math]::Abs($toY - $from.Y)) $height
         $sent = $before.Sent
         Invoke-Swipe $from.X $from.Y $toX $toY 250   # a quick swipe, no hold: the finger moves at once, so it scrolls and never drags
         Start-Sleep -Milliseconds 1500
@@ -131,7 +137,7 @@ function Invoke-QuickSwipes([string]$AppPid) {
         $now = Get-HookOrder $AppPid 'shelf-reorder-move' @{ from = '1'; to = '1' } $HookSeconds
         if ($lines -match '\[Reorder\] drag start') { $failures += "$kind quick swipe: it became a drag ('[Reorder] drag start')" }
         if (($order -join ',') -cne ($now -join ',')) { $failures += "$kind quick swipe: the order changed to $($now -join ',')" }
-        if ($kind -eq 'vertical' -and -not (Test-ShelfScrolled ([math]::Abs($shift)) $height)) { $failures += "vertical quick swipe: the shelf did not scroll (moved $shift px, less than one tile)" }
+        if ($kind -eq 'vertical' -and -not (Test-ShelfScrolled ([math]::Abs($shift)) $wanted)) { $failures += "vertical quick swipe: the shelf did not scroll enough (moved $shift px, wanted $wanted px of a $([math]::Abs($toY - $from.Y)) px swipe)" }
         if ($kind -eq 'sideways' -and -not (Test-ShelfStill 0 $shift $height)) { $failures += "sideways quick swipe: the shelf moved $shift px, it must not" }
     }
     return $failures

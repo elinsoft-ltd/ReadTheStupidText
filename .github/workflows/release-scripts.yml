@@ -34,6 +34,8 @@ on:
       - 'GitVersion.dino.yml'
       - '.github/actions/dino-content/**'
       - '.github/dependabot.yml'
+      # Slice 750 L2: publish-store-books.test.mjs pins a sentence of the privacy page.
+      - 'site/dino/privacy.html'
       # ClaudeSkills Slice 601 item 5: check-reader-schema.test.mjs lists the core's *Rules.cs and *Names.cs.
       - 'src/Dino/DinoReader.Core/**/*Rules.cs'
       - 'src/Dino/DinoReader.Core/**/*Names.cs'
@@ -59,10 +61,56 @@ jobs:
       test: ${{ steps.decide-test.outputs.test }}
       actionlint: ${{ steps.decide-actionlint.outputs.actionlint }}
     steps:
+      # Slice 760 item 10: a hung checkout ended the whole job (29 min in `test`, run 52101091359), so each gate checkout has 3 short tries, like the Mac jobs (setup-retry.test.mjs keeps it).
       - name: Checkout (full history)
+        id: co1
+        continue-on-error: true
+        timeout-minutes: 2
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+
+      - name: Wait before checkout try 2
+        if: ${{ steps.co1.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: checkout try 1 of 3 failed, trying again in 20 s"
+          echo "- retry: checkout try 1 of 3 failed, trying again in 20 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 20
+
+      - name: Checkout (full history, try 2)
+        if: ${{ steps.co1.outcome == 'failure' }}
+        id: co2
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Wait before checkout try 3
+        if: ${{ steps.co2.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: checkout try 2 of 3 failed, trying again in 40 s"
+          echo "- retry: checkout try 2 of 3 failed, trying again in 40 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 40
+
+      - name: Checkout (full history, try 3)
+        if: ${{ steps.co2.outcome == 'failure' }}
+        id: co3
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Checkout failed
+        if: ${{ steps.co3.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "- retry: checkout failed after 3 tries" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::checkout failed after 3 tries"
+          exit 1
 
       - name: Did anything on test's list change since it last passed?
         id: decide-test
@@ -86,11 +134,57 @@ jobs:
     needs: changed
     if: ${{ !cancelled() && needs.changed.outputs.test != 'false' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # Slice 760 item 10: a normal run takes 2 to 3 min; the 3 checkout tries take at most 7
     steps:
       - name: Checkout
+        id: co1
+        continue-on-error: true
+        timeout-minutes: 2
         uses: actions/checkout@v7
         with:
           fetch-depth: 0 # Slice 636 item 37: check-no-new-artifacts.mjs diffs origin/main...HEAD, which needs the history (a shallow clone exits 2)
+
+      - name: Wait before checkout try 2
+        if: ${{ steps.co1.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: checkout try 1 of 3 failed, trying again in 20 s"
+          echo "- retry: checkout try 1 of 3 failed, trying again in 20 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 20
+
+      - name: Checkout (try 2)
+        if: ${{ steps.co1.outcome == 'failure' }}
+        id: co2
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Wait before checkout try 3
+        if: ${{ steps.co2.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: checkout try 2 of 3 failed, trying again in 40 s"
+          echo "- retry: checkout try 2 of 3 failed, trying again in 40 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 40
+
+      - name: Checkout (try 3)
+        if: ${{ steps.co2.outcome == 'failure' }}
+        id: co3
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Checkout failed
+        if: ${{ steps.co3.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "- retry: checkout failed after 3 tries" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::checkout failed after 3 tries"
+          exit 1
 
       - name: Set up Node
         uses: actions/setup-node@v7
@@ -133,11 +227,57 @@ jobs:
     needs: changed
     if: ${{ !cancelled() && needs.changed.outputs.actionlint != 'false' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
+        id: co1
+        continue-on-error: true
+        timeout-minutes: 2
         uses: actions/checkout@v7
         with:
           fetch-depth: 1
+
+      - name: Wait before checkout try 2
+        if: ${{ steps.co1.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: checkout try 1 of 3 failed, trying again in 20 s"
+          echo "- retry: checkout try 1 of 3 failed, trying again in 20 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 20
+
+      - name: Checkout (try 2)
+        if: ${{ steps.co1.outcome == 'failure' }}
+        id: co2
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Wait before checkout try 3
+        if: ${{ steps.co2.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: checkout try 2 of 3 failed, trying again in 40 s"
+          echo "- retry: checkout try 2 of 3 failed, trying again in 40 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 40
+
+      - name: Checkout (try 3)
+        if: ${{ steps.co2.outcome == 'failure' }}
+        id: co3
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Checkout failed
+        if: ${{ steps.co3.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "- retry: checkout failed after 3 tries" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::checkout failed after 3 tries"
+          exit 1
 
       # Both the download script and the binary it fetches are pinned to the
       # same release; bump the two together.

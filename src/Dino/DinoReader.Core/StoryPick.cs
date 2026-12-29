@@ -14,6 +14,10 @@ public sealed class StoryPick
 
     public StoryPick(Func<StoryLanguageSet> set, Func<string?> read, Action<string> write, Action remove)
     {
+        ArgumentNullException.ThrowIfNull(set);
+        ArgumentNullException.ThrowIfNull(read);
+        ArgumentNullException.ThrowIfNull(write);
+        ArgumentNullException.ThrowIfNull(remove);
         _set = set;
         _read = read;
         _write = write;
@@ -24,14 +28,14 @@ public sealed class StoryPick
     public event Action<string>? Changed;
 
     /// <summary>The saved pick, the app language when none or when it left the set.</summary>
-    public string Current() => _set().Reading(_read());
+    public string Reading() => _set().Reading(_read());
 
     /// <summary>Saves <paramref name="language"/>; tells every subscriber once when the effective pick changed, nobody when it did not.</summary>
     public void Set(string language)
     {
-        string before = Current();
+        string before = Reading();
         _write(UiLanguage.Resolve(language));
-        string after = Current();
+        string after = Reading();
         if (!string.Equals(before, after, StringComparison.Ordinal))
         {
             Changed?.Invoke(after);

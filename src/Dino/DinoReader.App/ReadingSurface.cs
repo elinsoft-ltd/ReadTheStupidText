@@ -35,6 +35,7 @@ public sealed class ReadingSurface : Border
 	private static readonly TimeSpan ResizeSettle = TimeSpan.FromMilliseconds(150);
 
 	private readonly AbsoluteLayout _boxes = new() { InputTransparent = true };
+	private readonly PagePictureSwap _pageSwap = new(); // Slice 755 9b: one for the surface's life, so a relayout knows the page on screen
 	private readonly AbsoluteLayout _text = new() { InputTransparent = true };
 	private readonly PageLayers _layers;
 	private ReadingContent? _content;
@@ -229,6 +230,7 @@ public sealed class ReadingSurface : Border
 		_theme = theme;
 		_error.TextColor = theme.Ink;
 		_renderer = null;
+		_pageSwap.Forget(); // a new book never keeps a page of the book before
 		_onBackCover = false;
 		_anchor = -1;
 		_anchorPosition = -1;
@@ -491,12 +493,12 @@ public sealed class ReadingSurface : Border
 		if (content.Scans is { } book && PictureTextBook.IsPictureTextBook(book.Pages))
 		{
 			return new PictureTextPages(content.Text, book.Pages, content.Sentences, book.ResolveImage, content.Font, theme,
-				content.RightToLeft, sentence => SentenceTapped?.Invoke(this, sentence), e => OnSwiped(this, e), DrawnMode == ReadingMode.PictureAndText, book.TextInPictures, _sideways, _controls, _cardTop, _stacked, _previewWords, _previewSplit, _previewCover);
+				content.RightToLeft, sentence => SentenceTapped?.Invoke(this, sentence), e => OnSwiped(this, e), DrawnMode == ReadingMode.PictureAndText, book.TextInPictures, _sideways, _controls, _cardTop, _pageSwap, _stacked, _previewWords, _previewSplit, _previewCover);
 		}
 
 		return content.Scans is { } scans
 			? new ScanPages(content.Text, scans.Pages, content.Sentences, scans.ResolveImage, measurer, content.Font, theme,
-				e => OnTapped(this, e), e => OnSwiped(this, e))
+				e => OnTapped(this, e), e => OnSwiped(this, e), _pageSwap)
 			: new PicturePages(content.Text, content.Sentences, measurer, content.Font, theme);
 	}
 

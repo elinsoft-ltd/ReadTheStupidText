@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!-- A test caller for Slice 766 item 4, built by hand only: in no solution file and no shipped package. -->
+	<PropertyGroup>
+		<TargetFramework>net11.0-android</TargetFramework>
+		<SupportedOSPlatformVersion>28</SupportedOSPlatformVersion>
+		<OutputType>Exe</OutputType>
+		<Nullable>enable</Nullable>
+		<RootNamespace>SonosCaller</RootNamespace>
+		<ApplicationId>com.sonos.dinotest</ApplicationId>
+		<ApplicationVersion>1</ApplicationVersion>
+		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+		<EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
+	</PropertyGroup>
+
+</Project>

@@ -1,7 +1,5 @@
 using DinoReader.Core;
 
-using DinoReader.Core;
-
 namespace DinoReader;
 
 /// <summary>

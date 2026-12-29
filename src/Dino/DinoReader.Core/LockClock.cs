@@ -288,7 +288,7 @@ public sealed class LockClock
             TimeSpan? before = _beforeTouch;
             _beforeTouch = null;
             long now = _nowMilliseconds();
-            bool aged = !FingerIsDown(now) && now - _touchAt > TouchUndoGraceMilliseconds; // a finger still down (a long still hold) is never aged: its Up has not been seen yet
+            bool aged = !FingerIsDown(now) && now - _touchAt > TouchUndoGraceMilliseconds; // a finger still down is not aged: its Up has not been seen yet (FingerIsDown forgets a hold after 10 s without a touch event)
             if (_locked || before is not { } restored || aged)
             {
                 return;

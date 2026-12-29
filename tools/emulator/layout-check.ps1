@@ -26,6 +26,8 @@ elseif ($AdbSerial) {
     & $adb -s $AdbSerial shell uiautomator dump $devicePath | Out-Null
     $dump = (& $adb -s $AdbSerial exec-out cat $devicePath | Out-String)
     & $adb -s $AdbSerial shell rm -f $devicePath | Out-Null
+    . (Join-Path $PSScriptRoot '..\lease-common.ps1')
+    Set-EmulatorLastUsed $AdbSerial   # stop-idle.ps1: a dump takes no lease (a phone serial is ignored)
 }
 else { Write-Host 'Pass -LayoutXmlPath <dump.xml> or -AdbSerial <emulator-5554>.'; exit 2 }
 try { $found = @(Get-LayoutProblems $dump $ScreenLabel) }

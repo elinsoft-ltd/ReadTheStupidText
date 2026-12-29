@@ -51,12 +51,13 @@ public partial class StorePage
 		IReadOnlyList<string> all = StoryLanguages.Current().All;
 		bool shown = LanguagePick.ShopButtonShown(all);
 		string current = StoryLanguages.Pick();
-		foreach (StoryLanguageButton button in new[] { _homeLanguage, _allBooksLanguage, _bookLanguage })
+		foreach (StoryLanguageButton button in new[] { _allBooksLanguage, _bookLanguage })
 		{
 			button.IsVisible = shown;
 			button.SetLanguage(current);
 		}
 
+		_homeLanguage.SetLanguage(current);
 		_homeLanguage.IsVisible = HeaderLanguage.StoreHomeOwnButton(TwoPanes, all); // the gallery header's one button is the home's wherever the header shows; this one is only for two panes
 		MemberBadgeRow.IsVisible = _homeLanguage.IsVisible || MemberBadge.IsVisible;
 	}

@@ -1,6 +1,6 @@
 # Microsoft Store listing: Dino: Kids Books & Stories (Store ID 9N9VHRLCZXN5)
 
-**Slice 412 (2026-11-18): new product name and search terms, text only, NOT pushed.** The old name is in git history. The name "Dino: Kids Books & Stories" must be reserved in Partner Center first (user step, Slice 412 item 7), and it ships with the next Windows submission together with the manifest `DisplayName` (Slice 412 Part B).
+**Slice 762 (2026-12-29): every release now sends the product name "Dino: Kids Books & Stories" (`publicName`, `tools/dino/public-name.json`) on every en and en-* listing, and the German title from `de.md` on the existing German listing; nothing else in those two languages changes, no listing is created, and a missing English or German title fails the pre-publish check.** The API's `submission get` leaves a title out for a language without a region (fr, de), so a read of the draft is not proof a title is missing. The name was reserved in Partner Center in Slice 412 (item 7).
 
 ## Product name and search terms (en-gb / en-us)
 

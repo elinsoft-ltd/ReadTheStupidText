@@ -302,12 +302,16 @@ public sealed class StoryLanguageButton : Border
 	private const float ChipAlpha = 0.92f;
 	private const double RoundRingWidth = 1.5;
 	private const double RoundRingAlpha = 0.15;
+	private const double ChevronStroke = 1.8;
+	// Slice 750 S2: mock F (2026-12-25 Duo outer shelf, OptF.dc.html) draws the closed Duo's pill with a ring of rgba(43,37,64,.12) and a chevron stroked 2.4 on its 24 grid; the other buttons keep their own.
+	private const double PillRingAlpha = 0.12;
+	private const double PillChevronStroke = 2.4;
 	private const double ShopHeight = 44;
 	private const double ShopFlag = 30;
 	private const double ShopFillAlpha = 0.07;
 
 	private readonly FlagView _flag = new() { WidthRequest = FlagSize, HeightRequest = FlagSize };
-	private readonly IconView _chevron = new() { Kind = IconKind.ChevronDown, Size = ChevronSize, StrokeWidth = 1.8, VerticalOptions = LayoutOptions.Center };
+	private readonly IconView _chevron = new() { Kind = IconKind.ChevronDown, Size = ChevronSize, StrokeWidth = ChevronStroke, VerticalOptions = LayoutOptions.Center };
 	private string _language = UiLanguage.English;
 	private Color _idle = Colors.Transparent;
 	private Color _idleChevron = Colors.Gray;
@@ -365,7 +369,8 @@ public sealed class StoryLanguageButton : Border
 		StrokeShape = new RoundRectangle { CornerRadius = height / 2 };
 		_chevron.IsVisible = true;
 		_chevron.Size = PillChevronSize;
-		SetShelfRing(flag);
+		_chevron.StrokeWidth = PillChevronStroke;
+		SetShelfRing(flag, PillRingAlpha);
 	}
 
 	/// <summary>
@@ -380,16 +385,17 @@ public sealed class StoryLanguageButton : Border
 		StrokeShape = new RoundRectangle { CornerRadius = ShopHeight / 2 };
 		_chevron.IsVisible = true;
 		_chevron.Size = PillChevronSize;
-		SetShelfRing(ShopFlag);
+		_chevron.StrokeWidth = ChevronStroke;
+		SetShelfRing(ShopFlag, RoundRingAlpha);
 		Colour(Color.FromRgba(43 / 255.0, 37 / 255.0, 64 / 255.0, ShopFillAlpha), DinoTokens.Get(DinoTokens.Muted));
 	}
 
-	private void SetShelfRing(double flag)
+	private void SetShelfRing(double flag, double ringAlpha = RoundRingAlpha)
 	{
 		_ring.WidthRequest = flag;
 		_ring.HeightRequest = flag;
 		_ring.StrokeThickness = RoundRingWidth;
-		_ring.Stroke = Color.FromRgba(43 / 255.0, 37 / 255.0, 64 / 255.0, RoundRingAlpha);
+		_ring.Stroke = Color.FromRgba(43 / 255.0, 37 / 255.0, 64 / 255.0, ringAlpha);
 		_ring.HorizontalOptions = LayoutOptions.Center;
 		_flag.WidthRequest = flag;
 		_flag.HeightRequest = flag;

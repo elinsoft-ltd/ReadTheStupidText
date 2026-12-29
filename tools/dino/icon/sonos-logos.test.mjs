@@ -8,8 +8,13 @@ import { fileURLToPath } from "node:url";
 const FOLDER = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "docs", "design", "dino-reader", "sonos");
 const text = (name) => readFileSync(join(FOLDER, name), "utf8");
 
+// make-wordmarks.mjs computes the full logo's width from the app's name (at most 180), so it is read from the file, never typed here.
+function fullLogoWidth() {
+  return Number(/<svg [^>]*\bwidth="([\d.]+)"/.exec(text("full-logo.svg"))[1]);
+}
+
 const PNGS = [...[20, 40, 80, 112, 200, 400].map((size) => [`service-logo-${size}.png`, size, size]), ["support-banner.png", 800, 200]];
-const SVGS = [["service-logo-40.svg", 40, 40], ["service-logo-400.svg", 400, 400], ["badge-40.svg", 40, 40], ["full-logo.svg", 180, 20], ["support-banner.svg", 800, 200]];
+const SVGS = [["service-logo-40.svg", 40, 40], ["service-logo-400.svg", 400, 400], ["badge-40.svg", 40, 40], ["full-logo.svg", fullLogoWidth(), 20], ["support-banner.svg", 800, 200]];
 const ALLOWED_ELEMENTS = new Set(["svg", "g", "rect", "path"]);
 const MAX_SVG_BYTES = 150 * 1024;
 const PNG_RGB = 2; // colour type 2: red, green and blue, no transparency
@@ -49,8 +54,31 @@ for (const name of ["service-logo-40.svg", "service-logo-400.svg"]) {
 for (const name of ["badge-40.svg", "full-logo.svg"]) {
   test(`${name} is solid white on transparent`, () => {
     const svg = text(name);
+    const paths = [...svg.matchAll(/<path\b[^>]*>/g)].map((m) => m[0]);
+    assert.ok(paths.length > 0);
+    // A path with no fill is black by default, so every path must say white itself.
+    assert.deepEqual(paths.filter((tag) => !/\bfill="#FFFFFF"/i.test(tag)), []);
     const fills = new Set([...svg.matchAll(/fill="([^"]+)"/g)].map((m) => m[1].toUpperCase()));
     assert.deepEqual([...fills], ["#FFFFFF"]);
     assert.doesNotMatch(svg, /<rect|stroke=/);
   });
 }
+
+test("full-logo.svg is as wide as the name it holds: the name's right edge sits just inside the width", () => {
+  const svg = text("full-logo.svg");
+  const width = fullLogoWidth();
+  assert.match(svg, new RegExp(`viewBox="0 0 ${width} 20"`));
+  assert.ok(width > 21.17 && width <= 180, `width ${width}`);
+  const name = [...svg.matchAll(/<path\b[^>]*\bd="([^"]+)"/g)].at(-1)[1];
+  const xs = name.replace(/[A-Za-z]/g, " ").trim().split(/\s+/).filter((_, i) => i % 2 === 0).map(Number);
+  const right = Math.max(...xs);
+  assert.ok(right <= width && width - right < 6, `name ends at ${right}, width ${width}`);
+});
+
+test("make-sonos-logos.mjs refuses --sheet with no file name before it writes anything, and the dino follows the banner's own x", () => {
+  const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "make-sonos-logos.mjs"), "utf8");
+  assert.ok(source.indexOf("const sheetFile = sheetPath();") < source.indexOf("const art = await loadArt();"));
+  assert.match(source, /--sheet needs a file name/);
+  assert.match(source, /dinoLeft = BANNER\.dinoLeft \+ \(groupX - BANNER\.groupX\)/);
+  assert.doesNotMatch(source, /translate\(\$\{BANNER\.groupX\}/);
+});

@@ -8,6 +8,7 @@
     { "path": ".github/scripts/play-upload.mjs", "stores": ["play"] },
     { "path": ".github/scripts/play-alpha-catch-up.mjs", "stores": ["play"] },
     { "path": ".github/scripts/testflight-upload.sh", "stores": ["apple"] },
+    { "path": ".github/scripts/testflight-upload-api.mjs", "stores": ["apple"] },
     { "path": "tools/dino/store-notifications/apple-notifications.mjs", "flags": ["--apply"], "stores": ["apple"] },
     { "path": "tools/dino/partner-center-trailer.mjs", "flags": ["--apply"], "stores": ["microsoft"] }
   ],

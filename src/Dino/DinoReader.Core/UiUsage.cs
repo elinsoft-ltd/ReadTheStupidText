@@ -60,6 +60,9 @@ public static class UiScreens
     /// <summary>Slice 724 part A: false for the new-books pop-up, whose showing is Slice 712's count, so it sends no <c>screen:shown</c> row.</summary>
     public static bool CountsShown(string screen) => screen != NewBooks;
 
+    /// <summary>Slice 724 part A: whether the screen put back when the modal <paramref name="closed"/> closes is counted as shown again. Not after a name-only pop-up (<see cref="LockReadsBeneath"/>): the screen beneath was never left, so its <c>screen:shown</c> was counted once already.</summary>
+    public static bool CountsRestoreAfter(string closed) => !LockReadsBeneath(closed);
+
     /// <summary>The wizard screen for the 0-based step <paramref name="step"/> (<see cref="IntroSteps"/>), or null outside the four.</summary>
     public static string? IntroOf(int step) => step switch
     {
@@ -83,7 +86,15 @@ public static class UiScreenActions
     /// <summary>Slice 463: a quick first book was replaced by its standard package in the background (counted on the shelf, where the swap is applied).</summary>
     public const string QuickUpgraded = "quick_upgraded";
 
-    public static readonly IReadOnlyList<string> All = [Shown, Next, Back, Skip, Close, QuickUpgraded];
+    /// <summary>Slice 766: how a Sonos link was handed over (counted on the Sonos link screen): the result went back to the Sonos app that started Dino, it could not, or the callback address was opened instead.</summary>
+    public const string ResultReturned = "result_returned";
+    public const string ResultFailed = "result_failed";
+    public const string CallbackOpened = "callback_opened";
+
+    /// <summary>Slice 766 item 7: the grown-up gate was passed and the app starts the return to Sonos (the result or the opened address); the three endings above still say how it ended.</summary>
+    public const string Handback = "handback";
+
+    public static readonly IReadOnlyList<string> All = [Shown, Next, Back, Skip, Close, QuickUpgraded, ResultReturned, ResultFailed, CallbackOpened, Handback];
 }
 
 /// <summary>Slice 352: the controls a <c>tap</c> count names (closed list, equal to the Worker's <c>CONTROLS</c>). One flat list: the screen in the count says where it was.</summary>

@@ -255,18 +255,26 @@ function swapCharacter(svg, group) {
   return svg.slice(0, start) + group + svg.slice(end);
 }
 
+/** make-wordmarks.mjs centres mascot and name as a pair and moves this group's x for the name's real width: the dino follows that x, not a number typed here. */
+function bannerGroupX(svg) {
+  const found = /<g transform="translate\(([-\d.]+) [-\d.]+\) scale\(2\.33\)">/.exec(svg);
+  if (!found) throw new Error("the character group (scale 2.33) of support-banner.svg was not found");
+  return Number(found[1]);
+}
+
 async function banner(art, svg) {
   const { box } = art;
+  const groupX = bannerGroupX(svg), dinoLeft = BANNER.dinoLeft + (groupX - BANNER.groupX);
   const trimmed = await sharp(art.cut).extract(box).png(PNG).toBuffer();
   const height = Math.round((BANNER.dinoWidth * box.height) / box.width), top = Math.round(BANNER.centreY - height / 2);
   const traceHeight = Math.round((BANNER.traceWidth * box.height) / box.width);
   // make-wordmarks.mjs finds the character by this scale(2.33) group and moves its x, so the group keeps that shape.
   const k = BANNER.dinoWidth / BANNER.traceWidth / BANNER.groupScale;
-  const inner = `<g transform="translate(${num((BANNER.dinoLeft - BANNER.groupX) / BANNER.groupScale, 3)} 0) scale(${num(k, 6)})">${await traceColours(trimmed, BANNER.traceWidth, traceHeight)}</g>`;
-  const out = swapCharacter(svg, `<g transform="translate(${BANNER.groupX} ${top}) scale(${BANNER.groupScale})">${inner}</g>`);
+  const inner = `<g transform="translate(${num((dinoLeft - groupX) / BANNER.groupScale, 3)} 0) scale(${num(k, 6)})">${await traceColours(trimmed, BANNER.traceWidth, traceHeight)}</g>`;
+  const out = swapCharacter(svg, `<g transform="translate(${groupX} ${top}) scale(${BANNER.groupScale})">${inner}</g>`);
   const words = Buffer.from(swapCharacter(svg, ""));
   const dino = await sharp(trimmed).resize(BANNER.dinoWidth, height).png(PNG).toBuffer();
-  const png = await sharp(await sharp(words).png().toBuffer()).composite([{ input: dino, left: BANNER.dinoLeft, top }]).flatten({ background: "#FFFFFF" }).removeAlpha().png(PNG).toBuffer();
+  const png = await sharp(await sharp(words).png().toBuffer()).composite([{ input: dino, left: Math.round(dinoLeft), top }]).flatten({ background: "#FFFFFF" }).removeAlpha().png(PNG).toBuffer();
   return { svg: out, png };
 }
 
@@ -296,7 +304,17 @@ async function sheet(files, path) {
   await sharp({ create: { width: 1500, height: 1740, channels: 3, background: DARK } }).composite(at).png(PNG).toFile(path);
 }
 
+/** `--sheet` needs a file name: refuse before anything is written. */
+function sheetPath() {
+  const flag = process.argv.indexOf("--sheet");
+  if (flag < 0) return null;
+  const path = process.argv[flag + 1];
+  if (!path || path.startsWith("--")) throw new Error("--sheet needs a file name: node make-sonos-logos.mjs --sheet <contact-sheet.png> (nothing was written)");
+  return path;
+}
+
 async function main() {
+  const sheetFile = sheetPath();
   const art = await loadArt();
   const whole = await squareOf(art, wholeView(art.box)), head = await squareOf(art, HEAD);
   const viewFor = (size) => (size <= HEAD_MAX_SIZE ? head : whole);
@@ -313,8 +331,7 @@ async function main() {
     await writeFile(join(OUT, name), content);
     console.log(`${name}  ${(Buffer.byteLength(content) / 1024).toFixed(1)} KB`);
   }
-  const flag = process.argv.indexOf("--sheet");
-  if (flag > 0) await sheet(files, process.argv[flag + 1]);
+  if (sheetFile) await sheet(files, sheetFile);
 }
 
 await main();

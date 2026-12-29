@@ -12,11 +12,14 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isEntryPoint } from '../../tools/dino/music/music-lib.mjs';
+import { SCANNER_READS } from './dino-own-tests.mjs';
 import { CHAINS_COMMANDS } from './ship-targets.mjs';
 import { LIST_PATH, lineKind, readList, resolveFile } from './test-map.mjs';
 
 export const PROJECTS = { dino: 'tests/Dino/DinoReader.Tests/', shared: 'tests/Shared/Shared.Tests/' };
-/** The project whose every test class must be in an area group (check a). */
+/** Slice 743: the groups whose test classes are worked out from the changed file at each run (dino-own-tests.mjs), so no class list can be held to the source here. */
+export const OWN_GROUPS = ['dino-own', 'shared-own'];
+/** The project whose every test class must be run by some group (check a). */
 const COVERED_PROJECT = PROJECTS.dino;
 const SOURCE_ROOT = 'src/';
 const SKIPPED_SOURCE = 'src/Rtst/';
@@ -50,7 +53,7 @@ export function stripProse(text) {
 }
 
 /** C# without comments only: the strings stay, so the files a test reads are still named. */
-const stripComments = (text) => text.replace(PROSE, (literal) => (literal.startsWith('//') || literal.startsWith('/*') ? ' ' : literal));
+export const stripComments = (text) => text.replace(PROSE, (literal) => (literal.startsWith('//') || literal.startsWith('/*') ? ' ' : literal));
 
 /** The area group that holds every class reading source files as text: their asserts can break on any edit of what they read. */
 const SCANNER_GROUP = 'dino-scanners';
@@ -134,9 +137,9 @@ function sourceLines(list, files) {
 }
 
 /** Shared.Tests references no Dino project and links no Dino file, so a shared class naming a Dino type means its own type of that name. */
-const canCompile = (project, file) => !(project === PROJECTS.shared && file.startsWith('src/Dino/'));
+export const canCompile = (project, file) => !(project === PROJECTS.shared && file.startsWith('src/Dino/'));
 
-const identifiers = (code) => new Set(code.match(/\b[A-Za-z_]\w*\b/g) ?? []);
+export const identifiers = (code) => new Set(code.match(/\b[A-Za-z_]\w*\b/g) ?? []);
 
 /**
  * Every (b) violation: a class that names a file's type, or the file itself, and is not run by the file's groups.
@@ -147,7 +150,7 @@ function missedClasses(list, files, read, classes) {
     const names = [...classes].map(([name, c]) => ({ name, project: c.project, used: identifiers(c.code), text: stripComments(c.raw) }));
     const missed = [];
     for (const [file, line] of sourceLines(list, files)) {
-        if (!line) continue;
+        if (!line || line.groups.some((g) => OWN_GROUPS.includes(g))) continue; // the program names the classes of such a file: dino-own-tests.test.mjs holds it to the rule
         const types = declaredTypes(stripProse(read(file)));
         const base = posix.basename(file);
         const fileName = new RegExp(`\\b${base.replace(/\./g, '\\.')}`);
@@ -161,12 +164,12 @@ function missedClasses(list, files, read, classes) {
 }
 
 /** Every (c) violation: a Dino test class that reads source as text and is not in the scanner group, in a list that has one. */
-function unscanned(list, classes) {
+function unscanned(list, classes, table) {
     const filter = filterOf(list.groups[SCANNER_GROUP]?.command);
     if (!filter) return [];
     const held = new Set(classesIn(filter, classes));
     return [...classes]
-        .filter(([name, c]) => c.project === COVERED_PROJECT && name.endsWith('Tests') && !held.has(name) && READS_SOURCE.test(stripComments(c.raw)))
+        .filter(([name, c]) => c.project === COVERED_PROJECT && name.endsWith('Tests') && !held.has(name) && !(name in table) && READS_SOURCE.test(stripComments(c.raw)))
         .map(([name]) => name);
 }
 
@@ -175,7 +178,17 @@ const chainedGroups = (list) => Object.entries(list.groups)
     .filter(([, g]) => g.command?.startsWith('dotnet test ') && CHAINS_COMMANDS.test(g.command))
     .map(([group]) => `group ${group}: the command must be one \`dotnet test\`, with nothing chained after it (CI adds the build configuration at its end)`);
 
-export function areaProblems(list, files, read) {
+/** Every SCANNER_READS entry (dino-own-tests.mjs) must name a test class, and a class on it must not also be in the scanner group (it would run on every line). */
+function scannerTableProblems(list, classes, table) {
+    const filter = filterOf(list.groups[SCANNER_GROUP]?.command);
+    const held = new Set(filter ? classesIn(filter, classes) : []);
+    return Object.keys(table).flatMap((name) => {
+        if (!classes.has(name)) return [`SCANNER_READS names ${name}, which is no test class`];
+        return held.has(name) ? [`${name} is in SCANNER_READS and in ${SCANNER_GROUP}: it would run on every line`] : [];
+    });
+}
+
+export function areaProblems(list, files, read, table = SCANNER_READS) {
     const classes = new Map(Object.values(PROJECTS).flatMap((p) => [...testClasses(files, read, p)]));
     const filters = Object.entries(list.groups).map(([group, g]) => [group, filterOf(g.command)]).filter(([, f]) => f);
     const stale = filters.flatMap(([group, f]) => f.patterns
@@ -183,16 +196,19 @@ export function areaProblems(list, files, read) {
         .map((p) => `group ${group}: the filter ${p} matches no test class`));
     const glued = Object.entries(list.groups).flatMap(([group, g]) => (g.command?.match(GLUED_FILTER) ?? [])
         .map((found) => `group ${group}: ${found} is glued to the next argument`));
-    const covered = new Set(filters.filter(([, f]) => !f.excluding).flatMap(([, f]) => classesIn(f, classes)));
-    const ungrouped = [...classes].filter(([name, c]) => c.project === COVERED_PROJECT && !covered.has(name)).map(([name]) => `${name} is in no area group`);
+    // Slice 743: a class is picked by something when some group runs it (a whole project, a class filter or the rest a `--filter-not-class` group leaves),
+    // or when dino-own-tests.mjs can pick it by what it names (SCANNER_READS names its readers).
+    const covered = new Set([...groupContents(list, classes).values()].flatMap((names) => [...names]));
+    const ungrouped = [...classes].filter(([name, c]) => c.project === COVERED_PROJECT && !covered.has(name)).map(([name]) => `${name} is run by no group`);
+    const tableProblems = scannerTableProblems(list, classes, table);
     const missed = missedClasses(list, files, read, classes)
         .map((m) => `${m.name} names ${m.named} of ${m.file}, but its line (${m.groups.join(', ') || 'no tests'}) does not run that class`);
-    const readers = unscanned(list, classes).map((name) => `${name} reads source files, but is not in ${SCANNER_GROUP}`);
-    return [...chainedGroups(list), ...glued, ...stale, ...ungrouped, ...missed, ...readers];
+    const readers = unscanned(list, classes, table).map((name) => `${name} reads source files, but is not in ${SCANNER_GROUP}`);
+    return [...chainedGroups(list), ...glued, ...stale, ...ungrouped, ...tableProblems, ...missed, ...readers];
 }
 
 /** The class lists --write adds: each missed class goes to the first area group of the file's line that filters its project. */
-export function additions(list, files, read) {
+export function additions(list, files, read, table = SCANNER_READS) {
     const classes = new Map(Object.values(PROJECTS).flatMap((p) => [...testClasses(files, read, p)]));
     const added = new Map();
     for (const { name, groups } of missedClasses(list, files, read, classes)) {
@@ -203,14 +219,14 @@ export function additions(list, files, read) {
         const already = groups.some((g) => added.get(g)?.has(name));
         if (target && !already) added.set(target, (added.get(target) ?? new Set()).add(name));
     }
-    const readers = unscanned(list, classes);
+    const readers = unscanned(list, classes, table);
     if (readers.length) added.set(SCANNER_GROUP, new Set([...(added.get(SCANNER_GROUP) ?? []), ...readers]));
     return added;
 }
 
-function write(path, list, files, read) {
+function write(path, list, files, read, table) {
     let text = readFileSync(path, 'utf8');
-    for (const [group, names] of additions(list, files, read)) {
+    for (const [group, names] of additions(list, files, read, table)) {
         const before = list.groups[group].command;
         const after = before + [...names].sort().map((n) => ` --filter-class "${n}"`).join('');
         text = text.replace(JSON.stringify(before), () => JSON.stringify(after));
@@ -238,15 +254,15 @@ export function workingFiles(root) {
     return [...new Set(names)].filter((file) => existsSync(resolve(root, file)));
 }
 
-export function main(argv, root = resolve(fileURLToPath(new URL('../..', import.meta.url)))) {
+export function main(argv, root = resolve(fileURLToPath(new URL('../..', import.meta.url))), table = SCANNER_READS) {
     const path = resolve(root, LIST_PATH);
     const files = workingFiles(root);
     const cache = new Map();
     const read = (file) => cache.get(file) ?? cache.set(file, readFileSync(resolve(root, file), 'utf8')).get(file);
-    if (argv.includes('--write')) write(path, readList(path), files, read);
+    if (argv.includes('--write')) write(path, readList(path), files, read, table);
     const list = readList(path);
     report(list, files, read);
-    const problems = areaProblems(list, files, read);
+    const problems = areaProblems(list, files, read, table);
     for (const p of problems) console.log(p);
     if (problems.length) console.log(`${problems.length} problem(s) in ${LIST_PATH}`);
     return problems.length ? 1 : 0;
