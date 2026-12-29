@@ -914,3 +914,28 @@ function Set-ProcessJavaHome([string[]]$Roots = (Get-JdkSearchRoots), [bool]$Jav
     $env:JAVA_HOME = $chosen
     return $true
 }
+
+# Slice 769 A3: a flow that runs `setOrientation` leaves the emulator's auto-rotate and fixed rotation changed for the next flow (the phone runner already puts them back, Slice 753/755).
+# The two system settings every flow's orientation change writes.
+$script:RotationSettingKeys = @('accelerometer_rotation', 'user_rotation')
+
+# What `settings get system <key>` printed, as the value to put back: the digits, 'null' (the key was never set: a restore deletes it) or $null (unreadable, so nothing is ever touched). Pure.
+function ConvertTo-RotationReading([string]$Output) {
+    $text = "$Output".Trim()
+    if ($text -ceq 'null') { return 'null' }
+    if ($text -match '^-?\d+$') { return $text }
+    return $null
+}
+
+# The adb argument lists (after `-s <serial>`) that bring the rotation settings from $After back to $Before; both are key -> reading as ConvertTo-RotationReading gives it.
+# A key whose before-reading is unreadable, or that is unchanged, gets no command. Pure.
+function Get-RotationRestoreArguments($Before, $After) {
+    $commands = @()
+    foreach ($key in $script:RotationSettingKeys) {
+        if (-not $Before.ContainsKey($key) -or $null -eq $Before[$key]) { continue }
+        if ($After.ContainsKey($key) -and $After[$key] -ceq $Before[$key]) { continue }
+        if ($Before[$key] -ceq 'null') { $commands += , @('shell', 'settings', 'delete', 'system', $key) }
+        else { $commands += , @('shell', 'settings', 'put', 'system', $key, $Before[$key]) }
+    }
+    return $commands
+}

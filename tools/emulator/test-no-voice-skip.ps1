@@ -62,6 +62,24 @@ Assert-Equal 'New-TabletSkipResult carries the needs tablet reason' 'needs table
 Assert-Equal 'New-TabletSkipResult is a skip' $true (Test-FlowSkipped (New-TabletSkipResult $fakeFile '1'))
 Assert-Equal 'New-NoVoiceSkipResult carries the no voice reason' 'no voice' (New-NoVoiceSkipResult $fakeFile).SkipReason
 
+# Slice 769 A3: the rotation settings a flow's setOrientation changes are put back (pure helpers in common.ps1; the adb calls are in run-flows.ps1).
+Assert-Equal 'reading: digits' '1' (ConvertTo-RotationReading "1`r`n")
+Assert-Equal 'reading: null means never set' 'null' (ConvertTo-RotationReading "null`n")
+Assert-Equal 'reading: an error text is unreadable' '' (ConvertTo-RotationReading 'error: device offline')
+Assert-Equal 'reading: empty is unreadable' '' (ConvertTo-RotationReading '')
+$before = @{ accelerometer_rotation = '1'; user_rotation = '0' }
+Assert-Equal 'nothing changed: no restore command' 0 @(Get-RotationRestoreArguments $before @{ accelerometer_rotation = '1'; user_rotation = '0' }).Count
+$flipped = @(Get-RotationRestoreArguments $before @{ accelerometer_rotation = '0'; user_rotation = '1' })
+Assert-Equal 'both changed: two commands' 2 $flipped.Count
+Assert-Equal 'auto-rotate is put back first' 'shell settings put system accelerometer_rotation 1' ($flipped[0] -join ' ')
+Assert-Equal 'the fixed rotation is put back' 'shell settings put system user_rotation 0' ($flipped[1] -join ' ')
+$onlyOne = @(Get-RotationRestoreArguments $before @{ accelerometer_rotation = '1'; user_rotation = '1' })
+Assert-Equal 'only the changed key is written' 1 $onlyOne.Count
+$unset = @(Get-RotationRestoreArguments @{ accelerometer_rotation = '1'; user_rotation = 'null' } @{ accelerometer_rotation = '1'; user_rotation = '1' })
+Assert-Equal 'a key that was never set is deleted' 'shell settings delete system user_rotation' ($unset[0] -join ' ')
+Assert-Equal 'a key that could not be read before is never touched' 0 @(Get-RotationRestoreArguments @{ accelerometer_rotation = $null; user_rotation = $null } @{ accelerometer_rotation = '0'; user_rotation = '1' }).Count
+Assert-Equal 'a key unreadable after is restored (value unknown now)' 1 @(Get-RotationRestoreArguments @{ accelerometer_rotation = '1'; user_rotation = '0' } @{ accelerometer_rotation = $null; user_rotation = '0' }).Count
+
 if ($script:failed) { Write-Host "$($script:failed) check(s) failed."; exit 1 }
 Write-Host 'test-no-voice-skip: all checks passed.'
 exit 0
