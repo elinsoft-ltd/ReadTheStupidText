@@ -33,6 +33,7 @@ const CASES = [
     ['iOS platform only', [`${M}/Platforms/iOS/AppDelegate.cs`], { ios: true }],
     ['iOS signing script (release only: no app due, Slice 734 A2)', ['.github/scripts/ios-signing.sh'], { ios: true }],
     ['TestFlight upload script (release only, Slice 734 A2)', ['.github/scripts/testflight-upload.sh'], { ios: true }],
+    ['TestFlight API upload script (release only, Dino only, Slice 710)', ['.github/scripts/testflight-upload-api.mjs'], {}],
     ['iOS bundle check script', ['.github/scripts/check-ios-bundle.sh'], { dinoios: true }],
     ['iOS icon check script (Slice 636; release only, Slice 734 A2)', ['.github/scripts/check-ios-icon.mjs'], {}],
     ['iOS Firebase plist check script (Slice 642; release only, Slice 734 A2)', ['.github/scripts/check-ios-firebase-plist.mjs'], {}],
@@ -1469,7 +1470,7 @@ test('part C: the lists of the other checks are what they read (the entries take
     assert.ok(readPullRequestPaths('release-scripts.yml').includes('.github/scripts/**'));
     assert.ok(readPullRequestPaths('release-scripts.yml').includes('.github/workflows/**'));
     // Release files that no Dino or shared test reads are not on the lists of the two test workflows.
-    for (const file of ['find-release.sh', 'ios-signing.sh', 'testflight-upload.sh', 'stage-android-package.sh']) {
+    for (const file of ['find-release.sh', 'ios-signing.sh', 'testflight-upload.sh', 'testflight-upload-api.mjs', 'stage-android-package.sh']) {
         assert.ok(!readPullRequestPaths('tests.yml').includes(`.github/scripts/${file}`), file);
         assert.ok(!readPullRequestPaths('dinoreader.yml').includes(`.github/scripts/${file}`), file);
     }

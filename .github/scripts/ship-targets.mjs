@@ -143,6 +143,7 @@ export const RELEASE_FILES = [
     '.github/scripts/stage-android-package.sh',
     '.github/scripts/ios-signing.sh',
     '.github/scripts/testflight-upload.sh',
+    '.github/scripts/testflight-upload-api.mjs', // only the Dino TestFlight job runs it (Slice 710)
     '.github/scripts/check-ios-icon.mjs',
     '.github/scripts/check-ios-firebase-plist.mjs',
     'tools/dino/icon/old-icon-hashes.txt',
