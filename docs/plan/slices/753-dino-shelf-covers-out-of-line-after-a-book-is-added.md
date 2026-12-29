@@ -1,7 +1,7 @@
 ### Slice 753 — Dino: shelf covers go out of line and touch after the list changes
 **Product:** Dino
 
-*Built 2026-12-29, PR #2735: the fix works on the S21 and the Android emulator; the corrected reorder step on the iPhone simulator (item 3) is still waiting.*
+*Built 2026-12-29, merged as PR #2735 (be6cdbc4d): the fix works on the S21 and the Android emulator; the corrected reorder step on the iPhone simulator (item 3) is still waiting.*
 
 *Cleanup check 2026-12-26 (origin/main 307dd3b17): keep open, items 1 to 4 are not built (no `ShelfSpacingRefresh.cs`, no `dino-shelf-columns.yaml`, no remote branch named for 753). The picker holds it only for its place in the order (behind 701f).*
 
@@ -93,7 +93,7 @@
 - [x] `ShelfColumnsCheck` unit tests (`ShelfColumnsCheckTests`, 15 tests: a full grid, a last row that is not full, the same right to left, one row only, a wrong gap, the owner's wrong left edge, a wrong width, too many covers, a culture-proof log field, the combining of two reads); run here, 15 of 15 passed.
 - [x] The reorder step reads the shelf after a fixed 8 s wait: if the shelf redraws later the read may be of the old layout (the hook cannot tell a reordered shelf from the old one by count). The move succeeded on both Android devices (2026-12-29), and the flow's `expect-no-log` line catches a wait that is too short.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-29)
 
 CLAUDE.md line to lift: `src/Dino/DinoReader.App/Testing/CLAUDE.md`: Slice 753 hooks (Debug only, Android and iOS, `DinoTestCommands.ShelfColumns.cs`, native list in `ShelfNativeList.cs`, rule in Core `ShelfColumnsCheck`): `shelf-columns label=<step> tiles=any|up|down|same` reads every cover's frame from the native list (dp, the list's own layout direction, not the page's) and logs `[ShelfColumns] <step> ... rtl=.. scrolled=.. frames=...` then `HOOK shelf-columns ok step=<step> rows=.. covers=..` or `failed step=<step> <what>` (two rows or more, one width, one left edge per column, one gap, 1 dp; `any` on the first call, then `up`/`down`/`same` against the last settled count; with fewer than two rows on screen the list is scrolled one row, read again and put back, and both reads are judged together); `shelf-remove from=<slot>` removes the book on a 1-based slot through `StoreClient.RemoveFromShelfAsync`; `shelf-spacing mode=on|off` (Android) switches `ShelfSpacingRefresh` off. Flow `dino-shelf-columns.yaml` (`-e SPACING=off` leaves the fault in).
 CLAUDE.md line to lift: `src/Dino/DinoReader.App/CLAUDE.md`: after any in-place edit of the shelf list, `GalleryPage.ApplyShelfEdit` asks Android's list to work out its covers' column insets again (`Platforms/Android/ShelfSpacingRefresh.cs`); an edit of the bound list outside `ApplyShelfEdit` must call it too. (Slice 753)
@@ -128,16 +128,7 @@ Findings files (no important finding in any, so no fixer ran):
 
 #### Small review findings (not fixed)
 
-- src/Dino/DinoReader.App/Testing/DinoTestCommands.ShelfColumns.cs:307 the 3 s timeout does not cancel the scroll-and-read (reviews/s753-medium.md #1)
-- src/Dino/DinoReader.App/Testing/DinoTestCommands.ShelfColumns.cs:339 scrolls by the cover height, not the row pitch, and accepts any non-zero move (reviews/s753-medium.md #2)
-- src/Dino/DinoReader.Core/ShelfColumnsCheck.cs:105 a first cover of width 0 makes every later cover read as differing (reviews/s753-medium.md #3)
-- src/Dino/DinoReader.Core/ShelfColumnsCheck.cs:135 the distance from the list edge to a row's first cover is not checked directly (reviews/s753-medium.md #4)
-- src/Dino/DinoReader.App/Testing/DinoTestCommands.ShelfColumns.cs:171 inline literals "any"/"up"/"down"/"same" and "on"/"off" (reviews/s753-medium.md #5)
-- .maestro/dino/dino-shelf-columns.yaml the 8 s wait is a fixed guess at the reorder view's build time (reviews/s753-medium-2.md #1)
-- src/Dino/DinoReader.Core/ShelfColumnsCheck.cs:121 a short row in the middle of the shelf is accepted (reviews/s753-check.md #1)
-- src/Dino/DinoReader.App/Testing/ShelfNativeList.cs:89 iOS frames keep `VisibleCells` order, which `SameFrames` relies on (reviews/s753-check.md #2)
-- .maestro/dino/dino-shelf-columns.yaml:181 the reorder steps would still pass if nothing was saved (reviews/s753-check.md #3)
-- .maestro/dino/dino-shelf-columns.yaml:243 a run that stops in the sideways half leaves the device in landscape (reviews/s753-check.md #4)
+- 10 lines, moved to docs/plan/small-findings.md
 
 #### Findings outside this slice
 

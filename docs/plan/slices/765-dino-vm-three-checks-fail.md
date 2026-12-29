@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-29 (PR #2737); all 15 checks of the full Dino list passed on the Windows VM, across two sessions.*
+*Built 2026-12-29, merged as PR #2737 (c127b44b8); all 15 checks of the full Dino list passed on the Windows VM, across two sessions.*
 
 **Untried:** an Invoke press on the hidden Back of the locked page (`ReadingBack` has no Invoke pattern); the clean-up after a failed `dino-playlists` (it passed in both VM runs).
 
@@ -87,12 +87,9 @@ Results, 2026-12-29, head `e764e1151`, package `dino-windows-605cf5da90f8` (no b
 
 #### Small review findings (not fixed)
 
-- `tools/desktop-vm/checks/dino-playlists.ps1:93` `Restore-KidsShelf` does not close an open gate card; the worst failure path may also run past the check's 240 s limit (`reviews/765-medium.md` #2)
-- `tools/desktop-vm/checks/dino-playlists.ps1:72` `Find-ReadingLock` walks the whole UI tree on every poll; a property condition would be faster, nothing breaks (`reviews/765-medium-2.md` #1)
-- `tools/desktop-vm/checks/dino-playlists.ps1:98` the clean-up does not see the reading page when `ReadingPlaylistLine` is missing, so it skips Back; the check's own failure is still reported (`reviews/765-medium-2.md` #2)
-- `tools/desktop-vm/checks/dino-playlists.ps1:108` a 30 s auto-lock during the clean-up's gate steps can make the Back wait throw, which adds only a clean-up note (`reviews/765-medium-2.md` #3)
+- 4 lines, moved to docs/plan/small-findings.md
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-29)
 
 For `tools/desktop-vm/CLAUDE.md`:
 
