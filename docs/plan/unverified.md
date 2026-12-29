@@ -38,6 +38,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 769: Dino: leftovers of night 2026-12-28-1931 and the open small review findings ([slice](slices/769-dino-feedback-loop-2026-12-28-leftovers.md))
+- [session] A7: a Left while the story is still loading. The "just opened" case found the read already started at its first Left. `LeftStepBackTests` covers the class only with the flag that playing and loading share (`playing: true`); no test covers `ReadingPage.SkipAsync` setting it in the loading state.
+- [phone] A3: the phone runner's restore on a real phone after the batch 3 change of `tools/phone/flows-lib.ps1`.
+- [phone] A1: `dino-shelf-columns` timed out at 6 minutes and `dino-landscape-shelf` at 2 minutes on the emulator during the check, so neither has a pass from this slice.
+
 ### Slice 766: Dino on Sonos: a book plays on the owner's real Sonos ([slice](slices/766-dino-sonos-works-on-a-real-speaker.md))
 - [phone] After the Worker is live and the S21 has a Dino release with 495137b55 (it had 1.149.13), add Dino in the Sonos app: it must show Dino as added, with screenshots and the `dino_usage` rows of the same minutes (`handback`, then `token_ok`). This closes boxes 4 and 8; if the add still fails, the slice file names the next route. (live check 2026-12-29: release not live)
 - [owner] **You:** check the Dino service's sign-in setting at Sonos | Sign in at https://developer.sonos.com/s/detail/a6BPs000000qWNBMA2 (not signed in, read 2026-12-29 15:49 UTC). A session then reads the Dino integration and its version manager in Chrome (OAuth selected, Application Link authentication enabled) and changes nothing.
@@ -64,10 +69,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] The clean-up after a failed `dino-playlists`: the check passed in both VM runs, so that path did not run. (live check 2026-12-29: release not live)
 
 ### Slice 760: Dino: leftovers from night 2026-12-26-1223 ([slice](slices/760-dino-night-1226-1223-leftovers.md))
-- [session] Item 1: the iOS cold start on a Mac (`ios-open-book-swipe-back.yaml` through the queue, `--device 'iPad Pro 13-inch .*'`): the step's log shows the two `retry.mjs` lines and no timeout. (live check 2026-12-29: release not live)
-- [session] Item 3: that iPad run shows no "Open in Dino?" sheet, and a run with `force_sim_loss=true` covers the replacement simulator. (live check 2026-12-29: release not live)
-- [session] Item 4: `store-book-page.yaml` on an iPhone simulator, through the queue. (live check 2026-12-29: release not live)
-- [session] Item 17: a plain `dinoreader-ios-sim.yml` run after the merge shows `old screenshot drafts deleted`. (live check 2026-12-29: release not live)
+- [owner] **You:** listen for the pig in Dino Reader on this PC | Item 14: open Dino Reader from the Start menu, open The Three Little Pigs and let it read page 5; right after "Not by the hair of my chinny chin chin!" you should hear a pig. Say yes or no.
 
 ### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part S) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
 - [phone] iPhone Duo simulator or device: scroll the covers to the bottom, open Settings, come back: position kept, no stall (S2 item 2, decides whether the list height needs a fix). (live check 2026-12-29: release not live)
@@ -225,7 +227,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] The flow `store-book-page` was stopped by the 10-minute cap with no result (its test authors are not affected by the change). (live check 2026-12-29: release not live)
 
 ### Slice 745: Dino: animal sounds play on Windows ([slice](slices/745-dino-animal-sounds-play-on-windows.md))
-- [session] The app plays the animal sound on a PC with a sound device (Slice 760 item 14: the VM has none, so `dino-animal-sound` fails there; the packaged `animal-pig.m4a` played in a probe outside the app). (live check 2026-12-29: release not live)
 - [cloud] iOS: the package holds `animal-pig.m4a`; pull requests build no iOS package, so list the next iOS build's contents. (live check 2026-12-29: release not live)
 
 ### Slice 480: Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))

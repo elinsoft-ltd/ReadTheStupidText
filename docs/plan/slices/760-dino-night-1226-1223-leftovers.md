@@ -2,6 +2,8 @@
 
 **Product:** Dino
 
+**Needs owner:** listen for the pig (item 14); remove this line with the answer.
+
 *Built 2026-12-29, merged as PR #2732 (d813d79f9); only item 14 is open, and it waits on the owner (one listen).*
 
 *Planned by the feedback loop, 2026-12-27. Entry and line numbers are in [the note](../notes/2026-12-26-1223-feedback-loop.md). Items marked (check first) come from the audit and were not re-read by the loop: confirm, then fix or tick with the reason.*
@@ -172,8 +174,7 @@ Findings files, in `D:\ReadTheStupidText-worktrees\reviews\` (no cloud review th
 
 #### Small review findings (not fixed)
 
-- 9 lines, moved to docs/plan/small-findings.md; the `.github/CLAUDE.md:206` one was fixed in the index pass
-- `.github/scripts/ios-sim-replace.sh:120` on the replacement simulator `ios-open-book-swipe-back.yaml` failed ([run 52609518908](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/52609518908)): the `open-book` launch left the app on the shelf for 120 s; the first simulator opened the book in 18 s in run 52577587012. The app was alive with no crash report. Cause not shown by the log (its app lines start after the launch). Likely: the replacement skips the cold start and the driver warm-up (Slice 748, skipped finding #6). The three flows of Slice 748's proof runs passed on a replacement.
+- 10 lines, moved to docs/plan/small-findings.md; the `.github/CLAUDE.md:206` one was fixed in the index pass
 
 #### Not yet verified
 
@@ -187,7 +188,7 @@ Findings files, in `D:\ReadTheStupidText-worktrees\reviews\` (no cloud review th
 - `docs/plan/unverified.md`, Slice 745 block: the `dino-open-book` line is verified; the animal-sound line becomes "the app plays the animal sound on a PC with a sound device".
 - `docs/plan/unverified.md`: add the lines under *Not yet verified* above (items 1, 3, 4 on iPhone, 14, 17).
 
-*To do, from the checks of 2026-12-29 (evening):*
+*Done in the index pass of 2026-12-29 (evening), from the checks of that day:*
 
 - `docs/plan/unverified.md`, Slice 760 block: remove the lines for items 1, 3, 4 and 17 (all passed).
 - `docs/plan/unverified.md`, Slice 750 block: the animal-sound line becomes the `**You:**` line under *Not yet verified* above; it is one step, so list it once.
