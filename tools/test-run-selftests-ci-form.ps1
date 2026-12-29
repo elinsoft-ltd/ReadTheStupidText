@@ -36,6 +36,10 @@ jobs:
         env:
           X: '1'
 
+      - name: Own shell
+        shell: bash
+        run: ./tools/e.sh
+
       - name: Group pick
         if: ${{ contains(needs.scope.outputs.selftestgroups, ' phone ') }}
         run: ./tools/f.ps1
@@ -53,10 +57,6 @@ jobs:
         run: ./tools/i.ps1
         env:
           X: '1'
-
-      - name: Own shell
-        shell: bash
-        run: ./tools/e.sh
 
       - name: Checkout
         uses: actions/checkout@v4

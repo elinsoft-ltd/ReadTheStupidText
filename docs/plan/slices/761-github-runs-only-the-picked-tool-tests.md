@@ -2,7 +2,7 @@
 
 **Product:** Shared
 
-*In progress (claimed).*
+*Built 2026-12-29, not yet verified on a pull request that changes one Maestro flow.*
 
 **Untried:** the merge check (`test-map.mjs verify`) counting a green self-test job in which some steps were skipped
 
@@ -54,6 +54,35 @@ Step times read in seven of those runs: Dino content store self-tests 111 to 160
   - One `tools/phone/checks/` script (`_device.ps1`): groups `emulator-rest`, `phone`, `phonerun`, `scan`. `selftests` 271 s / 294 s; `selftests-slow` 100 s / 332 s; `tool-tests` (lint only) 156 s / 161 s. Longest about 332 s.
   - One `tools/desktop-vm/checks/` script (`_lib.ps1`): groups `desktop-vm`, `root`, `scan`. `selftests` 209 s / 212 s; `selftests-slow` 100 s / 332 s; `tool-tests` 156 s / 161 s. Longest about 332 s. In the two script cases the `scan` group (build-key, 284 s in Windows PowerShell) is most of the time.
 - **Not built here:** Windows PowerShell 5.1 and pwsh runs of `run-selftests-ci-form.ps1` and its self-test, and every self-test step; the pwsh on this host aborts at start (ETW library), so the two changed `.ps1` files were not parsed by pwsh here and were read for 5.1 syntax by eye (no ternary, `??` or `&&`). They run on the PC after this batch.
+  - **Run on the PC since (2026-12-29).** The first Windows run found `tools/test-run-selftests-ci-form.ps1` red in both shells with 4 failed checks: the new fixture's `Own shell` step stood after the group-pick steps while the checks expected it before them. A mistake in the test, not in the runner. The step was moved, and the self-test then passed in Windows PowerShell 5.1 and in pwsh (exit 0 each).
+  - **Full round of this pull request** at e98726fb5 (run 52483596715): every self-test group ran steps in both shells, none with zero: `root` 5, `desktop-vm` 7, `emulator-build` 1, `emulator-lint` 1, `emulator-nobuild` 1, `emulator-rest` 18, `phone` 5, `phonerun` 2, `emulator-lintselftest` 1, `scan` 3, `download-hold` 1. Skipped as intended: the cloud .NET and content store self-tests in `selftests`, and the book fetch, Python setup, Pillow, ffmpeg, Node and Python steps in `tool-tests`. Its only failure was the self-test above.
+
+## Review
+
+- `reviews/761-high.md`: 1 important finding, fixed (the book fetch and ffmpeg steps also run for the Python tests).
+- `reviews/761-medium.md`: 0 important findings; the cloud worker checked its own fix.
+- `reviews/761-check.md`: separate check of all fixes, the moved test step included: 0 important findings, 1 small.
+
+*From review:*
+
+- review read: D:/ReadTheStupidText-worktrees/reviews/761-high.md findings 3/3 "picked alone no longer fetches the book files"
+- review read: D:/ReadTheStupidText-worktrees/reviews/761-medium.md findings 0/0 "matches the other setup steps (Python, Pillow) and the slice note"
+- review read: D:/ReadTheStupidText-worktrees/reviews/761-check.md findings 1/1 "no test guards the setup steps' group conditions in `tool-tests`"
+- Applied #1 (`reviews/761-high.md`): the book fetch and ffmpeg steps in `tool-tests` also run for `tools-python`. No fixer report file was written; the fixer report is the cloud worker's commit 414339d, checked in `reviews/761-medium.md`.
+- Skipped #2 (`reviews/761-high.md`): "the slice's probe does not show it for the first or last name of the list" - small, not sent to a fixer: only important findings are fixed.
+- Skipped #3 (`reviews/761-high.md`): "a failing command substitution does not trigger" - small, not sent to a fixer: only important findings are fixed.
+- Skipped #1 (`reviews/761-check.md`): "no test guards the setup steps' group conditions in `tool-tests`" - small, not sent to a fixer: only important findings are fixed.
+
+#### Small review findings (not fixed)
+
+- `.github/workflows/tools-selftests.yml:198` the probe showed only a middle group name matching, not the first or last of the list, so a trimmed space would skip that group silently (`reviews/761-high.md` #2)
+- `.github/workflows/tools-selftests.yml:198` a crash of the step's `groups.mjs` would write an empty group list with `scope` still green, so the self-tests would be skipped silently (`reviews/761-high.md` #3)
+- `.github/scripts/test-map-selftests.test.mjs:19` no test reads the `if:` of the fetch, Python, Pillow or ffmpeg steps in `tool-tests`, so a group dropped from one of them later would fail no test (`reviews/761-check.md` #1)
+
+## Not yet verified
+
+- [session] The Maestro-flow check in *Verification* above: read the logs of the next pull request that changes one Maestro flow.
+- [session] The "after" minutes under *Minutes* above are added up from step times, not measured.
 
 ## Verification
 
