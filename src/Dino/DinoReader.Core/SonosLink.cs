@@ -191,5 +191,45 @@ public static class SonosLink
     public static bool IsSonosApp(string? package) => package?.StartsWith(SonosPackagePrefix, StringComparison.Ordinal) == true;
 }
 
+/// <summary>
+/// Which handler a link code goes to, and the one code that waits while there is none (Slice 766): the handler attached last wins, and only that one can be detached.
+/// Not thread-safe: the app's <c>SonosLinkRouter</c> calls it on the main thread.
+/// </summary>
+public sealed class SonosLinkSlot
+{
+    private Action<string>? _open;
+    private string? _pending;
+
+    public void Offer(string code)
+    {
+        if (_open is { } open)
+        {
+            open(code);
+        }
+        else
+        {
+            _pending = code;
+        }
+    }
+
+    public void Attach(Action<string> open)
+    {
+        _open = open;
+        if (_pending is { } code)
+        {
+            _pending = null;
+            open(code);
+        }
+    }
+
+    public void Detach(Action<string> open)
+    {
+        if (_open == open)
+        {
+            _open = null;
+        }
+    }
+}
+
 /// <summary>The link's result for the Sonos app on Android: the callback address's path, the link code and the state Sonos gave, decoded once.</summary>
 public sealed record SonosHandBack(string CallbackPath, string Code, string State);

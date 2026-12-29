@@ -26,6 +26,12 @@ test("every screen with every action is accepted, and the detail is kept", () =>
   for (const screen of SCREENS) for (const action of SCREEN_ACTIONS) assert.equal(parseEvent(ui("screen", `${screen}:${action}`))?.detail, `${screen}:${action}`);
 });
 
+test("how a Sonos link ended is accepted on the Sonos link screen (Slice 766)", () => {
+  for (const detail of ["sonos_link:result_returned", "sonos_link:result_failed", "sonos_link:callback_opened"]) {
+    assert.equal(parseEvent(ui("screen", detail))?.detail, detail, detail);
+  }
+});
+
 test("every screen with every control is accepted as a tap", () => {
   for (const screen of SCREENS) for (const control of CONTROLS) assert.equal(parseEvent(ui("tap", `${screen}:${control}`))?.name, "tap");
 });

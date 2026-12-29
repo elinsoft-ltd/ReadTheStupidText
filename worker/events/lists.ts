@@ -188,7 +188,10 @@ export const SCREENS = [
   "new_books", // Slice 724 part A
   "slow_popup", // Slice 596
 ] as const;
-export const SCREEN_ACTIONS = ["shown", "next", "back", "skip", "close", "quick_upgraded"] as const;
+export const SCREEN_ACTIONS = [
+  "shown", "next", "back", "skip", "close", "quick_upgraded",
+  "result_returned", "result_failed", "callback_opened", // Slice 766: how a Sonos link was handed over
+] as const;
 export const CONTROLS = [
   "play", "pause", "stop", "next_page", "previous_page", "sentence", "back", "close", "done", "cancel", "confirm", "next", "skip", "skip_all", "try_it", "continue", "retry", "save", "restore", "send", "copy_code", "update", "download", "delete",
   "filter", "language", "voice", "speed", "mode", "book", "book_more", "read_now", "record", "open_corner", "tab_books", "tab_store", "tab_settings", "tab_playlists", "settings_row", "toggle", "reorder", "pick", "dismiss", "gate_key", "see_stories",

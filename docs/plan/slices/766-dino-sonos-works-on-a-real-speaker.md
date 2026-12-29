@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*In progress (2026-12-29, owner ask), high priority. Items 1 and 2 done: the server fix is live and Dino's shelves load on the real Sonos. Item 4 is needed and being built; items 3 and 5 open. No book has played yet.*
+*In progress (2026-12-29, owner ask), high priority. Items 1, 2, 3 and 5 done: the server fix is live and a Dino book played on the real Sonos, started from the Sonos app on the S21. Item 4 (the "wasn't added" message after Connect) is built for Android; only an app release can show it on the real Sonos.*
 
 Owner, 2026-12-29, after four failed tries with his own Sonos: "I tried it. dino does not work on sonos. it shows something went wrong", "how come it passed the tests when it is clearly broken", and: give it to the night run, test it with the S21 on the real Sonos, not on our test servers.
 
@@ -10,9 +10,9 @@ Owner, 2026-12-29, after four failed tries with his own Sonos: "I tried it. dino
 
 **Untried:** items 2 to 5 below on the real Sonos. The causes are read from the logs, the code and the Sonos docs.
 
-**Analytics:** the login refusal reasons of PR #2740 (`sonos_link` details `login_missing`, `login_partial`, `login_other_home`, `login_old_token`). Item 4 adds none of its own.
+**Analytics:** the login refusal reasons of PR #2740 (`sonos_link` details `login_missing`, `login_partial`, `login_other_home`, `login_old_token`). Item 4 counts how the link ended in the app: `screen` with `sonos_link:result_returned`, `sonos_link:result_failed` or `sonos_link:callback_opened`. The Worker's allow list (`worker/events/lists.ts`) must be live before the app release, or these counts are dropped.
 
-**Touches:** `worker/sonos.ts`, `worker/sonos-link.ts`, `worker/sonos-soap.ts`, `worker/sonos-fault-usage.ts`, `worker/sonos-link.test.mjs` (all in PR #2740), `src/Dino/DinoReader.App/SonosLinkPage.xaml.cs` (over 20 lines, only if item 4 needs it), `src/Dino/DinoReader.App/Platforms/Android/MainActivity.cs` (over 20 lines, only if item 4 needs it), `src/Dino/DinoReader.App/Platforms/Android/SonosResult.android.cs` (over 20 lines, new), `src/Dino/DinoReader.App/App.xaml.cs` (over 20 lines), `.claude/test-map.json` (under 20 lines), `src/Dino/DinoReader.Core/SonosLink.cs` (over 20 lines), `tools/emulator/sonos-caller/**` (over 20 lines, new), `tests/Dino/DinoReader.Tests/**` (under 20 lines, only if item 4 needs it), `docs/plan/slices/759-dino-sonos-answers-get-user-info.md`
+**Touches:** `worker/sonos.ts`, `worker/sonos-link.ts`, `worker/sonos-soap.ts`, `worker/sonos-fault-usage.ts`, `worker/sonos-link.test.mjs` (all in PR #2740), `src/Dino/DinoReader.App/SonosLinkPage.xaml.cs` (over 20 lines, only if item 4 needs it), `src/Dino/DinoReader.App/Platforms/Android/MainActivity.cs` (over 20 lines, only if item 4 needs it), `src/Dino/DinoReader.App/Platforms/Android/SonosResult.android.cs` (over 20 lines, new), `src/Dino/DinoReader.App/App.xaml.cs` (over 20 lines), `.claude/test-map.json` (under 20 lines), `src/Dino/DinoReader.Core/SonosLink.cs` (over 20 lines), `tools/emulator/sonos-caller/**` (over 20 lines, new), `tests/Dino/DinoReader.Tests/**` (under 20 lines, only if item 4 needs it), `docs/plan/slices/759-dino-sonos-answers-get-user-info.md`, `src/Dino/DinoReader.Core/UiUsage.cs` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `docs/analytics/events.md` (under 20 lines)
 
 #### What is known
 
@@ -35,9 +35,15 @@ Owner, 2026-12-29, after four failed tries with his own Sonos: "I tried it. dino
   - Evidence, local only: `run-all-waves/2026-12-28-1931/s766/item1/` in the worktrees folder.
 - [x] 2. **Put the server fix live.** The real Sonos talks only to the live Worker, so the fix cannot be tried on it before it is deployed. Review and merge PR #2740 through the usual gate, then check that Workers Builds deployed that commit: a skip-CI merge does not deploy by itself.
   - PR #2740 merged 2026-12-29 10:03:46 UTC (aa114a07a). A Workers Builds run of `main`, started through the repo's deploy hook at 10:06:07 UTC, ended with success at 10:06:51. The build answer names the branch, not the commit; aa114a07a was the head of `main` then, so that it built that commit is inferred.
-- [ ] 3. **Try again on the real Sonos:** open Dino, browse a language, open a book, play it, and see the play position move for at least 30 seconds. If browsing is still refused, read the reason (`index=dino_usage platform=sonos detail=login_* | stats count by detail, country`), fix what it names and repeat items 2 and 3.
+- [x] 3. **Try again on the real Sonos:** open Dino, browse a language, open a book, play it, and see the play position move for at least 30 seconds. If browsing is still refused, read the reason (`index=dino_usage platform=sonos detail=login_* | stats count by detail, country`), fix what it names and repeat items 2 and 3.
   - Run of 2026-12-29, 10:07 to 10:17 UTC, with the fix live and no relink: Dino opens on the real Sonos, and its shelves, the story languages, English and Free stories (four books) load with no error. The "access has expired" sheet is gone.
-  - **Playing is not tried yet:** the owner's music was playing in the room the whole time, and the rules say not to interrupt it.
+  - **Playing, three tries the same day (UTC),** all "The Lion and the Mouse", English, Play now from the row menu, with nothing else playing:
+    - 10:54:20, volume 9: played from 10:54:27, went to paused at 14 s (10:54:39.6).
+    - 11:06:52, volume 7: played from 11:06:54, went to paused at 23 s (11:07:17.1).
+    - 11:14:58, volume 1, the speaker's own state read about once a second: **played from 11:15:02 to 11:16:34, position 0:00 to 1:32 of 4:54, status OK on every reading,** and stopped only because the run paused it. This is the 30 seconds the item asks for.
+  - **Why the first two stopped is not known.** No tap by the run, no error text, no playback fault in the phone log, and the audio file is sound (served with ranges, no decode error, no long silence). Someone at home pausing it fits, and so does a stop we did not see: the speaker itself was not recorded in those two runs, and the server's request logs could not be read (the read-only token is refused there). If it happens again, record the speaker as item 5 says.
+  - `dino_usage`, asked 11:21 UTC: since the deploy no `Client.AuthTokenExpired:getMetadata`, also not after the new link of 10:22. No row of any kind from the play and none newer than 11:07:30, so a late `book_listened` row is still possible; it is not proven that the speaker reports what was listened to.
+  - Evidence, local only: `run-all-waves/2026-12-28-1931/s766/item3-play/`, `item3-play2/`, `item3-play3/` in the worktrees folder.
   - `dino_usage`, 10:06 to 10:30 UTC: no `Client.AuthTokenExpired:getMetadata` and no `login_*` row after the deploy at 10:06:51. The newest row was from 10:22:10, so later ones may not have arrived. Also four `Client.ItemNotFound:getExtendedMetadata` from IE at 10:08, not looked into.
 - [ ] 4. **The message after Connect.** If Sonos still says Dino "wasn't added", read from logcat how Sonos starts Dino and what it waits for, then hand the result back the way the docs describe, on Android. Only if item 3's evidence shows it is needed; it ships with an app release.
   - Needed. Relinked 2026-12-29 10:20 to 10:24 UTC with the server fix live: Sonos still says "Dino: Kids Books & Stories wasn't added" / "Something went wrong. Please try again."; the account is listed all the same and the shelves load afterwards.
@@ -49,7 +55,23 @@ Owner, 2026-12-29, after four failed tries with his own Sonos: "I tried it. dino
     - The docs do not say outright whether `callbackPath` is the path or the whole base address. The path is chosen because the page says to extract it from the `redirect_uri`, and Sonos's own `state` carries `callbackPath=/addAccount`. Only the real Sonos can confirm it.
     - Finish the activity that hosts the page, not whichever is current: Sonos starts Dino inside its own task, so a second Dino activity can be alive in the same process. A refused gate keeps the retry as it is. Opening Dino from the launcher afterwards must work.
   - **How it is checked:** the split by unit tests; the hand-back on an emulator with a small caller app whose package starts with `com.sonos.`, which starts the link for a result and logs what comes back. The real Sonos can show it only once an app release holds the change (the rules allow only the released Dino on the S21), so this item stays open until then.
-- [ ] 5. **Keep it proven.** Write the S21 steps down as a repeatable check, with its command or exact steps, so the next Sonos change runs it before a slice is closed.
+- [x] 5. **Keep it proven.** Write the S21 steps down as a repeatable check, with its command or exact steps, so the next Sonos change runs it before a slice is closed.
+  - The steps are under *Repeatable check on the real Sonos* below, written from the 11:14 run. That run read the speaker with a small local script, which is not in the repo; the steps name the two questions it asked.
+
+#### Repeatable check on the real Sonos
+
+Run it before closing any slice that changes `worker/sonos*` or the app's Sonos link. S21 with its lease (`tools/phone/lease.ps1`), released Dino, *Rules for the runs* below. Coordinates are for the S21 (1080 wide) and Sonos 92.01.7: read the screen first if either changed.
+
+1. **Two ways to read the play state.** On the phone, with the Sonos app open: `adb -s <serial> shell dumpsys media_session`, the Sonos entry's `state` and `position`. On the speaker itself (better, it also shows a stop the app did not cause): the read-only UPnP questions `GetTransportInfo` and `GetPositionInfo` to `http://<speaker>:1400/MediaRenderer/AVTransport/Control`. Never write the speaker's address in this repo, and send the speaker nothing else. Read for a minute: paused or stopped, and the position unchanged. Otherwise something is playing: wait.
+2. Note the volume, the track position and the number of tracks in the queue.
+3. Record the state once a second to a file for 300 seconds, and logcat to another.
+4. Open Sonos (`com.sonos.acr2`, wait 4 s), then the mini player (321,1867), and set the volume to 1 or 2 with the slider (y=2093). Go back to the home screen.
+5. Open Dino, English; swipe 540,1400 to 540,500; tap "Free stories" (wait 5 s). Shelves that do not load, or "access has expired", are a fail.
+6. On a book's row tap "More menu" (996,800), then "Play now" (330,780). Tap the mini player once and touch nothing more. Screenshots at 10, 25, 40 and 90 seconds.
+7. **Pass:** the record shows playing, the screenshots show the Dino book, and the position grows for at least 30 seconds. If it stops by itself, do not press play; go on recording for 20 seconds and keep the lines.
+8. Put it back: pause, swipe only the Dino row out of the queue (700,1411 to 250,1411), move the owner's track to its old position, and the volume last. The last reading must match step 2.
+9. Ask `dino_usage` for the same minutes (`platform` `sonos`): no `Client.AuthTokenExpired:getMetadata`.
+10. **Only when the link changed:** remove Dino in Sonos, add it again, Connect, pass the grown-up gate. Pass: Sonos says it was added. Do it twice: with Dino closed, and with Dino already open in the background.
 
 #### Rules for the runs
 

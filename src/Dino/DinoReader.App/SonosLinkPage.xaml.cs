@@ -255,7 +255,11 @@ public partial class SonosLinkPage : ContentPage
 #endif
 		try
 		{
-			await Launcher.Default.OpenAsync(callback);
+			if (await Launcher.Default.OpenAsync(callback))
+			{
+				UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.CallbackOpened);
+			}
+
 			Log("sonos opened");
 		}
 		catch (Exception ex)
@@ -285,11 +289,13 @@ public partial class SonosLinkPage : ContentPage
 			}
 
 			host.Finish();
+			UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.ResultReturned); // queued on the device at once; the process stays and sends it
 			Log("result returned");
 		}
 		catch (Exception ex)
 		{
 			// no-fallback: the result could not be handed over; the grown-up sees the could-not-reach line, as when Sonos cannot be opened
+			UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.ResultFailed);
 			ShowError(AppResources.SonosLink_Failed, $"result not returned {ex.GetType().Name}");
 		}
 	}
@@ -316,8 +322,7 @@ public partial class SonosLinkPage : ContentPage
 /// </summary>
 public static class SonosLinkRouter
 {
-	private static Action<string>? _open;
-	private static string? _pending;
+	private static readonly SonosLinkSlot Slot = new();
 
 	public static void Receive(string? link)
 	{
@@ -326,36 +331,12 @@ public static class SonosLinkRouter
 			return;
 		}
 
-		MainThread.BeginInvokeOnMainThread(() =>
-		{
-			if (_open is { } open)
-			{
-				open(code);
-			}
-			else
-			{
-				_pending = code;
-			}
-		});
+		MainThread.BeginInvokeOnMainThread(() => Slot.Offer(code));
 	}
 
 	/// <summary>The window is up: sends a link that arrived before it, and every later one, to <paramref name="open"/>.</summary>
-	public static void Attach(Action<string> open)
-	{
-		_open = open;
-		if (_pending is { } code)
-		{
-			_pending = null;
-			open(code);
-		}
-	}
+	public static void Attach(Action<string> open) => Slot.Attach(open);
 
-	/// <summary>The window is going away: a link that arrives now waits in <c>_pending</c> for the next window (only if <paramref name="open"/> is still the attached one, so a newer window is not detached).</summary>
-	public static void Detach(Action<string> open)
-	{
-		if (_open == open)
-		{
-			_open = null;
-		}
-	}
+	/// <summary>The window is going away: a link that arrives now waits for the next window (only if <paramref name="open"/> is still the attached one, so a newer window is not detached).</summary>
+	public static void Detach(Action<string> open) => Slot.Detach(open);
 }

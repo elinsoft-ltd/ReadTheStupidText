@@ -29,20 +29,27 @@ public class MainActivity : MauiAppCompatActivity
 		// Slice 403 item 2: the fold's bounds feed FoldState. Item 3: ConfigurationChanges above already lists screen size, layout and orientation, so a fold or unfold keeps this activity (and the reading session in it).
 		_fold = new Folding.AndroidFoldAdapter(this);
 		_fold.Start();
-		// Opened from Recents, Android hands back the original intent: its link was used already.
-		bool fromHistory = Intent?.Flags.HasFlag(ActivityFlags.LaunchedFromHistory) == true;
-		if (savedInstanceState is null && !fromHistory)
-		{
-			SonosLinkRouter.Receive(Intent?.DataString); // a cold start by the link; a recreated activity (rotation) must not open the screen again
-		}
-
 		// Slice 470 review 1 #6: a tap can also re-create an activity Android had destroyed while the process lived (a saved bundle, no OnNewIntent), so the extras are read then too;
 		// ReceiveTap drops a release time this process already handed over, so a re-created activity never replays the same tap.
-		if (!fromHistory)
+		if (!LaunchedFromHistory)
 		{
 			ReceiveTap(Intent);
 		}
 	}
+
+	// Slice 766: the link an activity was started with is handed over here, not in OnCreate. base.OnPostCreate raises Window.Created, where this activity's window attaches its
+	// link handler; before that the handler still belongs to the window behind (Sonos starts a second activity while Dino runs).
+	protected override void OnPostCreate(Bundle? savedInstanceState)
+	{
+		base.OnPostCreate(savedInstanceState);
+		if (savedInstanceState is null && !LaunchedFromHistory)
+		{
+			SonosLinkRouter.Receive(Intent?.DataString); // a start by the link; a recreated activity (rotation) must not open the screen again
+		}
+	}
+
+	// Opened from Recents, Android hands back the original intent: its link was used already.
+	private bool LaunchedFromHistory => Intent?.Flags.HasFlag(ActivityFlags.LaunchedFromHistory) == true;
 
 	private static string? _lastTapSince;
 

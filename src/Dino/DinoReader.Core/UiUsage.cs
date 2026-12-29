@@ -86,7 +86,12 @@ public static class UiScreenActions
     /// <summary>Slice 463: a quick first book was replaced by its standard package in the background (counted on the shelf, where the swap is applied).</summary>
     public const string QuickUpgraded = "quick_upgraded";
 
-    public static readonly IReadOnlyList<string> All = [Shown, Next, Back, Skip, Close, QuickUpgraded];
+    /// <summary>Slice 766: how a Sonos link was handed over (counted on the Sonos link screen): the result went back to the Sonos app that started Dino, it could not, or the callback address was opened instead.</summary>
+    public const string ResultReturned = "result_returned";
+    public const string ResultFailed = "result_failed";
+    public const string CallbackOpened = "callback_opened";
+
+    public static readonly IReadOnlyList<string> All = [Shown, Next, Back, Skip, Close, QuickUpgraded, ResultReturned, ResultFailed, CallbackOpened];
 }
 
 /// <summary>Slice 352: the controls a <c>tap</c> count names (closed list, equal to the Worker's <c>CONTROLS</c>). One flat list: the screen in the count says where it was.</summary>
