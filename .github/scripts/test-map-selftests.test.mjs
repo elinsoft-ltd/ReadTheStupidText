@@ -88,7 +88,7 @@ const B5_RULE = 'docs/plan/slices/726-changed-tools-file-runs-only-tests-that-re
 const READERS = {
     'PSScriptAnalyzerSettings.psd1': { phone: 'tools/phone/test-phone-leftovers.ps1:661' },
     '.github/workflows/tools-selftests.yml': { root: 'tools/test-run-selftests-ci-form.ps1:58', scan: 'tools/test-switch-param-assign.ps1:87' },
-    '.github/scripts/ship-targets.mjs': { root: 'tools/test-targets.ps1:61' },
+    '.github/scripts/ship-targets.mjs': { root: 'tools/test-targets.ps1:75' },
     '.github/scripts/test-map.mjs': { root: 'tools/test-targets.ps1:153' },
     '.claude/test-map.json': { root: 'tools/test-test-targets.ps1:36' },
 
@@ -193,7 +193,7 @@ const READERS = {
         scan: 'tools/emulator/test-build-key.ps1:240',
     },
     'tools/emulator/lint-flows.ps1': {
-        'emulator-lint': '.github/workflows/tools-selftests.yml:437',
+        'emulator-lint': '.github/workflows/tools-selftests.yml:440',
         'emulator-lintselftest': 'tools/emulator/test-lint-flows.ps1:8',
         'emulator-nobuild': 'tools/emulator/run-flows.ps1:95',
         scan: SCAN,
@@ -378,6 +378,37 @@ test('Slice 726 A3: a pick of the pwsh groups still starts both shells on GitHub
     assert.ok(json(['tools/phone/run-checks.ps1']).includes(wanted));
     assert.deepEqual(picked('tools/phone/run-checks.ps1'), inPwsh(['emulator-rest', 'phone', 'phonerun', 'scan']));
     // (Slice 750 K2: a loop over every picking line stood here; it took only files where the line won and skipped the rest, so it could not fail.)
+});
+
+test('Slice 750 L1: the tooling flag ignores the groups that belong to selftests-slow', () => {
+    const slow = workflow.match(/slow_groups='([^']+)'/)?.[1];
+    assert.ok(slow, 'scope no longer names the slow groups once');
+    assert.match(workflow, /grep -vE "\$slow_groups" "\$RUNNER_TEMP\/picked-selftests\.json" > "\$RUNNER_TEMP\/picked-selftests-fast\.json"/);
+    assert.match(workflow, /picked_file="\$RUNNER_TEMP\/picked-selftests-fast\.json"/);
+    assert.match(workflow, /grep -qE "\$slow_groups" "\$RUNNER_TEMP\/picked-selftests-slow\.json"/);
+    // The slow names are exactly the groups the list sends to selftests-slow.
+    const names = new RegExp(slow.replace(/^"group": "/, '"').replace(/-$/, '-'));
+    assert.ok(names.test('"tools-selftests-scan-pwsh"') && !names.test('"tools-selftests-phone-pwsh"'));
+});
+
+test('Slice 750 L1: the Sonos logo script and its test pick tools-node, keeping the Dino suites, and the group runs that test', () => {
+    for (const file of ['tools/dino/icon/sonos-logos.test.mjs', 'tools/dino/icon/make-sonos-logos.mjs']) {
+        const groups = pick(list, [file]).groups.map((g) => g.group);
+        assert.ok(groups.includes('tools-node'), `${file} picks ${groups.join(', ')}`);
+        assert.ok(groups.includes('dino-tests-1'), `${file} lost its Dino groups`);
+    }
+    // The group's command globs tools/**/*.test.mjs, which holds the test.
+    assert.match(list.groups['tools-node'].command, /"tools\/\*\*\/\*\.test\.mjs"/);
+    assert.ok(existsSync(fileURLToPath(new URL('../../tools/dino/icon/sonos-logos.test.mjs', import.meta.url))));
+});
+
+test('Slice 750 L2: a change to the privacy page picks scripts-node (keeping worker-node) and starts release-scripts.yml', () => {
+    const groups = pick(list, ['site/dino/privacy.html']).groups.map((g) => g.group);
+    assert.ok(groups.includes('scripts-node') && groups.includes('worker-node'), groups.join(', '));
+    const releaseScripts = readFileSync(fileURLToPath(new URL('../workflows/release-scripts.yml', import.meta.url)), 'utf8');
+    assert.match(releaseScripts, /^ {6}- 'site\/dino\/privacy\.html'$/m);
+    // A change to the list alone runs the node tests that read it (Slice 750 L2 item 7).
+    assert.ok(pick(list, ['.claude/test-map.json']).groups.some((g) => g.group === 'scripts-node'));
 });
 
 // Slice 708: what each changed flow picks, as folders of the groups ('emulator-lint' stands for its pwsh group).

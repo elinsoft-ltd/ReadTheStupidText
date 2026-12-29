@@ -193,7 +193,39 @@ internal static class AudioAlignment
         SentenceListing listing = SentenceDump.Build(stem, story, language);
         Func<string, long?> size = clip => AudioCoverage.SizeInFolder(folder, clip);
         IReadOnlyDictionary<string, string> says = SpokenSaysIn(Path.Combine(folder, "..", "..", AudioPacks.CastFile), language);
-        return AudioCoverage.Gaps(ReadEntries(json), listing.Sentences, size).Concat(AudioCoverage.SpokenGaps(ReadSpoken(json), listing.Spoken ?? [], says, size)).ToList();
+        string castPath = Path.Combine(folder, "..", "..", AudioPacks.CastFile);
+        return AudioCoverage.Gaps(ReadEntries(json), listing.Sentences, size).Concat(AudioCoverage.SpokenGaps(ReadSpoken(json), listing.Spoken ?? [], says, size)).Concat(SpokenCastProblems(castPath)).ToList();
+    }
+
+    /// <summary>Slice 750 L2: one problem for each <c>spoken</c> entry of the cast whose <c>say</c>, <c>kind</c> or <c>lang</c> is missing or not a string (or that is not an object); <see cref="SpokenSaysIn"/> skips such an entry, so without this a malformed cast would pass.</summary>
+    internal static IReadOnlyList<string> SpokenCastProblems(string castPath)
+    {
+        var problems = new List<string>();
+        if (!File.Exists(castPath))
+        {
+            return problems;
+        }
+
+        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(castPath));
+        if (!document.RootElement.TryGetProperty(PremadeAudio.SpokenKey, out JsonElement entries) || entries.ValueKind != JsonValueKind.Array)
+        {
+            return problems;
+        }
+
+        int index = 0;
+        foreach (JsonElement entry in entries.EnumerateArray())
+        {
+            index++;
+            string[] bad = entry.ValueKind == JsonValueKind.Object
+                ? new[] { KindField, SayField, LangField }.Where(field => StringOf(entry, field) is null).ToArray()
+                : ["entry"];
+            if (bad.Length > 0)
+            {
+                problems.Add($"the cast's spoken entry {index} has no string {string.Join(", ", bad)}");
+            }
+        }
+
+        return problems;
     }
 
     /// <summary>Slice 688: the cast's <c>spoken</c> says for one language, kind to the NFC-trimmed say (the form the generator sends and records); empty when the cast is missing or has none.</summary>
