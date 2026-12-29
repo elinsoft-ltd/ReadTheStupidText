@@ -142,6 +142,23 @@ internal static partial class DinoTestCommands
 			return StartedOutcome;
 		}
 
+		if (command.Name == ShelfColumnsName)
+		{
+			_ = BackgroundWork.Run(FallbackArea.Ui, () => ShelfColumnsAsync(command), FallbackReason.TapFailed); // catches everything itself and logs it
+			return StartedOutcome;
+		}
+
+		if (command.Name == ShelfRemoveName)
+		{
+			_ = BackgroundWork.Run(FallbackArea.Ui, () => ShelfRemoveAsync(command), FallbackReason.TapFailed);
+			return StartedOutcome;
+		}
+
+		if (command.Name == ShelfSpacingName)
+		{
+			return SetShelfSpacing(command.Get(ModeKey, string.Empty));
+		}
+
 		if (command.Name == FullShelfName)
 		{
 			_ = FullShelfAsync(offline: false);
@@ -872,5 +889,270 @@ internal static partial class DinoTestCommands
 	}
 
 	private static void Log(string text) => TestHookLog.Write($"{TestHookLog.HookPrefix} {text}");
+
+	// ---- Slice 753: the shelf's covers sit in their columns after an add, a remove or a reorder ----
+	// shelf-columns label=<step> tiles=any|up|down|same: waits (6 s at most) until the list holds one more / one fewer / as many tiles as at the last settled call (any: no count, the first call; a word, because a + in an iOS URL is a space)
+	//   and the covers on screen stopped moving, then logs
+	//   "[ShelfColumns] <step> items=.. covers=.. span=.. gap=.. frames=<left>,<top>,<width>,<height>;..." (dp, in the list's own coordinates) and one verdict line:
+	//   "HOOK shelf-columns ok step=<step> rows=<r> covers=<n>" or "HOOK shelf-columns failed step=<step> <what>". Each step has its own label, so an ok line of an earlier step never stands in for a later one.
+	// shelf-remove from=<slot>: removes the book on that 1-based slot with StoreClient.RemoveFromShelfAsync (the library delete, then the same LibraryChanged -> RefreshShelfAsync -> ApplyShelfEdit the book's own Remove ends in; the confirm alert is not driven).
+	//   Logs "HOOK shelf-remove ok <book id>" or "failed ...". Adding is import-test-book id=thanks-book (a new book id: LibraryChanged -> the same refresh as a Store Get); a reorder is shelf-reorder-move from= to= and a tap on ReorderDone.
+	// shelf-spacing mode=on|off: Android only, switches the spacing refresh (ShelfSpacingRefresh) off to show the fault without the fix; on iOS it changes nothing. Logs "HOOK shelf-spacing ok <mode>".
+	private const string ShelfColumnsName = "shelf-columns";
+	private const string ShelfRemoveName = "shelf-remove";
+	private const string ShelfSpacingName = "shelf-spacing";
+	private static int _shelfTilesSeen = -1; // the tile count of the last settled shelf-columns read; tiles=up|down|same are judged against it
+	private const int ShelfSettleMilliseconds = 6000;
+	private const int ShelfPollMilliseconds = 200;
+	private const double ShelfColumnTolerance = 1; // dp
+	private const double ShelfSteadyTolerance = 0.5; // dp: two reads this close are the same frames
+
+	/// <summary>One cover's frame in dp, in the native list's own coordinates.</summary>
+	internal readonly record struct CoverFrame(double Left, double Top, double Width, double Height);
+
+	private static string SetShelfSpacing(string mode)
+	{
+		if (mode is not ("on" or "off"))
+		{
+			return $"{TestHookDispatcher.Failed} {TestHookDispatcher.Unknown} mode {mode}";
+		}
+
+#if ANDROID
+		ShelfSpacingRefresh.Enabled = mode == "on";
+#endif
+		return $"{TestHookDispatcher.Ok} {mode}";
+	}
+
+	private static async Task ShelfRemoveAsync(TestHookCommand command)
+	{
+		try
+		{
+			NavigationPage? root = await WaitForAsync(() => Task.FromResult(GalleryRoot()));
+			if (root?.RootPage is not GalleryPage gallery || !int.TryParse(command.Get(ReorderFromKey, string.Empty), out int slot))
+			{
+				Log($"{ShelfRemoveName} failed no gallery or bad from");
+				return;
+			}
+
+			var layout = await MainThread.InvokeOnMainThreadAsync(gallery.DebugShelfLayout);
+			string? bookId = layout is { } shown && slot >= 1 && slot <= shown.SourceIds.Count ? shown.SourceIds[slot - 1] : null;
+			if (bookId is null)
+			{
+				Log($"{ShelfRemoveName} failed no book on slot {slot}");
+				return;
+			}
+
+			await IPlatformApplication.Current!.Services.GetRequiredService<StoreClient>().RemoveFromShelfAsync(bookId);
+			Log($"{ShelfRemoveName} ok {bookId}");
+		}
+		catch (Exception ex)
+		{
+			// no-fallback: Debug test hook, logs the fault
+			Log($"{ShelfRemoveName} fault {TestHookLog.FaultSummary(ex)}");
+		}
+	}
+
+	private static async Task ShelfColumnsAsync(TestHookCommand command)
+	{
+		string step = command.Get(LabelKey, string.Empty);
+		try
+		{
+			string change = command.Get(TilesKey, string.Empty);
+			int? tiles = change switch
+			{
+				"any" => null,
+				"up" => _shelfTilesSeen + 1,
+				"down" => _shelfTilesSeen - 1,
+				"same" => _shelfTilesSeen,
+				_ => -1,
+			};
+			if (step.Length == 0 || tiles == -1 || (change != "any" && _shelfTilesSeen < 0))
+			{
+				Log($"{ShelfColumnsName} failed step={step} needs label= and tiles=any|up|down|same (any first)");
+				return;
+			}
+
+			NavigationPage? root = await WaitForAsync(() => Task.FromResult(GalleryRoot()));
+			if (root?.RootPage is not GalleryPage gallery)
+			{
+				Log($"{ShelfColumnsName} failed step={step} no gallery");
+				return;
+			}
+
+			string verdict = await SettledShelfVerdictAsync(gallery, step, tiles);
+			Log(verdict);
+		}
+		catch (Exception ex)
+		{
+			// no-fallback: Debug test hook, logs the fault
+			Log($"{ShelfColumnsName} fault step={step} {TestHookLog.FaultSummary(ex)}");
+		}
+	}
+
+	// Reads the covers every 200 ms until two reads in a row are the same, with the expected number of tiles bound; judges that read. A read that never settles is a failure.
+	private static async Task<string> SettledShelfVerdictAsync(GalleryPage gallery, string step, int? tiles)
+	{
+		var clock = System.Diagnostics.Stopwatch.StartNew();
+		IReadOnlyList<CoverFrame>? previous = null;
+		int items = -1;
+		while (clock.ElapsedMilliseconds < ShelfSettleMilliseconds)
+		{
+			(int Items, int Span, double Gap, bool Rtl, IReadOnlyList<CoverFrame> Frames)? read = await MainThread.InvokeOnMainThreadAsync(() => ReadShelfFrames(gallery));
+			if (read is { } now)
+			{
+				items = now.Items;
+				bool steady = previous is not null && SameFrames(previous, now.Frames);
+				if ((tiles is null || items == tiles) && steady && now.Frames.Count > 0)
+				{
+					_shelfTilesSeen = items;
+					TestHookLog.Write(FormattableString.Invariant($"[ShelfColumns] {step} items={items} covers={now.Frames.Count} span={now.Span} gap={now.Gap:0.##} frames={string.Join(';', now.Frames.Select(f => $"{f.Left:0.#},{f.Top:0.#},{f.Width:0.#},{f.Height:0.#}"))}"));
+					string? problem = JudgeShelfColumns(now.Frames, now.Gap, now.Span, now.Rtl);
+					return problem is null ? FormattableString.Invariant($"{ShelfColumnsName} ok step={step} rows={RowsOf(now.Frames).Count} covers={now.Frames.Count}") : $"{ShelfColumnsName} failed step={step} {problem}";
+				}
+
+				previous = now.Frames;
+			}
+
+			await Task.Delay(ShelfPollMilliseconds);
+		}
+
+		return $"{ShelfColumnsName} failed step={step} not settled after {ShelfSettleMilliseconds} ms (items={items}, wanted {tiles})";
+	}
+
+	private static bool SameFrames(IReadOnlyList<CoverFrame> a, IReadOnlyList<CoverFrame> b) =>
+		a.Count == b.Count && a.Zip(b).All(pair => Math.Abs(pair.First.Left - pair.Second.Left) <= ShelfSteadyTolerance && Math.Abs(pair.First.Top - pair.Second.Top) <= ShelfSteadyTolerance
+			&& Math.Abs(pair.First.Width - pair.Second.Width) <= ShelfSteadyTolerance && Math.Abs(pair.First.Height - pair.Second.Height) <= ShelfSteadyTolerance);
+
+	private static (int Items, int Span, double Gap, bool Rtl, IReadOnlyList<CoverFrame> Frames)? ReadShelfFrames(GalleryPage gallery)
+	{
+		if (gallery.DebugShelfLayout() is not { } layout || NativeCoverFrames(layout.List) is not { } frames)
+		{
+			return null;
+		}
+
+		return (layout.SourceIds.Count, layout.Span, layout.Gap, gallery.FlowDirection == FlowDirection.RightToLeft, frames);
+	}
+
+	// The cells the native list has attached now, as the list itself holds them (dp). Android: the RecyclerView's children (their bounds leave out the decoration's insets, so a gap is what the decoration left between two bounds);
+	// iOS: the UICollectionView's visible cells (points). The Windows head has no native list and reports none. ShelfScroller reaches the same two lists.
+#if ANDROID
+	private static IReadOnlyList<CoverFrame>? NativeCoverFrames(CollectionView list)
+	{
+		if (list.Handler?.PlatformView is not AndroidX.RecyclerView.Widget.RecyclerView recycler)
+		{
+			return null;
+		}
+
+		double density = DeviceDisplay.Current.MainDisplayInfo.Density;
+		List<CoverFrame> frames = [];
+		for (int i = 0; i < recycler.ChildCount; i++)
+		{
+			Android.Views.View? child = recycler.GetChildAt(i);
+			if (child is not null && recycler.GetChildAdapterPosition(child) >= 0)
+			{
+				frames.Add(new CoverFrame(child.Left / density, child.Top / density, child.Width / density, child.Height / density));
+			}
+		}
+
+		return frames;
+	}
+#elif IOS
+	private static IReadOnlyList<CoverFrame>? NativeCoverFrames(CollectionView list)
+	{
+		UIKit.UICollectionView? collection = FindCollectionView(list.Handler?.PlatformView as UIKit.UIView);
+		return collection?.VisibleCells.Select(cell => new CoverFrame(cell.Frame.X, cell.Frame.Y, cell.Frame.Width, cell.Frame.Height)).ToList();
+	}
+
+	private static UIKit.UICollectionView? FindCollectionView(UIKit.UIView? view)
+	{
+		if (view is UIKit.UICollectionView found)
+		{
+			return found;
+		}
+
+		foreach (UIKit.UIView child in view?.Subviews ?? [])
+		{
+			if (FindCollectionView(child) is { } inner)
+			{
+				return inner;
+			}
+		}
+
+		return null;
+	}
+#else
+	private static IReadOnlyList<CoverFrame>? NativeCoverFrames(CollectionView list) => null;
+#endif
+
+	// Rows top to bottom: a cover starts a new row when its top is more than half a cover below the first top of the row.
+	private static List<List<CoverFrame>> RowsOf(IReadOnlyList<CoverFrame> frames)
+	{
+		List<List<CoverFrame>> rows = [];
+		foreach (CoverFrame frame in frames.OrderBy(f => f.Top).ThenBy(f => f.Left))
+		{
+			if (rows.Count > 0 && frame.Top - rows[^1][0].Top <= frame.Height / 2)
+			{
+				rows[^1].Add(frame);
+			}
+			else
+			{
+				rows.Add([frame]);
+			}
+		}
+
+		return rows;
+	}
+
+	/// <summary>The rule of the shelf-columns verdict, pure: null when the covers are in line, else what is wrong. Needs two rows; every cover has the first cover's width; every cover of a column has the first one's left edge
+	/// (a last row that is not full holds the first columns, or in a right-to-left shelf the last ones); every gap between neighbours in a row is <paramref name="gap"/>. All within 1 dp.</summary>
+	internal static string? JudgeShelfColumns(IReadOnlyList<CoverFrame> frames, double gap, int span, bool rtl)
+	{
+		List<List<CoverFrame>> rows = RowsOf(frames);
+		if (rows.Count < 2)
+		{
+			return $"fewer than two rows ({rows.Count}, {frames.Count} covers)";
+		}
+
+		double width = frames[0].Width;
+		if (frames.FirstOrDefault(f => Math.Abs(f.Width - width) > ShelfColumnTolerance) is { Width: > 0 } odd)
+		{
+			return FormattableString.Invariant($"covers differ in width: {width:0.#} and {odd.Width:0.#}");
+		}
+
+		Dictionary<int, List<double>> lefts = [];
+		for (int r = 0; r < rows.Count; r++)
+		{
+			List<CoverFrame> row = [.. rows[r].OrderBy(f => f.Left)];
+			if (row.Count > span)
+			{
+				return $"row {r + 1} holds {row.Count} covers for {span} columns";
+			}
+
+			for (int i = 0; i < row.Count; i++)
+			{
+				int column = rtl ? span - row.Count + i : i;
+				if (!lefts.TryGetValue(column, out List<double>? edges))
+				{
+					lefts[column] = edges = [];
+				}
+
+				edges.Add(row[i].Left);
+				if (i > 0 && Math.Abs(row[i].Left - (row[i - 1].Left + row[i - 1].Width) - gap) > ShelfColumnTolerance)
+				{
+					return FormattableString.Invariant($"gap in row {r + 1} is {row[i].Left - (row[i - 1].Left + row[i - 1].Width):0.#}, wanted {gap:0.#}");
+				}
+			}
+		}
+
+		foreach ((int column, List<double> edges) in lefts.OrderBy(pair => pair.Key))
+		{
+			if (edges.Max() - edges.Min() > ShelfColumnTolerance)
+			{
+				return FormattableString.Invariant($"column {column + 1} left edges differ: {edges.Min():0.#} to {edges.Max():0.#}");
+			}
+		}
+
+		return null;
+	}
 }
 #endif
