@@ -6,7 +6,6 @@
    - every command after the `---` line is a Maestro command name (https://docs.maestro.dev/api-reference/commands), also inside the `commands:` of
      runFlow, repeat and retry. An unknown name (openNotifications) is an error.
    - in a double-quoted YAML string a backslash escape outside YAML's set is an error (`\+`). Single-quoted and plain strings are not checked.
-   - Slice 769 A2: a plain (unquoted) value that holds `: ` or ends in `:` (`- evalScript: ${a ? 'on' : B}`) is not valid YAML and Maestro refuses the flow: quote it.
    - a `clearState` line needs a comment on the line above that starts `# clearState:` and says what it wipes and why that is fine for this flow.
    - a `launchApp` that carries `arguments` with a `cmd` and is not the flow's first `launchApp` must have `stopApp: false` (a hook sent to the
      running app must not restart it, Slice 212), or a `# launchApp-restart:` comment above it or inside it saying why a restart is wanted.
