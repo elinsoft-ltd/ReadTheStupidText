@@ -1375,7 +1375,7 @@ function countedWorld() {
     return response.text();
   };
   const api = async (body) => (await handleSonos(new Request("https://dino.test/sonos", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }), bucket, "", serveObject, usage, undefined, w.links)).status;
-  const details = async () => (await new Promise((resolve) => setTimeout(resolve, 20)), points.map((point) => point.blobs.filter((blob) => /^(sonos_|app_link|confirm_|token_|refresh|Client\.|Server\.)/.test(blob))));
+  const details = async () => (await new Promise((resolve) => setTimeout(resolve, 20)), points.map((point) => point.blobs.filter((blob) => /^(sonos_|app_link|confirm_|token_|refresh|login_|Client\.|Server\.)/.test(blob))));
   return { w, soap, api, details, points };
 }
 
