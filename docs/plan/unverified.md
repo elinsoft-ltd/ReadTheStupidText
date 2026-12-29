@@ -50,9 +50,13 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [cloud] J2 on iOS: the iOS build was not run on this PC (no Mac), and the sideways language names were not looked at on any iPhone or iPhone simulator.
 
 ### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part P) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
-- [phone] `OnboardingListenPage.cs:444`: change the system font size while the listen step is open; the panel is not refit when only the text size changes in place (not reproduced; open in draft PR #2705).
-- [session] Windows VM: a held Enter that leaves the listen step could press Record on the voice page (`OnboardingVoicePage.cs:279`; not tested; open in draft PR #2705).
-- [phone] Debug emulator held sideways: the first language page is not laid out for about 2 s after start (`FirstRunPage.xaml.cs:197`; read the first frames; open in draft PR #2705).
+- [cloud] `OnboardingListenPage.cs:444`: a text size change in place while the listen step is open is not checked on iOS or Windows (Android emulator, 1.0 to 1.3, 2026-12-28: not reproduced, no code change); needs an iOS simulator run.
+- [phone] The columns of a sideways start on iOS and on Android 9 and 10: not run; two columns may still show briefly before three.
+- [phone] Turning the phone from upright to sideways on a language step draws two very wide columns over the heading for about 0.1 to 0.3 s, then three (seen on the emulator, 2026-12-29; small, not fixed).
+- [phone] The notify page's first frame sideways on Android, and all four pages' first frame on iOS: not looked at.
+- [session] `dino-onboarding-keys`: "Space on the focused Swedish flag did not switch the page to Swedish" happened once in four runs of the fixed build, cause not known; if it comes back, read the app trace around the Space press.
+- [session] VM `dino-store` fails ("no book in All books has both a free preview and cards in its If you like this one row"): the known part H failure, not caused by part P.
+- [session] `OnboardingSampleTests.The_sample_picture_is_the_published_page_picture_made_smaller` has not run: GitHub skips it (no books pulled), and the test picker chose it nowhere else.
 
 ### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part T) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
 - [phone] Android: Hindi and Korean text draws in the bundled Noto, not the system font (a picture cannot tell them apart); the Hindi lock hint, the `hi-language-onboarding-read` flow and the paired onboarding pages with their logo name were not reached.
@@ -1623,6 +1627,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] **Device:** Emulator in Farsi (gallery, gate, wizard, store, backup, reader, swipe direction, highlight on RTL lines); Windows head gallery and reader. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ## Shared
+
+### Slice 743: A changed Dino file runs only its own tests (part A) ([slice](slices/743-dino-file-runs-only-its-own-tests.md))
+- [session] `shared-own` picking a test class has not run on GitHub: the next pull request that changes a Dino file a `Shared.Tests` class reads by name shows it.
+- [session] `dino-own` counted from an earlier pass when its job is skipped on the head: not seen on GitHub (the same rule was seen working for `scripts-node` and the two pwsh self-test groups on fced7c075).
 
 ### Slice 713: The VM, emulator, phone and recording locks ask the PC lock first ([slice](slices/713-vm-emulator-phone-locks-ask-the-pc-lock.md))
 - [session] The VM run waits for the PC lock and goes on when it is freed; needs 8 GB free memory.

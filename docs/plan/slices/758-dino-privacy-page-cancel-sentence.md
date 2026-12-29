@@ -4,7 +4,7 @@
 *Plan cleanup 2026-12-27: keep open, all three work items are left (the live page still lacks the sentence; `privacy-in-step` run 52134088475 failed; only paragraph 16 differs, compared over all 51 paragraphs). One claim below was wrong: dino-v1.150.11 (cut 09:23Z) does not hold the Cancel change, merged 12:40Z (#2657, 620a81a7e, in no tag). `release-dino` run 52134094237 (started 15:59Z on c7438ef5a, which holds it) was still in its tests. The sentence does not wait on that release.*
 
 *Planned 2026-12-27 (owner: "add a slice for the remaining work").*
-*Built 2026-12-29: the sentence is on the live privacy page (elinsoft-site PR #26, merged as 355dee60); claim and docs PR here: #2731.*
+*Built 2026-12-29: the sentence is on the live privacy page (elinsoft-site PR #26, merged as 355dee60); claim and docs PR here merged as PR #2731 (e5917ca2b).*
 
 **Untried:** none
 
