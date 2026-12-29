@@ -71,6 +71,9 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | the inn | کاروان‌سرا | Kārvānsarā | ali-cogia (an old travellers' inn; plain Farsi, never «مسافرخونه» here) |
 | the lamp | چراغ | Cherāgh | ali-cogia |
 | the North Wind | بادِ شُمال | Bād-e shomāl | north-wind-and-sun (the spoken "shomāl", with the damma) |
+| Boreas | بورِئاس | Bore'ās | north-wind-and-sun (the North Wind's name in Greek myth) |
+| Phoebus | فِبوس | Febus | north-wind-and-sun (the Sun's name in Greek myth) |
+| Iris | ایریس | Iris | north-wind-and-sun (the rainbow in Greek myth) |
 | the Sun (the character) | خورشید | Khorshid | north-wind-and-sun (no short vowel to mark; the «و» is silent) |
 | the Traveller | مُسافِر | Mosāfer | north-wind-and-sun |
 
