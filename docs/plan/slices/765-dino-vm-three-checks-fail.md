@@ -2,9 +2,9 @@
 
 **Product:** Dino
 
-*In progress (claimed).*
+*Built 2026-12-29 (PR #2737); all 15 checks of the full Dino list passed on the Windows VM, across two sessions.*
 
-**Untried:** the fixes in the fix plan below (no run with them yet); an Invoke press on the hidden Back of the locked page (`ReadingBack` has no Invoke pattern).
+**Untried:** an Invoke press on the hidden Back of the locked page (`ReadingBack` has no Invoke pattern); the clean-up after a failed `dino-playlists` (it passed in both VM runs).
 
 **Analytics:** none: check scripts, or an existing screen made to work as designed; nothing new to see or tap.
 
@@ -49,15 +49,56 @@ All in `tools/desktop-vm/checks`, no app change, so work item 5 (a unit test for
 #### Work
 
 - [x] 1. Probe: run the three checks on the Windows VM, and for failure 2 dump whether UI Automation lists `ReadingPlaylistLock` while the playlist reading page is open. Find each cause, app or check script, and write it here before changing anything. For failures 1 and 3, also run them with the check scripts from before Slice 750 part L.
-- [x] 2. Fix failure 2 where the cause is. (Code written in `dino-playlists.ps1`: lock found by its two accessible names, locked state asserted by the locked name, Back proved by `ReadingPlaylistLine`.)
-- [x] 3. Fix failure 1 where the cause is. (Code written in `dino-desktop-polish.ps1`: rail measured twice, 270 dp on the locked shelf before the gate, 210 dp on the unlocked corner after it, each with lower and upper bounds.) The mock's 270 dp rail stays; a check is not loosened to hide an app fault.
-- [x] 4. (Code written: `Restore-KidsShelf` in `dino-playlists.ps1` runs on pass and failure and leaves the kids' shelf locked; `dino-lock-touch.ps1` unchanged.) Confirm failure 3 goes away with item 2; if not, find and fix its own cause. A failed check must not leave the app in a state that fails the next one.
-- [ ] 5. An app fix also gets a unit test that fails without it.
-- [ ] 6. Close the open `dino-playlists` lines under Slices 650 and 598 in `docs/plan/unverified.md`.
+- [x] 2. Fix failure 2 where the cause is. (Proven on the VM, 2026-12-29: `dino-playlists.ps1` finds the lock by its two accessible names, asserts the locked state by the locked name and proves Back by `ReadingPlaylistLine`.)
+- [x] 3. Fix failure 1 where the cause is. (Proven on the VM, 2026-12-29: `dino-desktop-polish.ps1` measures the rail twice, 270 dp on the locked shelf before the gate and 210 dp on the unlocked corner after it, each with lower and upper bounds.) The mock's 270 dp rail stays; a check is not loosened to hide an app fault.
+- [x] 4. (Proven on the VM, 2026-12-29: `Restore-KidsShelf` in `dino-playlists.ps1` leaves the kids' shelf locked, and `dino-lock-touch`, unchanged, passed right after `dino-playlists`.) Confirm failure 3 goes away with item 2; if not, find and fix its own cause. A failed check must not leave the app in a state that fails the next one.
+- [x] 5. An app fix also gets a unit test that fails without it. (Does not apply: no app change.)
+- [x] 6. Close the open `dino-playlists` lines under Slices 650 and 598 in `docs/plan/unverified.md`. (Both removed, 2026-12-29.)
+  - Slice 650's line said the VM checks `dino-keyboard` and `dino-playlists` failed in its run. Both pass now.
+  - Slice 598's line said `dino-playlists.ps1` was written but not run. It has now run and passed on the VM.
 
 #### Verification
 
-- Batch 1 (cloud): code only, no run. The Windows VM run of the full default Dino list is still to come on the PC; no check is shown to pass on the VM yet.
-
 - `node .github/scripts/test-map.mjs run`.
 - Windows VM: the full default Dino list (`tools/desktop-vm/Invoke-DesktopTest.ps1`) passes.
+
+Results, 2026-12-29, head `e764e1151`, package `dino-windows-605cf5da90f8` (no build, because `src` is unchanged):
+
+- All 15 checks passed on this head, across two sessions, not as one uninterrupted run. The list no longer fits the 10-minute limit on a device run.
+- Run 2, the full default list, was cut by the 525 s cap: 13 of 15 checks passed, none failed. `dino-lock-touch` was cut mid-run and `dino-icon-capture` was not reached. Evidence: `D:/ReadTheStupidText-worktrees/reviews/s765-device/run2/`.
+- Run 3, one session with `dino-onboarding-keys`, `dino-onboarding`, `dino-launch`, `dino-playlists`, `dino-lock-touch`, `dino-icon-capture` in that order: 6 of 6 passed, harness exit 0, 282 s. `dino-lock-touch` passed right after `dino-playlists`. Evidence: `D:/ReadTheStupidText-worktrees/reviews/s765-device/run3/`.
+- `dino-icon-capture` only takes pictures. They were not copied out and nobody looked at them (this slice does not touch that check).
+- Measured rail: 270 dp on the locked shelf (rows 194 dp wide, ending at 236 dp, first book at 311 dp); 210 dp on the unlocked corner (158, 184 and 254 dp).
+- `test-map`: no local group left to run. Its three self-test groups passed on GitHub (run 52460961997).
+- `test-refresh-disk.ps1`, `test-recording-lock.ps1` and `test-build-key.ps1`, which failed on Linux in the cloud batch, pass on Windows in both pwsh 7 and Windows PowerShell 5.1.
+
+## Review
+
+- `D:/ReadTheStupidText-worktrees/reviews/765-medium.md`: 1 important finding, fixed in `e84e47b92`.
+- `D:/ReadTheStupidText-worktrees/reviews/765-medium-2.md`: check pass, 0 important.
+
+*From review:*
+
+- review read: `reviews/765-medium.md` findings 3/3 "Restore-KidsShelf does not close an open gate card"
+- review read: `reviews/765-medium-2.md` findings 3/3 "Find-ReadingLock walks the whole tree with TrueCondition"
+- Applied #1 (the shelf's own lock has the same two names as the reading page's lock): fixed in `e84e47b92`, confirmed by the check pass (`reviews/765-medium-2.md`).
+- Applied #3 of the first pass (the Back wait accepts the locked shelf): fixed in `e84e47b92`, confirmed by the check pass (`reviews/765-medium-2.md`).
+- The other findings are small and are listed below.
+
+#### Small review findings (not fixed)
+
+- `tools/desktop-vm/checks/dino-playlists.ps1:93` `Restore-KidsShelf` does not close an open gate card; the worst failure path may also run past the check's 240 s limit (`reviews/765-medium.md` #2)
+- `tools/desktop-vm/checks/dino-playlists.ps1:72` `Find-ReadingLock` walks the whole UI tree on every poll; a property condition would be faster, nothing breaks (`reviews/765-medium-2.md` #1)
+- `tools/desktop-vm/checks/dino-playlists.ps1:98` the clean-up does not see the reading page when `ReadingPlaylistLine` is missing, so it skips Back; the check's own failure is still reported (`reviews/765-medium-2.md` #2)
+- `tools/desktop-vm/checks/dino-playlists.ps1:108` a 30 s auto-lock during the clean-up's gate steps can make the Back wait throw, which adds only a clean-up note (`reviews/765-medium-2.md` #3)
+
+#### For CLAUDE.md
+
+For `tools/desktop-vm/CLAUDE.md`:
+
+- Windows UI Automation does not list an AutomationId set on a MAUI layout: find such an element by its accessible name. A check that ends on a locked page cleans up after a pass and after a failure, so the next check starts from the locked kids' shelf. (Slice 765: docs/plan/slices/765-dino-vm-three-checks-fail.md)
+
+#### Not yet verified
+
+- [session] An Invoke press on the hidden Back of the locked playlist page: `ReadingBack` has no Invoke pattern, so none was tried.
+- [session] The clean-up after a failed `dino-playlists`: the check passed in both VM runs, so that path did not run.
