@@ -134,7 +134,7 @@ Rules for both videos: real app screens only, at speed 1; the voices are the app
 
 **Analytics:** none: a release tool, nothing a user of the app sees.
 
-**Owner:** 2026-12-26: "yes, push the new Dino trailer to Play and Microsoft"; 2026-12-27, asked again: "New Dino trailer I fucking asked for it". 2026-12-27: the owner sends the waiting Play change themselves once the review in progress (closed testing 1.150.3) is done.
+**Owner:** 2026-12-26: "yes, push the new Dino trailer to Play and Microsoft"; 2026-12-27, asked again: "New Dino trailer I fucking asked for it". 2026-12-27: the owner sends the waiting Play change themselves once the review in progress (closed testing 1.150.3) is done. Superseded 2026-12-28 (part D above): that saved change holds the silent, Windows-only video, so it is not sent; the owner watches the two new trailers first, then one yes per store.
 
 **Why:** the Microsoft trailer was not sent because Partner Center asked for a sign-in. The Microsoft Store submission API carries `trailers` (files in the ZIP sent to `fileUploadUrl`; https://learn.microsoft.com/en-us/windows/uwp/monetize/manage-app-submissions), and CI already holds that API's credentials.
 

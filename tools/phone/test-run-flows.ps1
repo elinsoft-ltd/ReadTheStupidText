@@ -273,6 +273,8 @@ Assert-Equal 'shared cycle commands' 'input keyevent KEYCODE_SLEEP|input keyeven
 Assert-Equal 'run-flows reuses the shared cycle commands' $true ($runText -match 'dialog-guard\.ps1' -and $runText -match '\$cmds = @\(Get-ScreenCycleCommands\)')
 Assert-Equal 'run-flows stops the cycle and wakes the screen in a finally' $true ($runText -match '(?s)Start-PhoneScreenCycle \$Phone.*\} finally \{\s*Stop-PhoneScreenCycle \$Phone \$job\s*try \{ \$script:Awake = Start-KeepAwake \$Phone \} catch')
 Assert-Equal 'Slice 668 item 5: the logcat is saved in a finally block, so a throwing Maestro run still keeps it' $true ($runText -match '(?s)try \{ \$run = Invoke-PhoneMaestro.*?\}\s*finally \{ Save-FlowLogcat')
+Assert-Equal 'Slice 755 7a: the phone waits 40 s for a flow''s log lines, as the emulator runner' $true ($runText -match '\$script:LogGraceSeconds = 40\b')
+Assert-Equal 'Slice 755 7a: the logcat is saved again after the verdict wait, in a finally block' $true ($runText -match '(?s)function Invoke-OneFlow\(.*?try \{ return \(Get-FlowVerdict \$Phone \$Item \$run \$seconds\) \}\s*finally \{ Save-FlowLogcat \$Phone \$Item \}')
 Assert-Equal 'Slice 668 item 5: an earlier run''s logcat file is removed before the save' $true ($runText -match '(?s)function Save-FlowLogcat\(.*?Remove-Item -LiteralPath \$path.*?WriteAllText')
 Assert-Equal 'run-flows clears logcat before starting the cycle job' $true ($runText -match '(?s)logcat.{0,40}-c.{0,200}\$job = Start-PhoneScreenCycle')
 Assert-Equal 'run-flows pauses keep-awake during a cycle flow' $true ($runText -match '(?s)function Invoke-OneFlowCycled.*Stop-KeepAwake \$script:Awake')

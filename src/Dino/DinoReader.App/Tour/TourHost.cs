@@ -41,4 +41,7 @@ internal sealed class TourHost
 
 	/// <summary>The lock chip at the top (T5 draws its time over it), or null.</summary>
 	public required Func<View?> ChipOf { get; init; }
+
+	/// <summary>Asks the page for a layout pass (Slice 760 item 20): the test hook changes the tour's state without a tap, so the tour's narrow rail has to be laid out again by request.</summary>
+	public Action? Relayout { get; init; }
 }

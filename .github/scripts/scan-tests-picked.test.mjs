@@ -16,6 +16,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { pathsRun, readPullRequestPaths } from './changed-since-pass.mjs';
 import { LIST_PATH, matches, pick, readList } from './test-map.mjs';
+import { everyLineScanners, ownTests } from './dino-own-tests.mjs';
 import { PROJECTS, classesIn, filterOf, testClasses } from './test-map-areas.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -48,7 +49,7 @@ const LISTS = {
   'tools/dino/content/shared.test.mjs': ['tools/dino/content/zz-new.mjs'],
   [`${DINO}StoreListChangeGuardTests.cs`]: [APP_CS],
   [`${DINO}DinoIconFilesTests.cs`]: ['site/dino/icon.png', 'alexa/skill-package/assets/zz-new.png', 'src/Dino/Branding/zz-new.png', 'tools/dino/promo/store/assets/images/dino-icon.png'], // pictures elsewhere select no test by type (ClaudeSkills Slice 564), so only the named ones are probed
-  [`${DINO}NotifyAskWaitCountTests.cs`]: [`${APP}Resources/Strings/NewBooksPushZz.resx`],
+  [`${DINO}NotifyAskWaitCountTests.cs`]: [`${APP}Resources/Strings/Features/NewBooksPushZz.resx`],
   [`${DINO}NoBundledBooksTests.cs`]: [WORKFLOW, '.github/actions/zz-new/action.yml', APP_CS],
   [`${DINO}WindowsOnlyTestsGuardTests.cs`]: [`${DINO}ZzNewTests.cs`, '.github/workflows/dinoreader.yml'],
   [`${DINO}LocalizedUiTests.cs`]: [`${APP}ZzNewPage.xaml`, `${APP}Resources/Strings/Features/Zz.resx`],
@@ -141,8 +142,18 @@ function nodeGroupRuns(command, file) {
   return words.map((word) => word.replaceAll('"', '')).some((word) => word === file || matches(word, file));
 }
 
+/** Slice 743: the groups whose classes come from the changed file (dino-own-tests.mjs): what the program prints for the probe, with the every-line scanners when asked. */
+function ownGroupRuns(command, names, probe) {
+  const read = (f) => readText(f);
+  const picked = ownTests({ changed: [probe], files: tracked, read });
+  const project = command.includes('--project shared') ? picked.shared : picked.dino;
+  const scanners = command.includes('--scanners') && probe.startsWith('src/Dino/') ? everyLineScanners(ROOT, tracked, read, list) : [];
+  return [...project, ...scanners].some((name) => names.includes(name));
+}
+
 /** True when the group's command runs at least one of the C# classes. */
-function csGroupRuns(command, file, names) {
+function csGroupRuns(command, file, names, probe) {
+  if (/dino-own-tests\.mjs/.test(command)) return ownGroupRuns(command, names, probe);
   const project = file.startsWith(DINO) ? PROJECTS.dino : PROJECTS.shared;
   if (!command.includes(`dotnet test ${project}`)) return false;
   const filter = filterOf(command);
@@ -163,7 +174,7 @@ function groupsRunning(testFile, probe) {
   if (testFile.endsWith('.cs')) assert.ok(names.length > 0, `${testFile}: no test class of it found`);
   return picked.groups.map((g) => g.group).filter((name) => {
     const command = list.groups[name].command ?? '';
-    return testFile.endsWith('.cs') ? csGroupRuns(command, testFile, names) : nodeGroupRuns(command, testFile);
+    return testFile.endsWith('.cs') ? csGroupRuns(command, testFile, names, probe) : nodeGroupRuns(command, testFile);
   });
 }
 
@@ -209,7 +220,9 @@ test('this test runs on every pull request and first in a local run, whatever ch
   const gate = readText('.github/workflows/pr-gate.yml').replace(/\r\n/g, '\n');
   const job = gate.match(/^ {2}test-map-check:\n(?:(?: {4}.*)?\n)+/m)?.[0] ?? '';
   assert.match(job, new RegExp(`^ +run: node --test ${SELF.replaceAll('.', '\\.')}$`, 'm'), 'pr-gate.yml test-map-check runs it');
-  assert.doesNotMatch(job, /^ +(?:-\s+)?if:/m, 'neither the job nor its steps are conditional');
+  const [checkout, checks] = job.split(/^ +- name: Check that every tracked file.*$/m); // Slice 760 item 10: only the checkout's further tries have a condition
+  assert.doesNotMatch(checkout.replace(/^ +if: \$\{\{ steps\.co[123]\.outcome == 'failure' \}\}$/gm, ''), /^ +(?:-\s+)?if:/m, 'the job is not conditional');
+  assert.doesNotMatch(checks ?? 'if:', /^ *(?:-\s+)?if:/m, 'no step that checks is conditional');
   assert.doesNotMatch(gate, /^ {4}paths(?:-ignore)?:/m, 'pr-gate.yml starts on every pull request');
   assert.ok((list.checks ?? []).some((c) => c.command === `node --test ${SELF}`), `${LIST_PATH} "checks" runs it`);
 });

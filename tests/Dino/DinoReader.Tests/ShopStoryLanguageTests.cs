@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using DinoReader.Core;
 
 namespace DinoReader.Tests;
@@ -73,7 +74,7 @@ public class ShopStoryLanguageTests
         Assert.DoesNotContain("StoryLanguages.", source[source.IndexOf("private string PanelKey()", StringComparison.Ordinal)..][..300]);
     }
 
-    // The app reads a row's title, credits and about text through ShopStoryLanguage.TextOf (the code the tests above run): the one line that reads the pick is ShopText; app text never does.
+    // A row's title, credits and about text come from ShopStoryLanguage.TextOf (the code the tests above run): ShopText reads the story pick and the app language, TextFor builds the text from those two and reuses it only while the item, the pick and the app language are all unchanged; app text never reads the pick.
     [Theory]
     [InlineData("public string Title =>")]
     [InlineData("public string Credits =>")]
@@ -84,7 +85,12 @@ public class ShopStoryLanguageTests
 
         Assert.Contains("ShopText", lines.Single(l => l.Contains(member)));
         string shopText = lines.Single(l => l.Contains("public ShopStoryLanguage.BookText ShopText"));
-        Assert.Contains("ShopStoryLanguage.TextOf(Item, StoryLanguages.Pick(), LanguageChoice.Current()", shopText);
+        Assert.Contains("=> TextFor(StoryLanguages.Pick(), LanguageChoice.Current());", shopText);
+        int start = source.IndexOf("private ShopStoryLanguage.BookText TextFor(string pick, string app)", StringComparison.Ordinal);
+        string textFor = source[start..source.IndexOf("public bool TitleAlignsEnd", start, StringComparison.Ordinal)];
+        Assert.Contains("if (_shopText is { } kept && ReferenceEquals(kept.Item, Item) && kept.Pick == pick && kept.App == app)", textFor);
+        Assert.Contains("ShopStoryLanguage.BookText text = ShopStoryLanguage.TextOf(Item, pick, app,", textFor);
+        Assert.Contains("_shopText = (Item, pick, app, text);", textFor);
         foreach (string appText in new[] { "public string GetHint", "public string ProgressHint", "public string Detail", "public string Meta" })
         {
             string line = lines.Single(l => l.Contains(appText));
@@ -361,7 +367,7 @@ public class ShopStoryLanguageTests
         var store = new FakeStore();
         store.Open().Set(Farsi);
 
-        Assert.Equal(Farsi, store.Open().Current());
+        Assert.Equal(Farsi, store.Open().Reading());
     }
 
     [Fact]
@@ -393,7 +399,7 @@ public class ShopStoryLanguageTests
 
         pick.Set("de");
 
-        Assert.Equal((English, 0), (pick.Current(), told));
+        Assert.Equal((English, 0), (pick.Reading(), told));
     }
 
     [Fact]
@@ -416,11 +422,22 @@ public class ShopStoryLanguageTests
         var store = new FakeStore();
         StoryPick pick = store.Open();
         pick.Set(Farsi);
-        Assert.Equal(Farsi, pick.Current());
+        Assert.Equal(Farsi, pick.Reading());
 
         store.Set = StoryLanguageSet.Create("de", []);
 
-        Assert.Equal("de", pick.Current());
+        Assert.Equal("de", pick.Reading());
+    }
+
+    [Fact]
+    public void A_pick_needs_all_four_delegates()
+    {
+        StoryLanguageSet set = StoryLanguageSet.Create(English, [Farsi]);
+
+        Assert.Throws<ArgumentNullException>(() => new StoryPick(null!, () => null, _ => { }, () => { }));
+        Assert.Throws<ArgumentNullException>(() => new StoryPick(() => set, null!, _ => { }, () => { }));
+        Assert.Throws<ArgumentNullException>(() => new StoryPick(() => set, () => null, null!, () => { }));
+        Assert.Throws<ArgumentNullException>(() => new StoryPick(() => set, () => null, _ => { }, null!));
     }
 
     [Fact]
@@ -430,9 +447,14 @@ public class ShopStoryLanguageTests
 
         Assert.Contains("\"dino.story.sides\"", source);
         Assert.Contains("\"dino.story.reading\"", source);
-        Assert.Contains("Rules.Set(language)", source);
-        Assert.Contains("Rules.ForgetIfLeft(set);", source);
-        Assert.Contains("Rules.Changed += language => PickChanged?.Invoke(language);", source);
+
+        // The field that holds the StoryPick, whatever it is called; its read, write and remove all go through PickKey, whatever the lambda parameter is called.
+        Match field = Regex.Match(source, @"static readonly StoryPick (\w+) = new\(\s*\w+,\s*\(\)\s*=>\s*Preferences\.Default\.Get\(PickKey,\s*\(string\?\)null\),\s*\w+\s*=>\s*Preferences\.Default\.Set\(PickKey,\s*\w+\),\s*\(\)\s*=>\s*Preferences\.Default\.Remove\(PickKey\)\s*\);");
+        Assert.True(field.Success, "StoryPick must be built with a read, a write and a remove that all use PickKey");
+        string rules = Regex.Escape(field.Groups[1].Value);
+        Assert.Matches(rules + @"\.Set\(\w+\)", source);
+        Assert.Matches(rules + @"\.ForgetIfLeft\(\w+\);", source);
+        Assert.Matches(rules + @"\.Changed \+= (?:\(?(\w+)\)? => PickChanged\?\.Invoke\(\1\)|\w+);", source);
     }
 
     [Fact]
@@ -524,5 +546,55 @@ public class ShopStoryLanguageTests
 
         Assert.Contains("new PreviewLanguageSwitch(_readable, OnPreviewSwitchPickedAsync, duo)", layout, StringComparison.Ordinal);
         Assert.DoesNotContain("new Border", layout[layout.IndexOf("private void PlaceDuoClose", StringComparison.Ordinal)..layout.IndexOf("private const double PreviewTrailingSpacing", StringComparison.Ordinal)], StringComparison.Ordinal); // the back button is moved, not rebuilt
+    }
+
+    // Slice 750 R2: the shop's app text is never read through the story language, so a regression that did would fail here (the one-line rule above cannot).
+    [Fact]
+    public void No_app_resource_in_the_shop_is_chosen_by_the_story_language()
+    {
+        string app = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App");
+        string[] files = [Path.Combine(app, "StorePage.xaml.cs"), .. new[] { "AllBooks", "BookPage", "DinoPlus", "Filter", "Home", "Panes", "Preview", "Shape", "ShopLanguage" }.Select(n => Path.Combine(app, "Store", $"StorePage.{n}.cs"))];
+        foreach (string file in files)
+        {
+            foreach (string line in File.ReadAllLines(file).Where(l => l.Contains("AppResources.", StringComparison.Ordinal)))
+            {
+                Assert.DoesNotContain("StoryLanguages.", line, StringComparison.Ordinal);
+                Assert.DoesNotContain("ShopContentLanguage", line, StringComparison.Ordinal);
+            }
+        }
+    }
+
+    [Fact]
+    public void The_shelfs_flag_tap_is_counted_and_the_shop_path_is_not_counted_twice()
+    {
+        string app = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App");
+        string gallery = File.ReadAllText(Path.Combine(app, "GalleryPage.xaml.cs"));
+        string menu = gallery[gallery.IndexOf("private async Task OpenLanguageMenuAsync", StringComparison.Ordinal)..];
+        menu = menu[..menu.IndexOf("private void ApplyLanguageButton", StringComparison.Ordinal)];
+
+        Assert.Equal(1, menu.Split("UiUsage.Tap(UiControls.Language)").Length - 1);
+        Assert.True(menu.IndexOf("ChooseHeaderLanguageAsync", StringComparison.Ordinal) < menu.IndexOf("UiUsage.Tap(UiControls.Language)", StringComparison.Ordinal)); // the shop branch returns first and counts in its own path
+    }
+
+    [Fact]
+    public void A_fold_with_a_book_page_open_redraws_the_home_button_and_the_title_fit_counts_the_shop_buttons_own_width()
+    {
+        string app = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App");
+        Assert.Contains("ApplyShopLanguageButtons();", File.ReadAllText(Path.Combine(app, "Store", "StorePage.Panes.cs")));
+        string header = File.ReadAllText(Path.Combine(app, "ShelfHeader.cs"));
+        Assert.Contains("_flagShop ? _flag.Width : 0", header);
+        Assert.Contains("_flag.SizeChanged += (_, _) => FitWhenFlagChanged();", header); // the button is laid out after the first Fit, so its width re-fits the title
+    }
+
+    [Fact]
+    public void The_bold_pass_runs_before_the_pages_leave_the_tree_and_every_show_path_applies_its_own_dynamic_words()
+    {
+        string app = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App");
+        string page = File.ReadAllText(Path.Combine(app, "StorePage.xaml.cs"));
+        Assert.True(page.IndexOf("DinoFonts.ApplyBoldTree(this);", StringComparison.Ordinal) < page.IndexOf("DeferHiddenPages();", StringComparison.Ordinal), "the first bold pass reaches every deferred page while it is still in the tree");
+        foreach ((string file, string root) in new[] { ("StorePage.AllBooks.cs", "AllBooksChips"), ("StorePage.BookPage.cs", "BookPage"), ("StorePage.DinoPlus.cs", "PlusPage"), ("StorePage.Filter.cs", "FilterSheetCard") })
+        {
+            Assert.Contains($"DinoFonts.ApplyBoldTree({root})", File.ReadAllText(Path.Combine(app, "Store", file)));
+        }
     }
 }

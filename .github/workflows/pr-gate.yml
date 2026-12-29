@@ -23,11 +23,59 @@ jobs:
   reader-schema:
     name: reader-schema
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10 # Slice 760 item 10: the 3 checkout tries take at most 7 min
     steps:
-      - uses: actions/checkout@v7
+      # Slice 760 item 10: a hung checkout ended this job at its limit (run 51961394817), so each short job here has 3 short tries, like the Mac jobs (setup-retry.test.mjs keeps it).
+      - name: Checkout
+        id: co1
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0 # the guard compares with the merge base of origin/main and reads its commit messages
+
+      - name: Wait before checkout try 2
+        if: ${{ steps.co1.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: checkout try 1 of 3 failed, trying again in 20 s"
+          echo "- retry: checkout try 1 of 3 failed, trying again in 20 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 20
+
+      - name: Checkout (try 2)
+        if: ${{ steps.co1.outcome == 'failure' }}
+        id: co2
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Wait before checkout try 3
+        if: ${{ steps.co2.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: checkout try 2 of 3 failed, trying again in 40 s"
+          echo "- retry: checkout try 2 of 3 failed, trying again in 40 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 40
+
+      - name: Checkout (try 3)
+        if: ${{ steps.co2.outcome == 'failure' }}
+        id: co3
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Checkout failed
+        if: ${{ steps.co3.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "- retry: checkout failed after 3 tries" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::checkout failed after 3 tries"
+          exit 1
+
       - name: Check the reader schema version
         run: node .github/scripts/check-reader-schema.mjs --base origin/main
 
@@ -36,9 +84,52 @@ jobs:
   no-tracked-books:
     name: no-tracked-books
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout
+        id: co1
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@v7
+
+      - name: Wait before checkout try 2
+        if: ${{ steps.co1.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: checkout try 1 of 3 failed, trying again in 20 s"
+          echo "- retry: checkout try 1 of 3 failed, trying again in 20 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 20
+
+      - name: Checkout (try 2)
+        if: ${{ steps.co1.outcome == 'failure' }}
+        id: co2
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@v7
+
+      - name: Wait before checkout try 3
+        if: ${{ steps.co2.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: checkout try 2 of 3 failed, trying again in 40 s"
+          echo "- retry: checkout try 2 of 3 failed, trying again in 40 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 40
+
+      - name: Checkout (try 3)
+        if: ${{ steps.co2.outcome == 'failure' }}
+        id: co3
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@v7
+
+      - name: Checkout failed
+        if: ${{ steps.co3.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "- retry: checkout failed after 3 tries" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::checkout failed after 3 tries"
+          exit 1
+
       - name: Check that no book file or moved marketing or book-note file is tracked
         run: node .github/scripts/check-no-tracked-books.mjs
 
@@ -48,9 +139,52 @@ jobs:
   test-map-check:
     name: test-map-check
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout
+        id: co1
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@v7
+
+      - name: Wait before checkout try 2
+        if: ${{ steps.co1.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: checkout try 1 of 3 failed, trying again in 20 s"
+          echo "- retry: checkout try 1 of 3 failed, trying again in 20 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 20
+
+      - name: Checkout (try 2)
+        if: ${{ steps.co1.outcome == 'failure' }}
+        id: co2
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@v7
+
+      - name: Wait before checkout try 3
+        if: ${{ steps.co2.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: checkout try 2 of 3 failed, trying again in 40 s"
+          echo "- retry: checkout try 2 of 3 failed, trying again in 40 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 40
+
+      - name: Checkout (try 3)
+        if: ${{ steps.co2.outcome == 'failure' }}
+        id: co3
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@v7
+
+      - name: Checkout failed
+        if: ${{ steps.co3.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "- retry: checkout failed after 3 tries" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::checkout failed after 3 tries"
+          exit 1
+
       - name: Check that every tracked file has a line in the test list
         run: node .github/scripts/test-map.mjs check
       - name: Check that the area test groups match the source

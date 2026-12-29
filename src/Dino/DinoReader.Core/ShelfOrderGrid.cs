@@ -10,6 +10,17 @@ public readonly record struct ShelfOrderGrid(int Columns, double TileWidth, doub
     /// <summary>The narrowest a tile may be, in dp, when the margins leave no room.</summary>
     public const double MinTileWidth = 1;
 
+    /// <summary>A lifted cover's look (Slice 264): scaled by this about its centre and raised by <see cref="LiftRise"/> dp (the tiles' <c>ApplyLift</c>).</summary>
+    public const double LiftScale = 1.10;
+
+    public const double LiftRise = 10;
+
+    /// <summary>
+    /// How far a lifted cover of <paramref name="coverHeight"/> reaches above its slot: the scale's growth on the top side plus the rise (Slice 746 b). The first row needs this much room above it,
+    /// or the scroll area's top edge cuts the lifted book.
+    /// </summary>
+    public static double LiftOverhang(double coverHeight) => (coverHeight * (LiftScale - 1) / 2) + LiftRise;
+
     private bool HasFold => FoldGap > 0 && Columns >= 2 && Columns % 2 == 0;
 
     /// <summary>What a column right of the fold has over the even grid: the fold gap less the ordinary one.</summary>
@@ -75,6 +86,6 @@ public readonly record struct ShelfOrderGrid(int Columns, double TileWidth, doub
         double cover = tile / LandscapeLayout.DefaultPictureAspect;
         double spare = width - leftPadding - rightPadding - ((cols - 1) * gapX) - extra - (cols * tile);
         double left = leftPadding + Math.Floor(Math.Max(0, spare) / 2); // the flooring leaves a remainder: half goes to each side, in whole dp
-        return new ShelfOrderGrid(cols, tile, cover + titleSpacing + titleHeight, gapX, gapY, left, topPadding, fold ? foldGap : 0);
+        return new ShelfOrderGrid(cols, tile, cover + titleSpacing + titleHeight, gapX, gapY, left, Math.Max(topPadding, Math.Ceiling(LiftOverhang(cover))), fold ? foldGap : 0);
     }
 }

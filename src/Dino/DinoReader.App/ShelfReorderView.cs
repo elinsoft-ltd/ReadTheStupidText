@@ -175,7 +175,7 @@ internal sealed class ShelfReorderView : Grid
 		_lastLayoutWidth = 0; // a second open at the same width, or a first show at width 0, must still lay the tiles out
 		_geometry = shape.Grid; // the mock's grid for this platform (Slice 321)
 		ApplyHint(shape.Hint);
-		_titleHeight = titleHeight;
+		_titleHeight = ScaledTitleHeight(titleHeight);
 		_titleLines = titleLines;
 		_bookCount = tiles.Count;
 		_closing = false;
@@ -396,6 +396,9 @@ internal sealed class ShelfReorderView : Grid
 		_lastLayoutWidth = -1; // a rotation lands here before the scroll has its new width: the next width change, however small, must lay out again
 	}
 
+	// Slice 746 a: the shelf measures its title lines at the unscaled size (a fixed line height, see DesktopTips.LineHeight), so on Windows at a larger text size the reorder tile reserves the scaled height; 1 elsewhere.
+	private static double ScaledTitleHeight(double measured) => Math.Ceiling(measured * DesktopTips.TextScale);
+
 	/// <summary>Takes the shelf's newly measured title height and line count into the open mode (a fold or unfold, a font size change); nothing when it is closed, the next Open brings them.</summary>
 	public void ResizeTitles(double titleHeight, int titleLines)
 	{
@@ -404,11 +407,11 @@ internal sealed class ShelfReorderView : Grid
 			return;
 		}
 
-		_titleHeight = titleHeight;
+		_titleHeight = ScaledTitleHeight(titleHeight);
 		_titleLines = titleLines;
 		foreach (ReorderEntry entry in _entries)
 		{
-			ShelfReorderTiles.ResizeTitle(entry, titleHeight, titleLines);
+			ShelfReorderTiles.ResizeTitle(entry, _titleHeight, titleLines);
 		}
 
 		DebugLog($"titles resized lines={titleLines} height={titleHeight:0}");

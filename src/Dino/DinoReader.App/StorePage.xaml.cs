@@ -102,7 +102,21 @@ public sealed partial class StoreRow(StoreItem item, bool onShelf) : INotifyProp
 	public string Title => ShopText.Title; // Slice 698 A1: book content follows the story language, app text stays in the app language
 
 	/// <summary>The title, credits and "about this book" text in the shop's story language, read through the one rule the tests run (<see cref="ShopStoryLanguage.TextOf"/>); the card and the book page both use it.</summary>
-	public ShopStoryLanguage.BookText ShopText => ShopStoryLanguage.TextOf(Item, StoryLanguages.Pick(), LanguageChoice.Current(), ShippedTitles.ShownInStore);
+	public ShopStoryLanguage.BookText ShopText => TextFor(StoryLanguages.Pick(), LanguageChoice.Current());
+
+	private (StoreItem Item, string Pick, string App, ShopStoryLanguage.BookText Text)? _shopText; // Slice 750 R2: Title and Credits read this on every bind; it is rebuilt only when the book, the story language or the app language changes
+
+	private ShopStoryLanguage.BookText TextFor(string pick, string app)
+	{
+		if (_shopText is { } kept && ReferenceEquals(kept.Item, Item) && kept.Pick == pick && kept.App == app)
+		{
+			return kept.Text;
+		}
+
+		ShopStoryLanguage.BookText text = ShopStoryLanguage.TextOf(Item, pick, app, ShippedTitles.ShownInStore);
+		_shopText = (Item, pick, app, text);
+		return text;
+	}
 
 	/// <summary>Slice 698 A3: a right-to-left title (and the pill under it) aligns to the right edge of its card; the card itself never mirrors.</summary>
 	public bool TitleAlignsEnd => ShopStoryLanguage.AlignsEnd(Title);
@@ -475,6 +489,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		_services = services;
 		using var buildSpan = MainThreadSpans.Measure("StorePage.Build"); // Slice 606: the constructor on the main thread (cold start and the first Store tab)
 		InitializeComponent();
+		PlaceBookHeadings(_sizes); // Slice 760 item 4: a phone's sizes never change from the start, so ApplySizes never places the book page's headings and flags there
 		AddBookLikeSeeAll(); // Slice 698 C3: before the bold pass, so its words take the face the XAML's do
 		DinoReader.Testing.StallSpanProbe.Watch(this, "Store"); // Slice 672
 		StoreRoot.SizeChanged += OnStoreRootSizeChanged; // Slice 648 F2: an open pop-up follows the window's new size after a turn or resize

@@ -73,3 +73,32 @@ test('Slice 733 A3/A4/A5: release-dino.yml wires the decision, the draft guard a
     const testflight = yml.split('testflight-submit-dino:')[1].split('steps:')[0];
     assert.match(testflight, /release-publish-dino\.outputs\.ipa == 'true'/);
 });
+
+// Slice 710: the TestFlight upload goes through the API from ubuntu; the Mac upload is only a fallback that runs when the first job failed.
+test('Slice 710: testflight-submit-dino runs on ubuntu-latest and the Mac fallback starts only when it failed', () => {
+    const yml = readFileSync(new URL('../workflows/release-dino.yml', import.meta.url), 'utf8');
+    const job = (name) => yml.split(`\n  ${name}:\n`)[1].split(/\n  [a-z][\w-]*:\n/)[0].split('\n').filter((line) => !/^\s*#/.test(line)).join('\n');
+    const first = job('testflight-submit-dino');
+    assert.match(first, /\n    runs-on: ubuntu-latest\n/);
+    assert.doesNotMatch(first, /macos|plutil|testflight-upload\.sh/);
+    assert.match(first, /node \.github\/scripts\/testflight-upload-api\.mjs dino /);
+    assert.match(first, /\.github\/scripts\n\s+tools\/dino\/music/);
+    assert.match(first, /asc-confirm-build\.mjs dino "\$UPLOADED_VERSION" "\$BUILD_NUMBER"/);
+    assert.match(first, /\n    timeout-minutes: (\d+)\n/);
+    assert.ok(Number(/\n    timeout-minutes: (\d+)\n/.exec(first)[1]) >= 20 + 40, 'the job limit must cover the upload and the confirm step');
+
+    const mac = job('testflight-submit-dino-mac');
+    assert.match(mac, /\n    runs-on: macos-26\n/);
+    assert.match(mac, /needs: \[[^\]]*testflight-submit-dino\]/);
+    const condition = /\n    if: >-\n((?:      .*\n)+)/.exec(mac + '\n')[1];
+    assert.match(condition, /^      !cancelled\(\)$/m, 'a job that needs a failed job starts only with a status function');
+    assert.match(condition, /needs\.testflight-submit-dino\.result == 'failure'/);
+    assert.deepEqual(condition.match(/needs\.testflight-submit-dino\.result[^\n]*/g), ["needs.testflight-submit-dino.result == 'failure'"]);
+    assert.doesNotMatch(condition, /always\(\)/);
+    // The same ipa and secrets conditions as the first job.
+    const rest = (text) => [...text.matchAll(/&& (needs\.[\w.-]+ == '[^']+')/g)].map((m) => m[1]).filter((c) => !c.includes('testflight-submit-dino'));
+    assert.deepEqual(rest(condition), rest(/\n    if: >-\n((?:      .*\n)+)/.exec(first + '\n')[1]));
+    assert.match(mac, /testflight-upload\.sh/);
+    assert.match(mac, /plutil/);
+    assert.match(mac, /if: steps\.there\.outputs\.present != 'true'/);
+});

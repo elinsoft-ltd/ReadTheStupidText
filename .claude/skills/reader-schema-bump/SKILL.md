@@ -19,7 +19,8 @@ looked up, or how a package or manifest is read. The files are the `READER_SET` 
 
 A change that cannot alter reading (a comment, a rename) needs no bump: put this line in the message of every commit
 that changes a file of the list. The line excuses only its own commit; an uncommitted change is never excused, and a
-commit without the line is reworded before it is pushed, or the number goes up.
+commit without the line is reworded before it is pushed, or the number goes up. Only a saved `wip:` or `wip(...):` commit is
+excused by a later commit's line, when that commit changes the same file or its line names the file (`git commit --allow-empty` will do).
 
 ```
 reader-schema-ok: <why reading cannot differ>
@@ -67,7 +68,7 @@ dotnet run --project tools/dino/DinoReader.BookBuilder -c Release -- check-schem
 `node .github/scripts/check-reader-schema.mjs` (in `tests.yml` and the `reader-schema` job of `pr-gate.yml`):
 
 - `The way books are read may have changed and ReaderSchema.Version is still N: <files>` - bump, or put the
-  `reader-schema-ok:` line on every commit that changes those files.
+  `reader-schema-ok:` line on every commit that changes those files (a saved wip commit: on a later commit that changes or names the file).
 - `ReaderSchema.Version went up to N but ... has no row {version: N-1, commit}` - step 3 is missing.
 - `ReaderSchema.Version went down` - the number only goes up.
 - `Reader schema: nothing to raise.` - passed.

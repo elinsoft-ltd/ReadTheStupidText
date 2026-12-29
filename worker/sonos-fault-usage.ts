@@ -13,7 +13,7 @@ export const SONOS_PLATFORM = "sonos";
 export const SONOS_LINK_EVENT = "sonos_link";
 export const SONOS_FAULT_EVENT = "sonos_fault";
 
-/** The linking steps counted: Sonos asked for the app link, the app confirmed or was refused, Sonos fetched the tokens (retry, ok, failed) or refreshed them. */
+/** The linking steps counted: Sonos asked for the app link, the app confirmed or was refused, Sonos fetched the tokens (retry, ok, failed) or refreshed them, and reported an account action (sent once it has added the account; Slice 759). */
 export const LinkStep = {
   AppLink: "app_link",
   ConfirmOk: "confirm_ok",
@@ -22,8 +22,44 @@ export const LinkStep = {
   TokenOk: "token_ok",
   TokenFailed: "token_failed",
   Refresh: "refresh",
+  AccountReported: "account_reported",
+  // Slice 759: why a call's login was refused (beside its Client.AuthTokenExpired fault row).
+  LoginMissing: "login_missing",
+  LoginPartial: "login_partial",
+  LoginOtherHome: "login_other_home",
+  LoginOldToken: "login_old_token",
 } as const;
 export type LinkStepName = (typeof LinkStep)[keyof typeof LinkStep];
+
+/**
+ * Slice 766 item 7: the links the flow refuses, each with a closed list of reasons (`sonos_link` detail `refused:<call>:<reason>`). Never an address, a code, a state or a household.
+ * `confirm_refused` and `token_failed` are still written beside these, so older numbers compare.
+ */
+export const RefusedCall = { AppLink: "app_link", Confirm: "confirm", Token: "token" } as const;
+export type RefusedCallName = (typeof RefusedCall)[keyof typeof RefusedCall];
+export const RefusalReason = {
+  NoHousehold: "no_household",
+  BadCallback: "bad_callback",
+  NoState: "no_state",
+  BadRequest: "bad_request",
+  NotSubscription: "not_subscription",
+  SubscriptionInactive: "subscription_inactive",
+  UnknownLink: "unknown_link",
+  RateLimited: "rate_limited",
+  NotLinked: "not_linked",
+  Unavailable: "unavailable",
+} as const;
+export type RefusalReasonName = (typeof RefusalReason)[keyof typeof RefusalReason];
+/** The reasons each call may give; a pair not listed here is never written. */
+export const REFUSAL_REASONS: Readonly<Record<RefusedCallName, readonly RefusalReasonName[]>> = {
+  [RefusedCall.AppLink]: [RefusalReason.NoHousehold, RefusalReason.BadCallback, RefusalReason.NoState, RefusalReason.Unavailable],
+  [RefusedCall.Confirm]: [RefusalReason.BadRequest, RefusalReason.NotSubscription, RefusalReason.SubscriptionInactive, RefusalReason.UnknownLink, RefusalReason.RateLimited, RefusalReason.Unavailable],
+  [RefusedCall.Token]: [RefusalReason.BadRequest, RefusalReason.NotLinked, RefusalReason.Unavailable],
+};
+const REFUSED_PREFIX = "refused";
+
+/** What a link call tells the counter when it refuses (set by sonos.ts and the confirm call; counting never changes the answer). */
+export type NoteRefusal = (call: RefusedCallName, reason: RefusalReasonName) => void;
 
 const NO_BOOK_SOURCE = "none";
 const NO_VERSION = "";
@@ -33,8 +69,8 @@ const DETAIL_SEPARATOR = ":";
 const UNPARSED_METHOD = "unparsed";
 /** Sonos SMAPI actions this service does not answer: the rest of portType SonosSoap in the Sonos WSDL 1.19.6 (read 2026-12-26). */
 const UNANSWERED_SMAPI_ACTIONS = [
-  "getSessionId", "getExtendedMetadataText", "getUserInfo", "rateItem", "createItem", "deleteItem", "getScrollIndices",
-  "reportStatus", "setPlayedSeconds", "reportPlaySeconds", "reportPlayStatus", "reportAccountAction", "getDeviceLinkCode",
+  "getSessionId", "getExtendedMetadataText", "rateItem", "createItem", "deleteItem", "getScrollIndices",
+  "reportStatus", "setPlayedSeconds", "reportPlaySeconds", "reportPlayStatus", "getDeviceLinkCode",
   "getContentKey", "createContainer", "addToContainer", "renameContainer", "deleteContainer", "removeFromContainer", "reorderContainer",
 ] as const;
 /** The only method names a fault row may carry: every SMAPI action, the answered ones from `SonosAction` (`sonos-soap.ts`) plus the unanswered ones above. The name comes from an unauthenticated body, so anything else (exact case) is `unparsed`. */
@@ -47,6 +83,12 @@ function baseEvent(name: string, detail: string, version: string, now: Date): Us
 /** The row for a linking step. `version` is the app version from a confirm body; anything that is not a dotted version is dropped. */
 export function linkStepEvent(step: LinkStepName, version: string | null, now: Date): UsageEvent {
   return baseEvent(SONOS_LINK_EVENT, step, matches(VERSION_PATTERN, version) ? version : NO_VERSION, now);
+}
+
+/** The row for a refused link: `refused:app_link:bad_callback`; null for a call or reason that is not on the closed list. */
+export function linkRefusalEvent(call: RefusedCallName, reason: RefusalReasonName, version: string | null, now: Date): UsageEvent | null {
+  if (!(REFUSAL_REASONS[call] ?? []).includes(reason)) return null;
+  return baseEvent(SONOS_LINK_EVENT, [REFUSED_PREFIX, call, reason].join(DETAIL_SEPARATOR), matches(VERSION_PATTERN, version) ? version : NO_VERSION, now);
 }
 
 /** The row for a fault: `Client.AuthTokenExpired:getMetadata`. A method that is not a Sonos SMAPI action (a made-up SOAP action) is counted as `unparsed`. */
@@ -80,6 +122,13 @@ function count(usage: SpeakerUsage | undefined, event: UsageEvent, request: Requ
 export function recordLinkStep(usage: SpeakerUsage | undefined, step: LinkStepName, request: Request, version: string | null = null, now: Date = new Date()): Promise<boolean> {
   if (matches(VERSION_PATTERN, version) && isUnstampedVersion(version)) return Promise.resolve(false);
   return count(usage, linkStepEvent(step, version, now), request);
+}
+
+/** Counts one refused link (Slice 766 item 7), production only like every row here; a 99.0.0 test build and a pair off the closed list write nothing. */
+export function recordLinkRefusal(usage: SpeakerUsage | undefined, call: RefusedCallName, reason: RefusalReasonName, request: Request, version: string | null = null, now: Date = new Date()): Promise<boolean> {
+  if (matches(VERSION_PATTERN, version) && isUnstampedVersion(version)) return Promise.resolve(false);
+  const event = linkRefusalEvent(call, reason, version, now);
+  return event === null ? Promise.resolve(false) : count(usage, event, request);
 }
 
 export function recordSonosFault(usage: SpeakerUsage | undefined, code: string, method: string | null, request: Request, now: Date = new Date()): Promise<boolean> {

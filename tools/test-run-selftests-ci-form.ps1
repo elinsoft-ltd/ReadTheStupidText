@@ -40,11 +40,29 @@ jobs:
         shell: bash
         run: ./tools/e.sh
 
+      - name: Group pick
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' phone ') }}
+        run: ./tools/f.ps1
+
+      - name: Group pick with a second term
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' phone ') && matrix.shell == 'pwsh' }}
+        run: ./tools/g.ps1
+
+      - name: Group pick of an unknown output
+        if: ${{ contains(needs.scope.outputs.other, ' phone ') }}
+        run: ./tools/h.ps1
+
+      - name: Group pick with an env
+        if: ${{ contains(needs.scope.outputs.slowgroups, ' scan ') }}
+        run: ./tools/i.ps1
+        env:
+          X: '1'
+
       - name: Checkout
         uses: actions/checkout@v4
 '@
 $steps = @(Get-CiRunLines $yaml)
-Assert-Equal 'six run steps of the selftests job (uses: is not a run step)' 6 $steps.Count
+Assert-Equal 'ten run steps of the selftests job (uses: is not a run step)' 10 $steps.Count
 Assert-Equal 'first command' './tools/a.ps1' $steps[0].Command
 Assert-Equal 'first step is runnable' '' $steps[0].SkipReason
 Assert-Equal 'a run: | block is skipped with a reason' $true ($steps[1].SkipReason -like '*multi-line*')
@@ -54,6 +72,11 @@ Assert-Equal 'second name' 'Second' $steps[2].Name
 Assert-Equal 'an if: step is skipped with a reason' $true ($steps[3].SkipReason -like '*if:*')
 Assert-Equal 'an env: step is skipped with a reason' $true ($steps[4].SkipReason -like '*env:*')
 Assert-Equal 'a shell: step is skipped with a reason' $true ($steps[5].SkipReason -like '*shell:*')
+# Slice 761 item 3: only the one group-pick `if:` form runs; any other form, or that form with an env:, is still skipped.
+Assert-Equal 'the group-pick if: is runnable' '' $steps[6].SkipReason
+Assert-Equal 'a group-pick if: with a second term is skipped' $true ($steps[7].SkipReason -like '*if:*')
+Assert-Equal 'a group-pick if: of another output is skipped' $true ($steps[8].SkipReason -like '*if:*')
+Assert-Equal 'a group-pick if: with an env: is skipped for the env' $true ($steps[9].SkipReason -like '*env:*')
 
 $real = @(Get-CiRunLines ([IO.File]::ReadAllText($Workflow)))
 $runnable = @($real | Where-Object { -not $_.SkipReason })

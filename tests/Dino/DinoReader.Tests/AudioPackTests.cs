@@ -153,6 +153,8 @@ public sealed class AudioPackTests : IDisposable
         {
             Assert.Contains(r.Key, DinoReader.Core.UiLanguage.Supported);
             Assert.True(r.Value.Version >= 1 && r.Value.Bytes > 0 && r.Value.Hash.Split('+')[0].Length == 64, $"{b.Stem}/{r.Key}");
+            // Slice 746 (s695-tests-medium #2): the part after '+' is the schema, `<version>-<older versions joined by '.'>` (AudioPacks.PackHash); a pack of the original schema has none.
+            Assert.Matches(@"^[0-9a-fA-F]{64}(\+[0-9]+-([0-9]+(\.[0-9]+)*)?)?$", r.Value.Hash);
         }));
     }
 
