@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Planned.*
+*In progress (claimed).*
 
 Owner, 2026-12-29 (asked 2026-12-28): "reduce the parent screen lock wait form 2 seconds to 1 second." Scope agreed in the same chat ("agree with them all"): every grown-up gate, every language, every test that names the time.
 
