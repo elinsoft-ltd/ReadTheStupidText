@@ -20,15 +20,24 @@ const NOT_REPRODUCED = ['Install ffmpeg', 'Cloud .NET SDK hook self-tests', 'Din
 
 const job = workflow.slice(workflow.indexOf('\n  selftests:\n'));
 const shells = job.match(/shell: \[([^\]]+)\]/)[1].split(',').map((s) => s.trim());
-const steps = job
-    .split(/^ {6}- /m)
-    .slice(1)
-    .map((text) => ({
-        name: text.match(/^name: (.*)$/m)?.[1] ?? '',
-        run: text.match(/^(?: {8})?run: (.*)$/m)?.[1],
-        skipped: /^ {8}(if|env|shell|working-directory):/m.test(text) || /^(?: {8})?run: [|>]/m.test(text),
-    }))
-    .filter((step) => step.run !== undefined);
+// Slice 761: the one `if:` of a self-test step (the form tools/run-selftests-ci-form.ps1 accepts): the step runs when `scope` picked its group.
+const GROUP_IF = /^\$\{\{ contains\(needs\.scope\.outputs\.(selftestgroups|slowgroups|toolgroups), ' ([a-z0-9-]+) '\) \}\}$/;
+const stepsOf = (text) =>
+    text
+        .split(/^ {6}- /m)
+        .slice(1)
+        .map((part) => {
+            const ifValue = part.match(/^ {8}if: (.*)$/m)?.[1];
+            return {
+                exempt: /^ {8}(env|shell|working-directory):/m.test(part) || /^(?: {8})?run: [|>]/m.test(part),
+                name: part.match(/^name: (.*)$/m)?.[1] ?? '',
+                run: part.match(/^(?: {8})?run: (.*)$/m)?.[1],
+                ifValue,
+                skipped: /^ {8}(env|shell|working-directory):/m.test(part) || /^(?: {8})?run: [|>]/m.test(part) || (ifValue !== undefined && !GROUP_IF.test(ifValue)),
+            };
+        })
+        .filter((step) => step.run !== undefined);
+const steps = stepsOf(job);
 
 // A group's command is one run of the script, or several joined with && (all in one shell).
 const groups = Object.entries(list.groups)
@@ -87,7 +96,7 @@ const B5_RULE = 'docs/plan/slices/726-changed-tools-file-runs-only-tests-that-re
 // Adding a group to a line means naming its reader here; a group with no reader does not belong on the line.
 const READERS = {
     'PSScriptAnalyzerSettings.psd1': { phone: 'tools/phone/test-phone-leftovers.ps1:661' },
-    '.github/workflows/tools-selftests.yml': { root: 'tools/test-run-selftests-ci-form.ps1:58', scan: 'tools/test-switch-param-assign.ps1:87' },
+    '.github/workflows/tools-selftests.yml': { root: 'tools/test-run-selftests-ci-form.ps1:81', scan: 'tools/test-switch-param-assign.ps1:87' },
     '.github/scripts/ship-targets.mjs': { root: 'tools/test-targets.ps1:75' },
     '.github/scripts/test-map.mjs': { root: 'tools/test-targets.ps1:153' },
     '.claude/test-map.json': { root: 'tools/test-test-targets.ps1:39' },
@@ -193,7 +202,7 @@ const READERS = {
         scan: 'tools/emulator/test-build-key.ps1:250',
     },
     'tools/emulator/lint-flows.ps1': {
-        'emulator-lint': '.github/workflows/tools-selftests.yml:486',
+        'emulator-lint': '.github/workflows/tools-selftests.yml:519',
         'emulator-lintselftest': 'tools/emulator/test-lint-flows.ps1:8',
         'emulator-nobuild': 'tools/emulator/run-flows.ps1:95',
         scan: SCAN,
@@ -369,7 +378,7 @@ test('Slice 726 A2: only one line names the powershell groups, all of them, and 
 });
 
 test('Slice 726 A3: a pick of the pwsh groups still starts both shells on GitHub', () => {
-    const wanted = workflow.match(/if grep -q '([^']+)' "\$picked_file"; then echo "tooling=true"/)?.[1];
+    const wanted = workflow.match(/if grep -q '([^']+)' "\$picked_file"(?: \|\| grep -qE '[^']+' "[^"]+")?; then echo "tooling=true"/)?.[1];
     assert.ok(wanted, 'the scope job no longer greps the pick for a self-test group');
     assert.match(job, /^ {4}if: needs\.scope\.outputs\.tooling == 'true'$/m);
     assert.deepEqual([...shells].sort(), ['powershell', 'pwsh']);
@@ -498,4 +507,63 @@ test('Slice 750: the Alexa package and the store contract fixtures pick worker-n
     // Already so before this slice: a change to the list alone, and dinoreader.yml alone, run the guards that read them.
     assert.ok(groupsOf('.claude/test-map.json').includes('scripts-node'));
     assert.ok(groupsOf('.github/workflows/dinoreader.yml').includes('dino-scanners'));
+});
+
+// ---- Slice 761 item 5: every self-test step is picked by exactly one group of the list ----
+const jobText = (text, name, next) => {
+    const from = text.indexOf(`\n  ${name}:\n`);
+    return text.slice(from, next ? text.indexOf(`\n  ${next}:\n`) : undefined);
+};
+const SELFTEST_JOBS = [['selftests', 'selftestgroups', 'selftests-slow'], ['selftests-slow', 'slowgroups', null]];
+
+// The problems of a workflow text: a self-test step with no group, with more than one, with an unknown one, or with one whose command does not select it.
+function groupProblems(text) {
+    const problems = [];
+    for (const [name, output, next] of SELFTEST_JOBS) {
+        for (const step of stepsOf(jobText(text, name, next))) {
+            if (step.exempt) continue;
+            const label = `${name}: ${step.name}`;
+            if (step.ifValue === undefined) { problems.push(`${label}: no group`); continue; }
+            if ((step.ifValue.match(/contains\(/g) ?? []).length !== 1) { problems.push(`${label}: not exactly one group`); continue; }
+            const named = step.ifValue.match(GROUP_IF);
+            if (!named) { problems.push(`${label}: condition is not the group form`); continue; }
+            if (named[1] !== output) { problems.push(`${label}: reads ${named[1]}, not the ${name} job's ${output}`); continue; }
+            const group = groups.find((g) => g.name === `${named[2]}-pwsh`);
+            if (!group || !list.groups[`${named[2]}-powershell`]) { problems.push(`${label}: unknown group ${named[2]}`); continue; }
+            if (!matches(group, step)) problems.push(`${label}: group ${named[2]} does not run it`);
+            const others = groups.filter((g) => g.shell === 'pwsh' && g.name !== group.name && matches(g, step)).map((g) => g.name);
+            if (others.length) problems.push(`${label}: also run by ${others.join(', ')}`);
+        }
+    }
+    return problems;
+}
+
+test('Slice 761: every self-test step names exactly one existing group of the list, the one that runs it', () => {
+    assert.deepEqual(groupProblems(workflow), []);
+});
+
+// The check must be able to fail: each mutation of the real workflow trips it for the reason named.
+const firstGroupIf = /^( {6}- name: Lint the Maestro flows \(\$\{\{ matrix\.shell \}\}\)\n)( {8}if: \$\{\{ contains\(needs\.scope\.outputs\.)(selftestgroups)(, ' )([a-z0-9-]+)( '\) \}\}\n)/m;
+const mutate = (change) => workflow.replace(firstGroupIf, (all, name, head, output, mid, group, tail) => change({ name, head, output, mid, group, tail }));
+test('Slice 761: a self-test step with no group fails the check', () => {
+    const mutated = mutate((p) => p.name);
+    assert.notEqual(mutated, workflow);
+    assert.match(groupProblems(mutated).join('\n'), /Lint the Maestro flows.*no group/);
+});
+test('Slice 761: a self-test step with two groups fails the check', () => {
+    const mutated = mutate((p) => `${p.name}${p.head}${p.output}${p.mid}${p.group} ') || contains(needs.scope.outputs.selftestgroups, ' tools-selftests-root${p.tail}`);
+    assert.notEqual(mutated, workflow);
+    assert.match(groupProblems(mutated).join('\n'), /not exactly one group/);
+});
+test('Slice 761: a self-test step with an unknown group fails the check', () => {
+    const mutated = mutate((p) => `${p.name}${p.head}${p.output}${p.mid}tools-selftests-nosuchgroup${p.tail}`);
+    assert.match(groupProblems(mutated).join('\n'), /unknown group tools-selftests-nosuchgroup/);
+});
+test('Slice 761: a self-test step under a group that does not run it fails the check', () => {
+    const mutated = mutate((p) => `${p.name}${p.head}${p.output}${p.mid}tools-selftests-root${p.tail}`);
+    assert.match(groupProblems(mutated).join('\n'), /does not run it/);
+});
+test('Slice 761: a self-test step reading another job\'s output fails the check', () => {
+    const mutated = mutate((p) => `${p.name}${p.head}slowgroups${p.mid}${p.group}${p.tail}`);
+    assert.match(groupProblems(mutated).join('\n'), /reads slowgroups/);
 });
