@@ -43,6 +43,41 @@ test('the line excuses only its own commit, and nothing uncommitted', () => {
   assert.deepEqual(problems(change({ commits: [commitOf(OK), commitOf('chore: docs\n', 'README.md')] })), []);
 });
 
+const WIP = 'wip(slice 7): work in progress, not reviewed: the split\n';
+const NAMED = (name) => `chore: excuse\n\nreader-schema-ok: ${name} only got a comment\n`;
+// A straight history, newest first, each commit on top of the one after it.
+const history = (...commits) => commits.map((commit, at) => ({ ...commit, id: `c${at}`, parents: [`c${at + 1}`] }));
+const wipProblems = (...commits) => problems(change({ commits: history(...commits) })).length;
+
+test('a saved wip commit is excused by a later line whose commit changes the same file or names it', () => {
+  assert.equal(wipProblems(commitOf(OK), commitOf(WIP)), 0, 'the same file');
+  assert.equal(wipProblems(commitOf(OK), commitOf('WIP: saved\n')), 0, 'no scope, any case');
+  for (const name of ['SpeakerFirst', 'SpeakerFirst.cs']) assert.equal(wipProblems({ message: NAMED(name), files: [] }, commitOf(WIP)), 0, name);
+});
+
+test('a saved wip commit is not excused without such a later line', () => {
+  assert.equal(wipProblems(commitOf(WIP)), 1, 'no later commit');
+  assert.equal(wipProblems(commitOf(WIP), commitOf(OK)), 1, 'an earlier line');
+  assert.equal(wipProblems(commitOf(OK, 'README.md'), commitOf(WIP)), 1, 'another file, not named');
+  assert.equal(wipProblems({ message: NAMED('SpeakerFirstWords'), files: [] }, commitOf(WIP)), 1, 'only part of a longer name');
+  assert.equal(wipProblems({ message: 'chore: SpeakerFirst\n\nreader-schema-ok: a comment\n', files: [] }, commitOf(WIP)), 1, 'named outside the line');
+  assert.equal(wipProblems({ message: 'x\n\nreader-schema-ok:  \nSpeakerFirst\n', files: [] }, commitOf(WIP)), 1, 'no reason');
+});
+
+test('the later line excuses only wip commits, and nothing uncommitted', () => {
+  assert.equal(wipProblems(commitOf(OK), commitOf('fix: split\n'), commitOf(WIP)), 1, 'a non-wip commit without the line');
+  assert.equal(wipProblems(commitOf(OK), commitOf('fix: a wip: change\n')), 1, 'wip not at the start');
+  assert.equal(problems(change({ commits: history(commitOf(OK), commitOf(WIP)), uncommitted: [READER] })).length, 1);
+});
+
+test('a line on a parallel branch of a merge is not later than the wip commit, the merge itself is', () => {
+  const merged = (message) => [
+    { id: 'm', parents: ['w', 's'], message, files: [] }, { id: 's', parents: ['b'], ...commitOf(OK) }, { id: 'w', parents: ['b'], ...commitOf(WIP) },
+  ];
+  assert.equal(problems(change({ commits: merged('Merge side\n') })).length, 1);
+  assert.deepEqual(problems(change({ commits: merged(NAMED('SpeakerFirst')) })), []);
+});
+
 test('the split, clip-key and speaker files behind the listed ones are guarded too', () => {
   const names = ['SegmentTextLocator', 'RecordSplit', 'RecordSplitBook', 'RecordSplitWalk', 'NameExtractor', 'StoryNames', 'AttributionRun',
     'CharacterAliases', 'GenderGuesser', 'NarrationSubjects', 'SegmentKind', 'StoryClipKey', 'StoryPackage'];
@@ -102,7 +137,7 @@ test('the constant is read from the C# source', () => {
   assert.equal(versionIn('no constant'), null);
 });
 
-test('in a repository: the first pull request, then an unbumped change, then a bump', () => {
+test('in a repository: the first pull request, then an unbumped change, a saved wip commit, then a bump', () => {
   const root = mkdtempSync(join(tmpdir(), 'reader-schema-'));
   const git = (...args) => execFileSync('git', ['-C', root, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', ...args]);
   const write = (file, text) => {
@@ -130,6 +165,11 @@ test('in a repository: the first pull request, then an unbumped change, then a b
     assert.equal(check(root, 'main').length, 1, 'uncommitted change to a reader file');
     commit('rename\n\nreader-schema-ok: a rename');
     assert.deepEqual(check(root, 'main'), [], 'the only commit on a reader file has the line');
+    write(READER, 'saved');
+    commit('wip(slice 7): work in progress, not reviewed: x');
+    assert.equal(check(root, 'main').length, 1, 'a wip commit after the line');
+    git('commit', '--allow-empty', '-m', 'chore: excuse', '-m', 'reader-schema-ok: SpeakerFirst.cs only got a rename');
+    assert.deepEqual(check(root, 'main'), [], 'an empty commit after the wip commit names the file');
     write(READER, 'four');
     assert.equal(check(root, 'main').length, 1, 'an uncommitted change after it');
     commit('change the split');
