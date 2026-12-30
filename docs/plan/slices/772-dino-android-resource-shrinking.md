@@ -73,6 +73,7 @@ Google Play, release 1.150.9 (owner, 2026-12-30), two "Memory usage" points:
 **Not yet verified:**
 
 - [emulator] The lock-screen player and a push message with a shrunk release build that has the real app id (the Firebase strings are in the kept list, no push was tried).
+- [phone] The same screens of an unshrunk build of the same commit beside `reviews/s772-s21/` (the 10 minutes ran out).
 
 **Watch:** after the release, whether Google's page for that version says resource shrinking is on. GitHub's Android job on Linux builds the same bundle: 5,376 of 7,423 resources stay (run 52710356435).
 
@@ -88,4 +89,5 @@ Google Play, release 1.150.9 (owner, 2026-12-30), two "Memory usage" points:
 - Skipped #6 (`reviews/s772-high.md`): “every unknown `string/` name in keep.xml is tolerated, so a typo in `fcm_fallback_notification_channel_label` passes the build and the tests (the Firebase test covers only the google-services.json strings).” - small, listed and not fixed here (ClaudeSkills Slice 114).
 - Skipped #8 (`reviews/s772-high.md`): “the CI build warns xUnit2029 on the `Assert.Empty(...Where(...))` calls (lines 31, 42, 49, 82, 84); use `Assert.DoesNotContain`.” - small, listed and not fixed here (ClaudeSkills Slice 114).
 - Fixed #2 (`reviews/s772-medium.md`): the resume note a night script had added here is out.
-- Skipped #1 (`reviews/s772-medium.md`): “an aab archived inside Visual Studio is no longer guarded.” - small, listed and not fixed here (ClaudeSkills Slice 114); releases are built by the workflow with `dotnet publish`, which is guarded.
+- Fixed #3 (`reviews/s772-medium.md`): the comparison with an unshrunk build is under *Not yet verified*.
+- Skipped #1 (`reviews/s772-medium.md`): “an aab archived inside Visual Studio is no longer guarded (the old SignAndroidPackage hook ran there).” - small, listed and not fixed here (ClaudeSkills Slice 114); releases are built by the workflow with `dotnet publish`, which is guarded.
