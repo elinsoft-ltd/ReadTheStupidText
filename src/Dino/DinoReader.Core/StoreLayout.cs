@@ -13,6 +13,15 @@ public enum StoreShape
     TwoPane,
 }
 
+/// <summary>Slice 775 C: the four shapes of the end of a free preview. <see cref="Page"/> is the board's full page on a phone held upright.</summary>
+public enum PreviewEndShape
+{
+    Sheet,
+    Popup,
+    Page,
+    TwoPane,
+}
+
 /// <summary>
 /// Every width the store's views use, for one <see cref="StoreShape"/> (Slice 648 part F). The views read these and hold no width number of their own. Dp. The phone's values are the ones the store had before part F.
 /// </summary>
@@ -518,6 +527,38 @@ public static class StoreLayout
 
     /// <summary>The width a sheet card takes in a window <paramref name="available"/> wide: the pop-up's own width (never wider than the window), or the bottom sheet's cap.</summary>
     public static double SheetWidth(double available, double popupWidth) => available > 0 ? Math.Min(available, popupWidth) : popupWidth;
+
+    /// <summary>
+    /// Slice 775 C (board PreviewEnd, 390 x 844): which shape the end of a free preview takes. Two panes keep their own; a tablet and Windows keep the centred pop-up (<paramref name="popupSheets"/>);
+    /// a phone held upright (taller than wide) gets the full page of the board; a phone held sideways keeps the bottom sheet, nobody drew those differently.
+    /// </summary>
+    public static PreviewEndShape EndShapeOf(bool twoPane, bool popupSheets, double width, double height)
+    {
+        if (twoPane)
+        {
+            return PreviewEndShape.TwoPane;
+        }
+
+        if (popupSheets)
+        {
+            return PreviewEndShape.Popup;
+        }
+
+        return width > 0 && height > width ? PreviewEndShape.Page : PreviewEndShape.Sheet;
+    }
+
+    /// <summary>The board's picture is 440 of the page's 844 high.</summary>
+    public const double EndPageImageShare = 440.0 / 844.0;
+
+    /// <summary>The words and the two buttons under the picture need at least this much (padding 30 and 26, title, body, buttons 56 and 48 and the gap 12): on a small phone the picture gives way.</summary>
+    public const double EndPageLowerMin = 300;
+
+    /// <summary>The least a page's picture is ever drawn.</summary>
+    public const double EndPageImageFloor = 120;
+
+    /// <summary>The picture's height on the page shape: the board's share of the page, less when the lower part would get less than <see cref="EndPageLowerMin"/>, never under <see cref="EndPageImageFloor"/>.</summary>
+    public static double EndPageImageHeight(double pageHeight) =>
+        pageHeight > 0 ? Math.Max(EndPageImageFloor, Math.Min(pageHeight * EndPageImageShare, pageHeight - EndPageLowerMin)) : EndPageImageFloor;
 
     /// <summary>The tallest a pop-up's scrolling part may be: the share of the window's height it may use, never below <paramref name="floor"/>.</summary>
     public static double SheetScrollMax(double windowHeight, double share, double floor) => Math.Max(floor, windowHeight * share);

@@ -10,6 +10,8 @@
 # expect-log: [Preview] opened id=
 # expect-log: [Preview] preview started
 # expect-log: [Preview] end sheet opened
+# expect-log: [Preview] end sheet shape=page
+# expect-log: [Preview] end sheet closed, the preview stays on its last page
 # expect-log: [Preview] end choice back_to_books
 appId: uk.sirous.dinoreader.dbg
 name: A paid book's page offers 2 free pages; the preview reads with its chip, ends with the end sheet, and leaves nothing on the shelf
@@ -128,11 +130,9 @@ onFlowComplete:
     waitToSettleTimeoutMs: 500
 - assertVisible:
     id: PreviewEnd
-# The sheet is only as tall as its content, on a scrim over the preview: a tap high on the page (over the picture) is on the scrim and closes the sheet, the chip still on 2 of 2; next opens it again.
-# (With a card that fills the page this tap would land on the card and close nothing.)
-- tapOn:
-    point: "50%,25%"
-    waitToSettleTimeoutMs: 500
+# Slice 775 C (board PreviewEnd): on this phone held upright the end is a full page over the whole reading screen, with no scrim to tap; Android Back closes it and the preview stays on its last page (chip on 2 of 2); next opens it again.
+- takeScreenshot: shot-775-preview-end
+- back
 - assertNotVisible:
     id: PreviewEnd
 - assertVisible:
@@ -140,8 +140,6 @@ onFlowComplete:
 - tapOn:
     text: "Next sentence"
     waitToSettleTimeoutMs: 500
-- assertVisible:
-    id: PreviewEnd
 - assertVisible:
     id: PreviewEnd
 - assertVisible:
@@ -155,8 +153,6 @@ onFlowComplete:
     id: PreviewEndPlus
 - assertNotVisible:
     id: PreviewEndBuy
-- assertVisible:
-    text: "Free preview.*2 of 2"
 - assertVisible:
     id: PreviewEndForGrownUps
 - tapOn:

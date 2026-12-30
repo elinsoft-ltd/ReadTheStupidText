@@ -1,6 +1,7 @@
 using DinoReader.Core;
 using DinoReader.Resources.Strings;
 using Microsoft.Maui.Controls.Shapes;
+using Microsoft.Maui.Layouts;
 
 namespace DinoReader;
 
@@ -8,7 +9,8 @@ namespace DinoReader;
 public sealed record PreviewEndInfo(string Title, string? CoverFile);
 
 /// <summary>
-/// Slice 648 E4, redrawn in Slice 775 C3 (board PreviewEnd): the sheet that opens when the last page of a free preview has been read out. A bottom sheet on a scrim, centred and at most <see cref="SheetMaxWidth"/> wide in a wide window (Windows, iPad and Duo layouts are part F).
+/// Slice 648 E4, redrawn in Slice 775 C3 (board PreviewEnd): what opens when the last page of a free preview has been read out. It has four shapes, chosen by <see cref="StoreLayout.EndShapeOf"/>: the board's full page on a phone held upright,
+/// a bottom sheet on a scrim (at most <see cref="SheetMaxWidth"/> wide) on a phone held sideways, a centred pop-up on a tablet and Windows, and the two panes of a fold-out phone. A turn of the device re-shapes it where it stands.
 /// "To be continued…", "That was a peek at …", the main "Back to my books" and the quiet "For grown-ups". It only draws and raises <see cref="Chosen"/> and <see cref="Dismissed"/>; what each choice does is the page's.
 /// </summary>
 internal sealed class PreviewEndSheet : Grid
@@ -22,6 +24,20 @@ internal sealed class PreviewEndSheet : Grid
 	private const double ButtonRadius = 28;
 	private const double ShadowDrop = 4;
 	private const double LinkHeight = 48;
+	private const double BookIconSize = 20; // board PreviewEnd: the book icon of the big button, gap 10
+	private const double BookIconGap = 10;
+	private const double LockIconSize = 18; // and the lock of the quiet link, gap 8
+	private const double LockIconGap = 8;
+	private const double IconStroke = 2.4;
+	private const double PagePictureRadius = 40; // only the two bottom corners
+	private const double PageTextTop = 30;
+	private const double PageSide = 24;
+	private const double PageButtonsBottom = 26;
+	private const double ButtonGap = 12;
+	private const double SheetTitleSize = 28;
+	private const double SheetBodySize = 16;
+	private const double PageTitleSize = 32;
+	private const double PageBodySize = 18;
 	private static readonly Color Scrim = Color.FromArgb("#80140E28");
 	private static readonly Color SheetFill = Color.FromArgb("#FFF6E6");
 	private static readonly Color Grabber = Color.FromArgb("#d9d2c4");
@@ -35,8 +51,22 @@ internal sealed class PreviewEndSheet : Grid
 	private VerticalStackLayout _content = null!; // set by NewCard, which the constructor runs first
 	private readonly List<Border> _faces = []; // the drawn face of the big button: in two panes its sides are narrower (D7, board DuoPreviewEnd)
 	private Border _grabber = null!;
-	private bool _popup;
 	private RoundRectangle _cardShape = null!;
+	private PreviewEndShape _shape = PreviewEndShape.Sheet;
+	private BoxView _scrim = null!; // set by the constructor
+	private ScrollView _scroll = null!; // set by NewCard: the scrolling card of every shape but the page
+	private bool _twoPane;
+	private bool _pageLayout; // the views are now laid out as the board's page (see UsePage)
+	private Image _image = null!; // the book's picture: in the small cover, or in the page's big picture
+	private Border _cover = null!;
+	private Border _pagePicture = null!;
+	private VerticalStackLayout _header = null!; // the cover and the words
+	private VerticalStackLayout _text = null!; // the title and the body
+	private VerticalStackLayout _buttons = null!; // the big button and the quiet link
+	private Label _title = null!;
+	private Label _body = null!;
+	private Grid _pageGrid = null!; // the page: picture, the scrolling words, the pinned buttons
+	private ScrollView _pageScroll = null!;
 
 	public PreviewEndSheet(PreviewEndInfo info)
 	{
@@ -47,7 +77,13 @@ internal sealed class PreviewEndSheet : Grid
 		_scrim = scrim;
 		SemanticProperties.SetDescription(scrim, AppResources.Preview_Close);
 		var dismiss = new TapGestureRecognizer();
-		dismiss.Tapped += (_, _) => Dismissed?.Invoke(); // no-tap-count: closing the sheet is navigation; the choices are counted as preview_end_choice
+		dismiss.Tapped += (_, _) => // no-tap-count: closing the sheet is navigation; the choices are counted as preview_end_choice
+		{
+			if (_shape != PreviewEndShape.Page)
+			{
+				Dismissed?.Invoke(); // on the page the scrim only keeps the reading page under it out of reach; Android back closes
+			}
+		};
 		scrim.GestureRecognizers.Add(dismiss);
 		_card = NewCard(info);
 		Children.Add(scrim);
@@ -55,10 +91,6 @@ internal sealed class PreviewEndSheet : Grid
 		SizeChanged += (_, _) => Shape();
 		DinoFonts.ApplyBoldTree(this);
 	}
-
-	private BoxView _scrim = null!; // set by the constructor
-	private ScrollView _scroll = null!; // set by NewCard
-	private bool _twoPane;
 
 	/// <summary>
 	/// Slice 648 F3 (D7, board DuoPreviewEnd): on two panes the picture stays in the left pane, darkened (the scrim covers the left pane only, 45 % black), and the choices replace the right pane's content: no pop-up and no sheet, padding 22 and 24, centred in height.
@@ -76,28 +108,43 @@ internal sealed class PreviewEndSheet : Grid
 		Shape();
 	}
 
-	// A bottom sheet (at most 520 wide, centred) on a phone; a centred 460 pop-up with all four corners round on a tablet (Slice 648 F2, board PadPreviewEnd). A turn of the device re-shapes it where it stands.
+	// The board's page on a phone held upright, a bottom sheet (at most 520 wide, centred) held sideways, a centred 460 pop-up with all four corners round on a tablet (Slice 648 F2, board PadPreviewEnd). A turn of the device re-shapes it where it stands.
 	private void Shape()
 	{
 		if (_twoPane)
 		{
+			_shape = PreviewEndShape.TwoPane;
 			ShapeTwoPane();
 			return;
 		}
 
-		_scroll.VerticalOptions = LayoutOptions.Start;
-		ShapeButtonFaces(StoreLayout.SheetButtonPadX);
-		_card.HorizontalOptions = LayoutOptions.Center; // two panes made it Fill
-		bool popup = false;
+		bool popupSheets = false;
 		double popupWidth = SheetMaxWidth;
 		if (Width > 0 && Height > 0)
 		{
 			StoreSizes sizes = StoreLayout.SizesOf(Width, Height, DesktopTips.IsWindows, FoldState.Screen);
-			popup = sizes.PopupSheets;
-			popupWidth = popup ? sizes.EndPopupWidth : SheetMaxWidth;
+			popupSheets = sizes.PopupSheets;
+			popupWidth = popupSheets ? sizes.EndPopupWidth : SheetMaxWidth;
 		}
 
-		_popup = popup;
+		_shape = StoreLayout.EndShapeOf(twoPane: false, popupSheets, Width, Height);
+		if (_shape == PreviewEndShape.Page)
+		{
+			ShapePage();
+			return;
+		}
+
+		ShapeSheet(_shape == PreviewEndShape.Popup, popupWidth);
+	}
+
+	private void ShapeSheet(bool popup, double popupWidth)
+	{
+		UsePage(false);
+		SetTextSizes(page: false);
+		SetScrimTouchable(true);
+		_scroll.VerticalOptions = LayoutOptions.Start;
+		ShapeButtonFaces(StoreLayout.SheetButtonPadX);
+		_card.HorizontalOptions = LayoutOptions.Center; // two panes and the page made it Fill
 		_card.WidthRequest = Width > 0 ? StoreLayout.SheetWidth(Width, popupWidth) : -1;
 		_card.VerticalOptions = popup ? LayoutOptions.Center : LayoutOptions.End;
 		_cardShape.CornerRadius = popup ? new CornerRadius(SheetRadius) : new CornerRadius(SheetRadius, SheetRadius, 0, 0);
@@ -106,9 +153,27 @@ internal sealed class PreviewEndSheet : Grid
 		_card.MaximumHeightRequest = Height > 0 ? Height : double.PositiveInfinity; // the card never outgrows the page, so its ScrollView has a height to scroll in
 	}
 
+	// Board PreviewEnd (390 x 844): the picture on top over the full width (440 high, gives way on a small phone), the centred words, the two buttons at the bottom. It covers the whole reading page, header and player bar included; the page's own safe area keeps it below the status bar and the buttons above the home bar.
+	private void ShapePage()
+	{
+		UsePage(true);
+		SetTextSizes(page: true);
+		SetScrimTouchable(false);
+		ShapeButtonFaces(StoreLayout.SheetButtonPadX);
+		_card.WidthRequest = -1;
+		_card.HorizontalOptions = LayoutOptions.Fill;
+		_card.VerticalOptions = LayoutOptions.Fill;
+		_cardShape.CornerRadius = new CornerRadius(0);
+		_card.MaximumHeightRequest = double.PositiveInfinity;
+		_grabber.IsVisible = false;
+		_pagePicture.HeightRequest = StoreLayout.EndPageImageHeight(Height);
+	}
+
 	private void ShapeTwoPane()
 	{
-		_popup = false;
+		UsePage(false);
+		SetTextSizes(page: false);
+		SetScrimTouchable(true);
 		_card.WidthRequest = -1;
 		_card.HorizontalOptions = LayoutOptions.Fill;
 		_card.VerticalOptions = LayoutOptions.Fill;
@@ -118,6 +183,50 @@ internal sealed class PreviewEndSheet : Grid
 		_content.Padding = new Thickness(StoreLayout.DuoEndPadX, StoreLayout.DuoEndPadY);
 		_card.MaximumHeightRequest = double.PositiveInfinity;
 		ShapeButtonFaces(StoreLayout.DuoEndButtonPadX);
+	}
+
+	// The page's scrim only keeps what lies under it out of reach (it is not offered to a screen reader and a tap on it closes nothing); in every other shape it is the invisible close button.
+	private void SetScrimTouchable(bool closes) => CoveredView.SetHidden(_scrim, !closes);
+
+	private void SetTextSizes(bool page)
+	{
+		_title.FontSize = page ? PageTitleSize : SheetTitleSize;
+		_body.FontSize = page ? PageBodySize : SheetBodySize;
+	}
+
+	// The same views, laid out as the board's page (the picture over the full width, the words in a scroll, the buttons pinned under it) or as the card of the other shapes. A view has one parent, so each is taken out of the old one first.
+	private void UsePage(bool page)
+	{
+		if (_pageLayout == page)
+		{
+			return;
+		}
+
+		_pageLayout = page;
+		if (page)
+		{
+			_cover.Content = null;
+			_pagePicture.Content = _image;
+			_header.Remove(_text);
+			_pageScroll.Content = _text;
+			_content.Remove(_buttons);
+			_pageGrid.Add(_buttons, 0, 2);
+			_text.Spacing = 8;
+			_text.Padding = new Thickness(PageSide, PageTextTop, PageSide, 0);
+			_buttons.Padding = new Thickness(PageSide, ButtonGap, PageSide, PageButtonsBottom);
+			_card.Content = _pageGrid;
+			return;
+		}
+
+		_card.Content = _scroll;
+		_pageGrid.Remove(_buttons);
+		_content.Add(_buttons);
+		_buttons.Padding = new Thickness(0);
+		_pageScroll.Content = null;
+		_header.Add(_text);
+		_text.Padding = new Thickness(0);
+		_pagePicture.Content = null;
+		_cover.Content = _image;
 	}
 
 	private void ShapeButtonFaces(double sides)
@@ -132,7 +241,7 @@ internal sealed class PreviewEndSheet : Grid
 	/// <summary>One of the two ways on was chosen; the page closes the preview and acts.</summary>
 	public event Action<PreviewEndChoice>? Chosen;
 
-	/// <summary>The scrim was tapped (the page also calls <see cref="Close"/> for Android back): the sheet closes and the preview stays on its last page.</summary>
+	/// <summary>The scrim was tapped (the page also calls <see cref="Close"/> for Android back; on the full page only Back closes): the sheet closes and the preview stays on its last page.</summary>
 	public event Action? Dismissed;
 
 	public bool IsOpen => IsVisible;
@@ -141,20 +250,21 @@ internal sealed class PreviewEndSheet : Grid
 	{
 		Shape(); // the size may have changed while the sheet was hidden
 		IsVisible = true;
-		PreviewStore.Mark($"end sheet shape={(_twoPane ? "twopane" : _popup ? "popup" : "sheet")} width={_card.WidthRequest:0}"); // Debug: a tablet's flow proves the centred pop-up from this
+		PreviewStore.Mark($"end sheet shape={_shape.ToString().ToLowerInvariant()} width={_card.WidthRequest:0}"); // Debug: a flow proves the shape from this (page, sheet, popup, twopane)
 	}
 
 	public void Close() => IsVisible = false;
 
 	private Border NewCard(PreviewEndInfo info)
 	{
-		var content = new VerticalStackLayout { Spacing = 12, Padding = new Thickness(22, 10, 22, 24) };
+		var content = new VerticalStackLayout { Spacing = ButtonGap, Padding = new Thickness(22, 10, 22, 24) };
 		_content = content;
 		_grabber = new Border { WidthRequest = 40, HeightRequest = 5, BackgroundColor = Grabber, StrokeThickness = 0, HorizontalOptions = LayoutOptions.Center, StrokeShape = new RoundRectangle { CornerRadius = 3 } };
 		content.Add(_grabber);
-		content.Add(NewHeader(info));
-		content.Add(NewBigButton(PreviewEndChoice.BackToBooks, "PreviewEndBackToBooks", AppResources.Preview_BackToBooks));
-		content.Add(NewQuietLink());
+		content.Add(_header = NewHeader(info));
+		_buttons = new VerticalStackLayout { Spacing = ButtonGap, Children = { NewBigButton(PreviewEndChoice.BackToBooks, "PreviewEndBackToBooks", AppResources.Preview_BackToBooks), NewQuietLink() } };
+		content.Add(_buttons);
+		NewPage();
 		_cardShape = new RoundRectangle { CornerRadius = new CornerRadius(SheetRadius, SheetRadius, 0, 0) };
 		return new Border
 		{
@@ -167,26 +277,55 @@ internal sealed class PreviewEndSheet : Grid
 		};
 	}
 
-	// The board's end: the picture on top, then the centred title and body.
-	private static VerticalStackLayout NewHeader(PreviewEndInfo info)
+	// The page's own frame (the views it will hold are moved in by UsePage): the picture row, the scrolling words row and the buttons row. The board's picture is cropped around 50% 30%; MAUI has no object-position, so it is centred.
+	private void NewPage()
 	{
-		var image = new Image { Aspect = Aspect.AspectFill };
-		if (info.CoverFile is { } file)
+		_pagePicture = new Border
 		{
-			image.Source = ImageSource.FromFile(file);
-		}
-
-		var cover = new Border { WidthRequest = CoverWidth, HeightRequest = CoverHeight, BackgroundColor = CoverFill, StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = CoverRadius }, Content = image, HorizontalOptions = LayoutOptions.Center };
-		var title = new Label { Text = AppResources.Preview_EndTitle, FontSize = 28, FontAttributes = FontAttributes.Bold, TextColor = Ink, HorizontalTextAlignment = TextAlignment.Center };
-		var body = new Label { Text = AppResources.Format(AppResources.Preview_EndBody, info.Title), FontSize = 16, TextColor = Quiet, HorizontalTextAlignment = TextAlignment.Center };
-		SemanticProperties.SetHeadingLevel(title, SemanticHeadingLevel.Level1);
-		return new VerticalStackLayout { Spacing = 8, Children = { cover, title, body } };
+			BackgroundColor = CoverFill,
+			StrokeThickness = 0,
+			StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(0, 0, PagePictureRadius, PagePictureRadius) },
+			HorizontalOptions = LayoutOptions.Fill,
+			VerticalOptions = LayoutOptions.Start,
+		};
+		_pageScroll = new ScrollView { Orientation = ScrollOrientation.Vertical, VerticalOptions = LayoutOptions.Fill };
+		_pageGrid = new Grid { RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto)], BackgroundColor = SheetFill };
+		_pageGrid.Add(_pagePicture, 0, 0);
+		_pageGrid.Add(_pageScroll, 0, 1);
 	}
 
-	// The one big round button: the drawn face (input transparent) with a transparent real Button over it, the way the book page's buttons are made.
+	// The board's end: the picture on top, then the centred title and body.
+	private VerticalStackLayout NewHeader(PreviewEndInfo info)
+	{
+		_image = new Image { Aspect = Aspect.AspectFill };
+		if (info.CoverFile is { } file)
+		{
+			_image.Source = ImageSource.FromFile(file);
+		}
+
+		_cover = new Border { WidthRequest = CoverWidth, HeightRequest = CoverHeight, BackgroundColor = CoverFill, StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = CoverRadius }, Content = _image, HorizontalOptions = LayoutOptions.Center };
+		_title = new Label { Text = AppResources.Preview_EndTitle, FontSize = SheetTitleSize, FontAttributes = FontAttributes.Bold, TextColor = Ink, HorizontalTextAlignment = TextAlignment.Center };
+		_body = new Label { Text = AppResources.Format(AppResources.Preview_EndBody, info.Title), FontSize = SheetBodySize, TextColor = Quiet, HorizontalTextAlignment = TextAlignment.Center };
+		SemanticProperties.SetHeadingLevel(_title, SemanticHeadingLevel.Level1);
+		_text = new VerticalStackLayout { Spacing = 8, Children = { _title, _body } };
+		return _header = new VerticalStackLayout { Spacing = 8, Children = { _cover, _text } };
+	}
+
+	// An icon and its words side by side, centred; a long translation wraps (the words shrink) instead of being cut. The gap is a spacer, not a margin or padding, so it is the same on both sides in a right-to-left language.
+	private static FlexLayout NewIconRow(View icon, Label label, double gap)
+	{
+		var spacer = new BoxView { WidthRequest = gap, HeightRequest = 1, Color = Colors.Transparent };
+		FlexLayout.SetShrink(icon, 0);
+		FlexLayout.SetShrink(spacer, 0);
+		FlexLayout.SetShrink(label, 1);
+		return new FlexLayout { Direction = FlexDirection.Row, JustifyContent = FlexJustify.Center, AlignItems = FlexAlignItems.Center, Children = { icon, spacer, label } };
+	}
+
+	// The one big round button: the drawn face (input transparent) with a transparent real Button over it, the way the book page's buttons are made. The white book icon goes before its words.
 	private Grid NewBigButton(PreviewEndChoice choice, string automationId, string text)
 	{
 		var label = new Label { Text = text, FontSize = 18, FontAttributes = FontAttributes.Bold, TextColor = Colors.White, HorizontalTextAlignment = TextAlignment.Center, VerticalOptions = LayoutOptions.Center };
+		var icon = new IconView { Kind = IconKind.TwoBooks, Color = Colors.White, Size = BookIconSize, StrokeWidth = IconStroke, VerticalOptions = LayoutOptions.Center };
 		var face = new Border
 		{
 			MinimumHeightRequest = ButtonHeight,
@@ -195,10 +334,10 @@ internal sealed class PreviewEndSheet : Grid
 			StrokeThickness = 0,
 			StrokeShape = new RoundRectangle { CornerRadius = ButtonRadius },
 			Shadow = new Shadow { Brush = new SolidColorBrush(PlusEdge), Offset = new Point(0, ShadowDrop), Radius = 0, Opacity = 1 },
-			Content = label,
+			Content = NewIconRow(icon, label, BookIconGap),
 			InputTransparent = true,
 		};
-		AutomationProperties.SetIsInAccessibleTree(face, false);
+		AutomationProperties.SetIsInAccessibleTree(face, false); // the icon is never read out
 		_faces.Add(face);
 		var press = new Button { AutomationId = automationId, BackgroundColor = Colors.Transparent, TextColor = Colors.Transparent, BorderWidth = 0, Padding = 0, CornerRadius = (int)ButtonRadius };
 		SemanticProperties.SetDescription(press, text);
@@ -206,11 +345,19 @@ internal sealed class PreviewEndSheet : Grid
 		return new Grid { Children = { face, press } };
 	}
 
-	// "For grown-ups": the quiet link under the main button. It names no plan and no price; the grown-ups' lock does the rest.
-	private Button NewQuietLink()
+	// "For grown-ups": the quiet link under the main button, made the same way (a drawn face that takes no touch, a transparent real press over it). It names no plan and no price; the grown-ups' lock does the rest.
+	private Grid NewQuietLink()
 	{
-		var link = new Button { Text = AppResources.Preview_ForGrownUps, AutomationId = "PreviewEndForGrownUps", FontSize = 16, FontAttributes = FontAttributes.Bold, TextColor = Quiet, BackgroundColor = Colors.Transparent, HeightRequest = LinkHeight, BorderWidth = 0 };
-		link.Clicked += (_, _) => Chosen?.Invoke(PreviewEndChoice.ForGrownUps); // no-tap-count: counted as preview_end_choice by the page
-		return link;
+		var label = new Label { Text = AppResources.Preview_ForGrownUps, FontSize = 16, FontAttributes = FontAttributes.Bold, TextColor = Quiet, HorizontalTextAlignment = TextAlignment.Center, VerticalOptions = LayoutOptions.Center };
+		var lockIcon = new LockGlyph(open: false, Quiet, LockIconSize, IconStroke);
+		var face = NewIconRow(lockIcon, label, LockIconGap);
+		face.MinimumHeightRequest = LinkHeight;
+		face.Padding = new Thickness(16, 6);
+		face.InputTransparent = true;
+		AutomationProperties.SetIsInAccessibleTree(face, false); // the icon is never read out
+		var press = new Button { AutomationId = "PreviewEndForGrownUps", BackgroundColor = Colors.Transparent, TextColor = Colors.Transparent, BorderWidth = 0, Padding = 0, HeightRequest = LinkHeight, VerticalOptions = LayoutOptions.Fill };
+		SemanticProperties.SetDescription(press, AppResources.Preview_ForGrownUps);
+		press.Clicked += (_, _) => Chosen?.Invoke(PreviewEndChoice.ForGrownUps); // no-tap-count: counted as preview_end_choice by the page
+		return new Grid { MinimumHeightRequest = LinkHeight, Children = { face, press } };
 	}
 }
