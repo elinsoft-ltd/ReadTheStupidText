@@ -7,7 +7,7 @@
 
 **Analytics:** none: the app looks and behaves the same, only unused files leave the package
 
-**Touches:** `src/Dino/DinoReader.App/Platforms/Android/R8/DinoR8Resources.targets` (new) (over 20 lines), `src/Dino/DinoReader.App/Platforms/Android/Resources/raw/keep.xml` (new) (under 20 lines), `src/Dino/DinoReader.App/DinoReader.App.csproj` (under 20 lines), `tests/Dino/DinoReader.Tests/AndroidResourceShrinkTests.cs` (new) (over 20 lines), `.claude/test-map.json` (under 20 lines), `.github/scripts/scan-tests-picked.test.mjs` (under 20 lines), `.github/scripts/dino-own-tests.mjs` (under 20 lines)
+**Touches:** `src/Dino/DinoReader.App/Platforms/Android/R8/DinoR8Resources.targets` (new) (over 20 lines), `src/Dino/DinoReader.App/Platforms/Android/Resources/raw/keep.xml` (new) (under 20 lines), `src/Dino/DinoReader.App/DinoReader.App.csproj` (under 20 lines), `tests/Dino/DinoReader.Tests/AndroidResourceShrinkTests.cs` (new) (over 20 lines), `.claude/test-map.json` (under 20 lines), `.github/scripts/scan-tests-picked.test.mjs` (under 20 lines), `.github/scripts/dino-own-tests.mjs` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines)
 
 ## Why
 
