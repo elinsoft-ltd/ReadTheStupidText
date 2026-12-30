@@ -315,9 +315,31 @@ public static class SonosPlus
     private const string KoreanDate = "yyyy년 M월 d일";
     private const char PersianZero = '۰';
 
-    /// <summary>A date as the Connect page writes it (Slice 771c): the app language's own calendar and month names, never the device's, with that language's digits.</summary>
-    public static string ShownDate(DateTimeOffset date, CultureInfo culture, TimeZoneInfo zone) =>
-        InDigitsOf(TimeZoneInfo.ConvertTime(date, zone).DateTime.ToString(DateFormatOf(LanguageOf(culture)), culture), culture);
+    // Held here, not read from the platform: .NET's Farsi month names follow the Persian calendar on Windows, and what an iPhone or Android gives is its own data.
+    private static readonly string[] PersianGregorianMonths = ["ژانویه", "فوریه", "مارس", "آوریل", "مه", "ژوئن", "ژوئیه", "اوت", "سپتامبر", "اکتبر", "نوامبر", "دسامبر"];
+
+    /// <summary>A date as the Connect page writes it (Slice 771c): always Gregorian, as the stores' dates are, with the app language's month names and digits; nothing comes from the device's culture.</summary>
+    public static string ShownDate(DateTimeOffset date, CultureInfo culture, TimeZoneInfo zone)
+    {
+        DateTime day = TimeZoneInfo.ConvertTime(date, zone).DateTime;
+        AppLanguage language = LanguageOf(culture);
+        string written = language == AppLanguage.Persian
+            ? string.Create(CultureInfo.InvariantCulture, $"{day.Day} {PersianGregorianMonths[day.Month - 1]} {day.Year}")
+            : day.ToString(DateFormatOf(language), GregorianOf(culture));
+        return InDigitsOf(written, culture);
+    }
+
+    // The culture's own default calendar is not used: it is Persian, Hijri or Buddhist for some cultures and differs between platforms.
+    private static DateTimeFormatInfo GregorianOf(CultureInfo culture)
+    {
+        DateTimeFormatInfo format = (DateTimeFormatInfo)culture.DateTimeFormat.Clone();
+        if (culture.OptionalCalendars.OfType<GregorianCalendar>().FirstOrDefault() is { } gregorian)
+        {
+            format.Calendar = gregorian;
+        }
+
+        return format;
+    }
 
     /// <summary>A day count with the digits of the app's other lines in that language: Farsi writes Persian digits, every other language (Arabic too) 0 to 9.</summary>
     public static string ShownCount(int count, CultureInfo culture) => InDigitsOf(count.ToString(culture), culture);

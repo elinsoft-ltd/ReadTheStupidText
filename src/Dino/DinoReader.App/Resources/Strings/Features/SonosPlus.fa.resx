@@ -7,8 +7,8 @@
   <data name="SonosPlus_Offer" xml:space="preserve"><value>Sonos به Dino Plus نیاز دارد. با Dino Plus همه‌ی کتاب‌ها روی بلندگوهای شما پخش می‌شوند، حتی کتاب‌های رایگان.</value></data>
   <data name="SonosPlus_SeePlans" xml:space="preserve"><value>دیدن Dino Plus</value></data>
   <data name="SonosPlus_StoreNotReached" xml:space="preserve"><value>داینو نتوانست اشتراک شما را از فروشگاه بررسی کند. اتصال اینترنت را ببینید و دوباره تلاش کنید.</value></data>
-  <data name="SonosPlus_DaysLeft" xml:space="preserve"><value>Dino Plus: {0} روز مانده، تا {1}.</value></data>
-  <data name="SonosPlus_DayLeft" xml:space="preserve"><value>Dino Plus: ۱ روز مانده، تا {0}.</value></data>
+  <data name="SonosPlus_DaysLeft" xml:space="preserve"><value>Dino Plus شما: {0} روز مانده، تا {1}.</value></data>
+  <data name="SonosPlus_DayLeft" xml:space="preserve"><value>Dino Plus شما: ۱ روز مانده، تا {0}.</value></data>
   <data name="SonosPlus_EndsToday" xml:space="preserve"><value>این دوره‌ی Dino Plus شما امروز تمام می‌شود.</value></data>
   <data name="SonosPlus_Reconnect" xml:space="preserve"><value>Sonos از شما می‌خواهد هر ۳ ماه دوباره وصل شوید.</value></data>
   <data name="SonosPlus_ReconnectOn" xml:space="preserve"><value>بار بعد: {0}.</value></data>

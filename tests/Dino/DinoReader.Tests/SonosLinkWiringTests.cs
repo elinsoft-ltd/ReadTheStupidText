@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using DinoReader.BookBuilder;
 using DinoReader.Core;
@@ -279,6 +280,28 @@ public sealed class SonosLinkWiringTests
 
         Assert.DoesNotContain("Sub_StateRenews", page);
         Assert.DoesNotContain("SubscriptionStateLine", page);
+    }
+
+    // Slice 771c D11: a Persian or Arabic number right after a Latin name joins the name's left-to-right run ("Dino Plus: ۲۳" puts the 23 on the wrong side), so a word of the language stands between them.
+    [Theory]
+    [InlineData("fa")]
+    [InlineData("ar")]
+    public void A_right_to_left_page_string_puts_no_number_after_a_latin_name(string language)
+    {
+        (string Name, string Value)[] texts = new[]
+        {
+            App("Resources", "Strings", "AppResources." + language + ".resx"),
+            App("Resources", "Strings", "Features", $"SonosPlus.{language}.resx"),
+        }
+            .SelectMany(file => XDocument.Parse(file).Root!.Elements("data"))
+            .Select(data => (Name: data.Attribute("name")!.Value, data.Element("value")!.Value))
+            .Where(text => text.Name.StartsWith("SonosPlus_", StringComparison.Ordinal) || text.Name.StartsWith("SonosLink_", StringComparison.Ordinal))
+            .ToArray();
+
+        Assert.Contains(texts, text => text.Name == "SonosPlus_DaysLeft");
+        Assert.Contains(texts, text => text.Name == "SonosLink_Title");
+        Regex numberAfterLatin = new(@"[A-Za-z][\s\p{P}]*(\p{Nd}|\{\d)");
+        Assert.Empty(texts.Where(text => numberAfterLatin.IsMatch(text.Value)));
     }
 
     // Slice 771c: the last day's words hold for a renewing and a cancelled plan alike.

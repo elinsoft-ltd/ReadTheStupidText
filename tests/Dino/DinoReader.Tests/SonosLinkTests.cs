@@ -351,12 +351,15 @@ public class SonosLinkTests
         Assert.Contains("minutes", DinoReader.Testing.PurchasesHookPlan.LaunchKeys);
     }
 
-    // Slice 771c D9: dates and counts follow the app language whatever the device's culture is; Farsi numbers take the digits of the app's other Farsi lines.
+    // Slice 771c D9, D12: dates and counts follow the app language whatever the device's culture is; every date is Gregorian, also where the culture's own calendar is Persian or Hijri. Farsi numbers take the digits of the app's other Farsi lines.
     [Theory]
     [InlineData("en", "22 Jan 2027", "23")]
     [InlineData("ar", "22 يناير 2027", "23")]
+    [InlineData("ar-SA", "22 يناير 2027", "23")]
     [InlineData("ja", "2027年1月22日", "23")]
-    [InlineData("fa", "۲ بهمن ۱۴۰۵", "۲۳")]
+    [InlineData("ko", "2027년 1월 22일", "23")]
+    [InlineData("th", "22 ม.ค. 2027", "23")]
+    [InlineData("fa", "۲۲ ژانویه ۲۰۲۷", "۲۳")]
     public void DatesAndCounts_AreWrittenInTheAppLanguage(string language, string date, string count)
     {
         CultureInfo device = CultureInfo.CurrentCulture;
