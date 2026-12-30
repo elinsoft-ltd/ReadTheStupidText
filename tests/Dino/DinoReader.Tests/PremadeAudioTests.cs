@@ -310,6 +310,11 @@ public class PremadeAudioTests
     }
 
     public static IEnumerable<TheoryDataRow<string, string>> CjkBooks() =>
+        ContentSkip.MissingReason() is { } reason
+            ? [new TheoryDataRow<string, string>("none", "none") { Skip = reason }] // Slice 769 A4: data is built at discovery, where a skip thrown by the hook would be a discovery failure
+            : CjkBookRows();
+
+    private static IEnumerable<TheoryDataRow<string, string>> CjkBookRows() =>
         new[] { "ja", "zh" }.SelectMany(language => Directory.GetDirectories(DinoReader.BookBuilder.Books.RequireContentRoot())
             .Where(dir => Path.GetFileName(dir) != "good-enough") // not a store book: StoreBuilder cannot build it (1 page, 11 pictures)
             .Select(dir => new TheoryDataRow<string, string>(Path.GetFileName(dir), language))

@@ -207,3 +207,7 @@ In `src/DinoReader.App/CLAUDE.md`: every Dino book has `content/dino/<book>/back
 - Item 6: iOS on a device.
 - Item 6: the text-only view screenshot was not reviewed.
 - Item 6: the Farsi/Arabic author line wraps "Ashkan / Sirous" in the 300 card (check against BC3).
+
+## Seen later (2026-12-29)
+
+- Dino on a phone held sideways (seen on the emulator, 2026-12-29, three new books): the back button and view switch float over the top of the page picture and cover faces drawn there (The North Wind and the Sun pages 3, 5, 6, 9; The Fox and the Crow 7, 8, 9, 10), and the back cover is cropped to a wide strip, so its characters are mostly out of view. Both follow the owner's mocks (`ReadingScreenLayout.cs:15`, `BackCoverPages.cs:154`), so a change needs the owner's word or a new mock first.

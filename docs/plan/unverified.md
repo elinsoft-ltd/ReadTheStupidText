@@ -38,8 +38,15 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 769: Dino: leftovers of night 2026-12-28-1931 and the open small review findings ([slice](slices/769-dino-feedback-loop-2026-12-28-leftovers.md))
+- [session] A7: a Left while the story is still loading. The "just opened" case found the read already started at its first Left. `LeftStepBackTests` covers the class only with the flag that playing and loading share (`playing: true`); no test covers `ReadingPage.SkipAsync` setting it in the loading state.
+- [phone] A3: the phone runner's restore on a real phone after the batch 3 change of `tools/phone/flows-lib.ps1`.
+- [phone] A1: `dino-shelf-columns` timed out at 6 minutes and `dino-landscape-shelf` at 2 minutes on the emulator during the check, so neither has a pass from this slice.
+
 ### Slice 766: Dino on Sonos: a book plays on the owner's real Sonos ([slice](slices/766-dino-sonos-works-on-a-real-speaker.md))
-- [phone] After the Worker is live and the S21 has a Dino release with 495137b55 (it had 1.149.13), add Dino in the Sonos app: it must show Dino as added, with screenshots and the `dino_usage` rows of the same minutes (`handback`, then `token_ok`). This closes boxes 4 and 8; if the add still fails, the slice file names the next route. (live check 2026-12-29: release not live)
+- [x] ~~[phone] After the Worker is live and the S21 has a Dino release with 495137b55 (it had 1.149.13), add Dino in the Sonos app: it must show Dino as added, with screenshots and the `dino_usage` rows of the same minutes (`handback`, then `token_ok`).~~ Done 2026-12-30 00:05-00:07 UTC on the S21 with 1.150.16: Sonos showed "Setup complete - You're all set"; Worker rows `confirm_ok` then `token_ok` (details in the slice file, item 8).
+- [session] The app's own `screen` `sonos_link:handback` row for a real add: none reached `dino_usage` from the S21's 2026-12-30 00:06 add (no Android app row at all between 00:00 and 00:12 UTC; the app sends rows in batches, so it may come later). Read `dino_usage` for a `handback` row from Android 1.150.16 or newer; if none shows within a day of real adds, the send path needs a slice. Not an owner step.
+- [phone] A second Sonos add with Dino already open in the background (the emulator showed it works; not run on the real Sonos for time). Not an owner step.
 - [owner] **You:** check the Dino service's sign-in setting at Sonos | Sign in at https://developer.sonos.com/s/detail/a6BPs000000qWNBMA2 (not signed in, read 2026-12-29 15:49 UTC). A session then reads the Dino integration and its version manager in Chrome (OAuth selected, Application Link authentication enabled) and changes nothing.
 
 ### Slice 767: Dino: the grown-up hold takes 1 second instead of 2 ([slice](slices/767-dino-grown-up-hold-one-second.md))
@@ -49,7 +56,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] The menu (bottom bar and side rail) on iOS with the merged code, not an owner step: run `dinoreader-ios-sim.yml` with `ios-corner-tabs.yaml`, `ios-landscape-gate.yaml` and `ios-onboarding-tour.yaml`. GitHub runs 52490102627, 52493226333 and 52502393068 did not complete. (live check 2026-12-29: release not live)
 
 ### Slice 729: Dino: build the iOS app with Xcode 27.3 ([slice](slices/729-dino-ios-xcode-27-3.md))
-- [owner] **You:** Install .NET SDK 11.0.101 on this PC | paste this into PowerShell and press Yes on the one Windows prompt: `Start-Process pwsh -Verb RunAs -ArgumentList '-NoExit','-Command','winget install -e --id Microsoft.DotNet.SDK.11 --version 11.0.101; if ($LASTEXITCODE -eq 0) { dotnet workload install android ios maccatalyst maui-android maui-ios maui-windows --version 11.0.101.2 }'` (it installs the [SDK](https://builds.dotnet.microsoft.com/dotnet/Sdk/11.0.101/dotnet-sdk-11.0.101-win-x64.exe) and then the workloads). Afterwards an agent checks `dotnet --list-sdks` and `dotnet workload list`, and `global.json`, `tools/cloud/ensure-dotnet.sh` and its test can move to 11.0.101.
+- [x] ~~[owner] **You:** Install .NET SDK 11.0.101 on this PC~~ Done (owner, 2026-12-30: "installed donet"). Checked 2026-12-30: `dotnet --list-sdks` shows 11.0.101 next to 11.0.100, and outside the repo `dotnet workload list` reports workload version 11.0.101.2 with android, ios, maccatalyst, maui-android, maui-ios and maui-windows. Moving `global.json`, `tools/cloud/ensure-dotnet.sh` and its test to 11.0.101 is Slice 729's own work (draft PR #2747). The original step: paste this into PowerShell and press Yes on the one Windows prompt: `Start-Process pwsh -Verb RunAs -ArgumentList '-NoExit','-Command','winget install -e --id Microsoft.DotNet.SDK.11 --version 11.0.101; if ($LASTEXITCODE -eq 0) { dotnet workload install android ios maccatalyst maui-android maui-ios maui-windows --version 11.0.101.2 }'` (it installs the [SDK](https://builds.dotnet.microsoft.com/dotnet/Sdk/11.0.101/dotnet-sdk-11.0.101-win-x64.exe) and then the workloads). Afterwards an agent checks `dotnet --list-sdks` and `dotnet workload list`, and `global.json`, `tools/cloud/ensure-dotnet.sh` and its test can move to 11.0.101.
 
 ### Slice 762: Dino: the Microsoft Store's English name is still the old one ([slice](slices/762-dino-microsoft-store-english-name.md))
 - [chrome] That a release's `msstore submission update` carrying the English title "Dino: Kids Books & Stories" is published under that title, and that the same call accepts the German title from `de.md` (needs the next Dino Windows release).
@@ -64,10 +71,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] The clean-up after a failed `dino-playlists`: the check passed in both VM runs, so that path did not run. (live check 2026-12-29: release not live)
 
 ### Slice 760: Dino: leftovers from night 2026-12-26-1223 ([slice](slices/760-dino-night-1226-1223-leftovers.md))
-- [session] Item 1: the iOS cold start on a Mac (`ios-open-book-swipe-back.yaml` through the queue, `--device 'iPad Pro 13-inch .*'`): the step's log shows the two `retry.mjs` lines and no timeout. (live check 2026-12-29: release not live)
-- [session] Item 3: that iPad run shows no "Open in Dino?" sheet, and a run with `force_sim_loss=true` covers the replacement simulator. (live check 2026-12-29: release not live)
-- [session] Item 4: `store-book-page.yaml` on an iPhone simulator, through the queue. (live check 2026-12-29: release not live)
-- [session] Item 17: a plain `dinoreader-ios-sim.yml` run after the merge shows `old screenshot drafts deleted`. (live check 2026-12-29: release not live)
+- [owner] **You:** listen for the pig in Dino Reader on this PC | Item 14: open Dino Reader from the Start menu, open The Three Little Pigs and let it read page 5; right after "Not by the hair of my chinny chin chin!" you should hear a pig. Say yes or no.
 
 ### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part S) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
 - [phone] iPhone Duo simulator or device: scroll the covers to the bottom, open Settings, come back: position kept, no stall (S2 item 2, decides whether the list height needs a fix). (live check 2026-12-29: release not live)
@@ -225,7 +229,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] The flow `store-book-page` was stopped by the 10-minute cap with no result (its test authors are not affected by the change). (live check 2026-12-29: release not live)
 
 ### Slice 745: Dino: animal sounds play on Windows ([slice](slices/745-dino-animal-sounds-play-on-windows.md))
-- [session] The app plays the animal sound on a PC with a sound device (Slice 760 item 14: the VM has none, so `dino-animal-sound` fails there; the packaged `animal-pig.m4a` played in a probe outside the app). (live check 2026-12-29: release not live)
 - [cloud] iOS: the package holds `animal-pig.m4a`; pull requests build no iOS package, so list the next iOS build's contents. (live check 2026-12-29: release not live)
 
 ### Slice 480: Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
@@ -1144,6 +1147,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [chrome] The live App Store page shows the new sets and previews once Apple approves 1.136.5 (WAITING_FOR_REVIEW, ASC API 2026-11-25). (live check 2026-12-23: unreachable: the public lookup API shows 1.149.1 live with 7 iPhone and 7 iPad screenshots; it does not list previews and apps.apple.com is not an allowed Chrome domain)
 
 ### Slice 444: Dino: iPhone Duo store screenshot set and Duo preview ([slice](slices/444-dino-iphone-duo-store-screenshots-and-preview.md))
+- [owner] **You:** say "send the iPhone Duo pictures to the App Store" in a normal chat | creates a new App Store version named after the newest build (1.150.16 on 2026-12-29 21:44Z) and uploads the pictures and previews, no submission for review: https://appstoreconnect.apple.com/apps/6825053435/distribution
 - [session] **Emulator:** `store-screenshots.ps1 -App dino -Form phone` passed 2026-12-15 (151.0 s, 7 PNGs; Slice 595 item 9); the 7 pictures have not been viewed. (live check 2026-12-29: release not live)
 - [phone] The record intro's row names now carry the line count: what TalkBack says on a speaker row is not heard on a device. (Slice 750 item 3, copied from the slice file; not run) (live check 2026-12-29: release not live)
 - [owner] The record intro's row names now carry the line count: what VoiceOver says on a speaker row is not heard on an iPhone. (Slice 750 item 3, copied from the slice file; not run)
