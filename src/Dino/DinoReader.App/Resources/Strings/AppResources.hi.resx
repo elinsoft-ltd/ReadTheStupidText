@@ -403,7 +403,6 @@
   <data name="SonosLink_Expired" xml:space="preserve"><value>इस लिंक का समय खत्म हो गया है। Sonos ऐप से फिर शुरू करें।</value></data>
   <data name="SonosLink_Busy" xml:space="preserve"><value>Dino का स्टोर अभी व्यस्त है। थोड़ी देर में फिर कोशिश करें।</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>फिर कोशिश करें</value></data>
-  <data name="SonosLink_FreeOnly" xml:space="preserve"><value>जुड़ गया, पर Sonos पर अभी सिर्फ़ मुफ़्त किताबें चलेंगी। Dino आपकी सदस्यता की पुष्टि नहीं कर सका। सदस्यता चालू दिखने पर Dino फिर से खोलें, तब पैसे वाली किताबें भी चलेंगी।</value></data>
   <data name="NewBooks_Tag" xml:space="preserve"><value>नई</value></data>
   <data name="NewBooks_HeadingOne" xml:space="preserve"><value>नई किताब आ गई!</value></data>
   <data name="NewBooks_HeadingMany" xml:space="preserve"><value>{0} नई किताबें आ गईं!</value></data>

@@ -431,7 +431,6 @@
   <data name="SonosLink_Expired" xml:space="preserve"><value>Questo link è scaduto. Ricomincia dall’app Sonos.</value></data>
   <data name="SonosLink_Busy" xml:space="preserve"><value>Il negozio di Dino è occupato in questo momento. Riprova tra un attimo.</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>Riprova</value></data>
-  <data name="SonosLink_FreeOnly" xml:space="preserve"><value>Collegato, ma su Sonos si ascolteranno solo i libri gratuiti. Dino non ha potuto confermare il tuo abbonamento. Riapri Dino quando risulta attivo e arriveranno anche i libri a pagamento.</value></data>
   <data name="NewBooks_Tag" xml:space="preserve"><value>NOVITÀ</value></data>
   <data name="NewBooks_HeadingOne" xml:space="preserve"><value>C’è un libro nuovo!</value></data>
   <data name="NewBooks_HeadingMany" xml:space="preserve"><value>Ci sono {0} libri nuovi!</value></data>

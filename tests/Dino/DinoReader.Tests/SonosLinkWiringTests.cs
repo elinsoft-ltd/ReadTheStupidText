@@ -158,9 +158,9 @@ public sealed class SonosLinkWiringTests
     {
         string source = App("SonosLinkPage.xaml.cs");
 
-        foreach (string line in source.Split('\n').Where(l => l.Contains("Log(") || l.Contains("ScreenOf(")))
+        foreach (string line in source.Split('\n').Where(l => l.Contains("Log(") || l.Contains("ScreenOf(")).Select(l => l.Split("//")[0])) // the code of the call, not its comment
         {
-            Assert.DoesNotContain("proof", line.Replace("proof refused", string.Empty), StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("proof", line, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("_code", line);
             Assert.DoesNotContain("claim", line, StringComparison.OrdinalIgnoreCase);
         }
