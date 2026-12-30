@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="SonosPlus_Offer" xml:space="preserve"><value>Sonos 需要 Dino Plus。有了 Dino Plus，所有书（包括免费的）都能在你的音箱上播放。</value></data>
+  <data name="SonosPlus_SeePlans" xml:space="preserve"><value>查看 Dino Plus</value></data>
+  <data name="SonosPlus_StoreNotReached" xml:space="preserve"><value>Dino 没能在商店里确认你的订阅。请检查网络连接后再试一次。</value></data>
+  <data name="SonosPlus_DaysLeft" xml:space="preserve"><value>Dino Plus：还剩 {0} 天，到 {1}。</value></data>
+  <data name="SonosPlus_DayLeft" xml:space="preserve"><value>Dino Plus：还剩 1 天，到 {0}。</value></data>
+  <data name="SonosPlus_EndsToday" xml:space="preserve"><value>你当前这期 Dino Plus 今天到期。</value></data>
+  <data name="SonosPlus_Reconnect" xml:space="preserve"><value>Sonos 要求每 3 个月重新连接一次。</value></data>
+  <data name="SonosPlus_ReconnectOn" xml:space="preserve"><value>下一次：{0}。</value></data>
+  <data name="SonosPlus_ReconnectDue" xml:space="preserve"><value>该重新连接了。Sonos 每 3 个月要求一次。</value></data>
+  <data name="SonosPlus_PhoneOnly" xml:space="preserve"><value>要连接 Sonos，请在手机上打开这个链接。Windows 版 Dino 无法连接。</value></data>
+  <data name="SonosPlus_NotOpened" xml:space="preserve"><value>Dino 没能打开 Sonos 应用。请打开 Sonos 后再试一次。</value></data>
+</root>
