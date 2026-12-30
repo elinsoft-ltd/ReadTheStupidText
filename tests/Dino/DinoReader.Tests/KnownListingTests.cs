@@ -69,7 +69,7 @@ public sealed class KnownListingTests
     // Slice 775 C1a: made-up titles and texts, with non-Latin text, at about the real weight of a store entry (14,100 bytes a book).
     private static string ListingOf(int books)
     {
-        string padding = string.Concat(Enumerable.Repeat("Tiny tale \u0645\u0627\u0645\u0627\u0646 \u65e5\u672c\u8a9e \u0e44\u0e17\u0e22 ", 150));
+        string padding = string.Concat(Enumerable.Repeat("Tiny tale \u0645\u0627\u0645\u0627\u0646 \u65e5\u672c\u8a9e \u0e44\u0e17\u0e22 ", 600));
         var entries = new List<string>();
         for (int i = 0; i < books; i++)
         {
