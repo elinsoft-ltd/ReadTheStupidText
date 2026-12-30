@@ -15,6 +15,7 @@
 # Designed to finish inside 10 minutes (each wait is 10 to 45 s, no fixed sleeps over 1 s).
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 . "$PSScriptRoot\_lib.ps1"
+$script:UiaRetryGuard = { Assert-AppAlive }   # Slice 780: a failed search on a dead app names the death at once, with no retries
 
 $FullWidth = 1920
 $FullHeight = 1080
@@ -136,7 +137,7 @@ function Wait-GoneId {
 function Find-AllById {
     param($Root, [string] $Id)
     $cond = New-Object System.Windows.Automation.PropertyCondition($script:AutomationElement::AutomationIdProperty, $Id)
-    return @($Root.FindAll($script:TreeScope::Descendants, $cond) | Where-Object { -not $_.Current.BoundingRectangle.IsEmpty })
+    return @(Invoke-UiaSearch -What "all of element $Id" { $Root.FindAll($script:TreeScope::Descendants, $cond) | Where-Object { -not $_.Current.BoundingRectangle.IsEmpty } })
 }
 
 function Send-Escape {
@@ -439,17 +440,20 @@ function Find-LikeCards {
     $byCard = New-Object System.Windows.Automation.PropertyCondition($script:AutomationElement::AutomationIdProperty, 'StoreCard')
     $byTitle = New-Object System.Windows.Automation.PropertyCondition($script:AutomationElement::NameProperty, $LikeTitle)
     $either = New-Object System.Windows.Automation.OrCondition($byCard, $byTitle)
-    $inRow = $false
-    $cards = foreach ($element in (Get-DinoWindow).FindAll($script:TreeScope::Descendants, $either)) {
-        if ($element.Current.AutomationId -eq 'StoreCard') { if ($inRow) { $element } } else { $inRow = $true }
-    }
-    return @($cards)
+    $window = Get-DinoWindow
+    return @(Invoke-UiaSearch -What 'the "If you like this one" cards' {
+        $inRow = $false
+        foreach ($element in $window.FindAll($script:TreeScope::Descendants, $either)) {
+            if ($element.Current.AutomationId -eq 'StoreCard') { if ($inRow) { $element } } else { $inRow = $true }
+        }
+    })
 }
 
 function Find-HomeCards {
     # Every card in the window, scrolled into view or not: the home's own ones while no page is open over it.
     $byCard = New-Object System.Windows.Automation.PropertyCondition($script:AutomationElement::AutomationIdProperty, 'StoreCard')
-    return @((Get-DinoWindow).FindAll($script:TreeScope::Descendants, $byCard))
+    $window = Get-DinoWindow
+    return @(Invoke-UiaSearch -What 'the store cards' { $window.FindAll($script:TreeScope::Descendants, $byCard) })
 }
 
 function Select-CardOf {
@@ -638,6 +642,11 @@ function Test-BackToStoreRounds {
     return "Back to the store $BackRounds of $BackRounds with '$book' in process $($script:App.Id) ($($seen -join ', '))"
 }
 
+function Get-LookCounts {
+    # Told in the pass and the failure message: how often a look at the app had to be made again.
+    return "empty window looks: $script:EmptyWindowLooks; UI Automation search retries: $script:UiaRetries"
+}
+
 function Test-Member {
     # The second request makes the account a Dino Plus member; the home shows the badge and its sheet opens.
     $notes = @(Send-StoreFake 'paid=all state=active')
@@ -680,10 +689,10 @@ Invoke-Check -ResultFile $ResultFile -Body {
         $script:StoreStep = 'All books at 1024 wide'
         $notes += Test-NarrowAllBooks
         Assert-AppAlive
-        "Windows store: $($notes -join '; '); empty window looks: $script:EmptyWindowLooks"
+        "Windows store: $($notes -join '; '); $(Get-LookCounts)"
     } catch {
         # What the window held when a step failed: its picture (store-failed.png, copied out with the others) and its first names. A dead app is named first, whatever error it caused.
-        $failure = Get-FailureWithAppState $_.Exception.Message
+        $failure = "$(Get-FailureWithAppState $_.Exception.Message) | $(Get-LookCounts)"
         try {
             Save-Screen (Join-Path $ResultsDir 'store-failed.png') | Out-Null
             $failure += ' | UI: ' + ((Get-VisibleNames (Get-DinoWindow) 60) -join ' / ')
