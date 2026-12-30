@@ -19,6 +19,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 785 | Dino: the Russian and Ukrainian "story of" lines have wrong grammar | planned (2026-12-30) | | | [785](docs/plan/slices/785-dino-ru-uk-story-of-lines.md) |
 | 777 | Dino Plus: "The growing library" page, real savings, day-5 reminder | planned (2026-12-30; 2 parts); part A uses Slice 775 part A's prices (merged, #2825) | | | [777](docs/plan/slices/777-dino-plus-growing-library.md) |
 | 776 | Dino store: search in every story language, author pages, new rows and filters | planned (2026-12-30; 3 parts), part C starts after Slice 775 part E (part A is merged, #2825). It shows their offers and paperbacks | | | [776](docs/plan/slices/776-dino-store-search-authors-filters.md) |
 | 775 | Dino: new books on the child's shelf, the preview's end, the book page with offers and paperbacks | planned (2026-12-30; 5 parts); parts A and C merged; A1, A2 (reading on released products) and C1 (start-up timing) open; B, D, E not built | #2825, #2828 | | [775](docs/plan/slices/775-dino-shelf-preview-book-page.md) |
