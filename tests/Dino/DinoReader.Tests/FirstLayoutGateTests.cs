@@ -71,19 +71,19 @@ public sealed class FirstLayoutGateTests
     public async Task Open_never_runs_a_waiters_code_on_the_thread_that_opens()
     {
         var gate = new FirstLayoutGate();
-        int openingThread = -1;
-        int continuedOn = -2;
+        using var release = new ManualResetEventSlim(false);
         Task waiter = Task.Run(async () =>
         {
             await gate.WaitAsync(Patience);
-            continuedOn = Environment.CurrentManagedThreadId;
+            release.Wait(Patience); // the waiter's own code holds its thread: run inline, Open() would be held with it
         }, TestContext.Current.CancellationToken);
         await Task.Delay(50, TestContext.Current.CancellationToken); // let the waiter start waiting
 
-        openingThread = Environment.CurrentManagedThreadId;
-        gate.Open();
+        Task opening = Task.Run(gate.Open, TestContext.Current.CancellationToken);
+        bool openReturned = opening.Wait(TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken);
+        release.Set();
         await waiter.WaitAsync(Patience, TestContext.Current.CancellationToken);
 
-        Assert.NotEqual(openingThread, continuedOn);
+        Assert.True(openReturned);
     }
 }
