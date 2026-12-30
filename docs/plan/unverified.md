@@ -237,6 +237,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] **You:** watch the two new trailers and say yes or no for each | both are built (read 2026-12-30), sound on: Windows `D:\DinoMarketing\tools\dino\promo\store-landscape\renders\dino-microsoft-store-trailer.mp4`, Android `D:\DinoMarketing\tools\dino\promo\store-android\renders\dino-android-trailer.mp4`. After a yes the agent uploads both to YouTube, runs the Microsoft dry run (C3) and prepares the Play video change; each store send still needs your own yes.
 - [session] The new `Test-ForeignBusy` path in `tools/recording-lock.ps1` (reused-PID check by StartTime) has unit tests only (`tools/test-recording-lock.ps1`), no live recording run. (live check 2026-12-29: release not live)
 - [session] Windows VM: Esc and Back leaving the reading and recording pages after item 2f (the second back arrow removed) have not been reported from a live run. (live check 2026-12-29: release not live)
+- [session] Part D and then C3 with the new Windows file. The old unlisted video 5-XsKgwvaA4 stays up until the Play change is live.
+- [session] The accepted draft differences (C3's script half) have unit tests only, no dry run since; that the Chinese title is published as sent with the trailer is known only from the read-back after the apply (C3).
+- [session] A second take of a feature clip in `dino-store-shots.ps1` has unit tests only: the VM run of 2026-12-30 (`-FeatureClips all`, exit 0, 0 repeated frames) needed one take per clip.
 
 ### Slice 701: Dino: onboarding redesign (part E) ([slice](slices/701-dino-onboarding-redesign.md))
 - [session] Windows: the tour's ring was not compared with its logged rectangle (that line is written only in Debug builds, the VM package is Release); the rings sit on their buttons by eye. (live check 2026-12-29: release not live)
