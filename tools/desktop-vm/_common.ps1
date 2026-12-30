@@ -384,6 +384,32 @@ function Restore-CleanCheckpoint {
     if (-not $Quiet) { Write-Host "VM restored to checkpoint '$($script:CheckpointName)'." }
 }
 
+function Get-ProcessorProblem {
+    # Slice 764 item 5: pure. The processor count can only be changed while the VM is off; a restored checkpoint in a saved state (taken with the VM running) cannot be changed, so the run stops with a plain message before it starts.
+    param([string] $State, [int] $Count)
+    if ($Count -lt 1) { return "-Processors $Count is not a processor count (1 or more)." }
+    if ($State -ne 'Off') { return "the VM is '$State' after the restore of '$($script:CheckpointName)', not Off, so its processor count cannot be changed (a checkpoint in a saved state keeps its count). Run without -Processors, or take 'clean' again with the VM off."; }
+    return $null
+}
+
+function Set-VmProcessorCount {
+    # Slice 764 item 5: sets the restored VM's processor count while it is off, then starts it. The checkpoint itself is never changed; the restore at the end of a run puts the count back.
+    param([Parameter(Mandatory)] [int] $Count)
+    $problem = Get-ProcessorProblem -State "$((Get-VM -Name $script:VmName -ErrorAction Stop).State)" -Count $Count
+    if ($problem) { throw "Cannot set $Count processors: $problem" }
+    Set-VMProcessor -VMName $script:VmName -Count $Count
+    Write-Host "VM processors set to $Count for this run (the restore of '$($script:CheckpointName)' at the end puts the count back)."
+    Start-VM -Name $script:VmName | Out-Null
+}
+
+function Test-CheckCold {
+    # Slice 764 item 5: a check whose first lines carry `# cold-start` measures the first start after the guest booted, so the harness runs it FIRST, before the app's first check
+    # (dino-onboarding-keys starts the app, which would turn the cold start warm); it works on the app's first-run page.
+    param([Parameter(Mandatory)] [string] $Path)
+    foreach ($line in (Get-Content $Path -TotalCount 12)) { if ($line -match '^#\s*cold-start\s*$') { return $true } }
+    return $false
+}
+
 function Invoke-InteractiveScript {
     # Runs a script file already inside the guest in the signed-in user's desktop session (UIA, tray and hotkeys need it;
     # a PowerShell Direct session is a separate non-interactive logon). Returns the parsed result file.

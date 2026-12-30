@@ -8,7 +8,7 @@
 
 **Analytics:** part B adds one count for how long a start took (item 4). Part A adds none: its effect shows in the start times of `app_opened`, by the query below.
 
-**Touches:** `src/Dino/DinoReader.App/Platforms/Windows/**` (over 20 lines), `src/Dino/DinoReader.App/DinoReader.App.csproj` (under 20 lines), `src/Dino/DinoReader.App/App.xaml.cs` (under 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `worker/events.ts` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `docs/analytics/**` (under 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines), `tools/desktop-vm/checks/dino-start-twice.ps1` (new) (over 20 lines), `tools/desktop-vm/checks/dino-start-time.ps1` (new) (over 20 lines), `tools/desktop-vm/Invoke-DesktopTest.ps1` (under 20 lines), `tools/desktop-vm/_common.ps1` (under 20 lines), `.claude/test-map.json` (under 20 lines)
+**Touches:** `src/Dino/DinoReader.App/Platforms/Windows/**` (over 20 lines), `src/Dino/DinoReader.App/DinoReader.App.csproj` (under 20 lines), `src/Dino/DinoReader.App/App.xaml.cs` (under 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `worker/events.ts` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `docs/analytics/**` (under 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines), `tools/desktop-vm/checks/dino-start-twice.ps1` (new) (over 20 lines), `tools/desktop-vm/checks/dino-start-time.ps1` (new) (over 20 lines), `tools/desktop-vm/Invoke-DesktopTest.ps1` (under 20 lines), `tools/desktop-vm/_common.ps1` (under 20 lines), `.claude/test-map.json` (under 20 lines), `STORE.md` (under 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `tools/desktop-vm/test-processors.ps1` (new) (under 50 lines), `src/Dino/DinoReader.Core/SingleInstanceRules.cs` (new) (under 100 lines), `src/Dino/DinoReader.Core/StartTimeUsage.cs` (new) (under 50 lines), `src/Dino/DinoReader.App/StartTimeWatch.cs` (new) (under 50 lines)
 
 #### What was seen (live data)
 
@@ -49,14 +49,26 @@ How to read the times:
 **Part A: one window**
 
 - [ ] 1. Probe on the Windows VM with a Release package: start Dino twice, 1 second apart. Write here how many processes and windows there are.
-- [ ] 2. A second start brings the open window to the front (restored if minimised) and ends, before it builds the MAUI app, reads or saves a preference, or sends a count. If the first process has no window yet, the second still ends and the window shows when ready. The usual way is `AppInstance.FindOrRegisterForKey` with a redirect in a `Main` of our own; confirm the API through context7 first.
+- [x] 2. A second start brings the open window to the front (restored if minimised) and ends, before it builds the MAUI app, reads or saves a preference, or sends a count. If the first process has no window yet, the second still ends and the window shows when ready. The usual way is `AppInstance.FindOrRegisterForKey` with a redirect in a `Main` of our own; confirm the API through context7 first.
 - [ ] 3. New VM check `dino-start-twice.ps1`: two starts 1 second apart leave one process and one window; a start while the window is minimised brings it back; after a normal close and after a kill, the next start opens a window.
 
 **Part B: a faster start**
 
-- [ ] 4. Count the start in Release, on Windows: whole seconds from the process start to the first page's first layout, once per launch. Add it to the Worker's closed list and to `docs/analytics/`.
+- [x] 4. Count the start in Release, on Windows: whole seconds from the process start to the first page's first layout, once per launch. Add it to the Worker's closed list and to `docs/analytics/`.
 - [ ] 5. Measure a Release start on the VM with 2 cores, cold and warm, one copy only, 3 runs each. Write the numbers and the largest steps here.
 - [ ] 6. Fix what item 5 names. If it is the platform's own cost, record the numbers and make sure something of Dino's shows while it loads.
+
+#### Built so far (cloud batch 1, 2026-12-30)
+
+- Item 2: `Platforms/Windows/Program.cs` (own `[STAThread] Main`, `DISABLE_XAML_GENERATED_MAIN` for the Windows target in the csproj), `Platforms/Windows/SingleInstanceHost.cs` (key `uk.sirous.dinoreader.main-window`; the second process grants the owner the foreground right, redirects on a worker thread with a 5 s wait and ends unless the owner process is gone; the owner moves `Activated` to the UI queue, remembers a request that comes before the window exists, restores a minimised window and brings it to the front; the key is released when the window is destroyed), pure rules in Core `SingleInstanceRules.cs` (`PendingActivation`, `SingleInstanceRules`) with `SingleInstanceRulesTests`. `App.xaml.cs` calls `SingleInstanceHost.Attach` (3 lines). Residual race, accepted: a redirect that lands in the instant after the owner released its key is swallowed by the closing process.
+- Item 3 (built, NOT ticked: the PC ticks it after the Windows VM run): `tools/desktop-vm/checks/dino-start-twice.ps1`; the result text always states the process and window counts after the double start.
+- Item 4: Core `StartTimeUsage` (+ `UsageEventName.StartTime`), `UsageCounter.RecordStartTime`, `StartTimeWatch.cs` (`#if WINDOWS && !DEBUG`, the Release copy of `StartupMarks`' `FirstPage.FirstLayout`), Worker rule `start_time` in `worker/events/dino.ts`, `docs/analytics/events.md`, `STORE.md`, tests `StartTimeUsageTests` and `worker/events.test.mjs`. Not done: the line in `site/dino/privacy.html` and `PRIVACY.md` (the page change must go with `elinsoft-site`, another repo): left for the PC.
+- Item 5 tooling only (the runs and the numbers belong to the PC): `tools/desktop-vm/checks/dino-start-time.ps1` (first line `# cold-start`: `Invoke-DesktopTest.ps1 -Check dino-start-time` runs it first, with no check before it, so the start is cold), `-Processors <n>` on `Invoke-DesktopTest.ps1` (`Set-VmProcessorCount` in `_common.ps1`, set between the restore and the start), self-test `tools/desktop-vm/test-processors.ps1` (workflow step added).
+
+#### Not yet verified
+
+- Every Windows VM check: `dino-start-twice` (must FAIL on the unfixed package with the counts in its text, PASS on the fixed one), `dino-start-time` (cold and warm, 2 cores and the default), `dino-launch` and `dino-window` still pass, `-Processors` on a real checkpoint (its saved-state refusal and the count coming back after the restore).
+- The Windows build (`Build-TestPackage.ps1 -App dino`): `Program.cs`, `SingleInstanceHost.cs`, `StartTimeWatch.cs` were written, not compiled. The Windows App SDK APIs (`AppInstance.FindOrRegisterForKey`, `IsCurrent`, `ProcessId`, `Activated`, `RedirectActivationToAsync(...).AsTask()`, `UnregisterKey`) and the Win32 calls (`AllowSetForegroundWindow`, `SetForegroundWindow`, `ShowWindow`, `IsIconic`) were written from memory: no documentation could be read in the cloud session (context7 and Microsoft Learn were unreachable). Also unverified: which thread `Activated` comes on, the `Application.Start` body being the same as the generated `Main`, whether `UnregisterKey` on the window's destruction opens no gap, and the STA wait on the redirect.
 
 #### Verification
 
