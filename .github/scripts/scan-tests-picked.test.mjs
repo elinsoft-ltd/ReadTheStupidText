@@ -66,6 +66,7 @@ const LISTS = {
   [`${DINO}NewBooksPushTests.cs`]: [APP_CS],
   [`${DINO}NoHardCodedUiTextTests.cs`]: [APP_CS],
   [`${DINO}AnimalSoundClipTests.cs`]: [`${APP}Resources/Raw/animal-sounds/zz-new.m4a`],
+  [`${DINO}AndroidResourceShrinkTests.cs`]: [`${APP}MauiProgram.cs`, 'src/Shared/Sirous.Reading.Mobile.Shared/PackStatusText.cs'], // real files: the picker reads a .cs before it looks at SCANNER_READS
   [`${DINO}FullShelfPlanTests.cs`]: ['.maestro/dino/store-shot-ios-zz-new.yaml', '.maestro/dino/needs-file/store-shot-zz-new.yaml'],
   [`${DINO}PreviewShelfGuardTests.cs`]: [APP_CS],
   [`${DINO}PushedPageBackArrowSourceGuardTests.cs`]: [APP_CS],
