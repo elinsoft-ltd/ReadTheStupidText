@@ -35,6 +35,5 @@ internal static class PortugueseRules
         ExtraCloseQuotes: "”",
         DialogueDashes: "—–",
         MaleNameEndings: RuleSets.List("o"),
-        FemaleNameEndings: RuleSets.List("a"),
-        Flavours: FlavourWords.Portuguese);
+        FemaleNameEndings: RuleSets.List("a"));
 }

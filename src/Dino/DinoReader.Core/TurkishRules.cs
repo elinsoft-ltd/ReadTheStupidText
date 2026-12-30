@@ -41,7 +41,6 @@ internal static class TurkishRules
         ExtraOpenQuotes: "«„",
         ExtraCloseQuotes: "»“",
         DialogueDashes: "—―–",
-        Flavours: FlavourWords.Turkish,
         NameLead: "(?:diye[ \t]+)?",
         // "dedi Pip'e" is said TO Pip: a name after the verb with such an apostrophe suffix is not the speaker.
         VerbNameGuard: ListenerGuard());

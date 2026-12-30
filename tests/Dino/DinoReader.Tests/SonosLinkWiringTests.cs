@@ -430,6 +430,16 @@ public sealed class SonosLinkWiringTests
         Assert.DoesNotMatch(@"\.Text = (?!Directed\()", page);
     }
 
+    // Slice 771 G1: a callback with no state returns a result without the state extra, in every build.
+    [Fact]
+    public void A_result_without_a_state_leaves_the_state_extra_out()
+    {
+        string set = Body(App("Platforms", "Android", "SonosResult.android.cs"), "void Set(Activity host, SonosHandBack handBack)");
+
+        Assert.Matches(@"if \(handBack\.State is \{ \} state\)\s+\{\s+result\.PutExtra\(SonosLink\.StateExtra, state\);", set);
+        Assert.Single(Regex.Matches(set, "StateExtra"));
+    }
+
     // Slice 771c D9: the device's culture writes no date on this page.
     [Fact]
     public void The_connect_page_writes_dates_and_counts_in_the_app_language()

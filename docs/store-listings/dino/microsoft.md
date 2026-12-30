@@ -111,3 +111,9 @@ The 14 non-English listings keep their other five feature lines; lines 3, 4, 7 a
 - es: Graba tu propia voz para cualquier personaje | Cuatro cuentos gratis, los demás se compran por separado | Sin anuncios ni cuenta, compra solo si quieres | Funciona sin conexión una vez descargado el cuento
 - sv: Spela in din egen röst till vilken figur som helst | Fyra gratis sagor, resten köps en i taget | Ingen reklam, inget konto, köp bara om du vill | Fungerar utan internet när sagan är nedladdad
 - de: Eigene Stimme für jede Figur aufnehmen | Vier Geschichten gratis, jede weitere je 0,99 € bzw. Landeswährung | Keine Werbung, kein Konto, Kauf nur wenn gewünscht | Funktioniert offline, sobald eine Geschichte geladen ist
+
+## How the text reaches the Store (Slice 783)
+
+- Each Dino release sends the text in up to three tries, the first the Store takes stays: all built text; the languages the draft already lists plus the titles; the titles alone. The package is committed whichever went in.
+- A text update that was refused or cut down turns `store-listing-text-check` in `release-dino.yml` red and names the languages left out; the submit job stays green. The log shows only cleaned CLI output (no upload address or token).
+- Last read (2026-12-30): `dino-v1.150.17`/`.18` merged the text of 13 languages; `dino-v1.151.0` (20 languages) had its update refused for a reason the log did not show; `it` still showed the English text on the public Store page. Microsoft's app package requirements list `it`, `pl`, `uk`, `ko`, `tr`, `ro`, `hi` as supported Store languages (read 2026-12-30); the cause of the refusal is still unknown.

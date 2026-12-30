@@ -1,7 +1,7 @@
 ### Slice 775 — Dino: new books on the child's shelf, the preview's end, and the new book page with offers and paperbacks
 **Product:** Dino
 
-*In progress (2026-12-30): part A merged as PR #2825 (d89163a9b); A1 and A2 stay open for the reading on released products.*
+*In progress (2026-12-30): part A merged as PR #2825 (d89163a9b), A1 and A2 stay open for the reading on released products; part C merged as PR #2828 (f7f7a1174), C1 stays open for the start-up timing; parts B, D and E not built.*
 
 split-ok: the owner asked on 2026-12-30 to "split the work into slices"; the shelf and the book page are useful without search, authors or the new Plus page.
 
@@ -122,7 +122,7 @@ Decided by this session (the first four were in the plan the owner answered with
 
 **C. The child's shelf and the end of the preview**
 
-*Built (part C, 2026-12-30), not merged; C1 stays open for the start-up timing.*
+*Built (part C, 2026-12-30), merged as PR #2828 (f7f7a1174); C1 stays open for the start-up timing.*
 **Touches, part C:** `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml` (over 20 lines), `src/Dino/DinoReader.App/ShelfTileSync.cs` (over 20 lines), `src/Dino/DinoReader.Core/ShelfOrder.cs` (over 20 lines), `src/Dino/DinoReader.Core/ShelfBooks.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/ShelfLockRules.cs` (over 20 lines), `src/Dino/DinoReader.App/Reading/PreviewEndSheet.cs` (over 20 lines), `src/Dino/DinoReader.App/Reading/ReadingPage.Preview.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Preview.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/PreviewStore.cs` (under 20 lines), `src/Dino/DinoReader.App/Purchases/ShelfPress.cs` (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/Preview*.resx` (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/PaidShelf*.resx` (under 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `tests/Dino/DinoReader.Tests/ShelfBooksTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/ShelfLockRulesTests.cs` (over 20 lines), `.maestro/dino/store-preview.yaml` (over 20 lines), `.maestro/dino/shelf-new-books.yaml` (new) (over 20 lines), `.maestro/dino/store-tablet.yaml` (under 20 lines), `.maestro/dino/store-fold.yaml` (under 20 lines), `src/Dino/DinoReader.App/StoryTile.cs` (over 20 lines), `src/Dino/DinoReader.Core/FreePreview.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/FreePreviewTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/ShelfPressTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/LockedScreenTests.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/TileOverlay.xaml` (under 20 lines), `src/Dino/DinoReader.App/TileOverlay.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.Arrivals.cs` (under 20 lines), `src/Dino/DinoReader.Core/UiUsage.cs` (under 20 lines), `src/Dino/DinoReader.Core/BookPagePlan.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources.Preview.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources.PaidShelf.cs` (under 20 lines), `src/Dino/DinoReader.App/Purchases/BookPurchases.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooks/NewBooksHandOff.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/UiUsageTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/StoreUsageTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/PurchaseStoreCodeSourceTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` (under 20 lines), `worker/events-ui.test.mjs` (under 20 lines), `tools/desktop-vm/checks/dino-store.ps1` (over 20 lines), `.maestro/dino/helpers/hold-grown-up-gate.yaml` (new) (under 20 lines), `.maestro/dino/helpers/hold-grown-up-gate-ios.yaml` (new) (under 20 lines), `.maestro/dino/helpers/pass-grown-up-gate.yaml` (under 20 lines), `.maestro/dino/helpers/pass-grown-up-gate-ios.yaml` (under 20 lines), `tools/emulator/screenshot-frames.json` (under 20 lines), `src/Dino/DinoReader.App/IconView.cs` (under 20 lines), `src/Dino/DinoReader.Core/StoreLayout.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/PreviewEndShapeTests.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/NewBooks/StorePage.JustArrived.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/PushedPageBackArrowSourceGuardTests.cs` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** none
 
@@ -153,7 +153,7 @@ Decided by this session (the first four were in the plan the owner answered with
 - [phone] Button text wrap in long languages (the icon rows in Farsi and Arabic too) and large text, and the picture's height on a 360 x 640 phone.
 - [phone] A Plus member's tap on the shelf that downloads and opens a book.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-30)
 
 - Lift into `worker/CLAUDE.md`, line 68, in place of its words from `book_page_opened` up to `dino_plus_opened`: "`book_page_opened` (shelf source = a store book; detail empty, `new_books` or `preview_end`), `preview_started` (shelf; detail `shelf` or `book_page`, none from apps before Slice 775), `preview_finished` (shelf; no detail), `preview_end_choice` (shelf; detail `back_to_books` or `for_grown_ups`; `buy`, `dino_plus` and `back` stay accepted for older apps)", and after the `dino_plus_opened` places add "(`preview_end` only from apps before Slice 775)". (Slice 775: docs/plan/slices/775-dino-shelf-preview-book-page.md)
 
@@ -219,23 +219,7 @@ The findings files are in `D:/ReadTheStupidText-worktrees/reviews`; check with `
 
 #### Small review findings (not fixed)
 
-- src/Dino/DinoReader.App/GalleryPage.xaml.cs:2314 `LockedShelfKey` looks only at locked copies, so a lapsed plan or a purchase can leave a store tile with its old tap result until the next appearing or lock change (reviews/s775c-high.md #2)
-- src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs:55 `ShelfBooks.Build` gets no `justBought`, so the app passes no bought ids (reviews/s775c-high.md #3)
-- src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs:201 a free store book not on the phone downloads on a child's tap, outside `_busy`, with no cellular check, and a failure says nothing (reviews/s775c-high.md #5)
-- src/Dino/DinoReader.App/NewBooks/StorePage.JustArrived.cs:64 `ClearJustArrived` keeps `_handedBookId` and the hand-off, so an old book's page can open after a later unlock (reviews/s775c-high.md #6)
-- src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs:40 `ChildShelfTiles` is over 30 lines (reviews/s775c-high.md #7)
-- src/Dino/DinoReader.App/GalleryPage.xaml:89 a screen reader cannot tell that a book only previews: the lock mark is hidden from it and the cover's name says only "New" (reviews/s775c-high.md #8)
-- src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs:88 a cover fetch that keeps failing is retried in every build and takes budget before later books (reviews/s775c-medium.md #2)
-- tests/Dino/DinoReader.Tests/LockedScreenTests.cs:164 the cover-budget test reads source wording, not behaviour (reviews/s775c-medium.md #3)
-- src/Dino/DinoReader.App/Reading/PreviewEndSheet.cs:390 the quiet link's lock is the app's own, not the board's stroke (reviews/s775c-b3-medium-2.md #1)
-- src/Dino/DinoReader.App/Reading/PreviewEndSheet.cs:353 whether a long translation wraps in the icon row is not proven (reviews/s775c-b3-medium-2.md #2)
-- .maestro/dino/store-preview.yaml:116 the short preview can end by itself before Pause is tapped (reviews/s775c-b3-medium-2.md #3)
-- tools/desktop-vm/checks/dino-store.ps1:384 the sells-nothing check scans the whole window, not only the pop-up (reviews/s775c-b3-medium-2.md #4)
-- src/Dino/DinoReader.App/Reading/PreviewEndSheet.cs:176 the end page stays inside the safe area, so the S21 shows a dark status-bar strip above the picture (reviews/s775c-b3-medium-2.md #5)
-- src/Dino/DinoReader.App/Reading/PreviewEndSheet.cs:83 the end page has no close control, so an iPhone leaves it only by the two choices or the edge swipe (reviews/s775c-b3-medium-2.md #9)
-- src/Dino/DinoReader.App/Reading/PreviewEndSheet.cs:119 a reopen after a turn or resize can log the old shape, Debug only (reviews/s775c-b4-medium.md #1)
-- .maestro/dino/shelf-new-books.yaml:7 the `[Preview] end sheet shape=page` log step was removed because the first opening used to log before the view had a size; the app now logs once it has a size, so the line could return, and `store-preview` covers the page shape (reviews/s775c-b4-medium.md #2)
-- src/Dino/DinoReader.App/Reading/PreviewEndSheet.cs:318 `NewPageCover` copies the cover-frame code of `PictureTextPages.PreviewCoverPicture` (reviews/s775c-b4-medium.md #4)
+- 17 lines, moved to docs/plan/small-findings.md
 
 Also seen, not from a review:
 

@@ -58,5 +58,11 @@ public partial class App : MauiWinUIApplication
 		return background.R + background.G + background.B < DarkBackgroundSum;
 	}
 
-	protected override MauiApp CreateMauiApp() => MauiProgram.CreateMauiApp();
+	protected override MauiApp CreateMauiApp()
+	{
+		StartMarks.Mark("maui-begin");
+		MauiApp app = MauiProgram.CreateMauiApp();
+		StartMarks.Mark("maui-end");
+		return app;
+	}
 }

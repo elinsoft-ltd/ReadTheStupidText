@@ -41,8 +41,7 @@ internal static class RomanianRules
         ExtraOpenQuotes: "«“",
         ExtraCloseQuotes: "»",
         DialogueDashes: "—―–",
-        FemaleNameEndings: RuleSets.List("a"),
-        Flavours: FlavourWords.Romanian);
+        FemaleNameEndings: RuleSets.List("a"));
 
     private static HashSet<string> Words(string commaSeparated) =>
         new(RomanianWords.WithCedilla(RuleSets.Set(commaSeparated)), StringComparer.OrdinalIgnoreCase);

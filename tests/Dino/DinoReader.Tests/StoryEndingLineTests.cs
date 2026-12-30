@@ -38,6 +38,19 @@ public class StoryEndingLineTests
         }
     }
 
+    // Slice 782: the title is set off after a colon, so no preposition stands before a title that starts with an article.
+    [Theory]
+    [InlineData("de", "Der Nordwind", "Und das war die Geschichte: Der Nordwind.", "Jetzt die Geschichte: Der Nordwind.")]
+    [InlineData("fr", "Le Vent du nord", "Et voilà l'histoire : Le Vent du nord.", "Maintenant, l'histoire : Le Vent du nord.")]
+    [InlineData("it", "Il Vento del nord", "E questa era la storia: Il Vento del nord.", "Ora, la storia: Il Vento del nord.")]
+    [InlineData("pt", "O Vento Norte", "E essa foi a história: O Vento Norte.", "Agora, a história: O Vento Norte.")]
+    [InlineData("pl", "Wiatr północny", "I to była historia: Wiatr północny.", "Teraz historia: Wiatr północny.")]
+    public void Five_languages_set_the_title_off_after_a_colon(string language, string title, string ending, string nowStory)
+    {
+        Assert.Equal(ending, StoryEndingLine.Ending(language, title));
+        Assert.Equal(nowStory, StoryEndingLine.NowStory(language, title));
+    }
+
     [Fact]
     public void An_unknown_language_reads_in_English()
     {

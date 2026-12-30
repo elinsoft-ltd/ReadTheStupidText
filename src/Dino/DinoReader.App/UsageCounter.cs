@@ -653,6 +653,10 @@ public sealed class UsageCounter
 			UsageEventName.StoreDownload, item.Id, item.Language, UsageDetail.StoreFilters(ageFilterSet, authorFilterSet),
 			sampleRate, AppConfigClient.InstalledVersion, AppConfigClient.ThisPlatform, now) is { } count ? Stamp(count) : null);
 
+	/// <summary>Slice 764 item 4: whole seconds from the process start to the first page's first layout (<see cref="StartTimeUsage"/>), about no book, language none, detail what the start picture did (<see cref="StartPictureDetail"/>). Called once per launch, Windows only.</summary>
+	public void RecordStartTime(int seconds, string startPicture) =>
+		RecordGeneral(UsageEventName.StartTime, UsageEvent.NoLanguage, startPicture, count: seconds);
+
 	/// <summary>Slice 739 A5: a finished stage of a user's store download, detail <c>&lt;stage&gt;:&lt;duration bucket&gt;</c>, about no book, language none.</summary>
 	public void RecordStoreDownloadTime(StoreDownloadStage stage, TimeSpan elapsed) =>
 		RecordGeneral(UsageEventName.StoreDownloadTime, UsageEvent.NoLanguage, UsageDetail.StoreDownloadTime(StoreDownloadStages.NameOf(stage), UsageBuckets.Duration(elapsed)));

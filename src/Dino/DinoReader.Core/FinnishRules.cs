@@ -35,6 +35,5 @@ internal static class FinnishRules
         ExtraOpenQuotes: "»“",
         ExtraCloseQuotes: "»“",
         DialogueDashes: "–—",
-        DashTagAfterQuote: true,
-        Flavours: FlavourWords.Finnish);
+        DashTagAfterQuote: true);
 }
