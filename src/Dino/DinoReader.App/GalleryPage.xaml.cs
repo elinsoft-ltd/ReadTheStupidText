@@ -146,7 +146,6 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		GalleryRoot.Children.Add(_reorder);
 		_reorder.DoneRequested += DoneReorderAsync;
 		_reorder.CancelRequested += CancelReorder;
-		_reorder.Activity += _mode.GrownUpTap; // a drag or a key in the reorder mode keeps the shelf unlocked (Slice 418 decision 13)
 	}
 
 	// The same list as the reading page (88): one pick for all books, remembered. The tile titles follow it (Slice 323, Decision 173).

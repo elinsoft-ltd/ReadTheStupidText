@@ -12,6 +12,7 @@ public sealed class UiUsageLockWiringTests
     [
         "LockClock", "LockTapRules", "LockTimer", "LockHolds", "GrownUpTouch", "TourLockHold", "TourLock.", "SetTotalSeconds", "UseRealTimes",
         "CountdownChanged", "Lock_Countdown", "Lock_TapToLock", "Lock_LockedAgain", "Playlists_UnlockedCountdown", "IosTouchWatcher", "lock-seconds",
+        "GrownUpTap", "_reorder.Activity", "Activity?.Invoke", // review 1 #1 (s774a-high.md): the page still subscribed to a member the slice deleted
     ];
 
     [Fact]
@@ -79,6 +80,17 @@ public sealed class UiUsageLockWiringTests
         Assert.DoesNotContain("_actions.ReadAsync", preview); // a preview page is its own ReadingPage and returns to the book page
         Assert.DoesNotContain("VisitGuard", recording);
         Assert.DoesNotContain("Visit.", recording);
+    }
+
+    [Fact]
+    public void The_rate_card_waiting_for_its_tap_is_not_inside_the_guard_only_the_stores_own_sheet_is()
+    {
+        string host = SourceText.Read("src/Dino/DinoReader.App/RateReminder/RateReminderHost.cs");
+
+        int result = host.IndexOf("await page.Result;", StringComparison.Ordinal);
+        int guard = host.IndexOf("VisitGuard.WhileAsync(\"rate-reminder\"", StringComparison.Ordinal);
+        Assert.True(result > 0 && guard > result, "the guard starts after the card was answered (review 1 #2, s774a-high.md): Home during the card must lock");
+        Assert.Contains("OpenStoreAsync(page, chosen", host[guard..]);
     }
 
     [Fact]

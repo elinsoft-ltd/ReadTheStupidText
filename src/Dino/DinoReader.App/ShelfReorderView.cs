@@ -97,9 +97,6 @@ internal sealed class ShelfReorderView : Grid
 	/// <summary>Raised by Cancel: the page closes the mode and saves nothing.</summary>
 	public event Action? CancelRequested;
 
-	/// <summary>Raised on every drag move, drag start and key of the mode: a grown-up is at work, so the lock's 30 seconds start again (Slice 418 decision 13).</summary>
-	public event Action? Activity;
-
 	/// <summary>The book ids in the order shown now.</summary>
 	public IReadOnlyList<string> Order => (_pending ?? _build?.Tiles) is { } unbuilt
 		? [.. unbuilt.Select(t => t.Story.Id)] // the covers are not (all) built yet: nothing was moved, the order is the one the mode opened with, never a short list
@@ -345,7 +342,6 @@ internal sealed class ShelfReorderView : Grid
 	/// </summary>
 	public bool HandleKey(DinoKeyAction action)
 	{
-		Activity?.Invoke();
 		if (IsBuilding && action is DinoKeyAction.ReorderToggle or DinoKeyAction.ReorderLeft or DinoKeyAction.ReorderRight or DinoKeyAction.ReorderUp or DinoKeyAction.ReorderDown)
 		{
 			return true; // Slice 624: the covers are still being built (a moment): a key has no book to act on yet
@@ -722,7 +718,6 @@ internal sealed class ShelfReorderView : Grid
 	// Slice 382, Android and iOS: the touch drag. The lifted cover itself follows the finger (scale 1.10, shadow, still wiggling); the lit spot and the sliding follow the finger's slot as with the system drag.
 	private bool PanBegin(ReorderEntry entry, double touchX, double touchY, ReorderPanCallbacks callbacks)
 	{
-		Activity?.Invoke();
 		if (_dragged is not null || _closing || IsBuilding)
 		{
 			return false; // while the covers are still being built the order is not complete: no drag
@@ -756,7 +751,6 @@ internal sealed class ShelfReorderView : Grid
 
 	private void PanMove(double dx, double dy)
 	{
-		Activity?.Invoke();
 		(_panDx, _panDy) = (dx, dy);
 		PanUpdate(edgeScroll: false); // only the timer scrolls at the edge, so the speed does not follow the touch event rate
 	}
@@ -831,7 +825,6 @@ internal sealed class ShelfReorderView : Grid
 
 	private void OnDragOver(object? sender, DragEventArgs e)
 	{
-		Activity?.Invoke();
 		if (_dragged is null)
 		{
 			return;
