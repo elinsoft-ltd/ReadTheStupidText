@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*In progress (2026-12-30): claimed on `fix/s783`, draft PR.*
+*Built 2026-12-30, PR #2840; not yet verified at a Dino release.*
 
 **Touches:** `.github/workflows/store-submit.yml` (under 80 lines), `.github/workflows/release-dino.yml` (under 30 lines), `.github/scripts/store-listings.mjs` (under 40 lines), `.github/scripts/store-listings.test.mjs` (under 80 lines), `docs/store-listings/dino/microsoft.md` (under 10 lines), `.github/scripts/msstore-output.mjs` (new, under 80 lines), `.github/scripts/msstore-output.test.mjs` (new, under 80 lines)
 
@@ -26,17 +26,47 @@ Known, between the last good release (`dino-v1.150.18`) and `dino-v1.151.0`, in 
 
 Suspects, none shown:
 
-1. A new listing is made with a copy of the English listing's `Images`, which carry the English entries' `Id` and `Uploaded` status (`listingTarget`). The API may refuse reused image ids in another language. No log read here shows this code path creating a listing that the API accepted.
-2. The bare codes `it`, `pl`, `uk`, `ko`, `tr`, `ro`, `hi` may not be the codes Partner Center takes (the comment on `DINO_ONLY_LANGUAGES` says they were never checked).
+1. A new listing is made with a copy of the English listing's `Images`, which carry the English entries' `Id` and `Uploaded` status (`listingTarget`). The API may refuse reused image ids in another language. No log read here shows this code path creating a listing that the API accepted. Still open: the [submission API page](https://learn.microsoft.com/en-us/windows/uwp/monetize/manage-app-submissions) (read 2026-12-30) gives image `fileStatus` values None, PendingUpload, Uploaded, PendingDelete and says `id` "is supplied by Partner Center", but not whether an id copied to another language is accepted.
+2. The bare codes `it`, `pl`, `uk`, `ko`, `tr`, `ro`, `hi` may not be the codes Partner Center takes (the comment on `DINO_ONLY_LANGUAGES` says they were never checked). Read 2026-12-30: the [app package requirements](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/app-package-requirements) list all seven bare codes as supported Store languages, so there is nothing to fix; the submission API page does not itself say which form a `listings` key takes.
 3. Something in the 13 changed texts that the script's limits do not cover.
+
+The API's documented refusals are only a general 400 (invalid request) and 409 (state).
 
 ## Work items
 
 - [x] 1. (built 2026-12-30, workflows not run here) Show the reason: run `submission update` with `-v`, capture its output to a file and print only the lines that name the error, as an `::error::` annotation. **Nothing printed may hold a secret, a token or an address with a query string.** The CLI's verbose output holds the package upload address, wrapped over several lines, so a per-line filter is not enough: strip it from the whole text, or print only chosen fields. The same holds for the output of `msstore publish -v` and for the submission JSON that a successful `update` prints (its `FileUploadUrl`): neither may reach the log. A test per case with a made-up address.
 - [x] 2. (built, `--mode full|existing|titles` in `store-listings.mjs`) When the full update is refused, send what can be sent: a second `update` without the newly created listings (the existing languages and the titles), and if that is refused too, the titles alone. The log says which of the three went in and which languages were left out. The commit of the package stays as it is.
 - [x] 3. (built: job `store-listing-text-check`, outputs `listing_text_ok` and `listing_text_note`; no other job needs the submit job except `store-submit-dino-mark`) A text update that was refused or cut down is visible after the release: `store-submit.yml` gives an output, and a separate job in `release-dino.yml` fails on it, naming the languages left out. The submit job stays green, the draft is still committed and `store-submit-dino-mark` still tags.
-- [ ] 4. (not done: learn.microsoft.com did not resolve from the cloud session, and the only source read, msstore-cli v0.4.4 `UpdateCommand.cs` and `PublishCommand.cs` on github.com, says nothing on images or language codes; so neither suspect is settled and nothing was changed for them. Item 1 now prints the reason at the next release.) Find and fix the cause. Read the API's rules for adding a listing (images, language codes) from current documentation, and fix suspects 1 and 2 where the documentation settles them. A refusal reason that only a real release can print is read from the *Watch* line; a fix that needs it is a follow-up on this slice. No write to any store, no submission made or changed by hand, no workflow dispatched or rerun to test this.
+- [x] 4. (done 2026-12-30: Microsoft's docs were read from the PC, see *Cause: not known*. The seven language codes are listed as supported; the docs do not say whether a copied image id is accepted, so nothing was changed for either suspect. The cause is still not known. Item 1 prints the reason at the next release, and a fix that needs it is a follow-up on this slice.) Find and fix the cause. Read the API's rules for adding a listing (images, language codes) from current documentation, and fix suspects 1 and 2 where the documentation settles them. A refusal reason that only a real release can print is read from the *Watch* line; a fix that needs it is a follow-up on this slice. No write to any store, no submission made or changed by hand, no workflow dispatched or rerun to test this.
 - [x] 5. (built) Say in `docs/store-listings/dino/microsoft.md` how the fallback works and which languages were last read back.
+
+*Changed while building:* items 1-3 and 5 were built by cloud batch 1 (PR #2840). New files: `.github/scripts/msstore-output.mjs` (cleans the msstore output) and `msstore-output.test.mjs`. The workflows were parsed and the helper was probed with a fake `msstore`; no workflow was run. `-v` on `submission update` is unconfirmed until a release runs it.
+
+## Review
+
+Findings files: `D:/ReadTheStupidText-worktrees/reviews/s783-b1-high.md` and `D:/ReadTheStupidText-worktrees/reviews/s783-b1-medium.md`. After the reviews, CI's actionlint failed on an apostrophe in the new job's message; fixed on the PC.
+
+*From review:*
+- review read: D:/ReadTheStupidText-worktrees/reviews/s783-b1-high.md findings 8/8 "A wrapped upload address leaks its tail"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s783-b1-medium.md findings 4/4 "every following line up to the next blank line is dropped"
+- High #1 (important), a wrapped upload address could leak its tail: applied (`reviews/s783-b1-high.md`).
+- Medium #1 (important), the reason lines after a wrapped address were lost: applied (`reviews/s783-b1-medium.md`).
+- High #3 (more secret names; partly, see below), #6, the job output part of #7, and #8: applied (`reviews/s783-b1-high.md`).
+- The small findings still open are listed below.
+
+#### Small review findings (not fixed)
+
+- `.github/workflows/store-submit.yml:287` The publish output is printed only after `msstore publish` exits, so a stall that hits the step's 40-minute limit (or a cancel) leaves no output and no reason in the log (reviews/s783-b1-high.md #2)
+- `.github/scripts/msstore-output.mjs:23` A secret name inside a longer name (`MSSTORE_CLIENT_SECRET=`) is still printed unchanged (reviews/s783-b1-high.md #3)
+- `.github/scripts/msstore-output.mjs:35` Lines after a line with an address are deleted from the cleaned log, including a real reason line such as `Error!`; the annotation's reason is now read separately (reviews/s783-b1-high.md #4)
+- `.github/workflows/store-submit.yml:340` A transient 5xx on the `full` update is treated like a content refusal, so the release can send less text (reviews/s783-b1-high.md #5)
+- `.github/scripts/msstore-output.mjs:23` A secret value that starts with `{` or `[` is not redacted, and one that contains `{` is redacted only up to it (reviews/s783-b1-medium.md #2)
+- `.github/workflows/store-submit.yml:361` `text_note` can hold an exception message and is not passed through `msstore-output.mjs clean` (reviews/s783-b1-medium.md #3)
+- `.github/scripts/msstore-output.mjs:33` A trailing quote is treated as a finished address, so a line wrapped right after it is printed as is (reviews/s783-b1-medium.md #4)
+
+## Not yet verified
+
+- [session] That the Store takes the text, the printed reason and the red `store-listing-text-check` job (and `-v` on `submission update`) can only be seen at the next Dino release: see *Watch*.
 
 ## Watch (outside events, after the merge)
 

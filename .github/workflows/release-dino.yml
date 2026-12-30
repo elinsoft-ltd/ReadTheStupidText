@@ -451,7 +451,7 @@ jobs:
         env:
           NOTE: ${{ needs.store-submit-dino.outputs.listing_text_note }}
         run: |
-          echo "::error::The Microsoft Store listing text was not fully sent for this release (the app version itself was committed): ${NOTE:-no detail was reported; read the submit job's log}"
+          echo "::error::The Microsoft Store listing text was not fully sent for this release (the app version itself was committed): ${NOTE:-no detail was reported; read the log of the submit job}"
           exit 1
 
   # Slice 599: every Dino release goes to Google Play's internal track by itself (closed testing is fed once a day by play-alpha-catch-up.yml);

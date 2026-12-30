@@ -39,8 +39,8 @@ export const LANGUAGES = {
 
 /**
  * The seven languages only Dino has (Slice 664, 732): their files use the `## Microsoft Store (`xx-xx`)` layout that parseDino reads as a fallback.
- * Bare codes, so findListingKey finds an existing listing in either form (`it` or `it-it`). The documentation of supported Store languages could not be read
- * when this was written (learn.microsoft.com was not reachable), so a new listing is created under the bare code: check the codes in Partner Center before the first release that sends them.
+ * Bare codes, so findListingKey finds an existing listing in either form (`it` or `it-it`). All seven are bare codes among the supported Store languages
+ * (read 2026-12-30: https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/app-package-requirements); the submission API page does not state which form a `listings` key takes.
  */
 export const DINO_ONLY_LANGUAGES = { it: 'it', pl: 'pl', uk: 'uk', ko: 'ko', tr: 'tr', ro: 'ro', hi: 'hi' };
 
