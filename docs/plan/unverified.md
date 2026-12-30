@@ -38,6 +38,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 771: Dino on Sonos: every book plays with Dino Plus, and each starts and ends with its name ([slice](slices/771-dino-sonos-needs-dino-plus.md))
+- [phone] D5: the Plus trip and Connect with a real plan against the real Sonos on the S21, and whether the waiting Sonos activity survives the trip (unproven). Needs the release that holds part C. Not an owner step.
+- [phone] D5: the rebuilt listening tracks (name at the start, ending at the end) are not yet heard on a real Sonos (part E). Not an owner step.
+- [owner] **You:** Connect from your iPhone against your real Sonos, with the release that holds part C.
+
 ### Slice 769: Dino: leftovers of night 2026-12-28-1931 and the open small review findings ([slice](slices/769-dino-feedback-loop-2026-12-28-leftovers.md))
 - [session] A7: a Left while the story is still loading. The "just opened" case found the read already started at its first Left. `LeftStepBackTests` covers the class only with the flag that playing and loading share (`playing: true`); no test covers `ReadingPage.SkipAsync` setting it in the loading state.
 - [phone] A3: the phone runner's restore on a real phone after the batch 3 change of `tools/phone/flows-lib.ps1`. The auto-rotate-off case (`accelerometer_rotation` 0 before the run) has never run on a phone: the phone network guard refused `settings put system accelerometer_rotation 0`; only the auto-rotate-on run passed there (the emulator passed both).

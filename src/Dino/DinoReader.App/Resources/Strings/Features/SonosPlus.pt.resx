@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="SonosPlus_Offer" xml:space="preserve"><value>O Sonos precisa do Dino Plus. Com o Dino Plus, todos os livros tocam nas suas caixas de som, até os gratuitos.</value></data>
+  <data name="SonosPlus_SeePlans" xml:space="preserve"><value>Ver o Dino Plus</value></data>
+  <data name="SonosPlus_StoreNotReached" xml:space="preserve"><value>O Dino não conseguiu verificar o seu plano na loja. Verifique a sua ligação à internet e tente de novo.</value></data>
+  <data name="SonosPlus_DaysLeft" xml:space="preserve"><value>Dino Plus: faltam {0} dias, até {1}.</value></data>
+  <data name="SonosPlus_DayLeft" xml:space="preserve"><value>Dino Plus: falta 1 dia, até {0}.</value></data>
+  <data name="SonosPlus_EndsToday" xml:space="preserve"><value>O seu período atual do Dino Plus termina hoje.</value></data>
+  <data name="SonosPlus_Reconnect" xml:space="preserve"><value>O Sonos pede para ligar de novo a cada 3 meses.</value></data>
+  <data name="SonosPlus_ReconnectOn" xml:space="preserve"><value>Da próxima vez: {0}.</value></data>
+  <data name="SonosPlus_ReconnectDue" xml:space="preserve"><value>É hora de ligar de novo. O Sonos pede isto a cada 3 meses.</value></data>
+  <data name="SonosPlus_PhoneOnly" xml:space="preserve"><value>Para ligar o Sonos, abra este link no seu telemóvel. O Dino no Windows não consegue fazê-lo.</value></data>
+  <data name="SonosPlus_NotOpened" xml:space="preserve"><value>O Dino não conseguiu abrir a aplicação Sonos. Abra o Sonos e tente de novo.</value></data>
+</root>

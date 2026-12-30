@@ -34,13 +34,20 @@ internal static class PurchasesHookPlan
 	internal const int DefaultFailCode = 2;
 
 	internal const string StoreKey = "store"; // Slice 754 part D: store=google makes the pretend store Google Play on any platform
+	internal const string MinutesKey = "minutes"; // Slice 771c: fake-subscription minutes=<n> ends the pretend period that many minutes from now, instead of days=
+
+	/// <summary>Slice 771c: how far from now the pretend paid period ends: <c>minutes=</c> when it is a number (so a plan that ends today can be shown), else <c>days=</c> (30 when not a number). Both may be negative.</summary>
+	internal static TimeSpan PeriodOf(string days, string minutes) =>
+		int.TryParse(minutes, out int fromNow) ? TimeSpan.FromMinutes(fromNow) : TimeSpan.FromDays(int.TryParse(days, out int whole) ? whole : DefaultDays);
+
+	private const int DefaultDays = 30;
 
 	internal const string SilentValue = "silent";
 	internal const string UnpricedValue = "unpriced";
 	internal const string GoogleValue = "google";
 
 	/// <summary>Every launch-argument name the two hooks read (the <c>mode</c> key is already in the app's list).</summary>
-	internal static readonly string[] LaunchKeys = [StateKey, DaysKey, PaidKey, OwnedKey, KeptKey, NoRecordsKey, PriceKey, FailPricesKey, UnpricedKey, BuyKey, BuyCodeKey, BookKey, OfflineKey, TrialKey, PlanKey, EventsKey, OwnershipKey, GroupKey, FailCodeKey, AfterBuyKey, StoreKey];
+	internal static readonly string[] LaunchKeys = [StateKey, DaysKey, PaidKey, OwnedKey, KeptKey, NoRecordsKey, PriceKey, FailPricesKey, UnpricedKey, BuyKey, BuyCodeKey, BookKey, OfflineKey, TrialKey, PlanKey, EventsKey, OwnershipKey, GroupKey, FailCodeKey, AfterBuyKey, StoreKey, MinutesKey];
 
 	/// <summary>How long the real platforms wait for what the account owns: <c>AndroidPurchases.SetupTimeout</c> and <c>IosPurchases.QueryTimeout</c> (a test keeps them equal).</summary>
 	internal static readonly TimeSpan AndroidOwnershipLimit = TimeSpan.FromSeconds(15);
