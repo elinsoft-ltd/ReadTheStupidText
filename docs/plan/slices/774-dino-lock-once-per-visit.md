@@ -1,7 +1,7 @@
 ### Slice 774 — Dino: the lock asks once per visit, with a multiplication in words
 **Product:** Dino
 
-*In progress: part A built (PR 2837), part B planned.*
+*In progress: part A merged as PR #2837 (442a9de53), not released yet; A1 (the real buying sheets on devices) and part B left.*
 
 split-ok: the owner asked on 2026-12-30 to "split the work into slices"; the lock is useful without the new shop.
 
@@ -72,7 +72,7 @@ Decided by this session, shown in the plan the owner answered with "plan it":
 - Store sheets are inside the visit guard on all three platforms: the buying sheet (`BookPurchases`), redeem a code and manage a subscription (`ExternalActivityGuard.RunSheetAsync`), the rate review sheet, and the phone's permission question for notifications. No time limit. A guard ends on every path (done, failed, cancelled, thrown), two in a row or nested each count, and a close ends every open guard so a late end from before is ignored. Terms and Privacy open without the guard, so they lock. The camera, file picker and share sheet keep today's 2-minute rule (`ExternalActivityGuard.RunAsync`, `AwayTracker`).
 - What the code does when the buyer goes Home during an open sheet: nothing, the visit stays open as long as the sheet's own call has not returned (Home during a sheet cannot be told apart from the sheet sending the buyer to a password or bank screen). A sheet that ends while the window is stopped is judged at the window's next resume (batch 3 below). Known limit, kept on purpose: a sheet whose call never returns leaves the visit open. On Android and Windows, redeem and manage hand the store's page to the launcher and return at once, so leaving for it locks.
 - Open choices the slice left: (1) "Locked." shows after a tap, after buying and after a story, not after the app went to the background (as before: leaving the app told nothing). (2) The "Back to the shelf" button of the new shop does not exist in this code yet: `GrownUpMode.Lock(LockCloseDetail.AfterBuying)` is ready and tested at the rule, and the shop slice calls it. (3) The Android notification-settings screen (`NewBooksPushSettings`) stays on the 2-minute rule. (4) A story opened from a playlist locks like any story. (5) `GrownUpGate` takes the mode and returns true at once while unlocked, so every caller (shelf, update page, Sonos link, new-books takeover, playlist screen) skips the gate; there is no Amazon code in the app.
-- Written in the cloud, where the MAUI heads do not build. Android and Windows were built and run on the PC afterwards, with `dino-lock-touch.ps1`, `lock.yaml` and `lock-store.yaml` (Device checks below). The iOS code compiles on this PC (2026-12-30, simulator build, merged with main) only with CA1422 left out of the errors for that run: with the repo's own settings the build stops on `Platforms/iOS/IosSystemTheme.cs:25` (`UIScreen.MainScreen`, marked obsolete from iOS 26.0), a line this slice did not change. The iOS release jobs on main passed that morning on the iOS SDK 27.2; this PC has 27.3. The lock flows did not run on iOS. A1 (the probe on real devices) is not done.
+- Written in the cloud, where the MAUI heads do not build. Android and Windows were built and run on the PC afterwards, with `dino-lock-touch.ps1`, `lock.yaml` and `lock-store.yaml` (Device checks below). The iOS code compiles on this PC (2026-12-30, simulator build, merged with main) only with CA1422 left out of the errors for that run: with the repo's own settings the build stops on `Platforms/iOS/IosSystemTheme.cs:25` (`UIScreen.MainScreen`, marked obsolete from iOS 26.0), a line this slice did not change. The iOS release jobs on main passed that morning on the iOS SDK 27.2; this PC has 27.3. The iOS compile on GitHub then passed with the repo's own settings at e21fb782d (run 52825589148, attempt 3, Xcode 27.2, unsigned simulator build): the CA1422 stop is only on this PC's iOS SDK 27.3. The lock flows did not run on iOS. A1 (the probe on real devices) is not done.
 
 **Fixed after the device checks (part A, batch 3):** written in the cloud; the PC ran the device checks afterwards (Device checks below).
 
@@ -135,7 +135,7 @@ Decided by this session, shown in the plan the owner answered with "plan it":
 - Device: unlock, wait 3 minutes in the Store untouched, then open Settings: still open. Press Home and return: locked.
 - The owner reads the Farsi and English question once.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-30)
 In `src/Dino/DinoReader.App/CLAUDE.md` (the old wording describes deleted types):
 
 - Replace the "One shelf with a lock" bullet (line 87) with: "**One shelf with a lock (Slice 418; visit rule Slice 774):** the shelf is locked at every start (`GrownUpMode`, never persisted). One unlock lasts the visit: no timer, no countdown, no touch rule. The rule is `LockVisit` (`DinoReader.Core/LockVisit.cs`); `GrownUpMode` only feeds it. It closes on a tap on the lock, "Back to the shelf" after buying, a story opened to read, or the app going to the background; each close counts `lock_closed`. A store's own sheet goes inside `VisitGuard` or `ExternalActivityGuard.RunSheetAsync`, so Home during it does not lock; websites stay outside, so they lock; camera, file picker and share use `RunAsync` (2 minutes away). A sheet that ended while the window was stopped locks on the window's real `Resumed` (`ResumeGrace`), never on the sheet's own end. No second check while unlocked (`GrownUpGate` returns true). Esc on Windows goes through `GalleryPage.OnBackButtonPressed`, like Android Back. The Windows rail is 270 wide (mock WL1). (Slice 774: docs/plan/slices/774-dino-lock-once-per-visit.md)"
@@ -143,31 +143,21 @@ In `src/Dino/DinoReader.App/CLAUDE.md` (the old wording describes deleted types)
 - In the tour bullet (line 89), drop `TourLockHold`, `TourLock` and the whole "The grown-up lock is never left open" hold text; write: "The tour holds nothing on the lock: a lock takes the layer down (`TourSession.OnLocked`), the saved step stays and the tour resumes at the next unlock. `TourBookWait` only stops the back-off while T2's book downloads. `tour_step` is counted when the step's layer shows, never before."
 - Delete the `UiScreen.ForLock` bullet (line 148): `ForLock` no longer exists and the lock reads no screen.
 
-#### For README.md
+#### For README.md (lifted 2026-12-30)
 - Nothing: no README line names the countdown (read 2026-12-30).
 
 #### Not yet verified
 - [phone] A1 on the S21: the real buying sheet (which lifecycle events, open 3 minutes, password or bank screen), with a real store account and a test-track or released build; also confirms the 5 second `ResumeGrace`.
-- [owner] A1 on an iPhone, the same checks with a real store account and a TestFlight or released build.
-- [owner] A1 on Windows, the same checks with a real Microsoft Store account and a released or test-track build.
+- [owner] **You:** wait for the first iPhone build newer than 1.152.0 (dino-v1.152.0 does not hold PR 2837), install it from [TestFlight](https://testflight.apple.com/v1/app/6825053435), unlock the shelf, press Buy on a paid book, enter your password if asked, leave Apple's sheet open 3 minutes, then cancel it and say whether the shelf is still unlocked. After that an agent writes the result into Slice 774 A1. (read 2026-12-30: no iPhone attached to this PC and no tool drives its screen)
+- [session] After the first Microsoft Store release newer than 1.152.0 is installed on this PC (read 2026-12-30: installed Store app 1.150.16.0, and dino-v1.152.0 does not hold PR 2837), an agent unlocks the shelf, opens the buying sheet of a paid book, leaves it 3 minutes, cancels without buying and records whether the shelf is still unlocked: https://apps.microsoft.com/detail/9N9VHRLCZXN5 . A password or bank screen is the owner's to do if the sheet asks for one.
 - [session] The lock flows on an iPhone build: the code compiles (see Built), nothing ran on iOS.
-- [session] `Platforms/iOS/IosSystemTheme.cs:25` fails the build with CA1422 on this PC's iOS SDK 27.3 (not this slice's code; the release jobs on main passed on 27.2): replace `UIScreen.MainScreen` before the build machines move to 27.3.
+- The CA1422 build stop on `Platforms/iOS/IosSystemTheme.cs` is gone: Slice 729 (PR #2747) removed `UIScreen.MainScreen` from that file (read on origin/main 2026-12-30).
 
 #### Small review findings (not fixed)
-- src/Dino/DinoReader.App/Reading/PlaylistReading.cs:129 playlist next and previous lock the shelf (reviews/s774a-high.md #4)
-- src/Dino/DinoReader.App/GrownUpMode.cs:36 a forced-update takeover is counted as `lock_closed` `background` (reviews/s774a-high.md #5)
-- src/Dino/DinoReader.App/GrownUpMode.cs:43 `Background()` repeats `LockVisit.Background()` (reviews/s774a-high.md #6)
-- src/Dino/DinoReader.App/RateReminder/RateReminderHost.cs:176 comments still name the lock timer and lock hold (reviews/s774a-medium.md #6)
-- docs/analytics/events.md:86 `lock_closed` has no line in `site/dino/privacy.html` or `STORE.md` (reviews/s774a-high.md #8)
-- src/Dino/DinoReader.App/CornerTabs.cs:414 missing space (reviews/s774a-high.md #9)
-- src/Dino/DinoReader.App/RateReminder/RateReminderHost.cs:200 the guard also wraps the store call for a dismissed card (reviews/s774a-medium.md #3)
-- tests/Dino/DinoReader.Tests/UiUsageLockWiringTests.cs:15 deny-list words are raw substrings (reviews/s774a-medium.md #4)
-- src/Dino/DinoReader.App/App.xaml.cs:124 a recreated Android activity skips the late-sheet check (reviews/s774a-b3-medium.md #1)
-- src/Dino/DinoReader.App/GalleryPage.xaml.cs:510 a failed shelf refresh delays a story's "Locked." (reviews/s774a-b3-medium.md #2)
-- src/Dino/DinoReader.Core/LockVisit.cs:57 the 5 second wall-clock grace is unconfirmed (reviews/s774a-b3-medium.md #3)
+- 11 lines, moved to docs/plan/small-findings.md
 
 ## Review
 - `reviews/s774a-high.md` (high; 3 important)
 - `reviews/s774a-medium.md` (medium; 1 important, the same defect as high #3)
 - `reviews/s774a-b3-medium.md` (medium, batch 3; 0 important)
-- `reviews/s774a-merge-medium.md` (medium, the merge of main on 2026-12-30; 0 findings). The device checks above ran before that merge and were not repeated on it.
+- `reviews/s774a-merge-medium.md` (medium, the merge of main on 2026-12-30; 0 findings). The device checks above ran before that merge. `dino-launch`, `dino-onboarding-keys`, `dino-onboarding` and `dino-lock-touch` were then repeated on the Windows VM at e21fb782d and passed (`reviews/s774a-device-merged/`); the phone checks were not repeated.

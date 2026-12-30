@@ -38,6 +38,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 774: Dino: the lock asks once per visit, with a multiplication in words (part A) ([slice](slices/774-dino-lock-once-per-visit.md))
+- [phone] A1 on the S21: the real buying sheet (which lifecycle events, open 3 minutes, password or bank screen), with a real store account and a test-track or released build; also confirms the 5 second `ResumeGrace`.
+- [owner] **You:** wait for the first iPhone build newer than 1.152.0 (dino-v1.152.0 does not hold PR 2837), install it from [TestFlight](https://testflight.apple.com/v1/app/6825053435), unlock the shelf, press Buy on a paid book, enter your password if asked, leave Apple's sheet open 3 minutes, then cancel it and say whether the shelf is still unlocked. After that an agent writes the result into Slice 774 A1. (read 2026-12-30: no iPhone attached to this PC and no tool drives its screen)
+- [session] After the first Microsoft Store release newer than 1.152.0 is installed on this PC (read 2026-12-30: installed Store app 1.150.16.0, and dino-v1.152.0 does not hold PR 2837), an agent unlocks the shelf, opens the buying sheet of a paid book, leaves it 3 minutes, cancels without buying and records whether the shelf is still unlocked: https://apps.microsoft.com/detail/9N9VHRLCZXN5 . A password or bank screen is the owner's to do if the sheet asks for one.
+- [session] The lock flows on an iPhone build: the code compiles, nothing ran on iOS.
+
 ### Slice 782: Dino: the spoken "story of" lines have wrong grammar in five languages ([slice](slices/782-dino-story-of-lines-grammar.md))
 - [session] The 250 new story-of clips (de, fr, it, pt, pl) were made and matched by hash, not heard. Among them, in pt and pl, the `destination-seagull-island` title has its own colon, so both lines carry two colons ("Agora, a história: Destino: Ilha das Gaivotas."): worth one listen.
 - [phone] `reading-sound-retry-on-open` and `reading-sound-failed-404` were not run with an app at reader 3.
@@ -124,6 +130,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 729: Dino: build the iOS app with Xcode 27.3 ([slice](slices/729-dino-ios-xcode-27-3.md))
 - [x] ~~[owner] **You:** Install .NET SDK 11.0.101 on this PC~~ Done (owner, 2026-12-30: "installed donet"). Checked 2026-12-30: `dotnet --list-sdks` shows 11.0.101 next to 11.0.100, and outside the repo `dotnet workload list` reports workload version 11.0.101.2 with android, ios, maccatalyst, maui-android, maui-ios and maui-windows. Moving `global.json`, `tools/cloud/ensure-dotnet.sh` and its test to 11.0.101 is Slice 729's own work (draft PR #2747). The original step: paste this into PowerShell and press Yes on the one Windows prompt: `Start-Process pwsh -Verb RunAs -ArgumentList '-NoExit','-Command','winget install -e --id Microsoft.DotNet.SDK.11 --version 11.0.101; if ($LASTEXITCODE -eq 0) { dotnet workload install android ios maccatalyst maui-android maui-ios maui-windows --version 11.0.101.2 }'` (it installs the [SDK](https://builds.dotnet.microsoft.com/dotnet/Sdk/11.0.101/dotnet-sdk-11.0.101-win-x64.exe) and then the workloads). Afterwards an agent checks `dotnet --list-sdks` and `dotnet workload list`, and `global.json`, `tools/cloud/ensure-dotnet.sh` and its test can move to 11.0.101.
+- [session] Light and dark on the iOS simulator, including a dark cold launch (neither the `dinoreader-ios-sim` workflow nor its flow switches the appearance).
+- [session] The signed device build and its TestFlight upload (next release; a *Watch* line, it does not hold the slice).
 
 ### Slice 762: Dino: the Microsoft Store's English name is still the old one ([slice](slices/762-dino-microsoft-store-english-name.md))
 - [chrome] That a release's `msstore submission update` carrying the English title "Dino: Kids Books & Stories" is published under that title, and that the same call accepts the German title from `de.md` (needs the next Dino Windows release).
