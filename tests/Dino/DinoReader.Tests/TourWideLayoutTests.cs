@@ -3,7 +3,7 @@ using Xunit;
 
 namespace DinoReader.Tests;
 
-/// <summary>Slice 701 part E (E2, E4): the tour on Windows (boards win_T1 to win_T5) and on an open foldable (duo_T1 to duo_T5). Part of TourLayoutTests, so the same test group runs it.</summary>
+/// <summary>Slice 701 part E (E2, E4): the tour on Windows (boards win_T1 and win_T2) and on an open foldable (duo_T1 and duo_T2). Part of TourLayoutTests, so the same test group runs it.</summary>
 public partial class TourLayoutTests
 {
     private const double WindowsWidth = 1280;
@@ -27,35 +27,6 @@ public partial class TourLayoutTests
 
     private static TourRect Item(double x, double y, double width, double height) => new(x, y, width, height);
 
-    [Theory]
-    [InlineData(TourStep.Playlists, 154, 150)]
-    [InlineData(TourStep.Settings, 258, 150)]
-    public void On_windows_a_tabs_pop_up_stands_right_of_the_rail_level_with_its_item(TourStep step, double itemTop, double cardHeight)
-    {
-        TourRect target = Item(12, itemTop, 186, 48); // the rail's own item: 210 wide less 12 at each side
-        TourLayout layout = TourWideLayout.Layout(Windows(step), target, cardHeight)!;
-
-        Assert.Equal(new TourRect(9, itemTop - 3, 192, 54), layout.Hole);
-        Assert.Equal(TourWideLayout.RailRingCorner, layout.HoleRadius);
-        Assert.Equal(TourSide.Beside, layout.Side);
-        Assert.Equal(layout.Hole.Right + 24, layout.Card.X, 6);
-        Assert.Equal(layout.Hole.Y, layout.Card.Y, 6);
-        Assert.Equal(TourWideLayout.WindowsCard, layout.Card.Width, 6);
-        Assert.Equal(layout.Card.X, layout.PointerX, 6);
-        Assert.Equal(layout.Card.Y + 33, layout.PointerY!.Value, 6);
-        Assert.True(layout.CardClearOfHole);
-    }
-
-    [Fact]
-    public void On_windows_the_locks_pop_up_ends_level_with_the_lock_at_the_rails_foot()
-    {
-        TourLayout layout = TourWideLayout.Layout(Windows(TourStep.Lock), Item(12, 733, 186, 50), 160)!;
-
-        Assert.Equal(TourSide.Beside, layout.Side);
-        Assert.Equal(layout.Hole.Bottom, layout.Card.Bottom, 6);
-        Assert.Equal(layout.Card.Bottom - 31, layout.PointerY!.Value, 6);
-    }
-
     [Fact]
     public void On_windows_the_free_rows_pop_up_stands_under_its_start()
     {
@@ -70,7 +41,6 @@ public partial class TourLayoutTests
         Assert.Equal(230, layout.Card.X, 6);
         Assert.Equal(layout.Hole.Bottom + 14, layout.Card.Y, 6);
         Assert.Equal(299, layout.PointerX, 6);
-        Assert.Null(layout.PointerY);
     }
 
     [Fact]
@@ -95,7 +65,6 @@ public partial class TourLayoutTests
         (TourStep Step, TourRect Target)[] targets =
         [
             (TourStep.FreeBook, Item(210, 97, width - 210, 269)), (TourStep.BookMenu, Item(width - 90, 98, 46, 46)), (TourStep.BookMenu, Item(378, height - 60, 46, 46)),
-            (TourStep.Playlists, Item(12, 154, 186, 48)), (TourStep.Settings, Item(12, 258, 186, 48)), (TourStep.Lock, Item(12, height - 68, 186, 52)),
         ];
         foreach ((TourStep step, TourRect target) in targets)
         {
@@ -105,16 +74,6 @@ public partial class TourLayoutTests
             Assert.True(layout.Card.X >= 0 && layout.Card.Right <= width && layout.Card.Y >= 0 && layout.Card.Bottom <= height, $"{step}");
             Assert.Equal(TourWideLayout.CardWidth(Windows(step, width, height), target), layout.Card.Width, 6);
         }
-    }
-
-    [Fact]
-    public void With_no_room_beside_the_rail_the_phones_pop_up_is_drawn()
-    {
-        TourRect target = Item(12, 154, 186, 48);
-        TourLayout layout = TourWideLayout.Layout(Windows(TourStep.Playlists, 420, 700), target, Card)!;
-
-        Assert.Equal(TourGeometry.Layout(target, 420, 700, Card, circular: false), layout);
-        Assert.Equal(TourWideLayout.CardWidth(Windows(TourStep.Playlists, 420, 700), target), layout.Card.Width, 6);
     }
 
     // The phone, the iPhone 8 and the iPad keep part D's picture, step by step; so does a closed foldable, and an open one with no fold or no room for two screens.
@@ -148,12 +107,12 @@ public partial class TourLayoutTests
     [Fact]
     public void On_the_duo_the_card_stands_in_the_middle_of_the_other_screen()
     {
-        TourStage stage = Open(TourStep.Playlists);
-        TourLayout layout = TourWideLayout.Layout(stage, Item(6, 144, 72, 64), 330)!;
+        TourStage stage = Open(TourStep.BookMenu);
+        TourLayout layout = TourWideLayout.Layout(stage, Item(202, 70, 46, 46), 330)!;
 
         Assert.Equal(TourLook.Paired, stage.Look);
-        Assert.Equal(new TourRect(3, 141, 78, 70), layout.Hole); // the board's ring
-        Assert.Equal(18, layout.HoleRadius);
+        Assert.Equal(new TourRect(199, 67, 52, 52), layout.Hole); // the ⋮'s ring
+        Assert.Equal(26, layout.HoleRadius); // round
         Assert.Equal(TourSide.Across, layout.Side);
         Assert.Equal(385, layout.Card.Width, 6);
         Assert.Equal(457.75, layout.Card.X, 6); // 457 on the board
@@ -177,8 +136,8 @@ public partial class TourLayoutTests
         double right = fold + (hinge / 2);
         (TourStep Step, TourRect Target)[] targets =
         [
-            (TourStep.FreeBook, Item(Rail, 65, left - Rail, 232)), (TourStep.BookMenu, Item(202, 70, 46, 46)), (TourStep.Playlists, Item(6, 144, 72, 64)),
-            (TourStep.Settings, Item(6, 280, 72, 64)), (TourStep.Lock, Item(6, height - 80, 72, 64)), (TourStep.BookMenu, Item(right + 100, 70, 46, 46)), (TourStep.FreeBook, Item(right, 65, width - right, 232)),
+            (TourStep.FreeBook, Item(Rail, 65, left - Rail, 232)), (TourStep.BookMenu, Item(202, 70, 46, 46)),
+            (TourStep.BookMenu, Item(right + 100, 70, 46, 46)), (TourStep.FreeBook, Item(right, 65, width - right, 232)),
         ];
         foreach ((TourStep step, TourRect target) in targets)
         {
@@ -199,8 +158,8 @@ public partial class TourLayoutTests
     [InlineData(5000, 0, 10, 10)]
     public void A_target_that_cannot_be_measured_gives_no_layout_on_any_look(double x, double y, double width, double height)
     {
-        Assert.Null(TourWideLayout.Layout(Windows(TourStep.Playlists), new TourRect(x, y, width, height), Card));
-        Assert.Null(TourWideLayout.Layout(Open(TourStep.Playlists), new TourRect(x, y, width, height), Card));
+        Assert.Null(TourWideLayout.Layout(Windows(TourStep.BookMenu), new TourRect(x, y, width, height), Card));
+        Assert.Null(TourWideLayout.Layout(Open(TourStep.BookMenu), new TourRect(x, y, width, height), Card));
     }
 
     [Fact]

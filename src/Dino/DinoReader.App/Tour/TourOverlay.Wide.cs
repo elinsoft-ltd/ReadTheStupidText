@@ -98,9 +98,7 @@ internal sealed partial class TourOverlay
 	{
 		TourStep.FreeBook => (AppResources.Tour_T1_Title, AppResources.Tour_T1_Body, AppResources.TourWide_T1_Hint),
 		TourStep.BookMenu => (AppResources.Tour_T2_Title, AppResources.TourWide_T2_Body, AppResources.TourWide_T2_Hint),
-		TourStep.Playlists => (AppResources.Playlists_Title, AppResources.TourWide_T3_Body, AppResources.Tour_T3_Hint),
-		TourStep.Settings => (AppResources.Settings_Title, AppResources.TourWide_T4_Body, AppResources.Tour_T4_Hint),
-		_ => (AppResources.Tour_T5_Title, AppResources.TourWide_T5_Body, AppResources.Tour_T5_Hint),
+		_ => throw new ArgumentOutOfRangeException(nameof(step), step, "A retired step has no words."),
 	};
 
 #if DEBUG
@@ -122,7 +120,7 @@ internal sealed partial class TourOverlay
 	}
 }
 
-/// <summary>The five thin segments at the top of the card on an open foldable; a screen reader hears "Tour step 2 of 5".</summary>
+/// <summary>The two thin segments at the top of the card on an open foldable; a screen reader hears "Tour step 2 of 2".</summary>
 internal sealed class TourStepBar : Grid
 {
 	private const double Gap = 4;

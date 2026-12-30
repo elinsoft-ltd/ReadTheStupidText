@@ -6,7 +6,7 @@ public enum TourLook
     /// <summary>Phones, iPad and every other window: <see cref="TourGeometry.Layout"/>, boards i8, px and pad.</summary>
     Phone,
 
-    /// <summary>A Windows window: the pop-up beside the rail's item, or under the row or button it speaks of (boards win_T1 to win_T5).</summary>
+    /// <summary>A Windows window: the pop-up under the row or button it speaks of (boards win_T1 and win_T2).</summary>
     Windows,
 
     /// <summary>An open foldable: the card stands on the screen opposite the ring (boards duo_T1 to duo_T5).</summary>
@@ -32,22 +32,15 @@ public readonly record struct TourShelfCovers(double Cover, double First, double
 /// </summary>
 public static class TourWideLayout
 {
-    // The Windows boards: the pop-up is 380 wide (400 under the free row), 24 right of the ring with its pointer 33 under its top (31 over its bottom at the lock), or under the target with the pointer 60 (69) in from its left.
+    // The Windows boards: the pop-up is 380 wide (400 under the free row), under the target with the pointer 60 (69) in from its left.
     public const double WindowsCard = 380;
     public const double WindowsFreeCard = 400;
-    public const double BesideGap = 24;
     public const double FreeRowGap = 14;
     private const double FreeCardIndent = 12;
     private const double FreePointer = 69;
     private const double UnderPointer = 60;
-    private const double PointerFromTop = 33;
-    private const double PointerFromBottom = 31;
 
-    /// <summary>With less room than this beside the rail the phone's pop-up is drawn (no Dino window on Windows is that narrow: <see cref="WindowLayout.MinimumWindowWidth"/>).</summary>
-    public const double BesideMinimum = 240;
-
-    /// <summary>The corner of a ring that is not round on these boards: 16 on Windows' rail, 18 everywhere else.</summary>
-    public const double RailRingCorner = 16;
+    /// <summary>The corner of a ring that is not round on these boards.</summary>
     public const double RingCorner = 18;
 
     // The Duo boards: the card 385 wide, 24 or more from its screen's sides, in the middle of its height; the ring stays 6 clear of the fold and the rail.
@@ -89,7 +82,6 @@ public static class TourWideLayout
     public static double CardWidth(TourStage stage, TourRect target) => LookFor(stage, target) switch
     {
         TourLook.Paired => Math.Min(PairedCard, Math.Max(0, CardScreen(stage, target).Width - (2 * PairedMargin))),
-        TourLook.Windows when IsRailStep(stage.Step) => Math.Min(WindowsCard, RoomBeside(stage, target)),
         TourLook.Windows => Math.Min(stage.Step == TourStep.FreeBook ? WindowsFreeCard : WindowsCard, Math.Max(0, stage.Width - (2 * TourGeometry.CardMargin))),
         _ => Math.Max(0, Math.Min(stage.Width - (2 * TourGeometry.CardMargin), TourGeometry.CardMaxWidth)),
     };
@@ -105,7 +97,6 @@ public static class TourWideLayout
         return LookFor(stage, target) switch
         {
             TourLook.Paired => Across(stage, target, cardHeight),
-            TourLook.Windows when IsRailStep(stage.Step) => Beside(stage, target, cardHeight),
             TourLook.Windows => Under(stage, target, cardHeight),
             _ => TourGeometry.Layout(target, stage.Width, stage.Height, cardHeight, circular: stage.Step == TourStep.BookMenu),
         };
@@ -114,18 +105,12 @@ public static class TourWideLayout
     /// <summary>The height a card on the opposite screen may take; a taller one leaves out its rows' second lines.</summary>
     public static double PairedRoom(TourStage stage) => Math.Max(0, stage.Height - (2 * TourGeometry.CardEdge));
 
-    private static bool IsRailStep(TourStep step) => step is TourStep.Playlists or TourStep.Settings or TourStep.Lock;
-
-    // A look that has no room (or no screens) for its own picture takes the phone's.
+    // A look that has no screens for its own picture takes the phone's.
     private static TourLook LookFor(TourStage stage, TourRect target) => stage.Look switch
     {
         TourLook.Paired when stage.Pages is null => TourLook.Phone,
-        TourLook.Windows when IsRailStep(stage.Step) && RoomBeside(stage, target) < BesideMinimum => TourLook.Phone,
         _ => stage.Look,
     };
-
-    private static double RoomBeside(TourStage stage, TourRect target) =>
-        stage.Width - TourGeometry.CardMargin - (target.Right + TourGeometry.HoleGrow + BesideGap);
 
     private static TourRect Grown(TourRect target) =>
         new(target.X - TourGeometry.HoleGrow, target.Y - TourGeometry.HoleGrow, target.Width + (2 * TourGeometry.HoleGrow), target.Height + (2 * TourGeometry.HoleGrow));
@@ -134,20 +119,6 @@ public static class TourWideLayout
     {
         double half = Math.Min(hole.Width, hole.Height) / 2;
         return step == TourStep.BookMenu ? half : Math.Min(corner, half);
-    }
-
-    // Boards win_T3 to win_T5: right of the rail's item, level with its top; where that would leave the window (the lock at the rail's foot) level with its bottom.
-    private static TourLayout Beside(TourStage stage, TourRect target, double cardHeight)
-    {
-        TourRect hole = Grown(target);
-        double room = Math.Max(0, stage.Height - (2 * TourGeometry.CardEdge));
-        double height = Math.Min(cardHeight, room);
-        bool fromTop = hole.Y + height <= stage.Height - TourGeometry.CardMargin;
-        double lowest = Math.Max(TourGeometry.CardEdge, stage.Height - TourGeometry.CardEdge - height);
-        double y = Math.Clamp(fromTop ? hole.Y : hole.Bottom - height, TourGeometry.CardEdge, lowest);
-        var card = new TourRect(hole.Right + BesideGap, y, CardWidth(stage, target), height);
-        double pointerY = Within(fromTop ? hole.Y + PointerFromTop : hole.Bottom - PointerFromBottom, card.Y, card.Bottom);
-        return new TourLayout(hole, RadiusOf(stage.Step, hole, RailRingCorner), card, TourSide.Beside, card.X, room) { PointerY = pointerY };
     }
 
     // Boards win_T1 and win_T2: under the free row near its start, or under the button with the pointer at its centre; over it where there is no room under.

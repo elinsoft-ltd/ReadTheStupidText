@@ -39,9 +39,6 @@ public class TourBookWaitTests
 
     [Theory]
     [InlineData(TourStep.FreeBook)]
-    [InlineData(TourStep.Playlists)]
-    [InlineData(TourStep.Settings)]
-    [InlineData(TourStep.Lock)]
     public void OnlyT2WaitsForABook(TourStep step)
     {
         Assert.False(TourBookWait.Holds(step, booksInFront: true, anyBookReady: false, [Book(QueuedBookState.Downloading)]));

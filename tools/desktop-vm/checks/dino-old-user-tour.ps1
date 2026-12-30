@@ -1,9 +1,9 @@
 # after: dino-launch
-# Slice 701 part F2 (Windows): an install that never ran the new setup (an old-app user: no tour state) gets the five-step tour at its first grown-up unlock. Windows has no push, so there is no notifications page before it:
+# Slice 701 part F2 (Windows): an install that never ran the new setup (an old-app user: no tour state) gets the same two-stop tour (Slice 778) at its first grown-up unlock. Windows has no push, so there is no notifications page before it:
 # the first unlock goes straight to the tour from the Store (T1, the card "Start with a free book"). Opt-in (not in the default Dino list); run it with -Check dino-old-user-tour after dino-launch.
 # Flow: tour.request `reset` (dino-onboarding-keys leaves the tour at T1, not done; `reset` sets the never-started state this check needs) -> the lock puts the shelf in kids' mode -> the real grown-up gate (no bypass) -> the Store tab and the layer's T1 title (TourTitle, "Start with a free book"; the card's Border has no automation id on Windows).
 # At T1 only the Store's tab key acts (Core TourSteps.TabKeyAllowed): after the title shows, Ctrl+Tab and the Ctrl+digits of the other tabs (DinoKeyMap.ResolveShortcut: 1 Books, 2 Playlists, 4 Settings; 3 is the Store) are pressed, and the T1 title and the Store must still be on screen after each (Slice 750 part Q).
-# The T5 lock cases are not reached from here: tour.request has `reset` and `done` only (no mode that moves the tour to T5), so they stay in the slice's Not yet verified list.
+# The end of the tour (the dots button locks) is not reached from here: that is dino-onboarding's. Slice 778: tour.request `step3` to `step5` (a retired step) is finished at the next look, which dino-onboarding does not cover either, so it stays in the slice's Not yet verified list.
 # Then tour.request `done` ends the tour, so a later check sees the shelf as before. The Release VM build writes no [Tour] log lines: the check reads the layer's own automation ids.
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 . "$PSScriptRoot\_lib.ps1"
