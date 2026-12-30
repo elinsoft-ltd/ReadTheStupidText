@@ -199,6 +199,50 @@ public class BookPriceTests
         Assert.Equal("£group", BookAccess.PriceOf(Book("goldilocks"), shown)); // its own product's saved price is still its own
     }
 
+    // ---- the rules the old group tests covered, now by each book's own product ----
+
+    [Fact]
+    public async Task A_failed_read_is_returned_as_it_is_with_its_code_and_never_asks_a_second_time_and_the_earlier_prices_stay()
+    {
+        StoreItem[] books = [Book("a"), Book("b")];
+        var earlier = new Dictionary<string, string> { [Prefix + "a"] = "£a" };
+        var failed = new PriceAnswer(new Dictionary<string, string>(), Failed: true, Code: 6);
+        int asks = 0;
+
+        PriceAnswer answer = await new PriceAsk(books).CompleteAsync(failed, _ => { asks++; return Task.FromResult(new PriceAnswer(earlier)); });
+
+        Assert.Equal((true, 6, 0), (answer.Failed, answer.Code, asks));
+        Assert.Equal("£a", BookAccess.PriceOf(books[0], BookAccess.KeepPrices(earlier, answer.Prices))); // a failed read never blanks a card
+    }
+
+    [Fact]
+    public async Task An_answer_with_no_price_for_a_book_is_never_asked_a_second_time_and_the_next_read_replaces_a_changed_price()
+    {
+        StoreItem[] books = [Book("a"), Book("b")];
+        int asks = 0;
+        Task<PriceAnswer> Query(IReadOnlyCollection<string> own) { asks++; return Task.FromResult(new PriceAnswer(new Dictionary<string, string>())); }
+        PriceAnswer morning = await new PriceAsk(books).CompleteAsync(new PriceAnswer(new Dictionary<string, string> { [Prefix + "a"] = "£1" }, Currency: "GBP"), Query);
+        PriceAnswer evening = await new PriceAsk(books).CompleteAsync(new PriceAnswer(new Dictionary<string, string> { [Prefix + "a"] = "£2" }, Currency: "GBP"), Query);
+
+        Assert.Equal(0, asks);
+        Assert.Equal("£2", BookAccess.PriceOf(books[0], BookAccess.KeepPrices(morning.Prices, evening.Prices))); // the price that changed is the one shown
+    }
+
+    [Fact]
+    public async Task Own_prices_still_show_while_the_owned_query_is_silent()
+    {
+        StoreItem[] books = [Book("a"), Book("b")];
+        PriceAnswer? told = null;
+        var ask = new PriceAsk(books, answer => told = answer);
+        var prices = new PriceAnswer(new Dictionary<string, string> { [Prefix + "a"] = "£a" });
+
+        await ask.TellUnlessQuickAsync(prices, new TaskCompletionSource().Task, TimeSpan.FromMilliseconds(30));
+
+        Assert.NotNull(told);
+        StoreCardPlan card = PlanFor(books[0], StoreAnswer.Answered, told.Prices);
+        Assert.Equal((StoreAction.Buy, "£a"), (card.Action, card.Price));
+    }
+
     // ---- A2: one batched call, split when a list is long ----
 
     [Fact]
