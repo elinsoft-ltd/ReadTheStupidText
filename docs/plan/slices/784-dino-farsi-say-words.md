@@ -40,7 +40,7 @@ Owner, 2026-12-30, on a book page: "it says "shalaap" instead of "shaalaap". Thi
 
 ## Changed while building
 
-- Item 4 (2026-12-30): 23 Gemini batch requests gave the 24 Farsi clips of the 14 books. Their Farsi listening tracks were rebuilt, their versions raised and the content pushed ([dino-content PR 49](https://github.com/elinsoft-ltd/dino-content/pull/49), open; `content.lock` pins `77d805d7`, which holds `e44d53a0` and dino-content main with fox-and-crow).
+- Item 4 (2026-12-30): 23 Gemini batch requests gave the 24 Farsi clips of the 14 books. Their Farsi listening tracks were rebuilt, their versions raised and the content pushed ([dino-content PR 52](https://github.com/elinsoft-ltd/dino-content/pull/52), open; `content.lock` pins `4372a227`, which holds the closed PR 49 and dino-content main with fox-and-crow).
 - The build also rewrote the two committed test books, `gingerbread-man.dino` and `three-little-pigs.dino`; they are committed with the new pin.
 - Book steps on the PC: `check-audio` reported "All 308 audio manifests line up" (14 books x 22 languages) and the build passed for each book. BookBuilder `check` failed on this PC, naming other books' missing back covers and two other books (good-enough, tortoise-and-hare) whose pictures and audio were never pulled here; GitHub runs it with the full content.
 
@@ -49,8 +49,9 @@ Owner, 2026-12-30, on a book page: "it says "shalaap" instead of "shaalaap". Thi
 gemini-3.7-flash wrote each new clip down in Latin letters six times; the count is the hearings with the vowel right. The control, the clip the owner accepted (north-wind-and-sun 64), got 4 of 6.
 
 - At or above the control: billy-goats-gruff 78 (6), freddy-and-the-slipper 50 and 117 (6), town-mouse-country-mouse 13 and 45 (6), ant-and-grasshopper 67 (6), little-red-hen 94 (6) and 98 (4), three-little-pigs 62 (6), destination-seagull-island 42 and 116 (6), ugly-duckling 14 and 92 (6).
-- Below the control, still installed as recorded: billy-goats-gruff 58 (0), gingerbread-man 56 (0), gol-baghali-cat 35, 43 and 45 (0), little-red-hen 3 and 97 (0), x-marks-the-treasure 89 (1), fisherman-and-jinni 90 (3, with a break inside the word), love-from-seagull-island 24 (2), red-riding-hood 61 (0: "fah" instead of "bah").
-- Retakes stopped on the first 429 (monthly spending cap). Takes not yet heard: three of billy-goats-gruff 58, three of gingerbread-man 56, two of gol-baghali-cat 35, in `ReadTheStupidText-worktrees/reviews/s784-takes/`. None is installed, no other spelling was tried and the list is unchanged.
+- Below the control at first, replaced by a better take with the same spelling: billy-goats-gruff 58 (0 to 6), gingerbread-man 56 (0 to 6), gol-baghali-cat 45 (0 to 5), x-marks-the-treasure 89 (1 to 6), fisherman-and-jinni 90 (3 to 6), red-riding-hood 61 (0 to 6).
+- **Still below the control, installed as first recorded:** gol-baghali-cat 35 (0; best take 2), gol-baghali-cat 43 (0; best take 3), little-red-hen 3 (0; takes 0), little-red-hen 97 (0; best take 3), love-from-seagull-island 24 (2; no take heard with a long vowel, and some of its hearings were refused).
+- 26 retake requests made, 2 refused. The spending-cap 429 came back twice and stopped the calls, so no other spelling was tried (`شاآآلاپ` is the first to try) and the list is unchanged. Takes are kept in `ReadTheStupidText-worktrees/reviews/s784-takes/`.
 
 ## From review
 
@@ -70,7 +71,7 @@ gemini-3.7-flash wrote each new clip down in Latin letters six times; the count 
 
 ## Not yet verified
 
-- [session] Eleven clips are below the control (list above): hear the eight takes, record the rest, install what passes, rebuild those books' Farsi tracks. Needs the Gemini spending cap raised.
+- [session] Five clips are below the control (list above): try another spelling (3 takes each), install what passes, rebuild those books' Farsi tracks. Needs Gemini to answer without the spending-cap 429.
 - [owner] Listen to a sample of the new Farsi clips (a model heard them; no person here can).
-- [session] GitHub passes again on PR 2844 with the pin that also holds fox-and-crow (`77d805d7`).
+- [session] GitHub passes again on PR 2844 with the current pin (`4372a227`).
 - [session] After the merge, the `dino-store.yml` run uploads the 14 books.
