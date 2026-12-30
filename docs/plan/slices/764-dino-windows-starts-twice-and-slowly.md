@@ -8,7 +8,7 @@
 
 **Analytics:** part B adds one count for how long a start took (item 4). Part A adds none: its effect shows in the start times of `app_opened`, by the query below.
 
-**Touches:** `src/Dino/DinoReader.App/Platforms/Windows/**` (over 20 lines), `src/Dino/DinoReader.App/DinoReader.App.csproj` (under 20 lines), `src/Dino/DinoReader.App/App.xaml.cs` (under 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `worker/events.ts` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `docs/analytics/**` (under 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines), `tools/desktop-vm/checks/dino-start-twice.ps1` (new) (over 20 lines), `.claude/test-map.json` (under 20 lines)
+**Touches:** `src/Dino/DinoReader.App/Platforms/Windows/**` (over 20 lines), `src/Dino/DinoReader.App/DinoReader.App.csproj` (under 20 lines), `src/Dino/DinoReader.App/App.xaml.cs` (under 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `worker/events.ts` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `docs/analytics/**` (under 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines), `tools/desktop-vm/checks/dino-start-twice.ps1` (new) (over 20 lines), `tools/desktop-vm/checks/dino-start-time.ps1` (new) (over 20 lines), `tools/desktop-vm/Invoke-DesktopTest.ps1` (under 20 lines), `tools/desktop-vm/_common.ps1` (under 20 lines), `.claude/test-map.json` (under 20 lines)
 
 #### What was seen (live data)
 
