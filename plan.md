@@ -4,7 +4,7 @@ Index of the plan. Every slice has its own file under `docs/plan/slices/`; the n
 
 ## Status
 
-Open slices only. Finished slices (738 rows) are in [slices-done](docs/plan/notes/slices-done.md); each slice's full record is its own file under `docs/plan/slices/`.
+Open slices only. Finished slices (740 rows) are in [slices-done](docs/plan/notes/slices-done.md); each slice's full record is its own file under `docs/plan/slices/`.
 
 ### Read The Stupid Text
 
@@ -19,13 +19,12 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
-| 781 | Dino: `spkfirst-play` and `spkfirst-action-after` flows need the clean start | planned (2026-12-30) | | | [781](docs/plan/slices/781-dino-spkfirst-play-flows-clean-start.md) |
-| 780 | Dino: leftovers of night 2026-12-29-1927 | planned (2026-12-30) | | | [780](docs/plan/slices/780-dino-leftovers-of-night-2026-12-29.md) |
+| 782 | Dino: the spoken "story of" lines have wrong grammar in five languages | planned (2026-12-30) | | | [782](docs/plan/slices/782-dino-story-of-lines-grammar.md) |
 | 778 | Dino: the tour after setup has two stops and ends on the locked shelf | planned (2026-12-30) | | | [778](docs/plan/slices/778-dino-tour-two-stops.md) |
-| 777 | Dino Plus: "The growing library" page, real savings, day-5 reminder | planned (2026-12-30; 2 parts), part A starts after Slice 775 part A. It uses its prices | | | [777](docs/plan/slices/777-dino-plus-growing-library.md) |
-| 776 | Dino store: search in every story language, author pages, new rows and filters | planned (2026-12-30; 3 parts), part C starts after Slice 775 parts A and E. It shows their offers and paperbacks | | | [776](docs/plan/slices/776-dino-store-search-authors-filters.md) |
-| 775 | Dino: new books on the child's shelf, the preview's end, the book page with offers and paperbacks | planned (2026-12-30; 5 parts) | | | [775](docs/plan/slices/775-dino-shelf-preview-book-page.md) |
-| 774 | Dino: the lock asks once per visit, with a multiplication in words | planned (2026-12-30; 2 parts), starts after Slice 769. Its part B edits the same files | | | [774](docs/plan/slices/774-dino-lock-once-per-visit.md) |
+| 777 | Dino Plus: "The growing library" page, real savings, day-5 reminder | planned (2026-12-30; 2 parts); part A uses Slice 775 part A's prices (merged, #2825) | | | [777](docs/plan/slices/777-dino-plus-growing-library.md) |
+| 776 | Dino store: search in every story language, author pages, new rows and filters | planned (2026-12-30; 3 parts), part C starts after Slice 775 part E (part A is merged, #2825). It shows their offers and paperbacks | | | [776](docs/plan/slices/776-dino-store-search-authors-filters.md) |
+| 775 | Dino: new books on the child's shelf, the preview's end, the book page with offers and paperbacks | planned (2026-12-30; 5 parts); part A merged, its A1 and A2 open for the reading on released products | #2825 | | [775](docs/plan/slices/775-dino-shelf-preview-book-page.md) |
+| 774 | Dino: the lock asks once per visit, with a multiplication in words | planned (2026-12-30; 2 parts) | | | [774](docs/plan/slices/774-dino-lock-once-per-visit.md) |
 | 773 | Dino: people who already have the free books keep them, and new users get two others | planned: parts A, B, C merged; left A6 (test hook and flows), then the owner's go for the free list change; first of 773 to 778 | #2814, #2815, #2818 | | [773](docs/plan/slices/773-dino-kept-free-books.md) |
 | 771 | Dino on Sonos: every book plays with Dino Plus, and each starts and ends with its name | in progress: A, B, C, E done; D1, D2 and D3's texts and clips merged (#2823); left D3's page words, D4, D5 (wait for the release that holds C); high priority: paid books do not play on the owner's Sonos | #2795, #2796, #2801, #2807, #2823 | | [771](docs/plan/slices/771-dino-sonos-needs-dino-plus.md) |
 | 764 | Dino on Windows: one window however often it is started, and a start that is not slow | planned (new 2026-12-28, owner ask; parts A, B; no outside waits); high priority: 8 of 10 outside installs started it two or more times at once | | | [764](docs/plan/slices/764-dino-windows-starts-twice-and-slowly.md) |
@@ -105,8 +104,8 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 - **`tools-selftests.yml`'s `audio-alignment` fails on an open branch behind a moved `content.lock`, no slice yet (run 52674976786):** `scope` sees no lock change in the branch's own files, so the content tool's packages are not installed, while `check-audio-record.mjs` compares the merge base with the merge commit and sees one.
 - **The route comment at the top of `worker/stories.ts` still names only `listen-<lang>-v<n>.m4a`, not the take, no slice yet (Slice 771 part E).** ([slice](docs/plan/slices/771-dino-sonos-needs-dino-plus.md))
 - *Watch (Slice 770):* no book has had an ElevenLabs song yet; songs wait for a paid ElevenLabs plan (the connection's `account_get_usage` shows a `tier` other than `free`). Then the first book with a sung line proves the *Sung lines* steps of `create-dino-story`, and music for the marketing videos can be planned. ([slice](docs/plan/slices/770-dino-sung-lines-elevenlabs-songs.md))
-- **Not yet tried on a device:** 1135 checks across 396 slices (Dino Reader 930, Shared 197), in [docs/plan/unverified.md](docs/plan/unverified.md) under a heading per product, each tagged **You** or **Device** (only what can be tested here; user, 2026-11-08).
-- **Small review findings:** Slice 769 part B fixed or dropped the open ones (PR #2785); new ones collect in [docs/plan/small-findings.md](docs/plan/small-findings.md) (24 lines across Slices 773 and 779; the 40 lines open on 2026-12-30 are in Slice 780; 186 more stay in Slice 750's own file while its row is open; the 388 older lines are in Slice 750 parts B to U).
+- **Not yet tried on a device:** 1142 checks across 398 slices (Dino Reader 937, Shared 197), in [docs/plan/unverified.md](docs/plan/unverified.md) under a heading per product, each tagged **You** or **Device** (only what can be tested here; user, 2026-11-08).
+- **Small review findings:** 50 lines across Slices 773, 775, 779, 780 and 781 in [docs/plan/small-findings.md](docs/plan/small-findings.md) (Slice 780 fixed or dropped the earlier ones; 186 more stay in Slice 750's own file while its row is open; the 388 older lines are in Slice 750 parts B to U).
 - **Dino on Windows, two texts cut off at 225% text size, no slice yet (found by Slice 746, 2026-12-29):** the grown-up gate cuts its hold lines on the right, and the rail labels are cut to "Pla...", "Se...", "Loc...". Screenshots: `D:/ReadTheStupidText-worktrees/reviews/s746-vm/s746g/s746-g-ctrl-l.png` and `D:/ReadTheStupidText-worktrees/reviews/s746-vm/s746g-recheck/s746gr-s225-5.png`. ([slice](docs/plan/slices/746-dino-small-review-findings-held-by-704-a-and-c.md))
 - **Slice 767, the first Windows VM run failed in the voice setup step** ("no All books button"): cause not established, passed on a rerun of the same package. Board card `readthestupidtext/slice-767/bug-vm-onboarding-voice-step`, evidence `D:/ReadTheStupidText-worktrees/reviews/s767-device/gate`.
 - **ClaudeSkills, no slice yet (read 2026-12-27, `origin/main` 1053ea16):** `agentLog` in `skills/run-wave/wave-step.mjs` prints only the last 20 lines (more with `--lines`) without saying it cut any; print `last 20 of <N> lines` first (found in Slice 718). Check: `git -C D:/ClaudeSkills grep -n -A11 "function agentLog" origin/main -- skills/run-wave/wave-step.mjs`.
