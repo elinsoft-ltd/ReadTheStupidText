@@ -1761,7 +1761,12 @@ public sealed class BookSales(AppConfigClient config, BookPurchases purchases, I
     {
         PurchaseSnapshot snapshot = purchases.Snapshot;
         string? price = BookAccess.PriceOf(item, snapshot.Prices);
-        return BookAccess.Plan(SwitchKnownOn && !this.IsKept(item.Id, onShelf), item, onShelf, purchases.OwnedShown, snapshot.Pending, price, purchases.Answer, lapsed: IsLocked(item.Id), finishing: IsFinishing(item));
+        if (this.IsKept(item.Id, onShelf))
+        {
+            return BookAccess.Plan(false, item, onShelf, purchases.OwnedShown, snapshot.Pending, price); // Slice 773: a kept free book is never offered for sale
+        }
+
+        return BookAccess.Plan(SwitchKnownOn, item, onShelf, purchases.OwnedShown, snapshot.Pending, price, purchases.Answer, lapsed: IsLocked(item.Id), finishing: IsFinishing(item));
     }
 
     /// <summary>Slice 754 part D: the book, or a plan that includes it, was just bought and the store has not listed it yet.</summary>

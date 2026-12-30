@@ -587,8 +587,12 @@ public partial class StorePage : ContentView, ICornerTabView
 	private StoreCardPlan PlanHere(StoreItem item, bool onShelf)
 	{
 		PurchaseSnapshot snapshot = _client.Sales.Purchases.Snapshot;
-		bool sold = SoldHere && !_client.Sales.IsKept(item.Id, onShelf); // Slice 773: a kept free book is never offered for sale
-		return BookAccess.Plan(sold, item, onShelf, _client.Sales.Purchases.OwnedShown, snapshot.Pending, BookAccess.PriceOf(item, snapshot.Prices), _client.Sales.Purchases.Answer, lapsed: _client.Sales.IsLocked(item.Id), finishing: _client.Sales.IsFinishing(item));
+		if (_client.Sales.IsKept(item.Id, onShelf))
+		{
+			return BookAccess.Plan(false, item, onShelf, _client.Sales.Purchases.OwnedShown, snapshot.Pending, BookAccess.PriceOf(item, snapshot.Prices)); // Slice 773: a kept free book is never offered for sale
+		}
+
+		return BookAccess.Plan(SoldHere, item, onShelf, _client.Sales.Purchases.OwnedShown, snapshot.Pending, BookAccess.PriceOf(item, snapshot.Prices), _client.Sales.Purchases.Answer, lapsed: _client.Sales.IsLocked(item.Id), finishing: _client.Sales.IsFinishing(item));
 	}
 
 	private bool IsIncludedHere(StoreItem item) => BookAccess.IsSold(SoldHere, item) && _client.Sales.SubscriptionActive;
