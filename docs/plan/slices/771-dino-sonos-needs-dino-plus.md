@@ -242,7 +242,7 @@ Part D (D1, D2, D3's texts):
 - worker/sonos/views.ts:304 the old-Free branch of `folderOfId` is one very long line (reviews/s771d-high.md #6)
 - docs/design/sonos/Main.dc.html:19 the Sonos mocks still show the Free shelf and access subtitles (reviews/s771d-high.md #7)
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-30)
 
 - `worker/CLAUDE.md` (line 47): Sonos has no Free shelf and no access word on a book line; old `free` shelf ids still answer and list every book of the language, under the All title (`worker/sonos-shelves.ts`, `folderOfId` in `worker/sonos/views.ts`). Take `free` out of the shelf list and the "In the Dino app" label out of that line. (Slice 771: docs/plan/slices/771-dino-sonos-needs-dino-plus.md)
 - `docs/DEPLOYING.md`, the "Slice 439" section, step 2: 15 clips becomes 22, with the new languages (`hi it ko pl ro tr uk`) and the Dino Plus words; also the comments that say "15 app languages". (Slice 771: docs/plan/slices/771-dino-sonos-needs-dino-plus.md)
@@ -252,4 +252,7 @@ Part D (D1, D2, D3's texts):
 - [phone] D5: the new spoken message (accepted by the owner 2026-12-30) playing on the real Sonos, as part of the D5 device try.
 - [phone] D5: part D's Sonos listing without the Free shelf and access words, on a real Sonos (no device check was run).
 - [phone] Part G: "Reauthorize account" on Android with the store app, after the release that holds G1 (the probe used the Debug build and a link without a proof).
-- [owner] Part G: "Reauthorize account" on the iPhone, which opens Sonos's address and was not changed; never tried with a callback that has no `state`.
+- [owner] **You:** on your iPhone, in the Sonos app, open Dino Reader's account and press "Reauthorize account" once. It can be done now with Dino 1.150.18 from TestFlight (https://testflight.apple.com/v1/app/6825053435); say whether Sonos ends on its account page or shows an error. (Part G: the iPhone opens Sonos's address and was not changed; never tried with a callback that has no `state`.)
+  - Read 2026-12-30 about 16:40 UTC: the accept-no-state change is in the Worker (part F, live since 13:32:43Z); on `origin/main` 15475b5b7 the activity result is Android only and the iPhone opens the callback address (`SonosLinkPage.xaml.cs:487-521`). TestFlight's newest Dino build is 1.150.18, in its two tester groups. No agent route: nothing on this PC drives a real iPhone's screen.
+- [owner] **You:** Connect from your iPhone against your real Sonos, with Dino Plus running. The "Reauthorize account" half is the line above; Connect waits for the first iPhone build newer than 1.150.18 (TestFlight, https://testflight.apple.com/v1/app/6825053435). After that an agent reads the link's record to confirm it holds the subscription proof.
+  - Read 2026-12-30 about 16:37 UTC: `dino-v1.151.0` holds part C (939845633) but has no iPhone build (in release-dino run 52748132566 the job `build-dinoios` was cancelled, and TestFlight and the App Store, 1.150.6, show no 1.151.0). No tag holds part G (db5c707f3) yet. D1 `sonos_homes`: the newest home is from 2026-12-30 14:28Z.
