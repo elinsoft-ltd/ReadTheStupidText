@@ -103,11 +103,11 @@ onFlowComplete:
 - assertVisible:
     id: GalleryStore
 - takeScreenshot: shot-PadMain
+# Slice 779: no centerElement: the tile sits at the end of the page, where it can never reach the centre, and the step timed out although the tile was fully visible.
 - scrollUntilVisible:
     element:
       id: StoreThemeShortReads
     speed: 90
-    centerElement: true
     timeout: 60000
 - takeScreenshot: shot-PadMain-themes
 # All books: the grid in 4 columns, the count line, then the filter pop-up.

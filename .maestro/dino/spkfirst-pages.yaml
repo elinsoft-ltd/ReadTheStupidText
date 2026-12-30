@@ -13,15 +13,20 @@ onFlowComplete:
 - launchApp:
     arguments:
       cmd: skip-first-run
+# Slice 779: no book ships in the app, so the shelf is empty until the import; wait for the shelf title, import, then wait for the first tile (as import-test-book.yaml does). The first import can take over 20 s.
 - extendedWaitUntil:
     visible:
-      id: StoryTile
+      id: GalleryTitle
     timeout: 60000
 - launchApp:
     stopApp: false
     arguments:
       cmd: import-test-book
       id: all
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 90000
 - launchApp:
     stopApp: false
     arguments:
