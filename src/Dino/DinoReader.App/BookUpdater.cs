@@ -571,6 +571,11 @@ public sealed class BookUpdater(StoreClient store, StarterStories starters, Stag
 			store.Fallbacks.Report(FallbackArea.Store, FallbackReason.UpdateCheckFailed);
 		}
 
+		if (outcome == StageOutcome.Staged && store.Sales.IsKeptAndSold(item))
+		{
+			store.Sales.CountKept(item.Id, item.Language, KeptFreeDetail.Update); // Slice 773 A4: a kept free book got its update
+		}
+
 		return outcome != StageOutcome.Failed;
 	}
 

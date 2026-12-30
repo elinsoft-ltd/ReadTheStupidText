@@ -410,7 +410,7 @@ const idsOf = (text) => [...text.matchAll(/<id>([^<]*)<\/id>/g)].map((found) => 
 
 test("root opens in the first Accept-Language language that has books, region dropped, shelves in the mock's order (Slice 437 A5)", async () => {
   const { text } = await browseWith("root", { language: "fa-IR, en-GB;q=0.8" });
-  assert.deepEqual(idsOf(text), ["lang:fa/bedtime", "lang:fa/new", "lang:fa/age-3-5", "lang:fa/age-6-9", "lang:fa/free", "lang:fa/all", "lang:en", "lang:fa/others/en"]);
+  assert.deepEqual(idsOf(text), ["lang:fa/bedtime", "lang:fa/new", "lang:fa/age-3-5", "lang:fa/age-6-9", "lang:fa/all", "lang:en", "lang:fa/others/en"]);
   assert.deepEqual(titlesOf(text).slice(0, 2), ["قصه‌های شب: ۱۰ دقیقه یا کمتر", "داستان‌های تازه"]);
   assert.match(text, /<title>English<\/title><artist>انگلیسی · ۴ داستان<\/artist>/);
   assert.match(text, /<title>زبان‌های دیگر<\/title><artist>۲ زبان<\/artist>/);
@@ -441,7 +441,12 @@ test("a shelf is playable, hidden when empty, and its books follow the shelf's r
   assert.deepEqual(idsOf((await browseWith("lang:en/new")).text), [`track:en:${ID_APPLE}`, `track:en:${ID_ZEBRA}`, `track:en:${ID_PAID}`], "newest first");
   assert.deepEqual(idsOf((await browseWith("lang:en/age-3-5")).text), [`track:en:${ID_APPLE}`, `track:en:${ID_ZEBRA}`]);
   assert.deepEqual(idsOf((await browseWith("lang:en/age-6-9")).text), [`track:en:${ID_APPLE}`, `track:en:${ID_PAID}`], "a 3-9 book is on both age shelves");
-  assert.deepEqual(idsOf((await browseWith("lang:en/free")).text), [`track:en:${ID_APPLE}`, `track:en:${ID_LONG}`, `track:en:${ID_ZEBRA}`]);
+  // Slice 771 D1: the Free shelf is not listed, but a favourite saved on its id (every id form) opens the whole list.
+  const oldFree = [`track:en:${ID_APPLE}`, `track:en:${ID_PAID}`, `track:en:${ID_LONG}`, `track:en:${ID_ZEBRA}`];
+  assert.deepEqual(idsOf((await browseWith("lang:en/free")).text), oldFree);
+  assert.deepEqual(idsOf((await browseWith("lang:en-fa/free")).text), oldFree, "the id form with the phone's language");
+  assert.deepEqual(idsOf((await browseWith("lang:en/free", { recursive: true })).text), [`track:en:${ID_APPLE}`, `track:en:${ID_LONG}`, `track:en:${ID_ZEBRA}`], "Play queues the playable books");
+  assert.doesNotMatch((await browseWith("lang:en")).text, /lang:en\/free/);
   assert.deepEqual(titlesOf((await browseWith("lang:en/all")).text), ["Apple Tale", "Big Paid", "Long Free", "The Zebra"], "A-Z ignores a leading The");
   assert.equal((await browseWith("lang:de/bedtime")).response.status, 200);
   const emptyShelf = await browseWith("lang:de/age-6-9");
@@ -462,16 +467,19 @@ test("Farsi A-Z follows the Persian alphabet, not the English title", async () =
   assert.deepEqual(titlesOf((await browseWith("lang:fa/all")).text), ["آب", "بزرگ", "پرنده"]);
 });
 
-test("a paid book is listed with 'In the Dino app', cannot play, and is left out of what Play queues", async () => {
+test("every book reads the same (ages, minutes); a paid book still cannot play without a home, and is left out of what Play queues", async () => {
   const { text } = await browseWith("lang:en/age-6-9");
-  assert.match(text, /<album>Ages 6–9 · 12 min · In the Dino app<\/album>.*?<canPlay>false<\/canPlay>/s);
-  assert.match(text, /<album>Ages 3–9 · 8 min · Free<\/album>/);
+  assert.match(text, /<album>Ages 6–9 · 12 min<\/album>.*?<canPlay>false<\/canPlay>/s);
+  assert.match(text, /<album>Ages 3–9 · 8 min<\/album>/);
+  assert.doesNotMatch(text, /Free<\/album>|In the Dino app/);
   const queued = (await browseWith("lang:en/age-6-9", { recursive: true })).text;
   assert.deepEqual(idsOf(queued), [`track:en:${ID_APPLE}`]);
   const refused = await call("getMediaURI", `<id>track:en:${ID_PAID}</id>`, { bucket: shelfEnv() });
   assert.equal(refused.response.status, 500);
   assert.match(refused.text, /<faultcode>Client\.ItemNotFound<\/faultcode>/, "a fault that starts no login or upgrade flow");
   assert.doesNotMatch(refused.text, /Login/);
+  assert.match(refused.text, /You need Dino Plus to hear this story/, "the fault text names Dino Plus, not 'in the Dino app' (Slice 771 D1)");
+  assert.doesNotMatch(refused.text, /story is in the Dino app/);
   const meta = await call("getMediaMetadata", `<id>track:en:${ID_PAID}</id>`, { bucket: shelfEnv() });
   assert.match(meta.text, /<canPlay>false<\/canPlay>/);
 });
@@ -526,7 +534,7 @@ test("malformed shelf ids are an item-not-found fault", async () => {
 
 test("getExtendedMetadata answers a shelf folder with its words and art", async () => {
   const { text } = await call("getExtendedMetadata", "<id>lang:en/free</id>", { bucket: shelfEnv() });
-  assert.match(text, /<getExtendedMetadataResult><mediaCollection><id>lang:en\/free<\/id>.*<title>Free stories<\/title>/);
+  assert.match(text, /<getExtendedMetadataResult><mediaCollection><id>lang:en\/free<\/id>.*<title>All stories, A–Z<\/title>/);
   assert.match(text, /<albumArtURI>https:\/\/dino\.test\/dino\/sonos-art\/free\.png<\/albumArtURI>/);
 });
 
