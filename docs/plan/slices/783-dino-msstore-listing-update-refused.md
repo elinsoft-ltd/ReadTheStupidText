@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-30, PR #2840; not yet verified at a Dino release.*
+*Built 2026-12-30, merged as PR #2840 (15475b5b7); not yet verified at a Dino release.*
 
 **Touches:** `.github/workflows/store-submit.yml` (under 80 lines), `.github/workflows/release-dino.yml` (under 30 lines), `.github/scripts/store-listings.mjs` (under 40 lines), `.github/scripts/store-listings.test.mjs` (under 80 lines), `docs/store-listings/dino/microsoft.md` (under 10 lines), `.github/scripts/msstore-output.mjs` (new, under 80 lines), `.github/scripts/msstore-output.test.mjs` (new, under 80 lines)
 
@@ -70,16 +70,7 @@ Fixed finding #3 (s783-b1-check.md): .github/scripts/msstore-output.mjs - .githu
 
 #### Small review findings (not fixed)
 
-- `.github/workflows/store-submit.yml:287` The publish output is printed only after `msstore publish` exits, so a stall that hits the step's 40-minute limit (or a cancel) leaves no output and no reason in the log (reviews/s783-b1-high.md #2)
-- Partly fixed by the redesign: no line is dropped after an address; when the address ends at a line end the next line loses its first word, so a one-word line such as `Error!` there is still emptied (reviews/s783-b1-high.md #4)
-- `.github/workflows/store-submit.yml:340` A transient 5xx on the `full` update is treated like a content refusal, so the release can send less text (reviews/s783-b1-high.md #5)
-- `.github/workflows/store-submit.yml:361` `text_note` can hold an exception message and is not passed through `msstore-output.mjs clean` (reviews/s783-b1-medium.md #3)
-- Accepted by the redesign: by its one model an address never holds a quote, so a quote ends it; the reviewer's made-up input (a line cut right after a closing quote) still prints the next line (reviews/s783-b1-medium.md #4)
-- `.github/scripts/msstore-output.mjs:64` Short fragments of a wrapped access token still reach the log; not confirmed that `msstore -v` prints a token at all (reviews/s783-b1-redesign.md #1)
-- `.github/scripts/msstore-output.mjs:31` A secret in backslash-escaped JSON is not removed (reviews/s783-b1-redesign.md #2)
-- `.github/scripts/msstore-output.mjs:47` A lone carriage return is not treated as a line break (reviews/s783-b1-redesign.md #3)
-- `.github/scripts/msstore-output.mjs:23` A line ending in the word `HTTP` makes the next line lose its first word (reviews/s783-b1-redesign.md #4)
-- `.github/scripts/msstore-output.mjs:29` A reason loses a word or a target where no secret is present (reviews/s783-b1-redesign.md #5)
+- 10 lines, moved to docs/plan/small-findings.md
 
 ## Not yet verified
 

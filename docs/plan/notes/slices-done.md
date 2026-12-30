@@ -550,6 +550,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 780 | Dino: leftovers of night 2026-12-29-1927 | built, merged #2816 (bf790d412, 2026-12-30); checks in unverified.md, small review findings in small-findings.md | #2816 | | [780](../slices/780-dino-leftovers-of-night-2026-12-29.md) |
 | 781 | Dino: `spkfirst-play` and `spkfirst-action-after` flows need the clean start | built, merged #2831 (28e65be7c, 2026-12-30); test flows only, both pass on the S21 | #2831 | | [781](../slices/781-dino-spkfirst-play-flows-clean-start.md) |
 | 778 | Dino: the tour after setup has two stops and ends on the locked shelf | built, merged #2824 (7a8cc13f1, 2026-12-30); live once a batched release after 2026-12-30T13:41Z has run; checks in unverified.md, small review findings in small-findings.md | #2824 | | [778](../slices/778-dino-tour-two-stops.md) |
+| 783 | Dino: the Microsoft Store takes the listing texts, and a refused update says why | built, merged #2840 (15475b5b7, 2026-12-30); live only with the next batched release; the cause of the refusal is still unknown; checks in unverified.md, small review findings in small-findings.md | #2840 | | [783](../slices/783-dino-msstore-listing-update-refused.md) |
 
 ## Shared
 
