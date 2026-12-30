@@ -231,6 +231,7 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   quality_upgrade: { sources: [NO_BOOK], detail: qualityUpgradeDetail, language: NO_LANGUAGE },
   new_books_shown: { sources: [NO_BOOK], detail: detailIn(NEW_BOOKS_SOURCES), counts: true, deviceCount: false }, // Slice 712: `count` is how many books the pop-up held
   new_books_notification_opened: { sources: [NO_BOOK], detail: emptyDetail },
+  start_time: { sources: [NO_BOOK], detail: emptyDetail, counts: true, deviceCount: false, language: NO_LANGUAGE }, // Slice 764 item 4: Windows only; `count` is whole seconds from the process start to the first page's first layout
   story_languages_set: { sources: [NO_BOOK], detail: storyLanguagesDetail },
   story_language_added: { sources: [NO_BOOK], detail: emptyDetail },
   story_language_switched: { sources: [...BOOK_SOURCES, NO_BOOK], detail: emptyDetail },

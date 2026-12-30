@@ -501,6 +501,16 @@ test("Dino takes the new-books pop-up and notification-tap counts about no book 
   assert.equal(parseEvent({ ...noBook, name: "new_books_notification_opened", book: BOOK, source: "shelf" }), null);
 });
 
+test("Dino takes the start time about no book, whole seconds in count, no detail (Slice 764)", () => {
+  const noBook = { ...shelfEvent, book: "none", source: "none", language: "und", name: "start_time" };
+  const parsed = parseEvent({ ...noBook, count: 7 });
+  assert.notEqual(parsed, null);
+  assert.equal(parsed.count, 7);
+  assert.equal(parsed.deviceCount, -1);
+  assert.equal(parseEvent({ ...noBook, count: 7, detail: "x" }), null);
+  assert.equal(parseEvent({ ...noBook, count: 7, book: BOOK, source: "shelf" }), null);
+});
+
 test("Dino takes the failed-save count about a book, with a closed two-part detail (Slice 735)", () => {
   for (const where of ["first", "next", "back_swipe", "leave"]) {
     for (const outcome of ["shown", "retry_saved", "retry_failed", "left_unsaved"]) {
