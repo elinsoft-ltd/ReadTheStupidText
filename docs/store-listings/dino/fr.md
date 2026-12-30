@@ -66,8 +66,8 @@ LIRE ENSEMBLE
 HISTOIRES ET PRIX
 Quatre histoires illustrées sont gratuites : Le Lion et la Souris, Le Bonhomme de pain d'épices, Les Trois Petits Cochons et X marque le trésor. Toutes les autres histoires de l'étagère coûtent 0,99 $ chacune (Google Play affiche le prix dans votre devise). Un adulte achète une histoire une fois, derrière la barrière parentale, via Google Play, et peut restaurer ses achats à tout moment. Les histoires que vous avez déjà restent sur votre appareil.
 
-QUINZE LANGUES
-L'application, les histoires et les voix existent en anglais, chinois, espagnol, arabe, français, portugais, russe, allemand, japonais, persan, néerlandais, suédois, danois, finnois et norvégien.
+VINGT-DEUX LANGUES
+L'application, les histoires et les voix existent en anglais, chinois, hindi, espagnol, arabe, français, portugais, russe, allemand, japonais, turc, persan, coréen, italien, polonais, ukrainien, néerlandais, roumain, suédois, danois, finnois et norvégien.
 
 CONÇU POUR LES ENFANTS
 - Aucune publicité.
@@ -76,13 +76,6 @@ CONÇU POUR LES ENFANTS
 - Une fois l'histoire et sa langue téléchargées, la lecture fonctionne hors ligne.
 - Vos enregistrements restent sur votre appareil. Sauvegardez-les et restaurez-les depuis l'espace des adultes.
 - Compteurs d'utilisation anonymes facultatifs, sans nom ni identifiant, désactivables dans les Réglages (derrière la barrière parentale).
-
-## Description, 22 languages (waits for the owner's go)
-
-Slice 664 H1: replaces the "QUINZE LANGUES" heading and the line under it in `## Description` above, which the Dino Windows release job sends to the Microsoft Store with nobody asked, so it stays as is until the owner's go. Everything else in the Description stays.
-
-VINGT-DEUX LANGUES
-L'application, les histoires et les voix existent en anglais, chinois, hindi, espagnol, arabe, français, portugais, russe, allemand, japonais, turc, persan, coréen, italien, polonais, ukrainien, néerlandais, roumain, suédois, danois, finnois et norvégien.
 
 ## App Store description (live since 2026-11-15, locale fr-FR; read from App Store Connect 2026-11-27, equal to what was sent)
 

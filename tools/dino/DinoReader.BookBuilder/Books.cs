@@ -130,7 +130,7 @@ internal static class Books
     private const int MaxAuthorLength = 100;
     private const string AddedFormat = "yyyy-MM-dd";
 
-    private static readonly Lazy<IReadOnlyList<BookFolder>> Loaded = new(Load);
+    private static readonly Lazy<IReadOnlyList<BookFolder>> Loaded = new(Load, System.Threading.LazyThreadSafetyMode.PublicationOnly); // Slice 780: PublicationOnly never caches a thrown exception, so a skip thrown for a missing content folder is not remembered as a failure by a later read
 
     public static string RepoRoot()
     {

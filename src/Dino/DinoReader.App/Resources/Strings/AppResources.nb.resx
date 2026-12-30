@@ -427,7 +427,6 @@
   <data name="SonosLink_Expired" xml:space="preserve"><value>Lenken har gått ut. Start på nytt fra Sonos-appen.</value></data>
   <data name="SonosLink_Busy" xml:space="preserve"><value>Dinos butikk har det travelt akkurat nå. Prøv igjen om litt.</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>Prøv igjen</value></data>
-  <data name="SonosLink_FreeOnly" xml:space="preserve"><value>Tilkoblet, men bare de gratis bøkene spilles på Sonos. Dino kunne ikke bekrefte abonnementet ditt. Åpne Dino igjen når det vises som aktivt, så følger de betalte bøkene med.</value></data>
   <data name="NewBooks_Tag" xml:space="preserve"><value>NY</value></data>
   <data name="NewBooks_HeadingOne" xml:space="preserve"><value>En ny bok er her!</value></data>
   <data name="NewBooks_HeadingMany" xml:space="preserve"><value>{0} nye bøker er her!</value></data>

@@ -64,8 +64,8 @@ LÄS TILLSAMMANS
 SAGOR OCH PRISER
 Fyra illustrerade sagor är gratis: Lejonet och musen, Pepparkaksgubben, De tre små grisarna och X markerar skatten. Varje annan saga på hyllan kostar 0,99 USD (Google Play visar priset i din egen valuta). En vuxen köper en saga en gång, bakom de vuxnas spärr, via Google Play, och kan återställa tidigare köp när som helst. Sagor du redan har stannar på din enhet.
 
-FEMTON SPRÅK
-Appen, sagorna och rösterna finns på engelska, kinesiska, spanska, arabiska, franska, portugisiska, ryska, tyska, japanska, persiska, nederländska, svenska, danska, finska och norska.
+TJUGOTVÅ SPRÅK
+Appen, sagorna och rösterna finns på engelska, kinesiska, hindi, spanska, arabiska, franska, portugisiska, ryska, tyska, japanska, turkiska, persiska, koreanska, italienska, polska, ukrainska, nederländska, rumänska, svenska, danska, finska och norska.
 
 GJORD FÖR BARN
 - Inga annonser.
@@ -74,13 +74,6 @@ GJORD FÖR BARN
 - När en saga och dess språk har laddats ner läses den högt utan nätverk.
 - Dina inspelningar stannar på din enhet. Säkerhetskopiera och återställ dem från de vuxnas område.
 - Valfri anonym användningsstatistik utan namn eller identifierare, som kan stängas av i Inställningar (bakom de vuxnas spärr).
-
-## Description, 22 languages (waits for the owner's go)
-
-Slice 664 H1: replaces the "FEMTON SPRÅK" heading and the line under it in `## Description` above, which the Dino Windows release job sends to the Microsoft Store with nobody asked, so it stays as is until the owner's go. Everything else in the Description stays.
-
-TJUGOTVÅ SPRÅK
-Appen, sagorna och rösterna finns på engelska, kinesiska, hindi, spanska, arabiska, franska, portugisiska, ryska, tyska, japanska, turkiska, persiska, koreanska, italienska, polska, ukrainska, nederländska, rumänska, svenska, danska, finska och norska.
 
 ## App Store description (live since 2026-11-15, locale sv; read from App Store Connect 2026-11-27, equal to what was sent)
 

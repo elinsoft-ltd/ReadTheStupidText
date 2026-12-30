@@ -1,0 +1,33 @@
+# Slice 775 part C: the second half of pass-grown-up-gate.yaml, from the wait for the hold line on: the gate sheet is ALREADY OPEN (a caller whose own tap opened it, like the preview's "For grown-ups", runs this file alone; pass-grown-up-gate.yaml taps the shelf lock and then runs this one). A helper, run only through `runFlow: file: helpers/hold-grown-up-gate.yaml` (a nested runFlow path is relative to the file that names it); run-flows.ps1 runs the *.yaml files directly in .maestro/dino/, never this subfolder.
+# Holds the ring 3.6 s, reads the "N + M =" sum from the screen and types it on the pad, then taps OK. The caller finds whatever the gate opens next.
+appId: uk.sirous.dinoreader.dbg
+name: Pass the grown-up gate from the open sheet (helper)
+---
+- extendedWaitUntil:
+    # English, or Japanese for rate-reminder-card-ja.yaml.
+    visible: "Press and hold for 1 second.*|1秒間長押ししてください.*"
+    timeout: 15000
+# The ring is a GraphicsView with no text of its own: the app's hold is 1 s (HoldTracker.GateHold), and a swipe of equal start and end held 3600 ms presses the ring with a wide margin (centre of the sheet, about 74% down on the S21).
+- swipe:
+    start: 50%, 74%
+    end: 50%, 74%
+    duration: 3600
+- extendedWaitUntil:
+    visible: '[0-9]+ [+] [0-9]+ ='
+    timeout: 15000
+# On Android the sum label reads "13 + 7 =".
+- copyTextFrom: '[0-9]+ [+] [0-9]+ ='
+- evalScript: ${output.sum = String(Number(maestro.copiedText.split(' ')[0]) + Number(maestro.copiedText.split(' ')[2]))}
+- evalScript: ${output.tens = output.sum.slice(0, -1)}
+- evalScript: ${output.ones = output.sum.slice(-1)}
+- runFlow:
+    when:
+      true: ${output.tens != ''}
+    commands:
+      - tapOn:
+          text: ${output.tens}
+          waitToSettleTimeoutMs: 200
+- tapOn:
+    text: ${output.ones}
+    waitToSettleTimeoutMs: 200
+- tapOn: OK

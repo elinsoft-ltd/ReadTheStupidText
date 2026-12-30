@@ -432,7 +432,6 @@
   <data name="SonosLink_Expired" xml:space="preserve"><value>Acest link a expirat. Începe din nou din aplicația Sonos.</value></data>
   <data name="SonosLink_Busy" xml:space="preserve"><value>Magazinul Dino este ocupat acum. Încearcă din nou peste puțin timp.</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>Încearcă din nou</value></data>
-  <data name="SonosLink_FreeOnly" xml:space="preserve"><value>Conectat, dar pe Sonos se vor reda doar cărțile gratuite. Dino nu a putut confirma abonamentul. Deschide Dino din nou când apare ca activ, iar cărțile plătite vor urma.</value></data>
   <data name="NewBooks_Tag" xml:space="preserve"><value>NOU</value></data>
   <data name="NewBooks_HeadingOne" xml:space="preserve"><value>A sosit o carte nouă!</value></data>
   <data name="NewBooks_HeadingMany" xml:space="preserve"><value>Au sosit cărți noi: {0}!</value></data>

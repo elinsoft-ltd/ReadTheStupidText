@@ -1846,3 +1846,72 @@ test('Slice 648 E review 4: builtVersionOf reads the built meta.json and gives n
         rmSync(root, { recursive: true, force: true });
     }
 });
+
+// Slice 771 E3: a rebuilt listening track has a take: listen-<lang>-v<n>-t<k>.m4a. No take is today's name and behaviour.
+import { listenFileName, listenTakes, listenUploadsFor, reconcileListen } from './publish-store-books.mjs';
+
+test('Slice 771 E3: the track file name adds -t<k> only for a take', () => {
+    assert.equal(listenFileName('fa', 3, 2), 'listen-fa-v3-t2.m4a');
+    assert.equal(listenFileName('fa', 3, undefined), 'listen-fa-v3.m4a');
+    assert.equal(listenFileName('fa', 3, 0), 'listen-fa-v3.m4a');
+});
+
+test('Slice 771 E3: the upload list names the take file, and an entry with no take names the old file', () => {
+    const audio = { fa: { version: 3, listenSeconds: 90, listenTake: 2 }, de: { version: 1, listenSeconds: 60 } };
+    const held = () => true;
+    assert.deepEqual(listenUploadsFor({ id: 'x' }, '/f', audio, held).map((u) => u.name), ['listen-de-v1.m4a', 'listen-fa-v3-t2.m4a']);
+    assert.deepEqual(listenUploadsFor({ id: 'x' }, '/f', audio, (path) => !path.endsWith('-t2.m4a')).map((u) => u.name), ['listen-de-v1.m4a'], 'a take whose file was not staged is not listed');
+});
+
+test('Slice 771 E3: a track of a new take is not live, so it is uploaded; the same take is live', () => {
+    const key = (name) => ({ key: `dinoreader/stories/${'a'.repeat(32)}/${name}` });
+    const bucket = () => ({ fa: { version: 3, listenSeconds: 90, listenTake: 2 }, de: { version: 1, listenSeconds: 60 } });
+    assert.equal(audioUploadExists([], key('listen-fa-v3-t2.m4a'), bucket), true);
+    assert.equal(audioUploadExists([], key('listen-fa-v3-t3.m4a'), bucket), false, 'a newer take is a new file');
+    assert.equal(audioUploadExists([], key('listen-fa-v3.m4a'), bucket), false, 'the old name is not the listed take');
+    assert.equal(audioUploadExists([], key('listen-de-v1.m4a'), bucket), true, 'an entry with no take behaves as before');
+    assert.equal(audioUploadExists([], key('listen-de-v1-t1.m4a'), bucket), false);
+});
+
+test('Slice 771 E3: reconcileListen keeps the live length only for the same take, and a new take takes the length just built', () => {
+    const built = { version: 3, bytes: 5, listenSeconds: 100, listenTake: 3 };
+    const liveOld = { version: 3, listenSeconds: 90, listenTake: 2 };
+    assert.equal(reconcileListen('fa', built, liveOld, '/f', () => true), built, 'the new take file is there: its own length stays');
+    assert.deepEqual(reconcileListen('fa', built, liveOld, '/f', () => false), { version: 3, bytes: 5 }, 'the new take file is not there: no track is listed');
+    assert.deepEqual(reconcileListen('fa', { ...built, listenTake: 2 }, liveOld, '/f', () => false), { version: 3, bytes: 5, listenSeconds: 90, listenTake: 2 }, 'the same take is live: never rewritten');
+    const noTake = { version: 1, bytes: 5, listenSeconds: 60 };
+    assert.equal(reconcileListen('de', noTake, { version: 1, listenSeconds: 60 }, '/f', () => false), noTake, 'no take: as before');
+});
+
+test('Slice 771 E3: withBucketListen carries the live take with the live length', () => {
+    const live = [{ id: 'a'.repeat(32), audio: { fa: { version: 3 } } }];
+    const merged = withBucketListen(live, ['a'.repeat(32)], () => ({ fa: { version: 3, listenSeconds: 90, listenTake: 2 } }));
+    assert.deepEqual(merged[0].audio.fa, { version: 3, listenSeconds: 90, listenTake: 2 });
+});
+
+test('Slice 771 E3 (review finding 1): a Worker-shaped live entry (length, no take) gets the bucket take, so a later publish keeps the live track', () => {
+    const A = 'a'.repeat(32);
+    const live = [{ id: A, audio: { fa: { version: 3, bytes: 5, listenSeconds: 90 } } }];
+    const merged = withBucketListen(live, [A], () => ({ fa: { version: 3, listenSeconds: 90, listenTake: 1 } }));
+    assert.deepEqual(merged[0].audio.fa, { version: 3, bytes: 5, listenSeconds: 90, listenTake: 1 });
+    const built = { version: 3, bytes: 5, listenSeconds: 90, listenTake: 1 };
+    assert.equal(reconcileListen('fa', built, merged[0].audio.fa, '/f', () => false), built, 'the live take-1 track is kept though its file is not in the folder');
+    const noTake = withBucketListen(live, [A], () => ({ fa: { version: 3, listenSeconds: 90 } }));
+    assert.deepEqual(noTake[0].audio.fa, live[0].audio.fa, 'a bucket with no take changes nothing');
+});
+
+test('Slice 771 E3: audioEntry keeps the take beside a length; listenTakes lists the committed takes', () => {
+    const meta = JSON.stringify({ audio: { fa: { version: 3, listenSeconds: 90, listenTake: 2 }, de: { version: 1, listenTake: 5 } } });
+    assert.deepEqual(audioEntry(meta), { audio: { fa: { version: 3, listenSeconds: 90, listenTake: 2 }, de: { version: 1 } } });
+    assert.deepEqual(listenTakes({ fa: { listenSeconds: 90, listenTake: 2 }, de: { listenSeconds: 60 }, ar: { listenTake: 4 } }), { fa: 2 });
+});
+
+test('Slice 771 E3: a committed take the bucket does not list puts the track behind, with the pack live', () => {
+    const A = 'a'.repeat(32);
+    const books = [{ stem: 'b', id: A, packs: { fa: 3, de: 1 }, listen: ['fa', 'de'], takes: { fa: 2 } }];
+    const live = [{ id: A, audio: { fa: { version: 3, listenSeconds: 90 }, de: { version: 1, listenSeconds: 60 } } }];
+    const bucket = (id) => (id === A ? { fa: { version: 3, listenSeconds: 90, listenTake: 1 }, de: { version: 1, listenSeconds: 60 } } : null);
+    assert.deepEqual(audioBehindLines(books, live, bucket), ['b fa track']);
+    const caught = (id) => (id === A ? { fa: { version: 3, listenSeconds: 100, listenTake: 2 }, de: { version: 1, listenSeconds: 60 } } : null);
+    assert.deepEqual(audioBehindLines(books, live, caught), []);
+});

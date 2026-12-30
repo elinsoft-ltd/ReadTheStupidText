@@ -41,31 +41,30 @@ public partial class TourUsageAndRemovalTests
         Assert.Contains("RecordGeneral(UsageEventName.TourStep, LanguageChoice.Current(), detail)", session);
         Assert.Contains("Count(TourSteps.NameOf(step))", session); // a step reached
         Assert.Contains("Count(TourUsage.Done)", session); // the tour ending
-        int lockPressed = session.IndexOf("public static void LockPressed(bool busy)", StringComparison.Ordinal);
-        string body = session[lockPressed..session.IndexOf("private static void Evaluate()", lockPressed, StringComparison.Ordinal)];
-        Assert.True(body.IndexOf("Remove();", StringComparison.Ordinal) < body.IndexOf("Progress.Complete()", StringComparison.Ordinal), "the layer goes before done is stored");
-        Assert.True(body.IndexOf("TourLock.ReleaseAll();", StringComparison.Ordinal) < body.IndexOf("Progress.Complete()", StringComparison.Ordinal), "the hold goes before done is stored");
+        int menuPressed = session.IndexOf("public static bool MenuPressed(bool busy)", StringComparison.Ordinal);
+        string body = session[menuPressed..session.IndexOf("private static void Evaluate()", menuPressed, StringComparison.Ordinal)];
+        Assert.True(body.IndexOf("Progress.Complete()", StringComparison.Ordinal) < body.IndexOf("Remove();", StringComparison.Ordinal), "done is stored before the layer goes");
+        Assert.True(body.IndexOf("Progress.Complete()", StringComparison.Ordinal) < body.IndexOf("TourLock.ReleaseAll();", StringComparison.Ordinal), "done is stored before the hold goes");
         Assert.True(body.IndexOf("Progress.Complete()", StringComparison.Ordinal) < body.IndexOf("Count(TourUsage.Done)", StringComparison.Ordinal), "done is stored before it is counted");
     }
 
     [Fact]
-    public void TheLockTapEndsTheTourBeforeTheShelfLocks()
+    public void TheMenuTapEndsTheTourBeforeTheShelfLocks()
     {
         string gallery = App("GalleryPage.xaml.cs");
-        int end = gallery.IndexOf("TourSession.LockPressed(_busy.IsBusy);", StringComparison.Ordinal);
+        int end = gallery.IndexOf("TourSession.MenuPressed(_busy.IsBusy)", StringComparison.Ordinal);
         int lockNow = gallery.IndexOf("_busy.RunAsync(ToggleLockAsync)", end, StringComparison.Ordinal);
 
-        Assert.True(end > 0 && lockNow > end, "the tour ends (layer and hold gone, done stored) and only then the lock is toggled");
+        Assert.True(end > 0 && lockNow > end, "the tour ends (done stored, layer and hold gone) and only then the lock is toggled");
     }
 
     [Fact]
     public void TheTourCountsTapsOnItsTargetsAsTheOtherPressesAreCounted_NoNewControlName()
     {
         Assert.Contains("UiUsage.Tap(UiControls.Book)", App("Tour", "StorePage.Tour.cs")); // T1
-        Assert.Contains("UiUsage.Tap(UiControls.BookMore)", App("GalleryPage.xaml.cs")); // T2
-        Assert.Contains("UiControls.TabPlaylists", App("CornerTabs.cs")); // T3
-        Assert.Contains("UiControls.TabSettings", App("CornerTabs.cs")); // T4
-        Assert.Contains("UiControls.OpenCorner", App("CornerTabs.cs")); // T5
+        string gallery = App("GalleryPage.xaml.cs");
+        int more = gallery.IndexOf("UiUsage.Tap(UiControls.BookMore)", StringComparison.Ordinal); // T2
+        Assert.True(more > 0 && more < gallery.IndexOf("TourSession.MenuPressed(_busy.IsBusy)", more, StringComparison.Ordinal), "the ⋮ press is counted before the tour ends");
     }
 
     [Fact]
@@ -141,12 +140,30 @@ public partial class TourUsageAndRemovalTests
     }
 
     [Fact]
-    public void TheTimeChipIsDrawnFromCoreWithItsWordsInTheMiddle()
+    public void TheLockStopAndItsTimeChipAreGoneFromTheTourCode()
     {
-        string overlay = App("Tour", "TourOverlay.cs");
+        foreach (string file in Directory.EnumerateFiles(Path.Combine(Root, "src", "Dino", "DinoReader.App", "Tour"), "*.cs"))
+        {
+            string text = File.ReadAllText(file);
+            Assert.DoesNotContain("ChipOver", text);
+            Assert.DoesNotContain("TourChip", text);
+            Assert.DoesNotContain("ChipLocksIn", text);
+            Assert.DoesNotContain("TourStep.Playlists", text);
+            Assert.DoesNotContain("TourStep.Settings", text);
+            Assert.DoesNotContain("TourStep.Lock", text);
+        }
+    }
 
-        Assert.Contains("TourGeometry.ChipOver(new TourRect(at.X, at.Y, chip.Width, chip.Height))", overlay);
-        Assert.Contains("HorizontalTextAlignment = TextAlignment.Center", overlay);
+    [Fact]
+    public void TheFreeBooksStopHasNoBookTitleIdOrCountOfItsOwn_ItFollowsTheLiveList()
+    {
+        foreach (string name in new[] { "StorePage.Tour.cs", "StorePage.TourHome.cs", "TourSession.cs", "GalleryPage.Tour.cs" })
+        {
+            string text = File.ReadAllText(Path.Combine(Root, "src", "Dino", "DinoReader.App", "Tour", name));
+            Assert.DoesNotMatch(@"[0-9a-f]{32}", text); // no book id
+            Assert.DoesNotMatch(@"(?i)little red hen|three little pigs|gingerbread|goldilocks|tortoise|lion and the mouse", text); // no book title
+            Assert.DoesNotMatch(@"Count\([^)]*IsFree[^)]*\)+\s*(==|!=|>=|<=|>|<)\s*\d", text); // no fixed number of free books
+        }
     }
 
     [Fact]

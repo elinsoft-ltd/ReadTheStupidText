@@ -244,8 +244,37 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	public event EventHandler? LibraryChanged;
 
 	/// <summary>The source ids of the stories on the shelf: a store entry with one of these shows "Downloaded".</summary>
-	public async Task<HashSet<string>> InstalledIdsAsync() =>
-		(await library.ListAsync()).Select(s => s.SourceId).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+	public async Task<HashSet<string>> InstalledIdsAsync()
+	{
+		HashSet<string> ids = (await library.ListAsync()).Select(s => s.SourceId).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+		_shelfIds = new HashSet<string>(ids, StringComparer.OrdinalIgnoreCase); // Slice 773 A2: the shelf as last read, held for the kept decision of a request (never read once per file request)
+		return ids;
+	}
+
+	private volatile HashSet<string>? _shelfIds;
+
+	// Slice 773 A2: the kept answer decided when a download or update STARTS (a download's own import puts the copy on the shelf before RecordUnlock runs), held until it ends.
+	private readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> _keptHold = new(StringComparer.OrdinalIgnoreCase);
+
+	private bool KeptNow(string bookId) =>
+		_keptHold.TryGetValue(bookId, out bool held) ? held : KeptFreeBooks.IsKeptOnShelf(bookId, sales.Purchases.Subscription.UnlockOf(bookId), _shelfIds);
+
+	private bool HeldKept(string bookId) => _keptHold.TryGetValue(bookId, out bool held) && held;
+
+	private async Task HoldKeptAtStartAsync(string bookId) =>
+		_keptHold[bookId] = KeptFreeBooks.IsKeptOnShelf(bookId, sales.Purchases.Subscription.UnlockOf(bookId), await InstalledIdsAsync());
+
+	// An update is of a copy that is on the shelf by definition.
+	private string? HoldKeptForUpdate(string downloadUrl)
+	{
+		if (!Uri.TryCreate(new Uri("https://store.invalid"), downloadUrl, out Uri? uri) || StoreFileProof.BookIdOf(uri) is not { } id)
+		{
+			return null;
+		}
+
+		_keptHold[id] = KeptFreeBooks.IsKept(id, sales.Purchases.Subscription.UnlockOf(id), onShelf: true);
+		return id;
+	}
 
 	/// <summary>The source ids found by reading every story folder on disk, or null when any folder could not be read (or the library is not folder-backed): the audio pack sweep deletes nothing then.</summary>
 	public async Task<ISet<string>?> CompleteInstalledIdsAsync() =>
@@ -636,6 +665,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 			IsInstalled = async () => (await InstalledIdsAsync()).Contains(item.Id),
 			Prepare = () => StoreDownloadStages.TimeAsync(StoreDownloadStage.PurchaseCheck, async () =>
 			{
+				await HoldKeptAtStartAsync(item.Id); // Slice 773 A2: decided BEFORE the fetch, while the shelf has no copy this run adds
 				await SettlePurchasesAsync(cancel);
 				wanted = WantedPacks(item, packLanguages ?? StoryLanguages.Current().All); // Slice 459: the first book asks for its main-language pack only; the rest follow in the background queue
 				summed = new SummedProgress(gated, wanted.Sum(w => w.Pack.Bytes ?? 0));
@@ -687,6 +717,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 
 			_runStates.TryRemove(item.Id, out _);
 			_resumeContexts.TryRemove(item.Id, out _);
+			_keptHold.TryRemove(item.Id, out _);
 			if (!keepParts)
 			{
 				DeleteBookParts(item.Id);
@@ -957,6 +988,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	{
 		string part = Path.Combine(FileSystem.CacheDirectory, DownloadFolder, $"update-{Guid.NewGuid():N}{PartExtension}");
 		long asked = Stopwatch.GetTimestamp();
+		string? heldId = HoldKeptForUpdate(downloadUrl); // Slice 773 A2: decided before the request; released in the finally below
 		try
 		{
 			await SettlePurchasesAsync(cancel);
@@ -998,6 +1030,13 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		{
 			TryDelete(part);
 			throw;
+		}
+		finally
+		{
+			if (heldId is not null)
+			{
+				_keptHold.TryRemove(heldId, out _);
+			}
 		}
 	}
 
@@ -1230,7 +1269,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		Directory.CreateDirectory(Path.GetDirectoryName(part)!);
 		var fetch = new ResumeFetch
 		{
-			Send = (decorate, token) => StallGuardedRead.SendAsync(Http, () => DecoratedRequest(url, decorate), StallGuardedRead.HeaderTimeout(StallTimeout), token),
+			Send = (decorate, token) => SendResendingAsync(withProof => DecoratedRequest(url, decorate, withProof), token),
 			EnsureSuccess = (response, token) => EnsureSuccessOrRefusalAsync(response, refusalCodes, token, cancel),
 			PartPath = part,
 			Cap = cap > 0 ? cap : StoryPackageReader.MaxTotalBytes,
@@ -1243,9 +1282,9 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		return ResumeRetry.RunAsync(() => ResumableDownload.FetchAsync(fetch, cancel), ex => ResumeRetry.IsDrop(ex, cancel.IsCancellationRequested), Task.Delay, BackOnline.WaitAsync, resume.Tally, cancel);
 	}
 
-	private static HttpRequestMessage DecoratedRequest(string url, Action<HttpRequestMessage> decorate)
+	private static HttpRequestMessage DecoratedRequest(string url, Action<HttpRequestMessage> decorate, bool withProof = true)
 	{
-		HttpRequestMessage request = RequestFor(url);
+		HttpRequestMessage request = RequestFor(url, withProof);
 		decorate(request);
 		return request;
 	}
@@ -1270,6 +1309,12 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	private static async Task EnsureSuccessOrRefusalAsync(GuardedResponse response, bool refusals, CancellationToken cancel, CancellationToken callerCancel)
 	{
 		System.Net.HttpStatusCode status = response.Message.StatusCode;
+		if (KeptFreeBooks.IsRefusedStatus((int)status) // the answer that is final: a resent request's first answer never reaches here
+			&& response.Message.RequestMessage is { RequestUri: { } sentTo } sent && sent.Headers.Contains(KeptFreeBooks.HeaderName))
+		{
+			_keptRefused(sentTo);
+		}
+
 		if (status == System.Net.HttpStatusCode.BadRequest)
 		{
 			string? message = await ReadMessageAsync(response, cancel, callerCancel);
@@ -1327,46 +1372,99 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	}
 
 	private static Task<GuardedResponse> GetGuardedAsync(string path, CancellationToken cancel) =>
-		StallGuardedRead.SendAsync(Http, () => RequestFor(path), StallGuardedRead.HeaderTimeout(StallTimeout), cancel);
+		SendResendingAsync(withProof => RequestFor(path, withProof), cancel);
+
+	// Slice 773 A2: a kept book's request carries the proof AND the kept header; after a 503 or 429 to such a request it is sent ONCE more with the header alone (the Worker serves that). The first response is disposed.
+	private static async Task<GuardedResponse> SendResendingAsync(Func<bool, HttpRequestMessage> create, CancellationToken cancel)
+	{
+		TimeSpan headerWait = StallGuardedRead.HeaderTimeout(StallTimeout);
+		GuardedResponse first = await StallGuardedRead.SendAsync(Http, () => create(true), headerWait, cancel);
+		if (!ShouldResend(first, cancel))
+		{
+			return first;
+		}
+
+		first.Dispose();
+		return await StallGuardedRead.SendAsync(Http, () => create(false), headerWait, cancel);
+	}
+
+	private static bool ShouldResend(GuardedResponse response, CancellationToken cancel) =>
+		!cancel.IsCancellationRequested && response.Message.RequestMessage is { } sent
+		&& KeptFreeBooks.ShouldResendHeaderAlone((int)response.Message.StatusCode, sent.Headers.Contains(PurchaseProofs.HeaderName), sent.Headers.Contains(KeptFreeBooks.HeaderName));
 
 	// Slice 346: a request for a sold book's files (package, audio pack, listening track) carries the store's purchase proof; every other request is the plain GET it always was.
-	private static HttpRequestMessage RequestFor(string path)
+	private static HttpRequestMessage RequestFor(string path, bool withProof = true)
 	{
 		Uri uri = Resolve(path);
 		var request = new HttpRequestMessage(HttpMethod.Get, uri);
-		if (ProofFor(uri) is { } proof)
+		KeptFreeBooks.FileHeaders headers = KeptFreeBooks.RequestHeaders(KeptFreeFor(uri), ProofFor(uri), withProof);
+		if (headers.Proof is { } proof)
 		{
 			request.Headers.TryAddWithoutValidation(PurchaseProofs.HeaderName, proof);
 		}
 
+		if (headers.KeptFree)
+		{
+			request.Headers.TryAddWithoutValidation(KeptFreeBooks.HeaderName, KeptFreeBooks.HeaderValue); // Slice 773 A2: a kept free book's own files, never a print file; the proof (when held) goes first, the header covers a missing or refused one
+		}
+
 		return request;
 	}
+
+	private static volatile Func<Uri, bool> _keptFreeFor = _ => false;
+
+	private static bool KeptFreeFor(Uri uri) => _keptFreeFor(uri);
 
 	private static volatile Func<Uri, string?> _proofFor = _ => null;
 
 	private static string? ProofFor(Uri uri) => _proofFor(uri);
 
 	/// <summary>Makes <paramref name="client"/> the source of purchase proofs for every store request (called once at start-up, so the static pack fetcher can send them too).</summary>
-	public static void InstallProofSource(StoreClient client) => _proofFor = client.ProofHeaderFor;
+	public static void InstallProofSource(StoreClient client)
+	{
+		_proofFor = client.ProofHeaderFor;
+		_keptFreeFor = client.IsKeptRequest; // Slice 773: only our own store host reaches here, like the proof (Resolve rejects any other)
+		_keptRefused = client.CountKeptRefused;
+	}
+
+	private static volatile Action<Uri> _keptRefused = _ => { };
+
+	private bool IsKeptRequest(Uri uri) => StoreFileProof.IsKeptRequest(uri, KeptNow);
+
+	private void CountKeptRefused(Uri uri)
+	{
+		if (StoreFileProof.BookIdOf(uri) is { } id)
+		{
+			sales.CountKept(id, null, KeptFreeDetail.Refused); // Slice 773 A4: a family our server turned away
+		}
+	}
 
 	// Only the files of a book that the known listing says is sold. Slice 754 B: the listing is also the saved one (a row the shop shows while the list cannot load), and unknown settings count as sold.
 	private string? ProofHeaderFor(Uri uri) =>
 		StoreFileProof.HeaderFor(uri, ListedItem, sales.ConfigKnown, sales.Enabled, sales.Purchases.Snapshot.Proofs, sales.Purchases.StoreName);
 
 	// Slice 754 B3: a download no longer waits for the settings, so while they are unknown the record counts the book as sold; "free" would be kept for good on a book the subscription opened.
-	private void RecordUnlock(StoreItem item) =>
+	private void RecordUnlock(StoreItem item)
+	{
+		if (sales.SwitchKnownOn && BookAccess.IsSold(true, item) && HeldKept(item.Id)) // the answer decided before the fetch: the import has put the copy on the shelf by now
+		{
+			sales.CountKept(item.Id, item.Language, KeptFreeDetail.Download); // Slice 773 A4; the record stays Free: Merge never replaces it
+		}
+
 		sales.Purchases.Subscription.RecordUnlock(item.Id, BookAccess.UnlockAtDownload(sales.EnabledForOffer, item, sales.Purchases.Snapshot.Owned));
+	}
 
 	/// <summary>
 	/// The books a background job (update check, shelf audio) may ask the store for (Slice 346): not sold, or owned. A sold book that is not owned, such as a copy kept from before the sale, is left out, so no
 	/// request that would be refused is made and nothing on the shelf is touched.
 	/// </summary>
-	public IReadOnlyList<StoreItem> Fetchable(IEnumerable<StoreItem> items) => [.. items.Where(sales.MayUpdate)];
+	public IReadOnlyList<StoreItem> Fetchable(IEnumerable<StoreItem> items) => [.. items.Where(item => sales.MayUpdate(item, _shelfIds?.Contains(item.Id) == true))];
 
 	/// <summary><see cref="Fetchable"/> after the listing's purchase read has finished (check7 #4), so a slow store setup does not make owned books look unowned for this run.</summary>
 	public async Task<IReadOnlyList<StoreItem>> FetchableAsync(IEnumerable<StoreItem> items, CancellationToken cancel)
 	{
 		await SettlePurchasesAsync(cancel);
+		await InstalledIdsAsync(); // Slice 773 A2: the shelf as it is now, for the kept answer of each listed book
 		return Fetchable(items);
 	}
 

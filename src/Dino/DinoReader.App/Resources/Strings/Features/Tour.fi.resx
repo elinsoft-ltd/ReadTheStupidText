@@ -8,13 +8,4 @@
   <data name="Tour_T1_Body" xml:space="preserve"><value>Napauta yhtä, niin se tulee hyllyysi.</value></data>
   <data name="Tour_T2_Title" xml:space="preserve"><value>Lisää jokaiseen kirjaan</value></data>
   <data name="Tour_T2_Body" xml:space="preserve"><value>Napauta ⋮ nauhoittaaksesi ääniä, siirtääksesi tai poistaaksesi kirjan.</value></data>
-  <data name="Tour_T3_Body" xml:space="preserve"><value>Nukkumaanmenoon ja automatkoille. Dino lukee valintasi peräkkäin.</value></data>
-  <data name="Tour_T3_Hint" xml:space="preserve"><value>Kokeile napauttamalla Soittolistat.</value></data>
-  <data name="Tour_T4_Body" xml:space="preserve"><value>Äänet, kielet ja tilauksesi.</value></data>
-  <data name="Tour_T4_Hint" xml:space="preserve"><value>Katsele ympärillesi napauttamalla Asetukset.</value></data>
-  <data name="Tour_T5_Title" xml:space="preserve"><value>Lukitse, ennen kuin annat sen lapselle</value></data>
-  <data name="Tour_T5_Body" xml:space="preserve"><value>Sen jälkeen lapsesi voi vain lukea. Se lukittuu itsestään 30 sekunnin kuluttua. Ylhäällä oleva ajastin näyttää jäljellä olevan ajan.</value></data>
-  <data name="Tour_T5_Hint" xml:space="preserve"><value>Napauta, niin se on valmis lapsellesi.</value></data>
-  <data name="Tour_Loading" xml:space="preserve"><value>Haetaan kirjaasi…</value></data>
-  <data name="Tour_ChipLocksIn" xml:space="preserve"><value>Lukittuu {0} sekunnin kuluttua</value></data>
 </root>

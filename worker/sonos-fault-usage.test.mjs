@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { SonosAction } from "./sonos-soap.ts";
-import { LinkStep, REFUSAL_REASONS, RefusalReason, RefusedCall, faultEvent, linkRefusalEvent, linkStepEvent, recordLinkRefusal, recordLinkStep, recordSonosFault } from "./sonos-fault-usage.ts";
+import { LinkStep, REFUSAL_REASONS, RefusalReason, RefusedCall, ReportSkip, faultEvent, linkRefusalEvent, linkStepEvent, recordLinkRefusal, recordLinkStep, recordReportSkip, recordSonosFault, reportSkipEvent } from "./sonos-fault-usage.ts";
 
 const REQUEST = new Request("https://dino.test/sonos", { method: "POST" });
 const NOW = new Date("2026-12-10T10:00:00Z");
@@ -115,8 +115,42 @@ test("a refusal is written once in production, with no version dropped for a pla
   assert.equal(points.length, 1);
 });
 
+test("Slice 771 F3: a skipped play report is one sonos_fault row with a reason on the closed list, only with telemetry on", async () => {
+  for (const reason of Object.values(ReportSkip)) {
+    const event = reportSkipEvent(reason, NOW);
+    assert.deepEqual([event.name, event.platform, event.detail, event.book, event.language, event.version], ["sonos_fault", "sonos", `report_skipped:${reason}`, "", "", ""]);
+    const { usage, points } = usageOf();
+    assert.equal(await recordReportSkip(usage, reason, REQUEST, NOW), true);
+    assert.equal(points.length, 1);
+    assert.ok(points[0].blobs.includes(`report_skipped:${reason}`));
+  }
+  assert.equal(reportSkipEvent("track:en:1", NOW), null, "free text is never copied");
+  assert.equal(await recordReportSkip(usageOf().usage, "track:en:1", REQUEST, NOW), false);
+  assert.equal(await recordReportSkip(usageOf({ enabled: false }).usage, ReportSkip.TooShort, REQUEST, NOW), false);
+});
+
 test("a failing dataset or a failing switch never throws", async () => {
   assert.equal(await recordLinkStep(usageOf({ throwing: true }).usage, LinkStep.Refresh, REQUEST), false);
   const broken = { dataset: { writeDataPoint: () => {} }, telemetryEnabled: async () => { throw new Error("r2 down"); } };
   assert.equal(await recordSonosFault(broken, "Server.ServiceUnavailable", "getMetadata", REQUEST), false);
+});
+
+test("Slice 771 B4: the Plus-rule refusals and the reconnect steps are on the closed lists and write a reason name only", async () => {
+  const details = [
+    [RefusedCall.Confirm, RefusalReason.NoPlan, "refused:confirm:no_plan"],
+    [RefusedCall.Token, RefusalReason.ThreeMonths, "refused:token:three_months"],
+    [RefusedCall.Browse, RefusalReason.ThreeMonths, "refused:browse:three_months"],
+    [RefusedCall.Play, RefusalReason.NoProof, "refused:play:no_proof"],
+    [RefusedCall.Play, RefusalReason.Ended, "refused:play:ended"],
+    [RefusedCall.Play, RefusalReason.ThreeMonths, "refused:play:three_months"],
+    [RefusedCall.Play, RefusalReason.StoreNotReached, "refused:play:store_not_reached"],
+  ];
+  for (const [call, reason, detail] of details) {
+    const { usage, points } = usageOf();
+    assert.equal(await recordLinkRefusal(usage, call, reason, REQUEST, null, NOW), true, detail);
+    assert.ok(points[0].blobs.includes(detail), detail);
+  }
+  assert.equal(linkRefusalEvent(RefusedCall.Browse, RefusalReason.NoPlan, null, NOW), null, "a pair off the list writes nothing");
+  assert.equal(linkStepEvent(LinkStep.ReconnectAsked, null, NOW).detail, "reconnect_asked");
+  assert.equal(linkStepEvent(LinkStep.ReconnectDone, null, NOW).detail, "reconnect_done");
 });

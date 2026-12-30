@@ -497,10 +497,21 @@ function Read-RotationSettings {
     return $readings
 }
 
+# Slice 780: true when the flow, or a flow file it runs (one level), holds a `setOrientation` step; only those flows need their rotation settings read and restored.
+function Test-FlowRotates([System.IO.FileInfo]$File) {
+    $text = Get-Content -LiteralPath $File.FullName -Raw
+    if ($text -match 'setOrientation') { return $true }
+    foreach ($ref in [regex]::Matches($text, '(?m)^\s*-?\s*(?:runFlow:|file:)\s*["'']?([\w./-]+\.yaml)')) {
+        $sub = Join-Path $File.DirectoryName $ref.Groups[1].Value
+        if ((Test-Path -LiteralPath $sub) -and (Get-Content -LiteralPath $sub -Raw) -match 'setOrientation') { return $true }
+    }
+    return $false
+}
+
 function Restore-RotationSettings($Before) {
     if (-not $Before) { return }
     foreach ($command in @(Get-RotationRestoreArguments $Before (Read-RotationSettings))) {
-        try { & $script:Adb -s $script:Serial @command | Out-Null; if ($LASTEXITCODE -ne 0) { Write-Host "ROTATION: warning, restore failed: $($command[-2..-1] -join ' ')" } }
+        try { & $script:Adb -s $script:Serial @command | Out-Null; if ($LASTEXITCODE -ne 0) { Write-Host "ROTATION: warning, restore failed: settings $($command[2..($command.Count - 1)] -join ' ')" } }   # Slice 780: the whole command ('delete system <key>' or 'put system <key> <value>'), not its last two words
         catch { Write-Host "ROTATION: warning, restore threw: $($_.Exception.Message)" }
     }
 }
@@ -550,7 +561,7 @@ function Invoke-Flow([string]$Maestro, [System.IO.FileInfo]$File) {
     $holdSet = $false
     $rotationBefore = $null
     try {
-        try { $rotationBefore = Read-RotationSettings } catch { $rotationBefore = $null }   # Slice 769 A3: read before anything runs; restored in the finally
+        if (Test-FlowRotates $File) { try { $rotationBefore = Read-RotationSettings } catch { $rotationBefore = $null } }   # Slice 769 A3: read before anything runs, only for a flow that rotates (Slice 780); restored in the finally
         if ($slowLink) {   # review: root first, before any stub: `adb root` restarts adbd and would drop a stub's `adb reverse`
             $holdSet = $true
             try { Enable-EmulatorRoot } catch { return New-FlowSetupFailure $File $_.Exception.Message }

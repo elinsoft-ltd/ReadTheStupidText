@@ -1,0 +1,81 @@
+### Slice 774 — Dino: the lock asks once per visit, with a multiplication in words
+**Product:** Dino
+
+*Planned.*
+
+split-ok: the owner asked on 2026-12-30 to "split the work into slices"; the lock is useful without the new shop.
+
+**Untried:** whether the buying sheets of Google Play, the App Store and the Microsoft Store make the app report that it went to the background (the docs do not say)
+
+**Analytics:** `gate_passed` detail where the lock was opened from (`lock`, `store_tab`, `settings_tab`, `playlists_tab`, `preview_end`, `other`): how many grown-ups get in, and from where; `gate_wrong_answer` with the same detail: is the question too hard, never the answer typed; `gate_left` with the same detail when "Back to my books" is pressed: who gives up; `lock_closed` detail `tap`, `after_buying`, `background`, `story`: what ends a visit. Reused: `screen` `gate`.
+
+**Touches:** `src/Dino/DinoReader.Core/LockClock.cs` (over 20 lines), `src/Dino/DinoReader.App/GatePage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/App.xaml.cs` (over 20 lines); each part below has its own full line
+
+**Starts after:** Slice 769. Its part B (draft PR 2785) edits the same gate and shelf files.
+
+## Why
+
+Owner, 2026-12-30:
+
+- "The app always opens locked, on the child's shelf. First-run onboarding comes before that."
+- "Hold 1 second (already shipped, Slice 767), then a multiplication in words ("What is fourteen times six?") with a number pad. This replaces the sum with 6 answer buttons. A wrong answer clears the field and gives a new question: "Not quite. Try this one." "Back to my books" is always there. With a screen reader or switch control, the hold is a normal button."
+- "One unlock covers the whole visit: remove the 30-second and 2-minute timers. Lock again when the parent taps Lock, picks "Back to the shelf" after buying, or the app goes to the background. The store's own buying sheet must not count as background."
+- "No second check anywhere behind the lock, Amazon included."
+- On opening a story: asked with the exception for a parent's own preview, the owner answered "yes".
+
+## Design
+
+`docs/design/dino-reader/2026-12-30-store-plus-lock/project/`: `Lock.dc.html` (4a), `Question.dc.html` (4b), `Main.dc.html` ("Locked" in the bar). Canvas: <https://claude.ai/artifact/P2PcvS5ustq9XEBXCEcHPe>. The open state's word "Unlocked" is on every C2 board, `docs/design/dino-reader/2026-12-30-shop-search-authors/project/Main.dc.html`.
+
+- One card: "For grown-ups", a two-part progress bar, "Press and hold for 1 second" with the ring ("Keep holding…" while held); then "What is fourteen times six?", the message line, the answer field, a 1-9 and 0 pad with Delete and OK, and "Back to my books" at the foot of both steps. OK is grey until a digit is typed.
+- Tablet, bedtime, German and Arabic layouts are not designed: today's centred card and colours stay around the new content.
+
+## What is known (read 2026-12-30)
+
+- `LockClock` holds the 30 seconds and the Store's 120; `LockTimer` ticks it; `LockHolds` and `TourLockHold` pause it. `DinoApp.OnStopped` already locks at once when the window stops, unless `ExternalActivityGuard` is active.
+- Purchases hold the clock but not the guard. So if a buying sheet does stop the window, the app locks today.
+- `AwayTracker` (2 minutes, for a picker the app opened) is a separate rule.
+- `GateChallenge` adds two numbers from 6 to 19. `GateKeypad` and a keyboard path exist. The screen reader already gets a "Continue" button in place of the hold.
+
+## Decisions
+
+Owner: the quotes above. They replace decisions 13, 15 and 16 of Slice 418 and the 2 minutes of Slice 691 (recorded as Decision 182).
+
+Decided by this session, shown in the plan the owner answered with "plan it":
+
+- **What counts as background:** Home, another app, the screen turning off, and any website Dino opens in the browser or another app (Amazon, Terms, Privacy). **What does not:** the store's own sheets inside the app (buying, redeem a code, manage a subscription where it opens as a sheet), the camera, the file picker and the phone's permission questions. For those, today's 2-minute limit stays for the picker and camera only; a buying sheet has no limit.
+- **On Windows** the background is the window being minimised or closed, as today. Switching to another window does not lock.
+- Opening a story to read locks. A preview a grown-up starts from the book page does not, and returns to that page. Recording does not lock.
+- The countdown chip and "Locked again: no grown-up taps for 30 seconds" go. The message after any lock is "Locked.".
+- **The numbers:** the first is 12 to 19, the second 3 to 9, never the same question twice in a row. So only 15 number words are needed per language.
+- **How the number words are made right, in all 22 languages:** a fixed list in the app's texts, not made at run time (.NET has nothing for it). The expected words come from the Unicode project's number-word data (ICU), saved as a file beside the test, and a test compares the two. Where the sentence needs another form than the plain counting word, the file says which and why, and a second, separate language check by another agent confirms it. The owner checks only Farsi and English.
+
+## Work
+
+**A. One unlock lasts the visit**
+**Touches, part A:** `src/Dino/DinoReader.Core/LockClock.cs` (over 20 lines), `src/Dino/DinoReader.Core/AwayTracker.cs` (under 20 lines), `src/Dino/DinoReader.Core/TourLockHold.cs` (over 20 lines), `src/Dino/DinoReader.App/LockTimer.cs` (over 20 lines), `src/Dino/DinoReader.App/GrownUpMode.cs` (over 20 lines), `src/Dino/DinoReader.App/App.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/ExternalActivityGuard.cs` (over 20 lines), `src/Dino/DinoReader.App/Purchases/BookPurchases.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/LockBar.cs` (over 20 lines), `src/Dino/DinoReader.App/ShelfHeader.cs` (over 20 lines), `src/Dino/DinoReader.App/CornerTabs.cs` (under 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/Tour/TourLock.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/LockClockTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/LockClockAreaTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/LockVisitTests.cs` (new) (over 20 lines), `.maestro/dino/lock.yaml` (over 20 lines), `.maestro/dino/lock-store.yaml` (over 20 lines), `.maestro/dino/helpers/locks-by-itself.yaml` (under 20 lines), `tools/desktop-vm/checks/dino-*.ps1` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+**Waits for:** none
+
+- [ ] **A1.** Probe: open the real buying sheet on the S21, on an iPhone and on Windows with the released app, and write here which lifecycle events the app gets (stopped, only paused, none), also when the sheet stays open for 3 minutes and when the buyer is sent to a password or bank screen.
+- [ ] **A2.** The visit rule (Core, pure): locked at every start; opened by the gate; closed by Lock, "Back to the shelf" after buying, background, or a story opened to read. The 30 and 120 seconds, the countdown chip, the touch rules and the holds that only served them are deleted, not switched off.
+- [ ] **A3.** The store's own sheets are inside the guard, on all three platforms, whatever A1 found. Websites are outside it, so opening Terms, Privacy or Amazon locks.
+- [ ] **A4.** No second check behind the lock: read every caller of `GrownUpGate` (`GalleryPage`, `UpdatePage`, `SonosLinkPage`, `NewBooksFlow`, `PlaylistScreen`) and skip the gate while unlocked.
+- [ ] **A5.** `lock_closed` in the app and the Worker's lists, with a test per detail.
+- [ ] **A6.** Tests: one unlock lasts 30 minutes across Store, Settings, Playlists, a preview and a recording; each of the four cases locks; the buying sheet does not, also after 3 minutes; the camera and file picker do not; a cold start is locked.
+
+**B. The question in words**
+**Touches, part B:** `src/Dino/DinoReader.Core/GateChallenge.cs` (over 20 lines), `src/Dino/DinoReader.Core/GateKeypad.cs` (over 20 lines), `src/Dino/DinoReader.Core/GateWords.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/GatePage.xaml` (over 20 lines), `src/Dino/DinoReader.App/GatePage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/GrownUpGate.cs` (over 20 lines), `src/Dino/DinoReader.App/Testing/GatePage.GateSolve.cs` (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/Gate*.resx` (new) (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx` (under 20 lines), `tests/Dino/DinoReader.Tests/GateWordsTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/GateKeypadTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/GateNumberWords.json` (new) (over 20 lines), `.maestro/dino/helpers/pass-grown-up-gate.yaml` (over 20 lines), `.maestro/dino/helpers/pass-grown-up-gate-ios.yaml` (over 20 lines), `tools/desktop-vm/checks/dino-gate.ps1` (over 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+**Waits for:** A (its flows and event lists are the same files)
+
+- [ ] **B1.** The question, the number pad and the messages as drawn. A wrong answer clears the field, shows "Not quite. Try this one." and asks a new question. A physical keyboard types, deletes and confirms on Windows and tablets. The 6 answer buttons and their code go.
+- [ ] **B2.** The 15 words and the sentence in 22 languages, by the method above, with the comparing test. The digits on the pad are the app language's own, as other numbers in the app are.
+- [ ] **B3.** With a screen reader or switch control on, the hold is a normal button on Android, iOS and Windows. The question is read out in full.
+- [ ] **B4.** `gate_passed`, `gate_wrong_answer` and `gate_left`, each with a test that it fires once with its detail and never carries what was typed.
+- [ ] **B5.** The Debug hook that solves the gate, both flow helpers and the VM check answer the new question.
+- [ ] **B6.** Tests: every question's answer is right; the ranges hold; no repeat; every language has all 15 words; text fits at 360 wide in the longest language and at 225% text size on Windows.
+
+## Verification
+
+- `node .github/scripts/test-map.mjs run`; `lock.yaml`, `lock-store.yaml` and the gate flow on the S21, the same on an iPhone build, `dino-gate.ps1` on the Windows VM.
+- Device: unlock, wait 3 minutes in the Store untouched, then open Settings: still open. Press Home and return: locked.
+- The owner reads the Farsi and English question once.

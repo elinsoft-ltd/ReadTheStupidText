@@ -46,6 +46,10 @@ export const STORE_DOWNLOAD_RESUME_OUTCOMES = ["resumed", "restarted", "gave_up"
 // Slice 739 D4: `download_cancel_tapped` detail (where Cancel was pressed) and `store_download_ended` detail (how a store-page run ended); the app's DownloadCancelWire names, a test keeps the lists the same.
 export const DOWNLOAD_CANCEL_STAGES = ["purchase_wait", "network_wait", "book", "audio"] as const;
 export const DOWNLOAD_ENDED_OUTCOMES = ["done", "failed", "cancelled", "audio_cancelled"] as const;
+// Slice 773: `kept_free` detail, a kept free book's life on a phone (the app's KeptFreeDetail names; part A of the slice adds the app side and its list test).
+export const KEPT_FREE_DETAILS = ["shelf", "download", "update", "refused"] as const;
+// Slice 764: `start_time` detail, what the Windows start picture did (the app's StartPictureDetail constants; a test keeps the lists the same).
+export const START_PICTURE_DETAILS = ["picture", "picture_expired", "no_picture"] as const;
 export const RTST_DURATION_BUCKETS = ["<0.5", "0.5-1", "1-2", "2-5", "5-10", "10-20", ">20"] as const;
 // The first-run intro (Slice 155; Slice 173 added the story languages step; Slice 228 the two places and the read step): six steps, each tried or skipped; it starts from the first run or a replay and ends finished or skipped all.
 // Slice 362: the new first run's steps (language, story_languages, listen, voice, and Slice 629's notifications) count as intro steps too; corner and books (Slice 701) are retired, but apps released before still send them.
@@ -191,7 +195,9 @@ export const SCREENS = [
 export const SCREEN_ACTIONS = [
   "shown", "next", "back", "skip", "close", "quick_upgraded",
   "result_returned", "result_failed", "callback_opened", // Slice 766: how a Sonos link was handed over
+  "callback_failed", // Slice 780: the callback address could not be opened
   "handback", // Slice 766 item 7: the grown-up gate was passed and Dino starts the return to Sonos
+  "plus_offered", "plus_opened", "plus_taken", "plus_left", "store_not_reached", "plus_refused", "reconnect_shown", // Slice 771 part C: the Plus rule on the Sonos Connect page
 ] as const;
 export const CONTROLS = [
   "play", "pause", "stop", "next_page", "previous_page", "sentence", "back", "close", "done", "cancel", "confirm", "next", "skip", "skip_all", "try_it", "continue", "retry", "save", "restore", "send", "copy_code", "update", "download", "delete",
@@ -228,7 +234,7 @@ export const SETTING_VALUES: Readonly<Record<string, readonly string[]>> = {
   playlist_lock_screen: SETTING_SWITCH,
 };
 // Slice 724 part A: where a store visit came from (book_page_opened's detail; the app's StoreOrigins).
-export const BOOK_PAGE_ORIGINS = ["new_books"] as const;
+export const BOOK_PAGE_ORIGINS = ["new_books", "preview_end"] as const;
 export const NO_SCREEN = "none";
 
 // ---- Session id (Slice 250) ----------------------------------------------------------------------------------------------
@@ -289,7 +295,8 @@ export const PURCHASE_OFFERS = ["trial", "paid", "code"] as const;
 // ---- The store redesign's counts (Slice 648 E5) --------------------------------------------------------------------------
 // preview_end_choice's detail is what the grown-up pressed on the end of the free preview; dino_plus_opened's is the place the Dino Plus page was opened from (a new place is added here first);
 // filter_applied's is the one filter switched on (the app's StoreChoice key in snake case): a highlight, a theme, a price choice, or an age range "age_<min>_<max>" (ages 0 to 18 only).
-export const PREVIEW_END_CHOICES = ["buy", "dino_plus", "back"] as const;
+export const PREVIEW_STARTED_FROM = ["shelf", "book_page"] as const; // Slice 775: where a free preview was started (preview_started's detail; none from an app before it)
+export const PREVIEW_END_CHOICES = ["back_to_books", "for_grown_ups", "buy", "dino_plus", "back"] as const; // Slice 775: the last three are the older apps' end sheet
 export const PLUS_OPENED_FROM = ["book_page", "preview_end", "member_badge", "store_home", "plans_link"] as const;
 export const FILTER_IDS = ["new", "kids_favourite", "popular", "bedtime", "animals", "funny", "fairy_tales", "short_reads", "free", "not_on_shelf"] as const;
 export const FILTER_AGE_PATTERN = /^age_([0-9]|1[0-8])_([0-9]|1[0-8])$/;

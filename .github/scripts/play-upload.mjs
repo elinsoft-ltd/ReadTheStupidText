@@ -1,7 +1,8 @@
 // Slice 478 (tracks: Slice 599): upload an .aab to Google Play's internal testing track WITHOUT ever cancelling a submission in review.
 // r0adkll/upload-google-play@v1.1.5 (and v1, the newest) has no `changesInReviewBehavior` input, so its commit
 // defaults to CANCEL_IN_REVIEW_AND_SUBMIT. This script commits with ERROR_IF_IN_REVIEW instead; on
-// CHANGES_ALREADY_IN_REVIEW it deletes the edit, writes a notice and exits 0 (the release is not failed).
+// CHANGES_ALREADY_IN_REVIEW it deletes the edit, writes a warning and exits 1 (Slice 780 A1: a refused upload ends red, so
+// the release run never looks fine while Play lacks the build; the job is the last of its chain and blocks no other store).
 // Dependency-free (fetch + node:crypto). Usage: node play-upload.mjs <packageName> <aab-glob-or-path>
 // Env: PLAY_SERVICE_ACCOUNT_JSON (the service account key JSON text).
 import { createSign } from 'node:crypto';
@@ -113,6 +114,11 @@ export function writeSkipWarning(summaryPath = process.env.GITHUB_STEP_SUMMARY) 
     if (summaryPath) appendFileSync(summaryPath, `${text}\n`);
 }
 
+// Slice 780 A1: what the process exit code is for an upload result; a skipped upload is not a success.
+export function exitCodeFor(result) {
+    return result.uploaded ? 0 : 1;
+}
+
 // JSON.parse's own message quotes part of its input, which here is the secret: never pass it on.
 export function parseAccount(raw) {
     if (!raw) throw new Error('PLAY_SERVICE_ACCOUNT_JSON is empty');
@@ -131,6 +137,7 @@ async function main() {
     const result = await uploadTestTrack({ packageName, aab, token, log: (m) => console.log(`play-upload: ${m}`) });
     if (result.uploaded) console.log(`play-upload: committed versionCode ${result.versionCode} to ${TEST_TRACK}`);
     else writeSkipWarning();
+    process.exitCode = exitCodeFor(result);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

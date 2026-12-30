@@ -14,7 +14,7 @@
     <Grid x:Name="LinkRoot">
         <ScrollView>
             <VerticalStackLayout Padding="22,28" Spacing="16" MaximumWidthRequest="520">
-                <Label Text="{x:Static res:AppResources.SonosLink_Opened}" FontSize="13" TextColor="{StaticResource Body}" />
+                <Label x:Name="OpenedLabel" Text="{x:Static res:AppResources.SonosLink_Opened}" FontSize="13" TextColor="{StaticResource Body}" />
                 <Label x:Name="TitleLabel" AutomationId="SonosLinkTitle" Text="{x:Static res:AppResources.SonosLink_Title}" FontSize="26" FontAttributes="Bold"
                        TextColor="{StaticResource Ink}" SemanticProperties.HeadingLevel="Level1" />
                 <Label x:Name="BodyLabel" AutomationId="SonosLinkBody" Text="{x:Static res:AppResources.SonosLink_Body}" FontSize="15" LineHeight="1.45" TextColor="{StaticResource Body}" />
@@ -23,11 +23,14 @@
                         <RoundRectangle CornerRadius="20" />
                     </Border.StrokeShape>
                     <VerticalStackLayout Spacing="8">
-                        <Label Text="{x:Static res:AppResources.Story_Language}" FontSize="13" FontAttributes="Bold" TextColor="{StaticResource Body}" />
+                        <Label x:Name="LanguageLabel" Text="{x:Static res:AppResources.Story_Language}" FontSize="13" FontAttributes="Bold" TextColor="{StaticResource Body}" />
                         <Picker x:Name="LanguagePicker" AutomationId="SonosLinkLanguage" Title="{x:Static res:AppResources.Story_Language}" FontSize="17" TextColor="{StaticResource Ink}" />
                     </VerticalStackLayout>
                 </Border>
-                <Label Text="{x:Static res:AppResources.SonosLink_Note}" FontSize="13" LineHeight="1.4" TextColor="{StaticResource Body}" />
+                <Label x:Name="NoteLabel" Text="{x:Static res:AppResources.SonosLink_Note}" FontSize="13" LineHeight="1.4" TextColor="{StaticResource Body}" />
+                <Label x:Name="PlanLabel" AutomationId="SonosLinkPlan" IsVisible="False" FontSize="15" FontAttributes="Bold" LineHeight="1.4" TextColor="{StaticResource Ink}" />
+                <Label x:Name="ReconnectLabel" AutomationId="SonosLinkReconnect" Text="{x:Static res:AppResources.SonosPlus_Reconnect}" FontSize="13" LineHeight="1.4" TextColor="{StaticResource Body}" />
+                <Label x:Name="OfferLabel" AutomationId="SonosLinkOffer" IsVisible="False" Text="{x:Static res:AppResources.SonosPlus_Offer}" FontSize="15" LineHeight="1.45" TextColor="{StaticResource Ink}" />
                 <Label x:Name="ErrorLabel" AutomationId="SonosLinkError" IsVisible="False" FontSize="14" LineHeight="1.4" TextColor="#B3261E" />
                 <Button x:Name="ConnectButton" AutomationId="SonosLinkConnect" Text="{x:Static res:AppResources.SonosLink_Connect}" HeightRequest="52" CornerRadius="26"
                         FontSize="16" FontAttributes="Bold" BackgroundColor="{StaticResource Brand}" TextColor="White" Clicked="OnConnectClicked" />

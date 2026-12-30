@@ -427,7 +427,6 @@
   <data name="SonosLink_Expired" xml:space="preserve"><value>Deze link is verlopen. Begin opnieuw vanuit de Sonos-app.</value></data>
   <data name="SonosLink_Busy" xml:space="preserve"><value>De winkel van Dino is nu even druk. Probeer het zo meteen opnieuw.</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>Opnieuw proberen</value></data>
-  <data name="SonosLink_FreeOnly" xml:space="preserve"><value>Verbonden, maar op Sonos worden alleen de gratis boeken afgespeeld. Dino kon je abonnement niet bevestigen. Open Dino opnieuw zodra het als actief wordt getoond, dan volgen de betaalde boeken.</value></data>
   <data name="NewBooks_Tag" xml:space="preserve"><value>NIEUW</value></data>
   <data name="NewBooks_HeadingOne" xml:space="preserve"><value>Er is een nieuw boek!</value></data>
   <data name="NewBooks_HeadingMany" xml:space="preserve"><value>Er zijn {0} nieuwe boeken!</value></data>

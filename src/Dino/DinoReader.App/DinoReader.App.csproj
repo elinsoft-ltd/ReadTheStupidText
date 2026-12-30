@@ -64,6 +64,13 @@
 		<RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' And '$(Platform)' == 'x64'">win-x64</RuntimeIdentifier>
 		<RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' And '$(Platform)' == 'ARM64'">win-arm64</RuntimeIdentifier>
 	</PropertyGroup>
+	<!-- Slice 764 item 2: our own Main (Platforms\Windows\Program.cs) so a second start can end before it builds anything; the generated one is switched off. Windows target only. -->
+	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
+		<DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+		<!-- Slice 764 item 6: no Windows App SDK DeploymentManager check before Main. It only installs the Main and Singleton packages, which push and app notifications need;
+		     Dino uses neither. Using either one needs this back on. -->
+		<WindowsAppSdkDeploymentManagerInitialize>false</WindowsAppSdkDeploymentManagerInitialize>
+	</PropertyGroup>
 	<!-- The tile, store and splash art, made by tools/dino/icon/make-icons.mjs from src/Dino/Branding/dino-icon-full.png.
 	     Deliberately NO <MauiIcon>: it would generate different art over these. -->
 	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
@@ -230,6 +237,8 @@
 	</ItemGroup>
 	<!-- Slice 522 item 3: R8 pins only the Java classes the managed side reaches over JNI, not every class (Play's DEX obfuscation share). -->
 	<Import Project="Platforms\Android\R8\DinoR8Obfuscation.targets" Condition="'$(Configuration)' == 'Release' And $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'" />
+	<!-- Slice 772: R8 also leaves unused Android resources out of the bundle (aab only); what is found by name is kept by Platforms/Android/Resources/raw/keep.xml. -->
+	<Import Project="Platforms\Android\R8\DinoR8Resources.targets" Condition="'$(Configuration)' == 'Release' And $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'" />
 
 	<!-- Slice 305: no AndroidSherpaPackaging.props and no IosSherpaPackaging.props here any more: Mobile.Shared is built with IncludeSpeechEngines=false for Dino, so no sherpa-onnx or onnxruntime
 	     package reaches the Android and iOS builds and there is nothing to neutralise. Only the Windows head still gets the engine, through Infrastructure (below). -->

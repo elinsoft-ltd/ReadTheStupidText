@@ -8,13 +8,4 @@
   <data name="Tour_T1_Body" xml:space="preserve"><value>Tryck på en för att lägga den på din hylla.</value></data>
   <data name="Tour_T2_Title" xml:space="preserve"><value>Mer för varje bok</value></data>
   <data name="Tour_T2_Body" xml:space="preserve"><value>Tryck på ⋮ för att spela in röster, flytta eller ta bort en bok.</value></data>
-  <data name="Tour_T3_Body" xml:space="preserve"><value>För läggdags och bilresor. Dino läser dina val efter varandra.</value></data>
-  <data name="Tour_T3_Hint" xml:space="preserve"><value>Tryck på Spellistor för att prova.</value></data>
-  <data name="Tour_T4_Body" xml:space="preserve"><value>Röster, språk och din plan.</value></data>
-  <data name="Tour_T4_Hint" xml:space="preserve"><value>Tryck på Inställningar för att titta runt.</value></data>
-  <data name="Tour_T5_Title" xml:space="preserve"><value>Lås innan du lämnar över</value></data>
-  <data name="Tour_T5_Body" xml:space="preserve"><value>Då kan ditt barn bara läsa. Den låser sig själv efter 30 sekunder. Timern högst upp visar tiden som är kvar.</value></data>
-  <data name="Tour_T5_Hint" xml:space="preserve"><value>Tryck för att göra den redo för ditt barn.</value></data>
-  <data name="Tour_Loading" xml:space="preserve"><value>Hämtar din bok…</value></data>
-  <data name="Tour_ChipLocksIn" xml:space="preserve"><value>Låser om {0} sekunder</value></data>
 </root>

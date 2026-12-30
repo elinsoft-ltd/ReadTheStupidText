@@ -64,8 +64,8 @@ SAMEN LEZEN
 VERHALEN EN PRIJZEN
 Vier geïllustreerde verhalen zijn gratis: De leeuw en de muis, Het peperkoekmannetje, De drie biggetjes en X markeert de schat. Elk ander verhaal op de plank kost 0,99 USD (Google Play toont de prijs in je eigen valuta). Een volwassene koopt een verhaal één keer, achter de volwassenenpoort, via Google Play, en kan eerdere aankopen op elk moment herstellen. Verhalen die je al hebt, blijven op je apparaat.
 
-VIJFTIEN TALEN
-De app, de verhalen en de stemmen zijn er in het Engels, Chinees, Spaans, Arabisch, Frans, Portugees, Russisch, Duits, Japans, Perzisch, Nederlands, Zweeds, Deens, Fins en Noors.
+TWEEËNTWINTIG TALEN
+De app, de verhalen en de stemmen zijn er in het Engels, Chinees, Hindi, Spaans, Arabisch, Frans, Portugees, Russisch, Duits, Japans, Turks, Perzisch, Koreaans, Italiaans, Pools, Oekraïens, Nederlands, Roemeens, Zweeds, Deens, Fins en Noors.
 
 GEMAAKT VOOR KINDEREN
 - Geen reclame.
@@ -74,13 +74,6 @@ GEMAAKT VOOR KINDEREN
 - Zodra een verhaal en zijn taal zijn gedownload, wordt er offline voorgelezen.
 - Je opnames blijven op je apparaat. Maak er een back-up van en herstel ze vanuit het volwassenengedeelte.
 - Optionele anonieme gebruikstellers zonder namen of identificatoren, uit te zetten in Instellingen (achter de volwassenenpoort).
-
-## Description, 22 languages (waits for the owner's go)
-
-Slice 664 H1: replaces the "VIJFTIEN TALEN" heading and the line under it in `## Description` above, which the Dino Windows release job sends to the Microsoft Store with nobody asked, so it stays as is until the owner's go. Everything else in the Description stays.
-
-TWEEËNTWINTIG TALEN
-De app, de verhalen en de stemmen zijn er in het Engels, Chinees, Hindi, Spaans, Arabisch, Frans, Portugees, Russisch, Duits, Japans, Turks, Perzisch, Koreaans, Italiaans, Pools, Oekraïens, Nederlands, Roemeens, Zweeds, Deens, Fins en Noors.
 
 ## App Store description (live since 2026-11-15, locale nl-NL; read from App Store Connect 2026-11-27, equal to what was sent)
 

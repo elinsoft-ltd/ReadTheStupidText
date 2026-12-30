@@ -55,6 +55,7 @@ const LISTS = {
   [`${DINO}WindowsOnlyTestsGuardTests.cs`]: [`${DINO}ZzNewTests.cs`, '.github/workflows/dinoreader.yml'],
   [`${DINO}LocalizedUiTests.cs`]: [`${APP}ZzNewPage.xaml`, `${APP}Resources/Strings/Features/Zz.resx`],
   [`${DINO}TourLockHoldTests.cs`]: [`${APP}Tour/ZzNew.cs`],
+  [`${DINO}StartPicturePlanTests.cs`]: [`${APP}Platforms/Windows/Assets/SplashScreen.scale-zz.png`], // Slice 764: every shipped SplashScreen file is one the start picture tries
   [`${DINO}PurchasesHookPlanTests.cs`]: ['.maestro/dino/ios-zz-new.yaml', `${APP}Testing/ZzNew.cs`],
   [`${DINO}ReadingMomentsTests.cs`]: [`${APP}Reading/ZzNew.cs`],
   [`${DINO}SilentButtonGuardTests.cs`]: [APP_CS],
@@ -66,12 +67,14 @@ const LISTS = {
   [`${DINO}NewBooksPushTests.cs`]: [APP_CS],
   [`${DINO}NoHardCodedUiTextTests.cs`]: [APP_CS],
   [`${DINO}AnimalSoundClipTests.cs`]: [`${APP}Resources/Raw/animal-sounds/zz-new.m4a`],
+  [`${DINO}AndroidResourceShrinkTests.cs`]: [`${APP}MauiProgram.cs`, 'src/Shared/Sirous.Reading.Mobile.Shared/PackStatusText.cs'], // real files: the picker reads a .cs before it looks at SCANNER_READS
   [`${DINO}FullShelfPlanTests.cs`]: ['.maestro/dino/store-shot-ios-zz-new.yaml', '.maestro/dino/needs-file/store-shot-zz-new.yaml'],
   [`${DINO}PreviewShelfGuardTests.cs`]: [APP_CS],
   [`${DINO}PushedPageBackArrowSourceGuardTests.cs`]: [APP_CS],
   [`${DINO}IosAppLanguagesTests.cs`]: [`${APP}Resources/Strings/AppResources.zz.resx`],
   [`${DINO}LifecycleSubscriptionTests.cs`]: [APP_CS],
   [`${DINO}AutomationIdAssignmentTests.cs`]: [APP_CS],
+  [`${DINO}CoveredViewGuardTests.cs`]: [APP_CS, CORE_RULES],   // Slice 769 B1: every *.cs under src/Dino
   [`${DINO}WorkerEventsSource.cs`]: [EVENTS],
   [`${SHARED}WorkerEventsSource.cs`]: [EVENTS],
   [`${SHARED}Crashes/UncleanFollowUpTests.cs`]: [APP_CS],

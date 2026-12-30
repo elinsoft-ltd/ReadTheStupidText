@@ -985,6 +985,36 @@ test("slice 457: while the paid-books switch is off (the listen route answers wi
   assert.equal(playsOf((await call(intent("BookTitleIntent", { title: { name: "title", value: "the lion" } }), { env: shelf(), services: broken })).json).length, 0, "an unreadable switch keeps paid books locked");
 });
 
+// Slice 773 part C2: the skill reads each book's `access` from the live list, never a book id or a title, so the free list changing (today's four free books
+// become paid, The Little Red Hen and The Tortoise and the Hare become free) needs no change in the skill. The same ids and titles run under both lists.
+const FREE_LISTS = {
+  today: { free: ["gingerbread", "pigs", "lion", "treasure"], paid: ["hen", "tortoise"] },
+  new: { free: ["hen", "tortoise"], paid: ["gingerbread", "pigs", "lion", "treasure"] },
+};
+const LIST_BOOKS = {
+  gingerbread: ["bee62232085d4c1ab50cdf574530f473", "The Gingerbread Man", "gingerbread man"],
+  pigs: ["966400017c494fb5b045786f53852c9e", "The Three Little Pigs", "three little pigs"],
+  lion: ["1ca50c6936cc44788b992726784e8132", "The Lion and the Mouse", "the lion"],
+  treasure: ["a02c0731b7ac475a896e9184f3575e7b", "X Marks the Treasure!", "treasure"],
+  hen: ["6eff8d779a9542fcafa76ae58ba1e96b", "The Little Red Hen", "little red hen"],
+  tortoise: ["0fa29ae0d09643a9a16a5e586e8c7119", "The Tortoise and the Hare", "tortoise"],
+};
+
+function shelfOfList(list) {
+  const entries = Object.entries(LIST_BOOKS).flatMap(([key, [id, title]]) => bookFiles(id, metaFor(title, list.paid.includes(key) ? "paid" : undefined), true));
+  return { DOWNLOADS: bucketOf(entries) };
+}
+
+for (const [name, list] of Object.entries(FREE_LISTS)) {
+  test(`slice 773 C2: with the ${name} free list a free book plays by its spoken name and a paid one is never a Play`, async () => {
+    for (const [key, [id, , spoken]] of Object.entries(LIST_BOOKS)) {
+      const { json } = await call(intent("BookTitleIntent", { title: { name: "title", value: spoken } }), { env: shelfOfList(list) });
+      if (list.free.includes(key)) assert.equal(parseToken(playsOf(json)[0].audioItem.stream.token).book, id, `${key} plays while free`);
+      else assert.equal(playsOf(json).length, 0, `${key} is not a Play while paid`);
+    }
+  });
+}
+
 test("slice 457: no Play directive is ever built for a paid or trackless book, by any request, resume token or next/previous", async () => {
   const requests = [
     [{ type: "LaunchRequest" }, {}],

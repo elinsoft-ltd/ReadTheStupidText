@@ -22,8 +22,83 @@ public sealed class ListenTrackFilesTests : IDisposable
         return new AudioPackRecord(version, hash, 10, listenSeconds);
     }
 
-    private void WriteTrack(int version, byte[]? bytes = null) =>
-        File.WriteAllBytes(Path.Combine(_folder, ListenTrackPlan.FileName(Language, version)), bytes ?? [9, 9]);
+    private void WriteTrack(int version, byte[]? bytes = null, int? take = null) =>
+        File.WriteAllBytes(Path.Combine(_folder, ListenTrackPlan.FileName(Language, version, take)), bytes ?? [9, 9]);
+
+    // Slice 771 E3: a track made before takes (no take in the record) has no title and ending clip, so it is never current.
+    [Fact]
+    public void ATrackMadeBeforeTakesIsNotCurrentButStillPassesTheChecks()
+    {
+        AudioPackRecord record = PackedRecord();
+        WriteTrack(2);
+
+        Assert.Empty(ListenTrackFiles.Problems(record, Language, _folder)); // byte for byte as today
+        Assert.False(ListenTrackFiles.IsUpToDate(record, _folder, Language));
+    }
+
+    [Fact]
+    public void ATrackWithATakeIsNamedForItAndCurrent()
+    {
+        AudioPackRecord record = PackedRecord() with { ListenTake = 3 };
+        WriteTrack(2, take: 3);
+
+        Assert.Empty(ListenTrackFiles.Problems(record, Language, _folder));
+        Assert.True(ListenTrackFiles.IsUpToDate(record, _folder, Language));
+    }
+
+    [Fact]
+    public void ARecordWithATakeNeedsThatTakesFile_NotTheOldOne()
+    {
+        AudioPackRecord record = PackedRecord() with { ListenTake = 3 };
+        WriteTrack(2); // the take-less file of an earlier build
+        WriteTrack(2, take: 2);
+
+        string problem = Assert.Single(ListenTrackFiles.Problems(record, Language, _folder));
+
+        Assert.Contains("listen-fa-v2-t3.m4a", problem);
+        Assert.False(ListenTrackFiles.IsUpToDate(record, _folder, Language));
+    }
+
+    [Fact]
+    public void RemoveOlder_KeepsOnlyTheCurrentTake()
+    {
+        WriteTrack(2);
+        WriteTrack(2, take: 1);
+        WriteTrack(2, take: 2);
+        WriteTrack(3, take: 1);
+
+        ListenTrackFiles.RemoveOlder(_folder, Language, 3, 1);
+
+        Assert.Equal(["listen-fa-v3-t1.m4a"], Directory.GetFiles(_folder, "listen-*").Select(Path.GetFileName).ToArray());
+    }
+
+    [Fact]
+    public void StageTrack_CopiesTheTakesFileUnderItsOwnName()
+    {
+        AudioPackRecord record = PackedRecord() with { ListenTake = 2 };
+        WriteTrack(2, [7, 7, 7], 2);
+        string target = Path.Combine(_folder, "stage");
+
+        ListenTrackFiles.StageTrack(record, Language, _folder, target);
+
+        Assert.Equal([7, 7, 7], File.ReadAllBytes(Path.Combine(target, "listen-fa-v2-t2.m4a")));
+    }
+
+    [Fact]
+    public void ARecordWithATakeKeepsItInTheCastFile_AndANewPackVersionResetsIt()
+    {
+        string book = Path.Combine(_folder, "book");
+        Directory.CreateDirectory(book);
+        File.WriteAllText(Path.Combine(book, AudioPacks.CastFile), "{\"audioPacks\":{}}");
+
+        AudioPacks.SaveRecord(book, Language, new AudioPackRecord(2, "h", 10, 90, null, 4));
+        AudioPackRecord saved = AudioPacks.RecordsIn(book)[Language];
+        Assert.Equal(4, saved.ListenTake);
+
+        AudioPacks.SaveRecord(book, Language, new AudioPackRecord(3, "h2", 10, null, null, null)); // what Build writes for a changed pack
+        Assert.Null(AudioPacks.RecordsIn(book)[Language].ListenTake);
+        Assert.DoesNotContain("listenTake", File.ReadAllText(Path.Combine(book, AudioPacks.CastFile)));
+    }
 
     [Fact]
     public void ACurrentTrackWithALengthIsNoProblem()
@@ -80,8 +155,8 @@ public sealed class ListenTrackFilesTests : IDisposable
     public void ARecordPackedAtANewerSchemaStillMatchesItsClips()
     {
         AudioPackRecord plain = PackedRecord();
-        AudioPackRecord record = plain with { Hash = plain.Hash + "+2-1", Schema = new BookSchema(2, [1]) };
-        WriteTrack(2);
+        AudioPackRecord record = plain with { Hash = plain.Hash + "+2-1", Schema = new BookSchema(2, [1]), ListenTake = 1 };
+        WriteTrack(2, take: 1);
 
         Assert.Empty(ListenTrackFiles.Problems(record, Language, _folder));
         Assert.True(ListenTrackFiles.IsUpToDate(record, _folder, Language));
@@ -192,8 +267,8 @@ public sealed class ListenTrackFilesTests : IDisposable
     [Fact]
     public void ACurrentTrackIsUpToDateSoARerunSkipsIt()
     {
-        AudioPackRecord record = PackedRecord();
-        WriteTrack(2);
+        AudioPackRecord record = PackedRecord() with { ListenTake = 1 };
+        WriteTrack(2, take: 1);
 
         Assert.True(ListenTrackFiles.IsUpToDate(record, _folder, Language));
     }
@@ -201,10 +276,10 @@ public sealed class ListenTrackFilesTests : IDisposable
     [Fact]
     public void ATrackThatIsMissingOrStaleOrUnrecordedIsNotUpToDate()
     {
-        AudioPackRecord record = PackedRecord();
+        AudioPackRecord record = PackedRecord() with { ListenTake = 1 };
         Assert.False(ListenTrackFiles.IsUpToDate(record, _folder, Language));
 
-        WriteTrack(2);
+        WriteTrack(2, take: 1);
         Assert.False(ListenTrackFiles.IsUpToDate(null, _folder, Language));
         Assert.False(ListenTrackFiles.IsUpToDate(record with { ListenSeconds = null }, _folder, Language));
 

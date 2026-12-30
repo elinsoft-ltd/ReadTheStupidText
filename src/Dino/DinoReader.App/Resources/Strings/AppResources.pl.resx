@@ -432,7 +432,6 @@
   <data name="SonosLink_Expired" xml:space="preserve"><value>Ten link wygasł. Zacznij od nowa w aplikacji Sonos.</value></data>
   <data name="SonosLink_Busy" xml:space="preserve"><value>Sklep Dino jest teraz zajęty. Spróbuj za chwilę.</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>Spróbuj ponownie</value></data>
-  <data name="SonosLink_FreeOnly" xml:space="preserve"><value>Połączono, ale na Sonos zagrają tylko darmowe książki. Dino nie mogło potwierdzić Twojej subskrypcji. Otwórz Dino jeszcze raz, gdy będzie aktywna, a płatne książki dołączą.</value></data>
   <data name="NewBooks_Tag" xml:space="preserve"><value>NOWOŚĆ</value></data>
   <data name="NewBooks_HeadingOne" xml:space="preserve"><value>Jest nowa książka!</value></data>
   <data name="NewBooks_HeadingMany" xml:space="preserve"><value>Nowe książki: {0}!</value></data>

@@ -79,6 +79,49 @@ public static class PriceAnswerJudge
         return null;
     }
 
+    /// <summary>
+    /// Slice 775 part A: what the wrapper said beside each product's shown price: the plain amount (text with a dot, parsed with the invariant culture) and the product's own currency. Apple's normal price is empty here (part B fills it);
+    /// an older wrapper with no <c>amount</c> gives the shown text and the currency only. A blank price, an unreal currency or a product with no id gives nothing for that product; an answer that does not parse gives none.
+    /// </summary>
+    public static Dictionary<string, BookPrice> DetailsOf(string? answer)
+    {
+        var details = new Dictionary<string, BookPrice>(StringComparer.Ordinal);
+        if (answer is null)
+        {
+            return details;
+        }
+
+        try
+        {
+            using System.Text.Json.JsonDocument doc = System.Text.Json.JsonDocument.Parse(answer);
+            if (!doc.RootElement.TryGetProperty("products", out System.Text.Json.JsonElement products) || products.ValueKind != System.Text.Json.JsonValueKind.Array)
+            {
+                return details;
+            }
+
+            foreach (System.Text.Json.JsonElement product in products.EnumerateArray())
+            {
+                string? id = TextOf(product, "id");
+                string? currency = TextOf(product, "currency") is { Length: 3 } code && IsRealCurrency(code) ? code : null;
+                decimal? amount = decimal.TryParse(TextOf(product, "amount"), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out decimal parsed) ? parsed : null;
+                if (!string.IsNullOrEmpty(id) && BookPrice.From(TextOf(product, "price"), amount, currency) is { } price)
+                {
+                    details[id] = price;
+                }
+            }
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            // no-fallback: an answer that does not parse has no details; Judge already calls it a failed read
+            return [];
+        }
+
+        return details;
+    }
+
+    private static string? TextOf(System.Text.Json.JsonElement product, string name) =>
+        product.TryGetProperty(name, out System.Text.Json.JsonElement value) && value.ValueKind == System.Text.Json.JsonValueKind.String ? value.GetString() : null;
+
     // Review 647bcd 8: three ASCII letters, and never ISO's "no currency" code XXX (what a placeholder style could carry on iOS 15): such a code is no currency, so those prices are never saved.
     private static bool IsRealCurrency(string code) => code.All(char.IsAsciiLetter) && !string.Equals(code, "XXX", StringComparison.OrdinalIgnoreCase);
 

@@ -6,11 +6,11 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Preview_Button" xml:space="preserve"><value>Послухати 2 сторінки безкоштовно</value></data>
   <data name="Preview_Chip" xml:space="preserve"><value>Безкоштовний фрагмент · {0} з {1}</value></data>
-  <data name="Preview_EndTitle" xml:space="preserve"><value>Що далі?</value></data>
-  <data name="Preview_EndBody" xml:space="preserve"><value>Це була безкоштовна частина книги «{0}».</value></data>
-  <data name="Preview_Buy" xml:space="preserve"><value>Купити всю книгу · {0}</value></data>
-  <data name="Preview_BuyNoPrice" xml:space="preserve"><value>Купити всю книгу</value></data>
-  <data name="Preview_Back" xml:space="preserve"><value>Назад до магазину</value></data>
+  <data name="Preview_EndTitle" xml:space="preserve"><value>Далі буде…</value></data>
+  <data name="Preview_EndBody" xml:space="preserve"><value>Ми одним оком зазирнули в книгу «{0}».</value></data>
+  <data name="Preview_BackToBooks" xml:space="preserve"><value>Назад до моїх книжок</value></data>
+  <data name="Preview_ForGrownUps" xml:space="preserve"><value>Для дорослих</value></data>
+  <data name="Preview_Unavailable" xml:space="preserve"><value>Безкоштовний уривок зараз недоступний.</value></data>
   <data name="Preview_Close" xml:space="preserve"><value>Закрити</value></data>
   <data name="Preview_Waiting" xml:space="preserve"><value>Завантажуємо безкоштовний фрагмент</value></data>
   <data name="Preview_Failed" xml:space="preserve"><value>Не вдалося завантажити безкоштовний фрагмент. Перевірте інтернет і спробуйте ще раз.</value></data>

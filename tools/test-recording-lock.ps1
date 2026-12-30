@@ -226,9 +226,11 @@ foreach ($picture in @{ Name = 'plain' }, @{ Name = 'words'; Box = 700, 200, 400
     $pictures[$picture.Name] = $frame
 }
 function Get-MotionFaults([string]$Clip, [string[]]$Names) { $script:PictureFaults = @(); Test-ClipMotion $Clip @($Names | ForEach-Object { $pictures[$_] }); return ($script:PictureFaults -join ' | ') }
-foreach ($clip in 'shelf', 'page', 'voices', 'languages') { Assert-Equal "a $clip clip that stands still is a fault naming the clip" $true ((Get-MotionFaults $clip 'plain', 'plain', 'plain') -match "^FAIL the $clip clip has no changed frame: ") }
+foreach ($clip in 'shelf', 'page', 'voices', 'languages', 'pick', 'recording', 'playlist') { Assert-Equal "a $clip clip that stands still is a fault naming the clip" $true ((Get-MotionFaults $clip 'plain', 'plain', 'plain') -match "^FAIL the $clip clip has no changed frame: ") }
 Assert-Equal 'a record clip that stands still is no fault (a still screen by design)' '' (Get-MotionFaults 'record' 'plain', 'plain')
 Assert-Equal 'a shelf clip whose marked tile moves passes' '' (Get-MotionFaults 'shelf' 'plain', 'tile')
+Assert-Equal 'a playlist clip that stays on its first story is a fault' $true ((Get-MotionFaults 'playlist' 'plain', 'picture', 'picture', 'picture') -match 'the second story does not open')
+Assert-Equal 'a playlist clip that moves on to its second story passes' '' (Get-MotionFaults 'playlist' 'plain', 'picture', 'picture', 'plain')
 Assert-Equal 'a page clip whose picture changes passes' '' (Get-MotionFaults 'page' 'plain', 'picture')
 Assert-Equal 'a page clip where only the lit words move has no page turn' $true ((Get-MotionFaults 'page' 'plain', 'words') -match 'the page does not turn')
 Assert-Equal 'a voices clip whose lit words move passes' '' (Get-MotionFaults 'voices' 'plain', 'words')
@@ -242,6 +244,29 @@ Assert-Equal 'language stills with other words pass' 0 $script:PictureFaults.Cou
 Test-StillsMotion 'languages' @('plain', 'plain' | ForEach-Object { Join-Path $ResultsDir "still-$_.png" })
 Assert-Equal 'three equal language stills are a fault naming the clip' $true ("$($script:PictureFaults)" -match '^FAIL the languages clip has no changed frame')
 Remove-ClipFrames @($pictures.Values)
+
+# Slice 480 D4: the recording clip leaves out the frames with the keyboard box and the ones with the bare shelf.
+foreach ($name in 'Test-FocusBox', 'Test-ShelfFrame') {
+    $frameFn = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name }.GetNewClosure(), $true)
+    Assert-Equal "$name exists in the check" $true ($null -ne $frameFn)
+    if ($frameFn) { Invoke-Expression $frameFn.Extent.Text }
+}
+$page = New-ClipFrame
+$page.Graphics.Clear([System.Drawing.Color]::FromArgb(241, 237, 227))
+$page.Graphics.FillEllipse([System.Drawing.Brushes]::Firebrick, 924, 914, 112, 112)
+Assert-Equal 'a round button without the box has none' $false (Test-FocusBox $page @(980, 912))
+Assert-Equal 'a recording page is not the shelf' $false (Test-ShelfFrame $page)
+$boxPen = New-Object System.Drawing.Pen ([System.Drawing.Color]::FromArgb(27, 27, 27)), 3
+$page.Graphics.DrawRectangle($boxPen, 925, 913, 112, 112)
+Assert-Equal 'the box round the button is seen' $true (Test-FocusBox $page @(980, 912))
+foreach ($slid in 17, 221, 400) { Assert-Equal "the box is seen while the page is still $slid pixels to the right" $true (Test-FocusBox $page @((980 - $slid), 912) 420) }
+Assert-Equal 'a box further right is another button''s without a slide' $false (Test-FocusBox $page @(759, 912))
+$page.Graphics.FillRectangle([System.Drawing.Brushes]::Black, 800, 700, 400, 300)
+Assert-Equal 'a dark picture is no box' $false (Test-FocusBox $page @(980, 912))
+$page.Graphics.FillRectangle([System.Drawing.Brushes]::White, 0, 0, 312, 1080)
+Assert-Equal 'a plain white rail is the shelf' $true (Test-ShelfFrame $page)
+$boxPen.Dispose()
+Remove-ClipFrames @($page)
 
 if (-not ('NativeWindow' -as [type])) { Add-Type -TypeDefinition 'public static class NativeWindow { public static int[] Size = { 0, 0, 1920, 1080 }; public static int[] Client(System.IntPtr h) { return Size; } }' }
 if (-not ('NativeKeys' -as [type])) {   # no key reaches this PC: each one is only written down, as "<virtual key> down" or "<virtual key> up"
@@ -331,8 +356,25 @@ Assert-Equal 'every bitmap and graphics is disposed' ($script:made * 2) $script:
 
 $smooth = @(Get-SmoothTake { Reset-Clip; Save-Clip 'shelf' 1 6>&1 | ForEach-Object { "$_" } })
 Assert-Equal 'a smooth clip returns the CLIP line followed by the times, and nothing else' $true ($smooth.Count -eq 1 -and $smooth[0] -match "^CLIP shelf 10 frames \(0 repeated for speed\), $times`$")
+Reset-Clip
+$null = Save-Clip 'shelf' 1
+Set-Content (Join-Path $ResultsDir 'footage-shelfmate-0001.png') 'another clip'
+$null = Save-Clip 'shelf' 0.6
+Assert-Equal 'a shorter second take leaves no frame of the first one' '6 0006' "$((Get-ClipFiles).Count) $((Get-ClipFiles)[-1].BaseName -replace '^footage-shelf-')"
+Assert-Equal 'another clip''s frames stay' $true (Test-Path (Join-Path $ResultsDir 'footage-shelfmate-0001.png'))
+
+$MaxCutFrames = 3
+Reset-Clip
+$script:PictureFaults = @()
+$cutLine = "$(Save-Clip 'shelf' 1 -Cut { param($Frame) $Frame.Id -in ($probeGrabs + 2), ($probeGrabs + 3) })"
+Assert-Equal 'frames to leave out are not written, and the line says how many' $true ((Get-ClipFiles).Count -eq 8 -and $cutLine -match ', 2 frames left out, grab ')
+Assert-Equal 'the frames after a cut close up' "$($probeGrabs + 1) $($probeGrabs + 4)" ((Get-ClipFiles | Select-Object -First 2 | ForEach-Object { Get-Content $_.FullName }) -join ' ')
+Assert-Equal 'a few frames left out are no fault' 0 $script:PictureFaults.Count
+$null = Save-Clip 'shelf' 1 -Cut { $true }
+Assert-Equal 'a clip that shows the keyboard box too long is a fault' $true ("$($script:PictureFaults)" -match '^FAIL the shelf clip leaves out 10 frames, more than 3')
+$script:PictureFaults = @()
 Reset-Clip -SlowProbe $true
-$lowered = [string](Save-Clip 'shelf' 1)
+$lowered =[string](Save-Clip 'shelf' 1)
 $loweredFps = Get-Content (Join-Path $ResultsDir 'footage-shelf.fps.txt')
 Assert-Equal 'a lowered capture rate is in the returned line' $true ([int]$loweredFps -lt 10 -and $lowered -match "^CLIP shelf $loweredFps frames \(\d+ repeated for speed\)( CHOPPY)?, capture lowered to $loweredFps fps, $times`$")
 
@@ -445,7 +487,7 @@ foreach ($name in 'Get-LitStrips', 'Save-LitWords', 'ConvertTo-PlainLetters', 'T
     Assert-Equal "$name exists in the check" $true ($null -ne $shotFn)
     if ($shotFn) { Invoke-Expression $shotFn.Extent.Text }
 }
-foreach ($name in '$CharacterLines', '$CharacterShotTries', '$LitColor', '$LitTolerance', '$LitStep', '$WordsArea') {
+foreach ($name in '$CharacterLines', '$FeatureLines', '$CharacterShotTries', '$LitColor', '$LitTolerance', '$LitStep', '$WordsArea') {
     $constant = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq $name }.GetNewClosure(), $true)
     Assert-Equal "$name is set in the check" $true ($null -ne $constant)
     if ($constant) { Invoke-Expression $constant.Extent.Text }
@@ -489,15 +531,64 @@ Assert-Equal 'the no-sound chip is a fault in a character shot too' "FAIL store-
 Reset-CharacterShot $wolf.Words; $script:readFails = $true
 $null = Save-CharacterShot $wolf
 Assert-Equal 'words that cannot be read are a fault, never a pass' 'FAIL the lit words of store-08-voice-wolf.png could not be read: no recognition' "$($script:PictureFaults)"
+Reset-CharacterShot $FeatureLines[0].Words
+$null = Save-CharacterShot $FeatureLines[0]
+Assert-Equal 'Freddy''s line is reached from any sentence of his book' '100 81' "$(@([NativeKeys]::Events | Where-Object { $_ -eq '37 chord' }).Count) $(@([NativeKeys]::Events | Where-Object { $_ -eq '39 chord' }).Count)"
 Reset-CharacterShot $pip.Words
 (New-Object System.Drawing.Bitmap 1920, 1080).Save($script:pagePath)
 $null = Save-CharacterShot $pip
 Assert-Equal 'a shot with nothing lit is a fault' 'FAIL store-07-voice-pip.png has no lit words' "$($script:PictureFaults)"
-$voicePack = [regex]::Matches($source, 'Save-CharacterShot \$_').Count
+$voicePack = [regex]::Matches($source, '\$CharacterLines \| ForEach-Object \{ Save-CharacterShot \$_').Count
 Assert-Equal 'the full run and the shots-only run both take them' 2 $voicePack
 $onlyAt = $source.IndexOf("if (`$Only -eq 'character-shots')")
 Assert-Equal 'the shots-only run ends before the first clip' $true ($onlyAt -gt $source.IndexOf('$notes += Install-ShelfAudio $pkg') -and $source.IndexOf("return `$notes -join '; '", $onlyAt) -lt $source.IndexOf("Save-Clip 'shelf' 3"))
 Assert-Equal 'the runner passes -CharacterShotsOnly to this check only' $true ($runner -match "if \(\`$check -eq 'dino-store-shots' -and \`$CharacterShotsOnly\) \{ \`$checkArgs \+= 'character-shots' \}" -and $runner -match "if \(\`$CharacterShotsOnly -and \`$Check -ne 'dino-store-shots'\) \{ throw")
+
+# Slice 480 D4: the feature video's parts.
+foreach ($name in 'New-KeyPresses', 'New-Clicks', 'Get-PickKeys', 'Save-FeatureClip', 'Save-FeatureParts') {
+    $partFn = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name }.GetNewClosure(), $true)
+    Assert-Equal "$name exists in the check" $true ($null -ne $partFn)
+    if ($partFn) { Invoke-Expression $partFn.Extent.Text }
+}
+Assert-Equal 'only Freddy is ticked for the recording clip' $true ($source -match "RecordSpeakers = \[ordered\]@\{ Storyteller = \`$false; Freddy = \`$true; Mummy = \`$false; Tummy = \`$false \}")
+Assert-Equal 'the recording clip leaves out the shelf and the box on both buttons' $true ($source -match "Save-Clip 'recording' [\d.]+ \`$actions -Cut \{ param\(\`$Frame\) \(Test-ShelfFrame \`$Frame\) -or \(Test-FocusBox \`$Frame \`$readNow\) -or \(Test-FocusBox \`$Frame \`$record 420\) \}")
+foreach ($name in 'Save-RecordingClip', 'Save-PlaylistClip') {
+    $clipPart = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name }.GetNewClosure(), $true).Extent.Text
+    Assert-Equal "$name unlocks the shelf in each take" $true ($clipPart -match 'return Save-FeatureClip \{\s+Unlock-Shelf ')
+}
+Assert-Equal 'the feature parts get 600 s, every other check the usual 240' $true ($runner -match "-TimeoutSec \`$\(if \(\`$check -eq 'dino-store-shots' -and \`$FeatureClips\) \{ 600 \} else \{ 240 \}\)")
+foreach ($name in '$FeatureClipTakes', '$MaxCutFrames') {
+    $constant = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq $name }.GetNewClosure(), $true)
+    Assert-Equal "$name is set in the check" $true ($null -ne $constant)
+    if ($constant) { Invoke-Expression $constant.Extent.Text }
+}
+function Get-KeysAt([hashtable]$Actions) { return (@($Actions.Keys | Sort-Object | ForEach-Object { "$($Actions[$_])" } | Where-Object { $_ -like 'Send-KeyDown*' } | ForEach-Object { $_ -replace 'Send-KeyDown ' }) -join ' ') }
+Assert-Equal 'the pick clip goes right to the fourth book, back to the first and opens it' '39 39 39 37 37 37 13' (Get-KeysAt (Get-PickKeys))
+Assert-Equal 'the keyboard is put on Freddy before the pick clip' $true ($source.IndexOf('if (-not (Set-MarkOnFreddy))') -gt 0 -and $source.IndexOf('if (-not (Set-MarkOnFreddy))') -lt $source.IndexOf("Save-Clip 'pick'"))
+$clicks = New-Clicks @{ 1.6 = @(200, 300) }
+$clickSteps = @($clicks.Keys | Sort-Object | ForEach-Object { "$($clicks[$_])".Trim() })
+Assert-Equal 'a click brings the pointer first and takes it away after' 'Move-MouseTo 200 300 | click | Move-MouseTo 1916 1076' ((@($clickSteps | ForEach-Object { if ($_ -match 'mouse_event') { 'click' } else { $_ } })) -join ' | ')
+$script:PictureFaults = @('an older fault'); $script:ChoppyClips = @(); $script:takes = 0
+Assert-Equal 'a clip with a fault is taken again and the good take counts' 'taken (take 2)' (Save-FeatureClip { $script:takes++; if ($script:takes -eq 1) { $script:PictureFaults += 'FAIL first take' }; 'taken' })
+Assert-Equal 'the older fault stays, the first take''s goes' 'an older fault' ($script:PictureFaults -join ' | ')
+$script:takes = 0
+$null = Save-FeatureClip { $script:takes++; $script:ChoppyClips += "FAIL choppy $($script:takes)"; 'taken' }
+Assert-Equal 'a clip that stays choppy is one failure after two takes' '2 FAIL choppy 2' "$($script:takes) $($script:ChoppyClips -join ' | ')"
+$script:PictureFaults = @(); $script:ChoppyClips = @(); $script:shelves = 0
+function Save-PickClip { 'pick taken' }
+function Save-FeatureShots($Package) { throw 'no page' }
+function Save-RecordingClip { 'recording taken' }
+function Save-PlaylistClip { 'playlist taken' }
+function Save-WindowScreenshot($Window, $Path) { }
+function Reset-ToShelf { $script:shelves++ }
+Assert-Equal 'a part that fails does not stop the later ones' 'pick taken, recording taken, playlist taken' (@(Save-FeatureParts 'pkg' 'all') -join ', ')
+Assert-Equal 'the failed part is one fault naming it, and the app goes back to the shelf' '1 FAIL part voices: no page' "$($script:shelves) $($script:PictureFaults -join ' | ')"
+Assert-Equal 'one part alone' 'playlist taken' (@(Save-FeatureParts 'pkg' 'playlist') -join ', ')
+$partNames = [regex]::Match($runner, "\[ValidateSet\(([^)]*)\)\] \[string\] \`$FeatureClips").Groups[1].Value -replace "'" -split ', '
+Assert-Equal 'the check takes every part the runner offers' '' (@($partNames | Where-Object { $source -notmatch "\[ValidateSet\([^)]*'feature-$_'" }) -join ', ')
+Assert-Equal 'the runner passes -FeatureClips to this check only' $true ($runner -match "if \(\`$check -eq 'dino-store-shots' -and \`$FeatureClips\) \{ \`$checkArgs \+= ""feature-\`$FeatureClips"" \}" -and $runner -match "if \(\`$FeatureClips -and \(\`$Check -ne 'dino-store-shots' -or \`$CharacterShotsOnly\)\) \{ throw")
+$featureAt = $source.IndexOf("if (`$Only -like 'feature-*')")
+Assert-Equal 'the parts run after the shelf is full and end before the store shots' $true ($featureAt -gt $source.IndexOf('$notes += Install-ShelfAudio $pkg') -and $source.IndexOf("return `$notes -join '; '", $featureAt) -lt $source.IndexOf("Save-Clip 'shelf' 3"))
 
 # Slice 480 item 2e: the sound packs. The runner checks and stages them, the check moves them into audio-packs once the books are on the shelf.
 $packsFn = $runnerAst.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Get-ShelfAudioPacks' }, $true)

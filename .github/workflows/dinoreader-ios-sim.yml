@@ -471,8 +471,12 @@ jobs:
           # Slice 760 item 1: runs 52051092184 and 52058399324 each lost the whole 6 minutes in one unbounded simctl call (the launch itself in one, a step after the launch in the other). Likely a wedged CoreSimulatorService; each call now has its own limit.
           node .github/scripts/retry.mjs --label "cold-start launch" --tries 2 --limit 90 --cause none -- xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
           sleep 20
-          RUNNING="$(node .github/scripts/retry.mjs --label "cold-start launchctl list" --tries 2 --limit 60 --cause none -- xcrun simctl spawn "$SIM_UDID" launchctl list || true)"
-          if grep -q "UIKitApplication:$BUNDLE_ID" <<<"$RUNNING"; then
+          list_rc=0
+          RUNNING="$(node .github/scripts/retry.mjs --label "cold-start launchctl list" --tries 2 --limit 60 --cause none -- xcrun simctl spawn "$SIM_UDID" launchctl list)" || list_rc=$?
+          if [ "$list_rc" != "0" ]; then
+            echo "::error::cold start: the list of running jobs could not be read after 2 tries (exit $list_rc), so whether the app is alive was never checked."
+            alive=1
+          elif grep -q "UIKitApplication:$BUNDLE_ID" <<<"$RUNNING"; then
             echo "cold start: app alive after 20 s"
             alive=0
           else

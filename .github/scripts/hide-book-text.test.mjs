@@ -65,6 +65,7 @@ test('every message BookBuilder prints without text passes unchanged', () => {
         'ali-baba fa: audio-cast.json lists no listening track length for this language: run build-audio, then build-listen',
         'ali-baba fa: the listening track audio/fa/listen-fa-v3.m4a is missing: run build-listen on the PC and commit it',
         'ali-baba fa: the listening track audio/fa/listen-fa-v3.m4a is empty: run build-listen on the PC and commit it',
+        'ali-baba fa: the listening track audio/fa/listen-fa-v3-t2.m4a is missing: run build-listen on the PC and commit it',
         'ali-baba fa: the clips changed since the pack record (version 3) and its listening track were made: run build-audio, then build-listen',
         'ali-baba fa: the live store lists no audio pack',
         'ali-baba fa: the live pack has no manifest.json',

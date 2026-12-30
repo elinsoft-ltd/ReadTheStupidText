@@ -93,7 +93,7 @@ public class StoreBodyReaderTests
     }
 
     [Fact]
-    public async Task ASlowButMovingPart_IsNotAStall_BecauseTheTimerRestartsAfterEveryChunk()
+    public async Task EveryChunk_IsFollowedByARestartWithTheBytesSoFar_SoABodyOfAnyLengthIsNoStall() // Slice 780: renamed, the test checks the byte counts given to chunkDone, not a timer
     {
         var written = new List<long>();
         var restartedAt = new List<long>();

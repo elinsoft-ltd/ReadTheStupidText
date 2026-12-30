@@ -1,6 +1,24 @@
 # Microsoft Store listing: Dino: Kids Books & Stories (Store ID 9N9VHRLCZXN5)
 
+**Which languages the release tool builds (Slice 732):** `.github/scripts/store-listings.mjs` builds 20 Dino listings from the files beside this one: ar, zh, da, nl, fa, fi, fr, ja, nb, pt, ru, es, sv and, since Slice 732, it, pl, uk, ko, tr, ro, hi. Their descriptions say 22 languages. `en` and `de` stay out of the tool apart from their titles (Slice 762): their other Microsoft texts (this file) are changed by hand in Partner Center. The owner gave the go for the 20 texts on 2026-12-30. They are not in the Store: the update in `dino-v1.151.0`'s submission was refused (Slice 783).
+
 **Slice 762 (2026-12-29): every release now sends the product name "Dino: Kids Books & Stories" (`publicName`, `tools/dino/public-name.json`) on every en and en-* listing, and the German title from `de.md` on the existing German listing; nothing else in those two languages changes, no listing is created, and a missing English or German title fails the pre-publish check.** The API's `submission get` leaves a title out for a language without a region (fr, de), so a read of the draft is not proof a title is missing. The name was reserved in Partner Center in Slice 412 (item 7).
+
+**Slice 412 (2026-11-18): new product name and search terms, text only, NOT pushed.** The old name is in git history. The name "Dino: Kids Books & Stories" must be reserved in Partner Center first (user step, Slice 412 item 7), and it ships with the next Windows submission together with the manifest `DisplayName` (Slice 412 Part B).
+
+## `en` and `de` by hand: the 22-language block (Slice 732; owner's go 2026-12-30, not sent yet)
+
+In [Partner Center](https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/overview), only once no submission is pending: start an update, replace in each of the two descriptions the old heading and the one line under it with the block below, change nothing else, and submit at once (a submission left pending blocks the next release's publish).
+
+English (`en-us`), replaces `FIFTEEN LANGUAGES` and its line:
+
+    TWENTY-TWO LANGUAGES
+    English, Chinese, Hindi, Spanish, Arabic, French, Portuguese, Russian, German, Japanese, Turkish, Farsi, Korean, Italian, Polish, Ukrainian, Dutch, Romanian, Swedish, Danish, Finnish and Norwegian.
+
+German (`de`), replaces `FÜNFZEHN SPRACHEN` and its line (machine draft, no native read):
+
+    ZWEIUNDZWANZIG SPRACHEN
+    Die App, die Geschichten und die Stimmen gibt es auf Englisch, Chinesisch, Hindi, Spanisch, Arabisch, Französisch, Portugiesisch, Russisch, Deutsch, Japanisch, Türkisch, Farsi, Koreanisch, Italienisch, Polnisch, Ukrainisch, Niederländisch, Rumänisch, Schwedisch, Dänisch, Finnisch und Norwegisch.
 
 ## Product name and search terms (en-gb / en-us)
 
@@ -93,3 +111,9 @@ The 14 non-English listings keep their other five feature lines; lines 3, 4, 7 a
 - es: Graba tu propia voz para cualquier personaje | Cuatro cuentos gratis, los demás se compran por separado | Sin anuncios ni cuenta, compra solo si quieres | Funciona sin conexión una vez descargado el cuento
 - sv: Spela in din egen röst till vilken figur som helst | Fyra gratis sagor, resten köps en i taget | Ingen reklam, inget konto, köp bara om du vill | Fungerar utan internet när sagan är nedladdad
 - de: Eigene Stimme für jede Figur aufnehmen | Vier Geschichten gratis, jede weitere je 0,99 € bzw. Landeswährung | Keine Werbung, kein Konto, Kauf nur wenn gewünscht | Funktioniert offline, sobald eine Geschichte geladen ist
+
+## How the text reaches the Store (Slice 783)
+
+- Each Dino release sends the text in up to three tries, the first the Store takes stays: all built text; the languages the draft already lists plus the titles; the titles alone. The package is committed whichever went in.
+- A text update that was refused or cut down turns `store-listing-text-check` in `release-dino.yml` red and names the languages left out; the submit job stays green. The log shows only cleaned CLI output (no upload address or token).
+- Last read (2026-12-30): `dino-v1.150.17`/`.18` merged the text of 13 languages; `dino-v1.151.0` (20 languages) had its update refused for a reason the log did not show; `it` still showed the English text on the public Store page. Microsoft's app package requirements list `it`, `pl`, `uk`, `ko`, `tr`, `ro`, `hi` as supported Store languages (read 2026-12-30); the cause of the refusal is still unknown.
