@@ -43,13 +43,13 @@ Decided by this session, shown in the plan the owner answered with "plan it":
 ## Work
 
 **A. The app counts the old free copies as owned**
-**Touches, part A:** `src/Dino/DinoReader.Core/BookAccess.cs` (over 20 lines), `src/Dino/DinoReader.Core/SubscriptionAccess.cs` (over 20 lines), `src/Dino/DinoReader.Core/KeptFreeBooks.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/StoryBackupState.cs` (over 20 lines), `src/Dino/DinoReader.Core/StoryBackupWriter.cs` (under 20 lines), `src/Dino/DinoReader.Core/StoryBackupReader.cs` (under 20 lines), `src/Dino/DinoReader.App/BackupPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/BookUpdater.cs` (under 20 lines), `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `src/Dino/DinoReader.App/Purchases/SubscriptionStore.cs` (over 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/KeptFreeBooksTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/BookAccessTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/StoryBackupTests.cs` (over 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+**Touches, part A:** `src/Dino/DinoReader.Core/BookAccess.cs` (over 20 lines), `src/Dino/DinoReader.Core/SubscriptionAccess.cs` (over 20 lines), `src/Dino/DinoReader.Core/KeptFreeBooks.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/StoryBackupState.cs` (over 20 lines), `src/Dino/DinoReader.Core/StoryBackupWriter.cs` (under 20 lines), `src/Dino/DinoReader.Core/StoryBackupReader.cs` (under 20 lines), `src/Dino/DinoReader.App/BackupPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/BookUpdater.cs` (under 20 lines), `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `src/Dino/DinoReader.App/Purchases/SubscriptionStore.cs` (over 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/KeptFreeBooksTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/BookAccessTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/StoryBackupTests.cs` (over 20 lines), `PRIVACY.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** B (the Worker must know the new event and header first)
 
 - [ ] **A1.** `KeptFreeBooks` (Core, pure): the 4 ids and the one rule "kept" = on the list and recorded `Free`, or on the list, on the shelf and without a record. `ShelfAccessOf` then says readable while the book is sold. A record `Subscription` or `FromBefore` does not count.
 - [ ] **A2.** A kept book is not offered for sale: its page says "On the shelf", or "Get" when it was removed. It updates (`BookUpdater`) and downloads again, both with `X-Kept-Free: 1`. A real purchase proof goes first when there is one. Removing a kept book from the shelf keeps its record.
 - [ ] **A3.** A backup carries the kept ids (only ids on the list, checked on reading as every backup value is). Restoring adds them and never removes or downgrades a record. An older backup without them restores as today.
-- [ ] **A4.** The `kept_free` count, with a test per detail.
+- [ ] **A4.** The `kept_free` count, with a test per detail. Name `kept_free` in the count list of `PRIVACY.md`, and add a test that the app's 4 ids are the Worker's (`worker/kept-free.ts`); both left over from part B's review.
 - [ ] **A5.** Tests: each of the 4 becomes paid and still opens, updates and downloads for a phone with the `Free` record, and for one with a copy but no record; a phone without either sees it as a book to buy; any other book with a `Free` record stays locked (Decision 177); offline and before the first completed store read nothing locks; a backup and restore on an empty install keeps them. The same on Android, iOS and Windows (shared code).
 
 **B. The Worker lets the kept books download**
@@ -80,6 +80,13 @@ Decided by this session, shown in the plan the owner answered with "plan it":
 - Skipped #4 (`D:/ReadTheStupidText-worktrees/reviews/s773b-medium.md`): "the pass is a plain header, so anyone who sends" - this is the recorded design (Decisions above and Decision 181): there is no account, so the header can be made up, and it reaches those 4 books only.
 - Skipped #5 (`D:/ReadTheStupidText-worktrees/reviews/s773b-medium.md`): "no test ties the two lists together" - the app's list does not exist yet; the test belongs to part A.
 
+*Second review file (part B):* `D:/ReadTheStupidText-worktrees/reviews/s773b-high.md` (high; the change is exactly 100 code lines, so the medium pass alone was one level too low): 0 important findings, 4 small, none fixed in code.
+
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s773b-high.md` findings 4/4 "A kept-book request that also carries a purchase proof gets 503 or 429"
+- Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s773b-high.md`): "This matches B1's wording" - as specified in B1; part A should know that a request with a proof can get 503 or 429 where the same request without one is served.
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s773b-high.md`): "part A has no work item for it" - it has one now (A4, and `PRIVACY.md` on part A's Touches line).
+- Skipped #3 and #4 (`D:/ReadTheStupidText-worktrees/reviews/s773b-high.md`): the same as #2 and #3 of the medium file above.
+
 **C. Everything that assumes today's 4 free books follows the live list**
 **Touches, part C:** `src/Dino/DinoReader.App/Testing/FullShelfPlan.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/TestStore.cs` (over 20 lines), `tools/dino/full-shelf-books.json` (under 20 lines), `tools/dino/alexa-book-names.mjs` (under 20 lines), `worker/alexa.test.mjs` (under 20 lines), `tests/Dino/DinoReader.Tests/StoreHomeTests.cs` (under 20 lines), `.maestro/dino/*.yaml` (over 20 lines), `tools/desktop-vm/checks/dino-*.ps1` (under 20 lines)
 **Waits for:** none
@@ -99,6 +106,7 @@ Decided by this session, shown in the plan the owner answered with "plan it":
 Part B.
 
 - `D:/ReadTheStupidText-worktrees/reviews/s773b-medium.md` (level medium): 0 important, 5 small, none fixed in code.
+- `D:/ReadTheStupidText-worktrees/reviews/s773b-high.md` (level high): 0 important, 4 small, none fixed in code.
 
 #### Not yet verified
 
@@ -111,3 +119,4 @@ Part B.
 - worker/stories.test.mjs:235 no test of the listening route with the header, nor of a refused proof on audio (reviews/s773b-medium.md #3)
 - worker/kept-free.ts:18 the header can be made up by anyone, which opens those 4 books only; the recorded design, Decision 181 (reviews/s773b-medium.md #4)
 - worker/kept-free.ts:9 no test ties the Worker's 4 ids to the app's list; part A adds it (reviews/s773b-medium.md #5)
+- worker/stories.ts:1281 a kept request that also carries a proof gets 503 or 429 when the store cannot be asked or the limit is reached; as B1 says (reviews/s773b-high.md #1)
