@@ -4,7 +4,6 @@
 # Phone sheet only: the hold is at the middle of the screen, 74% down (the S21), as in helpers/pass-grown-up-gate.yaml.
 # expect-log: HOOK fake-purchases ok on paid=1 owned=1
 # expect-log: HOOK skip-first-run ok
-# expect-log: HOOK lock-seconds 600
 # expect-log: HOOK gate-solve ok armed
 # expect-log: HOOK gate-solve passed
 # expect-log: [StoreGet] done id=bee62232085d4c1ab50cdf574530f473
@@ -45,12 +44,6 @@ onFlowComplete:
     visible:
       id: StoryTile
     timeout: 60000
-# The real gate unlocks for 30 s after the last grown-up tap; the scroll down the Store can outlast that, so the flow lengthens it.
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: lock-seconds
-      seconds: "600"
 # Armed before the gate opens: a launchApp while the gate is up is not needed.
 - launchApp:
     stopApp: false

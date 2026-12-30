@@ -1,7 +1,7 @@
 # after: dino-launch
 # Slice 598 item 14: the Playlists tab of the grown-ups' corner on the Windows head. Kids' shelf -> the real grown-up gate -> the Playlists tab (the rail's "Playlists") -> the built-in "All books on the shelf" card
-# (the two test books picked in dino-launch are its two-book playlist) and NO lock-screen row (decision 22: the Windows head has none) -> its Play button -> the reading page in playlist mode -> its lock row ("Locked" once the gate's
-# 30 seconds ran out) -> a click on Back does nothing: the reading page is still there and only the lock answers.
+# (the two test books picked in dino-launch are its two-book playlist) and NO lock-screen row (decision 22: the Windows head has none) -> its Play button -> the reading page in playlist mode -> its lock row ("Locked": a story opened
+# to read locks, Slice 774) -> a click on Back does nothing: the reading page is still there and only the lock answers.
 # Slice 765: the lock is found by its two accessible names (UI Automation never lists the id ReadingPlaylistLock), and a clean-up always leaves the app on the kids' shelf, locked, for the next check.
 # No test bypass of the gate (Slice 188). Runs after dino-launch (shelf with the two test books, kids' mode).
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)

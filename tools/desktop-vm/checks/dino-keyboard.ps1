@@ -151,7 +151,7 @@ function Open-GateFromShelf {
 }
 
 function Ensure-Unlocked {
-    # Slice 418: reading does not lock the shelf, but the 30 seconds may have run out while a check was slow; the gate is passed again only then.
+    # Slice 774: a story opened to read locks the shelf (and so does minimising the window), so the gate is passed again whenever the unlock chip is gone.
     param($Package)
     if (Find-UiaVisibleById (Get-DinoWindow) 'LockChip') { return }
     Test-GateByKeyboard $Package   # opens the gate itself
@@ -213,7 +213,7 @@ function Test-SheetEsc {
     Wait-Until { Find-UiaById (Get-DinoWindow) 'ReadingTransport' } 20 'FAIL Enter on the focused "Read now" did not open the book' | Out-Null
     Focus-DinoWindow
     Press-Key $VkEscape
-    # Slice 418 decision 6: "Read now" opens the book without locking (GalleryPage.LeaveAndReadAsync), so Esc returns to the same shelf; the gate is passed again only when the 30 seconds ran out meanwhile.
+    # Slice 774: "Read now" opens the book and locks the shelf (StoryActions.ReadAsync), so Esc returns to the locked shelf and the gate is passed again below.
     Wait-VisibleId 'GalleryLock' 10 'FAIL Esc on the reading page did not come back to the shelf' | Out-Null
     Ensure-Unlocked $Package
     $dots = Wait-Until { Find-FirstTileMore (Get-DinoWindow) } 15 'FAIL no dots button (TileMore) on a book after coming back'

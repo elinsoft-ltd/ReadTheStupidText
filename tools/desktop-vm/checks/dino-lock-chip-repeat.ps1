@@ -2,7 +2,7 @@
 # Slice 769 item A5: the spot of dino-keyboard.ps1 (Test-EscFromGrownUpPage) where LockChip is read after StoryTile shows failed once in two runs, so the slice asks for 20 passes in a row.
 # One whole dino-keyboard run takes about 375 s, so this opt-in check (not in the default list) unlocks the shelf once and repeats only that step 20 times in one VM session:
 # the Settings tab, SettingsTitle, Esc, StoryTile, then LockChip, waited for exactly as dino-keyboard does (Wait-VisibleId 'LockChip' 5). It prints how many of 20 passed and the time of each LockChip wait, and fails on the first miss.
-# The shelf locks again by itself after 30 seconds without a grown-up's touch: before each round the check unlocks it again when LockChip is gone, as dino-keyboard's Ensure-Unlocked does (with the real gate, never a bypass).
+# Slice 774: nothing locks the shelf by itself any more, but before each round the check still unlocks it again when LockChip is gone, as dino-keyboard's Ensure-Unlocked does (with the real gate, never a bypass).
 # This folder shares no code between checks (each check carries its own Wait-VisibleId and key helpers), so these helpers are a copy of dino-keyboard's, not shared lines; the step itself is the same few lines as dino-keyboard.ps1 Test-EscFromGrownUpPage.
 # Run it with: pwsh -NoProfile -File tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Check dino-lock-chip-repeat
 # The text is ASCII on purpose (Windows PowerShell 5.1 reads a BOM-less file as ANSI).
