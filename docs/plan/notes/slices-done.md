@@ -545,6 +545,8 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 770 | Dino: a character who sings really sings (ElevenLabs song), with Google's voice as the fallback | built, merged #2794 (219889346, 2026-12-30); book tooling and skills only, no app code; no song made for a real book yet, Watch line in plan.md | #2794 | | [770](../slices/770-dino-sung-lines-elevenlabs-songs.md) |
 | 766 | Dino on Sonos: a book plays on the owner's real Sonos, proven through the S21 | built, merged #2740, #2748, #2755 (2026-12-29) and #2789 (0c971104c, 2026-12-30); a book played on the real Sonos 2026-12-29, an add with dino-v1.150.16 passed 2026-12-30; checks in unverified.md | #2740, #2748, #2755, #2789 | | [766](../slices/766-dino-sonos-works-on-a-real-speaker.md) |
 | 769 | Dino: leftovers of night 2026-12-28-1931 and the open small review findings | built, merged #2779 (0120cd148, 2026-12-29) and #2785 (6fb6b6e7b, 2026-12-30); part A is in dino-v1.150.17, part B's release run was still running 2026-12-30 02:51 UTC; checks in unverified.md | #2779, #2785 | | [769](../slices/769-dino-feedback-loop-2026-12-28-leftovers.md) |
+| 772 | Dino on Android: leave unused resources out of the release build | built, merged #2820 (be58af663, 2026-12-30); checks in unverified.md, one Watch line in plan.md | #2820 | | [772](../slices/772-dino-android-resource-shrinking.md) |
+| 779 | Dino: the `store-tablet` and `spkfirst-pages` flows fail | built, merged #2817 (e22d548f2, 2026-12-30); test flows only, no release | #2817 | | [779](../slices/779-dino-store-tablet-and-spkfirst-flows-fail.md) |
 
 ## Shared
 
