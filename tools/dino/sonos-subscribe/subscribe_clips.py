@@ -1,4 +1,4 @@
-"""Slice 439 C3: renders the 15 spoken "subscribe in the Dino app" clips for the Sonos media route and uploads them to R2.
+"""Slice 439 C3, words of Slice 771 D3: renders the 22 spoken "you need Dino Plus, you can get it in the Dino app" clips for the Sonos media route and uploads them to R2.
 
   python tools/dino/sonos-subscribe/subscribe_clips.py render [--lang fa] [--dry-run] [--out artifacts/sonos-subscribe]
   python tools/dino/sonos-subscribe/subscribe_clips.py upload [--lang fa] [--dry-run] [--out artifacts/sonos-subscribe]
@@ -212,7 +212,7 @@ def run_upload(messages, out, dry_run):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("step", choices=["render", "upload"])
-    parser.add_argument("--lang", help="one language code instead of all 15")
+    parser.add_argument("--lang", help="one language code instead of all 22")
     parser.add_argument("--out", default=DEFAULT_OUT)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
