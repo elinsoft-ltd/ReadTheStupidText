@@ -39,8 +39,8 @@ export const LANGUAGES = {
 
 /**
  * The seven languages only Dino has (Slice 664, 732): their files use the `## Microsoft Store (`xx-xx`)` layout that parseDino reads as a fallback.
- * Bare codes, so findListingKey finds an existing listing in either form (`it` or `it-it`). The documentation of supported Store languages could not be read
- * when this was written (learn.microsoft.com was not reachable), so a new listing is created under the bare code: check the codes in Partner Center before the first release that sends them.
+ * Bare codes, so findListingKey finds an existing listing in either form (`it` or `it-it`). All seven are bare codes among the supported Store languages
+ * (read 2026-12-30: https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/app-package-requirements); the submission API page does not state which form a `listings` key takes.
  */
 export const DINO_ONLY_LANGUAGES = { it: 'it', pl: 'pl', uk: 'uk', ko: 'ko', tr: 'tr', ro: 'ro', hi: 'hi' };
 
@@ -204,7 +204,7 @@ function setField(obj, name, value) {
  * `log` then names those titles as read and as sent. Refuses a submission without Pricing.PriceId, as
  * `msstore submission update` does, so a bad read can never reset the app's price. Property names follow the casing already present.
  */
-export function mergeListings(submission, built, websiteUrl, titles) {
+export function mergeListings(submission, built, websiteUrl, titles, mode = MODES.full) {
   const merged = structuredClone(submission);
   const pricing = merged.Pricing ?? merged.pricing;
   const priceId = pricing && (pricing.PriceId ?? pricing.priceId);
@@ -212,14 +212,24 @@ export function mergeListings(submission, built, websiteUrl, titles) {
   const cased = merged.Pricing ? (n) => n : (n) => n[0].toLowerCase() + n.slice(1);
   const listings = getOrCreate(merged, cased('Listings'));
   const warnings = [];
+  const leftOut = [];
   for (const [code, entry] of Object.entries(built)) {
-    const target = listingTarget(listings, code, cased, warnings);
+    const target = listingWanted(mode, listings, code) ? listingTarget(listings, code, cased, warnings) : undefined;
     if (target) writeBaseListing(target, entry.baseListing, cased);
+    else leftOut.push(code);
     if (target && code === 'en') warnOtherEnglish(Object.keys(listings), warnings);
   }
   if (websiteUrl) setWebsiteOnEveryListing(listings, websiteUrl, cased);
   if (titles) setTitlesOnly(listings, titles, cased, warnings);
-  return { submission: merged, warnings, log: titleLog(submission[keyIgnoringCase(submission, 'Listings') ?? 'Listings'] ?? {}, listings, titles) };
+  return { submission: merged, warnings, leftOut, log: titleLog(submission[keyIgnoringCase(submission, 'Listings') ?? 'Listings'] ?? {}, listings, titles) };
+}
+
+/** Slice 783: how much of the text one update sends. `full`: everything built; `existing`: only languages the draft already lists; `titles`: no built text, only the title pass. */
+export const MODES = { full: 'full', existing: 'existing', titles: 'titles' };
+
+function listingWanted(mode, listings, code) {
+  if (mode === MODES.titles) return false;
+  return mode !== MODES.existing || findListingKey(Object.keys(listings), code) !== undefined;
 }
 
 /** Slice 762: sets only the title of every existing en and en-* listing (titles.en) and of the existing German listing (titles.de); creates nothing and changes nothing else. */
@@ -368,10 +378,12 @@ function parseArgs(argv) {
   const args = { root: join(dirname(fileURLToPath(import.meta.url)), '..', '..') };
   for (let i = 0; i < argv.length; i += 2) {
     const key = argv[i];
-    if (!['--app', '--root', '--out', '--submission'].includes(key) || argv[i + 1] === undefined) throw new Error(`Bad argument ${key}`);
+    if (!['--app', '--root', '--out', '--submission', '--mode', '--report'].includes(key) || argv[i + 1] === undefined) throw new Error(`Bad argument ${key}`);
     args[key.slice(2)] = argv[i + 1];
   }
   if (!Object.values(APPS).includes(args.app)) throw new Error('--app must be rtst or dino');
+  args.mode ??= MODES.full;
+  if (!Object.values(MODES).includes(args.mode)) throw new Error('--mode must be full, existing or titles');
   return args;
 }
 
@@ -394,7 +406,8 @@ function main() {
   }
   let result = { listings };
   if (args.submission) {
-    const merged = mergeListings(JSON.parse(readFileSync(args.submission, 'utf8')), listings, websiteFor(args.app), titles);
+    const merged = mergeListings(JSON.parse(readFileSync(args.submission, 'utf8')), listings, websiteFor(args.app), titles, args.mode);
+    if (args.report) writeFileSync(args.report, JSON.stringify({ mode: args.mode, leftOut: merged.leftOut }), 'utf8');
     merged.log.forEach((l) => console.error(l));
     merged.warnings.forEach((w) => console.error(`::warning::store listing ${args.app} ${w}`));
     result = merged.submission;
