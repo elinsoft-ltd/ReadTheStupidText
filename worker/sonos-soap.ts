@@ -27,7 +27,7 @@ export const FaultMessage = {
   Unsupported: "Unsupported call",
   Unavailable: "Service unavailable",
   NoCatalogue: "The catalogue is not available",
-  NotPlayable: "This story is in the Dino app",
+  NotPlayable: "You need Dino Plus to hear this story. You can get Dino Plus in the Dino app.",
   NotLinked: "Link Code not found retry...",
   NotLoggedIn: "Link this Sonos home through the Dino app",
   BadLink: "The link request is not valid",

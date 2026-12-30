@@ -1,4 +1,4 @@
-// Slice 437: the shelves of one language's books on Sonos (Bedtime, New, ages, Free, A-Z) and the ids that name them. Pure: no I/O.
+// Slice 437: the shelves of one language's books on Sonos (Bedtime, New, ages, A-Z; the old Free id still opens, Slice 771 D1) and the ids that name them. Pure: no I/O.
 // Ids carry the language (`lang:<code>`, `lang:<code>/<shelf>`) so a speaker, which sends no Accept-Language, still browses in it.
 
 import { Shelf } from "./sonos-labels.ts";
@@ -15,7 +15,7 @@ const OLDER_MIN_AGE = 6;
 const LEADING_THE = /^the\s+/i;
 const ENGLISH = "en";
 const SAFE_CODE = /^[A-Za-z0-9_-]{1,64}$/;
-const BOOK_SHELVES: readonly ShelfName[] = [Shelf.Bedtime, Shelf.New, Shelf.Ages35, Shelf.Ages69, Shelf.Free, Shelf.All];
+const BOOK_SHELVES: readonly ShelfName[] = [Shelf.Bedtime, Shelf.New, Shelf.Ages35, Shelf.Ages69, Shelf.All];
 
 export interface ShelfRow {
   readonly shelf: ShelfName;
@@ -95,9 +95,7 @@ export function shelfTracks(books: readonly Track[], shelf: ShelfName, language:
       return sortAlphabetically(books.filter((track) => track.ageMin !== null && track.ageMin <= YOUNG_MAX_AGE), language);
     case Shelf.Ages69:
       return sortAlphabetically(books.filter((track) => track.ageMax !== null && track.ageMax >= OLDER_MIN_AGE), language);
-    case Shelf.Free:
-      // Slice 439 (review 1, finding 11): a paid book a subscription opens (`unlocked`) is not a free book, so it stays off this shelf.
-      return sortAlphabetically(books.filter((track) => !track.paid && track.unlocked !== true), language);
+    case Shelf.Free: // Slice 771 D1: the Free shelf is no longer listed; an old favourite on its id opens every book, like All
     case Shelf.All:
       return sortAlphabetically(books, language);
     default:

@@ -446,7 +446,7 @@ test("a shelf in the saved language lists its books with the phone-language titl
   const { login } = await fullLink(w, { language: "fa" });
   const shelf = (await browse(w, login, "lang:fa-en/bedtime", { language: "en" })).text;
   assert.match(shelf, /<title>دخترک<\/title>/);
-  assert.match(shelf, /<album>Goldilocks &amp; Bears · 9 min · Free<\/album>/);
+  assert.match(shelf, /<album>Goldilocks &amp; Bears · 9 min<\/album>/);
   assert.ok(!/Ages 3/.test(shelf));
   const same = (await browse(w, login, "lang:fa/bedtime", { language: "fa" })).text;
   assert.match(same, /<album>[^<]*۹ دقیقه[^<]*<\/album>/);
@@ -776,14 +776,16 @@ test("a lapsed, unknown or missing subscription plays the spoken subscribe messa
     const message = await w.get(PAID_MEDIA, { token: login.token, files: paidFiles() });
     assert.deepEqual([message.status, message.text], [200, "spoken"], answer.kind);
     const shown = await w.soap("getMetadata", SHELF_ALL, { login, files: paidFiles() });
-    assert.match(shown.text, /<album>Ages 3–5 · 7 min · In the Dino app<\/album>.*?<canPlay>true<\/canPlay>/s, "playable, so the message is reachable from browse");
+    assert.match(shown.text, /<album>Ages 3–5 · 7 min<\/album>.*?<canPlay>true<\/canPlay>/s, "playable, so the message is reachable from browse");
+    assert.doesNotMatch(shown.text, /In the Dino app/);
   }
 });
 
 test("an anonymous browse still lists a paid book unplayable and its getMediaURI faults (Slice 437 A1)", async () => {
   const request = new Request("https://dino.test/sonos", { method: "POST", body: envelope("getMetadata", SHELF_ALL) });
   const shown = await (await handleSonos(request, paidFiles(), "", serveObject)).text();
-  assert.match(shown, /In the Dino app<\/album>.*?<canPlay>false<\/canPlay>/s);
+  assert.match(shown, /<album>[^<]* · \d+ min<\/album>.*?<canPlay>false<\/canPlay>/s);
+  assert.doesNotMatch(shown, /In the Dino app/);
 });
 
 test("a home linked with no subscription never asks the store about a proof and hears the message; its free books still play (C2, C5)", async () => {
@@ -1091,16 +1093,16 @@ test("withHttpHeader refuses a body without the closing tag instead of dropping 
   assert.equal(warned.length, 1);
 });
 
-test("a subscribed home's paid books stay off its Free stories shelf (review 1, finding 11)", async () => {
+test("an old Free shelf id of a linked home opens the same list as A-Z, paid books included (Slice 771 D1; was review 1, finding 11)", async () => {
   const w = world();
   const { login } = await fullLink(w, { language: "en", proof: PROOF });
   const free = (text) => text.includes("Big Paid");
   const onShelf = async (shelf) => (await w.soap("getMetadata", `<ns:id>lang:en/${shelf}</ns:id><ns:index>0</ns:index><ns:count>50</ns:count>`, { login, files: paidFiles() })).text;
   assert.ok(free(await onShelf("all")), "the paid book is on A-Z");
-  assert.ok(!free(await onShelf("free")), "but not on Free");
+  assert.ok(free(await onShelf("free")), "and on an old Free favourite, which no longer filters");
   assert.match(await onShelf("free"), /Goldilocks/);
   w.sub.answer = status("expired");
-  assert.ok(!free(await onShelf("free")), "an unsubscribed home never had it there either");
+  assert.ok(free(await onShelf("free")), "an unsubscribed home lists it too (playing it says Plus is needed)");
 });
 
 test("a database where the proof column was not added yet still reads the home: it has no proof, its paid books play the message, nothing faults (review 1, finding 4)", async () => {

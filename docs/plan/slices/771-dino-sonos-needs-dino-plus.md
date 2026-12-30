@@ -1,7 +1,7 @@
 ### Slice 771 — Dino on Sonos: every book plays with Dino Plus, and each starts and ends with its name
 **Product:** Dino
 
-*In progress (2026-12-30): part A done; part B merged as PR #2796 (5e4e13367); part E done, PRs #2795 (0df5a0ec9) and #2807 (336e4467d); part C merged as PR #2801 (939845633), not released yet; part D open, waits for the release that holds part C.*
+*In progress (2026-12-30): part A done; part B merged as PR #2796 (5e4e13367); part E done, PRs #2795 (0df5a0ec9) and #2807 (336e4467d); part C merged as PR #2801 (939845633), not released yet; part D: D1 and D2 done, D3's texts and clips done (branch `feat/s771d`, not merged); D3's page words, D4 and D5 open, waiting for the release that holds part C.*
 
 **Untried:** what the Sonos app does when a link that worked is refused as expired (does "Reauthorize" open Dino's Connect page and finish), and how the store read at Connect behaves on a phone with a running subscription
 
@@ -110,14 +110,30 @@ third review: the third device run (pictures of cf40d1878, 04:38Z to 04:50Z 2026
   - **Found, not this slice's work:** the store's own member card says "renews on <date>" for the same reason to someone who cancelled on an iPhone; fixing it needs StoreKit's auto-renew state. It goes to *Outstanding work* in the index pass.
 
 **D. Sonos itself: the rule on, no free or locked books, the time left, the words**
-**Touches, part D:** `wrangler.jsonc` (under 20 lines), `wrangler.workers-dev.jsonc` (under 20 lines), `worker/sonos/views.ts` (over 20 lines), `worker/sonos-shelves.ts` (over 20 lines), `worker/sonos-labels.ts` (over 20 lines), `worker/sonos-shelves.test.mjs` (over 20 lines), `worker/sonos.test.mjs` (over 20 lines), `tools/dino/sonos-subscribe/subscribe_clips.py` (under 20 lines), `tools/dino/sonos-subscribe/test_subscribe_clips.py` (under 20 lines), `PRIVACY.md` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `site/dino/sonos-link.html` (under 20 lines)
+
+*In progress (2026-12-30): D1 and D2 done, D3's texts and clips done; D3's page words, D4 and D5 open.*
+**Touches, part D:** `wrangler.jsonc` (under 20 lines), `wrangler.workers-dev.jsonc` (under 20 lines), `worker/sonos/views.ts` (over 20 lines), `worker/sonos-shelves.ts` (over 20 lines), `worker/sonos-labels.ts` (over 20 lines), `worker/sonos-shelves.test.mjs` (over 20 lines), `worker/sonos.test.mjs` (over 20 lines), `tools/dino/sonos-subscribe/subscribe_clips.py` (under 20 lines), `tools/dino/sonos-subscribe/test_subscribe_clips.py` (under 20 lines), `PRIVACY.md` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `site/dino/sonos-link.html` (under 20 lines), `worker/sonos-soap.ts` (under 20 lines), `worker/sonos-link.test.mjs` (under 20 lines), `worker/sonos-search.test.mjs` (under 20 lines)
 **Waits for:** B (switches its rule on), C (a released app must be able to explain the refusal)
 
-- [ ] **D1.** The Free shelf and the "In the Dino app" labels go on Sonos; every book is listed the same way. Old ids of the Free shelf still answer (a favourite made earlier).
-- [ ] **D2.** Show the time left inside Dino on Sonos if a row or subtitle can carry it (Sonos docs first); if it cannot, write here why, and the app's page is the one place.
+- [x] **D1.** The Free shelf and the "In the Dino app" labels go on Sonos; every book is listed the same way. Old ids of the Free shelf still answer (a favourite made earlier).
+  - **Built (cloud batch s771d-b1, 2026-12-30):** the shelf list is Bedtime, New, ages, A-Z; a book line is "Ages 3–5 · 6 min" for every book (`freeTag`, `paidTag`, `free` and `accessWord` are gone from all 22 label sets). `Shelf.Free` stays only as an id: `lang:<code>/free` and `lang:<story>-<label>/free` still parse, browse (every book of the language, like A-Z), queue under Play (the playable ones), answer `getExtendedMetadata` with the All title in the phone's language and keep their `free.png` picture (`folderOfId` builds that one row itself, since no list holds it). Tests: `sonos.test.mjs` (old id in both forms, list has no `free`, book lines carry no access word), `sonos-shelves.test.mjs`, `sonos-art.test.mjs` unchanged and green. `docs/design/sonos/README.md` holds no line about the Free shelf or the access words, so it is not edited. The catalog token changes by itself (shelf list and book lines are part of it). No new analytics event: nothing new can be tapped or chosen.
+- [x] **D2.** Show the time left inside Dino on Sonos if a row or subtitle can carry it (Sonos docs first); if it cannot, write here why, and the app's page is the one place.
+  - **Result: nothing built; the app's Connect page is the one place.** (1) Sonos documents no field for it: `getUserInfo` returns an id and a nickname only, and the `getMetadata` page names no text-only row (read in part A, 2026-12-30: https://docs.sonos.com/docs/getuserinfo, https://docs.sonos.com/docs/getmetadata, https://docs.sonos.com/docs/error-handling). This batch could not read docs.sonos.com again (the cloud session's network refuses that host), so (1) rests on part A's read. (2) Our own rows could carry text (the linked root's Story language row has a subtitle), but the Worker does not hold the plan's end: `sonos_homes` keeps the sealed proof, and the end date only comes from a store call at Connect (`expiresAt` in `checkProofDetail`, sent once in the Connect answer). A browse that showed it would ask the store on every browse, which is slow and rate-limited, or store a date that the next silent renewal makes wrong. (3) Sonos caches browse rows, so the number would be stale the day after it was written, and a wrong day count (or "ends today" shown after a renewal) is worse than none. (4) Time left is a count that changes every day; a row that cannot change every day cannot show it truthfully. The Connect page already shows it, from the store read on the phone, when the grown-up looks.
 - [ ] **D3.** The spoken message says Dino Plus is needed, in all 22 languages, rendered and uploaded; the site's link page and the privacy text name the Plus rule, the dates kept and the 3 months.
+  - **Open only for the page words:** the privacy and link page words go with D4's pull request, so the box stays unticked.
+  - **Texts done (cloud batch s771d-b1, 2026-12-30):** `SUBSCRIBE_MESSAGES` in `worker/sonos-labels.ts` is rewritten in all 22 languages: "You need Dino Plus to hear this story on Sonos. You can get Dino Plus in the Dino app." (no "subscribe" as the main word; true for a home that never had Plus and one whose Plus ended, for a free and a paid book). Names follow the app's own `SonosPlus*.resx` wording; Farsi and Arabic write the names for a speech voice (داینو پلاس, سونوس; داينو بلس). `subscribe_clips.py` docstring and flag text say 22 and the new words; its test checks the English text, that every language names Dino Plus twice and that Farsi says it. **Decision: `PRIVACY.md`, `site/dino/privacy.html` and `site/dino/sonos-link.html` are not edited in this part:** their words about the Plus rule, the dates kept and the 3 months are true only once the rule is on, so they go with D4's pull request (with `src/pages/dino/privacy.astro` in `elinsoft-ltd/elinsoft-site`, as `worker/CLAUDE.md` asks). `SONOS_NEEDS_PLUS` stays `"false"` and `SONOS_RELINK_MONTHS` stays `"3"` in both wrangler files.
+  - **Clips rendered and uploaded by the PC (2026-12-30):** `subscribe_clips.py render` made all 22 (6.6 to 10.3 s each, mean volume -18.0 to -22.5 dB, so none is silent; Gemini's limit of 10 requests a minute stopped the first run after 11, and the rerun kept those and made the rest). `upload` put all 22 in R2. Read back: `https://dinoreader.sirous.uk/sonos/subscribe/<lang>.m4a` answers 200 `audio/mp4` for all 22, and every file is byte-identical to the rendered one. Before this, 15 languages had the old "subscribe" clip, and `hi it ko pl ro tr uk` answered 404.
+  - **Open, for D5:** nobody has listened to the new clips. Volume, length and bytes were measured; the spoken words were not checked by ear. Hear the message in English and Farsi on the real Sonos (the owner reviews only those two).
 - [ ] **D4.** After the release with part C is out, switch the rule on through a pull request, and read the live answer.
 - [ ] **D5.** On the S21 and the real Sonos: Connect with Plus, a paid and a free book play from name to ending; without Plus nothing plays and Connect offers Plus; a shortened test limit makes a home ask for the reconnect, and it works again after it. This is Slice 766's *Repeatable check* plus these cases.
+
+resume: (part D, 2026-12-30) The newest releases, dino-v1.150.16 to .18, do not hold part C (939845633), so the rule may not be switched on yet. When a Dino release holding part C is out:
+1. D4's pull request sets `SONOS_NEEDS_PLUS` to `"true"` in `wrangler.jsonc` and `wrangler.workers-dev.jsonc` (never a test value for `SONOS_RELINK_MONTHS`).
+2. The same pull request changes `PRIVACY.md` (its date line and the Sonos paragraphs near lines 237 and 335), `site/dino/privacy.html` (date near line 30, text near lines 146-168 and 240) and `site/dino/sonos-link.html`, plus `src/pages/dino/privacy.astro` in `elinsoft-ltd/elinsoft-site`.
+3. It must merge without the skip marker, or be followed by a Workers Builds run of `main`, or the Worker does not change. Then read the live answer.
+4. Then D5.
+
+Part D's own Worker change (D1, the not-playable text) is not live from a merge that carries the skip marker; it goes live with the next Workers Builds run of `main`.
 
 **E. Sound files: the name at the start, the ending at the end**
 
@@ -145,3 +161,42 @@ third review: the third device run (pictures of cf40d1878, 04:38Z to 04:50Z 2026
 - Part E, `D:/ReadTheStupidText-worktrees/reviews/s771e2-high.md` and `s771e2-content-high.md` (the same 1 important): fixed, seen (`ant-and-grasshopper` and `north-wind-and-sun` carry a take in all 22 languages). The check passes `s771e2-medium.md` and `s771e2-content-medium.md` found nothing.
 
 **Verification:** `node .github/scripts/test-map.mjs run` per part; the emulator flow `sonos-link-screen.yaml` for with Plus, without Plus and store not reached; D5 on the real Sonos; the live D1 row holds a proof after a Connect with Plus; `dino_usage` shows each new reason once. The iPhone's Connect against a real Sonos goes to *Not yet verified*.
+
+## Review
+
+Part D (D1, D2, D3's texts):
+
+- `D:/ReadTheStupidText-worktrees/reviews/s771d-high.md`: high, at e5139a715, 1 important (fixed), 6 small.
+- `D:/ReadTheStupidText-worktrees/reviews/s771d-medium.md`: medium, check pass on the fix (at 2fa629c79), 0 important, no findings.
+- Checks on the PC at d693f85ba: `test-map.mjs run` exit 0, its 3 groups (`worker-node`, `tools-node`, `tools-python`) answered by GitHub jobs: `worker-node` passed in `test-downloads`; the two tools groups were still running in `tool-tests (pwsh)` when read, and the merge waits for them. `python -I -W error -m unittest discover` in `tools/dino/sonos-subscribe`: 20 tests OK. `check-no-new-artifacts` exit 0.
+- No device check was run: D1 to D3 have none of their own; the real Sonos check is D5.
+
+*From review:*
+
+- review read: D:/ReadTheStupidText-worktrees/reviews/s771d-high.md findings 7/7 "the Sonos app shows that faultstring"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s771d-medium.md findings 0/0 "It names Dino Plus, matches the English"
+- Fixed #1 (`D:/ReadTheStupidText-worktrees/reviews/s771d-high.md`; commit 2fa629c79, confirmed by the check pass, no separate fixer report file): `FaultMessage.NotPlayable` in `worker/sonos-soap.ts` now says "You need Dino Plus to hear this story. You can get Dino Plus in the Dino app."
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s771d-high.md`): "On an anonymous browse a paid book is listed like any other but `canPlay` is false, with no access word to say why" - an unlinked home cannot play a paid book with the rule on or off, D1 lists every book alike on purpose, and Connect is where Dino Plus is explained.
+- Skipped #3 (`D:/ReadTheStupidText-worktrees/reviews/s771d-high.md`): "The texts changed but the live clips did not" - done today: the PC rendered and uploaded all 22, see D3.
+- Skipped #4 (`D:/ReadTheStupidText-worktrees/reviews/s771d-high.md`): "An old Free favourite opens titled with the All label but `folderArtUrl(origin, Shelf.Free)` still returns the free tile" - only a favourite made earlier shows it, and it still opens and plays.
+- Skipped #5 (`D:/ReadTheStupidText-worktrees/reviews/s771d-high.md`): "Stale text after D1: still lists `free` as a shelf and" - the rule line in `worker/CLAUDE.md` is lifted in the index pass; comments change nothing a user meets.
+- Skipped #6 (`D:/ReadTheStupidText-worktrees/reviews/s771d-high.md`): "The old-Free branch of `folderOfId` is one line of about 260 characters that rebuilds a shelf view inline" - style only, nothing behaves differently.
+- Skipped #7 (`D:/ReadTheStupidText-worktrees/reviews/s771d-high.md`): "still show the Free shelf and" - D1 of this slice removes the shelf and the labels; the mocks are a record of the earlier design.
+
+#### Small review findings (not fixed)
+
+- worker/sonos/views.ts:117 an anonymous browse lists a paid book as not playable with no word saying why (reviews/s771d-high.md #2)
+- worker/sonos-labels.ts:98 an old Free favourite shows the Free picture under the All title (reviews/s771d-high.md #4)
+- worker/CLAUDE.md:47 and Worker comments still describe the Free shelf, the old paid label or 15 app languages (reviews/s771d-high.md #5)
+- worker/sonos/views.ts:304 the old-Free branch of `folderOfId` is one very long line (reviews/s771d-high.md #6)
+- docs/design/sonos/Main.dc.html:19 the Sonos mocks still show the Free shelf and access subtitles (reviews/s771d-high.md #7)
+
+#### For CLAUDE.md
+
+- `worker/CLAUDE.md` (line 47): Sonos has no Free shelf and no access word on a book line; old `free` shelf ids still answer and list every book of the language, under the All title (`worker/sonos-shelves.ts`, `folderOfId` in `worker/sonos/views.ts`). Take `free` out of the shelf list and the "In the Dino app" label out of that line. (Slice 771: docs/plan/slices/771-dino-sonos-needs-dino-plus.md)
+- `docs/DEPLOYING.md`, the "Slice 439" section, step 2: 15 clips becomes 22, with the new languages (`hi it ko pl ro tr uk`) and the Dino Plus words; also the comments that say "15 app languages". (Slice 771: docs/plan/slices/771-dino-sonos-needs-dino-plus.md)
+
+#### Not yet verified
+
+- [owner] D5: the new spoken message in English and Farsi, heard on the real Sonos (nobody has listened to the new clips).
+- [phone] D5: part D's Sonos listing without the Free shelf and access words, on a real Sonos (no device check was run).
