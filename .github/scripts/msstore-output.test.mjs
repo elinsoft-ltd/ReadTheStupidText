@@ -74,6 +74,14 @@ test('publishReason names the reason lines and the submission ids, without any a
   assert.deepEqual(publishReason('nothing here'), { reason: 'no error line in the CLI output', links: 'none printed' });
 });
 
+test('the reason is found after a wrapped address and leaks none of its pieces', () => {
+  const raw = `Request: PUT https://madeup.example/a?sv=1&\nsig=${SIG} tail words\nse=2099&sp=rw&${SIG}XYZ\nIngestion API said: can only update one submission\nException: boom`;
+  const r = publishReason(raw);
+  assert.match(r.reason, /can only update one submission/);
+  assert.match(r.reason, /Exception: boom/);
+  assert.ok(!r.reason.includes(SIG) && !r.reason.includes('madeup'));
+});
+
 test('the CLI prints the cleaned log, and the reason in two lines', () => {
   const file = join(mkdtempSync(join(tmpdir(), 'msout-')), 'log.txt');
   writeFileSync(file, `${WRAPPED}\nError! boom\n`);
