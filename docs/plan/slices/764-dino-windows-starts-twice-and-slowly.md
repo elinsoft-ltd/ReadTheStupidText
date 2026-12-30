@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-30 (PR #2832): one window verified on the Windows VM; the start picture shows while the app loads; the total cold start is not shown to be faster.*
+*Built 2026-12-30, merged as PR #2832 (30d2e9c46), not yet released: one window verified on the Windows VM; the start picture shows while the app loads; the total cold start is not shown to be faster.*
 
 **Untried:** a before and after start time under the same host load, and the VM's default core count.
 
@@ -170,25 +170,9 @@ The store errors in the same sessions. The owner says they are fixed in newer ve
 
 #### Small review findings (not fixed)
 
-- src/Dino/DinoReader.App/Platforms/Windows/SingleInstanceHost.cs:71 the redirect result is never read; a hung first copy makes later starts end silently (reviews/s764-high.md #2)
-- src/Dino/DinoReader.App/Platforms/Windows/SingleInstanceHost.cs:124 the window is read only from `Window.Created`, with no `HandlerChanged` fallback (reviews/s764-high.md #3)
-- src/Dino/DinoReader.App/Platforms/Windows/SingleInstanceHost.cs:90 two starts at once after a crash can open two windows (reviews/s764-high.md #4)
-- src/Dino/DinoReader.App/Platforms/Windows/SingleInstanceHost.cs:137 a start between the close and `Window.Destroying` opens no window (reviews/s764-high.md #5)
-- src/Dino/DinoReader.App/StartTimeWatch.cs:32 local times, so a clock change moves the count; the handler stays subscribed (reviews/s764-high.md #6)
-- tools/desktop-vm/checks/dino-force-end.ps1:136 the check can pass without the second start reaching the app (reviews/s764-medium.md #2)
-- tools/desktop-vm/checks/dino-force-end.ps1:12 wording left from the two-copies behaviour (reviews/s764-medium.md #3)
-- tools/desktop-vm/_common.ps1:413 the desktop wait returns at first sight of the shell, while logon work may still run (reviews/s764-medium-2.md #1)
-- tools/desktop-vm/_common.ps1:411 the desktop wait prints nothing (reviews/s764-medium-2.md #2)
-- tools/desktop-vm/_common.ps1:417 a timeout with no screenshot ends in an empty `screen:` (reviews/s764-medium-2.md #3)
-- src/Dino/DinoReader.App/StartTimeWatch.cs:22 the picture detail is read before `Close()`, a narrow race (reviews/s764-item6-medium.md #1)
-- src/Dino/DinoReader.App/Platforms/Windows/StartPicture.cs:134 nothing checks that the picture is visible, takes no focus and sits under the app's window (reviews/s764-item6-high.md #2)
-- src/Dino/DinoReader.App/Platforms/Windows/StartPicture.cs:35 the picture mutex and the single-instance key are claimed separately (reviews/s764-item6-high.md #3)
-- src/Dino/DinoReader.App/App.xaml.cs:113 a root page replaced before its first layout leaves the picture up to 60 s (reviews/s764-item6-high.md #4)
-- src/Dino/DinoReader.App/Platforms/Windows/StartPicture.cs:113 the window class has no cursor (reviews/s764-item6-high.md #5)
-- src/Dino/DinoReader.App/Platforms/Windows/StartPicture.cs:236 a throw inside the `Canvas` constructor leaks its GDI+ objects until the process ends (reviews/s764-item6-high.md #6)
-- src/Dino/DinoReader.App/Platforms/Windows/StartPicture.cs:409 the P/Invoke declarations were written with no documentation lookup (reviews/s764-item6-high.md #7)
+- 17 lines, moved to docs/plan/small-findings.md
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-30)
 
 For `src/Dino/DinoReader.App/Platforms/Windows/CLAUDE.md`, not the root:
 
