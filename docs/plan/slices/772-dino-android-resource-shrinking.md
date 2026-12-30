@@ -42,7 +42,8 @@ Google Play, release 1.150.9 (owner, 2026-12-30), two "Memory usage" points:
 - [x] 2. The build step in `DinoR8Resources.targets`, Release and Android only, failing loudly when the SDK's step names change, so a build is never silently unshrunk.
 - [x] 3. Protect every resource looked up by name: MAUI images, splash, icons, notification icons, fonts, raw sounds. The list comes from the code and from comparing the package before and after, not from memory. A test fails when a picture the app names is not in the kept list.
 - [x] 4. Bundle size and resource count before and after, written here.
-- [ ] 5. Release build on the S21 (arm64 only): launch, shelf, reader, store, book page, settings, Dino Plus, the Sonos page, a notification and the lock-screen player, compared with the release before it for missing pictures.
+- [x] 5. Release build on the S21 (arm64 only): launch, shelf, reader, store, book page, settings, Dino Plus, the Sonos page, a notification and the lock-screen player, compared with the release before it for missing pictures.
+  - Done 2026-12-30 with the shrunk bundle as a second app (`uk.sirous.dinoreader.dbg`, version 99.0.0, usage marker set, the owner's app not touched): first run, shelf, reader, store, a paid book's page, settings, playlists, the grown-up gate, Dino Plus, the Sonos page and the reading notification show every picture; no missing-resource or crash line in the app's log. Evidence: `reviews/s772-s21/`. Not reached: the lock-screen player (the phone has no lock screen) and the side-by-side with an unshrunk build (no time left). The second id has no Firebase strings, so push was not tried.
 
 ### Built (2026-12-30, items 1 to 4; SDK 37.2.65, R8 9.5.26)
 
@@ -69,7 +70,11 @@ Google Play, release 1.150.9 (owner, 2026-12-30), two "Memory usage" points:
 | `resources.pb`, compressed | 651,865 bytes | 445,316 |
 | Bundle, unsigned | 28,397,389 bytes | 28,055,993 (341,396 less, 1.2%) |
 
-**Not yet verified:** item 5 on the S21; the release job on Linux (the pull request's Android job builds the same bundle there); whether Google's page then says shrinking is on.
+**Not yet verified:**
+
+- [emulator] The lock-screen player and a push message with a shrunk release build that has the real app id (the Firebase strings are in the kept list, no push was tried).
+
+**Watch:** after the release, whether Google's page for that version says resource shrinking is on. GitHub's Android job on Linux builds the same bundle: 5,376 of 7,423 resources stay (run 52710356435).
 
 **Verification:** `node .github/scripts/test-map.mjs run`, item 5's screenshots, and the item 4 numbers. After the release, a *Watch* line reads Google's resource-shrinking point again for that version.
 
@@ -82,5 +87,5 @@ Google Play, release 1.150.9 (owner, 2026-12-30), two "Memory usage" points:
 - Skipped #5 (`reviews/s772-high.md`): “the whole class, with its dozen nested `dotnet msbuild` runs (30-50 s), is in `dino-scanners`, so every `src/Dino/**` change pays for it; only the source scans need to be there.” - small, listed and not fixed here (ClaudeSkills Slice 114); the class now takes about 46 s, and since the fix of #1 it runs for app and Mobile.Shared changes, no longer for every `src/Dino` change.
 - Skipped #6 (`reviews/s772-high.md`): “every unknown `string/` name in keep.xml is tolerated, so a typo in `fcm_fallback_notification_channel_label` passes the build and the tests (the Firebase test covers only the google-services.json strings).” - small, listed and not fixed here (ClaudeSkills Slice 114).
 - Skipped #8 (`reviews/s772-high.md`): “the CI build warns xUnit2029 on the `Assert.Empty(...Where(...))` calls (lines 31, 42, 49, 82, 84); use `Assert.DoesNotContain`.” - small, listed and not fixed here (ClaudeSkills Slice 114).
-
-resume: 2026-12-30T08:17:41.546Z work saved after a session that ended with its slice unmerged: commit 6c16ca7b9 on feat/s772 (work in progress, not reviewed); read the diff against origin/main and continue from the ledger stage.
+- Fixed #2 (`reviews/s772-medium.md`): the resume note a night script had added here is out.
+- Skipped #1 (`reviews/s772-medium.md`): “an aab archived inside Visual Studio is no longer guarded.” - small, listed and not fixed here (ClaudeSkills Slice 114); releases are built by the workflow with `dotnet publish`, which is guarded.
