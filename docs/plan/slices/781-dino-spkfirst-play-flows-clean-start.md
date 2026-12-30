@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-30, PR #2831; both flows pass on the S21.* Found by [Slice 779](779-dino-store-tablet-and-spkfirst-flows-fail.md).
+*Built 2026-12-30, merged as PR #2831 (28e65be7c); both flows pass on the S21.* Found by [Slice 779](779-dino-store-tablet-and-spkfirst-flows-fail.md).
 
 **Untried:** none
 
@@ -51,6 +51,4 @@ Findings files: `reviews/s781-high.md` (1 important, 3 small) and `reviews/s781-
 
 #### Small review findings (not fixed)
 
-- .maestro/dino/spkfirst-action-after.yaml:1 the read section has no `# expect-log: HOOK read start`, so nothing proves a read began (reviews/s781-high.md #2)
-- .maestro/dino/spkfirst-play.yaml:71 the retry loop repeats `open-book ... play: page`, so a slow reading surface may start the read again (reviews/s781-high.md #4)
-- .maestro/dino/spkfirst-play.yaml:22 (same text in spkfirst-action-after.yaml:21) the comment's "no pack check" is broader than the code: `OpenBookAsync` first waits for any `fetch-audio-pack` in flight (reviews/s781-medium.md #2)
+- 3 lines, moved to docs/plan/small-findings.md

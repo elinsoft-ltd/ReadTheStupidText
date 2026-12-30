@@ -1,7 +1,7 @@
 ### Slice 775 — Dino: new books on the child's shelf, the preview's end, and the new book page with offers and paperbacks
 **Product:** Dino
 
-*Planned.*
+*In progress (2026-12-30): part A merged as PR #2825 (d89163a9b); A1 and A2 stay open for the reading on released products.*
 
 split-ok: the owner asked on 2026-12-30 to "split the work into slices"; the shelf and the book page are useful without search, authors or the new Plus page.
 
@@ -60,7 +60,7 @@ Decided by this session (the first four were in the plan the owner answered with
 
 **A. Each book has its own price, with the offer**
 
-*Built (part A, PR #2825); A1 and A2 stay open for the reading on released products.*
+*Built (part A), merged as PR #2825 (d89163a9b); A1 and A2 stay open for the reading on released products.*
 **Touches, part A:** `src/Dino/DinoReader.Core/BookAccess.cs` (over 20 lines), `src/Dino/DinoReader.Core/PriceMemory.cs` (over 20 lines), `src/Dino/DinoReader.Core/BookPrice.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Purchases/IBookPurchases.cs` (over 20 lines), `src/Dino/DinoReader.App/Purchases/BookPurchases.cs` (over 20 lines), `src/Dino/DinoReader.App/Purchases/PriceCache.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/Purchases/IosPurchases.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/Purchases/StoreKit2Bridge.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/StoreKit2/Sources/DinoStoreKit/DinoStoreKit.swift` (over 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/Purchases/WindowsPurchases.cs` (over 20 lines), `src/Dino/DinoReader.App/Testing/FakePurchases.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/BookPriceTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/BookAccessTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/PriceMemoryTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/PriceWithoutGroupProductTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/PriceReadRetryTests.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/Purchases/PriceAnswerJudge.cs` (over 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** none
 
@@ -202,10 +202,7 @@ From part A: `StorePage.xaml.cs:595` `PlanHere` passes no `priceRead` (default t
 
 #### Small review findings (not fixed)
 
-- src/Dino/DinoReader.Core/BookAccess.cs:421 the dead stubs `OwnProductsToAsk` and `MissingGroupReport.Take` and their comments stay (reviews/s775a-b1-high.md #7)
-- src/Dino/DinoReader.App/Testing/FakePurchases.cs:264 the pretend store sends a currency, so its prices are saved up to 24 h; no harm found (reviews/s775a-b1-high.md #6)
-- src/Dino/DinoReader.App/Platforms/Windows/Purchases/WindowsPurchases.cs:226 the `no_price` trace list also names plan ids and cached ids, trace noise only (reviews/s775a-b1-medium.md #2)
-- src/Dino/DinoReader.App/Testing/FakePurchases.Ownership.cs:116 the pretend store's early price answer has no `Details`, Debug only (reviews/s775a-b1-medium.md #3)
+- 4 lines, moved to docs/plan/small-findings.md
 
 *From review:* (part C)
 

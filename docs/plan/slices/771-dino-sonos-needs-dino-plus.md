@@ -1,11 +1,11 @@
 ### Slice 771 — Dino on Sonos: every book plays with Dino Plus, and each starts and ends with its name
 **Product:** Dino
 
-*In progress (2026-12-30): part A done; part B merged as PR #2796 (5e4e13367); part E done, PRs #2795 (0df5a0ec9) and #2807 (336e4467d); part C merged as PR #2801 (939845633), not released yet; part D: D1 and D2 done, D3's texts and clips done (branch `feat/s771d`, not merged); D3's page words, D4 and D5 open, waiting for the release that holds part C.*
+*In progress (2026-12-30): part A done; part B merged as PR #2796 (5e4e13367); part E done, PRs #2795 (0df5a0ec9) and #2807 (336e4467d); part C merged as PR #2801 (939845633), not released yet; part D: D1 and D2 done, D3's texts and clips done (branch `feat/s771d`, not merged); D3's page words, D4 and D5 open, waiting for part F and for the public stores to serve 1.151.0; part F in progress (branch `fix/s771-s771f`).*
 
 **Untried:** what the Sonos app does when a link that worked is refused as expired (does "Reauthorize" open Dino's Connect page and finish), and how the store read at Connect behaves on a phone with a running subscription
 
-**Analytics:** `screen` `sonos_link:shown`, `tap` `sonos_link:connect` and the existing endings stay (who opens, presses, finishes); new: Plus offered and Plus taken on the Connect page, each refused Connect with its reason (no plan, ended, store not reached, other), reconnect asked (a link reached 3 months) and reconnect done, and each refused play on Sonos with its reason (no proof, ended, 3 months passed, store not reached); `book_listened` with platform `sonos` already counts the books played. Every new value goes in `docs/analytics/events.md` and the Worker's allow list, live before the app release.
+**Analytics:** (part F: `sonos_link` or `sonos_fault` gets one value per reason a play report was skipped, F3) `screen` `sonos_link:shown`, `tap` `sonos_link:connect` and the existing endings stay (who opens, presses, finishes); new: Plus offered and Plus taken on the Connect page, each refused Connect with its reason (no plan, ended, store not reached, other), reconnect asked (a link reached 3 months) and reconnect done, and each refused play on Sonos with its reason (no proof, ended, 3 months passed, store not reached); `book_listened` with platform `sonos` already counts the books played. Every new value goes in `docs/analytics/events.md` and the Worker's allow list, live before the app release.
 
 **Touches:** `worker/sonos-link.ts` (over 20 lines), `src/Dino/DinoReader.App/SonosLinkPage.xaml.cs` (over 20 lines), `tools/dino/DinoReader.BookBuilder/ListenTrack.cs` (over 20 lines); each part below has its own full line
 
@@ -113,7 +113,7 @@ third review: the third device run (pictures of cf40d1878, 04:38Z to 04:50Z 2026
 
 *In progress (2026-12-30): D1 and D2 done, D3's texts and clips done; D3's page words, D4 and D5 open.*
 **Touches, part D:** `wrangler.jsonc` (under 20 lines), `wrangler.workers-dev.jsonc` (under 20 lines), `worker/sonos/views.ts` (over 20 lines), `worker/sonos-shelves.ts` (over 20 lines), `worker/sonos-labels.ts` (over 20 lines), `worker/sonos-shelves.test.mjs` (over 20 lines), `worker/sonos.test.mjs` (over 20 lines), `tools/dino/sonos-subscribe/subscribe_clips.py` (under 20 lines), `tools/dino/sonos-subscribe/test_subscribe_clips.py` (under 20 lines), `PRIVACY.md` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `site/dino/sonos-link.html` (under 20 lines), `worker/sonos-soap.ts` (under 20 lines), `worker/sonos-link.test.mjs` (under 20 lines), `worker/sonos-search.test.mjs` (under 20 lines)
-**Waits for:** B (switches its rule on), C (a released app must be able to explain the refusal)
+**Waits for:** B (switches its rule on), C (a released app must be able to explain the refusal), F (the 3-month reconnect goes through Reauthorize)
 
 - [x] **D1.** The Free shelf and the "In the Dino app" labels go on Sonos; every book is listed the same way. Old ids of the Free shelf still answer (a favourite made earlier).
   - **Built (cloud batch s771d-b1, 2026-12-30):** the shelf list is Bedtime, New, ages, A-Z; a book line is "Ages 3–5 · 6 min" for every book (`freeTag`, `paidTag`, `free` and `accessWord` are gone from all 22 label sets). `Shelf.Free` stays only as an id: `lang:<code>/free` and `lang:<story>-<label>/free` still parse, browse (every book of the language, like A-Z), queue under Play (the playable ones), answer `getExtendedMetadata` with the All title in the phone's language and keep their `free.png` picture (`folderOfId` builds that one row itself, since no list holds it). Tests: `sonos.test.mjs` (old id in both forms, list has no `free`, book lines carry no access word), `sonos-shelves.test.mjs`, `sonos-art.test.mjs` unchanged and green. `docs/design/sonos/README.md` holds no line about the Free shelf or the access words, so it is not edited. The catalog token changes by itself (shelf list and book lines are part of it). No new analytics event: nothing new can be tapped or chosen.
@@ -125,7 +125,9 @@ third review: the third device run (pictures of cf40d1878, 04:38Z to 04:50Z 2026
   - **Clips rendered and uploaded by the PC (2026-12-30):** `subscribe_clips.py render` made all 22 (6.6 to 10.3 s each, mean volume -18.0 to -22.5 dB, so none is silent; Gemini's limit of 10 requests a minute stopped the first run after 11, and the rerun kept those and made the rest). `upload` put all 22 in R2. Read back: `https://dinoreader.sirous.uk/sonos/subscribe/<lang>.m4a` answers 200 `audio/mp4` for all 22, and every file is byte-identical to the rendered one. Before this, 15 languages had the old "subscribe" clip, and `hi it ko pl ro tr uk` answered 404.
   - **Open, for D5:** nobody has listened to the new clips. Volume, length and bytes were measured; the spoken words were not checked by ear. Hear the message in English and Farsi on the real Sonos (the owner reviews only those two).
 - [ ] **D4.** After the release with part C is out, switch the rule on through a pull request, and read the live answer.
+  - **Read before switching on (2026-12-30, 12:53Z to 13:20Z): not yet.** dino-v1.151.0 holds part C, but the public stores do not serve it: App Store 1.150.6, Play 1.150.9, Microsoft Store 1.150.18 (1.151.0 sent 12:55Z). Its iPhone build was cancelled twice, no Mac runner took it. An older app shows "Dino could not reach its server" for a refused Connect. 11 homes are linked, 1 holds a proof; all 14 Connects of 14 days are from GB. The rule goes on when both public phone stores serve 1.151.0 or newer and part F is live.
 - [ ] **D5.** On the S21 and the real Sonos: Connect with Plus, a paid and a free book play from name to ending; without Plus nothing plays and Connect offers Plus; a shortened test limit makes a home ask for the reconnect, and it works again after it. This is Slice 766's *Repeatable check* plus these cases.
+  - **"With Plus" case done (S21, dino 1.150.16, rule still off, 2026-12-30 13:03Z, `reviews/s771-d5/`):** Connect through "Add account" stored a proof; The Gingerbread Man (free, 350 s) and Destination Seagull Island (paid, 528 s) played, had the listed length and finished with no error. Not heard by ear: the title, the ending. **"Reauthorize account" failed twice**, see part F. Left: the cases with the rule on, and Reauthorize after part F.
 
 resume: (part D, 2026-12-30) The newest releases, dino-v1.150.16 to .18, do not hold part C (939845633), so the rule may not be switched on yet. When a Dino release holding part C is out:
 1. D4's pull request sets `SONOS_NEEDS_PLUS` to `"true"` in `wrangler.jsonc` and `wrangler.workers-dev.jsonc` (never a test value for `SONOS_RELINK_MONTHS`).
@@ -134,6 +136,28 @@ resume: (part D, 2026-12-30) The newest releases, dino-v1.150.16 to .18, do not 
 4. Then D5.
 
 Part D's own Worker change (D1, the not-playable text) is not live from a merge that carries the skip marker; it goes live with the next Workers Builds run of `main`.
+
+**F. Reauthorize works, and plays on Sonos are counted**
+**Touches, part F:** `worker/sonos-link.ts` (under 20 lines), `worker/sonos-link.test.mjs` (over 20 lines), `worker/stories.ts` (under 20 lines), `worker/stories-listen.test.mjs` (under 20 lines), `worker/sonos-reporting.ts` (over 20 lines), `worker/sonos-reporting.test.mjs` (over 20 lines), `worker/sonos.ts` (under 20 lines), `worker/sonos.test.mjs` (under 20 lines), `worker/sonos-fault-usage.ts` (under 20 lines), `worker/sonos-fault-usage.test.mjs` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `docs/analytics/events.md` (under 20 lines)
+**Waits for:** none
+
+Found by D5's first run on the real Sonos (2026-12-30, Workers Logs 12:55Z to 13:20Z).
+
+- [x] **F1.** `getAppLink` accepts a `callbackPath` with no `state`. Confirmed cause: "Reauthorize account" sends one, and the Worker answered 500 `refused:app_link:no_state` (13:02:17Z). Leave `state` out of the `appUrl` then; `callbackWithCode` already copes. The other checks (household, a real Sonos callback) stay. Tests: the link code, the `appUrl` with no `state`, and the full confirm and token round for such a callback.
+  - **Built (2026-12-30):** a callback with no state, or an empty one, gets its link code and an `appUrl` without `state`; the hand-back is its own query plus the code. A state that cannot be percent-decoded is still refused, now as `bad_callback`; until now `no_state` covered that case too. `no_state` stays on the allow list for old rows and is not sent any more. Not yet tried on the real Sonos.
+- [x] **F2.** Sonos waits 2 s for an answer; the shared list's rebuild may hold a Sonos call 3 s (`REBUILD_BUDGET_MS`). Cut it to 1 s for Sonos when an older list is held, so that list is served and the rebuild goes on behind it. Likely, not proven, cause of the first failed Reauthorize (a `getLastUpdate` of 3.1 s beside "Timeout on blocking read for 2000000000 NANOSECONDS"). Alexa and the app keep their behaviour.
+  - **Built (2026-12-30):** `REBUILD_BUDGET_MS` is 1000; only Sonos ever waits on it (the apps wait for the new list, Alexa has its own path). With no older list held (none from the last 30 minutes) Sonos still waits for the whole rebuild, as before.
+- [x] **F3.** Sonos's play reports arrive and none is counted. Confirmed: 4 `POST /sonos/v2/timePlayed` after two plays, all 200, no `book_listened` row for Sonos in 30 days. Check the parser against Sonos's current documentation of the report body and fix what differs. Count each skipped report's reason (update only, no id, no played time, too short, unknown book) and log per request the number of items, their `type` values and field names, never an id or a value. A play heard for 30 s or more gives one row.
+  - **Built (2026-12-30):** Sonos's documentation (https://docs.sonos.com/docs/add-reporting, updated 2026-11-19, and https://docs.sonos.com/reference/timeplayed) describes the shape the parser already reads, so the parser is unchanged and **why the 4 reports were not counted is still not known**. Each skipped report's reason is now a `sonos_fault` row `report_skipped:<reason>` (the five above plus `other_type`, neither `final` nor `update`), one row per reason and request; each request logs `sonos report: items=.. types=.. fields=..`. The next play on the real Sonos after this is live names the cause.
+
+- [ ] **F4.** Android: Reauthorize ends in a finished link. The app hands Sonos its answer as an activity result only when the callback has a `state` (`SonosLink.HandBackOf`), so with none it opens the address instead, which the Sonos app did not accept in Slice 766 item 4. Probe first, on the S21 once F1 is live: press Reauthorize, read which callback and which start (for a result or not) the Sonos app uses, and how it ends. Then, only if it fails, let the app hand back a result without a `state` (leave the extra out, or send it empty, whichever the Sonos app takes), Android only; the iPhone opens the address already. Needs an app release, so D4 waits for that release in the public stores too.
+
+*From review, part F:*
+
+- Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s771f-high.md`): "On Android a callback with no state is never handed back as the activity result, so Reauthorize can still fail after F1." - own reason: what the Sonos app takes can only be seen after F1 is live; it is work item F4 of this slice, and D4 waits for it.
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s771f-high.md`): "A link sent to another grown-up binds their Dino Plus to the sender's home and removes their own (predates this change)." - own reason: older than this part and not changed by it; for the index pass: an *Outstanding work* line, "the Connect page should make clear which Sonos is being linked before the press".
+- Small, not fixed: #3 comments that still say 3 s (`worker/index.ts:125`, `worker/stories-catalogue.test.mjs:224`) and the header of `worker/sonos-fault-usage.ts`; #4 with no list held Sonos waits for the whole rebuild; #5 a made-up report may log its own letters-only words; #6 a missing space.
+- Rules to lift: `worker/CLAUDE.md:38` the Sonos budget is 1 s, not 3 s; `worker/CLAUDE.md:43` `/timePlayed` writes `sonos_fault` rows `report_skipped:<reason>`.
 
 **E. Sound files: the name at the start, the ending at the end**
 
@@ -163,6 +187,10 @@ Part D's own Worker change (D1, the not-playable text) is not live from a merge 
 **Verification:** `node .github/scripts/test-map.mjs run` per part; the emulator flow `sonos-link-screen.yaml` for with Plus, without Plus and store not reached; D5 on the real Sonos; the live D1 row holds a proof after a Connect with Plus; `dino_usage` shows each new reason once. The iPhone's Connect against a real Sonos goes to *Not yet verified*.
 
 ## Review
+
+Part F (F1 to F3):
+
+- `D:/ReadTheStupidText-worktrees/reviews/s771f-high.md`: high, at 0decc6fb1, 2 important (both skipped with a reason, F4 and *Outstanding work*), 4 small.
 
 Part D (D1, D2, D3's texts):
 
