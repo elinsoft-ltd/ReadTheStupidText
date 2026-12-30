@@ -234,7 +234,7 @@ export const SETTING_VALUES: Readonly<Record<string, readonly string[]>> = {
   playlist_lock_screen: SETTING_SWITCH,
 };
 // Slice 724 part A: where a store visit came from (book_page_opened's detail; the app's StoreOrigins).
-export const BOOK_PAGE_ORIGINS = ["new_books"] as const;
+export const BOOK_PAGE_ORIGINS = ["new_books", "preview_end"] as const;
 export const NO_SCREEN = "none";
 
 // ---- Session id (Slice 250) ----------------------------------------------------------------------------------------------
@@ -295,7 +295,8 @@ export const PURCHASE_OFFERS = ["trial", "paid", "code"] as const;
 // ---- The store redesign's counts (Slice 648 E5) --------------------------------------------------------------------------
 // preview_end_choice's detail is what the grown-up pressed on the end of the free preview; dino_plus_opened's is the place the Dino Plus page was opened from (a new place is added here first);
 // filter_applied's is the one filter switched on (the app's StoreChoice key in snake case): a highlight, a theme, a price choice, or an age range "age_<min>_<max>" (ages 0 to 18 only).
-export const PREVIEW_END_CHOICES = ["buy", "dino_plus", "back"] as const;
+export const PREVIEW_STARTED_FROM = ["shelf", "book_page"] as const; // Slice 775: where a free preview was started (preview_started's detail; none from an app before it)
+export const PREVIEW_END_CHOICES = ["back_to_books", "for_grown_ups", "buy", "dino_plus", "back"] as const; // Slice 775: the last three are the older apps' end sheet
 export const PLUS_OPENED_FROM = ["book_page", "preview_end", "member_badge", "store_home", "plans_link"] as const;
 export const FILTER_IDS = ["new", "kids_favourite", "popular", "bedtime", "animals", "funny", "fairy_tales", "short_reads", "free", "not_on_shelf"] as const;
 export const FILTER_AGE_PATTERN = /^age_([0-9]|1[0-8])_([0-9]|1[0-8])$/;

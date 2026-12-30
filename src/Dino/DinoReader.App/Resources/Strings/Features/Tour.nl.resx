@@ -8,13 +8,4 @@
   <data name="Tour_T1_Body" xml:space="preserve"><value>Tik op een boek om het op je plank te zetten.</value></data>
   <data name="Tour_T2_Title" xml:space="preserve"><value>Meer bij elk boek</value></data>
   <data name="Tour_T2_Body" xml:space="preserve"><value>Tik op ⋮ om stemmen op te nemen, een boek te verplaatsen of te verwijderen.</value></data>
-  <data name="Tour_T3_Body" xml:space="preserve"><value>Voor bedtijd en autoritten. Dino leest je keuzes na elkaar voor.</value></data>
-  <data name="Tour_T3_Hint" xml:space="preserve"><value>Tik op Afspeellijsten om het te proberen.</value></data>
-  <data name="Tour_T4_Body" xml:space="preserve"><value>Stemmen, talen en je abonnement.</value></data>
-  <data name="Tour_T4_Hint" xml:space="preserve"><value>Tik op Instellingen om rond te kijken.</value></data>
-  <data name="Tour_T5_Title" xml:space="preserve"><value>Vergrendel voordat je het doorgeeft</value></data>
-  <data name="Tour_T5_Body" xml:space="preserve"><value>Dan kan je kind alleen nog lezen. Het vergrendelt zichzelf na 30 seconden. De timer bovenaan toont de resterende tijd.</value></data>
-  <data name="Tour_T5_Hint" xml:space="preserve"><value>Tik om het klaar te maken voor je kind.</value></data>
-  <data name="Tour_Loading" xml:space="preserve"><value>Je boek wordt opgehaald…</value></data>
-  <data name="Tour_ChipLocksIn" xml:space="preserve"><value>Vergrendelt over {0} seconden</value></data>
 </root>

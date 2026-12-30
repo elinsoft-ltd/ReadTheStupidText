@@ -547,6 +547,9 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 769 | Dino: leftovers of night 2026-12-28-1931 and the open small review findings | built, merged #2779 (0120cd148, 2026-12-29) and #2785 (6fb6b6e7b, 2026-12-30); part A is in dino-v1.150.17, part B's release run was still running 2026-12-30 02:51 UTC; checks in unverified.md | #2779, #2785 | | [769](../slices/769-dino-feedback-loop-2026-12-28-leftovers.md) |
 | 772 | Dino on Android: leave unused resources out of the release build | built, merged #2820 (be58af663, 2026-12-30); checks in unverified.md, one Watch line in plan.md | #2820 | | [772](../slices/772-dino-android-resource-shrinking.md) |
 | 779 | Dino: the `store-tablet` and `spkfirst-pages` flows fail | built, merged #2817 (e22d548f2, 2026-12-30); test flows only, no release | #2817 | | [779](../slices/779-dino-store-tablet-and-spkfirst-flows-fail.md) |
+| 780 | Dino: leftovers of night 2026-12-29-1927 | built, merged #2816 (bf790d412, 2026-12-30); checks in unverified.md, small review findings in small-findings.md | #2816 | | [780](../slices/780-dino-leftovers-of-night-2026-12-29.md) |
+| 781 | Dino: `spkfirst-play` and `spkfirst-action-after` flows need the clean start | built, merged #2831 (28e65be7c, 2026-12-30); test flows only, both pass on the S21 | #2831 | | [781](../slices/781-dino-spkfirst-play-flows-clean-start.md) |
+| 778 | Dino: the tour after setup has two stops and ends on the locked shelf | built, merged #2824 (7a8cc13f1, 2026-12-30); live once a batched release after 2026-12-30T13:41Z has run; checks in unverified.md, small review findings in small-findings.md | #2824 | | [778](../slices/778-dino-tour-two-stops.md) |
 
 ## Shared
 

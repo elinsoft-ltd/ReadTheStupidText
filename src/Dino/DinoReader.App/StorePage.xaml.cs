@@ -947,6 +947,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		CountShopStoryLanguage();
 		ApplyShopLanguageButtons(); // Slice 698 B1: the story languages may have changed in Settings while the shop was away
 		AcceptNewBooksHandOff(); // Slice 470
+		ApplyTourHomeTop(); // Slice 778: a scroll the tour asked for while this tab was still hidden
 		RenderStore();
 		ScheduleDuoLog();
 		ShowPlansIfRequested(); // Slice 621

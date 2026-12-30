@@ -2,17 +2,14 @@ using System.Text.Json;
 
 namespace DinoReader.Core;
 
-/// <summary>What the end sheet of the free preview offers (board 4): the grown-up's one choice, counted as <see cref="StoreUsage.PreviewEndChoices"/>.</summary>
+/// <summary>What the end sheet of the free preview offers (Slice 775 C3, board PreviewEnd): the one choice, counted as <see cref="StoreUsage.PreviewEndChoices"/>. Nothing here sells: no price, plan or outside link.</summary>
 public enum PreviewEndChoice
 {
-    /// <summary>"Buy the whole book": the preview closes and the book page's normal main button runs.</summary>
-    Buy,
+    /// <summary>"Back to my books": the preview closes and the shelf is there (or the book page, when a grown-up opened the preview from it).</summary>
+    BackToBooks,
 
-    /// <summary>The Dino Plus button: the preview closes and the Dino Plus page opens over the book page.</summary>
-    DinoPlus,
-
-    /// <summary>"Back to the store": the preview and the book page close.</summary>
-    Back,
+    /// <summary>"For grown-ups": the preview closes and opens the grown-ups' lock, then that book's page (a grown-up already on the book page just returns to it).</summary>
+    ForGrownUps,
 }
 
 /// <summary>Slice 648 E3: the chip's numbers, "Free preview · N of M": N is the page shown, M the page count of the file that was opened (2, or 3 for two books), never a constant.</summary>
@@ -230,6 +227,10 @@ public enum PreviewSwitchFailure
 /// <summary>Slice 648 E5: the closed words of the store redesign's usage counts; <c>worker/events/lists.ts</c> holds the same lists and <c>StoreUsageTests</c> compares them.</summary>
 public static class StoreUsage
 {
+    public const string EndBackToBooks = "back_to_books";
+    public const string EndForGrownUps = "for_grown_ups";
+
+    // The older apps' end sheet had these three; the Worker still takes them from released apps and this app never sends them.
     public const string EndBuy = "buy";
     public const string EndDinoPlus = "dino_plus";
     public const string EndBack = "back";
@@ -243,16 +244,15 @@ public static class StoreUsage
     private const string AgeIdPrefix = "age_";
     private const char AgeSeparator = '_';
 
-    public static IReadOnlyList<string> PreviewEndChoices { get; } = [EndBuy, EndDinoPlus, EndBack];
+    public static IReadOnlyList<string> PreviewEndChoices { get; } = [EndBackToBooks, EndForGrownUps, EndBuy, EndDinoPlus, EndBack];
 
     public static IReadOnlyList<string> PlusOpenedFrom { get; } = [FromBookPage, FromPreviewEnd, FromMemberBadge, FromStoreHome, FromPlansLink];
 
     /// <summary>The detail of <c>preview_end_choice</c>.</summary>
     public static string EndChoiceOf(PreviewEndChoice choice) => choice switch
     {
-        PreviewEndChoice.Buy => EndBuy,
-        PreviewEndChoice.DinoPlus => EndDinoPlus,
-        _ => EndBack,
+        PreviewEndChoice.ForGrownUps => EndForGrownUps,
+        _ => EndBackToBooks,
     };
 
     /// <summary>

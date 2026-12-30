@@ -50,6 +50,47 @@ const call = (path, init, meta = withListen, files = FILES) =>
   handleStories(new Request(`https://x.test${path}`, init), { DOWNLOADS: bucketOf(meta, files) }, "", serveObject);
 const LISTEN = `/api/stories/${ID}/listen/en?v=3`;
 
+const settle = () => new Promise((resolve) => setImmediate(resolve)); // not one of the mocked timers
+
+// A bucket whose list was built, then went 10 minutes old, and whose rebuild now hangs; returns the call that meets it.
+async function hangingRebuild(t, runtime) {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: Date.now() });
+  const bucket = bucketOf(withListen);
+  const ask = () => handleStories(new Request("https://x.test/api/stories"), { DOWNLOADS: bucket }, "", serveObject, undefined, undefined, undefined, runtime);
+  assert.equal((await ask()).status, 200);
+  t.mock.timers.tick(10 * 60_000);
+  const real = bucket.list;
+  let release;
+  bucket.list = (query) => new Promise((resolve) => { release = () => { bucket.list = real; resolve(real(query)); }; });
+  const seen = { response: null };
+  const answered = ask().then((response) => { seen.response = response; });
+  await settle();
+  return { seen, answered, release: () => release() };
+}
+
+test("Slice 771 F2: Sonos gets the older list 1 s into a slow rebuild, which goes on behind the answer", async (t) => {
+  const later = [];
+  const { seen, answered, release } = await hangingRebuild(t, { defer: (work) => later.push(work) });
+  t.mock.timers.tick(999);
+  await settle();
+  assert.equal(seen.response, null, "the rebuild still has its second");
+  t.mock.timers.tick(1);
+  await answered;
+  assert.equal((await seen.response.json()).stories.length, 1);
+  release();
+  assert.equal((await later.at(-1)).length, 1, "the rebuild ended after the answer");
+});
+
+test("Slice 771 F2: the apps still wait for the new list, however slow", async (t) => {
+  const { seen, answered, release } = await hangingRebuild(t, { defer: () => {}, oldOnlyOnFailure: true });
+  t.mock.timers.tick(5000);
+  await settle();
+  assert.equal(seen.response, null);
+  release();
+  await answered;
+  assert.equal(seen.response.status, 200);
+});
+
 test("a listen track file name carries its language and version", () => {
   assert.deepEqual(listenTrackOf("listen-en-v3.m4a"), { language: "en", version: 3 });
   assert.deepEqual(listenTrackOf("listen-pt-br-v12.m4a"), { language: "pt-br", version: 12 });

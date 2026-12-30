@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built* (2026-12-30, branch `feat/s780`), not merged; some checks are open, see *Not yet verified*. From the feedback loop (`docs/plan/notes/2026-12-29-1927-feedback-loop.md`).
+*Built* (2026-12-30), merged as PR #2816 (bf790d412); some checks are open, see *Not yet verified*. From the feedback loop (`docs/plan/notes/2026-12-29-1927-feedback-loop.md`).
 
 **Untried:** none
 
@@ -75,7 +75,7 @@ Each line below is one item: fix it, or drop it with a reason written beside it.
 
 ### Book: The North Wind and the Sun (PR #2714)
 
-- src/Dino/DinoReader.Core/StoryEndingLine.cs:30 the spoken "that was the story of ..." and "now the story of ..." lines have wrong grammar in German, French, Italian, Portuguese and Polish when a title starts with an article ("die Geschichte von Der Nordwind"); every such book has it; the fix sets the title off after a colon and records those clips again (reviews/wind-content-high.md #1) Not built here, still open: changing the words means recording the ending and "now the story of" clips again and raising the version of every such book in five languages in the private book store, which is a slice of its own; the index pass gives it a number.
+- src/Dino/DinoReader.Core/StoryEndingLine.cs:30 the spoken "that was the story of ..." and "now the story of ..." lines have wrong grammar in German, French, Italian, Portuguese and Polish when a title starts with an article ("die Geschichte von Der Nordwind"); every such book has it; the fix sets the title off after a colon and records those clips again (reviews/wind-content-high.md #1) Not built here, still open: changing the words means recording the ending and "now the story of" clips again and raising the version of every such book in five languages in the private book store, which is [Slice 782](782-dino-story-of-lines-grammar.md).
 
 ### Slice 760: Dino: leftovers from night 2026-12-26-1223
 
@@ -117,31 +117,13 @@ Each line below is one item: fix it, or drop it with a reason written beside it.
 
 #### Small review findings (not fixed)
 
-- not fixed: tools/emulator/run-flows.ps1:500 `Test-FlowRotates` follows a sub-flow only one level (reviews/s780-high.md #2): small, no run has shown it
-- not fixed: .github/workflows/play-submit.yml:77 the comment and the grep are stale now that `play-upload.mjs` exits 1 when Play refuses (reviews/s780-high.md #3): outside this slice's Touches
-- not fixed: worker/sonos-link.ts:842 a refused refresh with a part of the login missing is counted `login_missing`, a browse counts it `login_partial` (reviews/s780-high.md #4): small, no run has shown it
-- not fixed: .github/scripts/ios-sim-replace.sh:124 the 240 s warm-up limit is below the driver's own 300 s startup limit (reviews/s780-high.md #5): small, no run has shown it
-- not fixed: .github/scripts/testflight-upload-api.mjs:339 a 409 on a commit first sends a second commit without the checksum, which the comment does not say (reviews/s780-high.md #6): small, no run has shown it
-- not fixed: worker/sonos.ts:53 with telemetry on and no dataset the D1 read still runs and its result is dropped (reviews/s780-high.md #7): small, no run has shown it
-- not fixed: tools/lease-common.ps1:435 `Test-DumpsysWrites` still reads some writing `dumpsys` forms as reads (reviews/s780-high.md #8): small, no run has shown it
-- not fixed: src/Dino/DinoReader.App/App.xaml.cs:31 `IsLive` does not check that the live window is still open (reviews/s780-high.md #9): small, no run has shown it
-- not fixed: .maestro/dino/dino-shelf-columns-sideways.yaml:33 `landscape-start` reads `tiles=any`, so a tile lost by rotating is not caught (reviews/s780-flows-medium.md #1): small, no run has shown it
-- not fixed: .maestro/dino/dino-shelf-columns-sideways.yaml:5 no run shows the split sideways flow failing with `SPACING=off` (reviews/s780-flows-medium.md #2): small, no run has shown it
-- not fixed: .maestro/dino/helpers/shelf-columns-setup.yaml:1 the header says it ends upright but it does not set the orientation (reviews/s780-flows-medium.md #3): small, no run has shown it
-- not fixed: .maestro/dino/dino-shelf-columns-sideways.yaml:24 the `landscape-*` steps pass even if the screen never rotates (reviews/s780-flows-medium.md #4): older than this slice
-- not fixed: .maestro/dino/dino-shelf-columns-sideways.yaml:131 the reorder step passes even if the move is never delivered (reviews/s780-flows-medium.md #5): older than this slice
-- not fixed: tools/desktop-vm/checks/_lib.ps1:240 a search inside another retry does not get a fresh window on retry (reviews/s780-late-high.md #1): small, no run has shown it
-- not fixed: tools/desktop-vm/checks/dino-keyboard.ps1:30 a dead app is retried about 5 s and reported as a failing search (reviews/s780-late-high.md #2): small, no run has shown it
-- not fixed: tools/desktop-vm/checks/dino-store.ps1:216 the wait for the first chip's bounds accepts empty bounds at once (reviews/s780-check-medium.md #1): small, no run has shown it
-- not fixed: tools/desktop-vm/checks/dino-store.ps1:584 the home-card filter calls `.StartsWith` on a name that can be null (reviews/s780-check-medium.md #2): older than this slice
-- not fixed: tools/desktop-vm/checks/dino-store.ps1:518 a window full of failed reads is taken as the element being absent (reviews/s780-check-medium.md #3): small, no run has shown it
-- not fixed: tools/desktop-vm/checks/dino-store.ps1:538 an empty grid now ends in another failure message (reviews/s780-check-medium.md #4): small, no run has shown it
+- 19 lines, moved to docs/plan/small-findings.md
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-30)
 
 - `src/Dino/DinoReader.App/Testing/CLAUDE.md` (line 30, the Slice 753 shelf hooks): it names only the upright flow; the flows are `dino-shelf-columns.yaml` (upright) and `dino-shelf-columns-sideways.yaml` (sideways). (Slice 780: docs/plan/slices/780-dino-leftovers-of-night-2026-12-29.md)
 
 #### Lift later (index pass)
 
-- `plan.md` needs the ClaudeSkills unverified count script run with `--write` (item A7).
-- The `StoryEndingLine` wording (*Book: The North Wind and the Sun*, above) needs a new slice number.
+- Done in the index pass of 2026-12-30: the ClaudeSkills unverified count script was run with `--write` (item A7).
+- The `StoryEndingLine` wording (*Book: The North Wind and the Sun*, above) is [Slice 782](782-dino-story-of-lines-grammar.md).

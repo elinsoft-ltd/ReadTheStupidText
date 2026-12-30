@@ -8,13 +8,4 @@
   <data name="Tour_T1_Body" xml:space="preserve"><value>Toca uno para ponerlo en tu estantería.</value></data>
   <data name="Tour_T2_Title" xml:space="preserve"><value>Más en cada libro</value></data>
   <data name="Tour_T2_Body" xml:space="preserve"><value>Toca ⋮ para grabar voces, mover o quitar un libro.</value></data>
-  <data name="Tour_T3_Body" xml:space="preserve"><value>Para la hora de dormir y los viajes en coche. Dino lee tus elegidos uno tras otro.</value></data>
-  <data name="Tour_T3_Hint" xml:space="preserve"><value>Toca Listas para probarlas.</value></data>
-  <data name="Tour_T4_Body" xml:space="preserve"><value>Voces, idiomas y tu plan.</value></data>
-  <data name="Tour_T4_Hint" xml:space="preserve"><value>Toca Ajustes para echar un vistazo.</value></data>
-  <data name="Tour_T5_Title" xml:space="preserve"><value>Bloquea antes de dárselo</value></data>
-  <data name="Tour_T5_Body" xml:space="preserve"><value>Así tu hijo solo podrá leer. Se bloquea solo a los 30 segundos. El temporizador de arriba muestra el tiempo que queda.</value></data>
-  <data name="Tour_T5_Hint" xml:space="preserve"><value>Toca para dejarlo listo para tu hijo.</value></data>
-  <data name="Tour_Loading" xml:space="preserve"><value>Descargando tu libro…</value></data>
-  <data name="Tour_ChipLocksIn" xml:space="preserve"><value>Se bloquea en {0} segundos</value></data>
 </root>

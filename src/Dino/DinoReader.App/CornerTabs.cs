@@ -161,12 +161,6 @@ internal sealed partial class CornerTabs : Grid
 	/// <summary>The lock was tapped.</summary>
 	public event Action? LockRequested;
 
-	/// <summary>The view of <paramref name="tab"/>'s item, which the tour rings (Slice 701 part D). Ask again each time: a rebuild makes new items.</summary>
-	public View TabView(CornerTab tab) => _roots[Array.IndexOf(Tabs, tab)];
-
-	/// <summary>The lock item's view, which the pulse ring and the hint point at.</summary>
-	public View LockView => _roots[LockIndex];
-
 	/// <summary>The amber ring that pulses around the lock's glyph when a faded tab is tapped (decision 9). It lives in the glyph's box, in both shapes; every build has its own.</summary>
 	public LockPulse Pulse { get; private set; } = new();
 

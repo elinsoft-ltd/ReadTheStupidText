@@ -49,9 +49,6 @@ public static class TourGeometry
     /// <summary>The space (dp) the Store's "Free books" row keeps under its cards inside its own measured bounds, so T1's ring passes below the "Free" badges (px_T1: the row's box ends 8 under them).</summary>
     public const double FreeRowRoomBelow = 8;
 
-    /// <summary>The height (dp) of T5's 0:30 chip (px_T5); the real lock chip under it is lower.</summary>
-    public const double ChipHeight = 36;
-
     /// <summary>The clear space (dp) between the hole and the pop-up, the pointer included.</summary>
     public const double CardGap = 16;
 
@@ -103,13 +100,6 @@ public static class TourGeometry
         return 2 * half < Math.Max(face.Width, face.Height) ? face : new TourRect(centreX - half, centreY - half, 2 * half, 2 * half);
     }
 
-    /// <summary>T5's 0:30 chip over the real lock chip: exactly as wide (so it never reaches over the title beside it), <see cref="ChipHeight"/> high (never lower than the real chip) and centred on it. Its label does not follow the system text size (the chip is a fixed picture), so "0:30" never clips.</summary>
-    public static TourRect ChipOver(TourRect chip)
-    {
-        double height = Math.Max(chip.Height, ChipHeight);
-        return new TourRect(chip.X, chip.Y - ((height - chip.Height) / 2), chip.Width, height);
-    }
-
     // The hole keeps HoleSideMargin from both sides of the layer, cut by the same amount left and right so it stays centred on its target; a target only a few dp wide keeps at least half its hole.
     internal static TourRect KeptInside(TourRect hole, double layerWidth)
     {
@@ -153,9 +143,6 @@ public enum TourSide
     Below,
     Above,
 
-    /// <summary>Right of the hole, the pointer on the pop-up's left edge (Windows' rail, <see cref="TourWideLayout"/>).</summary>
-    Beside,
-
     /// <summary>On the other screen of an open foldable, with no pointer.</summary>
     Across,
 }
@@ -163,9 +150,6 @@ public enum TourSide
 /// <summary>The tour's picture, in the layer's own coordinates: the hole and its corner radius, the pop-up's rectangle (its height already cut to the room), the side, and the pointer's centre along the pop-up's edge facing the hole.</summary>
 public sealed record TourLayout(TourRect Hole, double HoleRadius, TourRect Card, TourSide Side, double PointerX, double CardMaxHeight)
 {
-    /// <summary>The pointer's centre down the pop-up's left edge (<see cref="TourSide.Beside"/>); null when it sits on the top or bottom edge.</summary>
-    public double? PointerY { get; init; }
-
     /// <summary>True when the hole and the pop-up share no area (always true for a layout <see cref="TourGeometry.Layout"/> returns).</summary>
     public bool CardClearOfHole => Card.Bottom <= Hole.Y + 0.0001 || Card.Y >= Hole.Bottom - 0.0001 || Card.X >= Hole.Right - 0.0001 || Card.Right <= Hole.X + 0.0001;
 }

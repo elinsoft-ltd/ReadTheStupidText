@@ -6,11 +6,11 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Preview_Button" xml:space="preserve"><value>Posłuchaj 2 stron za darmo</value></data>
   <data name="Preview_Chip" xml:space="preserve"><value>Bezpłatny fragment · {0} z {1}</value></data>
-  <data name="Preview_EndTitle" xml:space="preserve"><value>Co dalej?</value></data>
-  <data name="Preview_EndBody" xml:space="preserve"><value>To była darmowa część książki {0}.</value></data>
-  <data name="Preview_Buy" xml:space="preserve"><value>Kup całą książkę · {0}</value></data>
-  <data name="Preview_BuyNoPrice" xml:space="preserve"><value>Kup całą książkę</value></data>
-  <data name="Preview_Back" xml:space="preserve"><value>Wróć do sklepu</value></data>
+  <data name="Preview_EndTitle" xml:space="preserve"><value>Ciąg dalszy nastąpi…</value></data>
+  <data name="Preview_EndBody" xml:space="preserve"><value>To było małe zajrzenie do książki {0}.</value></data>
+  <data name="Preview_BackToBooks" xml:space="preserve"><value>Wróć do moich książek</value></data>
+  <data name="Preview_ForGrownUps" xml:space="preserve"><value>Dla dorosłych</value></data>
+  <data name="Preview_Unavailable" xml:space="preserve"><value>Darmowy podgląd jest teraz niedostępny.</value></data>
   <data name="Preview_Close" xml:space="preserve"><value>Zamknij</value></data>
   <data name="Preview_Waiting" xml:space="preserve"><value>Pobieranie bezpłatnego fragmentu</value></data>
   <data name="Preview_Failed" xml:space="preserve"><value>Nie udało się wczytać bezpłatnego fragmentu. Sprawdź internet i spróbuj ponownie.</value></data>

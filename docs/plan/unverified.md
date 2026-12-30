@@ -38,6 +38,22 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 778: Dino: the tour after setup has two stops and ends on the locked shelf ([slice](slices/778-dino-tour-two-stops.md))
+- [phone] Foldable emulator: a picture of the two cards and the locked shelf (`dino-fold-onboarding-tour.yaml`), and the retired step 3 (only `onboarding-tour.yaml` sets it).
+- [session] Windows VM: a saved step 3, 4 or 5 (no check does it; `dino-onboarding` does not).
+
+### Slice 780: Dino: leftovers of night 2026-12-29-1927 ([slice](slices/780-dino-leftovers-of-night-2026-12-29.md))
+- [session] iPhone: the warm-up of a replacement simulator (`ios-sim-replace.sh`, 240 s) and the hand-back to Sonos on iOS have only tests and GitHub's build; the warm-up needs a run in which the first simulator is replaced.
+- [session] A1: a real Play refusal turning the release step red (only unit tests; no store call was made).
+- [session] Windows Store book page: "Inside the book" shows three blank boxes in the VM picture taken soon after opening; the pictures are downloaded and no later picture of the page exists, so whether they fill is unknown. Evidence: `reviews/s780-device/vm-store4/store-04-book-page.png`.
+- [session] Windows member sheet: its dimming leaves the left rail and the Store header bright, unlike the end pop-up; not compared with the mock. Evidence: `reviews/s780-device/vm-store4/store-08-member-sheet.png`.
+- [phone] A Sonos-started window on Android (`App.xaml.cs`): a language change, first run or forced update acting on the live window, and an ending Sonos window not counting as a background; no run of them is recorded.
+
+### Slice 775: Dino: new books on the child's shelf, the preview's end, the book page ([slice](slices/775-dino-shelf-preview-book-page.md))
+- [phone] A1, Google Play: which fields a released product gives (price, normal price, amount, currency) and what a made-up product id gives. After the release, install the store build and read the `[Purchases] price fields` lines in logcat, tag `RTST`; a discounted price can be read only while a real offer runs. Not an owner step.
+- [session] A1, Microsoft Store and App Store: the same reading. On Windows the lines are in `%LOCALAPPDATA%\Packages\AshkanSirous.DinoReader_ddmqm8e4jr962\LocalState\purchase-trace.log`; no iOS route reads the real App Store today. Not an owner step.
+- [phone] A2: the first price is not slower than today; time it from the line timestamps of a store-installed build.
+
 ### Slice 773: Dino: people who already have the free books keep them, and new users get two others ([slice](slices/773-dino-kept-free-books.md))
 - [owner] **You:** give the go for the free list change | Read [Changing the free list (C3)](https://github.com/elinsoft-ltd/ReadTheStupidText/blob/main/docs/plan/slices/773-dino-kept-free-books.md). First blocker (read 2026-12-30): no `dino-v` release holds part A (23b95abed) yet. The order after that: the release with part A out in all three stores, then the minimum app version raised to it, then the four book products on sale, then the list change. The products go on sale in [Google Play](https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing), [App Store Connect](https://appstoreconnect.apple.com/apps/6825053435/distribution) and [Partner Center](https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/overview); each live or store write needs your own yes.
 - [cloud] Part A: nothing ran on an iPhone, and the iOS head was not built for the branch (needs an iOS build and a simulator run, `dinoreader-ios-sim.yml`).
@@ -60,8 +76,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] D5: the Plus trip and Connect with a real plan against the real Sonos on the S21, and whether the waiting Sonos activity survives the trip (unproven). Needs the release that holds part C. Not an owner step.
 - [phone] D5: the rebuilt listening tracks (name at the start, ending at the end) are not yet heard on a real Sonos (part E). Not an owner step.
 - [phone] D5: part D's Sonos listing without the Free shelf and the access words, on a real Sonos (no device check was run). Not an owner step.
-- [owner] **You:** listen to the new "you need Dino Plus" message in English and Farsi, before the iPhone Connect step below | On your real Sonos, play a paid book in that language on a link with no Dino Plus, and listen for how "Dino" is said in Farsi. The same clips in a browser: https://dinoreader.sirous.uk/sonos/subscribe/en.m4a and https://dinoreader.sirous.uk/sonos/subscribe/fa.m4a. Once the link holds a running Plus proof the message no longer plays there, so do this first. (read 2026-12-30: both clips answer 200; a transcription matched the English words, and the Farsi words except the name; nothing here can play your Sonos)
-- [owner] **You:** Connect from your iPhone against your real Sonos, with the release that holds part C. | Wait for the first Dino release after dino-v1.150.18, then install it on your iPhone from TestFlight (https://testflight.apple.com/v1/app/6825053435), open the Sonos app, add Dino Reader and press Connect on Dino's page, with Dino Plus running. After that an agent reads the link's record to confirm it holds the subscription proof. (no signed-in device: it needs your iPhone and your real Sonos, and nothing on this PC drives a real iPhone's screen)
+- [phone] Part G: a free and a paid book played to the end on the real Sonos each give one `book_listened` row (the Worker half is live, can run now). Not an owner step.
+- [phone] Part G: "Reauthorize account" on Android with the store app, after the release that holds PR #2838 (the probe used the Debug build and a link without a proof). Not an owner step.
+- [phone] D5: the new spoken message playing on the real Sonos (its words are accepted by the owner), with the rule on. Not an owner step.
+- [owner] **You:** Connect from your iPhone against your real Sonos, with the release that holds part C, and once "Reauthorize account" there. | Wait for the first Dino release after dino-v1.150.18, then install it on your iPhone from TestFlight (https://testflight.apple.com/v1/app/6825053435), open the Sonos app, add Dino Reader and press Connect on Dino's page, with Dino Plus running. After that an agent reads the link's record to confirm it holds the subscription proof. (no signed-in device: it needs your iPhone and your real Sonos, and nothing on this PC drives a real iPhone's screen)
 
 ### Slice 769: Dino: leftovers of night 2026-12-28-1931 and the open small review findings ([slice](slices/769-dino-feedback-loop-2026-12-28-leftovers.md))
 - [session] A7: a Left while the story is still loading. The "just opened" case found the read already started at its first Left. `LeftStepBackTests` covers the class only with the flag that playing and loading share (`playing: true`); no test covers `ReadingPage.SkipAsync` setting it in the loading state.

@@ -452,7 +452,7 @@ public sealed class NewBooksPopupUsageTests
     {
         Assert.Contains(UiScreens.NewBooks, UiScreens.All);
         Assert.All(new[] { UiControls.Book, UiControls.More, UiControls.Main, UiControls.Back }, control => Assert.Contains(control, UiControls.All));
-        Assert.Equal(["new_books"], StoreOrigins.All);
+        Assert.Equal(["new_books", "preview_end"], StoreOrigins.All);
         Assert.False(UiScreens.CountsShown(UiScreens.NewBooks)); // Slice 712's new_books_shown is the one count of the showing
         Assert.True(UiScreens.CountsShown(UiScreens.RatePopup));
     }
@@ -531,7 +531,7 @@ public sealed class NewBooksPopupUsageTests
         string store = File.ReadAllText(Path.Combine(root, "src", "Dino", "DinoReader.App", "Store", "StorePage.Preview.cs"));
         string flow = File.ReadAllText(Path.Combine(root, "src", "Dino", "DinoReader.App", "NewBooks", "NewBooksFlow.cs"));
 
-        Assert.Contains("BookPageOpened, item.Id, item.Language, StoreOrigin.Hold.TakeForBookPage(", store);
+        Assert.Contains("BookPageOpened, item.Id, item.Language, StoreOrigin.Hold.TakeForBook(item.Id, ", store); // Slice 775: also the book "For grown-ups" named
         Assert.Contains("StoreOrigin.Hold.Set(StoreOrigins.NewBooks)", flow);
     }
 

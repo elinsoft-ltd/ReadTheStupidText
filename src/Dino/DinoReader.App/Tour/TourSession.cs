@@ -7,7 +7,7 @@ using FallbackReason = Sirous.Reading.Application.Usage.FallbackReason;
 namespace DinoReader;
 
 /// <summary>
-/// The five-step tour after setup (Slice 701 part D): the saved progress (<see cref="TourProgress"/>), the layer and the hold on the lock's clock, for the one gallery page that carries it. Main thread only.
+/// The two-stop tour after setup (Slice 701 part D, shortened by Slice 778): the saved progress (<see cref="TourProgress"/>), the layer and the hold on the lock's clock, for the one gallery page that carries it. Main thread only.
 /// The owner's rule, kept by construction: the grown-up lock is never left open. The layer stands only while a target was measured this very pass (<see cref="TourOverlay.Place"/>); the lock's hold is
 /// <see cref="TourLock"/>, a function of which surfaces are on screen, and every way out (the page leaves, the shelf locks, an error, a target that cannot be measured) hides the layer's parts (the layer itself stays on the page, laid out,
 /// until the page leaves or an error takes it off) and lets the hold go; only the first quick looks after setup or a tapped step keep a short bridging hold (<see cref="TourSurface.Between"/>).
@@ -27,7 +27,6 @@ internal static class TourSession
 	private static bool _subscribed;
 	private static int _misses;
 	private static int _pollGeneration;
-	private static readonly TourSheetHold Sheet = new();
 	private static readonly TourFreeBook FreeBook = new();
 	private static readonly TourPullOnce Pulls = new();
 
@@ -85,7 +84,6 @@ internal static class TourSession
 		{
 			_host = null;
 			Remove();
-			Sheet.Clear();
 			TourLock.ReleaseAll();
 		}
 	}
@@ -94,7 +92,6 @@ internal static class TourSession
 	public static void OnLocked()
 	{
 		Remove();
-		Sheet.Clear();
 		TourLock.ReleaseAll();
 		_prepared = null;
 		Pulls.Reset(); // the next grown-up unlock may bring the Store to the front once more (Slice 750 Q1)
@@ -124,17 +121,12 @@ internal static class TourSession
 		}
 	}
 
-	/// <summary>The real control of <paramref name="step"/> was pressed. Ignored unless that is the step the tour is at. T5 is <see cref="LockPressed"/>.</summary>
+	/// <summary>The real control of <paramref name="step"/> was pressed. Ignored unless that is the step the tour is at. The ⋮ of T2 is <see cref="MenuPressed"/>.</summary>
 	public static void Tapped(TourStep step)
 	{
-		if (Progress.Current != step || step == TourStep.Lock)
+		if (Progress.Current != step || step == TourStep.BookMenu)
 		{
 			return;
-		}
-
-		if (step == TourStep.BookMenu)
-		{
-			Sheet.Arm(); // the sheet this tap opened (and only that one) holds the lock's clock while it is open
 		}
 
 		Progress.Advance(step); // the next step is counted when its layer shows, never here
@@ -145,29 +137,37 @@ internal static class TourSession
 	}
 
 	/// <summary>
-	/// The lock was pressed while unlocked. At T5 this ends the tour, in this order: the layer and the hold go, "done" is stored, "done" is counted; the caller then locks. A kill between any two of these never replays the tour
-	/// and never leaves the shelf open (a new process starts locked). At any other step it does nothing.
+	/// The ⋮ was pressed. At T2 with the layer up this ends the tour, in this order: "done" is stored, the layer and the hold go, "done" is counted; True then tells the caller to lock the shelf and not open the book's sheet.
+	/// A kill between any two of these never replays the tour and never leaves the shelf open (a new process starts locked, and done is already stored). At any other step it does nothing and returns false.
 	/// </summary>
-	public static void LockPressed(bool busy)
+	public static bool MenuPressed(bool busy)
 	{
-		if (!TourSteps.LockEndsTour(Progress.Current, IsOverlayUp, busy))
+		if (!TourSteps.MenuEndsTour(Progress.Current, IsOverlayUp, busy))
 		{
-			return; // T5's layer is not on screen, or another action runs: the press locks the shelf and the tour stays at T5
+			return false; // T2's layer is not on screen, or another action runs: the ⋮ opens its sheet as any other and the tour stays at T2
 		}
 
+		bool ended = Progress.Complete();
 		Remove();
 		TourLock.ReleaseAll();
-		if (Progress.Complete())
+		if (ended)
 		{
 			Count(TourUsage.Done);
 			TourLog("done");
 		}
+
+		return true;
 	}
 
 	private static void Evaluate()
 	{
 		try
 		{
+			if (Progress.Settle())
+			{
+				TourLog("retired step settled as done"); // an older app saved step 3, 4 or 5: the tour counts as finished, saved as done once and counted never (Slice 778)
+			}
+
 			EvaluateCore();
 		}
 		catch (Exception ex)
@@ -182,9 +182,7 @@ internal static class TourSession
 	{
 		Debug.WriteLine($"Dino Reader tour failed: {ex}");
 		Remove();
-		Sheet.Clear();
 		TourLock.Leave(TourSurface.Overlay);
-		TourLock.Leave(TourSurface.StepSurface);
 		TourLock.Leave(TourSurface.Setup);
 		TourLock.Leave(TourSurface.BookOnItsWay);
 		TourLock.Leave(TourSurface.Between);
@@ -202,7 +200,6 @@ internal static class TourSession
 
 		TourStep? step = Progress.Current;
 		bool grownUp = host.IsGrownUp();
-		SyncStepSurface(host, grownUp && step is not null);
 		if (step is not { } now || !grownUp || host.IsBlocked())
 		{
 			TourLock.Leave(TourSurface.BookOnItsWay);
@@ -221,7 +218,7 @@ internal static class TourSession
 		PrepareOnce(host, now);
 		TourOverlay layer = Overlay(host); // on the page before the target is asked for: it needs a layout pass of its own before anything can be measured into it
 		View? target = host.TargetOf(now);
-		bool placed = target is not null && layer.Place(now, target, host.ChipOf());
+		bool placed = target is not null && layer.Place(now, target);
 		bool waiting = !placed && TourBookWait.Holds(now, host.BooksInFront(), host.AnyBookReady(), host.Arrivals());
 		_misses = placed || waiting ? 0 : _misses + 1; // Slice 596: no back-off while the book downloads, so the ring comes as soon as it lands
 		if (waiting)
@@ -271,23 +268,6 @@ internal static class TourSession
 		if (!keep)
 		{
 			TourLock.Leave(TourSurface.Setup);
-		}
-	}
-
-	private static void SyncStepSurface(TourHost host, bool wanted)
-	{
-		if (wanted && Sheet.Update(host.StepSurfaceOpen()))
-		{
-			TourLock.Enter(TourSurface.StepSurface);
-		}
-		else
-		{
-			if (!wanted)
-			{
-				Sheet.Clear();
-			}
-
-			TourLock.Leave(TourSurface.StepSurface);
 		}
 	}
 
@@ -413,7 +393,7 @@ internal static class TourSession
 		}
 	}
 
-	/// <summary>The flows' expect-log markers (RTST-TEST tag) and the debug line: <c>[Tour] step 3 reached</c>, <c>[Tour] shown step=3</c>, <c>[Tour] hold taken</c>, <c>[Tour] hold released</c>, <c>[Tour] done</c>.</summary>
+	/// <summary>The flows' expect-log markers (RTST-TEST tag) and the debug line: <c>[Tour] step 2 reached</c>, <c>[Tour] shown step=2</c>, <c>[Tour] hold taken</c>, <c>[Tour] hold released</c>, <c>[Tour] done</c>.</summary>
 	internal static void TourLog(string line)
 	{
 #if DEBUG
