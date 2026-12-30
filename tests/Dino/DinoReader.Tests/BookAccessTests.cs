@@ -94,8 +94,8 @@ public class BookAccessTests
         StoreItem bundled = Book(BookSale.Paid, "b-own", "bundle") with { Id = "b" };
         var prices = new Dictionary<string, string> { [Product] = " ", ["b-own"] = "", ["bundle"] = "£3" };
         Assert.Null(BookAccess.PriceOf(own, prices));
-        Assert.Equal("£3", BookAccess.PriceOf(bundled, prices));
-        Assert.Equal([own.Id], BookAccess.UnpricedBooks([own, bundled], prices));
+        Assert.Null(BookAccess.PriceOf(bundled, prices)); // Slice 775 part A: a bundle's price is never shown while Buy buys the book's own product
+        Assert.Equal([own.Id, bundled.Id], BookAccess.UnpricedBooks([own, bundled], prices));
         IReadOnlyDictionary<string, string> kept = BookAccess.KeepPrices(new Dictionary<string, string> { [Product] = "£1", ["x"] = " " }, new Dictionary<string, string> { [Product] = "  " });
         Assert.Equal("£1", kept[Product]);
         Assert.False(kept.ContainsKey("x"));
@@ -129,7 +129,7 @@ public class BookAccessTests
         StoreItem own = Book(BookSale.Paid, "a", "bundle");
         StoreItem other = Book(BookSale.Paid, "b") with { Id = "other" };
         StoreItem free = Book(BookSale.Free, "c") with { Id = "free" };
-        var prices = new Dictionary<string, string> { ["bundle"] = "$1.99", ["b"] = " " };
+        var prices = new Dictionary<string, string> { ["a"] = "$1.99", ["b"] = " " };
         Assert.Equal(["other"], BookAccess.UnpricedBooks([own, other, free], prices));
         Assert.Empty(BookAccess.UnpricedBooks([], prices));
     }

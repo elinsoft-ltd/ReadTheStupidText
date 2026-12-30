@@ -44,6 +44,7 @@ public sealed class AndroidPurchases : IBookPurchases
         PriceAnswer books = await QueryBookPricesAsync(client, bookProducts); // any non-OK code is a failed query; whether the store was reached is BookPurchases' call (the device's internet), never a code table
         books = ask is null ? books : await ask.CompleteAsync(books, own => QueryBookPricesAsync(client, own)); // Slice 754: no price for the group's product, so the books' own products are asked in this same read
         var prices = new Dictionary<string, string>(books.Prices);
+        IReadOnlyDictionary<string, BookPrice>? details = books.Details; // Slice 775 part A
         (bool pricesFailed, int? storeCode, string? currency) = (books.Failed, books.Code, books.Currency);
         bool? trialAvailable = null;
         if (productIds.Any(SubscriptionProducts.Is))
@@ -62,12 +63,12 @@ public sealed class AndroidPurchases : IBookPurchases
         var ownership = QueryOwnedAsync(client);
         if (ask is not null)
         {
-            await ask.TellUnlessQuickAsync(new PriceAnswer(prices, pricesFailed, storeCode, currency, trialAvailable), ownership, OwnershipGrace); // Slice 754: prices already read never wait for a slow ownership query
+            await ask.TellUnlessQuickAsync(new PriceAnswer(prices, pricesFailed, storeCode, currency, trialAvailable, details), ownership, OwnershipGrace); // Slice 754: prices already read never wait for a slow ownership query
         }
 
         (HashSet<string> owned, HashSet<string> pending, Dictionary<string, string> proofs, int? ownedFailure, int? planFailure, SubscriptionStatus? subscription, Dictionary<string, DateTimeOffset> purchasedAt) = await ownership;
         bool retryRead = PriceReadRetry.RetriesPlayRead(pricesFailed ? storeCode ?? StoreCodes.None : null, ownedFailure) || PriceReadRetry.RetriesPlayRead(null, planFailure); // Slice 647a: a failed ownership query is asked again; Slice 754: the plans' one too
-        return new PurchaseSnapshot(prices, owned, pending, proofs, ownedFailure is null, pricesFailed, Subscription: subscription, PurchasedAt: purchasedAt, TrialAvailable: trialAvailable, StoreCode: pricesFailed ? storeCode : null, Retryable: retryRead, Currency: currency);
+        return new PurchaseSnapshot(prices, owned, pending, proofs, ownedFailure is null, pricesFailed, Subscription: subscription, PurchasedAt: purchasedAt, TrialAvailable: trialAvailable, StoreCode: pricesFailed ? storeCode : null, Retryable: retryRead, Currency: currency, Details: details);
     }
 
     // Play has no separate restore: what the account owns is read again.
@@ -235,13 +236,37 @@ public sealed class AndroidPurchases : IBookPurchases
         old?.EndConnection();
     }
 
+    // Slice 775 part A: one call for all the books' products (never one per book); a longer list is split into calls of PriceBatches.MaxProducts. A failed batch fails the answer (so nothing is "Plus only"), and the prices of the
+    // batches that worked are kept.
     private async Task<PriceAnswer> QueryBookPricesAsync(BillingClient client, IReadOnlyCollection<string> productIds)
     {
-        (Dictionary<string, string> prices, bool failed, int? code, string? currency) = await QueryPricesAsync(client, productIds);
-        return new PriceAnswer(prices, failed, code, currency);
+        var prices = new Dictionary<string, string>();
+        var details = new Dictionary<string, BookPrice>();
+        (bool failed, int? code, string? currency) = (false, null, null);
+        foreach (string[] batch in PriceBatches.Split(productIds))
+        {
+            (Dictionary<string, string> batchPrices, bool batchFailed, int? batchCode, string? batchCurrency) = await QueryPricesAsync(client, batch, bookDetails: details);
+            foreach ((string product, string price) in batchPrices)
+            {
+                prices[product] = price;
+            }
+
+            (failed, code, currency) = (failed || batchFailed, batchFailed ? batchCode : code, currency ?? batchCurrency);
+        }
+
+        TraceFields(productIds, prices, details);
+        return new PriceAnswer(prices, failed, code, currency, Details: details);
     }
 
-    private async Task<(Dictionary<string, string> Prices, bool Failed, int? Code, string? Currency)> QueryPricesAsync(BillingClient client, IReadOnlyCollection<string> productIds, string productType = BillingClient.ProductType.Inapp)
+    // Slice 775 part A (the A1 probe): which fields Play gave for each book's product and which asked ids came back with no product. Field names and ids only, no price text, no personal data; the Release log, one line per read.
+    private static void TraceFields(IReadOnlyCollection<string> asked, Dictionary<string, string> prices, Dictionary<string, BookPrice> details)
+    {
+        string fields = string.Join(" ", details.Select(d => $"{d.Key}[amount={d.Value.Amount is not null} currency={d.Value.Currency is not null} normal={d.Value.Normal is not null}]"));
+        string none = string.Join(",", asked.Where(id => !prices.ContainsKey(id)));
+        PurchaseTrace.Line($"price fields: priced={prices.Count} of={asked.Count} no_product=[{none}] {fields}");
+    }
+
+    private async Task<(Dictionary<string, string> Prices, bool Failed, int? Code, string? Currency)> QueryPricesAsync(BillingClient client, IReadOnlyCollection<string> productIds, string productType = BillingClient.ProductType.Inapp, Dictionary<string, BookPrice>? bookDetails = null)
     {
         var prices = new Dictionary<string, string>();
         string? currency = null; // Slice 647 part B: Play's ISO 4217 code of the prices (getPriceCurrencyCode), for the saved prices
@@ -272,6 +297,10 @@ public sealed class AndroidPurchases : IBookPurchases
             {
                 prices[details.ProductId] = price;
                 currency ??= offer.PriceCurrencyCode;
+                if (bookDetails is not null && BookPrice.From(price, BookPrice.FromMicros(offer.PriceAmountMicros), offer.PriceCurrencyCode, normal: null, normalAmount: BookPrice.FromMicros(offer.FullPriceMicros?.LongValue())) is { } read)
+                {
+                    bookDetails[details.ProductId] = read;
+                }
             }
         }
 
