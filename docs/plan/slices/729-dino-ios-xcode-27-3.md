@@ -15,7 +15,7 @@
 
 **Analytics:** none: build toolchain only, nothing a user sees changes.
 
-**Touches:** `.github/workflows/dinoreader-ios.yml` (under 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines), `.github/workflows/store-screenshots.yml` (under 20 lines), `.github/workflows/dinoreader-android.yml` (under 20 lines), `.github/workflows/dinoreader-windows.yml` (under 20 lines), `src/Shared/AndroidRelease.props` (under 20 lines), `.github/CLAUDE.md` (under 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/StoreKit2/build-xcframework.sh` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines), `global.json` (under 20 lines), `tools/cloud/ensure-dotnet.sh` (under 20 lines), `tools/cloud/ensure-dotnet.test.mjs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/IosSystemTheme.cs` (under 20 lines)
+**Touches:** `.github/workflows/dinoreader-ios.yml` (under 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines), `.github/workflows/store-screenshots.yml` (under 20 lines), `.github/workflows/dinoreader-android.yml` (under 20 lines), `.github/workflows/dinoreader-windows.yml` (under 20 lines), `src/Shared/AndroidRelease.props` (under 20 lines), `.github/CLAUDE.md` (under 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/StoreKit2/build-xcframework.sh` (under 20 lines), `.maestro/dino/usage-playback-events.yaml` (under 20 lines), `global.json` (under 20 lines), `tools/cloud/ensure-dotnet.sh` (under 20 lines), `tools/cloud/ensure-dotnet.test.mjs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/IosSystemTheme.cs` (under 20 lines)
 
 **Waits for:** nothing.
 
@@ -40,10 +40,11 @@ SDK, workload set and Xcode move together, as in Slice 379.
 2. [ ] The same pins everywhere Dino builds: the iOS, simulator, screenshot, Android and Windows workflows, `global.json`, the cloud script and its test. Install SDK 11.0.101 and the workload set on the PC and run the Dino tests and an Android Debug build.
    *Batch 1 (cloud): file changes done in all of those, plus `AndroidRelease.props` and a comment in `build-xcframework.sh`. Left: the PC install, the Dino tests, the Android Debug build and the S21 flow.*
    *Run on the PC (2026-12-29):*
-   - Dino and shared tests passed locally on SDK 11.0.101 from a private copy, except two cases: `test-map run` at 8463529f1 ran 13 groups and 14747 test cases, and 12 groups passed. `scripts-node` failed on 2 `test-map-selftests` cases, caused by a stale `READERS` line number already on `main`. It is corrected in this branch and that file then passed 39/39; the whole `scripts-node` group was not rerun afterwards.
+   - Dino and shared tests passed locally on SDK 11.0.101 from a private copy, except two cases: `test-map run` at 8463529f1 ran 13 groups and 14747 test cases, and 12 groups passed. `scripts-node` failed on 2 `test-map-selftests` cases, caused by a stale `READERS` line number already on `main`. It is not corrected in this branch (`.github/scripts/test-map-selftests.test.mjs` is not in the diff); the fix is on the PC side or in another PR, and the whole `scripts-node` group was not rerun afterwards.
    - The Android Debug build passed on the same SDK with Android pack 37.2.65.
-   - S21 launch and reading flow (`usage-playback-events.yaml`): not run, the phone was leased by Slice 766 until 12:38Z.
-   - The system-wide PC install is not done.
+   - S21 launch and reading flow (`usage-playback-events.yaml`): failed twice at its second book: opening `good-enough` gave `HOOK open-book failed no reading screen`, because that book is locked without a subscription (log: shelf total=4 shown=2 lapsed=2); `gingerbread-man` and `three-little-pigs` stay free (Slice 773). The flow now opens `gingerbread-man` as its second book (batch 3-2); not rerun yet.
+   - The system-wide PC install is done (2026-12-30).
+   - Finding, not run: `.maestro/dino/leave-book-stops-read.yaml` and `.maestro/dino/default-view-per-book.yaml` also open `good-enough` and may be out of date the same way; not touched.
    *Pins (batch 3, cloud): the PC now has SDK 11.0.101 and workload set 11.0.101.2 system-wide (owner, 2026-12-30), so `global.json`, `tools/cloud/ensure-dotnet.sh` and its test moved to 11.0.101 (`rollForward: latestPatch` kept); the installed-SDK check in the script counts only a 11.0.1xx at or above the floor, and two new tests pin that an installed 11.0.100 does not count and 11.0.102 does.*
 3. [x] `.github/CLAUDE.md`: the toolchain pin paragraphs (iOS, Android, Dino Windows) name the new versions. (2026-12-25: the iOS paragraph already says the `xcode-27` image is generally available since 2026-10-15, [#15397](https://github.com/actions/runner-images/issues/15397), added in cd39b0e14; "public preview" is left only in the `runs-on` comment of `dinoreader-ios.yml` and of RTST's `ios.yml`, so fix the Dino one with item 2.)
    *Batch 1 and 3 (cloud): done in the file (iOS, Android, Dino Windows paragraphs; the SDK-pin paragraph now says the floor is 11.0.101 and that only the Dino app workflows pin it themselves; the local-build line says this PC has SDK 11.0.101 and workload set 11.0.101.2 in `C:\Program Files\dotnet`); the `dinoreader-ios.yml` runs-on comment is corrected.*
@@ -69,7 +70,14 @@ Findings files, both with 0 important findings: `D:/ReadTheStupidText-worktrees/
 #### Small review findings (not fixed)
 
 - `.github/workflows/dinoreader-windows.yml:300` The Windows NuGet cache key does not change with the SDK pin, so the new runtime packs are never saved (`reviews/729-medium.md` #1)
-- `CLAUDE.md:89` Root project notes still name SDK 11.0.100, lines 63 and 89 (`reviews/729-medium.md` #2). No longer true: the floor went back to 11.0.100.
-- `tools/cloud/ensure-dotnet.sh:41` The installed-SDK check matches any 11.0.1xx and ignores the 11.0.101 patch floor (`reviews/729-medium.md` #3). No longer true: the floor went back to 11.0.100.
+- `CLAUDE.md:89` Root project notes still name SDK 11.0.100, lines 63 and 89 (`reviews/729-medium.md` #2). Still open: the root file is not edited here (the index pass lifts it).
+- `tools/cloud/ensure-dotnet.sh:41` The installed-SDK check matches any 11.0.1xx and ignores the 11.0.101 patch floor (`reviews/729-medium.md` #3). Fixed: the floor is 11.0.101 in `global.json` and `ensure-dotnet.sh`, and the check counts only versions at or above it.
 - `docs/plan/slices/729-dino-ios-xcode-27-3.md:38` The item 3 batch note said the `.github/CLAUDE.md` local-build line says SDK 11.0.101 is installed system-wide (`reviews/729-check.md` #1). No longer true: the note is corrected.
 - `.github/CLAUDE.md:100` "the Dino workflows pin 11.0.101 themselves" is too wide: only the Dino app workflows pin it (`reviews/729-check.md` #2)
+
+Small findings of the last review (s729-b3, `/root/reviews/s729-b3-medium.md`), none fixed:
+1. `IosSystemTheme.cs:28` the value is light until a scene connects, so a dark cold launch is to be confirmed on a device.
+2. `IosSystemTheme.cs:28` the cached style is used after the last scene is gone.
+3. The slice file contradicted the code (SDK floor, READERS line, PC install): corrected in batch 3-2.
+4. `tools/cloud/ensure-dotnet.sh:57` relies on the ascending order of `--list-sdks`; an image below the floor gives a misleading error.
+5. `.github/CLAUDE.md:100` names the RTST workflows `ios.yml` and `android.yml` as pinned to the new versions, but they are not.
