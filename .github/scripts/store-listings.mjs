@@ -166,7 +166,8 @@ function setField(obj, name, value) {
  * Merges built listings into the submission JSON that `msstore submission get` printed, and returns the new submission.
  * Only Title, ShortDescription, Description and Keywords of each built language change, plus, when `websiteUrl` is given (Dino only),
  * the website of every existing listing, built or not; every other field (pricing, packages, images, features, release notes) and every
- * language not built (Dino's en and de; RTST builds de and en) is kept exactly. Refuses a submission without Pricing.PriceId, as
+ * language not built (Dino's en and de; RTST builds de and en) is kept exactly, except that `titles` (Dino only, Slice 762) sets the Title of every existing en* listing and of the German one;
+ * `log` then names those titles as read and as sent. Refuses a submission without Pricing.PriceId, as
  * `msstore submission update` does, so a bad read can never reset the app's price. Property names follow the casing already present.
  */
 export function mergeListings(submission, built, websiteUrl, titles) {
@@ -216,19 +217,19 @@ function titleOf(listings, key) {
 /** Log lines (titles only) for every en*, de* and zh* listing: the title as the draft read and as the merged payload sends it. Only when the title pass is on. */
 function titleLog(before, after, titles) {
   if (!titles) return [];
-  const read = before;
-  const sent = after;
-  return Object.keys(sent)
+  return Object.keys(after)
     .filter((k) => ['en', 'de', 'zh'].includes(k.toLowerCase().split('-')[0]))
-    .map((k) => `title ${k}: read ${JSON.stringify(titleOf(read, k) ?? null)}, sent ${JSON.stringify(titleOf(sent, k) ?? null)}`);
+    .map((k) => `title ${k}: read ${JSON.stringify(titleOf(before, k) ?? null)}, sent ${JSON.stringify(titleOf(after, k) ?? null)}`);
 }
 
 /** Slice 762: Dino's English title (publicName) and German title (the `## Title` section of de.md); `errors` names each one that is missing or empty. */
 export function dinoTitles(publicNameJson, deText) {
   const errors = [];
   let en;
-  try { en = JSON.parse(publicNameJson ?? '').publicName; } catch { en = undefined; }
-  if (typeof en !== 'string' || !en.trim()) { errors.push('en: missing publicName in tools/dino/public-name.json'); en = undefined; }
+  let unreadable = false;
+  try { en = JSON.parse(publicNameJson ?? '').publicName; } catch { unreadable = publicNameJson !== undefined; }
+  if (typeof en !== 'string' || !en.trim()) { errors.push(unreadable ? 'en: tools/dino/public-name.json is not valid JSON' : 'en: missing publicName in tools/dino/public-name.json'); en = undefined; }
+  if (en && en.trim().length > LIMITS.title) { errors.push(`en: the public name is longer than ${LIMITS.title} characters`); en = undefined; }
   const de = deText === undefined ? undefined : sectionBody(deText, 'Title')?.split('\n').map((l) => l.trim()).find(Boolean);
   if (!de) errors.push('de: missing title under the Title heading of de.md');
   return { titles: { en: en?.trim(), de }, errors };

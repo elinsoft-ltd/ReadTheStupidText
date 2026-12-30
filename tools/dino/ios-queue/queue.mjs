@@ -834,10 +834,6 @@ function notPassedLine(entries) {
     return [...named('failed', entries.filter(hasFailed)), ...named('still waiting', entries.filter(isOpen))].join('; ');
 }
 
-/**
- * Runs everything that waits now (later entries ride along when they fit), then prints those answers. With `ids`, prints and judges
- * those entries only, answered by whichever run; nothing is run when they all have an answer.
- */
 /** Pure: the entries a `run` without ids covers: all of them with `--all`, else those of `currentBranch` (an entry with no branch is main's code). */
 export function entriesOfBranch(entries, currentBranch, all = false) {
     return all ? entries : entries.filter((entry) => (entry.branch ?? TRUNK) === currentBranch);
@@ -861,6 +857,10 @@ function reportElsewhere(deps, entries) {
     return EXIT.noAnswer;
 }
 
+/**
+ * Runs the entries that wait now (a plain run: those of the current branch; `scope.all`: everything), then prints those answers. With `ids`, prints and judges
+ * those entries only, answered by whichever run; nothing is run when they all have an answer.
+ */
 export async function runQueue(deps, ids = [], scope = {}) {
     const { entries: known } = deps.store.read();
     const unknown = ids.filter((id) => !known.some((entry) => entry.id === id));

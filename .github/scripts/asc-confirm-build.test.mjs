@@ -75,3 +75,17 @@ test('--check asks exactly once: a build that is there is found, one that is not
     assert.equal(await checkBuild(async () => { calls++; throw new Error('503'); }), null);
     assert.equal(calls, 1);
 }));
+
+test('a failed ask of --check does not promise to ask again, a failed poll of the wait does (Slice 769 B1)', async () => {
+    const lines = [];
+    const log = console.log;
+    console.log = (line) => lines.push(line);
+    try {
+        await checkBuild(async () => { throw new Error('503'); });
+        await waitForBuild({ list: async () => { throw new Error('429'); }, waitSeconds: 60, pollSeconds: 30, sleep: async () => { } });
+    } finally { console.log = log; }
+    assert.match(lines[0], /could not be asked \(503\).*treated as not there/);
+    assert.doesNotMatch(lines[0], /will ask again/);
+    assert.match(lines[1], /will ask again: 429/);
+    assert.match(lines.at(-1), /could not be asked \(429\)/, 'the last poll of the wait does not promise another');
+});

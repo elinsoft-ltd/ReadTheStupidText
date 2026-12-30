@@ -368,6 +368,18 @@ internal sealed partial class CornerTabs : Grid
 		SafeAreaEdges = _rail ? new SafeAreaEdges(SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.None, SafeAreaRegions.None) : new SafeAreaEdges(SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.Container); // Slice 738: the bar's line and background run edge to edge, its items clear a side inset (BuildBar); the rail's background runs to the screen edge, its content clears a left safe area
 		Padding = new Thickness(0);
 		var build = new Grid { SafeAreaEdges = SafeAreaEdges.None }; // this Grid keeps the insets; put in when it is complete, as this Grid's only child
+		BuildShape(build);
+		Children.Add(build);
+		ApplyFullWidthEdges(railShape);
+		Restyle();
+		if (pulsing)
+		{
+			Pulse.Run();
+		}
+	}
+
+	private void BuildShape(Grid build)
+	{
 		if (_sizes.TabStacked)
 		{
 			BuildStackedRail(build);
@@ -380,18 +392,14 @@ internal sealed partial class CornerTabs : Grid
 		{
 			BuildBar(build);
 		}
+	}
 
-		Children.Add(build);
+	private void ApplyFullWidthEdges(bool railShape)
+	{
 		if (!railShape && _fullWidth)
 		{
 			ShelfEdges.Apply(this, edgeToEdge: true); // walks the descendants, which include the bar itself, so it sets the bar to None too
 			SafeAreaEdges = new SafeAreaEdges(SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.Container); // after Apply: the bar keeps the home bar's bottom inset (Slice 714)
-		}
-
-		Restyle();
-		if (pulsing)
-		{
-			Pulse.Run();
 		}
 	}
 

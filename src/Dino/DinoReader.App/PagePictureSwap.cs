@@ -102,6 +102,7 @@ public sealed class PagePictureSwap
 		}
 
 		AutomationProperties.SetIsInAccessibleTree(old, false);
+		AutomationProperties.SetExcludedWithChildren(old, true); // Slice 769 B1: the old page's words and picture too, for the 300 ms it stays; the view is removed on the swap
 	}
 
 	private void Listen(AbsoluteLayout layer, List<Image> images, int generation)

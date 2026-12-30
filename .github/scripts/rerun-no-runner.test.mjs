@@ -311,5 +311,5 @@ test('the workflow gives the job time for the 30-minute wait and passes the work
 test('Slice 710: a Mac fallback upload that got no runner after the API upload failed is rerun once, alone', () => {
     const failedApiUpload = job(20, 'testflight-submit-dino', 'failure', 6);
     const noMac = job(21, 'testflight-submit-dino-mac', 'cancelled', 0);
-    assert.deepEqual(RELEASE_JOBS.length > 0 && planRerun(RELEASE_RUN, [failedApiUpload, noMac]).args, ['run', 'rerun', '51594320165', '--job', '21']);
+    assert.deepEqual(planRerun(RELEASE_RUN, [failedApiUpload, noMac]).args, ['run', 'rerun', '51594320165', '--job', '21']);
 });

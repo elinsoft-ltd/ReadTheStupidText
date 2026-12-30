@@ -1505,9 +1505,11 @@ public partial class StorePage : ContentView, ICornerTabView
 			filterSheet: FilterSheetView.IsVisible,
 			bookPage: BookPage.IsVisible, // in two panes too: it spans all three columns
 			plus: PlusPage.IsVisible || MemberSheetView.IsVisible);
-		AutomationProperties.SetExcludedWithChildren(ListPanel, covered.Home);
-		AutomationProperties.SetExcludedWithChildren(AllBooksPage, covered.AllBooks); // the filter panel is its child
-		AutomationProperties.SetExcludedWithChildren(BookPage, covered.BookPage);
+		CoveredView.SetHidden(ListPanel, covered.Home);
+		CoveredView.SetHidden(TwoPaneTitle, covered.Home); // Slice 769 B1: the home's own title and member badge row (with the language button) lie under the same pages as the list
+		CoveredView.SetHidden(MemberBadgeRow, covered.Home);
+		CoveredView.SetHidden(AllBooksPage, covered.AllBooks); // the filter panel is its child
+		CoveredView.SetHidden(BookPage, covered.BookPage);
 		SyncPaneLine();
 		ReportSubPage();
 		LogPanes();
