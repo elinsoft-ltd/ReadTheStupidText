@@ -23,7 +23,10 @@ export const LinkStep = {
   TokenFailed: "token_failed",
   Refresh: "refresh",
   AccountReported: "account_reported",
-  // Slice 759: why a call's login was refused (beside its Client.AuthTokenExpired fault row).
+  // Slice 759: why a call's login was refused (beside its Client.AuthTokenExpired fault row), for a browse and, since Slice 780, for a refused refreshAuthToken.
+  // How to read the counts (Slice 780): `login_other_home` means "no linked home for this household", so a home that was unlinked or purged counts there too;
+  // `refused:app_link:no_state` is a callback with no readable state (real Sonos callbacks carry one); `refused:confirm:*` counts refused calls, not failed adds, so a first
+  // refused call of a link that then succeeds is in it; a confirm that throws writes `refused:confirm:unavailable` and `confirm_refused`.
   LoginMissing: "login_missing",
   LoginPartial: "login_partial",
   LoginOtherHome: "login_other_home",

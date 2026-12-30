@@ -118,10 +118,10 @@ use_scheme_approval() {
 }
 
 # Slice 780 (Slice 760 item 18): the first simulator gets a cold start and the Maestro driver warm-up before its flows; a replacement got neither, and in run 52609518908 its first
-# flow left the app on the shelf for 120 s. That the missing warm-up is the cause is likely, not shown (the log has no app lines after the launch). Off (0) unless the caller sets
-# SIM_REPLACE_WARM_SECONDS, so the Duo loop's time budget (counted in ios-sim-duo-retry-fits.sh) is unchanged. A failed warm-up is a warning: the flow starts the driver itself.
+# flow left the app on the shelf for 120 s. That the missing warm-up is the cause is likely, not shown (the log has no app lines after the launch). 240 s by default;
+# the Duo loop's caller (ios-sim-duo-replace.sh) sets SIM_REPLACE_WARM_SECONDS=0, so its time budget (counted in ios-sim-duo-retry-fits.sh) is unchanged. A failed warm-up is a warning: the flow starts the driver itself.
 warm_driver() {
-  local seconds="${SIM_REPLACE_WARM_SECONDS:-0}"
+  local seconds="${SIM_REPLACE_WARM_SECONDS:-240}"
   [ "$seconds" -gt 0 ] 2>/dev/null || return 0
   say "REPLACEMENT SIM: warming up the Maestro driver on $1 (at most $seconds s)"
   DRIVER_READY_BUDGET_SECONDS="$seconds" run_capped "$seconds" - bash "$DIR/ios-sim-driver-ready.sh" "$1" || say "::warning::the Maestro driver did not answer the warm-up on the replacement $1; the flow starts it itself"
