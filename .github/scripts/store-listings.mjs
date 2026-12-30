@@ -227,11 +227,12 @@ export function dinoTitles(publicNameJson, deText) {
   const errors = [];
   let en;
   let unreadable = false;
-  try { en = JSON.parse(publicNameJson ?? '').publicName; } catch { unreadable = publicNameJson !== undefined; }
+  try { en = JSON.parse(publicNameJson ?? '')?.publicName; } catch { unreadable = publicNameJson !== undefined; }
   if (typeof en !== 'string' || !en.trim()) { errors.push(unreadable ? 'en: tools/dino/public-name.json is not valid JSON' : 'en: missing publicName in tools/dino/public-name.json'); en = undefined; }
   if (en && en.trim().length > LIMITS.title) { errors.push(`en: the public name is longer than ${LIMITS.title} characters`); en = undefined; }
   const de = deText === undefined ? undefined : sectionBody(deText, 'Title')?.split('\n').map((l) => l.trim()).find(Boolean);
   if (!de) errors.push('de: missing title under the Title heading of de.md');
+  if (de && de.length > LIMITS.title) errors.push(`de: the title is longer than ${LIMITS.title} characters`); // Slice 780: the limit holds for the German title too
   return { titles: { en: en?.trim(), de }, errors };
 }
 

@@ -1547,6 +1547,7 @@ test("a database that cannot be read counts the link as refused with the reason 
   await new Promise((resolve) => setTimeout(resolve, 20));
   const refused = seen.map((point) => point.blobs[8]).filter((detail) => detail.startsWith("refused:"));
   assert.deepEqual(refused.sort(), ["refused:app_link:unavailable", "refused:confirm:unavailable", "refused:token:unavailable"]);
+  assert.ok(seen.some((point) => point.blobs[8] === "confirm_refused"), "Slice 780: a confirm that throws is also counted as confirm_refused");
 });
 
 // Slice 771 part B: "Sonos needs Plus", the reconnect limit and their counts. Off in the committed configs; every case below turns the rule on through `links.rule`.

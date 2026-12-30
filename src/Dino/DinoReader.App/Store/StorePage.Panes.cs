@@ -277,7 +277,7 @@ public partial class StorePage
 
 		Grid.SetColumn(_bookLanguage, two ? 2 : 0);
 		_bookLanguage.HorizontalOptions = LayoutOptions.End;
-		_bookLanguage.Margin = two ? new Thickness(0, (StoreLayout.DuoHeaderHeight - StoreLayout.DuoLanguageButtonHeight) / 2, StoreLayout.DuoSide, 0) : new Thickness(0, ShopButtonTop, ShopButtonSide, 0);
+		_bookLanguage.Margin = two ? new Thickness(0, (StoreLayout.DuoHeaderHeight - StoreLayout.DuoLanguageButtonHeight) / 2, StoreLayout.DuoSide, 0) : new Thickness(0, ShopButtonTop, _sizes.BookSide, 0); // Slice 780 A5: the book page's own side (20 on a phone), not the home's 18, so the button ends at the page's right margin
 	}
 
 	// In two panes the pages reach the window's bottom (the bar no longer takes a row under them), so their last content keeps clear of the system gesture area itself. Only the bottom edge, written when it changes.

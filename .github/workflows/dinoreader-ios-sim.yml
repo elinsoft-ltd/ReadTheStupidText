@@ -784,7 +784,7 @@ jobs:
           # The old one's app log goes to sim-lost-log.txt first (read by the log checks later); the flow is named in sim-replaced.txt. A failure to make one is a warning: the remaining retries try again and the flow still fails in the end.
           replace_lost_sim() {
             local replaced old_udid="$SIM_UDID"
-            if replaced="$(bash .github/scripts/ios-sim-replace.sh replace "$SIM_UDID" "$APP_PATH" < /dev/null)"; then
+            if replaced="$(SIM_REPLACE_WARM_SECONDS=240 bash .github/scripts/ios-sim-replace.sh replace "$SIM_UDID" "$APP_PATH" < /dev/null)"; then # Slice 780: driver warm-up on the replacement, like the first simulator
               SIM_UDID="${replaced#udid=}"
               export SIM_UDID
               if [ "$SIM_UDID" != "$old_udid" ]; then

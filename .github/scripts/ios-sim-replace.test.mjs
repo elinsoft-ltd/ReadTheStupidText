@@ -73,6 +73,16 @@ test('a dead simulator is replaced: new one created and booted, app installed on
     assert.match(r.stderr, /::warning::.*clean app state/);
 });
 
+test('Slice 780: the replacement warms up the Maestro driver only when the caller asks (SIM_REPLACE_WARM_SECONDS), and a failed warm-up never fails the replacement', () => {
+    const off = run(`replace ${OLD} /app/Dino.app`, 'dead');
+    assert.doesNotMatch(off.stderr, /warming up the Maestro driver/);
+
+    const on = run(`replace ${OLD} /app/Dino.app`, 'dead', { SIM_REPLACE_WARM_SECONDS: '5' });
+    assert.equal(on.status, 0, on.stderr);
+    assert.equal(on.stdout.trim(), 'udid=UDID-NEW');
+    assert.match(on.stderr, /REPLACEMENT SIM: warming up the Maestro driver on UDID-NEW/);
+});
+
 test('the old simulator is deleted by the boot script (same name) before the new one is made', () => {
     const r = run(`replace ${OLD} /app/Dino.app`, 'dead');
 

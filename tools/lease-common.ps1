@@ -432,8 +432,13 @@ function Test-ShellToolWrites([string]$Name, [string[]]$Rest) {
 function Test-DumpsysWrites([string[]]$Rest) {
     $tail = @(Skip-ShellOptions $Rest)
     if ($tail.Count -lt 2) { return $false }
-    if ($tail[0] -ceq 'battery') { return [bool]($tail[1] -cin 'set', 'unplug', 'reset') }
-    if ($tail[0] -ceq 'deviceidle') { return [bool]($tail[1] -cin 'force-idle', 'unforce', 'enable', 'disable', 'step') }
+    if ($tail[0] -ceq 'battery') { return [bool]($tail[1] -cin 'set', 'unplug', 'reset', 'ac', 'usb', 'wireless', 'status', 'level') }   # Slice 780: the short forms `battery ac 0` / `battery level 5` write too
+    if ($tail[0] -ceq 'deviceidle') {
+        if ($tail[1] -cin 'force-idle', 'unforce', 'enable', 'disable', 'step') { return $true }
+        # `whitelist +pkg` / `-pkg` and `tempwhitelist <pkg>` change the lists; a bare `whitelist` or `tempwhitelist` only prints them
+        if ($tail[1] -ceq 'whitelist') { return [bool]($tail.Count -ge 3 -and $tail[2] -match '^[+-]') }
+        if ($tail[1] -ceq 'tempwhitelist') { return $tail.Count -ge 3 }
+    }
     return $false
 }
 

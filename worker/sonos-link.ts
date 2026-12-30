@@ -1040,7 +1040,10 @@ export async function handleLinkApi(request: Request, links: SonosLinks, usage?:
     return op === LinkOp.Renew ? await renewCall(body, links.db, links, request) : await unlinkCall(body, links.db, clock(links));
   } catch (error) {
     console.warn(`${D1_ERROR_LOG} error=${error instanceof Error ? error.name : typeof error}`);
-    if (op === LinkOp.Confirm) void recordLinkRefusal(usage, RefusedCall.Confirm, RefusalReason.Unavailable, request, stringField(body, "version"));
+    if (op === LinkOp.Confirm) {
+      void recordLinkRefusal(usage, RefusedCall.Confirm, RefusalReason.Unavailable, request, stringField(body, "version"));
+      void recordLinkStep(usage, LinkStep.ConfirmRefused, request, stringField(body, "version")); // Slice 780: a confirm that threw is a refused one too, so older numbers compare
+    }
     return jsonResponse(503, { error: "unavailable" });
   }
 }
