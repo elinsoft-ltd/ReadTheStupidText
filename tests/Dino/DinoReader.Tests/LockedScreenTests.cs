@@ -44,15 +44,15 @@ public sealed class LockedScreenTests
     [Fact]
     public void No_text_of_the_preview_set_in_any_language_sells()
     {
-        string folder = Path.Combine(StarterBuilder.RepoRoot(), FeatureFolder.Replace('/', Path.DirectorySeparatorChar));
-        string[] files = [.. Directory.GetFiles(folder, "Preview*.resx")];
+        string[] files = ["Preview.resx", .. UiLanguage.Supported.Where(code => code != "en").Select(code => $"Preview.{code}.resx")];
 
         Assert.True(files.Length >= 15);
-        foreach (string file in files)
+        foreach (string name in files)
         {
-            string[] keys = [.. Regex.Matches(File.ReadAllText(file), "<data name=\"(\\w+)\"").Select(match => match.Groups[1].Value)];
+            string text = SourceText.Read($"{FeatureFolder}/{name}");
+            string[] keys = [.. Regex.Matches(text, "<data name=\"(\\w+)\"").Select(match => match.Groups[1].Value)];
             Assert.Empty(keys.Where(key => Regex.IsMatch(key, "Buy|Plus|Price|Plan|Subscri", RegexOptions.IgnoreCase)));
-            Assert.DoesNotContain("Preview_Back\"", File.ReadAllText(file)); // "Back to the store" went with the store's end sheet
+            Assert.DoesNotContain("Preview_Back\"", text); // "Back to the store" went with the store's end sheet
         }
     }
 
