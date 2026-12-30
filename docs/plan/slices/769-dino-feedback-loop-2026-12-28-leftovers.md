@@ -1,7 +1,7 @@
 # Slice 769 — Dino: leftovers of night 2026-12-28-1931 and the open small review findings
 **Product:** Dino
 
-*In progress* (Part B claimed 2026-12-29, branch `feat/s769-2`): Part A built 2026-12-29 (PR #2779), Part B is being built in its own pull request. Planned 2026-12-29 by the feedback loop. Each part builds and merges alone.
+*Both parts done* (2026-12-30): Part A built 2026-12-29 (PR #2779), Part B built on branch `feat/s769-2` in its own pull request. Planned 2026-12-29 by the feedback loop. Each part builds and merges alone.
 
 **Untried:** none
 
@@ -34,7 +34,8 @@
 
 - [session] A7: a Left while the story is still loading. The "just opened" case found the read already started at its first Left. `LeftStepBackTests` covers the class only with the flag that playing and loading share (`playing: true`); no test covers `ReadingPage.SkipAsync` setting it in the loading state.
 - [phone] A3: the phone runner's restore on a real phone after the batch 3 change of `tools/phone/flows-lib.ps1`.
-- [phone] A1: `dino-shelf-columns` timed out at 6 minutes and `dino-landscape-shelf` at 2 minutes on the emulator during the check, so neither has a pass from this slice.
+- [phone] A1: `dino-shelf-columns` timed out at 6 minutes and `dino-landscape-shelf` at 2 minutes on the emulator during the check, so neither has a pass from this slice; `dino-shelf-columns` also timed out twice at 422 s in Part B.
+- [phone] B1: the Store with TalkBack and VoiceOver on real phones; the fix was proven by screen dumps on the emulator only.
 
 ## Review
 
@@ -42,6 +43,18 @@
 - review read: D:/ReadTheStupidText-worktrees/reviews/s769-b3-high.md findings 6/6 "The edit dropped the space before the comment"
 - Last review of the whole branch (high, `reviews/s769-b3-high.md`): 0 important findings, 6 small, listed below.
 - The batch 1 review and the A6 review of PR #2740 have no findings file under `reviews/` on this PC, so they were not read again for this list; it takes their findings from the results lines written for them.
+- Part B's reviews: `reviews/s769-2-high.md` (1 important, fixed by reverting the accessibility change of the locked reading page; 5 small), `reviews/s769-2-medium.md` (0 findings), `reviews/s769-2-fix-medium.md` (1 important, fixed: the outdated assertion in `StoreListChangeGuardTests.cs` now asserts `CoveredView.SetHidden(ListPanel,`; 1 small, not fixed).
+- Skipped #2 (`reviews/s769-2-fix-medium.md`): "summary says it hides from UI Automation, but MAUI's Windows mapper for ExcludedWithChildren is empty." - small, not promoted to important
+- review read: D:/ReadTheStupidText-worktrees/reviews/s769-2-high.md findings 6/6 "The commit retry resends the commit when `readState` fails"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s769-2-medium.md findings 0/0 "No new findings."
+- review read: D:/ReadTheStupidText-worktrees/reviews/s769-2-fix-medium.md findings 2/2 "the Dino test run fails"
+- `reviews/s769-2-fix2-medium.md` (the corrected assertion and the `test-map.json` line for `CoveredViewGuardTests`): 0 findings.
+- Skipped #2 (`reviews/s769-2-high.md`): "The commit retry resends the commit" - small, not promoted; listed under *Small findings of Part B's reviews*.
+- Skipped #3 (`reviews/s769-2-high.md`): "The new 200-char limit check" - small, not promoted; listed under *Small findings of Part B's reviews*.
+- Skipped #4 (`reviews/s769-2-high.md`): "equals the job's 75 minutes" - small, not promoted; listed under *Small findings of Part B's reviews*.
+- Skipped #5 (`reviews/s769-2-high.md`): "still read as safe" - small, not promoted; listed under *Small findings of Part B's reviews*.
+- Skipped #6 (`reviews/s769-2-high.md`): "into the printed command" - small, not promoted; listed under *Small findings of Part B's reviews*.
+- Skipped #2 (`reviews/s769-2-fix-medium.md`): "MAUI's Windows mapper for ExcludedWithChildren is empty" - small, not promoted; listed under *Small findings of Part B's reviews*.
 
 #### Small review findings (not fixed)
 
@@ -59,7 +72,7 @@
 
 ### Rules to lift
 
-none
+- For `src/Dino/DinoReader.App/CLAUDE.md`: Hide a covered view from screen readers only through `CoveredView.SetHidden`; MAUI on Android never undoes `ExcludedWithChildren` when it goes back to false. (Slice 769: docs/plan/slices/769-dino-feedback-loop-2026-12-28-leftovers.md)
 
 ### README lines to lift
 
@@ -67,11 +80,11 @@ none
 
 ## Part B: the open small findings
 
-- [ ] B1. Take every open line of `docs/plan/small-findings.md`: fix it, or drop it with a one-line reason here (RTST-only lines are dropped). Delete each handled line from that file. Verify: no line that was open when this part started is left.
+- [x] B1. Take every open line of `docs/plan/small-findings.md`: fix it, or drop it with a one-line reason here (RTST-only lines are dropped). Delete each handled line from that file. Verify: no line that was open when this part started is left.
 
 #### B1 results
 
-Built in the cloud on 2026-12-29 (batch 1); the box stays unticked: the two lines of Slice 504 (dino-marketing) stay in `small-findings.md` for the PC, and nothing here ran on a device. Hold time read from the code: `HoldTracker.GateHold` is 1 second (Slice 767).
+Built in the cloud on 2026-12-29 (batch 1). The two lines of Slice 504 (dino-marketing) are now settled and the PC checks ran on 2026-12-29/30, see *PC checks*. Hold time read from the code: `HoldTracker.GateHold` is 1 second (Slice 767).
 
 **Slice 768 (5)**
 - fixed: `ios-no-runner.test.mjs` (the failure() assertion now reads the publish job's own text; a renamed or removed job fails, `testflight-submit-dino-mac` is in the list; the Publish step has no `if:` and no step of the job runs on `always()`).
@@ -192,11 +205,15 @@ Built in the cloud on 2026-12-29 (batch 1); the box stays unticked: the two line
 - dropped: StorePaneState.cs:62 the two-pane member sheet hides the left page: which pane the sheet covers is only visible on a fold-out device.
 - dropped: StorePage.BookPage.cs:138 comment names a case no longer possible: the comment names the fold return and the first-book rebuild, both still there.
 
-**Counts:** fixed 54, dropped 92, left 2 (Slice 504, dino-marketing): 54 + 92 + 2 = 148 (checked: the file held 148 lines starting with `- ` before and holds 2 now).
+**Slice 504, dino-marketing (2)**
+- dropped: menu dots cover cover titles on shot 6: looked at the iPhone 6.9 picture of 27 December: the round menu buttons lie over the ends of the titles because that is the app's own shelf design, the picture shows the app as it is (the iPad picture was not looked at).
+- dropped: `iphone-duo-inner-captioned` has no `hi` folder: nothing uses one: `.github/scripts/asc-duo-media.json`, the list of Duo pictures sent to Apple, names 14 languages and no `hi`, for the inner and the outer set alike.
 
-**Changed behaviour a user can meet (no new screen, button or choice):** the covered Store home's title and member badge row (with the language button) are hidden from screen readers under a covering page (platform property `ExcludedWithChildren`, as `StorePage` already does for the list); a failed animal clip reports the existing `speech:animal_clip_play_failed` count. Nothing else: no analytics event is new; no book reading changed (`ReaderSchema.Version` unchanged).
+**Counts:** fixed 54, dropped 94, left 0: 54 + 94 = 148.
 
-**Not built here (MAUI, Android, iOS, Windows):** `PagePictureSwap.cs`, `CornerTabs.cs` (split of `Rebuild`), `StorePage.xaml.cs`, `ReadingSession.Premade.cs`, `GalleryPage.xaml.cs` (comment). Core, tests and the node scripts were run: `ShelfColumnsCheckTests`, `PageSwapTests` (42 passed), the script tests of `store-listings`, `ios-no-runner`, `rerun-no-runner`, `asc-confirm-build`, `testflight-upload-api`, `fetch-live-audio-packs`, `test-map-selftests`. PowerShell: `tools/emulator/test-lease.ps1` does not run on Linux (`Start-Process -WindowStyle`), so only the changed function was run through `pwsh` (the new write and read lines give the wanted answers); `test-targets.ps1`, `dino-keyboard.ps1` and `dino-playlists.ps1` were not run here.
+**Changed behaviour a user can meet (no new screen, button or choice):** the covered Store home's title and member badge row (with the language button) are hidden from screen readers under a covering page (platform property `ExcludedWithChildren`, as `StorePage` already does for the list); TalkBack users can read the Store again after a book page closes; a failed animal clip reports the existing `speech:animal_clip_play_failed` count. Nothing else: no analytics event is new; no book reading changed (`ReaderSchema.Version` unchanged).
+
+**Built since the cloud batch (MAUI):** the cloud did not build `PagePictureSwap.cs`, `CornerTabs.cs` (split of `Rebuild`), `StorePage.xaml.cs`, `ReadingSession.Premade.cs` or `GalleryPage.xaml.cs` (comment); they are now built on Windows and Android, and on iOS by the simulator run under *PC checks*. In the cloud, core, tests and the node scripts were run: `ShelfColumnsCheckTests`, `PageSwapTests` (42 passed), the script tests of `store-listings`, `ios-no-runner`, `rerun-no-runner`, `asc-confirm-build`, `testflight-upload-api`, `fetch-live-audio-packs`, `test-map-selftests`. PowerShell: `tools/emulator/test-lease.ps1` does not run on Linux (`Start-Process -WindowStyle`), so only the changed function was run through `pwsh` (the new write and read lines give the wanted answers); `test-targets.ps1`, `dino-keyboard.ps1` and `dino-playlists.ps1` were not run here.
 
 **Small findings of Part B's reviews (not fixed)**
 - .github/scripts/testflight-upload-api.mjs:332 the commit retry can meet a 409 after a first commit that Apple applied but whose answer was lost, so a received upload is reported as failed (reviews/s769-2-high.md #2)
@@ -204,12 +221,13 @@ Built in the cloud on 2026-12-29 (batch 1); the box stays unticked: the two line
 - .github/workflows/release-dino.yml:529 setup 5 + upload 30 + confirm 40 fills the job's 75 minutes with no slack (reviews/s769-2-high.md #4)
 - tools/lease-common.ps1:432 `Test-DumpsysWrites` leaves `deviceidle whitelist`, `tempwhitelist` and `battery ac|usb|status|level` as reads (reviews/s769-2-high.md #5)
 - tools/test-targets.ps1:205 the `-Base` value is printed unquoted in the command (reviews/s769-2-high.md #6)
+- src/Dino/DinoReader.App/CoveredView.cs:8 on Windows MAUI ignores the property, so Narrator still reads covered Store pages (reviews/s769-2-fix-medium.md #2; the comment at line 3 still names UI Automation)
 
 **Triage of review 1** (`/root/reviews/s769-2-high.md`, 1 important, 5 small): #1 fixed by reverting the accessibility change of the locked reading page and the `dino-playlists.ps1` comment (both files equal `origin/main` again); #2 to #6 small, listed above.
 
-**To check on the PC**
-- Windows VM, `dino-keyboard`: the lock-row stage (Books tab name polled, restart count in the failure text) and the gate stage (comment only).
-- Windows PowerShell 5.1 parse of `dino-keyboard.ps1`, `lease-common.ps1`, `test-targets.ps1`; `test-lease.ps1` and `test-test-targets.ps1` in both shells.
-- Emulator flow `dino-shelf-columns` (new `onFlowComplete` rotation) and the Maestro lint of the 14 flows whose comments changed.
-- iOS simulator queue: `ios-release-stall-spans.yaml` (the voice step accepts "Read Pip’s line"; Continue only on the first wording).
-- Windows head Release build (`Build-TestPackage.ps1 -App dino`) and the Android Debug build: `CornerTabs.cs`, `PagePictureSwap.cs`, `StorePage.xaml.cs`, `ReadingSession.Premade.cs` were edited without a build; with TalkBack or Narrator look at the Store home under a book page.
+**PC checks (2026-12-29/30)**
+- Windows Release build passed; VM `dino-keyboard` passed, 14 restarts in 57 s showed the lock row and the selected Books tab.
+- PowerShell 5.1 parse of 6 scripts: 0 errors; `test-lease.ps1` and `test-test-targets.ps1` passed in 5.1 and 7; flow lint: 11 flows, 0 findings; actionlint on the 3 changed workflows passed.
+- iOS simulator, `ios-release-stall-spans.yaml` on a Release build: run 52637253805 passed.
+- Android Debug build passed. Store home under a book page: FAILED first, then fixed. After the first book page closed, the Store's list stayed hidden from TalkBack (compressed screen dumps: "Free books" 1/0/0, "See all" 3/0/0 for before / book page / after). Cause: MAUI on Android writes "hide with children" for true but nothing for false. The list already had this fault before Slice 769; B1 had extended it to the title and badge row. Fix: `CoveredView.SetHidden` puts Android's value back, used for all five calls in `StorePage.SyncCoveredPages`; `CoveredViewGuardTests` keeps other code from calling the property directly. Rechecked on the emulator with two open and close rounds: 1/0/1/1 and 3/0/3/3. iOS restores the value itself (read in MAUI's source, not run on a device).
+- `onFlowComplete` of `dino-shelf-columns`: shown with a short test flow using the same block: portrait after a pass and after a failed step, and still sideways without the block. The full flow `dino-shelf-columns` timed out twice at its 422 s budget with no failed step (one run ended before `landscape-reorder`).
