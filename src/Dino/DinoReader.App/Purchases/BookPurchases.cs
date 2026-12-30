@@ -219,10 +219,13 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     /// <summary>Slice 647 part C2: true while a paid book of the last read has no live price (the store page's failure message shows only then).</summary>
     public bool PricesMissing => _ledger.Missing;
 
-    /// <summary>Review 647bcd 9: true when the store itself (this session's live read) gave the product a price; a saved price shown on a card is not one, and a plan can be bought only after a live read.</summary>
     /// <summary>Slice 775 part A: what the store said beside each live price of this session (no saved ones); none while payments cannot be taken.</summary>
     public IReadOnlyDictionary<string, BookPrice> LiveDetails => NoPayments ? new Dictionary<string, BookPrice>() : _liveDetails;
 
+    /// <summary>Slice 775 part A: true once the first price read of this session has ended (a good answer or not); before it a missing price is still loading, never Plus only.</summary>
+    public bool PriceReadEnded => _answered;
+
+    /// <summary>Review 647bcd 9: true when the store itself (this session's live read) gave the product a price; a saved price shown on a card is not one, and a plan can be bought only after a live read.</summary>
     public bool HasLivePrice(string productId) => !NoPayments && BookAccess.HasPrice(_live.GetValueOrDefault(productId));
 
     private Task ReadForRetryAsync()
@@ -1001,12 +1004,15 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     // The store's own prices of this session overlaid with an answer's; nothing about ownership changes. True when a card may show something else.
     private bool KeepLivePrices(IReadOnlyDictionary<string, string> prices, string? currency, bool? trialAvailable, IReadOnlyDictionary<string, BookPrice>? details = null)
     {
+        IReadOnlyDictionary<string, BookPrice> detailsBefore = _liveDetails;
         _liveDetails = BookAccess.KeepDetails(_liveDetails, prices, details); // Slice 775 part A
+        bool detailsChanged = !BookAccess.SameDetails(detailsBefore, _liveDetails); // offer, full price or currency alone still redraws the cards
         _live = BookAccess.KeepPrices(BookAccess.PreferOwnPrices(_live, prices, LastListed()), prices); // Slice 647: a failed or partial read never blanks a card; Slice 754: an earlier price of the group's product steps aside once this read priced its books one by one
         _liveCurrency = prices.Values.Any(BookAccess.HasPrice) && !string.IsNullOrWhiteSpace(currency) ? currency : _liveCurrency; // review 647bcd 4: a saved price in another currency is not shown beside these
         bool trialChanged = trialAvailable is not null && trialAvailable != _snapshot.TrialAvailable;
         _snapshot = _snapshot with { TrialAvailable = trialAvailable ?? _snapshot.TrialAvailable }; // a read that says nothing about the trial keeps the last answer, like the prices
-        return RebuildShownPrices() || trialChanged;
+        bool shownChanged = RebuildShownPrices(); // always run: it keeps the shown prices current
+        return shownChanged || trialChanged || detailsChanged;
     }
 
     // Slice 455: what one read did, for the restore count: the kept snapshot, what the store answered this time (null when the read threw) and whether the device had internet for it.
@@ -1807,7 +1813,7 @@ public sealed class BookSales(AppConfigClient config, BookPurchases purchases, I
             return BookAccess.Plan(false, item, onShelf, purchases.OwnedShown, snapshot.Pending, price); // Slice 773: a kept free book is never offered for sale
         }
 
-        return BookAccess.Plan(SwitchKnownOn, item, onShelf, purchases.OwnedShown, snapshot.Pending, price, purchases.Answer, lapsed: IsLocked(item.Id), finishing: IsFinishing(item), detail: BookAccess.DetailOf(item, purchases.LiveDetails));
+        return BookAccess.Plan(SwitchKnownOn, item, onShelf, purchases.OwnedShown, snapshot.Pending, price, purchases.Answer, lapsed: IsLocked(item.Id), finishing: IsFinishing(item), detail: BookAccess.DetailOf(item, purchases.LiveDetails), priceRead: purchases.PriceReadEnded);
     }
 
     /// <summary>Slice 754 part D: the book, or a plan that includes it, was just bought and the store has not listed it yet.</summary>

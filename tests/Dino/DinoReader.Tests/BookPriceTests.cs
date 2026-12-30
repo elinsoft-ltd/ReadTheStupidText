@@ -117,6 +117,38 @@ public class BookPriceTests
         Assert.False(BookAccess.Plan(true, Book("a"), false, None, None, null, StoreAnswer.Answered, finishing: true).PlusOnly); // finishing
     }
 
+    // ---- review fix (a): Plus only needs a price read of this session that really ended ----
+
+    [Fact]
+    public void Before_the_first_price_read_ended_a_book_with_no_price_is_not_plus_only()
+    {
+        StoreCardPlan cold = BookAccess.Plan(true, Book("a"), false, None, None, null, StoreAnswer.Answered, priceRead: false);
+        StoreCardPlan answered = BookAccess.Plan(true, Book("a"), false, None, None, null, StoreAnswer.Answered, priceRead: true);
+        StoreCardPlan failed = BookAccess.Plan(true, Book("a"), false, None, None, null, StoreAnswer.PriceQueryFailed, priceRead: true);
+
+        Assert.False(cold.PlusOnly);
+        Assert.True(answered.PlusOnly); // a read ended with an answer and no price
+        Assert.False(failed.PlusOnly); // a read that failed
+    }
+
+    // ---- review fix (b): a change of the kept details alone is a change ----
+
+    [Fact]
+    public void Details_are_the_same_only_when_every_value_is_the_same()
+    {
+        BookPrice offer = BookPrice.From("£0.99", 0.99m, "GBP", normalAmount: 1.99m)!;
+        BookPrice sameOffer = BookPrice.From("£0.99", 0.99m, "GBP", normalAmount: 1.99m)!;
+        BookPrice fullPrice = BookPrice.From("£0.99", 0.99m, "GBP")!;
+        BookPrice dollars = BookPrice.From("$0.99", 0.99m, "USD", normalAmount: 1.99m)!;
+        var one = new Dictionary<string, BookPrice> { [Prefix + "a"] = offer };
+
+        Assert.True(BookAccess.SameDetails(one, new Dictionary<string, BookPrice> { [Prefix + "a"] = sameOffer }));
+        Assert.False(BookAccess.SameDetails(one, new Dictionary<string, BookPrice> { [Prefix + "a"] = fullPrice })); // the offer went
+        Assert.False(BookAccess.SameDetails(one, new Dictionary<string, BookPrice> { [Prefix + "a"] = dollars })); // the currency changed
+        Assert.False(BookAccess.SameDetails(one, new Dictionary<string, BookPrice>()));
+        Assert.False(BookAccess.SameDetails(one, new Dictionary<string, BookPrice> { [Prefix + "b"] = offer }));
+    }
+
     // ---- A2: the price of the product Buy buys, with its offer ----
 
     [Fact]

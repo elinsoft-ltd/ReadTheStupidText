@@ -300,7 +300,7 @@ public static class BookAccess
     }
 
     /// <summary>What the store card shows for the book; <paramref name="price"/> is the store's formatted price for the book's product, or null when not known; <paramref name="answer"/> is how the latest store read went (Slice 358): only a store that was not reached makes a missing price "connect to buy", every other way of having no price is "not for sale now".</summary>
-    public static StoreCardPlan Plan(bool paidBooksOn, StoreItem item, bool onShelf, IReadOnlySet<string> owned, IReadOnlySet<string> pending, string? price, StoreAnswer answer = StoreAnswer.NotReached, bool lapsed = false, bool finishing = false, BookPrice? detail = null)
+    public static StoreCardPlan Plan(bool paidBooksOn, StoreItem item, bool onShelf, IReadOnlySet<string> owned, IReadOnlySet<string> pending, string? price, StoreAnswer answer = StoreAnswer.NotReached, bool lapsed = false, bool finishing = false, BookPrice? detail = null, bool priceRead = true)
     {
         BookState state = StateOf(paidBooksOn, item, onShelf, owned, pending, lapsed, finishing);
         StoreAction action = state switch
@@ -311,16 +311,20 @@ public static class BookAccess
             BookState.Finishing => StoreAction.Finishing,
             _ => BuyableAction(price, answer),
         };
-        return new StoreCardPlan(state, action, action == StoreAction.Buy ? price : null, IsPlusOnly(state, action, answer), action == StoreAction.Buy && detail?.Shown == price ? detail : null);
+        return new StoreCardPlan(state, action, action == StoreAction.Buy ? price : null, IsPlusOnly(state, action, answer, priceRead), action == StoreAction.Buy && detail?.Shown == price ? detail : null);
     }
 
     /// <summary>
-    /// Slice 775 part A: the state <b>Plus only</b>: a paid book the store was asked about in full (<see cref="StoreAnswer.Answered"/>) and has no product for. Prices still loading, a failed or partly failed read, a store that was not reached,
+    /// Slice 775 part A: the state <b>Plus only</b>: a paid book the store was asked about in full (<see cref="StoreAnswer.Answered"/>) and has no product for, and only once a price read of this session really ended (<c>priceRead</c>: at a cold start the answer says Answered before the first read has ended). Prices still loading, a failed or partly failed read, a store that was not reached,
     /// purchases forbidden and payments blocked are never Plus only (the answer says so); a book that is owned, waiting, finishing or on the shelf is not buyable and so never Plus only. Its action stays
     /// <see cref="StoreAction.NotForSaleNow"/> (no price, no Buy) until part D draws it.
     /// </summary>
-    public static bool IsPlusOnly(BookState state, StoreAction action, StoreAnswer answer) =>
-        state == BookState.Buyable && action == StoreAction.NotForSaleNow && answer == StoreAnswer.Answered;
+    public static bool IsPlusOnly(BookState state, StoreAction action, StoreAnswer answer, bool priceRead = true) =>
+        priceRead && state == BookState.Buyable && action == StoreAction.NotForSaleNow && answer == StoreAnswer.Answered;
+
+    /// <summary>Slice 775 part A: whether two kept price-detail sets are the same by value (offer, full price, currency and amount of every product), so a change of the details alone redraws a card.</summary>
+    public static bool SameDetails(IReadOnlyDictionary<string, BookPrice> left, IReadOnlyDictionary<string, BookPrice> right) =>
+        left.Count == right.Count && left.All(pair => right.TryGetValue(pair.Key, out BookPrice? other) && pair.Value == other);
 
     /// <summary>
     /// Slice 775 part A: the product the Buy button buys for a book: its first product that is not a subscription plan. <c>StorePage.BuyAsync</c> picks it the same way (<c>row.Item.Products.FirstOrDefault(p => !SubscriptionProducts.Is(p))</c>);
