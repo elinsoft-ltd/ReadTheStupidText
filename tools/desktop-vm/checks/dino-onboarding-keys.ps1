@@ -3,7 +3,7 @@
 # Steps: language page: a press on English saves it and moves on (no Continue) -> the story languages: Space ticks the focused row, Esc does nothing (setup never goes back), Enter is Continue -> the listen step, from the page inside the
 # app: Space presses the focused flag, a held Enter is Continue and does not press Record -> the voice step: Enter is Record; a refused microphone, Stop or Skip ends it -> the shelf is empty, so setup ends in the Store, unlocked (the rail's lock row reads unlocked).
 # Slice 701 part E (boards win_O1 to win_O5): on each of the four steps the logo or the picture is on the left and the step on the right half, the listen step says its sentence and three rows, and the notifications step never comes.
-# Slice 701 part E (board win_T1): setup ends in the Store with the tour's first step on it: the pop-up is under the Free books row, Esc does nothing to it and the corner stays unlocked. The check leaves it so: dino-onboarding walks the five steps,
+# Slice 701 part E (board win_T1): setup ends in the Store with the tour's first step on it: the pop-up is under the Free books row, Esc does nothing to it and the corner stays unlocked. The check leaves it so: dino-onboarding walks the two stops,
 # dino-onboarding-skip sets the tour done.
 # Keys are real key events (keybd_event) sent to the focused window; each is proved by what the page shows, or by the app's "Dino keyboard: ... used" line in window-trace.log.
 # Screenshots go to <results>\onboarding-wn1.png (the language page), -wn2.png (the story languages), -wn3.png (listen), -wn4.png (voice) and onboarding-store.png (the Store setup ends in). The check leaves the app in the unlocked Store: dino-onboarding.ps1 goes on from there.

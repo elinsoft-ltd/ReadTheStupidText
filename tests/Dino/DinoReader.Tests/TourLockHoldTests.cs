@@ -28,24 +28,9 @@ public class TourLockHoldTests
         Assert.False(hold.Held);
     }
 
-    [Fact]
-    public void AStepsOwnSurfaceHoldsWhileTheLayerIsNotUp()
-    {
-        var hold = new TourLockHold();
-        hold.Enter(TourSurface.Overlay);
-
-        hold.Enter(TourSurface.StepSurface); // T2 opened the menu
-        hold.Leave(TourSurface.Overlay); // the layer went (the menu is in the way)
-
-        Assert.True(hold.Held);
-        Assert.True(hold.Leave(TourSurface.StepSurface)); // the menu closed
-        Assert.False(hold.Held);
-    }
-
     [Theory]
     [InlineData(TourSurface.Setup)]
     [InlineData(TourSurface.Overlay)]
-    [InlineData(TourSurface.StepSurface)]
     [InlineData(TourSurface.BookOnItsWay)]
     public void EverySurfaceLeavesByItself_AndTwiceIsOnceNotNegative(TourSurface surface)
     {
@@ -64,7 +49,7 @@ public class TourLockHoldTests
         var hold = new TourLockHold();
         hold.Enter(TourSurface.Setup);
         hold.Enter(TourSurface.Overlay);
-        hold.Enter(TourSurface.StepSurface);
+        hold.Enter(TourSurface.BookOnItsWay);
 
         Assert.True(hold.Clear());
         Assert.False(hold.Held);
@@ -81,12 +66,12 @@ public class TourLockHoldTests
     {
         var hold = new TourLockHold();
         hold.Enter(TourSurface.Overlay);
-        hold.Enter(TourSurface.StepSurface);
+        hold.Enter(TourSurface.BookOnItsWay);
 
         if (way == "target not measurable")
         {
-            hold.Leave(TourSurface.Overlay); // the layer is taken down; the step surface is not open in this case
-            hold.Leave(TourSurface.StepSurface);
+            hold.Leave(TourSurface.Overlay); // the layer is taken down; the book's wait is over in this case
+            hold.Leave(TourSurface.BookOnItsWay);
         }
         else
         {

@@ -27,21 +27,26 @@ public class TourStepsTests
     }
 
     [Fact]
-    public void TheFiveStepsAreInOrderAndNumberedOneToFive()
+    public void TheTwoStopsAreInOrderAndNumberedOneAndTwo()
     {
-        Assert.Equal([TourStep.FreeBook, TourStep.BookMenu, TourStep.Playlists, TourStep.Settings, TourStep.Lock], TourSteps.Order);
-        Assert.Equal([1, 2, 3, 4, 5], TourSteps.Order.Select(TourSteps.NumberOf));
+        Assert.Equal([TourStep.FreeBook, TourStep.BookMenu], TourSteps.Order);
+        Assert.Equal([1, 2], TourSteps.Order.Select(TourSteps.NumberOf));
         Assert.Equal(TourSteps.Count, TourSteps.Order.Count);
     }
 
     [Fact]
-    public void EachStepHasTheOneAfterItAndTheLastHasNone()
+    public void TheRetiredStepsKeepTheirNumbersAndNames_SoAnOldSavedNumberIsNeverReadAsSomethingElse()
+    {
+        Assert.Equal(3, (int)TourStep.Playlists);
+        Assert.Equal(4, (int)TourStep.Settings);
+        Assert.Equal(5, (int)TourStep.Lock);
+    }
+
+    [Fact]
+    public void TheFirstStopLeadsToTheSecondAndTheSecondEndsTheTour()
     {
         Assert.Equal(TourStep.BookMenu, TourSteps.After(TourStep.FreeBook));
-        Assert.Equal(TourStep.Playlists, TourSteps.After(TourStep.BookMenu));
-        Assert.Equal(TourStep.Settings, TourSteps.After(TourStep.Playlists));
-        Assert.Equal(TourStep.Lock, TourSteps.After(TourStep.Settings));
-        Assert.Null(TourSteps.After(TourStep.Lock));
+        Assert.Null(TourSteps.After(TourStep.BookMenu));
     }
 
     [Theory]
@@ -49,20 +54,51 @@ public class TourStepsTests
     [InlineData(0)]
     [InlineData(6)]
     [InlineData(99)]
-    public void ASavedNumberOutsideOneToFiveMeansTheTourHasNotBegun(int stored)
+    public void ASavedNumberOutsideTheKnownOnesMeansTheTourHasNotBegun(int stored)
     {
         Assert.Null(TourSteps.Saved(stored));
+        Assert.False(TourSteps.IsRetired(stored));
+        var progress = new TourProgress(new MemoryStore { Step = stored });
+        Assert.True(progress.NeverStarted);
+        Assert.False(progress.Settle());
     }
 
     [Theory]
     [InlineData(1, TourStep.FreeBook)]
-    [InlineData(3, TourStep.Playlists)]
-    [InlineData(5, TourStep.Lock)]
+    [InlineData(2, TourStep.BookMenu)]
     public void ASavedNumberIsTheStepARestartResumesAt(int stored, TourStep expected)
     {
         var store = new MemoryStore { Step = stored };
 
         Assert.Equal(expected, new TourProgress(store).Current);
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    public void ASavedRetiredStepIsFinished_SavedAsDoneOnceAndNeverBeginsAgain(int stored)
+    {
+        var store = new MemoryStore { Step = stored };
+        store.Writes.Clear(); // the saved number above is the older app's, not a write of this run
+        var progress = new TourProgress(store);
+
+        Assert.Null(progress.Current); // nothing to show
+        Assert.False(progress.NeverStarted); // and no new tour at the next unlock
+        Assert.False(progress.Begin()); // a new end of setup does not start it again
+        Assert.True(store.Done);
+        Assert.Equal(0, store.Step);
+        Assert.Equal(["done=True", "step=0"], store.Writes); // done first, then the step cleared, once
+        Assert.False(progress.Settle()); // a second look writes nothing
+        Assert.Equal(2, store.Writes.Count);
+    }
+
+    [Fact]
+    public void ARetiredStepIsNeverNamedForACount()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => TourSteps.NameOf(TourStep.Playlists));
+        Assert.Throws<ArgumentOutOfRangeException>(() => TourSteps.NameOf(TourStep.Settings));
+        Assert.Throws<ArgumentOutOfRangeException>(() => TourSteps.NameOf(TourStep.Lock));
     }
 
     [Fact]
@@ -73,9 +109,9 @@ public class TourStepsTests
 
         Assert.True(progress.Begin());
         Assert.Equal(TourStep.FreeBook, progress.Current);
-        progress.Reach(TourStep.Playlists);
+        progress.Reach(TourStep.BookMenu);
         Assert.False(progress.Begin()); // a second end of setup does not send a running tour back to T1
-        Assert.Equal(TourStep.Playlists, progress.Current);
+        Assert.Equal(TourStep.BookMenu, progress.Current);
 
         progress.Complete();
         Assert.False(progress.Begin());
@@ -83,31 +119,27 @@ public class TourStepsTests
     }
 
     [Fact]
-    public void ARestartAtThreeResumesAtThree_AndTheStepsAreNeverGoneBack()
+    public void AKillBetweenTheTwoStopsResumesAtTheSecond_AndTheStepsAreNeverGoneBack()
     {
         var store = new MemoryStore();
         var first = new TourProgress(store);
         first.Begin();
         first.Advance(TourStep.FreeBook);
-        first.Advance(TourStep.BookMenu);
 
         var afterKill = new TourProgress(store); // a new process reads the same two numbers
-        Assert.Equal(TourStep.Playlists, afterKill.Current);
-        Assert.False(afterKill.Reach(TourStep.BookMenu)); // an earlier step never comes back
-        Assert.Equal(TourStep.Playlists, afterKill.Current);
+        Assert.Equal(TourStep.BookMenu, afterKill.Current);
+        Assert.False(afterKill.Reach(TourStep.FreeBook)); // an earlier step never comes back
+        Assert.Equal(TourStep.BookMenu, afterKill.Current);
     }
 
     [Fact]
-    public void AdvanceSavesTheNextStepAndTheLastOneEndsTheTour()
+    public void AdvanceSavesTheNextStopAndTheSecondEndsTheTour()
     {
         var progress = new TourProgress(new MemoryStore());
         progress.Begin();
 
         Assert.Equal(TourStep.BookMenu, progress.Advance(TourStep.FreeBook));
-        Assert.Equal(TourStep.Playlists, progress.Advance(TourStep.BookMenu));
-        Assert.Equal(TourStep.Settings, progress.Advance(TourStep.Playlists));
-        Assert.Equal(TourStep.Lock, progress.Advance(TourStep.Settings));
-        Assert.Null(progress.Advance(TourStep.Lock));
+        Assert.Null(progress.Advance(TourStep.BookMenu));
         Assert.True(progress.IsDone);
         Assert.False(progress.IsPending);
     }
@@ -121,7 +153,7 @@ public class TourStepsTests
 
         Assert.True(progress.Complete());
         Assert.False(progress.Complete());
-        Assert.False(progress.Reach(TourStep.Settings));
+        Assert.False(progress.Reach(TourStep.BookMenu));
         Assert.Equal(1, store.Writes.Count(w => w == "done=True"));
         Assert.Null(progress.Current);
     }
@@ -132,30 +164,30 @@ public class TourStepsTests
         var store = new MemoryStore();
         var progress = new TourProgress(store);
         progress.Begin();
-        progress.Reach(TourStep.Lock);
+        progress.Reach(TourStep.BookMenu);
         store.Writes.Clear();
 
         progress.Complete();
 
         Assert.Equal(["done=True", "step=0"], store.Writes);
-        var killedBetween = new MemoryStore { Step = (int)TourStep.Lock, Done = true }; // only the first write reached the disk
+        var killedBetween = new MemoryStore { Step = (int)TourStep.BookMenu, Done = true }; // only the first write reached the disk: the next start is locked and the tour is over
         Assert.Null(new TourProgress(killedBetween).Current);
         Assert.True(new TourProgress(killedBetween).IsDone);
     }
 
     [Fact]
-    public void AKillBeforeTheLockTapsDoneWasStoredResumesAtTheLock()
+    public void AKillBeforeTheMenuTapsDoneWasStoredResumesAtTheSecondStop()
     {
-        var store = new MemoryStore { Step = (int)TourStep.Lock };
+        var store = new MemoryStore { Step = (int)TourStep.BookMenu };
 
-        Assert.Equal(TourStep.Lock, new TourProgress(store).Current);
+        Assert.Equal(TourStep.BookMenu, new TourProgress(store).Current);
     }
 
     [Fact]
     public void ATourNeverStartedIsNeitherSavedNorDone_AndEveryOtherStateIsNot()
     {
         Assert.True(new TourProgress(new MemoryStore()).NeverStarted); // an install from before the tour
-        Assert.False(new TourProgress(new MemoryStore { Step = (int)TourStep.Playlists }).NeverStarted); // half way: it resumes, never begins again
+        Assert.False(new TourProgress(new MemoryStore { Step = (int)TourStep.BookMenu }).NeverStarted); // half way: it resumes, never begins again
         Assert.False(new TourProgress(new MemoryStore { Done = true }).NeverStarted); // done: never again
 
         var afterSetup = new MemoryStore();
@@ -174,10 +206,12 @@ public class TourStepsTests
     }
 
     [Fact]
-    public void EveryStepHasOneUsageNameAndDoneIsTheSixth()
+    public void EveryShownStopHasOneUsageName_AndTheAppSendsOnlyThoseAndDone()
     {
-        Assert.Equal(["free_book", "book_menu", "playlists", "settings", "lock"], TourSteps.Order.Select(TourSteps.NameOf));
-        Assert.Equal(["free_book", "book_menu", "playlists", "settings", "lock", "done"], TourUsage.All);
+        Assert.Equal(["free_book", "book_menu"], TourSteps.Order.Select(TourSteps.NameOf));
+        Assert.Equal(["free_book", "book_menu", "playlists", "settings", "lock", "done"], TourUsage.All); // the Worker's list keeps the old names for older apps
+        string[] sent = [.. TourSteps.Order.Select(TourSteps.NameOf), TourUsage.Done];
+        Assert.Equal(["free_book", "book_menu", "done"], sent);
         Assert.Equal("tour_step", UsageEventName.TourStep);
     }
 }
