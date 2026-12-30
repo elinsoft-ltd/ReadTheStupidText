@@ -423,7 +423,17 @@ function Test-ShellToolWrites([string]$Name, [string[]]$Rest) {
         'ime' { return ("$($Rest[0])" -notin 'list', '') }
         'wm' { return (Test-WmWrites $Rest) }
         'cmd' { return (Test-CmdWrites $Rest) }
+        'dumpsys' { return (Test-DumpsysWrites $Rest) }
     }
+    return $false
+}
+
+# Slice 769 B1: `dumpsys battery set|unplug|reset` and `dumpsys deviceidle force-idle|unforce|enable|disable|step` change the device (the rest of dumpsys reads). No script of this repo calls them.
+function Test-DumpsysWrites([string[]]$Rest) {
+    $tail = @(Skip-ShellOptions $Rest)
+    if ($tail.Count -lt 2) { return $false }
+    if ($tail[0] -ceq 'battery') { return [bool]($tail[1] -cin 'set', 'unplug', 'reset') }
+    if ($tail[0] -ceq 'deviceidle') { return [bool]($tail[1] -cin 'force-idle', 'unforce', 'enable', 'disable', 'step') }
     return $false
 }
 
@@ -450,7 +460,7 @@ function Test-CmdWrites([string[]]$Rest) {
     $tool = @{ package = 'pm'; activity = 'am'; appops = 'appops'; settings = 'settings'; device_config = 'device_config' }[$tail[0]]
     if ($tool) { return (Test-ShellSubcommandWrites $tool $words) }
     if ($tail[0] -eq 'window') { return (Test-WmWrites $words) }
-    if ($words.Count -eq 0 -or $words[0] -match '^(get|list|dump|query|resolve|is-|help|path$)') { return $false }
+    if ($words.Count -eq 0 -or $words[0] -match '^(get|list|dump|query|resolve|is-|help|status$|path$)') { return $false }
     return -not ($words.Count -eq 1 -and $words[0] -in 'night', 'airplane-mode')   # without a value these two print the setting
 }
 

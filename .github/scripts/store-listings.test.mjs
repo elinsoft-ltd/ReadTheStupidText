@@ -345,6 +345,9 @@ test('a missing or empty English or German title is an error (Slice 762)', () =>
   assert.deepEqual(ok.titles, TITLES);
   assert.equal(dinoTitles('{"publicName": " "}', de).errors.length, 1);
   assert.equal(dinoTitles(undefined, de).errors.length, 1);
+  assert.match(dinoTitles('{"publicName": "A"', de).errors[0], /not valid JSON/); // Slice 769 B1: a corrupt file is not reported as a missing name
+  assert.match(dinoTitles(undefined, de).errors[0], /missing publicName/);
+  assert.match(dinoTitles(`{"publicName": "${'x'.repeat(201)}"}`, de).errors[0], /longer than 200/);
   assert.equal(dinoTitles('{}', de).errors.length, 1);
   assert.equal(dinoTitles('{"publicName": "A"}', undefined).errors.length, 1);
   assert.equal(dinoTitles('{"publicName": "A"}', '## Title\n\n## Next\n').errors.length, 1);

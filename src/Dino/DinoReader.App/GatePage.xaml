@@ -10,7 +10,7 @@
     SafeAreaEdges="None">
 
     <!-- Grown-up gate (mock screens 6, 6b, 7): a white bottom sheet over a dimmed page. Step 1 is
-         a 3 second hold (a plain button when a screen reader is on); step 2 is the sum. -->
+         a 1 second hold (a plain button when a screen reader is on); step 2 is the sum. -->
     <Grid x:Name="ScrimLayer" BackgroundColor="{StaticResource Scrim}" SafeAreaEdges="None">
         <!-- Slice 363 (mock Missing States G1-G3): from 600 wide the gate is one centred cream card over the dimmed page instead of the sheet. Its own views (the ring, the field, the six answer keys) share the
              step, the sum and the hold with the sheet's: ShowSumStep, ShowSum and ResetHold update both, and only one of the two is ever shown. -->

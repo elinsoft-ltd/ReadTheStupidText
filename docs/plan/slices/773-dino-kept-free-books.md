@@ -1,0 +1,75 @@
+### Slice 773 — Dino: people who already have the free books keep them, and new users get two others
+**Product:** Dino
+
+*Planned.*
+
+split-ok: the owner asked on 2026-12-30 to "split the work into slices"; this one must be released before the free list changes, the five others need not wait for that.
+
+**Untried:** none
+
+**Analytics:** `kept_free` detail `shelf`, `download`, `update` or `refused`, with the book, when a kept free book opens on the shelf for the first time in a run, downloads again, updates, or is refused by our server: how many families rely on their old free books, and whether any is locked out. Reused: `store_download`, `book_opened`.
+
+**Touches:** `src/Dino/DinoReader.Core/BookAccess.cs` (over 20 lines), `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `worker/stories.ts` (over 20 lines); each part below has its own full line
+
+## Why
+
+Owner, 2026-12-30:
+
+- "New users get 2 free books. Existing users keep their 4 free books and everything they bought."
+- "There are no accounts, so for the books leaving the free list, the phone's own "Free" record counts as owned: they open, get updates and can be downloaded again. Save it in Dino backups. It is lost on a reinstall without a backup."
+- "This changes Decision 177 for those books only. Record it as a new decision. The Worker must also allow their downloads, so tell me how it will check that."
+- "Ship this before the books become paid, so nobody is locked out."
+
+## What is known (read 2026-12-30)
+
+- The live list has 23 books. Free today: The Gingerbread Man `bee62232085d4c1ab50cdf574530f473`, The Three Little Pigs `966400017c494fb5b045786f53852c9e`, The Lion and the Mouse `1ca50c6936cc44788b992726784e8132`, X Marks the Treasure! `a02c0731b7ac475a896e9184f3575e7b`.
+- The new free books, The Little Red Hen `6eff8d779a9542fcafa76ae58ba1e96b` and The Tortoise and the Hare `0fa29ae0d09643a9a16a5e586e8c7119`, are both paid today. **So all 4 books leave the free list, not 2** (told to the owner on 2026-12-30).
+- The record is the preference `dino.book.unlocks` (`SubscriptionStore`), one `BookUnlock` per downloaded book. Copies downloaded before Slice 384 may have none.
+- `BookAccess.ShelfAccessOf` locks a sold book whose record is `Free` or missing once a store read has completed. `BookUpdater` updates a sold book only when it is owned. The Worker (`paidDenial` in `worker/stories.ts`) asks a store proof for every file of a paid book.
+- Backups carry only `readingSpeed` and `animalSounds` as settings (`BackupSettings`).
+- While the paid-books switch is off, every download is recorded `Free`. The closed list of 4 ids below keeps that from opening any other book.
+
+## Decisions
+
+Owner, 2026-12-30 (recorded as Decision 181): the quotes above, and the two new free books.
+
+Decided by this session, shown in the plan the owner answered with "plan it":
+
+- The kept books are a closed list of the 4 ids above, in the app and in the Worker. No other book can ever be opened this way.
+- A copy of one of the 4 that is on the shelf with no record at all counts as `Free` too (it can only have come from the free time).
+- **How the Worker checks:** the app sends `X-Kept-Free: 1` with a file request, only for a book it holds a `Free` record for. The Worker lets it through only for the 4 ids. It cannot prove the claim, since there is no account and no device token. A made-up request could therefore get those 4 books and nothing else.
+- The change of the free list itself is a separate step on the owner's go (see *Outstanding work* in `plan.md`), after a release with parts A and B is out and the minimum app version is raised to it. An older app would lock the 4 books.
+
+## Work
+
+**A. The app counts the old free copies as owned**
+**Touches, part A:** `src/Dino/DinoReader.Core/BookAccess.cs` (over 20 lines), `src/Dino/DinoReader.Core/SubscriptionAccess.cs` (over 20 lines), `src/Dino/DinoReader.Core/KeptFreeBooks.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/StoryBackupState.cs` (over 20 lines), `src/Dino/DinoReader.Core/StoryBackupWriter.cs` (under 20 lines), `src/Dino/DinoReader.Core/StoryBackupReader.cs` (under 20 lines), `src/Dino/DinoReader.App/BackupPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/BookUpdater.cs` (under 20 lines), `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `src/Dino/DinoReader.App/Purchases/SubscriptionStore.cs` (over 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/KeptFreeBooksTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/BookAccessTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/StoryBackupTests.cs` (over 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+**Waits for:** B (the Worker must know the new event and header first)
+
+- [ ] **A1.** `KeptFreeBooks` (Core, pure): the 4 ids and the one rule "kept" = on the list and recorded `Free`, or on the list, on the shelf and without a record. `ShelfAccessOf` then says readable while the book is sold. A record `Subscription` or `FromBefore` does not count.
+- [ ] **A2.** A kept book is not offered for sale: its page says "On the shelf", or "Get" when it was removed. It updates (`BookUpdater`) and downloads again, both with `X-Kept-Free: 1`. A real purchase proof goes first when there is one. Removing a kept book from the shelf keeps its record.
+- [ ] **A3.** A backup carries the kept ids (only ids on the list, checked on reading as every backup value is). Restoring adds them and never removes or downgrades a record. An older backup without them restores as today.
+- [ ] **A4.** The `kept_free` count, with a test per detail.
+- [ ] **A5.** Tests: each of the 4 becomes paid and still opens, updates and downloads for a phone with the `Free` record, and for one with a copy but no record; a phone without either sees it as a book to buy; any other book with a `Free` record stays locked (Decision 177); offline and before the first completed store read nothing locks; a backup and restore on an empty install keeps them. The same on Android, iOS and Windows (shared code).
+
+**B. The Worker lets the kept books download**
+**Touches, part B:** `worker/stories.ts` (over 20 lines), `worker/kept-free.ts` (new) (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/stories.test.mjs` (over 20 lines), `PRIVACY.md` (under 20 lines)
+**Waits for:** none
+
+- [ ] **B1.** `paidDenial`: with no proof, or one the store refuses, `X-Kept-Free: 1` opens the book's package, audio and listening files when the id is on the list. The print files never. The answer is cached as a proven paid file is (`PAID_CACHE`), never in a shared cache.
+- [ ] **B2.** Tests: the header opens each of the 4 while paid; it opens no other paid book; without it a paid book still answers 402; the switch off answers as today.
+- [ ] **B3.** The `kept_free` event and its details in the closed lists. Check the privacy text; it changes only if this sends anything new about a person (it does not: no id is sent).
+
+**C. Everything that assumes today's 4 free books follows the live list**
+**Touches, part C:** `src/Dino/DinoReader.App/Testing/FullShelfPlan.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/TestStore.cs` (over 20 lines), `tools/dino/full-shelf-books.json` (under 20 lines), `tools/dino/alexa-book-names.mjs` (under 20 lines), `worker/alexa.test.mjs` (under 20 lines), `tests/Dino/DinoReader.Tests/StoreHomeTests.cs` (under 20 lines), `.maestro/dino/*.yaml` (over 20 lines), `tools/desktop-vm/checks/dino-*.ps1` (under 20 lines)
+**Waits for:** none
+
+- [ ] **C1.** List every place that names a free book (app test data, flows, VM checks, Alexa names) and make each read the live list, or accept either set, so nothing fails on the day the list changes. `StarterUpdate` and the onboarding sample name books by content, not by price, and stay.
+- [ ] **C2.** Alexa reads the free store books: check that the skill, its favourites and its texts name no book that leaves the list, and that The Little Red Hen and The Tortoise and the Hare play there.
+- [ ] **C3.** Prepare the change of the free list as a content change, not merged: `access` in the six books' `book.json`. Write the exact steps here, in this order: the release is out, the minimum version is raised, the 4 store products are on sale in all three stores, then the change.
+
+## Verification
+
+- `node .github/scripts/test-map.mjs run`.
+- Device (S21 and an iPhone build) with the test store: install with the 4 books as free, switch them to paid, restart: all 4 open, one is removed and downloaded again, one updates. A clean install sees them as books to buy.
+- Windows VM: the same with `TestStore`.

@@ -72,6 +72,7 @@ const LISTS = {
   [`${DINO}IosAppLanguagesTests.cs`]: [`${APP}Resources/Strings/AppResources.zz.resx`],
   [`${DINO}LifecycleSubscriptionTests.cs`]: [APP_CS],
   [`${DINO}AutomationIdAssignmentTests.cs`]: [APP_CS],
+  [`${DINO}CoveredViewGuardTests.cs`]: [APP_CS, CORE_RULES],   // Slice 769 B1: every *.cs under src/Dino
   [`${DINO}WorkerEventsSource.cs`]: [EVENTS],
   [`${SHARED}WorkerEventsSource.cs`]: [EVENTS],
   [`${SHARED}Crashes/UncleanFollowUpTests.cs`]: [APP_CS],
