@@ -137,6 +137,7 @@ Decided by this session, shown in the plan the owner answered with "plan it":
 - Comments only in seven store flows and `FullShelfPlan.cs`; the store-flow rule in `Testing/CLAUDE.md` no longer says which test book is free. One new test in `worker/alexa.test.mjs` (C2). No product code changed.
 - Changed while building: A6 was added to part A for the three flows that need Lion's own pages (found by review 1).
 - C3 is prepared, not merged: private repo branch `prepared/773-free-list`, no PR. The free list is unchanged; changing it is an owner step on their go.
+- C4 built, not ticked: `Open-RoundBookFromHome` in `tools/desktop-vm/checks/dino-store.ps1` waits up to 10 seconds (`Test-WaitMet`) for at least one home card before its first read; with no card the existing `FAIL the store home leads to no page of ...` still throws. The PC ticks C4 after the Windows VM run.
 - Analytics, part C: `none: tests, flows and text only`.
 - Checks: the `test-map.mjs run` groups pass on the PC (record `D:/ReadTheStupidText-worktrees/reviews/s773c-tests.json`), flow lint 0 findings, `alexa-book-names.mjs --check` passes with the private content pulled. No Windows VM or iOS run was made.
 
@@ -202,6 +203,7 @@ The products of The Little Red Hen and The Tortoise and the Hare stay on sale: n
 - `premade-audio-past-roar`, `reel-prep`, `reel-lion`: not changed, not run.
 - The C3 commands as a sequence: not run. Only step 3's proof line was run alone (2026-12-30, read-only, from this worktree): exit 1, all four `missing` on Play and the App Store, as expected before step 3.
 - Android emulator and S21, `.maestro/dino/store-home.yaml`, `store-preview.yaml`, `dino-plus-page.yaml`, `ios-preview-language.yaml` (iOS): open as before (their only change is a comment).
+- Windows VM `dino-store` check with the C4 wait for the home cards: not run.
 - Windows VM (`dino-store-shots.ps1` and the other two named above): nothing in them changed; run once after the list change to see the Pigs package still opens.
 
 *From review (part C):* four medium passes, findings files under `D:/ReadTheStupidText-worktrees/reviews/`.

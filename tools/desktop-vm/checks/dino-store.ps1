@@ -558,6 +558,7 @@ function Open-RoundBookFromAllBooks {
 function Open-RoundBookFromHome {
     # The round's book from the store home, All books closed: its own card there, or (a home book is mostly on the shelf already) the "If you like this one" row of a home book.
     param([string] $Book)
+    Test-WaitMet { @(Find-HomeCards).Count -gt 0 } 10 | Out-Null   # the home may still be drawing: when no card ever comes, the FAIL below says so
     $names = @(Find-HomeCards | ForEach-Object { $_.Current.Name } | Select-Object -Unique)
     if (Select-CardOf (Find-HomeCards) $Book) { $names = @($Book) }
     foreach ($name in $names) {
