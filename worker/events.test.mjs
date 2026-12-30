@@ -1582,7 +1582,7 @@ test("Slice 724 B: the rate popup screen and each of its choices are accepted as
 test("Slice 724 A: the new-books pop-up presses are accepted and a book page may carry the origin new_books", async () => {
   const noBookEvent = { ...shelfEvent, book: "none", source: "none" };
   const events = ["book", "more", "main", "back"].map((control) => ({ ...noBookEvent, name: "tap", detail: `new_books:${control}` }));
-  const pages = ["", "new_books"].map((detail) => ({ ...shelfEvent, name: "book_page_opened", detail }));
+  const pages = ["", "new_books", "preview_end"].map((detail) => ({ ...shelfEvent, name: "book_page_opened", detail })); // Slice 775: preview_end = the page "For grown-ups" opened
   const env = recorder();
   assert.equal((await handleEvents(post({ events: [...events, ...pages] }), env, on)).status, 204);
   assert.equal(env.points.length, events.length + pages.length);

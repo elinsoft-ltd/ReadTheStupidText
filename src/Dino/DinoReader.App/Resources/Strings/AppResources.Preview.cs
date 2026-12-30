@@ -11,9 +11,9 @@ public static partial class AppResources
 	public static string Preview_Chip => GetFrom(PreviewSet);
 	public static string Preview_EndTitle => GetFrom(PreviewSet);
 	public static string Preview_EndBody => GetFrom(PreviewSet);
-	public static string Preview_Buy => GetFrom(PreviewSet);
-	public static string Preview_BuyNoPrice => GetFrom(PreviewSet);
-	public static string Preview_Back => GetFrom(PreviewSet);
+	public static string Preview_BackToBooks => GetFrom(PreviewSet);
+	public static string Preview_ForGrownUps => GetFrom(PreviewSet);
+	public static string Preview_Unavailable => GetFrom(PreviewSet);
 	public static string Preview_Close => GetFrom(PreviewSet);
 	public static string Preview_Waiting => GetFrom(PreviewSet);
 	public static string Preview_Failed => GetFrom(PreviewSet);

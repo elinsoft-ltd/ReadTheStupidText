@@ -54,6 +54,24 @@ public enum ShelfTapResult
     PreviewUnavailable,
 }
 
+/// <summary>Slice 775 C1: the store ids of every book that was ever on this shelf (also removed ones), kept as one text so "New" shows only on a book never on the shelf. Pure; the app stores the text.</summary>
+public static class ShelfEver
+{
+    private const char Separator = ',';
+
+    public static HashSet<string> Parse(string? stored) =>
+        new((stored ?? string.Empty).Split(Separator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries), StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The stored text with <paramref name="ids"/> added; null when nothing was added (no write needed).</summary>
+    public static string? WithAdded(string? stored, IEnumerable<string> ids)
+    {
+        HashSet<string> ever = Parse(stored);
+        int before = ever.Count;
+        ever.UnionWith(ids.Where(id => id.Length > 0 && !id.Contains(Separator)));
+        return ever.Count == before ? null : string.Join(Separator, ever.Order(StringComparer.Ordinal));
+    }
+}
+
 /// <summary>
 /// Slice 775 C1: which books the child's shelf shows and in which order, pure. The family's own books come first in the shelf's order (a book just bought before them), then every other book of the store, newest first.
 /// A locked copy looks and acts like a book that is not owned.

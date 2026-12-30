@@ -319,6 +319,7 @@ public sealed class StoreOriginHold
 {
     private readonly object _gate = new();
     private string _origin = string.Empty;
+    private string _bookId = string.Empty;
 
     /// <summary>A press on the pop-up passed the lock: the next book page of the group carries <paramref name="origin"/>.</summary>
     public void Set(string origin)
@@ -326,16 +327,32 @@ public sealed class StoreOriginHold
         lock (_gate)
         {
             _origin = origin;
+            _bookId = string.Empty;
+        }
+    }
+
+    /// <summary>Slice 775 C4: "For grown-ups" at the end of a preview passed the lock: the book page of <paramref name="bookId"/> (and no other) carries <paramref name="origin"/>.</summary>
+    public void SetForBook(string origin, string bookId)
+    {
+        lock (_gate)
+        {
+            _origin = origin;
+            _bookId = bookId;
         }
     }
 
     /// <summary>The origin for a book page now opened (empty when none): given only to a book of the group, and the hold is spent by the first book page either way.</summary>
-    public string TakeForBookPage(bool inGroup)
+    public string TakeForBookPage(bool inGroup) => TakeForBook(string.Empty, inGroup);
+
+    /// <summary>As <see cref="TakeForBookPage"/>, and also given to the one book <see cref="SetForBook"/> named; a page of any other book gets none and spends the hold.</summary>
+    public string TakeForBook(string bookId, bool inGroup)
     {
         lock (_gate)
         {
-            string origin = inGroup ? _origin : string.Empty;
+            bool named = _bookId.Length > 0 && string.Equals(_bookId, bookId, StringComparison.OrdinalIgnoreCase);
+            string origin = inGroup || named ? _origin : string.Empty;
             _origin = string.Empty;
+            _bookId = string.Empty;
             return origin;
         }
     }
@@ -346,6 +363,7 @@ public sealed class StoreOriginHold
         lock (_gate)
         {
             _origin = string.Empty;
+            _bookId = string.Empty;
         }
     }
 }

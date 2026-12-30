@@ -137,7 +137,9 @@ test("the book page and the free preview counts are about a store book and take 
     assert.equal(parseEvent({ ...shelf, name, detail: "extra" }), null, `${name} takes no detail`);
     assert.equal(parseEvent(ui(name, "")), null, `${name} names a book`);
   }
-  for (const detail of ["buy", "dino_plus", "back"]) assert.equal(parseEvent({ ...shelf, name: "preview_end_choice", detail })?.detail, detail, detail);
+  // Slice 775: the end sheet's two choices; the older apps' three stay accepted
+  for (const detail of ["back_to_books", "for_grown_ups", "buy", "dino_plus", "back"]) assert.equal(parseEvent({ ...shelf, name: "preview_end_choice", detail })?.detail, detail, detail);
+  for (const bad of ["backToBooks", "for_grownups", "grown_ups"]) assert.equal(parseEvent({ ...shelf, name: "preview_end_choice", detail: bad }), null, bad);
   for (const bad of ["", "Buy", "buy:1", "close", "a book title"]) assert.equal(parseEvent({ ...shelf, name: "preview_end_choice", detail: bad }), null, bad);
   assert.equal(parseEvent(ui("preview_end_choice", "buy")), null, "about a book");
 });

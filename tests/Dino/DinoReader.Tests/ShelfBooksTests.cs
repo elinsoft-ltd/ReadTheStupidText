@@ -215,6 +215,44 @@ public class ShelfBooksTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void The_ever_on_shelf_text_adds_ids_once_and_says_when_nothing_changed()
+    {
+        string? first = ShelfEver.WithAdded(null, ["b", "A"]);
+
+        Assert.Equal("A,b", first);
+        Assert.Null(ShelfEver.WithAdded(first, ["a", "B"])); // case does not make a second id
+        Assert.Equal("A,b,c", ShelfEver.WithAdded(first, ["c", "", "x,y"]));
+        Assert.Contains("a", ShelfEver.Parse(first));
+    }
+
+    [Fact]
+    public void A_book_seen_before_wears_no_New_but_a_new_one_does()
+    {
+        HashSet<string> seen = ShelfEver.Parse(ShelfEver.WithAdded(null, ["Old"]));
+
+        IReadOnlyList<ShelfCover> shelf = Shelf([], [Paid("old"), Paid("fresh")], before: seen);
+
+        Assert.Equal([false, true], shelf.OrderBy(book => book.Listed!.Id, StringComparer.Ordinal).Select(book => book.IsNew).Reverse());
+    }
+
+    [Fact]
+    public void The_origin_of_a_preview_end_goes_to_that_book_only_and_is_spent_by_the_first_page()
+    {
+        StoreOriginHold hold = new();
+        hold.SetForBook(StoreOrigins.PreviewEnd, "book-1");
+        Assert.Equal(string.Empty, hold.TakeForBook("book-2", inGroup: false));
+        Assert.Equal(string.Empty, hold.TakeForBook("book-1", inGroup: false)); // spent by the page of another book
+
+        hold.SetForBook(StoreOrigins.PreviewEnd, "Book-1");
+        Assert.Equal(StoreOrigins.PreviewEnd, hold.TakeForBook("book-1", inGroup: false));
+        Assert.Equal(string.Empty, hold.TakeForBook("book-1", inGroup: false));
+
+        hold.SetForBook(StoreOrigins.PreviewEnd, "book-1");
+        hold.Clear();
+        Assert.Equal(string.Empty, hold.TakeForBook("book-1", inGroup: true));
+    }
+
+    [Fact]
     public void The_Worker_accepts_exactly_the_places_a_preview_starts_from()
     {
         Match list = Regex.Match(WorkerEventsSource.Read(StarterBuilder.RepoRoot()), @"export const PREVIEW_STARTED_FROM = \[(?<names>[^\]]*)\]");
