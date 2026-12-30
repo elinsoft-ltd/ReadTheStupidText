@@ -6,7 +6,7 @@
 
 **Untried:** none
 
-**Touches:** `.maestro/dino/store-tablet.yaml` (under 20 lines), `.maestro/dino/spkfirst-pages.yaml` (under 20 lines); `src/Dino/DinoReader.App/StorePage*` only if the app is at fault.
+**Touches:** `.maestro/dino/store-tablet.yaml` (under 20 lines), `.maestro/dino/spkfirst-pages.yaml` (under 20 lines), `.maestro/dino/dino-tablet-upright-pages.yaml` (under 20 lines); `src/Dino/DinoReader.App/StorePage*` only if the app is at fault.
 
 **Analytics:** none: test flows; a user-facing change found here adds its own.
 
