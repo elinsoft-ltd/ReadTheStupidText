@@ -43,7 +43,7 @@ order and states. In short:
   correction round stays `draft-review` and fixes the English, the Farsi and the glossary together; the page is republished.
 - **`story-approved`** only on the owner's own words ("story approved": text and characters OK). Then the coordinator starts **three things in parallel
   (owner, 2026-12-17; covers 2026-12-18)**: the `dino-story-illustrator` in `setup` mode (character sheets, line-up, place sheets; ChatGPT only, within the cap of two illustrators at once; these do not count as the one book in `illustrating`), the **cover ideas** (a non-series book: the coordinator writes 5 front and 1-2 back ideas from the text itself and the illustrator's `cover-ideas` mode draws them as small sketches; never a text list for the owner, never an ask for ideas; `dino-cover` skill, Mode 2; a series book reuses the series design and has no ideas), and renders the
-  **Farsi clips only** (`tools/dino/premade-audio`, Farsi) with the picked voices (`audio-cast.json`) and sends the same page
+  **Farsi clips only** (`tools/dino/premade-audio`, Farsi; the Farsi songs first, see *Sung lines*) with the picked voices (`audio-cast.json`) and sends the same page
   with a play button per page (per-page MP3 files; the page cannot play m4a). **Every audio element on the page plays at 1.75x,
   always (owner, 2026-12-17: "1x is too slow"):** set `playbackRate = 1.75` at `loadedmetadata`, at `play` and at `ratechange`.
 - **`listening-review`:** the owner listens to the Farsi and looks at the characters and places on **one private page** (the review page, with the character sheets, line-up and place sheets added, each named with the pages that use it, and a **Covers** row: the 5 front sketches numbered 1-5 and the 1-2 back sketches, with one pick per book; the pick may come any time before `waiting-for-final-approval` and unblocks the final cover), and corrects the reading, the Farsi text (a name's spelling, a word, an idiom
@@ -133,6 +133,17 @@ change regenerate the clips with `tools/dino/premade-audio` before the PR (`pyth
 
 Helpers in this folder: `after-save.ps1` (step 6, the book-only steps after the drawer's save), `contact-sheet.ps1`, `true-size-lineup.py` (line-up step), `picture-files.ps1` (the verdict) and `accepted-pages.ps1` (the save guard `after-save.ps1` loads). The drawing tools (the drawers, their scripts, the lock, the screen-on helper `gemini-keep-awake.ps1`, the reference sheet, the PNG-to-JPG converter and the Chrome helper) are global: `D:\ClaudeSkills\skills\picture-draw` (installed as `~/.claude/skills/picture-draw/`).
 
+## Sung lines (Slice 770)
+
+A line a character sings is an ElevenLabs Music song, voice plus backing music (owner, 2026-12-30: "this is good. voices match. apply this on the skill so it would be used going forward. fall back to google tts if I am out of credit in elevenlabs"). **Only sung lines:** everything else stays on Gemini, and ElevenLabs' "[singing]" text-to-speech voice is never used (owner: "neither are singing").
+
+1. **Mark it** in `audio-cast.json`: `{"speaker": "Ant", "source": "<the English verse>", "sing": {"style": "Jolly children's marching song, one warm bright solo female voice", "seconds": 10}}`. The style names the kind of song and a singer like the character's Gemini voice (woman, man, boy, girl; warm, bright, deep); keep the same singer for all of a character's songs. The tool adds the language and the rest of the approved prompt.
+2. **When:** in `listening-review` the Farsi songs before the Farsi render (`--langs fa`); the other languages' songs after `translated`, before their render (`--langs all`). List them: `python tools/dino/premade-audio/songs.py list --books <stem> --langs <fa|all>`.
+3. **Read the credit once:** the ElevenLabs connection's `account_get_usage` (`character_limit` minus `character_count` is what is left). **A free `tier` counts as no credit for a book that goes to a store,** because the free plan gives no commercial licence: make no song, and tell the owner so once per book.
+4. **One song at a time:** `creative_create_flow` once per book, then per song `creative_generate_in_flow` with that `flow_id`, `node_type` music, model `eleven_music_v2_5`, the entry's `prompt`, and `model_parameters` `{"duration_seconds": <seconds>, "lyrics_type": "custom", "lyrics": "<lyrics>"}`, all copied from the list. Poll `creative_get_flow_run_status` until it is done (50-60 s a song), never send the same generation twice (it is charged again), download the file into the worktree's `tmp/` (keep it there until step 6 is done), then `python tools/dino/premade-audio/songs.py add --book <stem> --lang <code> --clip <clip> --file <mp3>`.
+5. **Stop at the first refusal or error, or when the credits left are fewer than the next song's `credits`.** A paid plan also has a monthly cap on music minutes (Creator 62, Pro 304; https://elevenlabs.io/music-terms, read 2026-12-30), so a refusal can come with credits left; it is handled the same way. Nothing waits for the missing songs: the normal render (`render_all.py`) reads every sung line without a song in Google's voice. The report names those lines (book, language, lyrics) from a last `songs.py list`, so they can be made later; a later `songs.py add` plus `render_all.py` puts them in.
+6. **After that language's render, add each song again:** run the same `songs.py add` with the kept file, so the volume matches the character's speech (before the render a new book has no speech clip to match), then `render_all.py` for the book steps. No new song is made.
+
 ## Board card and steps (Slice 431)
 
 The coordinator opens **one card per book** before any work and keeps its steps current, so the agent board's process
@@ -174,6 +185,8 @@ never stops, delays or fails a book; never wait on a report.**
 - **Write or retell the text with the `dino-storytelling` skill first**: one action per page, 10-18 (up to 26 when the book's minimum age is 5 or more, owner 2026-12-17)
   pages, split on lines holding only `---`, dialogue as `"...," said <Name>.` so speaker attribution
   casts voices.
+- **A sung verse is one piece (Slice 770):** the whole verse in one pair of quotes with the speaker after it, `"Heave-ho, off we go! One more grain before the snow!" sang Ant.`, never cut in two by the narration,
+  because each piece would be its own unrelated song; the same in every translation. Mark it with `sing` in `audio-cast.json` (*Sung lines*). A verse that must stay in two pieces gets no `sing` and Google's voice reads it.
 - Read every page against rule 1 before anything else. Rewrite what fails.
 - Give every character a voice choice in the `cast` of the book's `book.json` (Slice 156): a suggested id, gender, age, what it is and voice qualities; record them in the art record.
 - **Back cover (Slice 237).** Every book ends on a silent credits page that is never read. The builder makes it from `book.json`: set `storyBy` (who wrote the story, names as written;
