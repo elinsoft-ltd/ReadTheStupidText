@@ -130,7 +130,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 				return none;
 			}
 
-			IReadOnlyDictionary<string, StoreItem>? items = new FileInfo(path).Length > KnownListing.MaxSavedBytes ? null : KnownListing.ParseSaved(File.ReadAllText(path));
+			IReadOnlyDictionary<string, StoreItem>? items = new FileInfo(path).Length > KnownListing.MaxListBytes ? null : KnownListing.ParseSaved(File.ReadAllText(path));
 			if (items is null)
 			{
 				Fallbacks.ReportStore(FallbackArea.Store, FallbackReason.StoreFailed, SavedListFailed); // an unusable saved listing is dropped: no saved listing until the next good read
@@ -222,7 +222,6 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	private const string CoverExtension = ".jpg";
 	private const int BufferBytes = 81920;
 	private const string ListTooLargeMessage = "The story list is larger than allowed.";
-	private const long MaxListBytes = 1024 * 1024;
 	private const long MaxCoverBytes = 5 * 1024 * 1024;
 	private const long MaxPackBytes = 400L * 1024 * 1024;
 	private const long MaxPreviewBytes = 50L * 1024 * 1024; // Slice 648 E3: a preview is about 1 MB; a larger answer is not one
@@ -1486,10 +1485,10 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 
 	private static async Task<string> ReadCappedTextAsync(GuardedResponse guarded, CancellationToken cancel)
 	{
-		StoreDownloadRun.ThrowIfOverCap(guarded.Message.Content.Headers.ContentLength, MaxListBytes, ListTooLargeMessage);
+		StoreDownloadRun.ThrowIfOverCap(guarded.Message.Content.Headers.ContentLength, KnownListing.MaxListBytes, ListTooLargeMessage);
 
 		await using Stream body = await guarded.OpenBodyAsync(StallTimeout, cancel);
-		return await StoreBodyReader.ReadTextAsync(body, MaxListBytes, BufferBytes, ListTooLargeMessage, cancel);
+		return await StoreBodyReader.ReadTextAsync(body, KnownListing.MaxListBytes,BufferBytes, ListTooLargeMessage, cancel);
 	}
 
 	/// <summary>The absolute address of a server path. Only paths under <c>/api/stories</c> on the store's own host are accepted, so a

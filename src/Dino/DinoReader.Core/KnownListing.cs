@@ -7,8 +7,11 @@ namespace DinoReader.Core;
 /// </summary>
 public static class KnownListing
 {
-    /// <summary>The most a saved listing may weigh (the same cap as the live list response).</summary>
-    public const long MaxSavedBytes = 1024 * 1024;
+    /// <summary>
+    /// Slice 775 C1a: the one cap on the store list, live answer and saved copy alike. The live list weighs about 14,100 bytes a book, so 200 books (the server's own limit) weigh about 2.8 MB; 8 MiB
+    /// leaves room to grow and still refuses a runaway answer.
+    /// </summary>
+    public const long MaxListBytes = 8L * 1024 * 1024;
 
     /// <summary>
     /// The book's entry in the known listing. When this launch read a live listing, only it counts (a book it leaves out is not in the store now, whatever the saved copy says); the saved copy
@@ -24,7 +27,7 @@ public static class KnownListing
     /// </summary>
     public static IReadOnlyDictionary<string, StoreItem>? ParseSaved(string? json)
     {
-        if (string.IsNullOrWhiteSpace(json) || json.Length > MaxSavedBytes)
+        if (string.IsNullOrWhiteSpace(json) || json.Length > MaxListBytes)
         {
             return null;
         }
