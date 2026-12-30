@@ -64,8 +64,8 @@ Dino 为 1 至 9 岁的孩子朗读绘本故事，每个角色都有不同的声
 故事与价格
 四个插图故事免费：狮子和老鼠、姜饼人、三只小猪、X 标出宝藏。书架上的其他故事每个 0.99 美元（Google Play 会以您的货币显示价格）。大人在家长锁后面通过 Google Play 购买一次故事，之后可随时恢复以前的购买。您已有的故事会保留在您的设备上。
 
-十五种语言
-应用、故事和配音提供英语、中文、西班牙语、阿拉伯语、法语、葡萄牙语、俄语、德语、日语、波斯语、荷兰语、瑞典语、丹麦语、芬兰语和挪威语。
+二十二种语言
+应用、故事和配音提供英语、中文、印地语、西班牙语、阿拉伯语、法语、葡萄牙语、俄语、德语、日语、土耳其语、波斯语、韩语、意大利语、波兰语、乌克兰语、荷兰语、罗马尼亚语、瑞典语、丹麦语、芬兰语和挪威语。
 
 专为孩子设计
 - 没有广告。
@@ -74,13 +74,6 @@ Dino 为 1 至 9 岁的孩子朗读绘本故事，每个角色都有不同的声
 - 故事及其语言下载完成后，可离线朗读。
 - 您的录音保留在您的设备上。可在大人专区备份和恢复。
 - 可选的匿名使用统计，不含姓名或标识符，可在设置中关闭（在家长锁后面）。
-
-## Description, 22 languages (waits for the owner's go)
-
-Slice 664 H1: replaces the "十五种语言" heading and the line under it in `## Description` above, which the Dino Windows release job sends to the Microsoft Store with nobody asked, so it stays as is until the owner's go. Everything else in the Description stays.
-
-二十二种语言
-应用、故事和配音提供英语、中文、印地语、西班牙语、阿拉伯语、法语、葡萄牙语、俄语、德语、日语、土耳其语、波斯语、韩语、意大利语、波兰语、乌克兰语、荷兰语、罗马尼亚语、瑞典语、丹麦语、芬兰语和挪威语。
 
 ## App Store description (live since 2026-11-15, locale zh-Hans; read from App Store Connect 2026-11-27, equal to what was sent)
 

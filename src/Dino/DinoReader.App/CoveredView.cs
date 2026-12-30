@@ -1,6 +1,6 @@
 namespace DinoReader;
 
-/// <summary>Slice 769 B1: hides a covered view, with its children, from TalkBack, VoiceOver and UI Automation, and brings it back.</summary>
+/// <summary>Slice 769 B1: hides a covered view, with its children, from TalkBack and VoiceOver, and brings it back. On Windows MAUI ignores the property, so Narrator and UI Automation still read a covered page (Slice 780: known, not fixed here).</summary>
 internal static class CoveredView
 {
 	public static void SetHidden(View view, bool hidden)

@@ -6,7 +6,7 @@ import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TEST_TRACK, uploadTestTrack, isInReviewError, PlayApiError, signJwt, getToken, findAab, writeSkipWarning, SKIP_NOTICE } from './play-upload.mjs';
+import { TEST_TRACK, uploadTestTrack, isInReviewError, PlayApiError, signJwt, getToken, findAab, writeSkipWarning, SKIP_NOTICE, exitCodeFor } from './play-upload.mjs';
 
 // Slice 478: the Play commit never cancels a submission in review. `commit` = the HTTP status the commit answers with.
 function fakePlay({ commit = 200, commitBody = {} } = {}) {
@@ -160,4 +160,9 @@ test('Slice 599: the skip is a ::warning:: naming the internal track, and goes t
     try { writeSkipWarning(file); } finally { console.log = orig; }
     assert.deepEqual(lines, ['::warning title=Play upload::Play test-track upload skipped: a submission is in review (not updated: internal)']);
     assert.ok(readFileSync(file, 'utf8').includes(SKIP_NOTICE));
+});
+
+test('Slice 780 A1: a skipped (in review) upload ends the step red, a committed one green', () => {
+    assert.equal(exitCodeFor({ uploaded: true, versionCode: 7 }), 0);
+    assert.equal(exitCodeFor({ uploaded: false, reason: 'in-review' }), 1);
 });

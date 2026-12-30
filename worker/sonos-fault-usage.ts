@@ -23,7 +23,10 @@ export const LinkStep = {
   TokenFailed: "token_failed",
   Refresh: "refresh",
   AccountReported: "account_reported",
-  // Slice 759: why a call's login was refused (beside its Client.AuthTokenExpired fault row).
+  // Slice 759: why a call's login was refused (beside its Client.AuthTokenExpired fault row), for a browse and, since Slice 780, for a refused refreshAuthToken.
+  // How to read the counts (Slice 780): `login_other_home` means "no linked home for this household", so a home that was unlinked or purged counts there too;
+  // `refused:app_link:no_state` is a callback with no readable state (real Sonos callbacks carry one); `refused:confirm:*` counts refused calls, not failed adds, so a first
+  // refused call of a link that then succeeds is in it; a confirm that throws writes `refused:confirm:unavailable` and `confirm_refused`.
   LoginMissing: "login_missing",
   LoginPartial: "login_partial",
   LoginOtherHome: "login_other_home",
@@ -72,7 +75,7 @@ const REFUSED_PREFIX = "refused";
 /** What a link call tells the counter when it refuses (set by sonos.ts and the confirm call; counting never changes the answer). */
 export type NoteRefusal = (call: RefusedCallName, reason: RefusalReasonName) => void;
 /** Slice 771 B4: the same for a step (reconnect asked, reconnect done). */
-export type NoteStep = (step: LinkStepName) => void;
+export type NoteStep = (step: LinkStepName | (() => Promise<LinkStepName>)) => void; // Slice 780: a function is read only after the telemetry switch says a row can be written (a D1 lookup nobody waits for)
 
 const NO_BOOK_SOURCE = "none";
 const NO_VERSION = "";

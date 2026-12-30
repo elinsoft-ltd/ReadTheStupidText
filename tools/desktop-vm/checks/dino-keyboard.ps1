@@ -111,18 +111,9 @@ function Type-Number {
 
 function Invoke-UiaRetry {
     # Slice 531: a UIA FindAll/FindFirst threw "Unrecognized error." once while a dialog was opening (the tree is rebuilt under the search; UIA clients must expect an element to go away mid-walk).
-    # Runs $Search up to 5 times with a short pause, then throws the last error; a log line says which search was retried. Used for every tree search in this file.
+    # Used for every tree search in this file; the retry itself is the shared one (_lib.ps1 Invoke-UiaSearch, Slice 780), whose time limit holds also when a library lookup inside retries by itself.
     param([scriptblock] $Search, [string] $What)
-    $lastError = $null
-    for ($attempt = 1; $attempt -le 5; $attempt++) {
-        try { return (& $Search) }
-        catch {
-            $lastError = $_
-            Write-Host "dino-keyboard: UIA search for $What failed (attempt $attempt of 5): $($_.Exception.Message); retrying"
-            Start-Sleep -Milliseconds 400
-        }
-    }
-    throw $lastError
+    return Invoke-UiaSearch -Search $Search -What $What
 }
 
 function Find-GateSum {
