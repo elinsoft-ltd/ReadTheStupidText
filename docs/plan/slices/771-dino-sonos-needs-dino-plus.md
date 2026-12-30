@@ -150,6 +150,15 @@ Found by D5's first run on the real Sonos (2026-12-30, Workers Logs 12:55Z to 13
 - [x] **F3.** Sonos's play reports arrive and none is counted. Confirmed: 4 `POST /sonos/v2/timePlayed` after two plays, all 200, no `book_listened` row for Sonos in 30 days. Check the parser against Sonos's current documentation of the report body and fix what differs. Count each skipped report's reason (update only, no id, no played time, too short, unknown book) and log per request the number of items, their `type` values and field names, never an id or a value. A play heard for 30 s or more gives one row.
   - **Built (2026-12-30):** Sonos's documentation (https://docs.sonos.com/docs/add-reporting, updated 2026-11-19, and https://docs.sonos.com/reference/timeplayed) describes the shape the parser already reads, so the parser is unchanged and **why the 4 reports were not counted is still not known**. Each skipped report's reason is now a `sonos_fault` row `report_skipped:<reason>` (the five above plus `other_type`, neither `final` nor `update`), one row per reason and request; each request logs `sonos report: items=.. types=.. fields=..`. The next play on the real Sonos after this is live names the cause.
 
+- [ ] **F4.** Android: Reauthorize ends in a finished link. The app hands Sonos its answer as an activity result only when the callback has a `state` (`SonosLink.HandBackOf`), so with none it opens the address instead, which the Sonos app did not accept in Slice 766 item 4. Probe first, on the S21 once F1 is live: press Reauthorize, read which callback and which start (for a result or not) the Sonos app uses, and how it ends. Then, only if it fails, let the app hand back a result without a `state` (leave the extra out, or send it empty, whichever the Sonos app takes), Android only; the iPhone opens the address already. Needs an app release, so D4 waits for that release in the public stores too.
+
+*From review, part F:*
+
+- Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s771f-high.md`): "On Android a callback with no state is never handed back as the activity result, so Reauthorize can still fail after F1." - own reason: what the Sonos app takes can only be seen after F1 is live; it is work item F4 of this slice, and D4 waits for it.
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s771f-high.md`): "A link sent to another grown-up binds their Dino Plus to the sender's home and removes their own (predates this change)." - own reason: older than this part and not changed by it; for the index pass: an *Outstanding work* line, "the Connect page should make clear which Sonos is being linked before the press".
+- Small, not fixed: #3 comments that still say 3 s (`worker/index.ts:125`, `worker/stories-catalogue.test.mjs:224`) and the header of `worker/sonos-fault-usage.ts`; #4 with no list held Sonos waits for the whole rebuild; #5 a made-up report may log its own letters-only words; #6 a missing space.
+- Rules to lift: `worker/CLAUDE.md:38` the Sonos budget is 1 s, not 3 s; `worker/CLAUDE.md:43` `/timePlayed` writes `sonos_fault` rows `report_skipped:<reason>`.
+
 **E. Sound files: the name at the start, the ending at the end**
 
 *Built and live (2026-12-30): E1 to E3 merged as PR #2795 (0df5a0ec9), E4 merged as PR #2807 (336e4467d); not yet heard on a real Sonos. E1 and E3 were built in cloud batch 1: the clips' title and ending join the track; `listenTake` runs through the record, meta, Worker and publish script.*
@@ -178,6 +187,10 @@ Found by D5's first run on the real Sonos (2026-12-30, Workers Logs 12:55Z to 13
 **Verification:** `node .github/scripts/test-map.mjs run` per part; the emulator flow `sonos-link-screen.yaml` for with Plus, without Plus and store not reached; D5 on the real Sonos; the live D1 row holds a proof after a Connect with Plus; `dino_usage` shows each new reason once. The iPhone's Connect against a real Sonos goes to *Not yet verified*.
 
 ## Review
+
+Part F (F1 to F3):
+
+- `D:/ReadTheStupidText-worktrees/reviews/s771f-high.md`: high, at 0decc6fb1, 2 important (both skipped with a reason, F4 and *Outstanding work*), 4 small.
 
 Part D (D1, D2, D3's texts):
 
