@@ -109,6 +109,7 @@ Decided by this session, shown in the plan the owner answered with "plan it":
 
 Part A:
 
+- `/root/reviews/s773a-medium-2.md` (level medium, batch 3): 0 important, 7 small, none fixed in code (listed in the PR triage comment).
 - third review: commit ae00e3eb7 landed after the check pass, and two departures from A2 and the Decisions (the proof first; the header only for a Free record or a real unrecorded shelf copy) change StoreClient.cs, BookSales.Kept.cs and StoreFileProof.cs
 
 Part B.
