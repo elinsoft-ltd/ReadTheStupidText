@@ -78,6 +78,21 @@
                         </Border.StrokeShape>
                         <local:IconView Kind="Lock" Color="#FFC24D" Size="20" StrokeWidth="2.2" HorizontalOptions="Center" VerticalOptions="Center" />
                     </Border>
+                    <!-- Slice 775 C1 (board Main): a book not owned wears a "New" pill (top left, never seen on this shelf) and a small lock mark (bottom right); neither takes a touch, and there is no price. -->
+                    <Border AutomationId="ShelfNewBadge" IsVisible="{Binding ShowsNew}" InputTransparent="True" HeightRequest="26" Padding="11,0" Margin="8" BackgroundColor="#FFC24D" StrokeThickness="0"
+                            HorizontalOptions="Start" VerticalOptions="Start" AutomationProperties.IsInAccessibleTree="False">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="13" />
+                        </Border.StrokeShape>
+                        <Label Text="{Binding NewLabel}" FontSize="13" FontAttributes="Bold" TextColor="{StaticResource Ink}" VerticalOptions="Center" />
+                    </Border>
+                    <Border AutomationId="ShelfLockMark" IsVisible="{Binding ShowsPreviewLock}" InputTransparent="True" WidthRequest="28" HeightRequest="28" Margin="8" BackgroundColor="#EBFFF6E6" StrokeThickness="0"
+                            HorizontalOptions="End" VerticalOptions="End" AutomationProperties.IsInAccessibleTree="False">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="14" />
+                        </Border.StrokeShape>
+                        <local:IconView Kind="Lock" Color="#5a5470" Size="14" StrokeWidth="2.4" HorizontalOptions="Center" VerticalOptions="Center" />
+                    </Border>
                     <!-- Slice 596 (mock SD1, SD2, SD4): a book still on its way lies under a dark layer that clears clockwise; a tap shakes it. -->
                     <local:ArrivingCover AutomationId="ArrivingCover" IsVisible="{Binding IsArriving}" Corner="{DynamicResource TileCoverRadius}">
                         <local:ArrivingCover.GestureRecognizers>

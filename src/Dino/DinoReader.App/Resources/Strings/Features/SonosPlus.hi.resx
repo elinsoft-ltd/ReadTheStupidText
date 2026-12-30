@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="SonosPlus_Offer" xml:space="preserve"><value>Sonos के लिए Dino Plus चाहिए। Dino Plus के साथ सभी किताबें आपके स्पीकर पर बजती हैं, मुफ़्त वाली भी।</value></data>
+  <data name="SonosPlus_SeePlans" xml:space="preserve"><value>Dino Plus देखें</value></data>
+  <data name="SonosPlus_StoreNotReached" xml:space="preserve"><value>Dino स्टोर से आपका प्लान नहीं जाँच सका। अपना इंटरनेट कनेक्शन देखें और फिर कोशिश करें।</value></data>
+  <data name="SonosPlus_DaysLeft" xml:space="preserve"><value>Dino Plus: {0} दिन बाकी, {1} तक।</value></data>
+  <data name="SonosPlus_DayLeft" xml:space="preserve"><value>Dino Plus: 1 दिन बाकी, {0} तक।</value></data>
+  <data name="SonosPlus_EndsToday" xml:space="preserve"><value>आपकी मौजूदा Dino Plus अवधि आज खत्म हो रही है।</value></data>
+  <data name="SonosPlus_Reconnect" xml:space="preserve"><value>Sonos हर 3 महीने में दोबारा जुड़ने को कहता है।</value></data>
+  <data name="SonosPlus_ReconnectOn" xml:space="preserve"><value>अगली बार: {0}।</value></data>
+  <data name="SonosPlus_ReconnectDue" xml:space="preserve"><value>दोबारा जुड़ने का समय हो गया है। Sonos यह हर 3 महीने में कहता है।</value></data>
+  <data name="SonosPlus_PhoneOnly" xml:space="preserve"><value>Sonos जोड़ने के लिए यह लिंक अपने फ़ोन पर खोलें। Windows पर Dino यह नहीं कर सकता।</value></data>
+  <data name="SonosPlus_NotOpened" xml:space="preserve"><value>Dino Sonos ऐप नहीं खोल सका। Sonos खोलें और फिर कोशिश करें।</value></data>
+</root>

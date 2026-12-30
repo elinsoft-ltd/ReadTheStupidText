@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { CHILD_MAX_BUFFER_BYTES, LOCK_FILE, presentPaths, readChanges } from './content-lock-paths.mjs';
 
 const CLIP_FILE = /^content\/dino\/([^/]+)\/audio\/([^/]+)\/([^/]+)$/;
-const TRACK_NAME = /^listen-([^/]+)-v\d+\.m4a$/;
+const TRACK_NAME = /^listen-([^/]+)-v\d+(?:-t\d+)?\.m4a$/;
 const RECORD_FILE = 'audio-cast.json';
 /** `content.mjs changed` exit code for "the base has no usable earlier lock" (changed.mjs EXIT_NO_BASE); every other non-zero exit is a failure. */
 const NO_BASE_STATUS = 3;

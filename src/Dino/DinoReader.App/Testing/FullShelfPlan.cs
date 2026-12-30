@@ -5,7 +5,7 @@ namespace DinoReader.Testing;
 
 /// <summary>
 /// What the <c>full-shelf</c> hook does with the live store's list (Slice 404, Decision 3): 12 books on the shelf, not the whole catalogue: the four Debug test books <c>skip-first-run</c> (or the hook's own offline variant) already put there (they stay as they are,
-/// no package, no fetch) and the eight <see cref="BookIds"/> (two free ones and six paid ones that need a package). The order is in <see cref="For"/>; the newest import comes first on the shelf, so
+/// no package, no fetch) and the eight <see cref="BookIds"/> (which of them are free and which paid is the live list's, never written here: Slice 773 changes it; each one the list sells needs a package). The order is in <see cref="For"/>; the newest import comes first on the shelf, so
 /// <see cref="LastBookId"/> landing last is what a flow waits for to know the shelf is full.
 /// A paid book is not downloaded (the store refuses it without a real receipt): its package, the one the store upload already made (fetched by <c>.github/scripts/fetch-shelf-packages.mjs</c>, never built), is read from
 /// <see cref="PackageFolder"/> in the app's data folder, <see cref="PackageName"/> per book.
@@ -13,20 +13,20 @@ namespace DinoReader.Testing;
 internal sealed record FullShelfPlan(IReadOnlyList<StoreItem> Download)
 {
 	/// <summary>
-	/// The eight books added to the four test books (Slice 404, Decision 3), the fewest paid packages for a shelf of 12: the free books first (The Lion and the Mouse, X Marks the Treasure!), then six paid ones
-	/// (Goldilocks, The Little Red Hen, Jack and the Beanstalk, Little Red Riding Hood, The Elves and the Shoemaker, The Three Billy Goats Gruff). <c>tools/dino/full-shelf-books.json</c> lists the same ids for the fetch script;
-	/// a test keeps the two equal.
+	/// The eight books added to the four test books for a shelf of 12 (Slice 404, Decision 3): The Lion and the Mouse, X Marks the Treasure!, Goldilocks, The Little Red Hen, Jack and the Beanstalk,
+	/// Little Red Riding Hood, The Elves and the Shoemaker, The Three Billy Goats Gruff. The set was picked to need few paid packages on the free list of that time; the first two and The Little Red Hen change price with the
+	/// live list, so how many packages a run needs follows it (Slice 773 part C). <c>tools/dino/full-shelf-books.json</c> lists the same ids for the fetch script; a test keeps the two equal.
 	/// </summary>
 	public static readonly IReadOnlyList<string> BookIds =
 	[
-		"1ca50c6936cc44788b992726784e8132", // The Lion and the Mouse (free)
-		"a02c0731b7ac475a896e9184f3575e7b", // X Marks the Treasure! (free)
-		"67695905c10a46bd81aa498beab9609e", // Goldilocks and the Three Bears (paid)
-		"6eff8d779a9542fcafa76ae58ba1e96b", // The Little Red Hen (paid)
-		"e2fb7f5de4ab4c4eb8bd2bb97c91accc", // Jack and the Beanstalk (paid, the pinned last book)
-		"1f0f0cb207b244368b7aef26028f4ac5", // Little Red Riding Hood (paid)
-		"34efea95400343ac998e9ed99158d370", // The Elves and the Shoemaker (paid)
-		"32d04b935a5649088293314cc648c825", // The Three Billy Goats Gruff (paid)
+		"1ca50c6936cc44788b992726784e8132", // The Lion and the Mouse
+		"a02c0731b7ac475a896e9184f3575e7b", // X Marks the Treasure!
+		"67695905c10a46bd81aa498beab9609e", // Goldilocks and the Three Bears
+		"6eff8d779a9542fcafa76ae58ba1e96b", // The Little Red Hen
+		"e2fb7f5de4ab4c4eb8bd2bb97c91accc", // Jack and the Beanstalk (the pinned last book)
+		"1f0f0cb207b244368b7aef26028f4ac5", // Little Red Riding Hood
+		"34efea95400343ac998e9ed99158d370", // The Elves and the Shoemaker
+		"32d04b935a5649088293314cc648c825", // The Three Billy Goats Gruff
 	];
 
 	/// <summary>The folder (inside the app's data folder) the paid books' packages are copied to before a store-picture run.</summary>

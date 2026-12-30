@@ -20,6 +20,7 @@ import type { LoginToken, SonosRequest } from "./sonos-soap.ts";
 
 const HOME_TABLE = "sonos_homes";
 const PENDING_TABLE = "sonos_pending_links";
+const STATE_PREFIX = "state=";
 const LINK_CODE_BYTES = 16;
 const TOKEN_BYTES = 32;
 const LINK_LIFETIME_MS = 3_600_000;
@@ -303,26 +304,25 @@ export function redirectUriOf(callback: string): string {
   return callback.split(/[?#]/)[0] as string;
 }
 
+/** The `state` of a callback as sent (still percent-encoded), or "" when it has none. */
+function rawStateOf(callback: string): string {
+  const query = callback.split("#")[0]?.split("?").slice(1).join("?") ?? "";
+  return query.split("&").find((part) => part.startsWith(STATE_PREFIX))?.slice(STATE_PREFIX.length) ?? "";
+}
+
 /** The `state` of a Sonos callback, percent-decoded once (a plus stays a plus), or null when it has none, an empty one or one that is not valid percent-encoding. */
 export function stateOf(callback: string): string | null {
-  const query = callback.split("#")[0]?.split("?").slice(1).join("?") ?? "";
-  for (const part of query.split("&")) {
-    const equals = part.indexOf("=");
-    if (equals <= 0 || part.slice(0, equals) !== "state") continue;
-    try {
-      const state = decodeURIComponent(part.slice(equals + 1));
-      return state.length === 0 ? null : state;
-    } catch {
-      // no-fallback: a state that is not valid percent-encoding cannot be handed back unchanged, so the callback is refused
-      return null;
-    }
+  try {
+    return decodeURIComponent(rawStateOf(callback)) || null;
+  } catch {
+    // no-fallback: a state that is not valid percent-encoding cannot be handed back unchanged, so the callback is refused (appLinkRefusal)
+    return null;
   }
-  return null;
 }
 
 /**
  * The hand-back address: the callback's own address (`redirect_uri`) with exactly `code` then `state` (as decoded once, encoded once), the order Sonos documents (add-app-authentication), so Sonos gets back the value it gave.
- * A callback with no readable state (a link started before Slice 766 could hold one) keeps the old way: its own query with the code set.
+ * A callback with no state ("Reauthorize account" sends one, Slice 771 F1) keeps its own query with the code set.
  */
 export function callbackWithCode(callback: string, code: string): string {
   const state = stateOf(callback);
@@ -741,25 +741,27 @@ function linkPageUrl(origin: string, code: string): string {
 }
 
 // Slice 766 item 6: the appUrl with every field Sonos lists for it (code, scope, client_id, response_type, state, redirect_uri), each percent-encoded once; the page and the app read `code` and ignore the rest.
-function appUrlOf(origin: string, code: string, callback: string, state: string): string {
+// Slice 771 F1: `state` is left out when the callback has none.
+function appUrlOf(origin: string, code: string, callback: string): string {
+  const state = stateOf(callback);
   const fields = [
     ["code", code], ["scope", APP_URL_SCOPE], ["client_id", APP_URL_CLIENT_ID], ["response_type", APP_URL_RESPONSE_TYPE],
-    ["state", state], ["redirect_uri", redirectUriOf(callback)],
+    ...(state === null ? [] : [["state", state]]), ["redirect_uri", redirectUriOf(callback)],
   ];
   return `${origin}${LINK_PAGE_PATH}?${fields.map(([name, value]) => `${name}=${encodeURIComponent(value as string)}`).join("&")}`;
 }
 
-function appLinkXml(origin: string, code: string, callback: string, state: string): string {
-  const url = escapeXml(appUrlOf(origin, code, callback, state));
+function appLinkXml(origin: string, code: string, callback: string): string {
+  const url = escapeXml(appUrlOf(origin, code, callback));
   const deviceLink = `<deviceLink><regUrl>${escapeXml(linkPageUrl(origin, code))}</regUrl>${tag("linkCode", code)}${tag("showLinkCode", false)}</deviceLink>`;
   return `<authorizeAccount><appUrl>${url}</appUrl>${tag("appUrlStringId", APP_URL_STRING_ID)}${deviceLink}</authorizeAccount>`;
 }
 
-/** Why a getAppLink is refused before anything is stored (Slice 766 item 7), or null when it can go on. */
+/** Why a getAppLink is refused before anything is stored (Slice 766 item 7), or null when it can go on. A callback with no state goes on (Slice 771 F1); one whose state cannot be decoded is a bad callback. */
 function appLinkRefusal(request: SonosRequest): RefusalReasonName | null {
   if (!validHousehold(request.householdId)) return RefusalReason.NoHousehold;
   if (!isSonosCallback(request.callbackPath)) return RefusalReason.BadCallback;
-  return stateOf(request.callbackPath) === null ? RefusalReason.NoState : null;
+  return rawStateOf(request.callbackPath) !== "" && stateOf(request.callbackPath) === null ? RefusalReason.BadCallback : null;
 }
 
 /** A SOAP fault the work throws is counted as a refusal of `call` (a database fault as `unavailable`, a failed token as `not_linked`), then thrown again unchanged. */
@@ -782,9 +784,8 @@ async function getAppLink(request: SonosRequest, links: SonosLinks, origin: stri
   const db = requireDb(links);
   const householdId = request.householdId as string;
   const callback = request.callbackPath as string;
-  const state = stateOf(callback) as string;
   const code = await refusing(RefusedCall.AppLink, note, () => guarded(() => startLink(db, householdId, callback, clock(links))));
-  return resultResponse(SonosAction.GetAppLink, appLinkXml(origin, code, callback, state));
+  return resultResponse(SonosAction.GetAppLink, appLinkXml(origin, code, callback));
 }
 
 /** Slice 771 B2: when the home with this hash last connected (epoch ms), or null for a home that is not linked. Read only when the rule is on. */
@@ -828,8 +829,18 @@ async function refreshAuthToken(request: SonosRequest, links: SonosLinks, note?:
     throw new SoapFault(FaultCode.AuthTokenExpired, FaultMessage.NotLoggedIn);
   }
   const tokens = login === null ? null : await guarded(() => refreshTokens(db, login, clock(links)));
-  if (tokens === null) throw new SoapFault(FaultCode.AuthTokenExpired, FaultMessage.NotLoggedIn);
+  if (tokens === null) {
+    noteRefusedRefresh(request, links, noteStep);
+    throw new SoapFault(FaultCode.AuthTokenExpired, FaultMessage.NotLoggedIn);
+  }
   return resultResponse(SonosAction.RefreshAuthToken, tokensXml(tokens));
+}
+
+/** Slice 780: a refused refresh is counted with its login reason too (no login, no key, a household we never linked, or an old token). Best effort: a failed read never changes the answer. */
+function noteRefusedRefresh(request: SonosRequest, links: SonosLinks, noteStep?: NoteStep): void {
+  if (noteStep === undefined) return;
+  const login = request.login;
+  noteStep(login === null ? LinkStep.LoginMissing : login.key === null ? LinkStep.LoginPartial : () => refusedLoginStep(request, true, links)); // the D1 read is the caller's to run after its switch, never awaited here
 }
 
 /** The three SMAPI link calls (the caller checked `isLinkAction`). */
@@ -1026,7 +1037,10 @@ export async function handleLinkApi(request: Request, links: SonosLinks, usage?:
     return op === LinkOp.Renew ? await renewCall(body, links.db, links, request) : await unlinkCall(body, links.db, clock(links));
   } catch (error) {
     console.warn(`${D1_ERROR_LOG} error=${error instanceof Error ? error.name : typeof error}`);
-    if (op === LinkOp.Confirm) void recordLinkRefusal(usage, RefusedCall.Confirm, RefusalReason.Unavailable, request, stringField(body, "version"));
+    if (op === LinkOp.Confirm) {
+      void recordLinkRefusal(usage, RefusedCall.Confirm, RefusalReason.Unavailable, request, stringField(body, "version"));
+      void recordLinkStep(usage, LinkStep.ConfirmRefused, request, stringField(body, "version")); // Slice 780: a confirm that threw is a refused one too, so older numbers compare
+    }
     return jsonResponse(503, { error: "unavailable" });
   }
 }

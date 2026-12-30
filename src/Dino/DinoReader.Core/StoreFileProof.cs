@@ -18,8 +18,14 @@ public static class StoreFileProof
             ? BookAccess.ProofHeader(BookAccess.AssumeSold(configKnown, paidBooksOn), item, proofs, store)
             : null;
 
+    /// <summary>
+    /// Slice 773 A2: true when the request is for a kept free book's own file (package, audio, listening; never a print file) and <paramref name="kept"/> says the phone holds it. Such a request carries
+    /// <see cref="KeptFreeBooks.HeaderName"/> and no proof: the Worker judges a proof first and answers 503 or 429 where the same request without one is served, so a kept book never risks that lock-out.
+    /// </summary>
+    public static bool IsKeptRequest(Uri uri, Func<string, bool> kept) => BookIdOf(uri) is { } id && KeptFreeBooks.IsListed(id) && kept(id);
+
     // /api/stories/<id>/download|audio|listen
-    private static string? BookIdOf(Uri uri)
+    public static string? BookIdOf(Uri uri)
     {
         string[] parts = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
         return parts.Length >= 4 && parts[3] is "download" or "audio" or "listen" ? parts[2] : null;

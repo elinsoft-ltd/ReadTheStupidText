@@ -181,11 +181,16 @@ test('Slice 768: the no-Mac step prints the raw result from env, never pasted in
     const yml = releaseYml();
     const code = yml.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
     assert.doesNotMatch(code, /\balways\(\)/);
-    // The only failure() allowed is the TestFlight Mac fallback's own text (it reads its upload job, not the publish job).
-    for (const l of code.split('\n')) if (/failure\(\)/.test(l)) assert.doesNotMatch(l, /release-publish-dino/);
-    // Everything after the publish job starts only when its output `released` is true, which only its Publish step sets.
-    for (const j of ['store-submit-dino', 'play-test-dino', 'testflight-submit-dino']) {
-        if (!code.includes(`\n  ${j}:\n`)) continue;
+    // Slice 769 B1: no condition inside the publish job reads failure() (the TestFlight Mac fallback's own failure() is in another job), and its Publish step has no `if:` of its own
+    // and no step in the job has `if: always()`: the job's `needs` and the two gated steps decide, nothing else can start a publish.
+    const publishJob = jobText(code, 'release-publish-dino');
+    assert.doesNotMatch(publishJob, /failure\(\)/);
+    const publishStep = publishJob.split('- name: Publish dino-v')[1].split('\n      - name:')[0];
+    assert.doesNotMatch(publishStep, /^ {8}if:/m, 'the Publish step has no if:');
+    assert.doesNotMatch(publishJob, /^ {8}if: .*always\(\)/m, 'no step of the publish job runs on always()');
+    // Everything after the publish job starts only when its output `released` is true, which only its Publish step sets. A renamed or removed job fails here, it is not passed over.
+    for (const j of ['store-submit-dino', 'play-test-dino', 'testflight-submit-dino', 'testflight-submit-dino-mac']) {
+        assert.ok(code.includes(`\n  ${j}:\n`), `${j} is missing from release-dino.yml (renamed or removed?)`);
         assert.match(jobText(code, j), /release-publish-dino\.outputs\.released == 'true'/, j);
     }
 });
@@ -231,4 +236,17 @@ test('Slice 768: the real jq filter of name-cancelled-builds-dino names an aband
     const needs = { shared: { result: 'success' }, 'build-dinowin': { result: 'success' }, 'build-dinoapp': { result: 'failure' }, 'build-dinoios': { result: 'abandoned' }, other: { result: 'skipped' } };
     const out = spawnSync('jq', ['-r', filter], { input: JSON.stringify(needs), encoding: 'utf8' });
     assert.equal(out.stdout.trim(), 'build-dinoios');
+});
+
+// Slice 769 B1 (Slice 710 finding #1): the upload step has its own limit below the job's, so a hung upload fails the step (the job fails, the Mac fallback runs) instead of cancelling the job.
+test('Slice 769: the API upload step has its own timeout-minutes, and setup + upload + confirm fit in the job limit', () => {
+    const text = jobText(releaseYml(), 'testflight-submit-dino');
+    const minutes = (step) => Number(/timeout-minutes: (\d+)/.exec(step)?.[1]);
+    const step = (name) => '- name: ' + text.split('- name: ' + name)[1].split('\n      - name:')[0];
+    const job = Number(/^ {4}timeout-minutes: (\d+)/m.exec(text)[1]);
+    const upload = minutes(step('Upload to TestFlight through the App Store Connect API'));
+    const confirm = minutes(step('Confirm App Store Connect received the build'));
+    assert.ok(upload > 0, 'the upload step has no timeout-minutes of its own');
+    assert.ok(upload >= 20, 'the upload waits up to 20 minutes for Apple to take the file');
+    assert.ok(upload + confirm + 5 <= job, `5 + ${upload} + ${confirm} must fit in the job's ${job}`);
 });

@@ -285,6 +285,99 @@ public sealed class ListenTrackTests : IDisposable
 
     private static JsonObject Entry(int index, string clip) => new() { ["index"] = index, ["clip"] = clip };
 
+    // Slice 771 E1: the title clip first, the ending clip last, the page gap between each and the story.
+    [Fact]
+    public void Steps_PutTheTitleFirstAndTheEndingLast_WithThePageGapBetween()
+    {
+        IReadOnlyList<ListenStep> steps = ListenTrackPlan.Steps("title.m4a", [new(0, 0, "a.m4a"), new(1, 1, "b.m4a")], "ending.m4a");
+
+        Assert.Equal(
+            [("title.m4a", 0), (null, ListenTrackPlan.PageGapMs), ("a.m4a", 0), (null, ListenTrackPlan.PageGapMs), ("b.m4a", 0), (null, ListenTrackPlan.PageGapMs), ("ending.m4a", 0)],
+            steps.Select(s => (s.File, s.SilenceMs)).ToArray());
+    }
+
+    [Fact]
+    public void Steps_WithoutTitleAndEnding_AreAsBefore() =>
+        Assert.Equal([new ListenStep("a.m4a", 0)], ListenTrackPlan.Steps([new(0, 0, "a.m4a")]));
+
+    [Fact]
+    public void SpokenClip_ReadsTheManifestsSpokenSection()
+    {
+        WriteManifestWithSpoken("en", new JsonObject { ["title"] = Entry(-1, "t.m4a"), ["ending"] = Entry(-2, "e.m4a") });
+        File.WriteAllText(Path.Combine(_root, "t.m4a"), "x");
+        File.WriteAllText(Path.Combine(_root, "e.m4a"), "y");
+
+        Assert.Equal("t.m4a", AudioPacks.SpokenClip(_root, "en", "title"));
+        Assert.Equal("e.m4a", AudioPacks.SpokenClip(_root, "en", "ending"));
+    }
+
+    [Fact]
+    public void SpokenClip_AMissingEntryOrFileFailsByName()
+    {
+        WriteManifestWithSpoken("en", new JsonObject { ["title"] = Entry(-1, "t.m4a") });
+        File.WriteAllText(Path.Combine(_root, "t.m4a"), "x");
+
+        InvalidOperationException noEnding = Assert.Throws<InvalidOperationException>(() => AudioPacks.SpokenClip(_root, "en", "ending"));
+        Assert.Contains("spoken 'ending'", noEnding.Message);
+        File.Delete(Path.Combine(_root, "t.m4a"));
+        Assert.Throws<InvalidOperationException>(() => AudioPacks.SpokenClip(_root, "en", "title")); // named but not there
+
+        WriteManifest("en", Entry(0, "a.m4a")); // a manifest with no spoken section at all
+        Assert.Contains("spoken 'title'", Assert.Throws<InvalidOperationException>(() => AudioPacks.SpokenClip(_root, "en", "title")).Message);
+    }
+
+    private void WriteManifestWithSpoken(string language, JsonObject spoken)
+    {
+        Directory.CreateDirectory(_root);
+        File.WriteAllText(Path.Combine(_root, AudioPacks.ManifestFile), new JsonObject
+        {
+            ["version"] = AudioPacks.ManifestVersion,
+            ["language"] = language,
+            [AudioPacks.EntriesKey] = new JsonArray(Entry(0, "a.m4a")),
+            [PremadeAudio.SpokenKey] = spoken,
+        }.ToJsonString());
+    }
+
+    [Fact]
+    public void Join_TitleTwoStoryClipsAndEnding_IsOneTrackWithTheSumOfTheClipsAndGaps_WhenFfmpegIsInstalled()
+    {
+        Assert.SkipWhen(!MakeTone(Path.Combine(_root, "title.m4a")), "ffmpeg is not installed here");
+        foreach (string name in new[] { "s1.m4a", "s2.m4a", "end.m4a" })
+        {
+            MakeTone(Path.Combine(_root, name));
+        }
+
+        IReadOnlyList<ListenStep> steps = ListenTrackPlan.Steps("title.m4a", [new(0, 0, "s1.m4a"), new(1, 0, "s2.m4a")], "end.m4a");
+        string target = Path.Combine(_root, "out", ListenTrackPlan.FileName("en", 1, 1));
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+
+        int seconds = ListenTrack.Join(steps, _root, target);
+
+        Assert.Equal(6, seconds); // 4 clips of 1 s + 2 page gaps of 0.9 s + one sentence gap of 0.15 s = 5.95 s, rounded up (without the title and ending it would be 3 s + 0.15 s: 4)
+        Assert.Equal("listen-en-v1-t1.m4a", Path.GetFileName(target));
+        Assert.True(new FileInfo(target).Length > 0);
+    }
+
+    [Fact]
+    public void FileName_WithATakeAddsIt_WithoutOneIsUnchanged()
+    {
+        Assert.Equal("listen-fa-v3-t2.m4a", ListenTrackPlan.FileName("fa", 3, 2));
+        Assert.Equal("listen-fa-v3.m4a", ListenTrackPlan.FileName("fa", 3, null));
+    }
+
+    [Fact]
+    public void MetaOf_ListsTheTakeOnlyWithATrack()
+    {
+        Directory.CreateDirectory(_root);
+        File.WriteAllText(Path.Combine(_root, AudioPacks.CastFile),
+            """{"audioPacks":{"en":{"version":2,"hash":"h","bytes":10,"listenSeconds":95,"listenTake":3},"fa":{"version":1,"hash":"h","bytes":5}}}""");
+
+        string json = System.Text.Json.JsonSerializer.Serialize(AudioPacks.MetaOf(new BookFolder("x", _root, new BookInfo(BookKind.Store, "a02c0731b7ac475a896e9184f3575e7b", "Tiny", 1, 3, 6, "Me", "Mine", 0, "2026-10-27", 0, null, null, null, null, null))));
+
+        Assert.Contains("\"en\":{\"version\":2,\"bytes\":10,\"listenSeconds\":95,\"listenTake\":3,", json);
+        Assert.DoesNotContain("\"fa\":{\"version\":1,\"bytes\":5,\"listenTake\"", json);
+    }
+
     [Fact]
     public void FileName_CarriesLanguageAndPackVersion() => Assert.Equal("listen-fa-v3.m4a", ListenTrackPlan.FileName("fa", 3));
 

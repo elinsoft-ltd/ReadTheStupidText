@@ -22,7 +22,7 @@ onFlowComplete:
 - setOrientation: PORTRAIT
 - extendedWaitUntil:
     visible:
-      id: StoryTile
+      id: GalleryTitle # the shelf header is on screen even with no book (none ships in the app, and this flow imports none)
     timeout: 60000
 - launchApp:
     stopApp: false

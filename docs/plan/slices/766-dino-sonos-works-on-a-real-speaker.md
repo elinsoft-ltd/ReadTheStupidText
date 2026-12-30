@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*In progress (2026-12-29, owner ask), high priority. Items 1, 2, 3 and 5 done: the server fix is live and a Dino book played on the real Sonos, started from the Sonos app on the S21. Item 4 (the "wasn't added" message after Connect) is built for Android; only an app release can show it on the real Sonos. Items 6 and 7 (owner decisions of 2026-12-29, at the end of this file) and the worker test of item 8 are merged as PR #2755 (495137b55); #2740 (aa114a07a) and #2748 (d68a9224b) are merged too. The Worker is live with #2755 (Cloudflare deployment 93b501a8 of main 089cc9801, 2026-12-29 15:32 UTC); no Dino release carries the app part yet. Open: items 4 and 8, on the real Sonos with that release.*
+*Built (2026-12-30): all eight items done, merged as PRs #2740 (aa114a07a), #2748 (d68a9224b), #2755 (495137b55) and #2789 (0c971104c, the S21 proof). A Dino book played on the real Sonos, started from the Sonos app on the S21 (2026-12-29); with the released 1.150.16 an add there ended "Setup complete - You're all set" (2026-12-30). Open checks are in docs/plan/unverified.md.*
 
 Owner, 2026-12-29, after four failed tries with his own Sonos: "I tried it. dino does not work on sonos. it shows something went wrong", "how come it passed the tests when it is clearly broken", and: give it to the night run, test it with the S21 on the real Sonos, not on our test servers.
 
@@ -154,27 +154,7 @@ Pair on slot and country: a `token_ok` counts as a finished add when B has a `ha
 
 #### Small review findings (not fixed)
 
-- worker/sonos.ts:72 a refused `refreshAuthToken` gets no `login_*` reason (reviews/s766-high.md #1)
-- worker/sonos-link.ts:635 `login_other_home` also covers a home that was unlinked or purged, so read it as "no linked home for this household" (reviews/s766-high.md #3)
-- worker/sonos.ts:46 a refused login costs one extra D1 read even when no row can be written (reviews/s766-high.md #4)
-- worker/sonos-soap.ts:83 the comment on `SonosRequest.login` still says a missing part makes it null (reviews/s766-high.md #5)
-- src/Dino/DinoReader.App/SonosLinkPage.xaml.cs:284 a page pop that threw after the result was set would skip closing the screen; no path found (reviews/s766-result-high.md #3)
-- src/Dino/DinoReader.App/SonosLinkPage.xaml.cs:250 if the Sonos-started screen ends while the grown-up gate is open, the callback address is opened as before (reviews/s766-result-high.md #4)
-- src/Dino/DinoReader.App/App.xaml.cs:520 a language change, first run or forced update inside the Sonos-started window acts on the first window (reviews/s766-result-high.md #5)
-- src/Dino/DinoReader.App/App.xaml.cs:115 a late stop of an ending Sonos window pauses background work and counts one `app_backgrounded` too many (reviews/s766-result-high.md #6)
-- src/Dino/DinoReader.Core/SonosLink.cs:54 a space in Sonos's `state` would come back as `+`; none seen (reviews/s766-result-high.md #8)
-- src/Dino/DinoReader.App/Platforms/Android/MainActivity.cs:72 a link from a browser can open in the hidden window while a Sonos-started screen is left open; a second tap works (reviews/s766-result-medium.md #1)
-- src/Dino/DinoReader.App/SonosLinkPage.xaml.cs:258 a callback address that fails to open is not counted (reviews/s766-result-medium.md #2)
-- tools/emulator/sonos-caller/README.md:51 no step says how to close Dino before the "closed" run (reviews/s766-result-check2.md #1)
-- worker/sonos-link.ts:703 `getAppLink` refuses a callback with no readable state (`refused:app_link:no_state`); real Sonos callbacks carry one (items 6 to 8 batch 1, review 1 #1; that review's skill fork was not run, see the PR comment)
-- worker/sonos-link.ts:936 a confirm that throws writes `refused:confirm:unavailable` but not `confirm_refused` (batch 1 review #3; reviews/s766-applink-pc-high.md #5)
-- worker/sonos-link.ts `refused:confirm:*` also counts a first refused call of a link that then succeeds, so read it as refused calls, not failed adds (reviews/s766-applink-pc-high.md #3)
-- src/Dino/DinoReader.App/SonosLinkPage.xaml.cs `OpenSonosAsync` and `OnConnectClicked` are over 30 lines (reviews/s766-applink-pc-high.md #6)
-- src/Dino/DinoReader.App/Testing/CLAUDE.md:26 on Android without a Sonos caller the test address opens nothing, so it is a failed hand-back, not "stays in front" (reviews/s766-applink-pc-medium.md #1)
-- src/Dino/DinoReader.App/Testing/DinoTestCommands.Sonos.cs:5 the hook comment still describes the old order and address (reviews/s766-applink-pc-medium.md #2)
-- src/Dino/DinoReader.App/SonosLinkPage.xaml.cs:308 an opening answered with false writes no failure event, only the log (reviews/s766-applink-pc-medium.md #4)
-- src/Dino/DinoReader.App/SonosLinkPage.xaml.cs:321 when Sonos cannot be opened, the error line blames the internet ("Dino could not reach its server ..."); it reuses `SonosLink_Failed` (emulator check, 2026-12-29)
-- worker/sonos-link.test.mjs:181 a lost space in `done =await` (reviews/s766-applink-pc-medium.md #5)
+- 21 lines, moved to docs/plan/small-findings.md
 
 #### Owner decisions, 2026-12-29 (planning session on the "wasn't added" failure)
 

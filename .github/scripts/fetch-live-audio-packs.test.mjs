@@ -98,3 +98,21 @@ test('the command line names the folder and the books, and defaults to the folde
     assert.deepEqual(optionsOf(['--book', 'aa', '--book', 'bb'], 'temp'), { ids: ['aa', 'bb'], folder: join('temp', 'dino-live-audio') });
     assert.match(optionsOf(['cache', '--book', 'aa']).folder, /cache$/);
 });
+
+test('a mistyped option or a --book with no id is an error, never "every book" (Slice 769 B1)', () => {
+    assert.throws(() => optionsOf(['--bok', 'aa']), /unknown option --bok/);
+    assert.throws(() => optionsOf(['--book']), /--book needs a book id/);
+    assert.throws(() => optionsOf(['--book', '--book', 'aa']), /--book needs a book id/);
+});
+
+test('an entry whose list has no byte count is fetched and kept as a non-empty file, never reused later (Slice 769 B1)', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'live-null-'));
+    try {
+        const run = async (args) => { writeFileSync(args.at(-1), 'data'); return null; };
+        const item = { label: 'x', key: 'k', bytes: null, file: 'f' };
+        assert.equal((await fetchOne(item, folder, run)).state, 'fetched');
+        assert.equal((await fetchOne(item, folder, run)).state, 'fetched', 'unknown size: refetched, not kept');
+        const empty = async (args) => { writeFileSync(args.at(-1), ''); return null; };
+        assert.equal((await fetchOne({ ...item, file: 'g' }, folder, empty)).state, 'failed');
+    } finally { rmSync(folder, { recursive: true, force: true }); }
+});

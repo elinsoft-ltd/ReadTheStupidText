@@ -27,7 +27,7 @@ export const FaultMessage = {
   Unsupported: "Unsupported call",
   Unavailable: "Service unavailable",
   NoCatalogue: "The catalogue is not available",
-  NotPlayable: "This story is in the Dino app",
+  NotPlayable: "You need Dino Plus to hear this story. You can get Dino Plus in the Dino app.",
   NotLinked: "Link Code not found retry...",
   NotLoggedIn: "Link this Sonos home through the Dino app",
   BadLink: "The link request is not valid",
@@ -80,7 +80,7 @@ export interface SonosRequest {
   readonly householdId: string | null;
   readonly linkCode: string | null;
   readonly callbackPath: string | null;
-  /** Slice 438: the header's loginToken, null when the header has none or a part of it is missing. */
+  /** Slice 438: the header's loginToken, null when the header has none or its token or household id is missing; a missing key alone gives `key: null` (Slice 759). */
   readonly login: LoginToken | null;
 }
 

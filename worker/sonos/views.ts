@@ -1,5 +1,5 @@
 // Sonos folder and shelf views, the item XML and the search container (Slice 559: moved out of worker/sonos.ts, unchanged).
-// Browse tree (Slice 437): root opens in the first Accept-Language language that has books (its shelves: Bedtime, New, ages, Free, A-Z;
+// Browse tree (Slice 437): root opens in the first Accept-Language language that has books (its shelves: Bedtime, New, ages, A-Z;
 // the phone's second language; Other languages), else lists the languages; `lang:<code>` and `lang:<code>/<shelf>` carry the language.
 
 import { FaultCode, FaultMessage, SoapFault, tag } from "../sonos-soap.ts";
@@ -97,8 +97,8 @@ export function catalogToken(tracks: readonly Track[], origin = ""): string {
 }
 
 /**
- * The line under a book. In the story language's own words it is "Ages 3–5 · 6 min · Free" (the book's own range; the shelf title "Ages 1–5" is a wider band on purpose); with a phone language that differs and a title in it,
- * the title leads and the age part drops: "The Lion and the Mouse · 6 min · Free" (Slice 438, SET-Saved).
+ * The line under a book. In the story language's own words it is "Ages 3–5 · 6 min" (the book's own range; the shelf title "Ages 1–5" is a wider band on purpose); with a phone language that differs and a title in it,
+ * the title leads and the age part drops: "The Lion and the Mouse · 6 min" (Slice 438, SET-Saved).
  */
 function bookLine(track: Track, label: string): string {
   const title = label === track.language ? undefined : track.altTitles?.[label];
@@ -301,6 +301,7 @@ export function folderOfId(browse: Browse, id: string | null): string {
   const { target, label } = named;
   if (target.shelf === null) return savedLanguageItem(browse, target.language);
   const prefix = shelfId(idLanguage(target.language, label), target.shelf);
+  if (target.shelf === Shelf.Free) return folderItem(shelfView(browse.origin, target.language, label, Shelf.Free, shelfTracks(tracksOfLanguage(browse.tracks, target.language), Shelf.Free, target.language))); // Slice 771 D1: an old Free favourite
   const view = languageViews(browse.tracks, browse.origin, target.language, target.firstLanguages, label, browse.home === null).find((candidate) => candidate.id.startsWith(prefix));
   if (view === undefined) throw noSuchItem();
   return folderItem(view);

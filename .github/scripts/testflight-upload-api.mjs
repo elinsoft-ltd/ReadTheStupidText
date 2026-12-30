@@ -45,6 +45,7 @@ const ASSET_TYPE = 'ASSET';
 const CHECKSUM_ALGORITHM = 'MD5';
 
 const HTTP_UNAUTHORIZED = 401;
+const HTTP_CONFLICT = 409;
 const HTTP_TOO_MANY_REQUESTS = 429;
 const ATTEMPTS = 4;
 const RETRY_DELAY_SECONDS = 5;
@@ -214,12 +215,15 @@ async function callApi(step, call) {
     return response;
 }
 
-async function withRetry(run, sleep) {
+/** Slice 769 B1: a part the storage refused as too slow (408, or its 400 `RequestTimeout`) is a lost connection, not a refusal of the part: it is sent again. */
+const isSlowPart = (error) => error.status === 408 || /RequestTimeout/.test(error.message ?? '');
+
+async function withRetry(run, sleep, retryable = isTransient) {
     for (let attempt = 1; ; attempt++) {
         try {
             return await run();
         } catch (error) {
-            if (attempt === ATTEMPTS || !isTransient(error)) throw error;
+            if (attempt === ATTEMPTS || !retryable(error)) throw error;
             console.log(`${error.message}; trying again (${attempt} of ${ATTEMPTS - 1})`);
             await sleep(RETRY_DELAY_SECONDS * attempt);
         }
@@ -295,7 +299,7 @@ async function sendPart({ step, part, ipa, fetchImpl }) {
 async function sendParts({ parts, ipa, fetchImpl, sleep }) {
     for (const [index, part] of parts.entries()) {
         const step = `${Step.SendPart} ${index + 1} of ${parts.length}`;
-        await withRetry(() => sendPart({ step, part, ipa, fetchImpl }), sleep);
+        await withRetry(() => sendPart({ step, part, ipa, fetchImpl }), sleep, (error) => isTransient(error) || isSlowPart(error));
         console.log(`${step}: ${part.length} bytes from ${part.offset}, sent.`);
     }
 }
@@ -326,15 +330,27 @@ async function sendCommit({ asc, fileId, ipa }) {
     }
 }
 
-async function commitFile({ asc, uploadId, fileId, ipa }) {
-    try {
-        await sendCommit({ asc, fileId, ipa });
-    } catch (error) {
-        if (!isTransient(error)) throw error;
-        // A 5xx or a lost answer can hide a commit that worked: the upload's state tells.
-        const { state } = await readState({ asc, uploadId }).catch(() => ({}));
-        if (!RECEIVED_STATES.includes(state)) throw error;
-        console.log(`${error.message}; the upload is ${state}, so Apple has the file.`);
+async function commitFile({ asc, uploadId, fileId, ipa, sleep }) {
+    for (let attempt = 1; ; attempt++) {
+        try {
+            await sendCommit({ asc, fileId, ipa });
+            return;
+        } catch (error) {
+            // Slice 780: a 409 on a commit that was sent again means the first one was applied and only its answer was lost, so it reads the state too; it is never sent a third time.
+            const conflict = error.status === HTTP_CONFLICT;
+            if (!isTransient(error) && !conflict) throw error;
+            // A 5xx or a lost answer can hide a commit that worked: the upload's state tells.
+            const { state } = await readState({ asc, uploadId }).catch(() => ({}));
+            if (RECEIVED_STATES.includes(state)) {
+                console.log(`${error.message}; the upload is ${state}, so Apple has the file.`);
+                return;
+            }
+            if (conflict) throw error;
+            // Slice 769 B1: Apple did not apply it (a 429 or a 5xx before the commit took): the commit is sent again, as the parts are; it only marks the file uploaded.
+            if (attempt === ATTEMPTS) throw error;
+            console.log(`${error.message}; the upload is ${state ?? 'unreadable'}, sending the commit again (${attempt} of ${ATTEMPTS - 1})`);
+            await sleep(RETRY_DELAY_SECONDS * attempt);
+        }
     }
 }
 
@@ -368,7 +384,7 @@ export async function uploadIpa({ asc, appId, ipa, fileName, version, build, fet
     const uploadId = await reserveBuild({ asc, appId, version, build });
     const { fileId, operations } = await reserveFile({ asc, uploadId, fileName, fileSize: ipa.length });
     await sendParts({ parts: orderParts(operations, ipa.length), ipa, fetchImpl, sleep });
-    await commitFile({ asc, uploadId, fileId, ipa });
+    await commitFile({ asc, uploadId, fileId, ipa, sleep });
     const state = await waitForState({ asc, uploadId, sleep });
     console.log(`Uploaded ${version} (build ${build}); the build upload is ${state}.`);
     return Outcome.Uploaded;

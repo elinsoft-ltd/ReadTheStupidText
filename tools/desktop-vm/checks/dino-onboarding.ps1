@@ -2,9 +2,9 @@
 # The way from the end of setup to a shelf with books on the Windows head (Slice 701 part A): dino-onboarding-keys leaves the app in the unlocked Store, because the shelf of a fresh install is empty. This check gets the two free
 # test books its later checks need (the package's own test store, no network), then locks the corner and lands on the kids' shelf (the lock reads locked).
 # A second launch is not part of this check (the flow onboarding-phone.yaml proves later launches open on the shelf).
-# Slice 701 part E (boards win_T1 to win_T5): it walks the five-step tour on the way. T1: a tap on a free book in the ringed row shelves it. Then the tour is set done while the second book comes from All books, and goes on at T2: the dots button opens
-# the menu, Ctrl+2 is Playlists, Ctrl+4 is Settings, and Ctrl+L on the last step ends the tour and locks. On every step from T2 on Esc does nothing; the pop-up is under its target (T1, T2) or right of the rail's item (T3 to T5), never over it.
-# Screenshots: <results>\tour-win-T1.png to tour-win-T5.png, and onboarding-shelf.png (the locked shelf). The text is ASCII on purpose (Windows PowerShell 5.1 reads a BOM-less file as ANSI).
+# Slice 778 (boards win_T1 and win_T2): it walks the two-stop tour on the way. T1: a tap on a free book in the ringed row shelves it. Then the tour is set done while the second book comes from All books, and goes on at T2: the dots button ends the tour
+# and locks the shelf, with no menu opened. At T2 Esc does nothing; the pop-up is under its target, never over it.
+# Screenshots: <results>\tour-win-T1.png, tour-win-T2.png and onboarding-shelf.png (the locked shelf). The text is ASCII on purpose (Windows PowerShell 5.1 reads a BOM-less file as ANSI).
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 . "$PSScriptRoot\_lib.ps1"
 
@@ -119,36 +119,21 @@ function Test-TourFreeBook {
 }
 
 function Test-TourMenu {
-    # Board win_T2: the ringed dots button opens the book's menu; Esc closes the menu and the tour is at Playlists.
+    # Board win_T2 (Slice 778): the ringed dots button ends the tour and locks the shelf; the book's menu does not open.
     Wait-TourTitle $DinoWindow $TourT2Title 20 | Out-Null
     Assert-EscDoesNothing $TourT2Title
     Save-Shot 'tour-win-T2.png'
     Focus-DinoWindow
     Invoke-Uia (Find-FirstTileMore (Get-DinoWindow))
-    Wait-Present 'BookSheetClose' 15 'FAIL the ringed dots button did not open the menu of the book'
-    Press-Keys @($VkEscape)
-    Wait-Until { -not (Test-Present 'BookSheetClose') } 10 'FAIL Esc did not close the menu of the book' | Out-Null
-}
-
-function Test-TourRail {
-    # Boards win_T3 to win_T5: the pop-up stands right of the rail's item and level with it. The steps go on by the keys that press those items: Ctrl+2 (Playlists), Ctrl+4 (Settings), Ctrl+L (the lock).
-    param([string] $Title, [string] $ItemId, [string] $Shot, [byte] $Key)
-    $pop = Wait-TourTitle $DinoWindow $Title 20
-    Assert-TourBesideRail $pop (Wait-Until { Find-UiaVisibleById (Get-DinoWindow) $ItemId } 10 "FAIL the rail has no $ItemId")
-    Assert-EscDoesNothing $Title
-    Save-Shot $Shot
-    Press-Keys @($VkControl, $Key)
+    Wait-NoTour $DinoWindow
+    Wait-Until { Test-LockedShelfShown (Get-DinoWindow) } 15 'FAIL the ringed dots button did not lock the shelf' | Out-Null
+    if (Test-Present 'BookSheetClose') { throw 'FAIL the ringed dots button opened the menu of the book' }
 }
 
 function Test-TourToTheLock {
     param($Package)
     Set-TourMode $Package 'step2'   # the second book was fetched with the tour set done; it goes on where it stopped
     Test-TourMenu
-    Test-TourRail 'Playlists' 'GalleryPlaylists' 'tour-win-T3.png' 0x32
-    Test-TourRail 'Settings' 'GallerySettings' 'tour-win-T4.png' 0x34
-    Test-TourRail $TourT5Title 'GalleryLock' 'tour-win-T5.png' 0x4C
-    Wait-NoTour $DinoWindow
-    Wait-Until { Test-LockedShelfShown (Get-DinoWindow) } 15 'FAIL Ctrl+L on the last tour step did not lock the shelf' | Out-Null
 }
 
 function Test-LockedShelf {
@@ -171,5 +156,5 @@ Invoke-Check -ResultFile $ResultFile -Body {
     Test-TourToTheLock $package
     Test-LockedShelf
     $title = Find-UiaById (Get-DinoWindow) 'GalleryTitle'
-    "the tour: a free book from its row, the dots button, Ctrl+2, Ctrl+4 and Ctrl+L, Esc did nothing; $BooksToGet books from the Store; the locked shelf shows '$($title.Current.Name)'; screenshots tour-win-T1 to T5 and onboarding-shelf.png"
+    "the tour: a free book from its row, the dots button locked the shelf, Esc did nothing; $BooksToGet books from the Store; the locked shelf shows '$($title.Current.Name)'; screenshots tour-win-T1, T2 and onboarding-shelf.png"
 }

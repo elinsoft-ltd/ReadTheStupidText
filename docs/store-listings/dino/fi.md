@@ -64,8 +64,8 @@ LUKEKAA YHDESSÄ
 SADUT JA HINNAT
 Neljä kuvitettua satua on ilmaista: Leijona ja hiiri, Piparkakkumies, Kolme pientä porsasta ja X merkitsee aarteen paikan. Jokainen muu hyllyn satu maksaa 0,99 USD (Google Play -kauppa näyttää hinnan omassa valuutassasi). Aikuinen ostaa sadun kerran aikuisten lukon takana Google Play -kaupan kautta ja voi palauttaa aiemmat ostokset milloin tahansa. Jo omistamasi sadut pysyvät laitteellasi.
 
-VIISITOISTA KIELTÄ
-Sovellus, sadut ja äänet ovat saatavilla englanniksi, arabiaksi, kiinaksi, tanskaksi, hollanniksi, persiaksi, suomeksi, ranskaksi, saksaksi, japaniksi, norjaksi, portugaliksi, venäjäksi, espanjaksi ja ruotsiksi.
+KAKSIKYMMENTÄKAKSI KIELTÄ
+Sovellus, sadut ja äänet ovat saatavilla englanniksi, kiinaksi, hindiksi, espanjaksi, arabiaksi, ranskaksi, portugaliksi, venäjäksi, saksaksi, japaniksi, turkiksi, persiaksi, koreaksi, italiaksi, puolaksi, ukrainaksi, hollanniksi, romaniaksi, ruotsiksi, tanskaksi, suomeksi ja norjaksi.
 
 TEHTY LAPSILLE
 - Ei mainoksia.
@@ -74,13 +74,6 @@ TEHTY LAPSILLE
 - Kun satu ja sen kieli on ladattu, lukeminen toimii ilman verkkoa.
 - Äänitteesi pysyvät laitteellasi. Varmuuskopioi ne ja palauta ne aikuisten alueelta.
 - Valinnainen anonyymi käyttölaskenta ilman nimiä tai tunnisteita, joka voidaan kytkeä pois Asetuksissa (aikuisten lukon takana).
-
-## Description, 22 languages (waits for the owner's go)
-
-Slice 664 H1: replaces the "VIISITOISTA KIELTÄ" heading and the line under it in `## Description` above, which the Dino Windows release job sends to the Microsoft Store with nobody asked, so it stays as is until the owner's go. Everything else in the Description stays.
-
-KAKSIKYMMENTÄKAKSI KIELTÄ
-Sovellus, sadut ja äänet ovat saatavilla englanniksi, kiinaksi, hindiksi, espanjaksi, arabiaksi, ranskaksi, portugaliksi, venäjäksi, saksaksi, japaniksi, turkiksi, persiaksi, koreaksi, italiaksi, puolaksi, ukrainaksi, hollanniksi, romaniaksi, ruotsiksi, tanskaksi, suomeksi ja norjaksi.
 
 ## App Store description (live since 2026-11-15, locale fi; read from App Store Connect 2026-11-27, equal to what was sent)
 

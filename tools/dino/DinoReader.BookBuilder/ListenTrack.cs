@@ -68,10 +68,11 @@ internal static class ListenTrack
                 ?? throw new InvalidOperationException($"{stem} has no audio pack record for '{language}'; run build-audio first.");
             string clips = clipsFolder ?? AudioPacks.ClipsFolderOf(book, language);
             ListenTrackFiles.RequireCurrentRecord(record, clips, language);
-            int seconds = Build(book, story, language, clips, record.Version, clips);
-            ListenTrackFiles.RemoveOlder(clips, language, record.Version);
-            AudioPacks.SaveRecord(book.Dir, language, record with { ListenSeconds = seconds });
-            Console.WriteLine($"built {stem} listening track {language} v{record.Version} ({seconds} s)");
+            int take = (record.ListenTake ?? 0) + 1; // Slice 771 E3: every rebuild is a new take, so its address is new
+            int seconds = Build(book, story, language, clips, record.Version, clips, take);
+            ListenTrackFiles.RemoveOlder(clips, language, record.Version, take);
+            AudioPacks.SaveRecord(book.Dir, language, record with { ListenSeconds = seconds, ListenTake = take });
+            Console.WriteLine($"built {stem} listening track {language} v{record.Version} t{take} ({seconds} s)");
             return true;
         }
         catch (Exception error) when (error is not OperationCanceledException)
@@ -82,12 +83,12 @@ internal static class ListenTrack
     }
 
     /// <summary>Builds the track of one book language into <paramref name="outFolder"/> and returns its length in whole seconds (rounded up). Fails on a missing clip, a missing ffmpeg or an ffmpeg failure.</summary>
-    public static int Build(BookFolder book, Story story, string language, string clipsFolder, int version, string outFolder)
+    public static int Build(BookFolder book, Story story, string language, string clipsFolder, int version, string outFolder, int? take = null)
     {
         SentenceListing listing = SentenceDump.Build(book.Stem, story, language);
         IReadOnlyList<ListenStep> steps = Plan(story, listing, language, clipsFolder);
         Directory.CreateDirectory(outFolder);
-        return Join(steps, clipsFolder, Path.Combine(outFolder, ListenTrackPlan.FileName(language, version)));
+        return Join(steps, clipsFolder, Path.Combine(outFolder, ListenTrackPlan.FileName(language, version, take)));
     }
 
     private static IReadOnlyList<ListenStep> Plan(Story story, SentenceListing listing, string language, string clipsFolder)
@@ -95,7 +96,10 @@ internal static class ListenTrack
         var rules = LanguageRules.For(UiLanguage.Resolve(story.Language));
         IReadOnlyList<SentenceSpan> spans = StorySentences.Build(story.Text, rules, story.BreakMap());
         IReadOnlyList<int> pages = ListenTrackPlan.PagesOfSentences(story, spans);
-        return ListenTrackPlan.Steps(ListenTrackPlan.Clips(listing, pages, AudioPacks.ClipsByIndex(clipsFolder, language)));
+        IReadOnlyList<ListenClip> clips = ListenTrackPlan.Clips(listing, pages, AudioPacks.ClipsByIndex(clipsFolder, language));
+        string title = AudioPacks.SpokenClip(clipsFolder, language, PremadeAudio.SpokenKeyOf(SpokenLine.Title));
+        string ending = AudioPacks.SpokenClip(clipsFolder, language, PremadeAudio.SpokenKeyOf(SpokenLine.Ending));
+        return ListenTrackPlan.Steps(title, clips, ending);
     }
 
     /// <summary>Joins the steps into <paramref name="target"/> with one ffmpeg run and returns the track's length in whole seconds (rounded up). The file is written beside the target and moved into place.</summary>

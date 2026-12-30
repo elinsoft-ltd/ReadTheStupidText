@@ -1,5 +1,5 @@
 # after: dino-launch
-# Kids' shelf -> "For grown-ups" button -> the real grown-up gate (hold 2 s, then the sum) -> grown-up mode -> its Settings tab
+# Kids' shelf -> "For grown-ups" button -> the real grown-up gate (hold 1 s, then the sum) -> grown-up mode -> its Settings tab
 # with its groups -> the Reading speed row opens its page inside the tab -> the back arrow -> the list -> the coral button -> kids' shelf.
 # Slice 325 part B: Settings is a tab of the corner (the rail stays), not a pushed page; its sub-pages have a back arrow and no Done, and the list has no Back of its own.
 # No test bypass of the gate (Slice 188). Runs after dino-page-turn, so it first leaves the reading page for the shelf.

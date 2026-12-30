@@ -6,12 +6,13 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using DinoReader.Core;
 
 namespace DinoReader.BookBuilder;
 
 /// <summary>
 /// Slice 641: the reader as it was at a commit. Its sources come out of git into <c>artifacts/reader-schema/&lt;commit&gt;/</c> (no reader source is copied into the repo) and are built there once;
-/// today's book is then split by that build's own <c>dump-sentences</c> in its own process, and each piece is looked up with that build's <c>PremadeAudio.ClipAt</c>, the call the app makes.
+/// today's book is then split by that build's own <c>dump-sentences</c> in its own process, and each piece is looked up with that build's <c>PremadeAudio.ClipAt</c>, the call the app makes, and each spoken line with its <c>SpokenClipAt</c>.
 /// </summary>
 internal static class FrozenReader
 {
@@ -52,7 +53,8 @@ internal static class FrozenReader
         }
 
         string listing = ListBook(source, bin, stem, language, newer);
-        return Match(bin, listing, File.ReadAllText(manifest), clipsFolder);
+        IReadOnlyList<SpokenBookLine> today = SentenceDump.SpokenLines(SentenceDump.StoryOf(stem), stem, BundledTranslations.Key(language));
+        return Match(bin, listing, File.ReadAllText(manifest), clipsFolder, today);
     }
 
     // Slice 750: the book's copy and its listing live in the commit's shared source folder, so two builders on the same book and commit take turns (the other one's copy was deleted under the first before).
@@ -246,12 +248,56 @@ internal static class FrozenReader
     private static HashSet<string> BookKeys(string bin) => InFrozen(bin, BuilderAssembly, "DinoReader.BookBuilder.BookInfo", info =>
         info.GetProperties().Select(p => JsonNamingPolicy.CamelCase.ConvertName(p.Name)).ToHashSet(StringComparer.OrdinalIgnoreCase));
 
-    private static ProbeResult Match(string bin, string listing, string manifest, string clipsFolder) => InFrozen(bin, "DinoReader.Core.dll", "DinoReader.Core.PremadeAudio", audio =>
+    /// <summary>What the reader built in <paramref name="bin"/> finds of its own <paramref name="listing"/>; <paramref name="today"/> holds the spoken lines as today's reader makes them.</summary>
+    internal static ProbeResult Match(string bin, string listing, string manifest, string clipsFolder, IReadOnlyList<SpokenBookLine> today) => InFrozen(bin, "DinoReader.Core.dll", "DinoReader.Core.PremadeAudio", audio =>
     {
         object parsed = audio.GetMethod("Parse", [typeof(string)])!.Invoke(null, [manifest])!;
         MethodInfo clipAt = audio.GetMethod("ClipAt", [typeof(int), typeof(string)])!;
-        return Count(Pieces(listing), (index, text) => clipAt.Invoke(parsed, [index, text]) is string clip && File.Exists(Path.Combine(clipsFolder, clip)) ? clip : null);
+        string? Pulled(string? clip) => clip is not null && File.Exists(Path.Combine(clipsFolder, clip)) ? clip : null;
+        ProbeResult pieces = Count(Pieces(listing), (index, text) => Pulled(clipAt.Invoke(parsed, [index, text]) as string));
+        if (SpokenLookup(audio, parsed) is not { } older)
+        {
+            return pieces;
+        }
+
+        Func<string, string, string?> current = SpokenLookup(typeof(PremadeAudio), PremadeAudio.Parse(manifest))!;
+        HashSet<string> recorded = [.. today.Where(l => Pulled(current(l.Kind, l.Text)) is not null).Select(l => l.Kind)];
+        return CountSpoken(pieces, SpokenIn(listing), (kind, text) => Pulled(older(kind, text)), recorded);
     });
+
+    /// <summary>Slice 782: a reader's own <c>SpokenClipAt</c> by the manifest's key of the line, or null for a reader from before the spoken lines: it never asks for them.</summary>
+    internal static Func<string, string, string?>? SpokenLookup(Type audio, object parsed)
+    {
+        if (audio.GetMethod("SpokenClipAt") is not { } clipAt)
+        {
+            return null;
+        }
+
+        Type lines = clipAt.GetParameters()[0].ParameterType;
+        return (kind, text) => Enum.TryParse(lines, kind, ignoreCase: true, out object? line) ? clipAt.Invoke(parsed, [line, text]) as string : null;
+    }
+
+    /// <summary>The title, ending and now-story lines of a <c>dump-sentences</c> listing; none when the reader that wrote it does not list them.</summary>
+    internal static IReadOnlyList<(string Kind, string Text)> SpokenIn(string listing)
+    {
+        using JsonDocument document = JsonDocument.Parse(listing);
+        return document.RootElement.TryGetProperty(PremadeAudio.SpokenKey, out JsonElement lines) && lines.ValueKind == JsonValueKind.Array
+            ? [.. lines.EnumerateArray().Select(l => (l.GetProperty("kind").GetString()!, l.GetProperty("text").GetString()!))]
+            : [];
+    }
+
+    /// <summary>
+    /// Adds the spoken lines to the count of the pieces. A missed line counts only when today's reader has its clip (<paramref name="recorded"/>): a line the pack never recorded is silent in every
+    /// reader, so it says nothing against the older one. A line has no position, so the n-th one is missing as -n, and is named in the output.
+    /// </summary>
+    internal static ProbeResult CountSpoken(ProbeResult pieces, IReadOnlyList<(string Kind, string Text)> lines, Func<string, string, string?> clipAt, IReadOnlySet<string> recorded)
+    {
+        var missed = lines.Select((line, i) => (Number: -(i + 1), line.Kind, line.Text)).Where(l => clipAt(l.Kind, l.Text) is null).ToList();
+        int found = lines.Count - missed.Count;
+        missed.RemoveAll(l => !recorded.Contains(l.Kind));
+        missed.ForEach(l => Console.WriteLine($"the older reader does not find the {l.Kind} line ({l.Number}): {l.Text}"));
+        return new ProbeResult(pieces.Total + found + missed.Count, [.. pieces.Missing, .. missed.Select(l => l.Number)]);
+    }
 
     /// <summary>The pieces of a <c>dump-sentences</c> listing: the position and the spoken text of each.</summary>
     internal static IReadOnlyList<(int Index, string Text)> Pieces(string listing)

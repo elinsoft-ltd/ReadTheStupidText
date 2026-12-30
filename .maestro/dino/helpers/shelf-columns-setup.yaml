@@ -1,0 +1,82 @@
+# Slice 780 item A2: the setup dino-shelf-columns.yaml (upright) and dino-shelf-columns-sideways.yaml share: a fresh install with the pretend store, two sold test books, an active plan, 8 more books on the shelf (big-shelf) and the grown-ups' corner unlocked, ending upright on a full shelf.
+# A helper, run only through `runFlow: helpers/shelf-columns-setup.yaml`; run-flows.ps1 runs the *.yaml files directly in .maestro/dino/, never this subfolder.
+# The caller sets output.spacing (on or off, the Debug switch of the Slice 753 fix) with an evalScript step before it runs this helper; the output object is shared with sub-flows.
+appId: uk.sirous.dinoreader.dbg
+name: A fresh install with a full, unlocked shelf for the shelf-columns flows (helper)
+---
+- launchApp:
+    # clearState: wipes the app's data; fine here: the flows use the Debug test store and the pretend store only, and need a fresh install so the sold books are not on the shelf already.
+    clearState: true
+    arguments:
+      cmd: test-store
+      mode: ok
+- extendedWaitUntil:
+    visible: "Choose your language"
+    timeout: 180000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: fake-purchases, mode: "on", paid: "gingerbread-man,three-little-pigs", price: "$0.99", buy: ok}}
+      - launchApp: {stopApp: false, arguments: {cmd: skip-first-run, lang: en}}
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: ios-hook.yaml
+          env:
+            URL: "dino-test://fake-purchases?mode=on&paid=three-little-pigs&price=0.99&buy=ok"
+      - runFlow:
+          file: ios-hook.yaml
+          env:
+            URL: "dino-test://skip-first-run?lang=en"
+      - repeat:
+          while:
+            notVisible: "My stories"
+          times: 8
+          commands:
+            - tapOn:
+                text: Open
+                optional: true
+# The iOS simulator never exposes the id StoryTile: the shelf is waited on by its visible text, as subscription-big-shelf.yaml does.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: "Good Enough"
+          timeout: 60000
+      - launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: active, plan: yearly, days: "365"}}
+      # The Debug switch of the fix: off leaves the fault in (see the callers' headers).
+      - launchApp: {stopApp: false, arguments: {cmd: shelf-spacing, mode: "${output.spacing}"}}
+      - launchApp: {stopApp: false, arguments: {cmd: big-shelf, tiles: "8"}}
+      - launchApp: {stopApp: false, arguments: {cmd: unlock, seconds: "900"}}
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: "My stories"
+          timeout: 60000
+      - runFlow:
+          file: ios-hook.yaml
+          env:
+            URL: "dino-test://fake-subscription?state=active&plan=yearly&days=365"
+      - runFlow:
+          file: ios-hook.yaml
+          env:
+            URL: "dino-test://big-shelf?tiles=8"
+      - runFlow:
+          file: ios-hook.yaml
+          env:
+            URL: "dino-test://unlock?seconds=900"
+# The last copy carries a title of its own and the newest import shows first: when it is on the shelf, all of them are.
+- scrollUntilVisible:
+    element: "Big shelf ready"
+    direction: UP
+    timeout: 240000
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000

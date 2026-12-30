@@ -78,7 +78,9 @@ export async function fetchOne(item, folder, run = runWrangler) {
     for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
         rmSync(partial, { force: true });
         why = await run(readArgs(item.key, partial));
-        if (why === null && isWhole(partial, item.bytes)) {
+        // Slice 769 B1: a list entry with no byte count (null) cannot be compared: a file wrangler finished with exit 0 and that is not empty counts, it is never reused later (isWhole stays strict).
+        const complete = Number.isInteger(item.bytes) && item.bytes > 0 ? isWhole(partial, item.bytes) : existsSync(partial) && statSync(partial).size > 0;
+        if (why === null && complete) {
             rmSync(target, { force: true });
             renameSync(partial, target);
             return { item, state: 'fetched' };
@@ -105,6 +107,10 @@ export async function inParallel(items, limit, work) {
 
 /** Pure: the cache folder and the book ids of the command line. */
 export function optionsOf(argv, temp = tmpdir()) {
+    // Slice 769 B1: a mistyped option or a --book with no id must not fetch every book (or take the option for the folder).
+    const unknown = argv.find((value, index) => value.startsWith('--') && value !== BOOK_FLAG && argv[index - 1] !== BOOK_FLAG);
+    if (unknown) throw new Error(`unknown option ${unknown} (only ${BOOK_FLAG} <id> and one folder are known)`);
+    if (argv.some((value, index) => value === BOOK_FLAG && (argv[index + 1] === undefined || argv[index + 1].startsWith('--')))) throw new Error(`${BOOK_FLAG} needs a book id`);
     const ids = argv.filter((_, index) => argv[index - 1] === BOOK_FLAG);
     const folder = argv.find((value, index) => !value.startsWith('--') && argv[index - 1] !== BOOK_FLAG);
     return { ids, folder: folder ? resolve(folder) : join(temp, CACHE_FOLDER) };

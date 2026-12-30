@@ -92,7 +92,19 @@ internal static class ListenTrackPlan
         return steps;
     }
 
-    public static string FileName(string language, int version) => $"listen-{language}-v{version}.m4a";
+    /// <summary>Slice 771 E1: the whole join. The pack's title clip first, then the page gap, then the story, then the page gap and the pack's ending clip last.</summary>
+    public static IReadOnlyList<ListenStep> Steps(string titleClip, IReadOnlyList<ListenClip> clips, string endingClip)
+    {
+        var steps = new List<ListenStep> { new(titleClip, 0), new(null, PageGapMs) };
+        steps.AddRange(Steps(clips));
+        steps.Add(new ListenStep(null, PageGapMs));
+        steps.Add(new ListenStep(endingClip, 0));
+        return steps;
+    }
+
+    /// <summary>Slice 771 E3: a track with no take keeps today's name; a rebuilt one adds <c>-t&lt;k&gt;</c>, so it has a new address though the pack version did not move.</summary>
+    public static string FileName(string language, int version, int? take = null) =>
+        take is { } k ? $"listen-{language}-v{version}-t{k}.m4a" : $"listen-{language}-v{version}.m4a";
 
     /// <summary>The distinct gap lengths the steps use, one silence file each (a book has two: the sentence gap and the page gap).</summary>
     public static IReadOnlyList<int> SilenceLengths(IReadOnlyList<ListenStep> steps) =>

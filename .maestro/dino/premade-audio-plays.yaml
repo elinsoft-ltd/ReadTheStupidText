@@ -21,6 +21,16 @@ name: A store book with an audio pack plays the pack's clips
     visible:
       id: StoryTile
     timeout: 60000
+# Slice 782: skip-first-run sets the language only on a fresh install, so on an app an earlier flow left in Swedish the Farsi pack would never be used: set Farsi here (the root is rebuilt).
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: set-language
+      lang: fa
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 30000
 - launchApp:
     stopApp: false
     arguments:

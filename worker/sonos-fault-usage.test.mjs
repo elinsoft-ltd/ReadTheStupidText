@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { SonosAction } from "./sonos-soap.ts";
-import { LinkStep, REFUSAL_REASONS, RefusalReason, RefusedCall, faultEvent, linkRefusalEvent, linkStepEvent, recordLinkRefusal, recordLinkStep, recordSonosFault } from "./sonos-fault-usage.ts";
+import { LinkStep, REFUSAL_REASONS, RefusalReason, RefusedCall, ReportSkip, faultEvent, linkRefusalEvent, linkStepEvent, recordLinkRefusal, recordLinkStep, recordReportSkip, recordSonosFault, reportSkipEvent } from "./sonos-fault-usage.ts";
 
 const REQUEST = new Request("https://dino.test/sonos", { method: "POST" });
 const NOW = new Date("2026-12-10T10:00:00Z");
@@ -113,6 +113,20 @@ test("a refusal is written once in production, with no version dropped for a pla
   assert.equal(await recordLinkRefusal(usageOf({ enabled: false }).usage, RefusedCall.Confirm, RefusalReason.UnknownLink, REQUEST, null, NOW), false);
   assert.equal(await recordLinkRefusal({ dataset: undefined, telemetryEnabled: async () => true }, RefusedCall.Confirm, RefusalReason.UnknownLink, REQUEST), false, "no dataset (workers.dev, tests): production only");
   assert.equal(points.length, 1);
+});
+
+test("Slice 771 F3: a skipped play report is one sonos_fault row with a reason on the closed list, only with telemetry on", async () => {
+  for (const reason of Object.values(ReportSkip)) {
+    const event = reportSkipEvent(reason, NOW);
+    assert.deepEqual([event.name, event.platform, event.detail, event.book, event.language, event.version], ["sonos_fault", "sonos", `report_skipped:${reason}`, "", "", ""]);
+    const { usage, points } = usageOf();
+    assert.equal(await recordReportSkip(usage, reason, REQUEST, NOW), true);
+    assert.equal(points.length, 1);
+    assert.ok(points[0].blobs.includes(`report_skipped:${reason}`));
+  }
+  assert.equal(reportSkipEvent("track:en:1", NOW), null, "free text is never copied");
+  assert.equal(await recordReportSkip(usageOf().usage, "track:en:1", REQUEST, NOW), false);
+  assert.equal(await recordReportSkip(usageOf({ enabled: false }).usage, ReportSkip.TooShort, REQUEST, NOW), false);
 });
 
 test("a failing dataset or a failing switch never throws", async () => {

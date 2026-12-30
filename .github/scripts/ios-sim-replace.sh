@@ -117,6 +117,16 @@ use_scheme_approval() {
   export STORE_BUNDLE_ID="$id" STORE_PREFS_SCHEME_ONLY=1 SIM_BEFORE_BOOT_SCRIPT="$DIR/ios-sim-store-prefs.sh"
 }
 
+# Slice 780 (Slice 760 item 18): the first simulator gets a cold start and the Maestro driver warm-up before its flows; a replacement got neither, and in run 52609518908 its first
+# flow left the app on the shelf for 120 s. That the missing warm-up is the cause is likely, not shown (the log has no app lines after the launch). 240 s by default;
+# the Duo loop's caller (ios-sim-duo-replace.sh) sets SIM_REPLACE_WARM_SECONDS=0, so its time budget (counted in ios-sim-duo-retry-fits.sh) is unchanged. A failed warm-up is a warning: the flow starts the driver itself.
+warm_driver() {
+  local seconds="${SIM_REPLACE_WARM_SECONDS:-240}"
+  [ "$seconds" -gt 0 ] 2>/dev/null || return 0
+  say "REPLACEMENT SIM: warming up the Maestro driver on $1 (at most $seconds s)"
+  DRIVER_READY_BUDGET_SECONDS="$seconds" run_capped "$seconds" - bash "$DIR/ios-sim-driver-ready.sh" "$1" || say "::warning::the Maestro driver did not answer the warm-up on the replacement $1; the flow starts it itself"
+}
+
 cmd_replace() {
   local old="$1" app="$2" out new line
   if is_booted "$old"; then
@@ -141,6 +151,7 @@ cmd_replace() {
   say "REPLACEMENT SIM: $old -> $new"
   say "REPLACEMENT SIM: installing the app on $new"
   run_capped 300 - xcrun simctl install "$new" "$app" || { say "::warning::the app could not be installed on the replacement $new"; return 1; }
+  warm_driver "$new"
   if [ -n "${GITHUB_ENV:-}" ]; then echo "SIM_UDID=$new" >> "$GITHUB_ENV"; fi
   say "::warning::the replacement simulator $new starts with a clean app state: nothing a flow wrote on $old (data, logs, signed-in state) is there"
   echo "udid=$new"

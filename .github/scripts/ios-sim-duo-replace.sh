@@ -21,7 +21,7 @@ export SIM_BEFORE_BOOT_SCRIPT="$DIR/ios-sim-store-prefs.sh"
 export SIM_SETTLE_SECONDS="${SIM_SETTLE_SECONDS:-20}"
 
 out="$(mktemp)"
-if ! bash "$DIR/ios-sim-replace.sh" replace "$old" "$app" < /dev/null > "$out"; then
+if ! SIM_REPLACE_WARM_SECONDS=0 bash "$DIR/ios-sim-replace.sh" replace "$old" "$app" < /dev/null > "$out"; then # Slice 780: no driver warm-up here, the Duo loop's time budget does not count one
   echo "::warning::no replacement iPhone Duo simulator for $old" >&2
   exit 1
 fi

@@ -84,7 +84,7 @@ private func currencyOf(_ product: Product) -> Any {
     return isReal ? (code as Any) : (NSNull() as Any) // each branch typed as Any on its own: no reliance on the return type to join String and NSNull
 }
 
-/// Prices: `{"ok":true,"products":[{"id","price","currency","trial","eligible"}],"invalid":[ids]}`; `price` is the App Store's own text in the storefront's currency, `currency` its ISO 4217 code (Slice 647: saved prices are kept only in one currency).
+/// Prices: `{"ok":true,"products":[{"id","price","amount","currency","trial","eligible"}],"invalid":[ids]}`; `price` is the App Store's own text in the storefront's currency, `currency` its ISO 4217 code (Slice 647: saved prices are kept only in one currency).
 @_cdecl("dino_sk_products")
 public func dinoSkProducts(_ idsJson: UnsafePointer<CChar>, _ requestId: Int32, _ callback: DinoCallback) {
     let ids = idsOf(idsJson)
@@ -99,7 +99,8 @@ public func dinoSkProducts(_ idsJson: UnsafePointer<CChar>, _ requestId: Int32, 
                 if let info = product.subscription {
                     eligible = await info.isEligibleForIntroOffer
                 }
-                products.append(["id": product.id, "price": product.displayPrice, "currency": currencyOf(product), "trial": offer?.paymentMode == .freeTrial, "eligible": eligible])
+                // Slice 775 part A: `amount` is the plain number of `product.price` (a Decimal) as text with a dot, "1.99"; the buyer's own price in the storefront's currency. Apple's normal price is not here: part B reads it from our server.
+                products.append(["id": product.id, "price": product.displayPrice, "amount": "\(product.price)", "currency": currencyOf(product), "trial": offer?.paymentMode == .freeTrial, "eligible": eligible])
             }
             let missing = ids.filter { id in !found.contains { $0.id == id } }
             deliver(callback, requestId, ["ok": true, "products": products, "invalid": missing])

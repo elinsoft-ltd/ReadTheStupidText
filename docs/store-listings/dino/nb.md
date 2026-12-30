@@ -64,8 +64,8 @@ LES SAMMEN
 HISTORIER OG PRISER
 Fire illustrerte historier er gratis: Løven og musa, Pepperkakemannen, De tre små grisene og X markerer skatten. Hver av de andre historiene på hyllen koster 0,99 USD (Google Play viser prisen i din egen valuta). En voksen kjøper en historie én gang, bak de voksnes lås, via Google Play, og kan gjenopprette tidligere kjøp når som helst. Historier du allerede har, blir på enheten din.
 
-FEMTEN SPRÅK
-Appen, historiene og stemmene finnes på engelsk, kinesisk, spansk, arabisk, fransk, portugisisk, russisk, tysk, japansk, persisk, nederlandsk, svensk, dansk, finsk og norsk.
+TJUETO SPRÅK
+Appen, historiene og stemmene finnes på engelsk, kinesisk, hindi, spansk, arabisk, fransk, portugisisk, russisk, tysk, japansk, tyrkisk, persisk, koreansk, italiensk, polsk, ukrainsk, nederlandsk, rumensk, svensk, dansk, finsk og norsk.
 
 LAGET FOR BARN
 - Ingen reklame.
@@ -74,13 +74,6 @@ LAGET FOR BARN
 - Når en historie og språket den har er lastet ned, leses den høyt uten nett.
 - Opptakene dine blir på enheten din. Ta sikkerhetskopi og gjenopprett dem fra de voksnes område.
 - Valgfri anonym bruksstatistikk uten navn eller identifikatorer, som kan slås av i Innstillinger (bak de voksnes lås).
-
-## Description, 22 languages (waits for the owner's go)
-
-Slice 664 H1: replaces the "FEMTEN SPRÅK" heading and the line under it in `## Description` above, which the Dino Windows release job sends to the Microsoft Store with nobody asked, so it stays as is until the owner's go. Everything else in the Description stays.
-
-TJUETO SPRÅK
-Appen, historiene og stemmene finnes på engelsk, kinesisk, hindi, spansk, arabisk, fransk, portugisisk, russisk, tysk, japansk, tyrkisk, persisk, koreansk, italiensk, polsk, ukrainsk, nederlandsk, rumensk, svensk, dansk, finsk og norsk.
 
 ## App Store description (live since 2026-11-15, locale no; read from App Store Connect 2026-11-27, equal to what was sent)
 

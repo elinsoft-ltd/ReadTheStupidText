@@ -111,18 +111,9 @@ function Type-Number {
 
 function Invoke-UiaRetry {
     # Slice 531: a UIA FindAll/FindFirst threw "Unrecognized error." once while a dialog was opening (the tree is rebuilt under the search; UIA clients must expect an element to go away mid-walk).
-    # Runs $Search up to 5 times with a short pause, then throws the last error; a log line says which search was retried. Used for every tree search in this file.
+    # Used for every tree search in this file; the retry itself is the shared one (_lib.ps1 Invoke-UiaSearch, Slice 780), whose time limit holds also when a library lookup inside retries by itself.
     param([scriptblock] $Search, [string] $What)
-    $lastError = $null
-    for ($attempt = 1; $attempt -le 5; $attempt++) {
-        try { return (& $Search) }
-        catch {
-            $lastError = $_
-            Write-Host "dino-keyboard: UIA search for $What failed (attempt $attempt of 5): $($_.Exception.Message); retrying"
-            Start-Sleep -Milliseconds 400
-        }
-    }
-    throw $lastError
+    return Invoke-UiaSearch -Search $Search -What $What
 }
 
 function Find-GateSum {
@@ -167,7 +158,7 @@ function Ensure-Unlocked {
 }
 
 function Open-GateByCtrlL {
-    # The gate without the lock row, so that the paid-row stage does not depend on it. The fault that left the row out after a restart is fixed (Slice 763); Test-LockRowAfterRestart is the stage that checks the row; it runs first, so this stage is the last that restarts the app.
+    # The gate without the lock row, so that the paid-row stage does not depend on it. The fault that left the row out after a restart is fixed (Slice 763); Test-LockRowAfterRestart is the stage that checks the row, so this stage does not need to.
     Focus-DinoWindow
     Press-Ctrl 0x4C
     Wait-Until { Find-UiaExact (Get-DinoWindow) $HoldRingName } 10 'FAIL Ctrl+L on the restarted shelf did not open the gate' | Out-Null
@@ -188,7 +179,7 @@ function Test-GateByKeyboard {
     if ($ms -lt 0) { throw 'FAIL the Space bar never reached the gate (no "Dino keyboard: Space used" in window-trace.log within 10 s): the key hook is not attached or the window has no focus' }
     $script:GateSpaceMs = $ms
 
-    # Holding it for the full 2 s (the app's Gate_HoldBody; HoldMs is longer on purpose) (with key repeats, which must not restart the hold) opens the sum.
+    # Holding it past the app's 1 s hold (HoldTracker.GateHold; $HoldMs is longer on purpose), with key repeats that must not restart the hold, opens the sum.
     Hold-Key $VkSpace $HoldMs
     $answer = [int](Wait-Until { Find-GateSum } 10 'FAIL the sum did not appear after holding the Space bar for 3.6 s')
 
@@ -373,7 +364,7 @@ function Restart-Dino {
 }
 
 function Restore-KidsShelf {
-    # Ends the pretend store with a new process, then leaves the locked shelf with its lock row: the checks after this one open the gate from the lock. The gate is opened by Ctrl+L so that this does not depend on the row; Test-LockRowAfterRestart (the first stage) checks the row after a restart (Slice 763); the paid-row stage is the last that restarts the app.
+    # Ends the pretend store with a new process, then leaves the locked shelf with its lock row: the checks after this one open the gate from the lock. The gate is opened by Ctrl+L so that this does not depend on the row; Test-LockRowAfterRestart (the first stage) checks the row after a restart (Slice 763).
     param($Package)
     Restart-Dino $Package
     Open-GateByCtrlL
@@ -410,7 +401,7 @@ function Test-StorePaidRow {
 
 function Test-LockRowAfterRestart {
     # Slice 763: after a kill and a start again the locked shelf has its lock row at the rail's foot and the Books tab selected. Nothing opens the gate or unlocks the shelf
-    # before the look, because the fault showed only on a process that had not been unlocked. It runs first, straight after setup, as in the runs that showed the fault, and many restarts, as the fault came in 1 of 10 to 3 of 8 cold starts.
+    # before the look, because the fault showed only on a process that had not been unlocked. It is the first stage of this check (after dino-launch, so after setup only in a single-check run), and it restarts many times, as the fault came in 1 of 10 to 3 of 8 cold starts.
     param($Package)
     $script:RestartsRun = 0
     $watch = [System.Diagnostics.Stopwatch]::StartNew()
@@ -421,11 +412,18 @@ function Test-LockRowAfterRestart {
             $where = "restart $restart of $RestartsForLockRow"
             try { Wait-VisibleId 'GalleryLock' $LockRowSeconds "FAIL the lock row is missing from the shelf after $where" | Out-Null }
             catch { throw "$($_.Exception.Message) -- on screen: $(Get-ShelfState)" }
-            $books = Invoke-UiaRetry { Find-UiaById (Get-DinoWindow) 'CornerTabBooks' } 'element CornerTabBooks'
-            $name = if ($books) { $books.Current.Name } else { '(no Books tab)' }
+            # the name is read with a UIA retry and up to 3 s of polling: the selected look can land a moment after the row (Slice 769 B1)
+            $name = '(no Books tab)'
+            $until = (Get-Date).AddSeconds(3)
+            do {
+                $read = Invoke-UiaRetry { $books = Find-UiaById (Get-DinoWindow) 'CornerTabBooks'; if ($books) { $books.Current.Name } } 'the Books tab name'
+                if ($read) { $name = $read }
+                if ($name -ceq $BooksTabSelectedName) { break }
+                Start-Sleep -Milliseconds 300
+            } while ((Get-Date) -lt $until)
             if ($name -cne $BooksTabSelectedName) { throw "FAIL the Books tab is not the selected one after $where (name '$name', wanted '$BooksTabSelectedName') -- on screen: $(Get-ShelfState)" }
         }
-    } catch { throw "$($_.Exception.Message) -- $([int]$watch.Elapsed.TotalSeconds) s after the first restart began" }
+    } catch { throw "$($_.Exception.Message) -- $([int]$watch.Elapsed.TotalSeconds) s after the first restart began, $script:RestartsRun restarts passed before it" }
     $script:RestartsSeconds = [int]$watch.Elapsed.TotalSeconds
 }
 
