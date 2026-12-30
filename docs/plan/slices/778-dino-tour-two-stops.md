@@ -1,7 +1,7 @@
 ### Slice 778 — Dino: the tour after setup has two stops and ends on the locked shelf
 **Product:** Dino
 
-*Planned.*
+*In progress (claimed).*
 
 split-ok: the owner asked on 2026-12-30 to "split the work into slices"; the shorter tour is useful on its own.
 
