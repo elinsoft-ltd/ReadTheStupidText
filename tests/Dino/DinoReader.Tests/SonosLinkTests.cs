@@ -159,4 +159,127 @@ public class SonosLinkTests
     [InlineData("com.android.chrome", false)]
     [InlineData(null, false)]
     public void IsSonosApp_IsTrueOnlyForASonosPackage(string? package, bool expected) => Assert.Equal(expected, SonosLink.IsSonosApp(package));
+
+    // Slice 771 part C: the three store answers kept apart.
+    [Theory]
+    [InlineData(true, SubscriptionState.Active, true, SonosPlanAnswer.Plus)]
+    [InlineData(true, SubscriptionState.Trial, true, SonosPlanAnswer.Plus)]
+    [InlineData(true, SubscriptionState.InGrace, true, SonosPlanAnswer.Plus)]
+    [InlineData(true, SubscriptionState.Active, false, SonosPlanAnswer.NotKnown)] // a running plan whose proof is not in yet is never sent without it, and never "no Plus"
+    [InlineData(true, SubscriptionState.Expired, false, SonosPlanAnswer.NoPlus)]
+    [InlineData(true, SubscriptionState.Unknown, false, SonosPlanAnswer.NoPlus)] // iOS: nothing at all is an answer inside a reached read
+    [InlineData(false, SubscriptionState.Expired, false, SonosPlanAnswer.NotKnown)] // not reached: a stale "ended" is not an answer
+    [InlineData(false, SubscriptionState.Active, true, SonosPlanAnswer.NotKnown)]
+    public void PlanAnswerOf_KeepsRunningNoPlanAndNotKnownApart(bool reached, SubscriptionState state, bool hasProof, SonosPlanAnswer expected) =>
+        Assert.Equal(expected, SonosPlus.AnswerOf(reached, state, hasProof));
+
+    [Fact]
+    public void PlanAnswerOf_ARead_ThatEndedWithPricesBeforeOwnershipWasKnown_IsNotKnown_NeverNoPlus() =>
+        Assert.Equal(SonosPlanAnswer.NotKnown, SonosPlus.AnswerOf(reached: true, state: null, hasProof: false));
+
+    [Theory]
+    [InlineData(true, SonosPlanAnswer.Plus, SonosConnectStep.Send)]
+    [InlineData(true, SonosPlanAnswer.NoPlus, SonosConnectStep.OfferPlus)]
+    [InlineData(true, SonosPlanAnswer.NotKnown, SonosConnectStep.TryAgain)]
+    [InlineData(false, SonosPlanAnswer.NoPlus, SonosConnectStep.Send)] // paid books off: everything is free, as today
+    [InlineData(false, SonosPlanAnswer.NotKnown, SonosConnectStep.Send)]
+    public void StepFor_OnlyAKnownRunningPlanSendsWhilePaidBooksAreOn(bool paidBooksOn, SonosPlanAnswer answer, SonosConnectStep expected) =>
+        Assert.Equal(expected, SonosPlus.StepFor(paidBooksOn, answer));
+
+    [Theory]
+    [InlineData(false, false, true)] // the config is not read yet: counts as on
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    public void PaidBooksOn_IsOffOnlyWhenTheConfigIsKnownAndSaysOff(bool known, bool enabled, bool expected) => Assert.Equal(expected, SonosPlus.PaidBooksOn(known, enabled));
+
+    private const string Callback = "sonos-2://x-callback-url/addAccount?state=S&code=abc";
+
+    [Theory]
+    [InlineData(200, "{\"callback\":\"" + Callback + "\"}", SonosConnectAnswer.Linked)]
+    [InlineData(200, "{}", SonosConnectAnswer.Failed)]
+    [InlineData(200, "{\"callback\":\"https://evil.example/x\"}", SonosConnectAnswer.Failed)]
+    [InlineData(404, "{\"error\":\"unknown_link\"}", SonosConnectAnswer.Expired)]
+    [InlineData(403, "{\"error\":\"plus_needed\"}", SonosConnectAnswer.PlusNeeded)]
+    [InlineData(403, "{\"error\":\"subscription_inactive\"}", SonosConnectAnswer.PlusNeeded)]
+    [InlineData(429, "", SonosConnectAnswer.StoreBusy)]
+    [InlineData(503, "", SonosConnectAnswer.StoreBusy)]
+    [InlineData(400, "{\"error\":\"bad_request\"}", SonosConnectAnswer.Failed)] // no resend without the proof any more: a refused proof is shown, never linked around
+    [InlineData(500, "", SonosConnectAnswer.Failed)]
+    [InlineData(null, "HttpRequestException", SonosConnectAnswer.Failed)]
+    public void ConnectAnswerOf_MapsTheWorkersAnswer(int? status, string body, SonosConnectAnswer expected) => Assert.Equal(expected, SonosPlus.AnswerOf(status, body));
+
+    [Fact]
+    public void DatesOf_ReadsBothDates_AnOldWorkerAnswerHasNone_AndJunkIsNoDate()
+    {
+        SonosConnectDates both = SonosPlus.DatesOf("{\"callback\":\"x\",\"planEndsAt\":\"2027-01-22T10:00:00.000Z\",\"nextReconnectAt\":\"2027-03-30T08:00:00.000Z\"}");
+        Assert.Equal(new DateTimeOffset(2027, 1, 22, 10, 0, 0, TimeSpan.Zero), both.PlanEndsAt);
+        Assert.Equal(new DateTimeOffset(2027, 3, 30, 8, 0, 0, TimeSpan.Zero), both.NextReconnectAt);
+
+        Assert.Equal(new SonosConnectDates(null, null), SonosPlus.DatesOf("{\"callback\":\"x\"}"));
+        Assert.Equal(new SonosConnectDates(null, null), SonosPlus.DatesOf("{\"planEndsAt\":5,\"nextReconnectAt\":\"soon\"}"));
+        Assert.Equal(new SonosConnectDates(null, null), SonosPlus.DatesOf("not json"));
+        Assert.Equal(new SonosConnectDates(null, null), SonosPlus.DatesOf(null));
+        Assert.Null(SonosPlus.DatesOf("{\"nextReconnectAt\":\"2027-03-30T08:00:00Z\"}").PlanEndsAt); // the Worker leaves the plan's end out when the store gave none
+    }
+
+    [Fact]
+    public void ReconnectToKeep_NeverMakesUpADate()
+    {
+        DateTimeOffset old = new(2027, 2, 1, 0, 0, 0, TimeSpan.Zero);
+        DateTimeOffset fresh = new(2027, 5, 1, 0, 0, 0, TimeSpan.Zero);
+        Assert.Equal(fresh, SonosPlus.ReconnectToKeep(new SonosConnectDates(null, fresh), old));
+        Assert.Equal(old, SonosPlus.ReconnectToKeep(new SonosConnectDates(null, null), old));
+        Assert.Null(SonosPlus.ReconnectToKeep(new SonosConnectDates(null, null), null));
+        Assert.Equal(fresh, SonosPlus.ParseDate(SonosPlus.DateText(fresh)));
+        Assert.True(SonosPlus.ReconnectDue(old, fresh));
+        Assert.False(SonosPlus.ReconnectDue(fresh, old));
+        Assert.False(SonosPlus.ReconnectDue(null, fresh));
+    }
+
+    // Days left are calendar days of the device's own zone: across midnight, in a zone ahead of UTC and on the last day.
+    [Fact]
+    public void TimeLeftOf_CountsCalendarDaysInTheDevicesZone()
+    {
+        TimeZoneInfo plus13 = TimeZoneInfo.CreateCustomTimeZone("plus13", TimeSpan.FromHours(13), "plus13", "plus13");
+        DateTimeOffset now = new(2027, 1, 1, 23, 50, 0, TimeSpan.Zero); // already 2 January 12:50 in +13
+
+        SonosTimeLeft left = SonosPlus.TimeLeftOf(new DateTimeOffset(2027, 1, 22, 10, 0, 0, TimeSpan.Zero), true, now, plus13); // 22 January 23:00 in +13
+        Assert.Equal(SonosTimeLeftKind.Days, left.Kind);
+        Assert.Equal(20, left.Days);
+        Assert.True(left.Renews);
+
+        SonosTimeLeft utc = SonosPlus.TimeLeftOf(new DateTimeOffset(2027, 1, 22, 10, 0, 0, TimeSpan.Zero), false, now, TimeZoneInfo.Utc);
+        Assert.Equal(21, utc.Days);
+        Assert.False(utc.Renews);
+    }
+
+    [Fact]
+    public void TimeLeftOf_JustAfterMidnightTheNextDayIsOneDay_AndAPlanEndingLaterTodayIsEndsToday_NeverZeroDays()
+    {
+        DateTimeOffset beforeMidnight = new(2027, 1, 1, 23, 50, 0, TimeSpan.Zero);
+        Assert.Equal(1, SonosPlus.TimeLeftOf(new DateTimeOffset(2027, 1, 2, 0, 30, 0, TimeSpan.Zero), false, beforeMidnight, TimeZoneInfo.Utc).Days);
+
+        SonosTimeLeft today = SonosPlus.TimeLeftOf(new DateTimeOffset(2027, 1, 1, 23, 59, 0, TimeSpan.Zero), true, new DateTimeOffset(2027, 1, 1, 9, 0, 0, TimeSpan.Zero), TimeZoneInfo.Utc);
+        Assert.Equal(SonosTimeLeftKind.EndsToday, today.Kind);
+        Assert.Equal(0, today.Days);
+    }
+
+    [Fact]
+    public void TimeLeftOf_NoEndOrAnEndAlreadyPastShowsNothing()
+    {
+        DateTimeOffset now = new(2027, 1, 1, 12, 0, 0, TimeSpan.Zero);
+        Assert.Equal(SonosTimeLeft.None, SonosPlus.TimeLeftOf(null, true, now, TimeZoneInfo.Utc));
+        Assert.Equal(SonosTimeLeft.None, SonosPlus.TimeLeftOf(now, true, now, TimeZoneInfo.Utc));
+        Assert.Equal(SonosTimeLeft.None, SonosPlus.TimeLeftOf(now.AddMinutes(-5), true, now, TimeZoneInfo.Utc));
+    }
+
+    [Fact]
+    public void PlanRead_RenewsOnlyWhenTheStoreCardSaysSo()
+    {
+        Assert.True(new SonosPlanRead(SonosPlanAnswer.Plus, "p", DateTimeOffset.UtcNow, SubscriptionStateLine.RenewsYearly).Renews);
+        Assert.True(new SonosPlanRead(SonosPlanAnswer.Plus, "p", DateTimeOffset.UtcNow, SubscriptionStateLine.RenewsMonthly).Renews);
+        Assert.False(new SonosPlanRead(SonosPlanAnswer.Plus, "p", DateTimeOffset.UtcNow, SubscriptionStateLine.Trial).Renews);
+        Assert.False(SonosPlanRead.Unknown.Renews);
+        Assert.Equal(SonosPlanAnswer.NotKnown, SonosPlanRead.Unknown.Answer);
+    }
 }

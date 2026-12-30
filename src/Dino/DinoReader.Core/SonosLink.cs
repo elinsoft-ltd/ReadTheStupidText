@@ -233,3 +233,172 @@ public sealed class SonosLinkSlot
 
 /// <summary>The link's result for the Sonos app on Android: the callback address's path, the link code and the state Sonos gave, decoded once.</summary>
 public sealed record SonosHandBack(string CallbackPath, string Code, string State);
+
+/// <summary>What the store said about the plan when the Connect page asked (Slice 771 C): three answers kept apart, so an answer that is not known yet is never treated as "no Plus".</summary>
+public enum SonosPlanAnswer
+{
+    /// <summary>A running plan (a trial and a grace period count) with its proof in hand: the link can be sent.</summary>
+    Plus,
+
+    /// <summary>The store was reached and says the account has no running plan: Plus is offered, nothing is linked.</summary>
+    NoPlus,
+
+    /// <summary>The store was not reached, has not said what the account owns yet, or a running plan has no proof yet: the grown-up tries again, nothing is linked and Plus is not offered.</summary>
+    NotKnown,
+}
+
+/// <summary>What the Connect press does next, from the store's answer and the paid-books switch.</summary>
+public enum SonosConnectStep
+{
+    /// <summary>Send the confirm call (with the proof when there is one).</summary>
+    Send,
+
+    /// <summary>Offer Dino Plus and link nothing.</summary>
+    OfferPlus,
+
+    /// <summary>Say the store was not reached and offer Try again.</summary>
+    TryAgain,
+}
+
+/// <summary>What the Worker's answer to the confirm call means for the page.</summary>
+public enum SonosConnectAnswer
+{
+    Linked,
+    Expired,
+    PlusNeeded,
+    StoreBusy,
+    Failed,
+}
+
+/// <summary>The line about the time left on the plan: nothing, a number of days, or "ends today" (never "0 days left").</summary>
+public enum SonosTimeLeftKind
+{
+    None,
+    Days,
+    EndsToday,
+}
+
+/// <summary>The plan's time left as the page shows it. <paramref name="Ends"/> is the real end the store gave; <paramref name="Renews"/> is true only when the store says the plan renews on that day.</summary>
+public sealed record SonosTimeLeft(SonosTimeLeftKind Kind, int Days, DateTimeOffset? Ends, bool Renews)
+{
+    public static SonosTimeLeft None { get; } = new(SonosTimeLeftKind.None, 0, null, false);
+}
+
+/// <summary>The store read of the Connect page: the answer, the proof to send (only with <see cref="SonosPlanAnswer.Plus"/>), the plan's real end (no end: null, never a guess) and the store card's own state line, which says whether the plan renews and how.</summary>
+public sealed record SonosPlanRead(SonosPlanAnswer Answer, string? Proof, DateTimeOffset? Ends, SubscriptionStateLine Line)
+{
+    public static SonosPlanRead Unknown { get; } = new(SonosPlanAnswer.NotKnown, null, null, SubscriptionStateLine.None);
+
+    /// <summary>True only when the store says the plan renews on its end day (a trial and a plan with no known product do not).</summary>
+    public bool Renews => Line is SubscriptionStateLine.RenewsYearly or SubscriptionStateLine.RenewsMonthly;
+}
+
+/// <summary>The two dates the Worker's Connect answer may carry (Slice 771 B3); an older Worker answer has neither, so nothing is shown for it.</summary>
+public sealed record SonosConnectDates(DateTimeOffset? PlanEndsAt, DateTimeOffset? NextReconnectAt);
+
+/// <summary>
+/// The pure decisions of the Connect page's Plus rule (Slice 771 part C): the three store answers, what each leads to, what the Worker's answer means, and the time-left and reconnect dates. The page only draws them,
+/// so Linux tests cover every branch.
+/// </summary>
+public static class SonosPlus
+{
+    private const int StatusOk = 200;
+    private const int StatusForbidden = 403;
+    private const int StatusNotFound = 404;
+    private const int StatusTooManyRequests = 429;
+    private const int StatusUnavailable = 503;
+    private const string PlanEndsField = "planEndsAt";
+    private const string NextReconnectField = "nextReconnectAt";
+
+    /// <summary>
+    /// The store's answer: <paramref name="reached"/> is true when the read reached the store and the device has internet; <paramref name="state"/> is its answer about the subscription (null when the read did not answer about it, which
+    /// includes a read that ended once the prices were in, before ownership was known). An entitled answer without a proof yet is not known, so the link is never sent without one.
+    /// </summary>
+    public static SonosPlanAnswer AnswerOf(bool reached, SubscriptionState? state, bool hasProof)
+    {
+        if (!reached || state is not { } answered)
+        {
+            return SonosPlanAnswer.NotKnown; // Unknown inside an answer is the store saying "nothing at all" (iOS, Slice 466 item 10): it is no plan, not a missing answer
+        }
+
+        if (SubscriptionAccess.IsEntitled(answered))
+        {
+            return hasProof ? SonosPlanAnswer.Plus : SonosPlanAnswer.NotKnown;
+        }
+
+        return SonosPlanAnswer.NoPlus;
+    }
+
+    /// <summary>True unless the remote config is known and says the paid books are off: a config not read yet counts as on, so nothing is linked without a proof meanwhile.</summary>
+    public static bool PaidBooksOn(bool configKnown, bool enabled) => !(configKnown && !enabled);
+
+    /// <summary>What a Connect press does. While the paid-books switch is off (<paramref name="paidBooksOn"/> false) everything is free and the confirm is always sent; a switch that is not known yet counts as on.</summary>
+    public static SonosConnectStep StepFor(bool paidBooksOn, SonosPlanAnswer answer) => !paidBooksOn ? SonosConnectStep.Send : answer switch
+    {
+        SonosPlanAnswer.Plus => SonosConnectStep.Send,
+        SonosPlanAnswer.NoPlus => SonosConnectStep.OfferPlus,
+        _ => SonosConnectStep.TryAgain,
+    };
+
+    /// <summary>What the Worker's answer to the confirm call means. Only a 200 with a Sonos address is a link; 403 says the Worker has no Plus for this home (the store or the rule said so); 429 and 503 say the store could not be asked.</summary>
+    public static SonosConnectAnswer AnswerOf(int? status, string? body) => status switch
+    {
+        StatusOk when SonosLink.CallbackOf(body) is not null => SonosConnectAnswer.Linked,
+        StatusNotFound => SonosConnectAnswer.Expired,
+        StatusForbidden => SonosConnectAnswer.PlusNeeded,
+        StatusTooManyRequests or StatusUnavailable => SonosConnectAnswer.StoreBusy,
+        _ => SonosConnectAnswer.Failed,
+    };
+
+    /// <summary>The dates of a Connect answer; each is null when the answer has none (an old Worker) or holds something that is not a date. Never a guess.</summary>
+    public static SonosConnectDates DatesOf(string? answerJson)
+    {
+        if (string.IsNullOrEmpty(answerJson))
+        {
+            return new SonosConnectDates(null, null);
+        }
+
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(answerJson);
+            JsonElement root = document.RootElement;
+            return root.ValueKind == JsonValueKind.Object ? new SonosConnectDates(DateField(root, PlanEndsField), DateField(root, NextReconnectField)) : new SonosConnectDates(null, null);
+        }
+        catch (JsonException)
+        {
+            // no-fallback: not JSON, so there are no dates to show
+            return new SonosConnectDates(null, null);
+        }
+    }
+
+    private static DateTimeOffset? DateField(JsonElement root, string name) =>
+        root.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.String ? ParseDate(value.GetString()) : null;
+
+    /// <summary>An ISO date and time as the Worker or the device wrote it, or null when it is empty or not a date.</summary>
+    public static DateTimeOffset? ParseDate(string? text) =>
+        DateTimeOffset.TryParse(text, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out DateTimeOffset date) ? date : null;
+
+    /// <summary>The text the device keeps for a reconnect date (round-trip ISO).</summary>
+    public static string DateText(DateTimeOffset date) => date.ToUniversalTime().ToString("o", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// The time left: counted in calendar days of <paramref name="zone"/> (the device's own), so a plan that ends tomorrow at 00:30 is "1 day" at 23:50 and a plan that ends later today is "ends today", never "0 days".
+    /// No end date, or an end already past, shows nothing.
+    /// </summary>
+    public static SonosTimeLeft TimeLeftOf(DateTimeOffset? ends, bool renews, DateTimeOffset now, TimeZoneInfo zone)
+    {
+        if (ends is not { } end || end <= now)
+        {
+            return SonosTimeLeft.None;
+        }
+
+        int days = (TimeZoneInfo.ConvertTime(end, zone).Date - TimeZoneInfo.ConvertTime(now, zone).Date).Days;
+        return days <= 0 ? new SonosTimeLeft(SonosTimeLeftKind.EndsToday, 0, end, renews) : new SonosTimeLeft(SonosTimeLeftKind.Days, days, end, renews);
+    }
+
+    /// <summary>True when the kept reconnect date has passed: the page says it is time to connect again.</summary>
+    public static bool ReconnectDue(DateTimeOffset? kept, DateTimeOffset now) => kept is { } date && date <= now;
+
+    /// <summary>The reconnect date to keep after a Connect: the Worker's, or the old one when the answer had none (an older Worker); never a date worked out here.</summary>
+    public static DateTimeOffset? ReconnectToKeep(SonosConnectDates answer, DateTimeOffset? kept) => answer.NextReconnectAt ?? kept;
+}

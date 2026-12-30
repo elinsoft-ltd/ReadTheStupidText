@@ -32,6 +32,13 @@ test("how a Sonos link ended is accepted on the Sonos link screen (Slice 766)", 
   }
 });
 
+test("the Plus rule's counts on the Sonos link screen are accepted (Slice 771 part C)", () => {
+  for (const action of ["plus_offered", "plus_opened", "plus_taken", "plus_left", "store_not_reached", "plus_refused", "reconnect_shown"]) {
+    assert.equal(parseEvent(ui("screen", `sonos_link:${action}`))?.detail, `sonos_link:${action}`, action);
+  }
+  assert.equal(parseEvent(ui("screen", "sonos_link:plus_offer")), null);
+});
+
 test("the start of the return to Sonos after the gate, sonos_link:handback, is accepted and kept with its platform and version (Slice 766 item 7)", () => {
   for (const platform of ["android", "ios"]) {
     const event = parseEvent(ui("screen", "sonos_link:handback", { platform, version: "1.151.0" }));

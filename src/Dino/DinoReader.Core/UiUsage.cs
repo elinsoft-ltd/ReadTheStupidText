@@ -94,7 +94,17 @@ public static class UiScreenActions
     /// <summary>Slice 766 item 7: the grown-up gate was passed and the app starts the return to Sonos (the result or the opened address); the three endings above still say how it ended.</summary>
     public const string Handback = "handback";
 
-    public static readonly IReadOnlyList<string> All = [Shown, Next, Back, Skip, Close, QuickUpgraded, ResultReturned, ResultFailed, CallbackOpened, Handback];
+    /// <summary>Slice 771 part C: the Plus rule on the Connect page. Plus offered (the store says no running plan), Plus opened (the grown-up took the offer), Plus taken (after the trip a running plan was found), Plus left (back from the trip with none),
+    /// store not reached (Connect stopped with "try again"), Plus refused (the Worker said Plus is needed although the store read said otherwise), and reconnect shown (the page opened when the kept 3-month date had passed).</summary>
+    public const string PlusOffered = "plus_offered";
+    public const string PlusOpened = "plus_opened";
+    public const string PlusTaken = "plus_taken";
+    public const string PlusLeft = "plus_left";
+    public const string StoreNotReached = "store_not_reached";
+    public const string PlusRefused = "plus_refused";
+    public const string ReconnectShown = "reconnect_shown";
+
+    public static readonly IReadOnlyList<string> All = [Shown, Next, Back, Skip, Close, QuickUpgraded, ResultReturned, ResultFailed, CallbackOpened, Handback, PlusOffered, PlusOpened, PlusTaken, PlusLeft, StoreNotReached, PlusRefused, ReconnectShown];
 }
 
 /// <summary>Slice 352: the controls a <c>tap</c> count names (closed list, equal to the Worker's <c>CONTROLS</c>). One flat list: the screen in the count says where it was.</summary>

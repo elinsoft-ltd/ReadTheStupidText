@@ -192,6 +192,7 @@ export const SCREEN_ACTIONS = [
   "shown", "next", "back", "skip", "close", "quick_upgraded",
   "result_returned", "result_failed", "callback_opened", // Slice 766: how a Sonos link was handed over
   "handback", // Slice 766 item 7: the grown-up gate was passed and Dino starts the return to Sonos
+  "plus_offered", "plus_opened", "plus_taken", "plus_left", "store_not_reached", "plus_refused", "reconnect_shown", // Slice 771 part C: the Plus rule on the Sonos Connect page
 ] as const;
 export const CONTROLS = [
   "play", "pause", "stop", "next_page", "previous_page", "sentence", "back", "close", "done", "cancel", "confirm", "next", "skip", "skip_all", "try_it", "continue", "retry", "save", "restore", "send", "copy_code", "update", "download", "delete",

@@ -83,7 +83,87 @@ public sealed class SonosLinkWiringTests
         AssertInOrder(press, "await PassGateAsync()", "await OpenSonosAsync(pending)");
         Assert.DoesNotContain("_gate.RequestAsync", Body(source, "async Task OpenSonosAsync"));
         Assert.DoesNotContain("_gate.RequestAsync", Body(source, "async Task ConnectAsync"));
-        Assert.Contains("_wait.RunAsync(WaitStage.GettingFile, AppResources.SonosLink_Connecting, canCancel: true, token => PostAsync(language, token))", Body(source, "async Task ConnectAsync"));
+        Assert.Contains("_wait.RunAsync(WaitStage.GettingFile, AppResources.SonosLink_Connecting, canCancel: true, token => PlanAndConnectAsync(language, paidBooksOn, token))", Body(source, "async Task ConnectAsync"));
+    }
+
+    // Slice 771 part C1: the store is asked first and awaited whole, the link is never resent without a proof, and a read that is not interactive is the one used.
+    [Fact]
+    public void The_store_is_read_whole_before_the_confirm_and_no_confirm_is_resent_without_a_proof()
+    {
+        string source = App("SonosLinkPage.xaml.cs");
+        string plan = Body(source, "async Task<ConnectResult> PlanAndConnectAsync");
+
+        AssertInOrder(plan, "_purchases.ReadPlanForSonosAsync(cancel)", "SonosPlus.StepFor(paidBooksOn, plan.Answer)");
+        AssertInOrder(plan, "if (step != SonosConnectStep.Send)", "SendConfirmAsync(language, proof, claim, cancel)");
+        Assert.DoesNotContain("RefreshLastListedAsync", source);
+        Assert.DoesNotContain("linking without it", source);
+        Assert.DoesNotContain("SonosLink_FreeOnly", source);
+        Assert.Equal(1, source.Split("SendConfirmAsync(language,").Length - 1);
+        string purchases = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "Purchases", "BookPurchases.cs")).ReplaceLineEndings("\n");
+        Assert.Contains("ReadCoreAsync(listed ?? [], restore: false, interactive: false, cancel, subscriptionOnly: listed is null)", Body(purchases, "async Task<SonosPlanRead> ReadPlanForSonosAsync"));
+    }
+
+    [Fact]
+    public void Cancel_and_the_loading_state_cover_the_store_read_and_the_confirm_together()
+    {
+        string connect = Body(App("SonosLinkPage.xaml.cs"), "async Task ConnectAsync");
+
+        Assert.Contains("canCancel: true", connect);
+        AssertInOrder(connect, "catch (OperationCanceledException)", "Log(\"cancelled\");");
+    }
+
+    [Fact]
+    public void Plus_is_offered_only_after_the_gate_and_the_trip_keeps_the_code_and_language()
+    {
+        string source = App("SonosLinkPage.xaml.cs");
+        string press = Body(source, "async void OnConnectClicked");
+
+        AssertInOrder(press, "await PassGateAsync()", "await GoToPlusAsync(language)");
+        string trip = Body(source, "async Task GoToPlusAsync");
+        AssertInOrder(trip, "SonosPlusTrip.Begin(_code, language);", "Navigation.PopAsync");
+        AssertInOrder(trip, "StorePage.RequestPlans();", "_mode.SelectTab(CornerTab.Store);");
+        Assert.DoesNotContain("host.Finish", trip); // the Sonos app's waiting activity is not ended by the trip
+        Assert.Contains("SonosPlusTrip.Take(code)", Body(source, "public void Load"));
+        Assert.Contains("LanguagePicker.SelectedIndex", Body(source, "public void Load"));
+    }
+
+    [Fact]
+    public void Closing_the_plus_page_gives_the_connect_page_back_and_a_trip_that_never_opens_the_page_ends()
+    {
+        string plans = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "StorePage.Plans.cs")).ReplaceLineEndings("\n");
+        string watch = Body(plans, "private void WatchSonosTrip");
+
+        Assert.Contains("_plusOpen || MemberSheetView.IsVisible", watch);
+        Assert.Contains("SonosPlusTrip.Return();", watch);
+        Assert.Contains("SonosPlusTrip.Cancel();", watch);
+        AssertInOrder(plans, "OpenPlusPage(DinoReader.Core.StoreUsage.FromPlansLink);", "WatchSonosTrip();");
+    }
+
+    [Fact]
+    public void The_page_counts_each_plus_step_once_and_Windows_sends_the_grown_up_to_the_phone()
+    {
+        string source = App("SonosLinkPage.xaml.cs");
+
+        foreach (string action in new[] { "PlusOffered", "PlusOpened", "PlusTaken", "PlusLeft", "StoreNotReached", "PlusRefused", "ReconnectShown" })
+        {
+            Assert.Contains($"UiScreenActions.{action}", source);
+        }
+
+        AssertInOrder(source, "#if WINDOWS", "AppResources.SonosPlus_PhoneOnly");
+        Assert.DoesNotContain("FlowDirection", source); // Slice 96: the page never mirrors
+    }
+
+    [Fact]
+    public void No_proof_claim_or_link_code_reaches_a_log_or_an_event()
+    {
+        string source = App("SonosLinkPage.xaml.cs");
+
+        foreach (string line in source.Split('\n').Where(l => l.Contains("Log(") || l.Contains("ScreenOf(")))
+        {
+            Assert.DoesNotContain("proof", line.Replace("proof refused", string.Empty), StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("_code", line);
+            Assert.DoesNotContain("claim", line, StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     [Fact]

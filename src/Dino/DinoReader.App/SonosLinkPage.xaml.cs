@@ -17,6 +17,8 @@ public partial class SonosLinkPage : ContentPage
 	private const string JsonMime = "application/json";
 #if DEBUG
 	// Slice 766 item 4: the test hand-back carries what the Worker's callback does (made-up values), so an emulator run shows the result path too.
+	private const string TestLinkedBody = "test-linked";
+	private const int TestReconnectMonths = 3;
 	private const string TestCallbackTail = "/addAccount?code=00000000000000000000000000000000&state=sid%3D1%26hhid%3Dtest%26callbackPath%3D%2FaddAccount";
 #endif
 	private static readonly TimeSpan CallTimeout = TimeSpan.FromSeconds(20);
@@ -31,28 +33,62 @@ public partial class SonosLinkPage : ContentPage
 	private bool _done;
 	private Uri? _pendingCallback;
 	private bool _connecting;
+	private readonly BookSales _sales;
 	private string? _sentProof;
 	private string? _sentClaim;
 	private string? _claim;
 	private bool _claimResolved;
-	private bool _proofSent;
-	private bool _proofRefused;
 	private bool _handbackCounted;
+	private bool _offerPlus; // Slice 771 C2: the store said there is no running plan: the button now takes the grown-up to Dino Plus and nothing is linked
+	private bool _afterPlus; // the page came back from the Plus page: the next answer says whether Plus was taken
+	private const string ReconnectKey = "dino.sonos.reconnect"; // the next reconnect date the Worker gave at the last Connect (a date only)
 #if ANDROID
 	private Android.App.Activity? _sonosHost; // the activity a Sonos app waits on, taken at every press before the gate (the page has no window any more if it is closed meanwhile)
 #endif
 
-	public SonosLinkPage(BookPurchases purchases, GrownUpGate gate, GrownUpMode mode)
+	public SonosLinkPage(BookPurchases purchases, GrownUpGate gate, GrownUpMode mode, BookSales sales)
 	{
 		_purchases = purchases;
 		_gate = gate;
 		_mode = mode;
+		_sales = sales;
 		InitializeComponent();
 		LanguagePicker.ItemsSource = _languages.Select(code => LanguageNames.NativeName(code)).ToList();
 		LanguagePicker.SelectedIndex = 0;
 		WaitOverlay overlay = DinoWait.OverPage();
 		LinkRoot.Children.Add(overlay);
 		_wait = new WaitController(overlay);
+		ShowReconnect();
+#if WINDOWS
+		ShowPhoneOnly(); // Slice 771 C4: Windows has no store proof for Sonos
+#endif
+	}
+
+#if WINDOWS
+	private void ShowPhoneOnly()
+	{
+		ConnectButton.IsVisible = false;
+		ShowError(AppResources.SonosPlus_PhoneOnly, "windows: connect from the phone");
+	}
+#endif
+
+	// Slice 771 C3: the 3-month rule is said on the page; a kept next date (made at the last Connect, from the Worker) is shown, and one that has passed says it is time. No kept date, none shown.
+	private void ShowReconnect()
+	{
+		DateTimeOffset? kept = SonosPlus.ParseDate(Preferences.Default.Get(ReconnectKey, string.Empty));
+		if (kept is not { } date)
+		{
+			return;
+		}
+
+		if (SonosPlus.ReconnectDue(date, DateTimeOffset.UtcNow))
+		{
+			ReconnectLabel.Text = AppResources.SonosPlus_ReconnectDue;
+			UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.ReconnectShown);
+			return;
+		}
+
+		ReconnectLabel.Text = $"{AppResources.SonosPlus_Reconnect} {AppResources.Format(AppResources.SonosPlus_ReconnectOn, SubscriptionCardText.RenewsOn(date))}";
 	}
 
 	/// <summary>Sets the link code this screen connects (the router calls it before the page is shown).</summary>
@@ -73,7 +109,15 @@ public partial class SonosLinkPage : ContentPage
 
 		_code = code;
 		_done = false;
+		_offerPlus = false;
 		ErrorLabel.IsVisible = false;
+		OfferLabel.IsVisible = false;
+		if (SonosPlusTrip.Take(code) is { } trip)
+		{
+			// Slice 771 C2: back from the Plus page with the same link code and story language; the next press reads the store again
+			_afterPlus = true;
+			LanguagePicker.SelectedIndex = Math.Max(0, _languages.ToList().IndexOf(trip.Language));
+		}
 	}
 
 	private async void OnConnectClicked(object? sender, EventArgs e)
@@ -101,14 +145,18 @@ public partial class SonosLinkPage : ContentPage
 				return;
 			}
 
-			if (_pendingCallback is { } pending)
+			if (_offerPlus)
+			{
+				await GoToPlusAsync(language); // the gate above comes first: buying Plus stays behind it
+			}
+			else if (_pendingCallback is { } pending)
 			{
 				await OpenSonosAsync(pending); // a hand-back that failed is tried again without a second confirm
 			}
 #if DEBUG
-			else if (DinoReader.Testing.SonosTestHandBack.TryTake())
+			else if (!_purchases.UsesPretendStore && DinoReader.Testing.SonosTestHandBack.TryTake())
 			{
-				Log("test hand-back"); // Slice 504 B4: no Worker, no store, no remembered proof; straight to the opening (the gate was passed above)
+				Log("test hand-back"); // Slice 504 B4: no Worker, no store, no remembered proof; straight to the opening (the gate was passed above). With the pretend store on (Slice 771 C) the Plus rule runs first: see PlanAndConnectAsync
 				await OpenSonosAsync(new Uri(DinoReader.Testing.SonosTestHandBack.Callback.OriginalString + TestCallbackTail));
 			}
 #endif
@@ -145,10 +193,14 @@ public partial class SonosLinkPage : ContentPage
 
 	private async Task ConnectAsync(string language)
 	{
-		(HttpStatusCode? status, string body) answer;
+		OfferLabel.IsVisible = false;
+		PlanLabel.IsVisible = false;
+		ConnectButton.Text = AppResources.SonosLink_Connect;
+		bool paidBooksOn = SonosPlus.PaidBooksOn(_sales.ConfigKnown, _sales.Enabled);
+		ConnectResult result;
 		try
 		{
-			answer = await _wait.RunAsync(WaitStage.GettingFile, AppResources.SonosLink_Connecting, canCancel: true, token => PostAsync(language, token));
+			result = await _wait.RunAsync(WaitStage.GettingFile, AppResources.SonosLink_Connecting, canCancel: true, token => PlanAndConnectAsync(language, paidBooksOn, token));
 		}
 		catch (OperationCanceledException)
 		{
@@ -157,50 +209,105 @@ public partial class SonosLinkPage : ContentPage
 			return;
 		}
 
-		if (answer.status == HttpStatusCode.NotFound)
+		CountAfterPlus(result.Plan.Answer);
+		if (result.Plan.Answer == SonosPlanAnswer.Plus)
 		{
-			ShowError(AppResources.SonosLink_Expired, "expired");
+			ShowTimeLeft(result.Plan, SonosPlus.DatesOf(result.Body)); // as soon as the store read gave an end, before anything is linked
 		}
-		else if (_proofSent && SonosProofRenewal.StoreBusy((int?)answer.status))
+
+		if (result.Step == SonosConnectStep.OfferPlus)
 		{
-			// review 3, finding 1: the store could not be asked (429, 503): never link without the proof here, the grown-up tries again in a moment.
-			// Slice 466 item 8: only when a proof was sent; a 503 on a link with no proof is the Worker or its database, which the could-not-reach line below says
-			ShowError(AppResources.SonosLink_Busy, "store busy");
+			OfferPlus("store says no plan", UiScreenActions.PlusOffered);
+		}
+		else if (result.Step == SonosConnectStep.TryAgain)
+		{
+			UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.StoreNotReached);
+			ShowError(AppResources.SonosPlus_StoreNotReached, "store not reached");
 			ConnectButton.Text = AppResources.SonosLink_TryAgain;
-		}
-		else if (answer.status != HttpStatusCode.OK || SonosLink.CallbackOf(answer.body) is not { } callback)
-		{
-			ShowError(AppResources.SonosLink_Failed, "failed");
 		}
 		else
 		{
-			await HandBackAsync(callback, language);
+			await HandleAnswerAsync(result, language);
 		}
 	}
 
-	// Slice 439: the Dino subscription's proof goes with the link, so the speakers play the paid books; without a subscription the home is linked with the free books only. A store read that has not run yet (the app was opened by Sonos)
-	// is run here, inside the Connecting wait. The Worker refuses a proof that is not a subscription's (400) or that the store does not confirm as active (403): the home is then linked without one rather than not at all.
-	private async Task<(HttpStatusCode? Status, string Body)> PostAsync(string language, CancellationToken cancel)
+	// Slice 771 C1: the store is asked first and the whole answer awaited (a non-interactive read ends only when the account's plans are known, Slice 754), then the confirm goes with the proof. Never without one while the paid books are on.
+	private async Task<ConnectResult> PlanAndConnectAsync(string language, bool paidBooksOn, CancellationToken cancel)
 	{
-		string? proof = await SubscriptionProofAsync(cancel);
-		string? claim = await ClaimForThisCodeAsync();
-		(HttpStatusCode? status, string body) answer = await SendConfirmAsync(language, proof, claim, cancel);
-		if (proof is not null && answer.status is HttpStatusCode.BadRequest or HttpStatusCode.Forbidden)
+		SonosPlanRead plan = paidBooksOn ? await _purchases.ReadPlanForSonosAsync(cancel) : SonosPlanRead.Unknown;
+		SonosConnectStep step = SonosPlus.StepFor(paidBooksOn, plan.Answer);
+		if (step != SonosConnectStep.Send)
 		{
-			Log("subscription proof refused, linking without it");
-			proof = null;
-			answer = await SendConfirmAsync(language, null, claim, cancel);
-			_proofRefused = answer.status == HttpStatusCode.OK; // Slice 466 item 6: the home is linked free-only, so the grown-up is told before Sonos opens
-		}
-		else
-		{
-			_proofRefused = false;
+			return new ConnectResult(step, plan, null, string.Empty);
 		}
 
-		_proofSent = proof is not null;
+#if DEBUG
+		if (_purchases.UsesPretendStore && DinoReader.Testing.SonosTestHandBack.TryTake())
+		{
+			return new ConnectResult(step, plan, HttpStatusCode.OK, TestLinkedBody); // Slice 771 C: the Plus rule ran against the pretend store; the Worker is not asked
+		}
+#endif
+		string? proof = paidBooksOn ? plan.Proof : _purchases.SubscriptionProof; // paid books off: everything is free, a proof is sent only if there is one
+		string? claim = await ClaimForThisCodeAsync();
+		(HttpStatusCode? status, string body) answer = await SendConfirmAsync(language, proof, claim, cancel);
 		_sentProof = answer.status == HttpStatusCode.OK && SonosLink.ProofStoredOf(answer.body) ? proof : null; // review 3, finding 1: remembered only when the Worker kept it
 		_sentClaim = answer.status == HttpStatusCode.OK && SonosLink.ClaimStoredOf(answer.body) ? claim : null; // Slice 466 review medium #1: remembered only when the Worker kept the claim
-		return answer;
+		return new ConnectResult(step, plan, answer.status, answer.body);
+	}
+
+	private sealed record ConnectResult(SonosConnectStep Step, SonosPlanRead Plan, HttpStatusCode? Status, string Body);
+
+	// After a trip to the Plus page the first answer says whether Plus was taken (a running plan now) or left alone (still none); an unknown answer says nothing yet.
+	private void CountAfterPlus(SonosPlanAnswer answer)
+	{
+		if (!_afterPlus || answer == SonosPlanAnswer.NotKnown)
+		{
+			return;
+		}
+
+		_afterPlus = false;
+		UiUsage.ScreenOf(UiScreens.SonosLink, answer == SonosPlanAnswer.Plus ? UiScreenActions.PlusTaken : UiScreenActions.PlusLeft);
+	}
+
+	private void OfferPlus(string marker, string action)
+	{
+		_offerPlus = true;
+		OfferLabel.IsVisible = true;
+		ConnectButton.Text = AppResources.SonosPlus_SeePlans;
+		UiUsage.ScreenOf(UiScreens.SonosLink, action);
+		Log(marker);
+	}
+
+	private async Task HandleAnswerAsync(ConnectResult result, string language)
+	{
+#if DEBUG
+		if (result.Body == TestLinkedBody)
+		{
+			Log("test hand-back after the plus rule");
+			RememberReconnect(new SonosConnectDates(null, DateTimeOffset.UtcNow.AddMonths(TestReconnectMonths)));
+			await OpenSonosAsync(new Uri(DinoReader.Testing.SonosTestHandBack.Callback.OriginalString + TestCallbackTail));
+			return;
+		}
+#endif
+		switch (SonosPlus.AnswerOf((int?)result.Status, result.Body))
+		{
+			case SonosConnectAnswer.Expired:
+				ShowError(AppResources.SonosLink_Expired, "expired");
+				break;
+			case SonosConnectAnswer.PlusNeeded:
+				OfferPlus("worker says plus needed", UiScreenActions.PlusRefused); // the store read said otherwise (or the paid books are off here): the Worker's word is final, nothing is linked
+				break;
+			case SonosConnectAnswer.StoreBusy:
+				ShowError(AppResources.SonosLink_Busy, "store busy"); // the store could not be asked (429, 503): never link without the proof, the grown-up tries again in a moment
+				ConnectButton.Text = AppResources.SonosLink_TryAgain;
+				break;
+			case SonosConnectAnswer.Linked:
+				await HandBackAsync(SonosLink.CallbackOf(result.Body)!, language, result); // Linked means CallbackOf found a Sonos address
+				break;
+			default:
+				ShowError(AppResources.SonosLink_Failed, "failed");
+				break;
+		}
 	}
 
 	// Slice 466 item 1: a handle for this link, so a proof bought later is attached to the home with no relink; one per code, kept in SecureStorage until the link settles, so a retry (or a restart after a kill) never replaces it
@@ -215,15 +322,6 @@ public partial class SonosLinkPage : ContentPage
 		}
 
 		return _claim;
-	}
-
-	private async Task<string?> SubscriptionProofAsync(CancellationToken cancel)
-	{
-		await _purchases.RefreshLastListedAsync(cancel); // review 1, finding 8: always a fresh store read, so a subscription that lapsed since the last read is not sent
-
-		string? proof = _purchases.SubscriptionProof;
-		Log(proof is null ? "no subscription proof, linking for the free books" : "linking with the subscription proof");
-		return proof;
 	}
 
 	private async Task<(HttpStatusCode? Status, string Body)> SendConfirmAsync(string language, string? proof, string? claim, CancellationToken cancel)
@@ -243,18 +341,61 @@ public partial class SonosLinkPage : ContentPage
 		}
 	}
 
-	private async Task HandBackAsync(Uri callback, string language)
+	private async Task HandBackAsync(Uri callback, string language, ConnectResult result)
 	{
 		await SonosLinkedProof.RememberAsync(_sentProof, _sentClaim); // C4: later renewals replace this proof at the Worker; a link made without one forgets the old one (review 1, finding 7)
 
+		SonosConnectDates dates = SonosPlus.DatesOf(result.Body);
+		RememberReconnect(dates);
 		Log($"connected language={language}");
-		if (_proofRefused)
+		await OpenSonosAsync(callback);
+	}
+
+	// Slice 771 C3: the next reconnect date is kept on the device (the page closes at once to return to Sonos and shows it the next time it opens); an answer without one keeps the old date, never a guess.
+	private static void RememberReconnect(SonosConnectDates dates)
+	{
+		DateTimeOffset? kept = SonosPlus.ReconnectToKeep(dates, SonosPlus.ParseDate(Preferences.Default.Get(ReconnectKey, string.Empty)));
+		if (kept is { } date)
 		{
-			Log("linked free-only, subscription not confirmed: told the grown-up");
-			await DisplayAlertAsync(AppResources.SonosLink_Title, AppResources.SonosLink_FreeOnly, AppResources.Common_Ok);
+			Preferences.Default.Set(ReconnectKey, SonosPlus.DateText(date));
+		}
+	}
+
+	// "Dino Plus: 23 days left, until 22 Jan 2027", "Dino Plus ends today", and the store card's own "Renews on" line only when the store says the plan renews. The store read's end wins; the Worker's date fills in when the store gave none.
+	private void ShowTimeLeft(SonosPlanRead plan, SonosConnectDates dates)
+	{
+		SonosTimeLeft left = SonosPlus.TimeLeftOf(plan.Ends ?? dates.PlanEndsAt, plan.Ends is not null && plan.Renews, DateTimeOffset.UtcNow, TimeZoneInfo.Local);
+		if (left.Ends is not { } ends)
+		{
+			PlanLabel.IsVisible = false;
+			return;
 		}
 
-		await OpenSonosAsync(callback);
+		string line = left.Kind == SonosTimeLeftKind.EndsToday
+			? AppResources.SonosPlus_EndsToday
+			: left.Days == 1
+				? AppResources.Format(AppResources.SonosPlus_DayLeft, SubscriptionCardText.RenewsOn(ends))
+				: AppResources.Format(AppResources.SonosPlus_DaysLeft, left.Days, SubscriptionCardText.RenewsOn(ends));
+		PlanLabel.Text = left.Renews ? $"{line} {RenewsLine(plan.Line, ends)}" : line;
+		PlanLabel.IsVisible = true;
+	}
+
+	private static string RenewsLine(SubscriptionStateLine line, DateTimeOffset ends) =>
+		AppResources.Format(line == SubscriptionStateLine.RenewsYearly ? AppResources.Sub_StateRenewsYearly : AppResources.Sub_StateRenewsMonthly, SubscriptionCardText.RenewsOn(ends));
+
+	// Slice 771 C2: the grown-up took the Plus offer. The link code and story language wait in the trip, the page leaves, and the Store tab shows the Plus page (its own back or a purchase brings the page back with the same code).
+	private async Task GoToPlusAsync(string language)
+	{
+		UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.PlusOpened);
+		SonosPlusTrip.Begin(_code, language);
+		StorePage.RequestPlans(); // before the tab switch, so the Store's Appearing finds it
+		if (Navigation.NavigationStack.Contains(this))
+		{
+			await Navigation.PopAsync(animated: false);
+		}
+
+		_mode.SelectTab(CornerTab.Store);
+		Log("to the plus page");
 	}
 
 	// The hand-back, after the gate and the confirm (Slice 766 item 6). The callback is kept until the return worked, so a failed one is tried again by the next Connect press without a second confirm;
@@ -389,4 +530,55 @@ public static class SonosLinkRouter
 
 	/// <summary>The window is going away: a link that arrives now waits for the next window (only if <paramref name="open"/> is still the attached one, so a newer window is not detached).</summary>
 	public static void Detach(Action<string> open) => Slot.Detach(open);
+
+	/// <summary>Slice 771 C2: the grown-up came back from the Plus page; the Connect page for the same code opens again (main thread).</summary>
+	public static void Reopen(string code) => MainThread.BeginInvokeOnMainThread(() => Slot.Offer(code));
 }
+
+/// <summary>
+/// The trip from the Connect page to the Dino Plus page and back (Slice 771 part C2): the link code and the story language wait here while the page is gone, so the Connect page that comes back holds the same ones. On Android the Sonos
+/// app's waiting activity is the app's own window, which stays alive meanwhile, so the page finds it again at the next press. Main thread only.
+/// </summary>
+internal static class SonosPlusTrip
+{
+	private static string? _code;
+	private static string _language = string.Empty;
+	private static bool _back;
+
+	/// <summary>True from the press that opens Plus until the Connect page has come back and taken the trip.</summary>
+	public static bool Pending => _code is not null;
+
+	public static void Begin(string code, string language)
+	{
+		_code = code;
+		_language = language;
+		_back = false;
+	}
+
+	/// <summary>The Plus page is closed (back, or a purchase finished): the Connect page for the kept code opens again.</summary>
+	public static void Return()
+	{
+		if (_code is { } code && !_back)
+		{
+			_back = true;
+			SonosLinkRouter.Reopen(code);
+		}
+	}
+
+	/// <summary>Ends a trip nobody came back from (the watch ran out); the code is left to expire as today.</summary>
+	public static void Cancel() => _code = null;
+
+	/// <summary>The kept story language for <paramref name="code"/> when the page opens after a trip, once; null for any other opening.</summary>
+	public static SonosTrip? Take(string code)
+	{
+		if (_code != code || !_back)
+		{
+			return null;
+		}
+
+		_code = null;
+		return new SonosTrip(_language);
+	}
+}
+
+internal sealed record SonosTrip(string Language);

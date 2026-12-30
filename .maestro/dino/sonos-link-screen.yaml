@@ -4,8 +4,19 @@
 # To see it fail against the old behaviour: before this slice the app has no handler for the scheme, so openLink opens nothing and "Play Dino stories on your Sonos" never appears.
 # expect-log: HOOK skip-first-run ok
 # expect-log: [SonosLink]
+# Slice 771 part C: the Plus rule, three cases against the Debug pretend store (hooks fake-purchases and fake-subscription) with no real store and no Worker: no Plus offers Plus and links nothing, the store not reached says so and offers Try again,
+# with Plus the Connect goes on to the (test) hand-back. The hand-back hook is armed only for the with-Plus case; the other two never reach the Worker. enter-grown-up stands in for the gate, which sonos-hand-back flows cover.
+# expect-log: [SonosLink] store says no plan
+# expect-log: [SonosLink] store not reached
+# expect-log: [SonosLink] test hand-back after the plus rule
 appId: uk.sirous.dinoreader.dbg
 name: A Sonos link opens the Link screen and Connect answers on the screen
+onFlowComplete:
+  - runFlow:
+      when:
+        platform: Android
+      commands:
+        - launchApp: {stopApp: false, arguments: {cmd: fake-purchases, mode: "off"}}
 ---
 - launchApp:
     # clearState: wipes the app's data (settings, own books, downloaded packs); fine here: the flow needs only the starter shelf and a language set by the hook.
@@ -63,3 +74,81 @@ name: A Sonos link opens the Link screen and Connect answers on the screen
     text: "This link has run out.*|Dino could not reach its server.*"
 - assertVisible:
     id: SonosLinkTitle
+# ---- Slice 771 part C: the Plus rule, no real store or Worker ----
+# Case 1, no Plus: Connect reads the pretend store, says Plus is needed, links nothing, and the button now opens Dino Plus.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: fake-purchases, mode: "on", price: "0.99"}}
+      - launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: expired, days: "-1"}}
+      - launchApp: {stopApp: false, arguments: {cmd: enter-grown-up}}
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow: {file: helpers/ios-hook.yaml, env: {URL: "dino-test://fake-purchases?mode=on&price=0.99"}}
+      - runFlow: {file: helpers/ios-hook.yaml, env: {URL: "dino-test://fake-subscription?state=expired&days=-1"}}
+      - runFlow: {file: helpers/ios-hook.yaml, env: {URL: "dino-test://enter-grown-up"}}
+- tapOn:
+    id: SonosLinkConnect
+- extendedWaitUntil:
+    visible:
+      id: SonosLinkOffer
+    timeout: 30000
+- assertVisible: "Sonos needs Dino Plus.*"
+- assertVisible: "See Dino Plus"
+- assertNotVisible:
+    id: SonosLinkError
+# Case 2, the store not reached: the line says so, nothing is offered, the button says Try again. The link is opened again first, so the page forgets the offer.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: fake-purchases, mode: "on", price: "0.99", offline: "1"}}
+      - launchApp: {stopApp: false, arguments: {cmd: open-link, url: "dinoreader://sonos-link?code=00000000000000000000000000000000"}}
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow: {file: helpers/ios-hook.yaml, env: {URL: "dino-test://fake-purchases?mode=on&price=0.99&offline=1"}}
+      - openLink: "dinoreader://sonos-link?code=00000000000000000000000000000000"
+      - tapOn: {text: Open, optional: true}
+- tapOn:
+    id: SonosLinkConnect
+- extendedWaitUntil:
+    visible:
+      id: SonosLinkError
+    timeout: 30000
+- assertVisible: "Dino couldn't check your plan.*"
+- assertVisible: "Try again"
+- assertNotVisible: "Sonos needs Dino Plus.*"
+# Case 3, with Plus: the time left shows (or the hand-back has already started) and the test hand-back runs; nothing is sent to the Worker.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: fake-purchases, mode: "on", price: "0.99"}}
+      - launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: active, days: "30"}}
+      - launchApp: {stopApp: false, arguments: {cmd: sonos-hand-back}}
+      - launchApp: {stopApp: false, arguments: {cmd: open-link, url: "dinoreader://sonos-link?code=00000000000000000000000000000000"}}
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow: {file: helpers/ios-hook.yaml, env: {URL: "dino-test://fake-purchases?mode=on&price=0.99"}}
+      - runFlow: {file: helpers/ios-hook.yaml, env: {URL: "dino-test://fake-subscription?state=active&days=30"}}
+      - runFlow: {file: helpers/ios-hook.yaml, env: {URL: "dino-test://sonos-hand-back"}}
+      - openLink: "dinoreader://sonos-link?code=00000000000000000000000000000000"
+      - tapOn: {text: Open, optional: true}
+- extendedWaitUntil:
+    visible:
+      id: SonosLinkConnect
+    timeout: 20000
+- tapOn:
+    id: SonosLinkConnect
+- extendedWaitUntil:
+    notVisible:
+      id: SonosLinkConnect
+    timeout: 30000
+- assertNotVisible: "Sonos needs Dino Plus.*"
