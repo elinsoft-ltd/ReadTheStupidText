@@ -1,7 +1,7 @@
 ### Slice 771 — Dino on Sonos: every book plays with Dino Plus, and each starts and ends with its name
 **Product:** Dino
 
-*Planned.*
+*In progress (2026-12-30): part A done; part B merged as PR #2796 (5e4e13367) and part E (E1 to E3) as PR #2795 (0df5a0ec9), E4 open; part C is in draft PR #2801; part D not started.*
 
 **Untried:** what the Sonos app does when a link that worked is refused as expired (does "Reauthorize" open Dino's Connect page and finish), and how the store read at Connect behaves on a phone with a running subscription
 
@@ -65,7 +65,7 @@ Decided by this session, not in that plan: a grace period counts as Plus, and wi
 
 **B. Worker: the plan's end, the 3-month limit and the reasons, not yet enforced**
 
-*In progress (2026-12-30), draft PR.*
+*Built (2026-12-30), merged as PR #2796 (5e4e13367).*
 **Touches, part B:** `worker/sonos-link.ts` (over 20 lines), `worker/sonos/media.ts` (over 20 lines), `worker/sonos/smapi.ts` (over 20 lines), `worker/sonos/gate.ts` (under 20 lines), `worker/sonos.ts` (under 20 lines), `worker/index.ts` (under 20 lines), `worker/sonos-fault-usage.ts` (over 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/schema/sonos-homes.sql` (under 20 lines), `wrangler.jsonc` (under 20 lines), `wrangler.workers-dev.jsonc` (under 20 lines), `worker/sonos-link.test.mjs` (over 20 lines), `worker/sonos.test.mjs` (over 20 lines), `worker/sonos-fault-usage.test.mjs` (over 20 lines), `worker/events-ui.test.mjs` (under 20 lines), `docs/analytics/events.md` (under 20 lines), `docs/DEPLOYING.md` (under 20 lines)
 **Waits for:** A (its cause and the expired-link answer decide the calls)
 
@@ -98,7 +98,7 @@ Decided by this session, not in that plan: a grace period counts as Plus, and wi
 
 **E. Sound files: the name at the start, the ending at the end**
 
-*In progress (2026-12-30), draft PR. E1 and E3 built (cloud batch 1): the clips' title and ending join the track; `listenTake` runs through the record, meta, Worker and publish script. E4 stays open (it rebuilds and publishes the real tracks).*
+*In progress (2026-12-30): E1 to E3 merged as PR #2795 (0df5a0ec9). E1 and E3 built (cloud batch 1): the clips' title and ending join the track; `listenTake` runs through the record, meta, Worker and publish script. E4 stays open (it rebuilds and publishes the real tracks).*
 
 *Small review findings, not fixed:* a request with only `v` keeps the long cache although its bytes change per take; a stale `t` is a 404 for up to 60 s after a new take (Sonos catalogue cache); `ListenTrack.TryBuildOne` removes the older take before the record is saved; the Worker route comment, `.github/CLAUDE.md` and `tools/dino/premade-audio/README.md` still name only `listen-<lang>-v<n>.m4a`; `withBucketListen`'s comment and test miss the take merge and three edge cases.
 **Touches, part E:** `tools/dino/DinoReader.BookBuilder/ListenTrack.cs` (over 20 lines), `tools/dino/DinoReader.BookBuilder/ListenTrackPlan.cs` (over 20 lines), `tools/dino/DinoReader.BookBuilder/ListenTrackFiles.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/ListenTrackTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/ListenTrackFilesTests.cs` (over 20 lines), `tools/dino/DinoReader.BookBuilder/AudioPacks.cs` (over 20 lines), `tools/dino/DinoReader.BookBuilder/StoreBuilder.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/AudioPackTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/StoreContractTests.cs` (under 20 lines), `tests/contracts/store/listing.json` (under 20 lines), `tests/contracts/store/meta.json` (under 20 lines), `worker/stories.ts` (over 20 lines), `worker/stories-listen.test.mjs` (over 20 lines), `worker/stories-contract.test.mjs` (under 20 lines), `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines), `.github/scripts/hide-book-text.mjs` (under 20 lines), `.github/scripts/hide-book-text.test.mjs` (under 20 lines), `.github/scripts/check-audio-record.mjs` (under 20 lines), `.github/scripts/check-audio-record.test.mjs` (under 20 lines)

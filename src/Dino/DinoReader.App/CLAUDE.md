@@ -123,6 +123,7 @@ index is that folder's README): read visual values (colours, sizes, copy, layout
 - The reading page header (`ReadingPage.xaml`) never carries `SemanticProperties.Description` or `HeadingLevel` on a container holding Back or the view switch: iOS then hides them from VoiceOver. Put the heading on the visible title label via `ReadingLayoutRules.HeadingLabelFor`. (Slice 441: docs/plan/slices/441-dino-ipad-reading-header-voiceover.md)
 - A two-choice system dialog returns false when dismissed (Esc, the system back), so the choice that deletes something must be the accept button, never the cancel one. (Slice 735: docs/plan/slices/735-dino-recorded-take-survives-a-failed-save.md)
 - After any in-place edit of the shelf list, `GalleryPage.ApplyShelfEdit` asks Android's list to work out its covers' column insets again (`Platforms/Android/ShelfSpacingRefresh.cs`); an edit of the bound list outside `ApplyShelfEdit` must call it too. (Slice 753: docs/plan/slices/753-dino-shelf-covers-out-of-line-after-a-book-is-added.md)
+- Hide a covered view from screen readers only through `CoveredView.SetHidden` (`CoveredView.cs`); MAUI on Android never undoes `ExcludedWithChildren` when it goes back to false. (Slice 769: docs/plan/slices/769-dino-feedback-loop-2026-12-28-leftovers.md)
 
 ## Usage counts
 

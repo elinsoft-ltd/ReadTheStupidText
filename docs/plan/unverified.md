@@ -40,8 +40,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 769: Dino: leftovers of night 2026-12-28-1931 and the open small review findings ([slice](slices/769-dino-feedback-loop-2026-12-28-leftovers.md))
 - [session] A7: a Left while the story is still loading. The "just opened" case found the read already started at its first Left. `LeftStepBackTests` covers the class only with the flag that playing and loading share (`playing: true`); no test covers `ReadingPage.SkipAsync` setting it in the loading state.
-- [phone] A3: the phone runner's restore on a real phone after the batch 3 change of `tools/phone/flows-lib.ps1`.
-- [phone] A1: `dino-shelf-columns` timed out at 6 minutes and `dino-landscape-shelf` at 2 minutes on the emulator during the check, so neither has a pass from this slice.
+- [phone] A3: the phone runner's restore on a real phone after the batch 3 change of `tools/phone/flows-lib.ps1`. The auto-rotate-off case (`accelerometer_rotation` 0 before the run) has never run on a phone: the phone network guard refused `settings put system accelerometer_rotation 0`; only the auto-rotate-on run passed there (the emulator passed both).
+- [phone] A1: `dino-shelf-columns` timed out at 6 minutes and `dino-landscape-shelf` at 2 minutes on the emulator during the check, so neither has a pass from this slice; `dino-shelf-columns` also timed out twice at 422 s in Part B.
+- [phone] B1: the Store with TalkBack and VoiceOver on real phones; the fix was proven by screen dumps on the emulator only.
+- [session] B1: the `dino-store` Windows VM check was not run.
 
 ### Slice 766: Dino on Sonos: a book plays on the owner's real Sonos ([slice](slices/766-dino-sonos-works-on-a-real-speaker.md))
 - [x] ~~[phone] After the Worker is live and the S21 has a Dino release with 495137b55 (it had 1.149.13), add Dino in the Sonos app: it must show Dino as added, with screenshots and the `dino_usage` rows of the same minutes (`handback`, then `token_ok`).~~ Done 2026-12-30 00:05-00:07 UTC on the S21 with 1.150.16: Sonos showed "Setup complete - You're all set"; Worker rows `confirm_ok` then `token_ok` (details in the slice file, item 8).
@@ -232,7 +234,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [cloud] iOS: the package holds `animal-pig.m4a`; pull requests build no iOS package, so list the next iOS build's contents. (live check 2026-12-29: release not live)
 
 ### Slice 480: Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
-- [owner] Watch the two trailers with the sound on and say yes or no: Windows file:///D:/DinoMarketing/tools/dino/promo/store-landscape/renders/dino-microsoft-store-trailer.mp4 (39.8 s) and Android file:///D:/DinoMarketing/tools/dino/promo/store-android/renders/dino-android-trailer.mp4 (29.6 s). After a yes the agent uploads both to YouTube, runs the Microsoft dry run (C3) and prepares the Play video change; each store send still needs your own yes.
+- [owner] Watch the two new trailers with the sound on and say yes or no, once D4 (Windows) and D5 (Android) are built (the 2026-12-28 videos were watched 2026-12-29). After a yes the agent uploads both to YouTube, runs the Microsoft dry run (C3) and prepares the Play video change; each store send still needs your own yes.
 - [session] The new `Test-ForeignBusy` path in `tools/recording-lock.ps1` (reused-PID check by StartTime) has unit tests only (`tools/test-recording-lock.ps1`), no live recording run. (live check 2026-12-29: release not live)
 - [session] Windows VM: Esc and Back leaving the reading and recording pages after item 2f (the second back arrow removed) have not been reported from a live run. (live check 2026-12-29: release not live)
 
