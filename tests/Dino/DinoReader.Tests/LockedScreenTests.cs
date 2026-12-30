@@ -161,6 +161,22 @@ public sealed class ShelfPreviewEventsTests
         Assert.Equal(UsageDetail.PreviewStartedFrom.Order(), Names(worker, "PREVIEW_STARTED_FROM").Order());
     }
 
+    [Fact]
+    public void A_shelf_build_starts_a_bounded_number_of_cover_fetches_and_covers_landing_together_are_one_rebuild() // review 1, important finding 1
+    {
+        string source = SourceText.Read("src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs");
+        string cover = SourceText.BodyOf(source, "StoreCoverPath");
+        string landed = SourceText.BodyOf(source, "CoverLandedAsync");
+
+        Assert.Contains("_coverBudget = CoverFetchesPerBuild;", SourceText.BodyOf(source, "ChildShelfTiles"));
+        Assert.Contains("_coverBudget > 0", cover);
+        Assert.Contains("_coverBudget--", cover);
+        Assert.DoesNotContain("ShowCoverWhenInAsync", cover); // that one rebuilds the shelf for every single cover
+        Assert.Contains("Interlocked.Exchange(ref _coverRefreshQueued, 1)", landed);
+        Assert.Equal(1, Regex.Matches(landed, @"RequestShelfRefresh\(").Count);
+        Assert.True(Regex.Match(source, @"CoverFetchesPerBuild = (\d+)").Groups[1].Value is { Length: > 0 } n && int.Parse(n) <= 30);
+    }
+
     private static IEnumerable<string> Names(string source, string list) =>
         Regex.Matches(Regex.Match(source, "export const " + list + @" = \[(?<names>[^\]]*)\]").Groups["names"].Value, "\"([a-z_]+)\"").Select(match => match.Groups[1].Value);
 }

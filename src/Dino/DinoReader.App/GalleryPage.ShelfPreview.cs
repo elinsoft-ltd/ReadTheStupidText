@@ -16,7 +16,12 @@ public partial class GalleryPage
 	private const string EverOnShelfKey = "dino.shelf.ever"; // the store ids of every book that was ever on this shelf (ShelfEver); "New" shows on none of them
 	private const int CoverFetchesAtOnce = 4; // a shelf of 200 store books never starts 200 picture fetches together
 
+	private const int CoverFetchesPerBuild = 24;
+	private const int CoverRefreshDelayMs = 400;
+
 	private readonly SemaphoreSlim _coverFetches = new(CoverFetchesAtOnce);
+	private int _coverBudget; // the fetches the build in progress may still start (main thread)
+	private int _coverRefreshQueued; // 1 while a debounced rebuild waits (any thread)
 	private readonly HashSet<string> _opening = new(StringComparer.OrdinalIgnoreCase); // books a tap is downloading to open (main thread only)
 
 	// The store's last list kept on the phone, so the shelf never waits for the network and offline still shows the last list. Only the child's locked shelf with paid books switched on uses it (off or unreadable: the shelf is as it was).
@@ -34,6 +39,7 @@ public partial class GalleryPage
 	// The child's tiles from ShelfBooks.Build: own books first (a normal tile), then the store's other books with "New" and the lock mark. A book on its way stands as its dark cover, so it is left out here.
 	private List<StoryTile> ChildShelfTiles(IReadOnlyList<Story> stories, IReadOnlyList<StoreItem> listed, BookSales sales, string titleLanguage, IReadOnlyList<ArrivingBook> dark)
 	{
+		_coverBudget = CoverFetchesPerBuild;
 		StoryTranslator translator = _services.GetRequiredService<StoryTranslator>();
 		HashSet<string> arriving = dark.Select(book => book.Item.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
 		IReadOnlyList<Story> onDevice = WithoutArriving(stories, dark);
@@ -79,17 +85,31 @@ public partial class GalleryPage
 	{
 		bool known = _arrivingCovers.TryGetValue(item.Id, out Task<string?>? cover);
 		bool failed = known && cover!.IsCompleted && !(cover.IsCompletedSuccessfully && cover.Result is not null);
-		if (!known || (failed && !NetworkProbe.IsOffline()))
+		if ((!known || (failed && !NetworkProbe.IsOffline())) && _coverBudget > 0)
 		{
+			_coverBudget--; // review 1: a build starts at most CoverFetchesPerBuild fetches (the newest books first); the next build, after these landed, starts the next ones
 			cover = FetchCoverAsync(item);
 			_arrivingCovers[item.Id] = cover;
 			if (!cover.IsCompleted)
 			{
-				BackgroundWork.Run(FallbackArea.Store, () => ShowCoverWhenInAsync(cover), FallbackReason.StoreFailed);
+				BackgroundWork.Run(FallbackArea.Store, () => CoverLandedAsync(cover), FallbackReason.StoreFailed);
 			}
 		}
 
-		return cover!.IsCompletedSuccessfully ? cover.Result : null;
+		return cover is { IsCompletedSuccessfully: true } done ? done.Result : null;
+	}
+
+	// Covers that land close together are one rebuild of the shelf (only the tiles whose picture changed are replaced), never one rebuild per cover.
+	private async Task CoverLandedAsync(Task<string?> cover)
+	{
+		if (await cover is null || Interlocked.Exchange(ref _coverRefreshQueued, 1) == 1)
+		{
+			return;
+		}
+
+		await Task.Delay(CoverRefreshDelayMs);
+		Interlocked.Exchange(ref _coverRefreshQueued, 0);
+		await RequestShelfRefresh(true);
 	}
 
 	private async Task<string?> FetchCoverAsync(StoreItem item)
