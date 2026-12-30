@@ -166,10 +166,10 @@ test('only top-level types count, and only classes with tests', () => {
 });
 
 /** Runs the script on a real git folder and returns its exit code and what it printed. */
-function runMain(t, root) {
+function runMain(t, root, argv = []) {
     const printed = [];
     const log = t.mock.method(console, 'log', (line) => printed.push(line));
-    const code = main([], root, {});
+    const code = main(argv, root, {});
     log.mock.restore();
     return { code, text: printed.join('\n') };
 }
@@ -191,6 +191,11 @@ test('a new test class is seen before it is added to git, an ignored file is not
     const { code, text } = runMain(t, root);
     assert.equal(code, 1);
     assert.match(text, /DinoReader\.Tests\.LonelyTests is run by no group\n1 problem\(s\)/);
+    assert.equal(text, `DinoReader.Tests.LonelyTests is run by no group\n1 problem(s) in ${LIST_PATH}`);
+    const listed = runMain(t, root, ['--report']);
+    assert.equal(listed.code, 1);
+    assert.match(listed.text, /^dino-store: \d+ source files, \d+ test classes\n {2}files: .*\n {2}classes: StoreTests\n/);
+    assert.ok(listed.text.endsWith(text));
 });
 
 const realList = () => readList(resolve(ROOT, LIST_PATH));

@@ -398,7 +398,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 		_alerts++;
 		try
 		{
-			await LockHolds.WhileAsync("alert", () => DisplayAlertAsync(title, message, ok));
+			await DisplayAlertAsync(title, message, ok);
 		}
 		finally
 		{
@@ -1117,7 +1117,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 		_alerts++;
 		try
 		{
-			return await LockHolds.WhileAsync("alert", () => DisplayAlertAsync(title, message, accept, cancel));
+			return await DisplayAlertAsync(title, message, accept, cancel);
 		}
 		finally
 		{

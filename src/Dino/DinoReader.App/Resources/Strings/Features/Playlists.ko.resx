@@ -42,7 +42,6 @@
   <data name="Playlists_PreviousStory" xml:space="preserve"><value>이전 이야기</value></data>
   <data name="Playlists_NextStory" xml:space="preserve"><value>다음 이야기</value></data>
   <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · 이야기 {1} / {2}</value></data>
-  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>잠금 해제 · {0}초 후 잠겨요</value></data>
   <data name="Playlists_Cancel" xml:space="preserve"><value>취소</value></data>
   <data name="Playlists_AllBooksNote" xml:space="preserve"><value>이 재생목록은 책장을 저절로 따라가요. 음악만 바꿀 수 있어요.</value></data>
   <data name="Playlists_SaveFailed" xml:space="preserve"><value>재생목록을 저장하지 못했어요. 잠시 후 다시 해 보세요.</value></data>

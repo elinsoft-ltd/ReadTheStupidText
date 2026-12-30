@@ -51,7 +51,7 @@ name: A fresh install with a full, unlocked shelf for the shelf-columns flows (h
       # The Debug switch of the fix: off leaves the fault in (see the callers' headers).
       - launchApp: {stopApp: false, arguments: {cmd: shelf-spacing, mode: "${output.spacing}"}}
       - launchApp: {stopApp: false, arguments: {cmd: big-shelf, tiles: "8"}}
-      - launchApp: {stopApp: false, arguments: {cmd: unlock, seconds: "900"}}
+      - launchApp: {stopApp: false, arguments: {cmd: unlock}}
 - runFlow:
     when:
       platform: iOS
@@ -70,7 +70,7 @@ name: A fresh install with a full, unlocked shelf for the shelf-columns flows (h
       - runFlow:
           file: ios-hook.yaml
           env:
-            URL: "dino-test://unlock?seconds=900"
+            URL: "dino-test://unlock"
 # The last copy carries a title of its own and the newest import shows first: when it is on the shelf, all of them are.
 - scrollUntilVisible:
     element: "Big shelf ready"

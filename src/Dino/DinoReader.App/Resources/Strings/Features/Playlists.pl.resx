@@ -42,7 +42,6 @@
   <data name="Playlists_PreviousStory" xml:space="preserve"><value>Poprzednia bajka</value></data>
   <data name="Playlists_NextStory" xml:space="preserve"><value>Następna bajka</value></data>
   <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · bajka {1} z {2}</value></data>
-  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>Odblokowane · zablokuje się za {0} s</value></data>
   <data name="Playlists_Cancel" xml:space="preserve"><value>Anuluj</value></data>
   <data name="Playlists_AllBooksNote" xml:space="preserve"><value>Ta playlista sama podąża za Twoją półką. Można zmienić tylko jej muzykę.</value></data>
   <data name="Playlists_SaveFailed" xml:space="preserve"><value>Nie udało się zapisać playlisty. Spróbuj za chwilę.</value></data>
