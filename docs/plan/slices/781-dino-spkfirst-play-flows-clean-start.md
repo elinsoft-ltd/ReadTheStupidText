@@ -16,7 +16,7 @@ Both flows run `skip-first-run`, wait for `StoryTile` before `import-test-book i
 
 ## Work items
 
-- [ ] 1. Apply the start block of `.maestro/dino/spkfirst-pages.yaml` to both flows: `clearState` with its comment, `test-store mode=rich`, `fake-purchases mode=on` with the tortoise paid and owned, `skip-first-run`, wait for `GalleryTitle`, import `tortoise-and-hare` by name (not `all`), and `fake-purchases mode=off` in `onFlowComplete`.
+- [x] 1. Apply the start block of `.maestro/dino/spkfirst-pages.yaml` to both flows: `clearState` with its comment, `test-store mode=rich`, `fake-purchases mode=on` with the tortoise paid and owned, `skip-first-run`, wait for `GalleryTitle`, import `tortoise-and-hare` by name (not `all`), and `fake-purchases mode=off` in `onFlowComplete`.
 - [ ] 2. Run both on the S21.
 
 **Watch:** both flows read aloud (`play: page`), and `clearState` wipes downloaded packs, so the comment's "needs no pack" reason does not carry over.
