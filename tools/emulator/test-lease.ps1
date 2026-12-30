@@ -211,6 +211,8 @@ $writes = @(
     'if [ -f F ]; then p=$(cat F); kill $p 2>/dev/null; else echo none; fi', "nohup sh -c 'sleep 1; input keyevent 4' >/dev/null 2>&1 &", 'echo "$(rm x)"',
     'wm size 1080x1920', 'wm density 480', 'wm size reset', 'settings --user 0 put global a 1', 'pm clear p', 'am force-stop p', 'device_config delete a b',
     'am compat reset X p', 'cmd netpolicy add restrict-background-blacklist 1', 'cmd package clear p', 'find files -name x -delete', 'dumpsys battery | tee /sdcard/x',
+    'dumpsys battery unplug', 'dumpsys battery set level 5', 'dumpsys battery reset', 'dumpsys deviceidle force-idle', 'dumpsys deviceidle unforce',
+    'dumpsys battery ac 0', 'dumpsys battery level 5', 'dumpsys deviceidle whitelist +uk.sirous.x', 'dumpsys deviceidle tempwhitelist uk.sirous.x',
     'sleep 0.5; input motionevent MOVE 1 2', "echo a`nrm b")
 foreach ($line in $writes) { Assert-Equal "adb write: shell [$line]" $true (Test-AdbWriteArguments @('shell', $line)) }
 $reads = @(
@@ -219,7 +221,7 @@ $reads = @(
     "run-as p sh -c 'cat shared_prefs/*.xml'", 'ls -l /sdcard', 'run-as p tar -tf a.tar', 'run-as p tar -cf - files', 'run-as p du -sk', 'cmd lock_settings get-disabled',
     'cmd netpolicy list restrict-background-blacklist', 'cmd package query-services -a x', 'cmd package resolve-activity --brief p', 'device_config get a b',
     'logcat -d -v epoch --pid=1 -T 5', 'getprop ro.serialno', 'pm list packages -U p', 'pm path p', 'uiautomator dump /sdcard/x.xml', 'settings get global a',
-    'wm size', 'wm density', 'cmd uimode night',
+    'wm size', 'wm density', 'cmd uimode night', 'dumpsys battery', 'dumpsys battery | grep level', 'dumpsys deviceidle', 'dumpsys deviceidle get light', 'dumpsys deviceidle whitelist', 'dumpsys deviceidle tempwhitelist','cmd wifi status',
     "run-as p sh -c 'for p in a b; do echo M `$p `$(cat d/`$p/ACTIVE 2>/dev/null); find d/`$p -maxdepth 2 -name m 2>/dev/null; done'",
     "run-as p sh -c 'test -e x'", 'grep "a > b" f', 'echo hi', 'cat /proc/1/status < /dev/null', 'command -v rm', '[ -f x ] && echo yes >/dev/null')
 foreach ($line in $reads) { Assert-Equal "adb read: shell [$line]" $false (Test-AdbWriteArguments @('shell', $line)) }

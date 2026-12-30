@@ -788,11 +788,6 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// The lock was tapped (Slice 418 decisions 11 and 12): locked opens the unlock popup (hold 1 second, then the sum); unlocked locks at once, with no question.
 	private void OnLockRequested()
 	{
-		if (_mode.IsGrownUp)
-		{
-			TourSession.LockPressed(_busy.IsBusy); // Slice 701 part D (T5): with the layer up and no other action running, the layer and the hold go, "done" is stored, then the lock below locks, in that order
-		}
-
 		BackgroundWork.Run(FallbackArea.Ui, () => _busy.RunAsync(ToggleLockAsync), FallbackReason.TapFailed);
 	}
 
@@ -915,13 +910,14 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		// WinUI children: hop to the UI thread (a no-op when already there), and stop for a page whose window is gone. (Slice 325)
 		bool applied = false;
 		Dictionary<string, string> stamps = await Task.Run(() => ShelfTileSync.StampsOf(stories)); // off the main thread: a hash of each story, to tell which tiles really changed (Slice 601)
+		IReadOnlyList<StoreItem> listed = await ChildShelfListAsync(); // Slice 775 C1: the last list kept on the phone (no network wait), only for the child's shelf
 #if DEBUG
 		var rebuildClock = Stopwatch.StartNew();
 #endif
 		await OnUiThreadAsync(() =>
 		{
 			using var span = MainThreadSpans.Measure(nameof(RebuildShelfAsync)); // the main-thread part of RefreshShelfAsync/RebuildShelfAsync (the rest of both awaits)
-			applied = ApplyBuiltShelf(stories, appLanguage, titleLanguage, stamps);
+			applied = ApplyBuiltShelf(stories, appLanguage, titleLanguage, stamps, listed);
 		});
 #if DEBUG
 		DinoReader.Testing.LayoutPassTrace.Note($"[Subscription] shelf rebuild ms={rebuildClock.ElapsedMilliseconds} applied={applied}"); // Slice 601: the main-thread time of one rebuild, next to the [Layout] slow lines the layout trace writes
@@ -944,7 +940,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	}
 #endif
 
-	private bool ApplyBuiltShelf(IReadOnlyList<Story> stories, string appLanguage, string titleLanguage, IReadOnlyDictionary<string, string> stamps)
+	private bool ApplyBuiltShelf(IReadOnlyList<Story> stories, string appLanguage, string titleLanguage, IReadOnlyDictionary<string, string> stamps, IReadOnlyList<StoreItem> listed)
 	{
 		if (Handler is null)
 		{
@@ -967,7 +963,10 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		using (MainThreadSpans.Measure("GalleryItems.Build"))
 		{
 			IReadOnlyList<ArrivingBook> dark = DarkCovers(stories); // Slice 596: the books on their way come first, locked or unlocked, where their own tiles will stand
-			built = [.. ArrivingTiles(dark, titleLanguage), .. GalleryItems.Build(WithoutArriving(shown, dark), _library, _mode, story => _services.GetRequiredService<StoryTranslator>().ShelfTitle(story, titleLanguage), story => sales.IsLocked(story), story => LockedBookPrice(sales, story), story => sales.IsUnbought(story), story => IsLockedFinishing(sales, story))];
+			List<StoryTile> books = listed.Count > 0 && !_mode.IsGrownUp
+				? ChildShelfTiles(stories, listed, sales, titleLanguage, dark) // Slice 775 C1: the child's shelf is Core's ShelfBooks list
+				: GalleryItems.Build(WithoutArriving(shown, dark), _library, _mode, story => _services.GetRequiredService<StoryTranslator>().ShelfTitle(story, titleLanguage), story => sales.IsLocked(story), story => LockedBookPrice(sales, story), story => sales.IsUnbought(story), story => IsLockedFinishing(sales, story));
+			built = [.. ArrivingTiles(dark, titleLanguage), .. books];
 		}
 
 		ApplyShelfEdit(built, stamps);
@@ -1935,6 +1934,11 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 
 		UiUsage.Tap(UiControls.Book); // Slice 352: it starts the read; the screen in the count says whether the shelf was locked
+		if (tile.Cover is { } cover)
+		{
+			return OpenShelfCoverAsync(cover); // Slice 775 C2: a book not owned previews, downloads or says calmly there is no preview; never the lock
+		}
+
 		if (tile.IsLapsed)
 		{
 			return Task.CompletedTask; // Slice 384: a greyed book opens nothing; its tile carries its two actions (Subscribe again, Buy this book)
@@ -2462,7 +2466,6 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// Waits for a save still in flight (a quick Back after a switch) so the tiles never keep the old flags; never throws out of async void.
 	private void OnBookSheetDismissed()
 	{
-		TourSession.Changed(); // Slice 701 part D: the sheet the T2 tap opened holds the lock only while it is open
 		BackgroundWork.Run(FallbackArea.Ui, BookSheetDismissedAsync, FallbackReason.TapFailed);
 	}
 
@@ -2524,10 +2527,6 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 
 		await SelectTabAsync(tab);
-		if (_mode.IsGrownUp && _mode.Tab == tab && tab is CornerTab.Playlists or CornerTab.Settings)
-		{
-			TourSession.Tapped(tab == CornerTab.Playlists ? TourStep.Playlists : TourStep.Settings); // Slice 701 part D (T3, T4): the tab opened, the tour moves on
-		}
 	}
 
 	private Task SelectTabAsync(CornerTab tab) => RunGrownUpAsync(async () =>
@@ -2806,7 +2805,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	}
 #endif
 
-	// Slice 648 F3 (D4, board DuoMain): the menu is the bottom bar on every tab of an unfolded fold-out phone. In the Store it stands under the left pane only, and only on the home (the boards draw none on All books, the preview or Dino Plus);
+	// Slice 648 F3 (D4, board DuoMain): the menu is the bottom bar on every tab of an unfolded fold-out phone. In the Store it stands under the left pane only, and only on the home (the boards draw none on All books, a book page, the preview or Dino Plus);
 	// on Books, Playlists and Settings it spans the width. Written only when it changed, so a repeat pass lays nothing out again.
 	private void ApplyTwoPaneBar()
 	{
@@ -2867,11 +2866,13 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		if (TileOf(sender) is { } tile)
 		{
 			UiUsage.Tap(UiControls.BookMore); // Slice 352: the tile's "more" button
-			await RunGrownUpAsync(() => OpenBookSheetAsync(tile.Story));
-			if (BookInfo.IsVisible)
+			if (TourSession.MenuPressed(_busy.IsBusy))
 			{
-				TourSession.Tapped(TourStep.BookMenu); // Slice 701 part D (T2): the menu is open, the tour moves on (its own surface holds the lock while it is)
+				await _busy.RunAsync(ToggleLockAsync); // Slice 778 (T2): done is stored, then the shelf locks and the child's shelf shows; the options sheet does not open
+				return;
 			}
+
+			await RunGrownUpAsync(() => OpenBookSheetAsync(tile.Story));
 		}
 	}
 

@@ -102,7 +102,7 @@ public static class ShelfColumnsCheck
 
     private static string? WidthProblem(IReadOnlyList<CoverFrame> frames)
     {
-        double width = frames[0].Width;
+        double width = frames.Where(f => f.Width > 0).Select(f => f.Width).FirstOrDefault(); // a cover not yet drawn (width 0) must not make every later one read as different
         foreach (CoverFrame frame in frames)
         {
             if (frame.Width > 0 && !Close(frame.Width, width, ColumnTolerance))

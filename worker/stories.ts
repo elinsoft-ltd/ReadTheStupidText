@@ -40,6 +40,7 @@ import {
 } from "./download-keys.mjs";
 import type { ServedFile } from "./downloads";
 import { GateAnswer } from "./entitlements/gate.ts";
+import { claimsKeptFree } from "./kept-free.ts";
 import type { PaidGate } from "./entitlements/gate.ts";
 import { PROOF_HEADER, WindowsReference } from "./entitlements/proof.ts";
 import type { WindowsReferenceName } from "./entitlements/proof.ts";
@@ -81,9 +82,9 @@ const LIST_CACHE_CONTROL = "public, max-age=60";
 const COVER_CACHE = "public, max-age=3600";
 // Slice 283 F1/F2: how long the colo's shared list is served without waiting for a rebuild, how long the Cache API keeps it (a stale copy beats none), how long a caller waits for a rebuild while an older list is held, and its cache key (never fetched).
 const SHARED_FRESH_MS = 5 * 60_000;
-const SHARED_HOLD_SECONDS = 30 * 60; // Slice 436 C1: staleness bound: isolate list fresh 60 s, a held list up to SHARED_FRESH_MS (5 min) served while refreshing; one older is rebuilt before the answer (a new listening track shows within about 5 min), and is kept up to 30 min only as the list to fall back on when the rebuild fails (Sonos: or runs past 3 s; sharedEntries)
+const SHARED_HOLD_SECONDS = 30 * 60; // Slice 436 C1: staleness bound: isolate list fresh 60 s, a held list up to SHARED_FRESH_MS (5 min) served while refreshing; one older is rebuilt before the answer (a new listening track shows within about 5 min), and is kept up to 30 min only as the list to fall back on when the rebuild fails (Sonos: or runs past REBUILD_BUDGET_MS; sharedEntries)
 const SHARED_HOLD_MS = SHARED_HOLD_SECONDS * 1000;
-const REBUILD_BUDGET_MS = 3000;
+const REBUILD_BUDGET_MS = 1000; // Slice 771 F2: only Sonos waits on it (the apps have oldOnlyOnFailure, Alexa no runtime), and Sonos gives up on a call after 2 s
 const META_READ_CONCURRENCY = 24; // meta.json reads in flight at once, for every caller of buildEntries
 const REBUILD_BACKOFF_MS = 30_000; // after a failed rebuild the held list is served this long before R2 is tried again
 const REBUILD_NOTE_MS = 10_000; // how long one request's running rebuild keeps the others from starting theirs (the slowest list seen took 10 s)
@@ -119,7 +120,8 @@ const QUICK_PACKAGE_FILE = /^story-v(\d+)\.quick\.dino$/;
 const AUDIO_FILE = /^audio-([a-z]{2,3}(?:-[a-z0-9]{2,8})?)-v(\d+)\.zip$/;
 const PREVIEW_FILE = /^preview-v(\d+)\.dino$/;
 const PREVIEW_AUDIO_FILE = /^preview-audio-([a-z]{2,3}(?:-[a-z0-9]{2,8})?)-v(\d+)\.zip$/;
-const LISTEN_FILE = /^listen-([a-z]{2,3}(?:-[a-z0-9]{2,8})?)-v(\d+)\.m4a$/;
+const LISTEN_FILE = /^listen-([a-z]{2,3}(?:-[a-z0-9]{2,8})?)-v(\d+)(?:-t(\d+))?\.m4a$/;
+const TAKE_PARAM = "t"; // Slice 771 E3: the take of a rebuilt listening track (`?v=<n>&t=<k>`); absent means the entry's current track
 const MAX_LISTEN_SECONDS = 86_400;
 const MAX_LISTED_SCHEMAS = 10;
 const MAX_AUDIO_BYTES = 2_000_000_000;
@@ -193,6 +195,8 @@ export interface AudioPackInfo {
   readonly bytes: number | null;
   /** Slice 281: the length in whole seconds of the book's `listen-<lang>-v<version>.m4a` track; the key is absent when the book has no track (or, on an offered entry, when the track is not in the folder). */
   readonly listenSeconds?: number;
+  /** Slice 771 E3: the take of the listening track (a rebuild of the same pack version gets the next one); absent for a track with no take (`listen-<lang>-v<n>.m4a`). Never part of the list item's pack fields the app reads. */
+  readonly listenTake?: number;
   /** Slice 641: which app reader built the pack, and the older readers proven to read it; absent on a pack with no such fields (the app reads that as version 1). */
   readonly "Schema-version"?: number;
   readonly "Compatibility-Schema-Versions"?: readonly number[];
@@ -237,6 +241,8 @@ interface Folder {
   audio: Record<string, number[]>;
   /** Slice 281: the versions of each language's `listen-<lang>-v<n>.m4a` track in the folder. */
   listen: Record<string, number[]>;
+  /** Slice 771 E3: `<version>-<take>` of each language's `listen-<lang>-v<n>-t<k>.m4a` track in the folder (a track with a take never counts in `listen`). */
+  listenTaken?: Record<string, string[]>;
 }
 
 /** The `<id>` and file name of a key under the stories prefix, or null for any other key. */
@@ -257,11 +263,19 @@ export function audioPackOf(file: string): { language: string; version: number }
 }
 
 /** Slice 281: the language and version a `listen-<lang>-v<n>.m4a` file name carries, or null for any other name. */
-export function listenTrackOf(file: string): { language: string; version: number } | null {
+export function listenTrackOf(file: string): { language: string; version: number; take?: number } | null {
   const match = LISTEN_FILE.exec(file);
   const language = match?.[1] ?? "";
   const digits = match?.[2] ?? "";
-  return language !== "" && POSITIVE_INTEGER.test(digits) ? { language, version: Number(digits) } : null;
+  const takeDigits = match?.[3];
+  if (language === "" || !POSITIVE_INTEGER.test(digits)) return null;
+  if (takeDigits === undefined) return { language, version: Number(digits) };
+  return POSITIVE_INTEGER.test(takeDigits) ? { language, version: Number(digits), take: Number(takeDigits) } : null;
+}
+
+/** Slice 771 E3: the file name of a listening track; a take adds `-t<k>`, none gives the name from before takes. */
+export function listenFileName(language: string, version: number, take?: number): string {
+  return take === undefined ? `listen-${language}-v${version}.m4a` : `listen-${language}-v${version}-t${take}.m4a`;
 }
 
 /** The version a `story-v<n>.dino` file name carries, or null for any other name. */
@@ -330,7 +344,8 @@ export function groupFolders(keys: readonly string[]): Map<string, Folder> {
     const audio = audioPackOf(parsed.file);
     if (audio !== null) (folder.audio[audio.language] ??= []).push(audio.version);
     const listen = listenTrackOf(parsed.file);
-    if (listen !== null) (folder.listen[listen.language] ??= []).push(listen.version);
+    if (listen !== null && listen.take === undefined) (folder.listen[listen.language] ??= []).push(listen.version);
+    else if (listen !== null) ((folder.listenTaken ??= {})[listen.language] ??= []).push(`${listen.version}-${listen.take}`);
     if (parsed.file === STORY_META_FILE) folder.hasMeta = true;
     else if (parsed.file === STORY_COVER_FILE) folder.hasCover = true;
     else if (version !== null) folder.versions.push(version);
@@ -372,7 +387,8 @@ export function parseAudio(raw: unknown): Record<string, AudioPackInfo> | null {
     const bytes = positiveIntegerOrNull(pack["bytes"]);
     const sized = bytes !== null && bytes <= MAX_AUDIO_BYTES ? bytes : null;
     const seconds = positiveIntegerOrNull(pack["listenSeconds"]);
-    const listen = seconds !== null && seconds <= MAX_LISTEN_SECONDS ? { listenSeconds: seconds } : {};
+    const take = positiveIntegerOrNull(pack["listenTake"]);
+    const listen = seconds !== null && seconds <= MAX_LISTEN_SECONDS ? { listenSeconds: seconds, ...(take !== null ? { listenTake: take } : {}) } : {};
     if (isAudioLanguage(code) && version !== null && Object.keys(kept).length < MAX_LANGUAGES_PER_MAP) kept[code] = { version, bytes: sized, ...listen, ...schemaFields(pack) };
   }
   return Object.keys(kept).length > 0 ? kept : null;
@@ -389,9 +405,15 @@ function schemaFields(pack: Record<string, unknown>): Pick<AudioPackInfo, "Schem
 
 /** Slice 281: a listed pack as offered: the listening track is kept only when its .m4a is in the folder at the pack's version. */
 function withHeldTrack(language: string, pack: AudioPackInfo, folder: Folder): AudioPackInfo {
-  if (pack.listenSeconds === undefined || folder.listen[language]?.includes(pack.version) === true) return pack;
-  const { listenSeconds: _track, ...rest } = pack;
+  if (pack.listenSeconds === undefined || heldTrack(language, pack, folder)) return pack;
+  const { listenSeconds: _track, listenTake: _take, ...rest } = pack;
   return rest;
+}
+
+/** Slice 771 E3: true when the .m4a the pack's entry names (with its take, or with none) is in the folder. */
+function heldTrack(language: string, pack: AudioPackInfo, folder: Folder): boolean {
+  if (pack.listenTake === undefined) return folder.listen[language]?.includes(pack.version) === true;
+  return folder.listenTaken?.[language]?.includes(`${pack.version}-${pack.listenTake}`) === true;
 }
 
 /** The packs meta.json lists that the folder really holds; null when none. */
@@ -663,8 +685,10 @@ type AudioItem = AudioPackInfo & { url: string; listenUrl?: string };
 
 function audioItem(base: string, language: string, pack: AudioPackInfo): AudioItem {
   const query = `/${language}?${VERSION_PARAM}=${pack.version}`;
-  const item: AudioItem = { ...pack, url: `${base}${AUDIO_SEGMENT}${query}` };
-  return pack.listenSeconds === undefined ? item : { ...item, listenUrl: `${base}${LISTEN_SEGMENT}${query}` };
+  const { listenTake, ...visible } = pack; // the take is for the listening address only: the app's pack list never sees it
+  const item: AudioItem = { ...visible, url: `${base}${AUDIO_SEGMENT}${query}` };
+  const takeQuery = listenTake === undefined ? "" : `&${TAKE_PARAM}=${listenTake}`;
+  return pack.listenSeconds === undefined ? item : { ...item, listenUrl: `${base}${LISTEN_SEGMENT}${query}${takeQuery}` };
 }
 
 function audioItems(entry: StoryEntry, base: string): Record<string, AudioItem> | null {
@@ -1192,11 +1216,20 @@ function serveListen(request: Request, bucket: R2Bucket, entry: StoryEntry, lang
   if (version === null || version === "invalid" || offered === undefined || offered.version !== version || offered.listenSeconds === undefined) {
     return Promise.resolve(statusOnly(404));
   }
-  return serve(request, bucket, listenFile(entry.id, language, version), VERSIONED_CACHE);
+  const take = requestedTake(new URL(request.url));
+  // Slice 771 E3: a request with no `t` (an old app, Alexa's signed link) gets the entry's current track; a `t` that is not the entry's take is a stale address.
+  if (take === "invalid" || (take !== null && take !== offered.listenTake)) return Promise.resolve(statusOnly(404));
+  return serve(request, bucket, listenFile(entry.id, language, version, offered.listenTake), VERSIONED_CACHE);
 }
 
-function listenFile(id: string, language: string, version: number): ServedFile {
-  const fileName = `listen-${language}-v${version}.m4a`;
+function requestedTake(url: URL): number | null | "invalid" {
+  const raw = url.searchParams.get(TAKE_PARAM);
+  if (raw === null) return null;
+  return POSITIVE_INTEGER.test(raw) ? Number(raw) : "invalid";
+}
+
+function listenFile(id: string, language: string, version: number, take?: number): ServedFile {
+  const fileName = listenFileName(language, version, take);
   return { key: `${storyFolder(id)}${fileName}`, contentType: LISTEN_CONTENT_TYPE, fileName, disposition: "inline", unavailable: ErrorCode.StoryUnavailable };
 }
 
@@ -1233,9 +1266,20 @@ async function paidDenial(request: Request, entry: StoryEntry, segment: string, 
   }
   if (answer === GateAnswer.Off) return Gate.Open;
   if (answer === GateAnswer.Allowed) return Gate.Passed;
+  if (keptFreePasses(request, entry, segment, answer)) return Gate.Passed; // Slice 773 B1: a kept free book, no proof or one the store refuses
   if (answer === GateAnswer.RateLimited) return statusOnly(HTTP_TOO_MANY_REQUESTS); // over the per-client limit on store calls: never "owned"
   if (answer === GateAnswer.NoProof) return statusOnly(HTTP_PAYMENT_REQUIRED);
   return statusOnly(answer === GateAnswer.CannotVerify ? HTTP_UNAVAILABLE : HTTP_FORBIDDEN); // Slice 357: a store that cannot be asked is a server problem (503), not a refusal
+}
+
+/**
+ * Slice 773 B1: `X-Kept-Free: 1` opens the package, audio and listening files of one of the 4 kept books when there is no proof or the store refuses it.
+ * A switch off, a rate limit or a store that cannot be asked keep today's answer; the print check never takes this path. The file is sent as a proven one is (`Gate.Passed`, PAID_CACHE).
+ */
+function keptFreePasses(request: Request, entry: StoryEntry, segment: string, answer: string): boolean {
+  if (segment === PRINT_ACCESS_SEGMENT) return false;
+  if (answer !== GateAnswer.NoProof && answer !== GateAnswer.BadProof) return false;
+  return claimsKeptFree(request, entry.id);
 }
 
 /** Slice 346: what the ticket source answers: a ticket, none (switch off, no Microsoft keys or no limiter: 404) or over the per-client limit (429). */

@@ -299,6 +299,33 @@ test('a commit answered with a 5xx counts when the upload is already processing,
     assert.match((await upload(unreadable)).error.message, /Commit the file failed: HTTP 500/);
 });
 
+test('a commit sent again that meets a 409 counts when the upload is already received, and fails when it is not (Slice 780)', async () => {
+    const applied = fakeAsc({ commit: (attempt) => (attempt === 1 ? refused(503) : refused(409)), state: (...args) => (args.length >= 0 && applied.names().filter((n) => n === 'commit').length >= 2 ? state(UploadState.Complete) : state(UploadState.AwaitingUpload)) });
+    assert.equal((await upload(applied)).outcome, Outcome.Uploaded);
+    const lost = fakeAsc({ commit: () => refused(409), state: () => state(UploadState.AwaitingUpload) });
+    assert.match((await upload(lost)).error.message, /Commit the file failed: HTTP 409/);
+    assert.equal(lost.names().filter((name) => name === 'commit').length, 2, 'a 409 sends the checksum-less commit once and nothing more');
+});
+
+test('a commit Apple did not apply (429, then 5xx, the upload still waiting) is sent again, and gives up after the same tries as a part (Slice 769 B1)', async () => {
+    const waiting = (attempt) => (attempt <= 2 ? state(UploadState.AwaitingUpload) : state(UploadState.Complete));
+    const asc = fakeAsc({ commit: (attempt) => (attempt === 1 ? refused(429) : attempt === 2 ? refused(503) : ok({ data: { id: 'file1' } })), state: waiting });
+    const { outcome, log } = await upload(asc);
+    assert.equal(outcome, Outcome.Uploaded);
+    assert.equal(asc.names().filter((name) => name === 'commit').length, 3);
+    assert.match(log, /sending the commit again \(1 of 3\)/);
+    const never = fakeAsc({ commit: () => refused(503), state: () => state(UploadState.AwaitingUpload) });
+    assert.match((await upload(never)).error.message, /Commit the file failed: HTTP 503/);
+    assert.equal(never.names().filter((name) => name === 'commit').length, 4);
+});
+
+test('a part the storage refused as too slow (408) is sent again, a 403 is not (Slice 769 B1)', async () => {
+    const storage = fakeStorage([408]);
+    const { outcome } = await upload(fakeAsc(), storage);
+    assert.equal(outcome, Outcome.Uploaded);
+    assert.deepEqual(storage.sent.map((request) => request.body), ['0123', '0123', '456789']);
+});
+
 test('a failed state ends the upload with Apple\'s errors', async () => {
     const errors = [{ code: '90062', description: 'The version is too low.' }, { code: '90161' }];
     const asc = fakeAsc({ state: (attempt) => (attempt === 1 ? state(UploadState.Processing) : state(UploadState.Failed, { errors })) });
@@ -340,7 +367,8 @@ test('a refused key (401) or a rate limit (429) is not answered by dropping the 
     assert.equal(unauthorized.names().filter((name) => name === 'commit').length, 1);
     const limited = fakeAsc({ commit: () => refused(429), state: () => state(UploadState.AwaitingUpload) });
     assert.match((await upload(limited)).error.message, /Commit the file failed: HTTP 429/);
-    assert.equal(limited.names().filter((name) => name === 'commit').length, 1);
+    assert.equal(limited.names().filter((name) => name === 'commit').length, 4); // Slice 769 B1: the same commit (with its checksum) is sent again 3 times, never without the checksum
+    assert.ok(limited.calls.filter((call) => call.name === 'commit').every((call) => 'sourceFileChecksums' in call.body.data.attributes));
 });
 
 test('neither the key, the token nor a part address reaches the log or the error of a failed upload', async () => {

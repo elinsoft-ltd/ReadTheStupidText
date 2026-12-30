@@ -79,7 +79,7 @@ public sealed class StoreListChangeGuardTests
 
         Assert.Contains(line + "\n\t\tSyncCoveredPages();", source.Replace("\r\n", "\n"));
         string sync = Between(Source("StorePage.xaml.cs"), "private void SyncCoveredPages()", "private void PlacePurchaseFooter(");
-        Assert.Contains("SetExcludedWithChildren(ListPanel,", sync); // out of the tree, not hidden: the home keeps its scroll position
+        Assert.Contains("CoveredView.SetHidden(ListPanel,", sync); // out of the tree, not hidden: the home keeps its scroll position
         Assert.DoesNotContain("ListPanel.IsVisible", sync);
     }
 

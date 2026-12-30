@@ -65,8 +65,8 @@ public sealed class PageSwap
     }
 
     /// <summary>
-    /// Starts a turn to <paramref name="page"/>, or a redraw of the page on screen after a size change. True: keep the old page until <see cref="OnLoading"/>, <see cref="OnTick"/> or
-    /// <see cref="Expire"/> ends it (only from a page with a picture to a page with one, and only when the card did not change a lot; the same page again only after a small size change).
+    /// Starts a turn to <paramref name="page"/>, or a redraw of the page on screen after a size change. True: keep the old page until <see cref="OnPicture"/> (the last picture loaded), <see cref="EndAdd"/> (every picture loaded inside the add), <see cref="OnTick"/> or
+    /// <see cref="Expire"/> (the limit) ends it (only from a page with a picture to a page with one, and only when the card did not change a lot; the same page again only after a small size change).
     /// False: the old page goes at once. Either way the swap of any earlier turn is over. A kept redraw of the page whose turn is still pending
     /// keeps that turn's start time, so the hold never adds up.
     /// </summary>

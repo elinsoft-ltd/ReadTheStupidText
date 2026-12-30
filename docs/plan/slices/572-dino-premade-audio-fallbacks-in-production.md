@@ -35,6 +35,7 @@
 4. [x] The fallback row says which piece missed (position and language, no text), so the next mismatch names itself.
 5. [moved out 2026-12-09 to a Watch line in Outstanding work; not this slice's work] After release, read the same fallbacks for the new version with `analytics-query` and write the numbers here next to 1.136.5's.
 6. [x] (moved 2026-12-23 to ReadTheStupidText Slice 720 parts C and D, which hold the causes found in the code and the session traces; Chinese is Slice 717) Follow-up (live check 2026-12-23): `premade_audio` fallbacks still happen after 2026-12-19: 15 weighted on 2026-12-22 and 2026-12-23 (versions 1.140.4, 1.140.5, 1.148.0; reasons `no_pack` and `clip_missing`). Find why those reads had no pack or clip.
+   Read 2026-12-30 (Ninjalog, all rows kept there): the newest `premade_audio:no_pack` rows are on 1.149.1 (2026-12-29) and 1.149.11 (2026-12-26), both older than 1.149.13, the first version with Slice 720's fix; no `premade_audio` row was on 1.149.13 or newer. The Watch line stays open until older versions age out; nothing new to build.
 
 ## Built in the cloud run (2026-12-12)
 - Item 1, script: `tools/dino/premade-audio/compare_pack_hashes.py` (+ `test_compare_pack_hashes.py`, fixtures only) compares a `dump-sentences` JSON with a pack `manifest.json`, hashing as `PremadeAudio.HashOf` and `clip_manifest.text_hash` do, and lists the differing positions with a likely cause (no text printed). Never calls R2 or the Worker.

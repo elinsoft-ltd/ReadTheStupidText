@@ -3,38 +3,9 @@ using Xunit;
 
 namespace DinoReader.Tests;
 
-/// <summary>Slice 701 part D review findings: the sheet's lock hold (1), T1 that cannot be completed (4).</summary>
+/// <summary>Slice 701 part D review findings: T1 that cannot be completed (4).</summary>
 public class TourFindingsTests
 {
-    [Fact]
-    public void ASheetTheTourDidNotOpenNeverHoldsTheClock()
-    {
-        var sheet = new TourSheetHold();
-
-        Assert.False(sheet.Update(sheetOpen: true));
-    }
-
-    [Fact]
-    public void TheSheetTheT2TapOpenedHoldsWhileOpenAndNeverAgainOnceClosed()
-    {
-        var sheet = new TourSheetHold();
-        sheet.Arm();
-
-        Assert.True(sheet.Update(true));
-        Assert.False(sheet.Update(false)); // closed, however it closed
-        Assert.False(sheet.Update(true)); // another sheet: the normal clock
-    }
-
-    [Fact]
-    public void ClearEndsTheHoldAtOnce()
-    {
-        var sheet = new TourSheetHold();
-        sheet.Arm();
-        sheet.Clear();
-
-        Assert.False(sheet.Update(true));
-    }
-
     [Fact]
     public void T1IsNotJudgedBeforeTheStoreLoaded()
     {

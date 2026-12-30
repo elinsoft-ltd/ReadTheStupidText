@@ -404,7 +404,6 @@
   <data name="SonosLink_Expired" xml:space="preserve"><value>Bu bağlantının süresi doldu. Sonos uygulamasından yeniden başlayın.</value></data>
   <data name="SonosLink_Busy" xml:space="preserve"><value>Dino mağazası şu anda yoğun. Birazdan yeniden deneyin.</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>Yeniden dene</value></data>
-  <data name="SonosLink_FreeOnly" xml:space="preserve"><value>Bağlandı, ancak Sonos’ta yalnızca ücretsiz kitaplar çalacak. Dino aboneliğinizi doğrulayamadı. Abonelik etkin görününce Dino’yu yeniden açın; ücretli kitaplar da gelecek.</value></data>
   <data name="NewBooks_Tag" xml:space="preserve"><value>YENİ</value></data>
   <data name="NewBooks_HeadingOne" xml:space="preserve"><value>Yeni bir kitap geldi!</value></data>
   <data name="NewBooks_HeadingMany" xml:space="preserve"><value>{0} yeni kitap geldi!</value></data>

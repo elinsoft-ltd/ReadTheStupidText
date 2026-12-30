@@ -2,7 +2,7 @@
 # The Store tab opens on the home (StoreHome): the Kids' favourites and Popular rows each with See all, the "Short reads" theme tile (4 books of 4 minutes: at least three carry it) and the All books button. Tapping the Short reads tile opens All books
 # with that filter on (the chip FilterChipShortReads, the count line AllBooksCount "N books · Short reads"); "Add filter" opens the filter sheet (FilterSheetKidsFavourite); picking a chip narrows the list; Show closes the sheet; the chip's x removes the filter
 # and the count line is the plain "N books" again; a book's card opens its page and Back returns to All books; AllBooksBack returns to the home. Against the old Store list (age chips, an author row, one long list) the first assertion fails: there is no StoreHome.
-# On the iOS simulator the books are all free here, so at least one of Gingerbread Man and Three Little Pigs stays unsold as the slice asks (nothing is sold in this flow).
+# On the iOS simulator the books are all free here, so all test books stay unsold, as the slice asks (nothing is sold in this flow; no book is named, so the live free list does not matter, Slice 773).
 # The gate is not tapped: the enter-grown-up hook stands in for it.
 # expect-log: HOOK test-store ok rich
 # expect-log: [StoreHome] shown

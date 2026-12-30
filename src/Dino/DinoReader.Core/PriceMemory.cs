@@ -8,6 +8,7 @@ public sealed record SavedPrice(string Price, string Currency, DateTimeOffset Sa
 
 /// <summary>
 /// Slice 647 part B: the last good prices, kept for <see cref="ValidFor"/> so a store page whose price read failed can still show what a book costs. Pure rules only; <c>PriceCache</c> reads and writes the file.
+/// Slice 775 part A: a card reads only the saved price of its own book's product (<see cref="BookAccess.BuyProductOf"/>); an entry an older version saved under a price group's product is therefore never shown for another book, and it ages out after <see cref="ValidFor"/>.
 /// A saved price is display only (Buy asks the store for the book's own product). Nothing about a purchase or an account is held here. Immutable: every change returns a new memory.
 /// </summary>
 public sealed class PriceMemory

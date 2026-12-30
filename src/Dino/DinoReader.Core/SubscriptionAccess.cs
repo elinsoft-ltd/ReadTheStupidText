@@ -352,7 +352,8 @@ public static class BookUnlockRecords
         foreach (string id in soldShelfIds)
         {
             BookUnlock? current = held.TryGetValue(id, out BookUnlock found) ? found : null;
-            BookUnlock? next = boughtIds.Contains(id) ? BookUnlock.Bought : current is null && readCompleted ? BookUnlock.FromBefore : current;
+            BookUnlock? noRecord = KeptFreeBooks.StampWithoutRecord(id) ?? (readCompleted ? BookUnlock.FromBefore : null); // Slice 773: a kept book's copy with no record was free: Free, never FromBefore
+            BookUnlock? next = boughtIds.Contains(id) ? BookUnlock.Bought : current is null ? noRecord : current;
             if (next is { } stamped && stamped != current)
             {
                 changes[id] = stamped;

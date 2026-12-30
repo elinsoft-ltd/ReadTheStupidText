@@ -86,6 +86,15 @@ public class ShelfColumnsCheckTests
     }
 
     [Fact]
+    public void A_first_cover_of_width_zero_does_not_make_the_others_differ()
+    {
+        List<CoverFrame> frames = Grid(2, 4);
+        frames[0] = Cover(14, 0, 0);
+        string? problem = ShelfColumnsCheck.Judge(frames, Gap, 2, false);
+        Assert.DoesNotContain("covers differ in width", problem ?? "");
+    }
+
+    [Fact]
     public void Too_many_covers_in_a_row_are_named()
     {
         List<CoverFrame> frames = [Cover(14, 0), Cover(180, 0), Cover(346, 0), Cover(14, 1)];

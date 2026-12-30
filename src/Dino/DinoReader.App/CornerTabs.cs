@@ -161,12 +161,6 @@ internal sealed partial class CornerTabs : Grid
 	/// <summary>The lock was tapped.</summary>
 	public event Action? LockRequested;
 
-	/// <summary>The view of <paramref name="tab"/>'s item, which the tour rings (Slice 701 part D). Ask again each time: a rebuild makes new items.</summary>
-	public View TabView(CornerTab tab) => _roots[Array.IndexOf(Tabs, tab)];
-
-	/// <summary>The lock item's view, which the pulse ring and the hint point at.</summary>
-	public View LockView => _roots[LockIndex];
-
 	/// <summary>The amber ring that pulses around the lock's glyph when a faded tab is tapped (decision 9). It lives in the glyph's box, in both shapes; every build has its own.</summary>
 	public LockPulse Pulse { get; private set; } = new();
 
@@ -368,6 +362,18 @@ internal sealed partial class CornerTabs : Grid
 		SafeAreaEdges = _rail ? new SafeAreaEdges(SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.None, SafeAreaRegions.None) : new SafeAreaEdges(SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.Container); // Slice 738: the bar's line and background run edge to edge, its items clear a side inset (BuildBar); the rail's background runs to the screen edge, its content clears a left safe area
 		Padding = new Thickness(0);
 		var build = new Grid { SafeAreaEdges = SafeAreaEdges.None }; // this Grid keeps the insets; put in when it is complete, as this Grid's only child
+		BuildShape(build);
+		Children.Add(build);
+		ApplyFullWidthEdges(railShape);
+		Restyle();
+		if (pulsing)
+		{
+			Pulse.Run();
+		}
+	}
+
+	private void BuildShape(Grid build)
+	{
 		if (_sizes.TabStacked)
 		{
 			BuildStackedRail(build);
@@ -380,18 +386,14 @@ internal sealed partial class CornerTabs : Grid
 		{
 			BuildBar(build);
 		}
+	}
 
-		Children.Add(build);
+	private void ApplyFullWidthEdges(bool railShape)
+	{
 		if (!railShape && _fullWidth)
 		{
 			ShelfEdges.Apply(this, edgeToEdge: true); // walks the descendants, which include the bar itself, so it sets the bar to None too
 			SafeAreaEdges = new SafeAreaEdges(SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.Container); // after Apply: the bar keeps the home bar's bottom inset (Slice 714)
-		}
-
-		Restyle();
-		if (pulsing)
-		{
-			Pulse.Run();
 		}
 	}
 

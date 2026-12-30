@@ -122,11 +122,11 @@ public class PurchaseStoreCodeSourceTests
         InOrder(Purchases, "Task<BuyOutcome?> CheckBeforeBuyAsync(", "read = JoinOwnershipRead(listed)", "BuyCheck.RefusalOf(platform.StoreName, done.Result.Fresh, done.Result.HadInternet)", "BuyCheck.Ended(step, asked: true, refusal)");
 
     [Fact]
-    public void The_previews_end_sheet_draws_the_plan_of_the_moment_it_opens() // Slice 754 part D
+    public void The_previews_end_sheet_has_nothing_to_draw_from_the_plan() // Slice 775 C3: it sells nothing, so no plan reaches it
     {
-        Assert.Contains("PlanNow: () => BookPagePlan.Choose(BookInputOf(row))", Source("Store", "StorePage.Preview.cs"));
-        InOrder(Source("Reading", "ReadingPage.Preview.cs"), "private void OpenEndSheet(", "sheet.Offer(planNow());", "sheet.Open();");
-        InOrder(Source("Reading", "PreviewEndSheet.cs"), "_mainButton.IsVisible = plan.EndSheetMainButton;", "_plusButton.IsVisible = plan.EndSheetPlusButton;");
+        Assert.DoesNotContain("PlanNow", Source("Store", "StorePage.Preview.cs"));
+        Assert.DoesNotContain("PlanNow", Source("Reading", "ReadingPage.Preview.cs"));
+        Assert.DoesNotContain("BookPagePlan", Source("Reading", "PreviewEndSheet.cs"));
     }
 
     [Fact]

@@ -432,7 +432,6 @@
   <data name="SonosLink_Expired" xml:space="preserve"><value>이 링크는 만료됐어요. Sonos 앱에서 다시 시작하세요.</value></data>
   <data name="SonosLink_Busy" xml:space="preserve"><value>지금 Dino 스토어가 바빠요. 잠시 후 다시 해 보세요.</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>다시 시도</value></data>
-  <data name="SonosLink_FreeOnly" xml:space="preserve"><value>연결됐지만 Sonos에서는 무료 책만 재생돼요. Dino가 구독을 확인하지 못했어요. 구독이 활성으로 표시된 뒤 Dino를 다시 열면 유료 책도 재생돼요.</value></data>
   <data name="NewBooks_Tag" xml:space="preserve"><value>NEW</value></data>
   <data name="NewBooks_HeadingOne" xml:space="preserve"><value>새 책이 나왔어요!</value></data>
   <data name="NewBooks_HeadingMany" xml:space="preserve"><value>새 책 {0}권이 나왔어요!</value></data>

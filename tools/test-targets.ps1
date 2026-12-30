@@ -202,7 +202,7 @@ function Get-FastCheckSelfTests([string[]]$Changed) {
 
 # Slice 743 part A: the commands of dino-own and shared-own hold `{changed}`; printed as it is, the program runs nothing. Filled as `test-map.mjs run` does (each file quoted).
 $changedToken = '{changed}'
-$unreadableChange = '--base origin/main'   # what ship-targets.mjs hands CI
+$unreadableChange = if ($Base -match '^[\w./-]+$') { "--base $Base" } else { "--base `"$Base`"" }   # Slice 780: a value with a space or shell character is quoted in the printed command; origin/main by default, what ship-targets.mjs hands CI; the script's own -Base otherwise (Slice 769 B1)
 $maxCommandLength = 8000   # cmd.exe takes 8191 characters
 
 # A list too long for one command line is printed as several lines: the program works file by file, so together they pick the same classes.

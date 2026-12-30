@@ -294,6 +294,108 @@ test('a pt-br build does not overwrite an existing pt-pt listing', () => {
   assert.equal(out.Listings['pt-br'].BaseListing.Title, 'T');
 });
 
+const SEVEN = ['it', 'pl', 'uk', 'ko', 'tr', 'ro', 'hi'];
+
+const IT_LAYOUT = `# Store listing: Italian
+
+## Google Play full description (<= 4,000)
+
+Google Play text with App Store and Play words.
+
+## Microsoft Store (\`it-it\`)
+
+Title: Dino: Libri
+
+Short description (<= 1000): Breve.
+
+Search terms (7, each <= 40): uno; due due; tre
+
+Description (<= 10,000; no scan lines):
+
+Prima riga.
+
+VENTIDUE LINGUE
+Elenco.
+
+Feature lines (Microsoft only; lines 3 and 4): A | B
+
+## Subscription listing text
+
+App Store note.
+`;
+
+test('Dino builds the seven new languages, RTST never does (Slice 732)', () => {
+  for (const stem of SEVEN) {
+    assert.equal(languagesFor(APPS.dino)[stem], stem);
+    assert.equal(languagesFor(APPS.rtst)[stem], undefined);
+    assert.equal(LANGUAGES[stem], undefined);
+  }
+  assert.equal(Object.keys(languagesFor(APPS.dino)).length, 20);
+});
+
+test('findListingKey finds an existing listing of a new language in either form', () => {
+  for (const stem of SEVEN) {
+    const code = languagesFor(APPS.dino)[stem];
+    assert.equal(findListingKey(['en-us', stem], code), stem);
+    assert.equal(findListingKey(['en-us', `${stem}-${stem}`], code), `${stem}-${stem}`);
+  }
+  assert.equal(findListingKey(['en-us', 'it-it'], 'it'), 'it-it');
+  assert.equal(findListingKey(['en-us', 'uk-ua'], 'uk'), 'uk-ua');
+});
+
+test('parseDino reads the Microsoft Store section layout and nothing outside it (Slice 732)', () => {
+  const l = parseDino(IT_LAYOUT);
+  assert.equal(l.title, 'Dino: Libri');
+  assert.equal(l.shortDescription, 'Breve.');
+  assert.deepEqual(l.keywords, ['uno', 'due due', 'tre']);
+  assert.equal(l.description, 'Prima riga.\n\nVENTIDUE LINGUE\nElenco.');
+  assert.ok(!/Feature lines|Google Play|App Store|Description \(/.test(l.description));
+  assert.deepEqual(validateListing(l), []);
+});
+
+test('parseDino keeps reading the one-line label layout as before', () => {
+  assert.equal(parseDino('Title: T\nPlay short description (<= 80): S\nMicrosoft search terms (7): a; b\n\n## Description\n\nBody Google Play.\n').description, 'Body Microsoft Store.');
+});
+
+test('a new language gets the English images copied, in either form of the English key (Slice 732)', () => {
+  const built = { it: { baseListing: { title: 'T', shortDescription: 'S', description: 'D', keywords: ['k'] } } };
+  for (const en of ['en-us', 'en-gb']) {
+    const sub = { Pricing: { PriceId: 'Free' }, Listings: { [en]: { BaseListing: { Images: [1] } } } };
+    const out = mergeListings(sub, built).submission;
+    assert.deepEqual(out.Listings.it.BaseListing.Images, [1]);
+    assert.equal(out.Listings.it.BaseListing.Title, 'T');
+  }
+});
+
+const HEADINGS_22 = {
+  ar: 'اثنتان وعشرون لغة', da: 'TOOGTYVE SPROG', es: 'VEINTIDÓS IDIOMAS', fa: 'بیست و دو زبان', fi: 'KAKSIKYMMENTÄKAKSI KIELTÄ',
+  fr: 'VINGT-DEUX LANGUES', ja: '22の言語', nb: 'TJUETO SPRÅK', nl: 'TWEEËNTWINTIG TALEN', pt: 'VINTE E DOIS IDIOMAS',
+  ru: 'ДВАДЦАТЬ ДВА ЯЗЫКА', sv: 'TJUGOTVÅ SPRÅK', zh: '二十二种语言', it: 'VENTIDUE LINGUE', pl: 'DWADZIEŚCIA DWA JĘZYKI',
+  uk: 'ДВАДЦЯТЬ ДВІ МОВИ', ko: '스물두 개 언어', tr: 'YİRMİ İKİ DİL', ro: 'DOUĂZECI ȘI DOUĂ DE LIMBI', hi: 'बाईस भाषाएँ',
+};
+const HEADINGS_15 = {
+  ar: 'خمس عشرة لغة', da: 'FEMTEN SPROG', es: 'QUINCE IDIOMAS', fa: 'پانزده زبان', fi: 'VIISITOISTA KIELTÄ', fr: 'QUINZE LANGUES',
+  ja: '15の言語', nb: 'FEMTEN SPRÅK', nl: 'VIJFTIEN TALEN', pt: 'QUINZE IDIOMAS', ru: 'ПЯТНАДЦАТЬ ЯЗЫКОВ', sv: 'FEMTON SPRÅK', zh: '十五种语言',
+};
+
+test('every built Dino description says 22 languages in its own words and none says 15 (Slice 732)', () => {
+  const folder = listingsFolder(ROOT, APPS.dino);
+  const read = (stem) => readFileSync(join(folder, `${stem}.md`), 'utf8');
+  const { listings, errors } = buildListings(APPS.dino, read);
+  assert.deepEqual(errors, []);
+  assert.equal(Object.keys(listings).length, 20);
+  for (const [stem, code] of Object.entries(languagesFor(APPS.dino))) {
+    const description = listings[code].baseListing.description;
+    const heading = HEADINGS_22[stem];
+    assert.ok(heading, `${stem} has a 22 heading in this test`);
+    assert.ok(description.includes(`\n${heading}\n`), `${stem} description lacks the heading ${heading}`);
+    assert.ok(read(stem).includes(`\n${heading}\n`), `${stem} file lacks the heading ${heading}`);
+    if (HEADINGS_15[stem]) assert.ok(!description.includes(HEADINGS_15[stem]), `${stem} description still says 15`);
+    assert.ok(!read(stem).includes('waits for the owner'), `${stem} still holds a waiting section`);
+    assert.ok(!/Feature lines|Google Play|App Store/.test(description), `${stem} description holds a label or another store`);
+  }
+});
+
 const TITLES = { en: 'Dino: Kids Books & Stories', de: 'Dino: Kinderbuch & Geschichten' };
 const titleDraft = () => ({
   Pricing: { PriceId: 'Free' },
@@ -345,6 +447,11 @@ test('a missing or empty English or German title is an error (Slice 762)', () =>
   assert.deepEqual(ok.titles, TITLES);
   assert.equal(dinoTitles('{"publicName": " "}', de).errors.length, 1);
   assert.equal(dinoTitles(undefined, de).errors.length, 1);
+  assert.match(dinoTitles('null', de).errors[0], /missing publicName/); // Slice 780: JSON null is a missing name, not invalid JSON
+  assert.match(dinoTitles('{"publicName": "A"}', `## Title\n${'x'.repeat(201)}\n`).errors.join(';'), /de: the title is longer than/); // Slice 780: the limit holds for German too
+  assert.match(dinoTitles('{"publicName": "A"', de).errors[0], /not valid JSON/); // Slice 769 B1: a corrupt file is not reported as a missing name
+  assert.match(dinoTitles(undefined, de).errors[0], /missing publicName/);
+  assert.match(dinoTitles(`{"publicName": "${'x'.repeat(201)}"}`, de).errors[0], /longer than 200/);
   assert.equal(dinoTitles('{}', de).errors.length, 1);
   assert.equal(dinoTitles('{"publicName": "A"}', undefined).errors.length, 1);
   assert.equal(dinoTitles('{"publicName": "A"}', '## Title\n\n## Next\n').errors.length, 1);

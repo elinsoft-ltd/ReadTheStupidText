@@ -207,6 +207,57 @@ test("a missing store secret is 503 with no body, never owned", async () => {
   assert.equal(await proofed.text(), "");
 });
 
+// Slice 773 B1/B2: X-Kept-Free: 1 opens the files of the 4 kept books while they are paid; nothing else.
+const KEPT_IDS = ["bee62232085d4c1ab50cdf574530f473", "966400017c494fb5b045786f53852c9e", "1ca50c6936cc44788b992726784e8132", "a02c0731b7ac475a896e9184f3575e7b"];
+function paidBucketOf(id) {
+  const folder = `dinoreader/stories/${id}/`;
+  const meta = { schemaVersion: 1, title: "Kept", language: "en", version: 1, access: "paid", productId: PAID_PRODUCT, audio: { en: { version: 1, bytes: 3 } } };
+  const objects = new Map([[`${folder}meta.json`, Buffer.from(JSON.stringify(meta))], [`${folder}story-v1.dino`, Buffer.from("pkg")], [`${folder}audio-en-v1.zip`, Buffer.from("zip")]]);
+  return {
+    async list({ prefix }) { return { objects: [...objects.keys()].filter((key) => key.startsWith(prefix)).map((key) => ({ key })), truncated: false }; },
+    async head(key) { const body = objects.get(key); return body ? { size: body.length, httpEtag: '"e"' } : null; },
+    async get(key) {
+      const body = objects.get(key);
+      return body ? { size: body.length, httpEtag: '"e"', body: new Response(body).body, json: async () => JSON.parse(body.toString()) } : null;
+    },
+  };
+}
+const KEPT = { "X-Kept-Free": "1" };
+
+test("the kept header opens each of the 4 books while paid, with no proof or a refused one, and never in a shared cache", async () => {
+  for (const id of KEPT_IDS) {
+    for (const answer of [GateAnswer.NoProof, GateAnswer.BadProof]) {
+      const download = await callStore(`/api/stories/${id}/download?v=1`, async () => answer, paidBucketOf(id), KEPT);
+      assert.equal(download.status, 200, `${id} ${answer}`);
+      assert.equal(await download.text(), "pkg");
+      assert.equal(download.headers.get("Cache-Control"), "private, no-store");
+    }
+    assert.equal((await callStore(`/api/stories/${id}/audio/en?v=1`, async () => GateAnswer.NoProof, paidBucketOf(id), KEPT)).status, 200, `${id} audio`);
+  }
+});
+
+test("the kept header opens no other paid book, only the exact value counts, and print-access never opens", async () => {
+  assert.equal((await callStore(DOWNLOAD, async () => GateAnswer.NoProof, oneBookBucket(), KEPT)).status, 402);
+  const kept = KEPT_IDS[0];
+  for (const value of ["0", "true", "11", "1,1", ""]) {
+    const response = await callStore(`/api/stories/${kept}/download?v=1`, async () => GateAnswer.NoProof, paidBucketOf(kept), { "X-Kept-Free": value });
+    assert.equal(response.status, 402, `value "${value}"`);
+  }
+  assert.equal((await callStore(`/api/stories/${kept}/download?v=1`, async () => GateAnswer.NoProof, paidBucketOf(kept))).status, 402, "without the header");
+  assert.equal((await callStore(`/api/stories/${kept}/print-access`, async () => GateAnswer.NoProof, paidBucketOf(kept), KEPT)).status, 402, "print-access");
+  assert.equal((await callStore(`/api/stories/${kept}/print-access`, async () => GateAnswer.BadProof, paidBucketOf(kept), KEPT)).status, 403, "print-access, refused proof");
+});
+
+test("a rate limit, a store that cannot be asked and a switch that is off answer as before with the kept header", async () => {
+  const kept = KEPT_IDS[1];
+  const path = `/api/stories/${kept}/download?v=1`;
+  assert.equal((await callStore(path, async () => GateAnswer.RateLimited, paidBucketOf(kept), KEPT)).status, 429);
+  assert.equal((await callStore(path, async () => GateAnswer.CannotVerify, paidBucketOf(kept), KEPT)).status, 503);
+  const off = await callStore(path, async () => GateAnswer.Off, paidBucketOf(kept), KEPT);
+  assert.equal(off.status, 200);
+  assert.notEqual(off.headers.get("Cache-Control"), "private, no-store", "off keeps origin/main's cache rule");
+});
+
 test("an unknown book, a bad id and an unreadable bucket answer 404 or 503 with no body", async () => {
   const missing = await callStore(`/api/stories/${"0".repeat(32)}/download?v=1`, undefined);
   assert.equal(missing.status, 404);

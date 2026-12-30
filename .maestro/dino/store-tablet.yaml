@@ -103,14 +103,21 @@ onFlowComplete:
 - assertVisible:
     id: GalleryStore
 - takeScreenshot: shot-PadMain
+# Slice 779: no centerElement: the tile sits at the end of the page, where it can never reach the centre, and the step timed out although the tile was fully visible.
 - scrollUntilVisible:
     element:
       id: StoreThemeShortReads
     speed: 90
-    centerElement: true
     timeout: 60000
 - takeScreenshot: shot-PadMain-themes
 # All books: the grid in 4 columns, the count line, then the filter pop-up.
+# Slice 779: the All books button sits under the theme tiles (StorePage.xaml: HomeThemes, then HomeAllBooks, then Restore), below the screen when the tiles are at the bottom edge (device run at e6a5fef: "Element not found" after 14.9 s). Scrolled to as helpers/open-store-book.yaml does it, not centred.
+- scrollUntilVisible:
+    element:
+      id: StoreAllBooks
+    speed: 90
+    centerElement: false
+    timeout: 60000
 - tapOn:
     id: StoreAllBooks
     waitToSettleTimeoutMs: 300
@@ -199,7 +206,7 @@ onFlowComplete:
 - assertVisible:
     id: PreviewEnd
 - assertVisible:
-    text: "What happens next?"
+    text: "To be continued…"
 - takeScreenshot: shot-PadPreviewEnd
 # A tap beside the centred pop-up closes it; the preview stays on its last page, and the next opens it again.
 - tapOn:
@@ -214,15 +221,25 @@ onFlowComplete:
     waitToSettleTimeoutMs: 500
 - assertVisible:
     id: PreviewEnd
-- assertVisible:
+# Slice 775 C3: no Buy or plan on the end of the preview; "Back to my books" ends it back on the book page, and the book page's own back arrow leads on to All books.
+- assertNotVisible:
     id: PreviewEndPlus
+- assertVisible:
+    id: PreviewEndForGrownUps
 - tapOn:
-    id: PreviewEndBack
+    id: PreviewEndBackToBooks
     waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
     notVisible:
       id: ReadingPreviewChip
     timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: StoreBookPage
+    timeout: 30000
+- tapOn:
+    id: StoreBookBack
+    waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
     visible:
       id: StoreAllBooksPage

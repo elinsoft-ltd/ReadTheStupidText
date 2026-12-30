@@ -177,10 +177,17 @@ public class FreePreviewTests
     }
 
     [Fact]
-    public void EndChoices_AreBuyDinoPlusAndBack_WithTheirClosedWords()
+    public void EndChoices_AreBackToBooksAndForGrownUps_WithTheirClosedWords()
     {
-        Assert.Equal(["buy", "dino_plus", "back"], Enum.GetValues<PreviewEndChoice>().Select(StoreUsage.EndChoiceOf));
-        Assert.Equal(StoreUsage.PreviewEndChoices.Order(), Enum.GetValues<PreviewEndChoice>().Select(StoreUsage.EndChoiceOf).Order());
+        Assert.Equal(["back_to_books", "for_grown_ups"], Enum.GetValues<PreviewEndChoice>().Select(StoreUsage.EndChoiceOf));
+        Assert.Equal(["back_to_books", "for_grown_ups"], StoreUsage.PreviewEndChoices.Take(2)); // the app sends only these
+    }
+
+    [Fact]
+    public void EndChoices_ListKeepsTheOlderAppsWordsForTheWorker()
+    {
+        Assert.Equal(["back", "back_to_books", "buy", "dino_plus", "for_grown_ups"], StoreUsage.PreviewEndChoices.Order());
+        Assert.Empty(Enum.GetValues<PreviewEndChoice>().Select(StoreUsage.EndChoiceOf).Intersect([StoreUsage.EndBuy, StoreUsage.EndDinoPlus, StoreUsage.EndBack]));
     }
 
     // ---- the cache (rule 3) ----------------------------------------------------------------------------------------------

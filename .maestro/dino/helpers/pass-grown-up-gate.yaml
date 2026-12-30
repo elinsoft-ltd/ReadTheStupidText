@@ -6,31 +6,6 @@ name: Pass the grown-up gate (helper)
 - tapOn:
     id: GalleryLock
     waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    # English, or Japanese for rate-reminder-card-ja.yaml.
-    visible: "Press and hold for 1 second.*|1秒間長押ししてください.*"
-    timeout: 15000
-# The ring is a GraphicsView with no text of its own: Maestro's longPressOn ends at 3000 ms, just short of the 3 s hold, so a swipe of equal start and end held 3600 ms presses the ring (centre of the sheet, about 74% down on the S21).
-- swipe:
-    start: 50%, 74%
-    end: 50%, 74%
-    duration: 3600
-- extendedWaitUntil:
-    visible: '[0-9]+ [+] [0-9]+ ='
-    timeout: 15000
-# On Android the sum label reads "13 + 7 =".
-- copyTextFrom: '[0-9]+ [+] [0-9]+ ='
-- evalScript: ${output.sum = String(Number(maestro.copiedText.split(' ')[0]) + Number(maestro.copiedText.split(' ')[2]))}
-- evalScript: ${output.tens = output.sum.slice(0, -1)}
-- evalScript: ${output.ones = output.sum.slice(-1)}
+# The rest (the hold, the sum, the pad, OK) is the helper that starts from the open sheet, so a caller that opened the gate itself can run it alone.
 - runFlow:
-    when:
-      true: ${output.tens != ''}
-    commands:
-      - tapOn:
-          text: ${output.tens}
-          waitToSettleTimeoutMs: 200
-- tapOn:
-    text: ${output.ones}
-    waitToSettleTimeoutMs: 200
-- tapOn: OK
+    file: hold-grown-up-gate.yaml

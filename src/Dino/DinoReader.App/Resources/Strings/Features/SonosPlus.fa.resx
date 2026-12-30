@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="SonosPlus_Offer" xml:space="preserve"><value>Sonos به Dino Plus نیاز دارد. با Dino Plus همه‌ی کتاب‌ها روی بلندگوهای شما پخش می‌شوند، حتی کتاب‌های رایگان.</value></data>
+  <data name="SonosPlus_SeePlans" xml:space="preserve"><value>دیدن Dino Plus</value></data>
+  <data name="SonosPlus_StoreNotReached" xml:space="preserve"><value>داینو نتوانست اشتراک شما را از فروشگاه بررسی کند. اتصال اینترنت را ببینید و دوباره تلاش کنید.</value></data>
+  <data name="SonosPlus_DaysLeft" xml:space="preserve"><value>Dino Plus شما: {0} روز مانده، تا {1}.</value></data>
+  <data name="SonosPlus_DayLeft" xml:space="preserve"><value>Dino Plus شما: ۱ روز مانده، تا {0}.</value></data>
+  <data name="SonosPlus_EndsToday" xml:space="preserve"><value>این دوره‌ی Dino Plus شما امروز تمام می‌شود.</value></data>
+  <data name="SonosPlus_Reconnect" xml:space="preserve"><value>Sonos از شما می‌خواهد هر ۳ ماه دوباره وصل شوید.</value></data>
+  <data name="SonosPlus_ReconnectOn" xml:space="preserve"><value>بار بعد: {0}.</value></data>
+  <data name="SonosPlus_ReconnectDue" xml:space="preserve"><value>وقت آن است که دوباره وصل شوید. Sonos این را هر ۳ ماه می‌خواهد.</value></data>
+  <data name="SonosPlus_PhoneOnly" xml:space="preserve"><value>برای وصل کردن Sonos این پیوند را روی گوشی‌تان باز کنید. داینو در ویندوز نمی‌تواند این کار را بکند.</value></data>
+  <data name="SonosPlus_NotOpened" xml:space="preserve"><value>داینو نتوانست برنامه Sonos را باز کند. Sonos را باز کنید و دوباره تلاش کنید.</value></data>
+</root>

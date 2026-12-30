@@ -1,0 +1,125 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-29T19:10:00Z"
+ },
+ "title": "Dino Reader: shop search, authors, new prices and paperbacks",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 1180,
+   "title": "1 · Store: search, 2 free books, offers, paperbacks",
+   "is_interactive": true
+  },
+  "Search.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "2 · Search \"ant\": authors and stories",
+   "is_interactive": true
+  },
+  "SearchFa.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "3 · Search \"اش\": works in every story language",
+   "is_interactive": true
+  },
+  "Author.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "4 · Author page (same as \"More by…\" See all)",
+   "is_interactive": true
+  },
+  "PlusOnly.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "5 · Book page: Plus only (£1.99 not for sale)",
+   "is_interactive": true
+  },
+  "Offer.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "6 · Book page: on offer",
+   "is_interactive": true
+  },
+  "Paper.dc.html": {
+   "x": 0,
+   "y": 1500,
+   "w": 390,
+   "h": 844,
+   "title": "7 · Book page: paperback on Amazon",
+   "is_interactive": true
+  },
+  "Gate.dc.html": {
+   "x": 470,
+   "y": 1500,
+   "w": 390,
+   "h": 844,
+   "title": "8 · The lock: once, before the store",
+   "is_interactive": true
+  },
+  "Filters.dc.html": {
+   "x": 940,
+   "y": 1500,
+   "w": 390,
+   "h": 844,
+   "title": "9 · Filters: offer, paperback, author",
+   "is_interactive": true
+  },
+  "AuthorPick.dc.html": {
+   "x": 1410,
+   "y": 1500,
+   "w": 390,
+   "h": 844,
+   "title": "10 · Author picker",
+   "is_interactive": true
+  },
+  "Plus.dc.html": {
+   "x": 1880,
+   "y": 1500,
+   "w": 390,
+   "h": 844,
+   "title": "11 · Dino Plus: double price, no trial",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Search.dc.html",
+  "SearchFa.dc.html",
+  "Author.dc.html",
+  "PlusOnly.dc.html",
+  "Offer.dc.html",
+  "Paper.dc.html",
+  "Gate.dc.html",
+  "Filters.dc.html",
+  "AuthorPick.dc.html",
+  "Plus.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -260,
+   "text": "Shop changes: app in English, stories in English + فارسی",
+   "kind": "title1",
+   "maxW": 2740
+  }
+ },
+ "designSystems": []
+}

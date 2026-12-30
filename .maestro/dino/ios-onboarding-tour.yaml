@@ -1,14 +1,14 @@
-# Slice 701 part D (boards i8_T1 to i8_T5, pad_T1 to pad_T5), iOS: the five-step tour that ends setup, with the kill at T3 and the resume at T3, and the lock checked after T5. Mirror: onboarding-tour.yaml.
+# Slice 778 (boards OnbStore and OnbMenu, pad_T1 and pad_T2), iOS: the two-stop tour that ends setup, with the kill at stop 2 and the resume at stop 2, and the tap on the dots that locks the shelf. Mirror: onboarding-tour.yaml.
 # NEEDS AN UNFINISHED FIRST RUN: it runs first on a fresh simulator (iOS has no clearState); started on a finished first run it fails at its first wait, after the cold-start timeout, on purpose.
 # The launch turns the test store on (test-store mode=ok), which lists the free books; the first run is walked with the buttons only (a test install has no push). The simulator has no microphone, so the voice step is skipped.
 # After the tour the lock works as usual: an unlock locks again by itself after 30 s, and the tour does not come back.
 # iOS only; dinoreader-ios-sim.yml swaps the appId for the bundle id.
 # expect-log: HOOK test-store ok ok
 # expect-log: [Tour] shown step=1
-# expect-log: [Tour] shown step=5
+# expect-log: [Tour] shown step=2
 # expect-log: [Tour] done
 appId: uk.sirous.dinoreader.dbg
-name: iOS five-step tour after setup, killed at T3 and resumed, the lock tap at T5 locks and the lock works again
+name: iOS two-stop tour after setup, killed at stop 2 and resumed, the tap on the dots locks the shelf and the lock works again
 ---
 - launchApp:
     arguments:
@@ -51,36 +51,23 @@ name: iOS five-step tour after setup, killed at T3 and resumed, the lock tap at 
 - tapOn:
     id: OnboardingSkipStep
     waitToSettleTimeoutMs: 800
-# T1
+# Stop 1
 - extendedWaitUntil:
     visible:
       id: TourCard
     timeout: 120000
 - assertVisible: "Start with a free book"
 - takeScreenshot: shot-ios-T1
+# index 1 = The Three Little Pigs, the 2nd card of the Free books row (the row is above Highlights, so it comes first on the screen; the 3rd card may be cut off at the right edge). The live store sells Good Enough (card 0), and a sold book is locked on the shelf after the restart; Pigs is free on the live list (Testing/CLAUDE.md).
 - tapOn:
     id: StoreCard
+    index: 1
     waitToSettleTimeoutMs: 500
-# T2
+# Stop 2, then killed
 - extendedWaitUntil:
     visible: "More on every book"
     timeout: 120000
 - takeScreenshot: shot-ios-T2
-- tapOn:
-    id: TileMore
-    waitToSettleTimeoutMs: 800
-- extendedWaitUntil:
-    visible:
-      id: BookSheetClose
-    timeout: 15000
-- tapOn:
-    id: BookSheetClose
-    waitToSettleTimeoutMs: 800
-# T3, then killed
-- extendedWaitUntil:
-    visible: "For bedtime and car rides.*"
-    timeout: 15000
-- takeScreenshot: shot-ios-T3
 - stopApp
 # launchApp-restart: the app was just stopped on purpose (a closed app), so this start is the restart whose saved tour step the flow checks
 - launchApp:
@@ -96,26 +83,8 @@ name: iOS five-step tour after setup, killed at T3 and resumed, the lock tap at 
 - runFlow:
     file: helpers/pass-grown-up-gate-ios.yaml
 - extendedWaitUntil:
-    visible: "For bedtime and car rides.*"
+    visible: "More on every book"
     timeout: 30000
-- tapOn:
-    # The tab bar by position (Playlists 30% across, 95% down): on the CI simulator the tab ids report COMPLETED without switching (runs 49655704929, 49667454904).
-    point: "30%,95%"
-    waitToSettleTimeoutMs: 500
-# T4
-- extendedWaitUntil:
-    visible: "Voices, languages and your plan."
-    timeout: 15000
-- tapOn:
-    point: "70%,95%"
-    waitToSettleTimeoutMs: 500
-# T5
-- extendedWaitUntil:
-    visible: "Lock before you hand it over"
-    timeout: 15000
-# iOS reads the chip by its screen reader text ("Locks in 30 seconds"), which stands in for the drawn "0:30" (run 51852483402).
-- assertVisible: "Locks in 30 seconds|0:30"
-- takeScreenshot: shot-ios-T5
 - extendedWaitUntil:
     # fixed-wait: this id never shows; it is longer than the 30 s lock time, which the tour holds still.
     visible:
@@ -124,15 +93,19 @@ name: iOS five-step tour after setup, killed at T3 and resumed, the lock tap at 
     optional: true
 - assertVisible:
     id: TourCard
+# The tap on the dots ends the tour, locks the shelf and does not open the options sheet.
 - tapOn:
-    id: GalleryLock
-    waitToSettleTimeoutMs: 500
+    id: TileMore
+    waitToSettleTimeoutMs: 800
 - extendedWaitUntil:
     notVisible:
       id: TourCard
     timeout: 15000
 - assertVisible:
     id: LockToast
+- assertNotVisible:
+    id: BookSheetClose
+- takeScreenshot: shot-ios-T2-locked
 # The lock works as usual again.
 - runFlow:
     file: helpers/pass-grown-up-gate-ios.yaml

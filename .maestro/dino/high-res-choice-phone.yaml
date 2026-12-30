@@ -1,9 +1,13 @@
-# Slice 375 C: a phone always takes the standard pack. fetch-audio-pack downloads lion-and-mouse from the live store through the store client's own download (the code path under test) and the
+# Slice 375 C: a phone always takes the standard pack. fetch-audio-pack downloads a free book from the live store through the store client's own download (the code path under test) and the
 # Debug-only [HighRes] marker names the decision. Run on the phone emulator (instance 1 or 2). Against a build from before the slice the marker never appears, so the flow fails there.
-# Needs the book's high-res pack to be live in the store (uploaded by dino-store.yml after this slice merges); with no pack live the marker says highres=False and this flow fails.
-# Precondition: the live store listing must carry an fa pack for this book. With none, fetch-audio-pack logs "failed no listed pack" before it downloads the book, the expect-log below for "HOOK fetch-audio-pack ok" is missing and this flow fails there (not at ReadingSurface).
+# Slice 773 part C: the flow asks for The Lion and the Mouse and The Little Red Hen, and exactly one of the two is free on the live list, before and after it changes. That one downloads and opens; the paid one
+# is refused and logs "failed" for fetch-audio-pack and open-book, which fails no flow. So the ok marker names no book id. The refused book writes a [HighRes] choice line too (it is written before the request),
+# so the [HighRes] lines below can come from the refused book alone: a downloaded book with no live high-res pack still passes while the refused one has it. A wrong size rule still fails (both books go through
+# the same rule), and neither downloading still fails: only a download writes the ok line.
+# Needs the high-res pack of the book that downloads to be live in the store (uploaded by dino-store.yml). The flow itself notices a missing pack only when neither book has one (the marker then says highres=False).
+# Precondition: the live store listing must carry an fa pack for both books. When the free one has none, it logs "failed no listed pack" before it downloads, the "HOOK fetch-audio-pack ok" line below is missing and this flow fails there (not at ReadingSurface).
 # expect-log: HOOK skip-first-run ok
-# expect-log: HOOK fetch-audio-pack ok 1ca50c6936cc44788b992726784e8132 fa
+# expect-log: HOOK fetch-audio-pack ok
 # expect-log: [HighRes] choice
 # expect-log: device=Phone
 # expect-log: highres=True size=Standard
@@ -22,6 +26,7 @@ name: A phone takes the standard pack of a book that has a high-res one
     timeout: 60000
 # Slice 530: open-book never downloads a book (it waits 20 s for one that is on the shelf, then logs "failed no book"; the Debug shelf holds only the four test books). fetch-audio-pack downloads
 # the book from the live listing when the shelf lacks it (EnsureOnShelfAsync, through the store client, so the [HighRes] choice line is written) and then installs a pack; the listing keys the book by its 32-hex id.
+# Slice 773 part C: the two fetches run side by side; each open-book waits for both, then only the one whose book landed opens it (the other gives up after 20 s and leaves the screen alone).
 - launchApp:
     stopApp: false
     arguments:
@@ -31,8 +36,19 @@ name: A phone takes the standard pack of a book that has a high-res one
 - launchApp:
     stopApp: false
     arguments:
+      cmd: fetch-audio-pack
+      id: 6eff8d779a9542fcafa76ae58ba1e96b
+      lang: fa
+- launchApp:
+    stopApp: false
+    arguments:
       cmd: open-book
       id: 1ca50c6936cc44788b992726784e8132
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: open-book
+      id: 6eff8d779a9542fcafa76ae58ba1e96b
 - extendedWaitUntil:
     visible:
       id: ReadingSurface

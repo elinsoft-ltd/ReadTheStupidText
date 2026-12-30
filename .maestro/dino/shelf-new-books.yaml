@@ -1,0 +1,139 @@
+# Slice 775 part C (C1 to C3; boards Main, Preview, PreviewEnd, ShelfAfter): the child's shelf lists the store's books after the family's own, a book not owned wears "New" and a small lock mark (never a price), a tap opens its free preview at
+# once and never the grown-up lock, the end of the preview has only "Back to my books" and "For grown-ups", and "For grown-ups" asks for the real gate and then opens that book's page. Written, not run in the cloud: the first run is on a device.
+# Android only for now (the iPhone's twin needs the ios-hook helper around each hook and is the next step of the same slice); the Debug test store and the pretend store are used, no money, no Worker.
+# Against the old shelf (only downloaded books, nothing to tap but a read) the first assertion of the shelf's "New" fails.
+# expect-log: HOOK test-store ok rich
+# expect-log: HOOK fake-purchases ok on paid=2 owned=0
+# expect-log: [Preview] preview started
+appId: uk.sirous.dinoreader.dbg
+name: The child's shelf shows the store's other books with New and a lock mark; a tap previews them, and For grown-ups goes through the real gate to the book's page
+onFlowComplete:
+  - launchApp:
+      stopApp: false
+      arguments:
+        cmd: fake-purchases
+        mode: "off"
+---
+- launchApp:
+    # clearState: a fresh install, so the sold books are not on the shelf and have never been on it ("New" shows only on those).
+    clearState: true
+    arguments:
+      cmd: test-store
+      mode: rich
+- extendedWaitUntil:
+    visible: "Choose your language"
+    timeout: 180000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fake-purchases
+      mode: "on"
+      paid: "gingerbread-man,three-little-pigs"
+      price: "$0.99"
+      buy: ok
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible: ".*(Good Enough|The Gingerbread Man).*"
+    timeout: 60000
+# The Store is read once so the phone keeps the store's list; the shelf shows that list the next time it is built.
+- launchApp: {stopApp: false, arguments: {cmd: enter-grown-up, tab: store}}
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 30000
+- launchApp: {stopApp: false, arguments: {cmd: enter-grown-up, tab: books}}
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: GalleryLock
+    timeout: 30000
+# The locked shelf: a book not owned wears "New" and a lock mark, and no price or Buy button is anywhere on it.
+- extendedWaitUntil:
+    visible:
+      id: ShelfNewBadge
+    timeout: 60000
+- assertVisible:
+    id: ShelfLockMark
+- assertNotVisible:
+    text: ".*[$£€]\\s?[0-9].*"
+- assertNotVisible:
+    id: LapsedBuy
+- assertNotVisible:
+    id: LapsedSubscribe
+# A tap on that book opens its free preview, not the lock.
+- tapOn:
+    text: ".*Three Little Pigs.*"
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: ReadingPreviewChip
+    timeout: 60000
+- assertNotVisible: "Press and hold for 1 second.*"
+- tapOn:
+    text: "Next sentence"
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: PreviewEnd
+    timeout: 60000
+- assertVisible:
+    text: "To be continued…"
+- assertVisible:
+    id: PreviewEndBackToBooks
+- assertVisible:
+    id: PreviewEndForGrownUps
+- assertNotVisible:
+    id: PreviewEndBuy
+- assertNotVisible:
+    id: PreviewEndPlus
+- assertNotVisible:
+    text: ".*[$£€]\\s?[0-9].*"
+# "Back to my books" is the shelf, still locked.
+- tapOn:
+    id: PreviewEndBackToBooks
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    notVisible:
+      id: ReadingPreviewChip
+    timeout: 30000
+- assertVisible:
+    id: GalleryLock
+- assertNotVisible:
+    id: StoreHome
+# The same preview again, then "For grown-ups": the real gate, then that book's page; the shelf was locked before and nothing was bought.
+- tapOn:
+    text: ".*Three Little Pigs.*"
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: ReadingPreviewChip
+    timeout: 60000
+- tapOn:
+    text: "Next sentence"
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: PreviewEnd
+    timeout: 60000
+- tapOn:
+    id: PreviewEndForGrownUps
+    waitToSettleTimeoutMs: 500
+# The gate is already open (this tap opened it), so the helper that starts at the wait for the hold line is used; pass-grown-up-gate.yaml would first tap GalleryLock, which is not on screen here.
+# The preview closes first and the gate opens after it, so a slow emulator gets 30 s.
+- extendedWaitUntil:
+    visible: "Press and hold for 1 second.*"
+    timeout: 30000
+- runFlow:
+    file: helpers/hold-grown-up-gate.yaml
+- extendedWaitUntil:
+    visible:
+      id: StoreBookPage
+    timeout: 60000
+- assertVisible:
+    text: ".*Three Little Pigs.*"

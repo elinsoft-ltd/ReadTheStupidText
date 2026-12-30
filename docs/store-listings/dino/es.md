@@ -64,8 +64,8 @@ LEER JUNTOS
 CUENTOS Y PRECIOS
 Cuatro cuentos ilustrados son gratis: El león y el ratón, El hombrecito de jengibre, Los tres cerditos y la X marca el tesoro. Cada uno de los demás cuentos de la estantería cuesta 0,99 US$ (Google Play muestra el precio en su moneda). Un adulto compra un cuento una sola vez, tras el control para adultos, a través de Google Play, y puede restaurar las compras anteriores en cualquier momento. Los cuentos que ya tiene se quedan en su dispositivo.
 
-QUINCE IDIOMAS
-La aplicación, los cuentos y las voces están en inglés, chino, español, árabe, francés, portugués, ruso, alemán, japonés, persa, neerlandés, sueco, danés, finlandés y noruego.
+VEINTIDÓS IDIOMAS
+La aplicación, los cuentos y las voces están en inglés, chino, hindi, español, árabe, francés, portugués, ruso, alemán, japonés, turco, persa, coreano, italiano, polaco, ucraniano, neerlandés, rumano, sueco, danés, finlandés y noruego.
 
 HECHA PARA NIÑOS
 - Sin anuncios.
@@ -74,13 +74,6 @@ HECHA PARA NIÑOS
 - Una vez descargados el cuento y su idioma, se lee sin conexión.
 - Sus grabaciones se quedan en su dispositivo. Haga copias de seguridad y restáurelas desde la zona de adultos.
 - Contadores de uso anónimos opcionales, sin nombres ni identificadores, que se desactivan en Ajustes (tras el control para adultos).
-
-## Description, 22 languages (waits for the owner's go)
-
-Slice 664 H1: replaces the "QUINCE IDIOMAS" heading and the line under it in `## Description` above, which the Dino Windows release job sends to the Microsoft Store with nobody asked, so it stays as is until the owner's go. Everything else in the Description stays.
-
-VEINTIDÓS IDIOMAS
-La aplicación, los cuentos y las voces están en inglés, chino, hindi, español, árabe, francés, portugués, ruso, alemán, japonés, turco, persa, coreano, italiano, polaco, ucraniano, neerlandés, rumano, sueco, danés, finlandés y noruego.
 
 ## App Store description (live since 2026-11-15, locale es-ES (es-ES and es-MX hold the same text); read from App Store Connect 2026-11-27, equal to what was sent)
 

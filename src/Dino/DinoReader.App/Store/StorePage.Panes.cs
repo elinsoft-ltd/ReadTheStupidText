@@ -270,14 +270,18 @@ public partial class StorePage
 			BookPage.ColumnDefinitions = [new ColumnDefinition(GridLength.Star)];
 		}
 
-		if (_bookLanguage is null)
+		if (_bookLanguage is not null) // null while the constructor has not built the buttons yet; it places them itself
 		{
-			return; // the constructor places the buttons after the first sizes
+			PlaceBookLanguage(two);
 		}
+	}
 
+	// Slice 780 A5: the one place that says where the book page's language button stands, for the constructor and every new shape. Its side is the book page's own (20 on a phone), so the button ends at the page's right margin.
+	private void PlaceBookLanguage(bool two)
+	{
 		Grid.SetColumn(_bookLanguage, two ? 2 : 0);
 		_bookLanguage.HorizontalOptions = LayoutOptions.End;
-		_bookLanguage.Margin = two ? new Thickness(0, (StoreLayout.DuoHeaderHeight - StoreLayout.DuoLanguageButtonHeight) / 2, StoreLayout.DuoSide, 0) : new Thickness(0, ShopButtonTop, ShopButtonSide, 0);
+		_bookLanguage.Margin = two ? new Thickness(0, (StoreLayout.DuoHeaderHeight - StoreLayout.DuoLanguageButtonHeight) / 2, StoreLayout.DuoSide, 0) : new Thickness(0, ShopButtonTop, _sizes.BookSide, 0);
 	}
 
 	// In two panes the pages reach the window's bottom (the bar no longer takes a row under them), so their last content keeps clear of the system gesture area itself. Only the bottom edge, written when it changes.

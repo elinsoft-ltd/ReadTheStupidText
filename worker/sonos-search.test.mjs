@@ -222,10 +222,11 @@ test("a linked home's Stories search looks in its saved language, worded in the 
   const login = { token: /<authToken>([^<]*)<\/authToken>/.exec(tokens)[1], key: /<privateKey>([^<]*)<\/privateKey>/.exec(tokens)[1] };
   const stories = await send(`<ns:search xmlns:ns="${NS}"><ns:id>stories</ns:id><ns:term>بز</ns:term></ns:search>`, login);
   assert.deepEqual(titles(stories), ["سه بز کوهی"]);
-  assert.match(stories, /<album>[^<]*Free/, "the subtitle is in the phone's words (English)");
+  assert.match(stories, /<album>The Three Billy Goats Gruff · 6 min<\/album>/, "the subtitle is in the phone's words (English), with no access word (Slice 771 D1)");
   const paid = await send(`<ns:search xmlns:ns="${NS}"><ns:id>stories</ns:id><ns:term>قصه</ns:term></ns:search>`, login);
   assert.deepEqual(titles(paid), ["قصه پولی"]);
-  assert.match(paid, /<album>[^<]*In the Dino app/);
+  assert.doesNotMatch(paid, /In the Dino app/);
+  assert.match(paid, /<album>[^<]* · \d+ min<\/album>/);
   const english = await send(`<ns:search xmlns:ns="${NS}"><ns:id>stories</ns:id><ns:term>goat</ns:term></ns:search>`, login);
   assert.deepEqual(titles(english), [], "an English title is not found in the Farsi Stories category");
 });

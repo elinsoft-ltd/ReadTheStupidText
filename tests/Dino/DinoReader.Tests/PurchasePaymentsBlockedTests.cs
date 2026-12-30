@@ -121,38 +121,6 @@ public class PurchasePaymentsBlockedTests
         Assert.False(page.DinoPlusButton || page.PreviewButton);
     }
 
-    [Theory]
-    [InlineData(StoreAnswer.PaymentsBlocked, false)]
-    [InlineData(StoreAnswer.Restricted, false)]
-    [InlineData(StoreAnswer.Answered, true)]
-    public void The_previews_end_sheet_has_Buy_and_Dino_Plus_only_where_a_payment_can_be_taken(StoreAnswer answer, bool buttons)
-    {
-        BookPagePlan page = Page(answer);
-
-        Assert.Equal((buttons, buttons), (page.EndSheetMainButton, page.EndSheetPlusButton));
-    }
-
-    [Fact]
-    public void The_end_sheet_has_no_Buy_while_the_purchase_is_being_finished()
-    {
-        BookPagePlan page = Page(StoreAnswer.Answered, BookAccess.Plan(true, Pigs, onShelf: false, None, None, "£1", StoreAnswer.Answered, finishing: true));
-
-        Assert.False(page.EndSheetMainButton || page.EndSheetPlusButton);
-    }
-
-    [Theory]
-    [InlineData(StoreAnswer.PaymentsBlocked)]
-    [InlineData(StoreAnswer.Answered)]
-    public void A_members_end_sheet_keeps_Get_for_free_and_never_has_Dino_Plus(StoreAnswer answer)
-    {
-        StoreCardPlan card = BookAccess.Plan(true, Pigs, onShelf: false, new HashSet<string> { SubscriptionProducts.Monthly }, None, null, answer);
-
-        BookPagePlan page = BookPagePlan.Choose(new BookPageInput(card, Free: false, Member: true, BoughtOrOwned: false, Downloading: false, Failed: false, Gone: false, MonthlyPrice: null, BookPagePrices.Failed, BookAccess.FailedNotice(answer)));
-
-        Assert.Equal(BookMain.GetForFree, page.Main);
-        Assert.Equal((true, false), (page.EndSheetMainButton, page.EndSheetPlusButton));
-    }
-
     // Blocked, the Dino Plus page open and the app back: a finished read had already failed, and the store is being asked again.
     [Theory]
     [InlineData(StoreAnswer.PricesLoading, DinoPlusPrice.Loading)]

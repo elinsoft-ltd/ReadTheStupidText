@@ -1,0 +1,169 @@
+# Slice 753, the sideways half (split out of dino-shelf-columns.yaml by Slice 780 item A2: the two halves together could not finish in one device run): the shelf's covers stay in their columns after the list changes in place, on a phone held sideways (three or more columns).
+# The fault, the shelf-columns hook and its rules are described in dino-shelf-columns.yaml, the upright half; the setup both share is helpers/shelf-columns-setup.yaml.
+# Steps: landscape-start, landscape-add (import-test-book thanks-book), landscape-remove (the book on slot 2), landscape-reorder (the reorder mode's move, then Done). Every step has its own label, and any failed verdict fails the flow (expect-no-log).
+# landscape-start reads with tiles=any: it is the first shelf-columns read of this app run, so there is no earlier count to compare with (tiles=same|up|down before a first settled read is a failed verdict, WantedShelfTiles in DinoTestCommands.ShelfColumns.cs).
+# With `maestro test -e SPACING=off ...` (shelf-spacing mode=off, the Debug switch: no refresh) the flow must fail on Android. In the unsplit flow, where the upright reorder had just rebuilt the shelf, an S21 failed at landscape-add.
+# Android and iOS alike (the hooks go through the shared dispatcher; on iOS the switch changes nothing and the flow is the simulator's check that the same covers are in line there).
+# expect-log: HOOK shelf-columns ok step=landscape-start
+# expect-log: HOOK shelf-columns ok step=landscape-add
+# expect-log: HOOK shelf-columns ok step=landscape-remove
+# expect-log: HOOK shelf-columns ok step=landscape-reorder
+# expect-log: HOOK import-test-book ok thanks-book
+# expect-log: HOOK shelf-remove ok
+# expect-log: HOOK shelf-reorder-move moved
+# expect-no-log: HOOK shelf-columns failed
+# expect-no-log: HOOK shelf-reorder-move failed
+appId: uk.sirous.dinoreader.dbg
+name: The shelf's covers keep their columns after an add, a remove and a reorder, sideways
+onFlowComplete:
+  - setOrientation: PORTRAIT
+---
+# The Debug switch of the fix, read by the setup helper: no -e (or SPACING=on) keeps the fix, `-e SPACING=off` leaves the fault in.
+- evalScript: "${output.spacing = typeof SPACING === 'undefined' ? 'on' : SPACING}"
+- runFlow: helpers/shelf-columns-setup.yaml
+- setOrientation: LANDSCAPE_LEFT
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: shelf-columns, label: landscape-start, tiles: any}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://shelf-columns?label=landscape-start&tiles=any"
+- extendedWaitUntil:
+    visible: "nothing shows this text, a fixed wait for the sideways start read"
+    timeout: 8000
+    optional: true
+# Add: a new book id lands at the top of the shelf, in place.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: import-test-book, id: thanks-book}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://import-test-book?id=thanks-book"
+- extendedWaitUntil:
+    visible: "nothing shows this text, a fixed wait for the sideways book to land"
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: shelf-columns, label: landscape-add, tiles: up}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://shelf-columns?label=landscape-add&tiles=up"
+- extendedWaitUntil:
+    visible: "nothing shows this text, a fixed wait for the sideways add read"
+    timeout: 8000
+    optional: true
+# Remove: the book on slot 2, so every book behind it changes column.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: shelf-remove, from: "2"}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://shelf-remove?from=2"
+- extendedWaitUntil:
+    visible: "nothing shows this text, a fixed wait for the sideways remove to land"
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: shelf-columns, label: landscape-remove, tiles: down}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://shelf-columns?label=landscape-remove&tiles=down"
+- extendedWaitUntil:
+    visible: "nothing shows this text, a fixed wait for the sideways remove read"
+    timeout: 8000
+    optional: true
+# Reorder: a move onto its own place (1 to 1) opens the mode (a real move is refused while the view is still building, ShelfReorderView.DebugMove), a fixed wait lets the view finish building,
+# then the book on slot 1 goes behind the one on slot 4 (the mode is open, so OpenReorder does nothing), Done saves it and the shelf is rebuilt.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: shelf-reorder-move, from: "1", to: "1"}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://shelf-reorder-move?from=1&to=1"
+- extendedWaitUntil:
+    visible:
+      id: ReorderDone
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "nothing shows this text, a fixed wait for the sideways reorder view to finish building"
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: shelf-reorder-move, from: "1", to: "4"}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://shelf-reorder-move?from=1&to=4"
+- extendedWaitUntil:
+    visible: "nothing shows this text, a fixed wait for the sideways move to land"
+    timeout: 3000
+    optional: true
+- tapOn:
+    id: ReorderDone
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+# The shelf redraws about 3 s after Done, so a fixed wait comes before the read.
+- extendedWaitUntil:
+    visible: "nothing shows this text, a fixed wait for the sideways shelf to redraw"
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: shelf-columns, label: landscape-reorder, tiles: same}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://shelf-columns?label=landscape-reorder&tiles=same"
+- extendedWaitUntil:
+    visible: "nothing shows this text, a fixed wait for the sideways reorder read"
+    timeout: 8000
+    optional: true
+- setOrientation: PORTRAIT

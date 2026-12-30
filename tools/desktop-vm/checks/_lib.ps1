@@ -13,6 +13,33 @@ function Add-Win32Members {
 $script:AutomationElement = [System.Windows.Automation.AutomationElement]
 $script:TreeScope = [System.Windows.Automation.TreeScope]
 
+# Slice 780: one UI Automation search can answer badly once while WinUI rebuilds its tree (Slice 531 met it first, then dino-store). Every tree search here goes through Invoke-UiaSearch.
+$script:UiaRetries = 0   # searches run again after a throw, told in a check's message
+$script:UiaRetryGuard = $null   # optional: run after a failed search, before the retry; a check sets it to throw at once when its app is dead
+
+function Invoke-UiaSearch {
+    # Runs $Search (a search and the reading of what it found). Only a throw is tried again, after a short pause, for up to $LimitMs in all; then the error is thrown on with how long it tried
+    # (the first error stays the inner exception). An empty result is an answer. The limit is time, so a search that holds another one does not multiply the wait.
+    param([Parameter(Mandatory)] [scriptblock] $Search, [string] $What = 'an element', [int] $LimitMs = 5000, [int] $PauseMs = 400)
+    $watch = [System.Diagnostics.Stopwatch]::StartNew()
+    $tries = 0
+    while ($true) {
+        $tries++
+        try { return (& $Search) }
+        catch {
+            $failed = $_.Exception
+            if ($script:UiaRetryGuard) { $null = & $script:UiaRetryGuard }
+            if ($watch.ElapsedMilliseconds + $PauseMs -ge $LimitMs) {
+                $spent = [math]::Round($watch.Elapsed.TotalSeconds, 1)
+                throw (New-Object System.Exception("$($failed.Message) (UI Automation search for $What still failing after $spent s, tries: $tries)", $failed))
+            }
+            $script:UiaRetries++
+            Write-Host "UIA search for $What failed (try $tries): $($failed.Message); retrying"
+            Start-Sleep -Milliseconds $PauseMs
+        }
+    }
+}
+
 Add-Win32Members -Name Mouse -MemberDefinition '[DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e);'
 
 Add-Type -TypeDefinition @'
@@ -85,7 +112,7 @@ function Find-UiaByName {
     # ToolTip popups and everything inside one are skipped: a button's tooltip carries its name too ("Next sentence (Right arrow)", with a child Text of the same name) and comes first in the tree.
     param($Root = $script:AutomationElement::RootElement, [Parameter(Mandatory)] [string] $Name, [string] $ControlType)
     $partial = $null
-    $all = $Root.FindAll($script:TreeScope::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+    $all = Invoke-UiaSearch -What "'$Name'" { $Root.FindAll($script:TreeScope::Descendants, [System.Windows.Automation.Condition]::TrueCondition) }
     foreach ($e in $all) {
         # An element that vanished mid-read (a tooltip closing, ElementNotAvailableException or any COM error) is skipped, never a throw.
         try {
@@ -140,8 +167,9 @@ function Get-AppWindows {
     param([Parameter(Mandatory)] [string] $ProcessName)
     $ids = @(Get-Process -Name $ProcessName -ErrorAction SilentlyContinue | ForEach-Object Id)
     $cond = New-Object System.Windows.Automation.PropertyCondition($script:AutomationElement::ControlTypeProperty, [System.Windows.Automation.ControlType]::Window)
-    $wins = $script:AutomationElement::RootElement.FindAll($script:TreeScope::Children, $cond)
-    return @($wins | Where-Object { $ids -contains $_.Current.ProcessId })
+    return @(Invoke-UiaSearch -What "the windows of $ProcessName" {
+        $script:AutomationElement::RootElement.FindAll($script:TreeScope::Children, $cond) | Where-Object { $ids -contains $_.Current.ProcessId }
+    })
 }
 
 Add-Win32Members -Name Windows -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr FindWindow(string cls, string title);'
@@ -209,7 +237,7 @@ function Move-MouseTo {
 
 function Find-UiaById {
     param([Parameter(Mandatory)] $Root, [Parameter(Mandatory)] [string] $Id)
-    return $Root.FindFirst($script:TreeScope::Descendants, (New-Object System.Windows.Automation.PropertyCondition($script:AutomationElement::AutomationIdProperty, $Id)))
+    return Invoke-UiaSearch -What "element $Id" { $Root.FindFirst($script:TreeScope::Descendants, (New-Object System.Windows.Automation.PropertyCondition($script:AutomationElement::AutomationIdProperty, $Id))) }
 }
 
 function Find-UiaExact {
@@ -217,11 +245,13 @@ function Find-UiaExact {
     # The match runs inside UIA (a Name condition), so a poll does not walk the whole tree in PowerShell.
     param([Parameter(Mandatory)] $Root, [Parameter(Mandatory)] [string] $Name, [string] $ControlType)
     $cond = New-Object System.Windows.Automation.PropertyCondition($script:AutomationElement::NameProperty, $Name)
-    foreach ($e in $Root.FindAll($script:TreeScope::Descendants, $cond)) {
-        if ($e.Current.BoundingRectangle.IsEmpty) { continue }
-        if (-not $ControlType -or $e.Current.ControlType.ProgrammaticName -eq "ControlType.$ControlType") { return $e }
+    return Invoke-UiaSearch -What "'$Name'" {
+        foreach ($e in $Root.FindAll($script:TreeScope::Descendants, $cond)) {
+            if ($e.Current.BoundingRectangle.IsEmpty) { continue }
+            if (-not $ControlType -or $e.Current.ControlType.ProgrammaticName -eq "ControlType.$ControlType") { return $e }
+        }
+        return $null
     }
-    return $null
 }
 
 function Find-UiaVisibleById {
@@ -281,8 +311,10 @@ function Find-FirstTileMore {
     # Slice 420: the dots button (AutomationId TileMore) of the first visible book, in reading order. A tap on a cover reads the book (Slice 418 decision 6); a book's sheet opens from this button, shown only while the shelf is unlocked.
     param([Parameter(Mandatory)] $Root)
     $cond = New-Object System.Windows.Automation.PropertyCondition($script:AutomationElement::AutomationIdProperty, 'TileMore')
-    $dots = foreach ($e in $Root.FindAll($script:TreeScope::Descendants, $cond)) { if (-not $e.Current.BoundingRectangle.IsEmpty) { $e } }
-    return @($dots | Sort-Object { [int]($_.Current.BoundingRectangle.Y / 20) }, { $_.Current.BoundingRectangle.X })[0]
+    return Invoke-UiaSearch -What "the books' dots buttons" {
+        $dots = foreach ($e in $Root.FindAll($script:TreeScope::Descendants, $cond)) { if (-not $e.Current.BoundingRectangle.IsEmpty) { $e } }
+        @($dots | Sort-Object { [int]($_.Current.BoundingRectangle.Y / 20) }, { $_.Current.BoundingRectangle.X })[0]
+    }
 }
 
 # Slice 418: there is one shelf, and the lock (AutomationId GalleryLock: the rail's lock row, or the bar's lock) is on it always. Its screen-reader name says the state (AppResources Lock_LockedA11y / Lock_UnlockedA11y).
@@ -394,16 +426,17 @@ function Answer-MicConsentPrompt {
 function Get-VisibleNames {
     # "Type:Name" of the first $Max named, visible elements: the UI dump a failing check appends to its message.
     param([Parameter(Mandatory)] $Root, [int] $Max = 40)
-    $all = $Root.FindAll($script:TreeScope::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
-    $names = foreach ($e in $all) {
-        if ($e.Current.Name -and -not $e.Current.BoundingRectangle.IsEmpty) { $e.Current.ControlType.ProgrammaticName.Substring(12) + ':' + $e.Current.Name }
-    }
-    return @($names | Select-Object -First $Max)
+    return @(Invoke-UiaSearch -What 'the visible names' {
+        $names = foreach ($e in $Root.FindAll($script:TreeScope::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
+            if ($e.Current.Name -and -not $e.Current.BoundingRectangle.IsEmpty) { $e.Current.ControlType.ProgrammaticName.Substring(12) + ':' + $e.Current.Name }
+        }
+        $names | Select-Object -First $Max
+    })
 }
 
 function Invoke-PressAndHold {
     # Presses the left mouse button on the element's centre and holds it for $HoldMs (default 3500), nudging the pointer by
-    # one pixel every 250 ms so the app keeps seeing pointer moves. Used for Dino's real grown-up gate (hold 2 s, no bypass; the script holds longer on purpose).
+    # one pixel every 250 ms so the app keeps seeing pointer moves. Used for Dino's real grown-up gate (hold 1 s, no bypass; the script holds longer on purpose).
     param([Parameter(Mandatory)] $Element, [int] $HoldMs = 3500)
     $r = $Element.Current.BoundingRectangle
     if ($r.IsEmpty) { throw "Invoke-PressAndHold: '$($Element.Current.Name)' has no bounds." }
@@ -428,10 +461,13 @@ function Get-GateHoldResetCount {
 }
 
 function Find-GateHoldSum {
-    foreach ($e in (Get-DinoWindow).FindAll($script:TreeScope::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
-        if ($e.Current.Name -match 'What is (\d+) plus (\d+)') { return [int]$Matches[1] + [int]$Matches[2] }
+    $window = Get-DinoWindow
+    return Invoke-UiaSearch -What 'the gate sum' {
+        foreach ($e in $window.FindAll($script:TreeScope::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
+            if ($e.Current.Name -match 'What is (\d+) plus (\d+)') { return [int]$Matches[1] + [int]$Matches[2] }
+        }
+        return $null
     }
-    return $null
 }
 
 function Invoke-GateHold {
