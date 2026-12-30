@@ -50,7 +50,7 @@ name: Playback events are recorded in order under one session (Dino)
     stopApp: false
     arguments:
       cmd: open-book
-      id: good-enough
+      id: gingerbread-man
 - extendedWaitUntil:
     visible:
       id: ReadingSurface
