@@ -48,7 +48,7 @@ record, updated by `build-audio`) with `content.mjs push`. **Then build the list
 ## Cast: `content/dino/<book>/audio-cast.json`
 
 Narrator voice and style, a voice and style per speaker name (as in the dump), an optional `direction` per character, optional `directions` by text hash (SHA-256 of the NFC
-text; a hash follows the text if lines move) and optional `lines` for single lines: `{"speaker", "source", "occurrence"?, "direction"?, "say"?, "lang"?}`. A line is found by
+text; a hash follows the text if lines move) and optional `lines` for single lines: `{"speaker", "source", "occurrence"?, "as"?, "direction"?, "sing"?, "say"?, "lang"?}`. A line is found by
 the dump piece's `speaker` (`null` for the narrator) and English `source`, which are the same in every language, never by index (each language's dump orders its pieces
 differently), so one cast serves every language. `occurrence` (1-based, in dump order) is needed only when that speaker says that source more than once. An entry that matches no
 piece, matches several without an `occurrence`, or sets a field of one piece twice fails the run before any request. `direction` applies in every language. The delivery sent to Gemini is `<style>; <direction>`
@@ -69,6 +69,25 @@ only to that language's run (other languages still match it against the dump so 
 changing a `say` re-renders that line only, and lines with the same `say`, voice and delivery share one clip. The manifest entry keeps the book `text` and `hash` (the app
 matches clips by them) and records the `say`. The book text and the on-device voice are untouched.
 
+### `sing`: a line a character sings (Slice 770)
+
+A line entry takes `"sing": {"style": "<song style and singer>", "seconds": 10}`, alone or beside `direction`, in every language (`seconds` is optional, a whole number from 3 to 30, default 10; `check` refuses any other shape):
+`{"speaker": "Ant", "source": "Heave-ho, off we go! One more grain before the snow!", "sing": {"style": "Jolly children's marching song, one warm bright solo female voice"}}`.
+The line may then be an ElevenLabs Music song. The song's clip is `<text hash>-<voice>-elevenlabs-song-<tag>.m4a` (the tag is a hash of the model, the full prompt and the seconds) beside the other clips.
+**The fallback is the default:** while that file is not in the folder the line is an ordinary Gemini line, with the same clip name as without `sing`, so marking a line re-renders nothing and a missing song never blocks a book. Once the file is there, `generate.py`, `--batch` and `render_all.py` use it and send nothing for that line; delete it and the next run asks Gemini for the line again.
+A book where only a song was added or removed counts as changed in `render_all.py`, so the listening track, `check-audio`, stamp, version and build steps run for it.
+
+```bash
+# the missing songs as JSON: book, language, line, lyrics, prompt, seconds, credits (15 a second), clip
+python tools/dino/premade-audio/songs.py list --books ant-and-grasshopper --langs fa
+# a downloaded song becomes the clip of its line
+python tools/dino/premade-audio/songs.py add --book ant-and-grasshopper --lang fa --clip <clip from the list> --file song.mp3
+```
+
+`songs.py` never calls ElevenLabs: the songs are made through the signed-in connection (`create-dino-story`, *Sung lines*). `add` trims the silence at both ends, matches the volume to that character's own speech clips in the folder (else the narrator's; with no speech clip yet, a fixed -18 LUFS),
+writes the format of the other clips (the listening track joins them without converting) and reads it back with ffprobe before it is kept. A name that is not a song of that book and language, or a file that is silent or not audio, is refused (exit 1) and nothing is written. Adding the same name again replaces the song.
+`add` needs `ffmpeg` and `ffprobe`; `--out <root>` works on a scratch folder, as in `generate.py`.
+
 ### `spoken`: a reading-only spelling for the title, ending and now-story clips (Slice 688)
 
 `"spoken": [{"kind": "title", "lang": "fa", "say": "..."}]` in `audio-cast.json` gives the dump's spoken piece of that `kind` (`title`, `ending` or `nowStory`) a `say` for that language only; a `say` is the whole sentence, and `check` fails on an unknown kind, a missing `lang` or `say`, a kind set twice for one language, or an entry the dump has no piece for.
@@ -86,7 +105,7 @@ Put the chosen spelling into `audio-cast.json` as that line's `say` and run a no
 ## Manifest (version 3)
 
 `manifest.json` = `{"version": 3, "book", "language", "entries": [{"index", "sentence", "hash", "voice", "direction", "variant", "clip", "text"}]}`.
-`variant` = `gemini-tts-<tag>`, the tag a hash of the request (model, voice, style incl. direction) built for a probe text. The clip file name is derived from text hash, voice and
+`variant` = `elevenlabs-song-<tag>` for a song, else `gemini-tts-<tag>`, the tag a hash of the request (model, voice, style incl. direction) built for a probe text. The clip file name is derived from text hash, voice and
 variant, so a cache hit is "that file exists": an edited sentence renders one new clip, a changed voice, style or direction re-renders just the lines it touches, everything
 else is reused. Saved after every clip; a rerun resumes. A manifest of another version is kept as `manifest.json.bak` and the list starts empty.
 

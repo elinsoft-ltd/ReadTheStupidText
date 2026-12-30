@@ -1,5 +1,8 @@
 # Slice 504 — Dino: for ages 1 to 9, in Apple's Kids category, and the iOS resubmission
 **Product:** Dino
+**Needs owner:** say when to push the Dino store pictures (B6), and to which stores; remove this line with the answer.
+
+*Note 2026-12-29 (feedback loop): row moved from parked to planned. It was parked because B6 waits for the owner's ask to push the store pictures; that still holds.*
 
 *Plan-cleanup check 2026-12-27 16:00: verdict **keep open**, own work left = redraw the captions and merge dino-marketing PR 8, then B6. Live reads: PR 8 OPEN; `git merge-tree` still conflicts on the 12 `en` captioned iPad 13 and iPhone 6.9 PNGs. **New:** the redraw is bigger than those 12. PR 8's `iphone-6.9-captioned/de` shot 4 also says "15 Sprachen" (opened; `ipad-13-captioned/de` says 22), and `captions.json` has 22 languages while PR 8 holds 20 (no `ko`, `hi`). ClaudeSkills Slice 605 item 3 is still unticked. App Store public lookup: 1.149.1, 7 iPhone and 7 iPad shots; Slice 444 records 1.150.6 WAITING_FOR_REVIEW (read 2026-12-27 14:00 UTC, not re-read here). The owner's 2026-12-27 "part of the slice" answer in Slice 444 covers the Duo push only, so B6 still needs the owner's ask. In PR 8's raw iPad shot `4-language-ja` the clipped last line and the resize corner are still there. Play tracks not read.* *Replaced later on 2026-12-27, here and in the older checks below: dino-marketing PR 8 is merged (e448227a) and the captions are redrawn; only B6 is left.*
 

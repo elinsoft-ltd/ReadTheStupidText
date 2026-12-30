@@ -80,15 +80,28 @@ class Generator:
         return current, spoken or None  # None: an older dump with no spoken list, whose spoken clips must stay
 
     def identity(self, sentence):
-        """(delivery, variant, clip stem) of one sentence: everything that decides which clip file it uses."""
+        """(delivery, variant, clip stem) of one sentence: everything that decides which clip file it uses. A sung line whose song clip is in the folder uses the song (Slice 770), else it is a Gemini line like any other."""
+        song = self.song_identity(sentence)
+        return song if song and self.has_clip(song[2]) else self.speech_identity(sentence)
+
+    def speech_identity(self, sentence):
+        """The Gemini clip of a sentence, also for a line that is sung."""
         delivery = self.cast.delivery(sentence)
         variant = f"{self.adapter.name}-{self.adapter.settings_tag(delivery.voice, delivery.prompt)}"
         return delivery, variant, clip_stem(spoken_text(sentence, delivery), delivery.voice, variant)
 
+    def song_identity(self, sentence):
+        """The same three for the song of a line marked `sing`, whether its clip exists or not; None for a line that is not sung."""
+        song = self.cast.song_for(sentence)
+        if song is None:
+            return None
+        delivery = self.cast.delivery(sentence)
+        return delivery, song.variant, clip_stem(spoken_text(sentence, delivery), delivery.voice, song.variant)
+
     def step(self, sentence, keep, summary):
         """Handles one sentence; False when the run must end (summary.stopped says why)."""
         delivery, variant, stem = self.identity(sentence)
-        clip = f"{stem}.{self.fmt}"
+        clip = self.clip_file(stem)
         if self.has_clip(stem):
             self.manifest.set(sentence, delivery, variant, clip)
             summary.cached += 1
@@ -120,8 +133,13 @@ class Generator:
             return False
         return True
 
+    def clip_file(self, stem):
+        """The file name of a stem's clip. A song is a downloaded .m4a whatever --format is (Slice 770), so a wav run never misses it."""
+        extension = encode.EXTENSION if audio_cast.SONG_VARIANT in stem else self.fmt
+        return f"{stem}.{extension}"
+
     def has_clip(self, stem):
-        return os.path.isfile(os.path.join(self.folder, f"{stem}.{self.fmt}"))
+        return os.path.isfile(os.path.join(self.folder, self.clip_file(stem)))
 
     def has_wav(self, stem):
         """A paid vendor WAV from an earlier run whose encode did not finish: it is encoded, never requested again."""

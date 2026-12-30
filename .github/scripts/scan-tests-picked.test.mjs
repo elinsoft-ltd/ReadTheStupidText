@@ -39,6 +39,7 @@ const EVENTS = 'worker/events/zz-new.ts';
 const LISTS = {
   '.github/scripts/check-reader-schema.test.mjs': [CORE_RULES],
   '.github/scripts/cancel-superseded.test.mjs': [WORKFLOW],
+  '.github/scripts/dino-content-expected.test.mjs': [WORKFLOW],   // Slice 769 A4: lists the workflows to find jobs that run DinoReader.Tests
   '.github/scripts/play-upload.test.mjs': [WORKFLOW],
   '.github/scripts/rerun-no-runner.test.mjs': [WORKFLOW],
   '.github/scripts/ship-targets.test.mjs': [WORKFLOW, '.github/scripts/zz-new.mjs'],

@@ -300,6 +300,11 @@ def read_state(path):
                                  batch.EXIT_BATCH_FAILED) from error
 
 
+def manifest_clips(manifest):
+    """The clip file each sentence index and each spoken kind uses."""
+    return {key: entry.get("clip") for key, entry in [*manifest.entries.items(), *manifest.spoken.items()]}
+
+
 def plan_line(unit):
     return f"{unit.name}: {len(unit.sentences)} pieces, {len(unit.fresh)} need a batch request"
 
@@ -430,9 +435,11 @@ class RenderAll:
     def prepare_unit(self, unit, state, covered):
         generator, runner = unit.generator, unit.runner
         os.makedirs(generator.folder, exist_ok=True)
+        before = manifest_clips(generator.manifest)
         if generator.manifest.drop_stale(*generator.current_identities(unit.sentences)):
             generator.manifest.save(unit.keep)
         unit.misses = runner.settle_cached(unit.groups, unit.summary)
+        swapped = manifest_clips(generator.manifest) != before  # Slice 770: a song that was added or removed changes the book without any request
         wanted = set(unit.misses)
         runner.silent = [stem for stem in state["silent"].get(unit.name, []) if stem in wanted]
         runner.failures = {stem: n for stem, n in state["failures"].get(unit.name, {}).items() if stem in wanted}
@@ -441,7 +448,7 @@ class RenderAll:
         unit.held += sorted(stem for stem in runner.exhausted(runner.failures) if stem in wanted and stem not in covered)
         unit.summary.held.update(unit.held)
         unit.chunks = self.chunks_of(unit)
-        unit.changed =bool(unit.chunks) or unit.summary.rendered > 0 or any(job["unit"] == unit.name for job in self.pending) or unit.name in self.changed
+        unit.changed = bool(unit.chunks) or swapped or unit.summary.rendered > 0 or any(job["unit"] == unit.name for job in self.pending) or unit.name in self.changed
 
     def prepare_readonly(self):
         """The plan without a write: the misses as the cache sees them (no encode, no manifest or state change), minus what a pending job or an open intent already covers."""
