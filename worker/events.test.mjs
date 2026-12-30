@@ -508,6 +508,21 @@ test("Dino takes the new-books pop-up and notification-tap counts about no book 
   assert.equal(parseEvent({ ...noBook, name: "new_books_notification_opened", book: BOOK, source: "shelf" }), null);
 });
 
+test("Dino takes the start time about no book, whole seconds in count, the start picture in detail (Slice 764)", () => {
+  const noBook = { ...shelfEvent, book: "none", source: "none", language: "und", name: "start_time" };
+  for (const detail of ["picture", "picture_expired", "no_picture"]) {
+    const parsed = parseEvent({ ...noBook, count: 7, detail });
+    assert.notEqual(parsed, null, detail);
+    assert.equal(parsed.detail, detail);
+    assert.equal(parsed.count, 7);
+    assert.equal(parsed.deviceCount, -1);
+    assert.equal(parseEvent({ ...noBook, count: 7, detail, book: BOOK, source: "shelf" }), null, detail);
+  }
+  for (const detail of [undefined, "", "x", "Picture", "expired", "picture:no_picture"]) {
+    assert.equal(parseEvent({ ...noBook, count: 7, detail }), null, String(detail));
+  }
+});
+
 test("Dino takes the failed-save count about a book, with a closed two-part detail (Slice 735)", () => {
   for (const where of ["first", "next", "back_swipe", "leave"]) {
     for (const outcome of ["shown", "retry_saved", "retry_failed", "left_unsaved"]) {

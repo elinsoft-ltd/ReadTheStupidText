@@ -631,6 +631,10 @@ jobs:
         if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-desktop-vm ') }}
         run: ./tools/desktop-vm/test-memory-guard.ps1
 
+      - name: Desktop test processors switch self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-desktop-vm ') }}
+        run: ./tools/desktop-vm/test-processors.ps1
+
       - name: Desktop VM refresh memory check self-test (${{ matrix.shell }})
         if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-desktop-vm ') }}
         run: ./tools/desktop-vm/test-refresh-memory.ps1

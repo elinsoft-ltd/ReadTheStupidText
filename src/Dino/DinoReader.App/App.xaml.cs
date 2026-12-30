@@ -94,6 +94,9 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		DinoReader.Testing.StartupMarks.Mark("CreateWindow.PageBuilt"); // Slice 631 item 1: the first page is built; its handler and first layout follow
 		DinoReader.Testing.StartupMarks.WatchFirstPage(window, navigation);
 #endif
+#if WINDOWS && !DEBUG
+		StartTimeWatch.Watch(navigation, _services.GetRequiredService<UsageCounter>()); // Slice 764 item 4: the start's seconds, once per launch
+#endif
 		Action<string> openLink = code => OpenSonosLink(NavigationOf(window), code); // Slice 766: captures the window, so an ending window's Detach never equals (and removes) the live window's handler
 		window.Created += (_, _) => SonosLinkRouter.Attach(openLink); // Slice 438: a link that started the app waits for the window
 		window.Destroying += (_, _) => SonosLinkRouter.Detach(openLink); // a link arriving while the window is gone waits for the next one
@@ -107,6 +110,8 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		window.Resumed += (_, _) => Spanned("App.RetryPrices", store.RetryPrices);
 		StartLock(window); // Slice 418: the 30-second lock ticks for the whole life of the window
 #if WINDOWS
+		StartPicture.Follow(window, navigation); // Slice 764 item 6: the start picture goes when the first page has its first layout
+		SingleInstanceHost.Attach(window); // Slice 764 item 2: shows a start that waited for the window; the key is given back when it is destroyed
 		DinoWindowFrame.Attach(window); // Slice 235: size, minimum, remembered place and title bar of the desktop window
 		DinoTitleBar.Watch(window); // Slice 235 part B: the title bar follows the top-most page, a modal opening or closing included
 #endif
