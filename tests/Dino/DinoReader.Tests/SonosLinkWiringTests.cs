@@ -145,6 +145,22 @@ public sealed class SonosLinkWiringTests
         AssertInOrder(plan, "ShowTimeLeft(plan,", "SendConfirmAsync(language, proof, claim, cancel)");
     }
 
+    // Review medium #1: the page closes at once after a link, so the time left comes from a quiet read when the page shows, with no wait overlay and nothing sent.
+    [Fact]
+    public void The_time_left_is_read_quietly_when_the_page_shows_and_only_while_paid_books_are_on()
+    {
+        string source = App("SonosLinkPage.xaml.cs");
+        string appearing = Body(source, "protected override void OnAppearing");
+        string quiet = Body(source, "async Task ShowTimeLeftOnOpenAsync");
+
+        Assert.Contains("SonosPlus.PaidBooksOn(_sales.ConfigKnown, _sales.Enabled)", appearing);
+        Assert.Contains("BackgroundWork.Run(FallbackArea.Store, ShowTimeLeftOnOpenAsync", appearing);
+        Assert.Contains("_timeLeftAsked = true;", appearing);
+        AssertInOrder(quiet, "ReadPlanForSonosAsync(CancellationToken.None)", "ShowTimeLeft(plan");
+        Assert.DoesNotContain("_wait.", quiet);
+        Assert.DoesNotContain("SendConfirmAsync", quiet);
+    }
+
     [Fact]
     public void A_trip_nobody_comes_back_from_ends_by_itself_and_keeps_the_sonos_activity_for_the_press()
     {

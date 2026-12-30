@@ -2,7 +2,9 @@ using System.Net;
 using System.Text;
 using DinoReader.Core;
 using DinoReader.Resources.Strings;
+using Sirous.Reading.Application;
 using Sirous.Reading.Application.Reading;
+using Sirous.Reading.Application.Usage;
 using Sirous.Reading.Mobile.Shared.Waiting;
 
 namespace DinoReader;
@@ -40,6 +42,7 @@ public partial class SonosLinkPage : ContentPage
 	private bool _claimResolved;
 	private bool _handbackCounted;
 	private bool _offerPlus; // Slice 771 C2: the store said there is no running plan: the button now takes the grown-up to Dino Plus and nothing is linked
+	private bool _timeLeftAsked; // the quiet read for the time left runs once per page
 	private bool _afterPlus; // the page came back from the Plus page: the next answer says whether Plus was taken
 	private const string ReconnectKey = "dino.sonos.reconnect"; // the next reconnect date the Worker gave at the last Connect (a date only)
 #if ANDROID
@@ -72,6 +75,29 @@ public partial class SonosLinkPage : ContentPage
 		ShowError(AppResources.SonosPlus_PhoneOnly, "windows: connect from the phone");
 	}
 #endif
+
+	// Review medium #1 of Slice 771 C: the page closes at once after a link, so the time left is read where it can be seen: a quiet store read starts when the page shows (no wait, no overlay, nothing sent) and the line appears as soon as the
+	// store has given an end. A store that answers no plan, not known or nothing says nothing here; the press says it. Skipped while the paid books are off and on Windows.
+	protected override void OnAppearing()
+	{
+		base.OnAppearing();
+#if !WINDOWS
+		if (!_timeLeftAsked && SonosPlus.PaidBooksOn(_sales.ConfigKnown, _sales.Enabled))
+		{
+			_timeLeftAsked = true;
+			BackgroundWork.Run(FallbackArea.Store, ShowTimeLeftOnOpenAsync, FallbackReason.StoreFailed);
+		}
+#endif
+	}
+
+	private async Task ShowTimeLeftOnOpenAsync()
+	{
+		SonosPlanRead plan = await _purchases.ReadPlanForSonosAsync(CancellationToken.None);
+		if (plan.Answer == SonosPlanAnswer.Plus)
+		{
+			await MainThread.InvokeOnMainThreadAsync(() => ShowTimeLeft(plan, new SonosConnectDates(null, null)));
+		}
+	}
 
 	// Slice 771 C3: the 3-month rule is said on the page; a kept next date (made at the last Connect, from the Worker) is shown, and one that has passed says it is time. No kept date, none shown.
 	private void ShowReconnect()
@@ -407,7 +433,11 @@ public partial class SonosLinkPage : ContentPage
 			await Navigation.PopAsync(animated: false);
 		}
 
-		_mode.Enter(); // review high #1: the gate answered yes but did not unlock the shelf, and a locked shelf shows no Store tab
+		if (!_mode.IsGrownUp)
+		{
+			_mode.Enter(); // review high #1: the gate answered yes but did not unlock the shelf, and a locked shelf shows no Store tab (an unlocked shelf keeps its lock clock and sees no second unlock)
+		}
+
 		_mode.SelectTab(CornerTab.Store);
 		Log("to the plus page");
 	}
@@ -597,7 +627,13 @@ internal static class SonosPlusTrip
 	}
 
 	/// <summary>Ends a trip nobody came back from (the watch ran out); the code is left to expire as today.</summary>
-	public static void Cancel() => _code = null;
+	public static void Cancel()
+	{
+		_code = null;
+#if ANDROID
+		_host = null;
+#endif
+	}
 
 	/// <summary>The kept story language for <paramref name="code"/> when the page opens after a trip, once; null for any other opening or a trip that is over.</summary>
 	public static SonosTrip? Take(string code)
@@ -609,7 +645,9 @@ internal static class SonosPlusTrip
 
 		_code = null;
 #if ANDROID
-		return new SonosTrip(_language, _host);
+		Android.App.Activity? host = _host;
+		_host = null; // review medium small #4: a static activity is never kept past the trip
+		return new SonosTrip(_language, host);
 #else
 		return new SonosTrip(_language, null);
 #endif
