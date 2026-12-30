@@ -10,6 +10,7 @@ namespace DinoReader;
 public partial class StorePage
 {
 	private VerticalStackLayout? _tourFreeRow;
+	private bool _tourHomeTopPending;
 
 	/// <summary>The free row for the tour's ring, or null while it is not drawn (the Store offline or still loading, no free books).</summary>
 	internal View? TourFreeRow => _tourFreeRow is { IsVisible: true, Handler: not null } row && IsVisible ? row : null;
@@ -21,8 +22,22 @@ public partial class StorePage
 	internal void TourShowHomeTop()
 	{
 		CloseAllBooks(); // does nothing while All books is not open
-		_ = BackgroundWork.Run(FallbackArea.Store, () => HomeScroll.ScrollToAsync(0, 0, false), FallbackReason.StoreFailed);
+		ScrollHomeToTop();
+		_tourHomeTopPending = !IsVisible; // a hidden tab may ignore the scroll: the next Appearing does it again
 	}
+
+	// Called first thing in Appearing, once, for a scroll asked for while the tab was hidden.
+	private void ApplyTourHomeTop()
+	{
+		if (_tourHomeTopPending)
+		{
+			_tourHomeTopPending = false;
+			ScrollHomeToTop();
+		}
+	}
+
+	private void ScrollHomeToTop() =>
+		_ = BackgroundWork.Run(FallbackArea.Store, () => HomeScroll.ScrollToAsync(0, 0, false), FallbackReason.StoreFailed);
 
 	private void OnHomeCardOpened(object? sender, EventArgs e) // no-tap-count: opening a book is navigation (a free book's tap at T1 is counted by the shelf's own Book press, see below)
 	{

@@ -49,7 +49,7 @@ Also touched, outside the first Touches line: `src/Dino/DinoReader.App/CornerTab
 ## Built (batch 3)
 
 - Found: the Windows check `dino-old-user-tour` showed no card because the Store home was still scrolled down and the Free books row was off screen; on the iPhone simulator the flows tapped Good Enough, which the live store sells, so the shelf locked it after the restart.
-- Changed: the tour's first stop now closes All books and scrolls the Store home to the top (`StorePage.TourShowHomeTop`, once per prepare, also when the Store is in front), with a source test; the two iOS flows tap the 2nd Free books card (The Three Little Pigs, free on the live list) instead of the 1st. Also touched: `src/Dino/DinoReader.App/Tour/StorePage.Tour.cs` (under 20 lines).
+- Changed: the tour's first stop now closes All books and scrolls the Store home to the top (`StorePage.TourShowHomeTop`, once per prepare, also when the Store is in front), with a source test; the two iOS flows tap the 2nd Free books card (The Three Little Pigs, free on the live list) instead of the 1st. A Store tab still hidden when asked scrolls again when it appears (review finding 1). Also touched: `src/Dino/DinoReader.App/Tour/StorePage.Tour.cs` and `src/Dino/DinoReader.App/StorePage.xaml.cs` (each under 20 lines).
 
 ## Not yet verified
 

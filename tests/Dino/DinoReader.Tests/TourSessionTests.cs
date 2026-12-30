@@ -301,6 +301,8 @@ public partial class TourUsageAndRemovalTests
         string store = App("Tour", "StorePage.Tour.cs");
 
         Assert.Matches(@"if \(step == TourStep\.FreeBook\)\s*\{\s*_store\?\.TourShowHomeTop\(\);", prepare); // outside the tab-change branch, so a Store already in front is scrolled too
+        Assert.Contains("_tourHomeTopPending = !IsVisible;", store); // finding 1 of s778-medium-2: a hidden Store scrolls again when it appears
+        Assert.Matches(@"AcceptNewBooksHandOff\(\);[^\n]*\n\s*ApplyTourHomeTop\(\);", App("StorePage.xaml.cs"));
         Assert.Contains("CloseAllBooks();", store);
         Assert.Contains("HomeScroll.ScrollToAsync(0, 0, false)", store);
         Assert.Contains("if (step == TourStep.FreeBook && !Pulls.TryPull(step))", Session()); // one prepare per stop and run: a person who scrolls on purpose afterwards is not pulled back
