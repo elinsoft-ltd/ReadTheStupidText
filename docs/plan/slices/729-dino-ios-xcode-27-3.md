@@ -7,7 +7,7 @@
 
 *Plan-cleanup check 2026-12-27: keep open, items 1-3 still not started (no 729 or Xcode branch or PR; `origin/main` still pins SDK and workload set 11.0.100 and Xcode 27.2; this PC has SDK 11.0.100 only). Read live: the .NET iOS release for Xcode 27.3 (27.3.11109) is still the latest, SDK 11.0.101 is out, the image release is still 20261216.0451 with Xcode 27.3 build 27C47, and #15534 and #15553 are open with no newer comment about a new image. Nothing holds the start; the picker leaves it out only for its place in the order. #15291 (no free `macos-15` runners) is about runner supply, not this Xcode, so it left the Watch line in `plan.md`.*
 
-*Built 2026-12-30 (wave slice-729), draft PR; the signed device build, its TestFlight upload and light and dark on the iOS simulator are not yet verified.* Planned 2026-12-24. Owner, 2026-12-24: "should we not requst Xcode 27.3", then "add if you need new slice". No other slice covers it ([Slice 379](379-everything-to-latest-stable.md) moved to 27.2).
+*Built 2026-12-30 (wave slice-729), merged as PR #2747 (061f97172), not released yet; the signed device build, its TestFlight upload and light and dark on the iOS simulator are not yet verified.* Planned 2026-12-24. Owner, 2026-12-24: "should we not requst Xcode 27.3", then "add if you need new slice". No other slice covers it ([Slice 379](379-everything-to-latest-stable.md) moved to 27.2).
 
 **Why.** Xcode 27.3 is Apple's newest release and .NET supports it since 18 December: iOS SDK 27.3.11109 in workload set 11.0.101.2, which needs SDK 11.0.101 ([release](https://github.com/dotnet/macios/releases/tag/dotnet-11.0.1xx-xcode27.3-11109)). There is nothing to request from GitHub: image 20261216.0451.1 already holds Xcode 27.3 build 27C47 at `/Applications/Xcode_27.3.app`, the same build Apple released on 14 December (Xcode Cloud lists 27C47 as its latest release), although the image's [readme](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md) names it "Release Candidate". GitHub keeps [#15534](https://github.com/actions/runner-images/issues/15534) open for CoreSimulator bugs that this Xcode brought to the image; that is a *Watch* line in `plan.md`, not part of this slice. The move does nothing for jobs that get no Mac.
 
@@ -66,7 +66,7 @@ SDK, workload set and Xcode move together, as in Slice 379.
 - [session] Light and dark on the iOS simulator, including a dark cold launch (neither the `dinoreader-ios-sim` workflow nor its flow switches the appearance).
 - [session] The signed device build and its TestFlight upload (next release; a *Watch* line, it does not hold the slice).
 
-Lines of the root `CLAUDE.md` to lift later (still name 11.0.100): line 63 (`.NET 11 (SDK 11.0.100, MAUI 11; Slice 379)`) and line 89 (`installed system-wide since 2026-11-18 (11.0.100 in C:\Program Files\dotnet ...`, `global.json`'s 11.0.100).
+Root `CLAUDE.md` lines that named SDK 11.0.100 (lines 63 and 89): updated to 11.0.101 (lifted 2026-12-30).
 
 ## Review
 
@@ -81,10 +81,7 @@ Findings files, all five with 0 important findings: `D:/ReadTheStupidText-worktr
 
 #### Small review findings (not fixed)
 
-- `.maestro/dino/leave-book-stops-read.yaml:50` This flow, `default-view-per-book.yaml` and `ios-leave-book-stops-read.yaml` still open the locked `good-enough` (`reviews/s729-high.md` #1). Same as the finding bullet under item 2.
-- `.github/workflows/dinoreader-windows.yml:300` The NuGet cache key holds neither the SDK version nor the workload set (`reviews/s729-high.md` #2). Same as `729-medium.md` #1 below.
-- `.github/workflows/dinoreader-windows.yml:186` The comment says `SDK_VERSION` and `WORKLOAD_SET` "must match each other", but they are now 11.0.101 and 11.0.101.2 (`reviews/s729-high.md` #3)
-- `.github/workflows/dinoreader-windows.yml:300` The Windows NuGet cache key does not change with the SDK pin, so the new runtime packs are never saved (`reviews/729-medium.md` #1)
+- 6 lines, moved to docs/plan/small-findings.md (three from the list below and three from the numbered list under it). The lines kept here are fixed, closed or repeats of a moved one.
 - `CLAUDE.md:89` Root project notes still name SDK 11.0.100, lines 63 and 89 (`reviews/729-medium.md` #2). Still open: the root file is not edited here (the index pass lifts it).
 - `tools/cloud/ensure-dotnet.sh:41` The installed-SDK check matches any 11.0.1xx and ignores the 11.0.101 patch floor (`reviews/729-medium.md` #3). Fixed: the floor is 11.0.101 in `global.json` and `ensure-dotnet.sh`, and the check counts only versions at or above it.
 - `docs/plan/slices/729-dino-ios-xcode-27-3.md:38` The item 3 batch note said the `.github/CLAUDE.md` local-build line says SDK 11.0.101 is installed system-wide (`reviews/729-check.md` #1). No longer true: the note is corrected.
@@ -95,8 +92,4 @@ Findings files, all five with 0 important findings: `D:/ReadTheStupidText-worktr
 - `docs/plan/slices/729-dino-ios-xcode-27-3.md:41` The batch 1 note still listed the PC install as open (`reviews/s729-b3-2-medium-2.md` #4). Fixed by this docs pass.
 - `reviews/s729-b3-2-medium-2.md` #5: dropped, it concerns only RTST workflows.
 
-Small findings of the s729-b3 review (`D:/ReadTheStupidText-worktrees/reviews/s729-b3-medium.md`); only #3 is corrected:
-1. `IosSystemTheme.cs:28` the value is light until a scene connects, so a dark cold launch is to be confirmed on a device.
-2. `IosSystemTheme.cs:28` the cached style is used after the last scene is gone.
-3. The slice file contradicted the code (SDK floor, READERS line, PC install): corrected in batch 3-2.
-4. `tools/cloud/ensure-dotnet.sh:57` relies on the ascending order of `--list-sdks`; an image below the floor gives a misleading error.
+Small findings of the s729-b3 review (`D:/ReadTheStupidText-worktrees/reviews/s729-b3-medium.md`): #1, #2 and #4 are in docs/plan/small-findings.md; #3 (the slice file contradicted the code: SDK floor, READERS line, PC install) was corrected in batch 3-2.
