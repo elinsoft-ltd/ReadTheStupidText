@@ -119,6 +119,8 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | no good at a job (an old tale's "unfit for his office") | «کارِشو بلد نیست»، «کارَمو بلد نیستم» | «لایقِ مقامش نیست» | what people say; the bookish phrase means nothing to a child (writer, emperors-new-clothes, 2026-12-29) |
 | trickster, swindler | حُقّه‌باز | کلاهبردار | the word children know (writer, emperors-new-clothes, 2026-12-29; not yet heard) |
 | the parade (a festive procession) | جَشن («جَشنِ بزرگ») | رژه | «رژه» is soldiers marching (writer, emperors-new-clothes, 2026-12-29) |
+| shivered, went all shivery (from a fright or a bad feeling) | لَرزید («پادشاه یهو لَرزید») | «مورمورِش شد» | "wrong translation. it should say \"larzid\"" (owner, 2026-12-30, emperors-new-clothes page 25) |
+| cleverer, meaning wiser (sees or says the truth) | داناتر («از همه‌ی ما داناتر بود») | «باهوش‌تر» | "\"daanaatar\" is correct" (owner, 2026-12-30, emperors-new-clothes, last page); «باهوش» stays for quick-witted |
 | Open sesame! (the magic words) | «کُنجِد، باز شو!» (and «کُنجِد!» alone), the same on every page | an unmarked «کنجد»; a made-up «سِسامی» | the Farsi tellings of Ali Baba say «کنجد»; marked so the voice says konjed (ali-baba, 2026-12-06) |
 | barley | جَو (with its vowel mark) | an unmarked «جو» | unmarked it reads «جو» (a stream); Cassim's "Open barley!" (ali-baba, 2026-12-06) |
 | trick | کَلَک (with its vowel marks, in every form: «کَلَکِ»، «کَلَکِت») | an unmarked «کلک» | unmarked the voice reads kolak; it must be kalak (owner, 2026-12-06, ali-baba) |
