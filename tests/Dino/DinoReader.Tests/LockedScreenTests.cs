@@ -170,7 +170,7 @@ public sealed class ShelfPreviewEventsTests
 
         Assert.Contains("_coverBudget = CoverFetchesPerBuild;", SourceText.BodyOf(source, "ChildShelfTiles"));
         Assert.Contains("_coverBudget > 0", cover);
-        Assert.Contains("_coverBudget--", cover);
+        Assert.True(cover.IndexOf("if (!cover.IsCompleted)", StringComparison.Ordinal) is var gate and > 0 && cover.IndexOf("_coverBudget--", StringComparison.Ordinal) > gate); // review 2: only a fetch still running costs budget; a cover already on disk costs none
         Assert.DoesNotContain("ShowCoverWhenInAsync", cover); // that one rebuilds the shelf for every single cover
         Assert.Contains("Interlocked.Exchange(ref _coverRefreshQueued, 1)", landed);
         Assert.Equal(1, Regex.Matches(landed, @"RequestShelfRefresh\(").Count);

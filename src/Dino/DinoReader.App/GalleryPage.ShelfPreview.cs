@@ -87,11 +87,11 @@ public partial class GalleryPage
 		bool failed = known && cover!.IsCompleted && !(cover.IsCompletedSuccessfully && cover.Result is not null);
 		if ((!known || (failed && !NetworkProbe.IsOffline())) && _coverBudget > 0)
 		{
-			_coverBudget--; // review 1: a build starts at most CoverFetchesPerBuild fetches (the newest books first); the next build, after these landed, starts the next ones
 			cover = FetchCoverAsync(item);
 			_arrivingCovers[item.Id] = cover;
 			if (!cover.IsCompleted)
 			{
+				_coverBudget--; // review 1: a build starts at most CoverFetchesPerBuild real fetches (the newest books first); when they land, the next build starts the next ones. A cover already on disk completes at once and costs none (review 2).
 				BackgroundWork.Run(FallbackArea.Store, () => CoverLandedAsync(cover), FallbackReason.StoreFailed);
 			}
 		}
