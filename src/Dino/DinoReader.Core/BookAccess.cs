@@ -251,9 +251,9 @@ public static class BookAccess
     /// or one with no record is <see cref="ShelfAccess.LockedUnbought"/>, except that a book with no record stays readable until a store read has completed once on the device (<paramref name="readCompleted"/>), so a family
     /// that updates and starts offline is not locked by a read that never ran.
     /// </summary>
-    public static ShelfAccess ShelfAccessOf(bool paidBooksOn, bool sold, BookUnlock? recorded, bool boughtNow, bool subscriptionGrants, bool readCompleted)
+    public static ShelfAccess ShelfAccessOf(bool paidBooksOn, bool sold, BookUnlock? recorded, bool boughtNow, bool subscriptionGrants, bool readCompleted, bool kept = false)
     {
-        if (!paidBooksOn || !sold || boughtNow || subscriptionGrants || recorded == BookUnlock.Bought)
+        if (!paidBooksOn || !sold || boughtNow || subscriptionGrants || recorded == BookUnlock.Bought || kept) // Slice 773: a kept free book (KeptFreeBooks) is owned by the phone's own record
         {
             return ShelfAccess.Readable;
         }
@@ -431,8 +431,8 @@ public static class BookAccess
     private static bool Answered(string product, bool booksAnswered, bool plansAnswered) => SubscriptionProducts.Is(product) ? plansAnswered : booksAnswered;
 
     /// <summary>Whether a book already on the shelf may be updated from the store: not sold, or owned. A kept old copy gets no updates (and no request that would be refused).</summary>
-    public static bool MayUpdate(bool paidBooksOn, StoreItem item, IReadOnlySet<string> owned) =>
-        !IsSold(paidBooksOn, item) || OwnedProduct(item, owned) is not null;
+    public static bool MayUpdate(bool paidBooksOn, StoreItem item, IReadOnlySet<string> owned, bool kept = false) =>
+        kept || !IsSold(paidBooksOn, item) || OwnedProduct(item, owned) is not null; // Slice 773: a kept free book updates too
 
     /// <summary>The store's order (Slice 461): the books that are not sold first, then the sold ones, each group in the order it came in (the listing's tagged-first order is kept inside both). Never drops or adds a row.</summary>
     public static IReadOnlyList<T> FreeFirst<T>(bool paidBooksOn, IEnumerable<T> rows, Func<T, StoreItem> itemOf)

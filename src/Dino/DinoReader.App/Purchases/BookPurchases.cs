@@ -1669,7 +1669,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
 }
 
 /// <summary>What the app sells right now: the remote switch and the store's proofs, the one place StoreClient, the updater and the pages ask (Slice 346).</summary>
-public sealed class BookSales(AppConfigClient config, BookPurchases purchases, IServiceProvider? services = null)
+public sealed partial class BookSales(AppConfigClient config, BookPurchases purchases, IServiceProvider? services = null)
 {
     // Slice 666: the listing that says whether a shelf book is sold (the live one, else the last good one kept offline). Looked up when asked: StoreClient itself asks BookSales, so it cannot be a constructor argument.
     private Func<string, StoreItem?>? _listing;
@@ -1758,7 +1758,7 @@ public sealed class BookSales(AppConfigClient config, BookPurchases purchases, I
     {
         PurchaseSnapshot snapshot = purchases.Snapshot;
         string? price = BookAccess.PriceOf(item, snapshot.Prices);
-        return BookAccess.Plan(SwitchKnownOn, item, onShelf, purchases.OwnedShown, snapshot.Pending, price, purchases.Answer, lapsed: IsLocked(item.Id), finishing: IsFinishing(item));
+        return BookAccess.Plan(SwitchKnownOn && !IsKept(item.Id, onShelf), item, onShelf, purchases.OwnedShown, snapshot.Pending, price, purchases.Answer, lapsed: IsLocked(item.Id), finishing: IsFinishing(item));
     }
 
     /// <summary>Slice 754 part D: the book, or a plan that includes it, was just bought and the store has not listed it yet.</summary>
@@ -1783,7 +1783,7 @@ public sealed class BookSales(AppConfigClient config, BookPurchases purchases, I
         StoreItem? item = SwitchKnownOn ? Listing(bookId) : null; // Slice 666: no listing (an imported or own book) or a free one is never locked
         bool sold = item is not null && BookAccess.IsSold(true, item);
         bool boughtNow = sold && BookAccess.BoughtProduct(item!, purchases.OwnedKnown) is not null; // Slice 667: the live set with the kept one
-        return BookAccess.ShelfAccessOf(SwitchKnownOn, sold, purchases.Subscription.UnlockOf(bookId), boughtNow, purchases.SubscriptionActive, purchases.Subscription.ReadCompleted);
+        return BookAccess.ShelfAccessOf(SwitchKnownOn, sold, purchases.Subscription.UnlockOf(bookId), boughtNow, purchases.SubscriptionActive, purchases.Subscription.ReadCompleted, kept: IsKept(bookId, onShelf: true)); // Slice 773
     }
 
     /// <summary>Slice 666: the book is locked for either reason (subscription ended, or sold and not bought): greyed for parents, hidden from the child, never opened.</summary>
@@ -1828,6 +1828,7 @@ public sealed class BookSales(AppConfigClient config, BookPurchases purchases, I
         }
 
         int changed = purchases.Subscription.StampShelf(sold, bought, purchases.ReadCompletedThisSession);
+        CountKeptOnShelf(sold); // Slice 773
         PurchaseTrace.Line($"shelf stamped sold={sold.Count} bought={bought.Count} changed={changed}"); // Slice 666: the Debug-visible branch marker
         return changed;
     }
@@ -1837,7 +1838,7 @@ public sealed class BookSales(AppConfigClient config, BookPurchases purchases, I
     {
         if (story.SourceId is { } sourceId)
         {
-            purchases.Subscription.ForgetUnlock(sourceId);
+            ForgetOrKeep(sourceId); // Slice 773: a kept free book keeps its record
         }
     }
 
@@ -1845,5 +1846,5 @@ public sealed class BookSales(AppConfigClient config, BookPurchases purchases, I
     public void RecordDownload(StoreItem item) =>
         purchases.Subscription.RecordUnlock(item.Id, BookAccess.UnlockAtDownload(SwitchKnownOn, item, purchases.Snapshot.Owned));
 
-    public bool MayUpdate(StoreItem item) => BookAccess.MayUpdate(SwitchKnownOn, item, purchases.Snapshot.Owned);
+    public bool MayUpdate(StoreItem item) => BookAccess.MayUpdate(SwitchKnownOn, item, purchases.Snapshot.Owned, kept: IsKeptForRequest(item.Id)); // Slice 773
 }

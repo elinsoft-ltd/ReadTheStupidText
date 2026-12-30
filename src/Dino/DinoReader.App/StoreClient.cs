@@ -1270,6 +1270,12 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	private static async Task EnsureSuccessOrRefusalAsync(GuardedResponse response, bool refusals, CancellationToken cancel, CancellationToken callerCancel)
 	{
 		System.Net.HttpStatusCode status = response.Message.StatusCode;
+		if (status is System.Net.HttpStatusCode.PaymentRequired or System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.ServiceUnavailable or System.Net.HttpStatusCode.TooManyRequests
+			&& response.Message.RequestMessage is { RequestUri: { } sentTo } sent && sent.Headers.Contains(KeptFreeBooks.HeaderName))
+		{
+			_keptRefused(sentTo);
+		}
+
 		if (status == System.Net.HttpStatusCode.BadRequest)
 		{
 			string? message = await ReadMessageAsync(response, cancel, callerCancel);
@@ -1334,7 +1340,11 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	{
 		Uri uri = Resolve(path);
 		var request = new HttpRequestMessage(HttpMethod.Get, uri);
-		if (ProofFor(uri) is { } proof)
+		if (KeptFreeFor(uri))
+		{
+			request.Headers.TryAddWithoutValidation(KeptFreeBooks.HeaderName, KeptFreeBooks.HeaderValue); // Slice 773 A2: a kept free book's own files, never a print file; no proof beside it (the Worker judges a proof first and may answer 503/429)
+		}
+		else if (ProofFor(uri) is { } proof)
 		{
 			request.Headers.TryAddWithoutValidation(PurchaseProofs.HeaderName, proof);
 		}
@@ -1342,20 +1352,48 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		return request;
 	}
 
+	private static volatile Func<Uri, bool> _keptFreeFor = _ => false;
+
+	private static bool KeptFreeFor(Uri uri) => _keptFreeFor(uri);
+
 	private static volatile Func<Uri, string?> _proofFor = _ => null;
 
 	private static string? ProofFor(Uri uri) => _proofFor(uri);
 
 	/// <summary>Makes <paramref name="client"/> the source of purchase proofs for every store request (called once at start-up, so the static pack fetcher can send them too).</summary>
-	public static void InstallProofSource(StoreClient client) => _proofFor = client.ProofHeaderFor;
+	public static void InstallProofSource(StoreClient client)
+	{
+		_proofFor = client.ProofHeaderFor;
+		_keptFreeFor = client.IsKeptRequest; // Slice 773: only our own store host reaches here, like the proof (Resolve rejects any other)
+		_keptRefused = client.CountKeptRefused;
+	}
+
+	private static volatile Action<Uri> _keptRefused = _ => { };
+
+	private bool IsKeptRequest(Uri uri) => StoreFileProof.IsKeptRequest(uri, sales.IsKeptForRequest);
+
+	private void CountKeptRefused(Uri uri)
+	{
+		if (StoreFileProof.BookIdOf(uri) is { } id)
+		{
+			sales.CountKept(id, null, KeptFreeDetail.Refused); // Slice 773 A4: a family our server turned away
+		}
+	}
 
 	// Only the files of a book that the known listing says is sold. Slice 754 B: the listing is also the saved one (a row the shop shows while the list cannot load), and unknown settings count as sold.
 	private string? ProofHeaderFor(Uri uri) =>
 		StoreFileProof.HeaderFor(uri, ListedItem, sales.ConfigKnown, sales.Enabled, sales.Purchases.Snapshot.Proofs, sales.Purchases.StoreName);
 
 	// Slice 754 B3: a download no longer waits for the settings, so while they are unknown the record counts the book as sold; "free" would be kept for good on a book the subscription opened.
-	private void RecordUnlock(StoreItem item) =>
+	private void RecordUnlock(StoreItem item)
+	{
+		if (sales.IsKeptForRequest(item.Id))
+		{
+			sales.CountKept(item.Id, item.Language, KeptFreeDetail.Download); // Slice 773 A4; the record stays Free: Merge never replaces it
+		}
+
 		sales.Purchases.Subscription.RecordUnlock(item.Id, BookAccess.UnlockAtDownload(sales.EnabledForOffer, item, sales.Purchases.Snapshot.Owned));
+	}
 
 	/// <summary>
 	/// The books a background job (update check, shelf audio) may ask the store for (Slice 346): not sold, or owned. A sold book that is not owned, such as a copy kept from before the sale, is left out, so no

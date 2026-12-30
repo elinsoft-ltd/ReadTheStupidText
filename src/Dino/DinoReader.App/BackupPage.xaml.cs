@@ -507,13 +507,22 @@ public partial class BackupPage : ContentPage, IGrownUpPage, ICornerSubPage
 	}
 
 	// The few settings a backup carries (reading speed, animal sounds), through Dino's own preference classes.
-	private static Dictionary<string, string> SettingsToSave() => new()
+	private Dictionary<string, string> SettingsToSave()
 	{
-		[BackupSettings.ReadingSpeedKey] = BackupSettings.SpeedText(ReadingSpeedPreference.Load().Value),
-		[BackupSettings.AnimalSoundsKey] = AnimalSoundsPreference.Load() ? "true" : "false",
-	};
+		var settings = new Dictionary<string, string>
+		{
+			[BackupSettings.ReadingSpeedKey] = BackupSettings.SpeedText(ReadingSpeedPreference.Load().Value),
+			[BackupSettings.AnimalSoundsKey] = AnimalSoundsPreference.Load() ? "true" : "false",
+		};
+		if (_store.Sales.KeptBackupValue() is { Length: > 0 } kept)
+		{
+			settings[BackupSettings.KeptFreeKey] = kept; // Slice 773 A3
+		}
 
-	private static async Task ApplySettingsAsync(string path)
+		return settings;
+	}
+
+	private async Task ApplySettingsAsync(string path)
 	{
 		await using FileStream file = File.OpenRead(path);
 		IReadOnlyDictionary<string, string> settings = await StoryBackupReader.ReadSettingsAsync(file);
@@ -525,6 +534,11 @@ public partial class BackupPage : ContentPage, IGrownUpPage, ICornerSubPage
 		if (settings.TryGetValue(BackupSettings.AnimalSoundsKey, out string? sounds))
 		{
 			AnimalSoundsPreference.Save(sounds == "true");
+		}
+
+		if (settings.TryGetValue(BackupSettings.KeptFreeKey, out string? kept))
+		{
+			_store.Sales.RestoreKept(KeptFreeBooks.FromBackupValue(kept)); // Slice 773 A3: adds records, never removes or changes one
 		}
 	}
 
