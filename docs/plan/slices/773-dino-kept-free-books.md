@@ -61,6 +61,8 @@ Decided by this session, shown in the plan the owner answered with "plan it":
 - [ ] **B3.** The `kept_free` event and its details in the closed lists. Check the privacy text; it changes only if this sends anything new about a person (it does not: no id is sent).
 
 **C. Everything that assumes today's 4 free books follows the live list**
+
+*In progress (claimed).*
 **Touches, part C:** `src/Dino/DinoReader.App/Testing/FullShelfPlan.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/TestStore.cs` (over 20 lines), `tools/dino/full-shelf-books.json` (under 20 lines), `tools/dino/alexa-book-names.mjs` (under 20 lines), `worker/alexa.test.mjs` (under 20 lines), `tests/Dino/DinoReader.Tests/StoreHomeTests.cs` (under 20 lines), `.maestro/dino/*.yaml` (over 20 lines), `tools/desktop-vm/checks/dino-*.ps1` (under 20 lines)
 **Waits for:** none
 
