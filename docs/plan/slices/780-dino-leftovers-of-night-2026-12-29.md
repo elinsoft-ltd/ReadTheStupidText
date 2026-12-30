@@ -6,7 +6,7 @@
 
 **Untried:** none
 
-**Touches:** `.github/workflows/release-dino.yml`, `.github/scripts/`, `tools/emulator/`, `tools/dino/`, `worker/sonos*`, `src/Dino/DinoReader.App/`, `src/Dino/DinoReader.Core/`, `tools/lease-common.ps1`, `tools/test-targets.ps1`, `tests/Dino/`, `docs/plan/slices/771*`.
+**Touches:** `.github/workflows/release-dino.yml`, `.github/scripts/**`, `tools/emulator/**`, `tools/dino/**`, `worker/sonos*`, `src/Dino/DinoReader.App/**`, `src/Dino/DinoReader.Core/**`, `tools/lease-common.ps1`, `tools/test-targets.ps1`, `tests/Dino/**`, `docs/plan/slices/771*`.
 
 **Analytics:** none: leftovers; a user-facing change found here adds its own.
 
