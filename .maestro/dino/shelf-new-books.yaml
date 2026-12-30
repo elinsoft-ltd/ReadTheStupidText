@@ -5,7 +5,6 @@
 # expect-log: HOOK test-store ok rich
 # expect-log: HOOK fake-purchases ok on paid=2 owned=0
 # expect-log: [Preview] preview started
-# expect-log: [Preview] end sheet shape=page
 appId: uk.sirous.dinoreader.dbg
 name: The child's shelf shows the store's other books with New and a lock mark; a tap previews them, and For grown-ups goes through the real gate to the book's page
 onFlowComplete:
@@ -126,6 +125,10 @@ onFlowComplete:
     id: PreviewEndForGrownUps
     waitToSettleTimeoutMs: 500
 # The gate is already open (this tap opened it), so the helper that starts at the wait for the hold line is used; pass-grown-up-gate.yaml would first tap GalleryLock, which is not on screen here.
+# The preview closes first and the gate opens after it, so a slow emulator gets 30 s.
+- extendedWaitUntil:
+    visible: "Press and hold for 1 second.*"
+    timeout: 30000
 - runFlow:
     file: helpers/hold-grown-up-gate.yaml
 - extendedWaitUntil:

@@ -57,7 +57,8 @@ internal sealed class PreviewEndSheet : Grid
 	private ScrollView _scroll = null!; // set by NewCard: the scrolling card of every shape but the page
 	private bool _twoPane;
 	private bool _pageLayout; // the views are now laid out as the board's page (see UsePage)
-	private Image _image = null!; // the book's picture: in the small cover, or in the page's big picture
+	private bool _markDue; // this opening's shape is not in the Debug log yet (see ShowOnceSized)
+	private Image _image = null!; // the book's picture in the small cover; the page has its own (see NewPageCover)
 	private Border _cover = null!;
 	private Border _pagePicture = null!;
 	private VerticalStackLayout _header = null!; // the cover and the words
@@ -108,8 +109,26 @@ internal sealed class PreviewEndSheet : Grid
 		Shape();
 	}
 
-	// The board's page on a phone held upright, a bottom sheet (at most 520 wide, centred) held sideways, a centred 460 pop-up with all four corners round on a tablet (Slice 648 F2, board PadPreviewEnd). A turn of the device re-shapes it where it stands.
 	private void Shape()
+	{
+		ApplyShape();
+		ShowOnceSized();
+	}
+
+	// Before the view has a size the shape is only a guess (the sheet), so the card is not drawn yet. The Debug line is written once per opening, with the shape then shown: a flow proves the shape from it (page, sheet, popup, twopane).
+	private void ShowOnceSized()
+	{
+		bool sized = Width > 0 && Height > 0;
+		_card.Opacity = sized ? 1 : 0;
+		if (sized && IsVisible && _markDue)
+		{
+			_markDue = false;
+			PreviewStore.Mark($"end sheet shape={_shape.ToString().ToLowerInvariant()} width={_card.WidthRequest:0}");
+		}
+	}
+
+	// The board's page on a phone held upright, a bottom sheet (at most 520 wide, centred) held sideways, a centred 460 pop-up with all four corners round on a tablet (Slice 648 F2, board PadPreviewEnd). A turn of the device re-shapes it where it stands.
+	private void ApplyShape()
 	{
 		if (_twoPane)
 		{
@@ -205,8 +224,6 @@ internal sealed class PreviewEndSheet : Grid
 		_pageLayout = page;
 		if (page)
 		{
-			_cover.Content = null;
-			_pagePicture.Content = _image;
 			_header.Remove(_text);
 			_pageScroll.Content = _text;
 			_content.Remove(_buttons);
@@ -225,8 +242,6 @@ internal sealed class PreviewEndSheet : Grid
 		_pageScroll.Content = null;
 		_header.Add(_text);
 		_text.Padding = new Thickness(0);
-		_pagePicture.Content = null;
-		_cover.Content = _image;
 	}
 
 	private void ShapeButtonFaces(double sides)
@@ -248,9 +263,9 @@ internal sealed class PreviewEndSheet : Grid
 
 	public void Open()
 	{
-		Shape(); // the size may have changed while the sheet was hidden
+		_markDue = true;
 		IsVisible = true;
-		PreviewStore.Mark($"end sheet shape={_shape.ToString().ToLowerInvariant()} width={_card.WidthRequest:0}"); // Debug: a flow proves the shape from this (page, sheet, popup, twopane)
+		Shape(); // the size may have changed while the sheet was hidden; with no size yet SizeChanged shows and marks it
 	}
 
 	public void Close() => IsVisible = false;
@@ -264,7 +279,7 @@ internal sealed class PreviewEndSheet : Grid
 		content.Add(_header = NewHeader(info));
 		_buttons = new VerticalStackLayout { Spacing = ButtonGap, Children = { NewBigButton(PreviewEndChoice.BackToBooks, "PreviewEndBackToBooks", AppResources.Preview_BackToBooks), NewQuietLink() } };
 		content.Add(_buttons);
-		NewPage();
+		NewPage(info.CoverFile);
 		_cardShape = new RoundRectangle { CornerRadius = new CornerRadius(SheetRadius, SheetRadius, 0, 0) };
 		return new Border
 		{
@@ -277,8 +292,8 @@ internal sealed class PreviewEndSheet : Grid
 		};
 	}
 
-	// The page's own frame (the views it will hold are moved in by UsePage): the picture row, the scrolling words row and the buttons row. The board's picture is cropped around 50% 30%; MAUI has no object-position, so it is centred.
-	private void NewPage()
+	// The page's own frame (the words and buttons it will hold are moved in by UsePage): the picture row, the scrolling words row and the buttons row.
+	private void NewPage(string? coverFile)
 	{
 		_pagePicture = new Border
 		{
@@ -288,10 +303,33 @@ internal sealed class PreviewEndSheet : Grid
 			HorizontalOptions = LayoutOptions.Fill,
 			VerticalOptions = LayoutOptions.Start,
 		};
+		if (coverFile is { } file)
+		{
+			_pagePicture.Content = NewPageCover(file);
+		}
+
 		_pageScroll = new ScrollView { Orientation = ScrollOrientation.Vertical, VerticalOptions = LayoutOptions.Fill };
 		_pageGrid = new Grid { RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto)], BackgroundColor = SheetFill };
 		_pageGrid.Add(_pagePicture, 0, 0);
 		_pageGrid.Add(_pageScroll, 0, 1);
+	}
+
+	// The board's picture: object-fit cover, centred sideways, held 30 % down what overflows. MAUI has no object-position, so the image is sized to that frame and clipped by the picture's rounded border, as the split preview's picture is.
+	private static AbsoluteLayout NewPageCover(string file)
+	{
+		double aspect = PageImageSize.Read(file) is { Height: > 0 } size ? size.Width / size.Height : 0; // 0: unknown, the picture fills the frame centred
+		var image = new Image { Source = ImageSource.FromFile(file), Aspect = Aspect.AspectFill, InputTransparent = true };
+		AbsoluteLayout.SetLayoutFlags(image, AbsoluteLayoutFlags.All);
+		AbsoluteLayout.SetLayoutBounds(image, new Rect(0, 0, 1, 1));
+		var host = new AbsoluteLayout { InputTransparent = true, Children = { image } };
+		host.SizeChanged += (_, _) =>
+		{
+			AbsoluteLayout.SetLayoutFlags(image, AbsoluteLayoutFlags.None);
+			var frame = StoreLayout.PreviewCoverFrame(host.Width, host.Height, aspect, StoreLayout.EndPagePictureFocusY);
+			AbsoluteLayout.SetLayoutBounds(image, new Rect(frame.X, frame.Y, frame.Width, frame.Height));
+			image.Aspect = aspect > 0 ? Aspect.Fill : Aspect.AspectFill;
+		};
+		return host;
 	}
 
 	// The board's end: the picture on top, then the centred title and body.

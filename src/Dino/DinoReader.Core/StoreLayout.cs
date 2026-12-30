@@ -444,8 +444,11 @@ public static class StoreLayout
     public const double PreviewPictureRadius = 18;
     public const double PreviewPictureFocusY = 0.38;
 
-    /// <summary>The frame a picture of <paramref name="aspect"/> (width over height) is drawn in so it covers an area, cropped to fill, centred sideways and held <see cref="PreviewPictureFocusY"/> of the way down what overflows (CSS object-position 50% 38%). An unknown shape fills the area.</summary>
-    public static (double X, double Y, double Width, double Height) PreviewCoverFrame(double areaWidth, double areaHeight, double aspect)
+    /// <summary>Where the picture of the preview's end page is held (board PreviewEnd, object-position 50% 30%): higher than the split preview's, so a cover keeps the first line of its title.</summary>
+    public const double EndPagePictureFocusY = 0.30;
+
+    /// <summary>The frame a picture of <paramref name="aspect"/> (width over height) is drawn in so it covers an area, cropped to fill, centred sideways and held <paramref name="focusY"/> of the way down what overflows (CSS object-position 50% and that share). An unknown shape fills the area.</summary>
+    public static (double X, double Y, double Width, double Height) PreviewCoverFrame(double areaWidth, double areaHeight, double aspect, double focusY = PreviewPictureFocusY)
     {
         if (areaWidth <= 0 || areaHeight <= 0 || aspect <= 0)
         {
@@ -455,7 +458,7 @@ public static class StoreLayout
         bool widthBound = areaWidth / areaHeight >= aspect;
         double width = widthBound ? areaWidth : areaHeight * aspect;
         double height = widthBound ? areaWidth / aspect : areaHeight;
-        return ((areaWidth - width) / 2, (areaHeight - height) * PreviewPictureFocusY, width, height);
+        return ((areaWidth - width) / 2, (areaHeight - height) * focusY, width, height);
     }
 
     // The phone's numbers, as the store had them (Slice 648 B to E). Windows and a fold-out phone keep them until F1 and F3.
