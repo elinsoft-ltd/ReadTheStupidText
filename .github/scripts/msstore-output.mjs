@@ -17,60 +17,60 @@ export const VALUE_REMOVED = '[removed]';
 export const WITHHELD = '[output withheld: the cleaner failed, read nothing from this step]';
 
 const ESC = String.fromCharCode(27);
-const URL_RE = /https?:\/\/\S*/gi;
-const PARTIAL_SCHEME_AT_END = /\bhttps?:?\/{0,2}$/i;
-const SECRET_NAMES = 'sig|sv|se|sp|sr|st|spr|skoid|sktid|token|access_token|accesstoken|sastoken|key|secret|client_secret|clientsecret|password|pwd|authorization|fileuploadurl|x-amz-signature|x-amz-credential';
-const SECRET_PAIR_RE = new RegExp(`(\\b(?:${SECRET_NAMES})["']?\\s*[:=]\\s*)(["']?)[^\\s"'&,{\\[]+`, 'gi');
+const COLOUR_RE = new RegExp(`${ESC}\\[[0-9;]*[A-Za-z]`, 'g');
+// The one address model: an address holds no whitespace, quote or <>. Any scheme, so one cut as `ht` / `tps://...` is caught too.
+const URL_RE = /[A-Za-z0-9+.-]*:\/\/[^\s"'<>]*/g;
+const ENDS_IN_ADDRESS_RE = /(?::\/\/[^\s"'<>]*|\bhttps?:?\/?)\s*$/i;
+const CONTINUATION_RE = /^\s*[^\s"'<>]*/;
+const WORD_RE = /[^\s"'<>]+/g;
+const QUERY_PIECE_RE = /%[0-9A-Fa-f]{2}|[?&][\w-]+=/;
+const LONG_RUN_RE = /[A-Za-z0-9+/=_%-]{40,}/g; // a GUID (36) stays
+// Long names also match inside a longer name (`MSSTORE_CLIENT_SECRET`, `sastoken`); the short SAS names only as whole names.
+const SECRET_NAME = '(?:[\\w-]*(?:secret|token|password|pwd|signature|credential|authorization|fileuploadurl)[\\w-]*|\\b(?:sig|sv|se|sp|sr|st|spr|skoid|sktid|key))';
+// A value may start with { or [, but a bracket alone before the line end is JSON structure.
+const SECRET_PAIR_RE = new RegExp(`(${SECRET_NAME}["']?\\s*[:=]\\s*)(["']?)(?![{\\[]\\s*$|\\[link removed\\])[^\\s"'&,]+`, 'gim');
 const BEARER_RE = /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}/gi;
 const JWT_RE = /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]*)?/g;
-const KEY_LINE_RE = /Ingestion API|can only update|in-progress submission|"?(?:message|details|code|target)"?\s*:/i;
+// `API said`: an address ending on the line before takes the first word, `Ingestion`, with it.
+const KEY_LINE_RE = /Ingestion API|API said|can only update|in-progress submission|"?(?:message|details|code|target)"?\s*:/i;
 const GENERIC_LINE_RE = /exception|error|fail/i;
-const ADDRESS_MATERIAL_RE = /:\/\/|[?&]\w+=|%[0-9A-Fa-f]{2}|[A-Za-z0-9%+/=_-]{30,}/;
 const SUBMISSION_ID_RE = /[0-9A-Z]{12}\/submissions\/\d+/g;
 
-/** True when the line's last word is an address that does not end in a closing quote (a JSON value `"https://...",` is complete; a wrapped one is cut mid-word). */
-function endsInsideAddress(line) {
-  const token = /\S*https?:\/\/\S*\s*$/i.exec(line);
-  return token !== null && !/["'],?\s*$/.test(token[0]);
-}
-
-/** Removes every address, also one wrapped over several lines: after a line that ends inside an address, every line up to the next blank line is dropped (a wrapped tail can hold spaces or be cut inside a key). */
+/**
+ * Replaces every address and never drops a line. An address that reaches the end of a line goes on with exactly the leading run of
+ * address characters on the next one, and further only when that run ends that line too. A blank line ends it.
+ * Accepted: when an address really ended at a line end, the next line loses its first word, and only that (a one-word line is
+ * emptied, so the line after it loses its first word too).
+ */
 export function redactUrls(text) {
-  const out = [];
   let inUrl = false;
-  for (const line of text.split(/\r?\n/)) {
-    if (inUrl && line.trim() !== '') continue;
-    const replaced = line.replace(URL_RE, LINK_REMOVED);
-    inUrl = replaced !== line ? endsInsideAddress(line) : PARTIAL_SCHEME_AT_END.test(line);
-    out.push(replaced);
-  }
-  return out.join('\n');
+  return text.split(/\r?\n/).map((line) => {
+    let rest = line;
+    if (inUrl && line.trim() !== '') {
+      rest = line.replace(CONTINUATION_RE, '');
+      if (rest.trim() === '') return '';
+    }
+    inUrl = ENDS_IN_ADDRESS_RE.test(rest);
+    return rest.replace(URL_RE, LINK_REMOVED);
+  }).join('\n');
 }
 
-/** Removes colours, addresses, bearer tokens, web tokens and `name=value` / `"name": "value"` pairs of secret-like names. */
+/** Removes colours and addresses, then (by word, never by line) query pieces, tokens, long opaque runs and values of secret-like names. */
 export function cleanOutput(text) {
-  const plain = text.replace(new RegExp(`${ESC}\\[[0-9;]*[A-Za-z]`, 'g'), '');
-  return redactUrls(plain)
+  return redactUrls(text.replace(COLOUR_RE, ''))
+    .replace(WORD_RE, (word) => (QUERY_PIECE_RE.test(word) ? VALUE_REMOVED : word))
     .replace(BEARER_RE, `$1 ${VALUE_REMOVED}`)
     .replace(JWT_RE, VALUE_REMOVED)
+    .replace(LONG_RUN_RE, VALUE_REMOVED)
     .replace(SECRET_PAIR_RE, `$1$2${VALUE_REMOVED}`);
 }
 
 const clip = (s) => (s.length > 300 ? `${s.slice(0, 300)}...` : s);
 const unique = (xs) => [...new Set(xs)];
 
-/**
- * The lines the reason is picked from. The log cleaner drops whole blocks after an address; the reason must still find its lines there, so it reads
- * the raw lines one by one and skips any that can hold address material (an address, a query pair, a percent code, a long opaque word), then cleans the rest.
- */
-function reasonCandidates(raw) {
-  const plain = raw.replace(new RegExp(`${ESC}\\[[0-9;]*[A-Za-z]`, 'g'), '');
-  return plain.split(/\r?\n/).map((l) => l.trim()).filter((l) => !ADDRESS_MATERIAL_RE.test(l)).map(cleanOutput);
-}
-
 /** { reason, links }: the lines that name the real reason (cleaned, at most 6) then a few generic error lines (at most 4); `links` are the submission ids the CLI printed. */
 export function publishReason(raw) {
-  const lines = reasonCandidates(raw);
+  const lines = cleanOutput(raw).split('\n').map((l) => l.trim());
   const key = unique(lines.filter((l) => KEY_LINE_RE.test(l))).slice(0, 6);
   const generic = unique(lines.filter((l) => GENERIC_LINE_RE.test(l) && !key.includes(l))).slice(0, 4);
   const reason = [...key, ...generic].map(clip).join(' | ');

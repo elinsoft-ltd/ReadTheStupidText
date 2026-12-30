@@ -13,7 +13,7 @@ const SIG = 'AbCdEf0123456789SIGNATUREmadeup';
 const WRAPPED = [
   'Uploading to https://madeup.blob.core.windows.net/container/pkg.msixupload?sv=2099-01-01&se=2099-01-01T00%3A00%3A00Z&sp=rwl&',
   `sr=b&sig=${SIG}%3D&extra=1234567890abcdefghijklmnopqrstuvwxyz`,
-  'AAAA tail with spaces ig=' + SIG,
+  'AAAAtail&ig=' + SIG,
   '',
   'Upload finished',
 ].join('\n');
@@ -80,6 +80,66 @@ test('the reason is found after a wrapped address and leaks none of its pieces',
   assert.match(r.reason, /can only update one submission/);
   assert.match(r.reason, /Exception: boom/);
   assert.ok(!r.reason.includes(SIG) && !r.reason.includes('madeup'));
+});
+
+// Both ways out of the script: the cleaned log and the annotation's reason.
+const bothOutputs = (raw) => [cleanOutput(raw), publishReason(raw).reason];
+const SAID = 'Ingestion API said: can only update one submission';
+
+test('a wrapped tail that shares its line with "error" or "failed" reaches neither output', () => {
+  const cases = [
+    'PUT https://madeup.example/a?sv=1&sig=Zq7Lm2\nRt9Kp4Wx failed with error',
+    'PUT https://madeup.example/a?sv=1&s\nig=Zq7Lm2Rt9Kp4Wx error',
+    'Uploading https://madeup.example/c/p?sv=1&se=2&s\nig=Zq7Lm2Rt9Kp4Wx%3D&sp=rw failed',
+  ];
+  for (const out of cases.flatMap(bothOutputs)) {
+    assert.ok(!/madeup|Zq7Lm2|Rt9Kp4/.test(out), out);
+    assert.match(out, /error|failed/);
+  }
+});
+
+test('a reason line with a GUID or a submission path keeps its words', () => {
+  const guid = `${SAID}. CorrelationId: 12345678-1234-1234-1234-123456789012`;
+  for (const out of bothOutputs(guid)) assert.equal(out, guid);
+  for (const out of bothOutputs(`${SAID}: ABCDEFGHIJKL/submissions/1234567890123456789`)) assert.equal(out, `${SAID}: [removed]`);
+});
+
+test('a reason line with a link or a query pair keeps its message', () => {
+  const json = '{"code":"InvalidParameterValue","message":"Image is invalid. See https://aka.ms/abc"}';
+  for (const out of bothOutputs(json)) assert.match(out, /Image is invalid\. See \[link removed\]"\}/);
+  for (const out of bothOutputs('Error: bad call /v1/x?skip=1 was refused')) assert.equal(out, 'Error: bad call [removed] was refused');
+});
+
+test('a reason on the line right after a wrapped tail, with no blank line, is found', () => {
+  const raw = `Request: PUT https://madeup.example/a?sv=1&\nsig=Zq7Lm2Rt9Kp4Wx\n${SAID}`;
+  for (const out of bothOutputs(raw)) {
+    assert.match(out, /can only update one submission/);
+    assert.ok(!/madeup|Zq7Lm2/.test(out), out);
+  }
+});
+
+test('a reason line that lost its first word after an address is still found', () => {
+  assert.match(publishReason('See https://madeup.example/a\nIngestion API said: Image is invalid').reason, /API said: Image is invalid/);
+});
+
+test('longer secret names and bracket-led values are removed, a bracket alone stays', () => {
+  const out = cleanOutput('MSSTORE_CLIENT_SECRET=madeupS3cret clientSecret: "madeupS3cret"\npassword={madeupS3cret sig=[madeupS3cret token=ab{madeupS3cret\n"sv": {');
+  assert.ok(!out.includes('madeupS3cret'), out);
+  assert.match(out, /"sv": \{$/);
+});
+
+test('wherever a long upload address is wrapped, no piece of its signature or host comes out', () => {
+  const host = 'zzmadeuphost.blob.core.windows.net';
+  const sig = 'Zq7Lm2Rt9Kp4Wx8Bn3Vc6Hj1Dg5Fs0%3D';
+  const put = `PUT https://${host}/ingest/pkg.msixupload?sv=2099-01-01&sr=b&sp=rwl&sig=${sig} failed with error`;
+  const pieces = [host, sig].flatMap((s) => Array.from({ length: s.length - 5 }, (_, i) => s.slice(i, i + 6)));
+  const atEveryPosition = Array.from({ length: put.length - 1 }, (_, i) => `${put.slice(0, i + 1)}\n${put.slice(i + 1)}`);
+  const atEveryWidth = Array.from({ length: 101 }, (_, i) => put.match(new RegExp(`.{1,${i + 20}}`, 'g')).join('\n'));
+  for (const wrapped of [...atEveryPosition, ...atEveryWidth]) {
+    const raw = `${wrapped}\n${SAID}`;
+    for (const out of bothOutputs(raw)) assert.deepEqual(pieces.filter((p) => out.includes(p)), [], raw);
+    assert.match(publishReason(raw).reason, /can only update/, raw);
+  }
 });
 
 test('the CLI prints the cleaned log, and the reason in two lines', () => {

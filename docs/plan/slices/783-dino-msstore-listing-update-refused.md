@@ -46,6 +46,14 @@ The API's documented refusals are only a general 400 (invalid request) and 409 (
 
 Findings files: `D:/ReadTheStupidText-worktrees/reviews/s783-b1-high.md` and `D:/ReadTheStupidText-worktrees/reviews/s783-b1-medium.md`. After the reviews, CI's actionlint failed on an apostrophe in the new job's message; fixed on the PC.
 
+third review: redesign of the msstore output cleaner, replaces s783-b1-check.md
+
+Findings file of the check pass: `D:/ReadTheStupidText-worktrees/reviews/s783-b1-check.md`.
+
+Fixed finding #1 (s783-b1-check.md): .github/scripts/msstore-output.mjs - .github/scripts/msstore-output.test.mjs "a wrapped tail that shares its line with "error" or "failed" reaches neither output"
+Fixed finding #2 (s783-b1-check.md): .github/scripts/msstore-output.mjs - .github/scripts/msstore-output.test.mjs "a reason line with a GUID or a submission path keeps its words"
+Fixed finding #3 (s783-b1-check.md): .github/scripts/msstore-output.mjs - .github/scripts/msstore-output.test.mjs "a reason line with a link or a query pair keeps its message"
+
 *From review:*
 - review read: D:/ReadTheStupidText-worktrees/reviews/s783-b1-high.md findings 8/8 "A wrapped upload address leaks its tail"
 - review read: D:/ReadTheStupidText-worktrees/reviews/s783-b1-medium.md findings 4/4 "every following line up to the next blank line is dropped"
@@ -57,12 +65,12 @@ Findings files: `D:/ReadTheStupidText-worktrees/reviews/s783-b1-high.md` and `D:
 #### Small review findings (not fixed)
 
 - `.github/workflows/store-submit.yml:287` The publish output is printed only after `msstore publish` exits, so a stall that hits the step's 40-minute limit (or a cancel) leaves no output and no reason in the log (reviews/s783-b1-high.md #2)
-- `.github/scripts/msstore-output.mjs:23` A secret name inside a longer name (`MSSTORE_CLIENT_SECRET=`) is still printed unchanged (reviews/s783-b1-high.md #3)
-- `.github/scripts/msstore-output.mjs:35` Lines after a line with an address are deleted from the cleaned log, including a real reason line such as `Error!`; the annotation's reason is now read separately (reviews/s783-b1-high.md #4)
+- Applied by the redesign: a secret name inside a longer name (`MSSTORE_CLIENT_SECRET=`) is removed (reviews/s783-b1-high.md #3)
+- Applied by the redesign: no line is dropped after an address; when the address ends at a line end the next line loses its first word, so a one-word line such as `Error!` there is still emptied (reviews/s783-b1-high.md #4)
 - `.github/workflows/store-submit.yml:340` A transient 5xx on the `full` update is treated like a content refusal, so the release can send less text (reviews/s783-b1-high.md #5)
-- `.github/scripts/msstore-output.mjs:23` A secret value that starts with `{` or `[` is not redacted, and one that contains `{` is redacted only up to it (reviews/s783-b1-medium.md #2)
+- Applied by the redesign: a secret value that starts with or contains `{` or `[` is removed whole (reviews/s783-b1-medium.md #2)
 - `.github/workflows/store-submit.yml:361` `text_note` can hold an exception message and is not passed through `msstore-output.mjs clean` (reviews/s783-b1-medium.md #3)
-- `.github/scripts/msstore-output.mjs:33` A trailing quote is treated as a finished address, so a line wrapped right after it is printed as is (reviews/s783-b1-medium.md #4)
+- Applied by the redesign: by its one model an address never holds a quote, so a quote ends it; the reviewer's made-up input (a line cut right after a closing quote) still prints the next line (reviews/s783-b1-medium.md #4)
 
 ## Not yet verified
 
