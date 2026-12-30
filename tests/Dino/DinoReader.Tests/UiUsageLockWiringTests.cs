@@ -42,6 +42,15 @@ public sealed class UiUsageLockWiringTests
     }
 
     [Fact]
+    public void The_gallery_asks_the_rule_before_telling_a_lock_and_tells_a_waiting_one_when_it_appears()
+    {
+        string source = SourceText.Read("src/Dino/DinoReader.App/GalleryPage.xaml.cs");
+
+        Assert.Contains("ShelfLockRules.TellsNow(detail)", SourceText.BodyOf(source, "OnLocked"));
+        Assert.Contains("ShowPendingLockMessage()", SourceText.BodyOf(source, "OnAppearingAsync"));
+    }
+
+    [Fact]
     public void Store_sheets_are_inside_the_guard_and_websites_are_not()
     {
         string store = SourceText.Read("src/Dino/DinoReader.App/StorePage.xaml.cs");

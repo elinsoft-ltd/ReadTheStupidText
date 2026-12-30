@@ -29,14 +29,6 @@ public class ShelfLockRulesTests
     }
 
     [Fact]
-    public void The_gallery_asks_the_rule_before_telling_a_lock()
-    {
-        string source = SourceText.Read("src/Dino/DinoReader.App/GalleryPage.xaml.cs");
-
-        Assert.Contains("ShelfLockRules.TellsNow(detail)", source);
-    }
-
-    [Fact]
     public void Nothing_waiting_says_nothing() =>
         Assert.Equal(ShelfLockMessage.None, ShelfLockRules.MessageFor(null));
 
