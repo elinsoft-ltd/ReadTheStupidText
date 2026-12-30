@@ -129,7 +129,7 @@ Decided by this session, shown in the plan the owner answered with "plan it":
   `premade-audio-past-roar`, `reel-prep` and `reel-lion` need The Lion and the Mouse itself and are carried by A6 (part A); until A6 is built the list change breaks them.
 - [x] **C2.** Alexa reads the free store books: check that the skill, its favourites and its texts name no book that leaves the list, and that The Little Red Hen and The Tortoise and the Hare play there.
 - [x] **C3.** Prepare the change of the free list as a content change, not merged: `access` in the six books' `book.json`. Write the exact steps here, in this order: the release is out, the minimum version is raised, the 4 store products are on sale in all three stores, then the change.
-- [ ] **C4.** Windows VM check: wait for the home cards before reading them. `Open-RoundBookFromHome` (`tools/desktop-vm/checks/dino-store.ps1:561`) reads the home cards once with no wait; this is likely why part A's first `dino-store` run failed (not proven). Not changed in part A: the file is claimed by the open part C PR (#2814).
+- [x] **C4.** Windows VM check: wait for the home cards before reading them. `Open-RoundBookFromHome` (`tools/desktop-vm/checks/dino-store.ps1:561`) reads the home cards once with no wait; this is likely why part A's first `dino-store` run failed (not proven). Not changed in part A: the file is claimed by the open part C PR (#2814).
 
 *Built (part C):*
 
@@ -137,9 +137,9 @@ Decided by this session, shown in the plan the owner answered with "plan it":
 - Comments only in seven store flows and `FullShelfPlan.cs`; the store-flow rule in `Testing/CLAUDE.md` no longer says which test book is free. One new test in `worker/alexa.test.mjs` (C2). No product code changed.
 - Changed while building: A6 was added to part A for the three flows that need Lion's own pages (found by review 1).
 - C3 is prepared, not merged: private repo branch `prepared/773-free-list`, no PR. The free list is unchanged; changing it is an owner step on their go.
-- C4 built, not ticked: `Open-RoundBookFromHome` in `tools/desktop-vm/checks/dino-store.ps1` waits up to 10 seconds (`Test-WaitMet`) for at least one home card before its first read; with no card the existing `FAIL the store home leads to no page of ...` still throws. The PC ticks C4 after the Windows VM run.
+- C4 built: `Open-RoundBookFromHome` in `tools/desktop-vm/checks/dino-store.ps1` waits up to 10 seconds (`Test-WaitMet`) for at least one home card before its first read; with no card the existing `FAIL the store home leads to no page of ...` still throws. Windows VM, Release, 2026-12-30: `dino-store` PASS on the second run (rounds 1-10; rounds 6-10 went through `Open-RoundBookFromHome`). The first run spent its 10 minutes on the app build and gave no result. The cause of part A's run 1 failure stays likely, not proven. Evidence: `D:/ReadTheStupidText-worktrees/reviews/s773c-device/dino-store-run2.log`.
 - Analytics, part C: `none: tests, flows and text only`.
-- Checks: the `test-map.mjs run` groups pass on the PC (record `D:/ReadTheStupidText-worktrees/reviews/s773c-tests.json`), flow lint 0 findings, `alexa-book-names.mjs --check` passes with the private content pulled. No Windows VM or iOS run was made.
+- Checks: the `test-map.mjs run` groups pass on the PC (record `D:/ReadTheStupidText-worktrees/reviews/s773c-tests.json`), flow lint 0 findings, `alexa-book-names.mjs --check` passes with the private content pulled. No iOS run was made.
 
 **Places checked (C1)** (searched the whole repo for the six ids, titles and stems; cloud session s773c-b1, 2026-12-30)
 
@@ -203,10 +203,9 @@ The products of The Little Red Hen and The Tortoise and the Hare stay on sale: n
 - `premade-audio-past-roar`, `reel-prep`, `reel-lion`: not changed, not run.
 - The C3 commands as a sequence: not run. Only step 3's proof line was run alone (2026-12-30, read-only, from this worktree): exit 1, all four `missing` on Play and the App Store, as expected before step 3.
 - Android emulator and S21, `.maestro/dino/store-home.yaml`, `store-preview.yaml`, `dino-plus-page.yaml`, `ios-preview-language.yaml` (iOS): open as before (their only change is a comment).
-- Windows VM `dino-store` check with the C4 wait for the home cards: not run.
 - Windows VM (`dino-store-shots.ps1` and the other two named above): nothing in them changed; run once after the list change to see the Pigs package still opens.
 
-*From review (part C):* four medium passes, findings files under `D:/ReadTheStupidText-worktrees/reviews/`.
+*From review (part C):* five medium passes and one high pass, findings files under `D:/ReadTheStupidText-worktrees/reviews/`.
 
 - review read: `D:/ReadTheStupidText-worktrees/reviews/s773c-medium.md` findings 6/6 "five-plus Android flows download The Lion and the Mouse from the LIVE store as a free book"
 - Applied (`D:/ReadTheStupidText-worktrees/reviews/s773c-medium.md`, 1 important, 5 small): all fixed. For #1 the three high-res flows accept either book; `premade-audio-past-roar`, `reel-prep` and `reel-lion` wait on A6.
@@ -219,6 +218,9 @@ The products of The Little Red Hen and The Tortoise and the Hare stay on sale: n
 - review read: `D:/ReadTheStupidText-worktrees/reviews/s773c-high.md` findings 2/2 "No important findings, 2 small." High pass over the whole branch, because it grew past 100 code lines. #1 (six pack-fetching flows not named in A6): added to A6. #2 (`Testing/CLAUDE.md:15`, the unsold-book limit depends on the live list, not on part A): small, left.
 - Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s773c-medium-4.md`): "Comment only; no runtime effect." - rated small by a pass with no important finding, so listed below and left as it is in this pull request.
 - Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s773c-medium-4.md`): "Nothing shipped reaches this: it needs A6 (not built) and is a Debug test hook." - rated small, so listed below; whoever builds A6 checks it when running the three flows.
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s773c-b3-medium-2.md` findings 2/2 "the wait ends at the first home card, so a home still drawing could give a partial `$names`" (cloud pass on C4, 0 important).
+- Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s773c-b3-medium-2.md`): "the wait ends at the first home card" - small: the failure seen was zero cards, which the wait covers.
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s773c-b3-medium-2.md`): "the 10 s timeout is a bare number and its result is dropped" - small: the `FAIL` after it reports the case.
 
 #### Small review findings (not fixed)
 
