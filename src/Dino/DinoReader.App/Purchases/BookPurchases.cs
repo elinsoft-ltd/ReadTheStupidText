@@ -267,6 +267,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
             listed = _lastListed;
         }
 
+        SubscriptionRecord? held = subscription.Record; // Slice 771c: what was confirmed before this read
         ReadResult read = await ReadCoreAsync(listed ?? [], restore: false, interactive: false, cancel, subscriptionOnly: listed is null);
         string? proof = SubscriptionProof;
 #if DEBUG
@@ -283,8 +284,8 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
             return SonosPlanRead.Unknown with { Answer = answer };
         }
 
-        SubscriptionCardPlan plan = SubscriptionCard.Choose(sold: true, subscription.Record, subscription.Grants, null, null, null, 0, DateTimeOffset.UtcNow); // the store card's own end-date and renews rules
-        return new SonosPlanRead(answer, proof, plan.EndsAt, plan.StateLine);
+        SubscriptionCardPlan plan = SubscriptionCard.Choose(sold: true, SonosPlus.WithConfirmedEnd(held, subscription.Record), subscription.Grants, null, null, null, 0, DateTimeOffset.UtcNow); // the store card's own end-date rules
+        return new SonosPlanRead(answer, proof, plan.EndsAt);
     }
 
     /// <summary>The Restore purchases button: as <see cref="RefreshAsync"/>, with the platform's own restore where it has one.</summary>

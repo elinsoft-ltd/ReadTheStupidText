@@ -9,9 +9,10 @@
   <data name="SonosPlus_StoreNotReached" xml:space="preserve"><value>O Dino não conseguiu verificar o seu plano na loja. Verifique a sua ligação à internet e tente de novo.</value></data>
   <data name="SonosPlus_DaysLeft" xml:space="preserve"><value>Dino Plus: faltam {0} dias, até {1}.</value></data>
   <data name="SonosPlus_DayLeft" xml:space="preserve"><value>Dino Plus: falta 1 dia, até {0}.</value></data>
-  <data name="SonosPlus_EndsToday" xml:space="preserve"><value>O Dino Plus termina hoje.</value></data>
+  <data name="SonosPlus_EndsToday" xml:space="preserve"><value>O seu período atual do Dino Plus termina hoje.</value></data>
   <data name="SonosPlus_Reconnect" xml:space="preserve"><value>O Sonos pede para ligar de novo a cada 3 meses.</value></data>
   <data name="SonosPlus_ReconnectOn" xml:space="preserve"><value>Da próxima vez: {0}.</value></data>
   <data name="SonosPlus_ReconnectDue" xml:space="preserve"><value>É hora de ligar de novo. O Sonos pede isto a cada 3 meses.</value></data>
   <data name="SonosPlus_PhoneOnly" xml:space="preserve"><value>Para ligar o Sonos, abra este link no seu telemóvel. O Dino no Windows não consegue fazê-lo.</value></data>
+  <data name="SonosPlus_NotOpened" xml:space="preserve"><value>O Dino não conseguiu abrir a aplicação Sonos. Abra o Sonos e tente de novo.</value></data>
 </root>

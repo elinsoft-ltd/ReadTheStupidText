@@ -9,9 +9,10 @@
   <data name="SonosPlus_StoreNotReached" xml:space="preserve"><value>Dinoはストアでプランを確認できませんでした。インターネット接続を確認して、もう一度お試しください。</value></data>
   <data name="SonosPlus_DaysLeft" xml:space="preserve"><value>Dino Plus：あと{0}日（{1}まで）。</value></data>
   <data name="SonosPlus_DayLeft" xml:space="preserve"><value>Dino Plus：あと1日（{0}まで）。</value></data>
-  <data name="SonosPlus_EndsToday" xml:space="preserve"><value>Dino Plusは今日までです。</value></data>
+  <data name="SonosPlus_EndsToday" xml:space="preserve"><value>現在のDino Plusの期間は今日までです。</value></data>
   <data name="SonosPlus_Reconnect" xml:space="preserve"><value>Sonosでは3か月ごとに再接続が必要です。</value></data>
   <data name="SonosPlus_ReconnectOn" xml:space="preserve"><value>次回：{0}。</value></data>
   <data name="SonosPlus_ReconnectDue" xml:space="preserve"><value>再接続の時期です。Sonosでは3か月ごとに必要です。</value></data>
   <data name="SonosPlus_PhoneOnly" xml:space="preserve"><value>Sonosに接続するには、このリンクをスマートフォンで開いてください。WindowsのDinoでは接続できません。</value></data>
+  <data name="SonosPlus_NotOpened" xml:space="preserve"><value>DinoはSonosアプリを開けませんでした。Sonosを開いて、もう一度お試しください。</value></data>
 </root>

@@ -9,9 +9,10 @@
   <data name="SonosPlus_StoreNotReached" xml:space="preserve"><value>Dino, planınızı mağazadan kontrol edemedi. İnternet bağlantınızı kontrol edip yeniden deneyin.</value></data>
   <data name="SonosPlus_DaysLeft" xml:space="preserve"><value>Dino Plus: {0} gün kaldı, {1} tarihine kadar.</value></data>
   <data name="SonosPlus_DayLeft" xml:space="preserve"><value>Dino Plus: 1 gün kaldı, {0} tarihine kadar.</value></data>
-  <data name="SonosPlus_EndsToday" xml:space="preserve"><value>Dino Plus bugün bitiyor.</value></data>
+  <data name="SonosPlus_EndsToday" xml:space="preserve"><value>Mevcut Dino Plus döneminiz bugün bitiyor.</value></data>
   <data name="SonosPlus_Reconnect" xml:space="preserve"><value>Sonos, her 3 ayda bir yeniden bağlanmanızı ister.</value></data>
   <data name="SonosPlus_ReconnectOn" xml:space="preserve"><value>Bir sonraki sefer: {0}.</value></data>
   <data name="SonosPlus_ReconnectDue" xml:space="preserve"><value>Yeniden bağlanma zamanı geldi. Sonos bunu her 3 ayda bir ister.</value></data>
   <data name="SonosPlus_PhoneOnly" xml:space="preserve"><value>Sonos'u bağlamak için bu bağlantıyı telefonunuzda açın. Windows'taki Dino bunu yapamaz.</value></data>
+  <data name="SonosPlus_NotOpened" xml:space="preserve"><value>Dino, Sonos uygulamasını açamadı. Sonos'u açıp yeniden deneyin.</value></data>
 </root>

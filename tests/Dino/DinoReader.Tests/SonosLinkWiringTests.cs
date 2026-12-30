@@ -248,9 +248,64 @@ public sealed class SonosLinkWiringTests
         Assert.Contains("ShowNotOpened(", whenFalse);
         Assert.DoesNotContain("CallbackOpened", whenFalse);
         AssertInOrder(route, "catch (Exception ex)", "return false;");
-        Assert.Contains("ShowError(AppResources.SonosLink_Failed, marker);", failed);
+        Assert.Contains("ShowError(AppResources.SonosPlus_NotOpened, marker);", failed);
         Assert.Contains("ConnectButton.Text = AppResources.SonosLink_TryAgain;", failed);
         AssertInOrder(open, "#endif\n\t\tif (!await OpenCallbackAsync(callback))\n\t\t{\n\t\t\treturn;", "_pendingCallback = null;\n\t\t_done = true;");
+    }
+
+    // Slice 771c: when only the Sonos app could not be opened or given the result, the line says that, never that Dino's server was not reached.
+    [Fact]
+    public void A_sonos_app_that_could_not_be_opened_is_not_told_as_an_unreached_server()
+    {
+        string source = App("SonosLinkPage.xaml.cs");
+
+        foreach (string signature in new[] { "void ShowNotOpened", "async Task<bool> ReturnResultAsync" })
+        {
+            string body = Body(source, signature);
+            Assert.Contains("ShowError(AppResources.SonosPlus_NotOpened", body);
+            Assert.DoesNotContain("SonosLink_Failed", body);
+        }
+
+        Assert.Equal(22, RuleSets.Codes.Count);
+        Assert.All(RuleSets.Codes, code => Assert.Contains("name=\"SonosPlus_NotOpened\"", App("Resources", "Strings", "Features", code == "en" ? "SonosPlus.resx" : $"SonosPlus.{code}.resx")));
+    }
+
+    // Slice 771c: the app holds no auto-renew flag, so the Connect page never says a plan renews.
+    [Fact]
+    public void The_connect_page_never_says_a_plan_renews()
+    {
+        string page = App("SonosLinkPage.xaml.cs") + App("SonosLinkPage.xaml");
+
+        Assert.DoesNotContain("Sub_StateRenews", page);
+        Assert.DoesNotContain("SubscriptionStateLine", page);
+    }
+
+    // Slice 771c: the last day's words hold for a renewing and a cancelled plan alike.
+    [Fact]
+    public void The_last_day_speaks_of_the_current_period()
+    {
+        Assert.Contains("<value>Your current Dino Plus period ends today.</value>", App("Resources", "Strings", "Features", "SonosPlus.resx"));
+    }
+
+    // Slice 771c: the Connect page draws the end the Worker had confirmed before its own read, so the last day still shows.
+    [Fact]
+    public void The_plan_read_keeps_the_end_confirmed_before_it()
+    {
+        string read = Body(App("Purchases", "BookPurchases.cs"), "async Task<SonosPlanRead> ReadPlanForSonosAsync");
+
+        AssertInOrder(read, "SubscriptionRecord? held = subscription.Record;", "await ReadCoreAsync(");
+        AssertInOrder(read, "await ReadCoreAsync(", "SonosPlus.WithConfirmedEnd(held, subscription.Record)");
+    }
+
+    // Slice 771c: the pretend plan's end is the one given (a shorter one too) and is confirmed, as the Worker confirms a real one.
+    [Fact]
+    public void The_pretend_plan_drops_a_later_end_before_the_read_and_confirms_its_own_after_it()
+    {
+        string hook = Body(App("Testing", "DinoTestCommands.Purchases.cs"), "async Task FakeSubscriptionAsync");
+
+        AssertInOrder(hook, "ForgetLaterPretendEnd(kept, fake.Subscription);", "await sales.Purchases.RefreshAsync(");
+        AssertInOrder(hook, "await sales.Purchases.RefreshAsync(", "ConfirmPretendEnd(kept, readBefore, fake.Subscription);");
+        Assert.Contains("PurchasesHookPlan.PeriodOf(", hook);
     }
 
     [Fact]

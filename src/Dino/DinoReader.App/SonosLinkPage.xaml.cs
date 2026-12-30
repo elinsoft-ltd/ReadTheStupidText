@@ -396,27 +396,23 @@ public partial class SonosLinkPage : ContentPage
 		}
 	}
 
-	// "Dino Plus: 23 days left, until 22 Jan 2027", "Dino Plus ends today", and the store card's own "Renews on" line only when the store says the plan renews. The store read's end wins; the Worker's date fills in when the store gave none.
+	// "Dino Plus: 23 days left, until 22 Jan 2027", or on the last day "Your current Dino Plus period ends today.": true for a renewing and a cancelled plan alike, as the app holds no auto-renew flag. The store read's end wins; the Worker's date fills in when the store gave none.
 	private void ShowTimeLeft(SonosPlanRead plan, SonosConnectDates dates)
 	{
-		SonosTimeLeft left = SonosPlus.TimeLeftOf(plan.Ends ?? dates.PlanEndsAt, plan.Ends is not null && plan.Renews, DateTimeOffset.UtcNow, TimeZoneInfo.Local);
+		SonosTimeLeft left = SonosPlus.TimeLeftOf(plan.Ends ?? dates.PlanEndsAt, DateTimeOffset.UtcNow, TimeZoneInfo.Local);
 		if (left.Ends is not { } ends)
 		{
 			PlanLabel.IsVisible = false;
 			return;
 		}
 
-		string line = left.Kind == SonosTimeLeftKind.EndsToday
+		PlanLabel.Text = left.Kind == SonosTimeLeftKind.EndsToday
 			? AppResources.SonosPlus_EndsToday
 			: left.Days == 1
 				? AppResources.Format(AppResources.SonosPlus_DayLeft, SubscriptionCardText.RenewsOn(ends))
 				: AppResources.Format(AppResources.SonosPlus_DaysLeft, left.Days, SubscriptionCardText.RenewsOn(ends));
-		PlanLabel.Text = left.Renews ? $"{line} {RenewsLine(plan.Line, ends)}" : line;
 		PlanLabel.IsVisible = true;
 	}
-
-	private static string RenewsLine(SubscriptionStateLine line, DateTimeOffset ends) =>
-		AppResources.Format(line == SubscriptionStateLine.RenewsYearly ? AppResources.Sub_StateRenewsYearly : AppResources.Sub_StateRenewsMonthly, SubscriptionCardText.RenewsOn(ends));
 
 	// Slice 771 C2: the grown-up took the Plus offer. The link code and story language wait in the trip, the page leaves, and the Store tab shows the Plus page (its own back or a purchase brings the page back with the same code).
 	private async Task GoToPlusAsync(string language)
@@ -494,16 +490,17 @@ public partial class SonosLinkPage : ContentPage
 		}
 		catch (Exception ex)
 		{
-			// no-fallback: Sonos could not be opened (the platform throws different types when no app handles the link); the grown-up sees the could-not-reach line and stays on the screen, and Connect tries the hand-back again
+			// no-fallback: Sonos could not be opened (the platform throws different types when no app handles the link); the grown-up sees the could-not-open-Sonos line and stays on the screen, and Connect tries the hand-back again
 			ShowNotOpened($"sonos not opened {ex.GetType().Name}");
 		}
 
 		return false;
 	}
 
+	// Slice 771c: only the Sonos app could not be opened; the Worker was reached, so the line never says it was not
 	private void ShowNotOpened(string marker)
 	{
-		ShowError(AppResources.SonosLink_Failed, marker);
+		ShowError(AppResources.SonosPlus_NotOpened, marker);
 		ConnectButton.Text = AppResources.SonosLink_TryAgain;
 	}
 
@@ -527,9 +524,9 @@ public partial class SonosLinkPage : ContentPage
 		}
 		catch (Exception ex)
 		{
-			// no-fallback: the result could not be handed over; the grown-up sees the could-not-reach line, as when Sonos cannot be opened, and Connect tries again
+			// no-fallback: the result could not be handed over; the grown-up sees the could-not-open-Sonos line, as when Sonos cannot be opened, and Connect tries again
 			UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.ResultFailed);
-			ShowError(AppResources.SonosLink_Failed, $"result not returned {ex.GetType().Name}");
+			ShowError(AppResources.SonosPlus_NotOpened, $"result not returned {ex.GetType().Name}");
 			ConnectButton.Text = AppResources.SonosLink_TryAgain;
 			return false;
 		}

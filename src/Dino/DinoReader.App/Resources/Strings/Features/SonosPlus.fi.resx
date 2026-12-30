@@ -9,9 +9,10 @@
   <data name="SonosPlus_StoreNotReached" xml:space="preserve"><value>Dino ei voinut tarkistaa tilaustasi kaupasta. Tarkista internetyhteytesi ja yritä uudelleen.</value></data>
   <data name="SonosPlus_DaysLeft" xml:space="preserve"><value>Dino Plus: {0} päivää jäljellä, {1} asti.</value></data>
   <data name="SonosPlus_DayLeft" xml:space="preserve"><value>Dino Plus: 1 päivä jäljellä, {0} asti.</value></data>
-  <data name="SonosPlus_EndsToday" xml:space="preserve"><value>Dino Plus päättyy tänään.</value></data>
+  <data name="SonosPlus_EndsToday" xml:space="preserve"><value>Nykyinen Dino Plus -jaksosi päättyy tänään.</value></data>
   <data name="SonosPlus_Reconnect" xml:space="preserve"><value>Sonos pyytää sinua yhdistämään uudelleen 3 kuukauden välein.</value></data>
   <data name="SonosPlus_ReconnectOn" xml:space="preserve"><value>Seuraavan kerran: {0}.</value></data>
   <data name="SonosPlus_ReconnectDue" xml:space="preserve"><value>On aika yhdistää uudelleen. Sonos pyytää tätä 3 kuukauden välein.</value></data>
   <data name="SonosPlus_PhoneOnly" xml:space="preserve"><value>Yhdistä Sonos avaamalla tämä linkki puhelimessasi. Windowsin Dino ei voi tehdä sitä.</value></data>
+  <data name="SonosPlus_NotOpened" xml:space="preserve"><value>Dino ei voinut avata Sonos-sovellusta. Avaa Sonos ja yritä uudelleen.</value></data>
 </root>

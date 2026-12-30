@@ -9,9 +9,10 @@
   <data name="SonosPlus_StoreNotReached" xml:space="preserve"><value>Dino kunne ikke tjekke dit abonnement hos butikken. Tjek din internetforbindelse, og prøv igen.</value></data>
   <data name="SonosPlus_DaysLeft" xml:space="preserve"><value>Dino Plus: {0} dage tilbage, til {1}.</value></data>
   <data name="SonosPlus_DayLeft" xml:space="preserve"><value>Dino Plus: 1 dag tilbage, til {0}.</value></data>
-  <data name="SonosPlus_EndsToday" xml:space="preserve"><value>Dino Plus slutter i dag.</value></data>
+  <data name="SonosPlus_EndsToday" xml:space="preserve"><value>Din nuværende Dino Plus-periode slutter i dag.</value></data>
   <data name="SonosPlus_Reconnect" xml:space="preserve"><value>Sonos beder dig forbinde igen hver 3. måned.</value></data>
   <data name="SonosPlus_ReconnectOn" xml:space="preserve"><value>Næste gang: {0}.</value></data>
   <data name="SonosPlus_ReconnectDue" xml:space="preserve"><value>Det er tid til at forbinde igen. Sonos beder om det hver 3. måned.</value></data>
   <data name="SonosPlus_PhoneOnly" xml:space="preserve"><value>Åbn dette link på din telefon for at forbinde Sonos. Dino til Windows kan ikke gøre det.</value></data>
+  <data name="SonosPlus_NotOpened" xml:space="preserve"><value>Dino kunne ikke åbne Sonos-appen. Åbn Sonos, og prøv igen.</value></data>
 </root>

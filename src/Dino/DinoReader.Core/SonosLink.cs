@@ -278,19 +278,16 @@ public enum SonosTimeLeftKind
     EndsToday,
 }
 
-/// <summary>The plan's time left as the page shows it. <paramref name="Ends"/> is the real end the store gave; <paramref name="Renews"/> is true only when the store says the plan renews on that day.</summary>
-public sealed record SonosTimeLeft(SonosTimeLeftKind Kind, int Days, DateTimeOffset? Ends, bool Renews)
+/// <summary>The plan's time left as the page shows it. <paramref name="Ends"/> is the real end the store gave. The app holds no auto-renew flag, so nothing here says whether the plan renews.</summary>
+public sealed record SonosTimeLeft(SonosTimeLeftKind Kind, int Days, DateTimeOffset? Ends)
 {
-    public static SonosTimeLeft None { get; } = new(SonosTimeLeftKind.None, 0, null, false);
+    public static SonosTimeLeft None { get; } = new(SonosTimeLeftKind.None, 0, null);
 }
 
-/// <summary>The store read of the Connect page: the answer, the proof to send (only with <see cref="SonosPlanAnswer.Plus"/>), the plan's real end (no end: null, never a guess) and the store card's own state line, which says whether the plan renews and how.</summary>
-public sealed record SonosPlanRead(SonosPlanAnswer Answer, string? Proof, DateTimeOffset? Ends, SubscriptionStateLine Line)
+/// <summary>The store read of the Connect page: the answer, the proof to send (only with <see cref="SonosPlanAnswer.Plus"/>) and the plan's real end (no end: null, never a guess).</summary>
+public sealed record SonosPlanRead(SonosPlanAnswer Answer, string? Proof, DateTimeOffset? Ends)
 {
-    public static SonosPlanRead Unknown { get; } = new(SonosPlanAnswer.NotKnown, null, null, SubscriptionStateLine.None);
-
-    /// <summary>True only when the store says the plan renews on its end day (a trial and a plan with no known product do not).</summary>
-    public bool Renews => Line is SubscriptionStateLine.RenewsYearly or SubscriptionStateLine.RenewsMonthly;
+    public static SonosPlanRead Unknown { get; } = new(SonosPlanAnswer.NotKnown, null, null);
 }
 
 /// <summary>The two dates the Worker's Connect answer may carry (Slice 771 B3); an older Worker answer has neither, so nothing is shown for it.</summary>
@@ -385,7 +382,7 @@ public static class SonosPlus
     /// The time left: counted in calendar days of <paramref name="zone"/> (the device's own), so a plan that ends tomorrow at 00:30 is "1 day" at 23:50 and a plan that ends later today is "ends today", never "0 days".
     /// No end date, or an end already past, shows nothing.
     /// </summary>
-    public static SonosTimeLeft TimeLeftOf(DateTimeOffset? ends, bool renews, DateTimeOffset now, TimeZoneInfo zone)
+    public static SonosTimeLeft TimeLeftOf(DateTimeOffset? ends, DateTimeOffset now, TimeZoneInfo zone)
     {
         if (ends is not { } end || end <= now)
         {
@@ -393,8 +390,15 @@ public static class SonosPlus
         }
 
         int days = (TimeZoneInfo.ConvertTime(end, zone).Date - TimeZoneInfo.ConvertTime(now, zone).Date).Days;
-        return days <= 0 ? new SonosTimeLeft(SonosTimeLeftKind.EndsToday, 0, end, renews) : new SonosTimeLeft(SonosTimeLeftKind.Days, days, end, renews);
+        return days <= 0 ? new SonosTimeLeft(SonosTimeLeftKind.EndsToday, 0, end) : new SonosTimeLeft(SonosTimeLeftKind.Days, days, end);
     }
+
+    /// <summary>
+    /// The record the Connect page draws the time left from (Slice 771c). A device read gives no confirmed end, so a plan ending within a day showed no date although the Worker had confirmed it before the read: when the read kept that same
+    /// end, it is still the confirmed one. An end the read changed (a new one, or "now" in place of a passed one) is not carried, so no guess is ever shown.
+    /// </summary>
+    public static SubscriptionRecord? WithConfirmedEnd(SubscriptionRecord? before, SubscriptionRecord? after) =>
+        before is { Confirmed: true, EndsAt: { } end } && after is { Confirmed: false } && after.EndsAt == end && SubscriptionAccess.IsEntitled(after.State) ? after with { Confirmed = true } : after;
 
     /// <summary>True when the kept reconnect date has passed: the page says it is time to connect again.</summary>
     public static bool ReconnectDue(DateTimeOffset? kept, DateTimeOffset now) => kept is { } date && date <= now;
