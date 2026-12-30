@@ -78,6 +78,8 @@ Decided by this session (the first four were in the plan the owner answered with
 - [ ] **B5.** Tests: another currency, a different current price, an offer that ended or has not begun, and no answer all show the current price only.
 
 **C. The child's shelf and the end of the preview**
+
+*In progress (claimed).*
 **Touches, part C:** `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml` (over 20 lines), `src/Dino/DinoReader.App/ShelfTileSync.cs` (over 20 lines), `src/Dino/DinoReader.Core/ShelfOrder.cs` (over 20 lines), `src/Dino/DinoReader.Core/ShelfBooks.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/ShelfLockRules.cs` (over 20 lines), `src/Dino/DinoReader.App/Reading/PreviewEndSheet.cs` (over 20 lines), `src/Dino/DinoReader.App/Reading/ReadingPage.Preview.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Preview.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/PreviewStore.cs` (under 20 lines), `src/Dino/DinoReader.App/Purchases/ShelfPress.cs` (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/Preview*.resx` (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/PaidShelf*.resx` (under 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `tests/Dino/DinoReader.Tests/ShelfBooksTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/ShelfLockRulesTests.cs` (over 20 lines), `.maestro/dino/store-preview.yaml` (over 20 lines), `.maestro/dino/shelf-new-books.yaml` (new) (over 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** none
 
