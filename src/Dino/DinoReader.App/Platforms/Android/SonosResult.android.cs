@@ -19,7 +19,14 @@ internal static class SonosResult
 		var result = new Intent();
 		result.PutExtra(SonosLink.CallbackPathExtra, handBack.CallbackPath);
 		result.PutExtra(SonosLink.CodeExtra, handBack.Code);
-		result.PutExtra(SonosLink.StateExtra, handBack.State);
+		if (handBack.State is { } state)
+		{
+			result.PutExtra(SonosLink.StateExtra, state); // Slice 771 G1: "Reauthorize account" gives no state, so there is no such extra to return (the Sonos app took it so, 2026-12-30)
+		}
+
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[SonosLink] result state {(handBack.State is null ? "left out" : "sent")}");
+#endif
 		host.SetResult(Result.Ok, result);
 	}
 }

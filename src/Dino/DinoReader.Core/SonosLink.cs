@@ -179,14 +179,14 @@ public static class SonosLink
 
     /// <summary>
     /// The three values the Sonos app on Android reads from the activity result (Slice 766 item 4), split from the Worker's callback address; null when the address
-    /// has no path, state or code, so the app opens the address instead.
+    /// has no path or code, so the app opens the address instead. Sonos's "Reauthorize account" sends no state (Slice 771 G1): the values then have none, and so does a state sent empty.
     /// </summary>
     public static SonosHandBack? HandBackOf(Uri callback)
     {
         string path = callback.AbsolutePath;
         string? code = QueryValueOf(callback, CodeParameter);
         string? state = QueryValueOf(callback, StateParameter);
-        return path.Length <= 1 || string.IsNullOrEmpty(code) || string.IsNullOrEmpty(state) ? null : new SonosHandBack(path, code, state);
+        return path.Length <= 1 || string.IsNullOrEmpty(code) ? null : new SonosHandBack(path, code, string.IsNullOrEmpty(state) ? null : state);
     }
 
     /// <summary>True for the package of a Sonos app (<c>com.sonos.acr2</c>, ...): only such a caller waits for the link's result.</summary>
@@ -233,8 +233,8 @@ public sealed class SonosLinkSlot
     }
 }
 
-/// <summary>The link's result for the Sonos app on Android: the callback address's path, the link code and the state Sonos gave, decoded once.</summary>
-public sealed record SonosHandBack(string CallbackPath, string Code, string State);
+/// <summary>The link's result for the Sonos app on Android: the callback address's path, the link code and the state Sonos gave, decoded once; null when Sonos gave none.</summary>
+public sealed record SonosHandBack(string CallbackPath, string Code, string? State);
 
 /// <summary>What the store said about the plan when the Connect page asked (Slice 771 C): three answers kept apart, so an answer that is not known yet is never treated as "no Plus".</summary>
 public enum SonosPlanAnswer
