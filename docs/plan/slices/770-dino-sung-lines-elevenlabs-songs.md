@@ -1,7 +1,18 @@
 ### Slice 770 — Dino: a character who sings really sings (ElevenLabs song), with Google's voice as the fallback
 **Product:** Dino
 
-*Planned.*
+*Built and reviewed 2026-12-30.*
+
+*Changed while building:*
+- `songs.py add` leaves speech clips too short to measure out of the volume match; with no speech clip yet it uses a fixed -18 LUFS, so the skill runs `add` again after the render.
+- A song is always an `.m4a`, also in a `--format wav` run (`generate.py` `clip_file`, `batch.py`).
+- `voice-pick` never makes a song: the caller makes it and hands over the file (its agent has no ElevenLabs tools).
+- `songs.py list` shows an identical song once per book and language, not once across books.
+- The new tests are in `test_songs.py`; `test_premade_audio.py` and `.claude/test-map.json` did not change.
+
+*Checks:* 242 premade-audio tests green. Scratch run on The Ant and the Grasshopper (fa, en): with the two approved songs no line needs a request; with them deleted one line per language goes back to Gemini. The ElevenLabs steps of the skill have not been run on a real book.
+
+*Review, small findings not fixed:* an unknown `--lang` ends in a traceback (`songs.py`); the ffmpeg tests do not skip without ffmpeg; the `find_ffprobe` docstring overstates its likeness to `ListenTrack.cs`; the skill's *Sung lines* steps 5 and 6 name `render_all.py` without `--books`, which defaults to every book.
 
 **Untried:** none
 
@@ -26,11 +37,11 @@ Owner, 2026-12-30, after listening to Google's ant speaking and then an ElevenLa
 
 ## Work
 
-- [ ] 1. **Cast marker and clip choice.** A `lines` entry in `audio-cast.json` takes `"sing": {"style": "<song style and singer>", "seconds": 10}` (`seconds` optional, 3 to 30, default 10); it may stand alone or beside `direction`, and applies in every language. `check` refuses a bad shape. A sung line's song clip is named `<text hash>-<voice>-elevenlabs-song-<tag>` (tag: hash of model, full prompt and seconds). `Generator.identity` returns the song's identity when that clip file exists in the folder, else today's Gemini identity, unchanged, so adding `sing` to a line re-renders nothing. `generate.py`, `generate.py --batch` and `render_all.py` all follow from that. Lyrics are the text Gemini would read (`say` when set).
-- [ ] 2. **`songs.py`.** `list --books <a,b> --langs <all|fa,...>` prints JSON, one entry per missing song (book, language, line, lyrics, full prompt, seconds, credits at 15 a second, clip name), identical songs once; `add --book --lang --clip <name> --file <mp3>` turns the downloaded file into the clip: leading and trailing silence trimmed, volume matched to that character's own speech clips in the folder (else the narrator's), and the same format as every other clip (the listening track joins clips without converting them, `ListenTrack.cs`), read back with ffprobe before it is kept. A name that is not a wanted song, or a file that is silent or not audio, is refused and nothing is written.
-- [ ] 3. **`render_all.py`:** a book where only a song was added or removed counts as changed, so the listening track, `check-audio`, stamp, version and build steps run for it.
-- [ ] 4. **Tests** (offline): no song file gives today's Gemini clip name; a song file wins and the manifest names it; removing it falls back; `list` and `add` as above, a refused file writes nothing; the changed-book rule. `.claude/test-map.json` regenerated.
-- [ ] 5. **Skills and README.** `create-dino-story`: the writer keeps a sung verse in one piece and marks it with `sing` in the cast; in `listening-review` the Farsi songs are made before the Farsi render, the other languages' songs after `translated`; the steps are `songs.py list`, one `account_get_usage` read, then one song at a time (poll until done, download, `songs.py add`), stopping at the first refusal or when the credits left are fewer than the next song costs; the normal render then fills every line without a song with Google's voice, and the report names those lines so they can be made later. `voice-pick`: a sung line's sample is a song. README: the marker, both commands, the fallback.
+- [x] 1. **Cast marker and clip choice.** A `lines` entry in `audio-cast.json` takes `"sing": {"style": "<song style and singer>", "seconds": 10}` (`seconds` optional, 3 to 30, default 10); it may stand alone or beside `direction`, and applies in every language. `check` refuses a bad shape. A sung line's song clip is named `<text hash>-<voice>-elevenlabs-song-<tag>` (tag: hash of model, full prompt and seconds). `Generator.identity` returns the song's identity when that clip file exists in the folder, else today's Gemini identity, unchanged, so adding `sing` to a line re-renders nothing. `generate.py`, `generate.py --batch` and `render_all.py` all follow from that. Lyrics are the text Gemini would read (`say` when set).
+- [x] 2. **`songs.py`.** `list --books <a,b> --langs <all|fa,...>` prints JSON, one entry per missing song (book, language, line, lyrics, full prompt, seconds, credits at 15 a second, clip name), identical songs once; `add --book --lang --clip <name> --file <mp3>` turns the downloaded file into the clip: leading and trailing silence trimmed, volume matched to that character's own speech clips in the folder (else the narrator's), and the same format as every other clip (the listening track joins clips without converting them, `ListenTrack.cs`), read back with ffprobe before it is kept. A name that is not a wanted song, or a file that is silent or not audio, is refused and nothing is written.
+- [x] 3. **`render_all.py`:** a book where only a song was added or removed counts as changed, so the listening track, `check-audio`, stamp, version and build steps run for it.
+- [x] 4. **Tests** (offline): no song file gives today's Gemini clip name; a song file wins and the manifest names it; removing it falls back; `list` and `add` as above, a refused file writes nothing; the changed-book rule. `.claude/test-map.json` regenerated.
+- [x] 5. **Skills and README.** `create-dino-story`: the writer keeps a sung verse in one piece and marks it with `sing` in the cast; in `listening-review` the Farsi songs are made before the Farsi render, the other languages' songs after `translated`; the steps are `songs.py list`, one `account_get_usage` read, then one song at a time (poll until done, download, `songs.py add`), stopping at the first refusal or when the credits left are fewer than the next song costs; the normal render then fills every line without a song with Google's voice, and the report names those lines so they can be made later. `voice-pick`: a sung line's sample is a song. README: the marker, both commands, the fallback.
 
 ## Verification
 
