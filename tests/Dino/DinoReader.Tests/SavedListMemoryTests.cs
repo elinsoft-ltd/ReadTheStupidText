@@ -214,7 +214,7 @@ public sealed class SavedListMemoryTests
         Assert.False(memory.IsLoaded);
         Assert.Equal(0, source.Loads);
 
-        await memory.GetAsync().WaitAsync(Patience);
+        await memory.GetAsync().WaitAsync(Patience, TestContext.Current.CancellationToken);
 
         Assert.True(memory.IsLoaded);
         Assert.Equal(1, source.Loads);

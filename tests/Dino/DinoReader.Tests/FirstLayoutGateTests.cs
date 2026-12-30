@@ -32,7 +32,7 @@ public sealed class FirstLayoutGateTests
 
         gate.Open();
 
-        Assert.True(await waiting.WaitAsync(Patience));
+        Assert.True(await waiting.WaitAsync(Patience, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -77,12 +77,12 @@ public sealed class FirstLayoutGateTests
         {
             await gate.WaitAsync(Patience);
             continuedOn = Environment.CurrentManagedThreadId;
-        });
-        await Task.Delay(50); // let the waiter start waiting
+        }, TestContext.Current.CancellationToken);
+        await Task.Delay(50, TestContext.Current.CancellationToken); // let the waiter start waiting
 
         openingThread = Environment.CurrentManagedThreadId;
         gate.Open();
-        await waiter.WaitAsync(Patience);
+        await waiter.WaitAsync(Patience, TestContext.Current.CancellationToken);
 
         Assert.NotEqual(openingThread, continuedOn);
     }
