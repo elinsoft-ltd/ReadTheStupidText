@@ -73,13 +73,15 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | the servant | خدمتکار | Khedmatkār | ali-cogia |
 | the inn | کاروان‌سرا | Kārvānsarā | ali-cogia (an old travellers' inn; plain Farsi, never «مسافرخونه» here) |
 | the lamp | چراغ | Cherāgh | ali-cogia |
+| Crow | کَلاغ | Kalāgh | fox-and-crow (the everyday word; never «زاغ» or «زاغک», the bookish word of the schoolbook poem; Fox's sweet talk calls her «کَلاغ جون», his good morning «کَلاغ خانوم») |
+| Fox (the sly fox) | روباه | Rubāh | fox-and-crow (no short vowel to mark; the same word as in gingerbread-man) |
+| the Queen of all the Birds | مَلِکه‌ی همه‌ی پرنده‌ها | Maleke-ye hame-ye parande-hā | fox-and-crow (marked so the voice says "maleke", queen) |
 | the North Wind | بادِ شُمال | Bād-e shomāl | north-wind-and-sun (the spoken "shomāl", with the damma) |
 | Boreas | بورِئاس | Bore'ās | north-wind-and-sun (the North Wind's name in Greek myth) |
 | Phoebus | فِبوس | Febus | north-wind-and-sun (the Sun's name in Greek myth) |
 | Iris | ایریس | Iris | north-wind-and-sun (the rainbow in Greek myth) |
 | the Sun (the character) | خورشید | Khorshid | north-wind-and-sun (no short vowel to mark; the «و» is silent) |
 | the Traveller | مُسافِر | Mosāfer | north-wind-and-sun |
-
 ## Words
 
 | English | Use | Never | Why |
@@ -96,6 +98,8 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | "even X too" after a name ending in «ی» ("Shiri-am") | «حتی شیری‌اَم» | «حتی شیری هم» | read "shiram", the «ی» is lost (owner, 2026-12-21, jack-and-the-beanstalk page 4) |
 | a spoken line whose English ends with a comma before "said X" | ends with a full stop in Farsi: «قدم به قدم.» | «قدم به قدم،» | in Farsi the speaker line comes first, so the spoken words end the sentence (owner, 2026-12-21: "sentence should not end with ,") |
 | a word said on its own before «عزیزم» ("Stew, my dear!") | «خورِشتْ، عزیزم!» (sukun on the last letter and a comma) | «خورِشت، عزیزم!» | without the sukun the voice joins them: "khoreshte azizam" (owner, 2026-12-21, freddy-and-the-slipper page 14) |
+| phoenix | قُقنوس | سیمرغ | the owner wants the real word, explained once: «قُقنوسی، مَلِکه‌ی همه‌ی پرنده‌ها» (owner, 2026-12-29, fox-and-crow page 8) |
+| felt very silly | «خیلی احساسِ نادانی کرد» | «خیلی خجالت کشید» | «خجالت کشید» is "was embarrassed", a wrong translation (owner, 2026-12-29, fox-and-crow page 13) |
 | "You should save some too!" (advice to a friend) | «تو‌اَم بهتره ذخیره کنی!» | «تو هم یه‌کم جمع کن!» | said the way people speak: "to'am behtare zakhire koni" (owner, 2026-12-29, ant-and-grasshopper page 3) |
 | scolding someone who had fun and did not think ahead | the saying «جیک‌جیکِ مَستونِت بود، فکرِ زِمِستونِت بود؟» | a word-for-word "you sang, now dance" | the Farsi saying carries the point: not thinking of the future, not the singing (owner, 2026-12-29, ant-and-grasshopper page 12) |
 | a noun followed by its own "is ..." («روز درازه», "the day is long") | «روزْ درازه» (sukun on the noun's last letter) | «روز درازه» | without the sukun the voice joins them: "rooze deraze" instead of "rooz deraze" (owner, 2026-12-29, ant-and-grasshopper pages 2 and 5) |
@@ -153,4 +157,7 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | "Somebody has been ...-ing" (English "Somebody's been sleeping in my bed!") | the past-perfect with «بوده»: «یکی تو تخت من خوابیده بوده!»; the same for every "someone has been sitting / eating ..." line («یکی رو صندلی من نشسته بوده») | the plain «یکی تو تخت من خوابیده!» (it says someone is asleep now) | "wrong translation. It should say \"yeki too takhte man khabide boode!\"" (owner, 2026-12-18, goldilocks page 9, said twice: Papa and Mama Bear's lines; Baby Bear's "is sleeping, here she is" is a present line and stays «خوابیده، ایناهاش») |
 | "I got caught in the rain, and your door was open" | «تو بارون گیر کردم و در خونه‌تون باز بود» | «بارون خیسم کرد، در خونه‌تونم باز بود» | "wrong translation. It should say \"too baroon gir kardam va dare khoonatoon baz bood\"" (owner, 2026-12-18, goldilocks page 10) |
 | "Come back soon, with your mum!" | «با مامانت زود بیا پیشمون!» | «بازم بیا پیشمون، با مامانت!» | "wrong translation! should say \"ba mamanet zood bia pishemoon! \"" (owner, 2026-12-18, goldilocks page 14) |
+| flap, flap (wings) | «پَر، پَر، پَر!»; flew off «پَر زد و رفت» (with the fatha) | «پِر، پِر»، «پِر زد» | the verb is "par zadan", from «پَر», wing or feather (fox-and-crow, 2026-12-28) |
 | tickle, "That tickles!" | «قِلقِلَک» (with its vowel marks, in every form: «قِلقِلَک داد»، «قِلقِلَکم میاد») | an unmarked «قلقلک» | the voice reads "gholgholak"; it must be "ghelghelak": "it is being read as \"gholgholak\" but it should be read as \"ghelghelak\"" (owner, 2026-12-18, review page of batch 2, page 10, found in billy-goats-gruff page 10: «ها ها ها! قلقلکم میاد!»; the word also stands in destination-seagull-island and love-from-seagull-island) |
+| sly, cheeky | «ناقُلا» (with its vowel mark) | an unmarked «ناقلا» | the voice reads "naaghela"; it must be "naaghola": "should be read \"naaghola\" it reads \"naaghela\"" (owner, 2026-12-29, fox-and-crow page 5) |
+| "her lovely voice", said as "ghashangesho" | text «صدای قشنگِشو», with the spoken spelling «قشنگه‌شو» in the book's `audio-cast.json` (`say`) | the kasra alone | the voice reads "ghashangasho" even with the kasra: "it still reads it wrong. It reads it as "ghashangasho" instead of "ghashangesho"" (owner, 2026-12-29, fox-and-crow page 10) |
