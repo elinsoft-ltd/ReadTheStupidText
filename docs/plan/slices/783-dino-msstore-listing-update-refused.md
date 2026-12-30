@@ -2,6 +2,8 @@
 
 **Product:** Dino
 
+*In progress (2026-12-30): claimed on `fix/s783`, draft PR.*
+
 **Touches:** `.github/workflows/store-submit.yml` (under 80 lines), `.github/workflows/release-dino.yml` (under 30 lines), `.github/scripts/store-listings.mjs` (under 40 lines), `.github/scripts/store-listings.test.mjs` (under 80 lines), `docs/store-listings/dino/microsoft.md` (under 10 lines)
 
 **Untried:** none
