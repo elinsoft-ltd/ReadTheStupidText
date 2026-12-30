@@ -542,6 +542,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 767 | Dino: the grown-up hold takes 1 second instead of 2 | built, merged #2752 (9af4a4c, 2026-12-29, `[skip ci]`); not live (waits for the driver's batched release); iOS not checked; checks in unverified.md | #2752 | | [767](../slices/767-dino-grown-up-hold-one-second.md) |
 | 763 | Dino on Windows: the lock is missing from the shelf after a restart | built, merged #2753 (64314292a, 2026-12-29); checks only, no app code (the fix is in #2738) | #2753 | | [763](../slices/763-dino-windows-lock-row-missing-after-restart.md) |
 | 768 | Dino: a release publishes Android and Windows when GitHub gives no Mac to the iPhone build | built, merged #2777 (4d91978d8, 2026-12-29, `[skip ci]`); not yet run live (the next batched release uses it); Watch line in plan.md | #2777 | | [768](../slices/768-dino-publishes-when-no-mac-takes-the-iphone-build.md) |
+| 770 | Dino: a character who sings really sings (ElevenLabs song), with Google's voice as the fallback | built, merged #2794 (219889346, 2026-12-30); book tooling and skills only, no app code; no song made for a real book yet, Watch line in plan.md | #2794 | | [770](../slices/770-dino-sung-lines-elevenlabs-songs.md) |
 
 ## Shared
 
