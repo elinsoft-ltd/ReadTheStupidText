@@ -169,6 +169,52 @@ public class ShelfBooksTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void The_list_does_not_depend_on_the_case_comparer_of_the_callers_sets() // small finding (a)
+    {
+        HashSet<string> ordinalBefore = new(["A"], StringComparer.Ordinal);
+        HashSet<string> ordinalBought = new(["B"], StringComparer.Ordinal);
+
+        IReadOnlyList<ShelfCover> shelf = Shelf([Copy("a"), Copy("b")], [Paid("a"), Paid("b"), Paid("c")], bought: ["a", "b"], before: ordinalBefore, justBought: ordinalBought);
+
+        Assert.Equal(["b", "a", "c"], Order(shelf)); // "b" was just bought: first, though the caller's set holds "B" by ordinal comparison
+        Assert.False(shelf.Single(book => book.Listed?.Id == "a").IsNew);
+    }
+
+    [Fact]
+    public void A_locked_copy_the_store_no_longer_lists_stays_and_its_tap_says_calmly_there_is_no_preview() // small finding (b)
+    {
+        ShelfCover gone = Shelf([Copy("gone", locked: true)], [Paid("other")]).Single(book => book.StoryId == "copy-gone");
+
+        Assert.Equal((ShelfTap.Preview, null, false), (gone.Tap, gone.Listed, gone.CanPreview));
+        Assert.Equal(ShelfTapResult.PreviewUnavailable, gone.TapResult);
+        Assert.True(gone.ShowsLock);
+    }
+
+    [Fact]
+    public void A_listed_book_with_no_preview_file_has_no_preview_to_open()
+    {
+        StoreItem noPreview = Paid("a") with { PreviewUrl = null };
+
+        Assert.Equal(ShelfTapResult.PreviewUnavailable, Assert.Single(Shelf([], [noPreview])).TapResult);
+    }
+
+    [Fact]
+    public void Every_tap_result_never_opens_the_lock()
+    {
+        ShelfCover[] covers = [.. Shelf([Copy("own")], [Paid("own"), Paid("other"), Paid("plus")], bought: ["own"]), .. Shelf([], [Paid("plus")], plan: true)];
+
+        Assert.Equal([ShelfTapResult.Read, ShelfTapResult.OpenPreview, ShelfTapResult.OpenPreview, ShelfTapResult.Download], covers.Select(book => book.TapResult));
+    }
+
+    [Fact]
+    public void Two_copies_of_one_store_book_show_once_at_the_first_place() // small finding (c)
+    {
+        IReadOnlyList<ShelfCover> shelf = Shelf([Copy("a"), new ShelfCopy("second-a", "A", false), Copy("b")], [Paid("a"), Paid("b")], bought: ["a", "b"]);
+
+        Assert.Equal(["copy-a", "copy-b"], shelf.Select(book => book.StoryId));
+    }
+
+    [Fact]
     public void The_Worker_accepts_exactly_the_places_a_preview_starts_from()
     {
         Match list = Regex.Match(WorkerEventsSource.Read(StarterBuilder.RepoRoot()), @"export const PREVIEW_STARTED_FROM = \[(?<names>[^\]]*)\]");

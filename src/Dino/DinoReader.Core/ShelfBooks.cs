@@ -27,6 +27,31 @@ public sealed record ShelfCover(string? StoryId, StoreItem? Listed, ShelfTap Tap
 
     /// <summary>The menu and a place in the reorder view: only the family's own books.</summary>
     public bool HasMenu => Tap == ShelfTap.Read;
+
+    /// <summary>
+    /// Whether a tap can open a free preview: the store lists the book and offers one. A locked copy the store no longer lists (or lists with no preview) has none, and the tap says so calmly
+    /// (<see cref="ShelfTapResult.PreviewUnavailable"/>); it never opens the lock and never fails silently.
+    /// </summary>
+    public bool CanPreview => Listed?.HasPreview == true;
+
+    /// <summary>What a tap does now, in one answer for the page.</summary>
+    public ShelfTapResult TapResult => Tap switch
+    {
+        ShelfTap.Read => ShelfTapResult.Read,
+        ShelfTap.Download => ShelfTapResult.Download,
+        _ => CanPreview ? ShelfTapResult.OpenPreview : ShelfTapResult.PreviewUnavailable,
+    };
+}
+
+/// <summary>Slice 775 C2: the answer to a tap on a shelf cover.</summary>
+public enum ShelfTapResult
+{
+    Read,
+    Download,
+    OpenPreview,
+
+    /// <summary>The book is not owned and has no preview to open (the store left it out, or lists none): a calm line, nothing opens.</summary>
+    PreviewUnavailable,
 }
 
 /// <summary>
@@ -46,13 +71,15 @@ public static class ShelfBooks
     /// <param name="justBought">Store ids of the books bought since the shelf was last ordered: a locked copy that was bought keeps its old place in the stored order, and comes first all the same.</param>
     public static IReadOnlyList<ShelfCover> Build(IReadOnlyList<ShelfCopy> copies, IReadOnlyList<StoreItem> listed, Func<StoreItem, bool> opensInFull, IReadOnlySet<string> everOnShelf, IReadOnlySet<string>? justBought = null)
     {
+        HashSet<string> ever = new(everOnShelf, StringComparer.OrdinalIgnoreCase); // the caller's sets may compare by case: this list never depends on it
+        HashSet<string> bought = new(justBought ?? new HashSet<string>(), StringComparer.OrdinalIgnoreCase);
         Dictionary<string, StoreItem> byId = ById(listed);
-        List<ShelfCopy> own = ShelfOrder.WithFirst([.. copies.Where(copy => !copy.Locked)], copy => copy.StoreId is { } id && justBought?.Contains(id) == true);
+        List<ShelfCopy> own = ShelfOrder.WithFirst(OneOfEach([.. copies.Where(copy => !copy.Locked)]), copy => copy.StoreId is { } id && bought.Contains(id));
         HashSet<string> shown = new(own.Select(copy => copy.StoreId).OfType<string>(), StringComparer.OrdinalIgnoreCase);
         Dictionary<string, ShelfCopy> locked = LockedByStoreId(copies, shown);
 
         List<ShelfCover> books = [.. own.Select(copy => new ShelfCover(copy.StoryId, copy.StoreId is { } id ? byId.GetValueOrDefault(id) : null, ShelfTap.Read, IsNew: false))];
-        books.AddRange(NewestFirst(byId.Values).Where(item => !shown.Contains(item.Id)).Select(item => OtherOf(item, locked, opensInFull, everOnShelf)));
+        books.AddRange(NewestFirst(byId.Values).Where(item => !shown.Contains(item.Id)).Select(item => OtherOf(item, locked, opensInFull, ever)));
         books.AddRange(locked.Where(copy => !byId.ContainsKey(copy.Key)).Select(copy => new ShelfCover(copy.Value.StoryId, null, ShelfTap.Preview, IsNew: false))); // the store left the book out: it stays on the shelf, last
         return books;
     }
@@ -70,6 +97,13 @@ public static class ShelfBooks
     // A book with no date in the list goes after the dated ones; books of one date keep the store's own order.
     private static IEnumerable<StoreItem> NewestFirst(IEnumerable<StoreItem> items) =>
         items.OrderByDescending(item => item.AddedAt ?? DateTimeOffset.MinValue);
+
+    // A book with two copies of one store id shows once, at its first place (the family's order); copies with no store id are each their own book.
+    private static List<ShelfCopy> OneOfEach(List<ShelfCopy> copies)
+    {
+        HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
+        return [.. copies.Where(copy => copy.StoreId is not { } id || seen.Add(id))];
+    }
 
     // The first entry of a repeated id stays, so no book shows twice.
     private static Dictionary<string, StoreItem> ById(IReadOnlyList<StoreItem> listed)

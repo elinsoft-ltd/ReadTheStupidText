@@ -308,7 +308,10 @@ public static class StoreOrigins
 {
     public const string NewBooks = "new_books";
 
-    public static readonly IReadOnlyList<string> All = [NewBooks];
+    /// <summary>Slice 775 C4: the book page was opened from "For grown-ups" at the end of a free preview.</summary>
+    public const string PreviewEnd = "preview_end";
+
+    public static readonly IReadOnlyList<string> All = [NewBooks, PreviewEnd];
 }
 
 /// <summary>Slice 724 part A: the origin a press on the new-books pop-up leaves for the Store's next book page. Taken once by the first book page opened after the press (a book of the pop-up's group), and cleared when the grown-up lock ends, so it never sticks to a later visit. Pure.</summary>

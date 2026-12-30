@@ -452,7 +452,7 @@ public sealed class NewBooksPopupUsageTests
     {
         Assert.Contains(UiScreens.NewBooks, UiScreens.All);
         Assert.All(new[] { UiControls.Book, UiControls.More, UiControls.Main, UiControls.Back }, control => Assert.Contains(control, UiControls.All));
-        Assert.Equal(["new_books"], StoreOrigins.All);
+        Assert.Equal(["new_books", "preview_end"], StoreOrigins.All);
         Assert.False(UiScreens.CountsShown(UiScreens.NewBooks)); // Slice 712's new_books_shown is the one count of the showing
         Assert.True(UiScreens.CountsShown(UiScreens.RatePopup));
     }
