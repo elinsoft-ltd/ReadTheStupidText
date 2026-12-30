@@ -531,7 +531,7 @@ public sealed class NewBooksPopupUsageTests
         string store = File.ReadAllText(Path.Combine(root, "src", "Dino", "DinoReader.App", "Store", "StorePage.Preview.cs"));
         string flow = File.ReadAllText(Path.Combine(root, "src", "Dino", "DinoReader.App", "NewBooks", "NewBooksFlow.cs"));
 
-        Assert.Contains("BookPageOpened, item.Id, item.Language, StoreOrigin.Hold.TakeForBookPage(", store);
+        Assert.Contains("BookPageOpened, item.Id, item.Language, StoreOrigin.Hold.TakeForBook(item.Id, ", store); // Slice 775: also the book "For grown-ups" named
         Assert.Contains("StoreOrigin.Hold.Set(StoreOrigins.NewBooks)", flow);
     }
 
