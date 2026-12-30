@@ -1,7 +1,7 @@
 ### Slice 778 — Dino: the tour after setup has two stops and ends on the locked shelf
 **Product:** Dino
 
-*Built 2026-12-30 on `feat/s778`. The Windows checks passed on the final app code, the phone and simulator flows before the last Store-scroll redesign; some checks are open, see *Not yet verified*.*
+*Built 2026-12-30, merged as PR #2824 (7a8cc13f1). The Windows checks passed on the final app code, the phone and simulator flows before the last Store-scroll redesign; some checks are open, see *Not yet verified*.*
 
 split-ok: the owner asked on 2026-12-30 to "split the work into slices"; the shorter tour is useful on its own.
 
@@ -114,19 +114,8 @@ Findings files, all under `D:/ReadTheStupidText-worktrees/`:
 
 #### Small review findings (not fixed)
 
-- src/Dino/DinoReader.App/GalleryPage.xaml.cs:2860 a throwing `ToggleLockAsync` after "done" leaves the shelf unlocked until the next start (reviews/s778-high.md #2)
-- src/Dino/DinoReader.App/Resources/Strings/Features/TourWide.resx:10 the stop-2 hint "Tap ⋮ to try it." was not compared with the board (reviews/s778-high.md #3)
-- tools/desktop-vm/checks/_lib.ps1:243 an unused variable and helper of the deleted stops, and comments that still say "five-step tour" (reviews/s778-high.md #4)
-- tests/Dino/DinoReader.Tests/TourSessionTests.cs:223 the "no done count" test reads only a 260-character window (reviews/s778-high.md #6)
-- .maestro/dino/ios-onboarding-tour.yaml:63 both iOS flows pick the free card by position with no title check (reviews/s778-medium-2.md #2)
-- .maestro/dino/ios-fold-onboarding-tour.yaml:53 the comment speaks of a restart this flow never does (reviews/s778-medium-2.md #3)
-- src/Dino/DinoReader.App/Tour/StorePage.Tour.cs:23 `TourShowHomeTop` does not close an open book page or the Dino Plus page (reviews/s778-medium-2.md #4)
-- src/Dino/DinoReader.App/Tour/TourSession.cs:96 a second prepare after a lock clears the All books filter (reviews/s778-medium-2.md #5)
-- tests/Dino/DinoReader.Tests/TourSessionTests.cs:297 the scroll test only scans source text (reviews/s778-medium-2.md #6)
-- src/Dino/DinoReader.App/Tour/StorePage.Tour.cs:19 `TourFreeShelf` and `TourFreeRow` read `IsVisible`, which does not mean the Store is in front (reviews/s778-medium-3.md #2)
-- tools/desktop-vm/checks/dino-old-user-tour.ps1:141 the hidden-Store step was not shown to fail without the fix (reviews/s778-medium-4.md #1)
-- tools/desktop-vm/checks/dino-old-user-tour.ps1:121 a home scrolled past every card still fails the wait (reviews/s778-medium-5.md #1)
+- 12 lines, moved to docs/plan/small-findings.md
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-30)
 
 - `src/Dino/DinoReader.App/CLAUDE.md`: A corner tab's page is in front when its `_onScreen` is true; `IsVisible` stays true on a hidden tab, because the tab's host is what is hidden (`Tour/StorePage.Tour.cs`). (Slice 778: docs/plan/slices/778-dino-tour-two-stops.md)
