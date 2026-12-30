@@ -2806,7 +2806,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	}
 #endif
 
-	// Slice 648 F3 (D4, board DuoMain): the menu is the bottom bar on every tab of an unfolded fold-out phone. In the Store it stands under the left pane only, and only on the home (the boards draw none on All books, the preview or Dino Plus);
+	// Slice 648 F3 (D4, board DuoMain): the menu is the bottom bar on every tab of an unfolded fold-out phone. In the Store it stands under the left pane only, and only on the home (the boards draw none on All books, a book page, the preview or Dino Plus);
 	// on Books, Playlists and Settings it spans the width. Written only when it changed, so a repeat pass lays nothing out again.
 	private void ApplyTwoPaneBar()
 	{

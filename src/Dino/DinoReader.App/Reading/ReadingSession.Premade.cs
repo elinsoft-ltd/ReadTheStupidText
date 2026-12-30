@@ -187,6 +187,7 @@ public sealed partial class ReadingSession
 
 		if (failed)
 		{
+			ReportFallback(Sirous.Reading.Application.Usage.FallbackArea.Speech, Sirous.Reading.Application.Usage.FallbackReason.AnimalClipPlayFailed, read); // Slice 769 B1: the asynchronous failure is reported like the one Play threw (animal_clip_unplayable is the old name, Slice 351)
 			AnimalClipFiles.Discard(clip);
 		}
 

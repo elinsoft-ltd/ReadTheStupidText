@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*In progress (2026-12-29, owner ask), high priority. Items 1, 2, 3 and 5 done: the server fix is live and a Dino book played on the real Sonos, started from the Sonos app on the S21. Item 4 (the "wasn't added" message after Connect) is built for Android; only an app release can show it on the real Sonos. Items 6 and 7 (owner decisions of 2026-12-29, at the end of this file) and the worker test of item 8 are merged as PR #2755 (495137b55); #2740 (aa114a07a) and #2748 (d68a9224b) are merged too. The Worker is live with #2755 (Cloudflare deployment 93b501a8 of main 089cc9801, 2026-12-29 15:32 UTC); no Dino release carries the app part yet. Open: items 4 and 8, on the real Sonos with that release.*
+*Built (2026-12-30): all eight items done, merged as PRs #2740 (aa114a07a), #2748 (d68a9224b), #2755 (495137b55) and #2789 (0c971104c, the S21 proof). A Dino book played on the real Sonos, started from the Sonos app on the S21 (2026-12-29); with the released 1.150.16 an add there ended "Setup complete - You're all set" (2026-12-30). Open checks are in docs/plan/unverified.md.*
 
 Owner, 2026-12-29, after four failed tries with his own Sonos: "I tried it. dino does not work on sonos. it shows something went wrong", "how come it passed the tests when it is clearly broken", and: give it to the night run, test it with the S21 on the real Sonos, not on our test servers.
 
@@ -45,7 +45,7 @@ Owner, 2026-12-29, after four failed tries with his own Sonos: "I tried it. dino
   - `dino_usage`, asked 11:21 UTC: since the deploy no `Client.AuthTokenExpired:getMetadata`, also not after the new link of 10:22. No row of any kind from the play and none newer than 11:07:30, so a late `book_listened` row is still possible; it is not proven that the speaker reports what was listened to.
   - Evidence, local only: `run-all-waves/2026-12-28-1931/s766/item3-play/`, `item3-play2/`, `item3-play3/` in the worktrees folder.
   - `dino_usage`, 10:06 to 10:30 UTC: no `Client.AuthTokenExpired:getMetadata` and no `login_*` row after the deploy at 10:06:51. The newest row was from 10:22:10, so later ones may not have arrived. Also four `Client.ItemNotFound:getExtendedMetadata` from IE at 10:08, not looked into.
-- [ ] 4. **The message after Connect.** If Sonos still says Dino "wasn't added", read from logcat how Sonos starts Dino and what it waits for, then hand the result back the way the docs describe, on Android. Only if item 3's evidence shows it is needed; it ships with an app release.
+- [x] 4. **The message after Connect.** If Sonos still says Dino "wasn't added", read from logcat how Sonos starts Dino and what it waits for, then hand the result back the way the docs describe, on Android. Only if item 3's evidence shows it is needed; it ships with an app release.
   - Needed. Relinked 2026-12-29 10:20 to 10:24 UTC with the server fix live: Sonos still says "Dino: Kids Books & Stories wasn't added" / "Something went wrong. Please try again."; the account is listed all the same and the shelves load afterwards.
   - How Sonos starts Dino (`dumpsys activity activities` while the Link screen was open): for a result (`resultTo` is Sonos's main activity), with a VIEW of our https link, inside Sonos's own task. Dino opens the callback address instead of returning a result; Sonos then logs "No Deeplink registered that matches", "onAppLinkResult: app link failed; no fallback" and HTTP 400 on its own authorization call.
   - Evidence, local only: `run-all-waves/2026-12-28-1931/s766/item4/` in the worktrees folder.
@@ -57,6 +57,7 @@ Owner, 2026-12-29, after four failed tries with his own Sonos: "I tried it. dino
   - **How it is checked:** the split by unit tests; the hand-back on an emulator with a small caller app whose package starts with `com.sonos.`, which starts the link for a result and logs what comes back. The real Sonos can show it only once an app release holds the change (the rules allow only the released Dino on the S21), so this item stays open until then.
   - **Built** (PR #2748). Emulator run of 2026-12-29, 11:47 to 11:54 UTC, Debug build of e228a417b with the caller app `tools/emulator/sonos-caller`: the Link screen shows at once and all three extras come back (`result code=-1 extras=3`), with Dino closed and with Dino already open; afterwards the launcher shows the ordinary shelf and the grown-up lock holds; a rotation keeps one Link screen; a link with no Sonos caller still opens the callback address. No crash. Back does not leave the shelf, as Decision 169 wants, so leaving without connecting brings Sonos no result until Dino is closed.
   - **Left:** step 10 of the repeatable check, on the real Sonos with the first released Dino that holds this change. It also shows whether `callbackPath` is meant as the path.
+  - **Done on the real Sonos, 2026-12-30** (S21, Dino 1.150.16 from Play): the hand-back with the path as `callbackPath` is accepted; Sonos showed "Setup complete - You're all set" (see item 8).
 - [x] 5. **Keep it proven.** Write the S21 steps down as a repeatable check, with its command or exact steps, so the next Sonos change runs it before a slice is closed.
   - The steps are under *Repeatable check on the real Sonos* below, written from the 11:14 run. That run read the speaker with a small local script, which is not in the repo; the steps name the two questions it asked.
 
@@ -153,27 +154,7 @@ Pair on slot and country: a `token_ok` counts as a finished add when B has a `ha
 
 #### Small review findings (not fixed)
 
-- worker/sonos.ts:72 a refused `refreshAuthToken` gets no `login_*` reason (reviews/s766-high.md #1)
-- worker/sonos-link.ts:635 `login_other_home` also covers a home that was unlinked or purged, so read it as "no linked home for this household" (reviews/s766-high.md #3)
-- worker/sonos.ts:46 a refused login costs one extra D1 read even when no row can be written (reviews/s766-high.md #4)
-- worker/sonos-soap.ts:83 the comment on `SonosRequest.login` still says a missing part makes it null (reviews/s766-high.md #5)
-- src/Dino/DinoReader.App/SonosLinkPage.xaml.cs:284 a page pop that threw after the result was set would skip closing the screen; no path found (reviews/s766-result-high.md #3)
-- src/Dino/DinoReader.App/SonosLinkPage.xaml.cs:250 if the Sonos-started screen ends while the grown-up gate is open, the callback address is opened as before (reviews/s766-result-high.md #4)
-- src/Dino/DinoReader.App/App.xaml.cs:520 a language change, first run or forced update inside the Sonos-started window acts on the first window (reviews/s766-result-high.md #5)
-- src/Dino/DinoReader.App/App.xaml.cs:115 a late stop of an ending Sonos window pauses background work and counts one `app_backgrounded` too many (reviews/s766-result-high.md #6)
-- src/Dino/DinoReader.Core/SonosLink.cs:54 a space in Sonos's `state` would come back as `+`; none seen (reviews/s766-result-high.md #8)
-- src/Dino/DinoReader.App/Platforms/Android/MainActivity.cs:72 a link from a browser can open in the hidden window while a Sonos-started screen is left open; a second tap works (reviews/s766-result-medium.md #1)
-- src/Dino/DinoReader.App/SonosLinkPage.xaml.cs:258 a callback address that fails to open is not counted (reviews/s766-result-medium.md #2)
-- tools/emulator/sonos-caller/README.md:51 no step says how to close Dino before the "closed" run (reviews/s766-result-check2.md #1)
-- worker/sonos-link.ts:703 `getAppLink` refuses a callback with no readable state (`refused:app_link:no_state`); real Sonos callbacks carry one (items 6 to 8 batch 1, review 1 #1; that review's skill fork was not run, see the PR comment)
-- worker/sonos-link.ts:936 a confirm that throws writes `refused:confirm:unavailable` but not `confirm_refused` (batch 1 review #3; reviews/s766-applink-pc-high.md #5)
-- worker/sonos-link.ts `refused:confirm:*` also counts a first refused call of a link that then succeeds, so read it as refused calls, not failed adds (reviews/s766-applink-pc-high.md #3)
-- src/Dino/DinoReader.App/SonosLinkPage.xaml.cs `OpenSonosAsync` and `OnConnectClicked` are over 30 lines (reviews/s766-applink-pc-high.md #6)
-- src/Dino/DinoReader.App/Testing/CLAUDE.md:26 on Android without a Sonos caller the test address opens nothing, so it is a failed hand-back, not "stays in front" (reviews/s766-applink-pc-medium.md #1)
-- src/Dino/DinoReader.App/Testing/DinoTestCommands.Sonos.cs:5 the hook comment still describes the old order and address (reviews/s766-applink-pc-medium.md #2)
-- src/Dino/DinoReader.App/SonosLinkPage.xaml.cs:308 an opening answered with false writes no failure event, only the log (reviews/s766-applink-pc-medium.md #4)
-- src/Dino/DinoReader.App/SonosLinkPage.xaml.cs:321 when Sonos cannot be opened, the error line blames the internet ("Dino could not reach its server ..."); it reuses `SonosLink_Failed` (emulator check, 2026-12-29)
-- worker/sonos-link.test.mjs:181 a lost space in `done =await` (reviews/s766-applink-pc-medium.md #5)
+- 21 lines, moved to docs/plan/small-findings.md
 
 #### Owner decisions, 2026-12-29 (planning session on the "wasn't added" failure)
 
@@ -188,8 +169,12 @@ What that session found (2026-12-28, S21 with Dino 1.149.13 at 14:23-14:24 UTC, 
 
 - [x] 6. **Follow Sonos's documented app-link shape exactly** (decision 1): the `appUrl` with all five fields; the hand-back built from its `redirect_uri` with `code` and `state` (on Android also the activity result of item 4 if the docs and logcat call for it); Sonos gets its token only after the grown-up gate is passed (confirm moves after the gate, or the token waits for a "handed back" mark). Android and iOS both. Answer `getUserInfo` in this work too (Slice 759's items, folded in here).
 - [x] 7. **Analytics** (decision 3), each with a test that it fires: `sonos_link` `handback` when the gate is passed and Dino opens the return to Sonos (platform, app version); a `sonos_link` refusal row with its reason for every link the flow refuses; a daily count of finished adds (a `token_ok` that follows a `handback`), with its query written into this file.
-- [ ] 8. **Proof** (decision 2): an add on the S21 shows Dino as added in the Sonos app, on the newest Dino build (update the S21 from 1.149.13 first), with screenshots and the `dino_usage` rows of the same minutes; plus an automatic worker test that checks the `appUrl` and the hand-back address against the documented fields. Item 3 (a book plays) still closes the slice.
+- [x] 8. **Proof** (decision 2): an add on the S21 shows Dino as added in the Sonos app, on the newest Dino build (update the S21 from 1.149.13 first), with screenshots and the `dino_usage` rows of the same minutes; plus an automatic worker test that checks the `appUrl` and the hand-back address against the documented fields. Item 3 (a book plays) still closes the slice.
   - The automatic worker test is built (batch 1, see *Built (items 6 to 8, batch 1)* below). The S21 proof stays open: it needs a released app and the real speaker.
+  - **S21 proof, 2026-12-30 (UTC), PASS.** Dino updated from Play 1.150.9 to 1.150.16 (00:03). Removed Dino in the Sonos app (00:04:38-00:04:54), Add to Sonos 00:05:34, Authorise 00:05:58 (Dino opened inside the Sonos task), Connect 00:06:08. Gate: "For grown-ups - Press and hold for 1 second." then the sum "What is 19 + 14 =". Hand-back 00:06:31, then Sonos "Authorising...", nickname, "Setup complete - You're all set" (Done 00:07:05). Browsing at 00:07:19 showed Story language: English, Bedtime, New stories, Ages 1-5, Ages 6-9; New stories listed books with covers. Nothing was played.
+  - `dino_usage` of the same minutes (Worker rows): `sonos_link` `app_link` 00:05:38; `token_retry` x10 with `sonos_fault` `Client.NOT_LINKED_RETRY:getDeviceAuthToken` x10 (00:05:43-00:06:31, Sonos polling while the gate was open); `confirm_ok` 00:06:31 (1.150.16); `token_ok` 00:06:34; `account_reported` 00:06:38; no refusal rows. So the token went out only after the gate, as decision 1 wants.
+  - Not shown: the app's own `screen` `sonos_link:handback` row. No Android app row of any version reached `dino_usage` between 00:00 and 00:12 UTC; the app queues rows and sends them in batches (window stopped or destroyed, next launch, a full batch of 40), so it may arrive later, or the S21's launch was not sampled. Recorded in `docs/plan/unverified.md`. Screenshots and logcat are local only (the session's scratch folder).
+  - Not run: a second add with Dino already open in the background (10-minute device cap).
 
 **How items 6 to 8 are built (coordinator, 2026-12-29).** Read from the code and the Sonos docs pages above; nothing here is proven on the real Sonos yet.
 
