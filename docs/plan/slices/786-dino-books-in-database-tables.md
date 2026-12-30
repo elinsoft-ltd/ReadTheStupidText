@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Planned (2026-12-30; 3 parts). Database design approved by the owner 2026-12-30: "ok, the design looks good". A, then B, then C. Owner, 2026-12-30: "this is prioroty 8" (what the 8 counts is being asked; no numbered priority exists in the plan or on the board).*
+*Planned (2026-12-30; 3 parts). Database design approved by the owner 2026-12-30: "ok, the design looks good". A, then B, then C. Owner, 2026-12-30: "this is prioroty 8" and "Slice 786 is priority 8": the night run's priority, set to 8 of 10 in `night-priorities.json`, so its parts go before every slice at the default 5.*
 
 Owner, 2026-12-30:
 
@@ -262,7 +262,7 @@ CREATE TABLE paperbacks (
 ## Work items
 
 **A. The tables, the sync and the list**
-**Waits for:** none (the design is approved)
+**Waits for:** none
 
 - [ ] **A1.** `worker/schema/books.sql` as above, applied by the schema step of the deploy or by hand first.
 - [ ] **A2.** The sync: read the bucket as today's build does, compare hashes, write the changed books in one transaction. It writes nothing when a read fails, when it finds no book, or when more than half of the listed books are gone; each logs one line. The time and result of the last run go in the existing `meta` table.
@@ -282,7 +282,9 @@ CREATE TABLE paperbacks (
 - [ ] **B4.** Tests: the closed lists, a row for a 503, a thrown error is a row with status 500, nothing sent with the switch off, no field beyond the list above. Check whether the privacy page needs a line for server timings.
 
 **C. Dashboard and alerts**
-**Waits for:** B, live for a day
+**Waits for:** B
+
+Start condition: part B has been live for a day, so C2 has rows to test against. A session that starts earlier ends with a `no-try` line.
 
 - [ ] **C1.** On the Ninjalog dashboard `api-health` (built 2026-12-30 from what phones report): median and 95th percentile of `ms` by route and by country, share of lists by `source`, 5xx by route, hang-ups. All without `client=test`.
 - [ ] **C2.** Alerts over 24 hours, beside `api-timeouts-24h` and `api-errors-24h`: more than 2 answers of 500 or above; the list's 95th percentile over 1 s; no successful book sync for 3 hours. Backtest each on the first day's rows and adjust the numbers before saving.
