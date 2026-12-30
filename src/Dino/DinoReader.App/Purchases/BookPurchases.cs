@@ -252,6 +252,42 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         return ReadAsync(listed ?? [], restore: false, interactive: true, cancel, subscriptionOnly: listed is null);
     }
 
+    /// <summary>True while the Debug <c>fake-purchases</c> hook's pretend store answers (never in a store build).</summary>
+    public bool UsesPretendStore => platform is SwitchablePurchases { Override: not null };
+
+    /// <summary>
+    /// Slice 771 part C: the whole store answer about the plan for the Sonos Connect page. Not interactive, so the read ends only when the store has said what the account owns (an interactive one may end once the prices are in, which left the
+    /// proof empty); a read that did not reach the store, did not answer about the plans or holds a running plan with no proof yet is <see cref="SonosPlanAnswer.NotKnown"/>, never "no Plus". Throws only when <paramref name="cancel"/> is.
+    /// </summary>
+    public async Task<SonosPlanRead> ReadPlanForSonosAsync(CancellationToken cancel)
+    {
+        StoreItem[]? listed;
+        lock (_listedLock)
+        {
+            listed = _lastListed;
+        }
+
+        SubscriptionRecord? held = subscription.Record; // Slice 771c: what was confirmed before this read
+        ReadResult read = await ReadCoreAsync(listed ?? [], restore: false, interactive: false, cancel, subscriptionOnly: listed is null);
+        string? proof = SubscriptionProof;
+#if DEBUG
+        if (proof is null && UsesPretendStore && read.Fresh?.Subscription is { } pretend && SubscriptionAccess.IsEntitled(pretend.State))
+        {
+            proof = "debug:pretend:proof"; // the Debug pretend store has no real proof; it is never sent anywhere (the test hand-back skips the Worker)
+        }
+#endif
+        bool reached = read.Fresh is { Reachable: true } && read.HadInternet;
+        SonosPlanAnswer answer = SonosPlus.AnswerOf(reached, read.Fresh?.Subscription?.State, proof is not null);
+        PurchaseTrace.Line($"sonos plan read: {answer}");
+        if (answer != SonosPlanAnswer.Plus)
+        {
+            return SonosPlanRead.Unknown with { Answer = answer };
+        }
+
+        SubscriptionCardPlan plan = SubscriptionCard.Choose(sold: true, SonosPlus.WithConfirmedEnd(held, subscription.Record), subscription.Grants, null, null, null, 0, DateTimeOffset.UtcNow); // the store card's own end-date rules
+        return new SonosPlanRead(answer, proof, plan.EndsAt);
+    }
+
     /// <summary>The Restore purchases button: as <see cref="RefreshAsync"/>, with the platform's own restore where it has one.</summary>
     public async Task<PurchaseSnapshot> RestoreAsync(IEnumerable<StoreItem> items, CancellationToken cancel, bool countAsRestore = true)
     {

@@ -43,23 +43,50 @@ Decided by this session, shown in the plan the owner answered with "plan it":
 ## Work
 
 **A. The app counts the old free copies as owned**
-**Touches, part A:** `src/Dino/DinoReader.Core/BookAccess.cs` (over 20 lines), `src/Dino/DinoReader.Core/SubscriptionAccess.cs` (over 20 lines), `src/Dino/DinoReader.Core/KeptFreeBooks.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/StoryBackupState.cs` (over 20 lines), `src/Dino/DinoReader.Core/StoryBackupWriter.cs` (under 20 lines), `src/Dino/DinoReader.Core/StoryBackupReader.cs` (under 20 lines), `src/Dino/DinoReader.App/BackupPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/BookUpdater.cs` (under 20 lines), `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `src/Dino/DinoReader.App/Purchases/SubscriptionStore.cs` (over 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/KeptFreeBooksTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/BookAccessTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/StoryBackupTests.cs` (over 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.cs` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+**Touches, part A:** `src/Dino/DinoReader.Core/BookAccess.cs` (over 20 lines), `src/Dino/DinoReader.Core/SubscriptionAccess.cs` (over 20 lines), `src/Dino/DinoReader.Core/KeptFreeBooks.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/StoryBackupState.cs` (over 20 lines), `src/Dino/DinoReader.Core/StoryBackupWriter.cs` (under 20 lines), `src/Dino/DinoReader.Core/StoryBackupReader.cs` (under 20 lines), `src/Dino/DinoReader.App/BackupPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/BookUpdater.cs` (under 20 lines), `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `src/Dino/DinoReader.App/Purchases/SubscriptionStore.cs` (over 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/KeptFreeBooksTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/BookAccessTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/StoryBackupTests.cs` (over 20 lines), `PRIVACY.md` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.cs` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** B (the Worker must know the new event and header first)
 
 - [ ] **A1.** `KeptFreeBooks` (Core, pure): the 4 ids and the one rule "kept" = on the list and recorded `Free`, or on the list, on the shelf and without a record. `ShelfAccessOf` then says readable while the book is sold. A record `Subscription` or `FromBefore` does not count.
 - [ ] **A2.** A kept book is not offered for sale: its page says "On the shelf", or "Get" when it was removed. It updates (`BookUpdater`) and downloads again, both with `X-Kept-Free: 1`. A real purchase proof goes first when there is one. Removing a kept book from the shelf keeps its record.
 - [ ] **A3.** A backup carries the kept ids (only ids on the list, checked on reading as every backup value is). Restoring adds them and never removes or downgrades a record. An older backup without them restores as today.
-- [ ] **A4.** The `kept_free` count, with a test per detail.
+- [ ] **A4.** The `kept_free` count, with a test per detail. Name `kept_free` in the count list of `PRIVACY.md`, and add a test that the app's 4 ids are the Worker's (`worker/kept-free.ts`); both left over from part B's review.
 - [ ] **A5.** Tests: each of the 4 becomes paid and still opens, updates and downloads for a phone with the `Free` record, and for one with a copy but no record; a phone without either sees it as a book to buy; any other book with a `Free` record stays locked (Decision 177); offline and before the first completed store read nothing locks; a backup and restore on an empty install keeps them. The same on Android, iOS and Windows (shared code).
 - [ ] **A6.** The Debug hook `fetch-audio-pack` fetches a kept-free book with `X-Kept-Free: 1` (it records the book `Free` first), so `premade-audio-past-roar`, `reel-prep` and `reel-lion` still get The Lion and the Mouse and its audio pack once it is paid. `high-res-choice-phone`, `high-res-choice-tablet` and `high-res-limited-then-wifi` ask for The Lion and the Mouse and The Little Red Hen: with A6 and the new free list both download and open, so correct their header comments (they say exactly one is free) and run them.
 
 **B. The Worker lets the kept books download**
-**Touches, part B:** `worker/stories.ts` (over 20 lines), `worker/kept-free.ts` (new) (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/stories.test.mjs` (over 20 lines), `PRIVACY.md` (under 20 lines)
+
+*Built (part B, 2026-12-30, PR #2815), not merged yet.*
+**Touches, part B:** `worker/stories.ts` (over 20 lines), `worker/kept-free.ts` (new) (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/stories.test.mjs` (over 20 lines), `worker/events.test.mjs` (under 20 lines), `PRIVACY.md` (under 20 lines), `docs/analytics/events.md` (under 20 lines)
 **Waits for:** none
 
-- [ ] **B1.** `paidDenial`: with no proof, or one the store refuses, `X-Kept-Free: 1` opens the book's package, audio and listening files when the id is on the list. The print files never. The answer is cached as a proven paid file is (`PAID_CACHE`), never in a shared cache.
-- [ ] **B2.** Tests: the header opens each of the 4 while paid; it opens no other paid book; without it a paid book still answers 402; the switch off answers as today.
-- [ ] **B3.** The `kept_free` event and its details in the closed lists. Check the privacy text; it changes only if this sends anything new about a person (it does not: no id is sent).
+- [x] **B1.** `paidDenial`: with no proof, or one the store refuses, `X-Kept-Free: 1` opens the book's package, audio and listening files when the id is on the list. The print files never. The answer is cached as a proven paid file is (`PAID_CACHE`), never in a shared cache.
+- [x] **B2.** Tests: the header opens each of the 4 while paid; it opens no other paid book; without it a paid book still answers 402; the switch off answers as today.
+- [x] **B3.** The `kept_free` event and its details in the closed lists. Check the privacy text; it changes only if this sends anything new about a person (it does not: no id is sent).
+
+*Built (part B):*
+
+- `worker/kept-free.ts` holds the closed list of the 4 ids and the exact-value header check (`X-Kept-Free: 1`).
+- `keptFreePasses` in `worker/stories.ts` gives the proven-file answer (`PAID_CACHE`) for a missing or refused proof only. A real proof goes first; the switch off, the rate limit and "cannot verify" answer as before; `print-access` never takes the pass.
+- `kept_free` is accepted with the details `shelf`, `download`, `update` and `refused`.
+- `PRIVACY.md` needed no change for this part: nothing about a person is sent and no app sends the event yet.
+- Checks: the `test-map.mjs run` for e58fcdb passed `worker-node`, `shared-tests`, `dino-usage` and `dino-file-readers` on GitHub (skipped on the PC for that reason); `npm run typecheck` passed. No device check for part B: it changes only the Worker and no app sends the header yet; the device lines in Verification need part A.
+- Not live on merge: the PR merges in a night batch with the skip-CI marker, which Workers Builds skips. The Worker with this change goes live with the next Workers Builds deploy of `main`; part A must not be released before that is confirmed.
+
+*From review (part B):* `D:/ReadTheStupidText-worktrees/reviews/s773b-medium.md` (medium): 0 important findings, 5 small, none fixed in code.
+
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s773b-medium.md` findings 5/5 "the pass is a plain header, so anyone who sends"
+- Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s773b-medium.md`): "the line must land with the index pass or part A, before the app sends it" - the `kept_free` row is now in `docs/analytics/events.md`; the count list in `PRIVACY.md` does not name the event yet and is left for part A to add before the app sends it.
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s773b-medium.md`): "but the rule only checks the source and the detail" - rated small, so left in this pull request: the comment in `worker/events/dino.ts` says the book is one of the 4, while any store book is accepted.
+- Skipped #3 (`D:/ReadTheStupidText-worktrees/reviews/s773b-medium.md`): "a test gap with no wrong behaviour" - rated small, so left in this pull request: the listening route with the header and a refused proof on audio have no test of their own.
+- Skipped #4 (`D:/ReadTheStupidText-worktrees/reviews/s773b-medium.md`): "the pass is a plain header, so anyone who sends" - this is the recorded design (Decisions above and Decision 181): there is no account, so the header can be made up, and it reaches those 4 books only.
+- Skipped #5 (`D:/ReadTheStupidText-worktrees/reviews/s773b-medium.md`): "no test ties the two lists together" - the app's list does not exist yet; the test belongs to part A.
+
+*Second review file (part B):* `D:/ReadTheStupidText-worktrees/reviews/s773b-high.md` (high; the change is exactly 100 code lines, so the medium pass alone was one level too low): 0 important findings, 4 small, none fixed in code.
+
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s773b-high.md` findings 4/4 "A kept-book request that also carries a purchase proof gets 503 or 429"
+- Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s773b-high.md`): "This matches B1's wording" - as specified in B1; part A should know that a request with a proof can get 503 or 429 where the same request without one is served.
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s773b-high.md`): "part A has no work item for it" - it has one now (A4, and `PRIVACY.md` on part A's Touches line).
+- Skipped #3 and #4 (`D:/ReadTheStupidText-worktrees/reviews/s773b-high.md`): the same as #2 and #3 of the medium file above.
 
 **C. Everything that assumes today's 4 free books follows the live list**
 
@@ -170,3 +197,23 @@ The products of The Little Red Hen and The Tortoise and the Hare stay on sale: n
 - `node .github/scripts/test-map.mjs run`.
 - Device (S21 and an iPhone build) with the test store: install with the 4 books as free, switch them to paid, restart: all 4 open, one is removed and downloaded again, one updates. A clean install sees them as books to buy.
 - Windows VM: the same with `TestStore`.
+
+## Review
+
+Part B.
+
+- `D:/ReadTheStupidText-worktrees/reviews/s773b-medium.md` (level medium): 0 important, 5 small, none fixed in code.
+- `D:/ReadTheStupidText-worktrees/reviews/s773b-high.md` (level high): 0 important, 4 small, none fixed in code.
+
+#### Not yet verified
+
+- [session] Part B: the live Worker runs this change. Confirm the Workers Builds deploy of `main` that includes it before part A is released.
+
+#### Small review findings (not fixed)
+
+- PRIVACY.md:154 the count list does not name `kept_free`; part A adds it before the app sends the event (reviews/s773b-medium.md #1)
+- worker/events/dino.ts:221 the comment says the book is one of the 4, but the rule accepts `kept_free` about any store book (reviews/s773b-medium.md #2)
+- worker/stories.test.mjs:235 no test of the listening route with the header, nor of a refused proof on audio (reviews/s773b-medium.md #3)
+- worker/kept-free.ts:18 the header can be made up by anyone, which opens those 4 books only; the recorded design, Decision 181 (reviews/s773b-medium.md #4)
+- worker/kept-free.ts:9 no test ties the Worker's 4 ids to the app's list; part A adds it (reviews/s773b-medium.md #5)
+- worker/stories.ts:1281 a kept request that also carries a proof gets 503 or 429 when the store cannot be asked or the limit is reached; as B1 says (reviews/s773b-high.md #1)

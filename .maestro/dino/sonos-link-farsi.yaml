@@ -1,0 +1,144 @@
+# Slice 771c D13: the Sonos Link screen in Farsi and Arabic, on the Android emulator and the iPhone simulator. With 23 days of Dino Plus left, the page opens and shows the plan line, the 3-month line and the Connect button in the app language, without a press.
+# Each right-to-left text of this page is wrapped in the invisible marks U+2067 and U+2069 (SonosLinkPage.Directed), which are part of the element's text. Maestro's text is a regex that must match the whole text, so every pattern starts and ends with ".*" to take the marks.
+# The plan line must end in a Gregorian date (a year 20xx, not Persian 14xx or Hijri 14xx). "." stands for the invisible joiner inside a Farsi word.
+# The pictures of the scrolled page are for the by-eye check a text match cannot make: which side the numbers and "Dino Plus" stand on.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK set-language ok fa
+# expect-log: HOOK set-language ok ar
+# expect-log: HOOK fake-subscription ok active
+appId: uk.sirous.dinoreader.dbg
+name: The Sonos Link screen reads right in Farsi and Arabic
+# Runs after the flow pass or fail, so a failure never leaves the app in Farsi or Arabic, or with the pretend store, for the flows after it.
+onFlowComplete:
+  - runFlow:
+      when:
+        platform: Android
+      commands:
+        - launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: expired, days: "-1"}}
+        - launchApp: {stopApp: false, arguments: {cmd: fake-purchases, mode: "off"}}
+        - launchApp: {stopApp: false, arguments: {cmd: set-language, lang: en, voice: "0"}}
+  - runFlow:
+      when:
+        platform: iOS
+      commands:
+        - runFlow: {file: helpers/ios-hook.yaml, env: {URL: "dino-test://fake-subscription?state=expired&days=-1"}}
+        - runFlow: {file: helpers/ios-hook.yaml, env: {URL: "dino-test://fake-purchases?mode=off"}}
+        - runFlow: {file: helpers/ios-hook.yaml, env: {URL: "dino-test://set-language?lang=en&voice=0"}}
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, a kept reconnect date, downloaded packs); fine here: the flow needs only the starter shelf and a language set by the hook.
+    clearState: true
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+# ---- Farsi ----
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: set-language, lang: fa, voice: "0"}}
+      - extendedWaitUntil: {visible: {id: StoryTile}, timeout: 30000}
+      - launchApp: {stopApp: false, arguments: {cmd: fake-purchases, mode: "on", price: "0.99"}}
+      - launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: active, days: "23"}}
+      - launchApp: {stopApp: false, arguments: {cmd: open-link, url: "dinoreader://sonos-link?code=00000000000000000000000000000000"}}
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow: {file: helpers/ios-hook.yaml, env: {URL: "dino-test://set-language?lang=fa&voice=0"}}
+      - extendedWaitUntil: {visible: {id: StoryTile}, timeout: 30000}
+      - runFlow: {file: helpers/ios-hook.yaml, env: {URL: "dino-test://fake-purchases?mode=on&price=0.99"}}
+      - runFlow: {file: helpers/ios-hook.yaml, env: {URL: "dino-test://fake-subscription?state=active&days=23"}}
+      - openLink: "dinoreader://sonos-link?code=00000000000000000000000000000000"
+      # On a slow Mac the 'Open in "Dino"?' question comes up after one optional tap has given up, so it is looked for up to 6 times until the page is there. The link is sent once.
+      - repeat:
+          times: 6
+          while:
+            notVisible:
+              id: SonosLinkTitle
+          commands:
+            - tapOn: {text: Open, optional: true}
+- extendedWaitUntil:
+    visible:
+      id: SonosLinkTitle
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: SonosLinkPlan
+      text: '.*Dino Plus شما: ۲۳ روز مانده، تا [۰-۹]{1,2} (ژانویه|فوریه|مارس|آوریل|مه|ژوئن|ژوئیه|اوت|سپتامبر|اکتبر|نوامبر|دسامبر) ۲۰[۰-۹]{2}\..*'
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: SonosLinkReconnect
+      text: '.*Sonos از شما می.خواهد هر ۳ ماه دوباره وصل شوید\..*'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: SonosLinkConnect
+      text: '.*اتصال به Sonos.*'
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: s771-sonos-link-fa
+# ---- Arabic ----
+# launchApp-restart: a new page is needed for the read made when the page shows (the data stays, no clearState).
+- launchApp:
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: set-language, lang: ar, voice: "0"}}
+      - extendedWaitUntil: {visible: {id: StoryTile}, timeout: 30000}
+      - launchApp: {stopApp: false, arguments: {cmd: fake-purchases, mode: "on", price: "0.99"}}
+      - launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: active, days: "23"}}
+      - launchApp: {stopApp: false, arguments: {cmd: open-link, url: "dinoreader://sonos-link?code=00000000000000000000000000000000"}}
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow: {file: helpers/ios-hook.yaml, env: {URL: "dino-test://set-language?lang=ar&voice=0"}}
+      - extendedWaitUntil: {visible: {id: StoryTile}, timeout: 30000}
+      - runFlow: {file: helpers/ios-hook.yaml, env: {URL: "dino-test://fake-purchases?mode=on&price=0.99"}}
+      - runFlow: {file: helpers/ios-hook.yaml, env: {URL: "dino-test://fake-subscription?state=active&days=23"}}
+      - openLink: "dinoreader://sonos-link?code=00000000000000000000000000000000"
+      # On a slow Mac the 'Open in "Dino"?' question comes up after one optional tap has given up, so it is looked for up to 6 times until the page is there. The link is sent once.
+      - repeat:
+          times: 6
+          while:
+            notVisible:
+              id: SonosLinkTitle
+          commands:
+            - tapOn: {text: Open, optional: true}
+- extendedWaitUntil:
+    visible:
+      id: SonosLinkTitle
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: SonosLinkPlan
+      text: '.*Dino Plus: عدد الأيام المتبقية 23، حتى [0-9]{1,2} (يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر) 20[0-9]{2}\..*'
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: SonosLinkReconnect
+      text: '.*يطلب Sonos منك الاتصال من جديد كل 3 أشهر\..*'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: SonosLinkConnect
+      text: '.*الاتصال بـ Sonos.*'
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: s771-sonos-link-ar

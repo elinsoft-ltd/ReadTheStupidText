@@ -40,6 +40,7 @@ import {
 } from "./download-keys.mjs";
 import type { ServedFile } from "./downloads";
 import { GateAnswer } from "./entitlements/gate.ts";
+import { claimsKeptFree } from "./kept-free.ts";
 import type { PaidGate } from "./entitlements/gate.ts";
 import { PROOF_HEADER, WindowsReference } from "./entitlements/proof.ts";
 import type { WindowsReferenceName } from "./entitlements/proof.ts";
@@ -1265,9 +1266,20 @@ async function paidDenial(request: Request, entry: StoryEntry, segment: string, 
   }
   if (answer === GateAnswer.Off) return Gate.Open;
   if (answer === GateAnswer.Allowed) return Gate.Passed;
+  if (keptFreePasses(request, entry, segment, answer)) return Gate.Passed; // Slice 773 B1: a kept free book, no proof or one the store refuses
   if (answer === GateAnswer.RateLimited) return statusOnly(HTTP_TOO_MANY_REQUESTS); // over the per-client limit on store calls: never "owned"
   if (answer === GateAnswer.NoProof) return statusOnly(HTTP_PAYMENT_REQUIRED);
   return statusOnly(answer === GateAnswer.CannotVerify ? HTTP_UNAVAILABLE : HTTP_FORBIDDEN); // Slice 357: a store that cannot be asked is a server problem (503), not a refusal
+}
+
+/**
+ * Slice 773 B1: `X-Kept-Free: 1` opens the package, audio and listening files of one of the 4 kept books when there is no proof or the store refuses it.
+ * A switch off, a rate limit or a store that cannot be asked keep today's answer; the print check never takes this path. The file is sent as a proven one is (`Gate.Passed`, PAID_CACHE).
+ */
+function keptFreePasses(request: Request, entry: StoryEntry, segment: string, answer: string): boolean {
+  if (segment === PRINT_ACCESS_SEGMENT) return false;
+  if (answer !== GateAnswer.NoProof && answer !== GateAnswer.BadProof) return false;
+  return claimsKeptFree(request, entry.id);
 }
 
 /** Slice 346: what the ticket source answers: a ticket, none (switch off, no Microsoft keys or no limiter: 404) or over the per-client limit (429). */

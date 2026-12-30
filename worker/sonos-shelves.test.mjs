@@ -31,10 +31,11 @@ test("age shelves: ageMin <= 5 and ageMax >= 6; a 3-9 book is in both; no range 
   assert.deepEqual(idsOf(shelfTracks(books, Shelf.All, "en")), ["both", "none", "older", "young"]);
 });
 
-test("Free leaves paid books out; an empty shelf is not in the shelf list", () => {
+test("no Free shelf is listed (Slice 771 D1); an old Free id still lists every book; an empty shelf is not in the shelf list", () => {
   const books = [book("f"), book("p", { paid: true })];
-  assert.deepEqual(idsOf(shelfTracks(books, Shelf.Free, "en")), ["f"]);
-  assert.deepEqual(shelvesOf(books, "en").map((row) => row.shelf), [Shelf.Bedtime, Shelf.Free, Shelf.All]);
+  assert.deepEqual(idsOf(shelfTracks(books, Shelf.Free, "en")), ["f", "p"]);
+  assert.deepEqual(shelvesOf(books, "en").map((row) => row.shelf), [Shelf.Bedtime, Shelf.All]);
+  assert.deepEqual(parseShelfId("lang:en/free"), { language: "en", shelf: Shelf.Free, firstLanguages: [] });
   assert.deepEqual(shelvesOf([], "en"), []);
 });
 
@@ -90,11 +91,12 @@ test("words from the mock: English and Farsi", () => {
   assert.equal(languageSubtitle("de", "en", 8), "German · 8 stories");
 });
 
-test("book subtitle: ages, whole minutes (at least 1), then Free or In the Dino app; no ages, no age part", () => {
-  assert.equal(bookSubtitle(book("a", { ageMin: 3, ageMax: 5, seconds: 360 }), "en"), "Ages 3–5 · 6 min · Free");
-  assert.equal(bookSubtitle(book("a", { ageMin: 3, ageMax: 5, seconds: 360, paid: true }), "en"), "Ages 3–5 · 6 min · In the Dino app");
-  assert.equal(bookSubtitle(book("a", { seconds: 10 }), "en"), "1 min · Free");
-  assert.equal(bookSubtitle(book("a", { ageMin: 3, ageMax: 5, seconds: 360, paid: true }), "fa"), "۳ تا ۵ سال · ۶ دقیقه · در برنامه‌ی داینو");
+test("book subtitle: ages, whole minutes (at least 1), the same for a free and a paid book; no ages, no age part (Slice 771 D1)", () => {
+  assert.equal(bookSubtitle(book("a", { ageMin: 3, ageMax: 5, seconds: 360 }), "en"), "Ages 3–5 · 6 min");
+  assert.equal(bookSubtitle(book("a", { ageMin: 3, ageMax: 5, seconds: 360, paid: true }), "en"), "Ages 3–5 · 6 min");
+  assert.equal(bookSubtitle(book("a", { seconds: 10 }), "en"), "1 min");
+  assert.equal(bookSubtitle(book("a", { ageMin: 3, ageMax: 5, seconds: 360, paid: true }), "fa"), "۳ تا ۵ سال · ۶ دقیقه");
+  assert.equal(bookSubtitle(book("a", { ageMin: 3, ageMax: 5, seconds: 360, unlocked: true }), "en"), "Ages 3–5 · 6 min");
 });
 
 test("fa and ar use their own digits; every other language keeps ASCII", () => {
@@ -112,8 +114,9 @@ test("every one of the 15 languages words every shelf and the book line, with no
       for (const text of words) assert.ok(text.length > 0 && !/[{}]/.test(text), `${language} ${shelf}: ${text}`);
     }
     const line = bookSubtitle(book("a", { ageMin: 3, ageMax: 5, seconds: 400, paid: true }), language);
-    assert.ok(!/[{}]/.test(line) && line.split(" · ").length === 3, `${language}: ${line}`);
+    assert.ok(!/[{}]/.test(line) && line.split(" · ").length === 2, `${language}: ${line}`);
     assert.ok(languageNameIn("de", language).length > 0);
   }
-  assert.equal(shelfTitle("xx", Shelf.Free), "Free stories", "an unknown language reads English");
+  assert.equal(shelfTitle("xx", Shelf.All), "All stories, A–Z", "an unknown language reads English");
+  assert.equal(shelfTitle("fa", Shelf.Free), shelfTitle("fa", Shelf.All), "an old Free favourite shows under the All title, in every language");
 });

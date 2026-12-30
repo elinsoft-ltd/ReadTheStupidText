@@ -1,5 +1,6 @@
 """Offline tests for subscribe_clips.py (no Gemini request, no upload): python -I -W error -m unittest discover -s tools/dino/sonos-subscribe"""
 import os
+import re
 import tempfile
 import unittest
 from unittest import mock
@@ -8,13 +9,15 @@ import subscribe_clips as sc
 
 
 class ParseMessages(unittest.TestCase):
-    def test_reads_all_15_texts_from_the_worker_file(self):
+    def test_reads_all_22_texts_from_the_worker_file(self):
         with open(sc.LABELS_PATH, encoding="utf8") as f:
             messages = sc.parse_messages(f.read())
         self.assertEqual(sorted(messages), sorted("en ar da de es fa fi fr hi it ja ko nb nl pl pt ro ru sv tr uk zh".split()))
-        self.assertTrue(messages["en"].startswith("This story is in the Dino app."))
-        self.assertIn("داینو", messages["fa"])
+        self.assertEqual(messages["en"], "You need Dino Plus to hear this story on Sonos. You can get Dino Plus in the Dino app.")
+        self.assertIn("داینو پلاس", messages["fa"])
         self.assertIn("l'appli", messages["fr"])
+        for language, text in messages.items():
+            self.assertEqual(len(re.findall("Plus|پلاس|بلس", text)), 2, language)
 
     def test_a_missing_table_or_short_table_fails(self):
         with self.assertRaises(ValueError):
