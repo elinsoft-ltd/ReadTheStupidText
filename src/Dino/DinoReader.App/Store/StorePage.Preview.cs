@@ -128,12 +128,10 @@ public partial class StorePage
 		Story story = opened.Story!;
 		var session = new ReadingSession(_previewStore.Voicing, _services.GetRequiredService<IRecordingPlayer>(), _previewStore.Library);
 		var page = new ReadingPage(session, _previewStore.Library, new PreviewServices(_services, _previewStore.Voicing), _usage);
-		BookPagePlan plan = BookPagePlan.Choose(BookInputOf(row));
 		string? cover = story.CoverImageFile is { } file ? _previewStore.Library.TryResolveFile(story.Id, file) : null;
-		var end = new PreviewEndInfo(row.Title, cover, plan.BuyPrice, BookPageText.PlusButton(plan.PlusMonthlyPrice), Member: plan.IncludedLine); // Slice 693 B4: a member's sheet offers Get for free, never a price or Dino Plus
+		var end = new PreviewEndInfo(row.Title, cover); // Slice 775 C3: the end of a preview sells nothing, so it carries no price or plan
 		IReadOnlyList<string> languages = PreviewCache.SwitchableLanguages(row.Item, StoryLanguages.Current().All); // Slice 693 B3: the language button shows when two or more of the user's languages have preview sound
-		page.MarkPreview(new PreviewReading(row.Item, opened.ReadingLanguage, opened.PageCount, end, choice => PreviewChosenAsync(row, choice), PreviewRailChosenAsync, languages, OpenPreviewInAsync(row.Item),
-			PlanNow: () => BookPagePlan.Choose(BookInputOf(row)))); // Slice 754 part D: asked again as the end sheet opens
+		page.MarkPreview(new PreviewReading(row.Item, opened.ReadingLanguage, opened.PageCount, end, choice => PreviewChosenAsync(row, choice), UsageDetail.PreviewFromBookPage, PreviewRailChosenAsync, languages, OpenPreviewInAsync(row.Item)));
 		page.Load(story);
 		return page;
 	}
@@ -164,27 +162,11 @@ public partial class StorePage
 	// Slice 720 A2: on Windows a page pop ends inside WinUI's Loaded event of the page returned to, and taking views out during that event kills the app, so what follows a pop waits here for the UI thread's next turn (always queued, never inline).
 	private Task PageReturnedAsync() => Dispatcher.DispatchAsync(() => { });
 
-	// The reading screen closed on the grown-up's choice (rule 6): Buy runs the book page's main button, Dino Plus opens its page over the book page, Back closes the book page too.
+	// Slice 775 C3: a preview a grown-up opened here ends back on this book page, whichever way the end sheet was left; the corner stays unlocked and nothing is bought or offered from the sheet.
 	private async Task PreviewChosenAsync(StoreRow row, PreviewEndChoice choice)
 	{
-		await PageReturnedAsync(); // before the check below: the page can change during the wait
-		if (!_bookOpen || !ReferenceEquals(_bookRow, row) || !_mode.IsGrownUp || _mode.Tab != CornerTab.Store)
-		{
-			return; // the book page is gone, or the grown-up mode ended or the tab changed while the preview was open (the gallery closes the store as it does today): nothing to act on
-		}
-
-		switch (choice)
-		{
-			case PreviewEndChoice.Buy:
-				await BookMainTappedAsync(row);
-				break;
-			case PreviewEndChoice.DinoPlus:
-				OpenPlusPage(StoreUsage.FromPreviewEnd);
-				break;
-			default:
-				CloseBookPage();
-				break;
-		}
+		await PageReturnedAsync(); // a pop ends inside the page's own Loaded event on Windows: whatever follows waits for the next turn
+		PreviewStore.Mark($"book page again after {StoreUsage.EndChoiceOf(choice)} id={row.Item.Id}"); // Debug-visible branch marker
 	}
 
 	private INavigation? HostNavigation()
@@ -260,7 +242,7 @@ public partial class StorePage
 	}
 
 	private void RecordBookPageOpened(StoreItem item) =>
-		_usage.RecordShelfBook(UsageEventName.BookPageOpened, item.Id, item.Language, StoreOrigin.Hold.TakeForBookPage(_justArrivedIds.Contains(item.Id))); // Slice 648 E5b; Slice 724 part A: the origin of a visit that began on the new-books pop-up
+		_usage.RecordShelfBook(UsageEventName.BookPageOpened, item.Id, item.Language, StoreOrigin.Hold.TakeForBook(item.Id, _justArrivedIds.Contains(item.Id))); // Slice 648 E5b; Slice 724 part A: the origin of a visit that began on the new-books pop-up; Slice 775 C4: or on "For grown-ups" at the end of a preview
 
 	private void RecordPlusOpened(string from) =>
 		_usage.RecordGeneral(UsageEventName.DinoPlusOpened, UsageEvent.NoLanguage, from); // Slice 648 E5b: where from is one of StoreUsage.PlusOpenedFrom

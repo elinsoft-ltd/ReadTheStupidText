@@ -194,5 +194,6 @@
   { "shot": "s741-11-open-text-before", "flow": "ios-open-book-swipe-back", "label": "Open book, words only, before the right swipe (Slice 741)", "mock": "none (gesture evidence, no design frame)", "frame": "none" },
   { "shot": "s741-11-open-text-after", "flow": "ios-open-book-swipe-back", "label": "Open book, words only, after the right swipe (Slice 741)", "mock": "none (gesture evidence, no design frame)", "frame": "none" },
   { "shot": "s771-sonos-link-fa", "flow": "sonos-link-farsi", "label": "Sonos Link screen in Farsi, scrolled to Connect (Slice 771)", "mock": "none (right-to-left evidence, no design frame)", "frame": "none" },
-  { "shot": "s771-sonos-link-ar", "flow": "sonos-link-farsi", "label": "Sonos Link screen in Arabic, scrolled to Connect (Slice 771)", "mock": "none (right-to-left evidence, no design frame)", "frame": "none" }
+  { "shot": "s771-sonos-link-ar", "flow": "sonos-link-farsi", "label": "Sonos Link screen in Arabic, scrolled to Connect (Slice 771)", "mock": "none (right-to-left evidence, no design frame)", "frame": "none" },
+  { "shot": "shot-775-preview-end", "flow": "store-preview", "label": "The end of a free preview on a phone held upright: the full page (Slice 775 part C)", "mock": "PreviewEnd.dc.html (2026-12-30 store plus lock)", "frame": "PreviewEnd" }
 ]

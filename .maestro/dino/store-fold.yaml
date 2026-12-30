@@ -308,9 +308,9 @@ onFlowComplete:
 - assertVisible:
     id: PreviewEnd
 - assertVisible:
-    text: "What happens next?"
+    text: "To be continued…"
 - takeScreenshot: shot-DuoPreviewEnd
-# A tap on the darkened picture closes the choices; the next opens them again; "Back to the store" ends the preview.
+# A tap on the darkened picture closes the choices; the next opens them again; "Back to my books" ends the preview (Slice 775 C3), back on the book page.
 - tapOn:
     point: "20%,50%"
     waitToSettleTimeoutMs: 500
@@ -322,14 +322,21 @@ onFlowComplete:
 - assertVisible:
     id: PreviewEnd
 - tapOn:
-    id: PreviewEndBack
+    id: PreviewEndBackToBooks
     waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
     notVisible:
       id: ReadingPreviewChip
     timeout: 30000
-# "Back to the store" closes the preview and the book page behind it (Store/StorePage.Preview.cs, PreviewChosenAsync), so All books, where the book was opened from, is back with its filters.
+# "Back to my books" ends a preview opened from the book page back on that page (Store/StorePage.Preview.cs, PreviewChosenAsync); the page's own back arrow then leads to All books, where the book was opened from, back with its filters.
 # The book page is waited for first: All books is out of the accessibility tree while the book page covers it.
+- extendedWaitUntil:
+    visible:
+      id: StoreBookPage
+    timeout: 30000
+- tapOn:
+    id: StoreBookBack
+    waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
     notVisible:
       id: StoreBookPage

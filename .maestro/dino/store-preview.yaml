@@ -1,6 +1,6 @@
 # Slice 648 part E (E3, E4, E6; boards 2, 3 and 4 of the Store redesign): the free preview of a paid book, on Android and iOS, with the Debug test store and the pretend store (no money, no Worker).
 # A paid book's page has "Listen to 2 pages free"; it opens the normal reading screen with the chip "Free preview · 1 of 2" (the test store serves a 2-page cut of the book, as the Worker does); next on the last page opens the end sheet
-# ("What happens next?"); "Back to the store" closes the preview and the book page (All books is the page that shows, not the store home); the book is NOT on the shelf (its page still says Buy, never "On the shelf"); the preview can be played again,
+# ("To be continued…", Slice 775); "Back to my books" ends a preview opened from the book page back on that page (Slice 775 C3; nothing locks); the book is NOT on the shelf (its page still says Buy, never "On the shelf"); the preview can be played again,
 # and leaving it with the back arrow lands on the book page (the store kept it while the preview was on top).
 # Against the old behaviour (no preview button, no chip, no end sheet) the first assertion fails.
 # Android and iOS alike (the hooks go through the shared dispatcher; iOS sends them as openLink through helpers/ios-hook.yaml). The gate is not tapped: the enter-grown-up hook stands in for it.
@@ -10,7 +10,9 @@
 # expect-log: [Preview] opened id=
 # expect-log: [Preview] preview started
 # expect-log: [Preview] end sheet opened
-# expect-log: [Preview] end choice back
+# expect-log: [Preview] end sheet shape=page
+# expect-log: [Preview] end sheet closed, the preview stays on its last page
+# expect-log: [Preview] end choice back_to_books
 appId: uk.sirous.dinoreader.dbg
 name: A paid book's page offers 2 free pages; the preview reads with its chip, ends with the end sheet, and leaves nothing on the shelf
 onFlowComplete:
@@ -128,11 +130,9 @@ onFlowComplete:
     waitToSettleTimeoutMs: 500
 - assertVisible:
     id: PreviewEnd
-# The sheet is only as tall as its content, on a scrim over the preview: a tap high on the page (over the picture) is on the scrim and closes the sheet, the chip still on 2 of 2; next opens it again.
-# (With a card that fills the page this tap would land on the card and close nothing.)
-- tapOn:
-    point: "50%,25%"
-    waitToSettleTimeoutMs: 500
+# Slice 775 C (board PreviewEnd): on this phone held upright the end is a full page over the whole reading screen, with no scrim to tap; Android Back closes it and the preview stays on its last page (chip on 2 of 2); next opens it again.
+- takeScreenshot: shot-775-preview-end
+- back
 - assertNotVisible:
     id: PreviewEnd
 - assertVisible:
@@ -143,34 +143,31 @@ onFlowComplete:
 - assertVisible:
     id: PreviewEnd
 - assertVisible:
-    id: PreviewEnd
+    text: "To be continued…"
 - assertVisible:
-    text: "What happens next?"
-- assertVisible:
+    text: "That was a peek at .*Three Little Pigs.*"
+# Slice 775 C3: the end sells nothing, so no price, no plan and no Buy is on the sheet; it has "Back to my books" and "For grown-ups".
+- assertNotVisible:
     text: "Buy the whole book.*"
-- assertVisible:
-    text: "Free preview.*2 of 2"
-- assertVisible:
+- assertNotVisible:
     id: PreviewEndPlus
+- assertNotVisible:
+    id: PreviewEndBuy
+- assertVisible:
+    id: PreviewEndForGrownUps
 - tapOn:
-    id: PreviewEndBack
+    id: PreviewEndBackToBooks
     waitToSettleTimeoutMs: 500
-# "Back to the store" closes the preview and the book page: All books is the page under it.
+# A preview a grown-up opened from the book page ends back on that page, and nothing locks.
 - extendedWaitUntil:
     notVisible:
       id: ReadingPreviewChip
     timeout: 30000
 - extendedWaitUntil:
     visible:
-      id: StoreAllBooksPage
+      id: StoreBookPage
     timeout: 30000
-- assertNotVisible:
-    id: StoreBookPage
 # The preview left no trace: the book is not on the shelf (its page still offers Buy and the preview, never "On the shelf"), and the preview plays again.
-- runFlow:
-    file: helpers/open-store-book.yaml
-    env:
-      TITLE: ".*Three Little Pigs.*"
 - assertVisible:
     id: StoreRowBuy
     childOf:
