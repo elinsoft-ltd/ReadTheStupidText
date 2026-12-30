@@ -10,8 +10,9 @@ namespace DinoReader.BookBuilder;
 
 /// <summary>What the book remembers about one published audio pack: its version, the hash of its content and its size. Lives in the book's <c>audio-cast.json</c> under <c>audioPacks</c>.</summary>
 /// <remarks>Slice 281: <paramref name="ListenSeconds"/> is the length of the book's listening track (<c>listen-&lt;lang&gt;-v&lt;n&gt;.m4a</c>, <see cref="ListenTrack"/>) of this pack version; null until it was built.
-/// Slice 641: <paramref name="Schema"/> is what the pack's manifest says about its readers; null for a pack built before the fields existed (its manifest has none).</remarks>
-internal sealed record AudioPackRecord(int Version, string Hash, long Bytes, int? ListenSeconds = null, BookSchema? Schema = null);
+/// Slice 641: <paramref name="Schema"/> is what the pack's manifest says about its readers; null for a pack built before the fields existed (its manifest has none).
+/// Slice 771 E3: <paramref name="ListenTake"/> is the take of that track (a rebuild of the same pack version is the next take, file <c>listen-&lt;lang&gt;-v&lt;n&gt;-t&lt;k&gt;.m4a</c>); null for a track made before takes, which keeps today's name. A new pack version resets it.</remarks>
+internal sealed record AudioPackRecord(int Version, string Hash, long Bytes, int? ListenSeconds = null, BookSchema? Schema = null, int? ListenTake = null);
 
 /// <summary>
 /// Slice 246 B2: the per-language audio pack of a store book or a starter (Slice 258). One zip per book language, <c>audio-&lt;lang&gt;-v&lt;n&gt;.zip</c>, holding the generator's <c>manifest.json</c> (version 3) and the
@@ -92,6 +93,10 @@ internal static class AudioPacks
         if (record.ListenSeconds is { } seconds)
         {
             entry["listenSeconds"] = seconds;
+            if (record.ListenTake is { } take)
+            {
+                entry["listenTake"] = take;
+            }
         }
 
         BookSchema schema = record.Schema ?? BookSchema.Original;
@@ -129,6 +134,18 @@ internal static class AudioPacks
         }
 
         return byIndex;
+    }
+
+    /// <summary>Slice 771 E1: the clip file of one line of the manifest's <c>spoken</c> section (<c>title</c>, <c>ending</c>). A pack without it fails by name, never a silent gap.</summary>
+    public static string SpokenClip(string clipsFolder, string language, string key)
+    {
+        using JsonDocument manifest = OpenManifest(clipsFolder, language);
+        if (!manifest.RootElement.TryGetProperty(PremadeAudio.SpokenKey, out JsonElement section) || section.ValueKind != JsonValueKind.Object || !section.TryGetProperty(key, out JsonElement entry))
+        {
+            throw new InvalidOperationException($"{clipsFolder} [{language}]: the manifest has no spoken '{key}' clip; the listening track is not built.");
+        }
+
+        return ClipName(entry, clipsFolder);
     }
 
     private static JsonDocument OpenManifest(string clipsFolder, string language)
@@ -259,7 +276,7 @@ internal static class AudioPacks
         Directory.CreateDirectory(folder);
         string zipPath = Path.Combine(folder, PackFileName(language, version));
         WriteZip(zipPath, clipsFolder, files, written);
-        var record = new AudioPackRecord(version, hash, new FileInfo(zipPath).Length, same ? recorded!.ListenSeconds : null, written);
+        var record = new AudioPackRecord(version, hash, new FileInfo(zipPath).Length, same ? recorded!.ListenSeconds : null, written, same ? recorded!.ListenTake : null); // a new pack version resets the take
         SaveRecord(book.Dir, language, record);
         return record;
     }
@@ -273,6 +290,11 @@ internal static class AudioPacks
         if (record.ListenSeconds is { } seconds)
         {
             entry["listenSeconds"] = seconds;
+        }
+
+        if (record.ListenTake is { } take)
+        {
+            entry["listenTake"] = take;
         }
 
         if (record.Schema is { } schema)
