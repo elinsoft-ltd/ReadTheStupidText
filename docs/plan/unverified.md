@@ -38,6 +38,19 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 782: Dino: the spoken "story of" lines have wrong grammar in five languages ([slice](slices/782-dino-story-of-lines-grammar.md))
+- [session] The 250 new story-of clips (de, fr, it, pt, pl) were made and matched by hash, not heard. Among them, in pt and pl, the `destination-seagull-island` title has its own colon, so both lines carry two colons ("Agora, a história: Destino: Ilha das Gaivotas."): worth one listen.
+- [phone] `reading-sound-retry-on-open` and `reading-sound-failed-404` were not run with an app at reader 3.
+- [session] The sound packs of reader 3 are not published yet: after `dino-store.yml`, `schema-packs-gate` has to pass before the Dino release.
+
+### Slice 764: Dino on Windows: one window however often it is started, and a start that is not slow ([slice](slices/764-dino-windows-starts-twice-and-slowly.md))
+- [session] On a quiet PC (PC lock), run `dino-start-time -Processors 2` back to back on a build of `main` from before this slice and on the merged one; if the warm median is over 0.3 s slower, find the step.
+- [session] The start time with the VM's default core count.
+- [session] The start picture takes no focus, has no taskbar button and stays under the app's window (no check looks at these).
+- [session] `dino-force-end` passed on the first fixed package `de1bb1aaa35a`; it has not run on the final one.
+- [session] `start_time` has not been seen in live data: no VM check reads it (see the slice's *Watch* line in Verification).
+- [session] The Windows App SDK and Win32 calls were written from memory in the cloud session. The Windows build and the VM runs prove only what they exercised; which thread `Activated` comes on and whether `UnregisterKey` leaves no gap in every timing are not proven.
+
 ### Slice 783: Dino: the Microsoft Store takes the listing texts, and a refused update says why ([slice](slices/783-dino-msstore-listing-update-refused.md))
 - [session] That the Store takes the text, the printed reason and the red `store-listing-text-check` job (and `-v` on `submission update`) can only be seen at the next Dino release: see the slice's *Watch*.
 
@@ -85,8 +98,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 771: Dino on Sonos: every book plays with Dino Plus, and each starts and ends with its name ([slice](slices/771-dino-sonos-needs-dino-plus.md))
 - [phone] D5: the Plus trip and Connect with a real plan against the real Sonos on the S21, and whether the waiting Sonos activity survives the trip (unproven). Needs the release that holds part C. Not an owner step.
 - [phone] D5: the rebuilt listening tracks (name at the start, ending at the end) are not yet heard on a real Sonos (part E). Not an owner step.
-- [phone] D5: part D's Sonos listing without the Free shelf and the access words, on a real Sonos (no device check was run). Not an owner step.
-- [phone] Part G: a free and a paid book played to the end on the real Sonos each give one `book_listened` row (the Worker half is live, can run now). Not an owner step.
+- [phone] D5: part D's Sonos listing without the Free shelf and the access words, on a real Sonos. Seen right on 2026-12-30 16:52Z in the home rows and the visible Ages 1-5 rows; the other shelves were not opened. Not an owner step.
+- [phone] Part G: a free and a paid book played to the end on the real Sonos each give one `book_listened` row (the Worker half is live; the one report since was skipped as `no_id`, see part D's `resume:`; only when nobody is using the speaker). Not an owner step.
 - [phone] Part G: "Reauthorize account" on Android with the store app, after the release that holds PR #2838 (the probe used the Debug build and a link without a proof). Not an owner step.
 - [phone] D5: the new spoken message playing on the real Sonos (its words are accepted by the owner), with the rule on. Not an owner step.
 - [owner] **You:** press "Reauthorize account" once on your iPhone | In the Sonos app on your iPhone, open Dino Reader's account and press "Reauthorize account" once. It can be done now with Dino 1.150.18 from TestFlight (https://testflight.apple.com/v1/app/6825053435); say whether Sonos ends on its account page or shows an error. (no signed-in device: it needs your iPhone and your real Sonos, and nothing on this PC drives a real iPhone's screen)

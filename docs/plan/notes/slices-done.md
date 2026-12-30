@@ -551,6 +551,8 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 781 | Dino: `spkfirst-play` and `spkfirst-action-after` flows need the clean start | built, merged #2831 (28e65be7c, 2026-12-30); test flows only, both pass on the S21 | #2831 | | [781](../slices/781-dino-spkfirst-play-flows-clean-start.md) |
 | 778 | Dino: the tour after setup has two stops and ends on the locked shelf | built, merged #2824 (7a8cc13f1, 2026-12-30); live once a batched release after 2026-12-30T13:41Z has run; checks in unverified.md, small review findings in small-findings.md | #2824 | | [778](../slices/778-dino-tour-two-stops.md) |
 | 783 | Dino: the Microsoft Store takes the listing texts, and a refused update says why | built, merged #2840 (15475b5b7, 2026-12-30); live only with the next batched release; the cause of the refusal is still unknown; checks in unverified.md, small review findings in small-findings.md | #2840 | | [783](../slices/783-dino-msstore-listing-update-refused.md) |
+| 764 | Dino on Windows: one window however often it is started, and a start that is not slow | built, merged #2832 (30d2e9c46, 2026-12-30, `[skip ci]`); not yet released (waits for the driver's batched release); the total cold start is not shown to be faster; checks in unverified.md, small review findings in small-findings.md | #2832 | | [764](../slices/764-dino-windows-starts-twice-and-slowly.md) |
+| 782 | Dino: the spoken "story of" lines have wrong grammar in five languages | built, merged #2834 (82a44c81a, 2026-12-30, `[skip ci]`); not yet released (the Dino release waits for the reader-3 sound packs); checks in unverified.md, small review findings in small-findings.md | #2834 | | [782](../slices/782-dino-story-of-lines-grammar.md) |
 
 ## Shared
 
