@@ -6,10 +6,10 @@
 // A new Sonos route or action goes in its part's file.
 
 import type { CatalogueRuntime, ObjectServer } from "./stories.ts";
-import { recordLinkRefusal, recordLinkStep, recordSonosFault, LinkStep } from "./sonos-fault-usage.ts";
+import { recordLinkRefusal, recordLinkStep, recordSonosFault, LinkStep, RefusalReason, RefusedCall } from "./sonos-fault-usage.ts";
 import type { LinkStepName } from "./sonos-fault-usage.ts";
 import { FaultCode, FaultMessage, SonosAction, SoapFault, acceptedLanguages, faultResponse, hasLoginToken, parseSonosRequest, readBoundedText } from "./sonos-soap.ts";
-import { answerLinkAction, handleLinkApi, isJsonRequest, isLinkAction, refusedLoginStep, requireHome } from "./sonos-link.ts";
+import { answerLinkAction, handleLinkApi, isJsonRequest, isLinkAction, reconnectRequired, refusedLoginStep, requireHome } from "./sonos-link.ts";
 import type { Home, SonosLinks } from "./sonos-link.ts";
 import type { SonosRequest } from "./sonos-soap.ts";
 import type { SpeakerUsage } from "./speaker-usage.ts";
@@ -64,7 +64,7 @@ async function respond(request: Request, env: { DOWNLOADS?: R2Bucket }, pathPref
   const origin = new URL(request.url).origin;
   if (isLinkAction(parsed.action)) {
     if (links === undefined) throw new SoapFault(FaultCode.Unknown, FaultMessage.Unsupported);
-    const answered = await answerLinkAction(parsed, links, origin, (call, reason) => void recordLinkRefusal(usage, call, reason, request));
+    const answered = await answerLinkAction(parsed, links, origin, (call, reason) => void recordLinkRefusal(usage, call, reason, request), (step) => void recordLinkStep(usage, step, request));
     void recordLinkStep(usage, LINK_STEP_OF_ACTION[parsed.action] as LinkStepName, request);
     return answered;
   }
@@ -74,6 +74,12 @@ async function respond(request: Request, env: { DOWNLOADS?: R2Bucket }, pathPref
     const answered = await answerAccountAction(parsed.action, home);
     if (parsed.action === SonosAction.ReportAccountAction) void recordLinkStep(usage, LinkStep.AccountReported, request);
     return answered;
+  }
+  // Slice 771 B2: a home connected 3 calendar months ago or more is asked to connect again, on every browse and getMediaURI (the 401 on a play's first request is the media route's).
+  if (home !== null && links !== undefined && (await reconnectRequired(home, links))) {
+    void recordLinkRefusal(usage, RefusedCall.Browse, RefusalReason.ThreeMonths, request);
+    void recordLinkStep(usage, LinkStep.ReconnectAsked, request);
+    throw new SoapFault(FaultCode.AuthTokenExpired, FaultMessage.NotLoggedIn);
   }
   const subscribed = await isSubscribed(parsed.action, home, links);
   const tracks = unlockPaid(await loadTracks(request, env, pathPrefix, serve, catalogue), subscribed, home !== null);
@@ -95,7 +101,7 @@ export async function handleSonos(request: Request, env: { DOWNLOADS?: R2Bucket 
   const media = mediaOf(new URL(request.url).pathname);
   if (spoken !== null || media !== null) {
     if (request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: NOT_ALLOWED_STATUS, headers: { Allow: "GET, HEAD" } });
-    return spoken !== null ? serveSubscribeMessage(request, env, serve, spoken) : answerMedia(request, { env, pathPrefix, serve, catalogue, links }, media as { language: string; storyId: string });
+    return spoken !== null ? serveSubscribeMessage(request, env, serve, spoken) : answerMedia(request, { env, pathPrefix, serve, catalogue, links, usage }, media as { language: string; storyId: string });
   }
   if (request.method !== "POST") return new Response(null, { status: NOT_ALLOWED_STATUS, headers: { Allow: ALLOWED_METHODS } });
   if (links !== undefined && isJsonRequest(request)) return handleLinkApi(request, links, usage);
