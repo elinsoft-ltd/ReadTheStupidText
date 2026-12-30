@@ -40,7 +40,7 @@ The API's documented refusals are only a general 400 (invalid request) and 409 (
 - [x] 4. (done 2026-12-30: Microsoft's docs were read from the PC, see *Cause: not known*. The seven language codes are listed as supported; the docs do not say whether a copied image id is accepted, so nothing was changed for either suspect. The cause is still not known. Item 1 prints the reason at the next release, and a fix that needs it is a follow-up on this slice.) Find and fix the cause. Read the API's rules for adding a listing (images, language codes) from current documentation, and fix suspects 1 and 2 where the documentation settles them. A refusal reason that only a real release can print is read from the *Watch* line; a fix that needs it is a follow-up on this slice. No write to any store, no submission made or changed by hand, no workflow dispatched or rerun to test this.
 - [x] 5. (built) Say in `docs/store-listings/dino/microsoft.md` how the fallback works and which languages were last read back.
 
-*Changed while building:* items 1-3 and 5 were built by cloud batch 1 (PR #2840). New files: `.github/scripts/msstore-output.mjs` (cleans the msstore output) and `msstore-output.test.mjs`. The workflows were parsed and the helper was probed with a fake `msstore`; no workflow was run. `-v` on `submission update` is unconfirmed until a release runs it.
+*Changed while building:* items 1-3 and 5 were built by cloud batch 1 (PR #2840). New files: `.github/scripts/msstore-output.mjs` (cleans the msstore output) and `msstore-output.test.mjs`. The workflows were parsed and the helper was probed with a fake `msstore`; no workflow was run. `-v` on `submission update` is unconfirmed until a release runs it. Item 1 as built differs from its wording: the log gets the whole CLI output, cleaned, and a refused `update` puts the reason lines in a `::warning::` annotation (a failed `publish` in an `::error::` one). After the reviews the cleaner was redesigned: one address model that replaces every address and never drops a line. `API said` was added to the key-line pattern after the redesign, because an address ending on the line before takes the word `Ingestion` with it; `msstore-output.test.mjs` has 18 tests (18 pass, run 2026-12-30).
 
 ## Review
 
@@ -50,6 +50,8 @@ third review: redesign of the msstore output cleaner, replaces s783-b1-check.md
 
 Findings file of the check pass: `D:/ReadTheStupidText-worktrees/reviews/s783-b1-check.md`.
 
+Findings file of the medium pass on the redesigned output cleaner: `D:/ReadTheStupidText-worktrees/reviews/s783-b1-redesign.md` (0 important, 5 small, not fixed; listed below). Two of the five were first rated important and lowered to small by the review agent, which did not say which two. Why findings 1 and 2 are small: (1) at 80 columns or wider each leftover token piece is under 40 characters and cannot be used as a token, and it is not confirmed that `msstore` prints tokens at all; (2) nothing shipped is known to print a secret as backslash-escaped JSON, the client secret is an Actions secret and so masked, web tokens are still caught, and so are addresses. Whether `msstore -v` really prints a token or escaped JSON was not confirmed.
+
 Fixed finding #1 (s783-b1-check.md): .github/scripts/msstore-output.mjs - .github/scripts/msstore-output.test.mjs "a wrapped tail that shares its line with "error" or "failed" reaches neither output"
 Fixed finding #2 (s783-b1-check.md): .github/scripts/msstore-output.mjs - .github/scripts/msstore-output.test.mjs "a reason line with a GUID or a submission path keeps its words"
 Fixed finding #3 (s783-b1-check.md): .github/scripts/msstore-output.mjs - .github/scripts/msstore-output.test.mjs "a reason line with a link or a query pair keeps its message"
@@ -57,20 +59,27 @@ Fixed finding #3 (s783-b1-check.md): .github/scripts/msstore-output.mjs - .githu
 *From review:*
 - review read: D:/ReadTheStupidText-worktrees/reviews/s783-b1-high.md findings 8/8 "A wrapped upload address leaks its tail"
 - review read: D:/ReadTheStupidText-worktrees/reviews/s783-b1-medium.md findings 4/4 "every following line up to the next blank line is dropped"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s783-b1-check.md findings 3/3 "The reason annotation can print a piece of the upload address's signature"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s783-b1-redesign.md findings 5/5 "short fragments of a wrapped access token still reach the log"
 - High #1 (important), a wrapped upload address could leak its tail: applied (`reviews/s783-b1-high.md`).
 - Medium #1 (important), the reason lines after a wrapped address were lost: applied (`reviews/s783-b1-medium.md`).
 - High #3 (more secret names; partly, see below), #6, the job output part of #7, and #8: applied (`reviews/s783-b1-high.md`).
+- Applied by the redesign: a secret name inside a longer name (`MSSTORE_CLIENT_SECRET=`) is removed (`reviews/s783-b1-high.md` #3).
+- Applied by the redesign: a secret value that starts with or contains `{` or `[` is removed whole (`reviews/s783-b1-medium.md` #2).
 - The small findings still open are listed below.
 
 #### Small review findings (not fixed)
 
 - `.github/workflows/store-submit.yml:287` The publish output is printed only after `msstore publish` exits, so a stall that hits the step's 40-minute limit (or a cancel) leaves no output and no reason in the log (reviews/s783-b1-high.md #2)
-- Applied by the redesign: a secret name inside a longer name (`MSSTORE_CLIENT_SECRET=`) is removed (reviews/s783-b1-high.md #3)
-- Applied by the redesign: no line is dropped after an address; when the address ends at a line end the next line loses its first word, so a one-word line such as `Error!` there is still emptied (reviews/s783-b1-high.md #4)
+- Partly fixed by the redesign: no line is dropped after an address; when the address ends at a line end the next line loses its first word, so a one-word line such as `Error!` there is still emptied (reviews/s783-b1-high.md #4)
 - `.github/workflows/store-submit.yml:340` A transient 5xx on the `full` update is treated like a content refusal, so the release can send less text (reviews/s783-b1-high.md #5)
-- Applied by the redesign: a secret value that starts with or contains `{` or `[` is removed whole (reviews/s783-b1-medium.md #2)
 - `.github/workflows/store-submit.yml:361` `text_note` can hold an exception message and is not passed through `msstore-output.mjs clean` (reviews/s783-b1-medium.md #3)
-- Applied by the redesign: by its one model an address never holds a quote, so a quote ends it; the reviewer's made-up input (a line cut right after a closing quote) still prints the next line (reviews/s783-b1-medium.md #4)
+- Accepted by the redesign: by its one model an address never holds a quote, so a quote ends it; the reviewer's made-up input (a line cut right after a closing quote) still prints the next line (reviews/s783-b1-medium.md #4)
+- `.github/scripts/msstore-output.mjs:64` Short fragments of a wrapped access token still reach the log; not confirmed that `msstore -v` prints a token at all (reviews/s783-b1-redesign.md #1)
+- `.github/scripts/msstore-output.mjs:31` A secret in backslash-escaped JSON is not removed (reviews/s783-b1-redesign.md #2)
+- `.github/scripts/msstore-output.mjs:47` A lone carriage return is not treated as a line break (reviews/s783-b1-redesign.md #3)
+- `.github/scripts/msstore-output.mjs:23` A line ending in the word `HTTP` makes the next line lose its first word (reviews/s783-b1-redesign.md #4)
+- `.github/scripts/msstore-output.mjs:29` A reason loses a word or a target where no secret is present (reviews/s783-b1-redesign.md #5)
 
 ## Not yet verified
 
