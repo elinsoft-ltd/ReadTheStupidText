@@ -4,6 +4,10 @@ Findings the reviewers marked small and nobody promoted, moved here from each me
 
 All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/750-dino-feedback-loop-2026-12-24-leftovers.md`, item A5): 8 were already fixed and deleted, 388 are in its parts B to U. Lines held by Slice 704 part A, 719 or 746 stay in those slices' files. A new section goes below, newest first.
 
+### Book: The North Wind and the Sun (PR #2714)
+
+- src/Dino/DinoReader.Core/StoryEndingLine.cs:30 the spoken "that was the story of ..." and "now the story of ..." lines have wrong grammar in German, French, Italian, Portuguese and Polish when a title starts with an article ("die Geschichte von Der Nordwind"); every such book has it; the fix sets the title off after a colon and records those clips again (reviews/wind-content-high.md #1)
+
 ### Slice 768: Dino releases Android and Windows when GitHub gives no Mac to the iPhone build
 
 - .github/workflows/release-dino.yml:269 `IOS_NO_RUNNER` is true when iOS is not due; safe today, because it is read only inside the iOS-due-and-signed branch (reviews/s768-high.md #4)
