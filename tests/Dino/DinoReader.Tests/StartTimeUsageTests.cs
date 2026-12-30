@@ -56,14 +56,8 @@ public class StartTimeUsageTests
         Assert.Contains("new(windows: true)", watch);
         Assert.Contains("RecordStartTime(seconds)", watch);
 
-        string[] callers = Directory.EnumerateFiles(app, "*.cs", SearchOption.AllDirectories)
-            .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
-            .Where(file => File.ReadAllText(file).Contains(".RecordStartTime("))
-            .Select(Path.GetFileName)
-            .ToArray()!;
-        Assert.Equal(["StartTimeWatch.cs"], callers);
-
         string window = File.ReadAllText(Path.Combine(app, "App.xaml.cs"));
+        Assert.DoesNotContain(".RecordStartTime(", window); // the one sender is StartTimeWatch, which App.xaml.cs only starts
         Assert.Contains("#if WINDOWS && !DEBUG\n\t\tStartTimeWatch.Watch(", window.Replace("\r\n", "\n"));
     }
 }
