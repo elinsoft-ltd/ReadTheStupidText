@@ -49,6 +49,7 @@
 - review read: D:/ReadTheStupidText-worktrees/reviews/s769-2-medium.md findings 0/0 "No new findings."
 - review read: D:/ReadTheStupidText-worktrees/reviews/s769-2-fix-medium.md findings 2/2 "the Dino test run fails"
 - `reviews/s769-2-fix2-medium.md` (the corrected assertion and the `test-map.json` line for `CoveredViewGuardTests`): 0 findings.
+- `reviews/s769-2-fix3-medium.md` (the `scan-tests-picked.test.mjs` entry for the same test class): 0 findings.
 - Skipped #2 (`reviews/s769-2-high.md`): "The commit retry resends the commit" - small, not promoted; listed under *Small findings of Part B's reviews*.
 - Skipped #3 (`reviews/s769-2-high.md`): "The new 200-char limit check" - small, not promoted; listed under *Small findings of Part B's reviews*.
 - Skipped #4 (`reviews/s769-2-high.md`): "equals the job's 75 minutes" - small, not promoted; listed under *Small findings of Part B's reviews*.
