@@ -102,6 +102,7 @@ Decided by this session, shown in the plan the owner answered with "plan it":
 - `PRIVACY.md` needed no change for this part: nothing about a person is sent and no app sends the event yet.
 - Checks: the `test-map.mjs run` for e58fcdb passed `worker-node`, `shared-tests`, `dino-usage` and `dino-file-readers` on GitHub (skipped on the PC for that reason); `npm run typecheck` passed. No device check for part B: it changes only the Worker and no app sends the header yet; the device lines in Verification need part A.
 - Not live on merge: the PR merges in a night batch with the skip-CI marker, which Workers Builds skips. The Worker with this change goes live with the next Workers Builds deploy of `main`; part A must not be released before that is confirmed.
+- Verified live (read 2026-12-30): the Workers Builds check on 47fa853a8 succeeded (2026-12-30T09:34:56Z); that commit contains part B (2bfa43bed).
 
 *From review (part B):* `D:/ReadTheStupidText-worktrees/reviews/s773b-medium.md` (medium): 0 important findings, 5 small, none fixed in code.
 
@@ -168,7 +169,7 @@ Decided by this session, shown in the plan the owner answered with "plan it":
 
 **The publisher will not protect these 4.** Its hold (`holdUnsellable`) covers only new books, so merging the change publishes them as paid even with no product to buy. None of the 4 had a product in any store on 2026-12-30 (a pending Microsoft add-on would not show). Step 3 must be proven before step 4.
 
-1. **The release with parts A and B is out in all three stores** (A and B are merged, PRs #2818 and #2815; no release with them is confirmed). B's merge carried the skip-CI marker, which Workers Builds skips, so the Worker with B goes live with the next Workers Builds deploy of `main`: confirm that before A is released. `release-dino.yml` sends Play to the internal track only; Play production and the App Store (`appstore-submit.yml`) need the owner's go. See it done, per store: App Store `https://itunes.apple.com/lookup?id=6825053435&country=gb` (`results[0].version`); Play `https://play.google.com/store/apps/details?id=uk.sirous.dinoreader` (read off the page, not an API); Microsoft `https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds=9N9VHRLCZXN5&market=US&languages=en-us` (`PackageFullName`).
+1. **The release with parts A and B is out in all three stores** (A and B are merged, PRs #2818 and #2815; no release with them is confirmed). B's Worker is live (Workers Builds succeeded on 47fa853a8, read 2026-12-30). No `dino-v` release holds part A (23b95abed) yet (read 2026-12-30): this is the first blocker. `release-dino.yml` sends Play to the internal track only; Play production and the App Store (`appstore-submit.yml`) need the owner's go. See it done, per store: App Store `https://itunes.apple.com/lookup?id=6825053435&country=gb` (`results[0].version`); Play `https://play.google.com/store/apps/details?id=uk.sirous.dinoreader` (read off the page, not an API); Microsoft `https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds=9N9VHRLCZXN5&market=US&languages=en-us` (`PackageFullName`).
 2. **Raise the minimum app version to that release (live config write, owner's go).** It is `dinoreader/config.json` in the R2 bucket `readthestupidtext-downloads` (keys `android`, `ios`, `windows`, each `minVersion`, `latestVersion`). Read the live file with `npx wrangler r2 object get readthestupidtext-downloads/dinoreader/config.json --file config.json --remote` (without `--remote` wrangler reads its local copy), raise each `minVersion`, then `npx wrangler r2 object put readthestupidtext-downloads/dinoreader/config.json --file config.json --remote`. See it done on `https://dinoreader.sirous.uk/api/app-config`. A bad file means no forced update. Read 2026-12-30: android 1.140.4, ios 1.140.4, windows 1.149.0 (its `latestVersion` 1.136.3 is below its own minimum).
 3. **Put the 4 products on sale in all three stores (store writes, owner's go).** Product ids: `uk.sirous.dinoreader.book.` plus `gingerbread_man`, `three_little_pigs`, `lion_and_mouse`, `x_marks_the_treasure`. The scripts need a content folder where the books are already paid (on today's content they refuse), so first make one, with nothing committed or pushed:
    ```bash
@@ -226,7 +227,7 @@ The products of The Little Red Hen and The Tortoise and the Hare stay on sale: n
 
 - 2 lines, moved to docs/plan/small-findings.md
 
-**You:** give the go for the free list change | it waits for the part A release, the raised minimum app version and the four products on sale in all three stores; follow *Changing the free list (C3)* above, where each live or store write needs your go.
+**You:** give the go for the free list change | first blocker (read 2026-12-30): no `dino-v` release holds part A (23b95abed) yet; after that, the part A release out in all three stores, then the raised minimum app version, then the four products on sale, then the change; follow *Changing the free list (C3)* above, where each live or store write needs your go.
 
 ## Verification
 
@@ -257,7 +258,6 @@ Part B.
 - [phone] Part A: the Buy button of a kept book on a new phone was not pressed by the new check.
 - [session] Part A, left for the PC: `BookSales.Kept.cs` (`IsKeptForRequest` and the `IsKeptAndSold` comment no longer describe the request-time answer) and `StoreFileProof.cs` (the `IsKeptRequest` comment still says "no proof") are claimed by open PR #2816's glob and were not edited; only their comments are stale.
 
-- [session] Part B: the live Worker runs this change. Confirm the Workers Builds deploy of `main` that includes it before part A is released.
 
 #### Small review findings (not fixed)
 
