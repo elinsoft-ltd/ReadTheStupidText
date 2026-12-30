@@ -34,6 +34,5 @@ internal static class NorwegianRules
         ExtraOpenQuotes: "„“”",
         ExtraCloseQuotes: "“”",
         DialogueDashes: "–—",
-        DashTagAfterQuote: true,
-        Flavours: FlavourWords.Norwegian);
+        DashTagAfterQuote: true);
 }

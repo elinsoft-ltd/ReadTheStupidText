@@ -34,6 +34,5 @@ internal static class SwedishRules
         ExtraOpenQuotes: "»“",
         ExtraCloseQuotes: "»“«",
         DialogueDashes: "–—",
-        DashTagAfterQuote: true,
-        Flavours: FlavourWords.Swedish);
+        DashTagAfterQuote: true);
 }

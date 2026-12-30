@@ -31,6 +31,5 @@ internal static class JapaneseRules
         Script: ScriptStyle.Unspaced,
         NameVerbGap: @"(?:は|が)?\s*",
         NameLead: "(?:と|って)?",
-        ExtraNamePattern: @"[ァ-ヺー]{2,}",
-        Flavours: FlavourWords.Japanese);
+        ExtraNamePattern: @"[ァ-ヺー]{2,}");
 }

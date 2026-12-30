@@ -51,6 +51,5 @@ internal static class PolishRules
         DialogueDashes: "—―–",
         MaleVerbs: MaleVerbs,
         FemaleVerbs: FemaleVerbs,
-        FemaleNameEndings: RuleSets.List("a"),
-        Flavours: FlavourWords.Polish);
+        FemaleNameEndings: RuleSets.List("a"));
 }

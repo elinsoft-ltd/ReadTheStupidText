@@ -4,14 +4,6 @@ namespace DinoReader.Core;
 internal static class GermanRules
 {
     // German capitalises every noun, so a capital letter alone does not mark a name: the title, pronoun and non-name lists carry more weight than in Dutch.
-    private static FlavourWords Flavours { get; } = FlavourWords.Of(
-        "lamm, lämmchen, maus, mäuschen, hase, häschen, kaninchen, vogel, vögelchen, küken, entchen, entlein, kätzchen, welpe, frosch, fröschlein, biene, schmetterling, eichhörnchen, ferkel",
-        "wolf, bär, riese, elefant, oger, troll, drache, nilpferd, flusspferd, wal, stier, groß, große, großer",
-        "eule, opa, großvater, schildkröte, faultier",
-        "klein, kleine, kleiner, kleines, winzig, winzige, baby",
-        "groß, große, großer, großes, riese")
-        .With("brummig, brummige, brummiger, mürrisch, mürrische, mürrischer, hexe, kobold, krabbe", "fuchs, katze, kater, schlange, gespenst, geist, spion", "fee, elf, elfe, grille");
-
     // Every quote style is one open/close pair („…“, »…«, ›…‹ and the English “…”); “ closes the first and opens the last, so a
     // quote is closed only by the mark of the pair that opened it.
     private const string QuotePairs = "„“»«›‹“”";
@@ -48,7 +40,6 @@ internal static class GermanRules
         DialogueGapChars: RuleSets.GapChars,
         ExtraOpenQuotes: "»›“",
         ExtraCloseQuotes: "«‹”",
-        Flavours: Flavours,
         QuotePairs: QuotePairs,
         PluralVerbSuffix: "en");
 }

@@ -35,6 +35,5 @@ internal static class FarsiRules
         DialogueGapChars: RuleSets.GapChars,
         ExtraOpenQuotes: "“",
         ExtraCloseQuotes: "”",
-        Script: ScriptStyle.CaselessSpaced,
-        Flavours: FlavourWords.Persian);
+        Script: ScriptStyle.CaselessSpaced);
 }

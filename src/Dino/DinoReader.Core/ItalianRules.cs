@@ -37,6 +37,5 @@ internal static class ItalianRules
         ExtraCloseQuotes: "”",
         DialogueDashes: "—―–",
         MaleNameEndings: RuleSets.List("o"),
-        FemaleNameEndings: RuleSets.List("a"),
-        Flavours: FlavourWords.Italian);
+        FemaleNameEndings: RuleSets.List("a"));
 }

@@ -35,6 +35,5 @@ internal static class SpanishRules
         ExtraCloseQuotes: "”",
         DialogueDashes: "—―–",
         MaleNameEndings: RuleSets.List("o"),
-        FemaleNameEndings: RuleSets.List("a"),
-        Flavours: FlavourWords.Spanish);
+        FemaleNameEndings: RuleSets.List("a"));
 }

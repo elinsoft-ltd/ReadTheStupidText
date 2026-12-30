@@ -30,6 +30,5 @@ internal static class HindiRules
         ExtraOpenQuotes: "‘",
         ExtraCloseQuotes: "’",
         Script: ScriptStyle.CaselessSpaced,
-        Flavours: FlavourWords.Hindi,
         MarkedSubjects: true);
 }

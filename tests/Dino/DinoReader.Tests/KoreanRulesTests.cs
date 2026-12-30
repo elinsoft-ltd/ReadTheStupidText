@@ -114,6 +114,16 @@ public class KoreanRulesTests
         Assert.Empty(Speakers(text));
     }
 
+    // Slice 719: these words show both particle groups in a story as well, and are no name.
+    [Theory]
+    [InlineData("“안 자.” 아직도 말했어요.\n\n“다 했어?” “아직이?”")]
+    [InlineData("“갈래.” 굳이 말했어요.\n\n굳은 빵이 있었어요.")]
+    [InlineData("“정말이야.” 곧이 말했어요.\n\n곧은 길이 있었어요.")]
+    public void Not_yet_and_the_adverbs_of_hard_and_straight_are_no_character(string text)
+    {
+        Assert.Empty(Speakers(text));
+    }
+
     [Fact]
     public void An_unknown_name_with_a_bare_i_subject_and_a_plain_topic_speaks()
     {
