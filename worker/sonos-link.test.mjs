@@ -7,7 +7,7 @@ import { DatabaseSync } from "node:sqlite";
 
 import { serveObject } from "./downloads.ts";
 import { handleSonos, isSonosPath, withHttpHeader } from "./sonos.ts";
-import { STORY_LANGUAGES, callbackWithCode, currentWord, isSonosCallback, resetSubscriptionAnswers, storyLanguageTap, storyLanguageTitle } from "./sonos-link.ts";
+import { STORY_LANGUAGES, addCalendarMonths, sonosRuleOf, callbackWithCode, currentWord, isSonosCallback, resetSubscriptionAnswers, storyLanguageTap, storyLanguageTitle } from "./sonos-link.ts";
 import { LABEL_LANGUAGES, SUBSCRIBE_MESSAGES } from "./sonos-labels.ts";
 import { parseSonosRequest } from "./sonos-soap.ts";
 
@@ -1537,4 +1537,195 @@ test("a database that cannot be read counts the link as refused with the reason 
   await new Promise((resolve) => setTimeout(resolve, 20));
   const refused = seen.map((point) => point.blobs[8]).filter((detail) => detail.startsWith("refused:"));
   assert.deepEqual(refused.sort(), ["refused:app_link:unavailable", "refused:confirm:unavailable", "refused:token:unavailable"]);
+});
+
+// Slice 771 part B: "Sonos needs Plus", the reconnect limit and their counts. Off in the committed configs; every case below turns the rule on through `links.rule`.
+const RULE_ON = { needsPlus: true, relinkMonths: 3 };
+const SMAPI_ROOT = "<ns:id>root</ns:id><ns:index>0</ns:index><ns:count>10</ns:count>";
+const FAULT_EXPIRED = /<faultcode>Client\.AuthTokenExpired<\/faultcode>/;
+
+function ruleWorld(rule = undefined) {
+  const w = world();
+  if (rule !== undefined) w.links.rule = rule;
+  const points = [];
+  const usage = { dataset: { writeDataPoint: (point) => points.push(point) }, telemetryEnabled: async () => true };
+  const soap = async (action, inner = "", login = null) => {
+    const response = await handleSonos(new Request("https://dino.test/sonos", { method: "POST", body: envelope(action, inner, login) }), paidFiles(), "", serveObject, usage, undefined, w.links);
+    return response.text();
+  };
+  const api = async (body) => {
+    const response = await handleSonos(new Request("https://dino.test/sonos", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }), paidFiles(), "", serveObject, usage, undefined, w.links);
+    return { status: response.status, json: await response.json() };
+  };
+  const play = async (id, token, headers = {}, method = "GET") => {
+    const response = await handleSonos(new Request(`https://dino.test/sonos/media/en/${id}.m4a`, { method, headers: { Authorization: `Bearer ${token}`, ...headers } }), paidFiles(), "", serveObject, usage, undefined, w.links);
+    return { status: response.status, text: await response.text() };
+  };
+  const link = async (proof = null, household = HOME_1) => {
+    const code = between(await soap("getAppLink", `<ns:householdId>${household}</ns:householdId><ns:callbackPath>${CALLBACK}</ns:callbackPath>`), "linkCode");
+    const confirmed = await api({ op: "confirm", code, language: "en", ...(proof === null ? {} : { proof }) });
+    const done = await soap("getDeviceAuthToken", `<ns:householdId>${household}</ns:householdId><ns:linkCode>${code}</ns:linkCode>`);
+    return { confirmed, login: { token: between(done, "authToken"), key: between(done, "privateKey"), householdId: household } };
+  };
+  const details = async () => (await new Promise((resolve) => setTimeout(resolve, 20)), points.map((point) => point.blobs[8]).filter((detail) => /^(refused:|reconnect_)/.test(detail)));
+  return { w, soap, api, play, link, details, points };
+}
+
+test("3 calendar months are counted right at month ends and across a year (Slice 771 B2)", () => {
+  const at = (iso, months = 3) => new Date(addCalendarMonths(Date.parse(iso), months)).toISOString();
+  assert.equal(at("2026-11-30T10:00:00Z"), "2027-02-28T10:00:00.000Z");
+  assert.equal(at("2027-11-30T10:00:00Z"), "2028-02-29T10:00:00.000Z");
+  assert.equal(at("2026-10-31T23:59:59Z"), "2027-01-31T23:59:59.000Z");
+  assert.equal(at("2026-12-31T00:00:00Z"), "2027-03-31T00:00:00.000Z");
+  assert.equal(at("2026-11-15T12:00:00Z"), "2027-02-15T12:00:00.000Z");
+  assert.equal(at("2026-01-31T00:00:00Z", 1), "2026-02-28T00:00:00.000Z");
+  assert.deepEqual([sonosRuleOf({}), sonosRuleOf({ SONOS_NEEDS_PLUS: "true", SONOS_RELINK_MONTHS: "1" }), sonosRuleOf({ SONOS_NEEDS_PLUS: "yes", SONOS_RELINK_MONTHS: "x" })], [{ needsPlus: false, relinkMonths: 3 }, { needsPlus: true, relinkMonths: 1 }, { needsPlus: false, relinkMonths: 3 }]);
+});
+
+test("with the rule off nothing is refused: a home with no proof connects and plays, a 2-year-old link still browses; the Connect answer only gains its two dates (Slice 771 B1, B3)", async () => {
+  const r = ruleWorld();
+  const { confirmed, login } = await r.link();
+  assert.equal(confirmed.status, 200);
+  assert.deepEqual(Object.keys(confirmed.json).sort(), ["callback", "claimStored", "nextReconnectAt", "proofStored"]);
+  assert.equal(confirmed.json.nextReconnectAt, new Date(addCalendarMonths(NOW, 3)).toISOString());
+  r.w.clock.now = NOW + 2 * 365 * 86_400_000;
+  assert.doesNotMatch(await r.soap("getMetadata", SMAPI_ROOT, login), FAULT_EXPIRED);
+  assert.match(await r.soap("refreshAuthToken", "", login), /<authToken>/);
+  assert.equal((await r.play(ID_P, login.token)).text, "spoken", "a paid book without a plan still plays the message, as before");
+  assert.deepEqual(await r.details(), []);
+});
+
+test("the Connect answer carries the plan's end when the store gives one and never a guess when it does not (Slice 771 B3)", async () => {
+  const r = ruleWorld();
+  const withDate = await r.link(PROOF);
+  assert.equal(withDate.confirmed.json.planEndsAt, "2027-01-01T00:00:00Z");
+  r.w.sub.answer = { kind: "status", status: { state: "active", expiresAt: null } };
+  const noDate = await r.link(PROOF_RENEWED, HOME_2);
+  assert.equal(noDate.confirmed.status, 200);
+  assert.equal("planEndsAt" in noDate.confirmed.json, false);
+});
+
+test("with the rule on a Connect with no plan is refused with its own reason and stores nothing; an ended plan and an unreachable store are told apart; the paid-books switch off refuses nothing (Slice 771 B2)", async () => {
+  const r = ruleWorld(RULE_ON);
+  const code = between(await r.soap("getAppLink", `<ns:householdId>${HOME_1}</ns:householdId><ns:callbackPath>${CALLBACK}</ns:callbackPath>`), "linkCode");
+  const none = await r.api({ op: "confirm", code, language: "en" });
+  assert.deepEqual([none.status, none.json], [403, { error: "plus_needed" }]);
+  assert.equal(rows(r.w.db, "sonos_pending_links")[0].story_language, null, "nothing was stored on the pending link");
+  r.w.sub.answer = status("expired");
+  assert.deepEqual((await r.api({ op: "confirm", code, language: "en", proof: PROOF })).json, { error: "subscription_inactive" });
+  r.w.sub.answer = { kind: "cannot-verify" };
+  const unreachable = await r.api({ op: "confirm", code, language: "en", proof: PROOF });
+  assert.deepEqual([unreachable.status, unreachable.json], [503, { error: "unavailable" }], "a store that cannot be asked is never told as 'no Plus'");
+  r.w.sub.answer = { kind: "off" };
+  assert.equal((await r.api({ op: "confirm", code, language: "en" })).status, 200, "paid books switch off: nothing is refused");
+  assert.deepEqual(await r.details(), ["refused:confirm:no_plan", "refused:confirm:subscription_inactive", "refused:confirm:unavailable"]);
+});
+
+test("with the rule on a free book of a home without a plan goes through the media route and plays the subscribe message; with a plan it plays (Slice 771 B2)", async () => {
+  const r = ruleWorld();
+  const bare = await r.link();
+  const planned = await r.link(PROOF, HOME_2);
+  r.w.links.rule = RULE_ON;
+  r.w.sub.answer = status("expired");
+  const uri = await r.soap("getMediaURI", `<ns:id>track:en:${ID_A}</ns:id>`, bare.login);
+  assert.ok(uri.includes(`https://dino.test/sonos/media/en/${ID_A}.m4a`));
+  assert.match(uri, /Authorization/);
+  assert.equal((await r.play(ID_A, bare.login.token)).text, "spoken");
+  r.w.sub.answer = ACTIVE;
+  assert.equal((await r.play(ID_A, planned.login.token)).text, "m4a", "a free book plays for a home with a plan");
+  assert.equal((await r.play(ID_P, planned.login.token)).text, "m4a");
+  assert.deepEqual(await r.details(), ["refused:play:no_proof"]);
+});
+
+test("a refused play says why: no proof, an ended plan, or a store that cannot be asked (Slice 771 B4)", async () => {
+  const r = ruleWorld();
+  const bare = await r.link();
+  const planned = await r.link(PROOF, HOME_2);
+  r.w.links.rule = RULE_ON;
+  await r.play(ID_A, bare.login.token);
+  r.w.sub.answer = status("expired");
+  await r.play(ID_A, planned.login.token);
+  resetSubscriptionAnswers();
+  r.w.sub.answer = { kind: "cannot-verify" };
+  assert.equal((await r.play(ID_A, planned.login.token)).status, 503);
+  assert.deepEqual(await r.details(), ["refused:play:no_proof", "refused:play:ended", "refused:play:store_not_reached"]);
+});
+
+test("a home over the limit gets Client.AuthTokenExpired on browse, getMediaURI and token refresh and 401 on the first request of a play; a Range or HEAD continuation goes on (Slice 771 B2)", async () => {
+  const r = ruleWorld();
+  const { login } = await r.link(PROOF);
+  r.w.links.rule = RULE_ON;
+  const limit = addCalendarMonths(NOW, 3);
+  r.w.clock.now = limit - 1;
+  assert.doesNotMatch(await r.soap("getMetadata", SMAPI_ROOT, login), FAULT_EXPIRED, "one moment before the limit");
+  assert.equal((await r.play(ID_A, login.token)).text, "m4a");
+  r.w.clock.now = limit;
+  assert.match(await r.soap("getMetadata", SMAPI_ROOT, login), FAULT_EXPIRED);
+  assert.match(await r.soap("getMediaURI", `<ns:id>track:en:${ID_P}</ns:id>`, login), FAULT_EXPIRED);
+  assert.match(await r.soap("refreshAuthToken", "", login), FAULT_EXPIRED);
+  assert.equal((await r.play(ID_P, login.token)).status, 401);
+  assert.equal((await r.play(ID_P, login.token, { Range: "bytes=1-2" })).status, 200, "a play already running is never cut");
+  assert.equal((await r.play(ID_P, login.token, {}, "HEAD")).status, 200);
+  assert.equal(rows(r.w.db, "sonos_homes").length, 1, "its row and tokens stay");
+  const seen = await r.details();
+  for (const wanted of ["refused:browse:three_months", "refused:token:three_months", "refused:play:three_months", "reconnect_asked"]) assert.ok(seen.includes(wanted), wanted);
+});
+
+test("the limit is off with the paid-books switch off and with the rule off (Slice 771 B2)", async () => {
+  const r = ruleWorld();
+  const { login } = await r.link(PROOF);
+  r.w.clock.now = NOW + 400 * 86_400_000;
+  assert.doesNotMatch(await r.soap("getMetadata", SMAPI_ROOT, login), FAULT_EXPIRED, "rule off");
+  r.w.links.rule = RULE_ON;
+  r.w.sub.answer = { kind: "off" };
+  assert.doesNotMatch(await r.soap("getMetadata", SMAPI_ROOT, login), FAULT_EXPIRED, "paid books switch off");
+  assert.match(await r.soap("refreshAuthToken", "", login), /<authToken>/);
+  assert.equal((await r.play(ID_P, login.token)).text, "m4a");
+});
+
+test("a renew never moves the date, and a new Connect by an over-limit home works, clears the limit and is counted as a reconnect (Slice 771 B2, B4)", async () => {
+  const r = ruleWorld();
+  const first = await r.link(PROOF);
+  r.w.links.rule = RULE_ON;
+  const linkedAt = rows(r.w.db, "sonos_homes")[0].created_at;
+  r.w.clock.now = NOW + 30 * 86_400_000;
+  assert.equal((await r.api({ op: "renew", oldProof: PROOF, newProof: PROOF_RENEWED })).status, 200);
+  assert.equal(rows(r.w.db, "sonos_homes")[0].created_at, linkedAt, "a renew leaves the date alone");
+  r.w.clock.now = addCalendarMonths(NOW, 3) + 1;
+  assert.match(await r.soap("getMetadata", SMAPI_ROOT, first.login), FAULT_EXPIRED);
+  const again = await r.link(PROOF_RENEWED);
+  assert.equal(again.confirmed.status, 200);
+  assert.equal(rows(r.w.db, "sonos_homes")[0].created_at, r.w.clock.now, "the new Connect sets the date");
+  assert.doesNotMatch(await r.soap("getMetadata", SMAPI_ROOT, again.login), FAULT_EXPIRED);
+  assert.equal((await r.play(ID_P, again.login.token)).text, "m4a");
+  assert.ok((await r.details()).includes("reconnect_done"));
+});
+
+test("a claim attach does not move the date either (Slice 771 B2)", async () => {
+  const r = ruleWorld();
+  const claim = "c".repeat(32);
+  const code = between(await r.soap("getAppLink", `<ns:householdId>${HOME_1}</ns:householdId><ns:callbackPath>${CALLBACK}</ns:callbackPath>`), "linkCode");
+  await r.api({ op: "confirm", code, language: "en", claim });
+  await r.soap("getDeviceAuthToken", `<ns:householdId>${HOME_1}</ns:householdId><ns:linkCode>${code}</ns:linkCode>`);
+  const linkedAt = rows(r.w.db, "sonos_homes")[0].created_at;
+  r.w.clock.now = NOW + 40 * 86_400_000;
+  assert.equal((await r.api({ op: "renew", claim, newProof: PROOF })).status, 200);
+  assert.equal(rows(r.w.db, "sonos_homes")[0].created_at, linkedAt);
+  assert.notEqual(rows(r.w.db, "sonos_homes")[0].proof, null);
+});
+
+test("the new counts carry a reason name only: no household, token, proof or claim reaches a row (Slice 771 B4)", async () => {
+  const r = ruleWorld();
+  const { login } = await r.link(PROOF);
+  r.w.links.rule = RULE_ON;
+  r.w.clock.now = addCalendarMonths(NOW, 3);
+  await r.soap("getMetadata", SMAPI_ROOT, login);
+  await r.play(ID_P, login.token);
+  await r.soap("refreshAuthToken", "", login);
+  const code = between(await r.soap("getAppLink", `<ns:householdId>${HOME_2}</ns:householdId><ns:callbackPath>${CALLBACK}</ns:callbackPath>`), "linkCode");
+  await r.api({ op: "confirm", code, language: "en" });
+  await r.details();
+  const everything = JSON.stringify(r.points);
+  for (const secret of [HOME_1, HOME_2, code, login.token, login.key, PROOF]) assert.ok(!everything.includes(secret));
+  assert.ok(r.points.length >= 4);
 });
