@@ -1854,5 +1854,5 @@ public sealed class BookSales(AppConfigClient config, BookPurchases purchases, I
     public void RecordDownload(StoreItem item) =>
         purchases.Subscription.RecordUnlock(item.Id, BookAccess.UnlockAtDownload(SwitchKnownOn, item, purchases.Snapshot.Owned));
 
-    public bool MayUpdate(StoreItem item) => BookAccess.MayUpdate(SwitchKnownOn, item, purchases.Snapshot.Owned, kept: this.IsKeptForRequest(item.Id)); // Slice 773
+    public bool MayUpdate(StoreItem item, bool onShelf = true) => BookAccess.MayUpdate(SwitchKnownOn, item, purchases.Snapshot.Owned, kept: this.IsKept(item.Id, onShelf)); // Slice 773: a Free record, or a copy on the shelf with no record
 }

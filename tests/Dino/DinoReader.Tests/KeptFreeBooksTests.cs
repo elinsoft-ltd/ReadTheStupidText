@@ -147,6 +147,69 @@ public class KeptFreeBooksTests
         }
     }
 
+    [Fact]
+    public void AKeptRequest_CarriesTheProofAndTheHeader_AndAFirstTryWithNoProofCarriesTheHeaderAlone()
+    {
+        Assert.Equal(new KeptFreeBooks.FileHeaders("proof", true), KeptFreeBooks.RequestHeaders(kept: true, "proof", withProof: true));
+        Assert.Equal(new KeptFreeBooks.FileHeaders(null, true), KeptFreeBooks.RequestHeaders(kept: true, null, withProof: true)); // no proof held: the header alone
+        Assert.Equal(new KeptFreeBooks.FileHeaders(null, true), KeptFreeBooks.RequestHeaders(kept: true, "proof", withProof: false)); // the resend
+        Assert.Equal(new KeptFreeBooks.FileHeaders("proof", false), KeptFreeBooks.RequestHeaders(kept: false, "proof", withProof: true)); // an ordinary paid book
+    }
+
+    [Theory]
+    [InlineData(503, true, true, true)]
+    [InlineData(429, true, true, true)]
+    [InlineData(402, true, true, false)]
+    [InlineData(403, true, true, false)]
+    [InlineData(200, true, true, false)]
+    [InlineData(503, false, true, false)] // header alone: it is already the resend (or never had a proof): never resent again
+    [InlineData(429, false, true, false)]
+    [InlineData(503, true, false, false)] // an ordinary paid book
+    [InlineData(429, true, false, false)]
+    public void AResendHappensOnlyAfter503Or429_ToARequestThatCarriedBoth(int status, bool sentProof, bool sentKept, bool resend) =>
+        Assert.Equal(resend, KeptFreeBooks.ShouldResendHeaderAlone(status, sentProof, sentKept));
+
+    [Fact]
+    public void ARefusalIsCountedOnceAndOnlyForTheFinalAnswer()
+    {
+        // the first answer of a pair is resent (and disposed before any counting); the second is the only one that can be counted
+        Assert.True(KeptFreeBooks.ShouldResendHeaderAlone(503, sentProof: true, sentKeptHeader: true));
+        Assert.False(KeptFreeBooks.ShouldResendHeaderAlone(503, sentProof: false, sentKeptHeader: true));
+        Assert.All(new[] { 402, 403, 429, 503 }, status => Assert.True(KeptFreeBooks.IsRefusedStatus(status)));
+        Assert.All(new[] { 200, 206, 404, 400 }, status => Assert.False(KeptFreeBooks.IsRefusedStatus(status)));
+    }
+
+    [Fact]
+    public void ACleanPhone_BuyingOrSubscribing_ToAListedBook_IsNotKept()
+    {
+        IReadOnlySet<string> emptyShelf = new HashSet<string>();
+        Assert.False(KeptFreeBooks.IsKeptOnShelf(Kept, null, emptyShelf)); // bought now: no record yet, not on the shelf: no header, no count
+        Assert.False(KeptFreeBooks.IsKeptOnShelf(Kept, null, null)); // the shelf was never read
+        Assert.False(KeptFreeBooks.IsKeptOnShelf(Kept, BookUnlock.Subscription, new HashSet<string> { Kept })); // got through the subscription
+        Assert.False(KeptFreeBooks.IsKeptOnShelf(Kept, BookUnlock.Bought, new HashSet<string> { Kept }));
+    }
+
+    [Fact]
+    public void AnUnrecordedShelfCopy_IsKept_AndARemovedCopyWithAFreeRecordStaysKept()
+    {
+        Assert.True(KeptFreeBooks.IsKeptOnShelf(Kept, null, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { Kept.ToUpperInvariant() }));
+        Assert.True(KeptFreeBooks.IsKeptOnShelf(Kept, BookUnlock.Free, new HashSet<string>())); // downloaded again after a removal
+        Assert.False(KeptFreeBooks.IsKeptOnShelf(Other, null, new HashSet<string> { Other })); // never an unlisted book
+    }
+
+    [Fact]
+    public void BothDownloadPaths_UseTheResend_AndTheKeptAnswerIsDecidedBeforeTheFetch()
+    {
+        string client = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "StoreClient.cs"));
+        Assert.Contains("SendResendingAsync(withProof => RequestFor(path, withProof), cancel)", client); // the plain read
+        Assert.Contains("SendResendingAsync(withProof => DecoratedRequest(url, decorate, withProof), token)", client); // the resumable download, range and all
+        Assert.Contains("KeptFreeBooks.RequestHeaders(KeptFreeFor(uri), ProofFor(uri), withProof)", client);
+        Assert.Contains("first.Dispose();", client);
+        Assert.True(client.IndexOf("await HoldKeptAtStartAsync(item.Id)", StringComparison.Ordinal) < client.IndexOf("await SettlePurchasesAsync(cancel);", client.IndexOf("await HoldKeptAtStartAsync(item.Id)", StringComparison.Ordinal), StringComparison.Ordinal));
+        Assert.Contains("HeldKept(item.Id)", client); // RecordUnlock counts the answer held from before the fetch
+        Assert.DoesNotContain("IsKeptForRequest", client);
+    }
+
     private static string RepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

@@ -52,6 +52,29 @@ public static class KeptFreeBooks
     /// <summary>The record the first store read after the sale began writes for a sold shelf book with no record: a kept book becomes <see cref="BookUnlock.Free"/>, never <see cref="BookUnlock.FromBefore"/>.</summary>
     public static BookUnlock? StampWithoutRecord(string bookId) => IsListed(bookId) ? BookUnlock.Free : null;
 
+    /// <summary>The headers of one request for a book's file: the purchase proof (null when none is sent) and whether <see cref="HeaderName"/> goes with it.</summary>
+    public readonly record struct FileHeaders(string? Proof, bool KeptFree);
+
+    /// <summary>
+    /// Slice 773 A2: a kept book's request carries the proof (when one is held) AND the kept header: the Worker judges the proof first and the header covers a missing or refused one.
+    /// <paramref name="withProof"/> false is the resend with the header alone. A book that is not kept carries the proof only.
+    /// </summary>
+    public static FileHeaders RequestHeaders(bool kept, string? proof, bool withProof) => new(withProof ? proof : null, kept);
+
+    /// <summary>The Worker answers 503 (the store cannot be asked) or 429 (limit) to a request with a proof where the same request with the header alone is served: such a request is sent once more, header alone.</summary>
+    public static bool ShouldResendHeaderAlone(int status, bool sentProof, bool sentKeptHeader) =>
+        sentProof && sentKeptHeader && status is 503 or 429;
+
+    /// <summary>A status that counts as "our server refused a kept book's files" (for the answer that is final, never for one that is resent).</summary>
+    public static bool IsRefusedStatus(int status) => status is 402 or 403 or 429 or 503;
+
+    /// <summary>
+    /// The kept answer at a moment: <paramref name="shelf"/> is the shelf's ids at that moment (null when never read). A listed book with a <see cref="BookUnlock.Free"/> record is kept; a listed book with no record only
+    /// when its copy is on the shelf; a clean phone that bought or subscribed gets none.
+    /// </summary>
+    public static bool IsKeptOnShelf(string? bookId, BookUnlock? record, IReadOnlySet<string>? shelf) =>
+        IsKept(bookId, record, bookId is not null && shelf is not null && shelf.Contains(bookId));
+
     public static string Wire(KeptFreeDetail detail) => detail switch
     {
         KeptFreeDetail.Shelf => "shelf",
