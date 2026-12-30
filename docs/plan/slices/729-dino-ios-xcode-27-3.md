@@ -1,8 +1,6 @@
 # Slice 729 — Dino: build the iOS app with Xcode 27.3
 **Product:** Dino
 
-resume: (2026-12-29 housekeeping) both iOS builds on feat/s729 fail with CA1422 on UIScreen.MainScreen, src/Dino/DinoReader.App/Platforms/iOS/IosSystemTheme.cs:25. Replace the call (the repo rule is fix the code, never suppress); this is part of moving to Xcode 27.3, so item 1's stop needs no owner answer. Then rerun both iOS runs, the S21 launch and reading flow, review, merge.
-
 *Plan-cleanup check 2026-12-25: keep open, items 1-3 are not started (no `*729*` branch or PR; `origin/main` still pins SDK and workload set 11.0.100 and Xcode 27.2). Read live: the .NET release (2026-12-18, workload set 11.0.101.2, SDK 11.0.101), Xcode 27.3 build 27C47 (released 2026-12-14) and the image readme 20261216.0451.1 are as written below. Probe note: runner-images [#15553](https://github.com/actions/runner-images/issues/15553) (open) reports that a booted simulator can keep an `xcode-27` runner overloaded on image 20261216.0451; GitHub's comment of 2026-12-25 says the fix comes with the next rollout, so read the image version in "Set up job" if the simulator run of item 1 hangs.*
 
 *Plan-cleanup check 2026-12-26: keep open, items 1-3 still not started (no 729 branch or PR; `origin/main` still pins 11.0.100 and Xcode 27.2; this PC has SDK 11.0.100, not 11.0.101). Read live: [#15534](https://github.com/actions/runner-images/issues/15534), [#15553](https://github.com/actions/runner-images/issues/15553) and [#15291](https://github.com/actions/runner-images/issues/15291) are open and the image readme is still 20261216.0451.1. The `.github/CLAUDE.md` line on local builds also names SDK 11.0.100 and says this PC has no system-wide .NET 11 SDK, which is wrong (`dotnet --list-sdks` shows it in `C:\Program Files\dotnet`); fix it with item 3.*
@@ -11,15 +9,13 @@ resume: (2026-12-29 housekeeping) both iOS builds on feat/s729 fail with CA1422 
 
 *In progress (wave slice-729, 2026-12-29), draft PR.* Planned 2026-12-24. Owner, 2026-12-24: "should we not requst Xcode 27.3", then "add if you need new slice". No other slice covers it ([Slice 379](379-everything-to-latest-stable.md) moved to 27.2).
 
-*resume: stopped 2026-12-29 at the probe (item 1). Draft PR #2747 stays open and must not merge as it is, because the iOS build would break. Waits on one owner decision: may this slice also change the app's code, which item 1's "stop" does not allow? Recommended: yes, one small change in `ReadIsDark()` (`src/Dino/DinoReader.App/Platforms/iOS/IosSystemTheme.cs`) so that the fallback no longer uses `UIScreen.MainScreen`, and add that file to Touches. The exact replacement is to be checked in the docs; it must still ignore MAUI's window override, and light and dark must be tested on the simulator. More errors may show up after this one, since the build stopped here: the simulator run and the signed device build are unproven. Then: rerun both probe runs, review the change, S21 flow, checks, merge.*
-
 **Why.** Xcode 27.3 is Apple's newest release and .NET supports it since 18 December: iOS SDK 27.3.11109 in workload set 11.0.101.2, which needs SDK 11.0.101 ([release](https://github.com/dotnet/macios/releases/tag/dotnet-11.0.1xx-xcode27.3-11109)). There is nothing to request from GitHub: image 20261216.0451.1 already holds Xcode 27.3 build 27C47 at `/Applications/Xcode_27.3.app`, the same build Apple released on 14 December (Xcode Cloud lists 27C47 as its latest release), although the image's [readme](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md) names it "Release Candidate". GitHub keeps [#15534](https://github.com/actions/runner-images/issues/15534) open for CoreSimulator bugs that this Xcode brought to the image; that is a *Watch* line in `plan.md`, not part of this slice. The move does nothing for jobs that get no Mac.
 
 **Untried:** an `iossimulator-arm64` and a device build of Dino with SDK 11.0.101, workload set 11.0.101.2 and Xcode 27.3 on the `xcode-27` image, and the upload of that build.
 
 **Analytics:** none: build toolchain only, nothing a user sees changes.
 
-**Touches:** `.github/workflows/dinoreader-ios.yml` (under 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines), `.github/workflows/store-screenshots.yml` (under 20 lines), `.github/workflows/dinoreader-android.yml` (under 20 lines), `.github/workflows/dinoreader-windows.yml` (under 20 lines), `src/Shared/AndroidRelease.props` (under 20 lines), `.github/CLAUDE.md` (under 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/StoreKit2/build-xcframework.sh` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines)
+**Touches:** `.github/workflows/dinoreader-ios.yml` (under 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines), `.github/workflows/store-screenshots.yml` (under 20 lines), `.github/workflows/dinoreader-android.yml` (under 20 lines), `.github/workflows/dinoreader-windows.yml` (under 20 lines), `src/Shared/AndroidRelease.props` (under 20 lines), `.github/CLAUDE.md` (under 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/StoreKit2/build-xcframework.sh` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines), `global.json` (under 20 lines), `tools/cloud/ensure-dotnet.sh` (under 20 lines), `tools/cloud/ensure-dotnet.test.mjs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/IosSystemTheme.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/IosNoMainScreenTests.cs` (new, over 20 lines)
 
 **Waits for:** nothing.
 
@@ -39,7 +35,8 @@ SDK, workload set and Xcode move together, as in Slice 379.
    - [`dinoreader-ios`](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/52500952660): job `build`, step "Compile check (unsigned, simulator)"; the signed device build was never reached.
    - [`dinoreader-ios-sim`](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/52500959726): job `simulator`, step "Build the simulator app"; the simulator was not booted and the flow `ios-read-back-reread-background.yaml` was not run.
    - Error: `src/Dino/DinoReader.App/Platforms/iOS/IosSystemTheme.cs(25,77): error CA1422`, `'UIScreen.MainScreen' is obsoleted on: 'ios' 26.0 and later`. It stops the build because `Directory.Build.props` lists CA1422 in `WarningsAsErrors`, with the rule "fix the code, never suppress". The line came with Slice 646.
-   - Stopped as this item says; no app code was changed.
+   - Stopped as this item says; no app code was changed then.
+   - *Fix (batch 3, cloud):* `ReadIsDark()` no longer uses the main screen: it returns the connected `UIWindowScene`'s own style, and `_lastDark` (false until a scene was read) when there is no scene yet; `WillConnect` then calls `Check()`. Readers (`ReadingPage`, `RatePopupPage`) open after a scene exists. A test pins that no file under the Dino iOS platform folder uses `UIScreen.MainScreen`. Left: the two iOS runs again, and light and dark on the simulator.
 2. [ ] The same pins everywhere Dino builds: the iOS, simulator, screenshot, Android and Windows workflows, `global.json`, the cloud script and its test. Install SDK 11.0.101 and the workload set on the PC and run the Dino tests and an Android Debug build.
    *Batch 1 (cloud): file changes done in all of those, plus `AndroidRelease.props` and a comment in `build-xcframework.sh`. Left: the PC install, the Dino tests, the Android Debug build and the S21 flow.*
    *Run on the PC (2026-12-29):*
@@ -47,9 +44,9 @@ SDK, workload set and Xcode move together, as in Slice 379.
    - The Android Debug build passed on the same SDK with Android pack 37.2.65.
    - S21 launch and reading flow (`usage-playback-events.yaml`): not run, the phone was leased by Slice 766 until 12:38Z.
    - The system-wide PC install is not done.
-   *Deviation (coordinator, 2026-12-29): `global.json`, the cloud script and its test stay at 11.0.100, as does the floor named in `.github/CLAUDE.md`, because this PC has only SDK 11.0.100 and a system-wide install needs the owner's click on the Windows permission prompt; `rollForward: latestPatch` accepts 11.0.101, and every Dino app workflow pins 11.0.101 itself.*
-3. [ ] `.github/CLAUDE.md`: the toolchain pin paragraphs (iOS, Android, Dino Windows) name the new versions. (2026-12-25: the iOS paragraph already says the `xcode-27` image is generally available since 2026-10-15, [#15397](https://github.com/actions/runner-images/issues/15397), added in cd39b0e14; "public preview" is left only in the `runs-on` comment of `dinoreader-ios.yml` and of RTST's `ios.yml`, so fix the Dino one with item 2.)
-   *Batch 1 (cloud): done in the file (iOS, Android, Dino Windows paragraphs and the local-build line, which says this PC has SDK 11.0.100 in `C:\Program Files\dotnet` and that the floor in `global.json`, still 11.0.100, can go up once SDK 11.0.101 and workload set 11.0.101.2 are installed there); the `dinoreader-ios.yml` runs-on comment is corrected. Left: the verification runs.*
+   *Pins (batch 3, cloud): the PC now has SDK 11.0.101 and workload set 11.0.101.2 system-wide (owner, 2026-12-30), so `global.json`, `tools/cloud/ensure-dotnet.sh` and its test moved to 11.0.101 (`rollForward: latestPatch` kept); the installed-SDK check in the script counts only a 11.0.1xx at or above the floor, and two new tests pin that an installed 11.0.100 does not count and 11.0.102 does.*
+3. [x] `.github/CLAUDE.md`: the toolchain pin paragraphs (iOS, Android, Dino Windows) name the new versions. (2026-12-25: the iOS paragraph already says the `xcode-27` image is generally available since 2026-10-15, [#15397](https://github.com/actions/runner-images/issues/15397), added in cd39b0e14; "public preview" is left only in the `runs-on` comment of `dinoreader-ios.yml` and of RTST's `ios.yml`, so fix the Dino one with item 2.)
+   *Batch 1 and 3 (cloud): done in the file (iOS, Android, Dino Windows paragraphs; the SDK-pin paragraph now says the floor is 11.0.101 and that only the Dino app workflows pin it themselves; the local-build line says this PC has SDK 11.0.101 and workload set 11.0.101.2 in `C:\Program Files\dotnet`); the `dinoreader-ios.yml` runs-on comment is corrected.*
 
 **Android and iOS.** The workload set carries both: the S21 gets a launch and one reading flow on the new build.
 
@@ -57,9 +54,9 @@ SDK, workload set and Xcode move together, as in Slice 379.
 
 ### Not yet verified
 
-**You:** Install .NET SDK 11.0.101 on this PC | 1. Run https://builds.dotnet.microsoft.com/dotnet/Sdk/11.0.101/dotnet-sdk-11.0.101-win-x64.exe and accept the Windows prompt. 2. In a terminal opened as administrator: `dotnet workload install android ios maccatalyst maui-android maui-ios maui-windows --version 11.0.101.2`
+Still to run on the PC: the two iOS runs (`dinoreader-ios`, `dinoreader-ios-sim`), light and dark on the simulator, the S21 launch and reading flow, and the Dino tests and Android Debug build on the system-wide SDK 11.0.101.
 
-This step does not hold the slice. Afterwards `global.json`, `tools/cloud/ensure-dotnet.sh` and its test can move to 11.0.101.
+Lines of the root `CLAUDE.md` to lift later (still name 11.0.100): line 63 (`.NET 11 (SDK 11.0.100, MAUI 11; Slice 379)`) and line 89 (`installed system-wide since 2026-11-18 (11.0.100 in C:\Program Files\dotnet ...`, `global.json`'s 11.0.100).
 
 ## Review
 
