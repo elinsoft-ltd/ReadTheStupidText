@@ -42,7 +42,6 @@
   <data name="Playlists_PreviousStory" xml:space="preserve"><value>داستان قبلی</value></data>
   <data name="Playlists_NextStory" xml:space="preserve"><value>داستان بعدی</value></data>
   <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · داستان {1} از {2}</value></data>
-  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>باز · قفل می‌شود تا {0} ثانیه دیگر</value></data>
   <data name="Playlists_Cancel" xml:space="preserve"><value>انصراف</value></data>
   <data name="Playlists_AllBooksNote" xml:space="preserve"><value>این فهرست خودش قفسهٔ شما را دنبال می‌کند. فقط موسیقی‌اش را می‌شود عوض کرد.</value></data>
   <data name="Playlists_SaveFailed" xml:space="preserve"><value>فهرست ذخیره نشد. کمی بعد دوباره امتحان کنید.</value></data>

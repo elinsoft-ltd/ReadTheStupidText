@@ -62,7 +62,7 @@ name: iOS reorder mode on a big shelf, frames and drags from the top and the bot
     direction: UP
     timeout: 240000
 # The reorder mode opens in grown-up mode only; unlocked for 600 s so the lock timer cannot close it.
-- openLink: "dino-test://unlock?seconds=600"
+- openLink: "dino-test://unlock"
 - tapOn:
     text: Open
     optional: true

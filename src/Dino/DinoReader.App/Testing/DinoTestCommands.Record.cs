@@ -61,7 +61,6 @@ internal static partial class DinoTestCommands
 			return OpenRecordPlan.Failed("no gallery");
 		}
 
-		services.GetRequiredService<GrownUpMode>().SetTotalSeconds(FlowLockSeconds);
 		if (!await EnterUntilStableAsync())
 		{
 			return OpenRecordPlan.Failed("mode kept resetting");

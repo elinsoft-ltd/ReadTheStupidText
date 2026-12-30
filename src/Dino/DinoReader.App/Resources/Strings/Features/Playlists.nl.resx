@@ -42,7 +42,6 @@
   <data name="Playlists_PreviousStory" xml:space="preserve"><value>Vorig verhaal</value></data>
   <data name="Playlists_NextStory" xml:space="preserve"><value>Volgend verhaal</value></data>
   <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · verhaal {1} van {2}</value></data>
-  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>Ontgrendeld · vergrendelt over {0} s</value></data>
   <data name="Playlists_Cancel" xml:space="preserve"><value>Annuleren</value></data>
   <data name="Playlists_AllBooksNote" xml:space="preserve"><value>Deze lijst volgt je plank vanzelf. Alleen de muziek kan worden aangepast.</value></data>
   <data name="Playlists_SaveFailed" xml:space="preserve"><value>De lijst kon niet worden opgeslagen. Probeer het zo meteen opnieuw.</value></data>

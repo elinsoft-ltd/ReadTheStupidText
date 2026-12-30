@@ -42,7 +42,6 @@
   <data name="Playlists_PreviousStory" xml:space="preserve"><value>前のおはなし</value></data>
   <data name="Playlists_NextStory" xml:space="preserve"><value>次のおはなし</value></data>
   <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · おはなし {1}/{2}</value></data>
-  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>ロック解除中 · {0}秒でロック</value></data>
   <data name="Playlists_Cancel" xml:space="preserve"><value>キャンセル</value></data>
   <data name="Playlists_AllBooksNote" xml:space="preserve"><value>このリストは本棚に自動でそろいます。変えられるのはBGMだけです。</value></data>
   <data name="Playlists_SaveFailed" xml:space="preserve"><value>リストを保存できませんでした。少し待ってからもう一度お試しください。</value></data>

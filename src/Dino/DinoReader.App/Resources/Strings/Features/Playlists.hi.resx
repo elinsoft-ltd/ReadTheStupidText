@@ -42,7 +42,6 @@
   <data name="Playlists_PreviousStory" xml:space="preserve"><value>पिछली कहानी</value></data>
   <data name="Playlists_NextStory" xml:space="preserve"><value>अगली कहानी</value></data>
   <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · कहानी {1} / {2}</value></data>
-  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>खुला है · {0} से. में लॉक होगा</value></data>
   <data name="Playlists_Cancel" xml:space="preserve"><value>रद्द करें</value></data>
   <data name="Playlists_AllBooksNote" xml:space="preserve"><value>यह प्लेलिस्ट अपने-आप आपकी अलमारी के हिसाब से चलती है। इसमें सिर्फ़ संगीत बदला जा सकता है।</value></data>
   <data name="Playlists_SaveFailed" xml:space="preserve"><value>प्लेलिस्ट सहेजी नहीं जा सकी। थोड़ी देर में फिर कोशिश करें।</value></data>
