@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { generateKeyPairSync } from 'node:crypto';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import {
@@ -1974,4 +1974,20 @@ test('Slice 346 medium #9: a dry run exits non-zero when a book has an invalid p
     } finally {
         rmSync(root, { recursive: true, force: true });
     }
+});
+
+/** Every repo file a script loads through relative imports, itself included, as repo paths. */
+function loadedFiles(path, seen = new Set()) {
+    if (seen.has(path)) return seen;
+    seen.add(path);
+    const source = readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+    for (const [, target] of source.matchAll(/from '(\.[^']+)'/g)) loadedFiles(posix.join(posix.dirname(path), target), seen);
+    return seen;
+}
+
+test('the store products job checks out every file store-products.mjs loads', () => {
+    const workflow = readFileSync(new URL('../workflows/dino-book-store-products.yml', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+    const folders = workflow.match(/sparse-checkout: \|\n((?: {12}.+\n)+)/)[1].trim().split(/\s+/);
+    const missing = [...loadedFiles('.github/scripts/store-products.mjs')].filter((file) => !folders.some((folder) => file.startsWith(`${folder}/`)));
+    assert.deepEqual(missing, []);
 });

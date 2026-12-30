@@ -319,6 +319,20 @@ $devFn = [regex]::Match($runText, '(?ms)^function Get-DevAppProblem\b.*?^\}').Va
 Assert-Equal 'Slice 752: Get-DevAppProblem reads the marker and the key' $true ($devFn -match 'InstallMarkerPrefix' -and $devFn -match 'Get-BuildKey' -and $devFn -match 'Get-RunChecksMarkerProblem')
 Assert-Equal 'Slice 752: the marker helpers are in common.ps1, not copied' 1 ([regex]::Matches((Get-Content (Join-Path $PSScriptRoot 'common.ps1') -Raw), 'function ConvertFrom-InstallMarker').Count)
 
+# Slice 769 F1: loop EXACTLY as Restore-RotationSettings does; each item must be a whole adb argument list (one command used to unwrap into its words).
+function Get-LoopedRestore($Saved) {
+    $items = @()
+    foreach ($command in @(Get-RotationRestoreCommands $Saved)) { $items += , $command }
+    return , $items
+}
+Assert-Equal 'f1: 0 commands, 0 items' 0 (Get-LoopedRestore @{}).Count
+$loop1 = Get-LoopedRestore @{ accelerometer_rotation = '1' }
+Assert-Equal 'f1: 1 command, 1 item' 1 $loop1.Count
+Assert-Equal 'f1: the one item is a whole argument list' 'shell settings put system accelerometer_rotation 1' ($loop1[0] -join ' ')
+$loop2 = Get-LoopedRestore @{ accelerometer_rotation = '1'; user_rotation = $null }
+Assert-Equal 'f1: 2 commands, 2 items' 2 $loop2.Count
+foreach ($item in $loop2) { Assert-Equal 'f1: each item starts with shell' 'shell' $item[0] }
+
 if ($script:failed -gt 0) { Write-Host "test-run-flows: $($script:failed) FAILED"; exit 1 }
 Write-Host 'test-run-flows: all passed'
 exit 0

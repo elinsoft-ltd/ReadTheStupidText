@@ -7,19 +7,22 @@
 # Runs before dino-window (which closes the app). Its prerequisite is `# after: dino-launch`, so a single `-Check dino-keyboard` run goes
 # dino-onboarding-keys, dino-onboarding, dino-launch, then this check: it starts on the shelf dino-launch leaves, with no book opened and no page turned.
 # A full run reaches it after dino-settings, which ends on the kids' shelf.
-# The last stage looks for a paid book's price on the Store tab. It restarts the app before (the Store loads its books once per process) and after,
+# The first stage restarts the app many times and looks for the lock row and the selected Books tab (Slice 763). The last stage looks for a paid book's price on the Store tab. It restarts the app before (the Store loads its books once per process) and after,
 # so later checks start on a locked shelf with free books.
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 . "$PSScriptRoot\_lib.ps1"
 
-$HoldRingName = 'Press and hold for 2 seconds'   # Gate_HoldDescription on the HoldRing
+$HoldRingName = 'Press and hold for 1 second'   # Gate_HoldDescription on the HoldRing
 $TraceFileName = 'window-trace.log'
 $StoreFakeFileName = 'store-fake.request'
 $PaidPrice = '$2.99'
 $PaidStoreRequest = "paid=all state=none price=$PaidPrice"   # every test book sold, no subscription
 $VkSpace = 0x20; $VkEnter = 0x0D; $VkEscape = 0x1B; $VkLeft = 0x25; $VkRight = 0x27; $VkDigit0 = 0x30; $VkTab = 0x09; $VkUp = 0x26; $VkDown = 0x28
 $HoldMs = 3600
-$ShortHoldMs = 1200
+$ShortHoldMs = 500
+$RestartsForLockRow = 14   # Slice 763: the fault showed in about 1 cold start in 10 on the build just before the fix, so 14 restarts miss it about 23% of the time (0.9^14). With 8 restarts the whole check took about 131 s of the 240 s limit of one check (Invoke-InteractiveScript), measured on the VM 2026-12-29
+$LockRowSeconds = 10
+$BooksTabSelectedName = 'Books, selected'   # CornerTabs.Restyle: Store_ChipSelected '{0}, selected' on the Books hit (CornerTabBooks); its UIA Name on Windows, verified on the VM 2026-12-29
 $RepeatMs = 250   # a held key repeats about every 33 ms on a real keyboard; keybd_event sends one press, so repeat it by hand
 
 function Get-DinoWindow {
@@ -108,18 +111,9 @@ function Type-Number {
 
 function Invoke-UiaRetry {
     # Slice 531: a UIA FindAll/FindFirst threw "Unrecognized error." once while a dialog was opening (the tree is rebuilt under the search; UIA clients must expect an element to go away mid-walk).
-    # Runs $Search up to 5 times with a short pause, then throws the last error; a log line says which search was retried. Used for every tree search in this file.
+    # Used for every tree search in this file; the retry itself is the shared one (_lib.ps1 Invoke-UiaSearch, Slice 780), whose time limit holds also when a library lookup inside retries by itself.
     param([scriptblock] $Search, [string] $What)
-    $lastError = $null
-    for ($attempt = 1; $attempt -le 5; $attempt++) {
-        try { return (& $Search) }
-        catch {
-            $lastError = $_
-            Write-Host "dino-keyboard: UIA search for $What failed (attempt $attempt of 5): $($_.Exception.Message); retrying"
-            Start-Sleep -Milliseconds 400
-        }
-    }
-    throw $lastError
+    return Invoke-UiaSearch -Search $Search -What $What
 }
 
 function Find-GateSum {
@@ -164,7 +158,7 @@ function Ensure-Unlocked {
 }
 
 function Open-GateByCtrlL {
-    # The gate without the lock row: after a restart the locked shelf can come up with no row (an app fault, Slice 763), and a paid row does not depend on it.
+    # The gate without the lock row, so that the paid-row stage does not depend on it. The fault that left the row out after a restart is fixed (Slice 763); Test-LockRowAfterRestart is the stage that checks the row, so this stage does not need to.
     Focus-DinoWindow
     Press-Ctrl 0x4C
     Wait-Until { Find-UiaExact (Get-DinoWindow) $HoldRingName } 10 'FAIL Ctrl+L on the restarted shelf did not open the gate' | Out-Null
@@ -185,7 +179,7 @@ function Test-GateByKeyboard {
     if ($ms -lt 0) { throw 'FAIL the Space bar never reached the gate (no "Dino keyboard: Space used" in window-trace.log within 10 s): the key hook is not attached or the window has no focus' }
     $script:GateSpaceMs = $ms
 
-    # Holding it for the full 2 s (the app's Gate_HoldBody; HoldMs is longer on purpose) (with key repeats, which must not restart the hold) opens the sum.
+    # Holding it past the app's 1 s hold (HoldTracker.GateHold; $HoldMs is longer on purpose), with key repeats that must not restart the hold, opens the sum.
     Hold-Key $VkSpace $HoldMs
     $answer = [int](Wait-Until { Find-GateSum } 10 'FAIL the sum did not appear after holding the Space bar for 3.6 s')
 
@@ -244,10 +238,10 @@ function Test-EscFromGrownUpPage {
     Wait-VisibleId 'SettingsTitle' 10 'FAIL Esc on a Settings sub-page did not go back to the Settings list' | Out-Null
     Start-Sleep -Milliseconds 300
     if (Find-UiaVisibleById (Get-DinoWindow) 'SettingsTitleReadingSpeedPage') { throw 'FAIL the Reading speed page is still showing after Esc' }
-    if (-not (Find-UiaVisibleById (Get-DinoWindow) 'LockChip')) { throw 'FAIL Esc on a Settings sub-page locked the shelf' }
+    Wait-VisibleId 'LockChip' 5 'FAIL Esc on a Settings sub-page locked the shelf' | Out-Null   # Slice 769 A5: waited for, not read once; the chip draws a moment after the title
     Press-Key $VkEscape
     Wait-VisibleId 'StoryTile' 10 'FAIL Esc on the Settings list did not go to the Books tab' | Out-Null
-    if (-not (Find-UiaVisibleById (Get-DinoWindow) 'LockChip')) { throw 'FAIL Esc on the Settings list locked the shelf' }
+    Wait-VisibleId 'LockChip' 5 'FAIL Esc on the Settings list locked the shelf' | Out-Null   # Slice 769 A5: waited for after StoryTile shows, not read once (failed once in two runs)
 }
 
 function Press-Ctrl {
@@ -370,7 +364,7 @@ function Restart-Dino {
 }
 
 function Restore-KidsShelf {
-    # Ends the pretend store with a new process, then leaves the locked shelf with its lock row: the checks after this one open the gate from the lock, and a restarted shelf can lack it until it was unlocked once (Slice 763).
+    # Ends the pretend store with a new process, then leaves the locked shelf with its lock row: the checks after this one open the gate from the lock. The gate is opened by Ctrl+L so that this does not depend on the row; Test-LockRowAfterRestart (the first stage) checks the row after a restart (Slice 763).
     param($Package)
     Restart-Dino $Package
     Open-GateByCtrlL
@@ -403,6 +397,34 @@ function Test-StorePaidRow {
             Write-Host "dino-keyboard: the cleanup failed too: $($_.Exception.Message)"
         }
     }
+}
+
+function Test-LockRowAfterRestart {
+    # Slice 763: after a kill and a start again the locked shelf has its lock row at the rail's foot and the Books tab selected. Nothing opens the gate or unlocks the shelf
+    # before the look, because the fault showed only on a process that had not been unlocked. It is the first stage of this check (after dino-launch, so after setup only in a single-check run), and it restarts many times, as the fault came in 1 of 10 to 3 of 8 cold starts.
+    param($Package)
+    $script:RestartsRun = 0
+    $watch = [System.Diagnostics.Stopwatch]::StartNew()
+    try {
+        for ($restart = 1; $restart -le $RestartsForLockRow; $restart++) {
+            Restart-Dino $Package
+            $script:RestartsRun = $restart
+            $where = "restart $restart of $RestartsForLockRow"
+            try { Wait-VisibleId 'GalleryLock' $LockRowSeconds "FAIL the lock row is missing from the shelf after $where" | Out-Null }
+            catch { throw "$($_.Exception.Message) -- on screen: $(Get-ShelfState)" }
+            # the name is read with a UIA retry and up to 3 s of polling: the selected look can land a moment after the row (Slice 769 B1)
+            $name = '(no Books tab)'
+            $until = (Get-Date).AddSeconds(3)
+            do {
+                $read = Invoke-UiaRetry { $books = Find-UiaById (Get-DinoWindow) 'CornerTabBooks'; if ($books) { $books.Current.Name } } 'the Books tab name'
+                if ($read) { $name = $read }
+                if ($name -ceq $BooksTabSelectedName) { break }
+                Start-Sleep -Milliseconds 300
+            } while ((Get-Date) -lt $until)
+            if ($name -cne $BooksTabSelectedName) { throw "FAIL the Books tab is not the selected one after $where (name '$name', wanted '$BooksTabSelectedName') -- on screen: $(Get-ShelfState)" }
+        }
+    } catch { throw "$($_.Exception.Message) -- $([int]$watch.Elapsed.TotalSeconds) s after the first restart began, $script:RestartsRun restarts passed before it" }
+    $script:RestartsSeconds = [int]$watch.Elapsed.TotalSeconds
 }
 
 function Test-CornerKeys {
@@ -548,7 +570,10 @@ function Invoke-Stage {
 Invoke-Check -ResultFile $ResultFile -Body {
     $pkg = Get-InstalledPackage $PackageName
     $script:StagesPassed = @()
+    $script:RestartsRun = 0
+    $script:RestartsSeconds = 0
     try {
+        Invoke-Stage 'lock row and Books tab after restarts' { Test-LockRowAfterRestart $pkg }   # first: it restarts the app and leaves a fresh locked shelf; window-trace.log is trimmed at a new run's first line, so every trace count below is taken after it
         $inkSeen = Count-Trace $pkg 'title bar tone Ink'
         Invoke-Stage 'gate-by-keyboard' { Test-GateByKeyboard $pkg }
         Invoke-Stage 'ink-title-bar' { Wait-ToneAfter $pkg 'Ink' $inkSeen 'FAIL the title bar never took the ink tone in the grown-ups corner' }
@@ -563,8 +588,8 @@ Invoke-Check -ResultFile $ResultFile -Body {
         Invoke-Stage 'reading-page keys' { $script:ReadingTitle = Test-ReadingKeys $pkg }
         $title = $script:ReadingTitle
         Invoke-Stage 'cream title bar' { Wait-ToneAfter $pkg 'Cream' $creamSeen 'FAIL the title bar never went back to cream on the kids'' pages' }
-        Invoke-Stage 'Store tab shows a paid row' { Test-StorePaidRow $pkg }   # last: it restarts the app
-        "stages passed: $($script:StagesPassed -join '; '). gate passed with Space held and the sum typed; Esc closed the sheet; Space, Right, Left and Esc worked on the reading page (window title '$title'; trace line after the press: gate Space $script:GateSpaceMs ms, reading page $($script:KeyTimings -join ', ')); title bar went ink in the corner and back to cream; the Store tab showed a paid row"
+        Invoke-Stage 'Store tab shows a paid row' { Test-StorePaidRow $pkg }   # last stage that restarts the app; it leaves the locked shelf
+        "stages passed: $($script:StagesPassed -join '; '). gate passed with Space held and the sum typed; Esc closed the sheet; Space, Right, Left and Esc worked on the reading page (window title '$title'; trace line after the press: gate Space $script:GateSpaceMs ms, reading page $($script:KeyTimings -join ', ')); title bar went ink in the corner and back to cream; the Store tab showed a paid row; after $script:RestartsRun restarts in $script:RestartsSeconds s the shelf showed its lock row and the selected Books tab"
     } catch {
         throw "$($_.Exception.Message) -- window-trace.log tail: $(Get-TraceTail $pkg)"
     }

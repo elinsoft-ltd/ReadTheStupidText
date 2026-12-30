@@ -196,6 +196,23 @@ public static class CornerLayout
         return sizes.TabBar.Top + sizes.TabBar.Bottom + Math.Max(sizes.TabRow, content);
     }
 
+    /// <summary>The foot's gaps in the rail (Slice 746 line e): the line's bottom margin and the stack's spacing, in dp.</summary>
+    public const double RailFootGap = 4;
+
+    /// <summary>
+    /// Whether the rail has the height for four tab rows, the foot's line and lock row, and the open lock's tip (Slice 746 line e). The rail's rows are spaced
+    /// <see cref="CornerSizes.RailGap"/> apart (six rows, five gaps); the tabs and the lock row never move or shrink, so when this is false the tip is hidden.
+    /// No screen size is named: the answer comes from the rail's height, its sizes and the tip's measured height at the rail's width.
+    /// </summary>
+    public static bool RailTipFits(double railHeight, CornerSizes sizes, double lockRowHeight, double tipHeight)
+    {
+        const int Tabs = 4;
+        const int RailRows = 6;
+        double tabs = Tabs * sizes.TabHeight + (RailRows - 1) * sizes.RailGap;
+        double foot = 1 + RailFootGap + RailFootGap + lockRowHeight + RailFootGap + tipHeight; // line, its margin, the stack's spacing, the lock row, the spacing, the tip
+        return tabs + foot <= railHeight;
+    }
+
     /// <summary>The columns of the Books grid (decision 3): phone portrait 3, phone landscape up to 5, tablet portrait up to 3, tablet landscape 4, Windows 4 and more on a wide window.</summary>
     public static int BookColumns(ChromeShape shape, double width)
     {

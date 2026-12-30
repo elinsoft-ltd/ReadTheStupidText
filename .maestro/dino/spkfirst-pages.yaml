@@ -1,9 +1,16 @@
 # Slice 491 device check (throw-away, to commit): speaker-first regrouped lines on the Debug test books, Farsi and Arabic then English.
+# expect-log: HOOK test-store ok rich
+# expect-log: HOOK fake-purchases ok on paid=1 owned=1
 # expect-log: HOOK skip-first-run ok
-# expect-log: HOOK import-test-book ok
+# expect-log: HOOK import-test-book ok tortoise-and-hare
 appId: uk.sirous.dinoreader.dbg
 name: Slice 491 speaker-first pages fa ar en
 onFlowComplete:
+  - launchApp:
+      stopApp: false
+      arguments:
+        cmd: fake-purchases
+        mode: "off"
   - launchApp:
       stopApp: false
       arguments:
@@ -11,17 +18,44 @@ onFlowComplete:
         lang: en
 ---
 - launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs, own books, the kept subscription and unlock records); fine here: the flow uses the Debug test store and the pretend store only and speaks nothing (voice 0), so it needs no pack. Slice 779: a phone with an ended test subscription and leftover unlock records locked the book (`HOOK open-book failed no reading screen`).
+    clearState: true
     arguments:
-      cmd: skip-first-run
+      cmd: test-store
+      mode: rich
 - extendedWaitUntil:
     visible:
-      id: StoryTile
+      id: FirstRunLanguage
+    timeout: 90000
+# Slice 779: even on a clean start the live list can sell the book, and once a store read has completed an unbought sold book locks (BookAccess.ShelfAccessOf). The pretend store sells it and the account owns it, so it never locks; mode off in onFlowComplete puts the real store back.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fake-purchases
+      mode: "on"
+      paid: "tortoise-and-hare"
+      owned: "tortoise-and-hare"
+      price: "$0.99"
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: skip-first-run
+      lang: en
+# Slice 779: no book ships in the app, so the shelf is empty until the import; wait for the shelf title, import, then wait for the first tile (as import-test-book.yaml does). The first import can take over 20 s.
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
     timeout: 60000
+# Slice 779: id all skips a book the pretend store sells (Slice 346, TestBooks.IsSoldAsync) and the tortoise is marked paid above, so all left it out ("no book the-tortoise-and-the-hare"). A book named by id is imported even when sold; skip-first-run already starts the other three.
 - launchApp:
     stopApp: false
     arguments:
       cmd: import-test-book
-      id: all
+      id: tortoise-and-hare
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 90000
 - launchApp:
     stopApp: false
     arguments:
@@ -33,7 +67,7 @@ onFlowComplete:
       id: StoryTile
     timeout: 30000
 # Slice 635 item 33: import-test-book runs on in the background and open-book waits only 20 s for the book; a slower first import ended in "no book" and no reading page (a rerun, with the books already there, passed).
-# So the first open is sent again until the page is up.
+# The shelf already shows the three books skip-first-run starts, so the StoryTile wait above does not prove the tortoise has landed: the first open is sent again until the page is up.
 - retry:
     maxRetries: 3
     commands:

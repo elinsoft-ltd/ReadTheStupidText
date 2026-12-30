@@ -13,7 +13,11 @@
 # request file), 05 the 12-book shelf, 06 the Store tab of the grown-ups' corner, where each book shows its "Ages x-y" (through the real gate), 07 and 08 Pip's and the Wolf's own lines lit while they are read
 # (Slice 480 D1; lit-store-07... and lit-store-08... beside them are the lit words alone, as they were read back). Clips: shelf, page, voices, record, languages.
 # $Only = 'character-shots' (Invoke-DesktopTest.ps1 -CharacterShotsOnly) takes shots 07 and 08 and nothing else.
-param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName, [Parameter(Position = 1)] [ValidateSet('', 'character-shots')] [string] $Only = '')
+# $Only = 'feature-all' (Invoke-DesktopTest.ps1 -FeatureClips all; Slice 480 D4) records the parts of the feature video and nothing else: the clip pick (Freddy and the Slipper chosen on the shelf), store-09-freddy.png and
+# store-10-tummy.png, the clips recording and playlist. 'feature-pick', 'feature-voices', 'feature-recording' and 'feature-playlist' take that part alone. Freddy's package is one more folder beside the eight of
+# -WithShelfPackages: the full-shelf hook leaves it out, the test store lists it as a free book, and the check gets it there as a grown-up would, so the shelf of the phone flows and the store pictures stays as it is.
+param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName,
+    [Parameter(Position = 1)] [ValidateSet('', 'character-shots', 'feature-all', 'feature-pick', 'feature-voices', 'feature-recording', 'feature-playlist')] [string] $Only = '')
 . "$PSScriptRoot\_lib.ps1"
 
 $TargetWidth = 1920
@@ -37,6 +41,9 @@ $ClipMotion = @{
     page      = @{ Area = 24, 96, 592, 712; Min = 0.2; Missing = 'the page does not turn (its picture stays the same)' }
     voices    = @{ Area = 640, 96, 1256, 712; Min = 0.01; Missing = 'the lit words do not move on' }
     languages = @{ Area = 640, 96, 1256, 712; Min = 0.01; Missing = 'the words do not change language' }
+    pick      = @{ Area = 0, 0, 1920, 1080; Min = 0.1; Missing = 'the chosen book does not open' }
+    recording = @{ Area = 0, 0, 1920, 1080; Min = 0.1; Missing = 'the recording screen does not open' }
+    playlist  = @{ Area = 0, 0, 1920, 1080; Min = 0.1; From = 0.6; Missing = 'the second story does not open' }   # From: the part of the clip its first compared frame is at, here while the first story shows
 }
 $PauseName = 'Pause'   # the play button's name while the book is being read (Reading_Pause)
 $PlayName = 'Play'   # and while it is not (Reading_Play); while a sentence loads it has a third name
@@ -49,6 +56,17 @@ $CharacterLines = @(
     @{ Name = 'store-08-voice-wolf.png'; Sentence = 17; Words = '"Little pig, little pig, let me come in!" said Wolf.' }
 )
 $CharacterShotTries = 3
+# Slice 480 D4: the feature video's book and its two lines, both on its last page. Back takes the mark from any sentence to the first one.
+$FreddyId = 'af402c9974294fcb91a2c8a985c17558'   # "id" in content/dino/freddy-and-the-slipper/book.json
+$FreddyTitle = 'Freddy and the Slipper'
+$FeatureLines = @(
+    @{ Name = 'store-09-freddy.png'; Sentence = 81; Back = 100; Words = '"Yes, please!" said Freddy.' }
+    @{ Name = 'store-10-tummy.png'; Sentence = 85; Back = 100; Words = '"That''s what tummies are for!"' }
+)
+$FeatureClipTakes = 2
+$MaxCutFrames = 16   # at 10 a second; the recording clip leaves out the shelf between two pages (about 4) and the keyboard box each time the app puts the keyboard on Record (about 2 or 3 each)
+$RecordSpeakers = [ordered]@{ Storyteller = $false; Freddy = $true; Mummy = $false; Tummy = $false }   # who is ticked in the recording clip (owner: one character alone)
+$PlaylistStoryText = 'story 2 of'   # the reading page's line in playlist mode (Playlists_StoryOf), after one Right
 $LitColor = 0xFF, 0xE2, 0x7A   # SentenceFill in the app's App.xaml, the fill behind the sentence being read
 $LitTolerance = 12   # per colour channel
 $LitStep = 4   # the grid the lit words are looked for on, in pixels
@@ -230,7 +248,8 @@ function Save-Clip {
     # Item 2b (a frame took 334 ms: window lookup, bitmap, PNG encode and disk write): the window is looked up and every bitmap made before the clip, a frame only copies pixels, and the PNGs are written after the last
     # frame. $After runs right after the last frame, before that encoding (which takes seconds).
     # Item 2e: $Before runs right before the first frame, when the bitmaps are made; a clip named in $ClipMotion is checked for movement after the encoding.
-    param([string] $Clip, [double] $Seconds, [hashtable] $Actions = @{}, [scriptblock] $After = {}, [scriptblock] $Before = {})
+    # Slice 480 D4: $Cut answers $true for a frame to leave out of the clip (one that shows something the app draws for a moment); more than $MaxCutFrames of them is a fault, since the clip then jumps.
+    param([string] $Clip, [double] $Seconds, [hashtable] $Actions = @{}, [scriptblock] $After = {}, [scriptblock] $Before = {}, [scriptblock] $Cut = $null)
     $origin = Get-ClipOrigin
     $clipFps = Measure-ClipFps -MaxFps $FootageFps -GrabSeconds (Measure-GrabSeconds 3 $origin)
     Set-Content -Path (Join-Path $ResultsDir "footage-$Clip.fps.txt") -Value $clipFps -Encoding ascii
@@ -241,11 +260,15 @@ function Save-Clip {
         $take = Read-ClipFrames -Frames $frames -Origin $origin -Fps $clipFps -Actions $Actions
         & $After | Out-Null
         Get-ClipOrigin | Out-Null   # throws when the app closed or its window changed size during the clip
-        $encodeSeconds = Save-ClipFrames -Clip $Clip -Frames $take.Shown
-        Test-ClipMotion -Clip $Clip -Frames $take.Shown
+        $kept = $take.Shown
+        if ($Cut) { $kept = @($take.Shown | Where-Object { -not (& $Cut $_) }) }
+        $left = $take.Shown.Count - $kept.Count
+        if ($left -gt $MaxCutFrames) { Add-PictureFault "FAIL the $Clip clip leaves out $left frames, more than ${MaxCutFrames}: the keyboard box or the shelf shows too long" }
+        $encodeSeconds = Save-ClipFrames -Clip $Clip -Frames $kept
+        if ($kept.Count) { Test-ClipMotion -Clip $Clip -Frames $kept }
     }
     finally { Remove-ClipFrames $frames }
-    $times = "grab $([math]::Round($take.GrabSeconds * 1000)) ms, encode $([math]::Round($encodeSeconds * 1000)) ms per frame"
+    $times = "$(if ($Cut) { "$left frames left out, " })grab $([math]::Round($take.GrabSeconds * 1000)) ms, encode $([math]::Round($encodeSeconds * 1000)) ms per frame"
     if ($clipFps -lt $FootageFps) { $times = "capture lowered to $clipFps fps, $times" }
     try { return "$(Assert-ClipSmooth -Clip $Clip -Total $total -Repeated $take.Repeated -MaxFraction $MaxRepeatedFrameFraction), $times" }
     catch { $script:ChoppyClips += "$($_.Exception.Message); $times"; return "CLIP $Clip $total frames ($($take.Repeated) repeated for speed) CHOPPY, $times" }
@@ -316,6 +339,12 @@ function New-KeyPresses {
     return $actions
 }
 
+function Get-ClipSeconds {
+    # Slice 769 A5: the clip's clock, in seconds, read from its stopwatch. The only place a clip reads the time, so test-recording-lock.ps1 replaces it with a virtual clock and a loaded PC cannot make a clip repeat a frame there.
+    param([System.Diagnostics.Stopwatch] $Watch)
+    return $Watch.Elapsed.TotalSeconds
+}
+
 function Read-ClipFrames {
     # Fills $Frames at $Fps and runs each due action; a key still down after the last frame, or when a grab throws, is released. Returns Shown (the frame to show at each position; a late position shows the previous frame again), Repeated (how many did) and GrabSeconds (the mean real grab).
     param([object[]] $Frames, [int[]] $Origin, [int] $Fps, [hashtable] $Actions)
@@ -324,11 +353,12 @@ function Read-ClipFrames {
     $due = @($Actions.Keys | Sort-Object)
     $grabWatch = New-Object System.Diagnostics.Stopwatch
     $watch = [System.Diagnostics.Stopwatch]::StartNew()
+    $began = Get-ClipSeconds $watch   # Slice 769 A5: every clock read goes through Get-ClipSeconds, so the self-test can run the clip on a virtual clock
     try {
         for ($i = 1; $i -le $Frames.Count; $i++) {
-            while ($due.Count -gt 0 -and $watch.Elapsed.TotalSeconds -ge $due[0]) { & $Actions[$due[0]] | Out-Null; $due = @($due | Select-Object -Skip 1) }
-            if ($shown.Count -gt 0 -and $watch.Elapsed.TotalSeconds -gt $i / $Fps) { $shown += $shown[-1]; $repeated++; continue }
-            while ($watch.Elapsed.TotalSeconds -lt ($i - 1) / $Fps) { Start-Sleep -Milliseconds 5 }   # fixed-wait: pacing the frame clock, 5 ms
+            while ($due.Count -gt 0 -and ((Get-ClipSeconds $watch) - $began) -ge $due[0]) { & $Actions[$due[0]] | Out-Null; $due = @($due | Select-Object -Skip 1) }
+            if ($shown.Count -gt 0 -and ((Get-ClipSeconds $watch) - $began) -gt $i / $Fps) { $shown += $shown[-1]; $repeated++; continue }
+            while (((Get-ClipSeconds $watch) - $began) -lt ($i - 1) / $Fps) { Start-Sleep -Milliseconds 5 }   # fixed-wait: pacing the frame clock, 5 ms
             $grabWatch.Start()
             Copy-ScreenToFrame $Frames[$i - 1] $Origin
             $grabWatch.Stop()
@@ -340,8 +370,9 @@ function Read-ClipFrames {
 }
 
 function Save-ClipFrames {
-    # Writes footage-<clip>-<nnnn>.png for every position; returns the mean seconds per frame.
+    # Writes footage-<clip>-<nnnn>.png for every position; returns the mean seconds per frame. An earlier take's frames go first: a shorter take would leave the last of them, and the host encodes every one it finds.
     param([string] $Clip, [object[]] $Frames)
+    Remove-Item (Join-Path $ResultsDir "footage-$Clip-*.png") -Force
     $watch = [System.Diagnostics.Stopwatch]::StartNew()
     for ($i = 1; $i -le $Frames.Count; $i++) { Save-FramePng $Frames[$i - 1] (Join-Path $ResultsDir ('footage-{0}-{1:0000}.png' -f $Clip, $i)) }
     return $watch.Elapsed.TotalSeconds / [math]::Max(1, $Frames.Count)
@@ -355,8 +386,9 @@ function Measure-GrabSeconds {
     try {   # the probe frame is disposed even when a grab throws
         Copy-ScreenToFrame $probe $Origin   # warm-up grab, excluded from the measurement
         $watch = [System.Diagnostics.Stopwatch]::StartNew()
+        $began = Get-ClipSeconds $watch   # Slice 769 A5: through Get-ClipSeconds, like Read-ClipFrames
         for ($n = 0; $n -lt $Count; $n++) { Copy-ScreenToFrame $probe $Origin }
-        $elapsed = $watch.Elapsed.TotalSeconds
+        $elapsed = (Get-ClipSeconds $watch) - $began
     }
     finally { Remove-ClipFrames $probe }
     return $elapsed / $Count
@@ -414,9 +446,10 @@ function Test-ClipMotion {
     param([string] $Clip, [object[]] $Frames)
     $motion = $ClipMotion[$Clip]
     if (-not $motion) { return }
-    $first = Get-FrameSamples $Frames[0] $motion.Area
+    $start = if ($motion.From) { [int][math]::Floor($motion.From * ($Frames.Count - 1)) } else { 0 }
+    $first = Get-FrameSamples $Frames[$start] $motion.Area
     $most = 0.0
-    for ($i = $Frames.Count - 1; $i -gt 0; $i--) {
+    for ($i = $Frames.Count - 1; $i -gt $start; $i--) {
         $most = [math]::Max($most, (Measure-ChangedPart $first (Get-FrameSamples $Frames[$i] $motion.Area)))
         if ($most -ge $motion.Min) { return }
     }
@@ -570,10 +603,11 @@ function Save-CharacterShot {
     # Slice 480 D1: a shot while $Line's sentence is read. The mark is set and the focus ring cleared while the book is paused and the words are read back after it is paused again: a play left alone shows the no-sound
     # chip after about 2.5 s (item 2h). A try with a fault is taken again; only the last try's faults count.
     param([hashtable] $Line)
+    $back = if ($Line.Back) { $Line.Back } else { 24 }
     $faultsBefore = $script:PictureFaults
     for ($try = 1; $try -le $CharacterShotTries; $try++) {
         $script:PictureFaults = $faultsBefore
-        Set-ReadingMark $Line.Sentence -Back 24
+        Set-ReadingMark $Line.Sentence -Back $back
         $null = Clear-FocusVisual
         Start-Sleep -Milliseconds 700   # fixed-wait: the page has drawn
         $null = Set-ReadingState 'reading'   # when it never does, Test-BeingRead says so
@@ -588,15 +622,21 @@ function Save-CharacterShot {
 }
 
 function Open-FirstBook {
-    # Opens The Three Little Pigs on the reading page through the open-book hook (its request file holds the story id), never through the shelf tiles: the zoomed window shows one shelf row, so the titles of the second read empty.
-    # Waits for the hook's outcome line, then for the visible title in $Language on the reading page (the language shots reopen the book in es and ja: run 8 log).
+    # The Three Little Pigs; the language shots reopen the book in es and ja (run 8 log).
     param($Package, [string] $Language = 'en')
+    Open-StoryBook $Package $ThreeLittlePigsId $LanguageTitleFragments[$Language] "the reading page of The Three Little Pigs in $Language after open-book"
+}
+
+function Open-StoryBook {
+    # Opens a book on the reading page through the open-book hook (its request file holds the story id), never through the shelf tiles: the zoomed window shows one shelf row, so the titles of the second read empty.
+    # Waits for the hook's outcome line, then for $TitlePart in a visible text of the reading page; $What names the page in the failure.
+    param($Package, [string] $Id, [string] $TitlePart, [string] $What)
     $window = { Get-DinoWindow }
     Enter-KidsShelf
     $state = Get-LocalState $Package
     $trace = Join-Path $state $TraceFileName
     $sentAt = (Get-Date).TimeOfDay   # only lines stamped after the request count (the app trims the trace, so a line count would hide new lines)
-    Set-Content -Path (Join-Path $state $OpenBookRequestFileName) -Value $ThreeLittlePigsId
+    Set-Content -Path (Join-Path $state $OpenBookRequestFileName) -Value $Id
     $line = Wait-Until {
         if (-not (Test-Path $trace)) { return $null }
         @(Get-Content $trace) | Where-Object { $_ -match '^(\d\d):(\d\d):(\d\d)\.(\d+) HOOK open-book' -and ([TimeSpan]::new(0, [int]$Matches[1], [int]$Matches[2], [int]$Matches[3], [int]$Matches[4].PadRight(3, '0').Substring(0, 3)) -ge $sentAt) } | Select-Object -Last 1
@@ -606,7 +646,7 @@ function Open-FirstBook {
     if ($line -notmatch 'HOOK open-book ok ') { throw "FAIL $line" }
     Wait-Until { Find-UiaById (& $window) 'ReadingTransport' } 20 'the reading page did not open' | Out-Null
     # ReadingSurface (a Border subclass) is not exposed to UI Automation (run 7 log); the visible title is, and the other Dino checks wait the same way.
-    Wait-VisibleText $LanguageTitleFragments[$Language] "the reading page of The Three Little Pigs in $Language after open-book"
+    Wait-VisibleText $TitlePart $What
 }
 
 function Close-ReadingPage {
@@ -665,15 +705,22 @@ function Save-LanguageShots {
     return $notes + "languages $frame frames"
 }
 
-function Save-RecordShot {
-    # Shot 03 and the 'record' clip: the real recording screen (the shelf is unlocked): the first book's dots button, the sheet's "Record your voice", the intro's Start, then the screen's RecordButton must be visible
-    # (never started, so no microphone prompt). Then back out to the shelf with Esc.
+function Open-RecordRow {
+    # The unlocked shelf's first book: its dots button opens the book's sheet. Returns the sheet's "Record your voice" row.
     $dots = Wait-Until { Find-FirstTileMore (Get-DinoWindow) } 15 'FAIL no dots button (TileMore) on a book of the unlocked shelf'
     Invoke-Uia $dots
     Wait-Until { Find-UiaVisibleById (Get-DinoWindow) 'BookSheetClose' } 10 'FAIL the book sheet did not open' | Out-Null
-    Invoke-Uia (Wait-Until { Find-UiaByName -Root (Get-DinoWindow) -Name 'Record your voice' } 10 'FAIL no "Record your voice" on the book sheet')
-    $start = Wait-Until { $b = Find-UiaVisibleById (Get-DinoWindow) 'RecordIntroStart'; if ($b -and $b.Current.IsEnabled) { $b } } 15 'FAIL the Record intro showed no enabled Start button'
-    Invoke-Uia $start
+    return Wait-Until { Find-UiaByName -Root (Get-DinoWindow) -Name 'Record your voice' } 10 'FAIL no "Record your voice" on the book sheet'
+}
+
+function Wait-RecordStart {
+    return Wait-Until { $b = Find-UiaVisibleById (Get-DinoWindow) 'RecordIntroStart'; if ($b -and $b.Current.IsEnabled) { $b } } 15 'FAIL the Record intro showed no enabled Start button'
+}
+
+function Start-RecordScreen {
+    # Presses the intro's $Start and waits for the recording screen.
+    param($Start)
+    Invoke-Uia $Start
     # The first invoke of Start can be lost (dino-record.ps1 Start-RecordingFromIntro retries for the same reason; run 9 log): invoke once more while Start is still showing.
     $shown = { Find-UiaVisibleById (Get-DinoWindow) 'RecordButton' }
     try { Wait-Until $shown 15 'RecordButton after the first Start' | Out-Null }
@@ -685,20 +732,31 @@ function Save-RecordShot {
         catch { throw "$($_.Exception.Message). On screen: $((Get-VisibleNames (Get-DinoWindow) 30) -join ' / ')" }
     }
     Start-Sleep -Seconds 1   # fixed-wait: the recording screen settles
-    $notes = @(Save-Shot 'store-03-record.png')
-    $notes += Save-Clip 'record' 4
+}
+
+function Close-RecordScreens {
     $covering = { foreach ($id in 'RecordButton', 'RecordIntroStart', 'BookSheetClose') { if (Find-UiaVisibleById (Get-DinoWindow) $id) { return $true } }; return $false }
     for ($i = 0; $i -lt 6 -and (& $covering); $i++) {
         [NativeKeys]::Chord(0x1B)   # Esc steps back: recording screen, intro, sheet
         Start-Sleep -Seconds 1   # fixed-wait: the page closes
     }
     if (& $covering) { throw 'FAIL Esc did not bring the shelf back from the recording screen' }
+}
+
+function Save-RecordShot {
+    # Shot 03 and the 'record' clip: the real recording screen (the shelf is unlocked): the first book's dots button, the sheet's "Record your voice", the intro's Start, then the screen's RecordButton must be visible
+    # (never started, so no microphone prompt). Then back out to the shelf with Esc.
+    Invoke-Uia (Open-RecordRow)
+    Start-RecordScreen (Wait-RecordStart)
+    $notes = @(Save-Shot 'store-03-record.png')
+    $notes += Save-Clip 'record' 4
+    Close-RecordScreens
     return $notes
 }
 
 function Unlock-Shelf {
     # The real gate (hold, then the sum), never a bypass; leaves the shelf unlocked.
-    $HoldRingName = 'Press and hold for 2 seconds'
+    $HoldRingName = 'Press and hold for 1 second'
     Enter-KidsShelf
     Invoke-Uia (Wait-Until { Find-UiaVisibleById (Get-DinoWindow) 'GalleryLock' } 15 'FAIL the lock is not on the shelf')
     $answer = [string](Invoke-GateHold -FindRing { Wait-Until { Find-UiaExact (Get-DinoWindow) $HoldRingName } 15 'FAIL the gate did not open' } -PackageName $PackageName -HoldMs 3500)
@@ -715,8 +773,251 @@ function Save-AgesShot {
     return Save-Shot 'store-06-ages.png'
 }
 
+function Add-FreddyToShelf {
+    # Slice 480 D4: Freddy and the Slipper from the Store tab: All books, "Not on my shelf", its card, Get. The test store lists every staged package, one with no sale line as free, and reads it from disk (the VM is offline).
+    Unlock-Shelf
+    Invoke-Uia (Wait-Until { Find-UiaVisibleById (Get-DinoWindow) 'GalleryStore' } 10 'FAIL no Store tab in the rail')
+    Invoke-Uia (Wait-Until { Find-UiaById (Get-DinoWindow) 'StoreAllBooks' } 20 'FAIL no All books button in the Store')
+    Invoke-Uia (Wait-Until { Find-UiaVisibleById (Get-DinoWindow) 'FilterPanelNotOnShelf' } 20 'FAIL All books has no "Not on my shelf" chip')
+    $card = Wait-Until { Find-FreddyCard } 20 "FAIL All books draws no card of '$FreddyTitle': is its package in the -WithShelfPackages folder?"
+    Invoke-Uia $card
+    Invoke-Uia (Wait-Until { Find-UiaById (Get-DinoWindow) 'StoreRowGet' } 15 "FAIL the page of '$FreddyTitle' has no Get button")
+    Wait-Until { (Find-UiaById (Get-DinoWindow) 'StoreBookBack') -and -not (Find-UiaById (Get-DinoWindow) 'StoreRowGet') -and (Find-UiaExact (Get-DinoWindow) 'On the shelf') } 60 "FAIL '$FreddyTitle' did not reach the shelf" | Out-Null
+    Enter-KidsShelf
+    Wait-Until { Find-UiaVisibleById (Get-DinoWindow) 'GalleryTitle' } 20 'FAIL the shelf did not come back from the Store' | Out-Null
+    return "$FreddyTitle is on the shelf"
+}
+
+function Find-FreddyCard {
+    # A card's name is its title, alone or followed by ", " and its price or state; the grid's cards only, since the store home under it draws cards with the same id.
+    $grid = Find-UiaById (Get-DinoWindow) 'AllBooksGrid'
+    if (-not $grid) { return $null }
+    $cond = New-Object System.Windows.Automation.PropertyCondition($script:AutomationElement::AutomationIdProperty, 'StoreCard')
+    return @($grid.FindAll($script:TreeScope::Descendants, $cond) | Where-Object { -not $_.Current.BoundingRectangle.IsEmpty -and $_.Current.Name.StartsWith($FreddyTitle) })[0]
+}
+
+function Get-ElementCentre {
+    param($Element)
+    $r = $Element.Current.BoundingRectangle
+    if ($r.IsEmpty) { throw "FAIL '$($Element.Current.Name)' is not on the screen, so it cannot be clicked in a clip" }
+    return @([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2))
+}
+
+function New-Clicks {
+    # Save-Clip's $Actions for a real mouse click at each point of $Points (second -> x, y): the pointer comes 0.3 s before and leaves for the window's corner 0.2 s after, so no tooltip opens. The points are read before the
+    # clip: a UI Automation lookup inside one takes longer than a frame. CopyFromScreen leaves the pointer out of the picture.
+    param([hashtable] $Points)
+    $actions = @{}
+    foreach ($second in $Points.Keys) {
+        $actions.Add($second - 0.3, [scriptblock]::Create("Move-MouseTo $($Points[$second][0]) $($Points[$second][1])"))
+        $actions.Add($second, { [Win32.Mouse]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [Win32.Mouse]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero) })
+        $actions.Add($second + 0.2, [scriptblock]::Create("Move-MouseTo $($TargetWidth - 4) $($TargetHeight - 4)"))
+    }
+    return $actions
+}
+
+function Get-PickKeys {
+    # The pick clip's keys, with the keyboard on the first book (Freddy, the newest): Right along the shelf's first row to its fourth book, Left back to the first and Enter.
+    return (New-KeyPresses 0x27 0.6, 1.2, 1.8) + (New-KeyPresses 0x25 2.5, 3.0, 3.5) + (New-KeyPresses 0x0D 4.4)
+}
+
+function Set-MarkOnFreddy {
+    # Puts the keyboard on Freddy's book on the shelf. After the Store or a book page it stands elsewhere, and the arrows then move nothing that shows (Slice 480 D4, run 1). Returns whether it is there.
+    $item = Find-UiaExact (Get-DinoWindow) $FreddyTitle
+    $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+    $types = [System.Windows.Automation.ControlType]::ListItem, [System.Windows.Automation.ControlType]::DataItem
+    while ($item -and $item.Current.ControlType -notin $types) { $item = $walker.GetParent($item) }
+    if (-not $item) { return $false }
+    try { $item.SetFocus() } catch { return $false }
+    Start-Sleep -Milliseconds 300   # fixed-wait: the keyboard arrives
+    return $item.Current.HasKeyboardFocus
+}
+
+function Test-ShownText {
+    # Records a fault, naming the clip, unless a visible text contains $Fragment.
+    param([string] $Clip, [string] $Fragment)
+    $all = (Get-DinoWindow).FindAll($script:TreeScope::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+    foreach ($e in $all) { if ($e.Current.Name -and $e.Current.Name.Contains($Fragment) -and -not $e.Current.BoundingRectangle.IsEmpty) { return } }
+    Add-PictureFault "FAIL the $Clip clip does not end on '$Fragment'"
+}
+
+function Save-FeatureClip {
+    # A clip with a fault or a repeated frame is taken again; only the last take's faults count. $Take records it and leaves the app where the next take can start.
+    param([scriptblock] $Take)
+    $faults = $script:PictureFaults; $choppy = $script:ChoppyClips
+    for ($n = 1; $n -le $FeatureClipTakes; $n++) {
+        $script:PictureFaults = $faults; $script:ChoppyClips = $choppy
+        $note = & $Take
+        if ($script:PictureFaults.Count -eq $faults.Count -and $script:ChoppyClips.Count -eq $choppy.Count) { break }
+    }
+    return "$note (take $([math]::Min($n, $FeatureClipTakes)))"
+}
+
+function Save-PickClip {
+    # Slice 480 D4 scene 1: the locked shelf, the mark moving along the books, Freddy picked last and opening. The clip ends before his first sentence fails without sound (2.5 s after it starts).
+    Enter-KidsShelf
+    return Save-FeatureClip {
+        Wait-Until { Find-UiaVisibleById (Get-DinoWindow) 'GalleryTitle' } 20 'FAIL the shelf is not showing' | Out-Null
+        Start-Sleep -Seconds 1   # fixed-wait: the covers are drawn
+        if (-not (Set-MarkOnFreddy)) { Add-PictureFault "FAIL the pick clip: the keyboard is not on '$FreddyTitle' before it" }
+        Save-Clip 'pick' 6.5 (Get-PickKeys) -After { Test-ShownText 'pick' $FreddyTitle; if (-not (Find-UiaById (Get-DinoWindow) 'ReadingTransport')) { Add-PictureFault 'FAIL the pick clip does not end on the reading page' }; Close-ReadingPage }
+    }
+}
+
+function Save-FeatureShots {
+    # Slice 480 D4 scene 2: Freddy's and Tummy's own lines, each lit while it is read.
+    param($Package)
+    Open-StoryBook $Package $FreddyId $FreddyTitle "the reading page of $FreddyTitle after open-book"
+    $null = Set-ReadingState 'reading' 10   # the book starts reading by itself; the shots pause it only after that
+    $notes = @($FeatureLines | ForEach-Object { Save-CharacterShot $_ })
+    Close-ReadingPage
+    return $notes
+}
+
+function Save-RecordingClip {
+    # Slice 480 D4 scene 3: Freddy's sheet -> "Record your voice" -> who will you record (Freddy alone) -> Start -> the recording screen (the book's name) -> Skip -> Freddy's first line. Record is never pressed: the VM has no
+    # microphone, so it could only show the "recording didn't work" alert. The way is walked once before the clip to read where the buttons are and to set the ticks, which the app remembers for the book.
+    # The app itself puts the keyboard on "Read now" and on Record (BookSheet.FocusReadNow, RecordFocus.Land), so a black box shows there until a click elsewhere: the frames before that click has worked are left out.
+    Unlock-Shelf
+    $row = Open-RecordRow
+    $rowPoint = Get-ElementCentre $row
+    $readNow = Get-BoxPlace (Find-UiaByName -Root (Get-DinoWindow) -Name 'Read now')
+    Invoke-Uia $row
+    $start = Wait-RecordStart
+    Set-RecordSpeakers
+    $start = Wait-RecordStart
+    $startPoint = Get-ElementCentre $start
+    Start-RecordScreen $start
+    $record = Get-BoxPlace (Find-UiaVisibleById (Get-DinoWindow) 'RecordButton')
+    $skipPoint = Get-ElementCentre (Find-UiaVisibleById (Get-DinoWindow) 'RecordSkip')
+    if (-not (Test-InertPoint ($TargetWidth - 4) ($TargetHeight - 4))) { throw 'FAIL the corner of the recording screen can be pressed, so no click there can take the keyboard box away' }
+    Close-RecordScreens
+    return Save-FeatureClip {
+        Unlock-Shelf   # in each take: writing the frames of the one before outlasts the grown-ups' 30 s
+        $null = Open-RecordRow
+        Clear-SheetFocus
+        $actions = (New-Clicks @{ 1.2 = $rowPoint; 4.1 = $startPoint; 6.7 = $skipPoint }) + (New-CornerClicks 4.7, 4.9, 5.1, 5.3, 7.0, 7.2, 7.4)
+        Save-Clip 'recording' 9.6 $actions -Cut { param($Frame) (Test-ShelfFrame $Frame) -or (Test-FocusBox $Frame $readNow) -or (Test-FocusBox $Frame $record 420) } -After { Test-ShownText 'recording' 'Freddy says'; try { Close-RecordScreens } catch { Add-PictureFault $_.Exception.Message } }
+    }
+}
+
+function Get-BoxPlace {
+    # Where the top line of the keyboard box round an element is looked for: the middle of the element and its top.
+    param($Element)
+    $centre = Get-ElementCentre $Element
+    return @($centre[0], [int]$Element.Current.BoundingRectangle.Y)
+}
+
+function Test-FocusBox {
+    # True when a frame shows the top line of WinUI's keyboard box over a button: two rows of near-black at four places 80 pixels wide, under a light row, between 45 pixels above $Place (x, y) and 10 under it.
+    # Up to $Slide pixels to the right of it too: a new page slides in from there with the box already on it (Slice 480 D4, run 4). The box is wider than the places by more than a step, and its line is 3 rows thick.
+    param($Frame, [int[]] $Place, [int] $Slide = 0)
+    $grey = { param($x, $y) $p = $Frame.Bitmap.GetPixel($x, $y); 0.299 * $p.R + 0.587 * $p.G + 0.114 * $p.B }
+    for ($shift = 0; $shift -le $Slide; $shift += 30) {
+        $columns = -40, -28, 28, 40 | ForEach-Object { $Place[0] + $shift + $_ }
+        for ($y = $Place[1] - 45; $y -le $Place[1] + 10; $y += 2) {
+            if ((& $grey $columns[0] $y) -ge 60 -or (& $grey $columns[0] ($y - 3)) -lt 200) { continue }
+            if (-not @($columns | Where-Object { (& $grey $_ $y) -ge 60 -or (& $grey $_ ($y + 1)) -ge 60 -or (& $grey $_ ($y - 3)) -lt 200 }).Count) { return $true }
+        }
+    }
+    return $false
+}
+
+function Test-ShelfFrame {
+    # True when a frame shows the unlocked shelf with nothing over it: its rail is plain white, which the dimmed shelf under a sheet and the recording pages are not.
+    param($Frame)
+    $p = $Frame.Bitmap.GetPixel(100, 600)
+    return ($p.R -ge 250 -and $p.G -ge 250 -and $p.B -ge 250)
+}
+
+function New-CornerClicks {
+    # Save-Clip's $Actions for a click where New-Clicks leaves the pointer, the window's corner, where nothing can be pressed: it takes the keyboard box off a button.
+    param([double[]] $Seconds)
+    $actions = @{}
+    foreach ($second in $Seconds) { $actions.Add($second, { [Win32.Mouse]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [Win32.Mouse]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero) }) }
+    return $actions
+}
+
+function Invoke-PointClick {
+    param([int[]] $Point)
+    Move-MouseTo $Point[0] $Point[1]
+    Start-Sleep -Milliseconds 300   # fixed-wait: the pointer move lands before the press
+    [Win32.Mouse]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [Win32.Mouse]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 200   # fixed-wait: the press is taken where the pointer is
+    Move-MouseTo ($TargetWidth - 4) ($TargetHeight - 4)
+    Start-Sleep -Milliseconds 700   # fixed-wait: the page is drawn again, no tooltip or hover left
+}
+
+function Clear-SheetFocus {
+    # The keyboard box leaves "Read now" by a click on the sheet itself (its words "From the Store"); a click beside the sheet would close it.
+    Invoke-PointClick (Get-ElementCentre (Wait-Until { Find-UiaExact (Get-DinoWindow) 'From the Store' } 10 'FAIL the book sheet has no "From the Store" to click on'))
+}
+
+function Find-SpeakerRow {
+    # The speaker's name on the Record intro, or its row ("Freddy, 20 lines"); never the book's title, which starts with a speaker's name.
+    param([string] $Name)
+    return Wait-Until { $e = Find-UiaExact (Get-DinoWindow) $Name; if (-not $e) { $e = Find-UiaByName -Root (Get-DinoWindow) -Name "$Name, " }; $e } 10 "FAIL no row for $Name on the Record intro"
+}
+
+function Test-SpeakerTicked {
+    # True when the row's box is filled (the brand's blue): looks from 60 pixels left of the speaker's name to 60 right of its left edge.
+    param([string] $Name)
+    $r = (Find-SpeakerRow $Name).Current.BoundingRectangle
+    $frame = New-ClipFrame
+    try {
+        Copy-ScreenToFrame $frame (Get-ClipOrigin)
+        $y = [int]($r.Y + $r.Height / 2)
+        $blue = 0
+        for ($x = [int]$r.X - 60; $x -le $r.X + 60; $x += 2) { foreach ($dy in -8, 8) { $p = $frame.Bitmap.GetPixel($x, $y + $dy); if ($p.B - $p.R -gt 80) { $blue++ } } }
+        return $blue -ge 8
+    }
+    finally { Remove-ClipFrames @($frame) }
+}
+
+function Set-RecordSpeakers {
+    # Ticks and unticks the Record intro's speakers until they are as $RecordSpeakers says.
+    foreach ($name in $RecordSpeakers.Keys) {
+        if ((Test-SpeakerTicked $name) -ne $RecordSpeakers[$name]) { Invoke-PointClick (Get-ElementCentre (Find-SpeakerRow $name)) }
+    }
+    foreach ($name in $RecordSpeakers.Keys) { if ((Test-SpeakerTicked $name) -ne $RecordSpeakers[$name]) { throw "FAIL $name should $(if (-not $RecordSpeakers[$name]) { 'not ' })be ticked on the Record intro" } }
+}
+
+function Save-PlaylistClip {
+    # Slice 480 D4 scene 4: the Playlists tab, Play on "All books on the shelf", then the reading page in playlist mode. Right opens the playlist's next book, before the first one's sentence fails without sound (about 2.5 s after it
+    # opens). The sound notes are looked for first: the second book's come about 1 s after the clip. The page is left before the frames are written: the grown-ups' time runs out meanwhile, and a locked page cannot be left.
+    return Save-FeatureClip {
+        Unlock-Shelf   # in each take: writing the frames of the one before outlasts the grown-ups' 30 s
+        Invoke-Uia (Wait-Until { Find-UiaVisibleById (Get-DinoWindow) 'GalleryPlaylists' } 10 'FAIL no Playlists tab in the rail')
+        $play = Wait-Until { Find-UiaVisibleById (Get-DinoWindow) 'PlaylistPlayall-books' } 15 'FAIL the "All books on the shelf" card has no Play button'
+        Move-MouseTo ($TargetWidth - 4) ($TargetHeight - 4)   # off the rail, or its tooltip shows in the clip
+        Start-Sleep -Seconds 1   # fixed-wait: the covers are drawn
+        $actions = (New-Clicks @{ 2.9 = (Get-ElementCentre $play) }) + (New-KeyPresses 0x27 5.3)
+        Save-Clip 'playlist' 7.8 $actions -After { Test-BeingRead 'the playlist clip'; Test-ShownText 'playlist' $PlaylistStoryText; $back = Find-UiaById (Get-DinoWindow) 'ReadingBack'; if ($back) { Invoke-Uia $back } }
+    }
+}
+
+function Reset-ToShelf {
+    # After a part that failed: back to the locked shelf, wherever the app stands. Esc closes one page or sheet a press, and only while no shelf shows: on the shelf it asks to close the app.
+    for ($i = 0; $i -lt 8 -and -not (Find-UiaVisibleById (Get-DinoWindow) 'GalleryTitle'); $i++) { [NativeKeys]::Chord(0x1B); Start-Sleep -Seconds 1 }   # fixed-wait: the page closes
+    Enter-KidsShelf
+}
+
+function Save-FeatureParts {
+    # Slice 480 D4: every part runs, also after one that failed, so only the failed one is recorded again (-FeatureClips <part>).
+    param($Package, [string] $Part)
+    $parts = [ordered]@{ pick = { Save-PickClip }; voices = { Save-FeatureShots $Package }; recording = { Save-RecordingClip }; playlist = { Save-PlaylistClip } }
+    foreach ($name in $parts.Keys) {
+        if ($Part -ne 'all' -and $Part -ne $name) { continue }
+        try { & $parts[$name] }
+        catch {
+            Add-PictureFault "FAIL part ${name}: $($_.Exception.Message)"
+            try { Save-WindowScreenshot -Window (Get-DinoWindow) -Path (Join-Path $ResultsDir "failed-$name.png"); Reset-ToShelf } catch { Add-PictureFault "FAIL after part ${name}: $($_.Exception.Message)" }
+        }
+    }
+}
+
 Invoke-Check -ResultFile $ResultFile -Body {
-    $pkg = Get-InstalledPackage $PackageName
+    $pkg =Get-InstalledPackage $PackageName
     $notes = @()
     $notes += Set-GuestDisplay
     $notes += Assert-StoreScale
@@ -729,6 +1030,12 @@ Invoke-Check -ResultFile $ResultFile -Body {
         $null = Set-ReadingState 'reading' 10   # the book starts reading by itself; the shots pause it only after that
         $notes += @($CharacterLines | ForEach-Object { Save-CharacterShot $_ })
         if ($script:PictureFaults.Count) { throw ((@($script:PictureFaults) + "all shots: $($notes -join '; ')") -join ' | ') }
+        return $notes -join '; '
+    }
+    if ($Only -like 'feature-*') {
+        $notes += Add-FreddyToShelf
+        $notes += Save-FeatureParts $pkg ($Only -replace '^feature-', '')
+        if ($script:ChoppyClips.Count + $script:PictureFaults.Count) { throw ((@($script:ChoppyClips) + @($script:PictureFaults) + "all parts: $($notes -join '; ')") -join ' | ') }
         return $notes -join '; '
     }
     $notes += Save-Clip 'shelf' 3 (New-KeyPresses 0x27 0.5, 1.2, 1.9, 2.5)   # Right arrows along the shelf

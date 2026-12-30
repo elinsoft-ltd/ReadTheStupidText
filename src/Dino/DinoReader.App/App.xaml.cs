@@ -22,6 +22,13 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 	private readonly AppConfigClient _config;
 	private CancellationTokenSource? _capTimer;
 	private NavigationPage? _navigation;
+	private Window? _liveWindow; // Slice 780: the window that was activated last; Sonos opens a second one over the first, so "the first window" is not always the one in front
+
+	// The window in front, else the first one open (Slice 780: a language change, the first run and a forced update act on this one, not on whichever window came first).
+	private Window? LiveWindow() => _liveWindow is { } live && Windows.Contains(live) ? live : Windows.FirstOrDefault();
+
+	// A late stop of a window that is no longer the live one (Android stops the old window only after the new one is in front) is not the app going to the background.
+	private bool IsLive(Window window) => _liveWindow is null || ReferenceEquals(_liveWindow, window);
 	private string? _uiScriptFont;
 	private bool _launchCounted;
 	private readonly CancellationTokenSource _bookUpdateCancel = new();
@@ -87,12 +94,13 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		DinoReader.Testing.StartupMarks.Mark("CreateWindow.PageBuilt"); // Slice 631 item 1: the first page is built; its handler and first layout follow
 		DinoReader.Testing.StartupMarks.WatchFirstPage(window, navigation);
 #endif
-		Action<string> openLink = OpenSonosLink;
+		Action<string> openLink = code => OpenSonosLink(NavigationOf(window), code); // Slice 766: captures the window, so an ending window's Detach never equals (and removes) the live window's handler
 		window.Created += (_, _) => SonosLinkRouter.Attach(openLink); // Slice 438: a link that started the app waits for the window
 		window.Destroying += (_, _) => SonosLinkRouter.Detach(openLink); // a link arriving while the window is gone waits for the next one
 		Func<DateTimeOffset, Task> openNewBooks = OpenNewBooksFromPushAsync;
 		window.Created += (_, _) => NewBooksPushRouter.Attach(openNewBooks); // Slice 470 P3, P4: a notification tap that started the app waits for the window
 		window.Destroying += (_, _) => NewBooksPushRouter.Detach(openNewBooks);
+		window.Activated += (_, _) => MakeLive(window, openLink, openNewBooks);
 		_ = BackgroundWork.Run(FallbackArea.Store, NewBooksPushController.RefreshAtStartAsync, FallbackReason.StoreFailed); // Slice 470 P6a: the topic follows the language and the UTC offset at every start
 		StoreClient store = _services.GetRequiredService<StoreClient>();
 		_ = BackgroundWork.Run(FallbackArea.Store, store.StartPriceReadAsync, FallbackReason.StoreFailed); // Slice 647a: prices from the saved listing's ids, before any page or server list
@@ -106,15 +114,15 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		CountRateOpenOnce(); // Slice 503: one open per app start
 		window.Stopped += (_, _) => RateReminderHost.WindowStopped();
 		window.Resumed += (_, _) => Spanned("RateReminderHost.WindowResumed", RateReminderHost.WindowResumed); // Slice 601: the foreground event's main-thread subscribers each get a Debug-only span
-		window.Stopped += (_, _) => OnStopped(_navigation!, external);
-		window.Stopped += (_, _) => CountBackgroundAndFlush();
+		window.Stopped += (_, _) => OnStopped(NavigationOf(window), external); // Slice 766: its own pages; Android stops the old window only after the new one is in front
+		window.Stopped += (_, _) => { if (IsLive(window)) { CountBackgroundAndFlush(); } };
 		window.Destroying += (_, _) => FlushUsage("destroying"); // Slice 352: a Windows window close that raised no Stopped still sends what is queued (FlushAsync joins an overlapping call)
 		window.Resumed += (_, _) => Spanned("UiUsage.Resumed", UiUsage.Resumed); // Slice 352: counted only after a counted background, so the cold-start resume is not a return
 		window.ModalPopped += (_, e) => UiScreen.ModalClosed(e.Modal); // Slice 352: a closed modal gives the screen back to the page beneath
-		window.Stopped += (_, _) => _bookUpdateCancel.Cancel();
-		window.Stopped += (_, _) => _services.GetRequiredService<ShelfAudioPacks>().Repair.StopTicking(); // Slice 360: the tick is a foreground one
+		window.Stopped += (_, _) => { if (IsLive(window)) { _bookUpdateCancel.Cancel(); } };
+		window.Stopped += (_, _) => { if (IsLive(window)) { _services.GetRequiredService<ShelfAudioPacks>().Repair.StopTicking(); } }; // Slice 360: the tick is a foreground one; Slice 780: a late stop of an ending Sonos window leaves the live one's work running
 		CrashReporter.AttachTo(window); // Slice 227: the run marker for the unclean-exit report
-		window.Resumed += (_, _) => Spanned("App.OnResumed", () => OnResumed(_navigation!, external));
+		window.Resumed += (_, _) => Spanned("App.OnResumed", () => OnResumed(NavigationOf(window), external));
 		window.Resumed += (_, _) => Spanned("App.ConfigRefresh", () => BackgroundWork.Run(FallbackArea.Config, () => _config.RefreshAsync(), FallbackReason.ConfigDefault));
 		window.Resumed += (_, _) => Spanned("App.ResumeShelfAudio", () => ResumeShelfAudio(force: false));
 		var resume = _services.GetRequiredService<Sirous.Reading.Mobile.Shared.Network.PackResumeWatcher>(); // Slice 182: created and started with the window, not when a page first asks for it
@@ -126,6 +134,25 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		// Resumed does not fire on a cold start, so the launch fetch is made here; the client joins an overlapping call.
 		BackgroundWork.Run(FallbackArea.Config, CountLaunchAsync, FallbackReason.ConfigDefault);
 		return window;
+	}
+
+	// The window's page now: RebuildRoot, ReplaceRoot and the update page replace the one it was created with.
+	private NavigationPage NavigationOf(Window window) => window.Page as NavigationPage ?? _navigation!;
+
+	// Slice 766: Sonos opens a second window over the app's own. When it ends, the first one is in front again, so the lock and a link or notification tap must reach that one. With one window this changes nothing.
+	private void MakeLive(Window window, Action<string> openLink, Func<DateTimeOffset, Task> openNewBooks)
+	{
+		NavigationPage navigation = NavigationOf(window);
+		_liveWindow = window;
+#if DEBUG
+		if (!ReferenceEquals(_navigation, navigation))
+		{
+			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write("[Window] another window is live again");
+		}
+#endif
+		_navigation = navigation;
+		SonosLinkRouter.Attach(openLink);
+		NewBooksPushRouter.Attach(openNewBooks);
 	}
 
 	private bool _rateOpenCounted;
@@ -141,13 +168,8 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 	}
 
 	// Slice 438: Sonos opened the app with a link code; the Link screen goes over whatever is showing. A second link while the screen is open gives it the new code.
-	private void OpenSonosLink(string code)
+	private void OpenSonosLink(NavigationPage navigation, string code)
 	{
-		if (_navigation is not { } navigation)
-		{
-			return;
-		}
-
 		if (navigation.CurrentPage is SonosLinkPage open)
 		{
 			open.Load(code);
@@ -367,7 +389,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 	/// <summary>
 	/// Replaces the whole page stack with a fresh gallery in the language just picked (the first run's hand-over, or a change on the
 	/// Language page): XAML text is read when a page is built, so only new pages speak the new language, and the flow direction
-	/// belongs to the new root. The window's stop/resume handlers follow <see cref="_navigation"/>.
+	/// belongs to the new root. The window's stop/resume handlers follow its current page (<see cref="NavigationOf"/>).
 	/// </summary>
 	public void RebuildRoot()
 	{
@@ -392,7 +414,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 	public bool CompleteFirstRun(string code)
 	{
 		// Acts only while the first-run page is showing: before that (no window, page not built yet) the caller retries, after it main is up and there is nothing to do.
-		if (Windows.FirstOrDefault()?.Page is not NavigationPage { RootPage: FirstRunPage })
+		if (LiveWindow()?.Page is not NavigationPage { RootPage: FirstRunPage })
 		{
 			return false;
 		}
@@ -503,7 +525,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 	{
 		UiCulture.Apply(LanguageChoice.Preferred());
 		ApplyScriptFonts();
-		if (Windows.FirstOrDefault() is not { } window)
+		if (LiveWindow() is not { } window)
 		{
 			return;
 		}
@@ -520,7 +542,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 	// Lowering it again never takes the page away; the next launch opens normally.
 	private void ShowUpdateIfRequired()
 	{
-		if (!_config.UpdateRequired || Windows.FirstOrDefault() is not { } window || window.Page is NavigationPage { RootPage: UpdatePage })
+		if (!_config.UpdateRequired || LiveWindow() is not { } window || window.Page is NavigationPage { RootPage: UpdatePage })
 		{
 			return;
 		}

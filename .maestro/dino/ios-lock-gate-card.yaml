@@ -1,5 +1,5 @@
 # Slice 561 item 4 (batch 10): iOS the shelf starts locked, a faded tab shows the hint, the lock opens the grown-ups' gate card and Cancel leaves it locked; unlocked, a tap on the lock locks at once (Slice 418 / Slice 363, unverified L742 partly). Mirror: lock.yaml (its L1 to L3 and the tap-lock half).
-# The unlock hook (openLink on dino-test://unlock) stands in for a passed gate: the 3 s hold and the sum are not driven.
+# The unlock hook (openLink on dino-test://unlock) stands in for a passed gate: the 1 s hold and the sum are not driven.
 # LIMIT: THE HOLD RING'S TOUCH AREA ON THE SHORT CARD (the row L742 names) IS NOT COVERED: nothing here presses the ring, and no screenshot is taken, so the card's look and size stay a person's read. The 3-second auto-lock half of lock.yaml is not ported: each openLink waits for the "Open in Dino?" dialog and the tap on Open, which can take longer than a 3 s timer, so the chip could be gone before it is asserted. The iOS job reads the app log after the flows, but a missing expect-log marker only warns (Console output may not reach the unified log), so the "[Lock] ..." markers are not proof; a found expect-no-log marker fails the step. No clearState on iOS.
 # iOS only: the first launch passes the arguments, every later hook goes as openLink on the dino-test:// URL (launch arguments are read once, per launch); each openLink is followed by up to 20 s for the "Open in Dino?" dialog; dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines, so a green FLOW PASS does not read them.
 # expect-log: HOOK skip-first-run ok
@@ -60,7 +60,7 @@ onFlowComplete:
     id: GalleryLock
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
-    visible: "Press and hold for 2 seconds.*"
+    visible: "Press and hold for 1 second.*"
     timeout: 15000
 - assertVisible: Cancel
 - tapOn: Cancel

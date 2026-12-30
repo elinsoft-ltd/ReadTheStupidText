@@ -46,7 +46,7 @@ onFlowComplete:
           arguments:
             cmd: skip-first-run
             lang: en
-# iOS (Slice 689 item 5): the simulator reads the real store list first and hides the books that list sells, so only three-little-pigs is sold there and one of the two live-free books stays unsold; the price is the bare number.
+# iOS (Slice 689 item 5): the simulator reads the real store list first and hides the books that list sells, so only three-little-pigs is sold here by the pretend store and the other two live-free-able test books (gingerbread-man, tortoise-and-hare) stay unsold, whichever of them the live list calls free (Slice 773); the price is the bare number.
 - runFlow:
     when:
       platform: iOS

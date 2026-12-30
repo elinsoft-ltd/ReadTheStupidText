@@ -150,8 +150,8 @@
   <data name="Book_RemoveBodyStore" xml:space="preserve"><value>De pagina’s, plaatjes en stemmen worden van deze telefoon verwijderd. Je kunt het gratis opnieuw toevoegen vanuit de winkel.</value></data>
   <data name="Book_RemoveConfirm" xml:space="preserve"><value>Weghalen</value></data>
   <data name="Language_Footer" xml:space="preserve"><value>Een verhaal in een andere taal wordt nog steeds in zijn eigen taal voorgelezen, tenzij Vertalen naar mijn taal voor dat verhaal aan staat.</value></data>
-  <data name="Gate_HoldBody" xml:space="preserve"><value>Houd 2 seconden ingedrukt.</value></data>
-  <data name="Gate_HoldDescription" xml:space="preserve"><value>Houd 2 seconden ingedrukt</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>Houd 1 seconde ingedrukt.</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>Houd 1 seconde ingedrukt</value></data>
   <data name="Gallery_CornerTitle" xml:space="preserve"><value>Hoek voor volwassenen</value></data>
   <data name="Lock_Locked" xml:space="preserve"><value>Vergrendeld</value></data>
   <data name="Lock_Unlocked" xml:space="preserve"><value>Ontgrendeld</value></data>
@@ -427,7 +427,6 @@
   <data name="SonosLink_Expired" xml:space="preserve"><value>Deze link is verlopen. Begin opnieuw vanuit de Sonos-app.</value></data>
   <data name="SonosLink_Busy" xml:space="preserve"><value>De winkel van Dino is nu even druk. Probeer het zo meteen opnieuw.</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>Opnieuw proberen</value></data>
-  <data name="SonosLink_FreeOnly" xml:space="preserve"><value>Verbonden, maar op Sonos worden alleen de gratis boeken afgespeeld. Dino kon je abonnement niet bevestigen. Open Dino opnieuw zodra het als actief wordt getoond, dan volgen de betaalde boeken.</value></data>
   <data name="NewBooks_Tag" xml:space="preserve"><value>NIEUW</value></data>
   <data name="NewBooks_HeadingOne" xml:space="preserve"><value>Er is een nieuw boek!</value></data>
   <data name="NewBooks_HeadingMany" xml:space="preserve"><value>Er zijn {0} nieuwe boeken!</value></data>

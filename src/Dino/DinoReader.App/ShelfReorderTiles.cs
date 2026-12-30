@@ -199,8 +199,8 @@ internal static class ShelfReorderTiles
 	public const double WiggleDegrees = 1.6;
 	public const uint WigglePeriod = 520; // 0.26 s each way
 	public const int WiggleStaggerMs = 70;
-	public const double LiftScale = 1.10;
-	public const double LiftRise = 10;
+	public const double LiftScale = ShelfOrderGrid.LiftScale;
+	public const double LiftRise = ShelfOrderGrid.LiftRise;
 	public const uint SlideMs = 350;
 	public const uint WiggleFrameMs = 33; // Slice 624: a 1.6 degree turn needs no more than 30 steps a second; 16 ms made every wiggling tile set its rotation (and so re-draw its clipped cover) 60 times a second
 	public const string WiggleAnimation = "reorder-wiggle";
@@ -209,6 +209,7 @@ internal static class ShelfReorderTiles
 	private const double CoverCorner = 16;
 	private const double OutlineStroke = 2;
 	private const double TitleSize = 12.5;
+	private const double TitleLineHeight = 1.25; // the shelf's own title style (GalleryPage.xaml TileTitleFont)
 	private const double GripDot = 3.5;
 	private const double GripGap = 3;
 	private const int RaisedDepth = 1; // see Raise
@@ -223,7 +224,7 @@ internal static class ShelfReorderTiles
 		var cover = new StoryCover { BindingContext = tile, InputTransparent = true, AutomationId = "ReorderCover", Opacity = tile.TileOpacity }; // Slice 398: a locked book keeps its 55% here, so it does not look like a normal draggable book
 		var title = new Label
 		{
-			Text = tile.Title, FontFamily = tile.TitleFont, FontSize = TitleSize, FontAttributes = FontAttributes.Bold, LineHeight = 1.25, MaxLines = titleLines,
+			Text = tile.Title, FontFamily = tile.TitleFont, FontSize = TitleSize, FontAttributes = FontAttributes.Bold, LineHeight = DesktopTips.LineHeight(TitleLineHeight), MaxLines = titleLines,
 			LineBreakMode = LineBreakMode.TailTruncation, HeightRequest = titleHeight, InputTransparent = true, AutomationId = TitleId,
 		};
 		var view = new Grid { RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)], RowSpacing = titleSpacing, AutomationId = TileId, FlowDirection = FlowDirection.LeftToRight };

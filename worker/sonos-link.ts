@@ -12,14 +12,15 @@ import type { ProofSeal, ProofSealEnv } from "./proof-seal.ts";
 import { SubscriptionAnswerKind } from "./entitlements/subscription.ts";
 import type { SubscriptionSource } from "./entitlements/subscription.ts";
 import { Store, SubscriptionState } from "./entitlements/types.ts";
-import { LinkStep, recordLinkStep } from "./sonos-fault-usage.ts";
-import type { LinkStepName } from "./sonos-fault-usage.ts";
+import { LinkStep, RefusalReason, RefusedCall, recordLinkRefusal, recordLinkStep } from "./sonos-fault-usage.ts";
+import type { LinkStepName, NoteRefusal, NoteStep, RefusalReasonName } from "./sonos-fault-usage.ts";
 import type { SpeakerUsage } from "./speaker-usage.ts";
 import { FaultCode, FaultMessage, SoapFault, SonosAction, escapeXml, readBoundedText, resultResponse, tag } from "./sonos-soap.ts";
 import type { LoginToken, SonosRequest } from "./sonos-soap.ts";
 
 const HOME_TABLE = "sonos_homes";
 const PENDING_TABLE = "sonos_pending_links";
+const STATE_PREFIX = "state=";
 const LINK_CODE_BYTES = 16;
 const TOKEN_BYTES = 32;
 const LINK_LIFETIME_MS = 3_600_000;
@@ -35,6 +36,10 @@ const SONOS_SCHEME = /^sonos[a-z0-9+.-]*:$/;
 const SONOS_HOST = "sonos.com";
 const LINK_PAGE_PATH = "/dino/sonos-link.html";
 const APP_URL_STRING_ID = "SIGN_IN";
+// Slice 766 item 6: the appUrl fields Sonos lists (docs.sonos.com/docs/getapplink). The docs pages do not give the values of scope and client_id for this service (not documented): "mcs" and the integration's own name are the ones the Sonos app's own log showed for it (read 2026-12-29).
+const APP_URL_SCOPE = "mcs";
+const APP_URL_CLIENT_ID = "uk.sirous.dinoreader";
+const APP_URL_RESPONSE_TYPE = "code";
 const JSON_CONTENT_TYPE = "application/json";
 const D1_ERROR_LOG = "sonos link d1";
 const notLinkedDetail = (info: string, code: number): string => `<ExceptionInfo>${info}</ExceptionInfo><SonosError>${code}</SonosError>`;
@@ -53,6 +58,50 @@ export interface SonosLinks {
   readonly proofEnv?: ProofSealEnv;
   /** Slice 546 item 3: the Worker-wide limit on renew calls for one claim (keyed on the claim's hash, the same for every isolate and every IP), built in index.ts from the RENEW_LIMITER binding. Absent = no extra limit (tests); index.ts answers false with no binding (fail closed). */
   readonly renewLimit?: (claimHash: string) => Promise<boolean>;
+  /** Slice 771 B1: "Sonos needs Plus" and the reconnect limit (index.ts reads the two Worker vars). Absent = the rule is off and every answer is as before. */
+  readonly rule?: SonosRule;
+}
+
+/** Slice 771 B1: the rule's switch (off in the committed configs) and the months after which a home must connect again (a plain var, so a device test can shorten it). */
+export interface SonosRule {
+  readonly needsPlus: boolean;
+  readonly relinkMonths: number;
+}
+
+export const DEFAULT_RELINK_MONTHS = 3;
+const MAX_RELINK_MONTHS = 120;
+
+/** The two Worker vars of the rule (both wrangler configs; the committed values leave the rule off). */
+export interface SonosRuleEnv {
+  readonly SONOS_NEEDS_PLUS?: string;
+  readonly SONOS_RELINK_MONTHS?: string;
+}
+
+/** The rule from the two Worker vars: `SONOS_NEEDS_PLUS` is on only when exactly "true"; `SONOS_RELINK_MONTHS` is a whole number of months, else 3. */
+export function sonosRuleOf(env: SonosRuleEnv): SonosRule {
+  const months = Number(env.SONOS_RELINK_MONTHS);
+  const valid = Number.isInteger(months) && months >= 1 && months <= MAX_RELINK_MONTHS;
+  return { needsPlus: env.SONOS_NEEDS_PLUS === "true", relinkMonths: valid ? months : DEFAULT_RELINK_MONTHS };
+}
+
+/** `ms` plus `months` calendar months in UTC, clamped to the last day of a shorter month (30 November + 3 = the last day of February). */
+export function addCalendarMonths(ms: number, months: number): number {
+  const from = new Date(ms);
+  const first = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + months, 1, from.getUTCHours(), from.getUTCMinutes(), from.getUTCSeconds(), from.getUTCMilliseconds()));
+  const lastDay = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  first.setUTCDate(Math.min(from.getUTCDate(), lastDay));
+  return first.getTime();
+}
+
+/** True when the rule is on and this home was connected `relinkMonths` calendar months ago or more. Never asks the store; `reconnectRequired` also honours the paid-books switch. */
+export function reconnectDue(home: Home, links: SonosLinks): boolean {
+  const rule = links.rule;
+  return rule !== undefined && rule.needsPlus && home.linkedAt !== undefined && clock(links) >= addCalendarMonths(home.linkedAt, rule.relinkMonths);
+}
+
+/** `reconnectDue`, unless the paid-books switch is off (then nothing is refused). */
+export async function reconnectRequired(home: Home, links: SonosLinks): Promise<boolean> {
+  return reconnectDue(home, links) && !(await paidBooksOff(links, homeKeyOf(home)));
 }
 
 /** The seal for these links (null without the secret). */
@@ -65,6 +114,8 @@ export interface Home {
   readonly homeHash: string;
   readonly storyLanguage: string;
   readonly proof?: string | null;
+  /** Slice 771 B2: when the home last connected through the Dino app (epoch ms, the row's `created_at`). */
+  readonly linkedAt?: number;
 }
 
 /** The JSON operations the Dino app sends to `POST /sonos` with `Content-Type: application/json`. `renew` (Slice 439) swaps the stored proof when the subscription renews or changes. */
@@ -76,6 +127,7 @@ const NO_CLAIM_ERROR = "unknown_claim";
 const INACTIVE_ERROR = "subscription_inactive";
 const PROOF_TAKEN_ERROR = "proof_taken";
 const PAID_BOOKS_OFF = "paid_books_off";
+const PLUS_NEEDED_ERROR = "plus_needed";
 const SUBSCRIPTION_LOG = "sonos subscription";
 
 /** True for a proof the subscription check can use: a store proof (not Windows, which reads its end on the device) whose product is a Dino subscription. A single-book or bundle proof is not one. */
@@ -115,15 +167,25 @@ function checkOfAnswer(kind: string, state: string | undefined): ProofCheckName 
 
 /** Asks the store (through the paid gate's source: its switch, store-call limit and cache) about one proof. The proof never reaches a log. */
 export async function checkProof(proof: string, links: SonosLinks, clientKey: string): Promise<ProofCheckName> {
-  if (links.subscription === undefined) return ProofCheck.Unavailable;
+  return (await checkProofDetail(proof, links, clientKey)).check;
+}
+
+/** Slice 771 B3: what the store said and, for an active plan, its end (ISO time) when the store gave one; never a guess. */
+export interface ProofDetail {
+  readonly check: ProofCheckName;
+  readonly expiresAt: string | null;
+}
+
+export async function checkProofDetail(proof: string, links: SonosLinks, clientKey: string): Promise<ProofDetail> {
+  if (links.subscription === undefined) return { check: ProofCheck.Unavailable, expiresAt: null };
   try {
     const answer = await links.subscription(proof, clientKey);
     if (answer.kind !== SubscriptionAnswerKind.Status && answer.kind !== SubscriptionAnswerKind.NoProof) console.warn(`${SUBSCRIPTION_LOG} answer=${answer.kind}`);
-    return checkOfAnswer(answer.kind, answer.status?.state);
+    return { check: checkOfAnswer(answer.kind, answer.status?.state), expiresAt: answer.status?.state === SubscriptionState.Active ? (answer.status.expiresAt ?? null) : null }; // a grace answer can carry "now" as its end: no date then, never a guess
   } catch (error) {
     // no-fallback: a store check that throws is "cannot ask" (the caller keeps the last answer or refuses); logged by error name only
     console.warn(`${SUBSCRIPTION_LOG} error=${error instanceof Error ? error.name : typeof error}`);
-    return ProofCheck.Unavailable;
+    return { check: ProofCheck.Unavailable, expiresAt: null };
   }
 }
 
@@ -237,11 +299,39 @@ export function isSonosCallback(text: string | null): text is string {
   return SONOS_SCHEME.test(url.protocol);
 }
 
-/** The callback with the link code added, the way Sonos wants the app to return (`code` and the `state` it already carries). */
+/** The address Sonos gave without its query or fragment: the `redirect_uri` of the appUrl and the base of the hand-back (Slice 766 item 6). */
+export function redirectUriOf(callback: string): string {
+  return callback.split(/[?#]/)[0] as string;
+}
+
+/** The `state` of a callback as sent (still percent-encoded), or "" when it has none. */
+function rawStateOf(callback: string): string {
+  const query = callback.split("#")[0]?.split("?").slice(1).join("?") ?? "";
+  return query.split("&").find((part) => part.startsWith(STATE_PREFIX))?.slice(STATE_PREFIX.length) ?? "";
+}
+
+/** The `state` of a Sonos callback, percent-decoded once (a plus stays a plus), or null when it has none, an empty one or one that is not valid percent-encoding. */
+export function stateOf(callback: string): string | null {
+  try {
+    return decodeURIComponent(rawStateOf(callback)) || null;
+  } catch {
+    // no-fallback: a state that is not valid percent-encoding cannot be handed back unchanged, so the callback is refused (appLinkRefusal)
+    return null;
+  }
+}
+
+/**
+ * The hand-back address: the callback's own address (`redirect_uri`) with exactly `code` then `state` (as decoded once, encoded once), the order Sonos documents (add-app-authentication), so Sonos gets back the value it gave.
+ * A callback with no state ("Reauthorize account" sends one, Slice 771 F1) keeps its own query with the code set.
+ */
 export function callbackWithCode(callback: string, code: string): string {
-  const url = new URL(callback);
-  url.searchParams.set("code", code);
-  return url.toString();
+  const state = stateOf(callback);
+  if (state === null) {
+    const url = new URL(callback);
+    url.searchParams.set("code", code);
+    return url.toString();
+  }
+  return `${redirectUriOf(callback)}?code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`;
 }
 
 function validHousehold(householdId: string | null): householdId is string {
@@ -426,7 +516,7 @@ async function batchLink(db: D1Database, key: LinkKey, tokenHash: string, keyHas
 const LinkColumns = { WithClaim: "claim", ProofOnly: "proof", Plain: "plain" } as const;
 type LinkColumnSet = (typeof LinkColumns)[keyof typeof LinkColumns];
 
-// One home per subscription: a new home with the same proof replaces the old rows (Slice 415 decision 5). The home row is written once per household (a relink keeps `created_at`).
+// One home per subscription: a new home with the same proof replaces the old rows (Slice 415 decision 5). A relink now sets `created_at` again (Slice 771 B2; it was kept before).
 // A relink without a proof clears the stored proof and its hash (review 2, finding 4: the app forgets it too, so the two sides agree).
 // The statements read the confirmed pending row themselves, so a call that finds none changes nothing; the upsert is always second to last (issueTokens reads its `changes`).
 function linkStatements(db: D1Database, key: LinkKey, tokenHash: string, keyHash: string, now: number, set: LinkColumnSet): D1PreparedStatement[] {
@@ -436,7 +526,8 @@ function linkStatements(db: D1Database, key: LinkKey, tokenHash: string, keyHash
     .bind(key.codeHash, key.homeHash, now);
   // Slice 466: the claim travels with the proof column (the hand-run ALTERs add both).
   const columns = { claim: "proof_hash, proof, claim_hash", proof: "proof_hash, proof", plain: "proof_hash" }[set];
-  const updates = { claim: "proof_hash = excluded.proof_hash, proof = excluded.proof, claim_hash = excluded.claim_hash, prev_token_hash = NULL, prev_token_at = NULL, prev_proof_hash = NULL", proof: "proof_hash = excluded.proof_hash, proof = excluded.proof", plain: "proof_hash = excluded.proof_hash" }[set];
+  // Slice 771 B2: a Connect by the app sets `created_at` to the time of that Connect (the reconnect limit counts from it); a renew or an attach by claim never touches it.
+  const updates = { claim: "proof_hash = excluded.proof_hash, proof = excluded.proof, claim_hash = excluded.claim_hash, prev_token_hash = NULL, prev_token_at = NULL, prev_proof_hash = NULL, created_at = excluded.created_at", proof: "proof_hash = excluded.proof_hash, proof = excluded.proof, created_at = excluded.created_at", plain: "proof_hash = excluded.proof_hash, created_at = excluded.created_at" }[set];
   const upsert = db
     .prepare(
       `INSERT INTO ${HOME_TABLE} (home_hash, story_language, token_hash, key_hash, ${columns}, created_at, last_seen) ` +
@@ -455,7 +546,7 @@ export async function homeFor(db: D1Database, login: LoginToken, now: number, se
   if (row === null) return null;
   if (now - row.last_seen >= DAY_MS) await db.prepare(`UPDATE ${HOME_TABLE} SET last_seen = ?2 WHERE home_hash = ?1`).bind(homeHash, now).run();
   await resealPlainProof(db, homeHash, row.proof, seal);
-  return { homeHash, storyLanguage: row.story_language, proof: await openStoredProof(seal, row.proof) };
+  return { homeHash, storyLanguage: row.story_language, proof: await openStoredProof(seal, row.proof), linkedAt: row.created_at };
 }
 
 /**
@@ -479,7 +570,7 @@ export async function homeForToken(db: D1Database, token: string, now: number, s
   const row = await mediaRow(db, tokenHash, now);
   if (row === null) return null;
   await resealPlainProof(db, row.home_hash, row.proof, seal);
-  return { homeHash: row.home_hash, storyLanguage: row.story_language, proof: await openStoredProof(seal, row.proof) };
+  return { homeHash: row.home_hash, storyLanguage: row.story_language, proof: await openStoredProof(seal, row.proof), linkedAt: row.created_at };
 }
 
 // Slice 466: the token a refresh just replaced is still taken here for PREVIOUS_TOKEN_MS (a track queued before the refresh must not get 401). Browse and the other SMAPI calls take only the current token.
@@ -498,6 +589,7 @@ interface HomeRow {
   readonly home_hash: string;
   readonly story_language: string;
   readonly last_seen: number;
+  readonly created_at: number;
   readonly proof: string | null;
 }
 
@@ -508,12 +600,12 @@ const MISSING_COLUMN = /no such column|has no column named/i; // a SELECT or UPD
 // play the message) instead of every call faulting. The fallback is reported by one log line, error name only.
 async function homeRow(db: D1Database, condition: string, bindings: readonly (string | number)[]): Promise<HomeRow | null> {
   try {
-    return await db.prepare(`SELECT home_hash, story_language, last_seen, proof FROM ${HOME_TABLE} WHERE ${condition}`).bind(...bindings).first<HomeRow>();
+    return await db.prepare(`SELECT home_hash, story_language, last_seen, created_at, proof FROM ${HOME_TABLE} WHERE ${condition}`).bind(...bindings).first<HomeRow>();
   } catch (error) {
     // a missing prev_token column is mediaRow's to handle, not a missing proof column; Slice 512: told by the column the error names, not by words anywhere in the message (a message that echoes the SQL would name prev_token for a media query too)
     if (!isMissingColumn(error) || PREVIOUS_TOKEN_COLUMN.test(missingColumnOf(error) ?? (error as Error).message)) throw error;
     warnFallback("no-proof-column", error);
-    const row = await db.prepare(`SELECT home_hash, story_language, last_seen FROM ${HOME_TABLE} WHERE ${condition}`).bind(...bindings).first<Omit<HomeRow, "proof">>();
+    const row = await db.prepare(`SELECT home_hash, story_language, last_seen, created_at FROM ${HOME_TABLE} WHERE ${condition}`).bind(...bindings).first<Omit<HomeRow, "proof">>();
     return row === null ? null : { ...row, proof: null };
   }
 }
@@ -648,44 +740,114 @@ function linkPageUrl(origin: string, code: string): string {
   return `${origin}${LINK_PAGE_PATH}?code=${code}`;
 }
 
-function appLinkXml(origin: string, code: string): string {
-  const url = escapeXml(linkPageUrl(origin, code));
-  const deviceLink = `<deviceLink><regUrl>${url}</regUrl>${tag("linkCode", code)}${tag("showLinkCode", false)}</deviceLink>`;
+// Slice 766 item 6: the appUrl with every field Sonos lists for it (code, scope, client_id, response_type, state, redirect_uri), each percent-encoded once; the page and the app read `code` and ignore the rest.
+// Slice 771 F1: `state` is left out when the callback has none.
+function appUrlOf(origin: string, code: string, callback: string): string {
+  const state = stateOf(callback);
+  const fields = [
+    ["code", code], ["scope", APP_URL_SCOPE], ["client_id", APP_URL_CLIENT_ID], ["response_type", APP_URL_RESPONSE_TYPE],
+    ...(state === null ? [] : [["state", state]]), ["redirect_uri", redirectUriOf(callback)],
+  ];
+  return `${origin}${LINK_PAGE_PATH}?${fields.map(([name, value]) => `${name}=${encodeURIComponent(value as string)}`).join("&")}`;
+}
+
+function appLinkXml(origin: string, code: string, callback: string): string {
+  const url = escapeXml(appUrlOf(origin, code, callback));
+  const deviceLink = `<deviceLink><regUrl>${escapeXml(linkPageUrl(origin, code))}</regUrl>${tag("linkCode", code)}${tag("showLinkCode", false)}</deviceLink>`;
   return `<authorizeAccount><appUrl>${url}</appUrl>${tag("appUrlStringId", APP_URL_STRING_ID)}${deviceLink}</authorizeAccount>`;
 }
 
-async function getAppLink(request: SonosRequest, links: SonosLinks, origin: string): Promise<Response> {
-  if (!validHousehold(request.householdId) || !isSonosCallback(request.callbackPath)) throw new SoapFault(FaultCode.Unknown, FaultMessage.BadLink);
-  const db = requireDb(links);
-  const householdId = request.householdId;
-  const callback = request.callbackPath;
-  const code = await guarded(() => startLink(db, householdId, callback, clock(links)));
-  return resultResponse(SonosAction.GetAppLink, appLinkXml(origin, code));
+/** Why a getAppLink is refused before anything is stored (Slice 766 item 7), or null when it can go on. A callback with no state goes on (Slice 771 F1); one whose state cannot be decoded is a bad callback. */
+function appLinkRefusal(request: SonosRequest): RefusalReasonName | null {
+  if (!validHousehold(request.householdId)) return RefusalReason.NoHousehold;
+  if (!isSonosCallback(request.callbackPath)) return RefusalReason.BadCallback;
+  return rawStateOf(request.callbackPath) !== "" && stateOf(request.callbackPath) === null ? RefusalReason.BadCallback : null;
 }
 
-async function getDeviceAuthToken(request: SonosRequest, links: SonosLinks): Promise<Response> {
-  if (!validHousehold(request.householdId) || request.linkCode === null || !LINK_CODE_PATTERN.test(request.linkCode)) throw notLinked(FaultCode.NotLinkedFailure, "NOT_LINKED_FAILURE", 6);
+/** A SOAP fault the work throws is counted as a refusal of `call` (a database fault as `unavailable`, a failed token as `not_linked`), then thrown again unchanged. */
+async function refusing<T>(call: typeof RefusedCall.AppLink | typeof RefusedCall.Token, note: NoteRefusal | undefined, work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    if (error instanceof SoapFault && error.code === FaultCode.Unavailable) note?.(call, RefusalReason.Unavailable);
+    if (error instanceof SoapFault && error.code === FaultCode.NotLinkedFailure) note?.(call, RefusalReason.NotLinked);
+    throw error;
+  }
+}
+
+async function getAppLink(request: SonosRequest, links: SonosLinks, origin: string, note?: NoteRefusal): Promise<Response> {
+  const refusal = appLinkRefusal(request);
+  if (refusal !== null) {
+    note?.(RefusedCall.AppLink, refusal);
+    throw new SoapFault(FaultCode.Unknown, FaultMessage.BadLink);
+  }
+  const db = requireDb(links);
+  const householdId = request.householdId as string;
+  const callback = request.callbackPath as string;
+  const code = await refusing(RefusedCall.AppLink, note, () => guarded(() => startLink(db, householdId, callback, clock(links))));
+  return resultResponse(SonosAction.GetAppLink, appLinkXml(origin, code, callback));
+}
+
+/** Slice 771 B2: when the home with this hash last connected (epoch ms), or null for a home that is not linked. Read only when the rule is on. */
+async function linkedAtOf(db: D1Database, homeHash: string): Promise<number | null> {
+  return (await db.prepare(`SELECT created_at FROM ${HOME_TABLE} WHERE home_hash = ?1`).bind(homeHash).first<{ created_at: number }>())?.created_at ?? null;
+}
+
+/** Slice 771 B2: the connect time of the home whose current token this is (a refresh needs the same token it replaces), or null. */
+async function linkedAtOfLogin(db: D1Database, login: LoginToken): Promise<number | null> {
+  const row = await db.prepare(`SELECT created_at FROM ${HOME_TABLE} WHERE home_hash = ?1 AND token_hash = ?2`).bind(await hashHome(login.householdId), await hashToken(login.token)).first<{ created_at: number }>();
+  return row?.created_at ?? null;
+}
+
+function isOverLimit(linkedAt: number | null, links: SonosLinks): boolean {
+  const rule = links.rule;
+  return rule !== undefined && rule.needsPlus && linkedAt !== null && clock(links) >= addCalendarMonths(linkedAt, rule.relinkMonths);
+}
+
+async function getDeviceAuthToken(request: SonosRequest, links: SonosLinks, note?: NoteRefusal, noteStep?: NoteStep): Promise<Response> {
+  if (!validHousehold(request.householdId) || request.linkCode === null || !LINK_CODE_PATTERN.test(request.linkCode)) {
+    note?.(RefusedCall.Token, RefusalReason.BadRequest);
+    throw notLinked(FaultCode.NotLinkedFailure, "NOT_LINKED_FAILURE", 6);
+  }
   const db = requireDb(links);
   const householdId = request.householdId;
   const linkCode = request.linkCode;
-  const tokens = await guarded(() => issueTokens(db, householdId, linkCode, clock(links)));
+  const wasOver = links.rule?.needsPlus === true && isOverLimit(await guarded(async () => linkedAtOf(db, await hashHome(householdId))), links);
+  const tokens = await refusing(RefusedCall.Token, note, () => guarded(() => issueTokens(db, householdId, linkCode, clock(links))));
+  if (wasOver) noteStep?.(LinkStep.ReconnectDone);
   const userInfo = `<userInfo>${await userInfoXml(await hashHome(householdId))}</userInfo>`; // Slice 759: the same id getUserInfo gives, so Sonos can match the account it just added
   return resultResponse(SonosAction.GetDeviceAuthToken, `${tokensXml(tokens)}${userInfo}`);
 }
 
-async function refreshAuthToken(request: SonosRequest, links: SonosLinks): Promise<Response> {
+async function refreshAuthToken(request: SonosRequest, links: SonosLinks, note?: NoteRefusal, noteStep?: NoteStep): Promise<Response> {
   const db = requireDb(links);
   const login = request.login;
+  // Slice 771 B2: a home over the reconnect limit is asked to connect again (Client.AuthTokenExpired shows Sonos's reauthorization); its row and tokens stay until that Connect replaces them. Nothing is refused while the paid-books switch is off.
+  if (login !== null && links.rule?.needsPlus === true && isOverLimit(await guarded(() => linkedAtOfLogin(db, login)), links) && !(await paidBooksOff(links, `home:${await hashHome(login.householdId)}`))) { // the same key homeKeyOf gives
+    note?.(RefusedCall.Token, RefusalReason.ThreeMonths);
+    noteStep?.(LinkStep.ReconnectAsked);
+    throw new SoapFault(FaultCode.AuthTokenExpired, FaultMessage.NotLoggedIn);
+  }
   const tokens = login === null ? null : await guarded(() => refreshTokens(db, login, clock(links)));
-  if (tokens === null) throw new SoapFault(FaultCode.AuthTokenExpired, FaultMessage.NotLoggedIn);
+  if (tokens === null) {
+    noteRefusedRefresh(request, links, noteStep);
+    throw new SoapFault(FaultCode.AuthTokenExpired, FaultMessage.NotLoggedIn);
+  }
   return resultResponse(SonosAction.RefreshAuthToken, tokensXml(tokens));
 }
 
+/** Slice 780: a refused refresh is counted with its login reason too (no login, no key, a household we never linked, or an old token). Best effort: a failed read never changes the answer. */
+function noteRefusedRefresh(request: SonosRequest, links: SonosLinks, noteStep?: NoteStep): void {
+  if (noteStep === undefined) return;
+  const login = request.login;
+  noteStep(login === null ? LinkStep.LoginMissing : login.key === null ? LinkStep.LoginPartial : () => refusedLoginStep(request, true, links)); // the D1 read is the caller's to run after its switch, never awaited here
+}
+
 /** The three SMAPI link calls (the caller checked `isLinkAction`). */
-export function answerLinkAction(request: SonosRequest, links: SonosLinks, origin: string): Promise<Response> {
-  if (request.action === SonosAction.GetAppLink) return getAppLink(request, links, origin);
-  if (request.action === SonosAction.GetDeviceAuthToken) return getDeviceAuthToken(request, links);
-  return refreshAuthToken(request, links);
+export function answerLinkAction(request: SonosRequest, links: SonosLinks, origin: string, note?: NoteRefusal, noteStep?: NoteStep): Promise<Response> {
+  if (request.action === SonosAction.GetAppLink) return getAppLink(request, links, origin, note);
+  if (request.action === SonosAction.GetDeviceAuthToken) return getDeviceAuthToken(request, links, note, noteStep);
+  return refreshAuthToken(request, links, note, noteStep);
 }
 
 function jsonResponse(status: number, body: Readonly<Record<string, unknown>>): Response {
@@ -725,12 +887,22 @@ async function confirmCall(body: unknown, db: D1Database, links: SonosLinks, req
   if (sent.proof !== null && !isSubscriptionProof(sent.proof)) return jsonResponse(400, { error: NOT_SUBSCRIPTION_ERROR });
   // Review 1, finding 3: the store confirms the proof before it is kept, so a made-up proof never becomes a stored one.
   // Review 2, finding 2: with the paid-books switch off the store is not asked and the proof is not stored: the home links with the free books, exactly as one without a subscription.
-  const check = sent.proof === null ? ProofCheck.Active : await checkProof(sent.proof, links, clientKeyOf(request));
+  // Slice 771 B2: with "Sonos needs Plus" on, a Connect with no proof is refused with its own reason and stores nothing (unless the paid-books switch is off: then nothing is refused).
+  if (sent.proof === null && links.rule?.needsPlus === true && !(await paidBooksOff(links, clientKeyOf(request)))) return jsonResponse(403, { error: PLUS_NEEDED_ERROR });
+  const detail = sent.proof === null ? { check: ProofCheck.Active, expiresAt: null } : await checkProofDetail(sent.proof, links, clientKeyOf(request));
+  const check = detail.check;
   const refused = check === ProofCheck.Off ? null : refusalOf(check);
   if (refused !== null) return refused;
   const confirm = check === ProofCheck.Off ? { ...sent, proof: null } : sent;
   const linked = await confirmLink(db, confirm, clock(links), await sealOf(links));
-  return linked === null ? jsonResponse(404, { error: "unknown_link" }) : jsonResponse(200, { callback: linked.callback, proofStored: linked.proofStored, claimStored: linked.claimStored });
+  if (linked === null) return jsonResponse(404, { error: "unknown_link" });
+  return jsonResponse(200, { callback: linked.callback, proofStored: linked.proofStored, claimStored: linked.claimStored, ...datesOf(links, check === ProofCheck.Active ? detail.expiresAt : null) });
+}
+
+/** Slice 771 B3: the plan's end (only when the store gave one: never a guess) and the next reconnect date (this Connect plus the limit's calendar months), both ISO times. */
+function datesOf(links: SonosLinks, planEndsAt: string | null): Readonly<Record<string, string>> {
+  const next = new Date(addCalendarMonths(clock(links), links.rule?.relinkMonths ?? DEFAULT_RELINK_MONTHS)).toISOString();
+  return planEndsAt === null ? { nextReconnectAt: next } : { planEndsAt, nextReconnectAt: next };
 }
 
 async function unlinkCall(body: unknown, db: D1Database, now: number): Promise<Response> {
@@ -838,8 +1010,20 @@ async function parseJson(request: Request): Promise<unknown> {
 /** Slice 479 B2: the confirm call, counted as `confirm_ok` (200) or `confirm_refused` (any other answer), with the app version when the body carries one. Nothing of the body but its version is read. */
 async function countedConfirm(body: unknown, db: D1Database, links: SonosLinks, request: Request, usage: SpeakerUsage | undefined): Promise<Response> {
   const response = await confirmCall(body, db, links, request);
-  void recordLinkStep(usage, response.status === 200 ? LinkStep.ConfirmOk : LinkStep.ConfirmRefused, request, stringField(body, "version"));
+  const version = stringField(body, "version");
+  void recordLinkStep(usage, response.status === 200 ? LinkStep.ConfirmOk : LinkStep.ConfirmRefused, request, version);
+  if (response.status !== 200) void recordLinkRefusal(usage, RefusedCall.Confirm, await confirmRefusalOf(response), request, version);
   return response;
+}
+
+/** Slice 766 item 7: the closed reason of a refused confirm, from its status and the error word the answer carries (nothing else of the answer is read). */
+async function confirmRefusalOf(response: Response): Promise<RefusalReasonName> {
+  if (response.status === 403) return stringField(await response.clone().json().catch(() => null), "error") === PLUS_NEEDED_ERROR ? RefusalReason.NoPlan : RefusalReason.SubscriptionInactive; // no-fallback: an unreadable body is the older reason
+  if (response.status === 404) return RefusalReason.UnknownLink;
+  if (response.status === 429) return RefusalReason.RateLimited;
+  if (response.status !== 400) return RefusalReason.Unavailable;
+  const error = stringField(await response.clone().json().catch(() => null), "error"); // no-fallback: an unreadable body is a plain bad request
+  return error === NOT_SUBSCRIPTION_ERROR ? RefusalReason.NotSubscription : RefusalReason.BadRequest;
 }
 
 /** The Dino app's calls (`confirm`, `unlink`): JSON in, JSON out; a failure of D1 is 503 and logged by name only. */
@@ -853,6 +1037,10 @@ export async function handleLinkApi(request: Request, links: SonosLinks, usage?:
     return op === LinkOp.Renew ? await renewCall(body, links.db, links, request) : await unlinkCall(body, links.db, clock(links));
   } catch (error) {
     console.warn(`${D1_ERROR_LOG} error=${error instanceof Error ? error.name : typeof error}`);
+    if (op === LinkOp.Confirm) {
+      void recordLinkRefusal(usage, RefusedCall.Confirm, RefusalReason.Unavailable, request, stringField(body, "version"));
+      void recordLinkStep(usage, LinkStep.ConfirmRefused, request, stringField(body, "version")); // Slice 780: a confirm that threw is a refused one too, so older numbers compare
+    }
     return jsonResponse(503, { error: "unavailable" });
   }
 }

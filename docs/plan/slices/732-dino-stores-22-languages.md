@@ -1,7 +1,15 @@
 ### Slice 732: Dino: the stores get 22 languages (new public version and listing texts, 29 December or later)
 **Product:** Dino
 
-*In progress 2026-12-29: everything prepared, waiting on the owner's go per store (item 6). Draft PR [#2727](https://github.com/elinsoft-ltd/ReadTheStupidText/pull/2727) holds the Microsoft change of item 5 and stays a draft until the owner's go for Microsoft.*
+**Needs owner:** say whether to send Google Play and the App Store (item 6; Microsoft was answered on 2026-12-30); remove this line with the answer.
+
+*Note 2026-12-29 (feedback loop): row moved from parked to planned. It was parked because item 6 waits for the owner's go per store; that still holds.*
+
+*2026-12-30, owner's go for Microsoft texts only.* The question, verbatim: "Should the new store texts, and the new pictures, go out, and to which stores? The texts are ready in 22 languages; I suggest Microsoft only for now. The pictures still have two flaws". The answer, verbatim: "5- yes." Read narrowly: the 22-language texts to the Microsoft Store. Not Google Play, not the App Store, no new app version there, no pictures on any store.
+
+*2026-12-30:* PR [#2727](https://github.com/elinsoft-ltd/ReadTheStupidText/pull/2727) brought up to date with `main` (Slice 762's title pass kept next to the seven new languages; 44 script tests pass) and merged for that go; the night's next batched Dino release sends the 20 texts. Read before the merge (09:20 UTC, `partner-center-read` run [52719884599](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/52719884599) and the public catalogue): published submission 1152921505702886855 with package 1.150.18.0 (Hindi among its languages), no pending submission, `en-us` and `de` text still say 15. Open: read the 20 texts back after certification (item 7), and `en-us` and `de` by hand.
+
+*2026-12-30, later: the 20 texts did **not** go out.* The first release carrying them, `dino-v1.151.0` (run 52748132566 attempt 2), had its listing update refused (`msstore submission update failed (-1)`) and committed the app version with the old texts. [Slice 783](783-dino-msstore-listing-update-refused.md) (merged as PR #2840) makes a refused update print the reason and retry with less text; the cause is still unknown, and the Microsoft part of items 5 and 7 waits for the next release.
 
 Still true from the earlier cleanup checks:
 
@@ -54,12 +62,18 @@ Hindi is on `main` (PR #2459) and in no `dino-v*` tag at planning (newest `dino-
 - **Test evidence is thin:** CI green; TestFlight 1.150.6 had 4 installs, 1 session, 0 crashes; .9, .11, .14 and .15 had 0 sessions; the Play crash query returned no rows. Our own check on the S21 the same night, on the Play install of 1.150.9: 4 of 4 passed (start with no crash; the language list has the seven new languages; the Hindi shelf shows no missing letters on the part seen; The Gingerbread Man opens in Hindi and its clips play, volume 0 so not heard). Evidence: `s732-device-1.150.9` in the reviews folder. The same release cannot start on the x86_64 emulator (it is arm64 only). No iPhone build was tried on a device.
 - **Found:** the Play full descriptions for en, ar, da, de, es, fi, fr, ja, nb, nl, pt, ru, sv and zh name only the $0.99 one-time price though the subscription is live (English text with the subscription is in `play-subscription.md`, not pushed); the seven new languages mention it; Farsi was not determined. What's-new claims were not checked in a build.
 
+### Read again 2026-12-29 19:32-19:36 UTC (Chrome, read-only)
+
+- **Google Play: nothing is in review any more.** The Publishing overview lists no changes; managed publishing is off. The newest one is submission 131 (sent through the API 29 December 13:31, published 13:56 console time; what waited on 28 December was not identified): 1.150.9 to closed testing (alpha), the en-GB listing's video, and the privacy policy address `https://elinsoft.co.uk/dino/privacy`. Now: production 1.148.0, alpha 1.150.9, internal 1.150.9. The public page still says 15 languages (en-GB and it).
+- **The console opens under `/u/1/` in the owner's Chrome;** `/u/0/` is an account with no developer console and lands on a sign-up page.
+- **App Store:** the public lookup shows 1.150.6 with all 22 app languages, Hindi included.
+
 ## Work items
 
 Screenshots: the pictures that say 22 languages, the Hindi set among them, come from [Slice 736](736-dino-store-phone-captions-fit-in-every-language.md); they go to a store only on the owner's ask.
 
-- [ ] 1. Read all three stores live, read-only: public version, what is in review, the current listings (with the subscription listings). Play's pending review has no API: read the Publishing overview in the owner's Chrome.
-  - 2026-12-29: all read except Play's Publishing overview (see *Live state read 2026-12-29*).
+- [x] 1. Read all three stores live, read-only: public version, what is in review, the current listings (with the subscription listings). Play's pending review has no API: read the Publishing overview in the owner's Chrome.
+  - 2026-12-29: all read, Play's Publishing overview last, at 19:33 UTC (see *Read again 2026-12-29*). Read what is in review once more right before any send.
 - [ ] 2. Check that the batched release with PR #2459 has run (`git tag --contains 8271df747`) and pick the newest tested build that contains Hindi. Check the texts of Slice 664 part H are on `main`.
   - 2026-12-29 pick: Play 1.150.9 (the newest build uploaded there; 1.150.10 to .15 were refused), App Store 1.150.11 (the newest build approved for external testers; 1.150.6 was in review then; public since 2026-12-29 05:52Z). Microsoft needs none (texts only). 1.150.9 was tested on the S21 (4 of 4, *Test evidence* above). Still open: 1.150.11 was not opened on an iPhone by us; that needs an iPhone with TestFlight, or the owner's word that Apple's beta approval is enough.
 - [ ] 3. Google Play: prepare a new public version with that build, the listing texts in all 22 languages (7 new listings: it, pl, uk, ko, tr, ro, hi) and what's new. A commit sends every pending change to review: list them first. [Production](https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/tracks/production)
@@ -69,12 +83,12 @@ Screenshots: the pictures that say 22 languages, the Hindi set among them, come 
   - 2026-12-29: ready: build 1.150.11, and the texts for the 21 languages Apple takes are on `main` with no length overrun. The write waits on the owner.
   - `hi` decision (decided by this session, 2026-12-29): yes, make an iPhone Duo inner set for Hindi, because the other 21 languages have one and the raw pictures are the same for each language; only the captions are rendered. Render it in `elinsoft-ltd/dino-marketing` when the owner says to send the App Store version, together with Slice 444 B7c (re-read 2026-12-29: inner still has 21 languages, no `hi`).
 - [ ] 5. Microsoft Store: listing texts only, once the published package has Hindi. Move the "Description, 22 languages" sections into `## Description` and add the seven languages to `LANGUAGES` in `.github/scripts/store-listings.mjs`, as `docs/store-listings/dino/microsoft.md` and Slice 664 part H say. That change makes the next release send them, so it merges only on the owner's ask for Microsoft. [Partner Center](https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/overview)
-  - 2026-12-29: the repo change is built in draft PR [#2727](https://github.com/elinsoft-ltd/ReadTheStupidText/pull/2727) (head bcdad8409): 13 descriptions say 22, the tool also builds it, pl, uk, ko, tr, ro and hi for Dino only, 37 script tests pass in the cloud. One high review, 0 important findings (`s732-b1-high.md` in the reviews folder); small, not fixed: the seven new listings are made under bare codes (`it`, not `it-it`), so **read Partner Center's codes before merging**; the test names the count 20 on purpose; the new layout is recognised by its section heading. When #2727 is brought up to date with `main`, keep `main`'s version of this file. Merging it makes the next release send the texts. Microsoft `en` and `de` are not in the tool and are sent by hand at the go.
+m=>m
 - [ ] 6. Stop and ask the owner, one line per store (decision 4). Send only what he names, through the `store-listing` agent and the pipeline.
   - The asks (2026-12-29). No yes to putting an app version into public production was ever given (decision 3).
-  - **Play:** send version 1.150.9 to production (public now 1.148.0) plus the listing texts in 22 languages (7 new listings), what's new and Slice 736's pictures saying 22? A change that was not read is already in review, and a commit replaces it or sends everything pending with it. The texts are machine translations with no native read. Say too whether a correction of the price line in the listings (they name only the one-time price) goes in the same push or not. [Production](https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/tracks/production)
+  - **Play:** send version 1.150.9 to production (public now 1.148.0) plus the listing texts in 22 languages (7 new listings), what's new and Slice 736's pictures saying 22? Nothing is in review there (read 2026-12-29 19:33 UTC), so this send replaces nothing. The texts are machine translations with no native read. Say too whether a correction of the price line in the listings (they name only the one-time price) goes in the same push or not. [Production](https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/tracks/production)
   - **App Store:** send a new version with build 1.150.11, with the listings the texts cover (21 languages), what's new and the pictures saying 22? We have not opened 1.150.11 on an iPhone. 1.150.6 was approved and is public since 2026-12-29 05:52Z, so nothing is in the way of the new version. The texts are machine translations with no native read. (Item 4 says "22 listings"; the texts on `main` cover 21, since Apple has no Farsi.) [Distribution](https://appstoreconnect.apple.com/apps/6825053435/distribution)
-  - **Microsoft Store:** send the texts only, in 22 languages, by merging #2727 (the next release sends them) and sending `en` and `de` by hand? Nothing is pending there. The texts are machine translations with no native read. [Partner Center](https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/overview)
+  - **Microsoft Store:** answered 2026-12-30: yes, texts only (above).
 - [ ] 7. Read each store back (version, review state, every locale's text) and write the result here.
 
 ## Verification

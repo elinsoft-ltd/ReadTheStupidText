@@ -9,7 +9,7 @@ public class CornerTabsLabelFitTests
     private static string Source() => File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "CornerTabs.cs"));
 
     [Theory]
-    [InlineData("_roots[i].SizeChanged += (_, _) => FitBarLabel(index);")]
+    [InlineData("root.SizeChanged += (_, _) =>")]
     [InlineData("FitBarLabel(i);")]
     [InlineData("FitBarLabel(LockIndex);")]
     public void A_bar_label_is_fitted_after_layout_and_after_its_words_change(string call) => Assert.Contains(call, Source());

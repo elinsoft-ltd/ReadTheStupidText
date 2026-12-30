@@ -91,6 +91,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	}
 
 	private AutoPlayRules _autoPlay = new(); // Slice 482: replaced in Load, one claim per open
+	private readonly LeftStepBack _leftStepBack = new(); // Slice 769 A7
 	private int _readRequests; // Slice 482: counts StartReadAtAsync calls, so the auto-start can tell a tap got in first
 #if DEBUG
 	// Slice 482: the open-book test hook sets this so a plain hook open stays idle (existing flows tap Play themselves); play=auto opts in.
@@ -249,7 +250,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	// A read never starts before the book's reading language is settled: Play tapped at once would otherwise read in the app language while the button shows the pick.
 	private async Task StartReadAtAsync(int sentence)
 	{
-		_readRequests++;
+		_readRequests++; // Slice 780: the skip path (`_leftStepBack.Landed(..., _readRequests + 1)`) relies on this being the one and only increment before the first await; add none above this line
 		_previewRestartsAtTop = false; // any start uses up the restart a free preview's "next" asked for
 		await _languageReady;
 		if (await WaitForPackAsync(sentence) is not { } start) // Slice 720 C1: a pack that is on its way is waited for, instead of a silent read
@@ -1108,10 +1109,15 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 
 		SessionState state = _session.State;
 		bool playing = state is SessionState.Playing or SessionState.Loading;
-		SkipPlan plan = SkipPlanner.Plan(SkipFrom(delta), delta, _sentences.Count, playing);
+		SkipPlan plan = SkipPlanner.Plan(SkipFrom(delta, playing), delta, _sentences.Count, playing);
 		if (plan.Target < 0)
 		{
 			return;
+		}
+
+		if (delta < 0 && plan.StartsAudio)
+		{
+			_leftStepBack.Landed(plan.Target, Environment.TickCount64, _readRequests + 1); // Slice 769 A7: the read StartReadAtAsync starts below carries that token
 		}
 
 		_follower.ResumeAt(Math.Max(0, Surface.PageOfSentence(plan.Target)));
@@ -1136,9 +1142,18 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	}
 
 	// A recorded page is one unit: skipping forward leaves from its last sentence, skipping back from its first (Slice 111). A part take's sentences are one unit too (Slice 443 review): Next never replays the take.
-	private int SkipFrom(int delta)
+	private int SkipFrom(int delta, bool playing)
 	{
 		int current = _packWaiter.MarkFrom(_session.CurrentSentence);
+		if (delta < 0)
+		{
+			current = _leftStepBack.StartFrom(current, Environment.TickCount64, playing, _readRequests); // Slice 769 A7: repeated Lefts keep going back while the read creeps on
+		}
+		else
+		{
+			_leftStepBack.Clear();
+		}
+
 		return _session.SkipRangeOf(current) is { } range ? (delta > 0 ? range.Last : range.First) : current;
 	}
 

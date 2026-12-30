@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import { FALLBACK_AREAS, FALLBACK_REASONS, LISTEN_NUMBERS, PLAN_STATES, isUnstampedVersion, MAX_EVENTS_PER_REQUEST, handleEvents, handleRtstEvents, isEventsPath, parseEvent, parseRtstEvent, toDataPoint, toRtstDataPoint } from "./events.ts";
-import { STORE_CALL_NETWORKS, STORE_CALL_SITES, STORE_CALL_SOURCES } from "./events/lists.ts";
+import { PREVIEW_STARTED_FROM, STORE_CALL_NETWORKS, STORE_CALL_SITES, STORE_CALL_SOURCES } from "./events/lists.ts";
 import { runRollup } from "./stats-rollup.ts";
 
 const BOOK = "0123456789abcdef0123456789abcdef";
@@ -215,6 +215,13 @@ test("an older client's reader events, which have no detail, are still taken", (
   assert.equal(parseEvent(ownEvent)?.detail, "");
 });
 
+test("a preview's start says where it began, and an older app's start without it still counts (Slice 775)", () => {
+  assert.deepEqual([...PREVIEW_STARTED_FROM], ["shelf", "book_page"]);
+  const started = { ...shelfEvent, name: "preview_started" };
+  for (const detail of ["", ...PREVIEW_STARTED_FROM]) assert.equal(parseEvent({ ...started, detail })?.detail, detail, detail);
+  for (const bad of ["Shelf", "store_home", "shelf:1", "a book title", 1]) assert.equal(parseEvent({ ...started, detail: bad }), null, String(bad));
+});
+
 test("a count from an unstamped desk build (version 1.0) is dropped for both apps (Slice 167)", () => {
   for (const version of ["1.0", "1.0.0", "1.0.0.0", "0.0.0", "0.0.0.0"]) {
     assert.equal(parseEvent({ ...shelfEvent, version }), null, version);
@@ -413,6 +420,19 @@ test("Dino takes the three Cancel counts about a store book, with closed details
   }
   assert.equal(parseEvent({ ...shelf("download_cancel_tapped", "book"), book: "none", source: "none", language: "und" }), null);
   assert.equal(parseEvent({ ...shelf("store_download_ended", "done"), book: "own", source: "own" }), null);
+});
+
+test("Dino takes kept_free about a store book with 4 closed details and keeps the book (Slice 773 B3)", () => {
+  const shelf = (detail) => ({ ...shelfEvent, name: "kept_free", detail });
+  for (const detail of ["shelf", "download", "update", "refused"]) {
+    const parsed = parseEvent(shelf(detail));
+    assert.notEqual(parsed, null, detail);
+    assert.equal(parsed.book, shelfEvent.book, "the book is kept");
+    assert.equal(parsed.detail, detail);
+  }
+  for (const detail of ["", "free", "Shelf", "shelf:x", "refused "]) assert.equal(parseEvent(shelf(detail)), null, detail);
+  assert.equal(parseEvent({ ...shelf("shelf"), book: "own", source: "own" }), null);
+  assert.equal(parseEvent({ ...shelf("shelf"), book: "none", source: "none", language: "und" }), null);
 });
 
 test("Dino takes the notify_ask count about no book, with a closed where:answer detail (Slice 692)", () => {
@@ -1562,7 +1582,7 @@ test("Slice 724 B: the rate popup screen and each of its choices are accepted as
 test("Slice 724 A: the new-books pop-up presses are accepted and a book page may carry the origin new_books", async () => {
   const noBookEvent = { ...shelfEvent, book: "none", source: "none" };
   const events = ["book", "more", "main", "back"].map((control) => ({ ...noBookEvent, name: "tap", detail: `new_books:${control}` }));
-  const pages = ["", "new_books"].map((detail) => ({ ...shelfEvent, name: "book_page_opened", detail }));
+  const pages = ["", "new_books", "preview_end"].map((detail) => ({ ...shelfEvent, name: "book_page_opened", detail })); // Slice 775: preview_end = the page "For grown-ups" opened
   const env = recorder();
   assert.equal((await handleEvents(post({ events: [...events, ...pages] }), env, on)).status, 204);
   assert.equal(env.points.length, events.length + pages.length);

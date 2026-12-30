@@ -130,7 +130,7 @@ internal static class Books
     private const int MaxAuthorLength = 100;
     private const string AddedFormat = "yyyy-MM-dd";
 
-    private static readonly Lazy<IReadOnlyList<BookFolder>> Loaded = new(Load);
+    private static readonly Lazy<IReadOnlyList<BookFolder>> Loaded = new(Load, System.Threading.LazyThreadSafetyMode.PublicationOnly); // Slice 780: PublicationOnly never caches a thrown exception, so a skip thrown for a missing content folder is not remembered as a failure by a later read
 
     public static string RepoRoot()
     {
@@ -149,13 +149,30 @@ internal static class Books
     /// Slice 675 part D: <see cref="ContentRoot"/> when it exists, else one line naming the command that fills it (the folder is a pull of the private content store, not part of a checkout).
     /// A test or tool that needs the books calls this instead of failing with a path error per book.
     /// </summary>
-    public static string RequireContentRoot() => RequireContentRoot(ContentRoot());
+    public static string RequireContentRoot()
+    {
+        string root = ContentRoot();
+        if (!HasBooks(root))
+        {
+            MissingContentHook?.Invoke(MissingContentMessage);
+        }
+
+        return RequireContentRoot(root);
+    }
+
+    /// <summary>
+    /// Slice 769 A4: called, with the one-line message, just before <see cref="RequireContentRoot()"/> throws for a missing folder. The test project sets it so a test that needs the private books
+    /// skips with that reason in a checkout that has no content (unless the run is one that fetched it); the tools leave it unset and get the exception as before.
+    /// </summary>
+    public static Action<string>? MissingContentHook { get; set; }
+
+    private static string MissingContentMessage => $"content/dino is missing: the book files come from the private content store. Run: {ContentHints.PullCommand}";
+
+    private static bool HasBooks(string root) => Directory.Exists(root) && Directory.GetDirectories(root).Any(d => File.Exists(Path.Combine(d, BookFolder.BookFile)));
 
     /// <summary>The same check for a given folder: it must exist and hold at least one direct child folder with a book.json (an empty folder is a pull that never ran).</summary>
     internal static string RequireContentRoot(string root) =>
-        Directory.Exists(root) && Directory.GetDirectories(root).Any(d => File.Exists(Path.Combine(d, BookFolder.BookFile)))
-            ? root
-            : throw new DirectoryNotFoundException($"content/dino is missing: the book files come from the private content store. Run: {ContentHints.PullCommand}");
+        HasBooks(root) ? root : throw new DirectoryNotFoundException(MissingContentMessage);
 
     /// <summary>Every book: the starters in shelf order, then the store-only books in store order.</summary>
     public static IReadOnlyList<BookFolder> All => Loaded.Value;

@@ -1345,3 +1345,8 @@ T2 Tour: ⋮ on a book, T3 Tour: Playlists, T4 Tour: Settings, T5 Tour: Lock.
 
 Refresh: read each `project/` file again with the artifact file tool (`paths`), copy over this folder, then update
 Slice 701's Design section.
+
+## Store, Plus and lock, and shop search and authors — `2026-12-30-store-plus-lock/` and `2026-12-30-shop-search-authors/`
+
+- **Source:** the owner's two claude.ai canvases of 2026-12-30; link, uuid, version and board table in each folder's `README.md`.
+- **Covers:** Slices 773 to 778. Where the two differ, `2026-12-30-store-plus-lock` wins.

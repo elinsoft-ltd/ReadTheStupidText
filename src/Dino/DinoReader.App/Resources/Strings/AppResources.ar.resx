@@ -149,8 +149,8 @@
   <data name="Book_RemoveBodyStore" xml:space="preserve"><value>ستُحذف صفحاتها وصورها وأصواتها من هذا الهاتف. يمكنك إضافتها من جديد مجانًا من المتجر.</value></data>
   <data name="Book_RemoveConfirm" xml:space="preserve"><value>إزالة</value></data>
   <data name="Language_Footer" xml:space="preserve"><value>تُقرأ القصة بلغة أخرى بلغتها الأصلية، ما لم يكن خيار «الترجمة إلى لغتي» مفعّلًا لتلك القصة.</value></data>
-  <data name="Gate_HoldBody" xml:space="preserve"><value>اضغط مطولاً لمدة ثانيتين.</value></data>
-  <data name="Gate_HoldDescription" xml:space="preserve"><value>اضغط مطولاً لمدة ثانيتين</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>اضغط مطولاً لمدة ثانية واحدة.</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>اضغط مطولاً لمدة ثانية واحدة</value></data>
   <data name="Gallery_CornerTitle" xml:space="preserve"><value>ركن الكبار</value></data>
   <data name="Lock_Locked" xml:space="preserve"><value>مقفل</value></data>
   <data name="Lock_Unlocked" xml:space="preserve"><value>مفتوح</value></data>
@@ -428,7 +428,6 @@
   <data name="SonosLink_Expired" xml:space="preserve"><value>انتهت صلاحية هذا الرابط. ابدأ من جديد من تطبيق Sonos.</value></data>
   <data name="SonosLink_Busy" xml:space="preserve"><value>متجر Dino مشغول الآن. حاول مرة أخرى بعد قليل.</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>حاول مرة أخرى</value></data>
-  <data name="SonosLink_FreeOnly" xml:space="preserve"><value>تم الاتصال، لكن الكتب المجانية فقط ستعمل على Sonos. لم يتمكن داينو من تأكيد اشتراكك. افتح داينو مرة أخرى عندما يظهر الاشتراك نشطًا وستلحق به الكتب المدفوعة.</value></data>
   <data name="NewBooks_Tag" xml:space="preserve"><value>جديد</value></data>
   <data name="NewBooks_HeadingOne" xml:space="preserve"><value>وصل كتاب جديد!</value></data>
   <data name="NewBooks_HeadingMany" xml:space="preserve"><value>وصلت {0} كتب جديدة!</value></data>

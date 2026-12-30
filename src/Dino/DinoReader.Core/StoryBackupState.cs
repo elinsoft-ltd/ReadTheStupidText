@@ -68,7 +68,10 @@ public static class BackupSettings
     public const string AnimalSoundsKey = "animalSounds";
 
     /// <summary>The keys a backup may carry.</summary>
-    public static IReadOnlyList<string> Keys { get; } = [ReadingSpeedKey, AnimalSoundsKey];
+    public static IReadOnlyList<string> Keys { get; } = [ReadingSpeedKey, AnimalSoundsKey, KeptFreeKey];
+
+    /// <summary>Slice 773 A3: the kept free books' ids (<see cref="KeptFreeBooks"/>), comma-joined; ids off the list are dropped on reading, and an older app ignores the key.</summary>
+    public const string KeptFreeKey = "keptFree";
 
     /// <summary>Only the allowed keys whose value is valid: a speed that parses (clamped later by <see cref="ReadingSpeed"/>), a switch that is exactly <c>true</c> or <c>false</c>.</summary>
     public static IReadOnlyDictionary<string, string> Sanitize(IReadOnlyDictionary<string, string>? raw)
@@ -78,7 +81,7 @@ public static class BackupSettings
         {
             if (raw is not null && raw.TryGetValue(key, out string? value) && IsValid(key, value))
             {
-                kept[key] = value;
+                kept[key] = key == KeptFreeKey ? string.Join(',', KeptFreeBooks.FromBackupValue(value)) : value;
             }
         }
 
@@ -94,6 +97,7 @@ public static class BackupSettings
     {
         ReadingSpeedKey => TryParseSpeed(value, out _),
         AnimalSoundsKey => value is "true" or "false",
+        KeptFreeKey => KeptFreeBooks.FromBackupValue(value).Count > 0,
         _ => false,
     };
 }

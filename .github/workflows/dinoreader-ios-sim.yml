@@ -169,6 +169,8 @@ jobs:
       - name: Check the flow input
         # Slice 633 item 8: the decision is .github/scripts/ios-sim-flows.mjs. It reads FLOW from the environment (never inline in the shell), keeps the path checks and the 12-flow cap
         # (Slice 627 item 23: 12 flows x 900 s = 180 min must fit the "Run the flow" step's 200-minute cap), writes flows.txt, and refuses a flow marked `# run-alone: <reason>` in a list of more than one.
+        env:
+          RELEASE_SPANS: ${{ inputs.release_spans && 'true' || 'false' }}   # Slice 746: a release_spans run with the default or another flow is refused at the start (a Release build has no test hooks)
         run: node .github/scripts/ios-sim-flows.mjs
 
       - name: Set up .NET 11
@@ -469,8 +471,12 @@ jobs:
           # Slice 760 item 1: runs 52051092184 and 52058399324 each lost the whole 6 minutes in one unbounded simctl call (the launch itself in one, a step after the launch in the other). Likely a wedged CoreSimulatorService; each call now has its own limit.
           node .github/scripts/retry.mjs --label "cold-start launch" --tries 2 --limit 90 --cause none -- xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
           sleep 20
-          RUNNING="$(node .github/scripts/retry.mjs --label "cold-start launchctl list" --tries 2 --limit 60 --cause none -- xcrun simctl spawn "$SIM_UDID" launchctl list || true)"
-          if grep -q "UIKitApplication:$BUNDLE_ID" <<<"$RUNNING"; then
+          list_rc=0
+          RUNNING="$(node .github/scripts/retry.mjs --label "cold-start launchctl list" --tries 2 --limit 60 --cause none -- xcrun simctl spawn "$SIM_UDID" launchctl list)" || list_rc=$?
+          if [ "$list_rc" != "0" ]; then
+            echo "::error::cold start: the list of running jobs could not be read after 2 tries (exit $list_rc), so whether the app is alive was never checked."
+            alive=1
+          elif grep -q "UIKitApplication:$BUNDLE_ID" <<<"$RUNNING"; then
             echo "cold start: app alive after 20 s"
             alive=0
           else
@@ -1011,7 +1017,12 @@ jobs:
             echo "No simulator or app was set up: nothing to show."
             exit 0
           fi
-          DATA="$(xcrun simctl get_app_container "$SIM_UDID" "$BUNDLE_ID" data 2>&1)" || { echo "no data container: $DATA"; exit 0; }
+          DATA="$(xcrun simctl get_app_container "$SIM_UDID" "$BUNDLE_ID" data 2>&1)" || {
+            echo "no data container: $DATA"
+            # Slice 746: a measuring run that cannot read the app's data measured nothing, so it fails (a plain flow run only reports it).
+            [ "$STALL_SPANS" = true ] && { echo "::error::release_spans run, but the app data container cannot be read: $DATA"; exit 1; }
+            exit 0
+          }
           TRACE="$(find "$DATA" -name layout-trace.log -print -quit 2>/dev/null)"
           if [ -z "$TRACE" ]; then
             # The trace writes the file only when a burst is slow, so a missing file is ambiguous: say so, and mark it, never "nothing slow".
@@ -1033,8 +1044,14 @@ jobs:
           echo "== [Layout] uikit / after / no-dispatcher / no-platform-view lines (<line number in the trace>:<line>, first 200)"
           grep -n -E '^\[Layout\] (uikit|after|no-dispatcher|no-platform-view)' "$TRACE" | head -n 200 || true
           if ! grep -q '\[Layout\] slow page=' "$TRACE"; then
-            echo "layout-trace.log exists but holds no slow line: the trace ran and no page had a burst of 40 layout events or 500 ms."
-            { echo "### Layout trace lines"; echo "The trace ran: no slow page."; } >> "$GITHUB_STEP_SUMMARY"
+            # Slice 746: page watching (the slow-page lines) is compiled out of Release, so a measuring run says only that the trace ran; "no slow page" holds for a Debug trace.
+            if [ "$STALL_SPANS" = true ]; then
+              echo "layout-trace.log exists but holds no slow-page line: the trace ran; page watching is not compiled into this Release build, so the [Main] lines above are the result."
+              { echo "### Layout trace lines"; echo "The trace ran. Page watching is not compiled into this Release build, so no slow-page lines can appear: the spans above are the result."; } >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "layout-trace.log exists but holds no slow line: the trace ran and no page had a burst of 40 layout events or 500 ms."
+              { echo "### Layout trace lines"; echo "The trace ran: no slow page."; } >> "$GITHUB_STEP_SUMMARY"
+            fi
             exit 0
           fi
           head -n 200 "$TRACE"

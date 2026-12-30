@@ -150,8 +150,8 @@
   <data name="Book_RemoveBodyStore" xml:space="preserve"><value>Dess sidor, bilder och röster tas bort från den här telefonen. Du kan lägga till den igen gratis från butiken.</value></data>
   <data name="Book_RemoveConfirm" xml:space="preserve"><value>Ta bort</value></data>
   <data name="Language_Footer" xml:space="preserve"><value>En saga på ett annat språk läses fortfarande på sitt eget språk, om inte Översätt till mitt språk är på för den sagan.</value></data>
-  <data name="Gate_HoldBody" xml:space="preserve"><value>Tryck och håll i 2 sekunder.</value></data>
-  <data name="Gate_HoldDescription" xml:space="preserve"><value>Tryck och håll i 2 sekunder</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>Tryck och håll i 1 sekund.</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>Tryck och håll i 1 sekund</value></data>
   <data name="Gallery_CornerTitle" xml:space="preserve"><value>Vuxenhörnan</value></data>
   <data name="Lock_Locked" xml:space="preserve"><value>Låst</value></data>
   <data name="Lock_Unlocked" xml:space="preserve"><value>Upplåst</value></data>
@@ -427,7 +427,6 @@
   <data name="SonosLink_Expired" xml:space="preserve"><value>Länken har gått ut. Börja om från Sonos-appen.</value></data>
   <data name="SonosLink_Busy" xml:space="preserve"><value>Dinos butik är upptagen just nu. Försök igen om en stund.</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>Försök igen</value></data>
-  <data name="SonosLink_FreeOnly" xml:space="preserve"><value>Ansluten, men på Sonos spelas bara de gratis böckerna. Dino kunde inte bekräfta din prenumeration. Öppna Dino igen när den visas som aktiv, så följer de betalda böckerna med.</value></data>
   <data name="NewBooks_Tag" xml:space="preserve"><value>NY</value></data>
   <data name="NewBooks_HeadingOne" xml:space="preserve"><value>En ny bok är här!</value></data>
   <data name="NewBooks_HeadingMany" xml:space="preserve"><value>{0} nya böcker är här!</value></data>

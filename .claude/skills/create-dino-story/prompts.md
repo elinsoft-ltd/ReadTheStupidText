@@ -25,6 +25,11 @@ body, facing forward: <Name 1> (<short look>), <Name 2> (<short look>), ... <Rel
 is about twice the height of the pigs">. Each character appears exactly once. <SIZE>
 ```
 
+- **A cast too wide for one row** (`gemini-lessons.md` `{#cut-by-edge}`: line-ups of 12 and 13 came out cropped, with characters missing): ask
+  for `one PORTRAIT 3:4 sheet in <two or three> rows, a clear margin of at least 6 percent at every edge, none cut off, none touching
+  another, all drawn at ONE shared scale` and list each row left to right (passed twice after that failure, destination-seagull-island
+  line-up tries 2 and 4).
+
 ## Cover and back cover (moved to the `dino-cover` skill, Slice 607)
 
 The front cover (title and author on it, series design or 5 ideas) and the back cover (prompt, moods, checks) are written in
@@ -97,7 +102,9 @@ scene, the count and every outfit>. <SIZE>
   people rising into the middle): name the one change as a camera move, everything else unchanged, e.g. `Redraw the SAME picture
   with only one change: make the whole scene a little smaller and higher in the frame (the camera pulled further back), so every
   character's feet end clearly above the 68% line, with the ground continuing to the bottom edge.` It passed twice after that
-  failure (ali-baba cover try 2, back cover try 9). Only for size or position: a finish complaint never sends the failed picture back
+  failure (ali-baba cover try 2, back cover try 9). On a page add where the feet go, as a number well above the line: `the feet rest on
+  the ground at about 58% of the picture height, high up in the picture` (passed on destination-seagull-island pages 4 and 6 and
+  fisherman-and-jinni page 15 after "above the 68% line" or 65% had failed). Only for size or position: a finish complaint never sends the failed picture back
   as a reference (*Draw with ChatGPT*, "A copy of a copy").
 
 ## Restart (Gemini mixed scenes)
@@ -145,6 +152,15 @@ director's brief to that illustrator, not as a list of style words. What went wr
 3. **Nothing the references and the picture plan don't support:** no invented props, clothes, expressions or
    lighting.
 4. **No repeats:** each instruction once.
+5. **An unusual object or garment** (`gemini-lessons.md` `{#wrong-object}`, `{#outfit-detail}`, `{#missing-part}`): the model draws the
+   ordinary version (a violin for a nutshell fiddle, a bib apron for a waist apron, a whole chair for a broken one). Describe its shape in
+   plain geometry with the parts it does not have ("a straight-sided cup standing upside down, a flat top as wide as its base, no brim, no
+   taper"); for a garment say what it covers and what stays bare ("covering only the front of her lower body, no bib, no shoulder straps,
+   her chest bare fur"). When an accepted page or sheet shows it right, add that picture as one of the at most 6 panels: "Panel <n> shows
+   <the object>. Draw exactly this one." After one failure on it, always add the panel.
+6. **A pose, or a place that is on other pages** (`{#action-not-drawn}`, `{#setting-drift}`): write the pose so the eye can check it, what
+   hides what and what shows between two things ("tucked behind the raised wing, only her face and one wingtip peeking out"); name the
+   place's fixed features with the wrong version they drift to ("a plain plank door with no window, hinged on the right").
 
 **One chat per book, up to 4 pictures (Slice 610; owner, 2026-12-11).** The prompt below goes in the first message of the book's chat, with the attachments. The next pictures of the same book (up to 4 in the chat, same account) are sent in that chat with `chat: same <url>` in the `chatgpt-draw` brief and no attachments: the opening and the "attached images" block are replaced by "Another page for the same book, as in the pictures above (same characters, same finish as the first picture and the attached references). Match them exactly." and the rest (Sizes, The picture, Keep out) is written as below, each instruction once. A new chat (with the attachments again) starts after the 4th picture, for another book, or when the account changes. Gemini keeps one prompt per chat.
 
@@ -158,12 +174,16 @@ The one attached image is a reference sheet: panels side by side, each with its 
 Do not draw the sheet itself, its numbers or its panel layout.
 Character fidelity and finish fidelity matter equally. Where my words and the images differ, the images win.
 
-Sizes: <relative sizes, e.g. Seagull is about as wide as Kathryn's hat>.
+Sizes: <relative sizes, each smaller character against a part of the bigger one's body, never only a ratio, e.g. Seagull is about as wide as Kathryn's hat; Cat's head reaches only the height of Dog's knee>.
 
-The picture: portrait 3:4, full-bleed to every edge. <Who is where, doing what, with which expression, from the picture plan. The text-area rule: pages, every character whole above the 68% line and the bottom 32% only scene; covers are not drawn from this template's picture line: use the `dino-cover` skill's title-block line and back-cover rules.>
+The picture: portrait 3:4, full-bleed to every edge. <Who is where, doing what, with which expression, from the picture plan. With more than four characters or look-alikes: "Exactly <k> different characters: 1 <Name, own mark, where>; 2 <Name, own mark, where>; ...". For small counted things: "exactly <n> <buttons> in one straight row, evenly spaced, never touching, nothing covering them". The text-area rule: pages, every character and everything standing on the ground whole above the 68% line, the feet at about 58% of the picture height, and the bottom 32% only scene, painted with the same detail, colour and light as the ground around the characters, never a flat, pale or grey strip; covers are not drawn from this template's picture line: use the `dino-cover` skill's title-block line and back-cover rules.>
 
 Keep out: other people or animals; text or writing of any kind; borders or frames; anyone hurt; teeth showing<; page-specific bans>.
 ```
+
+Why these words (`gemini-lessons.md`, 2026-12-30): the 58% feet line is `{#below-line}` (39 failed tries; with a number of 62% or less 3 of
+61 page tries broke the line, with no number 25 of 201), the body-part sizes `{#character-size}`, the numbered cast and the button row
+`{#counted-props}`, the painted bottom `{#full-bleed}`. The 58% is only where to aim; the check stays at the 73% line.
 
 ## High-res copy (a passed ChatGPT picture; no prompt, no Gemini)
 

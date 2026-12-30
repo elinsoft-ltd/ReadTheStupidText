@@ -9,7 +9,6 @@ public partial class StorePage
 {
 	private const double ShopMenuGap = 6;
 	private const double ShopButtonTop = 14;
-	private const double ShopButtonSide = 18;
 
 	private StoryLanguageButton _homeLanguage = null!;
 	private StoryLanguageButton _allBooksLanguage = null!;
@@ -25,7 +24,7 @@ public partial class StorePage
 		Grid.SetColumn(_allBooksLanguage, 2);
 		AllBooksHeader.Children.Add(_allBooksLanguage);
 		_bookLanguage = NewShopLanguageButton("StoreLanguageBookPage", UsageDetail.ShopWhereBookPage);
-		_bookLanguage.Margin = new Thickness(0, ShopButtonTop, ShopButtonSide, 0);
+		PlaceBookLanguage(TwoPanes); // here too: a phone keeps its first sizes, so ApplyPanes never runs there
 		_bookLanguage.VerticalOptions = LayoutOptions.Start;
 		BookPage.Children.Add(_bookLanguage);
 		MemberBadge.PropertyChanged += (_, e) =>

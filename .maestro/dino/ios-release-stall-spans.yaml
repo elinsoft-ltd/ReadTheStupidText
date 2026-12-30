@@ -1,6 +1,6 @@
 # run-alone: needs its own Release build (release_spans=true), which no other flow can share
 # Slice 672: iOS main-thread spans in a RELEASE simulator build (dinoreader-ios-sim.yml with release_spans=true). A Release build has no dino-test:// hooks and ignores launch arguments, so this flow drives the app by taps only:
-# the first run (skipped when already done; since Slice 701 it is two pages on an empty shelf and ends in the unlocked Store), or, when it was done before, the REAL grown-up gate and the Store tab, then twice: Home, back to the app, and the Store tab again (the app locks the corner when it goes to the background, so the gate is passed again).
+# the first run (skipped when already done; since Slice 701 it is the languages page, "Hear Dino read" and the voice step, skipped as in ios-onboarding-tour.yaml, and it ends in the unlocked Store with the tour's first card on screen; a Release build has no test store, so no book is tapped and the tour stays on that card), or, when it was done before, the REAL grown-up gate and the Store tab, then twice: Home, back to the app, the gate again (the app locks the corner when it goes to the background; the tour is not visible while the shelf is locked and comes back once unlocked) and then the tour's card, or the Store tab when there is no tour.
 # The numbers are not judged here: the job's "Layout trace lines" step prints the [Main] lines of layout-trace.log ([Main] activated, [Main] active-to-idle ms=, [Main] view=Store ..., [Main] stall ms= with its spans) and fails when there is no [Main] activated line.
 # FRESH SIMULATOR: run it alone (the default clean install). iOS only; no clearState; dinoreader-ios-sim.yml swaps the appId for the bundle id. No expect-log markers: they are read from logs that only a Debug build writes.
 appId: uk.sirous.dinoreader.dbg
@@ -20,14 +20,31 @@ name: iOS Release spans, Store tab and two background returns
       - extendedWaitUntil:
           visible: "Stories in"
           timeout: 60000
-      # The shelf is empty, so Continue ends setup in the unlocked Store.
+      # Languages, then "Hear Dino read" and the voice step (no microphone on the simulator), as in ios-onboarding-tour.yaml; the shelf is empty, so setup ends in the unlocked Store with the tour's first card.
       - tapOn:
           id: OnboardingLanguagesContinue
           waitToSettleTimeoutMs: 300
       - extendedWaitUntil:
-          visible:
-            id: LockChip
+          visible: "Hear Dino read|Read Pip’s line"
           timeout: 60000
+      - runFlow:
+          when:
+            visible: "Hear Dino read"
+          commands:
+            - tapOn:
+                id: OnboardingContinue
+                waitToSettleTimeoutMs: 500
+      - extendedWaitUntil:
+          visible:
+            id: OnboardingSkipStep
+          timeout: 15000
+      - tapOn:
+          id: OnboardingSkipStep
+          waitToSettleTimeoutMs: 800
+      - extendedWaitUntil:
+          visible:
+            id: TourCard
+          timeout: 120000
 # A first run done by an earlier launch: the shelf is locked, so the gate and the Store tab.
 - runFlow:
     when:
@@ -62,14 +79,29 @@ name: iOS Release spans, Store tab and two background returns
           timeout: 60000
       - waitForAnimationToEnd:
           timeout: 5000
+      # The tour is not on screen while the shelf is locked.
+      - assertNotVisible:
+          id: TourCard
       - runFlow:
           file: helpers/pass-grown-up-gate-ios.yaml
-      - tapOn:
-          point: "50%,95%"
-          waitToSettleTimeoutMs: 300
       - extendedWaitUntil:
           visible:
-            id: StoreHome
+            id: LockChip
           timeout: 60000
+      - waitForAnimationToEnd:
+          timeout: 3000
+      # Unlocked again: a tour that is not done comes back on its card (the lock clock is held, so it stays); with no tour, the Store tab as before.
+      - runFlow:
+          when:
+            notVisible:
+              id: TourCard
+          commands:
+            - tapOn:
+                point: "50%,95%"
+                waitToSettleTimeoutMs: 300
+            - extendedWaitUntil:
+                visible:
+                  id: StoreHome
+                timeout: 60000
       - waitForAnimationToEnd:
           timeout: 5000

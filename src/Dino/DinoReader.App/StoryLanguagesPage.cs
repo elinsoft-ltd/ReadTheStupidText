@@ -249,8 +249,8 @@ public sealed class StoryLanguagesPage : SettingsSubPage
 		_usage = usage;
 		_picker = new StoryLanguagePicker(_opened, shelf);
 		_picker.Toggled += OnToggled; // no-tap-count: the picker's rows count the press (UiControls.Pick)
-		_full = new Label { Text = AppResources.StoryLanguages_Full, FontSize = 12.5, TextColor = DinoTokens.Get(DinoTokens.Muted), Margin = new Thickness(4, 0), LineHeight = 1.2 };
-		Body.Children.Add(new Label { Text = AppResources.StoryLanguages_SettingsLine, FontSize = 13.5, TextColor = DinoTokens.Get(DinoTokens.Body), Margin = new Thickness(4, 0), LineHeight = 1.2 });
+		_full = new Label { Text = AppResources.StoryLanguages_Full, FontSize = 12.5, TextColor = DinoTokens.Get(DinoTokens.Muted), Margin = new Thickness(4, 0), LineHeight = DesktopTips.LineHeight(1.2) };
+		Body.Children.Add(new Label { Text = AppResources.StoryLanguages_SettingsLine, FontSize = 13.5, TextColor = DinoTokens.Get(DinoTokens.Body), Margin = new Thickness(4, 0), LineHeight = DesktopTips.LineHeight(1.2) });
 		Body.Children.Add(_picker);
 		Body.Children.Add(_full);
 		ShowFull();
@@ -371,7 +371,7 @@ public sealed class DropLanguageSheet : ContentPage
 		var grabber = new BoxView { WidthRequest = 40, HeightRequest = 5, CornerRadius = 3, Color = DinoTokens.Get(DinoTokens.Hairline), HorizontalOptions = LayoutOptions.Center };
 		var title = new Label { Text = AppResources.Format(AppResources.StoryLanguages_DropTitle, LanguageNames.NativeName(newMain)), FontSize = 20, FontAttributes = FontAttributes.Bold, Margin = new Thickness(0, 4, 0, 0) };
 		SemanticProperties.SetHeadingLevel(title, SemanticHeadingLevel.Level1);
-		var body = new Label { Text = AppResources.StoryLanguages_DropBody, FontSize = 14, TextColor = DinoTokens.Get(DinoTokens.Body), LineHeight = 1.2 };
+		var body = new Label { Text = AppResources.StoryLanguages_DropBody, FontSize = 14, TextColor = DinoTokens.Get(DinoTokens.Body), LineHeight = DesktopTips.LineHeight(1.2) };
 		var list = new Border { StrokeThickness = 1.5, Stroke = DinoTokens.Get(DinoTokens.Hairline), StrokeShape = new RoundRectangle { CornerRadius = 16 }, Content = _rows };
 		var buttons = new Grid { ColumnSpacing = 10, Margin = new Thickness(0, 4, 0, 0), ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)] };
 		buttons.Add(CancelButton(), 0);

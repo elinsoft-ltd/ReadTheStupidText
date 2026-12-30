@@ -86,7 +86,28 @@ public static class UiScreenActions
     /// <summary>Slice 463: a quick first book was replaced by its standard package in the background (counted on the shelf, where the swap is applied).</summary>
     public const string QuickUpgraded = "quick_upgraded";
 
-    public static readonly IReadOnlyList<string> All = [Shown, Next, Back, Skip, Close, QuickUpgraded];
+    /// <summary>Slice 766: how a Sonos link was handed over (counted on the Sonos link screen): the result went back to the Sonos app that started Dino, it could not, or the callback address was opened instead.</summary>
+    public const string ResultReturned = "result_returned";
+    public const string ResultFailed = "result_failed";
+    public const string CallbackOpened = "callback_opened";
+
+    /// <summary>Slice 780: the callback address could not be opened (nothing takes it, or the opening threw); one count per try, since Connect tries again.</summary>
+    public const string CallbackFailed = "callback_failed";
+
+    /// <summary>Slice 766 item 7: the grown-up gate was passed and the app starts the return to Sonos (the result or the opened address); the four endings above still say how it ended.</summary>
+    public const string Handback = "handback";
+
+    /// <summary>Slice 771 part C: the Plus rule on the Connect page. Plus offered (the store says no running plan), Plus opened (the grown-up took the offer), Plus taken (after the trip a running plan was found), Plus left (back from the trip with none),
+    /// store not reached (Connect stopped with "try again"), Plus refused (the Worker said Plus is needed although the store read said otherwise), and reconnect shown (the page opened when the kept 3-month date had passed).</summary>
+    public const string PlusOffered = "plus_offered";
+    public const string PlusOpened = "plus_opened";
+    public const string PlusTaken = "plus_taken";
+    public const string PlusLeft = "plus_left";
+    public const string StoreNotReached = "store_not_reached";
+    public const string PlusRefused = "plus_refused";
+    public const string ReconnectShown = "reconnect_shown";
+
+    public static readonly IReadOnlyList<string> All = [Shown, Next, Back, Skip, Close, QuickUpgraded, ResultReturned, ResultFailed, CallbackOpened, CallbackFailed, Handback, PlusOffered, PlusOpened, PlusTaken, PlusLeft, StoreNotReached, PlusRefused, ReconnectShown];
 }
 
 /// <summary>Slice 352: the controls a <c>tap</c> count names (closed list, equal to the Worker's <c>CONTROLS</c>). One flat list: the screen in the count says where it was.</summary>
@@ -290,7 +311,10 @@ public static class StoreOrigins
 {
     public const string NewBooks = "new_books";
 
-    public static readonly IReadOnlyList<string> All = [NewBooks];
+    /// <summary>Slice 775 C4: the book page was opened from "For grown-ups" at the end of a free preview.</summary>
+    public const string PreviewEnd = "preview_end";
+
+    public static readonly IReadOnlyList<string> All = [NewBooks, PreviewEnd];
 }
 
 /// <summary>Slice 724 part A: the origin a press on the new-books pop-up leaves for the Store's next book page. Taken once by the first book page opened after the press (a book of the pop-up's group), and cleared when the grown-up lock ends, so it never sticks to a later visit. Pure.</summary>
@@ -298,6 +322,7 @@ public sealed class StoreOriginHold
 {
     private readonly object _gate = new();
     private string _origin = string.Empty;
+    private string _bookId = string.Empty;
 
     /// <summary>A press on the pop-up passed the lock: the next book page of the group carries <paramref name="origin"/>.</summary>
     public void Set(string origin)
@@ -305,16 +330,32 @@ public sealed class StoreOriginHold
         lock (_gate)
         {
             _origin = origin;
+            _bookId = string.Empty;
+        }
+    }
+
+    /// <summary>Slice 775 C4: "For grown-ups" at the end of a preview passed the lock: the book page of <paramref name="bookId"/> (and no other) carries <paramref name="origin"/>.</summary>
+    public void SetForBook(string origin, string bookId)
+    {
+        lock (_gate)
+        {
+            _origin = origin;
+            _bookId = bookId;
         }
     }
 
     /// <summary>The origin for a book page now opened (empty when none): given only to a book of the group, and the hold is spent by the first book page either way.</summary>
-    public string TakeForBookPage(bool inGroup)
+    public string TakeForBookPage(bool inGroup) => TakeForBook(string.Empty, inGroup);
+
+    /// <summary>As <see cref="TakeForBookPage"/>, and also given to the one book <see cref="SetForBook"/> named; a page of any other book gets none and spends the hold.</summary>
+    public string TakeForBook(string bookId, bool inGroup)
     {
         lock (_gate)
         {
-            string origin = inGroup ? _origin : string.Empty;
+            bool named = _bookId.Length > 0 && string.Equals(_bookId, bookId, StringComparison.OrdinalIgnoreCase);
+            string origin = inGroup || named ? _origin : string.Empty;
             _origin = string.Empty;
+            _bookId = string.Empty;
             return origin;
         }
     }
@@ -325,6 +366,7 @@ public sealed class StoreOriginHold
         lock (_gate)
         {
             _origin = string.Empty;
+            _bookId = string.Empty;
         }
     }
 }

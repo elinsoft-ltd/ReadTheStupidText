@@ -645,6 +645,7 @@ $expected = [ordered]@{
     'cold-start'                  = @{ Apps = 'rtst,dino'; Estimate = 240; PerRun = 80; Pack = $true; Variant = 'aot' }
     'first-run-voice'             = @{ Apps = 'dino'; Estimate = 240; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 720 C3
     'highlight'                   = @{ Apps = 'rtst'; Estimate = 120; PerRun = $null; Pack = $true; Variant = 'debug' }
+    'kept-free-books'             = @{ Apps = 'dino'; Estimate = 300; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 773
     'language'                    = @{ Apps = 'rtst,dino'; Estimate = 180; PerRun = $null; Pack = $true; Variant = 'debug' }
     'memory-read'                 = @{ Apps = 'dino'; Estimate = 480; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 720 E2
     'notification-text'           = @{ Apps = 'rtst'; Estimate = 150; PerRun = $null; Pack = $true; Variant = 'debug' }

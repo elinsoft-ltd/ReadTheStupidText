@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+	<application android:label="Sonos caller (test)" android:allowBackup="false" />
+	<!-- Dino's Debug and released packages, so this app may see and start them. -->
+	<queries>
+		<package android:name="uk.sirous.dinoreader.dbg" />
+		<package android:name="uk.sirous.dinoreader" />
+	</queries>
+</manifest>

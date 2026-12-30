@@ -270,6 +270,9 @@ public sealed class StoreStoryTests : IDisposable
 
     private static void AssertEachIsStoredWithItsGender(Story story, IReadOnlyDictionary<string, Gender> expected)
     {
+        // Slice 746: a character this test expects but the cast lacks fails too (the loop below only sees the cast, so a missing character used to pass).
+        string[] missing = expected.Keys.Where(name => story.Cast.All(m => m.Name != name)).ToArray();
+        Assert.True(missing.Length == 0, $"the cast of {story.Title} lacks {string.Join(", ", missing)}, which this test expects");
         foreach (CastMember member in story.Cast)
         {
             Assert.True(expected.ContainsKey(member.Name), $"the cast has {member.Name}, which this test has no expected gender for");

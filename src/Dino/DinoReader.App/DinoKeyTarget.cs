@@ -117,6 +117,13 @@ internal static class DesktopTips
 		}
 	}
 
+	/// <summary>
+	/// A label's <c>LineHeight</c> multiplier for Windows' text size (Slice 746 a, c). Likely cause, not read in MAUI's source here: Windows makes <c>Label.LineHeight</c> a fixed <c>TextBlock.LineHeight</c> of
+	/// multiplier times the unscaled font size, while the text size setting enlarges only the glyphs, so two lines draw over each other at 225%. The multiplier times the scale keeps the lines the same
+	/// proportion apart as the glyphs; it is the multiplier itself at 100% and on every other head.
+	/// </summary>
+	public static double LineHeight(double multiplier) => multiplier * TextScale;
+
 	/// <summary>Sets the tooltip of an icon-only control to <paramref name="text"/>, followed by <paramref name="key"/> in brackets when there is one.</summary>
 	public static void Set(BindableObject element, string text, DinoKey? key = null)
 	{

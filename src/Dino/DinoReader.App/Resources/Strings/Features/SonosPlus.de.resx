@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="SonosPlus_Offer" xml:space="preserve"><value>Sonos braucht Dino Plus. Mit Dino Plus laufen alle Bücher auf deinen Lautsprechern, auch die kostenlosen.</value></data>
+  <data name="SonosPlus_SeePlans" xml:space="preserve"><value>Dino Plus ansehen</value></data>
+  <data name="SonosPlus_StoreNotReached" xml:space="preserve"><value>Dino konnte dein Abo nicht im Store prüfen. Prüfe deine Internetverbindung und versuche es noch einmal.</value></data>
+  <data name="SonosPlus_DaysLeft" xml:space="preserve"><value>Dino Plus: noch {0} Tage, bis {1}.</value></data>
+  <data name="SonosPlus_DayLeft" xml:space="preserve"><value>Dino Plus: noch 1 Tag, bis {0}.</value></data>
+  <data name="SonosPlus_EndsToday" xml:space="preserve"><value>Dein aktueller Zeitraum für Dino Plus endet heute.</value></data>
+  <data name="SonosPlus_Reconnect" xml:space="preserve"><value>Sonos bittet dich alle 3 Monate, dich neu zu verbinden.</value></data>
+  <data name="SonosPlus_ReconnectOn" xml:space="preserve"><value>Nächstes Mal: {0}.</value></data>
+  <data name="SonosPlus_ReconnectDue" xml:space="preserve"><value>Es ist Zeit, dich neu zu verbinden. Sonos verlangt das alle 3 Monate.</value></data>
+  <data name="SonosPlus_PhoneOnly" xml:space="preserve"><value>Um Sonos zu verbinden, öffne diesen Link auf deinem Handy. Dino für Windows kann das nicht.</value></data>
+  <data name="SonosPlus_NotOpened" xml:space="preserve"><value>Dino konnte die Sonos-App nicht öffnen. Öffne Sonos und versuche es noch einmal.</value></data>
+</root>

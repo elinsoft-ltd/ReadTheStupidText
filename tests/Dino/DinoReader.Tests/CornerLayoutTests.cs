@@ -211,4 +211,54 @@ public class CornerLayoutTests
         Assert.Equal(rail, shape.RailWidth);
         Assert.Equal(books.Left + rail, books.BesideRail(shape.RailWidth).Left);
     }
+
+    // Slice 746 line e: the open lock's tip shows only when the rail has the height for four tabs, the lock row and the tip.
+    private const double ThreeLineTip = 54;
+    private const double LockRow = 52;
+
+    [Fact]
+    public void A_phone_on_its_side_hides_the_lock_tip_where_it_would_push_the_lock_row_up()
+    {
+        CornerSizes sizes = CornerLayout.SizesOf(CornerLayout.ChromeOf(852, 411, windows: false));
+
+        Assert.False(CornerLayout.RailTipFits(300, sizes, LockRow, ThreeLineTip));
+    }
+
+    [Theory]
+    [InlineData(820, 1180, 1100)]
+    [InlineData(1180, 820, 740)]
+    public void A_tablet_rail_shows_the_lock_tip(double w, double h, double railHeight)
+    {
+        CornerSizes sizes = CornerLayout.SizesOf(CornerLayout.ChromeOf(w, h, windows: false));
+
+        Assert.True(CornerLayout.RailTipFits(railHeight, sizes, LockRow, ThreeLineTip));
+    }
+
+    [Fact]
+    public void A_Windows_window_shows_the_lock_tip()
+    {
+        CornerSizes sizes = CornerLayout.SizesOf(CornerLayout.CornerChromeOf(1280, 800, windows: true, foldable: false));
+
+        Assert.True(CornerLayout.RailTipFits(700, sizes, LockRow, ThreeLineTip));
+    }
+
+    [Fact]
+    public void A_taller_tip_from_large_text_hides_where_the_normal_one_fits()
+    {
+        CornerSizes sizes = CornerLayout.SizesOf(CornerLayout.CornerChromeOf(1280, 800, windows: true, foldable: false));
+        double height = 380;
+
+        Assert.True(CornerLayout.RailTipFits(height, sizes, LockRow, ThreeLineTip));
+        Assert.False(CornerLayout.RailTipFits(height, sizes, LockRow, ThreeLineTip * 3));
+    }
+
+    [Fact]
+    public void The_lock_tip_fits_exactly_when_the_rows_and_the_tip_add_up_to_the_rail()
+    {
+        CornerSizes sizes = CornerLayout.SizesOf(CornerLayout.ChromeOf(852, 411, windows: false));
+        double needed = (4 * sizes.TabHeight) + (5 * sizes.RailGap) + 1 + (3 * CornerLayout.RailFootGap) + LockRow + ThreeLineTip;
+
+        Assert.True(CornerLayout.RailTipFits(needed, sizes, LockRow, ThreeLineTip));
+        Assert.False(CornerLayout.RailTipFits(needed - 0.5, sizes, LockRow, ThreeLineTip));
+    }
 }

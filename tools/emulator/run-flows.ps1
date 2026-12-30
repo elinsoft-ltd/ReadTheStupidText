@@ -486,6 +486,36 @@ function Restore-FontScale([string]$Previous) {
     & $script:Adb -s $script:Serial shell settings delete system font_scale | Out-Null
 }
 
+# Slice 769 A3: every flow's end puts the emulator's rotation settings back to what they were at its start (a `setOrientation` step changes them for good). One read per key before, one after;
+# a restore command that fails or throws is a warning and never stops the run's other cleanups.
+function Read-RotationSettings {
+    $readings = @{}
+    foreach ($key in $script:RotationSettingKeys) {
+        try { $readings[$key] = ConvertTo-RotationReading ((& $script:Adb -s $script:Serial shell settings get system $key 2>$null) -join "`n") }
+        catch { $readings[$key] = $null }
+    }
+    return $readings
+}
+
+# Slice 780: true when the flow, or a flow file it runs (one level), holds a `setOrientation` step; only those flows need their rotation settings read and restored.
+function Test-FlowRotates([System.IO.FileInfo]$File) {
+    $text = Get-Content -LiteralPath $File.FullName -Raw
+    if ($text -match 'setOrientation') { return $true }
+    foreach ($ref in [regex]::Matches($text, '(?m)^\s*-?\s*(?:runFlow:|file:)\s*["'']?([\w./-]+\.yaml)')) {
+        $sub = Join-Path $File.DirectoryName $ref.Groups[1].Value
+        if ((Test-Path -LiteralPath $sub) -and (Get-Content -LiteralPath $sub -Raw) -match 'setOrientation') { return $true }
+    }
+    return $false
+}
+
+function Restore-RotationSettings($Before) {
+    if (-not $Before) { return }
+    foreach ($command in @(Get-RotationRestoreArguments $Before (Read-RotationSettings))) {
+        try { & $script:Adb -s $script:Serial @command | Out-Null; if ($LASTEXITCODE -ne 0) { Write-Host "ROTATION: warning, restore failed: settings $($command[2..($command.Count - 1)] -join ' ')" } }   # Slice 780: the whole command ('delete system <key>' or 'put system <key> <value>'), not its last two words
+        catch { Write-Host "ROTATION: warning, restore threw: $($_.Exception.Message)" }
+    }
+}
+
 # Slice 317 item 4: the result of a `# needs: voice` flow skipped on an emulator with no TTS engine; NotRun, so it is never counted as PASS.
 function New-NoVoiceSkipResult([System.IO.FileInfo]$File) {
     return [pscustomobject]@{ Name = $File.BaseName; Seconds = 0.0; Problem = $null; Crash = @(); CrashLog = ''; NotRun = (Format-NoVoiceSkipLine $File.BaseName); SkipReason = $script:SkipReasonNoVoice; Phases = ''; Retried = $null; FirstRunSeconds = 0.0; RunnerStuck = $false; StuckPid = 0; RetryLogs = @() }
@@ -529,7 +559,9 @@ function Invoke-Flow([string]$Maestro, [System.IO.FileInfo]$File) {
     $slowLink = $needs -contains 'slow-link'
     $throttleSet = $false
     $holdSet = $false
+    $rotationBefore = $null
     try {
+        if (Test-FlowRotates $File) { try { $rotationBefore = Read-RotationSettings } catch { $rotationBefore = $null } }   # Slice 769 A3: read before anything runs, only for a flow that rotates (Slice 780); restored in the finally
         if ($slowLink) {   # review: root first, before any stub: `adb root` restarts adbd and would drop a stub's `adb reverse`
             $holdSet = $true
             try { Enable-EmulatorRoot } catch { return New-FlowSetupFailure $File $_.Exception.Message }
@@ -569,6 +601,7 @@ function Invoke-Flow([string]$Maestro, [System.IO.FileInfo]$File) {
         foreach ($stub in $stubs) { try { Stop-NeedStub $stub } catch { Write-Host "STUB: warning, stop failed: $($_.Exception.Message)" } }   # only a stub this run started; a failed flow never leaves one listening
         if ($unmeteredSet) { try { Restore-MobileData } catch { Write-Host "MOBILE DATA: warning, restore failed: $($_.Exception.Message)" } }  # Slice 530: mobile data back on for the next flow (the emulator's default)
         if ($cellularSet) { try { Restore-Wifi } catch { Write-Host "WIFI: warning, restore failed: $($_.Exception.Message)" } }  # a failed flow never leaves Wi-Fi off for the next one
+        try { Restore-RotationSettings $rotationBefore } catch { Write-Host "ROTATION: warning, restore threw: $($_.Exception.Message)" }   # Slice 769 A3: a setOrientation flow never leaves the next one sideways
         if ($scaleSaved) { try { Restore-FontScale $previousScale } catch { Write-Host "FONT SCALE: warning, restore failed: $($_.Exception.Message)" } }  # ...nor a font scale on; the device's own value comes back
     }
 }

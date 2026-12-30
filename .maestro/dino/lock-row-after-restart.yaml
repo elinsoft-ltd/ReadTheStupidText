@@ -1,0 +1,66 @@
+# Slice 763 item 5: on a rail layout (Android tablet, iPad) the lock row and the selected Books tab are still there after the app is killed and started again, as the Windows shelf once lost them.
+# The skip-first-run hook stands in for the setup pages; every later start is plain (no hook), five in all: three upright, two sideways. Runs on RTST_Tablet and on an iPad simulator.
+# "Books, selected" is the tab's screen-reader description (CornerTabs.Restyle), in English; Maestro's `text` also matches the content description (Android) and the label (iOS).
+# LIMIT: on the simulator nothing on screen tells whether the rotation happened, and the iOS job only warns about a missing marker: read its "LOG MARKER FOUND: tabletUpright=False" line, else the sideways starts may be upright ones there.
+# iPad run: dispatch `dinoreader-ios-sim.yml` with device_patterns `iPad Pro 13-inch \(M[0-9]\)`; empty boots an iPhone. After a restart the lock must be below Settings, as only the rail lays it out.
+# needs: tablet
+# expect-log: HOOK skip-first-run ok
+# expect-log: layout=rail
+# expect-log: tabletUpright=True
+# expect-log: tabletUpright=False
+appId: uk.sirous.dinoreader.dbg
+name: The rail keeps its lock row and selected Books tab after a kill and restart
+onFlowComplete:
+  - setOrientation: PORTRAIT
+---
+- setOrientation: PORTRAIT
+- launchApp:
+    # No clearState: the flow only needs the shelf, and a simulator is a fresh install.
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+- assertVisible:
+    id: GalleryLock
+- repeat:
+    times: 3
+    commands:
+      - stopApp
+      # launchApp-restart: the check is about what a fresh process shows, so the app is killed and started again.
+      - launchApp
+      - extendedWaitUntil:
+          visible:
+            id: StoryTile
+          timeout: 120000
+      - extendedWaitUntil:
+          visible:
+            id: GalleryLock
+            below:
+              id: GallerySettings
+          timeout: 10000
+      - assertVisible:
+          id: CornerTabBooks
+          text: "Books, selected"
+- setOrientation: LANDSCAPE_LEFT
+- repeat:
+    times: 2
+    commands:
+      - stopApp
+      # launchApp-restart: the same check with the app started sideways.
+      - launchApp
+      - extendedWaitUntil:
+          visible:
+            id: StoryTile
+          timeout: 120000
+      - extendedWaitUntil:
+          visible:
+            id: GalleryLock
+            below:
+              id: GallerySettings
+          timeout: 10000
+      - assertVisible:
+          id: CornerTabBooks
+          text: "Books, selected"

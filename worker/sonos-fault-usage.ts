@@ -23,19 +23,77 @@ export const LinkStep = {
   TokenFailed: "token_failed",
   Refresh: "refresh",
   AccountReported: "account_reported",
-  // Slice 759: why a call's login was refused (beside its Client.AuthTokenExpired fault row).
+  // Slice 759: why a call's login was refused (beside its Client.AuthTokenExpired fault row), for a browse and, since Slice 780, for a refused refreshAuthToken.
+  // How to read the counts (Slice 780): `login_other_home` means "no linked home for this household", so a home that was unlinked or purged counts there too;
+  // `refused:app_link:no_state` is in old rows only ("Reauthorize account" sends a callback with no state, accepted since Slice 771 F1); `refused:confirm:*` counts refused calls, not failed adds, so a first
+  // refused call of a link that then succeeds is in it; a confirm that throws writes `refused:confirm:unavailable` and `confirm_refused`.
   LoginMissing: "login_missing",
   LoginPartial: "login_partial",
   LoginOtherHome: "login_other_home",
   LoginOldToken: "login_old_token",
+  // Slice 771 B4: a home reached the reconnect limit and was asked to connect again, and a home that was over it connected again.
+  ReconnectAsked: "reconnect_asked",
+  ReconnectDone: "reconnect_done",
 } as const;
 export type LinkStepName = (typeof LinkStep)[keyof typeof LinkStep];
+
+/**
+ * Slice 766 item 7: the links the flow refuses, each with a closed list of reasons (`sonos_link` detail `refused:<call>:<reason>`). Never an address, a code, a state or a household.
+ * `confirm_refused` and `token_failed` are still written beside these, so older numbers compare.
+ */
+export const RefusedCall = { AppLink: "app_link", Confirm: "confirm", Token: "token", Play: "play", Browse: "browse" } as const;
+export type RefusedCallName = (typeof RefusedCall)[keyof typeof RefusedCall];
+export const RefusalReason = {
+  NoHousehold: "no_household",
+  BadCallback: "bad_callback",
+  NoState: "no_state",
+  BadRequest: "bad_request",
+  NotSubscription: "not_subscription",
+  SubscriptionInactive: "subscription_inactive",
+  UnknownLink: "unknown_link",
+  RateLimited: "rate_limited",
+  NotLinked: "not_linked",
+  Unavailable: "unavailable",
+  // Slice 771 B4: "Sonos needs Plus" (a reason is a name only, never a home, token or proof).
+  NoPlan: "no_plan",
+  NoProof: "no_proof",
+  Ended: "ended",
+  ThreeMonths: "three_months",
+  StoreNotReached: "store_not_reached",
+} as const;
+export type RefusalReasonName = (typeof RefusalReason)[keyof typeof RefusalReason];
+/** The reasons each call may give; a pair not listed here is never written. */
+export const REFUSAL_REASONS: Readonly<Record<RefusedCallName, readonly RefusalReasonName[]>> = {
+  [RefusedCall.AppLink]: [RefusalReason.NoHousehold, RefusalReason.BadCallback, RefusalReason.NoState, RefusalReason.Unavailable],
+  [RefusedCall.Confirm]: [RefusalReason.BadRequest, RefusalReason.NotSubscription, RefusalReason.SubscriptionInactive, RefusalReason.UnknownLink, RefusalReason.RateLimited, RefusalReason.Unavailable, RefusalReason.NoPlan],
+  [RefusedCall.Token]: [RefusalReason.BadRequest, RefusalReason.NotLinked, RefusalReason.Unavailable, RefusalReason.ThreeMonths],
+  [RefusedCall.Play]: [RefusalReason.NoProof, RefusalReason.Ended, RefusalReason.ThreeMonths, RefusalReason.StoreNotReached],
+  [RefusedCall.Browse]: [RefusalReason.ThreeMonths],
+};
+const REFUSED_PREFIX = "refused";
+
+/** What a link call tells the counter when it refuses (set by sonos.ts and the confirm call; counting never changes the answer). */
+export type NoteRefusal = (call: RefusedCallName, reason: RefusalReasonName) => void;
+/** Slice 771 B4: the same for a step (reconnect asked, reconnect done). */
+export type NoteStep = (step: LinkStepName | (() => Promise<LinkStepName>)) => void; // Slice 780: a function is read only after the telemetry switch says a row can be written (a D1 lookup nobody waits for)
 
 const NO_BOOK_SOURCE = "none";
 const NO_VERSION = "";
 const FULL_WEIGHT = 1;
 const ISO_DAY_LENGTH = 10;
 const DETAIL_SEPARATOR = ":";
+/** Slice 771 F3: why a Sonos play report was not counted (`sonos_fault` detail `report_skipped:<reason>`): a closed list, a reason name only. */
+export const ReportSkip = {
+  UpdateOnly: "update_only", // an in-progress report, never a finished play
+  OtherType: "other_type", // neither `final` nor `update`, or not an object
+  NoId: "no_id",
+  NoPlayedTime: "no_played_time",
+  TooShort: "too_short",
+  UnknownBook: "unknown_book",
+} as const;
+export type ReportSkipName = (typeof ReportSkip)[keyof typeof ReportSkip];
+const REPORT_SKIPS: ReadonlySet<string> = new Set<string>(Object.values(ReportSkip));
+const REPORT_SKIPPED_PREFIX = "report_skipped";
 const UNPARSED_METHOD = "unparsed";
 /** Sonos SMAPI actions this service does not answer: the rest of portType SonosSoap in the Sonos WSDL 1.19.6 (read 2026-12-26). */
 const UNANSWERED_SMAPI_ACTIONS = [
@@ -55,13 +113,24 @@ export function linkStepEvent(step: LinkStepName, version: string | null, now: D
   return baseEvent(SONOS_LINK_EVENT, step, matches(VERSION_PATTERN, version) ? version : NO_VERSION, now);
 }
 
+/** The row for a refused link: `refused:app_link:bad_callback`; null for a call or reason that is not on the closed list. */
+export function linkRefusalEvent(call: RefusedCallName, reason: RefusalReasonName, version: string | null, now: Date): UsageEvent | null {
+  if (!(REFUSAL_REASONS[call] ?? []).includes(reason)) return null;
+  return baseEvent(SONOS_LINK_EVENT, [REFUSED_PREFIX, call, reason].join(DETAIL_SEPARATOR), matches(VERSION_PATTERN, version) ? version : NO_VERSION, now);
+}
+
 /** The row for a fault: `Client.AuthTokenExpired:getMetadata`. A method that is not a Sonos SMAPI action (a made-up SOAP action) is counted as `unparsed`. */
 export function faultEvent(code: string, method: string | null, now: Date): UsageEvent {
   const known = method !== null && KNOWN_METHODS.has(method) ? method : UNPARSED_METHOD;
   return baseEvent(SONOS_FAULT_EVENT, `${code}${DETAIL_SEPARATOR}${known}`, NO_VERSION, now);
 }
 
-async function write(usage: SpeakerUsage | undefined, event: UsageEvent, request: Request): Promise<boolean> {
+/** The row for a skipped play report: `report_skipped:too_short`; null for a reason that is not on the closed list. */
+export function reportSkipEvent(reason: ReportSkipName, now: Date): UsageEvent | null {
+  return REPORT_SKIPS.has(reason) ? baseEvent(SONOS_FAULT_EVENT, `${REPORT_SKIPPED_PREFIX}${DETAIL_SEPARATOR}${reason}`, NO_VERSION, now) : null;
+}
+
+async function write(usage:SpeakerUsage | undefined, event: UsageEvent, request: Request): Promise<boolean> {
   if (usage === undefined || usage.dataset === undefined) return false;
   try {
     if (!(await usage.telemetryEnabled())) return false;
@@ -86,6 +155,19 @@ function count(usage: SpeakerUsage | undefined, event: UsageEvent, request: Requ
 export function recordLinkStep(usage: SpeakerUsage | undefined, step: LinkStepName, request: Request, version: string | null = null, now: Date = new Date()): Promise<boolean> {
   if (matches(VERSION_PATTERN, version) && isUnstampedVersion(version)) return Promise.resolve(false);
   return count(usage, linkStepEvent(step, version, now), request);
+}
+
+/** Counts one refused link (Slice 766 item 7), production only like every row here; a 99.0.0 test build and a pair off the closed list write nothing. */
+export function recordLinkRefusal(usage: SpeakerUsage | undefined, call: RefusedCallName, reason: RefusalReasonName, request: Request, version: string | null = null, now: Date = new Date()): Promise<boolean> {
+  if (matches(VERSION_PATTERN, version) && isUnstampedVersion(version)) return Promise.resolve(false);
+  const event = linkRefusalEvent(call, reason, version, now);
+  return event === null ? Promise.resolve(false) : count(usage, event, request);
+}
+
+/** Slice 771 F3: counts one reason a play report was skipped, production only like every row here. */
+export function recordReportSkip(usage: SpeakerUsage | undefined, reason: ReportSkipName, request: Request, now: Date = new Date()): Promise<boolean> {
+  const event = reportSkipEvent(reason, now);
+  return event === null ? Promise.resolve(false) : count(usage, event, request);
 }
 
 export function recordSonosFault(usage: SpeakerUsage | undefined, code: string, method: string | null, request: Request, now: Date = new Date()): Promise<boolean> {

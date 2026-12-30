@@ -1,4 +1,4 @@
-# Slice 638: Store Get behind the REAL grown-up gate (no enter-grown-up hook): the lock, the 3 s hold, the sum, then the Store and Get downloads the book.
+# Slice 638: Store Get behind the REAL grown-up gate (no enter-grown-up hook): the lock, the 1 s hold, the sum, then the Store and Get downloads the book.
 # The Debug gate-solve hook answers the sum once the hold is done (it types on the pad's own path), so no raw tap and no reading of the sum from the screen is needed.
 # The pretend store (fake-purchases) makes one test book owned but not on the shelf, so its Store row offers Get; the Debug test store serves the download.
 # Phone sheet only: the hold is at the middle of the screen, 74% down (the S21), as in helpers/pass-grown-up-gate.yaml.
@@ -60,9 +60,9 @@ onFlowComplete:
     id: GalleryLock
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
-    visible: "Press and hold for 2 seconds.*"
+    visible: "Press and hold for 1 second.*"
     timeout: 15000
-# Maestro's longPressOn ends at 3000 ms, just short of the 3 s hold: a swipe of equal start and end held 3600 ms presses the ring.
+# the app's hold is 1 s (HoldTracker.GateHold): a swipe of equal start and end held 3600 ms presses the ring with a wide margin.
 - swipe:
     start: 50%, 74%
     end: 50%, 74%

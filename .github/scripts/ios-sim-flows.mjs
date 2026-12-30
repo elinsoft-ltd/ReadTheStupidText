@@ -8,6 +8,8 @@ import { join } from 'node:path';
 
 export const FLOW_DIR = '.maestro/dino/';
 export const MAX_FLOWS = 12;
+/** The only flow a release_spans run may start: a Release build has no test hooks, and this flow needs none (Slice 672). */
+export const STALL_FLOW = `${FLOW_DIR}ios-release-stall-spans.yaml`;
 const RUN_ALONE = /^#\s*run-alone:\s*(\S.*?)\s*$/m;
 
 /** The flows of the raw input: comma, space or newline separated, empty entries dropped. */
@@ -41,8 +43,13 @@ function batchProblem(flows, read) {
     return null;
 }
 
-/** { flows } when the input is fine, else { error } with the first problem. `exists` and `read` are injected so a test needs no files. */
-export function checkFlows(input, { exists, read }) {
+function releaseSpansProblem(flows) {
+    if (flows.length === 1 && flows[0] === STALL_FLOW) return null;
+    return `release_spans builds Release, which has no test hooks, so it runs only ${STALL_FLOW} alone; set flow to it and leave flows empty (got: ${flows.join(' ')})`;
+}
+
+/** { flows } when the input is fine, else { error } with the first problem. `exists`, `read` and `releaseSpans` are injected so a test needs no files. */
+export function checkFlows(input, { exists, read, releaseSpans = false }) {
     const flows = splitFlows(input);
     for (const flow of flows) {
         const problem = entryProblem(flow, exists);
@@ -50,12 +57,12 @@ export function checkFlows(input, { exists, read }) {
     }
     if (flows.length === 0) return { error: 'no flow given' };
     if (flows.length > MAX_FLOWS) return { error: `at most ${MAX_FLOWS} flows per run, got ${flows.length}` };
-    const batch = batchProblem(flows, read);
-    return batch ? { error: batch } : { flows };
+    const problem = (releaseSpans ? releaseSpansProblem(flows) : null) ?? batchProblem(flows, read);
+    return problem ? { error: problem } : { flows };
 }
 
 function main() {
-    const result = checkFlows(process.env.FLOW, { exists: existsSync, read: (flow) => readFileSync(flow, 'utf8') });
+    const result = checkFlows(process.env.FLOW, { exists: existsSync, read: (flow) => readFileSync(flow, 'utf8'), releaseSpans: process.env.RELEASE_SPANS === 'true' });
     if (result.error) {
         console.log(`::error::${result.error}`);
         process.exit(1);

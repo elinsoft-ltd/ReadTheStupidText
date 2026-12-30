@@ -8,7 +8,7 @@ using Sirous.Reading.Mobile.Shared.Testing;
 namespace DinoReader.Testing;
 
 /// <summary>
-/// Slice 400 item 3 (Debug builds only, never Release, never analytics): watches each page that appears for layout events (<c>SizeChanged</c> and <c>MeasureInvalidated</c>, the
+/// Slice 400 item 3 (the page watching is Debug only; the file and <see cref="Note"/> also compile into the Release measuring build, <c>DINO_STALL_SPANS</c>; never analytics): watches each page that appears for layout events (<c>SizeChanged</c> and <c>MeasureInvalidated</c>, the
 /// latter also raised for a descendant that invalidates its measure) and writes one <c>[Layout] slow page=... passes=... ms=...</c> line when a burst is long or large (<c>LayoutPassTally</c>).
 /// Aim: name the page behind the iOS scene-update 0x8BADF00D block (main thread in <c>ContentView layoutSubviews</c>). The counts are events, not native passes, so they point at a page, they do not measure a pass.
 /// The line goes to the test-hook log (RTST-TEST tag) and to layout-trace.log in the app's data folder, which dinoreader-ios-sim.yml prints (the iOS unified log does not carry app output).
@@ -235,7 +235,7 @@ internal static class LayoutPassTrace
 		}
 		catch (Exception)
 		{
-			// no-fallback: Debug-only diagnostics file; a failed write must not change the page
+			// no-fallback: diagnostics file (Debug and the Release measuring build); a failed write must not change the page
 		}
 	}
 }

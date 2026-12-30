@@ -14,6 +14,7 @@ public partial class StorePage
 {
 	private IReadOnlyList<string> _justArrivedIds = [];
 	private bool _lockWatched;
+	private string? _handedBookId; // Slice 775 C3: the book "For grown-ups" left; its page opens as soon as the list holds it
 
 	// Called first thing in Appearing: takes what the takeover left, once, and watches the lock so the group goes with it.
 	private void AcceptNewBooksHandOff()
@@ -30,12 +31,33 @@ public partial class StorePage
 			};
 		}
 
+		_handedBookId = BookPageHandOff.Take() ?? _handedBookId;
+		TryOpenHandedBook();
 		if (NewBooksHandOff.Take() is { } books)
 		{
 			_justArrivedIds = books.Select(b => b.Id).ToList();
 			CloseAllBooks(); // the books are on the home, at the top
 			_ = BackgroundWork.Run(FallbackArea.Store, () => HomeScroll.ScrollToAsync(0, 0, false), FallbackReason.StoreFailed);
 			NewBooksFlow.Log($"store group ids={_justArrivedIds.Count}");
+		}
+	}
+
+	// Slice 775 C3: opens the handed book's page once its row is in the list (never inside the render that found it); a lock that ended meanwhile drops it.
+	private void TryOpenHandedBook()
+	{
+		if (_handedBookId is not { } id)
+		{
+			return;
+		}
+
+		if (!_mode.IsGrownUp)
+		{
+			_handedBookId = null;
+		}
+		else if (_allRows.FirstOrDefault(row => string.Equals(row.Item.Id, id, StringComparison.OrdinalIgnoreCase)) is { } found)
+		{
+			_handedBookId = null;
+			Dispatcher.Dispatch(() => OpenBookPage(found));
 		}
 	}
 
@@ -59,6 +81,7 @@ public partial class StorePage
 	// Gives the group's cards their gold edge; runs at the start of every render, before the home draws its rows.
 	private void ApplyJustArrived()
 	{
+		TryOpenHandedBook(); // Slice 775 C3: the list may have landed after the Store appeared
 		List<StoreRow> group = JustArrivedRows();
 		foreach (StoreRow row in _allRows)
 		{

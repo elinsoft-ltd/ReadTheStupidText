@@ -81,9 +81,10 @@ internal static class ListenTrackFiles
         return true;
     }
 
-    /// <summary>True when the record lists the track, the track file is there and the clips on disk still hash to the record, so rebuilding would only rewrite the same track.</summary>
+    /// <summary>True when the record lists the track, the track file is there and the clips on disk still hash to the record, so rebuilding would only rewrite the same track.
+    /// Slice 771 E3: a track made before takes (no take in the record) has no title and ending clip, so it is never current: the next build makes take 1.</summary>
     internal static bool IsUpToDate(AudioPackRecord? record, string clipsFolder, string language) =>
-        record is not null && HashOrNull(clipsFolder, language) is { } hash && AudioPacks.Matches(record, hash) && !Problems(record, language, clipsFolder).Any();
+        record is { ListenTake: not null } && HashOrNull(clipsFolder, language) is { } hash && AudioPacks.Matches(record, hash) && !Problems(record, language, clipsFolder).Any();
 
     /// <summary>build-audio for one language; a failure is named and counted by the caller instead of ending the whole command.</summary>
     internal static bool TryBuildPack(string stem, string language, IReadOnlyDictionary<string, AudioPackRecord> before)
@@ -121,9 +122,9 @@ internal static class ListenTrackFiles
     }
 
     /// <summary>Deletes the tracks of this language that belong to another pack version, so the folder holds only the current one.</summary>
-    public static void RemoveOlder(string clipsFolder, string language, int version)
+    public static void RemoveOlder(string clipsFolder, string language, int version, int? take = null)
     {
-        string current = ListenTrackPlan.FileName(language, version);
+        string current = ListenTrackPlan.FileName(language, version, take);
         foreach (string path in Directory.EnumerateFiles(clipsFolder, $"listen-{language}-v*.m4a").Where(p => Path.GetFileName(p) != current))
         {
             File.Delete(path);
@@ -136,7 +137,7 @@ internal static class ListenTrackFiles
     /// </summary>
     public static IEnumerable<string> Problems(AudioPackRecord record, string language, string folder)
     {
-        string name = ListenTrackPlan.FileName(language, record.Version);
+        string name = ListenTrackPlan.FileName(language, record.Version, record.ListenTake);
         long? size = AudioCoverage.SizeInFolder(folder, name);
         if (!(record.ListenSeconds > 0))
         {
@@ -213,7 +214,7 @@ internal static class ListenTrackFiles
     /// <summary>Copies the committed track named for the record's version into <paramref name="targetFolder"/>. Throws when the record lists no length, the file is missing, or it is an LFS pointer (never pulled), so a pointer is never uploaded as the track.</summary>
     internal static void StageTrack(AudioPackRecord record, string language, string clips, string targetFolder)
     {
-        string name = ListenTrackPlan.FileName(language, record.Version);
+        string name = ListenTrackPlan.FileName(language, record.Version, record.ListenTake);
         string source = Path.Combine(clips, name);
         if (!(record.ListenSeconds > 0) || !File.Exists(source) || AudioPacks.IsLfsPointer(source))
         {

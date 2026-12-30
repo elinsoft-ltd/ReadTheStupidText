@@ -93,14 +93,17 @@ public class StoreBodyReaderTests
     }
 
     [Fact]
-    public async Task ASlowButMovingPart_IsNotAStall_BecauseTheTimerRestartsAfterEveryChunk()
+    public async Task EveryChunk_IsFollowedByARestartWithTheBytesSoFar_SoABodyOfAnyLengthIsNoStall() // Slice 780: renamed, the test checks the byte counts given to chunkDone, not a timer
     {
         var written = new List<long>();
+        var restartedAt = new List<long>();
 
-        // 8 chunks of 60 ms is 480 ms in all, longer than the 300 ms stall timeout, but no gap is.
-        await CopyWithStallTimerAsync(new FakeBody(8, 10, TimeSpan.FromMilliseconds(60), hangAtEnd: false), 1000, TimeSpan.FromMilliseconds(300), written, CancellationToken.None);
+        // Slice 769 A5: no real clock. The stall timer is whatever the caller restarts in chunkDone, so the property is that it restarts after every chunk, with the bytes so far:
+        // a body of any total length is no stall while each chunk is followed by a restart (the earlier version raced 60 ms pauses against a 300 ms timer and failed once on a loaded host).
+        await StoreBodyReader.CopyAsync(new FakeBody(8, 10, TimeSpan.Zero, hangAtEnd: false), 1000, Buffer, (chunk, _) => { written.Add(chunk.Length); return Task.CompletedTask; }, restartedAt.Add, CancellationToken.None);
 
         Assert.Equal(8, written.Count);
+        Assert.Equal([10L, 20, 30, 40, 50, 60, 70, 80], restartedAt);
     }
 
     [Fact]

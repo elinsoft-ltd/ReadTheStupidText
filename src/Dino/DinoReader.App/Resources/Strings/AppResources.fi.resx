@@ -150,8 +150,8 @@
   <data name="Book_RemoveBodyStore" xml:space="preserve"><value>Sen sivut, kuvat ja äänet poistetaan tästä puhelimesta. Voit lisätä sen uudelleen ilmaiseksi kaupasta.</value></data>
   <data name="Book_RemoveConfirm" xml:space="preserve"><value>Poista</value></data>
   <data name="Language_Footer" xml:space="preserve"><value>Toisella kielellä oleva tarina luetaan edelleen omalla kielellään, ellei sen tarinan kohdalla ole valittu Käännä omalle kielelleni.</value></data>
-  <data name="Gate_HoldBody" xml:space="preserve"><value>Paina ja pidä 2 sekuntia.</value></data>
-  <data name="Gate_HoldDescription" xml:space="preserve"><value>Paina ja pidä 2 sekuntia</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>Paina ja pidä 1 sekunti.</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>Paina ja pidä 1 sekunti</value></data>
   <data name="Gallery_CornerTitle" xml:space="preserve"><value>Aikuisten nurkka</value></data>
   <data name="Lock_Locked" xml:space="preserve"><value>Lukittu</value></data>
   <data name="Lock_Unlocked" xml:space="preserve"><value>Avattu</value></data>
@@ -427,7 +427,6 @@
   <data name="SonosLink_Expired" xml:space="preserve"><value>Tämä linkki on vanhentunut. Aloita alusta Sonos-sovelluksesta.</value></data>
   <data name="SonosLink_Busy" xml:space="preserve"><value>Dinon kauppa on juuri nyt kiireinen. Yritä hetken kuluttua uudelleen.</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>Yritä uudelleen</value></data>
-  <data name="SonosLink_FreeOnly" xml:space="preserve"><value>Yhdistetty, mutta Sonosissa soivat vain ilmaiset kirjat. Dino ei voinut vahvistaa tilaustasi. Avaa Dino uudelleen, kun tilaus näkyy aktiivisena, niin maksulliset kirjat tulevat mukaan.</value></data>
   <data name="NewBooks_Tag" xml:space="preserve"><value>UUSI</value></data>
   <data name="NewBooks_HeadingOne" xml:space="preserve"><value>Uusi kirja on täällä!</value></data>
   <data name="NewBooks_HeadingMany" xml:space="preserve"><value>{0} uutta kirjaa on täällä!</value></data>

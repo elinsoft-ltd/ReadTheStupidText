@@ -33,3 +33,8 @@ name: Korean picked in onboarding shows Korean text and flag
     visible:
       id: OnboardingLanguages
     timeout: 15000
+# The screens turned Korean: the page heading holds the Korean text of Onboarding_LanguagesTitle (AppResources.ko.resx) and no longer the English "Stories in".
+- extendedWaitUntil:
+    visible: "이야기 언어"
+    timeout: 10000
+- assertNotVisible: "Stories in"

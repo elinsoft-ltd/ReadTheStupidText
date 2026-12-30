@@ -58,6 +58,31 @@ internal sealed partial class FakePurchases(string storeName) : IBookPurchases
     /// <summary>Slice 647: store products the pretend store answers WITHOUT a price (the store answered, this product has none), while its other products keep <see cref="Price"/>. The <c>unpriced=&lt;stem|id&gt;,...</c> hook fills it.</summary>
     public HashSet<string> UnpricedProducts { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>Slice 775 part A: the plain number of <see cref="Price"/> the pretend store gives beside the text, in <see cref="PriceCurrency"/>.</summary>
+    public decimal PriceAmount { get; set; } = 0.99m;
+
+    /// <summary>Slice 775 part A: the currency code the pretend store gives with the amount.</summary>
+    public string PriceCurrency { get; set; } = "USD";
+
+    /// <summary>Slice 775 part A: store products on offer in the pretend store: each one's normal price (as an amount in <see cref="PriceCurrency"/>) is this much higher than <see cref="PriceAmount"/>. A test fills it; no hook word yet (part D's flows add one).</summary>
+    public Dictionary<string, decimal> OfferProducts { get; } = new(StringComparer.Ordinal);
+
+    // The details the pretend store gives beside each book's price: the same product, the amount, the currency, and the normal price for a product on offer. Plans have none.
+    private Dictionary<string, BookPrice> BookDetails(Dictionary<string, string> prices)
+    {
+        var details = new Dictionary<string, BookPrice>(StringComparer.Ordinal);
+        foreach ((string product, string shown) in prices.Where(p => !SubscriptionProducts.Is(p.Key)))
+        {
+            decimal? normal = OfferProducts.TryGetValue(product, out decimal higher) ? PriceAmount + higher : null;
+            if (BookPrice.From(shown, PriceAmount, PriceCurrency, normalAmount: normal) is { } price)
+            {
+                details[product] = price;
+            }
+        }
+
+        return details;
+    }
+
     private const int PretendStoreCode = 2; // Play's SERVICE_UNAVAILABLE: a code PriceReadRetry asks again
 
     /// <summary>Slice 397: whether the pretend store allows the free trial (false = the account used it: the plain-price card). The <c>trial=used</c> hook switches it off.</summary>
@@ -236,7 +261,7 @@ internal sealed partial class FakePurchases(string storeName) : IBookPurchases
             proofs[plan] = "fake-sub-token-" + plan;
         }
 
-        return new PurchaseSnapshot(prices, owned, new HashSet<string>(PendingProducts), proofs, true, Subscription: status, TrialAvailable: productIds.Any(SubscriptionProducts.Is) ? TrialAvailable : null);
+        return new PurchaseSnapshot(prices, owned, new HashSet<string>(PendingProducts), proofs, true, Subscription: status, TrialAvailable: productIds.Any(SubscriptionProducts.Is) ? TrialAvailable : null, Currency: PriceCurrency, Details: BookDetails(prices));
     }
 }
 #endif

@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-29 (PR #2745), not merged yet. It takes effect only with the next Dino Windows release; this slice sent nothing to the Store.*
+*Built 2026-12-29, merged as PR #2745 (ce97814cd). It takes effect only with the next Dino Windows release; this slice sent nothing to the Store.*
 
 **Untried:** that a release's `msstore submission update` carrying the English title "Dino: Kids Books & Stories" is published under that title, and that the same call accepts the German title from `de.md` (Slice 412: the API refused a localized title that is not a reserved name, HTTP 400).
 
@@ -74,13 +74,13 @@ The change reaches the Store only with a release; this slice sends nothing by it
 - Applied #1, the only important finding (`reviews/s762-high.md`): a release now warns when no English or no German listing took the title (commit 480c1b5a5).
 - The second pass (`reviews/s762-medium.md`) found nothing important. The small findings of both passes are listed below.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-29)
 
 For `.github/CLAUDE.md`:
 
 - Every Dino release sends the Microsoft Store titles from the repo: `publicName` (`tools/dino/public-name.json`) on the `en*` listings, `## Title` of `docs/store-listings/dino/de.md` on the German one (`.github/scripts/store-listings.mjs`). A `submission get` or `partner-center-read.yml` that shows no title for a language code with no region (`fr`, `de`) does not prove the title is missing: check the public Store page. ([Slice 762](docs/plan/slices/762-dino-microsoft-store-english-name.md))
 
-#### For plan.md
+#### For plan.md (lifted 2026-12-29)
 
 - *Watch:* after the next Dino Windows release: `partner-center-read.yml` prints the en-us title "Dino: Kids Books & Stories", https://apps.microsoft.com/detail/9N9VHRLCZXN5?hl=en-US shows it, and the German page still shows "Dino: Kinderbuch & Geschichten".
 
@@ -91,11 +91,4 @@ For `.github/CLAUDE.md`:
 
 #### Small review findings (not fixed)
 
-- .github/scripts/store-listings.mjs:169 the `mergeListings` comment still says Dino's `en` and `de` are kept exactly and does not describe `titles` or `log` (reviews/s762-high.md #2)
-- .github/scripts/store-listings.mjs:230 a corrupt `public-name.json` is reported as "missing publicName", and neither title is length-checked (reviews/s762-high.md #3)
-- .github/scripts/store-listings.mjs:219 pointless aliases `read` and `sent`, and the `Listings` lookup is repeated (reviews/s762-high.md #4)
-- docs/plan/slices/762-dino-microsoft-store-english-name.md (item 1) ticked though the submission history was not read, and the name reservation is dated differently in `microsoft.md` and the probe notes (reviews/s762-high.md #5)
-- .github/workflows/store-submit.yml:107 a single file path in the sparse checkout, with no test tying it to what the script reads (reviews/s762-high.md #6)
-- .github/scripts/store-listings.mjs:204 a warning fires for a language the caller gave no title for (reviews/s762-medium.md #1)
-- .github/scripts/store-listings.mjs:204 the warning check matches by prefix, unlike the targeting (reviews/s762-medium.md #2)
-- .github/scripts/store-listings.test.mjs:360 no test with only one of the two titles (reviews/s762-medium.md #3)
+- 8 lines, moved to docs/plan/small-findings.md

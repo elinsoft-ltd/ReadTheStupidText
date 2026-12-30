@@ -66,7 +66,7 @@ function Unlock-Shelf {
     # The real gate (hold, then the sum), never a bypass.
     Enter-KidsShelf
     Invoke-Uia (Wait-Until { Find-UiaVisibleById (Get-DinoWindow) 'GalleryLock' } 15 'FAIL the lock is not on the shelf')
-    $ring = { Wait-Until { Find-UiaExact (Get-DinoWindow) 'Press and hold for 2 seconds' } 15 'FAIL the gate did not open' }
+    $ring = { Wait-Until { Find-UiaExact (Get-DinoWindow) 'Press and hold for 1 second' } 15 'FAIL the gate did not open' }
     $answer = [string](Invoke-GateHold -FindRing $ring -PackageName $PackageName -HoldMs 3500)
     $key = Find-UiaExact (Get-DinoWindow) $answer 'Button'
     if (-not $key) { throw "FAIL no answer key $answer on the gate" }

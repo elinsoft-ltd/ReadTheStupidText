@@ -39,6 +39,7 @@ const EVENTS = 'worker/events/zz-new.ts';
 const LISTS = {
   '.github/scripts/check-reader-schema.test.mjs': [CORE_RULES],
   '.github/scripts/cancel-superseded.test.mjs': [WORKFLOW],
+  '.github/scripts/dino-content-expected.test.mjs': [WORKFLOW],   // Slice 769 A4: lists the workflows to find jobs that run DinoReader.Tests
   '.github/scripts/play-upload.test.mjs': [WORKFLOW],
   '.github/scripts/rerun-no-runner.test.mjs': [WORKFLOW],
   '.github/scripts/ship-targets.test.mjs': [WORKFLOW, '.github/scripts/zz-new.mjs'],
@@ -65,12 +66,14 @@ const LISTS = {
   [`${DINO}NewBooksPushTests.cs`]: [APP_CS],
   [`${DINO}NoHardCodedUiTextTests.cs`]: [APP_CS],
   [`${DINO}AnimalSoundClipTests.cs`]: [`${APP}Resources/Raw/animal-sounds/zz-new.m4a`],
+  [`${DINO}AndroidResourceShrinkTests.cs`]: [`${APP}MauiProgram.cs`, 'src/Shared/Sirous.Reading.Mobile.Shared/PackStatusText.cs'], // real files: the picker reads a .cs before it looks at SCANNER_READS
   [`${DINO}FullShelfPlanTests.cs`]: ['.maestro/dino/store-shot-ios-zz-new.yaml', '.maestro/dino/needs-file/store-shot-zz-new.yaml'],
   [`${DINO}PreviewShelfGuardTests.cs`]: [APP_CS],
   [`${DINO}PushedPageBackArrowSourceGuardTests.cs`]: [APP_CS],
   [`${DINO}IosAppLanguagesTests.cs`]: [`${APP}Resources/Strings/AppResources.zz.resx`],
   [`${DINO}LifecycleSubscriptionTests.cs`]: [APP_CS],
   [`${DINO}AutomationIdAssignmentTests.cs`]: [APP_CS],
+  [`${DINO}CoveredViewGuardTests.cs`]: [APP_CS, CORE_RULES],   // Slice 769 B1: every *.cs under src/Dino
   [`${DINO}WorkerEventsSource.cs`]: [EVENTS],
   [`${SHARED}WorkerEventsSource.cs`]: [EVENTS],
   [`${SHARED}Crashes/UncleanFollowUpTests.cs`]: [APP_CS],

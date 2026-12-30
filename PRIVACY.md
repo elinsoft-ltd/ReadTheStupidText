@@ -156,6 +156,10 @@ A count is a name plus a few values from fixed lists:
   book or its audio) and how the download ended (done, failed, cancelled, or only its audio cancelled), each about the
   store book's catalogue id and the app language from fixed lists; no title and no text.
 
+- `kept_free` (Dino): that one of the four books that used to be free, which this phone already holds, opened on the
+  shelf, downloaded again, updated or was refused by our server (one of four fixed words), about the store book's
+  catalogue id and the app language; no title and no text.
+
 - `shelf_arrived`, `download_plan`, `first_download` and `quality_upgrade` (Dino): how books come while the app is
   used: whether none, some or all of the added books could be opened shortly after the shelf first showed them (and the picture quality of the first of them), whether the
   internet was judged normal or slow on a phone or a tablet, or that a grown-up had chosen to download only high

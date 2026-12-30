@@ -45,6 +45,7 @@ const SCANNER_GROUP = 'dino-scanners';
  * Dino source change never needs it; the lines of the files it does read start it. Checked each run by `test-map-areas.mjs`.
  */
 export const SCANNER_READS = {
+    'DinoReader.Tests.AndroidResourceShrinkTests': [`${APP}**`, 'src/Shared/Sirous.Reading.Mobile.Shared/**'],
     'DinoReader.Tests.AspectRatioViewSourceGuardTests': [`${APP}AspectRatioView.cs`],
     'DinoReader.Tests.AnimalFromBookTests': [`${APP}StoryVoicing.cs`, `${APP}SettingsRows.cs`],
     'DinoReader.Tests.IosFirebasePlistTests': [`${APP}Platforms/iOS/GoogleService-Info.plist`],
