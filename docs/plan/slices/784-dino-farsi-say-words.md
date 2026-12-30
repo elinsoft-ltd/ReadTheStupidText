@@ -40,9 +40,17 @@ Owner, 2026-12-30, on a book page: "it says "shalaap" instead of "shaalaap". Thi
 
 ## Changed while building
 
-- Item 4 (2026-12-30): 23 Gemini batch requests gave the 24 Farsi clips of the 14 books. Their Farsi listening tracks were rebuilt, their versions raised and the content pushed ([dino-content PR 49](https://github.com/elinsoft-ltd/dino-content/pull/49), open when this was written; `content.lock` pins `e44d53a0`).
+- Item 4 (2026-12-30): 23 Gemini batch requests gave the 24 Farsi clips of the 14 books. Their Farsi listening tracks were rebuilt, their versions raised and the content pushed ([dino-content PR 49](https://github.com/elinsoft-ltd/dino-content/pull/49), open; `content.lock` pins `77d805d7`, which holds `e44d53a0` and dino-content main with fox-and-crow).
 - The build also rewrote the two committed test books, `gingerbread-man.dino` and `three-little-pigs.dino`; they are committed with the new pin.
 - Book steps on the PC: `check-audio` reported "All 308 audio manifests line up" (14 books x 22 languages) and the build passed for each book. BookBuilder `check` failed on this PC, naming other books' missing back covers and two other books (good-enough, tortoise-and-hare) whose pictures and audio were never pulled here; GitHub runs it with the full content.
+
+## Heard by a model (2026-12-30), not verified by ear
+
+gemini-3.7-flash wrote each new clip down in Latin letters six times; the count is the hearings with the vowel right. The control, the clip the owner accepted (north-wind-and-sun 64), got 4 of 6.
+
+- At or above the control: billy-goats-gruff 78 (6), freddy-and-the-slipper 50 and 117 (6), town-mouse-country-mouse 13 and 45 (6), ant-and-grasshopper 67 (6), little-red-hen 94 (6) and 98 (4), three-little-pigs 62 (6), destination-seagull-island 42 and 116 (6), ugly-duckling 14 and 92 (6).
+- Below the control, still installed as recorded: billy-goats-gruff 58 (0), gingerbread-man 56 (0), gol-baghali-cat 35, 43 and 45 (0), little-red-hen 3 and 97 (0), x-marks-the-treasure 89 (1), fisherman-and-jinni 90 (3, with a break inside the word), love-from-seagull-island 24 (2), red-riding-hood 61 (0: "fah" instead of "bah").
+- Retakes stopped on the first 429 (monthly spending cap). Takes not yet heard: three of billy-goats-gruff 58, three of gingerbread-man 56, two of gol-baghali-cat 35, in `ReadTheStupidText-worktrees/reviews/s784-takes/`. None is installed, no other spelling was tried and the list is unchanged.
 
 ## From review
 
@@ -62,6 +70,7 @@ Owner, 2026-12-30, on a book page: "it says "shalaap" instead of "shaalaap". Thi
 
 ## Not yet verified
 
-- [owner] Listen to a sample of the new Farsi clips (nobody here can hear audio).
-- [session] The Dino test groups (dino-tests-1/2/3, which hold `SayWordsTests`) and BookBuilder `check` with the full content pass on GitHub for PR 2844.
+- [session] Eleven clips are below the control (list above): hear the eight takes, record the rest, install what passes, rebuild those books' Farsi tracks. Needs the Gemini spending cap raised.
+- [owner] Listen to a sample of the new Farsi clips (a model heard them; no person here can).
+- [session] GitHub passes again on PR 2844 with the pin that also holds fox-and-crow (`77d805d7`).
 - [session] After the merge, the `dino-store.yml` run uploads the 14 books.
