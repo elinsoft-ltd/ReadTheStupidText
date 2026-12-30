@@ -62,6 +62,12 @@ on:
       committed:
         description: "'true' only when this run's own final step committed the submission (msstore submission publish exited 0)."
         value: ${{ jobs.submit.outputs.committed }}
+      listing_text_ok:
+        description: "'true' only when all built listing text went into the submission with no language left out (Slice 783)."
+        value: ${{ jobs.submit.outputs.listing_text_ok }}
+      listing_text_note:
+        description: 'When listing_text_ok is not true: what went in and which languages were left out, or why no update went in.'
+        value: ${{ jobs.submit.outputs.listing_text_note }}
   workflow_dispatch:
     inputs:
       tag:
@@ -91,6 +97,8 @@ jobs:
     timeout-minutes: 90
     outputs:
       committed: ${{ steps.commit.outputs.committed }}
+      listing_text_ok: ${{ steps.commit.outputs.text_ok }}
+      listing_text_note: ${{ steps.commit.outputs.text_note }}
     # Slice 374: `msstore publish`, `submission get/update/publish` all act on the app's ONE pending draft, so two runs for the same
     # product (a manual dispatch during a release) must never interleave. Queued, never cancelled: a cancel after --noCommit would
     # leave an uncommitted draft.
@@ -272,25 +280,18 @@ jobs:
           # The output is now copied to a file (still streamed to the log), and on a failure the lines that name the reason are repeated as an
           # ::error:: annotation, with the submission id(s) the CLI printed. This workflow never deletes or retries anything itself; note the CLI's
           # own `publish` may replace a pending submission. A pending submission made outside the API is the owner's to handle (store-publishing rule).
+          #
+          # Slice 783: the verbose output holds the package upload address (a query string, wrapped over lines). It goes to a file, never to the log:
+          # the log gets only what msstore-output.mjs prints (every address and secret removed from the whole text), and a failing cleaner prints a notice.
           $publishLog = Join-Path $env:RUNNER_TEMP 'msstore-publish.log'
           msstore publish "out\$($env:PACKAGE).msixbundle" `
-            -id "${{ inputs.product_id }}" -ut 300 -v --noCommit 2>&1 | Tee-Object -FilePath $publishLog
+            -id "${{ inputs.product_id }}" -ut 300 -v --noCommit *> $publishLog
           $publishExit = $LASTEXITCODE
+          node .github/scripts/msstore-output.mjs clean --file $publishLog | Out-Host
           if ($publishExit -ne 0) {
-            $reason = ''
-            $links = ''
-            if (Test-Path -LiteralPath $publishLog) {
-              $esc = [char]27
-              $lines = @(Get-Content -LiteralPath $publishLog | ForEach-Object { ($_ -replace "$esc\[[0-9;]*[A-Za-z]", '').Trim() })
-              # Every line that names the real reason (kept in full), then the first few generic error lines not already kept.
-              $key = @($lines | Where-Object { $_ -match '(?i)Ingestion API|can only update|in-progress submission' } | Select-Object -Unique -First 6)
-              $generic = @($lines | Where-Object { $_ -match '(?i)exception|error|fail' -and $key -notcontains $_ } | Select-Object -Unique -First 4)
-              $reason = (@($key) + @($generic) | ForEach-Object { if ($_.Length -gt 300) { $_.Substring(0, 300) + '...' } else { $_ } }) -join ' | '
-              $links = @(Select-String -Path $publishLog -Pattern '[0-9A-Z]{12}/submissions/\d+' -AllMatches -CaseSensitive |
-                ForEach-Object { $_.Matches.Value } | Select-Object -Unique) -join ', '
-            }
-            if (-not $reason) { $reason = 'no error line in the CLI output; read the full log above' }
-            if (-not $links) { $links = 'none printed' }
+            $found = @(node .github/scripts/msstore-output.mjs reason --file $publishLog)
+            $reason = if ($found.Count -gt 0 -and $found[0]) { $found[0] } else { 'no error line in the CLI output; read the cleaned log above' }
+            $links = if ($found.Count -gt 1 -and $found[1]) { $found[1] } else { 'none printed' }
             $message = "msstore publish failed ($publishExit): $reason. Submission id(s) (product id/submissions/number, not a URL): $links. If an in-progress submission made outside the API exists, the owner handles it in Partner Center, then re-run."
             # GitHub workflow-command escaping: % first, then CR and LF.
             $message = $message.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
@@ -310,34 +311,65 @@ jobs:
         shell: pwsh
         run: |
           $id = "${{ inputs.product_id }}"
+          $cli = '.github/scripts/msstore-output.mjs'
+          # Slice 783: every msstore call here writes to a file and the log gets only the cleaned text (no address, token or secret; `submission update`
+          # prints the submission with its FileUploadUrl on success). Returns the CLI's exit code.
+          function Invoke-Msstore([string]$Log, [string[]]$MsArgs) {
+            & msstore @MsArgs *> $Log
+            $code = $LASTEXITCODE
+            node $cli clean --file $Log | Out-Host
+            return $code
+          }
+          # GitHub workflow-command escaping: % first, then CR and LF.
+          function Format-Annotation([string]$Text) { return $Text.Replace('%', '%25').Replace("`r", ' ').Replace("`n", ' ') }
           # Best-effort: the listing text is a nice-to-have, so any failure here (get, merge, update) only warns, and the draft the
           # package is in is still committed below. A failed `update` is a single PUT and leaves the draft unchanged.
+          # Slice 783: three attempts in order, the first the Store takes is the one that stays: all built text; the languages the draft already lists
+          # plus the titles; the titles alone. `text_ok` is `true` only when the first went in with no language left out; otherwise `text_note` says
+          # what went in and which languages were not sent (or why no update was reached), and release-dino.yml's store-listing-text-check fails on it.
           # --output-stream stderr keeps the CLI's progress markup out of the JSON on stdout (msstore-cli v0.4.4).
-          $listingsOk = $false
+          $textOk = 'false'
+          $textNote = 'the text step ended before an update was tried'
           try {
             $app = switch ($env:PACKAGE) { 'ReadTheStupidText.App' { 'rtst' } 'DinoReader.App' { 'dino' } default { throw "Unknown package $($env:PACKAGE)" } }
-            msstore submission get $id --output-stream stderr | Out-File -Encoding utf8 draft.json
-            if ($LASTEXITCODE -ne 0) { throw "msstore submission get failed ($LASTEXITCODE)" }
-            node .github/scripts/store-listings.mjs --app $app --submission draft.json --out merged.json
-            if ($LASTEXITCODE -ne 0) { throw "Merging the $app listings failed ($LASTEXITCODE)" }
-            msstore submission update $id --payload merged.json
-            if ($LASTEXITCODE -ne 0) { throw "msstore submission update failed ($LASTEXITCODE)" }
-            $listingsOk = $true
+            msstore submission get $id --output-stream stderr 2> get.err | Out-File -Encoding utf8 draft.json
+            $getExit = $LASTEXITCODE
+            node $cli clean --file get.err | Out-Host
+            if ($getExit -ne 0) { throw "msstore submission get failed ($getExit)" }
+            $sent = ''
+            foreach ($mode in 'full', 'existing', 'titles') {
+              Remove-Item report.json, update.log -ErrorAction SilentlyContinue
+              node .github/scripts/store-listings.mjs --app $app --submission draft.json --mode $mode --report report.json --out merged.json
+              if ($LASTEXITCODE -ne 0) { throw "Merging the $app listings failed ($LASTEXITCODE)" }
+              $updateExit = Invoke-Msstore 'update.log' @('submission', 'update', $id, '--payload', 'merged.json', '-v')
+              if ($updateExit -eq 0) { $sent = $mode; break }
+              $why = @(node $cli reason --file update.log)[0]
+              Write-Host "::warning::$(Format-Annotation "msstore submission update ($mode) was refused ($updateExit): $why")"
+            }
+            if (-not $sent) { throw 'msstore submission update was refused in all three forms (full text, existing languages and titles, titles only)' }
+            # An update went in; an unreadable report must not turn that into "no text update went in".
+            $left = try { @((Get-Content report.json -Raw | ConvertFrom-Json).leftOut) -join ', ' } catch { 'unknown (the report could not be read)' }
+            $went = @{ full = 'all built text'; existing = 'the existing languages and the titles'; titles = 'the titles only' }[$sent]
+            if ($sent -eq 'full' -and -not $left) { $textOk = 'true'; $textNote = '' } else { $textNote = "sent $went; languages left out: $(if ($left) { $left } else { 'none' })" }
           } catch {
-            Write-Host "::warning::Store listing text was not updated for this release: $($_.Exception.Message)"
+            $textNote = "no text update went in: $($_.Exception.Message)"
           }
-          if ($listingsOk) { Write-Host "Listing text merged into the draft." }
+          if ($textOk -eq 'true') { Write-Host "Listing text merged into the draft." }
+          else { Write-Host "::warning::$(Format-Annotation "Store listing text was not fully updated for this release: $textNote")" }
+          "text_ok=$textOk" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          # A job output is plain text (no percent-encoding): only line breaks are removed.
+          "text_note=$($textNote.Replace("`r", ' ').Replace("`n", ' '))" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
           # Always commit the draft: a release must never end with an uncommitted submission. This one stays loud.
           # Slice 317 item 5: one retry after 60 s when the commit fails (the Ingestion API answered 5xx in run 42449477730 and 502 in run 43530984548).
           # `submission publish` commits the app's existing pending draft and never creates a submission, so running it twice is safe: a second run on an
           # already committed or missing draft fails cleanly (see the slice file for what the CLI docs say).
-          msstore submission publish $id
-          if ($LASTEXITCODE -ne 0) {
-            Write-Host "::warning::msstore submission publish failed ($LASTEXITCODE); retrying once in 60 s."
+          $commitExit = Invoke-Msstore 'commit.log' @('submission', 'publish', $id)
+          if ($commitExit -ne 0) {
+            Write-Host "::warning::msstore submission publish failed ($commitExit); retrying once in 60 s."
             Start-Sleep -Seconds 60
-            msstore submission publish $id
+            $commitExit = Invoke-Msstore 'commit.log' @('submission', 'publish', $id)
           }
-          if ($LASTEXITCODE -ne 0) { throw "msstore submission publish failed ($LASTEXITCODE)" }
+          if ($commitExit -ne 0) { throw "msstore submission publish failed ($commitExit)" }
           "committed=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append   # Slice 317: the caller's marker job tags only on this
 
       # Slice 377 item 2: the package is in the draft but the commit step did not finish (timed out, cancelled or failed): the release never reached

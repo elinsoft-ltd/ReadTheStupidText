@@ -184,7 +184,15 @@ jobs:
   # rerun-no-runner.yml (one `gh run rerun --job` per no-runner job, same commit and matrix).
   name-cancelled-builds-dino:
     needs: [shared, build-dinowin, build-dinoapp, build-dinoios]
-    if: ${{ !cancelled() && contains(needs.*.result, 'cancelled') }}
+    # "Ended without a runner" = any result other than success, failure and skipped (GitHub documents `cancelled`, but a job no
+    # runner ever took was not seen as `cancelled` here, Slice 768). No loop in an expression, so each job is written out.
+    if: >-
+      ${{ !cancelled() && (
+      (needs.shared.result != 'success' && needs.shared.result != 'failure' && needs.shared.result != 'skipped')
+      || (needs.build-dinowin.result != 'success' && needs.build-dinowin.result != 'failure' && needs.build-dinowin.result != 'skipped')
+      || (needs.build-dinoapp.result != 'success' && needs.build-dinoapp.result != 'failure' && needs.build-dinoapp.result != 'skipped')
+      || (needs.build-dinoios.result != 'success' && needs.build-dinoios.result != 'failure' && needs.build-dinoios.result != 'skipped')
+      ) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -194,9 +202,10 @@ jobs:
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: |
-          cancelled=$(jq -r 'to_entries[] | select(.value.result == "cancelled") | .key' <<< "$NEEDS" | paste -sd, -)
-          echo "::error::Build job(s) ended cancelled while the run was not cancelled (no runner took them): ${cancelled}."
-          echo "### Build job cancelled (no runner): ${cancelled}" >> "$GITHUB_STEP_SUMMARY"
+          cancelled=$(jq -r 'to_entries[] | select(.value.result | IN("success", "failure", "skipped") | not) | .key' <<< "$NEEDS" | paste -sd, -)
+          echo "::error::Build job(s) ended without a result of success, failure or skipped while the run was not cancelled (no runner took them): ${cancelled}."
+          printf '### Build job ended without a runner: %s\nRaw result of each job (Slice 768):\n' "$cancelled" >> "$GITHUB_STEP_SUMMARY"
+          jq -r 'to_entries[] | "- \(.key): \(.value.result)"' <<< "$NEEDS" >> "$GITHUB_STEP_SUMMARY"
           exit 1
 
   # Publishes the Dino draft (creating the dino-v<x.y.z> tag at the merge commit) only when every platform this change
@@ -211,7 +220,9 @@ jobs:
       && needs.shared.outputs.proceed == 'true'
       && (needs.shared.outputs.dinowin != 'true' || needs.build-dinowin.result == 'success')
       && (needs.shared.outputs.dinoapp != 'true' || (needs.shared.outputs.android_signed != 'true' || needs.build-dinoapp.result == 'success'))
-      && (needs.shared.outputs.dinoios != 'true' || (needs.shared.outputs.ios_signed != 'true' || needs.build-dinoios.result == 'success' || (needs.build-dinoios.result == 'cancelled' && github.run_attempt >= 2)))
+      && (needs.shared.outputs.dinoios != 'true' || (needs.shared.outputs.ios_signed != 'true' || needs.build-dinoios.result == 'success' || github.run_attempt >= 2))
+    # Slice 768 review finding #1: no condition reads the word GitHub gives a never-acquired job (not observed). From attempt 2 the job
+    # starts for any iPhone result, and ios-no-runner.mjs (the only decider) fails the step below unless no Mac ever took the build.
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -221,7 +232,7 @@ jobs:
       ipa: ${{ steps.publish.outputs.ipa }}
     steps:
       - name: Checkout (the no-runner script only)
-        if: needs.build-dinoios.result == 'cancelled' && needs.shared.outputs.dinoios == 'true' && needs.shared.outputs.ios_signed == 'true'
+        if: needs.build-dinoios.result != 'success' && needs.shared.outputs.dinoios == 'true' && needs.shared.outputs.ios_signed == 'true'
         uses: actions/checkout@v7
         with:
           persist-credentials: false
@@ -231,13 +242,17 @@ jobs:
 
       # Slice 733 A3: a cancelled run never gets here: the job's `if:` has !cancelled() and this step has no always(), so it is skipped after a cancel.
       - name: The iPhone build got no Mac (a build that ran stops the release)
-        if: needs.build-dinoios.result == 'cancelled' && needs.shared.outputs.dinoios == 'true' && needs.shared.outputs.ios_signed == 'true'
+        if: needs.build-dinoios.result != 'success' && needs.shared.outputs.dinoios == 'true' && needs.shared.outputs.ios_signed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RUN_ID: ${{ github.run_id }}
           RUN_ATTEMPT: ${{ github.run_attempt }}
-        run: node .github/scripts/ios-no-runner.mjs
+          IOS_BUILD_RESULT: ${{ needs.build-dinoios.result }}
+        run: |
+          echo "needs.build-dinoios.result = ${IOS_BUILD_RESULT} (attempt ${RUN_ATTEMPT}; Slice 768 records the raw word)"
+          echo "### iPhone build result in needs: \`${IOS_BUILD_RESULT}\` (attempt ${RUN_ATTEMPT})" >> "$GITHUB_STEP_SUMMARY"
+          node .github/scripts/ios-no-runner.mjs
 
       - name: Publish dino-v${{ needs.shared.outputs.version }}
         id: publish
@@ -250,7 +265,7 @@ jobs:
           DINO_SIGNED: ${{ needs.shared.outputs.android_signed }}
           DINO_IOS: ${{ needs.shared.outputs.dinoios }}
           DINO_IOS_SIGNED: ${{ needs.shared.outputs.ios_signed }}
-          IOS_NO_RUNNER: ${{ needs.build-dinoios.result == 'cancelled' }}   # the step above already failed the job unless that is allowed
+          IOS_NO_RUNNER: ${{ needs.build-dinoios.result != 'success' }}   # only read when iOS was due and the draft has no .ipa; the step above already failed the job unless no Mac came
         run: |
           set -euo pipefail
           # Slice 733 A4: a later run (a rerun of this run, an old run) never touches a release that is already published: no edit, no delete, no store or Play send.
@@ -424,10 +439,25 @@ jobs:
           fi
           echo "Marked ${MARKER_TAG} at ${sha}"
 
+  # Slice 783: the submit job stays green when the listing text was refused or cut down (the package is committed and tagged anyway); this job
+  # turns that into a red check that names what went in and which languages were left out. Nothing else waits on it.
+  store-listing-text-check:
+    needs: [store-submit-dino]
+    if: ${{ !cancelled() && needs.store-submit-dino.result == 'success' && needs.store-submit-dino.outputs.listing_text_ok != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Say which listing text did not go in
+        env:
+          NOTE: ${{ needs.store-submit-dino.outputs.listing_text_note }}
+        run: |
+          echo "::error::The Microsoft Store listing text was not fully sent for this release (the app version itself was committed): ${NOTE:-no detail was reported; read the log of the submit job}"
+          exit 1
+
   # Slice 599: every Dino release goes to Google Play's internal track by itself (closed testing is fed once a day by play-alpha-catch-up.yml);
   # NEVER to production or production review (the owner's own step). Runs only when the Android build was signed (android_signed also
   # requires DINOREADER_PLAY_SERVICE_ACCOUNT_JSON). play-upload.mjs commits with ERROR_IF_IN_REVIEW and, when a submission is in
-  # review, skips the upload with a ::warning:: (exit 0). The secret is set on the upload step only (Slice 521 review).
+  # review, skips the upload with a ::warning:: and exits 1, so the run ends red (Slice 780 A1; no other job needs this one). The secret is set on the upload step only (Slice 521 review).
   play-test-dino:
     needs: [shared, release-publish-dino, schema-packs-gate]
     if: >-
@@ -476,7 +506,8 @@ jobs:
       && needs.shared.outputs.ios_signed == 'true'
     runs-on: ubuntu-latest
     # The upload waits up to 20 min for Apple to take the file (parts, state) and the confirm step up to 40; 15 more for the setup.
-    timeout-minutes: 75
+    # Slice 780: setup 5 + upload 30 + confirm 40 = 75, plus 10 of slack so a slow checkout or retry does not end the job as cancelled (the upload and confirm steps keep their own limits).
+    timeout-minutes: 85
     env:
       VERSION: ${{ needs.shared.outputs.version }}
     steps:
@@ -509,6 +540,9 @@ jobs:
       # App Store Connect counts as uploaded.
       - name: Upload to TestFlight through the App Store Connect API
         id: upload
+        # Slice 769 B1: its own limit, below the job's 75: setup 5 + this step 30 (20 min state wait + the parts) + confirm 40 = 75. A hung upload then ends this step as a failure,
+        # the job fails (not cancelled) and the Mac fallback still runs; at the job's own limit the job would be cancelled and the fallback skipped.
+        timeout-minutes: 30
         env:
           ASC_API_KEY_P8_BASE64: ${{ secrets.ASC_API_KEY_P8_BASE64 }}
           ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
@@ -598,7 +632,7 @@ jobs:
         run: bash .github/scripts/testflight-upload.sh "testflight/DinoReader-${VERSION}.ipa"
 
       # Slice 354 item 1: altool can say "UPLOAD SUCCEEDED" after a 500 on its completion call; ask App Store Connect whether the
-      # build is there (waits up to 10 minutes for it to show) and fail the job when it never appears.
+      # build is there (waits up to 30 minutes for it to show) and fail the job when it never appears.
       - name: Confirm App Store Connect received the build
         if: steps.there.outputs.present != 'true'
         timeout-minutes: 40 # asc-confirm-build.mjs waits up to WAIT_SECONDS = 1800 (30 min) for Apple to list the upload

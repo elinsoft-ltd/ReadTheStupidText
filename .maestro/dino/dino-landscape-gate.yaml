@@ -1,6 +1,6 @@
 # Slice 363 (mock Missing States G3, was Slice 232 part E): the grown-up gate held sideways on a phone is one centred cream card, 470 dp wide, the hold ring beside the heading (not the old split with the ring
 # at the far edge); held upright it is the bottom sheet as built; rotating keeps the step. Uses Maestro's setOrientation; tools/emulator/rotate.ps1 is the adb fallback if a device ignores it.
-# The 3 s hold itself is not driven (grown-ups-button.yaml covers the chain); this checks the hold step's layout both ways.
+# The 1 s hold itself is not driven (grown-ups-button.yaml covers the chain); this checks the hold step's layout both ways.
 # expect-log: HOOK skip-first-run ok
 # The layout line is written only when the shape changes: the short card sideways, the sheet upright, the short card again.
 # expect-log: [Landscape] gate mode=ShortCard step=hold cardWidth=470

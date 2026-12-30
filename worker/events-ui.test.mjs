@@ -27,9 +27,16 @@ test("every screen with every action is accepted, and the detail is kept", () =>
 });
 
 test("how a Sonos link ended is accepted on the Sonos link screen (Slice 766)", () => {
-  for (const detail of ["sonos_link:result_returned", "sonos_link:result_failed", "sonos_link:callback_opened"]) {
+  for (const detail of ["sonos_link:result_returned", "sonos_link:result_failed", "sonos_link:callback_opened", "sonos_link:callback_failed"]) {
     assert.equal(parseEvent(ui("screen", detail))?.detail, detail, detail);
   }
+});
+
+test("the Plus rule's counts on the Sonos link screen are accepted (Slice 771 part C)", () => {
+  for (const action of ["plus_offered", "plus_opened", "plus_taken", "plus_left", "store_not_reached", "plus_refused", "reconnect_shown"]) {
+    assert.equal(parseEvent(ui("screen", `sonos_link:${action}`))?.detail, `sonos_link:${action}`, action);
+  }
+  assert.equal(parseEvent(ui("screen", "sonos_link:plus_offer")), null);
 });
 
 test("the start of the return to Sonos after the gate, sonos_link:handback, is accepted and kept with its platform and version (Slice 766 item 7)", () => {
@@ -130,7 +137,9 @@ test("the book page and the free preview counts are about a store book and take 
     assert.equal(parseEvent({ ...shelf, name, detail: "extra" }), null, `${name} takes no detail`);
     assert.equal(parseEvent(ui(name, "")), null, `${name} names a book`);
   }
-  for (const detail of ["buy", "dino_plus", "back"]) assert.equal(parseEvent({ ...shelf, name: "preview_end_choice", detail })?.detail, detail, detail);
+  // Slice 775: the end sheet's two choices; the older apps' three stay accepted
+  for (const detail of ["back_to_books", "for_grown_ups", "buy", "dino_plus", "back"]) assert.equal(parseEvent({ ...shelf, name: "preview_end_choice", detail })?.detail, detail, detail);
+  for (const bad of ["backToBooks", "for_grownups", "grown_ups"]) assert.equal(parseEvent({ ...shelf, name: "preview_end_choice", detail: bad }), null, bad);
   for (const bad of ["", "Buy", "buy:1", "close", "a book title"]) assert.equal(parseEvent({ ...shelf, name: "preview_end_choice", detail: bad }), null, bad);
   assert.equal(parseEvent(ui("preview_end_choice", "buy")), null, "about a book");
 });

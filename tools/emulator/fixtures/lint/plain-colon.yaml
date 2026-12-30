@@ -1,0 +1,7 @@
+appId: uk.sirous.dinoreader.dbg
+---
+- launchApp
+- evalScript: ${output.spacing = typeof SPACING === 'undefined' ? 'on' : SPACING}
+- evalScript: "${output.spacing = typeof SPACING === 'undefined' ? 'on' : SPACING}"
+- evalScript: ${output.a = 1}
+- inputText: 12:30

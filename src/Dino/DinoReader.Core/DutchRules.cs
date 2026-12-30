@@ -35,6 +35,5 @@ internal static class DutchRules
         ExtraOpenQuotes: "„",
         ExtraCloseQuotes: "“",
         DialogueDashes: "–—",
-        DashTagAfterQuote: true,
-        Flavours: FlavourWords.Dutch);
+        DashTagAfterQuote: true);
 }

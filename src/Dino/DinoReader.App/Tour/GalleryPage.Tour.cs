@@ -20,10 +20,8 @@ public partial class GalleryPage
 			BooksInFront = () => _mode.Tab == CornerTab.Books,
 			AnyBookReady = () => _items.OfType<StoryTile>().Any(tile => tile.IsReady),
 			Arrivals = () => Background.Arrivals(),
-			StepSurfaceOpen = () => BookInfo.IsVisible,
 			Prepare = PrepareTourStep,
 			FreeShelf = () => _store?.TourFreeShelf() ?? new TourFreeShelf(0, false, false),
-			ChipOf = () => _chip.IsVisible ? _chip : null,
 			Relayout = RequestChrome,
 		};
 		GalleryRoot.SizeChanged -= OnTourLayerSizeChanged;
@@ -51,14 +49,8 @@ public partial class GalleryPage
 	{
 		TourStep.FreeBook => _mode.Tab == CornerTab.Store ? _store?.TourFreeRow : null,
 		TourStep.BookMenu => _mode.Tab == CornerTab.Books ? FirstBookMenuFace() : null,
-		TourStep.Playlists => TourTab(CornerTab.Playlists),
-		TourStep.Settings => TourTab(CornerTab.Settings),
-		_ => TourTab(null),
+		_ => null,
 	};
-
-	// The real tab or lock item of the bar (or the rail), once the bar is shown and has its native side.
-	private View? TourTab(CornerTab? tab) =>
-		_tabs is { IsVisible: true, Handler: not null } ? (tab is { } wanted ? _tabs.TabView(wanted) : _tabs.LockView) : null;
 
 	// Slice 596: the first book that is ready; while the tour's own book still downloads there is none, and the tour waits for it.
 	private View? FirstBookMenuFace() =>
@@ -76,6 +68,11 @@ public partial class GalleryPage
 		if (tab is { } wanted && _mode.Tab != wanted)
 		{
 			_mode.SelectTab(wanted);
+		}
+
+		if (step == TourStep.FreeBook)
+		{
+			_store?.TourShowHomeTop(); // Slice 778: also when the Store was already in front; a page not built yet starts at the top by itself
 		}
 	}
 }

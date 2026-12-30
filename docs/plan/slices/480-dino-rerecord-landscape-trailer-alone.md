@@ -1,9 +1,9 @@
 ### Slice 480 — Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone
 **Product:** Dino
-**Needs owner:** watch both trailers with the sound on (D3; nobody has listened to them yet, only measured), then one yes for YouTube and one per store before a send. C3 is the main chat's: `.claude/store-writes.json` lists `partner-center-trailer.yml`, so even its dry run needs the owner's own message in that session, which a night has not.
-**Status:** in progress 2026-12-28: items 1 to 6 built 2026-12-26, merged as PR #2589 (d52a66a38) and dino-marketing PR #26 (4baf3a4, its merge in that repo); part C's C1 merged as PR #2670 (04c7a15) and C2 as PR #2673 (b39316123); C3a merged as PR #2691 (d6b6347e3); C3's script half merged as PR #2696 (22558ada8); part D's D1 and D2 built and checked 2026-12-28, merged as PRs #2706 (8ea5b6683), #2708 (058bdba87) and #2709 (c123d661d). Left: D3 (the owner watches both trailers), then C3. The Play preview-video change saved in the console holds the old silent video and is not to be sent (*Outstanding work*).
+**Needs owner:** one yes per store (D3): send the Windows trailer to the Microsoft Store; put the Android trailer on Google Play. Both videos were approved 2026-12-30 and are on YouTube. C3 is the main chat's: `.claude/store-writes.json` lists `partner-center-trailer.yml`, so even its dry run needs the owner's own message in that session, which a night has not.
+**Status:** in progress 2026-12-28: items 1 to 6 built 2026-12-26, merged as PR #2589 (d52a66a38) and dino-marketing PR #26 (4baf3a4, its merge in that repo); part C's C1 merged as PR #2670 (04c7a15) and C2 as PR #2673 (b39316123); C3a merged as PR #2691 (d6b6347e3); C3's script half merged as PR #2696 (22558ada8); part D's D1 and D2 built and checked 2026-12-28, merged as PRs #2706 (8ea5b6683), #2708 (058bdba87) and #2709 (c123d661d); D4 and D5 built 2026-12-30 (D4's video: dino-marketing PR #45, a62d834, its footage scripts: PR #2809, f9870cec0; D5: dino-marketing PR #44, fa70441, and PR #2792, 8569b03). Both videos approved and uploaded to YouTube 2026-12-30. Left: D3's two store sends, each on the owner's yes (Microsoft through C3). The old silent video went live on Play with the store listing change of 2026-12-29.
 
-resume: D3 (D1 and D2 are built and checked 2026-12-28; the owner was given both files to watch). C3's dry run 52298073796 passed 2026-12-28 with the old silent render (6 accepted differences, draft deleted, nothing committed). Its apply is on hold: item 4's render is silent and must not be sent. After D3 the new file needs its own dry run, then the apply on the owner's yes, then `partner-center-read.yml` once it is published, to read back the trailer and the Chinese title. All run only by the main chat, never by a night session.
+resume: D3's two store sends (both videos approved and on YouTube 2026-12-30; details under D3). C3's dry run 52298073796 passed 2026-12-28 with the old silent render (6 accepted differences, draft deleted, nothing committed). Its apply is on hold: item 4's render is silent and must not be sent. After D3 the new file needs its own dry run, then the apply on the owner's yes, then `partner-center-read.yml` once it is published, to read back the trailer and the Chinese title. All run only by the main chat, never by a night session.
 
 *Plan cleanup 2026-12-27 (16:02 UTC check): keep open. Read live: PRs #2589, #2670 and #2673 MERGED. `partner-center-read.yml` run 52127606244 (15:07Z, after #2673 merged): lastPublished 1152921505702850774 Published, `trailers: none`, `hasAdvancedListingPermission: true`, no pending line. `gh run list --workflow partner-center-trailer.yml`: empty, so no dry run yet. `marketing/trailer/<sha256>.mp4` and `.png` in `dino-content-source` answer HEAD 200 with the sizes in `partner-center-trailer.json` (2752499, 1045310). A Play edit opened, read and deleted: en-GB is the only preview video of 17 listings and is `j7EsKF6VTSU`; the API cannot say whether it was sent for review. The YouTube watch page is public. Own work left: C3 (dry run, apply, read-back).*
 
@@ -126,7 +126,37 @@ Rules for both videos: real app screens only, at speed 1; the voices are the app
   - *Changed while building:* the pigs page was recorded again (`pigs-read-tall`), because the saved recording is one still with Play showing and only the start of the sentence. It is taller than the other recordings, so that scene has plain side strips. The Giant's scene keeps the owner's cut (Slice 671 Decision 31), so its highlight covers more words than he sings.
   - Proof: 1080 x 1920, 30 fps; sound check 0 problems (3 voices, ducking 12 dB, scenes -17.9 to -18.7 dB); `frame-check` 0 problems; `media-review` PASS (second look).
   - Review: `reviews/s480d2-high.md` 2 important, both in the sound check, fixed; `reviews/s480d2-medium.md` 0 important. Small findings are listed there, not fixed.
+- [x] D4. **Windows again, short and about the features (replaces D1's video).** Owner, 2026-12-29, after watching D1's: too long on the text being read, no focus on any other feature, and the text itself showed nothing good; "it should be a simple page with 2 voices and you can pick from the other books. show recording your voice, and just 2 sentences from freddy and the tommy is good. go with something positive that has feelings. also show the playlist mode." ("the tommy" is Tummy, the second character of Freddy and the Slipper.)
+  - 1920 x 1080, 22 to 27 s, music all the way, something moving or changing at least every 3 s. The rules for both videos above hold, except that no page is held longer than its line. Scenes, in order:
+    1. "Pick a story" (about 3.5 s): the shelf, the selection moving along the books, Freddy and the Slipper on it and picked last.
+    2. "A voice for every character" (about 6 s): Freddy and the Slipper, the last story page (14, the happy dinner with Mummy), two sentences and no more, each lit while its voice plays: Freddy's `"Yes, please!" said Freddy.` (sentence 81, clips 110 and 111, 2.3 s) and Tummy's `"That's what tummies are for!"` (sentence 85, clip 116, 2.8 s). Mummy, the narrator's long lines and the slipper are not heard.
+    3. "Record your own voice" (about 4 s): from the book's sheet to the recording screen, then a recording really running if the VM check can do it (`dino-record.ps1` records there); never a still.
+    4. "Playlists for bedtime and long journeys" (about 5 s): the Playlists tab with a playlist of several books, Play pressed, then the reading page in playlist mode ("story n of m").
+    5. "Stories in {languages} languages" (about 2.5 s): the English, Spanish and Japanese stills in quick cuts, no voice.
+    6. The end card (about 3 s), as in D1.
+  - Part A, this repo: `dino-store-shots.ps1` records what is missing in one VM run (an opt-in switch like `-CharacterShotsOnly`): `store-09-freddy.png` and `store-10-tummy.png` (the lit words read back, as shots 07 and 08), clips `pick`, `recording` and `playlist` at the existing 10 frames per second or better. Freddy's package and English sound pack come from the host, outside git. The 12-book shelf of the phone flows and store pictures stays as it is.
+  - Part B, marketing repo: `store-landscape/` gets the new scenes; D1's render is kept as `previous-pigs-2026-12-28.mp4`.
+  - **Touches, D4:** `tools/desktop-vm/checks/dino-store-shots.ps1`, `tools/desktop-vm/Invoke-DesktopTest.ps1`, their self-tests, `src/Dino/DinoReader.App/Testing/` (only if Freddy cannot reach the shelf otherwise); tools/dino/promo/store-landscape/ (in D:\DinoMarketing).
+  - **Verify:** as D1 (store sizes, sound check, flash scan, `media-review`), and: at most two sentences are spoken; no picture stands still for more than 3 s; the whole is at most 27 s.
+  - Video built (dino-marketing PR #45, a62d834). File: `D:\DinoMarketing\tools\dino\promo\store-landscape\renders\dino-microsoft-store-trailer.mp4` (git-ignored), 23.4 s, sha256 707064e2d280b63d88a82a2056136446dff716ea28b553e2b1ef62cc220f6338. Scenes: pick a story 0-3.5 s, Freddy 3.5-5.9, Tummy 5.9-8.8, record your own voice 8.8-13.2, playlists 13.2-18.0, languages 18.0-20.4, end card to 23.4. Picture review PASS; `store-size-check` ok for windows-trailer and windows-thumbnail; sound check 0 problems (two sentences, 3 voices within 0.02 s).
+  - Footage scripts (PR #2809, merge f9870cec0): the switch `-FeatureClips all|pick|voices|recording|playlist` in `Invoke-DesktopTest.ps1` and `dino-store-shots.ps1`, with its own time limit.
+  - *Changed while building:* no running recording is shown, because the test machine has no microphone.
+  - Review: video `reviews/s480d4-cut-high.md` 1 important, fixed; `reviews/s480d4-cut-medium.md` 0 important. Scripts `reviews/s480d4-shots-high.md` 3 important, all fixed; the check pass `reviews/s480d4-shots-medium.md` 0 important.
+- [x] D5. **Android: accepted, with one card added.** Owner, 2026-12-29: "android one is good. content and eveyrthing. but also missing record your voice. if we have a limit on the length, shorten the giants sentencce to "fie fye foo fam" and just add 1 extra card for "record your own voice" on top of the voice recorder page for the characters of the jack story, keep everything unselected other than the giant."
+  - D2's video is accepted: every other scene, caption, voice, order and the music stay as they are; only these two changes are made. The limit is 30 s (Play autoplays the first 30 s) and D2 is 29.6 s, so the Giant's line is shortened.
+  - The Giant's scene ends after "Fee, fi, fo, fum!": the sung clip (index 52) is cut in the silence after "fum!" with a short fade. This is the owner's exception to "a voice is never cut", for this clip only.
+  - New scene right after it, about 3.5 s, caption "Record your <em>own voice</em>": Jack and the Beanstalk's voice recorder page with the list of characters, only the Giant selected and everyone else, the narrator included, not selected. A real screen from the emulator, with the tap that leaves only the Giant selected if it fits.
+  - App-repo flow `.maestro/dino/reel-record-giant.yaml` (new; modelled on `record-per-character` and `reel-pigs-read`), saved recording `record-giant-tall.mp4` in the marketing repo's `promo/recordings/`. D2's render is kept as `previous-no-recorder-2026-12-28.mp4`.
+  - **Touches, D5:** `.maestro/dino/reel-record-giant.yaml` (new); tools/dino/promo/store-android/, tools/dino/promo/recordings/ and tools/dino/promo/check-trailer-sound.mjs (in D:\DinoMarketing).
+  - **Verify:** as D2, at most 30 s; the kept scenes are the same pictures and sound as in D2's video apart from their place in time and the music under them.
+  - Built (dino-marketing PR #44, fa70441; app PR #2792, 8569b03). File: `D:\DinoMarketing\tools\dino\promo\store-android\renders\dino-android-trailer.mp4` (git-ignored), 30.000 s, with the "Record your own voice" card (only the Giant ticked) and the shortened Giant line.
+  - Review: `reviews/s480d5-high.md` 0 important, 4 small left.
 - [ ] D3. The owner watches both. After their yes: upload both to YouTube, put the Windows files in the private bucket and the workflow's spec for C3, and change the saved Play video to the Android one. Each store write still needs the owner's own yes that turn. YouTube video j7EsKF6VTSU comes down once Play shows the new one.
+  - Owner, 2026-12-30, after being given both files: "good. both approved." Both videos are accepted as they are, and this is the yes for the YouTube upload (public, made for kids). It is not a yes for a store.
+  - Uploaded 2026-12-30, both read back public and made for kids, both watch pages open without a sign-in: Windows `A3PZj2y0-Do` (23 s), Android `vjUzdE9thoY` (30 s).
+  - `tools/dino/partner-center-trailer.json` names the new Windows files. Not yet in the private bucket: the store guard counts `partner-center-trailer.mjs stage` as a store write, so it goes with the owner's Microsoft yes, before the dry run.
+  - Store state read 2026-12-30. Microsoft (`partner-center-read.yml` run 52719896437): last published 1152921505702886855, no trailer, nothing pending. Play: nothing in review; submission 131 (2026-12-29 13:31, Closed testing, Store Listing, App Content) is published and the public page now shows the silent video `j7EsKF6VTSU`, so the hold on that saved change did not work out. The Android video replaces it on the owner's Play yes.
+  - Left: the Microsoft send and the Play change, each on its own yes; then take down `j7EsKF6VTSU`. The old unlisted `5-XsKgwvaA4` is no longer on the Play page.
 
 ## Part C — the Microsoft Store trailer goes through the submission API
 
@@ -263,6 +293,11 @@ Findings files, under `D:/ReadTheStupidText-worktrees/reviews/`:
 - D:/ReadTheStupidText-worktrees/reviews/s480-trailer-high.md
 - D:/ReadTheStupidText-worktrees/reviews/s480-trailer-medium.md
 - D:/ReadTheStupidText-worktrees/reviews/s480-trailer-medium-2.md
+- D:/ReadTheStupidText-worktrees/reviews/s480d5-high.md
+- D:/ReadTheStupidText-worktrees/reviews/s480d4-cut-high.md
+- D:/ReadTheStupidText-worktrees/reviews/s480d4-cut-medium.md
+- D:/ReadTheStupidText-worktrees/reviews/s480d4-shots-high.md
+- D:/ReadTheStupidText-worktrees/reviews/s480d4-shots-medium.md
 
 Listed earlier and not on disk on 2026-12-26: `s480-recording-lock-high.md`, `s480-recording-lock-medium.md`, `s480-redesign-high.md`, `s480-redesign-medium.md`, `s480-redesign-suite.md`, `s480-nits-high.md`, `s480-nits-suite.md`, `s480-suite.md`.
 
@@ -313,6 +348,28 @@ third review: redesign of the recording lock's wait for busy `node` processes, r
 - Skipped #2 (`reviews/s480-trailer-medium-2.md`): "The scan rule only calls neighbouring numbers a flash" - small, listed and not fixed.
 - Skipped #3 (`reviews/s480-trailer-medium-2.md`): "are still the old render with both flashes" - small, no file change in the diff. The clean files were put under the standard names before the upload, and the uploaded file was scanned again: no flash.
 
+#### From review (D4 and D5)
+
+- review read: D:/ReadTheStupidText-worktrees/reviews/s480d5-high.md findings 4/4 "The sound check never verifies that the cut voice stops at the cut."
+- Skipped #1 (`reviews/s480d5-high.md`): "The sound check never verifies that the cut voice stops at the cut" - small, listed and not fixed.
+- Skipped #2 (`reviews/s480d5-high.md`): "looks at only the 20 ms before the cut" - small, listed and not fixed.
+- Skipped #3 (`reviews/s480d5-high.md`): "side strips are a slightly different shade from the page beside them" - small, listed and not fixed.
+- Skipped #4 (`reviews/s480d5-high.md`): "so the flow works only on freshly wiped app data" - small, listed and not fixed.
+- review read: D:/ReadTheStupidText-worktrees/reviews/s480d4-cut-high.md findings 7/7 "the playlist-page caption covers the lock button of playlist mode." (#1, #2 and #4 fixed).
+- Skipped #3 (`reviews/s480d4-cut-high.md`): "step 1 gives only the full-run command and does not name the D4 switch" - small, listed and not fixed.
+- Skipped #5 (`reviews/s480d4-cut-high.md`): "nothing checks that each captioned scene starts where a shot starts" - small, listed and not fixed.
+- Skipped #6 (`reviews/s480d4-cut-high.md`): "an option with no value crashes with a Node path error instead of the usage line" - small, listed and not fixed.
+- Skipped #7 (`reviews/s480d4-cut-high.md`): "lines of the book's text are committed to the marketing repo" - small, listed and not fixed.
+- review read: D:/ReadTheStupidText-worktrees/reviews/s480d4-cut-medium.md findings 2/2 "a clip jump onto an identical picture counts as a cut."
+- Skipped #1 (`reviews/s480d4-cut-medium.md`): "a clip jump onto an identical picture counts as a cut" - small, listed and not fixed.
+- Skipped #2 (`reviews/s480d4-cut-medium.md`): "--check is said to refuse a clip that never moves" - small, listed and not fixed.
+- review read: D:/ReadTheStupidText-worktrees/reviews/s480d4-shots-high.md findings 5/5 "a retaken clip keeps the rejected take's last frames and passes." (#1 to #3 fixed).
+- Skipped #4 (`reviews/s480d4-shots-high.md`): "Reset-ToShelf presses no Esc when a sheet lies over the shelf" - small, listed and not fixed.
+- Skipped #5 (`reviews/s480d4-shots-high.md`): "an unrelated edit dropped a space after" - small, listed and not fixed.
+- review read: D:/ReadTheStupidText-worktrees/reviews/s480d4-shots-medium.md findings 2/2 "no test asserts the recording take closes its screens in -After."
+- Skipped #1 (`reviews/s480d4-shots-medium.md`): "no test asserts the recording take closes its screens in -After" - small, listed and not fixed.
+- Skipped #2 (`reviews/s480d4-shots-medium.md`): "a failed close in take 1 is dropped from the report" - small, listed and not fixed.
+
 #### Checks run
 
 - `test-map.mjs run` at 6d0f1a61b: exit 0 (record `D:/ReadTheStupidText-worktrees/reviews/s480-4-tests.json`). `scripts-node-owner` passed on the PC; the other 15 picked groups run as GitHub jobs on the PR.
@@ -334,8 +391,27 @@ third review: redesign of the recording lock's wait for busy `node` processes, r
 
 - [session] The new `Test-ForeignBusy` path in `tools/recording-lock.ps1` (reused-PID check by StartTime) has unit tests only (`tools/test-recording-lock.ps1`), no live recording run.
 - [session] Windows VM: Esc and Back leaving the reading and recording pages after item 2f (the second back arrow removed) have not been reported from a live run.
-- [session] Part D and then C3 with the new Windows file. The old unlisted video 5-XsKgwvaA4 stays up until the Play change is live.
+- [session] C3 with the new Windows file (stage, dry run, apply), after the owner's Microsoft yes.
 - [session] The accepted draft differences (C3's script half) have unit tests only, no dry run since; that the Chinese title is published as sent with the trailer is known only from the read-back after the apply (C3).
+- [session] A second take of a feature clip in `dino-store-shots.ps1` has unit tests only: the VM run of 2026-12-30 (`-FeatureClips all`, exit 0, 0 repeated frames) needed one take per clip.
+
+#### Small review findings (not fixed)
+
+- tools/dino/promo/check-trailer-sound.mjs:119 (marketing repo) the sound check does not verify that the cut voice stops at the cut (reviews/s480d5-high.md #1)
+- tools/dino/promo/check-trailer-sound.mjs:115 (marketing repo) the in-a-pause test looks at only the 20 ms before the cut (reviews/s480d5-high.md #2)
+- tools/dino/promo/store-android/trailer.json:18 (marketing repo) the recorder card's side strips are a slightly different shade from the page (reviews/s480d5-high.md #3)
+- .maestro/dino/reel-record-giant.yaml:49 the flow works only on freshly wiped app data (reviews/s480d5-high.md #4)
+- tools/dino/promo/store-landscape/README.md:19 (marketing repo) step 1 gives only the full-run command, without the D4 switch (reviews/s480d4-cut-high.md #3)
+- tools/dino/promo/store-landscape/build.mjs:114 (marketing repo) nothing checks that each captioned scene starts where a shot starts (reviews/s480d4-cut-high.md #5)
+- tools/dino/promo/store-landscape/build.mjs:321 (marketing repo) an option with no value crashes instead of printing the usage line (reviews/s480d4-cut-high.md #6)
+- tools/dino/promo/store-landscape/trailer.json:25 (marketing repo) lines of the book's text are committed (reviews/s480d4-cut-high.md #7)
+- tools/dino/promo/store-landscape/build.mjs:109 (marketing repo) a clip jump onto an identical picture counts as a cut (reviews/s480d4-cut-medium.md #1)
+- tools/dino/promo/store-landscape/README.md:27 (marketing repo) step 3 says `--check` refuses a clip that never moves; it does so only when the part fills its scene (reviews/s480d4-cut-medium.md #2)
+- tools/desktop-vm/checks/dino-store-shots.ps1:998 Reset-ToShelf presses no Esc when a sheet lies over the shelf (reviews/s480d4-shots-high.md #4)
+- tools/desktop-vm/checks/dino-store-shots.ps1:1016 a space after `=` was dropped, also in `tools/test-recording-lock.ps1` (reviews/s480d4-shots-high.md #5)
+- tools/test-recording-lock.ps1:554 no test asserts the recording take closes its screens in `-After` (reviews/s480d4-shots-medium.md #1)
+- tools/desktop-vm/checks/dino-store-shots.ps1:900 a failed close in take 1 is dropped from the report on a retake (reviews/s480d4-shots-medium.md #2)
+- tools/desktop-vm/checks/dino-store-shots.ps1 `Save-PickClip`: a "Locked." banner can show in the clip's first 0.1 s, and the black keyboard box shows round the reading page in its last 1.5 s; the trailer uses neither part (VM run 2026-12-30)
 
 #### For the index pass
 

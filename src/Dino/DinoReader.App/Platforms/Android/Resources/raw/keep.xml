@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Slice 772: the resources looked up by name, which R8 cannot see: MAUI's pictures (Resources/Images), the icons, the splash style and Firebase's strings from google-services.json.
+     Resources .NET code uses by number are added by the build (Platforms/Android/R8/DinoR8Resources.targets). Write '_' for '.' in a name: R8 ignores a name with a dot. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+	tools:keep="@drawable/dino_icon,@drawable/dino_wait,@mipmap/ic_launcher,@mipmap/ic_launcher_round,@style/Maui_SplashTheme,@string/google_app_id,@string/google_api_key,@string/gcm_defaultSenderId,@string/google_storage_bucket,@string/project_id,@string/google_crash_reporting_api_key,@string/fcm_fallback_notification_channel_label" />

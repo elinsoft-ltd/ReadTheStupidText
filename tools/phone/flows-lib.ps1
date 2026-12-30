@@ -179,13 +179,11 @@ function Get-RunExitCodeAfterRestore([int]$Code, [bool]$NotRestored) {
 
 # The adb argument lists that put the saved rotation settings back: `settings put system <key> <value>`, or `settings delete system <key>` for one that had no value. $Saved is key -> value-or-$null. Pure.
 function Get-RotationRestoreCommands($Saved) {
-    $commands = @()
     foreach ($key in $script:RotationSettings) {
         if (-not $Saved.ContainsKey($key)) { continue }
-        if ($null -eq $Saved[$key]) { $commands += , @('shell', 'settings', 'delete', 'system', $key) }
-        else { $commands += , @('shell', 'settings', 'put', 'system', $key, "$($Saved[$key])") }
+        if ($null -eq $Saved[$key]) { Write-Output -NoEnumerate @('shell', 'settings', 'delete', 'system', $key) }
+        else { Write-Output -NoEnumerate @('shell', 'settings', 'put', 'system', $key, "$($Saved[$key])") }
     }
-    return $commands
 }
 
 # $null when the flow may run on the phone's dev app of this app, else the reason it may not. The store package is never a flow target.

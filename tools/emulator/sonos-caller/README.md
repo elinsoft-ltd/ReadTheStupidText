@@ -48,7 +48,7 @@ extra com.sonos.MusicServicesWizard.extras.state length=40
 
 in any order of the extras. Back on the Link screen goes to Dino's shelf, and Back there asks "Close Dino: Kids Books & Stories?" (Decision 169), so Back alone brings no result.
 
-Run the check twice: with Dino closed, and with Dino already open from the launcher. The Link screen must show at once both times.
+Run the check twice: with Dino closed, and with Dino already open from the launcher. The Link screen must show at once both times. To close Dino before the "closed" run: `adb -s <serial> shell am force-stop uk.sirous.dinoreader.dbg` (the package `--es package` names, if you passed one), then check with `adb -s <serial> shell pidof uk.sirous.dinoreader.dbg` that it prints nothing.
 
 `--es package <name>` starts another Dino package than the Debug one. Remove the app afterwards:
 

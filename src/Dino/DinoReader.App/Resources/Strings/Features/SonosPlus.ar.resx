@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="SonosPlus_Offer" xml:space="preserve"><value>يحتاج Sonos إلى Dino Plus. مع Dino Plus تعمل كل الكتب على مكبّرات الصوت لديك، حتى المجانية.</value></data>
+  <data name="SonosPlus_SeePlans" xml:space="preserve"><value>عرض Dino Plus</value></data>
+  <data name="SonosPlus_StoreNotReached" xml:space="preserve"><value>لم يتمكّن Dino من التحقق من اشتراكك لدى المتجر. تحقّق من اتصالك بالإنترنت وحاول مرة أخرى.</value></data>
+  <data name="SonosPlus_DaysLeft" xml:space="preserve"><value>Dino Plus: عدد الأيام المتبقية {0}، حتى {1}.</value></data>
+  <data name="SonosPlus_DayLeft" xml:space="preserve"><value>Dino Plus: تبقّى يوم واحد، حتى {0}.</value></data>
+  <data name="SonosPlus_EndsToday" xml:space="preserve"><value>تنتهي فترتك الحالية من Dino Plus اليوم.</value></data>
+  <data name="SonosPlus_Reconnect" xml:space="preserve"><value>يطلب Sonos منك الاتصال من جديد كل 3 أشهر.</value></data>
+  <data name="SonosPlus_ReconnectOn" xml:space="preserve"><value>في المرة القادمة: {0}.</value></data>
+  <data name="SonosPlus_ReconnectDue" xml:space="preserve"><value>حان وقت الاتصال من جديد. يطلب Sonos ذلك كل 3 أشهر.</value></data>
+  <data name="SonosPlus_PhoneOnly" xml:space="preserve"><value>لربط Sonos افتح هذا الرابط على هاتفك. لا يستطيع Dino على Windows القيام بذلك.</value></data>
+  <data name="SonosPlus_NotOpened" xml:space="preserve"><value>لم يتمكّن Dino من فتح تطبيق Sonos. افتح Sonos وحاول مرة أخرى.</value></data>
+</root>

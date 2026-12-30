@@ -25,11 +25,15 @@ name: iOS Release spans, Store tab and two background returns
           id: OnboardingLanguagesContinue
           waitToSettleTimeoutMs: 300
       - extendedWaitUntil:
-          visible: "Hear Dino read"
+          visible: "Hear Dino read|Read Pip’s line"
           timeout: 60000
-      - tapOn:
-          id: OnboardingContinue
-          waitToSettleTimeoutMs: 500
+      - runFlow:
+          when:
+            visible: "Hear Dino read"
+          commands:
+            - tapOn:
+                id: OnboardingContinue
+                waitToSettleTimeoutMs: 500
       - extendedWaitUntil:
           visible:
             id: OnboardingSkipStep

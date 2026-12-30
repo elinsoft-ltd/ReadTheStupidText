@@ -9,9 +9,6 @@ public enum TourSurface
     /// <summary>The tour's dimming overlay is on screen with a measured, tappable target.</summary>
     Overlay,
 
-    /// <summary>The surface a tour step opened itself (the menu T2 opens).</summary>
-    StepSurface,
-
     /// <summary>Slice 596: T2 waits for its book, which is still downloading (<see cref="TourBookWait"/>).</summary>
     BookOnItsWay,
 

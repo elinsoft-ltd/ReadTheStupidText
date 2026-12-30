@@ -17,6 +17,12 @@ name: Opening a book with its sound missing downloads it and shows the percent
     # clearState: wipes the app's data (settings, side languages, installed audio packs, own books); fine here: skip-first-run puts the four test books back and the flow needs no pack installed.
     clearState: true
     arguments:
+      cmd: test-store
+      mode: ok
+# Slice 782: the test store is on before anything reads a list. Right after a ReaderSchema raise every live pack is for the older reader, and test-store itself reads no list again.
+- launchApp:
+    stopApp: false
+    arguments:
       cmd: skip-first-run
       lang: sv
 - extendedWaitUntil:
@@ -28,7 +34,7 @@ name: Opening a book with its sound missing downloads it and shows the percent
     arguments:
       cmd: test-store
       mode: stall
-# The shelf audio run installs the main language's pack at launch, before any step here: delete it so the book opens with its sound missing (the hook runs in the background: give it a moment).
+# The main language's pack may already be installed (the book import or the shelf audio run): delete it so the book opens with its sound missing (the hook runs in the background: give it a moment).
 - launchApp:
     stopApp: false
     arguments:

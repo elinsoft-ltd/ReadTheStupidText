@@ -19,30 +19,30 @@ public partial class TourUsageAndRemovalTests
     private static string Session() => File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "Tour", "TourSession.cs"));
 
 
-    // ---- a lock press ends the tour only at T5 with the layer up and nothing else running ----
+    // ---- a tap on the ⋮ ends the tour only at T2 with the layer up and nothing else running (Slice 778) ----
 
     [Theory]
-    [InlineData(TourStep.Lock, true, false, true)]
-    [InlineData(TourStep.Lock, false, false, false)] // no layer up
-    [InlineData(TourStep.Lock, true, true, false)] // another action runs
-    [InlineData(TourStep.Settings, true, false, false)]
+    [InlineData(TourStep.BookMenu, true, false, true)]
+    [InlineData(TourStep.BookMenu, false, false, false)] // no layer up
+    [InlineData(TourStep.BookMenu, true, true, false)] // another action runs
+    [InlineData(TourStep.FreeBook, true, false, false)]
     [InlineData(null, true, false, false)]
-    public void ALockPressEndsTheTourOnlyAtT5WithItsLayerUpAndNothingElseRunning(TourStep? current, bool layerUp, bool busy, bool ends)
+    public void AMenuPressEndsTheTourOnlyAtT2WithItsLayerUpAndNothingElseRunning(TourStep? current, bool layerUp, bool busy, bool ends)
     {
-        Assert.Equal(ends, TourSteps.LockEndsTour(current, layerUp, busy));
+        Assert.Equal(ends, TourSteps.MenuEndsTour(current, layerUp, busy));
     }
 
     [Fact]
-    public void ALockPressThatDoesNotEndTheTourLeavesTheSavedStepAtT5()
+    public void AMenuPressThatDoesNotEndTheTourLeavesTheSavedStepAtT2()
     {
-        var progress = new TourProgress(new MemoryStore { Step = (int)TourStep.Lock });
+        var progress = new TourProgress(new MemoryStore { Step = (int)TourStep.BookMenu });
 
-        if (TourSteps.LockEndsTour(progress.Current, layerUp: false, busy: false))
+        if (TourSteps.MenuEndsTour(progress.Current, layerUp: false, busy: false))
         {
             progress.Complete();
         }
 
-        Assert.Equal(TourStep.Lock, progress.Current);
+        Assert.Equal(TourStep.BookMenu, progress.Current);
         Assert.False(progress.IsDone);
     }
 
@@ -54,12 +54,6 @@ public partial class TourUsageAndRemovalTests
     [InlineData(TourStep.FreeBook, CornerTab.Settings, false)]
     [InlineData(TourStep.BookMenu, CornerTab.Books, true)]
     [InlineData(TourStep.BookMenu, CornerTab.Playlists, false)]
-    [InlineData(TourStep.Playlists, CornerTab.Playlists, true)]
-    [InlineData(TourStep.Playlists, CornerTab.Store, false)]
-    [InlineData(TourStep.Settings, CornerTab.Settings, true)]
-    [InlineData(TourStep.Settings, CornerTab.Books, false)]
-    [InlineData(TourStep.Lock, CornerTab.Books, false)]
-    [InlineData(TourStep.Lock, CornerTab.Store, false)]
     public void WithTheLayerUpATabKeyOpensOnlyTheStepsOwnTab(TourStep step, CornerTab tab, bool allowed)
     {
         Assert.Equal(allowed, TourSteps.TabKeyAllowed(step, layerUp: true, tab));
@@ -151,7 +145,7 @@ public partial class TourUsageAndRemovalTests
         Assert.Equal(1, System.Text.RegularExpressions.Regex.Matches(session, @"CountOnce\(now\);").Count); // the placed branch of EvaluateCore
         Assert.DoesNotContain("CountOnce(TourStep.FreeBook)", session); // not when a tour begins
         int tapped = session.IndexOf("public static void Tapped(TourStep step)", StringComparison.Ordinal);
-        string body = session[tapped..session.IndexOf("public static void LockPressed(bool busy)", tapped, StringComparison.Ordinal)];
+        string body = session[tapped..session.IndexOf("public static bool MenuPressed(bool busy)", tapped, StringComparison.Ordinal)];
         Assert.DoesNotContain("CountOnce", body); // not when a step is tapped, before the next layer shows
         int placed = session.IndexOf("if (placed)", StringComparison.Ordinal);
         int count = session.IndexOf("CountOnce(now);", StringComparison.Ordinal);
@@ -163,7 +157,7 @@ public partial class TourUsageAndRemovalTests
     {
         string session = Session();
         int tapped = session.IndexOf("public static void Tapped(TourStep step)", StringComparison.Ordinal);
-        string body = session[tapped..session.IndexOf("public static void LockPressed(bool busy)", tapped, StringComparison.Ordinal)];
+        string body = session[tapped..session.IndexOf("public static bool MenuPressed(bool busy)", tapped, StringComparison.Ordinal)];
 
         Assert.True(body.IndexOf("TourLock.Enter(TourSurface.Between);", StringComparison.Ordinal) < body.IndexOf("TakeDown();", StringComparison.Ordinal), "the bridge is taken before the old layer's hold goes");
         Assert.DoesNotContain("Remove();", body);
@@ -194,12 +188,46 @@ public partial class TourUsageAndRemovalTests
     }
 
     [Fact]
-    public void TheLockPressGoesThroughTheCoreRuleWithTheLayerAndBusyState()
+    public void TheMenuPressGoesThroughTheCoreRuleWithTheLayerAndBusyState()
     {
         string session = Session();
 
-        Assert.Contains("TourSteps.LockEndsTour(Progress.Current, IsOverlayUp, busy)", session);
-        Assert.Contains("TourSession.LockPressed(_busy.IsBusy);", App("GalleryPage.xaml.cs"));
+        Assert.Contains("TourSteps.MenuEndsTour(Progress.Current, IsOverlayUp, busy)", session);
+        Assert.Contains("TourSession.MenuPressed(_busy.IsBusy)", App("GalleryPage.xaml.cs"));
+    }
+
+    [Fact]
+    public void TheMenuPressStoresDoneFirstThenLocksAndNeverOpensTheSheet()
+    {
+        string press = session_Of("public static bool MenuPressed(bool busy)", "private static void Evaluate()");
+        Assert.True(press.IndexOf("Progress.Complete()", StringComparison.Ordinal) < press.IndexOf("Remove();", StringComparison.Ordinal), "done is stored before the layer goes");
+        Assert.True(press.IndexOf("Remove();", StringComparison.Ordinal) < press.IndexOf("Count(TourUsage.Done)", StringComparison.Ordinal));
+
+        string gallery = App("GalleryPage.xaml.cs");
+        int open = gallery.IndexOf("private async Task OpenRequestedAsync(object? sender)", StringComparison.Ordinal);
+        string body = gallery[open..gallery.IndexOf("// Seven taps on the title", open, StringComparison.Ordinal)];
+        int menu = body.IndexOf("TourSession.MenuPressed(_busy.IsBusy)", StringComparison.Ordinal);
+        int lockIt = body.IndexOf("_busy.RunAsync(ToggleLockAsync)", StringComparison.Ordinal);
+        int sheet = body.IndexOf("OpenBookSheetAsync(tile.Story)", StringComparison.Ordinal);
+        Assert.True(menu > 0 && menu < lockIt && lockIt < sheet, "done, then lock, and the sheet only for a press that did not end the tour");
+        Assert.Contains("return;", body[lockIt..sheet]);
+    }
+
+    [Fact]
+    public void ASavedRetiredStepSettlesInTheSessionWithoutAnyCount()
+    {
+        string session = Session();
+        int settle = session.IndexOf("Progress.Settle()", StringComparison.Ordinal);
+
+        Assert.True(settle > 0);
+        Assert.DoesNotContain("Count(", session[settle..(settle + 260)]); // a retired step sends no done count
+    }
+
+    private static string session_Of(string from, string to)
+    {
+        string session = Session();
+        int start = session.IndexOf(from, StringComparison.Ordinal);
+        return session[start..session.IndexOf(to, start, StringComparison.Ordinal)];
     }
 
     // ---- the pop-up's words reach a screen reader when it shows ----
@@ -267,8 +295,22 @@ public partial class TourUsageAndRemovalTests
     }
 
     [Fact]
-    public void TheTimeChipDoesNotFollowTheSystemTextSize()
+    public void TheFirstStopBringsTheStoreHomeToTheTop_AlsoWhenTheStoreIsAlreadyInFront()
     {
-        Assert.Contains("FontAutoScalingEnabled = false", App("Tour", "TourOverlay.cs"));
+        string prepare = App("Tour", "GalleryPage.Tour.cs");
+        string store = App("Tour", "StorePage.Tour.cs");
+
+        Assert.Matches(@"if \(step == TourStep\.FreeBook\)\s*\{\s*_store\?\.TourShowHomeTop\(\);", prepare); // outside the tab-change branch, so a Store already in front is scrolled too
+        // Finding 1 of s778-medium-3: the request is kept and carried out once, when the Store is in front. _onScreen says so; IsVisible stays true on a hidden tab, and no scroll goes to a hidden Store.
+        Assert.Matches(@"_tourHomeTopPending = true;\s*if \(_onScreen\)[^\n]*\n\s*\{\s*ApplyTourHomeTop\(\);\s*\}", store);
+        string request = System.Text.RegularExpressions.Regex.Match(store, @"internal void TourShowHomeTop\(\)\s*\{.*?\n\t\}", System.Text.RegularExpressions.RegexOptions.Singleline).Value;
+        Assert.NotEmpty(request);
+        Assert.DoesNotContain("IsVisible", request);
+        Assert.DoesNotContain("ScrollHomeToTop", request);
+        Assert.Matches(@"AcceptNewBooksHandOff\(\);[^\n]*\n\s*ApplyTourHomeTop\(\);", App("StorePage.xaml.cs"));
+        Assert.Contains("CloseAllBooks();", store);
+        Assert.Contains("HomeScroll.ScrollToAsync(0, 0, false)", store);
+        Assert.Contains("if (step == TourStep.FreeBook && !Pulls.TryPull(step))", Session()); // one prepare per stop and run: a person who scrolls on purpose afterwards is not pulled back
     }
+
 }

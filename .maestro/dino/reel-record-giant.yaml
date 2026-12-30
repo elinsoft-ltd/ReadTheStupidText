@@ -1,0 +1,89 @@
+# Slice 480 D5: footage for the upright Android trailer, scene "Record your own voice": Jack and the Beanstalk's voice recorder page (open-record), its list of characters with everybody ticked at first; the Storyteller, Jack and Mother are unticked before the recording, the Peddler in it, so it ends with the Giant alone ticked. Raw app footage, recorded alone on the machine on the phone's own tall screen, as reel-pigs-read:
+#   tools/emulator/record-reel.ps1 -Flows .maestro/dino/reel-record-giant.yaml -NoNineSixteen -PushFrom <folder made by .github/scripts/fetch-shelf-packages.mjs>
+# (Jack is a paid book: full-shelf imports it from the pushed package). Needs the network: full-shelf reads the live store's list.
+# After the recording Start is tapped: the app logs how many are ticked, and the first line to record is the Giant's.
+# To see it fail against the old behaviour: leave out one of the four unticks and the log says ticked=2.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK full-shelf ok
+# expect-log: HOOK open-record opened e2fb7f5de4ab4c4eb8bd2bb97c91accc
+# expect-log: [Record] intro Start tapped busy=False mode=PerCharacter ticked=1
+appId: uk.sirous.dinoreader.dbg
+name: Reel footage, only the Giant is picked to record, Jack and the Beanstalk (Dino)
+---
+- launchApp:
+    permissions:
+      all: allow
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: full-shelf
+- extendedWaitUntil:
+    visible: ".*Jack and the Beanstalk.*"
+    timeout: 200000
+# Holds are optional waits for an id that never shows: they last their full timeout. This one lets every shelf book's pack arrive, so no download mark blinks in the status bar (seen in the first recording, 2026-12-30).
+- extendedWaitUntil:
+    visible:
+      id: VideoHold
+    timeout: 100000
+    optional: true
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: open-record
+      id: e2fb7f5de4ab4c4eb8bd2bb97c91accc
+- extendedWaitUntil:
+    visible:
+      id: RecordIntroStart
+    timeout: 60000
+# The line counts are cut in the background after the page shows.
+- extendedWaitUntil:
+    visible: "Giant, .* lines?"
+    timeout: 60000
+- tapOn:
+    id: RecordSpeaker-storyteller
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    text: "Jack, .* lines?"
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    text: "Mother, .* lines?"
+    waitToSettleTimeoutMs: 300
+- waitForAnimationToEnd:
+    timeout: 3000
+- startRecording: reel-record-giant
+- extendedWaitUntil:
+    visible:
+      id: VideoHold
+    timeout: 3000
+    optional: true
+- tapOn:
+    text: "Peddler, .* lines?"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: VideoHold
+    timeout: 5000
+    optional: true
+- stopRecording
+# The proof that the Giant alone is ticked (not recorded): Start, skip the book's name, and the first line is the Giant's.
+- tapOn:
+    id: RecordIntroStart
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: RecordButton
+    timeout: 20000
+- tapOn:
+    id: RecordSkip
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: ".*Line 1 of .*"
+    timeout: 15000
+- assertVisible: "Giant says:"

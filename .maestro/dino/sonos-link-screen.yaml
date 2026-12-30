@@ -1,11 +1,24 @@
-# Slice 438 B6: Sonos opens the Dino app with dinoreader://sonos-link?code=... and the Link screen shows (Android intent filter, iOS URL scheme); Connect talks to the Worker.
-# The code below belongs to no link, so the live Worker answers 404 and the screen says the link has run out; a Worker that is not deployed yet (or no network) gives the "could not reach" line instead.
-# Either way the screen must stay open with its error line (no crash, no blank page), and the log must say which branch ran.
-# To see it fail against the old behaviour: before this slice the app has no handler for the scheme, so openLink opens nothing and "Play Dino stories on your Sonos" never appears.
+# Slice 438 B6: Sonos opens the Dino app with dinoreader://sonos-link?code=... and the Link screen shows (Android intent filter, iOS URL scheme).
+# Slice 771 part C: the grown-up gate comes first. On a locked shelf Connect opens "For grown-ups"; the Debug hook gate-solve answers the sum once the ring has been held (armed before each press, since a passed gate does not unlock the shelf).
+# The first press uses whatever the device's own store says about the plan, so its answer line differs: the link has run out or the server was not reached (the code below belongs to no link), the plan could not be checked, or Plus is needed.
+# To see it fail against the old behaviour: before Slice 438 the app has no handler for the scheme, so openLink opens nothing and "Play Dino stories on your Sonos" never appears.
 # expect-log: HOOK skip-first-run ok
+# expect-log: HOOK gate-solve passed
 # expect-log: [SonosLink]
+# Then the Plus rule against the Debug pretend store (hooks fake-purchases and fake-subscription) with no real store and no Worker: no Plus offers Plus and links nothing, the store not reached says so and offers Try again, with Plus the Connect goes
+# on to the (test) hand-back. With no Sonos app to take it, Android keeps the page ("couldn't open the Sonos app"); iOS opens its own dinoreader:// scheme and the page closes. The hand-back hook is armed only for the with-Plus case.
+# Last, without a press: 23 days left, and a plan that ends today (minutes=10; run in the last 10 minutes before midnight it would read "1 day left").
+# expect-log: [SonosLink] store says no plan
+# expect-log: [SonosLink] store not reached
+# expect-log: [SonosLink] test hand-back after the plus rule
 appId: uk.sirous.dinoreader.dbg
 name: A Sonos link opens the Link screen and Connect answers on the screen
+onFlowComplete:
+  - runFlow:
+      when:
+        platform: Android
+      commands:
+        - launchApp: {stopApp: false, arguments: {cmd: fake-purchases, mode: "off"}}
 ---
 - launchApp:
     # clearState: wipes the app's data (settings, own books, downloaded packs); fine here: the flow needs only the starter shelf and a language set by the hook.
@@ -49,17 +62,242 @@ name: A Sonos link opens the Link screen and Connect answers on the screen
 - assertVisible: "Play Dino stories on your Sonos"
 - assertVisible:
     id: SonosLinkLanguage
-- assertVisible:
-    id: SonosLinkConnect
 # The mock's "Not now" is not built: every Sonos home links (owner, Slice 415).
 - assertNotVisible: "Not now"
+# The first press, on a locked shelf: the gate opens before anything is read or sent.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: gate-solve}}
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow: {file: helpers/ios-hook.yaml, env: {URL: "dino-test://gate-solve"}}
+# On a small screen (320x569 dp) the button is under the fold: the page scrolls to it.
+- scrollUntilVisible:
+    element:
+      id: SonosLinkConnect
+    timeout: 20000
 - tapOn:
     id: SonosLinkConnect
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Press and hold for 1 second.*"
+    timeout: 15000
+# The ring is a GraphicsView with no text of its own: a swipe of equal start and end held 3600 ms presses it (centre of the sheet, about 74% down).
+- swipe:
+    start: 50%, 74%
+    end: 50%, 74%
+    duration: 3600
+- extendedWaitUntil:
+    visible: "This link has run out.*|Dino could not reach its server.*|Dino couldn't check your plan.*|Sonos needs Dino Plus.*"
+    timeout: 45000
+# ---- Slice 771 part C: the Plus rule, no real store or Worker ----
+# Case 1, no Plus: Connect reads the pretend store, says Plus is needed, links nothing, and the button now opens Dino Plus.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: fake-purchases, mode: "on", price: "0.99"}}
+      - launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: expired, days: "-1"}}
+      - launchApp: {stopApp: false, arguments: {cmd: open-link, url: "dinoreader://sonos-link?code=00000000000000000000000000000000"}}
+      - launchApp: {stopApp: false, arguments: {cmd: gate-solve}}
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow: {file: helpers/ios-hook.yaml, env: {URL: "dino-test://fake-purchases?mode=on&price=0.99"}}
+      - runFlow: {file: helpers/ios-hook.yaml, env: {URL: "dino-test://fake-subscription?state=expired&days=-1"}}
+      - openLink: "dinoreader://sonos-link?code=00000000000000000000000000000000"
+      - tapOn: {text: Open, optional: true}
+      - runFlow: {file: helpers/ios-hook.yaml, env: {URL: "dino-test://gate-solve"}}
+- scrollUntilVisible:
+    element:
+      id: SonosLinkConnect
+    timeout: 20000
+- tapOn:
+    id: SonosLinkConnect
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Press and hold for 1 second.*"
+    timeout: 15000
+- swipe:
+    start: 50%, 74%
+    end: 50%, 74%
+    duration: 3600
+- extendedWaitUntil:
+    visible:
+      id: SonosLinkOffer
+    timeout: 30000
+- assertVisible: "Sonos needs Dino Plus.*"
+- scrollUntilVisible:
+    element: "See Dino Plus"
+    timeout: 20000
+- assertNotVisible:
+    id: SonosLinkError
+# Case 2, the store not reached: the line says so, nothing is offered, the button says Try again. The link is opened again first, so the page forgets the offer.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: fake-purchases, mode: "on", price: "0.99", offline: "1"}}
+      - launchApp: {stopApp: false, arguments: {cmd: open-link, url: "dinoreader://sonos-link?code=00000000000000000000000000000000"}}
+      - launchApp: {stopApp: false, arguments: {cmd: gate-solve}}
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow: {file: helpers/ios-hook.yaml, env: {URL: "dino-test://fake-purchases?mode=on&price=0.99&offline=1"}}
+      - openLink: "dinoreader://sonos-link?code=00000000000000000000000000000000"
+      - tapOn: {text: Open, optional: true}
+      - runFlow: {file: helpers/ios-hook.yaml, env: {URL: "dino-test://gate-solve"}}
+- scrollUntilVisible:
+    element:
+      id: SonosLinkConnect
+    timeout: 20000
+- tapOn:
+    id: SonosLinkConnect
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Press and hold for 1 second.*"
+    timeout: 15000
+- swipe:
+    start: 50%, 74%
+    end: 50%, 74%
+    duration: 3600
 - extendedWaitUntil:
     visible:
       id: SonosLinkError
     timeout: 30000
-- assertVisible:
-    text: "This link has run out.*|Dino could not reach its server.*"
-- assertVisible:
-    id: SonosLinkTitle
+- assertVisible: "Dino couldn't check your plan.*"
+- scrollUntilVisible:
+    element: "Try again"
+    timeout: 20000
+- assertNotVisible: "Sonos needs Dino Plus.*"
+# Case 3, with Plus: the Connect goes on to the test hand-back; nothing is sent to the Worker.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: fake-purchases, mode: "on", price: "0.99"}}
+      - launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: active, days: "30"}}
+      - launchApp: {stopApp: false, arguments: {cmd: sonos-hand-back}}
+      - launchApp: {stopApp: false, arguments: {cmd: open-link, url: "dinoreader://sonos-link?code=00000000000000000000000000000000"}}
+      - launchApp: {stopApp: false, arguments: {cmd: gate-solve}}
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow: {file: helpers/ios-hook.yaml, env: {URL: "dino-test://fake-purchases?mode=on&price=0.99"}}
+      - runFlow: {file: helpers/ios-hook.yaml, env: {URL: "dino-test://fake-subscription?state=active&days=30"}}
+      - runFlow: {file: helpers/ios-hook.yaml, env: {URL: "dino-test://sonos-hand-back"}}
+      - openLink: "dinoreader://sonos-link?code=00000000000000000000000000000000"
+      - tapOn: {text: Open, optional: true}
+      - runFlow: {file: helpers/ios-hook.yaml, env: {URL: "dino-test://gate-solve"}}
+- scrollUntilVisible:
+    element:
+      id: SonosLinkConnect
+    timeout: 20000
+- tapOn:
+    id: SonosLinkConnect
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Press and hold for 1 second.*"
+    timeout: 15000
+- swipe:
+    start: 50%, 74%
+    end: 50%, 74%
+    duration: 3600
+# No Sonos app takes the test address on Android (only dinoreader://sonos-link is Dino's own there): the page stays and says so.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: "Dino couldn't open the Sonos app.*"
+          timeout: 30000
+      - scrollUntilVisible:
+          element: "Try again"
+          timeout: 20000
+      - assertNotVisible: "Sonos needs Dino Plus.*"
+# iOS declares the whole dinoreader scheme, so the address opens and the page closes.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          notVisible:
+            id: SonosLinkTitle
+          timeout: 30000
+# ---- The time left shows without a press. Each case needs a new page, so the app restarts (the pretend store and the page are gone, the kept plan of the case before stays). ----
+# 23 days, after the 30-day plan of case 3.
+# launchApp-restart: a new page is needed for the read made when the page shows (the data stays, no clearState).
+- launchApp:
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: fake-purchases, mode: "on", price: "0.99"}}
+      - launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: active, days: "23"}}
+      - launchApp: {stopApp: false, arguments: {cmd: open-link, url: "dinoreader://sonos-link?code=00000000000000000000000000000000"}}
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow: {file: helpers/ios-hook.yaml, env: {URL: "dino-test://fake-purchases?mode=on&price=0.99"}}
+      - runFlow: {file: helpers/ios-hook.yaml, env: {URL: "dino-test://fake-subscription?state=active&days=23"}}
+      - openLink: "dinoreader://sonos-link?code=00000000000000000000000000000000"
+      - tapOn: {text: Open, optional: true}
+- extendedWaitUntil:
+    visible:
+      id: SonosLinkTitle
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Dino Plus: 23 days left.*"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: SonosLinkConnect
+    timeout: 20000
+# Ends today.
+# launchApp-restart: a new page is needed for the read made when the page shows (the data stays, no clearState).
+- launchApp:
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: fake-purchases, mode: "on", price: "0.99"}}
+      - launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: active, minutes: "10"}}
+      - launchApp: {stopApp: false, arguments: {cmd: open-link, url: "dinoreader://sonos-link?code=00000000000000000000000000000000"}}
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow: {file: helpers/ios-hook.yaml, env: {URL: "dino-test://fake-purchases?mode=on&price=0.99"}}
+      - runFlow: {file: helpers/ios-hook.yaml, env: {URL: "dino-test://fake-subscription?state=active&minutes=10"}}
+      - openLink: "dinoreader://sonos-link?code=00000000000000000000000000000000"
+      - tapOn: {text: Open, optional: true}
+- extendedWaitUntil:
+    visible:
+      id: SonosLinkTitle
+    timeout: 30000
+- scrollUntilVisible:
+    # The whole label: nothing (no renews line) follows, on an active plan too.
+    element: "Your current Dino Plus period ends today."
+    timeout: 30000

@@ -356,7 +356,7 @@ function Save-RotationSettings([string]$Phone) {
 # a failed one prints `WARN rotation not restored: <key>=<value>`.
 function Restore-RotationSettings([string]$Phone, $Saved) {
     $allRestored = $true
-    foreach ($command in (Get-RotationRestoreCommands $Saved)) {
+    foreach ($command in @(Get-RotationRestoreCommands $Saved)) {
         $failed = $false
         try { Invoke-Adb $Phone $command | Out-Null; $failed = ($LASTEXITCODE -ne 0) } catch { $failed = $true }
         if ($failed) { $allRestored = $false; Write-Host (Format-RotationWarn $command) }

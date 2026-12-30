@@ -1,5 +1,6 @@
 # Slice 504 — Dino: for ages 1 to 9, in Apple's Kids category, and the iOS resubmission
 **Product:** Dino
+**Needs owner:** say when to push the Dino store pictures (B6), and to which stores; remove this line with the answer.
 
 *Note 2026-12-29 (feedback loop): row moved from parked to planned. It was parked because B6 waits for the owner's ask to push the store pictures; that still holds.*
 

@@ -37,9 +37,15 @@ param(
     [string] $WithShelfAudio,
     # Slice 480 D1: with -Check dino-store-shots, only its shots 07 and 08 (a character's own line lit while it is read).
     [switch] $CharacterShotsOnly,
+    # Slice 480 D4: with -Check dino-store-shots, only the feature video's parts (all, or one of them again): the clips pick, recording and playlist, and shots 09 and 10 (voices). -WithShelfPackages then holds Freddy and the
+    # Slipper's package beside the eight, and -WithShelfAudio its English sound pack.
+    [ValidateSet('all', 'pick', 'voices', 'recording', 'playlist')] [string] $FeatureClips,
     # Slice 225 item 20: the VM start needs this much free physical memory (GB); below it the script stops at once with a plain message, before the build and before Start-VM.
     # (Two starts failed late with 0x8007000E and 0x800705AA at about 6.9 GB free on 2026-10-31.)
-    [double] $MinFreeMemoryGB = 8
+    [double] $MinFreeMemoryGB = 8,
+    # Slice 764 item 5: the VM's processor count for this run (default 0 = the checkpoint's own count, unchanged). Set while the VM is off, between the restore of 'clean' and the start; the restore at the end puts it back.
+    # 'clean' is a saved state, which keeps its count: the restored VM's saved state is dropped, so such a run boots the guest cold and waits for its desktop. The checkpoint is never changed.
+    [ValidateRange(0, 64)] [int] $Processors = 0
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\..\rtst-maintenance.ps1"; Assert-RtstTestsAllowed $App   # Slice 510
@@ -49,6 +55,7 @@ $script:ActiveVmRoot = $VmRoot
 . "$PSScriptRoot\..\recording-lock.ps1"   # Slice 480
 
 if ($CharacterShotsOnly -and $Check -ne 'dino-store-shots') { throw '-CharacterShotsOnly belongs to -Check dino-store-shots.' }
+if ($FeatureClips -and ($Check -ne 'dino-store-shots' -or $CharacterShotsOnly)) { throw '-FeatureClips belongs to -Check dino-store-shots, without -CharacterShotsOnly.' }
 
 # -App auto: one run per touched app, each through this same script, so a failing app does not hide the next one.
 if ($App -eq 'auto') {
@@ -80,7 +87,12 @@ if ($Check) {
     if ($Check -notmatch "^$App-[a-z0-9-]+$") { throw "-Check ${Check}: the name must start with '$App-' (a check of this app) and use only lower-case letters, digits and dashes." }
     if (-not (Test-Path "$PSScriptRoot\checks\$Check.ps1")) { throw "-Check ${Check}: no such file in tools\desktop-vm\checks." }
     $prerequisites = @(Get-CheckAfter "$PSScriptRoot\checks\$Check.ps1" "$PSScriptRoot\checks")   # Slice 269: `# after:` header
-    $AppProfile.Checks = @($AppProfile.Checks[0]) + @(@($prerequisites) + @($Check) | Where-Object { $_ -ne $AppProfile.Checks[0] } | Select-Object -Unique)
+    if (Test-CheckCold "$PSScriptRoot\checks\$Check.ps1") {
+        # Slice 764 item 5: a `# cold-start` check runs first, with no check before it: the first check would start the app and make the start warm.
+        $AppProfile.Checks = @(@($prerequisites) + @($Check) | Select-Object -Unique)
+    } else {
+        $AppProfile.Checks = @($AppProfile.Checks[0]) + @(@($prerequisites) + @($Check) | Where-Object { $_ -ne $AppProfile.Checks[0] } | Select-Object -Unique)
+    }
 }
 
 function Find-Package {
@@ -369,8 +381,10 @@ try { Enter-VmLock } catch { Stop-Activity $activity; Exit-RecordingLock $record
 try {
     $runMark = New-WorktreeRunMark 'desktop-test' $PSScriptRoot   # first statement of the try whose finally removes it (Slice 284 design, two strikes)
     Write-Host "Restoring '$($script:CheckpointName)' and starting the VM..."
-    Restore-CleanCheckpoint -Start -Quiet
+    if ($Processors -gt 0) { Restore-CleanCheckpoint -Quiet; Set-VmProcessorCount -Count $Processors }   # Slice 764 item 5: the count changes only while the VM is off
+    else { Restore-CleanCheckpoint -Start -Quiet }
     $session = New-VmSession -Credential $credential
+    if ($Processors -gt 0) { Wait-GuestDesktop -Session $session }   # Slice 764 item 5: that start was a cold boot
     $guestStart = Invoke-Command -Session $session -ScriptBlock { (Get-Date).AddMinutes(-2) }   # Slice 259 item 4: the guest clock, for the crash evidence below
     Assert-GuestPreflight -Session $session -Only @('network')
     Copy-ToGuest -Session $session -Msix $msix
@@ -390,7 +404,8 @@ try {
         $checkArgs = @($AppProfile.Name)
         if ($check -eq 'dino-record') { $checkArgs += Get-RecordAlertArgument }
         if ($check -eq 'dino-store-shots' -and $CharacterShotsOnly) { $checkArgs += 'character-shots' }
-        $r = Invoke-InteractiveScript -Session $session -GuestScript "$($script:GuestWorkDir)\checks\$check.ps1" -ScriptArgs $checkArgs
+        if ($check -eq 'dino-store-shots' -and $FeatureClips) { $checkArgs += "feature-$FeatureClips" }
+        $r = Invoke-InteractiveScript -Session $session -GuestScript "$($script:GuestWorkDir)\checks\$check.ps1" -ScriptArgs $checkArgs -TimeoutSec $(if ($check -eq 'dino-store-shots' -and $FeatureClips) { 600 } else { 240 })   # the feature parts walk to and write three clips, each up to two takes (Slice 480 D4)
         $message = if ($r.noResult) { "$($r.message); screen: $(Get-ScreenText (Save-VmScreenshot -Reason "check-$check"))" } else { $r.message }
         $results += [pscustomobject]@{ check = $check; pass = [bool]$r.pass; message = $message }
         Write-TmpListing "after check $check"

@@ -74,6 +74,7 @@ function groupProblems(name, group) {
   const kinds = ['command', 'picker'].filter((k) => k in (group ?? {}));
   if (kinds.length !== 1 || !isText(group[kinds[0]])) return [`group ${name}: needs exactly one non-empty "command" or "picker" (the two allowed keys; "manual", "why" and the like do not count)`];
   if ('short' in group && group.short !== true) return [`group ${name}: "short" is \`true\` or left out`];
+  if ('manual' in group && group.manual !== true) return [`group ${name}: "manual" is \`true\` or left out`]; // Slice 597 C57
   if (group.short === true && group.manual === true) return [`group ${name}: "short" and "manual" do not go together (a manual group has its own lock)`];
   if ('pairs' in group && !(isText(group.pairs) && 'picker' in group)) return [`group ${name}: "pairs" needs a command that prints one "<test file><tab><changed file>" line per picked test, and a "picker" beside it`];
   if ('reads' in group && !isText(group.reads)) return [`group ${name}: "reads" needs a command that prints the files its tests read, one per line`];
@@ -86,6 +87,7 @@ function lineProblems(line, i, list) {
   if (!isText(line?.path)) return [`${label}: no "path"`];
   const kind = lineKind(line);
   if (!kind) return [`${label}: needs exactly one of run, add, only, none`];
+  if ('optional' in line && line.optional !== true) return [`${label}: "optional" is \`true\` or left out`]; // Slice 597 C57
   if (kind === 'none') return line.none === true && isText(line.why) ? [] : [`${label}: a "none" line is \`none: true\` with a one-line "why"`];
   const names = line[kind];
   if (!Array.isArray(names) || !names.length) return [`${label}: replace/folder/add line names no test group${kind === 'only' ? ' (use "none": true for no tests)' : ''}`];
@@ -105,7 +107,8 @@ function checksProblems(list) {
 export function listProblems(list) {
   if (!list || typeof list !== 'object' || !Array.isArray(list.rules)) return ['the list has no "rules" array'];
   const groups = Object.entries(list.groups ?? {}).flatMap(([n, g]) => groupProblems(n, g));
-  return [...checksProblems(list), ...groups, ...list.rules.flatMap((line, i) => lineProblems(line, i, list))];
+  const text = 'textNeedsTests' in list && typeof list.textNeedsTests !== 'boolean' ? ['"textNeedsTests" is not true or false (a text is read as off): write true or false'] : []; // Slice 597 C83
+  return [...text, ...checksProblems(list), ...groups, ...list.rules.flatMap((line, i) => lineProblems(line, i, list))];
 }
 
 // ---- files that need no test in any repo (Slice 564b) ----
@@ -301,15 +304,17 @@ export function namesJob(job, wanted) {
 }
 
 function githubProblems(list, tracked, readText) {
+  // Slice 597 C70: with no way to read a workflow only its existence is checked; an empty text would name "no job" for every line.
+  const jobsOf = (file) => workflowJobs(readText(file));
   return Object.entries(list.groups ?? {}).filter(([, g]) => g?.github).flatMap(([name, { github }]) => {
     if (!tracked.includes(github.workflow)) return [`group ${name}: the workflow ${github.workflow} does not exist`];
-    if (workflowJobs(readText(github.workflow)).some((job) => namesJob(job, github.job))) return [];
+    if (!readText || jobsOf(github.workflow).some((job) => namesJob(job, github.job))) return [];
     return [`group ${name}: no job "${github.job}" in ${github.workflow} (a matrix job is named with its value, as in "build (x64)")`];
   });
 }
 
 // ---- check ----
-export function check(list, tracked, readText = () => '') {
+export function check(list, tracked, readText) {
   const problems = listProblems(list);
   if (problems.length && !Array.isArray(list?.rules)) return problems;
   const rules = list.rules;
@@ -391,7 +396,10 @@ function whereLine(root, cwd = process.cwd()) {
 // ---- command line ----
 // F3: one path per line from a file, or from stdin for `-`; a comma stays part of the path.
 export function readFileList(source) {
-  const text = readFileSync(source === '-' ? 0 : source, 'utf8');
+  const bytes = readFileSync(source === '-' ? 0 : source);
+  // A list PowerShell wrote can start with a byte order mark, or be UTF-16 (Slice 597 C56).
+  const utf16 = bytes[0] === 0xff && bytes[1] === 0xfe;
+  const text = (utf16 ? bytes.toString('utf16le') : bytes.toString('utf8')).replace(/^\uFEFF/, '');
   return text.split(/\r?\n/).map((f) => f.trim().replace(/\\/g, '/')).filter(Boolean);
 }
 
@@ -412,10 +420,12 @@ export function parseArgs(argv) {
     else if (a === '--force') opts.force = true;
     else if (a === '--times') opts.times = true;
     else if (OS_FLAGS.includes(a)) opts.os = a.slice(2);
-    else if (a === '--root')opts.root = resolve(value(i++, a));
+    else if (a === '--root') opts.root = resolve(value(i++, a));
     else if (a === '--group') opts.group = value(i++, a);
-    else if (a === '--files') opts.files = value(i++, a).split(',').map((f) => f.trim().replace(/\\/g, '/')).filter(Boolean);
-    else if (a === '--files-from') opts.files = readFileList(value(i++, a));
+    else if (a === '--files' || a === '--files-from') {
+      if (opts.files) throw new Error('--files and --files-from cannot be given together (nor twice): one list of changed files');
+      opts.files = a === '--files' ? value(i++, a).split(',').map((f) => f.trim().replace(/\\/g, '/')).filter(Boolean) : readFileList(value(i++, a));
+    }
     else throw new Error(`unknown argument ${a}`);
   }
   opts.root = opts.root ?? defaultRoot();
@@ -461,8 +471,15 @@ export function timesListing(groups, minutes) {
   return lines;
 }
 
-function cmdPick(argv, io) {
+// Slice 597 C58: `--group` names a group to run; every other command refuses it instead of ignoring it.
+function parseArgsNoGroup(argv, command) {
   const opts = parseArgs(argv);
+  if (opts.group) throw new Error(`${command}: --group works only with run`);
+  return opts;
+}
+
+function cmdPick(argv, io) {
+  const opts = parseArgsNoGroup(argv, 'pick');
   const list = readList(opts.list);
   const problems = listProblems(list);
   if (problems.length) throw new Error(`the test list is invalid:\n${problems.join('\n')}`);
@@ -485,7 +502,7 @@ function workingFiles(root) {
 }
 
 function cmdCheck(argv, io) {
-  const opts = parseArgs(argv);
+  const opts = parseArgsNoGroup(argv, 'check');
   const problems = check(readList(opts.list), workingFiles(opts.root), (file) => readFileSync(join(opts.root, file), 'utf8'));
   for (const p of problems) io.out(p);
   if (problems.length) io.out(`${problems.length} problem(s) in ${LIST_PATH}`);
@@ -543,16 +560,18 @@ export function testFiles(opts, list, result, files) {
   }
 }
 
+// Slice 597 C61: "only" is true only when no automatic group matched; otherwise the manual ones matched too.
 const manualNote = (result) => {
   const names = result.groups.filter((g) => g.manual).map((g) => g.group);
-  return names.length ? `only manual groups matched (${PC_RUN}): ${names.join(', ')}; run each with \`run --group <name>\`` : '';
+  const lead = result.groups.some((g) => !g.manual) ? 'manual groups matched too' : 'only manual groups matched';
+  return names.length ? `${lead} (${PC_RUN}): ${names.join(', ')}; run each with \`run --group <name>\`` : '';
 };
 
 function printTests(opts, list, result, files, io) {
   for (const line of [...deletedLines(result), ...leftOutLines(result)]) io.err(line); // stdout is the list of test files
   const tests = result.groups.some((g) => !g.manual) ? testFiles(opts, list, result, files) : [];
   io.out(tests.length ? tests.join('\n') : NO_TESTS);
-  if (!result.groups.some((g) => !g.manual) && manualNote(result)) io.err(manualNote(result));
+  if (manualNote(result)) io.err(manualNote(result)); // Slice 597 C60: also when automatic groups matched
   return 0;
 }
 
@@ -810,7 +829,7 @@ async function runCommand(root, def, files, tmpDir, env, { passedBefore = [], in
   const oneCommand = (r) => ({ ...r, failedFiles: ONE_COMMAND, slowFiles: ONE_COMMAND });
   if (!('picker' in def)) {
     const command = def.command.replaceAll('{changed}', files.map((f) => `"${f}"`).join(' '));
-    return oneCommand(done(await spawnWhileListening(command, [], { ...spawnOpts, shell: true }), 1));
+    return { ...oneCommand(done(await spawnWhileListening(command, [], { ...spawnOpts, shell: true }), 1)), totals: testCommandsIn(def.command) };
   }
   const listFile = join(tmpDir, 'changed.txt');
   writeFileSync(listFile, files.join('\n') + '\n');
@@ -926,7 +945,7 @@ export function writeAtomic(file, text, fsOps = { writeFileSync, renameSync }) {
     fsOps.writeFileSync(tmp, text);
     renameRetrying(tmp, file, fsOps);
   } catch (error) {
-    rmSync(tmp, { force: true });
+    try { rmSync(tmp, { force: true }); } catch { /* the write's own error is the one to report (Slice 597 C69) */ }
     throw error;
   }
 }
@@ -1011,9 +1030,16 @@ export const WAITS_FOR_PUSH = 'waits for the push'; // not tested, so its row ha
 // The summary lines `node --test` and `dotnet test` print (the slice file, A1). A chain of commands prints one per command.
 const CASE_LINES = [/^ℹ tests (\d+)\r?\nℹ suites /gm, /^Test run summary:.*\r?\n[ \t]+total: (\d+)/gm];
 
-export function countCases(output) {
+// The parts of a shell command that are sure to print a count line each: the ones that start `node --test` or `dotnet test`.
+// What any other part prints (a script, a wrapper) can't be known, so it asks for no line (Slice 597 C78).
+const TEST_COMMAND = /^\s*(?:node(?:\.exe)?\s+(?:-\S+\s+)*--test(?![\w-])|dotnet(?:\.exe)?\s+test(?![\w-]))/;
+export const testCommandsIn = (command) => command.split(/[;&|\n]+/).filter((part) => TEST_COMMAND.test(part)).length;
+
+// `commands`: how many count lines the output should hold (a picker's `node --test` prints one, however many files); fewer is
+// a partial sum, which says nothing true, so it is `not counted` (Slice 597 C78).
+export function countCases(output, commands = 0) {
   const found = CASE_LINES.flatMap((line) => [...output.matchAll(line)].map((m) => Number(m[1])));
-  return found.length ? found.reduce((sum, n) => sum + n, 0) : NOT_COUNTED;
+  return found.length && found.length >= commands ? found.reduce((sum, n) => sum + n, 0) : NOT_COUNTED;
 }
 
 export const runLogPath = (recordFile) => `${recordFile.replace(/\.json$/, '')}.log.jsonl`;
@@ -1089,13 +1115,20 @@ function differing(before, blobs) {
   return [...names].filter((f) => before[f] !== blobs.get(f)).sort();
 }
 
-function lastLogged(logFile) {
+function loggedRuns(logFile) {
   let lines;
-  try { lines = readFileSync(logFile, 'utf8').split('\n').filter((l) => l.trim()); } catch { return null; }
-  for (const line of lines.reverse()) {
-    try { return JSON.parse(line); } catch { /* a damaged line */ }
-  }
-  return null;
+  try { lines = readFileSync(logFile, 'utf8').split('\n').filter((l) => l.trim()); } catch { return []; }
+  return lines.flatMap((line) => { try { return [JSON.parse(line)]; } catch { return []; /* a damaged line */ } });
+}
+
+const lastLogged = (logFile) => loggedRuns(logFile).at(-1) ?? null;
+
+// Slice 597 C105: the newest run that did not finish and is not still going, unless a finished run of everything came after it;
+// a line another run logged after it (a `--group` run, a run that is still going) does not hide it.
+function lastUnfinished(logFile) {
+  const runs = loggedRuns(logFile);
+  const full = runs.findLastIndex((r) => r.finished !== false && r.how !== '--group');
+  return runs.slice(full + 1).findLast((r) => r.finished === false && !(r.pid !== process.pid && lockIsLive(r, recentStartTime))) ?? null;
 }
 
 // How a run that did not finish ended, as far as its log line says.
@@ -1144,7 +1177,7 @@ export const queuedSeconds = (run, now = Date.now()) => Math.round((run.queuedMs
 // `finished` stays false in the line of a run that was stopped or threw.
 function logRun(opts, run, file, io, finished) {
   const entry = {
-    id: run.id, at: new Date(run.started).toISOString(), head: headSha(opts.root), how: run.how,
+    id: run.id, at: new Date(run.started).toISOString(), head: run.head ?? headSha(opts.root), how: run.how,
     pid: process.pid, processStart: recentStartTime(process.pid), finished, running: run.running, ended: run.ended,
     load: run.load, waiting: run.waiting, queued: queuedSeconds(run), changed: run.changed, hashes: run.hashes, groups: run.rows,
   };
@@ -1154,22 +1187,25 @@ function logRun(opts, run, file, io, finished) {
 
 // A run stopped by a signal writes which one before it goes. Its tests are not killed, as without a listener.
 function stopRun(opts, run, file, io, signal) {
-  if (run.logged) {
-    run.ended = `signal ${signal}`;
-    logRun(opts, run, file, io, false);
-  }
+  run.ended = `signal ${signal}`; // Slice 597 C79, C103: a line even when the run had not logged yet, and the groups left to GitHub
+  for (const name of run.dueGitHub ?? []) if (!run.rows.some((r) => r.group === name)) run.rows.push(unrunRow(name, LEFT_TO_GITHUB, null));
+  logRun(opts, run, file, io, false);
   io.err(`test-map: stopped by ${signal}`);
   process.exit(128 + (constants.signals[signal] ?? 0));
 }
 
 function logThrown(opts, run, file, io, error) {
-  if (!run.logged) return;
   run.ended = `error: ${String(error.message).split('\n')[0]}`;
   try { logRun(opts, run, file, io, false); } catch { /* the error itself is thrown on */ }
 }
 
 function reportRun(opts, run, file, io) {
   const number = logRun(opts, run, file, io, true);
+  if (run.refused) { // Slice 597 C96: a refused run tested nothing
+    io.out(`run ${number ?? '(not logged)'} for this folder`);
+    io.out('this run was refused: no group was tested and nothing was recorded, which is not a pass');
+    return;
+  }
   io.out(run.saved === false ? `the record was not saved, so \`verify\` will not see these passes: run again (${file})` : `record: ${file}`);
   io.out(`run ${number ?? '(not logged)'} for this folder`);
   io.out(runTotals(run.rows, Date.now() - run.started, run.queuedMs));
@@ -1177,8 +1213,8 @@ function reportRun(opts, run, file, io) {
   if (waiting.length) io.out(`${waiting.length} group(s) not tested, which is not a pass: ${waiting.join(', ')}: ${run.behind ? 'pull the pull request\'s newer commits, then run again' : 'commit and push, then GitHub runs them'}`);
 }
 
-// Slice 597 C38: a bare `run --linux` or `--windows` is not `plain` either.
-const howStarted = (argv) => ['--group', '--base', '--linux', '--windows-all', '--windows'].find((flag) => argv.includes(flag)) ?? 'plain';
+// Slice 597 C38, C76: a bare `run --linux` or `--windows`, or `--files`, is not `plain` either.
+const howStarted = (argv) => ['--group', '--base', '--files', '--files-from', '--linux', '--windows-all', '--windows'].find((flag) => argv.includes(flag)) ?? 'plain';
 
 // ---- GitHub's finished jobs (Slice 567b B2 to B4; what a job looks like: the slice file, part A1) ----
 // One budget for every call of one command, under the merge gate's 60 s, so an unreachable GitHub is answered here as
@@ -1279,12 +1315,15 @@ export function jobState(runs, { workflow, job }) {
   const own = runs.filter((r) => r.path === workflow);
   const jobs = own.flatMap((r) => namedJobs(r, job));
   const decided = verdicts(jobs);
-  const failed = decided.find(hasFailed);
+  // Slice 597 C71: a failure of an attempt that GitHub is re-running now is not final: the job reads as running.
+  const reRunning = (j) => own.some((r) => r.id === j.runId && r.status !== COMPLETED && (r.run_attempt ?? 1) > j.attempt);
+  const failed = decided.find((j) => hasFailed(j) && !reRunning(j));
   if (failed) return { state: 'failed', url: failed.html_url };
   const open = jobs.find((j) => j.status !== COMPLETED);
   const pending = own.find((r) => r.status !== COMPLETED && !namedJobs(r, job).some((j) => j.attempt === (r.run_attempt ?? 1)));
   const early = decided.find((j) => !j.runDone);
-  if (open || pending || early) return { state: 'running', url: (open ?? early)?.html_url };
+  const rerun = decided.find((j) => hasFailed(j) && reRunning(j));
+  if (open || pending || early || rerun) return { state: 'running', url: (open ?? early ?? rerun)?.html_url };
   if (decided.length) return { state: 'success', url: decided[0].html_url };
   // A skip in a run that is still going is not final (a failed `needs:` job skips the rest too): GitHub is not done (Slice 597 C16).
   const skippedInOpenRun = own.find((r) => r.status !== COMPLETED && namedJobs(r, job).some((j) => j.conclusion === 'skipped'));
@@ -2058,6 +2097,13 @@ async function resultOf(recordFile, first, io) {
   return result?.id === first.id ? result : null;
 }
 
+// Slice 597 C84: the other run's exit code only when a group this run asked for failed there; its `failed` lists the groups
+// that did. A result without that list (an older run) gives its exit as before.
+function exitFor(result, wanted) {
+  if (result.exit === 0 || !Array.isArray(result.failed) || !result.failed.length) return result.exit;
+  return wanted.groups.some((g) => result.failed.includes(g.group)) ? result.exit : 0;
+}
+
 function printShared({ first, result }, io) {
   for (const line of result.lines) io.out(line);
   if (result.error) io.out(`that run stopped with an error: ${result.error}`);
@@ -2072,9 +2118,9 @@ async function shareRun(recordFile, run, read, io) {
   for (;;) {
     const now = read();
     const { wanted } = now;
-    if (waited && answers(waited, wanted)) {
+    if (waited && wanted.groups.length && answers(waited, wanted)) { // C89: nothing wanted is not an answer
       printShared(waited, io);
-      return { ...now, exit: waited.result.exit };
+      return { ...now, exit: exitFor(waited.result, wanted) };
     }
     if (waited?.result) io.out(`that run (pid ${waited.first.pid}) did not test what this one needs: not using its result`);
     else if (waited) io.out('that run ended without a result: testing here');
@@ -2203,11 +2249,12 @@ function keepingLines(io) {
 async function runGroups(opts, list, io, how) {
   io.out(runPidLine());
   const run = newRun(how);
+  run.head = headSha(opts.root); // Slice 597 C77: the head this run started at, whatever is committed while it runs
   const file = opts.record ?? recordPath(opts.root);
   const shared = await shareRun(file, run, () => readTree(opts, list), io);
   for (const line of [...deletedLines(shared.picked), ...leftOutLines(shared.picked)]) io.out(line);
   if ('exit' in shared) return shared.exit;
-  run.hashes = Object.fromEntries(shared.hashes);
+  run.hashes = {}; // Slice 597 C86: a group's hash is logged when the run deals with it, so the third-run line names the right groups
   const { lines, heard } = shared.note ? keepingLines(io) : { lines: [], heard: io };
   let exit = 2;
   let error;
@@ -2222,7 +2269,7 @@ async function runGroups(opts, list, io, how) {
     throw e;
   } finally {
     stopListening();
-    if (shared.note) endRun(file, shared.note, { exit, lines, error, tested: run.tested, github: run.github }, io);
+    if (shared.note) endRun(file, shared.note, { exit, lines, error, tested: run.tested, github: run.github, failed: run.rows.filter((r) => r.status !== WAITS_FOR_PUSH && r.exit !== 0).map((r) => r.group) }, io);
   }
 }
 
@@ -2236,7 +2283,7 @@ async function startLog(run, file, blobs, io) {
   run.allChanged = changedNames;
   if (!previous) run.changed = FIRST_RUN;
   else run.changed = changedNames ? capped(changedNames) : CHANGES_NOT_KNOWN;
-  const unfinished = unfinishedLine(previous);
+  const unfinished = unfinishedLine(lastUnfinished(runLogPath(file)));
   if (unfinished) io.out(unfinished);
   await measureLoad(run);
 }
@@ -2272,10 +2319,11 @@ function untrackedLines(list, groups, untracked) {
 function passedWith(name, files) {
   const many = files.length > 1;
   const it = many ? 'them' : 'it';
-  return `${name}: passed with ${files.join(', ')}, which ${many ? 'are' : 'is'} not in the commit: add ${it} to git, ignore ${it} or delete ${it}, then run again`;
+  return `${name}: passed with ${files.join(', ')}, which ${many ? 'are' : 'is'} not in the commit: add ${it} to git, ignore ${it} or delete ${it}, then run again (a file added to git counts only once it is committed)`; // Slice 597 C100
 }
 
-const trackedEqualHead = (root) => !git(root, 'status', '--porcelain', '--untracked-files=no').length;
+// Slice 597 C97: a submodule's own changes are in no hash, so they do not count as an uncommitted change here.
+const trackedEqualHead = (root) => !git(root, 'status', '--porcelain', '--untracked-files=no', '--ignore-submodules=all').length;
 
 // The untracked files for which `verify` would refuse a recorded pass at HEAD, else null. While a tracked file is
 // uncommitted there is no commit to judge it against.
@@ -2295,7 +2343,10 @@ function refusedPasses(opts, list, io, entries, record) {
   const head = headSha(opts.root);
   if (names.some((n) => list.groups[n].github)) io.out(`${ASKING_GITHUB} about the jobs of ${head}...`);
   const states = githubStates(list, names, head, opts.root, io.gh ?? runGh, opts.base);
-  for (const [name, s] of states) if (s.unread) io.out(unreadLine(name, s));
+  for (const [name, s] of states) {
+    if (s.unread) io.out(unreadLine(name, s));
+    else if (s.state === 'unreadable') io.out(githubVerdict(name, s).note); // Slice 597 C101: the refusal says GitHub could not be asked
+  }
   return found.filter((f) => states.get(f.name)?.state !== 'success').map((f) => passedWith(f.name, f.cause));
 }
 
@@ -2320,10 +2371,12 @@ async function runPicked(opts, list, { run, files, picked, result, blobs, hashes
   const refused = opts.force ? [] : refusedPasses(opts, list, io, entries, { groups: before });
   if (refused.length) {
     for (const line of refused) io.out(line);
+    run.refused = true;
     reportRun(opts, run, file, io);
     return 1;
   }
   const { onGitHub, waits, pull } = askGitHub(opts, list, result.groups, hashes, io);
+  run.dueGitHub = [...onGitHub.keys()];
   // Once waiting, a group waits for the whole run, also when its code is pushed meanwhile: GitHub runs it then.
   run.pushWait = (g, hash) => waits.get(g.group) ?? waitingForPush(list, opts.root, [g], new Map([[g.group, hash]]), pull).get(g.group);
   run.halves = halvesToRun(opts, list, result.groups, hashes, { groups: before }, io);
@@ -2346,6 +2399,7 @@ async function runPicked(opts, list, { run, files, picked, result, blobs, hashes
       if (job) {
         const ok = reportGitHubRun(g.group, job, io);
         run.tested[g.group] = hashes.get(g.group);
+        run.hashes[g.group] = hashes.get(g.group);
         run.github.push(g.group);
         run.rows.push(unrunRow(g.group, LEFT_TO_GITHUB, ok ? 0 : 1));
         failed += ok ? 0 : 1;
@@ -2436,6 +2490,7 @@ async function answeredWithoutTest(opts, list, now, run, record, io) {
   }
   const why = run.pushWait(now.g, now.hash);
   if (why && why.includes('behind the pull request')) run.behind = true;
+  if (!why && run.cover.kept.has(name)) io.out(`${name}: was listed as kept across a merge of main, but its files or the record changed since: running it`); // Slice 597 C92
   return why ? leftForPush(name, why, io) : null;
 }
 
@@ -2464,7 +2519,10 @@ async function runOneGroup(opts, list, start, run, latestRecord, tmpDir, io, ord
   let now = run.stale ? groupNow(opts, list, start.g) : start;
   let record = latestRecord();
   const answered = await answeredWithoutTest(opts, list, now, run, record, io);
-  if (answered) return answered;
+  if (answered) {
+    if (now.blobs) run.noteReread(now.blobs); // Slice 597 C106: a re-read that skipped the group is logged too
+    return answered;
+  }
   // A manual group (a VM, a device) keeps its own lock. Every other group takes the host lock for its own run only, so
   // a waiting run gets its turn between two groups; the group's time limit starts after the wait.
   // A short group (Slice 594) has its own lock and line, for at most `shortLimitMs` of running; over the limit, in the record or
@@ -2488,6 +2546,7 @@ async function runOneGroup(opts, list, start, run, latestRecord, tmpDir, io, ord
     } catch (e) { lock.release(); throw e; }
     if (answeredNow) {
       lock.release();
+      if (now.blobs) run.noteReread(now.blobs);
       return answeredNow; // a group answered after a wait is not tested: it neither measures the load nor sets run.testing (Slice 597 C21)
     }
   }
@@ -2501,6 +2560,8 @@ async function runOneGroup(opts, list, start, run, latestRecord, tmpDir, io, ord
   const env = lock ? { ...process.env, [HELD_ENV]: String(lock.holderPid) } : process.env;
   const head = headSha(opts.root);
   const fed = feeding(list, name, now.untracked);
+  // Slice 597 C95: a file made by an earlier group's tests is named before this group's tests, as at the start of the run
+  for (const line of untrackedLines(list, [now.g], now.untracked.filter((f) => !start.untracked.includes(f)))) io.out(`${name}: ${line}`);
   const prior = failedOnSameCode(record.groups[name], hash, now.g.files);
   const tested = { hash, files: [...files].sort(), head, ...(half ? { os: half } : {}), ...(fed.length ? { untracked: fed } : {}) };
   let r;
@@ -2525,7 +2586,7 @@ async function runOneGroup(opts, list, start, run, latestRecord, tmpDir, io, ord
   const entry = { exit: r.exit, ms: r.ms, ran: r.ran, at: new Date().toISOString(), ...tested, ...(reads ? { reads } : {}), ...(r.per ? { perTest: r.per } : {}), ...(Object.keys(r.taken ?? {}).length ? { taken: r.taken } : {}), ...notes };
   io.out(`${name}: ${outcomeLine(r, notes.tooSlow)} in ${r.ms} ms, ${r.ran} test command(s)`);
   if (r.exit !== 0) io.out(tailOf(r.tail));
-  const row = { group: name, status: RAN, exit: r.exit, seconds: Math.round(r.ms / 100) / 10, commands: r.ran, cases: r.ran === 0 ? 0 : countCases(r.tail), failed: r.failedFiles, slow: r.slowFiles };
+  const row = { group: name, status: RAN, exit: r.exit, seconds: Math.round(r.ms / 100) / 10, commands: r.ran, cases: r.ran === 0 ? 0 : countCases(r.tail, r.totals ?? 1), failed: r.failedFiles, slow: r.slowFiles };
   return { row, entry };
 }
 
@@ -2591,9 +2652,10 @@ function stepOverMerge(state, commit, first, second) {
 }
 
 // Walks first parents from the head while a group is still open. A commit on the base branch ends the walk.
+// `onBranch`: commit -> its parents, from one `rev-list --parents` (Slice 597 C94: one git call, not one per commit).
 function walkBranch(state, head, onBranch) {
   for (let commit = head; state.pending.size && onBranch.has(commit);) {
-    const [, first, second, third] = git(state.root, 'rev-list', '--parents', '-n', '1', commit)[0].split(' ');
+    const [first, second, third] = onBranch.get(commit);
     if (!first || third) return;
     if (second) {
       if (!isAncestor(state.root, second, state.base)) return;
@@ -2612,7 +2674,7 @@ export function mergeCover(list, root, { base, head, record, groups }) {
   const state = { list, root, base, record, pending: new Set(names), kept: new Set(), asked: new Map(), hashes: new Map() };
   if (!names.length) return state;
   try {
-    const onBranch = new Set(git(root, 'rev-list', `${base}..${head}`));
+    const onBranch = new Map(git(root, 'rev-list', '--parents', `${base}..${head}`).map((l) => { const [c, ...parents] = l.split(' '); return [c, parents]; }));
     if (!git(root, 'rev-list', '--merges', '--first-parent', `${base}..${head}`).length) return state;
     state.hashes = hashesFor(list, groups, commitBlobs(root, head));
     walkBranch(state, git(root, 'rev-parse', '--verify', `${head}^{commit}`)[0], onBranch);
@@ -2783,7 +2845,7 @@ function halvesCovered(opts, list, c, io) {
 
 // Prints the comment the cloud session posts: its Linux passes from the record, for a clean tree at the commit named.
 function cmdCloudComment(argv, io) {
-  const opts = parseArgs(argv);
+  const opts = parseArgsNoGroup(argv, 'cloud-comment');
   if (!opts.head) throw new Error('cloud-comment needs --head <sha>');
   const head = git(opts.root, 'rev-parse', '--verify', `${opts.head}^{commit}`)[0];
   const refuse = (why) => { io.err(`cloud-comment: ${why}`); return 1; };
@@ -2807,10 +2869,11 @@ function recordToVerify(file, io) {
   }
 }
 
-// The list without `checks` and `reads`, which verify never uses. A bad one is for `run` and `check` to refuse: the merge
-// gate lets a merge through when verify gives no verdict (Slice 590).
+// The list without `checks`, `reads` and `textNeedsTests`, which verify never refuses over. A bad one is for `run` and
+// `check` to refuse: the merge gate lets a merge through when verify gives no verdict (Slice 590; Slice 597 C83). verify
+// still reads `textNeedsTests` from the whole list, where only `true` is on.
 function withoutRunKeys(list) {
-  const { checks, groups, ...rest } = list ?? {};
+  const { checks, groups, textNeedsTests, ...rest } = list ?? {};
   const bare = Object.entries(groups ?? {}).map(([name, group]) => {
     const { reads, ...def } = group ?? {};
     return [name, def];
@@ -2820,7 +2883,7 @@ function withoutRunKeys(list) {
 
 // The one check the merge gate and CI both call: exit 0 only when GitHub or the record covers every group the head's diff needs.
 function cmdVerify(argv, io) {
-  const opts = parseArgs(argv);
+  const opts = parseArgsNoGroup(argv, 'verify');
   if (!opts.head) throw new Error('verify needs --head <sha>');
   const list = readList(opts.list);
   const problems = listProblems(withoutRunKeys(list));
@@ -2860,9 +2923,12 @@ function cmdVerify(argv, io) {
   io.out(`missing or stale test groups for ${opts.head}: ${uncovered.join(', ')}`);
   for (const line of mergeLines(cover)) io.out(line);
   for (const n of uncovered) if (verdict.get(n).note) io.out(verdict.get(n).note);
+  // Slice 597 C98: only a file that is still there, untracked and not ignored, is named as the cause; one already deleted or ignored is not.
+  let here;
+  const stillUntracked = (f) => (here ??= new Set(othersIn(opts.root))).has(f);
   for (const n of uncovered) {
     const entry = record.groups?.[n];
-    const left = entry?.exit === 0 ? (entry.untracked ?? []).filter((f) => !committed.has(f)) : [];
+    const left = entry?.exit === 0 ? (entry.untracked ?? []).filter((f) => !committed.has(f) && stillUntracked(f)) : [];
     if (left.length) io.out(passedWith(n, left));
   }
   if (uncovered.some((n) => !verdict.get(n).blocked)) io.out(runThemLine(opts));

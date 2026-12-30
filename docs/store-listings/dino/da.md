@@ -64,8 +64,8 @@ LÆS SAMMEN
 HISTORIER OG PRISER
 Fire illustrerede historier er gratis: Løven og musen, Honningkagemanden, De tre små grise og X markerer skatten. Hver af de andre historier på hylden koster 0,99 USD (Google Play viser prisen i din egen valuta). En voksen køber en historie én gang, bag de voksnes lås, via Google Play, og kan gendanne tidligere køb når som helst. Historier, du allerede har, bliver på din enhed.
 
-FEMTEN SPROG
-Appen, historierne og stemmerne findes på engelsk, kinesisk, spansk, arabisk, fransk, portugisisk, russisk, tysk, japansk, persisk, hollandsk, svensk, dansk, finsk og norsk.
+TOOGTYVE SPROG
+Appen, historierne og stemmerne findes på engelsk, kinesisk, hindi, spansk, arabisk, fransk, portugisisk, russisk, tysk, japansk, tyrkisk, persisk, koreansk, italiensk, polsk, ukrainsk, hollandsk, rumænsk, svensk, dansk, finsk og norsk.
 
 LAVET TIL BØRN
 - Ingen reklamer.
@@ -74,13 +74,6 @@ LAVET TIL BØRN
 - Når en historie og dens sprog er hentet, læses den højt uden internet.
 - Dine optagelser bliver på din enhed. Tag sikkerhedskopi og gendan dem fra de voksnes område.
 - Valgfri anonyme brugstællinger uden navne eller identifikatorer, som kan slås fra i Indstillinger (bag de voksnes lås).
-
-## Description, 22 languages (waits for the owner's go)
-
-Slice 664 H1: replaces the "FEMTEN SPROG" heading and the line under it in `## Description` above, which the Dino Windows release job sends to the Microsoft Store with nobody asked, so it stays as is until the owner's go. Everything else in the Description stays.
-
-TOOGTYVE SPROG
-Appen, historierne og stemmerne findes på engelsk, kinesisk, hindi, spansk, arabisk, fransk, portugisisk, russisk, tysk, japansk, tyrkisk, persisk, koreansk, italiensk, polsk, ukrainsk, hollandsk, rumænsk, svensk, dansk, finsk og norsk.
 
 ## App Store description (live since 2026-11-15, locale da; read from App Store Connect 2026-11-27, equal to what was sent)
 

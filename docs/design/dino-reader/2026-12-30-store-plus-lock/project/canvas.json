@@ -1,0 +1,278 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-30T01:06:00Z"
+ },
+ "title": "Dino store, Plus and lock",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "1. Shelf, locked",
+   "is_interactive": true
+  },
+  "Preview.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "2. Free preview, last page",
+   "is_interactive": true
+  },
+  "PreviewEnd.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "3. End of the preview",
+   "is_interactive": true
+  },
+  "Lock.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "4a. Lock, hold for 1 second",
+   "is_interactive": true
+  },
+  "Question.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "4b. Lock, the question",
+   "is_interactive": true
+  },
+  "Book.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "5. Grown-up book page",
+   "is_interactive": true
+  },
+  "Purchase.dc.html": {
+   "x": 2820,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "6. Purchase",
+   "is_interactive": true
+  },
+  "Thanks.dc.html": {
+   "x": 3290,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "7. After buying",
+   "is_interactive": true
+  },
+  "ShelfAfter.dc.html": {
+   "x": 3760,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "8. Back on the shelf, locked",
+   "is_interactive": true
+  },
+  "PlusLibrary.dc.html": {
+   "x": 0,
+   "y": 1560,
+   "w": 390,
+   "h": 1170,
+   "title": "A. The growing library",
+   "is_interactive": true
+  },
+  "PlusVoice.dc.html": {
+   "x": 470,
+   "y": 1560,
+   "w": 390,
+   "h": 1262,
+   "title": "B. Bedtime in your own voice",
+   "is_interactive": true
+  },
+  "OnbNotify.dc.html": {
+   "x": 0,
+   "y": 3460,
+   "w": 412,
+   "h": 915,
+   "title": "Setup step 5, notifications (your approved screen)",
+   "is_interactive": true
+  },
+  "OnbMenu.dc.html": {
+   "x": 984,
+   "y": 3460,
+   "w": 412,
+   "h": 915,
+   "title": "Tour, book options (your approved stop)",
+   "is_interactive": true
+  },
+  "OnbStore.dc.html": {
+   "x": 492,
+   "y": 3460,
+   "w": 412,
+   "h": 915,
+   "title": "Tour, Store (your approved stop)",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Preview.dc.html",
+  "PreviewEnd.dc.html",
+  "Lock.dc.html",
+  "Question.dc.html",
+  "Book.dc.html",
+  "Purchase.dc.html",
+  "Thanks.dc.html",
+  "ShelfAfter.dc.html",
+  "PlusLibrary.dc.html",
+  "PlusVoice.dc.html",
+  "OnbNotify.dc.html",
+  "OnbStore.dc.html",
+  "OnbMenu.dc.html"
+ ],
+ "notes": {
+  "n0": {
+   "x": 0,
+   "y": 884,
+   "w": 390,
+   "text": "Improves: a tap on a new book always opens its preview, never the lock.\nMeasure: preview_started.",
+   "size": "s",
+   "fill": "purple"
+  },
+  "n1": {
+   "x": 470,
+   "y": 884,
+   "w": 390,
+   "text": "Improves: the child hears the real story, in either story language.\nMeasure: preview_finished.",
+   "size": "s",
+   "fill": "purple"
+  },
+  "n2": {
+   "x": 940,
+   "y": 884,
+   "w": 390,
+   "text": "Improves: a calm stop for the child and one clear way in for a parent.\nMeasure: preview_end_choice.",
+   "size": "s",
+   "fill": "purple"
+  },
+  "n3": {
+   "x": 1410,
+   "y": 884,
+   "w": 390,
+   "text": "Improves: adults get through quickly. Works here: press and hold.\nMeasure: the gate screen today, plus a new gate_passed event.",
+   "size": "s",
+   "fill": "purple"
+  },
+  "n4": {
+   "x": 1880,
+   "y": 884,
+   "w": 390,
+   "text": "Improves: a sum in words is harder for a young child. Works here: try a wrong answer.\nMeasure: new gate_wrong_answer event.",
+   "size": "s",
+   "fill": "purple"
+  },
+  "n5": {
+   "x": 2350,
+   "y": 884,
+   "w": 390,
+   "text": "Improves: one book or Plus, side by side, on one screen.\nMeasure: book_page_opened, dino_plus_opened.",
+   "size": "s",
+   "fill": "purple"
+  },
+  "n6": {
+   "x": 2820,
+   "y": 884,
+   "w": 390,
+   "text": "Improves: nothing of ours sits between Buy and the store sheet.\nMeasure: purchase.",
+   "size": "s",
+   "fill": "purple"
+  },
+  "n7": {
+   "x": 3290,
+   "y": 884,
+   "w": 390,
+   "text": "Improves: a clear end, then the parent chooses: hand it back to the child, or keep looking in the store.\nMeasure: purchase, then a new after_purchase_choice event, then book_opened for that book.",
+   "size": "s",
+   "fill": "purple"
+  },
+  "n8": {
+   "x": 3760,
+   "y": 884,
+   "w": 390,
+   "text": "Improves: the new book comes first, with no lock mark.\nMeasure: read_started for the bought book.",
+   "size": "s",
+   "fill": "purple"
+  },
+  "p0": {
+   "x": 0,
+   "y": 2770,
+   "w": 390,
+   "text": "Improves: shows Plus against buying books one by one.\nMeasure: dino_plus_opened with a new variant=A, then trials started.",
+   "size": "s",
+   "fill": "purple"
+  },
+  "p1": {
+   "x": 470,
+   "y": 2862,
+   "w": 390,
+   "text": "Improves: gives a reason to subscribe beyond the number of books.\nMeasure: dino_plus_opened with a new variant=B, then trials started.",
+   "size": "s",
+   "fill": "purple"
+  },
+  "o0": {
+   "x": 0,
+   "y": 4415,
+   "w": 412,
+   "text": "Unchanged. It leads to the Store.\nMeasure: notify_ask.",
+   "size": "s",
+   "fill": "purple"
+  },
+  "t3": {
+   "x": 0,
+   "y": 3200,
+   "text": "End of onboarding: the Store, then book options",
+   "kind": "title1",
+   "maxW": 1396
+  },
+  "t1": {
+   "x": 0,
+   "y": -260,
+   "text": "Main flow: shelf, preview, lock, buy, back to the shelf",
+   "kind": "title1",
+   "maxW": 4150
+  },
+  "t2": {
+   "x": 0,
+   "y": 1300,
+   "text": "Dino Plus: two options",
+   "kind": "title1",
+   "maxW": 1300
+  },
+  "o3": {
+   "x": 984,
+   "y": 4415,
+   "w": 412,
+   "text": "Your approved stop: record voices, move or remove a book. The next tap ends onboarding on the locked shelf.\nMeasure: tour_step, then recording_made.",
+   "size": "s",
+   "fill": "purple"
+  },
+  "o1": {
+   "x": 492,
+   "y": 4415,
+   "w": 412,
+   "text": "Your approved ending: setup opens the Store, and a tap on a free book puts it on the shelf. Only the free books and prices follow the new offer.\nMeasure: tour_step, then store_download.",
+   "size": "s",
+   "fill": "purple"
+  }
+ },
+ "designSystems": []
+}

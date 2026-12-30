@@ -5,8 +5,11 @@
 
 import { handleStories } from "../stories.ts";
 import type { CatalogueRuntime, ObjectServer } from "../stories.ts";
-import { guarded, homeForToken, homeKeyOf, sealOf, subscriptionForPlayback } from "../sonos-link.ts";
+import { guarded, homeForToken, homeKeyOf, reconnectRequired, sealOf, subscriptionForPlayback } from "../sonos-link.ts";
 import type { Home, SonosLinks } from "../sonos-link.ts";
+import { LinkStep, RefusalReason, RefusedCall, recordLinkRefusal, recordLinkStep } from "../sonos-fault-usage.ts";
+import type { RefusalReasonName } from "../sonos-fault-usage.ts";
+import type { SpeakerUsage } from "../speaker-usage.ts";
 import { SONOS_PATH, STATUS_NOT_FOUND, STATUS_UNAVAILABLE, loadTracks } from "./catalogue.ts";
 import type { Track } from "./catalogue.ts";
 import { serveSubscribeForMedia, spokenLanguage } from "./subscribe-clip.ts";
@@ -49,12 +52,22 @@ function listenRequestOf(request: Request, track: Track): Request {
   return new Request(track.listenUrl, { method: request.method, headers });
 }
 
+/** A play refused with a status only; counted (reason name only) when the rule is on. */
+function refusedPlay(world: MediaWorld, request: Request, reason: RefusalReasonName, status: number): Response {
+  if (world.links?.rule?.needsPlus === true) {
+    void recordLinkRefusal(world.usage, RefusedCall.Play, reason, request);
+    if (reason === RefusalReason.ThreeMonths) void recordLinkStep(world.usage, LinkStep.ReconnectAsked, request);
+  }
+  return new Response(null, { status });
+}
+
 export interface MediaWorld {
   readonly env: { DOWNLOADS?: R2Bucket };
   readonly pathPrefix: string;
   readonly serve: ObjectServer;
   readonly catalogue: CatalogueRuntime | undefined;
   readonly links: SonosLinks | undefined;
+  readonly usage?: SpeakerUsage;
 }
 
 async function mediaHome(request: Request, links: SonosLinks | undefined): Promise<Home | null> {
@@ -69,14 +82,21 @@ async function serveMedia(request: Request, world: MediaWorld, wanted: { readonl
   const home = await mediaHome(request, world.links);
   if (home === null || world.links === undefined) return new Response(null, { status: STATUS_UNAUTHORIZED });
   const tracks = await loadTracks(request, world.env, world.pathPrefix, world.serve, world.catalogue);
-  const track = tracks.find((candidate) => candidate.paid && candidate.language === wanted.language && candidate.storyId === wanted.storyId);
+  // Slice 771 B2: with "Sonos needs Plus" on, a free book goes through this route too, so a home without a plan hears the subscribe message for it.
+  const everyBook = world.links.rule?.needsPlus === true;
+  const track = tracks.find((candidate) => (candidate.paid || everyBook) && candidate.language === wanted.language && candidate.storyId === wanted.storyId);
   if (track === undefined) return new Response(null, { status: STATUS_NOT_FOUND });
   // Review 3, finding 5: only the first request of a play asks the store; a Range or HEAD request is a continuation and uses the kept answer, so the store-call limit cannot cut a book mid-play.
   const continuation = request.method === "HEAD" || request.headers.has(RANGE_HEADER);
+  // Slice 771 B2: a home over the reconnect limit gets 401 on the first request of a play (Sonos then asks it to connect again); a continuation of a play already running goes on.
+  if (!continuation && (await reconnectRequired(home, world.links))) return refusedPlay(world, request, RefusalReason.ThreeMonths, STATUS_UNAUTHORIZED);
   const subscribed = await subscriptionForPlayback(home, world.links, homeKeyOf(home), continuation);
   // Review 2, finding 5: a store that cannot be asked (and no kept answer) is not "not subscribed": the player is told to retry, never given the subscribe clip.
-  if (subscribed === null) return new Response(null, { status: STATUS_UNAVAILABLE });
-  if (!subscribed) return privately(await serveSubscribeForMedia(request, world.env, world.serve, spokenLanguage(track.language)));
+  if (subscribed === null) return refusedPlay(world, request, RefusalReason.StoreNotReached, STATUS_UNAVAILABLE);
+  if (!subscribed) {
+    if (everyBook && !continuation) void recordLinkRefusal(world.usage, RefusedCall.Play, home.proof ? RefusalReason.Ended : RefusalReason.NoProof, request);
+    return privately(await serveSubscribeForMedia(request, world.env, world.serve, spokenLanguage(track.language)));
+  }
   return privately(await handleStories(listenRequestOf(request, track), world.env, world.pathPrefix, world.serve, undefined, undefined, undefined, world.catalogue));
 }
 

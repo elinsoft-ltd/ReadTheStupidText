@@ -22,6 +22,9 @@ public static class UsageEventName
     public const string ReadingLanguageChanged = "reading_language_changed";
     public const string AppOpened = "app_opened";
 
+    /// <summary>Slice 764 item 4: how long the start took, Windows only. <c>count</c> is whole seconds from the process start to the first page's first layout (<see cref="StartTimeUsage"/>). Detail is what the start picture did (<see cref="StartPictureDetail"/>). About no book, once per launch.</summary>
+    public const string StartTime = "start_time";
+
     /// <summary>Slice 756: where this install came from, once per install when it is known; detail is an <see cref="InstallCampaign"/> value. About no book.</summary>
     public const string InstallSource = "install_source";
     public const string WaitShown = "wait_shown";
@@ -118,8 +121,8 @@ public static class UsageEventName
     public const string ReorderLeft = "reorder_left";
     public const string ReorderSlow = "reorder_slow";
 
-    // Slice 648 E5: the store redesign's counts (the Worker's closed rules: worker/events/dino.ts, worker/events/lists.ts; StoreUsageTests compares them). The first four name a store book (only the last of them has a detail,
-    // StoreUsage.PreviewEndChoices); dino_plus_opened (detail: StoreUsage.PlusOpenedFrom) and filter_applied (detail: StoreUsage.FilterIdOf) are about no book.
+    // Slice 648 E5: the store redesign's counts (the Worker's closed rules: worker/events/dino.ts, worker/events/lists.ts; StoreUsageTests compares them). The first four name a store book (details:
+    // book_page_opened StoreOrigins, preview_started UsageDetail.PreviewStartedFrom since Slice 775, preview_end_choice StoreUsage.PreviewEndChoices); dino_plus_opened (detail: StoreUsage.PlusOpenedFrom) and filter_applied (detail: StoreUsage.FilterIdOf) are about no book.
     public const string BookPageOpened = "book_page_opened";
     public const string PreviewStarted = "preview_started";
     public const string PreviewFinished = "preview_finished";
@@ -140,6 +143,9 @@ public static class UsageEventName
     public const string DownloadPlan = "download_plan";
     public const string FirstDownload = "first_download";
     public const string QualityUpgrade = "quality_upgrade";
+
+    // Slice 773: a kept free book's life on a phone (detail: KeptFreeBooks.Wire(KeptFreeDetail)); names the book.
+    public const string KeptFree = "kept_free";
 }
 
 /// <summary>
@@ -316,6 +322,12 @@ public static class UsageDetail
 
     /// <summary>The detail of an intro step count (Slice 155): the step (an <see cref="IntroSteps"/> name) and the action (<c>tried</c> or <c>skipped</c>), like <c>store:tried</c>.</summary>
     public static string IntroStepAction(string step, bool tried) => string.Concat(step, WaitSeparator, tried ? IntroTried : IntroSkipped);
+
+    /// <summary>Slice 775 C4: where a free preview was started (<c>preview_started</c>): a cover on the shelf, or the book page in the shop. Equal to the Worker's <c>PREVIEW_STARTED_FROM</c>.</summary>
+    public const string PreviewFromShelf = "shelf";
+    public const string PreviewFromBookPage = "book_page";
+
+    public static IReadOnlyList<string> PreviewStartedFrom { get; } = [PreviewFromShelf, PreviewFromBookPage];
 
     /// <summary>Slice 692: where the new-book news page was answered (<c>notify_ask</c> detail, first half).</summary>
     public const string NotifyWhereOnboarding = "onboarding";

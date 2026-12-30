@@ -9,11 +9,11 @@ import {
   NEW_BOOKS_SOURCES, NOTIFY_ASK_ANSWERS, NOTIFY_ASK_WHERE, NO_BOOK, NO_CONTEXT_FIELD, NO_COUNT, NO_DETAIL, NO_LANGUAGE, NO_SCREEN, NO_SEQ, NO_SESSION, OLD_INSTALL_AGES, OLD_LAUNCH_NUMBERS, OWN_BOOK, OWN_BOOK_KINDS, PACK_WAIT_ENDS, PAGE_BUCKETS, TOUR_STEPS,
   PLAN_STATES, PLATFORMS, PURCHASE_BOOK, PURCHASE_OFFERS, PURCHASE_OUTCOMES, PURCHASE_SEPARATOR, PURCHASE_SUBSCRIPTIONS, PURCHASE_WHATS, READING_LANGUAGES, READ_ORIGINS,
   READ_STOP_REASONS, READ_VOICES, RTST_DURATION_BUCKETS, SCREENS, SCREEN_ACTIONS, SESSION_PATTERN, SETTING_VALUES, SHELF_SOURCE, STORE_BOOK_KINDS, STORE_BOOK_OFFER, STORE_FILTERS,
-  STORE_OFFERS, STORE_PLAN_SOURCES, STORE_DOWNLOAD_STAGES, STORE_DOWNLOAD_RESUME_FILES, STORE_DOWNLOAD_RESUME_OUTCOMES, DOWNLOAD_CANCEL_STAGES, DOWNLOAD_ENDED_OUTCOMES, STORE_PLATFORMS, STORE_SEPARATOR, STORE_SUBSCRIPTION_KINDS, STORY_LANGUAGE_COUNTS, WINDOWS_STORE_PLATFORM, STORY_LANGUAGE_WHERE, WAIT_DETAIL_SEPARATOR, WAIT_STAGES,
-  BOOK_PAGE_ORIGINS, FILTER_AGE_PATTERN, FILTER_IDS, PLUS_OPENED_FROM, PREVIEW_END_CHOICES,
+  STORE_OFFERS, STORE_PLAN_SOURCES, STORE_DOWNLOAD_STAGES, STORE_DOWNLOAD_RESUME_FILES, STORE_DOWNLOAD_RESUME_OUTCOMES, DOWNLOAD_CANCEL_STAGES, DOWNLOAD_ENDED_OUTCOMES, KEPT_FREE_DETAILS, STORE_PLATFORMS, STORE_SEPARATOR, STORE_SUBSCRIPTION_KINDS, STORY_LANGUAGE_COUNTS, WINDOWS_STORE_PLATFORM, STORY_LANGUAGE_WHERE, WAIT_DETAIL_SEPARATOR, WAIT_STAGES,
+  BOOK_PAGE_ORIGINS, FILTER_AGE_PATTERN, FILTER_IDS, PLUS_OPENED_FROM, PREVIEW_END_CHOICES, PREVIEW_STARTED_FROM,
   RECORD_LINES, RECORD_LINE_ACTIONS, RECORD_SAVE_WHERE, RECORD_SAVE_OUTCOMES, SPOKEN_LINES, SPOKEN_LINE_VOICES, SHOP_LANGUAGE_OUTCOMES, SHOP_LANGUAGE_WHERE,
   INSTALL_CAMPAIGN_WORDS,
-  BOOK_QUALITIES, DOWNLOAD_PLANS, FIRST_DOWNLOAD_RESULTS, PLAN_DEVICES, SHELF_READY, UPGRADE_FROM, UPGRADE_RESULTS, UPGRADE_TO,
+  BOOK_QUALITIES, DOWNLOAD_PLANS, FIRST_DOWNLOAD_RESULTS, PLAN_DEVICES, SHELF_READY, UPGRADE_FROM, UPGRADE_RESULTS, UPGRADE_TO, START_PICTURE_DETAILS,
   isRecord, matches, oneOf,
 } from "./lists.ts";
 import { parseCampaign } from "../campaign-links.ts";
@@ -218,6 +218,7 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   download_cancel_shown: { sources: [SHELF_SOURCE], detail: emptyDetail },
   download_cancel_tapped: { sources: [SHELF_SOURCE], detail: detailIn(DOWNLOAD_CANCEL_STAGES) },
   store_download_ended: { sources: [SHELF_SOURCE], detail: detailIn(DOWNLOAD_ENDED_OUTCOMES) },
+  kept_free: { sources: [SHELF_SOURCE], detail: detailIn(KEPT_FREE_DETAILS) }, // Slice 773: a kept free book on a phone; the book is one of the 4
   intro_started: { sources: [NO_BOOK], detail: detailIn(INTRO_STARTS) },
   intro_step: { sources: [NO_BOOK], detail: introStepDetail },
   intro_ended: { sources: [NO_BOOK], detail: detailIn(INTRO_ENDS) },
@@ -230,6 +231,7 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   quality_upgrade: { sources: [NO_BOOK], detail: qualityUpgradeDetail, language: NO_LANGUAGE },
   new_books_shown: { sources: [NO_BOOK], detail: detailIn(NEW_BOOKS_SOURCES), counts: true, deviceCount: false }, // Slice 712: `count` is how many books the pop-up held
   new_books_notification_opened: { sources: [NO_BOOK], detail: emptyDetail },
+  start_time: { sources: [NO_BOOK], detail: detailIn(START_PICTURE_DETAILS), counts: true, deviceCount: false, language: NO_LANGUAGE }, // Slice 764 item 4: Windows only; `count` is whole seconds from the process start to the first page's first layout, detail what the start picture did (item 6)
   story_languages_set: { sources: [NO_BOOK], detail: storyLanguagesDetail },
   story_language_added: { sources: [NO_BOOK], detail: emptyDetail },
   story_language_switched: { sources: [...BOOK_SOURCES, NO_BOOK], detail: emptyDetail },
@@ -288,7 +290,7 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   reorder_slow: { sources: [NO_BOOK], detail: emptyDetail },
   // Slice 648 E5: the store redesign. A book page and the free preview are about a store book (shelf source, its id); the Dino Plus page and a filter are about no book.
   book_page_opened: { sources: [SHELF_SOURCE], detail: (value) => emptyDetail(value) || oneOf(BOOK_PAGE_ORIGINS, value) }, // Slice 724 part A: the origin of a visit that began on the new-books pop-up
-  preview_started: { sources: [SHELF_SOURCE], detail: emptyDetail },
+  preview_started: { sources: [SHELF_SOURCE], detail: (value) => emptyDetail(value) || oneOf(PREVIEW_STARTED_FROM, value) }, // Slice 775: from the shelf or the book page; released apps send no detail
   preview_finished: { sources: [SHELF_SOURCE], detail: emptyDetail },
   preview_end_choice: { sources: [SHELF_SOURCE], detail: detailIn(PREVIEW_END_CHOICES) },
   dino_plus_opened: { sources: [NO_BOOK], detail: detailIn(PLUS_OPENED_FROM) },

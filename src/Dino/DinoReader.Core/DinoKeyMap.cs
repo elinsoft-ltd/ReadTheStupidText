@@ -113,7 +113,7 @@ public enum DinoKeyAction
 
 /// <summary>
 /// The keyboard map of Dino Reader's Windows window (mock Batch 46 frame 160): Space plays or pauses (on the back cover it reads again), Left and Right go to the previous and next page, Esc goes back or
-/// closes a sheet (on the shelf it asks "Close Dino: Kids Books &amp; Stories?", in the corner it returns to the shelf). On the gate Space held starts and ends the 3 second hold, digits type the sum, Backspace erases and Enter checks. Space and the arrows do nothing while a text field
+/// closes a sheet (on the shelf it asks "Close Dino: Kids Books &amp; Stories?", in the corner it returns to the shelf). On the gate Space held starts and ends the 1 second hold, digits type the sum, Backspace erases and Enter checks. Space and the arrows do nothing while a text field
 /// has focus. Keys never mirror, in any language: Left is always previous (Slice 96).
 /// </summary>
 public static class DinoKeyMap

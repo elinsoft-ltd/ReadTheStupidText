@@ -1,0 +1,382 @@
+<Project>
+
+	<!-- Slice 772: leave unused Android resources out of the Release bundle. The .NET for Android SDK (read at 37.2.65) hands R8 no resources, so this file passes R8's
+	     "android-resources <input> <output>" option and packages the output. Only the bundle (aab): R8 reads the proto resource format, and an APK's is binary.
+	     R8 sees only Java code. The resources .NET code uses are numbers inside the trimmed assemblies: ILLink puts each designer property's value in its place and drops the
+	     property, so the trimmed designer assembly lists almost nothing and is NOT the kept list. The list is every 4-byte value in the trimmed assemblies that is a resource id
+	     (a number above 127 is always 4 bytes little-endian in IL, constants and array data), so it can hold too much and never too little. What is found by name is in
+	     Resources/raw/keep.xml. R8 matches names with '_' for '.': a name written with a dot is silently ignored, so DinoR8UseShrunkResources checks each name against R8's output.
+	     Order: aapt2 links (_CreateBaseApk) -> DinoR8NonFinalResourceIds -> javac -> DinoR8PrepareResources -> R8 (_CompileToDalvik) -> DinoR8UseShrunkResources -> package
+	     (_BuildApkEmbed) -> DinoR8CheckPackagedResources -> DinoR8ResourcesWereShrunk (after Build: fails when R8 is off or a renamed SDK target left one of these out). -->
+
+	<UsingTask TaskName="DinoAndroidResources" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+		<Task>
+			<Code Type="Class" Language="cs"><![CDATA[
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using Microsoft.Build.Framework;
+using Microsoft.Build.Utilities;
+
+/// <summary>One step of Dino's resource shrinking (Slice 772), picked by Mode: NonFinal, Prepare, Verify or Packed.</summary>
+public class DinoAndroidResources : Task
+{
+	const string TableEntry = "resources.pb";
+	const string ResFolder = "res/";
+	const string KeepFile = "res/raw/keep.xml";
+	const string GeneratedKeepFile = "res/raw/dino_generated_keep.xml";
+	const string DesignerAssembly = "_Microsoft.Android.Resource.Designer.dll";
+	static readonly string[] NotCode = { ".r2r.dll", ".resources.dll" }; // the native image compiled from the assemblies that are scanned, and .NET's translated texts
+
+	[Required] public string Mode { get; set; }
+	public ITaskItem[] JavaFiles { get; set; }
+	public string Resources { get; set; }
+	public string TrimmedFolder { get; set; }
+	public ITaskItem[] PackagedAssemblies { get; set; }
+	public string R8Input { get; set; }
+	public string KeepList { get; set; }
+	public int MinKept { get; set; }
+	public string Shrunk { get; set; }
+	public int MinRemovedPercent { get; set; }
+	public string Package { get; set; }
+
+	public override bool Execute()
+	{
+		// the release is built on Linux, where the SDK's paths can still hold a backslash
+		Resources = ToPath(Resources); TrimmedFolder = ToPath(TrimmedFolder); R8Input = ToPath(R8Input); KeepList = ToPath(KeepList); Shrunk = ToPath(Shrunk); Package = ToPath(Package);
+		switch (Mode)
+		{
+			case "NonFinal": MakeIdsNonFinal(); break;
+			case "Prepare": Prepare(); break;
+			case "Verify": Verify(); break;
+			case "Packed": CheckPackage(); break;
+			default: Fail("unknown Mode '" + Mode + "'."); break;
+		}
+		return !Log.HasLoggedErrors;
+	}
+
+	static string ToPath(string path) { return path == null ? null : path.Replace('\\', Path.DirectorySeparatorChar); }
+
+	void Fail(string text) { Log.LogError("Slice 772: " + text); }
+
+	// R8 calls shrinking with final R fields "not supported": a folded constant would hide the use of a resource from it.
+	void MakeIdsNonFinal()
+	{
+		if (JavaFiles == null || JavaFiles.Length == 0) { Fail("no R.java found, so the resource ids cannot be made non-final; the SDK's Java folder changed, check DinoR8Resources.targets."); return; }
+		int ids = 0;
+		foreach (ITaskItem file in JavaFiles)
+		{
+			string before = File.ReadAllText(file.ItemSpec);
+			string after = Regex.Replace(before, @"\bstatic\s+final\s+int\s+(?=\w)", "static int ");
+			ids += Regex.Matches(after, @"\bstatic\s+int\s+\w").Count;
+			if (after != before) File.WriteAllText(file.ItemSpec, after, new UTF8Encoding(false));
+		}
+		if (ids == 0) Fail("no resource id was found in the R.java files; the SDK's R.java format changed, check DinoR8Resources.targets.");
+	}
+
+	void Prepare()
+	{
+		if (!File.Exists(Resources)) { Fail("the linked resources " + Resources + " are missing; the SDK's file name changed, check DinoR8Resources.targets."); return; }
+		Dictionary<uint, Entry> table = ReadTable(Resources);
+		if (Log.HasLoggedErrors || !CheckTrimmedFolder()) return;
+		SortedSet<uint> used = new SortedSet<uint>();
+		foreach (string file in Directory.GetFiles(TrimmedFolder, "*.dll")) Scan(File.ReadAllBytes(file), table, used);
+		if (used.Count < MinKept) { Fail("only " + used.Count + " resource ids found in the trimmed assemblies (at least " + MinKept + " expected); .NET code no longer holds them as numbers, so the kept list cannot be trusted."); return; }
+		string keep = KeepXml(used.Select(id => table[id].Name));
+		if (!File.Exists(KeepList) || File.ReadAllText(KeepList) != keep) File.WriteAllText(KeepList, keep, new UTF8Encoding(false));
+		if (IsOlder(R8Input, Resources) || IsOlder(R8Input, KeepList)) WriteR8Input(keep);
+		Log.LogMessage(MessageImportance.High, "Slice 772: R8 keeps the " + used.Count + " of " + table.Count + " resources whose number is in the trimmed .NET assemblies.");
+	}
+
+	bool CheckTrimmedFolder()
+	{
+		if (!File.Exists(Path.Combine(TrimmedFolder, DesignerAssembly))) { Fail(DesignerAssembly + " is not in " + TrimmedFolder + "; the place or name of the trimmed assemblies changed, check DinoR8Resources.targets."); return false; }
+		string[] names = (PackagedAssemblies ?? new ITaskItem[0]).Select(a => Path.GetFileName(a.ItemSpec.Replace('\\', '/'))).ToArray();
+		string[] unread = names.Where(n => !NotCode.Any(s => n.EndsWith(s, StringComparison.OrdinalIgnoreCase)) && !File.Exists(Path.Combine(TrimmedFolder, n))).ToArray();
+		if (names.Length == 0) Fail("the list of packaged assemblies is empty; the SDK's item name changed, check DinoR8Resources.targets.");
+		if (unread.Length > 0) Fail("packaged assemblies that are not in " + TrimmedFolder + ", so their resources would be missed: " + string.Join(", ", unread));
+		return !Log.HasLoggedErrors;
+	}
+
+	static void Scan(byte[] bytes, Dictionary<uint, Entry> table, SortedSet<uint> used)
+	{
+		for (int i = Array.IndexOf(bytes, (byte)0x7f, 0); i >= 0; i = i + 1 < bytes.Length ? Array.IndexOf(bytes, (byte)0x7f, i + 1) : -1)
+		{
+			if (i < 3) continue;
+			uint value = (uint)(bytes[i - 3] | bytes[i - 2] << 8 | bytes[i - 1] << 16) | 0x7f000000u;
+			if (table.ContainsKey(value)) used.Add(value);
+		}
+	}
+
+	static string KeepXml(IEnumerable<string> names)
+	{
+		return "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources xmlns:tools=\"http://schemas.android.com/tools\" tools:keep=\"" + string.Join(",", names.Select(n => "@" + n)) + "\" />\n";
+	}
+
+	// A copy, so R8 never shrinks a file twice; R8 reads every XML file under res/raw as a keep file.
+	void WriteR8Input(string keep)
+	{
+		File.Copy(Resources, R8Input, true);
+		File.SetLastWriteTimeUtc(R8Input, DateTime.UtcNow);
+		using (ZipArchive zip = ZipFile.Open(R8Input, ZipArchiveMode.Update))
+		using (StreamWriter writer = new StreamWriter(zip.CreateEntry(GeneratedKeepFile).Open(), new UTF8Encoding(false)))
+			writer.Write(keep);
+	}
+
+	static bool IsOlder(string file, string than)
+	{
+		return !File.Exists(file) || File.GetLastWriteTimeUtc(file) < File.GetLastWriteTimeUtc(than);
+	}
+
+	void Verify()
+	{
+		if (!File.Exists(Shrunk)) { Fail("R8 wrote no " + Shrunk + "; the option did not reach R8, check AndroidR8ExtraArguments in DinoR8Resources.targets."); return; }
+		if (IsOlder(Shrunk, R8Input)) { Fail(Shrunk + " is older than its input " + R8Input + ": R8 did not run again, so the package would hold old resources."); return; }
+		Dictionary<string, Entry> before = ByName(ReadTable(Resources)), after = ByName(ReadTable(Shrunk));
+		if (Log.HasLoggedErrors) return;
+		string[] byName = KeptNames(ReadText(Resources, KeepFile));
+		if (byName.Length == 0) Fail(KeepFile + " is not in the linked resources or names nothing to keep.");
+		// the Firebase strings exist only while Platforms/Android/google-services.json does
+		string[] unknown = byName.Where(n => !before.ContainsKey(n) && !n.StartsWith("string/", StringComparison.Ordinal)).ToArray();
+		if (unknown.Length > 0) Fail("Resources/raw/keep.xml names resources the app does not have (write '_' for '.'): " + string.Join(", ", unknown));
+		// styleables are lists of attributes compiled into the code; Android never looks one up, and R8 always drops them
+		string[] lost = byName.Concat(KeptNames(File.ReadAllText(KeepList))).Distinct().Where(n => !n.StartsWith("styleable/", StringComparison.Ordinal) && IsLive(before, n) && !IsLive(after, n)).ToArray();
+		if (lost.Length > 0) Fail("R8 removed resources that are on the kept list: " + string.Join(", ", lost));
+		int had = before.Values.Count(e => e.HasValue), has = after.Values.Count(e => e.HasValue);
+		if ((had - has) * 100 < had * MinRemovedPercent) Fail("R8 left " + has + " of " + had + " resources, less than " + MinRemovedPercent + "% removed: shrinking did not take effect.");
+		CheckOtherFiles();
+		if (!Log.HasLoggedErrors) Log.LogMessage(MessageImportance.High, "Slice 772: " + has + " of " + had + " resources stay in the bundle.");
+	}
+
+	static bool IsLive(Dictionary<string, Entry> table, string name)
+	{
+		Entry entry;
+		return table.TryGetValue(name, out entry) && entry.HasValue;
+	}
+
+	// The manifest and the assets (fonts, sounds) must pass through R8 unchanged.
+	void CheckOtherFiles()
+	{
+		using (ZipArchive before = ZipFile.OpenRead(Resources))
+		using (ZipArchive after = ZipFile.OpenRead(Shrunk))
+			foreach (ZipArchiveEntry entry in before.Entries.Where(e => e.FullName != TableEntry && !e.FullName.StartsWith(ResFolder, StringComparison.Ordinal)))
+			{
+				ZipArchiveEntry same = after.GetEntry(entry.FullName);
+				if (same == null || !ReadAll(entry).SequenceEqual(ReadAll(same))) Fail("R8 dropped or changed " + entry.FullName + ", which is not a resource.");
+			}
+	}
+
+	void CheckPackage()
+	{
+		if (!File.Exists(Package)) { Fail("the packaged module " + Package + " is missing; the SDK's file name changed, check DinoR8Resources.targets."); return; }
+		using (ZipArchive shrunk = ZipFile.OpenRead(Shrunk))
+		using (ZipArchive package = ZipFile.OpenRead(Package))
+		{
+			ZipArchiveEntry table = package.GetEntry(TableEntry);
+			int wanted = CountRes(shrunk), found = CountRes(package);
+			if (table == null || !ReadAll(table).SequenceEqual(ReadAll(shrunk.GetEntry(TableEntry))) || wanted != found)
+				Fail("the bundle does not hold R8's shrunk resources (" + found + " resource files, " + wanted + " expected); the SDK no longer packages the file in _PackagedResources, check DinoR8Resources.targets.");
+		}
+	}
+
+	static int CountRes(ZipArchive zip) { return zip.Entries.Count(e => e.FullName.StartsWith(ResFolder, StringComparison.Ordinal)); }
+
+	static string[] KeptNames(string xml)
+	{
+		return Regex.Matches(xml, "tools:keep\\s*=\\s*\"([^\"]*)\"").Cast<Match>().SelectMany(m => m.Groups[1].Value.Split(',')).Select(n => n.Trim().TrimStart('@')).Where(n => n.Length > 0).ToArray();
+	}
+
+	static string ReadText(string zipFile, string entry)
+	{
+		using (ZipArchive zip = ZipFile.OpenRead(zipFile))
+		{
+			ZipArchiveEntry found = zip.GetEntry(entry);
+			return found == null ? "" : Encoding.UTF8.GetString(ReadAll(found));
+		}
+	}
+
+	static byte[] ReadAll(ZipArchiveEntry entry)
+	{
+		using (Stream stream = entry.Open())
+		using (MemoryStream memory = new MemoryStream())
+		{
+			stream.CopyTo(memory);
+			return memory.ToArray();
+		}
+	}
+
+	sealed class Entry
+	{
+		public string Name;
+		public bool HasValue;
+	}
+
+	static Dictionary<string, Entry> ByName(Dictionary<uint, Entry> table)
+	{
+		Dictionary<string, Entry> names = new Dictionary<string, Entry>(StringComparer.Ordinal);
+		foreach (Entry entry in table.Values) names[entry.Name] = entry;
+		return names;
+	}
+
+	// aapt2's Resources.proto: ResourceTable.package = 2; Package.package_id = 1, type = 3; Type.type_id = 1, name = 2, entry = 3; Entry.entry_id = 1, name = 2, config_value = 6; every id message holds id = 1.
+	Dictionary<uint, Entry> ReadTable(string zipFile)
+	{
+		Dictionary<uint, Entry> table = new Dictionary<uint, Entry>();
+		using (ZipArchive zip = ZipFile.OpenRead(zipFile))
+		{
+			ZipArchiveEntry file = zip.GetEntry(TableEntry);
+			if (file != null) foreach (Field package in Fields(ReadAll(file)).Where(f => f.Number == 2)) ReadPackage(package.Bytes, table);
+		}
+		if (table.Count == 0) Fail("no resource was read from " + zipFile + "; the resource table's format changed, check DinoR8Resources.targets.");
+		return table;
+	}
+
+	static void ReadPackage(byte[] bytes, Dictionary<uint, Entry> table)
+	{
+		List<Field> package = Fields(bytes);
+		uint packageId = Id(package);
+		foreach (Field typeField in package.Where(f => f.Number == 3))
+		{
+			List<Field> type = Fields(typeField.Bytes);
+			string typeName = Text(type);
+			foreach (Field entryField in type.Where(f => f.Number == 3))
+			{
+				List<Field> entry = Fields(entryField.Bytes);
+				table[packageId << 24 | Id(type) << 16 | Id(entry)] = new Entry { Name = typeName + "/" + Text(entry).Replace('.', '_'), HasValue = entry.Any(f => f.Number == 6) };
+			}
+		}
+	}
+
+	static uint Id(List<Field> message)
+	{
+		Field id = message.FirstOrDefault(f => f.Number == 1);
+		Field value = id == null ? null : Fields(id.Bytes).FirstOrDefault(f => f.Number == 1);
+		return value == null ? 0 : (uint)value.Value;
+	}
+
+	static string Text(List<Field> message)
+	{
+		Field name = message.FirstOrDefault(f => f.Number == 2);
+		return name == null ? "" : Encoding.UTF8.GetString(name.Bytes);
+	}
+
+	sealed class Field
+	{
+		public int Number;
+		public ulong Value;
+		public byte[] Bytes;
+	}
+
+	static List<Field> Fields(byte[] message)
+	{
+		List<Field> fields = new List<Field>();
+		int at = 0;
+		while (at < message.Length)
+		{
+			ulong tag = Varint(message, ref at);
+			Field field = new Field { Number = (int)(tag >> 3), Bytes = new byte[0] };
+			switch (tag & 7)
+			{
+				case 0: field.Value = Varint(message, ref at); break;
+				case 1: at += 8; break;
+				case 2: int length = (int)Varint(message, ref at); field.Bytes = new byte[length]; Array.Copy(message, at, field.Bytes, 0, length); at += length; break;
+				case 5: at += 4; break;
+				default: throw new InvalidDataException("Slice 772: the resource table's format changed (wire type " + (tag & 7) + ").");
+			}
+			fields.Add(field);
+		}
+		return fields;
+	}
+
+	static ulong Varint(byte[] bytes, ref int at)
+	{
+		ulong value = 0;
+		for (int shift = 0; ; shift += 7)
+		{
+			byte next = bytes[at++];
+			value |= (ulong)(next & 0x7f) << shift;
+			if (next < 0x80) return value;
+		}
+	}
+}
+]]></Code>
+		</Task>
+	</UsingTask>
+
+	<!-- Runs after aapt2 wrote R.java and before javac reads it. -->
+	<Target Name="DinoR8NonFinalResourceIds" AfterTargets="_CreateBaseApk"
+	        Condition="'$(Configuration)' == 'Release' And '$(AndroidPackageFormat)' == 'aab' And $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+		<ItemGroup>
+			<_DinoRJava Include="$(_AndroidIntermediateJavaSourceDirectory)**\R.java" />
+		</ItemGroup>
+		<DinoAndroidResources Mode="NonFinal" JavaFiles="@(_DinoRJava)" />
+		<PropertyGroup>
+			<_DinoResourceIdsNonFinal>true</_DinoResourceIdsNonFinal>
+		</PropertyGroup>
+	</Target>
+
+	<!-- A dependency of the SDK's R8 target, so it runs before that target's up-to-date check. The SDK's check does not look at resources: when R8's resource output is missing or older
+	     than its input, the stamp is deleted, so R8 runs again. DinoR8LoosenClassPins (Slice 522) sets _DinoRid, the one RID of this build. -->
+	<Target Name="DinoR8PrepareResources" AfterTargets="_CalculateProguardConfigurationFiles" DependsOnTargets="DinoR8LoosenClassPins"
+	        Condition="'$(Configuration)' == 'Release' And '$(AndroidPackageFormat)' == 'aab' And '$(AndroidLinkTool)' == 'r8' And $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+		<Error Condition="'$(_DinoResourceIdsNonFinal)' != 'true'"
+		       Text="Slice 772: DinoR8NonFinalResourceIds did not run, so R8 would shrink with final resource ids; the SDK target _CreateBaseApk was probably renamed, check DinoR8Resources.targets." />
+		<PropertyGroup>
+			<_DinoLinkedResources>$(_PackagedResources)</_DinoLinkedResources>
+			<_DinoResourcesFolder>$(IntermediateOutputPath.Replace('\', '/'))dinores/</_DinoResourcesFolder>
+			<_DinoR8ResourcesIn>$(_DinoResourcesFolder)r8-input.ap_</_DinoR8ResourcesIn>
+			<_DinoR8ResourcesOut>$(_DinoResourcesFolder)r8-output.ap_</_DinoR8ResourcesOut>
+			<_DinoResourceKeepList>$(_DinoResourcesFolder)keep-by-number.xml</_DinoResourceKeepList>
+			<!-- 170 today -->
+			<DinoMinKeptResources Condition="'$(DinoMinKeptResources)' == ''">60</DinoMinKeptResources>
+		</PropertyGroup>
+		<MakeDir Directories="$(_DinoResourcesFolder)" />
+		<DinoAndroidResources Mode="Prepare" Resources="$(_DinoLinkedResources)" TrimmedFolder="$(IntermediateOutputPath)$(_DinoRid)/linked" PackagedAssemblies="@(_ShrunkAssemblies)"
+		                      R8Input="$(_DinoR8ResourcesIn)" KeepList="$(_DinoResourceKeepList)" MinKept="$(DinoMinKeptResources)" />
+		<PropertyGroup>
+			<_DinoR8ResourcesStale Condition="!Exists('$(_DinoR8ResourcesOut)')">true</_DinoR8ResourcesStale>
+			<_DinoR8ResourcesStale Condition="Exists('$(_DinoR8ResourcesOut)') And $([System.IO.File]::GetLastWriteTimeUtc('$(_DinoR8ResourcesOut)').Ticks) &lt; $([System.IO.File]::GetLastWriteTimeUtc('$(_DinoR8ResourcesIn)').Ticks)">true</_DinoR8ResourcesStale>
+			<!-- the SDK writes this text as it is into R8's response file, which holds one argument a line and no quotes: hence the line breaks (%0A) -->
+			<AndroidR8ExtraArguments Condition="'$(AndroidR8ExtraArguments)' != ''">$(AndroidR8ExtraArguments)%0A</AndroidR8ExtraArguments>
+			<AndroidR8ExtraArguments>$(AndroidR8ExtraArguments)--android-resources%0A$(_DinoR8ResourcesIn)%0A$(_DinoR8ResourcesOut)%0A--android-resources-usage-log%0A$(_DinoResourcesFolder)r8-usage.log</AndroidR8ExtraArguments>
+		</PropertyGroup>
+		<Delete Files="$(_AndroidStampDirectory)_CompileToDalvik.stamp" Condition="'$(_DinoR8ResourcesStale)' == 'true'" />
+	</Target>
+
+	<!-- _PackagedResources is what the SDK's _BuildApkEmbed puts in the bundle; from here on it is R8's output. The linked file itself is never changed, so nothing is shrunk twice. -->
+	<Target Name="DinoR8UseShrunkResources" AfterTargets="_CompileToDalvik"
+	        Condition="'$(Configuration)' == 'Release' And '$(AndroidPackageFormat)' == 'aab' And '$(AndroidLinkTool)' == 'r8' And $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+		<Error Condition="'$(_DinoR8ResourcesOut)' == ''"
+		       Text="Slice 772: DinoR8PrepareResources did not run, so R8 got no resources; the SDK target _CalculateProguardConfigurationFiles was probably renamed, check DinoR8Resources.targets." />
+		<PropertyGroup>
+			<!-- 28% today -->
+			<DinoMinRemovedResourcePercent Condition="'$(DinoMinRemovedResourcePercent)' == ''">10</DinoMinRemovedResourcePercent>
+		</PropertyGroup>
+		<DinoAndroidResources Mode="Verify" Resources="$(_DinoLinkedResources)" R8Input="$(_DinoR8ResourcesIn)" KeepList="$(_DinoResourceKeepList)" Shrunk="$(_DinoR8ResourcesOut)" MinRemovedPercent="$(DinoMinRemovedResourcePercent)" />
+		<PropertyGroup>
+			<_PackagedResources>$(_DinoR8ResourcesOut)</_PackagedResources>
+		</PropertyGroup>
+	</Target>
+
+	<Target Name="DinoR8CheckPackagedResources" AfterTargets="_BuildApkEmbed"
+	        Condition="'$(Configuration)' == 'Release' And '$(AndroidPackageFormat)' == 'aab' And '$(_DinoR8ResourcesOut)' != ''">
+		<DinoAndroidResources Mode="Packed" Shrunk="$(_DinoR8ResourcesOut)" Package="$(_BaseZipIntermediate)" />
+		<PropertyGroup>
+			<_DinoResourcesWereShrunk>true</_DinoResourcesWereShrunk>
+		</PropertyGroup>
+	</Target>
+
+	<!-- A target hooked to an SDK target that no longer exists just never runs, so this one hangs on public targets that cannot be renamed away: `dotnet publish` runs Publish ->
+	     GetApplicationArtifacts -> Build, `dotnet build` runs Build, and outside an IDE Build packages and signs the bundle (_CopyPackage, _Sign). It never runs SignAndroidPackage.
+	     Publish is the second hook for an SDK whose publish no longer goes through Build. Inside an IDE, Build makes no package, so the guard stays out. -->
+	<Target Name="DinoR8ResourcesWereShrunk" AfterTargets="Build;Publish"
+	        Condition="'$(Configuration)' == 'Release' And '$(AndroidPackageFormat)' == 'aab' And '$(BuildingInsideVisualStudio)' != 'true' And $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+		<Error Condition="'$(_DinoResourcesWereShrunk)' != 'true'"
+		       Text="Slice 772: the bundle was made without shrinking its resources: an SDK target this file hooks into (_CreateBaseApk, _CalculateProguardConfigurationFiles, _CompileToDalvik, _BuildApkEmbed) was renamed, or R8 is off; check DinoR8Resources.targets." />
+	</Target>
+
+</Project>

@@ -8,13 +8,4 @@
   <data name="Tour_T1_Body" xml:space="preserve"><value>Touchez-en un pour le mettre sur votre étagère.</value></data>
   <data name="Tour_T2_Title" xml:space="preserve"><value>Plus pour chaque livre</value></data>
   <data name="Tour_T2_Body" xml:space="preserve"><value>Touchez ⋮ pour enregistrer des voix, déplacer ou retirer un livre.</value></data>
-  <data name="Tour_T3_Body" xml:space="preserve"><value>Pour le coucher et les trajets en voiture. Dino lit vos choix l'un après l'autre.</value></data>
-  <data name="Tour_T3_Hint" xml:space="preserve"><value>Touchez Playlists pour essayer.</value></data>
-  <data name="Tour_T4_Body" xml:space="preserve"><value>Voix, langues et votre formule.</value></data>
-  <data name="Tour_T4_Hint" xml:space="preserve"><value>Touchez Réglages pour jeter un œil.</value></data>
-  <data name="Tour_T5_Title" xml:space="preserve"><value>Verrouillez avant de le donner</value></data>
-  <data name="Tour_T5_Body" xml:space="preserve"><value>Votre enfant ne pourra plus que lire. Il se verrouille seul après 30 secondes. Le minuteur en haut indique le temps restant.</value></data>
-  <data name="Tour_T5_Hint" xml:space="preserve"><value>Touchez pour le préparer pour votre enfant.</value></data>
-  <data name="Tour_Loading" xml:space="preserve"><value>Récupération de votre livre…</value></data>
-  <data name="Tour_ChipLocksIn" xml:space="preserve"><value>Se verrouille dans {0} secondes</value></data>
 </root>

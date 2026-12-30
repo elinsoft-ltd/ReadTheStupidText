@@ -34,6 +34,5 @@ internal static class DanishRules
         ExtraOpenQuotes: "„“”«",
         ExtraCloseQuotes: "“”»",
         DialogueDashes: "–—",
-        DashTagAfterQuote: true,
-        Flavours: FlavourWords.Danish);
+        DashTagAfterQuote: true);
 }

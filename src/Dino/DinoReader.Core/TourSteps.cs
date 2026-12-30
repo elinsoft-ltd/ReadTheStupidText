@@ -1,6 +1,6 @@
 namespace DinoReader.Core;
 
-/// <summary>The five steps of the tour that follows setup (Slice 701 part D). The numbers are what is saved, so a closed app resumes at the same step: never renumber them.</summary>
+/// <summary>The steps of the tour that follows setup (Slice 701 part D; two stops since Slice 778). The numbers are what is saved, so a closed app resumes at the same step: never renumber or reuse them.</summary>
 public enum TourStep
 {
     /// <summary>T1: the Store's "Free books" row; a tap on a free book shelves it.</summary>
@@ -9,13 +9,13 @@ public enum TourStep
     /// <summary>T2: the ⋮ button of the first book on the shelf.</summary>
     BookMenu = 2,
 
-    /// <summary>T3: the Playlists tab.</summary>
+    /// <summary>Retired (Slice 778): the Playlists stop. Never shown; a saved 3 counts as finished. The number is never reused.</summary>
     Playlists = 3,
 
-    /// <summary>T4: the Settings tab.</summary>
+    /// <summary>Retired (Slice 778): the Settings stop. Never shown; a saved 4 counts as finished. The number is never reused.</summary>
     Settings = 4,
 
-    /// <summary>T5: the lock, with the 0:30 chip; a tap ends the tour and locks.</summary>
+    /// <summary>Retired (Slice 778): the lock stop. Never shown; a saved 5 counts as finished. The number is never reused.</summary>
     Lock = 5,
 }
 
@@ -25,7 +25,11 @@ public enum TourStep
 /// </summary>
 public static class TourSteps
 {
-    public const int Count = 5;
+    /// <summary>The stops the tour shows.</summary>
+    public const int Count = 2;
+
+    /// <summary>The highest number ever saved by an older app (the retired stops 3 to 5 included).</summary>
+    private const int HighestSaved = 5;
 
     /// <summary>The Preferences key of the saved step (0 = none).</summary>
     public const string StepKey = "dino.tour.step.v1";
@@ -33,32 +37,36 @@ public static class TourSteps
     /// <summary>The Preferences key that says the tour ended once, for good.</summary>
     public const string DoneKey = "dino.tour.done.v1";
 
-    public static readonly IReadOnlyList<TourStep> Order = [TourStep.FreeBook, TourStep.BookMenu, TourStep.Playlists, TourStep.Settings, TourStep.Lock];
+    public static readonly IReadOnlyList<TourStep> Order = [TourStep.FreeBook, TourStep.BookMenu];
 
     /// <summary>The 1-based number of <paramref name="step"/>.</summary>
     public static int NumberOf(TourStep step) => (int)step;
 
-    /// <summary>The step after <paramref name="step"/>, or null after the last.</summary>
-    public static TourStep? After(TourStep step) => step == TourStep.Lock ? null : (TourStep)((int)step + 1);
+    /// <summary>The step after <paramref name="step"/>, or null when the tour ends (the tap on the ⋮ ends it).</summary>
+    public static TourStep? After(TourStep step) => step == TourStep.FreeBook ? TourStep.BookMenu : null;
 
-    /// <summary>A saved number made valid: a value outside 1..5 means the tour has not begun.</summary>
+    /// <summary>A saved number made valid: only the two shown stops resume; 0, a retired 3 to 5 (<see cref="IsRetired"/>) or anything else means no step to show.</summary>
     public static TourStep? Saved(int stored) => stored is >= 1 and <= Count ? (TourStep)stored : null;
 
-    /// <summary>
-    /// A lock press ends the tour only at T5 with the layer on screen and no other action running (Slice 750 Q1): a press with no layer up, or while another action holds the page, leaves the tour where it is.
-    /// </summary>
-    public static bool LockEndsTour(TourStep? current, bool layerUp, bool busy) => current == TourStep.Lock && layerUp && !busy;
+    /// <summary>True for a number an older app saved at one of the retired stops (3 to 5): the tour counts as finished.</summary>
+    public static bool IsRetired(int stored) => stored > Count && stored <= HighestSaved;
+
+    /// <summary>True for any number a test hook may save (a shown or a retired stop).</summary>
+    public static bool IsSavedNumber(int stored) => stored is >= 1 and <= HighestSaved;
 
     /// <summary>
-    /// While the layer is up, a key that switches tab (Ctrl+1 to 4, Ctrl+Tab) changes nothing unless it opens the tab the step itself points at (T1 the Store, T2 Books, T3 Playlists, T4 Settings); T5 allows none (Slice 750 Q1).
-    /// With no layer up every tab is free.
+    /// A tap on the ⋮ ends the tour only at T2 with the layer on screen and no other action running (Slice 778): a press with no layer up, or while another action holds the page, leaves the tour where it is
+    /// and opens the book's sheet as any other ⋮ does.
+    /// </summary>
+    public static bool MenuEndsTour(TourStep? current, bool layerUp, bool busy) => current == TourStep.BookMenu && layerUp && !busy;
+
+    /// <summary>
+    /// While the layer is up, a key that switches tab (Ctrl+1 to 4, Ctrl+Tab) changes nothing unless it opens the tab the step itself points at (T1 the Store, T2 Books); With no layer up every tab is free.
     /// </summary>
     public static bool TabKeyAllowed(TourStep? current, bool layerUp, CornerTab tab) => !layerUp || current switch
     {
         TourStep.FreeBook => tab == CornerTab.Store,
         TourStep.BookMenu => tab == CornerTab.Books,
-        TourStep.Playlists => tab == CornerTab.Playlists,
-        TourStep.Settings => tab == CornerTab.Settings,
         _ => false,
     };
 
@@ -67,13 +75,11 @@ public static class TourSteps
     {
         TourStep.FreeBook => TourUsage.FreeBook,
         TourStep.BookMenu => TourUsage.BookMenu,
-        TourStep.Playlists => TourUsage.Playlists,
-        TourStep.Settings => TourUsage.Settings,
-        _ => TourUsage.Lock,
+        _ => throw new ArgumentOutOfRangeException(nameof(step), step, "A retired step is never counted."),
     };
 }
 
-/// <summary>The detail of a <c>tour_step</c> count: one name per step reached, and <see cref="Done"/> for the tour ending.</summary>
+/// <summary>The detail of a <c>tour_step</c> count: one name per shown step reached, and <see cref="Done"/> for the tour ending. <see cref="Playlists"/>, <see cref="Settings"/> and <see cref="Lock"/> are only the Worker's list for older apps (<c>worker/events/lists.ts</c> keeps them); this app never sends them.</summary>
 public static class TourUsage
 {
     public const string FreeBook = "free_book";
@@ -108,7 +114,7 @@ public sealed class TourProgress(ITourStore store)
     public TourStep? Current => store.Done ? null : TourSteps.Saved(store.Step);
 
     /// <summary>True when the tour never began on this install: not done and no step saved (an install from before the tour, or a test reset). Setup's end always begins it, so an install that ran the new setup is never this.</summary>
-    public bool NeverStarted => !store.Done && Current is null;
+    public bool NeverStarted => !store.Done && Current is null && !TourSteps.IsRetired(store.Step);
 
     /// <summary>True when a tour is saved part way and not done.</summary>
     public bool IsPending => Current is not null;
@@ -116,12 +122,29 @@ public sealed class TourProgress(ITourStore store)
     /// <summary>Setup just ended: saves T1 unless the tour is done or already running. True when T1 was saved now.</summary>
     public bool Begin()
     {
+        Settle();
         if (store.Done || Current is not null)
         {
             return false;
         }
 
         store.Step = (int)TourStep.FreeBook;
+        return true;
+    }
+
+    /// <summary>
+    /// An older app saved a retired step (3 to 5): the tour counts as finished, saved as done once and counted never (Slice 778). Done is written first and the step cleared second, as <see cref="Complete"/> does.
+    /// True when it settled now.
+    /// </summary>
+    public bool Settle()
+    {
+        if (store.Done || !TourSteps.IsRetired(store.Step))
+        {
+            return false;
+        }
+
+        store.Done = true;
+        store.Step = 0;
         return true;
     }
 
@@ -162,31 +185,6 @@ public sealed class TourProgress(ITourStore store)
         store.Step = 0;
         return true;
     }
-}
-
-/// <summary>
-/// The book sheet's hold on the lock's clock (Slice 701 part D4): only the one sheet that the T2 tap itself opened is part of the tour. <see cref="Arm"/> is called by that tap; the hold lasts while that sheet is open and
-/// ends for good when it closes, however it closes (<see cref="Update"/> sees it closed, or <see cref="Clear"/> on a lock, a page leaving or an error). Any other sheet has the normal clock.
-/// </summary>
-public sealed class TourSheetHold
-{
-    private bool _armed;
-
-    /// <summary>The T2 tap opened the sheet that is on screen now.</summary>
-    public void Arm() => _armed = true;
-
-    /// <summary>The sheet is open or not at this look; true while the armed sheet is still open.</summary>
-    public bool Update(bool sheetOpen)
-    {
-        if (!sheetOpen)
-        {
-            _armed = false;
-        }
-
-        return _armed;
-    }
-
-    public void Clear() => _armed = false;
 }
 
 /// <summary>

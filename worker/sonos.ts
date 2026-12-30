@@ -6,10 +6,10 @@
 // A new Sonos route or action goes in its part's file.
 
 import type { CatalogueRuntime, ObjectServer } from "./stories.ts";
-import { recordLinkRefusal, recordLinkStep, recordSonosFault, LinkStep } from "./sonos-fault-usage.ts";
+import { recordLinkRefusal, recordLinkStep, recordSonosFault, LinkStep, RefusalReason, RefusedCall } from "./sonos-fault-usage.ts";
 import type { LinkStepName } from "./sonos-fault-usage.ts";
 import { FaultCode, FaultMessage, SonosAction, SoapFault, acceptedLanguages, faultResponse, hasLoginToken, parseSonosRequest, readBoundedText } from "./sonos-soap.ts";
-import { answerLinkAction, handleLinkApi, isJsonRequest, isLinkAction, refusedLoginStep, requireHome } from "./sonos-link.ts";
+import { answerLinkAction, handleLinkApi, isJsonRequest, isLinkAction, reconnectRequired, refusedLoginStep, requireHome } from "./sonos-link.ts";
 import type { Home, SonosLinks } from "./sonos-link.ts";
 import type { SonosRequest } from "./sonos-soap.ts";
 import type { SpeakerUsage } from "./speaker-usage.ts";
@@ -48,9 +48,21 @@ async function requireCountedHome(parsed: SonosRequest, text: string, links: Son
   }
 }
 
+/** Slice 780: counts a link step; a step given as a function (a D1 lookup for the reason) is run only when the switch says a row can be written, and handed to `usage.defer`, so nothing waits for it. */
+function noteLinkStep(usage: SpeakerUsage | undefined, step: LinkStepName | (() => Promise<LinkStepName>), request: Request): Promise<unknown> {
+  if (typeof step === "string") return recordLinkStep(usage, step, request);
+  if (usage === undefined) return Promise.resolve(false);
+  const work = usage.telemetryEnabled().catch(() => false) // no-fallback: an unreadable switch counts as off
+    .then(async (on) => (on ? recordLinkStep(usage, await step(), request) : false))
+    .catch(() => false); // no-fallback: a count is best effort and never changes the answer
+  usage.defer?.(work);
+  return work;
+}
+
 function countRefusedLogin(parsed: SonosRequest, text: string, links: SonosLinks, usage: SpeakerUsage, request: Request): void {
-  const work = refusedLoginStep(parsed, hasLoginToken(text), links)
-    .then((step) => recordLinkStep(usage, step, request))
+  // Slice 780: the reason is read from D1 only when a row can be written (telemetry on), so a switched-off count costs no read.
+  const work = usage.telemetryEnabled().catch(() => false) // no-fallback: an unreadable switch counts as off
+    .then(async (on) => (on ? recordLinkStep(usage, await refusedLoginStep(parsed, hasLoginToken(text), links), request) : false))
     .catch(() => false); // no-fallback: a count is best effort and never changes the answer
   usage.defer?.(work);
 }
@@ -64,7 +76,7 @@ async function respond(request: Request, env: { DOWNLOADS?: R2Bucket }, pathPref
   const origin = new URL(request.url).origin;
   if (isLinkAction(parsed.action)) {
     if (links === undefined) throw new SoapFault(FaultCode.Unknown, FaultMessage.Unsupported);
-    const answered = await answerLinkAction(parsed, links, origin, (call, reason) => void recordLinkRefusal(usage, call, reason, request));
+    const answered = await answerLinkAction(parsed, links, origin, (call, reason) => void recordLinkRefusal(usage, call, reason, request), (step) => void noteLinkStep(usage, step, request));
     void recordLinkStep(usage, LINK_STEP_OF_ACTION[parsed.action] as LinkStepName, request);
     return answered;
   }
@@ -74,6 +86,12 @@ async function respond(request: Request, env: { DOWNLOADS?: R2Bucket }, pathPref
     const answered = await answerAccountAction(parsed.action, home);
     if (parsed.action === SonosAction.ReportAccountAction) void recordLinkStep(usage, LinkStep.AccountReported, request);
     return answered;
+  }
+  // Slice 771 B2: a home connected 3 calendar months ago or more is asked to connect again, on every browse and getMediaURI (the 401 on a play's first request is the media route's).
+  if (home !== null && links !== undefined && (await reconnectRequired(home, links))) {
+    void recordLinkRefusal(usage, RefusedCall.Browse, RefusalReason.ThreeMonths, request);
+    void recordLinkStep(usage, LinkStep.ReconnectAsked, request);
+    throw new SoapFault(FaultCode.AuthTokenExpired, FaultMessage.NotLoggedIn);
   }
   const subscribed = await isSubscribed(parsed.action, home, links);
   const tracks = unlockPaid(await loadTracks(request, env, pathPrefix, serve, catalogue), subscribed, home !== null);
@@ -95,7 +113,7 @@ export async function handleSonos(request: Request, env: { DOWNLOADS?: R2Bucket 
   const media = mediaOf(new URL(request.url).pathname);
   if (spoken !== null || media !== null) {
     if (request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: NOT_ALLOWED_STATUS, headers: { Allow: "GET, HEAD" } });
-    return spoken !== null ? serveSubscribeMessage(request, env, serve, spoken) : answerMedia(request, { env, pathPrefix, serve, catalogue, links }, media as { language: string; storyId: string });
+    return spoken !== null ? serveSubscribeMessage(request, env, serve, spoken) : answerMedia(request, { env, pathPrefix, serve, catalogue, links, usage }, media as { language: string; storyId: string });
   }
   if (request.method !== "POST") return new Response(null, { status: NOT_ALLOWED_STATUS, headers: { Allow: ALLOWED_METHODS } });
   if (links !== undefined && isJsonRequest(request)) return handleLinkApi(request, links, usage);

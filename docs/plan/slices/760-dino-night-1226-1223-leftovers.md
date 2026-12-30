@@ -2,9 +2,13 @@
 
 **Product:** Dino
 
-*Built 2026-12-29, merged as PR #2732 (d813d79f9); items 1, 3, 13, 14 and 17 are open.*
+**Needs owner:** listen for the pig (item 14); remove this line with the answer.
+
+*Built 2026-12-29, merged as PR #2732 (d813d79f9); only item 14 is open, and it waits on the owner (one listen).*
 
 *Planned by the feedback loop, 2026-12-27. Entry and line numbers are in [the note](../notes/2026-12-26-1223-feedback-loop.md). Items marked (check first) come from the audit and were not re-read by the loop: confirm, then fix or tick with the reason.*
+
+*Checks of items 1, 3, 4 and 17 passed on 2026-12-29.*
 
 **Untried:** none
 
@@ -16,19 +20,20 @@
 
 ## Work
 
-- [ ] 1. (check first) The iOS simulator step "Cold-start the app without Maestro" hit its 6-minute limit in three runs on different branches. Find the cause; the only record is one line in the Slice 741 file.
+- [x] 1. (check first) The iOS simulator step "Cold-start the app without Maestro" hit its 6-minute limit in three runs on different branches. Find the cause; the only record is one line in the Slice 741 file.
   - Found (run logs 52058399324 and 52051092184, read 2026-12-29): the step lost its 6 minutes in one unbounded `xcrun simctl` call each time, but not the same one: in the first the call after the 20 s sleep never answered (no `cold start: app alive` line, launch had taken 15 s), in the second `simctl launch` itself took 5.5 min (03:41:19 to 03:46:48). Likely a wedged CoreSimulatorService on the Mac; the logs show no cause. Changed: the launch and the `launchctl list` call run through `retry.mjs` with their own limits (90 s and 60 s, 2 tries), the step limit is 10 minutes (`.github/workflows/dinoreader-ios-sim.yml`, test `ios-sim-scheme-approval.test.mjs`).
-  - Not yet verified on iOS: no GitHub Mac took the job within 50 min (run 52443544582 queued). After the merge the queue entry is added again for main: `node tools/dino/ios-queue/queue.mjs add .maestro/dino/ios-open-book-swipe-back.yaml --device 'iPad Pro 13-inch .*'` (the flow is an iPad flow), then `queue.mjs run <id>`; the step's log must show the two `retry.mjs` lines and no timeout.
+  - Verified on `main`, 2026-12-29 (run https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/52577587012, iPad Pro 13-inch, `ios-open-book-swipe-back.yaml` PASS): the cold-start step took 59 s, its log shows both `retry.mjs` commands and `cold start: app alive after 20 s`, no timeout. The same line is in six other runs after the merge.
 - [x] 2. (check first) The "open book" test link reached the app 41 s late; only a retry was added. Find why.
   - Found in the job log of run 52053027210 (iPad simulator, `ios-open-book-swipe-back.yaml`; the record is the night's `slice-741.md`): the `openLink` step finished at 04:12:06.45 and "Open" was tapped at 04:12:11.58, but the app logged `HOOK fold-state ok duo-inner` only at 04:12:47.28. Its main thread answered test queries at 04:12:41, so the app was not frozen: the 41 s went by before iOS handed it the link. The log does not say why iOS held it; likely the "Open in Dino?" sheet, which item 3 takes away. The retry stays. No code change here.
-- [ ] 3. (check first) iOS "Open in Dino?" sheet failed the Slice 757 and Slice 596 iPad checks: apply the iPhone Duo suppression to every simulator run.
+- [x] 3. (check first) iOS "Open in Dino?" sheet failed the Slice 757 and Slice 596 iPad checks: apply the iPhone Duo suppression to every simulator run.
   - Found: the Duo run wrote the URL-scheme approval and Reduce Motion before the first boot (`ios-sim-store-prefs.sh` through `SIM_BEFORE_BOOT_SCRIPT`); the plain boot step and a replacement simulator did not. Changed: the plain boot step now passes the same script with `STORE_PREFS_SCHEME_ONLY=1` (approval only, no Reduce Motion, so the plain flows behave as before), and `ios-sim-replace.sh` `use_scheme_approval` does the same for a replacement simulator unless the caller (the Duo replace script) already chose its own boot script. Test `.github/scripts/ios-sim-scheme-approval.test.mjs`.
-  - Not yet verified on iOS, for the same reason as item 1 (no GitHub Mac took the job within 50 min, run 52443544582 queued): an iPad run with no sheet: `node tools/dino/ios-queue/queue.mjs add .maestro/dino/ios-open-book-swipe-back.yaml --device 'iPad Pro 13-inch .*'` then `run <id>` (added again for main after the merge); and a run with `force_sim_loss=true` for the replacement (`REPLACEMENT SIM` in the log).
+  - iPad run on main, checked 2026-12-29: no "Open in Dino?" sheet, scheme approval written before the first boot, flow passed ([run 52577587012](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/52577587012)).
+  - Replacement simulator, checked 2026-12-29 with `force_sim_loss=true` on an iPad Pro 13-inch ([run 52609518908](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/52609518908), attempt 3): `REPLACEMENT SIM` in the log, the scheme approval written on both simulators, and a `dino-test://` link reached the app on the replacement (`HOOK fold-state ok none`) with no "Open in Dino?" sheet. The run itself is red for another reason, see *Small review findings*. An earlier try, run 52598558222, never got a Mac.
 - [x] 4. (check first) The book page "Languages" heading differs from design board 5. The mock wins: build it as drawn.
   - Found (board 5 `Book_fa.dc.html`): buttons, then "About this book" (16, semibold) and the blurb, then "Languages" (16) and the flags, all in the page column. The phone-size page had the flags beside the cover under the info and neither heading. Changed: `PlaceBookHeadings` (`Store/StorePage.BookPage.cs`, called from `ApplyBookPageSizes`) moves both headings and the flags into the page column around the blurb on a one-pane page whose blurb is not beside the cover; Windows and two panes keep their placement. Both headings' texts (`BookPage_About`, `TourWide_LanguagesTitle`) already exist in every app language, so no new string.
   - Changed while building: the first S21 run failed (neither heading showed and the flags were beside the cover), because a phone's sizes never change from the start, so `ApplySizes` never ran there. The `StorePage` constructor now calls `PlaceBookHeadings(_sizes)`; a test in `StorePaneRulesTests.cs` fails without it; `store-book-page.yaml` now asserts both headings.
   - Verified on the S21, 2026-12-29: `PASS store-book-page (119.0 s)`; the picture shows buttons, "About this book", blurb, "Languages", flags, as on board 5.
-  - Not yet verified: the same flow (`store-book-page.yaml`) on an iPhone simulator, through the queue.
+  - Verified on an iPhone simulator, 2026-12-29: `store-book-page.yaml` PASS (121 s) in run https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/52463341138. That run is red because of another flow in it, `ios-open-book-swipe-back.yaml` started without the iPad it needs.
 - [x] 5. (check first) The Slice 704a testing found three Windows large-text layout faults and one test-script fault. Confirm each is recorded, then fix.
   - Checked: all four faults are recorded in `docs/plan/slices/704-dino-small-review-findings.md` lines 130 to 135 and are open lines a to d of `docs/plan/slices/746-dino-small-review-findings-held-by-704-a-and-c.md` (lines 42 to 45), a planned slice that owns the fix. Not fixed here, as the batch brief says.
 - [x] 6. `site/dino/index.html:161` says the Books tab is behind the grown-ups' gate (it is not), and lines 163, 169 and 173 say fifteen languages (there are 22). Correct all of them.
@@ -54,15 +59,15 @@
   - Done: `Test-AdbWriteArguments` (it reads a one-string shell command segment by segment) and `Get-AdbWriteVerdict` (pure) and `Assert-AdbWriteAllowed` in `tools/lease-common.ps1`; called from `Invoke-EmulatorAdbText` (`tools/emulator/common.ps1`, so `store-screenshots.ps1`, `reset-dino-language.ps1` and the others), from the phone `Invoke-Adb` for an emulator serial (`tools/phone/common.ps1`) and before the `pm clear` of `record-reel.ps1`. A write is refused when another owner holds a live lease and the caller's `RTST_DEVICE_OWNER` or `RTST_PHONE_OWNER` is set; with no owner variable the caller cannot be told from the holder and is allowed (reads are always free). Not changed: `tools/phone/*` writes to a real phone (its own `Assert-PhoneLease`).
   - Verified on the emulator: a write by another owner is refused (`adb write refused: emulator-5554 is leased by 's760-other' ... not by 's760'`, exit 1, nothing changed); after the release, `in-app language is en`, exit 0.
   - The ClaudeSkills part (the device-test agents export `RTST_DEVICE_OWNER`) is in the list below the work items.
-- [ ] 13. A 14 s check waited about 2 h in the PC test queue although short runs should skip the line, and one run ended with no result. Find why, and do not queue again what GitHub already passed.
+- [x] 13. A 14 s check waited about 2 h in the PC test queue although short runs should skip the line, and one run ended with no result. Find why, and do not queue again what GitHub already passed.
   - Done here: the group `skill-size` (a 0.1 s node test, `.claude/test-map.json` line 20) is now `"short": true`, so it takes the short lock instead of the host line. The wait itself and the run that ended with no result live in the test tool, which is not in this repository.
   - The repo part (the `skill-size` group is short) is done; the rest is the ClaudeSkills part, in the list below the work items.
-  - Not yet verified: the group list's own `node .github/scripts/test-map.mjs check` passes (run here); the wait itself needs a PC run.
+  - Checked: the group list's own `node .github/scripts/test-map.mjs check` passes. The wait in the queue is held by ClaudeSkills Slice 612 item 58, which owns the test tool.
 - [ ] 14. Night fact still unchecked: the animal sounds on Windows were claimed before the report was read and never checked on real Windows. Play one on the Windows build and record the result.
   - Verified in the Windows VM: `dino-open-book` PASS (its first try failed at the setup voice step after a 60 s wait, cause unknown; the next two runs passed).
   - Result in the Windows VM: `dino-animal-sound` (new, `tools/desktop-vm/checks/dino-animal-sound.ps1`) FAILS: `pig.m4a` was copied and then deleted before the page turned. The VM has 0 sound devices, the likely cause.
   - On this PC, which has a sound device, the packaged `animal-pig.m4a` played to its end in the same Windows MediaPlayer, in a probe outside the app.
-  - Not yet verified (the only thing left of this item): the app itself playing the animal sound on a PC with a sound device.
+  - Not yet verified (the only thing left of this item): the app itself playing the animal sound on a PC with a sound device. No session can run it: the VM has no sound device, and `src/Dino/DinoReader.App/Platforms/Windows/CLAUDE.md` keeps the checks off the PC's own desktop. So it is one listen by the owner, in *Not yet verified* below. The installed Store copy (1.150.15) has the recording in its package (`animal-pig.m4a`, read 2026-12-29).
 - [x] 15. (check first) Read the Microsoft Store state in Partner Center (read only): a submit conflict and a 1.150.8 publish that the session said nothing had asked for (`release-dino.yml`'s `store-submit-dino` submits on release by the owner's rule, so that alone explains a publish).
   - Read through the submission API, 2026-12-29 02:52Z: the last published submission is "Submission 196" (1.150.15), nothing is pending, nothing is stuck. 1.150.8 never reached the store: run 51939564594 (the push of PR #2610) failed at submit with `Conflict` and there is no `dino-store-v1.150.8` tag. The same happened to 1.150.6 (run 51925997981).
   - Likely cause, from the times only: 1.150.7 had been submitted 34 minutes earlier (run 51935644209) and was still being processed. So the automatic submit on release explains both the publish and the conflict, and a conflict can come back when two releases land close together; the next release then carries the change (1.150.9 to 1.150.15 submitted fine). Nothing to fix here.
@@ -73,10 +78,10 @@
   - Confirmed in the logs: `testflight-external` run 52352112852 (2026-12-28 17:53Z) reports build 1.150.14 submitted for the outside testers, `WAITING_FOR_REVIEW`; run 52358073257 uploaded 1.150.15 and Apple accepted it (`VALID`). No log shows 1.150.15 sent to the outside testers yet; the daily job does that.
 - [x] 23. Slice 596 and Slice 750 part D merged a minute apart without being tested together: run their checks on current `main`.
   - Run together on the S21, build 6722d304f (app code as `main` e5917ca2b), 2026-12-29: `background-first-book`, `background-first-book-fails`, `book-text-and-sound-in-step`, `notify-ask-blocked-unlock`, `notify-ask-stalled`, `notify-ask-unlock`, `new-books-push-tap` and `new-books-banner` all pass (the last one alone, after the first run reached its 10 minutes). Logs: `reviews/s760-device/`.
-- [ ] 17. (check first) About 40 `ios-sim-shots` draft releases have piled up, some noted as empty or finished with: delete those and add the cleanup to the job.
+- [x] 17. (check first) About 40 `ios-sim-shots` draft releases have piled up, some noted as empty or finished with: delete those and add the cleanup to the job.
   - Checked: the step "Delete old screenshot drafts" (`dinoreader-ios-sim.yml`) covered only `ios-sim-shots-dino-*`, not the Duo store-shot drafts (`store-shots-dino-iphone-duo-<display>-<run>-<attempt>`) this workflow also makes, and deleted one by one with no budget, so a backlog ended at the step limit. Changed (`.github/scripts/ios-sim-shot-drafts.mjs`): both prefixes, the current run's own draft kept by `-<run id>-<attempt>` at the tag's end, oldest first, and a 150 s budget after which the rest waits for the next run, with a total line. Tests in `ios-sim-shot-drafts.test.mjs`. No release was deleted. The count and tags are in a PR comment (read 2026-12-29: 194 drafts, 109 `ios-sim-shots-dino-*`, 15 Duo store-shot drafts, the rest other products' store shots and clips, `duo-probe`, version drafts).
   - Nothing deleted by hand: of the 109 `ios-sim-shots-dino-*` drafts none is empty and none is older than the 7 days the job keeps (oldest 2026-12-22), so the job's own step removes each when it is due (table: `reviews/s760-ios-sim-drafts.md`). The 22 empty drafts are older store-shot and store-clip drafts, outside this item.
-  - Not yet verified: one plain `dinoreader-ios-sim.yml` run after merge shows `old screenshot drafts deleted: <n> of <m> due`.
+  - Verified on `main`, 2026-12-29: run https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/52577587012 logs `old screenshot drafts deleted: 3 of 3 due`.
 - [x] 18. (check first) The iOS queue runner has no remove command, so two entries were left "waiting", and one `run` call also started another branch's entry.
   - Added `queue.mjs remove <id>` (refuses a running entry), `run <id>...` now batches only those ids (a waiting entry of another branch or id no longer joins), a plain `run` covers only the entries of the branch it was started on (an entry with no branch is main's), and `run --all` covers everything; `.claude/wave-end.json` now runs `run --all` so the wave end still runs every branch. Tests in `tools/dino/ios-queue/queue.test.mjs` (62 pass). `.github/CLAUDE.md` line 206 still says plain `run` runs everything waiting: the owner or a docs slice should change that sentence (not edited here, the batch brief excludes that file).
 - [x] 19. (check first) The `device-test-running-*` marker is empty and names no owner; a coordinator searched session logs to find who held it.
@@ -169,15 +174,11 @@ Findings files, in `D:\ReadTheStupidText-worktrees\reviews\` (no cloud review th
 
 #### Small review findings (not fixed)
 
-- 9 lines, moved to docs/plan/small-findings.md; the `.github/CLAUDE.md:206` one was fixed in the index pass
+- 10 lines, moved to docs/plan/small-findings.md; the `.github/CLAUDE.md:206` one was fixed in the index pass
 
 #### Not yet verified
 
-- Item 1: the iOS cold start on a Mac (`ios-open-book-swipe-back.yaml` through the queue, iPad).
-- Item 3: the iPad run with no "Open in Dino?" sheet, and the replacement simulator with `force_sim_loss=true`.
-- Item 4: `store-book-page.yaml` on an iPhone simulator, through the queue.
-- Item 14: the app itself plays the animal sound on a PC with a sound device.
-- Item 17: a plain `dinoreader-ios-sim.yml` run after the merge shows `old screenshot drafts deleted`.
+- **You:** listen for the pig in Dino Reader on this PC | Item 14: open Dino Reader from the Start menu, open The Three Little Pigs and let it read page 5; right after "Not by the hair of my chinny chin chin!" you should hear a pig. Say yes or no.
 
 #### Index notes (for the index pass)
 
@@ -186,3 +187,10 @@ Findings files, in `D:\ReadTheStupidText-worktrees\reviews\` (no cloud review th
 - `.github/CLAUDE.md` line 206: change the sentence that says a plain `run` runs everything waiting. A plain `run` covers only the entries of the current branch; `run --all` covers everything (item 18).
 - `docs/plan/unverified.md`, Slice 745 block: the `dino-open-book` line is verified; the animal-sound line becomes "the app plays the animal sound on a PC with a sound device".
 - `docs/plan/unverified.md`: add the lines under *Not yet verified* above (items 1, 3, 4 on iPhone, 14, 17).
+
+*Done in the index pass of 2026-12-29 (evening), from the checks of that day:*
+
+- `docs/plan/unverified.md`, Slice 760 block: remove the lines for items 1, 3, 4 and 17 (all passed).
+- `docs/plan/unverified.md`, Slice 750 block: the animal-sound line becomes the `**You:**` line under *Not yet verified* above; it is one step, so list it once.
+- `plan.md`, row 760: only item 14 is left (the owner listens for the pig).
+- `docs/plan/small-findings.md`: add the `ios-sim-replace.sh:120` line under *Small review findings* above.
