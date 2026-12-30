@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using DinoReader.Core;
 using Xunit;
@@ -348,6 +349,29 @@ public class SonosLinkTests
     {
         Assert.Equal(TimeSpan.FromMinutes(expectedMinutes), DinoReader.Testing.PurchasesHookPlan.PeriodOf(days, minutes));
         Assert.Contains("minutes", DinoReader.Testing.PurchasesHookPlan.LaunchKeys);
+    }
+
+    // Slice 771c D9: dates and counts follow the app language whatever the device's culture is; Farsi numbers take the digits of the app's other Farsi lines.
+    [Theory]
+    [InlineData("en", "22 Jan 2027", "23")]
+    [InlineData("ar", "22 يناير 2027", "23")]
+    [InlineData("ja", "2027年1月22日", "23")]
+    [InlineData("fa", "۲ بهمن ۱۴۰۵", "۲۳")]
+    public void DatesAndCounts_AreWrittenInTheAppLanguage(string language, string date, string count)
+    {
+        CultureInfo device = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("th-TH"); // a Buddhist-calendar device: nothing may come from it
+        try
+        {
+            CultureInfo app = CultureInfo.GetCultureInfo(language);
+
+            Assert.Equal(date, SonosPlus.ShownDate(new DateTimeOffset(2027, 1, 22, 12, 0, 0, TimeSpan.Zero), app, TimeZoneInfo.Utc));
+            Assert.Equal(count, SonosPlus.ShownCount(23, app));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = device;
+        }
     }
 
     private static SubscriptionRecord? DeviceRead(SubscriptionRecord? held, DateTimeOffset? ends, DateTimeOffset now) =>

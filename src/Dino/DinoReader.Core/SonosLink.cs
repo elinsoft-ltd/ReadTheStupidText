@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Text.Json;
+using Sirous.Reading.Application.Reading;
 
 namespace DinoReader.Core;
 
@@ -306,6 +308,32 @@ public static class SonosPlus
     private const int StatusUnavailable = 503;
     private const string PlanEndsField = "planEndsAt";
     private const string NextReconnectField = "nextReconnectAt";
+
+    // Day first, as the store card writes a date; Japanese, Chinese and Korean write the year first.
+    private const string DayFirstDate = "d MMM yyyy";
+    private const string CjkDate = "yyyy年M月d日";
+    private const string KoreanDate = "yyyy년 M월 d일";
+    private const char PersianZero = '۰';
+
+    /// <summary>A date as the Connect page writes it (Slice 771c): the app language's own calendar and month names, never the device's, with that language's digits.</summary>
+    public static string ShownDate(DateTimeOffset date, CultureInfo culture, TimeZoneInfo zone) =>
+        InDigitsOf(TimeZoneInfo.ConvertTime(date, zone).DateTime.ToString(DateFormatOf(LanguageOf(culture)), culture), culture);
+
+    /// <summary>A day count with the digits of the app's other lines in that language: Farsi writes Persian digits, every other language (Arabic too) 0 to 9.</summary>
+    public static string ShownCount(int count, CultureInfo culture) => InDigitsOf(count.ToString(culture), culture);
+
+    private static AppLanguage LanguageOf(CultureInfo culture) =>
+        AppLanguages.TryParse(RuleSets.PrimaryCode(culture.Name), out AppLanguage language) ? language : AppLanguage.English;
+
+    private static string DateFormatOf(AppLanguage language) => language switch
+    {
+        AppLanguage.Japanese or AppLanguage.Chinese => CjkDate,
+        AppLanguage.Korean => KoreanDate,
+        _ => DayFirstDate,
+    };
+
+    private static string InDigitsOf(string text, CultureInfo culture) =>
+        LanguageOf(culture) == AppLanguage.Persian ? new string([.. text.Select(c => char.IsAsciiDigit(c) ? (char)(PersianZero + (c - '0')) : c)]) : text;
 
     /// <summary>
     /// The store's answer: <paramref name="reached"/> is true when the read reached the store and the device has internet; <paramref name="state"/> is its answer about the subscription (null when the read did not answer about it, which

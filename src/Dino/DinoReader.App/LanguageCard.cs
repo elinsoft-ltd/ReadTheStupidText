@@ -11,8 +11,8 @@ namespace DinoReader;
 /// </summary>
 public sealed class LanguageCard : Border
 {
-	private const string RtlIsolate = "\u2067";
-	private const string PopDirection = "\u2069";
+	internal const string RtlIsolate = "\u2067";
+	internal const string PopDirection = "\u2069";
 
 	private readonly Label _value = SettingsRows.ValueLabel(string.Empty);
 	private readonly Label _label = new() { Text = AppResources.Story_Translate, FontSize = 14.5 };

@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using DinoReader.BookBuilder;
 using DinoReader.Core;
 using Xunit;
@@ -195,7 +196,7 @@ public sealed class SonosLinkWiringTests
         }
 
         AssertInOrder(source, "#if WINDOWS", "AppResources.SonosPlus_PhoneOnly");
-        Assert.DoesNotContain("FlowDirection", source); // Slice 96: the page never mirrors
+        Assert.DoesNotMatch(@"(?m)^\s*(this\.|LinkRoot\.)?FlowDirection\s*=", source); // Slice 96: the page and its layout never mirror; only its texts take a direction (DirectTexts)
     }
 
     [Fact]
@@ -249,7 +250,7 @@ public sealed class SonosLinkWiringTests
         Assert.DoesNotContain("CallbackOpened", whenFalse);
         AssertInOrder(route, "catch (Exception ex)", "return false;");
         Assert.Contains("ShowError(AppResources.SonosPlus_NotOpened, marker);", failed);
-        Assert.Contains("ConnectButton.Text = AppResources.SonosLink_TryAgain;", failed);
+        Assert.Contains("ConnectButton.Text = Directed(AppResources.SonosLink_TryAgain);", failed);
         AssertInOrder(open, "#endif\n\t\tif (!await OpenCallbackAsync(callback))\n\t\t{\n\t\t\treturn;", "_pendingCallback = null;\n\t\t_done = true;");
     }
 
@@ -343,6 +344,45 @@ public sealed class SonosLinkWiringTests
 
         AssertInOrder(body, "if (await Launcher.Default.OpenAsync(callback))", "UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.CallbackOpened);");
         AssertInOrder(Body(source, "async Task OpenSonosAsync"), "#endif\n", "await OpenCallbackAsync(callback)"); // outside the Android-only block
+    }
+
+    // Slice 771c D8: many of the page's texts begin with "Sonos" or "Dino Plus", so their direction comes from the app language, never from the first letter; only the texts take it, the layout stays.
+    [Fact]
+    public void Every_text_of_the_connect_page_takes_its_direction_from_the_app_language()
+    {
+        XDocument xaml = XDocument.Parse(App("SonosLinkPage.xaml"));
+        string directed = Body(App("SonosLinkPage.xaml.cs"), "void DirectTexts");
+
+        foreach (XElement text in xaml.Descendants().Where(element => element.Name.LocalName is "Label" or "Button"))
+        {
+            string? name = text.Attributes().FirstOrDefault(attribute => attribute.Name.LocalName == "Name")?.Value;
+            Assert.True(name is not null, $"a text with no x:Name takes no direction: {(string?)text.Attribute("Text")}");
+            Assert.Matches($@"\b{name}\b", directed);
+        }
+
+        Assert.Contains("UiCulture.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight", directed);
+        Assert.DoesNotContain("FlowDirection=", App("SonosLinkPage.xaml"));
+    }
+
+    // Slice 771c D8: Android takes a text's paragraph direction from its first strong letter even when the label is right to left, so each text is also wrapped in the app's right-to-left isolate.
+    [Fact]
+    public void Every_text_the_connect_page_writes_goes_through_the_right_to_left_isolate()
+    {
+        string page = App("SonosLinkPage.xaml.cs");
+
+        Assert.Contains("UiCulture.IsRightToLeft ? LanguageCard.RtlIsolate + text + LanguageCard.PopDirection : text", page);
+        Assert.DoesNotMatch(@"\.Text = (?!Directed\()", page);
+    }
+
+    // Slice 771c D9: the device's culture writes no date on this page.
+    [Fact]
+    public void The_connect_page_writes_dates_and_counts_in_the_app_language()
+    {
+        string page = App("SonosLinkPage.xaml.cs");
+
+        Assert.DoesNotContain("SubscriptionCardText.RenewsOn", page);
+        Assert.Contains("SonosPlus.ShownDate(date, AppResources.Culture, TimeZoneInfo.Local)", page);
+        Assert.Contains("SonosPlus.ShownCount(left.Days, AppResources.Culture)", page);
     }
 
     // Review finding 1: the window attaches its handler on Window.Created, which base.OnPostCreate raises. In OnCreate the first, hidden window's handler is still the attached one.

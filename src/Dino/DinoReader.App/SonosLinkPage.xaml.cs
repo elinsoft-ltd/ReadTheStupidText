@@ -57,6 +57,7 @@ public partial class SonosLinkPage : ContentPage
 		_mode = mode;
 		_sales = sales;
 		InitializeComponent();
+		DirectTexts(); // before the handlers exist, so the app-wide first-letter rule leaves these texts alone
 		LanguagePicker.ItemsSource = _languages.Select(code => LanguageNames.NativeName(code)).ToList();
 		LanguagePicker.SelectedIndex = 0;
 		WaitOverlay overlay = DinoWait.OverPage();
@@ -67,6 +68,28 @@ public partial class SonosLinkPage : ContentPage
 		ShowPhoneOnly(); // Slice 771 C4: Windows has no store proof for Sonos
 #endif
 	}
+
+	// Slice 771c: every text of this page is in the app language and many begin with "Sonos" or "Dino Plus", so the direction comes from the language, never from the first letter. Only the texts take it; the layout never mirrors.
+	private void DirectTexts()
+	{
+		FlowDirection direction = UiCulture.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+		foreach (Label label in new[] { OpenedLabel, TitleLabel, BodyLabel, LanguageLabel, NoteLabel, PlanLabel, ReconnectLabel, OfferLabel, ErrorLabel })
+		{
+			label.FlowDirection = direction;
+			if (label.Text is { } own)
+			{
+				label.Text = Directed(own);
+			}
+		}
+
+		ConnectButton.FlowDirection = direction;
+		ConnectButton.Text = Directed(ConnectButton.Text);
+	}
+
+	// Android takes a paragraph's direction from its first strong letter even in a right-to-left label, so a Farsi or Arabic text is also isolated right to left (as the language card isolates a name).
+	private static string Directed(string text) => UiCulture.IsRightToLeft ? LanguageCard.RtlIsolate + text + LanguageCard.PopDirection : text;
+
+	private static string ShownDay(DateTimeOffset date) => SonosPlus.ShownDate(date, AppResources.Culture, TimeZoneInfo.Local);
 
 #if WINDOWS
 	private void ShowPhoneOnly()
@@ -110,12 +133,12 @@ public partial class SonosLinkPage : ContentPage
 
 		if (SonosPlus.ReconnectDue(date, DateTimeOffset.UtcNow))
 		{
-			ReconnectLabel.Text = AppResources.SonosPlus_ReconnectDue;
+			ReconnectLabel.Text = Directed(AppResources.SonosPlus_ReconnectDue);
 			UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.ReconnectShown);
 			return;
 		}
 
-		ReconnectLabel.Text = $"{AppResources.SonosPlus_Reconnect} {AppResources.Format(AppResources.SonosPlus_ReconnectOn, SubscriptionCardText.RenewsOn(date))}";
+		ReconnectLabel.Text = Directed($"{AppResources.SonosPlus_Reconnect} {AppResources.Format(AppResources.SonosPlus_ReconnectOn, ShownDay(date))}");
 	}
 
 	/// <summary>Sets the link code this screen connects (the router calls it before the page is shown).</summary>
@@ -216,7 +239,7 @@ public partial class SonosLinkPage : ContentPage
 			return true;
 		}
 
-		ConnectButton.Text = AppResources.SonosLink_TryAgain;
+		ConnectButton.Text = Directed(AppResources.SonosLink_TryAgain);
 		Log("not connected: grown-up gate not passed");
 		return false;
 	}
@@ -225,7 +248,7 @@ public partial class SonosLinkPage : ContentPage
 	{
 		OfferLabel.IsVisible = false;
 		PlanLabel.IsVisible = false;
-		ConnectButton.Text = AppResources.SonosLink_Connect;
+		ConnectButton.Text = Directed(AppResources.SonosLink_Connect);
 		bool paidBooksOn = SonosPlus.PaidBooksOn(_sales.ConfigKnown, _sales.Enabled);
 		ConnectResult result;
 		try
@@ -253,7 +276,7 @@ public partial class SonosLinkPage : ContentPage
 		{
 			UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.StoreNotReached);
 			ShowError(AppResources.SonosPlus_StoreNotReached, "store not reached");
-			ConnectButton.Text = AppResources.SonosLink_TryAgain;
+			ConnectButton.Text = Directed(AppResources.SonosLink_TryAgain);
 		}
 		else
 		{
@@ -308,7 +331,7 @@ public partial class SonosLinkPage : ContentPage
 	{
 		_offerPlus = true;
 		OfferLabel.IsVisible = true;
-		ConnectButton.Text = AppResources.SonosPlus_SeePlans;
+		ConnectButton.Text = Directed(AppResources.SonosPlus_SeePlans);
 		UiUsage.ScreenOf(UiScreens.SonosLink, action);
 		Log(marker);
 	}
@@ -334,7 +357,7 @@ public partial class SonosLinkPage : ContentPage
 				break;
 			case SonosConnectAnswer.StoreBusy:
 				ShowError(AppResources.SonosLink_Busy, "store busy"); // the store could not be asked (429, 503): never link without the proof, the grown-up tries again in a moment
-				ConnectButton.Text = AppResources.SonosLink_TryAgain;
+				ConnectButton.Text = Directed(AppResources.SonosLink_TryAgain);
 				break;
 			case SonosConnectAnswer.Linked:
 				await HandBackAsync(SonosLink.CallbackOf(result.Body)!, language, result); // Linked means CallbackOf found a Sonos address
@@ -406,11 +429,11 @@ public partial class SonosLinkPage : ContentPage
 			return;
 		}
 
-		PlanLabel.Text = left.Kind == SonosTimeLeftKind.EndsToday
+		PlanLabel.Text = Directed(left.Kind == SonosTimeLeftKind.EndsToday
 			? AppResources.SonosPlus_EndsToday
 			: left.Days == 1
-				? AppResources.Format(AppResources.SonosPlus_DayLeft, SubscriptionCardText.RenewsOn(ends))
-				: AppResources.Format(AppResources.SonosPlus_DaysLeft, left.Days, SubscriptionCardText.RenewsOn(ends));
+				? AppResources.Format(AppResources.SonosPlus_DayLeft, ShownDay(ends))
+				: AppResources.Format(AppResources.SonosPlus_DaysLeft, SonosPlus.ShownCount(left.Days, AppResources.Culture), ShownDay(ends)));
 		PlanLabel.IsVisible = true;
 	}
 
@@ -501,7 +524,7 @@ public partial class SonosLinkPage : ContentPage
 	private void ShowNotOpened(string marker)
 	{
 		ShowError(AppResources.SonosPlus_NotOpened, marker);
-		ConnectButton.Text = AppResources.SonosLink_TryAgain;
+		ConnectButton.Text = Directed(AppResources.SonosLink_TryAgain);
 	}
 
 #if ANDROID
@@ -527,7 +550,7 @@ public partial class SonosLinkPage : ContentPage
 			// no-fallback: the result could not be handed over; the grown-up sees the could-not-open-Sonos line, as when Sonos cannot be opened, and Connect tries again
 			UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.ResultFailed);
 			ShowError(AppResources.SonosPlus_NotOpened, $"result not returned {ex.GetType().Name}");
-			ConnectButton.Text = AppResources.SonosLink_TryAgain;
+			ConnectButton.Text = Directed(AppResources.SonosLink_TryAgain);
 			return false;
 		}
 	}
@@ -535,7 +558,7 @@ public partial class SonosLinkPage : ContentPage
 
 	private void ShowError(string text, string marker)
 	{
-		ErrorLabel.Text = text;
+		ErrorLabel.Text = Directed(text);
 		ErrorLabel.IsVisible = true;
 		Log(marker);
 	}
