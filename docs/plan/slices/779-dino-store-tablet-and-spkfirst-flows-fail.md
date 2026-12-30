@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Planned.*
+*In progress (claimed).*
 
 **Untried:** none
 
