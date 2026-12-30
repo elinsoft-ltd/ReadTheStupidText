@@ -1,7 +1,7 @@
 ### Slice 773 — Dino: people who already have the free books keep them, and new users get two others
 **Product:** Dino
 
-*In progress: part A built 2026-12-30 (PR #2818); the slice is not built until every part is.*
+*Planned: parts A (PR #2818, 23b95abed), B (PR #2815, 2bfa43bed) and C (PR #2814, 7c444253a) are merged; left: A6 (buildable) and the owner's go for the free list change (C3).*
 
 split-ok: the owner asked on 2026-12-30 to "split the work into slices"; this one must be released before the free list changes, the five others need not wait for that.
 
@@ -43,7 +43,7 @@ Decided by this session, shown in the plan the owner answered with "plan it":
 ## Work
 
 **A. The app counts the old free copies as owned**
-*Built (part A, 2026-12-30, PR #2818), not merged yet.*
+*Built (part A, 2026-12-30), merged as PR #2818 (23b95abed); A6 is open.*
 **Touches, part A:** `src/Dino/DinoReader.Core/BookAccess.cs` (over 20 lines), `src/Dino/DinoReader.Core/SubscriptionAccess.cs` (over 20 lines), `src/Dino/DinoReader.Core/KeptFreeBooks.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/StoryBackupState.cs` (over 20 lines), `src/Dino/DinoReader.Core/StoryBackupWriter.cs` (under 20 lines), `src/Dino/DinoReader.Core/StoryBackupReader.cs` (under 20 lines), `src/Dino/DinoReader.App/BackupPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/BookUpdater.cs` (under 20 lines), `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `src/Dino/DinoReader.App/Purchases/SubscriptionStore.cs` (over 20 lines), `src/Dino/DinoReader.App/Purchases/BookPurchases.cs` (under 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/KeptFreeBooksTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/BookAccessTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/StoryBackupTests.cs` (over 20 lines), `PRIVACY.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines), `tools/phone/checks/kept-free-books.ps1` (new) (over 20 lines), `tools/phone/checks/paid-shelf-kept-owned.ps1` (under 20 lines), `tools/phone/test-run-checks.ps1` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.cs` (under 20 lines)
 **Waits for:** B (the Worker must know the new event and header first)
 
@@ -86,7 +86,7 @@ Decided by this session, shown in the plan the owner answered with "plan it":
 
 **B. The Worker lets the kept books download**
 
-*Built (part B, 2026-12-30, PR #2815), not merged yet.*
+*Built (part B, 2026-12-30), merged as PR #2815 (2bfa43bed).*
 **Touches, part B:** `worker/stories.ts` (over 20 lines), `worker/kept-free.ts` (new) (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/stories.test.mjs` (over 20 lines), `worker/events.test.mjs` (under 20 lines), `PRIVACY.md` (under 20 lines), `docs/analytics/events.md` (under 20 lines)
 **Waits for:** none
 
@@ -121,7 +121,7 @@ Decided by this session, shown in the plan the owner answered with "plan it":
 
 **C. Everything that assumes today's 4 free books follows the live list**
 
-*Built (part C, 2026-12-30, PR #2814), not merged yet; the free list change is prepared, not live.*
+*Built (part C, 2026-12-30), merged as PR #2814 (7c444253a); the free list change is prepared, not live.*
 **Touches, part C:** `src/Dino/DinoReader.App/Testing/FullShelfPlan.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/TestStore.cs` (over 20 lines), `tools/dino/full-shelf-books.json` (under 20 lines), `tools/dino/alexa-book-names.mjs` (under 20 lines), `worker/alexa.test.mjs` (under 20 lines), `tests/Dino/DinoReader.Tests/StoreHomeTests.cs` (under 20 lines), `.maestro/dino/*.yaml` (over 20 lines), `tools/desktop-vm/checks/dino-*.ps1` (under 20 lines), `src/Dino/DinoReader.App/Testing/CLAUDE.md` (under 20 lines)
 **Waits for:** none
 
@@ -168,7 +168,7 @@ Decided by this session, shown in the plan the owner answered with "plan it":
 
 **The publisher will not protect these 4.** Its hold (`holdUnsellable`) covers only new books, so merging the change publishes them as paid even with no product to buy. None of the 4 had a product in any store on 2026-12-30 (a pending Microsoft add-on would not show). Step 3 must be proven before step 4.
 
-1. **The release with parts A and B is out in all three stores** (B is merged, PR #2815; A is not built). B's merge carried the skip-CI marker, which Workers Builds skips, so the Worker with B goes live with the next Workers Builds deploy of `main`: confirm that before A is released. `release-dino.yml` sends Play to the internal track only; Play production and the App Store (`appstore-submit.yml`) need the owner's go. See it done, per store: App Store `https://itunes.apple.com/lookup?id=6825053435&country=gb` (`results[0].version`); Play `https://play.google.com/store/apps/details?id=uk.sirous.dinoreader` (read off the page, not an API); Microsoft `https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds=9N9VHRLCZXN5&market=US&languages=en-us` (`PackageFullName`).
+1. **The release with parts A and B is out in all three stores** (A and B are merged, PRs #2818 and #2815; no release with them is confirmed). B's merge carried the skip-CI marker, which Workers Builds skips, so the Worker with B goes live with the next Workers Builds deploy of `main`: confirm that before A is released. `release-dino.yml` sends Play to the internal track only; Play production and the App Store (`appstore-submit.yml`) need the owner's go. See it done, per store: App Store `https://itunes.apple.com/lookup?id=6825053435&country=gb` (`results[0].version`); Play `https://play.google.com/store/apps/details?id=uk.sirous.dinoreader` (read off the page, not an API); Microsoft `https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds=9N9VHRLCZXN5&market=US&languages=en-us` (`PackageFullName`).
 2. **Raise the minimum app version to that release (live config write, owner's go).** It is `dinoreader/config.json` in the R2 bucket `readthestupidtext-downloads` (keys `android`, `ios`, `windows`, each `minVersion`, `latestVersion`). Read the live file with `npx wrangler r2 object get readthestupidtext-downloads/dinoreader/config.json --file config.json --remote` (without `--remote` wrangler reads its local copy), raise each `minVersion`, then `npx wrangler r2 object put readthestupidtext-downloads/dinoreader/config.json --file config.json --remote`. See it done on `https://dinoreader.sirous.uk/api/app-config`. A bad file means no forced update. Read 2026-12-30: android 1.140.4, ios 1.140.4, windows 1.149.0 (its `latestVersion` 1.136.3 is below its own minimum).
 3. **Put the 4 products on sale in all three stores (store writes, owner's go).** Product ids: `uk.sirous.dinoreader.book.` plus `gingerbread_man`, `three_little_pigs`, `lion_and_mouse`, `x_marks_the_treasure`. The scripts need a content folder where the books are already paid (on today's content they refuse), so first make one, with nothing committed or pushed:
    ```bash
@@ -224,8 +224,7 @@ The products of The Little Red Hen and The Tortoise and the Hare stay on sale: n
 
 #### Small review findings (not fixed)
 
-- `.maestro/dino/high-res-limited-then-wifi.yaml:6` the header says `high-res-swap-on-wifi` needs the downloaded book's high-res pack; any due book satisfies it (`reviews/s773c-medium-4.md` #1).
-- `src/Dino/DinoReader.App/Testing/DinoTestCommands.cs:804` once A6 is built, the two `open-book` calls of the three high-res flows may push two reading screens (read from the code, not run) (`reviews/s773c-medium-4.md` #2).
+- 2 lines, moved to docs/plan/small-findings.md
 
 **You:** give the go for the free list change | it waits for the part A release, the raised minimum app version and the four products on sale in all three stores; follow *Changing the free list (C3)* above, where each live or store write needs your go.
 
@@ -262,24 +261,4 @@ Part B.
 
 #### Small review findings (not fixed)
 
-- src/Dino/DinoReader.App/StoreClient.cs:1312 `kept_free` `refused` also counts a final 429 or 503, once per request, so one outage over-counts (reviews/s773a-medium-2.md #1; PR #2818 comment 8211603502 #4)
-- tests/Dino/DinoReader.Tests/KeptFreeBooksTests.cs:47 the wiring tests copy the app's conditions instead of calling app code (PR #2818 comment 8211603502 #5)
-- src/Dino/DinoReader.App/Purchases/BookSales.Kept.cs:19 a kept book downloaded or updated before the settings load is not counted (reviews/s773a-medium.md #1)
-- src/Dino/DinoReader.App/StoreClient.cs:259 before the shelf has been read, an unrecorded kept copy is taken as not kept; the next try works (reviews/s773a-medium-2.md #2)
-- src/Dino/DinoReader.App/StoreClient.cs:1038 `_keptHold` has one slot per book id, so one finishing run drops another run's hold on the same book (reviews/s773a-medium-2.md #3)
-- src/Dino/DinoReader.Core/SubscriptionAccess.cs:355 a shelf stamp between a download's import and `RecordUnlock` could write `Free` for a subscriber's copy; not reproduced (reviews/s773a-medium-2.md #4)
-- src/Dino/DinoReader.Core/StoreFileProof.cs:22 the `IsKeptRequest` comment still says "no proof" (reviews/s773a-medium-2.md #5)
-- src/Dino/DinoReader.App/StoreClient.cs:1461 `Fetchable` and `BookUpdater`'s `MayUpdate` can give two "on shelf" answers for one book; no shipped caller shows it (reviews/s773a-medium-2.md #6)
-- src/Dino/DinoReader.App/Purchases/BookSales.Kept.cs:66 a backup made before the first store read misses an unrecorded kept copy (reviews/s773a-medium-2.md #7)
-- tools/phone/checks/kept-free-books.ps1:193 the `[StoreOrder]` line cannot show whether a kept book would lose its Buy button (reviews/s773a-medium-3.md #1)
-- tools/phone/checks/kept-free-books.ps1:194 the "no record" assertion also passes when the records cannot be read (reviews/s773a-medium-3.md #2)
-- tools/phone/checks/kept-free-books.ps1:73 `banners locked=1` does not say which book is locked; only the third process ties it to the control (reviews/s773a-medium-3.md #3)
-- tools/phone/checks/kept-free-books.ps1:173 the record checks after removal and re-download cannot fail, since the hook skips the app's record clean-up (reviews/s773a-medium-3.md #4)
-- tools/phone/checks/kept-free-books.ps1:196 the check ends with the dev app running and its state changed (reviews/s773a-medium-3.md #5)
-- tools/phone/checks/kept-free-books.ps1:159 the added sound listing assumes the phone's sound language is English (reviews/s773a-medium-3.md #6)
-- PRIVACY.md:154 the count list does not name `kept_free`; part A adds it before the app sends the event (reviews/s773b-medium.md #1)
-- worker/events/dino.ts:221 the comment says the book is one of the 4, but the rule accepts `kept_free` about any store book (reviews/s773b-medium.md #2)
-- worker/stories.test.mjs:235 no test of the listening route with the header, nor of a refused proof on audio (reviews/s773b-medium.md #3)
-- worker/kept-free.ts:18 the header can be made up by anyone, which opens those 4 books only; the recorded design, Decision 181 (reviews/s773b-medium.md #4)
-- worker/kept-free.ts:9 no test ties the Worker's 4 ids to the app's list; part A adds it (reviews/s773b-medium.md #5)
-- worker/stories.ts:1281 a kept request that also carries a proof gets 503 or 429 when the store cannot be asked or the limit is reached; as B1 says (reviews/s773b-high.md #1)
+- 20 lines, moved to docs/plan/small-findings.md (19 of parts A and B, and one for the stale comments in `BookSales.Kept.cs` named under *Not yet verified*). Two more lines were fixed by item A4 and not moved: `PRIVACY.md` now names `kept_free`, and `KeptFreeBooksTests.cs` ties the app's 4 ids to `worker/kept-free.ts`.

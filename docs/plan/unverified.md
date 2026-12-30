@@ -38,9 +38,30 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 773: Dino: people who already have the free books keep them, and new users get two others ([slice](slices/773-dino-kept-free-books.md))
+- [owner] **You:** give the go for the free list change | Read [Changing the free list (C3)](https://github.com/elinsoft-ltd/ReadTheStupidText/blob/main/docs/plan/slices/773-dino-kept-free-books.md). It waits for the release with part A, the raised minimum app version and the four book products on sale in [Google Play](https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing), [App Store Connect](https://appstoreconnect.apple.com/apps/6825053435/distribution) and [Partner Center](https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/overview); each live or store write needs your own yes.
+- [session] Part B: the live Worker runs this change. Confirm the Workers Builds deploy of `main` that includes it before part A is released.
+- [cloud] Part A: nothing ran on an iPhone, and the iOS head was not built for the branch (needs an iOS build and a simulator run, `dinoreader-ios-sim.yml`).
+- [session] Part A, Windows VM: the free-to-paid switch, restart, remove and download again, and update of a kept book have not run (only `dino-store` did).
+- [phone] Part A: The Lion and the Mouse and X Marks the Treasure were not on a device (the test store does not have them; unit tests cover them).
+- [phone] Part A: the Worker download with the `X-Kept-Free` header was not exercised on a device.
+- [phone] Part A: the Buy button of a kept book on a new phone was not pressed by the new check.
+- [cloud] Part C: the seven iPhone simulator store flows named in the slice file (`dinoreader-ios-sim.yml`), on today's list and then, after the free list change, on the new list with the part A build, where the shelf shows a book at the start (needs that change for the second pass).
+- [phone] Part C: one complete pass of `run-flows.ps1 -App dino -Instance tablet -Flow high-res-limited-then-wifi,high-res-swap-on-wifi`; the four high-res flows on the new list only after the list change.
+- [phone] Part C: `premade-audio-past-roar`, `reel-prep` and `reel-lion` were not changed or run (they need A6).
+- [session] Part C: the C3 commands were not run as a sequence.
+- [phone] Part C: `store-home`, `store-preview`, `dino-plus-page` and `ios-preview-language` were not run (only a comment changed).
+- [session] Part C, Windows VM: run `dino-store-shots`, `dino-animal-sound` and `dino-left-back` once after the list change, to see the Three Little Pigs package still opens.
+
+### Slice 772: Dino on Android: leave unused resources out of the release build ([slice](slices/772-dino-android-resource-shrinking.md))
+- [phone] The lock-screen player and a push message with a shrunk release build that has the real app id (the Firebase strings are in the kept list, no push was tried).
+- [phone] The same screens of an unshrunk build of the same commit beside `reviews/s772-s21/` (the 10 minutes ran out).
+
 ### Slice 771: Dino on Sonos: every book plays with Dino Plus, and each starts and ends with its name ([slice](slices/771-dino-sonos-needs-dino-plus.md))
 - [phone] D5: the Plus trip and Connect with a real plan against the real Sonos on the S21, and whether the waiting Sonos activity survives the trip (unproven). Needs the release that holds part C. Not an owner step.
 - [phone] D5: the rebuilt listening tracks (name at the start, ending at the end) are not yet heard on a real Sonos (part E). Not an owner step.
+- [phone] D5: part D's Sonos listing without the Free shelf and the access words, on a real Sonos (no device check was run). Not an owner step.
+- [owner] **You:** listen to the new "you need Dino Plus" message in English and Farsi, before the iPhone Connect step below | On your real Sonos, play a paid book in that language on a link with no Dino Plus, and listen for how "Dino" is said in Farsi. The same clips in a browser: https://dinoreader.sirous.uk/sonos/subscribe/en.m4a and https://dinoreader.sirous.uk/sonos/subscribe/fa.m4a. Once the link holds a running Plus proof the message no longer plays there, so do this first. (read 2026-12-30: both clips answer 200; a transcription matched the English words, and the Farsi words except the name; nothing here can play your Sonos)
 - [owner] **You:** Connect from your iPhone against your real Sonos, with the release that holds part C. | Wait for the first Dino release after dino-v1.150.18, then install it on your iPhone from TestFlight (https://testflight.apple.com/v1/app/6825053435), open the Sonos app, add Dino Reader and press Connect on Dino's page, with Dino Plus running. After that an agent reads the link's record to confirm it holds the subscription proof. (no signed-in device: it needs your iPhone and your real Sonos, and nothing on this PC drives a real iPhone's screen)
 
 ### Slice 769: Dino: leftovers of night 2026-12-28-1931 and the open small review findings ([slice](slices/769-dino-feedback-loop-2026-12-28-leftovers.md))
@@ -82,7 +103,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part S) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
 - [phone] iPhone Duo simulator or device: scroll the covers to the bottom, open Settings, come back: position kept, no stall (S2 item 2, decides whether the list height needs a fix). (live check 2026-12-29: release not live)
 - [phone] Tablet reading page with a Farsi and a Hindi title: the side title is in Vazirmatn or Noto, and back in Fredoka after them (the English one is seen). (live check 2026-12-29: release not live)
-- [phone] Android tablet: the end of the `store-tablet` flow (it hit the 10-minute limit). (live check 2026-12-30: failed, Slice 779)
 - [session] iOS: a Split View window turned plain no longer keeps `FillsDisplay`. (live check 2026-12-29: release not live)
 
 ### Slice 759: Dino Sonos: answer `getUserInfo` ([slice](slices/759-dino-sonos-answers-get-user-info.md))
@@ -230,10 +250,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [cloud] iOS: the package holds `animal-pig.m4a`; pull requests build no iOS package, so list the next iOS build's contents. (live check 2026-12-29: release not live)
 
 ### Slice 480: Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
-- [owner] **You:** watch the two new trailers and say yes or no for each | both are built (read 2026-12-30), sound on: Windows `D:\DinoMarketing\tools\dino\promo\store-landscape\renders\dino-microsoft-store-trailer.mp4`, Android `D:\DinoMarketing\tools\dino\promo\store-android\renders\dino-android-trailer.mp4`. After a yes the agent uploads both to YouTube, runs the Microsoft dry run (C3) and prepares the Play video change; each store send still needs your own yes.
+- [owner] **You:** say yes or no to each store send of the two new trailers | In a normal chat say which store to send to. Google Play: the preview video on the [Play listing](https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/main-store-listing) becomes https://www.youtube.com/watch?v=vjUzdE9thoY. Microsoft Store: the trailer in [Partner Center](https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/overview) becomes the approved Windows file (https://www.youtube.com/watch?v=A3PZj2y0-Do). Nothing was sent.
 - [session] The new `Test-ForeignBusy` path in `tools/recording-lock.ps1` (reused-PID check by StartTime) has unit tests only (`tools/test-recording-lock.ps1`), no live recording run. (live check 2026-12-29: release not live)
 - [session] Windows VM: Esc and Back leaving the reading and recording pages after item 2f (the second back arrow removed) have not been reported from a live run. (live check 2026-12-29: release not live)
-- [session] Part D and then C3 with the new Windows file. The old unlisted video 5-XsKgwvaA4 stays up until the Play change is live.
+- [session] C3 with the new Windows file (stage, dry run, apply), after the owner's Microsoft yes.
 - [session] The accepted draft differences (C3's script half) have unit tests only, no dry run since; that the Chinese title is published as sent with the trailer is known only from the read-back after the apply (C3).
 - [session] A second take of a feature clip in `dino-store-shots.ps1` has unit tests only: the VM run of 2026-12-30 (`-FeatureClips all`, exit 0, 0 repeated frames) needed one take per clip.
 
@@ -777,7 +797,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Why Saudi Arabia is the hot spot: read the `products response` trace lines in Ninjalog once released. (live check 2026-12-29: release not live)
 
 ### Slice 552: Dino: the reading screen's code, one file per feature ([slice](slices/552-dino-reading-code-one-file-per-feature.md))
-- [phone] Page swipe: Maestro flows `spkfirst-pages` and `dino-tablet-upright-pages` not run after the split. (live check 2026-12-30: failed, Slice 779)
 - [phone] iOS simulator reading flows not run. (live check 2026-12-29: release not live)
 
 ### Slice 536: Draw any picture with ChatGPT (ads, flyers, store images) ([slice](slices/536-chatgpt-draw-any-picture.md))

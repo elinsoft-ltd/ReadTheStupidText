@@ -1,7 +1,7 @@
 ### Slice 772 — Dino on Android: leave unused resources out of the release build
 **Product:** Dino
 
-*In progress (wave 2026-12-30), draft PR.*
+*Built 2026-12-30, merged as PR #2820 (be58af663); checks in unverified.md, one Watch line in plan.md.*
 
 **Untried:** R8's `--android-resources` in a .NET for Android 11 build (the SDK has no property for it), in the app bundle; whether the trimmed resource designer assembly lists exactly the resources .NET code still uses
 

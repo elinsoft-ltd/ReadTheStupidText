@@ -124,6 +124,7 @@ index is that folder's README): read visual values (colours, sizes, copy, layout
 - A two-choice system dialog returns false when dismissed (Esc, the system back), so the choice that deletes something must be the accept button, never the cancel one. (Slice 735: docs/plan/slices/735-dino-recorded-take-survives-a-failed-save.md)
 - After any in-place edit of the shelf list, `GalleryPage.ApplyShelfEdit` asks Android's list to work out its covers' column insets again (`Platforms/Android/ShelfSpacingRefresh.cs`); an edit of the bound list outside `ApplyShelfEdit` must call it too. (Slice 753: docs/plan/slices/753-dino-shelf-covers-out-of-line-after-a-book-is-added.md)
 - Hide a covered view from screen readers only through `CoveredView.SetHidden` (`CoveredView.cs`); MAUI on Android never undoes `ExcludedWithChildren` when it goes back to false. (Slice 769: docs/plan/slices/769-dino-feedback-loop-2026-12-28-leftovers.md)
+- Only the Android app bundle is resource-shrunk, never the APK (`Platforms/Android/R8/DinoR8Resources.targets`), so an APK run cannot show a missing resource. A resource found only by name goes in `Platforms/Android/Resources/raw/keep.xml` (`tests/Dino/DinoReader.Tests/AndroidResourceShrinkTests.cs`). (Slice 772: docs/plan/slices/772-dino-android-resource-shrinking.md)
 
 ## Usage counts
 
