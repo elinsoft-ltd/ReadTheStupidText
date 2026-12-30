@@ -528,6 +528,20 @@ public class ShopStoryLanguageTests
         Assert.Contains("AllBooksPage.MoveInto(_allBooksLanguage)", panes, StringComparison.Ordinal);
     }
 
+    // Slice 780 A5: a phone keeps its first sizes, so only the constructor places the button there; both places use the one helper and the page's own side.
+    [Fact]
+    public void The_book_page_language_button_takes_the_pages_own_side_from_one_helper()
+    {
+        string app = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App");
+        string panes = File.ReadAllText(Path.Combine(app, "Store", "StorePage.Panes.cs"));
+        string shop = File.ReadAllText(Path.Combine(app, "Store", "StorePage.ShopLanguage.cs"));
+
+        Assert.Contains("PlaceBookLanguage(TwoPanes);", shop, StringComparison.Ordinal);
+        Assert.Contains("\tPlaceBookLanguage(two);", panes, StringComparison.Ordinal);
+        Assert.Contains("new Thickness(0, ShopButtonTop, _sizes.BookSide, 0)", panes[panes.IndexOf("private void PlaceBookLanguage(bool two)", StringComparison.Ordinal)..], StringComparison.Ordinal);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(shop + panes, "_bookLanguage\\.Margin\\s*=")); // nobody else sets its margin
+    }
+
     // A book page in two panes has a pane with no covers: MaxBy over an empty list of tuples throws, so the [StoreDuo] line reads it as 0/0.
     [Fact]
     public void The_Duo_log_line_reads_a_pane_without_covers_as_none()

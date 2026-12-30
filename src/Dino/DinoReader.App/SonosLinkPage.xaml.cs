@@ -189,34 +189,7 @@ public partial class SonosLinkPage : ContentPage
 		_connecting = true;
 		try
 		{
-#if ANDROID
-			_sonosHost = SonosResult.WaitingHostOf(this) ?? _tripHost; // before the gate; review high #4: after a trip to Plus the window may not be the Sonos app's, so the activity kept by the trip answers
-#endif
-			// Slice 766 item 6: the grown-up gate comes first, then the confirm (Sonos gets its token only now), then the hand-back. A gate that is left or failed sends nothing and leaves the page usable.
-			if (!await PassGateAsync())
-			{
-				return;
-			}
-
-			if (_offerPlus)
-			{
-				await GoToPlusAsync(language); // the gate above comes first: buying Plus stays behind it
-			}
-			else if (_pendingCallback is { } pending)
-			{
-				await OpenSonosAsync(pending); // a hand-back that failed is tried again without a second confirm
-			}
-#if DEBUG
-			else if (!_purchases.UsesPretendStore && DinoReader.Testing.SonosTestHandBack.TryTake())
-			{
-				Log("test hand-back"); // Slice 504 B4: no Worker, no store, no remembered proof; straight to the opening (the gate was passed above). With the pretend store on (Slice 771 C) the Plus rule runs first: see PlanAndConnectAsync
-				await OpenSonosAsync(new Uri(DinoReader.Testing.SonosTestHandBack.Callback.OriginalString + TestCallbackTail));
-			}
-#endif
-			else
-			{
-				await ConnectAsync(language);
-			}
+			await GateThenActAsync(language);
 		}
 		catch (Exception ex)
 		{
@@ -227,6 +200,44 @@ public partial class SonosLinkPage : ContentPage
 		{
 			_connecting = false;
 			ConnectButton.IsEnabled = true;
+		}
+	}
+
+	// Slice 766 item 6: the grown-up gate comes first, then the confirm (Sonos gets its token only now), then the hand-back. A gate that is left or failed sends nothing and leaves the page usable.
+	private async Task GateThenActAsync(string language)
+	{
+#if ANDROID
+		_sonosHost = SonosResult.WaitingHostOf(this) ?? _tripHost; // before the gate; review high #4: after a trip to Plus the window may not be the Sonos app's, so the activity kept by the trip answers
+#endif
+		if (!await PassGateAsync())
+		{
+			return;
+		}
+
+		await ActAfterGateAsync(language);
+	}
+
+	// What a press does once the gate is passed; only GateThenActAsync calls it.
+	private async Task ActAfterGateAsync(string language)
+	{
+		if (_offerPlus)
+		{
+			await GoToPlusAsync(language); // buying Plus stays behind the gate
+		}
+		else if (_pendingCallback is { } pending)
+		{
+			await OpenSonosAsync(pending); // a hand-back that failed is tried again without a second confirm
+		}
+#if DEBUG
+		else if (!_purchases.UsesPretendStore && DinoReader.Testing.SonosTestHandBack.TryTake())
+		{
+			Log("test hand-back"); // Slice 504 B4: no Worker, no store, no remembered proof; straight to the opening. With the pretend store on (Slice 771 C) the Plus rule runs first: see PlanAndConnectAsync
+			await OpenSonosAsync(new Uri(DinoReader.Testing.SonosTestHandBack.Callback.OriginalString + TestCallbackTail));
+		}
+#endif
+		else
+		{
+			await ConnectAsync(language);
 		}
 	}
 
@@ -491,9 +502,14 @@ public partial class SonosLinkPage : ContentPage
 
 		_pendingCallback = null;
 		_done = true;
+		await LeavePageAsync(animated: true);
+	}
+
+	private async Task LeavePageAsync(bool animated)
+	{
 		if (Navigation.NavigationStack.Contains(this))
 		{
-			await Navigation.PopAsync();
+			await Navigation.PopAsync(animated);
 		}
 	}
 
@@ -523,6 +539,7 @@ public partial class SonosLinkPage : ContentPage
 	// Slice 771c: only the Sonos app could not be opened; the Worker was reached, so the line never says it was not
 	private void ShowNotOpened(string marker)
 	{
+		UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.CallbackFailed); // Slice 780: every failed opening, a refusal by the system and a throw alike, Android and iOS
 		ShowError(AppResources.SonosPlus_NotOpened, marker);
 		ConnectButton.Text = Directed(AppResources.SonosLink_TryAgain);
 	}
@@ -535,11 +552,7 @@ public partial class SonosLinkPage : ContentPage
 		try
 		{
 			SonosResult.Set(host, handBack);
-			if (Navigation.NavigationStack.Contains(this))
-			{
-				await Navigation.PopAsync(animated: false);
-			}
-
+			await LeaveBeforeFinishAsync();
 			host.Finish();
 			UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.ResultReturned); // queued on the device at once; the process stays and sends it
 			Log("result returned");
@@ -552,6 +565,20 @@ public partial class SonosLinkPage : ContentPage
 			ShowError(AppResources.SonosPlus_NotOpened, $"result not returned {ex.GetType().Name}");
 			ConnectButton.Text = Directed(AppResources.SonosLink_TryAgain);
 			return false;
+		}
+	}
+
+	// Slice 780: the result is already set here, so a page that cannot leave the stack must not stop the activity from finishing (Sonos would keep waiting).
+	private async Task LeaveBeforeFinishAsync()
+	{
+		try
+		{
+			await LeavePageAsync(animated: false);
+		}
+		catch (Exception ex)
+		{
+			// no-fallback: the finish that follows takes the window and its stack down anyway, and Sonos gets its result
+			Log($"page not left before the finish {ex.GetType().Name}");
 		}
 	}
 #endif

@@ -442,7 +442,7 @@ jobs:
   # Slice 599: every Dino release goes to Google Play's internal track by itself (closed testing is fed once a day by play-alpha-catch-up.yml);
   # NEVER to production or production review (the owner's own step). Runs only when the Android build was signed (android_signed also
   # requires DINOREADER_PLAY_SERVICE_ACCOUNT_JSON). play-upload.mjs commits with ERROR_IF_IN_REVIEW and, when a submission is in
-  # review, skips the upload with a ::warning:: (exit 0). The secret is set on the upload step only (Slice 521 review).
+  # review, skips the upload with a ::warning:: and exits 1, so the run ends red (Slice 780 A1; no other job needs this one). The secret is set on the upload step only (Slice 521 review).
   play-test-dino:
     needs: [shared, release-publish-dino, schema-packs-gate]
     if: >-
@@ -491,7 +491,8 @@ jobs:
       && needs.shared.outputs.ios_signed == 'true'
     runs-on: ubuntu-latest
     # The upload waits up to 20 min for Apple to take the file (parts, state) and the confirm step up to 40; 15 more for the setup.
-    timeout-minutes: 75
+    # Slice 780: setup 5 + upload 30 + confirm 40 = 75, plus 10 of slack so a slow checkout or retry does not end the job as cancelled (the upload and confirm steps keep their own limits).
+    timeout-minutes: 85
     env:
       VERSION: ${{ needs.shared.outputs.version }}
     steps:

@@ -34,9 +34,9 @@
 
 - [session] A7: a Left while the story is still loading. The "just opened" case found the read already started at its first Left. `LeftStepBackTests` covers the class only with the flag that playing and loading share (`playing: true`); no test covers `ReadingPage.SkipAsync` setting it in the loading state.
 - [phone] A3: the phone runner's restore on a real phone after the batch 3 change of `tools/phone/flows-lib.ps1`. The auto-rotate-off case (`accelerometer_rotation` 0 before the run) has never run on a phone: the phone network guard refused `settings put system accelerometer_rotation 0`; only the auto-rotate-on run passed there (the emulator passed both).
-- [phone] A1: `dino-shelf-columns` timed out at 6 minutes and `dino-landscape-shelf` at 2 minutes on the emulator during the check, so neither has a pass from this slice; `dino-shelf-columns` also timed out twice at 422 s in Part B.
 - [phone] B1: the Store with TalkBack and VoiceOver on real phones; the fix was proven by screen dumps on the emulator only.
-- [session] B1: the `dino-store` Windows VM check was not run.
+
+Closed by Slice 780 (2026-12-30): A1, `dino-shelf-columns` (now split in two) and `dino-landscape-shelf` pass on the emulator; B1, the `dino-store` Windows VM check passes.
 
 ## Review
 

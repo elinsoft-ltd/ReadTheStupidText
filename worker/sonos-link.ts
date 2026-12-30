@@ -828,8 +828,18 @@ async function refreshAuthToken(request: SonosRequest, links: SonosLinks, note?:
     throw new SoapFault(FaultCode.AuthTokenExpired, FaultMessage.NotLoggedIn);
   }
   const tokens = login === null ? null : await guarded(() => refreshTokens(db, login, clock(links)));
-  if (tokens === null) throw new SoapFault(FaultCode.AuthTokenExpired, FaultMessage.NotLoggedIn);
+  if (tokens === null) {
+    noteRefusedRefresh(request, links, noteStep);
+    throw new SoapFault(FaultCode.AuthTokenExpired, FaultMessage.NotLoggedIn);
+  }
   return resultResponse(SonosAction.RefreshAuthToken, tokensXml(tokens));
+}
+
+/** Slice 780: a refused refresh is counted with its login reason too (no login, no key, a household we never linked, or an old token). Best effort: a failed read never changes the answer. */
+function noteRefusedRefresh(request: SonosRequest, links: SonosLinks, noteStep?: NoteStep): void {
+  if (noteStep === undefined) return;
+  const login = request.login;
+  noteStep(login === null ? LinkStep.LoginMissing : login.key === null ? LinkStep.LoginPartial : () => refusedLoginStep(request, true, links)); // the D1 read is the caller's to run after its switch, never awaited here
 }
 
 /** The three SMAPI link calls (the caller checked `isLinkAction`). */
@@ -1026,7 +1036,10 @@ export async function handleLinkApi(request: Request, links: SonosLinks, usage?:
     return op === LinkOp.Renew ? await renewCall(body, links.db, links, request) : await unlinkCall(body, links.db, clock(links));
   } catch (error) {
     console.warn(`${D1_ERROR_LOG} error=${error instanceof Error ? error.name : typeof error}`);
-    if (op === LinkOp.Confirm) void recordLinkRefusal(usage, RefusedCall.Confirm, RefusalReason.Unavailable, request, stringField(body, "version"));
+    if (op === LinkOp.Confirm) {
+      void recordLinkRefusal(usage, RefusedCall.Confirm, RefusalReason.Unavailable, request, stringField(body, "version"));
+      void recordLinkStep(usage, LinkStep.ConfirmRefused, request, stringField(body, "version")); // Slice 780: a confirm that threw is a refused one too, so older numbers compare
+    }
     return jsonResponse(503, { error: "unavailable" });
   }
 }
