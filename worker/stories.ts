@@ -82,9 +82,9 @@ const LIST_CACHE_CONTROL = "public, max-age=60";
 const COVER_CACHE = "public, max-age=3600";
 // Slice 283 F1/F2: how long the colo's shared list is served without waiting for a rebuild, how long the Cache API keeps it (a stale copy beats none), how long a caller waits for a rebuild while an older list is held, and its cache key (never fetched).
 const SHARED_FRESH_MS = 5 * 60_000;
-const SHARED_HOLD_SECONDS = 30 * 60; // Slice 436 C1: staleness bound: isolate list fresh 60 s, a held list up to SHARED_FRESH_MS (5 min) served while refreshing; one older is rebuilt before the answer (a new listening track shows within about 5 min), and is kept up to 30 min only as the list to fall back on when the rebuild fails (Sonos: or runs past 3 s; sharedEntries)
+const SHARED_HOLD_SECONDS = 30 * 60; // Slice 436 C1: staleness bound: isolate list fresh 60 s, a held list up to SHARED_FRESH_MS (5 min) served while refreshing; one older is rebuilt before the answer (a new listening track shows within about 5 min), and is kept up to 30 min only as the list to fall back on when the rebuild fails (Sonos: or runs past REBUILD_BUDGET_MS; sharedEntries)
 const SHARED_HOLD_MS = SHARED_HOLD_SECONDS * 1000;
-const REBUILD_BUDGET_MS = 3000;
+const REBUILD_BUDGET_MS = 1000; // Slice 771 F2: only Sonos waits on it (the apps have oldOnlyOnFailure, Alexa no runtime), and Sonos gives up on a call after 2 s
 const META_READ_CONCURRENCY = 24; // meta.json reads in flight at once, for every caller of buildEntries
 const REBUILD_BACKOFF_MS = 30_000; // after a failed rebuild the held list is served this long before R2 is tried again
 const REBUILD_NOTE_MS = 10_000; // how long one request's running rebuild keeps the others from starting theirs (the slowest list seen took 10 s)

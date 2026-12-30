@@ -4,7 +4,7 @@ using DinoReader.Core;
 namespace DinoReader.Testing;
 
 /// <summary>
-/// Slice 701 part D: <c>tour mode=done|reset|step1..step5|state</c>. A first run now ends in the five-step tour, so a flow about something else sets it <c>done</c> (the next end of setup then lands as before), and the
+/// Slice 701 part D: <c>tour mode=done|reset|step1..step5|state</c> (step3 to step5 are the retired stops an older app saved; the tour settles them as done, Slice 778). A first run now ends in the two-stop tour, so a flow about something else sets it <c>done</c> (the next end of setup then lands as before), and the
 /// tour's own flows use <c>reset</c> (nothing saved, not done) and <c>stepN</c> (resume at step N, as a closed app would). Reachable in a Release test package through the Windows head's <c>tour.request</c> file
 /// (<c>Platforms/Windows/FullShelfRequest.cs</c>); outcome <c>HOOK tour ok &lt;mode&gt;</c>, and <c>state</c> logs <c>[Tour] state step=N done=yes|no</c>.
 /// </summary>
@@ -43,7 +43,7 @@ internal static class TourHook
 			store.Done = false;
 			store.Step = 0;
 		}
-		else if (mode.StartsWith(StepPrefix, StringComparison.Ordinal) && int.TryParse(mode.AsSpan(StepPrefix.Length), out int number) && TourSteps.Saved(number) is not null)
+		else if (mode.StartsWith(StepPrefix, StringComparison.Ordinal) && int.TryParse(mode.AsSpan(StepPrefix.Length), out int number) && TourSteps.IsSavedNumber(number))
 		{
 			store.Done = false;
 			store.Step = number;

@@ -143,11 +143,17 @@ public class SonosLinkTests
         Assert.Equal(address, callback?.OriginalString);
     }
 
+    // Slice 771 G1: "Reauthorize account" gives no state; the result is still returned, without one.
+    [Theory]
+    [InlineData("sonos-2://x-callback-url/reauth?code=abc")]
+    [InlineData("sonos-2://x-callback-url/reauth?state=&code=abc")]
+    [InlineData("sonos-2://x-callback-url/reauth?code=abc&state=")]
+    public void HandBackOf_ACallbackWithNoStateIsHandedBackWithoutOne(string callback) =>
+        Assert.Equal(new SonosHandBack("/reauth", "abc", null), SonosLink.HandBackOf(new Uri(callback)));
+
     [Theory]
     [InlineData("sonos-2://x-callback-url/addAccount?state=S")]
     [InlineData("sonos-2://x-callback-url/addAccount?state=S&code=")]
-    [InlineData("sonos-2://x-callback-url/addAccount?code=abc")]
-    [InlineData("sonos-2://x-callback-url/addAccount?state=&code=abc")]
     [InlineData("sonos-2://x-callback-url/addAccount")]
     [InlineData("sonos-2://x-callback-url?state=S&code=abc")]
     [InlineData("sonos-2://x-callback-url/?state=S&code=abc")]

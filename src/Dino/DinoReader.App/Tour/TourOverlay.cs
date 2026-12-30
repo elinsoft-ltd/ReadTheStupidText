@@ -6,7 +6,7 @@ using Microsoft.Maui.Graphics;
 namespace DinoReader;
 
 /// <summary>
-/// The tour's layer (Slice 701 part D1, boards i8_T1 to i8_T5, px_T*, pad_T*): the screen dimmed in four rectangles round a hole, an amber ring on the hole's edge, a white pop-up with a pointer and, at T5, the 0:30 chip.
+/// The tour's layer (Slice 701 part D1, boards i8_T1 and i8_T2, px_T*, pad_T*): the screen dimmed in four rectangles round a hole, an amber ring on the hole's edge and a white pop-up with a pointer.
 /// The hole is empty on purpose: a tap there reaches the real control under the layer; every other tap is swallowed by the four dim rectangles and the pop-up. Nothing here is sized by a constant of its own: the hole is
 /// the target's measured bounds converted into this layer's own coordinates (<see cref="ViewPlace.Of"/>, both views read from their native screen positions), the pop-up's place is <see cref="TourGeometry.Layout"/>.
 /// The layer is built down (every part hidden, no input of its own) and shows only after <see cref="Place"/> measured a target, so it can never stand over the screen with no tappable target. It is never hidden
@@ -36,9 +36,7 @@ internal sealed partial class TourOverlay : AbsoluteLayout
 	private readonly Label _body;
 	private readonly Label _hint;
 	private readonly BoxView _pointer;
-	private readonly Border _chip;
-	private readonly Label _chipLabel;
-	private readonly View[] _parts; // what shows while the layer is up; the chip is T5's own
+	private readonly View[] _parts; // what shows while the layer is up
 	private TourStep? _words;
 	private string? _announcement; // the words set for the pop-up but not yet read out: a screen reader hears them when the pop-up shows, never before
 
@@ -60,15 +58,12 @@ internal sealed partial class TourOverlay : AbsoluteLayout
 		SemanticProperties.SetHeadingLevel(_title, SemanticHeadingLevel.Level1);
 		_card = NewCard();
 		_pointer = new BoxView { Color = Colors.White, CornerRadius = PointerCorner, Rotation = 45, InputTransparent = true, WidthRequest = TourGeometry.PointerSize, HeightRequest = TourGeometry.PointerSize };
-		_chipLabel = new Label { FontSize = BodySize, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#5B57E8"), HorizontalTextAlignment = TextAlignment.Center, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.NoWrap, FontAutoScalingEnabled = false }; // a picture of the 0:30 on a chip as wide as the real one: a large system text size must not clip it (Slice 750 Q1)
-		_chip = new Border { AutomationId = "TourChip", Stroke = DinoTokens.Get(DinoTokens.Amber), StrokeThickness = RingThickness, BackgroundColor = Colors.White, InputTransparent = true, IsVisible = false, Padding = 0, Content = _chipLabel };
 		_parts = [.. _dim, _cornerView, _ring, _card, _pointer];
 		foreach (View part in _parts)
 		{
 			Add(part);
 		}
 
-		Add(_chip);
 		SetShown(false);
 	}
 
@@ -104,9 +99,9 @@ internal sealed partial class TourOverlay : AbsoluteLayout
 
 	/// <summary>
 	/// Puts the layer where <paramref name="target"/> is now and shows it. False (the layer stays hidden, or is hidden now) when the target cannot be measured or the layer has no native side yet; the caller then leaves
-	/// no layer up. <paramref name="chip"/> is the real lock chip, which T5 draws the 0:30 over.
+	/// no layer up.
 	/// </summary>
-	public bool Place(TourStep step, View target, View? chip)
+	public bool Place(TourStep step, View target)
 	{
 		if (!IsReady || ViewPlace.Of(target, this) is not { } corner || target.Width <= 0 || target.Height <= 0)
 		{
@@ -137,7 +132,6 @@ internal sealed partial class TourOverlay : AbsoluteLayout
 		_hasPointer = layout.Side != TourSide.Across;
 		SetShown(true);
 		Apply(layout, cardWidth);
-		PlaceChip(step, chip);
 		AnnounceShown();
 		LogPlaced(stage, layout);
 		return true;
@@ -167,11 +161,6 @@ internal sealed partial class TourOverlay : AbsoluteLayout
 		{
 			part.IsVisible = shown && (_hasPointer || !ReferenceEquals(part, _pointer));
 		}
-
-		if (!shown)
-		{
-			_chip.IsVisible = false;
-		}
 	}
 
 	private void Apply(TourLayout layout, double cardWidth)
@@ -189,32 +178,12 @@ internal sealed partial class TourOverlay : AbsoluteLayout
 		_card.MaximumHeightRequest = layout.CardMaxHeight;
 		_card.WidthRequest = cardWidth;
 		SetBounds(_card, layout.Card.X, layout.Card.Y, cardWidth, layout.Card.Height);
-		double edgeY = layout.PointerY ?? (layout.Side == TourSide.Below ? layout.Card.Y : layout.Card.Bottom);
+		double edgeY = layout.Side == TourSide.Below ? layout.Card.Y : layout.Card.Bottom;
 		SetBounds(_pointer, layout.PointerX - (TourGeometry.PointerSize / 2), edgeY - (TourGeometry.PointerSize / 2), TourGeometry.PointerSize, TourGeometry.PointerSize);
 	}
 
 	private static void SetBounds(View view, double x, double y, double width, double height) =>
 		SetLayoutBounds(view, new Rect(x, y, Math.Max(0, width), Math.Max(0, height)));
-
-	// T5 shows the 0:30 over the real chip, centred on it and as wide (TourGeometry.ChipOver); no chip on screen, none drawn.
-	private void PlaceChip(TourStep step, View? chip)
-	{
-		_chip.IsVisible = false;
-		if (step != TourStep.Lock || chip is not { IsVisible: true, Width: > 0, Height: > 0 } || ViewPlace.Of(chip, this) is not { } at)
-		{
-			return;
-		}
-
-		_chipLabel.Text = TextOfSeconds(LockClock.DefaultSeconds);
-		TourRect over = TourGeometry.ChipOver(new TourRect(at.X, at.Y, chip.Width, chip.Height));
-		SetBounds(_chip, over.X, over.Y, over.Width, over.Height);
-		_chip.StrokeShape = new RoundRectangle { CornerRadius = over.Height / 2 };
-		SemanticProperties.SetDescription(_chip, AppResources.Format(AppResources.Tour_ChipLocksIn, LockClock.DefaultSeconds));
-		_chip.IsVisible = true;
-	}
-
-	/// <summary>The time as the chip draws it: 0:30.</summary>
-	internal static string TextOfSeconds(int seconds) => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{seconds / 60}:{seconds % 60:00}");
 
 	// The pop-up's words follow the step (and the app language); set only when the step changed or the language did.
 	private void SetWords(TourStep step)
@@ -249,9 +218,7 @@ internal sealed partial class TourOverlay : AbsoluteLayout
 	{
 		TourStep.FreeBook => (AppResources.Tour_T1_Title, AppResources.Tour_T1_Body, null),
 		TourStep.BookMenu => (AppResources.Tour_T2_Title, AppResources.Tour_T2_Body, null),
-		TourStep.Playlists => (AppResources.Playlists_Title, AppResources.Tour_T3_Body, AppResources.Tour_T3_Hint),
-		TourStep.Settings => (AppResources.Settings_Title, AppResources.Tour_T4_Body, AppResources.Tour_T4_Hint),
-		_ => (AppResources.Tour_T5_Title, AppResources.Tour_T5_Body, AppResources.Tour_T5_Hint),
+		_ => throw new ArgumentOutOfRangeException(nameof(step), step, "A retired step has no words."),
 	};
 
 	// The dim that the four rectangles leave at the hole's rounded corners: the area between the hole's rectangle and its rounded shape.

@@ -8,47 +8,6 @@ name: Pass the grown-up gate on iOS (helper)
 - tapOn:
     id: GalleryLock
     waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible: "Press and hold for 1 second.*"
-    timeout: 15000
-# The ring is a GraphicsView with no text of its own: a swipe of equal start and end held 3600 ms presses it (centre of the sheet, about 74% down).
-- swipe:
-    start: 50%, 74%
-    end: 50%, 74%
-    duration: 3600
-- extendedWaitUntil:
-    visible: 'What is [0-9]+ plus [0-9]+[?]'
-    timeout: 15000
-- copyTextFrom: 'What is [0-9]+ plus [0-9]+[?]'
-# The copied text holds exactly the two numbers of the question; any other count fails here with a clear message instead of tapping a wrong sum.
-- evalScript: ${output.gateNumbers = (maestro.copiedText.match(/[0-9]+/g) || [])}
-- assertTrue:
-    condition: ${output.gateNumbers.length == 2}
-    label: The grown-up gate question must hold exactly two numbers
-- evalScript: ${output.sum = String(Number(output.gateNumbers[0]) + Number(output.gateNumbers[1]))}
-- evalScript: ${output.tens = output.sum.slice(0, -1)}
-- evalScript: ${output.ones = output.sum.slice(-1)}
+# The rest (the hold, the sum, the pad, OK) is the helper that starts from the open sheet, so a caller that opened the gate itself can run it alone.
 - runFlow:
-    when:
-      true: ${output.tens != ''}
-    commands:
-      - tapOn:
-          text: ${output.tens}
-          waitToSettleTimeoutMs: 200
-# AnswerLabel (GatePage.xaml:136) shows the first typed digit and sits above the KeyPad grid (:142), so when tens equals ones the second digit's text matches two elements: the label first, the pad key second (page layout order; not yet seen on a device). index: 1 picks the key. Otherwise one match: a plain tap.
-- runFlow:
-    when:
-      true: ${output.tens != output.ones}
-    commands:
-      - tapOn:
-          text: ${output.ones}
-          waitToSettleTimeoutMs: 200
-- runFlow:
-    when:
-      true: ${output.tens == output.ones}
-    commands:
-      - tapOn:
-          text: ${output.ones}
-          index: 1
-          waitToSettleTimeoutMs: 200
-- tapOn: OK
+    file: hold-grown-up-gate-ios.yaml

@@ -25,7 +25,7 @@ export const LinkStep = {
   AccountReported: "account_reported",
   // Slice 759: why a call's login was refused (beside its Client.AuthTokenExpired fault row), for a browse and, since Slice 780, for a refused refreshAuthToken.
   // How to read the counts (Slice 780): `login_other_home` means "no linked home for this household", so a home that was unlinked or purged counts there too;
-  // `refused:app_link:no_state` is a callback with no readable state (real Sonos callbacks carry one); `refused:confirm:*` counts refused calls, not failed adds, so a first
+  // `refused:app_link:no_state` is in old rows only ("Reauthorize account" sends a callback with no state, accepted since Slice 771 F1); `refused:confirm:*` counts refused calls, not failed adds, so a first
   // refused call of a link that then succeeds is in it; a confirm that throws writes `refused:confirm:unavailable` and `confirm_refused`.
   LoginMissing: "login_missing",
   LoginPartial: "login_partial",
@@ -82,6 +82,18 @@ const NO_VERSION = "";
 const FULL_WEIGHT = 1;
 const ISO_DAY_LENGTH = 10;
 const DETAIL_SEPARATOR = ":";
+/** Slice 771 F3: why a Sonos play report was not counted (`sonos_fault` detail `report_skipped:<reason>`): a closed list, a reason name only. */
+export const ReportSkip = {
+  UpdateOnly: "update_only", // an in-progress report, never a finished play
+  OtherType: "other_type", // neither `final` nor `update`, or not an object
+  NoId: "no_id",
+  NoPlayedTime: "no_played_time",
+  TooShort: "too_short",
+  UnknownBook: "unknown_book",
+} as const;
+export type ReportSkipName = (typeof ReportSkip)[keyof typeof ReportSkip];
+const REPORT_SKIPS: ReadonlySet<string> = new Set<string>(Object.values(ReportSkip));
+const REPORT_SKIPPED_PREFIX = "report_skipped";
 const UNPARSED_METHOD = "unparsed";
 /** Sonos SMAPI actions this service does not answer: the rest of portType SonosSoap in the Sonos WSDL 1.19.6 (read 2026-12-26). */
 const UNANSWERED_SMAPI_ACTIONS = [
@@ -113,7 +125,12 @@ export function faultEvent(code: string, method: string | null, now: Date): Usag
   return baseEvent(SONOS_FAULT_EVENT, `${code}${DETAIL_SEPARATOR}${known}`, NO_VERSION, now);
 }
 
-async function write(usage: SpeakerUsage | undefined, event: UsageEvent, request: Request): Promise<boolean> {
+/** The row for a skipped play report: `report_skipped:too_short`; null for a reason that is not on the closed list. */
+export function reportSkipEvent(reason: ReportSkipName, now: Date): UsageEvent | null {
+  return REPORT_SKIPS.has(reason) ? baseEvent(SONOS_FAULT_EVENT, `${REPORT_SKIPPED_PREFIX}${DETAIL_SEPARATOR}${reason}`, NO_VERSION, now) : null;
+}
+
+async function write(usage:SpeakerUsage | undefined, event: UsageEvent, request: Request): Promise<boolean> {
   if (usage === undefined || usage.dataset === undefined) return false;
   try {
     if (!(await usage.telemetryEnabled())) return false;
@@ -144,6 +161,12 @@ export function recordLinkStep(usage: SpeakerUsage | undefined, step: LinkStepNa
 export function recordLinkRefusal(usage: SpeakerUsage | undefined, call: RefusedCallName, reason: RefusalReasonName, request: Request, version: string | null = null, now: Date = new Date()): Promise<boolean> {
   if (matches(VERSION_PATTERN, version) && isUnstampedVersion(version)) return Promise.resolve(false);
   const event = linkRefusalEvent(call, reason, version, now);
+  return event === null ? Promise.resolve(false) : count(usage, event, request);
+}
+
+/** Slice 771 F3: counts one reason a play report was skipped, production only like every row here. */
+export function recordReportSkip(usage: SpeakerUsage | undefined, reason: ReportSkipName, request: Request, now: Date = new Date()): Promise<boolean> {
+  const event = reportSkipEvent(reason, now);
   return event === null ? Promise.resolve(false) : count(usage, event, request);
 }
 

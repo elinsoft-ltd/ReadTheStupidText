@@ -204,16 +204,6 @@ public partial class TourLayoutTests
         Assert.Equal(face, TourGeometry.CentredWithin(face, new TourRect(0, 0, 48, 48)));
     }
 
-    [Theory]
-    [InlineData(26, 55, 36)] // the lock chip is 26 high: the 0:30 chip is the board's 36, centred on it
-    [InlineData(44, 60, 44)] // words grown by the text size: never lower than the real chip
-    public void TheTimeChipIsAsWideAsTheRealChipAndCentredOnIt(double chipHeight, double top, double height)
-    {
-        TourRect over = TourGeometry.ChipOver(new TourRect(119.7, 60, 115, chipHeight));
-
-        Assert.Equal(new TourRect(119.7, top, 115, height), over);
-    }
-
     [Fact]
     public void ARotationReplacesTheLayoutFromTheNewMeasure()
     {
