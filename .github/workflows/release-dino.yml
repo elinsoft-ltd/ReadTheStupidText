@@ -491,7 +491,8 @@ jobs:
       && needs.shared.outputs.ios_signed == 'true'
     runs-on: ubuntu-latest
     # The upload waits up to 20 min for Apple to take the file (parts, state) and the confirm step up to 40; 15 more for the setup.
-    timeout-minutes: 85 # Slice 780: setup 5 + upload 30 + confirm 40 = 75, plus 10 of slack so a slow checkout or retry does not end the job as cancelled (the upload and confirm steps keep their own limits)
+    # Slice 780: setup 5 + upload 30 + confirm 40 = 75, plus 10 of slack so a slow checkout or retry does not end the job as cancelled (the upload and confirm steps keep their own limits).
+    timeout-minutes: 85
     env:
       VERSION: ${{ needs.shared.outputs.version }}
     steps:
