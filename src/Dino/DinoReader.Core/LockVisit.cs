@@ -50,6 +50,11 @@ public sealed class LockVisit(Action<LockCloseDetail>? closed = null)
     private bool _open;
     private int _guards;
     private int _generation;
+    private bool _stoppedGuarded;
+    private DateTimeOffset? _guardEndedAt;
+
+    /// <summary>How long after the last sheet ended the real return of the window still counts as the buyer coming back (the billing answer can reach the call just before Resumed).</summary>
+    public static readonly TimeSpan ResumeGrace = TimeSpan.FromSeconds(5);
 
     public bool IsOpen
     {
@@ -81,6 +86,7 @@ public sealed class LockVisit(Action<LockCloseDetail>? closed = null)
         {
             bool changed = !_open;
             _open = true;
+            ClearMarks();
             return changed;
         }
     }
@@ -95,6 +101,7 @@ public sealed class LockVisit(Action<LockCloseDetail>? closed = null)
             _generation++;
             changed = _open;
             _open = false;
+            ClearMarks();
         }
 
         if (changed)
@@ -130,14 +137,51 @@ public sealed class LockVisit(Action<LockCloseDetail>? closed = null)
     }
 
     /// <summary>The sheet that gave <paramref name="token"/> ended (done, failed, cancelled or threw); ignored when a close has ended that guard already.</summary>
-    public void EndGuard(int token)
+    /// <param name="token">The token <see cref="BeginGuard"/> gave.</param>
+    /// <param name="now">When it ended; kept only when the window is stopped and this was the last open guard (see <see cref="Resumed"/>).</param>
+    public void EndGuard(int token, DateTimeOffset? now = null)
     {
         lock (_gate)
         {
             if (token == _generation && _guards > 0)
             {
                 _guards--;
+                if (_guards == 0 && _stoppedGuarded)
+                {
+                    _guardEndedAt = now;
+                }
             }
         }
+    }
+
+    /// <summary>The live window stopped. Remembers it only while a sheet is open (the visit then stays open); true when it did.</summary>
+    public bool StoppedWhileGuarded()
+    {
+        lock (_gate)
+        {
+            _stoppedGuarded = _guards > 0;
+            _guardEndedAt = null;
+            return _stoppedGuarded;
+        }
+    }
+
+    /// <summary>
+    /// The window's real Resumed event (never a sheet's end): true when the visit is open, the window stopped under a sheet, no sheet is open and the last one ended more than <paramref name="grace"/> before
+    /// <paramref name="now"/> (or its end time is unknown), so the app must lock with <see cref="LockCloseDetail.Background"/> before the child touches anything. The marks are cleared either way.
+    /// </summary>
+    public bool Resumed(DateTimeOffset now, TimeSpan grace)
+    {
+        lock (_gate)
+        {
+            bool lateEnd = _open && _stoppedGuarded && _guards == 0 && (_guardEndedAt is not { } ended || now - ended > grace);
+            ClearMarks();
+            return lateEnd;
+        }
+    }
+
+    private void ClearMarks()
+    {
+        _stoppedGuarded = false;
+        _guardEndedAt = null;
     }
 }

@@ -16,6 +16,12 @@ public static class ShelfLockRules
     public static ShelfLockMessage MessageFor(LockCloseDetail? pending) => pending is null ? ShelfLockMessage.None : ShelfLockMessage.Locked;
 
     /// <summary>
+    /// Whether the shelf tells the lock the moment it happens (Slice 774a, batch 3). A story locks just before the reading page covers the shelf, so a message shown then runs out behind the page and is used up:
+    /// it stays pending and the shelf's next appearing (the reader went Back) shows it. Every other lock happens with the shelf in front and is told now.
+    /// </summary>
+    public static bool TellsNow(LockCloseDetail detail) => detail != LockCloseDetail.Story;
+
+    /// <summary>
     /// The store's own price for a locked book's "Buy · price" pill (Slice 398); null for a book that is not locked, has no store id, is not listed, or while the store has not given a price
     /// (the pill then says "Buy this book").
     /// </summary>

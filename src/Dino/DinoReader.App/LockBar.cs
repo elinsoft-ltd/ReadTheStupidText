@@ -44,7 +44,7 @@ internal sealed class LockGlyph : ContentView
 }
 
 /// <summary>
-/// The "Unlocked · 24s" chip next to the title (mock L4 to L6, WL2, Slice 418 decision 15): light purple, 26 high, the open lock at 15 and 12.5 bold words. It never takes a touch; the page sets the seconds once a second.
+/// The "Unlocked" chip next to the title (mock L4 to L6, WL2, Slice 418 decision 15): light purple, 26 high, the open lock at 15 and 12.5 bold words. It never takes a touch; nothing counts down on it any more (Slice 774 part A).
 /// </summary>
 internal sealed class UnlockChip : Border
 {

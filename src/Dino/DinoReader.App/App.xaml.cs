@@ -113,7 +113,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		CountRateOpenOnce(); // Slice 503: one open per app start
 		window.Stopped += (_, _) => RateReminderHost.WindowStopped();
 		window.Resumed += (_, _) => Spanned("RateReminderHost.WindowResumed", RateReminderHost.WindowResumed); // Slice 601: the foreground event's main-thread subscribers each get a Debug-only span
-		window.Stopped += (_, _) => OnStopped(NavigationOf(window), external); // Slice 766: its own pages; Android stops the old window only after the new one is in front
+		window.Stopped += (_, _) => OnStopped(NavigationOf(window), external, IsLive(window)); // Slice 766: its own pages; Android stops the old window only after the new one is in front
 		window.Stopped += (_, _) => { if (IsLive(window)) { CountBackgroundAndFlush(); } };
 		window.Destroying += (_, _) => FlushUsage("destroying"); // Slice 352: a Windows window close that raised no Stopped still sends what is queued (FlushAsync joins an overlapping call)
 		window.Resumed += (_, _) => Spanned("UiUsage.Resumed", UiUsage.Resumed); // Slice 352: counted only after a counted background, so the cold-start resume is not a return
@@ -121,6 +121,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		window.Stopped += (_, _) => { if (IsLive(window)) { _bookUpdateCancel.Cancel(); } };
 		window.Stopped += (_, _) => { if (IsLive(window)) { _services.GetRequiredService<ShelfAudioPacks>().Repair.StopTicking(); } }; // Slice 360: the tick is a foreground one; Slice 780: a late stop of an ending Sonos window leaves the live one's work running
 		CrashReporter.AttachTo(window); // Slice 227: the run marker for the unclean-exit report
+		window.Resumed += (_, _) => { if (IsLive(window)) { OnWindowResumed(NavigationOf(window)); } }; // Slice 774a: only the window's real Resumed, never the sheet's end below
 		window.Resumed += (_, _) => Spanned("App.OnResumed", () => OnResumed(NavigationOf(window), external));
 		window.Resumed += (_, _) => Spanned("App.ConfigRefresh", () => BackgroundWork.Run(FallbackArea.Config, () => _config.RefreshAsync(), FallbackReason.ConfigDefault));
 		window.Resumed += (_, _) => Spanned("App.ResumeShelfAudio", () => ResumeShelfAudio(force: false));
@@ -573,10 +574,17 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 	// grown-up pages, one that lasts past AwayTracker.DefaultThreshold (Home pressed, another
 	// app) resets like any other absence. If the process is killed, the app restarts at the
 	// gallery anyway: CreateWindow builds a fresh stack and nothing restores the old one.
-	private void OnStopped(NavigationPage navigation, ExternalActivityGuard external)
+	private void OnStopped(NavigationPage navigation, ExternalActivityGuard external, bool live)
 	{
 		if (_services.GetRequiredService<GrownUpMode>().Visit.IsGuarded)
 		{
+			CancelCapReset(); // a timer or an away time left by an earlier stop must not reset the pages under the sheet
+			_away.Clear();
+			if (live)
+			{
+				_services.GetRequiredService<GrownUpMode>().Visit.StoppedWhileGuarded(); // Slice 774a: a late stop of an ending window never marks the live one
+			}
+
 			return; // Slice 774: a store sheet (buying, redeem, manage) is open: the visit stays open, however long the sheet stays; its own call ends the guard
 		}
 
@@ -638,6 +646,15 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 	{
 		CancelCapReset();
 		if (_away.ReturnedTooLate(DateTimeOffset.UtcNow))
+		{
+			BackgroundWork.Run(FallbackArea.Ui, () => CloseGrownUpPagesAsync(navigation), FallbackReason.TapFailed);
+		}
+	}
+
+	// Slice 774a: the window came back for real. A sheet that ended while it was stopped (and not just before this) means the buyer is long gone: lock now, pages closed, before a child can touch anything.
+	private void OnWindowResumed(NavigationPage navigation)
+	{
+		if (_services.GetRequiredService<GrownUpMode>().Visit.Resumed(DateTimeOffset.UtcNow, LockVisit.ResumeGrace))
 		{
 			BackgroundWork.Run(FallbackArea.Ui, () => CloseGrownUpPagesAsync(navigation), FallbackReason.TapFailed);
 		}

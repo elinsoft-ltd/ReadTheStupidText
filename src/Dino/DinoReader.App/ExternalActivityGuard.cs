@@ -86,7 +86,7 @@ internal static class VisitGuard
 		{
 			if (Interlocked.Exchange(ref _ended, 1) == 0)
 			{
-				mode.Visit.EndGuard(token);
+				mode.Visit.EndGuard(token, DateTimeOffset.UtcNow);
 				Log($"guard end {reason}");
 			}
 		}

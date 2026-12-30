@@ -741,7 +741,14 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		LockLog(unlocked ? "unlocked" : "locked");
 	}
 
-	private void OnLocked(LockCloseDetail detail) => MainThread.BeginInvokeOnMainThread(ShowPendingLockMessage);
+	// A story locks just before the reading page covers the shelf: its message stays pending and OnAppearing tells it after Back (ShelfLockRules.TellsNow).
+	private void OnLocked(LockCloseDetail detail)
+	{
+		if (ShelfLockRules.TellsNow(detail))
+		{
+			MainThread.BeginInvokeOnMainThread(ShowPendingLockMessage);
+		}
+	}
 
 	// "Locked." after a tap on the lock, after buying or after a story (mock L7). Told once; a lock that happened under another page is told when this page appears.
 	private void ShowPendingLockMessage()

@@ -64,7 +64,8 @@ Invoke-Check -ResultFile $ResultFile -Body {
         Invoke-Uia (Wait-VisibleId 'GalleryStore' 5 'FAIL no Store tab in the rail')
         $log += 'Store opened'
         Start-Sleep -Seconds $LongWaitSec   # fixed-wait: more than 2 minutes with no touch; nothing counts down any more
-        Wait-VisibleId 'LockChip' 5 "FAIL the shelf locked itself during $LongWaitSec s with no touch" | Out-Null
+        # The Windows corner hides the chip on the Store tab while unlocked (GalleryPage.ShowChip), so the proof here is the rail's own lock name, which says the state on every tab.
+        Wait-Until { Test-UnlockedCornerShown (Get-DinoWindow) } 5 "FAIL the shelf locked itself during $LongWaitSec s with no touch" | Out-Null
         Invoke-Uia (Wait-VisibleId 'GallerySettings' 5 'FAIL no Settings tab in the rail after the long wait')
         Wait-VisibleId 'SettingsTitle' 10 'FAIL Settings did not open after the long wait' | Out-Null
         Wait-VisibleId 'LockChip' 5 'FAIL the unlock chip is gone after the long wait' | Out-Null

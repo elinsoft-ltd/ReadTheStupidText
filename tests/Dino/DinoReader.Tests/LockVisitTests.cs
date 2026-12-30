@@ -174,6 +174,128 @@ public sealed class LockVisitTests
         Assert.True(visit.Background()); // so the app can lock again
     }
 
+    // Slice 774a batch 3: a sheet that ends while the window is stopped is judged at the window's real Resumed event, with times passed in.
+    private static readonly DateTimeOffset T0 = new(2026, 12, 30, 12, 0, 0, TimeSpan.Zero);
+    private static readonly TimeSpan Grace = LockVisit.ResumeGrace;
+
+    private static (LockVisit Visit, List<LockCloseDetail> Counted, int Token) StoppedUnderSheet()
+    {
+        (LockVisit visit, List<LockCloseDetail> counted) = Make();
+        visit.Open();
+        int token = visit.BeginGuard();
+        Assert.True(visit.StoppedWhileGuarded());
+        return (visit, counted, token);
+    }
+
+    [Fact]
+    public void A_sheet_that_ended_within_the_grace_keeps_the_visit_open()
+    {
+        (LockVisit visit, List<LockCloseDetail> counted, int token) = StoppedUnderSheet();
+        visit.EndGuard(token, T0);
+
+        Assert.False(visit.Resumed(T0 + Grace, Grace));
+        Assert.True(visit.IsOpen);
+        Assert.Empty(counted);
+    }
+
+    [Fact]
+    public void A_sheet_that_ended_long_before_the_resume_says_to_lock_and_the_lock_counts_background_once()
+    {
+        (LockVisit visit, List<LockCloseDetail> counted, int token) = StoppedUnderSheet();
+        visit.EndGuard(token, T0);
+
+        Assert.True(visit.Resumed(T0 + Grace + TimeSpan.FromMilliseconds(1), Grace));
+        Assert.True(visit.Close(LockCloseDetail.Background)); // what the app's close path does
+        Assert.False(visit.Close(LockCloseDetail.Background));
+        Assert.Equal([LockCloseDetail.Background], counted);
+    }
+
+    [Fact]
+    public void A_sheet_still_open_at_the_resume_keeps_the_visit_open_however_long_it_stays()
+    {
+        (LockVisit visit, _, _) = StoppedUnderSheet();
+
+        Assert.False(visit.Resumed(T0 + TimeSpan.FromHours(1), Grace));
+        Assert.True(visit.IsOpen);
+        Assert.True(visit.IsGuarded);
+    }
+
+    [Fact]
+    public void With_two_sheets_only_the_end_of_the_last_one_counts()
+    {
+        (LockVisit visit, _, int first) = StoppedUnderSheet();
+        int second = visit.BeginGuard();
+        visit.EndGuard(first, T0);
+        Assert.False(visit.Resumed(T0 + TimeSpan.FromMinutes(5), Grace)); // one sheet is still open
+
+        Assert.True(visit.StoppedWhileGuarded());
+        visit.EndGuard(second, T0 + TimeSpan.FromMinutes(5));
+        Assert.True(visit.Resumed(T0 + TimeSpan.FromMinutes(6), Grace));
+    }
+
+    [Fact]
+    public void An_open_or_a_close_clears_the_marks_of_an_earlier_visit()
+    {
+        (LockVisit visit, _, int token) = StoppedUnderSheet();
+        visit.EndGuard(token, T0);
+        visit.Close(LockCloseDetail.Tap);
+        visit.Open();
+        Assert.False(visit.Resumed(T0 + TimeSpan.FromHours(1), Grace)); // nothing left over from before the close
+
+        (LockVisit other, _, int token2) = StoppedUnderSheet();
+        other.EndGuard(token2, T0);
+        other.Open(); // a new open clears them too
+        Assert.False(other.Resumed(T0 + TimeSpan.FromHours(1), Grace));
+    }
+
+    [Fact]
+    public void A_stop_with_no_sheet_locks_as_before_and_marks_nothing()
+    {
+        (LockVisit visit, List<LockCloseDetail> counted) = Make();
+        visit.Open();
+
+        Assert.False(visit.StoppedWhileGuarded());
+        Assert.True(visit.Background());
+        Assert.Equal([LockCloseDetail.Background], counted);
+        Assert.False(visit.Resumed(T0, Grace));
+    }
+
+    [Fact]
+    public void The_marks_are_cleared_by_the_real_resume_so_a_second_resume_changes_nothing()
+    {
+        (LockVisit visit, _, int token) = StoppedUnderSheet();
+        visit.EndGuard(token, T0);
+
+        Assert.True(visit.Resumed(T0 + TimeSpan.FromMinutes(1), Grace));
+        Assert.False(visit.Resumed(T0 + TimeSpan.FromMinutes(2), Grace));
+    }
+
+    [Fact]
+    public void A_sheet_that_ends_while_the_window_is_in_front_marks_nothing()
+    {
+        (LockVisit visit, _) = Make();
+        visit.Open();
+        int token = visit.BeginGuard();
+        visit.EndGuard(token, T0); // no stop was seen under it
+
+        Assert.False(visit.Resumed(T0 + TimeSpan.FromHours(1), Grace));
+    }
+
+    [Fact]
+    public void The_apps_real_resume_runs_the_check_and_the_sheet_end_never_does()
+    {
+        string app = SourceText.Read("src/Dino/DinoReader.App/App.xaml.cs");
+        string guard = SourceText.Read("src/Dino/DinoReader.App/ExternalActivityGuard.cs");
+
+        Assert.Contains("window.Resumed += (_, _) => { if (IsLive(window)) { OnWindowResumed(NavigationOf(window)); } };", app);
+        Assert.Contains("Visit.Resumed(DateTimeOffset.UtcNow, LockVisit.ResumeGrace)", SourceText.BodyOf(app, "OnWindowResumed"));
+        Assert.Contains("CloseGrownUpPagesAsync", SourceText.BodyOf(app, "OnWindowResumed"));
+        Assert.DoesNotContain("Visit.Resumed(", SourceText.BodyOf(app, "OnResumed")); // the sheet's own end calls OnResumed: it must not run the check
+        Assert.Contains("OnStopped(NavigationOf(window), external, IsLive(window))", app);
+        Assert.Contains("StoppedWhileGuarded()", SourceText.BodyOf(app, "OnStopped"));
+        Assert.Contains("mode.Visit.EndGuard(token, DateTimeOffset.UtcNow)", guard);
+    }
+
     [Fact]
     public void A_sheet_that_throws_cancels_or_fails_still_ends_its_guard_in_the_apps_wrapper()
     {
@@ -182,7 +304,7 @@ public sealed class LockVisitTests
         string run = SourceText.BodyOf(source, "RunCoreAsync");
         Assert.Contains("using IDisposable guard", run); // disposed on every path, a throw included
         Assert.Contains("finally", run);
-        Assert.Contains("mode.Visit.EndGuard(token)", source);
+        Assert.Contains("mode.Visit.EndGuard(token, DateTimeOffset.UtcNow)", source);
         Assert.Contains("Interlocked.Exchange(ref _ended, 1)", source); // disposing twice ends once
     }
 }

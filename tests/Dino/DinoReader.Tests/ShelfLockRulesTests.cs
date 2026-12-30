@@ -11,6 +11,31 @@ public class ShelfLockRulesTests
     public void Every_told_lock_says_locked(LockCloseDetail detail) =>
         Assert.Equal(ShelfLockMessage.Locked, ShelfLockRules.MessageFor(detail));
 
+    [Theory]
+    [InlineData(LockCloseDetail.Tap, true)]
+    [InlineData(LockCloseDetail.AfterBuying, true)]
+    [InlineData(LockCloseDetail.Background, true)]
+    [InlineData(LockCloseDetail.Story, false)]
+    public void Only_a_story_lock_waits_for_the_shelf_to_appear_again(LockCloseDetail detail, bool tellsNow) =>
+        Assert.Equal(tellsNow, ShelfLockRules.TellsNow(detail));
+
+    [Fact]
+    public void Every_detail_has_an_answer()
+    {
+        foreach (LockCloseDetail detail in Enum.GetValues<LockCloseDetail>())
+        {
+            Assert.Equal(detail != LockCloseDetail.Story, ShelfLockRules.TellsNow(detail));
+        }
+    }
+
+    [Fact]
+    public void The_gallery_asks_the_rule_before_telling_a_lock()
+    {
+        string source = SourceText.Read("src/Dino/DinoReader.App/GalleryPage.xaml.cs");
+
+        Assert.Contains("ShelfLockRules.TellsNow(detail)", source);
+    }
+
     [Fact]
     public void Nothing_waiting_says_nothing() =>
         Assert.Equal(ShelfLockMessage.None, ShelfLockRules.MessageFor(null));
