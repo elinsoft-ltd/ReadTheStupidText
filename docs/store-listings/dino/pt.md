@@ -64,8 +64,8 @@ LER JUNTOS
 HISTÓRIAS E PREÇOS
 Quatro histórias ilustradas são grátis: O Leão e o Ratinho, O Homem-Biscoito, Os Três Porquinhos e X Marca o Tesouro. Cada uma das outras histórias da estante custa US$ 0,99 (o Google Play mostra o preço na sua moeda). Um adulto compra uma história uma só vez, atrás do portão dos adultos, pelo Google Play, e pode restaurar compras anteriores a qualquer momento. As histórias que você já tem ficam no seu aparelho.
 
-QUINZE IDIOMAS
-O aplicativo, as histórias e as vozes estão em inglês, chinês, espanhol, árabe, francês, português, russo, alemão, japonês, persa, holandês, sueco, dinamarquês, finlandês e norueguês.
+VINTE E DOIS IDIOMAS
+O aplicativo, as histórias e as vozes estão em inglês, chinês, híndi, espanhol, árabe, francês, português, russo, alemão, japonês, turco, persa, coreano, italiano, polonês, ucraniano, holandês, romeno, sueco, dinamarquês, finlandês e norueguês.
 
 FEITO PARA CRIANÇAS
 - Sem anúncios.
@@ -74,13 +74,6 @@ FEITO PARA CRIANÇAS
 - Depois que a história e o idioma são baixados, a leitura funciona offline.
 - Suas gravações ficam no seu aparelho. Faça backup e restaure na área dos adultos.
 - Contagens de uso anônimas opcionais, sem nomes nem identificadores, que podem ser desligadas nas Configurações (atrás do portão dos adultos).
-
-## Description, 22 languages (waits for the owner's go)
-
-Slice 664 H1: replaces the "QUINZE IDIOMAS" heading and the line under it in `## Description` above, which the Dino Windows release job sends to the Microsoft Store with nobody asked, so it stays as is until the owner's go. Everything else in the Description stays.
-
-VINTE E DOIS IDIOMAS
-O aplicativo, as histórias e as vozes estão em inglês, chinês, híndi, espanhol, árabe, francês, português, russo, alemão, japonês, turco, persa, coreano, italiano, polonês, ucraniano, holandês, romeno, sueco, dinamarquês, finlandês e norueguês.
 
 ## App Store description (live since 2026-11-15, locale pt-BR (pt-BR and pt-PT hold the same text); read from App Store Connect 2026-11-27, equal to what was sent)
 
