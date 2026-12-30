@@ -94,16 +94,6 @@ public class TourStepsTests
     }
 
     [Fact]
-    public void ASavedRetiredStepSettlesWithoutAnyCountAndWithoutTheSession()
-    {
-        string session = File.ReadAllText(Path.Combine(DinoReader.BookBuilder.StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "Tour", "TourSession.cs"));
-        int settle = session.IndexOf("Progress.Settle()", StringComparison.Ordinal);
-
-        Assert.True(settle > 0);
-        Assert.DoesNotContain("Count(", session[settle..(settle + 260)]); // a retired step sends no done count
-    }
-
-    [Fact]
     public void ARetiredStepIsNeverNamedForACount()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => TourSteps.NameOf(TourStep.Playlists));

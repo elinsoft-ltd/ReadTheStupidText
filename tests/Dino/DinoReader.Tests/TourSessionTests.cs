@@ -213,6 +213,16 @@ public partial class TourUsageAndRemovalTests
         Assert.Contains("return;", body[lockIt..sheet]);
     }
 
+    [Fact]
+    public void ASavedRetiredStepSettlesInTheSessionWithoutAnyCount()
+    {
+        string session = Session();
+        int settle = session.IndexOf("Progress.Settle()", StringComparison.Ordinal);
+
+        Assert.True(settle > 0);
+        Assert.DoesNotContain("Count(", session[settle..(settle + 260)]); // a retired step sends no done count
+    }
+
     private static string session_Of(string from, string to)
     {
         string session = Session();
