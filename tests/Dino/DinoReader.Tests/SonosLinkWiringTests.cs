@@ -127,6 +127,35 @@ public sealed class SonosLinkWiringTests
         Assert.Contains("LanguagePicker.SelectedIndex", Body(source, "public void Load"));
     }
 
+    // Review high #1 to #4 of Slice 771 C: the passed gate unlocks the shelf before the Store tab is picked, the time left shows before the confirm, a trip dies by itself, and the Sonos activity is kept by the trip.
+    [Fact]
+    public void The_trip_unlocks_the_shelf_before_the_store_tab_is_picked()
+    {
+        string trip = Body(App("SonosLinkPage.xaml.cs"), "async Task GoToPlusAsync");
+
+        AssertInOrder(trip, "_mode.Enter();", "_mode.SelectTab(CornerTab.Store);");
+    }
+
+    [Fact]
+    public void The_time_left_shows_after_the_store_read_and_before_the_confirm_is_sent()
+    {
+        string plan = Body(App("SonosLinkPage.xaml.cs"), "async Task<ConnectResult> PlanAndConnectAsync");
+
+        AssertInOrder(plan, "ReadPlanForSonosAsync(cancel)", "ShowTimeLeft(plan,");
+        AssertInOrder(plan, "ShowTimeLeft(plan,", "SendConfirmAsync(language, proof, claim, cancel)");
+    }
+
+    [Fact]
+    public void A_trip_nobody_comes_back_from_ends_by_itself_and_keeps_the_sonos_activity_for_the_press()
+    {
+        string source = App("SonosLinkPage.xaml.cs");
+
+        Assert.Contains("DateTimeOffset.UtcNow - _begun < Lifetime", source);
+        AssertInOrder(Body(source, "public static void Return"), "Pending", "SonosLinkRouter.Reopen(code)");
+        Assert.Contains("SonosPlusTrip.Begin(_code, language, _sonosHost);", Body(source, "async Task GoToPlusAsync"));
+        Assert.Contains("SonosResult.WaitingHostOf(this) ?? _tripHost", Body(source, "async void OnConnectClicked"));
+    }
+
     [Fact]
     public void Closing_the_plus_page_gives_the_connect_page_back_and_a_trip_that_never_opens_the_page_ends()
     {

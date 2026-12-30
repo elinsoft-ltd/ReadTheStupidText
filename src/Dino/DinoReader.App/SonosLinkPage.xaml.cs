@@ -43,6 +43,7 @@ public partial class SonosLinkPage : ContentPage
 	private bool _afterPlus; // the page came back from the Plus page: the next answer says whether Plus was taken
 	private const string ReconnectKey = "dino.sonos.reconnect"; // the next reconnect date the Worker gave at the last Connect (a date only)
 #if ANDROID
+	private Android.App.Activity? _tripHost; // the Sonos app's waiting activity, kept by a trip to the Plus page (null when there was none)
 	private Android.App.Activity? _sonosHost; // the activity a Sonos app waits on, taken at every press before the gate (the page has no window any more if it is closed meanwhile)
 #endif
 
@@ -117,6 +118,9 @@ public partial class SonosLinkPage : ContentPage
 			// Slice 771 C2: back from the Plus page with the same link code and story language; the next press reads the store again
 			_afterPlus = true;
 			LanguagePicker.SelectedIndex = Math.Max(0, _languages.ToList().IndexOf(trip.Language));
+#if ANDROID
+			_tripHost = trip.Host as Android.App.Activity;
+#endif
 		}
 	}
 
@@ -137,7 +141,7 @@ public partial class SonosLinkPage : ContentPage
 		try
 		{
 #if ANDROID
-			_sonosHost = SonosResult.WaitingHostOf(this); // before the gate
+			_sonosHost = SonosResult.WaitingHostOf(this) ?? _tripHost; // before the gate; review high #4: after a trip to Plus the window may not be the Sonos app's, so the activity kept by the trip answers
 #endif
 			// Slice 766 item 6: the grown-up gate comes first, then the confirm (Sonos gets its token only now), then the hand-back. A gate that is left or failed sends nothing and leaves the page usable.
 			if (!await PassGateAsync())
@@ -247,6 +251,11 @@ public partial class SonosLinkPage : ContentPage
 			return new ConnectResult(step, plan, HttpStatusCode.OK, TestLinkedBody); // Slice 771 C: the Plus rule ran against the pretend store; the Worker is not asked
 		}
 #endif
+		if (plan.Answer == SonosPlanAnswer.Plus)
+		{
+			MainThread.BeginInvokeOnMainThread(() => ShowTimeLeft(plan, new SonosConnectDates(null, null))); // review high #2: the time left shows as soon as the store read gave an end, before the confirm (the page closes at once after a link)
+		}
+
 		string? proof = paidBooksOn ? plan.Proof : _purchases.SubscriptionProof; // paid books off: everything is free, a proof is sent only if there is one
 		string? claim = await ClaimForThisCodeAsync();
 		(HttpStatusCode? status, string body) answer = await SendConfirmAsync(language, proof, claim, cancel);
@@ -387,13 +396,18 @@ public partial class SonosLinkPage : ContentPage
 	private async Task GoToPlusAsync(string language)
 	{
 		UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.PlusOpened);
+#if ANDROID
+		SonosPlusTrip.Begin(_code, language, _sonosHost);
+#else
 		SonosPlusTrip.Begin(_code, language);
+#endif
 		StorePage.RequestPlans(); // before the tab switch, so the Store's Appearing finds it
 		if (Navigation.NavigationStack.Contains(this))
 		{
 			await Navigation.PopAsync(animated: false);
 		}
 
+		_mode.Enter(); // review high #1: the gate answered yes but did not unlock the shelf, and a locked shelf shows no Store tab
 		_mode.SelectTab(CornerTab.Store);
 		Log("to the plus page");
 	}
@@ -541,24 +555,41 @@ public static class SonosLinkRouter
 /// </summary>
 internal static class SonosPlusTrip
 {
+	private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(10); // review high #3: a trip nobody comes back from dies by itself, whatever else did not run
 	private static string? _code;
 	private static string _language = string.Empty;
 	private static bool _back;
+	private static DateTimeOffset _begun;
+#if ANDROID
+	private static Android.App.Activity? _host;
+#endif
 
-	/// <summary>True from the press that opens Plus until the Connect page has come back and taken the trip.</summary>
-	public static bool Pending => _code is not null;
+	/// <summary>True from the press that opens Plus until the Connect page has come back and taken the trip, and for at most ten minutes.</summary>
+	public static bool Pending => _code is not null && DateTimeOffset.UtcNow - _begun < Lifetime;
+
+#if ANDROID
+	public static void Begin(string code, string language, Android.App.Activity? host)
+	{
+		Begin(code, language);
+		_host = host;
+	}
+#endif
 
 	public static void Begin(string code, string language)
 	{
 		_code = code;
 		_language = language;
 		_back = false;
+		_begun = DateTimeOffset.UtcNow;
+#if ANDROID
+		_host = null;
+#endif
 	}
 
-	/// <summary>The Plus page is closed (back, or a purchase finished): the Connect page for the kept code opens again.</summary>
+	/// <summary>The Plus page is closed (back, or a purchase finished): the Connect page for the kept code opens again, unless the trip is over.</summary>
 	public static void Return()
 	{
-		if (_code is { } code && !_back)
+		if (Pending && _code is { } code && !_back)
 		{
 			_back = true;
 			SonosLinkRouter.Reopen(code);
@@ -568,17 +599,22 @@ internal static class SonosPlusTrip
 	/// <summary>Ends a trip nobody came back from (the watch ran out); the code is left to expire as today.</summary>
 	public static void Cancel() => _code = null;
 
-	/// <summary>The kept story language for <paramref name="code"/> when the page opens after a trip, once; null for any other opening.</summary>
+	/// <summary>The kept story language for <paramref name="code"/> when the page opens after a trip, once; null for any other opening or a trip that is over.</summary>
 	public static SonosTrip? Take(string code)
 	{
-		if (_code != code || !_back)
+		if (!Pending || _code != code || !_back)
 		{
 			return null;
 		}
 
 		_code = null;
-		return new SonosTrip(_language);
+#if ANDROID
+		return new SonosTrip(_language, _host);
+#else
+		return new SonosTrip(_language, null);
+#endif
 	}
 }
 
-internal sealed record SonosTrip(string Language);
+/// <summary>What a trip kept: the story language and, on Android, the Sonos app's waiting activity (an <c>Android.App.Activity</c>; null elsewhere).</summary>
+internal sealed record SonosTrip(string Language, object? Host);
