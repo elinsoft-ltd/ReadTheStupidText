@@ -19,6 +19,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 770 | Dino: a character who sings really sings (ElevenLabs song), with Google's voice as the fallback | in progress (new 2026-12-30, owner ask; no outside waits) | | | [770](docs/plan/slices/770-dino-sung-lines-elevenlabs-songs.md) |
 | 769 | Dino: leftovers of night 2026-12-28-1931 and the open small review findings | in progress (part A merged #2779; part B, the open small findings, is being built in draft PR #2785; no outside waits) | #2779 | | [769](docs/plan/slices/769-dino-feedback-loop-2026-12-28-leftovers.md) |
 | 766 | Dino on Sonos: a book plays on the owner's real Sonos, proven through the S21 | in progress (#2740, #2748, #2755 merged; the Worker is live and the release is out, dino-v1.150.16; left: update the S21 to it, then boxes 4 and 8; a wave can pick it up, not an owner wait; new 2026-12-29, owner ask; no outside waits); high priority: Sonos is broken for the owner. Closed only when a book plays on the real speaker | #2740, #2748, #2755 | | [766](docs/plan/slices/766-dino-sonos-works-on-a-real-speaker.md) |
 | 764 | Dino on Windows: one window however often it is started, and a start that is not slow | planned (new 2026-12-28, owner ask; parts A, B; no outside waits); high priority: 8 of 10 outside installs started it two or more times at once | | | [764](docs/plan/slices/764-dino-windows-starts-twice-and-slowly.md) |
