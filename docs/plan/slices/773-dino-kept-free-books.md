@@ -63,7 +63,7 @@ Decided by this session, shown in the plan the owner answered with "plan it":
 **C. Everything that assumes today's 4 free books follows the live list**
 
 *In progress (claimed).*
-**Touches, part C:** `src/Dino/DinoReader.App/Testing/FullShelfPlan.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/TestStore.cs` (over 20 lines), `tools/dino/full-shelf-books.json` (under 20 lines), `tools/dino/alexa-book-names.mjs` (under 20 lines), `worker/alexa.test.mjs` (under 20 lines), `tests/Dino/DinoReader.Tests/StoreHomeTests.cs` (under 20 lines), `.maestro/dino/*.yaml` (over 20 lines), `tools/desktop-vm/checks/dino-*.ps1` (under 20 lines)
+**Touches, part C:** `src/Dino/DinoReader.App/Testing/FullShelfPlan.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/TestStore.cs` (over 20 lines), `tools/dino/full-shelf-books.json` (under 20 lines), `tools/dino/alexa-book-names.mjs` (under 20 lines), `worker/alexa.test.mjs` (under 20 lines), `tests/Dino/DinoReader.Tests/StoreHomeTests.cs` (under 20 lines), `.maestro/dino/*.yaml` (over 20 lines), `tools/desktop-vm/checks/dino-*.ps1` (under 20 lines), `src/Dino/DinoReader.App/Testing/CLAUDE.md` (under 20 lines)
 **Waits for:** none
 
 - [x] **C1.** List every place that names a free book (app test data, flows, VM checks, Alexa names) and make each read the live list, or accept either set, so nothing fails on the day the list changes. `StarterUpdate` and the onboarding sample name books by content, not by price, and stay.
