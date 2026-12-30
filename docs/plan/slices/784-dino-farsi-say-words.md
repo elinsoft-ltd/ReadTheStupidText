@@ -71,7 +71,7 @@ gemini-3.7-flash wrote each new clip down in Latin letters six times; the count 
 
 ## Not yet verified
 
-- [session] Five clips are below the control (list above): try another spelling (3 takes each), install what passes, rebuild those books' Farsi tracks. Needs Gemini to answer without the spending-cap 429.
-- [owner] Listen to a sample of the new Farsi clips (a model heard them; no person here can).
+- [session] Five clips are below the control (list above). Seven more spellings (`شاآآلاپ`, `شااالاپ`, `شآآآلاپ`, `شا لاپ`, `شاه‌لاپ`, `شاآلآپ`, `شآ‌لاپ`; 32 takes) reached at most 3 of 6, so the word itself was replaced in the old clips by the same narrator's well-read recording (north-wind-and-sun 64, fisherman-and-jinni 90, x-marks-the-treasure 89), cut in at the pauses. The five joined clips are in `ReadTheStupidText-worktrees/reviews/s784-takes/splice/` (`splice.py` made them), **not installed and not heard**: Gemini has answered "exceeded its monthly spending cap" since 2026-12-30 21:14. After a hearing, install them under the clip names their manifests hold and rebuild those three books' Farsi tracks.
+- [owner] Listen to three of the joined clips on [the listening page](https://claude.ai/artifact/UGSNWcvFpv7qk9j7PG4mBj) (asked 2026-12-30).
 - [session] GitHub passes again on PR 2844 with the current pin (`4372a227`).
 - [session] After the merge, the `dino-store.yml` run uploads the 14 books.
