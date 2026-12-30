@@ -234,7 +234,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [cloud] iOS: the package holds `animal-pig.m4a`; pull requests build no iOS package, so list the next iOS build's contents. (live check 2026-12-29: release not live)
 
 ### Slice 480: Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
-- [owner] Watch the two new trailers with the sound on and say yes or no, once D4 (Windows) and D5 (Android) are built (the 2026-12-28 videos were watched 2026-12-29). After a yes the agent uploads both to YouTube, runs the Microsoft dry run (C3) and prepares the Play video change; each store send still needs your own yes.
+- [owner] **You:** watch the two new trailers and say yes or no for each | both are built (read 2026-12-30), sound on: Windows `D:\DinoMarketing\tools\dino\promo\store-landscape\renders\dino-microsoft-store-trailer.mp4`, Android `D:\DinoMarketing\tools\dino\promo\store-android\renders\dino-android-trailer.mp4`. After a yes the agent uploads both to YouTube, runs the Microsoft dry run (C3) and prepares the Play video change; each store send still needs your own yes.
 - [session] The new `Test-ForeignBusy` path in `tools/recording-lock.ps1` (reused-PID check by StartTime) has unit tests only (`tools/test-recording-lock.ps1`), no live recording run. (live check 2026-12-29: release not live)
 - [session] Windows VM: Esc and Back leaving the reading and recording pages after item 2f (the second back arrow removed) have not been reported from a live run. (live check 2026-12-29: release not live)
 
