@@ -506,7 +506,9 @@ export function withBucketListen(live, ids, bucketAudio) {
             const listed = fromBucket[language];
             const same = Number(listed?.version) === Number(info?.version) && Number(listed?.listenSeconds) > 0;
             const take = Number(listed?.listenTake) > 0 ? { listenTake: Number(listed.listenTake) } : {};
-            return [language, same && !(Number(info?.listenSeconds) > 0) ? { ...info, listenSeconds: Number(listed.listenSeconds), ...take } : info];
+            if (!same) return [language, info];
+            // The Worker's list carries the length but never the take, so the bucket's take is merged in whether or not the list listed a length.
+            return [language, { ...info, listenSeconds: Number(info?.listenSeconds) > 0 ? info.listenSeconds : Number(listed.listenSeconds), ...take }];
         }));
         return { ...story, audio };
     });

@@ -1889,6 +1889,17 @@ test('Slice 771 E3: withBucketListen carries the live take with the live length'
     assert.deepEqual(merged[0].audio.fa, { version: 3, listenSeconds: 90, listenTake: 2 });
 });
 
+test('Slice 771 E3 (review finding 1): a Worker-shaped live entry (length, no take) gets the bucket take, so a later publish keeps the live track', () => {
+    const A = 'a'.repeat(32);
+    const live = [{ id: A, audio: { fa: { version: 3, bytes: 5, listenSeconds: 90 } } }];
+    const merged = withBucketListen(live, [A], () => ({ fa: { version: 3, listenSeconds: 90, listenTake: 1 } }));
+    assert.deepEqual(merged[0].audio.fa, { version: 3, bytes: 5, listenSeconds: 90, listenTake: 1 });
+    const built = { version: 3, bytes: 5, listenSeconds: 90, listenTake: 1 };
+    assert.equal(reconcileListen('fa', built, merged[0].audio.fa, '/f', () => false), built, 'the live take-1 track is kept though its file is not in the folder');
+    const noTake = withBucketListen(live, [A], () => ({ fa: { version: 3, listenSeconds: 90 } }));
+    assert.deepEqual(noTake[0].audio.fa, live[0].audio.fa, 'a bucket with no take changes nothing');
+});
+
 test('Slice 771 E3: audioEntry keeps the take beside a length; listenTakes lists the committed takes', () => {
     const meta = JSON.stringify({ audio: { fa: { version: 3, listenSeconds: 90, listenTake: 2 }, de: { version: 1, listenTake: 5 } } });
     assert.deepEqual(audioEntry(meta), { audio: { fa: { version: 3, listenSeconds: 90, listenTake: 2 }, de: { version: 1 } } });
