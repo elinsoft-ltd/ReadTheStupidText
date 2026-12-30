@@ -268,6 +268,18 @@
               }
             },
             {
+              "id": "e814899ffbfa42968b773fad4139caaa",
+              "name": {
+                "value": "The Ant and the Grasshopper",
+                "synonyms": [
+                  "ant and the grasshopper",
+                  "grasshopper",
+                  "the grasshopper",
+                  "ant"
+                ]
+              }
+            },
+            {
               "id": "32d04b935a5649088293314cc648c825",
               "name": {
                 "value": "The Three Billy Goats Gruff",
@@ -441,6 +453,20 @@
                 "synonyms": [
                   "seagull island",
                   "love from seagull"
+                ]
+              }
+            },
+            {
+              "id": "71cb93ca795bfce4366704b532a948a2",
+              "name": {
+                "value": "The North Wind and the Sun",
+                "synonyms": [
+                  "north wind and the sun",
+                  "north wind",
+                  "the north wind",
+                  "north",
+                  "wind",
+                  "sun"
                 ]
               }
             },

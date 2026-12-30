@@ -316,6 +316,12 @@ function New-KeyPresses {
     return $actions
 }
 
+function Get-ClipSeconds {
+    # Slice 769 A5: the clip's clock, in seconds, read from its stopwatch. The only place a clip reads the time, so test-recording-lock.ps1 replaces it with a virtual clock and a loaded PC cannot make a clip repeat a frame there.
+    param([System.Diagnostics.Stopwatch] $Watch)
+    return $Watch.Elapsed.TotalSeconds
+}
+
 function Read-ClipFrames {
     # Fills $Frames at $Fps and runs each due action; a key still down after the last frame, or when a grab throws, is released. Returns Shown (the frame to show at each position; a late position shows the previous frame again), Repeated (how many did) and GrabSeconds (the mean real grab).
     param([object[]] $Frames, [int[]] $Origin, [int] $Fps, [hashtable] $Actions)
@@ -324,11 +330,12 @@ function Read-ClipFrames {
     $due = @($Actions.Keys | Sort-Object)
     $grabWatch = New-Object System.Diagnostics.Stopwatch
     $watch = [System.Diagnostics.Stopwatch]::StartNew()
+    $began = Get-ClipSeconds $watch   # Slice 769 A5: every clock read goes through Get-ClipSeconds, so the self-test can run the clip on a virtual clock
     try {
         for ($i = 1; $i -le $Frames.Count; $i++) {
-            while ($due.Count -gt 0 -and $watch.Elapsed.TotalSeconds -ge $due[0]) { & $Actions[$due[0]] | Out-Null; $due = @($due | Select-Object -Skip 1) }
-            if ($shown.Count -gt 0 -and $watch.Elapsed.TotalSeconds -gt $i / $Fps) { $shown += $shown[-1]; $repeated++; continue }
-            while ($watch.Elapsed.TotalSeconds -lt ($i - 1) / $Fps) { Start-Sleep -Milliseconds 5 }   # fixed-wait: pacing the frame clock, 5 ms
+            while ($due.Count -gt 0 -and ((Get-ClipSeconds $watch) - $began) -ge $due[0]) { & $Actions[$due[0]] | Out-Null; $due = @($due | Select-Object -Skip 1) }
+            if ($shown.Count -gt 0 -and ((Get-ClipSeconds $watch) - $began) -gt $i / $Fps) { $shown += $shown[-1]; $repeated++; continue }
+            while (((Get-ClipSeconds $watch) - $began) -lt ($i - 1) / $Fps) { Start-Sleep -Milliseconds 5 }   # fixed-wait: pacing the frame clock, 5 ms
             $grabWatch.Start()
             Copy-ScreenToFrame $Frames[$i - 1] $Origin
             $grabWatch.Stop()
@@ -355,8 +362,9 @@ function Measure-GrabSeconds {
     try {   # the probe frame is disposed even when a grab throws
         Copy-ScreenToFrame $probe $Origin   # warm-up grab, excluded from the measurement
         $watch = [System.Diagnostics.Stopwatch]::StartNew()
+        $began = Get-ClipSeconds $watch   # Slice 769 A5: through Get-ClipSeconds, like Read-ClipFrames
         for ($n = 0; $n -lt $Count; $n++) { Copy-ScreenToFrame $probe $Origin }
-        $elapsed = $watch.Elapsed.TotalSeconds
+        $elapsed = (Get-ClipSeconds $watch) - $began
     }
     finally { Remove-ClipFrames $probe }
     return $elapsed / $Count

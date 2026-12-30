@@ -52,7 +52,7 @@ function getMediaMetadata(browse: Browse, request: SonosRequest): Response {
 }
 
 // Slice 436: getMediaURI is not a play count (Sonos sends it for a queued next track as well); plays are counted from the player's own report at /timePlayed (sonos-reporting.ts). An unplayable request is a fault row (A3).
-async function getMediaUri(browse: Browse, request: SonosRequest, usage: SpeakerUsage | undefined, httpRequest: Request): Promise<Response> {
+async function getMediaUri(browse: Browse, request: SonosRequest, usage: SpeakerUsage | undefined, httpRequest: Request, links: SonosLinks | undefined): Promise<Response> {
   const track = findTrack(browse.tracks, request.id);
   if (track === null) {
     const faulting = recordSpeakerFault(usage, SPEAKER_PLATFORM_SONOS, httpRequest).catch(() => false);
@@ -63,7 +63,8 @@ async function getMediaUri(browse: Browse, request: SonosRequest, usage: Speaker
   // Slice 437 A1: an anonymous call for a paid book (a queue or favourite made elsewhere) gets Client.ItemNotFound, which starts no login flow; this service has no accounts there (owner's sandbox decides, Not yet verified).
   // Slice 439: a linked home's paid book answers with this Worker's media URL and the home's own Sonos auth token as the `Authorization` header (Sonos holds that token already). The media route asks the store at play time and
   // streams the story or the spoken "subscribe in the Dino app" message; getMediaURI itself never calls the store (review 1, finding 10) and never carries the subscription proof (finding 2).
-  if (track.paid) {
+  // Slice 771 B2: with "Sonos needs Plus" on, a free book of a linked home goes through the media route as well (it plays the subscribe message for a home without a plan).
+  if (track.paid || (links?.rule?.needsPlus === true && browse.home !== null)) {
     const token = request.login?.token;
     if (browse.home === null || token === undefined) throw new SoapFault(FaultCode.ItemNotFound, FaultMessage.NotPlayable);
     return withHttpHeader(resultResponse(SonosAction.GetMediaURI, escapeXml(mediaUrl(browse, track))), AUTHORIZATION_HEADER, `${BEARER_PREFIX}${token}`);
@@ -128,7 +129,7 @@ export async function answer(browse: Browse, request: SonosRequest, usage: Speak
     case SonosAction.GetMediaMetadata:
       return getMediaMetadata(browse, request);
     case SonosAction.GetMediaURI:
-      return getMediaUri(browse, request, usage, httpRequest);
+      return getMediaUri(browse, request, usage, httpRequest, links);
     case SonosAction.GetLastUpdate:
       return getLastUpdate(browse);
     case SonosAction.Search:

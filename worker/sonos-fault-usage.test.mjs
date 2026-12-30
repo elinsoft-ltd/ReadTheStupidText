@@ -120,3 +120,23 @@ test("a failing dataset or a failing switch never throws", async () => {
   const broken = { dataset: { writeDataPoint: () => {} }, telemetryEnabled: async () => { throw new Error("r2 down"); } };
   assert.equal(await recordSonosFault(broken, "Server.ServiceUnavailable", "getMetadata", REQUEST), false);
 });
+
+test("Slice 771 B4: the Plus-rule refusals and the reconnect steps are on the closed lists and write a reason name only", async () => {
+  const details = [
+    [RefusedCall.Confirm, RefusalReason.NoPlan, "refused:confirm:no_plan"],
+    [RefusedCall.Token, RefusalReason.ThreeMonths, "refused:token:three_months"],
+    [RefusedCall.Browse, RefusalReason.ThreeMonths, "refused:browse:three_months"],
+    [RefusedCall.Play, RefusalReason.NoProof, "refused:play:no_proof"],
+    [RefusedCall.Play, RefusalReason.Ended, "refused:play:ended"],
+    [RefusedCall.Play, RefusalReason.ThreeMonths, "refused:play:three_months"],
+    [RefusedCall.Play, RefusalReason.StoreNotReached, "refused:play:store_not_reached"],
+  ];
+  for (const [call, reason, detail] of details) {
+    const { usage, points } = usageOf();
+    assert.equal(await recordLinkRefusal(usage, call, reason, REQUEST, null, NOW), true, detail);
+    assert.ok(points[0].blobs.includes(detail), detail);
+  }
+  assert.equal(linkRefusalEvent(RefusedCall.Browse, RefusalReason.NoPlan, null, NOW), null, "a pair off the list writes nothing");
+  assert.equal(linkStepEvent(LinkStep.ReconnectAsked, null, NOW).detail, "reconnect_asked");
+  assert.equal(linkStepEvent(LinkStep.ReconnectDone, null, NOW).detail, "reconnect_done");
+});

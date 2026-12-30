@@ -4,6 +4,35 @@ Findings the reviewers marked small and nobody promoted, moved here from each me
 
 All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/750-dino-feedback-loop-2026-12-24-leftovers.md`, item A5): 8 were already fixed and deleted, 388 are in its parts B to U. Lines held by Slice 704 part A, 719 or 746 stay in those slices' files. A new section goes below, newest first.
 
+### Book: The North Wind and the Sun (PR #2714)
+
+- src/Dino/DinoReader.Core/StoryEndingLine.cs:30 the spoken "that was the story of ..." and "now the story of ..." lines have wrong grammar in German, French, Italian, Portuguese and Polish when a title starts with an article ("die Geschichte von Der Nordwind"); every such book has it; the fix sets the title off after a colon and records those clips again (reviews/wind-content-high.md #1)
+
+### Slice 768: Dino releases Android and Windows when GitHub gives no Mac to the iPhone build
+
+- .github/workflows/release-dino.yml:269 `IOS_NO_RUNNER` is true when iOS is not due; safe today, because it is read only inside the iOS-due-and-signed branch (reviews/s768-high.md #4)
+- .github/scripts/ios-no-runner.test.mjs:185 the `failure()` assertion checks nothing, and its comment is misleading (reviews/s768-medium.md #1)
+- .github/scripts/ios-no-runner.test.mjs:188 a renamed or removed job is passed over without a test failure; `testflight-submit-dino-mac` is not in the list (reviews/s768-medium.md #2)
+- .github/scripts/ios-no-runner.test.mjs:172 nothing asserts that the Publish step has no `if:` or that no step before it has `if: always()` (reviews/s768-medium.md #3)
+- .github/scripts/ios-no-runner.test.mjs:68 the wiring test cannot see a gating step whose `if:` was reworded (reviews/s768-medium.md #4)
+
+### Slice 763: Dino on Windows: the lock is missing from the shelf after a restart
+
+- tools/desktop-vm/checks/dino-keyboard.ps1:424 the Books tab's Name is read once, with no wait (reviews/s763-medium-medium.md #1)
+- tools/desktop-vm/checks/dino-keyboard.ps1:425 the Name is read outside `Invoke-UiaRetry` (reviews/s763-medium-medium.md #2)
+- tools/desktop-vm/checks/dino-keyboard.ps1:25 the expected name is English only (reviews/s763-medium-medium.md #3)
+- .maestro/dino/lock-row-after-restart.yaml:21 no `clearState`, so the English name depends on the stored language (reviews/s763-flow-medium.md #2)
+- .maestro/dino/lock-row-after-restart.yaml:24 no `clearState`, so an install past first run may have no test books (reviews/s763-flow-medium.md #3)
+- .maestro/dino/lock-row-after-restart.yaml:8 the `expect-log` markers are checked once for the whole flow (reviews/s763-flow-medium.md #4)
+- .maestro/dino/lock-row-after-restart.yaml:20 the flow uses the `skip-first-run` hook for setup (reviews/s763-flow-medium.md #5)
+- tools/desktop-vm/checks/dino-keyboard.ps1:422 the stage looks once for the lock row (reviews/s763-b3-medium.md #1)
+- tools/desktop-vm/checks/dino-keyboard.ps1:578 a lock-row failure stops the later keyboard stages (reviews/s763-b3-medium.md #3)
+- tools/desktop-vm/checks/dino-keyboard.ps1:413 "straight after setup" holds only in a single-check run (reviews/s763-b3-medium.md #4)
+- tools/desktop-vm/checks/dino-keyboard.ps1:7 the header comment does not say the first stage replaces the `dino-launch` process (cloud review of 782ee0ff6 #4, PR #2753 comment)
+- tools/desktop-vm/checks/dino-keyboard.ps1:419 a failure inside `Restart-Dino` or the Books tab lookup does not name the restart (reviews/s763-high.md #1)
+- tools/desktop-vm/checks/dino-keyboard.ps1:170 the comment's "so this stage is the last" does not follow, also line 376 (reviews/s763-high.md #2)
+- tools/desktop-vm/checks/dino-keyboard.ps1:191 the comment says the gate hold is 2 s, it is 1 s (reviews/s763-high.md #3)
+
 ### Slice 767: Dino: the grown-up hold takes 1 second instead of 2
 
 Comments only: nothing a user sees and no behaviour.
@@ -108,6 +137,7 @@ Comments only: nothing a user sees and no behaviour.
 - `tools/phone/common.ps1:157` a forgotten emulator is never stopped while something keeps reading it, because every adb helper call stamps it (reviews/760-check.md #4)
 - `tools/emulator/stop-idle.ps1:34` a lease taken just after the second look does not block the stop (reviews/760-check.md #5)
 - `src/Dino/DinoReader.App/Reading/ReadingSession.Premade.cs:185-193` an asynchronous `MediaFailed` deletes the clip and reports no fallback (found in the device check)
+- `.github/scripts/ios-sim-replace.sh:120` on the replacement simulator `ios-open-book-swipe-back.yaml` failed ([run 52609518908](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/52609518908)): the `open-book` launch left the app on the shelf for 120 s; the first simulator opened the book in 18 s in run 52577587012. The app was alive with no crash report. Cause not shown by the log (its app lines start after the launch). Likely: the replacement skips the cold start and the driver warm-up (Slice 748, skipped finding #6). The three flows of Slice 748's proof runs passed on a replacement.
 
 ### Slice 743: The shared code Dino is built from (part B)
 

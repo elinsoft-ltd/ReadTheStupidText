@@ -26,6 +26,9 @@ changes app code. The caller applies the pick (usually through `implement-slice`
 - Scratch files (venv, WAVs) live outside the repo or in the job's `tmp` folder, never in a tracked folder.
 - Dino reads only pre-made clips, rendered with Gemini TTS: render Dino candidates with `tools/dino/premade-audio`
   (`generate.py --batch`, see its README), never the normal per-request route.
+- **A sung line's sample is a song, never the voice reading it (Slice 770):** the `voice-pick` agent has no ElevenLabs tools and never makes one. The calling main thread or coordinator makes the song first (`create-dino-story`,
+  *Sung lines*) and hands over the finished file. Play it after a line the same character speaks, at the same volume, since the question is whether the two sound like one character. With no file, use the Gemini clip and say on the
+  page that the song is missing.
 - Use the caller's lines; else two everyday sentences in the language plus one with a number and a name.
   The same lines for every candidate, the app's default pace, no flavour unless the question is about flavours.
 - Label each clip with the voice id the code uses (the Gemini voice name for a Dino candidate) and a plain hint (woman/man). Convert to MP3 or OGG at 64-96 kbps to keep the page small.
