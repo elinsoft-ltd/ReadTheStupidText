@@ -134,6 +134,8 @@ function Test-SecondCopy {
     param($Package, [int] $First)
     # Slice 764: a second start no longer opens a second copy: it asks the first to show its window and ends. The first must stay the only process, alive and showing the shelf.
     Start-PackagedApp $Package
+    # The second start is a short-lived process while it hands over: wait until only the first is left, then it must stay so.
+    Wait-Step { $ids = @(Get-DinoIds); $ids.Count -eq 1 -and $ids[0] -eq $First } 15 "the second start did not end, leaving only the first copy ($First)" | Out-Null
     $until = (Get-Date).AddSeconds($SteadySec)
     while ((Get-Date) -lt $until) {
         $ids = @(Get-DinoIds)
