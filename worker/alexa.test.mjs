@@ -996,7 +996,7 @@ const LIST_BOOKS = {
   pigs: ["966400017c494fb5b045786f53852c9e", "The Three Little Pigs", "three little pigs"],
   lion: ["1ca50c6936cc44788b992726784e8132", "The Lion and the Mouse", "the lion"],
   treasure: ["a02c0731b7ac475a896e9184f3575e7b", "X Marks the Treasure!", "treasure"],
-  hen: ["6eff8d779a9542fcafa76ae58ba1e96b", "The Little Red Hen", "red hen"],
+  hen: ["6eff8d779a9542fcafa76ae58ba1e96b", "The Little Red Hen", "little red hen"],
   tortoise: ["0fa29ae0d09643a9a16a5e586e8c7119", "The Tortoise and the Hare", "tortoise"],
 };
 

@@ -13,9 +13,9 @@ namespace DinoReader.Testing;
 internal sealed record FullShelfPlan(IReadOnlyList<StoreItem> Download)
 {
 	/// <summary>
-	/// The eight books added to the four test books (Slice 404, Decision 3), the fewest paid packages for a shelf of 12 (The Lion and the Mouse, X Marks the Treasure!, Goldilocks, The Little Red Hen,
-	/// Jack and the Beanstalk, Little Red Riding Hood, The Elves and the Shoemaker, The Three Billy Goats Gruff; the first two and The Little Red Hen change price with the live list, Slice 773 part C). <c>tools/dino/full-shelf-books.json</c> lists the same ids for the fetch script;
-	/// a test keeps the two equal.
+	/// The eight books added to the four test books for a shelf of 12 (Slice 404, Decision 3): The Lion and the Mouse, X Marks the Treasure!, Goldilocks, The Little Red Hen, Jack and the Beanstalk,
+	/// Little Red Riding Hood, The Elves and the Shoemaker, The Three Billy Goats Gruff. The set was picked to need few paid packages on the free list of that time; the first two and The Little Red Hen change price with the
+	/// live list, so how many packages a run needs follows it (Slice 773 part C). <c>tools/dino/full-shelf-books.json</c> lists the same ids for the fetch script; a test keeps the two equal.
 	/// </summary>
 	public static readonly IReadOnlyList<string> BookIds =
 	[
