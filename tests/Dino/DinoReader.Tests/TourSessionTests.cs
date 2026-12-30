@@ -301,7 +301,12 @@ public partial class TourUsageAndRemovalTests
         string store = App("Tour", "StorePage.Tour.cs");
 
         Assert.Matches(@"if \(step == TourStep\.FreeBook\)\s*\{\s*_store\?\.TourShowHomeTop\(\);", prepare); // outside the tab-change branch, so a Store already in front is scrolled too
-        Assert.Contains("_tourHomeTopPending = !IsVisible;", store); // finding 1 of s778-medium-2: a hidden Store scrolls again when it appears
+        // Finding 1 of s778-medium-3: the request is kept and carried out once, when the Store is in front. _onScreen says so; IsVisible stays true on a hidden tab, and no scroll goes to a hidden Store.
+        Assert.Matches(@"_tourHomeTopPending = true;\s*if \(_onScreen\)[^\n]*\n\s*\{\s*ApplyTourHomeTop\(\);\s*\}", store);
+        string request = System.Text.RegularExpressions.Regex.Match(store, @"internal void TourShowHomeTop\(\)\s*\{.*?\n\t\}", System.Text.RegularExpressions.RegexOptions.Singleline).Value;
+        Assert.NotEmpty(request);
+        Assert.DoesNotContain("IsVisible", request);
+        Assert.DoesNotContain("ScrollHomeToTop", request);
         Assert.Matches(@"AcceptNewBooksHandOff\(\);[^\n]*\n\s*ApplyTourHomeTop\(\);", App("StorePage.xaml.cs"));
         Assert.Contains("CloseAllBooks();", store);
         Assert.Contains("HomeScroll.ScrollToAsync(0, 0, false)", store);

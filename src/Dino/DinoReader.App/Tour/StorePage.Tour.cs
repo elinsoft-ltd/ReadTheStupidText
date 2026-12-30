@@ -18,15 +18,18 @@ public partial class StorePage
 	/// <summary>What T1 needs to know: free books on the shelf, a tappable free row, rows loaded. NoFreeRow is true only when this tab is in front and the drawn home has no free books (decided from the plan, not from the row's visibility).</summary>
 	internal TourFreeShelf TourFreeShelf() => new(_allRows.Count(r => r.IsFree && r.IsOnShelf), IsVisible && _homeDrawnWithoutFree, _allRows.Count > 0);
 
-	/// <summary>Slice 778: the tour's first stop is about to ring the Free books row, so the Store shows its home from the top (All books closed, the scroll back at the start); a home left scrolled down hid the row and the tour waited with no card. Called once per prepare of that stop, on the UI thread, so a person who scrolls on purpose afterwards is not pulled back.</summary>
+	/// <summary>Slice 778: the tour's first stop is about to ring the Free books row, so the Store shows its home from the top (All books closed, the scroll back at the start); a home left scrolled down hid the row and the tour waited with no card. Called once per prepare of that stop, on the UI thread, so a person who scrolls on purpose afterwards is not pulled back. "In front" is _onScreen (Appearing to Disappearing), not IsVisible, which stays true on a hidden tab because it is the tab's host that is hidden.</summary>
 	internal void TourShowHomeTop()
 	{
 		CloseAllBooks(); // does nothing while All books is not open
-		ScrollHomeToTop();
-		_tourHomeTopPending = !IsVisible; // a hidden tab may ignore the scroll: the next Appearing does it again
+		_tourHomeTopPending = true;
+		if (_onScreen)
+		{
+			ApplyTourHomeTop();
+		}
 	}
 
-	// Called first thing in Appearing, once, for a scroll asked for while the tab was hidden.
+	// Carries the request out once: at once when the Store is in front, else early in the next Appearing, so no scroll is sent to a hidden Store.
 	private void ApplyTourHomeTop()
 	{
 		if (_tourHomeTopPending)

@@ -49,13 +49,13 @@ Also touched, outside the first Touches line: `src/Dino/DinoReader.App/CornerTab
 ## Built (batch 3)
 
 - Found: the Windows check `dino-old-user-tour` showed no card because the Store home was still scrolled down and the Free books row was off screen; on the iPhone simulator the flows tapped Good Enough, which the live store sells, so the shelf locked it after the restart.
-- Changed: the tour's first stop now closes All books and scrolls the Store home to the top (`StorePage.TourShowHomeTop`, once per prepare, also when the Store is in front), with a source test; the two iOS flows tap the 2nd Free books card (The Three Little Pigs, free on the live list) instead of the 1st. A Store tab still hidden when asked scrolls again when it appears (review finding 1). Also touched: `src/Dino/DinoReader.App/Tour/StorePage.Tour.cs` and `src/Dino/DinoReader.App/StorePage.xaml.cs` (each under 20 lines).
+- Changed: the tour's first stop now closes All books and scrolls the Store home to the top (`StorePage.TourShowHomeTop`, once per prepare, also when the Store is in front), with a source test; the two iOS flows tap the 2nd Free books card (The Three Little Pigs, free on the live list) instead of the 1st. A Store tab not in front when asked gets no scroll then and is scrolled once when it appears; in front means `StorePage._onScreen`, not `IsVisible`, which stays true on a hidden tab (finding 1 of `reviews/s778-medium-3.md`). Also touched: `src/Dino/DinoReader.App/Tour/StorePage.Tour.cs` and `src/Dino/DinoReader.App/StorePage.xaml.cs` (each under 20 lines).
 
 ## Not yet verified
 
 - Android phone and foldable emulator: `onboarding-tour.yaml` and `dino-fold-onboarding-tour.yaml`: both stops show, the ⋮ locks the shelf with no options sheet, the retired step 3 opens on the locked shelf with no layer.
 - iPhone and iPad simulators: `ios-onboarding-tour.yaml`, `ios-fold-onboarding-tour.yaml`: same, and no layer over the shelf after the lock.
-- Windows VM: `dino-onboarding` (dots button locks, Esc does nothing at stop 2) and `dino-old-user-tour`.
+- Windows VM: `dino-onboarding` (dots button locks, Esc does nothing at stop 2) and `dino-old-user-tour` (now with the Store left scrolled down behind the Books tab before stop 1; that step has not run yet).
 
 ## Verification
 
