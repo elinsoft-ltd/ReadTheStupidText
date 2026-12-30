@@ -47,7 +47,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] A7: a Left while the story is still loading. The "just opened" case found the read already started at its first Left. `LeftStepBackTests` covers the class only with the flag that playing and loading share (`playing: true`); no test covers `ReadingPage.SkipAsync` setting it in the loading state.
 - [phone] A3: the phone runner's restore on a real phone after the batch 3 change of `tools/phone/flows-lib.ps1`. The auto-rotate-off case (`accelerometer_rotation` 0 before the run) has never run on a phone: the phone network guard refused `settings put system accelerometer_rotation 0`; only the auto-rotate-on run passed there (the emulator passed both).
 - [phone] B1: the Store with TalkBack and VoiceOver on real phones; the fix was proven by screen dumps on the emulator only.
-- [session] B1: the `dino-store` Windows VM check was not run.
 
 ### Slice 766: Dino on Sonos: a book plays on the owner's real Sonos ([slice](slices/766-dino-sonos-works-on-a-real-speaker.md))
 - [x] ~~[phone] After the Worker is live and the S21 has a Dino release with 495137b55 (it had 1.149.13), add Dino in the Sonos app: it must show Dino as added, with screenshots and the `dino_usage` rows of the same minutes (`handback`, then `token_ok`).~~ Done 2026-12-30 00:05-00:07 UTC on the S21 with 1.150.16: Sonos showed "Setup complete - You're all set"; Worker rows `confirm_ok` then `token_ok` (details in the slice file, item 8).

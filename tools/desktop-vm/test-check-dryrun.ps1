@@ -116,6 +116,36 @@ Assert-Equal 'dino-store names a dead app before any search retry' $true ($guard
 $told = @($store.FindAll({ param($n) $n -is [System.Management.Automation.Language.CommandAst] -and $n.GetCommandName() -eq 'Get-LookCounts' }, $true))
 Assert-Equal 'dino-store tells the looks and retries in the pass and the failure text' 2 $told.Count
 
+# Slice 780: Assert-RowSelected polls a window fetched anew: a row drawn late passes, a missing or unselected one is named.
+foreach ($name in 'Test-WaitMet', 'Assert-RowSelected') {
+    $definition = $store.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name }, $true)
+    Assert-Equal "dino-store.ps1 has $name" $true ($null -ne $definition)
+    if ($definition) { . ([scriptblock]::Create($definition.Extent.Text)) }
+}
+function Assert-AppAlive { }
+function Get-DinoWindow { return 'window' }
+function Find-UiaById($Root, [string]$Id) {
+    $script:looks++
+    if ($script:looks -le $script:emptyLooks -or $null -eq $script:rowText) { return $null }
+    return [pscustomobject]@{ Current = [pscustomobject]@{ Name = $script:rowText } }
+}
+function Get-RowFailure([int]$TimeoutSec) {
+    $script:looks = 0
+    try { Assert-RowSelected 'GalleryStore' $true 'the rail' -TimeoutSec $TimeoutSec; return '' }
+    catch { return $_.Exception.Message }
+}
+$script:emptyLooks = 1
+$script:rowText = 'Store, selected'
+Assert-Equal 'an empty first look, then the selected row: passes' '' (Get-RowFailure 3)
+Assert-Equal 'an empty first look, then the selected row: looked twice' 2 $script:looks
+$script:emptyLooks = 0
+$script:rowText = $null
+$message = Get-RowFailure 1
+Assert-Equal "never a row: fails with no rail row ($message)" $true ($message -like '*no rail row GalleryStore*')
+$script:rowText = 'Store'
+$message = Get-RowFailure 1
+Assert-Equal "a row never selected: fails with selected expected ($message)" $true ($message -like '*selected expected True*')
+
 # Slice 269: a trace string a check waits for must exist in src\.
 $trace = "Wait-TraceAfter `$Package 'Dino shelf: a book is hovered' `$before 3`nCount-Trace `$Package 'gone line|real line'`nCount-Trace `$Package `"Dino keyboard: `$Key used`""
 $traceFindings = @(Get-TraceStringFindings 'dino-x' $trace 'x Dino shelf: a book is hovered y REAL LINE z')
