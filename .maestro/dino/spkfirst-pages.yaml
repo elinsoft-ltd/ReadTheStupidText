@@ -2,7 +2,7 @@
 # expect-log: HOOK test-store ok rich
 # expect-log: HOOK fake-purchases ok on paid=1 owned=1
 # expect-log: HOOK skip-first-run ok
-# expect-log: HOOK import-test-book ok
+# expect-log: HOOK import-test-book ok tortoise-and-hare
 appId: uk.sirous.dinoreader.dbg
 name: Slice 491 speaker-first pages fa ar en
 onFlowComplete:
@@ -46,11 +46,12 @@ onFlowComplete:
     visible:
       id: GalleryTitle
     timeout: 60000
+# Slice 779: id all skips a book the pretend store sells (Slice 346, TestBooks.IsSoldAsync) and the tortoise is marked paid above, so all left it out ("no book the-tortoise-and-the-hare"). A book named by id is imported even when sold; skip-first-run already starts the other three.
 - launchApp:
     stopApp: false
     arguments:
       cmd: import-test-book
-      id: all
+      id: tortoise-and-hare
 - extendedWaitUntil:
     visible:
       id: StoryTile
@@ -66,7 +67,7 @@ onFlowComplete:
       id: StoryTile
     timeout: 30000
 # Slice 635 item 33: import-test-book runs on in the background and open-book waits only 20 s for the book; a slower first import ended in "no book" and no reading page (a rerun, with the books already there, passed).
-# So the first open is sent again until the page is up.
+# The shelf already shows the three books skip-first-run starts, so the StoryTile wait above does not prove the tortoise has landed: the first open is sent again until the page is up.
 - retry:
     maxRetries: 3
     commands:
