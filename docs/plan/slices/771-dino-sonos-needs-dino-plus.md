@@ -110,6 +110,8 @@ third review: the third device run (pictures of cf40d1878, 04:38Z to 04:50Z 2026
   - **Found, not this slice's work:** the store's own member card says "renews on <date>" for the same reason to someone who cancelled on an iPhone; fixing it needs StoreKit's auto-renew state. It goes to *Outstanding work* in the index pass.
 
 **D. Sonos itself: the rule on, no free or locked books, the time left, the words**
+
+*In progress (claimed).*
 **Touches, part D:** `wrangler.jsonc` (under 20 lines), `wrangler.workers-dev.jsonc` (under 20 lines), `worker/sonos/views.ts` (over 20 lines), `worker/sonos-shelves.ts` (over 20 lines), `worker/sonos-labels.ts` (over 20 lines), `worker/sonos-shelves.test.mjs` (over 20 lines), `worker/sonos.test.mjs` (over 20 lines), `tools/dino/sonos-subscribe/subscribe_clips.py` (under 20 lines), `tools/dino/sonos-subscribe/test_subscribe_clips.py` (under 20 lines), `PRIVACY.md` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `site/dino/sonos-link.html` (under 20 lines)
 **Waits for:** B (switches its rule on), C (a released app must be able to explain the refusal)
 
