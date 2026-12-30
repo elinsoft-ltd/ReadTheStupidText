@@ -7,7 +7,7 @@
 	     (a number above 127 is always 4 bytes little-endian in IL, constants and array data), so it can hold too much and never too little. What is found by name is in
 	     Resources/raw/keep.xml. R8 matches names with '_' for '.': a name written with a dot is silently ignored, so DinoR8UseShrunkResources checks each name against R8's output.
 	     Order: aapt2 links (_CreateBaseApk) -> DinoR8NonFinalResourceIds -> javac -> DinoR8PrepareResources -> R8 (_CompileToDalvik) -> DinoR8UseShrunkResources -> package
-	     (_BuildApkEmbed) -> DinoR8CheckPackagedResources -> DinoR8ResourcesWereShrunk (after SignAndroidPackage: fails when a renamed SDK target left one of these out). -->
+	     (_BuildApkEmbed) -> DinoR8CheckPackagedResources -> DinoR8ResourcesWereShrunk (after Build: fails when R8 is off or a renamed SDK target left one of these out). -->
 
 	<UsingTask TaskName="DinoAndroidResources" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
 		<Task>
@@ -370,9 +370,11 @@ public class DinoAndroidResources : Task
 		</PropertyGroup>
 	</Target>
 
-	<!-- A target hooked to an SDK target that no longer exists just never runs. This one hangs on the SDK's public packaging target and fails the build when the steps above did not all run. -->
-	<Target Name="DinoR8ResourcesWereShrunk" AfterTargets="SignAndroidPackage"
-	        Condition="'$(Configuration)' == 'Release' And '$(AndroidPackageFormat)' == 'aab' And $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+	<!-- A target hooked to an SDK target that no longer exists just never runs, so this one hangs on public targets that cannot be renamed away: `dotnet publish` runs Publish ->
+	     GetApplicationArtifacts -> Build, `dotnet build` runs Build, and outside an IDE Build packages and signs the bundle (_CopyPackage, _Sign). It never runs SignAndroidPackage.
+	     Publish is the second hook for an SDK whose publish no longer goes through Build. Inside an IDE, Build makes no package, so the guard stays out. -->
+	<Target Name="DinoR8ResourcesWereShrunk" AfterTargets="Build;Publish"
+	        Condition="'$(Configuration)' == 'Release' And '$(AndroidPackageFormat)' == 'aab' And '$(BuildingInsideVisualStudio)' != 'true' And $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
 		<Error Condition="'$(_DinoResourcesWereShrunk)' != 'true'"
 		       Text="Slice 772: the bundle was made without shrinking its resources: an SDK target this file hooks into (_CreateBaseApk, _CalculateProguardConfigurationFiles, _CompileToDalvik, _BuildApkEmbed) was renamed, or R8 is off; check DinoR8Resources.targets." />
 	</Target>

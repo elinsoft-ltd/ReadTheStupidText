@@ -7,7 +7,7 @@
 
 **Analytics:** none: the app looks and behaves the same, only unused files leave the package
 
-**Touches:** `src/Dino/DinoReader.App/Platforms/Android/R8/DinoR8Resources.targets` (new) (over 20 lines), `src/Dino/DinoReader.App/Platforms/Android/Resources/raw/keep.xml` (new) (under 20 lines), `src/Dino/DinoReader.App/DinoReader.App.csproj` (under 20 lines), `tests/Dino/DinoReader.Tests/AndroidResourceShrinkTests.cs` (new) (over 20 lines), `.claude/test-map.json` (under 20 lines)
+**Touches:** `src/Dino/DinoReader.App/Platforms/Android/R8/DinoR8Resources.targets` (new) (over 20 lines), `src/Dino/DinoReader.App/Platforms/Android/Resources/raw/keep.xml` (new) (under 20 lines), `src/Dino/DinoReader.App/DinoReader.App.csproj` (under 20 lines), `tests/Dino/DinoReader.Tests/AndroidResourceShrinkTests.cs` (new) (over 20 lines), `.claude/test-map.json` (under 20 lines), `.github/scripts/scan-tests-picked.test.mjs` (under 20 lines), `.github/scripts/dino-own-tests.mjs` (under 20 lines)
 
 ## Why
 
@@ -46,7 +46,7 @@ Google Play, release 1.150.9 (owner, 2026-12-30), two "Memory usage" points:
 
 ### Built (2026-12-30, items 1 to 4; SDK 37.2.65, R8 9.5.26)
 
-**Step order that works (bundle only):** aapt2 links into `$(_PackagedResources)` (`_CreateBaseApk`) -> the ids in every `R.java` lose `final` -> javac -> `DinoR8PrepareResources` reads the ids from `resources.pb`, scans the trimmed assemblies, writes the kept list and adds it as `res/raw/dino_generated_keep.xml` to a copy of the linked file, and passes `--android-resources <in> <out>` -> R8 (`_CompileToDalvik`) -> the output is checked and `_PackagedResources` is pointed at it -> `_BuildApkEmbed` packages it -> the packaged module is compared with R8's output -> after `SignAndroidPackage` the build fails if any of this did not run. The APK was built after a bundle and keeps all its resources (1,030 files; the kept file itself is the extra one).
+**Step order that works (bundle only):** aapt2 links into `$(_PackagedResources)` (`_CreateBaseApk`) -> the ids in every `R.java` lose `final` -> javac -> `DinoR8PrepareResources` reads the ids from `resources.pb`, scans the trimmed assemblies, writes the kept list and adds it as `res/raw/dino_generated_keep.xml` to a copy of the linked file, and passes `--android-resources <in> <out>` -> R8 (`_CompileToDalvik`) -> the output is checked and `_PackagedResources` is pointed at it -> `_BuildApkEmbed` packages it -> the packaged module is compared with R8's output -> after `Build` (and `Publish`), outside an IDE, the build fails if any of this did not run. The APK was built after a bundle and keeps all its resources (1,030 files; the kept file itself is the extra one).
 
 **What the probe corrected:**
 
@@ -64,7 +64,7 @@ Google Play, release 1.150.9 (owner, 2026-12-30), two "Memory usage" points:
 
 | | Before | After |
 |---|---|---|
-| Resources with a value | 7,422 | 5,379 (190 of the 2,044 removed are `styleable` lists, only compiled into code) |
+| Resources with a value | 7,422 | 5,379 (190 of the 2,043 removed are `styleable` lists, only compiled into code) |
 | Files in `res/` | 1,029 (1,391,240 bytes compressed) | 790 (1,277,523) |
 | `resources.pb`, compressed | 651,865 bytes | 445,316 |
 | Bundle, unsigned | 28,397,389 bytes | 28,055,993 (341,396 less, 1.2%) |
@@ -72,3 +72,13 @@ Google Play, release 1.150.9 (owner, 2026-12-30), two "Memory usage" points:
 **Not yet verified:** item 5 on the S21; the release job on Linux (the pull request's Android job builds the same bundle there); whether Google's page then says shrinking is on.
 
 **Verification:** `node .github/scripts/test-map.mjs run`, item 5's screenshots, and the item 4 numbers. After the release, a *Watch* line reads Google's resource-shrinking point again for that version.
+
+#### From review
+
+- Fixed #1 and #2 (`reviews/s772-high.md`): the new test is in `scan-tests-picked.test.mjs` and, so that a Mobile.Shared change runs it, on the picker's `SCANNER_READS` list (and so off `dino-scanners`), and the final guard hangs on `Build` and `Publish`.
+- Fixed #7 (`reviews/s772-high.md`): the table says 2,043.
+- Skipped #3 (`reviews/s772-high.md`): “with `-p:RuntimeIdentifier=android-arm64` the trimmed folder is doubled (`.../android-arm64/android-arm64/linked`) and the bundle build fails with "Slice 772: ... Designer.dll is not in".” - small, listed and not fixed here (ClaudeSkills Slice 114); no shipped or calling build passes a runtime identifier for a bundle, and it fails loudly.
+- Skipped #4 (`reviews/s772-high.md`): “the SDK-names test always skips on GitHub (the Dino `test` job on ff34b6e62 logged "No .NET for Android SDK under /usr/share/dotnet/packs"), so it only checks on a PC with the workload.” - small, listed and not fixed here (ClaudeSkills Slice 114); since the fix of #2 a renamed target fails the release build itself.
+- Skipped #5 (`reviews/s772-high.md`): “the whole class, with its dozen nested `dotnet msbuild` runs (30-50 s), is in `dino-scanners`, so every `src/Dino/**` change pays for it; only the source scans need to be there.” - small, listed and not fixed here (ClaudeSkills Slice 114); the class now takes about 46 s, and since the fix of #1 it runs for app and Mobile.Shared changes, no longer for every `src/Dino` change.
+- Skipped #6 (`reviews/s772-high.md`): “every unknown `string/` name in keep.xml is tolerated, so a typo in `fcm_fallback_notification_channel_label` passes the build and the tests (the Firebase test covers only the google-services.json strings).” - small, listed and not fixed here (ClaudeSkills Slice 114).
+- Skipped #8 (`reviews/s772-high.md`): “the CI build warns xUnit2029 on the `Assert.Empty(...Where(...))` calls (lines 31, 42, 49, 82, 84); use `Assert.DoesNotContain`.” - small, listed and not fixed here (ClaudeSkills Slice 114).

@@ -17,7 +17,8 @@ public class AndroidResourceShrinkTests
 
     private static readonly string[] AppSources = ["src/Dino/DinoReader.App", "src/Shared/Sirous.Reading.Mobile.Shared"];
     private static readonly string[] NotAndroid = ["/obj/", "/bin/", "/Platforms/iOS/", "/Platforms/Windows/"];
-    private static readonly string[] SdkTargets = ["_CreateBaseApk", "_CalculateProguardConfigurationFiles", "_CompileToDalvik", "_BuildApkEmbed", "SignAndroidPackage"];
+    private static readonly string[] SdkTargets = ["_CreateBaseApk", "_CalculateProguardConfigurationFiles", "_CompileToDalvik", "_BuildApkEmbed"];
+    private const string GuardHooks = "Build;Publish"; // public targets, so the guard is not silenced by the same renames as the steps
 
     [Fact]
     public void Every_picture_the_app_ships_or_names_is_on_the_kept_list()
@@ -68,7 +69,7 @@ public class AndroidResourceShrinkTests
     {
         Assert.Contains(@"<Import Project=""Platforms\Android\R8\DinoR8Resources.targets""", SourceText.Read(ProjectPath));
         string[] hooks = Regex.Matches(SourceText.Read(TargetsPath), @"AfterTargets=""([^""]+)""").Select(m => m.Groups[1].Value).ToArray();
-        Assert.Equal(SdkTargets, hooks);
+        Assert.Equal([.. SdkTargets, GuardHooks], hooks);
     }
 
     [Fact]
@@ -135,8 +136,43 @@ public class AndroidResourceShrinkTests
     public void A_renamed_SDK_target_fails_the_build(string target, string message)
     {
         using var build = new FakeBuild();
-        build.EditProject(p => p.Replace(target + "\"", target + "New\"", StringComparison.Ordinal));
+        build.Rename(target);
         build.Run().AssertFailed(message);
+    }
+
+    [Fact]
+    public void Every_hooked_SDK_target_renamed_at_once_fails_the_build()
+    {
+        using var build = new FakeBuild();
+        build.Rename(SdkTargets);
+        build.Run().AssertFailed("without shrinking its resources");
+    }
+
+    [Theory]
+    [InlineData("-p:AndroidLinkTool=")]
+    [InlineData("-p:AndroidLinkTool=proguard")]
+    public void A_bundle_made_without_R8_fails_the_build(string linkTool)
+    {
+        using var build = new FakeBuild();
+        build.Run(linkTool).AssertFailed("without shrinking its resources");
+    }
+
+    [Fact]
+    public void A_bundle_made_by_a_build_that_is_no_publish_is_guarded_too()
+    {
+        using var build = new FakeBuild();
+        build.Rename("_BuildApkEmbed");
+        build.Run("-t:Build").AssertFailed("without shrinking its resources");
+    }
+
+    [Theory]
+    [InlineData("Publish", "-p:AndroidPackageFormat=apk")]
+    [InlineData("Build", "-p:BuildingInsideVisualStudio=true")] // inside an IDE, Build packages nothing
+    public void A_build_that_makes_no_bundle_is_left_alone(string target, string property)
+    {
+        using var build = new FakeBuild();
+        build.Run("-t:" + target, property).AssertPassed();
+        Assert.Equal(property.EndsWith("apk", StringComparison.Ordinal), File.Exists(build.PathOf("obj/base.zip")));
     }
 
     [Fact]
@@ -231,7 +267,8 @@ public class AndroidResourceShrinkTests
         }
     }
 
-    /// <summary>A folder with made-up linked resources, trimmed assemblies and R8 output, and a project whose targets have the SDK's names and order.</summary>
+    /// <summary>A folder with made-up linked resources, trimmed assemblies and R8 output, and a project whose targets have the SDK's names and order (37.2.65): <c>dotnet publish</c> runs
+    /// Publish -> GetApplicationArtifacts -> Build -> _CompileDex, _CopyPackage, _Sign, and never SignAndroidPackage.</summary>
     private sealed class FakeBuild : IDisposable
     {
         /// <summary>What the made-up R8 removes.</summary>
@@ -243,8 +280,10 @@ public class AndroidResourceShrinkTests
         ];
 
         private const string Project = """
-            <Project DefaultTargets="SignAndroidPackage">
+            <Project DefaultTargets="Publish">
               <PropertyGroup>
+                <BuildDependsOn>_CompileDex</BuildDependsOn>
+                <BuildDependsOn Condition="'$(BuildingInsideVisualStudio)' != 'true'">$(BuildDependsOn);_CopyPackage;_Sign</BuildDependsOn>
                 <Configuration>Release</Configuration>
                 <TargetFramework>net11.0-android</TargetFramework>
                 <AndroidPackageFormat>aab</AndroidPackageFormat>
@@ -262,16 +301,22 @@ public class AndroidResourceShrinkTests
               <Import Project="{TARGETS}" />
               <Target Name="_CreateBaseApk" />
               <Target Name="DinoR8LoosenClassPins"><PropertyGroup><_DinoRid>android-arm64</_DinoRid></PropertyGroup></Target>
-              <Target Name="_CalculateProguardConfigurationFiles" DependsOnTargets="_CreateBaseApk" />
-              <Target Name="_CompileToDalvik" DependsOnTargets="_CalculateProguardConfigurationFiles" Inputs="classes.txt" Outputs="obj/stamp/_CompileToDalvik.stamp">
+              <Target Name="_CalculateProguardConfigurationFiles" />
+              <Target Name="_CompileToDalvik" DependsOnTargets="_CreateBaseApk;_CalculateProguardConfigurationFiles" Inputs="classes.txt" Outputs="obj/stamp/_CompileToDalvik.stamp">
                 <WriteLinesToFile File="r8-args.txt" Lines="$(AndroidR8ExtraArguments)" Overwrite="true" />
                 <Copy SourceFiles="r8-result.zip" DestinationFiles="$(_DinoR8ResourcesOut)" Condition="'$(_DinoR8ResourcesOut)' != ''" />
                 <Touch Files="$(_DinoR8ResourcesOut);obj/stamp/_CompileToDalvik.stamp" AlwaysCreate="true" />
               </Target>
-              <Target Name="_BuildApkEmbed" DependsOnTargets="_CompileToDalvik">
+              <Target Name="_CompileDex" DependsOnTargets="_CompileToDalvik" />
+              <Target Name="_BuildApkEmbed">
                 <Copy SourceFiles="$(_PackagedResources)" DestinationFiles="$(_BaseZipIntermediate)" />
               </Target>
-              <Target Name="SignAndroidPackage" DependsOnTargets="_BuildApkEmbed" />
+              <Target Name="_CopyPackage" DependsOnTargets="_BuildApkEmbed" />
+              <Target Name="_Sign" />
+              <Target Name="Build" DependsOnTargets="$(BuildDependsOn)" />
+              <Target Name="GetApplicationArtifacts" DependsOnTargets="Build" />
+              <Target Name="Publish" DependsOnTargets="GetApplicationArtifacts" />
+              <Target Name="SignAndroidPackage" DependsOnTargets="Build;_CopyPackage;_Sign" />
             </Project>
             """;
 
@@ -314,9 +359,18 @@ public class AndroidResourceShrinkTests
 
         public void WriteR8Result(string[] removed) => WriteResources("r8-result.zip", removed, keep: null);
 
-        public BuildResult Run()
+        /// <summary>What an SDK update that renames targets looks like: the target and every mention of it get the new name.</summary>
+        public void Rename(params string[] targets)
         {
-            var start = new ProcessStartInfo("dotnet", ["msbuild", "app.proj", "-nologo", "-nodeReuse:false", "-v:m"]) { WorkingDirectory = _folder, RedirectStandardOutput = true, RedirectStandardError = true };
+            foreach (string target in targets)
+            {
+                EditProject(p => Regex.Replace(p, $@"(?<!\w){target}(?!\w)", target + "New"));
+            }
+        }
+
+        public BuildResult Run(params string[] options)
+        {
+            var start = new ProcessStartInfo("dotnet", ["msbuild", "app.proj", "-nologo", "-nodeReuse:false", "-v:m", .. options]) { WorkingDirectory = _folder, RedirectStandardOutput = true, RedirectStandardError = true };
             foreach (string name in start.Environment.Keys.Where(k => k.StartsWith("MSBUILD", StringComparison.OrdinalIgnoreCase)).ToArray())
             {
                 start.Environment.Remove(name); // set by the `dotnet test` that runs this test, for its own SDK
