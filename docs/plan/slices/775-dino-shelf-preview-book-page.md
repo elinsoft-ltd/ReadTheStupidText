@@ -143,13 +143,12 @@ Decided by this session (the first four were in the plan the owner answered with
 - Final app code (build 41109fa8108e): `store-preview` passed on the Android emulator (page shape logged once per opening, the picture matches the mock); `store-fold` passed on fold8 (two-pane shape once per opening, both buttons visible).
 - The build just before the picture and first-draw fix (dab8287d1dd4): `store-tablet` passed; `shelf-new-books` passed on the S21 (96.8 s) and on the emulator (106 s). S21 timings: `GalleryPage.Build` 67 ms, first shelf layout 563 ms, settled 337 ms, preview open 302 ms the first time and 3 ms the second.
 - Windows VM, earlier the same day, on older app code than both builds: onboarding, launch and `dino-store` passed (`tools/desktop-vm/checks/dino-store.ps1` as rewritten in commit 5f991e6ec).
+- Windows VM, on the merged code (f3790b83e, `main` merged in): `dino-onboarding-keys`, `dino-onboarding`, `dino-launch` and `dino-store` passed. The end-of-preview pop-up shows the cover filling its frame, both buttons and no price; both buttons return to the book page, and Esc closes it. The one earlier stop at the voice step did not come back; cause unknown.
 
 **Not yet verified (part C)**
 
 - [phone] C1: start-up with a shelf of 5, 23 and 200 books, measured (the box stays open for it).
-- [session] The end-of-preview pop-up on Windows with the final code. The one VM run of the new package stopped in first-time setup at the voice step (`dino-onboarding-keys`), before the Store; this branch changes no setup file; cause unknown; one rerun is pending.
 - [session] A preview from the child's locked shelf on Windows.
-- [session] The last iOS change (picture and first-draw fix) is not compiled for iOS yet.
 - [session] The end page on an iPhone: its shape and safe areas.
 - [phone] Button text wrap in long languages (the icon rows in Farsi and Arabic too) and large text, and the picture's height on a 360 x 640 phone.
 - [phone] A Plus member's tap on the shelf that downloads and opens a book.
@@ -242,4 +241,5 @@ Also seen, not from a review:
 
 - src/Dino/DinoReader.Core/StoreLayout.cs:448 the title's top edge in the end page's picture is slightly cut, because the mock's own crop cuts it
 - On Windows the "Next sentence" tooltip can lie above the pop-up.
-- src/Dino/DinoReader.App/Platforms/iOS/IosSystemTheme.cs:25 iOS warning CA1422, there before this part
+- Seen on the Windows VM, not checked further: on the book page the three "Inside the book" tiles were blank beige in the screenshot `store-04-book-page.png`, possibly still loading.
+- src/Dino/DinoReader.App/Platforms/iOS/IosSystemTheme.cs:25 iOS CA1422 (`UIScreen.MainScreen`), older than this part: it is an error in a Debug compile on the PC and the only one there; main's release builds (run 52659196613) compile without it
