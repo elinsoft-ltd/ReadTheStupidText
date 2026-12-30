@@ -46,6 +46,8 @@ import { WINDOWS_CRON, runWindowsPoll } from "./store-notifications/windows";
 import type { WindowsEnv } from "./store-notifications/windows";
 import type { StatsEnv } from "./stats-rollup";
 import type { ProofSealEnv } from "./proof-seal.ts";
+import { sonosRuleOf } from "./sonos-link.ts";
+import type { SonosRuleEnv } from "./sonos-link.ts";
 
 /** Slice 346: the rate limit in front of `windows-ticket` (wrangler `ratelimits`, both configs). */
 interface TicketLimiterEnv {
@@ -135,7 +137,7 @@ function serveStories(request: Request, url: URL, env: Env, site: ResolvedSite, 
 // Slice 283: Dino Reader's anonymous Sonos music service (worker/sonos.ts).
 // Slice 289: each play is counted in `dino_usage` under the apps' own telemetry switch (declared further down: function declarations are hoisted).
 // Slice 438: every home links through the Dino app, so the SMAPI calls need a login token checked against the STATS D1 (worker/sonos-link.ts); without the binding every call faults (fail closed).
-function serveSonos(request: Request, url: URL, env: Env & EventsEnv & NinjalogEnv & StatsEnv & ProofSealEnv, site: ResolvedSite, ctx: ExecutionContext): Promise<Response> | Response {
+function serveSonos(request: Request, url: URL, env: Env & EventsEnv & NinjalogEnv & StatsEnv & ProofSealEnv & SonosRuleEnv, site: ResolvedSite, ctx: ExecutionContext): Promise<Response> | Response {
   if (site.product !== Product.DinoReader) return new Response("Not found", { status: 404 });
   const pathPrefix = site.home === "/" ? "" : DINO_PATH_PREFIX;
   // ctx.waitUntil is called as a method (destructuring it throws "Illegal invocation"); the play is counted after the answer is sent.
@@ -145,7 +147,7 @@ function serveSonos(request: Request, url: URL, env: Env & EventsEnv & NinjalogE
   const forwarded = withPath(request, url, site.path);
   if (isSonosReportingPath(site.path)) return handleSonosReporting(forwarded, env, pathPrefix, serveObject, usage, catalogue); // Slice 436: the players' play reports are the only place a Sonos play is counted
   // Slice 439: a linked home's subscription proof is checked with the paid gate's switch, store-call limit and cache (paidGateFor), never a second copy of them.
-  return handleSonos(forwarded, env, pathPrefix, serveObject, usage, catalogue, { db: env.STATS, subscription: paidGateFor(env).subscription, proofEnv: env, renewLimit: renewLimitFor(env) });
+  return handleSonos(forwarded, env, pathPrefix, serveObject, usage, catalogue, { db: env.STATS, subscription: paidGateFor(env).subscription, proofEnv: env, renewLimit: renewLimitFor(env), rule: sonosRuleOf(env) }); // Slice 771 B1: "Sonos needs Plus" and the reconnect months, two wrangler vars (off in the committed configs)
 }
 
 // Slice 282: Dino Reader's anonymous Alexa kid skill (worker/alexa.ts); each segment played is counted like a Sonos play.
