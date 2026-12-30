@@ -2,6 +2,8 @@
 
 **Product:** Dino
 
+*Built 2026-12-30 on `fix/s784` (items 1 to 4), not merged: [PR 2844](https://github.com/elinsoft-ltd/ReadTheStupidText/pull/2844) stays a draft. Not yet verified, see below.*
+
 **Touches:** `tools/dino/premade-audio/say-words.json` (new, under 20 lines), `tools/dino/premade-audio/say_words.py` (new, under 80 lines), `tools/dino/premade-audio/audio_cast.py` (under 40 lines), `tools/dino/premade-audio/generate.py` (under 20 lines), `tools/dino/premade-audio/test_say_words.py` (new, under 200 lines), `tools/dino/premade-audio/test_premade_audio.py` (under 60 lines), `tools/dino/premade-audio/README.md` (under 15 lines), `tools/dino/DinoReader.BookBuilder/SayWords.cs` (new, under 120 lines), `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs` (under 60 lines), `tests/Dino/DinoReader.Tests/SayWordsTests.cs` (new, under 240 lines), `.claude/skills/create-dino-story/SKILL.md` (under 5 lines), `.claude/skills/create-dino-story/fa-glossary.md` (under 10 lines), `.github/workflows/dino-store.yml` (under 3 lines), `.github/workflows/tools-selftests.yml` (under 3 lines), `.github/workflows/dinoreader.yml` (under 3 lines), `.claude/test-map.json` (under 5 lines), `content.lock` (2 lines)
 
 **Untried:** none
@@ -25,10 +27,10 @@ Owner, 2026-12-30, on a book page: "it says "shalaap" instead of "shaalaap". Thi
 
 ## Work
 
-1. [ ] The list, `say_words.py` and its use in `audio_cast.py` (one place, so `generate.py`, `batch.py`, `render_all.py` and `songs.py` all get it); songs keep the cast's own say only.
-2. [ ] `check-audio` (`SayWords.cs`, `AudioAlignment.cs`), reading the same file; CI triggers and `test-map.json` include the list.
-3. [ ] `create-dino-story/SKILL.md` and `fa-glossary.md`: when the owner corrects how a word is said, it goes into the list the same turn (docs budget rules).
-4. [ ] PC: re-record the affected Farsi lines of the shipped books (billy-goats-gruff, fisherman-and-jinni, gingerbread-man, gol-baghali-cat, little-red-hen, love-from-seagull-island, three-little-pigs, ugly-duckling, x-marks-the-treasure, destination-seagull-island, ant-and-grasshopper, freddy-and-the-slipper, town-mouse-country-mouse, red-riding-hood), rebuild their Farsi listening tracks, raise their versions, push the content. Books on unmerged branches are not touched.
+1. [x] The list, `say_words.py` and its use in `audio_cast.py` (one place, so `generate.py`, `batch.py`, `render_all.py` and `songs.py` all get it); songs keep the cast's own say only.
+2. [x] `check-audio` (`SayWords.cs`, `AudioAlignment.cs`), reading the same file; CI triggers and `test-map.json` include the list.
+3. [x] `create-dino-story/SKILL.md` and `fa-glossary.md`: when the owner corrects how a word is said, it goes into the list the same turn (docs budget rules).
+4. [x] PC: re-record the affected Farsi lines of the shipped books (billy-goats-gruff, fisherman-and-jinni, gingerbread-man, gol-baghali-cat, little-red-hen, love-from-seagull-island, three-little-pigs, ugly-duckling, x-marks-the-treasure, destination-seagull-island, ant-and-grasshopper, freddy-and-the-slipper, town-mouse-country-mouse, red-riding-hood), rebuild their Farsi listening tracks, raise their versions, push the content. Books on unmerged branches are not touched.
 
 ## Verification
 
@@ -36,6 +38,30 @@ Owner, 2026-12-30, on a book page: "it says "shalaap" instead of "shaalaap". Thi
 - Every shipped Farsi manifest passes the new check before the merge.
 - After the merge `dino-store.yml` uploads the changed books (read the run).
 
+## Changed while building
+
+- Item 4 (2026-12-30): 23 Gemini batch requests gave the 24 Farsi clips of the 14 books. Their Farsi listening tracks were rebuilt, their versions raised and the content pushed ([dino-content PR 49](https://github.com/elinsoft-ltd/dino-content/pull/49), open when this was written; `content.lock` pins `e44d53a0`).
+- The build also rewrote the two committed starter books, `gingerbread-man.dino` and `three-little-pigs.dino` (not in the Touches line).
+- Book steps on the PC: `check-audio` reported "All 308 audio manifests line up" (14 books x 22 languages) and the build passed for each book. BookBuilder `check` failed on this PC, naming other books' missing back covers and two other books (good-enough, tortoise-and-hare) whose pictures and audio were never pulled here; GitHub runs it with the full content.
+
+## From review
+
+- review read: `reviews/s784-high.md` findings 6/6 "although test-map.json sends it to dino-tests-1/2/3."
+- review read: `reviews/s784-medium.md` findings 1/1 "A render would still pick it up (the clip name changes)."
+- Applied #1, important (`reviews/s784-high.md`, fixer report in its Outcome section): `say-words.json` added to `dinoreader.yml`'s `pull_request.paths`.
+- Applied #4, small, promoted (`reviews/s784-high.md`, fixer report in its Outcome section): a text that holds a listed word must have been sent as the list spells it now, or as a cast `say` of that language. The check pass found its other part, a word removed from the list, still passing; that is listed below.
+- The check pass (`reviews/s784-medium.md`) found no important finding and one small one.
+
+## Small review findings (not fixed)
+
+- tools/dino/DinoReader.BookBuilder/SayWords.cs:84 a cast's own `say` that still holds a listed word can never pass `check-audio`, and the message says to render again (reviews/s784-high.md #2)
+- tools/dino/premade-audio/say_words.py:29 a vowel mark after a listed word's last letter (an ezafe kasra) is dropped by the replacement (reviews/s784-high.md #3)
+- tools/dino/DinoReader.BookBuilder/SayWords.cs:35 the C# and Python readers of the list accept different files (reviews/s784-high.md #5)
+- tools/dino/DinoReader.BookBuilder/AudioAlignment.cs:172 `ProblemsOfPack` is 33 lines, over the 3-30 line method rule (reviews/s784-high.md #6)
+- tools/dino/DinoReader.BookBuilder/SayWords.cs:93 removing a word from the list still leaves its old spelling passing (reviews/s784-medium.md #1)
+
 ## Not yet verified
 
-- The owner listens to a sample of the new clips (nobody here can hear audio).
+- [owner] Listen to a sample of the new Farsi clips (nobody here can hear audio).
+- [session] The Dino test groups (dino-tests-1/2/3, which hold `SayWordsTests`) and BookBuilder `check` with the full content pass on GitHub for PR 2844.
+- [session] After the merge, the `dino-store.yml` run uploads the 14 books.
