@@ -38,10 +38,37 @@ Google Play, release 1.150.9 (owner, 2026-12-30), two "Memory usage" points:
 - **Two silent faults to rule out:** the SDK's R8 step does not run again when only resources changed, and a file shrunk in place would be shrunk again. The step writes to its own file, takes the resources as an input, and the build fails when the shrunk file is missing or older than its input.
 - `Platforms/Android/R8/` exists already (`DinoR8Obfuscation.targets`, Slice 522); `.claude/test-map.json` changes only if its own check asks.
 
-- [ ] 1. Probe: one Release bundle and one Release APK with `--android-resources` passed to R8 and its output packaged. The bundle's resources are in the proto format; whether the APK's can be used is part of the probe. Write what worked and the exact step order here.
-- [ ] 2. The build step in `DinoR8Resources.targets`, Release and Android only, failing loudly when the SDK's step names change, so a build is never silently unshrunk.
-- [ ] 3. Protect every resource looked up by name: MAUI images, splash, icons, notification icons, fonts, raw sounds. The list comes from the code and from comparing the package before and after, not from memory. A test fails when a picture the app names is not in the kept list.
-- [ ] 4. Bundle size and resource count before and after, written here.
+- [x] 1. Probe: one Release bundle and one Release APK with `--android-resources` passed to R8 and its output packaged. The bundle's resources are in the proto format; whether the APK's can be used is part of the probe. Write what worked and the exact step order here.
+- [x] 2. The build step in `DinoR8Resources.targets`, Release and Android only, failing loudly when the SDK's step names change, so a build is never silently unshrunk.
+- [x] 3. Protect every resource looked up by name: MAUI images, splash, icons, notification icons, fonts, raw sounds. The list comes from the code and from comparing the package before and after, not from memory. A test fails when a picture the app names is not in the kept list.
+- [x] 4. Bundle size and resource count before and after, written here.
 - [ ] 5. Release build on the S21 (arm64 only): launch, shelf, reader, store, book page, settings, Dino Plus, the Sonos page, a notification and the lock-screen player, compared with the release before it for missing pictures.
+
+### Built (2026-12-30, items 1 to 4; SDK 37.2.65, R8 9.5.26)
+
+**Step order that works (bundle only):** aapt2 links into `$(_PackagedResources)` (`_CreateBaseApk`) -> the ids in every `R.java` lose `final` -> javac -> `DinoR8PrepareResources` reads the ids from `resources.pb`, scans the trimmed assemblies, writes the kept list and adds it as `res/raw/dino_generated_keep.xml` to a copy of the linked file, and passes `--android-resources <in> <out>` -> R8 (`_CompileToDalvik`) -> the output is checked and `_PackagedResources` is pointed at it -> `_BuildApkEmbed` packages it -> the packaged module is compared with R8's output -> after `SignAndroidPackage` the build fails if any of this did not run. The APK was built after a bundle and keeps all its resources (1,030 files; the kept file itself is the extra one).
+
+**What the probe corrected:**
+
+- The first candidate for the list was wrong: the trimmer puts each resource number straight into the code and drops the property, so the trimmed designer assembly lists almost nothing. The list is every 4-byte value in the 97 trimmed assemblies that is a resource id: 170 resources. It can hold too much, not too little.
+- R8 matches names with `_` for `.` and silently ignores a dotted name; the first run lost the `Maui.Material3` styles that way. The build now checks every kept name against R8's output.
+- R8 calls shrinking with `final` ids unsupported and warned 16,162 times, hence the step on `R.java`. The removed set was the same either way.
+- `AndroidR8ExtraArguments` goes into R8's response file as it is: one argument a line, no quotes.
+
+**Why the list is complete:**
+
+- .NET by number: of the 533 assemblies before trimming, 4 use the resource designer (MAUI 47 places, MAUI Controls 64, the app and Mobile.Shared only its base constructor); no AndroidX binding does. Of the 111 places, 94 hold the number, 14 are in code trimmed away, 3 concern `styleable` lists, 0 are missing.
+- With nothing kept, R8 would have removed 48 resources .NET uses, among them `layout/navigationlayout` and `layout/flyoutcontent`.
+- By name: MAUI pictures (`dino_icon`, `dino_wait`), icons, splash style and the Firebase strings are in `keep.xml`. Notification icons are Android's own. Fonts and sounds are assets: all 158 are unchanged.
+- Java: 1,094 reads of resource fields in the final code, 0 of a removed one. 9,975 references between resources and from the manifest, 0 to a removed one.
+
+| | Before | After |
+|---|---|---|
+| Resources with a value | 7,422 | 5,379 (190 of the 2,044 removed are `styleable` lists, only compiled into code) |
+| Files in `res/` | 1,029 (1,391,240 bytes compressed) | 790 (1,277,523) |
+| `resources.pb`, compressed | 651,865 bytes | 445,316 |
+| Bundle, unsigned | 28,397,389 bytes | 28,055,993 (341,396 less, 1.2%) |
+
+**Not yet verified:** item 5 on the S21; the release job on Linux (the pull request's Android job builds the same bundle there); whether Google's page then says shrinking is on.
 
 **Verification:** `node .github/scripts/test-map.mjs run`, item 5's screenshots, and the item 4 numbers. After the release, a *Watch* line reads Google's resource-shrinking point again for that version.
