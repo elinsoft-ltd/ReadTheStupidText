@@ -46,6 +46,11 @@ Decided by this session:
 
 Also touched, outside the first Touches line: `src/Dino/DinoReader.App/CornerTabs.cs` (under 20 lines: `TabView` and `LockView` had no user left). `TourSheetHold`, `TourSurface.StepSurface`, `TourGeometry.ChipOver`, `TourSide.Beside` and `TourLayout.PointerY` are deleted with the stops that used them.
 
+## Built (batch 3)
+
+- Found: the Windows check `dino-old-user-tour` showed no card because the Store home was still scrolled down and the Free books row was off screen; on the iPhone simulator the flows tapped Good Enough, which the live store sells, so the shelf locked it after the restart.
+- Changed: the tour's first stop now closes All books and scrolls the Store home to the top (`StorePage.TourShowHomeTop`, once per prepare, also when the Store is in front), with a source test; the two iOS flows tap the 2nd Free books card (The Three Little Pigs, free on the live list) instead of the 1st. Also touched: `src/Dino/DinoReader.App/Tour/StorePage.Tour.cs` (under 20 lines).
+
 ## Not yet verified
 
 - Android phone and foldable emulator: `onboarding-tour.yaml` and `dino-fold-onboarding-tour.yaml`: both stops show, the ⋮ locks the shelf with no options sheet, the retired step 3 opens on the locked shelf with no layer.

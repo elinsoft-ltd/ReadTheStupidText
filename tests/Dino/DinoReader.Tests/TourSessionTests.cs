@@ -294,4 +294,16 @@ public partial class TourUsageAndRemovalTests
         Assert.Contains("if (tile.Padding != room)", wide);
     }
 
+    [Fact]
+    public void TheFirstStopBringsTheStoreHomeToTheTop_AlsoWhenTheStoreIsAlreadyInFront()
+    {
+        string prepare = App("Tour", "GalleryPage.Tour.cs");
+        string store = App("Tour", "StorePage.Tour.cs");
+
+        Assert.Matches(@"if \(step == TourStep\.FreeBook\)\s*\{\s*_store\?\.TourShowHomeTop\(\);", prepare); // outside the tab-change branch, so a Store already in front is scrolled too
+        Assert.Contains("CloseAllBooks();", store);
+        Assert.Contains("HomeScroll.ScrollToAsync(0, 0, false)", store);
+        Assert.Contains("if (step == TourStep.FreeBook && !Pulls.TryPull(step))", Session()); // one prepare per stop and run: a person who scrolls on purpose afterwards is not pulled back
+    }
+
 }

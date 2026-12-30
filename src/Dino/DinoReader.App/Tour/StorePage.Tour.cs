@@ -17,6 +17,13 @@ public partial class StorePage
 	/// <summary>What T1 needs to know: free books on the shelf, a tappable free row, rows loaded. NoFreeRow is true only when this tab is in front and the drawn home has no free books (decided from the plan, not from the row's visibility).</summary>
 	internal TourFreeShelf TourFreeShelf() => new(_allRows.Count(r => r.IsFree && r.IsOnShelf), IsVisible && _homeDrawnWithoutFree, _allRows.Count > 0);
 
+	/// <summary>Slice 778: the tour's first stop is about to ring the Free books row, so the Store shows its home from the top (All books closed, the scroll back at the start); a home left scrolled down hid the row and the tour waited with no card. Called once per prepare of that stop, on the UI thread, so a person who scrolls on purpose afterwards is not pulled back.</summary>
+	internal void TourShowHomeTop()
+	{
+		CloseAllBooks(); // does nothing while All books is not open
+		_ = BackgroundWork.Run(FallbackArea.Store, () => HomeScroll.ScrollToAsync(0, 0, false), FallbackReason.StoreFailed);
+	}
+
 	private void OnHomeCardOpened(object? sender, EventArgs e) // no-tap-count: opening a book is navigation (a free book's tap at T1 is counted by the shelf's own Book press, see below)
 	{
 		if (TourSession.Current == TourStep.FreeBook && (sender as StoreCardView)?.Row is { IsFree: true } row)

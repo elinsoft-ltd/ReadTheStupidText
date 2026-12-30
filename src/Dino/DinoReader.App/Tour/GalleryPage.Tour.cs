@@ -69,5 +69,10 @@ public partial class GalleryPage
 		{
 			_mode.SelectTab(wanted);
 		}
+
+		if (step == TourStep.FreeBook)
+		{
+			_store?.TourShowHomeTop(); // Slice 778: also when the Store was already in front; a page not built yet starts at the top by itself
+		}
 	}
 }

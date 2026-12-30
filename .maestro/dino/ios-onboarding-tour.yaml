@@ -58,8 +58,10 @@ name: iOS two-stop tour after setup, killed at stop 2 and resumed, the tap on th
     timeout: 120000
 - assertVisible: "Start with a free book"
 - takeScreenshot: shot-ios-T1
+# index 1 = The Three Little Pigs, the 2nd card of the Free books row (the row is above Highlights, so it comes first on the screen; the 3rd card may be cut off at the right edge). The live store sells Good Enough (card 0), and a sold book is locked on the shelf after the restart; Pigs is free on the live list (Testing/CLAUDE.md).
 - tapOn:
     id: StoreCard
+    index: 1
     waitToSettleTimeoutMs: 500
 # Stop 2, then killed
 - extendedWaitUntil:
