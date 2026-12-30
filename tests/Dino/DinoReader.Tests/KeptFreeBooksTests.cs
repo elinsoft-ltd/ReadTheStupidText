@@ -107,6 +107,14 @@ public class KeptFreeBooksTests
     }
 
     [Fact]
+    public void ARestoredKeptBook_CountsAsOwned_SoARestoreFetchesItFromTheStore()
+    {
+        bool owned = KeptFreeBooks.IsKept(Kept, BookUnlock.Free, onShelf: false); // the record the restore wrote, the book not on the shelf yet
+        Assert.Equal(LegacyBookSource.Store, BookAccess.LegacyBookChoice(BookSale.Paid, owned, storeCanSupply: true));
+        Assert.Equal(LegacyBookSource.ListOnly, BookAccess.LegacyBookChoice(BookSale.Paid, KeptFreeBooks.IsKept(Other, BookUnlock.Free, false), storeCanSupply: true));
+    }
+
+    [Fact]
     public void TheAppsFourIds_AreTheWorkers()
     {
         string source = File.ReadAllText(Path.Combine(RepoRoot(), "worker", "kept-free.ts"));

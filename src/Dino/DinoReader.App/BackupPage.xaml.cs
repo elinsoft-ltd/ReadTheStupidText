@@ -463,7 +463,7 @@ public partial class BackupPage : ContentPage, IGrownUpPage, ICornerSubPage
 	private async Task<bool> TryGetOneAsync(MissingBook book, StoreItem? item, string path, List<Story> shelfAdded)
 	{
 		BookSale access = BookAccess.LegacyAccess(item is not null, item is not null && BookAccess.IsSold(_store.Sales.EnabledForOffer, item));
-		bool owned = item is not null && BookAccess.OwnedProduct(item, _store.Sales.Purchases.Snapshot.Owned) is not null;
+		bool owned = (item is not null && BookAccess.OwnedProduct(item, _store.Sales.Purchases.Snapshot.Owned) is not null) || _store.Sales.IsKept(book.Id, onShelf: false); // Slice 773: a kept free book's restored Free record counts as owned
 		LegacyBookSource first = BookAccess.LegacyBookChoice(access, owned, storeCanSupply: item is not null);
 		if (first == LegacyBookSource.Store && await TryGetBookAsync(item!, path))
 		{

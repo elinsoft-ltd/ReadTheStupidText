@@ -1387,7 +1387,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	// Slice 754 B3: a download no longer waits for the settings, so while they are unknown the record counts the book as sold; "free" would be kept for good on a book the subscription opened.
 	private void RecordUnlock(StoreItem item)
 	{
-		if (sales.IsKeptForRequest(item.Id))
+		if (sales.IsKeptAndSold(item))
 		{
 			sales.CountKept(item.Id, item.Language, KeptFreeDetail.Download); // Slice 773 A4; the record stays Free: Merge never replaces it
 		}
