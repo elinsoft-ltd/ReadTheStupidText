@@ -194,7 +194,7 @@ public enum PriceNotice
 }
 
 /// <summary>A listed book's state and the card it gets; <see cref="Price"/> is the store's own localised string, only for <see cref="StoreAction.Buy"/>.</summary>
-public sealed record StoreCardPlan(BookState State, StoreAction Action, string? Price);
+public sealed record StoreCardPlan(BookState State, StoreAction Action, string? Price, bool PlusOnly = false, BookPrice? Detail = null);
 
 /// <summary>
 /// The pure rules for selling books (Slice 346, Decision 4): which listed books are sold, what the store page shows for one, and when a book on the shelf may be updated or
@@ -300,7 +300,7 @@ public static class BookAccess
     }
 
     /// <summary>What the store card shows for the book; <paramref name="price"/> is the store's formatted price for the book's product, or null when not known; <paramref name="answer"/> is how the latest store read went (Slice 358): only a store that was not reached makes a missing price "connect to buy", every other way of having no price is "not for sale now".</summary>
-    public static StoreCardPlan Plan(bool paidBooksOn, StoreItem item, bool onShelf, IReadOnlySet<string> owned, IReadOnlySet<string> pending, string? price, StoreAnswer answer = StoreAnswer.NotReached, bool lapsed = false, bool finishing = false)
+    public static StoreCardPlan Plan(bool paidBooksOn, StoreItem item, bool onShelf, IReadOnlySet<string> owned, IReadOnlySet<string> pending, string? price, StoreAnswer answer = StoreAnswer.NotReached, bool lapsed = false, bool finishing = false, BookPrice? detail = null, bool priceRead = true)
     {
         BookState state = StateOf(paidBooksOn, item, onShelf, owned, pending, lapsed, finishing);
         StoreAction action = state switch
@@ -311,8 +311,30 @@ public static class BookAccess
             BookState.Finishing => StoreAction.Finishing,
             _ => BuyableAction(price, answer),
         };
-        return new StoreCardPlan(state, action, action == StoreAction.Buy ? price : null);
+        return new StoreCardPlan(state, action, action == StoreAction.Buy ? price : null, IsPlusOnly(state, action, answer, priceRead), action == StoreAction.Buy && detail?.Shown == price ? detail : null);
     }
+
+    /// <summary>
+    /// Slice 775 part A: the state <b>Plus only</b>: a paid book the store was asked about in full (<see cref="StoreAnswer.Answered"/>) and has no product for, and only once a price read of this session really ended (<c>priceRead</c>: at a cold start the answer says Answered before the first read has ended). Prices still loading, a failed or partly failed read, a store that was not reached,
+    /// purchases forbidden and payments blocked are never Plus only (the answer says so); a book that is owned, waiting, finishing or on the shelf is not buyable and so never Plus only. Its action stays
+    /// <see cref="StoreAction.NotForSaleNow"/> (no price, no Buy) until part D draws it.
+    /// </summary>
+    public static bool IsPlusOnly(BookState state, StoreAction action, StoreAnswer answer, bool priceRead = true) =>
+        priceRead && state == BookState.Buyable && action == StoreAction.NotForSaleNow && answer == StoreAnswer.Answered;
+
+    /// <summary>Slice 775 part A: whether two kept price-detail sets are the same by value (offer, full price, currency and amount of every product), so a change of the details alone redraws a card.</summary>
+    public static bool SameDetails(IReadOnlyDictionary<string, BookPrice> left, IReadOnlyDictionary<string, BookPrice> right) =>
+        left.Count == right.Count && left.All(pair => right.TryGetValue(pair.Key, out BookPrice? other) && pair.Value == other);
+
+    /// <summary>
+    /// Slice 775 part A: the product the Buy button buys for a book: its first product that is not a subscription plan. <c>StorePage.BuyAsync</c> picks it the same way (<c>row.Item.Products.FirstOrDefault(p => !SubscriptionProducts.Is(p))</c>);
+    /// the price shown is the price of this very product, so the price and the charge always belong to one product.
+    /// </summary>
+    public static string? BuyProductOf(StoreItem item) => item.Products.FirstOrDefault(product => !SubscriptionProducts.Is(product));
+
+    /// <summary>Slice 775 part A: what the store said about the book's own product (<see cref="BuyProductOf"/>), or null: never another book's product or a group's.</summary>
+    public static BookPrice? DetailOf(StoreItem item, IReadOnlyDictionary<string, BookPrice>? details) =>
+        BuyProductOf(item) is { } product && details is not null && details.TryGetValue(product, out BookPrice? detail) ? detail : null;
 
     /// <summary>Slice 754 part D: whether the store said this book, or a plan that includes it, was bought and has not listed it yet (<see cref="OwnershipLedger.Finishing"/>).</summary>
     public static bool IsFinishing(StoreItem item, IReadOnlySet<string> finishing) =>
@@ -378,32 +400,25 @@ public static class BookAccess
     /// <summary>The one definition of "has a price" (Slice 358): a blank or whitespace-only price is no price.</summary>
     public static bool HasPrice(string? price) => !string.IsNullOrWhiteSpace(price);
 
-    /// <summary>The price the card shows for a book: its price group's (Slice 647a), else the first non-blank price among its products (its own or a bundle's), or null.</summary>
+    /// <summary>Slice 775 part A: the price the card shows for a book is the store's price of the book's own product, the one Buy buys (<see cref="BuyProductOf"/>); a price group's product, a bundle's or another book's is never shown for it. Null when that product has no (non-blank) price.</summary>
     public static string? PriceOf(StoreItem item, IReadOnlyDictionary<string, string> prices) =>
-        item.Products.Where(product => !SubscriptionProducts.Is(product)).Prepend(item.PriceProductId ?? string.Empty).Select(product => prices.GetValueOrDefault(product)).FirstOrDefault(HasPrice); // never a subscription's price (Slice 384)
+        BuyProductOf(item) is { } product && HasPrice(prices.GetValueOrDefault(product)) ? prices[product] : null;
 
     /// <summary>
-    /// Slice 647a: the products a price read asks the store about: for each paid book the one product of its price group (with the subscription plans that unlock it), whatever the number of books;
-    /// a listing with no price group (an older Worker or saved listing) asks every product of the book, as before. Ownership is read separately and does not depend on this list.
+    /// Slice 775 part A: the products a price read asks the store about: the own product of every paid book (what Buy buys), with the subscription plans that unlock it, so every book is priced by its own product
+    /// (the price group of Slice 647a is no longer asked: it showed one book's price on another). Ownership is read separately and does not depend on this list.
     /// </summary>
     public static string[] PriceProductsOf(IEnumerable<StoreItem> items) =>
         [.. items.Where(item => item.Sale == BookSale.Paid).SelectMany(AskedFor).Distinct()];
 
     private static IEnumerable<string> AskedFor(StoreItem item) =>
-        item.PriceProductId is { } group ? item.Products.Where(SubscriptionProducts.Is).Prepend(group) : item.Products;
+        item.Products.Where(SubscriptionProducts.Is).Concat(BuyProductOf(item) is { } own ? [own] : []);
 
     /// <summary>
-    /// Slice 754: the products to ask when the store gave no price for a group's product: the own (and bundle) products of every paid book that still has no price, so one missing product never leaves every book without one.
-    /// Empty when every book has a price, and for a listing with no price group (<see cref="PriceProductsOf"/> asked those already).
+    /// Slice 754, changed by Slice 775 part A: the products to ask once more when the first answer left a book without a price. Every book's own product is asked in the first call now (<see cref="PriceProductsOf"/>),
+    /// and a bundle's price is never shown for a book, so there is nothing more to ask: always empty. Kept so <see cref="PriceAsk.CompleteAsync"/> and its callers stay as they were.
     /// </summary>
-    public static string[] OwnProductsToAsk(IReadOnlyCollection<StoreItem> items, IReadOnlyDictionary<string, string> prices)
-    {
-        string[] asked = PriceProductsOf(items);
-        return [.. items.Where(item => item.Sale == BookSale.Paid && item.PriceProductId is not null && PriceOf(item, prices) is null)
-            .SelectMany(item => item.Products.Prepend(item.ProductId ?? string.Empty))
-            .Where(product => product.Length > 0 && !SubscriptionProducts.Is(product) && !asked.Contains(product))
-            .Distinct()];
-    }
+    public static string[] OwnProductsToAsk(IReadOnlyCollection<StoreItem> items, IReadOnlyDictionary<string, string> prices) => [];
 
     /// <summary>Slice 754: the shown prices without a saved price of a group's product when the store itself priced the group's books one by one: each card then shows its own live price, never yesterday's price of another book.</summary>
     public static IReadOnlyDictionary<string, string> PreferOwnPrices(IReadOnlyDictionary<string, string> shown, IReadOnlyDictionary<string, string> live, IEnumerable<StoreItem> items)
@@ -497,6 +512,28 @@ public static class BookAccess
         return merged;
     }
 
+    /// <summary>
+    /// Slice 775 part A: the kept price details after a read, by the same rule as <see cref="KeepPrices"/>: a product this read priced takes this read's details (or none, when the store gave none beside it, so an old offer never
+    /// outlives its price); a product the read did not price keeps what it had.
+    /// </summary>
+    public static IReadOnlyDictionary<string, BookPrice> KeepDetails(IReadOnlyDictionary<string, BookPrice> previous, IReadOnlyDictionary<string, string> prices, IReadOnlyDictionary<string, BookPrice>? fresh)
+    {
+        var merged = new Dictionary<string, BookPrice>(previous, StringComparer.Ordinal);
+        foreach (string product in prices.Where(p => HasPrice(p.Value)).Select(p => p.Key))
+        {
+            if (fresh is not null && fresh.TryGetValue(product, out BookPrice? detail) && detail.Shown == prices[product])
+            {
+                merged[product] = detail;
+            }
+            else
+            {
+                merged.Remove(product);
+            }
+        }
+
+        return merged;
+    }
+
     /// <summary>The header value for a request about a sold book: <c>&lt;store&gt;:&lt;productId&gt;:&lt;token&gt;</c>, or null when the book is not sold or no proof is held.</summary>
     public static string? ProofHeader(bool paidBooksOn, StoreItem item, IReadOnlyDictionary<string, string> proofs, string store)
     {
@@ -514,7 +551,7 @@ public static class BookAccess
 /// Slice 754: what the store said about prices. <paramref name="Failed"/> with its <paramref name="Code"/> is a refusal or an error (Play's 3: the store cannot take payments); not failed with a product absent from
 /// <paramref name="Prices"/> is a missing price. <paramref name="TrialAvailable"/> is the store's answer about the free trial, null when it gave none.
 /// </summary>
-public sealed record PriceAnswer(IReadOnlyDictionary<string, string> Prices, bool Failed = false, int? Code = null, string? Currency = null, bool? TrialAvailable = null);
+public sealed record PriceAnswer(IReadOnlyDictionary<string, string> Prices, bool Failed = false, int? Code = null, string? Currency = null, bool? TrialAvailable = null, IReadOnlyDictionary<string, BookPrice>? Details = null);
 
 /// <summary>
 /// Slice 754: the products of one price read (<see cref="BookAccess.PriceProductsOf"/>), which also knows what to ask next when the group's product has no price, and who wants the prices before what the account owns has been read.
@@ -565,15 +602,9 @@ public sealed class PriceAsk(IReadOnlyCollection<StoreItem> items, Action<PriceA
 /// <summary>Slice 754: a price group whose own product the store no longer has, although its books were priced one by one: every card has a price, so nothing else says it. Told once per session.</summary>
 public sealed class MissingGroupReport
 {
-    private int _taken;
-
     /// <summary>The names of those groups (<see cref="PriceReport.GroupsOf"/>) in this read's <paramref name="prices"/>, the first time there are any, else null.</summary>
-    public string? Take(IEnumerable<StoreItem> items, IReadOnlyDictionary<string, string> prices)
-    {
-        StoreItem[] fallenBack = [.. items.Where(item => item.Sale == BookSale.Paid && item.PriceProductId is { } group
-            && !BookAccess.HasPrice(prices.GetValueOrDefault(group)) && BookAccess.PriceOf(item, prices) is not null)];
-        return fallenBack.Length > 0 && Interlocked.Exchange(ref _taken, 1) == 0 ? PriceReport.GroupsOf(fallenBack) : null;
-    }
+    /// <remarks>Slice 775 part A: a group's product is no longer asked (every book is priced by its own product), so a missing group price says nothing and this is always null.</remarks>
+    public string? Take(IEnumerable<StoreItem> items, IReadOnlyDictionary<string, string> prices) => null;
 }
 
 /// <summary>Slice 754: whether the store's purchase sheet may open for a product.</summary>

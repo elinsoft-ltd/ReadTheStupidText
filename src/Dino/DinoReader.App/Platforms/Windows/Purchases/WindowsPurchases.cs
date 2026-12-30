@@ -35,11 +35,11 @@ public sealed class WindowsPurchases : IBookPurchases
             return PurchaseSnapshot.Empty with { Failure = failure, Retryable = failure != StoreCause.NotAssociated }; // the cause travels with this read, never in a field another read could overwrite (Slice 460)
         }
 
-        (Dictionary<string, string> prices, bool pricesFailed, int? storeCode, bool retry, string? currency) = await QueryPricesAsync(context);
+        (Dictionary<string, string> prices, bool pricesFailed, int? storeCode, bool retry, string? currency, Dictionary<string, BookPrice> details) = await QueryPricesAsync(context, productIds);
         (HashSet<string> owned, bool ok, SubscriptionStatus? subscription, bool retryOwned) = await QueryOwnedAsync(context);
         Dictionary<string, string> proofs = await ProofsAsync(context, owned);
         // Slice 397: TrialAvailable stays null. StoreSubscriptionInfo.HasTrialPeriod says the SKU has a trial configured, not that this account may still use it, so Windows keeps "Try free" (Decision 4) until the Store answers eligibility.
-        return new PurchaseSnapshot(prices, owned, new HashSet<string>(), proofs, ok, pricesFailed, Subscription: subscription, StoreCode: pricesFailed ? storeCode : null, Retryable: retry || retryOwned, Currency: currency);
+        return new PurchaseSnapshot(prices, owned, new HashSet<string>(), proofs, ok, pricesFailed, Subscription: subscription, StoreCode: pricesFailed ? storeCode : null, Retryable: retry || retryOwned, Currency: currency, Details: details);
     }
 
     // The Store has no separate restore: the account's add-ons are read again.
@@ -64,7 +64,7 @@ public sealed class WindowsPurchases : IBookPurchases
         bool mayPass = false;
         ProductAsk asked = await BuyTimeAsk.AskAsync(() => _products.ContainsKey(productId), async () =>
         {
-            (_, bool failed, int? queryCode, bool retry, _) = await QueryPricesAsync(context);
+            (_, bool failed, int? queryCode, bool retry, _, _) = await QueryPricesAsync(context);
             askCode = failed ? queryCode : null;
             mayPass = retry;
             return !failed;
@@ -195,14 +195,18 @@ public sealed class WindowsPurchases : IBookPurchases
         }
     }
 
-    private async Task<(Dictionary<string, string> Prices, bool Failed, int? Code, bool Retry, string? Currency)> QueryPricesAsync(StoreContext context)
+    // Slice 775 part A: the Store answers for every add-on of the app in this one call (never one per book), so there is nothing to split. The price details: the shown text, the currency, and the base (normal) text with the Store's own
+    // IsOnSale flag; Windows gives no plain number (FormattedPrice and FormattedBasePrice are text), so an offer is judged by the flag and by the two texts differing (BookPrice.IsOffer).
+    private async Task<(Dictionary<string, string> Prices, bool Failed, int? Code, bool Retry, string? Currency, Dictionary<string, BookPrice> Details)> QueryPricesAsync(StoreContext context, IReadOnlyCollection<string>? asked = null)
     {
+        asked ??= [];
         var prices = new Dictionary<string, string>();
+        var details = new Dictionary<string, BookPrice>();
         string? currency = null; // Slice 647 part B: StorePrice.CurrencyCode (ISO 4217) of the add-on prices
         if (await StoreTimeLimit.AnswerAsync(context.GetAssociatedStoreProductsAsync([DurableKind]).AsTask(), QueryTimeout) is not { } result)
         {
             PurchaseTrace.Line($"product details: no answer in {QueryTimeout.TotalSeconds:0} s");
-            return (prices, true, StoreCodes.None, true, null); // as Android's: a failed query, asked again
+            return (prices, true, StoreCodes.None, true, null, details); // as Android's: a failed query, asked again
         }
 
         foreach (StoreProduct product in result.Products.Values)
@@ -212,13 +216,20 @@ public sealed class WindowsPurchases : IBookPurchases
                 _products[product.InAppOfferToken] = product;
                 prices[product.InAppOfferToken] = product.Price.FormattedPrice;
                 currency ??= product.Price.CurrencyCode;
+                if (BookPrice.From(product.Price.FormattedPrice, null, product.Price.CurrencyCode, product.Price.FormattedBasePrice, null, product.Price.IsOnSale) is { } read)
+                {
+                    details[product.InAppOfferToken] = read;
+                }
             }
         }
+
+        string none = string.Join(",", _products.Keys.Concat(asked).Distinct(StringComparer.Ordinal).Where(id => !prices.ContainsKey(id))); // the asked ids the Store returned no add-on for are named too, like the Android line's no_product
+        PurchaseTrace.Line($"price fields: priced={prices.Count} no_price=[{none}] " + string.Join(" ", details.Select(d => $"{d.Key}[currency={d.Value.Currency is not null} normal={d.Value.Normal is not null} sale={d.Value.StoreSaysOnSale}]"))); // Slice 775 part A1 probe: which fields the Store gave; ids and field names only
 
         int hresult = result.ExtendedError?.HResult ?? 0;
         bool failed = hresult != 0; // a Store error is billing_error; an answer with no priced add-on is prices_missing
         PurchaseTrace.Line($"product details: hresult=0x{hresult:X8} got={result.Products.Count} priced={prices.Count}");
-        return (prices, failed, StoreCodes.OfHResult(hresult), PriceReadRetry.RetriesWindows(hresult), currency); // Slice 565: the HRESULT's low 16 bits are the row's store code
+        return (prices, failed, StoreCodes.OfHResult(hresult), PriceReadRetry.RetriesWindows(hresult), currency, details); // Slice 565: the HRESULT's low 16 bits are the row's store code
     }
 
     private static async Task<(HashSet<string> Owned, bool Ok, SubscriptionStatus? Subscription, bool Retry)> QueryOwnedAsync(StoreContext context)

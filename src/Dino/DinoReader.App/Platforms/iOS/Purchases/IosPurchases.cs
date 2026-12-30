@@ -70,7 +70,7 @@ public sealed class IosPurchases : IBookPurchases, IDisposable
         }
 
         StoreKitEntitlements? owned = await entitlements;
-        return Snapshot(new Dictionary<string, string>(answer.Prices), owned) with { PricesFailed = answer.Failed, Restricted = restricted, TrialAvailable = answer.TrialAvailable, StoreCode = answer.Failed ? answer.Code : null, Retryable = retry || owned is null, Currency = answer.Currency }; // Slice 647a: a failed entitlements read is asked again too
+        return Snapshot(new Dictionary<string, string>(answer.Prices), owned) with { PricesFailed = answer.Failed, Restricted = restricted, TrialAvailable = answer.TrialAvailable, StoreCode = answer.Failed ? answer.Code : null, Retryable = retry || owned is null, Currency = answer.Currency, Details = answer.Details }; // Slice 647a: a failed entitlements read is asked again too
     }
 
     // Slice 754: the prices of one read: the asked products, and in the same read the books' own products when the group's has no price.
@@ -79,9 +79,9 @@ public sealed class IosPurchases : IBookPurchases, IDisposable
         bool retry = false;
         async Task<PriceAnswer> QueryAsync(IReadOnlyCollection<string> ids)
         {
-            (Dictionary<string, string> prices, bool failed, bool? trialAvailable, int? code, bool again, string? currency) = await QueryPricesAsync(bridge, ids, cancel);
+            (Dictionary<string, string> prices, bool failed, bool? trialAvailable, int? code, bool again, string? currency, Dictionary<string, BookPrice> details) = await QueryPricesAsync(bridge, ids, cancel);
             retry |= again;
-            return new PriceAnswer(prices, failed, code, currency, trialAvailable);
+            return new PriceAnswer(prices, failed, code, currency, trialAvailable, details);
         }
 
         PriceAnswer answer = await QueryAsync(productIds);
@@ -345,11 +345,11 @@ public sealed class IosPurchases : IBookPurchases, IDisposable
 
     // Failed is true when the request failed, timed out or came back with no priced product and no invalid id named, after one retry (billing_error when the device has internet); products Apple names as unknown come back as no price (prices_missing).
     // TrialAvailable (Slice 397) is Apple's per-account answer (isEligibleForIntroOffer) for the subscription plans; null when the request failed or the answer has none, which keeps "Try free".
-    private static async Task<(Dictionary<string, string> Prices, bool Failed, bool? TrialAvailable, int? Code, bool Retry, string? Currency)> QueryPricesAsync(StoreKit2Bridge bridge, IReadOnlyCollection<string> productIds, CancellationToken cancel)
+    private static async Task<(Dictionary<string, string> Prices, bool Failed, bool? TrialAvailable, int? Code, bool Retry, string? Currency, Dictionary<string, BookPrice> Details)> QueryPricesAsync(StoreKit2Bridge bridge, IReadOnlyCollection<string> productIds, CancellationToken cancel)
     {
         if (productIds.Count == 0)
         {
-            return ([], false, null, null, false, null);
+            return ([], false, null, null, false, null, []);
         }
 
         (string? answer, PriceVerdict verdict, Dictionary<string, string> prices, IReadOnlyList<string> invalid) = await AskProductsAsync(bridge, productIds, cancel);
@@ -357,7 +357,7 @@ public sealed class IosPurchases : IBookPurchases, IDisposable
         if (PriceAnswerJudge.IsFailedQuery(verdict))
         {
             PurchaseTrace.Line($"products request failed verdict={verdict} error={(answer is null ? "timeout" : StoreKit2Answers.Error(answer) ?? "none")} asked={productIds.Count}"); // the domain and code only, never the localized text; "none" with NoneKnown: an ok answer with no product and no invalid id
-            return ([], true, null, StoreCodes.OfStoreKitPrices(answer is not null, answer is null ? null : StoreKit2Answers.Error(answer)), retry, null); // Slice 565: the StoreKit code after "domain:" travels with the read; an ok-but-empty answer has none; Slice 754 E2: no answer in time has its own
+            return ([], true, null, StoreCodes.OfStoreKitPrices(answer is not null, answer is null ? null : StoreKit2Answers.Error(answer)), retry, null, []); // Slice 565: the StoreKit code after "domain:" travels with the read; an ok-but-empty answer has none; Slice 754 E2: no answer in time has its own
         }
 
         PurchaseTrace.Line($"products response: verdict={verdict} got={prices.Count} of={productIds.Count} invalid={string.Join(",", invalid)}"); // product ids Apple does not know (not yet approved, not for sale in this storefront, or a wrong id)
@@ -367,7 +367,9 @@ public sealed class IosPurchases : IBookPurchases, IDisposable
             PurchaseTrace.Line($"subscription trial available={(trialAvailable?.ToString() ?? "unknown")}"); // Slice 397: which card branch the next read shows (offer with the trial, or the plain price); the same line as Android's
         }
 
-        return (prices, false, trialAvailable, null, retry, PriceAnswerJudge.CurrencyOf(answer));
+        Dictionary<string, BookPrice> details = PriceAnswerJudge.DetailsOf(answer);
+        PurchaseTrace.Line($"price fields: priced={prices.Count} of={productIds.Count} no_product=[{string.Join(",", invalid)}] " + string.Join(" ", details.Select(d => $"{d.Key}[amount={d.Value.Amount is not null} currency={d.Value.Currency is not null} normal=False]"))); // Slice 775 part A1 probe: Apple's normal price is part B's, so never here
+        return (prices, false, trialAvailable, null, retry, PriceAnswerJudge.CurrencyOf(answer), details);
     }
 
     private static async Task<(string? Answer, PriceVerdict Verdict, Dictionary<string, string> Prices, IReadOnlyList<string> Invalid)> AskProductsAsync(StoreKit2Bridge bridge, IReadOnlyCollection<string> productIds, CancellationToken cancel)

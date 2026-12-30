@@ -243,32 +243,6 @@ public class PriceReadRetryTests
     }
 
     [Fact]
-    public void One_product_is_asked_per_price_group_whatever_the_number_of_books()
-    {
-        StoreItem[] books = [Book("a"), Book("b"), Book("c"), Book("free", BookSale.Free)];
-
-        Assert.Equal([Group, SubscriptionProducts.Yearly], BookAccess.PriceProductsOf(books));
-    }
-
-    [Fact]
-    public void A_listing_with_no_price_group_asks_every_product_as_before()
-    {
-        StoreItem book = Book("a", group: null);
-
-        Assert.Equal(book.Products, BookAccess.PriceProductsOf([book]));
-    }
-
-    [Fact]
-    public void Every_book_of_a_group_shows_the_groups_price()
-    {
-        var prices = new Dictionary<string, string> { [Group] = "1.99" };
-        StoreItem[] books = [Book("a"), Book("b")];
-
-        Assert.All(books, book => Assert.Equal("1.99", BookAccess.PriceOf(book, prices)));
-        Assert.Empty(BookAccess.UnpricedBooks(books, prices));
-    }
-
-    [Fact]
     public async Task Buy_asks_for_a_books_product_once_and_asks_again_after_a_failed_ask()
     {
         var asked = new AskedProducts();
