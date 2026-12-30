@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
-  APPS, DINO_WEBSITE_URL, LANGUAGES, languagesFor, buildListings, listingsFolder, findListingKey, mergeListings, dinoTitles, parseDino, parseRtst, sectionBody, validateListing, labelValue, websiteFor,
+  APPS, DINO_WEBSITE_URL, LANGUAGES, languagesFor, buildListings, listingsFolder, findListingKey, mergeListings, dinoTitles, parseDino, parseRtst, sectionBody, validateListing, labelValue, websiteFor, MODES,
 } from './store-listings.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -105,6 +107,49 @@ test('mergeListings changes only the four fields of built languages', () => {
   assert.equal(out.Listings.da.BaseListing.Title, 'T2');
   assert.equal(SUBMISSION.Listings.fr.BaseListing.Title, 'old');
   assert.deepEqual(out.Listings.da.BaseListing.Images, [{ A: 1 }]);
+});
+
+const BUILT_FR_DA = { fr: { baseListing: { title: 'T', shortDescription: 'S', description: 'D', keywords: ['k'] } }, da: { baseListing: { title: 'T2', shortDescription: 'S2', description: 'D2', keywords: ['k2'] } } };
+const MODE_TITLES = { en: 'Dino', de: 'Dino DE' };
+
+test('mergeListings full mode reports nothing left out when every language went in', () => {
+  assert.deepEqual(mergeListings(SUBMISSION, BUILT_FR_DA).leftOut, []);
+});
+
+test('mergeListings existing mode skips a new language, keeps the existing text and the titles', () => {
+  const { submission: out, leftOut } = mergeListings(SUBMISSION, BUILT_FR_DA, undefined, MODE_TITLES, MODES.existing);
+  assert.deepEqual(leftOut, ['da']);
+  assert.equal(out.Listings.da, undefined);
+  assert.equal(out.Listings.fr.BaseListing.Title, 'T');
+  assert.equal(out.Listings['en-us'].BaseListing.Title, 'Dino');
+});
+
+test('mergeListings titles mode sends no built text, only the titles, and names every built language as left out', () => {
+  const { submission: out, leftOut } = mergeListings(SUBMISSION, BUILT_FR_DA, undefined, MODE_TITLES, MODES.titles);
+  assert.deepEqual(leftOut, ['fr', 'da']);
+  assert.equal(out.Listings.da, undefined);
+  assert.equal(out.Listings.fr.BaseListing.Title, 'old');
+  assert.equal(out.Listings.fr.BaseListing.Description, undefined);
+  assert.equal(out.Listings['en-us'].BaseListing.Title, 'Dino');
+});
+
+test('mergeListings full mode names a language it could not make (no English images to copy)', () => {
+  const sub = { Pricing: { PriceId: 'Free' }, Listings: { fr: { BaseListing: { Title: 'old' } } } };
+  const { leftOut, warnings } = mergeListings(sub, BUILT_FR_DA);
+  assert.deepEqual(leftOut, ['da']);
+  assert.match(warnings.join(), /da: new language and no English listing images/);
+});
+
+test('the CLI writes the mode and the languages left out to --report, and rejects another mode', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'listings-'));
+  const sub = join(dir, 'draft.json');
+  writeFileSync(sub, JSON.stringify({ Pricing: { PriceId: 'Free' }, Listings: { 'en-us': { BaseListing: { Title: 'x', Images: [] } }, de: { BaseListing: { Title: 'd' } } } }));
+  const run = (mode) => spawnSync(process.execPath, [join(ROOT, '.github', 'scripts', 'store-listings.mjs'), '--app', 'dino', '--submission', sub, '--out', join(dir, 'm.json'), '--report', join(dir, 'r.json'), '--mode', mode], { encoding: 'utf8' });
+  assert.equal(run('titles').status, 0);
+  const report = JSON.parse(readFileSync(join(dir, 'r.json'), 'utf8'));
+  assert.equal(report.mode, 'titles');
+  assert.ok(report.leftOut.includes('it') && report.leftOut.includes('fr'));
+  assert.notEqual(run('half').status, 0);
 });
 
 test('mergeListings sets the website on every listing when one is given, and never otherwise', () => {
