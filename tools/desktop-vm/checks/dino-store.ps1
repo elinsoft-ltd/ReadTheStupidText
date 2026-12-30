@@ -38,6 +38,8 @@ $WheelDown = [uint32]4294966936   # -360 as an unsigned number: three notches do
 $WheelUp = [uint32]360   # three notches up
 $WheelHeights = 0.5, 0.25, 0.8   # where over the window the wheel turns, as a part of its height
 $DyingSec = 15  # Windows writes the crash dump before a dead app's process ends
+$WindowLookSec = 5  # Slice 780: one empty UI Automation look at a live app is not a lost window
+$script:EmptyWindowLooks = 0   # first looks that found no window, told in the pass message
 $script:App = $null   # the process every step must still find alive
 $script:StoreStep = 'opening the store'
 
@@ -81,11 +83,20 @@ function Get-FailureWithAppState {
     return "$Message | during $script:StoreStep"
 }
 
-function Get-DinoWindow {
+function Find-DinoWindow {
+    # One look for the watched app's window; a dead app is named at once, also when it dies during the look.
     Assert-AppAlive
     $w = Get-AppWindows 'DinoReader.App' | Where-Object { -not $script:App -or $_.Current.ProcessId -eq $script:App.Id } | Select-Object -First 1
-    if (-not $w) { Assert-AppAlive; throw 'Dino Reader is running but has no window' }
+    if (-not $w) { Assert-AppAlive }
     return $w
+}
+
+function Get-DinoWindow {
+    # Slice 780: an empty first look is counted and looked at again for up to $WindowLookSec before the check fails.
+    $w = Find-DinoWindow
+    if ($w) { return $w }
+    $script:EmptyWindowLooks++
+    return Wait-Until { Find-DinoWindow } $WindowLookSec 'Dino Reader is running but has no window'
 }
 
 function Wait-VisibleId {
@@ -669,7 +680,7 @@ Invoke-Check -ResultFile $ResultFile -Body {
         $script:StoreStep = 'All books at 1024 wide'
         $notes += Test-NarrowAllBooks
         Assert-AppAlive
-        "Windows store: $($notes -join '; ')"
+        "Windows store: $($notes -join '; '); empty window looks: $script:EmptyWindowLooks"
     } catch {
         # What the window held when a step failed: its picture (store-failed.png, copied out with the others) and its first names. A dead app is named first, whatever error it caused.
         $failure = Get-FailureWithAppState $_.Exception.Message
