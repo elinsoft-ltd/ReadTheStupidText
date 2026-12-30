@@ -70,6 +70,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 
 	private const string SavedListingFile = "store-listing.json"; // Slice 360: the last good store listing, kept in AppDataDirectory so a launch that is offline still knows which packs the store makes
 	private readonly SavedListMemory _savedList = CreateSavedList(fallbacks ?? NoFallbackSink.Instance); // Slice 775 C1c: the saved list read and parsed once per launch, in the background; never holds an exception
+	private readonly FirstLayoutGate _firstLayout = new(); // Slice 775 C1d: the start's background readers wait (at most FirstLayoutGate.DefaultWait) for the first page's first layout
 	private volatile bool _liveListingRead; // this launch has read the store's list (or the Debug test store's)
 
 	/// <summary>
@@ -85,7 +86,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		}
 #endif
 		StoreItem? live = _listed.GetValueOrDefault(bookId);
-		StoreItem? saved = _liveListingRead ? null : _savedList.Current.GetValueOrDefault(bookId);
+		StoreItem? saved = _liveListingRead ? null : SavedNow().GetValueOrDefault(bookId);
 		return KnownListing.Pick(_liveListingRead, live, saved);
 	}
 
@@ -118,12 +119,54 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 
 	private static string SavedListingPath => Path.Combine(FileSystem.AppDataDirectory, SavedListingFile);
 
-	// Slice 775 C1c: the memory of the saved list; its load starts here, at once, on the thread pool, so the file is read and parsed once and the first caller finds it done.
-	private static SavedListMemory CreateSavedList(IFallbackSink sink)
+	/// <summary>Slice 775 C1d: the first page has its first layout; the saved list's background read starts now and the readers waiting for the layout go on. Safe to call again (a second window).</summary>
+	public void FirstLayoutDone()
 	{
-		var memory = new SavedListMemory(() => LoadSavedListing(sink), ex => ReportSavedListLoadFailed(sink, ex));
-		memory.Start();
-		return memory;
+		_savedList.Start();
+		_firstLayout.Open();
+	}
+
+	/// <summary>Slice 775 C1d: the old download parts are swept once the first layout is there (or after the wait, for a start with no window), so the sweep's list read does not run beside the start.</summary>
+	public async Task SweepDownloadPartsAfterFirstLayoutAsync()
+	{
+		await _firstLayout.WaitAsync(FirstLayoutGate.DefaultWait);
+		SweepDownloadParts();
+	}
+
+	// Slice 775 C1c/C1d: the memory of the saved list. Its load starts at the first layout (FirstLayoutDone) or at the first real demand, on the thread pool, so the file is read and parsed once.
+	private static SavedListMemory CreateSavedList(IFallbackSink sink) =>
+		new(() => LoadSavedListingMarked(sink), ex => ReportSavedListLoadFailed(sink, ex));
+
+	private static IReadOnlyDictionary<string, StoreItem> LoadSavedListingMarked(IFallbackSink sink)
+	{
+#if DEBUG
+		Testing.StartupMarks.Mark("SavedList.LoadBegin");
+		try
+		{
+			return LoadSavedListing(sink);
+		}
+		finally
+		{
+			Testing.StartupMarks.Mark("SavedList.LoadEnd");
+		}
+#else
+		return LoadSavedListing(sink);
+#endif
+	}
+
+	// The saved list for a synchronous ask. Debug only: a wait of the main thread for the load is marked with its milliseconds.
+	private IReadOnlyDictionary<string, StoreItem> SavedNow()
+	{
+#if DEBUG
+		if (!_savedList.IsLoaded && MainThread.IsMainThread)
+		{
+			long began = Environment.TickCount64;
+			IReadOnlyDictionary<string, StoreItem> waited = _savedList.Current;
+			Testing.StartupMarks.Mark($"SavedList.MainThreadWaited ms={Environment.TickCount64 - began}");
+			return waited;
+		}
+#endif
+		return _savedList.Current;
 	}
 
 	// A missing file is no saved listing, not a failure; a file too big or not parsing is reported once, deleted, and is no listing. Any other failure to read (it throws) means no listing for this call only:
@@ -387,6 +430,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 
 	private async Task ReadStartPricesAsync()
 	{
+		await _firstLayout.WaitAsync(FirstLayoutGate.DefaultWait); // Slice 775 C1d: once the gate is open this returns at once, so a later read (a switch change, the network back) never waits; a start with no window waits at most the limit
 		StoreItem[] saved = _listed.IsEmpty
 			? (await _savedList.GetAsync()).Values.ToArray()
 			: _listed.Values.ToArray(); // the switch came after the list: its books are asked, a first launch has nothing saved at start

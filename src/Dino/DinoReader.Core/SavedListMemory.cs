@@ -40,6 +40,9 @@ public sealed class SavedListMemory
         return index;
     }
 
+    /// <summary>The list is in memory, so <see cref="Current"/> would not wait.</summary>
+    public bool IsLoaded => _current is not null;
+
     /// <summary>Starts the load in the background when nothing is loaded or loading yet; never waits.</summary>
     public void Start() => Begin();
 

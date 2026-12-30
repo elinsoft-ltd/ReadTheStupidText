@@ -205,6 +205,21 @@ public sealed class SavedListMemoryTests
         Assert.Equal(0, context.Posted);
     }
 
+    [Fact]
+    public async Task Nothing_is_read_until_a_start_or_an_ask_and_then_it_is_loaded()
+    {
+        var source = new Counting(Listed("a"));
+        var memory = new SavedListMemory(source.Load);
+
+        Assert.False(memory.IsLoaded);
+        Assert.Equal(0, source.Loads);
+
+        await memory.GetAsync().WaitAsync(Patience);
+
+        Assert.True(memory.IsLoaded);
+        Assert.Equal(1, source.Loads);
+    }
+
     private sealed class SingleThreadContext : SynchronizationContext
     {
         public int Posted;
