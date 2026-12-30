@@ -53,6 +53,8 @@ Decided by this session, shown in the plan the owner answered with "plan it":
 - [ ] **A5.** Tests: each of the 4 becomes paid and still opens, updates and downloads for a phone with the `Free` record, and for one with a copy but no record; a phone without either sees it as a book to buy; any other book with a `Free` record stays locked (Decision 177); offline and before the first completed store read nothing locks; a backup and restore on an empty install keeps them. The same on Android, iOS and Windows (shared code).
 
 **B. The Worker lets the kept books download**
+
+*In progress (claimed).*
 **Touches, part B:** `worker/stories.ts` (over 20 lines), `worker/kept-free.ts` (new) (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/stories.test.mjs` (over 20 lines), `PRIVACY.md` (under 20 lines)
 **Waits for:** none
 
