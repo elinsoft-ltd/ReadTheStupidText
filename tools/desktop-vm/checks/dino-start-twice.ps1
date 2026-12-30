@@ -4,6 +4,7 @@
 # (3) after a normal close the next start opens a window; (4) a start straight after a close (the first process may still be ending) opens a window;
 # (5) after a kill the next start opens a window.
 # The result text ALWAYS states the process and window counts seen after the double start, also on failure: against the unfixed package this check must fail for that reason (Slice 764 item 1).
+# The start picture (item 6, a window of its own class that is no UI Automation Window, so the counts never hold it) must be gone after every stage.
 # Counts are polled until stable (unchanged for StableSec, limit CountLimitSec), so a second process that is slow to appear or to end is not missed. Whole check under 240 seconds.
 # Leaves Dino running with its locked shelf (a start always locks), like dino-launch does.
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
@@ -15,7 +16,15 @@ $StableSec = 5
 $CountLimitSec = 30
 $WindowLimitSec = 30
 $FrontLimitSec = 15
+$PictureClass = 'DinoStartPicture'   # StartPicturePlan.WindowClass
 $script:DoubleStartCounts = '(the double start was not reached)'
+
+Add-Win32Members -Name DinoPicture -MemberDefinition '[DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);'
+
+function Test-PictureShown {
+    $handle = [Win32.Windows]::FindWindow($PictureClass, [NullString]::Value)
+    return ($handle -ne [IntPtr]::Zero -and [Win32.DinoPicture]::IsWindowVisible($handle))
+}
 
 function Get-Counts {
     $p = @(Get-Process -Name $ProcessName -ErrorAction SilentlyContinue).Count
@@ -60,6 +69,7 @@ function Fail {
 function Assert-OneOfEach {
     param([string] $Stage, $Counts)
     if ($Counts.P -ne 1 -or $Counts.W -ne 1) { Fail "$Stage left $($Counts.Text), not 1 process and 1 window" }
+    if (Test-PictureShown) { Fail "$Stage left the start picture on screen with the app's window up" }
 }
 
 function Test-DoubleStart {
@@ -112,5 +122,5 @@ Invoke-Check -ResultFile $ResultFile -Body {
     Test-StartAfterClose $pkg $false
     Test-StartAfterClose $pkg $true
     Test-StartAfterKill $pkg
-    "after the double start: $script:DoubleStartCounts; a start while minimised restored the window in front; the next start opened a window after a normal close, straight after a close and after a kill, each with 1 process and 1 window"
+    "after the double start: $script:DoubleStartCounts; a start while minimised restored the window in front; the next start opened a window after a normal close, straight after a close and after a kill, each with 1 process, 1 window and no start picture left"
 }

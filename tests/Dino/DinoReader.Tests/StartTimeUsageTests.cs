@@ -37,11 +37,23 @@ public class StartTimeUsageTests
     }
 
     [Fact]
-    public void The_event_is_about_no_book_and_carries_no_detail()
+    public void The_event_is_about_no_book_and_carries_what_the_start_picture_did()
     {
         var at = new DateTimeOffset(2026, 12, 30, 0, 0, 0, TimeSpan.Zero);
-        UsageEvent counted = UsageEvent.ForNoBook(UsageEventName.StartTime, UsageEvent.NoLanguage, string.Empty, 1, "1.0", AppPlatform.Windows, at);
-        Assert.Equal(("start_time", "", UsageEvent.NoLanguage), (counted.Name, counted.Detail, counted.Language));
+        UsageEvent counted = UsageEvent.ForNoBook(UsageEventName.StartTime, UsageEvent.NoLanguage, StartPictureDetail.Expired, 1, "1.0", AppPlatform.Windows, at);
+        Assert.Equal(("start_time", "picture_expired", UsageEvent.NoLanguage), (counted.Name, counted.Detail, counted.Language));
+
+        string app = Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App");
+        Assert.Contains("RecordGeneral(UsageEventName.StartTime, UsageEvent.NoLanguage, startPicture, count: seconds);", File.ReadAllText(Path.Combine(app, "UsageCounter.cs")));
+        Assert.Contains("RecordStartTime(seconds, StartPicture.Detail)", File.ReadAllText(Path.Combine(app, "StartTimeWatch.cs")));
+    }
+
+    [Fact]
+    public void The_Worker_takes_exactly_the_apps_start_picture_details()
+    {
+        string worker = WorkerEventsSource.Read(StarterBuilder.RepoRoot());
+        Assert.Contains($"START_PICTURE_DETAILS = [\"{StartPictureDetail.Picture}\", \"{StartPictureDetail.Expired}\", \"{StartPictureDetail.NoPicture}\"] as const;", worker);
+        Assert.Contains($"  {UsageEventName.StartTime}: {{ sources: [NO_BOOK], detail: detailIn(START_PICTURE_DETAILS),", worker);
     }
 
     [Fact]
@@ -54,7 +66,7 @@ public class StartTimeUsageTests
         string watch = File.ReadAllText(Path.Combine(app, "StartTimeWatch.cs"));
         Assert.StartsWith("#if WINDOWS && !DEBUG", watch);
         Assert.Contains("new(windows: true)", watch);
-        Assert.Contains("RecordStartTime(seconds)", watch);
+        Assert.Contains("RecordStartTime(seconds, ", watch);
 
         string window = File.ReadAllText(Path.Combine(app, "App.xaml.cs"));
         Assert.DoesNotContain(".RecordStartTime(", window); // the one sender is StartTimeWatch, which App.xaml.cs only starts

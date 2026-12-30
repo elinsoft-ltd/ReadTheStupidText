@@ -48,6 +48,8 @@ export const DOWNLOAD_CANCEL_STAGES = ["purchase_wait", "network_wait", "book", 
 export const DOWNLOAD_ENDED_OUTCOMES = ["done", "failed", "cancelled", "audio_cancelled"] as const;
 // Slice 773: `kept_free` detail, a kept free book's life on a phone (the app's KeptFreeDetail names; part A of the slice adds the app side and its list test).
 export const KEPT_FREE_DETAILS = ["shelf", "download", "update", "refused"] as const;
+// Slice 764: `start_time` detail, what the Windows start picture did (the app's StartPictureDetail constants; a test keeps the lists the same).
+export const START_PICTURE_DETAILS = ["picture", "picture_expired", "no_picture"] as const;
 export const RTST_DURATION_BUCKETS = ["<0.5", "0.5-1", "1-2", "2-5", "5-10", "10-20", ">20"] as const;
 // The first-run intro (Slice 155; Slice 173 added the story languages step; Slice 228 the two places and the read step): six steps, each tried or skipped; it starts from the first run or a replay and ends finished or skipped all.
 // Slice 362: the new first run's steps (language, story_languages, listen, voice, and Slice 629's notifications) count as intro steps too; corner and books (Slice 701) are retired, but apps released before still send them.

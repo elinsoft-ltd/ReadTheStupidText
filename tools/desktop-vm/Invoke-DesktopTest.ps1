@@ -44,7 +44,7 @@ param(
     # (Two starts failed late with 0x8007000E and 0x800705AA at about 6.9 GB free on 2026-10-31.)
     [double] $MinFreeMemoryGB = 8,
     # Slice 764 item 5: the VM's processor count for this run (default 0 = the checkpoint's own count, unchanged). Set while the VM is off, between the restore of 'clean' and the start; the restore at the end puts it back.
-    # A restored checkpoint in a saved state cannot change its count: the run stops with a plain message before it starts. The checkpoint is never changed.
+    # 'clean' is a saved state, which keeps its count: the restored VM's saved state is dropped, so such a run boots the guest cold and waits for its desktop. The checkpoint is never changed.
     [ValidateRange(0, 64)] [int] $Processors = 0
 )
 $ErrorActionPreference = 'Stop'
@@ -384,6 +384,7 @@ try {
     if ($Processors -gt 0) { Restore-CleanCheckpoint -Quiet; Set-VmProcessorCount -Count $Processors }   # Slice 764 item 5: the count changes only while the VM is off
     else { Restore-CleanCheckpoint -Start -Quiet }
     $session = New-VmSession -Credential $credential
+    if ($Processors -gt 0) { Wait-GuestDesktop -Session $session }   # Slice 764 item 5: that start was a cold boot
     $guestStart = Invoke-Command -Session $session -ScriptBlock { (Get-Date).AddMinutes(-2) }   # Slice 259 item 4: the guest clock, for the crash evidence below
     Assert-GuestPreflight -Session $session -Only @('network')
     Copy-ToGuest -Session $session -Msix $msix

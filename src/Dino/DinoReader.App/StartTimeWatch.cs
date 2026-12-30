@@ -19,7 +19,7 @@ internal static class StartTimeWatch
 		{
 			if (page.Width > 0 && page.Height > 0 && SinceProcessStart() is { } age && Rule.TakeOnce(age) is { } seconds)
 			{
-				usage.RecordStartTime(seconds);
+				usage.RecordStartTime(seconds, StartPicture.Detail); // the same before and after StartPicture's own layout handler closes it
 			}
 		};
 	}

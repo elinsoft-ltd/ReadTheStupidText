@@ -110,6 +110,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		window.Resumed += (_, _) => Spanned("App.RetryPrices", store.RetryPrices);
 		StartLock(window); // Slice 418: the 30-second lock ticks for the whole life of the window
 #if WINDOWS
+		StartPicture.Follow(window, navigation); // Slice 764 item 6: the start picture goes when the first page has its first layout
 		SingleInstanceHost.Attach(window); // Slice 764 item 2: shows a start that waited for the window; the key is given back when it is destroyed
 		DinoWindowFrame.Attach(window); // Slice 235: size, minimum, remembered place and title bar of the desktop window
 		DinoTitleBar.Watch(window); // Slice 235 part B: the title bar follows the top-most page, a modal opening or closing included
