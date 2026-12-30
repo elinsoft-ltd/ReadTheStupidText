@@ -11,9 +11,9 @@ param(
     [Parameter(Mandatory)][string]$Phone,
     [Parameter(Mandatory)][ValidateSet('rtst', 'dino')][string]$App,
     [string]$BookA = 'tortoise-and-hare',
-    [string]$BookB = 'gingerbread-man',
+    [string]$BookB = 'good-enough',   # never one of the four kept free books: those do not lock (Slice 773)
     [string]$TitleA = 'The Tortoise and the Hare',
-    [string]$TitleB = 'The Gingerbread Man',
+    [string]$TitleB = 'Good Enough',
     [int]$HookSeconds = 60
 )
 $ErrorActionPreference = 'Stop'

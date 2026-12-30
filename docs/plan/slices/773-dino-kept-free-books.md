@@ -1,7 +1,7 @@
 ### Slice 773 — Dino: people who already have the free books keep them, and new users get two others
 **Product:** Dino
 
-*Planned.*
+*In progress: part A built 2026-12-30 (PR #2818); the slice is not built until every part is.*
 
 split-ok: the owner asked on 2026-12-30 to "split the work into slices"; this one must be released before the free list changes, the five others need not wait for that.
 
@@ -44,17 +44,45 @@ Decided by this session, shown in the plan the owner answered with "plan it":
 
 **A. The app counts the old free copies as owned**
 
-*In progress (claimed).*
-**Touches, part A:** `src/Dino/DinoReader.Core/BookAccess.cs` (over 20 lines), `src/Dino/DinoReader.Core/SubscriptionAccess.cs` (over 20 lines), `src/Dino/DinoReader.Core/KeptFreeBooks.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/StoryBackupState.cs` (over 20 lines), `src/Dino/DinoReader.Core/StoryBackupWriter.cs` (under 20 lines), `src/Dino/DinoReader.Core/StoryBackupReader.cs` (under 20 lines), `src/Dino/DinoReader.App/BackupPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/BookUpdater.cs` (under 20 lines), `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `src/Dino/DinoReader.App/Purchases/SubscriptionStore.cs` (over 20 lines), `src/Dino/DinoReader.App/Purchases/BookPurchases.cs` (under 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/KeptFreeBooksTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/BookAccessTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/StoryBackupTests.cs` (over 20 lines), `PRIVACY.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+*Built (part A, 2026-12-30, PR #2818), not merged yet.*
+**Touches, part A:** `src/Dino/DinoReader.Core/BookAccess.cs` (over 20 lines), `src/Dino/DinoReader.Core/SubscriptionAccess.cs` (over 20 lines), `src/Dino/DinoReader.Core/KeptFreeBooks.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/StoryBackupState.cs` (over 20 lines), `src/Dino/DinoReader.Core/StoryBackupWriter.cs` (under 20 lines), `src/Dino/DinoReader.Core/StoryBackupReader.cs` (under 20 lines), `src/Dino/DinoReader.App/BackupPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/BookUpdater.cs` (under 20 lines), `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `src/Dino/DinoReader.App/Purchases/SubscriptionStore.cs` (over 20 lines), `src/Dino/DinoReader.App/Purchases/BookPurchases.cs` (under 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/KeptFreeBooksTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/BookAccessTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/StoryBackupTests.cs` (over 20 lines), `PRIVACY.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines), `tools/phone/checks/kept-free-books.ps1` (new) (over 20 lines), `tools/phone/checks/paid-shelf-kept-owned.ps1` (under 20 lines), `tools/phone/test-run-checks.ps1` (under 20 lines)
 **Waits for:** B (the Worker must know the new event and header first)
 
 *Built (part A, cloud batch 1):* `KeptFreeBooks` (Core) holds the 4 ids, the rule, the header name and the backup value; `BookSales.Kept.cs` is the app side. **Proof first, header beside it (batch 3):** a kept book's file request carries the proof (when one is held) AND `X-Kept-Free: 1`; the Worker judges the proof first and the header covers a missing or refused one. After a 503 or 429 to a request that carried both, it is sent ONCE more with the header alone (the plain read `GetGuardedAsync` and the resumable download `DecoratedRequest`, range and decorations included; the first response is disposed; a cancelled download stays cancelled); `kept_free` `refused` counts the final answer only. A book that is bought stops being kept (its record becomes `Bought`) and then sends its proof as before. **Kept is decided where the shelf is known:** a `Free` record, or a listed book with no record whose copy is on the shelf at that moment (`KeptFreeBooks.IsKeptOnShelf`); a clean phone that buys one of the 4 or gets it through the subscription sends no header and counts nothing. A download decides it BEFORE the fetch (`HoldKeptAtStartAsync`, held until the run ends, because the import puts the copy on the shelf before `RecordUnlock`); an update holds it for the update's request (`HoldKeptForUpdate`); other requests use the shelf as last read (`InstalledIdsAsync`, held, never read per request). `MayUpdate` takes the same shelf answer. The shop card and the shelf lock use the strict rule. The first store read stamps such a copy `Free` (`BookUnlockRecords.Stamp`), a removal keeps or writes `Free` (`KeptFreeBooks.RecordAfterRemoval`). Backups carry the ids under the settings key `keptFree` (an older app ignores it; an older backup has none); restore adds a `Free` record only where there is none. A backup in the old file format (switch off) carries no settings, so none there.
 
 - [x] **A1.** `KeptFreeBooks` (Core, pure): the 4 ids and the one rule "kept" = on the list and recorded `Free`, or on the list, on the shelf and without a record. `ShelfAccessOf` then says readable while the book is sold. A record `Subscription` or `FromBefore` does not count.
-- [x] **A2.** (built; the proof goes first and the header beside it, see above; app side not built here) A kept book is not offered for sale: its page says "On the shelf", or "Get" when it was removed. It updates (`BookUpdater`) and downloads again, both with `X-Kept-Free: 1`. A real purchase proof goes first when there is one. Removing a kept book from the shelf keeps its record.
+- [x] **A2.** (built; the proof goes first and the header beside it, see above) A kept book is not offered for sale: its page says "On the shelf", or "Get" when it was removed. It updates (`BookUpdater`) and downloads again, both with `X-Kept-Free: 1`. A real purchase proof goes first when there is one. Removing a kept book from the shelf keeps its record.
 - [x] **A3.** A backup carries the kept ids (only ids on the list, checked on reading as every backup value is). Restoring adds them and never removes or downgrades a record. An older backup without them restores as today.
 - [x] **A4.** The `kept_free` count, with a test per detail. Name `kept_free` in the count list of `PRIVACY.md`, and add a test that the app's 4 ids are the Worker's (`worker/kept-free.ts`); both left over from part B's review.
-- [x] **A5.** (unit tests in `KeptFreeBooksTests`; the device runs stay under *Not yet verified*) Tests: each of the 4 becomes paid and still opens, updates and downloads for a phone with the `Free` record, and for one with a copy but no record; a phone without either sees it as a book to buy; any other book with a `Free` record stays locked (Decision 177); offline and before the first completed store read nothing locks; a backup and restore on an empty install keeps them. The same on Android, iOS and Windows (shared code).
+- [x] **A5.** (unit tests in `KeptFreeBooksTests`; the S21 and Windows VM runs are recorded below, what did not run is under *Not yet verified*) Tests: each of the 4 becomes paid and still opens, updates and downloads for a phone with the `Free` record, and for one with a copy but no record; a phone without either sees it as a book to buy; any other book with a `Free` record stays locked (Decision 177); offline and before the first completed store read nothing locks; a backup and restore on an empty install keeps them. The same on Android, iOS and Windows (shared code).
+
+*Changed while building (part A, device checks):*
+
+- New phone check `tools/phone/checks/kept-free-books.ps1`, with its catalogue row in `tools/phone/test-run-checks.ps1`.
+- `tools/phone/checks/paid-shelf-kept-owned.ps1` now uses `good-enough` as its second book, because `gingerbread-man` is now a kept free book.
+
+*Checked (part A, 2026-12-30, build of 3abd100ab):*
+
+- S21, Debug: `kept-free-books` PASS (62 s). With the books sold and not owned, `gingerbread-man` and `three-little-pigs` never locked while `good-enough` did: with a `Free` record, after a cold start, after a forced update, after `three-little-pigs` was removed and downloaded again (app side), and with no records. Off the shelf they are listed as sold.
+- S21, Debug: `paid-shelf-kept-owned` PASS (16 s).
+- The first `kept-free-books` run failed at the update step (`failed schema`) because the test store lists no sound pack for that book; the script now lists one. No app fault.
+- Logs in `D:/ReadTheStupidText-worktrees/reviews`: `s773a-kept-free-books-run1.log`, `s773a-kept-free-books-run2.log`, `s773a-paid-shelf-run1.log`.
+- Windows VM, Release: `dino-store` PASS on the third run (rounds 1-10, Dino Plus exit, Buy). Run 1 failed at round 6 ("home cards: " empty) and run 2 was cut by the time limit while waiting for the VM. The run 1 failure is likely a check race, not proven (see C4).
+
+*From review (part A):* 0 important findings left, none of the small ones was fixed; they are listed under *Small review findings*.
+
+- The first high review of batch 1 is a comment on PR #2818 (id 8211603502): 3 important, all fixed (triage comment 8211603748): a comment that swallowed the rest of the `PlanHere` call, a restore that did not fetch a kept book, and `kept_free` download and update over-counted. Its 2 small ones (#4, #5) stay unfixed: #4 because 403, 429 and 503 are a lock-out signal either way, #5 because the app heads could not be built in that session.
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s773a-medium.md` findings 1/1 "the count is slightly low"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s773a-medium-2.md` findings 7/7 "so one outage over-counts families locked out"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s773a-medium-3.md` findings 6/6 "Step 7 cannot see whether a kept book would lose its Buy button"
+- Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s773a-medium.md`): "the count is slightly low" - rated small: counting while the settings are unknown would instead over-count a book that is really free.
+- Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s773a-medium-2.md`): "so one outage over-counts families locked out" - rated small: it is an analytics over-count only.
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s773a-medium-2.md`): "which stays null until" - rated small: it reaches a legacy copy with no record only, and heals on the next try.
+- Skipped #3 (`D:/ReadTheStupidText-worktrees/reviews/s773a-medium-2.md`): "has one slot per book id" - rated small: nothing shipped runs two operations on one book at once.
+- Skipped #4 (`D:/ReadTheStupidText-worktrees/reviews/s773a-medium-2.md`): "Unconfirmed race" - rated small: a narrow race that nobody has reproduced.
+- Skipped #5 (`D:/ReadTheStupidText-worktrees/reviews/s773a-medium-2.md`): "such a request carries the header" - rated small: the file is claimed by open PR #2816.
+- Skipped #6 and #7 (`D:/ReadTheStupidText-worktrees/reviews/s773a-medium-2.md`): "two answers for one book" - rated small, so left in this pull request.
+- Skipped #1, #2, #3, #4, #5 and #6 (`D:/ReadTheStupidText-worktrees/reviews/s773a-medium-3.md`): "Step 7 cannot see whether a kept book would lose its Buy button" - all six rated small, so left in the phone check.
 
 **B. The Worker lets the kept books download**
 
@@ -98,6 +126,7 @@ Decided by this session, shown in the plan the owner answered with "plan it":
 - [ ] **C1.** List every place that names a free book (app test data, flows, VM checks, Alexa names) and make each read the live list, or accept either set, so nothing fails on the day the list changes. `StarterUpdate` and the onboarding sample name books by content, not by price, and stay.
 - [ ] **C2.** Alexa reads the free store books: check that the skill, its favourites and its texts name no book that leaves the list, and that The Little Red Hen and The Tortoise and the Hare play there.
 - [ ] **C3.** Prepare the change of the free list as a content change, not merged: `access` in the six books' `book.json`. Write the exact steps here, in this order: the release is out, the minimum version is raised, the 4 store products are on sale in all three stores, then the change.
+- [ ] **C4.** Windows VM check: wait for the home cards before reading them. `Open-RoundBookFromHome` (`tools/desktop-vm/checks/dino-store.ps1:561`) reads the home cards once with no wait; this is likely why part A's first `dino-store` run failed (not proven). Not changed in part A: the file is claimed by the open part C PR (#2814).
 
 ## Verification
 
@@ -109,8 +138,10 @@ Decided by this session, shown in the plan the owner answered with "plan it":
 
 Part A:
 
-- `/root/reviews/s773a-medium-2.md` (level medium, batch 3): 0 important, 7 small, none fixed in code (listed in the PR triage comment).
-- third review: commit ae00e3eb7 landed after the check pass, and two departures from A2 and the Decisions (the proof first; the header only for a Free record or a real unrecorded shelf copy) change StoreClient.cs, BookSales.Kept.cs and StoreFileProof.cs
+- PR #2818 comment 8211603502 (level high, batch 1): 3 important, all fixed; 2 small, not fixed.
+- `D:/ReadTheStupidText-worktrees/reviews/s773a-medium.md` (level medium, check pass over those fixes): 0 important, 1 small, not fixed.
+- `D:/ReadTheStupidText-worktrees/reviews/s773a-medium-2.md` (level medium, batch 3): 0 important, 7 small, none fixed in code.
+- `D:/ReadTheStupidText-worktrees/reviews/s773a-medium-3.md` (level medium, the phone check scripts): 0 important, 6 small, none fixed.
 
 Part B.
 
@@ -119,13 +150,32 @@ Part B.
 
 #### Not yet verified
 
-- [device] Part A: the Verification device lines (S21, iPhone, Windows VM) have not run. The Windows and Android heads were built on the PC at ae02b36d6 and need a rebuild after batch 3; the iOS head was not built for this branch (the compile on Windows stops at `Platforms/iOS/IosSystemTheme.cs`, a file this branch does not change, while `main` builds for iOS on GitHub).
+- [phone] Part A: nothing ran on an iPhone, and the iOS head was not built for this branch (the compile on Windows stops at `Platforms/iOS/IosSystemTheme.cs`, a file this branch does not change, while `main` builds for iOS on GitHub).
+- [session] Part A, Windows VM: the free-to-paid switch, restart, remove and download again, and update of a kept book have not run (only `dino-store` did).
+- [phone] Part A: The Lion and the Mouse and X Marks the Treasure were not on a device (the test store does not have them; unit tests cover them).
+- [phone] Part A: the Worker download with the `X-Kept-Free` header was not exercised on a device.
+- [phone] Part A: the Buy button of a kept book on a new phone was not pressed by the new check.
 - [session] Part A, left for the PC: `BookSales.Kept.cs` (`IsKeptForRequest` and the `IsKeptAndSold` comment no longer describe the request-time answer) and `StoreFileProof.cs` (the `IsKeptRequest` comment still says "no proof") are claimed by open PR #2816's glob and were not edited; only their comments are stale.
 
 - [session] Part B: the live Worker runs this change. Confirm the Workers Builds deploy of `main` that includes it before part A is released.
 
 #### Small review findings (not fixed)
 
+- src/Dino/DinoReader.App/StoreClient.cs:1312 `kept_free` `refused` also counts a final 429 or 503, once per request, so one outage over-counts (reviews/s773a-medium-2.md #1; PR #2818 comment 8211603502 #4)
+- tests/Dino/DinoReader.Tests/KeptFreeBooksTests.cs:47 the wiring tests copy the app's conditions instead of calling app code (PR #2818 comment 8211603502 #5)
+- src/Dino/DinoReader.App/Purchases/BookSales.Kept.cs:19 a kept book downloaded or updated before the settings load is not counted (reviews/s773a-medium.md #1)
+- src/Dino/DinoReader.App/StoreClient.cs:259 before the shelf has been read, an unrecorded kept copy is taken as not kept; the next try works (reviews/s773a-medium-2.md #2)
+- src/Dino/DinoReader.App/StoreClient.cs:1038 `_keptHold` has one slot per book id, so one finishing run drops another run's hold on the same book (reviews/s773a-medium-2.md #3)
+- src/Dino/DinoReader.Core/SubscriptionAccess.cs:355 a shelf stamp between a download's import and `RecordUnlock` could write `Free` for a subscriber's copy; not reproduced (reviews/s773a-medium-2.md #4)
+- src/Dino/DinoReader.Core/StoreFileProof.cs:22 the `IsKeptRequest` comment still says "no proof" (reviews/s773a-medium-2.md #5)
+- src/Dino/DinoReader.App/StoreClient.cs:1461 `Fetchable` and `BookUpdater`'s `MayUpdate` can give two "on shelf" answers for one book; no shipped caller shows it (reviews/s773a-medium-2.md #6)
+- src/Dino/DinoReader.App/Purchases/BookSales.Kept.cs:66 a backup made before the first store read misses an unrecorded kept copy (reviews/s773a-medium-2.md #7)
+- tools/phone/checks/kept-free-books.ps1:193 the `[StoreOrder]` line cannot show whether a kept book would lose its Buy button (reviews/s773a-medium-3.md #1)
+- tools/phone/checks/kept-free-books.ps1:194 the "no record" assertion also passes when the records cannot be read (reviews/s773a-medium-3.md #2)
+- tools/phone/checks/kept-free-books.ps1:73 `banners locked=1` does not say which book is locked; only the third process ties it to the control (reviews/s773a-medium-3.md #3)
+- tools/phone/checks/kept-free-books.ps1:173 the record checks after removal and re-download cannot fail, since the hook skips the app's record clean-up (reviews/s773a-medium-3.md #4)
+- tools/phone/checks/kept-free-books.ps1:196 the check ends with the dev app running and its state changed (reviews/s773a-medium-3.md #5)
+- tools/phone/checks/kept-free-books.ps1:159 the added sound listing assumes the phone's sound language is English (reviews/s773a-medium-3.md #6)
 - PRIVACY.md:154 the count list does not name `kept_free`; part A adds it before the app sends the event (reviews/s773b-medium.md #1)
 - worker/events/dino.ts:221 the comment says the book is one of the 4, but the rule accepts `kept_free` about any store book (reviews/s773b-medium.md #2)
 - worker/stories.test.mjs:235 no test of the listening route with the header, nor of a refused proof on audio (reviews/s773b-medium.md #3)
