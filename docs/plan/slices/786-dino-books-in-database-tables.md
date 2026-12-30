@@ -16,12 +16,6 @@ Follows [Slice 754](754-dino-shop-always-shows-books-prices-and-buy.md) part A, 
 
 **Analytics:** none from the app. New Ninjalog index `api_requests`, written by the Worker, one row per answered request (part B): how fast is the server, where, and did it have the list ready
 
-**Touches, part A:** `worker/schema/books.sql` (new) (over 20 lines), `worker/book-tables.ts` (new) and its test (over 20 lines), `worker/book-sync.ts` (new) and its test (over 20 lines), `worker/stories.ts` (over 20 lines), `worker/store-tags.ts` (over 20 lines), `worker/index.ts` (under 20 lines), `worker/alexa.ts` (under 20 lines), `worker/stories-catalogue.test.mjs` (over 20 lines), `docs/DEPLOYING.md` (under 20 lines)
-
-**Touches, part B:** `worker/api-timing.ts` (new) and its test (over 20 lines), `worker/index.ts` (under 20 lines), `worker/stories.ts` (under 20 lines), `docs/analytics/ninjalog-queries.md` (under 20 lines), `worker/CLAUDE.md` (under 20 lines)
-
-**Touches, part C:** no code; the Ninjalog dashboard `api-health` and its alerts
-
 **Migrations:** `worker/schema/books.sql`, new tables only, applied to `dino-stats` before the Worker that reads them is deployed
 
 **Overlaps:** Slice 775 part E plans a `paperbacks` table and part B an Apple price file; Slice 776 part A plans author names per language in a JSON file. All three get their table here, so those parts read and write these tables instead.
@@ -262,6 +256,8 @@ CREATE TABLE paperbacks (
 ## Work items
 
 **A. The tables, the sync and the list**
+**Touches, part A:** `worker/schema/books.sql` (new) (over 20 lines), `worker/book-tables.ts` (new) and its test (over 20 lines), `worker/book-sync.ts` (new) and its test (over 20 lines), `worker/stories.ts` (over 20 lines), `worker/store-tags.ts` (over 20 lines), `worker/index.ts` (under 20 lines), `worker/alexa.ts` (under 20 lines), `worker/stories-catalogue.test.mjs` (over 20 lines), `docs/DEPLOYING.md` (under 20 lines)
+
 **Waits for:** none
 
 - [ ] **A1.** `worker/schema/books.sql` as above, applied by the schema step of the deploy or by hand first.
@@ -274,6 +270,8 @@ CREATE TABLE paperbacks (
 **Done when**, over 3 days of customer requests outside GB: none read the bucket for the list, the median is under 100 ms and 95 in 100 are under 500 ms.
 
 **B. The server's times and errors in Ninjalog**
+**Touches, part B:** `worker/api-timing.ts` (new) and its test (over 20 lines), `worker/index.ts` (under 20 lines), `worker/stories.ts` (under 20 lines), `docs/analytics/ninjalog-queries.md` (under 20 lines), `worker/CLAUDE.md` (under 20 lines)
+
 **Waits for:** A
 
 - [ ] **B1.** One row per answered request to index `api_requests`: `route` (a closed list: `stories`, `app_config`, `cover`, `inside`, `download`, `audio`, `preview`), `status`, `ms` (from the request's start to the answer's headers, never the work after it), `source` for the list (`isolate`, `location`, `database`, `none`), `country`, `colo`, `client` (`ios`, `android`, `windows`, `speaker`, `test`, `other`; curl, node and emulators are `test`).
@@ -282,6 +280,8 @@ CREATE TABLE paperbacks (
 - [ ] **B4.** Tests: the closed lists, a row for a 503, a thrown error is a row with status 500, nothing sent with the switch off, no field beyond the list above. Check whether the privacy page needs a line for server timings.
 
 **C. Dashboard and alerts**
+**Touches, part C:** no code; the Ninjalog dashboard `api-health` and its alerts
+
 **Waits for:** B
 
 Start condition: part B has been live for a day, so C2 has rows to test against. A session that starts earlier ends with a `no-try` line.
