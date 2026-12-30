@@ -415,6 +415,19 @@ test("Dino takes the three Cancel counts about a store book, with closed details
   assert.equal(parseEvent({ ...shelf("store_download_ended", "done"), book: "own", source: "own" }), null);
 });
 
+test("Dino takes kept_free about a store book with 4 closed details and keeps the book (Slice 773 B3)", () => {
+  const shelf = (detail) => ({ ...shelfEvent, name: "kept_free", detail });
+  for (const detail of ["shelf", "download", "update", "refused"]) {
+    const parsed = parseEvent(shelf(detail));
+    assert.notEqual(parsed, null, detail);
+    assert.equal(parsed.book, shelfEvent.book, "the book is kept");
+    assert.equal(parsed.detail, detail);
+  }
+  for (const detail of ["", "free", "Shelf", "shelf:x", "refused "]) assert.equal(parseEvent(shelf(detail)), null, detail);
+  assert.equal(parseEvent({ ...shelf("shelf"), book: "own", source: "own" }), null);
+  assert.equal(parseEvent({ ...shelf("shelf"), book: "none", source: "none", language: "und" }), null);
+});
+
 test("Dino takes the notify_ask count about no book, with a closed where:answer detail (Slice 692)", () => {
   const noBook = { ...shelfEvent, book: "none", source: "none", language: "en", name: "notify_ask" };
   for (const detail of ["onboarding:yes_allowed", "onboarding:yes_blocked", "onboarding:not_now", "unlock:yes_allowed", "unlock:yes_blocked", "unlock:not_now"]) {
