@@ -22,6 +22,9 @@ public static class KnownListing
     /// <summary>Whether a live listing's text may replace the saved one: it must read back with at least one book (an empty or invalid listing never overwrites the last good one).</summary>
     public static bool IsSavable(string json) => ParseSaved(json) is { Count: > 0 };
 
+    /// <summary>Slice 775 C1c: the same answer for a list already parsed once: at least one readable book and a text within <see cref="MaxListBytes"/>.</summary>
+    public static bool IsSavable(int readableBooks, int textLength) => readableBooks > 0 && textLength <= MaxListBytes;
+
     /// <summary>
     /// The readable entries of a saved listing by id, or null (no saved listing) when the text is blank, too big, not a list or does not parse. A partial failure never gives half a listing.
     /// </summary>

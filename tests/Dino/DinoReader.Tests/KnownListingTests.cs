@@ -89,6 +89,16 @@ public sealed class KnownListingTests
         Assert.True(KnownListing.IsSavable(json));
     }
 
+    [Theory]
+    [InlineData(1, 1000, true)]
+    [InlineData(200, 8 * 1024 * 1024, true)]
+    [InlineData(0, 1000, false)]
+    [InlineData(1, 8 * 1024 * 1024 + 1, false)]
+    public void A_list_already_parsed_is_savable_with_one_readable_book_and_a_text_within_the_cap(int books, int length, bool savable)
+    {
+        Assert.Equal(savable, KnownListing.IsSavable(books, length));
+    }
+
     [Fact]
     public void A_listing_over_the_one_cap_is_still_no_saved_listing_and_not_savable()
     {
