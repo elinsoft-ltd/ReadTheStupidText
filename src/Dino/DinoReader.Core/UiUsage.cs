@@ -86,7 +86,25 @@ public static class UiScreenActions
     /// <summary>Slice 463: a quick first book was replaced by its standard package in the background (counted on the shelf, where the swap is applied).</summary>
     public const string QuickUpgraded = "quick_upgraded";
 
-    public static readonly IReadOnlyList<string> All = [Shown, Next, Back, Skip, Close, QuickUpgraded];
+    /// <summary>Slice 766: how a Sonos link was handed over (counted on the Sonos link screen): the result went back to the Sonos app that started Dino, it could not, or the callback address was opened instead.</summary>
+    public const string ResultReturned = "result_returned";
+    public const string ResultFailed = "result_failed";
+    public const string CallbackOpened = "callback_opened";
+
+    /// <summary>Slice 766 item 7: the grown-up gate was passed and the app starts the return to Sonos (the result or the opened address); the three endings above still say how it ended.</summary>
+    public const string Handback = "handback";
+
+    /// <summary>Slice 771 part C: the Plus rule on the Connect page. Plus offered (the store says no running plan), Plus opened (the grown-up took the offer), Plus taken (after the trip a running plan was found), Plus left (back from the trip with none),
+    /// store not reached (Connect stopped with "try again"), Plus refused (the Worker said Plus is needed although the store read said otherwise), and reconnect shown (the page opened when the kept 3-month date had passed).</summary>
+    public const string PlusOffered = "plus_offered";
+    public const string PlusOpened = "plus_opened";
+    public const string PlusTaken = "plus_taken";
+    public const string PlusLeft = "plus_left";
+    public const string StoreNotReached = "store_not_reached";
+    public const string PlusRefused = "plus_refused";
+    public const string ReconnectShown = "reconnect_shown";
+
+    public static readonly IReadOnlyList<string> All = [Shown, Next, Back, Skip, Close, QuickUpgraded, ResultReturned, ResultFailed, CallbackOpened, Handback, PlusOffered, PlusOpened, PlusTaken, PlusLeft, StoreNotReached, PlusRefused, ReconnectShown];
 }
 
 /// <summary>Slice 352: the controls a <c>tap</c> count names (closed list, equal to the Worker's <c>CONTROLS</c>). One flat list: the screen in the count says where it was.</summary>

@@ -134,6 +134,7 @@ function Request-Lease([string]$Key, [string]$Owner, [int]$Minutes, [int64]$Now 
         return $true
     } $Kind
     if ($taken) { Add-PcLockInside "lease-$Kind-$Key" }
+    if ($taken -and $Kind -eq 'emulator') { Set-EmulatorLastUsed $Key }
     return $taken
 }
 
@@ -143,6 +144,7 @@ function Remove-Lease([string]$Key, [string]$Owner, [int64]$Now = 0, [string]$Ki
         if ($held -and $held.Owner -ne $Owner) { return $false }
         Remove-Item (Get-LeasePath $Key $Kind) -Force -ErrorAction SilentlyContinue
         Remove-PcLockInside "lease-$Kind-$Key"
+        if ($Kind -eq 'emulator') { Set-EmulatorLastUsed $Key }
         return $true
     } $Kind)
 }
@@ -160,6 +162,7 @@ function Update-Lease([string]$Key, [string]$Owner, [int]$Minutes, [int64]$Now =
         if (-not $held) { return 'NotHeld' }
         if ($held.Owner -cne $Owner -or (Test-LeaseBlocks $held $Owner $Kind)) { return 'Other' }  # same name, another running process (emulator kind) is someone else
         Write-Lease $Key $Owner $Minutes $Now $Kind
+        if ($Kind -eq 'emulator') { Set-EmulatorLastUsed $Key }
         return 'Renewed'
     } $Kind)
 }
@@ -214,4 +217,280 @@ function Get-InstalledBuildIdentity([string]$PackageDump) {
     $codeText = if ($code.Success) { $code.Groups[1].Value } else { '?' }
     $updateText = if ($update.Success) { ($update.Groups[1].Value.Trim() -replace '\s+', '_') } else { '?' }
     return "versionCode=$codeText lastUpdateTime=$updateText"
+}
+
+# ---- Last use and process identity of an emulator, and whether an idle one is stopped (Slice 760 item 11). ----
+# One stamp file per emulator serial, beside the state file; its write time is the last use. Idle = now minus that time; no stamp = not idle.
+function Get-EmulatorStampDir {
+    if ($env:RTST_EMULATOR_STATE_DIR) { return $env:RTST_EMULATOR_STATE_DIR }   # the self-test seam common.ps1 keeps the state files in
+    return $script:EmulatorLeaseDir
+}
+
+function Get-EmulatorLastUsedFile([string]$Serial) {
+    return Join-Path (Get-EmulatorStampDir) ('last-used-{0}.stamp' -f ($Serial -replace '[^\w.-]', '_'))
+}
+
+# Marks the emulator as used now (a phone serial is ignored). Never fails the caller.
+function Set-EmulatorLastUsed([string]$Serial) {
+    if ($Serial -notlike 'emulator-*') { return }
+    try {
+        $null = New-Item -ItemType Directory -Force (Get-EmulatorStampDir) -ErrorAction Stop
+        Set-Content (Get-EmulatorLastUsedFile $Serial) ([datetime]::UtcNow.ToString('o')) -ErrorAction Stop
+    } catch { Write-Warning "The last-used stamp of $Serial was not written: $($_.Exception.Message)" }
+}
+
+# Minutes since the last use, or $null when there is no stamp.
+function Get-EmulatorIdleMinutes([string]$Serial) {
+    $file = Get-EmulatorLastUsedFile $Serial
+    if (-not (Test-Path $file)) { return $null }
+    return ([datetime]::UtcNow - (Get-Item $file).LastWriteTimeUtc).TotalMinutes
+}
+
+# A process's start time as a number (the form lease and activity files keep); 0 when there is no process or the time cannot be read.
+function Get-ProcessStartStamp($Process) {
+    if (-not $Process) { return [int64]0 }
+    try { return [int64]$Process.StartTime.ToFileTimeUtc() } catch { return [int64]0 }
+}
+
+# Pure: what the process now under a recorded pid is. 'same', 'gone', 'reused' (another start time) or 'unknown' (no start time recorded, as in an older state file, or none readable).
+function Get-RecordedProcessMatch($RecordedStart, [bool]$Alive, [int64]$ActualStart) {
+    if (-not $RecordedStart) { return 'unknown' }
+    if (-not $Alive) { return 'gone' }
+    if (-not $ActualStart) { return 'unknown' }
+    if ([int64]$RecordedStart -ne $ActualStart) { return 'reused' }
+    return 'same'
+}
+
+# The process of a state file, or $null when its pid is not running or is another process now. A state file without a start time keeps the pid as the only proof.
+function Get-RecordedProcess($State) {
+    $process = Get-Process -Id $State.pid -ErrorAction SilentlyContinue
+    if (-not $process) { return $null }
+    if ($State.procStart -and [int64]$State.procStart -ne (Get-ProcessStartStamp $process)) { return $null }
+    return $process
+}
+
+# Pure: the port's owner is the recorded process, or its own child (qemu under emulator.exe). A child cannot be older than its parent, so an older one only carries a reused parent id.
+function Test-PortOwnedByRecorded([int]$OwnerPid, [int]$OwnerParentPid, [int64]$OwnerStart, [int]$RecordedPid, [int64]$RecordedStart) {
+    if ($OwnerPid -le 0) { return $false }
+    if ($OwnerPid -eq $RecordedPid) { return $true }
+    return ($OwnerParentPid -eq $RecordedPid -and $OwnerStart -ge $RecordedStart)
+}
+
+# True when the state file's process still runs and it, or its child, is $OwnerPid (the process that listens on the emulator's port).
+function Test-RecordedEmulator($State, [int]$OwnerPid) {
+    if ($OwnerPid -le 0 -or -not (Get-RecordedProcess $State)) { return $false }
+    $parent = (Get-CimInstance Win32_Process -Filter "ProcessId=$OwnerPid" -ErrorAction SilentlyContinue).ParentProcessId
+    $ownerStart = Get-ProcessStartStamp (Get-Process -Id $OwnerPid -ErrorAction SilentlyContinue)
+    return (Test-PortOwnedByRecorded $OwnerPid ([int]$parent) $ownerStart ([int]$State.pid) ([int64]$State.procStart))
+}
+
+# Pure. Whether an idle emulator is stopped: only one start-warm.ps1 started (never one it adopted from a person), whose recorded process is still that one and owns the port, that nothing
+# uses (no live lease, no flows run) and whose last use is at least $MinIdleMinutes old. The first reason that applies is returned: 'stop' or 'keep-<reason>'.
+function Get-IdleEmulatorVerdict([string]$StartedBy, [string]$ProcessMatch, [bool]$OwnsPort, [bool]$LeaseHeld, [bool]$FlowsActive, $IdleMinutes, [double]$MinIdleMinutes) {
+    if ($StartedBy -ne 'start-warm') { return 'keep-not-started-by-tools' }
+    if ($ProcessMatch -eq 'gone') { return 'keep-not-running' }
+    if ($ProcessMatch -eq 'reused') { return 'keep-pid-reused' }
+    if ($ProcessMatch -ne 'same') { return 'keep-no-start-time' }
+    if (-not $OwnsPort) { return 'keep-port-not-owned' }
+    if ($LeaseHeld) { return 'keep-leased' }
+    if ($FlowsActive) { return 'keep-flows-running' }
+    if ($null -eq $IdleMinutes) { return 'keep-no-last-use' }
+    if ($IdleMinutes -lt $MinIdleMinutes) { return 'keep-not-idle-long-enough' }
+    return 'stop'
+}
+
+# ---- Raw adb writes (Slice 760 item 12). ----
+# Adb joins the arguments after `shell` with spaces and the device shell splits that text again, so the check reads the joined text the way that shell does: quotes, commands, redirects.
+$script:ShellTokenPattern = @'
+'[^']*'|"(?:\\.|[^"\\])*"|\\\r?\n|\\.|\d*>&(?:\d+|-)|\d*>&|&>>?|\d*>>?\|?|<<<?|\$\(\([^)]*\)\)|\$\(|&&|\|\||\s*\n\s*|[;&|()`]|[ \t\r]+|[^\s'"\\;&|()<>`$]+|.
+'@
+$script:DoubleQuoteSubstitutionPattern = @'
+(?<!\\)\$\((?<body>(?>[^()]+|\((?<depth>)|\)(?<-depth>))*(?(depth)(?!)))\)|(?<!\\)`(?<body>[^`]*)`
+'@
+# Words that may stand before the command name; assignments, options and durations (`timeout 5`) are skipped as well.
+$script:ShellPrefixWords = 'if', 'then', 'else', 'elif', 'do', 'while', 'until', '!', '{', '}', '{}', 'nohup', 'exec', 'command', 'time', 'setsid', 'env', 'nice', 'timeout', 'toybox', 'busybox'
+$script:ShellWriteCommands = 'input', 'monkey', 'svc', 'rm', 'rmdir', 'mkdir', 'mv', 'cp', 'touch', 'kill', 'pkill', 'killall', 'reboot', 'setprop', 'ln', 'chmod', 'chown', 'dd', 'truncate'
+# Tools that both read and write: the subcommand decides.
+$script:ShellWriteSubcommands = @{
+    am            = '^(force-stop|start|start-activity|startservice|start-service|start-foreground-service|stopservice|stop-service|stop-app|broadcast|kill|kill-all|instrument|compat|crash|send-trim-memory|set-debug-app|clear-debug-app|set-inactive|set-standby-bucket)$'
+    pm            = '^(clear|uninstall|install.*|disable.*|enable|grant|revoke|reset-permissions|suspend|unsuspend|hide|unhide|set-.+|trim-caches|compile|create-user|remove-user)$'
+    settings      = '^(put|delete|reset)$'
+    device_config = '^(put|delete|reset|set_sync_disabled_for_tests)$'
+    content       = '^(insert|update|delete|call)$'
+    appops        = '^(set|reset)$'
+    locksettings  = '^(set-.+|clear|remove)$'
+}
+
+# The device shell's view of $Text: Commands (each a list of words, quotes removed), Outputs (redirect targets) and Nested (command substitutions inside double quotes).
+function Split-ShellText([string]$Text) {
+    $parsed = @{ Commands = [Collections.Generic.List[object]]::new(); Outputs = [Collections.Generic.List[string]]::new(); Nested = [Collections.Generic.List[string]]::new() }
+    $state = @{ Words = [Collections.Generic.List[string]]::new(); Word = $null; Redirect = '' }
+    foreach ($token in [regex]::Matches($Text, $script:ShellTokenPattern)) { Add-ShellToken $parsed $state $token.Value }
+    Complete-ShellCommand $parsed $state
+    return $parsed
+}
+
+function Add-ShellToken($Parsed, $State, [string]$Token) {
+    if ($Token -match '^\d*>&(\d+|-)$') { Complete-ShellWord $Parsed $State }
+    elseif ($Token -match '^(\d*>&|&>>?|\d*>>?\|?|<<<?)$') { Complete-ShellWord $Parsed $State; $State.Redirect = if ($Token[0] -eq '<') { 'in' } else { 'out' } }
+    elseif ($Token -match '^(&&|\|\||\$\(|[;&|()`]|\s*\n\s*)$') { Complete-ShellCommand $Parsed $State }
+    elseif ($Token -match '^([ \t\r]+|\\\r?\n)$') { Complete-ShellWord $Parsed $State }
+    else { $State.Word = "$($State.Word)" + (Get-ShellWordPiece $Parsed $Token) }
+}
+
+# A token's own text without its quoting; notes the substitutions a double-quoted string runs.
+function Get-ShellWordPiece($Parsed, [string]$Token) {
+    if ($Token.Length -ge 2 -and $Token[0] -eq "'" -and $Token[-1] -eq "'") { return $Token.Substring(1, $Token.Length - 2) }
+    if ($Token.Length -ge 2 -and $Token[0] -eq '"' -and $Token[-1] -eq '"') {
+        $inner = $Token.Substring(1, $Token.Length - 2)
+        foreach ($match in [regex]::Matches($inner, $script:DoubleQuoteSubstitutionPattern)) { $Parsed.Nested.Add($match.Groups['body'].Value) }
+        return ($inner -replace '\\(["\\$`])', '$1')
+    }
+    if ($Token.Length -eq 2 -and $Token[0] -eq '\') { return $Token.Substring(1) }
+    return $Token
+}
+
+function Complete-ShellWord($Parsed, $State) {
+    if ($null -eq $State.Word) { return }
+    if ($State.Redirect -eq 'out') { $Parsed.Outputs.Add($State.Word) }
+    elseif ($State.Redirect -ne 'in') { $State.Words.Add($State.Word) }
+    $State.Redirect = ''
+    $State.Word = $null
+}
+
+function Complete-ShellCommand($Parsed, $State) {
+    Complete-ShellWord $Parsed $State
+    if ($State.Words.Count -gt 0) { $Parsed.Commands.Add($State.Words.ToArray()) }
+    $State.Words.Clear()
+    $State.Redirect = ''
+}
+
+# True when the shell text writes: a redirect to a device file, or any of its commands changes something.
+function Test-ShellTextWrites([string]$Text) {
+    $parsed = Split-ShellText $Text
+    if (@($parsed.Outputs | Where-Object { $_ -ne '/dev/null' }).Count -gt 0) { return $true }
+    foreach ($nested in $parsed.Nested) { if (Test-ShellTextWrites $nested) { return $true } }
+    foreach ($words in $parsed.Commands) { if (Test-ShellCommandWrites $words) { return $true } }
+    return $false
+}
+
+function Test-ShellCommandWrites([string[]]$Words) {
+    $at = 0
+    while ($at -lt $Words.Count -and ($Words[$at] -in $script:ShellPrefixWords -or $Words[$at] -match '^[A-Za-z_]\w*=|^-|^\d+(\.\d+)?[smhd]?$')) {
+        if ($Words[$at] -eq 'command' -and $Words[$at + 1] -cin '-v', '-V') { return $false }
+        $at++
+    }
+    if ($at -ge $Words.Count) { return $false }
+    $name = ($Words[$at] -split '/')[-1]
+    $rest = @($Words | Select-Object -Skip ($at + 1))
+    if ($name -in $script:ShellWriteCommands) { return $true }
+    if ($script:ShellWriteSubcommands.ContainsKey($name)) { return (Test-ShellSubcommandWrites $name $rest) }
+    if ($name -in 'run-as', 'su', 'sh', 'bash', 'ash', 'mksh', 'xargs', 'eval') { return (Test-ShellWrapperWrites $name $rest) }
+    return (Test-ShellToolWrites $name $rest)
+}
+
+# The words after the leading options (`--user 0`, `-d 1` take a value).
+function Skip-ShellOptions([string[]]$Words) {
+    $at = 0
+    while ($at -lt $Words.Count -and $Words[$at].StartsWith('-')) { $at += $(if ($Words[$at] -in '--user', '-d', '-u') { 2 } else { 1 }) }
+    return @($Words | Select-Object -Skip $at)
+}
+
+function Test-ShellSubcommandWrites([string]$Name, [string[]]$Rest) {
+    $tail = @(Skip-ShellOptions $Rest)
+    return [bool]($tail.Count -gt 0 -and $tail[0] -match $script:ShellWriteSubcommands[$Name])
+}
+
+# Commands that run another command (run-as, su, sh -c, xargs, eval): the inner one is tested.
+function Test-ShellWrapperWrites([string]$Name, [string[]]$Rest) {
+    if ($Name -eq 'eval') { return (Test-ShellTextWrites ($Rest -join ' ')) }
+    if ($Name -eq 'xargs') { return (Test-ShellCommandWrites $Rest) }
+    if ($Name -eq 'run-as') { return (Test-ShellCommandWrites @(Skip-ShellOptions @($Rest | Select-Object -Skip 1))) }
+    $flag = 0
+    while ($flag -lt $Rest.Count -and $Rest[$flag] -cnotmatch '^-[a-z]*c$') { $flag++ }
+    if ($flag -lt $Rest.Count) { return (Test-ShellTextWrites "$($Rest[$flag + 1])") }
+    if ($Name -eq 'su') { return (Test-ShellCommandWrites @($Rest | Where-Object { $_ -notin 'root', 'shell' })) }
+    return $false
+}
+
+# Everything else: the tools whose arguments decide; any other command (cat, ls, getprop, dumpsys, logcat, uiautomator ...) reads.
+function Test-ShellToolWrites([string]$Name, [string[]]$Rest) {
+    switch ($Name) {
+        'find' { return (Test-FindWrites $Rest) }
+        'sed' { return (@($Rest -cmatch '^(-[a-zA-Z]*i|--in-place)').Count -gt 0) }
+        'tar' { return ("$($Rest[0])" -cmatch '^[a-zA-Z]*x' -or @($Rest -cmatch '^(-[a-zA-Z]*x|--extract$)').Count -gt 0) }
+        'tee' { return (@($Rest | Where-Object { $_ -notmatch '^-' -and $_ -ne '/dev/null' }).Count -gt 0) }
+        'ime' { return ("$($Rest[0])" -notin 'list', '') }
+        'wm' { return (Test-WmWrites $Rest) }
+        'cmd' { return (Test-CmdWrites $Rest) }
+        'dumpsys' { return (Test-DumpsysWrites $Rest) }
+    }
+    return $false
+}
+
+# Slice 769 B1: `dumpsys battery set|unplug|reset` and `dumpsys deviceidle force-idle|unforce|enable|disable|step` change the device (the rest of dumpsys reads). No script of this repo calls them.
+function Test-DumpsysWrites([string[]]$Rest) {
+    $tail = @(Skip-ShellOptions $Rest)
+    if ($tail.Count -lt 2) { return $false }
+    if ($tail[0] -ceq 'battery') { return [bool]($tail[1] -cin 'set', 'unplug', 'reset') }
+    if ($tail[0] -ceq 'deviceidle') { return [bool]($tail[1] -cin 'force-idle', 'unforce', 'enable', 'disable', 'step') }
+    return $false
+}
+
+function Test-FindWrites([string[]]$Rest) {
+    if ($Rest -contains '-delete') { return $true }
+    for ($at = 0; $at -lt $Rest.Count; $at++) {
+        if ($Rest[$at] -in '-exec', '-execdir', '-ok') { return (Test-ShellCommandWrites @($Rest | Select-Object -Skip ($at + 1))) }
+    }
+    return $false
+}
+
+# `wm size` and `wm density` without a value only print it.
+function Test-WmWrites([string[]]$Rest) {
+    $tail = @(Skip-ShellOptions $Rest)
+    if ($tail.Count -eq 0 -or $tail[0] -like 'get-*') { return $false }
+    return -not ($tail[0] -in 'size', 'density' -and @(Skip-ShellOptions @($tail | Select-Object -Skip 1)).Count -eq 0)
+}
+
+# `cmd <service> <subcommand>`: the service's own rules where known, else only get/list/dump-like subcommands read.
+function Test-CmdWrites([string[]]$Rest) {
+    $tail = @(Skip-ShellOptions $Rest)
+    if ($tail.Count -eq 0) { return $false }
+    $words = @(Skip-ShellOptions @($tail | Select-Object -Skip 1))
+    $tool = @{ package = 'pm'; activity = 'am'; appops = 'appops'; settings = 'settings'; device_config = 'device_config' }[$tail[0]]
+    if ($tool) { return (Test-ShellSubcommandWrites $tool $words) }
+    if ($tail[0] -eq 'window') { return (Test-WmWrites $words) }
+    if ($words.Count -eq 0 -or $words[0] -match '^(get|list|dump|query|resolve|is-|help|status$|path$)') { return $false }
+    return -not ($words.Count -eq 1 -and $words[0] -in 'night', 'airplane-mode')   # without a value these two print the setting
+}
+
+# Pure. True when the adb argument list (without or with a leading `-s <serial>`) changes the device: install, push and the like, or a shell text (given as one string or split) that writes.
+# Reads (dumpsys, getprop, logcat, ls, cat, screencap, `pm list`, `settings get`, a bare `wm size`, `uiautomator dump`) are free.
+function Test-AdbWriteArguments([string[]]$AdbArgs) {
+    $parts = @($AdbArgs | Where-Object { $null -ne $_ })
+    if ($parts.Count -ge 2 -and $parts[0] -eq '-s') { $parts = @($parts | Select-Object -Skip 2) }
+    if ($parts.Count -eq 0) { return $false }
+    if ($parts[0] -in 'install', 'install-multiple', 'uninstall', 'push', 'sync', 'reboot', 'root', 'unroot', 'remount', 'emu') { return $true }
+    if ($parts[0] -notin 'shell', 'exec-in', 'exec-out') { return $false }
+    return (Test-ShellTextWrites (@($parts | Select-Object -Skip 1) -join ' '))
+}
+
+# Pure: 'allow' or 'refuse'. A write is refused only when another owner holds a live lease on the device and the caller names its own owner (RTST_DEVICE_OWNER, else RTST_PHONE_OWNER);
+# a caller with no owner name cannot be told from the holder, so it is allowed (set the variable to be covered). $Held is the result of Read-Lease, or $null.
+function Get-AdbWriteVerdict([string[]]$AdbArgs, $Held, [string]$Owner) {
+    if (-not (Test-AdbWriteArguments $AdbArgs)) { return 'allow' }
+    if (-not $Held -or -not $Owner) { return 'allow' }
+    if ("$($Held.Owner)" -ceq $Owner) { return 'allow' }
+    return 'refuse'
+}
+
+# Throws before a raw adb write on a device whose lease another owner holds. $Kind is 'emulator' (key = adb serial) or 'phone'.
+function Assert-AdbWriteAllowed([string]$Key, [string[]]$AdbArgs, [string]$Kind = 'emulator') {
+    if (-not (Test-AdbWriteArguments $AdbArgs)) { return }
+    $owner = Get-DeviceLeaseOwner ''
+    if ($owner -eq "-$PID") { $owner = '' }   # no owner variable set: the fallback name is no real owner
+    $held = Read-Lease $Key 0 $Kind
+    if ((Get-AdbWriteVerdict $AdbArgs $held $owner) -eq 'refuse') {
+        throw "adb write refused: $Key is leased by $(Format-LeaseHolder $held 0 $Kind), not by '$owner'. Take the lease (or wait for it) before changing the device: adb $($AdbArgs -join ' ')"
+    }
 }

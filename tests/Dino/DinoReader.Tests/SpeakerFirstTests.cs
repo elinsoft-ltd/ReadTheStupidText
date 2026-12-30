@@ -108,6 +108,11 @@ public class SpeakerFirstTests
     [InlineData("پیم گفت", "پیم گفت:")]
     [InlineData("پیم گفت。", "پیم گفت:")]
     [InlineData("پیم داد زد!", "پیم داد زد!")]
+    // Slice 746 (s695-high #4): the Arabic comma U+060C turns into the colon, the Arabic question mark U+061F keeps its mark (it ends the question, like "?").
+    [InlineData("قال بيم\u060C", "قال بيم:")]
+    [InlineData("پیم گفت \u060C", "پیم گفت:")]
+    [InlineData("پیم پرسید\u061F", "پیم پرسید\u061F")]
+    [InlineData("قال بيم\u061F", "قال بيم\u061F")]
     public void A_moved_tag_ends_with_a_colon_instead_of_its_full_stop(string tag, string expected)
     {
         Layout layout = new Layout().Quote("Q", "Hello!").Tag(tag, "said Pim.");

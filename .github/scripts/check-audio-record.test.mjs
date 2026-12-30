@@ -88,6 +88,10 @@ test('another language\'s track does not cover the changed one, and the record a
     assert.deepEqual(missingRecords([clip, record])[0].missing, ['listen-de-v*.m4a']);
 });
 
+test('Slice 771 E3: a track with a take covers the changed clips like the take-less name', () => {
+    assert.deepEqual(missingRecords([clip, 'content/dino/goldilocks/audio/de/listen-de-v3-t2.m4a', record]), []);
+});
+
 test('a change with no clips, or only a track and record, is not checked', () => {
     assert.deepEqual(missingRecords(['content/dino/goldilocks/story.md', track, record]), []);
     assert.deepEqual(missingRecords([]), []);

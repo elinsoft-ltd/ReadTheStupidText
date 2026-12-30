@@ -163,6 +163,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # Slice 743: shared-own works the changed files out against origin/main; a shallow checkout fetched it by itself after an error line
 
       - name: Set up .NET 11
         uses: actions/setup-dotnet@v6

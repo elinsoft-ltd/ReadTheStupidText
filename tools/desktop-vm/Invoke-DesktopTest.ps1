@@ -37,6 +37,9 @@ param(
     [string] $WithShelfAudio,
     # Slice 480 D1: with -Check dino-store-shots, only its shots 07 and 08 (a character's own line lit while it is read).
     [switch] $CharacterShotsOnly,
+    # Slice 480 D4: with -Check dino-store-shots, only the feature video's parts (all, or one of them again): the clips pick, recording and playlist, and shots 09 and 10 (voices). -WithShelfPackages then holds Freddy and the
+    # Slipper's package beside the eight, and -WithShelfAudio its English sound pack.
+    [ValidateSet('all', 'pick', 'voices', 'recording', 'playlist')] [string] $FeatureClips,
     # Slice 225 item 20: the VM start needs this much free physical memory (GB); below it the script stops at once with a plain message, before the build and before Start-VM.
     # (Two starts failed late with 0x8007000E and 0x800705AA at about 6.9 GB free on 2026-10-31.)
     [double] $MinFreeMemoryGB = 8
@@ -49,6 +52,7 @@ $script:ActiveVmRoot = $VmRoot
 . "$PSScriptRoot\..\recording-lock.ps1"   # Slice 480
 
 if ($CharacterShotsOnly -and $Check -ne 'dino-store-shots') { throw '-CharacterShotsOnly belongs to -Check dino-store-shots.' }
+if ($FeatureClips -and ($Check -ne 'dino-store-shots' -or $CharacterShotsOnly)) { throw '-FeatureClips belongs to -Check dino-store-shots, without -CharacterShotsOnly.' }
 
 # -App auto: one run per touched app, each through this same script, so a failing app does not hide the next one.
 if ($App -eq 'auto') {
@@ -332,7 +336,9 @@ function New-WorktreeRunMark([string]$Owner, [string]$Root) {
         }
     } catch { return $null }
     $path = Join-Path $gitDir ("device-test-running-$Owner-$PID-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
-    try { Set-Content -LiteralPath $path -Value "$Owner pid $PID started $((Get-Date).ToString('o'))" } catch { Write-Warning "Run mark not written ($($_.Exception.Message)); the run goes on without one."; return $null }
+    # Slice 760 item 19: the file names who holds the worktree (owner, pid, worktree, command line, start time) as one JSON line, so nobody searches session logs for it; a reader that only looks for the file is unaffected.
+    $info = [ordered]@{ owner = $Owner; pid = $PID; worktree = "$Root"; command = [Environment]::CommandLine; started = (Get-Date).ToString('o') }
+    try { Set-Content -LiteralPath $path -Value ($info | ConvertTo-Json -Compress) } catch { Write-Warning "Run mark not written ($($_.Exception.Message)); the run goes on without one."; return $null }
     return $path
 }
 function Remove-WorktreeRunMark([string]$Path) {
@@ -388,7 +394,8 @@ try {
         $checkArgs = @($AppProfile.Name)
         if ($check -eq 'dino-record') { $checkArgs += Get-RecordAlertArgument }
         if ($check -eq 'dino-store-shots' -and $CharacterShotsOnly) { $checkArgs += 'character-shots' }
-        $r = Invoke-InteractiveScript -Session $session -GuestScript "$($script:GuestWorkDir)\checks\$check.ps1" -ScriptArgs $checkArgs
+        if ($check -eq 'dino-store-shots' -and $FeatureClips) { $checkArgs += "feature-$FeatureClips" }
+        $r = Invoke-InteractiveScript -Session $session -GuestScript "$($script:GuestWorkDir)\checks\$check.ps1" -ScriptArgs $checkArgs -TimeoutSec $(if ($check -eq 'dino-store-shots' -and $FeatureClips) { 600 } else { 240 })   # the feature parts walk to and write three clips, each up to two takes (Slice 480 D4)
         $message = if ($r.noResult) { "$($r.message); screen: $(Get-ScreenText (Save-VmScreenshot -Reason "check-$check"))" } else { $r.message }
         $results += [pscustomobject]@{ check = $check; pass = [bool]$r.pass; message = $message }
         Write-TmpListing "after check $check"

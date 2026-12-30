@@ -1,6 +1,6 @@
 # Slice 418 (mock 2026-11-19 One Shelf with a Lock, frames L1 to L4, L7): the shelf starts locked (covers with no "...", Store and Settings faded); a tap on a faded tab shows the hint and pulses the lock (L2);
 # the lock opens the unlock popup, whose button says Cancel and leaves it locked (L3); unlocked shows the "Unlocked" chip and the "..." on the covers (L4); the chip counts down and the shelf locks itself with
-# "Locked again" (L7, with lock-seconds 10 so the flow does not wait 30 s); a tap on the lock locks at once with "Locked.". The gate's 3 s hold and sum are not driven (grown-ups-button.yaml covers the chain): the unlock hook stands in for a passed gate.
+# "Locked again" (L7, with lock-seconds 10 so the flow does not wait 30 s); a tap on the lock locks at once with "Locked.". The gate's 1 s hold and sum are not driven (grown-ups-button.yaml covers the chain): the unlock hook stands in for a passed gate.
 # Against the old build (a Grown-ups button, no lock) the GalleryLock id and every [Lock] line are missing, so the flow fails there.
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK lock-seconds 10
@@ -46,7 +46,7 @@ name: Lock, hint, unlock popup with Cancel, countdown chip, timer lock and tap l
     id: GalleryLock
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
-    visible: "Press and hold for 2 seconds.*"
+    visible: "Press and hold for 1 second.*"
     timeout: 15000
 - assertVisible: Cancel
 - tapOn: Cancel

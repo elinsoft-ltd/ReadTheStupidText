@@ -38,6 +38,11 @@ public sealed partial class BackgroundBooks
 		}
 
 		var ride = new Ride(item, progress, waiting, userStarted, new TaskCompletionSource<DownloadOutcome>(TaskCreationOptions.RunContinuationsAsynchronously));
+		if (_rides.TryGetValue(item.Id, out Ride? earlier))
+		{
+			_ = ride.Ended.Task.ContinueWith(done => earlier.Ended.TrySetResult(done.Result), TaskContinuationOptions.OnlyOnRanToCompletion); // Slice 760 item 16: a second caller must not leave the first one waiting for ever; it ends with the new ride
+		}
+
 		_rides[item.Id] = ride;
 		StoryLanguageSet languages = StoryLanguages.Current();
 		Start(DownloadPlan.JobsFor(item, languages.Main, languages.All), languages.Main);

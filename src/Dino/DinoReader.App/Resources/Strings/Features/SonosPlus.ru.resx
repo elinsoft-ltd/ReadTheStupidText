@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="SonosPlus_Offer" xml:space="preserve"><value>Для Sonos нужен Dino Plus. С Dino Plus все книги играют на ваших колонках, в том числе бесплатные.</value></data>
+  <data name="SonosPlus_SeePlans" xml:space="preserve"><value>Посмотреть Dino Plus</value></data>
+  <data name="SonosPlus_StoreNotReached" xml:space="preserve"><value>Dino не смог проверить вашу подписку в магазине. Проверьте подключение к интернету и попробуйте ещё раз.</value></data>
+  <data name="SonosPlus_DaysLeft" xml:space="preserve"><value>Dino Plus: осталось дней: {0}, до {1}.</value></data>
+  <data name="SonosPlus_DayLeft" xml:space="preserve"><value>Dino Plus: остался 1 день, до {0}.</value></data>
+  <data name="SonosPlus_EndsToday" xml:space="preserve"><value>Ваш текущий период Dino Plus заканчивается сегодня.</value></data>
+  <data name="SonosPlus_Reconnect" xml:space="preserve"><value>Sonos просит подключаться заново каждые 3 месяца.</value></data>
+  <data name="SonosPlus_ReconnectOn" xml:space="preserve"><value>В следующий раз: {0}.</value></data>
+  <data name="SonosPlus_ReconnectDue" xml:space="preserve"><value>Пора подключиться заново. Sonos просит об этом каждые 3 месяца.</value></data>
+  <data name="SonosPlus_PhoneOnly" xml:space="preserve"><value>Чтобы подключить Sonos, откройте эту ссылку на телефоне. Dino для Windows этого не умеет.</value></data>
+  <data name="SonosPlus_NotOpened" xml:space="preserve"><value>Dino не смог открыть приложение Sonos. Откройте Sonos и попробуйте ещё раз.</value></data>
+</root>

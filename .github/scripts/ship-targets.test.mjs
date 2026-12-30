@@ -119,12 +119,12 @@ const SUITE_CASES = [
     ['content.lock with a plan file still picks only that job', ['content.lock', 'docs/plan/slices/1-x.md'], { ...NO_JOBS, dinocontent: true }],
     ['a DinoReader.Core change picks dino-tests and both shared groups', ['src/Dino/DinoReader.Core/X.cs'], { shared: true, sharedwindows: true, dinotests: true, dinocontent: false }],
     ['Dino app code picks dino-tests and the shared groups (the guards scan it)', ['src/Dino/DinoReader.App/X.cs'], { shared: true, sharedwindows: true, dinotests: true, dinocontent: false }],
-    // Slice 699 parts E and F: these pick area groups and shared-guards, so no shared Windows job.
+    // Slice 743: a Dino file picks dino-own and shared-own (Dino's and Shared.Tests' classes worked out from the file) and shared-guards; a wiring file no shared Windows job.
+    ['a Dino app file starts the Dino and both shared jobs', ['src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs'], { shared: true, sharedwindows: true, dinotests: true, dinocontent: false }],
     ...[
-        'src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs',
         'src/Dino/DinoReader.App/Registration/PurchasesRegistration.cs',
         'src/Dino/DinoReader.App/MauiProgram.cs',
-    ].map((file) => [`an area or startup file starts the Dino and shared jobs: ${file}`, [file], { shared: true, sharedwindows: false, dinotests: true, dinocontent: false }]),
+    ].map((file) => [`a startup file starts the Dino and shared jobs: ${file}`, [file], { shared: true, sharedwindows: false, dinotests: true, dinocontent: false }]),
     ['a change to the Dino tests alone picks dino-tests only', ['tests/Dino/DinoReader.Tests/ParserTests.cs'], { ...NO_JOBS, dinotests: true }],
     ['a change to the shared tests picks both shared groups', ['tests/Shared/Shared.Tests/X.cs'], { ...NO_JOBS, shared: true, sharedwindows: true }],
     ['a change to the shared Windows tests picks only shared-windows-tests', ['tests/Shared/Shared.Windows.Tests/X.cs'], { ...NO_JOBS, sharedwindows: true }],
@@ -168,36 +168,52 @@ test('--pick-outputs names the jobs of the groups a pick printed on standard inp
 
 // Slice 699 part F3: the groups each job runs, from the real list. An empty string means the job runs its whole project.
 const GROUP_CASES = [
-    ['a store file runs the store group and the scanners', 'src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs', 'dino-scanners dino-store', 'shared-guards'],
-    ['PurchasesRegistration.cs runs the scanners and its narrow group', 'src/Dino/DinoReader.App/Registration/PurchasesRegistration.cs', 'dino-scanners dino-wiring', 'shared-guards'],
-    ['MauiProgram.cs runs the scanners and its narrow group', 'src/Dino/DinoReader.App/MauiProgram.cs', 'dino-scanners dino-wiring', 'shared-guards'],
-    ['an unmatched app file runs the whole Dino suite', 'src/Dino/DinoReader.App/X.cs', '', 'shared-dino'],
-    ['a shared file runs both whole projects', 'src/Shared/Sirous.Reading.Application/X.cs', '', ''],
+    ['a store file runs only its own tests (and the scanners inside them)', 'src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs', 'dino-own', 'shared-guards shared-own'],
+    ['PurchasesRegistration.cs runs its own tests', 'src/Dino/DinoReader.App/Registration/PurchasesRegistration.cs', 'dino-own', 'shared-guards shared-own'],
+    ['MauiProgram.cs runs its own tests', 'src/Dino/DinoReader.App/MauiProgram.cs', 'dino-own', 'shared-guards shared-own'],
+    ['an unmatched app file runs its own tests, not the whole Dino suite', 'src/Dino/DinoReader.App/X.cs', 'dino-own', 'shared-guards shared-own'],
+    ['a wide pull request is still one dino-own group, never the whole project (Slice 743)', 'src/Dino/DinoReader.App/A.cs,src/Dino/DinoReader.App/B.cs,src/Dino/DinoReader.App/Store/C.cs,src/Dino/DinoReader.Core/D.cs,src/Dino/DinoReader.Core/E.cs,src/Dino/DinoReader.Core/F.cs,src/Dino/DinoReader.Core/G.cs', 'dino-own', 'shared-guards shared-own'],
+    ['a shared file runs its own tests in Dino and Shared, never a whole project (Slice 743 part B)', 'src/Shared/Sirous.Reading.Application/X.cs', 'dino-own', 'shared-guards shared-own'],
+    ['a shared props file with no reader runs the scanners and the shared classes that read it', 'src/Shared/AndroidProguard.cfg', 'dino-own', 'shared-own'],
+    ['a shared file under Mobile.Shared is also one dino-own group', 'src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashReporter.cs', 'dino-own', 'shared-guards shared-own'],
 ];
 
 const sortedWords = (text) => text.split(' ').sort().join(' ');
 
 for (const [name, file, dino, shared] of GROUP_CASES) {
     test(`test groups: ${name}`, () => {
-        const outputs = groupOutputs(pickGroups([file]));
+        const outputs = groupOutputs(pickGroups(file.split(',')));
         assert.deepEqual([sortedWords(outputs.dinotests_groups), sortedWords(outputs.shared_groups)], [dino, shared]);
     });
 }
 
 test('a picked group runs the list\'s own command in Release', () => {
     const list = JSON.parse(readFileSync(fileURLToPath(new URL('../../.claude/test-map.json', import.meta.url)), 'utf8')).groups;
-    assert.deepEqual(groupCommands('dinotests', ['dino-store', 'dino-scanners']), [
-        `${list['dino-store'].command} --configuration Release`,
+    assert.deepEqual(groupCommands('dinotests', ['dino-usage', 'dino-scanners']), [
+        `${list['dino-usage'].command} --configuration Release`,
         `${list['dino-scanners'].command} --configuration Release`,
     ]);
     assert.equal(groupCommands('shared', ['shared-guards', 'shared-dino']).length, 2);
+});
+
+test('the groups whose classes come from the changed files run the program on the pull request\'s own files (Slice 743)', () => {
+    assert.deepEqual(groupCommands('dinotests', ['dino-own']), ['node .github/scripts/dino-own-tests.mjs --run --scanners --base origin/main --configuration Release']);
+    assert.deepEqual(groupCommands('shared', ['shared-own']), ['node .github/scripts/dino-own-tests.mjs --project shared --run --base origin/main --configuration Release']);
+});
+
+test('the own groups are refused in another job and when they chain a command (Slice 743)', () => {
+    assert.throws(() => groupCommands('shared', ['dino-own']), /dino-own/);
+    assert.throws(() => groupCommands('dinotests', ['shared-own']), /shared-own/);
+    withList({ 'dino-own': 'node .github/scripts/dino-own-tests.mjs --run {changed} && echo done' }, (root) => {
+        assert.throws(() => groupCommands('dinotests', ['dino-own'], root), /dino-own/);
+    });
 });
 
 test('running groups fails rather than run less: no names, an unknown name or another job\'s group', () => {
     assert.throws(() => groupCommands('dinotests', []), /no test groups/);
     assert.throws(() => groupCommands('dinotests', ['dino-nothing']), /dino-nothing/);
     assert.throws(() => groupCommands('dinotests', ['shared-guards']), /shared-guards/);
-    assert.throws(() => groupCommands('nojob', ['dino-store']), /nojob/);
+    assert.throws(() => groupCommands('nojob', ['dino-usage']), /nojob/);
     const script = fileURLToPath(new URL('./ship-targets.mjs', import.meta.url));
     assert.throws(() => execFileSync('node', [script, '--run-groups', 'dinotests'], { env: { ...process.env, TEST_GROUPS: '' }, stdio: 'ignore' }));
 });
@@ -239,6 +255,12 @@ test('a change that picks more than five narrow groups runs the whole project in
     assert.equal(groupOutputs(picked(6)).dinotests_groups, '');
 });
 
+test('the Debug-only hook group is not a group of the Release `shared` job, and Windows-only classes stay in the Windows job (Slice 743 part B)', () => {
+    const jobs = suiteOutputs({ groups: [{ group: 'shared-debug-hooks' }, { group: 'shared-windows-tests' }] });
+    assert.deepEqual([jobs.shared, jobs.sharedwindows], [false, true]);
+    assert.equal(groupOutputs({ groups: [{ group: 'shared-own' }, { group: 'shared-debug-hooks' }] }).shared_groups, 'shared-own');
+});
+
 test('a later shared-windows area group goes to the Windows job, not the Linux one (Slice 719)', () => {
     const jobs = suiteOutputs({ groups: [{ group: 'shared-windows-clipboard' }] });
     assert.deepEqual([jobs.sharedwindows, jobs.shared], [true, false]);
@@ -250,6 +272,7 @@ test('a new shared area group is run by the shared job, and every dotnet test gr
     const list = JSON.parse(readFileSync(fileURLToPath(new URL('../../.claude/test-map.json', import.meta.url)), 'utf8')).groups;
     const orphans = Object.entries(list)
         .filter(([, group]) => !group.manual && group.command.startsWith('dotnet test '))
+        .filter(([name]) => name !== 'shared-debug-hooks') // its own workflow (shared-debug-hooks.yml) runs it, in Debug
         .filter(([name]) => !Object.values(JOB_GROUPS).some((startsJob) => startsJob(name)));
     assert.deepEqual(orphans.map(([name]) => name), []);
 });

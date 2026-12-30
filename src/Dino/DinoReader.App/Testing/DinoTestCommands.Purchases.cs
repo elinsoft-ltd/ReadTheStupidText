@@ -152,8 +152,9 @@ internal static partial class DinoTestCommands
 	}
 
 	/// <summary>
-	/// Slice 384 (Debug only): <c>fake-subscription state=none|trial|active|grace|expired [days=&lt;n&gt;] [plan=yearly|monthly] [trial=used]</c> changes the pretend store's subscription (the fake store must be on: <c>fake-purchases mode=on</c>) and reads the store at once,
-	/// so a flow can lapse and renew it with no money. <c>days</c> is how far from now the paid period ends (default 30, may be negative). Outcome: <c>HOOK fake-subscription ok &lt;state&gt;</c> or <c>failed ...</c>;
+	/// Slice 384 (Debug only): <c>fake-subscription state=none|trial|active|grace|expired [days=&lt;n&gt;] [minutes=&lt;n&gt;] [plan=yearly|monthly] [trial=used]</c> changes the pretend store's subscription (the fake store must be on: <c>fake-purchases mode=on</c>) and reads the store at once,
+	/// so a flow can lapse and renew it with no money. <c>days</c> is how far from now the paid period ends (default 30, may be negative); <c>minutes</c> (Slice 771c), when given, is used instead of <c>days</c>, so a plan that ends today can be shown.
+	/// The end given here is the one the app then holds, shorter than an earlier pretend plan's too, and confirmed as the Worker confirms a real one. Outcome: <c>HOOK fake-subscription ok &lt;state&gt;</c> or <c>failed ...</c>;
 	/// the purchase code logs <c>[Purchases] subscription state=... grants=...</c> after the read.
 	/// Slice 601: <c>events=real</c> also raises what a real StoreKit update does, in the owner's order: the <c>[Purchases] storekit2 update product=...</c> line, the read (its own
 	/// <c>Changed</c> when the state differs) and then a second <c>Changed</c> as the Worker's answer raises it (the app-foreground line is the platform's own and is not faked); logs <c>[Subscription] flip step=...</c> before and after each.
@@ -172,11 +173,11 @@ internal static partial class DinoTestCommands
 			}
 
 			string state = command.Get(StateKey, "none");
-			int days = int.TryParse(command.Get(DaysKey, "30"), out int parsed) ? parsed : 30;
+			TimeSpan period = PurchasesHookPlan.PeriodOf(command.Get(DaysKey, string.Empty), command.Get(PurchasesHookPlan.MinutesKey, string.Empty));
 			string plan = command.Get(PlanKey, string.Empty) == YearlyValue ? SubscriptionProducts.Yearly : SubscriptionProducts.Monthly;
 			using (MainThreadSpans.Measure(FakeSubscriptionSpan)) // Slice 601: the test tool's own main-thread time, told apart from the app's
 			{
-				fake.Subscription = FakeSubscriptionOf(state, days, plan);
+				fake.Subscription = FakeSubscriptionOf(state, period, plan);
 				if (command.Get(TrialKey, string.Empty) is { Length: > 0 } trial)
 				{
 					fake.TrialAvailable = trial != UsedValue;
@@ -191,6 +192,13 @@ internal static partial class DinoTestCommands
 				PurchaseTrace.Line($"storekit2 update product={plan} (test hook)"); // the line the owner's log has first
 			}
 
+			SubscriptionStore kept = sales.Purchases.Subscription;
+			if (!fake.Offline && fake.FailPriceReads == 0 && !NetworkProbe.IsOffline()) // only when the read below reaches the pretend store, else the books would lock
+			{
+				ForgetLaterPretendEnd(kept, fake.Subscription);
+			}
+
+			long readBefore = kept.Record?.ReadNumber ?? 0;
 			using (MainThreadSpans.Measure(FakeSubscriptionSpan))
 			{
 				sales.Purchases.MarkStale();
@@ -198,6 +206,7 @@ internal static partial class DinoTestCommands
 
 			StoreListing listing = await services.GetRequiredService<StoreClient>().ListAsync(CancellationToken.None); // reads the fake store (the purchase read)
 			await sales.Purchases.RefreshAsync(listing.Items, CancellationToken.None, interactive: true); // ListAsync waits only a budget for the read; this one is awaited
+			ConfirmPretendEnd(kept, readBefore, fake.Subscription);
 			if (real)
 			{
 				await Task.Delay(WorkerAnswerDelayMilliseconds); // the Worker answers after the device read
@@ -218,9 +227,28 @@ internal static partial class DinoTestCommands
 		}
 	}
 
-	private static SubscriptionStatus? FakeSubscriptionOf(string state, int days, string plan)
+	// Slice 771c: a device read keeps the latest end the app knows (SubscriptionAccess.Merge), so a shorter pretend plan would keep the earlier plan's later end. An Expired record's end is not carried, so the read then takes the new one.
+	private static void ForgetLaterPretendEnd(SubscriptionStore kept, SubscriptionStatus? next)
 	{
-		DateTimeOffset ends = DateTimeOffset.UtcNow.AddDays(days);
+		if (next is { EndsAt: { } ends } && SubscriptionAccess.IsEntitled(next.State) && kept.Record is { EndsAt: { } held } record && SubscriptionAccess.IsEntitled(record.State) && held > ends)
+		{
+			kept.Merge(new SubscriptionAnswer.Worker(record.ReadNumber, SubscriptionAccess.WorkerStates.Expired, null));
+		}
+	}
+
+	// Slice 771c: on a phone the Worker confirms the end after the store read (the pretend store has no Worker); a plan ending within a day shows its date only once confirmed.
+	private static void ConfirmPretendEnd(SubscriptionStore kept, long readBefore, SubscriptionStatus? pretend)
+	{
+		if (pretend is { EndsAt: { } ends } && SubscriptionAccess.IsEntitled(pretend.State) && ends > DateTimeOffset.UtcNow && kept.Record is { } record && record.ReadNumber > readBefore)
+		{
+			string state = pretend.State == SubscriptionState.InGrace ? SubscriptionAccess.WorkerStates.Grace : SubscriptionAccess.WorkerStates.Active; // "active" keeps a trial that ends at the same moment
+			kept.Merge(new SubscriptionAnswer.Worker(record.ReadNumber, state, ends));
+		}
+	}
+
+	private static SubscriptionStatus? FakeSubscriptionOf(string state, TimeSpan period, string plan)
+	{
+		DateTimeOffset ends = DateTimeOffset.UtcNow.Add(period);
 		return state switch
 		{
 			"trial" => new SubscriptionStatus(SubscriptionState.Trial, ends, plan),

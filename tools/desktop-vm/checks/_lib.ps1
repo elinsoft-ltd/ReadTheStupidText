@@ -403,7 +403,7 @@ function Get-VisibleNames {
 
 function Invoke-PressAndHold {
     # Presses the left mouse button on the element's centre and holds it for $HoldMs (default 3500), nudging the pointer by
-    # one pixel every 250 ms so the app keeps seeing pointer moves. Used for Dino's real grown-up gate (hold 3 s, no bypass).
+    # one pixel every 250 ms so the app keeps seeing pointer moves. Used for Dino's real grown-up gate (hold 1 s, no bypass; the script holds longer on purpose).
     param([Parameter(Mandatory)] $Element, [int] $HoldMs = 3500)
     $r = $Element.Current.BoundingRectangle
     if ($r.IsEmpty) { throw "Invoke-PressAndHold: '$($Element.Current.Name)' has no bounds." }

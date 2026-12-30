@@ -334,7 +334,8 @@ const isWindowsGroup = (group) => group.startsWith('shared-windows-');
 
 export const JOB_GROUPS = {
     // By prefix, so an area group added to the list later is run, never silently dropped.
-    shared: (group) => group.startsWith('shared-') && !isWindowsGroup(group),
+    // Slice 743 part B: `shared-debug-hooks` is its own workflow (shared-debug-hooks.yml, a Debug build); the `shared` job builds Release, where its two classes do not exist and a run would find no test.
+    shared: (group) => group.startsWith('shared-') && !isWindowsGroup(group) && group !== 'shared-debug-hooks',
     sharedwindows: isWindowsGroup,
     dinotests: (group) => isWholeDinoGroup(group) || isDinoArea(group),
     dinocontent: (group) => group === 'dino-content',
@@ -369,12 +370,20 @@ const CI_CONFIGURATION = '--configuration Release';
 /** A second command after the first one of a group: outside quotes, a `&`, a `|` or a `;`. test-map-areas.mjs refuses it on every pull request. */
 export const CHAINS_COMMANDS = /^(?:[^"&|;]|"[^"]*")*[&|;]/;
 
+/** Slice 743: the groups whose test classes depend on the changed files (Dino's and Shared.Tests'), and the program that works them out. */
+const OWN_GROUPS = ['dino-own', 'shared-own'];
+const OWN_COMMAND = 'node .github/scripts/dino-own-tests.mjs ';
+
 /** The command CI runs for each named group of one job: the list's own, plus the CI configuration. Throws rather than run less than asked. */
 export function groupCommands(job, names, repoRoot = DEFAULT_REPO_ROOT) {
     if (!WHOLE_GROUPS[job] || names.length === 0) throw new Error(`ship-targets: no test groups to run for job '${job}'`);
     const { groups } = JSON.parse(readFileSync(join(repoRoot, '.claude', 'test-map.json'), 'utf8'));
     return names.map((name) => {
         const command = groups[name]?.command;
+        // Slice 743: the group whose classes are worked out from the changed files; CI hands it the pull request's own files (--base), the PC the list's {changed}.
+        if (OWN_GROUPS.includes(name) && command?.startsWith(OWN_COMMAND) && JOB_GROUPS[job](name) && !CHAINS_COMMANDS.test(command)) {
+            return `${command.replaceAll('{changed}', '--base origin/main')} ${CI_CONFIGURATION}`;
+        }
         // A chain would get the configuration on its last part only, and `||` or `;` could hide a failure.
         if (!JOB_GROUPS[job](name) || !command?.startsWith('dotnet test ') || CHAINS_COMMANDS.test(command)) {
             throw new Error(`ship-targets: '${name}' is not a single 'dotnet test' group of job '${job}'`);

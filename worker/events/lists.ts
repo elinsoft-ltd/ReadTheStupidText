@@ -46,6 +46,8 @@ export const STORE_DOWNLOAD_RESUME_OUTCOMES = ["resumed", "restarted", "gave_up"
 // Slice 739 D4: `download_cancel_tapped` detail (where Cancel was pressed) and `store_download_ended` detail (how a store-page run ended); the app's DownloadCancelWire names, a test keeps the lists the same.
 export const DOWNLOAD_CANCEL_STAGES = ["purchase_wait", "network_wait", "book", "audio"] as const;
 export const DOWNLOAD_ENDED_OUTCOMES = ["done", "failed", "cancelled", "audio_cancelled"] as const;
+// Slice 773: `kept_free` detail, a kept free book's life on a phone (the app's KeptFreeDetail names; part A of the slice adds the app side and its list test).
+export const KEPT_FREE_DETAILS = ["shelf", "download", "update", "refused"] as const;
 export const RTST_DURATION_BUCKETS = ["<0.5", "0.5-1", "1-2", "2-5", "5-10", "10-20", ">20"] as const;
 // The first-run intro (Slice 155; Slice 173 added the story languages step; Slice 228 the two places and the read step): six steps, each tried or skipped; it starts from the first run or a replay and ends finished or skipped all.
 // Slice 362: the new first run's steps (language, story_languages, listen, voice, and Slice 629's notifications) count as intro steps too; corner and books (Slice 701) are retired, but apps released before still send them.
@@ -188,7 +190,12 @@ export const SCREENS = [
   "new_books", // Slice 724 part A
   "slow_popup", // Slice 596
 ] as const;
-export const SCREEN_ACTIONS = ["shown", "next", "back", "skip", "close", "quick_upgraded"] as const;
+export const SCREEN_ACTIONS = [
+  "shown", "next", "back", "skip", "close", "quick_upgraded",
+  "result_returned", "result_failed", "callback_opened", // Slice 766: how a Sonos link was handed over
+  "handback", // Slice 766 item 7: the grown-up gate was passed and Dino starts the return to Sonos
+  "plus_offered", "plus_opened", "plus_taken", "plus_left", "store_not_reached", "plus_refused", "reconnect_shown", // Slice 771 part C: the Plus rule on the Sonos Connect page
+] as const;
 export const CONTROLS = [
   "play", "pause", "stop", "next_page", "previous_page", "sentence", "back", "close", "done", "cancel", "confirm", "next", "skip", "skip_all", "try_it", "continue", "retry", "save", "restore", "send", "copy_code", "update", "download", "delete",
   "filter", "language", "voice", "speed", "mode", "book", "book_more", "read_now", "record", "open_corner", "tab_books", "tab_store", "tab_settings", "tab_playlists", "settings_row", "toggle", "reorder", "pick", "dismiss", "gate_key", "see_stories",

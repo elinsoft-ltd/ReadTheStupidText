@@ -47,21 +47,74 @@ jobs:
   # Slice 272: which of the two checks below the change needs, so a Core or content change does not start the Windows self-tests and a tools change does not fetch the audio manifests.
   scope:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10 # Slice 760 item 10: the 3 checkout tries take at most 7 min, a normal run 13 s
     outputs:
       tooling: ${{ steps.scope.outputs.tooling }}
       toolingslow: ${{ steps.scope.outputs.toolingslow }}
       tooltests: ${{ steps.scope.outputs.tooltests }}
+      # Slice 761: the groups of .claude/test-map.json each job's list picks, ` a b c ` (shell left off, so both shells run a picked group). A step runs when its own group is named here (the only `if:` form tools/run-selftests-ci-form.ps1 accepts).
+      selftestgroups: ${{ steps.scope.outputs.selftestgroups }}
+      slowgroups: ${{ steps.scope.outputs.slowgroups }}
+      toolgroups: ${{ steps.scope.outputs.toolgroups }}
+      cloudtests: ${{ steps.scope.outputs.cloudtests }}
+      contentstore: ${{ steps.scope.outputs.contentstore }}
+      pslint: ${{ steps.scope.outputs.pslint }}
       flowlint: ${{ steps.scope.outputs.flowlint }}
       audio: ${{ steps.scope.outputs.audio }}
       guard: ${{ steps.scope.outputs.guard }}
       bucketproof: ${{ steps.scope.outputs.bucketproof }}
       lock: ${{ steps.scope.outputs.lock }}
     steps:
+      # Slice 760 item 10: a hung checkout ended this job at its limit (run 52086311283), so it has 3 short tries, like the Mac jobs (setup-retry.test.mjs keeps it).
       - name: Checkout
+        id: co1
+        continue-on-error: true
+        timeout-minutes: 2
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+
+      - name: Wait before checkout try 2
+        if: ${{ steps.co1.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: checkout try 1 of 3 failed, trying again in 20 s"
+          echo "- retry: checkout try 1 of 3 failed, trying again in 20 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 20
+
+      - name: Checkout (try 2)
+        if: ${{ steps.co1.outcome == 'failure' }}
+        id: co2
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Wait before checkout try 3
+        if: ${{ steps.co2.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: checkout try 2 of 3 failed, trying again in 40 s"
+          echo "- retry: checkout try 2 of 3 failed, trying again in 40 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 40
+
+      - name: Checkout (try 3)
+        if: ${{ steps.co2.outcome == 'failure' }}
+        id: co3
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Checkout failed
+        if: ${{ steps.co3.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "- retry: checkout failed after 3 tries" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::checkout failed after 3 tries"
+          exit 1
 
       # Slice 734 part C: each job below is decided from the files changed since THAT job last passed on this pull request (changed-since-pass.mjs), so one job's pass never skips another.
       # `*` (no earlier pass of that job, a matrix leg that did not pass, a failed newest run, a force-push, any doubt, or the list, this workflow or the picker changed since) gives that job the
@@ -129,29 +182,52 @@ jobs:
           # Slice 699 part C: the Windows self-tests run when the test list (.claude/test-map.json) picks a tools-selftests-* group for the change; an empty change set picks nothing.
           # A path the list does not know fails this step with the path named (Slice 726 part C), as does any other failing `pick`: the jobs below treat it as a red `scope` (they do not start).
           # The output goes to a file, not a pipe: test-map.mjs ends with process.exit, which can cut a long piped stdout. `--base`: a file main deleted after BASE (the diff lists it) counts as deleted, not unknown.
+          # Slice 761: the picked groups of a job as ` a b c ` (the shell left off, so a group runs in both shells of the matrix), written to the output named by $2 for the steps of that job.
+          # A pick that fails or cannot be read gives every group of the list, never none (the step then also ends red below, so no job starts on it).
+          cat > "$RUNNER_TEMP/groups.mjs" <<'EOF'
+          import { readFileSync } from 'node:fs';
+          const base = (name) => name.replace(/-(pwsh|powershell)$/, '');
+          let names;
+          try {
+            names = JSON.parse(readFileSync(process.argv[2], 'utf8')).groups.map((g) => g.group);
+          } catch {
+            names = Object.keys(JSON.parse(readFileSync('.claude/test-map.json', 'utf8')).groups);
+          }
+          console.log(` ${[...new Set(names.map(base))].join(' ')} `);
+          EOF
+          groups_to() { local picked; picked="$(node "$RUNNER_TEMP/groups.mjs" "$RUNNER_TEMP/picked-$1.json")" || { echo "::error::groups.mjs failed for $1 (Slice 769 B1: red scope, not an empty list)"; exit 1; }; echo "$2=$picked" >> "$GITHUB_OUTPUT"; }
           pick_to() {
             if ! node .github/scripts/test-map.mjs pick --json --base "$BASE" --files-from "$RUNNER_TEMP/expanded-$1.txt" > "$RUNNER_TEMP/picked-$1.json"; then
               node .github/scripts/test-map.mjs pick --base "$BASE" --files-from "$RUNNER_TEMP/expanded-$1.txt" 2>/dev/null | grep '^UNKNOWN' | sed 's/^/::error::/' || true
+              : > "$RUNNER_TEMP/picked-$1.json"
+              groups_to "$1" "$2"
               exit 1
             fi
+            groups_to "$1" "$2"
           }
           flag() { if grep -qE "$2" "$RUNNER_TEMP/$3"; then echo "$1=true" >> "$GITHUB_OUTPUT"; else echo "$1=false" >> "$GITHUB_OUTPUT"; fi; }
           for job in reader-schema-selftest audio-alignment content-from-bucket flow-lint selftests selftests-slow tool-tests; do expand "$job"; done
           # The route's own files, before the pin is replaced by the paths it moved (the pin alone does not start the proof: every content pull request will change it).
           flag bucketproof '^(tools/dino/content/|\.github/actions/dino-content/|\.github/scripts/(content-lock-paths|compare-live-store)[^/]*\.mjs$|\.github/workflows/tools-selftests\.yml$)' files-content-from-bucket.txt
           flag lock '^content\.lock$' files-audio-alignment.txt
-          pick_to selftests
+          pick_to selftests selftestgroups
           # Slice 750 L1: the groups of `selftests-slow` (emulator-lintselftest, scan) belong to that job; a pick of only those must not start `selftests` too.
           slow_groups='"group": "tools-selftests-(emulator-lintselftest|scan)-'
           grep -vE "$slow_groups" "$RUNNER_TEMP/picked-selftests.json" > "$RUNNER_TEMP/picked-selftests-fast.json" || true
           picked_file="$RUNNER_TEMP/picked-selftests-fast.json"
-          if grep -q '"group": "tools-selftests-' "$picked_file"; then echo "tooling=true" >> "$GITHUB_OUTPUT"; else echo "tooling=false" >> "$GITHUB_OUTPUT"; fi
+          # Slice 761: the cloud .NET and the Dino content store self-tests (their own steps below, no group of the list) run for their own folders; a change there starts the job too.
+          flag cloudtests '^(tools/cloud/|\.github/workflows/tools-selftests\.yml$)' expanded-selftests.txt
+          flag contentstore '^(tools/dino/content/|\.github/workflows/tools-selftests\.yml$)' expanded-selftests.txt
+          if grep -q '"group": "tools-selftests-' "$picked_file" || grep -qE '^(tools/cloud/|tools/dino/content/|\.github/workflows/tools-selftests\.yml$)' "$RUNNER_TEMP/expanded-selftests.txt"; then echo "tooling=true" >> "$GITHUB_OUTPUT"; else echo "tooling=false" >> "$GITHUB_OUTPUT"; fi
           # Slice 633 item 17: the slow self-tests run in their own job, decided from the files changed since THAT job last passed (a pass of `selftests` says nothing about them).
-          pick_to selftests-slow
+          pick_to selftests-slow slowgroups
           if grep -qE "$slow_groups" "$RUNNER_TEMP/picked-selftests-slow.json"; then echo "toolingslow=true" >> "$GITHUB_OUTPUT"; else echo "toolingslow=false" >> "$GITHUB_OUTPUT"; fi
-          pick_to tool-tests
+          pick_to tool-tests toolgroups
           # Slice 705 B3: the Node tests of tool-tests also run for a change that picks tools-node, skill-size or tools-python without any self-test group (a skill, a dashboard template).
-          flag tooltests '"group": "(tools-selftests-|tools-node"|skill-size"|tools-python")' picked-tool-tests.json
+          # Slice 761 item 4: a self-test group alone no longer starts `tool-tests`: its steps run for their own groups (download hold, Node, Python) or, for the lint, a PowerShell file.
+          flag tooltests '"group": "(tools-download-hold-|tools-node"|skill-size"|tools-python")' picked-tool-tests.json
+          # Slice 761: the PowerShell lint reads every .ps1 under tools and the analyzer settings, and this file holds the lint itself.
+          flag pslint '(\.ps1|^PSScriptAnalyzerSettings\.psd1|^\.github/workflows/tools-selftests\.yml)$' expanded-tool-tests.txt
           flag flowlint '^src/.*\.(cs|swift|kt|java)$' expanded-flow-lint.txt
           flag audio '^(src/Dino/DinoReader\.Core/|src/Shared/Sirous\.Reading\.Application/|src/Dino/DinoReader\.App/StoryVoicing\.cs$|tools/dino/DinoReader\.BookBuilder/|content/dino/|\.github/workflows/tools-selftests\.yml$)' expanded-audio-alignment.txt
           flag guard '^(\.github/scripts/check-reader-schema(\.test)?\.mjs|\.github/workflows/tools-selftests\.yml)$' expanded-reader-schema-selftest.txt
@@ -305,7 +381,7 @@ jobs:
   # The node and Python commands are read from .claude/test-map.json, so this job runs what the PC runs. Keep it above `selftests`: test-map-selftests.test.mjs reads from that job to the end of the file.
   tool-tests:
     needs: scope
-    if: needs.scope.outputs.tooltests == 'true'
+    if: needs.scope.outputs.tooltests == 'true' || needs.scope.outputs.pslint == 'true'
     runs-on: windows-latest
     timeout-minutes: 25
     strategy:
@@ -321,13 +397,14 @@ jobs:
         with:
           fetch-depth: 0
 
-      # Slice 719, 750 part F: no `if:` here, because tools/run-selftests-ci-form.ps1 skips a step that has one and the PC would then run nothing. It needs none of the setup below, so it is the first step after the checkout: a failing setup step (a download, `choco`) can no longer skip it while the `!cancelled()` test steps after it still run.
+      # Slice 719, 750 part F, 761: its `if:` is the one group-pick form tools/run-selftests-ci-form.ps1 accepts (any other `if:` makes it skip the step and the PC would run nothing). It needs none of the setup below, so it is the first step after the checkout: a failing setup step (a download, `choco`) can no longer skip it while the `!cancelled()` test steps after it still run.
       - name: Download hold self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.toolgroups, ' tools-download-hold ') }}
         run: ./tools/emulator/test-download-hold.ps1
 
       # Text files (and pointer stubs for the rest) plus the cover thumbnails the Alexa name test reads. The action also sets up Node and runs `npm ci` in tools/dino/content.
       - name: Fetch the book files from the content store
-        if: matrix.shell == 'pwsh'
+        if: ${{ matrix.shell == 'pwsh' && (contains(needs.scope.outputs.toolgroups, ' tools-node ') || contains(needs.scope.outputs.toolgroups, ' skill-size ') || contains(needs.scope.outputs.toolgroups, ' tools-python ')) }}
         uses: ./.github/actions/dino-content
         with:
           include: content/dino/*/cover-thumb.jpg
@@ -337,25 +414,25 @@ jobs:
           r2-read-secret-access-key: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
 
       - name: Set up Python
-        if: matrix.shell == 'pwsh'
+        if: ${{ matrix.shell == 'pwsh' && (contains(needs.scope.outputs.toolgroups, ' tools-node ') || contains(needs.scope.outputs.toolgroups, ' skill-size ') || contains(needs.scope.outputs.toolgroups, ' tools-python ')) }}
         uses: actions/setup-python@v7
         with:
           python-version: '3.14'
 
       # The picture line-up tests skip themselves without Pillow.
       - name: Install Pillow
-        if: matrix.shell == 'pwsh'
+        if: ${{ matrix.shell == 'pwsh' && (contains(needs.scope.outputs.toolgroups, ' tools-node ') || contains(needs.scope.outputs.toolgroups, ' skill-size ') || contains(needs.scope.outputs.toolgroups, ' tools-python ')) }}
         shell: bash
         run: python -m pip install pillow
 
       # The encode tests of the pre-made audio tools skip themselves without ffmpeg (Slice 726d).
       - name: Install ffmpeg
-        if: matrix.shell == 'pwsh'
+        if: ${{ matrix.shell == 'pwsh' && (contains(needs.scope.outputs.toolgroups, ' tools-node ') || contains(needs.scope.outputs.toolgroups, ' skill-size ') || contains(needs.scope.outputs.toolgroups, ' tools-python ')) }}
         shell: pwsh
         run: choco install ffmpeg -y --no-progress
 
       - name: Node tests of tools and skills
-        if: ${{ !cancelled() && matrix.shell == 'pwsh' }}
+        if: ${{ !cancelled() && matrix.shell == 'pwsh' && (contains(needs.scope.outputs.toolgroups, ' tools-node ') || contains(needs.scope.outputs.toolgroups, ' skill-size ')) }}
         shell: bash
         run: |
           command="$(node -p "require('./.claude/test-map.json').groups['tools-node'].command")"
@@ -364,7 +441,7 @@ jobs:
       # A failing assert can quote a book's sentences and the logs of a public repository are public, so only the failing test names and the totals are printed (run the command on the PC for the rest).
       # Slice 719: each folder of the command runs on its own, so one failure hides no other result.
       - name: Python tests of tools
-        if: ${{ !cancelled() && matrix.shell == 'pwsh' }}
+        if: ${{ !cancelled() && matrix.shell == 'pwsh' && contains(needs.scope.outputs.toolgroups, ' tools-python ') }}
         shell: bash
         run: |
           commands="$(node -p "require('./.claude/test-map.json').groups['tools-python'].command.split(' && ').join('\n')")"
@@ -379,7 +456,7 @@ jobs:
       # Any Error-level finding and any parse error (checked with the shell's own parser, so PowerShell 7-only syntax fails the Windows PowerShell 5.1 leg) fails the job, except the one baseline
       # entry: that rule in that one file (the VM password helper reads a local secret). Warnings are annotated, not failing.
       - name: PowerShell lint (${{ matrix.shell }})
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && needs.scope.outputs.pslint == 'true' }}
         run: |
           if (-not (Get-Module -ListAvailable PSScriptAnalyzer)) {
             Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
@@ -432,147 +509,189 @@ jobs:
           node-version: 26
 
       # The unreadable-trailer checks of the store size check self-test skip themselves without ffprobe (Slice 726d). `shell:` keeps the local CI-form runner off this step.
+      # Slice 761: only the group that reads ffmpeg (the store size check) needs it.
       - name: Install ffmpeg
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-emulator-rest ') }}
         shell: pwsh
         run: choco install ffmpeg -y --no-progress
 
       - name: Lint the Maestro flows (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-emulator-lint ') }}
         run: ./tools/emulator/lint-flows.ps1
 
       - name: Emulator lease self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-emulator-rest ') }}
         run: ./tools/emulator/test-lease.ps1
 
       - name: Device-test speed self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-emulator-rest ') }}
         run: ./tools/emulator/test-speed.ps1
 
       - name: Build cache prune self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-emulator-build ') }}
         run: ./tools/emulator/test-build-prune.ps1
 
       - name: No-voice flow skip self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-emulator-rest ') }}
         run: ./tools/emulator/test-no-voice-skip.ps1
 
       - name: JDK pick self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-emulator-rest ') }}
         run: ./tools/emulator/test-jdk-pick.ps1
 
       - name: Dialog guard and closure-scope self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-emulator-rest ') }}
         run: ./tools/emulator/test-dialog-guard.ps1
 
       - name: Screenshot contact sheet self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-emulator-rest ') }}
         run: ./tools/emulator/test-contact-sheet.ps1
 
       - name: Worktree run mark self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-emulator-rest ') }}
         run: ./tools/emulator/test-worktree-mark.ps1
 
       - name: Auto-app list (RTST filter) self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-emulator-rest ') }}
         run: ./tools/emulator/test-auto-apps.ps1
 
       - name: Desktop check dry-run self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-desktop-vm ') }}
         run: ./tools/desktop-vm/test-check-dryrun.ps1
 
       # Slice 633 item 1 (from Slice 493): the disk-shrink state machine of New-TestVm.ps1; needs no VM or Hyper-V.
       - name: Desktop VM shrink state self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-desktop-vm ') }}
         run: ./tools/desktop-vm/test-shrink-state.ps1
 
       # Slice 661: the update-round poll rule of New-TestVm.ps1; needs no VM or Hyper-V.
       - name: Desktop VM update poll self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-desktop-vm ') }}
         run: ./tools/desktop-vm/test-update-poll.ps1
 
       - name: Detached background start self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-root ') }}
         run: ./tools/test-detached-process.ps1
 
       - name: Activity limit and emulator health self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-emulator-rest ') }}
         run: ./tools/emulator/test-activity.ps1
 
       - name: Recording lock and choppy-clip self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-root ') }}
         run: ./tools/test-recording-lock.ps1
 
       - name: PC lock check self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-root ') }}
         run: ./tools/test-pc-lock-check.ps1
 
       - name: test-targets self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-root ') }}
         run: ./tools/test-test-targets.ps1
 
       - name: Phone library self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-phone ') }}
         run: ./tools/phone/test-phone-lib.ps1
 
       - name: Phone tap self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-phone ') }}
         run: ./tools/phone/test-tap.ps1
 
       - name: Phone quoting self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-phone ') }}
         run: ./tools/phone/test-quoting.ps1
 
       - name: Phone timing self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-phone ') }}
         run: ./tools/phone/test-timing.ps1
 
       - name: Phone leftovers self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-phone ') }}
         run: ./tools/phone/test-phone-leftovers.ps1
 
       # Slice 320: the run-checks runner's pure helpers (notification flags, Dino prepare/book-end) and the host stubs a flow's `# needs:` asks for (starts a real stub from the setup-node Node on a free port).
       - name: Run-checks runner self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-phonerun ') }}
         run: ./tools/phone/test-run-checks.ps1
 
       # Slice 448: the phone Maestro flow runner's pure helpers (flows-lib.ps1) and its dry run.
       - name: Phone flow runner self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-phonerun ') }}
         run: ./tools/phone/test-run-flows.ps1
 
       - name: Flow host stub self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-emulator-rest ') }}
         run: ./tools/emulator/test-need-stubs.ps1
 
       - name: Desktop crash-evidence self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-desktop-vm ') }}
         run: ./tools/desktop-vm/test-crash-evidence.ps1
 
       - name: Desktop test memory guard self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-desktop-vm ') }}
         run: ./tools/desktop-vm/test-memory-guard.ps1
 
       - name: Desktop VM refresh memory check self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-desktop-vm ') }}
         run: ./tools/desktop-vm/test-refresh-memory.ps1
 
       - name: Desktop VM refresh disk check self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-desktop-vm ') }}
         run: ./tools/desktop-vm/test-refresh-disk.ps1
 
       - name: Layout check self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-emulator-rest ') }}
         run: ./tools/emulator/test-layout-check.ps1
 
       - name: Log marker self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-emulator-rest ') }}
         run: ./tools/emulator/test-log-marker.ps1
 
       # Slice 315: Maestro's tmp<digits>.apk cleanup (item 1) and the CI-form runner (item 7); the duplicate function name check moved to `selftests-slow`.
       - name: Maestro temp APK cleanup self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-emulator-rest ') }}
         run: ./tools/emulator/test-maestro-temp-apks.ps1
 
       - name: Emulator -NoBuild and tablet instance self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-emulator-nobuild ') }}
         run: ./tools/emulator/test-no-build.ps1
 
       # ClaudeSkills Slice 111: run-flows.ps1 -Budget (the deadline, which processes are ended, the summary and exit 9).
       - name: Emulator run budget self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-emulator-rest ') }}
         run: ./tools/emulator/test-budget.ps1
 
       # Slice 393 items 14 and 15: the store-shot status bar demo mode and the Dino in-app language reset.
       - name: Store screenshots self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-emulator-rest ') }}
         run: ./tools/emulator/test-store-screenshots.ps1
 
       - name: Store captions self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-emulator-rest ') }}
         run: ./tools/emulator/test-store-captions.ps1
 
       # Slice 445: the Microsoft Store targets of store-size-check.ps1 (screenshot range, thumbnail, trailer).
       - name: Store size check self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-emulator-rest ') }}
         run: ./tools/emulator/test-store-size-check.ps1
 
       - name: Dino language reset self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-emulator-rest ') }}
         run: ./tools/emulator/test-reset-dino-language.ps1
 
       - name: CI-form runner self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-root ') }}
         run: ./tools/test-run-selftests-ci-form.ps1
 
       # Slice 613 item 3: the cloud-session .NET SDK installer's branching (stub curl and docker, no network). Once, on the pwsh leg.
       - name: Cloud .NET SDK hook self-tests
-        if: matrix.shell == 'pwsh'
+        if: ${{ matrix.shell == 'pwsh' && needs.scope.outputs.cloudtests == 'true' }}
         shell: bash
         run: node --test "tools/cloud/*.test.mjs"
 
       # Slice 675 part A: the private content store tool's own tests (list format, key layout, never re-upload a fingerprint; fake bucket, no network, no key). Once, on the pwsh leg. `npm ci` installs the S3 client the tool imports at run time.
       - name: Dino content store self-tests
-        if: matrix.shell == 'pwsh'
+        if: ${{ matrix.shell == 'pwsh' && needs.scope.outputs.contentstore == 'true' }}
         shell: bash
         working-directory: tools/dino/content
         run: |
@@ -605,13 +724,17 @@ jobs:
           node-version: 26
 
       - name: Flow lint self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.slowgroups, ' tools-selftests-emulator-lintselftest ') }}
         run: ./tools/emulator/test-lint-flows.ps1
 
       - name: Emulator build-key self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.slowgroups, ' tools-selftests-scan ') }}
         run: ./tools/emulator/test-build-key.ps1
 
       - name: Switch-parameter assignment self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.slowgroups, ' tools-selftests-scan ') }}
         run: ./tools/test-switch-param-assign.ps1
 
       - name: Phone duplicate function name self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.slowgroups, ' tools-selftests-scan ') }}
         run: ./tools/phone/test-duplicate-functions.ps1

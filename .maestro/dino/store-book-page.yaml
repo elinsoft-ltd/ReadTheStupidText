@@ -1,6 +1,7 @@
 # Slice 648 part C (boards 2 and 6b of the Store redesign): the book page, on Android and iOS, with the Debug test store and the pretend store (no money, no Worker).
 # A paid book's card opens the page (the card's pill no longer buys); the page has the Buy button and the Dino Plus button; the Dino Plus button opens the Dino Plus page and Back returns to the book page; Back closes the book page.
 # Against the old behaviour (the card carried the Buy pill, no page, no Dino Plus button on a book) the page assertions fail.
+# Slice 760 item 4: the rich list's page also shows the headings "About this book" and "Languages"; a phone that never placed them fails there.
 # Android and iOS alike (the hooks go through the shared dispatcher; iOS sends them as openLink through helpers/ios-hook.yaml). The gate is not tapped: the enter-grown-up hook stands in for it.
 # Second section (device finding 2): the whole flow runs on the Debug test store's rich list (test-store mode=rich: ages, minutes, a blurb, authors and themes; the default list stays as it is for every other flow), so the book page's info line, blurb and both book rows are seen on a device.
 # expect-log: HOOK test-store ok rich
@@ -161,6 +162,22 @@ onFlowComplete:
     text: "Ages 3.5 · .* pages · 4 min"
 - assertVisible:
     id: StoreBookBlurb
+# Slice 760 item 4: "About this book" and "Languages" are on the page (the scroll is a no-op when both already show); shot-book-top shows both.
+- scrollUntilVisible:
+    element:
+      id: StoreBookLanguagesTitle
+      childOf:
+        id: StoreBookPage
+    speed: 60
+    timeout: 60000
+- assertVisible:
+    id: StoreBookAboutTitle
+    childOf:
+      id: StoreBookPage
+- assertVisible:
+    id: StoreBookLanguagesTitle
+    childOf:
+      id: StoreBookPage
 - takeScreenshot: shot-book-top
 - scrollUntilVisible:
     element:

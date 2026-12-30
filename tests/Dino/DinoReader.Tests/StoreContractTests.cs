@@ -163,7 +163,7 @@ public sealed class StoreContractTests
         string dir = Directory.CreateTempSubdirectory("store-contract").FullName;
         try
         {
-            File.WriteAllText(Path.Combine(dir, AudioPacks.CastFile), """{"audioPacks":{"fa":{"version":2,"hash":"h","bytes":2500000,"listenSeconds":240},"de":{"version":1,"hash":"h","bytes":2100000}}}""");
+            File.WriteAllText(Path.Combine(dir, AudioPacks.CastFile), """{"audioPacks":{"fa":{"version":2,"hash":"h","bytes":2500000,"listenSeconds":240,"listenTake":2},"de":{"version":1,"hash":"h","bytes":2100000}}}""");
             using JsonDocument audio = JsonDocument.Parse(JsonSerializer.Serialize(AudioPacks.MetaOf(new BookFolder("made-up", dir, null!))));
             return PackKeysOf(audio.RootElement);
         }

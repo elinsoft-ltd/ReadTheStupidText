@@ -46,12 +46,13 @@ function pause(seconds) {
 }
 
 /** One poll: the build, or null when none matches yet or the API failed (the failure is logged, never thrown). */
-async function pollOnce(list) {
+async function pollOnce(list, asksAgain = true) {
     try {
         const found = await list();
         return found.length > 0 ? found[0] : null;
     } catch (error) {
-        console.log(`App Store Connect poll failed, will ask again: ${error.message}`);
+        // Slice 769 B1: the one ask of --check is never repeated, so it must not promise to ask again; the caller then treats the build as not there.
+        console.log(asksAgain ? `App Store Connect poll failed, will ask again: ${error.message}` : `App Store Connect could not be asked (${error.message}): the build is treated as not there.`);
         return null;
     }
 }
@@ -59,7 +60,7 @@ async function pollOnce(list) {
 /** Polls `list()` until a build with the number shows or `waitSeconds` pass. Returns the build or null; an API error never ends the wait. */
 export async function waitForBuild({ list, waitSeconds = WAIT_SECONDS, pollSeconds = POLL_SECONDS, sleep = pause }) {
     for (let waited = 0; ; waited += pollSeconds) {
-        const found = await pollOnce(list);
+        const found = await pollOnce(list, waited + pollSeconds <= waitSeconds);
         if (found) return found;
         if (waited + pollSeconds > waitSeconds) return null;
         await sleep(pollSeconds);

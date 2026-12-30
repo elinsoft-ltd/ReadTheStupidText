@@ -149,8 +149,8 @@
   <data name="Book_RemoveBodyStore" xml:space="preserve"><value>Ses pages, images et voix seront supprimées de ce téléphone. Vous pourrez le rajouter gratuitement depuis la boutique.</value></data>
   <data name="Book_RemoveConfirm" xml:space="preserve"><value>Retirer</value></data>
   <data name="Language_Footer" xml:space="preserve"><value>Une histoire dans une autre langue est lue dans sa propre langue, sauf si « Traduire dans ma langue » est activé pour cette histoire.</value></data>
-  <data name="Gate_HoldBody" xml:space="preserve"><value>Appuyez et maintenez 2 secondes.</value></data>
-  <data name="Gate_HoldDescription" xml:space="preserve"><value>Appuyez et maintenez 2 secondes</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>Appuyez et maintenez 1 seconde.</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>Appuyez et maintenez 1 seconde</value></data>
   <data name="Gallery_CornerTitle" xml:space="preserve"><value>Espace adultes</value></data>
   <data name="Lock_Locked" xml:space="preserve"><value>Verrouillé</value></data>
   <data name="Lock_Unlocked" xml:space="preserve"><value>Déverrouillé</value></data>
@@ -428,7 +428,6 @@
   <data name="SonosLink_Expired" xml:space="preserve"><value>Ce lien a expiré. Recommencez depuis l’appli Sonos.</value></data>
   <data name="SonosLink_Busy" xml:space="preserve"><value>La boutique de Dino est occupée en ce moment. Réessayez dans un instant.</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>Réessayer</value></data>
-  <data name="SonosLink_FreeOnly" xml:space="preserve"><value>Connecté, mais seuls les livres gratuits seront lus sur Sonos. Dino n’a pas pu confirmer votre abonnement. Rouvrez Dino quand il apparaît comme actif et les livres payants suivront.</value></data>
   <data name="NewBooks_Tag" xml:space="preserve"><value>NOUVEAU</value></data>
   <data name="NewBooks_HeadingOne" xml:space="preserve"><value>Un nouveau livre est arrivé !</value></data>
   <data name="NewBooks_HeadingMany" xml:space="preserve"><value>{0} nouveaux livres sont arrivés !</value></data>

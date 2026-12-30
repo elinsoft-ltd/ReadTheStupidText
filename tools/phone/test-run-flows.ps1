@@ -273,6 +273,8 @@ Assert-Equal 'shared cycle commands' 'input keyevent KEYCODE_SLEEP|input keyeven
 Assert-Equal 'run-flows reuses the shared cycle commands' $true ($runText -match 'dialog-guard\.ps1' -and $runText -match '\$cmds = @\(Get-ScreenCycleCommands\)')
 Assert-Equal 'run-flows stops the cycle and wakes the screen in a finally' $true ($runText -match '(?s)Start-PhoneScreenCycle \$Phone.*\} finally \{\s*Stop-PhoneScreenCycle \$Phone \$job\s*try \{ \$script:Awake = Start-KeepAwake \$Phone \} catch')
 Assert-Equal 'Slice 668 item 5: the logcat is saved in a finally block, so a throwing Maestro run still keeps it' $true ($runText -match '(?s)try \{ \$run = Invoke-PhoneMaestro.*?\}\s*finally \{ Save-FlowLogcat')
+Assert-Equal 'Slice 755 7a: the phone waits 40 s for a flow''s log lines, as the emulator runner' $true ($runText -match '\$script:LogGraceSeconds = 40\b')
+Assert-Equal 'Slice 755 7a: the logcat is saved again after the verdict wait, in a finally block' $true ($runText -match '(?s)function Invoke-OneFlow\(.*?try \{ return \(Get-FlowVerdict \$Phone \$Item \$run \$seconds\) \}\s*finally \{ Save-FlowLogcat \$Phone \$Item \}')
 Assert-Equal 'Slice 668 item 5: an earlier run''s logcat file is removed before the save' $true ($runText -match '(?s)function Save-FlowLogcat\(.*?Remove-Item -LiteralPath \$path.*?WriteAllText')
 Assert-Equal 'run-flows clears logcat before starting the cycle job' $true ($runText -match '(?s)logcat.{0,40}-c.{0,200}\$job = Start-PhoneScreenCycle')
 Assert-Equal 'run-flows pauses keep-awake during a cycle flow' $true ($runText -match '(?s)function Invoke-OneFlowCycled.*Stop-KeepAwake \$script:Awake')
@@ -316,6 +318,20 @@ Assert-Equal 'Slice 752: a refused build ends in NOT READY, exit 5, before any f
 $devFn = [regex]::Match($runText, '(?ms)^function Get-DevAppProblem\b.*?^\}').Value
 Assert-Equal 'Slice 752: Get-DevAppProblem reads the marker and the key' $true ($devFn -match 'InstallMarkerPrefix' -and $devFn -match 'Get-BuildKey' -and $devFn -match 'Get-RunChecksMarkerProblem')
 Assert-Equal 'Slice 752: the marker helpers are in common.ps1, not copied' 1 ([regex]::Matches((Get-Content (Join-Path $PSScriptRoot 'common.ps1') -Raw), 'function ConvertFrom-InstallMarker').Count)
+
+# Slice 769 F1: loop EXACTLY as Restore-RotationSettings does; each item must be a whole adb argument list (one command used to unwrap into its words).
+function Get-LoopedRestore($Saved) {
+    $items = @()
+    foreach ($command in @(Get-RotationRestoreCommands $Saved)) { $items += , $command }
+    return , $items
+}
+Assert-Equal 'f1: 0 commands, 0 items' 0 (Get-LoopedRestore @{}).Count
+$loop1 = Get-LoopedRestore @{ accelerometer_rotation = '1' }
+Assert-Equal 'f1: 1 command, 1 item' 1 $loop1.Count
+Assert-Equal 'f1: the one item is a whole argument list' 'shell settings put system accelerometer_rotation 1' ($loop1[0] -join ' ')
+$loop2 = Get-LoopedRestore @{ accelerometer_rotation = '1'; user_rotation = $null }
+Assert-Equal 'f1: 2 commands, 2 items' 2 $loop2.Count
+foreach ($item in $loop2) { Assert-Equal 'f1: each item starts with shell' 'shell' $item[0] }
 
 if ($script:failed -gt 0) { Write-Host "test-run-flows: $($script:failed) FAILED"; exit 1 }
 Write-Host 'test-run-flows: all passed'

@@ -23,8 +23,56 @@ export const LinkStep = {
   TokenFailed: "token_failed",
   Refresh: "refresh",
   AccountReported: "account_reported",
+  // Slice 759: why a call's login was refused (beside its Client.AuthTokenExpired fault row).
+  LoginMissing: "login_missing",
+  LoginPartial: "login_partial",
+  LoginOtherHome: "login_other_home",
+  LoginOldToken: "login_old_token",
+  // Slice 771 B4: a home reached the reconnect limit and was asked to connect again, and a home that was over it connected again.
+  ReconnectAsked: "reconnect_asked",
+  ReconnectDone: "reconnect_done",
 } as const;
 export type LinkStepName = (typeof LinkStep)[keyof typeof LinkStep];
+
+/**
+ * Slice 766 item 7: the links the flow refuses, each with a closed list of reasons (`sonos_link` detail `refused:<call>:<reason>`). Never an address, a code, a state or a household.
+ * `confirm_refused` and `token_failed` are still written beside these, so older numbers compare.
+ */
+export const RefusedCall = { AppLink: "app_link", Confirm: "confirm", Token: "token", Play: "play", Browse: "browse" } as const;
+export type RefusedCallName = (typeof RefusedCall)[keyof typeof RefusedCall];
+export const RefusalReason = {
+  NoHousehold: "no_household",
+  BadCallback: "bad_callback",
+  NoState: "no_state",
+  BadRequest: "bad_request",
+  NotSubscription: "not_subscription",
+  SubscriptionInactive: "subscription_inactive",
+  UnknownLink: "unknown_link",
+  RateLimited: "rate_limited",
+  NotLinked: "not_linked",
+  Unavailable: "unavailable",
+  // Slice 771 B4: "Sonos needs Plus" (a reason is a name only, never a home, token or proof).
+  NoPlan: "no_plan",
+  NoProof: "no_proof",
+  Ended: "ended",
+  ThreeMonths: "three_months",
+  StoreNotReached: "store_not_reached",
+} as const;
+export type RefusalReasonName = (typeof RefusalReason)[keyof typeof RefusalReason];
+/** The reasons each call may give; a pair not listed here is never written. */
+export const REFUSAL_REASONS: Readonly<Record<RefusedCallName, readonly RefusalReasonName[]>> = {
+  [RefusedCall.AppLink]: [RefusalReason.NoHousehold, RefusalReason.BadCallback, RefusalReason.NoState, RefusalReason.Unavailable],
+  [RefusedCall.Confirm]: [RefusalReason.BadRequest, RefusalReason.NotSubscription, RefusalReason.SubscriptionInactive, RefusalReason.UnknownLink, RefusalReason.RateLimited, RefusalReason.Unavailable, RefusalReason.NoPlan],
+  [RefusedCall.Token]: [RefusalReason.BadRequest, RefusalReason.NotLinked, RefusalReason.Unavailable, RefusalReason.ThreeMonths],
+  [RefusedCall.Play]: [RefusalReason.NoProof, RefusalReason.Ended, RefusalReason.ThreeMonths, RefusalReason.StoreNotReached],
+  [RefusedCall.Browse]: [RefusalReason.ThreeMonths],
+};
+const REFUSED_PREFIX = "refused";
+
+/** What a link call tells the counter when it refuses (set by sonos.ts and the confirm call; counting never changes the answer). */
+export type NoteRefusal = (call: RefusedCallName, reason: RefusalReasonName) => void;
+/** Slice 771 B4: the same for a step (reconnect asked, reconnect done). */
+export type NoteStep = (step: LinkStepName) => void;
 
 const NO_BOOK_SOURCE = "none";
 const NO_VERSION = "";
@@ -48,6 +96,12 @@ function baseEvent(name: string, detail: string, version: string, now: Date): Us
 /** The row for a linking step. `version` is the app version from a confirm body; anything that is not a dotted version is dropped. */
 export function linkStepEvent(step: LinkStepName, version: string | null, now: Date): UsageEvent {
   return baseEvent(SONOS_LINK_EVENT, step, matches(VERSION_PATTERN, version) ? version : NO_VERSION, now);
+}
+
+/** The row for a refused link: `refused:app_link:bad_callback`; null for a call or reason that is not on the closed list. */
+export function linkRefusalEvent(call: RefusedCallName, reason: RefusalReasonName, version: string | null, now: Date): UsageEvent | null {
+  if (!(REFUSAL_REASONS[call] ?? []).includes(reason)) return null;
+  return baseEvent(SONOS_LINK_EVENT, [REFUSED_PREFIX, call, reason].join(DETAIL_SEPARATOR), matches(VERSION_PATTERN, version) ? version : NO_VERSION, now);
 }
 
 /** The row for a fault: `Client.AuthTokenExpired:getMetadata`. A method that is not a Sonos SMAPI action (a made-up SOAP action) is counted as `unparsed`. */
@@ -81,6 +135,13 @@ function count(usage: SpeakerUsage | undefined, event: UsageEvent, request: Requ
 export function recordLinkStep(usage: SpeakerUsage | undefined, step: LinkStepName, request: Request, version: string | null = null, now: Date = new Date()): Promise<boolean> {
   if (matches(VERSION_PATTERN, version) && isUnstampedVersion(version)) return Promise.resolve(false);
   return count(usage, linkStepEvent(step, version, now), request);
+}
+
+/** Counts one refused link (Slice 766 item 7), production only like every row here; a 99.0.0 test build and a pair off the closed list write nothing. */
+export function recordLinkRefusal(usage: SpeakerUsage | undefined, call: RefusedCallName, reason: RefusalReasonName, request: Request, version: string | null = null, now: Date = new Date()): Promise<boolean> {
+  if (matches(VERSION_PATTERN, version) && isUnstampedVersion(version)) return Promise.resolve(false);
+  const event = linkRefusalEvent(call, reason, version, now);
+  return event === null ? Promise.resolve(false) : count(usage, event, request);
 }
 
 export function recordSonosFault(usage: SpeakerUsage | undefined, code: string, method: string | null, request: Request, now: Date = new Date()): Promise<boolean> {

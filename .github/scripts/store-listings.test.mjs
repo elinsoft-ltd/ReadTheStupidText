@@ -5,7 +5,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
-  APPS, DINO_WEBSITE_URL, LANGUAGES, languagesFor, buildListings, listingsFolder, findListingKey, mergeListings, parseDino, parseRtst, sectionBody, validateListing, labelValue, websiteFor,
+  APPS, DINO_WEBSITE_URL, LANGUAGES, languagesFor, buildListings, listingsFolder, findListingKey, mergeListings, dinoTitles, parseDino, parseRtst, sectionBody, validateListing, labelValue, websiteFor,
 } from './store-listings.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -394,4 +394,78 @@ test('every built Dino description says 22 languages in its own words and none s
     assert.ok(!read(stem).includes('waits for the owner'), `${stem} still holds a waiting section`);
     assert.ok(!/Feature lines|Google Play|App Store/.test(description), `${stem} description holds a label or another store`);
   }
+});
+
+const TITLES = { en: 'Dino: Kids Books & Stories', de: 'Dino: Kinderbuch & Geschichten' };
+const titleDraft = () => ({
+  Pricing: { PriceId: 'Free' },
+  Listings: {
+    'en-us': { BaseListing: { Title: 'Dino Book Reader', Description: 'd' } },
+    'en-gb': { BaseListing: { Title: 'Dino Book Reader' } },
+    de: { BaseListing: { Description: 'g' } },
+    'zh-hans': { BaseListing: { Title: 'Z' } },
+  },
+});
+
+test('the title pass sets the settled English name on every en-* listing and the German title on de (Slice 762)', () => {
+  const { submission: out } = mergeListings(titleDraft(), {}, undefined, TITLES);
+  assert.equal(out.Listings['en-us'].BaseListing.Title, TITLES.en);
+  assert.equal(out.Listings['en-gb'].BaseListing.Title, TITLES.en);
+  assert.equal(out.Listings.de.BaseListing.Title, TITLES.de);
+});
+
+test('the title pass changes nothing else and creates no listing (Slice 762)', () => {
+  const draft = titleDraft();
+  const { submission: out } = mergeListings(draft, {}, undefined, TITLES);
+  assert.deepEqual(Object.keys(out.Listings), Object.keys(draft.Listings));
+  assert.equal(out.Listings['en-us'].BaseListing.Description, 'd');
+  assert.equal(out.Listings.de.BaseListing.Description, 'g');
+  assert.deepEqual(out.Listings['zh-hans'], draft.Listings['zh-hans']);
+  const none = mergeListings({ Pricing: { PriceId: 'Free' }, Listings: { fr: { BaseListing: {} } } }, {}, undefined, TITLES).submission;
+  assert.deepEqual(Object.keys(none.Listings), ['fr']);
+  assert.deepEqual(none.Listings.fr, { BaseListing: {} });
+});
+
+test('without titles (RTST) the listings come out as before (Slice 762)', () => {
+  const { submission: out, log } = mergeListings(titleDraft(), {});
+  assert.deepEqual(out, titleDraft());
+  assert.deepEqual(log, []);
+});
+
+test('the log names the titles as read and as sent, titles only (Slice 762)', () => {
+  const { log } = mergeListings(titleDraft(), {}, undefined, TITLES);
+  assert.ok(log.includes('title en-us: read "Dino Book Reader", sent "Dino: Kids Books & Stories"'));
+  assert.ok(log.includes('title de: read null, sent "Dino: Kinderbuch & Geschichten"'));
+  assert.ok(log.includes('title zh-hans: read "Z", sent "Z"'));
+  assert.ok(log.every((l) => l.startsWith('title ')));
+});
+
+test('a missing or empty English or German title is an error (Slice 762)', () => {
+  const de = '# x\n\n## Title (Play and App Store <= 30)\n\nDino: Kinderbuch & Geschichten\n\n## Next\n';
+  const ok = dinoTitles('{"publicName": "Dino: Kids Books & Stories"}', de);
+  assert.deepEqual(ok.errors, []);
+  assert.deepEqual(ok.titles, TITLES);
+  assert.equal(dinoTitles('{"publicName": " "}', de).errors.length, 1);
+  assert.equal(dinoTitles(undefined, de).errors.length, 1);
+  assert.match(dinoTitles('{"publicName": "A"', de).errors[0], /not valid JSON/); // Slice 769 B1: a corrupt file is not reported as a missing name
+  assert.match(dinoTitles(undefined, de).errors[0], /missing publicName/);
+  assert.match(dinoTitles(`{"publicName": "${'x'.repeat(201)}"}`, de).errors[0], /longer than 200/);
+  assert.equal(dinoTitles('{}', de).errors.length, 1);
+  assert.equal(dinoTitles('{"publicName": "A"}', undefined).errors.length, 1);
+  assert.equal(dinoTitles('{"publicName": "A"}', '## Title\n\n## Next\n').errors.length, 1);
+});
+
+test('the committed Dino German title and public name read cleanly (Slice 762)', () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const { errors, titles } = dinoTitles(readFileSync(join(root, 'tools', 'dino', 'public-name.json'), 'utf8'), readFileSync(join(listingsFolder(root, APPS.dino), 'de.md'), 'utf8'));
+  assert.deepEqual(errors, []);
+  assert.equal(titles.en, 'Dino: Kids Books & Stories');
+});
+
+test('the title pass warns when no English or German listing can take the title (Slice 762)', () => {
+  const sub = { Pricing: { PriceId: 'Free' }, Listings: { fr: { BaseListing: {} }, 'en-us': {} } };
+  const { warnings } = mergeListings(sub, {}, undefined, TITLES);
+  assert.ok(warnings.includes('title: no English listing took the title'));
+  assert.ok(warnings.includes('title: no German listing took the title'));
+  assert.deepEqual(mergeListings(titleDraft(), {}, undefined, TITLES).warnings, []);
 });

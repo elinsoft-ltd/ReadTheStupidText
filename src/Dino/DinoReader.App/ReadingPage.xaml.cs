@@ -91,7 +91,8 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	}
 
 	private AutoPlayRules _autoPlay = new(); // Slice 482: replaced in Load, one claim per open
-	private int _readRequests; // Slice 482: counts StartReadAtAsync calls, so the auto-start can tell a tap got in first
+	private readonly LeftStepBack _leftStepBack = new(); // Slice 769 A7
+	private int _readRequests;// Slice 482: counts StartReadAtAsync calls, so the auto-start can tell a tap got in first
 #if DEBUG
 	// Slice 482: the open-book test hook sets this so a plain hook open stays idle (existing flows tap Play themselves); play=auto opts in.
 	// Slice 593 (item 9): per page, set by the hook through StoryActions.ReadAsync's beforeLoad on the one page it opens, so an overlapping real open is never held back.
@@ -467,11 +468,28 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 
 		TitleLabel.FlowDirection = DinoFonts.IsRightToLeft(language) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
 		SideTitle.FlowDirection = TitleLabel.FlowDirection;
+		ApplySideTitleFont(title);
 		ApplyPreviewTitleFont(); // Slice 698 B4: a phone preview's header layout never changes, so the title's face follows its text here
 		FitOverlayTransport(); // the tablet title and the card's lowering follow the new title at once
 #if WINDOWS
 		DinoTitleBar.Refresh(this); // Slice 235 part B: the window title names the book
 #endif
+	}
+
+	// Slice 750 S1: the tablet's title above the card takes the face of its own script like the header title (Vazirmatn, Noto); a Latin title gets the app style's Fredoka back. The XAML's Bold goes through the one bold rule (Slice 750 S, batches 3 and 4): Vazirmatn ExtraBold, Fredoka SemiBold or the Bold attribute.
+	private void ApplySideTitleFont(string title)
+	{
+		string family = DinoFonts.ForText(title, DinoFonts.Ui);
+		if (family == DinoFonts.Ui)
+		{
+			SideTitle.ClearValue(Label.FontFamilyProperty);
+		}
+		else
+		{
+			SideTitle.FontFamily = family;
+		}
+
+		DinoFonts.ApplyBold(SideTitle);
 	}
 
 	/// <summary>The title on screen (the translated one when the book is shown translated); the Windows window title names the book with it.</summary>
@@ -1091,10 +1109,15 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 
 		SessionState state = _session.State;
 		bool playing = state is SessionState.Playing or SessionState.Loading;
-		SkipPlan plan = SkipPlanner.Plan(SkipFrom(delta), delta, _sentences.Count, playing);
+		SkipPlan plan = SkipPlanner.Plan(SkipFrom(delta, playing), delta, _sentences.Count, playing);
 		if (plan.Target < 0)
 		{
 			return;
+		}
+
+		if (delta < 0 && plan.StartsAudio)
+		{
+			_leftStepBack.Landed(plan.Target, Environment.TickCount64, _readRequests + 1); // Slice 769 A7: the read StartReadAtAsync starts below carries that token
 		}
 
 		_follower.ResumeAt(Math.Max(0, Surface.PageOfSentence(plan.Target)));
@@ -1119,9 +1142,18 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	}
 
 	// A recorded page is one unit: skipping forward leaves from its last sentence, skipping back from its first (Slice 111). A part take's sentences are one unit too (Slice 443 review): Next never replays the take.
-	private int SkipFrom(int delta)
+	private int SkipFrom(int delta, bool playing)
 	{
 		int current = _packWaiter.MarkFrom(_session.CurrentSentence);
+		if (delta < 0)
+		{
+			current = _leftStepBack.StartFrom(current, Environment.TickCount64, playing, _readRequests); // Slice 769 A7: repeated Lefts keep going back while the read creeps on
+		}
+		else
+		{
+			_leftStepBack.Clear();
+		}
+
 		return _session.SkipRangeOf(current) is { } range ? (delta > 0 ? range.Last : range.First) : current;
 	}
 

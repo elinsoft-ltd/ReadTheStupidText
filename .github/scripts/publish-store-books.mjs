@@ -70,8 +70,8 @@ const META_FILE = 'meta.json';
 const COVER_FILE = 'cover.jpg';
 const STORY_ID_PATTERN = /^[0-9a-f]{32}$/;
 const AUDIO_PACK_FILE = /^audio-[a-z]{2,3}(?:-[a-z0-9]{2,8})?-v\d+\.zip$/;
-const LISTEN_TRACK_FILE = /^listen-[a-z]{2,3}(?:-[a-z0-9]{2,8})?-v\d+\.m4a$/; // Slice 281
-const LISTEN_TRACK_KEY_PARTS = /\/([0-9a-f]{32})\/listen-([a-z]{2,3}(?:-[a-z0-9]{2,8})?)-v(\d+)\.m4a$/;
+const LISTEN_TRACK_FILE = /^listen-[a-z]{2,3}(?:-[a-z0-9]{2,8})?-v\d+(?:-t\d+)?\.m4a$/; // Slice 281; Slice 771 E3: an optional take
+const LISTEN_TRACK_KEY_PARTS = /\/([0-9a-f]{32})\/listen-([a-z]{2,3}(?:-[a-z0-9]{2,8})?)-v(\d+)(?:-t(\d+))?\.m4a$/;
 const TRACK_ONLY = 'track'; // Slice 409: third word of an --audio-behind line whose pack is live (only the committed listening track goes up)
 const AUDIO_CAST_FILE = 'audio-cast.json';
 const VERIFY_ATTEMPTS = 7;
@@ -446,10 +446,18 @@ export function audioUploadsFor({ id }, folder, metaText, fileExists = existsSyn
     return [...packs, ...listenUploadsFor({ id }, folder, audio, fileExists)];
 }
 
+/** Pure (Slice 771 E3): the listening track's file name; a take adds `-t<k>`, no take is the name from before takes. */
+export function listenFileName(language, version, take) {
+    return Number(take) > 0 ? `listen-${language}-v${version}-t${Number(take)}.m4a` : `listen-${language}-v${version}.m4a`;
+}
+
+/** Pure (Slice 771 E3): two takes are the same when both are absent or both name one number. */
+const sameTake = (a, b) => (Number(a) > 0 ? Number(a) : 0) === (Number(b) > 0 ? Number(b) : 0);
+
 /** Pure (Slice 281): the listening tracks (`listen-<lang>-v<n>.m4a`, built by `BookBuilder build-listen`) of the packs meta.json lists with a `listenSeconds`, when built into this folder. They go up with the packs, before meta.json. */
 export function listenUploadsFor({ id }, folder, audio, fileExists = existsSync) {
     return Object.keys(audio).sort().filter((language) => Number(audio[language]?.listenSeconds) > 0)
-        .map((language) => `listen-${language}-v${audio[language]?.version}.m4a`)
+        .map((language) => listenFileName(language, audio[language]?.version, audio[language]?.listenTake))
         .filter((name) => LISTEN_TRACK_FILE.test(name) && fileExists(join(folder, name)))
         .map((name) => ({ name, key: `${KEY_PREFIX}/${id}/${name}`, path: join(folder, name), contentType: 'audio/mp4', isAudioPack: true }));
 }
@@ -481,7 +489,8 @@ export function audioUploadExists(live, upload, bucketAudio) {
     const track = LISTEN_TRACK_KEY_PARTS.exec(upload.key ?? '');
     if (!track) return audioPackIsLive(live, upload);
     const listed = bucketAudio(track[1])?.[track[2]];
-    return Number(listed?.version) === Number(track[3]) && Number(listed?.listenSeconds) > 0;
+    // Slice 771 E3: a track of another take is another file, so a listed take other than this upload's does not make it live: a new take is uploaded.
+    return Number(listed?.version) === Number(track[3]) && Number(listed?.listenSeconds) > 0 && sameTake(listed?.listenTake, track[4]);
 }
 
 /**
@@ -496,7 +505,10 @@ export function withBucketListen(live, ids, bucketAudio) {
         const audio = Object.fromEntries(Object.entries(story.audio).map(([language, info]) => {
             const listed = fromBucket[language];
             const same = Number(listed?.version) === Number(info?.version) && Number(listed?.listenSeconds) > 0;
-            return [language, same && !(Number(info?.listenSeconds) > 0) ? { ...info, listenSeconds: Number(listed.listenSeconds) } : info];
+            const take = Number(listed?.listenTake) > 0 ? { listenTake: Number(listed.listenTake) } : {};
+            if (!same) return [language, info];
+            // The Worker's list carries the length but never the take, so the bucket's take is merged in whether or not the list listed a length.
+            return [language, { ...info, listenSeconds: Number(info?.listenSeconds) > 0 ? info.listenSeconds : Number(listed.listenSeconds), ...take }];
         }));
         return { ...story, audio };
     });
@@ -538,10 +550,11 @@ export function pruneUnbuiltAudio(metaText, folder, liveAudio, fileExists = exis
  * otherwise. `liveInfo` comes from a meta.json read that succeeded (an unreadable bucket stops the run before this), so an absent entry here means "not listed", never "could not tell". Returns `info` itself when nothing changes.
  */
 export function reconcileListen(language, info, liveInfo, folder, fileExists = existsSync) {
-    const liveTrack = Number(liveInfo?.version) === Number(info?.version) && Number(liveInfo?.listenSeconds) > 0 ? Number(liveInfo.listenSeconds) : null;
+    // Slice 771 E3: only the live track of the SAME take is kept as it is; a build with a newer take is another file and goes up (its length is the one just built).
+    const liveTrack = Number(liveInfo?.version) === Number(info?.version) && Number(liveInfo?.listenSeconds) > 0 && sameTake(liveInfo?.listenTake, info?.listenTake) ? Number(liveInfo.listenSeconds) : null;
     if (liveTrack !== null) return Number(info?.listenSeconds) === liveTrack ? info : { ...info, listenSeconds: liveTrack };
-    if (!(Number(info?.listenSeconds) > 0) || fileExists(join(folder, `listen-${language}-v${info?.version}.m4a`))) return info;
-    const { listenSeconds, ...without } = info;
+    if (!(Number(info?.listenSeconds) > 0) || fileExists(join(folder, listenFileName(language, info?.version, info?.listenTake)))) return info;
+    const { listenSeconds, listenTake, ...without } = info;
     return without;
 }
 
@@ -718,11 +731,11 @@ export function putAudioPacks(book, folder, { put, packageExists }) {
  */
 export function audioPacksBehind(books, live, bucketAudio = () => null) {
     const liveById = new Map(live.map((story) => [story.id, story.audio ?? {}]));
-    return books.map(({ stem, id, packs, listen }) => {
+    return books.map(({ stem, id, packs, listen, takes }) => {
         const liveAudio = liveById.get(id) ?? {};
         const hasTrack = (language) => listen === undefined || listen.includes(language); // Slice 409: only a track the book commits can be behind
         const languages = Object.keys(packs).sort().filter((language) => packIsBehind(liveAudio[language], packs[language])
-            || (hasTrack(language) && trackIsBehind(liveAudio[language], packs[language], () => bucketAudio(id)?.[language])));
+            || (hasTrack(language) && trackIsBehind(liveAudio[language], packs[language], () => bucketAudio(id)?.[language], Number(takes?.[language]) || 0)));
         return { stem, languages };
     }).filter((item) => item.languages.length > 0);
 }
@@ -745,10 +758,12 @@ function packIsBehind(liveInfo, version) {
 }
 
 // Slice 281: behind also means the pack version is live without its listening track. The track is looked for in the book's meta.json in the bucket (`bucketInfo()`, read only when the list shows no length), not in the Worker's list alone.
-function trackIsBehind(liveInfo, version, bucketInfo) {
-    if (Number(liveInfo?.version) !== version || Number(liveInfo?.listenSeconds) > 0) return false;
+// Slice 771 E3: a committed take the bucket's meta.json does not list is behind too (the list does not carry the take, so only the bucket's meta answers).
+function trackIsBehind(liveInfo, version, bucketInfo, take = 0) {
+    if (Number(liveInfo?.version) !== version) return false;
+    if (!(take > 0) && Number(liveInfo?.listenSeconds) > 0) return false;
     const listed = bucketInfo();
-    return !(Number(listed?.version) === version && Number(listed?.listenSeconds) > 0);
+    return !(Number(listed?.version) === version && Number(listed?.listenSeconds) > 0 && sameTake(listed?.listenTake, take));
 }
 
 /** Pure: the live list from the /api/stories body, as `[{ id, version }]`. Throws on a body that is not the list. */
@@ -949,7 +964,7 @@ export function audioEntry(metaText) {
         return {};
     }
     if (!audio || typeof audio !== 'object') return {};
-    const listed = Object.entries(audio).map(([language, info]) => [language, { version: Number(info?.version), ...(Number(info?.listenSeconds) > 0 ? { listenSeconds: Number(info.listenSeconds) } : {}) }]);
+    const listed = Object.entries(audio).map(([language, info]) => [language, { version: Number(info?.version), ...(Number(info?.listenSeconds) > 0 ? { listenSeconds: Number(info.listenSeconds) } : {}), ...(Number(info?.listenSeconds) > 0 && Number(info?.listenTake) > 0 ? { listenTake: Number(info.listenTake) } : {}) }]);
     return listed.length > 0 ? { audio: Object.fromEntries(listed) } : {};
 }
 
@@ -1613,13 +1628,18 @@ function readAudioRecords() {
     return readContentBooks().map((book) => {
         const castPath = join(CONTENT_ROOT, book.stem, AUDIO_CAST_FILE);
         const records = recordsOf(castPath, book.stem);
-        return { stem: book.stem, id: book.id, packs: validPackVersions(records), listen: listenLanguages(records) };
+        return { stem: book.stem, id: book.id, packs: validPackVersions(records), listen: listenLanguages(records), takes: listenTakes(records) };
     }).filter((book) => Object.keys(book.packs).length > 0);
 }
 
 /** Pure (Slice 409): the languages whose committed `audioPacks` record carries a listening track length (the track is committed beside the clips and staged by `BookBuilder stage-listen`). */
 export function listenLanguages(records) {
     return Object.entries(records ?? {}).filter(([, record]) => Number(record?.listenSeconds) > 0).map(([language]) => language).sort();
+}
+
+/** Pure (Slice 771 E3): language to the take of its committed listening track, for the records that carry one (none: today's file name). */
+export function listenTakes(records) {
+    return Object.fromEntries(Object.entries(records ?? {}).filter(([, record]) => Number(record?.listenSeconds) > 0 && Number(record?.listenTake) > 0).map(([language, record]) => [language, Number(record.listenTake)]));
 }
 
 /** The `audioPacks` records of one audio-cast.json; an unreadable file is warned about and skipped so one bad book does not stop the others. */
@@ -1824,7 +1844,7 @@ export function bookOrder(books, behind) {
 /** Pure: what one book's pull places: every manifest and plain file, its high-res pictures, and for its packs behind the track and (unless only the track is) the clips. */
 export function includesFor(stem, pairs) {
     const audio = pairs.flatMap(({ language, trackOnly }) => [
-        `content/dino/${stem}/audio/${language}/listen-${language}-v*.m4a`,
+        `content/dino/${stem}/audio/${language}/listen-${language}-v*.m4a`, // also matches -t<k> files
         ...(trackOnly ? [] : [`content/dino/${stem}/audio/${language}/**`]),
     ]);
     return [MANIFEST_INCLUDE, ...PLAIN_INCLUDES, `content/dino/${stem}/high-res/**`, ...audio];

@@ -489,6 +489,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		_services = services;
 		using var buildSpan = MainThreadSpans.Measure("StorePage.Build"); // Slice 606: the constructor on the main thread (cold start and the first Store tab)
 		InitializeComponent();
+		PlaceBookHeadings(_sizes); // Slice 760 item 4: a phone's sizes never change from the start, so ApplySizes never places the book page's headings and flags there
 		AddBookLikeSeeAll(); // Slice 698 C3: before the bold pass, so its words take the face the XAML's do
 		DinoReader.Testing.StallSpanProbe.Watch(this, "Store"); // Slice 672
 		StoreRoot.SizeChanged += OnStoreRootSizeChanged; // Slice 648 F2: an open pop-up follows the window's new size after a turn or resize
@@ -586,6 +587,11 @@ public partial class StorePage : ContentView, ICornerTabView
 	private StoreCardPlan PlanHere(StoreItem item, bool onShelf)
 	{
 		PurchaseSnapshot snapshot = _client.Sales.Purchases.Snapshot;
+		if (_client.Sales.IsKept(item.Id, onShelf))
+		{
+			return BookAccess.Plan(false, item, onShelf, _client.Sales.Purchases.OwnedShown, snapshot.Pending, BookAccess.PriceOf(item, snapshot.Prices)); // Slice 773: a kept free book is never offered for sale
+		}
+
 		return BookAccess.Plan(SoldHere, item, onShelf, _client.Sales.Purchases.OwnedShown, snapshot.Pending, BookAccess.PriceOf(item, snapshot.Prices), _client.Sales.Purchases.Answer, lapsed: _client.Sales.IsLocked(item.Id), finishing: _client.Sales.IsFinishing(item));
 	}
 
@@ -1504,9 +1510,11 @@ public partial class StorePage : ContentView, ICornerTabView
 			filterSheet: FilterSheetView.IsVisible,
 			bookPage: BookPage.IsVisible, // in two panes too: it spans all three columns
 			plus: PlusPage.IsVisible || MemberSheetView.IsVisible);
-		AutomationProperties.SetExcludedWithChildren(ListPanel, covered.Home);
-		AutomationProperties.SetExcludedWithChildren(AllBooksPage, covered.AllBooks); // the filter panel is its child
-		AutomationProperties.SetExcludedWithChildren(BookPage, covered.BookPage);
+		CoveredView.SetHidden(ListPanel, covered.Home);
+		CoveredView.SetHidden(TwoPaneTitle, covered.Home); // Slice 769 B1: the home's own title and member badge row (with the language button) lie under the same pages as the list
+		CoveredView.SetHidden(MemberBadgeRow, covered.Home);
+		CoveredView.SetHidden(AllBooksPage, covered.AllBooks); // the filter panel is its child
+		CoveredView.SetHidden(BookPage, covered.BookPage);
 		SyncPaneLine();
 		ReportSubPage();
 		LogPanes();

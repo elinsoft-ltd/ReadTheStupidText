@@ -22,7 +22,7 @@ function heldKeys(id, meta) {
   if (!meta.noInside) keys.push(...INSIDE_FILES.map((file) => `${folder}${file}`));
   for (const [language, pack] of Object.entries(meta.audio ?? {})) {
     keys.push(`${folder}audio-${language}-v${pack.version}.zip`);
-    if (pack.listenSeconds) keys.push(`${folder}listen-${language}-v${pack.version}.m4a`);
+    if (pack.listenSeconds) keys.push(`${folder}listen-${language}-v${pack.version}${pack.listenTake ? `-t${pack.listenTake}` : ""}.m4a`); // Slice 771 E3
   }
   return keys;
 }

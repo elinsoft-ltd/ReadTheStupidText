@@ -148,8 +148,8 @@
   <data name="Book_RemoveBodyStore" xml:space="preserve"><value>Sayfaları, resimleri ve sesleri bu telefondan kaldırılır. Mağaza’dan ücretsiz olarak yeniden ekleyebilirsiniz.</value></data>
   <data name="Book_RemoveConfirm" xml:space="preserve"><value>Kaldır</value></data>
   <data name="Language_Footer" xml:space="preserve"><value>Başka dildeki bir masal, o masal için Dilime çevir açık değilse kendi dilinde okunur.</value></data>
-  <data name="Gate_HoldBody" xml:space="preserve"><value>2 saniye basılı tutun.</value></data>
-  <data name="Gate_HoldDescription" xml:space="preserve"><value>2 saniye basılı tutun</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>1 saniye basılı tutun.</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>1 saniye basılı tutun</value></data>
   <data name="Gallery_CornerTitle" xml:space="preserve"><value>Büyükler köşesi</value></data>
   <data name="Lock_Locked" xml:space="preserve"><value>Kilitli</value></data>
   <data name="Lock_Unlocked" xml:space="preserve"><value>Kilit açık</value></data>
@@ -404,7 +404,6 @@
   <data name="SonosLink_Expired" xml:space="preserve"><value>Bu bağlantının süresi doldu. Sonos uygulamasından yeniden başlayın.</value></data>
   <data name="SonosLink_Busy" xml:space="preserve"><value>Dino mağazası şu anda yoğun. Birazdan yeniden deneyin.</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>Yeniden dene</value></data>
-  <data name="SonosLink_FreeOnly" xml:space="preserve"><value>Bağlandı, ancak Sonos’ta yalnızca ücretsiz kitaplar çalacak. Dino aboneliğinizi doğrulayamadı. Abonelik etkin görününce Dino’yu yeniden açın; ücretli kitaplar da gelecek.</value></data>
   <data name="NewBooks_Tag" xml:space="preserve"><value>YENİ</value></data>
   <data name="NewBooks_HeadingOne" xml:space="preserve"><value>Yeni bir kitap geldi!</value></data>
   <data name="NewBooks_HeadingMany" xml:space="preserve"><value>{0} yeni kitap geldi!</value></data>

@@ -15,7 +15,7 @@ param(
     [Parameter(Mandatory)][ValidateSet('landscape', 'portrait')][string]$To
 )
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot 'activity.ps1') # Get-WorktreesRoot: the saved value lives with the other emulator state, not in the user's temp folder
+. (Join-Path $PSScriptRoot '..\lease-common.ps1') # Set-EmulatorLastUsed; and Get-WorktreesRoot: the saved value lives with the other emulator state, not in the user's temp folder
 
 $UserRotation = @{ portrait = 0; landscape = 1 }
 $sdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { $env:ANDROID_SDK_ROOT }
@@ -52,4 +52,5 @@ else {
     Invoke-Adb @('shell', 'settings', 'put', 'system', 'accelerometer_rotation', $restore)
     if ((Test-Path $saved) -and -not $WhatIfPreference) { Remove-Item $saved }
 }
+if (-not $WhatIfPreference) { Set-EmulatorLastUsed $Serial }   # stop-idle.ps1: rotating takes no lease (a phone serial is ignored)
 Write-Host "Rotated $Serial to $To."

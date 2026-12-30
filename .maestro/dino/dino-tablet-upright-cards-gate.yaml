@@ -1,5 +1,5 @@
 # Slice 363 (mock Missing States G1, was Slice 234 part B): on a tablet (run on RTST_Tablet, 800 x 1280 dp) the grown-up gate is the same centred cream card held upright and sideways, min(800 - 48, 440) = 440 dp
-# wide, with the 150 dp hold ring; rotating keeps the card and the step. The 3 s hold itself is not driven (grown-ups-button.yaml covers the chain).
+# wide, with the 150 dp hold ring; rotating keeps the card and the step. The 1 s hold itself is not driven (grown-ups-button.yaml covers the chain).
 # Uses Maestro's setOrientation; tools/emulator/rotate.ps1 is the adb fallback if a device ignores it. Tablet emulator only: a phone held upright logs mode=Sheet.
 # expect-log: HOOK skip-first-run ok
 # The layout line is written only when the shape changes: the card upright; rotating sideways and back is the same card, so no second line.
@@ -25,19 +25,19 @@ onFlowComplete:
     id: GalleryLock
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
-    visible: Press and hold for 2 seconds
+    visible: Press and hold for 1 second
     timeout: 15000
 - assertVisible: FOR GROWN-UPS
 - assertVisible: Cancel
 # Sideways: still the card on the hold step; upright again: the same.
 - setOrientation: LANDSCAPE_LEFT
 - extendedWaitUntil:
-    visible: Press and hold for 2 seconds
+    visible: Press and hold for 1 second
     timeout: 15000
 - assertVisible: FOR GROWN-UPS
 - setOrientation: PORTRAIT
 - extendedWaitUntil:
-    visible: Press and hold for 2 seconds
+    visible: Press and hold for 1 second
     timeout: 15000
 - assertVisible: FOR GROWN-UPS
 # Cancel closes the gate and leaves the shelf locked.

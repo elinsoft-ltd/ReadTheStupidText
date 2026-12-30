@@ -7,7 +7,7 @@
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 . "$PSScriptRoot\_lib.ps1"
 
-$HoldRingName = 'Press and hold for 2 seconds'   # Gate_HoldDescription on the card's HoldRing (the title is hidden from UIA on the hold step, so the name is the ring's alone)
+$HoldRingName = 'Press and hold for 1 second'   # Gate_HoldDescription on the card's HoldRing (the title is hidden from UIA on the hold step, so the name is the ring's alone)
 $CardId = 'GateCard'                               # the card's AutomationId (GatePage.xaml)
 $CardWidth = 440
 $ShortCardWidth = 470
@@ -16,7 +16,7 @@ $Tolerance = 14
 $AnswerKeyCount = 6
 $VkSpace = 0x20; $VkEnter = 0x0D; $VkEscape = 0x1B; $VkDigit0 = 0x30
 $HoldMs = 3600
-$ShortHoldMs = 1200
+$ShortHoldMs = 500
 $RepeatMs = 250   # a held key repeats about every 33 ms on a real keyboard; keybd_event sends one press, so repeat it by hand
 $ScreenshotHold = 'gate-g1-hold.png'
 $ScreenshotSum = 'gate-g2-sum.png'

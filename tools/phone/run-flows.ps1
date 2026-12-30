@@ -49,7 +49,7 @@ $script:ExitBroke = 7
 $script:LeaseWaitMinutes = 3
 $script:LeaseExtraMinutes = 15
 $script:LogTag = 'RTST-TEST'
-$script:LogGraceSeconds = 15
+$script:LogGraceSeconds = 40   # Slice 755 7a: as the emulator runner (-LogTimeoutSeconds 40); reading-sound-getting holds its download 30 s, so its pack-repair log line came after the old 15 s wait
 $script:Package = Get-DevPackage $App
 $script:FlowDir = Join-Path $script:RepoRoot ".maestro\$App"
 $script:ToolsDir = Split-Path $script:StateDir -Parent
@@ -282,7 +282,8 @@ function Invoke-OneFlow([string]$Maestro, [string]$Phone, $Item) {
     try { $run = Invoke-PhoneMaestro $Maestro $Phone $Item.File $left }
     finally { Save-FlowLogcat $Phone $Item }   # also when Invoke-PhoneMaestro throws: the next flow's clear would lose it
     $seconds = $sw.Elapsed.TotalSeconds
-    return (Get-FlowVerdict $Phone $Item $run $seconds)
+    try { return (Get-FlowVerdict $Phone $Item $run $seconds) }
+    finally { Save-FlowLogcat $Phone $Item }   # Slice 755 7a: the verdict waits up to $script:LogGraceSeconds for late lines; save again so they are in the file, before the next flow clears the log
 }
 
 # Slice 668 item 5: the next flow clears logcat, so each flow's own main-buffer logcat is kept beside its Maestro log (phone-<flow>.logcat.txt) before that;
@@ -355,7 +356,7 @@ function Save-RotationSettings([string]$Phone) {
 # a failed one prints `WARN rotation not restored: <key>=<value>`.
 function Restore-RotationSettings([string]$Phone, $Saved) {
     $allRestored = $true
-    foreach ($command in (Get-RotationRestoreCommands $Saved)) {
+    foreach ($command in @(Get-RotationRestoreCommands $Saved)) {
         $failed = $false
         try { Invoke-Adb $Phone $command | Out-Null; $failed = ($LASTEXITCODE -ne 0) } catch { $failed = $true }
         if ($failed) { $allRestored = $false; Write-Host (Format-RotationWarn $command) }

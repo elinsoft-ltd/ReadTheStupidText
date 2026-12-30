@@ -142,6 +142,7 @@ public partial class FirstRunPage : ContentPage
 	private bool _picked;
 	private Size _windowSize;
 	private OnboardingShape? _shape;
+	private readonly FirstFrameWatch _firstFrame = new("language");
 
 	public FirstRunPage(ISettingsStore settings, UsageCounter usage, IServiceProvider services)
 	{
@@ -190,9 +191,17 @@ public partial class FirstRunPage : ContentPage
 		LayOut(Width, Height);
 	});
 
+	// Slice 750 P2: the shell and the grid are placed once, from the display's size, as soon as the page has a handler and before its first draw (a phone started sideways showed bare stacked views for about 2.8 s); the real size from OnSizeAllocated still wins.
+	protected override void OnHandlerChanged()
+	{
+		base.OnHandlerChanged();
+		FirstFrameWatch.PlaceFirst(this, _shape is not null, LayOut);
+	}
+
 	protected override void OnSizeAllocated(double width, double height)
 	{
 		base.OnSizeAllocated(width, height);
+		_firstFrame.Seen(width, height, _shape is not null);
 		LayOut(width, height);
 	}
 
@@ -208,7 +217,7 @@ public partial class FirstRunPage : ContentPage
 		Arrange(LanguageButtonGrid.ShapeIn(_windowSize, _languageShell));
 	}
 
-	// The shell gets its own width after the page's: only then are the columns of a phone held sideways known.
+	// The shell gets its own width after the page's: the columns of a phone held sideways, first taken from the window's width, then follow the shell's.
 	private void OnShellSized()
 	{
 		if (!_windowSize.IsZero && LanguageButtonGrid.ShapeIn(_windowSize, _languageShell) is var shape && shape != _shape)

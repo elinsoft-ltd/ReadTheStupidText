@@ -41,6 +41,16 @@ $DyingSec = 15  # Windows writes the crash dump before a dead app's process ends
 $script:App = $null   # the process every step must still find alive
 $script:StoreStep = 'opening the store'
 
+function Restart-Dino {
+    # Slice 750 S1: the Store loads its books once per process, and an earlier check already opened it, so a sale sent to that process never reaches the cards.
+    Get-Process -Name DinoReader.App -ErrorAction SilentlyContinue | Stop-Process -Force
+    Wait-Until { -not (Get-Process -Name DinoReader.App -ErrorAction SilentlyContinue) } 15 'FAIL the old Dino Reader process did not end' | Out-Null
+    Start-PackagedApp (Get-InstalledPackage $PackageName)
+    Wait-Until {
+        try { $w = Get-AppWindows 'DinoReader.App' | Select-Object -First 1; $w -and (Find-UiaVisibleById $w 'GalleryTitle') -and (Find-UiaVisibleById $w 'StoryTile') } catch { $false }   # the tree can throw while it is drawn
+    } 30 'FAIL the shelf did not show after the restart' | Out-Null
+}
+
 function Start-AppWatch {
     # Remembers the process that owns the Dino window; every later look at the window goes through Assert-AppAlive.
     $window = Get-AppWindows 'DinoReader.App' | Select-Object -First 1
@@ -164,8 +174,10 @@ function Send-StoreFake {
 function Open-StoreTab {
     # Unlocks through the gate when the shelf is locked (hold, then the sum's right answer key), then presses the corner's Store row.
     if (-not (Test-UnlockedCornerShown (Get-DinoWindow))) {   # Slice 750 P1: the Windows Store hides the lock chip, so the corner's lock row is what says unlocked
-        Invoke-Uia (Wait-VisibleId 'GalleryLock' 15 'FAIL the lock is not on the shelf')
-        $sum = Invoke-GateHold -FindRing { Find-UiaExact (Get-DinoWindow) 'Press and hold for 2 seconds' } -PackageName $PackageName
+        [NativeKeys]::SetForegroundWindow([IntPtr](Get-DinoWindow).Current.NativeWindowHandle) | Out-Null
+        [NativeKeys]::Chord([byte[]](0x11, 0x4C))   # Ctrl+L, not the lock row: a restarted shelf can lack that row (Slice 763)
+        Wait-Until { Find-UiaExact (Get-DinoWindow) 'Press and hold for 1 second' } 10 'FAIL Ctrl+L did not open the gate' | Out-Null
+        $sum = Invoke-GateHold -FindRing { Find-UiaExact (Get-DinoWindow) 'Press and hold for 1 second' } -PackageName $PackageName
         Invoke-Uia (Wait-Until { Find-UiaExact (Get-DinoWindow) ([string]$sum) } 10 "FAIL no answer key $sum")
         Wait-Until { Test-UnlockedCornerShown (Get-DinoWindow) } 15 'FAIL the right answer did not unlock the shelf' | Out-Null
     }
@@ -546,6 +558,7 @@ function Open-RoundBookFromAllBooks {
 function Open-RoundBookFromHome {
     # The round's book from the store home, All books closed: its own card there, or (a home book is mostly on the shelf already) the "If you like this one" row of a home book.
     param([string] $Book)
+    Test-WaitMet { @(Find-HomeCards).Count -gt 0 } 10 | Out-Null   # the home may still be drawing: when no card ever comes, the FAIL below says so
     $names = @(Find-HomeCards | ForEach-Object { $_.Current.Name } | Select-Object -Unique)
     if (Select-CardOf (Find-HomeCards) $Book) { $names = @($Book) }
     foreach ($name in $names) {
@@ -629,6 +642,7 @@ function Test-Member {
 
 Invoke-Check -ResultFile $ResultFile -Body {
     try {
+        Restart-Dino
         $notes = @(Start-AppWatch)
         $notes += "display $FullWidth x $FullHeight (ChangeDisplaySettings returned $(Set-ScreenResolution $FullWidth $FullHeight))"
         $notes += "window $(Set-ClientSize $WindowWidth $WindowHeight)"

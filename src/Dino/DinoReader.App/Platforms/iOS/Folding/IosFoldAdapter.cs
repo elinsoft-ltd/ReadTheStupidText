@@ -10,6 +10,7 @@ namespace DinoReader.Folding;
 internal static class IosFoldAdapter
 {
 	private static bool _reported;
+	private static bool _lastFoldable;
 
 	public static void Update(UIScene? scene)
 	{
@@ -23,22 +24,23 @@ internal static class IosFoldAdapter
 #pragma warning restore CA1422
 		FoldScreen screen = FoldLayout.IosScreenOf(bounds.Width, bounds.Height);
 		FoldGutter? gutter = FoldLayout.IosGutterOf(screen, bounds.Width);
-		if (!screen.IsFoldable && _reported)
+		if (!FoldLayout.IosPublishes(screen.IsFoldable, _reported, _lastFoldable))
 		{
-			return; // review 2 #6, the twin of Android's SetNoneOnce: a plain screen is published once, so a later activate or foreground never overwrites what the Debug fold-state hook set on a plain simulator
+			return; // review 2 #6, the twin of Android's SetNoneOnce: a plain screen is published once, so a later activate or foreground never overwrites what the Debug fold-state hook set on a plain simulator; one that follows a foldable shape is published (Slice 750 S2: FillsDisplay is not kept)
 		}
 
 		_reported = true;
-		FoldState.Set(screen, gutter, FillsDisplay(bounds));
+		_lastFoldable = screen.IsFoldable;
+		FoldState.Set(screen, gutter, FillsDisplay(windowScene, bounds));
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Fold] state device={screen.Device} inner={screen.IsInner} gutter={(gutter is { } g ? $"{g.X:0.#}/{g.Width:0.#}" : "none")}");
 #endif
 	}
 
-	// Slice 714: a Split View half has the outer screen's shape, so only the display's size tells the two apart.
-	private static bool FillsDisplay(CoreGraphics.CGRect bounds)
+	// Slice 714: a Split View half has the outer screen's shape, so only the display's size tells the two apart. Slice 750 S2: the display is the screen this scene is on (UIScreen.Bounds, already in points), not the app's main display.
+	private static bool FillsDisplay(UIWindowScene scene, CoreGraphics.CGRect bounds)
 	{
-		Microsoft.Maui.Devices.DisplayInfo display = Microsoft.Maui.Devices.DeviceDisplay.Current.MainDisplayInfo;
-		return FoldLayout.FillsDisplay(bounds.Width, bounds.Height, display.Width / display.Density, display.Height / display.Density);
+		CoreGraphics.CGRect screen = scene.Screen.Bounds;
+		return FoldLayout.FillsDisplay(bounds.Width, bounds.Height, screen.Width, screen.Height);
 	}
 }

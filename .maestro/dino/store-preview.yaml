@@ -52,7 +52,7 @@ onFlowComplete:
     when:
       platform: iOS
     commands:
-      # Only Three Little Pigs is sold here (see store-book-page.yaml): the simulator locks the other live-sold books off the shelf, so one free test book stays. The price is a bare number.
+      # Only Three Little Pigs is sold here (see store-book-page.yaml): the simulator locks the live-sold books off the shelf, so at least one of the other test books stays (which one the live list calls free changes, Slice 773). The price is a bare number.
       - openLink: "dino-test://fake-purchases?mode=on&paid=three-little-pigs&price=0.99&buy=ok"
       - tapOn:
           text: Open

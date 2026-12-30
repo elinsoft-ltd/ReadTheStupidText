@@ -135,3 +135,64 @@ test("404: a wrong or missing version, another language, a language without a tr
   assert.equal(unuploaded.headers.get("Cache-Control"), "no-cache", "a listed-but-missing track is not cached as immutable");
   assert.equal((await call(LISTEN, undefined, baseMeta)).status, 404, "a book without audio");
 });
+
+// Slice 771 E3: a rebuilt track has a take; its file is listen-<lang>-v<n>-t<k>.m4a and its address ends in &t=<k>.
+const takenMeta = { ...baseMeta, audio: { en: { version: 3, bytes: 2500000, listenSeconds: 640, listenTake: 2 } } };
+const takenFiles = new Map([
+  [`${FOLDER}story-v2.dino`, Buffer.from("pkg")],
+  [`${FOLDER}audio-en-v3.zip`, Buffer.from("zip")],
+  [`${FOLDER}listen-en-v3.m4a`, TRACK],
+  [`${FOLDER}listen-en-v3-t2.m4a`, Buffer.from("taken-track")],
+]);
+
+test("a listen track file name may carry a take, and the name without one is unchanged", () => {
+  assert.deepEqual(listenTrackOf("listen-en-v3-t2.m4a"), { language: "en", version: 3, take: 2 });
+  assert.deepEqual(listenTrackOf("listen-en-v3.m4a"), { language: "en", version: 3 });
+  for (const bad of ["listen-en-v3-t0.m4a", "listen-en-v3-t.m4a", "listen-en-v3-t01.m4a", "listen-en-v3-t2-t3.m4a"]) assert.equal(listenTrackOf(bad), null, bad);
+});
+
+test("the audio map keeps a take only beside a track length", () => {
+  assert.deepEqual(parseAudio({ en: { version: 1, listenSeconds: 90, listenTake: 3 } }), { en: { version: 1, bytes: null, listenSeconds: 90, listenTake: 3 } });
+  assert.deepEqual(parseAudio({ en: { version: 1, listenTake: 3 } }), { en: { version: 1, bytes: null } });
+  assert.deepEqual(parseAudio({ en: { version: 1, listenSeconds: 90, listenTake: 0 } }), { en: { version: 1, bytes: null, listenSeconds: 90 } });
+});
+
+test("an entry with a take lists its address with &t= and never shows the take as a pack field", async () => {
+  const [story] = (await (await call("/api/stories", undefined, takenMeta, takenFiles)).json()).stories;
+  assert.equal(story.audio.en.listenUrl, `/api/stories/${ID}/listen/en?v=3&t=2`);
+  assert.equal(story.audio.en.listenSeconds, 640);
+  assert.equal(story.audio.en.listenTake, undefined);
+  assert.equal(story.audio.en.url, `/api/stories/${ID}/audio/en?v=3`, "the pack address does not change with a take");
+});
+
+test("the take's file is served at v and t; an old app with v only gets the entry's current track", async () => {
+  const withTake = await call(`/api/stories/${ID}/listen/en?v=3&t=2`, undefined, takenMeta, takenFiles);
+  assert.equal(withTake.status, 200);
+  assert.match(withTake.headers.get("Content-Disposition"), /filename="listen-en-v3-t2\.m4a"/);
+  assert.equal(Buffer.from(await withTake.arrayBuffer()).toString(), "taken-track");
+  const onlyV = await call(`/api/stories/${ID}/listen/en?v=3`, undefined, takenMeta, takenFiles);
+  assert.equal(onlyV.status, 200);
+  assert.equal(Buffer.from(await onlyV.arrayBuffer()).toString(), "taken-track");
+});
+
+test("a take that is not the entry's, or a bad one, is a 404", async () => {
+  for (const query of ["v=3&t=1", "v=3&t=3", "v=3&t=x", "v=3&t=0"]) {
+    assert.equal((await call(`/api/stories/${ID}/listen/en?${query}`, undefined, takenMeta, takenFiles)).status, 404, query);
+  }
+  assert.equal((await call(`/api/stories/${ID}/listen/en?v=3&t=1`)).status, 404, "an entry with no take has no take to ask for");
+});
+
+test("an entry with a take whose take file was never uploaded is not offered, even when the old track is there", async () => {
+  const onlyOld = new Map([...takenFiles].filter(([key]) => !key.endsWith("-t2.m4a")));
+  const [story] = (await (await call("/api/stories", undefined, takenMeta, onlyOld)).json()).stories;
+  assert.equal(story.audio.en.listenUrl, undefined);
+  assert.equal((await call(`/api/stories/${ID}/listen/en?v=3`, undefined, takenMeta, onlyOld)).status, 404);
+});
+
+test("an entry with no take still serves the take-less file, byte for byte as before, even when a take file sits beside it", async () => {
+  const response = await call(LISTEN, undefined, withListen, takenFiles);
+  assert.equal(response.status, 200);
+  assert.equal(Buffer.from(await response.arrayBuffer()).toString(), "0123456789");
+  const [story] = (await (await call("/api/stories")).json()).stories;
+  assert.equal(story.audio.en.listenUrl, `/api/stories/${ID}/listen/en?v=3`);
+});

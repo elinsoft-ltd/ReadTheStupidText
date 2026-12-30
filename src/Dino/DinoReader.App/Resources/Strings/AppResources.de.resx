@@ -151,8 +151,8 @@
   <data name="Book_RemoveBodyStore" xml:space="preserve"><value>Seiten, Bilder und Stimmen werden von diesem Handy entfernt. Du kannst es kostenlos wieder aus dem Laden hinzufügen.</value></data>
   <data name="Book_RemoveConfirm" xml:space="preserve"><value>Entfernen</value></data>
   <data name="Language_Footer" xml:space="preserve"><value>Eine Geschichte in einer anderen Sprache wird weiter in ihrer eigenen Sprache gelesen, außer „In meine Sprache übersetzen“ ist für diese Geschichte an.</value></data>
-  <data name="Gate_HoldBody" xml:space="preserve"><value>Drücke und halte 2 Sekunden lang.</value></data>
-  <data name="Gate_HoldDescription" xml:space="preserve"><value>Drücken und 2 Sekunden halten</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>Drücke und halte 1 Sekunde lang.</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>Drücken und 1 Sekunde halten</value></data>
   <data name="Gallery_CornerTitle" xml:space="preserve"><value>Bereich für Erwachsene</value></data>
   <data name="Lock_Locked" xml:space="preserve"><value>Gesperrt</value></data>
   <data name="Lock_Unlocked" xml:space="preserve"><value>Entsperrt</value></data>
@@ -429,7 +429,6 @@
   <data name="SonosLink_Expired" xml:space="preserve"><value>Dieser Link ist abgelaufen. Starte noch einmal in der Sonos-App.</value></data>
   <data name="SonosLink_Busy" xml:space="preserve"><value>Der Dino-Store ist gerade ausgelastet. Versuche es in einem Moment erneut.</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>Erneut versuchen</value></data>
-  <data name="SonosLink_FreeOnly" xml:space="preserve"><value>Verbunden, aber auf Sonos laufen nur die kostenlosen Bücher. Dino konnte dein Abo nicht bestätigen. Öffne Dino erneut, sobald es als aktiv angezeigt wird, dann folgen die bezahlten Bücher.</value></data>
   <data name="NewBooks_Tag" xml:space="preserve"><value>NEU</value></data>
   <data name="NewBooks_HeadingOne" xml:space="preserve"><value>Ein neues Buch ist da!</value></data>
   <data name="NewBooks_HeadingMany" xml:space="preserve"><value>{0} neue Bücher sind da!</value></data>

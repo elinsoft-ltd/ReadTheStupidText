@@ -149,8 +149,8 @@
   <data name="Book_RemoveBodyStore" xml:space="preserve"><value>它的页面、图片和声音将从这部手机中删除。你可以随时从商店免费重新添加。</value></data>
   <data name="Book_RemoveConfirm" xml:space="preserve"><value>移除</value></data>
   <data name="Language_Footer" xml:space="preserve"><value>其他语言的故事仍会用它自己的语言朗读，除非该故事开启了“翻译成我的语言”。</value></data>
-  <data name="Gate_HoldBody" xml:space="preserve"><value>请按住 2 秒。</value></data>
-  <data name="Gate_HoldDescription" xml:space="preserve"><value>请按住 2 秒</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>请按住 1 秒。</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>请按住 1 秒</value></data>
   <data name="Gallery_CornerTitle" xml:space="preserve"><value>家长角</value></data>
   <data name="Lock_Locked" xml:space="preserve"><value>已锁定</value></data>
   <data name="Lock_Unlocked" xml:space="preserve"><value>已解锁</value></data>
@@ -428,7 +428,6 @@
   <data name="SonosLink_Expired" xml:space="preserve"><value>此链接已失效。请从 Sonos 应用重新开始。</value></data>
   <data name="SonosLink_Busy" xml:space="preserve"><value>Dino 商店现在较忙。请稍后再试。</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>重试</value></data>
-  <data name="SonosLink_FreeOnly" xml:space="preserve"><value>已连接，但 Sonos 上只能播放免费图书。Dino 无法确认你的订阅。订阅显示为有效后，请再次打开 Dino，付费图书就会加入。</value></data>
   <data name="NewBooks_Tag" xml:space="preserve"><value>新</value></data>
   <data name="NewBooks_HeadingOne" xml:space="preserve"><value>新书到啦！</value></data>
   <data name="NewBooks_HeadingMany" xml:space="preserve"><value>{0} 本新书到啦！</value></data>

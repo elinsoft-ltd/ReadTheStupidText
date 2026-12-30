@@ -36,20 +36,23 @@ function Use-RunningEmulator {
     Write-Host "Reusing running $($script:Serial)."
 }
 
-# An emulator started by hand or earlier has no state file; record its qemu pid so stop.ps1 can stop it.
+# An emulator started by hand or earlier has no state file, or one left over from an emulator that is gone; record its qemu pid as 'adopted' so stop.ps1 can stop it
+# and stop-idle.ps1 leaves it alone. A state file whose recorded process (same pid and start time) still is this emulator stays as it is.
 function Save-StateIfMissing {
-    if (Test-Path $script:StateFile) { return }
     $owner = Get-EmulatorPortOwnerPid
     if (-not $owner) { return }
+    $state = if (Test-Path $script:StateFile) { try { Get-Content $script:StateFile -Raw | ConvertFrom-Json } catch { $null } } else { $null }
+    if ($state -and (Test-RecordedEmulator $state $owner)) { return }
     $null = New-Item -ItemType Directory -Force $script:StateDir
-    @{ pid = $owner; port = $script:Port; serial = $script:Serial } | ConvertTo-Json | Set-Content $script:StateFile
+    $started = Get-ProcessStartStamp (Get-Process -Id $owner -ErrorAction SilentlyContinue)
+    @{ pid = $owner; procStart = $started; port = $script:Port; serial = $script:Serial; startedBy = 'adopted' } | ConvertTo-Json | Set-Content $script:StateFile
 }
 
 # Starts the emulator process in the given boot mode ('cold' or 'snapshot') and records its pid. Returns the process.
 function Start-EmulatorProcess([string]$Mode) {
     $emulatorArgs = Get-EmulatorStartArguments $script:AvdName $script:Port $Gpu $MemoryMb $Mode
     $proc = Start-Process -FilePath $script:EmulatorExe -ArgumentList $emulatorArgs -WindowStyle Hidden -PassThru
-    @{ pid = $proc.Id; port = $script:Port; serial = $script:Serial } | ConvertTo-Json | Set-Content $script:StateFile
+    @{ pid = $proc.Id; procStart = (Get-ProcessStartStamp $proc); port = $script:Port; serial = $script:Serial; startedBy = 'start-warm' } | ConvertTo-Json | Set-Content $script:StateFile
     return $proc
 }
 
@@ -168,6 +171,7 @@ $mutex = if ($Instance -eq 'any') { Select-FreeInstance } else { Lock-Emulator $
 try {
     # Slice 713: inside while the mutex is held (the snapshot lease must not wait for the PC lock under it). Keyed by PID, so a parent's mark stays.
     Add-PcLockInside "emulator-start-$PID"
+    Set-EmulatorLastUsed $script:Serial   # stop-idle.ps1: a caller wants this emulator from now on (again after the boot, below)
     if (Test-EmulatorPresent) {
         # Possibly still booting under another caller: wait for it instead of launching a second one.
         if (-not (Wait-BootCompleted $TimeoutSeconds)) { throw "$($script:Serial) is up but did not finish booting in $TimeoutSeconds s." }
@@ -175,6 +179,7 @@ try {
     } else {
         Start-Emulator
     }
+    Set-EmulatorLastUsed $script:Serial
     # Slice 532: without -NetSpeed/-NetDelay nothing about the link is touched (run-flows.ps1 calls this on every run).
     if ($NetSpeed -or $NetDelay) { Set-NetThrottle $NetSpeed $NetDelay }
     Write-Host "Instance: $($script:EmuInstance) ($($script:Serial), AVD $($script:AvdName))"

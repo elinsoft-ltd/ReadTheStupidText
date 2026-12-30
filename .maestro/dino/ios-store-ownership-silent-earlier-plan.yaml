@@ -4,7 +4,7 @@
 # It needs its own run (a flow list of one): it starts on the first-run page and leaves the record of an ended plan behind. fake-subscription state=expired leaves that record, then fake-purchases ownership=silent ends each read of the account after 20 s without an answer, as IosPurchases when its query runs into its limit.
 # Against the old code (before part C): no check stood before the sheet, so "Checking your purchases" never shows and the flow stops there; the press opens the pretend sheet at once and sells the book.
 # iOS only: every hook after the first launch goes as openLink through helpers/ios-hook.yaml (a launchApp with stopApp: false delivers nothing to a running iOS app). The price is a bare number (a dollar sign does not survive the URL). The Buy button is looked up by its text inside StoreBookPage.
-# The Three Little Pigs stays unsold: the first real store read hides from the shelf the books the live list sells, so a free one must be left. dinoreader-ios-sim.yml drops the expect-log lines, so the proof there is the text on screen.
+# Only the paid book of this flow is sold; The Gingerbread Man and The Tortoise and the Hare stay unsold: the first real store read hides from the shelf the books the live list sells, so one of the three test books the live list can call free must be left (Slice 773: which one is free changes with the live list). dinoreader-ios-sim.yml drops the expect-log lines, so the proof there is the text on screen.
 # expect-log: HOOK test-store ok ok
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK fake-subscription ok expired

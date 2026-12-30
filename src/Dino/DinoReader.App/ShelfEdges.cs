@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace DinoReader;
 
 /// <summary>
@@ -6,6 +8,10 @@ namespace DinoReader;
 /// </summary>
 internal static class ShelfEdges
 {
+	// Slice 750 S2: the layouts this class set to None, so giving back clears only those and never a layout that was None by its own XAML. Weak: a recycled tile's layouts go with the tile.
+	private static readonly ConditionalWeakTable<Layout, object> SetHere = new();
+	private static readonly object Mark = new();
+
 	/// <summary>Sets <paramref name="root"/> and every layout in it edge to edge, or gives back the default to the ones this set. Values are written only when they differ.</summary>
 	public static void Apply(Layout root, bool edgeToEdge)
 	{
@@ -15,8 +21,9 @@ internal static class ShelfEdges
 			if (edgeToEdge && !isEdgeToEdge)
 			{
 				layout.SafeAreaEdges = SafeAreaEdges.None;
+				SetHere.AddOrUpdate(layout, Mark);
 			}
-			else if (!edgeToEdge && isEdgeToEdge)
+			else if (!edgeToEdge && SetHere.Remove(layout))
 			{
 				layout.ClearValue(Layout.SafeAreaEdgesProperty);
 			}
