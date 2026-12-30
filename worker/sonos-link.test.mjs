@@ -1365,6 +1365,27 @@ test("assetlinks.json and apple-app-site-association name the Dino app, and _hea
   for (const file of ["assetlinks.json", "apple-app-site-association"]) assert.match(headers, new RegExp(`/\\.well-known/${file}\\s+Content-Type: application/json`));
 });
 
+// Slice 780: the reason of a refused refresh costs a D1 read only when a row can be written, and the answer never waits for it.
+test("a refused refresh reads D1 for its login reason only while telemetry is on", async () => {
+  const reads = async (telemetryOn) => {
+    const w = world();
+    const { login } = await fullLink(w);
+    const seen = [];
+    const real = w.links.db.prepare;
+    w.links.db.prepare = (sql) => (seen.push(sql), real(sql));
+    const pending = [];
+    const usage = { dataset: { writeDataPoint() {} }, telemetryEnabled: async () => telemetryOn, defer: (work) => pending.push(work) };
+    const request = new Request("https://dino.test/sonos", { method: "POST", body: envelope("refreshAuthToken", "", { ...login, key: "0".repeat(64) }) });
+    const response = await handleSonos(request, bucket, "", serveObject, usage, undefined, w.links);
+    assert.match(await response.text(), /Client\.AuthTokenExpired/);
+    seen.length = 0; // what the answer itself read is not the question
+    await drain(pending);
+    return seen.length;
+  };
+  assert.equal(await reads(false), 0, "telemetry off: no lookup after the answer");
+  assert.ok((await reads(true)) > 0, "telemetry on: the reason is looked up after the answer");
+});
+
 // Slice 479 B1/B2: an old connection is told to authorize again, and each step and fault is counted with nothing that names a home.
 // Slice 780: waits for every deferred count, including the ones a count hands over while it runs.
 async function drain(pending) {

@@ -75,7 +75,7 @@ const REFUSED_PREFIX = "refused";
 /** What a link call tells the counter when it refuses (set by sonos.ts and the confirm call; counting never changes the answer). */
 export type NoteRefusal = (call: RefusedCallName, reason: RefusalReasonName) => void;
 /** Slice 771 B4: the same for a step (reconnect asked, reconnect done). */
-export type NoteStep = (step: LinkStepName) => void;
+export type NoteStep = (step: LinkStepName | (() => Promise<LinkStepName>)) => void; // Slice 780: a function is read only after the telemetry switch says a row can be written (a D1 lookup nobody waits for)
 
 const NO_BOOK_SOURCE = "none";
 const NO_VERSION = "";
