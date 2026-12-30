@@ -45,6 +45,7 @@ const ASSET_TYPE = 'ASSET';
 const CHECKSUM_ALGORITHM = 'MD5';
 
 const HTTP_UNAUTHORIZED = 401;
+const HTTP_CONFLICT = 409;
 const HTTP_TOO_MANY_REQUESTS = 429;
 const ATTEMPTS = 4;
 const RETRY_DELAY_SECONDS = 5;
@@ -335,13 +336,16 @@ async function commitFile({ asc, uploadId, fileId, ipa, sleep }) {
             await sendCommit({ asc, fileId, ipa });
             return;
         } catch (error) {
-            if (!isTransient(error)) throw error;
+            // Slice 780: a 409 on a commit that was sent again means the first one was applied and only its answer was lost, so it reads the state too; it is never sent a third time.
+            const conflict = error.status === HTTP_CONFLICT;
+            if (!isTransient(error) && !conflict) throw error;
             // A 5xx or a lost answer can hide a commit that worked: the upload's state tells.
             const { state } = await readState({ asc, uploadId }).catch(() => ({}));
             if (RECEIVED_STATES.includes(state)) {
                 console.log(`${error.message}; the upload is ${state}, so Apple has the file.`);
                 return;
             }
+            if (conflict) throw error;
             // Slice 769 B1: Apple did not apply it (a 429 or a 5xx before the commit took): the commit is sent again, as the parts are; it only marks the file uploaded.
             if (attempt === ATTEMPTS) throw error;
             console.log(`${error.message}; the upload is ${state ?? 'unreadable'}, sending the commit again (${attempt} of ${ATTEMPTS - 1})`);

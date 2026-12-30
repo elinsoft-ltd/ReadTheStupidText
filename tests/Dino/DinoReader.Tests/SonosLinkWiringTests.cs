@@ -78,11 +78,15 @@ public sealed class SonosLinkWiringTests
     public void The_gate_comes_before_the_confirm_and_the_confirm_before_the_hand_back()
     {
         string source = App("SonosLinkPage.xaml.cs");
-        string press = Body(source, "async void OnConnectClicked");
+        string press = Body(source, "async Task GateThenActAsync");
+        string act = Body(source, "async Task ActAfterGateAsync");
 
+        Assert.Contains("await GateThenActAsync(language);", Body(source, "async void OnConnectClicked"));
         AssertInOrder(press, "SonosResult.WaitingHostOf(this)", "await PassGateAsync()");
-        AssertInOrder(press, "await PassGateAsync()", "await ConnectAsync(language)");
-        AssertInOrder(press, "await PassGateAsync()", "await OpenSonosAsync(pending)");
+        AssertInOrder(press, "await PassGateAsync()", "await ActAfterGateAsync(language)");
+        Assert.Equal(1, source.Split("await ActAfterGateAsync(").Length - 1); // nothing acts without the gate
+        Assert.Contains("await ConnectAsync(language)", act);
+        Assert.Contains("await OpenSonosAsync(pending)", act);
         Assert.DoesNotContain("_gate.RequestAsync", Body(source, "async Task OpenSonosAsync"));
         Assert.DoesNotContain("_gate.RequestAsync", Body(source, "async Task ConnectAsync"));
         Assert.Contains("_wait.RunAsync(WaitStage.GettingFile, AppResources.SonosLink_Connecting, canCancel: true, token => PlanAndConnectAsync(language, paidBooksOn, token))", Body(source, "async Task ConnectAsync"));
@@ -118,9 +122,9 @@ public sealed class SonosLinkWiringTests
     public void Plus_is_offered_only_after_the_gate_and_the_trip_keeps_the_code_and_language()
     {
         string source = App("SonosLinkPage.xaml.cs");
-        string press = Body(source, "async void OnConnectClicked");
 
-        AssertInOrder(press, "await PassGateAsync()", "await GoToPlusAsync(language)");
+        Assert.Contains("await GoToPlusAsync(language)", Body(source, "async Task ActAfterGateAsync"));
+        Assert.Equal(1, source.Split("await GoToPlusAsync(").Length - 1);
         string trip = Body(source, "async Task GoToPlusAsync");
         AssertInOrder(trip, "SonosPlusTrip.Begin(_code, language);", "Navigation.PopAsync");
         AssertInOrder(trip, "StorePage.RequestPlans();", "_mode.SelectTab(CornerTab.Store);");
@@ -171,7 +175,7 @@ public sealed class SonosLinkWiringTests
         Assert.Contains("DateTimeOffset.UtcNow - _begun < Lifetime", source);
         AssertInOrder(Body(source, "public static void Return"), "Pending", "SonosLinkRouter.Reopen(code)");
         Assert.Contains("SonosPlusTrip.Begin(_code, language, _sonosHost);", Body(source, "async Task GoToPlusAsync"));
-        Assert.Contains("SonosResult.WaitingHostOf(this) ?? _tripHost", Body(source, "async void OnConnectClicked"));
+        Assert.Contains("SonosResult.WaitingHostOf(this) ?? _tripHost", Body(source, "async Task GateThenActAsync"));
     }
 
     [Fact]
@@ -218,7 +222,7 @@ public sealed class SonosLinkWiringTests
     {
         string source = App("SonosLinkPage.xaml.cs");
         string gate = Body(source, "async Task<bool> PassGateAsync");
-        string press = Body(source, "async void OnConnectClicked");
+        string press = Body(source, "async Task GateThenActAsync");
 
         AssertInOrder(gate, "await _gate.RequestAsync(Navigation)", "return false;");
         AssertInOrder(press, "if (!await PassGateAsync())", "return;");
@@ -357,6 +361,35 @@ public sealed class SonosLinkWiringTests
         string body = Body(App("SonosLinkPage.xaml.cs"), "async Task<bool> ReturnResultAsync");
 
         AssertInOrder(body, "catch (Exception ex)", "UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.ResultFailed);");
+    }
+
+    // Slice 780: the result is set before the page leaves, so a page that cannot leave must not keep the activity open.
+    [Fact]
+    public void A_page_that_cannot_leave_after_the_result_was_set_still_finishes_the_activity()
+    {
+        string source = App("SonosLinkPage.xaml.cs");
+        string body = Body(source, "async Task<bool> ReturnResultAsync");
+        string leave = Body(source, "async Task LeaveBeforeFinishAsync");
+
+        Assert.Matches(@"SonosResult\.Set\(host, handBack\);\s+await LeaveBeforeFinishAsync\(\);\s+host\.Finish\(\);", body);
+        Assert.DoesNotContain("PopAsync", body);
+        AssertInOrder(leave, "await LeavePageAsync(animated: false);", "catch (Exception ex)");
+        Assert.DoesNotContain("throw", leave);
+    }
+
+    // Slice 780: a refusal by the system and a throw both end in ShowNotOpened, which counts each once, outside any platform block.
+    [Fact]
+    public void A_callback_address_that_could_not_be_opened_is_counted_on_every_platform()
+    {
+        string source = App("SonosLinkPage.xaml.cs");
+        string route = Body(source, "async Task<bool> OpenCallbackAsync");
+
+        Assert.Contains("UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.CallbackFailed);", Body(source, "void ShowNotOpened"));
+        Assert.Equal(2, route.Split("ShowNotOpened(").Length - 1);
+        AssertInOrder(route, "ShowNotOpened(\"sonos not opened: nothing takes the address\")", "catch (Exception ex)");
+        AssertInOrder(route, "catch (Exception ex)", "ShowNotOpened($\"sonos not opened");
+        Assert.Equal(1, source.Split("UiScreenActions.CallbackFailed").Length - 1);
+        Assert.DoesNotContain("#if", route + Body(source, "void ShowNotOpened"));
     }
 
     [Fact]

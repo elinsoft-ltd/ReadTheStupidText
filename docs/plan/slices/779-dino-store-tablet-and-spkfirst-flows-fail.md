@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-30: all three flows passed on the PC; not merged.*
+*Built 2026-12-30: all three flows passed on the PC; merged as PR #2817 (e22d548f2). Test flows only, no release.*
 
 **Untried:** none
 
@@ -52,10 +52,11 @@
 
 #### Small review findings (not fixed)
 
-- .maestro/dino/spkfirst-pages.yaml:55 the StoryTile wait after the import cannot show the tortoise landed (reviews/s779-medium-2.md #1)
-- .maestro/dino/spkfirst-pages.yaml:5 the expect-log line is tied to the typed id (reviews/s779-medium-2.md #2)
+- 2 lines, moved to docs/plan/small-findings.md
 
 ## For the index pass
+
+Done 2026-12-30: the row is in `slices-done.md` and the new slice is [Slice 781](781-dino-spkfirst-play-flows-clean-start.md). The notes below are what it was written from.
 
 - Set the Slice 779 plan row to built after the merge.
 - Add one new planned Dino slice with the next free number (781 was free on `origin/main` on 2026-12-30): **"Dino: `spkfirst-play` and `spkfirst-action-after` flows need the clean start"**.

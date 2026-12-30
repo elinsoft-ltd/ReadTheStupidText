@@ -48,9 +48,21 @@ async function requireCountedHome(parsed: SonosRequest, text: string, links: Son
   }
 }
 
+/** Slice 780: counts a link step; a step given as a function (a D1 lookup for the reason) is run only when the switch says a row can be written, and handed to `usage.defer`, so nothing waits for it. */
+function noteLinkStep(usage: SpeakerUsage | undefined, step: LinkStepName | (() => Promise<LinkStepName>), request: Request): Promise<unknown> {
+  if (typeof step === "string") return recordLinkStep(usage, step, request);
+  if (usage === undefined) return Promise.resolve(false);
+  const work = usage.telemetryEnabled().catch(() => false) // no-fallback: an unreadable switch counts as off
+    .then(async (on) => (on ? recordLinkStep(usage, await step(), request) : false))
+    .catch(() => false); // no-fallback: a count is best effort and never changes the answer
+  usage.defer?.(work);
+  return work;
+}
+
 function countRefusedLogin(parsed: SonosRequest, text: string, links: SonosLinks, usage: SpeakerUsage, request: Request): void {
-  const work = refusedLoginStep(parsed, hasLoginToken(text), links)
-    .then((step) => recordLinkStep(usage, step, request))
+  // Slice 780: the reason is read from D1 only when a row can be written (telemetry on), so a switched-off count costs no read.
+  const work = usage.telemetryEnabled().catch(() => false) // no-fallback: an unreadable switch counts as off
+    .then(async (on) => (on ? recordLinkStep(usage, await refusedLoginStep(parsed, hasLoginToken(text), links), request) : false))
     .catch(() => false); // no-fallback: a count is best effort and never changes the answer
   usage.defer?.(work);
 }
@@ -64,7 +76,7 @@ async function respond(request: Request, env: { DOWNLOADS?: R2Bucket }, pathPref
   const origin = new URL(request.url).origin;
   if (isLinkAction(parsed.action)) {
     if (links === undefined) throw new SoapFault(FaultCode.Unknown, FaultMessage.Unsupported);
-    const answered = await answerLinkAction(parsed, links, origin, (call, reason) => void recordLinkRefusal(usage, call, reason, request), (step) => void recordLinkStep(usage, step, request));
+    const answered = await answerLinkAction(parsed, links, origin, (call, reason) => void recordLinkRefusal(usage, call, reason, request), (step) => void noteLinkStep(usage, step, request));
     void recordLinkStep(usage, LINK_STEP_OF_ACTION[parsed.action] as LinkStepName, request);
     return answered;
   }

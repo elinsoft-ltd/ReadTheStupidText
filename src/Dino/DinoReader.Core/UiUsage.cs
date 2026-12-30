@@ -91,7 +91,10 @@ public static class UiScreenActions
     public const string ResultFailed = "result_failed";
     public const string CallbackOpened = "callback_opened";
 
-    /// <summary>Slice 766 item 7: the grown-up gate was passed and the app starts the return to Sonos (the result or the opened address); the three endings above still say how it ended.</summary>
+    /// <summary>Slice 780: the callback address could not be opened (nothing takes it, or the opening threw); one count per try, since Connect tries again.</summary>
+    public const string CallbackFailed = "callback_failed";
+
+    /// <summary>Slice 766 item 7: the grown-up gate was passed and the app starts the return to Sonos (the result or the opened address); the four endings above still say how it ended.</summary>
     public const string Handback = "handback";
 
     /// <summary>Slice 771 part C: the Plus rule on the Connect page. Plus offered (the store says no running plan), Plus opened (the grown-up took the offer), Plus taken (after the trip a running plan was found), Plus left (back from the trip with none),
@@ -104,7 +107,7 @@ public static class UiScreenActions
     public const string PlusRefused = "plus_refused";
     public const string ReconnectShown = "reconnect_shown";
 
-    public static readonly IReadOnlyList<string> All = [Shown, Next, Back, Skip, Close, QuickUpgraded, ResultReturned, ResultFailed, CallbackOpened, Handback, PlusOffered, PlusOpened, PlusTaken, PlusLeft, StoreNotReached, PlusRefused, ReconnectShown];
+    public static readonly IReadOnlyList<string> All = [Shown, Next, Back, Skip, Close, QuickUpgraded, ResultReturned, ResultFailed, CallbackOpened, CallbackFailed, Handback, PlusOffered, PlusOpened, PlusTaken, PlusLeft, StoreNotReached, PlusRefused, ReconnectShown];
 }
 
 /// <summary>Slice 352: the controls a <c>tap</c> count names (closed list, equal to the Worker's <c>CONTROLS</c>). One flat list: the screen in the count says where it was.</summary>
