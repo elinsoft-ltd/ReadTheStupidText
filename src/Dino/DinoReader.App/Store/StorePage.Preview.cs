@@ -166,7 +166,7 @@ public partial class StorePage
 	private async Task PreviewChosenAsync(StoreRow row, PreviewEndChoice choice)
 	{
 		await PageReturnedAsync(); // a pop ends inside the page's own Loaded event on Windows: whatever follows waits for the next turn
-		PreviewStore.Mark($"end choice {StoreUsage.EndChoiceOf(choice)}: back on the book page of {row.Item.Id}"); // Debug-visible branch marker
+		PreviewStore.Mark($"book page again after {StoreUsage.EndChoiceOf(choice)} id={row.Item.Id}"); // Debug-visible branch marker
 	}
 
 	private INavigation? HostNavigation()
