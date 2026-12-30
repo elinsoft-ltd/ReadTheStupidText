@@ -38,6 +38,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 778: Dino: the tour after setup has two stops and ends on the locked shelf ([slice](slices/778-dino-tour-two-stops.md))
+- [phone] Foldable emulator: a picture of the two cards and the locked shelf (`dino-fold-onboarding-tour.yaml`), and the retired step 3 (only `onboarding-tour.yaml` sets it).
+- [session] Windows VM: a saved step 3, 4 or 5 (no check does it; `dino-onboarding` does not).
+
 ### Slice 780: Dino: leftovers of night 2026-12-29-1927 ([slice](slices/780-dino-leftovers-of-night-2026-12-29.md))
 - [session] iPhone: the warm-up of a replacement simulator (`ios-sim-replace.sh`, 240 s) and the hand-back to Sonos on iOS have only tests and GitHub's build; the warm-up needs a run in which the first simulator is replaced.
 - [session] A1: a real Play refusal turning the release step red (only unit tests; no store call was made).

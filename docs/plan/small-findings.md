@@ -4,6 +4,21 @@ Findings the reviewers marked small and nobody promoted, moved here from each me
 
 All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/750-dino-feedback-loop-2026-12-24-leftovers.md`, item A5): 8 were already fixed and deleted, 388 are in its parts B to U. Lines held by Slice 704 part A, 719 or 746 stay in those slices' files. The lines open on 2026-12-30 are in Slice 780. A new section goes below, newest first.
 
+### Slice 778: Dino: the tour after setup has two stops and ends on the locked shelf
+
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:2860 a throwing `ToggleLockAsync` after "done" leaves the shelf unlocked until the next start (reviews/s778-high.md #2)
+- src/Dino/DinoReader.App/Resources/Strings/Features/TourWide.resx:10 the stop-2 hint "Tap ⋮ to try it." was not compared with the board (reviews/s778-high.md #3)
+- tools/desktop-vm/checks/_lib.ps1:243 an unused variable and helper of the deleted stops, and comments that still say "five-step tour" (reviews/s778-high.md #4)
+- tests/Dino/DinoReader.Tests/TourSessionTests.cs:223 the "no done count" test reads only a 260-character window (reviews/s778-high.md #6)
+- .maestro/dino/ios-onboarding-tour.yaml:63 both iOS flows pick the free card by position with no title check (reviews/s778-medium-2.md #2)
+- .maestro/dino/ios-fold-onboarding-tour.yaml:53 the comment speaks of a restart this flow never does (reviews/s778-medium-2.md #3)
+- src/Dino/DinoReader.App/Tour/StorePage.Tour.cs:23 `TourShowHomeTop` does not close an open book page or the Dino Plus page (reviews/s778-medium-2.md #4)
+- src/Dino/DinoReader.App/Tour/TourSession.cs:96 a second prepare after a lock clears the All books filter (reviews/s778-medium-2.md #5)
+- tests/Dino/DinoReader.Tests/TourSessionTests.cs:297 the scroll test only scans source text (reviews/s778-medium-2.md #6)
+- src/Dino/DinoReader.App/Tour/StorePage.Tour.cs:19 `TourFreeShelf` and `TourFreeRow` read `IsVisible`, which does not mean the Store is in front (reviews/s778-medium-3.md #2)
+- tools/desktop-vm/checks/dino-old-user-tour.ps1:141 the hidden-Store step was not shown to fail without the fix (reviews/s778-medium-4.md #1)
+- tools/desktop-vm/checks/dino-old-user-tour.ps1:121 a home scrolled past every card still fails the wait (reviews/s778-medium-5.md #1)
+
 ### Slice 781: Dino: `spkfirst-play` and `spkfirst-action-after` flows need the clean start
 
 - .maestro/dino/spkfirst-action-after.yaml:1 the read section has no `# expect-log: HOOK read start`, so nothing proves a read began (reviews/s781-high.md #2)
