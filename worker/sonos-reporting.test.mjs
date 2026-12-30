@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 
 import { serveObject } from "./downloads.ts";
 import { runFirst, stripJsonc } from "./jsonc-run-first.mjs";
-import { MAX_COUNTED_PER_REQUEST, SONOS_REPORTING_BASES, SONOS_REPORTING_PATH, countedSeconds, handleSonosReporting, isSonosReportingPath, parseReports } from "./sonos-reporting.ts";
+import { MAX_COUNTED_PER_REQUEST, SONOS_REPORTING_BASES, SONOS_REPORTING_PATH, countedSeconds, handleSonosReporting, isSonosReportingPath, parseReports, reportShape } from "./sonos-reporting.ts";
 
 const ID_A = "7d0e5a4e000040008000000000000001";
 
@@ -90,28 +90,70 @@ test("the seconds are capped at the book's length", async () => {
   assert.equal(points[0].doubles[4], 540);
 });
 
-test("update reports, short plays and a telemetry-off switch write no row", async () => {
+const skipsOf = (points) => points.filter((point) => point.blobs[0] === "sonos_fault").map((point) => point.blobs[8]);
+const playsOf = (points) => points.filter((point) => point.blobs[0] === "book_listened");
+
+test("update reports and short plays count no play, and a telemetry-off switch writes no row at all", async () => {
   const one = usageOf();
   assert.equal((await report({ items: [item("update", 300_000), item("final", 29_999)] }, one.usage)).status, 200);
-  assert.equal(one.points.length, 0);
+  assert.equal(playsOf(one.points).length, 0);
   const off = usageOf(false);
-  assert.equal((await report({ items: [item("final", 300_000)] }, off.usage)).status, 200);
+  assert.equal((await report({ items: [item("final", 300_000), item("update", 300_000)] }, off.usage)).status, 200);
   assert.equal(off.points.length, 0);
 });
 
-test("an unknown or malformed item is skipped: the valid reports around it count, the answer is 200, and no fault row is written", async () => {
+test("an unknown or malformed item is skipped: the valid reports around it count and the answer is 200", async () => {
   const { points, usage } = usageOf();
   const response = await report({ items: [item("final", 60_000), item("final", 60_000, "track:en:nope"), { type: "final", objectId: `track:en:${ID_A}` }, "junk", item("final", 90_000)] }, usage);
   assert.equal(response.status, 200);
-  assert.deepEqual(points.map((point) => point.blobs[0]), ["book_listened", "book_listened"]);
-  assert.deepEqual(points.map((point) => point.doubles[4]), [60, 90]);
+  assert.deepEqual(playsOf(points).map((point) => point.doubles[4]), [60, 90]);
+  assert.deepEqual(skipsOf(points).sort(), ["report_skipped:no_played_time", "report_skipped:other_type", "report_skipped:unknown_book"]);
+});
+
+for (const [reason, skippedItem] of [
+  ["update_only", item("update", 300_000)],
+  ["other_type", item("paused", 300_000)],
+  ["no_id", { type: "final", durationPlayedMillis: 60_000 }],
+  ["no_played_time", { type: "final", objectId: `track:en:${ID_A}` }],
+  ["too_short", item("final", 29_999)],
+  ["unknown_book", item("final", 60_000, "track:en:nope")],
+]) {
+  test(`Slice 771 F3: a report skipped as ${reason} is one sonos_fault row with its reason and nothing that names a book or a home`, async () => {
+    const { points, usage } = usageOf();
+    assert.equal((await report({ items: [skippedItem] }, usage)).status, 200);
+    assert.equal(points.length, 1);
+    const [name, book, language] = points[0].blobs;
+    assert.deepEqual([name, book, language, points[0].blobs[6], points[0].blobs[8]], ["sonos_fault", "", "", "sonos", `report_skipped:${reason}`]);
+    assert.ok(!JSON.stringify(points).includes("track:"));
+  });
+}
+
+test("Slice 771 F3: a counted play adds no other row, and 50 skipped reports in one request write one row per reason", async () => {
+  const played = usageOf();
+  await report({ items: [item("final", 30_000)] }, played.usage);
+  assert.deepEqual(played.points.map((point) => point.blobs[0]), ["book_listened"]);
+  const many = usageOf();
+  await report({ items: Array.from({ length: 50 }, (_, index) => item(index % 2 === 0 ? "update" : "final", 1000)) }, many.usage);
+  assert.deepEqual(skipsOf(many.points).sort(), ["report_skipped:too_short", "report_skipped:update_only"]);
+  assert.equal(many.points.length, 2);
+});
+
+test("Slice 771 F3: each request logs the item count, type values and field names, never an id, a token or a value", async (t) => {
+  const lines = [];
+  t.mock.method(console, "log", (line) => lines.push(line));
+  const secret = "Sonos_HOME_ONE_abc123";
+  const items = [{ ...item("final", 61_234), reportId: "r-77", mediaUrl: "https://dino.test/a?token=t0k3n" }, { type: secret, [secret]: 1 }, "junk", { householdId: secret }];
+  await report({ items }, usageOf().usage);
+  assert.deepEqual(lines, ["sonos report: items=4 types=final,other fields=objectId,type,durationPlayedMillis,reportId,mediaUrl,other,householdId"]);
+  const wide = Object.fromEntries(Array.from({ length: 676 }, (_, index) => [String.fromCharCode(97 + Math.floor(index / 26), 97 + (index % 26)), 1]));
+  assert.equal(reportShape({ items: [wide] }).split("fields=")[1].split(",").length, 30, "a made-up body cannot fill the log");
 });
 
 test("a final report with only the track's length counts nothing: only durationPlayedMillis is a played time", async () => {
   const { points, usage } = usageOf();
   const response = await report({ items: [{ objectId: `track:en:${ID_A}`, type: "final", durationMillis: 540_000, duration: 540, positionMillis: 540_000 }] }, usage);
   assert.equal(response.status, 200);
-  assert.equal(points.length, 0);
+  assert.equal(playsOf(points).length, 0);
 });
 
 test("the documented cloud queue shape (id, reportId, mediaUrl) is read", async () => {
@@ -186,7 +228,7 @@ test("both wrangler configs run the Worker first for the report path and its /di
 });
 
 test("parseReports keeps only final reports; countedSeconds applies the 30 s bar", () => {
-  assert.deepEqual(parseReports({ items: [item("update", 1000), item("final", 45_000)] }), { ok: true, reports: [{ id: `track:en:${ID_A}`, seconds: 45 }] });
+  assert.deepEqual(parseReports({ items: [item("update", 1000), item("final", 45_000)] }), { ok: true, reports: [{ id: `track:en:${ID_A}`, seconds: 45 }], skipped: ["update_only"] });
   assert.equal(countedSeconds({ id: "x", seconds: 29.9 }, { seconds: 540 }), null);
   assert.equal(countedSeconds({ id: "x", seconds: 30 }, { seconds: 540 }), 30);
 });

@@ -1506,17 +1506,40 @@ for (const [name, callback, state, redirect] of [
   });
 }
 
-test("a callback with no state, an empty state or a broken percent sequence is refused and nothing is stored", async () => {
+test("a callback whose state is a broken percent sequence is refused and nothing is stored", async () => {
   const w = world();
-  for (const callback of ["sonos://sonos.com/applink", "sonos://sonos.com/applink?state=", "sonos://sonos.com/applink?state=%E0%A4%A", "sonos://sonos.com/applink?code=1"]) {
-    const { status, text } = await w.soap("getAppLink", `<ns:householdId>${HOME_1}</ns:householdId><ns:callbackPath>${callback}</ns:callbackPath>`);
-    assert.equal(status, 500, callback);
-    assert.match(text, /Server\.ServiceUnknownError/);
-  }
+  const { status, text } = await w.soap("getAppLink", `<ns:householdId>${HOME_1}</ns:householdId><ns:callbackPath>sonos://sonos.com/applink?state=%E0%A4%A</ns:callbackPath>`);
+  assert.equal(status, 500);
+  assert.match(text, /Server\.ServiceUnknownError/);
   assert.equal(rows(w.db, "sonos_pending_links").length, 0);
 });
 
-test("a link started before this change (a callback with no readable state) still hands back with the old shape", () => {
+// "Reauthorize account" in the Sonos app sends a callback with no state (Workers Logs, 2026-12-30 13:02:17Z).
+for (const [name, callback, redirect, handBack] of [
+  ["no query", "sonos://sonos.com/applink", "sonos://sonos.com/applink", (code) => `sonos://sonos.com/applink?code=${code}`],
+  ["another field only", "sonos-2://x-callback-url/addAccount?x=1", "sonos-2://x-callback-url/addAccount", (code) => `sonos-2://x-callback-url/addAccount?x=1&code=${code}`],
+  ["an empty state", "sonos://sonos.com/applink?state=", "sonos://sonos.com/applink", (code) => `sonos://sonos.com/applink?state=&code=${code}`],
+]) {
+  test(`Slice 771 F1: a callback with no state (${name}) gets a link code and an appUrl without state, and a linked home connects again with it`, async () => {
+    const w = world();
+    const before = await fullLink(w);
+    const { params, code } = await linkWith(w, callback);
+    assert.match(code, /^[0-9a-f]{32}$/);
+    assert.deepEqual([...params.keys()], ["code", "scope", "client_id", "response_type", "redirect_uri"]);
+    assert.equal(params.get("code"), code);
+    assert.equal(params.get("redirect_uri"), redirect);
+    const confirmed = await w.api({ op: "confirm", code, language: "en" });
+    assert.equal(confirmed.status, 200);
+    assert.equal(confirmed.json.callback, handBack(code));
+    const done = await w.soap("getDeviceAuthToken", `<ns:householdId>${HOME_1}</ns:householdId><ns:linkCode>${code}</ns:linkCode>`);
+    assert.equal(done.status, 200);
+    const login = { token: between(done.text, "authToken"), key: between(done.text, "privateKey"), householdId: HOME_1 };
+    assert.equal((await browse(w, login)).status, 200, "the new token browses");
+    assert.equal((await browse(w, before.login)).status, 500, "the old one no longer does");
+  });
+}
+
+test("a callback with no state hands back its own query with the code; one with a state gives code then state", () => {
   assert.equal(callbackWithCode("sonos://sonos.com/applink?x=1", "abc"), "sonos://sonos.com/applink?x=1&code=abc");
   assert.equal(callbackWithCode(IOS_CALLBACK, "abc"), `sonos-2://x-callback-url/addAccount?code=abc&state=${encodeURIComponent("sid=1&hhid=h1&callbackPath=/addAccount")}`);
 });
@@ -1536,7 +1559,8 @@ test("every refused link is one row with a closed reason, beside confirm_refused
   const callbackXml = (c) => `<ns:householdId>${HOME_1}</ns:householdId><ns:callbackPath>${c}</ns:callbackPath>`;
   await soap("getAppLink", `<ns:callbackPath>${IOS_CALLBACK}</ns:callbackPath>`); // no household
   await soap("getAppLink", callbackXml("https://evil.example/x?state=1")); // not Sonos's
-  await soap("getAppLink", callbackXml("sonos://sonos.com/applink")); // no state
+  await soap("getAppLink", callbackXml("sonos://sonos.com/applink?state=%E0%A4%A")); // a state that cannot be decoded
+  await soap("getAppLink", callbackXml("sonos://sonos.com/applink")); // no state: accepted, so no row (Slice 771 F1)
   const code = between(await soap("getAppLink", callbackXml(IOS_CALLBACK)), "linkCode");
   assert.equal(await api({ op: "confirm", code: "nope" }), 400);
   assert.equal(await api({ op: "confirm", code, language: "en", proof: "android:uk.sirous.dinoreader.book.x:abcdefgh" }), 400); // not a subscription
@@ -1547,7 +1571,7 @@ test("every refused link is one row with a closed reason, beside confirm_refused
   assert.deepEqual(refused, [
     "refused:app_link:no_household",
     "refused:app_link:bad_callback",
-    "refused:app_link:no_state",
+    "refused:app_link:bad_callback",
     "refused:confirm:bad_request",
     "refused:confirm:not_subscription",
     "refused:confirm:unknown_link",
