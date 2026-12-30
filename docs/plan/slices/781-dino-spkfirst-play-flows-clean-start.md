@@ -2,11 +2,11 @@
 
 **Product:** Dino
 
-*Planned.* Found by [Slice 779](779-dino-store-tablet-and-spkfirst-flows-fail.md).
+*In progress (2026-12-30), branch `feat/s781`.* Found by [Slice 779](779-dino-store-tablet-and-spkfirst-flows-fail.md).
 
 **Untried:** none
 
-**Touches:** `.maestro/dino/spkfirst-play.yaml` (under 20 lines), `.maestro/dino/spkfirst-action-after.yaml` (under 20 lines)
+**Touches:** `.maestro/dino/spkfirst-play.yaml` (under 70 lines), `.maestro/dino/spkfirst-action-after.yaml` (under 70 lines)
 
 **Analytics:** none: test flows only.
 
