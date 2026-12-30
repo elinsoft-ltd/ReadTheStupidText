@@ -55,6 +55,8 @@ For `src/Dino/DinoReader.App/Testing/CLAUDE.md`:
 - destination-seagull-island/audio/pt/manifest.json:1480 (and pl, in dino-content) a title with its own colon gives two colons in both story-of lines; worth one listen (reviews/s782-content-high.md #1)
 - .maestro/dino/reading-sound-getting.yaml:23 sends `skip-first-run` with no wait for the first-run screen; may flake (reviews/s782-check.md #1)
 
+- .github/workflows/tools-selftests.yml:212 the `lock` flag is read from `files-audio-alignment.txt` (files changed since that job last passed), but the job starts on the expanded list and `check-audio-record.mjs` compares with the pull request's base; so a second push that leaves `content.lock` alone, while another job's list still names it, starts the job without its `npm ci` and it fails (run 52803161309, 2026-12-30). The push after a failure takes the whole pull request again. Fix: always install, or set the flag from the pull request's own diff (found while shipping, cause read from the workflow)
+
 *From review:*
 
 - review read: D:/ReadTheStupidText-worktrees/reviews/s782-medium.md findings 3/3 "follow-up names no slice"
