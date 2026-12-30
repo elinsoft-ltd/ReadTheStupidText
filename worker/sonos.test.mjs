@@ -478,6 +478,8 @@ test("every book reads the same (ages, minutes); a paid book still cannot play w
   assert.equal(refused.response.status, 500);
   assert.match(refused.text, /<faultcode>Client\.ItemNotFound<\/faultcode>/, "a fault that starts no login or upgrade flow");
   assert.doesNotMatch(refused.text, /Login/);
+  assert.match(refused.text, /You need Dino Plus to hear this story/, "the fault text names Dino Plus, not 'in the Dino app' (Slice 771 D1)");
+  assert.doesNotMatch(refused.text, /story is in the Dino app/);
   const meta = await call("getMediaMetadata", `<id>track:en:${ID_PAID}</id>`, { bucket: shelfEnv() });
   assert.match(meta.text, /<canPlay>false<\/canPlay>/);
 });
