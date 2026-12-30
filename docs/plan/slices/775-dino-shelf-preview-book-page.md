@@ -59,6 +59,8 @@ Decided by this session (the first four were in the plan the owner answered with
 ## Work
 
 **A. Each book has its own price, with the offer**
+
+*In progress (claimed).*
 **Touches, part A:** `src/Dino/DinoReader.Core/BookAccess.cs` (over 20 lines), `src/Dino/DinoReader.Core/PriceMemory.cs` (over 20 lines), `src/Dino/DinoReader.Core/BookPrice.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Purchases/IBookPurchases.cs` (over 20 lines), `src/Dino/DinoReader.App/Purchases/BookPurchases.cs` (over 20 lines), `src/Dino/DinoReader.App/Purchases/PriceCache.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/Purchases/IosPurchases.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/Purchases/StoreKit2Bridge.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/StoreKit2/Sources/DinoStoreKit/DinoStoreKit.swift` (over 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/Purchases/WindowsPurchases.cs` (over 20 lines), `src/Dino/DinoReader.App/Testing/FakePurchases.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/BookPriceTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/BookAccessTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/PriceMemoryTests.cs` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** none
 
