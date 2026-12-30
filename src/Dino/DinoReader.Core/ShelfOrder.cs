@@ -30,6 +30,9 @@ public static class ShelfOrder
         return [.. unlisted, .. listed];
     }
 
+    /// <summary>Slice 775 C1: the items with those that are <paramref name="first"/> (a book just bought) moved to the front; both groups keep the order given.</summary>
+    public static List<T> WithFirst<T>(IReadOnlyList<T> items, Func<T, bool> first) => [.. items.Where(first), .. items.Where(item => !first(item))];
+
     /// <summary>The order with <paramref name="id"/> taken out and put at <paramref name="slot"/> (0-based, clamped), as a drop or an arrow key does. 1..4 with 1 at slot 3 gives 2,3,4,1.</summary>
     public static List<string> MoveToSlot(IReadOnlyList<string> order, string id, int slot)
     {

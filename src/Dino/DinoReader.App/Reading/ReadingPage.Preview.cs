@@ -18,6 +18,7 @@ public sealed record PreviewReading(
 	int PageCount,
 	PreviewEndInfo End,
 	Func<PreviewEndChoice, Task> Chosen,
+	string StartedFrom, // Slice 775 C4: one of UsageDetail.PreviewStartedFrom, the detail of preview_started
 	Func<CornerTab?, Task>? RailChosen = null,
 	IReadOnlyList<string>? Languages = null,
 	Func<string, CancellationToken, Task<PreviewOpened>>? OpenIn = null, // Slice 693 B3: the user's languages the preview has sound in, and how to fetch one more language's sound
@@ -383,7 +384,7 @@ public partial class ReadingPage
 			return;
 		}
 
-		_usage.RecordShelfBook(UsageEventName.PreviewStarted, preview.Item.Id, preview.Item.Language, string.Empty); // Slice 648 E5b: the one count of a preview opened, whatever it is replayed after
+		_usage.RecordShelfBook(UsageEventName.PreviewStarted, preview.Item.Id, preview.Item.Language, preview.StartedFrom); // Slice 648 E5b: the one count of a preview opened, whatever it is replayed after
 		PreviewStore.Mark($"preview started id={preview.Item.Id} pages={preview.PageCount} language={preview.ReadingLanguage}");
 		await StartFromPlayAsync();
 	}

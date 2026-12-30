@@ -292,6 +292,7 @@ export const PURCHASE_OFFERS = ["trial", "paid", "code"] as const;
 // ---- The store redesign's counts (Slice 648 E5) --------------------------------------------------------------------------
 // preview_end_choice's detail is what the grown-up pressed on the end of the free preview; dino_plus_opened's is the place the Dino Plus page was opened from (a new place is added here first);
 // filter_applied's is the one filter switched on (the app's StoreChoice key in snake case): a highlight, a theme, a price choice, or an age range "age_<min>_<max>" (ages 0 to 18 only).
+export const PREVIEW_STARTED_FROM = ["shelf", "book_page"] as const; // Slice 775: where a free preview was started (preview_started's detail; none from an app before it)
 export const PREVIEW_END_CHOICES = ["buy", "dino_plus", "back"] as const;
 export const PLUS_OPENED_FROM = ["book_page", "preview_end", "member_badge", "store_home", "plans_link"] as const;
 export const FILTER_IDS = ["new", "kids_favourite", "popular", "bedtime", "animals", "funny", "fairy_tales", "short_reads", "free", "not_on_shelf"] as const;

@@ -1,6 +1,6 @@
 # Slice 648 part E (E3, E4, E6; boards 2, 3 and 4 of the Store redesign): the free preview of a paid book, on Android and iOS, with the Debug test store and the pretend store (no money, no Worker).
 # A paid book's page has "Listen to 2 pages free"; it opens the normal reading screen with the chip "Free preview · 1 of 2" (the test store serves a 2-page cut of the book, as the Worker does); next on the last page opens the end sheet
-# ("What happens next?"); "Back to the store" closes the preview and the book page (All books is the page that shows, not the store home); the book is NOT on the shelf (its page still says Buy, never "On the shelf"); the preview can be played again,
+# ("To be continued…", Slice 775); "Back to the store" closes the preview and the book page (All books is the page that shows, not the store home); the book is NOT on the shelf (its page still says Buy, never "On the shelf"); the preview can be played again,
 # and leaving it with the back arrow lands on the book page (the store kept it while the preview was on top).
 # Against the old behaviour (no preview button, no chip, no end sheet) the first assertion fails.
 # Android and iOS alike (the hooks go through the shared dispatcher; iOS sends them as openLink through helpers/ios-hook.yaml). The gate is not tapped: the enter-grown-up hook stands in for it.
@@ -145,7 +145,9 @@ onFlowComplete:
 - assertVisible:
     id: PreviewEnd
 - assertVisible:
-    text: "What happens next?"
+    text: "To be continued…"
+- assertVisible:
+    text: "That was a peek at .*Three Little Pigs.*"
 - assertVisible:
     text: "Buy the whole book.*"
 - assertVisible:

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import { FALLBACK_AREAS, FALLBACK_REASONS, LISTEN_NUMBERS, PLAN_STATES, isUnstampedVersion, MAX_EVENTS_PER_REQUEST, handleEvents, handleRtstEvents, isEventsPath, parseEvent, parseRtstEvent, toDataPoint, toRtstDataPoint } from "./events.ts";
-import { STORE_CALL_NETWORKS, STORE_CALL_SITES, STORE_CALL_SOURCES } from "./events/lists.ts";
+import { PREVIEW_STARTED_FROM, STORE_CALL_NETWORKS, STORE_CALL_SITES, STORE_CALL_SOURCES } from "./events/lists.ts";
 import { runRollup } from "./stats-rollup.ts";
 
 const BOOK = "0123456789abcdef0123456789abcdef";
@@ -213,6 +213,13 @@ test("a Slice 134 event with a wrong detail, source or book is dropped, and free
 
 test("an older client's reader events, which have no detail, are still taken", () => {
   assert.equal(parseEvent(ownEvent)?.detail, "");
+});
+
+test("a preview's start says where it began, and an older app's start without it still counts (Slice 775)", () => {
+  assert.deepEqual([...PREVIEW_STARTED_FROM], ["shelf", "book_page"]);
+  const started = { ...shelfEvent, name: "preview_started" };
+  for (const detail of ["", ...PREVIEW_STARTED_FROM]) assert.equal(parseEvent({ ...started, detail })?.detail, detail, detail);
+  for (const bad of ["Shelf", "store_home", "shelf:1", "a book title", 1]) assert.equal(parseEvent({ ...started, detail: bad }), null, String(bad));
 });
 
 test("a count from an unstamped desk build (version 1.0) is dropped for both apps (Slice 167)", () => {
