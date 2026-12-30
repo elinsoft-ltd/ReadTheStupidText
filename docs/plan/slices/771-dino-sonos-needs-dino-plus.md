@@ -1,7 +1,7 @@
 ### Slice 771 — Dino on Sonos: every book plays with Dino Plus, and each starts and ends with its name
 **Product:** Dino
 
-*In progress (2026-12-30): part A done; part B merged as PR #2796 (5e4e13367); part E done, PRs #2795 (0df5a0ec9) and #2807 (336e4467d); part C merged as PR #2801 (939845633), not released yet; part D: D1 and D2 done, D3's texts and clips done (branch `feat/s771d`, not merged); D3's page words, D4 and D5 open, waiting for part G and for the public stores to serve the release that holds it; part F live (PR #2835); part G in progress (branch `fix/s771-s771g`).*
+*In progress (2026-12-30): part A done; part B merged as PR #2796 (5e4e13367); part E done, PRs #2795 (0df5a0ec9) and #2807 (336e4467d); part C merged as PR #2801 (939845633), released in dino-v1.151.0; part D: D1 and D2 done, D3's texts and clips done (PR #2823); part F live (PR #2835); part G merged as PR #2838 (db5c707f3), its Worker half live, its app half in the next Dino release; D3's page words, D4 and D5 open, see `resume:`.*
 
 **Untried:** what the Sonos app does when a link that worked is refused as expired (does "Reauthorize" open Dino's Connect page and finish), and how the store read at Connect behaves on a phone with a running subscription
 
@@ -129,7 +129,10 @@ third review: the third device run (pictures of cf40d1878, 04:38Z to 04:50Z 2026
 - [ ] **D5.** On the S21 and the real Sonos: Connect with Plus, a paid and a free book play from name to ending; without Plus nothing plays and Connect offers Plus; a shortened test limit makes a home ask for the reconnect, and it works again after it. This is Slice 766's *Repeatable check* plus these cases.
   - **"With Plus" case done (S21, dino 1.150.16, rule still off, 2026-12-30 13:03Z, `reviews/s771-d5/`):** Connect through "Add account" stored a proof; The Gingerbread Man (free, 350 s) and Destination Seagull Island (paid, 528 s) played, had the listed length and finished with no error. Not heard by ear: the title, the ending. **"Reauthorize account" failed twice**, see part F. Left: the cases with the rule on, and Reauthorize after part F.
 
-resume: (part D, 2026-12-30) The newest releases, dino-v1.150.16 to .18, do not hold part C (939845633), so the rule may not be switched on yet. When a Dino release holding part C is out:
+resume: (part D, 2026-12-30 15:32Z; the interactive session that held it has closed, any session may take it)
+- **Can run now:** play one free and one paid book for 45 s or more to the end on the real Sonos, then read `dino_usage` for one `book_listened` row each with platform `sonos`, and the Worker's `sonos report:` log line, whose `media=` names the kind of address. A play still skipped as `no_id` means G2 met an address form nobody has seen. How to drive the Sonos app without changing the owner's speaker: `reviews/s771-f4/results.txt` (volume, seek and stop over the speaker's own UPnP, volume 8, never the EQ, never "Replace queue").
+- **After the first Dino release that holds db5c707f3:** "Reauthorize account" with the store app on the S21. Check that the release has its iPhone build: in dino-v1.151.0 it was cancelled twice for want of a Mac runner.
+- **The rule (D4) waits for both public phone stores to serve a release that holds db5c707f3.** Sending one there needs the owner's own message. Reading it: the App Store lookup for `uk.sirous.dinoreader` and Play's public page. Then:
 1. D4's pull request sets `SONOS_NEEDS_PLUS` to `"true"` in `wrangler.jsonc` and `wrangler.workers-dev.jsonc` (never a test value for `SONOS_RELINK_MONTHS`).
 2. The same pull request changes `PRIVACY.md` (its date line and the Sonos paragraphs near lines 237 and 335), `site/dino/privacy.html` (date near line 30, text near lines 146-168 and 240) and `site/dino/sonos-link.html`, plus `src/pages/dino/privacy.astro` in `elinsoft-ltd/elinsoft-site`.
 3. It must merge without the skip marker, or be followed by a Workers Builds run of `main`, or the Worker does not change. Then read the live answer.
@@ -172,6 +175,8 @@ Found by D5's first run on the real Sonos (2026-12-30, Workers Logs 12:55Z to 13
   - **Built (2026-12-30):** as above. Sonos's documentation names no resend, so without a `reportId` a report of the same book with the same `durationPlayedMillis`, `positionMillis` and `positionMillisAtSegmentStart` is a repeat for as long as that play lasted (a speaker cannot finish the same length again sooner). Limits: a later repeat, or one at another data centre, counts again; two homes that end the same book with the same three numbers in that time at one data centre count once. What a real player writes in `mediaUrl` has not been seen (only the field's name was logged). Sonos's own example for a service is `x-sonosapi-hls-static:<item id>?sid=..`, for an HLS track; the form for a plain sound file like ours is not documented, so none is read into a book and such a report stays `no_id`. The log line now also names the kind of each address, from a closed list (`media=ours|our_host_other_path|foreign_http|sonos_scheme|other|none`), so the next play on the real Sonos after this is live shows which it is.
 
 *Small review findings, part G, not fixed (`s771g-high.md`, 8 small):* #1 a made-up `reportId` can equal the key of a play with no id and block one real count (an `id:` prefix would fix it); #3 the Debug hook's `real` step can still send a proof read earlier in the process, so D5's "without Plus" case starts with a fresh process; the others are in the file.
+
+**Part G's Worker half is live since 15:32:23Z, 2026-12-30** (Workers Builds run of `main` through its deploy hook, success). No play has been counted yet; nobody has played a book since.
 
 **E. Sound files: the name at the start, the ending at the end**
 
