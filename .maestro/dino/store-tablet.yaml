@@ -206,7 +206,7 @@ onFlowComplete:
 - assertVisible:
     id: PreviewEnd
 - assertVisible:
-    text: "What happens next?"
+    text: "To be continued…"
 - takeScreenshot: shot-PadPreviewEnd
 # A tap beside the centred pop-up closes it; the preview stays on its last page, and the next opens it again.
 - tapOn:

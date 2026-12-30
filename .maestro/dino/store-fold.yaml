@@ -308,7 +308,7 @@ onFlowComplete:
 - assertVisible:
     id: PreviewEnd
 - assertVisible:
-    text: "What happens next?"
+    text: "To be continued…"
 - takeScreenshot: shot-DuoPreviewEnd
 # A tap on the darkened picture closes the choices; the next opens them again; "Back to the store" ends the preview.
 - tapOn:
