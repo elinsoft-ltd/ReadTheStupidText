@@ -1,9 +1,9 @@
 ### Slice 772 — Dino on Android: leave unused resources out of the release build
 **Product:** Dino
 
-*Planned.*
+*In progress (wave 2026-12-30), draft PR.*
 
-**Untried:** R8's `--android-resources` in a .NET for Android 11 build (the SDK has no property for it), in the app bundle and in the APK
+**Untried:** R8's `--android-resources` in a .NET for Android 11 build (the SDK has no property for it), in the app bundle; whether the trimmed resource designer assembly lists exactly the resources .NET code still uses
 
 **Analytics:** none: the app looks and behaves the same, only unused files leave the package
 
@@ -29,6 +29,14 @@ Google Play, release 1.150.9 (owner, 2026-12-30), two "Memory usage" points:
 - If something cannot be protected, shrinking stays off and the reason is written here (in the plan the owner answered with "ship it").
 
 ## Work
+
+**Found by the premise check (SDK 37.2.65 and r8.jar 9.5.26 read, 2026-12-30), and what it decides (decided by this session):**
+
+- The order allows it: aapt2 links the resources into `$(_PackagedResources)`, then R8 runs, then the package is made from that file. The option reads only the proto format, which is the bundle's; the APK's is binary. **So only the bundle is shrunk.** Google Play gets the bundle; the APK is for our own tests and the GitHub download and stays as it is. Where items 1, 2 and 5 name the APK, this line wins.
+- **R8 sees only Java code.** Resources that .NET code uses by number (MAUI's and AndroidX's layouts, `dino_icon`, `dino_wait`) look unused to it, and removing one crashes the app. So the kept list is made in the build from what the trimmed .NET assemblies still use (first candidate: the members left in the trimmed resource designer assembly), plus what is found by name: the strings of `google-services.json`, the splash style, the manifest's icons. The probe shows whether that list is complete. If it cannot be shown complete, shrinking stays off and the reason is written here.
+- The app has no `GetIdentifier`; its fonts and sounds are assets, which this step never touches.
+- **Two silent faults to rule out:** the SDK's R8 step does not run again when only resources changed, and a file shrunk in place would be shrunk again. The step writes to its own file, takes the resources as an input, and the build fails when the shrunk file is missing or older than its input.
+- `Platforms/Android/R8/` exists already (`DinoR8Obfuscation.targets`, Slice 522); `.claude/test-map.json` changes only if its own check asks.
 
 - [ ] 1. Probe: one Release bundle and one Release APK with `--android-resources` passed to R8 and its output packaged. The bundle's resources are in the proto format; whether the APK's can be used is part of the probe. Write what worked and the exact step order here.
 - [ ] 2. The build step in `DinoR8Resources.targets`, Release and Android only, failing loudly when the SDK's step names change, so a build is never silently unshrunk.
