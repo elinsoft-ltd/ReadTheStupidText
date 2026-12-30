@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-**Touches:** `tools/dino/premade-audio/say-words.json` (new, under 20 lines), `tools/dino/premade-audio/say_words.py` (new, under 80 lines), `tools/dino/premade-audio/audio_cast.py` (under 40 lines), `tools/dino/premade-audio/generate.py` (under 20 lines), `tools/dino/premade-audio/test_say_words.py` (new, under 200 lines), `tools/dino/premade-audio/test_premade_audio.py` (under 60 lines), `tools/dino/premade-audio/README.md` (under 15 lines), `tools/dino/DinoReader.BookBuilder/SayWords.cs` (new, under 120 lines), `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs` (under 40 lines), `tests/Dino/DinoReader.Tests/SayWordsTests.cs` (new, under 200 lines), `.claude/skills/create-dino-story/SKILL.md` (under 5 lines), `.claude/skills/create-dino-story/fa-glossary.md` (under 10 lines), `.github/workflows/dino-store.yml` (under 3 lines), `.github/workflows/tools-selftests.yml` (under 3 lines), `.claude/test-map.json` (under 5 lines), `content.lock` (2 lines)
+**Touches:** `tools/dino/premade-audio/say-words.json` (new, under 20 lines), `tools/dino/premade-audio/say_words.py` (new, under 80 lines), `tools/dino/premade-audio/audio_cast.py` (under 40 lines), `tools/dino/premade-audio/generate.py` (under 20 lines), `tools/dino/premade-audio/test_say_words.py` (new, under 200 lines), `tools/dino/premade-audio/test_premade_audio.py` (under 60 lines), `tools/dino/premade-audio/README.md` (under 15 lines), `tools/dino/DinoReader.BookBuilder/SayWords.cs` (new, under 120 lines), `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs` (under 60 lines), `tests/Dino/DinoReader.Tests/SayWordsTests.cs` (new, under 240 lines), `.claude/skills/create-dino-story/SKILL.md` (under 5 lines), `.claude/skills/create-dino-story/fa-glossary.md` (under 10 lines), `.github/workflows/dino-store.yml` (under 3 lines), `.github/workflows/tools-selftests.yml` (under 3 lines), `.github/workflows/dinoreader.yml` (under 3 lines), `.claude/test-map.json` (under 5 lines), `content.lock` (2 lines)
 
 **Untried:** none
 
@@ -20,7 +20,7 @@ Owner, 2026-12-30, on a book page: "it says "shalaap" instead of "shaalaap". Thi
 - A line's (or spoken piece's) own cast `say` wins: the list is not applied to it.
 - Sung lines are left alone: a song clip keeps its name and lyrics (the list is for the Gemini voice), and existing songs are not re-made.
 - The book text, the manifest `hash` and `text`, and the highlight alignment do not change. The manifest `say` records what was sent. A line with no listed word keeps its exact clip name.
-- `check-audio` fails a language whose manifest has a Gemini clip (entry or `spoken`) where applying the list to `say ?? text` would change it. Song clips (`elevenlabs-song`) are not judged. A missing or unreadable list file is a tool error, never a pass.
+- `check-audio` fails a language whose manifest has a Gemini clip (entry or `spoken`) where applying the list to `say ?? text` would change it, or where the text holds a listed word and `say` is neither the list's current spelling of that text nor one of the cast's own `say` values of that language. Song clips (`elevenlabs-song`) are not judged. A missing or unreadable list file is a tool error, never a pass.
 - The word «مُشاوِر» ("moshaaver") is added later, when the owner has picked its sample.
 
 ## Work

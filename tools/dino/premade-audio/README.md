@@ -69,6 +69,12 @@ only to that language's run (other languages still match it against the dump so 
 changing a `say` re-renders that line only, and lines with the same `say`, voice and delivery share one clip. The manifest entry keeps the book `text` and `hash` (the app
 matches clips by them) and records the `say`. The book text and the on-device voice are untouched.
 
+### `say-words.json`: a word the voice says wrong in every book (Slice 784)
+
+Per language, a list of `{"word", "say", "onlyRepeated"?}`. A line without its own `say` that holds a listed word is sent with the word written as `say`, in every book; the manifest records it as that line's `say`.
+The whole word matches, once or repeated (joined by a space, a half-space or nothing), with any vowel marks; `onlyRepeated` needs two or more («به‌به», never «به» alone). A line's own `say` and the lyrics of a song are left as they are, and so is a `--variants` candidate.
+`check-audio` fails a language with a Gemini clip recorded without it, so a new word in the list means rendering the affected lines of the shipped books in the same pull request (`render_all.py` finds them). The rules are in `say_words.py` and `SayWords.cs`; their tests hold the same cases.
+
 ### `sing`: a line a character sings (Slice 770)
 
 A line entry takes `"sing": {"style": "<song style and singer>", "seconds": 10}`, alone or beside `direction`, in every language (`seconds` is optional, a whole number from 3 to 30, default 10; `check` refuses any other shape):
