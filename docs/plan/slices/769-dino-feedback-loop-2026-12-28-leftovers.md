@@ -1,7 +1,7 @@
 # Slice 769 — Dino: leftovers of night 2026-12-28-1931 and the open small review findings
 **Product:** Dino
 
-*Both parts done* (2026-12-30): Part A built 2026-12-29 (PR #2779), Part B built on branch `feat/s769-2` in its own pull request. Planned 2026-12-29 by the feedback loop. Each part builds and merges alone.
+*Built* (2026-12-30): Part A merged as PR #2779 (0120cd148, 2026-12-29), Part B as PR #2785 (6fb6b6e7b, 2026-12-30). Part A is in dino-v1.150.17; the release run started by Part B's merge (52664401812) was still running at 2026-12-30 02:51 UTC. Some checks are open, see *Not yet verified*. Planned 2026-12-29 by the feedback loop.
 
 **Untried:** none
 
@@ -23,7 +23,7 @@
 
 - A1 passed on the sideways emulator: 5 screen dumps, no overlap of the lock row and Settings (already fixed on main by commit 32871f666). Guard not added: a check of the two rows' bounds needs a device run to prove it passes (a `# layout-check` header on a sideways flow), which a cloud batch cannot do.
 - A2 passed: `test-lint-flows.ps1` exit 0, `lint-flows.ps1` 336 flows with 0 findings. `Test-PlainScalarColon` in `lint-flows.ps1` refuses a plain value holding `: `; fixture `plain-colon.yaml`.
-- A3: passed on the S21 (1 and 0 before and after), failed on the emulator (auto-rotate 1 before, 0 after, `adb.exe: unknown command s`). Cause (F1): the restore helper returned its list with `return`, so one command was unwrapped into its words. Batch 3: both twins (`common.ps1`, `flows-lib.ps1`) emit each command with `Write-Output -NoEnumerate`, the runners loop over `@(...)`, and the tests loop exactly as the runners do for 0, 1 and 2 commands. PC run 2026-12-29, emulator: the runner restored both settings after `onboarding-landscape-start` (uses `setOrientation`), with `accelerometer_rotation`/`user_rotation` at 1,1 before and after and at 0,0 before and after, and no `unknown command` line. The 0,0 run proves less, because the flow ends in portrait. `test-no-voice-skip.ps1`, `tools/phone/test-run-flows.ps1` and `test-check-dryrun.ps1` pass in Windows PowerShell 5.1 and pwsh. The S21 was not rerun after the batch 3 change of `tools/phone/flows-lib.ps1` (only its self-test).
+- A3: passed on the S21 (one run: `accelerometer_rotation` 1 and `user_rotation` 0, both the same before and after), failed on the emulator (auto-rotate 1 before, 0 after, `adb.exe: unknown command s`). Cause (F1): the restore helper returned its list with `return`, so one command was unwrapped into its words. Batch 3: both twins (`common.ps1`, `flows-lib.ps1`) emit each command with `Write-Output -NoEnumerate`, the runners loop over `@(...)`, and the tests loop exactly as the runners do for 0, 1 and 2 commands. PC run 2026-12-29, emulator: the runner restored both settings after `onboarding-landscape-start` (uses `setOrientation`), with `accelerometer_rotation`/`user_rotation` at 1,1 before and after and at 0,0 before and after, and no `unknown command` line. The 0,0 run proves less, because the flow ends in portrait. `test-no-voice-skip.ps1`, `tools/phone/test-run-flows.ps1` and `test-check-dryrun.ps1` pass in Windows PowerShell 5.1 and pwsh. The S21 was not rerun after the batch 3 change of `tools/phone/flows-lib.ps1` (only its self-test).
 - A4 done: `DinoReader.Tests` without `content/dino`: 296 failed before, 0 failed and 324 skipped (28 + 296) now; with `DINO_CONTENT_EXPECTED=1` the same 296 fail. `Shared.Tests` 0 failed, 0 skipped. The `dino-content` action sets the variable; a node test holds it and that every job that runs `DinoReader.Tests` uses the action.
 - A5: `test-recording-lock.ps1` passed 20 of 20, `StoreBodyReaderTests` 20 of 20, `dino-keyboard` 1 of 1 (one whole run takes 375 s, so 20 whole runs do not fit). Batch 3 (F4): opt-in `tools/desktop-vm/checks/dino-lock-chip-repeat.ps1` repeats only the `LockChip` step 20 times in one VM session. This folder shares no code between checks, so its helpers are a copy of `dino-keyboard.ps1`'s, not shared lines. PC run 2026-12-29 (Windows VM): `dino-lock-chip-repeat` 20 of 20, longest `LockChip` wait 37 ms (limit 5 s). The first try stalled about 4 minutes at the earlier check `dino-launch` and was stopped before the 20 rounds began; the rerun of the same command did not stall; cause unknown.
 - A7 reproduced in 2 of 2 Windows VM runs: The Three Little Pigs page 2, story reading, Left every 1.3 s: 8 of 8 presses used and page 1 never showed; presses 0.3 s apart and presses while paused worked. Cause (from the code): a Left restarts the read one sentence back, and the read moves on one sentence before the next press. Fix (F2): `LeftStepBack` in `DinoReader.Core`: a Left within 3 s of the previous one steps back from where that one landed; dropped by Next, a pause or stop, any other read start (the page's read counter changes) and another book; a hook of 17 lines in `ReadingPage.xaml.cs` (`SkipAsync`, `SkipFrom`); unit tests in `LeftStepBackTests`. `dino-left-back` (F3): its "just opened" case sends the first Left while the play button is not on Pause when the app allows it, and says in its line when the state was already reading; the app writes no current-sentence line, so none is printed. PC run 2026-12-29: the MAUI build compiles; `dino-left-back` passed 4 of 4 cases in the Windows VM, page 1 showing at the third Left press in each (reading with presses 1.3 s apart, reading 0.3 s apart, paused, just opened).
@@ -33,9 +33,10 @@
 ## Not yet verified
 
 - [session] A7: a Left while the story is still loading. The "just opened" case found the read already started at its first Left. `LeftStepBackTests` covers the class only with the flag that playing and loading share (`playing: true`); no test covers `ReadingPage.SkipAsync` setting it in the loading state.
-- [phone] A3: the phone runner's restore on a real phone after the batch 3 change of `tools/phone/flows-lib.ps1`.
+- [phone] A3: the phone runner's restore on a real phone after the batch 3 change of `tools/phone/flows-lib.ps1`. The auto-rotate-off case (`accelerometer_rotation` 0 before the run) has never run on a phone: the phone network guard refused `settings put system accelerometer_rotation 0`; only the auto-rotate-on run passed there (the emulator passed both).
 - [phone] A1: `dino-shelf-columns` timed out at 6 minutes and `dino-landscape-shelf` at 2 minutes on the emulator during the check, so neither has a pass from this slice; `dino-shelf-columns` also timed out twice at 422 s in Part B.
 - [phone] B1: the Store with TalkBack and VoiceOver on real phones; the fix was proven by screen dumps on the emulator only.
+- [session] B1: the `dino-store` Windows VM check was not run.
 
 ## Review
 
@@ -59,19 +60,9 @@
 
 #### Small review findings (not fixed)
 
-- src/Dino/DinoReader.App/ReadingPage.xaml.cs:1120 `Landed(..., _readRequests + 1)` relies on `StartReadAtAsync` doing exactly one `_readRequests++` before its first await, and no test covers the pairing (reviews/s769-b3-high.md #1)
-- src/Dino/DinoReader.App/ReadingPage.xaml.cs:95 the space before the trailing comment on `_readRequests` was dropped (reviews/s769-b3-high.md #2)
-- tools/emulator/run-flows.ps1:553 rotation settings are read around every flow, not only `setOrientation` flows; the read has no timeout and the restore warning shows only `system <key>` for a delete command (reviews/s769-b3-high.md #3)
-- tests/Dino/DinoReader.Tests/StoreBodyReaderTests.cs:96 the test name still says "slow but moving ... timer restarts", but it only checks the byte counts given to `chunkDone` (reviews/s769-b3-high.md #4)
-- tools/dino/DinoReader.BookBuilder/Books.cs:152 the skip exception thrown inside the `Lazy<>` factory is cached, so a static initializer reading `Books.All` would report a failure, not a skip (reviews/s769-b3-high.md #5)
-- tools/emulator/lint-flows.ps1:598 `Test-PlainScalarColon` does not track multi-line flow maps or plain scalars, so it could flag valid YAML (reviews/s769-b3-high.md #6)
-- worker/sonos-soap.ts:156 a browse call now needs only token and household; record that as a decision in the slice (A6 review of PR #2740, #1)
-- worker/sonos-link.ts:556 a keyless refresh returns null before any count; add a `login_*` step (A6 review of PR #2740, #2)
-- worker/sonos.ts:52 `countRefusedLogin` reads D1 on every refused call even with telemetry off, and the promise floats without `usage.defer` (A6 review of PR #2740, #3)
-- worker/sonos-link.test.mjs:1411 the exact-order row expectation waits a fixed 20 ms for a deferred read (A6 review of PR #2740, #4)
-- worker/sonos-soap.ts:66 the comment on `SonosRequest.login` still says a missing part makes the login null (A6 review of PR #2740, #5)
+- 11 lines, moved to docs/plan/small-findings.md
 
-### Rules to lift
+#### For CLAUDE.md (lifted 2026-12-30)
 
 - For `src/Dino/DinoReader.App/CLAUDE.md`: Hide a covered view from screen readers only through `CoveredView.SetHidden`; MAUI on Android never undoes `ExcludedWithChildren` when it goes back to false. (Slice 769: docs/plan/slices/769-dino-feedback-loop-2026-12-28-leftovers.md)
 
@@ -217,12 +208,7 @@ Built in the cloud on 2026-12-29 (batch 1). The two lines of Slice 504 (dino-mar
 **Built since the cloud batch (MAUI):** the cloud did not build `PagePictureSwap.cs`, `CornerTabs.cs` (split of `Rebuild`), `StorePage.xaml.cs`, `ReadingSession.Premade.cs` or `GalleryPage.xaml.cs` (comment); they are now built on Windows and Android, and on iOS by the simulator run under *PC checks*. In the cloud, core, tests and the node scripts were run: `ShelfColumnsCheckTests`, `PageSwapTests` (42 passed), the script tests of `store-listings`, `ios-no-runner`, `rerun-no-runner`, `asc-confirm-build`, `testflight-upload-api`, `fetch-live-audio-packs`, `test-map-selftests`. PowerShell: `tools/emulator/test-lease.ps1` does not run on Linux (`Start-Process -WindowStyle`), so only the changed function was run through `pwsh` (the new write and read lines give the wanted answers); `test-targets.ps1`, `dino-keyboard.ps1` and `dino-playlists.ps1` were not run here.
 
 **Small findings of Part B's reviews (not fixed)**
-- .github/scripts/testflight-upload-api.mjs:332 the commit retry can meet a 409 after a first commit that Apple applied but whose answer was lost, so a received upload is reported as failed (reviews/s769-2-high.md #2)
-- .github/scripts/store-listings.mjs:230 the 200-character limit is checked for the English title only, and a `public-name.json` holding JSON `null` is called "not valid JSON" (reviews/s769-2-high.md #3)
-- .github/workflows/release-dino.yml:529 setup 5 + upload 30 + confirm 40 fills the job's 75 minutes with no slack (reviews/s769-2-high.md #4)
-- tools/lease-common.ps1:432 `Test-DumpsysWrites` leaves `deviceidle whitelist`, `tempwhitelist` and `battery ac|usb|status|level` as reads (reviews/s769-2-high.md #5)
-- tools/test-targets.ps1:205 the `-Base` value is printed unquoted in the command (reviews/s769-2-high.md #6)
-- src/Dino/DinoReader.App/CoveredView.cs:8 on Windows MAUI ignores the property, so Narrator still reads covered Store pages (reviews/s769-2-fix-medium.md #2; the comment at line 3 still names UI Automation)
+- 6 lines, moved to docs/plan/small-findings.md
 
 **Triage of review 1** (`/root/reviews/s769-2-high.md`, 1 important, 5 small): #1 fixed by reverting the accessibility change of the locked reading page and the `dino-playlists.ps1` comment (both files equal `origin/main` again); #2 to #6 small, listed above.
 
