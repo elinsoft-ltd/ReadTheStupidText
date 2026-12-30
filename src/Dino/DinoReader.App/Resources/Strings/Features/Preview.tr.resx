@@ -7,11 +7,11 @@
   <!-- Slice 664: Turkish, machine draft, for native review -->
   <data name="Preview_Button" xml:space="preserve"><value>2 sayfayı ücretsiz dinle</value></data>
   <data name="Preview_Chip" xml:space="preserve"><value>Ücretsiz önizleme · {0} / {1}</value></data>
-  <data name="Preview_EndTitle" xml:space="preserve"><value>Sonra ne olacak?</value></data>
-  <data name="Preview_EndBody" xml:space="preserve"><value>{0} masalının ücretsiz bölümü bu kadardı.</value></data>
-  <data name="Preview_Buy" xml:space="preserve"><value>Kitabın tamamını al · {0}</value></data>
-  <data name="Preview_BuyNoPrice" xml:space="preserve"><value>Kitabın tamamını al</value></data>
-  <data name="Preview_Back" xml:space="preserve"><value>Mağazaya dön</value></data>
+  <data name="Preview_EndTitle" xml:space="preserve"><value>Devamı var…</value></data>
+  <data name="Preview_EndBody" xml:space="preserve"><value>{0} masalına küçük bir göz attık.</value></data>
+  <data name="Preview_BackToBooks" xml:space="preserve"><value>Kitaplarıma dön</value></data>
+  <data name="Preview_ForGrownUps" xml:space="preserve"><value>Yetişkinler için</value></data>
+  <data name="Preview_Unavailable" xml:space="preserve"><value>Ücretsiz önizleme şu anda kullanılamıyor.</value></data>
   <data name="Preview_Close" xml:space="preserve"><value>Kapat</value></data>
   <data name="Preview_Waiting" xml:space="preserve"><value>Ücretsiz önizleme alınıyor</value></data>
   <data name="Preview_Failed" xml:space="preserve"><value>Ücretsiz önizleme yüklenemedi. İnterneti kontrol edip yeniden deneyin.</value></data>

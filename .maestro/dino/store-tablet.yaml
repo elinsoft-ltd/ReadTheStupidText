@@ -206,7 +206,7 @@ onFlowComplete:
 - assertVisible:
     id: PreviewEnd
 - assertVisible:
-    text: "What happens next?"
+    text: "To be continued…"
 - takeScreenshot: shot-PadPreviewEnd
 # A tap beside the centred pop-up closes it; the preview stays on its last page, and the next opens it again.
 - tapOn:
@@ -221,15 +221,25 @@ onFlowComplete:
     waitToSettleTimeoutMs: 500
 - assertVisible:
     id: PreviewEnd
-- assertVisible:
+# Slice 775 C3: no Buy or plan on the end of the preview; "Back to my books" ends it back on the book page, and the book page's own back arrow leads on to All books.
+- assertNotVisible:
     id: PreviewEndPlus
+- assertVisible:
+    id: PreviewEndForGrownUps
 - tapOn:
-    id: PreviewEndBack
+    id: PreviewEndBackToBooks
     waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
     notVisible:
       id: ReadingPreviewChip
     timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: StoreBookPage
+    timeout: 30000
+- tapOn:
+    id: StoreBookBack
+    waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
     visible:
       id: StoreAllBooksPage

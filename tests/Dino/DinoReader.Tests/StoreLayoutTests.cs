@@ -146,6 +146,22 @@ public class StoreLayoutTests
     }
 
     [Fact]
+    public void The_end_pages_picture_is_held_30_percent_down()
+    {
+        // A 3:4 cover in the board's 390 x 440 frame: width bound, 80 overflows and 30 % of it is above the box.
+        var cover = StoreLayout.PreviewCoverFrame(390, 440, 0.75, StoreLayout.EndPagePictureFocusY);
+        Assert.Equal((0.0, 390.0, 520.0), (cover.X, cover.Width, cover.Height));
+        Assert.Equal(-24, cover.Y, 6);
+
+        // A wider picture is height bound: nothing to crop at the top or bottom, centred sideways.
+        var wide = StoreLayout.PreviewCoverFrame(390, 440, 1.5, StoreLayout.EndPagePictureFocusY);
+        Assert.Equal((-135.0, 0.0, 660.0, 440.0), wide);
+
+        // A caller that names no focus keeps the split preview's 38 %.
+        Assert.Equal(-80 * 0.38, StoreLayout.PreviewCoverFrame(390, 440, 0.75).Y, 6);
+    }
+
+    [Fact]
     public void The_phone_tablet_and_fold_out_numbers_do_not_move_for_Windows()
     {
         Assert.Equal(PhoneNumbers(StoreShape.Phone), StoreLayout.SizesOf(393, 852, windows: false, FoldScreen.None));

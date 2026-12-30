@@ -32,6 +32,31 @@ internal static class NewBooksHandOff
 	}
 }
 
+/// <summary>Slice 775 C3: the book whose page "For grown-ups" at the end of a shelf preview leaves for the Store; the Store's next appearance takes it once and opens that book's page.</summary>
+internal static class BookPageHandOff
+{
+	private static readonly object Gate = new();
+	private static string? _bookId;
+
+	public static void Set(string bookId)
+	{
+		lock (Gate)
+		{
+			_bookId = bookId;
+		}
+	}
+
+	public static string? Take()
+	{
+		lock (Gate)
+		{
+			string? id = _bookId;
+			_bookId = null;
+			return id;
+		}
+	}
+}
+
 /// <summary>Slice 724 part A: the one hold of the store-visit origin (<see cref="StoreOriginHold"/>), set by a press on the new-books pop-up that passed the lock.</summary>
 internal static class StoreOrigin
 {

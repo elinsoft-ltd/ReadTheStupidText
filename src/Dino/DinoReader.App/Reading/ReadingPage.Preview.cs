@@ -18,10 +18,10 @@ public sealed record PreviewReading(
 	int PageCount,
 	PreviewEndInfo End,
 	Func<PreviewEndChoice, Task> Chosen,
+	string StartedFrom, // Slice 775 C4: one of UsageDetail.PreviewStartedFrom, the detail of preview_started
 	Func<CornerTab?, Task>? RailChosen = null,
 	IReadOnlyList<string>? Languages = null,
-	Func<string, CancellationToken, Task<PreviewOpened>>? OpenIn = null, // Slice 693 B3: the user's languages the preview has sound in, and how to fetch one more language's sound
-	Func<BookPagePlan>? PlanNow = null); // Slice 754 part D: the book page's plan as the end sheet opens, so a store that stopped taking payments meanwhile shows no Buy
+	Func<string, CancellationToken, Task<PreviewOpened>>? OpenIn = null); // Slice 693 B3: the user's languages the preview has sound in, and how to fetch one more language's sound
 
 // Slice 648 E3, E4 (mock boards 3 and 4): the normal reading screen as a free preview. It runs on the preview's own library and voices (PreviewStore), counts nothing of a read (MarkDemoRead is the model: no book opened, finished or left,
 // no listening, no missing-sound repair), shows the chip "Free preview · N of M" beside the back button, hides what changes the shelf or the book (the story-language switch, the lock-screen card, the audio status) and ends with the end sheet.
@@ -383,7 +383,7 @@ public partial class ReadingPage
 			return;
 		}
 
-		_usage.RecordShelfBook(UsageEventName.PreviewStarted, preview.Item.Id, preview.Item.Language, string.Empty); // Slice 648 E5b: the one count of a preview opened, whatever it is replayed after
+		_usage.RecordShelfBook(UsageEventName.PreviewStarted, preview.Item.Id, preview.Item.Language, preview.StartedFrom); // Slice 648 E5b: the one count of a preview opened, whatever it is replayed after
 		PreviewStore.Mark($"preview started id={preview.Item.Id} pages={preview.PageCount} language={preview.ReadingLanguage}");
 		await StartFromPlayAsync();
 	}
@@ -461,11 +461,6 @@ public partial class ReadingPage
 
 		_endChosen = false; // a new opening of the sheet takes one choice again
 		_previewSwitch.Interrupt(); // a language switch still fetching is dropped: the sheet wins
-		if (preview.PlanNow is { } planNow)
-		{
-			sheet.Offer(planNow()); // Slice 754 part D
-		}
-
 		sheet.Open();
 		_usage.RecordShelfBook(UsageEventName.PreviewFinished, preview.Item.Id, preview.Item.Language, string.Empty); // Slice 648 E5b: the end sheet opening is the preview's end
 		PreviewStore.Mark($"end sheet opened ({why})");
