@@ -42,7 +42,6 @@
   <data name="Playlists_PreviousStory" xml:space="preserve"><value>Предыдущая история</value></data>
   <data name="Playlists_NextStory" xml:space="preserve"><value>Следующая история</value></data>
   <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · история {1} из {2}</value></data>
-  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>Открыто · закроется через {0} с</value></data>
   <data name="Playlists_Cancel" xml:space="preserve"><value>Отмена</value></data>
   <data name="Playlists_AllBooksNote" xml:space="preserve"><value>Этот плейлист сам следует за вашей полкой. Можно изменить только его музыку.</value></data>
   <data name="Playlists_SaveFailed" xml:space="preserve"><value>Не удалось сохранить плейлист. Попробуйте ещё раз чуть позже.</value></data>

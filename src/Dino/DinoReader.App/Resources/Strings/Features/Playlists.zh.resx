@@ -42,7 +42,6 @@
   <data name="Playlists_PreviousStory" xml:space="preserve"><value>上一个故事</value></data>
   <data name="Playlists_NextStory" xml:space="preserve"><value>下一个故事</value></data>
   <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · 第 {1} 个故事，共 {2} 个</value></data>
-  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>已解锁 · {0} 秒后锁定</value></data>
   <data name="Playlists_Cancel" xml:space="preserve"><value>取消</value></data>
   <data name="Playlists_AllBooksNote" xml:space="preserve"><value>这个列表会自动跟随你的书架，只能更改它的音乐。</value></data>
   <data name="Playlists_SaveFailed" xml:space="preserve"><value>无法保存列表。请稍后再试。</value></data>

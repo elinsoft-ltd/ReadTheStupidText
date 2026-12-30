@@ -45,7 +45,6 @@ public static partial class AppResources
 	public static string Playlists_PreviousStory => GetFrom(PlaylistsSet);
 	public static string Playlists_NextStory => GetFrom(PlaylistsSet);
 	public static string Playlists_StoryOf => GetFrom(PlaylistsSet);
-	public static string Playlists_UnlockedCountdown => GetFrom(PlaylistsSet);
 	public static string Playlists_Cancel => GetFrom(PlaylistsSet);
 	public static string Playlists_AllBooksNote => GetFrom(PlaylistsSet);
 	public static string Playlists_SaveFailed => GetFrom(PlaylistsSet);

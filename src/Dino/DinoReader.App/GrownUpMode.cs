@@ -3,24 +3,22 @@ using DinoReader.Core;
 
 namespace DinoReader;
 
-/// <summary>Whether the shelf is unlocked (Slice 80, Slice 418): the grown-up's ••• menus and the Store and Settings tabs. Never persisted: a new
-/// process, or leaving the app, starts locked. <see cref="DinoApp"/> owns the reset on leaving; <see cref="Clock"/> is the 30-second countdown that locks it again (<see cref="LockTimer"/> ticks it).</summary>
+/// <summary>Whether the shelf is unlocked (Slice 80, Slice 418, Slice 774): the grown-up's ••• menus and the Store and Settings tabs. Never persisted: a new
+/// process starts locked. One unlock lasts the visit: <see cref="Visit"/> (Core, pure) closes only by a tap on the lock, "Back to the shelf" after buying, a story opened to read, or the app
+/// going to the background. <see cref="DinoApp"/> owns the reset on leaving.</summary>
 public sealed class GrownUpMode : INotifyPropertyChanged
 {
-	private bool _isGrownUp;
-	private LockReason? _pendingMessage; // the reason of a lock the gallery has not told about yet (another page was on top when it happened)
-	private LockArea _pendingArea = LockArea.GrownUp; // the area the grown-up was in when that lock closed (Slice 691): the Store's message says "2 minutes"
-	private bool _previewOnTop; // a free preview's reading page is on top of the Store (Slice 691): the Store's time still applies
+	private LockCloseDetail? _pendingMessage; // the reason of a lock the gallery has not told about yet (another page was on top when it happened)
 
 	public event PropertyChangedEventHandler? PropertyChanged;
 
-	/// <summary>The shelf locked itself or was locked by hand (not by leaving the app): the gallery shows the short message.</summary>
-	public event Action<LockReason>? Locked;
+	/// <summary>The shelf was locked by a tap, after buying or by a story (not by leaving the app): the gallery shows the short message.</summary>
+	public event Action<LockCloseDetail>? Locked;
 
-	public bool IsGrownUp => _isGrownUp;
+	public bool IsGrownUp => Visit.IsOpen;
 
-	/// <summary>The lock's clock (Slice 418): unlocked while it runs, locked at zero.</summary>
-	public LockClock Clock { get; } = new();
+	/// <summary>The visit's rule (Slice 774): open from the gate until one of the four closings.</summary>
+	public LockVisit Visit { get; } = new(UiUsage.LockClosed); // every real change from open to locked is counted once, with its detail
 
 	/// <summary>The open tab (Slice 325 part A). Never persisted; entering and leaving both put it back on Books.</summary>
 	public CornerTab Tab { get; private set; } = CornerTab.Books;
@@ -28,123 +26,46 @@ public sealed class GrownUpMode : INotifyPropertyChanged
 	public void Enter()
 	{
 		ResetTab();
-		_previewOnTop = false; // a preview page that left without telling must not keep the Store's time on every screen
 		_pendingMessage = null;
-		Clock.Unlock();
-		Set(true);
-		RaiseCountdown();
+		Visit.Open();
+		RaiseIsGrownUp();
 		RateReminderHost.OnUnlocked(); // Slice 503: the rate card, only right after a passed grown-up gate and only when due
 	}
 
-	/// <summary>Locks without a message: the app left the foreground, a new window opened, or the update page took over.</summary>
+	/// <summary>Locks without a message: the app left the foreground, a new window opened, or the update page took over. Counts <c>lock_closed</c> with <see cref="LockCloseDetail.Background"/> when that closed an open visit.</summary>
 	public void Leave()
 	{
 		ResetTab();
-		_previewOnTop = false;
-		Clock.Lock(LockReason.ByHand);
-		Set(false);
-		RaiseCountdown();
+		CloseVisit(LockCloseDetail.Background);
 	}
 
-	/// <summary>Locks and says why (Slice 418): the lock was tapped, or the 30 seconds ran out. The reason stays pending until the gallery shows its message.</summary>
-	public void Lock(LockReason reason)
+	/// <summary>The app went to the background: closes the visit unless a store sheet is open (the sheet's own call decides when it is over). True when the shelf is now locked by this.</summary>
+	public bool Background()
 	{
-		bool wasUnlocked = _isGrownUp;
-		LockArea area = Clock.Area; // before Leave puts the tab back on Books
+		if (Visit.IsGuarded)
+		{
+			return false;
+		}
+
 		Leave();
-		if (wasUnlocked)
+		return true;
+	}
+
+	/// <summary>Locks and says why (Slice 774): the lock was tapped, the grown-up went back to the shelf after buying, or a story was opened. The reason stays pending until the gallery shows its message.</summary>
+	public void Lock(LockCloseDetail detail)
+	{
+		ResetTab();
+		if (CloseVisit(detail))
 		{
-			_pendingMessage = reason;
-			_pendingArea = area;
-			Locked?.Invoke(reason);
+			_pendingMessage = detail;
+			Locked?.Invoke(detail);
 		}
 	}
-
-	/// <summary>The seconds on the countdown chip changed (raised on the thread that changed them: the timer's, a tap's, a hold's end).</summary>
-	public event Action? CountdownChanged;
-
-	/// <summary>Counts <paramref name="elapsed"/> down; when the clock runs out, locks with <see cref="LockReason.Timer"/>.</summary>
-	public void Tick(TimeSpan elapsed)
-	{
-		if (_isGrownUp && Clock.Tick(elapsed))
-		{
-			Lock(LockReason.Timer);
-		}
-
-		RaiseCountdown();
-	}
-
-	/// <summary>A grown-up tap (Slice 418 item 5): the time starts again. Called from <c>UiUsage.Tap</c>, so every control a grown-up presses is covered.</summary>
-	public void GrownUpTap()
-	{
-		Clock.GrownUpTap();
-		RaiseCountdown();
-	}
-
-	/// <summary>A touch of the screen in a grown-up place (Slice 691), from <see cref="GrownUpTouch"/>: the full time of the current area again.</summary>
-	public void Touch(LockTouchPhase phase)
-	{
-		Clock.Touch(phase);
-		RaiseCountdown();
-	}
-
-	/// <summary>The press after the last touch was a child's control (a cover, the highlight's Play, the reading-language button on Books): the touch that began it did not count.</summary>
-	public void UndoTouch()
-	{
-		Clock.UndoTouch();
-		RaiseCountdown();
-	}
-
-	/// <summary>The screen changed (<see cref="UiScreen.Show"/>) or a free preview opened or left (Slice 691): the clock moves to the area of the screen now shown.</summary>
-	public void ScreenChanged()
-	{
-		Clock.SetArea(LockTapRules.AreaOf(UiScreen.ForLock, _previewOnTop));
-		RaiseCountdown();
-	}
-
-	/// <summary>A free preview's reading page opened on top of the Store (<paramref name="onTop"/>) or went (Slice 691): page turns there count as grown-up actions and the Store's 2 minutes still apply.</summary>
-	public void SetPreviewOnTop(bool onTop)
-	{
-		_previewOnTop = onTop;
-		if (onTop || UiScreen.ForLock != UiScreens.Reading)
-		{
-			ScreenChanged(); // leaving: the preview's reading page is still the current screen, which is no place; the Store's own appearing sets the area, so the time never drops through None
-		}
-	}
-
-	/// <summary>A Debug hook (<c>lock-seconds</c>): the seconds a grown-up has after the last grown-up tap, for the flows.</summary>
-	public void SetTotalSeconds(int seconds)
-	{
-		Clock.SetTotalSeconds(seconds);
-		RaiseCountdown();
-	}
-
-	/// <summary>A Debug hook (<c>seconds=real</c>): the real times again (30 seconds, 120 in the Store) after a flow shortened them.</summary>
-	public void UseRealTimes()
-	{
-		Clock.ClearOverride();
-		RaiseCountdown();
-	}
-
-	/// <summary>Raises <see cref="CountdownChanged"/> when the whole seconds differ from the last time it was raised.</summary>
-	public void RaiseCountdown()
-	{
-		int seconds = Clock.SecondsLeft;
-		if (Interlocked.Exchange(ref _lastSeconds, seconds) != seconds)
-		{
-			CountdownChanged?.Invoke();
-		}
-	}
-
-	private int _lastSeconds = -1;
-
-	/// <summary>Where the grown-up was when the lock the pending message is about closed (Slice 691); read before <see cref="TakePendingMessage"/>.</summary>
-	public LockArea PendingArea => _pendingArea;
 
 	/// <summary>The reason of a lock the gallery has not shown yet, once; null when there is none.</summary>
-	public LockReason? TakePendingMessage()
+	public LockCloseDetail? TakePendingMessage()
 	{
-		LockReason? reason = _pendingMessage;
+		LockCloseDetail? reason = _pendingMessage;
 		_pendingMessage = null;
 		return reason;
 	}
@@ -159,14 +80,25 @@ public sealed class GrownUpMode : INotifyPropertyChanged
 		}
 	}
 
+	// One real change from open to locked: the count goes out once, and a lock that was already closed counts nothing.
+	private bool CloseVisit(LockCloseDetail detail)
+	{
+		bool changed = Visit.Close(detail);
+		RaiseIsGrownUp();
+		return changed;
+	}
+
 	// Through SelectTab, so the views hear of a reset even when IsGrownUp itself does not change (the debug hook, a second window).
 	private void ResetTab() => SelectTab(CornerTab.Books);
 
-	private void Set(bool value)
+	private bool _announced;
+
+	private void RaiseIsGrownUp()
 	{
-		if (_isGrownUp != value)
+		bool now = Visit.IsOpen;
+		if (_announced != now)
 		{
-			_isGrownUp = value;
+			_announced = now;
 			PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsGrownUp)));
 		}
 	}

@@ -188,7 +188,7 @@ internal static class RateReminderHost
 		try
 		{
 			// The hold covers the Windows wait for the Store's dialog too (the card stays up while it is pending), so the lock timer cannot run out under the dialog.
-			await LockHolds.WhileAsync("rate-reminder", async () =>
+			await VisitGuard.WhileAsync("rate-reminder", async () =>
 			{
 				await navigation.PushModalAsync(page, animated: false);
 				await page.AfterPushAsync(); // a lock that came during the push removes the card now that it is on the stack

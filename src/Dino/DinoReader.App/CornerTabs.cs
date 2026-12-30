@@ -50,7 +50,6 @@ internal sealed partial class CornerTabs : Grid
 	private bool _wantFullWidth;
 	private bool _textsDirty;
 	private bool _locked = true;
-	private int _seconds;
 	private LockGlyph? _lockGlyph;
 	private Label? _lockLabel;
 	private Label? _tip;
@@ -197,10 +196,10 @@ internal sealed partial class CornerTabs : Grid
 		}
 	}
 
-	// Slice 504 item 7b: the Debug hook lock-countdown mode=hide also empties the rail's live "Locks itself in {N}s" line, so a tablet shot carries no countdown.
-	private static string TipText(int seconds)
+	// Slice 774 part A: the open lock's tip no longer counts down ("Unlocked. Tap to lock."). The Debug hook lock-countdown mode=hide still empties it for a store shot.
+	private static string TipText()
 	{
-		string text = AppResources.Format(AppResources.Lock_TapToLock, seconds);
+		string text = AppResources.Lock_UnlockedA11y;
 #if DEBUG
 		return DinoReader.Testing.CountdownHidePlan.TextFor(text);
 #else
@@ -210,22 +209,6 @@ internal sealed partial class CornerTabs : Grid
 
 	/// <summary>Whether the open lock's rail shows the "Locks itself in {0}s" line. The preview's own rail (Slice 648 F1) has no countdown to show.</summary>
 	public bool ShowsLockTip { get; set; } = true;
-
-	/// <summary>The seconds on the rail's "Locks itself in {0}s" line.</summary>
-	public void SetSeconds(int seconds)
-	{
-		_seconds = seconds;
-		if (_tip is not null)
-		{
-			string text = TipText(seconds);
-			bool longer = text.Length != _tip.Text?.Length; // only a change of length (30s to 9s) can change the number of lines: no remeasure on every tick
-			_tip.Text = text;
-			if (longer)
-			{
-				AskTipFit();
-			}
-		}
-	}
 
 	// Slice 746 line e: the open lock's tip shows only when the rail has the height for it (CornerLayout.RailTipFits); the tabs and the lock row never move.
 	// The tip is measured from its text at the rail's width, also while hidden (made visible only for the measure; no layout pass runs in between), and
@@ -428,7 +411,7 @@ internal sealed partial class CornerTabs : Grid
 
 		BuildRailLock();
 		var foot = new VerticalStackLayout { Spacing = CornerLayout.RailFootGap, Children = { new BoxView { Color = RailLine, HeightRequest = 1, Margin = new Thickness(0, 0, 0, CornerLayout.RailFootGap) }, _roots[LockIndex] }, VerticalOptions = LayoutOptions.End };
-		var tip = new Label { FontSize = RailTipSize, TextColor = DinoTokens.Get(DinoTokens.Body), Padding = new Thickness(14, 0), IsVisible = false, AutomationId = "LockTip" };
+		var tip = new Label { Text = TipText(), FontSize = RailTipSize,TextColor = DinoTokens.Get(DinoTokens.Body), Padding = new Thickness(14, 0), IsVisible = false, AutomationId = "LockTip" };
 		tip.HandlerChanged += (_, _) => AskTipFitOnceBuilt(tip);
 		_tip = tip;
 		foot.Children.Add(tip);
@@ -662,7 +645,7 @@ internal sealed partial class CornerTabs : Grid
 		{
 			if (_tip is not null)
 			{
-				_tip.Text = TipText(_seconds);
+				_tip.Text = TipText();
 				AskTipFit();
 			}
 		}

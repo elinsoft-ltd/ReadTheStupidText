@@ -42,7 +42,6 @@
   <data name="Playlists_PreviousStory" xml:space="preserve"><value>Previous story</value></data>
   <data name="Playlists_NextStory" xml:space="preserve"><value>Next story</value></data>
   <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · story {1} of {2}</value></data>
-  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>Unlocked · locks in {0} s</value></data>
   <data name="Playlists_Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Playlists_AllBooksNote" xml:space="preserve"><value>This playlist follows your shelf by itself. Only its music can be changed.</value></data>
   <data name="Playlists_SaveFailed" xml:space="preserve"><value>The playlist could not be saved. Try again in a moment.</value></data>

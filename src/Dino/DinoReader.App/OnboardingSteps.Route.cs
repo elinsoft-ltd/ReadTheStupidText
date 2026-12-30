@@ -77,7 +77,6 @@ internal static class OnboardingRoute
 	public static async Task ShowStepAsync(IServiceProvider services, OnboardingStep step)
 	{
 		OnboardingState.Begin(step); // saved before any async read, so a kill while the library loads still resumes at this step
-		TourSession.EnterSetup(); // Slice 701 part D4: the lock's clock is held from the first setup page (it matters once the Store is open)
 		try
 		{
 			await DeleteAbandonedTryAsync(services);

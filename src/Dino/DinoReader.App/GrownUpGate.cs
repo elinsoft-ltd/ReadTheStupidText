@@ -7,11 +7,16 @@ public interface IGrownUpPage
 }
 
 /// <summary>Asks a grown-up to pass the gate (hold, then a sum) before anything that changes the library.</summary>
-public sealed class GrownUpGate
+public sealed class GrownUpGate(GrownUpMode mode)
 {
-	/// <summary>Shows the gate over the current page and returns true only if the sum was answered right.</summary>
+	/// <summary>Shows the gate over the current page and returns true only if the sum was answered right. While the visit is open (unlocked) there is no second check on any path: it returns true at once and shows nothing (Slice 774 A4).</summary>
 	public async Task<bool> RequestAsync(INavigation navigation)
 	{
+		if (mode.IsGrownUp)
+		{
+			return true;
+		}
+
 		var page = new GatePage(ScreenReader.IsOn());
 		await navigation.PushModalAsync(page, animated: false);
 		bool passed = await page.Result;

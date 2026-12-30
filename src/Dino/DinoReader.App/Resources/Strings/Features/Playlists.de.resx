@@ -42,7 +42,6 @@
   <data name="Playlists_PreviousStory" xml:space="preserve"><value>Vorherige Geschichte</value></data>
   <data name="Playlists_NextStory" xml:space="preserve"><value>Nächste Geschichte</value></data>
   <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · Geschichte {1} von {2}</value></data>
-  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>Entsperrt · sperrt in {0} s</value></data>
   <data name="Playlists_Cancel" xml:space="preserve"><value>Abbrechen</value></data>
   <data name="Playlists_AllBooksNote" xml:space="preserve"><value>Diese Liste folgt deinem Regal von selbst. Nur ihre Musik lässt sich ändern.</value></data>
   <data name="Playlists_SaveFailed" xml:space="preserve"><value>Die Wiedergabeliste konnte nicht gespeichert werden. Versuche es gleich noch einmal.</value></data>

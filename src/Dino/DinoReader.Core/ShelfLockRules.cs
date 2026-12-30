@@ -4,29 +4,16 @@ namespace DinoReader.Core;
 public enum ShelfLockMessage
 {
     None,
-    LockedAgain,
-    LockedByHand,
 
-    /// <summary>The timer ran out in the Store (Slice 691): the same message with "2 minutes".</summary>
-    LockedAgainStore,
+    /// <summary>"Locked." (Slice 774 part A: the one message after any lock; the timers and their "Locked again" messages are gone).</summary>
+    Locked,
 }
 
 /// <summary>The pure decisions about the shelf's lock that used to sit in the page (Slice 556): the message, a locked book's price and the key that says the locked tiles changed.</summary>
 public static class ShelfLockRules
 {
-    /// <summary>"Locked again" after the timer, "Locked." after a tap on the lock (mock L7); None when nothing is waiting to be told.</summary>
-    public static ShelfLockMessage MessageFor(LockReason? pending) => MessageFor(pending, LockArea.GrownUp);
-
-    /// <summary>
-    /// <see cref="MessageFor(LockReason?)"/> that also knows where the grown-up was when the lock closed (Slice 691): after the Store the timer's message says "2 minutes". <paramref name="area"/> is taken before
-    /// <c>GrownUpMode.Leave</c> resets the tab.
-    /// </summary>
-    public static ShelfLockMessage MessageFor(LockReason? pending, LockArea area) => pending switch
-    {
-        LockReason.Timer => area == LockArea.Store ? ShelfLockMessage.LockedAgainStore : ShelfLockMessage.LockedAgain,
-        null => ShelfLockMessage.None,
-        _ => ShelfLockMessage.LockedByHand, // every other reason, a future one too, says "Locked." as the page always did
-    };
+    /// <summary>"Locked." after any lock that is told (mock L7); None when nothing is waiting to be told.</summary>
+    public static ShelfLockMessage MessageFor(LockCloseDetail? pending) => pending is null ? ShelfLockMessage.None : ShelfLockMessage.Locked;
 
     /// <summary>
     /// The store's own price for a locked book's "Buy · price" pill (Slice 398); null for a book that is not locked, has no store id, is not listed, or while the store has not given a price

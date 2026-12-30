@@ -42,7 +42,6 @@
   <data name="Playlists_PreviousStory" xml:space="preserve"><value>Forrige historie</value></data>
   <data name="Playlists_NextStory" xml:space="preserve"><value>Næste historie</value></data>
   <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · historie {1} af {2}</value></data>
-  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>Låst op · låser om {0} s</value></data>
   <data name="Playlists_Cancel" xml:space="preserve"><value>Annuller</value></data>
   <data name="Playlists_AllBooksNote" xml:space="preserve"><value>Denne liste følger din hylde af sig selv. Kun musikken kan ændres.</value></data>
   <data name="Playlists_SaveFailed" xml:space="preserve"><value>Listen kunne ikke gemmes. Prøv igen om lidt.</value></data>

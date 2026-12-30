@@ -156,12 +156,8 @@
   <data name="Lock_Unlocked" xml:space="preserve"><value>Déverrouillé</value></data>
   <data name="Lock_LockedA11y" xml:space="preserve"><value>Verrouillé. Touchez pour déverrouiller.</value></data>
   <data name="Lock_UnlockedA11y" xml:space="preserve"><value>Déverrouillé. Touchez pour verrouiller.</value></data>
-  <data name="Lock_Countdown" xml:space="preserve"><value>Déverrouillé · {0} s</value></data>
   <data name="Lock_GrownUpsHint" xml:space="preserve"><value>La boutique et les réglages sont réservés aux adultes. Touchez le cadenas pour déverrouiller.</value></data>
-  <data name="Lock_LockedAgain" xml:space="preserve"><value>Verrouillé à nouveau : aucun appui d’un adulte pendant 30 secondes.</value></data>
-  <data name="Lock_LockedAgainStore" xml:space="preserve"><value>Verrouillé à nouveau : aucun appui d’un adulte pendant 2 minutes.</value></data>
   <data name="Lock_LockedByHand" xml:space="preserve"><value>Verrouillé.</value></data>
-  <data name="Lock_TapToLock" xml:space="preserve"><value>Touchez pour verrouiller. Se verrouille tout seul dans {0} s sans appui d’un adulte.</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>Continuez à maintenir…</value></data>
   <data name="Gate_Continue" xml:space="preserve"><value>Passer à la question</value></data>
   <data name="Gate_WhatIs" xml:space="preserve"><value>Combien font</value></data>

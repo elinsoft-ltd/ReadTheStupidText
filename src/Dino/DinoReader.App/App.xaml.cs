@@ -63,7 +63,6 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		// Contract: AppConfigClient raises Changed only on the main thread, so this handler may touch UI directly.
 		_config.Changed += (_, _) => ShowUpdateIfRequired();
 		PageAppearing += (_, page) => OnPageAppearing(page);
-		GrownUpTouch.RegisterTyping(); // Slice 691: typing in a grown-up page's field keeps the lock open (the on-screen keyboard has a window no touch watcher sees)
 	}
 
 	private static void OnPageAppearing(Page page)
@@ -86,7 +85,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 	{
 		// A new window (activity recreated, second desktop window) always starts locked.
 		NewBooksFlow.Migrate(); // Slice 470: before anything can read the saved times
-		_services.GetRequiredService<GrownUpMode>().Leave();
+		_services.GetRequiredService<GrownUpMode>().Background(); // a store sheet that is open keeps the visit open (the activity may be recreated under it)
 		using var span = MainThreadSpans.Measure(nameof(CreateWindow)); // Slice 606 (item e): app start's main-thread part, with its first page built inside
 		var navigation = _navigation = BuildNavigation(RootPage());
 		var window = new Window(navigation);
@@ -105,7 +104,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		StoreClient store = _services.GetRequiredService<StoreClient>();
 		_ = BackgroundWork.Run(FallbackArea.Store, store.StartPriceReadAsync, FallbackReason.StoreFailed); // Slice 647a: prices from the saved listing's ids, before any page or server list
 		window.Resumed += (_, _) => Spanned("App.RetryPrices", store.RetryPrices);
-		StartLock(window); // Slice 418: the 30-second lock ticks for the whole life of the window
+		AttachLockHandler(); // Slice 774: a lock closes the grown-up pages over the shelf
 #if WINDOWS
 		DinoWindowFrame.Attach(window); // Slice 235: size, minimum, remembered place and title bar of the desktop window
 		DinoTitleBar.Watch(window); // Slice 235 part B: the title bar follows the top-most page, a modal opening or closing included
@@ -181,27 +180,26 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		BackgroundWork.Run(FallbackArea.Ui, () => navigation.PushAsync(page), FallbackReason.TapFailed);
 	}
 
-	// Slice 418 item 5: one tick for the app's life. When the 30 seconds run out the shelf locks and every grown-up page over the gallery closes (a Settings sub-page, the Record intro, ...), the way leaving the app does;
-	// the gallery shows "Locked again" when it is the page in front again (GrownUpMode keeps the reason until it has).
-	private void StartLock(Window window)
+	// Slice 774: when the shelf locks (a tap on the lock, "Back to the shelf" after buying) every grown-up page over the gallery closes (a Settings sub-page, the Record intro, ...), the way leaving the app does;
+	// the gallery shows "Locked." when it is the page in front again (GrownUpMode keeps the reason until it has). A story opened to read keeps the page it was opened over: the reader is pushed on top of it.
+	private void AttachLockHandler()
 	{
-		var mode = _services.GetRequiredService<GrownUpMode>();
-		if (_lockTimer is null)
+		if (_lockHandlerAttached)
 		{
-			_lockTimer = new LockTimer(mode);
-			mode.Locked += reason => MainThread.BeginInvokeOnMainThread(() =>
-			{
-				if (_navigation is { } navigation)
-				{
-					BackgroundWork.Run(FallbackArea.Ui, () => CloseGrownUpPagesAsync(navigation), FallbackReason.TapFailed);
-				}
-			});
+			return;
 		}
 
-		_lockTimer.Start(window.Dispatcher);
+		_lockHandlerAttached = true;
+		_services.GetRequiredService<GrownUpMode>().Locked += detail => MainThread.BeginInvokeOnMainThread(() =>
+		{
+			if (detail != LockCloseDetail.Story && _navigation is { } navigation)
+			{
+				BackgroundWork.Run(FallbackArea.Ui, () => CloseGrownUpPagesAsync(navigation), FallbackReason.TapFailed);
+			}
+		});
 	}
 
-	private LockTimer? _lockTimer;
+	private bool _lockHandlerAttached;
 
 	// Slice 470: the "new books" takeover, once per cold start, after the config fetch (it needs the update screen's verdict). The page goes up on the main thread.
 	private Task ShowNewBooksAsync() => MainThread.InvokeOnMainThreadAsync(() =>
@@ -577,6 +575,11 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 	// gallery anyway: CreateWindow builds a fresh stack and nothing restores the old one.
 	private void OnStopped(NavigationPage navigation, ExternalActivityGuard external)
 	{
+		if (_services.GetRequiredService<GrownUpMode>().Visit.IsGuarded)
+		{
+			return; // Slice 774: a store sheet (buying, redeem, manage) is open: the visit stays open, however long the sheet stays; its own call ends the guard
+		}
+
 		if (external.IsActive)
 		{
 			_away.Stopped(DateTimeOffset.UtcNow);

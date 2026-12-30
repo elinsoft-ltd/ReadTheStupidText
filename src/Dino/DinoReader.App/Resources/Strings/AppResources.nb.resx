@@ -157,12 +157,8 @@
   <data name="Lock_Unlocked" xml:space="preserve"><value>Låst opp</value></data>
   <data name="Lock_LockedA11y" xml:space="preserve"><value>Låst. Trykk for å låse opp.</value></data>
   <data name="Lock_UnlockedA11y" xml:space="preserve"><value>Låst opp. Trykk for å låse.</value></data>
-  <data name="Lock_Countdown" xml:space="preserve"><value>Låst opp · {0} s</value></data>
   <data name="Lock_GrownUpsHint" xml:space="preserve"><value>Butikk og Innstillinger er for voksne. Trykk på låsen for å låse opp.</value></data>
-  <data name="Lock_LockedAgain" xml:space="preserve"><value>Låst igjen: ingen trykk fra en voksen på 30 sekunder.</value></data>
-  <data name="Lock_LockedAgainStore" xml:space="preserve"><value>Låst igjen: ingen trykk fra en voksen på 2 minutter.</value></data>
   <data name="Lock_LockedByHand" xml:space="preserve"><value>Låst.</value></data>
-  <data name="Lock_TapToLock" xml:space="preserve"><value>Trykk for å låse. Låser seg selv om {0} s uten trykk fra en voksen.</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>Hold inne …</value></data>
   <data name="Gate_Continue" xml:space="preserve"><value>Fortsett til spørsmålet</value></data>
   <data name="Gate_WhatIs" xml:space="preserve"><value>Hva er</value></data>

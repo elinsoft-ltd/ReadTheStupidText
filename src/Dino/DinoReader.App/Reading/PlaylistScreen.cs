@@ -76,7 +76,7 @@ public partial class ReadingPage
 		_lockGlyph.Set(open: unlocked, ink, unlocked ? OpenLockSize : ClosedLockSize);
 		_lockLabel.TextColor = ink;
 		_lockLabel.FontAttributes = unlocked ? FontAttributes.Bold : FontAttributes.None;
-		_lockLabel.Text = unlocked ? AppResources.Format(AppResources.Playlists_UnlockedCountdown, _grownUp.Clock.SecondsLeft) : AppResources.Lock_Locked;
+		_lockLabel.Text = unlocked ? AppResources.Lock_Unlocked : AppResources.Lock_Locked;
 		SemanticProperties.SetDescription(PlaylistLockHost, unlocked ? AppResources.Lock_UnlockedA11y : AppResources.Lock_LockedA11y);
 		PlaylistLine.TextColor = _theme.IsBedtime ? _theme.Ink : Color.FromArgb(DayLineInk);
 		ApplyPlaylistControls(!PlaylistLocked);
@@ -119,7 +119,6 @@ public partial class ReadingPage
 		}
 
 		UnsubscribeLock();
-		_grownUp.CountdownChanged += OnLockChanged;
 		_grownUp.PropertyChanged += OnGrownUpPropertyChanged;
 	}
 
@@ -130,7 +129,6 @@ public partial class ReadingPage
 			return;
 		}
 
-		_grownUp.CountdownChanged -= OnLockChanged;
 		_grownUp.PropertyChanged -= OnGrownUpPropertyChanged;
 	}
 
@@ -158,7 +156,7 @@ public partial class ReadingPage
 		PlaylistLog.Write($"lock tapped, {(lockNow ? "locking now" : "asking the gate")}");
 		if (lockNow)
 		{
-			_grownUp.Lock(LockReason.ByHand);
+			_grownUp.Lock(LockCloseDetail.Tap);
 			return;
 		}
 
@@ -171,15 +169,6 @@ public partial class ReadingPage
 		if (await gate.RequestAsync(Navigation))
 		{
 			_grownUp?.Enter();
-		}
-	}
-
-	// A press on the playlist screen while unlocked starts the 30 seconds again (the reading screen is not a grown-up screen, so UiUsage does not do it).
-	private void PlaylistTap()
-	{
-		if (PlaylistMode is not null)
-		{
-			_grownUp?.GrownUpTap();
 		}
 	}
 

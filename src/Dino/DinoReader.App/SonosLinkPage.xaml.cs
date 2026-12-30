@@ -177,7 +177,6 @@ public partial class SonosLinkPage : ContentPage
 	{
 		if (_done || _code.Length == 0)
 		{
-			UiUsage.NoteGrownUp(); // nothing to connect: still a grown-up touch for the lock, but not counted
 			return;
 		}
 
@@ -245,7 +244,7 @@ public partial class SonosLinkPage : ContentPage
 	// has told Sonos nothing and Sonos keeps getting its "not yet" answer. A passed gate is not remembered: every press asks again unless grown-up mode is on at that moment, since the shelf may have locked meanwhile and a child may hold the phone.
 	private async Task<bool> PassGateAsync()
 	{
-		if (_mode.IsGrownUp || await _gate.RequestAsync(Navigation))
+		if (await _gate.RequestAsync(Navigation)) // the gate itself lets an open visit through (Slice 774 A4)
 		{
 			return true;
 		}

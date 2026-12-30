@@ -4,7 +4,7 @@ using Xunit;
 
 namespace DinoReader.Tests;
 
-/// <summary>Slice 596: the lock waits while the tour's book downloads. On a slow download the 30 seconds ran out first, the book landed on a locked shelf and T2 was never shown.</summary>
+/// <summary>Slice 596: the tour waits while its book downloads, so T2 is shown once the book lands (Slice 774: one unlock lasts the visit, so no clock is held for it).</summary>
 public class TourBookWaitTests
 {
     private static ArrivingBook Book(QueuedBookState state) =>
@@ -45,17 +45,15 @@ public class TourBookWaitTests
     }
 
     [Fact]
-    public void TheTourTakesTheWaitHoldBeforeTheLayersGoes_AndLetsItGoOnEveryWayOut()
+    public void TheTourAsksForTheWaitAndKeepsLookingWhileTheBookDownloads()
     {
         string tour = Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "Tour");
         string session = File.ReadAllText(Path.Combine(tour, "TourSession.cs"));
         string gallery = File.ReadAllText(Path.Combine(tour, "GalleryPage.Tour.cs"));
 
         int asked = session.IndexOf("TourBookWait.Holds(now, host.BooksInFront(), host.AnyBookReady(), host.Arrivals())", StringComparison.Ordinal);
-        int enter = session.IndexOf("TourLock.Enter(TourSurface.BookOnItsWay);", StringComparison.Ordinal);
         int takeDown = session.IndexOf("TakeDown(); // no measured target", StringComparison.Ordinal);
-        Assert.True(asked >= 0 && asked < enter && enter < takeDown, "the wait is asked for and held before the layer's hold goes");
-        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(session, @"TourLock\.Leave\(TourSurface\.BookOnItsWay\);").Count); // blocked or locked, an error, landed or failed
+        Assert.True(asked >= 0 && asked < takeDown, "the wait is asked for before the layer is taken down");
         Assert.Contains("_misses = placed || waiting ? 0 : _misses + 1;", session); // no back-off while waiting
         Assert.Contains("Arrivals = () => Background.Arrivals(),", gallery);
         Assert.Contains("BooksInFront = () => _mode.Tab == CornerTab.Books,", gallery); // a tab change calls TourSession.Changed, so the hold goes with the tab

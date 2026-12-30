@@ -154,12 +154,8 @@
   <data name="Lock_Unlocked" xml:space="preserve"><value>खुला है</value></data>
   <data name="Lock_LockedA11y" xml:space="preserve"><value>लॉक है। खोलने के लिए दबाएँ।</value></data>
   <data name="Lock_UnlockedA11y" xml:space="preserve"><value>खुला है। लॉक करने के लिए दबाएँ।</value></data>
-  <data name="Lock_Countdown" xml:space="preserve"><value>खुला है · {0} से.</value></data>
   <data name="Lock_GrownUpsHint" xml:space="preserve"><value>स्टोर और सेटिंग्स बड़ों के लिए हैं। खोलने के लिए लॉक दबाएँ।</value></data>
-  <data name="Lock_LockedAgain" xml:space="preserve"><value>फिर से लॉक हो गया: 30 सेकंड तक किसी बड़े ने कुछ नहीं दबाया।</value></data>
-  <data name="Lock_LockedAgainStore" xml:space="preserve"><value>फिर से लॉक हो गया: 2 मिनट तक किसी बड़े ने कुछ नहीं दबाया।</value></data>
   <data name="Lock_LockedByHand" xml:space="preserve"><value>लॉक हो गया।</value></data>
-  <data name="Lock_TapToLock" xml:space="preserve"><value>लॉक करने के लिए दबाएँ। कुछ न दबाने पर {0} से. में अपने-आप लॉक हो जाएगा।</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>दबाए रखें…</value></data>
   <data name="Gate_Continue" xml:space="preserve"><value>सवाल पर जाएँ</value></data>
   <data name="Gate_WhatIs" xml:space="preserve"><value>कितना होता है</value></data>

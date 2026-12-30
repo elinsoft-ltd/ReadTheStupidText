@@ -156,12 +156,8 @@
   <data name="Lock_Unlocked" xml:space="preserve"><value>已解锁</value></data>
   <data name="Lock_LockedA11y" xml:space="preserve"><value>已锁定。点按解锁。</value></data>
   <data name="Lock_UnlockedA11y" xml:space="preserve"><value>已解锁。点按锁定。</value></data>
-  <data name="Lock_Countdown" xml:space="preserve"><value>已解锁 · {0}秒</value></data>
   <data name="Lock_GrownUpsHint" xml:space="preserve"><value>商店和设置仅供家长使用。点按锁图标即可解锁。</value></data>
-  <data name="Lock_LockedAgain" xml:space="preserve"><value>已再次锁定：30秒内没有家长点按。</value></data>
-  <data name="Lock_LockedAgainStore" xml:space="preserve"><value>已再次锁定：2分钟内没有家长点按。</value></data>
   <data name="Lock_LockedByHand" xml:space="preserve"><value>已锁定。</value></data>
-  <data name="Lock_TapToLock" xml:space="preserve"><value>点按锁定。若家长{0}秒内无点按，会自动锁定。</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>继续按住…</value></data>
   <data name="Gate_Continue" xml:space="preserve"><value>继续答题</value></data>
   <data name="Gate_WhatIs" xml:space="preserve"><value>计算</value></data>

@@ -43,7 +43,6 @@
   <data name="Playlists_PreviousStory" xml:space="preserve"><value>Povestea anterioară</value></data>
   <data name="Playlists_NextStory" xml:space="preserve"><value>Povestea următoare</value></data>
   <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · povestea {1} din {2}</value></data>
-  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>Deblocat · se blochează în {0} s</value></data>
   <data name="Playlists_Cancel" xml:space="preserve"><value>Anulează</value></data>
   <data name="Playlists_AllBooksNote" xml:space="preserve"><value>Acest playlist urmează singur raftul tău. Se poate schimba doar muzica lui.</value></data>
   <data name="Playlists_SaveFailed" xml:space="preserve"><value>Playlistul nu a putut fi salvat. Încearcă din nou peste puțin timp.</value></data>

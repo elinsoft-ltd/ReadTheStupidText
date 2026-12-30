@@ -7,10 +7,9 @@ using FallbackReason = Sirous.Reading.Application.Usage.FallbackReason;
 namespace DinoReader;
 
 /// <summary>
-/// The two-stop tour after setup (Slice 701 part D, shortened by Slice 778): the saved progress (<see cref="TourProgress"/>), the layer and the hold on the lock's clock, for the one gallery page that carries it. Main thread only.
-/// The owner's rule, kept by construction: the grown-up lock is never left open. The layer stands only while a target was measured this very pass (<see cref="TourOverlay.Place"/>); the lock's hold is
-/// <see cref="TourLock"/>, a function of which surfaces are on screen, and every way out (the page leaves, the shelf locks, an error, a target that cannot be measured) hides the layer's parts (the layer itself stays on the page, laid out,
-/// until the page leaves or an error takes it off) and lets the hold go; only the first quick looks after setup or a tapped step keep a short bridging hold (<see cref="TourSurface.Between"/>).
+/// The two-stop tour after setup (Slice 701 part D, shortened by Slice 778): the saved progress (<see cref="TourProgress"/>) and the layer, for the one gallery page that carries it. Main thread only.
+/// The layer stands only while a target was measured this very pass (<see cref="TourOverlay.Place"/>); every way out (the page leaves, the shelf locks, an error, a target that cannot be measured) hides the layer's parts (the layer itself stays on the page, laid out,
+/// until the page leaves or an error takes it off). Since Slice 774 nothing holds a clock: one unlock lasts the visit.
 /// A broken-off tour keeps its saved step and resumes at the next grown-up unlock of the page that carries it.
 /// </summary>
 internal static class TourSession
@@ -63,9 +62,6 @@ internal static class TourSession
 		return true;
 	}
 
-	/// <summary>A setup page is the root: the tour holds the lock's clock from here (it only matters once the shelf is unlocked).</summary>
-	public static void EnterSetup() => TourLock.Enter(TourSurface.Setup);
-
 	/// <summary>The gallery page appeared: it carries the tour from here until it disappears.</summary>
 	public static void Attach(TourHost host)
 	{
@@ -84,7 +80,6 @@ internal static class TourSession
 		{
 			_host = null;
 			Remove();
-			TourLock.ReleaseAll();
 		}
 	}
 
@@ -92,7 +87,6 @@ internal static class TourSession
 	public static void OnLocked()
 	{
 		Remove();
-		TourLock.ReleaseAll();
 		_prepared = null;
 		Pulls.Reset(); // the next grown-up unlock may bring the Store to the front once more (Slice 750 Q1)
 		FreeBook.Reset(); // and judges the shelf's free books afresh
@@ -131,7 +125,6 @@ internal static class TourSession
 
 		Progress.Advance(step); // the next step is counted when its layer shows, never here
 		_prepared = null;
-		TourLock.Enter(TourSurface.Between); // the hold goes on across the gap: the old layer's goes first below, the next one's (or the quick looks') takes over
 		TakeDown(); // the next step's target is looked for from scratch: the ring comes back only when it is on screen and measured
 		Evaluate();
 	}
@@ -149,7 +142,6 @@ internal static class TourSession
 
 		bool ended = Progress.Complete();
 		Remove();
-		TourLock.ReleaseAll();
 		if (ended)
 		{
 			Count(TourUsage.Done);
@@ -182,10 +174,6 @@ internal static class TourSession
 	{
 		Debug.WriteLine($"Dino Reader tour failed: {ex}");
 		Remove();
-		TourLock.Leave(TourSurface.Overlay);
-		TourLock.Leave(TourSurface.Setup);
-		TourLock.Leave(TourSurface.BookOnItsWay);
-		TourLock.Leave(TourSurface.Between);
 		_failures++;
 	}
 
@@ -194,7 +182,6 @@ internal static class TourSession
 		TourHost? host = _host;
 		if (host is null || _failures >= MaxFailures)
 		{
-			TourLock.Leave(TourSurface.Between);
 			return;
 		}
 
@@ -202,10 +189,7 @@ internal static class TourSession
 		bool grownUp = host.IsGrownUp();
 		if (step is not { } now || !grownUp || host.IsBlocked())
 		{
-			TourLock.Leave(TourSurface.BookOnItsWay);
-			TourLock.Leave(TourSurface.Between);
 			Remove();
-			LeaveSetup();
 			return;
 		}
 
@@ -221,53 +205,18 @@ internal static class TourSession
 		bool placed = target is not null && layer.Place(now, target);
 		bool waiting = !placed && TourBookWait.Holds(now, host.BooksInFront(), host.AnyBookReady(), host.Arrivals());
 		_misses = placed || waiting ? 0 : _misses + 1; // Slice 596: no back-off while the book downloads, so the ring comes as soon as it lands
-		if (waiting)
-		{
-			TourLock.Enter(TourSurface.BookOnItsWay); // before the layer's hold goes, so the clock never runs between the two
-		}
-
 		if (placed)
 		{
-			if (!TourLock.IsOn(TourSurface.Overlay))
+			if (!IsOverlayUp)
 			{
 				TourLog($"shown step={TourSteps.NumberOf(now)}");
 			}
 
-			TourLock.Enter(TourSurface.Overlay); // before the setup's hold is let go of, so the clock never runs between the two
 			CountOnce(now); // counted only now that the layer shows
-			TourLock.Leave(TourSurface.Between);
 		}
 		else
 		{
 			TakeDown(); // no measured target: no dimming layer, and the tour looks again at the next pass
-			KeepBridge(); // for the first quick looks the hold goes on, so it does not drop for one poll after setup or between steps
-		}
-
-		if (!waiting)
-		{
-			TourLock.Leave(TourSurface.BookOnItsWay); // it landed (or failed): the full time again, and the layer's own hold once the ⋮ is measured
-		}
-
-		LeaveSetup(!placed && TourPoll.Bridges(_misses));
-	}
-
-	private static void KeepBridge()
-	{
-		if (TourPoll.Bridges(_misses))
-		{
-			TourLock.Enter(TourSurface.Between);
-		}
-		else
-		{
-			TourLock.Leave(TourSurface.Between); // the target never came: the normal lock clock, and the tour goes on looking
-		}
-	}
-
-	private static void LeaveSetup(bool keep = false)
-	{
-		if (!keep)
-		{
-			TourLock.Leave(TourSurface.Setup);
 		}
 	}
 
@@ -307,9 +256,7 @@ internal static class TourSession
 	// The ring goes and its hold with it; the layer stays on the page, laid out, for the next pass.
 	private static void TakeDown()
 	{
-		TourOverlay? overlay = _overlay;
-		TourLock.Leave(TourSurface.Overlay);
-		overlay?.Hide();
+		_overlay?.Hide();
 	}
 
 	// The one place the layer leaves the page.
@@ -356,7 +303,7 @@ internal static class TourSession
 		StartPolling();
 	}
 
-	// The unlock ends every hold in the clock (LockClock): a hold taken at the setup's end is renewed, one the shelf's lock ended is not wanted again.
+	// A lock takes the layer down; an unlock needs nothing (Evaluate runs when the page appears).
 	private static void Subscribe()
 	{
 		if (_subscribed || IPlatformApplication.Current?.Services.GetService<GrownUpMode>() is not { } mode)
@@ -371,11 +318,7 @@ internal static class TourSession
 			{
 				MainThread.BeginInvokeOnMainThread(() =>
 				{
-					if (mode.IsGrownUp)
-					{
-						TourLock.Renew();
-					}
-					else
+					if (!mode.IsGrownUp)
 					{
 						OnLocked();
 					}

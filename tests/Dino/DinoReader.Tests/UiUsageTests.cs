@@ -331,11 +331,11 @@ public sealed class RatePopupUsageTests
     }
 
     [Theory]
-    [InlineData(UiScreens.CornerStore, LockArea.Store)]
-    [InlineData(UiScreens.Shelf, LockArea.None)]
-    [InlineData(UiScreens.CornerBooks, LockArea.GrownUp)]
-    [InlineData(UiScreens.Reading, LockArea.None)]
-    public void The_lock_follows_the_screen_beneath_the_popup(string beneath, LockArea expected)
+    [InlineData(UiScreens.CornerStore)]
+    [InlineData(UiScreens.Shelf)]
+    [InlineData(UiScreens.CornerBooks)]
+    [InlineData(UiScreens.Reading)]
+    public void The_screen_beneath_the_popup_is_kept_for_the_tracker(string beneath)
     {
         var tracker = new UiScreenTracker();
         var popup = new object();
@@ -344,9 +344,6 @@ public sealed class RatePopupUsageTests
 
         Assert.Equal(UiScreens.RatePopup, tracker.Current); // the counts carry the popup's name
         Assert.Equal(beneath, tracker.LockScreen);
-        Assert.Equal(expected, LockTapRules.AreaOf(tracker.LockScreen, previewOnTop: false));
-        Assert.Equal(LockTapRules.IsGrownUpScreen(beneath), LockTapRules.IsGrownUpKey(tracker.LockScreen, true));
-        Assert.False(LockTapRules.IsGrownUpScreen(UiScreens.RatePopup));
         tracker.Restore(popup);
         Assert.Equal(beneath, tracker.LockScreen);
     }
@@ -389,7 +386,6 @@ public sealed class RatePopupUsageTests
 
         Assert.Empty(readers); // a lock rule that reads UiScreen.Current sees "rate_popup" while the pop-up is up (reviews/s724b-high.md #4)
         Assert.DoesNotContain("UiScreen.Current", File.ReadAllText(Path.Combine(app, "GrownUpMode.cs")));
-        Assert.Contains("UiScreen.ForLock != UiScreens.Reading", File.ReadAllText(Path.Combine(app, "GrownUpMode.cs")));
     }
 
     // ---- Slice 724 part C: the store's presses ----
@@ -458,9 +454,9 @@ public sealed class NewBooksPopupUsageTests
     }
 
     [Theory]
-    [InlineData(UiScreens.Shelf, LockArea.None)]
-    [InlineData(UiScreens.CornerBooks, LockArea.GrownUp)]
-    public void The_lock_follows_the_screen_beneath_the_popup_and_a_gate_over_it_puts_it_back(string beneath, LockArea expected)
+    [InlineData(UiScreens.Shelf)]
+    [InlineData(UiScreens.CornerBooks)]
+    public void The_screen_beneath_the_popup_comes_back_after_a_gate_over_it(string beneath)
     {
         var tracker = new UiScreenTracker();
         var popup = new object();
@@ -470,8 +466,6 @@ public sealed class NewBooksPopupUsageTests
 
         Assert.Equal(UiScreens.NewBooks, tracker.Current); // the presses carry the popup's name
         Assert.Equal(beneath, tracker.LockScreen);
-        Assert.Equal(expected, LockTapRules.AreaOf(tracker.LockScreen, previewOnTop: false));
-        Assert.False(LockTapRules.IsGrownUpScreen(UiScreens.NewBooks));
 
         tracker.Show(UiScreens.Gate, gate);
         Assert.Equal(UiScreens.Gate, tracker.LockScreen);

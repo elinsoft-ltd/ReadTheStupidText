@@ -6,22 +6,16 @@ namespace DinoReader;
 /// <summary>The one way a view in this app gets a tap handler (moved out of the cast screen's helpers in Slice 278 part B).</summary>
 internal static class Taps
 {
-	/// <summary>An uncounted tap. Inside a grown-up place (Store, Settings, a ••• sheet, their sub-pages) it still puts the lock's time back (Slice 418 decision 13).</summary>
-	public static void AddTap(View view, Func<Task> tapped) =>
-		Attach(view, () =>
-		{
-			UiUsage.NoteGrownUp();
-			return tapped();
-		});
+	/// <summary>An uncounted tap.</summary>
+	public static void AddTap(View view, Func<Task> tapped) => Attach(view, tapped);
 
-	/// <summary>The reading-language button, its list's rows and its scrim: a tap that never puts the lock's time back (Slice 418 decision 13), counted as <paramref name="control"/> when one is given.</summary>
+	/// <summary>The reading-language button, its list's rows and its scrim, counted as <paramref name="control"/> when one is given.</summary>
 	public static void AddLanguageTap(View view, Func<Task> tapped, string? control = null) =>
 		Attach(view, () =>
 		{
-			UiUsage.UndoBooksTouch(); // Slice 691: a row or the scrim of the language list on Books does not restart the time
 			if (control is not null)
 			{
-				UiUsage.TapQuiet(control);
+				UiUsage.Tap(control);
 			}
 
 			return tapped();
@@ -41,7 +35,6 @@ internal static class Taps
 		{
 			if (!view.IsEnabled)
 			{
-				UiUsage.UndoChildPress(control); // Slice 691: a disabled child's press (the highlight's Play) must not keep the time its touch restarted; a disabled grown-up control still counts as a touch
 				return Task.CompletedTask; // a greyed-out control does nothing and is not counted
 			}
 

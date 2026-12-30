@@ -42,7 +42,6 @@
   <data name="Playlists_PreviousStory" xml:space="preserve"><value>Föregående berättelse</value></data>
   <data name="Playlists_NextStory" xml:space="preserve"><value>Nästa berättelse</value></data>
   <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · berättelse {1} av {2}</value></data>
-  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>Olåst · låser om {0} s</value></data>
   <data name="Playlists_Cancel" xml:space="preserve"><value>Avbryt</value></data>
   <data name="Playlists_AllBooksNote" xml:space="preserve"><value>Den här listan följer din hylla av sig själv. Bara musiken kan ändras.</value></data>
   <data name="Playlists_SaveFailed" xml:space="preserve"><value>Listan kunde inte sparas. Försök igen om en stund.</value></data>

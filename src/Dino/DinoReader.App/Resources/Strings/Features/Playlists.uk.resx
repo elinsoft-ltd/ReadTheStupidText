@@ -42,7 +42,6 @@
   <data name="Playlists_PreviousStory" xml:space="preserve"><value>Попередня історія</value></data>
   <data name="Playlists_NextStory" xml:space="preserve"><value>Наступна історія</value></data>
   <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · історія {1} з {2}</value></data>
-  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>Розблоковано · заблокується через {0} с</value></data>
   <data name="Playlists_Cancel" xml:space="preserve"><value>Скасувати</value></data>
   <data name="Playlists_AllBooksNote" xml:space="preserve"><value>Ця добірка сама стежить за твоєю полицею. Можна змінити лише її музику.</value></data>
   <data name="Playlists_SaveFailed" xml:space="preserve"><value>Не вдалося зберегти добірку. Спробуй ще раз за мить.</value></data>

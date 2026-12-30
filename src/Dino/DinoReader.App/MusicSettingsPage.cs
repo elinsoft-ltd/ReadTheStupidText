@@ -249,7 +249,6 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 		bool dragging = false;
 		slider.ValueChanged += (_, e) =>
 		{
-			UiUsage.NoteGrownUp(); // a drag is a grown-up tap: the lock's 30 seconds start again while the thumb moves
 			_music.SetLoudness(e.NewValue);
 			_preview.SetLoudness(e.NewValue);
 			ShowLoudWord(e.NewValue);
@@ -262,7 +261,6 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 		slider.DragCompleted += (_, _) =>
 		{
 			dragging = false;
-			UiUsage.NoteGrownUp();
 			MusicSettings.Loudness = slider.Value;
 		};
 		host.Unloaded += (_, _) =>
@@ -491,9 +489,8 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 			_wait = new WaitController(overlay);
 		}
 
-		// The lock waits while a cloud file is fetched and copied, as it does while the picker is open.
-		OwnMusicRefusal? refusal = await LockHolds.WhileAsync("own music copy", () => _wait.RunAsync(WaitStage.GettingFile, AppResources.Music_Copying, true,
-			token => Task.Run(() => MusicSettings.Own.AddAsync(picked.FileName, () => picked.Open(token), MusicPlayer.SecondsOfAsync, token), token)));
+		OwnMusicRefusal? refusal = await _wait.RunAsync(WaitStage.GettingFile, AppResources.Music_Copying, true,
+			token => Task.Run(() => MusicSettings.Own.AddAsync(picked.FileName, () => picked.Open(token), MusicPlayer.SecondsOfAsync, token), token));
 		TraceOwn($"add: {refusal?.ToString() ?? "added"}");
 		if (refusal is null)
 		{
@@ -527,7 +524,7 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 	private Task RemoveOwnAsync(MusicTrack track) => Busy.RunAsync(async () =>
 	{
 		if (_window?.Page is not { } page
-			|| !await LockHolds.WhileAsync("alert", () => page.DisplayAlertAsync(AppResources.Music_RemoveAsk, track.Title, AppResources.Music_Remove, AppResources.Common_Cancel))
+			|| !await page.DisplayAlertAsync(AppResources.Music_RemoveAsk, track.Title, AppResources.Music_Remove, AppResources.Common_Cancel)
 			|| !_grownUp.IsGrownUp)
 		{
 			return;

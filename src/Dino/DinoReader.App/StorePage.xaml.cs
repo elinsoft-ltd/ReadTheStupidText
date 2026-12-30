@@ -788,7 +788,6 @@ public partial class StorePage : ContentView, ICornerTabView
 	// did, the store is read again and every row and the card follow it (a subscription that started opens the paid books for download at once).
 	private async Task SubscribeAsync(string plan)
 	{
-		UiUsage.NoteGrownUp(); // an uncounted press inside the Store is still a grown-up tap (Slice 418 decision 13)
 		HideRestoreMessage();
 		if (!await SellsHereAsync())
 		{
@@ -881,7 +880,7 @@ public partial class StorePage : ContentView, ICornerTabView
 				UiUsage.Tap(UiControls.Terms); // Slice 724 part C: not counted while another link or store sheet is open (the press does nothing)
 			}
 
-			return _external.RunAsync(() => Launcher.Default.OpenAsync(new Uri(SubscriptionLinks.TermsFor(_client.Sales.Purchases.StoreName))));
+			return Launcher.Default.OpenAsync(new Uri(SubscriptionLinks.TermsFor(_client.Sales.Purchases.StoreName))); // a website is outside the guard (Slice 774): leaving for it locks
 		}, FallbackReason.StoreFailed);
 	}
 
@@ -894,7 +893,7 @@ public partial class StorePage : ContentView, ICornerTabView
 				UiUsage.Tap(UiControls.Privacy);
 			}
 
-			return _external.RunAsync(() => Launcher.Default.OpenAsync(new Uri(SubscriptionLinks.Privacy)));
+			return Launcher.Default.OpenAsync(new Uri(SubscriptionLinks.Privacy)); // a website: outside the guard, locks
 		}, FallbackReason.StoreFailed);
 	}
 
@@ -919,7 +918,7 @@ public partial class StorePage : ContentView, ICornerTabView
 			return;
 		}
 
-		bool opened = await _external.RunAsync(_client.Sales.Purchases.ManageSubscriptionAsync);
+		bool opened = await _external.RunSheetAsync(_client.Sales.Purchases.ManageSubscriptionAsync);
 		if (!opened)
 		{
 			await AlertAsync(AppResources.Store_ManageFailed);
@@ -1623,10 +1622,10 @@ public partial class StorePage : ContentView, ICornerTabView
 
 	// Slice 647a: the store could not be asked for the book's product: say so and offer the same Buy again.
 	private async Task<bool> AskTryAgainAsync(string? message = null) =>
-		Window?.Page is { } page && await LockHolds.WhileAsync("alert", () => page.DisplayAlertAsync(AppResources.Store_Title, message ?? AppResources.Store_Unreachable, AppResources.Store_TryAgain, AppResources.Common_Cancel));
+		Window?.Page is { } page && await page.DisplayAlertAsync(AppResources.Store_Title, message ?? AppResources.Store_Unreachable, AppResources.Store_TryAgain, AppResources.Common_Cancel);
 
 	private Task AlertAsync(string message) =>
-		Window?.Page is { } page ? LockHolds.WhileAsync("alert", () => page.DisplayAlertAsync(AppResources.Store_Title, message, AppResources.Common_Ok)) : Task.CompletedTask;
+		Window?.Page is { } page ? page.DisplayAlertAsync(AppResources.Store_Title, message, AppResources.Common_Ok) : Task.CompletedTask;
 
 	private async void OnRestorePurchasesClicked(object? sender, EventArgs e)
 	{
@@ -1967,7 +1966,7 @@ public partial class StorePage : ContentView, ICornerTabView
 	private async Task RedeemCodeAsync()
 	{
 		HideRestoreMessage(); // a redeemed code changes what the last restore counted
-		await _external.RunAsync(_client.Sales.Purchases.RedeemCodeAsync); // the store's own redeem screen
+		await _external.RunSheetAsync(_client.Sales.Purchases.RedeemCodeAsync); // the store's own redeem screen
 		if (await RefreshAfterRedeemAsync() == LookupResult.Failed) // a code redeemed there shows as owned without pressing Restore (the coordinator plans the rows once it is read; a read that passed its cap keeps running and its late answer plans them, so no "offline" for a code that was in fact redeemed)
 		{
 			ShowRestoreMessage(AppResources.Store_OfflineTitle, RestoreMessageKind.Notice); // the store could not be asked

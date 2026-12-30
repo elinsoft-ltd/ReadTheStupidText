@@ -29,11 +29,7 @@ internal static partial class DinoTestCommands
 	private const string Name = "open-book";
 	private const string UnlockName = "unlock"; // Slice 418: the lock's hook; enter-grown-up (Slice 189) stays as its alias so older flows still run
 	private const string EnterGrownUpName = "enter-grown-up";
-	private const string LockSecondsName = "lock-seconds"; // Slice 418 item 8: shortens the 30-second auto-lock for a flow (lock.yaml uses 3)
 	private const string LockCountdownName = "lock-countdown"; // Slice 504 item 7b
-	private const string SecondsKey = "seconds";
-	private const string RealSeconds = "real"; // Slice 691: seconds=real (on unlock or lock-seconds) puts the real times back, 30 seconds and 120 in the Store
-	private const int FlowLockSeconds = 600; // an unlock from a flow keeps the shelf open for ten minutes unless seconds=<n> says otherwise, so a slow flow is not locked under its own taps
 	private const string ShelfReorderMoveName = "shelf-reorder-move"; // Slice 264
 	private const string ShelfOrderResetName = "shelf-order-reset"; // Slice 264
 	private const string StoriesFolderName = "stories"; // same folder as MauiProgram.StoriesFolder
@@ -76,7 +72,7 @@ internal static partial class DinoTestCommands
 	{
 		TestHookDispatcher.AppCommands = Run;
 		TestHookDispatcher.PastFirstRunSkip = () => (Microsoft.Maui.Controls.Application.Current as DinoApp)?.ClearPendingOnboarding() ?? true; // Slice 376 item 2
-		TestHookDispatcher.AppLaunchKeys = [IdKey, PageKey, PlayKey, ForceKey, ModeKey, ReorderFromKey, ReorderToKey, ClipsKey, DirKey, ByKey, DurationKey, PaidKey, OwnedKey, KeptKey, PriceKey, BuyKey, OfflineKey, TabKey, SecondsKey, SchemaKey, CompatibleKey, PickKey, .. SoundPillHookPlan.LaunchKeys, .. PurchasesHookPlan.LaunchKeys];
+		TestHookDispatcher.AppLaunchKeys = [IdKey, PageKey, PlayKey, ForceKey, ModeKey, ReorderFromKey, ReorderToKey, ClipsKey, DirKey, ByKey, DurationKey, PaidKey, OwnedKey, KeptKey, PriceKey, BuyKey, OfflineKey, TabKey, SchemaKey, CompatibleKey, PickKey, .. SoundPillHookPlan.LaunchKeys, .. PurchasesHookPlan.LaunchKeys];
 	}
 
 	private static string? Run(TestHookCommand command)
@@ -265,22 +261,14 @@ internal static partial class DinoTestCommands
 
 		if (command.Name is UnlockName or EnterGrownUpName)
 		{
-			string secondsText = command.Get(SecondsKey, string.Empty);
-			int? seconds = secondsText == RealSeconds ? null : int.TryParse(secondsText, out int parsed) ? parsed : FlowLockSeconds;
-			// Slice 444 B2: mode=hide also holds the countdown words back, as lock-countdown does, for a run with one hook per launch.
+			// Slice 444 B2: mode=hide also holds the chip's words back, as lock-countdown does, for a run with one hook per launch.
 			if (!CountdownHidePlan.TryApplyOptional(command.Get(ModeKey, string.Empty), out string modeError))
 			{
 				Log($"{command.Name} failed {modeError}");
 				return $"failed {modeError}";
 			}
 
-			_ = EnterGrownUpAsync(command.Name, command.Get(TabKey, TabBooks), seconds);
-			return TestHookDispatcher.Ok;
-		}
-
-		if (command.Name == LockSecondsName)
-		{
-			LockSeconds(command.Get(SecondsKey, string.Empty));
+			_ = EnterGrownUpAsync(command.Name, command.Get(TabKey, TabBooks));
 			return TestHookDispatcher.Ok;
 		}
 
@@ -608,9 +596,9 @@ internal static partial class DinoTestCommands
 		}
 	}
 
-	// Slice 325 A6, Slice 418: tab=books|store|settings (default books) unlocks the shelf and opens that tab; seconds=<n> sets how long it stays open without a grown-up tap (default 600 for a flow).
+	// Slice 325 A6, Slice 418: tab=books|store|settings (default books) unlocks the shelf and opens that tab; it stays open for the visit (Slice 774).
 	// Logs "<name> entered" (name is unlock or its alias enter-grown-up).
-	private static async Task EnterGrownUpAsync(string name, string tab, int? seconds)
+	private static async Task EnterGrownUpAsync(string name, string tab)
 	{
 		try
 		{
@@ -619,16 +607,6 @@ internal static partial class DinoTestCommands
 			{
 				Log($"{name} failed no gallery");
 				return;
-			}
-
-			GrownUpMode mode = IPlatformApplication.Current!.Services.GetRequiredService<GrownUpMode>();
-			if (seconds is { } wanted)
-			{
-				mode.SetTotalSeconds(wanted);
-			}
-			else
-			{
-				mode.UseRealTimes();
 			}
 
 			if (!await EnterUntilStableAsync())
@@ -663,26 +641,6 @@ internal static partial class DinoTestCommands
 
 		Log($"{LockCountdownName} ok {mode}");
 		return TestHookDispatcher.Ok;
-	}
-
-	// Slice 418 item 8: lock-seconds seconds=<n> sets the seconds a grown-up has after the last grown-up tap (30 in the app), from the next unlock or tap on; logs "lock-seconds <n>".
-	private static void LockSeconds(string text)
-	{
-		if (text == RealSeconds)
-		{
-			MainThread.BeginInvokeOnMainThread(() => IPlatformApplication.Current!.Services.GetRequiredService<GrownUpMode>().UseRealTimes());
-			Log($"{LockSecondsName} {RealSeconds}");
-			return;
-		}
-
-		if (!int.TryParse(text, out int seconds) || seconds < 1)
-		{
-			Log($"{LockSecondsName} failed bad seconds '{text}'");
-			return;
-		}
-
-		MainThread.BeginInvokeOnMainThread(() => IPlatformApplication.Current!.Services.GetRequiredService<GrownUpMode>().SetTotalSeconds(seconds));
-		Log($"{LockSecondsName} {seconds}");
 	}
 
 	// Slice 372 item 3: open-book never read `speed=`, so the S21's "speed=2" book ran at the saved speed (1x by default) and was still playing after 521 s. A given speed is held for this app run only

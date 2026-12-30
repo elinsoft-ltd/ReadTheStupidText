@@ -988,7 +988,7 @@ public sealed class RecordIntroPage : ContentPage, IGrownUpPage
 #endif
 			if (pieces.Count == 0)
 			{
-				await LockHolds.WhileAsync("alert", () => DisplayAlertAsync(AppResources.Record_Title, AppResources.Reading_ReadFailed, AppResources.Common_Ok)); // nothing to record: say so instead of a silent tap
+				await DisplayAlertAsync(AppResources.Record_Title, AppResources.Reading_ReadFailed, AppResources.Common_Ok); // nothing to record: say so instead of a silent tap
 				return;
 			}
 
