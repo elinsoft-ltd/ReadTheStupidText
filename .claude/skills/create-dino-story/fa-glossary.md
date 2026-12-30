@@ -74,7 +74,7 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | the lamp | چراغ | Cherāgh | ali-cogia |
 | the Emperor | پادشاه | Pādeshāh | emperors-new-clothes (the tale's usual Farsi name is «لباس جدید پادشاه»; never «امپراتور» here; people talking to him say «قُربان») |
 | the Minister | وزیر | Vazir | emperors-new-clothes («وزیرِ پیر», "the old Minister"; as in ali-cogia) |
-| the Councillor | مُشاوِر | Moshāver | emperors-new-clothes |
+| the Councillor | مُشاوِر | Moshāver | emperors-new-clothes (the voice reads "mooshavir"; every line with it has a `say` with «مُشآوِر», the owner's pick, 2026-12-30) |
 | Snip (the tall trickster) | چیک | Chik | emperors-new-clothes (from «چیک چیک», the sound of scissors) |
 | Snap (the short trickster) | چاک | Chāk | emperors-new-clothes (the two together: «چیک و چاک») |
 | Dad (in the crowd) | بابا | Bābā | emperors-new-clothes |
@@ -131,6 +131,7 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | trickster, swindler | حُقّه‌باز | کلاهبردار | the word children know (writer, emperors-new-clothes, 2026-12-29; not yet heard) |
 | the parade (a festive procession) | جَشن («جَشنِ بزرگ») | رژه | «رژه» is soldiers marching (writer, emperors-new-clothes, 2026-12-29) |
 | shivered, went all shivery (from a fright or a bad feeling) | لَرزید («پادشاه یهو لَرزید») | «مورمورِش شد» | "wrong translation. it should say \"larzid\"" (owner, 2026-12-30, emperors-new-clothes page 25) |
+| how lovely! ("bah bah") | «بَه‌بَه» (fatha on both «ب», in the written text, the spoken lines and song lyrics alike) | an unmarked «به‌به» | unmarked it is read and sung "be be": "should be read as \"bah bah\" it is being read as \"be be\"" (owner, 2026-12-30, emperors-new-clothes page 5; the song was missed the first time because only the spoken lines were fixed) |
 | cleverer, meaning wiser (sees or says the truth) | داناتر («از همه‌ی ما داناتر بود») | «باهوش‌تر» | "\"daanaatar\" is correct" (owner, 2026-12-30, emperors-new-clothes, last page); «باهوش» stays for quick-witted |
 | Open sesame! (the magic words) | «کُنجِد، باز شو!» (and «کُنجِد!» alone), the same on every page | an unmarked «کنجد»; a made-up «سِسامی» | the Farsi tellings of Ali Baba say «کنجد»; marked so the voice says konjed (ali-baba, 2026-12-06) |
 | barley | جَو (with its vowel mark) | an unmarked «جو» | unmarked it reads «جو» (a stream); Cassim's "Open barley!" (ali-baba, 2026-12-06) |
