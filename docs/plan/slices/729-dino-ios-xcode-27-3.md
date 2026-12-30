@@ -70,9 +70,10 @@ Lines of the root `CLAUDE.md` to lift later (still name 11.0.100): line 63 (`.NE
 
 ## Review
 
-Findings files, all four with 0 important findings: `D:/ReadTheStupidText-worktrees/reviews/729-medium.md`, `D:/ReadTheStupidText-worktrees/reviews/729-check.md`, `D:/ReadTheStupidText-worktrees/reviews/s729-b3-medium.md` and `D:/ReadTheStupidText-worktrees/reviews/s729-b3-2-medium-2.md`.
+Findings files, all five with 0 important findings: `D:/ReadTheStupidText-worktrees/reviews/s729-high.md` (the whole diff at `high`, since the code change is 133 lines), `D:/ReadTheStupidText-worktrees/reviews/729-medium.md`, `D:/ReadTheStupidText-worktrees/reviews/729-check.md`, `D:/ReadTheStupidText-worktrees/reviews/s729-b3-medium.md` and `D:/ReadTheStupidText-worktrees/reviews/s729-b3-2-medium-2.md`.
 
 *From review:*
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s729-high.md` findings 3/3 "The unchanged comment says"
 - review read: `D:/ReadTheStupidText-worktrees/reviews/729-medium.md` findings 3/3 "The Windows NuGet cache key does not change with the SDK pin"
 - review read: `D:/ReadTheStupidText-worktrees/reviews/729-check.md` findings 2/2 "The item 3 batch note still says"
 - review read: `D:/ReadTheStupidText-worktrees/reviews/s729-b3-medium.md` findings 5/5 "sdk_version keeps the last list entry that passes the floor"
@@ -80,6 +81,9 @@ Findings files, all four with 0 important findings: `D:/ReadTheStupidText-worktr
 
 #### Small review findings (not fixed)
 
+- `.maestro/dino/leave-book-stops-read.yaml:50` This flow, `default-view-per-book.yaml` and `ios-leave-book-stops-read.yaml` still open the locked `good-enough` (`reviews/s729-high.md` #1). Same as the finding bullet under item 2.
+- `.github/workflows/dinoreader-windows.yml:300` The NuGet cache key holds neither the SDK version nor the workload set (`reviews/s729-high.md` #2). Same as `729-medium.md` #1 below.
+- `.github/workflows/dinoreader-windows.yml:186` The comment says `SDK_VERSION` and `WORKLOAD_SET` "must match each other", but they are now 11.0.101 and 11.0.101.2 (`reviews/s729-high.md` #3)
 - `.github/workflows/dinoreader-windows.yml:300` The Windows NuGet cache key does not change with the SDK pin, so the new runtime packs are never saved (`reviews/729-medium.md` #1)
 - `CLAUDE.md:89` Root project notes still name SDK 11.0.100, lines 63 and 89 (`reviews/729-medium.md` #2). Still open: the root file is not edited here (the index pass lifts it).
 - `tools/cloud/ensure-dotnet.sh:41` The installed-SDK check matches any 11.0.1xx and ignores the 11.0.101 patch floor (`reviews/729-medium.md` #3). Fixed: the floor is 11.0.101 in `global.json` and `ensure-dotnet.sh`, and the check counts only versions at or above it.
