@@ -71,7 +71,16 @@ gemini-3.7-flash wrote each new clip down in Latin letters six times; the count 
 
 ## Not yet verified
 
-- [session] Five clips are below the control (list above). Seven more spellings (`شاآآلاپ`, `شااالاپ`, `شآآآلاپ`, `شا لاپ`, `شاه‌لاپ`, `شاآلآپ`, `شآ‌لاپ`; 32 takes) reached at most 3 of 6, so the word itself was replaced in the old clips by the same narrator's well-read recording (north-wind-and-sun 64, fisherman-and-jinni 90, x-marks-the-treasure 89), cut in at the pauses. The five joined clips are in `ReadTheStupidText-worktrees/reviews/s784-takes/splice/` (`splice.py` made them), **not installed and not heard**: Gemini has answered "exceeded its monthly spending cap" since 2026-12-30 21:14. After a hearing, install them under the clip names their manifests hold and rebuild those three books' Farsi tracks.
-- [owner] Listen to three of the joined clips on [the listening page](https://claude.ai/artifact/UGSNWcvFpv7qk9j7PG4mBj) (asked 2026-12-30).
-- [session] GitHub passes again on PR 2844 with the current pin (`4372a227`).
-- [session] After the merge, the `dino-store.yml` run uploads the 14 books.
+- [session] The five joined clips below, and the clip fox-and-crow 11 now reuses, were not heard by a model: Gemini has answered "exceeded its monthly spending cap" since 2026-12-30 21:14.
+
+## Joined and reused clips (installed 2026-12-30)
+
+- Owner, 2026-12-30, after three of the five on [the listening page](https://claude.ai/artifact/UGSNWcvFpv7qk9j7PG4mBj): "three repaired «پالاش» lines looks right". All five are installed (gol-baghali-cat 35 and 43, little-red-hen 3 and 97, love-from-seagull-island 24) and the three Farsi tracks rebuilt. The old clips are in `ReadTheStupidText-worktrees/reviews/s784-takes/before-splice/`.
+- **A new recording of one of these five lines would undo the repair:** the clip names are those of the plain spelling, so `generate.py` keeps them as they are unless the text or the list changes.
+- fox-and-crow 11 «به‌به‌به!» came to `main` recorded without the list, and failed GitHub's `audio-alignment` and one test. It now uses billy-goats-gruff 78 («بَه بَه بَه!», same narrator, heard right 6 of 6); its Farsi track is rebuilt.
+- How the five were made: seven more spellings (`شاآآلاپ`, `شااالاپ`, `شآآآلاپ`, `شا لاپ`, `شاه‌لاپ`, `شاآلآپ`, `شآ‌لاپ`; 32 takes) reached at most 3 of 6, so the word itself was replaced in the old clips by the same narrator's well-read recording (north-wind-and-sun 64, fisherman-and-jinni 90, x-marks-the-treasure 89), cut in at the pauses. `splice.py` in `ReadTheStupidText-worktrees/reviews/s784-takes/splice/` made them.
+
+## After the merge
+
+- [session] GitHub passes again on PR 2844 with the new pin.
+- [session] After the merge, the `dino-store.yml` run uploads the 15 books.
