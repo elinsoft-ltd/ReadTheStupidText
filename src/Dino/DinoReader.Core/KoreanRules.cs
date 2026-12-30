@@ -27,7 +27,7 @@ internal static class KoreanRules
         FemaleSubjectPronouns: RuleSets.Set("그녀는, 그녀가, 그녀도"),
         MalePronouns: RuleSets.Set("그는, 그가, 그도, 그의, 그를, 그에게"),
         FemalePronouns: RuleSets.Set("그녀는, 그녀가, 그녀도, 그녀의, 그녀를, 그녀에게, 그녀"),
-        NonNameWords: RuleSets.Set("그, 이, 저, 그리고, 그러자, 그러나, 그런데, 그래서, 하지만, 그때, 갑자기, 마침내, 다시, 또, 모두, 라고, 하고, 하며, 라며, 이라고, "
+        NonNameWords: RuleSets.Set("그, 이, 저, 그리고, 그러자, 그러나, 그런데, 그래서, 하지만, 그때, 갑자기, 마침내, 다시, 또, 아직, 모두, 라고, 하고, 하며, 라며, 이라고, "
             + "웃으며, 울면서, 말하며, 정말, 아주, 안녕, 네, 아니, 뭐, 왜, 어디, 누가, 오늘, 내일, 어느, 날, "
             // Stems of adverbs ending in 이 (같이) that also take 은 (같은), so a story shows both particle groups.
             + "같, 많, 깊, 높"),
@@ -39,6 +39,5 @@ internal static class KoreanRules
         Script: ScriptStyle.CaselessSpaced,
         NameVerbGap: $@"(?:{Particles})?\s+",
         NameLead: @"(?:(?:라고|하고|하며|라며|이라고)\s+)?",
-        Flavours: FlavourWords.Korean,
         NameSuffix: Particles);
 }

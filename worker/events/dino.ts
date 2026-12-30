@@ -13,7 +13,7 @@ import {
   BOOK_PAGE_ORIGINS, FILTER_AGE_PATTERN, FILTER_IDS, PLUS_OPENED_FROM, PREVIEW_END_CHOICES, PREVIEW_STARTED_FROM,
   RECORD_LINES, RECORD_LINE_ACTIONS, RECORD_SAVE_WHERE, RECORD_SAVE_OUTCOMES, SPOKEN_LINES, SPOKEN_LINE_VOICES, SHOP_LANGUAGE_OUTCOMES, SHOP_LANGUAGE_WHERE,
   INSTALL_CAMPAIGN_WORDS,
-  BOOK_QUALITIES, DOWNLOAD_PLANS, FIRST_DOWNLOAD_RESULTS, PLAN_DEVICES, SHELF_READY, UPGRADE_FROM, UPGRADE_RESULTS, UPGRADE_TO,
+  BOOK_QUALITIES, DOWNLOAD_PLANS, FIRST_DOWNLOAD_RESULTS, PLAN_DEVICES, SHELF_READY, UPGRADE_FROM, UPGRADE_RESULTS, UPGRADE_TO, START_PICTURE_DETAILS,
   isRecord, matches, oneOf,
 } from "./lists.ts";
 import { parseCampaign } from "../campaign-links.ts";
@@ -234,6 +234,7 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   quality_upgrade: { sources: [NO_BOOK], detail: qualityUpgradeDetail, language: NO_LANGUAGE },
   new_books_shown: { sources: [NO_BOOK], detail: detailIn(NEW_BOOKS_SOURCES), counts: true, deviceCount: false }, // Slice 712: `count` is how many books the pop-up held
   new_books_notification_opened: { sources: [NO_BOOK], detail: emptyDetail },
+  start_time: { sources: [NO_BOOK], detail: detailIn(START_PICTURE_DETAILS), counts: true, deviceCount: false, language: NO_LANGUAGE }, // Slice 764 item 4: Windows only; `count` is whole seconds from the process start to the first page's first layout, detail what the start picture did (item 6)
   story_languages_set: { sources: [NO_BOOK], detail: storyLanguagesDetail },
   story_language_added: { sources: [NO_BOOK], detail: emptyDetail },
   story_language_switched: { sources: [...BOOK_SOURCES, NO_BOOK], detail: emptyDetail },

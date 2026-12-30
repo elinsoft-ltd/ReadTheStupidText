@@ -22,6 +22,9 @@ public static class UsageEventName
     public const string ReadingLanguageChanged = "reading_language_changed";
     public const string AppOpened = "app_opened";
 
+    /// <summary>Slice 764 item 4: how long the start took, Windows only. <c>count</c> is whole seconds from the process start to the first page's first layout (<see cref="StartTimeUsage"/>). Detail is what the start picture did (<see cref="StartPictureDetail"/>). About no book, once per launch.</summary>
+    public const string StartTime = "start_time";
+
     /// <summary>Slice 756: where this install came from, once per install when it is known; detail is an <see cref="InstallCampaign"/> value. About no book.</summary>
     public const string InstallSource = "install_source";
     public const string WaitShown = "wait_shown";
