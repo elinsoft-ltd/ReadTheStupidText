@@ -180,7 +180,7 @@ export async function checkProofDetail(proof: string, links: SonosLinks, clientK
   try {
     const answer = await links.subscription(proof, clientKey);
     if (answer.kind !== SubscriptionAnswerKind.Status && answer.kind !== SubscriptionAnswerKind.NoProof) console.warn(`${SUBSCRIPTION_LOG} answer=${answer.kind}`);
-    return { check: checkOfAnswer(answer.kind, answer.status?.state), expiresAt: answer.status?.expiresAt ?? null };
+    return { check: checkOfAnswer(answer.kind, answer.status?.state), expiresAt: answer.status?.state === SubscriptionState.Active ? (answer.status.expiresAt ?? null) : null }; // a grace answer can carry "now" as its end: no date then, never a guess
   } catch (error) {
     // no-fallback: a store check that throws is "cannot ask" (the caller keeps the last answer or refuses); logged by error name only
     console.warn(`${SUBSCRIPTION_LOG} error=${error instanceof Error ? error.name : typeof error}`);

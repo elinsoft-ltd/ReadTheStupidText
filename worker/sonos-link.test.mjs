@@ -1603,6 +1603,10 @@ test("the Connect answer carries the plan's end when the store gives one and nev
   const noDate = await r.link(PROOF_RENEWED, HOME_2);
   assert.equal(noDate.confirmed.status, 200);
   assert.equal("planEndsAt" in noDate.confirmed.json, false);
+  r.w.sub.answer = { kind: "status", status: { state: "grace", expiresAt: "2027-01-01T00:00:00Z" } };
+  const grace = await r.link("ios:uk.sirous.dinoreader.sub.monthly:txn-100009", HOME_2);
+  assert.equal(grace.confirmed.status, 200);
+  assert.equal("planEndsAt" in grace.confirmed.json, false, "a grace period's end is not sent");
 });
 
 test("with the rule on a Connect with no plan is refused with its own reason and stores nothing; an ended plan and an unreachable store are told apart; the paid-books switch off refuses nothing (Slice 771 B2)", async () => {
