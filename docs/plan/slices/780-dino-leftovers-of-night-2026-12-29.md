@@ -2,11 +2,11 @@
 
 **Product:** Dino
 
-*In progress (claimed 2026-12-30, branch `feat/s780`).* From the feedback loop (`docs/plan/notes/2026-12-29-1927-feedback-loop.md`).
+*Built* (2026-12-30, branch `feat/s780`), not merged; some checks are open, see *Not yet verified*. From the feedback loop (`docs/plan/notes/2026-12-29-1927-feedback-loop.md`).
 
 **Untried:** none
 
-**Touches:** `.github/workflows/release-dino.yml`, `.github/scripts/**`, `tools/emulator/**`, `tools/dino/**`, `worker/sonos*`, `src/Dino/DinoReader.App/**`, `src/Dino/DinoReader.Core/**`, `tools/lease-common.ps1`, `tools/test-targets.ps1`, `tests/Dino/**`, `docs/plan/slices/771*`, `.maestro/dino/dino-shelf-columns.yaml`, `.maestro/dino/dino-shelf-columns-sideways.yaml`, `.maestro/dino/dino-landscape-shelf.yaml`, `.maestro/dino/helpers/shelf-columns-setup.yaml`, `tools/desktop-vm/checks/dino-store.ps1`, `tools/desktop-vm/checks/dino-keyboard.ps1`, `tools/desktop-vm/checks/_lib.ps1`, `tools/desktop-vm/test-check-dryrun.ps1`, `docs/plan/unverified.md`, `worker/events/lists.ts`, `worker/events-ui.test.mjs`, `docs/analytics/events.md`.
+**Touches:** `.github/workflows/release-dino.yml`, `.github/scripts/**`, `tools/emulator/**`, `tools/dino/**`, `worker/sonos*`, `src/Dino/DinoReader.App/**`, `src/Dino/DinoReader.Core/**`, `tools/lease-common.ps1`, `tools/test-targets.ps1`, `tests/Dino/**`, `docs/plan/slices/769*`, `docs/plan/slices/771*`, `.maestro/dino/dino-shelf-columns.yaml`, `.maestro/dino/dino-shelf-columns-sideways.yaml`, `.maestro/dino/dino-landscape-shelf.yaml`, `.maestro/dino/helpers/shelf-columns-setup.yaml`, `tools/desktop-vm/checks/dino-store.ps1`, `tools/desktop-vm/checks/dino-keyboard.ps1`, `tools/desktop-vm/checks/_lib.ps1`, `tools/desktop-vm/test-check-dryrun.ps1`, `docs/plan/unverified.md`, `worker/events/lists.ts`, `worker/events-ui.test.mjs`, `docs/analytics/events.md`, `.claude/test-map.json`.
 
 **Analytics:** `sonos_link:callback_failed` when the page could not open the Sonos app's address, once per try, Android and iPhone (no extra fields): how often a finished link never gets back to Sonos
 
@@ -41,7 +41,7 @@ Each line below is one item: fix it, or drop it with a reason written beside it.
 - [x] src/Dino/DinoReader.App/App.xaml.cs:115 a late stop of an ending Sonos window pauses background work and counts one `app_backgrounded` too many (reviews/s766-result-high.md #6) Fixed: a stop of a window that is no longer the live one is ignored for the background count, the book-update cancel and the repair tick (`IsLive`). Built (batch 1), to check: a Sonos-started window ending on Android (not built here).
 - [x] src/Dino/DinoReader.Core/SonosLink.cs:54 a space in Sonos's `state` would come back as `+`; none seen (reviews/s766-result-high.md #8) Already fixed by Slice 766 items 6 and 7 (commit 5045ccc50), not by #2801: the Worker writes the state with `encodeURIComponent` (`worker/sonos-link.ts:334`), so a space is `%20`; `SonosLinkTests` covers the app's reading. No change here.
 - [x] src/Dino/DinoReader.App/Platforms/Android/MainActivity.cs:72 a link from a browser can open in the hidden window while a Sonos-started screen is left open; a second tap works (reviews/s766-result-medium.md #1) Dropped: no cause can be shown from the code: the activity is SingleTop and `OnNewIntent` hands every link to `SonosLinkRouter.Receive`, so the miss would be in which window holds the handler at that moment, which only a device run can show; a second tap works. Not changed (a guess is not a fix).
-- [x] src/Dino/DinoReader.App/SonosLinkPage.xaml.cs:258 a callback address that fails to open is not counted (reviews/s766-result-medium.md #2) Fixed: `sonos_link:callback_failed` is counted in `ShowNotOpened` for a refusal and for an error, on Android and iPhone; in the Worker's list and `docs/analytics/events.md`; test in `SonosLinkWiringTests`.
+- [x] src/Dino/DinoReader.App/SonosLinkPage.xaml.cs:258 a callback address that fails to open is not counted (reviews/s766-result-medium.md #2) Fixed: `sonos_link:callback_failed` is counted in `ShowNotOpened` for a refusal and for an error, on Android and iPhone; in the Worker's list and `docs/analytics/events.md`; test in `SonosLinkWiringTests`. Shown on the emulator (2026-12-30): without a Sonos caller one `callback_failed` and the 'Try again' line; with a caller the result returns and none is counted.
 - [x] tools/emulator/sonos-caller/README.md:51 no step says how to close Dino before the "closed" run (reviews/s766-result-check2.md #1) Fixed: the README now names the close step (`adb shell am force-stop uk.sirous.dinoreader.dbg`) and how to check it.
 - [x] worker/sonos-link.ts:703 `getAppLink` refuses a callback with no readable state (`refused:app_link:no_state`); real Sonos callbacks carry one (items 6 to 8 batch 1, review 1 #1; that review's skill fork was not run, see the PR comment) Fixed: the reading note is in the comment of `LinkStep` in worker/sonos-fault-usage.ts: `refused:app_link:no_state` is a callback with no readable state; real Sonos callbacks carry one.
 - [x] worker/sonos-link.ts:936 a confirm that throws writes `refused:confirm:unavailable` but not `confirm_refused` (batch 1 review #3; reviews/s766-applink-pc-high.md #5) Fixed: a confirm that throws now also writes `confirm_refused`, test in sonos-link.test.mjs.
@@ -80,3 +80,68 @@ Each line below is one item: fix it, or drop it with a reason written beside it.
 ### Slice 760: Dino: leftovers from night 2026-12-26-1223
 
 - [x] `.github/scripts/ios-sim-replace.sh:120` on the replacement simulator `ios-open-book-swipe-back.yaml` failed ([run 52609518908](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/52609518908)): the `open-book` launch left the app on the shelf for 120 s; the first simulator opened the book in 18 s in run 52577587012. The app was alive with no crash report. Cause not shown by the log (its app lines start after the launch). Likely: the replacement skips the cold start and the driver warm-up (Slice 748, skipped finding #6). The three flows of Slice 748's proof runs passed on a replacement. Fixed: the replacement now warms up the Maestro driver (`SIM_REPLACE_WARM_SECONDS`, 240 s by default in ios-sim-replace.sh; the Duo caller sets 0; the workflow file is claimed by PR #2747 so it is unchanged); the cold start of the first simulator is not repeated. That the missing warm-up caused the 120 s wait is likely, not shown. Test added; needs a macOS run to check.
+
+*Changed while building:*
+
+- After merging main, the test "Slice 750 K2" failed on main's own change (Slice 773 moved the lines of `tools/phone/test-run-checks.ps1`); both cited line numbers (`.claude/test-map.json` and `.github/scripts/test-map-selftests.test.mjs`) are corrected to 692.
+
+## Not yet verified
+
+- [session] iPhone: the warm-up of a replacement simulator (`ios-sim-replace.sh`, 240 s) and the hand-back to Sonos on iOS have only tests and GitHub's build; the warm-up needs a run in which the first simulator is replaced.
+- [session] A1: a real Play refusal turning the release step red (only unit tests; no store call was made).
+- [session] Windows Store book page: "Inside the book" shows three blank boxes in the VM picture taken soon after opening; the pictures are downloaded and no later picture of the page exists, so whether they fill is unknown. Evidence: `reviews/s780-device/vm-store4/store-04-book-page.png`.
+- [session] Windows member sheet: its dimming leaves the left rail and the Store header bright, unlike the end pop-up; not compared with the mock. Evidence: `reviews/s780-device/vm-store4/store-08-member-sheet.png`.
+- [phone] A Sonos-started window on Android (`App.xaml.cs`, batch 1): a language change, first run or forced update acting on the live window, and an ending Sonos window not counting as a background; the two item lines above say "to check" and no run of them is recorded here.
+
+## Review
+
+- `reviews/s780-high.md`: high, 1 important (fixed), 8 small.
+- `reviews/s780-medium.md`: medium, check pass on the fix, 0 important, no findings.
+- `reviews/s780-flows-medium.md`: medium, the flow files, 0 important, 5 small.
+- `reviews/s780-vm-medium.md`: medium, `dino-store.ps1`, 0 important, 1 small (fixed).
+- `reviews/s780-late-high.md`: high, the later changes, 0 important, 2 small.
+- `reviews/s780-check-medium.md`: medium, check pass, 0 important, 4 small.
+- `reviews/s780-check2-medium.md`: medium, check pass on the last fix and the merge resolution, 0 important, no findings.
+
+*From review:*
+
+- review read: reviews/s780-high.md findings 9/9 "awaits a D1 read before it throws the fault"
+- review read: reviews/s780-medium.md findings 0/0 "the refusal path throws the SoapFault straight after"
+- review read: reviews/s780-flows-medium.md findings 5/5 "nothing checks that rotating keeps every tile"
+- review read: reviews/s780-vm-medium.md findings 1/1 "A failed run does not report how many empty window looks happened"
+- review read: reviews/s780-late-high.md findings 2/2 "no longer gets a freshly fetched window on retry"
+- review read: reviews/s780-check-medium.md findings 4/4 "The new wait for the first chip's bounds never waits for them"
+- review read: reviews/s780-check2-medium.md findings 0/0 "it covers what main's dropped `Test-WaitMet` line did"
+- Fixed #1 of `reviews/s780-high.md` (commit f65a99d9d, confirmed by the check pass `reviews/s780-medium.md`): a refused refresh no longer waits for the D1 read before it answers.
+- Fixed #1 of `reviews/s780-vm-medium.md`.
+
+#### Small review findings (not fixed)
+
+- not fixed: tools/emulator/run-flows.ps1:500 `Test-FlowRotates` follows a sub-flow only one level (reviews/s780-high.md #2): small, no run has shown it
+- not fixed: .github/workflows/play-submit.yml:77 the comment and the grep are stale now that `play-upload.mjs` exits 1 when Play refuses (reviews/s780-high.md #3): outside this slice's Touches
+- not fixed: worker/sonos-link.ts:842 a refused refresh with a part of the login missing is counted `login_missing`, a browse counts it `login_partial` (reviews/s780-high.md #4): small, no run has shown it
+- not fixed: .github/scripts/ios-sim-replace.sh:124 the 240 s warm-up limit is below the driver's own 300 s startup limit (reviews/s780-high.md #5): small, no run has shown it
+- not fixed: .github/scripts/testflight-upload-api.mjs:339 a 409 on a commit first sends a second commit without the checksum, which the comment does not say (reviews/s780-high.md #6): small, no run has shown it
+- not fixed: worker/sonos.ts:53 with telemetry on and no dataset the D1 read still runs and its result is dropped (reviews/s780-high.md #7): small, no run has shown it
+- not fixed: tools/lease-common.ps1:435 `Test-DumpsysWrites` still reads some writing `dumpsys` forms as reads (reviews/s780-high.md #8): small, no run has shown it
+- not fixed: src/Dino/DinoReader.App/App.xaml.cs:31 `IsLive` does not check that the live window is still open (reviews/s780-high.md #9): small, no run has shown it
+- not fixed: .maestro/dino/dino-shelf-columns-sideways.yaml:33 `landscape-start` reads `tiles=any`, so a tile lost by rotating is not caught (reviews/s780-flows-medium.md #1): small, no run has shown it
+- not fixed: .maestro/dino/dino-shelf-columns-sideways.yaml:5 no run shows the split sideways flow failing with `SPACING=off` (reviews/s780-flows-medium.md #2): small, no run has shown it
+- not fixed: .maestro/dino/helpers/shelf-columns-setup.yaml:1 the header says it ends upright but it does not set the orientation (reviews/s780-flows-medium.md #3): small, no run has shown it
+- not fixed: .maestro/dino/dino-shelf-columns-sideways.yaml:24 the `landscape-*` steps pass even if the screen never rotates (reviews/s780-flows-medium.md #4): older than this slice
+- not fixed: .maestro/dino/dino-shelf-columns-sideways.yaml:131 the reorder step passes even if the move is never delivered (reviews/s780-flows-medium.md #5): older than this slice
+- not fixed: tools/desktop-vm/checks/_lib.ps1:240 a search inside another retry does not get a fresh window on retry (reviews/s780-late-high.md #1): small, no run has shown it
+- not fixed: tools/desktop-vm/checks/dino-keyboard.ps1:30 a dead app is retried about 5 s and reported as a failing search (reviews/s780-late-high.md #2): small, no run has shown it
+- not fixed: tools/desktop-vm/checks/dino-store.ps1:216 the wait for the first chip's bounds accepts empty bounds at once (reviews/s780-check-medium.md #1): small, no run has shown it
+- not fixed: tools/desktop-vm/checks/dino-store.ps1:584 the home-card filter calls `.StartsWith` on a name that can be null (reviews/s780-check-medium.md #2): older than this slice
+- not fixed: tools/desktop-vm/checks/dino-store.ps1:518 a window full of failed reads is taken as the element being absent (reviews/s780-check-medium.md #3): small, no run has shown it
+- not fixed: tools/desktop-vm/checks/dino-store.ps1:538 an empty grid now ends in another failure message (reviews/s780-check-medium.md #4): small, no run has shown it
+
+#### For CLAUDE.md
+
+- `src/Dino/DinoReader.App/Testing/CLAUDE.md` (line 30, the Slice 753 shelf hooks): it names only the upright flow; the flows are `dino-shelf-columns.yaml` (upright) and `dino-shelf-columns-sideways.yaml` (sideways). (Slice 780: docs/plan/slices/780-dino-leftovers-of-night-2026-12-29.md)
+
+#### Lift later (index pass)
+
+- `plan.md` needs the ClaudeSkills unverified count script run with `--write` (item A7).
+- The `StoryEndingLine` wording (*Book: The North Wind and the Sun*, above) needs a new slice number.
