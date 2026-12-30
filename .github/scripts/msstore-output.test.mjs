@@ -13,7 +13,8 @@ const SIG = 'AbCdEf0123456789SIGNATUREmadeup';
 const WRAPPED = [
   'Uploading to https://madeup.blob.core.windows.net/container/pkg.msixupload?sv=2099-01-01&se=2099-01-01T00%3A00%3A00Z&sp=rwl&',
   `sr=b&sig=${SIG}%3D&extra=1234567890abcdefghijklmnopqrstuvwxyz`,
-  'AAAA',
+  'AAAA tail with spaces ig=' + SIG,
+  '',
   'Upload finished',
 ].join('\n');
 
@@ -29,7 +30,7 @@ test('an address wrapped over several lines is removed from the whole text', () 
 });
 
 test('an address cut inside its scheme is still removed', () => {
-  const out = redactUrls(`Uploading to https://\nmadeup.example/p?sig=${SIG}\nAll done now`);
+  const out = redactUrls(`Uploading to https://\nmadeup.example/p?sig=${SIG}\n\nAll done now`);
   assert.ok(!out.includes(SIG));
   assert.match(out, /All done now/);
 });
@@ -53,12 +54,18 @@ test('bearer tokens, web tokens and secret-like pairs are removed, colours too',
   assert.ok(!out.includes(jwt) && !out.includes(SIG) && !out.includes('\u001b'));
 });
 
+test('an upper-case scheme, camel-case secret names and a JSON brace are handled', () => {
+  const out = cleanOutput(`HTTPS://madeup.example/a?sig=${SIG}\n\nclientSecret=${SIG} accessToken=${SIG} X-Amz-Signature=${SIG}\n"sv": {`);
+  assert.ok(!out.includes(SIG));
+  assert.match(out, /"sv": \{/);
+});
+
 test('plain lines and the word Keywords stay', () => {
   assert.equal(cleanOutput('Keywords: dino, reader\nError! something'), 'Keywords: dino, reader\nError! something');
 });
 
 test('publishReason names the reason lines and the submission ids, without any address', () => {
-  const raw = `Deleting existing Submission\nIngestion API said: can only update one in-progress submission\nsee https://madeup.example/x?sig=${SIG}\nABCDEFGHIJKL/submissions/42\nException: boom`;
+  const raw = `Deleting existing Submission\nIngestion API said: can only update one in-progress submission\nsee https://madeup.example/x?sig=${SIG}\nABCDEFGHIJKL/submissions/42\n\nException: boom`;
   const r = publishReason(raw);
   assert.match(r.reason, /can only update/);
   assert.match(r.reason, /Exception: boom/);

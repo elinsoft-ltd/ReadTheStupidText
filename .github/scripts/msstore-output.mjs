@@ -17,24 +17,30 @@ export const VALUE_REMOVED = '[removed]';
 export const WITHHELD = '[output withheld: the cleaner failed, read nothing from this step]';
 
 const ESC = String.fromCharCode(27);
-const URL_RE = /https?:\/\/\S*/g;
-const PARTIAL_SCHEME_AT_END = /\bhttps?:?\/{0,2}$/;
-const SECRET_NAMES = 'sig|sv|se|sp|sr|st|spr|skoid|sktid|token|access_token|sastoken|key|secret|client_secret|password|pwd|authorization|fileuploadurl';
-const SECRET_PAIR_RE = new RegExp(`(\\b(?:${SECRET_NAMES})["']?\\s*[:=]\\s*)(["']?)[^\\s"'&,]+`, 'gi');
+const URL_RE = /https?:\/\/\S*/gi;
+const PARTIAL_SCHEME_AT_END = /\bhttps?:?\/{0,2}$/i;
+const SECRET_NAMES = 'sig|sv|se|sp|sr|st|spr|skoid|sktid|token|access_token|accesstoken|sastoken|key|secret|client_secret|clientsecret|password|pwd|authorization|fileuploadurl|x-amz-signature|x-amz-credential';
+const SECRET_PAIR_RE = new RegExp(`(\\b(?:${SECRET_NAMES})["']?\\s*[:=]\\s*)(["']?)[^\\s"'&,{\\[]+`, 'gi');
 const BEARER_RE = /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}/gi;
 const JWT_RE = /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]*)?/g;
 const KEY_LINE_RE = /Ingestion API|can only update|in-progress submission|"?(?:message|details|code|target)"?\s*:/i;
 const GENERIC_LINE_RE = /exception|error|fail/i;
 const SUBMISSION_ID_RE = /[0-9A-Z]{12}\/submissions\/\d+/g;
 
-/** Removes every address, also one wrapped over several lines (each following line that is one word without spaces belongs to it). */
+/** True when the line's last word is an address that does not end in a closing quote (a JSON value `"https://...",` is complete; a wrapped one is cut mid-word). */
+function endsInsideAddress(line) {
+  const token = /\S*https?:\/\/\S*\s*$/i.exec(line);
+  return token !== null && !/["'],?\s*$/.test(token[0]);
+}
+
+/** Removes every address, also one wrapped over several lines: after a line that ends inside an address, every line up to the next blank line is dropped (a wrapped tail can hold spaces or be cut inside a key). */
 export function redactUrls(text) {
   const out = [];
   let inUrl = false;
   for (const line of text.split(/\r?\n/)) {
-    if (inUrl && /^\s*\S+\s*$/.test(line)) continue;
+    if (inUrl && line.trim() !== '') continue;
     const replaced = line.replace(URL_RE, LINK_REMOVED);
-    inUrl = replaced !== line ? /\S*https?:\/\/\S*\s*$/.test(line) : PARTIAL_SCHEME_AT_END.test(line);
+    inUrl = replaced !== line ? endsInsideAddress(line) : PARTIAL_SCHEME_AT_END.test(line);
     out.push(replaced);
   }
   return out.join('\n');

@@ -401,21 +401,6 @@ jobs:
   # newest such tag, not from the last release; the tag this job pushes after a successful submit ends the pending state, so a Dino release whose submission failed (HTTP 500 from the Ingestion API, run 42449477730),
   # was skipped or was cancelled is submitted by the next Dino release. The first run has no marker and falls back to the release diff;
   # the first successful submission creates it.
-  # Slice 783: the submit job stays green when the listing text was refused or cut down (the package is committed and tagged anyway); this job
-  # turns that into a red check that names what went in and which languages were left out. Nothing else waits on it.
-  store-listing-text-check:
-    needs: [store-submit-dino]
-    if: ${{ !cancelled() && needs.store-submit-dino.result == 'success' && needs.store-submit-dino.outputs.listing_text_ok != 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Say which listing text did not go in
-        env:
-          NOTE: ${{ needs.store-submit-dino.outputs.listing_text_note }}
-        run: |
-          echo "::error::The Microsoft Store listing text was not fully sent for this release (the app version itself was committed): ${NOTE:-no detail was reported; read the submit job's log}"
-          exit 1
-
   store-submit-dino-mark:
     needs: [shared, store-submit-dino]
     # Tags only when the submit's own commit step says it committed (store-submit.yml's `committed` output), not merely because the job ended green.
@@ -453,6 +438,21 @@ jobs:
             [ "$(marker_sha)" = "$sha" ] || { echo "::error::could not create ${MARKER_TAG}"; exit 1; }
           fi
           echo "Marked ${MARKER_TAG} at ${sha}"
+
+  # Slice 783: the submit job stays green when the listing text was refused or cut down (the package is committed and tagged anyway); this job
+  # turns that into a red check that names what went in and which languages were left out. Nothing else waits on it.
+  store-listing-text-check:
+    needs: [store-submit-dino]
+    if: ${{ !cancelled() && needs.store-submit-dino.result == 'success' && needs.store-submit-dino.outputs.listing_text_ok != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Say which listing text did not go in
+        env:
+          NOTE: ${{ needs.store-submit-dino.outputs.listing_text_note }}
+        run: |
+          echo "::error::The Microsoft Store listing text was not fully sent for this release (the app version itself was committed): ${NOTE:-no detail was reported; read the submit job's log}"
+          exit 1
 
   # Slice 599: every Dino release goes to Google Play's internal track by itself (closed testing is fed once a day by play-alpha-catch-up.yml);
   # NEVER to production or production review (the owner's own step). Runs only when the Android build was signed (android_signed also
