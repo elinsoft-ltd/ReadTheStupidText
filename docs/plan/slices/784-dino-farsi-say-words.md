@@ -4,7 +4,7 @@
 
 *Built 2026-12-30 on `fix/s784` (items 1 to 4), not merged: [PR 2844](https://github.com/elinsoft-ltd/ReadTheStupidText/pull/2844) stays a draft. Not yet verified, see below.*
 
-**Touches:** `tools/dino/premade-audio/say-words.json` (new, under 20 lines), `tools/dino/premade-audio/say_words.py` (new, under 80 lines), `tools/dino/premade-audio/audio_cast.py` (under 40 lines), `tools/dino/premade-audio/generate.py` (under 20 lines), `tools/dino/premade-audio/test_say_words.py` (new, under 200 lines), `tools/dino/premade-audio/test_premade_audio.py` (under 60 lines), `tools/dino/premade-audio/README.md` (under 15 lines), `tools/dino/DinoReader.BookBuilder/SayWords.cs` (new, under 120 lines), `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs` (under 60 lines), `tests/Dino/DinoReader.Tests/SayWordsTests.cs` (new, under 240 lines), `.claude/skills/create-dino-story/SKILL.md` (under 5 lines), `.claude/skills/create-dino-story/fa-glossary.md` (under 10 lines), `.github/workflows/dino-store.yml` (under 3 lines), `.github/workflows/tools-selftests.yml` (under 3 lines), `.github/workflows/dinoreader.yml` (under 3 lines), `.claude/test-map.json` (under 5 lines), `content.lock` (2 lines)
+**Touches:** `tools/dino/premade-audio/say-words.json` (new, under 20 lines), `tools/dino/premade-audio/say_words.py` (new, under 80 lines), `tools/dino/premade-audio/audio_cast.py` (under 40 lines), `tools/dino/premade-audio/generate.py` (under 20 lines), `tools/dino/premade-audio/test_say_words.py` (new, under 200 lines), `tools/dino/premade-audio/test_premade_audio.py` (under 60 lines), `tools/dino/premade-audio/README.md` (under 15 lines), `tools/dino/DinoReader.BookBuilder/SayWords.cs` (new, under 120 lines), `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs` (under 60 lines), `tests/Dino/DinoReader.Tests/SayWordsTests.cs` (new, under 240 lines), `.claude/skills/create-dino-story/SKILL.md` (under 5 lines), `.claude/skills/create-dino-story/fa-glossary.md` (under 10 lines), `.github/workflows/dino-store.yml` (under 3 lines), `.github/workflows/tools-selftests.yml` (under 3 lines), `.github/workflows/dinoreader.yml` (under 3 lines), `.claude/test-map.json` (under 5 lines), `content.lock` (2 lines), `src/Dino/DinoReader.App/Resources/Raw/testbooks/` (the two test books the build rewrites)
 
 **Untried:** none
 
@@ -41,7 +41,7 @@ Owner, 2026-12-30, on a book page: "it says "shalaap" instead of "shaalaap". Thi
 ## Changed while building
 
 - Item 4 (2026-12-30): 23 Gemini batch requests gave the 24 Farsi clips of the 14 books. Their Farsi listening tracks were rebuilt, their versions raised and the content pushed ([dino-content PR 49](https://github.com/elinsoft-ltd/dino-content/pull/49), open when this was written; `content.lock` pins `e44d53a0`).
-- The build also rewrote the two committed starter books, `gingerbread-man.dino` and `three-little-pigs.dino` (not in the Touches line).
+- The build also rewrote the two committed test books, `gingerbread-man.dino` and `three-little-pigs.dino`; they are committed with the new pin.
 - Book steps on the PC: `check-audio` reported "All 308 audio manifests line up" (14 books x 22 languages) and the build passed for each book. BookBuilder `check` failed on this PC, naming other books' missing back covers and two other books (good-enough, tortoise-and-hare) whose pictures and audio were never pulled here; GitHub runs it with the full content.
 
 ## From review
