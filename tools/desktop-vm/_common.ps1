@@ -384,6 +384,47 @@ function Restore-CleanCheckpoint {
     if (-not $Quiet) { Write-Host "VM restored to checkpoint '$($script:CheckpointName)'." }
 }
 
+function Get-ProcessorProblem {
+    # Slice 764 item 5: pure. The processor count can only be changed while the VM is off; Set-VmProcessorCount drops a restored saved state first, so anything but Off here stops the run with a plain message before it starts.
+    param([string] $State, [int] $Count)
+    if ($Count -lt 1) { return "-Processors $Count is not a processor count (1 or more)." }
+    if ($State -ne 'Off') { return "the VM is '$State' after the restore of '$($script:CheckpointName)', not Off, so its processor count cannot be changed. Run without -Processors."; }
+    return $null
+}
+
+function Set-VmProcessorCount {
+    # Slice 764 item 5: sets the restored VM's processor count while it is off, then starts it. The checkpoint itself is never changed; the restore at the end of a run puts the count back.
+    # 'clean' is a saved state (taken with the VM running) and a saved state keeps its count, so the VM's own copy of it is dropped first: the guest then boots cold and signs in by itself (Wait-GuestDesktop waits for that).
+    param([Parameter(Mandatory)] [int] $Count)
+    if ("$((Get-VM -Name $script:VmName -ErrorAction Stop).State)" -eq 'Saved') { Remove-VMSavedState -VMName $script:VmName -Confirm:$false }
+    $problem = Get-ProcessorProblem -State "$((Get-VM -Name $script:VmName -ErrorAction Stop).State)" -Count $Count
+    if ($problem) { throw "Cannot set $Count processors: $problem" }
+    Set-VMProcessor -VMName $script:VmName -Count $Count
+    Write-Host "VM processors set to $Count for this run (the restore of '$($script:CheckpointName)' at the end puts the count back)."
+    Start-VM -Name $script:VmName | Out-Null
+}
+
+function Wait-GuestDesktop {
+    # Slice 764 item 5: after a cold boot a PowerShell Direct session opens before the user is signed in; the checks and the package install need the desktop.
+    param([Parameter(Mandatory)] $Session, [int] $TimeoutSec = 180)
+    $deadline = (Get-Date).AddSeconds($TimeoutSec)
+    while ((Get-Date) -lt $deadline) {
+        Assert-VmNotPaused   # Slice 673 item 6 (b): a paused VM stops the wait with its cause
+        $up = Invoke-Command -Session $Session -ScriptBlock { [bool](Get-Process explorer -ErrorAction SilentlyContinue) -and [bool](Get-Process StartMenuExperienceHost -ErrorAction SilentlyContinue) }
+        if ($up) { return }
+        Start-Sleep -Seconds 3
+    }
+    throw "The VM desktop did not come up within $TimeoutSec s of a cold boot; screen: $(Save-VmScreenshot -Reason 'cold-boot-desktop')"
+}
+
+function Test-CheckCold {
+    # Slice 764 item 5: a check whose first lines carry `# cold-start` measures the first start after the guest booted, so the harness runs it FIRST, before the app's first check
+    # (dino-onboarding-keys starts the app, which would turn the cold start warm); it works on the app's first-run page.
+    param([Parameter(Mandatory)] [string] $Path)
+    foreach ($line in (Get-Content $Path -TotalCount 12)) { if ($line -match '^#\s*cold-start\s*$') { return $true } }
+    return $false
+}
+
 function Invoke-InteractiveScript {
     # Runs a script file already inside the guest in the signed-in user's desktop session (UIA, tray and hotkeys need it;
     # a PowerShell Direct session is a separate non-interactive logon). Returns the parsed result file.

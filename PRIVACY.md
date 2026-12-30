@@ -1,6 +1,6 @@
 # Privacy Policy — Read The Stupid Text
 
-**Effective date:** 26 December 2026
+**Effective date:** 30 December 2026
 
 Read The Stupid Text ("the app") reads text aloud. It ships as a Windows tray
 utility, an Android app and an iPhone app. This policy explains how the app
@@ -159,6 +159,10 @@ A count is a name plus a few values from fixed lists:
 - `kept_free` (Dino): that one of the four books that used to be free, which this phone already holds, opened on the
   shelf, downloaded again, updated or was refused by our server (one of four fixed words), about the store book's
   catalogue id and the app language; no title and no text.
+
+- `start_time` (Dino, Windows only): once each time the app is started, how many whole seconds the start took (until
+  its first page appeared), and which of three fixed words says what the start picture did (stayed until the first
+  page, closed at its time limit, or did not appear). About no book.
 
 - `shelf_arrived`, `download_plan`, `first_download` and `quality_upgrade` (Dino): how books come while the app is
   used: whether none, some or all of the added books could be opened shortly after the shelf first showed them (and the picture quality of the first of them), whether the

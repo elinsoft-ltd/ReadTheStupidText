@@ -144,7 +144,7 @@ test("Slice 771 F3: each request logs the item count, type values and field name
   const secret = "Sonos_HOME_ONE_abc123";
   const items = [{ ...item("final", 61_234), reportId: "r-77", mediaUrl: "https://dino.test/a?token=t0k3n" }, { type: secret, [secret]: 1 }, "junk", { householdId: secret }];
   await report({ items }, usageOf().usage);
-  assert.deepEqual(lines, ["sonos report: items=4 types=final,other fields=objectId,type,durationPlayedMillis,reportId,mediaUrl,other,householdId"]);
+  assert.deepEqual(lines, ["sonos report: items=4 types=final,other fields=objectId,type,durationPlayedMillis,reportId,mediaUrl,other,householdId media=our_host_other_path,none"]);
   const wide = Object.fromEntries(Array.from({ length: 676 }, (_, index) => [String.fromCharCode(97 + Math.floor(index / 26), 97 + (index % 26)), 1]));
   assert.equal(reportShape({ items: [wide] }).split("fields=")[1].split(",").length, 30, "a made-up body cannot fill the log");
 });
@@ -166,11 +166,11 @@ test("the documented cloud queue shape (id, reportId, mediaUrl) is read", async 
 
 test("one request writes at most MAX_COUNTED_PER_REQUEST rows", async () => {
   const { points, usage } = usageOf();
-  await report({ items: Array.from({ length: 20 }, () => item("final", 60_000)) }, usage);
+  await report({ items: Array.from({ length: 20 }, (_, index) => item("final", 60_000 + index)) }, usage);
   assert.equal(points.length, MAX_COUNTED_PER_REQUEST);
 });
 
-test("a repeated reportId counts once: inside one request and on a Sonos retry (Cache API memory); a report with no reportId counts each time", async () => {
+test("a repeated reportId counts once: inside one request and on a Sonos retry (Cache API memory)", async () => {
   const kept = new Map();
   globalThis.caches = { default: { match: async (key) => kept.get(key.url), put: async (key, response) => void kept.set(key.url, response) } };
   try {
@@ -181,9 +181,92 @@ test("a repeated reportId counts once: inside one request and on a Sonos retry (
     await report({ items: [withId("r1"), withId("r2")] }, usage);
     assert.equal(points.length, 2, "the retried r1 is skipped, r2 is new");
     assert.match([...kept.values()][0].headers.get("Cache-Control"), /max-age=\d{5,}/);
-    await report({ items: [item("final", 60_000)] }, usage);
-    await report({ items: [item("final", 60_000)] }, usage);
-    assert.equal(points.length, 4, "no reportId, counted as before");
+  } finally {
+    delete globalThis.caches;
+  }
+});
+
+// Slice 771 G2: the report a real player sent on 2026-12-30 (made-up numbers): no id and no reportId, only the address and the clock fields.
+const LISTEN = `/api/stories/${ID_A}/listen/en`;
+const MEDIA = `/sonos/media/en/${ID_A}.m4a`;
+const played = (mediaUrl, more = {}) => ({ mediaUrl, type: "final", positionMillis: 342_000, positionMillisAtSegmentStart: 300_000, durationPlayedMillis: 48_000, timeSincePlaybackMillis: 48_900, ...more });
+
+for (const [form, address] of [
+  ["a free book's listening address", `https://dino.elinsoft.co.uk${LISTEN}?v=3`],
+  ["the listening address of an older take", `https://dino.elinsoft.co.uk${LISTEN}?v=2&t=1`],
+  ["the listening address on the older host", `https://dinoreader.sirous.uk${LISTEN}?v=3`],
+  ["the listening address under /dino", `https://dino.test/dino${LISTEN}?v=3`],
+  ["the media address", `https://dino.elinsoft.co.uk${MEDIA}`],
+  ["the media address under /dino", `https://dino.test/dino${MEDIA}`],
+]) {
+  test(`Slice 771 G2: a finished play with no id is counted from ${form}`, async () => {
+    const { points, usage } = usageOf();
+    assert.equal((await report({ items: [played(address)] }, usage)).status, 200);
+    assert.deepEqual(points.map((point) => [point.blobs[0], point.blobs[1], point.blobs[2], point.doubles[4]]), [["book_listened", ID_A, "en", 48]]);
+  });
+}
+
+for (const [address, reason] of [
+  [`https://media.example.com${MEDIA}`, "no_id"],
+  [`https://media.example.com${LISTEN}?v=3`, "no_id"],
+  [`https://dino.elinsoft.co.uk.example.com${MEDIA}`, "no_id"],
+  [`https://dino.elinsoft.co.uk/api/stories/${ID_A}/audio/en?v=3`, "no_id"],
+  ["not an address", "no_id"],
+  [42, "no_id"],
+  ["https://dino.elinsoft.co.uk/sonos/media/en/nope.m4a", "unknown_book"],
+]) {
+  test(`Slice 771 G2: ${address} counts no play (${reason})`, async () => {
+    const { points, usage } = usageOf();
+    await report({ items: [played(address)] }, usage);
+    assert.deepEqual(points.map((point) => [point.blobs[0], point.blobs[8]]), [["sonos_fault", `report_skipped:${reason}`]]);
+  });
+}
+
+for (const [kind, address] of [
+  ["ours", `https://dino.elinsoft.co.uk${MEDIA}`],
+  ["ours", `https://dinoreader.sirous.uk${LISTEN}?v=2`],
+  ["our_host_other_path", `https://dino.elinsoft.co.uk/api/stories/${ID_A}/audio/en?v=3`],
+  ["foreign_http", `http://secret.example.com${MEDIA}`],
+  ["sonos_scheme", `x-sonosapi-hls-static:track%3aen%3a${ID_A}?sid=253&flags=32800&sn=46`],
+  ["sonos_scheme", `x-sonos-http:track%3aen%3a${ID_A}.mp4?sid=253`],
+  ["other", "file:///secret"],
+  ["other", "secret"],
+  ["other", 42],
+  ["none", undefined],
+]) {
+  test(`Slice 771 G2: the log names only the kind of the address: ${kind} for ${address}`, async (t) => {
+    const lines = [];
+    t.mock.method(console, "log", (line) => lines.push(line));
+    for (const type of ["final", "update"]) await report({ items: [played(address, { type })] }, usageOf().usage);
+    assert.deepEqual(lines.map((line) => line.split(" media=")[1]), [kind, kind]);
+    for (const line of lines) assert.doesNotMatch(line, new RegExp(`${ID_A}|elinsoft|sirous|secret|253|https?:|x-sonos`));
+  });
+}
+
+test("Slice 771 G2: Sonos's own address form is not read into a book", async () => {
+  const { points, usage } = usageOf();
+  await report({ items: [played(`x-sonosapi-hls-static:track%3aen%3a${ID_A}?sid=253`)] }, usage);
+  assert.deepEqual(points.map((point) => point.blobs[8]), ["report_skipped:no_id"]);
+});
+
+test("Slice 771 G2: a play sent twice with no reportId is one row, for as long as the play lasted; another play is a row of its own", async () => {
+  const kept = new Map();
+  let now = 0;
+  const secondsOf = (response) => Number(/max-age=(\d+)/.exec(response.headers.get("Cache-Control"))[1]);
+  globalThis.caches = { default: { match: async (key) => (kept.get(key.url)?.until > now ? new Response(null) : undefined), put: async (key, response) => void kept.set(key.url, { until: now + secondsOf(response) }) } };
+  try {
+    const { points, usage } = usageOf();
+    const address = `https://dino.elinsoft.co.uk${LISTEN}?v=3`;
+    await report({ items: [played(address), played(address)] }, usage);
+    assert.equal(points.length, 1, "twice in one request");
+    now = 47;
+    await report({ items: [played(address, { timeSincePlaybackMillis: 95_900 })] }, usage);
+    assert.equal(points.length, 1, "sent again 47 s later, its running clock moved on");
+    await report({ items: [played(address, { durationPlayedMillis: 48_001 }), played(address, { positionMillis: 1 }), played(address, { positionMillisAtSegmentStart: 0 })] }, usage);
+    assert.equal(points.length, 4, "a play with any other number is another play");
+    now = 48;
+    await report({ items: [played(address)] }, usage);
+    assert.equal(points.length, 5, "the same numbers after the play's own length: a second play");
   } finally {
     delete globalThis.caches;
   }
@@ -228,7 +311,7 @@ test("both wrangler configs run the Worker first for the report path and its /di
 });
 
 test("parseReports keeps only final reports; countedSeconds applies the 30 s bar", () => {
-  assert.deepEqual(parseReports({ items: [item("update", 1000), item("final", 45_000)] }), { ok: true, reports: [{ id: `track:en:${ID_A}`, seconds: 45 }], skipped: ["update_only"] });
+  assert.deepEqual(parseReports({ items: [item("update", 1000), item("final", 45_000)] }), { ok: true, reports: [{ id: `track:en:${ID_A}`, seconds: 45, playMarks: "45000--" }], skipped: ["update_only"] });
   assert.equal(countedSeconds({ id: "x", seconds: 29.9 }, { seconds: 540 }), null);
   assert.equal(countedSeconds({ id: "x", seconds: 30 }, { seconds: 540 }), 30);
 });

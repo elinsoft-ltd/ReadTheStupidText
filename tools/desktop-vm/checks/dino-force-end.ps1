@@ -1,6 +1,6 @@
 # after: dino-launch
 # Slice 720 part B: Dino Reader ended by force opens again, a test package keeps no crash report files, and a second copy leaves the first one working. Opt-in (-Check dino-force-end), not in the default Dino list.
-# In order: end the app by force on the shelf and start it again; search the package's data for anything the crash reporter keeps; open a second copy, close it, the first still responds; close the last window, the process exits; start the app again for a later check.
+# In order: end the app by force on the shelf and start it again; search the package's data for anything the crash reporter keeps; start a second time (Slice 764: the first stays the only process), the first still responds; close the last window, the process exits; start the app again for a later check.
 # What it cannot prove: that a Store install records the forced end and sends a report. This package is side-loaded and the harness also sets READTHESTUPIDTEXT_NO_USAGE, so the reporter must keep nothing here (it does not say which of the two closed the gate).
 # The one file it must leave is crashes\instance.lock: the reporter opens it before it reads the gate, on every build. The check deletes it after the forced end and fails unless the restart writes it again, so a run where the reporter never started, or a search of the wrong folder, does not pass.
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
@@ -114,18 +114,6 @@ function Assert-NothingKept {
     return "$searched; reporter folder $($locks[0].DirectoryName)"
 }
 
-function Assert-BothSteady {
-    param([int] $First, [int] $Second)
-    Wait-Step { (Test-Responding $First) -and (Test-Responding $Second) } 15 'the two copies were not both alive and responding' | Out-Null
-    $until = (Get-Date).AddSeconds($SteadySec)
-    while ((Get-Date) -lt $until) {
-        foreach ($id in $First, $Second) {
-            if (-not (Test-Responding $id)) { throw "FAIL copy $id (first $First, second $Second) stopped or no longer responds while both were open" }
-        }
-        Start-Sleep -Milliseconds 500
-    }
-}
-
 function Test-ForcedEnd {
     param($Package)
     $running = @(Get-DinoIds)
@@ -144,12 +132,19 @@ function Test-ForcedEnd {
 
 function Test-SecondCopy {
     param($Package, [int] $First)
-    $second = Start-DinoCopy $Package 'the second copy'
-    Assert-BothSteady $First $second
-    Close-DinoCopy $second 'the second copy'
+    # Slice 764: a second start no longer opens a second copy: it asks the first to show its window and ends. The first must stay the only process, alive and showing the shelf.
+    Start-PackagedApp $Package
+    # The second start is a short-lived process while it hands over: wait until only the first is left, then it must stay so.
+    Wait-Step { $ids = @(Get-DinoIds); $ids.Count -eq 1 -and $ids[0] -eq $First } 15 "the second start did not end, leaving only the first copy ($First)" | Out-Null
+    $until = (Get-Date).AddSeconds($SteadySec)
+    while ((Get-Date) -lt $until) {
+        $ids = @(Get-DinoIds)
+        if ($ids.Count -ne 1 -or $ids[0] -ne $First) { throw "FAIL after a second start the running Dino Reader processes were [$($ids -join ', ')], not only the first ($First)" }
+        if (-not (Test-Responding $First)) { throw "FAIL the first copy ($First) stopped or no longer responds after a second start" }
+        Start-Sleep -Milliseconds 500
+    }
     # The shelf read asks the app's UI thread; Responding alone turns false only after about 5 s of hang and says nothing about a blank window.
-    Wait-Step { (Test-Responding $First) -and (Test-ShelfShown $First) } 10 'the first copy stopped, no longer responds or no longer shows the shelf after the second one was closed' | Out-Null
-    return $second
+    Wait-Step { (Test-Responding $First) -and (Test-ShelfShown $First) } 10 'the first copy no longer responds or no longer shows the shelf after a second start' | Out-Null
 }
 
 function Restore-OneCopy {
@@ -172,11 +167,11 @@ Invoke-Check -ResultFile $ResultFile -Body {
     $pkg = Get-InstalledPackage $PackageName
     try {
         $restart = Test-ForcedEnd $pkg
-        $second = Test-SecondCopy $pkg $restart.First
+        Test-SecondCopy $pkg $restart.First
         Close-DinoCopy $restart.First 'the last copy'
         $searched = Assert-NothingKept $pkg 'after the last window was closed'
         $last = Start-DinoCopy $pkg 'Dino Reader started for the later checks'
-        "shelf back $($restart.Took) s after the forced end; second copy ($second) beside the first ($($restart.First)) for $SteadySec s, first still responding and showing the shelf after it closed; last window closed and the process exited; running again ($last); $([int]$Clock.Elapsed.TotalSeconds) s in all. Nothing kept; searched 3 times, last: $searched"
+        "shelf back $($restart.Took) s after the forced end; a second start left the first ($($restart.First)) the only process for $SteadySec s, still responding and showing the shelf; last window closed and the process exited; running again ($last); $([int]$Clock.Elapsed.TotalSeconds) s in all. Nothing kept; searched 3 times, last: $searched"
     } finally {
         Restore-OneCopy $pkg
     }

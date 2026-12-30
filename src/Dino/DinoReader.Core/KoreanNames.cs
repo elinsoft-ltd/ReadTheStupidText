@@ -17,8 +17,8 @@ internal static class KoreanNames
     private const string SubjectGroup = "께서|이|가";
     private const string StrongSubjects = "께서|이가";
     private const string OtherGroup = "께서는|은|는|도|에게(?:" + ListenerTails + ")?";
-    // Adverbs of these adjectives (힘없이, 똑같이) take 은 as well (힘없는, 똑같은), so both groups prove nothing.
-    private static readonly string[] AdjectiveStemEndings = ["없", "같"];
+    // Adverbs of these adjectives (힘없이, 똑같이, 굳이, 곧이) take 은 as well (힘없는, 똑같은, 굳은, 곧은), so both groups prove nothing.
+    private static readonly string[] AdjectiveStemEndings = ["없", "같", "굳", "곧"];
     // What may follow a listener ending (할머니에게도, 토끼한테는).
     private const string ListenerTails = "는|도|만";
     private const char FirstSyllable = '가';

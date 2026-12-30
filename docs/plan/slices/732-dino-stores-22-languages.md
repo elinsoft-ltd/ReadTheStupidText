@@ -9,7 +9,7 @@
 
 *2026-12-30:* PR [#2727](https://github.com/elinsoft-ltd/ReadTheStupidText/pull/2727) brought up to date with `main` (Slice 762's title pass kept next to the seven new languages; 44 script tests pass) and merged for that go; the night's next batched Dino release sends the 20 texts. Read before the merge (09:20 UTC, `partner-center-read` run [52719884599](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/52719884599) and the public catalogue): published submission 1152921505702886855 with package 1.150.18.0 (Hindi among its languages), no pending submission, `en-us` and `de` text still say 15. Open: read the 20 texts back after certification (item 7), and `en-us` and `de` by hand.
 
-*2026-12-30, later: the 20 texts did **not** go out.* The first release carrying them, `dino-v1.151.0` (run 52748132566 attempt 2), had its listing update refused (`msstore submission update failed (-1)`) and committed the app version with the old texts. [Slice 783](783-dino-msstore-listing-update-refused.md) makes the reason visible and fixes it; the Microsoft part of items 5 and 7 waits for it.
+*2026-12-30, later: the 20 texts did **not** go out.* The first release carrying them, `dino-v1.151.0` (run 52748132566 attempt 2), had its listing update refused (`msstore submission update failed (-1)`) and committed the app version with the old texts. [Slice 783](783-dino-msstore-listing-update-refused.md) (merged as PR #2840) makes a refused update print the reason and retry with less text; the cause is still unknown, and the Microsoft part of items 5 and 7 waits for the next release.
 
 Still true from the earlier cleanup checks:
 

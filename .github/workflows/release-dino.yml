@@ -439,6 +439,21 @@ jobs:
           fi
           echo "Marked ${MARKER_TAG} at ${sha}"
 
+  # Slice 783: the submit job stays green when the listing text was refused or cut down (the package is committed and tagged anyway); this job
+  # turns that into a red check that names what went in and which languages were left out. Nothing else waits on it.
+  store-listing-text-check:
+    needs: [store-submit-dino]
+    if: ${{ !cancelled() && needs.store-submit-dino.result == 'success' && needs.store-submit-dino.outputs.listing_text_ok != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Say which listing text did not go in
+        env:
+          NOTE: ${{ needs.store-submit-dino.outputs.listing_text_note }}
+        run: |
+          echo "::error::The Microsoft Store listing text was not fully sent for this release (the app version itself was committed): ${NOTE:-no detail was reported; read the log of the submit job}"
+          exit 1
+
   # Slice 599: every Dino release goes to Google Play's internal track by itself (closed testing is fed once a day by play-alpha-catch-up.yml);
   # NEVER to production or production review (the owner's own step). Runs only when the Android build was signed (android_signed also
   # requires DINOREADER_PLAY_SERVICE_ACCOUNT_JSON). play-upload.mjs commits with ERROR_IF_IN_REVIEW and, when a submission is in
