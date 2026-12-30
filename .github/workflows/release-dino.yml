@@ -184,7 +184,15 @@ jobs:
   # rerun-no-runner.yml (one `gh run rerun --job` per no-runner job, same commit and matrix).
   name-cancelled-builds-dino:
     needs: [shared, build-dinowin, build-dinoapp, build-dinoios]
-    if: ${{ !cancelled() && contains(needs.*.result, 'cancelled') }}
+    # "Ended without a runner" = any result other than success, failure and skipped (GitHub documents `cancelled`, but a job no
+    # runner ever took was not seen as `cancelled` here, Slice 768). No loop in an expression, so each job is written out.
+    if: >-
+      ${{ !cancelled() && (
+      (needs.shared.result != 'success' && needs.shared.result != 'failure' && needs.shared.result != 'skipped')
+      || (needs.build-dinowin.result != 'success' && needs.build-dinowin.result != 'failure' && needs.build-dinowin.result != 'skipped')
+      || (needs.build-dinoapp.result != 'success' && needs.build-dinoapp.result != 'failure' && needs.build-dinoapp.result != 'skipped')
+      || (needs.build-dinoios.result != 'success' && needs.build-dinoios.result != 'failure' && needs.build-dinoios.result != 'skipped')
+      ) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -194,9 +202,10 @@ jobs:
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: |
-          cancelled=$(jq -r 'to_entries[] | select(.value.result == "cancelled") | .key' <<< "$NEEDS" | paste -sd, -)
-          echo "::error::Build job(s) ended cancelled while the run was not cancelled (no runner took them): ${cancelled}."
-          echo "### Build job cancelled (no runner): ${cancelled}" >> "$GITHUB_STEP_SUMMARY"
+          cancelled=$(jq -r 'to_entries[] | select(.value.result | IN("success", "failure", "skipped") | not) | .key' <<< "$NEEDS" | paste -sd, -)
+          echo "::error::Build job(s) ended without a result of success, failure or skipped while the run was not cancelled (no runner took them): ${cancelled}."
+          printf '### Build job ended without a runner: %s\nRaw result of each job (Slice 768):\n' "$cancelled" >> "$GITHUB_STEP_SUMMARY"
+          jq -r 'to_entries[] | "- \(.key): \(.value.result)"' <<< "$NEEDS" >> "$GITHUB_STEP_SUMMARY"
           exit 1
 
   # Publishes the Dino draft (creating the dino-v<x.y.z> tag at the merge commit) only when every platform this change
@@ -211,7 +220,9 @@ jobs:
       && needs.shared.outputs.proceed == 'true'
       && (needs.shared.outputs.dinowin != 'true' || needs.build-dinowin.result == 'success')
       && (needs.shared.outputs.dinoapp != 'true' || (needs.shared.outputs.android_signed != 'true' || needs.build-dinoapp.result == 'success'))
-      && (needs.shared.outputs.dinoios != 'true' || (needs.shared.outputs.ios_signed != 'true' || needs.build-dinoios.result == 'success' || (needs.build-dinoios.result == 'cancelled' && github.run_attempt >= 2)))
+      && (needs.shared.outputs.dinoios != 'true' || (needs.shared.outputs.ios_signed != 'true' || needs.build-dinoios.result == 'success' || github.run_attempt >= 2))
+    # Slice 768 review finding #1: no condition reads the word GitHub gives a never-acquired job (not observed). From attempt 2 the job
+    # starts for any iPhone result, and ios-no-runner.mjs (the only decider) fails the step below unless no Mac ever took the build.
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -221,7 +232,7 @@ jobs:
       ipa: ${{ steps.publish.outputs.ipa }}
     steps:
       - name: Checkout (the no-runner script only)
-        if: needs.build-dinoios.result == 'cancelled' && needs.shared.outputs.dinoios == 'true' && needs.shared.outputs.ios_signed == 'true'
+        if: needs.build-dinoios.result != 'success' && needs.shared.outputs.dinoios == 'true' && needs.shared.outputs.ios_signed == 'true'
         uses: actions/checkout@v7
         with:
           persist-credentials: false
@@ -231,13 +242,17 @@ jobs:
 
       # Slice 733 A3: a cancelled run never gets here: the job's `if:` has !cancelled() and this step has no always(), so it is skipped after a cancel.
       - name: The iPhone build got no Mac (a build that ran stops the release)
-        if: needs.build-dinoios.result == 'cancelled' && needs.shared.outputs.dinoios == 'true' && needs.shared.outputs.ios_signed == 'true'
+        if: needs.build-dinoios.result != 'success' && needs.shared.outputs.dinoios == 'true' && needs.shared.outputs.ios_signed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RUN_ID: ${{ github.run_id }}
           RUN_ATTEMPT: ${{ github.run_attempt }}
-        run: node .github/scripts/ios-no-runner.mjs
+          IOS_BUILD_RESULT: ${{ needs.build-dinoios.result }}
+        run: |
+          echo "needs.build-dinoios.result = ${IOS_BUILD_RESULT} (attempt ${RUN_ATTEMPT}; Slice 768 records the raw word)"
+          echo "### iPhone build result in needs: \`${IOS_BUILD_RESULT}\` (attempt ${RUN_ATTEMPT})" >> "$GITHUB_STEP_SUMMARY"
+          node .github/scripts/ios-no-runner.mjs
 
       - name: Publish dino-v${{ needs.shared.outputs.version }}
         id: publish
@@ -250,7 +265,7 @@ jobs:
           DINO_SIGNED: ${{ needs.shared.outputs.android_signed }}
           DINO_IOS: ${{ needs.shared.outputs.dinoios }}
           DINO_IOS_SIGNED: ${{ needs.shared.outputs.ios_signed }}
-          IOS_NO_RUNNER: ${{ needs.build-dinoios.result == 'cancelled' }}   # the step above already failed the job unless that is allowed
+          IOS_NO_RUNNER: ${{ needs.build-dinoios.result != 'success' }}   # only read when iOS was due and the draft has no .ipa; the step above already failed the job unless no Mac came
         run: |
           set -euo pipefail
           # Slice 733 A4: a later run (a rerun of this run, an old run) never touches a release that is already published: no edit, no delete, no store or Play send.

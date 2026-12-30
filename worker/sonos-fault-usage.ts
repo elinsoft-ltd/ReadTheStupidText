@@ -28,6 +28,9 @@ export const LinkStep = {
   LoginPartial: "login_partial",
   LoginOtherHome: "login_other_home",
   LoginOldToken: "login_old_token",
+  // Slice 771 B4: a home reached the reconnect limit and was asked to connect again, and a home that was over it connected again.
+  ReconnectAsked: "reconnect_asked",
+  ReconnectDone: "reconnect_done",
 } as const;
 export type LinkStepName = (typeof LinkStep)[keyof typeof LinkStep];
 
@@ -35,7 +38,7 @@ export type LinkStepName = (typeof LinkStep)[keyof typeof LinkStep];
  * Slice 766 item 7: the links the flow refuses, each with a closed list of reasons (`sonos_link` detail `refused:<call>:<reason>`). Never an address, a code, a state or a household.
  * `confirm_refused` and `token_failed` are still written beside these, so older numbers compare.
  */
-export const RefusedCall = { AppLink: "app_link", Confirm: "confirm", Token: "token" } as const;
+export const RefusedCall = { AppLink: "app_link", Confirm: "confirm", Token: "token", Play: "play", Browse: "browse" } as const;
 export type RefusedCallName = (typeof RefusedCall)[keyof typeof RefusedCall];
 export const RefusalReason = {
   NoHousehold: "no_household",
@@ -48,18 +51,28 @@ export const RefusalReason = {
   RateLimited: "rate_limited",
   NotLinked: "not_linked",
   Unavailable: "unavailable",
+  // Slice 771 B4: "Sonos needs Plus" (a reason is a name only, never a home, token or proof).
+  NoPlan: "no_plan",
+  NoProof: "no_proof",
+  Ended: "ended",
+  ThreeMonths: "three_months",
+  StoreNotReached: "store_not_reached",
 } as const;
 export type RefusalReasonName = (typeof RefusalReason)[keyof typeof RefusalReason];
 /** The reasons each call may give; a pair not listed here is never written. */
 export const REFUSAL_REASONS: Readonly<Record<RefusedCallName, readonly RefusalReasonName[]>> = {
   [RefusedCall.AppLink]: [RefusalReason.NoHousehold, RefusalReason.BadCallback, RefusalReason.NoState, RefusalReason.Unavailable],
-  [RefusedCall.Confirm]: [RefusalReason.BadRequest, RefusalReason.NotSubscription, RefusalReason.SubscriptionInactive, RefusalReason.UnknownLink, RefusalReason.RateLimited, RefusalReason.Unavailable],
-  [RefusedCall.Token]: [RefusalReason.BadRequest, RefusalReason.NotLinked, RefusalReason.Unavailable],
+  [RefusedCall.Confirm]: [RefusalReason.BadRequest, RefusalReason.NotSubscription, RefusalReason.SubscriptionInactive, RefusalReason.UnknownLink, RefusalReason.RateLimited, RefusalReason.Unavailable, RefusalReason.NoPlan],
+  [RefusedCall.Token]: [RefusalReason.BadRequest, RefusalReason.NotLinked, RefusalReason.Unavailable, RefusalReason.ThreeMonths],
+  [RefusedCall.Play]: [RefusalReason.NoProof, RefusalReason.Ended, RefusalReason.ThreeMonths, RefusalReason.StoreNotReached],
+  [RefusedCall.Browse]: [RefusalReason.ThreeMonths],
 };
 const REFUSED_PREFIX = "refused";
 
 /** What a link call tells the counter when it refuses (set by sonos.ts and the confirm call; counting never changes the answer). */
 export type NoteRefusal = (call: RefusedCallName, reason: RefusalReasonName) => void;
+/** Slice 771 B4: the same for a step (reconnect asked, reconnect done). */
+export type NoteStep = (step: LinkStepName) => void;
 
 const NO_BOOK_SOURCE = "none";
 const NO_VERSION = "";

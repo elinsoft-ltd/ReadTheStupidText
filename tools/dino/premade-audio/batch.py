@@ -389,7 +389,7 @@ class BatchRunner:
             raise BatchStopped(outcome, EXIT_ENCODE)
 
     def record(self, stem, members):
-        clip = f"{stem}.{self.generator.fmt}"
+        clip = self.generator.clip_file(stem)
         for sentence, delivery, variant in members:
             self.generator.manifest.set(sentence, delivery, variant, clip)
 

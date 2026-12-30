@@ -78,7 +78,7 @@ public sealed class StarterStoryTests : IDisposable
     public async Task GoodEnough_PagesCarryTheirTextFromLinesJson()
     {
         Story story = await ImportGoodEnoughAsync();
-        string json = File.ReadAllText(Path.Combine(Books.ContentRoot(), StarterBuilder.GoodEnoughStem, "lines.json"));
+        string json = File.ReadAllText(Path.Combine(Books.RequireContentRoot(), StarterBuilder.GoodEnoughStem, "lines.json"));
         string[] expected = JsonDocument.Parse(json).RootElement.GetProperty("pages").EnumerateArray().Select(p => p.GetProperty("text").GetString()!).ToArray();
 
         Assert.Equal(expected, story.Pages.Select(p => p.Text));
