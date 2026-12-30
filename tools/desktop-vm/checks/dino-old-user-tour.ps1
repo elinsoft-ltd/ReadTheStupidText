@@ -98,6 +98,18 @@ function Send-Wheel {
     Start-Sleep -Milliseconds 400   # fixed-wait: the page scrolls
 }
 
+function Find-AnyStoreCard {
+    # Any card with a place on screen: a home left scrolled down has its first StoreCard off screen, with an empty rectangle.
+    $root = Get-DinoWindow
+    $cond = New-Object System.Windows.Automation.PropertyCondition($script:AutomationElement::AutomationIdProperty, 'StoreCard')
+    return Invoke-UiaSearch -What 'the Store cards' -Search {
+        foreach ($card in $root.FindAll($script:TreeScope::Descendants, $cond)) {
+            if (-not $card.Current.BoundingRectangle.IsEmpty) { return $card }
+        }
+        return $null
+    }
+}
+
 function Set-StoreScrolledBehindBooks {
     # Slice 778: leaves the Store built, its home scrolled down, the Books tab in front and the shelf locked. Returns the Top of the home's first card (the Free books row) at the start of the home.
     Send-TourRequest 'done'   # no tour while the Store is opened and scrolled
@@ -106,7 +118,7 @@ function Set-StoreScrolledBehindBooks {
     Wait-VisibleName $HoldRingName 15 'FAIL the gate did not open from the lock' | Out-Null
     Pass-Gate | Out-Null
     Invoke-Uia (Wait-VisibleId 'GalleryStore' 15 'FAIL no Store row on the unlocked shelf')
-    Wait-VisibleId 'StoreCard' 30 'FAIL the Store home shows no book card' | Out-Null
+    Wait-Until { Find-AnyStoreCard } 30 'FAIL the Store home shows no book card' | Out-Null
     Focus-DinoWindow
     for ($turn = 0; $turn -lt $TopTurns; $turn++) { Send-Wheel $WheelUp $WheelHeights[$turn % $WheelHeights.Count] }
     $top = (Wait-VisibleId 'StoreCard' 10 'FAIL the Store home shows no book card at its start').Current.BoundingRectangle.Top
