@@ -54,13 +54,31 @@ Decided by this session, shown in the plan the owner answered with "plan it":
 
 **B. The Worker lets the kept books download**
 
-*In progress (claimed).*
-**Touches, part B:** `worker/stories.ts` (over 20 lines), `worker/kept-free.ts` (new) (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/stories.test.mjs` (over 20 lines), `worker/events.test.mjs` (under 20 lines), `PRIVACY.md` (under 20 lines)
+*Built (part B, 2026-12-30, PR #2815), not merged yet.*
+**Touches, part B:** `worker/stories.ts` (over 20 lines), `worker/kept-free.ts` (new) (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/stories.test.mjs` (over 20 lines), `worker/events.test.mjs` (under 20 lines), `PRIVACY.md` (under 20 lines), `docs/analytics/events.md` (under 20 lines)
 **Waits for:** none
 
 - [x] **B1.** `paidDenial`: with no proof, or one the store refuses, `X-Kept-Free: 1` opens the book's package, audio and listening files when the id is on the list. The print files never. The answer is cached as a proven paid file is (`PAID_CACHE`), never in a shared cache.
 - [x] **B2.** Tests: the header opens each of the 4 while paid; it opens no other paid book; without it a paid book still answers 402; the switch off answers as today.
 - [x] **B3.** The `kept_free` event and its details in the closed lists. Check the privacy text; it changes only if this sends anything new about a person (it does not: no id is sent).
+
+*Built (part B):*
+
+- `worker/kept-free.ts` holds the closed list of the 4 ids and the exact-value header check (`X-Kept-Free: 1`).
+- `keptFreePasses` in `worker/stories.ts` gives the proven-file answer (`PAID_CACHE`) for a missing or refused proof only. A real proof goes first; the switch off, the rate limit and "cannot verify" answer as before; `print-access` never takes the pass.
+- `kept_free` is accepted with the details `shelf`, `download`, `update` and `refused`.
+- `PRIVACY.md` needed no change for this part: nothing about a person is sent and no app sends the event yet.
+- Checks: the `test-map.mjs run` for e58fcdb passed `worker-node`, `shared-tests`, `dino-usage` and `dino-file-readers` on GitHub (skipped on the PC for that reason); `npm run typecheck` passed. No device check for part B: it changes only the Worker and no app sends the header yet; the device lines in Verification need part A.
+- Not live on merge: the PR merges in a night batch with the skip-CI marker, which Workers Builds skips. The Worker with this change goes live with the next Workers Builds deploy of `main`; part A must not be released before that is confirmed.
+
+*From review (part B):* `D:/ReadTheStupidText-worktrees/reviews/s773b-medium.md` (medium): 0 important findings, 5 small, none fixed in code.
+
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s773b-medium.md` findings 5/5 "the pass is a plain header, so anyone who sends"
+- Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s773b-medium.md`): "the line must land with the index pass or part A, before the app sends it" - the `kept_free` row is now in `docs/analytics/events.md`; the count list in `PRIVACY.md` does not name the event yet and is left for part A to add before the app sends it.
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s773b-medium.md`): "but the rule only checks the source and the detail" - rated small, so left in this pull request: the comment in `worker/events/dino.ts` says the book is one of the 4, while any store book is accepted.
+- Skipped #3 (`D:/ReadTheStupidText-worktrees/reviews/s773b-medium.md`): "a test gap with no wrong behaviour" - rated small, so left in this pull request: the listening route with the header and a refused proof on audio have no test of their own.
+- Skipped #4 (`D:/ReadTheStupidText-worktrees/reviews/s773b-medium.md`): "the pass is a plain header, so anyone who sends" - this is the recorded design (Decisions above and Decision 181): there is no account, so the header can be made up, and it reaches those 4 books only.
+- Skipped #5 (`D:/ReadTheStupidText-worktrees/reviews/s773b-medium.md`): "no test ties the two lists together" - the app's list does not exist yet; the test belongs to part A.
 
 **C. Everything that assumes today's 4 free books follows the live list**
 **Touches, part C:** `src/Dino/DinoReader.App/Testing/FullShelfPlan.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/TestStore.cs` (over 20 lines), `tools/dino/full-shelf-books.json` (under 20 lines), `tools/dino/alexa-book-names.mjs` (under 20 lines), `worker/alexa.test.mjs` (under 20 lines), `tests/Dino/DinoReader.Tests/StoreHomeTests.cs` (under 20 lines), `.maestro/dino/*.yaml` (over 20 lines), `tools/desktop-vm/checks/dino-*.ps1` (under 20 lines)
@@ -75,3 +93,21 @@ Decided by this session, shown in the plan the owner answered with "plan it":
 - `node .github/scripts/test-map.mjs run`.
 - Device (S21 and an iPhone build) with the test store: install with the 4 books as free, switch them to paid, restart: all 4 open, one is removed and downloaded again, one updates. A clean install sees them as books to buy.
 - Windows VM: the same with `TestStore`.
+
+## Review
+
+Part B.
+
+- `D:/ReadTheStupidText-worktrees/reviews/s773b-medium.md` (level medium): 0 important, 5 small, none fixed in code.
+
+#### Not yet verified
+
+- [session] Part B: the live Worker runs this change. Confirm the Workers Builds deploy of `main` that includes it before part A is released.
+
+#### Small review findings (not fixed)
+
+- PRIVACY.md:154 the count list does not name `kept_free`; part A adds it before the app sends the event (reviews/s773b-medium.md #1)
+- worker/events/dino.ts:221 the comment says the book is one of the 4, but the rule accepts `kept_free` about any store book (reviews/s773b-medium.md #2)
+- worker/stories.test.mjs:235 no test of the listening route with the header, nor of a refused proof on audio (reviews/s773b-medium.md #3)
+- worker/kept-free.ts:18 the header can be made up by anyone, which opens those 4 books only; the recorded design, Decision 181 (reviews/s773b-medium.md #4)
+- worker/kept-free.ts:9 no test ties the Worker's 4 ids to the app's list; part A adds it (reviews/s773b-medium.md #5)
