@@ -828,8 +828,22 @@ async function refreshAuthToken(request: SonosRequest, links: SonosLinks, note?:
     throw new SoapFault(FaultCode.AuthTokenExpired, FaultMessage.NotLoggedIn);
   }
   const tokens = login === null ? null : await guarded(() => refreshTokens(db, login, clock(links)));
-  if (tokens === null) throw new SoapFault(FaultCode.AuthTokenExpired, FaultMessage.NotLoggedIn);
+  if (tokens === null) {
+    await noteRefusedRefresh(request, links, noteStep);
+    throw new SoapFault(FaultCode.AuthTokenExpired, FaultMessage.NotLoggedIn);
+  }
   return resultResponse(SonosAction.RefreshAuthToken, tokensXml(tokens));
+}
+
+/** Slice 780: a refused refresh is counted with its login reason too (no login, no key, a household we never linked, or an old token). Best effort: a failed read never changes the answer. */
+async function noteRefusedRefresh(request: SonosRequest, links: SonosLinks, noteStep?: NoteStep): Promise<void> {
+  if (noteStep === undefined) return;
+  const login = request.login;
+  try {
+    noteStep(login === null ? LinkStep.LoginMissing : login.key === null ? LinkStep.LoginPartial : await refusedLoginStep(request, true, links));
+  } catch {
+    // no-fallback: a count is best effort and never changes the answer
+  }
 }
 
 /** The three SMAPI link calls (the caller checked `isLinkAction`). */

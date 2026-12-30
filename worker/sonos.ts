@@ -49,8 +49,9 @@ async function requireCountedHome(parsed: SonosRequest, text: string, links: Son
 }
 
 function countRefusedLogin(parsed: SonosRequest, text: string, links: SonosLinks, usage: SpeakerUsage, request: Request): void {
-  const work = refusedLoginStep(parsed, hasLoginToken(text), links)
-    .then((step) => recordLinkStep(usage, step, request))
+  // Slice 780: the reason is read from D1 only when a row can be written (telemetry on), so a switched-off count costs no read.
+  const work = usage.telemetryEnabled().catch(() => false) // no-fallback: an unreadable switch counts as off
+    .then(async (on) => (on ? recordLinkStep(usage, await refusedLoginStep(parsed, hasLoginToken(text), links), request) : false))
     .catch(() => false); // no-fallback: a count is best effort and never changes the answer
   usage.defer?.(work);
 }

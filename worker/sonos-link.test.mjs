@@ -178,7 +178,7 @@ test("getDeviceAuthToken asks Sonos to retry until the app confirms, then gives 
   const confirmed = await w.api({ op: "confirm", code, language: "fa" });
   assert.equal(confirmed.status, 200);
   assert.equal(confirmed.json.callback, `sonos://sonos.com/applink?code=${code}&state=STATE42`);
-  const done =await w.soap("getDeviceAuthToken", `<ns:householdId>${HOME_1}</ns:householdId><ns:linkCode>${code}</ns:linkCode>`);
+  const done = await w.soap("getDeviceAuthToken", `<ns:householdId>${HOME_1}</ns:householdId><ns:linkCode>${code}</ns:linkCode>`);
   assert.equal(done.status, 200);
   assert.match(between(done.text, "authToken"), /^[0-9a-f]{64}$/);
   assert.match(between(done.text, "privateKey"), /^[0-9a-f]{64}$/);
@@ -1366,17 +1366,23 @@ test("assetlinks.json and apple-app-site-association name the Dino app, and _hea
 });
 
 // Slice 479 B1/B2: an old connection is told to authorize again, and each step and fault is counted with nothing that names a home.
+// Slice 780: waits for every deferred count, including the ones a count hands over while it runs.
+async function drain(pending) {
+  for (let seen = 0; seen < pending.length; seen = pending.length) await Promise.allSettled(pending.slice(seen));
+}
+
 function countedWorld() {
   const w = world();
   const points = [];
-  const usage = { dataset: { writeDataPoint: (point) => points.push(point) }, telemetryEnabled: async () => true };
+  const pending = [];
+  const usage = { dataset: { writeDataPoint: (point) => points.push(point) }, telemetryEnabled: async () => true, defer: (work) => pending.push(work) }; // Slice 780: the counts are awaited through `defer`, not by a fixed wait
   const soap = async (action, inner = "", login = null) => {
     const request = new Request("https://dino.test/sonos", { method: "POST", body: envelope(action, inner, login) });
     const response = await handleSonos(request, bucket, "", serveObject, usage, undefined, w.links);
     return response.text();
   };
   const api = async (body) => (await handleSonos(new Request("https://dino.test/sonos", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }), bucket, "", serveObject, usage, undefined, w.links)).status;
-  const details = async () => (await new Promise((resolve) => setTimeout(resolve, 20)), points.map((point) => point.blobs.filter((blob) => /^(sonos_|app_link|confirm_|token_|refresh|login_|refused:|Client\.|Server\.)/.test(blob))));
+  const details = async () => (await drain(pending), points.map((point) => point.blobs.filter((blob) => /^(sonos_|app_link|confirm_|token_|refresh|login_|refused:|Client\.|Server\.)/.test(blob))));
   return { w, soap, api, details, points };
 }
 
@@ -1412,6 +1418,10 @@ test("every link step and fault is counted once, with the step or fault code and
     ["sonos_fault", "Client.AuthTokenExpired:getMetadata"],
     ["sonos_link", "login_old_token"],
   ]);
+  // Slice 780: a refused refresh gets its login reason too (a wrong key for a linked household is an old login).
+  await soap("refreshAuthToken", "", { ...login, key: "0".repeat(64) });
+  const refused = (await details()).slice(rows.length).map((row) => row[1]);
+  assert.deepEqual([...refused].sort(), ["Client.AuthTokenExpired:refreshAuthToken", "login_old_token"],"a refused refresh is counted with its reason");
   assert.equal(points.find((point) => point.blobs.includes("confirm_ok")).blobs.includes("1.4.0"), true, "the confirm's app version is kept");
   const everything = JSON.stringify(points);
   for (const secret of [HOME_1, code, login.token, login.key]) assert.ok(!everything.includes(secret), "no household, code or token reaches a row");
