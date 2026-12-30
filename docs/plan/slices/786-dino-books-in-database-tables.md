@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Planned (2026-12-30; 3 parts). needs owner: a yes to the database design below. Nothing is built before it. A, then B, then C. Owner, 2026-12-30: "this is prioroty 8" (what the 8 counts is being asked; no numbered priority exists in the plan or on the board).*
+*Planned (2026-12-30; 3 parts). Database design approved by the owner 2026-12-30: "ok, the design looks good". A, then B, then C. Owner, 2026-12-30: "this is prioroty 8" (what the 8 counts is being asked; no numbered priority exists in the plan or on the board).*
 
 Owner, 2026-12-30:
 
@@ -48,13 +48,13 @@ Follows [Slice 754](754-dino-shop-always-shows-books-prices-and-buy.md) part A, 
 - No 5xx since the deploy. No answer took near the app's 45 s limit, so the `store:store_timeout` rows are not explained by this.
 - `wallTimeMs` also counts work done after the answer, so it overstates requests that were served from a copy. Only the 61% that waited for a build are quoted above.
 
-## Database design (for the owner's yes)
+## Database design (approved by the owner, 2026-12-30)
 
-19 tables in the existing D1 database `dino-stats`, beside the play counts the tags are worked out from. Every table is in second normal form, and third: a column depends on the whole key and on nothing but the key.
+18 tables in the existing D1 database `dino-stats`, beside the play counts the tags are worked out from. Every table is in second normal form, and third: a column depends on the whole key and on nothing but the key.
 
 | Table | One row is | Key |
 | --- | --- | --- |
-| `books` | a book: access, version, pages, minutes, date added | `book_id` |
+| `books` | a book: access, version, pages, minutes, date added, download sizes | `book_id` |
 | `book_texts` | a book's title, blurb and credit in one language | book, language |
 | `languages` | a language, with its place in the list | `language_code` |
 | `age_ranges` | an age range, such as 1 to 5 | `age_range_id` |
@@ -63,9 +63,8 @@ Follows [Slice 754](754-dino-shop-always-shows-books-prices-and-buy.md) part A, 
 | `book_authors` | a writer of a book, in order | book, author |
 | `themes`, `book_themes` | a theme; a book's theme | code; book, theme |
 | `tags`, `book_tags` | New, Kids' favourite, Popular; a book's tag now | code; book, tag |
-| `book_packages` | a download of a book (standard, hd, quick, preview) | book, kind |
-| `book_audio` | a book's sound in one language | book, language |
-| `book_audio_older_readers` | an older app reader that can play that sound | book, language, reader |
+| `book_sound_versions` | facts about a book's sound in one language: version, size, length (the sound file stays in the bucket) | book, language |
+| `book_sound_older_readers` | an older app reader that can play that sound | book, language, reader |
 | `products` | something sold in the stores | `product_id` |
 | `product_books` | a book a product unlocks | product, book |
 | `store_countries` | a store in a country, with its currency | store, country |
@@ -77,6 +76,8 @@ Where 2NF decided the shape:
 - Currency depends on the store and country only, which is part of the price's key. So it is in `store_countries`, not on every price.
 - An author's name in a language depends on the author, not the book. So it is in `author_names`, not beside `book_authors`.
 - Titles and blurbs depend on book and language together, so they leave `books`.
+
+Changed with the owner before the yes: a book's downloads are columns of `books` (they depend on the book alone), the sound tables say in their name that they hold no sound, and there is no index for "books with sound in a language", because the phone filters by itself.
 
 One column is kept as published although it repeats data: `books.author_line`, the combined line older apps show ("Traditional" and credits do not always follow from the authors).
 
@@ -91,11 +92,10 @@ Each primary key already serves "everything of this book". On top of those:
 | `book_authors (author_id, book_id)` | an author's books |
 | `book_themes (theme_code, book_id)` | a theme's books |
 | `book_tags (tag_code, book_id)` | New, Popular |
-| `book_audio (language_code, book_id)` | books with sound in a language |
 | `product_books (book_id, product_id)` | which products unlock this book (the paid check) |
 | `product_prices (store_code, country_code, product_id)` | one country's prices |
 
-Checked 2026-12-30 in SQLite (D1's engine) with 23 made-up books in 22 languages and 4,025 prices: the script runs, every query of the list and all 7 needs above use an index or a primary key, and the whole list (9 queries, 1,725 rows) reads in about 1.2 ms. That is the engine alone, without the network to D1. With 23 books a full scan would be as fast; the indexes are for growth and for Slice 776.
+Checked 2026-12-30 in SQLite (D1's engine) with 23 made-up books in 22 languages (prices left out of the last run): the script runs, every query of the list and all 6 needs above use an index or a primary key, and the whole list (8 queries, 1,633 rows) reads in about 1 ms. That is the engine alone, without the network to D1. With 23 books a full scan would be as fast; the indexes are for growth and for Slice 776.
 
 ### Prices
 
@@ -129,6 +129,10 @@ CREATE TABLE books (
   format_version    INTEGER NOT NULL,           -- the .dino format
   page_count        INTEGER,
   minutes           INTEGER,
+  standard_bytes    INTEGER,                    -- download sizes; null hd or quick: not offered
+  hd_bytes          INTEGER,
+  quick_bytes       INTEGER,
+  has_preview       INTEGER NOT NULL DEFAULT 0 CHECK (has_preview IN (0, 1)),
   added_at          TEXT,                       -- ISO 8601, UTC (or a date for older books)
   has_cover         INTEGER NOT NULL DEFAULT 0 CHECK (has_cover IN (0, 1)),
   inside_pictures   INTEGER NOT NULL DEFAULT 0 CHECK (inside_pictures BETWEEN 0 AND 3),
@@ -188,14 +192,7 @@ CREATE TABLE book_tags (
 ) WITHOUT ROWID;
 CREATE INDEX ix_book_tags_tag ON book_tags (tag_code, book_id);
 
-CREATE TABLE book_packages (
-  book_id TEXT NOT NULL REFERENCES books ON DELETE CASCADE,
-  kind    TEXT NOT NULL CHECK (kind IN ('standard', 'hd', 'quick', 'preview')),
-  bytes   INTEGER,
-  PRIMARY KEY (book_id, kind)
-) WITHOUT ROWID;
-
-CREATE TABLE book_audio (
+CREATE TABLE book_sound_versions (
   book_id        TEXT NOT NULL REFERENCES books ON DELETE CASCADE,
   language_code  TEXT NOT NULL REFERENCES languages,
   version        INTEGER NOT NULL,
@@ -206,13 +203,12 @@ CREATE TABLE book_audio (
   has_preview    INTEGER NOT NULL DEFAULT 0 CHECK (has_preview IN (0, 1)),
   PRIMARY KEY (book_id, language_code)
 ) WITHOUT ROWID;
-CREATE INDEX ix_book_audio_language ON book_audio (language_code, book_id);
-CREATE TABLE book_audio_older_readers (
+CREATE TABLE book_sound_older_readers (
   book_id        TEXT NOT NULL,
   language_code  TEXT NOT NULL,
   reader_version INTEGER NOT NULL,
   PRIMARY KEY (book_id, language_code, reader_version),
-  FOREIGN KEY (book_id, language_code) REFERENCES book_audio ON DELETE CASCADE
+  FOREIGN KEY (book_id, language_code) REFERENCES book_sound_versions ON DELETE CASCADE
 ) WITHOUT ROWID;
 
 CREATE TABLE products (
@@ -266,7 +262,7 @@ CREATE TABLE paperbacks (
 ## Work items
 
 **A. The tables, the sync and the list**
-**Waits for:** the owner's yes to the design
+**Waits for:** none (the design is approved)
 
 - [ ] **A1.** `worker/schema/books.sql` as above, applied by the schema step of the deploy or by hand first.
 - [ ] **A2.** The sync: read the bucket as today's build does, compare hashes, write the changed books in one transaction. It writes nothing when a read fails, when it finds no book, or when more than half of the listed books are gone; each logs one line. The time and result of the last run go in the existing `meta` table.

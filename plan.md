@@ -19,7 +19,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
-| 786 | Dino: the books live in database tables, the list answers at once, and the server's times reach Ninjalog | planned (2026-12-30; 3 parts, A then B then C); needs owner: a yes to the database design in the slice file, nothing is built before it | | | [786](docs/plan/slices/786-dino-books-in-database-tables.md) |
+| 786 | Dino: the books live in database tables, the list answers at once, and the server's times reach Ninjalog | planned (2026-12-30; 3 parts, A then B then C); database design approved by the owner 2026-12-30 | | | [786](docs/plan/slices/786-dino-books-in-database-tables.md) |
 | 785 | Dino: the Russian and Ukrainian "story of" lines have wrong grammar | planned (2026-12-30) | | | [785](docs/plan/slices/785-dino-ru-uk-story-of-lines.md) |
 | 777 | Dino Plus: "The growing library" page, real savings, day-5 reminder | planned (2026-12-30; 2 parts); part A uses Slice 775 part A's prices (merged, #2825) | | | [777](docs/plan/slices/777-dino-plus-growing-library.md) |
 | 776 | Dino store: search in every story language, author pages, new rows and filters | planned (2026-12-30; 3 parts), part C starts after Slice 775 part E (part A is merged, #2825). It shows their offers and paperbacks | | | [776](docs/plan/slices/776-dino-store-search-authors-filters.md) |
