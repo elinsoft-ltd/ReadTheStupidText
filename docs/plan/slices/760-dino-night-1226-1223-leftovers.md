@@ -178,7 +178,7 @@ Findings files, in `D:\ReadTheStupidText-worktrees\reviews\` (no cloud review th
 
 #### Not yet verified
 
-- **You:** listen for the pig in Dino Reader on this PC | Item 14: open Dino Reader from the Start menu, open The Three Little Pigs and let it read page 5; right after "Not by the hair of my chinny chin chin!" you should hear a pig. Say yes or no.
+- (answered yes, 2026-12-31) listen for the pig in Dino Reader on this PC | Item 14: open Dino Reader from the Start menu, open The Three Little Pigs and let it read page 5; right after "Not by the hair of my chinny chin chin!" you should hear a pig. Say yes or no.
 
 #### Index notes (for the index pass)
 
@@ -194,3 +194,5 @@ Findings files, in `D:\ReadTheStupidText-worktrees\reviews\` (no cloud review th
 - `docs/plan/unverified.md`, Slice 750 block: the animal-sound line becomes the `**You:**` line under *Not yet verified* above; it is one step, so list it once.
 - `plan.md`, row 760: only item 14 is left (the owner listens for the pig).
 - `docs/plan/small-findings.md`: add the `ios-sim-replace.sh:120` line under *Small review findings* above.
+
+**Owner's answer, 2026-12-31:** yes, the pig is heard on page 5 of The Three Little Pigs (item 14 accepted).
