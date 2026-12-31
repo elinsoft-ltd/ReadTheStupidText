@@ -1,9 +1,9 @@
 ### Slice 773 — Dino: people who already have the free books keep them, and new users get two others
 **Product:** Dino
 
-*2026-12-31 cleanup check (verdict: keep open, for A6 only): A6 is still not built (`FetchAudioPackAsync` in `DinoTestCommands.cs` on `origin/main` has no kept-free step). The free list change waits on the owner's go and is not this slice's work (moved to *Outstanding work* in `plan.md`). The "no release holds part A" blocker of 2026-12-30 is over in part: `dino-v1.152.3` holds A and B and Microsoft serves 1.152.3.0; the App Store (1.150.6) and the Google Play page (1.150.18) do not have it. Minimum versions are not raised (android and ios 1.140.4, windows 1.149.0), the 4 books are still free on the live list, and their products are missing on Google Play and the App Store (Microsoft unverified; Play's answer for X Marks was HTTP 503).*
+*2026-12-31 cleanup check (its verdict, keep open for A6 only, came before A6 was built). The free list change waits on the owner's go and is not this slice's work (moved to *Outstanding work* in `plan.md`). The "no release holds part A" blocker of 2026-12-30 is over in part: `dino-v1.152.3` holds A and B and Microsoft serves 1.152.3.0; the App Store (1.150.6) and the Google Play page (1.150.18) do not have it. Minimum versions are not raised (android and ios 1.140.4, windows 1.149.0), the 4 books are still free on the live list, and their products are missing on Google Play and the App Store (Microsoft unverified; Play's answer for X Marks was HTTP 503).*
 
-*Planned: parts A (PR #2818, 23b95abed), B (PR #2815, 2bfa43bed) and C (PR #2814, 7c444253a) are merged; left: A6 (buildable). The owner's go for the free list change (C3) is in Outstanding work.*
+*Part A is complete in PR #2912 (A6, not merged yet). Parts A (PR #2818, 23b95abed), B (PR #2815, 2bfa43bed) and C (PR #2814, 7c444253a) are merged. Left: the checks under Not yet verified, and the owner's go for the free list change (C3), which is in Outstanding work.*
 
 split-ok: the owner asked on 2026-12-30 to "split the work into slices"; this one must be released before the free list changes, the five others need not wait for that.
 
@@ -46,8 +46,7 @@ Decided by this session, shown in the plan the owner answered with "plan it":
 
 **A. The app counts the old free copies as owned**
 
-*In progress (claimed).*
-*Built (part A, 2026-12-30), merged as PR #2818 (23b95abed); A6 is open.*
+*Built (part A, 2026-12-30), merged as PR #2818 (23b95abed); A6 built 2026-12-31 in PR #2912, not merged yet.*
 **Touches, part A:** `src/Dino/DinoReader.Core/BookAccess.cs` (over 20 lines), `src/Dino/DinoReader.Core/SubscriptionAccess.cs` (over 20 lines), `src/Dino/DinoReader.Core/KeptFreeBooks.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/StoryBackupState.cs` (over 20 lines), `src/Dino/DinoReader.Core/StoryBackupWriter.cs` (under 20 lines), `src/Dino/DinoReader.Core/StoryBackupReader.cs` (under 20 lines), `src/Dino/DinoReader.App/BackupPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/BookUpdater.cs` (under 20 lines), `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `src/Dino/DinoReader.App/Purchases/SubscriptionStore.cs` (over 20 lines), `src/Dino/DinoReader.App/Purchases/BookPurchases.cs` (under 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/KeptFreeBooksTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/BookAccessTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/StoryBackupTests.cs` (over 20 lines), `PRIVACY.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines), `tools/phone/checks/kept-free-books.ps1` (new) (over 20 lines), `tools/phone/checks/paid-shelf-kept-owned.ps1` (under 20 lines), `tools/phone/test-run-checks.ps1` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.cs` (under 20 lines), `.maestro/dino/high-res-choice-phone.yaml` (under 20 lines), `.maestro/dino/high-res-choice-tablet.yaml` (under 20 lines), `.maestro/dino/high-res-limited-then-wifi.yaml` (under 20 lines), `.maestro/dino/ios-read-audio.yaml` (under 20 lines), `.maestro/dino/premade-audio-ja.yaml` (under 20 lines), `.maestro/dino/premade-audio-past-roar.yaml` (under 20 lines), `.maestro/dino/premade-audio-starter.yaml` (under 20 lines), `.maestro/dino/premade-audio-zh.yaml` (under 20 lines), `.maestro/dino/reel-lion.yaml` (under 20 lines), `.maestro/dino/reel-pigs-read.yaml` (under 20 lines), `.maestro/dino/reel-prep.yaml` (under 20 lines), `.maestro/dino/text-card-cut-lines.yaml` (under 20 lines)
 **Waits for:** B (the Worker must know the new event and header first)
 
@@ -58,8 +57,15 @@ Decided by this session, shown in the plan the owner answered with "plan it":
 - [x] **A3.** A backup carries the kept ids (only ids on the list, checked on reading as every backup value is). Restoring adds them and never removes or downgrades a record. An older backup without them restores as today.
 - [x] **A4.** The `kept_free` count, with a test per detail. Name `kept_free` in the count list of `PRIVACY.md`, and add a test that the app's 4 ids are the Worker's (`worker/kept-free.ts`); both left over from part B's review.
 - [x] **A5.** (unit tests in `KeptFreeBooksTests`; the S21 and Windows VM runs are recorded below, what did not run is under *Not yet verified*) Tests: each of the 4 becomes paid and still opens, updates and downloads for a phone with the `Free` record, and for one with a copy but no record; a phone without either sees it as a book to buy; any other book with a `Free` record stays locked (Decision 177); offline and before the first completed store read nothing locks; a backup and restore on an empty install keeps them. The same on Android, iOS and Windows (shared code).
-- [ ] **A6.** The Debug hook `fetch-audio-pack` fetches a kept-free book with `X-Kept-Free: 1` (it records the book `Free` first), so `premade-audio-past-roar`, `reel-prep` and `reel-lion` still get The Lion and the Mouse and its audio pack once it is paid. `high-res-choice-phone`, `high-res-choice-tablet` and `high-res-limited-then-wifi` ask for The Lion and the Mouse and The Little Red Hen: with A6 and the new free list both download and open, so correct their header comments (they say exactly one is free) and run them. Six more flows fetch the audio pack of a book that turns paid and need the same: `premade-audio-starter`, `premade-audio-ja`, `premade-audio-zh`, `reel-pigs-read`, `ios-read-audio` (The Three Little Pigs; its line 3 still says "free book") and `text-card-cut-lines` (The Gingerbread Man). Run them too, also on the new list. Not built by PR #2818, which merged before this item reached main; open.
-  - Built (cloud batch s773a-b1, not run): `FetchAudioPackAsync` calls `BookSales.RestoreKept([storeId])` before the list, book and pack requests (a listed id with no record gets `Free`; an existing record and any unlisted book stay as they are). The three `high-res-*` flows now fetch and open The Lion and the Mouse only (one `open-book`, so no second reading screen), with their header comments corrected; the comments of `ios-read-audio`, `reel-prep` and `reel-lion` no longer call the book free. Still to run on a device (the PC): the flows named above, each before and after the free list changes.
+- [x] **A6.** The Debug hook `fetch-audio-pack` fetches a kept-free book with `X-Kept-Free: 1` (it records the book `Free` first), so `premade-audio-past-roar`, `reel-prep` and `reel-lion` still get The Lion and the Mouse and its audio pack once it is paid. `high-res-choice-phone`, `high-res-choice-tablet` and `high-res-limited-then-wifi` ask for The Lion and the Mouse and The Little Red Hen: with A6 and the new free list both download and open, so correct their header comments (they say exactly one is free) and run them. Six more flows fetch the audio pack of a book that turns paid and need the same: `premade-audio-starter`, `premade-audio-ja`, `premade-audio-zh`, `reel-pigs-read`, `ios-read-audio` (The Three Little Pigs; its line 3 still says "free book") and `text-card-cut-lines` (The Gingerbread Man). Run them too, also on the new list. Not built by PR #2818, which merged before this item reached main.
+  - Built (cloud batch s773a-b1; run results below): `FetchAudioPackAsync` calls `BookSales.RestoreKept([storeId])` before the list, book and pack requests (a listed id with no record gets `Free`; an existing record and any unlisted book stay as they are). The three `high-res-*` flows now fetch and open The Lion and the Mouse only (one `open-book`, so no second reading screen), with their header comments corrected; the comments of `ios-read-audio`, `reel-prep` and `reel-lion` no longer call the book free.
+  - Checked (2026-12-31, build key `6a49995fc361`, today's live list, where the 4 books are still free). Some flows did not finish or start; they are listed under *Not yet verified*.
+    - Phone emulator PASS: `premade-audio-starter` 78.8 s, `premade-audio-ja` 91.8 s, `premade-audio-past-roar` 62.3 s (`HOOK fetch-audio-pack ok 1ca50c6936cc44788b992726784e8132 fa v7`), `high-res-choice-phone` 55.4 s, `premade-audio-zh` 85.9 s.
+    - Tablet emulator PASS: `high-res-choice-tablet` 156.5 s (`[HighRes] choice 1ca50c69... v27 device=Tablet network=Unmetered highres=True size=High`).
+    - iOS simulator PASS: `ios-read-audio` 305 s, 46 premade clip lines (https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/52988867277).
+    - PC: `test-map.mjs run` PASS, 9 groups, 2991 test cases; the Android Debug and Windows Debug app builds had 0 errors.
+    - Logs: `D:/ReadTheStupidText-worktrees/reviews/s773a-a6-device`, `D:/ReadTheStupidText-worktrees/reviews/s773a-device`; the tablet pass is in `D:/ReadTheStupidText-worktrees/reviews/s773a-2-highres.log`.
+  - Analytics, A6: none: the hook exists only in Debug builds, which never send analytics.
 
 *Changed while building (part A, device checks):*
 
@@ -88,6 +94,8 @@ Decided by this session, shown in the plan the owner answered with "plan it":
 - Skipped #5 (`D:/ReadTheStupidText-worktrees/reviews/s773a-medium-2.md`): "such a request carries the header" - rated small: the file is claimed by open PR #2816.
 - Skipped #6 and #7 (`D:/ReadTheStupidText-worktrees/reviews/s773a-medium-2.md`): "two answers for one book" - rated small, so left in this pull request.
 - Skipped #1, #2, #3, #4, #5 and #6 (`D:/ReadTheStupidText-worktrees/reviews/s773a-medium-3.md`): "Step 7 cannot see whether a kept book would lose its Buy button" - all six rated small, so left in the phone check.
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s773a-2-medium.md` findings 1/1 "but they are never requested"
+- Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s773a-2-medium.md`): "but they are never requested" - rated small: a comment only, no effect when the flow runs, and the 402 wording is older than this change.
 
 **B. The Worker lets the kept books download**
 
@@ -132,7 +140,7 @@ Decided by this session, shown in the plan the owner answered with "plan it":
 **Waits for:** none
 
 - [x] **C1.** List every place that names a free book (app test data, flows, VM checks, Alexa names) and make each read the live list, or accept either set, so nothing fails on the day the list changes. `StarterUpdate` and the onboarding sample name books by content, not by price, and stay.
-  `premade-audio-past-roar`, `reel-prep` and `reel-lion` need The Lion and the Mouse itself and are carried by A6 (part A); until A6 is built the list change breaks them.
+  `premade-audio-past-roar`, `reel-prep` and `reel-lion` need The Lion and the Mouse itself and are carried by A6 (part A, built in PR #2912).
 - [x] **C2.** Alexa reads the free store books: check that the skill, its favourites and its texts name no book that leaves the list, and that The Little Red Hen and The Tortoise and the Hare play there.
 - [x] **C3.** Prepare the change of the free list as a content change, not merged: `access` in the six books' `book.json`. Write the exact steps here, in this order: the release is out, the minimum version is raised, the 4 store products are on sale in all three stores, then the change.
 - [x] **C4.** Windows VM check: wait for the home cards before reading them. `Open-RoundBookFromHome` (`tools/desktop-vm/checks/dino-store.ps1:561`) reads the home cards once with no wait; this is likely why part A's first `dino-store` run failed (not proven). Not changed in part A: the file is claimed by the open part C PR (#2814).
@@ -208,7 +216,7 @@ The products of The Little Red Hen and The Tortoise and the Hare stay on sale: n
 
 - iPhone simulator (`dinoreader-ios-sim.yml`), the seven store flows named above, first on today's list: each passes as before. Then on the new list with the part A build: each still passes, and the shelf shows a book at the start.
 - Android emulator, `high-res-choice-phone.yaml`, `high-res-choice-tablet.yaml`, `high-res-limited-then-wifi.yaml` then `high-res-swap-on-wifi.yaml`. Run on the emulators on 2026-12-30 on today's list: the first three pass (Lion downloads and opens, the Hen is refused, Lion stays on screen). `high-res-swap-on-wifi` first failed 2 of 2 on a missing `fetching the high-res pack of` line, because the limited flow left the app alive and that process fetched as Wi-Fi came back; the limited flow now ends with `stopApp`. After that the swap flow's own process logs the fetch and the swap of three packs, but the 10-minute budget ended the run in its last wait. Still to do: one complete pass of the pair, `run-flows.ps1 -App dino -Instance tablet -Flow high-res-limited-then-wifi,high-res-swap-on-wifi`. The four flows on the new list (Hen downloads, Lion is refused): not run, only possible after the list change.
-- `premade-audio-past-roar`, `reel-prep`, `reel-lion`: not changed, not run.
+- `premade-audio-past-roar`, `reel-prep`, `reel-lion`: not changed or run by part C; carried by A6 (`premade-audio-past-roar` passed on 2026-12-31, the two reel flows are listed under part A).
 - The C3 commands as a sequence: not run. Only step 3's proof line was run alone (2026-12-30, read-only, from this worktree): exit 1, all four `missing` on Play and the App Store, as expected before step 3.
 - Android emulator and S21, `.maestro/dino/store-home.yaml`, `store-preview.yaml`, `dino-plus-page.yaml`, `ios-preview-language.yaml` (iOS): open as before (their only change is a comment).
 - Windows VM (`dino-store-shots.ps1` and the other two named above): nothing in them changed; run once after the list change to see the Pigs package still opens.
@@ -252,6 +260,7 @@ Part A:
 - `D:/ReadTheStupidText-worktrees/reviews/s773a-medium.md` (level medium, check pass over those fixes): 0 important, 1 small, not fixed.
 - `D:/ReadTheStupidText-worktrees/reviews/s773a-medium-2.md` (level medium, batch 3): 0 important, 7 small, none fixed in code.
 - `D:/ReadTheStupidText-worktrees/reviews/s773a-medium-3.md` (level medium, the phone check scripts): 0 important, 6 small, none fixed.
+- `D:/ReadTheStupidText-worktrees/reviews/s773a-2-medium.md` (level medium, item A6): 0 important, 1 small, not fixed.
 
 Part B.
 
@@ -266,8 +275,12 @@ Part B.
 - [phone] Part A: the Worker download with the `X-Kept-Free` header was not exercised on a device.
 - [phone] Part A: the Buy button of a kept book on a new phone was not pressed by the new check.
 - (2026-12-31: PR #2816 merged on 2026-12-30, so the claim named here is gone; this is stale comment text, not a check, and is carried in `docs/plan/small-findings.md`.) [session] Part A, left for the PC: `BookSales.Kept.cs` (`IsKeptForRequest` and the `IsKeptAndSold` comment no longer describe the request-time answer) and `StoreFileProof.cs` (the `IsKeptRequest` comment still says "no proof") are claimed by open PR #2816's glob and were not edited; only their comments are stale.
-
+- [phone] Part A, A6: `high-res-limited-then-wifi` then `high-res-swap-on-wifi` have not finished, and the first of them was changed by A6. Three tries on 2026-12-31 were cut by the 10-minute limit or refused because another session held the emulator or the PC lock; no flow step failed. Run `run-flows.ps1 -App dino -Instance tablet -Flow high-res-limited-then-wifi,high-res-swap-on-wifi`.
+- [phone] Part A, A6: `text-card-cut-lines` was not started (the PC lock was held). Run `run-flows.ps1 -App dino -Flow text-card-cut-lines` on the phone emulator.
+- [phone] Part A, A6: `reel-prep`, `reel-lion` and `reel-pigs-read` were not started (the PC lock was held); A6 changed only comments in the first two and nothing in the third. Run them through `tools/emulator/record-reel.ps1`, `reel-prep` with `-PushFrom` a folder of the paid books' packages (fetched by `.github/scripts/fetch-shelf-packages.mjs <folder>`).
+- [phone] Part A, A6: every A6 flow again after the free list changes (the owner's go, C3, in *Outstanding work* of `plan.md`); until then the `Free` record the hook writes is not what lets the download through. `full-shelf` downloads kept books through the store client without this hook and may need the same record then (not in A6's Touches, not changed).
 
 #### Small review findings (not fixed)
 
 - 20 lines, moved to docs/plan/small-findings.md (19 of parts A and B, and one for the stale comments in `BookSales.Kept.cs` named under *Not yet verified*). Two more lines were fixed by item A4 and not moved: `PRIVACY.md` now names `kept_free`, and `KeptFreeBooksTests.cs` ties the app's 4 ids to `worker/kept-free.ts`.
+- .maestro/dino/reel-lion.yaml:29 the comment says the paid books answer 402 during shelf-audio, but they are never requested (reviews/s773a-2-medium.md #1)
