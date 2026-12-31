@@ -21,14 +21,15 @@ Each book is one row. It moves through these states, in this order:
 | `illustration-paused` | The owner put a high-priority book first. This one waits until that book is drawn. | Coordinator, when the priority book leaves `illustrating` |
 | `waiting-for-final-approval` | Text, translations, pictures, audio and the owner's picked front and back cover are done. The owner looks at the whole book. | Owner: "approved" |
 
-When the owner gives final approval, the book is packed and shipped (create-dino-story step 7 and the 7b store
-product), and **its row is removed from this file** in the same docs change. Git history keeps the record.
+When the owner gives final approval, the book is packed and shipped at once (create-dino-story step 7; it waits for
+no store), and **its row is removed from this file** in the same docs change. Git history keeps the record.
 
 ## Rules
 
 - **Order.** The table is in queue order, top first. The next `translated` book to enter `illustrating` is the
   highest one in the table.
-- **Free books.** Add `access: free` to a free book's row when it is planned, so no store product is made for it (as its own item in the State cell, e.g. "`planned` (access: free)"; the products job reads it at `text-approved`, before the book's folder is on `main`).
+- **New books are Dino Plus only (owner, 2026-12-31; Slice 793).** No new book is sold on its own in any store: no store product is made or asked for in any state, and no book waits for a store before it is published. Nothing is written in the row or in `book.json` for it.
+- **Free books.** Add `access: free` to a free book's row when it is planned, as its own item in the State cell, e.g. "`planned` (access: free)"; its `book.json` says `access: "free"`.
 - **One book in illustration.** Two illustrators may still draw that one book at once, in page groups. Only page drawing counts for this rule: the `setup` sheets (characters, line-up, places) of a book in `story-approved` or `listening-review` do not, though the machine-wide cap of two illustrators at once still holds.
 - **High priority.** When the owner names a book as high priority, it moves to the top of the table and its text and
   translation go first. When it is ready for pictures, the book in `illustrating` becomes `illustration-paused`:
@@ -52,7 +53,7 @@ product), and **its row is removed from this file** in the same docs change. Git
   the coordinator render the Farsi audio (`tools/dino/premade-audio`, Farsi only) and send the same review page with a play button
   per page. The owner then corrects the reading and the Farsi text; each fix re-renders only the changed clips. When the
   owner says it is right, the book is `text-approved` and the other 13 translations start.
-- **Characters and places early (owner, 2026-12-17, replacing the 2026-11-30 rule that the characters were shown and approved in `illustrating`, before any page).** "After I approved the story, you have enough to create the characters and places for each book in parallel with generating the farsi voices. ... when I reviewed and approved the stories, I can just review the characters and farsi audio and leave you to generate images by your own, before my last full review." So at `story-approved` the coordinator starts, in parallel, the Farsi audio and the illustrator's `setup` mode (character sheets, line-up, place sheets). The `listening-review` page shows the characters, the places and the Farsi audio (at 1.75x) together, and "text approved" approves all of them. After `text-approved` the pages are drawn with no further owner OK; the only owner step left is the full review (`waiting-for-final-approval`). A character change the owner asks for after that is a redraw of the affected pages. Store products still start at `text-approved`, unchanged.
+- **Characters and places early (owner, 2026-12-17, replacing the 2026-11-30 rule that the characters were shown and approved in `illustrating`, before any page).** "After I approved the story, you have enough to create the characters and places for each book in parallel with generating the farsi voices. ... when I reviewed and approved the stories, I can just review the characters and farsi audio and leave you to generate images by your own, before my last full review." So at `story-approved` the coordinator starts, in parallel, the Farsi audio and the illustrator's `setup` mode (character sheets, line-up, place sheets). The `listening-review` page shows the characters, the places and the Farsi audio (at 1.75x) together, and "text approved" approves all of them. After `text-approved` the pages are drawn with no further owner OK; the only owner step left is the full review (`waiting-for-final-approval`). A character change the owner asks for after that is a redraw of the affected pages.
 - **What the owner hears later (owner, 2026-11-30).** Once the English audio is rendered (with the translations), the
   coordinator sends a private listening page (nothing waits on it). The characters and places are no longer shown in `illustrating`: see the 2026-12-17 rule above.
 - **Free to use everywhere.** A retold tale must be public domain in every country Dino sells in. Retell from the old

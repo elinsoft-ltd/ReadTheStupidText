@@ -78,7 +78,7 @@ A `started` without a later `done` or `failed` in the same session is a download
 
 ## Can't buy and prices shown (Slice 647)
 
-The app sends `store:billing_error` and `store:prices_missing` only after the whole retry schedule (2, 5 and 15 s, and again when the network returns) found no price, so these rows are people who really could not buy. `prices_missing` ends with the price groups left without a price (`store:prices_missing:standard`, up to four joined with `+`, `none` for a book with no group); `store:buy_ask_failed:<32-hex book id>` is a Buy press whose own product the store could not be asked for. Keep all of them apart from our own server's store errors (`store:store_failed`, `store:store_timeout`, `store:store_no_network` and the other `store_*` causes): those are the Worker or the network, never the store's prices.
+With paid books listed, the app sends `store:billing_error` and `store:prices_missing` when the retry schedule ends (2, 5 and 15 s; at once for a failure not worth asking again, such as BILLING_UNAVAILABLE) with a paid book still unpriced and the device online; it does not wait for the later triggers (network back, app to front), so a price can still follow. A read with no paid book, or of the subscription alone, sends at once (`PriceProblemLedger` in `src/Dino/DinoReader.Core/PriceReport.cs`). `prices_missing` ends with the price groups left without a price (`store:prices_missing:standard`, up to four joined with `+`, `none` for a book with no group); `store:buy_ask_failed:<32-hex book id>` is a Buy press whose own product the store could not be asked for. Keep all of them apart from our own server's store errors (`store:store_failed`, `store:store_timeout`, `store:store_no_network` and the other `store_*` causes): those are the Worker or the network, never the store's prices.
 
 ```sql
 SELECT blob9 AS detail, SUM(double1) AS rows
@@ -86,6 +86,17 @@ FROM dino_usage
 WHERE blob1 = 'fallback' AND blob6 <> '99.0.0' AND timestamp > NOW() - INTERVAL '7' DAY
   AND (blob9 LIKE 'store:billing_error%' OR blob9 LIKE 'store:prices_missing%' OR blob9 LIKE 'store:buy_ask_failed%')
 GROUP BY detail ORDER BY rows DESC
+```
+
+The first launches' can't-buy rows per session (Slice 792). A session's second row has `double3` = the session total, sent at the next flush: it is not a second time stamp of a failure. Code 3 (BILLING_UNAVAILABLE) is left out of the 1%/5% target, from both the failures and the launches, and is always shown beside it. Slice 792 counted versions 1.141.5 and later only.
+
+```sql
+SELECT blob7 AS platform, blob10 AS country, blob6 AS version, blob16 AS session, blob9 AS detail, double4 AS store_code, MAX(double3) AS times
+FROM dino_usage
+WHERE blob1 = 'fallback' AND blob18 = 'first' AND blob6 <> '99.0.0' AND timestamp > NOW() - INTERVAL '30' DAY
+  AND (blob9 LIKE 'store:billing_error%' OR blob9 LIKE 'store:prices_missing%' OR blob9 LIKE 'store:buy_ask_failed%')
+GROUP BY platform, country, version, session, detail, store_code
+ORDER BY session, detail
 ```
 
 `prices_shown` has detail `live:<try>` or `saved:<try>` (try 1 to 9; `saved` is a price from the last 24 hours shown after the store answered without one), sent once per session. `prices_recovered` has detail `<first failure's reason>:<store code>` (-1 = none): a retry worked after a failure, so it counts the errors the retries hid. The share of first launches that got a price is the sessions with a `prices_shown` row over the sessions with an `app_opened` row, both with `blob18 = 'first'` (`installAge`):

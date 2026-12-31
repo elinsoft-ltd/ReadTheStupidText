@@ -19,6 +19,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 795 | Dino: the Russian and Ukrainian "the story of" lines | planned (2026-12-31) | | | [795](docs/plan/slices/795-dino-ru-uk-story-of-line.md) |
 | 794 | Dino: leftovers of night 2026-12-30-0443 | planned (2026-12-31) | | | [794](docs/plan/slices/794-dino-leftovers-of-night-1230.md) |
 | 793 | Dino: new books only via Dino Plus | planned (3 parts) | | | [793](docs/plan/slices/793-dino-new-books-are-dino-plus-only.md) |
 | 792 | Dino: Android readers who get no price on their first launch | planned (2026-12-31) | | | [792](docs/plan/slices/792-dino-android-no-price-first-launch.md) |
