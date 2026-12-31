@@ -369,14 +369,83 @@ function Test-FocusLeftApp {
     return ($pidOut -ne 0 -and @(Get-Process DinoReader.App -ErrorAction SilentlyContinue | ForEach-Object Id) -notcontains [int]$pidOut)
 }
 
-function Move-FocusAway {
-    # Gives the taskbar the focus while the button is down; false when Dino Reader kept it.
+$VkLeftWindows = 0x5B
+$StartHostNames = @('StartMenuExperienceHost', 'SearchHost', 'SearchApp')
+Add-Win32Members -Name FocusSwitch -MemberDefinition '[DllImport("user32.dll")] public static extern bool AttachThreadInput(uint attach, uint attachTo, bool on); [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId(); [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr h, System.Text.StringBuilder name, int max);'
+
+function Get-FrontWindow {
+    # The window in front: its thread, process name and window class; $null when there is none.
+    $handle = [Win32.ForePid]::GetForegroundWindow()
+    if ($handle -eq [IntPtr]::Zero) { return $null }
+    $pidOut = [uint32]0
+    $thread = [Win32.ForePid]::GetWindowThreadProcessId($handle, [ref]$pidOut)
+    $class = New-Object System.Text.StringBuilder 256
+    [Win32.FocusSwitch]::GetClassName($handle, $class, $class.Capacity) | Out-Null
+    return @{ Thread = $thread; Process = (Get-Process -Id $pidOut -ErrorAction SilentlyContinue).ProcessName; Class = "$class" }
+}
+
+function Format-FrontWindow {
+    $front = Get-FrontWindow
+    if (-not $front) { return 'no window was in front' }
+    return "in front: $($front.Process) (window class $($front.Class))"
+}
+
+function Set-FrontAttached {
+    # SetForegroundWindow with this thread attached to the thread of the window in front, so the foreground lock can let it through.
+    param([IntPtr] $Handle)
+    $front = Get-FrontWindow
+    $own = [Win32.FocusSwitch]::GetCurrentThreadId()
+    $attached = $false
+    try {
+        if ($front) { $attached = [Win32.FocusSwitch]::AttachThreadInput($own, $front.Thread, $true) }
+        [NativeKeys]::SetForegroundWindow($Handle) | Out-Null
+    } finally { if ($attached) { [Win32.FocusSwitch]::AttachThreadInput($own, $front.Thread, $false) | Out-Null } }
+}
+
+function Test-FocusLeftSoon {
     foreach ($i in 1..5) {
-        [NativeKeys]::SetForegroundWindow((Get-TaskbarElement).Current.NativeWindowHandle) | Out-Null
         Start-Sleep -Milliseconds 400
         if (Test-FocusLeftApp) { return $true }
     }
     return $false
+}
+
+function Move-FocusAway {
+    # While the button is down: tries each way to give another process the focus. Returns @{ Way; Front }; Way is $null when Dino Reader kept the focus. No Esc here: it is Cancel.
+    $ways = [ordered]@{
+        'SetForegroundWindow on the taskbar with the input attached' = { Set-FrontAttached (Get-TaskbarElement).Current.NativeWindowHandle }
+        'the Windows key' = { [NativeKeys]::Chord($VkLeftWindows) }
+    }
+    foreach ($way in $ways.Keys) {
+        & $ways[$way]
+        if (Test-FocusLeftSoon) { return @{ Way = $way; Front = (Format-FrontWindow) } }
+    }
+    return @{ Way = $null; Front = (Format-FrontWindow) }
+}
+
+function Close-StartMenu {
+    # Esc goes out only while a Start host is in front, so it cannot reach Dino Reader. Not Press-Key: that focuses Dino Reader first.
+    foreach ($i in 1..3) {
+        if (-not ($StartHostNames | Where-Object { Test-AppInFront $_ })) { return }
+        [NativeKeys]::Chord($VkEscape)
+        Start-Sleep -Milliseconds 700
+    }
+}
+
+function Restore-DinoFocus {
+    Close-StartMenu
+    Set-FrontAttached (Get-DinoWindow).Current.NativeWindowHandle
+    Focus-DinoWindow
+}
+
+function Test-FocusLostDrag {
+    # Another process takes the focus while a cover is dragged; NOT RUN unless one really was in front during the drag.
+    param($Tiles)
+    Start-DragOn $Tiles[1]; Move-DragTo ($Tiles[0].X) ($Tiles[0].Y)
+    try { $away = Move-FocusAway } finally { Release-Mouse; Restore-DinoFocus }
+    if (-not $away.Way) { throw "NOT RUN: Dino Reader kept the focus during the drag, so no focus was lost; $($away.Front)" }
+    $drawn = Assert-AllDrawn 'focus-lost-during-drag' 'ReorderTileTitle'
+    return "$drawn; focus moved by $($away.Way), $($away.Front)"
 }
 
 function Test-EscDuringDrag {
@@ -448,14 +517,10 @@ function Test-DragEnd {
         if ($Way -eq 'release-outside-window') { return (Test-ReleaseOutside) }
         $t = Get-LayerTiles
         if ($Way -eq 'esc-during-drag') { return (Test-EscDuringDrag $t) }
+        if ($Way -eq 'focus-lost-during-drag') { return (Test-FocusLostDrag $t) }
         switch ($Way) {
             'drop-other-spot' { Drag-Tile $t[1] $t[0] }
             'drop-own-spot' { Start-DragOn $t[0]; Move-DragTo ($t[0].X) ($t[0].Y); Release-Mouse }
-            'focus-lost-during-drag' {
-                Start-DragOn $t[1]; Move-DragTo ($t[0].X) ($t[0].Y)
-                try { $left = Move-FocusAway } finally { Release-Mouse; Focus-DinoWindow }
-                if (-not $left) { throw 'NOT RUN: Dino Reader kept the focus during the drag, so no focus was lost' }
-            }
             'second-drag-at-once' { Drag-Tile $t[1] $t[0]; $t2 = Get-LayerTiles; Start-DragOn $t2[0]; Move-DragTo ($t2[1].X) ($t2[1].Y); Release-Mouse }
         }
         return (Assert-AllDrawn $Way 'ReorderTileTitle')
