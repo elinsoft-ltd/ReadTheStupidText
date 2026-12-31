@@ -242,6 +242,13 @@ Read before the claim (2026-12-31): the author page is Slice 776's and is not on
 
 - 4 lines, moved to docs/plan/small-findings.md
 
+*From review:* (part D)
+
+- review read: `reviews/s775d-high.md` findings 9/9 "a paid book with no price that is not Plus only becomes PricesLoading, but its row draws no strip"
+- review read: `reviews/s775d-medium.md` findings 3/3 "the book page is hidden once, but the next SyncCoveredPages sets it back"
+- High review, 3 important: #1 (loading strip), #2 (older flows meet "Thank you!": a Debug build shows it only after `fake-purchases thanks=1`) and #3 (cover the pages under it, Back is a counted choice) fixed in commit 3058c861d. Medium review on the fixes, 1 important (#1, a later sync unhid the book page): fixed in commit 4b34a372d; the medium file lists every changed file of the branch.
+- Small, not fixed: high #4 to #9 (listed under *Not yet verified (part D)*), medium #2 and #3.
+
 *From review:* (part C)
 
 The findings files are in `D:/ReadTheStupidText-worktrees/reviews`; check with `--root D:/ReadTheStupidText-worktrees`.
