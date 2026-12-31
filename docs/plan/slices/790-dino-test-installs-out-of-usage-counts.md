@@ -42,7 +42,7 @@ Usage counts must hold only real store users. Rows from installs that are not st
 
 1. [x] iOS: the probe is done (above). Build decision 1 in the Worker.
 2. [x] Android: the search is done (above). Build decision 2 in the app.
-3. [ ] Tests for both rules: Worker (above, equal and below the public version; 1.150.10 against 1.150.9; lookup failing, timing out and answering nonsense; cached version used, expired one asked again; Android, Windows and beta counts never ask Apple; no lookup for a batch without iOS counts) and `Shared.Tests` (the `.dbg` rule, the store package, an unreadable package id).
+3. [x] Tests for both rules: Worker (above, equal and below the public version; 1.150.10 against 1.150.9; lookup failing, timing out and answering nonsense; cached version used, expired one asked again; Android, Windows and beta counts never ask Apple; no lookup for a batch without iOS counts) and `Shared.Tests` (the `.dbg` rule, the store package, an unreadable package id).
 4. [x] Put the rule in `worker/CLAUDE.md` (the Robot-exclusion paragraph) through *Rules to lift* in this file; do not edit `worker/CLAUDE.md` on this branch.
 
 ## Built (batch 1, 2026-12-31)
