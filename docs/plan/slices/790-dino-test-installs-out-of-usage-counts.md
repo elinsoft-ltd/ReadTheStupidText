@@ -48,10 +48,25 @@ Usage counts must hold only real store users. Rows from installs that are not st
 ## Built (batch 1, 2026-12-31)
 
 - **Worker (item 1):** `worker/events/public-version.ts` holds the lookup (Apple's `lookup?id=6825053435`, 2 s `AbortSignal.timeout`, `resultCount` 1 and `results[0].version` checked against `VERSION_PATTERN`), the KV cache (key `applookup:6825053435`, value `<read at ms>|<version>`, `expirationTtl` 900 s, also expired by the passed-in clock) and the number-by-number compare. `handleEvents` (`worker/events/batch.ts`) takes the fetch and clock as an optional fifth argument (default: the real ones) and the KV store from `env.STORE_DEDUP`. A count that would go to production and is iOS is asked about once per batch; above the public version it goes to `DINO_USAGE_BETA` only, never teed. No KV store, a failure, a timeout, a bad answer or a KV error means production as before, and a failure is never cached. No existing test sends an iOS count together with a KV store, and no KV store means no lookup, so none reaches the network.
-- **App (item 2):** `UsageEligibility.IsTestPackage` (ends in `.dbg`, ordinal) read in `UsageGate.IsTestInstall` on Android; an unreadable id is not a test install. **Not built here:** `UsageGate.cs` (MAUI/Android; written and reread only).
+- **App (item 2):** `UsageEligibility.IsTestPackage` (ends in `.dbg`, ordinal) read in `UsageGate.IsTestInstall` on Android; an unreadable id is not a test install. The cloud session could not compile `UsageGate.cs`; the PC did on 2026-12-31: the Dino Android head (Debug, android-x64) and the Dino Windows Release package both built.
 - **Harness search:** every device harness drives only `uk.sirous.dinoreader.dbg` and already writes the marker (`tools/emulator/install-debug.ps1`, `tools/CLAUDE.md` on `Assert-DevPackage`), so none relies on a `.dbg` install being counted. Crash reports share `CheckBuild`, so a `.dbg` install now reports `TestInstall` there too; a sideloaded install already has the `Dev` channel and sends no crash report, so nothing changes. `fold-follow.sh`, `record-reel.ps1` and `pull-app-records.ps1` only name the package.
-- **Not checked:** the Cloudflare docs (developers.cloudflare.com) were refused by the session's network policy, so the KV `expirationTtl` minimum (60 s, from memory) and `AbortSignal.timeout` in Workers were not read there; 900 s is above that minimum.
+- **Cloudflare docs read 2026-12-31:** KV `expirationTtl` minimum is 60 s (https://developers.cloudflare.com/kv/api/write-key-value-pairs/), so 900 s is valid; `AbortSignal.timeout()` is supported in Workers and needs an active request context (https://developers.cloudflare.com/changelog/post/2026-08-19-abort-signal-global-scope/), which is how it is used here.
 - Comments made untrue were updated: `UsageFacts.IsTestInstall`, the `UsageGate.IsNonStoreInstall` note and `InstallChannels.IsIosSandboxReceipt`.
+
+**Going live:** the Worker part is deployed by Cloudflare Workers Builds, which skips a merge whose subject carries the skip marker, so it is not live until a Workers Builds run of `main` succeeds. The app part goes out with the next scheduled Dino release.
+
+## Review
+
+*From review:* findings file `D:\ReadTheStupidText-worktrees\reviews\s790-high.md` (level high, sha dea953540): 0 important, 4 small, not fixed. No important finding, so no fix round and no second review.
+
+review read: D:\ReadTheStupidText-worktrees\reviews\s790-high.md findings 4/4 "a failed Apple lookup is not cached, so each iOS batch retries it"
+
+#### Small review findings (not fixed)
+
+- worker/events/public-version.ts:108 a failed Apple lookup is not cached, so each iOS batch that needs it asks again, up to 2 s each time (reviews/s790-high.md #1)
+- worker/events/public-version.ts:8 the lookup URL names no `country`, and Apple's lookup can lag a release, so real users of a just-released version count in beta until it catches up (accepted cost in decision 1) (reviews/s790-high.md #2)
+- worker/events/batch.ts:205 an App Review or TestFlight install whose version is equal to or below the public one still counts in production (reviews/s790-high.md #3)
+- src/Shared/Sirous.Reading.Mobile.Shared/Usage/UsageGate.cs:174 the `.dbg` read sits in the Android `#if` branch, which the cloud session could not compile (reviews/s790-high.md #4)
 
 ## Rules to lift
 
@@ -62,3 +77,4 @@ For `worker/CLAUDE.md`, in the Robot-exclusion paragraph ("Robot and own-machine
 ## Not yet verified
 
 - Live check after release: a build above the public version lands in `dino_usage_beta` and none of its rows in `dino_usage`.
+- No device check was run: the `.dbg` rule shows nothing on screen, its pure rule is covered in `UsageEligibilityTests`; the read of the real package id on a phone is not exercised.
