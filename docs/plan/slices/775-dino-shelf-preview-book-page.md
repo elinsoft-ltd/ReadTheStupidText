@@ -239,6 +239,7 @@ The findings files are in `D:/ReadTheStupidText-worktrees/reviews`; check with `
 #### Small review findings (not fixed)
 
 - 17 lines, moved to docs/plan/small-findings.md
+- `StoreClientQuickSwitchWiringTests.TheWatchIsSizedByThePackageFetched_NotByTheRewrittenListedBytes(Standard)` failed once and passed on the rerun, on `main`'s code without this part (PR #2871, 2026-12-31: expected StandardKept, got QuickSwitched); cause not found
 - tests/Dino/DinoReader.Tests/KnownListingTests.cs:86 the 200-book listing is sized in chars, not in bytes as its comment's real weight is (reviews/s775c2-medium.md #2)
 - src/Dino/DinoReader.App/StoreClient.cs:182 one cap is compared with file bytes here and with chars in `ParseSaved` (reviews/s775c2-medium.md #3)
 - src/Dino/DinoReader.Core/SavedListMemory.cs:101 a load that throws is not kept, so every later ask reads and reports again (reviews/s775c2-b3-medium-2.md #1)
