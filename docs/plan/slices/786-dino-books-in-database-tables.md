@@ -355,7 +355,7 @@ Start condition: part C has been live for a day, so D2 has rows to test against.
 **Touches, part G:** `worker/store-notifications/books.ts` (under 20 lines), `worker/store-notifications.test.mjs` (over 20 lines)
 **Waits for:** none
 
-- [ ] **G1.** `worker/store-notifications/books.ts` reads the whole folder (page after page until the end, no limit of 5,000 files), so the first sale of a single book is counted before the tables arrive. B2 then replaces the read. Test: a folder of 7 pages with the book on the last one resolves it.
+- [x] **G1.** `worker/store-notifications/books.ts` reads the whole folder (page after page until the end, no limit of 5,000 files), so the first sale of a single book is counted before the tables arrive. B2 then replaces the read. Test: a folder of 7 pages with the book on the last one resolves it.
 
 ## Verification
 
