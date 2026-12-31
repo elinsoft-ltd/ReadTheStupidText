@@ -172,3 +172,5 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | puff, puff, puff (running uphill) | هِن‌هِن‌کُنون | an unmarked «هن‌هن‌کنان» | the spoken word, marked so the voice says hen-hen-konun (writer, boy-who-cried-wolf, 2026-12-30; not yet heard) |
 | (so that they) hear | بِشنَوَن («صداشو بِشنَوَن») | «بشنون» | marked so the voice says beshnavan (review, boy-who-cried-wolf page 3, 2026-12-31; not yet heard) |
 | Aoooo! (a wolf's howl) | «عووووو!» | «زوزه!» | the sound itself; the tag is «زوزه کشید» (writer, boy-who-cried-wolf, 2026-12-30; not yet heard) |
+| lonely, "I was lonely", "I'm lonely!" (the feeling) | «احساسِ تنهایی کردن»: «احساسِ تنهایی می‌کردم»، «من احساسِ تنهایی می‌کنم!» | «تنها بودم»، «من این‌جا تنهام!» | owner, boy-who-cried-wolf pages 15 and 18, 2026-12-31: "wrong translation"; «تنها» only says nobody is there |
+| "Who wants to come and sit with me?" | «کی میاد پیشِ من؟» | «کی میاد پیشِ من بشینه؟» | owner, boy-who-cried-wolf page 18, 2026-12-31 |
