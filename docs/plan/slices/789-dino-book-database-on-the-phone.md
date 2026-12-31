@@ -124,7 +124,7 @@ By the planning session:
 
 **E. Windows asks for the list compressed**
 
-*In progress: part E built 2026-12-31, not yet verified by Windows VM `dino-store`, the two Android flows or the released app.*
+*In progress: part E built 2026-12-31, merged as PR #2923 (7c4e3f2e1), not yet verified by Windows VM `dino-store`, the two Android flows or the released app. Parts A to D are open.*
 
 ## Built (part E, batch 1, 2026-12-31)
 
@@ -160,11 +160,7 @@ review read: `reviews/s789e-high.md` findings 5/5 "phones rely on their handlers
 
 #### Small review findings (not fixed)
 
-- src/Dino/DinoReader.App/StoreListClient.cs:18 E1 says "every platform" but only Windows asks; nothing checks the phones' handlers on a phone (reviews/s789e-high.md #1)
-- tests/Dino/DinoReader.Tests/ListCompressionTests.cs:193 a read or write error in the loopback server is rethrown on dispose, and its head read has no cancel token (reviews/s789e-high.md #2)
-- tests/Dino/DinoReader.Tests/ListCompressionTests.cs:153 the list-client test counts the name `ListHttp`, so a comment naming it breaks the test (reviews/s789e-high.md #3)
-- tests/Dino/DinoReader.Tests/ListCompressionTests.cs:131 the list read has no time limit, so a dead test server hangs the run (reviews/s789e-high.md #4)
-- src/Dino/DinoReader.App/StoreListClient.cs:1 indented with 4 spaces, where `StoreClient.cs` and `OwnMusicStore.cs` use tabs (reviews/s789e-high.md #5)
+- 5 lines, moved to docs/plan/small-findings.md
 
 ## Verification
 

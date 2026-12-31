@@ -6,6 +6,30 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 
 The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of-night-1230.md), part B.
 
+### Slice 793: Dino: new books are sold only through Dino Plus
+
+- .github/workflows/dino-new-books-push.yml:68 the weekly push still passes `--require-sale-products` and the store keys, with `tools/dino/new-books-push/send.mjs:247` (reviews/s793a-high.md #1)
+- .github/scripts/book-store-ready.mjs:159 a mistyped book name passes the readiness check and exits 0 (reviews/s793a-high.md #2)
+- .github/scripts/book-prices.mjs:6 the comment here and in `.github/workflows/dino-book-prices.yml:6` still names the deleted `dino-book-store-products.yml` (reviews/s793a-high.md #3)
+- site/dino/privacy.html:228 part C: the sentence says a family using Sonos or Alexa "also has" records, too broad for Alexa, where rows exist only after a favourite is saved or the weekly line is said ("may also have") (reviews/s793c-2-check.md #1)
+- site/dino/privacy.html:247 part C: the deletion request asks for "which account link it is", but the Alexa skill has no account linking, so the weekly-reminder row cannot be identified that way; wording from before this slice (reviews/s793c-2-check.md #2)
+- docs/store-listings/dino/draft-793-some-books.md:13 part C: the draft, `play.md:42` and `appstore.md:48` still say nothing about the buyer or purchase is stored, untrue for a subscriber who links Sonos (reviews/s793c-2-medium.md #3)
+- site/dino/privacy.html:150 part C: "On Sonos (optional)" says the database keeps "only these things", but `worker/schema/sonos-homes.sql` also has `claim_hash`, `prev_token_hash`, `prev_token_at` and `prev_proof_hash`; older wording, any fix goes in both repos (not from a review file)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:2172 part B: with two or more locked books that are all only in Dino Plus, the banner body still ends "Some books can also be bought to keep"; nothing shipped reaches it (reviews/s793b-high.md #1)
+- src/Dino/DinoReader.App/Purchases/OpenPurchases.cs:10 part B: the `OpenPurchase` doc comment still says `BookId` is null for a plan (reviews/s793b-high.md #3)
+
+### Slice 789: Dino: the book list lives in a database on the phone (part E)
+
+- src/Dino/DinoReader.App/StoreListClient.cs:18 E1 says "every platform" but only Windows asks; nothing checks the phones' handlers on a phone (reviews/s789e-high.md #1)
+- tests/Dino/DinoReader.Tests/ListCompressionTests.cs:193 a read or write error in the loopback server is rethrown on dispose, and its head read has no cancel token (reviews/s789e-high.md #2)
+- tests/Dino/DinoReader.Tests/ListCompressionTests.cs:153 the list-client test counts the name `ListHttp`, so a comment naming it breaks the test (reviews/s789e-high.md #3)
+- tests/Dino/DinoReader.Tests/ListCompressionTests.cs:131 the list read has no time limit, so a dead test server hangs the run (reviews/s789e-high.md #4)
+- src/Dino/DinoReader.App/StoreListClient.cs:1 indented with 4 spaces, where `StoreClient.cs` and `OwnMusicStore.cs` use tabs (reviews/s789e-high.md #5)
+
+### Slice 773: Dino: people who already have the free books keep them (item A6)
+
+- .maestro/dino/reel-lion.yaml:29 the comment says the paid books answer 402 during shelf-audio, but they are never requested (reviews/s773a-2-medium.md #1)
+
 ### Slice 791: Dino: the old Mac TestFlight upload job is removed
 
 - .github/workflows/release-dino.yml:543 The upload step's comment counts against a job limit of 75; the limit is 85. Not fixed (small). (reviews/s791-b1-high.md #1)
