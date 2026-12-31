@@ -12,6 +12,7 @@ const RERUN_WORKFLOW = readWorkflow('rerun-no-runner.yml');
 
 // macOS workflows that are not watched on purpose: ios.yml is Read The Stupid Text only and run by hand (owner, 2026-12-24).
 const NOT_WATCHED = ['ios'];
+const MAC_IN_CALLED_WORKFLOW = ['release-dino'];
 const WATCHED = ['release-rtst', 'release-dino', 'dinoreader-ios', 'dinoreader-ios-sim', 'store-screenshots'];
 
 const job = (id, name, conclusion, stepCount) => ({ id, name, conclusion, steps: Array.from({ length: stepCount }, (_, i) => ({ number: i + 1 })) });
@@ -185,7 +186,8 @@ test('every workflow with a macOS runner is watched or a named exception', () =>
         .map(readWorkflow)
         .filter((text) => /^\s+runs-on:.*\b(?:xcode|macos)-/m.test(text))
         .map((text) => text.match(/^name: (.+)$/m)[1].trim());
-    assert.deepEqual(macOs.sort(), [...watchedNames(), ...NOT_WATCHED].sort());
+    // Slice 791: release-dino has no macOS job of its own any more; its iPhone build is the called dinoreader-ios.yml job, and a run with no Mac for it is still watched.
+    assert.deepEqual(macOs.sort(), [...watchedNames().filter((name) => !MAC_IN_CALLED_WORKFLOW.includes(name)), ...NOT_WATCHED].sort());
 });
 
 // Slice 733 part E: the one later run for an outside cause.
@@ -306,10 +308,4 @@ test('the workflow gives the job time for the 30-minute wait and passes the work
     const minutes = Number(RERUN_WORKFLOW.match(/timeout-minutes: (\d+)/)[1]);
     assert.ok(minutes >= OUTSIDE_WAIT_SECONDS / 60 + 10, String(minutes));
     assert.match(RERUN_WORKFLOW, /RUN_NAME: \$\{\{ github\.event\.workflow_run\.name \}\}/);
-});
-
-test('Slice 710: a Mac fallback upload that got no runner after the API upload failed is rerun once, alone', () => {
-    const failedApiUpload = job(20, 'testflight-submit-dino', 'failure', 6);
-    const noMac = job(21, 'testflight-submit-dino-mac', 'cancelled', 0);
-    assert.deepEqual(planRerun(RELEASE_RUN, [failedApiUpload, noMac]).args, ['run', 'rerun', '51594320165', '--job', '21']);
 });

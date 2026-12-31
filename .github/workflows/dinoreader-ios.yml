@@ -10,7 +10,7 @@ name: dinoreader-ios
 #     team-wide iOS secrets AND DINOREADER_IOS_PROVISIONING_PROFILE_BASE64 exist): builds the
 #     signed App Store .ipa (profile "Dino Reader App Store") and uploads it to the draft
 #     release as DinoReader-<version>.ipa; release-dino.yml's testflight-submit-dino sends it to
-#     App Store Connect after the publish (through the API from ubuntu; testflight-submit-dino-mac is only its fallback, Slice 710). With the profile secret empty nothing is signed
+#     App Store Connect after the publish (through the API from ubuntu, Slice 710). With the profile secret empty nothing is signed
 #     and nothing is uploaded.
 # Signing material lives in a temp keychain removed in an `always()` step.
 # Zero Actions artifacts (Batch 8): don't add actions/upload-artifact for build outputs.
