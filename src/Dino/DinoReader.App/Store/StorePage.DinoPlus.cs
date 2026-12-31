@@ -96,6 +96,7 @@ public partial class StorePage
 
 	private void OnMemberBadgeClicked(object? sender, EventArgs e) // no-tap-count: see above
 	{
+		_client.Sales.Purchases.PlanBook = null; // Slice 793: the badge names no book, and an earlier book must not stay on a later plan count
 		RecordPlusOpened(StoreUsage.FromMemberBadge, null); // Slice 648 E5b
 		OpenMemberSheet();
 	}

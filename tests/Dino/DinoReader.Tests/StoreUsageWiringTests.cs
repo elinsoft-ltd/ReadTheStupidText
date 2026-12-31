@@ -123,6 +123,7 @@ public class StoreUsageWiringTests
         Assert.Contains("_usage.RecordShelfBook(UsageEventName.DinoPlusOpened, bookId, UsageEvent.NoLanguage, from);", Method(preview, "private void RecordPlusOpened(string from, string? bookId)", "private void RecordFiltersApplied("));
         Assert.Contains("return new PurchaseCount(what, outcome, offer, PlanBook);", Method(Purchases, "private PurchaseCount? CountOf(", "return book is null ? null"));
         Assert.Contains("_openPurchases.Begin(productId, askedOffer, count.BookId, count.Language,", Purchases);
+        Assert.Contains("_client.Sales.Purchases.PlanBook = null;", Method(plus, "private void OnMemberBadgeClicked(", "OpenMemberSheet();")); // the badge opens no plan from a book: an earlier book never stays
     }
 
     [Fact]
