@@ -41,6 +41,7 @@ public class ClientLabelTests
     [InlineData("1.0/evil")]
     [InlineData("1.0\r\nX-Other: 1")]
     [InlineData("a b")]
+    [InlineData("1.0\n")]
     [InlineData("é1.0")]
     [InlineData("1.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0")]
     public void An_odd_version_gives_the_fixed_word_and_never_throws(string? version)
