@@ -395,13 +395,22 @@ Nothing reads the tables yet, so this part cannot change what a customer sees.
 - src/pages/dino/privacy.astro:208 (elinsoft-site) "(not web page visits)" can read as if a web page visit leaves no record, though the pages' own `/api/` requests get a row; the same wording is at `site/dino/privacy.html:209` (D:/elinsoft-site-worktrees/reviews/s786c-medium.md #1)
 
 **D. Dashboard and alerts**
+
+*Part D built 2026-12-31 (PR #2910): dashboard and alerts are live in Ninjalog.*
 **Touches, part D:** `docs/analytics/ninjalog-queries.md` (under 20 lines); the rest is the Ninjalog dashboard `api-health` and its alerts
 **Waits for:** C (shows its rows)
 
 *Replaced 2026-12-31 (plan cleanup): the start condition "part C has been live for a day; a session that starts earlier ends with a `no-try` line" is dropped, since no work item waits on a date. Part C's Worker has been deployed since 2026-12-31 08:23 UTC. Build D1 and D2 now and backtest D2 on the rows there are; checking the alert numbers again on a full day of rows is a Watch line in plan.md.*
 
-- [ ] **D1.** On the Ninjalog dashboard `api-health` (built 2026-12-30 from what phones report): median and 95th percentile of `ms` by route and by country, share of lists by `source`, 5xx by route, hang-ups, the last book updates. `release` and `unknown` are shown apart; `test` is never shown.
-- [ ] **D2.** Alerts beside `api-timeouts-24h` and `api-errors-24h`: more than 2 answers of 500 or above in 24 hours, `release` and `unknown`; the list's 95th percentile over 1 s in 24 hours, `release` only and from 20 answers up; no `ok` or `unchanged` book update for 3 hours. Backtest each on the first day's rows and adjust the numbers before saving.
+- [x] **D1.** On the Ninjalog dashboard `api-health` (built 2026-12-30 from what phones report): median and 95th percentile of `ms` by route and by country, share of lists by `source`, 5xx by route, hang-ups, the last book updates. `release` and `unknown` are shown apart; `test` is never shown.
+- [x] **D2.** Alerts beside `api-timeouts-24h` and `api-errors-24h`: more than 2 answers of 500 or above in 24 hours, `release` and `unknown`; the list's 95th percentile over 1 s in 24 hours, `release` only and from 20 answers up; no `ok` or `unchanged` book update for 3 hours. Backtest each on the first day's rows and adjust the numbers before saving.
+
+*Built (part D):*
+
+- D1: 11 widgets added to `api-health` from row 54 down, over 7 days; the 30 widgets already there were sent back unchanged. Time by route, time by country, lists by source, 5xx by route and hang-ups by route each exist twice, `release` and `unknown`; the last book updates once. Read back live at 14:30 UTC: the `unknown` widgets and the book updates show rows; every `release` widget is empty because no `release` row has arrived yet; both 5xx widgets are empty because there was no 5xx.
+- D2: `api-server-5xx-24h`, `api-list-p95-24h` and `book-sync-quiet-3h` saved and enabled, none firing. Backtest on the rows since 09:00 UTC: none would have fired while rows were arriving. Controls showed the rules can fire: the list rule on `unknown` at 500 ms opened (p95 779 ms), with a minimum of 1000 answers it did not; the book update rule was open before the first row and closed at 09:06 UTC. Numbers kept as planned (3 answers, 1000 ms from 20 answers, 3 hours).
+- Changed from the plan: the book update alert also reads `api_requests` and `dino_usage`, because Ninjalog's help says a window with no rows never matches; hang-ups (499) are left out of the times and of the list alert.
+- Not verified: the list alert on `release` rows (none yet). The Watch line "Slice 786 D2 alert numbers" in plan.md already covers the recheck on a full day.
 
 **E. Prices per country, and the normal price beside an offer**
 
