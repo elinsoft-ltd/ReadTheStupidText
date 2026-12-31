@@ -53,6 +53,8 @@ Decided by this session:
 ## Work
 
 **A. The page**
+
+*In progress (claimed).*
 **Touches, part A:** `src/Dino/DinoReader.App/Store/StorePage.DinoPlus.cs` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.Core/PlusOffer.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/SubscriptionAccess.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/Purchases/WindowsPurchases.cs` (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/DinoPlus*.resx` (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx` (under 20 lines), `tests/Dino/DinoReader.Tests/PlusOfferTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/SubscriptionAccessTests.cs` (under 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `.maestro/dino/subscription.yaml` (over 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** none
 
