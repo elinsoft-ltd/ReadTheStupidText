@@ -1,6 +1,6 @@
 # Slice 244 item 1: the audio-backed run of ios-read-back-reread-background.yaml. Same rounds (read, Back mid-sentence, read again, change page, background and return, three times), but the book is read with its
 # REAL pre-made audio pack, so the player, the memory use and the suspension behind the 2026-11 iOS crashes are exercised (run 2 had premade_audio:no_pack, so no clip ever played).
-# Online: test-store mode=off (the live store, no fixture list) and the fetch-audio-pack hook (Debug only) downloads audio-fa-v3.zip (about 1.6 MB, free book, listed on the live store) through the
+# Online: test-store mode=off (the live store, no fixture list) and the fetch-audio-pack hook (Debug only) downloads audio-fa-v3.zip (about 1.6 MB, The Three Little Pigs, a kept free book: the hook records it Free first, so the request carries X-Kept-Free once the book is paid; listed on the live store) through the
 # real pack store; open-book waits for that download (up to 120 s) before the first read, so no fixed sleep is needed. Read-only against the store: nothing live changes.
 # Platform-neutral ids; hooks per platform as in the base flow (launch arguments on the first launch, then launchApp with stopApp: false on Android and openLink on the dino-test:// URL on iOS).
 # The CI iOS simulator (dinoreader-ios-sim.yml, input flow) copies it with the dev appId swapped for the bundle id and the expect-log lines removed; the workflow then looks for the clip lines in the app log.
