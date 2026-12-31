@@ -24,8 +24,10 @@
 # expect-log: [Reading] text-card settles after a hand drag
 # expect-log: [Reading] text-card settle done
 # expect-log: [Reading] text-card still after a hand drag
-# Step 14's sideways drag or fling moved the card: the upright steps never drag page 3.
+# Step 14's sideways drag and its fling each moved the card (Slice 794: one line per gesture): the upright steps never drag page 3.
 # expect-log: [Reading] text-card still after a hand drag page=3
+# expect-log: [Reading] text-card moved by a drag page=3
+# expect-log: [Reading] text-card moved by a fling page=3
 # expect-log: [Reading] text-card lines read
 # expect-log: [Reading] surface page turned from=6 to=5
 # expect-log: [Reading] surface page turned from=8 to=9
@@ -461,7 +463,7 @@ name: The caption card's lines on the upright reading page
     optional: true
 - takeScreenshot: card-25-first-layout
 # 14. Slice 740: held sideways, page 3 at first draw, a hand drag and a fling on the card (right of the picture, at 60% across). Page 3 is longer than the sideways card and the upright steps never drag it, so
-#     "still after a hand drag page=3" is written only when step 14's hand drag or fling, with the phone held sideways, moved the card (not a page swipe). The card's scrolling area is a whole number of lines like the upright one, so the verdict
+#     "still after a hand drag page=3" is written only when step 14's hand drag or fling, with the phone held sideways, moved the card (not a page swipe), and "moved by a drag" and "moved by a fling" say each of the two did. The card's scrolling area is a whole number of lines like the upright one, so the verdict
 #     "hand drag cuts letters" covers it too. Then, on page 8 (Slice 750 E1), a swipe left on the blank strip under the card's last whole line turns one page and a swipe right on the words turns one back
 #     (a swipe that turned two pages leaves the way back at 9 to 10, so "from=9 to=8" is never written). Then back to portrait.
 - launchApp:

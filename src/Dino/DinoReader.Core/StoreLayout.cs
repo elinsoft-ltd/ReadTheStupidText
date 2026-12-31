@@ -111,6 +111,9 @@ public sealed record StoreSizes
     /// <summary>The tablet (Slice 775 part D: its page is not designed, so it keeps its screen): "About this book", the blurb, "Languages" and the flags stand at full width under the header, not among the buttons or beside the cover.</summary>
     public bool BlurbUnderHeader => ButtonsBesideCover && !BlurbBesideCover && !IsTwoPane;
 
+    /// <summary>The book page heads the blurb "About this book" and the flags "Languages" (Slice 794): a tablet and the right pane do; a phone and Windows show both without a heading.</summary>
+    public bool BookHeadings => IsTwoPane || BlurbUnderHeader;
+
     /// <summary>The Dino Plus page, in two panes, puts its plans in the right pane, from 40 below the top (board DuoPlans).</summary>
     public double PlusPaneTop { get; init; }
 }
@@ -447,7 +450,7 @@ public static class StoreLayout
     public const double PreviewPictureRadius = 18;
     public const double PreviewPictureFocusY = 0.38;
 
-    /// <summary>Where the picture of the preview's end page is held (board PreviewEnd, object-position 50% 30%): higher than the split preview's, so a cover keeps the first line of its title.</summary>
+    /// <summary>Where the picture of the preview's end page is held (board PreviewEnd, object-position 50% 30%).</summary>
     public const double EndPagePictureFocusY = 0.30;
 
     /// <summary>The frame a picture of <paramref name="aspect"/> (width over height) is drawn in so it covers an area, cropped to fill, centred sideways and held <paramref name="focusY"/> of the way down what overflows (CSS object-position 50% and that share). An unknown shape fills the area.</summary>
@@ -565,6 +568,16 @@ public static class StoreLayout
     /// <summary>The picture's height on the page shape: the board's share of the page, less when the lower part would get less than <see cref="EndPageLowerMin"/>, never under <see cref="EndPageImageFloor"/>.</summary>
     public static double EndPageImageHeight(double pageHeight) =>
         pageHeight > 0 ? Math.Max(EndPageImageFloor, Math.Min(pageHeight * EndPageImageShare, pageHeight - EndPageLowerMin)) : EndPageImageFloor;
+
+    /// <summary>Slice 794: the picture's height on a page that runs edge to edge. It starts at the very top, behind the status bar, so it grows by <paramref name="topInset"/>; the words and buttons keep the room they have between the bars.</summary>
+    public static double EndPageImageHeight(double fullHeight, double topInset, double bottomInset) =>
+        topInset + EndPageImageHeight(fullHeight - topInset - bottomInset);
+
+    /// <summary>The board's room under the two buttons of the end page.</summary>
+    public const double EndPageButtonsBottomPad = 26;
+
+    /// <summary>The room under the buttons on a page that runs edge to edge: the board's, above the home bar.</summary>
+    public static double EndPageButtonsBottom(double bottomInset) => EndPageButtonsBottomPad + bottomInset;
 
     /// <summary>The tallest a pop-up's scrolling part may be: the share of the window's height it may use, never below <paramref name="floor"/>.</summary>
     public static double SheetScrollMax(double windowHeight, double share, double floor) => Math.Max(floor, windowHeight * share);

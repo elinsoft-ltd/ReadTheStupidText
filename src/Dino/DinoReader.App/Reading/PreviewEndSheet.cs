@@ -2,6 +2,9 @@ using DinoReader.Core;
 using DinoReader.Resources.Strings;
 using Microsoft.Maui.Controls.Shapes;
 using Microsoft.Maui.Layouts;
+using Sirous.Reading.Application;
+using Sirous.Reading.Application.Images;
+using FallbackArea = Sirous.Reading.Application.Usage.FallbackArea;
 
 namespace DinoReader;
 
@@ -32,12 +35,12 @@ internal sealed class PreviewEndSheet : Grid
 	private const double PagePictureRadius = 40; // only the two bottom corners
 	private const double PageTextTop = 30;
 	private const double PageSide = 24;
-	private const double PageButtonsBottom = 26;
 	private const double ButtonGap = 12;
 	private const double SheetTitleSize = 28;
 	private const double SheetBodySize = 16;
 	private const double PageTitleSize = 32;
 	private const double PageBodySize = 18;
+	private const int TopPixelsMaxSide = 160; // enough of the picture to tell light from dark behind the status bar
 	private static readonly Color Scrim = Color.FromArgb("#80140E28");
 	private static readonly Color SheetFill = Color.FromArgb("#FFF6E6");
 	private static readonly Color Grabber = Color.FromArgb("#d9d2c4");
@@ -68,9 +71,17 @@ internal sealed class PreviewEndSheet : Grid
 	private Label _body = null!;
 	private Grid _pageGrid = null!; // the page: picture, the scrolling words, the pinned buttons
 	private ScrollView _pageScroll = null!;
+	private readonly IPixelImageLoader? _pixelLoader; // null on Windows, which never shows the page
+	private readonly string? _coverFile;
+	private Thickness _insets; // the window's, as the shape on screen used them
+	private double _coverAspect; // width over height of the page's picture; 0 while unknown
+	private PixelImage? _coverPixels; // a small copy of the picture, for the status bar's icons
+	private bool _coverPixelsAsked;
 
-	public PreviewEndSheet(PreviewEndInfo info)
+	public PreviewEndSheet(PreviewEndInfo info, IPixelImageLoader? pixelLoader)
 	{
+		_pixelLoader = pixelLoader;
+		_coverFile = info.CoverFile;
 		AutomationId = "PreviewEnd";
 		IsVisible = false;
 		ZIndex = 10;
@@ -109,11 +120,32 @@ internal sealed class PreviewEndSheet : Grid
 		Shape();
 	}
 
+	/// <summary>The size of the whole reading page, bars included (Slice 794). The shape is chosen from it less the window's insets, so it is the same before and after the page goes edge to edge. Null: the sheet's own size is used (Windows).</summary>
+	public Func<Size>? PageSize { get; init; }
+
 	private void Shape()
 	{
+		_insets = WindowInsets.Of(this);
 		ApplyShape();
 		ShowOnceSized();
+		TellPage();
+		if (PageShown)
+		{
+			Dispatcher.Dispatch(ShapeWhenInsetsMoved);
+		}
 	}
+
+	// After a turn the window's insets can follow the new size by a moment.
+	private void ShapeWhenInsetsMoved()
+	{
+		if (PageShown && WindowInsets.Of(this) != _insets)
+		{
+			Shape();
+		}
+	}
+
+	// The whole page while its size is known, else the sheet's own (which keeps clear of the bars until the page goes edge to edge).
+	private Size FullSize() => PageSize?.Invoke() is { Width: > 0, Height: > 0 } page ? page : new Size(Width + _insets.HorizontalThickness, Height + _insets.VerticalThickness);
 
 	// Before the view has a size the shape is only a guess (the sheet), so the card is not drawn yet. The Debug line is written once per opening, with the shape then shown: a flow proves the shape from it (page, sheet, popup, twopane).
 	private void ShowOnceSized()
@@ -139,14 +171,15 @@ internal sealed class PreviewEndSheet : Grid
 
 		bool popupSheets = false;
 		double popupWidth = SheetMaxWidth;
-		if (Width > 0 && Height > 0)
+		Size room = Width > 0 && Height > 0 ? FullSize() - new Size(_insets.HorizontalThickness, _insets.VerticalThickness) : Size.Zero;
+		if (!room.IsZero)
 		{
-			StoreSizes sizes = StoreLayout.SizesOf(Width, Height, DesktopTips.IsWindows, FoldState.Screen);
+			StoreSizes sizes = StoreLayout.SizesOf(room.Width, room.Height, DesktopTips.IsWindows, FoldState.Screen);
 			popupSheets = sizes.PopupSheets;
 			popupWidth = popupSheets ? sizes.EndPopupWidth : SheetMaxWidth;
 		}
 
-		_shape = StoreLayout.EndShapeOf(twoPane: false, popupSheets, Width, Height);
+		_shape = StoreLayout.EndShapeOf(twoPane: false, popupSheets, room.Width, room.Height);
 		if (_shape == PreviewEndShape.Page)
 		{
 			ShapePage();
@@ -172,7 +205,8 @@ internal sealed class PreviewEndSheet : Grid
 		_card.MaximumHeightRequest = Height > 0 ? Height : double.PositiveInfinity; // the card never outgrows the page, so its ScrollView has a height to scroll in
 	}
 
-	// Board PreviewEnd (390 x 844): the picture on top over the full width (440 high, gives way on a small phone), the centred words, the two buttons at the bottom. It covers the whole reading page, header and player bar included; the page's own safe area keeps it below the status bar and the buttons above the home bar.
+	// Board PreviewEnd (390 x 844): the picture on top over the full width (440 high, gives way on a small phone), the centred words, the two buttons at the bottom. It covers the whole reading page, header and player bar included.
+	// The reading page goes edge to edge for it (PageChanged, Slice 794): the picture starts at the very top, behind the status bar; the words and buttons keep clear of the bars here, and the sheet's cream lies behind the home bar.
 	private void ShapePage()
 	{
 		UsePage(true);
@@ -185,7 +219,41 @@ internal sealed class PreviewEndSheet : Grid
 		_cardShape.CornerRadius = new CornerRadius(0);
 		_card.MaximumHeightRequest = double.PositiveInfinity;
 		_grabber.IsVisible = false;
-		_pagePicture.HeightRequest = StoreLayout.EndPageImageHeight(Height);
+		_pagePicture.HeightRequest = StoreLayout.EndPageImageHeight(FullSize().Height, _insets.Top, _insets.Bottom);
+		_text.Padding = new Thickness(PageSide + _insets.Left, PageTextTop, PageSide + _insets.Right, 0);
+		_buttons.Padding = new Thickness(PageSide + _insets.Left, ButtonGap, PageSide + _insets.Right, StoreLayout.EndPageButtonsBottom(_insets.Bottom));
+		ReadCoverPixelsOnce();
+	}
+
+	// The status bar's icons follow the picture behind them: a small copy is read off the main thread the first time the page shows. Until it is there (or when it cannot be read) the picture counts as light.
+	private void ReadCoverPixelsOnce()
+	{
+		if (_coverPixelsAsked || !IsVisible || _pixelLoader is not { } loader || _coverFile is not { } file)
+		{
+			return;
+		}
+
+		_coverPixelsAsked = true;
+		_ = BackgroundWork.Run(FallbackArea.Ui, async () =>
+		{
+			_coverPixels = await Task.Run(() =>
+			{
+				using IOcrPage page = loader.Open(file, TopPixelsMaxSide);
+				return page.Detection;
+			});
+			TellPage();
+		});
+	}
+
+	private double TopLuminance()
+	{
+		if (_coverPixels is not { } pixels)
+		{
+			return StatusBarIcons.RelativeLuminance(CoverFill.Red, CoverFill.Green, CoverFill.Blue);
+		}
+
+		double width = FullSize().Width;
+		return StatusBarIcons.LuminanceUnderBar(pixels, StoreLayout.PreviewCoverFrame(width, _pagePicture.HeightRequest, _coverAspect, StoreLayout.EndPagePictureFocusY), width, _insets.Top);
 	}
 
 	private void ShapeTwoPane()
@@ -229,10 +297,8 @@ internal sealed class PreviewEndSheet : Grid
 			_content.Remove(_buttons);
 			_pageGrid.Add(_buttons, 0, 2);
 			_text.Spacing = 8;
-			_text.Padding = new Thickness(PageSide, PageTextTop, PageSide, 0);
-			_buttons.Padding = new Thickness(PageSide, ButtonGap, PageSide, PageButtonsBottom);
 			_card.Content = _pageGrid;
-			return;
+			return; // ShapePage sets the paddings, which follow the window's insets
 		}
 
 		_card.Content = _scroll;
@@ -268,7 +334,30 @@ internal sealed class PreviewEndSheet : Grid
 		Shape(); // the size may have changed while the sheet was hidden; with no size yet SizeChanged shows and marks it
 	}
 
-	public void Close() => IsVisible = false;
+	public void Close()
+	{
+		IsVisible = false;
+		TellPage();
+	}
+
+	/// <summary>Slice 794: true while the sheet is open as the board's full page, which covers the reading page whole and wants it edge to edge. In every other shape the reading page still shows around the sheet and keeps clear of the bars.</summary>
+	public bool PageShown => PictureLuminance is not null;
+
+	/// <summary>How light the picture behind the status bar is while the full page shows; null in every other shape and while closed.</summary>
+	public double? PictureLuminance { get; private set; }
+
+	/// <summary><see cref="PageShown"/> or <see cref="PictureLuminance"/> changed: opened, closed, turned to or from the full page, or the picture's pixels were read.</summary>
+	public event Action? PageChanged;
+
+	private void TellPage()
+	{
+		double? luminance = IsVisible && _shape == PreviewEndShape.Page ? TopLuminance() : null;
+		if (PictureLuminance != luminance)
+		{
+			PictureLuminance = luminance;
+			PageChanged?.Invoke();
+		}
+	}
 
 	private Border NewCard(PreviewEndInfo info)
 	{
@@ -308,16 +397,16 @@ internal sealed class PreviewEndSheet : Grid
 			_pagePicture.Content = NewPageCover(file);
 		}
 
-		_pageScroll = new ScrollView { Orientation = ScrollOrientation.Vertical, VerticalOptions = LayoutOptions.Fill };
+		_pageScroll = new ScrollView { Orientation = ScrollOrientation.Vertical, VerticalOptions = LayoutOptions.Fill, SafeAreaEdges = SafeAreaEdges.None }; // the paddings of ShapePage keep the words clear of the bars
 		_pageGrid = new Grid { RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto)], BackgroundColor = SheetFill };
 		_pageGrid.Add(_pagePicture, 0, 0);
 		_pageGrid.Add(_pageScroll, 0, 1);
 	}
 
 	// The board's picture: object-fit cover, centred sideways, held 30 % down what overflows. MAUI has no object-position, so the image is sized to that frame and clipped by the picture's rounded border, as the split preview's picture is.
-	private static AbsoluteLayout NewPageCover(string file)
+	private AbsoluteLayout NewPageCover(string file)
 	{
-		double aspect = PageImageSize.Read(file) is { Height: > 0 } size ? size.Width / size.Height : 0; // 0: unknown, the picture fills the frame centred
+		double aspect = _coverAspect = PageImageSize.Read(file) is { Height: > 0 } size ? size.Width / size.Height : 0; // 0: unknown, the picture fills the frame centred
 		var image = new Image { Source = ImageSource.FromFile(file), Aspect = Aspect.AspectFill, InputTransparent = true };
 		AbsoluteLayout.SetLayoutFlags(image, AbsoluteLayoutFlags.All);
 		AbsoluteLayout.SetLayoutBounds(image, new Rect(0, 0, 1, 1));

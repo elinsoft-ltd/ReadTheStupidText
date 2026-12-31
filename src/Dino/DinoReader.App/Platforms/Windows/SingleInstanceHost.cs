@@ -57,7 +57,14 @@ internal static class SingleInstanceHost
 	private static void Own(AppInstance owner)
 	{
 		_owned = owner;
-		owner.Activated += (_, _) => RequestShow(); // subscribed before Application.Start; the event's thread is not documented, so RequestShow moves to the UI queue
+		owner.Activated += (_, _) => TakeOverSecondStart(); // subscribed before Application.Start; the event's thread is not documented, so RequestShow moves to the UI queue
+	}
+
+	// Activated is raised for a redirected start only, never for this process's own.
+	private static void TakeOverSecondStart()
+	{
+		RequestShow();
+		WindowTrace.Write(SingleInstanceRules.TakenOverLine); // after the request: the trace must never hold up the window
 	}
 
 	private static SingleInstanceAction HandOver(AppInstance owner)

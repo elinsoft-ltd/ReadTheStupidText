@@ -743,6 +743,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		_onStack = false;
 		RecordSwipeBack.HoldContent(this, false); // review 4 #1: a page replaced as the root never reaches OnDisappearing
 		UnsubscribePreviewLock(); // Slice 648 F1: the preview's rail stops watching the corner's lock with the page
+		SetEndPageEdges(edgeToEdge: false); // Slice 794: a page that leaves with its end page open keeps nothing of it
 		ReleasePlaylistScreen(); // Slice 598
 		_moments.Raise(ReadingMoment.PageLeft); // Slice 484: the background music stops with the page
 		_packWaiter.Leave(); // Slice 720 C1: a read that still waits for its pack is dropped

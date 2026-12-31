@@ -100,7 +100,7 @@ internal sealed class LockOverlay : Grid
 	private readonly Grid _hint = new() { AutomationId = "LockHint", IsVisible = false, WidthRequest = 240, HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.End, Margin = new Thickness(0, 0, 12, 20) };
 	private readonly Label _hintText = new() { FontSize = 14, LineHeight = 1.4, TextColor = Colors.White, FontFamily = DinoFonts.Ui };
 	private readonly Border _toast = new() { AutomationId = "LockToast", IsVisible = false, StrokeThickness = 0, BackgroundColor = Color.FromArgb(InkFill), MinimumHeightRequest = 48, Padding = new Thickness(14, 10), StrokeShape = new RoundRectangle { CornerRadius = 16 }, HorizontalOptions = LayoutOptions.Fill, VerticalOptions = LayoutOptions.End, Margin = new Thickness(14, 0, 14, 10) };
-	private readonly Label _toastText = new() { FontSize = 14, FontAttributes = FontAttributes.None, LineHeight = 1.35, TextColor = Colors.White, VerticalOptions = LayoutOptions.Center, FontFamily = DinoFonts.Ui };
+	private readonly Label _toastText = new() { FontSize = 14, FontAttributes = FontAttributes.None, LineHeight = 1.35, TextColor = Colors.White, HorizontalOptions = LayoutOptions.Start, VerticalOptions = LayoutOptions.Center, FontFamily = DinoFonts.Ui };
 	private readonly TimedVisibility _hintShow;
 	private readonly TimedVisibility _toastShow;
 
@@ -132,7 +132,10 @@ internal sealed class LockOverlay : Grid
 
 	private void BuildToast()
 	{
-		var row = new HorizontalStackLayout { Spacing = 10, VerticalOptions = LayoutOptions.Center, Children = { new LockGlyph(open: false, Color.FromArgb(AmberStroke), 18, 2.4), _toastText } };
+		// Slice 794: a grid, not a horizontal stack: a stack gives the words endless width, so a long message was cut at the screen's edge instead of wrapping. The star column is the width left of the lock.
+		var row = new Grid { ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)], ColumnSpacing = 10, VerticalOptions = LayoutOptions.Center };
+		row.Add(new LockGlyph(open: false, Color.FromArgb(AmberStroke), 18, 2.4) { VerticalOptions = LayoutOptions.Center }, 0);
+		row.Add(_toastText, 1);
 		_toast.Content = row;
 	}
 
@@ -168,6 +171,7 @@ internal sealed class LockOverlay : Grid
 	public void ShowToast(string text)
 	{
 		_toastText.FontFamily = DinoFonts.ForText(text, DinoFonts.Ui);
+		_toastText.FlowDirection = UiFlow.ForText(text); // a wrapped right-to-left message starts each line at its own right
 		_toastText.Text = text;
 		SemanticProperties.SetDescription(_toast, text);
 		_toastShow.Show();

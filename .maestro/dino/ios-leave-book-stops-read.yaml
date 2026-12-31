@@ -6,7 +6,7 @@
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK open-book opened page=1
 # expect-log: [Reading] left the page, read stopped
-# expect-log: [Reading] read starts story=good-enough
+# expect-log: [Reading] read starts story=the-gingerbread-man
 appId: uk.sirous.dinoreader.dbg
 name: iOS leaving a book stops the read, the next book starts idle
 ---
@@ -58,7 +58,7 @@ name: iOS leaving a book stops the read, the next book starts idle
       - tapOn:
           text: Open
 # Second book: nothing inherited, so its control offers Play.
-- openLink: "dino-test://open-book?id=good-enough"
+- openLink: "dino-test://open-book?id=gingerbread-man"
 - extendedWaitUntil:
     visible: ".*Open in.*"
     timeout: 20000

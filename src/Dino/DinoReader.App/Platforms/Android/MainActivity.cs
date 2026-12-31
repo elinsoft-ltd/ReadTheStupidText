@@ -128,24 +128,24 @@ public class MainActivity : MauiAppCompatActivity
 		SystemTheme.Raise();
 	}
 
-	private void ApplyDarkIcons(bool dark)
+	private void ApplyDarkIcons(bool status, bool navigation)
 	{
-		ApplyDarkIcons(Window, dark);
+		ApplyDarkIcons(Window, status, navigation);
 		foreach (AndroidX.Fragment.App.Fragment fragment in SupportFragmentManager?.Fragments ?? [])
 		{
-			ApplyDarkIcons((fragment as AndroidX.Fragment.App.DialogFragment)?.Dialog?.Window, dark);
+			ApplyDarkIcons((fragment as AndroidX.Fragment.App.DialogFragment)?.Dialog?.Window, status, navigation);
 		}
 	}
 
-	private static void ApplyDarkIcons(Android.Views.Window? window, bool dark)
+	private static void ApplyDarkIcons(Android.Views.Window? window, bool status, bool navigation)
 	{
 		if (window is null || WindowCompat.GetInsetsController(window, window.DecorView) is not { } controller)
 		{
 			return;
 		}
 
-		controller.AppearanceLightStatusBars = dark;
-		controller.AppearanceLightNavigationBars = dark;
+		controller.AppearanceLightStatusBars = status;
+		controller.AppearanceLightNavigationBars = navigation;
 	}
 
 	// A modal page is a dialog with its own window, which MAUI gives light icons from the theme's colorPrimary. It can open after its page appeared, so the choice is applied again when it starts.

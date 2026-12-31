@@ -171,6 +171,7 @@ public partial class ReadingPage
 	{
 		double cardLeft = Sideways ? HeldTextCardLeft() : 0;
 		ApplySideTitle(cardLeft);
+		PlaceWanderPill(cardLeft);
 		if (ControlsInRail)
 		{
 			Transport.Margin = RailMargin;
@@ -183,6 +184,28 @@ public partial class ReadingPage
 		{
 			Transport.Margin = margin;
 		}
+	}
+
+	// Slice 794: with the text card beside the picture the "Reading page N" pill sits over the picture (ReadingLayoutRules.PagePillFor), else at the top centre. The picture's pane is at the left in every language (PictureTextPages never mirrors its columns).
+	private void PlaceWanderPill(double cardLeft)
+	{
+		Size surface = Surface.LaidOutFor;
+		double pictureWidth = _layoutKind != ReadingLayout.PictureOverlay ? 0
+			: PreviewSplit ? (HeldPicture() is null ? 0 : StoreLayout.PreviewPictureWidth(surface.Width))
+			: cardLeft - LandscapeLayout.SidewaysGap;
+		double aspect = pictureWidth > 0 && !PreviewSplit ? _heldAspect.Aspect : 0; // HeldTextCardLeft has just read the held picture; the split preview's picture fills its pane
+		ReadingLayoutRules.PagePillPlace place = ReadingLayoutRules.PagePillFor(surface.Width, surface.Height, pictureWidth, aspect);
+		var margin = new Thickness(0, place.Top, place.Right, place.Bottom);
+		if (WanderPill.Margin == margin)
+		{
+			return;
+		}
+
+		WanderPill.VerticalOptions = place.OverPicture ? LayoutOptions.End : LayoutOptions.Start;
+		WanderPill.Margin = margin;
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Landscape] reading page pill={(place.OverPicture ? "picture" : "top")} right={place.Right:0} bottom={place.Bottom:0}");
+#endif
 	}
 
 	// The size of the last layout pass (the one UpdateHeaderLayout used), so the insets never read a Width/Height that moved on since.
@@ -235,10 +258,16 @@ public partial class ReadingPage
 		}
 
 		StoryPage held = _shownPages[page];
-		string? image = held.ImageFile is null ? null : _library.TryResolveFile(story.Id, held.ImageFile);
-		double? aspect = image is null ? null : AspectOf(image);
+		double? aspect = HeldPicture() is { } image ? AspectOf(image) : null;
 		bool pictureOnly = PictureTextPages.IsPictureOnly(Surface.DrawnMode == ReadingMode.PictureAndText, story.TextInPictures, held);
 		return LandscapeLayout.TextCardLeft(Surface.LaidOutFor.Width, Surface.LaidOutFor.Height, aspect, pictureOnly);
+	}
+
+	// The held page's picture file, or null when the page (or its file) has none.
+	private string? HeldPicture()
+	{
+		int page = Surface.CurrentPage;
+		return _story is { } story && page >= 0 && page < _shownPages.Count && _shownPages[page].ImageFile is { } file ? _library.TryResolveFile(story.Id, file) : null;
 	}
 
 	// One file read per picture: resize, rotation and swipes ask again for the same held page, so the last answer is kept by path.
