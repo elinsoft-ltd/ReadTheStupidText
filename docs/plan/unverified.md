@@ -308,7 +308,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [cloud] iOS: the package holds `animal-pig.m4a`; pull requests build no iOS package, so list the next iOS build's contents. (live check 2026-12-29: release not live)
 
 ### Slice 480: Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
-- [session] Owner, 2026-12-31: "480: yes!" to both trailer sends (Google Play preview video, Microsoft Store trailer). Send them and read them back.
+- [session] Owner, 2026-12-31: "480: yes!" to both trailer sends (Google Play preview video, Microsoft Store trailer). Google Play sent and read back 2026-12-31 02:27Z; the Microsoft trailer waits until submission 1152921505702898917 is published.
 - [session] The new `Test-ForeignBusy` path in `tools/recording-lock.ps1` (reused-PID check by StartTime) has unit tests only (`tools/test-recording-lock.ps1`), no live recording run. (live check 2026-12-29: release not live)
 - [session] Windows VM: Esc and Back leaving the reading and recording pages after item 2f (the second back arrow removed) have not been reported from a live run. (live check 2026-12-29: release not live)
 - [session] C3 with the new Windows file (stage, dry run, apply), after the owner's Microsoft yes.
@@ -498,7 +498,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Part H: look at the new "For parents" row on elinsoft.co.uk/dino in a browser, with the live read after elinsoft-site PR 17 merges. (live check 2026-12-26: unreachable: elinsoft-site PR 17 is still open) (live check 2026-12-29: release not live)
 
 ### Slice 732: Dino: the stores get 22 languages ([slice](slices/732-dino-stores-22-languages.md))
-- [session] Owner, 2026-12-31: "732: all" stores: Google Play, App Store and Microsoft Store. Send them and read them back.
+- [session] Owner, 2026-12-31: "732: all" stores: Google Play, App Store and Microsoft Store. Google Play sent and read back 2026-12-31 02:27Z; what is left for the other two is in the slice's items 4 and 5.
 
 ### Slice 706: Dino: the caption card on the upright reading page cuts the next line in half ([slice](slices/706-dino-reading-page-caption-card-cuts-next-line.md))
 - [cloud] iOS on a device or simulator (compiled only). (live check 2026-12-29: release not live)
@@ -1036,7 +1036,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 504: Dino for ages 1 to 9, Apple Kids category and the iOS resubmission ([slice](slices/504-dino-ages-1-to-9-and-apple-kids-category.md))
 - [chrome] What is in review on the Play tracks before the screenshot push: https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing
-- [session] Owner, 2026-12-31: "504: yes!" to pushing the Dino screenshots to the App Store and Google Play. Send them and read them back.
+- [session] Owner, 2026-12-31: "504: yes!" to pushing the Dino screenshots to the App Store and Google Play. Google Play sent 2026-12-31 02:26Z (504 pictures, read back in the staged edit); the App Store half waits on the tool of Slice 732 item 4.
 - [phone] **You:** the device test linked Dino to your Sonos household; remove it in the Sonos app if unwanted (your call: an agent removes it on the S21 only when you ask). (live check 2026-12-29: release not live)
 ### Slice 499: Dino: the illustrator hands Gemini driving to a Haiku agent ([slice](slices/499-illustrator-haiku-drawer.md))
 - [session] One live page group through `gemini-draw` in the owner's Chrome: `__resumeDraw` after a 45 s cut, the refusal and limit lines, and the `SAVED` line feeding `picture-files.ps1`. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time)) (live check 2026-12-29: release not live)
