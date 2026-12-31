@@ -124,6 +124,8 @@ The probe and the job (once B1 and B2 here) are Slice 786 part E, items E1 to E3
 
 **C. The child's shelf and the end of the preview**
 
+*In progress (claimed).*
+
 *Built (part C, 2026-12-30), merged as PR #2828 (f7f7a1174); C1 stays open for the start-up timing.*
 
 *Built (C1a, C1c, C1d; 2026-12-30), PR #2854: the start no longer depends on the shelf's size up to the first layout; C1 stays open for C1e.*
