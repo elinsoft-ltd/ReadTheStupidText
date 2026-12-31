@@ -31,7 +31,7 @@ public enum SubscriptionStateLine
     RenewsMonthly,
 }
 
-/// <summary>What the card shows: the app turns these choices into strings (Slice 397). <see cref="SaveTag"/> is the yearly plan's "Save N%" or null.</summary>
+/// <summary>What the card shows: the app turns these choices into strings (Slice 397). <see cref="SaveTag"/> is the yearly plan's "Save N%" or null. <see cref="TrialAnswer"/> (Slice 777) is the store's own answer about the trial, null when it gave none.</summary>
 public sealed record SubscriptionCardPlan(
     SubscriptionCardKind Kind,
     bool Visible,
@@ -44,7 +44,8 @@ public sealed record SubscriptionCardPlan(
     bool ShowFixPayment,
     SubscriptionStateLine StateLine,
     DateTimeOffset? EndsAt,
-    int LockedCount);
+    int LockedCount,
+    bool? TrialAnswer);
 
 /// <summary>The pure rules of the subscription card (Slice 397): the state, the two store prices, whether the store allows the trial and how many books are locked choose the card.</summary>
 public static class SubscriptionCard
@@ -66,7 +67,7 @@ public static class SubscriptionCard
     private static readonly TimeSpan RealEndAfter = TimeSpan.FromHours(24);
 
     /// <summary>
-    /// Chooses the card. <paramref name="trialAvailable"/> is the store's answer about the free trial: null means the store cannot say (iOS until StoreKit 2 answers), which keeps "Try free". An ended subscription is one the record knows
+    /// Chooses the card. <paramref name="trialAvailable"/> is the store's answer about the free trial: null means the store cannot say (iOS until StoreKit 2 answers, Windows): the card stays an offer but says nothing about a trial (Slice 777; only a true shows it). An ended subscription is one the record knows
     /// of (an end date or a product) or that locked <paramref name="lockedCount"/> books; a store with no subscription ever is the plain offer.
     /// </summary>
     public static SubscriptionCardPlan Choose(bool sold, SubscriptionRecord? record, bool grants, bool? trialAvailable, string? monthlyPrice, string? yearlyPrice, int lockedCount, DateTimeOffset now)
@@ -74,11 +75,11 @@ public static class SubscriptionCard
         bool priced = HasPrice(monthlyPrice) || HasPrice(yearlyPrice);
         SubscriptionCardKind kind = KindOf(record, grants, trialAvailable, lockedCount);
         bool entitled = kind is SubscriptionCardKind.Trial or SubscriptionCardKind.Active or SubscriptionCardKind.Grace;
-        bool trial = kind == SubscriptionCardKind.Offer;
+        bool trial = kind == SubscriptionCardKind.Offer && trialAvailable == true; // Slice 777: only a clear yes from the store shows any trial text; unknown (null) shows none
         int? save = entitled ? null : SavePercent(yearlyPrice, monthlyPrice);
         DateTimeOffset? ends = entitled ? RealEnd(kind, record, now) : null;
         return new SubscriptionCardPlan(kind, sold && (entitled || priced), !entitled, trial, save, !entitled, trial, entitled, kind == SubscriptionCardKind.Grace,
-            StateLineOf(kind, record, ends), ends, kind == SubscriptionCardKind.Ended ? lockedCount : 0);
+            StateLineOf(kind, record, ends), ends, kind == SubscriptionCardKind.Ended ? lockedCount : 0, trialAvailable);
     }
 
     private static SubscriptionCardKind KindOf(SubscriptionRecord? record, bool grants, bool? trialAvailable, int lockedCount)
@@ -211,8 +212,11 @@ public enum DinoPlusHold
 }
 
 /// <summary>What the Dino Plus page shows: each plan's price state, the plan Continue buys (null while no plan is priced) and whether the renewal line and links show. While <paramref name="Hold"/> is set both plans are gone and its message shows.</summary>
-public sealed record DinoPlusPagePlan(DinoPlusPrice Yearly, DinoPlusPrice Monthly, DinoPlusPlan? Selected, bool CanContinue, bool ShowTerms, bool PlansHaveTrial, int? SaveTag, DinoPlusHold Hold = DinoPlusHold.None)
+public sealed record DinoPlusPagePlan(DinoPlusPrice Yearly, DinoPlusPrice Monthly, DinoPlusPlan? Selected, bool CanContinue, bool ShowTerms, bool PlansHaveTrial, int? SaveTag, bool? TrialAnswer, DinoPlusHold Hold = DinoPlusHold.None)
 {
+    /// <summary>Slice 777: what the page's words may say about a trial: true only when the plans have one, false when the store answered and there is none, null when it gave no answer (then no line says when the first payment is).</summary>
+    public bool? TrialForLines => PlansHaveTrial ? true : TrialAnswer is null ? null : false;
+
     /// <summary>Slice 754 part D: Try again asks the store once more; a purchase being finished is asked again by itself.</summary>
     public bool OffersTryAgain => AllFailed && Hold != DinoPlusHold.Finishing;
 
@@ -227,13 +231,13 @@ public static class DinoPlusPage
     {
         if (hold != DinoPlusHold.None)
         {
-            return new DinoPlusPagePlan(DinoPlusPrice.Failed, DinoPlusPrice.Failed, null, CanContinue: false, ShowTerms: false, card.PlansHaveTrial, card.SaveTag, hold);
+            return new DinoPlusPagePlan(DinoPlusPrice.Failed, DinoPlusPrice.Failed, null, CanContinue: false, ShowTerms: false, card.PlansHaveTrial, card.SaveTag, card.TrialAnswer, hold);
         }
 
         DinoPlusPrice yearly = StateOf(yearlyPrice, priceReadFailed);
         DinoPlusPrice monthly = StateOf(monthlyPrice, priceReadFailed);
         DinoPlusPlan? selected = Selected(chosen, yearly, monthly);
-        return new DinoPlusPagePlan(yearly, monthly, selected, selected is not null, card.ShowTerms, card.PlansHaveTrial, card.SaveTag);
+        return new DinoPlusPagePlan(yearly, monthly, selected, selected is not null, card.ShowTerms, card.PlansHaveTrial, card.SaveTag, card.TrialAnswer);
     }
 
     /// <summary>Slice 754 part D: what holds the page back, from the store's answer and the products being finished. A plan just bought wins: the store took the payment.</summary>

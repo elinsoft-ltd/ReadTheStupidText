@@ -6,17 +6,14 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <!-- Slice 664: Turkish, machine draft, for native review -->
   <data name="DinoPlus_Button" xml:space="preserve"><value>Dino Plus ile her kitap</value></data>
-  <data name="DinoPlus_Headline" xml:space="preserve"><value>Mağazadaki her kitap Dino Plus ile</value></data>
-  <data name="DinoPlus_Benefit1" xml:space="preserve"><value>Her kitabı okuyun ve dinleyin</value></data>
-  <data name="DinoPlus_Benefit2" xml:space="preserve"><value>Yeni kitaplar gelir gelmez</value></data>
-  <data name="DinoPlus_Benefit3" xml:space="preserve"><value>İstediğiniz zaman iptal edin</value></data>
-  <data name="DinoPlus_BestValue" xml:space="preserve"><value>En avantajlı</value></data>
+  <data name="DinoPlus_Headline" xml:space="preserve"><value>Raftaki her kitabı açın</value></data>
+  <data name="DinoPlus_AllBooksLine" xml:space="preserve"><value>Bugün Dino'daki tüm kitaplar ve yalnızca Plus'ta olan yeni kitaplar.</value></data>
+  <data name="DinoPlus_BooksStayYours" xml:space="preserve"><value>Satın aldığınız kitaplar sizin kalır. Plus kitapları aboneliğiniz sürdükçe açık kalır.</value></data>
   <data name="DinoPlus_Yearly" xml:space="preserve"><value>Yıllık</value></data>
-  <data name="DinoPlus_YearlyBilled" xml:space="preserve"><value>Yılda bir kez ücretlendirilir</value></data>
+  <data name="DinoPlus_PeriodYear" xml:space="preserve"><value>yılda</value></data>
   <data name="DinoPlus_Monthly" xml:space="preserve"><value>Aylık</value></data>
+  <data name="DinoPlus_PeriodMonth" xml:space="preserve"><value>ayda</value></data>
   <data name="DinoPlus_MonthlyBilled" xml:space="preserve"><value>Her ay ücretlendirilir</value></data>
-  <data name="DinoPlus_Continue" xml:space="preserve"><value>Devam</value></data>
-  <data name="DinoPlus_Restore" xml:space="preserve"><value>Geri yükle</value></data>
   <data name="DinoPlus_PricesFailed" xml:space="preserve"><value>Fiyatlar yüklenemedi. İnterneti kontrol edip yeniden deneyin.</value></data>
   <data name="DinoPlus_TryAgain" xml:space="preserve"><value>Yeniden dene</value></data>
   <data name="DinoPlus_Loading" xml:space="preserve"><value>Fiyatlar yükleniyor</value></data>
@@ -35,4 +32,27 @@
   <data name="DinoPlus_PaymentsNotAllowed" xml:space="preserve"><value>Bu cihazda satın alma kapalı. Cihazın ayarlarından izin verebilirsiniz.</value></data>
   <data name="DinoPlus_PaymentNotAccepted" xml:space="preserve"><value>Ödeme kabul edilmedi. Kartınızı veya ödeme yönteminizi kontrol edip yeniden deneyin.</value></data>
   <data name="DinoPlus_PurchaseFinishing" xml:space="preserve"><value>Satın alma işleminiz tamamlanıyor. Yeniden satın almanız gerekmez.</value></data>
+  <data name="DinoPlus_Savings" xml:space="preserve"><value>%{0} daha ucuz</value></data>
+  <data name="DinoPlus_PerMonthAbout" xml:space="preserve"><value>Ayda yaklaşık {0}</value></data>
+  <data name="DinoPlus_OneByOne" xml:space="preserve"><value>{0} kitap, tek tek satın alınırsa</value></data>
+  <data name="DinoPlus_EveryBookYear" xml:space="preserve"><value>Plus ile bir yıl boyunca tüm kitaplar</value></data>
+  <data name="DinoPlus_Today" xml:space="preserve"><value>Bugün</value></data>
+  <data name="DinoPlus_TodayFree" xml:space="preserve"><value>Tüm kitaplar açılır. Hiçbir şey ödemezsin.</value></data>
+  <data name="DinoPlus_TodayPay" xml:space="preserve"><value>Tüm kitaplar açılır. {0} ödersin.</value></data>
+  <data name="DinoPlus_InSevenDays" xml:space="preserve"><value>7 gün sonra</value></data>
+  <data name="DinoPlus_FirstPayment" xml:space="preserve"><value>İlk ödeme: {0}.</value></data>
+  <data name="DinoPlus_ForYear" xml:space="preserve"><value>Yıl için {0}</value></data>
+  <data name="DinoPlus_ForMonth" xml:space="preserve"><value>Ay için {0}</value></data>
+  <data name="DinoPlus_TrialThen" xml:space="preserve"><value>7 gün ücretsiz, sonra {0}.</value></data>
+  <data name="DinoPlus_PriceWithPeriod" xml:space="preserve"><value>{1} {0}</value></data>
+  <data name="DinoPlus_RenewsYear" xml:space="preserve"><value>İptal edene kadar her yıl yenilenir.</value></data>
+  <data name="DinoPlus_RenewsMonth" xml:space="preserve"><value>İptal edene kadar her ay yenilenir.</value></data>
+  <data name="DinoPlus_CancelTrialApple" xml:space="preserve"><value>Deneme bitmeden en az 24 saat önce Apple hesabı ayarlarından iptal edersen hiçbir şey ödemezsin.</value></data>
+  <data name="DinoPlus_CancelTrialGoogle" xml:space="preserve"><value>Deneme bitmeden en az 24 saat önce Google Play aboneliklerinden iptal edersen hiçbir şey ödemezsin.</value></data>
+  <data name="DinoPlus_CancelTrialMicrosoft" xml:space="preserve"><value>Deneme bitmeden en az 24 saat önce Microsoft hesabından iptal edersen hiçbir şey ödemezsin.</value></data>
+  <data name="DinoPlus_CancelApple" xml:space="preserve"><value>İstediğin zaman Apple hesabı ayarlarından iptal edebilirsin.</value></data>
+  <data name="DinoPlus_CancelGoogle" xml:space="preserve"><value>İstediğin zaman Google Play aboneliklerinden iptal edebilirsin.</value></data>
+  <data name="DinoPlus_CancelMicrosoft" xml:space="preserve"><value>İstediğin zaman Microsoft hesabından iptal edebilirsin.</value></data>
+  <data name="DinoPlus_StartPlus" xml:space="preserve"><value>Dino Plus'ı başlat</value></data>
+  <data name="DinoPlus_StartTrial" xml:space="preserve"><value>7 gün ücretsiz başla</value></data>
 </root>

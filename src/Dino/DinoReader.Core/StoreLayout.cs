@@ -76,6 +76,9 @@ public sealed record StoreSizes
     public double PlusSide { get; init; }
     public double PlusTop { get; init; }
 
+    /// <summary>The round Close button of the Dino Plus page: how far from the left edge it sits.</summary>
+    public double PlusCloseLeft { get; init; }
+
     // The filter sheet, the end of preview and the member sheet: centred pop-ups on a tablet (all corners round), bottom sheets elsewhere
     public bool PopupSheets { get; init; }
     public double FilterPopupWidth { get; init; }
@@ -92,7 +95,7 @@ public sealed record StoreSizes
     public double DetailsMaxWidth { get; init; }
     public double ButtonsMaxWidth { get; init; }
 
-    /// <summary>The Dino Plus page draws covers, headline and benefits on the left and the plans column on the right.</summary>
+    /// <summary>The Dino Plus page draws headline, covers and comparison on the left and the plans column on the right.</summary>
     public bool PlusTwoColumns { get; init; }
     public double PlusPlansColumn { get; init; }
     public double PlusColumnGap { get; init; }
@@ -212,8 +215,8 @@ public static class StoreLayout
 
     // The Duo boards (Slice 698 C, duo_* boards D1 to D8; 867 x 613, two panes of 433 and a 1 px line, side padding 16 in both): the home spreads its rows over both panes (left: Free books and Just arrived, covers 92 x 123, three across; right: Kids'
     // favourites and Popular, covers 88 x 117, four across; row headings 18, cards 12 apart), All books has the chips, the count and the first row of three at the left and a 4-across grid at the right (gaps 16 down, 12 across; no filter panel), the book
-    // page has the cover 132 (radius 16) beside the title 21 at the left and About, the flags and "If you like this one" (88 x 117 covers) at the right, the buttons are 52 high with radius 26 and 16 text. The Dino Plus page: covers 76, headline 26
-    // and benefits 15 at the left (sides 24), the plans at the right from 40 below the top.
+    // page has the cover 132 (radius 16) beside the title 21 at the left and About, the flags and "If you like this one" (88 x 117 covers) at the right, the buttons are 52 high with radius 26 and 16 text. The Dino Plus page: headline, covers
+    // and the comparison at the left (sides 24), the plans at the right from 40 below the top.
     private static StoreSizes TwoPane(StorePanes panes) => Phone(StoreShape.TwoPane) with
     {
         Panes = panes,
@@ -221,7 +224,7 @@ public static class StoreLayout
         AllBooksSide = DuoSide, AllBooksMaxWidth = double.PositiveInfinity, AllBooksGapX = DuoGap, AllBooksGapY = DuoGridGapY, AllBooksColumns = DuoShopRules.CardsAcross(panes.Right, DuoSide, DuoRightCover, DuoGap, DuoRightAcross), AllBooksBackLeft = 8, GridCoverRadius = 12, GridTitle = 13.5,
         BookMaxWidth = double.PositiveInfinity, BookSide = DuoSide, BookCover = 132, BookCoverRadius = 16, BookTitle = 21, BookInfo = 13, BookBlurb = 15, BookBlurbTop = DuoBookHeadingGap, PageBackLeft = 8, BookHeaderGap = 14,
         InsideTileWidth = DuoRightCover, InsideTileHeight = DuoRightCoverHeight, BookRowCard = DuoRightCover,
-        PlusColumn = 500, PlusSide = 24, PlusTop = 0, PlusPaneTop = 40, PlusTwoColumns = true,
+        PlusColumn = 500, PlusSide = 24, PlusTop = 0, PlusPaneTop = 40, PlusTwoColumns = true, PlusCloseLeft = 8,
         FilterPanel = false,
         PopupSheets = false,
     };
@@ -279,7 +282,7 @@ public static class StoreLayout
             InsideTileWidth = 150, InsideTileHeight = 200, BookRowCard = 140, BookRowTitle = 17, ButtonsBesideCover = true, BlurbBesideCover = true, DetailsMaxWidth = 520, ButtonsMaxWidth = 420,
             PageBackLeft = 24, BookHeaderGap = 36, BookBlurbTop = 4, BookInsideTop = 24, BookRowTop = 22, InsideGap = 12,
             PlusColumn = 500, PlusSide = content >= WindowsPlusTwoColumnsFromContent ? 56 : 22, PlusTop = content >= WindowsPlusTwoColumnsFromContent ? 8 : 30,
-            PlusTwoColumns = content >= WindowsPlusTwoColumnsFromContent, PlusPlansColumn = 400, PlusColumnGap = 48,
+            PlusTwoColumns = content >= WindowsPlusTwoColumnsFromContent, PlusPlansColumn = 400, PlusColumnGap = 48, PlusCloseLeft = 24,
             PopupSheets = true, FilterPopupWidth = FilterPopup, EndPopupWidth = WindowsEndPopup, MemberPopupWidth = MemberPopup,
             FilterPanel = panel, FilterPanelWidth = WindowsPanel, PanelPadX = 22, PanelPadTop = 22, PanelGroupGap = 18,
         };
@@ -391,8 +394,8 @@ public static class StoreLayout
     /// <summary>The picture and the words of the preview fill the left pane edge to edge (no radius, no margin, object-fit cover).</summary>
     public const double DuoPreviewPictureRadius = 0;
 
-    /// <summary>The Dino Plus page in two panes: the left pane starts under the back button row (14 above the 44 high button) while the right pane starts <see cref="StoreSizes.PlusPaneTop"/> below the pane's top.</summary>
-    public const double DuoPlusBackRow = 14 + 44;
+    /// <summary>The Dino Plus page in two panes: the left pane starts under the Close button row (14 above the 48 high button, 10 under it) while the right pane starts <see cref="StoreSizes.PlusPaneTop"/> below the pane's top.</summary>
+    public const double DuoPlusBackRow = 14 + 48 + 10;
 
     /// <summary>The LineHeight multiplier that makes lines <see cref="DuoPreviewLinePitch"/> apart, from the pitch a label drew at <paramref name="currentMultiplier"/>. An unknown pitch keeps the board's own 1.55.</summary>
     public static double DuoLineHeightFor(double measuredPitch, double currentMultiplier, bool rightToLeft = false)
@@ -476,7 +479,7 @@ public static class StoreLayout
         BookMaxWidth = 560, BookSide = 20, BookCover = 138, BookCoverRadius = 16, BookTitle = 24, BookInfo = 13.5, BookBlurb = 15,
         InsideTileWidth = 96, InsideTileHeight = 128, BookRowCard = 118, BookRowTitle = 16, ButtonsBesideCover = false,
         PageBackLeft = 10, BookHeaderGap = 16, BookBlurbTop = 16, BookInsideTop = 16, BookRowTop = 18, InsideGap = 10,
-        PlusColumn = 476, PlusSide = 22, PlusTop = 0,
+        PlusColumn = 480, PlusSide = 20, PlusTop = 10, PlusCloseLeft = 14, // Slice 777 part A (mock PlusLibrary): 520 with its sides, the row above has 10 under it
         PopupSheets = false, FilterPopupWidth = FilterPopup, EndPopupWidth = EndPopup, MemberPopupWidth = MemberPopup,
     };
 
@@ -490,7 +493,7 @@ public static class StoreLayout
         BookMaxWidth = double.PositiveInfinity, BookSide = TabletSide, BookCover = 250, BookCoverRadius = 18, BookTitle = 30, BookInfo = 14, BookBlurb = 17,
         InsideTileWidth = 160, InsideTileHeight = 214, BookRowCard = 140, BookRowTitle = 17, ButtonsBesideCover = true,
         PageBackLeft = 16, BookHeaderGap = 28, BookBlurbTop = 22, BookInsideTop = 22, BookRowTop = 22, InsideGap = 12,
-        PlusColumn = 500, PlusSide = 22, PlusTop = 30,
+        PlusColumn = 500, PlusSide = 22, PlusTop = 30, PlusCloseLeft = 16,
         PopupSheets = true, FilterPopupWidth = FilterPopup, EndPopupWidth = EndPopup, MemberPopupWidth = MemberPopup,
     };
 

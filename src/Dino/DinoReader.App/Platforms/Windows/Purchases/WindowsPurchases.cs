@@ -38,7 +38,7 @@ public sealed class WindowsPurchases : IBookPurchases
         (Dictionary<string, string> prices, bool pricesFailed, int? storeCode, bool retry, string? currency, Dictionary<string, BookPrice> details) = await QueryPricesAsync(context, productIds);
         (HashSet<string> owned, bool ok, SubscriptionStatus? subscription, bool retryOwned) = await QueryOwnedAsync(context);
         Dictionary<string, string> proofs = await ProofsAsync(context, owned);
-        // Slice 397: TrialAvailable stays null. StoreSubscriptionInfo.HasTrialPeriod says the SKU has a trial configured, not that this account may still use it, so Windows keeps "Try free" (Decision 4) until the Store answers eligibility.
+        // Slice 397: TrialAvailable stays null. StoreSubscriptionInfo.HasTrialPeriod says the SKU has a trial configured, not that this account may still use it, so Windows shows no trial text and the button says "Start Dino Plus" (Slice 777, replacing Decision 4) until the Store answers eligibility is proven (777 A1, left for a PC with a store account).
         return new PurchaseSnapshot(prices, owned, new HashSet<string>(), proofs, ok, pricesFailed, Subscription: subscription, StoreCode: pricesFailed ? storeCode : null, Retryable: retry || retryOwned, Currency: currency, Details: details);
     }
 

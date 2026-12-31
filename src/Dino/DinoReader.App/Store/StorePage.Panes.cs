@@ -327,7 +327,7 @@ public partial class StorePage
 		}
 	}
 
-	// The Dino Plus page in two panes (board DuoPlans): covers, headline and benefits in the left pane (sides 24), the two plans, Continue and the links in the right pane from 40 below the top. The same two stacks as Windows' two columns, with the panes' widths.
+	// The Dino Plus page in two panes (board DuoPlans): headline, covers and comparison in the left pane (sides 24), the two plans, Continue and the links in the right pane from 40 below the top. The same two stacks as Windows' two columns, with the panes' widths.
 	private void PlacePlusTwoPanes()
 	{
 		StorePanes panes = _sizes.Panes ?? default;
@@ -345,7 +345,7 @@ public partial class StorePage
 	{
 		Grid.SetRow(PlusScroll, twoPanes ? 0 : 1);
 		Grid.SetRowSpan(PlusScroll, twoPanes ? 2 : 1);
-		PlusBackHost.ZIndex = twoPanes ? 1 : 0; // above the page that now runs under it
+		PlusTitle.IsVisible = !twoPanes; // centred, the name would lie on the fold and over the scrolling page; the Close button stays (its ZIndex keeps it above the page)
 	}
 
 	// What the right pane shows when nobody tapped a book: the first book of the home's first row, without a back button. It comes and goes with the shape, the home and All books; it never counts as an opening.

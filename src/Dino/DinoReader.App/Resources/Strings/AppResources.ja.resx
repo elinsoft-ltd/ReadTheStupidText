@@ -373,7 +373,7 @@
   <data name="Sub_Yearly" xml:space="preserve"><value>無料で試す。その後は年 {0}</value></data>
   <data name="Sub_Terms" xml:space="preserve"><value>新規の方は7日間無料。その後は表示の料金で毎月または毎年自動的に更新され、ストアのアカウントで解約するまで続きます。いつでも解約できます。</value></data>
   <data name="Sub_TermsLink" xml:space="preserve"><value>利用規約</value></data>
-  <data name="Sub_PrivacyLink" xml:space="preserve"><value>プライバシーポリシー</value></data>
+  <data name="Sub_PrivacyLink" xml:space="preserve"><value>プライバシー</value></data>
   <data name="Sub_Manage" xml:space="preserve"><value>定期購入の管理</value></data>
   <data name="Sub_Active" xml:space="preserve"><value>定期購入中です。すべての本が読めます。</value></data>
   <data name="Sub_Again" xml:space="preserve"><value>もう一度定期購入</value></data>

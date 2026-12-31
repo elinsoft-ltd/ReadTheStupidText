@@ -371,8 +371,8 @@
   <data name="Sub_Monthly" xml:space="preserve"><value>Prøv gratis, deretter {0} i måneden</value></data>
   <data name="Sub_Yearly" xml:space="preserve"><value>Prøv gratis, deretter {0} i året</value></data>
   <data name="Sub_Terms" xml:space="preserve"><value>7 dager gratis for nye abonnenter. Deretter fornyes det automatisk hver måned eller hvert år til prisen som vises, til du sier opp i butikkontoen din. Du kan si opp når som helst.</value></data>
-  <data name="Sub_TermsLink" xml:space="preserve"><value>Vilkår for bruk</value></data>
-  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Personvernerklæring</value></data>
+  <data name="Sub_TermsLink" xml:space="preserve"><value>Vilkår</value></data>
+  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Personvern</value></data>
   <data name="Sub_Manage" xml:space="preserve"><value>Administrer abonnement</value></data>
   <data name="Sub_Active" xml:space="preserve"><value>Du abonnerer. Alle bøker er åpne.</value></data>
   <data name="Sub_Again" xml:space="preserve"><value>Abonner på nytt</value></data>

@@ -248,6 +248,15 @@ public static class StoreUsage
 
     public static IReadOnlyList<string> PlusOpenedFrom { get; } = [FromBookPage, FromPreviewEnd, FromMemberBadge, FromStoreHome, FromPlansLink];
 
+    public const string PlanYearly = "yearly";
+    public const string PlanMonthly = "monthly";
+
+    /// <summary>Slice 777: the detail of <c>dino_plus_plan</c> and <c>dino_plus_left</c>: the plan picked by hand, or the plan selected when the page was closed.</summary>
+    public static IReadOnlyList<string> PlusPlans { get; } = [PlanYearly, PlanMonthly];
+
+    /// <summary>The detail naming a plan (<see cref="PlusPlans"/>).</summary>
+    public static string PlanDetailOf(DinoPlusPlan plan) => plan == DinoPlusPlan.Yearly ? PlanYearly : PlanMonthly;
+
     /// <summary>The detail of <c>preview_end_choice</c>.</summary>
     public static string EndChoiceOf(PreviewEndChoice choice) => choice switch
     {
