@@ -213,10 +213,11 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 
 	public const string BaseAddress = "https://dinoreader.sirous.uk";
 
+	// Declared above Label on purpose: static fields start in textual order and Label's initializer refers to this one.
+	private static readonly Lazy<string> LabelValue = new(ReadLabel);
+
 	/// <summary>Slice 786 F: the label (platform, version, release or test) every request to <see cref="BaseAddress"/> carries; read at the first request, never for another host.</summary>
 	public static readonly Sirous.Reading.Mobile.Shared.Usage.ClientLabelSource Label = new(ClientLabel.HeaderName, BaseAddress, () => LabelValue.Value);
-
-	private static readonly Lazy<string> LabelValue = new(ReadLabel);
 
 	private static string ReadLabel()
 	{
