@@ -9,7 +9,7 @@ param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 $TimeLimitSec = 115          # the whole check, whatever the single steps may still wait
 $WindowTimeoutSec = 30
 $ExitTimeoutSec = 30
-$SteadySec = 5               # how long both copies must stay alive and responding
+$SteadySec = 5               # how long the first copy must stay the only one, alive and responding
 $DataFolders = @('LocalState', 'LocalCache')
 # The reporter's own names: CrashReporter.cs (crashes, reported.txt), CrashPlatform.cs (instance.lock), PendingCrashStore.cs, RollingLogFile.cs, LaunchFacts.cs.
 $CrashFolderName = 'crashes'

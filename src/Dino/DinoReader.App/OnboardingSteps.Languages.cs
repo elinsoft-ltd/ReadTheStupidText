@@ -357,7 +357,7 @@ internal sealed class LanguageButtonGrid : Grid
 		}
 
 #if DEBUG
-		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[LanguageFit] code={cell.Code} length={cell.Name.Text.Length} base={baseSize:0.##} first={first:0.#} check={check:0.#} room={room:0.#} final={size:0.##} width={cell.Root.Width:0.#} labelWidth={cell.Name.Width:0.#} flag={tile.Flag:0.#} padding={tile.Padding:0.#} gap={tile.Gap:0.#} picked={cell.Picked} ticked={cell.Tick.IsVisible}");
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[LanguageFit] code={cell.Code} length={cell.Name.Text?.Length ?? 0} base={baseSize:0.##} first={first:0.#} check={check:0.#} room={room:0.#} final={size:0.##} width={cell.Root.Width:0.#} labelWidth={cell.Name.Width:0.#} flag={tile.Flag:0.#} padding={tile.Padding:0.#} gap={tile.Gap:0.#} picked={cell.Picked} ticked={cell.Tick.IsVisible}");
 #endif
 		cell.Name.InvalidateMeasure(); // the unbounded measures above must not be what the layout keeps
 	}

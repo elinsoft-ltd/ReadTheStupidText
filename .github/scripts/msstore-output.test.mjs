@@ -161,3 +161,10 @@ test('a failing cleaner prints nothing raw', () => {
   assert.equal(bad.stdout.trim(), WITHHELD);
   assert.equal(runCli(['reason', '--file', join(tmpdir(), 'no-such-msstore-log.txt')]).stdout.trim(), `${WITHHELD}\nnone printed`);
 });
+
+test('a secret in backslash-escaped JSON, a lone carriage return and a line ending in HTTP', () => {
+  const escaped = cleanOutput('{\\"clientSecret\\":\\"hunter2madeup\\"}');
+  assert.ok(!escaped.includes('hunter2madeup'));
+  assert.equal(cleanOutput('first\rsecond'), 'first\nsecond');
+  assert.equal(cleanOutput('Failed over HTTP\nError! boom'), 'Failed over HTTP\nError! boom');
+});

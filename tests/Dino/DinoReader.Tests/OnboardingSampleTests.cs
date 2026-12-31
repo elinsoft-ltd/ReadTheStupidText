@@ -107,7 +107,7 @@ public class OnboardingSampleTests
     public void The_sample_picture_is_the_published_page_picture_made_smaller()
     {
         string published = Path.Combine(BookFolderOrSkip(), "pictures", $"{OnboardingDemo.Page.PageIndex + 1}.jpg");
-        Assert.SkipUnless(File.Exists(published) && !File.ReadAllText(published).StartsWith("version https", StringComparison.Ordinal), "the page picture is not pulled");
+        Assert.SkipUnless(File.Exists(published) && !File.ReadAllBytes(published).AsSpan().StartsWith("version https"u8), "the page picture is not pulled");
         var (width, height) = JpegSize.Of(File.ReadAllBytes(published))!.Value;
         var (sampleWidth, sampleHeight) = JpegSize.Of(File.ReadAllBytes(Path.Combine(SampleFolder, OnboardingDemo.PictureAsset)))!.Value;
 

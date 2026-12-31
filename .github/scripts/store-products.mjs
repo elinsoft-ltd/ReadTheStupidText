@@ -3,13 +3,13 @@
  * Creates one product per paid Dino Reader book at the 0.99 USD price point in the three stores (Slice 346, Part D), through each store's API where one exists.
  * The paid books are read from the repo the way publish-store-books.mjs reads them: every `content/dino/<stem>/book.json` whose `access` is not "free" (default paid), with the
  * product id from `accessOf` (`uk.sirous.dinoreader.book.<stem>` unless book.json names one). Nothing here is saved or logged about a buyer; no secret value is ever printed.
+ * Slice 793: only the books on the closed list of books-sold-one-by-one.mjs have a product. Every newer book is sold through Dino Plus only: it is left out here, and `--book` for one says so and exits 0.
  *
  * DRY RUN IS THE DEFAULT: with no flag the script prints what it would create, makes no network call and needs no credentials. A real run needs --apply.
  *
  * Usage: node store-products.mjs [--apply] [--store apple|google|microsoft]... [--content <folder>] [--book <stem>] [--check-prices]
  *   --book <stem>      only that paid book, and no subscription in any store (Slice 411: a new book never touches the subscription products)
  *   --check-prices     read-only: reads each book's live Microsoft price from the public displaycatalog and fails on anything but USD 0.99 (certification takes hours, so run it the next day)
- *   --from-book-plan   (Slice 662, with --book) the book is a book-plan.md row at text-approved or later (title from its content/dino book.json, else from the row); run by dino-book-store-products.yml, not by hand. --book-plan <file> names another plan; --list-book-plan-stems prints those stems
  *   --apply            really create the products (each store is asked first: a complete product is left alone, a half-created one (Apple: missing listing, availability or price; Google: not activated) is completed, so a rerun is safe)
  *   --store <name>     only this store; repeat the flag for several (default: all three)
  *   --content <folder> the books' content folder (default content/dino)
@@ -66,11 +66,8 @@ const PRICE_UNITS = '0';
 const PRICE_NANOS = 990000000;
 export const PACKAGE_NAME = 'uk.sirous.dinoreader';
 const DEFAULT_CONTENT_ROOT = 'content/dino';
-const DEFAULT_BOOK_PLAN = 'book-plan.md';
-/** Slice 662: the book-plan.md states in order; a book gets its store products from `text-approved` on (the owner's approval of the Farsi text is the only approval). */
-export const BOOK_STATES = ['planned', 'draft-review', 'story-approved', 'listening-review', 'text-approved', 'translated', 'illustrating', 'illustration-paused', 'waiting-for-final-approval'];
-const PRODUCT_FROM_STATE = 'text-approved';
-const FREE_ROW_MARKER = 'access: free'; // Slice 662: a plan row whose State cell has this item is a free book before its book.json exists on main
+/** Slice 793: what the scripts say of a paid book that is not on the closed list of books-sold-one-by-one.mjs. */
+export const NO_PRODUCT = 'subscription only, no product';
 const BOOK_FILE = 'book.json';
 const ACCESS_FREE = 'free';
 const APPLE_TERRITORY = 'USA';
@@ -159,14 +156,14 @@ export function productIdProblem(productId) {
 }
 
 /**
- * Pure: the paid books of `entries` (`{ stem, info }`, as read from each book.json), in stem order, each with its product id and any problem with that id.
+ * Pure: the paid books of `entries` (`{ stem, info }`, as read from each book.json) that have their own product (Slice 793), in stem order, each with its product id and any problem with that id.
  * Two books with one product id both get a problem (review #4): they would share one product.
  */
 export function paidBooksFrom(entries) {
     const books = [...entries]
         .sort((a, b) => a.stem.localeCompare(b.stem))
         .map(({ stem, info }) => ({ stem, info, ...accessOf(info, stem, { storeSafe: true }) }))
-        .filter((book) => book.access !== ACCESS_FREE)
+        .filter((book) => book.access !== ACCESS_FREE && book.productId !== undefined)
         .map(({ stem, info, productId }) => ({ stem, title: typeof info?.title === 'string' && info.title.trim() !== '' ? info.title.trim() : stem, productId, problem: productIdProblem(productId) }));
     return books.map((book) => (book.problem === null ? { ...book, problem: duplicateProblem(book, books) } : book));
 }
@@ -183,48 +180,13 @@ export function readContentEntries(root, fs = { existsSync, readFileSync, readdi
         .map((entry) => ({ stem: entry.name, info: parseBookFile(join(root, entry.name, BOOK_FILE), fs.readFileSync(join(root, entry.name, BOOK_FILE), 'utf8')) }));
 }
 
-/** Pure (Slice 662): true when the State cell holds `access: free` as an item of its own (items are split at `;`, `,`, `(` and `)`), so "not access: free" and "access: free-ish" are not it. */
-export function hasFreeMarker(stateCell) {
-    return stateCell.split(/[;,()]/u).some((item) => item.trim().toLowerCase() === FREE_ROW_MARKER);
-}
-
-/** Pure (Slice 662): the rows of book-plan.md's table as `{ stem, title, state }`; the stem is the backticked cell, the state the first backticked word of the State cell (`translated` in "`translated` (2026-12-15: ...)"). Rows that are not book rows are skipped. */
-export function parseBookPlanRows(text) {
-    const rows = [];
-    for (const line of text.split(/\r?\n/u)) {
-        const cells = line.split('|').map((cell) => cell.trim());
-        if (cells.length < 6 || !/^\d+$/u.test(cells[1])) continue;
-        const stem = /^`([^`]+)`$/u.exec(cells[3])?.[1];
-        const state = /`([^`]+)`/u.exec(cells[4])?.[1];
-        if (stem && state) rows.push({ stem, title: cells[2], state, free: hasFreeMarker(cells[4]) });
-    }
-    return rows;
-}
-
-/** Pure (Slice 662): true from `text-approved` on; an unknown state is never read as approved. */
-export function hasProductState(state) {
-    const index = BOOK_STATES.indexOf(state);
-    return index >= BOOK_STATES.indexOf(PRODUCT_FROM_STATE);
-}
-
-/** Pure (Slice 662): the plan rows whose book is past the owner's text approval. */
-export function approvedPlanRows(planText) {
-    return parseBookPlanRows(planText).filter((row) => hasProductState(row.state));
-}
-
-/**
- * Pure (Slice 662): the `{ stem, info }` entries a --from-book-plan run handles: each approved plan row, with its `book.json` when the content folder has one (it may be free, or name its own product id).
- * A book still on its own branch has no content folder on main, so the only other source is an `access: free` item in the row's State cell; without it the book is paid
- * (books are sold) and only the title comes from the row. A row with no title is an error, never an invented one.
- */
-export function entriesFromBookPlan(planText, contentEntries) {
-    const byStem = new Map(contentEntries.map((entry) => [entry.stem, entry]));
-    return approvedPlanRows(planText).map((row) => {
-        const found = byStem.get(row.stem);
-        if (found) return found;
-        if (row.title === '') throw new Error(`book-plan.md row "${row.stem}" is at ${row.state} but has no title, so its store products cannot be named; add the title to the row`);
-        return { stem: row.stem, info: row.free ? { title: row.title, access: ACCESS_FREE } : { title: row.title } };
-    });
+/** Pure (Slice 793): what a `--book` run says when `stem` (either spelling, as in selectBooks) is a book of `entries` with no product of its own (nothing to make, not a failure); null for a book with one and for an unknown name. */
+export function noProductLine(entries, stem) {
+    const found = entries.find((entry) => entry.stem === stem) ?? entries.find((entry) => entry.stem === stem.replaceAll('_', '-'));
+    if (found === undefined) return null;
+    const { access, productId } = accessOf(found.info, found.stem, { storeSafe: true });
+    if (productId !== undefined) return null;
+    return `${found.stem}: ${access === ACCESS_FREE ? 'free, no product' : NO_PRODUCT}`;
 }
 
 function readContentEntriesIfAny(root) {
@@ -262,13 +224,10 @@ export function isNonJsonBody(text) {
 
 /** Pure: parses the command line; an unknown flag or store is an error, so a typo never turns into a real run. */
 export function parseArgs(argv) {
-    const options = { apply: false, stores: [], contentRoot: DEFAULT_CONTENT_ROOT, book: null, checkPrices: false, locales: null, submit: false, fromBookPlan: false, listPlanStems: false, bookPlan: DEFAULT_BOOK_PLAN };
+    const options = { apply: false, stores: [], contentRoot: DEFAULT_CONTENT_ROOT, book: null, checkPrices: false, locales: null, submit: false };
     for (let i = 0; i < argv.length; i++) {
         const flag = argv[i];
         if (flag === '--apply') options.apply = true;
-        else if (flag === '--from-book-plan') options.fromBookPlan = true; // Slice 662: the books are the book-plan.md rows at text-approved or later
-        else if (flag === '--list-book-plan-stems') options.listPlanStems = true;
-        else if (flag === '--book-plan') options.bookPlan = requireValue(flag, argv[++i]);
         else if (flag === '--store') options.stores.push(storeNamed(argv[++i]));
         else if (flag === '--content') options.contentRoot = requireValue(flag, argv[++i]);
         else if (flag === '--book') options.book = requireValue(flag, argv[++i]);
@@ -279,7 +238,6 @@ export function parseArgs(argv) {
     }
     if (options.stores.length === 0) options.stores = options.locales === null ? [...ALL_STORES] : [Store.Apple]; // Slice 635 review #1: a --locales run is Apple only, so it never creates a Play or Microsoft product
     checkSubscriptionFlags(options);
-    if (options.fromBookPlan && options.book === null && !options.listPlanStems) throw new Error('--from-book-plan needs --book <stem>: a plan run makes one book\'s products and never the subscriptions.');
     return options;
 }
 
@@ -1056,11 +1014,6 @@ export function microsoftUnknownIdMessage(book, storeAppId) {
     return `${book.productId}: Partner Center refuses the add-on list and the add-on already exists, so its id cannot be found. Open https://partner.microsoft.com/en-us/dashboard/products/${storeAppId}/overview, open the add-on, and set it by hand: price tier 1012 (USD 0.99), en-us listing, Durable.`;
 }
 
-/** Pure (Slice 662): a plan run found the add-on already there, but Partner Center will not list add-ons and no Store id is given, so it cannot be completed or checked. */
-export function microsoftNotFinishedMessage(book, storeAppId) {
-    return `Microsoft add-on ${book.productId} exists but is not finished (or cannot be checked): Partner Center refuses the add-on list and no Store id is known, so its price, listing and submission were not completed. Open https://partner.microsoft.com/en-us/dashboard/products/${storeAppId}/addons , open the add-on, and finish it by hand (price tier 1012, en-us listing, Durable, submit), or set MICROSOFT_ADDON_IDS='{"${book.productId}":"<Store id>"}' (the last part of its link) and rerun, which completes it.`;
-}
-
 /** Pure: the add-on WAS created but the answer gave no usable Store id and the list is refused; a rerun with its id in `MICROSOFT_ADDON_IDS` finishes it (Slice 492 review #1). */
 export function microsoftCreatedIdMissingMessage(book, storeAppId) {
     return `${book.productId}: the add-on WAS created, but Microsoft's answer gave no Store id and the add-on list is refused. Open https://partner.microsoft.com/en-us/dashboard/products/${storeAppId}/addons , open the new add-on; the Store id is the last part of its link. Rerun with MICROSOFT_ADDON_IDS='{"${book.productId}":"<Store id>"}' and the run skips the create and finishes it.`;
@@ -1130,11 +1083,6 @@ export async function createMicrosoftBook(token, book, session, options = {}) {
     if (shell === Outcome.Created && !listUnavailable) session.addOns = await microsoftAddOnMap(token, request);
     const addOnId = session.addOns.get(wanted);
     if (addOnId === undefined && listUnavailable && shell === Outcome.Created) throw new Error(microsoftCreatedIdMissingMessage(book, session.storeAppId));
-    if (addOnId === undefined && listUnavailable && session.tolerateUnknownId === true) { // Slice 662: it existed before this run and cannot be checked (a created-now one threw above); a warning, not a failure, or every shipped book would turn the push job red
-        const message = microsoftNotFinishedMessage(book, session.storeAppId);
-        log(`::warning::${message}`);
-        return { outcome: Outcome.Exists, message };
-    }
     if (addOnId === undefined) throw new Error(listUnavailable ? microsoftUnknownIdMessage(book, session.storeAppId) : 'the add-on was created but is not in the add-on list yet; rerun');
     session.template ??= memoisedOnce(() => microsoftTemplate(token, microsoftTemplateMap(session.addOns, env), request, book.productId)); // read once per run; the template is a published add-on, never the book in hand
     const done = await completeMicrosoftBook(token, book, addOnId, { request, template: session.template, sleep, log });
@@ -2007,7 +1955,7 @@ async function openStore(store, books = [], options = {}) {
         return { asc: appleClientFromEnv(), appId: APPS.dino.id, notes: [], submit: options.submit === true, listings: withSubscription ? readSubscriptionListings(options.locales ?? null) : [] };
     }
     if (store === Store.Google) return { token: await googleToken() };
-    return { token: await microsoftToken(), existing: undefined, storeAppId: requireEnv('MS_STORE_APP_ID'), tolerateUnknownId: options.fromBookPlan === true };
+    return { token: await microsoftToken(), existing: undefined, storeAppId: requireEnv('MS_STORE_APP_ID') };
 }
 
 async function createOne(store, session, book) {
@@ -2097,24 +2045,11 @@ export function isEntryScript(moduleUrl, argvPath = process.argv[1]) {
     }
 }
 
-/** Pure (Slice 662): true for a --from-book-plan run whose --book is a free book (`access: "free"` in its book.json); `ali_baba` names `ali-baba` too. */
-export function isFreePlanBook(entries, options) {
-    if (!options.fromBookPlan || options.book === null) return false;
-    const stems = [options.book, options.book.replaceAll('_', '-')];
-    return entries.some((entry) => stems.includes(entry.stem) && entry.info?.access === 'free');
-}
-
-/** The entries of this run: every book folder, or with --from-book-plan the approved plan rows (Slice 662). */
-function entriesForRun(options) {
-    const content = readContentEntriesIfAny(options.contentRoot);
-    return options.fromBookPlan ? entriesFromBookPlan(readFileSync(options.bookPlan, 'utf8'), content) : content;
-}
-
 async function main() {
     const options = parseArgs(process.argv.slice(2));
-    if (options.listPlanStems) return approvedPlanRows(readFileSync(options.bookPlan, 'utf8')).forEach((row) => console.log(row.stem)); // the workflow loops over these
-    const entries = entriesForRun(options);
-    if (isFreePlanBook(entries, options)) return console.log(`${options.book}: free, no product`); // Slice 662: a free book needs none, and is not a failure
+    const entries = readContentEntriesIfAny(options.contentRoot);
+    const nothingToMake = options.book === null ? null : noProductLine(entries, options.book);
+    if (nothingToMake !== null) return console.log(nothingToMake); // Slice 793: before any store is opened, so nothing is ever created for it
     const books = booksForRun(paidBooksFrom(entries), options);
     if (options.checkPrices) return runPriceCheck(books);
     if (!options.apply) {

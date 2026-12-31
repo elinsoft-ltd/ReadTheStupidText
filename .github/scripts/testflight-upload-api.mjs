@@ -336,7 +336,7 @@ async function commitFile({ asc, uploadId, fileId, ipa, sleep }) {
             await sendCommit({ asc, fileId, ipa });
             return;
         } catch (error) {
-            // Slice 780: a 409 on a commit that was sent again means the first one was applied and only its answer was lost, so it reads the state too; it is never sent a third time.
+            // Slice 780: a 409 on a commit that was sent again means the first one was applied and only its answer was lost, so it reads the state too; it is never sent a third time. (sendCommit treats a 409 as a client refusal too, so by the time a 409 reaches this catch it has already sent its second commit, without the checksum.)
             const conflict = error.status === HTTP_CONFLICT;
             if (!isTransient(error) && !conflict) throw error;
             // A 5xx or a lost answer can hide a commit that worked: the upload's state tells.

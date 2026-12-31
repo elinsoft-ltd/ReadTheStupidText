@@ -692,6 +692,8 @@ async function readGh(deps, args) {
         try {
             return deps.gh(args);
         } catch (error) {
+            // Slice 794: GitHub can answer 404 for a run it has only just made, so a 404 is read again after a pause and counts as gone only when every try said it.
+            if (left > 1 && args[0] === 'run' && args[1] === 'view' && RUN_GONE.test(`${error.stderr ?? ''}${error.message}`)) { await deps.sleep(POLL_MS); continue; }
             if (args[0] === 'run' && args[1] === 'view' && RUN_GONE.test(`${error.stderr ?? ''}${error.message}`)) throw new RunGoneError(`run ${args[2]} no longer exists on GitHub (${gitError(error)})`);
             if (left <= 1) throw new QueueError(`gh ${args.slice(0, 3).join(' ')} failed ${GH_TRIES} times: ${gitError(error)}`);
             await deps.sleep(POLL_MS);

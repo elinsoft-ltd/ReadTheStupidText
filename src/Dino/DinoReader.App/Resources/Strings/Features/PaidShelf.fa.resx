@@ -6,7 +6,7 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="PaidShelf_BannerTitle" xml:space="preserve"><value>بعضی کتاب‌ها باید خریده شوند</value></data>
   <data name="PaidShelf_BannerBody_One" xml:space="preserve"><value>۱ کتاب قفل است. فرزندت آن را نمی‌بیند. آن را بخر، یا برای خواندنش مشترک شو.</value></data>
-  <data name="PaidShelf_BannerBody_Other" xml:space="preserve"><value>{0} کتاب قفل است. فرزندت آن‌ها را نمی‌بیند. کتاب‌هایی را که می‌خواهی بخر، یا برای خواندن همه مشترک شو.</value></data>
+  <data name="PaidShelf_BannerBody_Other" xml:space="preserve"><value>{0} کتاب قفل است. فرزندت آن‌ها را نمی‌بیند. برای خواندن همه مشترک شو. بعضی کتاب‌ها را هم می‌توانی بخری و نگه داری.</value></data>
   <data name="PaidShelf_Locked" xml:space="preserve"><value>قفل: برای خواندن بخر یا مشترک شو</value></data>
   <data name="PaidShelf_Subscribe" xml:space="preserve"><value>اشتراک</value></data>
 </root>

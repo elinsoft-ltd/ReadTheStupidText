@@ -45,6 +45,19 @@ public class OpenPurchasesTests
         Assert.Equal(string.Empty, _saved); // forgotten once counted
     }
 
+    [Fact]
+    public void A_plan_started_from_a_books_page_names_that_book_from_the_start_to_the_end_also_after_a_restart() // Slice 793
+    {
+        OpenPurchase begun = Fresh().Begin(SubscriptionProducts.Yearly, PurchaseDetail.OfferTrial, BookId, null);
+        Assert.Equal(("sub_yearly.started.trial", BookId, null), (begun.Started().Detail, begun.Started().BookId, begun.Started().Language));
+
+        OpenPurchases later = Fresh(); // the app was killed behind the sheet: only the saved text is left
+        Settle(later, Assert.Single(later.Askable(NoSheet)), PurchaseDetail.Bought);
+
+        PurchaseCount count = Assert.Single(_queued);
+        Assert.Equal(("sub_yearly.bought.trial", BookId), (count.Detail, count.BookId));
+    }
+
     // Slice 754: a press the check before the store's sheet ended, with no sheet.
     [Theory]
     [InlineData(SheetStep.Unreachable, BuyOutcome.StoreUnreachable, "book.failed", StoreCodes.PurchaseCheckUnanswered)]

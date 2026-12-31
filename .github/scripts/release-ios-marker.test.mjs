@@ -126,7 +126,7 @@ test('release-shared skips an already published version, and every send of relea
         return next < 0 ? rest : rest.slice(0, next + 1);
     };
     assert.match(section('release-publish-dino'), /needs\.shared\.outputs\.proceed == 'true'/);
-    for (const job of ['store-submit-dino', 'play-test-dino', 'testflight-submit-dino', 'testflight-submit-dino-mac']) {
+    for (const job of ['store-submit-dino', 'play-test-dino', 'testflight-submit-dino']) {
         assert.match(section(job), /needs\.release-publish-dino\.outputs\.released == 'true'/, job);
     }
 });

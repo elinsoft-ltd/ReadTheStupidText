@@ -117,9 +117,6 @@ public static class RecordSaveRules
     /// <summary>"One rule for the waiting take": a new take is saved at once only when the piece has no kept or overlapping clip; with one it is held as the New take and the old clip is replaced only by a commit.</summary>
     public static bool SavesAtOnce(bool pieceHasClip) => !pieceHasClip;
 
-    /// <summary>Whether "Old take" and "Keep the old one" exist: only when the piece has a kept or overlapping clip.</summary>
-    public static bool OldTakeButtonsShown(bool pieceHasClip) => pieceHasClip;
-
     /// <summary>Whether "Keep the old one" does anything: there must be an old clip and a waiting take.</summary>
     public static bool KeepOldAllowed(bool pieceHasClip, bool waiting) => pieceHasClip && waiting;
 

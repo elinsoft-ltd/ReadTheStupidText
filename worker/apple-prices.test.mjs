@@ -106,3 +106,13 @@ test("only GET, and no database is 503", async () => {
   assert.equal((await ask(db, "?country=GBR", "POST")).status, 405);
   assert.equal((await handleApplePrices(new Request(URL_BASE + "?country=GBR"), {}, NOW)).status, 503);
 });
+
+test("a stored date that is no calendar date gives no offer instead of a thrown error, and both Kosovo codes map", () => {
+  const rows = [
+    { product_id: BOOK, price_type: "normal", valid_from: "2026-01-01", valid_to: null, amount_micros: 990000 },
+    { product_id: BOOK, price_type: "offer", valid_from: "2026-12-30", valid_to: "2026-13-45", amount_micros: 490000 },
+  ];
+  assert.deepEqual(offersOf(rows, "GBP", NOW), []);
+  assert.equal(countryOf("XKS"), "XK");
+  assert.equal(countryOf("XKX"), "XK");
+});
