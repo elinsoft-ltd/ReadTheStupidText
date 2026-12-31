@@ -6,7 +6,7 @@
 
 **Untried:** none
 
-**Touches:** `.github/scripts/**`, `.github/workflows/**`, `tools/**`, `worker/**`, `src/Dino/**`, `src/Shared/**`, `tests/**`, `site/dino/**`
+**Touches:** `.github/scripts/**`, `.github/workflows/**`, `tools/**`, `worker/**`, `src/Dino/**`, `src/Shared/**`, `tests/**`, `site/dino/**`, `.maestro/dino/**`
 
 **Analytics:** none: fixes to tooling and review leftovers, nothing new a reader sees
 

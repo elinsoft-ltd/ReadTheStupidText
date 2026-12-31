@@ -111,6 +111,9 @@ public sealed record StoreSizes
     /// <summary>The tablet (Slice 775 part D: its page is not designed, so it keeps its screen): "About this book", the blurb, "Languages" and the flags stand at full width under the header, not among the buttons or beside the cover.</summary>
     public bool BlurbUnderHeader => ButtonsBesideCover && !BlurbBesideCover && !IsTwoPane;
 
+    /// <summary>The book page heads the blurb "About this book" and the flags "Languages" (Slice 794): a tablet and the right pane do; a phone and Windows show both without a heading.</summary>
+    public bool BookHeadings => IsTwoPane || BlurbUnderHeader;
+
     /// <summary>The Dino Plus page, in two panes, puts its plans in the right pane, from 40 below the top (board DuoPlans).</summary>
     public double PlusPaneTop { get; init; }
 }

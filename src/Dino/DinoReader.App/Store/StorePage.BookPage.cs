@@ -353,7 +353,12 @@ public partial class StorePage
 	}
 
 	// Slice 775d batch 3 (mock Book): on one pane the page reads cover, title, author, facts, the languages line (under the facts, no heading), Preview, the blurb (no heading), "Keep the story going", the cards. The two headings
-	// stay in the right column, which is hidden on one pane; on two panes PlaceBookPanes shows them there.
+	// show on a tablet and on two panes only (StoreSizes.BookHeadings), each with what it heads.
+	private void ShowBookHeadings()
+	{
+		BookAboutTitle.IsVisible = _sizes.BookHeadings && BookBlurb.IsVisible;
+		BookLanguagesTitle.IsVisible = _sizes.BookHeadings && BookLanguages.IsVisible;
+	}
 
 	private const double FlagLineSize = 24;
 	private const double FlagLineRing = 1.5;
@@ -376,7 +381,7 @@ public partial class StorePage
 		}
 
 		BookLanguages.IsVisible = line.Shown.Count > 0;
-		BookLanguagesTitle.IsVisible = BookLanguages.IsVisible;
+		ShowBookHeadings();
 		SemanticProperties.SetDescription(BookLanguages, StoryLanguages.Names(line.Shown));
 	}
 
@@ -396,7 +401,7 @@ public partial class StorePage
 		string? blurb = row.ShopText.Blurb;
 		BookBlurb.Text = blurb ?? string.Empty;
 		BookBlurb.IsVisible = blurb is not null;
-		BookAboutTitle.IsVisible = BookBlurb.IsVisible;
+		ShowBookHeadings();
 		BookBlurb.FlowDirection = UiFlow.ForText(BookBlurb.Text);
 		BookBlurb.FontFamily = DinoFonts.ForText(BookBlurb.Text, DinoFonts.Ui);
 		BookBlurb.LineHeight = BookBlurb.FlowDirection == FlowDirection.RightToLeft ? RightToLeftBlurbLineHeight : BlurbLineHeight;
@@ -492,6 +497,13 @@ public partial class StorePage
 		if (!ReferenceEquals(BookBlurb.Parent, BookButtons))
 		{
 			return; // a tablet, Windows and two panes place it themselves (PlaceBookBlurb)
+		}
+
+		int at = BookButtons.Children.IndexOf(BookBlurb);
+		int wanted = atTheCards ? BookButtons.Children.IndexOf(BookKeepGoingTitle) - 1 : BookButtons.Children.Count - 1;
+		if (at == wanted)
+		{
+			return; // already there: every redraw comes here, and taking the label out and putting it back lays the page out again
 		}
 
 		BookButtons.Children.Remove(BookBlurb);

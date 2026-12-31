@@ -453,9 +453,20 @@ public class StorePaneRulesTests
         Assert.Matches(@"<VerticalStackLayout x:Name=""BookRightColumn""[^>]*> (<!--.*?--> )?<Label x:Name=""BookAboutTitle"" [^>]*BookPage_About\}[^>]*HeadingLevel=""Level2"" /> <Label x:Name=""BookLanguagesTitle"" [^>]*TourWide_LanguagesTitle\}[^>]*HeadingLevel=""Level2"" />", xaml);
         Assert.Contains("View[] right = [BookAboutTitle, BookBlurb, BookLanguagesTitle, BookLanguages, BookLikeSection, BookInsideSection, BookAuthorSection];", shape);
         Assert.Contains("BookRightColumn.MoveInto(right[at], at);", shape);
-        Assert.Contains("BookAboutTitle.IsVisible = BookBlurb.IsVisible;", page);
-        Assert.Contains("BookLanguagesTitle.IsVisible = BookLanguages.IsVisible;", page);
+        Assert.Contains("BookAboutTitle.IsVisible = _sizes.BookHeadings && BookBlurb.IsVisible;", page);
+        Assert.Contains("BookLanguagesTitle.IsVisible = _sizes.BookHeadings && BookLanguages.IsVisible;", page);
+        Assert.Equal(3, page.Split("ShowBookHeadings()").Length - 1); // the method, and one call where the flags and where the blurb are filled
+        Assert.Contains("ShowBookHeadings();", shape); // a fold or turn with the page open
     }
+
+    // Slice 794 (775d review): a phone and Windows show the blurb and the flags with no heading, so the headings are off there, not only inside a hidden column.
+    [Theory]
+    [InlineData(StoreShape.Phone, false)]
+    [InlineData(StoreShape.Tablet, true)]
+    [InlineData(StoreShape.Windows, false)]
+    [InlineData(StoreShape.TwoPane, true)]
+    public void Only_a_tablet_and_two_panes_head_the_blurb_and_the_flags(StoreShape shape, bool headed) =>
+        Assert.Equal(headed, StoreLayout.SizesOf(shape, 867).BookHeadings);
 
     // Slice 775d batch 3 (mock Book): a phone's sizes never differ from the start, so ApplySizes never runs there; the xaml itself has the one-pane order: the flags under the facts in the details beside the cover, no heading on them or
     // the blurb, then Preview, the blurb, "Keep the story going", the two cards.
@@ -473,6 +484,8 @@ public class StorePaneRulesTests
         // review #1: only a buyer's page (or one with no main button) has the blurb at the cards; Get, Try again, the ring and the strips stay above it
         Assert.Contains("PlaceBlurbInButtons(plan.Main is BookMain.Buy or BookMain.None);", StoreSource("StorePage.BookPage.cs"));
         Assert.Contains("Insert(atTheCards ? BookButtons.Children.IndexOf(BookKeepGoingTitle) : BookButtons.Children.Count, BookBlurb);", StoreSource("StorePage.BookPage.cs"));
+        // Slice 794: a redraw that finds the blurb in its place leaves it there
+        Assert.Contains("int wanted = atTheCards ? BookButtons.Children.IndexOf(BookKeepGoingTitle) - 1 : BookButtons.Children.Count - 1; if (at == wanted) { return;", StoreSource("StorePage.BookPage.cs"));
     }
 
     // Slice 775 part D (slice line: the tablet is not designed, so its screen stays): only the tablet has the blurb, its two headings and the flags at full width under the header; every other shape keeps its own place.

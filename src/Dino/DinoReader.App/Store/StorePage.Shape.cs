@@ -341,6 +341,7 @@ public partial class StorePage
 		BookBlurb.MaximumWidthRequest = s.BlurbBesideCover ? s.DetailsMaxWidth : double.PositiveInfinity;
 		BookBlurb.HorizontalOptions = s.BlurbBesideCover ? LayoutOptions.Start : LayoutOptions.Fill;
 		BookBlurb.Margin = BlurbMargin(s);
+		ShowBookHeadings(); // a turn, resize or fold with the page open
 	}
 
 	private static Thickness BlurbMargin(StoreSizes s) => s switch
