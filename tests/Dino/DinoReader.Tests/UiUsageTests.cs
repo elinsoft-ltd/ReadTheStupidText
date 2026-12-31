@@ -154,7 +154,7 @@ public sealed class UiUsageTests
         string listen = File.ReadAllText(Path.Combine(app, "OnboardingListenPage.cs"));
 
         // ReadIn is what both the tap and the Space press run, so the one record covers both; a press on the flag already read is no switch
-        Assert.Matches(@"(?s)void ReadIn\(string code\).*?string before = _language;[^}]*if \(_language != before\)\s*\{\s*_usage\.RecordGeneral\(UsageEventName\.StoryLanguageSwitched, _language\);", listen);
+        Assert.Matches(@"void ReadIn\(string code\)\s*\{\s*if \(_left\)\s*\{[^}]*\}\s*string before = _language;[^}]*if \(_language != before\)\s*\{\s*_usage\.RecordGeneral\(UsageEventName\.StoryLanguageSwitched, _language\);", listen);
         Assert.Contains("services.GetRequiredService<UsageCounter>(), [.. StoryLanguages.Current().All]", File.ReadAllText(Path.Combine(app, "OnboardingSteps.Route.cs")));
     }
 

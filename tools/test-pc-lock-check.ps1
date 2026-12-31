@@ -197,7 +197,6 @@ try {
     $null = & { . $main } 6>&1
     Assert-Equal 'the holder of the PC lock saves it' $true $script:SnapshotSaved
     Reset-Fake; $env:RTST_PC_LOCK_INSIDE = 'emulator-start-1@1'
-    function Start-Emulator { Set-FakeLock @{ looks = 3 }; Save-CleanSnapshotUnderLease }
     function Start-Emulator { throw 'the boot failed' }
     Reset-Fake
     Assert-Equal 'a failed start throws' 'the boot failed' (Get-ThrownText { . $main })

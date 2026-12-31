@@ -73,22 +73,7 @@ public partial class GalleryPage
 		bool plan = sales.SubscriptionActive;
 		string stored = Preferences.Default.Get(EverOnShelfKey, string.Empty);
 		IReadOnlyList<ShelfCover> covers = ShelfBooks.Build([.. onDevice.Select(story => new ShelfCopy(story.Id, story.SourceId, sales.IsLocked(story)))], listed, item => ShelfBooks.OpensInFull(true, item, owned, plan), ShelfEver.Parse(stored), JustBoughtBooks.Snapshot());
-		StoryTile? MakeTile(ShelfCover cover)
-		{
-			Story? copy = cover.StoryId is { } id ? byId.GetValueOrDefault(id) : null;
-			if (cover.Tap == ShelfTap.Read && copy is not null)
-			{
-				return StoryTile.From(copy, _library, _mode, translator.ShelfTitle(copy, titleLanguage));
-			}
-
-			if (cover.Listed is not null && arriving.Contains(cover.Listed.Id))
-			{
-				return null; // a book on its way stands as its dark cover
-			}
-
-			string title = cover.Listed is { } item ? prep.Titles.GetValueOrDefault(item.Id) ?? ShippedTitles.ShownInStore(item, titleLanguage) : translator.ShelfTitle(copy!, titleLanguage);
-			return StoryTile.Previewing(cover, copy, _library, cover.Listed is { } listedItem ? StoreCoverPath(listedItem, prep.CoversOnDisk) : null, _mode, title);
-		}
+		StoryTile? MakeTile(ShelfCover cover) => ChildTile(cover, byId, arriving, prep, titleLanguage, translator);
 
 		int end = FirstPartEnd(covers, dark.Count); // Slice 775 C1e (c): the first screenful now, the rest in later turns (GalleryPage.ShelfFirstPart.cs)
 		List<StoryTile> tiles = [.. covers.Take(end).Select(MakeTile).OfType<StoryTile>()];
@@ -99,6 +84,23 @@ public partial class GalleryPage
 
 		RememberEverOnShelf(stored, onDevice);
 		return tiles;
+	}
+
+	private StoryTile? ChildTile(ShelfCover cover, IReadOnlyDictionary<string, Story> byId, IReadOnlySet<string> arriving, ChildShelfPrep prep, string titleLanguage, StoryTranslator translator)
+	{
+		Story? copy = cover.StoryId is { } id ? byId.GetValueOrDefault(id) : null;
+		if (cover.Tap == ShelfTap.Read && copy is not null)
+		{
+			return StoryTile.From(copy, _library, _mode, translator.ShelfTitle(copy, titleLanguage));
+		}
+
+		if (cover.Listed is not null && arriving.Contains(cover.Listed.Id))
+		{
+			return null; // a book on its way stands as its dark cover
+		}
+
+		string title = cover.Listed is { } item ? prep.Titles.GetValueOrDefault(item.Id) ?? ShippedTitles.ShownInStore(item, titleLanguage) : translator.ShelfTitle(copy!, titleLanguage);
+		return StoryTile.Previewing(cover, copy, _library, cover.Listed is { } listedItem ? StoreCoverPath(listedItem, prep.CoversOnDisk) : null, _mode, title);
 	}
 
 	private static void RememberEverOnShelf(string stored, IReadOnlyList<Story> onDevice)

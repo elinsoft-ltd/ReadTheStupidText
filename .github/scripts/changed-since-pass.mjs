@@ -247,6 +247,18 @@ async function api(path, env) {
     return response.json();
 }
 
+/** Every job record of a run: a run with more than one page of them (all attempts) would otherwise lose the newest attempt. */
+async function allJobsOf(apiGet, path) {
+    const jobs = [];
+    for (let page = 1; page <= MAX_JOB_PAGES; page++) {
+        const body = await apiGet(`${path}&page=${page}`);
+        jobs.push(...body.jobs);
+        if (body.jobs.length === 0 || !(body.total_count > jobs.length)) break;
+    }
+    return jobs;
+}
+
+const MAX_JOB_PAGES = 10;
 const apiCache = new Map();
 
 /** Resolves to { files, reason, runId }: files is a list or [EVERYTHING]. Never throws. `guard`: also everything when the list changed since the pass. */
@@ -255,7 +267,7 @@ export async function filesSincePass({ workflow, job, env, git, guard = false, a
         const repo = env.GITHUB_REPOSITORY;
         const file = workflow.split('/').pop();
         const runs = (await apiGet(`repos/${repo}/actions/workflows/${file}/runs?event=pull_request&per_page=100`)).workflow_runs;
-        const jobsOf = async (run) => (await apiGet(`repos/${repo}/actions/runs/${run.id}/jobs?filter=${guard ? 'all' : 'latest'}&per_page=100`)).jobs;
+        const jobsOf = (run) => allJobsOf(apiGet, `repos/${repo}/actions/runs/${run.id}/jobs?filter=${guard ? 'all' : 'latest'}&per_page=100`);
         const found = await findPassedRun(runsOfPullRequest(runs, env.PR_NUMBER, env.GITHUB_RUN_ID, env.GITHUB_RUN_NUMBER ?? null), jobsOf, job, guard);
         if (!found) return { files: [EVERYTHING], reason: `no earlier run of this pull request passed ${job} (or the newest one failed${guard ? ', was cancelled or is still running' : ''})` };
         git(['cat-file', '-e', `${found.sha}^{commit}`]);

@@ -74,9 +74,5 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then echo "::error::The service account secret for '$TAG' is not set."; exit 1; fi
-          node .github/scripts/play-upload.mjs "$PACKAGE" "play/*.aab" 2>&1 | tee play-upload.log
-          # play-upload.mjs exits 0 when a submission is in review and skips the upload; for an owner-run that is a failure.
-          if grep -q "Play test-track upload skipped" play-upload.log; then
-            echo "::error::A submission is in review on Play; internal testing was not updated."
-            exit 1
-          fi
+          # play-upload.mjs exits 1 when Play did not get the release (a submission in review skips the upload, exitCodeFor), so pipefail fails this step; no log grep is needed.
+          node .github/scripts/play-upload.mjs "$PACKAGE" "play/*.aab"

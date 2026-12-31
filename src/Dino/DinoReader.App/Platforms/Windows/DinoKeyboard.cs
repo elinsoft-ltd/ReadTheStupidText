@@ -161,16 +161,16 @@ internal sealed class DinoKeyboard
 			return;
 		}
 
-		if (HeldKeyRule.SwallowRepeat(e.KeyStatus.WasKeyDown, IsOneShotKey(key), _used.Contains(e.Key), TextFieldHasFocus(sender)))
-		{
-			e.Handled = true; // Slice 750 P2: also a repeat the router did not use (a focused button took the first Enter), so it cannot act on the next page; a text field keeps its repeat. Windows repeats a held key: a repeat of Space, Enter, Esc (or Right on Settings, which opens a row) never acts a second time (the gate hold must not restart, a held Esc must not pop several pages)
-			return;
-		}
-
 		if (HasShortcutModifier(key))
 		{
 			TryCornerShortcut(e, key); // Ctrl+1/2/3 are the corner's tabs (Slice 325 part A); every other shortcut is not ours
 			return; // Ctrl or Alt (or Shift on a digit) makes it a shortcut or a symbol, not ours: Alt+Space opens the system menu, Shift+1 is not the digit 1
+		}
+
+		if (HeldKeyRule.SwallowRepeat(e.KeyStatus.WasKeyDown, IsOneShotKey(key), _used.Contains(e.Key), TextFieldHasFocus(sender)))
+		{
+			e.Handled = true; // Slice 750 P2: also a repeat the router did not use (a focused button took the first Enter), so it cannot act on the next page; a text field keeps its repeat. Windows repeats a held key: a repeat of Space, Enter, Esc (or Right on Settings, which opens a row) never acts a second time (the gate hold must not restart, a held Esc must not pop several pages)
+			return;
 		}
 
 		bool used = DinoKeyTargets.Route(_window, key, keyDown: true, TextFieldHasFocus(sender));

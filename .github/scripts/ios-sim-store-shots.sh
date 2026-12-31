@@ -730,13 +730,13 @@ run_units() {
   done
 }
 
-# Slice 750 part O (733f #5): shot 1 fills the shelf (the full-shelf hook); when it failed twice every later shot would run twice on a short shelf and use up the budget, so the rest of the device is stopped with one error line.
+# Slice 750 part O (733f #5): shot 1 fills the shelf (the full-shelf hook); when it failed (or could not run) every later shot would run twice on a short shelf and use up the budget, so the rest of the device is stopped with one error line.
 stop_when_first_shot_failed() {
   local label="$1" unit="$2" index="$3"
   [ "$index" -eq 1 ] || return 0
   grep -qsE 'dino-test://full-shelf|cmd: full-shelf' "$unit" || return 0
   SHELF_PREP_FAILED=yes
-  echo "::error::$label: $(basename "$unit" .yaml) (the shot that fills the shelf) failed twice; no later shot or clip is taken on $label because the shelf is not the full 12-book shelf"
+  echo "::error::$label: $(basename "$unit" .yaml) (the shot that fills the shelf) failed or was not run; no later shot or clip is taken on $label because the shelf is not the full 12-book shelf"
 }
 
 # Slice 433 item 6: fills VIDEO_UNITS (and VIDEO_COUNT) from the VIDEO_FLOWS glob; empty when the variable is empty or matches nothing.

@@ -17,7 +17,7 @@ So a new language is a **translation language**. It needs no code that finds spe
 ## Not needed
 
 - No `<Xx>Rules.cs`, name list, name or speech-tag parser, speech verbs, titles, pronouns, gendered verbs, name
-  endings, `NonNameWords` or `FlavourWords` (nothing reads `FlavourWords`). `RuleSets` falls back to English and
+  endings, `NonNameWords` (`FlavourWords` is deleted). `RuleSets` falls back to English and
   nothing runs those rules on a translation. `TranslationOnlyLanguageTests` fails a new parser.
 - No `AnimalGuessWords` or `AnimalGuessAge` lists: they guess animals in the story's own (English) text.
 - No `ScriptLanguageGuesser` or `FlavourGuess` (both deleted).

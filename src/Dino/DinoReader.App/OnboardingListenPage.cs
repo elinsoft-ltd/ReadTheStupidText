@@ -677,7 +677,11 @@ internal sealed class OnboardingListenPage : OnboardingSamplePage
 		switch (action)
 		{
 			case DinoKeyAction.PickContinue when !_continue.IsFocused:
-				UiUsage.Tap(UiControls.Continue); // Enter as Continue counts like the press (the focused button counts itself); Slice 750 P2
+				if (!_left)
+				{
+					UiUsage.Tap(UiControls.Continue); // Enter as Continue counts like the press (the focused button counts itself); Slice 750 P2
+				}
+
 				BackgroundWork.Run(FallbackArea.Ui, ContinueAsync, FallbackReason.TapFailed);
 				return true;
 			case DinoKeyAction.PickToggle when !_continue.IsFocused:

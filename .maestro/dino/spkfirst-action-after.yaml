@@ -3,6 +3,7 @@
 # expect-log: HOOK fake-purchases ok on paid=1 owned=1
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK import-test-book ok tortoise-and-hare
+# expect-log: HOOK read start
 appId: uk.sirous.dinoreader.dbg
 name: Slice 491 action after quote fa ar
 onFlowComplete:
@@ -18,7 +19,7 @@ onFlowComplete:
         lang: en
 ---
 - launchApp:
-    # clearState: wipes the app's data (settings, downloaded packs, own books, the kept subscription and unlock records); fine here: the flow uses the Debug test store and the pretend store only, and the read does not wait for a Farsi pack: open-book play=page starts the session at once (DinoTestCommands.cs, no pack check), a piece with no clip is a silent beat (read-aloud-card-pause, read-long-lock) and opening the book may start the pack fetch in the background (ShelfAudioPacks), so the Pause wait below, which waits for the read to be running and not for sound, holds either way; what is heard is not checked here. Slice 779: a phone with an ended test subscription and leftover unlock records locked the book (`HOOK open-book failed no reading screen`).
+    # clearState: wipes the app's data (settings, downloaded packs, own books, the kept subscription and unlock records); fine here: the flow uses the Debug test store and the pretend store only, and the read does not wait for a Farsi pack: open-book play=page starts the session at once (DinoTestCommands.cs; OpenBookAsync first waits for any fetch-audio-pack already in flight, and no pack is checked or required), a piece with no clip is a silent beat (read-aloud-card-pause, read-long-lock) and opening the book may start the pack fetch in the background (ShelfAudioPacks), so the Pause wait below, which waits for the read to be running and not for sound, holds either way; what is heard is not checked here. Slice 779: a phone with an ended test subscription and leftover unlock records locked the book (`HOOK open-book failed no reading screen`).
     clearState: true
     arguments:
       cmd: test-store

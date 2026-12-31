@@ -114,7 +114,7 @@ public partial class ReadingPage
 		_previewGrownUp.PropertyChanged += OnPreviewGrownUpChanged;
 	}
 
-	// Raised from the lock timer's thread: the screen changes on the main thread.
+	// Raised from a non-UI thread: the screen changes on the main thread.
 	private void OnPreviewGrownUpChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => Dispatcher.Dispatch(DropPreviewRailWhenLocked);
 
 	private void UnsubscribePreviewLock()

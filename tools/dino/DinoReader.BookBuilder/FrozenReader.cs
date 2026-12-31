@@ -59,7 +59,7 @@ internal static class FrozenReader
 
     // Slice 794 A1: one lock per commit folder, never per book: the frozen builder's dump-sentences loads EVERY book folder under source/content/dino, so a second book being copied (or deleted and copied again)
     // in that folder while another book is dumped made the dump read a half-copied folder. Every book of one commit takes turns.
-    internal static string BookLockFile(string cache) => LockFileFor(cache, "book");
+    internal static string BookLockFile(string cache) => LockFileFor(cache, BookLockKind);
 
     // Slice 750: the book's copy and its listing live in the commit's shared source folder, so two builders on the same book and commit take turns (the other one's copy was deleted under the first before).
     private static string ListBook(string source, string bin, string stem, string language, IReadOnlySet<string> newer)
@@ -78,11 +78,15 @@ internal static class FrozenReader
     internal static string LockFileFor(string cache, string kind, string key = "")
     {
         byte first = SHA256.HashData(Encoding.UTF8.GetBytes(Path.GetFileName(cache) + "/" + key))[0];
-        return Path.Combine(Path.GetDirectoryName(cache)!, "locks", $"{kind}-{first & 0xF:x}{LockExtension}");
+        return Path.Combine(Path.GetDirectoryName(cache)!, LocksFolder, $"{kind}-{first & LockBucketMask:x}{LockExtension}");
     }
 
     private const string BuiltMarker = "built";
     private const string LockExtension = ".lock";
+    private const string LocksFolder = "locks";
+    private const string BookLockKind = "book";
+    private const string BuildLockKind = "build";
+    private const int LockBucketMask = 0xF; // 16 lock files per kind
     private static readonly TimeSpan LockWait = TimeSpan.FromMinutes(30);
     private static readonly TimeSpan LockRetry = TimeSpan.FromMilliseconds(500);
 
@@ -103,7 +107,7 @@ internal static class FrozenReader
     {
         string source = Path.Combine(cache, SourceFolder);
         string built = Path.Combine(cache, BuiltMarker);
-        using FileStream held = WaitForLock(LockFileFor(cache, "build"), LockWait, LockRetry);
+        using FileStream held = WaitForLock(LockFileFor(cache, BuildLockKind), LockWait, LockRetry);
         if (File.Exists(built))
         {
             return source;

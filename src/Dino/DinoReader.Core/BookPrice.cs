@@ -254,9 +254,9 @@ public sealed class AppleOfferFeed(Func<string, CancellationToken, Task<IReadOnl
             using var limit = new CancellationTokenSource(Timeout);
             answer = await fetch(storefront, limit.Token);
         }
-        catch (Exception ex) when (ex is OperationCanceledException or HttpRequestException or IOException or TimeoutException)
+        catch (Exception)
         {
-            // no-fallback: no answer keeps what is kept; StoreKit's price shows alone
+            // no-fallback: any failure (cancel, network, an unlisted platform type) keeps what is kept; StoreKit's price shows alone and the country is asked again later
         }
 
         bool differs = false;

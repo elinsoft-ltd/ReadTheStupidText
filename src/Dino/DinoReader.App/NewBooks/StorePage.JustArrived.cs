@@ -63,6 +63,7 @@ public partial class StorePage
 
 	private void ClearJustArrived()
 	{
+		_handedBookId = null; // a hand-off still waiting for its row does not outlive the lock
 		StoreOrigin.Hold.Clear(); // Slice 724 part A: the origin never outlives the group, also when the group is already empty
 		if (_justArrivedIds.Count == 0)
 		{

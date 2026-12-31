@@ -274,15 +274,13 @@ jobs:
         with:
           fetch-depth: 0
 
-      # Slice 675 part C3: when the pin (content.lock) is in the change, check-audio-record.mjs reads the clip paths it moved with content.mjs changed (node and the tool's packages are installed only then).
+      # Slice 675 part C3: when the pin (content.lock) is in the change, check-audio-record.mjs reads the clip paths it moved with content.mjs changed. Node and the tool's packages are always installed (Slice 794): the `lock` flag reads the files changed since the last pass, while the check compares with the pull request's base, so a second push could start the job without them.
       - name: Set up Node for the pin check
-        if: needs.scope.outputs.lock == 'true'
         uses: actions/setup-node@v7
         with:
           node-version: 26
 
       - name: Install the content tool's packages
-        if: needs.scope.outputs.lock == 'true'
         run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: tools/dino/content
 

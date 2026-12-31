@@ -28,7 +28,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 	private Window? LiveWindow() => _liveWindow is { } live && Windows.Contains(live) ? live : Windows.FirstOrDefault();
 
 	// A late stop of a window that is no longer the live one (Android stops the old window only after the new one is in front) is not the app going to the background.
-	private bool IsLive(Window window) => _liveWindow is null || ReferenceEquals(_liveWindow, window);
+	private bool IsLive(Window window) => _liveWindow is not { } live || !Windows.Contains(live) || ReferenceEquals(live, window); // a live window that is no longer open is not the one in front
 	private string? _uiScriptFont;
 	private bool _launchCounted;
 	private readonly CancellationTokenSource _bookUpdateCancel = new();
@@ -584,7 +584,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 			}
 
 			await TryAsync(() => old.PopToRootAsync(animated: false));
-			RateReminderHost.RecoverStaleCard(); // a rate card popped with them never told itself: close it now so its lock hold is released
+			RateReminderHost.RecoverStaleCard(); // a rate card popped with them never told itself: close it now so its visit guard is released
 		}
 
 		window.Page = _navigation = BuildNavigation(_services.GetRequiredService<UpdatePage>());

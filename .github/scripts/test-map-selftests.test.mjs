@@ -98,7 +98,7 @@ const READERS = {
     'PSScriptAnalyzerSettings.psd1': { phone: 'tools/phone/test-phone-leftovers.ps1:661' },
     '.github/workflows/tools-selftests.yml': { root: 'tools/test-run-selftests-ci-form.ps1:81', scan: 'tools/test-switch-param-assign.ps1:87' },
     '.github/scripts/ship-targets.mjs': { root: 'tools/test-targets.ps1:75' },
-    '.github/scripts/test-map.mjs': { root: 'tools/test-targets.ps1:153' },
+    '.github/scripts/test-map.mjs': { root: 'tools/test-targets.ps1:167' },
     '.claude/test-map.json': { root: 'tools/test-test-targets.ps1:39' },
 
     'tools/run-selftests-ci-form.ps1': everyGroup(RUNNER),
@@ -117,7 +117,7 @@ const READERS = {
     'tools/path-length.ps1': {
         'emulator-build': 'tools/emulator/build-cache.ps1:6',
         'emulator-nobuild': 'tools/emulator/build-cache.ps1:6',
-        phone: 'tools/phone/common.ps1:835',
+        phone: 'tools/phone/common.ps1:836',
         phonerun: 'tools/phone/run-checks.ps1:68',
         scan: SCAN,
     },
@@ -202,7 +202,7 @@ const READERS = {
         scan: 'tools/emulator/test-build-key.ps1:250',
     },
     'tools/emulator/lint-flows.ps1': {
-        'emulator-lint': '.github/workflows/tools-selftests.yml:543',
+        'emulator-lint': '.github/workflows/tools-selftests.yml:544',
         'emulator-lintselftest': 'tools/emulator/test-lint-flows.ps1:8',
         'emulator-nobuild': 'tools/emulator/run-flows.ps1:101',
         scan: SCAN,
@@ -301,7 +301,7 @@ function citedLineRefersTo(path, reader, line) {
     if (path.includes('*')) {
         const literal = base.split('*')[0];
         if (citedFile.startsWith(`${parts.join('/')}/`) || citedFile.split('/').pop().startsWith(literal) && literal.length > 3) {
-            if (/\$PSScriptRoot|Get-ChildItem/.test(line) || citedFile.split('/').pop().startsWith(literal)) return true;
+            if (/\$PSScriptRoot|Get-ChildItem/.test(line)) return true;
         }
     }
     const tokens = [base.replace(/\.[^.]+$/, ''), base.split('*')[0].replace(/\.[^.]+$/, ''), folder].map(squash).filter((token) => token.length >= 4);
