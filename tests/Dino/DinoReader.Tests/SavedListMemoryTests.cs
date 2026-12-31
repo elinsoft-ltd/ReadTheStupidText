@@ -228,6 +228,46 @@ public sealed class SavedListMemoryTests
     }
 
     [Fact]
+    public void An_action_runs_only_while_the_list_given_is_still_the_one_in_memory()
+    {
+        IReadOnlyDictionary<string, StoreItem> loaded = Listed("a");
+        var memory = new SavedListMemory(() => loaded);
+        memory.Start();
+        Assert.Same(loaded, memory.GetAsync().Wait(Patience) ? memory.Current : null);
+        int ran = 0;
+
+        Assert.True(memory.RunIfCurrent(loaded, () => ran++));
+
+        IReadOnlyDictionary<string, StoreItem> newer = Listed("a", "b");
+        Assert.True(memory.Save(newer, () => true));
+        Assert.False(memory.RunIfCurrent(loaded, () => ran++));
+        Assert.Equal(1, ran);
+    }
+
+    [Fact]
+    public void An_action_waits_for_a_save_that_holds_the_lock()
+    {
+        var memory = new SavedListMemory(() => Listed("a"));
+        IReadOnlyDictionary<string, StoreItem> saved = Listed("s");
+        using var inside = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        Task save = Task.Run(() => memory.Save(saved, () =>
+        {
+            inside.Set();
+            release.Wait(Patience);
+            return true;
+        }));
+        Assert.True(inside.Wait(Patience));
+        int ran = 0;
+        Task run = Task.Run(() => memory.RunIfCurrent(saved, () => ran++));
+
+        Assert.False(run.Wait(100)); // the action is behind the save, never between its file move and its memory swap
+        release.Set();
+        Assert.True(save.Wait(Patience) && run.Wait(Patience));
+        Assert.Equal(1, ran);
+    }
+
+    [Fact]
     public void An_index_keeps_saved_order_ignores_case_and_lets_a_later_entry_replace_an_earlier_one_in_place()
     {
         StoreItem later = Item("A");

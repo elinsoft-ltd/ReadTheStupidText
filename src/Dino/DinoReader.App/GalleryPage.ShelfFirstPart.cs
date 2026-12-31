@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using DinoReader.Core;
+using Microsoft.Extensions.DependencyInjection;
 using Sirous.Reading.Application;
 using FallbackArea = Sirous.Reading.Application.Usage.FallbackArea;
 using FallbackReason = Sirous.Reading.Application.Usage.FallbackReason;
@@ -161,6 +162,7 @@ public partial class GalleryPage
 	private void EndShelfRest(ShelfRest rest)
 	{
 		_rest = null;
+		_services.GetRequiredService<StoreClient>().ShelfWhole(); // Slice 775 C1e (e): the full list may load now
 #if DEBUG
 		DinoReader.Testing.LayoutPassTrace.Note($"[Subscription] shelf rest added tiles={rest.Added} ms={rest.Clock.ElapsedMilliseconds}"); // Slice 775 C1e: the shelf is whole now; a flow that reads the last tiles waits for this line
 #endif
