@@ -7,6 +7,8 @@
   "name": "readthestupidtext",
   "main": "./worker/index.ts",
   "compatibility_date": "2026-10-01",
+  // Slice 786 C3: lets the Worker learn that a phone hung up (request.signal aborts, worker/api-timing.ts). Both configs must match.
+  "compatibility_flags": ["enable_request_signal"],
   "workers_dev": true,
   "assets": {
     "directory": "./site",

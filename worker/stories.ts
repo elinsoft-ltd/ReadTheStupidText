@@ -52,6 +52,8 @@ import { ProductFamily, isProductId, printProductOf, productsUnlocking } from ".
 import { keptSquareCover, squareCoverResponse } from "./sonos-art.ts";
 import { ReadFrom, SHARED_SCHEMA_VERSION, isEntryShape, listFileExists, readListFile, readTableList, readTagCandidates, writeListFile } from "./book-list.ts";
 import type { ReadConstraint } from "./book-list.ts";
+import { ListSource } from "./api-timing.ts";
+import type { ListSourceName } from "./api-timing.ts";
 import { computeStoreTags, storeTagsOf } from "./store-tags.ts";
 import type { StoreTag, TagCandidate } from "./store-tags.ts";
 
@@ -894,6 +896,8 @@ export interface CatalogueRuntime {
   readonly shared?: SharedCatalogue;
   readonly rebuildBudgetMs?: number;
   readonly oldOnlyOnFailure?: boolean;
+  /** Slice 786 C1: told where the list of this one request came from (made per request, so a parallel request never overwrites it). */
+  readonly reportSource?: (source: ListSourceName) => void;
 }
 
 /** The two Cache API calls used (`caches.default` has both). */
@@ -1016,7 +1020,12 @@ function afterBudget(entries: readonly StoryEntry[], runtime: CatalogueRuntime):
   return { promise, cancel: () => clearTimeout(timer) };
 }
 
-async function rebuildOrKeep(bucket: R2Bucket, held: CachedStories, runtime: CatalogueRuntime, db: D1Database | undefined): Promise<readonly StoryEntry[]> {
+async function rebuildOrKeep(bucket: R2Bucket, held: CachedStories, heldFrom: ListSourceName, runtime: CatalogueRuntime, db: D1Database | undefined): Promise<readonly StoryEntry[]> {
+  const answer = await rebuiltOrHeld(bucket, held, runtime, db);
+  return reported(runtime, answer === held.entries ? heldFrom : ListSource.Database, answer);
+}
+
+async function rebuiltOrHeld(bucket: R2Bucket, held: CachedStories, runtime: CatalogueRuntime, db: D1Database | undefined): Promise<readonly StoryEntry[]> {
   if (runtime.oldOnlyOnFailure) return (await rebuild(bucket, runtime, db)) ?? held.entries;
   const slow = afterBudget(held.entries, runtime);
   try {
@@ -1034,8 +1043,17 @@ function recentlyFailed(bucket: R2Bucket): boolean {
 // This request's own build failed with no list held: another request of a cold burst may have stored one since (Slice 754 A4).
 async function storedMeanwhile(bucket: R2Bucket, runtime: CatalogueRuntime): Promise<readonly StoryEntry[] | null> {
   const own = sharedCache.get(bucket);
-  if (own !== undefined && Date.now() - own.at < SHARED_HOLD_MS) return own.entries;
-  return (await readShared(runtime))?.entries ?? keptList(bucket);
+  if (own !== undefined && Date.now() - own.at < SHARED_HOLD_MS) return reported(runtime, ListSource.Isolate, own.entries);
+  const shared = await readShared(runtime);
+  if (shared !== null) return reported(runtime, ListSource.Location, shared.entries);
+  const file = await keptList(bucket);
+  return reported(runtime, file === null ? ListSource.None : ListSource.File, file);
+}
+
+/** Tells the request's reporter where the list came from, and passes the list on. */
+function reported<T>(runtime: CatalogueRuntime, source: ListSourceName, entries: T): T {
+  runtime.reportSource?.(source);
+  return entries;
 }
 
 /**
@@ -1051,18 +1069,25 @@ async function storedMeanwhile(bucket: R2Bucket, runtime: CatalogueRuntime): Pro
 async function sharedEntries(bucket: R2Bucket, runtime: CatalogueRuntime, db: D1Database | undefined): Promise<readonly StoryEntry[] | null> {
   const stored = sharedCache.get(bucket);
   const age = stored === undefined ? Infinity : Date.now() - stored.at;
-  if (stored && age < LISTING_CACHE_MS) return stored.entries;
-  if (stored && age < SHARED_FRESH_MS && (recentlyFailed(bucket) || rebuildRunning(bucket))) return stored.entries;
+  if (stored && age < LISTING_CACHE_MS) return reported(runtime, ListSource.Isolate, stored.entries);
+  if (stored && age < SHARED_FRESH_MS && (recentlyFailed(bucket) || rebuildRunning(bucket))) return reported(runtime, ListSource.Isolate, stored.entries);
   const held = newest(age < SHARED_HOLD_MS ? stored : undefined, await readShared(runtime));
-  if (held === null) return (await rebuild(bucket, runtime, db)) ?? storedMeanwhile(bucket, runtime);
+  if (held === null) return rebuiltOrStored(bucket, runtime, db);
+  const heldFrom = held === stored ? ListSource.Isolate : ListSource.Location;
   const fresh = Date.now() - held.at < SHARED_FRESH_MS;
-  if (recentlyFailed(bucket) || (rebuildRunning(bucket) && (fresh || !runtime.oldOnlyOnFailure))) return held.entries;
+  if (recentlyFailed(bucket) || (rebuildRunning(bucket) && (fresh || !runtime.oldOnlyOnFailure))) return reported(runtime, heldFrom, held.entries);
   if (runtime.defer !== undefined && fresh) {
     keepNewest(sharedCache, bucket, held);
     void rebuild(bucket, runtime, db);
-    return held.entries;
+    return reported(runtime, heldFrom, held.entries);
   }
-  return rebuildOrKeep(bucket, held, runtime, db);
+  return rebuildOrKeep(bucket, held, heldFrom, runtime, db);
+}
+
+/** No list held: this request's own build (the tables), else one stored meanwhile. */
+async function rebuiltOrStored(bucket: R2Bucket, runtime: CatalogueRuntime, db: D1Database | undefined): Promise<readonly StoryEntry[] | null> {
+  const built = await rebuild(bucket, runtime, db);
+  return built === null ? storedMeanwhile(bucket, runtime) : reported(runtime, ListSource.Database, built);
 }
 
 /** Complete stories; null when the bucket can't be read (never "empty"); a failed read is not cached. */

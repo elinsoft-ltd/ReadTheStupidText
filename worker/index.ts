@@ -20,8 +20,10 @@ import type { CrashesEnv } from "./crashes";
 import { handleEvents, handleRtstEvents, isEventsPath } from "./events";
 import type { EventsEnv, RtstEventsEnv } from "./events";
 import { ninjalogTee } from "./ninjalog";
+import { SyncTrigger, planRow, timeRequest, timerFor } from "./api-timing.ts";
+import type { RequestTiming, RowPlan } from "./api-timing.ts";
 import type { NinjalogEnv } from "./ninjalog";
-import { BOOK_SYNC_PATH, handleBookSync, runBookSync } from "./book-sync";
+import { BOOK_SYNC_PATH, handleBookSync, timedBookSync } from "./book-sync";
 import { BOOK_PRICES_PATH, handleBookPrices } from "./book-prices";
 import type { BookSyncEnv } from "./book-sync";
 import { handleStories, isStoryPath, refreshStoreTags } from "./stories";
@@ -126,17 +128,17 @@ function catalogueFor(ctx: ExecutionContext): CatalogueRuntime {
 }
 
 // Slice 754 A4/A5: the apps get a list over 5 minutes old only when its rebuild failed; Sonos keeps its 3 s budget (stories.ts sharedEntries).
-function appsCatalogueFor(ctx: ExecutionContext): CatalogueRuntime {
-  return { ...catalogueFor(ctx), oldOnlyOnFailure: true };
+function appsCatalogueFor(ctx: ExecutionContext, timing: RequestTiming): CatalogueRuntime {
+  return { ...catalogueFor(ctx), oldOnlyOnFailure: true, reportSource: (source) => { timing.source = source; } }; // Slice 786 C1: this request's own note of where the list came from
 }
 
-function serveStories(request: Request, url: URL, env: Env & StatsEnv & BookSyncEnv, site: ResolvedSite, ctx: ExecutionContext): Promise<Response> | Response {
+function serveStories(request: Request, url: URL, env: Env & StatsEnv & BookSyncEnv, site: ResolvedSite, ctx: ExecutionContext, timing: RequestTiming): Promise<Response> | Response {
   if (site.product !== Product.DinoReader) return new Response("Not found", { status: 404 });
-  if (site.path === BOOK_SYNC_PATH) return handleBookSync(request, env); // Slice 786 A4: the publish job's call, answered before the list's GET-only rule
+  if (site.path === BOOK_SYNC_PATH) return handleBookSync(request, env, (work) => ctx.waitUntil(work)); // Slice 786 A4: the publish job's call, answered before the list's GET-only rule
   if (site.path === BOOK_PRICES_PATH) return handleBookPrices(request, env); // Slice 786 E2: the daily price job's call, same key
   const pathPrefix = site.home === "/" ? "" : DINO_PATH_PREFIX;
   const paid = paidGateFor(env);
-  return handleStories(withPath(request, url, site.path), env, pathPrefix, serveObject, paid.gate, paid.ticket, paid.subscription, appsCatalogueFor(ctx), paid.purchaseTest);
+  return handleStories(withPath(request, url, site.path), env, pathPrefix, serveObject, paid.gate, paid.ticket, paid.subscription, appsCatalogueFor(ctx, timing), paid.purchaseTest);
 }
 
 // Slice 283: Dino Reader's anonymous Sonos music service (worker/sonos.ts).
@@ -228,7 +230,7 @@ function serveStats(request: Request, url: URL, env: StatsEnv, site: ResolvedSit
   return isStatsApiPath(site.path) ? handleStats(withPath(request, url, site.path), env) : null;
 }
 
-async function serveAsset(request: Request, env: Env & StatsEnv & NinjalogEnv & ProofSealEnv & BookSyncEnv, ctx: ExecutionContext): Promise<Response> {
+async function serveAsset(request: Request, env: Env & StatsEnv & NinjalogEnv & ProofSealEnv & BookSyncEnv, ctx: ExecutionContext, timing: RequestTiming): Promise<Response> {
   const url = new URL(request.url);
   // Slice 508: campaign short links (go.elinsoft.co.uk/<target>/<campaign>), before every Dino and RTST site rule.
   if (url.hostname === CAMPAIGN_HOST) return handleCampaignLink(request, url, env, (work) => ctx.waitUntil(work));
@@ -241,7 +243,7 @@ async function serveAsset(request: Request, env: Env & StatsEnv & NinjalogEnv & 
   const site = resolveSite(url.hostname, url.pathname);
   // Slice 423: printed-book short links, Dino host only (the RTST host has no /book/ and falls through to the assets).
   if (site.product === Product.DinoReader && isBookLinkPath(site.path)) return handleBookLink(site.path, env.BOOK_LINK_TARGET, url.origin);
-  if (isStoryPath(site.path)) return serveStories(request, url, env, site, ctx);
+  if (isStoryPath(site.path)) return serveStories(request, url, env, site, ctx, timing);
   if (isSonosPath(site.path) || isSonosReportingPath(site.path)) return serveSonos(request, url, env, site, ctx);
   if (isAlexaPath(site.path)) return serveAlexa(request, url, env, site, ctx);
   if (isStatsPath(site.path)) {
@@ -260,17 +262,30 @@ async function serveAsset(request: Request, env: Env & StatsEnv & NinjalogEnv & 
   return env.ASSETS.fetch(page === null ? request : withPath(request, url, page));
 }
 
+// Slice 786 C1: the row plan of a request, or null when it gets none (the campaign host, the RTST site, pages and assets).
+function timingPlanFor(request: Request): RowPlan | null {
+  const url = new URL(request.url);
+  if (url.hostname === CAMPAIGN_HOST) return null;
+  const site = resolveSite(url.hostname, url.pathname);
+  return site.product === Product.DinoReader ? planRow(request, site.path, url.hostname) : null;
+}
+
 export default {
   async fetch(request: Request, env: Env & StatsEnv & NinjalogEnv & ProofSealEnv & BookSyncEnv, ctx: ExecutionContext): Promise<Response> {
-    return withSecurityHeaders(await serveAsset(request, env, ctx));
+    const timing: RequestTiming = {};
+    const serve = async (): Promise<Response> => withSecurityHeaders(await serveAsset(request, env, ctx, timing));
+    const options = timerFor(env);
+    const plan = options === null ? null : timingPlanFor(request);
+    if (options === null || plan === null) return serve();
+    return timeRequest(request, plan, timing, options, (work) => ctx.waitUntil(work), serve);
   },
   // Slice 287: the hourly cron (wrangler "triggers") rolls Analytics Engine into D1; it logs and returns when the STATS binding or token is absent.
   // Slice 574: the daily cron polls the Microsoft Store's subscription counts (worker/store-notifications/windows.ts); every other cron is the hourly rollup.
   // Slice 643: the same daily cron works out the store tags; each job has its own waitUntil, so one failing does not stop the other.
-  async scheduled(controller: ScheduledController, env: Env & StatsEnv & WindowsEnv, ctx: ExecutionContext): Promise<void> {
+  async scheduled(controller: ScheduledController, env: Env & StatsEnv & WindowsEnv & NinjalogEnv, ctx: ExecutionContext): Promise<void> {
     if (controller.cron !== WINDOWS_CRON) {
       ctx.waitUntil(runRollup(env));
-      ctx.waitUntil(runBookSync(env)); // Slice 786 A3: the hourly book update, its own waitUntil so neither stops the other
+      ctx.waitUntil(timedBookSync(env, SyncTrigger.Hourly)); // Slice 786 A3: the hourly book update, its own waitUntil so neither stops the other; C4 sends its row
       return;
     }
     ctx.waitUntil(runWindowsPoll(env));
