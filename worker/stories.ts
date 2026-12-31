@@ -819,12 +819,17 @@ export async function readEntries(bucket: R2Bucket, strict = false, unreadable?:
  */
 export async function entriesFromTables(db: D1Database): Promise<StoryEntry[]> {
   const { entries, saved } = await readTableList(db);
+  return listedFrom(entries, saved);
+}
+
+/** The entries with their tags put on, in list order: the one place both reads end in (the comparison command, worker/compare-book-lists.mjs, uses it too). */
+export function listedFrom(entries: readonly StoryEntry[], saved: ReadonlyMap<string, StoreTag> | null): StoryEntry[] {
   return withStoreTags(entries, saved).sort(compareEntries);
 }
 
 /** With no database binding at all (a bare bucket, as in a test or a dev run) the list is still read from the bucket; every deployed config binds STATS. */
 async function bucketEntries(bucket: R2Bucket): Promise<StoryEntry[]> {
-  return withStoreTags(await readEntries(bucket), null).sort(compareEntries);
+  return listedFrom(await readEntries(bucket), null);
 }
 
 function buildEntries(bucket: R2Bucket, db: D1Database | undefined): Promise<StoryEntry[]> {
