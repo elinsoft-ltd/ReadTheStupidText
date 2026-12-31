@@ -8,6 +8,7 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
   never the English or Arabic spelling (Sinbad is «سَندباد», Sandbād).
 - **Words** are everyday Farsi, never an Arabic or bookish word a child doesn't say. A word the owner corrects goes
   in the words table with the word it replaces.
+- **A word the voice says wrong while its spelling is right** goes into `tools/dino/premade-audio/say-words.json` the same turn, never into one book's `say`; its book spelling stays (README there).
 - **A word forbidden in every book** also gets an entry in `fa-forbidden.json` in the same round (the book check reads that file, not this one).
 
 ## Names

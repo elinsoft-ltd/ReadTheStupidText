@@ -27,7 +27,7 @@ The delivery sent to the voice is `<style>; <direction>` (or just the style). Th
 Slice 246 A8; only `fa` has one) once `check` knows the language. `audioPacks` (language to {version, hash, bytes}) is written by `BookBuilder build-audio` (Slice 246 B2) and ignored here.
 
 A `say` (Slice 246 A6) is the text Gemini reads for that line instead of the book text (a pronunciation fix, e.g. one word with a vowel mark). The book text, the manifest
-`hash` and the on-device voice are untouched; the clip is keyed by the spoken text.
+`hash` and the on-device voice are untouched; the clip is keyed by the spoken text. A line without its own `say` gets one from `say-words.json` when a word of that list is in it (Slice 784).
 
 A `sing` (Slice 770) marks a line a character sings. It only names the song that may be used (`song_for`): the line stays an ordinary Gemini line until songs.py put that song's clip in the
 folder, so adding `sing` re-renders nothing and a missing song never blocks a book.
@@ -37,6 +37,7 @@ import json
 import re
 import unicodedata
 
+import say_words
 from clip_manifest import SPOKEN_KINDS, text_hash
 
 CAST_VERSION = 1
@@ -203,14 +204,17 @@ class AudioCast:
             return {}
         return self.bound.get(sentence["index"], {})
 
-    def delivery(self, sentence):
-        """The Delivery for one dumped sentence ({"index", "text", "speaker", "narrator"}); raises CastError for a speaker with no entry."""
+    def delivery(self, sentence, listed_words=True):
+        """The Delivery for one dumped sentence ({"index", "text", "speaker", "narrator"}); raises CastError for a speaker with no entry.
+        `listed_words=False` leaves say-words.json out: a song's lyrics take only the cast's own `say` (Slice 784)."""
         entry = self.narrator if sentence["narrator"] or not sentence.get("speaker") else self.characters.get(sentence["speaker"])
         if entry is None:
             raise CastError(f"{self.path}: no character entry for speaker {sentence['speaker']!r} (sentence {sentence['index']})")
         entry = self.characters[self.bound_slot(sentence)["as"]] if "as" in self.bound_slot(sentence) else entry  # a line spoken as another character (a chorus the dump tags as narration)
         direction = self.direction_for(sentence) or entry.get("direction") or ""
-        return Delivery(entry["voice"], self.styled(entry["style"]), direction, self.say_for(sentence))
+        style = self.styled(entry["style"])
+        say = self.say_for(sentence) or (normalize_say(say_words.say_of(sentence["text"], self.language)) if listed_words else "")
+        return Delivery(entry["voice"], style, direction, say)
 
     def styled(self, style):
         if self.language is None:
