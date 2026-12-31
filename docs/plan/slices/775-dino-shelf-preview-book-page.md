@@ -3,7 +3,7 @@
 
 *Plan cleanup 2026-12-31 (checked: the status line, parts A to D's live claims, E1, E7, the part B "Not yet verified" lines, the two "For CLAUDE.md" lifts and the "Also seen" lists; E2 to E6 only as "not built"): **keep open**, only part E (E1 to E7) is left. No release holds B (9f16a7a7f), D (15316c582) or C1e (16b15f207); the newest is `dino-v1.152.3`. Part B's Worker route is live (deployed with 925cc01ae, Workers Builds success 08:23 UTC); part D's Worker events are not (no merge without the CI skip marker since). The paperback links already exist (see E7). Both CLAUDE.md lifts are on `main`. The picker offers part E, behind Slice 771a by order only.*
 
-*In progress (2026-12-31): part A merged as PR #2825 (d89163a9b), A1 and A2 stay open for the reading on released products; part B merged as PR #2892 (9f16a7a7f), not live yet (waits for the next batched release); part C merged as PR #2828 (f7f7a1174), C1a, C1c and C1d in PR #2854, C1e in PR #2884; part D merged as PR #2894 (15316c582), not live yet (waits for the next batched release, its Worker change for a merge without the CI skip marker); part E not built.*
+*In progress (2026-12-31): part A merged as PR #2825 (d89163a9b), A1 and A2 stay open for the reading on released products; part B merged as PR #2892 (9f16a7a7f), not live yet (waits for the next batched release); part C merged as PR #2828 (f7f7a1174), C1a, C1c and C1d in PR #2854, C1e in PR #2884; part D merged as PR #2894 (15316c582), not live yet (waits for the next batched release, its Worker change for a merge without the CI skip marker); part E built (E1 to E6) on `feat/s775e`, not merged, not verified on a device, E7 open.*
 
 split-ok: the owner asked on 2026-12-30 to "split the work into slices"; the shelf and the book page are useful without search, authors or the new Plus page.
 
@@ -289,7 +289,7 @@ Read before the claim (2026-12-31): the author page is Slice 776's and is not on
 
 **E. Paperbacks: a table, a skill and the row**
 
-*In progress (claimed).*
+*In progress (2026-12-31): E1 to E6 built on `feat/s775e` (PR #2911), checked on the S21 and the Windows VM; E7 open (needs the new Worker live).*
 **Touches, part E:** `worker/paperbacks.ts` (new) (over 20 lines), `worker/paperbacks.test.mjs` (new) (over 20 lines), `worker/stories.ts` (over 20 lines), `worker/stories-contract.test.mjs` (under 20 lines), `.claude/skills/paperback-links/SKILL.md` (new) (over 20 lines), `tools/dino/paperbacks/paperbacks.mjs` (new) (over 20 lines), `tools/dino/paperbacks/paperbacks.test.mjs` (new) (over 20 lines), `CLAUDE.md` (under 20 lines), `src/Dino/DinoReader.Core/StoreCatalog.cs` (over 20 lines), `src/Dino/DinoReader.Core/PaperbackLink.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/BookPage*.resx` (under 20 lines), `tests/Dino/DinoReader.Tests/PaperbackLinkTests.cs` (new) (over 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines), `worker/book-list.ts` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources.BookPage.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/ShelfListIndexTests.cs` (10 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `docs/analytics/events.md` (under 20 lines)
 **Waits for:** D (the row sits on its page)
 
@@ -316,9 +316,60 @@ Read before the claim (2026-12-31): the author page is Slice 776's and is not on
 
 **To check on the PC (part E):**
 
-- Build the MAUI app and look at the book page (S21, iPhone, Windows VM): the row under the buttons, "On Amazon" / "On Amazon · in English", it follows the story-language button, it opens the browser, it is absent for a book with no link, Arabic and Persian read right to left. The row's place (end of the button stack, after the strips) and the "↗" glyph are my reading of the mock `Paper.dc.html`: compare with it.
+- Build the MAUI app and look at the book page (S21, iPhone, Windows VM): the row under the buttons, "On Amazon" / "On Amazon · in English", it follows the story-language button, it opens the browser, it is absent for a book with no link, Arabic and Persian read right to left. The row's place (end of the button stack, after the strips) is my reading of the mock `Paper.dc.html`: compare with it (its icons are now the mock's two, see *Changed from the plan*).
 - `node .github/scripts/test-map.mjs run` (the .NET resx and silent-button guards), `npm run typecheck`.
 - Run `paperbacks.mjs show` and one add on a test book against the live database (E7 is separate); look at what Amazon answers to the page check from this PC.
+
+**Built (part E, short, 2026-12-31):**
+
+- E1 to E6 as ticked above. E7 stays open.
+- Device plumbing: the pretend store's rich list (`TestStore.PaperbacksOf`, added by `TestStore.RichOf`) gives The Three Little Pigs links in English, Farsi and Arabic, The Gingerbread Man an English link only, and the other two books none.
+- `tools/desktop-vm/checks/dino-book-page.ps1` checks the row's words and takes a screenshot of it. New Android flow: `.maestro/dino/store-paperback.yaml`. Both passed on 2026-12-31.
+
+Device results (2026-12-31):
+
+- S21 over USB, Android build `8d90a439e5d2` (Debug): `store-paperback` PASS (199 s). "On Amazon" in English and with Farsi as the story language, "On Amazon · in English" on The Gingerbread Man, no row on the Tortoise book. In the Farsi app the words sit on the right, the book icon stays left and the arrow right. A tap leaves the app for the link. The log shows `paperback_shown` (en, fa) and `paperback_opened` (fa); a Debug build sends nothing. The Amazon page itself was not checked: the pretend store's product is made up.
+- Windows VM, build `c89d748e09f0` (Release): `dino-onboarding-keys`, `dino-onboarding`, `dino-launch` and `dino-book-page` PASS; the row shows on The Three Little Pigs and not on the Tortoise book. The three "Inside the book" tiles were blank in that screenshot; not looked into.
+
+**Changed from the plan (part E):** the first review's fixes, commit 7134421ac.
+
+- The tool writes through the repo's installed wrangler (node runs wrangler's own script, no shell), so the SQL reaches it as one argument. This replaces the `npx wrangler` route in the batch 1 E3 line above.
+- It sets the exit code and lets Node end, instead of calling `process.exit`.
+- The row has the mock's two icons (in place of the "↗" text) and a minimum height of 60, not a fixed one.
+- A bad answer from the live list is an error; while waiting after a write it counts as "not shown yet".
+- After the device check: the whole row was mirrored in Farsi, icons too, against the app's rule that layout never mirrors (Slice 96). Now only its two lines of words take their own direction.
+
+**Not yet verified (part E)**
+
+- [iPhone simulator] the row, its words and right to left, and a tap opening the browser; no iOS build of this part was compiled on this PC.
+- [session] tapping the row on Windows (the VM test package writes no usage line and has no network).
+- [session] E7 and the live test-link check: the skill adds a test link, `GET /api/stories` shows it, the app shows the row, the skill removes it. Both need the new Worker live. The night's batched release starts no Worker deploy for this change, so the Worker part is not live until a merge to `main` without the CI skip marker that touches `worker/`.
+
+#### For CLAUDE.md
+
+- Lift into `worker/CLAUDE.md`, and change the line there that says `SHARED_SCHEMA_VERSION` is 6 (line 71): "Slice 775 part E: the story list carries `paperbacks` (language to Amazon link) per book, read from the table `paperbacks` (`worker/schema/books.sql`, link rule in `worker/paperbacks.ts`); `SHARED_SCHEMA_VERSION` is 7; rows are written with the `paperback-links` skill." (Slice 775: docs/plan/slices/775-dino-shelf-preview-book-page.md)
+
+*From review:* (part E)
+
+The findings files are in `D:/ReadTheStupidText-worktrees/reviews`; check with `--root D:/ReadTheStupidText-worktrees`.
+
+- review read: `reviews/s775e-high.md` findings 10/10 "A fixed height of 60 can clip the two lines."
+- review read: `reviews/s775e-check.md` findings 0/0 "The tool runs wrangler's own script through node with no shell"
+- High review at f65fdd5c5: 2 important, 8 small. #1, #2, #4, #5 and #10 fixed in commit 7134421ac (fixer report: the Outcome section of `reviews/s775e-high.md`).
+- Check pass (medium) on the range f65fdd5c5..60d8bc4ae (`reviews/s775e-check.md`): clean, 0 findings.
+- Skipped #3 (`reviews/s775e-high.md`): "The row is a `Border` with a tap gesture, not a button." - small finding, listed not fixed under the gate
+- Skipped #6 (`reviews/s775e-high.md`): "On a page without the cards, the paperback row sits between the buttons and the blurb." - small finding, listed not fixed under the gate
+- Skipped #7 (`reviews/s775e-high.md`): "The bucket-versus-tables comparison will report every book with a link as different." - small finding, listed not fixed under the gate
+- Skipped #8 (`reviews/s775e-high.md`): "The list of Amazon shops is typed again in this pattern." - small finding, listed not fixed under the gate
+- Skipped #9 (`reviews/s775e-high.md`): "The rule line still says `SHARED_SCHEMA_VERSION` is 6; it is 7 now." - small finding, listed not fixed under the gate
+
+#### Small review findings (not fixed)
+
+- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:318 the paperback row is a `Border` with a tap gesture, not a button (reviews/s775e-high.md #3)
+- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:493 on a page without the cards, the paperback row sits between the buttons and the blurb (reviews/s775e-high.md #6)
+- worker/compare-book-lists.mjs:27 the bucket-versus-tables comparison will report every book with a link as different (reviews/s775e-high.md #7)
+- src/Dino/DinoReader.Core/PaperbackLink.cs:51 the list of Amazon shops is typed again in this pattern, a third copy is in `tools/dino/paperbacks/paperbacks.mjs` (reviews/s775e-high.md #8)
+- worker/CLAUDE.md:71 the rule line still says `SHARED_SCHEMA_VERSION` is 6; it is 7 now (reviews/s775e-high.md #9)
 
 ## Verification
 

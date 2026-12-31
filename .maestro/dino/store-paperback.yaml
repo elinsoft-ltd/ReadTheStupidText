@@ -1,7 +1,7 @@
 # Slice 775 part E (mock Paper): the "Buy the paperback" row of the book page, on Android, with the Debug test store's rich list (TestStore.PaperbacksOf) and the pretend store (no money, no Worker).
 # The cases: The Three Little Pigs has a link in English, Farsi and Arabic; The Gingerbread Man has an English link only; The Tortoise and the Hare has none.
 # English app: the row on Pigs. The page's own story-language button switches to Farsi: Pigs keeps "On Amazon" (its Farsi link: detail=fa below), Gingerbread says "On Amazon · in English", Tortoise has no row.
-# Farsi app: the row has its Farsi words, right to left (the mirrored layout is read from the screenshot).
+# Farsi app: the row has its Farsi words, each read right to left. The layout is never mirrored (Slice 96): the book icon stays on the left and the arrow on the right (read from the screenshot).
 # Last, a tap opens the link in the system browser: an element of a browser's (or the Amazon app's) own package is on screen, and the app closed its grown-up pages because another app took the front (leaving for a website locks).
 # The made-up product gives "page not found" on Amazon, and a browser with no network still comes to the front: the page itself is not checked. The browser may be on its own first-run screen: it counts as well.
 # The gate is not tapped: the enter-grown-up hook stands in for it. Runs in about 4 minutes.
@@ -118,10 +118,13 @@ onFlowComplete:
 - tapOn:
     text: "فارسی"
     waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible:
+# The page stays scrolled down at the row after the switch (its header with the button is pinned): the title is above.
+- scrollUntilVisible:
+    element:
       text: ".*سه بچه خوک.*"
       id: StoreBookTitle
+    direction: UP
+    speed: 60
     timeout: 30000
 - scrollUntilVisible:
     element:
@@ -191,7 +194,7 @@ onFlowComplete:
 - assertNotVisible:
     id: StoreBookPaperback
 - assertNotVisible: "Buy the paperback"
-# The whole app in Farsi (the screens are rebuilt from the shelf), then Pigs again: the Farsi words, right to left.
+# The whole app in Farsi (the screens are rebuilt; the app stays unlocked on the Store tab), then Pigs again: the Farsi words.
 - launchApp:
     stopApp: false
     arguments:
@@ -199,14 +202,8 @@ onFlowComplete:
       lang: fa
       voice: "0"
 - extendedWaitUntil:
-    visible:
-      id: StoryTile
+    visible: "فروشگاه"
     timeout: 30000
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: enter-grown-up
-      tab: store
 - extendedWaitUntil:
     visible:
       id: StoreHome

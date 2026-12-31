@@ -287,7 +287,8 @@ public partial class StorePage
 		Border row = _bookPaperback ??= BuildBookPaperbackRow();
 		_bookPaperbackTitle.Text = AppResources.BookPage_Paperback;
 		_bookPaperbackShop.Text = choice.InEnglish ? AppResources.BookPage_PaperbackShopEnglish : AppResources.BookPage_PaperbackShop;
-		row.FlowDirection = UiFlow.ForText(_bookPaperbackTitle.Text);
+		_bookPaperbackTitle.FlowDirection = UiFlow.ForText(_bookPaperbackTitle.Text); // only the words, never the row (Slice 96): the icons keep their sides
+		_bookPaperbackShop.FlowDirection = UiFlow.ForText(_bookPaperbackShop.Text);
 		SemanticProperties.SetDescription(row, choice.InEnglish ? AppResources.BookPage_PaperbackSpokenEnglish : AppResources.BookPage_PaperbackSpoken);
 		row.IsVisible = true;
 		if (!ReferenceEquals(row.Parent, BookButtons))
