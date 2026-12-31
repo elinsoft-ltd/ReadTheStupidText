@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Text.Json;
 using DinoReader.Core;
+using Sirous.Reading.Application.Usage;
+using BackgroundWork = Sirous.Reading.Application.BackgroundWork;
 
 namespace DinoReader;
 
@@ -78,7 +80,7 @@ public sealed partial class StoreClient
 		IReadOnlyDictionary<string, StoreItem> saved = await _savedList.GetAsync();
 		if (saved.Count > 0 && Interlocked.Exchange(ref _indexMended, 1) == 0)
 		{
-			_ = Task.Run(() => MendShelfIndex(saved));
+			BackgroundWork.Run(FallbackArea.Store, () => Task.Run(() => MendShelfIndex(saved)), FallbackReason.StoreFailed);
 		}
 
 		return saved;
@@ -92,17 +94,19 @@ public sealed partial class StoreClient
 			return;
 		}
 
-		_ = Task.Run(async () =>
-		{
-			bool indexed = (await ShelfIndexAsync()).Items is not null;
-			if (indexed)
-			{
-				await _shelfWhole.WaitAsync(FirstLayoutGate.DefaultWait);
-			}
+		BackgroundWork.Run(FallbackArea.Store, StartListWhenShelfAllowsAsync, FallbackReason.StoreFailed);
+	}
 
-			_listMomentPassed = true;
-			_savedList.Start();
-		});
+	private async Task StartListWhenShelfAllowsAsync()
+	{
+		await Task.Yield(); // never on the caller's thread (the main thread, at the first layout)
+		if ((await ShelfIndexAsync()).Items is not null)
+		{
+			await _shelfWhole.WaitAsync(FirstLayoutGate.DefaultWait);
+		}
+
+		_listMomentPassed = true;
+		_savedList.Start();
 	}
 
 	private Task<ShelfIndexRead> ShelfIndexAsync()

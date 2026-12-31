@@ -40,7 +40,8 @@ public class ShelfIndexSourceTests
 
         Assert.DoesNotContain("_savedList.Start()", first);
         Assert.Contains("StartListAfterIndex()", first);
-        string start = SourceText.BodyOf(IndexPart, "StartListAfterIndex");
+        Assert.Contains("StartListWhenShelfAllowsAsync", SourceText.BodyOf(IndexPart, "StartListAfterIndex"));
+        string start = SourceText.BodyOf(IndexPart, "StartListWhenShelfAllowsAsync");
         Assert.Contains("_shelfWhole.WaitAsync(FirstLayoutGate.DefaultWait)", start);
         Assert.Contains("_savedList.Start()", start);
     }
