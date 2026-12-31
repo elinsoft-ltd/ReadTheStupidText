@@ -5,23 +5,20 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="DinoPlus_Button" xml:space="preserve"><value>用 Dino Plus 读所有书</value></data>
-  <data name="DinoPlus_Headline" xml:space="preserve"><value>商店里的每一本书，尽在 Dino Plus</value></data>
-  <data name="DinoPlus_Benefit1" xml:space="preserve"><value>阅读并收听每一本书</value></data>
-  <data name="DinoPlus_Benefit2" xml:space="preserve"><value>新书一上架就能读</value></data>
-  <data name="DinoPlus_Benefit3" xml:space="preserve"><value>随时可以取消</value></data>
-  <data name="DinoPlus_BestValue" xml:space="preserve"><value>最划算</value></data>
+  <data name="DinoPlus_Headline" xml:space="preserve"><value>打开书架上的每一本书</value></data>
+  <data name="DinoPlus_AllBooksLine" xml:space="preserve"><value>Dino 现有的所有书，还有只在 Plus 里的新书。</value></data>
+  <data name="DinoPlus_BooksStayYours" xml:space="preserve"><value>买下的书一直归你。订阅期间，Plus 的书都可以打开。</value></data>
   <data name="DinoPlus_Yearly" xml:space="preserve"><value>按年</value></data>
-  <data name="DinoPlus_YearlyBilled" xml:space="preserve"><value>每年扣费一次</value></data>
+  <data name="DinoPlus_PeriodYear" xml:space="preserve"><value>每年</value></data>
   <data name="DinoPlus_Monthly" xml:space="preserve"><value>按月</value></data>
+  <data name="DinoPlus_PeriodMonth" xml:space="preserve"><value>每月</value></data>
   <data name="DinoPlus_MonthlyBilled" xml:space="preserve"><value>每月扣费</value></data>
-  <data name="DinoPlus_Continue" xml:space="preserve"><value>继续</value></data>
-  <data name="DinoPlus_Restore" xml:space="preserve"><value>恢复</value></data>
   <data name="DinoPlus_PricesFailed" xml:space="preserve"><value>无法加载价格。请检查网络后重试。</value></data>
   <data name="DinoPlus_TryAgain" xml:space="preserve"><value>重试</value></data>
   <data name="DinoPlus_Loading" xml:space="preserve"><value>正在加载价格</value></data>
-  <data name="DinoPlus_Back" xml:space="preserve"><value>返回</value></data>
   <data name="DinoPlus_MemberTitle" xml:space="preserve"><value>你是 Dino Plus 会员</value></data>
   <data name="DinoPlus_MemberBody" xml:space="preserve"><value>商店里的每一本书都包含在内。</value></data>
+  <data name="DinoPlus_Back" xml:space="preserve"><value>返回</value></data>
   <data name="DinoPlus_MemberPlan" xml:space="preserve"><value>方案</value></data>
   <data name="DinoPlus_MemberRenewsOn" xml:space="preserve"><value>续订日期</value></data>
   <data name="DinoPlus_MemberBooks" xml:space="preserve"><value>包含的书</value></data>

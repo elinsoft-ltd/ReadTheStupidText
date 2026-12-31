@@ -112,6 +112,31 @@ internal static class PurchasesHookPlan
 		return offers;
 	}
 
+	/// <summary>The pretend store's two plans (fixed; a flow's <c>price=</c> is the books' price).</summary>
+	internal const string MonthlyPrice = "£1.99";
+
+	internal const string YearlyPrice = "£14.99";
+
+	private const string PlainCurrency = "GBP"; // a bare "19.99" is in the plans' own currency, so a flow can reach the page's comparison with a plain number
+
+	private static readonly Dictionary<char, string> CurrencySigns = new() { ['$'] = "USD", ['£'] = "GBP", ['€'] = "EUR" };
+
+	/// <summary>
+	/// Slice 777 part A: the plain number and the currency code a real store gives beside its price text, read from the pretend store's own text, so the two always agree whatever price a flow asks for. Null for any text that is not a number
+	/// with at most one of the known signs before it: that price then has a text and no number.
+	/// </summary>
+	internal static (decimal Amount, string Currency)? AmountOf(string shown)
+	{
+		string text = shown.Trim();
+		if (text.Length == 0)
+		{
+			return null;
+		}
+
+		bool signed = CurrencySigns.TryGetValue(text[0], out string? currency);
+		return decimal.TryParse(signed ? text[1..] : text, System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out decimal amount) ? (amount, currency ?? PlainCurrency) : null;
+	}
+
 	/// <summary>Slice 754: whether the sold books get a price group with no price (<c>group=unpriced</c>); null for any text but that or nothing.</summary>
 	internal static bool? GroupUnpricedOf(string text) => text switch
 	{

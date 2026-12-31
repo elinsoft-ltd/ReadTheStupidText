@@ -1,5 +1,5 @@
 # Slice 648 part B (boards 5, 6 and 6a of the Store redesign): the Dino Plus page and the member badge with its sheet, on Android and iOS, with the Debug test store and the pretend store (no money, no Worker).
-# Not a member: the Store has no subscription card (Slice 648d); the Dino Plus button on a paid book's page (StoreBookPlus) opens the page with the covers, the headline, the 3 benefits, Yearly (Best value) and Monthly at the stores' own prices, Continue, Restore, Redeem a code, the renewal line and the links; Back closes it.
+# Not a member: the Store has no subscription card (Slice 648d); the Dino Plus button on a paid book's page (StoreBookPlus) opens the page with the headline, the covers, the shelf bought one by one against a year of Plus, Yearly (with its saving and price a month) and Monthly at the stores' own prices, the button, the renewal line and the links; the X closes it (Slice 777 part A).
 # A member (the pretend yearly subscription): the Store's first line shows the Dino Plus member badge at the right; it opens the member sheet with Plan, Renews on, Books included ("All, and every new one"), the manage button named for the store, and Close.
 # Against the old behaviour (two plan pills on a card, no page, no badge, no sheet) the book page's Dino Plus button, the page and the badge all fail.
 # Android and iOS alike (the hooks go through the shared dispatcher; iOS sends them as openLink through helpers/ios-hook.yaml). The gate is not tapped: the enter-grown-up hook stands in for it.
@@ -39,7 +39,7 @@ onFlowComplete:
             cmd: fake-purchases
             mode: "on"
             paid: "gingerbread-man,three-little-pigs"
-            price: "$0.99"
+            price: "19.99"
             buy: ok
       - launchApp:
           stopApp: false
@@ -54,7 +54,7 @@ onFlowComplete:
       - runFlow:
           file: helpers/ios-hook.yaml
           env:
-            URL: "dino-test://fake-purchases?mode=on&paid=three-little-pigs&price=0.99&buy=ok"
+            URL: "dino-test://fake-purchases?mode=on&paid=three-little-pigs&price=19.99&buy=ok"
       - runFlow:
           file: helpers/ios-hook.yaml
           env:
@@ -107,14 +107,40 @@ onFlowComplete:
 - assertVisible:
     id: StorePlusHeadline
 # The book page, All books and the home lie under the Plus page and stay in the view tree (Maestro on Android also reads views marked not important for accessibility): the texts are looked up only inside StorePlusPage.
+# Slice 777 part A: the sold books cost 19.99 each here, more than a year of Plus, so the comparison shows: 2 books on Android (39.98), 1 on iOS (see the hook above).
+- scrollUntilVisible:
+    element:
+      text: '.* books, bought one by one'
+      childOf:
+        id: StorePlusPage
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
-    text: "Best value"
+    text: '.*(39\.98|19\.99)'
+    childOf:
+      id: StorePlusPage
+- scrollUntilVisible:
+    element:
+      text: "Every book for a year with Plus"
+      childOf:
+        id: StorePlusPage
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: StorePlusYearly
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: StorePlusMonthly
+- assertVisible:
+    text: "37% less"
     childOf:
       id: StorePlusPage
 - assertVisible:
-    id: StorePlusYearly
-- assertVisible:
-    id: StorePlusMonthly
+    text: 'About .*1\.25 a month'
+    childOf:
+      id: StorePlusPage
 - assertVisible:
     text: '.*14\.99.*'
     childOf:
@@ -123,8 +149,12 @@ onFlowComplete:
     text: '.*1\.99.*'
     childOf:
       id: StorePlusPage
-- assertVisible:
-    id: StorePlusContinue
+- scrollUntilVisible:
+    element:
+      id: StorePlusContinue
+    direction: DOWN
+    timeout: 20000
+# Close stands in a fixed row over the scrolling part, so it needs no scrolling back.
 - tapOn:
     id: StorePlusBack
 - assertNotVisible:

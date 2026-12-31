@@ -144,8 +144,19 @@ onFlowComplete:
     visible:
       id: StorePlusPage
     timeout: 30000
+# Slice 777 part A: the page is longer than a phone; scroll to the plans, then to the button.
+- scrollUntilVisible:
+    element:
+      id: StorePlusMonthly
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: StorePlusMonthly
+- scrollUntilVisible:
+    element:
+      id: StorePlusContinue
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: StorePlusContinue
     waitToSettleTimeoutMs: 500
@@ -235,12 +246,26 @@ onFlowComplete:
     visible:
       id: StorePlusPage
     timeout: 30000
-- assertNotVisible:
-    text: '7 days free for new subscribers.*'
-    childOf:
-      id: StorePlusPage
+- scrollUntilVisible:
+    element:
+      id: StorePlusYearly
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: StorePlusYearly
+- scrollUntilVisible:
+    element:
+      id: StorePlusContinue
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    text: "Start Dino Plus"
+    childOf:
+      id: StorePlusPage
+- assertNotVisible:
+    text: '.*(7 days|[Tt]rial).*'
+    childOf:
+      id: StorePlusPage
 - tapOn:
     id: StorePlusContinue
     waitToSettleTimeoutMs: 1500

@@ -109,7 +109,7 @@ onFlowComplete:
     visible:
       id: StoreHome
     timeout: 30000
-# Slice 648 part B (mock board 5), moved by Slice 648d: the subscription card is gone from the Store, so the Dino Plus button of a paid book's page opens the Dino Plus page with Yearly (Best value) and Monthly at the store's own prices, the renewal line and the links.
+# Slice 648 part B (mock board 5), moved by Slice 648d: the subscription card is gone from the Store, so the Dino Plus button of a paid book's page opens the Dino Plus page with Yearly and Monthly at the store's own prices, the renewal line and the links.
 - runFlow:
     file: helpers/open-store-book.yaml
     env:
@@ -133,18 +133,12 @@ onFlowComplete:
     visible:
       id: StorePlusPage
     timeout: 30000
-- assertVisible:
-    text: "Best value"
-    childOf:
-      id: StorePlusPage
-- assertVisible:
-    text: "Billed once a year"
-    childOf:
-      id: StorePlusPage
-- assertVisible:
-    text: "Billed every month"
-    childOf:
-      id: StorePlusPage
+# Slice 777 part A (mock PlusLibrary): the page is longer than a phone, so each step scrolls to what it reads, from the top down. The two plans stand side by side, the saving and the per-month line worked out from the store's own prices (14.99 against 12 x 1.99).
+- scrollUntilVisible:
+    element:
+      id: StorePlusYearly
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     text: '.*14\.99.*'
     childOf:
@@ -154,15 +148,78 @@ onFlowComplete:
     childOf:
       id: StorePlusPage
 - assertVisible:
-    id: StorePlusContinue
-# The renewal line and the links sit below Continue, Restore and Redeem, off screen on a phone: scroll the page to them.
+    text: "37% less"
+    childOf:
+      id: StorePlusPage
+- assertVisible:
+    text: 'About .*1\.25 a month'
+    childOf:
+      id: StorePlusPage
+- assertVisible:
+    text: "Paid every month"
+    childOf:
+      id: StorePlusPage
+# A new subscriber, Yearly chosen by itself: today is free, the first payment is the year's, and the button and the terms name the trial.
+- scrollUntilVisible:
+    element:
+      id: StorePlusContinue
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    text: "Every book opens. You pay nothing."
+    childOf:
+      id: StorePlusPage
+- assertVisible:
+    text: 'First payment: .*14\.99 for the year\.'
+    childOf:
+      id: StorePlusPage
+- assertVisible:
+    text: "Start 7 days free"
+    childOf:
+      id: StorePlusPage
 - scrollUntilVisible:
     element:
       id: StorePlusTerms
     direction: DOWN
     timeout: 20000
 - assertVisible:
-    id: StorePlusTerms
+    text: '7 days free, then .*14\.99.*It renews every year until you cancel\..*trial ends.*'
+    childOf:
+      id: StorePlusPage
+# Monthly picked by hand: the first payment and the renewal become the month's.
+- scrollUntilVisible:
+    element:
+      id: StorePlusMonthly
+    direction: UP
+    timeout: 20000
+- tapOn:
+    id: StorePlusMonthly
+- scrollUntilVisible:
+    element:
+      id: StorePlusContinue
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    text: 'First payment: .*1\.99 for the month\.'
+    childOf:
+      id: StorePlusPage
+- scrollUntilVisible:
+    element:
+      id: StorePlusTerms
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    text: '7 days free, then .*1\.99.*It renews every month until you cancel\..*'
+    childOf:
+      id: StorePlusPage
+- scrollUntilVisible:
+    element:
+      id: StorePlusYearly
+    direction: UP
+    timeout: 20000
+- tapOn:
+    id: StorePlusYearly
+# The links are the page's last row.
 - scrollUntilVisible:
     element:
       id: StorePlusTermsLink
@@ -172,7 +229,10 @@ onFlowComplete:
     id: StorePlusTermsLink
 - assertVisible:
     id: StorePlusPrivacyLink
-# Slice 397 (mock SB2): the store says the account used the trial: plain prices, no trial in the buttons, the tag stays.
+# The page is scrolled to its end here and the close button is still on screen: it stands in a fixed row over the scrolling part.
+- assertVisible:
+    id: StorePlusBack
+# Slice 397 (mock SB2), Slice 777 part A: the store says the account used the trial: no trial word anywhere on the page, and today is the first payment.
 - runFlow:
     when:
       platform: Android
@@ -186,18 +246,50 @@ onFlowComplete:
       URL: "dino-test://fake-subscription?state=none&trial=used"
 - extendedWaitUntil:
     visible:
-      text: 'Renews by itself every month or every year.*'
+      text: '.*It renews every year until you cancel\. Cancel any time.*'
       childOf:
         id: StorePlusPage
     timeout: 30000
 - assertNotVisible:
-    text: '7 days free for new subscribers.*'
+    text: '.*(7 days|[Tt]rial).*'
     childOf:
       id: StorePlusPage
+- scrollUntilVisible:
+    element:
+      id: StorePlusContinue
+    direction: UP
+    timeout: 20000
 - assertVisible:
-    text: '.*14\.99.*'
+    text: "Start Dino Plus"
     childOf:
       id: StorePlusPage
+- scrollUntilVisible:
+    element:
+      id: StorePlusTodayText
+    direction: UP
+    timeout: 20000
+- assertVisible:
+    text: 'Every book opens\. You pay .*14\.99.*'
+    childOf:
+      id: StorePlusPage
+- assertNotVisible:
+    text: '.*(7 days|[Tt]rial).*'
+    childOf:
+      id: StorePlusPage
+- scrollUntilVisible:
+    element:
+      id: StorePlusYearly
+    direction: UP
+    timeout: 20000
+- assertNotVisible:
+    text: '.*(7 days|[Tt]rial).*'
+    childOf:
+      id: StorePlusPage
+- scrollUntilVisible:
+    element:
+      id: StorePlusTerms
+    direction: DOWN
+    timeout: 20000
 # Back to a new subscriber: the trial shows again.
 - runFlow:
     when:
@@ -212,16 +304,11 @@ onFlowComplete:
       URL: "dino-test://fake-subscription?state=none&trial=ok"
 - extendedWaitUntil:
     visible:
-      text: '7 days free for new subscribers.*'
+      text: '7 days free, then .*'
       childOf:
         id: StorePlusPage
     timeout: 30000
-# Close the page: the earlier steps scrolled it down to the links and the back button sits at the top of its ScrollView, so scroll up to it first.
-- scrollUntilVisible:
-    element:
-      id: StorePlusBack
-    direction: UP
-    timeout: 20000
+# Close the page from where it is scrolled to: the close button needs no scrolling.
 - tapOn:
     id: StorePlusBack
 - assertNotVisible:
@@ -271,8 +358,18 @@ onFlowComplete:
     visible:
       id: StorePlusPage
     timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: StorePlusMonthly
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: StorePlusMonthly
+- scrollUntilVisible:
+    element:
+      id: StorePlusContinue
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: StorePlusContinue
     waitToSettleTimeoutMs: 500

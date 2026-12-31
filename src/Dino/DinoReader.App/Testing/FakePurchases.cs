@@ -58,23 +58,18 @@ internal sealed partial class FakePurchases(string storeName) : IBookPurchases
     /// <summary>Slice 647: store products the pretend store answers WITHOUT a price (the store answered, this product has none), while its other products keep <see cref="Price"/>. The <c>unpriced=&lt;stem|id&gt;,...</c> hook fills it.</summary>
     public HashSet<string> UnpricedProducts { get; } = new(StringComparer.Ordinal);
 
-    /// <summary>Slice 775 part A: the plain number of <see cref="Price"/> the pretend store gives beside the text, in <see cref="PriceCurrency"/>.</summary>
-    public decimal PriceAmount { get; set; } = 0.99m;
-
-    /// <summary>Slice 775 part A: the currency code the pretend store gives with the amount.</summary>
-    public string PriceCurrency { get; set; } = "USD";
-
-    /// <summary>Slice 775 part A: store products on offer in the pretend store: each one's normal price (as an amount in <see cref="PriceCurrency"/>) is this much higher than <see cref="PriceAmount"/>. A test fills it; no hook word yet (part D's flows add one).</summary>
+    /// <summary>Slice 775 part A: store products on offer in the pretend store: each one's normal price (as an amount in the currency of <see cref="Price"/>) is this much higher than the price it sells for. The <c>offer=</c> hook word fills it.</summary>
     public Dictionary<string, decimal> OfferProducts { get; } = new(StringComparer.Ordinal);
 
-    // The details the pretend store gives beside each book's price: the same product, the amount, the currency, and the normal price for a product on offer. Plans have none.
-    private Dictionary<string, BookPrice> BookDetails(Dictionary<string, string> prices)
+    // The details the pretend store gives beside each price, a book's or a plan's (Slice 777 part A): the same product, the number and currency of the very text it shows, and the normal price for a product on offer.
+    private Dictionary<string, BookPrice> DetailsOf(Dictionary<string, string> prices)
     {
         var details = new Dictionary<string, BookPrice>(StringComparer.Ordinal);
-        foreach ((string product, string shown) in prices.Where(p => !SubscriptionProducts.Is(p.Key)))
+        foreach ((string product, string shown) in prices)
         {
-            decimal? normal = OfferProducts.TryGetValue(product, out decimal higher) ? PriceAmount + higher : null;
-            if (BookPrice.From(shown, PriceAmount, PriceCurrency, normalAmount: normal) is { } price)
+            (decimal Amount, string Currency)? number = PurchasesHookPlan.AmountOf(shown);
+            decimal? normal = OfferProducts.TryGetValue(product, out decimal higher) ? number?.Amount + higher : null;
+            if (BookPrice.From(shown, number?.Amount, number?.Currency, normalAmount: normal) is { } price)
             {
                 details[product] = price;
             }
@@ -120,9 +115,6 @@ internal sealed partial class FakePurchases(string storeName) : IBookPurchases
 
     /// <summary>Slice 384: the pretend subscription (set by a Buy of a plan, or the <c>fake-subscription</c> hook); null = the store knows none. The plan products' prices are fixed.</summary>
     public SubscriptionStatus? Subscription { get; set; }
-
-    private const string MonthlyPrice = "£1.99";
-    private const string YearlyPrice = "£14.99";
 
     public Task<bool> ManageSubscriptionAsync()
     {
@@ -248,8 +240,8 @@ internal sealed partial class FakePurchases(string storeName) : IBookPurchases
         Dictionary<string, string> prices = BookPrices(productIds);
         if (productIds.Any(SubscriptionProducts.Is))
         {
-            prices[SubscriptionProducts.Monthly] = MonthlyPrice;
-            prices[SubscriptionProducts.Yearly] = YearlyPrice;
+            prices[SubscriptionProducts.Monthly] = PurchasesHookPlan.MonthlyPrice;
+            prices[SubscriptionProducts.Yearly] = PurchasesHookPlan.YearlyPrice;
         }
 
         var owned = new HashSet<string>(OwnedProducts);
@@ -261,7 +253,7 @@ internal sealed partial class FakePurchases(string storeName) : IBookPurchases
             proofs[plan] = "fake-sub-token-" + plan;
         }
 
-        return new PurchaseSnapshot(prices, owned, new HashSet<string>(PendingProducts), proofs, true, Subscription: status, TrialAvailable: productIds.Any(SubscriptionProducts.Is) ? TrialAvailable : null, Currency: PriceCurrency, Details: BookDetails(prices));
+        return new PurchaseSnapshot(prices, owned, new HashSet<string>(PendingProducts), proofs, true, Subscription: status, TrialAvailable: productIds.Any(SubscriptionProducts.Is) ? TrialAvailable : null, Currency: PurchasesHookPlan.AmountOf(Price)?.Currency, Details: DetailsOf(prices));
     }
 }
 #endif

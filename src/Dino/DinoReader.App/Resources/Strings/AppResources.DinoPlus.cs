@@ -9,16 +9,13 @@ public static partial class AppResources
 
 	public static string DinoPlus_Button => GetFrom(DinoPlusSet);
 	public static string DinoPlus_Headline => GetFrom(DinoPlusSet);
-	public static string DinoPlus_Benefit1 => GetFrom(DinoPlusSet);
-	public static string DinoPlus_Benefit2 => GetFrom(DinoPlusSet);
-	public static string DinoPlus_Benefit3 => GetFrom(DinoPlusSet);
-	public static string DinoPlus_BestValue => GetFrom(DinoPlusSet);
+	public static string DinoPlus_AllBooksLine => GetFrom(DinoPlusSet);
+	public static string DinoPlus_BooksStayYours => GetFrom(DinoPlusSet);
 	public static string DinoPlus_Yearly => GetFrom(DinoPlusSet);
-	public static string DinoPlus_YearlyBilled => GetFrom(DinoPlusSet);
+	public static string DinoPlus_PeriodYear => GetFrom(DinoPlusSet);
 	public static string DinoPlus_Monthly => GetFrom(DinoPlusSet);
+	public static string DinoPlus_PeriodMonth => GetFrom(DinoPlusSet);
 	public static string DinoPlus_MonthlyBilled => GetFrom(DinoPlusSet);
-	public static string DinoPlus_Continue => GetFrom(DinoPlusSet);
-	public static string DinoPlus_Restore => GetFrom(DinoPlusSet);
 	public static string DinoPlus_PricesFailed => GetFrom(DinoPlusSet);
 	public static string DinoPlus_TryAgain => GetFrom(DinoPlusSet);
 	public static string DinoPlus_Loading => GetFrom(DinoPlusSet);

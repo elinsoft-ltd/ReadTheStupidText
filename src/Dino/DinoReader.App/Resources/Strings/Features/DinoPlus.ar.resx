@@ -5,23 +5,20 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="DinoPlus_Button" xml:space="preserve"><value>كل الكتب مع Dino Plus</value></data>
-  <data name="DinoPlus_Headline" xml:space="preserve"><value>كل كتب المتجر مع Dino Plus</value></data>
-  <data name="DinoPlus_Benefit1" xml:space="preserve"><value>اقرأ كل كتاب واستمع إليه</value></data>
-  <data name="DinoPlus_Benefit2" xml:space="preserve"><value>الكتب الجديدة فور وصولها</value></data>
-  <data name="DinoPlus_Benefit3" xml:space="preserve"><value>ألغِ في أي وقت</value></data>
-  <data name="DinoPlus_BestValue" xml:space="preserve"><value>الأفضل قيمة</value></data>
+  <data name="DinoPlus_Headline" xml:space="preserve"><value>افتح كل كتاب على الرف</value></data>
+  <data name="DinoPlus_AllBooksLine" xml:space="preserve"><value>كل كتب Dino اليوم، وكتب جديدة لا توجد إلا في Plus.</value></data>
+  <data name="DinoPlus_BooksStayYours" xml:space="preserve"><value>الكتب التي تشتريها تبقى لك. وكتب Plus تبقى مفتوحة ما دمت مشتركًا.</value></data>
   <data name="DinoPlus_Yearly" xml:space="preserve"><value>سنوي</value></data>
-  <data name="DinoPlus_YearlyBilled" xml:space="preserve"><value>يُحاسب مرة في السنة</value></data>
+  <data name="DinoPlus_PeriodYear" xml:space="preserve"><value>في السنة</value></data>
   <data name="DinoPlus_Monthly" xml:space="preserve"><value>شهري</value></data>
+  <data name="DinoPlus_PeriodMonth" xml:space="preserve"><value>في الشهر</value></data>
   <data name="DinoPlus_MonthlyBilled" xml:space="preserve"><value>يُحاسب كل شهر</value></data>
-  <data name="DinoPlus_Continue" xml:space="preserve"><value>متابعة</value></data>
-  <data name="DinoPlus_Restore" xml:space="preserve"><value>استعادة</value></data>
   <data name="DinoPlus_PricesFailed" xml:space="preserve"><value>تعذّر تحميل الأسعار. تحقق من الإنترنت وحاول مرة أخرى.</value></data>
   <data name="DinoPlus_TryAgain" xml:space="preserve"><value>حاول مرة أخرى</value></data>
   <data name="DinoPlus_Loading" xml:space="preserve"><value>جارٍ تحميل الأسعار</value></data>
-  <data name="DinoPlus_Back" xml:space="preserve"><value>رجوع</value></data>
   <data name="DinoPlus_MemberTitle" xml:space="preserve"><value>أنت عضو في Dino Plus</value></data>
   <data name="DinoPlus_MemberBody" xml:space="preserve"><value>كل كتب المتجر مشمولة.</value></data>
+  <data name="DinoPlus_Back" xml:space="preserve"><value>رجوع</value></data>
   <data name="DinoPlus_MemberPlan" xml:space="preserve"><value>الخطة</value></data>
   <data name="DinoPlus_MemberRenewsOn" xml:space="preserve"><value>يتجدد في</value></data>
   <data name="DinoPlus_MemberBooks" xml:space="preserve"><value>الكتب المشمولة</value></data>

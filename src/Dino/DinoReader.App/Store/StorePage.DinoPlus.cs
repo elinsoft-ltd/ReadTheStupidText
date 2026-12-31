@@ -2,6 +2,8 @@ using DinoReader.Core;
 using DinoReader.Resources.Strings;
 using Sirous.Reading.Application;
 using Sirous.Reading.Application.Usage;
+using UsageEvent = DinoReader.Core.UsageEvent;
+using UsageEventName = DinoReader.Core.UsageEventName;
 
 namespace DinoReader;
 
@@ -11,9 +13,10 @@ public partial class StorePage
 {
 	private static readonly TimeSpan PlusLoadingDelay = TimeSpan.FromMilliseconds(500); // a wait under 500 ms shows nothing (the shared loading rule)
 	private const double PlusPlanDimmed = 0.55;
-	private const int PlusCoverCount = 4;
+	private const int PlusCoverCount = 8;
 	private static readonly Color PlusSelectedEdge = Color.FromArgb("#5B57E8");
-	private static readonly Color PlusIdleEdge = Color.FromArgb("#e6dcc8");
+	private static readonly Color PlusSelectedFill = Color.FromArgb("#ECE7FF");
+	private static readonly Color PlusIdleEdge = Color.FromArgb("#d9d2c4");
 
 	private SubscriptionCardPlan? _cardPlan; // the card's last plan: the page and the sheet read the same state the card shows
 	private bool _plusOpen;
@@ -261,8 +264,9 @@ public partial class StorePage
 		CountIfPaymentsBlocked(page.Hold); // Slice 754 E3
 		PlusTryAgain.IsVisible = page.OffersTryAgain;
 		PlusLoadingRow.IsVisible = loading && _plusLoadingShown;
-		DrawPlusPlan(PlusYearly, PlusYearlyCard, PlusYearlyPress, PlusYearlyPrice, AppResources.DinoPlus_Yearly, page.Yearly, prices.GetValueOrDefault(SubscriptionProducts.Yearly), page.Selected == DinoPlusPlan.Yearly);
-		DrawPlusPlan(PlusMonthly, PlusMonthlyCard, PlusMonthlyPress, PlusMonthlyPrice, AppResources.DinoPlus_Monthly, page.Monthly, prices.GetValueOrDefault(SubscriptionProducts.Monthly), page.Selected == DinoPlusPlan.Monthly);
+		DrawPlusPlan(new PlusPlanCard(PlusYearly, PlusYearlyCard, PlusYearlyPress, PlusYearlyPrice, PlusYearlyPeriod, PlusYearlyRing, PlusYearlyDot, AppResources.DinoPlus_Yearly), page.Yearly, prices.GetValueOrDefault(SubscriptionProducts.Yearly), page.Selected == DinoPlusPlan.Yearly);
+		DrawPlusPlan(new PlusPlanCard(PlusMonthly, PlusMonthlyCard, PlusMonthlyPress, PlusMonthlyPrice, PlusMonthlyPeriod, PlusMonthlyRing, PlusMonthlyDot, AppResources.DinoPlus_Monthly), page.Monthly, prices.GetValueOrDefault(SubscriptionProducts.Monthly), page.Selected == DinoPlusPlan.Monthly);
+		PlacePlusCards();
 		PlusContinuePress.IsEnabled = page.CanContinue;
 		PlusContinueFace.Opacity = page.CanContinue ? 1 : PlusPlanDimmed;
 		DrawPlusWords(page, prices);
@@ -311,7 +315,7 @@ public partial class StorePage
 
 	private void DrawPlusSavings(DinoPlusPagePlan page, PlusOfferLines offer, BookPrice? yearly)
 	{
-		PlusYearlySave.IsVisible = offer.SavePercent is not null;
+		PlusYearlyBadge.IsVisible = offer.SavePercent is not null;
 		PlusYearlySave.Text = offer.SavePercent is { } percent ? AppResources.Format(AppResources.DinoPlus_Savings, percent) : string.Empty;
 		PlusYearlyPerMonth.IsVisible = offer.SavePercent is not null && offer.YearlyPerMonth is not null; // "about X a month" tells a saving: it hides with it
 		PlusYearlyPerMonth.Text = offer.YearlyPerMonth is { } each ? AppResources.Format(AppResources.DinoPlus_PerMonthAbout, each) : string.Empty;
@@ -322,17 +326,36 @@ public partial class StorePage
 		PlusCompareYear.Text = yearly?.Shown ?? string.Empty;
 	}
 
-	private static void DrawPlusPlan(Grid host, Border card, Button press, Label price, string name, DinoPlusPrice state, string? storePrice, bool selected)
+	private static void DrawPlusPlan(PlusPlanCard plan, DinoPlusPrice state, string? storePrice, bool selected)
 	{
-		host.IsVisible = state != DinoPlusPrice.Failed;
+		plan.Host.IsVisible = state != DinoPlusPrice.Failed;
 		bool ready = state == DinoPlusPrice.Ready;
-		price.Text = ready ? storePrice : string.Empty; // the store's own price, never typed in
-		press.IsEnabled = ready;
-		card.Opacity = ready ? 1 : PlusPlanDimmed;
-		card.Stroke = selected ? PlusSelectedEdge : PlusIdleEdge;
-		card.StrokeThickness = selected ? 3 : 2;
-		SemanticProperties.SetDescription(press, ready ? $"{name}. {storePrice}" : name);
+		plan.Price.Text = ready ? storePrice : string.Empty; // the store's own price, never typed in
+		AlignPlusPrice(plan.Price, plan.Period);
+		plan.Press.IsEnabled = ready;
+		plan.Card.Opacity = ready ? 1 : PlusPlanDimmed;
+		plan.Card.BackgroundColor = selected ? PlusSelectedFill : Colors.White;
+		plan.Card.Stroke = plan.Ring.Stroke = selected ? PlusSelectedEdge : PlusIdleEdge;
+		plan.Dot.IsVisible = selected;
+		string words = ready ? $"{plan.Name}. {storePrice} {plan.Period.Text}" : plan.Name;
+		SemanticProperties.SetDescription(plan.Press, selected ? $"{words}. {AppResources.Reading_Mode_Selected}" : words); // the drawn radio dot, said aloud
 	}
+
+	// A label takes its direction from its own text and a price holds no letters, so beside a Farsi or Arabic period it would sit at the other edge of the card.
+	private static void AlignPlusPrice(Label price, Label period) =>
+		price.HorizontalTextAlignment = UiFlow.ForText(price.Text) == UiFlow.ForText(period.Text) ? TextAlignment.Start : TextAlignment.End;
+
+	// A plan the store has no price for is hidden (DrawPlusPlan): the other one takes the whole row.
+	private void PlacePlusCards()
+	{
+		bool both = PlusYearly.IsVisible && PlusMonthly.IsVisible;
+		Grid.SetColumn(PlusMonthly, both ? 1 : 0);
+		Grid.SetColumnSpan(PlusMonthly, both ? 1 : 2);
+		Grid.SetColumnSpan(PlusYearly, both ? 1 : 2);
+		PlusPlans.IsVisible = PlusYearly.IsVisible || PlusMonthly.IsVisible;
+	}
+
+	private sealed record PlusPlanCard(Grid Host, Border Card, Button Press, Label Price, Label Period, Border Ring, View Dot, string Name);
 
 	// Past 500 ms of "loading" the page says so; under it nothing shows. The flag resets when no plan is loading, so a Try again waits its 500 ms again.
 	private void StartPlusLoadingTimer(bool loading)
@@ -369,7 +392,7 @@ public partial class StorePage
 
 	private void FillPlusCovers()
 	{
-		Image[] slots = [PlusCover0, PlusCover1, PlusCover2, PlusCover3];
+		Image[] slots = [PlusCover0, PlusCover1, PlusCover2, PlusCover3, PlusCover4, PlusCover5, PlusCover6, PlusCover7];
 		List<ImageSource> covers = _allRows.Select(r => r.Cover).OfType<ImageSource>().Take(PlusCoverCount).ToList();
 		for (int i = 0; i < slots.Length; i++)
 		{

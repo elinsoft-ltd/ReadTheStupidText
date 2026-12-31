@@ -5,23 +5,20 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="DinoPlus_Button" xml:space="preserve"><value>Alle boeken met Dino Plus</value></data>
-  <data name="DinoPlus_Headline" xml:space="preserve"><value>Elk boek in de winkel, met Dino Plus</value></data>
-  <data name="DinoPlus_Benefit1" xml:space="preserve"><value>Lees en luister naar elk boek</value></data>
-  <data name="DinoPlus_Benefit2" xml:space="preserve"><value>Nieuwe boeken zodra ze er zijn</value></data>
-  <data name="DinoPlus_Benefit3" xml:space="preserve"><value>Op elk moment opzegbaar</value></data>
-  <data name="DinoPlus_BestValue" xml:space="preserve"><value>Beste prijs</value></data>
+  <data name="DinoPlus_Headline" xml:space="preserve"><value>Open elk boek op de plank</value></data>
+  <data name="DinoPlus_AllBooksLine" xml:space="preserve"><value>Alle boeken die nu in Dino staan, en nieuwe die alleen in Plus zitten.</value></data>
+  <data name="DinoPlus_BooksStayYours" xml:space="preserve"><value>Boeken die je koopt, blijven van jou. Plus-boeken blijven open zolang je een abonnement hebt.</value></data>
   <data name="DinoPlus_Yearly" xml:space="preserve"><value>Jaarlijks</value></data>
-  <data name="DinoPlus_YearlyBilled" xml:space="preserve"><value>Eén keer per jaar betaald</value></data>
+  <data name="DinoPlus_PeriodYear" xml:space="preserve"><value>per jaar</value></data>
   <data name="DinoPlus_Monthly" xml:space="preserve"><value>Maandelijks</value></data>
+  <data name="DinoPlus_PeriodMonth" xml:space="preserve"><value>per maand</value></data>
   <data name="DinoPlus_MonthlyBilled" xml:space="preserve"><value>Elke maand betaald</value></data>
-  <data name="DinoPlus_Continue" xml:space="preserve"><value>Doorgaan</value></data>
-  <data name="DinoPlus_Restore" xml:space="preserve"><value>Herstellen</value></data>
   <data name="DinoPlus_PricesFailed" xml:space="preserve"><value>De prijzen konden niet worden geladen. Controleer je internet en probeer het opnieuw.</value></data>
   <data name="DinoPlus_TryAgain" xml:space="preserve"><value>Opnieuw proberen</value></data>
   <data name="DinoPlus_Loading" xml:space="preserve"><value>Prijzen laden</value></data>
-  <data name="DinoPlus_Back" xml:space="preserve"><value>Terug</value></data>
   <data name="DinoPlus_MemberTitle" xml:space="preserve"><value>Je bent lid van Dino Plus</value></data>
   <data name="DinoPlus_MemberBody" xml:space="preserve"><value>Elk boek in de winkel is inbegrepen.</value></data>
+  <data name="DinoPlus_Back" xml:space="preserve"><value>Terug</value></data>
   <data name="DinoPlus_MemberPlan" xml:space="preserve"><value>Abonnement</value></data>
   <data name="DinoPlus_MemberRenewsOn" xml:space="preserve"><value>Verlengt op</value></data>
   <data name="DinoPlus_MemberBooks" xml:space="preserve"><value>Inbegrepen boeken</value></data>
