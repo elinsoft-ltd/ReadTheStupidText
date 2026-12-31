@@ -83,6 +83,31 @@ public class UsageEligibilityTests
     }
 
     [Theory]
+    [InlineData("uk.sirous.dinoreader.dbg", true)]
+    [InlineData("uk.sirous.readthestupidtext.dbg", true)]
+    [InlineData("uk.sirous.dinoreader", false)]
+    [InlineData("uk.sirous.dinoreader.dbgx", false)]
+    [InlineData("uk.sirous.dinoreader.DBG", false)]
+    [InlineData("uk.sirous.dinoreader.dbg.x", false)]
+    [InlineData(".dbg", true)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void OnlyAPackageIdEndingInDbgIsATestPackage(string? packageId, bool expected) =>
+        Assert.Equal(expected, UsageEligibility.IsTestPackage(packageId));
+
+    [Fact]
+    public void ADbgInstallDoesNotCountAndDoesNotSendCrashReports()
+    {
+        var facts = Real() with { IsTestInstall = UsageEligibility.IsTestPackage("uk.sirous.dinoreader.dbg") };
+        Assert.Equal(UsageSkipReason.TestInstall, UsageEligibility.Check(facts));
+        Assert.Equal(UsageSkipReason.TestInstall, UsageEligibility.CheckBuild(facts));
+    }
+
+    [Fact]
+    public void TheStorePackageStillCounts() =>
+        Assert.Equal(UsageSkipReason.None, UsageEligibility.Check(Real() with { IsTestInstall = UsageEligibility.IsTestPackage("uk.sirous.dinoreader") }));
+
+    [Theory]
     [InlineData("1", true)]
     [InlineData(" 1 ", true)]
     [InlineData("0", false)]

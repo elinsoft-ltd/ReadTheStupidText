@@ -10,6 +10,8 @@ import { EVENTS_PATH, LISTEN_NUMBERS, MAX_EVENTS_PER_REQUEST, NO_COUNT, PLAN_STA
 import { NO_CODE, STORE_CALL_NETWORKS, STORE_CALL_SITES, STORE_CALL_SOURCES } from "./lists.ts"; // Slice 754 part E
 import { alreadySeen, markSeen } from "../store-notifications/dedup.ts";
 import type { DedupStore } from "../store-notifications/dedup.ts";
+import { isAbovePublic, publicVersionLookup } from "./public-version.ts";
+import type { LookupDeps } from "./public-version.ts";
 
 const MAX_BODY_BYTES = 32 * 1024;
 const ALLOWED_METHODS = "POST";
@@ -195,14 +197,28 @@ async function remember(store: DedupStore | undefined, key: string | null): Prom
   }
 }
 
+/** Slice 790: what the Apple lookup needs besides the KV store (which is `env.STORE_DEDUP`): the fetch and the clock, passed in so tests never touch the network. */
+export type AppleLookup = Pick<LookupDeps, "fetch" | "now">;
+const REAL_LOOKUP: AppleLookup = { fetch: (url, init) => fetch(url, init), now: () => Date.now() };
+const IOS_PLATFORM = "ios";
+
+/** Slice 790: true only for an iOS count whose version is above the version public on the App Store. A version that cannot be read means false (production, as before); nothing is asked for any other count. */
+async function isUnreleasedIos(event: UsageEvent, publicVersion: () => Promise<string | null>): Promise<boolean> {
+  if (event.platform !== IOS_PLATFORM) return false;
+  const current = await publicVersion();
+  return current !== null && isAbovePublic(event.version, current);
+}
+
 /** Answers POST /api/events: 204 when taken or deliberately dropped, 400/413 for a body that is not a batch of counts. `tee` gets the counts written to `DINO_USAGE` (never the beta route's) after a 204. A flagged test purchase (Slice 502) goes to `DINO_USAGE_BETA` on either route, never to `DINO_USAGE`. */
-export async function handleEvents(request: Request, env: EventsEnv, telemetryEnabled: TelemetryCheck, tee?: WrittenTee): Promise<Response> {
+export async function handleEvents(request: Request, env: EventsEnv, telemetryEnabled: TelemetryCheck, tee?: WrittenTee, lookup: AppleLookup = REAL_LOOKUP): Promise<Response> {
   const beta = isBetaPath(new URL(request.url).pathname);
   const written: WrittenCount[] = [];
+  // Slice 790: one public-version read per batch, asked only for an iOS count that would go to production.
+  const publicVersion = publicVersionLookup({ ...lookup, store: env.STORE_DEDUP, log: (message) => console.warn(message) });
   const response = await handleBatch(request, beta ? env.DINO_USAGE_BETA : env.DINO_USAGE, telemetryEnabled, async (raw, context) => {
     const event = parseEvent(raw);
     if (event === null) return null;
-    const toBeta = beta || context.tester || isTestPurchase(raw);
+    const toBeta = beta || context.tester || isTestPurchase(raw) || (await isUnreleasedIos(event, publicVersion));
     const dedupKey = purchaseDedupKey(raw, toBeta);
     if (await seenBefore(env.STORE_DEDUP, dedupKey)) return null; // Slice 523: a resent purchase id is dropped
     if (!beta && toBeta) {
