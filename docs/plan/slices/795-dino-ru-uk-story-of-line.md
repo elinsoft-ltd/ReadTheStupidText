@@ -23,3 +23,5 @@ Found by the review of The Crow and the Pitcher, 2026-12-31 (`D:/ReadTheStupidTe
 - [x] **5.** So it does not happen again (owner, 2026-12-31: "is the slice 795 going to fix the skill as well so that it wont do the same mistake again?"): `create-dino-story` makes the text review of the translations read each language's spoken title, ending line and "Now, the story of" line with this book's title in it, as a listener, and fail a wrong word form; `dino-story-reviewer` has the same check in its list. `add-dino-language` says the two lines must take any title unchanged (a colon when the grammar would bend it), read aloud with three real titles before the language ships.
 
 **Verification:** `node .github/scripts/test-map.mjs run`; `check-audio` per book.
+
+**Review notes:** first review (medium, `D:/ReadTheStupidText-worktrees/reviews/s795-medium.md`): 0 important, 1 small, not fixed: the new rule in `create-dino-story/SKILL.md` does not say that changing `StoryEndingLine.cs` is a code change with its own slice, a `ReaderSchema.Version` raise and re-recorded clips.
