@@ -456,7 +456,7 @@ export function addFlow(deps, flow, { branch, device = '' } = {}) {
     const fields = { flow, branch: named, branchSha, device, place: placeOf(flow, text), addedAt: new Date(now()).toISOString() };
     const { entry, isNew } = store.update((queue) => insertEntry(queue, fields));
     log(`${isNew ? 'queued' : 'already waiting'}: ${describe(entry)}`);
-    log(`the caller runs it, not this session (a run takes hours): ${runCommand(entry)}`);
+    log(`to get the answer run (a device tester only adds, its caller runs; a run takes hours): ${runCommand(entry)}`);
     return entry;
 }
 
@@ -766,8 +766,25 @@ async function waitForRun(deps, runId, beat) {
 function rivalsOf(queue, batch) {
     const others = batchesOf(queue).filter((one) => one.id !== batch.id);
     const taken = new Set([...others.map((one) => one.runId), ...queue.entries.map((entry) => entry.answer?.runId)].filter(Boolean));
-    const unresolved = others.filter((one) => one.ref === batch.ref && one.dispatchedAt !== null && !one.runId).length;
-    return { taken, unresolved };
+    return { taken, pending: pendingRivals(others, batch) };
+}
+
+/**
+ * Batches on the same ref dispatched with no run id yet, whose run could pass this batch's `since` cut-off (dispatched no earlier than CLOCK_SKEW_MS before it).
+ * A dead session's batch from long before has a run that is older than the cut-off, so it never blocks this one (Slice 612i review finding 1).
+ */
+function pendingRivals(others, batch) {
+    const earliest = Date.parse(batch.dispatchedAt) - CLOCK_SKEW_MS;
+    return others.filter((one) => one.ref === batch.ref && one.dispatchedAt !== null && !one.runId && Date.parse(one.dispatchedAt) >= earliest);
+}
+
+/** True when a rival seen pending ended with no run id of its own: its run is on GitHub and cannot be told from this batch's. */
+function rivalVanished(queue, seen) {
+    const answeredRun = (id) => queue.entries.some((entry) => entry.batchId === id && entry.answer?.runId);
+    return [...seen].some((id) => {
+        const one = findBatch(queue, id);
+        return one ? !one.runId && one.dispatchedAt === null : !answeredRun(id);
+    });
 }
 
 /** Writes the first of `ids` that no other batch holds as this batch's run id, in one step under the lock (two batches never get one run); null when none is left. */
@@ -796,13 +813,8 @@ async function locateRun(deps, batch, dispatched = false) {
         const listed = JSON.parse(await readGh(deps, args)).filter((run) => Date.parse(run.createdAt) >= since);
         const queue = deps.store.read();
         const rivals = rivalsOf(queue, batch);
-        for (const one of batchesOf(queue).filter((other) => other.id !== batch.id && other.ref === batch.ref && other.dispatchedAt !== null && !other.runId)) seen.add(one.id);
-        const answeredRun = (id) => queue.entries.some((entry) => entry.batchId === id && entry.answer?.runId);
-        const vanished = [...seen].some((id) => {
-            const one = findBatch(queue, id);
-            return one ? !one.runId && one.dispatchedAt === null : !answeredRun(id);
-        });
-        ambiguous = rivals.unresolved > 0 || vanished;
+        for (const one of rivals.pending) seen.add(one.id);
+        ambiguous = rivals.pending.length > 0 || rivalVanished(queue, seen);
         free = listed.filter((run) => batch.ref !== TRUNK || !rivals.taken.has(run.databaseId));
         if (free.length > 0 && (batch.ref !== TRUNK || !ambiguous || !dispatched)) break;
     }

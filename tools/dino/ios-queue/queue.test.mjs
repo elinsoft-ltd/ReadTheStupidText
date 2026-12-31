@@ -834,6 +834,18 @@ test('two batches that both lack the run address adopt nothing: no entry is answ
     assert.deepEqual(batchesOf(queueOf(repo)), []);
 });
 
+test('a dead session\'s batch dispatched long ago, with no run id, does not stop a later batch from finding its run', async () => {
+    const repo = makeRepo();
+    const hub = fakeGitHub(repo, () => ({ noUrl: true }));
+    const deps = session(repo, hub);
+    deps.store.update((queue) => {
+        queue.batch = { id: 'old', owner: null, device: '', flows: [], branches: [], ref: 'main', dispatchedAt: new Date(deps.now() - 3_600_000).toISOString(), runId: null };
+    });
+    addFlow(deps, flow('a'));
+    assert.equal(await runQueue(deps), 0);
+    assert.equal(entriesOf(repo)[0].answer.runId, 100);
+});
+
 test('a run another batch already answered is never taken for a new batch\'s run', async () => {
     const repo = makeRepo();
     const hub = fakeGitHub(repo, (dispatch) => ({ noUrl: dispatch.id === 101 }));
