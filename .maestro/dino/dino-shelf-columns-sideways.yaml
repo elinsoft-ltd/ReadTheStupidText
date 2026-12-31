@@ -30,13 +30,13 @@ onFlowComplete:
     when:
       platform: Android
     commands:
-      - launchApp: {stopApp: false, arguments: {cmd: shelf-columns, label: landscape-start, tiles: any}}
+      - launchApp: {stopApp: false, arguments: {cmd: shelf-columns, label: landscape-start, tiles: any, orientation: landscape}}
 - runFlow:
     when:
       platform: iOS
     file: helpers/ios-hook.yaml
     env:
-      URL: "dino-test://shelf-columns?label=landscape-start&tiles=any"
+      URL: "dino-test://shelf-columns?label=landscape-start&tiles=any&orientation=landscape"
 - extendedWaitUntil:
     visible: "nothing shows this text, a fixed wait for the sideways start read"
     timeout: 8000
