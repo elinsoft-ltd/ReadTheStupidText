@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Planned* (2026-12-31). From the feedback loop (`docs/plan/notes/2026-12-30-0443-feedback-loop.md`).
+*In progress (claimed).* Planned 2026-12-31. From the feedback loop (`docs/plan/notes/2026-12-30-0443-feedback-loop.md`).
 
 **Untried:** none
 
