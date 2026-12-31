@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-**Touches:** `src/Dino/DinoReader.App/ShelfReorderView.cs` (under 80 lines), `src/Dino/DinoReader.App/ShelfTileSync.cs` (under 40 lines, only if item 1 points there), `src/Dino/DinoReader.Core/ReorderUsage.cs` and `src/Dino/DinoReader.Core/UsageEvent.cs` (under 30 lines), `docs/analytics/events.md` (own rows), `tools/desktop-vm/` (one reorder check), `tests/Dino/DinoReader.Tests/` (under 150 lines)
+**Touches:** `src/Dino/DinoReader.App/ShelfReorderView.cs` (under 80 lines), `src/Dino/DinoReader.App/ShelfTileSync.cs` (under 40 lines, only if item 1 points there), `src/Dino/DinoReader.Core/ReorderUsage.cs` and `src/Dino/DinoReader.Core/UsageEvent.cs` (under 30 lines), `docs/analytics/events.md` (own rows), `tools/desktop-vm/*reorder*` (one reorder check), `tests/Dino/DinoReader.Tests/*Reorder*` (under 150 lines)
 
 **Untried:** the exact drag that loses a book; see Work item 1.
 
@@ -27,7 +27,7 @@ Owner, 2026-12-31, on their Windows PC with 1.150.16 (Slice 665 check): "it fuck
 
 ## Work
 
-1. [ ] Reproduce it: the Store build or 1.150.16 in the VM with the ways not tried above, and a test that drops both end events. If the owner says whether it happened during the moves or after Done, start there.
+1. [ ] Probe (the smallest run that shows it): the Store build or 1.150.16 in the VM with the ways not tried above, and a test that drops both end events. If the owner says whether it happened during the moves or after Done, start there.
 2. [ ] Fix the cause found. If only the missing end event can be shown, a cover hidden by a drag is shown again when the drag ends in any way (pointer released or lost, window loses focus, next lift, mode closed).
 3. [ ] Find why Windows sends no reorder events (never sent, or left in the unsent batch) and fix it; add `reorder_cover_restored`, each with a test that it fires.
 4. [ ] A VM check that counts the drawn covers after each way a drag can end, shown to fail on the old code.
