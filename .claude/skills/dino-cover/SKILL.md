@@ -57,7 +57,7 @@ The cover of the book: <Who is where, doing what, expression, from the idea or t
 
 and `Keep out:` drops "text or writing of any kind" for "any text other than the title and the author's name". Everything else (full bleed to every edge via `<FULL BLEED>`, finish words not medium words, relative sizes, size line) is as in the template. The old line "front cover: none (characters may stand anywhere)" stays.
 
-**One ChatGPT chat per book, up to 4 pictures (Slice 610; owner, 2026-12-11).** The front cover, the back cover and the book's pages share the book's chat (`prompts.md` *Draw with ChatGPT*, `create-dino-story` SKILL.md): the first picture of the book carries the attachments, the next ones (up to 4 in all, same account) are sent with `chat: same <url>`, no attachments, and say "as in the pictures above". The illustrator keeps the count and the chat url from each `SAVED` line; a new chat with the attachments starts after the 4th picture or on an account change.
+**One ChatGPT chat per book, up to 4 pictures (Slice 610; owner, 2026-12-11).** The front cover, the back cover and the book's pages share the book's chat (`prompts.md` *Draw with ChatGPT*, `create-dino-story` SKILL.md): the first picture of the book carries the attachments, the next ones (up to 4 in all, same account) are sent with `chat: same <url>`, no attachments, and say "as in the pictures above". The illustrator keeps the count and the chat url from each `SAVED` line; a new chat with the attachments starts after the 4th picture, or when the account shown is a different one (no agent switches it).
 
 ## Checks (on the small copy; a fail is a new chat)
 
