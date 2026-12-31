@@ -81,6 +81,9 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | Iris | ایریس | Iris | north-wind-and-sun (the rainbow in Greek myth) |
 | the Sun (the character) | خورشید | Khorshid | north-wind-and-sun (no short vowel to mark; the «و» is silent) |
 | the Traveller | مُسافِر | Mosāfer | north-wind-and-sun |
+| the Fisherman (another one) | ماهیگیر | Māhigir | fisherman-and-his-wife (the same word as in fisherman-and-jinni, another man; title «ماهیگیر و زَنِش») |
+| Ilsabil (the Fisherman's wife) | ایلْزابیل | Ilzābil | fisherman-and-his-wife (sukun on the «ل»; German says the s as z; "good Ilsabil" in the verse is «ایلْزابیلِ نازنین») |
+| the Flounder | ماهی | Māhi | fisherman-and-his-wife («یه ماهیِ پَهنِ گُنده» when he is caught; children don't know «کَفشَک‌ماهی»; never «سفره‌ماهی», a ray) |
 ## Words
 
 | English | Use | Never | Why |
@@ -160,3 +163,15 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | tickle, "That tickles!" | «قِلقِلَک» (with its vowel marks, in every form: «قِلقِلَک داد»، «قِلقِلَکم میاد») | an unmarked «قلقلک» | the voice reads "gholgholak"; it must be "ghelghelak": "it is being read as \"gholgholak\" but it should be read as \"ghelghelak\"" (owner, 2026-12-18, review page of batch 2, page 10, found in billy-goats-gruff page 10: «ها ها ها! قلقلکم میاد!»; the word also stands in destination-seagull-island and love-from-seagull-island) |
 | sly, cheeky | «ناقُلا» (with its vowel mark) | an unmarked «ناقلا» | the voice reads "naaghela"; it must be "naaghola": "should be read \"naaghola\" it reads \"naaghela\"" (owner, 2026-12-29, fox-and-crow page 5) |
 | "her lovely voice", said as "ghashangesho" | text «صدای قشنگِشو», with the spoken spelling «قشنگه‌شو» in the book's `audio-cast.json` (`say`) | the kasra alone | the voice reads "ghashangasho" even with the kasra: "it still reads it wrong. It reads it as "ghashangasho" instead of "ghashangesho"" (owner, 2026-12-29, fox-and-crow page 10) |
+| hut | کُلبه («کُلبه‌ی دَرب‌وداغون», "tumbledown") | an unmarked «کلبه» | marked so the voice says kolbe, darb-o-dāghun (writer, fisherman-and-his-wife, 2026-12-30; not yet heard) |
+| cottage (small and pretty) | «خونه‌ی نُقلی» | کلبه | «کُلبه» is the poor hut; a sweet little house is «نُقلی», marked so the voice says noghli (writer, fisherman-and-his-wife, 2026-12-30; not yet heard) |
+| castle, then a bigger palace | قصر, then کاخ | the same word for both | the castle grows into a palace (writer, fisherman-and-his-wife, 2026-12-30) |
+| Emperor (above a King) | اِمپِراتور | an unmarked «امپراتور» | needed where the book also has a King («پادشاه»); marked so the voice says emperātor (writer, fisherman-and-his-wife, 2026-12-30; not yet heard) |
+| Husband! (a wife calling him) | «شوهر جون» | «ای شوهر» | playful, the way people tease (writer, fisherman-and-his-wife, 2026-12-30; not yet heard) |
+| "She wants her way, and always will" | «می‌گه حرف، حرفِ منه، همین!» | a word-for-word copy | what a Farsi speaker says of someone who always gets her way; rhymes with «نازنین» (writer, fisherman-and-his-wife, 2026-12-30; not yet heard) |
+| "We'll be content" | «همین برامون بَسّه» | «راضی خواهیم بود» | what people say; marked so the voice says bas-se (writer, fisherman-and-his-wife, 2026-12-30; not yet heard) |
+| "We'll think about that" (and meaning no) | «حالا بذار فکرامو بکنم» | a word-for-word copy | what people say (writer, fisherman-and-his-wife, 2026-12-30) |
+| "This won't end well!" | «این کار آخر و عاقبت نداره!» | a word-for-word copy | the Farsi idiom (writer, fisherman-and-his-wife, 2026-12-30) |
+| go, give in the "that he go / give" form (spoken "bere, beri, bedam, bede") | بِره، بِری، بِدَم، بِده | unmarked «بره»، «بری»، «بدم»، «بده» | unmarked they can read as «بَرّه» (lamb) and «بَده» (is bad) (review, fisherman-and-his-wife pages 3, 5, 21, 24, 26, 2026-12-31; not yet heard) |
+| parlour, sitting room | «اتاقِ پذیرایی» | «مهمون‌خونه» | «مهمون‌خونه» is also an inn (review, fisherman-and-his-wife page 9, 2026-12-31) |
+| ran off as fast as he could | «دِ برو که رفتی!» | «با عجله دوید» | the Farsi idiom; marked so the voice says de boro (writer, fisherman-and-his-wife, 2026-12-30; not yet heard) |
