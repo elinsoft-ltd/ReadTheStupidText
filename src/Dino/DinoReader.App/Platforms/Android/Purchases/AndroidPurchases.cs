@@ -49,7 +49,9 @@ public sealed class AndroidPurchases : IBookPurchases
         bool? trialAvailable = null;
         if (productIds.Any(SubscriptionProducts.Is))
         {
-            (Dictionary<string, string> planPrices, _, _, string? planCurrency) = await QueryPricesAsync(client, [SubscriptionProducts.Subscription], BillingClient.ProductType.Subs); // a failed subscription query only means no subscription card, never a red strip for the books
+            var planDetails = new Dictionary<string, BookPrice>(); // Slice 777 part A: the plans' prices as numbers, for the Dino Plus page's worked-out lines
+            (Dictionary<string, string> planPrices, _, _, string? planCurrency) = await QueryPricesAsync(client, [SubscriptionProducts.Subscription], BillingClient.ProductType.Subs, bookDetails: planDetails);
+            details = new Dictionary<string, BookPrice>(details ?? new Dictionary<string, BookPrice>()).Concat(planDetails).ToDictionary(d => d.Key, d => d.Value); // the plans' numbers join the books' (never the same product id) // a failed subscription query only means no subscription card, never a red strip for the books
             currency ??= planCurrency; // Slice 647 part B: the books' currency, else the plans' (one store account has one currency)
             foreach ((string plan, string price) in planPrices)
             {
