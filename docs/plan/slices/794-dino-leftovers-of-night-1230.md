@@ -307,9 +307,9 @@ Fix or drop each with a reason. Lines that concern only RTST are dropped.
 - [x] src/Dino/DinoReader.App/Platforms/Windows/SingleInstanceHost.cs:90 two starts at once after a crash can open two windows (reviews/s764-high.md #4) **dropped:** race after a crash needs a Windows run
 - [x] src/Dino/DinoReader.App/Platforms/Windows/SingleInstanceHost.cs:137 a start between the close and `Window.Destroying` opens no window (reviews/s764-high.md #5) **dropped:** race between close and Destroying needs a Windows run
 - [x] src/Dino/DinoReader.App/StartTimeWatch.cs:32 local times, so a clock change moves the count; the handler stays subscribed (reviews/s764-high.md #6) **fixed:** StartTimeWatch.cs uses UtcNow minus StartTime.ToUniversalTime()
-- [ ] tools/desktop-vm/checks/dino-force-end.ps1:136 the check can pass without the second start reaching the app (reviews/s764-medium.md #2) **Left, not done:** needs the desktop VM to show the second start reaches the app
+- [ ] tools/desktop-vm/checks/dino-force-end.ps1:136 the check can pass without the second start reaching the app (reviews/s764-medium.md #2) Not done: the app writes no marker when it takes a second start over (`SingleInstanceHost.HandOver`), so the check cannot tell a second start that never ran from one that handed over; needs a log line in the app or a VM run to choose another signal (PC)
 - [x] tools/desktop-vm/checks/dino-force-end.ps1:12 wording left from the two-copies behaviour (reviews/s764-medium.md #3) **fixed:** dino-force-end.ps1 comment reworded for one-copy behaviour
-- [ ] tools/desktop-vm/_common.ps1:413 the desktop wait returns at first sight of the shell, while logon work may still run (reviews/s764-medium-2.md #1) **Left, not done:** the desktop wait for logon work needs the VM to choose a signal
+- [ ] tools/desktop-vm/_common.ps1:413 the desktop wait returns at first sight of the shell, while logon work may still run (reviews/s764-medium-2.md #1) Not done: needs the VM to choose a signal that logon work is over (explorer and `StartMenuExperienceHost` are the only ones read today); a signal chosen blind could wait forever (PC)
 - [x] tools/desktop-vm/_common.ps1:411 the desktop wait prints nothing (reviews/s764-medium-2.md #2) **fixed:** _common.ps1 Wait-GuestDesktop prints a waiting line
 - [x] tools/desktop-vm/_common.ps1:417 a timeout with no screenshot ends in an empty `screen:` (reviews/s764-medium-2.md #3) **fixed:** _common.ps1 timeout message uses Get-ScreenText (no empty screen:)
 - [x] src/Dino/DinoReader.App/StartTimeWatch.cs:22 the picture detail is read before `Close()`, a narrow race (reviews/s764-item6-medium.md #1) **dropped:** narrow race, no shipped case
@@ -346,7 +346,7 @@ Fix or drop each with a reason. Lines that concern only RTST are dropped.
 - [ ] src/Dino/DinoReader.App/Reading/PreviewEndSheet.cs:390 the quiet link's lock is the app's own, not the board's stroke (reviews/s775c-b3-medium-2.md #1) **Left, not done:** needs the board's stroke asset
 - [ ] src/Dino/DinoReader.App/Reading/PreviewEndSheet.cs:353 whether a long translation wraps in the icon row is not proven (reviews/s775c-b3-medium-2.md #2) **Left, not done:** needs a device with a long translation
 - [ ] .maestro/dino/store-preview.yaml:116 the short preview can end by itself before Pause is tapped (reviews/s775c-b3-medium-2.md #3) **Left, not done:** needs a device run of the flow
-- [ ] tools/desktop-vm/checks/dino-store.ps1:384 the sells-nothing check scans the whole window, not only the pop-up (reviews/s775c-b3-medium-2.md #4) **Left, not done:** needs the desktop VM
+- [ ] tools/desktop-vm/checks/dino-store.ps1:384 the sells-nothing check scans the whole window, not only the pop-up (reviews/s775c-b3-medium-2.md #4) Not done: `tools/desktop-vm/CLAUDE.md` says UIA does not list an AutomationId set on a MAUI layout, so the pop-up (`PreviewEnd`) cannot be used as a search root; needs the VM to find an element of the pop-up by its accessible name (PC)
 - [ ] src/Dino/DinoReader.App/Reading/PreviewEndSheet.cs:176 the end page stays inside the safe area, so the S21 shows a dark status-bar strip above the picture (reviews/s775c-b3-medium-2.md #5) **Left, not done:** needs an S21
 - [ ] src/Dino/DinoReader.App/Reading/PreviewEndSheet.cs:83 the end page has no close control, so an iPhone leaves it only by the two choices or the edge swipe (reviews/s775c-b3-medium-2.md #9) **Left, not done:** a new close control is a design change (board and strings in every language)
 - [x] src/Dino/DinoReader.App/Reading/PreviewEndSheet.cs:119 a reopen after a turn or resize can log the old shape, Debug only (reviews/s775c-b4-medium.md #1) **dropped:** Debug-only log, no harm
@@ -365,8 +365,8 @@ Fix or drop each with a reason. Lines that concern only RTST are dropped.
 - [x] src/Dino/DinoReader.App/Tour/TourSession.cs:96 a second prepare after a lock clears the All books filter (reviews/s778-medium-2.md #5) **dropped:** speculative, no case shown
 - [x] tests/Dino/DinoReader.Tests/TourSessionTests.cs:297 the scroll test only scans source text (reviews/s778-medium-2.md #6) **dropped:** the scroll test is a source test by design
 - [x] src/Dino/DinoReader.App/Tour/StorePage.Tour.cs:19 `TourFreeShelf` and `TourFreeRow` read `IsVisible`, which does not mean the Store is in front (reviews/s778-medium-3.md #2) **fixed:** StorePage.Tour.cs TourFreeRow and TourFreeShelf use _onScreen instead of IsVisible
-- [ ] tools/desktop-vm/checks/dino-old-user-tour.ps1:141 the hidden-Store step was not shown to fail without the fix (reviews/s778-medium-4.md #1) **Left, not done:** needs the VM to show the step failing without the fix
-- [ ] tools/desktop-vm/checks/dino-old-user-tour.ps1:121 a home scrolled past every card still fails the wait (reviews/s778-medium-5.md #1) **Left, not done:** needs the VM
+- [ ] tools/desktop-vm/checks/dino-old-user-tour.ps1:141 the hidden-Store step was not shown to fail without the fix (reviews/s778-medium-4.md #1) Not done: the step must be shown failing without the fix; run it on the VM with the fix reverted (PC)
+- [ ] tools/desktop-vm/checks/dino-old-user-tour.ps1:121 a home scrolled past every card still fails the wait (reviews/s778-medium-5.md #1) Not done: how far to scroll back to find the card is not known without a VM run (PC)
 
 #### Slice 781: Dino: `spkfirst-play` and `spkfirst-action-after` flows need the clean start
 
@@ -389,12 +389,12 @@ Fix or drop each with a reason. Lines that concern only RTST are dropped.
 - [x] .maestro/dino/helpers/shelf-columns-setup.yaml:1 the header says it ends upright but it does not set the orientation (reviews/s780-flows-medium.md #3): small, no run has shown it **fixed:** shelf-columns-setup.yaml header says the helper does not set the orientation
 - [ ] .maestro/dino/dino-shelf-columns-sideways.yaml:24 the `landscape-*` steps pass even if the screen never rotates (reviews/s780-flows-medium.md #4): older than the slice **Left, not done:** needs a device run
 - [ ] .maestro/dino/dino-shelf-columns-sideways.yaml:131 the reorder step passes even if the move is never delivered (reviews/s780-flows-medium.md #5): older than the slice **Left, not done:** needs a device run
-- [ ] tools/desktop-vm/checks/_lib.ps1:240 a search inside another retry does not get a fresh window on retry (reviews/s780-late-high.md #1): small, no run has shown it **Left, not done:** needs the VM
-- [ ] tools/desktop-vm/checks/dino-keyboard.ps1:30 a dead app is retried about 5 s and reported as a failing search (reviews/s780-late-high.md #2): small, no run has shown it **Left, not done:** needs the VM
+- [ ] tools/desktop-vm/checks/_lib.ps1:240 a search inside another retry does not get a fresh window on retry (reviews/s780-late-high.md #1): small, no run has shown it Not done: no run has shown the fault, and the fresh window needs a VM run to see (PC)
+- [x] tools/desktop-vm/checks/dino-keyboard.ps1:30 a dead app is retried about 5 s and reported as a failing search (reviews/s780-late-high.md #2): small, no run has shown it fixed; look on the PC: `dino-keyboard` now sets `$script:UiaRetryGuard` (as `dino-store` does), so a search on a dead app throws "the app died" at once; kill the app mid-check to see it
 - [x] tools/desktop-vm/checks/dino-store.ps1:216 the wait for the first chip's bounds accepts empty bounds at once (reviews/s780-check-medium.md #1): small, no run has shown it **fixed:** dino-store.ps1 chip-bounds wait returns only non-empty bounds
 - [x] tools/desktop-vm/checks/dino-store.ps1:584 the home-card filter calls `.StartsWith` on a name that can be null (reviews/s780-check-medium.md #2): older than the slice **fixed:** dino-store.ps1 home-card filter null-safe
-- [ ] tools/desktop-vm/checks/dino-store.ps1:518 a window full of failed reads is taken as the element being absent (reviews/s780-check-medium.md #3): small, no run has shown it **Left, not done:** needs the VM
-- [ ] tools/desktop-vm/checks/dino-store.ps1:538 an empty grid now ends in another failure message (reviews/s780-check-medium.md #4): small, no run has shown it **Left, not done:** needs the VM
+- [ ] tools/desktop-vm/checks/dino-store.ps1:518 a window full of failed reads is taken as the element being absent (reviews/s780-check-medium.md #3): small, no run has shown it Not done: no run has shown the fault; needs a VM run to see which reads fail together (PC)
+- [ ] tools/desktop-vm/checks/dino-store.ps1:538 an empty grid now ends in another failure message (reviews/s780-check-medium.md #4): small, no run has shown it Not done: no run has shown the fault; the other message only names the failure differently (PC)
 
 #### Slice 779: Dino: the `store-tablet` and `spkfirst-pages` flows fail
 
