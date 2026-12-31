@@ -119,6 +119,42 @@ public sealed class LockedScreenTests
 // Slice 775 C4: the events of this part reach the Worker with the words it lists; each is checked where the app sends it.
 public sealed class ShelfPreviewEventsTests
 {
+    // Slice 775 C1e (c): the page's side of the first part of the shelf, pinned from its source (the page builds only on a phone).
+    [Fact]
+    public void A_new_build_drops_a_pending_rest_before_it_makes_its_tiles_and_starts_the_new_one_after_the_edit()
+    {
+        string body = SourceText.BodyOf(SourceText.Read("src/Dino/DinoReader.App/GalleryPage.xaml.cs"), "ApplyBuiltShelf");
+
+        int drop = body.IndexOf("DropShelfRest();", StringComparison.Ordinal);
+        int tiles = body.IndexOf("ChildShelfTiles(", StringComparison.Ordinal);
+        int edit = body.IndexOf("ApplyShelfEdit(built, stamps);", StringComparison.Ordinal);
+        int start = body.IndexOf("StartShelfRest(stamps);", StringComparison.Ordinal);
+
+        Assert.True(drop >= 0 && drop < tiles && tiles < edit && edit < start);
+    }
+
+    [Fact]
+    public void Each_rest_batch_checks_the_generation_and_the_page_before_it_adds_and_the_rest_is_never_one_long_loop()
+    {
+        string part = SourceText.Read("src/Dino/DinoReader.App/GalleryPage.ShelfFirstPart.cs");
+        string batch = SourceText.BodyOf(part, "AppendRestBatch");
+        string run = SourceText.BodyOf(part, "RunShelfRestAsync");
+
+        Assert.True(batch.IndexOf("generation != _restGeneration", StringComparison.Ordinal) < batch.IndexOf("_tileSync.Append", StringComparison.Ordinal));
+        Assert.Contains("Handler is null", batch);
+        Assert.Contains("OnUiThreadAsync(() => more = AppendRestBatch(rest, generation))", run);
+        Assert.Contains("await Task.Delay(RestTurnGapMs)", run);
+        Assert.Contains("_items.Count > 0", SourceText.BodyOf(part, "FirstPartEnd"));
+    }
+
+    [Fact]
+    public void A_cover_landing_during_the_rest_refreshes_the_shown_tiles_first_and_a_rebuild_still_wins()
+    {
+        string landed = SourceText.BodyOf(SourceText.Read("src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs"), "CoverLandedAsync");
+
+        Assert.True(landed.IndexOf("RefreshShownCoversAsync()", StringComparison.Ordinal) < landed.IndexOf("RequestShelfRefresh(true)", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void A_preview_from_the_shelf_says_so_and_the_end_choice_is_one_of_the_two()
     {
