@@ -354,6 +354,8 @@ Nothing reads the tables yet, so this part cannot change what a customer sees.
 **Done when**, over 3 days of customer requests outside GB: none read the bucket for the list, the median is under 200 ms and 95 in 100 are under 500 ms. (The first plan said a median under 100 ms, with a copy served for an hour; with 5 minutes more requests read the tables. A1's numbers correct this line.)
 
 **C. The server's times and errors in Ninjalog**
+
+*In progress (claimed).*
 **Touches, part C:** `worker/api-timing.ts` (new) (over 20 lines), `worker/api-timing.test.mjs` (new) (over 20 lines), `worker/index.ts` (under 20 lines), `worker/stories.ts` (under 20 lines), `worker/book-sync.ts` (under 20 lines), `wrangler.jsonc` (under 20 lines), `wrangler.workers-dev.jsonc` (under 20 lines), `docs/analytics/ninjalog-queries.md` (under 20 lines), `worker/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** B (reports where its list came from)
 
