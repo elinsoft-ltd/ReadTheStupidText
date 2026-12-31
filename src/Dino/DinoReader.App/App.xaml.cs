@@ -52,7 +52,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		BackgroundWork.UseSink(new DinoFallbackSink(services.GetRequiredService<UsageCounter>())); // Slice 554: a failed background task is counted as a fallback with its area
 		_ = services.GetRequiredService<ShelfAudioPacks>(); // Slice 313: its constructor subscribes to StagedBookUpdates.Swapped, so it must exist before the cold-start apply (GalleryPage) can swap a text
 		StoreClient downloads = services.GetRequiredService<StoreClient>();
-		_ = BackgroundWork.Run(FallbackArea.Store, () => Task.Run(downloads.SweepDownloadParts), FallbackReason.StoreFailed); // Slice 739b review 2: old book download parts go at app start, as the audio folder's do
+		_ = BackgroundWork.Run(FallbackArea.Store, () => Task.Run(downloads.SweepDownloadPartsAfterFirstLayoutAsync), FallbackReason.StoreFailed); // Slice 739b review 2: old book download parts go at app start, as the audio folder's do; Slice 775 C1d: after the first layout
 		services.StartMusicDownloads(); // Slice 656c: the music tracks download from the first launch, below the books, never waiting for the music page
 		services.GetRequiredService<StagedBookUpdates>().DiscardPartialFiles(); // Slice 375 D: once, here, before anything can stage: a later call would delete a staging in flight
 		if (services.GetService<IStoryLibrary>() is FileStoryLibrary shelf)
@@ -81,6 +81,22 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 #endif
 	}
 
+	// Slice 775 C1d: once, at the page's first non-empty layout (no Loaded subscription), on every platform and in Release; it unsubscribes itself. A second window or a recreated activity builds its own page and calls the same
+	// idempotent FirstLayoutDone.
+	private static void OpenSavedListAtFirstLayout(Page page, StoreClient store)
+	{
+		void OnSizeChanged(object? sender, EventArgs e)
+		{
+			if (page.Width > 0 && page.Height > 0)
+			{
+				page.SizeChanged -= OnSizeChanged;
+				store.FirstLayoutDone();
+			}
+		}
+
+		page.SizeChanged += OnSizeChanged;
+	}
+
 	protected override Window CreateWindow(IActivationState? activationState)
 	{
 		// A new window (activity recreated, second desktop window) always starts locked.
@@ -105,6 +121,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		window.Activated += (_, _) => MakeLive(window, openLink, openNewBooks);
 		_ = BackgroundWork.Run(FallbackArea.Store, NewBooksPushController.RefreshAtStartAsync, FallbackReason.StoreFailed); // Slice 470 P6a: the topic follows the language and the UTC offset at every start
 		StoreClient store = _services.GetRequiredService<StoreClient>();
+		OpenSavedListAtFirstLayout(navigation, store); // Slice 775 C1d: the saved store list is read after the first layout, not beside the start
 		_ = BackgroundWork.Run(FallbackArea.Store, store.StartPriceReadAsync, FallbackReason.StoreFailed); // Slice 647a: prices from the saved listing's ids, before any page or server list
 		window.Resumed += (_, _) => Spanned("App.RetryPrices", store.RetryPrices);
 		AttachLockHandler(); // Slice 774: a lock closes the grown-up pages over the shelf

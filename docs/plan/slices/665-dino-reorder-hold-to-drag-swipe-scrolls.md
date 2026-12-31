@@ -61,3 +61,5 @@ Today (Slice 628, 2026-12-12) a plain press-and-drag on any book moves it at onc
 - [phone] Real iPhone: the 500 ms hold starts the drag.
 - [phone] Windows: Space held 0.5 s lifts the cover.
 - [phone] The new quick-swipe checks were not run against the pre-change build, so they are not shown to fail on the old behaviour.
+
+**Owner's answer, 2026-12-31:** on their Windows PC with 1.150.16, moving books in reorder mode made the books disappear. The Windows check did not pass.

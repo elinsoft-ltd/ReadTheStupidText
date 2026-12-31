@@ -275,3 +275,5 @@ Nothing was sent to any store; B6 is not done. No analytics events (nothing a us
 #### Watch
 
 - Microsoft draft 1152921505702585470 is in Certification: once it ends, push the 1-to-9 text to Partner Center (item 8c). *Replaced 2026-12-23: the public listing was read and still says "3 to 9"; the push is now an *Outstanding work* owner line (only on the owner's ask).* *Done, read 2026-12-26: the public listing says 1 to 9; nothing left to push.*
+
+**Owner's answer, 2026-12-31:** "504: yes!": push the Dino screenshots to the App Store and Google Play.

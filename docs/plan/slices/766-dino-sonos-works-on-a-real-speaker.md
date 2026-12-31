@@ -115,7 +115,7 @@ Run it before closing any slice that changes `worker/sonos*` or the app's Sonos 
 - iOS return: `sonos-2://x-callback-url/addAccount?code=<code>&state=<state>` (optional `nickname`, `errorCode`, `errorMessage`).
 - Android return: no callback address but an activity result with the extras `callbackPath`, `code` and `state`; every example's `callbackPath` is `/addAccount`, the path of `redirect_uri`, as item 4 built it. A result code above 0 is an error; ours is Android's `Result.Ok` (-1).
 - Next route if the real add still fails on Android: the docs' examples use an explicit-intent `appUrl` (`x-sonos-android-app://<package>?S5ActivityName=<activity>&version=sonos-v1&S5AppMinVersion=<n>&...`); ours is an https link, which already opens Dino on the S21.
-- Portal precondition, not checked: OAuth selected for the integration and Application Link authentication enabled in the version manager.
+- Portal precondition: OAuth is selected. Read 2026-12-31 01:47-02:11 UTC in the owner's Chrome (owner: "sonos is signed in again"), no setting changed: Authentication Method OAuth, Redirect `https://dino.elinsoft.co.uk/dino/sonos-link.html`, SMAPI endpoint `https://dino.elinsoft.co.uk/sonos`, `authentication: OAUTH` in the Service Configuration request body. The docs' "Application Link authentication" switch in a "version manager" was not found on the portal pages opened; the real add on the S21 finished on 2026-12-30 ("Setup complete").
 
 **Not documented (or not proven), never to be read as facts:**
 - the values of `scope` and `client_id` for this service (the pages show examples only): `mcs` and `uk.sirous.dinoreader` are what the Sonos app logged on the S21 (item 1);

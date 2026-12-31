@@ -1661,7 +1661,7 @@ function parseHolder(text) {
 // ---- a held folder or file (Slice 593) ----
 // Windows can refuse a rename, a link or a read for minutes while another program holds the lock's folder or a file in it.
 // That says nothing about who has the lock: such an error is never read as "free", "stale" or "taken".
-const isHeld = (error) => HELD_CODES.includes(error.code);
+export const isHeld = (error) => HELD_CODES.includes(error.code);
 
 // One temp name per process and use, so tries that fail for minutes leave at most one file each.
 const OWN_ID = `${process.pid}-${randomUUID()}`;
@@ -1807,15 +1807,14 @@ export function readPcLock(file = pcLockPath()) {
   try { return pcLockNow(file); } catch { return null; }
 }
 
-// The same, but throws while another program holds the file: a run in the line must not read that as free.
-function pcLockNow(file) {
-  if (!existsSync(file)) return null;
+// The same, but throws when the file is there and can't be read: only a missing file is free. pc-lock.mjs reads it this way too.
+export function pcLockNow(file) {
   try {
     const lock = JSON.parse(retryWhileHeld(() => readFileSync(file, 'utf8')));
     return PC_LOCK_STATES.includes(lock?.state) && Number.isInteger(lock.pid) && lock.token ? lock : null;
   } catch (error) {
-    if (isHeld(error)) throw error;
-    return null;
+    if (error.code === 'ENOENT' || error instanceof SyntaxError) return null;
+    throw error;
   }
 }
 

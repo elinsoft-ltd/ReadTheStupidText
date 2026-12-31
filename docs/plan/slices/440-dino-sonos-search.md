@@ -60,7 +60,7 @@ are book rows as in Slice 437 ("The Three Billy Goats Gruff" / "Ages 3–5 · 6 
 ## Not yet verified
 
 - `[owner]` Portal versus hosted presentation map: the current docs.sonos.com add-search page sets the search categories and their strings in the portal (Search Capabilities, Localization Resources) and does not mention a hosted presentation map, so `site/dino/sonos/presentation-map.xml` may be unused. The owner does the portal steps in D2 and says whether mobile search shows both categories; if it does not, the hosted map is not enough on its own.
-- `[owner]` The owner step in D2 (Search Capabilities categories, Localization Resources and, if the portal has the field, the presentation map URL and version in the Sonos Developer Portal).
+- `[owner]` The owner step in D2 (Search Capabilities categories, Localization Resources and, if the portal has the field, the presentation map URL and version in the Sonos Developer Portal). Read 2026-12-31 in the owner's Chrome, no setting changed: Search Capabilities (https://developer.sonos.com/s/new-content-integration?applicationId=a6BPs000000qWNBMA2&page=searchCapabilities) has API Catalog Type "None" and the Service Configuration request body holds no search entry, so search is not set up at Sonos.
 - `[owner]` The sandbox check ("goat" in the S21 Sonos app: two English rows under Stories, the own-language matches under All languages).
 - `[session]` After deploy, `curl` that https://dinoreader.sirous.uk/dino/sonos/presentation-map.xml and https://dinoreader.sirous.uk/dino/sonos/strings.xml both load (HTTP 200, the XML bodies).
 
