@@ -7,7 +7,6 @@ const STORIES_PREFIX = "dinoreader/stories/";
 const META_SUFFIX = "/meta.json";
 const REUSE_MS = 10 * 60_000;
 const LIST_LIMIT = 1000;
-const MAX_PAGES = 5;
 
 const cache = new WeakMap<R2Bucket, { readonly at: number; readonly byProduct: ReadonlyMap<string, string> }>();
 
@@ -20,14 +19,16 @@ export function bookIdOfMetaKey(key: string): string | null {
 
 async function metaKeys(bucket: R2Bucket): Promise<string[]> {
   const keys: string[] = [];
+  const seen = new Set<string>();
   let cursor: string | undefined;
-  for (let page = 0; page < MAX_PAGES; page += 1) {
+  for (;;) {
     const result = await bucket.list({ prefix: STORIES_PREFIX, cursor, limit: LIST_LIMIT });
     keys.push(...result.objects.map((object) => object.key).filter((key) => bookIdOfMetaKey(key) !== null));
     if (!result.truncated) return keys;
+    if (!result.cursor || seen.has(result.cursor)) throw new Error("the book listing did not advance"); // a part of the folder is never returned as all of it; the caller answers with a retry
+    seen.add(result.cursor);
     cursor = result.cursor;
   }
-  throw new Error("the book listing is longer than the pages read"); // a partial catalogue would drop the books past it; the caller answers with a retry
 }
 
 async function productOf(bucket: R2Bucket, key: string): Promise<[string, string] | null> {

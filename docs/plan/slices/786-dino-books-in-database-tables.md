@@ -350,10 +350,36 @@ Start condition: part C has been live for a day, so D2 has rows to test against.
 - [ ] **F2.** Tests: each kind of test install gives `test`, a store build gives `release`, an unreadable install gives `test`; the label holds the three parts and nothing else.
 
 **G. A single book's sale is counted**
+
+*Built 2026-12-31 (PR #2865).*
 **Touches, part G:** `worker/store-notifications/books.ts` (under 20 lines), `worker/store-notifications.test.mjs` (over 20 lines)
 **Waits for:** none
 
-- [ ] **G1.** `worker/store-notifications/books.ts` reads the whole folder (page after page until the end, no limit of 5,000 files), so the first sale of a single book is counted before the tables arrive. B2 then replaces the read. Test: a folder of 7 pages with the book on the last one resolves it.
+- [x] **G1.** `worker/store-notifications/books.ts` reads the whole folder (page after page until the end, no limit of 5,000 files), so the first sale of a single book is counted before the tables arrive. B2 then replaces the read. Test: a folder of 7 pages with the book on the last one resolves it.
+
+Built in part G:
+
+- `metaKeys` in `worker/store-notifications/books.ts` reads page after page until the listing ends; `MAX_PAGES = 5` is gone (the live folder held 6,329 files, so every single-book lookup threw and the store got a 503).
+- A truncated page with no cursor or a repeated cursor throws, so a part of the folder is never taken for all of it and the store redelivers. The 10 minute cache is unchanged.
+- Tests: two in `worker/store-notifications.test.mjs` (7 pages with the book on the last one; no cursor or a repeated cursor rejects). The [GitHub job](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/52870028972/job/163673085835) passed on head `1b02dffe1`: 1087 of 1087 worker tests plus typecheck; locally `store-notifications.test.mjs` 34 of 34.
+
+#### From review (part G)
+
+One medium review: 0 important findings, 5 small, not fixed; no findings skipped. Findings file: `D:/ReadTheStupidText-worktrees/reviews/s786g-medium.md`.
+
+- review read: D:/ReadTheStupidText-worktrees/reviews/s786g-medium.md findings 5/5 "a listing that returns a fresh cursor forever is not stopped"
+
+#### Small review findings (not fixed), part G
+
+- worker/store-notifications/books.ts:22 the listing has no page ceiling, so many list pages and one `get` per book run in one webhook (reviews/s786g-medium.md #1)
+- worker/store-notifications/books.ts:40 (older than this diff) any `get` or `json()` failure in `productOf`, a passing R2 error too, gives null instead of a 503 retry (reviews/s786g-medium.md #2)
+- worker/store-notifications.test.mjs:394 the `pagingBucket` mock ignores `prefix`, and no test asserts the number of list calls or the `limit` (reviews/s786g-medium.md #3)
+- worker/store-notifications/books.ts:28 a listing that returns a fresh cursor forever is not stopped, only an exact repeat is (reviews/s786g-medium.md #4)
+- docs/plan/slices/786-dino-books-in-database-tables.md:358 G1 was ticked while part G's status line still read in progress; the line now reads Built (reviews/s786g-medium.md #5)
+
+#### Not yet verified (part G)
+
+- [session] The next single-book sale shows as a `store` row in the analytics; only a live sale after the Worker is deployed can show it.
 
 ## Verification
 
