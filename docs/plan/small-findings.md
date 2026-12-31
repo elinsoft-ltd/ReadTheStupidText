@@ -4,6 +4,29 @@ Findings the reviewers marked small and nobody promoted, moved here from each me
 
 All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/750-dino-feedback-loop-2026-12-24-leftovers.md`, item A5): 8 were already fixed and deleted, 388 are in its parts B to U. Lines held by Slice 704 part A, 719 or 746 stay in those slices' files. The lines open on 2026-12-30 are in Slice 780. A new section goes below, newest first.
 
+### Slice 774: Dino: the lock asks once per visit, with a multiplication in words
+
+- src/Dino/DinoReader.App/Reading/PlaylistReading.cs:129 playlist next and previous lock the shelf (reviews/s774a-high.md #4)
+- src/Dino/DinoReader.App/GrownUpMode.cs:36 a forced-update takeover is counted as `lock_closed` `background` (reviews/s774a-high.md #5)
+- src/Dino/DinoReader.App/GrownUpMode.cs:43 `Background()` repeats `LockVisit.Background()` (reviews/s774a-high.md #6)
+- src/Dino/DinoReader.App/RateReminder/RateReminderHost.cs:176 comments still name the lock timer and lock hold (reviews/s774a-medium.md #6)
+- docs/analytics/events.md:86 `lock_closed` has no line in `site/dino/privacy.html` or `STORE.md` (reviews/s774a-high.md #8)
+- src/Dino/DinoReader.App/CornerTabs.cs:414 missing space (reviews/s774a-high.md #9)
+- src/Dino/DinoReader.App/RateReminder/RateReminderHost.cs:200 the guard also wraps the store call for a dismissed card (reviews/s774a-medium.md #3)
+- tests/Dino/DinoReader.Tests/UiUsageLockWiringTests.cs:15 deny-list words are raw substrings (reviews/s774a-medium.md #4)
+- src/Dino/DinoReader.App/App.xaml.cs:124 a recreated Android activity skips the late-sheet check (reviews/s774a-b3-medium.md #1)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:510 a failed shelf refresh delays a story's "Locked." (reviews/s774a-b3-medium.md #2)
+- src/Dino/DinoReader.Core/LockVisit.cs:57 the 5 second wall-clock grace is unconfirmed (reviews/s774a-b3-medium.md #3)
+
+### Slice 729: Dino: build the iOS app with Xcode 27.3
+
+- .maestro/dino/leave-book-stops-read.yaml:50 this flow, `default-view-per-book.yaml` and `ios-leave-book-stops-read.yaml` still open the locked `good-enough` (reviews/s729-high.md #1)
+- .github/workflows/dinoreader-windows.yml:300 the NuGet cache key holds neither the SDK version nor the workload set, so the new runtime packs are never saved (reviews/s729-high.md #2)
+- .github/workflows/dinoreader-windows.yml:186 the comment says `SDK_VERSION` and `WORKLOAD_SET` "must match each other", but they are now 11.0.101 and 11.0.101.2 (reviews/s729-high.md #3)
+- src/Dino/DinoReader.App/Platforms/iOS/IosSystemTheme.cs:28 the value is light until a scene connects, so a dark cold launch is to be confirmed on a device (reviews/s729-b3-medium.md #1)
+- src/Dino/DinoReader.App/Platforms/iOS/IosSystemTheme.cs:28 the cached style is used after the last scene is gone (reviews/s729-b3-medium.md #2)
+- tools/cloud/ensure-dotnet.sh:57 relies on the ascending order of `--list-sdks`; an image below the floor gives a misleading error (reviews/s729-b3-medium.md #4)
+
 ### Slice 782: Dino: the spoken "story of" lines have wrong grammar in five languages
 
 - .claude/skills/add-dino-language/SKILL.md:20 still names the deleted `FlavourWords` ("nothing reads `FlavourWords`") (noted while building; also in reviews/s782-high.md, checked list)

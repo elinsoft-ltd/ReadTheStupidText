@@ -229,7 +229,7 @@ jobs:
           # Slice 761: the PowerShell lint reads every .ps1 under tools and the analyzer settings, and this file holds the lint itself.
           flag pslint '(\.ps1|^PSScriptAnalyzerSettings\.psd1|^\.github/workflows/tools-selftests\.yml)$' expanded-tool-tests.txt
           flag flowlint '^src/.*\.(cs|swift|kt|java)$' expanded-flow-lint.txt
-          flag audio '^(src/Dino/DinoReader\.Core/|src/Shared/Sirous\.Reading\.Application/|src/Dino/DinoReader\.App/StoryVoicing\.cs$|tools/dino/DinoReader\.BookBuilder/|content/dino/|\.github/workflows/tools-selftests\.yml$)' expanded-audio-alignment.txt
+          flag audio '^(src/Dino/DinoReader\.Core/|src/Shared/Sirous\.Reading\.Application/|src/Dino/DinoReader\.App/StoryVoicing\.cs$|tools/dino/DinoReader\.BookBuilder/|tools/dino/premade-audio/say-words\.json$|content/dino/|\.github/workflows/tools-selftests\.yml$)' expanded-audio-alignment.txt
           flag guard '^(\.github/scripts/check-reader-schema(\.test)?\.mjs|\.github/workflows/tools-selftests\.yml)$' expanded-reader-schema-selftest.txt
 
   # Slice 641: the guard that makes a reading change raise ReaderSchema.Version (it uses a throwaway git repository).

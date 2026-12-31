@@ -5,9 +5,11 @@
 
 split-ok: the owner asked on 2026-12-30 to "split the work into slices"; the shelf and the book page are useful without search, authors or the new Plus page.
 
-**Untried:** whether Apple's server API still lists an in-app purchase's normal price, per country, while a temporary price is running (part B); which price the Google and Microsoft price reads give on a real discounted book (part A)
+**Untried:** which price the Google and Microsoft price reads give on a real discounted book (part A)
 
 **Analytics:** `preview_started` gains the detail `shelf` or `book_page`: where previews start; `preview_end_choice` gains `for_grown_ups` and `back_to_books`: do children hand the phone over; `book_page_opened` gains `preview_end`: does the shelf lead to the page; `book_offer_state` detail `buy`, `offer`, `plus_only`, `connect` when a paid book's page is shown: what buyers see; `purchase` as today; `after_purchase_choice` detail `shelf` or `store`: what they do after buying; `paperback_shown` and `paperback_opened` detail the link's language, with the book: is the Amazon row used.
+
+**Starts after:** part A: none. Part B: Slice 786 part E. Part C: none. Part D: none. Part E: Slice 786 part B.
 
 **Touches:** `src/Dino/DinoReader.Core/BookPagePlan.cs` (over 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (over 20 lines), `worker/stories.ts` (over 20 lines); each part below has its own full line
 
@@ -52,7 +54,7 @@ Decided by this session (the first four were in the plan the owner answered with
 - A preview started by a grown-up on the book page ends back on that page and does not lock.
 - A tap on a book a Plus member has not downloaded starts the download and opens it, with today's download ring.
 - **An iPhone offer shows only when three things agree:** our server's offer row for the buyer's country is running today, its offer price equals the price StoreKit shows, and the currencies match. Otherwise only StoreKit's price shows. StoreKit's price is always the one the buyer pays.
-- The Apple price table is a file our daily GitHub job writes to R2, the store's live-data route, and the Worker serves. The App Store Connect key stays out of the Worker. The job also runs by hand after an offer is set.
+- Apple's prices are read by the daily GitHub job of Slice 786 part E into the database table `product_prices`, and the Worker serves them. The App Store Connect key stays out of the Worker. The job also runs by hand after an offer is set. (Changed 2026-12-30: it was a file in R2; owner: "2- agreed 3- ok".)
 - An offer shows as an offer only when the normal price is higher than the current one, on every store.
 - Legal note for whoever sets an offer: in the EU the crossed-out price must be the lowest of the 30 days before it (Directive 98/6/EC, article 6a). The job warns when a schedule breaks that.
 
@@ -111,12 +113,12 @@ Decided by this session (the first four were in the plan the owner answered with
 - Route: after the release, install the store build. Read the `[Purchases] price fields` lines in Android logcat, tag `RTST`, and on Windows in `%LOCALAPPDATA%\Packages\AshkanSirous.DinoReader_ddmqm8e4jr962\LocalState\purchase-trace.log`. Time the first price from the line timestamps (`product details` carries no duration). A discounted price can be read only while a real offer runs. No owner step.
 
 **B. The iPhone's normal price comes from our server**
-**Touches, part B:** `.github/scripts/apple-book-prices.mjs` (new) (over 20 lines), `.github/scripts/apple-book-prices.test.mjs` (new) (over 20 lines), `.github/workflows/dino-apple-prices.yml` (new) (over 20 lines), `worker/apple-prices.ts` (new) (over 20 lines), `worker/apple-prices.test.mjs` (new) (over 20 lines), `worker/index.ts` (under 20 lines), `src/Dino/DinoReader.App/Purchases/AppleOfferClient.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/StoreKit2/Sources/DinoStoreKit/DinoStoreKit.swift` (under 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/Purchases/IosPurchases.cs` (under 20 lines), `src/Dino/DinoReader.Core/BookPrice.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/AppleOfferTests.cs` (new) (over 20 lines), `.github/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+**Touches, part B:** `worker/apple-prices.ts` (new) (over 20 lines), `worker/apple-prices.test.mjs` (new) (over 20 lines), `worker/index.ts` (under 20 lines), `src/Dino/DinoReader.App/Purchases/AppleOfferClient.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/StoreKit2/Sources/DinoStoreKit/DinoStoreKit.swift` (under 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/Purchases/IosPurchases.cs` (under 20 lines), `src/Dino/DinoReader.Core/BookPrice.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/AppleOfferTests.cs` (new) (over 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** A (fills its normal price)
 
-- [ ] **B1.** Probe, read only: read the manual and automatic prices of 2 live books with the existing key and write here what comes back per country. Say whether a schedule with a temporary price keeps the normal price before and after it. If it does not while the offer runs, the job keeps the last normal price it read itself; that is the fallback and needs no other design.
-- [ ] **B2.** The job: once a day and by hand, it reads every paid book's schedule, writes one file (product, country, currency, normal price, offer price, first and last day) to R2 and keeps yesterday's normal prices. It only reads from Apple. A failed read leaves the old file.
-- [ ] **B3.** `GET /api/stories/apple-prices?country=GBR`: that country's offers only, cached for a short time; an unknown country gives an empty list.
+The probe and the job (once B1 and B2 here) are Slice 786 part E, items E1 to E3.
+
+- [ ] **B3.** `GET /api/stories/apple-prices?country=GBR`: that country's offers only, read from `product_prices` (the table holds two-letter countries, StoreKit gives three), cached for a short time; an unknown country gives an empty list.
 - [ ] **B4.** The iPhone app asks for its store country's offers beside the price read, never waits for it, and applies the three-way check above.
 - [ ] **B5.** Tests: another currency, a different current price, an offer that ended or has not begun, and no answer all show the current price only.
 
@@ -183,10 +185,10 @@ resume: C1e only. Start from origin/main in a new worktree; C1a to C1d are merge
 From part A: `StorePage.xaml.cs:595` `PlanHere` passes no `priceRead` (default true); part D must pass `_client.Sales.Purchases.PriceReadEnded` or make the parameter required before it shows Plus only.
 
 **E. Paperbacks: a table, a skill and the row**
-**Touches, part E:** `worker/schema/paperbacks.sql` (new) (under 20 lines), `worker/paperbacks.ts` (new) (over 20 lines), `worker/paperbacks.test.mjs` (new) (over 20 lines), `worker/stories.ts` (over 20 lines), `worker/stories-contract.test.mjs` (under 20 lines), `.claude/skills/paperback-links/SKILL.md` (new) (over 20 lines), `tools/dino/paperbacks/paperbacks.mjs` (new) (over 20 lines), `tools/dino/paperbacks/paperbacks.test.mjs` (new) (over 20 lines), `CLAUDE.md` (under 20 lines), `src/Dino/DinoReader.Core/StoreCatalog.cs` (over 20 lines), `src/Dino/DinoReader.Core/PaperbackLink.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/BookPage*.resx` (under 20 lines), `tests/Dino/DinoReader.Tests/PaperbackLinkTests.cs` (new) (over 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+**Touches, part E:** `worker/paperbacks.ts` (new) (over 20 lines), `worker/paperbacks.test.mjs` (new) (over 20 lines), `worker/stories.ts` (over 20 lines), `worker/stories-contract.test.mjs` (under 20 lines), `.claude/skills/paperback-links/SKILL.md` (new) (over 20 lines), `tools/dino/paperbacks/paperbacks.mjs` (new) (over 20 lines), `tools/dino/paperbacks/paperbacks.test.mjs` (new) (over 20 lines), `CLAUDE.md` (under 20 lines), `src/Dino/DinoReader.Core/StoreCatalog.cs` (over 20 lines), `src/Dino/DinoReader.Core/PaperbackLink.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/BookPage*.resx` (under 20 lines), `tests/Dino/DinoReader.Tests/PaperbackLinkTests.cs` (new) (over 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** D (the row sits on its page)
 
-- [ ] **E1.** The table `paperbacks` in the live database: book id, language, link, date changed; one row per book and language. The deploy creates it.
+- [ ] **E1.** The table `paperbacks` is made by Slice 786 part A; read its columns in `worker/schema/books.sql`. The links live only there, so the skill's "show" also prints them all for a copy.
 - [ ] **E2.** The list carries `paperbacks` per book (language and link); a book without one has no field. The shared list's version number goes up.
 - [ ] **E3.** The skill `paperback-links`, for "add the paperback of <book>", "change", "remove" and "show the paperbacks". Its script takes a book's name or id, a language and a link. It checks that the book is in the live list, that the language is one of the book's, and that the link is an Amazon product page that opens; it shortens the link to its product number and drops tracking parts. It shows the change, writes the one row, then reads the live list until the change is there and says so. It writes only this table.
 - [ ] **E4.** The row "Buy the paperback · On Amazon": the link in the language chosen at the top; without one, the English link with "in English"; without either, no row. It opens outside Dino with no second check. No tracking or partner code is added.
