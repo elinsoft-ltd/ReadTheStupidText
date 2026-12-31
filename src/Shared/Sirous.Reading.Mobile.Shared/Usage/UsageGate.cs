@@ -8,6 +8,43 @@ using Sirous.Reading.Mobile.Shared.Crashes;
 namespace Sirous.Reading.Mobile.Shared.Usage;
 
 /// <summary>
+/// Slice 786 F: one request header an app adds to every request to its OWN server. <paramref name="OwnAddress"/> is that server; a request to any other host, or over plain http, never gets the header.
+/// <paramref name="Value"/> is read lazily at the first request (it may read <see cref="UsageGate.Reason"/>) and cached by the app; a value that cannot be read or sent means no header: a label never stops a request.
+/// A sender that is given none (null) changes nothing, so another app is unaffected.
+/// </summary>
+public sealed record ClientLabelSource(string Header, string OwnAddress, Func<string?> Value)
+{
+    /// <summary>Adds the header to <paramref name="request"/> when it goes to the own server; never throws.</summary>
+    public void Apply(HttpRequestMessage request)
+    {
+        try
+        {
+            if (!IsOwnRequest(request.RequestUri) || Value() is not { Length: > 0 } value)
+            {
+                return;
+            }
+
+            request.Headers.Remove(Header);
+            request.Headers.TryAddWithoutValidation(Header, value);
+        }
+        catch (Exception ex)
+        {
+            // no-fallback: a label must never stop a request; the request goes without it
+            System.Diagnostics.Debug.WriteLine($"Client label not added: {ex.Message}");
+        }
+    }
+
+    /// <summary>Adds the header when <paramref name="source"/> is given.</summary>
+    public static void ApplyTo(ClientLabelSource? source, HttpRequestMessage request) => source?.Apply(request);
+
+    private bool IsOwnRequest(Uri? uri)
+    {
+        var own = new Uri(OwnAddress);
+        return uri is { IsAbsoluteUri: true } && uri.Scheme == Uri.UriSchemeHttps && uri.Host == own.Host;
+    }
+}
+
+/// <summary>
 /// Whether this build and device count (Slice 167, widened by Slice 179): the facts are read once at start and decided by <see cref="UsageEligibility"/>.
 /// Debug build, an unstamped version, an emulator or simulator (MAUI <c>DeviceType.Virtual</c>), Android emulator and robot signs (build fingerprint,
 /// hardware, model, an Intel process, a monkey), Firebase Test Lab (a setting that cannot be read counts as a test: fail closed) and Android Test Harness Mode (Slice 462; a flag that cannot be read counts as not a harness), our harnesses'

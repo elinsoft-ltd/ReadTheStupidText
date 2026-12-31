@@ -153,7 +153,7 @@ public static class MauiProgram
 
 	// Slice 227: pending crash reports are posted a little after start-up, once the remote config says crashReports.enabled (default off).
 	private static void BeginCrashReports(AppConfigClient config) =>
-		CrashReporter.BeginSending(new CrashSendOptions(StoreClient.BaseAddress, () => config.Current.CrashReportsEnabled, () => config.HasCopy, () => config.RefreshAsync()));
+		CrashReporter.BeginSending(new CrashSendOptions(StoreClient.BaseAddress, () => config.Current.CrashReportsEnabled, () => config.HasCopy, () => config.RefreshAsync(), StoreClient.Label)); // Slice 786 F
 
 #if IOS
 	// Slice 438: under the UIKit scene lifecycle a link that opens the running app arrives in SceneOpenUrl, one that launches it in the connection options of SceneWillConnect (MAUI does not replay it).
