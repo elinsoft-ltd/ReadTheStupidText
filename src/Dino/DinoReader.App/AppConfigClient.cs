@@ -17,7 +17,7 @@ public sealed class AppConfigClient
 	private const string LogName = "Dino Reader";
 
 	private readonly RemoteConfigClient<AppConfig> _client = new(new RemoteConfigOptions<AppConfig>(
-		StoreClient.BaseAddress, CacheKey, LogName, AppConfig.Default, AppConfig.Parse, AppConfig.TryParseServed));
+		StoreClient.BaseAddress, CacheKey, LogName, AppConfig.Default, AppConfig.Parse, AppConfig.TryParseServed, StoreClient.Label)); // Slice 786 F
 
 	/// <summary>
 	/// Raised when a fetch brought a config that differs from the one held. Always raised on the main thread (by the client's own

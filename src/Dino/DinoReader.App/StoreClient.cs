@@ -266,6 +266,28 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 
 	public const string BaseAddress = "https://dinoreader.sirous.uk";
 
+	// Declared above Label on purpose: static fields start in textual order and Label's initializer refers to this one.
+	private static readonly Lazy<string> LabelValue = new(ReadLabel);
+
+	/// <summary>Slice 786 F: the label (platform, version, release or test) every request to <see cref="BaseAddress"/> carries; read at the first request, never for another host.</summary>
+	public static readonly Sirous.Reading.Mobile.Shared.Usage.ClientLabelSource Label = new(ClientLabel.HeaderName, BaseAddress, () => LabelValue.Value);
+
+	private static string ReadLabel()
+	{
+		string? version = null;
+		try
+		{
+			version = Sirous.Reading.Mobile.Shared.Usage.UsageEnvironment.InstalledVersion;
+		}
+		catch (Exception ex)
+		{
+			// no-fallback: a label must never stop a request; an unreadable version is sent as the fixed word
+			Debug.WriteLine($"Client label version unreadable: {ex.Message}");
+		}
+
+		return ClientLabel.Build(Sirous.Reading.Mobile.Shared.Usage.UsageEnvironment.Platform, version, Sirous.Reading.Mobile.Shared.Usage.UsageGate.Reason);
+	}
+
 	private const string ListPath = "/api/stories";
 	private const string StoryPathPrefix = "/api/stories/";
 	private const string CoverFolder = "store-covers";
@@ -1478,6 +1500,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	{
 		Uri uri = Resolve(path);
 		var request = new HttpRequestMessage(HttpMethod.Get, uri);
+		Label.Apply(request); // Resolve above accepted only our own host; Apply checks it again
 		KeptFreeBooks.FileHeaders headers = KeptFreeBooks.RequestHeaders(KeptFreeFor(uri), ProofFor(uri), withProof);
 		if (headers.Proof is { } proof)
 		{

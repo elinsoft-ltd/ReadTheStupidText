@@ -46,6 +46,7 @@ const SCANNER_GROUP = 'dino-scanners';
  */
 export const SCANNER_READS = {
     'DinoReader.Tests.AndroidResourceShrinkTests': [`${APP}**`, 'src/Shared/Sirous.Reading.Mobile.Shared/**'],
+    'DinoReader.Tests.ClientLabelTests': [`${APP}**`, 'src/Shared/Sirous.Reading.Mobile.Shared/Usage/**', 'src/Shared/Sirous.Reading.Mobile.Shared/Crashes/**'], // Slice 786 F: scans every client of our server
     'DinoReader.Tests.AspectRatioViewSourceGuardTests': [`${APP}AspectRatioView.cs`],
     'DinoReader.Tests.AnimalFromBookTests': [`${APP}StoryVoicing.cs`, `${APP}SettingsRows.cs`],
     'DinoReader.Tests.IosFirebasePlistTests': [`${APP}Platforms/iOS/GoogleService-Info.plist`],
