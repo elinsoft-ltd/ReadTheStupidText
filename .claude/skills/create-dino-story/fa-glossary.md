@@ -95,6 +95,10 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | Iris | ایریس | Iris | north-wind-and-sun (the rainbow in Greek myth) |
 | the Sun (the character) | خورشید | Khorshid | north-wind-and-sun (no short vowel to mark; the «و» is silent) |
 | the Traveller | مُسافِر | Mosāfer | north-wind-and-sun |
+| the Girl (with the magic pot) | دُختَر کوچولو | Dokhtar kuchulu | magic-porridge-pot (no ezafe between the two words; "a little girl" is «یه دُختَر کوچولوی مهربون») |
+| Mother (the Girl's mum) | مامان | Māmān | magic-porridge-pot («مامانِش» "her mother"; no short vowel to mark in «مامان») |
+| the Old Woman (in the forest) | پیرزَن | Pir-zan | magic-porridge-pot (first «یه پیرزَن») |
+| the little pot | دیگ کوچولو | Dig kuchulu | magic-porridge-pot (no ezafe, as a name; "a magic pot" is «یه دیگِ جادویی», which is also the book's title) |
 ## Words
 
 | English | Use | Never | Why |
@@ -191,3 +195,9 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | she didn't stop, wouldn't give up | «وِل‌کُن نبود» | «نایستاد» | what people say of somebody stubborn; marked so the voice says vel-kon (writer, crow-and-pitcher, 2026-12-29; not yet heard) |
 | sly, cheeky | «ناقُلا» (with its vowel mark) | an unmarked «ناقلا» | the voice reads "naaghela"; it must be "naaghola": "should be read \"naaghola\" it reads \"naaghela\"" (owner, 2026-12-29, fox-and-crow page 5) |
 | "her lovely voice", said as "ghashangesho" | text «صدای قشنگِشو», with the spoken spelling «قشنگه‌شو» in the book's `audio-cast.json` (`say`) | the kasra alone | the voice reads "ghashangasho" even with the kasra: "it still reads it wrong. It reads it as "ghashangasho" instead of "ghashangesho"" (owner, 2026-12-29, fox-and-crow page 10) |
+| "Cook, little pot, cook!" / "Stop, little pot!" (the magic words) | «بِپَز، دیگ کوچولو، بِپَز!» / «بَسّه، دیگ کوچولو، بَسّه!», the same on every page | an unmarked «بپز» or «بسه»; «بَسّه» anywhere else in that book | "enough" is what people say to make something stop, and the two lines sound like a pair; marked so the voice says bepaz, bas-se (writer, magic-porridge-pot, 2026-12-31; not yet heard) |
+| porridge (sweet) | فرنی | شوربا، حلیم | the word of goldilocks, spelled the same way (writer, magic-porridge-pot, 2026-12-31) |
+| bubble, bubble, plop! (something cooking in a pot) | «قُل، قُل، تالاپ!» | an unmarked «قل» | marked so the voice says ghol, not ghel (writer, magic-porridge-pot, 2026-12-31; not yet heard) |
+| "My tummy is rumbling!" | «شِکَمَم داره قار و قور می‌کنه!» | a word-for-word copy | what people say of a hungry tummy; marked so the voice says shekamam (writer, magic-porridge-pot, 2026-12-31; not yet heard) |
+| as quiet as a mouse | «ساکتِ ساکت، جیکِشم درنمی‌اومد» | «ساکت مثلِ موش» | the Farsi idiom (writer, magic-porridge-pot, 2026-12-31; not yet heard) |
+| "what trouble they were all in!" | «چه دَردِسَری!» | «چه بِریز و بِپاشی!» | «بِریز و بِپاش» is lavish spending; marked so the voice says dardesar (review, magic-porridge-pot page 14, 2026-12-31; not yet heard) |
