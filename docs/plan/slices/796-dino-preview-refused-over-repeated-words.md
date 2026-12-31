@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*In progress: items 1 and 2 merged as PR #2933 (e5a091652), built 2026-12-31; item 3 is open until the store run that the night's batched release starts after the merge.*
+*Built 2026-12-31: merged as PR #2933 (e5a091652); item 3 read in `dino-store.yml` run [53040206008](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/53040206008), success.*
 
 **Untried:** none
 
@@ -20,7 +20,8 @@ Found when the book went live, 2026-12-31: `dino-store.yml` run [52984918194](ht
   Result (run on the PC, 2026-12-31): the 2-page and 3-page cuts both fail with piece 17 (from 0), a 10-word spoken line on page 4 whose words page 1 says too, as whole words between quote marks (split into 2 pieces with another speaker).
   It matches only through the page text of the cut; the exact-match `kept` set misses it. Cause confirmed.
 - [x] **2.** The check no longer refuses words that the kept pages say themselves; it still refuses a later page's text left in a page, a translation key or a cast name. A test for each side.
-- [ ] **3.** After the merge the store run ends green and the book has its preview.
+- [x] **3.** After the merge the store run ends green and the book has its preview.
+  Read 2026-12-31: `dino-store.yml` run 53040206008 (head 2b45a6e) succeeded, said "Previews uploaded: 23 file(s) of 1 book(s)." and built `ant-and-grasshopper` preview v3 (2 pages).
 
 **Verification:** `node .github/scripts/test-map.mjs run`; the preview is proved for every paid book.
 
@@ -48,4 +49,4 @@ No important findings; the three small ones are not fixed.
 
 #### Not yet verified
 
-- [session] The store run after the merge ends green and The Ant and the Grasshopper has its preview (item 3).
+- Nothing open: the store run check (item 3) passed, run 53040206008.

@@ -2,7 +2,9 @@
 
 **Product:** Dino
 
-*Second part built 2026-12-31 on `feat/s794-2`, PR #2931, not merged (A2 and the items marked Left). Open: the unverified.md line (index pass), the push topic subscriptions (live push service), the iPhone Duo pictures and captions, the Korean, Portuguese and Polish spoken lines (private content store) and the ending of a title that has "!" or "?". First part built 2026-12-31 (cloud batch 1, then checks on the PC) and merged in #2919.* Planned 2026-12-31. From the feedback loop (`docs/plan/notes/2026-12-30-0443-feedback-loop.md`).
+*In progress: both built parts merged 2026-12-31, the first as PR #2919 (2d8d806f8) and the second as PR #2931 (ceb50bd38), not released yet. Open: the push topic subscriptions (live push service), the iPhone Duo pictures and captions, the Korean, Portuguese and Polish spoken lines (private content store) and the ending of a title that has "!" or "?".* Planned 2026-12-31. From the feedback loop (`docs/plan/notes/2026-12-30-0443-feedback-loop.md`).
+
+resume: (index pass, 2026-12-31; any session may take it) 8 Part B boxes are open. Lines 154 and 299: PC session with the private content store (new clips or a listen). Line 185: needs the live push service. Line 295: goes with the next reader version bump (new clips). Lines 134, 143 and 144: an iPhone Duo re-shoot of the store pictures; line 142 also needs the owner's choice of "you" form in French, Ukrainian and Turkish. The small findings left under *Review* are in `docs/plan/small-findings.md`.
 
 **Untried:** none
 
@@ -35,7 +37,7 @@ Fix or drop each with a reason. Lines that concern only RTST are dropped.
 - [x] .github/scripts/test-map.mjs:2538 the comment line above `cloudPasses` is written twice; fix in the ClaudeSkills original (reviews/s750b-medium.md #1) fixed in the original, https://github.com/ashkansirous/test-picker/pull/4 (merged)
 - [x] src/Dino/DinoReader.Core/PackWait.cs:155 `_settledAt` is never cleared when a later look says Wait again, so `pack_wait` can report too few seconds in a narrow case; only an analytics figure (reviews/rtst-750g-high.md #2, reviews/rtst-750g-medium.md #3) **fixed:** PackWait.cs _settledAt cleared when a look says Wait again
 - [x] src/Dino/DinoReader.App/ShelfAudioPacks.cs:783 the early stop of a visible run ends its card while the rest still downloads, and logs "finished"; needs a failed pack then an open (reviews/rtst-750g-high.md #3) **dropped:** needs a failed pack then an open; fix is guesswork
-- [ ] docs/plan/unverified.md:352 still names the removed `OpenedBookAudio.DroppedBy`; left for the index pass (reviews/rtst-750g-high.md #4) **Left, not done:** docs/plan/unverified.md is left for the index pass
+- [x] docs/plan/unverified.md:352 still names the removed `OpenedBookAudio.DroppedBy`; left for the index pass (reviews/rtst-750g-high.md #4) **already gone:** read in the index pass of 2026-12-31, `docs/plan/unverified.md` names `DroppedBy` nowhere
 - [x] src/Dino/DinoReader.App/ShelfAudioPacks.cs:238 `Forget` uses the ids read before the pass, so a book added meanwhile is forgotten until the page registers it again; brief (reviews/rtst-750g-high.md #5) **dropped:** narrow race; the book is registered again when its page registers it
 - [x] tools/phone/checks/first-run-voice.ps1:44 a correct build on a very fast line is still reported FAIL; a possible false FAIL is kept over a false PASS in a hand-run check (reviews/rtst-750g-medium.md #1) **dropped:** a false FAIL over a false PASS is the intended choice in a hand-run check
 - [x] src/Dino/DinoReader.Core/ShelfRunBook.cs:98 `NapAsync` clears `_woken` after the nap, erasing a `Wake()` that lands in between; nil in effect, the run goes on to its listing request (reviews/rtst-750g-medium.md #2) **dropped:** nil in effect, as the finding says
@@ -541,3 +543,7 @@ Small findings, not fixed:
 - [ ] Skipped #1 (`reviews/s794-2-el-medium-3.md`): "but no caller sends those three" - small and older than the change, left under the triage rule. `site/dino/privacy.html:111`.
 - [ ] Skipped #1 (`reviews/s794-2-uk-medium.md`): "the card never says the other books need the subscription" - small, left under the triage rule. sirous.uk `src/data/products.ts:372`.
 - [ ] `.claude/test-map.json` has no line that picks its own test when only `tools/desktop-vm/checks/dino-force-end.ps1` changes.
+
+#### Small review findings (not fixed)
+
+- 12 lines, moved to docs/plan/small-findings.md (the boxes above stay as the record of each skip)

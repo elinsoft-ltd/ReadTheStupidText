@@ -2,9 +2,9 @@
 
 **Product:** Dino
 
-*Cleanup check 2026-12-31 (origin/main 4c07268b8, book store at `content.lock` 6733e61): keep open, work items 1-4 not built, no open claim PR, no wait. Corrected below: the clip and pack counts (were 104 clips, 26 books, 52 packs, 572 packs at 55e3f46) and which of fi, sv and hi set the title off after a colon.*
+*Built 2026-12-31 by [Slice 795](795-dino-ru-uk-story-of-line.md), merged as PR #2922 (29e2c45): nothing of this slice's own is left. The publish of the new books and the release are Slice 795 item 4.*
 
-*Planned (2026-12-30).*
+*Cleanup check 2026-12-31, before the merge (origin/main 4c07268b8, book store at `content.lock` 6733e61): corrected below: the clip and pack counts (were 104 clips, 26 books, 52 packs, 572 packs at 55e3f46) and which of fi, sv and hi set the title off after a colon.*
 
 Found reviewing the fox-and-crow book (`reviews/fox-content-high.md` #1). [Slice 782](782-dino-story-of-lines-grammar.md) fixed de, fr, it, pt and pl; Russian and Ukrainian were not in it.
 
@@ -26,13 +26,17 @@ Found reviewing the fox-and-crow book (`reviews/fox-content-high.md` #1). [Slice
 
 ## Work items
 
-- [ ] 1. In ru and uk, set the title off after a colon in both lines ("Вот и вся история: {0}.", "А теперь — история: {0}.", "І це була історія: {0}.", "Тепер історія: {0}."), with the two languages added to the colon test in `StoryEndingLineTests`.
-- [ ] 2. Raise `ReaderSchema.Version` by one and add its row in `versions.json`, following the `reader-schema-bump` skill. If another slice is raising it at the same time, share one raise and one rebuild.
-- [ ] 3. Steps 5 and 6 of that skill: record the ru and uk clips again, rebuild every store book's sound packs and listening tracks, raise the changed books' versions, push the private book store, and commit the new `content.lock`. Rebuild the starter test books for their new versions.
-- [ ] 4. Run `reading-sound-getting` with a made-up pack on the emulator (dev app). The release waits for the new packs (`schema-packs-gate`) after `dino-store.yml` publishes them.
+- [x] 1. In ru and uk, set the title off after a colon in both lines ("Вот и вся история: {0}.", "А теперь — история: {0}.", "І це була історія: {0}.", "Тепер історія: {0}."), with the two languages added to the colon test in `StoryEndingLineTests`. (Slice 795, PR #2922; the Russian now-story line is "А теперь история: {0}.", without the dash.)
+- [x] 2. Raise `ReaderSchema.Version` by one and add its row in `versions.json`, following the `reader-schema-bump` skill. If another slice is raising it at the same time, share one raise and one rebuild. (Slice 795: 3 to 4.)
+- [x] 3. Steps 5 and 6 of that skill: record the ru and uk clips again, rebuild every store book's sound packs and listening tracks, raise the changed books' versions, push the private book store, and commit the new `content.lock`. Rebuild the starter test books for their new versions. (Slice 795 item 3: `dino-content` pull request 78.)
+- [x] 4. Run `reading-sound-getting` with a made-up pack on the emulator (dev app). The release waits for the new packs (`schema-packs-gate`) after `dino-store.yml` publishes them. (The flow passed on the emulator, Slice 795; the publish and release are Slice 795 item 4.)
 
 ## Verification
 
 - `node .github/scripts/test-map.mjs run` passes; `check-schema`, `check-audio` and `check-reader-schema.mjs` pass.
 - The ru and uk manifests of every book carry the new words in `spoken.ending` and `spoken.nowStory`, with new clips.
 - The change is in shared code, so it covers Android, iOS and Windows alike.
+
+#### From review
+
+*From review:* no findings skipped. This slice had no review of its own; the work was reviewed under [Slice 795](795-dino-ru-uk-story-of-line.md).

@@ -38,8 +38,34 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
-### Slice 796: Dino: the free preview of The Ant and the Grasshopper is made ([slice](slices/796-dino-preview-refused-over-repeated-words.md))
-- [session] The store run after the merge ends green and The Ant and the Grasshopper has its preview (item 3).
+### Slice 795: Dino: the Russian and Ukrainian "the story of" lines ([slice](slices/795-dino-ru-uk-story-of-line.md))
+- [session] The 203 new clips were matched by text, not heard.
+- [session] The reader-4 sound packs are not published yet: after `dino-store.yml`, `schema-packs-gate` has to pass before the Dino release.
+
+### Slice 794: Dino: leftovers of night 2026-12-30-0443 ([slice](slices/794-dino-leftovers-of-night-1230.md))
+- [session] iOS simulator: the `ios-fold-onboarding-tour` flow, and the test store covers on iOS (A7).
+- [phone] The Farsi cover title and the Persian cover.
+- [session] The start picture cursor on Windows.
+- [session] Workflows `dinoreader-ios-sim.yml`, `dinoreader-windows.yml` and `store-submit.yml` were not run by hand after the change (never dispatch `store-submit` for this: it is a store write).
+- [session] iOS simulator: the full-page end goes edge to edge with its status icons, and the page is restored on close.
+- [session] iOS simulator: held sideways with the card beside the picture, the "Reading page N" pill sits over the picture.
+- [session] iOS simulator: the failed-download toast wraps.
+- [session] iOS simulator: the `ios-leave-book-stops-read` flow.
+- [session] VM: kill the app in the middle of `dino-keyboard`; the failure must say the app died at once.
+- [phone] A successful store-book download from the shelf against the live store.
+- [phone] A lock that fires 4 to 8 s after the chip is seen is no longer caught by `.maestro/dino/helpers/locks-by-itself.yaml`: measure the gap.
+- [phone] With a thumb resting on the picture, touch the card: does the card follow the second finger (`AndroidCardScroll.cs:140`)?
+- [session] Windows and iOS device: at the very end of a long page with equal line boxes, does the fade cover the first visible line box (`PictureTextPages.cs:1029`)?
+- [phone] Tall accents or Farsi marks under the fade: are they faintly covered (`PictureTextPages.cs:42`)?
+- [phone] The 5 second wall-clock grace of `LockVisit.cs:57`.
+- [phone] Samsung accessibility services other than the two ids `ScreenReader.cs:31` knows: needs a Samsung or Android device that has them.
+- [session] On an open foldable, the gaps between the gate pad's columns (`GatePage.xaml.cs:209`): needs a foldable.
+- [session] A dark cold launch on an iOS device: the theme value is light until a scene connects (`IosSystemTheme.cs:28`).
+- [session] On an iOS device, the cached style after the last scene is gone (`IosSystemTheme.cs:28`).
+- [session] VM: the start picture is visible, takes no focus and sits under the app's window (`StartPicture.cs:134`). The trace shows the picture shown before the first page; visibility, focus and z-order were not captured.
+- [session] VM: a root page replaced before its first layout, and whether the picture then stays up to 60 s (`App.xaml.cs:113`).
+- [phone] A long translation in the end page's icon row: does it wrap (`PreviewEndSheet.cs:353`)?
+- [session] VM: revert the fix and run `dino-old-user-tour`; the hidden-Store step must be shown failing.
 
 ### Slice 789: Dino: the book list lives in a database on the phone (part E) ([slice](slices/789-dino-book-database-on-the-phone.md))
 - [session] Windows VM `dino-store` to its end (likely to stop at the 240 s limit of `Invoke-DesktopTest.ps1:408` until that changes): `pwsh -NoProfile -File tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Check dino-store -Package <msix>`
