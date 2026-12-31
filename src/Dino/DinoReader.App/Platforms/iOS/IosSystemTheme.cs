@@ -15,15 +15,17 @@ internal static class IosSystemTheme
 	public static void Install()
 	{
 		SystemTheme.RegisterReader(ReadIsDark);
-		_lastDark = ReadIsDark();
+		_lastDark = ReadIsDark(); // no scene yet at launch: false; WillConnect's Check() raises Changed when the phone is dark
 	}
 
-	/// <summary>True when the phone is in dark mode: the connected scene's own style, else the main screen's; neither is touched by MAUI's window override.</summary>
+	/// <summary>
+	/// True when the phone is in dark mode: the connected scene's own style (not touched by MAUI's window override). Before a scene is connected (only at launch, before
+	/// <c>SceneDelegate.WillConnect</c>, which then calls <see cref="Check"/>) it is the last style seen, false until a scene was read; the main screen is not used (obsoleted on iOS 26, CA1422).
+	/// </summary>
 	public static bool ReadIsDark()
 	{
 		UIWindowScene? scene = UIApplication.SharedApplication.ConnectedScenes.OfType<UIWindowScene>().FirstOrDefault();
-		UIUserInterfaceStyle style = scene?.TraitCollection.UserInterfaceStyle ?? UIScreen.MainScreen.TraitCollection.UserInterfaceStyle;
-		return style == UIUserInterfaceStyle.Dark;
+		return scene is null ? _lastDark : scene.TraitCollection.UserInterfaceStyle == UIUserInterfaceStyle.Dark;
 	}
 
 	/// <summary>Raises <see cref="SystemTheme.Raise"/> when the style differs from the last one seen; the scene callbacks call it on every trait, size and activation change.</summary>

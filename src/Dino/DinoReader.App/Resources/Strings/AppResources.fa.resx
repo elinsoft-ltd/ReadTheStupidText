@@ -156,12 +156,8 @@
   <data name="Lock_Unlocked" xml:space="preserve"><value>باز</value></data>
   <data name="Lock_LockedA11y" xml:space="preserve"><value>قفل‌شده. برای باز کردن بزنید.</value></data>
   <data name="Lock_UnlockedA11y" xml:space="preserve"><value>باز. برای قفل کردن بزنید.</value></data>
-  <data name="Lock_Countdown" xml:space="preserve"><value>باز · {0} ث</value></data>
   <data name="Lock_GrownUpsHint" xml:space="preserve"><value>فروشگاه و تنظیمات مخصوص بزرگ‌ترهاست. برای باز کردن، قفل را بزنید.</value></data>
-  <data name="Lock_LockedAgain" xml:space="preserve"><value>دوباره قفل شد: ۳۰ ثانیه هیچ ضربه‌ای از بزرگ‌ترها نیامد.</value></data>
-  <data name="Lock_LockedAgainStore" xml:space="preserve"><value>دوباره قفل شد: ۲ دقیقه هیچ ضربه‌ای از بزرگ‌ترها نیامد.</value></data>
   <data name="Lock_LockedByHand" xml:space="preserve"><value>قفل شد.</value></data>
-  <data name="Lock_TapToLock" xml:space="preserve"><value>برای قفل کردن بزنید. اگر بزرگ‌تری ضربه نزند، تا {0} ثانیهٔ دیگر خودش قفل می‌شود.</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>نگه دارید…</value></data>
   <data name="Gate_Continue" xml:space="preserve"><value>ادامه به پرسش</value></data>
   <data name="Gate_WhatIs" xml:space="preserve"><value>حاصل</value></data>

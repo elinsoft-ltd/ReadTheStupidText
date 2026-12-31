@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-30, merged as PR #2840 (15475b5b7); not yet verified at a Dino release.*
+*Built 2026-12-30, merged as PR #2840 (15475b5b7); ran at `dino-v1.152.1` (run 52868329546): the refusal was printed and read, the fallback sent the existing languages and the titles.*
 
 **Touches:** `.github/workflows/store-submit.yml` (under 80 lines), `.github/workflows/release-dino.yml` (under 30 lines), `.github/scripts/store-listings.mjs` (under 40 lines), `.github/scripts/store-listings.test.mjs` (under 80 lines), `docs/store-listings/dino/microsoft.md` (under 10 lines), `.github/scripts/msstore-output.mjs` (new, under 80 lines), `.github/scripts/msstore-output.test.mjs` (new, under 80 lines)
 
@@ -20,7 +20,11 @@ The owner said yes on 2026-12-30 to sending Dino's Microsoft Store texts in all 
 - The releases before it (runs 52664401812 and 52659196613, `dino-v1.150.18` and `.17`) built 13 listings and logged "Listing text merged into the draft."
 - The reason is not in the log. In msstore-cli v0.4.4, `Commands/Submission/UpdateCommand.cs` prints "Error!" and hands the exception to the logger only; the workflow runs `submission update` without `-v`.
 
-## Cause: not known
+## Cause: not known when built, read 2026-12-31
+
+release-dino run [52868329546](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/52868329546) (`dino-v1.152.1`), job `store-submit-dino / submit`: the full update was refused with `InvalidParameterValue`, target `title`. The titles of the seven new listings (it, pl, uk, ko, tr, ro, hi) are not reserved names ("Please use reserved name(s)"). The second form went in (the existing languages and the titles), the submission was committed, and `store-listing-text-check` failed as designed. No slice is planned for the fix yet (item 4: a follow-up on this slice). `store-submit-dino-mark` was skipped in that run; why was not checked.
+
+What was known before that read:
 
 Known, between the last good release (`dino-v1.150.18`) and `dino-v1.151.0`, in what builds the payload: the seven listings it, pl, uk, ko, tr, ro, hi were added (`29a400674`), and the descriptions of the other 13 changed to the 22-language text (`aa3d6839c`). The title pass (Slice 762) ran in the good releases too. Every built text passes the script's own length limits (run 2026-12-30).
 
@@ -74,8 +78,8 @@ Fixed finding #3 (s783-b1-check.md): .github/scripts/msstore-output.mjs - .githu
 
 ## Not yet verified
 
-- [session] That the Store takes the text, the printed reason and the red `store-listing-text-check` job (and `-v` on `submission update`) can only be seen at the next Dino release: see *Watch*.
+- [session] After certification of `dino-v1.152.1`'s Microsoft submission, the public listing shows the new texts of the existing languages sent. The printed reason, the fallback and the red `store-listing-text-check` job were seen in run 52868329546; the Store has not taken the seven new languages (see *Cause*).
 
 ## Watch (outside events, after the merge)
 
-- The next Dino release that submits to Microsoft: read its `store-submit-dino / submit` log for the reason, and for which languages went in. Then, after certification, read `https://displaycatalog.mp.microsoft.com/v7.0/products/9N9VHRLCZXN5?market=US&languages=it-it` (read 2026-12-30: still the English text) and the same for the other new languages.
+- The reason and the languages that went in were read at `dino-v1.152.1` (see *Cause*). After certification, read `https://displaycatalog.mp.microsoft.com/v7.0/products/9N9VHRLCZXN5?market=US&languages=it-it` (read 2026-12-30: still the English text) and the same for the other new languages.

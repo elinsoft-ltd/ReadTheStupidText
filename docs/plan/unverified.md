@@ -38,8 +38,37 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 786: Dino: the books live in database tables, the list answers at once, and the server's times reach Ninjalog (parts A and G) ([slice](slices/786-dino-books-in-database-tables.md))
+- [session] The next single-book sale shows as a `store` row in the analytics.
+- [session] A real `POST /api/stories/sync` with the key succeeds, and one without it is refused.
+- [session] A changed book that is published is in the tables at once.
+- [session] A book changed without the publish call is in the tables after the next hourly run.
+- [session] A1: how long the list's database reads take from the US, Asia and Australia, read from part C's `ms` and `colo` per request once part C is live; write the times into the slice file.
+
+### Slice 784: Dino: one list of Farsi words the voice must be asked to say another way ([slice](slices/784-dino-farsi-say-words.md))
+- [session] The five joined clips (gol-baghali-cat 35 and 43, little-red-hen 3 and 97, love-from-seagull-island 24), and the clip fox-and-crow 11 now reuses, were not heard by a model: Gemini has answered "exceeded its monthly spending cap" since 2026-12-30 21:14.
+- [session] After the merge, the `dino-store.yml` run uploads the 15 books (run 52874787825 was still in progress when read on 2026-12-31).
+
+### Slice 774: Dino: the lock asks once per visit, with a multiplication in words (part A) ([slice](slices/774-dino-lock-once-per-visit.md))
+- [phone] A1 on the S21: the real buying sheet (which lifecycle events, open 3 minutes, password or bank screen), with a real store account and a test-track or released build; also confirms the 5 second `ResumeGrace`.
+- [owner] **You:** wait for the first iPhone build newer than 1.152.0 (dino-v1.152.0 does not hold PR 2837), install it from [TestFlight](https://testflight.apple.com/v1/app/6825053435), unlock the shelf, press Buy on a paid book, enter your password if asked, leave Apple's sheet open 3 minutes, then cancel it and say whether the shelf is still unlocked. After that an agent writes the result into Slice 774 A1. (read 2026-12-30: no iPhone attached to this PC and no tool drives its screen)
+- [session] After the first Microsoft Store release newer than 1.152.0 is installed on this PC (read 2026-12-30: installed Store app 1.150.16.0, and dino-v1.152.0 does not hold PR 2837), an agent unlocks the shelf, opens the buying sheet of a paid book, leaves it 3 minutes, cancels without buying and records whether the shelf is still unlocked: https://apps.microsoft.com/detail/9N9VHRLCZXN5 . A password or bank screen is the owner's to do if the sheet asks for one.
+- [session] The lock flows on an iPhone build: the code compiles, nothing ran on iOS.
+
+### Slice 782: Dino: the spoken "story of" lines have wrong grammar in five languages ([slice](slices/782-dino-story-of-lines-grammar.md))
+- [session] The 250 new story-of clips (de, fr, it, pt, pl) were made and matched by hash, not heard. Among them, in pt and pl, the `destination-seagull-island` title has its own colon, so both lines carry two colons ("Agora, a história: Destino: Ilha das Gaivotas."): worth one listen.
+- [phone] `reading-sound-retry-on-open` and `reading-sound-failed-404` were not run with an app at reader 3.
+
+### Slice 764: Dino on Windows: one window however often it is started, and a start that is not slow ([slice](slices/764-dino-windows-starts-twice-and-slowly.md))
+- [session] On a quiet PC (PC lock), run `dino-start-time -Processors 2` back to back on a build of `main` from before this slice and on the merged one; if the warm median is over 0.3 s slower, find the step.
+- [session] The start time with the VM's default core count.
+- [session] The start picture takes no focus, has no taskbar button and stays under the app's window (no check looks at these).
+- [session] `dino-force-end` passed on the first fixed package `de1bb1aaa35a`; it has not run on the final one.
+- [session] `start_time` has not been seen in live data: no VM check reads it (see the slice's *Watch* line in Verification).
+- [session] The Windows App SDK and Win32 calls were written from memory in the cloud session. The Windows build and the VM runs prove only what they exercised; which thread `Activated` comes on and whether `UnregisterKey` leaves no gap in every timing are not proven.
+
 ### Slice 783: Dino: the Microsoft Store takes the listing texts, and a refused update says why ([slice](slices/783-dino-msstore-listing-update-refused.md))
-- [session] That the Store takes the text, the printed reason and the red `store-listing-text-check` job (and `-v` on `submission update`) can only be seen at the next Dino release: see the slice's *Watch*.
+- [session] After certification of `dino-v1.152.1`'s Microsoft submission, the public listing shows the new texts of the existing languages sent (see the slice's *Watch*). Run 52868329546 printed the reason: the seven new titles are not reserved names, so it, pl, uk, ko, tr, ro, hi did not go in.
 
 ### Slice 775: Dino: new books on the child's shelf, the preview's end, the book page (part C) ([slice](slices/775-dino-shelf-preview-book-page.md))
 - [phone] C1: start-up with a shelf of 5, 23 and 200 books, measured (the box stays open for it).
@@ -85,8 +114,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 771: Dino on Sonos: every book plays with Dino Plus, and each starts and ends with its name ([slice](slices/771-dino-sonos-needs-dino-plus.md))
 - [phone] D5: the Plus trip and Connect with a real plan against the real Sonos on the S21, and whether the waiting Sonos activity survives the trip (unproven). Needs the release that holds part C. Not an owner step.
 - [phone] D5: the rebuilt listening tracks (name at the start, ending at the end) are not yet heard on a real Sonos (part E). Not an owner step.
-- [phone] D5: part D's Sonos listing without the Free shelf and the access words, on a real Sonos (no device check was run). Not an owner step.
-- [phone] Part G: a free and a paid book played to the end on the real Sonos each give one `book_listened` row (the Worker half is live, can run now). Not an owner step.
+- [phone] D5: part D's Sonos listing without the Free shelf and the access words, on a real Sonos. Seen right on 2026-12-30 16:52Z in the home rows and the visible Ages 1-5 rows; the other shelves were not opened. Not an owner step.
+- [phone] Part G: a free and a paid book played to the end on the real Sonos each give one `book_listened` row (the Worker half is live; the one report since was skipped as `no_id`, see part D's `resume:`; only when nobody is using the speaker). Not an owner step.
 - [phone] Part G: "Reauthorize account" on Android with the store app, after the release that holds PR #2838 (the probe used the Debug build and a link without a proof). Not an owner step.
 - [phone] D5: the new spoken message playing on the real Sonos (its words are accepted by the owner), with the rule on. Not an owner step.
 - [owner] **You:** press "Reauthorize account" once on your iPhone | In the Sonos app on your iPhone, open Dino Reader's account and press "Reauthorize account" once. It can be done now with Dino 1.150.18 from TestFlight (https://testflight.apple.com/v1/app/6825053435); say whether Sonos ends on its account page or shows an error. (no signed-in device: it needs your iPhone and your real Sonos, and nothing on this PC drives a real iPhone's screen)
@@ -101,7 +130,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [x] ~~[phone] After the Worker is live and the S21 has a Dino release with 495137b55 (it had 1.149.13), add Dino in the Sonos app: it must show Dino as added, with screenshots and the `dino_usage` rows of the same minutes (`handback`, then `token_ok`).~~ Done 2026-12-30 00:05-00:07 UTC on the S21 with 1.150.16: Sonos showed "Setup complete - You're all set"; Worker rows `confirm_ok` then `token_ok` (details in the slice file, item 8).
 - [session] The app's own `screen` `sonos_link:handback` row for a real add: none reached `dino_usage` from the S21's 2026-12-30 00:06 add (no Android app row at all between 00:00 and 00:12 UTC; the app sends rows in batches, so it may come later). Read `dino_usage` for a `handback` row from Android 1.150.16 or newer; if none shows within a day of real adds, the send path needs a slice. Not an owner step.
 - [phone] A second Sonos add with Dino already open in the background (the emulator showed it works; not run on the real Sonos for time). Not an owner step.
-- [owner] **You:** check the Dino service's sign-in setting at Sonos | Sign in at https://developer.sonos.com/s/detail/a6BPs000000qWNBMA2 (not signed in, read 2026-12-29 15:49 UTC). A session then reads the Dino integration and its version manager in Chrome (OAuth selected, Application Link authentication enabled) and changes nothing.
+- [x] ~~[owner] check the Dino service's sign-in setting at Sonos~~ Done. Read 2026-12-31 01:47-02:11 UTC in the owner's Chrome (owner: "sonos is signed in again"), no setting changed: Authentication Method OAuth, Redirect `https://dino.elinsoft.co.uk/dino/sonos-link.html`, SMAPI endpoint `https://dino.elinsoft.co.uk/sonos`, `authentication: OAUTH` in the Service Configuration request body. No switch named "Application Link authentication" and no version manager on the pages opened (General Information, Sonos Music API, Integration Capabilities, Search Capabilities, Service Deployment Settings, Service Configuration, Test Results).
 
 ### Slice 767: Dino: the grown-up hold takes 1 second instead of 2 ([slice](slices/767-dino-grown-up-hold-one-second.md))
 - [session] The hold text in the iOS build's strings, and the gate on an iOS device: no iOS build was read or run (`GalleryTests` tests the 1 second length). Not an owner step. (live check 2026-12-29: release not live)
@@ -111,6 +140,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 729: Dino: build the iOS app with Xcode 27.3 ([slice](slices/729-dino-ios-xcode-27-3.md))
 - [x] ~~[owner] **You:** Install .NET SDK 11.0.101 on this PC~~ Done (owner, 2026-12-30: "installed donet"). Checked 2026-12-30: `dotnet --list-sdks` shows 11.0.101 next to 11.0.100, and outside the repo `dotnet workload list` reports workload version 11.0.101.2 with android, ios, maccatalyst, maui-android, maui-ios and maui-windows. Moving `global.json`, `tools/cloud/ensure-dotnet.sh` and its test to 11.0.101 is Slice 729's own work (draft PR #2747). The original step: paste this into PowerShell and press Yes on the one Windows prompt: `Start-Process pwsh -Verb RunAs -ArgumentList '-NoExit','-Command','winget install -e --id Microsoft.DotNet.SDK.11 --version 11.0.101; if ($LASTEXITCODE -eq 0) { dotnet workload install android ios maccatalyst maui-android maui-ios maui-windows --version 11.0.101.2 }'` (it installs the [SDK](https://builds.dotnet.microsoft.com/dotnet/Sdk/11.0.101/dotnet-sdk-11.0.101-win-x64.exe) and then the workloads). Afterwards an agent checks `dotnet --list-sdks` and `dotnet workload list`, and `global.json`, `tools/cloud/ensure-dotnet.sh` and its test can move to 11.0.101.
+- [session] Light and dark on the iOS simulator, including a dark cold launch (neither the `dinoreader-ios-sim` workflow nor its flow switches the appearance).
+- [session] The signed device build and its TestFlight upload (next release; a *Watch* line, it does not hold the slice).
 
 ### Slice 762: Dino: the Microsoft Store's English name is still the old one ([slice](slices/762-dino-microsoft-store-english-name.md))
 - [chrome] That a release's `msstore submission update` carrying the English title "Dino: Kids Books & Stories" is published under that title, and that the same call accepts the German title from `de.md` (needs the next Dino Windows release).
@@ -125,7 +156,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] The clean-up after a failed `dino-playlists`: the check passed in both VM runs, so that path did not run. (live check 2026-12-29: release not live)
 
 ### Slice 760: Dino: leftovers from night 2026-12-26-1223 ([slice](slices/760-dino-night-1226-1223-leftovers.md))
-- [owner] **You:** listen for the pig in Dino Reader on this PC | Item 14: open Dino Reader from the Start menu, open The Three Little Pigs and let it read page 5; right after "Not by the hair of my chinny chin chin!" you should hear a pig. Say yes or no.
+- [x] ~~[owner] **You:** listen for the pig in Dino Reader on this PC | Item 14: open Dino Reader from the Start menu, open The Three Little Pigs and let it read page 5; right after "Not by the hair of my chinny chin chin!" you should hear a pig. Say yes or no.~~ Owner, 2026-12-31: yes, the pig is heard.
 
 ### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part S) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
 - [phone] iPhone Duo simulator or device: scroll the covers to the bottom, open Settings, come back: position kept, no stall (S2 item 2, decides whether the list height needs a fix). (live check 2026-12-29: release not live)
@@ -277,7 +308,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [cloud] iOS: the package holds `animal-pig.m4a`; pull requests build no iOS package, so list the next iOS build's contents. (live check 2026-12-29: release not live)
 
 ### Slice 480: Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
-- [owner] **You:** say yes or no to each store send of the two new trailers | In a normal chat say which store to send to. Google Play: the preview video on the [Play listing](https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/main-store-listing) becomes https://www.youtube.com/watch?v=vjUzdE9thoY. Microsoft Store: the trailer in [Partner Center](https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/overview) becomes the approved Windows file (https://www.youtube.com/watch?v=A3PZj2y0-Do). Nothing was sent.
+- [session] Owner, 2026-12-31: "480: yes!" to both trailer sends (Google Play preview video, Microsoft Store trailer). Google Play sent and read back 2026-12-31 02:27Z; the Microsoft trailer waits until submission 1152921505702898917 is published.
 - [session] The new `Test-ForeignBusy` path in `tools/recording-lock.ps1` (reused-PID check by StartTime) has unit tests only (`tools/test-recording-lock.ps1`), no live recording run. (live check 2026-12-29: release not live)
 - [session] Windows VM: Esc and Back leaving the reading and recording pages after item 2f (the second back arrow removed) have not been reported from a live run. (live check 2026-12-29: release not live)
 - [session] C3 with the new Windows file (stage, dry run, apply), after the owner's Microsoft yes.
@@ -467,7 +498,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Part H: look at the new "For parents" row on elinsoft.co.uk/dino in a browser, with the live read after elinsoft-site PR 17 merges. (live check 2026-12-26: unreachable: elinsoft-site PR 17 is still open) (live check 2026-12-29: release not live)
 
 ### Slice 732: Dino: the stores get 22 languages ([slice](slices/732-dino-stores-22-languages.md))
-- [owner] **You:** say which stores to update | everything is prepared; open [Play publishing](https://play.google.com/console/u/1/developers/5892509739539100062/app/4974567301865424326/publishing), [App Store](https://appstoreconnect.apple.com/apps/6825053435/distribution) and [Microsoft Store](https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/overview), then answer with the stores to send: "Play" (version 1.150.9 to the public plus texts; nothing was in review there on 2026-12-29 19:33Z), "App Store" (version 1.150.11 plus texts; we have not opened that version on an iPhone; 1.150.6 was approved and is public since 2026-12-29 05:52Z, so nothing is in the way of the new version), "Microsoft" (texts only; nothing was waiting there on 2026-12-29 01:50Z). The texts are machine translations with no native read; details in the [slice](slices/732-dino-stores-22-languages.md)
+- [session] Owner, 2026-12-31: "732: all" stores: Google Play, App Store and Microsoft Store. Google Play sent and read back 2026-12-31 02:27Z; what is left for the other two is in the slice's items 4 and 5.
 
 ### Slice 706: Dino: the caption card on the upright reading page cuts the next line in half ([slice](slices/706-dino-reading-page-caption-card-cuts-next-line.md))
 - [cloud] iOS on a device or simulator (compiled only). (live check 2026-12-29: release not live)
@@ -546,7 +577,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 665: Dino: reorder mode, half-second hold drags, quick swipe scrolls ([slice](slices/665-dino-reorder-hold-to-drag-swipe-scrolls.md))
 - [cloud] iOS simulator run of `dinoreader-ios-sim.yml` with the updated reorder flow (the sim hook never reaches the long-press recogniser, so it checks only the quick swipe). Merged with [skip ci] (#2323), so the build is not live until a merge to main without it. (live check 2026-12-29: release not live)
 - [owner] **You:** on your iPhone with a TestFlight build made after that merge, open the shelf, turn on reorder mode, hold a book still for half a second, then drag it: it should start moving; a quick swipe on a book should scroll the shelf and move nothing. Direct link: https://testflight.apple.com/v1/app/6825053435
-- [owner] **You:** on a real Windows PC with the new Dino build, focus a book in reorder mode and hold Space for half a second: the cover lifts; a shorter press does nothing.
+- [session] Owner, 2026-12-31: on their Windows PC with 1.150.16, moving books in reorder mode made the books disappear. Not passed; the fix is Slice 788.
 - [phone] The new quick-swipe checks were not run against the pre-change build, so they are not shown to fail on the old behaviour. (live check 2026-12-29: release not live)
 
 ### Slice 648: Dino: store redesign ([slice](slices/648-dino-store-redesign.md))
@@ -1005,7 +1036,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 504: Dino for ages 1 to 9, Apple Kids category and the iOS resubmission ([slice](slices/504-dino-ages-1-to-9-and-apple-kids-category.md))
 - [chrome] What is in review on the Play tracks before the screenshot push: https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing
-- [owner] **You:** Say when to push the Dino screenshots to the stores (dino-marketing PR 8 merged 2026-12-27) | https://appstoreconnect.apple.com/apps/6825053435/distribution and https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing
+- [session] Owner, 2026-12-31: "504: yes!" to pushing the Dino screenshots to the App Store and Google Play. Google Play sent 2026-12-31 02:26Z (504 pictures, read back in the staged edit); the App Store half waits on the tool of Slice 732 item 4.
 - [phone] **You:** the device test linked Dino to your Sonos household; remove it in the Sonos app if unwanted (your call: an agent removes it on the S21 only when you ask). (live check 2026-12-29: release not live)
 ### Slice 499: Dino: the illustrator hands Gemini driving to a Haiku agent ([slice](slices/499-illustrator-haiku-drawer.md))
 - [session] One live page group through `gemini-draw` in the owner's Chrome: `__resumeDraw` after a 45 s cut, the refusal and limit lines, and the `SAVED` line feeding `picture-files.ps1`. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time)) (live check 2026-12-29: release not live)
@@ -1133,7 +1164,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 417: Dino: both web pages point at the live stores, show the new name and current screenshots; testing closed ([slice](slices/417-dino-sites-after-launch.md))
 
 ### Slice 410: Dino: the public name is "Dino Book Reader" everywhere a person sees it ([slice](slices/410-dino-public-name-guard.md))
-- [chrome] **For the owner (Sonos):** Rerun the Sonos Self Test (SOAP Compliance, Browse, Sonos Cloud) from the portal after the deploy (a session does it in Chrome; the owner is signed in to developer.sonos.com, 2026-12-18). (live check 2026-12-23: unreachable: developer.sonos.com is not an allowed Chrome domain for this run)
+- [chrome] **For the owner (Sonos):** Rerun the Sonos Self Test (SOAP Compliance, Browse, Sonos Cloud) from the portal after the deploy (a session does it in Chrome; the owner is signed in to developer.sonos.com, 2026-12-18). (live check 2026-12-23: unreachable: developer.sonos.com is not an allowed Chrome domain for this run) (read 2026-12-31, https://developer.sonos.com/s/new-content-integration?applicationId=a6BPs000000qWNBMA2&page=testResults: the newest runs are the two Full Test Suites of 2026-11-19, both Failed; none since the switch to OAuth on 2026-12-18)
 
 ### Slice 395: Dino: recording a character shows and replaces only that character's quoted words ([slice](slices/395-dino-record-only-the-characters-words.md))
 - [session] Windows head: record a page on the Dino Windows head with the switch off (`PartTakes.Enabled = false`) behaves as before (not run). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time)) (live check 2026-12-29: release not live)
@@ -1192,7 +1223,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [chrome] The live App Store page shows the new sets and previews once Apple approves 1.136.5 (WAITING_FOR_REVIEW, ASC API 2026-11-25). (live check 2026-12-23: unreachable: the public lookup API shows 1.149.1 live with 7 iPhone and 7 iPad screenshots; it does not list previews and apps.apple.com is not an allowed Chrome domain)
 
 ### Slice 444: Dino: iPhone Duo store screenshot set and Duo preview ([slice](slices/444-dino-iphone-duo-store-screenshots-and-preview.md))
-- [owner] **You:** say "send the iPhone Duo pictures to the App Store" in a normal chat | creates a new App Store version named after the newest build (1.150.16 on 2026-12-29 21:44Z) and uploads the pictures and previews, no submission for review: https://appstoreconnect.apple.com/apps/6825053435/distribution
+- [session] Owner, 2026-12-31: "444: yes!" to the iPhone Duo pictures and previews on the App Store. Send them and read them back.
 - [session] **Emulator:** `store-screenshots.ps1 -App dino -Form phone` passed 2026-12-15 (151.0 s, 7 PNGs; Slice 595 item 9); the 7 pictures have not been viewed. (live check 2026-12-29: release not live)
 - [phone] The record intro's row names now carry the line count: what TalkBack says on a speaker row is not heard on a device. (Slice 750 item 3, copied from the slice file; not run) (live check 2026-12-29: release not live)
 - [owner] The record intro's row names now carry the line count: what VoiceOver says on a speaker row is not heard on an iPhone. (Slice 750 item 3, copied from the slice file; not run)

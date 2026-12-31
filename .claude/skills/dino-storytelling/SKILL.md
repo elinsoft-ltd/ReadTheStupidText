@@ -1,6 +1,6 @@
 ---
 name: dino-storytelling
-description: Write or retell a Dino Reader picture-book story for ages 1-9 - one action per page so every page gets its own picture, 10-18 pages (up to 26 for a book whose minimum age is 5 or more), gentle endings, speaker-tagged dialogue for voices, repetition children can join in with, and a page-by-page picture plan. Use before illustrating any Dino book, when the user says "write a story", "retell <tale>", "split the story into pages", "more pages", or a book has pages that hold two actions. Then hand over to create-dino-story for the pictures.
+description: Write or retell a Dino Reader picture-book story for ages 1-9 - one action per page so every page gets its own picture, 10-18 pages (up to 26 for a book whose minimum age is 5 or more), gentle endings for ages 1-5 and the source's own ending from 6, speaker-tagged dialogue for voices, repetition children can join in with, and a page-by-page picture plan. Use before illustrating any Dino book, when the user says "write a story", "retell <tale>", "split the story into pages", "more pages", or a book has pages that hold two actions. Then hand over to create-dino-story for the pictures.
 ---
 
 # Telling a Dino Reader story
@@ -30,6 +30,7 @@ and Decision 130. Read them first: they beat the classic tale.
 
 ## 2. Length and rhythm
 
+- **A young children's book is for ages 1-5** (`ageMin` 1, `ageMax` 5), never 3-5 (owner, 2026-12-31: "it stills suggests 3-5 years as the age range! I dont have that! it should be changed to 1-5"). Older books keep the range their `book-plan.md` row gives (6-8, 6-9, ...). Don't copy the range from an earlier book.
 - **10-18 pages** for a classic tale; never fewer than 8. **A book whose minimum age (`ageMin`) is 5 or more may run up to 26 pages** (owner, 2026-12-17: "books for 5+ kids can be more than 18 pages. it can be up to 26 pages"); under 5 the limit stays 18. `check --stage text` enforces it from `ageMin`. A page holds 1-4 short sentences, about 15-60
   words. A page over ~60 words is two pages.
 - With the phone upright the words sit in a panel over the bottom of the picture (at most 30%,
@@ -60,6 +61,7 @@ and Decision 130. Read them first: they beat the classic tale.
   in Seagull's voice, and an `audio-cast.json` `lines` entry cannot move a quote to another voice. Before the text
   goes to review, search the story for an action sentence followed by a tag line with the same name and join them.
 - Feelings are gentle: cross, grumpy, surprised, soggy, sorry. Never terrified, hurt or crying in pain.
+  From a minimum age of 6 the feelings are the source's own (devastated, afraid, ashamed), and so is the ending (`create-dino-story` rule 1; owner, 2026-12-31).
 - **Farsi: who speaks comes first, then the whole quote, fixed when translating.** English splits a line
   around its tag (`"I'm fine," said Pim, "what about it?"`); Farsi never does. The Farsi text says
   «پیم گفت: «من خوبم. حالا چی؟»», never «من خوبم» پیم گفت «حالا چی؟». Same for quote-then-tag

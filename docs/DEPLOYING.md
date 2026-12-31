@@ -269,3 +269,16 @@ Check live after the deploy: `curl -sI https://dino.elinsoft.co.uk/.well-known/a
 ## Deploying from Windows
 
 A Windows checkout with `core.autocrlf=true` writes `site/` with CRLF line endings, which would upload different bytes than git (and than Workers Builds on Linux). `npm run deploy` runs `worker/check-site-eol.mjs` first and refuses, and every plain `wrangler deploy` (Workers Builds included) runs it too through `build.command` in both wrangler configs; fix with `git -c core.autocrlf=false checkout -- site/`.
+
+## The Dino book tables (Slice 786 part A)
+
+The Worker keeps the Dino books in tables of `dino-stats` (`worker/schema/books.sql`, applied by `apply-d1-schema.mjs` before each deploy; the file never alters a table and may run any number of times). `worker/book-sync.ts` fills them every hour (the hourly cron, beside the rollup) and when `dino-store.yml` calls `POST /api/stories/sync` after an upload or a delisting.
+
+The call is refused without the key `BOOK_SYNC_TOKEN`, which must be set in two places, with the same value (name only here; the value lives in `D:\secrets`, `manage-secrets`):
+
+1. the GitHub Actions secret `BOOK_SYNC_TOKEN` (read only by the step "Tell the Worker to update its book tables" of `dino-store.yml`);
+2. the Worker secret `BOOK_SYNC_TOKEN` (`wrangler secret put`, or `upload-worker-secrets.mjs`).
+
+Until the Worker has it the route answers 401 and that step fails the publish job; the hourly update does not need it. A check by hand: the last run is in the `meta` table, keys `book_sync_last_run` and `book_sync_last_result`.
+
+Prices (Slice 786 part E): `dino-book-prices.yml` runs once a day (and by hand), reads Apple, Google Play and Microsoft (GET only) and posts each store's per-country prices to `/api/stories/prices` with the same key, which fills `store_countries` and `product_prices`; it adds no secret or variable beyond those `dino-book-store-products.yml` uses plus `BOOK_SYNC_TOKEN`. A failed store keeps its old rows and the run ends red naming it.

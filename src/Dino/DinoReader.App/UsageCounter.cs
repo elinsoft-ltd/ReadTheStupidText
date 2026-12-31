@@ -77,7 +77,8 @@ public sealed class UsageCounter
 			events => TesterFlag.BatchJson(events, DeviceProbe.Current), UsageBatch.ParseQueue, UsageBatch.QueueToJson,
 			SendsBeta: true, // Slice 251: TestFlight batches go out posted to the Worker's separate beta route (dino_usage_beta)
 			Roll: _session.Roll, // Slice 250: sampling is decided once per session
-			IsNoise: IsUiRow)); // Slice 352: a full queue drops taps, screens and setting changes before any other row
+			IsNoise: IsUiRow, // Slice 352: a full queue drops taps, screens and setting changes before any other row
+			ClientLabel: StoreClient.Label)); // Slice 786 F: test or release, read lazily at the first post
 		_held = new HeldCounts(() => config.HasCopy);
 		_paymentsBlocked = new PaymentsBlockedOnce(platform => RecordGeneral(UsageEventName.PaymentsBlocked, UsageEvent.NoLanguage, platform));
 		config.Fetched += (_, _) => ReleaseHeld(); // after _sender exists: the held counts go to its queue

@@ -388,6 +388,34 @@ test("books: a missing product refetches the catalogue once, and one bad meta.js
   assert.equal(await resolve(`${APP_PACKAGE_ID}.book.nope`), null);
 });
 
+function pagingBucket(files, pageSize) {
+  const keys = Object.keys(files);
+  return {
+    list: async ({ cursor, limit }) => {
+      const start = cursor === undefined ? 0 : Number(cursor);
+      const end = Math.min(start + Math.min(limit ?? pageSize, pageSize), keys.length);
+      return { objects: keys.slice(start, end).map((key) => ({ key })), truncated: end < keys.length, cursor: end < keys.length ? String(end) : undefined };
+    },
+    get: async (key) => ({ json: async () => files[key] }),
+  };
+}
+
+test("books: a folder of 7 pages with the book on the last one resolves it (Slice 786g)", async () => {
+  const files = {};
+  for (let i = 0; i < 6000; i += 1) files[`dinoreader/stories/${String(i).padStart(32, "0")}/page.mp3`] = {};
+  files[metaKey(NEW_ID)] = { productId: `${APP_PACKAGE_ID}.book.last` };
+  const resolve = bookResolverFor(pagingBucket(files, 1000));
+  assert.equal(await resolve(`${APP_PACKAGE_ID}.book.last`), NEW_ID);
+});
+
+test("books: a truncated page with no cursor or a repeated cursor rejects instead of looping or returning part", async () => {
+  const files = { [metaKey(BOOK_ID)]: { productId: BOOK_PRODUCT } };
+  const noCursor = { ...fakeBucket(files), list: async () => ({ objects: [], truncated: true }) };
+  await assert.rejects(bookResolverFor(noCursor)(BOOK_PRODUCT));
+  const same = { ...fakeBucket(files), list: async () => ({ objects: [], truncated: true, cursor: "x" }) };
+  await assert.rejects(bookResolverFor(same)(BOOK_PRODUCT));
+});
+
 test("books: a bucket that cannot be read is a 503 so the store redelivers, not a dropped purchase", async () => {
   const resolve = bookResolverFor(fakeBucket({}, { failList: true }));
   const e = env();

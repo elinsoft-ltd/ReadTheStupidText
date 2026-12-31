@@ -1,15 +1,17 @@
-"""Per-sentence Gemini clip generator for a Dino book (Slice 246 A2-A4). Runs on the user's PC; one request per spoken sentence.
+"""Per-sentence Gemini clip generator for a Dino book (Slice 246 A2-A4). Runs on the user's PC; one clip per spoken sentence, always through the Batch API at half the price (Slice 787).
 
     dotnet run --project tools/dino/DinoReader.BookBuilder -- dump-sentences three-little-pigs --lang fa --out tmp/pigs-fa.json
-    python tools/dino/premade-audio/generate.py --sentences tmp/pigs-fa.json --out artifacts/premade-audio [--free] [--max-requests N] [--dry-run]
-python tools/dino/premade-audio/generate.py --sentences tmp/pigs-fa.json --out artifacts/premade-audio --variants 17 --say "<spelling 1>" --say "<spelling 2>"   (A6 listening test)
+    python tools/dino/premade-audio/generate.py --sentences tmp/pigs-fa.json --out artifacts/premade-audio [--max-requests N] [--dry-run]
+    python tools/dino/premade-audio/generate.py --sentences tmp/pigs-fa.json --out artifacts/premade-audio --variants 17 --say "<spelling 1>" --say "<spelling 2>"   (A6 listening test)
 
 Clips land in <out>/<book>/<language>/ with manifest.json (version 3); a rerun renders only sentences without a clip (a changed text, voice, style or direction
-makes a new one), saves after every clip, and ends cleanly at the request budget, the daily limit, a 402/403 or a second 429. The key is GEMINI_API_KEY.
+makes a new one) and polls a batch that is still pending instead of sending it again. The key is GEMINI_API_KEY.
 """
 import argparse
+import collections
 import json
 import os
+import shutil
 import subprocess
 import sys
 
@@ -19,12 +21,11 @@ sys.path.insert(0, HERE)
 import audio_cast  # noqa: E402
 import batch  # noqa: E402
 import encode  # noqa: E402
-import pacing  # noqa: E402
-from adapter_base import HTTP_RATE_LIMITED, STATUS_OK, STATUS_SKIPPED, is_fatal  # noqa: E402
+import run_lock  # noqa: E402
+from adapter_base import STATUS_OK  # noqa: E402
 from adapter_gemini import Gemini  # noqa: E402
-from clip_manifest import SPOKEN_KINDS, Manifest, clip_stem  # noqa: E402
-from run_common import (EXIT_AUTH, EXIT_ENCODE, EXIT_ERRORS, EXIT_LOCKED, EXIT_NO_FFMPEG, EXIT_NO_KEY, EXIT_OK, EXIT_RATE_LIMITED, FORMAT_WAV,  # noqa: E402,F401
-                        MAX_CONSECUTIVE_SILENT, MAX_SILENT_PER_RUN, OUTCOME_SILENT, Summary)
+from clip_manifest import HASH_CHARS_IN_NAME, SPOKEN_KINDS, Manifest, clip_stem, text_hash  # noqa: E402
+from run_common import EXIT_ENCODE, EXIT_ERRORS, EXIT_LOCKED, EXIT_NO_FFMPEG, EXIT_NO_KEY, EXIT_OK, FORMAT_WAV, OUTCOME_SILENT, Summary  # noqa: E402,F401
 
 REPO_ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 DEFAULT_OUT = os.path.join(REPO_ROOT, "artifacts", "premade-audio")
@@ -34,44 +35,25 @@ LFS_POINTER_PREFIX = b"version https://git-lfs"
 CAST_NAME = "audio-cast.json"
 FORMAT_M4A = "m4a"
 VARIANTS_FOLDER = "variants"
-VARIANT_TEMP_PREFIX = "new-"  # a candidate is rendered under this name and moved over <n> only on success
-MAX_CONSECUTIVE_ERRORS = 3
-MAX_RETRY_WAIT_SECONDS = 300.0
-DEFAULT_RETRY_WAIT_SECONDS = 60.0
+LOOSE_PREFIX = "new-"  # a clip of no manifest is rendered under this name and copied over its own file only on success
 
 
 def spoken_text(sentence, delivery):
-    """What Gemini is asked to read: the cast's `say` for this line, else the book text."""
+    """What Gemini is asked to read: the delivery's `say` (the cast's own, else the one from say-words.json), else the book text."""
     return delivery.say or sentence["text"]
 
 
 class Generator:
-    def __init__(self, adapter, cast, folder, pacer, book, language, fmt=FORMAT_M4A, ffmpeg=None, log=print, sleep=None, readonly=False):
+    """The clip folder of one book-language: which clip each sentence uses, which exist, and how a WAV becomes one. batch.BatchRunner asks Google for the missing ones."""
+
+    def __init__(self, adapter, cast, folder, book, language, fmt=FORMAT_M4A, ffmpeg=None, log=print, readonly=False):
         self.adapter = adapter
         self.cast = cast
         self.folder = folder
-        self.pacer = pacer
         self.fmt = fmt
         self.ffmpeg = ffmpeg
         self.log = log
-        self.sleep = sleep or pacer.sleep
         self.manifest = Manifest(folder, book, language, readonly)
-        self.waited_for_429 = False
-        self.errors_in_a_row = 0
-        self.silent_in_a_row = 0
-        self.silent_total = 0
-
-    def run(self, sentences):
-        os.makedirs(self.folder, exist_ok=True)
-        summary = Summary()
-        keep = {s["index"] for s in sentences}
-        if self.manifest.drop_stale(*self.current_identities(sentences)):
-            self.manifest.save(keep)  # a run killed before its first clip must not leave the stale entries on disk
-        for sentence in sentences:
-            if not self.step(sentence, keep, summary):
-                break
-        self.manifest.save(keep)
-        return summary
 
     def current_identities(self, sentences):
         """(identity by sentence index, identity by spoken kind) for Manifest.drop_stale: the Slice 485 title and ending lines belong to the `spoken` section, not the entries."""
@@ -95,43 +77,8 @@ class Generator:
         song = self.cast.song_for(sentence)
         if song is None:
             return None
-        delivery = self.cast.delivery(sentence)
+        delivery = self.cast.delivery(sentence, listed_words=False)  # Slice 784: the word list is for the Gemini voice, so a song keeps its lyrics and its clip name
         return delivery, song.variant, clip_stem(spoken_text(sentence, delivery), delivery.voice, song.variant)
-
-    def step(self, sentence, keep, summary):
-        """Handles one sentence; False when the run must end (summary.stopped says why)."""
-        delivery, variant, stem = self.identity(sentence)
-        clip = self.clip_file(stem)
-        if self.has_clip(stem):
-            self.manifest.set(sentence, delivery, variant, clip)
-            summary.cached += 1
-            return True
-        outcome = self.adopt_wav(sentence, stem, summary) if self.has_wav(stem) else self.render_one(sentence, delivery, stem, summary)
-        if outcome == OUTCOME_SILENT:
-            return self.after_silent_clip(summary)
-        if outcome == STATUS_OK:
-            self.errors_in_a_row = 0
-            self.silent_in_a_row = 0
-            self.manifest.set(sentence, delivery, variant, clip)
-            self.manifest.save(keep)
-            summary.rendered += 1
-            return True
-        if outcome:
-            return False
-        self.errors_in_a_row += 1
-        if self.errors_in_a_row >= MAX_CONSECUTIVE_ERRORS:
-            summary.stop(f"{MAX_CONSECUTIVE_ERRORS} errors in a row; last: {summary.errors[-1]}", EXIT_ERRORS)
-        return self.errors_in_a_row < MAX_CONSECUTIVE_ERRORS
-
-    def after_silent_clip(self, summary):
-        """A silent clip is recorded in summary.errors and the run goes on, but a wrong voice or style that returns silence every time must not burn the whole budget:
-        the run ends after MAX_CONSECUTIVE_SILENT in a row or MAX_SILENT_PER_RUN in total (counted apart from HTTP errors)."""
-        self.silent_in_a_row += 1
-        self.silent_total += 1
-        if self.silent_in_a_row >= MAX_CONSECUTIVE_SILENT or self.silent_total >= MAX_SILENT_PER_RUN:
-            summary.stop(f"{self.silent_in_a_row} silent clips in a row, {self.silent_total} in this run; last: {summary.errors[-1]}", EXIT_ERRORS)
-            return False
-        return True
 
     def clip_file(self, stem):
         """The file name of a stem's clip. A song is a downloaded .m4a whatever --format is (Slice 770), so a wav run never misses it."""
@@ -150,46 +97,9 @@ class Generator:
         self.log(f"encoding the WAV left by an earlier run ({stem}), no request")
         return self.finish_clip(os.path.join(self.folder, f"{stem}.{FORMAT_WAV}"), sentence, stem, summary)
 
-    def render_one(self, sentence, delivery, stem, summary):
-        """STATUS_OK when the clip is saved, '' for an error to count (kept in summary.errors), else the reason the run must end."""
-        reason = self.pacer.stop_reason()
-        if reason:
-            summary.stopped = reason
-            return reason
-        self.pacer.wait_turn()
-        result = self.adapter.render(spoken_text(sentence, delivery), delivery.voice, os.path.join(self.folder, stem), delivery.prompt)
-        if result.status != STATUS_SKIPPED:
-            self.pacer.sent_one()
-        if result.code == HTTP_RATE_LIMITED:
-            return self.after_rate_limit(result, sentence, delivery, stem, summary)
-        if result.status == STATUS_OK:
-            return self.finish_clip(result.path, sentence, stem, summary)
-        if is_fatal(result):
-            summary.stop(result.detail, EXIT_NO_KEY if result.status == STATUS_SKIPPED else EXIT_AUTH)
-            return result.detail
-        summary.errors.append(f"sentence {sentence['index']}: {result.detail}")
-        self.log(f"error on sentence {sentence['index']}: {result.detail}")
-        return ""
-
-    def after_rate_limit(self, result, sentence, delivery, stem, summary):
-        """A per-day 429 ends the run at once (no wait, no retry). The first per-minute 429 of the run waits the vendor's retry-after (capped) and tries the sentence once more; a later one, or a wait that is too long, ends the run."""
-        wait = result.retry_after if result.retry_after is not None else DEFAULT_RETRY_WAIT_SECONDS
-        if result.daily_limit or self.waited_for_429 or wait > MAX_RETRY_WAIT_SECONDS:
-            reason = f"rate limited (429), not retrying: {result.detail}"
-            summary.stop(reason, EXIT_RATE_LIMITED)
-            return reason
-        budget_reason = self.pacer.stop_reason()
-        if budget_reason:  # the 429 used up the budget: waiting would be for a retry that cannot be sent
-            summary.stopped = budget_reason
-            return budget_reason
-        self.waited_for_429 = True
-        self.log(f"429 on sentence {sentence['index']}: waiting {wait:.0f}s once, then retrying")
-        self.sleep(wait)
-        return self.render_one(sentence, delivery, stem, summary)
-
     def finish_clip(self, wav_path, sentence, stem, summary):
-        """STATUS_OK, OUTCOME_SILENT for a silent clip (the WAV is dropped so the sentence is requested again; it is recorded and does not count towards the errors in a row),
-        or the reason the run ends (encode failure). A sound-word sentence ("Oink!") passes at a shorter length than speech."""
+        """STATUS_OK, OUTCOME_SILENT for a silent clip (its WAV is dropped), or the reason the run ends (encode failure).
+        A sound-word sentence ("Oink!") passes at a shorter length than speech."""
         if self.fmt == FORMAT_WAV:
             return STATUS_OK
         out_path = os.path.join(self.folder, f"{stem}.{encode.EXTENSION}")
@@ -197,7 +107,7 @@ class Generator:
             encode.to_m4a(self.ffmpeg, wav_path, out_path, encode.MIN_SOUND_CLIP_SECONDS if sentence.get("sound") else encode.MIN_CLIP_SECONDS)
         except encode.SilentClipError as error:
             summary.errors.append(f"sentence {sentence['index']} ({stem}): {error}")
-            self.log(f"silent clip for sentence {sentence['index']} ({stem}): {error}; it will be requested again on a rerun")
+            self.log(f"silent clip for sentence {sentence['index']} ({stem}): {error}")
             self.drop_wav(wav_path)
             return OUTCOME_SILENT
         except (encode.EncodeError, OSError, subprocess.SubprocessError) as error:
@@ -215,32 +125,65 @@ class Generator:
             self.log(f"could not remove {wav_path}: {error}")
 
 
-def render_variants(generator, sentence, says):
-    """Listening test (A6): renders each candidate `say` for one line to <generator.folder>/<n>.m4a (n from 1) in the line's voice and delivery. The manifest is never
-    read or written, existing files are replaced, and every request counts against the same budget as a normal run. Returns a Summary (rendered = files written)."""
+class LooseRunner(batch.BatchRunner):
+    """Renders clips that belong to no manifest (the candidates of a listening test, the Sonos texts). Each is rendered under a temporary name and copied over its own file once it is
+    good, so a failed request never costs the old file. The temporary files stay until every clip of the run is there, so a rerun after a failure asks only for the missing ones."""
+
+    def encode_all(self, wavs, groups, keep, summary):
+        """A pending clip this run did not ask for is paid for: its WAV stays under its own key, where the run that asks for it again finds it."""
+        for stem in [stem for stem in wavs if stem not in groups]:
+            with open(os.path.join(self.generator.folder, f"{stem}.{FORMAT_WAV}"), "wb") as f:
+                f.write(wavs.pop(stem))
+            self.log(f"{stem}: not asked for in this run, kept")
+        super().encode_all(wavs, groups, keep, summary)
+
+    def record(self, stem, members):
+        for piece, _, _ in members:
+            target = os.path.join(self.generator.folder, f"{piece['index']}.{self.generator.fmt}")
+            shutil.copyfile(os.path.join(self.generator.folder, self.generator.clip_file(stem)), target + ".tmp")
+            os.replace(target + ".tmp", target)
+            self.log(f"{piece['index']}: {target}")
+
+    def save_manifest(self, keep):
+        """There is none; the generator's own belongs to a book and must not be written."""
+
+
+def loose_groups(pieces):
+    """The batch groups of [(file name, text, delivery)]. The key holds everything that shapes the audio and which take of it this is, never the file name, so a pending job
+    answers for the same text in any order and never for another; the name travels with the piece."""
+    groups, takes = {}, collections.Counter()
+    for name, text, delivery in pieces:
+        tag = text_hash("\n".join((text, delivery.voice, delivery.prompt)))[:HASH_CHARS_IN_NAME]
+        takes[tag] += 1
+        groups[f"{LOOSE_PREFIX}{tag}-{takes[tag]}"] = [({"index": name, "text": text}, delivery, "")]
+    return groups
+
+
+def render_loose(runner, pieces):
+    """Renders [(file name, text, delivery)] to <folder>/<file name>.<fmt> in one round; returns its Summary (`rendered + cached` = files in place)."""
+    generator = runner.generator
     os.makedirs(generator.folder, exist_ok=True)
-    summary = Summary()
-    line = generator.cast.delivery(sentence)
-    delivery = audio_cast.Delivery(line.voice, line.style, line.direction)  # without the line's own `say`: the candidate is what is read
-    for n, say in enumerate(says, start=1):
-        outcome = generator.render_one(dict(sentence, text=say), delivery, f"{VARIANT_TEMP_PREFIX}{n}", summary)
-        if outcome == STATUS_OK:
-            keep_variant(generator, n)
-            summary.rendered += 1
-            generator.log(f"variant {n}: {os.path.join(generator.folder, str(n) + '.' + generator.fmt)}")
-        elif outcome not in ("", OUTCOME_SILENT):
-            break  # the run must end (budget, daily limit, fatal): summary.stopped says why
-        else:
-            generator.log(f"variant {n} not saved: {summary.errors[-1] if summary.errors else 'no detail'}")
-    if summary.rendered == len(says):
-        remove_stale_variants(generator, len(says))
+    groups = loose_groups(pieces)
+    summary = runner.run_groups(groups)
+    if summary.rendered + summary.cached == len(pieces):
+        remove_loose_files(generator, groups)
     return summary
 
 
-def keep_variant(generator, n):
-    """Replaces <n>.<fmt> with the clip just rendered under its temporary name, so a failed request never costs the old file."""
-    temp = os.path.join(generator.folder, f"{VARIANT_TEMP_PREFIX}{n}.{generator.fmt}")
-    os.replace(temp, os.path.join(generator.folder, f"{n}.{generator.fmt}"))
+def remove_loose_files(generator, stems):
+    """This run's temporary clips, each copied to its own file when it was made. One kept for a later run is left (it was paid for)."""
+    for stem in stems:
+        os.remove(os.path.join(generator.folder, generator.clip_file(stem)))
+
+
+def render_variants(runner, sentence, says):
+    """Listening test (A6): renders each candidate `say` for one line to <folder>/<n>.m4a (n from 1) in the line's voice and delivery. The manifest is never touched."""
+    line = runner.generator.cast.delivery(sentence)
+    delivery = audio_cast.Delivery(line.voice, line.style, line.direction)  # without the line's own `say`: the candidate is what is read
+    summary = render_loose(runner, [(str(n), say, delivery) for n, say in enumerate(says, start=1)])
+    if summary.rendered + summary.cached == len(says):
+        remove_stale_variants(runner.generator, len(says))
+    return summary
 
 
 def remove_stale_variants(generator, keep_count):
@@ -260,7 +203,7 @@ def load_sentences(path):
 
 
 def spoken_lines(lines):
-    """Slice 485: the dump's title, ending and now-story lines as pieces for the same render path (narrator voice, same encoding and batch route). They carry a `kind` and a negative
+    """Slice 485: the dump's title, ending and now-story lines as pieces for the same render path (narrator voice, same encoding). They carry a `kind` and a negative
     index (never a sentence position), so the manifest records them in its `spoken` section and `check-audio`'s entry-by-entry comparison never sees them. An older dump has none."""
     broken = [line for line in lines if not isinstance(line, dict) or not isinstance(line.get("text"), str) or not line["text"]]
     if broken:
@@ -276,14 +219,11 @@ def parse_args(argv):
     p.add_argument("--sentences", required=True, help="JSON from BookBuilder dump-sentences")
     p.add_argument("--cast", help=f"audio cast file (default content/dino/<book>/{CAST_NAME})")
     p.add_argument("--out", help="scratch output root, <out>/<book>/<language>/ (default: the clips go to content/dino/<book>/audio/<language>/, a pull of the content store, Slice 675)")
-    p.add_argument("--free", action="store_true", help=f"free tier preset: {pacing.FREE_RPM} requests a minute, {pacing.FREE_RPD} a day")
-    p.add_argument("--rpm", type=int, help=f"requests per minute (0 = no pacing; default {pacing.DEFAULT_RPM}, a placeholder for the paid tier)")
-    p.add_argument("--rpd", type=int, help="requests per rolling 24 hours (0 = no limit; default none)")
-    p.add_argument("--max-requests", type=int, default=pacing.DEFAULT_MAX_REQUESTS,
-                   help=f"most requests to send in this run (default {pacing.DEFAULT_MAX_REQUESTS}; 0 = no limit)")
+    p.add_argument("--max-requests", type=int, default=batch.DEFAULT_MAX_REQUESTS,
+                   help=f"most requests to send in this run (default {batch.DEFAULT_MAX_REQUESTS}; 0 = no limit)")
     p.add_argument("--format", choices=(FORMAT_M4A, FORMAT_WAV), default=FORMAT_M4A, help="m4a needs ffmpeg; wav keeps the raw vendor clips")
     p.add_argument("--dry-run", action="store_true", help="check the cast and list what would be rendered; sends nothing")
-    p.add_argument("--batch", action="store_true", help="render the missing clips as Gemini Batch API jobs (not counted against the 100/day cap); resumable, see README")
+    p.add_argument("--batch", action="store_true", help="changes nothing: every run goes by batch (Slice 787); accepted so old commands work")
     p.add_argument("--batch-chunk", type=int, default=batch.DEFAULT_CHUNK_REQUESTS, metavar="N", help=f"most requests per batch job (default {batch.DEFAULT_CHUNK_REQUESTS})")
     p.add_argument("--poll-seconds", type=float, default=batch.DEFAULT_POLL_SECONDS, help=f"seconds between batch polls (default {batch.DEFAULT_POLL_SECONDS:g})")
     p.add_argument("--wait-minutes", type=float, default=batch.DEFAULT_WAIT_MINUTES, help=f"most minutes to wait for batches (default {batch.DEFAULT_WAIT_MINUTES:g}); then exit {batch.EXIT_BATCH_PENDING}, state kept")
@@ -296,25 +236,11 @@ def parse_args(argv):
         p.error("--say TEXT must not be empty or whitespace only")
     if (args.variants is None) != (not args.say):
         p.error("--variants INDEX and at least one --say TEXT go together")
-    if args.batch and args.variants is not None:
-        p.error("--batch and --variants do not go together")
     return args
 
 
-def limits(args):
-    rpm = args.rpm if args.rpm is not None else (pacing.FREE_RPM if args.free else pacing.DEFAULT_RPM)
-    rpd = args.rpd if args.rpd is not None else (pacing.FREE_RPD if args.free else pacing.NO_LIMIT)
-    return rpm, rpd
-
-
-def pending_count(generator, sentences):
-    """Sentences that need a request: no clip, and no kept vendor WAV waiting to be encoded (that one costs nothing)."""
-    stems = [generator.identity(s)[2] for s in sentences]
-    return sum(0 if generator.has_clip(stem) or generator.has_wav(stem) else 1 for stem in set(stems))  # sentences sharing a stem share one clip file
-
-
-def batch_dry_run_line(args, generator, sentences, max_bytes=batch.MAX_CHUNK_BYTES):
-    """What the real --batch run would submit: the misses not already in a pending batch (batch-state.json), within --max-requests, in the jobs the runner would cut (by count and by size)."""
+def dry_run_line(args, generator, sentences, max_bytes=batch.MAX_CHUNK_BYTES):
+    """What the real run would submit: the misses not already in a pending batch (batch-state.json), within --max-requests, in the jobs the runner would cut (by count and by size)."""
     chunk = max(1, args.batch_chunk)
     runner = batch.BatchRunner(generator, os.path.join(generator.folder, batch.STATE_NAME), chunk, args.max_requests, max_bytes=max_bytes)
     try:
@@ -352,9 +278,9 @@ def main(argv=None):
         print("ffmpeg was not found on PATH (set $FFMPEG to its path); rerun with --format wav to keep raw WAV clips", file=sys.stderr)
         return EXIT_NO_FFMPEG
     try:
-        with pacing.RunLock(args.out or DEFAULT_OUT):
+        with run_lock.RunLock(args.out or DEFAULT_OUT):
             return run_locked(args, book, language, sentences, cast, ffmpeg)
-    except pacing.RunLocked as error:
+    except run_lock.RunLocked as error:
         print(str(error), file=sys.stderr)
         return EXIT_LOCKED
 
@@ -365,22 +291,21 @@ def run_variants(args, generator, sentences):
         print(f"the book has no sentence {args.variants}", file=sys.stderr)
         return EXIT_ERRORS
     generator.folder = os.path.join(generator.folder, VARIANTS_FOLDER, str(args.variants))
-    summary = render_variants(generator, sentence, args.say)
-    print(f"{generator.manifest.book} [{generator.manifest.language}] sentence {args.variants}: {summary.rendered} of {len(args.say)} variants in {generator.folder}"
+    summary = render_variants(runner_for(args, generator, LooseRunner), sentence, args.say)
+    done = summary.rendered + summary.cached
+    print(f"{generator.manifest.book} [{generator.manifest.language}] sentence {args.variants}: {done} of {len(args.say)} variants in {generator.folder}"
           + (f"; stopped: {summary.stopped}" if summary.stopped else ""))
-    return summary.exit_code or (EXIT_OK if summary.rendered == len(args.say) else EXIT_ERRORS)
+    print_notes(summary)
+    return summary.exit_code or (EXIT_OK if done == len(args.say) else EXIT_ERRORS)
 
 
-def run_batch(args, generator, sentences):
-    """--batch: the cache misses go to the Batch API (batch.py); no pacing or usage log, batch jobs are outside the per-minute and per-day caps."""
-    if generator.adapter.missing():
-        print("skipped: no key (" + ", ".join(generator.adapter.missing()) + ")", file=sys.stderr)
-        summary = Summary()
-        summary.stop("no key", EXIT_NO_KEY)
-        return summary
-    state_path = os.path.join(generator.folder, batch.STATE_NAME)
-    runner = batch.BatchRunner(generator, state_path, args.batch_chunk, args.max_requests, args.poll_seconds, args.wait_minutes)
-    return runner.run(sentences)
+def runner_for(args, generator, kind=batch.BatchRunner):
+    return kind(generator, os.path.join(generator.folder, batch.STATE_NAME), args.batch_chunk, args.max_requests, args.poll_seconds, args.wait_minutes)
+
+
+def print_notes(summary):
+    for note in summary.notes:
+        print(f"note: {note}")
 
 
 def clips_folder(out, book, language):
@@ -404,24 +329,20 @@ def lfs_pointer_in(folder):
 
 
 def run_locked(args, book, language, sentences, cast, ffmpeg):
-    rpm, rpd = limits(args)
-    log = pacing.UsageLog(pacing.usage_path(args.out or DEFAULT_OUT))
-    pacer = pacing.Pacer(log, rpm, rpd, args.max_requests)
-    generator = Generator(Gemini(), cast, clips_folder(args.out, book, language), pacer, book, language, args.format, ffmpeg,
+    generator = Generator(Gemini(), cast, clips_folder(args.out, book, language), book, language, args.format, ffmpeg,
                           readonly=args.dry_run or args.variants is not None)
-    if args.dry_run and args.batch:
-        print(f"{book} [{language}]: {batch_dry_run_line(args, generator, sentences)}")
-        return EXIT_OK
     if args.dry_run:
-        print(f"{book} [{language}]: {len(sentences)} sentences, {pending_count(generator, sentences)} need a request (limits: {rpm}/min, {rpd or 'no'}/day, "
-              f"{args.max_requests or 'no'} this run, {log.count()} sent in the last 24 h)")
+        plan = dry_run_line(args, generator, sentences) if args.variants is None else f"sentence {args.variants}, up to {len(args.say)} batch requests in 1 job"
+        print(f"{book} [{language}]: {plan}")
         return EXIT_OK
+    if generator.adapter.missing():
+        print("skipped: no key (" + ", ".join(generator.adapter.missing()) + ")", file=sys.stderr)
+        return EXIT_NO_KEY
     if args.variants is not None:
         return run_variants(args, generator, sentences)
-    summary = run_batch(args, generator, sentences) if args.batch else generator.run(sentences)
+    summary = runner_for(args, generator).run(sentences)
     print(f"{book} [{language}]: {summary.line(len(sentences))}")
-    for note in summary.notes:
-        print(f"note: {note}")
+    print_notes(summary)
     return exit_code_for(generator, sentences, summary)
 
 

@@ -42,7 +42,6 @@
   <data name="Playlists_PreviousStory" xml:space="preserve"><value>القصة السابقة</value></data>
   <data name="Playlists_NextStory" xml:space="preserve"><value>القصة التالية</value></data>
   <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · القصة {1} من {2}</value></data>
-  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>مفتوح · يُقفل بعد {0} ث</value></data>
   <data name="Playlists_Cancel" xml:space="preserve"><value>إلغاء</value></data>
   <data name="Playlists_AllBooksNote" xml:space="preserve"><value>تتبع هذه القائمة رفّك تلقائيًا. يمكن تغيير موسيقاها فقط.</value></data>
   <data name="Playlists_SaveFailed" xml:space="preserve"><value>تعذّر حفظ القائمة. حاول مرة أخرى بعد قليل.</value></data>

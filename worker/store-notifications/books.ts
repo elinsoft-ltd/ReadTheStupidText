@@ -7,9 +7,10 @@ const STORIES_PREFIX = "dinoreader/stories/";
 const META_SUFFIX = "/meta.json";
 const REUSE_MS = 10 * 60_000;
 const LIST_LIMIT = 1000;
-const MAX_PAGES = 5;
 
-const cache = new WeakMap<R2Bucket, { readonly at: number; readonly byProduct: ReadonlyMap<string, string> }>();
+const cache = new WeakMap<object, { readonly at: number; readonly byProduct: ReadonlyMap<string, string> }>();
+// Slice 786 B2: a book's own product, also for a book no longer listed (a refund or a renewal can come later).
+const BOOK_PRODUCTS_SQL = "SELECT pb.product_id AS productId, pb.book_id AS bookId FROM product_books pb JOIN products p ON p.product_id = pb.product_id WHERE p.kind = 'book'";
 
 /** The book id in a meta.json key (`dinoreader/stories/<id>/meta.json`), or null. */
 export function bookIdOfMetaKey(key: string): string | null {
@@ -20,14 +21,16 @@ export function bookIdOfMetaKey(key: string): string | null {
 
 async function metaKeys(bucket: R2Bucket): Promise<string[]> {
   const keys: string[] = [];
+  const seen = new Set<string>();
   let cursor: string | undefined;
-  for (let page = 0; page < MAX_PAGES; page += 1) {
+  for (;;) {
     const result = await bucket.list({ prefix: STORIES_PREFIX, cursor, limit: LIST_LIMIT });
     keys.push(...result.objects.map((object) => object.key).filter((key) => bookIdOfMetaKey(key) !== null));
     if (!result.truncated) return keys;
+    if (!result.cursor || seen.has(result.cursor)) throw new Error("the book listing did not advance"); // a part of the folder is never returned as all of it; the caller answers with a retry
+    seen.add(result.cursor);
     cursor = result.cursor;
   }
-  throw new Error("the book listing is longer than the pages read"); // a partial catalogue would drop the books past it; the caller answers with a retry
 }
 
 async function productOf(bucket: R2Bucket, key: string): Promise<[string, string] | null> {
@@ -46,21 +49,35 @@ async function loadProducts(bucket: R2Bucket): Promise<ReadonlyMap<string, strin
   return new Map(pairs.filter((pair): pair is [string, string] => pair !== null));
 }
 
-async function refreshed(bucket: R2Bucket): Promise<ReadonlyMap<string, string>> {
-  const byProduct = await loadProducts(bucket);
-  cache.set(bucket, { at: Date.now(), byProduct });
+async function loadProductsFromTables(db: D1Database): Promise<ReadonlyMap<string, string>> {
+  const { results } = await db.prepare(BOOK_PRODUCTS_SQL).all<{ productId: string; bookId: string }>();
+  return new Map(results.map((row) => [row.productId, row.bookId]));
+}
+
+async function refreshed(owner: object, load: () => Promise<ReadonlyMap<string, string>>): Promise<ReadonlyMap<string, string>> {
+  const byProduct = await load();
+  cache.set(owner, { at: Date.now(), byProduct });
   return byProduct;
 }
 
+function resolverOver(owner: object, load: () => Promise<ReadonlyMap<string, string>>): BookResolver {
+  return async (productId) => {
+    const held = cache.get(owner);
+    const known = held !== undefined && Date.now() - held.at < REUSE_MS ? held.byProduct.get(productId) : undefined;
+    if (known !== undefined) return known;
+    return (await refreshed(owner, load)).get(productId) ?? null;
+  };
+}
+
 /**
- * The resolver over the downloads bucket. A product missing from the catalogue refetches it once (a book published since the last load), so a new book's first purchase is not dropped.
+ * The resolver over the downloads bucket (only where there is no database binding). A product missing from the catalogue refetches it once (a book published since the last load), so a new book's first purchase is not dropped.
  * A bucket that cannot be read rejects: the caller answers 503 and the store redelivers.
  */
 export function bookResolverFor(bucket: R2Bucket): BookResolver {
-  return async (productId) => {
-    const held = cache.get(bucket);
-    const known = held !== undefined && Date.now() - held.at < REUSE_MS ? held.byProduct.get(productId) : undefined;
-    if (known !== undefined) return known;
-    return (await refreshed(bucket)).get(productId) ?? null;
-  };
+  return resolverOver(bucket, () => loadProducts(bucket));
+}
+
+/** Slice 786 B2: the same rule over the tables, never listing the bucket: product to book from `product_books` and `products` (kind book), delisted books included. A database that cannot be read rejects (the store sends again). */
+export function bookResolverOverTables(db: D1Database): BookResolver {
+  return resolverOver(db, () => loadProductsFromTables(db));
 }

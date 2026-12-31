@@ -100,6 +100,8 @@ function fakeD1() {
   const schema = readFileSync(new URL("./schema/stats.sql", import.meta.url), "utf8");
   sqlite.exec(schema);
   sqlite.exec(schema); // apply-d1-schema.mjs runs it on every deploy
+  sqlite.exec("PRAGMA foreign_keys = ON");
+  sqlite.exec(readFileSync(new URL("./schema/books.sql", import.meta.url), "utf8")); // Slice 786 B2: the daily job also writes book_tags
   const statement = (sql, args = []) => ({
     bind: (...values) => statement(sql, values),
     all: async () => ({ results: sqlite.prepare(sql).all(...args) }),
@@ -152,4 +154,37 @@ test("one run ranks the counts and saves the day's tags", async () => {
   assert.equal(await computeStoreTags(db, [...NEWEST, older("old")], NOW), 4);
   const rows = db.sqlite.prepare("SELECT book, tag, day FROM store_tags ORDER BY book").all().map((row) => `${row.book} ${row.tag} ${row.day}`);
   assert.deepEqual(rows, ["n1 New 2026-12-15", "n2 New 2026-12-15", "n3 New 2026-12-15", "old KidsFavourite 2026-12-15"]);
+});
+
+// Slice 786 B2: the daily job also replaces `book_tags` (Kids' favourite and Popular only, only for books that exist) in the same transaction.
+function addBook(db, id) {
+  db.sqlite.prepare("INSERT INTO languages (language_code, list_order) VALUES ('en', 1) ON CONFLICT DO NOTHING").run();
+  db.sqlite.prepare("INSERT INTO books (book_id, original_language, access, version, format_version, source_hash, updated_at) VALUES (?, 'en', 'free', 1, 1, 'h', 'x')").run(id);
+}
+const bookTags = (db) => db.sqlite.prepare("SELECT book_id, tag_code FROM book_tags ORDER BY book_id").all().map((row) => `${row.book_id} ${row.tag_code}`);
+const markedDay = (db) => db.sqlite.prepare("SELECT value FROM meta WHERE key = 'book_tags_day'").get()?.value;
+
+test("book_tags holds Kids' favourite and Popular of listed books, never New, and the day is marked", async () => {
+  const db = fakeD1();
+  for (const id of ["a", "b", "c"]) addBook(db, id);
+  await saveStoreTags(db, new Map([["a", "New"], ["b", "KidsFavourite"], ["c", "Popular"]]), "2026-12-15");
+  assert.deepEqual(bookTags(db), ["b KidsFavourite", "c Popular"]);
+  assert.equal(markedDay(db), "2026-12-15");
+});
+
+test("a tag of a book that is not in books is left out of book_tags and nothing fails (foreign key)", async () => {
+  const db = fakeD1();
+  addBook(db, "a");
+  await saveStoreTags(db, new Map([["a", "Popular"], ["ghost", "KidsFavourite"]]), "2026-12-15");
+  assert.deepEqual(bookTags(db), ["a Popular"]);
+  assert.equal(db.sqlite.prepare("SELECT COUNT(*) AS n FROM store_tags").get().n, 2, "store_tags keeps the day as before");
+});
+
+test("a day on which no book earns a tag empties book_tags: the old ones do not come back", async () => {
+  const db = fakeD1();
+  addBook(db, "a");
+  await saveStoreTags(db, new Map([["a", "Popular"]]), "2026-12-14");
+  await saveStoreTags(db, new Map(), "2026-12-15");
+  assert.deepEqual(bookTags(db), []);
+  assert.equal(markedDay(db), "2026-12-15");
 });

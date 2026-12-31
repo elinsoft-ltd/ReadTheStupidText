@@ -14,6 +14,7 @@ on:
     paths:
       - 'content.lock'
       - 'tools/dino/DinoReader.BookBuilder/**'
+      - 'tools/dino/premade-audio/say-words.json'
       - 'src/Dino/DinoReader.Core/**'
       - 'src/Shared/Sirous.Reading.Application/**'
       - 'src/Dino/DinoReader.App/ShippedTitles.cs'
@@ -167,8 +168,17 @@ jobs:
           MICROSOFT_ADDON_IDS: ${{ vars.MICROSOFT_ADDON_IDS }}
         run: node .github/scripts/publish-store-books.mjs --by-book --delist --behind "$RUNNER_TEMP/audio-behind.txt" --started "$JOB_STARTED" --stop-after-minutes 180 --build-errors "$RUNNER_TEMP/build-errors.txt" --bucket-state "$RUNNER_TEMP/live-store.json" --audio-verdict "$RUNNER_TEMP/audio-verdict.json"
 
+      # Slice 786 A4: the Worker's book tables follow the uploads and the delisting at once (the hourly update is the safety net). Its own step, not the verify step below:
+      # a run that only delists builds no book and skips verify. BOOK_SYNC_TOKEN is on this step only, never job-wide. A failed call fails the job with one clear line.
+      - name: Tell the Worker to update its book tables
+        if: always() && steps.publish.outputs.ran == 'true'
+        env:
+          BOOK_SYNC_TOKEN: ${{ secrets.BOOK_SYNC_TOKEN }}
+        run: node .github/scripts/publish-store-books.mjs --sync-tables
+
       - name: Check that no built book is still behind
-        if: steps.publish.outputs.built != '' && steps.publish.outputs.built != '0'
+        # always(): a failed table update above (Slice 786 A4) must not switch this check off; the publish step writes `built` only when it ran to its end.
+        if: always() && steps.publish.outputs.built != '' && steps.publish.outputs.built != '0'
         env:
           REQUIRE_SALE_PRODUCTS: '1'
           DINOREADER_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.DINOREADER_PLAY_SERVICE_ACCOUNT_JSON }}
@@ -270,6 +280,14 @@ jobs:
       - name: Upload the previews
         if: always() && steps.needs.outputs.ok != '' && steps.needs.outputs.ok != '0'
         run: node .github/scripts/publish-store-books.mjs --previews "$RUNNER_TEMP/preview-plan-ok.txt" --root "$RUNNER_TEMP/previews"
+
+      # Slice 786 B (review): the list now comes from the tables, and a preview changes a book's `has_preview` flags, so the tables follow the preview upload too
+      # (the first update is before it). Same key, on this step only; a failed call fails the job with one clear line.
+      - name: Tell the Worker to update its book tables again after the previews
+        if: always() && steps.needs.outputs.ok != '' && steps.needs.outputs.ok != '0'
+        env:
+          BOOK_SYNC_TOKEN: ${{ secrets.BOOK_SYNC_TOKEN }}
+        run: node .github/scripts/publish-store-books.mjs --sync-tables
 
       - name: Fail when a preview could not be built
         if: always() && (steps.needs.outputs.failed != '' || steps.previewbuild.outputs.failed != '')

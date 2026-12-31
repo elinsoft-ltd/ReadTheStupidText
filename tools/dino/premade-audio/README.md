@@ -1,9 +1,9 @@
 # premade-audio (Slice 246)
 
-Renders a Dino book's spoken sentences with Gemini TTS, one request and one clip per sentence, on the user's PC. Python, stdlib only (plus `ffmpeg` for AAC).
+Renders a Dino book's spoken sentences with Gemini TTS, one clip per sentence, on the user's PC. Python, stdlib only (plus `ffmpeg` for AAC).
 The sentences come from the app's own code through the BookBuilder, so clip N is the app's piece N and its `sentence` is the highlight.
 
-**Render with `--batch`, always, and many books with `render_all.py` (Slice 637, see *Batch mode*).** The normal route (one request per sentence) is capped at 100 requests a day and that cap is used up, so a normal-route render stops after a few clips; batch jobs are not counted against it (see *Batch mode*). The Hazelnut voice-pick agent tried the normal route first and lost about 16 minutes (night 2026-11-03-2349). The normal route (`--free`, `--rpm`, `--rpd`) is for a one-off test of a sentence or two.
+**Google audio goes by batch only (half price). Never ask Google or any other service to listen to a clip and say what it hears: the owner listens.** (Slice 787) `generate.py` renders one book-language or the candidates for one line, `render_all.py` many books; both send through `batch.py`. No scratch script calls Google, and `../google-batch-only.test.mjs` fails on any other call.
 
 ## Key
 
@@ -16,12 +16,12 @@ The sentences come from the app's own code through the BookBuilder, so clip N is
 # 1. the sentences the app reads aloud (store or starter book, one language): index, highlight sentence, spoken text, source text, speaker, narrator flag
 dotnet run --project tools/dino/DinoReader.BookBuilder -- dump-sentences three-little-pigs --lang fa --out tmp/pigs-fa.json
 # 2. one clip per sentence (add --dry-run first to see how many requests it needs; sends nothing)
-python tools/dino/premade-audio/generate.py --sentences tmp/pigs-fa.json --free --max-requests 10
+python tools/dino/premade-audio/generate.py --sentences tmp/pigs-fa.json --max-requests 10
 # offline tests
 python -I -W error -m unittest discover -s tools/dino/premade-audio
 ```
 
-**Spoken title, ending and now-story lines (Slice 485).** The dump also has a `spoken` list after `sentences`: `title` (`ShelfTitleChoice.TitleIn`, the name the app hashes), `ending` (`StoryEndingLine.Ending`) and `nowStory` (`StoryEndingLine.NowStory`), each `{kind, text, narrator}`. `generate.py` renders them as three more pieces in the narrator's voice, same encoding, same `--batch` route, and `Manifest.set` records them in the manifest's `spoken` section (still version 3, an extra key; never an entry, so `check-audio` compares the same entries as before). A dump without the list (an older one) renders as before; a manifest without the section is still complete for `check-audio`.
+**Spoken title, ending and now-story lines (Slice 485).** The dump also has a `spoken` list after `sentences`: `title` (`ShelfTitleChoice.TitleIn`, the name the app hashes), `ending` (`StoryEndingLine.Ending`) and `nowStory` (`StoryEndingLine.NowStory`), each `{kind, text, narrator}`. `generate.py` renders them as three more pieces in the narrator's voice, same encoding, and `Manifest.set` records them in the manifest's `spoken` section (still version 3, an extra key; never an entry, so `check-audio` compares the same entries as before). A dump without the list (an older one) renders as before; a manifest without the section is still complete for `check-audio`.
 
 The text is the displayed translation (`fa.json`), plain: the `fa.speak.json` "how to read" table is for the on-device voice only (user, 2026-11-03). Pieces with no
 letter or digit are left out. The animals' sounds are real recordings the app plays at its own slots (Slice 255), so the dump and the clips leave them out: nothing is spoken or generated for them.
@@ -41,7 +41,7 @@ A render's changed clips go up with `node tools/dino/content/content.mjs push --
 
 Fetch a book's clips before rendering or packing it: the generator treats a pointer file as an existing clip (so it would skip it) and `build-audio` refuses one. After a render, push the changed clips and the book's `audio-cast.json` (its `audioPacks`
 record, updated by `build-audio`) with `content.mjs push`. **Then build the listening track on this PC (Slice 409):** `dotnet run --project tools/dino/DinoReader.BookBuilder -- build-listen-all <book>` runs `build-audio` and `build-listen` for every language that has a manifest (ffmpeg and ffprobe on the PATH, or `$FFMPEG`/`$FFPROBE`; about 1.5 to 4 minutes a book) and writes `audio/<lang>/listen-<lang>-v<n>[-t<take>].m4a` beside the clips (n is the pack version in `audio-cast.json`, take its optional `listenTake`; an older track of the language is deleted; `build-listen` refuses clips that no longer match the pack record); push the tracks with the clips and `audio-cast.json`, which now holds each language's `listenSeconds`. `check-audio` fails a language whose track is missing, empty, of another pack version or older than its clips. `dino-store.yml` does the rest on merge and installs no ffmpeg: it fetches only the books whose pack the live store lacks, builds those packs, stages the pushed tracks of any pack or track the live store lacks and uploads them with the book. The working files
-(`batch-state.json`, `variants/`, kept `.wav`, `manifest.json.bak`) are git-ignored; the lock and `usage.json` stay in `artifacts/premade-audio`.
+(`batch-state.json`, `variants/`, kept `.wav`, `manifest.json.bak`) are git-ignored; the lock stays in `artifacts/premade-audio`.
 
 **Check the manifests against the app (Slice 272):** `dotnet run --project tools/dino/DinoReader.BookBuilder -- check-audio [<book>...]` compares every `audio/<lang>/manifest.json` with the sentences the app reads now, position by position, and fails naming the book, language and first bad position (CI runs it on pull requests that touch Core, `StoryVoicing.cs`, the BookBuilder or `content/dino/**`, and in `dino-store.yml` before any pack is built). Fetch the manifests first: `node tools/dino/content/content.mjs pull --dir content/dino --include "content/dino/*/audio/*/manifest.json"`. After a change that moves the count, re-run `generate.py` on the new dump (all clips present sends 0 requests and re-indexes the manifest) and `build-audio`.
 
@@ -69,12 +69,18 @@ only to that language's run (other languages still match it against the dump so 
 changing a `say` re-renders that line only, and lines with the same `say`, voice and delivery share one clip. The manifest entry keeps the book `text` and `hash` (the app
 matches clips by them) and records the `say`. The book text and the on-device voice are untouched.
 
+### `say-words.json`: a word the voice says wrong in every book (Slice 784)
+
+Per language, a list of `{"word", "say", "onlyRepeated"?}`. A line without its own `say` that holds a listed word is sent with the word written as `say`, in every book; the manifest records it as that line's `say`.
+The whole word matches, once or repeated (joined by a space, a half-space or nothing), with any vowel marks; `onlyRepeated` needs two or more («به‌به», never «به» alone). A line's own `say` and the lyrics of a song are left as they are, and so is a `--variants` candidate.
+`check-audio` fails a language with a Gemini clip recorded without it, so a new word in the list means rendering the affected lines of the shipped books in the same pull request (`render_all.py` finds them). The rules are in `say_words.py` and `SayWords.cs`; their tests hold the same cases.
+
 ### `sing`: a line a character sings (Slice 770)
 
 A line entry takes `"sing": {"style": "<song style and singer>", "seconds": 10}`, alone or beside `direction`, in every language (`seconds` is optional, a whole number from 3 to 30, default 10; `check` refuses any other shape):
 `{"speaker": "Ant", "source": "Heave-ho, off we go! One more grain before the snow!", "sing": {"style": "Jolly children's marching song, one warm bright solo female voice"}}`.
 The line may then be an ElevenLabs Music song. The song's clip is `<text hash>-<voice>-elevenlabs-song-<tag>.m4a` (the tag is a hash of the model, the full prompt and the seconds) beside the other clips.
-**The fallback is the default:** while that file is not in the folder the line is an ordinary Gemini line, with the same clip name as without `sing`, so marking a line re-renders nothing and a missing song never blocks a book. Once the file is there, `generate.py`, `--batch` and `render_all.py` use it and send nothing for that line; delete it and the next run asks Gemini for the line again.
+**The fallback is the default:** while that file is not in the folder the line is an ordinary Gemini line, with the same clip name as without `sing`, so marking a line re-renders nothing and a missing song never blocks a book. Once the file is there, `generate.py` and `render_all.py` use it and send nothing for that line; delete it and the next run asks Gemini for the line again.
 A book where only a song was added or removed counts as changed in `render_all.py`, so the listening track, `check-audio`, stamp, version and build steps run for it.
 
 ```bash
@@ -93,14 +99,14 @@ writes the format of the other clips (the listening track joins them without con
 `"spoken": [{"kind": "title", "lang": "fa", "say": "..."}]` in `audio-cast.json` gives the dump's spoken piece of that `kind` (`title`, `ending` or `nowStory`) a `say` for that language only; a `say` is the whole sentence, and `check` fails on an unknown kind, a missing `lang` or `say`, a kind set twice for one language, or an entry the dump has no piece for.
 The manifest's `spoken` entry records the `say` (the app still keys by the displayed text's hash), `--variants -1`, `-2`, `-3` listens to candidates for title, ending, now-story, and `check-audio` now compares the `spoken` section (hash, clip file present and not empty, and the cast's `say`).
 
-Listening test for 2-3 spellings of one line (sends one request per candidate, counted in the budget like any other; writes no manifest entry):
+Listening test for 2-3 spellings of one line (one batch job with one request per candidate; writes no manifest entry):
 
 ```bash
-python tools/dino/premade-audio/generate.py --sentences tmp/pigs-fa.json --variants 17 --say "<spelling 1>" --say "<spelling 2>" --free
+python tools/dino/premade-audio/generate.py --sentences tmp/pigs-fa.json --variants 17 --say "<spelling 1>" --say "<spelling 2>"
 ```
 
-The files land in `<out>/<book>/<language>/variants/<index>/1.m4a`, `2.m4a`, ... in the line's own voice and delivery (its `say` is ignored); a rerun replaces them (each only when its new clip is saved; after a complete run, files numbered beyond the candidates are removed).
-Put the chosen spelling into `audio-cast.json` as that line's `say` and run a normal render.
+The files land in `<out>/<book>/<language>/variants/<index>/1.m4a`, `2.m4a`, ... in the line's own voice and delivery (its `say` is ignored); a rerun replaces them (each only when its new clip is saved; after a complete run, files numbered beyond the candidates are removed). After a partial failure the same command asks only for the missing ones.
+Put the chosen spelling into `audio-cast.json` as that line's `say` and render the book-language.
 
 ## Manifest (version 3)
 
@@ -111,36 +117,27 @@ else is reused. Saved after every clip; a rerun resumes. A manifest of another v
 
 ## Limits and budget
 
-| Flag | Meaning |
-| --- | --- |
-| `--free` | free tier preset: 3 requests/min, 10/day (every Gemini TTS model, read off the AI Studio Rate Limit page on 2026-11-03) |
-| `--rpm N`, `--rpd N` | override; `--rpm 0` no pacing, `--rpd 0` no daily cap. Without `--free` the default is 10/min and no daily cap: a **placeholder**, read the paid values off the Rate Limit page once billing is on |
-| `--max-requests N` | most requests in this run (default 200, so a typo cannot run a long book unbounded on a paid key; 0 = no limit) |
+`--max-requests N` is the most requests in a run (default 200, so a typo cannot run a long book unbounded on a paid key; 0 = no limit). Every run prints how many requests it sends before the first one goes out.
 
-One run per output folder: `<out>/.run.lock` (`artifacts/premade-audio/.run.lock` without `--out`) is an OS lock (dropped if the process dies); a second run exits 7. Exit codes: 0 done or stopped at a budget/daily limit, 1 sentences failed
-(or three errors in a row), 2 no ffmpeg, 3 no key, 4 401/402/403, 5 encode failure (the paid WAV is kept and encoded on the next run with no new request), 6 a second 429, 7 folder locked.
-One rule picks the code at the end (`exit_code_for` in `generate.py`): a stop's own code (2-8 above) wins; otherwise 0 only when the run had no errors and every clip the book needs exists or is on the held-back list (clips an earlier run held back as silent or failed in several batch results), else 1. A run that ended cleanly but left a clip missing therefore exits 1, never 0.
-A clip that trims to under 0.1 s (silent) counts as an error and is requested again on a rerun. Manifest entries that no longer match the dump (text, voice or variant) are dropped at the start of a run.
+One run per output folder: `<out>/.run.lock` (`artifacts/premade-audio/.run.lock` without `--out`) is an OS lock (dropped if the process dies); a second run exits 7. Exit codes: 0 done, 1 sentences failed or a clip is missing,
+2 no ffmpeg, 3 no key, 4 401/403, 5 encode failure (the paid WAV is kept and encoded on the next run with no new request), 7 folder locked, 8 still waiting for a job, 9 the job was refused (400).
+One rule picks the code at the end (`exit_code_for` in `generate.py`): a stop's own code (2-9 above) wins; otherwise 0 only when the run had no errors and every clip the book needs exists or is on the held-back list (clips an earlier run held back as silent or failed in several batch results), else 1. A run that ended cleanly but left a clip missing therefore exits 1, never 0.
+A clip that trims to under 0.1 s (silent) counts as an error. Manifest entries that no longer match the dump (text, voice or variant) are dropped at the start of a run.
 
-Requests are spaced to the per-minute limit; the daily count is a rolling 24 hours kept in `<out>/usage.json` (`artifacts/premade-audio/` without `--out`) (never looser than the vendor's calendar reset), so a later run
-carries on where the day stopped and prints when the next slot opens. The run ends cleanly (exit 0, reason printed) at the budget, the daily limit, a 401/402/403, or a second 429;
-the first 429 waits the vendor's retry-after once (header, else the body's `retryDelay`, default 60 s; over 300 s ends the run) and retries that sentence. Three errors in a row end it too.
+## Batch mode (the only route)
 
-## Batch mode (`--batch`)
-
-The paid tier caps `gemini-3.8-flash-tts` at 100 requests a day and 10 a minute (AI Studio Rate Limit page, 2026-11-03), which is a few sentences short of a book-language per day.
-Batch jobs are not counted against that cap (proven 2026-11-03: a batch submitted after the day's 100 were used succeeded), so a whole book-language renders in a few jobs.
+A batch request costs half of a normal one. Batch jobs are also not counted against the paid tier's cap of 100 requests a day (proven 2026-11-03: a batch submitted after the day's 100 were used succeeded), so a whole book-language renders in a few jobs. `--batch` is accepted from old commands and changes nothing.
 
 ```
-python tools/dino/premade-audio/generate.py --sentences tmp/pigs-fa.json --batch [--batch-chunk 200] [--poll-seconds 20] [--wait-minutes 60]
+python tools/dino/premade-audio/generate.py --sentences tmp/pigs-fa.json [--batch-chunk 200] [--poll-seconds 20] [--wait-minutes 60]
 ```
 
-- Same inputs and outputs as the per-sentence run: same clip names, cache (text, voice, delivery), manifest v3 entries and m4a encode, so a batch clip and a per-sentence clip of the same piece are interchangeable. Only cache misses are sent. `--max-requests N` caps how many misses go into this run's batches (default 200); `--rpm`/`--rpd` do not apply.
+- Only cache misses are sent (see *Manifest* for the clip names). `--max-requests N` caps how many go into this run's batches.
 - Misses are split into several jobs at `--batch-chunk` requests (default 200) or about 15 MB of inline requests (the vendor limit is 20 MB).
 - **Resume:** each submitted job name and the clip keys it covers are written to `<out>/<book>/<language>/batch-state.json` before polling. Waiting more than `--wait-minutes` (default 60) ends the run with exit 8 and the state kept; rerun the same command and it polls the pending job instead of submitting again (a job lives 48 h; Google's target is 24 h, observed about 2 minutes for 20 requests). A finished job's clips are saved, then its state entry is removed. Before each submit an "intent" (a unique display name `rtst-<book>-<lang>-<n>-<id>` and its keys) is written to the state file; if the answer is lost, a rerun finds the job by that name in `GET v1beta/batches` instead of submitting twice. A job the vendor no longer knows (404/410) is dropped and its clips become misses. A clip that comes back silent is listed in the state file and not requested again until `batch-state.json` is deleted.
 - **Errors:** a request that failed (or came back without audio, or silent) is reported by key, the good clips are kept, and the failed ones stay misses for the next run; exit 1. A FAILED/EXPIRED/CANCELLED job clears its state, is reported, exit 1. A 400/401/403 on submit or poll exits 4 with the message and no retry (jobs already submitted stay in the state file).
 - Clips an earlier run held back (silent, or failed in two batch results) are printed as `note:` lines and do not make a rerun exit 1; a clip already saved is never rewritten from a batch result that arrives later. A submit that failed with 429/5xx exits 1 and says a rerun resumes (it looks the job up by name first). A state file with a malformed entry stops the run with a message and sends nothing.
-- `--dry-run --batch` prints how many requests and jobs it would send. It cannot be combined with `--variants`.
+- `--dry-run` prints how many requests and jobs it would send, also with `--variants`. A `--variants` run keeps its own `batch-state.json` in its `variants/<index>/` folder.
 - **Many books at once: `render_all.py` (Slice 637).** Rendering Slice 485's clips for 18 books took about 21 hours when each book was submitted and waited for in turn. One command now pays the wait once:
 
   ```
@@ -161,7 +158,7 @@ python tools/dino/premade-audio/generate.py --sentences tmp/pigs-fa.json --batch
     ```
 
     That is 9 paid requests in 9 jobs. Leave out `--file-input` to try the inline route.
-- **One book, three languages at a time** (measured 2026-11-18, `docs/plan/notes/2026-11-18-premade-audio-parallel.md`: about 1:43 a language against 3:45 one by one) is the recipe for a single book with `generate.py --batch` by hand: the lock allows one run per output folder, so give each process its own scratch `--out <scratch>/pa-<lang>` (empty, or holding only that language's earlier batch state), run at most three at once (`xargs -P3`), and when one exits 0, check its `manifest.json` names only bare clip files, then copy that language's clips and `manifest.json` into `content/dino/<book>/audio/<lang>/`. Not more than three until a wider run is measured. For more than one book use `render_all.py`.
+- **One book, three languages at a time** (measured 2026-11-18, `docs/plan/notes/2026-11-18-premade-audio-parallel.md`: about 1:43 a language against 3:45 one by one) is the recipe for a single book with `generate.py` by hand: the lock allows one run per output folder, so give each process its own scratch `--out <scratch>/pa-<lang>` (empty, or holding only that language's earlier batch state), run at most three at once (`xargs -P3`), and when one exits 0, check its `manifest.json` names only bare clip files, then copy that language's clips and `manifest.json` into `content/dino/<book>/audio/<lang>/`. Not more than three until a wider run is measured. For more than one book use `render_all.py`.
 - **429 "exceeded its monthly spending cap"** is the Gemini project's spend cap, not a rate limit: stop, don't resubmit, and ask the user to raise it at https://ai.studio/spend; jobs already submitted wait (`BATCH_STATE_RUNNING`, all requests pending) and a rerun polls them once the cap is raised.
 
 ## Encoding
@@ -169,13 +166,10 @@ python tools/dino/premade-audio/generate.py --sentences tmp/pigs-fa.json --batch
 `ffmpeg` (on PATH or `$FFMPEG`), native `aac` encoder, mono 48 kb/s, `-movflags +faststart`, leading and trailing silence cut at -50 dB with a 0.05 s pad kept
 (`silenceremove` forward and on the reversed audio). Without ffmpeg the run exits with a message; `--format wav` keeps the vendor's WAV (24 kHz mono 16-bit) instead.
 
-## Request shape (docs read 2026-11-03)
+## Request shape
 
-Gemini Interactions API, single speaker: https://aistudio.google.com/docs/speech-generation (the ai.google.dev URL redirects there). `POST /v1beta/interactions`,
-model `gemini-3.8-flash-tts`, text part with a `speech_metadata` annotation (`style`), `generation_config.speech_config: [{"voice": ...}]`, WAV in
-`steps[].content[]` (`type: "audio"`). Proven live for one sentence (voice Hali) in A0. Voices Hali, Elio, Cleo are not in the doc's 30-voice list (the extended voice library).
+`models/gemini-3.8-flash-tts:batchGenerateContent`, single speaker: the shapes are in the docstring of `batch.py`. The clip names hold a hash of the older Interactions request (`adapter_gemini.py`, `settings_request`): it is never sent and must not change, or every clip is recorded again. Voices Hali, Elio, Cleo are not in the doc's 30-voice list (the extended voice library).
 
 ## Known gaps
 
 - Voices in `audio-cast.json` other than Hali are chosen from the documented descriptors, not yet heard.
-- The day count is rolling, not Pacific-calendar; it can wait a little longer than needed, never go over.

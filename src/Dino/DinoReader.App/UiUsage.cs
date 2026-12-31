@@ -33,7 +33,6 @@ internal static class UiScreen
 			changed = Tracker.Show(screen, owner);
 		}
 
-		AreaChanged();
 		if (changed && UiScreens.CountsShown(screen)) // Slice 724 part A: the new-books pop-up's showing is Slice 712's count, never a second one here
 		{
 			CountShown();
@@ -72,25 +71,9 @@ internal static class UiScreen
 			restored = Tracker.Restore(closed);
 		}
 
-		AreaChanged();
 		if (restored is not null && UiScreens.CountsShown(restored) && UiScreens.CountsRestoreAfter(leaving)) // a pop-up that is only a name leaves the screen beneath counted already
 		{
 			UiUsage.Screen(UiScreenActions.Shown);
-		}
-	}
-
-	// Slice 691: the lock's clock follows the screen (Store 2 minutes, other grown-up places 30 seconds, a story never adds time).
-	private static void AreaChanged() => IPlatformApplication.Current?.Services.GetService<GrownUpMode>()?.ScreenChanged();
-
-	/// <summary>The screen the grown-up's lock rules read (<see cref="UiScreenTracker.LockScreen"/>): <see cref="Current"/>, but the screen beneath while the rate popup is up.</summary>
-	public static string ForLock
-	{
-		get
-		{
-			lock (Gate)
-			{
-				return Tracker.LockScreen;
-			}
 		}
 	}
 
@@ -147,36 +130,10 @@ internal static class UiUsage
 	/// <summary>Counts a press of <paramref name="control"/> (a <see cref="UiControls"/> name) on the current screen.</summary>
 	public static void Tap(string control)
 	{
-		NoteGrownUpTap(UiScreen.ForLock, control);
-		TapQuiet(control);
-	}
-
-	/// <summary>Counts a press like <see cref="Tap"/> but never puts the lock's time back: the reading-language list (button, rows, scrim) is the child's, even when it is open on Store or Settings (Slice 418 decision 13).</summary>
-	public static void TapQuiet(string control)
-	{
 		string screen = UiScreen.Current;
-		UndoChildPress(control);
 		if (screen != UiScreens.None)
 		{
 			Record(UsageEventName.Tap, UiUsageDetail.Tap(screen, control));
-		}
-	}
-
-	/// <summary>Slice 691: a press of <paramref name="control"/> that did nothing (a greyed-out button) is still the child's when it is a Books child press: the touch that began it does not restart the time. A grown-up control does not undo.</summary>
-	public static void UndoChildPress(string control)
-	{
-		if (LockTapRules.IsChildPress(UiScreen.ForLock, control))
-		{
-			IPlatformApplication.Current?.Services.GetService<GrownUpMode>()?.UndoTouch(); // the touch that began this press restarted the time before the press was known to be the child's
-		}
-	}
-
-	/// <summary>Slice 691: a press the child owns on the Books list (a row or the scrim of the reading-language list) is no grown-up action: the touch that began it does not restart the time. Does nothing on other screens.</summary>
-	public static void UndoBooksTouch()
-	{
-		if (UiScreen.ForLock == UiScreens.CornerBooks)
-		{
-			IPlatformApplication.Current?.Services.GetService<GrownUpMode>()?.UndoTouch();
 		}
 	}
 
@@ -201,39 +158,12 @@ internal static class UiUsage
 		Record(name, detail);
 	}
 
-	// Slice 418 item 5: every counted press goes through here (SilentButtonGuardTests), so this is where a grown-up tap puts the shelf's 30 seconds back to full; reading and page turns never do.
-	private static void NoteGrownUpTap(string screen, string control)
-	{
-		if (LockTapRules.IsGrownUpTap(screen, control))
-		{
-			GrownUpTapNow();
-		}
-	}
-
-	/// <summary>An uncounted press, toggle, drag or key inside a grown-up place (Store, Settings, a ••• sheet, their sub-pages): the lock's time starts again. Does nothing on the shelf, in the story or in onboarding.</summary>
-	public static void NoteGrownUp()
-	{
-		if (LockTapRules.IsGrownUpScreen(UiScreen.ForLock))
-		{
-			GrownUpTapNow();
-		}
-	}
-
-	/// <summary>A key press: puts the lock's time back only inside Store, Settings, their sub-pages, a ••• sheet or the reorder mode; keys on the Books list or in the reader never do (<see cref="LockTapRules.IsGrownUpKey"/>).</summary>
-	public static void NoteGrownUpKey(bool sheetOrReorderOpen)
-	{
-		if (LockTapRules.IsGrownUpKey(UiScreen.ForLock, sheetOrReorderOpen))
-		{
-			GrownUpTapNow();
-		}
-	}
-
-	private static void GrownUpTapNow() => IPlatformApplication.Current?.Services.GetService<GrownUpMode>()?.GrownUpTap();
+	/// <summary>Slice 774 part A: a visit's lock closed. One count per real change from open to locked; the detail is one of <see cref="LockCloseDetails"/>, never anything about the person.</summary>
+	public static void LockClosed(LockCloseDetail detail) => Record(UsageEventName.LockClosed, LockCloseDetails.NameOf(detail));
 
 	/// <summary>Counts that <paramref name="setting"/> now has <paramref name="value"/> (both from <see cref="UiSettings.Values"/>); anything else is dropped here, before it is queued.</summary>
 	public static void Setting(string setting, string value)
 	{
-		NoteGrownUp(); // a switch or choice in Settings is a grown-up tap even when no counted press came with it (Slice 418 decision 13)
 		if (UiSettings.Values.TryGetValue(setting, out IReadOnlyList<string>? allowed) && allowed.Contains(value))
 		{
 			Record(UsageEventName.SettingChanged, UiUsageDetail.Setting(setting, value));

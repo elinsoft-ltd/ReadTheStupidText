@@ -146,7 +146,6 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		GalleryRoot.Children.Add(_reorder);
 		_reorder.DoneRequested += DoneReorderAsync;
 		_reorder.CancelRequested += CancelReorder;
-		_reorder.Activity += _mode.GrownUpTap; // a drag or a key in the reorder mode keeps the shelf unlocked (Slice 418 decision 13)
 	}
 
 	// The same list as the reading page (88): one pick for all books, remembered. The tile titles follow it (Slice 323, Decision 173).
@@ -475,8 +474,6 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			ForgetUnlock(); // Slice 629: a lock that came while another page was in front was not heard
 		}
 
-		_mode.CountdownChanged -= OnCountdownChanged;
-		_mode.CountdownChanged += OnCountdownChanged;
 		_mode.Locked -= OnLocked;
 		_mode.Locked += OnLocked;
 		StoreClient store = _services.GetRequiredService<StoreClient>();
@@ -559,7 +556,6 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		SyncTabViews();
 		CancelSheetCount();
 		_mode.PropertyChanged -= OnModeChanged;
-		_mode.CountdownChanged -= OnCountdownChanged;
 		_mode.Locked -= OnLocked;
 		_lockOverlay.HideAll();
 		_services.GetRequiredService<StoreClient>().LibraryChanged -= OnLibraryChanged;
@@ -740,40 +736,30 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		bool unlocked = _mode.IsGrownUp;
 		_tabs.Locked = !unlocked;
 		ShowChip();
-		UpdateCountdown();
+		_chip.ShowText();
 		_shelfHeader.SetChipShown();
 		LockLog(unlocked ? "unlocked" : "locked");
 	}
 
-	// The seconds on the chip and on the rail's line; raised once a second while unlocked (GrownUpMode.CountdownChanged, from any thread).
-	private void OnCountdownChanged() => MainThread.BeginInvokeOnMainThread(UpdateCountdown);
-
-	private void UpdateCountdown()
+	// A story locks just before the reading page covers the shelf: its message stays pending and OnAppearing tells it after Back (ShelfLockRules.TellsNow).
+	private void OnLocked(LockCloseDetail detail)
 	{
-		int seconds = _mode.Clock.SecondsLeft;
-		_chip.SetSeconds(seconds);
-		_tabs.SetSeconds(seconds);
+		if (ShelfLockRules.TellsNow(detail))
+		{
+			MainThread.BeginInvokeOnMainThread(ShowPendingLockMessage);
+		}
 	}
 
-	private void OnLocked(LockReason reason) => MainThread.BeginInvokeOnMainThread(ShowPendingLockMessage);
-
-	// "Locked again: no grown-up taps for 30 seconds." after the timer, "Locked." after a tap on the lock (mock L7). Told once; a lock that happened under another page is told when this page appears.
+	// "Locked." after a tap on the lock, after buying or after a story (mock L7). Told once; a lock that happened under another page is told when this page appears.
 	private void ShowPendingLockMessage()
 	{
-		LockArea area = _mode.PendingArea; // Slice 691: read before the message is taken; the Store's says "2 minutes"
-		LockReason? reason = _mode.TakePendingMessage();
-		ShelfLockMessage message = ShelfLockRules.MessageFor(reason, area);
-		if (message == ShelfLockMessage.None)
+		LockCloseDetail? reason = _mode.TakePendingMessage();
+		if (ShelfLockRules.MessageFor(reason) == ShelfLockMessage.None)
 		{
 			return;
 		}
 
-		_lockOverlay.ShowToast(message switch
-		{
-			ShelfLockMessage.LockedAgain => AppResources.Lock_LockedAgain,
-			ShelfLockMessage.LockedAgainStore => AppResources.Lock_LockedAgainStore,
-			_ => AppResources.Lock_LockedByHand,
-		});
+		_lockOverlay.ShowToast(AppResources.Lock_LockedByHand);
 		LockLog($"message reason={reason}");
 	}
 
@@ -796,7 +782,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		if (_mode.IsGrownUp)
 		{
 			await CloseSettingsSubPageAsync(); // a language change made on a sub-page is saved through its own Back; a busy one is closed by the lock all the same
-			_mode.Lock(LockReason.ByHand);
+			_mode.Lock(LockCloseDetail.Tap);
 			return;
 		}
 
@@ -911,13 +897,14 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		bool applied = false;
 		Dictionary<string, string> stamps = await Task.Run(() => ShelfTileSync.StampsOf(stories)); // off the main thread: a hash of each story, to tell which tiles really changed (Slice 601)
 		IReadOnlyList<StoreItem> listed = await ChildShelfListAsync(); // Slice 775 C1: the last list kept on the phone (no network wait), only for the child's shelf
+		ChildShelfPrep prep = await ChildShelfPrepAsync(listed, titleLanguage); // Slice 775 C1c: the cover files in the cache and the shown titles, worked out off the main thread
 #if DEBUG
 		var rebuildClock = Stopwatch.StartNew();
 #endif
 		await OnUiThreadAsync(() =>
 		{
 			using var span = MainThreadSpans.Measure(nameof(RebuildShelfAsync)); // the main-thread part of RefreshShelfAsync/RebuildShelfAsync (the rest of both awaits)
-			applied = ApplyBuiltShelf(stories, appLanguage, titleLanguage, stamps, listed);
+			applied = ApplyBuiltShelf(stories, appLanguage, titleLanguage, stamps, listed, prep);
 		});
 #if DEBUG
 		DinoReader.Testing.LayoutPassTrace.Note($"[Subscription] shelf rebuild ms={rebuildClock.ElapsedMilliseconds} applied={applied}"); // Slice 601: the main-thread time of one rebuild, next to the [Layout] slow lines the layout trace writes
@@ -940,7 +927,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	}
 #endif
 
-	private bool ApplyBuiltShelf(IReadOnlyList<Story> stories, string appLanguage, string titleLanguage, IReadOnlyDictionary<string, string> stamps, IReadOnlyList<StoreItem> listed)
+	private bool ApplyBuiltShelf(IReadOnlyList<Story> stories, string appLanguage, string titleLanguage, IReadOnlyDictionary<string, string> stamps, IReadOnlyList<StoreItem> listed, ChildShelfPrep prep)
 	{
 		if (Handler is null)
 		{
@@ -964,7 +951,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		{
 			IReadOnlyList<ArrivingBook> dark = DarkCovers(stories); // Slice 596: the books on their way come first, locked or unlocked, where their own tiles will stand
 			List<StoryTile> books = listed.Count > 0 && !_mode.IsGrownUp
-				? ChildShelfTiles(stories, listed, sales, titleLanguage, dark) // Slice 775 C1: the child's shelf is Core's ShelfBooks list
+				? ChildShelfTiles(stories, listed, sales, titleLanguage, dark, prep) // Slice 775 C1: the child's shelf is Core's ShelfBooks list
 				: GalleryItems.Build(WithoutArriving(shown, dark), _library, _mode, story => _services.GetRequiredService<StoryTranslator>().ShelfTitle(story, titleLanguage), story => sales.IsLocked(story), story => LockedBookPrice(sales, story), story => sales.IsUnbought(story), story => IsLockedFinishing(sales, story));
 			built = [.. ArrivingTiles(dark, titleLanguage), .. books];
 		}
@@ -1634,7 +1621,6 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 
 	bool IDinoKeyTarget.Handle(DinoKeyAction action, DinoKey key)
 	{
-		UiUsage.NoteGrownUpKey(_reorder.IsVisible || BookInfo.IsVisible); // a key inside Store, Settings, a sheet or reorder is a grown-up tap; a key on Books never is (Slice 418 decision 13)
 		if (_reorder.IsVisible)
 		{
 			return HandleReorderKey(action); // Slice 264: Esc cancels the reorder mode, Enter is Done (Space lifts and drops a book)
@@ -1791,7 +1777,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		{
 			if (!await TrySaveOrderAsync(ids))
 			{
-				await LockHolds.WhileAsync("alert", () => DisplayAlertAsync(AppResources.Reorder_SaveFailedTitle, AppResources.Reorder_SaveFailedBody, AppResources.Common_Ok));
+				await DisplayAlertAsync(AppResources.Reorder_SaveFailedTitle, AppResources.Reorder_SaveFailedBody, AppResources.Common_Ok);
 				return; // the mode stays open with the edited order; Done tries again, Cancel leaves
 			}
 
@@ -1911,10 +1897,6 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		if (_reorder.IsVisible || Environment.TickCount64 < _suppressTapUntil)
 		{
 			SheetLog(_reorder.IsVisible ? "open dropped: reorder mode is open" : "open dropped: tap suppressed after a press");
-			if (!_reorder.IsVisible)
-			{
-				UiUsage.UndoBooksTouch(); // Slice 691: a child's cover touch that opens nothing keeps no time (reorder mode is a grown-up action; a hold that opened the ••• sheet already counted as one)
-			}
 
 			return;
 		}
@@ -2131,14 +2113,14 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private async Task LeaveAndReadAsync(Story story)
 	{
 #if DEBUG
-		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[GrownUps] read-now opens {story.Id} and stays unlocked"); // the corner-read-now flow's expect-log marker (RTST-TEST tag)
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[GrownUps] read-now opens {story.Id} and locks"); // the corner-read-now flow's expect-log marker (RTST-TEST tag)
 #endif
 		if (_services.GetRequiredService<BookSales>().IsLocked(story))
 		{
 			return; // Slice 384: a book the ended subscription locked is not opened; it offers Subscribe again and Buy this book
 		}
 
-		// Slice 418 decision 6: reading neither resets nor locks, as a cover tap; the shelf stays unlocked and says nothing when the grown-up comes back.
+		// Slice 774: a story opened to read locks the shelf (StoryActions.ReadAsync); a cover tap on the locked shelf changes nothing.
 		await ReadFromShelfAsync(story, ReadOrigins.Corner);
 	}
 
@@ -2350,14 +2332,14 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 
 		if (outcome == BuyOutcome.Failed && _mode.IsGrownUp)
 		{
-			await LockHolds.WhileAsync("alert", () => DisplayAlertAsync(AppResources.Store_Title, AppResources.Store_BuyFailed, AppResources.Common_Ok)); // as the store page does: a purchase that did not go through says so
+			await DisplayAlertAsync(AppResources.Store_Title, AppResources.Store_BuyFailed, AppResources.Common_Ok); // as the store page does: a purchase that did not go through says so
 		}
 		else if (outcome == BuyOutcome.NotForSale && _mode.IsGrownUp)
 		{
-			await LockHolds.WhileAsync("alert", () => DisplayAlertAsync(AppResources.Store_Title, AppResources.Store_NotForSaleNow, AppResources.Common_Ok));
+			await DisplayAlertAsync(AppResources.Store_Title, AppResources.Store_NotForSaleNow, AppResources.Common_Ok);
 		}
 		else if (outcome == BuyOutcome.StoreUnreachable && _mode.IsGrownUp
-			&& await LockHolds.WhileAsync("alert", () => DisplayAlertAsync(AppResources.Store_Title, AppResources.Store_Unreachable, AppResources.Store_TryAgain, AppResources.Common_Cancel)))
+			&& await DisplayAlertAsync(AppResources.Store_Title, AppResources.Store_Unreachable, AppResources.Store_TryAgain, AppResources.Common_Cancel))
 		{
 			await BuyLapsedBookAsync(story); // Slice 647a: the store could not be asked: Try again
 		}
@@ -2386,10 +2368,10 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 
 		if (PurchaseText.OffersTryAgain(outcome))
 		{
-			return await LockHolds.WhileAsync("alert", () => DisplayAlertAsync(AppResources.Store_Title, text, AppResources.Store_TryAgain, AppResources.Common_Cancel)) && _mode.IsGrownUp;
+			return await DisplayAlertAsync(AppResources.Store_Title, text, AppResources.Store_TryAgain, AppResources.Common_Cancel) && _mode.IsGrownUp;
 		}
 
-		await LockHolds.WhileAsync("alert", () => DisplayAlertAsync(AppResources.Store_Title, text, AppResources.Common_Ok));
+		await DisplayAlertAsync(AppResources.Store_Title, text, AppResources.Common_Ok);
 		return false;
 	}
 

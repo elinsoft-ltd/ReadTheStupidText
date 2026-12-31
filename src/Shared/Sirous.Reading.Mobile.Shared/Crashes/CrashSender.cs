@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Text;
 using Sirous.Reading.Application.Crashes;
+using Sirous.Reading.Mobile.Shared.Usage;
 
 namespace Sirous.Reading.Mobile.Shared.Crashes;
 
@@ -10,7 +11,8 @@ namespace Sirous.Reading.Mobile.Shared.Crashes;
 /// <param name="RemoteEnabled">True while the remote config switches crash reports on (default off).</param>
 /// <param name="RemoteKnown">True once a real config backs <paramref name="RemoteEnabled"/>; false while it is only the default. Either way the pending reports are kept (a stale or default "off" never deletes them).</param>
 /// <param name="RefreshRemote">Fetches the remote config (the app's own client; it joins a fetch already running).</param>
-public sealed record CrashSendOptions(string BaseAddress, Func<bool> RemoteEnabled, Func<bool> RemoteKnown, Func<Task> RefreshRemote);
+/// <param name="ClientLabel">Slice 786 F: the label header added to each post to the app's own host (a queued report and a user report); null (RTST) adds none.</param>
+public sealed record CrashSendOptions(string BaseAddress, Func<bool> RemoteEnabled, Func<bool> RemoteKnown, Func<Task> RefreshRemote, ClientLabelSource? ClientLabel = null);
 
 /// <summary>
 /// Posts the pending crash reports to <c>POST /api/crash</c> on the app's host (Slice 227), off the UI thread and a little after the first screen. A report is
@@ -36,7 +38,17 @@ internal sealed class CrashSender(
     private static readonly HttpClient StubHttp = new(new SocketsHttpHandler { UseCookies = false, AllowAutoRedirect = false }) { Timeout = Timeout.InfiniteTimeSpan };
 #endif
 
+    // Slice 786 F: the user report is posted through the static PostBodyAsync, so the label is kept here when the sender is made (null leaves an earlier one in place).
+    private static volatile ClientLabelSource? _label;
+
     private readonly SemaphoreSlim _sending = new(1, 1);
+    private readonly bool _labelKept = KeepLabel(options.ClientLabel);
+
+    private static bool KeepLabel(ClientLabelSource? label)
+    {
+        _label = label ?? _label;
+        return label is not null;
+    }
 
     public async Task RunAfterStartAsync()
     {
@@ -179,7 +191,9 @@ internal sealed class CrashSender(
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
             timeout.CancelAfter(RequestTimeout);
             using var content = new StringContent(body, Encoding.UTF8, "application/json");
-            using HttpResponseMessage response = await ClientFor().PostAsync(new Uri(new Uri(address), CrashPath), content, timeout.Token).ConfigureAwait(false);
+            using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(new Uri(address), CrashPath)) { Content = content };
+            ClientLabelSource.ApplyTo(_label, request);
+            using HttpResponseMessage response = await ClientFor().SendAsync(request, timeout.Token).ConfigureAwait(false);
             return response.StatusCode;
         }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)

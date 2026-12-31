@@ -44,7 +44,6 @@ public partial class TourUsageAndRemovalTests
         int menuPressed = session.IndexOf("public static bool MenuPressed(bool busy)", StringComparison.Ordinal);
         string body = session[menuPressed..session.IndexOf("private static void Evaluate()", menuPressed, StringComparison.Ordinal)];
         Assert.True(body.IndexOf("Progress.Complete()", StringComparison.Ordinal) < body.IndexOf("Remove();", StringComparison.Ordinal), "done is stored before the layer goes");
-        Assert.True(body.IndexOf("Progress.Complete()", StringComparison.Ordinal) < body.IndexOf("TourLock.ReleaseAll();", StringComparison.Ordinal), "done is stored before the hold goes");
         Assert.True(body.IndexOf("Progress.Complete()", StringComparison.Ordinal) < body.IndexOf("Count(TourUsage.Done)", StringComparison.Ordinal), "done is stored before it is counted");
     }
 
@@ -90,7 +89,7 @@ public partial class TourUsageAndRemovalTests
 
         Assert.Contains("TourSession.BeginAfterSetup()", route);
         Assert.Contains("mode.SelectTab(CornerTab.Store)", route);
-        Assert.Contains("TourSession.EnterSetup()", route);
+        Assert.DoesNotContain("TourSession.EnterSetup()", route); // Slice 774: no clock is held from the setup pages any more
     }
 
     [Fact]
@@ -215,15 +214,14 @@ public partial class TourUsageAndRemovalTests
     }
 
     [Fact]
-    public void EveryBreakOffFindsTheLayerAndTheHoldGone()
+    public void EveryBreakOffFindsTheLayerGone()
     {
         string session = App("Tour", "TourSession.cs");
 
         Assert.Contains("public static void Detach(TourHost host)", session); // the page leaves
         Assert.Contains("public static void OnLocked()", session); // the shelf locks
         Assert.Contains("DinoFallbacks.Report(FallbackArea.Ui, FallbackReason.TapFailed);", session); // an exception in the layer is reported and the layer goes down
-        Assert.Contains("TourLock.Leave(TourSurface.Overlay);", session);
-        Assert.Contains("mode.PropertyChanged +=", session); // the unlock renews the hold, the lock releases it
+        Assert.Contains("mode.PropertyChanged +=", session); // the lock takes the layer down
     }
 
     // Slice 701 part F: old-app users.

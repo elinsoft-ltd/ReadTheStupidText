@@ -28,7 +28,7 @@ const skip = bash ? false : 'no usable bash (Git Bash on Windows, bash elsewhere
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 // A fake `dotnet` that lists one SDK.
-const fakeDotnet = '#!/usr/bin/env bash\n[ "$1" = "--list-sdks" ] && echo "11.0.100 [/x]"\nexit 0\n';
+const fakeDotnet = '#!/usr/bin/env bash\n[ "$1" = "--list-sdks" ] && echo "11.0.101 [/x]"\nexit 0\n';
 
 function stub(dir, name, body) {
   writeFileSync(join(dir, name), `#!/usr/bin/env bash\n${body}\n`);
@@ -125,7 +125,7 @@ test('SDK already installed: skips, no download', () => {
 test('source (a) works: env lines written, docker never called', () => {
   const t = setup({ curl: curlOk, docker: dockerOk });
   assert.equal(t.r.status, 0, t.r.stderr);
-  assert.match(t.r.stdout, /11\.0\.100 ready via dotnet-install\.sh \(dot\.net\) in \d+s/);
+  assert.match(t.r.stdout, /11\.0\.101 ready via dotnet-install\.sh \(dot\.net\) in \d+s/);
   assert.match(t.envText, /export DOTNET_ROOT=".*\/home\/\.dotnet"/);
   assert.match(t.envText, /export PATH=".*\/\.dotnet:.*\/\.dotnet\/tools:\$PATH"/);
   assert.match(t.envText, /DOTNET_CLI_TELEMETRY_OPTOUT=1/);
@@ -138,7 +138,7 @@ test('source (a) fails, (b) works: mcr image copied, env lines written', () => {
   const t = setup({ curl: curlFail, docker: dockerOk });
   assert.equal(t.r.status, 0, t.r.stderr);
   assert.match(t.r.stdout, /ready via mcr\.microsoft\.com image/);
-  assert.match(t.callText, /docker pull mcr\.microsoft\.com\/dotnet\/sdk:11\.0\.100/);
+  assert.match(t.callText, /docker pull mcr\.microsoft\.com\/dotnet\/sdk:11\.0\.101/);
   assert.match(t.callText, /docker cp cid123:\/usr\/share\/dotnet\/\./);
   assert.match(t.callText, /docker rm cid123/);
   assert.match(t.envText, /export DOTNET_ROOT=/);
@@ -157,12 +157,12 @@ test('both fail: loud warning naming each error, exit 0, no env lines', () => {
 
 // A fake dotnet that lists an SDK but only starts (--version) with invariant globalization (no libicu).
 const noIcuDotnet = `#!/usr/bin/env bash
-[ "$1" = "--list-sdks" ] && { echo "11.0.100 [/x]"; exit 0; }
+[ "$1" = "--list-sdks" ] && { echo "11.0.101 [/x]"; exit 0; }
 [ "$DOTNET_SYSTEM_GLOBALIZATION_INVARIANT" = "1" ] && exit 0
 echo "Couldn't find a valid ICU package" >&2; exit 134
 `;
 const brokenDotnet = `#!/usr/bin/env bash
-[ "$1" = "--list-sdks" ] && { echo "11.0.100 [/x]"; exit 0; }
+[ "$1" = "--list-sdks" ] && { echo "11.0.101 [/x]"; exit 0; }
 exit 134
 `;
 
@@ -225,7 +225,7 @@ test('finding 2 (round 2): another hook\'s DOTNET_ROOT without our PATH line sti
 });
 
 test('finding 1 (round 2): global.json asks 11.0.200, an installed 11.0.203 counts as present', () => {
-  const dotnet = fakeDotnet.replace('11.0.100', '11.0.203');
+  const dotnet = fakeDotnet.replace('11.0.101', '11.0.203');
   const t = setup({ preinstalled: true, dotnet, globalVersion: '11.0.200', curl: curlFail, docker: dockerFail });
   assert.match(t.r.stdout, /11\.0\.203 already in .*skipped/);
   assert.equal(t.callText, '');
@@ -236,6 +236,21 @@ test('finding 1 (round 2): an SDK of another feature band does not count', () =>
   const t = setup({ preinstalled: true, globalVersion: '11.0.200', curl: curlFail, docker: dockerFail });
   assert.doesNotMatch(t.r.stdout, /skipped/);
   assert.match(t.r.stdout, /No \.NET SDK in this cloud session/);
+  rmSync(t.root, { recursive: true, force: true });
+});
+
+test('Slice 729: an installed 11.0.100 is below the 11.0.101 floor and does not count', () => {
+  const dotnet = fakeDotnet.replace('11.0.101', '11.0.100');
+  const t = setup({ preinstalled: true, dotnet, curl: curlFail, docker: dockerFail });
+  assert.doesNotMatch(t.r.stdout, /skipped/);
+  assert.match(t.r.stdout, /No \.NET SDK in this cloud session/);
+  rmSync(t.root, { recursive: true, force: true });
+});
+
+test('Slice 729: an installed 11.0.102 is at or above the 11.0.101 floor and counts', () => {
+  const dotnet = fakeDotnet.replace('11.0.101', '11.0.102');
+  const t = setup({ preinstalled: true, dotnet, curl: curlFail, docker: dockerFail });
+  assert.match(t.r.stdout, /11\.0\.102 already in .*skipped/);
   rmSync(t.root, { recursive: true, force: true });
 });
 
@@ -269,10 +284,10 @@ test('finding 5: running twice writes the block once', () => {
 });
 
 test('finding 7: exact image tag fails, the major.minor tag works', () => {
-  const dockerTagFallback = dockerOk.replace('pull) exit 0;;', 'pull) case "$2" in *:11.0.100) echo denied >&2; exit 1;; *) exit 0;; esac;;');
+  const dockerTagFallback = dockerOk.replace('pull) exit 0;;', 'pull) case "$2" in *:11.0.101) echo denied >&2; exit 1;; *) exit 0;; esac;;');
   const t = setup({ curl: curlFail, docker: dockerTagFallback });
   assert.match(t.r.stdout, /ready via mcr\.microsoft\.com image/);
-  assert.match(t.callText, /docker pull mcr\.microsoft\.com\/dotnet\/sdk:11\.0\.100/);
+  assert.match(t.callText, /docker pull mcr\.microsoft\.com\/dotnet\/sdk:11\.0\.101/);
   assert.match(t.callText, /docker pull mcr\.microsoft\.com\/dotnet\/sdk:11\.0\r?\n/);
   rmSync(t.root, { recursive: true, force: true });
 });

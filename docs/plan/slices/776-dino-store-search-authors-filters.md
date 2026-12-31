@@ -11,7 +11,7 @@ split-ok: the owner asked on 2026-12-30 to "split the work into slices"; search 
 
 **Touches:** `src/Dino/DinoReader.Core/StoreFilter.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Home.cs` (over 20 lines), `worker/stories.ts` (over 20 lines); each part below has its own full line
 
-**Starts after:** part A: none. Part B: none. Part C: Slice 775 parts A and E.
+**Starts after:** part A: Slice 786 part B. Part B: none. Part C: Slice 775 parts A and E.
 
 ## Why
 
@@ -40,7 +40,7 @@ Owner: the quotes above; Decisions 178 and 179 stay.
 
 Decided by this session (the first two were in the plan the owner answered with "plan it"):
 
-- **Author names per language** come from one shared list in the repo, `worker/author-names.json`: each writer once, with the name in all 22 languages. The Worker adds `authorNames` to each book in the list. The job that publishes a book fails when its writer is not in the list. The owner checks the Farsi names; well-known writers use the name printed on books in that language.
+- **Author names per language** live only in the database table `author_names` (Slice 786; owner, 2026-12-30: "2- agreed"): each writer once, with the name in all 22 languages. They are changed by asking a session, through the skill `author-names`. The Worker adds `authorNames` to each book in the list. The job that publishes a book fails when its writer has no names in the table. The owner checks the Farsi names; well-known writers use the name printed on books in that language.
 - **Ages:** a book is in 1–5 or 6–9 when its own range overlaps it, so the 8–10 book is under 6–9.
 - An author is found by the name in any of the user's story languages and by the original name.
 - Chinese and Japanese write no spaces between words, so there a match anywhere in the title or name counts.
@@ -53,10 +53,10 @@ Decided by this session (the first two were in the plan the owner answered with 
 ## Work
 
 **A. Author names per language, and search**
-**Touches, part A:** `worker/author-names.json` (new) (over 20 lines), `worker/author-names.ts` (new) (over 20 lines), `worker/author-names.test.mjs` (new) (over 20 lines), `worker/stories.ts` (over 20 lines), `worker/stories-contract.test.mjs` (under 20 lines), `.github/scripts/publish-store-books.mjs` (under 20 lines), `.github/scripts/publish-store-books.test.mjs` (under 20 lines), `src/Dino/DinoReader.Core/StoreCatalog.cs` (over 20 lines), `src/Dino/DinoReader.Core/StoreSearch.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/SearchText.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Search.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Home.cs` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml` (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/StoreSearch*.resx` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/StoreSearchTests.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `.maestro/dino/store-search.yaml` (new) (over 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+**Touches, part A:** `.claude/skills/author-names/SKILL.md` (new) (over 20 lines), `tools/dino/authors/author-names.mjs` (new) (over 20 lines), `tools/dino/authors/author-names.test.mjs` (new) (over 20 lines), `CLAUDE.md` (under 20 lines), `worker/author-names.ts` (new) (over 20 lines), `worker/author-names.test.mjs` (new) (over 20 lines), `worker/stories.ts` (over 20 lines), `worker/stories-contract.test.mjs` (under 20 lines), `.github/scripts/publish-store-books.mjs` (under 20 lines), `.github/scripts/publish-store-books.test.mjs` (under 20 lines), `src/Dino/DinoReader.Core/StoreCatalog.cs` (over 20 lines), `src/Dino/DinoReader.Core/StoreSearch.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/SearchText.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Search.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Home.cs` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml` (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/StoreSearch*.resx` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/StoreSearchTests.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `.maestro/dino/store-search.yaml` (new) (over 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** none
 
-- [ ] **A1.** `authorNames` in the list from the shared names, with the publish check. Old apps ignore it; the new app without it uses the one name.
+- [ ] **A1.** `authorNames` in the list from `author_names`, with the publish check. The skill `author-names` shows, adds and changes a writer's names, and fills the 5 writers of today in all 22 languages; it writes only that table and reads the live list until the change is there. Old apps ignore it; the new app without it uses the one name.
 - [ ] **A2.** `SearchText`: one form for comparing (case, accents, Arabic and Persian ye and kaf, alef forms, te marbuta and he, vowel marks, the Turkish dotted and dotless i) and the word starts.
 - [ ] **A3.** The search field on the store's home and "All books", the results page with Authors and Stories, the matched part marked, Clear, "nothing found", and the line that says which languages are searched. Results update while typing; the keyboard's Back and Windows' Esc leave it.
 - [ ] **A4.** The two search events, each with a test that no typed text is in them.

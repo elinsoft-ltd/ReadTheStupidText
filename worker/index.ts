@@ -21,6 +21,9 @@ import { handleEvents, handleRtstEvents, isEventsPath } from "./events";
 import type { EventsEnv, RtstEventsEnv } from "./events";
 import { ninjalogTee } from "./ninjalog";
 import type { NinjalogEnv } from "./ninjalog";
+import { BOOK_SYNC_PATH, handleBookSync, runBookSync } from "./book-sync";
+import { BOOK_PRICES_PATH, handleBookPrices } from "./book-prices";
+import type { BookSyncEnv } from "./book-sync";
 import { handleStories, isStoryPath, refreshStoreTags } from "./stories";
 import type { CatalogueRuntime, WindowsTicketSource } from "./stories";
 import { serviceTicket } from "./entitlements/microsoft";
@@ -127,8 +130,10 @@ function appsCatalogueFor(ctx: ExecutionContext): CatalogueRuntime {
   return { ...catalogueFor(ctx), oldOnlyOnFailure: true };
 }
 
-function serveStories(request: Request, url: URL, env: Env, site: ResolvedSite, ctx: ExecutionContext): Promise<Response> | Response {
+function serveStories(request: Request, url: URL, env: Env & StatsEnv & BookSyncEnv, site: ResolvedSite, ctx: ExecutionContext): Promise<Response> | Response {
   if (site.product !== Product.DinoReader) return new Response("Not found", { status: 404 });
+  if (site.path === BOOK_SYNC_PATH) return handleBookSync(request, env); // Slice 786 A4: the publish job's call, answered before the list's GET-only rule
+  if (site.path === BOOK_PRICES_PATH) return handleBookPrices(request, env); // Slice 786 E2: the daily price job's call, same key
   const pathPrefix = site.home === "/" ? "" : DINO_PATH_PREFIX;
   const paid = paidGateFor(env);
   return handleStories(withPath(request, url, site.path), env, pathPrefix, serveObject, paid.gate, paid.ticket, paid.subscription, appsCatalogueFor(ctx), paid.purchaseTest);
@@ -223,7 +228,7 @@ function serveStats(request: Request, url: URL, env: StatsEnv, site: ResolvedSit
   return isStatsApiPath(site.path) ? handleStats(withPath(request, url, site.path), env) : null;
 }
 
-async function serveAsset(request: Request, env: Env & StatsEnv & NinjalogEnv & ProofSealEnv, ctx: ExecutionContext): Promise<Response> {
+async function serveAsset(request: Request, env: Env & StatsEnv & NinjalogEnv & ProofSealEnv & BookSyncEnv, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
   // Slice 508: campaign short links (go.elinsoft.co.uk/<target>/<campaign>), before every Dino and RTST site rule.
   if (url.hostname === CAMPAIGN_HOST) return handleCampaignLink(request, url, env, (work) => ctx.waitUntil(work));
@@ -256,7 +261,7 @@ async function serveAsset(request: Request, env: Env & StatsEnv & NinjalogEnv & 
 }
 
 export default {
-  async fetch(request: Request, env: Env & StatsEnv & NinjalogEnv & ProofSealEnv, ctx: ExecutionContext): Promise<Response> {
+  async fetch(request: Request, env: Env & StatsEnv & NinjalogEnv & ProofSealEnv & BookSyncEnv, ctx: ExecutionContext): Promise<Response> {
     return withSecurityHeaders(await serveAsset(request, env, ctx));
   },
   // Slice 287: the hourly cron (wrangler "triggers") rolls Analytics Engine into D1; it logs and returns when the STATS binding or token is absent.
@@ -265,6 +270,7 @@ export default {
   async scheduled(controller: ScheduledController, env: Env & StatsEnv & WindowsEnv, ctx: ExecutionContext): Promise<void> {
     if (controller.cron !== WINDOWS_CRON) {
       ctx.waitUntil(runRollup(env));
+      ctx.waitUntil(runBookSync(env)); // Slice 786 A3: the hourly book update, its own waitUntil so neither stops the other
       return;
     }
     ctx.waitUntil(runWindowsPoll(env));

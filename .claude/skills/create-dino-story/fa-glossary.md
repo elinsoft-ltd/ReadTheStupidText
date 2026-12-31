@@ -8,6 +8,7 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
   never the English or Arabic spelling (Sinbad is «سَندباد», Sandbād).
 - **Words** are everyday Farsi, never an Arabic or bookish word a child doesn't say. A word the owner corrects goes
   in the words table with the word it replaces.
+- **A word the voice says wrong while its spelling is right** goes into `tools/dino/premade-audio/say-words.json` the same turn, never into one book's `say`; its book spelling stays (README there).
 - **A word forbidden in every book** also gets an entry in `fa-forbidden.json` in the same round (the book check reads that file, not this one).
 
 ## Names
@@ -74,17 +75,36 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | the lamp | چراغ | Cherāgh | ali-cogia |
 | Crow (the thirsty crow) | کَلاغ | Kalāgh | crow-and-pitcher (the same word as in fox-and-crow, another crow; never «زاغ») |
 | the pitcher | کوزه | Kuzeh | crow-and-pitcher (title «کَلاغ و کوزه»; no short vowel to mark) |
+| the Man (the father) | بابا | Bābā | man-boy-and-donkey (what a child calls him; never the stiff «مَرد») |
+| the Boy (his son) | پسر کوچولو | Pesar kuchulu | man-boy-and-donkey |
+| the Donkey | اُلاغ | Olāgh | man-boy-and-donkey (as in bremen-town-musicians; the Boy calls him «اُلاغ جون») |
+| Grandpa (one of the old men on the road) | پیرمرد | Pir-mard | man-boy-and-donkey (first «یکی از پیرمردا»; not «بابابزرگ», he is not the Boy's) |
+| the Townsman | آقاهه | Āghāhe | man-boy-and-donkey (first «یه آقایی») |
+| the Emperor | پادشاه | Pādeshāh | emperors-new-clothes (the tale's usual Farsi name is «لباس جدید پادشاه»; never «امپراتور» here; people talking to him say «قُربان») |
+| the Minister | وزیر | Vazir | emperors-new-clothes («وزیرِ پیر», "the old Minister"; as in ali-cogia) |
+| the Councillor | مُشاوِر | Moshāver | emperors-new-clothes (the voice reads "mooshavir"; every line with it has a `say` with «مُشآوِر», the owner's pick, 2026-12-30) |
+| Snip (the tall trickster) | چیک | Chik | emperors-new-clothes (from «چیک چیک», the sound of scissors) |
+| Snap (the short trickster) | چاک | Chāk | emperors-new-clothes (the two together: «چیک و چاک») |
+| Dad (in the crowd) | بابا | Bābā | emperors-new-clothes |
+| Crow | کَلاغ | Kalāgh | fox-and-crow (the everyday word; never «زاغ» or «زاغک», the bookish word of the schoolbook poem; Fox's sweet talk calls her «کَلاغ جون», his good morning «کَلاغ خانوم») |
+| Fox (the sly fox) | روباه | Rubāh | fox-and-crow (no short vowel to mark; the same word as in gingerbread-man) |
+| the Queen of all the Birds | مَلِکه‌ی همه‌ی پرنده‌ها | Maleke-ye hame-ye parande-hā | fox-and-crow (marked so the voice says "maleke", queen) |
 | the North Wind | بادِ شُمال | Bād-e shomāl | north-wind-and-sun (the spoken "shomāl", with the damma) |
 | Boreas | بورِئاس | Bore'ās | north-wind-and-sun (the North Wind's name in Greek myth) |
 | Phoebus | فِبوس | Febus | north-wind-and-sun (the Sun's name in Greek myth) |
 | Iris | ایریس | Iris | north-wind-and-sun (the rainbow in Greek myth) |
 | the Sun (the character) | خورشید | Khorshid | north-wind-and-sun (no short vowel to mark; the «و» is silent) |
 | the Traveller | مُسافِر | Mosāfer | north-wind-and-sun |
-
 ## Words
 
 | English | Use | Never | Why |
 |---|---|---|---|
+| sat someone down ("neshund") | نِشوند («نِشوند پشتِ سرِش») | an unmarked «نشوند» | unmarked it can read "nashavand"; it must be "neshund" (review, man-boy-and-donkey page 7, 2026-12-29; not yet heard) |
+| shook himself dry ("tekund") | تِکوند («خودِشو تِکوند») | an unmarked «تکوند» | marked so the voice says "tekund" (review, man-boy-and-donkey page 14, 2026-12-29; not yet heard) |
+| clip-clop (hooves) | «تَلَق تُلوق» | an unmarked «تلق تلوق» | marked so the voice says talagh tolugh; rhymes with «شُلوغ» (writer, man-boy-and-donkey, 2026-12-29; not yet heard) |
+| Hee-haw! (a donkey) | «عَرعَر!» | an unmarked «عرعر» | the everyday word, as «عَرعَر کرد» in bremen-town-musicians (writer, man-boy-and-donkey, 2026-12-29; not yet heard) |
+| "People will always talk" | the saying «دَرِ دروازه رو می‌شه بست، ولی دَهَنِ مردمو نمی‌شه!» | a word-for-word copy | the Farsi saying with the same meaning (writer, man-boy-and-donkey, 2026-12-29; not yet heard) |
+| upside down | کَلّه‌پا | an unmarked «کله‌پا» | same word as «کَلّه», which was read "kole" (writer, man-boy-and-donkey, 2026-12-29; not yet heard) |
 | sailor | ملوان | بحری | «بحری» is not Farsi (owner, 2026-11-30) |
 | grill, barbecue ("manghal") | مَنقَل | منقل | unmarked it is read "monghal"; it must be "manghal" (owner, 2026-12-20, freddy-and-the-slipper pages 7, 8 and 9) |
 | spit ("tof"; "spat it out" is "tofesh kard") | تُف، «تُفِش کرد بیرون» | تف، تفش | unmarked «تفش» is read "tafash"; it must be "tof" (owner, 2026-12-20, freddy-and-the-slipper page 10) |
@@ -97,6 +117,8 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | "even X too" after a name ending in «ی» ("Shiri-am") | «حتی شیری‌اَم» | «حتی شیری هم» | read "shiram", the «ی» is lost (owner, 2026-12-21, jack-and-the-beanstalk page 4) |
 | a spoken line whose English ends with a comma before "said X" | ends with a full stop in Farsi: «قدم به قدم.» | «قدم به قدم،» | in Farsi the speaker line comes first, so the spoken words end the sentence (owner, 2026-12-21: "sentence should not end with ,") |
 | a word said on its own before «عزیزم» ("Stew, my dear!") | «خورِشتْ، عزیزم!» (sukun on the last letter and a comma) | «خورِشت، عزیزم!» | without the sukun the voice joins them: "khoreshte azizam" (owner, 2026-12-21, freddy-and-the-slipper page 14) |
+| phoenix | قُقنوس | سیمرغ | the owner wants the real word, explained once: «قُقنوسی، مَلِکه‌ی همه‌ی پرنده‌ها» (owner, 2026-12-29, fox-and-crow page 8) |
+| felt very silly | «خیلی احساسِ نادانی کرد» | «خیلی خجالت کشید» | «خجالت کشید» is "was embarrassed", a wrong translation (owner, 2026-12-29, fox-and-crow page 13) |
 | "You should save some too!" (advice to a friend) | «تو‌اَم بهتره ذخیره کنی!» | «تو هم یه‌کم جمع کن!» | said the way people speak: "to'am behtare zakhire koni" (owner, 2026-12-29, ant-and-grasshopper page 3) |
 | scolding someone who had fun and did not think ahead | the saying «جیک‌جیکِ مَستونِت بود، فکرِ زِمِستونِت بود؟» | a word-for-word "you sang, now dance" | the Farsi saying carries the point: not thinking of the future, not the singing (owner, 2026-12-29, ant-and-grasshopper page 12) |
 | a noun followed by its own "is ..." («روز درازه», "the day is long") | «روزْ درازه» (sukun on the noun's last letter) | «روز درازه» | without the sukun the voice joins them: "rooze deraze" instead of "rooz deraze" (owner, 2026-12-29, ant-and-grasshopper pages 2 and 5) |
@@ -122,6 +144,13 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | a matching game (any game or thing kids know) | کارت‌بازی («بعدش کارت‌بازی کردن») | «بازی کارتای جفتی» | a game or thing a child knows gets the nearest everyday Farsi thing, never a word-for-word or a descriptive translation (owner, 2026-12-15, destination-seagull-island) |
 | peek, peek out | سرک کشیدن («یواشکی به همه سرک کشید») | دید زدن (any form) | «دید زدن» is a negative phrase in Farsi, said of perverts (owner, 2026-12-15, destination-seagull-island) |
 | Pancake Polly with another name and an object | a comma after the names: «کاتْرین و پُولی پَنکِیکی، مُرغ دریایی رو محکم بغل کردن» | «کاتْرین و پُولی پَنکِیکی محکم بغلش کردن» | with no comma and a pronoun object the voice split her name («پُولی، پَنکِیکی رو ...»; owner, 2026-12-15, destination-seagull-island) |
+| stupid | خِنگ («خِنگه»، «خِنگَم») | an unmarked «خنگ» | the word a child would say; marked so the voice says kheng (writer, emperors-new-clothes, 2026-12-29; not yet heard) |
+| no good at a job (an old tale's "unfit for his office") | «کارِشو بلد نیست»، «کارَمو بلد نیستم» | «لایقِ مقامش نیست» | what people say; the bookish phrase means nothing to a child (writer, emperors-new-clothes, 2026-12-29) |
+| trickster, swindler | حُقّه‌باز | کلاهبردار | the word children know (writer, emperors-new-clothes, 2026-12-29; not yet heard) |
+| the parade (a festive procession) | جَشن («جَشنِ بزرگ») | رژه | «رژه» is soldiers marching (writer, emperors-new-clothes, 2026-12-29) |
+| shivered, went all shivery (from a fright or a bad feeling) | لَرزید («پادشاه یهو لَرزید») | «مورمورِش شد» | "wrong translation. it should say \"larzid\"" (owner, 2026-12-30, emperors-new-clothes page 25) |
+| how lovely! ("bah bah") | «بَه‌بَه» (fatha on both «ب», in the written text, the spoken lines and song lyrics alike) | an unmarked «به‌به» | unmarked it is read and sung "be be": "should be read as \"bah bah\" it is being read as \"be be\"" (owner, 2026-12-30, emperors-new-clothes page 5; the song was missed the first time because only the spoken lines were fixed) |
+| cleverer, meaning wiser (sees or says the truth) | داناتر («از همه‌ی ما داناتر بود») | «باهوش‌تر» | "\"daanaatar\" is correct" (owner, 2026-12-30, emperors-new-clothes, last page); «باهوش» stays for quick-witted |
 | Open sesame! (the magic words) | «کُنجِد، باز شو!» (and «کُنجِد!» alone), the same on every page | an unmarked «کنجد»; a made-up «سِسامی» | the Farsi tellings of Ali Baba say «کنجد»; marked so the voice says konjed (ali-baba, 2026-12-06) |
 | barley | جَو (with its vowel mark) | an unmarked «جو» | unmarked it reads «جو» (a stream); Cassim's "Open barley!" (ali-baba, 2026-12-06) |
 | daisy | گُلِ مینا (with its vowel marks) | an unmarked «گل» | unmarked «گل» can read gel (mud); it must be gol (writer, ant-and-grasshopper, 2026-12-28; not yet heard) |
@@ -154,8 +183,11 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | "Somebody has been ...-ing" (English "Somebody's been sleeping in my bed!") | the past-perfect with «بوده»: «یکی تو تخت من خوابیده بوده!»; the same for every "someone has been sitting / eating ..." line («یکی رو صندلی من نشسته بوده») | the plain «یکی تو تخت من خوابیده!» (it says someone is asleep now) | "wrong translation. It should say \"yeki too takhte man khabide boode!\"" (owner, 2026-12-18, goldilocks page 9, said twice: Papa and Mama Bear's lines; Baby Bear's "is sleeping, here she is" is a present line and stays «خوابیده، ایناهاش») |
 | "I got caught in the rain, and your door was open" | «تو بارون گیر کردم و در خونه‌تون باز بود» | «بارون خیسم کرد، در خونه‌تونم باز بود» | "wrong translation. It should say \"too baroon gir kardam va dare khoonatoon baz bood\"" (owner, 2026-12-18, goldilocks page 10) |
 | "Come back soon, with your mum!" | «با مامانت زود بیا پیشمون!» | «بازم بیا پیشمون، با مامانت!» | "wrong translation! should say \"ba mamanet zood bia pishemoon! \"" (owner, 2026-12-18, goldilocks page 14) |
+| flap, flap (wings) | «پَر، پَر، پَر!»; flew off «پَر زد و رفت» (with the fatha) | «پِر، پِر»، «پِر زد» | the verb is "par zadan", from «پَر», wing or feather (fox-and-crow, 2026-12-28) |
 | tickle, "That tickles!" | «قِلقِلَک» (with its vowel marks, in every form: «قِلقِلَک داد»، «قِلقِلَکم میاد») | an unmarked «قلقلک» | the voice reads "gholgholak"; it must be "ghelghelak": "it is being read as \"gholgholak\" but it should be read as \"ghelghelak\"" (owner, 2026-12-18, review page of batch 2, page 10, found in billy-goats-gruff page 10: «ها ها ها! قلقلکم میاد!»; the word also stands in destination-seagull-island and love-from-seagull-island) |
 | thirsty ("teshne") | تِشنه («تِشنَمه»، «تِشنه‌تر»، «تِشنه‌ش نبود») | an unmarked «تشنه» | marked so the voice says teshne, teshname (writer, crow-and-pitcher, 2026-12-29; not yet heard) |
 | a sip, a gulp; Gulp, gulp, gulp! | یه قُلُپ؛ «قُلُپ، قُلُپ، قُلُپ!» | an unmarked «قلپ» | marked so the voice says gholop (writer, crow-and-pitcher, 2026-12-29; not yet heard) |
 | necessity is the mother of invention | the saying «احتیاج، مادرِ اختراعه» | a word-for-word copy | the Farsi saying itself; the comma keeps the voice from joining «احتیاجِ مادر» (writer, crow-and-pitcher, 2026-12-29; not yet heard) |
 | she didn't stop, wouldn't give up | «وِل‌کُن نبود» | «نایستاد» | what people say of somebody stubborn; marked so the voice says vel-kon (writer, crow-and-pitcher, 2026-12-29; not yet heard) |
+| sly, cheeky | «ناقُلا» (with its vowel mark) | an unmarked «ناقلا» | the voice reads "naaghela"; it must be "naaghola": "should be read \"naaghola\" it reads \"naaghela\"" (owner, 2026-12-29, fox-and-crow page 5) |
+| "her lovely voice", said as "ghashangesho" | text «صدای قشنگِشو», with the spoken spelling «قشنگه‌شو» in the book's `audio-cast.json` (`say`) | the kasra alone | the voice reads "ghashangasho" even with the kasra: "it still reads it wrong. It reads it as "ghashangasho" instead of "ghashangesho"" (owner, 2026-12-29, fox-and-crow page 10) |

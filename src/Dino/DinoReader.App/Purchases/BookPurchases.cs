@@ -660,7 +660,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
 
     private async Task<BuyOutcome> PlatformBuyAsync(string productId, bool withTrial, CancellationToken cancel)
     {
-        using IDisposable hold = LockHolds.Begin("purchase"); // Slice 418 decision 16: the store's own buying sheet pauses the 30-second lock, on every platform (every buy goes through here)
+        using IDisposable guard = VisitGuard.Begin("purchase"); // Slice 774 part A: the store's own buying sheet is inside the visit guard, on every platform (every buy goes through here), with no time limit; it ends on every path
         return await platform.BuyAsync(productId, withTrial, cancel);
     }
 

@@ -69,7 +69,7 @@ name: iOS Sonos hand-back gate, refused then passed
     visible: "Try again"
     timeout: 15000
 # Unlocked by hook: the same press goes through, the Sonos link page closes and the shelf shows.
-- openLink: "dino-test://unlock?seconds=600"
+- openLink: "dino-test://unlock"
 - extendedWaitUntil:
     visible: ".*Open in.*"
     timeout: 20000
