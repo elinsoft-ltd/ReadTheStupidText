@@ -315,6 +315,9 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   // Slice 775 part D: the book page of a paid book (what it offered) and "Thank you!" after a purchase (the choice); both are about a store book.
   book_offer_state: { sources: [SHELF_SOURCE], detail: detailIn(BOOK_OFFER_STATES) },
   after_purchase_choice: { sources: [SHELF_SOURCE], detail: detailIn(AFTER_PURCHASE_CHOICES) },
+  // Slice 775 part E: the book page's Amazon row was shown, and its link opened; about a store book, detail: the link's language.
+  paperback_shown: { sources: [SHELF_SOURCE], detail: detailIn(READING_LANGUAGES) },
+  paperback_opened: { sources: [SHELF_SOURCE], detail: detailIn(READING_LANGUAGES) },
   dino_plus_opened: { sources: [NO_BOOK, SHELF_SOURCE], detail: detailIn(PLUS_OPENED_FROM), sourcesOf: plusOpenedSources },
   filter_applied: { sources: [NO_BOOK], detail: (value) => oneOf(FILTER_IDS, value) || matches(FILTER_AGE_PATTERN, value) },
 };

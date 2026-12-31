@@ -81,6 +81,58 @@ public sealed class PreviewPackTests : IDisposable
         Assert.Single(leaks);
     }
 
+    // A later piece that a kept page says inside a longer sentence (as whole words) gives nothing away.
+    private const string SaidInPageOne = "Anna saw that the sky was blue, and so she smiled.";
+    private const string LaterEcho = "the sky was blue";
+
+    private static Story EchoBook(string pageFour) =>
+        StarterBuilder.Build("0123456789abcdef0123456789abcdef", Title, string.Join("\n---\n", SaidInPageOne, PageTwo, PageThree, pageFour), 1);
+
+    private static int PieceOf(Story story, string text) => StoryPieces.Of(story).ToList().FindIndex(p => p.Segment.Text == text);
+
+    [Fact]
+    public void ALaterPieceWhoseWordsAKeptPageSaysIsNoLeak_AndThePreviewIsMade()
+    {
+        Story whole = EchoBook(LaterEcho);
+        Assert.True(PieceOf(whole, LaterEcho) >= 0);
+
+        (Story? cut, IReadOnlyList<string> problems) = PreviewPack.Prove("fixture", whole);
+
+        Assert.True(cut is not null, string.Join("; ", problems));
+        Assert.Empty(PreviewPack.Leaks(whole, cut));
+    }
+
+    [Fact]
+    public void LaterTextLeftInACutPageIsFound_EvenWhenTheKeptPagesDoNotSayIt()
+    {
+        Story whole = Whole();
+        Story cut = PreviewPack.Cut(whole);
+        Story leaky = cut with { Pages = [cut.Pages[0], new StoryPage(cut.Pages[1].Text + "\n\nSoon Cara hid behind the tree. And so on.")] };
+
+        Assert.Single(PreviewPack.Leaks(whole, leaky));
+    }
+
+    [Fact]
+    public void LaterTextLeftInACastName_IsFound()
+    {
+        Story whole = Whole();
+        Story cut = PreviewPack.Cut(whole);
+        Story leaky = cut with { Cast = [.. cut.Cast, cut.Cast[0] with { Name = "Cara hid behind the tree." }] };
+
+        Assert.Single(PreviewPack.Leaks(whole, leaky));
+    }
+
+    [Fact]
+    public void ALaterPieceThatAKeptPageHoldsOnlyAsPartOfALongerWord_IsNotExcused()
+    {
+        Story whole = StarterBuilder.Build("0123456789abcdef0123456789abcdef", Title, string.Join("\n---\n", "Anna ranted loudly.", PageTwo, PageThree, "Anna ran"), 1);
+        Story cut = PreviewPack.Cut(whole);
+        Story leaky = cut with { Translations = new Dictionary<string, IReadOnlyDictionary<string, string>> { ["fa"] = new Dictionary<string, string> { ["Anna ran"] = "x" } } };
+
+        Assert.True(PieceOf(whole, "Anna ran") >= 0);
+        Assert.Single(PreviewPack.Leaks(whole, leaky));
+    }
+
     [Fact]
     public void ABookOfTwoPagesHasNoPreview()
     {

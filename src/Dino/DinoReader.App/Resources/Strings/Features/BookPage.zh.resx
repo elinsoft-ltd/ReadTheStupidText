@@ -30,4 +30,9 @@
   <data name="BookPage_ThankYouShelf" xml:space="preserve"><value>回到书架</value></data>
   <data name="BookPage_ThankYouStore" xml:space="preserve"><value>继续逛商店</value></data>
   <data name="BookPage_ThankYouHint" xml:space="preserve"><value>“回到书架”会再次锁定 Dino，让它为孩子准备好。</value></data>
+  <data name="BookPage_Paperback" xml:space="preserve"><value>购买纸质书</value></data>
+  <data name="BookPage_PaperbackShop" xml:space="preserve"><value>在亚马逊</value></data>
+  <data name="BookPage_PaperbackShopEnglish" xml:space="preserve"><value>在亚马逊 · 英文版</value></data>
+  <data name="BookPage_PaperbackSpoken" xml:space="preserve"><value>在亚马逊购买纸质书。将在 Dino 之外打开。</value></data>
+  <data name="BookPage_PaperbackSpokenEnglish" xml:space="preserve"><value>在亚马逊购买纸质书，英文版。将在 Dino 之外打开。</value></data>
 </root>
