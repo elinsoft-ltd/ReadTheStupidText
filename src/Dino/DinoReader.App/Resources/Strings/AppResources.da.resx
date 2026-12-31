@@ -161,11 +161,9 @@
   <data name="Lock_LockedByHand" xml:space="preserve"><value>Låst.</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>Bliv ved med at holde…</value></data>
   <data name="Gate_Continue" xml:space="preserve"><value>Fortsæt til spørgsmålet</value></data>
-  <data name="Gate_WhatIs" xml:space="preserve"><value>Hvad er</value></data>
   <data name="Gate_Backspace" xml:space="preserve"><value>Slet</value></data>
   <data name="Gate_HoldCaptionWindows" xml:space="preserve"><value>Med musen, eller hold mellemrumstasten nede.</value></data>
   <data name="Gate_TypeEnterWindows" xml:space="preserve"><value>Skriv det, og tryk på Enter</value></data>
-  <data name="Gate_TypeOrClickWindows" xml:space="preserve"><value>Skriv det, og tryk på Enter, eller klik på svaret</value></data>
   <data name="Key_Space" xml:space="preserve"><value>Mellemrumstast</value></data>
   <data name="Key_Enter" xml:space="preserve"><value>Enter</value></data>
   <data name="Key_Left" xml:space="preserve"><value>Venstrepil</value></data>
@@ -174,7 +172,6 @@
   <data name="Speed_SubWindows" xml:space="preserve"><value>Langsommere er lettere for de små - skift med venstre og højre piletast</value></data>
   <data name="Reading_ReadAgain" xml:space="preserve"><value>Læs igen</value></data>
   <data name="Reading_TheEnd" xml:space="preserve"><value>Slut</value></data>
-  <data name="Gate_SumQuestion" xml:space="preserve"><value>Hvad er {0} plus {1}?</value></data>
   <data name="Story_Language" xml:space="preserve"><value>Historiens sprog</value></data>
   <data name="Story_LanguageDetected" xml:space="preserve"><value>{0} · registreret</value></data>
   <data name="Story_Translate" xml:space="preserve"><value>Oversæt til mit sprog</value></data>

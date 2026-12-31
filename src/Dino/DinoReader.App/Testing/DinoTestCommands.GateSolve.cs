@@ -4,7 +4,7 @@ using Sirous.Reading.Mobile.Shared.Testing;
 namespace DinoReader.Testing;
 
 /// <summary>
-/// Slice 638: the Debug hook <c>gate-solve</c> (no arguments) arms the next grown-up gate to answer its own sum once the flow has held the ring (see <see cref="GatePage.SolveNextSum"/>).
+/// Slice 638: the Debug hook <c>gate-solve</c> (no arguments) arms the next grown-up gate to answer its own question once the flow has held the ring (see <see cref="GatePage.SolveNextSum"/>).
 /// Outcome: <c>HOOK gate-solve ok armed</c>, then <c>HOOK gate-solve passed</c> when the gate takes the answer.
 /// </summary>
 internal static partial class DinoTestCommands

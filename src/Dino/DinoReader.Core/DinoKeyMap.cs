@@ -208,6 +208,10 @@ public static class DinoKeyMap
 	public static int? DigitOf(DinoKey key) =>
 		key is >= DinoKey.Digit0 and <= DinoKey.Digit9 ? key - DinoKey.Digit0 : null;
 
+	/// <summary>The digit key behind a typed character (Slice 774 part B): 7, ٧ and ۷ are all the 7, so a keyboard types on the gate in the app language's own digits and in 0-9; any other character is <see cref="DinoKey.Other"/>.</summary>
+	public static DinoKey DigitKeyOf(char typed) =>
+		NativeDigits.ValueOf(typed) is { } digit ? DinoKey.Digit0 + digit : DinoKey.Other;
+
 	/// <summary>
 	/// A Ctrl+digit shortcut (Slice 325 part A, frame W1): Ctrl+1, Ctrl+2 and Ctrl+3 pick the corner's Books, Store and Settings tab. Only the corner has any; the keyboard hook asks this before it
 	/// lets a Ctrl key combination pass to the focused control.

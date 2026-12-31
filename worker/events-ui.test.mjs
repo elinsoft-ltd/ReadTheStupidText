@@ -102,6 +102,16 @@ test("lock_closed carries one of four details about no book, nothing else (Slice
   for (const bad of ["", "timer", "tap:1", "Tap", "30"]) assert.equal(parseEvent(ui("lock_closed", bad)), null, bad);
 });
 
+test("the gate's three counts carry one of six origins about no book, never an answer (Slice 774 B4)", () => {
+  for (const name of ["gate_passed", "gate_wrong_answer", "gate_left"]) {
+    for (const origin of ["lock", "store_tab", "settings_tab", "playlists_tab", "preview_end", "other"]) assert.equal(parseEvent(ui(name, origin))?.detail, origin, `${name} ${origin}`);
+    for (const bad of ["", undefined, "84", "lock:84", "fourteen times six", "Lock", "shelf"]) assert.equal(parseEvent(ui(name, bad)), null, `${name} ${bad}`);
+    assert.equal(parseEvent({ ...shelf, name, detail: "lock" }), null, `${name} about a book`);
+    const point = JSON.stringify(toDataPoint(parseEvent(ui(name, "lock", { answer: "84", typed: "84", count: 84, seconds: 84 }))));
+    assert.ok(!point.includes("84"), `${name} keeps nothing typed: ${point}`);
+  }
+});
+
 test("book_opened and read_started carry a read origin, an older build's empty detail still works", () => {
   for (const name of ["book_opened", "read_started"]) {
     for (const origin of READ_ORIGINS) assert.equal(parseEvent({ ...shelf, name, detail: origin })?.detail, origin);

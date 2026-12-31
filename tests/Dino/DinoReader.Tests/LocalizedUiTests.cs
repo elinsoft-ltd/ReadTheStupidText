@@ -178,7 +178,7 @@ public partial class LocalizedUiTests
         {
             Dictionary<string, string> strings = Load(file);
             Assert.True(CaptionParts.Split(strings["Gate_HoldCaptionWindows"], strings["Key_Space"]).Key.Length > 0, $"{file}: Gate_HoldCaptionWindows has no Key_Space");
-            Assert.True(CaptionParts.Split(strings["Gate_TypeOrClickWindows"], strings["Key_Enter"]).Key.Length > 0, $"{file}: Gate_TypeOrClickWindows has no Key_Enter");
+            Assert.True(CaptionParts.Split(strings["Gate_TypeEnterWindows"], strings["Key_Enter"]).Key.Length > 0, $"{file}: Gate_TypeEnterWindows has no Key_Enter");
         }
     }
 

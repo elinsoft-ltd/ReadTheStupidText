@@ -99,7 +99,7 @@ public sealed class LockedScreenTests
 
         Assert.NotEmpty(tap);
         Assert.DoesNotMatch(@"_gate\b|ToggleLock|\.Enter\(|SelectTab|RequestAsync", tap);
-        Assert.Contains("_gate.RequestAsync(Navigation)", SourceText.BodyOf(source, "ForGrownUpsAsync")); // the one place the lock is asked for: after "For grown-ups"
+        Assert.Contains("_gate.RequestAsync(Navigation, GateOrigin.PreviewEnd)", SourceText.BodyOf(source, "ForGrownUpsAsync")); // the one place the lock is asked for: after "For grown-ups"
         Assert.Equal(1, Regex.Matches(source, @"_gate\.RequestAsync").Count);
     }
 

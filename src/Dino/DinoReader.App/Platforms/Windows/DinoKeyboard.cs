@@ -51,6 +51,7 @@ internal sealed class DinoKeyboard
 	{
 		root.PreviewKeyDown += OnKeyDown;
 		root.PreviewKeyUp += OnKeyUp;
+		root.CharacterReceived += OnCharacter;
 		DinoFocusRing.Attach(root); // Slice 235 part C: the focus ring and arrow-key focus moves share this one root hook
 		_window.Deactivated += (_, _) => ReleaseHeldKeys();
 		root.LostFocus += (sender, _) =>
@@ -235,6 +236,19 @@ internal sealed class DinoKeyboard
 
 		DinoKeyTargets.Route(_window, DinoKey.Space, keyDown: false, textFieldFocused: false);
 		WindowTrace.Write("Dino keyboard: window lost the keyboard, the Space hold ended");
+	}
+
+	// Slice 774 part B: a digit on the gate that no digit key typed: the on-screen keyboard's (a character with no key), or Shift and the number row on a French keyboard. It may be a digit of the app language (۷).
+	// The character of a digit key that is down and was used is that same press, so it is not typed a second time.
+	private void OnCharacter(UIElement sender, CharacterReceivedRoutedEventArgs e)
+	{
+		DinoKey key = DinoKeyMap.DigitKeyOf(e.Character);
+		if (key == DinoKey.Other || DinoKeyTargets.TopPage(_window) is not GatePage || _used.Any(used => DinoKeyMap.DigitOf(Map(used)) is not null))
+		{
+			return;
+		}
+
+		e.Handled = DinoKeyTargets.Route(_window, key, keyDown: true, TextFieldHasFocus(sender));
 	}
 
 	private void OnKeyUp(object sender, KeyRoutedEventArgs e)

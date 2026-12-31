@@ -28,7 +28,7 @@ onFlowComplete:
     visible: Press and hold for 1 second
     timeout: 15000
 - assertVisible: FOR GROWN-UPS
-- assertVisible: Cancel
+- assertVisible: Back to my books
 # Sideways: still the card on the hold step; upright again: the same.
 - setOrientation: LANDSCAPE_LEFT
 - extendedWaitUntil:
@@ -40,8 +40,8 @@ onFlowComplete:
     visible: Press and hold for 1 second
     timeout: 15000
 - assertVisible: FOR GROWN-UPS
-# Cancel closes the gate and leaves the shelf locked.
-- tapOn: Cancel
+# Back to my books closes the gate and leaves the shelf locked.
+- tapOn: Back to my books
 - extendedWaitUntil:
     visible:
       id: StoryTile

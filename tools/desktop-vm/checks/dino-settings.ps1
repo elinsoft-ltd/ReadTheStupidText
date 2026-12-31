@@ -1,12 +1,12 @@
 # after: dino-launch
-# Kids' shelf -> "For grown-ups" button -> the real grown-up gate (hold 1 s, then the sum) -> grown-up mode -> its Settings tab
+# Kids' shelf -> "For grown-ups" button -> the real grown-up gate (hold 1 s, then the question) -> grown-up mode -> its Settings tab
 # with its groups -> the Reading speed row opens its page inside the tab -> the back arrow -> the list -> the coral button -> kids' shelf.
 # Slice 325 part B: Settings is a tab of the corner (the rail stays), not a pushed page; its sub-pages have a back arrow and no Done, and the list has no Back of its own.
 # No test bypass of the gate (Slice 188). Runs after dino-page-turn, so it first leaves the reading page for the shelf.
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 . "$PSScriptRoot\_lib.ps1"
 
-$HoldRingName = 'Press and hold for 1 second'   # Gate_HoldDescription on the HoldRing; the label above it ends in a full stop
+$HoldRingName = 'Press and hold for 1 second'   # Gate_HoldDescription on the HoldRing; the title above it says the same and is hidden from UIA on Windows
 $HoldMs = 3500
 $BackName = 'Back'
 
@@ -32,13 +32,6 @@ function Find-GroupHeading {
     return Find-UiaExact (Get-DinoWindow) $Heading.ToUpperInvariant()
 }
 
-function Find-GateSum {
-    foreach ($e in (Get-DinoWindow).FindAll($script:TreeScope::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
-        if ($e.Current.Name -match 'What is (\d+) plus (\d+)') { return [int]$Matches[1] + [int]$Matches[2] }
-    }
-    return $null
-}
-
 function Open-GateFromShelf {
     Enter-KidsShelf   # a tap on the lock locks an unlocked shelf (Slice 418)
     $back = Find-UiaById (Get-DinoWindow) 'ReadingBack'
@@ -56,17 +49,7 @@ function Open-GateFromShelf {
 
 function Pass-Gate {
     $answer = [string](Invoke-GateHold -FindRing { Wait-VisibleName $HoldRingName 5 'FAIL no hold ring' } -PackageName $PackageName -HoldMs $HoldMs)
-    # Slice 363: the gate is a card with six answer keys (one click answers); a narrow window still has the digit pad and OK.
-    $answerKey = Find-UiaExact (Get-DinoWindow) $answer 'Button'
-    if ($answerKey) {
-        Invoke-Uia $answerKey
-    } else {
-        foreach ($ch in $answer.ToCharArray()) {
-            Invoke-Uia (Wait-Until { Find-UiaExact (Get-DinoWindow) ([string]$ch) 'Button' } 5 "FAIL no keypad key $ch")
-            Start-Sleep -Milliseconds 300
-        }
-        Invoke-Uia (Wait-Until { Find-UiaExact (Get-DinoWindow) 'OK' 'Button' } 5 'FAIL no OK key')
-    }
+    Send-GateAnswer $answer
     Wait-VisibleId 'LockChip' 15 'FAIL the shelf did not unlock after the gate' | Out-Null
     return $answer
 }

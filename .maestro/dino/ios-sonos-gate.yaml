@@ -44,27 +44,27 @@ name: iOS Sonos hand-back gate, refused then passed
     visible:
       id: SonosLinkTitle
     timeout: 30000
-# Connect in the kids' shelf mode: the gate shows; Cancel refuses it.
+# Connect in the kids' shelf mode: the gate shows; Back to my books refuses it.
 - tapOn:
     id: SonosLinkConnect
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     visible: "Press and hold for 1 second.*"
     timeout: 15000
-- tapOn: Cancel
+- tapOn: Back to my books
 - extendedWaitUntil:
     visible: "Try again"
     timeout: 15000
 - assertVisible:
     id: SonosLinkTitle
-# Try again: the gate shows again; Cancel again.
+# Try again: the gate shows again; Back to my books again.
 - tapOn:
     id: SonosLinkConnect
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     visible: "Press and hold for 1 second.*"
     timeout: 15000
-- tapOn: Cancel
+- tapOn: Back to my books
 - extendedWaitUntil:
     visible: "Try again"
     timeout: 15000

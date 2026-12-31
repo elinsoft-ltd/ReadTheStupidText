@@ -219,9 +219,9 @@ test("Slice 754 A3: a new or removed book shows within 5 minutes, and the refres
 test("Slice 754 A3: index.ts gives the apps' list the shared copy", () => {
   // worker/index.ts uses extensionless imports, so node cannot load it here: its wiring is pinned by reading the source (as book-links.test.mjs does).
   const source = readFileSync(new URL("./index.ts", import.meta.url), "utf8");
-  assert.match(source, /return handleStories\(.*paid\.subscription, appsCatalogueFor\(ctx\), paid\.purchaseTest\);/);
+  assert.match(source, /return handleStories\(.*paid\.subscription, appsCatalogueFor\(ctx, timing\), paid\.purchaseTest\);/);
   assert.match(source, /defer: \(work\) => ctx\.waitUntil\(work\), shared: caches\.default/);
-  assert.match(source, /return \{ \.\.\.catalogueFor\(ctx\), oldOnlyOnFailure: true \};/, "the apps' list");
+  assert.match(source, /return \{ \.\.\.catalogueFor\(ctx\), oldOnlyOnFailure: true, reportSource: /, "the apps' list (Slice 786 C1 adds this request's own source note)");
   assert.match(source, /const catalogue = catalogueFor\(ctx\);/, "Sonos keeps the 3 s budget");
 });
 

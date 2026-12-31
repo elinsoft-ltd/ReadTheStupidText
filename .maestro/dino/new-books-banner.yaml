@@ -119,35 +119,12 @@ onFlowComplete:
     visible:
       id: NewBooksPage
     timeout: 60000
-# (e) a cover tap passes the real grown-up gate (the same steps as helpers/pass-grown-up-gate.yaml, minus its lock tap: the gate opens straight over the takeover), then the Store shows "Just arrived" on top
+# (e) a cover tap passes the real grown-up gate (the helper that starts from the open sheet: the gate opens straight over the takeover), then the Store shows "Just arrived" on top
 - tapOn:
     id: NewBooksCover-1
     waitToSettleTimeoutMs: 500
-- extendedWaitUntil:
-    visible: "Press and hold for 1 second.*"
-    timeout: 15000
-- swipe:
-    start: 50%, 74%
-    end: 50%, 74%
-    duration: 3600
-- extendedWaitUntil:
-    visible: '[0-9]+ [+] [0-9]+ ='
-    timeout: 15000
-- copyTextFrom: '[0-9]+ [+] [0-9]+ ='
-- evalScript: ${output.sum = String(Number(maestro.copiedText.split(' ')[0]) + Number(maestro.copiedText.split(' ')[2]))}
-- evalScript: ${output.tens = output.sum.slice(0, -1)}
-- evalScript: ${output.ones = output.sum.slice(-1)}
 - runFlow:
-    when:
-      true: ${output.tens != ''}
-    commands:
-      - tapOn:
-          text: ${output.tens}
-          waitToSettleTimeoutMs: 200
-- tapOn:
-    text: ${output.ones}
-    waitToSettleTimeoutMs: 200
-- tapOn: OK
+    file: helpers/hold-grown-up-gate.yaml
 - extendedWaitUntil:
     visible:
       id: StoreJustArrived
@@ -187,31 +164,8 @@ onFlowComplete:
 - tapOn:
     id: NewBooksOpenStore
     waitToSettleTimeoutMs: 500
-- extendedWaitUntil:
-    visible: "Press and hold for 1 second.*"
-    timeout: 15000
-- swipe:
-    start: 50%, 74%
-    end: 50%, 74%
-    duration: 3600
-- extendedWaitUntil:
-    visible: '[0-9]+ [+] [0-9]+ ='
-    timeout: 15000
-- copyTextFrom: '[0-9]+ [+] [0-9]+ ='
-- evalScript: ${output.sum = String(Number(maestro.copiedText.split(' ')[0]) + Number(maestro.copiedText.split(' ')[2]))}
-- evalScript: ${output.tens = output.sum.slice(0, -1)}
-- evalScript: ${output.ones = output.sum.slice(-1)}
 - runFlow:
-    when:
-      true: ${output.tens != ''}
-    commands:
-      - tapOn:
-          text: ${output.tens}
-          waitToSettleTimeoutMs: 200
-- tapOn:
-    text: ${output.ones}
-    waitToSettleTimeoutMs: 200
-- tapOn: OK
+    file: helpers/hold-grown-up-gate.yaml
 - extendedWaitUntil:
     visible:
       id: StoreJustArrived

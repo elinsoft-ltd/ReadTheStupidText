@@ -28,7 +28,7 @@ name: Rate reminder card shows after the gate, Not now closes it, no card after 
     arguments:
       cmd: rate-reminder
       mode: force
-# The real gate (Slice 518 item 13: the shared helper holds the ring 3.6 s, reads the sum and types it).
+# The real gate (Slice 518 item 13: the shared helper holds the ring 3.6 s and the gate-solve hook types the answer).
 - runFlow:
     file: helpers/pass-grown-up-gate.yaml
 # The card: the title, the store name for Android, the three choices.
