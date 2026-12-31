@@ -1,7 +1,7 @@
 ### Slice 775 — Dino: new books on the child's shelf, the preview's end, and the new book page with offers and paperbacks
 **Product:** Dino
 
-*In progress (2026-12-31): part A merged as PR #2825 (d89163a9b), A1 and A2 stay open for the reading on released products; part B merged as PR #2892 (9f16a7a7f), not live yet (waits for the next batched release); part C merged as PR #2828 (f7f7a1174), C1a, C1c and C1d in PR #2854, C1e in PR #2884; part D built in PR #2894; part E not built.*
+*In progress (2026-12-31): part A merged as PR #2825 (d89163a9b), A1 and A2 stay open for the reading on released products; part B merged as PR #2892 (9f16a7a7f), not live yet (waits for the next batched release); part C merged as PR #2828 (f7f7a1174), C1a, C1c and C1d in PR #2854, C1e in PR #2884; part D merged as PR #2894 (15316c582), not live yet (waits for the next batched release, its Worker change for a merge without the CI skip marker); part E not built.*
 
 split-ok: the owner asked on 2026-12-30 to "split the work into slices"; the shelf and the book page are useful without search, authors or the new Plus page.
 
@@ -225,7 +225,7 @@ The probe and the job (once B1 and B2 here) are Slice 786 part E, items E1 to E3
 
 **D. The book page, buying and "Thank you!"**
 
-*Built in a cloud batch (2026-12-31, batch 1; PR #2894) and fixed after the PC's device runs (batches 3 and 4): D1 to D5 are in the code, unit-tested and run on a phone, a tablet and Windows; what is still open is under *Not yet verified (part D)*.*
+*Built in a cloud batch (2026-12-31, batch 1), merged as PR #2894 (15316c582), and fixed after the PC's device runs (batches 3 and 4): D1 to D5 are in the code, unit-tested and run on a phone, a tablet and Windows; what is still open is under *Not yet verified (part D)*.*
 **Touches, part D:** `src/Dino/DinoReader.Core/BookPagePlan.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/BookPageText.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BuyCheck.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.ThankYou.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Store/StoreRow.Pill.cs` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/BookPage*.resx` (over 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `tests/Dino/DinoReader.Tests/BookPagePlanTests.cs` (over 20 lines), `.maestro/dino/store-locked-shelf-buy.yaml` (over 20 lines), `.maestro/dino/ios-store-locked-shelf-buy.yaml` (over 20 lines), `src/Dino/DinoReader.App/Store/BookPriceView.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Store/StoreCardView.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.DinoPlus.cs` (under 20 lines), `src/Dino/DinoReader.Core/BookAccess.cs` (under 20 lines), `src/Dino/DinoReader.Core/StoreLayout.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/BookAccessTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/BookPriceTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/ThankYouTests.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources.BookPage.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/PurchasesHookPlan.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.Purchases.cs` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `docs/analytics/events.md` (under 20 lines), `.maestro/dino/store-not-for-sale.yaml` (over 20 lines), `.maestro/dino/ios-store-not-for-sale.yaml` (over 20 lines), `.claude/test-map.json` (generated) (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/Preview*.resx` (the button word, under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Shape.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/StorePaneRulesTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/PurchasesHookPlanTests.cs` (under 20 lines), `.maestro/dino/store-thank-you.yaml` (new) (over 20 lines), `.maestro/dino/ios-store-thank-you.yaml` (new) (over 20 lines), `.github/scripts/ios-sim-flows.test.mjs` (under 20 lines), `tools/dino/ios-queue/queue.test.mjs` (under 20 lines), `tools/desktop-vm/checks/dino-book-page.ps1` (new) (over 20 lines), `src/Dino/DinoReader.App/IconView.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/StoreFakeHook.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/StoreFakeRequestPlan.cs` (under 20 lines), `src/Dino/DinoReader.Core/DeferredChildren.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/DeferredChildrenTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/StoreFakeRequestPlanTests.cs` (under 20 lines), and the flows that follow the new page order (each under 20 lines): `.maestro/dino/dino-plus-page.yaml`, `ios-preview-language.yaml`, `ios-store-ownership-silent.yaml`, `ios-store-payments-blocked.yaml`, `ios-store-prices-retry.yaml`, `ios-store-purchase-finishing.yaml`, `paid-books.yaml`, `store-book-page.yaml`, `store-fold.yaml`, `store-ownership-silent.yaml`, `store-payments-blocked.yaml`, `store-preview.yaml`, `store-prices-retry.yaml`, `store-tablet.yaml`, `subscription-renew.yaml`, `subscription.yaml`
 **Waits for:** A (shows its offer and Plus only states)
 
@@ -281,7 +281,7 @@ Passed on 2026-12-31 (PC), at head `3658f3540` unless another head is named. Pho
 
 Read before the claim (2026-12-31): the author page is Slice 776's and is not on `main`, so part D makes the shared price view (`BookPriceView`) and uses it on the book page and in the store's rows; Slice 776 puts it on the author page.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-31)
 
 - Lift into `src/Dino/DinoReader.App/Testing/CLAUDE.md`, beside the `downloads=` words of `store-fake.request` (line 9): "Slice 775 part D: `store-fake.request` also takes `books=plain|rich` (default `plain`; `rich` lists the test store's books with covers, ages, a blurb, an author and themes, and only with `downloads=ok`), and its outcome line then ends with `books=rich`." (Slice 775: docs/plan/slices/775-dino-shelf-preview-book-page.md)
 
@@ -340,16 +340,7 @@ third review: the device recheck of 2026-12-31 at 8629d0415 led to new app code 
 
 #### Small review findings (not fixed)
 
-- `tests/Dino/DinoReader.Tests/ThankYouTests.cs:81` the new wiring test matches source text and passes even if the `OnModeChanged` refresh is removed (`reviews/s775d-medium-2.md` #1)
-- `src/Dino/DinoReader.App/Store/StorePage.ThankYou.cs:102` the shelf is rebuilt at lock time, when the just bought book's download may not have finished; unconfirmed (`reviews/s775d-medium-2.md` #2)
-- `src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs:76` `JustBoughtBooks` is never cleared, so every later shelf rebuild in the run puts the same books first again (`reviews/s775d-medium-2.md` #3)
-- `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:303` `FillBookBlurb` and `FillBookFlags` still set the headings' visibility; only the hidden right column keeps them off a one-pane page (`reviews/s775d-medium-3.md` #3)
-- `src/Dino/DinoReader.App/Testing/DinoTestCommands.Purchases.cs:128` an `offer=` entry for an unknown book name adds nothing and the Debug hook still logs ok (`reviews/s775d-medium-3.md` #4)
-- `src/Dino/DinoReader.App/StorePage.xaml:458` the "This book" card is probably about 6 dp taller than the mock for a plain price; unconfirmed (`reviews/s775d-medium-3.md` #5)
-- `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:401` `PlaceBlurbInButtons` removes and inserts the blurb again on every full redraw of a phone's book page (`reviews/s775d-medium-4.md` #1)
-- `src/Dino/DinoReader.App/StorePage.xaml:463` `BookBuyButton` grows by 4 and makes the "This book" card 4 taller than the mock (`reviews/s775d-medium-6.md` #2)
-- `.maestro/dino/store-thank-you.yaml:163` `index: 0` on `StoryTileTitle` does not prove the first place on the shelf; the Windows check does (fixer report)
-- `src/Dino/DinoReader.App/StorePage.xaml:741` on two panes the pane line draws 1 px over "Thank you!" (fixer report)
+- 10 lines, moved to docs/plan/small-findings.md
 
 
 *From review:* (part C)
