@@ -19,6 +19,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 796 | Dino: the free preview of The Ant and the Grasshopper is made | planned (2026-12-31) | | | [796](docs/plan/slices/796-dino-preview-refused-over-repeated-words.md) |
 | 795 | Dino: the Russian and Ukrainian "the story of" lines | planned (2026-12-31) | | | [795](docs/plan/slices/795-dino-ru-uk-story-of-line.md) |
 | 794 | Dino: leftovers of night 2026-12-30-0443 | planned (2026-12-31) | | | [794](docs/plan/slices/794-dino-leftovers-of-night-1230.md) |
 | 793 | Dino: new books only via Dino Plus | in progress (3 parts): A (#2917) and C (#2916, elinsoft-site PR 30 live) merged, B building; left: A5 live read; C's Dino site pages are not live until a Workers Builds run of `main` (skip-marker merge) | #2916, #2917 | | [793](docs/plan/slices/793-dino-new-books-are-dino-plus-only.md) |
