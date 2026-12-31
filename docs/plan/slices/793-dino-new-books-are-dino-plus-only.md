@@ -2,7 +2,11 @@
 
 **Product:** Dino
 
-*Planned (2026-12-31).*
+*Planned (2026-12-31), for the night run; nothing merged yet. Work already on branches, to take over, not redo:*
+
+- **A** `feat/s793a`: built; the high review of 7dd34150a found 0 important (`D:/ReadTheStupidText-worktrees/reviews/s793a-high.md`); the last commit adds unreviewed doc edits. Merge it first: it puts the five finished books live.
+- **C** `feat/s793c`: built; the medium review found 0 important (`D:/ReadTheStupidText-worktrees/reviews/s793c-medium.md`); the last commit is an unfinished, unreviewed edit of the privacy wording.
+- **B** `feat/s793b`: code committed, not reviewed.
 
 **Untried:** none
 
