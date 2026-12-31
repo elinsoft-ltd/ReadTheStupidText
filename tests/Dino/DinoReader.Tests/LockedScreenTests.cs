@@ -148,6 +148,18 @@ public sealed class ShelfPreviewEventsTests
     }
 
     [Fact]
+    public void The_time_of_each_add_counts_in_a_rest_turn_a_landed_cover_ends_in_one_rebuild_and_no_layout_swap_finishes_the_rest_at_once()
+    {
+        string part = SourceText.Read("src/Dino/DinoReader.App/GalleryPage.ShelfFirstPart.cs");
+        string turn = SourceText.BodyOf(part, "AppendRestTiles");
+
+        Assert.True(turn.IndexOf("_tileSync.Append(_items, [tile]", StringComparison.Ordinal) > turn.IndexOf("rest.Make(", StringComparison.Ordinal));
+        Assert.Contains("clock.ElapsedMilliseconds < RestBatchMs", turn);
+        Assert.Contains("RequestShelfRefresh(true)", SourceText.BodyOf(part, "EndShelfRest"));
+        Assert.DoesNotContain("FinishShelfRestNow", SourceText.Read("src/Dino/DinoReader.App/GalleryPage.xaml.cs"));
+    }
+
+    [Fact]
     public void A_cover_landing_during_the_rest_refreshes_the_shown_tiles_first_and_a_rebuild_still_wins()
     {
         string landed = SourceText.BodyOf(SourceText.Read("src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs"), "CoverLandedAsync");

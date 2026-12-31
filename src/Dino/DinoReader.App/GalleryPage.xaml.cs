@@ -1596,11 +1596,6 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 				return; // a newer swap took over
 			}
 
-			if (_anchorBookId is not null)
-			{
-				FinishShelfRestNow(); // Slice 775 C1e (c): the anchor book may be in the rest
-			}
-
 			List<string> ids = Enumerable.Range(0, _items.Count).Select(BookIdAt).ToList();
 			StoryList.ScrollTo(ScrollAnchorRules.IndexOfAnchor(ids, _anchorBookId), position: ScrollToPosition.Start, animate: false);
 			_swapPhase = ScrollAnchorRules.AfterScrollToIssued(_swapPhase);

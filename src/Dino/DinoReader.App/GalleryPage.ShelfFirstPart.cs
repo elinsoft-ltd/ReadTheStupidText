@@ -14,7 +14,7 @@ public partial class GalleryPage
 {
 	private const int RestFirstCoverWaitMs = 1000; // no cover shows (offline, no picture): the rest starts anyway
 	private const int RestLayoutGapMs = 100; // the first part gets one layout pass before the rest adds more
-	private const int RestBatchTiles = 12;
+	private const int RestBatchTiles = 8;
 	private const int RestBatchMs = 30; // a turn makes tiles for at most this long, so no turn holds the main thread near 100 ms
 	private const int RestTurnGapMs = 16; // one frame between the turns
 	private const double TitleRowHeight = 36; // the tile's title row (TileTitleHeight in GalleryPage.xaml); an estimate that is too small only makes the first part longer
@@ -27,6 +27,7 @@ public partial class GalleryPage
 		public Func<ShelfCover, StoryTile?> Make { get; } = make;
 		public int Next { get; set; } = from;
 		public int Added { get; set; }
+		public bool CoverLanded { get; set; }
 		public IReadOnlyDictionary<string, string> Stamps { get; set; } = new Dictionary<string, string>();
 		public Stopwatch Clock { get; } = new();
 	}
@@ -127,9 +128,7 @@ public partial class GalleryPage
 		}
 
 		using var span = MainThreadSpans.Measure(nameof(AppendRestBatch));
-		List<StoryTile> batch = MakeRestBatch(rest);
-		_tileSync.Append(_items, batch, rest.Stamps);
-		rest.Added += batch.Count;
+		AppendRestTiles(rest);
 #if ANDROID
 		ShelfSpacingRefresh.Request(StoryList); // Slice 753: every edit of the bound list asks for the covers' column insets again; the new cells are laid out by each batch
 #endif
@@ -142,19 +141,21 @@ public partial class GalleryPage
 		return false;
 	}
 
-	private static List<StoryTile> MakeRestBatch(ShelfRest rest)
+	// Makes and adds one tile at a time until the turn's time or tile count is used, so the time of the adds (one list event each) counts too, not only the time of making the tiles.
+	private void AppendRestTiles(ShelfRest rest)
 	{
 		var clock = Stopwatch.StartNew();
-		List<StoryTile> batch = [];
-		while (rest.Next < rest.Covers.Count && batch.Count < RestBatchTiles && clock.ElapsedMilliseconds < RestBatchMs)
+		int added = 0;
+		while (rest.Next < rest.Covers.Count && added < RestBatchTiles && clock.ElapsedMilliseconds < RestBatchMs)
 		{
 			if (rest.Make(rest.Covers[rest.Next++]) is { } tile)
 			{
-				batch.Add(tile);
+				_tileSync.Append(_items, [tile], rest.Stamps);
+				added++;
 			}
 		}
 
-		return batch;
+		rest.Added += added;
 	}
 
 	private void EndShelfRest(ShelfRest rest)
@@ -163,28 +164,10 @@ public partial class GalleryPage
 #if DEBUG
 		DinoReader.Testing.LayoutPassTrace.Note($"[Subscription] shelf rest added tiles={rest.Added} ms={rest.Clock.ElapsedMilliseconds}"); // Slice 775 C1e: the shelf is whole now; a flow that reads the last tiles waits for this line
 #endif
-	}
-
-	// A code path that needs every book (a swap of the layout scrolls back to an anchor book) finishes the rest first, in this turn.
-	private void FinishShelfRestNow()
-	{
-		if (_rest is not { } rest)
+		if (rest.CoverLanded)
 		{
-			return;
+			_ = RequestShelfRefresh(true); // covers landed while the rest ran and started no new fetches: one rebuild of the whole shelf (as every landing did before) starts the next ones
 		}
-
-		_restGeneration++; // the waiting loop stops
-		while (rest.Next < rest.Covers.Count)
-		{
-			List<StoryTile> batch = MakeRestBatch(rest);
-			_tileSync.Append(_items, batch, rest.Stamps);
-			rest.Added += batch.Count;
-		}
-
-#if ANDROID
-		ShelfSpacingRefresh.Request(StoryList);
-#endif
-		EndShelfRest(rest);
 	}
 
 	// A cover landed while the rest is still to come: the tiles on the shelf take their picture one by one (the same code that made them), and the rest may start. False when no rest is waiting: the caller rebuilds as always.
@@ -210,6 +193,7 @@ public partial class GalleryPage
 			}
 		}
 
+		rest.CoverLanded = true;
 		_restTrigger?.TrySetResult();
 		return true;
 	}
