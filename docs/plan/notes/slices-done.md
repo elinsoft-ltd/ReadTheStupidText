@@ -555,6 +555,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 784 | Dino: one list of Farsi words the voice must be asked to say another way | built, merged #2844 (0e47326e1, 2026-12-31); in dino-v1.152.1; the `dino-store.yml` upload of the 15 books not confirmed; checks in unverified.md, small review findings in the slice file | #2844 | | [784](../slices/784-dino-farsi-say-words.md) |
 | 764 | Dino on Windows: one window however often it is started, and a start that is not slow | built, merged #2832 (30d2e9c46, 2026-12-30, `[skip ci]`); not yet released (waits for the driver's batched release); the total cold start is not shown to be faster; checks in unverified.md, small review findings in small-findings.md | #2832 | | [764](../slices/764-dino-windows-starts-twice-and-slowly.md) |
 | 782 | Dino: the spoken "story of" lines have wrong grammar in five languages | built, merged #2834 (82a44c81a, 2026-12-30, `[skip ci]`); in dino-v1.152.1; checks in unverified.md, small review findings in small-findings.md | #2834 | | [782](../slices/782-dino-story-of-lines-grammar.md) |
+| 787 | Dino: Google audio goes by batch only (half price), and no service listens to clips | built, merged #2880 (9f942d699, 2026-12-31); a tool on the owner's PC; check in unverified.md, small review findings in the slice file | #2880 | | [787](../slices/787-dino-audio-batch-only.md) |
 
 ## Shared
 

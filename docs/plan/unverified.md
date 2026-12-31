@@ -38,6 +38,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 787: Dino: Google audio goes by batch only (half price), and no service listens to clips ([slice](slices/787-dino-audio-batch-only.md))
+- [session] The first real `--variants` run gives one job and one file per candidate, and Google's spend page shows it at the batch price.
+
 ### Slice 786: Dino: the books live in database tables, the list answers at once, and the server's times reach Ninjalog (parts A and G) ([slice](slices/786-dino-books-in-database-tables.md))
 - [session] The next single-book sale shows as a `store` row in the analytics.
 - [session] A real `POST /api/stories/sync` with the key succeeds, and one without it is refused.
