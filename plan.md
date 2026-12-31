@@ -19,6 +19,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 793 | Dino: new books are sold only through Dino Plus | planned (2026-12-31; 3 parts) | | | [793](docs/plan/slices/793-dino-new-books-are-dino-plus-only.md) |
 | 789 | Dino: the book list lives in a database on the phone, filled by a small books API | planned (2026-12-31; 5 parts); part E can start now, the waits of A to D are on the `Starts after` line of the slice file | | | [789](docs/plan/slices/789-dino-book-database-on-the-phone.md) |
 | 788 | Dino on Windows: a book moved in reorder mode never disappears | planned (2026-12-31) | | | [788](docs/plan/slices/788-dino-windows-reorder-books-disappear.md) |
 | 786 | Dino: the books live in database tables, the list answers at once, and the server's times reach Ninjalog | planned (2026-12-30; 7 parts: A, B, C, D in order, E after A, F and G free); A, B, C, E, F, G merged (B, C and E not live yet: the next batched release), D running | #2865, #2866, #2869, #2877, #2879, #2886 | | [786](docs/plan/slices/786-dino-books-in-database-tables.md) |
