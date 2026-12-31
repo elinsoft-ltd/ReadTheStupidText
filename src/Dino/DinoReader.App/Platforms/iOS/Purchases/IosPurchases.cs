@@ -367,8 +367,10 @@ public sealed class IosPurchases : IBookPurchases, IDisposable
             PurchaseTrace.Line($"subscription trial available={(trialAvailable?.ToString() ?? "unknown")}"); // Slice 397: which card branch the next read shows (offer with the trial, or the plain price); the same line as Android's
         }
 
-        Dictionary<string, BookPrice> details = PriceAnswerJudge.DetailsOf(answer);
-        PurchaseTrace.Line($"price fields: priced={prices.Count} of={productIds.Count} no_product=[{string.Join(",", invalid)}] " + string.Join(" ", details.Select(d => $"{d.Key}[amount={d.Value.Amount is not null} currency={d.Value.Currency is not null} normal=False]"))); // Slice 775 part A1 probe: Apple's normal price is part B's, so never here
+        string? storefront = AppleOffers.StorefrontOf(answer); // read with every price read, never kept: the storefront can change at any time
+        Dictionary<string, BookPrice> details = AppleOfferClient.Feed.Apply(PriceAnswerJudge.DetailsOf(answer), storefront); // Slice 775 B4: the offers already kept, judged against this read's own prices
+        _ = AppleOfferClient.Feed.Ask(storefront); // in the background, never awaited: a slow or failed server changes nothing here; an answer that differs raises a re-read through PurchaseUpdates
+        PurchaseTrace.Line($"price fields: priced={prices.Count} of={productIds.Count} no_product=[{string.Join(",", invalid)}] storefront={storefront ?? "none"} " + string.Join(" ", details.Select(d => $"{d.Key}[amount={d.Value.Amount is not null} currency={d.Value.Currency is not null} normal={d.Value.NormalAmount is not null}]"))); // Slice 775 part A1 probe, part B: normal=True only when the three-way check passed
         return (prices, false, trialAvailable, null, retry, PriceAnswerJudge.CurrencyOf(answer), details);
     }
 
