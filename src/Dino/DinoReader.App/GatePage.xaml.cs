@@ -7,14 +7,11 @@ namespace DinoReader;
 
 /// <summary>
 /// The grown-up gate: a bottom sheet, or from 600 wide a centred card (a short card under 540 high). Step 1: press and hold the lock for 1 second (a "Continue" button
-/// when a screen reader is on). Step 2: answer a sum on a number pad; a wrong answer rolls a new
-/// sum. <see cref="Result"/> completes true on a right answer and false on any way out.
+/// when a screen reader or switch control is on). Step 2 (Slice 774 part B): a multiplication asked in words, answered on a number pad or a keyboard; a wrong answer says so and
+/// asks another one. <see cref="Result"/> completes true on a right answer and false on any way out.
 /// </summary>
 public partial class GatePage : ContentPage, IDinoKeyTarget
 {
-	private const int KeyRows = OnboardingLayout.KeyRows;
-	private const double UnsetWidth = -1; // VisualElement.WidthRequest's "no request"
-
 	// Slice 363, mock Missing States G1-G3: the card's sizes. Upright (G1, G2) padding 28 36 26; short (G3) padding 20 28 18.
 	private const int CardUprightRows = 4;
 	private const double CardRingSize = 150;
@@ -23,26 +20,28 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 	private const double CardShortEyebrow = 13;
 	private const double CardEyebrowTracking = 0.6;
 	private const double CardUprightTitle = 28;
-	private const double CardSumTitle = 32;
 	private const double CardShortTitle = 24;
-	private const double CardKeyHeight = 60;
-	private const double CardKeyFont = 26;
-	private const double CardKeyGap = 10;
-	private const double CardShortKeyHeight = 56;
-	private const double CardShortKeyWidth = 66;
-	private const double CardShortKeyFont = 24;
-	private const double CardShortKeyGap = 8;
+	private const double CardHintLineHeight = 1.45;
 	private const double KeyCapFont = 13;
-	private const int CardKeyColumns = 3;
 	private static readonly Color BarIdle = Color.FromArgb("#e6e0d4");
-	private static readonly Thickness CardUprightPadding = new(36, 28, 36, 26);
-	private static readonly Thickness CardShortPadding = new(28, 20, 28, 18);
+	private static readonly Thickness CardUprightPadding = new(GateLayout.CardSidePadding, 28, GateLayout.CardSidePadding, 26);
+	private static readonly Thickness CardShortPadding = new(GateLayout.ShortCardSidePadding, 20, GateLayout.ShortCardSidePadding, 18);
 	private static readonly Color CardScrim = Color.FromRgba(43, 37, 64, 158); // rgba(43,37,64,.62)
 	private static readonly Color KeyCapFill = Colors.White;
+
+	// Slice 774 part B (mock Question 4b): the number pad's white keys with their flat edge; OK is grey until a digit is typed.
+	private const int KeyRadius = 16;
+	private const string KeyIdPrefix = "GateKey"; // GateKey0 to GateKey9
+	private const string DeleteKeyId = "GateKeyDelete";
+	private const string OkKeyId = "GateKeyOk";
+	private static readonly Color KeyEdge = Color.FromArgb("#e6e0d4");
 	private const string BackspaceKey = GateKeypad.BackspaceKey;
 	private const string OkKey = GateKeypad.OkKey;
+	private static readonly string[] PadKeys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", BackspaceKey, OkKey];
 	private static readonly TimeSpan TickInterval = TimeSpan.FromMilliseconds(33);
+	private static readonly TimeSpan ReadOutDelay = TimeSpan.FromMilliseconds(400); // after the screen reader's own words for the button that was pressed or went away
 
+	private readonly GateCounts _counts;
 	private readonly GateChallenge _challenge = new();
 	private readonly HoldTracker _hold = new(HoldTracker.GateHold);
 	private readonly HoldRingDrawable _ring = new();
@@ -50,18 +49,23 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 	private readonly Stopwatch _clock = new();
 	private readonly TaskCompletionSource<bool> _result = new(TaskCreationOptions.RunContinuationsAsynchronously);
 	private readonly IDispatcherTimer _timer;
-	private string _answer = string.Empty;
+	private string _answer = string.Empty; // always in 0-9, whatever digits the pad and the field show
 	private bool _closing;
 	private bool _keyHolding; // Slice 235 part B: the hold was started by the Space bar, so only letting go of it ends it
 	private Size _windowSize;
 	private GateShape? _shape;
-	private bool _sumStep;
+	private bool _questionStep;
 	private bool _screenReaderOn;
+	private int _cardColumns = GateLayout.PadColumns;
+	private double _cardGap = GateLayout.KeyGap;
 
-	public GatePage(bool screenReaderOn)
+	/// <param name="screenReaderOn">A screen reader or switch control drives the device: the hold is a plain button.</param>
+	/// <param name="origin">Where the gate was opened from, the detail of its counts.</param>
+	public GatePage(bool screenReaderOn, GateOrigin origin)
 	{
+		_counts = UiUsage.GateCountsFor(origin);
 		InitializeComponent();
-		// A modal page does not inherit the navigation page's direction: the sum and the number pad stay left to right.
+		// A modal page does not inherit the navigation page's direction: the number pad stays left to right.
 		FlowDirection = UiFlow.Screen;
 		HoldRing.Drawable = _ring;
 		CardRing.Drawable = _cardRing;
@@ -74,32 +78,40 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		CardContinue.SizeChanged += OnCreaseMeasureChanged;
 		_screenReaderOn = screenReaderOn;
 		ShowHoldAlternative(screenReaderOn);
-		BuildKeyPad();
-		ShowSum();
+		CardHoldHint.LineHeight = DesktopTips.LineHeight(CardHintLineHeight);
+		CardTypeHint.LineHeight = DesktopTips.LineHeight(CardHintLineHeight);
+		AutomationProperties.SetIsInAccessibleTree(HoldTitle, !DesktopTips.IsWindows); // as the card's title: the ring carries the same name, and the VM's UIA lookup needs one element with it
+		BuildPad(SheetPad);
+		BuildPad(CardPad);
+		PlacePad(SheetPad, GateLayout.PadColumns, GateLayout.KeyGap, GateLayout.KeyHeight);
+		ShowQuestion();
 		AddDesktopCaptions();
+		DinoFonts.ApplyBoldTree(this);
 	}
 
-	// Slice 363 (mock G1, G2): the card's captions. The hold step says the Space bar works too (Windows); the sum step says to type it, then Enter, or click the answer (Windows).
+	// Slice 363 (mock G1, G2): the card's captions. The hold step says the Space bar works too (Windows); the question step says to type the answer, then Enter (Windows).
 	// The key word is drawn as a key cap inside the one translated string, never as a second string.
 	private void ShowCardStep()
 	{
 		CardEyebrow.Text = HeadingText.Upper(AppResources.Gallery_ForGrownUps);
 		// Letter-spacing pulls joined Arabic and Farsi letters apart, so those two scripts get none.
 		CardEyebrow.CharacterSpacing = UiCulture.IsRightToLeft ? 0 : CardEyebrowTracking;
-		CardTitle.Text = _sumStep ? AppResources.Format(AppResources.Gate_SumQuestion, _challenge.Left, _challenge.Right) : AppResources.Gate_HoldDescription;
+		CardTitle.Text = AppResources.Gate_HoldDescription;
 		// The ring already carries the hold step's name, so the title says it once only: two elements with one name are one too many for a screen reader and for the VM's UIA lookup.
-		AutomationProperties.SetIsInAccessibleTree(CardTitle, _sumStep);
+		AutomationProperties.SetIsInAccessibleTree(CardTitle, false);
 		CardHoldHint.FormattedText = DesktopTips.IsWindows ? KeyCapCaption(AppResources.Gate_HoldCaptionWindows, AppResources.Key_Space) : new FormattedString { Spans = { new Span { Text = AppResources.Gate_KeepHolding } } };
 		CardHoldHint.Opacity = DesktopTips.IsWindows ? 1 : 0;
-		CardSumHint.FormattedText = KeyCapCaption(AppResources.Gate_TypeOrClickWindows, AppResources.Key_Enter);
-		CardScroll.Orientation = _sumStep ? ScrollOrientation.Vertical : ScrollOrientation.Neither;
-		CardTitle.IsVisible = _sumStep || !_screenReaderOn; // a screen reader's hold step is the Continue button alone
-		CardRingBox.IsVisible = !_sumStep;
+		CardTypeHint.FormattedText = KeyCapCaption(AppResources.Gate_TypeEnterWindows, AppResources.Key_Enter);
+		CardScroll.Orientation = _questionStep ? ScrollOrientation.Vertical : ScrollOrientation.Neither;
+		CardTitle.IsVisible = !_questionStep && !_screenReaderOn; // a screen reader's hold step is the Continue button alone
+		CardQuestion.IsVisible = _questionStep;
+		CardMessage.IsVisible = _questionStep;
+		CardRingBox.IsVisible = !_questionStep;
 		CardRingHost.IsVisible = !_screenReaderOn;
-		CardContinue.IsVisible = !_sumStep && _screenReaderOn;
-		CardField.IsVisible = _sumStep;
-		CardKeys.IsVisible = _sumStep;
-		CardBarTwo.Color = _sumStep ? DinoTokens.Get(DinoTokens.Brand) : BarIdle;
+		CardContinue.IsVisible = !_questionStep && _screenReaderOn;
+		CardField.IsVisible = _questionStep;
+		CardPad.IsVisible = _questionStep;
+		CardBarTwo.Color = _questionStep ? DinoTokens.Get(DinoTokens.Brand) : BarIdle;
 		if (_shape is { Card: true })
 		{
 			PlaceCardBody();
@@ -120,7 +132,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		return text;
 	}
 
-	// Slice 235 part B (mock Batch 46 frames 158a and 158b): at a desktop window the hold step says the Space bar works too and the sum step says to type it, then Enter.
+	// Slice 235 part B (mock Batch 46 frames 158a and 158b): at a desktop window the hold step says the Space bar works too and the question step says to type the answer, then Enter.
 	// The on-screen pad stays, and typed digits feed the same answer as a pad press, so a second text field would only show the answer twice.
 	private void AddDesktopCaptions()
 	{
@@ -129,15 +141,15 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 			return;
 		}
 
-		HoldText.Children.Add(new Label
+		HoldStep.Children.Insert(1, new Label // under the title
 		{
 			Text = AppResources.Gate_HoldCaptionWindows,
-			IsVisible = HoldBody.IsVisible, // hidden with the hold instruction when a screen reader replaces the ring
+			IsVisible = HoldTitle.IsVisible, // hidden with the hold instruction when a screen reader replaces the ring
 			FontSize = 13,
 			TextColor = DinoTokens.Get(DinoTokens.Muted),
 			HorizontalTextAlignment = TextAlignment.Center,
 		});
-		SumText.Children.Add(new Label
+		QuestionStep.Children.Add(new Label
 		{
 			Text = AppResources.Gate_TypeEnterWindows,
 			FontSize = 13,
@@ -147,7 +159,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 	}
 
 	// Slice 363: the window size picks the bottom sheet, the card or the short card (OnboardingLayout.Gate); the card's height is capped to the window.
-	// Rotating or resizing only re-places the views: the step shown, the sum and the typed answer live in fields and views that a size change never touches.
+	// Rotating or resizing only re-places the views: the step shown, the question and the typed answer live in fields and views that a size change never touches.
 	protected override void OnSizeAllocated(double width, double height)
 	{
 		base.OnSizeAllocated(width, height);
@@ -167,38 +179,66 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 	private void OnCreaseMeasureChanged(object? sender, EventArgs e) => ApplyCrease(); // a part measured after the first layout: its width was 0 when the placement last ran
 
 	// Slice 403 item 9 (DI8, FI8, UI8; review 1 #2, #3): the card stays centred on the whole screen (Decision 4); on a foldable's inner screen no key or ring sits on the crease, on both steps.
-	// FoldLayout.GatePlacementOf is the one rule (hold: ring, Cancel, Continue move off the crease; sum: the six keys go into two columns with the crease in the gap between them).
+	// FoldLayout.GatePlacementOf is the one rule (hold: ring, Back, Continue move off the crease; question: the pad gets two columns on each side, with the crease in the gap in the middle).
 	// Run on every size, fold state, step and sum change and when a part is measured, so a fold that arrives after the first layout, or an unfold while the gate is up, is handled.
 	private void ApplyCrease()
 	{
 		FoldScreen screen = _shape is { Card: true, Short: false } ? FoldState.Screen : FoldScreen.None; // the short card has no inner-screen frame and its parts are not centred
 		bool shortCard = _shape is { Short: true };
-		FoldLayout.GatePlacement plan = FoldLayout.GatePlacementOf(screen, _windowSize.Width, _windowSize.Height, FoldState.Gutter, CardRingHost.Width, CardBackHost.Width, CardContinue.Width, CardKeyColumns, shortCard ? CardShortKeyGap : CardKeyGap);
+		FoldLayout.GatePlacement plan = FoldLayout.GatePlacementOf(screen, _windowSize.Width, _windowSize.Height, FoldState.Gutter, CardRingHost.Width, CardBackHost.Width, CardContinue.Width, GateLayout.PadColumns, shortCard ? GateLayout.ShortKeyGap : GateLayout.KeyGap);
 		CardRingHost.TranslationX = plan.RingShift;
 		CardBackHost.TranslationX = plan.BackShift;
 		CardContinue.TranslationX = plan.ContinueShift;
-		PlaceKeyGrid(plan);
+		bool onBook = plan.KeyColumns != GateLayout.PadColumns;
+		_cardColumns = onBook ? GateLayout.PadColumnsOnBook : GateLayout.PadColumns;
+		_cardGap = plan.KeyGap;
+		PlacePad(CardPad, _cardColumns, _cardGap, shortCard ? GateLayout.ShortKeyHeight : GateLayout.KeyHeight);
+		CardPad.TranslationX = plan.KeyShift;
+		FitWords();
 #if DEBUG
-		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Fold] gate book={(plan.KeyColumns != CardKeyColumns ? "open" : "closed")} ringShift={plan.RingShift:0} keyColumns={plan.KeyColumns}");
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Fold] gate book={(onBook ? "open" : "closed")} ringShift={plan.RingShift:0} keyColumns={_cardColumns}");
 #endif
 	}
 
-	// The six answer keys, row by row in the planned number of columns; the rows keep the keys' height.
-	private void PlaceKeyGrid(FoldLayout.GatePlacement plan)
+	// The pad's keys, row by row in this many columns. The heights are smallest heights: with large text a key grows and the question step scrolls.
+	private static void PlacePad(Grid pad, int columns, double gap, double keyHeight)
 	{
-		List<Button> keys = [.. CardKeys.Children.OfType<Button>()];
-		double keyHeight = keys.Count > 0 && keys[0].HeightRequest > 0 ? keys[0].HeightRequest : CardKeyHeight;
-		CardKeys.ColumnDefinitions = [.. Enumerable.Range(0, plan.KeyColumns).Select(_ => new ColumnDefinition(GridLength.Star))];
-		CardKeys.RowDefinitions = [.. Enumerable.Range(0, OnboardingLayout.RowsFor(keys.Count, plan.KeyColumns)).Select(_ => new RowDefinition(keyHeight))];
+		List<Button> keys = [.. pad.Children.OfType<Button>()];
+		pad.ColumnDefinitions = [.. Enumerable.Range(0, columns).Select(_ => new ColumnDefinition(GridLength.Star))];
+		pad.RowDefinitions = [.. Enumerable.Range(0, OnboardingLayout.RowsFor(keys.Count, columns)).Select(_ => new RowDefinition(GridLength.Auto))];
+		pad.ColumnSpacing = gap;
+		pad.RowSpacing = Math.Min(gap, GateLayout.KeyGap);
 		for (int i = 0; i < keys.Count; i++)
 		{
-			GridCell cell = OnboardingLayout.CellOf(i, plan.KeyColumns);
+			GridCell cell = OnboardingLayout.CellOf(i, columns);
 			Grid.SetRow(keys[i], cell.Row);
 			Grid.SetColumn(keys[i], cell.Column);
+			keys[i].MinimumHeightRequest = keyHeight;
 		}
+	}
 
-		CardKeys.ColumnSpacing = plan.KeyGap;
-		CardKeys.TranslationX = plan.KeyShift;
+	// Slice 774 B6: no word of the question, of Delete or of OK breaks in two, in any language at any text size: the text gets smaller instead (GateLayout.WordSize).
+	private void FitWords()
+	{
+		double scale = TextScale();
+		GateShape shape = _shape ?? new GateShape(GateMode.Sheet);
+		double full = shape.Short ? GateLayout.ShortQuestionSize : GateLayout.QuestionSize;
+		double size = GateLayout.WordSize(CardQuestion.Text ?? string.Empty, full, GateLayout.QuestionRoom(shape, _windowSize.Width), scale);
+		CardQuestion.FontSize = size;
+		SheetQuestion.FontSize = size;
+		FitKeyWords(SheetPad, GateLayout.KeyRoom(shape, _windowSize.Width, GateLayout.PadColumns, GateLayout.KeyGap), scale);
+		FitKeyWords(CardPad, GateLayout.KeyRoom(shape, _windowSize.Width, _cardColumns, _cardGap), scale);
+	}
+
+	private static void FitKeyWords(Grid pad, double room, double scale)
+	{
+		foreach (Button key in pad.Children.OfType<Button>())
+		{
+			if (key.AutomationId is DeleteKeyId or OkKeyId)
+			{
+				key.FontSize = GateLayout.KeyTextSize(key.Text, key.AutomationId == OkKeyId ? GateLayout.OkSize : GateLayout.DeleteSize, room, scale);
+			}
+		}
 	}
 
 	// Slice 363: only the mode (sheet, card, short card) and the card's width come from the size. The size comes through WindowShapeSeam.Effective first, which can shrink the height on Windows (900 wide gives 599), so the rule sees that height.
@@ -228,37 +268,29 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 			ScrimLayer.BackgroundColor = DinoTokens.Get(DinoTokens.Scrim);
 		}
 #if DEBUG
-		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Landscape] gate mode={shape.Mode} step={(SumText.IsVisible ? "sum" : "hold")} cardWidth={shape.CardWidth}");
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Landscape] gate mode={shape.Mode} step={(_questionStep ? "sum" : "hold")} cardWidth={shape.CardWidth}");
 #endif
 	}
 
 	private void PlaceCardBody()
 	{
 		bool shortCard = _shape is { Short: true };
-		bool sum = SumText.IsVisible;
 		Card.Padding = shortCard ? CardShortPadding : CardUprightPadding;
 		CardEyebrow.FontSize = shortCard ? CardShortEyebrow : CardUprightEyebrow;
-		CardTitle.FontSize = shortCard ? CardShortTitle : (sum ? CardSumTitle : CardUprightTitle);
+		CardTitle.FontSize = shortCard ? CardShortTitle : CardUprightTitle;
 		TextAlignment align = shortCard ? TextAlignment.Start : TextAlignment.Center;
 		CardEyebrow.HorizontalTextAlignment = align;
 		CardTitle.HorizontalTextAlignment = align;
+		CardQuestion.HorizontalTextAlignment = align;
+		CardMessage.HorizontalTextAlignment = align;
 		CardRingHost.Scale = shortCard ? CardShortRing / CardRingSize : 1;
 		CardRingHost.Margin = shortCard ? new Thickness(-(CardRingSize - CardShortRing) / 2) : new Thickness(0);
 		bool room = !shortCard || DesktopTips.IsWindows; // the short card has no room for a caption, except the Windows one
-		CardHoldHint.IsVisible = !sum && !_screenReaderOn && room;
-		CardSumHint.IsVisible = sum && DesktopTips.IsWindows;
-		double keyHeight = shortCard ? CardShortKeyHeight : CardKeyHeight;
-		foreach (Button key in CardKeys.Children.OfType<Button>())
-		{
-			key.HeightRequest = keyHeight;
-			key.FontSize = shortCard ? CardShortKeyFont : CardKeyFont;
-			key.WidthRequest = shortCard ? CardShortKeyWidth : UnsetWidth;
-		}
-
-		CardKeys.RowDefinitions = [new RowDefinition(keyHeight), new RowDefinition(keyHeight)];
+		CardHoldHint.IsVisible = !_questionStep && !_screenReaderOn && room;
+		CardTypeHint.IsVisible = _questionStep && DesktopTips.IsWindows;
 		if (shortCard)
 		{
-			PlaceShortBody(sum);
+			PlaceShortBody(_questionStep);
 		}
 		else
 		{
@@ -268,7 +300,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		ApplyCrease(); // the keys' grid and the ring were just re-placed: the crease rule runs again for this step
 	}
 
-	// G1 and G2: one column, centred: heading, then the ring (or the field and the six keys), then the caption.
+	// G1 and G2: one column, centred: heading, then the ring (or the field and the number pad), then the caption.
 	private void PlaceUprightBody()
 	{
 		CardBody.ColumnDefinitions = [new ColumnDefinition(GridLength.Star)];
@@ -276,31 +308,28 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		Place(CardHead, 0, 0, 1, 1);
 		Place(CardRingBox, 1, 0, 1, 1);
 		Place(CardField, 1, 0, 1, 1);
-		Place(CardKeys, 2, 0, 1, 1);
+		Place(CardPad, 2, 0, 1, 1);
 		Place(CardHoldHint, 3, 0, 1, 1);
-		Place(CardSumHint, 3, 0, 1, 1);
+		Place(CardTypeHint, 3, 0, 1, 1);
 		CardHead.VerticalOptions = LayoutOptions.Start;
 		CardRingBox.HorizontalOptions = LayoutOptions.Center;
 		CardField.HorizontalOptions = LayoutOptions.Center;
-		CardKeys.VerticalOptions = LayoutOptions.Start;
-		CardKeys.ColumnSpacing = CardKeyGap;
-		CardKeys.RowSpacing = CardKeyGap;
+		CardPad.VerticalOptions = LayoutOptions.Start;
 	}
 
-	// G3: the ring left of the heading on the hold step; on the sum step the question and field left and the 3 x 2 keys right, all inside the card.
-	private void PlaceShortBody(bool sum)
+	// G3: the ring left of the heading on the hold step; on the question step the question and field left and the number pad right, all inside the card.
+	private void PlaceShortBody(bool question)
 	{
 		CardBody.RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)];
-		CardKeys.VerticalOptions = LayoutOptions.Center;
-		CardKeys.ColumnSpacing = CardShortKeyGap;
-		CardKeys.RowSpacing = CardShortKeyGap;
-		if (sum)
+		CardPad.VerticalOptions = LayoutOptions.Center;
+		if (question)
 		{
-			CardBody.ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)];
+			double padWidth = (GateLayout.PadColumns * GateLayout.ShortKeyWidth) + ((GateLayout.PadColumns - 1) * GateLayout.ShortKeyGap);
+			CardBody.ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(new GridLength(padWidth))];
 			Place(CardHead, 0, 0, 1, 1);
 			Place(CardField, 1, 0, 1, 1);
-			Place(CardKeys, 0, 1, 2, 1);
-			Place(CardSumHint, 2, 0, 1, 2);
+			Place(CardPad, 0, 1, 2, 1);
+			Place(CardTypeHint, 2, 0, 1, 2);
 			CardHead.VerticalOptions = LayoutOptions.End;
 			CardField.HorizontalOptions = LayoutOptions.Start;
 			return;
@@ -336,6 +365,11 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		_keyHandled = false;
 		_focusMovedByUser = false;
 		WatchUserFocus();
+		if (_questionStep)
+		{
+			TakeKeyboard(); // back from under another page
+		}
+
 		Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(StaleFocusRecheckMilliseconds), () => { if (_showing && shown == _showCount) { ClearStaleFocusUnlessKeyed(); } }); // and once more: the window can hand the focus over after the first dispatch ran
 	}
 
@@ -362,6 +396,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		FoldState.Changed -= OnFoldChanged;
 		_showing = false;
 		UnwatchUserFocus();
+		ReleaseKeyboard();
 		ResetHold();
 	}
 
@@ -429,19 +464,29 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 
 	protected override bool OnBackButtonPressed()
 	{
-		_ = CloseAsync(false);
+		Leave();
 		return true;
 	}
 
+	// The grown-up gives up: "Back to my books", the system's Back or Esc. A gate the app closes by itself (DismissAsync) counts nothing.
+	private void Leave()
+	{
+		if (!_closing)
+		{
+			_counts.Left();
+			_ = CloseAsync(false);
+		}
+	}
+
+	// A screen reader or switch control (ScreenReader.IsOn: TalkBack and Switch Access, VoiceOver and Switch Control, Narrator, NVDA and JAWS) cannot hold a ring: the step is one ordinary button, on every platform.
 	private void ShowHoldAlternative(bool screenReaderOn)
 	{
-		RingBox.IsVisible = !screenReaderOn;
 		HoldRingHost.IsVisible = !screenReaderOn;
 		CardRingHost.IsVisible = !screenReaderOn;
 		CardContinue.IsVisible = screenReaderOn;
 		HoldHint.IsVisible = !screenReaderOn;
 		ContinueButton.IsVisible = screenReaderOn;
-		HoldBody.IsVisible = !screenReaderOn;
+		HoldTitle.IsVisible = !screenReaderOn;
 	}
 
 	private void OnHoldStart(object? sender, TouchEventArgs e) => StartHold();
@@ -471,7 +516,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 
 	DinoScreen IDinoKeyTarget.Screen => DinoScreen.Gate;
 
-	// Slice 235 part B: the Windows window's keys. Each returns false when it does not apply right now (the sum step is not showing, the screen-reader button replaced the ring),
+	// Slice 235 part B: the Windows window's keys, and (Slice 774 part B) a tablet's keyboard. Each returns false when it does not apply right now (the question step is not showing, the screen-reader button replaced the ring),
 	// so the key goes on to the focused control as it did before.
 	bool IDinoKeyTarget.Handle(DinoKeyAction action, DinoKey key)
 	{
@@ -483,22 +528,22 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 			case DinoKeyAction.GateHoldEnd:
 				return EndKeyHold();
 			case DinoKeyAction.GateDigit:
-				return DinoKeyMap.DigitOf(key) is { } digit && PressSumKey(digit.ToString());
+				return DinoKeyMap.DigitOf(key) is { } digit && PressAnswerKey(digit.ToString(CultureInfo.InvariantCulture));
 			case DinoKeyAction.GateErase:
-				return SumKeyApplies() && PressSumKey(BackspaceKey);
+				return AnswerKeyApplies() && PressAnswerKey(BackspaceKey);
 			case DinoKeyAction.GateSubmit:
-				return SumKeyApplies() && PressSumKey(OkKey);
+				return AnswerKeyApplies() && PressAnswerKey(OkKey);
 			case DinoKeyAction.Back:
-				_ = CloseAsync(false);
+				Leave();
 				return true;
 			default:
 				return false;
 		}
 	}
 
-	// Enter and Backspace belong to the sum, except while the focus sits on Back to story or Continue (Tab got there): they then activate that button, so a keyboard user can always press it.
-	// The window may hand the focus to one of those two when the gate opens, before anyone pressed Tab; ClearStaleFocus takes it away then, so the sum keys are not blocked by a focus nobody chose.
-	private bool SumKeyApplies() => !AnyButtonFocused();
+	// Enter and Backspace belong to the answer, except while the focus sits on Back to my books or Continue (Tab got there): they then activate that button, so a keyboard user can always press it.
+	// The window may hand the focus to one of those two when the gate opens, before anyone pressed Tab. On Windows ClearStaleFocus takes it away then; Android gives it to Back at the first key press, so there only a focus the user moved counts.
+	private bool AnswerKeyApplies() => !AnyButtonFocused() || (!DesktopTips.IsWindows && !_focusMovedByUser);
 
 	private void ClearStaleFocus()
 	{
@@ -516,7 +561,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		if (AnyButtonFocused())
 		{
 			bool card = _shape is { Card: true };
-			View target = card ? (SumText.IsVisible ? CardField : CardRingHost) : (SumText.IsVisible ? SumText : HoldRingHost);
+			View target = card ? (_questionStep ? CardField : CardRingHost) : (_questionStep ? SheetField : HoldRingHost);
 			if (target.Handler?.PlatformView is Microsoft.UI.Xaml.UIElement element)
 			{
 				bool wasTabStop = element.IsTabStop;
@@ -528,14 +573,14 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 #endif
 	}
 
-	// True while the keyboard focus sits on Back to story or Continue: Enter and Backspace then belong to that button.
-	// The pad keys are never keyboard tab stops on Windows (see MakeKey), so focus can only be on these two or nowhere, and a mouse click on a pad key never leaves the sum keys dead.
+	// True while the keyboard focus sits on Back to my books or Continue: Enter and Backspace then belong to that button.
+	// The pad keys are never keyboard tab stops on Windows and Android (see KeepOffTheTabOrder), so focus can only be on these two or nowhere, and a mouse click on a pad key never leaves the answer keys dead.
 	private bool AnyButtonFocused() => BackButton.IsFocused || ContinueButton.IsFocused || CardBack.IsFocused || CardContinue.IsFocused;
 
-	// Types a key on the sum step the way a pad press does (digits add, backspace removes one, Enter checks); false while the hold step shows.
-	private bool PressSumKey(string key)
+	// Types a key on the question step the way a pad press does (digits add, backspace removes one, Enter checks); false while the hold step shows.
+	private bool PressAnswerKey(string key)
 	{
-		if (!SumText.IsVisible || _closing)
+		if (!_questionStep || _closing)
 		{
 			return false;
 		}
@@ -545,7 +590,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 	}
 
 	// The ring is up on the hold step, in the card or the sheet; a screen reader's Continue button replaces it.
-	private bool HoldRingShown() => _shape is { Card: true } ? !_sumStep && CardRingHost.IsVisible : HoldRingHost.IsVisible && HoldAction.IsVisible;
+	private bool HoldRingShown() => !_questionStep && (_shape is { Card: true } ? CardRingHost.IsVisible : HoldRingHost.IsVisible);
 
 	// A key repeat on a held Space arrives as more starts: only the first one starts the ring, and none can restart it.
 	private bool StartKeyHold()
@@ -616,9 +661,9 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		TraceHoldTick();
 		if (_hold.IsComplete(now))
 		{
-			TraceHold("gate hold complete, showing the sum");
+			TraceHold("gate hold complete, showing the question");
 			ResetHold();
-			ShowSumStep();
+			ShowQuestionStep();
 		}
 	}
 
@@ -637,69 +682,81 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 	private void OnContinueClicked(object? sender, EventArgs e)
 	{
 		UiUsage.Tap(UiControls.Continue); // Slice 352
-		ShowSumStep();
+		ShowQuestionStep();
 	}
 
-	private void ShowSumStep()
+	private void ShowQuestionStep()
 	{
-		_sumStep = true; // before anything reads it (ShowCardStep, the sheet views)
-		HoldText.IsVisible = false;
-		HoldAction.IsVisible = false;
-		RingBox.IsVisible = false;
-		SumText.IsVisible = true;
-		KeyPad.IsVisible = true;
+		_questionStep = true; // before anything reads it (ShowCardStep, the sheet views)
+		HoldStep.IsVisible = false;
+		QuestionStep.IsVisible = true;
+		SheetScroll.Orientation = ScrollOrientation.Vertical;
 		StepBarTwo.Color = DinoTokens.Get(DinoTokens.Brand);
 		ShowCardStep();
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Landscape] gate mode={_shape?.Mode} step=sum cardWidth={_shape?.CardWidth}");
 #endif
 		ClearStaleFocus(); // the hidden Continue button may still hold the focus from the hold step
+		TakeKeyboard();
+		ReadOut(QuestionText());
 		SumStepShown();
 	}
 
-	/// <summary>Slice 638: a Debug build's hook for the sum step (Testing/GatePage.GateSolve.cs); with no implementation a Release build drops the call.</summary>
+	/// <summary>Slice 638: a Debug build's hook for the question step (Testing/GatePage.GateSolve.cs); with no implementation a Release build drops the call.</summary>
 	partial void SumStepShown();
 
-	private void BuildKeyPad()
+	// The number pad: 1 to 9, then 0, Delete and OK. The sheet and the card each have one.
+	private void BuildPad(Grid pad)
 	{
-		for (int row = 0; row < KeyRows; row++)
+		foreach (string key in PadKeys)
 		{
-			KeyPad.AddRowDefinition(new RowDefinition(new GridLength(OnboardingLayout.UprightKeyHeight)));
-		}
-
-		string[] keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", BackspaceKey, "0", OkKey];
-		for (int i = 0; i < keys.Length; i++)
-		{
-			KeyPad.Add(MakeKey(keys[i]), i % 3, i / 3);
+			pad.Add(key switch
+			{
+				OkKey => MakeWordKey(key, OkKeyId, AppResources.Common_Ok),
+				BackspaceKey => MakeWordKey(key, DeleteKeyId, AppResources.Gate_Backspace),
+				_ => MakeDigitKey(key),
+			});
 		}
 	}
 
-	private Button MakeKey(string key)
+	private Button MakeDigitKey(string key)
 	{
-		bool isOk = key == OkKey;
 		var button = new Button
 		{
-			Text = isOk ? AppResources.Common_Ok : key,
-			FontSize = 22,
-			CornerRadius = 14,
+			AutomationId = KeyIdPrefix + key,
+			Text = NativeDigits.Shown(key, AppResources.BackCover_Digits),
+			FontSize = GateLayout.DigitSize,
+			FontAttributes = FontAttributes.Bold,
+			CornerRadius = KeyRadius,
 			Padding = 0,
-			VerticalOptions = LayoutOptions.Fill,
-			MinimumHeightRequest = OnboardingLayout.MinSidewaysKeyHeight,
-			MaximumHeightRequest = OnboardingLayout.SidewaysKeyHeight,
-			BackgroundColor = DinoTokens.Get(isOk ? DinoTokens.Brand : DinoTokens.Sand),
-			TextColor = isOk ? Colors.White : DinoTokens.Get(DinoTokens.Ink),
+			BackgroundColor = Colors.White,
+			TextColor = DinoTokens.Get(DinoTokens.Ink),
+			Shadow = new Shadow { Brush = new SolidColorBrush(KeyEdge), Offset = new Point(0, 2), Radius = 0, Opacity = 1 },
 		};
-		SemanticProperties.SetDescription(button, key == BackspaceKey ? AppResources.Gate_Backspace : isOk ? AppResources.Common_Ok : key);
-#if WINDOWS
-		// Slice 235 part B: the keyboard types the digits, so Tab skips the pad; it stays a mouse and touch target. MAUI has no IsTabStop, so this is the native WinUI control's.
-		button.HandlerChanged += (_, _) =>
+		return WirePadKey(button, key);
+	}
+
+	// Delete (a word on no fill) and OK (brand once a digit is typed, see ShowAnswer).
+	private Button MakeWordKey(string key, string automationId, string text)
+	{
+		var button = new Button
 		{
-			if (button.Handler?.PlatformView is Microsoft.UI.Xaml.Controls.Control native)
-			{
-				native.IsTabStop = false;
-			}
+			AutomationId = automationId,
+			Text = text,
+			FontSize = key == OkKey ? GateLayout.OkSize : GateLayout.DeleteSize,
+			FontAttributes = FontAttributes.Bold,
+			CornerRadius = KeyRadius,
+			Padding = 0,
+			BackgroundColor = Colors.Transparent,
+			TextColor = DinoTokens.Get(DinoTokens.Ink),
 		};
-#endif
+		return WirePadKey(button, key);
+	}
+
+	private Button WirePadKey(Button button, string key)
+	{
+		SemanticProperties.SetDescription(button, button.Text);
+		KeepOffTheTabOrder(button);
 		return UiUsage.Press(button, UiControls.GateKey, () => PressPadKey(button, key)); // Slice 352: that a key was pressed, never which one
 	}
 
@@ -713,12 +770,24 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		OnKey(key);
 	}
 
+	// One key, from the pad or a keyboard: OK, Delete, or a digit in 0-9 or in the language's own digits.
 	private void OnKey(string key)
 	{
+		if (_closing)
+		{
+			return;
+		}
+
 		if (GateKeypad.IsSubmit(key))
 		{
 			Submit();
 			return;
+		}
+
+		if (NativeDigits.ValueOf(key[0]) is { } digit)
+		{
+			key = digit.ToString(CultureInfo.InvariantCulture);
+			ShowMessage(string.Empty); // the mock: the next digit takes "Not quite" away
 		}
 
 		_answer = GateKeypad.Press(_answer, key);
@@ -727,98 +796,71 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 
 	private void ShowAnswer()
 	{
-		AnswerLabel.Text = _answer;
-		CardAnswer.Text = _answer;
+		string shown = NativeDigits.Shown(_answer, AppResources.BackCover_Digits);
+		SheetAnswer.Text = shown;
+		CardAnswer.Text = shown;
+		ShowOk(SheetPad, _answer.Length > 0);
+		ShowOk(CardPad, _answer.Length > 0);
 	}
 
-	// Slice 363 (mock G2): a tap or click on one of the six answers is an answer, as typing it and pressing Enter is.
-	private void PressAnswerKey(Button button, int value, int forAnswer)
+	// OK is off and grey until a digit is typed.
+	private static void ShowOk(Grid pad, bool on)
 	{
-		if (DesktopTips.IsWindows)
+		foreach (Button ok in pad.Children.OfType<Button>().Where(key => key.AutomationId == OkKeyId))
 		{
-			button.Unfocus();
-		}
-
-		if (_closing || !_sumStep || forAnswer != _challenge.Answer) // a tap on a key made for an older sum is ignored
-		{
-			return;
-		}
-
-		_answer = value.ToString(CultureInfo.InvariantCulture);
-		ShowAnswer();
-		Submit();
-	}
-
-	// The six answer keys are refilled with every new sum, so they always hold the right answer once and five near misses.
-	private void FillAnswerKeys()
-	{
-		CardKeys.Children.Clear();
-		IReadOnlyList<int> choices = GateKeypad.AnswerChoices(_challenge.Answer, Random.Shared);
-		for (int i = 0; i < choices.Count; i++)
-		{
-			CardKeys.Add(MakeAnswerKey(choices[i], _challenge.Answer), i % CardKeyColumns, i / CardKeyColumns);
-		}
-
-		bool shortCard = _shape is { Short: true };
-		foreach (Button key in CardKeys.Children.OfType<Button>())
-		{
-			key.HeightRequest = shortCard ? CardShortKeyHeight : CardKeyHeight;
-			key.FontSize = shortCard ? CardShortKeyFont : CardKeyFont;
-			key.WidthRequest = shortCard ? CardShortKeyWidth : UnsetWidth;
+			ok.IsEnabled = on;
+			ok.BackgroundColor = DinoTokens.Get(on ? DinoTokens.Brand : DinoTokens.SwitchDisabled);
+			ok.TextColor = on ? Colors.White : DinoTokens.Get(DinoTokens.DisabledLabel);
 		}
 	}
 
-	private Button MakeAnswerKey(int value, int forAnswer)
+	private void ShowMessage(string message)
 	{
-		var button = new Button
-		{
-			Text = value.ToString(CultureInfo.InvariantCulture),
-			FontSize = CardKeyFont,
-			FontAttributes = FontAttributes.Bold,
-			CornerRadius = 18,
-			Padding = 0,
-			BackgroundColor = Colors.White,
-			TextColor = DinoTokens.Get(DinoTokens.Ink),
-			HeightRequest = CardKeyHeight,
-			Shadow = new Shadow { Brush = new SolidColorBrush(DinoTokens.Get(DinoTokens.Ink)), Offset = new Point(0, 3), Radius = 1, Opacity = 0.1f },
-		};
-#if WINDOWS
-		button.HandlerChanged += (_, _) =>
-		{
-			if (button.Handler?.PlatformView is Microsoft.UI.Xaml.Controls.Control native)
-			{
-				native.IsTabStop = false; // as the pad: the keyboard types the answer
-			}
-		};
-#endif
-		return UiUsage.Press(button, UiControls.GateKey, () => PressAnswerKey(button, value, forAnswer));
+		SheetMessage.Text = message;
+		CardMessage.Text = message;
 	}
 
 	private void Submit()
 	{
-		if (!int.TryParse(_answer, out int value))
+		if (!int.TryParse(_answer, NumberStyles.None, CultureInfo.InvariantCulture, out int value))
 		{
 			return;
 		}
 
 		if (_challenge.Submit(value) == GateOutcome.Passed)
 		{
+			_counts.Passed();
 			_ = CloseAsync(true);
 			return;
 		}
 
+		_counts.WrongAnswer();
 		_answer = string.Empty;
-		ShowSum();
+		ShowMessage(AppResources.Gate_NotQuite);
+		ShowQuestion();
+		ReadOut($"{AppResources.Gate_NotQuite} {QuestionText()}");
 	}
 
-	private void ShowSum()
+	private string QuestionText() => AppResources.GateQuestion(_challenge.Left, _challenge.Right);
+
+	// The question is in words, so what a screen reader says is what is shown.
+	private void ShowQuestion()
 	{
-		SumLabel.Text = $"{_challenge.Left} + {_challenge.Right} =";
+		SheetQuestion.Text = QuestionText();
+		CardQuestion.Text = QuestionText();
 		ShowAnswer();
-		FillAnswerKeys();
 		ShowCardStep();
-		SemanticProperties.SetDescription(SumLabel, AppResources.Format(AppResources.Gate_SumQuestion, _challenge.Left, _challenge.Right));
+		FitWords();
 	}
+
+	// Slice 774 B3: a screen reader hears the whole question when it appears and after a wrong answer, without looking for it; with none on, nothing is said.
+	private void ReadOut(string words) => Dispatcher.DispatchDelayed(ReadOutDelay, () =>
+	{
+		if (_showing && !_closing)
+		{
+			SemanticScreenReader.Announce(words);
+		}
+	});
 
 	/// <summary>Closes the gate as a "no": the app left the foreground, so the gate is needed again.</summary>
 	public Task DismissAsync() => CloseAsync(false);
@@ -847,7 +889,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 	private void OnBackClicked(object? sender, EventArgs e)
 	{
 		UiUsage.Tap(UiControls.Back); // Slice 352
-		_ = CloseAsync(false);
+		Leave();
 	}
 }
 

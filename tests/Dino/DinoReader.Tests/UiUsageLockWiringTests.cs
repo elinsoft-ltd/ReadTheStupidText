@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using DinoReader.BookBuilder;
 
 namespace DinoReader.Tests;
@@ -110,6 +111,34 @@ public sealed class UiUsageLockWiringTests
         Assert.Contains("GrownUpGate(GrownUpMode mode)", gate);
         string request = SourceText.BodyOf(gate, "RequestAsync");
         Assert.True(request.IndexOf("mode.IsGrownUp", StringComparison.Ordinal) < request.IndexOf("new GatePage", StringComparison.Ordinal), "the gate shows nothing while unlocked");
+        Assert.Contains("new GatePage(ScreenReader.IsOn(), origin)", request);
+    }
+
+    // Slice 774 B4: every place that opens the gate says which one it is. Store, Settings and Playlists have no gate of their own: a tap on a faded tab only points at the lock.
+    [Theory]
+    [InlineData("GalleryPage.xaml.cs", "GateOrigin.Lock")]
+    [InlineData("Reading/PlaylistScreen.cs", "GateOrigin.Lock")]
+    [InlineData("GalleryPage.ShelfPreview.cs", "GateOrigin.PreviewEnd")]
+    [InlineData("UpdatePage.cs", "GateOrigin.Other")]
+    [InlineData("SonosLinkPage.xaml.cs", "GateOrigin.Other")]
+    [InlineData("NewBooks/NewBooksFlow.cs", "GateOrigin.Other")]
+    public void Every_caller_of_the_gate_says_where_it_was_opened_from(string file, string origin)
+    {
+        string source = SourceText.Read($"src/Dino/DinoReader.App/{file}");
+
+        Match call = Assert.Single(Regex.Matches(source, @"\b_?gate\.RequestAsync\(([^)]*)\)"));
+        Assert.EndsWith($", {origin}", call.Groups[1].Value);
+    }
+
+    [Fact]
+    public void No_other_file_opens_the_gate()
+    {
+        string app = Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App");
+        string[] callers = Directory.EnumerateFiles(app, "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && Regex.IsMatch(File.ReadAllText(f), @"\b_?gate\.RequestAsync\("))
+            .Select(Path.GetFileName).Order(StringComparer.Ordinal).ToArray()!;
+
+        Assert.Equal(["GalleryPage.ShelfPreview.cs", "GalleryPage.xaml.cs", "NewBooksFlow.cs", "PlaylistScreen.cs", "SonosLinkPage.xaml.cs", "UpdatePage.cs"], callers);
     }
 
     [Fact]

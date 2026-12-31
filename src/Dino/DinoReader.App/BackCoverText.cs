@@ -11,7 +11,6 @@ namespace DinoReader;
 public sealed class BackCoverText
 {
 	private const char MonthSeparator = '|';
-	private const string AsciiDigits = "0123456789";
 	private const string AndKey = "BackCover_And";
 	private const string AndWordKey = "BackCover_AndWord";
 	private const string ListKey = "BackCover_List";
@@ -75,13 +74,7 @@ public sealed class BackCoverText
 			months = Text("BackCover_Months", CultureInfo.InvariantCulture).Split(MonthSeparator);
 		}
 
-		string digits = Text("BackCover_Digits", culture);
-		if (digits.Length != AsciiDigits.Length)
-		{
-			digits = AsciiDigits;
-		}
-
-		string year = new(cover.Year.ToString(CultureInfo.InvariantCulture).Select(c => digits[AsciiDigits.IndexOf(c)]).ToArray());
+		string year = NativeDigits.Shown(cover.Year.ToString(CultureInfo.InvariantCulture), Text("BackCover_Digits", culture));
 		return Format("BackCover_Date", culture, months[cover.Month - BackCover.FirstMonth], year);
 	}
 

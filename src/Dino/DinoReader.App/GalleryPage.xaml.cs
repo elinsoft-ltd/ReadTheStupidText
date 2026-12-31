@@ -786,7 +786,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			return;
 		}
 
-		if (await _gate.RequestAsync(Navigation))
+		if (await _gate.RequestAsync(Navigation, GateOrigin.Lock))
 		{
 			_mode.Enter();
 		}

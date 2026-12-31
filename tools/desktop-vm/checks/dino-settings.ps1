@@ -6,7 +6,7 @@
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 . "$PSScriptRoot\_lib.ps1"
 
-$HoldRingName = 'Press and hold for 1 second'   # Gate_HoldDescription on the HoldRing; the label above it ends in a full stop
+$HoldRingName = 'Press and hold for 1 second'   # Gate_HoldDescription on the HoldRing; the title above it says the same and is hidden from UIA on Windows
 $HoldMs = 3500
 $BackName = 'Back'
 

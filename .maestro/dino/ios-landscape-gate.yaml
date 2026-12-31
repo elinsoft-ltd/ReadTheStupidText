@@ -41,23 +41,25 @@ onFlowComplete:
 - tapOn:
     id: GalleryLock
     waitToSettleTimeoutMs: 300
-# The card: its label and its children (Slice 650). The sheet's text (with the full stop) must be gone, or this is still the sheet.
+# The card: its label and its children (Slice 650). The sheet's own ring (GateHoldRing) must be gone, or this is still the sheet.
 - extendedWaitUntil:
     visible: "For grown-ups"
     timeout: 15000
-- assertNotVisible: "Press and hold for 1 second."
+- assertNotVisible:
+    id: GateHoldRing
 - assertVisible:
     id: GateCardHoldRing
 - assertVisible:
     id: GateCardBack
 - assertVisible: "Back to my books"
 - takeScreenshot: ios-landscape-gate
-# Upright: the same hold step in the bottom sheet (its text has the full stop).
+# Upright: the same hold step in the bottom sheet (its ring's id is GateHoldRing).
 - setOrientation: PORTRAIT
 - waitForAnimationToEnd:
     timeout: 5000
 - extendedWaitUntil:
-    visible: "Press and hold for 1 second."
+    visible:
+      id: GateHoldRing
     timeout: 15000
 - assertVisible: "For grown-ups"
 - assertVisible: "Back to my books"
@@ -68,7 +70,8 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: "For grown-ups"
     timeout: 15000
-- assertNotVisible: "Press and hold for 1 second."
+- assertNotVisible:
+    id: GateHoldRing
 # Still the hold step in the card: the ring and Back to my books are reachable again.
 - assertVisible:
     id: GateCardHoldRing
@@ -79,7 +82,8 @@ onFlowComplete:
 - waitForAnimationToEnd:
     timeout: 5000
 - extendedWaitUntil:
-    visible: "Press and hold for 1 second."
+    visible:
+      id: GateHoldRing
     timeout: 15000
 - tapOn:
     text: "Back to my books"

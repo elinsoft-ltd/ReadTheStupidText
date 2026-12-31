@@ -69,7 +69,7 @@ public sealed class UpdatePage : ContentPage
 
 	private async Task UpdateAsync()
 	{
-		if (await _gate.RequestAsync(Navigation))
+		if (await _gate.RequestAsync(Navigation, GateOrigin.Other))
 		{
 			await StoreUpdater.StartUpdateAsync();
 		}

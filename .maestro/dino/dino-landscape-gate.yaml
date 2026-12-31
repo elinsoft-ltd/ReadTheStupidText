@@ -33,11 +33,13 @@ onFlowComplete:
 - assertVisible:
     id: GateCardBack
 - assertVisible: Back to my books
-# Upright: the same hold step in the bottom sheet (its text has the full stop and Back to my books).
+# Upright: the same hold step in the bottom sheet (its ring's id is GateHoldRing; the card's is GateCardHoldRing).
 - setOrientation: PORTRAIT
 - extendedWaitUntil:
-    visible: Press and hold for 1 second.
+    visible:
+      id: GateHoldRing
     timeout: 15000
+- assertVisible: Press and hold for 1 second
 - assertVisible: For grown-ups
 - assertVisible: Back to my books
 # Sideways again: the card, still on the hold step.
