@@ -8,6 +8,7 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
   never the English or Arabic spelling (Sinbad is «سَندباد», Sandbād).
 - **Words** are everyday Farsi, never an Arabic or bookish word a child doesn't say. A word the owner corrects goes
   in the words table with the word it replaces.
+- **A word the voice says wrong while its spelling is right** goes into `tools/dino/premade-audio/say-words.json` the same turn, never into one book's `say`; its book spelling stays (README there).
 - **A word forbidden in every book** also gets an entry in `fa-forbidden.json` in the same round (the book check reads that file, not this one).
 
 ## Names
@@ -72,6 +73,17 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | the servant | خدمتکار | Khedmatkār | ali-cogia |
 | the inn | کاروان‌سرا | Kārvānsarā | ali-cogia (an old travellers' inn; plain Farsi, never «مسافرخونه» here) |
 | the lamp | چراغ | Cherāgh | ali-cogia |
+| the Man (the father) | بابا | Bābā | man-boy-and-donkey (what a child calls him; never the stiff «مَرد») |
+| the Boy (his son) | پسر کوچولو | Pesar kuchulu | man-boy-and-donkey |
+| the Donkey | اُلاغ | Olāgh | man-boy-and-donkey (as in bremen-town-musicians; the Boy calls him «اُلاغ جون») |
+| Grandpa (one of the old men on the road) | پیرمرد | Pir-mard | man-boy-and-donkey (first «یکی از پیرمردا»; not «بابابزرگ», he is not the Boy's) |
+| the Townsman | آقاهه | Āghāhe | man-boy-and-donkey (first «یه آقایی») |
+| the Emperor | پادشاه | Pādeshāh | emperors-new-clothes (the tale's usual Farsi name is «لباس جدید پادشاه»; never «امپراتور» here; people talking to him say «قُربان») |
+| the Minister | وزیر | Vazir | emperors-new-clothes («وزیرِ پیر», "the old Minister"; as in ali-cogia) |
+| the Councillor | مُشاوِر | Moshāver | emperors-new-clothes (the voice reads "mooshavir"; every line with it has a `say` with «مُشآوِر», the owner's pick, 2026-12-30) |
+| Snip (the tall trickster) | چیک | Chik | emperors-new-clothes (from «چیک چیک», the sound of scissors) |
+| Snap (the short trickster) | چاک | Chāk | emperors-new-clothes (the two together: «چیک و چاک») |
+| Dad (in the crowd) | بابا | Bābā | emperors-new-clothes |
 | Crow | کَلاغ | Kalāgh | fox-and-crow (the everyday word; never «زاغ» or «زاغک», the bookish word of the schoolbook poem; Fox's sweet talk calls her «کَلاغ جون», his good morning «کَلاغ خانوم») |
 | Fox (the sly fox) | روباه | Rubāh | fox-and-crow (no short vowel to mark; the same word as in gingerbread-man) |
 | the Queen of all the Birds | مَلِکه‌ی همه‌ی پرنده‌ها | Maleke-ye hame-ye parande-hā | fox-and-crow (marked so the voice says "maleke", queen) |
@@ -92,6 +104,12 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 
 | English | Use | Never | Why |
 |---|---|---|---|
+| sat someone down ("neshund") | نِشوند («نِشوند پشتِ سرِش») | an unmarked «نشوند» | unmarked it can read "nashavand"; it must be "neshund" (review, man-boy-and-donkey page 7, 2026-12-29; not yet heard) |
+| shook himself dry ("tekund") | تِکوند («خودِشو تِکوند») | an unmarked «تکوند» | marked so the voice says "tekund" (review, man-boy-and-donkey page 14, 2026-12-29; not yet heard) |
+| clip-clop (hooves) | «تَلَق تُلوق» | an unmarked «تلق تلوق» | marked so the voice says talagh tolugh; rhymes with «شُلوغ» (writer, man-boy-and-donkey, 2026-12-29; not yet heard) |
+| Hee-haw! (a donkey) | «عَرعَر!» | an unmarked «عرعر» | the everyday word, as «عَرعَر کرد» in bremen-town-musicians (writer, man-boy-and-donkey, 2026-12-29; not yet heard) |
+| "People will always talk" | the saying «دَرِ دروازه رو می‌شه بست، ولی دَهَنِ مردمو نمی‌شه!» | a word-for-word copy | the Farsi saying with the same meaning (writer, man-boy-and-donkey, 2026-12-29; not yet heard) |
+| upside down | کَلّه‌پا | an unmarked «کله‌پا» | same word as «کَلّه», which was read "kole" (writer, man-boy-and-donkey, 2026-12-29; not yet heard) |
 | sailor | ملوان | بحری | «بحری» is not Farsi (owner, 2026-11-30) |
 | grill, barbecue ("manghal") | مَنقَل | منقل | unmarked it is read "monghal"; it must be "manghal" (owner, 2026-12-20, freddy-and-the-slipper pages 7, 8 and 9) |
 | spit ("tof"; "spat it out" is "tofesh kard") | تُف، «تُفِش کرد بیرون» | تف، تفش | unmarked «تفش» is read "tafash"; it must be "tof" (owner, 2026-12-20, freddy-and-the-slipper page 10) |
@@ -131,6 +149,13 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | a matching game (any game or thing kids know) | کارت‌بازی («بعدش کارت‌بازی کردن») | «بازی کارتای جفتی» | a game or thing a child knows gets the nearest everyday Farsi thing, never a word-for-word or a descriptive translation (owner, 2026-12-15, destination-seagull-island) |
 | peek, peek out | سرک کشیدن («یواشکی به همه سرک کشید») | دید زدن (any form) | «دید زدن» is a negative phrase in Farsi, said of perverts (owner, 2026-12-15, destination-seagull-island) |
 | Pancake Polly with another name and an object | a comma after the names: «کاتْرین و پُولی پَنکِیکی، مُرغ دریایی رو محکم بغل کردن» | «کاتْرین و پُولی پَنکِیکی محکم بغلش کردن» | with no comma and a pronoun object the voice split her name («پُولی، پَنکِیکی رو ...»; owner, 2026-12-15, destination-seagull-island) |
+| stupid | خِنگ («خِنگه»، «خِنگَم») | an unmarked «خنگ» | the word a child would say; marked so the voice says kheng (writer, emperors-new-clothes, 2026-12-29; not yet heard) |
+| no good at a job (an old tale's "unfit for his office") | «کارِشو بلد نیست»، «کارَمو بلد نیستم» | «لایقِ مقامش نیست» | what people say; the bookish phrase means nothing to a child (writer, emperors-new-clothes, 2026-12-29) |
+| trickster, swindler | حُقّه‌باز | کلاهبردار | the word children know (writer, emperors-new-clothes, 2026-12-29; not yet heard) |
+| the parade (a festive procession) | جَشن («جَشنِ بزرگ») | رژه | «رژه» is soldiers marching (writer, emperors-new-clothes, 2026-12-29) |
+| shivered, went all shivery (from a fright or a bad feeling) | لَرزید («پادشاه یهو لَرزید») | «مورمورِش شد» | "wrong translation. it should say \"larzid\"" (owner, 2026-12-30, emperors-new-clothes page 25) |
+| how lovely! ("bah bah") | «بَه‌بَه» (fatha on both «ب», in the written text, the spoken lines and song lyrics alike) | an unmarked «به‌به» | unmarked it is read and sung "be be": "should be read as \"bah bah\" it is being read as \"be be\"" (owner, 2026-12-30, emperors-new-clothes page 5; the song was missed the first time because only the spoken lines were fixed) |
+| cleverer, meaning wiser (sees or says the truth) | داناتر («از همه‌ی ما داناتر بود») | «باهوش‌تر» | "\"daanaatar\" is correct" (owner, 2026-12-30, emperors-new-clothes, last page); «باهوش» stays for quick-witted |
 | Open sesame! (the magic words) | «کُنجِد، باز شو!» (and «کُنجِد!» alone), the same on every page | an unmarked «کنجد»; a made-up «سِسامی» | the Farsi tellings of Ali Baba say «کنجد»; marked so the voice says konjed (ali-baba, 2026-12-06) |
 | barley | جَو (with its vowel mark) | an unmarked «جو» | unmarked it reads «جو» (a stream); Cassim's "Open barley!" (ali-baba, 2026-12-06) |
 | daisy | گُلِ مینا (with its vowel marks) | an unmarked «گل» | unmarked «گل» can read gel (mud); it must be gol (writer, ant-and-grasshopper, 2026-12-28; not yet heard) |
