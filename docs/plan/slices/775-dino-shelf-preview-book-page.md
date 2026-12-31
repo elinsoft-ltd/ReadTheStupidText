@@ -288,6 +288,8 @@ Read before the claim (2026-12-31): the author page is Slice 776's and is not on
 - Lift into `src/Dino/DinoReader.App/Testing/CLAUDE.md`, beside the `downloads=` words of `store-fake.request` (line 9): "Slice 775 part D: `store-fake.request` also takes `books=plain|rich` (default `plain`; `rich` lists the test store's books with covers, ages, a blurb, an author and themes, and only with `downloads=ok`), and its outcome line then ends with `books=rich`." (Slice 775: docs/plan/slices/775-dino-shelf-preview-book-page.md)
 
 **E. Paperbacks: a table, a skill and the row**
+
+*In progress (claimed).*
 **Touches, part E:** `worker/paperbacks.ts` (new) (over 20 lines), `worker/paperbacks.test.mjs` (new) (over 20 lines), `worker/stories.ts` (over 20 lines), `worker/stories-contract.test.mjs` (under 20 lines), `.claude/skills/paperback-links/SKILL.md` (new) (over 20 lines), `tools/dino/paperbacks/paperbacks.mjs` (new) (over 20 lines), `tools/dino/paperbacks/paperbacks.test.mjs` (new) (over 20 lines), `CLAUDE.md` (under 20 lines), `src/Dino/DinoReader.Core/StoreCatalog.cs` (over 20 lines), `src/Dino/DinoReader.Core/PaperbackLink.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/BookPage*.resx` (under 20 lines), `tests/Dino/DinoReader.Tests/PaperbackLinkTests.cs` (new) (over 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** D (the row sits on its page)
 
