@@ -80,6 +80,29 @@ public class ThankYouTests
     }
 
     [Fact]
+    public void ThankYouCoversThePageBehindIt_BackIsACountedChoice_AndOlderFlowsSkipIt()
+    {
+        string app = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App");
+        string thanks = File.ReadAllText(Path.Combine(app, "Store", "StorePage.ThankYou.cs"));
+        string back = File.ReadAllText(Path.Combine(app, "Store", "StorePage.DinoPlus.cs"));
+        string hook = File.ReadAllText(Path.Combine(app, "Testing", "DinoTestCommands.Purchases.cs"));
+
+        Assert.Contains("CoveredView.SetHidden(BookPage, true)", thanks); // review 1 #3: no second Buy reachable behind it
+        Assert.Contains("OnThankYouChoice(AfterPurchaseChoice.Store)", back); // Android Back and Esc are the "keep looking" choice
+        Assert.Contains("if (!ThankYouInTests)", thanks); // review 1 #2: a Debug build shows it only when a flow says thanks=1
+        Assert.Contains("StorePage.ThankYouInTests = command.Flag(PurchasesHookPlan.ThanksKey)", hook);
+    }
+
+    [Fact]
+    public void ABookAnsweredButNotYetReadIsLoadingPrices_NotAnUnpricedRowWithNoStrip()
+    {
+        StoreCardPlan card = BookAccess.Plan(true, new StoreItem("b", "b", "en", 1, 1, 10, 5, null, "/dl", Sale: BookSale.Paid), false, new HashSet<string>(), new HashSet<string>(), null, StoreAnswer.Answered, priceRead: false);
+
+        Assert.Equal(StoreAction.PricesLoading, card.Action);
+        Assert.False(card.PlusOnly);
+    }
+
+    [Fact]
     public void CantBeBoughtRightNow_IsGoneFromTheAppAndEveryLanguage()
     {
         string root = RepoRoot();

@@ -36,6 +36,12 @@ public partial class StorePage
 			_ = BackgroundWork.Run(FallbackArea.Store, () => GetAsync(row), FallbackReason.StoreFailed); // not awaited: the download goes on behind "Thank you!"
 		}
 
+#if DEBUG
+		if (!ThankYouInTests)
+		{
+			return; // the older flows buy and go back: only a flow that says thanks=1 meets the page
+		}
+#endif
 		StoreCardPlan plan = PlanHere(row.Item, row.State == StoreRowState.Downloaded);
 		if (ThankYouRules.Shows(bought: true, plan.Action) && _mode.IsGrownUp)
 		{
@@ -43,12 +49,18 @@ public partial class StorePage
 		}
 	}
 
+#if DEBUG
+	/// <summary>Debug only (the <c>fake-purchases</c> hook's <c>thanks=1</c>): whether "Thank you!" shows after a pretend purchase.</summary>
+	internal static bool ThankYouInTests { get; set; }
+#endif
+
 	private void ShowThankYou(StoreRow row)
 	{
 		_thankYouRow = row;
 		Grid page = _thankYou ?? NewThankYou();
 		FillThankYou(row);
 		page.IsVisible = true;
+		CoveredView.SetHidden(BookPage, true); // the page under it leaves the screen readers' and the keyboard's reach (no second Buy behind "Thank you!")
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[ThankYou] shown id={row.Item.Id}");
 #endif
@@ -56,13 +68,16 @@ public partial class StorePage
 
 	private void HideThankYou()
 	{
-		if (_thankYou is { } page)
+		if (_thankYou is { IsVisible: true } page)
 		{
 			page.IsVisible = false;
+			SyncCoveredPages(); // the book page is reachable again, unless something else covers it
 		}
 
 		_thankYouRow = null;
 	}
+
+	private bool ThankYouShown => _thankYou is { IsVisible: true };
 
 	// "Back to the shelf" or "Keep looking in the store": counted once, then the choice is made. The shelf locks the visit (the lock's own count says "after_buying") and the bought book comes first there.
 	private void OnThankYouChoice(AfterPurchaseChoice choice)

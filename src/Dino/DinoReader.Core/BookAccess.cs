@@ -311,6 +311,11 @@ public static class BookAccess
             BookState.Finishing => StoreAction.Finishing,
             _ => BuyableAction(price, answer),
         };
+        if (action == StoreAction.NotForSaleNow && answer == StoreAnswer.Answered && !priceRead)
+        {
+            action = StoreAction.PricesLoading; // Slice 775 part D (review 1 #1): answered, but this session's price read has not ended: the book's own "Checking prices..." strip says so, never Plus only and never a bare page
+        }
+
         return new StoreCardPlan(state, action, action == StoreAction.Buy ? price : null, IsPlusOnly(state, action, answer, priceRead), action == StoreAction.Buy && detail?.Shown == price ? detail : null);
     }
 

@@ -374,6 +374,12 @@ public partial class StorePage
 			return true; // Slice 698 B1: Back closes the shop's language list first, with no pick
 		}
 
+		if (ThankYouShown)
+		{
+			OnThankYouChoice(AfterPurchaseChoice.Store); // Slice 775 D4 (review 1 #3): Back on "Thank you!" is "Keep looking in the store", counted, never a silent close
+			return true;
+		}
+
 		if (MemberSheetView.IsVisible)
 		{
 			CloseMemberSheet();

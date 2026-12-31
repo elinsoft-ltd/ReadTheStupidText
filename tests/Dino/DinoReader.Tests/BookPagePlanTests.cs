@@ -263,6 +263,8 @@ public class BookPagePlanTests
         StoreCardPlan card = BookAccess.Plan(true, Book("b"), false, new HashSet<string>(), new HashSet<string>(), null, StoreAnswer.Answered, priceRead: false);
         BookPagePlan plan = BookPagePlan.Choose(Input(card, free: false));
 
+        Assert.Equal(StoreAction.PricesLoading, card.Action); // review 1 #1: the row draws its own "Checking prices..." strip for it
+        Assert.False(card.PlusOnly);
         Assert.Equal(BookMain.PricesLoading, plan.Main);
         Assert.Null(plan.OfferState);
     }

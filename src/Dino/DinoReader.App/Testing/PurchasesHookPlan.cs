@@ -33,6 +33,8 @@ internal static class PurchasesHookPlan
 	/// <summary>Play's SERVICE_UNAVAILABLE: what a failed pretend price read carries when the hook names no number. The app asks it again by itself; any other number ends the quiet retries, as on a real phone.</summary>
 	internal const int DefaultFailCode = 2;
 
+	internal const string ThanksKey = "thanks"; // Slice 775 part D: thanks=1 lets "Thank you!" show after a pretend purchase; without it a Debug build skips the page, so the older flows that buy and go back keep working
+
 	internal const string StoreKey = "store"; // Slice 754 part D: store=google makes the pretend store Google Play on any platform
 	internal const string MinutesKey = "minutes"; // Slice 771c: fake-subscription minutes=<n> ends the pretend period that many minutes from now, instead of days=
 
@@ -47,7 +49,7 @@ internal static class PurchasesHookPlan
 	internal const string GoogleValue = "google";
 
 	/// <summary>Every launch-argument name the two hooks read (the <c>mode</c> key is already in the app's list).</summary>
-	internal static readonly string[] LaunchKeys = [StateKey, DaysKey, PaidKey, OwnedKey, KeptKey, NoRecordsKey, PriceKey, FailPricesKey, UnpricedKey, BuyKey, BuyCodeKey, BookKey, OfflineKey, TrialKey, PlanKey, EventsKey, OwnershipKey, GroupKey, FailCodeKey, AfterBuyKey, StoreKey, MinutesKey];
+	internal static readonly string[] LaunchKeys = [StateKey, DaysKey, PaidKey, OwnedKey, KeptKey, NoRecordsKey, PriceKey, FailPricesKey, UnpricedKey, BuyKey, BuyCodeKey, BookKey, OfflineKey, TrialKey, PlanKey, EventsKey, OwnershipKey, GroupKey, FailCodeKey, AfterBuyKey, StoreKey, MinutesKey, ThanksKey];
 
 	/// <summary>How long the real platforms wait for what the account owns: <c>AndroidPurchases.SetupTimeout</c> and <c>IosPurchases.QueryTimeout</c> (a test keeps them equal).</summary>
 	internal static readonly TimeSpan AndroidOwnershipLimit = TimeSpan.FromSeconds(15);
