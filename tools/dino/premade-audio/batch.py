@@ -1,12 +1,12 @@
-"""Gemini Batch API mode of the clip generator (Slice 246): the cache misses of a book-language go to the vendor in a few batch jobs instead of one request per sentence.
+"""The one way to Google from this PC (Slice 246; the only one since Slice 787): the Gemini Batch API, at half the price of a normal request. The cache misses of a book-language and the
+candidates of a listening test (generate.py) go to the vendor in a few batch jobs. Text goes out and audio comes back, never the other way: the owner listens. google-batch-only.test.mjs fails on any other call.
 
 The paid tier caps gemini-3.8-flash-tts at 100 requests a day and 10 a minute (AI Studio rate-limit page, 2026-11-03); batch jobs are not counted against that
 (proven 2026-11-03: a batch submitted after the day's 100 succeeded). Turnaround was about 2 minutes for 20 requests; the target is 24 h and a job expires after 48 h.
 
 Shapes proven live 2026-11-03: POST models/<model>:batchGenerateContent with {"batch": {"display_name", "input_config": {"requests": {"requests": [{"request": <generateContent body>,
 "metadata": {"key"}}]}}}}; GET <batch name> until the state is final; results in response.inlinedResponses.inlinedResponses[], each with metadata.key and either
-response.candidates[0].content.parts[0].inlineData.data (base64 WAV) or error. A clip is keyed by its file stem (hash + voice + variant), so the clip names, cache and manifest
-are the unary path's and a batch clip and a unary clip of the same piece are interchangeable.
+response.candidates[0].content.parts[0].inlineData.data (base64 WAV) or error. A clip is keyed by its file stem (hash + voice + variant), which also names the clip.
 
 The submitted batch names and the keys they cover are kept in <folder>/batch-state.json before polling starts; a rerun polls them instead of submitting again.
 
@@ -31,6 +31,7 @@ from run_common import EXIT_ENCODE, FORMAT_WAV, OUTCOME_SILENT, Summary
 
 STATE_NAME = "batch-state.json"
 DEFAULT_CHUNK_REQUESTS = 200
+DEFAULT_MAX_REQUESTS = 200  # a safety cap for a run that was given no --max-requests (0 lifts it)
 MAX_CHUNK_BYTES = 15 * 1024 * 1024  # the vendor allows 20 MB of inline requests; stay well under
 DEFAULT_POLL_SECONDS = 20.0
 DEFAULT_WAIT_MINUTES = 60.0
@@ -61,7 +62,7 @@ RESUME_HINT = "rerun the same command to resume: it polls the pending batch inst
 
 
 def batch_request(text, voice, style=""):
-    """One generateContent body of a batch entry (the same voice, style and text the unary request carries)."""
+    """The body of one spoken line's batch entry."""
     part = {"text": text}
     if style:
         part["speech_metadata"] = {"style": style}
@@ -221,6 +222,8 @@ class BatchStopped(Exception):
 
 
 class BatchRunner:
+    """Submits, polls and resumes. A subclass changes where a finished clip is recorded: `record` and `save_manifest`."""
+
     def __init__(self, generator, state_path, chunk_requests=DEFAULT_CHUNK_REQUESTS, max_requests=0, poll_seconds=DEFAULT_POLL_SECONDS,
                  wait_minutes=DEFAULT_WAIT_MINUTES, clock=time.monotonic, sleep=time.sleep, max_bytes=MAX_CHUNK_BYTES):
         self.generator = generator
@@ -342,21 +345,29 @@ class BatchRunner:
 
     def run(self, sentences):
         """Returns a run_common.Summary (rendered, cached, errors, stopped, exit_code)."""
-        generator, summary = self.generator, Summary()
+        generator = self.generator
         os.makedirs(generator.folder, exist_ok=True)
         keep = {s["index"] for s in sentences}
         if generator.manifest.drop_stale(*generator.current_identities(sentences)):
-            generator.manifest.save(keep)
-        groups = self.groups(sentences)
+            self.save_manifest(keep)
+        summary = self.run_groups(self.groups(sentences), keep)
+        self.save_manifest(keep)
+        return summary
+
+    def run_groups(self, groups, keep=frozenset()):
+        """The round itself for pieces already grouped by key: what exists is settled, the rest is submitted (or found pending) and waited for."""
+        summary = Summary()
         try:
             misses = self.settle_cached(groups, summary)
             self.drain(misses, groups, keep, summary)
         except BatchStopped as stop:
             summary.stop(str(stop), stop.exit_code)
-        generator.manifest.save(keep)
         if summary.errors and not summary.exit_code:
             summary.exit_code = EXIT_BATCH_FAILED
         return summary
+
+    def save_manifest(self, keep):
+        self.generator.manifest.save(keep)
 
     def groups(self, sentences):
         """stem -> [(sentence, delivery, variant)]: sentences sharing a clip file share one batch entry."""
@@ -384,7 +395,7 @@ class BatchRunner:
         if outcome == STATUS_OK:
             self.record(stem, members)
             summary.rendered += 1
-            summary.cached += len(members) - 1  # the unary path counts the other sentences of a shared clip as already having it
+            summary.cached += len(members) - 1  # the other sentences of a shared clip count as already having it
         elif outcome != OUTCOME_SILENT:
             raise BatchStopped(outcome, EXIT_ENCODE)
 
@@ -435,6 +446,7 @@ class BatchRunner:
         held = [stem for stem in misses if stem in self.silent and stem not in covered]
         if held:
             summary.notes.append(f"{len(held)} clip(s) came back silent in an earlier run and are not requested again (delete {STATE_NAME} to retry them)")
+            summary.notes[-1] = summary.notes[-1].replace(STATE_NAME, os.path.basename(self.state_path))
         gave_up = sorted(stem for stem in self.exhausted(self.failures) if stem in wanted and stem not in covered)
         summary.held.update(held, gave_up)
         if gave_up:
@@ -454,7 +466,9 @@ class BatchRunner:
     def submit_all(self, stems, groups, pending):
         """Submits the stems in chunks; each batch name is written to the state file before the next step. Returns the new state entries."""
         added = []
-        for number, chunk in enumerate(chunk_entries(self.entries_for(stems, groups), self.chunk_requests, self.max_bytes), start=len(pending) + 1):
+        chunks = chunk_entries(self.entries_for(stems, groups), self.chunk_requests, self.max_bytes)
+        self.log(f"sending {len(stems)} request(s) to Google by batch (half price), in {len(chunks)} job(s)" if chunks else "nothing to send to Google")
+        for number, chunk in enumerate(chunks, start=len(pending) + 1):
             display_name, keys = self.display_name(number), [key for key, _ in chunk]
             self.intent = {"display_name": display_name, "keys": keys}  # written before the POST: a lost response is found again by this name
             self.save_state(pending + added)
@@ -586,9 +600,9 @@ class BatchRunner:
             if outcome == STATUS_OK:
                 self.record(stem, members)
                 summary.rendered += 1
-                summary.cached += len(members) - 1  # the unary path counts the other sentences of a shared clip as already having it
+                summary.cached += len(members) - 1
             elif outcome == OUTCOME_SILENT:
                 self.silent.append(stem)
             else:
                 raise BatchStopped(outcome, EXIT_ENCODE)
-        generator.manifest.save(keep)
+        self.save_manifest(keep)

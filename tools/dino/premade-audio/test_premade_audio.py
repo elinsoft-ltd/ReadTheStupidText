@@ -26,9 +26,9 @@ import batch
 import clip_manifest
 import encode
 import generate
-import pacing
 import render_all
 import run_common
+import run_lock
 from adapter_base import HttpError
 from adapter_gemini import Gemini, wav_bytes
 from clip_manifest import Manifest, text_hash
@@ -71,24 +71,21 @@ def tone_wav(seconds=0.5, silence=0.3):
     return out.getvalue()
 
 
-def gemini_body(wav=None):
-    data = base64.b64encode(wav or tone_wav()).decode()
-    return json.dumps({"steps": [{"type": "model_output", "content": [{"type": "audio", "data": data}]}]}).encode()
+def FakeTransport(wavs=None, error=None):
+    """A Batch API whose jobs are done at the first look: the nth request it was ever sent gets the nth of `wavs` (the last repeats). `error` refuses every submit."""
+    return FakeBatchTransport(states=["BATCH_STATE_SUCCEEDED"], submit_error=error, wavs=wavs)
 
 
-class FakeTransport:
-    """Answers each call from `answers` (a list of bytes or exceptions; the last repeats) and records the requests."""
+def sent_part(request):
+    return request["contents"][0]["parts"][0]
 
-    def __init__(self, answers=None):
-        self.answers = answers or [gemini_body()]
-        self.requests = []
 
-    def __call__(self, request):
-        self.requests.append(request)
-        answer = self.answers[min(len(self.requests) - 1, len(self.answers) - 1)]
-        if isinstance(answer, Exception):
-            raise answer
-        return answer, "application/json"
+class BatchedGenerator(generate.Generator):
+    """A generator with generate.main's round on it, on the test's clock."""
+
+    def run(self, sentences):
+        state = os.path.join(self.folder, batch.STATE_NAME)
+        return batch.BatchRunner(self, state, max_requests=self.max_requests, clock=self.clock, sleep=self.clock.sleep).run(sentences)
 
 
 class Clock:
@@ -108,8 +105,8 @@ def sentence(index, text, speaker=None):
     return {"index": index, "sentence": index, "text": text, "source": text, "speaker": speaker, "narrator": speaker is None}
 
 
-def http_error(code, retry_header=None, body="{}", daily=False):
-    return HttpError(code, f"HTTP {code} X: {body}", adapter_base.retry_after_of(retry_header, body), daily)
+def http_error(code):
+    return HttpError(code, f"HTTP {code} X: {{}}")
 
 
 class Base(unittest.TestCase):
@@ -119,28 +116,26 @@ class Base(unittest.TestCase):
         self.tmp = self._tmp.name
         self.clock = Clock()
 
-    def make(self, transport=None, rpm=0, rpd=0, max_requests=0, fmt=generate.FORMAT_WAV, ffmpeg=None, cast=None):
+    def make(self, transport=None, max_requests=0, fmt=generate.FORMAT_WAV, ffmpeg=None, cast=None):
         self.transport = transport or FakeTransport()
         adapter = Gemini(environ=KEY, transport=self.transport)
-        log = pacing.UsageLog(os.path.join(self.tmp, "usage.json"), clock=self.clock)
-        pacer = pacing.Pacer(log, rpm, rpd, max_requests, clock=self.clock, sleep=self.clock.sleep)
         folder = os.path.join(self.tmp, "book", "fa")
-        return generate.Generator(adapter, cast or checked(audio_cast.AudioCast(dict(CAST_DATA, lines=[])), []), folder, pacer, "book", "fa", fmt, ffmpeg, log=lambda *_: None)
+        made = BatchedGenerator(adapter, cast or checked(audio_cast.AudioCast(dict(CAST_DATA, lines=[])), []), folder, "book", "fa", fmt, ffmpeg, log=lambda *_: None)
+        made.clock, made.max_requests = self.clock, max_requests
+        return made
+
+    def sent_texts(self):
+        return [sent_part(request)["text"] for request in self.transport.requests]
 
 
 class GeminiTests(unittest.TestCase):
-    def test_request_has_style_voice_and_plain_text(self):
-        request = Gemini(environ=KEY).build_request("سلام", "Hali", "k", "warm")
-        body = json.loads(request.body)
-        part = body["input"][0]["content"][0]
-        self.assertEqual("سلام", part["text"])
-        self.assertEqual([{"type": "speech_metadata", "style": "warm"}], part["annotations"])
-        self.assertEqual([{"voice": "Hali"}], body["generation_config"]["speech_config"])
-        self.assertEqual("k", request.headers["x-goog-api-key"])
+    def test_the_tag_of_the_recorded_clips_never_moves(self):
+        """Slice 787: the tag is in the file name of every shipped clip. Another value here means every book is recorded (and paid for) again."""
+        g = Gemini(environ=KEY)
+        self.assertEqual(("6d72078a", "ad59a916"), (g.settings_tag("Hali", "warm storyteller"), g.settings_tag("Hali")))
 
-    def test_no_style_means_no_annotation(self):
-        part = json.loads(Gemini(environ=KEY).build_request("a", "Hali", "k").body)["input"][0]["content"][0]
-        self.assertNotIn("annotations", part)
+    def test_the_adapter_cannot_send_a_request_by_itself(self):
+        self.assertFalse(hasattr(Gemini, "render"))
 
     def test_tag_follows_voice_and_style(self):
         g = Gemini(environ=KEY)
@@ -153,28 +148,18 @@ class GeminiTests(unittest.TestCase):
         riff = tone_wav()
         self.assertEqual(riff, wav_bytes(riff))
 
-    def test_missing_key_is_skipped_and_sends_nothing(self):
-        transport = FakeTransport()
+    def test_a_missing_key_is_named(self):
         with tempfile.TemporaryDirectory() as tmp:
-            result = Gemini(environ={adapter_base.SECRETS_FILE_ENV: os.path.join(tmp, "none.env")}, transport=transport).render("a", "Hali", os.path.join(tmp, "x"))
-        self.assertEqual(adapter_base.STATUS_SKIPPED, result.status)
-        self.assertEqual([], transport.requests)
+            self.assertEqual(["GEMINI_API_KEY"], Gemini(environ={adapter_base.SECRETS_FILE_ENV: os.path.join(tmp, "none.env")}).missing())
 
-    def test_http_error_carries_code_and_retry_after(self):
-        error = urllib.error.HTTPError("u", 429, "Too Many", {"Retry-After": "17"}, io.BytesIO(b'{"error": "slow"}'))
-        converted = adapter_base.http_error(error)
-        self.assertEqual((429, 17.0), (converted.code, converted.retry_after))
-        body_only = urllib.error.HTTPError("u", 429, "Too Many", {}, io.BytesIO(b'{"details":[{"retryDelay": "12s"}]}'))
-        self.assertEqual(12.0, adapter_base.http_error(body_only).retry_after)
-        error.close()
-        body_only.close()
+    def test_http_error_carries_the_code_and_the_body(self):
+        with urllib.error.HTTPError("u", 429, "Too Many", {}, io.BytesIO(b'{"error": "slow"}')) as error:
+            converted = adapter_base.http_error(error)
+        self.assertEqual((429, 'HTTP 429 Too Many: {"error": "slow"}'), (converted.code, str(converted)))
 
-    def test_error_page_with_status_200_is_an_error_and_saves_nothing(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            transport = FakeTransport([b'{"steps": []}'])
-            result = Gemini(environ=KEY, transport=transport).render("a", "Hali", os.path.join(tmp, "x"))
-            self.assertEqual(adapter_base.STATUS_ERROR, result.status)
-            self.assertEqual([], os.listdir(tmp))
+    def test_a_result_with_no_audio_is_an_error(self):
+        with self.assertRaisesRegex(ValueError, "no audio in the result"):
+            batch.entry_audio({"response": {"candidates": [{"content": {}}]}})
 
 
 class CastTests(unittest.TestCase):
@@ -292,10 +277,9 @@ class CastTests(unittest.TestCase):
         cast = checked(self.spoken_cast({"kind": "title", "lang": "fa", "say": "ignored"}), self.SPOKEN_DUMP)
         with tempfile.TemporaryDirectory() as tmp:
             transport = FakeTransport()
-            generator = generate.Generator(Gemini(environ=KEY, transport=transport), cast, tmp, pacing.Pacer(pacing.UsageLog(os.path.join(tmp, "u.json")), 0, 0, 0),
-                                           "book", "fa", generate.FORMAT_WAV, readonly=True, log=lambda *_: None)
+            generator = generate.Generator(Gemini(environ=KEY, transport=transport), cast, tmp, "book", "fa", generate.FORMAT_WAV, readonly=True, log=lambda *_: None)
             self.assertEqual(generate.EXIT_OK, generate.run_variants(args, generator, self.SPOKEN_DUMP))  # finds the piece by its negative index
-            self.assertEqual(["a", "b"], [json.loads(r.body)["input"][0]["content"][0]["text"] for r in transport.requests])  # each variant's say, not the cast's
+            self.assertEqual(["a", "b"], [sent_part(r)["text"] for r in transport.requests])  # each variant's say, not the cast's
             variants = os.path.join(tmp, generate.VARIANTS_FOLDER, "-1")
             self.assertEqual(2, len(os.listdir(variants)))
             self.assertFalse(os.path.exists(os.path.join(tmp, "manifest.json")))
@@ -533,7 +517,7 @@ class ManifestTests(Base):
         self.make().run(texts)
         clips = [n for n in os.listdir(os.path.join(self.tmp, "book", "fa")) if n.endswith(".wav")]
         os.remove(os.path.join(self.tmp, "book", "fa", clips[0]))
-        self.make(FakeTransport([http_error(401)])).run(texts)  # ends at the first request; the surviving entries are those with a file
+        self.make(FakeTransport(error=http_error(401))).run(texts)  # ends at the first request; the surviving entries are those with a file
         data = json.loads(pathlib.Path(self.tmp, "book", "fa", "manifest.json").read_text(encoding="utf8"))
         self.assertEqual(2, len(data["entries"]))
 
@@ -744,16 +728,13 @@ class GeneratorTests(Base):
         changed = checked(audio_cast.AudioCast(dict(CAST_DATA, lines=[{"direction": "whispering", "speaker": "Pip", "source": "دو"}])), self.TEXTS)
         summary = self.make(cast=changed).run(self.TEXTS)
         self.assertEqual((1, 2), (summary.rendered, summary.cached))
-        self.assertIn("whispering", json.loads(self.transport.requests[0].body)["input"][0]["content"][0]["annotations"][0]["style"])
+        self.assertIn("whispering", sent_part(self.transport.requests[0])["speech_metadata"]["style"])
 
     @staticmethod
     def say_cast(says):
         """A cast whose narrator lines 0 and 2 carry the given `say` (index -> text)."""
         entries = [{"say": say, "lang": "fa", "speaker": None, "source": GeneratorTests.TEXTS[i]["source"]} for i, say in says.items()]
         return checked(audio_cast.AudioCast(dict(CAST_DATA, lines=entries)), GeneratorTests.TEXTS)
-
-    def sent_texts(self):
-        return [json.loads(r.body)["input"][0]["content"][0]["text"] for r in self.transport.requests]
 
     def test_say_replaces_the_request_text_and_the_manifest_keeps_the_book_text(self):
         generator = self.make(cast=self.say_cast({2: "سِه"}))
@@ -795,93 +776,97 @@ class GeneratorTests(Base):
         generator.run(self.TEXTS)
         manifest_path = pathlib.Path(generator.folder, "manifest.json")
         before = manifest_path.read_bytes()
-        args = unittest.mock.Mock(variants=2, say=["سه‌ی", "سُه"])
-        with contextlib.redirect_stdout(io.StringIO()):
-            code = generate.run_variants(args, generator, self.TEXTS)
-        folder = pathlib.Path(self.tmp, "book", "fa", "variants", "2")
-        self.assertEqual((0, ["1.wav", "2.wav"]), (code, sorted(p.name for p in folder.iterdir())))
+        self.assertEqual(0, self.variants(generator, 2, "سه‌ی", "سُه"))
+        self.assertEqual(["1.wav", "2.wav"], self.variant_files(2))
+        self.assertEqual([3, 2], [len(sent) for sent in self.transport.sent_per_job()])  # one job for the candidates
         self.assertEqual(["یک", "دو", "سِه", "سه‌ی", "سُه"], self.sent_texts())  # the line's own say is not sent for a candidate
         self.assertEqual(before, manifest_path.read_bytes())
         self.assertEqual(["سِه"], [e["say"] for e in generator.manifest.entries.values() if "say" in e])
 
     def test_variants_count_against_the_request_budget(self):
-        generator = self.make(max_requests=1)
-        args = unittest.mock.Mock(variants=0, say=["a", "b", "c"])
-        with contextlib.redirect_stdout(io.StringIO()):
-            generate.run_variants(args, generator, self.TEXTS)
+        self.assertEqual(generate.EXIT_ERRORS, self.variants(self.make(), 0, "a", "b", "c", options=["--max-requests", "1"]))
         self.assertEqual(1, len(self.transport.requests))
-        self.assertEqual(["1.wav"], sorted(p.name for p in pathlib.Path(self.tmp, "book", "fa", "variants", "0").iterdir()))
+        self.assertIn("1.wav", self.variant_files(0))
+        self.assertNotIn("2.wav", self.variant_files(0))
+
+    def variants(self, generator, index, *says, options=()):
+        """Runs --variants on `generator` (its transport is kept) and returns the exit code; what it printed is in self.printed."""
+        args = generate.parse_args(["--sentences", "x", "--variants", str(index), "--poll-seconds", "0", *[part for say in says for part in ("--say", say)], *options])
+        out = io.StringIO()
+        generator.log = lambda message: print(message, file=out)
+        generator.folder = os.path.join(self.tmp, "book", "fa")
+        with contextlib.redirect_stdout(out):
+            code = generate.run_variants(args, generator, self.TEXTS)
+        self.printed = out.getvalue()
+        return code
+
+    def variant_files(self, index):
+        return sorted(p.name for p in pathlib.Path(self.tmp, "book", "fa", "variants", str(index)).iterdir())
+
+    def variant_bytes(self, name):
+        return pathlib.Path(self.tmp, "book", "fa", "variants", "0", name).read_bytes()
+
+    def test_a_failed_variant_keeps_its_old_file_and_a_rerun_asks_only_for_it(self):
+        self.variants(self.make(), 0, "old one", "old two")
+        louder = tone_wav(0.7)
+        transport = FakeTransport([louder])
+        transport.fail_texts = {"b"}
+        old = self.variant_bytes("2.wav")
+        self.assertEqual(batch.EXIT_BATCH_FAILED, self.variants(self.make(transport), 0, "a", "b"))
+        self.assertEqual((louder, old), (self.variant_bytes("1.wav"), self.variant_bytes("2.wav")))
+        self.assertEqual(0, self.variants(self.make(FakeTransport([louder])), 0, "a", "b"))
+        self.assertEqual((["b"], louder), (self.sent_texts(), self.variant_bytes("2.wav")))
+        self.assertEqual(["1.wav", "2.wav"], self.variant_files(0))
+
+    def test_a_refused_variant_job_touches_no_file(self):
+        self.variants(self.make(), 0, "a", "b", "c")
+        self.assertEqual(batch.EXIT_BATCH_AUTH, self.variants(self.make(FakeTransport(error=http_error(403))), 0, "d"))
+        self.assertTrue({"1.wav", "2.wav", "3.wav"} <= set(self.variant_files(0)))
+
+    def test_a_variant_run_that_stopped_waiting_is_resumed_without_sending_again(self):
+        transport = FakeBatchTransport(states=["BATCH_STATE_RUNNING"])
+        self.assertEqual(batch.EXIT_BATCH_PENDING, self.variants(self.make(transport), 0, "a", "b", options=["--wait-minutes", "0", "--poll-seconds", "1"]))
+        transport.states = ["BATCH_STATE_SUCCEEDED"]
+        self.assertEqual((0, 1), (self.variants(self.make(transport), 0, "a", "b"), len(transport.posts)))
+        self.assertEqual(["1.wav", "2.wav"], self.variant_files(0))
+
+    PENDING = ["--wait-minutes", "0", "--poll-seconds", "1"]
+
+    def test_a_pending_candidate_is_found_again_when_the_list_is_reordered(self):
+        first, second = tone_wav(0.5), tone_wav(0.7)
+        transport = FakeBatchTransport(states=["BATCH_STATE_RUNNING"], wavs=[first, second])
+        self.variants(self.make(transport), 0, "a", "b", options=self.PENDING)
+        transport.states = ["BATCH_STATE_SUCCEEDED"]
+        self.assertEqual(0, self.variants(self.make(transport), 0, "b", "a"))
+        self.assertEqual(1, len(transport.posts))
+        self.assertEqual((second, first), (self.variant_bytes("1.wav"), self.variant_bytes("2.wav")))
+
+    def test_a_pending_candidate_a_smaller_run_leaves_out_is_kept_for_the_run_that_asks_again(self):
+        first, second, third = tone_wav(0.5), tone_wav(0.7), tone_wav(0.9)
+        transport = FakeBatchTransport(states=["BATCH_STATE_RUNNING"], wavs=[first, second, third])
+        self.variants(self.make(transport), 0, "a", "b", options=self.PENDING)
+        transport.states = ["BATCH_STATE_SUCCEEDED"]
+        self.assertEqual(0, self.variants(self.make(transport), 0, "b"))
+        self.assertEqual((1, second), (len(transport.posts), self.variant_bytes("1.wav")))
+        self.assertEqual(0, self.variants(self.make(transport), 0, "c", "b", "a"))
+        self.assertEqual(["c", "b"], [sent_part(r)["text"] for r in transport.sent_per_job()[1]])  # b's own run is complete, so it is a new take; a was never used
+        self.assertEqual(first, self.variant_bytes("3.wav"))
+
+    def test_the_same_spelling_twice_is_two_takes_and_a_smaller_set_leaves_no_old_file(self):
+        self.variants(self.make(), 0, "a", "b", "c")
+        self.assertEqual(0, self.variants(self.make(), 0, "a", "a"))
+        self.assertEqual((["a", "a"], ["1.wav", "2.wav"]), (self.sent_texts(), self.variant_files(0)))
+
+    def test_the_count_and_the_batch_route_are_printed_before_anything_is_sent(self):
+        transport = FakeTransport(error=http_error(400))
+        self.variants(self.make(transport), 0, "a", "b")
+        self.assertIn("sending 2 request(s) to Google by batch (half price), in 1 job(s)", self.printed)
+        self.assertEqual([], transport.requests)
 
     def test_max_requests_ends_cleanly_and_the_next_run_resumes(self):
-        first = self.make(max_requests=2).run(self.TEXTS)
-        self.assertEqual((2, "--max-requests budget reached (2)"), (first.rendered, first.stopped))
+        self.assertEqual(2, self.make(max_requests=2).run(self.TEXTS).rendered)
         rest = self.make().run(self.TEXTS)
         self.assertEqual((1, 2), (rest.rendered, rest.cached))
-
-    def test_the_day_limit_stops_and_survives_a_new_run(self):
-        first = self.make(rpd=2).run(self.TEXTS)
-        self.assertEqual(2, first.rendered)
-        self.assertIn(pacing.REASON_DAY_LIMIT, first.stopped)
-        blocked = self.make(rpd=2).run(self.TEXTS)
-        self.assertEqual((0, 2, 0), (blocked.rendered, blocked.cached, len(self.transport.requests)))
-        self.assertIn(pacing.REASON_DAY_LIMIT, blocked.stopped)
-        self.clock.now += pacing.SECONDS_PER_DAY + 1
-        self.assertEqual(1, self.make(rpd=2).run(self.TEXTS).rendered)
-
-    def test_no_balance_or_forbidden_ends_the_run_with_one_call(self):
-        for code in (402, 403, 401):
-            generator = self.make(FakeTransport([http_error(code)]))
-            summary = generator.run(self.TEXTS)
-            self.assertEqual((0, 1), (summary.rendered, len(self.transport.requests)), code)
-            self.assertIn(f"HTTP {code}", summary.stopped)
-
-    def test_first_429_waits_the_retry_after_once_then_continues(self):
-        transport = FakeTransport([http_error(429, "30"), gemini_body()])
-        summary = self.make(transport).run(self.TEXTS)
-        self.assertEqual((3, ""), (summary.rendered, summary.stopped))
-        self.assertEqual([30.0], self.clock.slept)
-
-    def test_second_429_ends_the_run(self):
-        transport = FakeTransport([gemini_body(), http_error(429, "5"), http_error(429, "5")])
-        summary = self.make(transport).run(self.TEXTS)
-        self.assertEqual(1, summary.rendered)
-        self.assertIn("429", summary.stopped)
-        self.assertEqual([5.0], self.clock.slept)
-
-    def test_a_per_day_429_ends_the_run_at_once_with_no_wait_and_no_retry(self):
-        summary = self.make(FakeTransport([http_error(429, "30", daily=True)])).run(self.TEXTS)
-        self.assertEqual(([], 0, 1), (self.clock.slept, summary.rendered, len(self.transport.requests)))
-        self.assertEqual(generate.EXIT_RATE_LIMITED, summary.exit_code)
-
-    def test_the_http_error_reads_a_per_day_quota_from_the_body(self):
-        body = b'{"error": {"details": [{"violations": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}]}}'
-        with urllib.error.HTTPError("u", 429, "Too Many", {}, io.BytesIO(body)) as day_error:
-            per_day = adapter_base.http_error(day_error)
-        with urllib.error.HTTPError("u", 429, "Too Many", {}, io.BytesIO(b'{"quotaId": "RequestsPerMinute"}')) as minute_error:
-            per_minute = adapter_base.http_error(minute_error)
-        self.assertEqual((True, False), (per_day.daily_limit, per_minute.daily_limit))
-
-    def test_a_429_with_a_huge_wait_ends_without_waiting(self):
-        summary = self.make(FakeTransport([http_error(429, "7200")])).run(self.TEXTS)
-        self.assertEqual(([], 0), (self.clock.slept, summary.rendered))
-        self.assertIn("429", summary.stopped)
-
-    def test_three_errors_in_a_row_end_the_run_but_one_is_survived(self):
-        boom = RuntimeError("boom")
-        self.assertEqual(2, self.make(FakeTransport([boom, gemini_body()])).run(self.TEXTS).rendered)
-        fresh = [sentence(i + 10, f"تازه {i}") for i in range(4)]
-        summary = self.make(FakeTransport([boom])).run(fresh)
-        self.assertEqual((0, 3), (summary.rendered, len(self.transport.requests)))
-        self.assertIn("3 errors in a row", summary.stopped)
-
-    def test_requests_per_minute_spaces_the_calls(self):
-        self.make(rpm=3).run(self.TEXTS)
-        self.assertEqual([20.0, 20.0], [round(s, 3) for s in self.clock.slept])
-
-    def test_free_preset_values(self):
-        args = generate.parse_args(["--sentences", "x", "--free"])
-        self.assertEqual((3, 10), generate.limits(args))
-        self.assertEqual((7, 0), generate.limits(generate.parse_args(["--sentences", "x", "--rpm", "7"])))
 
     def test_manifest_lists_every_sentence_with_its_voice_and_clip(self):
         self.make().run(self.TEXTS)
@@ -908,17 +893,14 @@ class EncodeTests(Base):
         self.assertLess(self.duration(out), 0.8)  # 1.1 s in, about 0.5 s of tone plus the two 0.05 s pads
         self.assertGreater(self.duration(out), 0.45)
 
-    def test_a_silent_clip_is_an_error_and_the_sentence_is_requested_again(self):
+    def test_a_silent_clip_is_an_error_and_saves_nothing(self):
         wav = os.path.join(self.tmp, "s.wav")
         pathlib.Path(wav).write_bytes(tone_wav(0.0, 0.5))
         with self.assertRaises(encode.SilentClipError):
             encode.to_m4a(encode.find_ffmpeg(), wav, os.path.join(self.tmp, "s.m4a"))
         self.assertEqual([], [n for n in os.listdir(self.tmp) if n.endswith(".m4a")])
-        silent = FakeTransport([gemini_body(tone_wav(0.0, 0.5)), gemini_body()])
-        generator = self.make(silent, fmt=generate.FORMAT_M4A, ffmpeg=encode.find_ffmpeg())
-        summary = generator.run(self.TEXTS[:1])
+        summary = self.make(FakeTransport([tone_wav(0.0, 0.5)]), fmt=generate.FORMAT_M4A, ffmpeg=encode.find_ffmpeg()).run(self.TEXTS[:1])
         self.assertEqual((0, 1), (summary.rendered, len(summary.errors)))
-        self.assertEqual(1, self.make(silent, fmt=generate.FORMAT_M4A, ffmpeg=encode.find_ffmpeg()).run(self.TEXTS[:1]).rendered)
 
     def test_a_short_sound_word_clip_passes_and_silent_clips_never_end_the_run(self):
         sound = dict(sentence(1, "اینک!", "Pip"), sound=True)
@@ -929,25 +911,13 @@ class EncodeTests(Base):
             self.setUp()
             self.assertEqual(0, self.make(FakeTransport(), fmt=generate.FORMAT_M4A, ffmpeg=ffmpeg).run([speech]).rendered)
         self.setUp()
-        quiet, loud = gemini_body(tone_wav(0.0, 0.5)), gemini_body()
+        quiet, loud = tone_wav(0.0, 0.5), tone_wav()
         texts = [sentence(i, f"خط {i}") for i in range(6)]
         summary = self.make(FakeTransport([quiet, quiet, loud, quiet, quiet, loud]), fmt=generate.FORMAT_M4A, ffmpeg=ffmpeg).run(texts)
         self.assertEqual((2, 4, ""), (summary.rendered, len(summary.errors), summary.stopped))
 
-    def test_silent_clips_end_the_run_after_three_in_a_row_or_five_in_all(self):
-        ffmpeg = encode.find_ffmpeg()
-        quiet, loud = gemini_body(tone_wav(0.0, 0.5)), gemini_body()
-        texts = [sentence(i, f"خط {i}") for i in range(8)]
-        summary = self.make(FakeTransport([quiet] * 8), fmt=generate.FORMAT_M4A, ffmpeg=ffmpeg).run(texts)
-        self.assertEqual((0, 3, generate.EXIT_ERRORS), (summary.rendered, len(summary.errors), summary.exit_code))
-        self.assertIn("silent clips in a row", summary.stopped)
-        self.setUp()
-        summary = self.make(FakeTransport([quiet, quiet, loud, quiet, quiet, loud, quiet, loud]), fmt=generate.FORMAT_M4A, ffmpeg=ffmpeg).run(texts)
-        self.assertEqual((2, 5, generate.EXIT_ERRORS), (summary.rendered, len(summary.errors), summary.exit_code))
-        self.assertIn("in this run", summary.stopped)
-
     def test_a_locked_silent_wav_does_not_crash_the_run(self):
-        quiet = gemini_body(tone_wav(0.0, 0.5))
+        quiet = tone_wav(0.0, 0.5)
         real_remove = os.remove
 
         def locked_remove(path):
@@ -979,10 +949,37 @@ class MainTests(Base):
         sentences, cast = self.files()
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            code = generate.main(["--sentences", sentences, "--cast", cast, "--out", self.tmp, "--format", "wav", "--dry-run", "--free"])
+            code = generate.main(["--sentences", sentences, "--cast", cast, "--out", self.tmp, "--format", "wav", "--dry-run"])
         self.assertEqual(0, code)
-        self.assertIn("3 sentences, 3 need a request", out.getvalue())
-        self.assertIn("3/min, 10/day", out.getvalue())
+        self.assertIn("3 sentences, 3 need a batch request in 1 job(s)", out.getvalue())
+
+    def run_main(self, transport, *options):
+        """generate.main on the three texts with a fake Google; returns (exit code, printed)."""
+        sentences, cast = self.files()
+        out = io.StringIO()
+        with unittest.mock.patch.object(generate, "Gemini", lambda: Gemini(environ=KEY, transport=transport)), contextlib.redirect_stdout(out):
+            code = generate.main(["--sentences", sentences, "--cast", cast, "--out", self.tmp, "--format", "wav", *options])
+        return code, out.getvalue()
+
+    def test_a_plain_run_goes_by_batch_and_the_batch_option_changes_nothing(self):
+        """Slice 787: no option, or a forgotten one, may send at full price."""
+        for options in ([], ["--batch"]):
+            transport = FakeTransport()
+            code, printed = self.run_main(transport, *options)
+            self.assertEqual((0, 1, 3), (code, len(transport.posts), len(transport.requests)), options)
+            self.assertIn("sending 3 request(s) to Google by batch (half price), in 1 job(s)", printed)
+            shutil.rmtree(os.path.join(self.tmp, "b"))
+
+    def test_a_dry_run_of_variants_sends_nothing(self):
+        transport = FakeTransport()
+        code, printed = self.run_main(transport, "--dry-run", "--variants", "0", "--say", "a", "--say", "b")
+        self.assertEqual((0, []), (code, transport.posts))
+        self.assertIn("up to 2 batch requests", printed)
+
+    def test_the_options_of_the_full_price_route_are_gone(self):
+        for option in (["--free"], ["--rpm", "3"], ["--rpd", "10"]):
+            with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+                generate.parse_args(["--sentences", "x", *option])
 
     def test_clips_go_to_the_books_lfs_folder_unless_out_names_a_scratch_root(self):
         """Slice 265: no --out means content/dino/<book>/audio/<language>; --out keeps the old <out>/<book>/<language> layout."""
@@ -1035,10 +1032,10 @@ class MainTests(Base):
 
     def test_a_second_run_on_the_same_folder_is_refused(self):
         sentences, cast = self.files()
-        with pacing.RunLock(self.tmp), contextlib.redirect_stderr(io.StringIO()):
+        with run_lock.RunLock(self.tmp), contextlib.redirect_stderr(io.StringIO()):
             code = generate.main(["--sentences", sentences, "--cast", cast, "--out", self.tmp, "--format", "wav"])
         self.assertEqual(generate.EXIT_LOCKED, code)
-        with pacing.RunLock(self.tmp):  # released when the first run ended
+        with run_lock.RunLock(self.tmp):  # released when the first run ended
             pass
 
     def test_a_say_guard_mismatch_fails_before_any_request_and_variants_need_both_options(self):
@@ -1070,7 +1067,7 @@ class MainTests(Base):
 
     def test_a_run_has_a_default_request_cap(self):
         sentences, _ = self.files()
-        self.assertEqual(pacing.DEFAULT_MAX_REQUESTS, generate.parse_args(["--sentences", sentences]).max_requests)
+        self.assertEqual(batch.DEFAULT_MAX_REQUESTS,generate.parse_args(["--sentences", sentences]).max_requests)
         self.assertEqual(0, generate.parse_args(["--sentences", sentences, "--max-requests", "0"]).max_requests)
 
 
@@ -1080,28 +1077,17 @@ class RobustnessTests(Base):
     def test_a_stale_entry_for_edited_text_is_dropped_even_when_the_run_stops_before_it(self):
         self.make().run(self.TEXTS)
         edited = [sentence(0, "یک، ویرایش‌شده"), self.TEXTS[1], self.TEXTS[2]]
-        self.make(FakeTransport([http_error(401)])).run(edited)  # ends at the first sentence, before reaching the rest
+        self.make(FakeTransport(error=http_error(401))).run(edited)
         data = json.loads(pathlib.Path(self.tmp, "book", "fa", "manifest.json").read_text(encoding="utf8"))
         self.assertEqual([1, 2], [e["index"] for e in data["entries"]])
 
     def test_stale_entries_are_saved_at_once_not_only_at_the_end(self):
         self.make().run(self.TEXTS)
         edited = [sentence(0, "یک، ویرایش‌شده"), self.TEXTS[1], self.TEXTS[2]]
-        generator = self.make()
-        with unittest.mock.patch.object(generator, "step", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
-            generator.run(edited)  # killed before the first sentence is handled
+        with unittest.mock.patch.object(batch.BatchRunner, "run_groups", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+            self.make().run(edited)  # killed before anything is sent
         data = json.loads(pathlib.Path(self.tmp, "book", "fa", "manifest.json").read_text(encoding="utf8"))
         self.assertEqual([1, 2], [e["index"] for e in data["entries"]])
-
-    def test_exit_codes_tell_the_causes_apart(self):
-        missing = Gemini(environ={adapter_base.SECRETS_FILE_ENV: os.path.join(self.tmp, "none.env")}, transport=FakeTransport())
-        generator = self.make()
-        generator.adapter = missing
-        summary = generator.run(self.TEXTS)
-        self.assertEqual(generate.EXIT_NO_KEY, summary.exit_code)
-        self.assertEqual(generate.EXIT_AUTH, self.make(FakeTransport([http_error(403)])).run(self.TEXTS).exit_code)
-        self.assertEqual(generate.EXIT_RATE_LIMITED, self.make(FakeTransport([http_error(429, "7200")])).run(self.TEXTS).exit_code)
-        self.assertEqual(generate.EXIT_OK, self.make(max_requests=1).run(self.TEXTS).exit_code)
 
     def test_an_encode_failure_keeps_the_wav_and_the_rerun_encodes_it_without_a_request(self):
         with unittest.mock.patch.object(encode, "to_m4a", side_effect=encode.EncodeError("no aac")):
@@ -1112,26 +1098,14 @@ class RobustnessTests(Base):
             pathlib.Path(out).write_bytes(b"m4a")
 
         with unittest.mock.patch.object(encode, "to_m4a", side_effect=fake_encode):
-            second = self.make(fmt=generate.FORMAT_M4A, ffmpeg="ffmpeg").run(self.TEXTS[:1])
-        self.assertEqual((1, 0), (second.rendered, len(self.transport.requests)))
+            second = self.make(self.transport, fmt=generate.FORMAT_M4A, ffmpeg="ffmpeg").run(self.TEXTS[:1])
+        self.assertEqual((1, 1), (second.rendered, len(self.transport.requests)))  # still the first run's one request
 
     def test_a_hung_ffmpeg_is_an_encode_failure_not_a_crash(self):
         with unittest.mock.patch.object(encode, "to_m4a", side_effect=subprocess.TimeoutExpired("ffmpeg", 1)):
             summary = self.make(fmt=generate.FORMAT_M4A, ffmpeg="ffmpeg").run(self.TEXTS[:1])
         self.assertEqual(generate.EXIT_ENCODE, summary.exit_code)
         self.assertTrue(os.path.isfile(os.path.join(self.tmp, "book", "fa", "manifest.json")))
-
-    def test_the_first_request_of_a_run_waits_for_the_previous_runs_last(self):
-        self.make(rpm=3, max_requests=1).run(self.TEXTS)
-        self.clock.slept.clear()
-        self.clock.now += 5
-        self.make(rpm=3, max_requests=1).run(self.TEXTS)
-        self.assertEqual([15.0], [round(s, 3) for s in self.clock.slept])
-
-    def test_a_429_that_used_the_last_request_does_not_wait_for_a_retry_it_cannot_send(self):
-        summary = self.make(FakeTransport([http_error(429, "30")]), max_requests=1).run(self.TEXTS)
-        self.assertEqual(([], 0), (self.clock.slept, summary.rendered))
-        self.assertEqual(generate.EXIT_OK, summary.exit_code)
 
 
 def batch_result(key, wav=None, error=None):
@@ -1143,10 +1117,13 @@ def batch_result(key, wav=None, error=None):
 
 class FakeBatchTransport:
     """The Batch API: a POST stores the submitted keys and answers a name; a GET answers `states` in turn (the last repeats), a final one carrying a result per key
-    (those in `failing` as errors, those in `missing` left out)."""
+    (those in `failing`, or whose text is in `fail_texts`, as errors, those in `missing` left out). The nth request ever sent gets the nth of `wavs` (the last repeats)."""
 
-    def __init__(self, states=("BATCH_STATE_RUNNING", "BATCH_STATE_SUCCEEDED"), failing=(), missing=(), submit_error=None, null_metadata=()):
+    def __init__(self, states=("BATCH_STATE_RUNNING", "BATCH_STATE_SUCCEEDED"), failing=(), missing=(), submit_error=None, null_metadata=(), wavs=None):
         self.states = list(states)
+        self.wavs = wavs or [tone_wav()]
+        self.fail_texts = set()
+        self.wav_of = {}
         self.failing = set(failing)
         self.missing = set(missing)
         self.null_metadata = set(null_metadata)
@@ -1163,12 +1140,26 @@ class FakeBatchTransport:
             return self.post(request)
         return self.get(request)
 
+    def sent_per_job(self):
+        return [[item["request"] for item in body["batch"]["input_config"]["requests"]["requests"]] for body in self.posts]
+
+    @property
+    def requests(self):
+        return [request for job in self.sent_per_job() for request in job]
+
+    def plan_answers(self, items):
+        for number, item in enumerate(items, start=len(self.requests)):
+            self.wav_of[item["metadata"]["key"]] = self.wavs[min(number, len(self.wavs) - 1)]
+            if sent_part(item["request"]).get("text") in self.fail_texts:
+                self.failing.add(item["metadata"]["key"])
+
     def post(self, request):
         if self.submit_error:
             raise self.submit_error
         body = json.loads(request.body)
         items = body["batch"]["input_config"]["requests"]["requests"]
         name = f"batches/job{len(self.posts)}"
+        self.plan_answers(items)
         self.posts.append(body)
         self.keys[name] = [item["metadata"]["key"] for item in items]
         self.display_names[name] = body["batch"]["display_name"]
@@ -1188,7 +1179,7 @@ class FakeBatchTransport:
         self.gets += 1
         job = {"name": name, "metadata": {"state": state}}
         if state.endswith("SUCCEEDED"):
-            results = [batch_result(k, error="boom" if k in self.failing else None) for k in self.keys[name] if k not in self.missing]
+            results = [batch_result(k, self.wav_of[k], "boom" if k in self.failing else None) for k in self.keys[name] if k not in self.missing]
             for result in results:
                 if result["metadata"]["key"] in self.null_metadata:
                     result["metadata"] = None
@@ -1218,16 +1209,13 @@ class BatchTests(Base):
         self.assertEqual(("user", "دو", "bouncy"), (request["contents"][0]["role"], part["text"], part["speech_metadata"]["style"]))
         self.assertEqual(items[1]["metadata"]["key"], clip_manifest.clip_stem("دو", "Cleo", runner.generator.identity(self.TEXTS[1])[1]))
 
-    def test_manifest_and_clip_names_match_the_unary_path(self):
-        unary = self.make()
-        unary.run(self.TEXTS)
-        entries, files = unary.manifest.entries, sorted(os.listdir(unary.folder))
-        shutil.rmtree(unary.folder)
+    def test_each_clip_is_named_by_its_stem_and_nothing_else_is_left_in_the_folder(self):
         runner = self.runner()
         summary = runner.run(self.TEXTS)
         self.assertEqual((3, 0, 0), (summary.rendered, summary.cached, summary.exit_code))
-        self.assertEqual(entries, runner.generator.manifest.entries)
-        self.assertEqual(files, sorted(os.listdir(runner.generator.folder)))
+        names = [f"{runner.generator.identity(t)[2]}.wav" for t in self.TEXTS]
+        self.assertEqual(names, [runner.generator.manifest.entries[i]["clip"] for i in range(3)])
+        self.assertEqual(sorted([*names, "manifest.json"]), sorted(os.listdir(runner.generator.folder)))
 
     def test_the_spoken_lines_go_through_the_batch_route_into_the_spoken_section(self):
         lines = self.TEXTS + generate.spoken_lines(GeneratorTests.SPOKEN)
@@ -1239,7 +1227,7 @@ class BatchTests(Base):
         self.assertEqual(([0, 1, 2], ["title", "ending", "nowStory"]), (sorted(manifest.entries), list(manifest.spoken)))
         self.assertTrue(all(os.path.isfile(os.path.join(runner.generator.folder, v["clip"])) for v in manifest.spoken.values()))
 
-    def test_say_and_direction_are_used_as_in_the_unary_path(self):
+    def test_the_say_is_sent_and_recorded(self):
         cast = GeneratorTests.say_cast({2: "سِه"})
         runner = self.runner(cast=cast)
         runner.run(self.TEXTS)
@@ -1487,12 +1475,8 @@ class BatchTests(Base):
         self.assertIs(batch.Summary, generate.Summary)
         self.assertIs(self.runner().run([]).__class__, generate.Summary)
 
-    def test_sentences_sharing_a_clip_count_like_the_unary_path(self):
-        shared = [sentence(0, "یک"), sentence(1, "یک"), sentence(2, "دو")]
-        unary = self.make().run(shared)
-        shutil.rmtree(os.path.join(self.tmp, "book"))
-        summary = self.runner().run(shared)
-        self.assertEqual((unary.rendered, unary.cached), (summary.rendered, summary.cached))
+    def test_sentences_sharing_a_clip_count_as_one_rendered_and_the_rest_cached(self):
+        summary = self.runner().run([sentence(0, "یک"), sentence(1, "یک"), sentence(2, "دو")])
         self.assertEqual("2 rendered, 1 already had a clip, 0 left", summary.line(3))
 
     def test_a_dry_run_with_batch_honours_max_requests_pending_batches_and_a_zero_chunk(self):
@@ -1586,10 +1570,9 @@ class BatchTests(Base):
     def test_a_result_for_a_clip_that_already_exists_is_not_rewritten(self):  # item 3
         first = self.runner(FakeBatchTransport(states=["BATCH_STATE_RUNNING"]), wait_minutes=1)
         first.run(self.TEXTS)
-        self.make().run(self.TEXTS[:1])  # an earlier run saved clip 0 before its encode stop
-        folder = first.generator.folder
+        folder, before = first.generator.folder, tone_wav(0.7)
         clip = os.path.join(folder, self.stems_of_texts()[0] + ".wav")
-        before = pathlib.Path(clip).read_bytes()
+        pathlib.Path(clip).write_bytes(before)  # an earlier run saved clip 0 before its encode stop
         transport = self.batch_transport
         transport.states = ["BATCH_STATE_SUCCEEDED"]
         summary = self.runner(transport).run(self.TEXTS)
@@ -1612,8 +1595,8 @@ class BatchTests(Base):
     def test_the_dry_run_job_count_follows_the_byte_split(self):  # item 6
         args = unittest.mock.Mock(batch_chunk=200, max_requests=0)
         generator = self.make()
-        self.assertIn("3 need a batch request in 1 job(s)", generate.batch_dry_run_line(args, generator, self.TEXTS))
-        self.assertIn("3 need a batch request in 3 job(s)", generate.batch_dry_run_line(args, generator, self.TEXTS, max_bytes=1))
+        self.assertIn("3 need a batch request in 1 job(s)", generate.dry_run_line(args,generator, self.TEXTS))
+        self.assertIn("3 need a batch request in 3 job(s)", generate.dry_run_line(args,generator, self.TEXTS, max_bytes=1))
 
     def test_done_with_no_state_and_no_results_is_not_a_success(self):  # item 7
         self.assertFalse(batch.job_succeeded({"done": True}))
@@ -1889,8 +1872,7 @@ class RenderAllTests(Base):
             for language in languages:
                 folder = os.path.join(self.tmp, "out", book, language)
                 texts = [sentence(i, f"{book} {language} piece {i}") for i in range(pieces)]
-                pacer = pacing.Pacer(pacing.UsageLog(os.path.join(self.tmp, "usage.json"), clock=self.clock), 0, 0, 0, clock=self.clock, sleep=self.clock.sleep)
-                generator = generate.Generator(Gemini(environ=KEY, transport=FakeTransport()), cast, folder, pacer, book, language, generate.FORMAT_WAV, None, log=lambda *_: None)
+                generator = generate.Generator(Gemini(environ=KEY, transport=FakeTransport()), cast, folder, book, language, generate.FORMAT_WAV, None, log=lambda *_: None)
                 runner = batch.BatchRunner(generator, os.path.join(folder, batch.STATE_NAME), 200, 0, 20.0, 60.0, clock=self.clock, sleep=self.clock.sleep)
                 units.append(render_all.Unit(book, language, texts, generator, runner))
         return units

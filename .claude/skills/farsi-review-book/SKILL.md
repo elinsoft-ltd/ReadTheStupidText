@@ -64,6 +64,7 @@ Add a row when you publish a page and update it when its book merges (same PR as
      A re-record through `tools/dino/premade-audio` deletes the clip of every entry `drop_stale` drops, and `push` drops the
      deleted files from `files.json`; a clip left in `audio/fa` fails this test, so delete it and push again. The same test runs on
      every pull request that changes `content.lock` (`dino-content` job of `tests.yml`; Slice 697).
+   - Google audio goes by batch only (half price). Never ask Google or any other service to listen to a clip and say what it hears: the owner listens.
 
    One line in the Slice 154 file. Commit, PR (`--base main`, Summary + Test plan), merge when green with a merge commit (once `content/dino` is a pull of the private content store, the book files go with `node tools/dino/content/content.mjs push --dir content/dino` and the PR holds the new `content.lock`; Slice 675 part D). Store books then
    upload themselves (`publish-store` job); check its result.

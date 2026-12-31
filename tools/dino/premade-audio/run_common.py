@@ -1,20 +1,16 @@
-"""Names shared by generate.py (one request per sentence) and batch.py (Batch API): the run summary, exit codes and outcome markers.
+"""Names shared by generate.py and batch.py: the run summary, exit codes and outcome markers.
 
 They live here so batch.py never imports generate.py: run as a script, generate.py is `__main__`, and a second import of it would create a second copy of every class.
 """
 
 FORMAT_WAV = "wav"
-OUTCOME_SILENT = "silent-clip"  # a clip that failed the silence check: recorded, the run goes on until the silent caps
-MAX_CONSECUTIVE_SILENT = 3
-MAX_SILENT_PER_RUN = 5
+OUTCOME_SILENT = "silent-clip"  # a clip that failed the silence check: recorded, the run goes on
 EXIT_OK = 0
-EXIT_ERRORS = 1  # sentences failed and nothing was rendered, or three errors in a row
+EXIT_ERRORS = 1  # sentences failed, or a clip is missing at the end
 EXIT_NO_FFMPEG = 2
 EXIT_NO_KEY = 3
-EXIT_AUTH = 4  # 401 / 402 / 403: a bad key, no balance or no access
 EXIT_ENCODE = 5  # ffmpeg failed or hung (the vendor WAV is kept and encoded on the next run, with no new request)
-EXIT_RATE_LIMITED = 6  # a second 429, or one with a wait that is too long
-EXIT_LOCKED = 7  # another run is using the output folder
+EXIT_LOCKED = 7  # another run is using the output folder; 4, 8 and 9 are batch.py's
 
 
 class Summary:

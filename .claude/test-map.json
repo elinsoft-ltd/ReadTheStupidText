@@ -70,6 +70,7 @@
     { "path": "tools/dino/premade-audio/say-words.json", "run": ["dino-tests-1", "dino-tests-2", "dino-tests-3"], "why": "SayWords.cs reads it (SayWordsTests.cs and every check-audio test); tools-python comes from the folder's add line (Slice 784)" },
     { "path": "tools/dino/sonos-subscribe/**", "add": ["tools-python"] },
     { "path": "tools/dino/sound-words-test/**", "add": ["tools-python"] },
+    { "path": "tools/dino/**/*.ps1", "add": ["tools-node"], "why": "tools/dino/google-batch-only.test.mjs reads every script there for a Google call that is not by batch (Slice 787)" },
     { "path": "tools/emulator/**", "add": ["tools-download-hold-powershell", "tools-download-hold-pwsh"] },
     { "path": "tools/emulator/sonos-caller/**", "none": true, "why": "hand-built test caller, in no solution or package (Slice 766)" },
     { "path": "tools/lease-common.ps1", "add": ["tools-download-hold-powershell", "tools-download-hold-pwsh"], "why": "tools/emulator/common.ps1:4 loads it, and test-download-hold.ps1:7 loads that (Slice 719)" },
