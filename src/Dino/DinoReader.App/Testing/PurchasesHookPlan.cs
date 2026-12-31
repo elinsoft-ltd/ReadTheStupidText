@@ -35,6 +35,8 @@ internal static class PurchasesHookPlan
 
 	internal const string ThanksKey = "thanks"; // Slice 775 part D: thanks=1 lets "Thank you!" show after a pretend purchase; without it a Debug build skips the page, so the older flows that buy and go back keep working
 
+	internal const string OfferKey = "offer"; // Slice 775d batch 3: offer=<stem|id>:<more>,... puts those sold books on offer: the normal price is <more> higher than the price they sell for
+
 	internal const string StoreKey = "store"; // Slice 754 part D: store=google makes the pretend store Google Play on any platform
 	internal const string MinutesKey = "minutes"; // Slice 771c: fake-subscription minutes=<n> ends the pretend period that many minutes from now, instead of days=
 
@@ -49,7 +51,7 @@ internal static class PurchasesHookPlan
 	internal const string GoogleValue = "google";
 
 	/// <summary>Every launch-argument name the two hooks read (the <c>mode</c> key is already in the app's list).</summary>
-	internal static readonly string[] LaunchKeys = [StateKey, DaysKey, PaidKey, OwnedKey, KeptKey, NoRecordsKey, PriceKey, FailPricesKey, UnpricedKey, BuyKey, BuyCodeKey, BookKey, OfflineKey, TrialKey, PlanKey, EventsKey, OwnershipKey, GroupKey, FailCodeKey, AfterBuyKey, StoreKey, MinutesKey, ThanksKey];
+	internal static readonly string[] LaunchKeys = [StateKey, DaysKey, PaidKey, OwnedKey, KeptKey, NoRecordsKey, PriceKey, FailPricesKey, UnpricedKey, BuyKey, BuyCodeKey, BookKey, OfflineKey, TrialKey, PlanKey, EventsKey, OwnershipKey, GroupKey, FailCodeKey, AfterBuyKey, StoreKey, MinutesKey, ThanksKey, OfferKey];
 
 	/// <summary>How long the real platforms wait for what the account owns: <c>AndroidPurchases.SetupTimeout</c> and <c>IosPurchases.QueryTimeout</c> (a test keeps them equal).</summary>
 	internal static readonly TimeSpan AndroidOwnershipLimit = TimeSpan.FromSeconds(15);
@@ -87,6 +89,28 @@ internal static class PurchasesHookPlan
 		GoogleValue => DinoReader.Core.PurchaseProofs.AndroidStore,
 		_ => null,
 	};
+
+	/// <summary>
+	/// Slice 775d batch 3: <c>offer=&lt;stem|id&gt;:&lt;more&gt;,...</c> as (book, how much higher its normal price is); nothing given is no offer. Null for a piece with no name, no colon or a <c>more</c> that is not a plain number above 0, so a typing mistake
+	/// fails the hook and is never a book without an offer.
+	/// </summary>
+	internal static IReadOnlyList<(string Book, decimal More)>? OffersOf(string text)
+	{
+		var offers = new List<(string, decimal)>();
+		foreach (string piece in text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+		{
+			int colon = piece.LastIndexOf(':');
+			decimal more = 0;
+			if (colon <= 0 || !decimal.TryParse(piece[(colon + 1)..], System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out more) || more <= 0)
+			{
+				return null;
+			}
+
+			offers.Add((piece[..colon].Trim(), more));
+		}
+
+		return offers;
+	}
 
 	/// <summary>Slice 754: whether the sold books get a price group with no price (<c>group=unpriced</c>); null for any text but that or nothing.</summary>
 	internal static bool? GroupUnpricedOf(string text) => text switch

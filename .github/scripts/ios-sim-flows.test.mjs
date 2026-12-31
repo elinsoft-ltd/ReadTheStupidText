@@ -51,8 +51,8 @@ test('a glob or shell text in the input is only text', () => {
     assert.match(checkFlows('.maestro/dino/*.yaml', { exists: () => false, read: () => '' }).error, /no such flow file/);
 });
 
-test('the nine real flows that need a fresh install carry the marker and are refused in a batch', () => {
-    const names = ['ios-store-prices-retry', 'ios-store-payment-required', 'ios-subscription-flip', 'ios-store-ownership-silent', 'ios-store-ownership-silent-earlier-plan', 'ios-store-locked-shelf-buy', 'ios-store-payments-blocked', 'ios-store-purchase-finishing', 'ios-picture-swipe-back'];
+test('the ten real flows that need a fresh install carry the marker and are refused in a batch', () => {
+    const names = ['ios-store-prices-retry', 'ios-store-payment-required', 'ios-subscription-flip', 'ios-store-ownership-silent', 'ios-store-ownership-silent-earlier-plan', 'ios-store-locked-shelf-buy', 'ios-store-thank-you', 'ios-store-payments-blocked', 'ios-store-purchase-finishing', 'ios-picture-swipe-back'];
     const real = { exists: existsSync, read: (flow) => readFileSync(flow, 'utf8') };
     for (const name of names) {
         const flow = path(name);

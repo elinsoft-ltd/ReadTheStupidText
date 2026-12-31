@@ -1,0 +1,161 @@
+# run-alone: starts on the first-run page and needs a shelf without the sold books
+# Slice 775 part D (D3, D4), batch 3, the iOS twin of store-thank-you.yaml: a sold book on offer shows its crossed-out price, its price and the Offer tag above the Dino Plus card; Buy ends on "Thank you!" with two ways on:
+# "Keep looking in the store" leaves Dino unlocked, "Back to the shelf" locks it and the bought book stands first on the shelf. It needs its own run (a flow list of one).
+# iOS only: every hook after the first launch goes as openLink through helpers/ios-hook.yaml. The price is a bare number (a dollar sign does not survive the URL). The Buy button is found by its spoken name ("Buy <title> for ...").
+# expect-log: HOOK test-store ok ok
+# expect-log: HOOK fake-purchases ok on paid=2 owned=0 failprices=0 unpriced=0 offers=1
+# expect-log: HOOK skip-first-run ok
+# expect-log: [ThankYou] shown
+# expect-log: [Usage] after_purchase_choice
+# expect-log: [Usage] book_offer_state
+appId: uk.sirous.dinoreader.dbg
+name: iOS a sold book on offer shows its offer look; Buy ends on Thank you with two ways on
+# Put the pretend store back even when the flow fails.
+onFlowComplete:
+  - openLink: "dino-test://fake-purchases?mode=off"
+  - extendedWaitUntil:
+      visible: ".*Open in.*"
+      timeout: 20000
+      optional: true
+  - runFlow:
+      when:
+        visible: ".*Open in.*"
+      commands:
+        - tapOn:
+            text: Open
+---
+- launchApp:
+    # No clearState: the CI simulator install is fresh; the flow uses the Debug test store and the pretend store only.
+    arguments:
+      cmd: test-store
+      mode: ok
+- extendedWaitUntil:
+    visible: "Choose your language" # the first-run page (the id FirstRunLanguage is not exposed on iOS, Slice 606)
+    timeout: 180000
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://fake-purchases?mode=on&paid=gingerbread-man,three-little-pigs&price=0.99&offer=three-little-pigs:1&thanks=1"
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://skip-first-run?lang=en"
+# A second 'Open in "Dino"?' dialog can follow the first one: the optional Open is tapped until the shelf shows (Slice 606 part 3).
+- repeat:
+    while:
+      notVisible: "My stories"
+    times: 8
+    commands:
+      - tapOn:
+          text: Open
+          optional: true
+- extendedWaitUntil:
+    visible: "My stories"
+    timeout: 60000
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://enter-grown-up?tab=store"
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 30000
+# The offer book: the crossed-out price, the price and the Offer tag, then both cards.
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Three Little Pigs.*"
+- scrollUntilVisible:
+    element:
+      id: StoreBookPriceCrossed
+      childOf:
+        id: StoreBookPage
+    speed: 60
+    timeout: 60000
+- assertVisible:
+    id: StoreBookPriceCrossed
+    childOf:
+      id: StoreBookPage
+- assertVisible:
+    id: StoreBookOfferTag
+    childOf:
+      id: StoreBookPage
+- takeScreenshot: shot-thank-you-offer
+- scrollUntilVisible:
+    element:
+      id: StoreBookPlus
+      childOf:
+        id: StoreBookPage
+    speed: 60
+    timeout: 60000
+- takeScreenshot: shot-thank-you-cards
+# Buy: "Thank you!" shows with its two ways on.
+- scrollUntilVisible:
+    element:
+      text: "Buy .*Three Little Pigs.*"
+      childOf:
+        id: StoreBookPage
+    direction: UP
+    speed: 60
+    timeout: 60000
+- tapOn:
+    text: "Buy .*Three Little Pigs.*"
+    childOf:
+      id: StoreBookPage
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreThankYou
+    timeout: 60000
+- assertVisible:
+    id: StoreThankYouBody
+- takeScreenshot: shot-thank-you
+# "Keep looking in the store" leaves Dino unlocked.
+- tapOn:
+    id: StoreThankYouStore
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: StoreThankYou
+    timeout: 20000
+- assertVisible:
+    id: StoreBookPage
+- assertVisible: "Unlocked"
+- tapOn:
+    id: StoreBookBack
+- extendedWaitUntil:
+    notVisible:
+      id: StoreBookPage
+    timeout: 20000
+# The second book: Buy, "Thank you!", then "Back to the shelf" locks Dino and the shelf shows that book.
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Gingerbread.*"
+- scrollUntilVisible:
+    element:
+      text: "Buy .*Gingerbread.*"
+      childOf:
+        id: StoreBookPage
+    speed: 60
+    timeout: 60000
+- tapOn:
+    text: "Buy .*Gingerbread.*"
+    childOf:
+      id: StoreBookPage
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreThankYou
+    timeout: 60000
+- tapOn:
+    id: StoreThankYouShelf
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible: "Unlocked"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "My stories"
+    timeout: 30000
+- assertVisible: ".*Gingerbread Man.*"
+- takeScreenshot: shot-thank-you-shelf

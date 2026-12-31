@@ -37,6 +37,8 @@ public sealed class PurchasesHookPlanTests
 	[InlineData("failcode")]
 	[InlineData("afterbuy")]
 	[InlineData("store")]
+	[InlineData("offer")]
+	[InlineData("thanks")]
 	public void Every_key_the_purchase_hooks_read_is_a_launch_key(string key)
 	{
 		Assert.Contains(key, PurchasesHookPlan.LaunchKeys);
@@ -64,6 +66,28 @@ public sealed class PurchasesHookPlanTests
 			.Where(line => line.Contains("fake-purchases?mode=on", StringComparison.Ordinal) && !line.Contains("&store=google", StringComparison.Ordinal))
 			.Select(line => $"{Path.GetFileName(file)}: {line.Trim()}"));
 		Assert.Empty(without);
+	}
+
+	// Slice 775d batch 3: offer=<book>:<more>,... names the sold books on offer; nothing is no offer; anything else fails the hook.
+	[Fact]
+	public void The_offer_word_names_each_book_with_how_much_higher_its_normal_price_is()
+	{
+		Assert.Empty(PurchasesHookPlan.OffersOf("")!);
+		Assert.Equal([("three-little-pigs", 1m)], PurchasesHookPlan.OffersOf("three-little-pigs:1")!);
+		Assert.Equal([("a", 0.5m), ("b", 2.25m)], PurchasesHookPlan.OffersOf("a:0.5, b:2.25")!);
+	}
+
+	[Theory]
+	[InlineData("three-little-pigs")]
+	[InlineData(":1")]
+	[InlineData("a:")]
+	[InlineData("a:0")]
+	[InlineData("a:-1")]
+	[InlineData("a:much")]
+	[InlineData("a:1,b")]
+	public void A_mistyped_offer_word_is_refused(string text)
+	{
+		Assert.Null(PurchasesHookPlan.OffersOf(text));
 	}
 
 	private static readonly TimeSpan Limit = PurchasesHookPlan.AndroidOwnershipLimit;
