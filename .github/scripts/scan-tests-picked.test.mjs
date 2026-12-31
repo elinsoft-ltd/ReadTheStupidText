@@ -68,7 +68,7 @@ const LISTS = {
   [`${DINO}NoHardCodedUiTextTests.cs`]: [APP_CS],
   [`${DINO}AnimalSoundClipTests.cs`]: [`${APP}Resources/Raw/animal-sounds/zz-new.m4a`],
   [`${DINO}AndroidResourceShrinkTests.cs`]: [`${APP}MauiProgram.cs`, 'src/Shared/Sirous.Reading.Mobile.Shared/PackStatusText.cs'], // real files: the picker reads a .cs before it looks at SCANNER_READS
-  [`${DINO}ClientLabelTests.cs`]: [APP_CS, 'src/Shared/Sirous.Reading.Mobile.Shared/Usage/UsageGate.cs', 'src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashSender.cs'], // Slice 786 F: it lists the app, Usage and Crashes folders
+  [`${DINO}ClientLabelTests.cs`]: [`${APP}StoreClient.cs`,'src/Shared/Sirous.Reading.Mobile.Shared/Usage/UsageGate.cs', 'src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashSender.cs'], // Slice 786 F: it lists the app, Usage and Crashes folders
   [`${DINO}FullShelfPlanTests.cs`]: ['.maestro/dino/store-shot-ios-zz-new.yaml', '.maestro/dino/needs-file/store-shot-zz-new.yaml'],
   [`${DINO}PreviewShelfGuardTests.cs`]: [APP_CS],
   [`${DINO}PushedPageBackArrowSourceGuardTests.cs`]: [APP_CS],
