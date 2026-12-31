@@ -27,6 +27,10 @@ public static class BookPageText
 	public static string MoreFlags(int more) =>
 		string.Join(' ', AppResources.Format(AppResources.NewBooks_MoreCount, more), AppResources.NewBooks_MoreWord);
 
+	/// <summary>Slice 775 part D3: the Dino Plus card's line, with "First 7 days free." after it only when the store says this person can have a trial.</summary>
+	public static string PlusCardLine(bool withTrial) =>
+		withTrial ? string.Join(' ', AppResources.BookPage_PlusCardLine, AppResources.BookPage_PlusTrial) : AppResources.BookPage_PlusCardLine;
+
 	/// <summary>The Dino Plus button's words: "Every book with Dino Plus · from £1.99/month" with the store's own monthly price, or "Every book with Dino Plus" when there is none.</summary>
 	public static string PlusButton(string? monthlyPrice) =>
 		string.IsNullOrWhiteSpace(monthlyPrice) ? AppResources.DinoPlus_Button : AppResources.DinoPlus_Button + PartSeparator + AppResources.Format(AppResources.BookPage_FromMonth, monthlyPrice);

@@ -1,10 +1,10 @@
 # Slice 358: a sold book with no price shows no Buy button and a strip. The store did not answer (offline) is the calm sand strip "Connect to the internet to buy" inside the card.
-# Slice 647 part C (design): when the store answered but NO paid book has a price, the page shows the one message "Prices couldn't load..." with Try again (StorePricesFailed) and the books carry no red note;
-# the red strip "This book can't be bought right now. Please try again later." stays only on a single book the store answered without a price while another paid book has one (a "check your internet" message would be untrue there).
+# Slice 775 part D: a sold book the store answered about in full and has no product for is Plus only: its page offers Preview and the Dino Plus card (StoreBookPlus), with no price, no Buy button, no strip and no page message. This replaces the red strip "This book can't be bought right now" of Slice 358 and 647.
+# A store that has not answered (offline) keeps the calm connect strip, never Plus only.
 # Both test books are sold from the first fake-purchases on (before skip-first-run), so neither is put on the shelf as a free book: a book on the shelf shows no Buy pill and is left out of the page message (StorePage.ApplyPricesNotice).
-# Three halves with the Debug pretend store (hook fake-purchases, two paid books throughout): (1) offline=1: the sand strip on both rows. (2) online, a blank price for both (price " ": Play's answer for an unknown or inactive product; logs count=2 of=2): the page message, no red note, no sand strip.
-# (3) online, unpriced=gingerbread-man (logs count=1 of=2): that book carries the red strip, the other has its Buy price, and neither the page message nor the sand strip shows.
-# Order matters: an unreachable read keeps the last answer, so the offline half comes first. Before Slice 647 half 2 expected the red strip on the card (emulator run: it got the page message, "[StorePrices] failed notice shown=True", as designed), so it fails against the old assertion.
+# Three halves with the Debug pretend store (hook fake-purchases, two paid books throughout): (1) offline=1: the sand strip on both rows. (2) online, a blank price for both (price " ": Play's answer for an unknown or inactive product; logs count=2 of=2): both are Plus only, no message, no sand strip.
+# (3) online, unpriced=gingerbread-man (logs count=1 of=2): that book is Plus only, the other has its Buy price, and neither the page message nor the sand strip shows.
+# Order matters: an unreachable read keeps the last answer, so the offline half comes first. Not run in the cloud (Slice 775 part D): the first run on the S21 is the proof.
 # Android only as written: the hooks are `launchApp stopApp: false` arguments, which an iOS app already running never receives (subscription.yaml:71, Slice 621: iOS sends them as openLink on dino-test://). The iOS twin is ios-store-not-for-sale.yaml (Slice 689 item 6); the first step below stops this flow at once on an iPhone, before its clearState wipes anything. The gate is not tapped: the enter-grown-up hook stands in for it.
 # Slice 527: the subscription card (Slice 384) heads the list once the pretend store answers online, so a sold book's card can be below the fold and the list does not draw it: the online halves scroll to what they assert.
 # expect-log: HOOK test-store ok ok
@@ -13,10 +13,10 @@
 # expect-log: [StoreSale] row state=ConnectToBuy
 # expect-log: [Purchases] prices missing count=2 of=2
 # expect-log: [Purchases] prices missing count=1 of=2
-# expect-log: [StoreSale] row state=NotForSaleNow
-# expect-log: [StorePrices] failed notice shown=True
+# expect-log: [StoreSale] row state=PlusOnly
+# expect-log: main=PlusOnly
 appId: uk.sirous.dinoreader.dbg
-name: A paid book with no price says connect to the internet, or can't be bought right now, and has no Buy button
+name: A paid book with no price says connect to the internet, or is Plus only, and has no Buy button
 onFlowComplete:
   - launchApp:
       stopApp: false
@@ -89,7 +89,7 @@ onFlowComplete:
     childOf:
       id: StoreBookPage
 - assertNotVisible:
-    id: StoreRowNotForSale
+    id: StoreBookBuyCard
     childOf:
       id: StoreBookPage
 - tapOn:
@@ -98,7 +98,7 @@ onFlowComplete:
     notVisible:
       id: StoreBookPage
     timeout: 20000
-# The store answers, with no price for the product: the red strip, and still no button.
+# The store answers in full, with no product for either book (Slice 775 part D): both are Plus only: Preview and the Dino Plus card, no price, no strip, no Buy button, no page message.
 - launchApp:
     stopApp: false
     arguments:
@@ -116,41 +116,42 @@ onFlowComplete:
     arguments:
       cmd: enter-grown-up
       tab: store
-# Slice 648d: the home keeps its scroll position (the helper scrolled it down to the All books button) and the message heads the home, so scroll up to it.
-- scrollUntilVisible:
-    element:
-      id: StorePricesFailed
-    direction: UP
-    speed: 90
-    timeout: 90000
 - assertNotVisible:
-    id: StoreRowNotForSale
+    id: StorePricesFailed
 - assertNotVisible:
     id: StoreRowConnectToBuy
 - assertNotVisible:
     id: StoreRowBuy
-# Slice 648c with 647: the book page says the same one message with its own Try again, never an empty place, a red note or a Buy button.
+# Slice 775 D2: the book page offers the Dino Plus card, and no price, no Buy button, no strip, no message of failed prices.
 - runFlow:
     file: helpers/open-store-book.yaml
     env:
       TITLE: ".*Gingerbread.*"
-- assertVisible:
-    id: StoreBookPricesFailed
+- extendedWaitUntil:
+    visible:
+      id: StoreBookPlus
+      childOf:
+        id: StoreBookPage
+    timeout: 30000
 - assertNotVisible:
-    id: StoreRowNotForSale
-    childOf:
-      id: StoreBookPage
+    id: StoreBookPricesFailed
 - assertNotVisible:
     id: StoreRowBuy
     childOf:
       id: StoreBookPage
+- assertNotVisible:
+    id: StoreBookBuyCard
+    childOf:
+      id: StoreBookPage
+- assertNotVisible:
+    text: "This book can.t be bought right now.*"
 - tapOn:
     id: StoreBookBack
 - extendedWaitUntil:
     notVisible:
       id: StoreBookPage
     timeout: 20000
-# Two paid books, one priced and one without a price: only that book says so, in its own red strip; the other has its Buy price and the page message is gone.
+# Two paid books, one priced and one without a price: only that book is Plus only; the other has its Buy price and the page message is gone.
 - launchApp:
     stopApp: false
     arguments:
@@ -174,16 +175,22 @@ onFlowComplete:
     file: helpers/open-store-book.yaml
     env:
       TITLE: ".*Gingerbread.*"
-- scrollUntilVisible:
-    element:
-      id: StoreRowNotForSale
+- extendedWaitUntil:
+    visible:
+      id: StoreBookPlus
       childOf:
         id: StoreBookPage
     timeout: 30000
-- assertVisible:
-    text: "This book can.t be bought right now\\. Please try again later\\."
+- assertNotVisible:
+    id: StoreRowBuy
     childOf:
       id: StoreBookPage
+- assertNotVisible:
+    id: StoreBookBuyCard
+    childOf:
+      id: StoreBookPage
+- assertNotVisible:
+    text: "This book can.t be bought right now.*"
 - assertNotVisible:
     id: StoreBookPricesFailed
 - tapOn:
@@ -202,7 +209,11 @@ onFlowComplete:
     childOf:
       id: StoreBookPage
 - assertVisible:
-    text: 'Buy .*\$0\.99.*'
+    text: 'Buy this book'
+    childOf:
+      id: StoreBookPage
+- assertVisible:
+    text: '.*\$0\.99.*'
     childOf:
       id: StoreBookPage
 - assertNotVisible:

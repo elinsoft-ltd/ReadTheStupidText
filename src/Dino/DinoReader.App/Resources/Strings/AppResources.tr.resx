@@ -320,7 +320,6 @@
   <data name="Store_BuyFor" xml:space="preserve"><value>Satın al: {0}</value></data>
   <data name="Store_BuyStory" xml:space="preserve"><value>{0} masalını {1} karşılığında al</value></data>
   <data name="Store_ConnectToBuy" xml:space="preserve"><value>Satın almak için internete bağlanın</value></data>
-  <data name="Store_NotForSaleNow" xml:space="preserve"><value>Bu kitap şu anda satın alınamıyor. Lütfen daha sonra yeniden deneyin.</value></data>
   <data name="Store_Waiting" xml:space="preserve"><value>Onay bekleniyor</value></data>
   <data name="Error_PaymentRequired" xml:space="preserve"><value>Önce bu kitabı satın almanız gerekiyor.</value></data>
   <data name="Error_Server" xml:space="preserve"><value>Sunucuda bir sorun oluştu. Lütfen daha sonra yeniden deneyin.</value></data>

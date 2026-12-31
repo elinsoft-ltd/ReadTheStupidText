@@ -319,7 +319,6 @@
   <data name="Store_BuyFor" xml:space="preserve"><value>{0} में खरीदें</value></data>
   <data name="Store_BuyStory" xml:space="preserve"><value>“{0}” किताब {1} में खरीदें</value></data>
   <data name="Store_ConnectToBuy" xml:space="preserve"><value>खरीदने के लिए इंटरनेट से जुड़ें</value></data>
-  <data name="Store_NotForSaleNow" xml:space="preserve"><value>यह किताब अभी खरीदी नहीं जा सकती। कृपया बाद में फिर कोशिश करें।</value></data>
   <data name="Store_Waiting" xml:space="preserve"><value>मंज़ूरी का इंतज़ार है</value></data>
   <data name="Error_PaymentRequired" xml:space="preserve"><value>पहले यह किताब खरीदनी होगी।</value></data>
   <data name="Error_Server" xml:space="preserve"><value>सर्वर पर कुछ गड़बड़ हो गई। कृपया बाद में फिर कोशिश करें।</value></data>

@@ -346,7 +346,6 @@
   <data name="Store_BuyFor" xml:space="preserve"><value>Купити за {0}</value></data>
   <data name="Store_BuyStory" xml:space="preserve"><value>Купити «{0}» за {1}</value></data>
   <data name="Store_ConnectToBuy" xml:space="preserve"><value>Підключися до інтернету, щоб купити</value></data>
-  <data name="Store_NotForSaleNow" xml:space="preserve"><value>Цю книжку зараз не можна купити. Спробуй пізніше.</value></data>
   <data name="Store_Waiting" xml:space="preserve"><value>Чекає на схвалення</value></data>
   <data name="Error_PaymentRequired" xml:space="preserve"><value>Спершу потрібно купити цю книжку.</value></data>
   <data name="Error_Server" xml:space="preserve"><value>На сервері щось пішло не так. Спробуй пізніше.</value></data>

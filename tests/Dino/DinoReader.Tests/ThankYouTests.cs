@@ -1,0 +1,162 @@
+using System.Text.RegularExpressions;
+using DinoReader.Core;
+
+namespace DinoReader.Tests;
+
+// Slice 775 part D (D1, D4, D5): "Thank you!" after a purchase, the offer look of a price, and the two counts of the book page. The Worker takes exactly the words the app sends, and each count is fired from its page.
+public class ThankYouTests
+{
+    private static string[] WorkerList(string name)
+    {
+        Match list = Regex.Match(WorkerEventsSource.Read(RepoRoot()), @"export const " + name + @" = \[(?<names>[^\]]*)\]");
+        Assert.True(list.Success, name);
+        return [.. Regex.Matches(list.Groups["names"].Value, "\"([a-z0-9_]+)\"").Select(m => m.Groups[1].Value)];
+    }
+
+    [Theory]
+    [InlineData(true, StoreAction.OnShelf, true)]
+    [InlineData(true, StoreAction.Get, true)]
+    [InlineData(true, StoreAction.Waiting, false)] // a purchase that waits keeps today's screen
+    [InlineData(true, StoreAction.Finishing, false)] // so does one the store is still finishing
+    [InlineData(false, StoreAction.OnShelf, false)] // cancelled or failed: nothing to thank for
+    public void ThankYouShowsOnlyForAFinishedPurchase(bool bought, StoreAction after, bool shown)
+    {
+        Assert.Equal(shown, ThankYouRules.Shows(bought, after));
+    }
+
+    [Fact]
+    public void BackToTheShelfLocks_AndKeepLookingStaysUnlocked()
+    {
+        Assert.True(ThankYouRules.Locks(AfterPurchaseChoice.Shelf));
+        Assert.False(ThankYouRules.Locks(AfterPurchaseChoice.Store));
+        Assert.Equal(BookPageUsage.AfterShelf, ThankYouRules.DetailOf(AfterPurchaseChoice.Shelf));
+        Assert.Equal(BookPageUsage.AfterStore, ThankYouRules.DetailOf(AfterPurchaseChoice.Store));
+    }
+
+    [Fact]
+    public void EveryChoiceHasAWordTheWorkerTakes()
+    {
+        foreach (AfterPurchaseChoice choice in Enum.GetValues<AfterPurchaseChoice>())
+        {
+            Assert.Contains(ThankYouRules.DetailOf(choice), WorkerList("AFTER_PURCHASE_CHOICES"));
+        }
+
+        Assert.Equal(BookPageUsage.AfterPurchaseChoices.Order(), WorkerList("AFTER_PURCHASE_CHOICES").Order());
+    }
+
+    [Fact]
+    public void TheWorkerListsExactlyTheOfferStatesTheAppCanSend()
+    {
+        Assert.Equal(BookPageUsage.OfferStates.Order(), WorkerList("BOOK_OFFER_STATES").Order());
+    }
+
+    [Fact]
+    public void TheWorkerAcceptsBothEventsAboutAStoreBook()
+    {
+        string source = WorkerEventsSource.Read(RepoRoot());
+
+        Assert.Matches($@"\n  {UsageEventName.BookOfferState}: \{{ sources: \[SHELF_SOURCE\], detail: detailIn\(BOOK_OFFER_STATES\)", source);
+        Assert.Matches($@"\n  {UsageEventName.AfterPurchaseChoice}: \{{ sources: \[SHELF_SOURCE\], detail: detailIn\(AFTER_PURCHASE_CHOICES\)", source);
+    }
+
+    [Fact]
+    public void ThePageFiresBothCounts_WithNoPersonalWords()
+    {
+        string root = RepoRoot();
+        string page = File.ReadAllText(Path.Combine(root, "src", "Dino", "DinoReader.App", "Store", "StorePage.BookPage.cs"));
+        string thanks = File.ReadAllText(Path.Combine(root, "src", "Dino", "DinoReader.App", "Store", "StorePage.ThankYou.cs"));
+
+        Assert.Contains("RecordShelfBook(UsageEventName.BookOfferState, row.Item.Id, row.Item.Language, state)", page);
+        Assert.Contains("RecordShelfBook(UsageEventName.AfterPurchaseChoice, row.Item.Id, row.Item.Language, ThankYouRules.DetailOf(choice))", thanks);
+    }
+
+    [Fact]
+    public void TheShelfLocksAfterBuying_AndTheBoughtBookIsRemembered()
+    {
+        string thanks = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Store", "StorePage.ThankYou.cs"));
+
+        Assert.Contains("_mode.Lock(LockCloseDetail.AfterBuying)", thanks);
+        Assert.Contains("JustBoughtBooks.Add(row.Item.Id)", thanks);
+    }
+
+    [Fact]
+    public void CantBeBoughtRightNow_IsGoneFromTheAppAndEveryLanguage()
+    {
+        string root = RepoRoot();
+        string strings = Path.Combine(root, "src", "Dino", "DinoReader.App", "Resources", "Strings");
+
+        Assert.Empty(Directory.EnumerateFiles(strings, "*", SearchOption.AllDirectories).Where(file => File.ReadAllText(file).Contains("Store_NotForSale")));
+        Assert.DoesNotContain("NotForSaleNow", File.ReadAllText(Path.Combine(root, "src", "Dino", "DinoReader.App", "StorePage.xaml")));
+        Assert.DoesNotContain("BookMain.NotForSaleNow", File.ReadAllText(Path.Combine(root, "src", "Dino", "DinoReader.Core", "BookPagePlan.cs")));
+        Assert.DoesNotContain("StoreRowState.NotForSaleNow", File.ReadAllText(Path.Combine(root, "src", "Dino", "DinoReader.App", "StorePage.xaml.cs")));
+    }
+
+    [Fact]
+    public void ThePageAsksTheStoreForPlusOnlyOnlyAfterItsReadEnded()
+    {
+        string page = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "StorePage.xaml.cs"));
+
+        Assert.Contains("priceRead: _client.Sales.Purchases.PriceReadEnded", page);
+        Assert.Contains("detail: BookAccess.DetailOf(item, _client.Sales.Purchases.LiveDetails)", page);
+    }
+
+    [Fact]
+    public void ABookOnTheShelfOnceCountsOncePerStateAVisitShows()
+    {
+        var counter = new BookOfferCounter();
+
+        Assert.Null(counter.Take(1, null)); // loading: nothing to count
+        Assert.Equal("connect", counter.Take(1, "connect"));
+        Assert.Null(counter.Take(1, "connect")); // the same state redrawn
+        Assert.Equal("buy", counter.Take(1, "buy")); // the store answered
+        Assert.Null(counter.Take(1, null)); // a state with no word does not reset the last one
+        Assert.Null(counter.Take(1, "buy"));
+        Assert.Equal("buy", counter.Take(2, "buy")); // the page opened again
+    }
+
+    [Theory]
+    [InlineData("£0.99", 1.99, "£1.99")]
+    [InlineData("0,99 €", 1.99, "1,99 €")]
+    [InlineData("$0.99", 2, "$2.00")]
+    [InlineData("¥120", 300, "¥300")]
+    [InlineData("1.299,00 kr", 1999, "1.999,00 kr")]
+    [InlineData("US$ 12.50", 25, "US$ 25.00")]
+    [InlineData("1 299 Ft", 1999, "1 999 Ft")]
+    public void TheNormalPriceIsWrittenInTheBuyersOwnFormat(string shown, double normal, string expected)
+    {
+        Assert.Equal(expected, OfferText.Normal(shown, (decimal)normal));
+    }
+
+    [Theory]
+    [InlineData("Free", 1.99)]
+    [InlineData("١٫٩٩ ر.س", 2.99)] // other digits: no price is crossed out
+    [InlineData("£0.99", -1)]
+    public void WhenTheFormatCannotBeFollowedNoPriceIsCrossedOut(string shown, double normal)
+    {
+        Assert.Null(OfferText.Normal(shown, (decimal)normal));
+    }
+
+    [Fact]
+    public void AnOfferShowsTheCrossedOutPriceOnlyWhenTheNormalOneIsHigherAndKnown()
+    {
+        Assert.Null(BookPriceLook.Of("£0.99", null)!.CrossedOut);
+        Assert.Null(BookPriceLook.Of("£0.99", new BookPrice("£0.99", 0.99m, "GBP"))!.CrossedOut);
+        Assert.Null(BookPriceLook.Of("£0.99", BookPrice.From("£0.99", 0.99m, "GBP", null, 0.99m))!.CrossedOut); // not higher: dropped
+        Assert.Null(BookPriceLook.Of("£0.99", new BookPrice("£0.49", 0.49m, "GBP", null, 1.99m))!.CrossedOut); // the details are about another price
+        Assert.Equal("£1.99", BookPriceLook.Of("£0.99", new BookPrice("£0.99", 0.99m, "GBP", null, 1.99m))!.CrossedOut);
+        Assert.True(BookPriceLook.Of("£0.99", new BookPrice("£0.99", 0.99m, "GBP", null, 1.99m))!.IsOffer);
+        Assert.Equal("£2.49", BookPriceLook.Of("£0.99", new BookPrice("£0.99", null, "GBP", "£2.49", null, true))!.CrossedOut); // Microsoft's own text
+        Assert.Null(BookPriceLook.Of(" ", null));
+    }
+
+    private static string RepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ReadTheStupidText.slnx")))
+        {
+            dir = dir.Parent;
+        }
+
+        return dir?.FullName ?? throw new DirectoryNotFoundException("Repo root (ReadTheStupidText.slnx) not found.");
+    }
+}

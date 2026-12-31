@@ -1605,6 +1605,19 @@ test("Slice 724 A: the new-books pop-up presses are accepted and a book page may
   assert.equal(parseEvent({ ...shelfEvent, name: "book_page_opened", detail: "somewhere" }), null);
 });
 
+// ---- Slice 775 part D: what a paid book's page showed about buying it, and what "Thank you!" led to ----
+test("Slice 775 D: book_offer_state and after_purchase_choice take only their closed words, about a store book", async () => {
+  const offers = ["buy", "offer", "plus_only", "connect"].map((detail) => ({ ...shelfEvent, name: "book_offer_state", detail }));
+  const choices = ["shelf", "store"].map((detail) => ({ ...shelfEvent, name: "after_purchase_choice", detail }));
+  const env = recorder();
+  assert.equal((await handleEvents(post({ events: [...offers, ...choices] }), env, on)).status, 204);
+  assert.equal(env.points.length, offers.length + choices.length);
+  assert.equal(parseEvent({ ...shelfEvent, name: "book_offer_state", detail: "cant_buy" }), null);
+  assert.equal(parseEvent({ ...shelfEvent, name: "book_offer_state", detail: "" }), null);
+  assert.equal(parseEvent({ ...shelfEvent, name: "after_purchase_choice", detail: "lock" }), null);
+  assert.equal(parseEvent({ ...shelfEvent, name: "after_purchase_choice", book: "none", source: "none", detail: "shelf" }), null); // both are about a book
+});
+
 // ---- Slice 724 part C: the store's presses ----
 test("Slice 724 C: the store's plan, link, All books and filter presses are accepted as tap details", async () => {
   const noBookEvent = { ...shelfEvent, book: "none", source: "none" };

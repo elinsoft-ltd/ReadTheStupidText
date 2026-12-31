@@ -347,7 +347,6 @@
   <data name="Store_BuyFor" xml:space="preserve"><value>Cumpără {0}</value></data>
   <data name="Store_BuyStory" xml:space="preserve"><value>Cumpără {0} cu {1}</value></data>
   <data name="Store_ConnectToBuy" xml:space="preserve"><value>Conectează-te la internet ca să cumperi</value></data>
-  <data name="Store_NotForSaleNow" xml:space="preserve"><value>Cartea nu poate fi cumpărată acum. Încearcă mai târziu.</value></data>
   <data name="Store_Waiting" xml:space="preserve"><value>Se așteaptă aprobarea</value></data>
   <data name="Error_PaymentRequired" xml:space="preserve"><value>Trebuie mai întâi să cumperi această carte.</value></data>
   <data name="Error_Server" xml:space="preserve"><value>Ceva nu a mers pe server. Încearcă din nou mai târziu.</value></data>
