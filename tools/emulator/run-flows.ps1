@@ -78,7 +78,8 @@ $budgetFlow = $null    # the flow that runs now
 $Instance = Resolve-EmulatorInstance $Instance   # 'tablet' -> '3'
 Set-EmulatorInstance $Instance
 # Slice 612i: another emulator instance running flows is refused now, before the lint, build, lease wait or boot (a -Split run sets RTST_ALLOW_TWO_EMULATORS itself).
-if (-not (($Split.IsPresent -or $env:RTST_SPLIT -eq '1') -and $Instance -eq '1')) {
+$splitFlowsKnown = if ($Flow) { @(Split-FlowList $Flow).Count -ge $script:SplitMinimumFlows } else { $true }   # the variable is set only when 4 or more flows split
+if (-not (($Split.IsPresent -or $env:RTST_SPLIT -eq '1') -and $Instance -eq '1' -and $splitFlowsKnown)) {
     $refusal = Get-OtherInstanceRefusal "flows-$App-i$Instance"
     if ($refusal) { Write-Host $refusal; exit 1 }
 }
