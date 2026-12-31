@@ -290,6 +290,8 @@ By the planning session:
 ## Work items
 
 **A. The tables and the book update**
+
+*In progress (claimed).*
 **Touches, part A:** `worker/schema/books.sql` (new) (over 20 lines), `worker/book-tables.ts` (new) (over 20 lines), `worker/book-tables.test.mjs` (new) (over 20 lines), `worker/book-sync.ts` (new) (over 20 lines), `worker/book-sync.test.mjs` (new) (over 20 lines), `worker/index.ts` (under 20 lines), `worker/stories.ts` (under 20 lines), `.github/scripts/publish-store-books.mjs` (under 20 lines), `.github/scripts/publish-store-books.test.mjs` (under 20 lines), `.github/workflows/dino-store.yml` (under 20 lines), `docs/DEPLOYING.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** none
 
