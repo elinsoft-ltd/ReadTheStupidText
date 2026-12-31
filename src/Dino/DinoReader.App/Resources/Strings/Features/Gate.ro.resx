@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Gate_Question" xml:space="preserve"><value>Cât face {0} ori {1}?</value></data>
+  <data name="Gate_NotQuite" xml:space="preserve"><value>Nu chiar. Încearcă această întrebare.</value></data>
+  <data name="Gate_BackToMyBooks" xml:space="preserve"><value>Înapoi la cărțile mele</value></data>
+  <data name="Gate_Number3" xml:space="preserve"><value>trei</value></data>
+  <data name="Gate_Number4" xml:space="preserve"><value>patru</value></data>
+  <data name="Gate_Number5" xml:space="preserve"><value>cinci</value></data>
+  <data name="Gate_Number6" xml:space="preserve"><value>șase</value></data>
+  <data name="Gate_Number7" xml:space="preserve"><value>șapte</value></data>
+  <data name="Gate_Number8" xml:space="preserve"><value>opt</value></data>
+  <data name="Gate_Number9" xml:space="preserve"><value>nouă</value></data>
+  <data name="Gate_Number12" xml:space="preserve"><value>doisprezece</value></data>
+  <data name="Gate_Number13" xml:space="preserve"><value>treisprezece</value></data>
+  <data name="Gate_Number14" xml:space="preserve"><value>paisprezece</value></data>
+  <data name="Gate_Number15" xml:space="preserve"><value>cincisprezece</value></data>
+  <data name="Gate_Number16" xml:space="preserve"><value>șaisprezece</value></data>
+  <data name="Gate_Number17" xml:space="preserve"><value>șaptesprezece</value></data>
+  <data name="Gate_Number18" xml:space="preserve"><value>optsprezece</value></data>
+  <data name="Gate_Number19" xml:space="preserve"><value>nouăsprezece</value></data>
+</root>

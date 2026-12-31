@@ -188,13 +188,12 @@ function Send-StoreFake {
 }
 
 function Open-StoreTab {
-    # Unlocks through the gate when the shelf is locked (hold, then the sum's right answer key), then presses the corner's Store row.
+    # Unlocks through the gate when the shelf is locked (hold, then the question's answer on the number pad), then presses the corner's Store row.
     if (-not (Test-WaitMet { Test-UnlockedCornerShown (Get-DinoWindow) } 3)) {   # Slice 750 P1: the Windows Store hides the lock chip, so the corner's lock row is what says unlocked; looked for over 3 s, since Ctrl+L on an unlocked shelf would lock it
         [NativeKeys]::SetForegroundWindow([IntPtr](Get-DinoWindow).Current.NativeWindowHandle) | Out-Null
         [NativeKeys]::Chord([byte[]](0x11, 0x4C))   # Ctrl+L, not the lock row: a restarted shelf can lack that row (Slice 763)
         Wait-Until { Find-UiaExact (Get-DinoWindow) 'Press and hold for 1 second' } 10 'FAIL Ctrl+L did not open the gate' | Out-Null
-        $sum = Invoke-GateHold -FindRing { Find-UiaExact (Get-DinoWindow) 'Press and hold for 1 second' } -PackageName $PackageName
-        Invoke-Uia (Wait-Until { Find-UiaExact (Get-DinoWindow) ([string]$sum) } 10 "FAIL no answer key $sum")
+        Send-GateAnswer (Invoke-GateHold -FindRing { Find-UiaExact (Get-DinoWindow) 'Press and hold for 1 second' } -PackageName $PackageName)
         Wait-Until { Test-UnlockedCornerShown (Get-DinoWindow) } 15 'FAIL the right answer did not unlock the shelf' | Out-Null
     }
     Invoke-Uia (Wait-VisibleId 'GalleryStore' 15 'FAIL no Store row on the rail')

@@ -25,28 +25,28 @@ onFlowComplete:
 - tapOn:
     id: GalleryLock
     waitToSettleTimeoutMs: 300
-# The card: the eyebrow and the title (Gate_HoldDescription, no full stop), and Cancel at its foot (Slice 418: it said Back to my child's shelf).
+# The card: the eyebrow and the title (Gate_HoldDescription, no full stop), and "Back to my books" at its foot (Slice 774).
 - extendedWaitUntil:
     visible: Press and hold for 1 second
     timeout: 15000
 - assertVisible: FOR GROWN-UPS
 - assertVisible:
     id: GateCardBack
-- assertVisible: Cancel
-# Upright: the same hold step in the bottom sheet (its text has the full stop and Cancel).
+- assertVisible: Back to my books
+# Upright: the same hold step in the bottom sheet (its text has the full stop and Back to my books).
 - setOrientation: PORTRAIT
 - extendedWaitUntil:
     visible: Press and hold for 1 second.
     timeout: 15000
 - assertVisible: For grown-ups
-- assertVisible: Cancel
+- assertVisible: Back to my books
 # Sideways again: the card, still on the hold step.
 - setOrientation: LANDSCAPE_LEFT
 - extendedWaitUntil:
     visible: Press and hold for 1 second
     timeout: 15000
-# Cancel closes the gate and leaves the shelf locked.
-- tapOn: Cancel
+# Back to my books closes the gate and leaves the shelf locked.
+- tapOn: Back to my books
 - extendedWaitUntil:
     visible:
       id: StoryTile

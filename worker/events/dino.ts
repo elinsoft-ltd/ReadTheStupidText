@@ -177,6 +177,9 @@ const REORDER_LEFT_DETAILS = ["moved", "unchanged"] as const;
 // Slice 774 part A: what ended a visit (LockCloseDetails in DinoReader.Core holds the same four; LockVisitTests compares them).
 const LOCK_CLOSE_DETAILS = ["tap", "after_buying", "background", "story"] as const;
 
+// Slice 774 part B: where the grown-ups' gate was opened from (GateOrigins in DinoReader.Core holds the same six; UiUsageGateCountsTests compares them).
+const GATE_ORIGINS = ["lock", "store_tab", "settings_tab", "playlists_tab", "preview_end", "other"] as const;
+
 // Slice 352: a read's origin (book_opened, read_started) is empty for an older build, else one of READ_ORIGINS.
 const originDetail = (value: unknown): boolean => emptyDetail(value) || oneOf(READ_ORIGINS, value);
 
@@ -292,6 +295,10 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   reorder_left: { sources: [NO_BOOK], detail: detailIn(REORDER_LEFT_DETAILS) },
   reorder_slow: { sources: [NO_BOOK], detail: emptyDetail },
   lock_closed: { sources: [NO_BOOK], detail: detailIn(LOCK_CLOSE_DETAILS) },
+  // Slice 774 part B: the grown-ups' gate; only where it was opened from, never the question or the answer typed.
+  gate_passed: { sources: [NO_BOOK], detail: detailIn(GATE_ORIGINS) },
+  gate_wrong_answer: { sources: [NO_BOOK], detail: detailIn(GATE_ORIGINS) },
+  gate_left: { sources: [NO_BOOK], detail: detailIn(GATE_ORIGINS) },
   // Slice 648 E5: the store redesign. A book page and the free preview are about a store book (shelf source, its id); the Dino Plus page and a filter are about no book.
   book_page_opened: { sources: [SHELF_SOURCE], detail: (value) => emptyDetail(value) || oneOf(BOOK_PAGE_ORIGINS, value) }, // Slice 724 part A: the origin of a visit that began on the new-books pop-up
   preview_started: { sources: [SHELF_SOURCE], detail: (value) => emptyDetail(value) || oneOf(PREVIEW_STARTED_FROM, value) }, // Slice 775: from the shelf or the book page; released apps send no detail

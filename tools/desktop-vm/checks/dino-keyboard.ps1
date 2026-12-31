@@ -1,5 +1,5 @@
 # after: dino-launch
-# The keyboard of the Windows window (Slice 235 part B, mock Batch 46 frames 158 and 160): the grown-up gate passes with the Space bar held and the sum typed then Enter,
+# The keyboard of the Windows window (Slice 235 part B, mock Batch 46 frames 158 and 160): the grown-up gate passes with the Space bar held and the question's answer typed then Enter (Backspace deletes a digit),
 # Esc closes a book's options sheet, Space and the arrows work on the reading page (the window title names the book), Esc goes back to the shelf, and the title bar
 # changes colour between the kids' shelf (cream) and the grown-ups' corner (ink). Keys are real key events (keybd_event) sent to the focused window.
 # The Release VM build shows no Debug.WriteLine, so a key the pages used is proved by the window-trace.log lines "Dino keyboard: <key> used" and the title bar colour by
@@ -17,7 +17,7 @@ $TraceFileName = 'window-trace.log'
 $StoreFakeFileName = 'store-fake.request'
 $PaidPrice = '$2.99'
 $PaidStoreRequest = "paid=all state=none price=$PaidPrice"   # every test book sold, no subscription
-$VkSpace = 0x20; $VkEnter = 0x0D; $VkEscape = 0x1B; $VkLeft = 0x25; $VkRight = 0x27; $VkDigit0 = 0x30; $VkTab = 0x09; $VkUp = 0x26; $VkDown = 0x28
+$VkSpace = 0x20; $VkEnter = 0x0D; $VkBackspace = 0x08; $VkEscape = 0x1B; $VkLeft = 0x25; $VkRight = 0x27; $VkDigit0 = 0x30; $VkTab = 0x09; $VkUp = 0x26; $VkDown = 0x28
 $HoldMs = 3600
 $ShortHoldMs = 500
 $RestartsForLockRow = 14   # Slice 763: the fault showed in about 1 cold start in 10 on the build just before the fix, so 14 restarts miss it about 23% of the time (0.9^14). With 8 restarts the whole check took about 131 s of the 240 s limit of one check (Invoke-InteractiveScript), measured on the VM 2026-12-29
@@ -116,16 +116,6 @@ function Invoke-UiaRetry {
     return Invoke-UiaSearch -Search $Search -What $What
 }
 
-function Find-GateSum {
-    # The whole walk (FindAll and each element's .Current read) is inside the retry: an element can vanish between the two.
-    return Invoke-UiaRetry {
-        foreach ($e in (Get-DinoWindow).FindAll($script:TreeScope::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
-            if ($e.Current.Name -match 'What is (\d+) plus (\d+)') { return [int]$Matches[1] + [int]$Matches[2] }
-        }
-        return $null
-    } 'the gate sum'
-}
-
 function Wait-VisibleId {
     param([string] $Id, [int] $TimeoutSec, [string] $Failure)
     return Wait-Until { Invoke-UiaRetry { Find-UiaVisibleById (Get-DinoWindow) $Id } "element $Id" } $TimeoutSec $Failure
@@ -169,30 +159,33 @@ function Test-GateByKeyboard {
     if (-not $GateIsOpen) { Open-GateFromShelf }
     Focus-DinoWindow
 
-    # Letting go early empties the ring: the sum must not appear.
+    # Letting go early empties the ring: the question must not appear.
     $startedBefore = Count-Trace $Package 'Dino keyboard: Space used'
     $watch = [System.Diagnostics.Stopwatch]::StartNew()
     Hold-Key $VkSpace $ShortHoldMs
     Start-Sleep -Seconds 1
-    if (Find-GateSum) { throw "FAIL the sum appeared after holding the Space bar for only $ShortHoldMs ms (letting go must empty the ring)" }
+    if (Find-GateAnswer) { throw "FAIL the question appeared after holding the Space bar for only $ShortHoldMs ms (letting go must empty the ring)" }
     $ms = Wait-KeyUsed $Package 'Space' $startedBefore $watch
     if ($ms -lt 0) { throw 'FAIL the Space bar never reached the gate (no "Dino keyboard: Space used" in window-trace.log within 10 s): the key hook is not attached or the window has no focus' }
     $script:GateSpaceMs = $ms
 
-    # Holding it past the app's 1 s hold (HoldTracker.GateHold; $HoldMs is longer on purpose), with key repeats that must not restart the hold, opens the sum.
+    # Holding it past the app's 1 s hold (HoldTracker.GateHold; $HoldMs is longer on purpose), with key repeats that must not restart the hold, opens the question.
     Hold-Key $VkSpace $HoldMs
-    $answer = [int](Wait-Until { Find-GateSum } 10 'FAIL the sum did not appear after holding the Space bar for 3.6 s')
+    $answer = [int](Wait-Until { Find-GateAnswer } 10 'FAIL the question did not appear after holding the Space bar for 3.6 s')
 
-    # A wrong answer typed then Enter clears the field and shows a new sum; the gate stays.
+    # A wrong answer typed then Enter clears the field and shows a new question; the gate stays.
     Type-Number ($answer + 1)
     Press-Key $VkEnter
     Start-Sleep -Milliseconds 800
     if (Find-UiaVisibleById (Get-DinoWindow) 'LockChip') { throw 'FAIL a wrong typed answer unlocked the shelf' }
-    $answer = [int](Wait-Until { Find-GateSum } 5 'FAIL no sum after a wrong answer')
+    $answer = [int](Wait-Until { Find-GateAnswer } 5 'FAIL no question after a wrong answer')
 
+    # Backspace takes the last digit away: a digit typed and deleted before the answer leaves the answer right.
+    Type-Number 9
+    Press-Key $VkBackspace
     Type-Number $answer
     Press-Key $VkEnter
-    Wait-VisibleId 'LockChip' 15 'FAIL typing the sum then Enter did not unlock the shelf' | Out-Null
+    Wait-VisibleId 'LockChip' 15 'FAIL typing a digit, Backspace, the answer and then Enter did not unlock the shelf' | Out-Null
 }
 
 function Wait-ToneAfter {
@@ -589,7 +582,7 @@ Invoke-Check -ResultFile $ResultFile -Body {
         $title = $script:ReadingTitle
         Invoke-Stage 'cream title bar' { Wait-ToneAfter $pkg 'Cream' $creamSeen 'FAIL the title bar never went back to cream on the kids'' pages' }
         Invoke-Stage 'Store tab shows a paid row' { Test-StorePaidRow $pkg }   # last stage that restarts the app; it leaves the locked shelf
-        "stages passed: $($script:StagesPassed -join '; '). gate passed with Space held and the sum typed; Esc closed the sheet; Space, Right, Left and Esc worked on the reading page (window title '$title'; trace line after the press: gate Space $script:GateSpaceMs ms, reading page $($script:KeyTimings -join ', ')); title bar went ink in the corner and back to cream; the Store tab showed a paid row; after $script:RestartsRun restarts in $script:RestartsSeconds s the shelf showed its lock row and the selected Books tab"
+        "stages passed: $($script:StagesPassed -join '; '). gate passed with Space held, Backspace and the answer typed; Esc closed the sheet; Space, Right, Left and Esc worked on the reading page (window title '$title'; trace line after the press: gate Space $script:GateSpaceMs ms, reading page $($script:KeyTimings -join ', ')); title bar went ink in the corner and back to cream; the Store tab showed a paid row; after $script:RestartsRun restarts in $script:RestartsSeconds s the shelf showed its lock row and the selected Books tab"
     } catch {
         throw "$($_.Exception.Message) -- window-trace.log tail: $(Get-TraceTail $pkg)"
     }

@@ -12,48 +12,57 @@ public class GateChallengeTests
         for (int i = 0; i < 500; i++)
         {
             var gate = new GateChallenge(rng);
-            Assert.InRange(gate.Left, GateChallenge.MinOperand, GateChallenge.MaxOperand);
-            Assert.InRange(gate.Right, GateChallenge.MinOperand, GateChallenge.MaxOperand);
+            Assert.InRange(gate.Left, 12, 19);
+            Assert.InRange(gate.Right, 3, 9);
             gate.Submit(-1);
+            Assert.InRange(gate.Left, 12, 19);
+            Assert.InRange(gate.Right, 3, 9);
         }
     }
 
     [Fact]
-    public void BoundsAreSixToNineteen()
+    public void EveryQuestion_ComesUp_AndItsProductIsTheAnswer()
     {
-        Assert.Equal(6, GateChallenge.MinOperand);
-        Assert.Equal(19, GateChallenge.MaxOperand);
+        var gate = new GateChallenge(new Random(5));
+        var seen = new HashSet<(int, int)>();
+        for (int i = 0; i < 5000; i++)
+        {
+            Assert.Equal(gate.Left * gate.Right, gate.Answer);
+            seen.Add((gate.Left, gate.Right));
+            gate.Submit(-1);
+        }
+
+        Assert.Equal(8 * 7, seen.Count);
     }
 
     [Fact]
-    public void SameSeed_GivesTheSameSum()
+    public void SameSeed_GivesTheSameQuestion()
     {
         var a = new GateChallenge(new Random(7));
         var b = new GateChallenge(new Random(7));
-        Assert.Equal(a.Answer, b.Answer);
+        Assert.Equal((a.Left, a.Right), (b.Left, b.Right));
     }
 
     [Fact]
-    public void CorrectAnswer_Passes()
+    public void CorrectAnswer_Passes_AndKeepsTheQuestion()
     {
         var gate = new GateChallenge(new Random(3));
-        Assert.Equal(GateOutcome.Passed, gate.Submit(gate.Left + gate.Right));
+        (int left, int right) = (gate.Left, gate.Right);
+        Assert.Equal(GateOutcome.Passed, gate.Submit(left * right));
+        Assert.Equal((left, right), (gate.Left, gate.Right));
     }
 
+    // 2000 wrong answers over 56 questions: a plain re-roll would repeat about 35 times.
     [Fact]
-    public void WrongAnswer_RerollsTheSum()
+    public void WrongAnswer_NeverAsksTheSameQuestionAgain()
     {
         var gate = new GateChallenge(new Random(3));
-        int firstLeft = gate.Left;
-        int firstRight = gate.Right;
-        var seen = new HashSet<(int, int)> { (firstLeft, firstRight) };
-        for (int i = 0; i < 20; i++)
+        for (int i = 0; i < 2000; i++)
         {
+            (int, int) before = (gate.Left, gate.Right);
             Assert.Equal(GateOutcome.WrongRerolled, gate.Submit(gate.Answer + 1));
-            seen.Add((gate.Left, gate.Right));
+            Assert.NotEqual(before, (gate.Left, gate.Right));
         }
-
-        Assert.True(seen.Count > 1);
     }
 }
 

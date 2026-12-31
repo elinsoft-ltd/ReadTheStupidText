@@ -85,6 +85,9 @@
 | `prices_shown` | detail `<live|saved>:<try>`, no book, once per session | the store's prices are first shown in a session | are prices read live or from the saved copy | 647 |
 | `prices_recovered` | detail `<reason>:<store code>` (of the first failure), no book, once per session | a price read that failed at first succeeds | why price reads fail first | 647 |
 | `lock_closed` | detail `tap`, `after_buying`, `background` or `story`, no book | the visit's lock closes, once per real change from open to locked (never for a lock already closed) | what ends a visit | 774 |
+| `gate_passed` | detail `lock`, `store_tab`, `settings_tab`, `playlists_tab`, `preview_end` or `other` (where the gate was opened from), no book | the grown-ups' question is answered right, once per showing of the gate | how many grown-ups get in, and from where | 774 |
+| `gate_wrong_answer` | detail as `gate_passed`, never the answer typed, no book | an answer is sent and it is wrong, each time | is the question too hard | 774 |
+| `gate_left` | detail as `gate_passed`, no book | the gate is left unanswered with "Back to my books", the system's Back or Esc, once per showing (not when the app closes the gate itself) | who gives up, and where | 774 |
 | `reorder_entered` | detail (book-count bucket), no book | the shelf's reorder mode is entered | is reordering used | 604 |
 | `reorder_moved` | no detail, no book | a book is moved in reorder mode | do people actually move books | 604 |
 | `reorder_left` | detail (moved or not), no book | reorder mode is left | do people leave having moved something | 604 |

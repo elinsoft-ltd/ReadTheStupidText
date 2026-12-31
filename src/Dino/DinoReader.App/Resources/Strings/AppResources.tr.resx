@@ -159,11 +159,9 @@
   <data name="Lock_LockedByHand" xml:space="preserve"><value>Kilitlendi.</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>Basılı tutmaya devam…</value></data>
   <data name="Gate_Continue" xml:space="preserve"><value>Soruya geç</value></data>
-  <data name="Gate_WhatIs" xml:space="preserve"><value>Sonuç nedir:</value></data>
   <data name="Gate_Backspace" xml:space="preserve"><value>Sil</value></data>
   <data name="Gate_HoldCaptionWindows" xml:space="preserve"><value>Fareyle ya da Boşluk tuşunu basılı tutarak.</value></data>
   <data name="Gate_TypeEnterWindows" xml:space="preserve"><value>Yazın, sonra Enter</value></data>
-  <data name="Gate_TypeOrClickWindows" xml:space="preserve"><value>Yazıp Enter’a basın ya da yanıta tıklayın</value></data>
   <data name="Key_Space" xml:space="preserve"><value>Boşluk tuşu</value></data>
   <data name="Key_Enter" xml:space="preserve"><value>Enter</value></data>
   <data name="Key_Left" xml:space="preserve"><value>Sol ok</value></data>
@@ -172,7 +170,6 @@
   <data name="Speed_SubWindows" xml:space="preserve"><value>Yavaş okuma küçükler için daha kolay - değiştirmek için sol ve sağ oklar</value></data>
   <data name="Reading_ReadAgain" xml:space="preserve"><value>Yeniden oku</value></data>
   <data name="Reading_TheEnd" xml:space="preserve"><value>Son</value></data>
-  <data name="Gate_SumQuestion" xml:space="preserve"><value>{0} artı {1} kaç eder?</value></data>
   <data name="Story_Language" xml:space="preserve"><value>Masal dili</value></data>
   <data name="Story_LanguageDetected" xml:space="preserve"><value>{0} · algılandı</value></data>
   <data name="Story_Translate" xml:space="preserve"><value>Dilime çevir</value></data>

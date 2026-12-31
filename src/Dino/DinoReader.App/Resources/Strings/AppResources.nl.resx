@@ -161,11 +161,9 @@
   <data name="Lock_LockedByHand" xml:space="preserve"><value>Vergrendeld.</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>Blijf vasthouden…</value></data>
   <data name="Gate_Continue" xml:space="preserve"><value>Door naar de vraag</value></data>
-  <data name="Gate_WhatIs" xml:space="preserve"><value>Hoeveel is</value></data>
   <data name="Gate_Backspace" xml:space="preserve"><value>Wissen</value></data>
   <data name="Gate_HoldCaptionWindows" xml:space="preserve"><value>Met de muis, of houd de spatiebalk ingedrukt.</value></data>
   <data name="Gate_TypeEnterWindows" xml:space="preserve"><value>Typ het en druk op Enter</value></data>
-  <data name="Gate_TypeOrClickWindows" xml:space="preserve"><value>Typ het en druk op Enter, of klik op het antwoord</value></data>
   <data name="Key_Space" xml:space="preserve"><value>Spatiebalk</value></data>
   <data name="Key_Enter" xml:space="preserve"><value>Enter</value></data>
   <data name="Key_Left" xml:space="preserve"><value>Pijl-links</value></data>
@@ -174,7 +172,6 @@
   <data name="Speed_SubWindows" xml:space="preserve"><value>Langzamer is makkelijker voor de kleintjes - wijzig met de pijltjes links en rechts</value></data>
   <data name="Reading_ReadAgain" xml:space="preserve"><value>Opnieuw lezen</value></data>
   <data name="Reading_TheEnd" xml:space="preserve"><value>Einde</value></data>
-  <data name="Gate_SumQuestion" xml:space="preserve"><value>Hoeveel is {0} plus {1}?</value></data>
   <data name="Story_Language" xml:space="preserve"><value>Taal van het verhaal</value></data>
   <data name="Story_LanguageDetected" xml:space="preserve"><value>{0} · herkend</value></data>
   <data name="Story_Translate" xml:space="preserve"><value>Vertalen naar mijn taal</value></data>

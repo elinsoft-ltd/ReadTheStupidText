@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <!-- "Sizce" comes first so the sentence never starts with a lower-case number word. -->
+  <data name="Gate_Question" xml:space="preserve"><value>Sizce {0} çarpı {1} kaç eder?</value></data>
+  <data name="Gate_NotQuite" xml:space="preserve"><value>Tam olmadı. Bir de bunu deneyin.</value></data>
+  <data name="Gate_BackToMyBooks" xml:space="preserve"><value>Kitaplarıma dön</value></data>
+  <data name="Gate_Number3" xml:space="preserve"><value>üç</value></data>
+  <data name="Gate_Number4" xml:space="preserve"><value>dört</value></data>
+  <data name="Gate_Number5" xml:space="preserve"><value>beş</value></data>
+  <data name="Gate_Number6" xml:space="preserve"><value>altı</value></data>
+  <data name="Gate_Number7" xml:space="preserve"><value>yedi</value></data>
+  <data name="Gate_Number8" xml:space="preserve"><value>sekiz</value></data>
+  <data name="Gate_Number9" xml:space="preserve"><value>dokuz</value></data>
+  <data name="Gate_Number12" xml:space="preserve"><value>on iki</value></data>
+  <data name="Gate_Number13" xml:space="preserve"><value>on üç</value></data>
+  <data name="Gate_Number14" xml:space="preserve"><value>on dört</value></data>
+  <data name="Gate_Number15" xml:space="preserve"><value>on beş</value></data>
+  <data name="Gate_Number16" xml:space="preserve"><value>on altı</value></data>
+  <data name="Gate_Number17" xml:space="preserve"><value>on yedi</value></data>
+  <data name="Gate_Number18" xml:space="preserve"><value>on sekiz</value></data>
+  <data name="Gate_Number19" xml:space="preserve"><value>on dokuz</value></data>
+</root>

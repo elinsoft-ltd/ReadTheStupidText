@@ -91,18 +91,7 @@ function Enter-GrownUpMode {
     if (Find-Visible 'LockChip') { return }   # Slice 418: the chip shows only while the shelf is unlocked
     Invoke-Uia (Wait-Until { Find-Visible 'GalleryLock' } 15 'no lock on the shelf')
     Wait-Until { Find-UiaExact (Get-DinoWindow) $HoldRingName } 15 'gate did not open' | Out-Null
-    $sum = Invoke-GateHold -FindRing { Wait-Until { Find-UiaExact (Get-DinoWindow) $HoldRingName } 15 'gate did not open' } -PackageName $PackageName -HoldMs $HoldMs
-    # Slice 363: the gate is a card with six answer keys (one click answers); a narrow window still has the digit pad and OK.
-    $answerKey = Find-UiaExact (Get-DinoWindow) ([string]$sum) 'Button'
-    if ($answerKey) {
-        Invoke-Uia $answerKey
-    } else {
-        foreach ($ch in ([string]$sum).ToCharArray()) {
-            Invoke-Uia (Wait-Until { Find-UiaExact (Get-DinoWindow) ([string]$ch) 'Button' } 5 "no keypad key $ch")
-            Start-Sleep -Milliseconds 300
-        }
-        Invoke-Uia (Wait-Until { Find-UiaExact (Get-DinoWindow) 'OK' 'Button' } 5 'no OK key')
-    }
+    Send-GateAnswer (Invoke-GateHold -FindRing { Wait-Until { Find-UiaExact (Get-DinoWindow) $HoldRingName } 15 'gate did not open' } -PackageName $PackageName -HoldMs $HoldMs)
     Wait-Until { Find-Visible 'LockChip' } 15 'the shelf did not unlock' | Out-Null
 }
 
