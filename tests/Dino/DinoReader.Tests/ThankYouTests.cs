@@ -87,7 +87,11 @@ public class ThankYouTests
         string back = File.ReadAllText(Path.Combine(app, "Store", "StorePage.DinoPlus.cs"));
         string hook = File.ReadAllText(Path.Combine(app, "Testing", "DinoTestCommands.Purchases.cs"));
 
-        Assert.Contains("CoveredView.SetHidden(BookPage, true)", thanks); // review 1 #3: no second Buy reachable behind it
+        string store = File.ReadAllText(Path.Combine(app, "StorePage.xaml.cs"));
+        Assert.Contains("|| ThankYouShown)", store); // review 2 #1: every sync of the covered pages counts it as a full page over the store
+        Assert.Contains("SyncCoveredPages();", thanks);
+        StoreCovered covered = StorePaneRules.Covered(allBooks: false, filterSheet: false, bookPage: true, plus: true); // the Plus rule that "Thank you!" shares
+        Assert.True(covered.Home && covered.AllBooks && covered.BookPage); // review 1 #3: no second Buy reachable behind it
         Assert.Contains("OnThankYouChoice(AfterPurchaseChoice.Store)", back); // Android Back and Esc are the "keep looking" choice
         Assert.Contains("if (!ThankYouInTests)", thanks); // review 1 #2: a Debug build shows it only when a flow says thanks=1
         Assert.Contains("StorePage.ThankYouInTests = command.Flag(PurchasesHookPlan.ThanksKey)", hook);

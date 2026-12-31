@@ -60,7 +60,7 @@ public partial class StorePage
 		Grid page = _thankYou ?? NewThankYou();
 		FillThankYou(row);
 		page.IsVisible = true;
-		CoveredView.SetHidden(BookPage, true); // the page under it leaves the screen readers' and the keyboard's reach (no second Buy behind "Thank you!")
+		SyncCoveredPages(); // the pages under it leave the screen readers' and the keyboard's reach (no second Buy behind "Thank you!"); every later sync keeps them out (ThankYouShown)
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[ThankYou] shown id={row.Item.Id}");
 #endif

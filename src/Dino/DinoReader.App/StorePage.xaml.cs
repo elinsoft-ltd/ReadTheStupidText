@@ -1501,7 +1501,7 @@ public partial class StorePage : ContentView, ICornerTabView
 			allBooks: AllBooksPage.IsVisible,
 			filterSheet: FilterSheetView.IsVisible,
 			bookPage: BookPage.IsVisible, // in two panes too: it spans all three columns
-			plus: PlusPage.IsVisible || MemberSheetView.IsVisible);
+			plus: PlusPage.IsVisible || MemberSheetView.IsVisible || ThankYouShown); // Slice 775 D4 (review 2 #1): "Thank you!" is a full page over everything, like the Plus page: every sync keeps what lies under it out of reach
 		CoveredView.SetHidden(ListPanel, covered.Home);
 		CoveredView.SetHidden(TwoPaneTitle, covered.Home); // Slice 769 B1: the home's own title and member badge row (with the language button) lie under the same pages as the list
 		CoveredView.SetHidden(MemberBadgeRow, covered.Home);
