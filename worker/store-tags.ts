@@ -87,6 +87,12 @@ FROM daily_stats WHERE metric IN (?1, ?2, ?3) GROUP BY book`;
 const LATEST_TAGS_SQL = "SELECT book, tag FROM store_tags WHERE day = (SELECT MAX(day) FROM store_tags)";
 const DELETE_DAY_SQL = "DELETE FROM store_tags WHERE day = ?1";
 const INSERT_TAGS_SQL = "INSERT INTO store_tags (book, tag, day) SELECT json_extract(value, '$.book'), json_extract(value, '$.tag'), ?2 FROM json_each(?1)";
+/** Slice 786 B2: `meta` row with the day of the tags in `book_tags`. Without it the list still reads the latest `store_tags` day (the first deploy, before the first daily run). */
+export const META_BOOK_TAGS_DAY = "book_tags_day";
+// Only Kids' favourite and Popular are saved (New is worked out when the list is built), and only for books that exist in `books` (foreign key).
+const DELETE_BOOK_TAGS_SQL = "DELETE FROM book_tags";
+const INSERT_BOOK_TAGS_SQL = `INSERT INTO book_tags (book_id, tag_code) SELECT j.book, j.tag FROM (SELECT json_extract(value, '$.book') AS book, json_extract(value, '$.tag') AS tag FROM json_each(?1)) j JOIN books b ON b.book_id = j.book WHERE j.tag <> 'New'`;
+const MARK_BOOK_TAGS_SQL = "INSERT INTO meta (key, value) VALUES (?1, ?2) ON CONFLICT (key) DO UPDATE SET value = excluded.value";
 
 /** Every book's play counts, all platforms added up; `today` is the day of the run (yyyy-mm-dd, UTC). */
 export async function readPlayCounts(db: D1Database, today: string): Promise<Map<string, PlayCounts>> {
@@ -95,10 +101,19 @@ export async function readPlayCounts(db: D1Database, today: string): Promise<Map
   return new Map(results.map(({ book, finished, replayed, started }) => [book, { finished, replayed, started }]));
 }
 
-/** Replaces the day's saved tags in one transaction, so a second run of a day leaves no old row. */
+/**
+ * Replaces the day's saved tags in one transaction, so a second run of a day leaves no old row, and replaces `book_tags` in the same transaction
+ * (a day on which no book earns a tag empties it: the old ones never come back).
+ */
 export async function saveStoreTags(db: D1Database, tags: ReadonlyMap<string, StoreTag>, day: string): Promise<void> {
-  const rows = [...tags].map(([book, tag]) => ({ book, tag }));
-  await db.batch([db.prepare(DELETE_DAY_SQL).bind(day), db.prepare(INSERT_TAGS_SQL).bind(JSON.stringify(rows), day)]);
+  const rows = JSON.stringify([...tags].map(([book, tag]) => ({ book, tag })));
+  await db.batch([
+    db.prepare(DELETE_DAY_SQL).bind(day),
+    db.prepare(INSERT_TAGS_SQL).bind(rows, day),
+    db.prepare(DELETE_BOOK_TAGS_SQL),
+    db.prepare(INSERT_BOOK_TAGS_SQL).bind(rows),
+    db.prepare(MARK_BOOK_TAGS_SQL).bind(META_BOOK_TAGS_DAY, day),
+  ]);
 }
 
 /** The latest saved day's tags by book id (a tag this Worker does not know is left out); null when no day was ever saved. */

@@ -5,6 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync, sign } from "node:crypto";
 
+import { withBookTables } from "./book-list-support.mjs";
 import { serveObject } from "./downloads.ts";
 import { AMAZON_ROOT_CA_1, STARFIELD_SERVICES_ROOT_G2, TRUSTED_ROOTS } from "./alexa-roots.ts";
 import { CLIP_FOLDER, findBook, findBooks, handleAlexa, parseToken, playedSeconds } from "./alexa.ts";
@@ -455,7 +456,7 @@ async function call(request, extra = {}) {
   const dataset = extra.dataset ?? datasetOf();
   const usage = { dataset, telemetryEnabled: async () => extra.telemetry ?? true };
   const signed = signedRequest(envelopeOf(request, extra.envelope ?? {}));
-  const response = await handleAlexa(signed.request, extra.env ?? env(), "", serveObject, usage, options({ fetchChain: fetcherOf(CHAIN).fetchChain }), extra.services);
+  const response = await handleAlexa(signed.request, await withTables(extra.env ?? env()), "", serveObject, usage, options({ fetchChain: fetcherOf(CHAIN).fetchChain }), extra.services);
   const text = await response.text();
   return { status: response.status, json: text === "" ? null : JSON.parse(text), dataset };
 }
@@ -748,6 +749,9 @@ function shelf(extra = {}) {
     ...extra,
   };
 }
+
+// Slice 786 B: the list is read from the book tables of the database; a test database that only knows the favourites gets those tables, filled from the test's bucket.
+const withTables = async (env) => (env.STATS === undefined || env.STATS.withSession !== undefined ? env : { ...env, STATS: await withBookTables(env.STATS, env.DOWNLOADS) });
 
 /** `told` is the alexa_subscription_told table (user id -> epoch ms); `missingTold` makes every query on it fail like a table that was never created. */
 function fakeDb({ missingTold = false } = {}) {
