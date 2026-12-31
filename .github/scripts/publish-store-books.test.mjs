@@ -15,39 +15,54 @@ import { accessOf, applyAccessToBuiltMetas, refuseSharedProductIds, withAccess, 
 
 import { FREE_BUCKET_NAME, accessOfMeta, builtMetaOf, lazyFreeBucketApi,deleteBeforeDelisting, deletePaidPublicFiles, deletePublicBook, planPaidCleanup, knownPublicKeys, knownStateOfMeta, freeBucketApi, freeWranglerArgs, isPublicCopy, nextCursorOf, storyIdOfKey, withPublicCopy } from './publish-store-books.mjs';
 
-import { holdUnsellable, productIdsToCheck, saleContentOf } from './publish-store-books.mjs';
+import { booksSoldOneByOne, isSoldOneByOne } from './books-sold-one-by-one.mjs';
+import { gatePlan } from './publish-store-books.mjs';
 import { PUT_TRIES, putWithRetries } from './publish-store-books.mjs';
 import { PLAIN_INCLUDES, bookBuilderRunner, bookOrder,buildAudioPacks, byBookOutputs, deadlineOf, hideBuilderText, includesFor, parseBehind, publishBook, publishBuiltBook, runByBook, takeReadKeys, toolEnv } from './publish-store-books.mjs';
 
-// Slice 662: a new paid book is listed only when it can be bought.
-const PAID_NEW = { id: 'paid-new', version: 1, liveVersion: null, outcome: Outcome.Upload };
-const FREE_NEW = { id: 'free-new', version: 1, liveVersion: null, outcome: Outcome.Upload };
-const PAID_LIVE = { id: 'paid-live', version: 2, liveVersion: 1, outcome: Outcome.Upload };
-const CONTENT662 = new Map([
-    ['paid-new', { stem: 'paid-new', info: { id: 'paid-new', kind: 'Store' } }],
-    ['free-new', { stem: 'free-new', info: { id: 'free-new', access: 'free' } }],
-    ['paid-live', { stem: 'paid-live', info: { id: 'paid-live' } }],
-]);
-const contentOf662 = (id) => saleContentOf(CONTENT662, id);
+// Slice 793: only the books on the closed list have a store product; every other book is Dino Plus only (or free) and is published without one.
+const LIVE_PRODUCT_NAMES = [
+    'bremen_town_musicians', 'fisherman_and_jinni', 'ali_cogia', 'destination_seagull_island', 'ali_baba', 'gingerbread_man', 'three_little_pigs', 'lion_and_mouse', 'gol_baghali_cat',
+    'happy_birthday_seagull', 'love_from_seagull_island', 'freddy_and_the_slipper', 'x_marks_the_treasure', 'good_enough', 'tortoise_and_hare', 'goldilocks', 'jack_and_the_beanstalk',
+    'red_riding_hood', 'elves_and_shoemaker', 'little_red_hen', 'billy_goats_gruff', 'town_mouse_country_mouse', 'ugly_duckling',
+];
+const PLUS_ONLY = ['ant-and-grasshopper', 'fox-and-crow', 'north-wind-and-sun', 'emperors-new-clothes', 'man-boy-and-donkey', 'crow-and-pitcher', 'boy-who-cried-wolf', 'fisherman-and-his-wife'];
 
-test('Slice 662: only a new paid book is checked; free and already-live books are not', () => {
-    assert.deepEqual(productIdsToCheck([PAID_NEW, FREE_NEW, PAID_LIVE], contentOf662), ['uk.sirous.dinoreader.book.paid_new']);
+test('Slice 793: the closed list is exactly the 23 books that were live with a product, in either spelling; the eight new books are not on it', () => {
+    assert.deepEqual(booksSoldOneByOne().map((stem) => stem.replaceAll('-', '_')).sort(), [...LIVE_PRODUCT_NAMES].sort());
+    for (const name of LIVE_PRODUCT_NAMES) {
+        assert.equal(isSoldOneByOne(name), true, name);
+        assert.equal(isSoldOneByOne(name.replaceAll('_', '-')), true, name);
+        assert.equal(accessOf({}, name.replaceAll('_', '-'), { storeSafe: true }).productId, `uk.sirous.dinoreader.book.${name}`);
+    }
+    for (const stem of PLUS_ONLY) {
+        assert.equal(isSoldOneByOne(stem), false, stem);
+        assert.deepEqual(accessOf({}, stem, { storeSafe: true }), { access: 'paid' });
+    }
 });
 
-test('Slice 662: a new paid book that is not ready is held with what is missing; a ready one, a free one and a live one go ahead', () => {
-    const lines = ['  Google Play: ready', '  App Store: waiting for Apple review'];
-    const held = holdUnsellable([PAID_NEW, FREE_NEW, PAID_LIVE], contentOf662, new Map([['uk.sirous.dinoreader.book.paid_new', { ready: false, lines }]]));
-    assert.equal(held[0].outcome, Outcome.Held);
-    assert.deepEqual(held[0].missing, lines);
-    assert.deepEqual(held.slice(1), [FREE_NEW, PAID_LIVE]);
-    const ready = holdUnsellable([PAID_NEW], contentOf662, new Map([['uk.sirous.dinoreader.book.paid_new', { ready: true, lines }]]));
-    assert.deepEqual(ready, [PAID_NEW]);
+test('Slice 793: a book that is not on the list has only its access, whatever its book.json says', () => {
+    assert.deepEqual(accessOf({ productId: 'uk.sirous.dinoreader.book.fox_and_crow', priceGroup: 'long' }, 'fox-and-crow', { storeSafe: true }), { access: 'paid' });
+    assert.deepEqual(accessOf({ access: 'free', productId: 'own.id' }, 'fox-and-crow'), { access: 'free' });
 });
 
-test('Slice 662: a book the readiness check never answered for is held, and the summary names it', () => {
-    const held = holdUnsellable([PAID_NEW], contentOf662, new Map());
-    assert.equal(held[0].outcome, Outcome.Held);
-    assert.match(summaryText(held, []), /held paid-new: not listed until it can be bought/);
+test('Slice 793: gatePlan publishes a new paid book with no product: its built meta.json has no productId key and it is uploaded at once', () => {
+    const root = mkdtempSync(join(tmpdir(), 'plus-only-'));
+    const id = 'c'.repeat(32);
+    try {
+        mkdirSync(join(root, id));
+        writeFileSync(join(root, id, 'meta.json'), '{"version":1,"productId":"uk.sirous.dinoreader.book.fox-and-crow","priceGroup":"long"}');
+        const contentById = new Map([[id, { stem: 'fox-and-crow', info: { id, kind: 'Store', productId: 'own.id' } }]]);
+        const plan = gatePlan(root, [{ id, version: 1 }], { live: [], contentById, storeSafe: true, state: null, complete: null });
+        assert.deepEqual(plan.map((item) => item.outcome), [Outcome.Upload]);
+        assert.deepEqual(JSON.parse(readFileSync(join(root, id, 'meta.json'), 'utf8')), { version: 1, access: 'paid' });
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
+test('Slice 793: books without a product never count as sharing one', () => {
+    assert.doesNotThrow(() => refuseSharedProductIds([{ stem: 'fox-and-crow', info: {} }, { stem: 'crow-and-pitcher', info: {} }, { stem: 'new-book', info: { productId: 'uk.sirous.dinoreader.book.goldilocks' } }, { stem: 'goldilocks', info: {} }]));
 });
 
 // Slice 570: the public copy of a free book's files, and the delete when a book turns paid or is delisted.
@@ -315,7 +330,7 @@ test('Slice 346: a book is paid unless book.json says free, and its product id d
     assert.deepEqual(accessOf({ access: 'free' }, 'lion-and-mouse', { storeSafe: true }), { access: 'free', productId: 'uk.sirous.dinoreader.book.lion_and_mouse' });
     assert.equal(accessOf({}, 'billy-goats-gruff', { storeSafe: true }).productId, 'uk.sirous.dinoreader.book.billy_goats_gruff');
     assert.deepEqual(accessOf({}, 'goldilocks'), { access: 'paid', productId: 'uk.sirous.dinoreader.book.goldilocks' });
-    assert.deepEqual(accessOf({ access: 'FREE', productId: ' x.y.z ' }, 'g'), { access: 'paid', productId: 'x.y.z' });
+    assert.deepEqual(accessOf({ access: 'FREE', productId: ' x.y.z ' }, 'goldilocks'), { access: 'paid', productId: 'x.y.z' });
 });
 
 test('Slice 346: access and productId reach meta.json, and an unchanged meta is returned as it was', () => {
@@ -327,12 +342,12 @@ test('Slice 346: access and productId reach meta.json, and an unchanged meta is 
 });
 
 test("Slice 647a: a book.json's own price group reaches meta.json; with none the meta carries no priceGroup", () => {
-    const grouped = accessOf({ priceGroup: ' long ' }, 'g');
+    const grouped = accessOf({ priceGroup: ' long ' }, 'goldilocks');
     assert.equal(grouped.priceGroup, 'long');
     const written = withAccess('{"version":2}', grouped);
     assert.equal(JSON.parse(written).priceGroup, 'long');
     assert.equal(withAccess(written, grouped), written);
-    assert.equal('priceGroup' in JSON.parse(withAccess(written, accessOf({}, 'g'))), false);
+    assert.equal('priceGroup' in JSON.parse(withAccess(written, accessOf({}, 'goldilocks'))), false);
 });
 
 test('Slice 346: built metas are rewritten from the content folder found by id; a book with no folder is left alone', () => {
@@ -342,8 +357,8 @@ test('Slice 346: built metas are rewritten from the content folder found by id; 
             mkdirSync(join(root, id));
             writeFileSync(join(root, id, 'meta.json'), '{"version":1}');
         }
-        applyAccessToBuiltMetas(root, [{ id: A }, { id: B }], new Map([[A, { stem: 'lion', info: { access: 'free' } }]]));
-        assert.deepEqual(JSON.parse(readFileSync(join(root, A, 'meta.json'), 'utf8')), { version: 1, access: 'free', productId: 'uk.sirous.dinoreader.book.lion' });
+        applyAccessToBuiltMetas(root, [{ id: A }, { id: B }], new Map([[A, { stem: 'goldilocks', info: { access: 'free' } }]]));
+        assert.deepEqual(JSON.parse(readFileSync(join(root, A, 'meta.json'), 'utf8')), { version: 1, access: 'free', productId: 'uk.sirous.dinoreader.book.goldilocks' });
         assert.equal(readFileSync(join(root, B, 'meta.json'), 'utf8'), '{"version":1}');
     } finally {
         rmSync(root, { recursive: true, force: true });
@@ -362,8 +377,8 @@ function mainBuiltMeta(text, info, stem) {
 test('Slice 346 check2 #1/#2 golden: with the switch-on flag off the built metas are byte-identical to main\'s, and two colliding stems throw nothing', () => {
     const root = mkdtempSync(join(tmpdir(), 'access-golden-'));
     try {
-        const stems = [['a-b', {}], ['a_b', {}], ['lion-and-mouse', { access: 'free' }], ['x', { productId: ' own.id ' }], ['y', {}]];
-        const metas = ['{"version":1}', '{"version":1}', '{"version":3,"productId":"uk.sirous.dinoreader.book.lion-and-mouse"}', '{"version":2,"access":"paid","productId":"own.id"}', '{"version":4,"access":"paid","productId":"uk.sirous.dinoreader.book.y"}'];
+        const stems = [['ali-baba', {}], ['ali_baba', {}], ['lion-and-mouse', { access: 'free' }], ['good-enough', { productId: ' own.id ' }], ['goldilocks', {}]];
+        const metas = ['{"version":1}', '{"version":1}', '{"version":3,"productId":"uk.sirous.dinoreader.book.lion-and-mouse"}', '{"version":2,"access":"paid","productId":"own.id"}', '{"version":4,"access":"paid","productId":"uk.sirous.dinoreader.book.goldilocks"}'];
         const ids = stems.map((_, i) => String(i).repeat(32));
         const content = new Map(stems.map(([stem, info], i) => [ids[i], { stem, info }]));
         ids.forEach((id, i) => {
@@ -372,7 +387,7 @@ test('Slice 346 check2 #1/#2 golden: with the switch-on flag off the built metas
         });
         assert.doesNotThrow(() => applyAccessToBuiltMetas(root, ids.map((id) => ({ id })), content));
         ids.forEach((id, i) => assert.equal(readFileSync(join(root, id, 'meta.json'), 'utf8'), mainBuiltMeta(metas[i], stems[i][1], stems[i][0])));
-        assert.throws(() => applyAccessToBuiltMetas(root, [], content, { storeSafe: true }), /a_b/);
+        assert.throws(() => applyAccessToBuiltMetas(root, [], content, { storeSafe: true }), /ali_baba/);
     } finally {
         rmSync(root, { recursive: true, force: true });
     }
@@ -385,7 +400,7 @@ test('Slice 346 medium #5 (decided): with the switch-on flag a built meta carryi
             mkdirSync(join(root, id));
             writeFileSync(join(root, id, 'meta.json'), '{"version":1,"productId":"uk.sirous.dinoreader.book.lion-and-mouse"}');
         }
-        const content = new Map([[A, { stem: 'lion-and-mouse', info: {} }], [B, { stem: 'x', info: { productId: 'own.id' } }]]);
+        const content = new Map([[A, { stem: 'lion-and-mouse', info: {} }], [B, { stem: 'goldilocks', info: { productId: 'own.id' } }]]);
         applyAccessToBuiltMetas(root, [{ id: A }, { id: B }], content, { storeSafe: true });
         assert.equal(JSON.parse(readFileSync(join(root, A, 'meta.json'), 'utf8')).productId, 'uk.sirous.dinoreader.book.lion_and_mouse');
         assert.equal(JSON.parse(readFileSync(join(root, B, 'meta.json'), 'utf8')).productId, 'own.id');
@@ -395,9 +410,9 @@ test('Slice 346 medium #5 (decided): with the switch-on flag a built meta carryi
 });
 
 test('Slice 346 check8 #10: two paid stems that map to one product id are refused; a free one or an explicit id is fine', () => {
-    assert.throws(() => refuseSharedProductIds([{ stem: 'a-b', info: {} }, { stem: 'a_b', info: {} }]), /a_b.*a-b, a_b/);
-    assert.doesNotThrow(() => refuseSharedProductIds([{ stem: 'a-b', info: {} }, { stem: 'a_b', info: { access: 'free' } }]));
-    assert.doesNotThrow(() => refuseSharedProductIds([{ stem: 'a-b', info: {} }, { stem: 'a_b', info: { productId: 'own.id' } }]));
+    assert.throws(() => refuseSharedProductIds([{ stem: 'ali-baba', info: {} }, { stem: 'ali_baba', info: {} }]), /ali_baba.*ali-baba, ali_baba/);
+    assert.doesNotThrow(() => refuseSharedProductIds([{ stem: 'ali-baba', info: {} }, { stem: 'ali_baba', info: { access: 'free' } }]));
+    assert.doesNotThrow(() => refuseSharedProductIds([{ stem: 'ali-baba', info: {} }, { stem: 'ali_baba', info: { productId: 'own.id' } }]));
 });
 
 const outcomeOf = (built, live) => planStoreUploads(built, live).map((item) => item.outcome);

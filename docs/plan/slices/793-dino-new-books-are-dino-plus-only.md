@@ -2,9 +2,8 @@
 
 **Product:** Dino
 
-*Planned (2026-12-31), for the night run; nothing merged yet. Work already on branches, to take over, not redo:*
+*In progress (2026-12-31): part A (publishing, jobs and skill texts) built, PR #2917; A5 stays open until the live read after the merge. Work already on branches for the other parts, to take over, not redo:*
 
-- **A** `feat/s793a`: built; the high review of 7dd34150a found 0 important (`D:/ReadTheStupidText-worktrees/reviews/s793a-high.md`); the last commit adds unreviewed doc edits. Merge it first: it puts the five finished books live.
 - **C** `feat/s793c`: built; the medium review found 0 important (`D:/ReadTheStupidText-worktrees/reviews/s793c-medium.md`); the last commit is an unfinished, unreviewed edit of the privacy wording.
 - **B** `feat/s793b`: code committed, not reviewed.
 
@@ -26,14 +25,28 @@ Also agreed: the product step and the wait leave the skill and the jobs; product
 **Decision (session, 2026-12-31): an explicit list of the books that have their own product, not a marker in `book.json`.** A new file lists the stems of the 23 books on the live list today (the free four too: their live entry carries a product id, which someone may own). A book in the list keeps `productId`; every other book has none. So a new book needs nothing in its `book.json` and nobody can make a product by forgetting a marker; the list is never added to. No book content changes, so no content-store pull request.
 
 **A. Publishing, jobs and skill texts**
-**Touches, part A:** `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/books-sold-one-by-one.mjs` (new) (under 40 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines), `.github/scripts/store-products.mjs` (over 20 lines), `.github/scripts/store-products.test.mjs` (over 20 lines), `.github/scripts/book-store-ready.mjs` (under 20 lines), `.github/scripts/book-store-ready.test.mjs` (under 20 lines), `.github/scripts/ship-targets.test.mjs` (under 20 lines), `.github/scripts/store-writes-list.test.mjs` (under 20 lines), `.claude/store-writes.json` (under 20 lines), `.github/workflows/dino-store.yml` (over 20 lines), `.github/workflows/dino-book-store-products.yml` (over 20 lines), `.claude/skills/create-dino-story/SKILL.md` (over 20 lines), `.claude/skills/create-dino-story/store-products-by-hand.md` (over 20 lines), `book-plan.md` (under 20 lines), `.github/CLAUDE.md` (under 20 lines), `CLAUDE.md` (under 20 lines), `.claude/test-map.json` (under 20 lines)
+**Touches, part A:** `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/books-sold-one-by-one.mjs` (new) (under 40 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines), `.github/scripts/store-products.mjs` (over 20 lines), `.github/scripts/store-products.test.mjs` (over 20 lines), `.github/scripts/book-store-ready.mjs` (under 20 lines), `.github/scripts/book-store-ready.test.mjs` (under 20 lines), `.github/scripts/ship-targets.test.mjs` (under 20 lines), `.github/scripts/store-writes-list.test.mjs` (under 20 lines), `.claude/store-writes.json` (under 20 lines), `.github/workflows/dino-store.yml` (over 20 lines), `.github/workflows/dino-book-store-products.yml` (over 20 lines), `.claude/skills/create-dino-story/SKILL.md` (over 20 lines), `.claude/skills/create-dino-story/store-products-by-hand.md` (over 20 lines), `book-plan.md` (under 20 lines), `.github/CLAUDE.md` (under 20 lines), `CLAUDE.md` (under 20 lines), `.claude/test-map.json` (under 20 lines), `docs/DEPLOYING.md` (under 20 lines)
 **Waits for:** none
 
-- [ ] **A1.** A paid book that is not in the list gets no `productId` in its built `meta.json`, whatever its `book.json` says; a listed book's `meta.json` is byte-identical to before. `refuseSharedProductIds`, `--verify` and the previews work with no id.
-- [ ] **A2.** The wait goes: `holdUnsellable`, `saleContentOf`, `--require-sale-products` / `REQUIRE_SALE_PRODUCTS` and the store keys in `dino-store.yml` are removed; the list file is in the workflow's `paths`.
-- [ ] **A3.** The product step goes: `dino-book-store-products.yml` is deleted with its `.claude/store-writes.json` entry, `--from-book-plan` leaves `store-products.mjs`, and `store-products.mjs` / `book-store-ready.mjs` treat an unlisted book as "subscription only, no product" (never creating one, `--book` exits 0).
-- [ ] **A4.** `create-dino-story` (states and 7b), `store-products-by-hand.md`, the `book-plan.md` rules and `.github/CLAUDE.md` say new books are Dino Plus only: no product, no wait.
+- [x] **A1.** A paid book that is not in the list gets no `productId` in its built `meta.json`, whatever its `book.json` says; a listed book's `meta.json` is byte-identical to before. `refuseSharedProductIds`, `--verify` and the previews work with no id.
+- [x] **A2.** The wait goes: `holdUnsellable`, `saleContentOf`, `--require-sale-products` / `REQUIRE_SALE_PRODUCTS` and the store keys in `dino-store.yml` are removed; the list file is in the workflow's `paths`.
+- [x] **A3.** The product step goes: `dino-book-store-products.yml` is deleted with its `.claude/store-writes.json` entry, `--from-book-plan` leaves `store-products.mjs`, and `store-products.mjs` / `book-store-ready.mjs` treat an unlisted book as "subscription only, no product" (never creating one, `--book` exits 0).
+- [x] **A4.** `create-dino-story` (states and 7b), `store-products-by-hand.md`, the `book-plan.md` rules and `.github/CLAUDE.md` say new books are Dino Plus only: no product, no wait.
 - [ ] **A5.** After the merge, the `dino-store.yml` run succeeds and https://dinoreader.sirous.uk/api/stories lists the five with no `productId`, the 23 older books with theirs unchanged.
+
+*Changed while building:* (part A)
+
+- A book that is not on the list loses `priceGroup` as well as `productId`.
+- `tools/dino/new-books-push/send.mjs` is left as it is: it holds only books with a `productId`.
+- `docs/DEPLOYING.md` (the prices paragraph) no longer names the deleted `dino-book-store-products.yml`; fixed in the docs step.
+- Still open outside this repo, noted by the review: the global rule `home/rules/store-publishing.md` in ClaudeSkills still names the deleted workflow and says a new book gets in-app products.
+
+*From review:* (part A) one review, `reviews/s793a-high.md`: no important findings, 3 small, no fixer pass.
+
+- review read: D:/ReadTheStupidText-worktrees/reviews/s793a-high.md findings 3/3 "No shipped job runs this script by hand-typed name"
+- Skipped #1 (`reviews/s793a-high.md`): "The weekly new-books push still runs the store-approval check this slice removes elsewhere" - small; `send.mjs` is left as it is, since it holds only books with a `productId`.
+- Skipped #2 (`reviews/s793a-high.md`): "A mistyped book name now passes the readiness check" - small, so recorded under *Small review findings* and not sent to a fixer.
+- Skipped #3 (`reviews/s793a-high.md`): "Three places still send the reader to the deleted" - small; the `docs/DEPLOYING.md` mention is fixed in the docs step, the comments in the two code files stay because this step changes no code.
 
 **B. App and analytics**
 **Touches, part B:** `src/Dino/DinoReader.App/Purchases/BookPurchases.cs` (over 20 lines), `src/Dino/DinoReader.Core/ShelfLockRules.cs` (under 20 lines), `src/Dino/DinoReader.Core/BookAccess.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/StoryTile.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/` (whole folder: the two Plus routes) (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/` (whole folder: every language) (over 20 lines), `docs/analytics/events.md` (under 20 lines), `tests/Dino/` (whole folder: tests of the above) (over 20 lines)
@@ -52,3 +65,18 @@ Also agreed: the product step and the wait leave the skill and the jobs; product
 - [ ] **C2.** The Play, Microsoft and App Store descriptions have the same wording drafted in the repo. Nothing is pushed to a store, and no pipeline may push the draft on its own.
 
 **Verification:** `node .github/scripts/test-map.mjs run`; for A the live read in A5; for B the Dino and shared tests.
+
+#### For CLAUDE.md
+
+Part A: nothing to lift. The rule is already in `.github/CLAUDE.md` (edited on this branch), `book-plan.md` and `create-dino-story` step 7b.
+
+#### Not yet verified
+
+- [session] Part A (A5): after the merge the `dino-store.yml` run succeeds, and https://dinoreader.sirous.uk/api/stories lists the five held books with no `productId` and the 23 older books with theirs unchanged.
+- [session] Part A: each of the five held books passes the audio gate on that run; only the A5 live read shows it.
+
+#### Small review findings (not fixed)
+
+- .github/workflows/dino-new-books-push.yml:68 the weekly push still passes `--require-sale-products` and the store keys, with `tools/dino/new-books-push/send.mjs:247` (reviews/s793a-high.md #1)
+- .github/scripts/book-store-ready.mjs:159 a mistyped book name passes the readiness check and exits 0 (reviews/s793a-high.md #2)
+- .github/scripts/book-prices.mjs:6 the comment here and in `.github/workflows/dino-book-prices.yml:6` still names the deleted `dino-book-store-products.yml` (reviews/s793a-high.md #3)
