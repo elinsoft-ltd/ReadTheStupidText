@@ -103,6 +103,12 @@ public sealed class UiUsageGatePageTests
 
         string reader = SourceText.Read(App + "ScreenReader.cs");
         Assert.Contains("manager.IsTouchExplorationEnabled || IsSwitchAccessOn(manager)", reader); // TalkBack, Switch Access
+        Assert.Contains("\"com.google.android.accessibility.switchaccess/\"", reader); // Google's Switch Access
+        Assert.Contains("\"com.samsung.accessibility/.universalswitch.UniversalSwitchService\"", reader); // Samsung's Universal Switch, short form
+        Assert.Contains("\"com.samsung.accessibility/com.samsung.accessibility.universalswitch.UniversalSwitchService\"", reader); // and full form
+        Assert.DoesNotContain("\"com.samsung.accessibility/\"", reader); // the package alone also holds the Assistant menu
+        Assert.DoesNotContain("AssistantMenu", reader);
+        Assert.Contains("UniversalSwitchServices.Contains(id, StringComparer.Ordinal)", reader);
         Assert.Contains("UIAccessibility.IsVoiceOverRunning || UIAccessibility.IsSwitchControlRunning", reader);
         Assert.Contains("IsScreenReaderFlagSet() || IsNarratorRunning()", reader); // NVDA and JAWS, Narrator
     }
