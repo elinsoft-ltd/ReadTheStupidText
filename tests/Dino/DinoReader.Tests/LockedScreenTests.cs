@@ -111,7 +111,8 @@ public sealed class LockedScreenTests
 
         Assert.Contains("tile.Cover is { } cover", open);
         Assert.Contains("OpenShelfCoverAsync(cover)", open);
-        Assert.Contains("cover.TapResult switch", SourceText.Read(Shelf));
+        Assert.Contains("cover.TapResult", SourceText.Read(Shelf)); // Slice 775 C1e (e): the answer is read in FullTapAsync, then acted on by OpenShelfCoverAsync
+        Assert.Contains("ShelfTapResult.OpenPreview =>", SourceText.Read(Shelf));
         Assert.Contains("ShelfBooks.Build(", SourceText.Read(Shelf));
     }
 }

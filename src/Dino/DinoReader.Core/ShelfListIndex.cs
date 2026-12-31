@@ -45,7 +45,10 @@ public static class ShelfListIndex
 
     /// <summary>The index text for <paramref name="items"/> (in the list's order) made from the list file with <paramref name="stamp"/>.</summary>
     public static string Write(IEnumerable<StoreItem> items, ShelfListStamp stamp) =>
-        JsonSerializer.Serialize(new Doc(FormatNumber, stamp.Length, stamp.WriteTicks, [.. items.Select(EntryOf)]), Options);
+        JsonSerializer.Serialize(new Doc(FormatNumber, ReaderSchema, stamp.Length, stamp.WriteTicks, [.. items.Select(EntryOf)]), Options);
+
+    /// <summary>The newest book package this app reads: the list keeps only readable books, so an index made by an app that read fewer (or more) books is no index for this one.</summary>
+    public static int ReaderSchema => StoryPackageManifest.CurrentSchemaVersion;
 
     /// <summary>The books of the index text, or why it is no index: blank (missing), over <see cref="MaxIndexBytes"/>, not readable, another format, or made from another list file than <paramref name="current"/>.</summary>
     public static ShelfIndexRead Read(string? json, ShelfListStamp current)
@@ -66,7 +69,7 @@ public static class ShelfListIndex
             return new ShelfIndexRead(null, ShelfIndexOutcome.Damaged);
         }
 
-        if (doc.Format != FormatNumber)
+        if (doc.Format != FormatNumber || doc.Reader != ReaderSchema)
         {
             return new ShelfIndexRead(null, ShelfIndexOutcome.OldFormat);
         }
@@ -97,7 +100,7 @@ public static class ShelfListIndex
         List<StoreItem> items = new(doc.Books.Count);
         foreach (Entry entry in doc.Books)
         {
-            if (string.IsNullOrWhiteSpace(entry.Id) || entry.Title is null || entry.Language is null)
+            if (entry is null || string.IsNullOrWhiteSpace(entry.Id) || entry.Title is null || entry.Language is null)
             {
                 return new ShelfIndexRead(null, ShelfIndexOutcome.Damaged); // a half entry never gives half a shelf
             }
@@ -120,7 +123,7 @@ public static class ShelfListIndex
         AddedAt: entry.Added is { } ticks ? new DateTimeOffset(ticks, TimeSpan.Zero) : null,
         PreviewUrl: entry.Preview ? PreviewMarker : null);
 
-    private sealed record Doc(int Format, long Length, long WriteTicks, List<Entry> Books);
+    private sealed record Doc(int Format, int Reader, long Length, long WriteTicks, List<Entry> Books);
 
     private sealed record Entry(string Id, string? Title, string? Language, int Version, string? Cover, Dictionary<string, string>? Titles, bool Paid, List<string>? By, bool Preview, long? Added);
 }

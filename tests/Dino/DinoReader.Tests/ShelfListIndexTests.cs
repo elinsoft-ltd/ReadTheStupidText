@@ -183,8 +183,6 @@ public class ShelfListIndexTests
     [InlineData("{not json", ShelfIndexOutcome.Damaged)]
     [InlineData("[1,2]", ShelfIndexOutcome.Damaged)]
     [InlineData("{}", ShelfIndexOutcome.Damaged)]
-    [InlineData("{\"Format\":1,\"Length\":2800000,\"WriteTicks\":639000000000000000,\"Books\":[{\"Id\":\"\",\"Title\":\"x\",\"Language\":\"en\"}]}", ShelfIndexOutcome.Damaged)]
-    [InlineData("{\"Format\":1,\"Length\":2800000,\"WriteTicks\":639000000000000000,\"Books\":[{\"Id\":\"a\",\"Language\":\"en\"}]}", ShelfIndexOutcome.Damaged)]
     [InlineData("{\"Format\":0,\"Length\":2800000,\"WriteTicks\":639000000000000000,\"Books\":[]}", ShelfIndexOutcome.OldFormat)]
     [InlineData("{\"Format\":2,\"Length\":2800000,\"WriteTicks\":639000000000000000,\"Books\":[]}", ShelfIndexOutcome.OldFormat)]
     public void A_missing_damaged_or_old_index_is_no_index(string? text, ShelfIndexOutcome expected)
@@ -193,6 +191,30 @@ public class ShelfListIndexTests
 
         Assert.Null(read.Items);
         Assert.Equal(expected, read.Outcome);
+    }
+
+    [Theory]
+    [InlineData("{\"Id\":\"\",\"Title\":\"x\",\"Language\":\"en\"}")]
+    [InlineData("{\"Id\":\"a\",\"Language\":\"en\"}")]
+    [InlineData("null")]
+    public void A_half_entry_or_a_null_entry_is_no_index_and_never_throws(string entry)
+    {
+        string text = $"{{\"Format\":{ShelfListIndex.FormatNumber},\"Reader\":{ShelfListIndex.ReaderSchema},\"Length\":{Stamp.Length},\"WriteTicks\":{Stamp.WriteTicks},\"Books\":[{entry}]}}";
+
+        ShelfIndexRead read = ShelfListIndex.Read(text, Stamp);
+
+        Assert.Null(read.Items);
+        Assert.Equal(ShelfIndexOutcome.Damaged, read.Outcome);
+    }
+
+    [Fact]
+    public void An_index_made_by_an_app_with_another_reader_schema_is_no_index()
+    {
+        string text = ShelfListIndex.Write(Books(3), Stamp).Replace($"\"Reader\":{ShelfListIndex.ReaderSchema}", $"\"Reader\":{ShelfListIndex.ReaderSchema + 1}", StringComparison.Ordinal);
+
+        Assert.Contains($"\"Reader\":{ShelfListIndex.ReaderSchema + 1}", text);
+        Assert.Equal(ShelfIndexOutcome.OldFormat, ShelfListIndex.Read(text, Stamp).Outcome);
+        Assert.Equal(ShelfIndexOutcome.Used, ShelfListIndex.Read(ShelfListIndex.Write(Books(3), Stamp), Stamp).Outcome);
     }
 
     [Fact]
