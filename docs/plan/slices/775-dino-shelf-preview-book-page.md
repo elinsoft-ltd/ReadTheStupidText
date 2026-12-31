@@ -1,7 +1,7 @@
 ### Slice 775 — Dino: new books on the child's shelf, the preview's end, and the new book page with offers and paperbacks
 **Product:** Dino
 
-*In progress (2026-12-31): part A merged as PR #2825 (d89163a9b), A1 and A2 stay open for the reading on released products; part B merged as PR #2892 (9f16a7a7f); part C merged as PR #2828 (f7f7a1174), C1a, C1c and C1d in PR #2854, C1e in PR #2884; parts D and E not built.*
+*In progress (2026-12-31): part A merged as PR #2825 (d89163a9b), A1 and A2 stay open for the reading on released products; part B merged as PR #2892 (9f16a7a7f), not live yet (waits for the next batched release); part C merged as PR #2828 (f7f7a1174), C1a, C1c and C1d in PR #2854, C1e in PR #2884; parts D and E not built.*
 
 split-ok: the owner asked on 2026-12-30 to "split the work into slices"; the shelf and the book page are useful without search, authors or the new Plus page.
 
@@ -114,7 +114,7 @@ Decided by this session (the first four were in the plan the owner answered with
 
 **B. The iPhone's normal price comes from our server**
 
-*Built (part B, 2026-12-31), PR #2892.*
+*Built (part B, 2026-12-31), merged as PR #2892 (9f16a7a7f).*
 **Touches, part B:** `worker/apple-prices.ts` (new) (over 20 lines), `worker/apple-prices.test.mjs` (new) (over 20 lines), `worker/index.ts` (under 20 lines), `src/Dino/DinoReader.App/Purchases/AppleOfferClient.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/StoreKit2/Sources/DinoStoreKit/DinoStoreKit.swift` (under 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/Purchases/IosPurchases.cs` (under 20 lines), `src/Dino/DinoReader.Core/BookPrice.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/AppleOfferTests.cs` (new) (over 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** A (fills its normal price)
 
@@ -337,16 +337,12 @@ Also seen, not from a review:
 *From review:* (part B)
 
 - review read: `reviews/s775b-b1-high.md` findings 5/5 "an unlisted exception keeps the country blocked for the session"
-- High review at 154a70fbd (`reviews/s775b-b1-high.md`): 0 important, 5 small, listed below. Their line numbers are those of 154a70fbd.
+- High review at 154a70fbd (`reviews/s775b-b1-high.md`): 0 important, 5 small, listed in docs/plan/small-findings.md. Their line numbers are those of 154a70fbd.
 - Check pass (medium) on the build fix 64c88f950 only (`reviews/s775b-b2-medium.md`): no findings.
 
 #### Small review findings (not fixed)
 
-- src/Dino/DinoReader.Core/BookPrice.cs:257 `AskAsync` clears `_asking` only after a narrow catch; an unlisted exception keeps the country blocked for the session. Nothing shipped throws one: `AskAsync` in `AppleOfferClient` already turns Http, IO, timeout and cancel into null, and its Uri is a constant. If a platform handler ever throws another type (for example an ObjectDisposedException in a cancel race), `GBR` stays in `_asking`, `Ask` returns early for good, and the iPhone shows the plain price until restart. Fix: `try`/`finally` around the `_asking.Remove`, and a broad catch with a `// no-fallback:` reason. (reviews/s775b-b1-high.md #1) Not fixed: small, listed only by the gate's triage. Effect if it happened: that country's offers are not asked again until the app restarts, and the plain price shows.
-- src/Dino/DinoReader.Core/BookPrice.cs:244 A failed ask is stamped like an answered one, so it is not repeated for 5 minutes and a failure raises no re-read. Failure scenario: the first ask after launch times out on a weak network; the network recovers; the store page is reopened within 5 minutes; no new ask, so a running offer shows no crossed-out price until a later read. The 5-minute rule is written in the doc comment and in a test, and the safe state is StoreKit's price, so this is a choice to confirm, not wrong behaviour. Fix, if wanted: stamp `_askedAt` only on an answer, or use a 30 s back-off after a failure. (reviews/s775b-b1-high.md #2) Not fixed: small, listed only by the gate's triage. Effect: after a failed ask a running offer can stay unmarked for 5 minutes or more, with StoreKit's price shown.
-- worker/apple-prices.ts:80 One stored date that matches the job's shape check but is not a calendar date (for example `2026-13-45`) makes `isoOf` throw a RangeError inside `offersOf`, so the whole country answers 500 and every book of it loses its offer. `book-prices.ts` accepts any `\d{4}-\d{2}-\d{2}` shape, so only a bad date from the price job reaches it (the job writes Apple's own dates); nothing shipped writes one. Fix: `offerFor` returns null when `whenMs` of the offer's `valid_from` or `valid_to` is NaN. (reviews/s775b-b1-high.md #3) Not fixed: small, listed only by the gate's triage. Effect if a bad date were stored: no book of that country shows an offer; StoreKit's prices still show.
-- worker/apple-prices.ts:36 Kosovo is mapped from `XKX`, while this repo's own Apple country table (`worker/store-notifications/countries.ts`) writes Kosovo as `XKS`. If StoreKit's `countryCode` for Kosovo is `XKS`, `countryOf` returns null and a Kosovo buyer gets the plain price with no crossed-out price. Unconfirmed which code StoreKit gives (the job's own table `.github/scripts/book-prices-countries.mjs` also uses `XKX`, so the stored `XK` rows may exist); the effect is that one offer is not shown, never a wrong price. Fix: add `XKS: "XK"` and keep `XKX`. (reviews/s775b-b1-high.md #4) Not fixed: small, listed only by the gate's triage. Effect: if StoreKit says `XKS`, a buyer in Kosovo sees the plain price only.
-- src/Dino/DinoReader.App/Purchases/AppleOfferClient.cs:43 The catch lists four exception types; `AppleOffers.Parse` and the Uri build can throw others only on input nobody ships (a constant base address, a body that already parsed as JSON). Same cause as 1; fixing 1 with a broad catch in the feed covers it, so this needs no separate change. (reviews/s775b-b1-high.md #5) Not fixed: small, listed only by the gate's triage. Effect: none on shipped input; otherwise the same as the first line.
+- 5 lines, moved to docs/plan/small-findings.md
 
 Also seen, not from a review:
 
