@@ -297,6 +297,8 @@ export const PURCHASE_OFFERS = ["trial", "paid", "code"] as const;
 // filter_applied's is the one filter switched on (the app's StoreChoice key in snake case): a highlight, a theme, a price choice, or an age range "age_<min>_<max>" (ages 0 to 18 only).
 export const PREVIEW_STARTED_FROM = ["shelf", "book_page"] as const; // Slice 775: where a free preview was started (preview_started's detail; none from an app before it)
 export const PREVIEW_END_CHOICES = ["back_to_books", "for_grown_ups", "buy", "dino_plus", "back"] as const; // Slice 775: the last three are the older apps' end sheet
+export const BOOK_OFFER_STATES = ["buy", "offer", "plus_only", "connect"] as const; // Slice 775 part D: what a paid book's page showed about buying it (book_offer_state's detail)
+export const AFTER_PURCHASE_CHOICES = ["shelf", "store"] as const; // Slice 775 part D: what a person picked on "Thank you!" (after_purchase_choice's detail)
 export const PLUS_OPENED_FROM = ["book_page", "preview_end", "member_badge", "store_home", "plans_link"] as const;
 export const FILTER_IDS = ["new", "kids_favourite", "popular", "bedtime", "animals", "funny", "fairy_tales", "short_reads", "free", "not_on_shelf"] as const;
 export const FILTER_AGE_PATTERN = /^age_([0-9]|1[0-8])_([0-9]|1[0-8])$/;

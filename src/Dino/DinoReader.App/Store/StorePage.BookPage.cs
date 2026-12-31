@@ -5,6 +5,7 @@ using Microsoft.Maui.Controls.Shapes;
 using Sirous.Reading.Application;
 using Sirous.Reading.Application.Net;
 using Sirous.Reading.Application.Usage;
+using UsageEventName = DinoReader.Core.UsageEventName;
 
 namespace DinoReader;
 
@@ -154,6 +155,7 @@ public partial class StorePage
 
 		_bookOpen = false;
 		_peek = false;
+		HideThankYou(); // Slice 775 D4: a page that closes (a lock, the end of a visit) leaves no "Thank you!" behind
 		_bookTrail.Clear(); // a page that closes (Back on a phone, the end of a visit, "Back to the store") forgets the books before it
 		UnwatchNetworkForPreview();
 		_bookCancel?.Cancel();
@@ -254,44 +256,8 @@ public partial class StorePage
 		FillBookBlurb(row);
 	}
 
-	private const double BookSectionTop = 18;
-	private const double BookSectionGap = 6;
-	private const double BookLanguagesTop = 14;
-	private static readonly Thickness RightColumnTitleMargin = new(16, 0);
-
-	// Slice 760 item 4 (board 5, Book_fa): on a one-pane page with the blurb under the header (phone and tablet) the page reads buttons, "About this book" and the blurb, then "Languages" and the flags, each heading 16 bold.
-	// The two headings and the flags move into the page column around the blurb; on Windows (blurb beside the cover) the flags stay under the info, and on two panes PlaceBookPanes owns all of them.
-	private void PlaceBookHeadings(StoreSizes s)
-	{
-		if (s.IsTwoPane || s.BlurbBesideCover)
-		{
-			BookAboutTitle.Margin = RightColumnTitleMargin; // the xaml's own margins: the one-pane path below changed them
-			BookLanguagesTitle.Margin = new Thickness(RightColumnTitleMargin.Left, BookLanguagesTop, RightColumnTitleMargin.Right, 0);
-		}
-
-		if (s.IsTwoPane)
-		{
-			return;
-		}
-
-		if (s.BlurbBesideCover)
-		{
-			BookRightColumn.MoveInto(BookAboutTitle, 0);
-			BookRightColumn.MoveInto(BookLanguagesTitle, 1);
-			BookDetails.MoveInto(BookLanguages);
-			BookLanguages.Margin = default;
-			return;
-		}
-
-		int blurb = BookColumn.IndexOf(BookBlurb);
-		BookColumn.MoveInto(BookAboutTitle, blurb);
-		BookColumn.MoveInto(BookLanguagesTitle, BookColumn.IndexOf(BookBlurb) + 1);
-		BookColumn.MoveInto(BookLanguages, BookColumn.IndexOf(BookLanguagesTitle) + 1);
-		BookAboutTitle.Margin = new Thickness(s.BookSide, BookSectionTop, s.BookSide, 0);
-		BookBlurb.Margin = new Thickness(s.BookSide, BookSectionGap, s.BookSide, 0);
-		BookLanguagesTitle.Margin = new Thickness(s.BookSide, BookLanguagesTop, s.BookSide, 0);
-		BookLanguages.Margin = new Thickness(s.BookSide, BookSectionGap, s.BookSide, 0);
-	}
+	// Slice 775d batch 3 (mock Book): on one pane the page reads cover, title, author, facts, the languages line (under the facts, no heading), Preview, the blurb (no heading), "Keep the story going", the cards. The two headings
+	// stay in the right column, which is hidden on one pane; on two panes PlaceBookPanes shows them there.
 
 	private const double FlagLineSize = 24;
 	private const double FlagLineRing = 1.5;
@@ -350,7 +316,7 @@ public partial class StorePage
 		bool gone = row.Error?.Kind == HttpErrorKind.NotFound;
 		PriceNotice notice = PriceNoticeNow();
 		return new BookPageInput(card, row.IsFree, IsIncludedHere(row.Item), bought, row.IsDownloading, row.State == StoreRowState.Failed, gone, monthly, BookPagePriceState.Of(notice, monthly), notice,
-			PreviewListed: row.Item.HasPreview, PreviewReachable: PreviewReachable(row.Item)); // Slice 648 E3 (rule 7)
+			PreviewListed: row.Item.HasPreview, PreviewReachable: PreviewReachable(row.Item), TrialAvailable: snapshot.TrialAvailable); // Slice 648 E3 (rule 7); Slice 775 D3: the trial words follow the store's own answer
 	}
 
 	// Slice 647's page-wide price notice, read the same way for the list's message and the book page (None while books are not sold).
@@ -375,17 +341,67 @@ public partial class StorePage
 		BookPagePlan plan = BookPagePlan.Choose(BookInputOf(row));
 		DrawBookMain(row, plan);
 		PlacePreviewButtons(plan.IncludedLine);
+		PlaceBlurbInButtons(plan.Main is BookMain.Buy or BookMain.None);
 		BookPreviewButton.IsVisible = plan.PreviewButton;
-		BookPlusButton.IsVisible = plan.DinoPlusButton;
-		BookPlusLabel.Text = BookPageText.PlusButton(plan.PlusMonthlyPrice);
-		SemanticProperties.SetDescription(BookPlusPress, BookPlusLabel.Text); // the focusable element is the inner button (the wrapper and the drawn border are hidden from the tree)
+		DrawBookPlusCard(plan);
+		BookKeepGoingTitle.IsVisible = plan.Main == BookMain.Buy || plan.DinoPlusButton;
+		CountBookOfferState(row, plan);
 		DinoFonts.ApplyBoldTree(BookPage); // Slice 648 D item 3: title, buttons, headings and pills take the SemiBold face after their words are set
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[BookPage] draw id={row.Item.Id} main={plan.Main} price={plan.BuyPrice ?? "none"} plus={plan.DinoPlusButton} preview={plan.PreviewButton} plusPrice={plan.PlusMonthlyPrice ?? "none"} included={plan.IncludedLine}");
 #endif
 	}
 
+	// Slice 775 part D (mock Book): the Dino Plus card. Its trial words show only when the store said this person can have a trial (BookPagePlan.PlusTrialWords); no answer shows none.
+	private void DrawBookPlusCard(BookPagePlan plan)
+	{
+		BookPlusCard.IsVisible = plan.DinoPlusButton;
+		BookPlusButton.IsVisible = plan.DinoPlusButton;
+		BookPlusLabel.Text = AppResources.BookPage_SeePlus;
+		BookPlusPriceLine.Text = plan.PlusMonthlyPrice is { } monthly ? AppResources.Format(AppResources.BookPage_FromMonth, monthly) : string.Empty;
+		BookPlusPriceLine.IsVisible = BookPlusPriceLine.Text.Length > 0;
+		BookPlusCardLine.Text = BookPageText.PlusCardLine(plan.PlusTrialWords);
+		SemanticProperties.SetDescription(BookPlusPress, string.Join(PlusSpokenSeparator, new[] { BookPlusLabel.Text, BookPlusPriceLine.Text, BookPlusCardLine.Text }.Where(words => words.Length > 0))); // the focusable element is the inner button (the wrapper and the drawn border are hidden from the tree)
+	}
+
+	private const string PlusSpokenSeparator = ", ";
+	private const double BookPriceSize = 22;
+	private static readonly Color BookPriceInk = Color.FromArgb("#2b2540");
+	private readonly BookOfferCounter _offerCounter = new();
+	private bool _blurbAtTheCards = true; // what the last draw asked PlaceBlurbInButtons for; the xaml's own place
+
+	// Slice 775d batch 3: a plain price stands at the card's right in an Auto column, at its full natural width; the offer look takes a full width row under the title, where it wraps and cuts nothing.
+	private void PlaceBookPriceHost(bool offer)
+	{
+		Grid.SetRow(BookPriceHost, offer ? 1 : 0);
+		Grid.SetColumn(BookPriceHost, offer ? 0 : 1);
+		Grid.SetColumnSpan(BookPriceHost, offer ? 2 : 1);
+		BookPriceHost.HorizontalOptions = offer ? LayoutOptions.Fill : LayoutOptions.End;
+	}
+
+	// Slice 775 part D5: what a paid book's page shows about buying it, counted once for each state a visit shows (book_offer_state: buy, offer, plus_only, connect).
+	private void CountBookOfferState(StoreRow row, BookPagePlan plan)
+	{
+		if (_offerCounter.Take(_bookVisit, plan.OfferState) is { } state)
+		{
+			_usage.RecordShelfBook(UsageEventName.BookOfferState, row.Item.Id, row.Item.Language, state);
+		}
+	}
+
 	// Slice 693 B1: "Listen to 2 pages free" comes first for a buyer (board 2) and below "Get for free" and its included line for a member. The buttons are one stack in the phone and the tablet layouts, so one move serves both.
+	// Slice 775d batch 3 (review #1): a buyer's page reads Preview, the blurb, then the cards (the mock); a page whose main button is Get, Get for free, Try again, the ring or a strip keeps its buttons above the blurb, which then ends the stack.
+	private void PlaceBlurbInButtons(bool atTheCards)
+	{
+		_blurbAtTheCards = atTheCards;
+		if (!ReferenceEquals(BookBlurb.Parent, BookButtons))
+		{
+			return; // a tablet, Windows and two panes place it themselves (PlaceBookBlurb)
+		}
+
+		BookButtons.Children.Remove(BookBlurb);
+		BookButtons.Children.Insert(atTheCards ? BookButtons.Children.IndexOf(BookKeepGoingTitle) : BookButtons.Children.Count, BookBlurb);
+	}
+
 	private void PlacePreviewButtons(bool belowMain)
 	{
 		int included = BookButtons.Children.IndexOf(BookIncludedLine);
@@ -407,8 +423,10 @@ public partial class StorePage
 		BookGetButton.IsVisible = plan.Main is BookMain.Get or BookMain.GetForFree;
 		BookGetLabel.Text = plan.Main == BookMain.GetForFree ? AppResources.BookPage_GetForFree : AppResources.Store_Get;
 		SemanticProperties.SetDescription(BookGetPress, StoreText.GetHint(row.Title));
+		BookBuyCard.IsVisible = plan.Main == BookMain.Buy; // the "This book" card: price (or offer), "Pay once. It stays yours." and the button
 		BookBuyButton.IsVisible = plan.Main == BookMain.Buy;
-		BookBuyLabel.Text = plan.BuyPrice is { } price ? AppResources.Format(AppResources.BookPage_Buy, price) : string.Empty;
+		BookPriceHost.Content = plan.BuyLook is { } look ? new BookPriceView(look, BookPriceSize, BookPriceInk) : null; // Slice 775 D1: the one shared price view
+		PlaceBookPriceHost(plan.BuyLook is { IsOffer: true });
 		SemanticProperties.SetDescription(BookBuyPress, row.GetHint);
 		BookIncludedLine.IsVisible = plan.IncludedLine;
 		BookTryAgainButton.IsVisible = plan.Main == BookMain.TryAgain;
@@ -419,7 +437,7 @@ public partial class StorePage
 		BookOnShelf.IsVisible = plan.Main == BookMain.OnShelf;
 		BookWaiting.IsVisible = plan.Main is BookMain.Waiting or BookMain.Finishing;
 		BookWaiting.Text = plan.Main == BookMain.Finishing ? AppResources.DinoPlus_PurchaseFinishing : AppResources.Store_Waiting;
-		BookPricesFailed.IsVisible = plan.Main == BookMain.PricesFailed; // PricesLoading, ConnectToBuy and NotForSaleNow show the row's own strips (BookStrips)
+		BookPricesFailed.IsVisible = plan.Main == BookMain.PricesFailed; // PricesLoading and ConnectToBuy show the row's own strips (BookStrips); PlusOnly has no strip (the Dino Plus card says it)
 	}
 
 	// The cover, the three "Inside the book" pictures and the two rows' covers: each loads on its own; a spinner shows only past 500 ms; a 404 hides the tile and an offline picture leaves a plain block, never a broken or endless spinner.

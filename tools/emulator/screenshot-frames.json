@@ -195,5 +195,9 @@
   { "shot": "s741-11-open-text-after", "flow": "ios-open-book-swipe-back", "label": "Open book, words only, after the right swipe (Slice 741)", "mock": "none (gesture evidence, no design frame)", "frame": "none" },
   { "shot": "s771-sonos-link-fa", "flow": "sonos-link-farsi", "label": "Sonos Link screen in Farsi, scrolled to Connect (Slice 771)", "mock": "none (right-to-left evidence, no design frame)", "frame": "none" },
   { "shot": "s771-sonos-link-ar", "flow": "sonos-link-farsi", "label": "Sonos Link screen in Arabic, scrolled to Connect (Slice 771)", "mock": "none (right-to-left evidence, no design frame)", "frame": "none" },
-  { "shot": "shot-775-preview-end", "flow": "store-preview", "label": "The end of a free preview on a phone held upright: the full page (Slice 775 part C)", "mock": "PreviewEnd.dc.html (2026-12-30 store plus lock)", "frame": "PreviewEnd" }
+  { "shot": "shot-775-preview-end", "flow": "store-preview", "label": "The end of a free preview on a phone held upright: the full page (Slice 775 part C)", "mock": "PreviewEnd.dc.html (2026-12-30 store plus lock)", "frame": "PreviewEnd" },
+  { "shot": "shot-thank-you-offer", "flow": "store-thank-you", "label": "Book page of a book on offer: old price crossed out, new price, Offer tag (Slice 775 part D)", "mock": "Offer.dc.html (2026-12-30 shop search authors)", "frame": "Offer" },
+  { "shot": "shot-thank-you-cards", "flow": "store-thank-you", "label": "Book page: the This book card above the Dino Plus card (Slice 775 part D)", "mock": "Book.dc.html (2026-12-30 store plus lock)", "frame": "Book" },
+  { "shot": "shot-thank-you", "flow": "store-thank-you", "label": "Thank you! after buying a book (Slice 775 part D)", "mock": "Thanks.dc.html (2026-12-30 store plus lock)", "frame": "Thanks" },
+  { "shot": "shot-thank-you-shelf", "flow": "store-thank-you", "label": "The shelf after buying, the new book first (Slice 775 part D)", "mock": "ShelfAfter.dc.html (2026-12-30 store plus lock)", "frame": "ShelfAfter" }
 ]

@@ -4,7 +4,7 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="Preview_Button" xml:space="preserve"><value>استمع إلى صفحتين مجانًا</value></data>
+  <data name="Preview_Button" xml:space="preserve"><value>معاينة</value></data>
   <data name="Preview_Chip" xml:space="preserve"><value>معاينة مجانية · {0} من {1}</value></data>
   <data name="Preview_EndTitle" xml:space="preserve"><value>للقصة بقية…</value></data>
   <data name="Preview_EndBody" xml:space="preserve"><value>كانت هذه لمحة من «{0}».</value></data>

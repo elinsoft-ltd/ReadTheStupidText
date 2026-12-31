@@ -355,6 +355,12 @@ onFlowComplete:
     env:
       TITLE: ".*Three Little Pigs.*"
 # Dino Plus over both sides, then fold: the same page on the phone's single column, and unfold.
+# Slice 775d: on the phone's column the cards stand under the blurb (a no-op over both sides).
+- scrollUntilVisible:
+    element:
+      id: StoreBookPlus
+    speed: 60
+    timeout: 60000
 - tapOn:
     id: StoreBookPlus
     waitToSettleTimeoutMs: 500

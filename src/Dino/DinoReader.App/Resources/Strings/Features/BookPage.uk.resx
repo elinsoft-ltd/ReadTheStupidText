@@ -15,4 +15,19 @@
   <data name="BookPage_OnYourShelf" xml:space="preserve"><value>На вашій полиці</value></data>
   <data name="BookPage_LoadingPicture" xml:space="preserve"><value>Завантаження картинки</value></data>
   <data name="BookPage_About" xml:space="preserve"><value>Про цю книжку</value></data>
+  <data name="BookPage_KeepGoing" xml:space="preserve"><value>Продовжимо історію</value></data>
+  <data name="BookPage_ThisBook" xml:space="preserve"><value>Ця книжка</value></data>
+  <data name="BookPage_PayOnce" xml:space="preserve"><value>Плати один раз. Вона залишиться твоєю.</value></data>
+  <data name="BookPage_BuyThisBook" xml:space="preserve"><value>Купити цю книжку</value></data>
+  <data name="BookPage_Offer" xml:space="preserve"><value>Акція</value></data>
+  <data name="BookPage_PlusName" xml:space="preserve"><value>Dino Plus</value></data>
+  <data name="BookPage_PlusCardLine" xml:space="preserve"><value>Ця книжка, усі інші книжки й нові, що є лише в Plus.</value></data>
+  <data name="BookPage_PlusTrial" xml:space="preserve"><value>Перші 7 днів безкоштовно.</value></data>
+  <data name="BookPage_SeePlus" xml:space="preserve"><value>Дізнатися про Dino Plus</value></data>
+  <data name="BookPage_PlusOnlyNote" xml:space="preserve"><value>Ця книжка є лише в Dino Plus.</value></data>
+  <data name="BookPage_ThankYou" xml:space="preserve"><value>Дякуємо!</value></data>
+  <data name="BookPage_ThankYouBody" xml:space="preserve"><value>{0} тепер на полиці й залишиться твоєю.</value></data>
+  <data name="BookPage_ThankYouShelf" xml:space="preserve"><value>Повернутися до полиці</value></data>
+  <data name="BookPage_ThankYouStore" xml:space="preserve"><value>Далі дивитися магазин</value></data>
+  <data name="BookPage_ThankYouHint" xml:space="preserve"><value>«Повернутися до полиці» знову блокує Dino, щоб він був готовий для твоєї дитини.</value></data>
 </root>

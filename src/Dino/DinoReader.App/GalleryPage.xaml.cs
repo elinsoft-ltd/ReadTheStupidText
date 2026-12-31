@@ -2342,7 +2342,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 		else if (outcome == BuyOutcome.NotForSale && _mode.IsGrownUp)
 		{
-			await DisplayAlertAsync(AppResources.Store_Title, AppResources.Store_NotForSaleNow, AppResources.Common_Ok);
+			await DisplayAlertAsync(AppResources.Store_Title, AppResources.BookPage_PlusOnlyNote, AppResources.Common_Ok); // Slice 775 D2: no product for it: only Dino Plus has this book
 		}
 		else if (outcome == BuyOutcome.StoreUnreachable && _mode.IsGrownUp
 			&& await DisplayAlertAsync(AppResources.Store_Title, AppResources.Store_Unreachable, AppResources.Store_TryAgain, AppResources.Common_Cancel))

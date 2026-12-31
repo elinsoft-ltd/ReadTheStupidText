@@ -48,4 +48,17 @@ public class DeferredChildrenTests
         object paneLine = new(), page = new(), result = new(), overlay = new();
         Assert.Equal(2, DeferredChildren.InsertIndex([paneLine, page, result], [paneLine, overlay, result], page));
     }
+
+    [Fact]
+    public void A_page_added_on_top_stays_over_a_page_put_back_later_and_under_the_wait_overlay_and_the_message()
+    {
+        object bookPage = new(), plusPage = new(), paneLine = new(), result = new(), overlay = new(), thanks = new();
+        List<object> original = [bookPage, plusPage, paneLine, result];
+        List<object> current = [bookPage, paneLine, overlay, result]; // the Plus page is still out
+        current.Insert(DeferredChildren.AddOnTop(original, current, thanks, overlay, result), thanks);
+        Assert.Equal([bookPage, paneLine, thanks, overlay, result], current);
+
+        current.Insert(DeferredChildren.InsertIndex(original, current, plusPage), plusPage);
+        Assert.Equal([bookPage, plusPage, paneLine, thanks, overlay, result], current);
+    }
 }

@@ -103,6 +103,14 @@ onFlowComplete:
       TITLE: '.*Three Little Pigs.*'
 - assertVisible:
     id: StoreBookPage
+# Slice 775d: the This book card stands under the blurb, below the fold on a phone.
+- scrollUntilVisible:
+    element:
+      id: StoreRowBuy
+      childOf:
+        id: StoreBookPage
+    speed: 60
+    timeout: 60000
 - tapOn:
     id: StoreRowBuy
     childOf:
@@ -124,6 +132,11 @@ onFlowComplete:
     file: helpers/open-store-book.yaml
     env:
       TITLE: '.*Gingerbread.*'
+- scrollUntilVisible:
+    element:
+      id: StoreBookPlus
+    speed: 60
+    timeout: 60000
 - tapOn:
     id: StoreBookPlus
     waitToSettleTimeoutMs: 500
@@ -210,6 +223,11 @@ onFlowComplete:
     file: helpers/open-store-book.yaml
     env:
       TITLE: '.*Gingerbread.*'
+- scrollUntilVisible:
+    element:
+      id: StoreBookPlus
+    speed: 60
+    timeout: 60000
 - tapOn:
     id: StoreBookPlus
     waitToSettleTimeoutMs: 1500

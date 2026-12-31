@@ -18,4 +18,21 @@ public static partial class AppResources
 	public static string BookPage_OnYourShelf => GetFrom(BookPageSet);
 	public static string BookPage_LoadingPicture => GetFrom(BookPageSet);
 	public static string BookPage_About => GetFrom(BookPageSet);
+
+	// Slice 775 part D (mocks Book, Offer, Thanks): the "This book" and Dino Plus cards, the offer tag, and "Thank you!" after a purchase.
+	public static string BookPage_KeepGoing => GetFrom(BookPageSet);
+	public static string BookPage_ThisBook => GetFrom(BookPageSet);
+	public static string BookPage_PayOnce => GetFrom(BookPageSet);
+	public static string BookPage_BuyThisBook => GetFrom(BookPageSet);
+	public static string BookPage_Offer => GetFrom(BookPageSet);
+	public static string BookPage_PlusName => GetFrom(BookPageSet);
+	public static string BookPage_PlusCardLine => GetFrom(BookPageSet);
+	public static string BookPage_PlusTrial => GetFrom(BookPageSet);
+	public static string BookPage_SeePlus => GetFrom(BookPageSet);
+	public static string BookPage_PlusOnlyNote => GetFrom(BookPageSet);
+	public static string BookPage_ThankYou => GetFrom(BookPageSet);
+	public static string BookPage_ThankYouBody => GetFrom(BookPageSet);
+	public static string BookPage_ThankYouShelf => GetFrom(BookPageSet);
+	public static string BookPage_ThankYouStore => GetFrom(BookPageSet);
+	public static string BookPage_ThankYouHint => GetFrom(BookPageSet);
 }

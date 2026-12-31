@@ -72,7 +72,7 @@ public partial class GalleryPage
 		IReadOnlySet<string> owned = sales.Purchases.OwnedKnown;
 		bool plan = sales.SubscriptionActive;
 		string stored = Preferences.Default.Get(EverOnShelfKey, string.Empty);
-		IReadOnlyList<ShelfCover> covers = ShelfBooks.Build([.. onDevice.Select(story => new ShelfCopy(story.Id, story.SourceId, sales.IsLocked(story)))], listed, item => ShelfBooks.OpensInFull(true, item, owned, plan), ShelfEver.Parse(stored));
+		IReadOnlyList<ShelfCover> covers = ShelfBooks.Build([.. onDevice.Select(story => new ShelfCopy(story.Id, story.SourceId, sales.IsLocked(story)))], listed, item => ShelfBooks.OpensInFull(true, item, owned, plan), ShelfEver.Parse(stored), JustBoughtBooks.Snapshot());
 		StoryTile? MakeTile(ShelfCover cover)
 		{
 			Story? copy = cover.StoryId is { } id ? byId.GetValueOrDefault(id) : null;

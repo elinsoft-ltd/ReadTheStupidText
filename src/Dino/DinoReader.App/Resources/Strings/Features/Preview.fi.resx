@@ -4,7 +4,7 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="Preview_Button" xml:space="preserve"><value>Kuuntele 2 sivua ilmaiseksi</value></data>
+  <data name="Preview_Button" xml:space="preserve"><value>Esikatselu</value></data>
   <data name="Preview_Chip" xml:space="preserve"><value>Ilmainen esikatselu · {0} / {1}</value></data>
   <data name="Preview_EndTitle" xml:space="preserve"><value>Jatkuu…</value></data>
   <data name="Preview_EndBody" xml:space="preserve"><value>Tämä oli pieni kurkistus kirjaan {0}.</value></data>

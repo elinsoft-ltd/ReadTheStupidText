@@ -18,6 +18,8 @@ namespace DinoReader.Testing;
 /// <c>[failcode=&lt;n&gt;]</c>: the number the failed price reads carry (<c>failprices=1 failcode=3</c> = Play cannot take payments on this phone, from a Google Play store only);
 /// <c>buy=unreachable buycode=3</c>: Play refuses the connection at the Buy, no sheet; <c>buy=fail buycode=3</c>: the sheet was open and the payment was not accepted; <c>[afterbuy=&lt;n&gt;|silent]</c>: the store says "bought" and the
 /// next n reads say nothing about what the account owns (<c>[Purchases] fake read after the purchase says nothing left=...</c>).
+/// Slice 775d batch 3: <c>[offer=&lt;stem|id&gt;:&lt;more&gt;,...]</c> puts those sold books on offer: their normal price is <c>more</c> higher than <c>price</c> (the book page shows it crossed out, with the Offer tag); a bad value fails the hook with a line saying what it takes.
+/// <c>[thanks=1]</c> lets "Thank you!" show after a pretend purchase in a Debug build.
 /// </summary>
 internal static partial class DinoTestCommands
 {
@@ -71,6 +73,13 @@ internal static partial class DinoTestCommands
 				return;
 			}
 
+			string offerText = command.Get(PurchasesHookPlan.OfferKey, string.Empty);
+			if (PurchasesHookPlan.OffersOf(offerText) is not { } offers)
+			{
+				Log($"{FakePurchasesName} failed offer='{offerText}': it takes <book>:<how much higher the normal price is>,... with a number above 0, for example three-little-pigs:1");
+				return;
+			}
+
 			string storeText = command.Get(PurchasesHookPlan.StoreKey, string.Empty);
 			if (PurchasesHookPlan.StoreNameOf(storeText, switchable.RealStoreName) is not { } storeName)
 			{
@@ -78,6 +87,7 @@ internal static partial class DinoTestCommands
 				return;
 			}
 
+			StorePage.ThankYouInTests = command.Flag(PurchasesHookPlan.ThanksKey); // Slice 775 part D: "Thank you!" shows in a Debug build only when the flow asks for it
 			sales.Purchases.MarkStale(); // the next listing asks the (new) store again
 			sales.Purchases.ForgetFinishingForTest(); // Slice 754 part D: a pretend purchase an earlier flow left unlisted is not this store's
 			(switchable.Override as FakePurchases)?.Stop();
@@ -113,6 +123,14 @@ internal static partial class DinoTestCommands
 				fake.UnpricedProducts.Add(FakePurchases.ProductOf(id));
 			}
 
+			foreach ((string book, decimal more) in offers) // Slice 775d batch 3: offer=<book>:<more> puts a sold book on offer
+			{
+				foreach (string id in await IdsAsync(book))
+				{
+					fake.OfferProducts[FakePurchases.ProductOf(id)] = more;
+				}
+			}
+
 			if (command.Get(KeptKey, string.Empty).Length > 0 || command.Flag(NoRecordsKey))
 			{
 				sales.Purchases.Subscription.ClearUnlocksForTest(); // kept= means "exactly these books are kept from before": no record from an earlier run stays
@@ -130,7 +148,8 @@ internal static partial class DinoTestCommands
 
 			string slow = ownership.IsAtOnce && !groupUnpriced ? string.Empty : $" ownership={(ownershipText.Length == 0 ? "atonce" : ownershipText)} group={(groupUnpriced ? groupText : "none")}"; // only with the new words: every other flow's line stays as it was
 			string named = storeText.Length == 0 ? string.Empty : $" store={storeText}"; // at the end: flows match the start of the line
-			Log($"{FakePurchasesName} ok on paid={paid.Length} owned={fake.OwnedProducts.Count} failprices={fake.FailPriceReads} unpriced={fake.UnpricedProducts.Count}{slow}{named}");
+			string onOffer = fake.OfferProducts.Count == 0 ? string.Empty : $" offers={fake.OfferProducts.Count}"; // only with the new word
+			Log($"{FakePurchasesName} ok on paid={paid.Length} owned={fake.OwnedProducts.Count} failprices={fake.FailPriceReads} unpriced={fake.UnpricedProducts.Count}{slow}{onOffer}{named}");
 		}
 		catch (Exception ex)
 		{

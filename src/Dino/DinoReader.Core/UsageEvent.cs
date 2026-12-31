@@ -136,6 +136,10 @@ public static class UsageEventName
     public const string PreviewStarted = "preview_started";
     public const string PreviewFinished = "preview_finished";
     public const string PreviewEndChoice = "preview_end_choice";
+
+    // Slice 775 part D: what a paid book's page showed about buying it (detail: BookPageUsage.OfferStates) and what a person picked on "Thank you!" (detail: BookPageUsage.AfterPurchaseChoices). Both name a store book.
+    public const string BookOfferState = "book_offer_state";
+    public const string AfterPurchaseChoice = "after_purchase_choice";
     public const string DinoPlusOpened = "dino_plus_opened";
     public const string FilterApplied = "filter_applied";
 

@@ -346,7 +346,6 @@
   <data name="Store_BuyFor" xml:space="preserve"><value>Acquista {0}</value></data>
   <data name="Store_BuyStory" xml:space="preserve"><value>Acquista {0} a {1}</value></data>
   <data name="Store_ConnectToBuy" xml:space="preserve"><value>Collegati a internet per acquistare</value></data>
-  <data name="Store_NotForSaleNow" xml:space="preserve"><value>Questo libro non si può acquistare in questo momento. Riprova più tardi.</value></data>
   <data name="Store_Waiting" xml:space="preserve"><value>In attesa di approvazione</value></data>
   <data name="Error_PaymentRequired" xml:space="preserve"><value>Prima devi acquistare questo libro.</value></data>
   <data name="Error_Server" xml:space="preserve"><value>Qualcosa è andato storto sul server. Riprova più tardi.</value></data>
