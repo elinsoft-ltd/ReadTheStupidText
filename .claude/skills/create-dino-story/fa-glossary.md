@@ -172,6 +172,6 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | "We'll be content" | «همین برامون بَسّه» | «راضی خواهیم بود» | what people say; marked so the voice says bas-se (writer, fisherman-and-his-wife, 2026-12-30; not yet heard) |
 | "We'll think about that" (and meaning no) | «حالا بذار فکرامو بکنم» | a word-for-word copy | what people say (writer, fisherman-and-his-wife, 2026-12-30) |
 | "This won't end well!" | «این کار آخر و عاقبت نداره!» | a word-for-word copy | the Farsi idiom (writer, fisherman-and-his-wife, 2026-12-30) |
-| go, give in the "that he go / give" form (spoken "bere, beri, bedam, bede") | بِره، بِری، بِدَم، بِده | unmarked «بره»، «بری»، «بدم»، «بده» | unmarked they can read as «بَرّه» (lamb) and «بَده» (is bad) (review, fisherman-and-his-wife pages 3, 5, 21, 24, 26, 2026-12-31; not yet heard) |
+| go, give in the "that he go / give" form (spoken "bere, beri, bedam, bede") | بِره، بِری، بِدَم، بِده | unmarked «بره»، «بری»، «بدم»، «بده» | unmarked they can read as «بَرّه» (lamb) and «بَده» (is bad) (review, fisherman-and-his-wife pages 3, 5, 21, 24, 2026-12-31; not yet heard) |
 | parlour, sitting room | «اتاقِ پذیرایی» | «مهمون‌خونه» | «مهمون‌خونه» is also an inn (review, fisherman-and-his-wife page 9, 2026-12-31) |
 | ran off as fast as he could | «دِ برو که رفتی!» | «با عجله دوید» | the Farsi idiom; marked so the voice says de boro (writer, fisherman-and-his-wife, 2026-12-30; not yet heard) |
