@@ -318,15 +318,38 @@ Nothing reads the tables yet, so this part cannot change what a customer sees.
 - Checks: the worker, publish-script and reader tests passed in the cloud (Linux); on the PC the copy test passed after the sync, typecheck and actionlint were clean. `scripts-node` and `tools-selftests-root-pwsh` run on GitHub after the push.
 
 **B. The list is read from the tables**
-**Touches, part B:** `worker/stories.ts` (over 20 lines), `worker/store-tags.ts` (over 20 lines), `worker/index.ts` (under 20 lines), `worker/alexa.ts` (under 20 lines), `worker/alexa-purchase.ts` (under 20 lines), `worker/sonos/catalogue.ts` (under 20 lines), `worker/sonos/views.ts` (under 20 lines), `worker/sonos-reporting.ts` (under 20 lines), `worker/store-notifications/books.ts` (over 20 lines), `worker/store-notifications/handler.ts` (under 20 lines), `worker/stories-catalogue.test.mjs` (over 20 lines), `worker/stories-contract.test.mjs` (under 20 lines), `worker/stories.test.mjs` (under 20 lines), `worker/store-tags.test.mjs` (under 20 lines), `worker/sonos.test.mjs` (under 20 lines), `worker/alexa.test.mjs` (under 20 lines), `worker/store-notifications.test.mjs` (over 20 lines), `worker/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+
+*Built 2026-12-31 (PR #2877); the live checks are under Not yet verified (part B).*
+**Touches, part B:** `worker/stories.ts` (over 20 lines), `worker/store-tags.ts` (over 20 lines), `worker/index.ts` (under 20 lines), `worker/alexa.ts` (under 20 lines), `worker/alexa-purchase.ts` (under 20 lines), `worker/sonos/catalogue.ts` (under 20 lines), `worker/sonos/views.ts` (under 20 lines), `worker/sonos-reporting.ts` (under 20 lines), `worker/store-notifications/books.ts` (over 20 lines), `worker/store-notifications/handler.ts` (under 20 lines), `worker/stories-catalogue.test.mjs` (over 20 lines), `worker/stories-contract.test.mjs` (under 20 lines), `worker/stories.test.mjs` (under 20 lines), `worker/store-tags.test.mjs` (under 20 lines), `worker/sonos.test.mjs` (under 20 lines), `worker/alexa.test.mjs` (under 20 lines), `worker/store-notifications.test.mjs` (over 20 lines), `worker/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines), `worker/book-list.ts` (new) (over 20 lines), `worker/book-list.test.mjs` (new) (over 20 lines), `worker/book-list-support.mjs` (new) (over 20 lines), `worker/compare-book-lists.mjs` (new) (over 20 lines), `worker/compare-book-lists.test.mjs` (new) (over 20 lines), `worker/book-sync.ts` (under 20 lines), `worker/book-sync.test.mjs` (under 20 lines), `worker/alexa.test.mjs` (under 20 lines), `worker/sonos.ts` (under 20 lines), `worker/sonos/media.ts` (under 20 lines), `worker/book-tables.ts` (under 20 lines), `.github/workflows/dino-store.yml` (under 20 lines), `.github/scripts/publish-store-books.test.mjs` (under 20 lines)
 **Waits for:** A (reads its tables)
 
-- [ ] **B1.** Sonos, Alexa, Sonos play reports and Alexa purchases get the database (they are handed only the bucket today).
-- [ ] **B2.** The list, Sonos, Alexa, the daily tags and the sale notices read the tables. No customer request lists the bucket any more. The shared copy's version number goes up.
+- [x] **B1.** Sonos, Alexa, Sonos play reports and Alexa purchases get the database (they are handed only the bucket today).
+- [x] **B2.** The list, Sonos, Alexa, the daily tags and the sale notices read the tables. No customer request lists the bucket any more. The shared copy's version number goes up.
   - From A1 (2026-12-31): far read times are not measured, so build the safe form, serving the kept list first and refreshing it after the answer (see A1).
-- [ ] **B3.** The fallback file of decision 8, with a test where the database throws and the list still answers.
-- [ ] **B4.** Before the switch, compare the list built from the bucket with the one from the tables for every live book: same books, order and fields, for the app, Sonos and Alexa. Any difference but `authors` (decision 11) stops the switch. Write the result here.
-- [ ] **B5.** Tests: the worker tests' pretend database is a real SQLite (as in `store-tags.test.mjs`) with this schema. A book published now is in the list within 5 minutes; `--verify`, `--preview-behind` and `check-schema-packs.mjs` pass against it. Before and after the deploy, read the Cloudflare numbers of *Found* and write both here.
+- [x] **B3.** The fallback file of decision 8, with a test where the database throws and the list still answers.
+- [x] **B4.** Before the switch, compare the list built from the bucket with the one from the tables for every live book: same books, order and fields, for the app, Sonos and Alexa. Any difference but `authors` (decision 11) stops the switch. Write the result here.
+  - Result, 2026-12-31, read-only: the live `/api/stories` of dino.elinsoft.co.uk (still built from the bucket) against the list built by the part B code from the live tables. 23 books on each side, same order, plus 506 Sonos tracks and 23 Alexa tracks.
+  - First run about 02:59Z: 22 differences. Three books lacked all `previewAudio` and one lacked part of it, because previews were uploaded during and after the 02:07Z table update; gone after the 03:07Z update. The other 4 were a missing `productId` on the four free books (gingerbread_man, three_little_pigs, lion_and_mouse, x_marks_the_treasure): a real bug, fixed in `39e6ef34c`.
+  - After the 03:07Z update: only those 4 `productId` differences, as the live tables were still filled by part A's code.
+  - Proof of the fix, about 03:12Z: the 23 live books, with the product ids the bucket's list serves, went through the fixed update into a local SQLite and were read back: 0 differences. `authors` differs on 13 books, which decision 11 allows. Nothing was written to the live database.
+  - The fix changes the stored hash of exactly those four free books, so the first table update after the deploy rewrites them. Until that update (at most an hour) the live list shows `productId` null for those four.
+- [x] **B5.** Tests: the worker tests' pretend database is a real SQLite (as in `store-tags.test.mjs`) with this schema. A book published now is in the list within 5 minutes; `--verify`, `--preview-behind` and `check-schema-packs.mjs` pass against it. Before and after the deploy, read the Cloudflare numbers of *Found* and write both here.
+  - The tests are built. The after numbers and the live publish checks are under Not yet verified (part B).
+  - Before, Cloudflare Workers Logs, `GET /api/stories`, 26 Dec 03:38 to 31 Dec 02:27 UTC, read 2026-12-31 02:48Z. Left out: GB, emulators, node, curl or no user agent, build `App/99`, and the networks of Microsoft, Google, Amazon, Datacamp, Hetzner and Apple. The time includes work after the answer.
+  - 308 good answers: median 1,827 ms, 95 in 100 under 6,633 ms. 195 (63%) had no list finished in that location in the 5 minutes before: median 2,025 ms, 95th 7,419 ms, slowest 11,759 ms. 23 cancelled, no other failures.
+  - Median ms of those that waited (requests): US 4,585 (39), AE 1,679 (35), IR 2,160 (22), DK 1,296 (19), SE 1,734 (10), CA 4,348 (10), FR 1,729 (8), NO 2,101 (7), PK 6,116 (7), EG 1,659 (6).
+  - The same filters on the window of *Found* give 302 good and 189 waited, against Found's 325 and 198, so these filters are slightly stricter.
+
+*Built so far (part B, cloud batch 1):*
+
+- `worker/book-list.ts` reads the tables (10 reads, one batch, one `withSession("first-unconstrained")`) into the same `StoryEntry` values; `stories.ts` builds the list from them (`entriesFromTables`) and keeps the old safe form: the isolate holds a list 60 s, a location 5 minutes and refreshes it after the answer. `SHARED_SCHEMA_VERSION` is 6.
+- Kept list: `dinoreader/book-list/list-v1.json`, written after a book update that changed something, when missing, and after the daily tags; served whatever its age when the database throws, is empty or lacks the tables; no file and no database is a 503. With no `STATS` binding at all (a bare bucket in a test) the old bucket read stays; every deployed config binds `STATS`.
+- Tags: the daily job writes `book_tags` (Kids' favourite, Popular; only books in `books`) and `meta` `book_tags_day` in the same transaction as `store_tags`; until that mark exists the list reads the latest `store_tags` day, so the first deploy loses nothing; a day with no tag empties `book_tags`.
+- Sale notices read `product_books` + `products` (kind book), delisted books included.
+- B4: `worker/compare-book-lists.mjs` (read-only; how the PC runs it is in its header). Not run in that cloud batch; run on the PC on 2026-12-31, result under B4. B5's tests are built (`worker/book-list.test.mjs`, `worker/compare-book-lists.test.mjs`, real SQLite through `worker/book-list-support.mjs`); its before numbers are under B5.
+- Not read here: Cloudflare's D1 pages (`developers.cloudflare.com` is blocked in this cloud session). `withSession` and its two constraints come from the installed typings; "a batch on a session is one transaction" and the limits are from part A's reading (below).
+- From the high review (`D:/ReadTheStupidText-worktrees/reviews/s786b-b1-high.md`, 3 important, fixed): a free book keeps its own product id in `product_books` (`productsOf` in `book-tables.ts`; the four free books are rewritten once at the next update, and the kept product row also keeps a paid-to-free book's sale countable); the kept file is written from a `withSession("first-primary")` read; `dino-store.yml` asks for a second table update after the preview upload. `tools/dino/upload-store-story.ps1` (the manual fallback) still never asks for an update: its books show at the next hourly run.
+- `--verify`, `--preview-behind` and `check-schema-packs.mjs` only fetch the live `/api/stories`; the update call comes before `--verify` (A4) and the list is refreshed after the first answer, so the wait they already have (7 tries, 20 s apart) holds. Not run here (live).
 
 **Done when**, over 3 days of customer requests outside GB: none read the bucket for the list, the median is under 200 ms and 95 in 100 are under 500 ms. (The first plan said a median under 100 ms, with a copy served for an hour; with 5 minutes more requests read the tables. A1's numbers correct this line.)
 
@@ -455,6 +478,27 @@ One medium review: 0 important findings, 5 small, not fixed; no findings skipped
 
 - [session] The next single-book sale shows as a `store` row in the analytics; only a live sale after the Worker is deployed can show it.
 
+#### Small review findings (not fixed), part B
+
+- worker/book-tables.ts:58 an own-language title or credit line inside `titles`/`creditsByLanguage` would change the table list; the builder's `TitlesProblem` stops it, so no shipped input reaches it (reviews/s786b-b1-high.md #4)
+- worker/store-notifications/books.ts:13 a book switched paid to free lost its old product row on the next change; the free-book fix keeps its own product row, so only a bundle or print product of that book is lost (reviews/s786b-b1-high.md #5)
+- worker/book-list.ts:62 the older reader versions come back sorted, not in meta order (reviews/s786b-b1-high.md #6)
+- worker/stories.ts:1075 `freshEntry` lists one book's own folder per cover or download request (decision 9); the wording "no customer request lists the bucket" means the whole bucket for the list (reviews/s786b-b1-high.md #7)
+- worker/book-list.ts:181 the kept file has no older-write guard and its tags are frozen at the write (reviews/s786b-b1-high.md #8)
+- worker/compare-book-lists.mjs:138 a `JSON.parse` error from wrangler's output can quote it, and both sides take the tables' saved tags so the tag rules are not compared (reviews/s786b-b1-high.md #9)
+- worker/sonos.ts:70 the edited signatures miss a space after `}` in six files (reviews/s786b-b1-high.md #10)
+- worker/book-list.ts:19 every rebuild runs all ten reads (reviews/s786b-b1-high.md #11)
+- worker/book-list.test.mjs:176 the kept-file test checks the read constraints per call path, not that the file's content comes only from the primary read (reviews/s786b-b1-medium.md #2)
+- worker/book-sync.test.mjs:141 no table-level test has a free book with its own product id; `worker/book-list.test.mjs` proves it on the list side (reviews/s786b-b1-medium.md #3)
+
+#### Not yet verified (part B)
+
+- [session] With the merged Worker live: the after numbers of `GET /api/stories` with the same filters as the before ones, written beside them under B5.
+- [session] With the merged Worker live: the Done-when check over 3 days of customer requests outside GB (none read the bucket for the list, median under 200 ms, 95 in 100 under 500 ms).
+- [session] With the merged Worker live: a book published now is in the live list within 5 minutes, and `--verify`, `--preview-behind` and `check-schema-packs.mjs` pass live.
+- [session] With the merged Worker live: after the first table update, the four free books have their `productId` again in the live list.
+- [session] With the merged Worker live: `dinoreader/book-list/list-v1.json` exists in the bucket.
+
 ## Review
 
 Findings files, part F:
@@ -497,6 +541,30 @@ Part A (PR #2866). Findings files:
 - Skipped #3 (`D:/ReadTheStupidText-worktrees/reviews/s786a-b1-medium.md`): "the outcome is only less loud" - rated small, so the coordinator had it listed only; the limit is counted at `worker/book-sync.ts:99-101`.
 - Skipped #4 (`D:/ReadTheStupidText-worktrees/reviews/s786a-b1-medium.md`): "No test covers two books sharing a product" - rated small, so the coordinator had it listed only; `BUNDLES` is empty at `worker/products.ts:27`.
 - Skipped #5 (`D:/ReadTheStupidText-worktrees/reviews/s786a-b1-medium.md`): "costs a spurious red check at most" - rated small, so the coordinator had it listed only; the condition is unchanged at `.github/workflows/dino-store.yml:181`.
+
+Part B (PR #2877). Findings files:
+
+- `D:/ReadTheStupidText-worktrees/reviews/s786b-b1-high.md`: high on `86355204a`, 3 important, all fixed in `39e6ef34c`; 8 small.
+- `D:/ReadTheStupidText-worktrees/reviews/s786b-b1-medium.md`: medium on the fixes, 0 important, 3 small.
+
+*From review:*
+
+- review read: D:/ReadTheStupidText-worktrees/reviews/s786b-b1-high.md findings 11/11 "No shipped input reaches this"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s786b-b1-medium.md findings 3/3 "the new test would also pass"
+- Applied #1 of `D:/ReadTheStupidText-worktrees/reviews/s786b-b1-high.md` (important, a free book listed no `productId`): fixed in `39e6ef34c`, confirmed by the check pass `s786b-b1-medium.md` (no separate fixer report file was given).
+- Applied #2 of `D:/ReadTheStupidText-worktrees/reviews/s786b-b1-high.md` (important, a new preview waited for the next update): fixed in `39e6ef34c`, confirmed by the same check pass (no separate fixer report file was given).
+- Applied #3 of `D:/ReadTheStupidText-worktrees/reviews/s786b-b1-high.md` (important, the kept file could come from a lagging read copy): fixed in `39e6ef34c`, confirmed by the same check pass (no separate fixer report file was given).
+- Skipped #4 (`D:/ReadTheStupidText-worktrees/reviews/s786b-b1-high.md`): "No shipped input reaches this" - rated small, so it was listed only under Small review findings.
+- Skipped #5 (`D:/ReadTheStupidText-worktrees/reviews/s786b-b1-high.md`): "a count is lost, nobody is charged wrongly" - rated small, so it was listed only under Small review findings; the fix for #1 already keeps the book's own product row.
+- Skipped #6 (`D:/ReadTheStupidText-worktrees/reviews/s786b-b1-high.md`): "Only differs when a pack lists its versions out of order" - rated small, so it was listed only under Small review findings.
+- Skipped #7 (`D:/ReadTheStupidText-worktrees/reviews/s786b-b1-high.md`): "This is decision 9" - rated small, so it was listed only under Small review findings.
+- Skipped #8 (`D:/ReadTheStupidText-worktrees/reviews/s786b-b1-high.md`): "Only matters during a database outage" - rated small, so it was listed only under Small review findings.
+- Skipped #9 (`D:/ReadTheStupidText-worktrees/reviews/s786b-b1-high.md`): "the tag rules are not compared" - rated small, so it was listed only under Small review findings.
+- Skipped #10 (`D:/ReadTheStupidText-worktrees/reviews/s786b-b1-high.md`): "No behaviour change" - rated small, so it was listed only under Small review findings.
+- Skipped #11 (`D:/ReadTheStupidText-worktrees/reviews/s786b-b1-high.md`): "no wrong answer" - rated small, so it was listed only under Small review findings.
+- Applied #1 of `D:/ReadTheStupidText-worktrees/reviews/s786b-b1-medium.md` (small, an unfinished entry in the not-fixed list): fixed in `2481e7d89` (no separate fixer report file was given).
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s786b-b1-medium.md`): "a test gap, no wrong behaviour" - rated small, so it was listed only under Small review findings.
+- Skipped #3 (`D:/ReadTheStupidText-worktrees/reviews/s786b-b1-medium.md`): "behaviour is proved on the list side" - rated small, so it was listed only under Small review findings.
 
 #### Small review findings (not fixed)
 

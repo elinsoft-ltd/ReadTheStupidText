@@ -90,8 +90,9 @@ function soundsOf(entry: StoryEntry, known: KnownLists): { sounds: Record<string
 /** The products that unlock this book (not the subscriptions: they unlock every paid book and have no row per book). */
 function productsOf(entry: StoryEntry): BookRows["products"] {
   const { meta } = entry;
-  if (meta.access !== "paid") return [];
+  // Slice 786 B (review): a free book keeps its own product id too (every shipped meta carries one, and the list sends it); it has no bundle or print product.
   const own = meta.productId === null ? [] : [{ id: meta.productId, kind: ProductKind.Book, group: priceOf(meta).priceGroup }];
+  if (meta.access !== "paid") return own;
   const bundles = Object.entries(BUNDLES).filter(([, books]) => books.includes(entry.id)).map(([id]) => ({ id, kind: ProductKind.Bundle, group: null }));
   const print = printProductOf(meta.productId);
   return [...own, ...bundles, ...(print === null ? [] : [{ id: print, kind: ProductKind.Print, group: null }])];

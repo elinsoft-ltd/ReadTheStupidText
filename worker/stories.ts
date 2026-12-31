@@ -50,7 +50,9 @@ import { TestAnswerKind } from "./entitlements/purchase-test.ts";
 import type { TestAnswer, TestSource } from "./entitlements/purchase-test.ts";
 import { ProductFamily, isProductId, printProductOf, productsUnlocking } from "./products.ts";
 import { keptSquareCover, squareCoverResponse } from "./sonos-art.ts";
-import { computeStoreTags, readStoreTags, storeTagsOf } from "./store-tags.ts";
+import { ReadFrom, SHARED_SCHEMA_VERSION, isEntryShape, listFileExists, readListFile, readTableList, readTagCandidates, writeListFile } from "./book-list.ts";
+import type { ReadConstraint } from "./book-list.ts";
+import { computeStoreTags, storeTagsOf } from "./store-tags.ts";
 import type { StoreTag, TagCandidate } from "./store-tags.ts";
 
 export const STORIES_API_PATH = "/api/stories";
@@ -89,7 +91,7 @@ const META_READ_CONCURRENCY = 24; // meta.json reads in flight at once, for ever
 const REBUILD_BACKOFF_MS = 30_000; // after a failed rebuild the held list is served this long before R2 is tried again
 const REBUILD_NOTE_MS = 10_000; // how long one request's running rebuild keeps the others from starting theirs (the slowest list seen took 10 s)
 /** Bump when a StoryEntry field is added, renamed or reshaped: an older copy in the Cache API is then never read. */
-const SHARED_SCHEMA_VERSION = 5; // Slice 470: 2 adds meta.addedAt; Slice 643: 3 moves tags from meta to the entry; Slice 648 A: 4 adds meta.blurbs, meta.themes and entry.heldInside; Slice 648 E: 5 adds entry.heldPreview and entry.heldPreviewAudio
+// SHARED_SCHEMA_VERSION lives in book-list.ts (Slice 470: 2 adds meta.addedAt; 643: 3 moves tags to the entry; 648 A: 4 adds blurbs, themes, heldInside; 648 E: 5 adds heldPreview, heldPreviewAudio; Slice 786 B: 6 the list comes from the tables)
 const SHARED_CATALOGUE_URL = `https://catalogue.internal/dino/stories-entries/v${SHARED_SCHEMA_VERSION}`;
 const MAX_STORIES = 200;
 const MAX_TITLE_LENGTH = 200;
@@ -811,31 +813,61 @@ export async function readEntries(bucket: R2Bucket, strict = false, unreadable?:
   return entries.filter((entry): entry is StoryEntry => entry !== null);
 }
 
-/** Slice 643: the latest saved tags; null when there is no database, no saved day, or it can't be read (the list then shows New only). */
-async function savedTags(db: D1Database | undefined): Promise<ReadonlyMap<string, StoreTag> | null> {
-  if (db === undefined) return null;
-  try {
-    return await readStoreTags(db);
-  } catch (error) {
-    // no-fallback: the tags are an extra; the list is served with New worked out from the books. Only the error's name is logged, at info
-    // level: it is not a second warning beside the caller's own D1 warning (Alexa logs one per request).
-    console.log(`store tags read failed: ${errorName(error)}`);
-    return null;
-  }
+/**
+ * Slice 786 B2: the finished list from the tables (listed books, their tags put on, in list order), one batch in one D1 session. Throws when the
+ * database does or holds no book, so an empty table is never served as an empty store. The tags are the saved ones: `book_tags` once the daily
+ * job has written them, else the latest `store_tags` day (the first deploy), and New is worked out here, live.
+ */
+export async function entriesFromTables(db: D1Database, readFrom: ReadConstraint = ReadFrom.AnyCopy): Promise<StoryEntry[]> {
+  const { entries, saved } = await readTableList(db, readFrom);
+  return listedFrom(entries, saved);
 }
 
-async function buildEntries(bucket: R2Bucket, db: D1Database | undefined): Promise<StoryEntry[]> {
-  const [entries, saved] = await Promise.all([readEntries(bucket), savedTags(db)]);
+/** The entries with their tags put on, in list order: the one place both reads end in (the comparison command, worker/compare-book-lists.mjs, uses it too). */
+export function listedFrom(entries: readonly StoryEntry[], saved: ReadonlyMap<string, StoreTag> | null): StoryEntry[] {
   return withStoreTags(entries, saved).sort(compareEntries);
 }
 
-/** Slice 643: the daily cron's work (worker/index.ts): ranks the offered books by their play counts and saves the day's tags. */
+/** With no database binding at all (a bare bucket, as in a test or a dev run) the list is still read from the bucket; every deployed config binds STATS. */
+async function bucketEntries(bucket: R2Bucket): Promise<StoryEntry[]> {
+  return listedFrom(await readEntries(bucket), null);
+}
+
+function buildEntries(bucket: R2Bucket, db: D1Database | undefined): Promise<StoryEntry[]> {
+  return db === undefined ? bucketEntries(bucket) : entriesFromTables(db);
+}
+
+/** Slice 786 B3: the kept copy of the finished list, whatever its age, for when the tables can't be read; one log line says so. Null when there is none. */
+async function keptList(bucket: R2Bucket): Promise<readonly StoryEntry[] | null> {
+  const kept = await readListFile(bucket);
+  if (kept === null) return null;
+  console.warn(`book list: served from the kept file, written ${Math.round((Date.now() - kept.at) / 60_000)} minutes ago`);
+  return kept.entries;
+}
+
+/** Slice 786 B3: writes the finished list as the kept file, from a good non-empty read only. Never throws. */
+export async function writeKeptList(bucket: R2Bucket, db: D1Database): Promise<boolean> {
+  try {
+    return await writeListFile(bucket, await entriesFromTables(db, ReadFrom.Primary)); // the primary: a lagging read copy must not become the file the outage serves
+  } catch (error) {
+    console.warn(`book list: the kept file was not written, the tables could not be read (${errorName(error)})`);
+    return false;
+  }
+}
+
+/** Slice 786 B3: writes the kept file when it does not exist yet (the first hourly run after the deploy changes nothing and would never write it). */
+export async function writeKeptListIfMissing(bucket: R2Bucket, db: D1Database): Promise<boolean> {
+  return (await listFileExists(bucket)) ? false : writeKeptList(bucket, db);
+}
+
+/** Slice 643 (786 B): the daily cron's work (worker/index.ts): ranks the listed books (from the tables) by their play counts, saves the day's tags in `book_tags`, then writes the kept list. */
 export async function refreshStoreTags(env: { DOWNLOADS?: R2Bucket; STATS?: D1Database }, now: number = Date.now()): Promise<void> {
-  if (env.DOWNLOADS === undefined || env.STATS === undefined) {
-    console.warn("store tags: skipped, no DOWNLOADS or STATS binding");
+  if (env.STATS === undefined) {
+    console.warn("store tags: skipped, no STATS binding");
     return;
   }
-  await computeStoreTags(env.STATS, tagCandidates(await readEntries(env.DOWNLOADS)), now);
+  await computeStoreTags(env.STATS, await readTagCandidates(env.STATS), now);
+  if (env.DOWNLOADS !== undefined) await writeKeptList(env.DOWNLOADS, env.STATS);
 }
 
 async function mapWithConcurrency<T, R>(items: readonly T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
@@ -876,14 +908,6 @@ function sharedKey(): Request {
 
 function errorName(error: unknown): string {
   return error instanceof Error ? error.name : typeof error;
-}
-
-/** A shared copy is trusted only when every entry has the fields the list and the Sonos tracks read (a deploy that changes them also bumps `SHARED_SCHEMA_VERSION`). */
-function isEntryShape(value: unknown): value is StoryEntry {
-  const entry = value as Partial<StoryEntry> | null;
-  if (typeof entry !== "object" || entry === null) return false;
-  const meta = entry.meta as Partial<StoryMeta> | undefined;
-  return typeof entry.id === "string" && typeof entry.version === "number" && typeof entry.hasCover === "boolean" && typeof meta === "object" && meta !== null && typeof meta.title === "string" && typeof meta.language === "string";
 }
 
 function parseShared(body: unknown): CachedStories | null {
@@ -932,7 +956,7 @@ async function plainEntries(bucket: R2Bucket, db: D1Database | undefined): Promi
     keepNewest(cache, bucket, built);
     return built.entries;
   } catch {
-    return null;
+    return keptList(bucket); // not kept in the isolate: the next request tries the tables again
   }
 }
 
@@ -1011,7 +1035,7 @@ function recentlyFailed(bucket: R2Bucket): boolean {
 async function storedMeanwhile(bucket: R2Bucket, runtime: CatalogueRuntime): Promise<readonly StoryEntry[] | null> {
   const own = sharedCache.get(bucket);
   if (own !== undefined && Date.now() - own.at < SHARED_HOLD_MS) return own.entries;
-  return (await readShared(runtime))?.entries ?? null;
+  return (await readShared(runtime))?.entries ?? keptList(bucket);
 }
 
 /**
