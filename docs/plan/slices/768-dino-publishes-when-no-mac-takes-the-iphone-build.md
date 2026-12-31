@@ -1,7 +1,7 @@
 ### Slice 768 — Dino releases Android and Windows when GitHub gives no Mac to the iPhone build
 **Product:** Dino
 
-*Plan-cleanup check 2026-12-31: run live, the *Watch* fired and passed. The result word is `abandoned` (job log and summary, attempt 2) in release runs 52748132566 (2026-12-30, published `dino-v1.151.0`) and 52868329546 (2026-12-31, published `dino-v1.152.1`); both releases have no `.ipa`, TestFlight was skipped, and the next release run of each built iOS. "Not yet run live" below is history. The Watch line is removed from `plan.md`.*
+*Plan-cleanup check 2026-12-31: run live, the *Watch* fired and passed. The result word is `abandoned` (job log and summary, attempt 2) in release runs 52748132566 (2026-12-30, published `dino-v1.151.0`) and 52868329546 (2026-12-31, published `dino-v1.152.1`); both releases have no `.ipa`, TestFlight was skipped, and the next release run of each built iOS. "Not yet run live" below is history. The Watch line is removed from `plan.md`. Again on 2026-12-31, release run 52961676290 (1.152.4, attempt 2): no macOS runner took the iOS build, so no TestFlight upload; Android, Windows and the GitHub release published (`store-listing-text-check` red as before: unreserved Microsoft titles).*
 
 *Built 2026-12-29, merged as PR #2777 (4d91978d8) with `[skip ci]`; not yet run live.* The next batched release run on `main` uses the new workflow file.
 
