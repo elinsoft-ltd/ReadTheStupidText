@@ -38,6 +38,19 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 793: Dino: new books only via Dino Plus (parts A and C) ([slice](slices/793-dino-new-books-are-dino-plus-only.md))
+- [session] Part A (A5): after the merge the `dino-store.yml` run succeeds, and https://dinoreader.sirous.uk/api/stories lists the five held books with no `productId` and the 23 older books with theirs unchanged.
+- [session] Part A: each of the five held books passes the audio gate on that run; only the A5 live read shows it.
+- [chrome] Part C: after the merge and the Workers Builds deploy, https://dino.elinsoft.co.uk/ and https://dino.elinsoft.co.uk/privacy show the "some books" wording.
+- [chrome] Part C: once the five books are listed with no `productId`, https://dino.elinsoft.co.uk/books shows Dino Plus for them and a price for the books that keep their product.
+
+### Slice 791: Dino: the old Mac TestFlight upload job is removed ([slice](slices/791-dino-remove-mac-testflight-job.md))
+- [session] The next Dino release run uses the changed `release-dino.yml`, with the Mac job gone, and its `testflight-submit-dino` upload is green.
+
+### Slice 790: Dino: unreleased iOS builds and unstamped test builds stay out of the production usage counts ([slice](slices/790-dino-test-installs-out-of-usage-counts.md))
+- [session] After a Workers Builds run of `main` and the next Dino release: a build above the public version lands in `dino_usage_beta` and none of its rows in `dino_usage`.
+- [phone] The `.dbg` rule reads the real package id on a phone (no device check was run; the pure rule is covered in `UsageEligibilityTests`).
+
 ### Slice 775: Dino: new books on the child's shelf, the preview's end, the book page (part D) ([slice](slices/775-dino-shelf-preview-book-page.md))
 - [phone] `store-preview`, `subscription-renew` and `dino-plus-page` on the S21.
 - [phone] The book page's look on a 360 x 640 phone with the offer, long translations (de, ru, fa, ar) and large text.
