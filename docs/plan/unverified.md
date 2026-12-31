@@ -38,6 +38,25 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 774: Dino: the lock asks once per visit, with a multiplication in words (part A) ([slice](slices/774-dino-lock-once-per-visit.md))
+- [phone] A1 on the S21: the real buying sheet (which lifecycle events, open 3 minutes, password or bank screen), with a real store account and a test-track or released build; also confirms the 5 second `ResumeGrace`.
+- [owner] **You:** wait for the first iPhone build newer than 1.152.0 (dino-v1.152.0 does not hold PR 2837), install it from [TestFlight](https://testflight.apple.com/v1/app/6825053435), unlock the shelf, press Buy on a paid book, enter your password if asked, leave Apple's sheet open 3 minutes, then cancel it and say whether the shelf is still unlocked. After that an agent writes the result into Slice 774 A1. (read 2026-12-30: no iPhone attached to this PC and no tool drives its screen)
+- [session] After the first Microsoft Store release newer than 1.152.0 is installed on this PC (read 2026-12-30: installed Store app 1.150.16.0, and dino-v1.152.0 does not hold PR 2837), an agent unlocks the shelf, opens the buying sheet of a paid book, leaves it 3 minutes, cancels without buying and records whether the shelf is still unlocked: https://apps.microsoft.com/detail/9N9VHRLCZXN5 . A password or bank screen is the owner's to do if the sheet asks for one.
+- [session] The lock flows on an iPhone build: the code compiles, nothing ran on iOS.
+
+### Slice 782: Dino: the spoken "story of" lines have wrong grammar in five languages ([slice](slices/782-dino-story-of-lines-grammar.md))
+- [session] The 250 new story-of clips (de, fr, it, pt, pl) were made and matched by hash, not heard. Among them, in pt and pl, the `destination-seagull-island` title has its own colon, so both lines carry two colons ("Agora, a história: Destino: Ilha das Gaivotas."): worth one listen.
+- [phone] `reading-sound-retry-on-open` and `reading-sound-failed-404` were not run with an app at reader 3.
+- [session] The sound packs of reader 3 are not published yet: after `dino-store.yml`, `schema-packs-gate` has to pass before the Dino release.
+
+### Slice 764: Dino on Windows: one window however often it is started, and a start that is not slow ([slice](slices/764-dino-windows-starts-twice-and-slowly.md))
+- [session] On a quiet PC (PC lock), run `dino-start-time -Processors 2` back to back on a build of `main` from before this slice and on the merged one; if the warm median is over 0.3 s slower, find the step.
+- [session] The start time with the VM's default core count.
+- [session] The start picture takes no focus, has no taskbar button and stays under the app's window (no check looks at these).
+- [session] `dino-force-end` passed on the first fixed package `de1bb1aaa35a`; it has not run on the final one.
+- [session] `start_time` has not been seen in live data: no VM check reads it (see the slice's *Watch* line in Verification).
+- [session] The Windows App SDK and Win32 calls were written from memory in the cloud session. The Windows build and the VM runs prove only what they exercised; which thread `Activated` comes on and whether `UnregisterKey` leaves no gap in every timing are not proven.
+
 ### Slice 783: Dino: the Microsoft Store takes the listing texts, and a refused update says why ([slice](slices/783-dino-msstore-listing-update-refused.md))
 - [session] That the Store takes the text, the printed reason and the red `store-listing-text-check` job (and `-v` on `submission update`) can only be seen at the next Dino release: see the slice's *Watch*.
 
@@ -85,8 +104,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 771: Dino on Sonos: every book plays with Dino Plus, and each starts and ends with its name ([slice](slices/771-dino-sonos-needs-dino-plus.md))
 - [phone] D5: the Plus trip and Connect with a real plan against the real Sonos on the S21, and whether the waiting Sonos activity survives the trip (unproven). Needs the release that holds part C. Not an owner step.
 - [phone] D5: the rebuilt listening tracks (name at the start, ending at the end) are not yet heard on a real Sonos (part E). Not an owner step.
-- [phone] D5: part D's Sonos listing without the Free shelf and the access words, on a real Sonos (no device check was run). Not an owner step.
-- [phone] Part G: a free and a paid book played to the end on the real Sonos each give one `book_listened` row (the Worker half is live, can run now). Not an owner step.
+- [phone] D5: part D's Sonos listing without the Free shelf and the access words, on a real Sonos. Seen right on 2026-12-30 16:52Z in the home rows and the visible Ages 1-5 rows; the other shelves were not opened. Not an owner step.
+- [phone] Part G: a free and a paid book played to the end on the real Sonos each give one `book_listened` row (the Worker half is live; the one report since was skipped as `no_id`, see part D's `resume:`; only when nobody is using the speaker). Not an owner step.
 - [phone] Part G: "Reauthorize account" on Android with the store app, after the release that holds PR #2838 (the probe used the Debug build and a link without a proof). Not an owner step.
 - [phone] D5: the new spoken message playing on the real Sonos (its words are accepted by the owner), with the rule on. Not an owner step.
 - [owner] **You:** press "Reauthorize account" once on your iPhone | In the Sonos app on your iPhone, open Dino Reader's account and press "Reauthorize account" once. It can be done now with Dino 1.150.18 from TestFlight (https://testflight.apple.com/v1/app/6825053435); say whether Sonos ends on its account page or shows an error. (no signed-in device: it needs your iPhone and your real Sonos, and nothing on this PC drives a real iPhone's screen)
@@ -111,6 +130,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 729: Dino: build the iOS app with Xcode 27.3 ([slice](slices/729-dino-ios-xcode-27-3.md))
 - [x] ~~[owner] **You:** Install .NET SDK 11.0.101 on this PC~~ Done (owner, 2026-12-30: "installed donet"). Checked 2026-12-30: `dotnet --list-sdks` shows 11.0.101 next to 11.0.100, and outside the repo `dotnet workload list` reports workload version 11.0.101.2 with android, ios, maccatalyst, maui-android, maui-ios and maui-windows. Moving `global.json`, `tools/cloud/ensure-dotnet.sh` and its test to 11.0.101 is Slice 729's own work (draft PR #2747). The original step: paste this into PowerShell and press Yes on the one Windows prompt: `Start-Process pwsh -Verb RunAs -ArgumentList '-NoExit','-Command','winget install -e --id Microsoft.DotNet.SDK.11 --version 11.0.101; if ($LASTEXITCODE -eq 0) { dotnet workload install android ios maccatalyst maui-android maui-ios maui-windows --version 11.0.101.2 }'` (it installs the [SDK](https://builds.dotnet.microsoft.com/dotnet/Sdk/11.0.101/dotnet-sdk-11.0.101-win-x64.exe) and then the workloads). Afterwards an agent checks `dotnet --list-sdks` and `dotnet workload list`, and `global.json`, `tools/cloud/ensure-dotnet.sh` and its test can move to 11.0.101.
+- [session] Light and dark on the iOS simulator, including a dark cold launch (neither the `dinoreader-ios-sim` workflow nor its flow switches the appearance).
+- [session] The signed device build and its TestFlight upload (next release; a *Watch* line, it does not hold the slice).
 
 ### Slice 762: Dino: the Microsoft Store's English name is still the old one ([slice](slices/762-dino-microsoft-store-english-name.md))
 - [chrome] That a release's `msstore submission update` carrying the English title "Dino: Kids Books & Stories" is published under that title, and that the same call accepts the German title from `de.md` (needs the next Dino Windows release).

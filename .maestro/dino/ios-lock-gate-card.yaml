@@ -73,7 +73,7 @@ onFlowComplete:
 - assertNotVisible:
     id: TileMore
 # Unlocked by hook: the chip and the "..." show.
-- openLink: "dino-test://unlock?seconds=600"
+- openLink: "dino-test://unlock"
 - extendedWaitUntil:
     visible: ".*Open in.*"
     timeout: 20000

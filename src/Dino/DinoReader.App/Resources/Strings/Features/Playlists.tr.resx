@@ -43,7 +43,6 @@
   <data name="Playlists_PreviousStory" xml:space="preserve"><value>Önceki masal</value></data>
   <data name="Playlists_NextStory" xml:space="preserve"><value>Sonraki masal</value></data>
   <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · masal {1} / {2}</value></data>
-  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>Kilit açık · {0} sn içinde kilitlenir</value></data>
   <data name="Playlists_Cancel" xml:space="preserve"><value>İptal</value></data>
   <data name="Playlists_AllBooksNote" xml:space="preserve"><value>Bu çalma listesi rafınızı kendiliğinden izler. Yalnızca müziği değiştirilebilir.</value></data>
   <data name="Playlists_SaveFailed" xml:space="preserve"><value>Çalma listesi kaydedilemedi. Birazdan yeniden deneyin.</value></data>

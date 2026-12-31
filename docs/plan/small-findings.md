@@ -4,6 +4,61 @@ Findings the reviewers marked small and nobody promoted, moved here from each me
 
 All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/750-dino-feedback-loop-2026-12-24-leftovers.md`, item A5): 8 were already fixed and deleted, 388 are in its parts B to U. Lines held by Slice 704 part A, 719 or 746 stay in those slices' files. The lines open on 2026-12-30 are in Slice 780. A new section goes below, newest first.
 
+### Slice 774: Dino: the lock asks once per visit, with a multiplication in words
+
+- src/Dino/DinoReader.App/Reading/PlaylistReading.cs:129 playlist next and previous lock the shelf (reviews/s774a-high.md #4)
+- src/Dino/DinoReader.App/GrownUpMode.cs:36 a forced-update takeover is counted as `lock_closed` `background` (reviews/s774a-high.md #5)
+- src/Dino/DinoReader.App/GrownUpMode.cs:43 `Background()` repeats `LockVisit.Background()` (reviews/s774a-high.md #6)
+- src/Dino/DinoReader.App/RateReminder/RateReminderHost.cs:176 comments still name the lock timer and lock hold (reviews/s774a-medium.md #6)
+- docs/analytics/events.md:86 `lock_closed` has no line in `site/dino/privacy.html` or `STORE.md` (reviews/s774a-high.md #8)
+- src/Dino/DinoReader.App/CornerTabs.cs:414 missing space (reviews/s774a-high.md #9)
+- src/Dino/DinoReader.App/RateReminder/RateReminderHost.cs:200 the guard also wraps the store call for a dismissed card (reviews/s774a-medium.md #3)
+- tests/Dino/DinoReader.Tests/UiUsageLockWiringTests.cs:15 deny-list words are raw substrings (reviews/s774a-medium.md #4)
+- src/Dino/DinoReader.App/App.xaml.cs:124 a recreated Android activity skips the late-sheet check (reviews/s774a-b3-medium.md #1)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:510 a failed shelf refresh delays a story's "Locked." (reviews/s774a-b3-medium.md #2)
+- src/Dino/DinoReader.Core/LockVisit.cs:57 the 5 second wall-clock grace is unconfirmed (reviews/s774a-b3-medium.md #3)
+
+### Slice 729: Dino: build the iOS app with Xcode 27.3
+
+- .maestro/dino/leave-book-stops-read.yaml:50 this flow, `default-view-per-book.yaml` and `ios-leave-book-stops-read.yaml` still open the locked `good-enough` (reviews/s729-high.md #1)
+- .github/workflows/dinoreader-windows.yml:300 the NuGet cache key holds neither the SDK version nor the workload set, so the new runtime packs are never saved (reviews/s729-high.md #2)
+- .github/workflows/dinoreader-windows.yml:186 the comment says `SDK_VERSION` and `WORKLOAD_SET` "must match each other", but they are now 11.0.101 and 11.0.101.2 (reviews/s729-high.md #3)
+- src/Dino/DinoReader.App/Platforms/iOS/IosSystemTheme.cs:28 the value is light until a scene connects, so a dark cold launch is to be confirmed on a device (reviews/s729-b3-medium.md #1)
+- src/Dino/DinoReader.App/Platforms/iOS/IosSystemTheme.cs:28 the cached style is used after the last scene is gone (reviews/s729-b3-medium.md #2)
+- tools/cloud/ensure-dotnet.sh:57 relies on the ascending order of `--list-sdks`; an image below the floor gives a misleading error (reviews/s729-b3-medium.md #4)
+
+### Slice 782: Dino: the spoken "story of" lines have wrong grammar in five languages
+
+- .claude/skills/add-dino-language/SKILL.md:20 still names the deleted `FlavourWords` ("nothing reads `FlavourWords`") (noted while building; also in reviews/s782-high.md, checked list)
+- docs/plan/slices/782-dino-story-of-lines-grammar.md:7 Touches lists `ReaderSchemaTests.cs`, which this slice does not edit (reviews/s782-medium.md #2)
+- src/Dino/DinoReader.Core/StoryEndingLine.cs:79 a title ending in "!" or "?" gives "?."; older than this slice, every language (reviews/s782-medium.md #3)
+- tools/dino/DinoReader.BookBuilder/FrozenReader.cs:298 the missed-line output names no book, language or reader (reviews/s782-high.md #1)
+- tools/dino/DinoReader.BookBuilder/FrozenReader.cs:175 the total for a reader without the language leaves out the spoken lines (reviews/s782-high.md #2)
+- tests/Dino/DinoReader.Tests/FrozenReaderSpokenTests.cs:50 only the `ending` line is tested, not `nowStory` or `title` (reviews/s782-high.md #3)
+- destination-seagull-island/audio/pt/manifest.json:1480 (and pl, in dino-content) a title with its own colon gives two colons in both story-of lines; worth one listen (reviews/s782-content-high.md #1)
+- .maestro/dino/reading-sound-getting.yaml:23 sends `skip-first-run` with no wait for the first-run screen; may flake (reviews/s782-check.md #1)
+- .github/workflows/tools-selftests.yml:212 the `lock` flag is read from `files-audio-alignment.txt` (files changed since that job last passed), but the job starts on the expanded list and `check-audio-record.mjs` compares with the pull request's base; so a second push that leaves `content.lock` alone, while another job's list still names it, starts the job without its `npm ci` and it fails (run 52803161309, 2026-12-30). The push after a failure takes the whole pull request again. Fix: always install, or set the flag from the pull request's own diff (found while shipping, cause read from the workflow)
+
+### Slice 764: Dino on Windows: one window however often it is started, and a start that is not slow
+
+- src/Dino/DinoReader.App/Platforms/Windows/SingleInstanceHost.cs:71 the redirect result is never read; a hung first copy makes later starts end silently (reviews/s764-high.md #2)
+- src/Dino/DinoReader.App/Platforms/Windows/SingleInstanceHost.cs:124 the window is read only from `Window.Created`, with no `HandlerChanged` fallback (reviews/s764-high.md #3)
+- src/Dino/DinoReader.App/Platforms/Windows/SingleInstanceHost.cs:90 two starts at once after a crash can open two windows (reviews/s764-high.md #4)
+- src/Dino/DinoReader.App/Platforms/Windows/SingleInstanceHost.cs:137 a start between the close and `Window.Destroying` opens no window (reviews/s764-high.md #5)
+- src/Dino/DinoReader.App/StartTimeWatch.cs:32 local times, so a clock change moves the count; the handler stays subscribed (reviews/s764-high.md #6)
+- tools/desktop-vm/checks/dino-force-end.ps1:136 the check can pass without the second start reaching the app (reviews/s764-medium.md #2)
+- tools/desktop-vm/checks/dino-force-end.ps1:12 wording left from the two-copies behaviour (reviews/s764-medium.md #3)
+- tools/desktop-vm/_common.ps1:413 the desktop wait returns at first sight of the shell, while logon work may still run (reviews/s764-medium-2.md #1)
+- tools/desktop-vm/_common.ps1:411 the desktop wait prints nothing (reviews/s764-medium-2.md #2)
+- tools/desktop-vm/_common.ps1:417 a timeout with no screenshot ends in an empty `screen:` (reviews/s764-medium-2.md #3)
+- src/Dino/DinoReader.App/StartTimeWatch.cs:22 the picture detail is read before `Close()`, a narrow race (reviews/s764-item6-medium.md #1)
+- src/Dino/DinoReader.App/Platforms/Windows/StartPicture.cs:134 nothing checks that the picture is visible, takes no focus and sits under the app's window (reviews/s764-item6-high.md #2)
+- src/Dino/DinoReader.App/Platforms/Windows/StartPicture.cs:35 the picture mutex and the single-instance key are claimed separately (reviews/s764-item6-high.md #3)
+- src/Dino/DinoReader.App/App.xaml.cs:113 a root page replaced before its first layout leaves the picture up to 60 s (reviews/s764-item6-high.md #4)
+- src/Dino/DinoReader.App/Platforms/Windows/StartPicture.cs:113 the window class has no cursor (reviews/s764-item6-high.md #5)
+- src/Dino/DinoReader.App/Platforms/Windows/StartPicture.cs:236 a throw inside the `Canvas` constructor leaks its GDI+ objects until the process ends (reviews/s764-item6-high.md #6)
+- src/Dino/DinoReader.App/Platforms/Windows/StartPicture.cs:409 the P/Invoke declarations were written with no documentation lookup (reviews/s764-item6-high.md #7)
+
 ### Slice 783: Dino: the Microsoft Store takes the listing texts, and a refused update says why
 
 - `.github/workflows/store-submit.yml:287` The publish output is printed only after `msstore publish` exits, so a stall that hits the step's 40-minute limit (or a cancel) leaves no output and no reason in the log (reviews/s783-b1-high.md #2)

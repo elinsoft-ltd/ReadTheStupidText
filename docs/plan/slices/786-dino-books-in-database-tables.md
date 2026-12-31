@@ -1,0 +1,365 @@
+### Slice 786 — Dino: the books live in database tables, the list answers at once, and the server's times reach Ninjalog
+
+**Product:** Dino
+
+*Planned (2026-12-30; 7 parts, refined with the owner the same day). Database design approved by the owner 2026-12-30: "ok, the design looks good". Order: A, B, C, D; E after A; F and G wait for nothing. Owner, 2026-12-30: "this is prioroty 8" and "Slice 786 is priority 8": the night run's priority, set to 8 of 10 in `night-priorities.json`, so its parts go before every slice at the default 5.*
+
+Owner, 2026-12-30:
+
+- "the lost of books and every details about them should be synced to database tables. I want a proper database design in 2nf form with proper indexes. books, authors, age range, price, tags, etc. they should all be in proper tables and they should be indexed based on needs. give the db design to me before you implement it. it is enough to update them every 1 hour if the books change."
+- "I have only twenty-something books, so with description and everything, I'm still shocked that it might take more than a few milliseconds to build the list."
+- On the logs: "if I have timeouts or anything else like this, it should show up there."
+
+Follows [Slice 754](754-dino-shop-always-shows-books-prices-and-buy.md) part A, which ended the crashes and made a list under 5 minutes old instant.
+
+**Untried:** how long one D1 read takes from far away, and whether a batch of reads in a D1 session is answered by a near read copy (A1); whether the build's Cloudflare key in GitHub may write to D1 (E1); what Google Play and Microsoft give per country (E1), and whether Apple keeps the normal price while an offer runs (E1); whether the Worker is told when a phone hangs up before the answer (C3)
+
+**Analytics:** no new app event. New Ninjalog index `api_requests`, written by the Worker, one row per answered request (part C): how fast is the server, where, did it have the list ready, did it fail, did the phone hang up. New Ninjalog index `book_sync`, one row per run of the book update (part C): did it run, what did it change. Agreed with the owner 2026-12-30 ("4- agree"): only real customers count; a new app version says whether it is a test build (part F), an older one is `unknown`, shown apart, and never sets off a speed alert
+
+**Migrations:** `worker/schema/books.sql`, new tables only, in `dino-stats`. The deploy applies every file of `worker/schema/` before the Worker, on each deploy (`D1_SCHEMA_GATE` read live 2026-12-30: 1), so the file must run any number of times. It never alters a table: a column added later needs its own step by hand first (docs/DEPLOYING.md)
+
+**Overlaps:** Slice 775 part B reads the prices of part E here, and its part E the `paperbacks` table; Slice 776 part A reads `author_names`. Those slices say so and wait for the part they need.
+
+## Found (2026-12-30)
+
+**The list is not in a database, so there is no index to miss.** It is worked out from file names in the R2 bucket each time (`worker/stories.ts`, `readEntries`). One build for 23 books:
+
+| Step | Work | One after another |
+| --- | --- | --- |
+| List every file under `dinoreader/stories/` | 6,329 names, 1,000 a page | 7 calls: each page needs the cursor of the page before |
+| Read each book's `meta.json` | 23 files, 282 KB in all | about 4 rounds |
+| Read the store tags (D1) | 1 small query | beside the two above |
+
+- The code asks for 24 `meta.json` at a time (`META_READ_CONCURRENCY`), but Cloudflare lets one request wait for 6 answers at once, R2 `get` and `list` included (<https://developers.cloudflare.com/workers/platform/limits/>, read 2026-12-30).
+- So about 11 waits in a row on a bucket in Western Europe (`WEUR`). The processor is busy about 0.14 s of it (two requests read). The rest is waiting on R2. The split between the 7 pages and the 4 rounds is worked out from the code, not timed.
+- **It grows with files, not books.** 5,358 of the files carry a version, and 3,870 of those (72%) are versions older than the newest of their kind. Each language and each republished book adds more.
+
+**Cloudflare Workers Logs**, `GET /api/stories`, 26 Dec 03:38 to 30 Dec 22:10 UTC, without GB, emulators, build machines and data centres (small numbers; the logs cannot tell every tester from a customer):
+
+- 325 good answers. 198 (61%) found no list finished in that Cloudflare location in the 5 minutes before. In the 3 days before Slice 754 it was 107 of 167 (64%): traffic is too thin for a 5 minute copy per location.
+- Time of those 198 at the median: FR 1.8 s, DE 1.6 s, DK 1.3 s, US 4.6 s, PK 6.1 s, AU 7.3 s, SG 7.5 s. Slowest 11.8 s.
+- 24 requests in 6 visits ended with the phone gone before the answer, after up to 6.3 s. Gave up or closed the app: not known.
+- No 5xx since the deploy. No answer took near the app's 45 s limit, so the `store:store_timeout` rows are not explained by this.
+- `wallTimeMs` also counts work done after the answer, so it overstates requests that were served from a copy. Only the 61% that waited for a build are quoted above.
+
+**Second check, against the code and the live list (2026-12-30, origin/main f98db61b7):**
+
+- **The publish job proves a book is live within about 2 minutes** (`publish-store-books.mjs --verify`, 7 tries, 20 s apart), and `--preview-behind` and `--live-state` decide from the live list too. A list up to 2 hours behind would fail every publish.
+- **A single book's sale is not counted today.** `worker/store-notifications/books.ts` reads at most 5 pages of 1,000 file names and then throws; the folder holds 6,329. The store gets a 503 and tries again. The buyer is not affected. Not seen yet: the only two sale rows of the last 40 days are Dino Plus, which needs no book (part G).
+- **What the list sends that the first design had no place for:** `added`, which is another day than `addedAt` for 5 of the 23 books (now `books.added_on`).
+- **Rules of today's list:** `titles` and `creditsByLanguage` never hold the original language, `blurbs` does; `title` and `credits` are the original language's row. `authors` is null for all 23 books, so "Elham Shafiei Gol & Ashkan Sirous" is one string. "Traditional" (10 books) is not a writer.
+- **The product rules are code,** not data (`worker/products.ts`: the plans, the print products, no bundle yet).
+- **Replacing a book's row deletes its paperback links** (`INSERT OR REPLACE` sets off `ON DELETE CASCADE`; run in SQLite 2026-12-30: 1 row, then 0). An update in place keeps them.
+- **Read copies near the reader** cost nothing extra but must be switched on for the database, and only a query sent through a D1 session uses them (<https://developers.cloudflare.com/d1/best-practices/read-replication/>).
+- **The copy kept in a location lasts 30 minutes** and Cloudflare may drop it sooner, so it cannot be the answer when the database is down.
+- `request.signal` needs the flag `enable_request_signal`: our compatibility date is 2026-10-01, and it is on by itself only from 2026-11-17 (<https://developers.cloudflare.com/workers/configuration/compatibility-flags/>).
+- The app's requests carry no version and no sign of a test build. The app itself knows (`UsageGate`).
+
+## Database design (approved by the owner, 2026-12-30)
+
+18 tables in the existing D1 database `dino-stats`, beside the play counts the tags are worked out from. Every table is in second normal form, and third: a column depends on the whole key and on nothing but the key.
+
+| Table | One row is | Key |
+| --- | --- | --- |
+| `books` | a book: access, version, pages, minutes, date added, download sizes | `book_id` |
+| `book_texts` | a book's title, blurb and credit in one language | book, language |
+| `languages` | a language, with its place in the list | `language_code` |
+| `age_ranges` | an age range, such as 1 to 5 | `age_range_id` |
+| `authors` | a writer | `author_id` |
+| `author_names` | a writer's name in one language | author, language |
+| `book_authors` | a writer of a book, in order | book, author |
+| `themes`, `book_themes` | a theme; a book's theme | code; book, theme |
+| `tags`, `book_tags` | New, Kids' favourite, Popular; a book's tag now | code; book, tag |
+| `book_sound_versions` | facts about a book's sound in one language: version, size, length (the sound file stays in the bucket) | book, language |
+| `book_sound_older_readers` | an older app reader that can play that sound | book, language, reader |
+| `products` | something sold in the stores | `product_id` |
+| `product_books` | a book a product unlocks | product, book |
+| `store_countries` | a store in a country, with its currency | store, country |
+| `product_prices` | a normal or offer price, with its dates | product, store, country, type, first day |
+| `paperbacks` | a book's Amazon link in one language | book, language |
+
+Where 2NF decided the shape:
+
+- Currency depends on the store and country only, which is part of the price's key. So it is in `store_countries`, not on every price.
+- An author's name in a language depends on the author, not the book. So it is in `author_names`, not beside `book_authors`.
+- Titles and blurbs depend on book and language together, so they leave `books`.
+
+Changed with the owner before the yes: a book's downloads are columns of `books` (they depend on the book alone), the sound tables say in their name that they hold no sound, and there is no index for "books with sound in a language", because the phone filters by itself.
+
+Added in the second check: `books.added_on` (the plain date older apps show), and "if not there yet" on every table and index. Nothing the owner approved was removed.
+
+Two tables hold facts that exist nowhere else: `author_names` and `paperbacks`. The book update never writes, empties or cascades into them.
+
+One column is kept as published although it repeats data: `books.author_line`, the combined line older apps show ("Traditional" and credits do not always follow from the authors).
+
+### Indexes, each for a named need
+
+Each primary key already serves "everything of this book". On top of those:
+
+| Index | Need |
+| --- | --- |
+| `books (is_listed, added_at DESC)` | the store list, newest first |
+| `books (age_range_id)` | books for an age |
+| `book_authors (author_id, book_id)` | an author's books |
+| `book_themes (theme_code, book_id)` | a theme's books |
+| `book_tags (tag_code, book_id)` | New, Popular |
+| `product_books (book_id, product_id)` | which products unlock this book (the paid check) |
+| `product_prices (store_code, country_code, product_id)` | one country's prices |
+
+Checked 2026-12-30 in SQLite (D1's engine) with 23 made-up books in 22 languages (prices left out of the last run): the script runs, every query of the list and all 6 needs above use an index or a primary key, and the whole list (8 queries, 1,633 rows) reads in about 1 ms. That is the engine alone, without the network to D1. With 23 books a full scan would be as fast; the indexes are for growth and for Slice 776.
+
+### Prices
+
+- A phone keeps showing the price Apple, Google or Microsoft gives it, because that is what the buyer pays. The tables never replace it.
+- **An offer (1.99 becoming 0.99)**, asked by the owner 2026-12-30: "what about showing offers,1.99 becoming 0.99". The offer is set in the stores, never here. The buyer sees ~~1.99~~ 0.99:
+  - Android and Windows: the store gives the phone both prices; nothing here is needed (Slice 775 part A, built; part D draws it).
+  - iPhone: Apple gives the phone only 0.99. The 1.99, its country and its dates come from `product_prices` (part E here, then Slice 775 part B). So part E is not left for last: it starts as soon as A is merged, beside B.
+  - The job runs once a day, and by hand right after an offer is set. A missing or late price shows plain 0.99, never a wrong crossed-out price.
+- The tables are for what the phone cannot know or we cannot see: an iPhone's normal price beside an offer (Slice 775 part B), the website, and checking that a book has a price in a country.
+- Prices are not in the book files, so the hourly book sync cannot fill them. Part E does.
+
+### Script
+
+```sql
+CREATE TABLE IF NOT EXISTS languages (
+  language_code TEXT PRIMARY KEY,               -- 'en', 'fa'
+  list_order    INTEGER NOT NULL UNIQUE         -- older apps read only the first 20
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS age_ranges (
+  age_range_id INTEGER PRIMARY KEY,
+  age_min      INTEGER NOT NULL,
+  age_max      INTEGER NOT NULL,
+  UNIQUE (age_min, age_max),
+  CHECK (age_min BETWEEN 0 AND 18 AND age_max BETWEEN age_min AND 18)
+);
+
+CREATE TABLE IF NOT EXISTS books (
+  book_id           TEXT PRIMARY KEY,           -- the store id, 32 hex characters
+  original_language TEXT NOT NULL REFERENCES languages,
+  age_range_id      INTEGER REFERENCES age_ranges,
+  access            TEXT NOT NULL CHECK (access IN ('free', 'paid')),
+  author_line       TEXT,                       -- the one line older apps show, as published
+  version           INTEGER NOT NULL,           -- the package version on offer
+  format_version    INTEGER NOT NULL,           -- the .dino format
+  page_count        INTEGER,
+  minutes           INTEGER,
+  standard_bytes    INTEGER,                    -- download sizes; null hd or quick: not offered
+  hd_bytes          INTEGER,
+  quick_bytes       INTEGER,
+  has_preview       INTEGER NOT NULL DEFAULT 0 CHECK (has_preview IN (0, 1)),
+  added_at          TEXT,                       -- ISO 8601, UTC
+  added_on          TEXT,                       -- the plain date older apps show; can be another day than added_at
+  has_cover         INTEGER NOT NULL DEFAULT 0 CHECK (has_cover IN (0, 1)),
+  inside_pictures   INTEGER NOT NULL DEFAULT 0 CHECK (inside_pictures BETWEEN 0 AND 3),
+  is_listed         INTEGER NOT NULL DEFAULT 1 CHECK (is_listed IN (0, 1)),
+  source_hash       TEXT NOT NULL,              -- the sync writes a book only when this changes
+  updated_at        TEXT NOT NULL
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS ix_books_listed_added ON books (is_listed, added_at DESC);
+CREATE INDEX IF NOT EXISTS ix_books_age_range    ON books (age_range_id);
+
+CREATE TABLE IF NOT EXISTS book_texts (
+  book_id       TEXT NOT NULL REFERENCES books ON DELETE CASCADE,
+  language_code TEXT NOT NULL REFERENCES languages,
+  title         TEXT,
+  blurb         TEXT,
+  credit_line   TEXT,
+  PRIMARY KEY (book_id, language_code)
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS authors (
+  author_id INTEGER PRIMARY KEY,
+  name      TEXT NOT NULL UNIQUE COLLATE NOCASE
+);
+CREATE TABLE IF NOT EXISTS author_names (
+  author_id     INTEGER NOT NULL REFERENCES authors ON DELETE CASCADE,
+  language_code TEXT NOT NULL REFERENCES languages,
+  name          TEXT NOT NULL,
+  PRIMARY KEY (author_id, language_code)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS book_authors (
+  book_id   TEXT NOT NULL REFERENCES books ON DELETE CASCADE,
+  author_id INTEGER NOT NULL REFERENCES authors,
+  position  INTEGER NOT NULL,
+  PRIMARY KEY (book_id, author_id)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS ix_book_authors_author ON book_authors (author_id, book_id);
+
+CREATE TABLE IF NOT EXISTS themes (
+  theme_code TEXT PRIMARY KEY                   -- 'bedtime', 'animals', 'funny', 'fairy-tales'
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS book_themes (
+  book_id    TEXT NOT NULL REFERENCES books ON DELETE CASCADE,
+  theme_code TEXT NOT NULL REFERENCES themes,
+  position   INTEGER NOT NULL,
+  PRIMARY KEY (book_id, theme_code)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS ix_book_themes_theme ON book_themes (theme_code, book_id);
+
+CREATE TABLE IF NOT EXISTS tags (
+  tag_code TEXT PRIMARY KEY,                    -- 'New', 'KidsFavourite', 'Popular'
+  priority INTEGER NOT NULL UNIQUE
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS book_tags (
+  book_id  TEXT NOT NULL REFERENCES books ON DELETE CASCADE,
+  tag_code TEXT NOT NULL REFERENCES tags,
+  PRIMARY KEY (book_id, tag_code)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS ix_book_tags_tag ON book_tags (tag_code, book_id);
+
+CREATE TABLE IF NOT EXISTS book_sound_versions (
+  book_id        TEXT NOT NULL REFERENCES books ON DELETE CASCADE,
+  language_code  TEXT NOT NULL REFERENCES languages,
+  version        INTEGER NOT NULL,
+  bytes          INTEGER,
+  reader_version INTEGER,
+  listen_seconds INTEGER,
+  listen_take    INTEGER,
+  has_preview    INTEGER NOT NULL DEFAULT 0 CHECK (has_preview IN (0, 1)),
+  PRIMARY KEY (book_id, language_code)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS book_sound_older_readers (
+  book_id        TEXT NOT NULL,
+  language_code  TEXT NOT NULL,
+  reader_version INTEGER NOT NULL,
+  PRIMARY KEY (book_id, language_code, reader_version),
+  FOREIGN KEY (book_id, language_code) REFERENCES book_sound_versions ON DELETE CASCADE
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS products (
+  product_id  TEXT PRIMARY KEY,                 -- the id in Apple, Google and Microsoft
+  kind        TEXT NOT NULL CHECK (kind IN ('book', 'bundle', 'print', 'plan')),
+  price_group TEXT                              -- 'standard'; null for a product with its own price
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS product_books (
+  product_id TEXT NOT NULL REFERENCES products ON DELETE CASCADE,
+  book_id    TEXT NOT NULL REFERENCES books ON DELETE CASCADE,
+  PRIMARY KEY (product_id, book_id)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS ix_product_books_book ON product_books (book_id, product_id);
+
+CREATE TABLE IF NOT EXISTS store_countries (
+  store_code    TEXT NOT NULL CHECK (store_code IN ('apple', 'google', 'microsoft')),
+  country_code  TEXT NOT NULL,                  -- 'GB'
+  currency_code TEXT NOT NULL,                  -- 'GBP'
+  PRIMARY KEY (store_code, country_code)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS product_prices (
+  product_id    TEXT NOT NULL REFERENCES products ON DELETE CASCADE,
+  store_code    TEXT NOT NULL,
+  country_code  TEXT NOT NULL,
+  price_type    TEXT NOT NULL CHECK (price_type IN ('normal', 'offer')),
+  valid_from    TEXT NOT NULL,
+  valid_to      TEXT,                           -- null: no end date
+  amount_micros INTEGER NOT NULL CHECK (amount_micros >= 0),
+  PRIMARY KEY (product_id, store_code, country_code, price_type, valid_from),
+  FOREIGN KEY (store_code, country_code) REFERENCES store_countries
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS ix_product_prices_country ON product_prices (store_code, country_code, product_id);
+
+CREATE TABLE IF NOT EXISTS paperbacks (
+  book_id       TEXT NOT NULL REFERENCES books ON DELETE CASCADE,
+  language_code TEXT NOT NULL REFERENCES languages,
+  url           TEXT NOT NULL,
+  updated_at    TEXT NOT NULL,
+  PRIMARY KEY (book_id, language_code)
+) WITHOUT ROWID;
+```
+
+## Decisions
+
+Answered by the owner, 2026-12-30 ("1- ok, 2- agreed 3- ok, but what about showing offers,1.99 becoming 0.99 4- agree"):
+
+1. **A new or changed book shows within about 5 minutes,** as today. The publish job tells the server to update at once; the hourly update stays as the safety net.
+2. **Author names and paperback links live only in the database** and are changed by asking a session (a skill in Slice 776 part A and Slice 775 part E). Slices 775 and 776 wait for the tables.
+3. **Prices get their own part** and never hold up the list. A daily GitHub job fills them, so the Apple key stays off the server. A price Microsoft does not give stays empty.
+4. **Only real customers count** in the server times. New app versions say whether they are a test build; older ones are `unknown`, shown apart, and never set off a speed alert.
+
+By the planning session:
+
+5. The tables are the source for the list. The bucket stays the source of the files.
+6. The update writes a book only when its `source_hash` changed, always in place (`ON CONFLICT DO UPDATE`, never `INSERT OR REPLACE`). Books that are gone get `is_listed = 0`; rows are kept.
+7. A location serves its finished list for 5 minutes, as today. Older or missing: one read of the tables, all queries in one batch, in a D1 session so that a near read copy answers.
+8. Each update that changed something also writes the finished list as one file to the bucket. If the database cannot be read, that file is served, whatever its age.
+9. Covers, downloads, sound and paid checks keep reading the bucket fresh, as in Slice 754, so free or paid and a withdrawn book take effect there at once.
+10. `book_tags` replaces reading `store_tags`. New is still worked out when the list is built, so a new book is New at once; the daily job writes the other two.
+11. `authors` is filled for every book with a writer; "A & B" is two writers; "Traditional" is none. This is the one allowed difference in B4.
+12. The product rules stay in `worker/products.ts`; the update copies them into `products` and `product_books`. A plan unlocks every paid book, so it gets no row per book.
+
+## Work items
+
+**A. The tables and the book update**
+**Touches, part A:** `worker/schema/books.sql` (new) (over 20 lines), `worker/book-tables.ts` (new) (over 20 lines), `worker/book-tables.test.mjs` (new) (over 20 lines), `worker/book-sync.ts` (new) (over 20 lines), `worker/book-sync.test.mjs` (new) (over 20 lines), `worker/index.ts` (under 20 lines), `worker/stories.ts` (under 20 lines), `.github/scripts/publish-store-books.mjs` (under 20 lines), `.github/scripts/publish-store-books.test.mjs` (under 20 lines), `.github/workflows/dino-store.yml` (under 20 lines), `docs/DEPLOYING.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+**Waits for:** none
+
+Nothing reads the tables yet, so this part cannot change what a customer sees.
+
+- [ ] **A1.** Probe: switch read copies on for `dino-stats`, then time one batch of the list's 8 reads through a D1 session from Europe, the US, Asia and Australia, with and without the session. Write here the times and which copy answered. If a far batch takes over 300 ms, B2 serves the kept list first and refreshes it after the answer.
+- [ ] **A2.** `worker/schema/books.sql` as above, run by the deploy. The same file fills `languages` (order as in `OLDER_APP_LANGUAGES`, then the newer), `themes` and `tags` with "insert or ignore"; the update adds an age range or a writer the first time a book needs it. A theme the table does not know is logged and skipped, never a failed book. A test runs the file twice and compares languages, themes and tags with the lists in the code.
+- [ ] **A3.** The update: read the bucket as today's build does, compare hashes, write the changed books in one transaction. It writes nothing when a read fails, when it finds no book, or when more than half of the listed books are gone; each logs one line. Time and result of the last run go in the `meta` table. It runs on the hourly cron beside the rollup, each on its own, so one failing does not stop the other. Two updates at once: the older read never overwrites the newer.
+- [ ] **A4.** The publish job asks for the update after its upload and after a delisting, before `--verify`: `POST /api/stories/sync`, refused without the key `BOOK_SYNC_TOKEN` (made with `manage-secrets`; set in GitHub and on the Worker by the session, not the owner). A failed call fails the publish step with a clear line.
+- [ ] **A5.** Tests: an unchanged book writes no row; a changed title changes one book's rows; a changed book keeps its paperback links and its writer's names; a removed book is no longer listed; a half-read bucket changes nothing; two writers keep their order; no key or a wrong key is refused.
+
+**B. The list is read from the tables**
+**Touches, part B:** `worker/stories.ts` (over 20 lines), `worker/store-tags.ts` (over 20 lines), `worker/index.ts` (under 20 lines), `worker/alexa.ts` (under 20 lines), `worker/alexa-purchase.ts` (under 20 lines), `worker/sonos/catalogue.ts` (under 20 lines), `worker/sonos/views.ts` (under 20 lines), `worker/sonos-reporting.ts` (under 20 lines), `worker/store-notifications/books.ts` (over 20 lines), `worker/store-notifications/handler.ts` (under 20 lines), `worker/stories-catalogue.test.mjs` (over 20 lines), `worker/stories-contract.test.mjs` (under 20 lines), `worker/stories.test.mjs` (under 20 lines), `worker/store-tags.test.mjs` (under 20 lines), `worker/sonos.test.mjs` (under 20 lines), `worker/alexa.test.mjs` (under 20 lines), `worker/store-notifications.test.mjs` (over 20 lines), `worker/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+**Waits for:** A (reads its tables)
+
+- [ ] **B1.** Sonos, Alexa, Sonos play reports and Alexa purchases get the database (they are handed only the bucket today).
+- [ ] **B2.** The list, Sonos, Alexa, the daily tags and the sale notices read the tables. No customer request lists the bucket any more. The shared copy's version number goes up.
+- [ ] **B3.** The fallback file of decision 8, with a test where the database throws and the list still answers.
+- [ ] **B4.** Before the switch, compare the list built from the bucket with the one from the tables for every live book: same books, order and fields, for the app, Sonos and Alexa. Any difference but `authors` (decision 11) stops the switch. Write the result here.
+- [ ] **B5.** Tests: the worker tests' pretend database is a real SQLite (as in `store-tags.test.mjs`) with this schema. A book published now is in the list within 5 minutes; `--verify`, `--preview-behind` and `check-schema-packs.mjs` pass against it. Before and after the deploy, read the Cloudflare numbers of *Found* and write both here.
+
+**Done when**, over 3 days of customer requests outside GB: none read the bucket for the list, the median is under 200 ms and 95 in 100 are under 500 ms. (The first plan said a median under 100 ms, with a copy served for an hour; with 5 minutes more requests read the tables. A1's numbers correct this line.)
+
+**C. The server's times and errors in Ninjalog**
+**Touches, part C:** `worker/api-timing.ts` (new) (over 20 lines), `worker/api-timing.test.mjs` (new) (over 20 lines), `worker/index.ts` (under 20 lines), `worker/stories.ts` (under 20 lines), `worker/book-sync.ts` (under 20 lines), `wrangler.jsonc` (under 20 lines), `wrangler.workers-dev.jsonc` (under 20 lines), `docs/analytics/ninjalog-queries.md` (under 20 lines), `worker/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+**Waits for:** B (reports where its list came from)
+
+- [ ] **C1.** One row per answered request to index `api_requests`: `route` (a closed list with every `/api/stories` route: `stories`, `cover`, `inside`, `download`, `audio`, `listen`, `preview`, `preview_audio`, `print_access`, `subscription`, `windows_ticket`, `purchase_test`, `sync`; and `app_config`, `sonos`, `alexa`, `other`), `status`, `ms` (from the request's start to the answer's headers, never the work after it), `source` for the list (`isolate`, `location`, `database`, `file`, `none`), `country`, `colo`, `client` (`ios`, `android`, `windows`, `speaker`, `other`), `build` (`release`, `test`, `unknown`; curl, node, emulators and the publish job are `test`).
+- [ ] **C2.** Sent after the answer through `postDocumentToIndex` with its 3 s limit and the switch `NINJALOG_ENABLED`. A failure never changes an answer. No IP, no user agent text, no book id, no session. Count a day's rows against the Ninjalog plan's limit first; if covers alone would pass it, send 1 in 10 good covers with that rate on the row, and every failure.
+- [ ] **C3.** Probe: with `enable_request_signal` in both wrangler files, does the Worker learn that the phone hung up? If yes, such a request is a row with `outcome` = `client_gone` and its `ms`; if no, write that here and read hang-ups from Cloudflare only.
+- [ ] **C4.** One row per book update to index `book_sync`: `trigger` (`hourly`, `publish`), `result` (`ok`, `unchanged`, `refused`, `failed`), `changed`, `listed`, `ms`.
+- [ ] **C5.** Tests: the closed lists, a row for a 503, a thrown error is a row with status 500, nothing sent with the switch off, no field beyond the lists above, no label is `unknown`, never `release`. Check whether the privacy page needs a line for server timings.
+
+**D. Dashboard and alerts**
+**Touches, part D:** `docs/analytics/ninjalog-queries.md` (under 20 lines); the rest is the Ninjalog dashboard `api-health` and its alerts
+**Waits for:** C (shows its rows)
+
+Start condition: part C has been live for a day, so D2 has rows to test against. A session that starts earlier ends with a `no-try` line.
+
+- [ ] **D1.** On the Ninjalog dashboard `api-health` (built 2026-12-30 from what phones report): median and 95th percentile of `ms` by route and by country, share of lists by `source`, 5xx by route, hang-ups, the last book updates. `release` and `unknown` are shown apart; `test` is never shown.
+- [ ] **D2.** Alerts beside `api-timeouts-24h` and `api-errors-24h`: more than 2 answers of 500 or above in 24 hours, `release` and `unknown`; the list's 95th percentile over 1 s in 24 hours, `release` only and from 20 answers up; no `ok` or `unchanged` book update for 3 hours. Backtest each on the first day's rows and adjust the numbers before saving.
+
+**E. Prices per country, and the normal price beside an offer**
+**Touches, part E:** `.github/scripts/book-prices.mjs` (new) (over 20 lines), `.github/scripts/book-prices.test.mjs` (new) (over 20 lines), `.github/workflows/dino-book-prices.yml` (new) (over 20 lines), `.github/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+**Waits for:** A (fills its tables)
+
+- [ ] **E1.** Probe, read only, for 2 live books on each store; write here what comes back per country. Apple: `GET /v1/inAppPurchasePriceSchedules/{id}/manualPrices` and `/automaticPrices` (does the normal price stay while an offer runs?). Google: `oneTimeProducts` and their offers, price per region. Microsoft: the add-on's submission; its reference says accounts with per-market prices may get an unknown price step. Also: may the GitHub job's Cloudflare key write to D1? If not, the session gives it that right with the stored key, or the job posts to the Worker with the key of A4.
+- [ ] **E2.** The job, once a day and by hand: reads every paid book's prices and offers with their dates and fills `store_countries` and `product_prices`. It only reads from the stores. A failed store leaves that store's old rows, and the run says which store failed.
+- [ ] **E3.** If Apple does not give the normal price while an offer runs, the job keeps the last normal price it read itself; an offer never overwrites a normal row.
+- [ ] **E4.** The job warns when an offer breaks the EU rule (Directive 98/6/EC, article 6a): the crossed-out price must be the lowest of the 30 days before it.
+- [ ] **E5.** Tests: an offer with dates becomes one offer row beside the normal one; an offer that ended is no longer current; two currencies never mix; Apple's three-letter countries are stored as two letters; a failed store changes nothing.
+
+**F. The app says whether it is a test build**
+**Touches, part F:** `src/Dino/DinoReader.App/StoreClient.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Usage/UsageGate.cs` (under 20 lines), `src/Dino/DinoReader.Core/ClientLabel.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/ClientLabelTests.cs` (new) (over 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+**Waits for:** none
+
+- [ ] **F1.** Each request to our server carries one short label: platform, app version, `release` or `test`. It is `test` exactly when the app would not send usage counts as a real customer (`UsageGate`: Debug, emulator, test lab, test install, TestFlight), so there is one rule. Nothing about the person or the device is in it. Android, iPhone and Windows in the same change.
+- [ ] **F2.** Tests: each kind of test install gives `test`, a store build gives `release`, an unreadable install gives `test`; the label holds the three parts and nothing else.
+
+**G. A single book's sale is counted**
+**Touches, part G:** `worker/store-notifications/books.ts` (under 20 lines), `worker/store-notifications.test.mjs` (over 20 lines)
+**Waits for:** none
+
+- [ ] **G1.** `worker/store-notifications/books.ts` reads the whole folder (page after page until the end, no limit of 5,000 files), so the first sale of a single book is counted before the tables arrive. B2 then replaces the read. Test: a folder of 7 pages with the book on the last one resolves it.
+
+## Verification
+
+- `node .github/scripts/test-map.mjs run` is green for each part.
+- After A: publish a changed book and see it in the tables at once; change one without the publish call and see it after the next hourly run.
+- After B: a published book is in the live list within 5 minutes.
+- After C: a request made by hand shows in `api_requests` with the right route, status and `build=test`, and each hourly update shows in `book_sync`.
+- After E: `product_prices` holds a normal price of every paid book for Apple and Google in GB. A real offer is checked when the owner first runs one.
+- After G: the Worker tests; the next single-book sale shows as a `store` row.

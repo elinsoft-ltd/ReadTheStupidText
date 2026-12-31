@@ -4,11 +4,11 @@ using DinoReader.Core;
 
 namespace DinoReader.BookBuilder;
 
-/// <summary>One manifest entry as the check needs it: the piece position, the text hash the app compares and the text (for the message).</summary>
-internal sealed record ManifestEntry(int Index, string Hash, string? Text, string? Clip = null);
+/// <summary>One manifest entry as the check needs it: the piece position, the text hash the app compares, the text, and (Slice 784) the <c>say</c> the voice read instead and the variant (which service made the clip).</summary>
+internal sealed record ManifestEntry(int Index, string Hash, string? Text, string? Clip = null, string? Say = null, string? Variant = null);
 
 /// <summary>Slice 688: one entry of the manifest's <c>spoken</c> section (title, ending or nowStory): the text hash the app compares, the clip file and the <c>say</c> the generator read instead, when it had one.</summary>
-internal sealed record ManifestSpoken(string Kind, string Hash, string? Clip, string? Say);
+internal sealed record ManifestSpoken(string Kind, string Hash, string? Clip, string? Say, string? Text = null, string? Variant = null);
 
 /// <summary>
 /// The verdict on one book (Slice 277): its stem and store id, the gaps found (one line each) and the tool error if the check itself failed. A book is complete only with no gap and no tool error;
@@ -37,8 +37,11 @@ internal static class AudioAlignment
     private const string LangField = "lang";
     private const string KindField = "kind";
     private const string SayField = "say";
+    private const string LinesKey = "lines";
     private const string HashField = "hash";
     private const string ClipField = "clip";
+    private const string TextField = "text";
+    private const string VariantField = "variant";
 
     /// <summary>
     /// Checks the named books (all with an audio folder when none is named). Prints one line per problem, naming the book and language, and returns 1 when there is any.
@@ -192,9 +195,32 @@ internal static class AudioAlignment
 
         SentenceListing listing = SentenceDump.Build(stem, story, language);
         Func<string, long?> size = clip => AudioCoverage.SizeInFolder(folder, clip);
-        IReadOnlyDictionary<string, string> says = SpokenSaysIn(Path.Combine(folder, "..", "..", AudioPacks.CastFile), language);
         string castPath = Path.Combine(folder, "..", "..", AudioPacks.CastFile);
-        return AudioCoverage.Gaps(ReadEntries(json), listing.Sentences, size).Concat(AudioCoverage.SpokenGaps(ReadSpoken(json), listing.Spoken ?? [], says, size)).Concat(SpokenCastProblems(castPath)).ToList();
+        IReadOnlyList<ManifestEntry> entries = ReadEntries(json);
+        IReadOnlyDictionary<string, ManifestSpoken>? spoken = ReadSpoken(json);
+        IReadOnlyList<SpokenBookLine> spokenLines = listing.Spoken ?? [];
+        SayWords words = SayWords.For(language); // Slice 784
+        IReadOnlyDictionary<string, string> says = words.WithListed(SpokenSaysIn(castPath, language), spoken, spokenLines);
+        return AudioCoverage.Gaps(entries, listing.Sentences, size).Concat(AudioCoverage.SpokenGaps(spoken, spokenLines, says, size)).Concat(SpokenCastProblems(castPath)).Concat(words.Problems(entries, spoken, OwnSaysIn(castPath, language))).ToList();
+    }
+
+    /// <summary>Slice 784: every own <c>say</c> the cast has for one language, of <c>lines</c> and <c>spoken</c>, NFC-trimmed as the generator sends and records it.</summary>
+    internal static IReadOnlySet<string> OwnSaysIn(string castPath, string language)
+    {
+        var says = new HashSet<string>(SpokenSaysIn(castPath, language).Values);
+        if (!File.Exists(castPath))
+        {
+            return says;
+        }
+
+        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(castPath));
+        if (document.RootElement.TryGetProperty(LinesKey, out JsonElement lines) && lines.ValueKind == JsonValueKind.Array)
+        {
+            says.UnionWith(lines.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Object && StringOf(e, LangField) == language)
+                .Select(e => StringOf(e, SayField)).OfType<string>().Select(say => say.Normalize(NormalizationForm.FormC).Trim()));
+        }
+
+        return says;
     }
 
     /// <summary>Slice 750 L2: one problem for each <c>spoken</c> entry of the cast whose <c>say</c>, <c>kind</c> or <c>lang</c> is missing or not a string (or that is not an object); <see cref="SpokenSaysIn"/> skips such an entry, so without this a malformed cast would pass.</summary>
@@ -267,7 +293,8 @@ internal static class AudioAlignment
         var spoken = new Dictionary<string, ManifestSpoken>();
         foreach (JsonProperty entry in section.EnumerateObject().Where(e => e.Value.ValueKind == JsonValueKind.Object))
         {
-            spoken[entry.Name] = new ManifestSpoken(entry.Name, StringOf(entry.Value, HashField)?.ToLowerInvariant() ?? "", StringOf(entry.Value, ClipField), StringOf(entry.Value, SayField));
+            spoken[entry.Name] = new ManifestSpoken(entry.Name, StringOf(entry.Value, HashField)?.ToLowerInvariant() ?? "", StringOf(entry.Value, ClipField), StringOf(entry.Value, SayField),
+                StringOf(entry.Value, TextField), StringOf(entry.Value, VariantField));
         }
 
         return spoken;
@@ -300,7 +327,8 @@ internal static class AudioAlignment
             if (entry.TryGetProperty("index", out JsonElement index) && index.ValueKind == JsonValueKind.Number && index.TryGetInt32(out int position)
                 && entry.TryGetProperty("hash", out JsonElement hash) && hash.ValueKind == JsonValueKind.String && hash.GetString() is { Length: > 0 } text && HasClip(entry))
             {
-                entries.Add(new ManifestEntry(position, text.ToLowerInvariant(), entry.TryGetProperty("text", out JsonElement said) ? said.GetString() : null, entry.GetProperty("clip").GetString()));
+                entries.Add(new ManifestEntry(position, text.ToLowerInvariant(), entry.TryGetProperty(TextField, out JsonElement said) ? said.GetString() : null, entry.GetProperty(ClipField).GetString(),
+                    StringOf(entry, SayField), StringOf(entry, VariantField)));
             }
         }
 

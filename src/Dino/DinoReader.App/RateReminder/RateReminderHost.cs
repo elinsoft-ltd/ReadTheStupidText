@@ -187,18 +187,18 @@ internal static class RateReminderHost
 
 		try
 		{
-			// The hold covers the Windows wait for the Store's dialog too (the card stays up while it is pending), so the lock timer cannot run out under the dialog.
-			await LockHolds.WhileAsync("rate-reminder", async () =>
+			await navigation.PushModalAsync(page, animated: false);
+			await page.AfterPushAsync(); // a lock that came during the push removes the card now that it is on the stack
+			RateChoice chosen = await page.Result;
+			if (chosen == RateChoice.Rate && mode is not { IsGrownUp: true })
 			{
-				await navigation.PushModalAsync(page, animated: false);
-				await page.AfterPushAsync(); // a lock that came during the push removes the card now that it is on the stack
-				RateChoice chosen = await page.Result;
-				if (chosen == RateChoice.Rate && mode is not { IsGrownUp: true })
-				{
-					chosen = RateChoice.Dismissed; // locked between the tap and now: no store link for a child
-				}
+				chosen = RateChoice.Dismissed; // locked between the tap and now: no store link for a child
+			}
 
-				Apply(chosen);
+			Apply(chosen);
+			// Only the store's own review sheet is inside the visit guard (Slice 774), never the card waiting for its tap: the guard ends when the sheet's call returns.
+			await VisitGuard.WhileAsync("rate-reminder", async () =>
+			{
 				await OpenStoreAsync(page, chosen, () => mode is { IsGrownUp: true });
 				return chosen;
 			});

@@ -114,6 +114,9 @@ public static class UsageEventName
     public const string PricesShown = "prices_shown";
     public const string PricesRecovered = "prices_recovered";
 
+    // Slice 774 part A: a visit ended (the lock closed). About no book; detail: LockCloseDetails (tap, after_buying, background, story); sent once per real change from open to locked, never for a lock already closed.
+    public const string LockClosed = "lock_closed";
+
     // Slice 604: the shelf's reorder mode. All are about no book. reorder_entered: ReorderUsage.BookBucket, reorder_left: ReorderUsage.LeftDetail, reorder_moved and reorder_slow carry no detail
     // (reorder_slow: the first 3 seconds of the mode, the open phase, dropped more than a quarter of their frames; sent once those 3 seconds have passed, even when the mode is left before the steady phase ends).
     public const string ReorderEntered = "reorder_entered";

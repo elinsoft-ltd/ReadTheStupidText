@@ -97,6 +97,11 @@ test("app_backgrounded and app_resumed carry a screen or none, nothing else", ()
   }
 });
 
+test("lock_closed carries one of four details about no book, nothing else (Slice 774 A5)", () => {
+  for (const detail of ["tap", "after_buying", "background", "story"]) assert.equal(parseEvent(ui("lock_closed", detail))?.detail, detail, detail);
+  for (const bad of ["", "timer", "tap:1", "Tap", "30"]) assert.equal(parseEvent(ui("lock_closed", bad)), null, bad);
+});
+
 test("book_opened and read_started carry a read origin, an older build's empty detail still works", () => {
   for (const name of ["book_opened", "read_started"]) {
     for (const origin of READ_ORIGINS) assert.equal(parseEvent({ ...shelf, name, detail: origin })?.detail, origin);

@@ -81,38 +81,6 @@ public partial class TourUsageAndRemovalTests
         Assert.True(handle > 0 && ask > handle && ask < pick, "a tab key is checked against the tour before it switches a tab");
     }
 
-    // ---- the hold's quick bridge ----
-
-    [Fact]
-    public void TheHoldBridgesOnlyTheQuickLooks()
-    {
-        Assert.True(TourPoll.Bridges(0));
-        Assert.True(TourPoll.Bridges(5));
-        Assert.False(TourPoll.Bridges(6));
-        Assert.False(TourPoll.Bridges(40));
-    }
-
-    [Fact]
-    public void TheBridgeIsASurfaceOfItsOwnThatKeepsTheHoldAcrossTheGap()
-    {
-        var hold = new TourLockHold();
-        hold.Enter(TourSurface.Setup);
-        hold.Enter(TourSurface.Between); // before the setup's own hold goes
-        Assert.False(hold.Leave(TourSurface.Setup)); // still held: no gap for a poll
-        hold.Enter(TourSurface.Overlay);
-        Assert.False(hold.Leave(TourSurface.Between));
-        Assert.True(hold.Leave(TourSurface.Overlay));
-    }
-
-    [Fact]
-    public void ALockClearsTheBridgeToo()
-    {
-        var hold = new TourLockHold();
-        hold.Enter(TourSurface.Between);
-        hold.Clear();
-        Assert.False(hold.Held);
-    }
-
     // ---- T1's baseline and the once-per-run pull restart with a new unlock ----
 
     [Fact]
@@ -153,16 +121,15 @@ public partial class TourUsageAndRemovalTests
     }
 
     [Fact]
-    public void TheHoldGoesOnAcrossATappedStepAndAfterSetup()
+    public void ATappedStepTakesTheLayerDownAndKeepsTheTourGoing()
     {
         string session = Session();
         int tapped = session.IndexOf("public static void Tapped(TourStep step)", StringComparison.Ordinal);
         string body = session[tapped..session.IndexOf("public static bool MenuPressed(bool busy)", tapped, StringComparison.Ordinal)];
 
-        Assert.True(body.IndexOf("TourLock.Enter(TourSurface.Between);", StringComparison.Ordinal) < body.IndexOf("TakeDown();", StringComparison.Ordinal), "the bridge is taken before the old layer's hold goes");
+        Assert.Contains("TakeDown();", body);
         Assert.DoesNotContain("Remove();", body);
-        Assert.Contains("LeaveSetup(!placed && TourPoll.Bridges(_misses));", session);
-        Assert.Contains("TourLock.Leave(TourSurface.Between);", session); // measured, blocked, locked or failed: the bridge ends
+        Assert.DoesNotContain("TourLock", session); // Slice 774: nothing holds a clock any more
     }
 
     [Fact]

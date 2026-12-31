@@ -71,7 +71,6 @@ public partial class StorePage
 
 		ReadingPage page = NewPreviewPage(row, opened);
 		_previewPage = page; // set before the push: the gallery disappears during it and must find the store keeping its book page
-		_mode.SetPreviewOnTop(true); // Slice 691: the Store's 2 minutes and every touch still count while the preview is read
 		page.PreviewLeft += OnPreviewPageLeft;
 		bool pushed = false;
 		try
@@ -118,7 +117,6 @@ public partial class StorePage
 		if (ReferenceEquals(_previewPage, page))
 		{
 			_previewPage = null;
-			_mode.SetPreviewOnTop(false);
 		}
 	}
 
@@ -155,7 +153,7 @@ public partial class StorePage
 		}
 		else
 		{
-			_mode.Lock(LockReason.ByHand);
+			_mode.Lock(LockCloseDetail.Tap);
 		}
 	}
 

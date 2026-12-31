@@ -42,7 +42,6 @@
   <data name="Playlists_PreviousStory" xml:space="preserve"><value>Storia precedente</value></data>
   <data name="Playlists_NextStory" xml:space="preserve"><value>Storia successiva</value></data>
   <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · storia {1} di {2}</value></data>
-  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>Sbloccato · si blocca tra {0} s</value></data>
   <data name="Playlists_Cancel" xml:space="preserve"><value>Annulla</value></data>
   <data name="Playlists_AllBooksNote" xml:space="preserve"><value>Questa playlist segue il tuo scaffale da sola. Si può cambiare solo la sua musica.</value></data>
   <data name="Playlists_SaveFailed" xml:space="preserve"><value>Non è stato possibile salvare la playlist. Riprova tra un attimo.</value></data>

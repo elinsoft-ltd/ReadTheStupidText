@@ -330,6 +330,18 @@
               }
             },
             {
+              "id": "ebcb8853ae6f42c8be72cf06954cf6c1",
+              "name": {
+                "value": "The Emperor s New Clothes",
+                "synonyms": [
+                  "emperor s new clothes",
+                  "emperor",
+                  "new",
+                  "clothes"
+                ]
+              }
+            },
+            {
               "id": "1c186e2a1c7b4a75ababca528035d5fd",
               "name": {
                 "value": "The Fisherman and the Jinni",
@@ -339,6 +351,18 @@
                   "jinni",
                   "the fisherman",
                   "the jinni"
+                ]
+              }
+            },
+            {
+              "id": "56edf9345d434292958a395198224109",
+              "name": {
+                "value": "The Fox and the Crow",
+                "synonyms": [
+                  "fox and the crow",
+                  "crow",
+                  "the crow",
+                  "fox"
                 ]
               }
             },
@@ -453,6 +477,20 @@
                 "synonyms": [
                   "seagull island",
                   "love from seagull"
+                ]
+              }
+            },
+            {
+              "id": "fa02a0890cd5424c855338ca308b28a5",
+              "name": {
+                "value": "The Man the Boy and the Donkey",
+                "synonyms": [
+                  "man the boy and the donkey",
+                  "man the boy",
+                  "donkey",
+                  "the man the boy",
+                  "the donkey",
+                  "boy"
                 ]
               }
             },

@@ -42,7 +42,6 @@
   <data name="Playlists_PreviousStory" xml:space="preserve"><value>Edellinen tarina</value></data>
   <data name="Playlists_NextStory" xml:space="preserve"><value>Seuraava tarina</value></data>
   <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · tarina {1}/{2}</value></data>
-  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>Avattu · lukittuu {0} s kuluttua</value></data>
   <data name="Playlists_Cancel" xml:space="preserve"><value>Peruuta</value></data>
   <data name="Playlists_AllBooksNote" xml:space="preserve"><value>Tämä lista seuraa hyllyäsi itsestään. Vain sen musiikkia voi muuttaa.</value></data>
   <data name="Playlists_SaveFailed" xml:space="preserve"><value>Listaa ei voitu tallentaa. Yritä hetken kuluttua uudelleen.</value></data>

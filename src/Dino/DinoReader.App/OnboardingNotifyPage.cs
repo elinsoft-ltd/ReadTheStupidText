@@ -303,7 +303,7 @@ internal sealed class OnboardingNotifyPage : ContentPage
 		_saidYes = true;
 		PushSwitchState state = PushSwitchState.Off;
 		// The phone's own permission dialog must not let the grown-up lock close under it. Slice 709: that dialog is all that is waited for; the topic is joined behind the scenes, so no wait shows here.
-		await LockHolds.WhileAsync("notify-permission", async () => state = await NewBooksPushController.TurnOnAsync());
+		await VisitGuard.WhileAsync("notify-permission", async () => state = await NewBooksPushController.TurnOnAsync()); // the phone's permission question does not lock
 		Log($"yes state={state}");
 		CountAnswer(UsageDetail.NotifyYesAnswer(state)); // the one place a yes is counted: DoneBlockedAsync (back from the phone's settings) does not count again
 		if (state == PushSwitchState.BlockedByPhone)

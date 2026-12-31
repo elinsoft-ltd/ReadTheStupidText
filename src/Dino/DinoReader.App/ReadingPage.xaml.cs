@@ -968,7 +968,6 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 
 	private void OnModeChanged(object? sender, ReadingMode mode)
 	{
-		PlaylistTap();
 		_mode = mode;
 		(double size, double topInset) = TextStyleOf(LayoutFor(ReadingWidthOf(Width), Height, mode), mode);
 		Surface.SetMode(SurfaceModeOf(mode), size, topInset);
@@ -1014,7 +1013,6 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	private async void OnPlayTapped(object? sender, EventArgs e)
 	{
 		UiUsage.Tap(_session.State == SessionState.Playing ? UiControls.Pause : UiControls.Play); // Slice 352: what the press asks for, from the state it found
-		PlaylistTap();
 		CancelIntroRead();
 		switch (_session.State)
 		{
@@ -1074,7 +1072,6 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	private async void OnPreviousTapped(object? sender, EventArgs e)
 	{
 		UiUsage.Tap(UiControls.PreviousPage); // Slice 352
-		PlaylistTap();
 		if (PlaylistMode is not null)
 		{
 			JumpInPlaylist(-1); // Slice 598 item 10: in a playlist the skip buttons move between stories
@@ -1087,7 +1084,6 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	private async void OnNextTapped(object? sender, EventArgs e)
 	{
 		UiUsage.Tap(UiControls.NextPage); // Slice 352
-		PlaylistTap();
 		if (PlaylistMode is not null)
 		{
 			JumpInPlaylist(1);
@@ -1160,7 +1156,6 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	private async void OnBackTapped(object? sender, TappedEventArgs e)
 	{
 		UiUsage.Tap(UiControls.Back); // Slice 352
-		PlaylistTap();
 		await LeaveBookAsync();
 	}
 
