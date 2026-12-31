@@ -2,6 +2,8 @@
 
 **Product:** Dino
 
+*In progress (2026-12-31): claimed, branch `feat/s788`.*
+
 *Plan-cleanup check 2026-12-31 (origin/main 4c07268b8): keep open, not started, no claim PR, no outside wait (the picker holds it only behind 771a in the order). Confirmed: the tag `dino-v1.150.16` code lines; `origin/main` still hides the cover (`ShelfReorderView.cs:712`) and shows it again only in `EndDrag` (:932); the owner PC's `shelf-order.json` (5 ids) and log visit 01:39:07 to 01:39:23; no Windows `reorder_*` row in 14 days (Android and iOS have rows; Windows sends other events). Added for Work 3: that visit's session (1.150.16) has sent rows seq 1-5 and 8-12, received 01:38:17 and 01:40:29, none of them a reorder event. Touches corrected: a new event name also needs the Worker's list (`worker/events/dino.ts`) and `UiUsage.cs`, and the VM check lives in `tools/desktop-vm/checks/`.*
 
 **Touches:** `worker/events/dino.ts` (under 10 lines), `src/Dino/DinoReader.App/UiUsage.cs` (under 10 lines), `src/Dino/DinoReader.App/ShelfReorderView.cs` (under 80 lines), `src/Dino/DinoReader.App/ShelfTileSync.cs` (under 40 lines, only if item 1 points there), `src/Dino/DinoReader.Core/ReorderUsage.cs` and `src/Dino/DinoReader.Core/UsageEvent.cs` (under 30 lines), `docs/analytics/events.md` (own rows), `tools/desktop-vm/checks/*reorder*` (one reorder check), `tests/Dino/DinoReader.Tests/*Reorder*` (under 150 lines)
