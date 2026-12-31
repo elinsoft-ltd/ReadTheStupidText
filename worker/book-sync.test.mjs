@@ -212,6 +212,35 @@ test("an update that read the bucket earlier never overwrites a newer one", asyn
   assert.equal(rows(env, `SELECT COUNT(*) AS n FROM book_authors WHERE book_id = '${BOOK_A}'`)[0].n, 2);
 });
 
+test("a listed book whose meta.json cannot be read stays listed and is named in one log line (review finding 1)", async () => {
+  const env = world({ [BOOK_A]: metaOf("Moon Fox"), [BOOK_B]: metaOf("Sun Hare"), [BOOK_C]: metaOf("Star Owl") });
+  await runBookSync(env, () => T1);
+  env.DOWNLOADS.books.set(BOOK_B, { title: "no schemaVersion, so it does not parse" });
+  env.DOWNLOADS.books.set(BOOK_C, { title: "nor this one" });
+  const logs = [];
+  const warn = console.warn;
+  console.warn = (line) => logs.push(String(line));
+  try {
+    assert.deepEqual(await runBookSync(env, () => T2), { outcome: SyncOutcome.Done, changed: 0, gone: 0 });
+  } finally {
+    console.warn = warn;
+  }
+  assert.deepEqual(rows(env, "SELECT is_listed FROM books ORDER BY book_id").map((row) => row.is_listed), [1, 1, 1]);
+  assert.equal(logs.length, 1);
+  assert.match(logs[0], new RegExp(`${BOOK_B} ${BOOK_C}`));
+});
+
+test("an older read never overwrites a newer read's product either (review finding 2)", async () => {
+  const paid = (group) => metaOf("Moon Fox", { access: "paid", productId: "uk.sirous.dinoreader.book.moon_fox", priceGroup: group });
+  const env = world({ [BOOK_A]: paid("standard") });
+  await runBookSync(env, () => T2);
+  env.DOWNLOADS.books.set(BOOK_A, paid("other-group"));
+  await runBookSync(env, () => T1); // the read that started earlier finishes last
+  assert.equal(rows(env, "SELECT price_group FROM products WHERE kind = 'book'")[0].price_group, "standard");
+  await runBookSync(env, () => new Date("2026-12-31T12:00:00.000Z")); // a later read does change it
+  assert.equal(rows(env, "SELECT price_group FROM products WHERE kind = 'book'")[0].price_group, "other-group");
+});
+
 test("without the bindings the update is skipped and nothing throws", async () => {
   assert.equal((await runBookSync({})).outcome, SyncOutcome.NoBinding);
 });

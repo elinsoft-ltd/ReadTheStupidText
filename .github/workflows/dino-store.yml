@@ -177,7 +177,8 @@ jobs:
         run: node .github/scripts/publish-store-books.mjs --sync-tables
 
       - name: Check that no built book is still behind
-        if: steps.publish.outputs.built != '' && steps.publish.outputs.built != '0'
+        # always(): a failed table update above (Slice 786 A4) must not switch this check off; the publish step writes `built` only when it ran to its end.
+        if: always() && steps.publish.outputs.built != '' && steps.publish.outputs.built != '0'
         env:
           REQUIRE_SALE_PRODUCTS: '1'
           DINOREADER_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.DINOREADER_PLAY_SERVICE_ACCOUNT_JSON }}

@@ -139,7 +139,10 @@ const JSON_FIELD = (name: string): string => `json_extract(j.value, '$.${name}')
 const SQL = {
   ageRanges: `INSERT INTO age_ranges (age_min, age_max) SELECT DISTINCT ${JSON_FIELD("ageMin")}, ${JSON_FIELD("ageMax")} FROM json_each(?2) j WHERE ${JSON_FIELD("ageMin")} IS NOT NULL ON CONFLICT DO NOTHING`,
   authors: "INSERT INTO authors (name) SELECT DISTINCT j.value FROM json_each(?2) j WHERE true ON CONFLICT (name) DO NOTHING",
-  products: `INSERT INTO products (product_id, kind, price_group) SELECT ${JSON_FIELD("id")}, ${JSON_FIELD("kind")}, ${JSON_FIELD("group")} FROM json_each(?2) j WHERE true ON CONFLICT (product_id) DO UPDATE SET kind = excluded.kind, price_group = excluded.price_group`,
+  // A book's product is written only when this run's stamp holds the book's row (a later read's product is never overwritten); a plan has no book (`b` null) and is always written.
+  products: `INSERT INTO products (product_id, kind, price_group) SELECT ${JSON_FIELD("id")}, ${JSON_FIELD("kind")}, ${JSON_FIELD("group")} FROM json_each(?2) j
+    WHERE ${JSON_FIELD("b")} IS NULL OR EXISTS (SELECT 1 FROM books b WHERE b.book_id = ${JSON_FIELD("b")} AND ${GUARD})
+    ON CONFLICT (product_id) DO UPDATE SET kind = excluded.kind, price_group = excluded.price_group`,
   // The older read never overwrites a newer one: a row written by a read that started later (a larger updated_at) stays as it is.
   books: `INSERT INTO books (book_id, original_language, age_range_id, access, author_line, version, format_version, page_count, minutes, standard_bytes, hd_bytes, quick_bytes, has_preview, added_at, added_on, has_cover, inside_pictures, is_listed, source_hash, updated_at)
     SELECT ${JSON_FIELD("id")}, ${JSON_FIELD("lang")}, (SELECT a.age_range_id FROM age_ranges a WHERE a.age_min = ${JSON_FIELD("ageMin")} AND a.age_max = ${JSON_FIELD("ageMax")}), ${JSON_FIELD("access")}, ${JSON_FIELD("authorLine")}, ${JSON_FIELD("version")}, ${JSON_FIELD("format")}, ${JSON_FIELD("pages")}, ${JSON_FIELD("minutes")}, ${JSON_FIELD("std")}, ${JSON_FIELD("hd")}, ${JSON_FIELD("quick")}, ${JSON_FIELD("preview")}, ${JSON_FIELD("addedAt")}, ${JSON_FIELD("addedOn")}, ${JSON_FIELD("cover")}, ${JSON_FIELD("inside")}, 1, ${JSON_FIELD("hash")}, ?1
@@ -184,15 +187,15 @@ function childRows(table: string, writes: readonly BookWrite[]): Row[] {
 export function updateStatements(db: D1Database, stamp: string, changed: readonly BookWrite[], seenIds: readonly string[]): D1PreparedStatement[] {
   const ids = JSON.stringify(changed.map(({ rows }) => rows.book["id"]));
   const bookRows = changed.map(({ rows, hash }) => ({ ...rows.book, hash }));
-  const products = [...PLAN_PRODUCTS, ...changed.flatMap(({ rows }) => rows.products)];
+  const products = [...PLAN_PRODUCTS.map((plan) => ({ ...plan, b: null })), ...changed.flatMap(({ rows }) => rows.products.map((product) => ({ ...product, b: rows.book["id"] })))];
   const names = [...new Set(changed.flatMap(({ rows }) => rows.authors))];
   const run = (sql: string, json: unknown): D1PreparedStatement => db.prepare(sql).bind(stamp, JSON.stringify(json));
   const guardedIds = `book_id IN (SELECT b.book_id FROM books b WHERE ${GUARD} AND b.book_id IN (SELECT value FROM json_each(?2)))`;
   return [
     run(SQL.ageRanges, bookRows),
     run(SQL.authors, names),
-    run(SQL.products, products),
     run(SQL.books, bookRows),
+    run(SQL.products, products), // after the books: it reads which books this run's stamp holds
     run(SQL.delist, seenIds),
     ...CHILD_TABLES.map((table) => db.prepare(`DELETE FROM ${table} WHERE ${guardedIds}`).bind(stamp, ids)),
     ...[...CHILD_TABLES].reverse().map((table) => run(INSERTS[table] as string, childRows(table, changed))),

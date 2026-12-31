@@ -801,11 +801,13 @@ async function entryFor(bucket: R2Bucket, id: string, folder: Folder): Promise<S
 }
 
 /** Every complete story of the bucket, without tags. `strict` (the book update, Slice 786 A3) throws on a listing it could not read to the end. */
-export async function readEntries(bucket: R2Bucket, strict = false): Promise<StoryEntry[]> {
+export async function readEntries(bucket: R2Bucket, strict = false, unreadable?: string[]): Promise<StoryEntry[]> {
   const folders = groupFolders(await listStoryKeys(bucket, STORIES_PREFIX, strict));
   const ids = completeIds(folders).slice(0, MAX_STORIES);
   // Slice 283 F3: meta.json reads run at a fixed concurrency (META_READ_CONCURRENCY), a sliding window: not all at once, not in sequential batches.
   const entries = await mapWithConcurrency(ids, META_READ_CONCURRENCY, (id) => entryFor(bucket, id, folders.get(id) ?? emptyFolder()));
+  // Slice 786 A3: a folder with a meta.json and a package that gave no entry (unparseable meta, a version not uploaded) is named to the book update, which keeps it listed.
+  if (unreadable !== undefined) ids.forEach((id, index) => { if (entries[index] === null) unreadable.push(id); });
   return entries.filter((entry): entry is StoryEntry => entry !== null);
 }
 

@@ -1944,4 +1944,6 @@ test('sync tables: dino-store.yml calls it in its own step, after publish and be
     const block = text.slice(step, text.indexOf('- name:', step + 10));
     assert.match(block, /if: always\(\) && steps\.publish\.outputs\.ran == 'true'/);
     assert.match(block, /--sync-tables/);
+    const verify = text.slice(text.indexOf('name: Check that no built book is still behind'));
+    assert.match(verify.slice(0, verify.indexOf('run:')), /if: always\(\) && steps\.publish\.outputs\.built != ''/, 'a failed table update does not switch the verify step off');
 });

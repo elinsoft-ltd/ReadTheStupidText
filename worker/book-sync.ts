@@ -70,8 +70,9 @@ async function changedBooks(entries: readonly StoryEntry[], known: KnownLists, s
   return changed;
 }
 
-function goneIds(entries: readonly StoryEntry[], stored: ReadonlyMap<string, StoredBook>): string[] {
-  const seen = new Set(entries.map((entry) => entry.id));
+/** Listed books the bucket no longer holds. A book whose folder is there but unreadable is not gone: it stays listed as it is. */
+function goneIds(entries: readonly StoryEntry[], stored: ReadonlyMap<string, StoredBook>, unreadable: readonly string[]): string[] {
+  const seen = new Set([...entries.map((entry) => entry.id), ...unreadable]);
   return [...stored.values()].filter((book) => book.is_listed === 1 && !seen.has(book.book_id)).map((book) => book.book_id);
 }
 
@@ -84,24 +85,34 @@ async function writeMeta(db: D1Database, at: string, outcome: SyncOutcomeName): 
   }
 }
 
-async function apply(db: D1Database, entries: readonly StoryEntry[], stamp: string): Promise<SyncResult> {
+/** What one bucket read found: the readable books, and the ids of folders it could not read (kept listed, named in one log line). */
+interface BucketRead {
+  readonly entries: readonly StoryEntry[];
+  readonly unreadable: readonly string[];
+}
+
+async function apply(db: D1Database, read: BucketRead, stamp: string): Promise<SyncResult> {
+  const { entries, unreadable } = read;
+  if (unreadable.length > 0) console.warn(`book sync: kept as they are, their meta.json or package could not be read: ${unreadable.join(" ")}`);
   const known = await knownLists(db);
   const stored = await storedBooks(db);
-  const gone = goneIds(entries, stored);
+  const gone = goneIds(entries, stored, unreadable);
   const listed = [...stored.values()].filter((book) => book.is_listed === 1).length;
   if (listed > 0 && gone.length > listed * GONE_LIMIT) {
     console.warn(`book sync: nothing written, ${gone.length} of ${listed} listed books are gone from the bucket`);
     return result(SyncOutcome.TooManyGone, 0, gone.length);
   }
   const changed = await changedBooks(entries, known, stored);
-  if (changed.length > 0 || gone.length > 0) await db.batch(updateStatements(db, stamp, changed, entries.map((entry) => entry.id)));
+  const seenIds = [...entries.map((entry) => entry.id), ...unreadable];
+  if (changed.length > 0 || gone.length > 0) await db.batch(updateStatements(db, stamp, changed, seenIds));
   console.log(`book sync: ${changed.length} books written, ${gone.length} no longer listed`);
   return result(SyncOutcome.Done, changed.length, gone.length);
 }
 
-async function readBucket(bucket: R2Bucket): Promise<readonly StoryEntry[] | null> {
+async function readBucket(bucket: R2Bucket): Promise<BucketRead | null> {
   try {
-    return await readEntries(bucket, true);
+    const unreadable: string[] = [];
+    return { entries: await readEntries(bucket, true, unreadable), unreadable };
   } catch (error) {
     console.warn(`book sync: nothing written, the bucket could not be read (${errorName(error)})`);
     return null;
@@ -115,13 +126,13 @@ export async function runBookSync(env: BookSyncEnv, now: () => Date = () => new 
     return result(SyncOutcome.NoBinding);
   }
   const stamp = now().toISOString();
-  const entries = await readBucket(env.DOWNLOADS);
+  const read = await readBucket(env.DOWNLOADS);
   let outcome: SyncResult = result(SyncOutcome.Failed);
-  if (entries !== null && entries.length === 0) {
+  if (read !== null && read.entries.length === 0) {
     console.warn("book sync: nothing written, the bucket holds no book");
     outcome = result(SyncOutcome.NoBooks);
-  } else if (entries !== null) {
-    outcome = await apply(env.STATS, entries, stamp).catch((error: unknown) => {
+  } else if (read !== null) {
+    outcome = await apply(env.STATS, read, stamp).catch((error: unknown) => {
       console.warn(`book sync: nothing written, the database refused the update (${errorName(error)})`);
       return result(SyncOutcome.Failed);
     });
