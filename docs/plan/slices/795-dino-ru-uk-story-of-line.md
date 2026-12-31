@@ -8,7 +8,7 @@
 
 **Analytics:** none: a wording fix in two spoken lines, nothing new to see or tap.
 
-**Touches:** `src/Dino/DinoReader.Core/StoryEndingLine.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/` (its test) (under 20 lines), the ending and now-story clips of every book in `ru` and `uk` (private content store)
+**Touches:** `src/Dino/DinoReader.Core/StoryEndingLine.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/HindiRulesTests.cs` (its test) (under 20 lines), the ending and now-story clips of every book in `ru` and `uk` (private content store)
 
 **Waits for:** none
 
