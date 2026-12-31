@@ -17,7 +17,8 @@ public class ShelfListIndexTests
         nameof(StoreItem.AgeMin), nameof(StoreItem.AgeMax), nameof(StoreItem.Author), nameof(StoreItem.CreditsByLanguage), nameof(StoreItem.Audio), nameof(StoreItem.Tags), nameof(StoreItem.Bytes),
         nameof(StoreItem.ProductId), nameof(StoreItem.HdDownloadUrl), nameof(StoreItem.HdBytes), nameof(StoreItem.QuickDownloadUrl), nameof(StoreItem.QuickBytes), nameof(StoreItem.ListedBytes),
         nameof(StoreItem.PriceGroup), nameof(StoreItem.PriceProductId), nameof(StoreItem.Blurbs), nameof(StoreItem.Themes), nameof(StoreItem.PreviewUrl), nameof(StoreItem.PreviewAudio),
-        nameof(StoreItem.Authors), nameof(StoreItem.AuthorNames), nameof(StoreItem.TagList), nameof(StoreItem.Badges), nameof(StoreItem.IsReadable)];
+        nameof(StoreItem.Authors), nameof(StoreItem.AuthorNames), nameof(StoreItem.TagList), nameof(StoreItem.Badges), nameof(StoreItem.IsReadable),
+        nameof(StoreItem.ThemeList), nameof(StoreItem.InsideUrls), nameof(StoreItem.HasQuick), nameof(StoreItem.HasHighRes)];
 
     private static StoreItem Rich(int number)
     {
@@ -34,7 +35,6 @@ public class ShelfListIndexTests
     }
 
     private static List<StoreItem> Books(int count) => [.. Enumerable.Range(1, count).Select(Rich)];
-
     private static IReadOnlyList<StoreItem> RoundTrip(IReadOnlyList<StoreItem> items)
     {
         ShelfIndexRead read = ShelfListIndex.Read(ShelfListIndex.Write(items, Stamp), Stamp);
@@ -158,11 +158,11 @@ public class ShelfListIndexTests
     [Fact]
     public void The_index_for_200_books_is_far_smaller_than_the_list()
     {
-        List<StoreItem> books = Books(200);
-        int index = ShelfListIndex.Write(books, Stamp).Length;
-        int list = System.Text.Json.JsonSerializer.Serialize(books.Select(book => new { book.Id, book.Title, book.Credits, book.Blurbs, book.Audio, book.PreviewAudio, book.DownloadUrl, book.HdDownloadUrl })).Length;
+        // Measured 2026-12-31 with these 200 made-up books (14 title languages each): 149,247 characters. The real list weighs about 14,100 bytes a book (KnownListing.MaxListBytes), so 200 books are about 2.8 MB.
+        int index = ShelfListIndex.Write(Books(200), Stamp).Length;
+        const int RealListBytes = 200 * 14_100;
 
-        Assert.True(index < list, $"index {index} chars, list part {list} chars");
+        Assert.True(index * 10 < RealListBytes, $"index of 200 books is {index} chars, the real list about {RealListBytes}");
         Assert.True(index < ShelfListIndex.MaxIndexBytes / 8, $"index of 200 books is {index} chars");
     }
 

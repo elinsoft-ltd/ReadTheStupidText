@@ -72,7 +72,9 @@ public class ShelfIndexSourceTests
         Assert.Contains("FullTapAsync(cover)", tap);
         Assert.DoesNotContain("cover.Listed", tap);
 
-        string full = SourceText.BodyOf(Preview, "FullTapAsync");
+        int start = Preview.IndexOf("FullTapAsync(ShelfCover cover)", StringComparison.Ordinal); // BodyOf does not read a tuple return type
+        Assert.True(start > 0);
+        string full = Preview[start..Preview.IndexOf("\n\t}\n", start, StringComparison.Ordinal)];
         Assert.Contains("ShelfListIndex.IsEntry(listed)", full);
         Assert.Contains("_wait.RunAsync(", full);
         Assert.Contains("FullEntryAsync(listed.Id)", full);

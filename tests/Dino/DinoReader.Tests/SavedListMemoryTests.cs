@@ -228,12 +228,11 @@ public sealed class SavedListMemoryTests
     }
 
     [Fact]
-    public void An_action_runs_only_while_the_list_given_is_still_the_one_in_memory()
+    public async Task An_action_runs_only_while_the_list_given_is_still_the_one_in_memory()
     {
         IReadOnlyDictionary<string, StoreItem> loaded = Listed("a");
         var memory = new SavedListMemory(() => loaded);
-        memory.Start();
-        Assert.Same(loaded, memory.GetAsync().Wait(Patience) ? memory.Current : null);
+        Assert.Same(loaded, await memory.GetAsync());
         int ran = 0;
 
         Assert.True(memory.RunIfCurrent(loaded, () => ran++));
@@ -245,25 +244,26 @@ public sealed class SavedListMemoryTests
     }
 
     [Fact]
-    public void An_action_waits_for_a_save_that_holds_the_lock()
+    public async Task An_action_waits_for_a_save_that_holds_the_lock()
     {
         var memory = new SavedListMemory(() => Listed("a"));
         IReadOnlyDictionary<string, StoreItem> saved = Listed("s");
-        using var inside = new ManualResetEventSlim();
-        using var release = new ManualResetEventSlim();
+        var inside = new TaskCompletionSource();
+        var release = new TaskCompletionSource();
         Task save = Task.Run(() => memory.Save(saved, () =>
         {
-            inside.Set();
-            release.Wait(Patience);
+            inside.SetResult();
+            release.Task.Wait(Patience);
             return true;
-        }));
-        Assert.True(inside.Wait(Patience));
+        }), TestContext.Current.CancellationToken);
+        await inside.Task.WaitAsync(Patience, TestContext.Current.CancellationToken);
         int ran = 0;
-        Task run = Task.Run(() => memory.RunIfCurrent(saved, () => ran++));
+        Task run = Task.Run(() => memory.RunIfCurrent(saved, () => ran++), TestContext.Current.CancellationToken);
 
-        Assert.False(run.Wait(100)); // the action is behind the save, never between its file move and its memory swap
-        release.Set();
-        Assert.True(save.Wait(Patience) && run.Wait(Patience));
+        await Task.Delay(100, TestContext.Current.CancellationToken);
+        Assert.False(run.IsCompleted); // the action is behind the save, never between its file move and its memory swap
+        release.SetResult();
+        await Task.WhenAll(save, run).WaitAsync(Patience, TestContext.Current.CancellationToken);
         Assert.Equal(1, ran);
     }
 
