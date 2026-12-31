@@ -394,11 +394,11 @@
   <data name="Sub_GraceBody_Microsoft" xml:space="preserve"><value>Todos los libros siguen abiertos hasta el {0} mientras Microsoft Store lo intenta de nuevo. Revisa tu forma de pago para conservarlos.</value></data>
   <data name="Sub_FixPayment" xml:space="preserve"><value>Arreglar el pago</value></data>
   <data name="Sub_EndedTitle" xml:space="preserve"><value>Tu suscripción terminó</value></data>
-  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 libro de tu estante está bloqueado y oculto para tu hijo. Suscríbete de nuevo o compra el que quieras conservar.</value></data>
-  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>{0} libros de tu estante están bloqueados y ocultos para tu hijo. Suscríbete de nuevo o compra los que quieras conservar.</value></data>
+  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 libro de tu estante está bloqueado y oculto para tu hijo. Suscríbete de nuevo. Algunos libros también se pueden comprar para conservarlos.</value></data>
+  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>{0} libros de tu estante están bloqueados y ocultos para tu hijo. Suscríbete de nuevo. Algunos libros también se pueden comprar para conservarlos.</value></data>
   <data name="Sub_BannerTitle" xml:space="preserve"><value>Tu suscripción terminó</value></data>
-  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} libros están bloqueados. Tu hijo no los ve. Suscríbete de nuevo o compra los que quieras conservar.</value></data>
-  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 libro está bloqueado. Tu hijo no lo ve. Suscríbete de nuevo o compra el que quieras conservar.</value></data>
+  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} libros están bloqueados. Tu hijo no los ve. Suscríbete de nuevo. Algunos libros también se pueden comprar para conservarlos.</value></data>
+  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 libro está bloqueado. Tu hijo no lo ve. Suscríbete de nuevo. Algunos libros también se pueden comprar para conservarlos.</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>Ver planes en la tienda</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>Comprar · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>No se puede comprobar tu suscripción</value></data>

@@ -30,4 +30,9 @@
   <data name="BookPage_ThankYouShelf" xml:space="preserve"><value>Takaisin hyllylle</value></data>
   <data name="BookPage_ThankYouStore" xml:space="preserve"><value>Jatka kaupassa katselua</value></data>
   <data name="BookPage_ThankYouHint" xml:space="preserve"><value>”Takaisin hyllylle” lukitsee Dinon uudelleen, jotta se on valmis lapsellesi.</value></data>
+  <data name="BookPage_Paperback" xml:space="preserve"><value>Osta kirja paperilla</value></data>
+  <data name="BookPage_PaperbackShop" xml:space="preserve"><value>Amazonissa</value></data>
+  <data name="BookPage_PaperbackShopEnglish" xml:space="preserve"><value>Amazonissa · englanniksi</value></data>
+  <data name="BookPage_PaperbackSpoken" xml:space="preserve"><value>Osta kirja paperilla Amazonista. Aukeaa Dinon ulkopuolella.</value></data>
+  <data name="BookPage_PaperbackSpokenEnglish" xml:space="preserve"><value>Osta kirja paperilla Amazonista, englanniksi. Aukeaa Dinon ulkopuolella.</value></data>
 </root>

@@ -503,13 +503,15 @@ function Read-RotationSettings {
     return $readings
 }
 
-# Slice 780: true when the flow, or a flow file it runs (one level), holds a `setOrientation` step; only those flows need their rotation settings read and restored.
-function Test-FlowRotates([System.IO.FileInfo]$File) {
+# Slice 780: true when the flow, or a flow file it runs (to four levels), holds a `setOrientation` step; only those flows need their rotation settings read and restored.
+# A sub-flow is followed down to $Depth levels (Slice 794: one level missed a helper that runs another helper).
+function Test-FlowRotates([System.IO.FileInfo]$File, [int]$Depth = 4) {
     $text = Get-Content -LiteralPath $File.FullName -Raw
     if ($text -match 'setOrientation') { return $true }
+    if ($Depth -le 0) { return $false }
     foreach ($ref in [regex]::Matches($text, '(?m)^\s*-?\s*(?:runFlow:|file:)\s*["'']?([\w./-]+\.yaml)')) {
         $sub = Join-Path $File.DirectoryName $ref.Groups[1].Value
-        if ((Test-Path -LiteralPath $sub) -and (Get-Content -LiteralPath $sub -Raw) -match 'setOrientation') { return $true }
+        if ((Test-Path -LiteralPath $sub) -and (Test-FlowRotates (Get-Item -LiteralPath $sub) ($Depth - 1))) { return $true }
     }
     return $false
 }

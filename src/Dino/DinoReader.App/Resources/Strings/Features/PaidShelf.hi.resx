@@ -6,7 +6,7 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="PaidShelf_BannerTitle" xml:space="preserve"><value>कुछ किताबें खरीदनी होंगी</value></data>
   <data name="PaidShelf_BannerBody_One" xml:space="preserve"><value>1 किताब लॉक है। वह आपके बच्चे को नहीं दिखती। पढ़ने के लिए उसे खरीदें या सदस्यता लें।</value></data>
-  <data name="PaidShelf_BannerBody_Other" xml:space="preserve"><value>{0} किताबें लॉक हैं। वे आपके बच्चे को नहीं दिखतीं। जो चाहिए उन्हें खरीदें, या सब पढ़ने के लिए सदस्यता लें।</value></data>
+  <data name="PaidShelf_BannerBody_Other" xml:space="preserve"><value>{0} किताबें लॉक हैं। वे आपके बच्चे को नहीं दिखतीं। सब पढ़ने के लिए सदस्यता लें। कुछ किताबें हमेशा के लिए खरीदी भी जा सकती हैं।</value></data>
   <data name="PaidShelf_Locked" xml:space="preserve"><value>लॉक है: पढ़ने के लिए खरीदें या सदस्यता लें</value></data>
   <data name="PaidShelf_Subscribe" xml:space="preserve"><value>सदस्यता लें</value></data>
 </root>

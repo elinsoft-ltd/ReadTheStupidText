@@ -398,11 +398,11 @@
   <data name="Sub_GraceBody_Microsoft" xml:space="preserve"><value>Wszystkie książki zostają otwarte do {0}, a Microsoft Store ponawia próbę. Sprawdź metodę płatności, by je zachować.</value></data>
   <data name="Sub_FixPayment" xml:space="preserve"><value>Napraw płatność</value></data>
   <data name="Sub_EndedTitle" xml:space="preserve"><value>Subskrypcja się skończyła</value></data>
-  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 książka na półce jest zablokowana i ukryta przed dzieckiem. Subskrybuj ponownie albo kup tę, którą chcesz zachować.</value></data>
-  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>Zablokowane książki na półce: {0}. Są ukryte przed dzieckiem. Subskrybuj ponownie albo kup te, które chcesz zachować.</value></data>
+  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 książka na półce jest zablokowana i ukryta przed dzieckiem. Subskrybuj ponownie. Niektóre książki można też kupić na zawsze.</value></data>
+  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>Zablokowane książki na półce: {0}. Są ukryte przed dzieckiem. Subskrybuj ponownie. Niektóre książki można też kupić na zawsze.</value></data>
   <data name="Sub_BannerTitle" xml:space="preserve"><value>Subskrypcja się skończyła</value></data>
-  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>Zablokowane książki: {0}. Dziecko ich nie widzi. Subskrybuj ponownie albo kup te, które chcesz zachować.</value></data>
-  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 książka jest zablokowana. Dziecko jej nie widzi. Subskrybuj ponownie albo kup tę, którą chcesz zachować.</value></data>
+  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>Zablokowane książki: {0}. Dziecko ich nie widzi. Subskrybuj ponownie. Niektóre książki można też kupić na zawsze.</value></data>
+  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 książka jest zablokowana. Dziecko jej nie widzi. Subskrybuj ponownie. Niektóre książki można też kupić na zawsze.</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>Zobacz plany w Sklepie</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>Kup · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>Nie można sprawdzić subskrypcji</value></data>

@@ -71,7 +71,7 @@ name: Open a book's page from the Store (helper)
           centerElement: true
           timeout: 60000
           optional: true
-# Centring can swipe a title already fully in view off the top, and the scroll above only goes down (S21, 2026-12-26): then scroll back up to it. A bare scroll, not optional and not behind a `when: notVisible` guard (that guard
+# Centring (Android only) can swipe a title already fully in view off the top, and the scroll above only goes down (S21, 2026-12-26): then scroll back up to it. A bare scroll, not optional and not behind a `when: notVisible` guard (that guard
 # waited about 6 s on every passing call): a title already in view is found before any swipe (not centred, the same as the All books button above), so it returns at once, and a title missing from the list still fails here.
 - scrollUntilVisible:
     element:

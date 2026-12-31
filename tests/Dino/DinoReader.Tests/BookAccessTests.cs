@@ -135,6 +135,20 @@ public class BookAccessTests
     }
 
     [Fact]
+    public void ABookOnlyDinoPlusHas_NeverMissesAPrice()
+    {
+        StoreItem plusOnly = Book() with { Id = "plus", ProductId = null, UnlockedBy = [SubscriptionProducts.Monthly, SubscriptionProducts.Yearly] };
+        StoreItem free = Book(BookSale.Free) with { Id = "free", ProductId = null, UnlockedBy = [] };
+        var noPrices = new Dictionary<string, string>();
+        Assert.True(BookAccess.OnlyInPlus(plusOnly));
+        Assert.False(BookAccess.OnlyInPlus(Book()));
+        Assert.False(BookAccess.OnlyInPlus(free));
+        Assert.Equal([Id], BookAccess.SoldAlone([plusOnly, Book(), free]).Select(item => item.Id));
+        Assert.Equal([Id], BookAccess.UnpricedBooks([plusOnly, Book(), free], noPrices));
+        Assert.Empty(BookAccess.UnpricedBooks([plusOnly], noPrices));
+    }
+
+    [Fact]
     public void AnOwnedBook_IsGotLikeAFreeOne_AndMarkedDownloadedOnTheShelf()
     {
         HashSet<string> owned = [Product];

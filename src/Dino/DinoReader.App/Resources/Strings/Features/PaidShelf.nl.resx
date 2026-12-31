@@ -6,7 +6,7 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="PaidShelf_BannerTitle" xml:space="preserve"><value>Sommige boeken moet je kopen</value></data>
   <data name="PaidShelf_BannerBody_One" xml:space="preserve"><value>1 boek is vergrendeld. Je kind ziet het niet. Koop het, of neem een abonnement om het te lezen.</value></data>
-  <data name="PaidShelf_BannerBody_Other" xml:space="preserve"><value>{0} boeken zijn vergrendeld. Je kind ziet ze niet. Koop de boeken die je wilt, of neem een abonnement om ze allemaal te lezen.</value></data>
+  <data name="PaidShelf_BannerBody_Other" xml:space="preserve"><value>{0} boeken zijn vergrendeld. Je kind ziet ze niet. Neem een abonnement om ze allemaal te lezen. Sommige boeken kun je ook kopen en houden.</value></data>
   <data name="PaidShelf_Locked" xml:space="preserve"><value>Vergrendeld: koop het of neem een abonnement om te lezen</value></data>
   <data name="PaidShelf_Subscribe" xml:space="preserve"><value>Abonneren</value></data>
 </root>

@@ -1061,11 +1061,20 @@ test("book_update takes result:from:to for a shelf book and drops any other deta
 });
 
 // ---- The purchase count (Slice 455) ---------------------------------------------------------------------------------------
-test("purchase takes what.outcome[.offer] from the closed lists: a book is a shelf count, everything else names no book", () => {
+test("purchase takes what.outcome[.offer] from the closed lists: a book is a shelf count, everything else can name no book", () => {
   const shelfDetails = ["book.shown", "book.started", "book.bought", "book.pending", "book.cancelled", "book.failed", "book.already_owned", "book.abandoned"];
   const otherDetails = ["restore.restored", "restore.nothing_to_restore", "code.started", "code.bought", "sub_monthly.shown.trial", "sub_yearly.started.paid", "sub_monthly.bought.code", "sub_yearly.already_owned.paid"];
   for (const detail of shelfDetails) assert.equal(parseEvent({ ...shelfEvent, name: "purchase", detail })?.detail, detail, detail);
   for (const detail of otherDetails) assert.equal(parseEvent({ ...noBook, name: "purchase", detail })?.detail, detail, detail);
+});
+
+test("a plan's purchase may name the book whose page it was started from; a restore or a code never does (Slice 793)", () => {
+  for (const detail of ["sub_monthly.shown.trial", "sub_yearly.started.trial", "sub_yearly.bought.paid", "sub_monthly.failed.paid"]) {
+    const kept = parseEvent({ ...shelfEvent, name: "purchase", detail });
+    assert.deepEqual([kept?.book, kept?.source, kept?.detail], [shelfEvent.book, "shelf", detail]);
+    assert.equal(parseEvent({ ...noBook, name: "purchase", detail })?.book, "none", `${detail} from an older app or another place`);
+  }
+  for (const detail of ["restore.restored", "code.started", "code.bought"]) assert.equal(parseEvent({ ...shelfEvent, name: "purchase", detail }), null, detail);
 });
 
 test("purchase drops an unknown or malformed detail, a wrong offer part and a source that does not match the detail", () => {
@@ -1616,6 +1625,19 @@ test("Slice 775 D: book_offer_state and after_purchase_choice take only their cl
   assert.equal(parseEvent({ ...shelfEvent, name: "book_offer_state", detail: "" }), null);
   assert.equal(parseEvent({ ...shelfEvent, name: "after_purchase_choice", detail: "lock" }), null);
   assert.equal(parseEvent({ ...shelfEvent, name: "after_purchase_choice", book: "none", source: "none", detail: "shelf" }), null); // both are about a book
+});
+
+// ---- Slice 775 part E: the book page's Amazon row ----
+test("Slice 775 E: paperback_shown and paperback_opened take only a story language, about a store book", async () => {
+  const names = ["paperback_shown", "paperback_opened"];
+  const events = names.flatMap((name) => ["en", "de", "fa"].map((detail) => ({ ...shelfEvent, name, detail })));
+  const env = recorder();
+  assert.equal((await handleEvents(post({ events }), env, on)).status, 204);
+  assert.equal(env.points.length, events.length);
+  for (const name of names) {
+    for (const detail of ["", "xx", "https://www.amazon.de/dp/B0TEST0001"]) assert.equal(parseEvent({ ...shelfEvent, name, detail }), null, `${name} ${detail}`);
+    assert.equal(parseEvent({ ...shelfEvent, name, book: "none", source: "none", detail: "en" }), null, `${name} about no book`);
+  }
 });
 
 // ---- Slice 724 part C: the store's presses ----

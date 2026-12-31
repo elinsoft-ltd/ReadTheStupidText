@@ -29,7 +29,7 @@ internal static class StartTimeWatch
 		try
 		{
 			using Process process = Process.GetCurrentProcess();
-			return DateTime.Now - process.StartTime;
+			return DateTime.UtcNow - process.StartTime.ToUniversalTime(); // UTC both sides: a clock change to local time moves neither
 		}
 		catch (Exception)
 		{

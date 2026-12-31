@@ -142,8 +142,8 @@ function Test-ListenKeys {
 
 function Get-RecordPressSign {
     # What shows that Record was pressed on the voice step, or $null. The trace line comes first: it stays when the page has moved on.
-    param($Package, [int] $AppProcessId)
-    $line = Get-TraceLines $Package | Where-Object { $_ -match 'Dino keyboard: Enter used \(OnboardingVoicePage' } | Select-Object -First 1
+    param($Package, [int] $AppProcessId, [int] $LinesBefore = 0)
+    $line = @(Get-TraceLines $Package | Where-Object { $_ -match 'Dino keyboard: Enter used \(OnboardingVoicePage' }) | Select-Object -Skip $LinesBefore -First 1   # lines from before this press are skipped
     if ($line) { return "window-trace.log: $line" }
     if (Find-ConsentButtonFocused $AppProcessId) { return 'the microphone question is up' }
     $record = Find-UiaVisibleById (Get-DinoWindow) 'OnboardingRecord'
@@ -160,17 +160,18 @@ function Test-HeldEnter {
     (Find-UiaById (Get-DinoWindow) 'OnboardingContinue').SetFocus()
     Start-Sleep -Milliseconds 300
     $unusedPattern = 'Dino keyboard: Enter not used \(OnboardingListenPage'
+    $usedBefore = @(Get-TraceLines $Package | Where-Object { $_ -match 'Dino keyboard: Enter used \(OnboardingVoicePage' }).Count   # a stale line of an earlier run must not read as a Record press
     $unusedBefore = @(Get-TraceLines $Package | Where-Object { $_ -match $unusedPattern }).Count   # a stale line from an earlier press must not pass
     $deadline = (Get-Date).AddSeconds(30); $shownAt = $null; $sign = $null; $repeats = 0
     try {
         while (-not $sign -and (Get-Date) -lt $deadline -and (-not $shownAt -or ((Get-Date) - $shownAt).TotalMilliseconds -lt $NoEffectWaitMs)) {
             foreach ($i in 1..3) { [NativeKeys]::keybd_event($VkEnter, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 100 }   # a look at the page is slower than a key repeat, so three per look
             if ($shownAt) { $repeats += 3 } elseif (Find-UiaVisibleById (Get-DinoWindow) 'OnboardingRecord') { $shownAt = Get-Date }
-            $sign = Get-RecordPressSign $Package $appId
+            $sign = Get-RecordPressSign $Package $appId $usedBefore
         }
     } finally { [NativeKeys]::keybd_event($VkEnter, 0, $KeyUp, [UIntPtr]::Zero) }
     Start-Sleep -Milliseconds $NoEffectWaitMs
-    if (-not $sign) { $sign = Get-RecordPressSign $Package $appId }
+    if (-not $sign) { $sign = Get-RecordPressSign $Package $appId $usedBefore }
     if (@(Get-TraceLines $Package | Where-Object { $_ -match $unusedPattern }).Count -le $unusedBefore) { throw 'FAIL the held Enter did not reach the focused Continue button (no "Enter not used" line of the listen step), so this proves nothing' }
     if ($sign) { throw "FAIL a held Enter that left the listen step pressed Record on the voice step ($sign)" }
     if (-not $shownAt) { throw 'FAIL Enter held on the listen step did not open the voice step' }

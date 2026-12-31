@@ -140,6 +140,11 @@ public static class UsageEventName
     // Slice 775 part D: what a paid book's page showed about buying it (detail: BookPageUsage.OfferStates) and what a person picked on "Thank you!" (detail: BookPageUsage.AfterPurchaseChoices). Both name a store book.
     public const string BookOfferState = "book_offer_state";
     public const string AfterPurchaseChoice = "after_purchase_choice";
+
+    // Slice 775 part E: the book page's Amazon row was shown (PaperbackShownCounter: once per page opening and link language) and its link opened. Both name a store book; the detail is the link's language.
+    public const string PaperbackShown = "paperback_shown";
+    public const string PaperbackOpened = "paperback_opened";
+
     public const string DinoPlusOpened = "dino_plus_opened";
     public const string FilterApplied = "filter_applied";
 

@@ -113,7 +113,7 @@ internal static class StartPicture
 	{
 		(PixelRect place, int dpi) = FindPlace();
 		nint module = GetModuleHandleW(null);
-		var windowClass = new WindowClassEx { Size = Marshal.SizeOf<WindowClassEx>(), Proc = Marshal.GetFunctionPointerForDelegate(Proc), Instance = module, ClassName = StartPicturePlan.WindowClass };
+		var windowClass = new WindowClassEx { Size = Marshal.SizeOf<WindowClassEx>(), Proc = Marshal.GetFunctionPointerForDelegate(Proc), Instance = module, Cursor = LoadCursorW(0, IdcArrow), ClassName = StartPicturePlan.WindowClass };
 		if (RegisterClassExW(ref windowClass) == 0)
 		{
 			return 0;
@@ -317,6 +317,7 @@ internal static class StartPicture
 	private const uint ExToolWindow = 0x00000080; // WS_EX_TOOLWINDOW
 	private const uint ExNoActivate = 0x08000000; // WS_EX_NOACTIVATE
 	private const uint StylePopup = 0x80000000; // WS_POPUP
+	private static readonly nint IdcArrow = 32512; // IDC_ARROW
 	private const uint WmDestroy = 0x0002;
 	private const uint WmPaint = 0x000F;
 	private const uint WmClose = 0x0010;
@@ -412,6 +413,9 @@ internal static class StartPicture
 
 	[DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
 	private static extern nint GetModuleHandleW(string? name);
+
+	[DllImport("user32.dll", CharSet = CharSet.Unicode)]
+	private static extern nint LoadCursorW(nint instance, nint cursorName); // user32 LoadCursorW: a null instance and a MAKEINTRESOURCE id load a system cursor
 
 	[DllImport("user32.dll", CharSet = CharSet.Unicode)]
 	private static extern ushort RegisterClassExW(ref WindowClassEx windowClass);

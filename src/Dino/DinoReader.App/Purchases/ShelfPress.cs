@@ -22,6 +22,11 @@ public sealed record ShelfPress(
     {
         if (buy.Product is not { } product)
         {
+            if (buy.End == ShelfBuyEnd.OnlyInPlus)
+            {
+                return BuyOutcome.NotForSale; // Slice 793: the page says "only in Dino Plus"; no purchase was started, so none failed
+            }
+
             NoProduct(buy.End);
             return buy.End == ShelfBuyEnd.NotForSale ? BuyOutcome.NotForSale : BuyOutcome.StoreUnreachable;
         }

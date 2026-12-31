@@ -398,11 +398,11 @@
   <data name="Sub_GraceBody_Microsoft" xml:space="preserve"><value>Toate cărțile rămân deschise până la {0}, cât timp Microsoft Store încearcă din nou. Verifică metoda de plată ca să le păstrezi.</value></data>
   <data name="Sub_FixPayment" xml:space="preserve"><value>Rezolvă plata</value></data>
   <data name="Sub_EndedTitle" xml:space="preserve"><value>Abonamentul tău s-a încheiat</value></data>
-  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 carte de pe raft este blocată și ascunsă de copil. Abonează-te din nou sau cumpără cartea pe care vrei să o păstrezi.</value></data>
-  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>Cărți de pe raft blocate și ascunse de copil: {0}. Abonează-te din nou sau cumpără-le pe cele pe care vrei să le păstrezi.</value></data>
+  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 carte de pe raft este blocată și ascunsă de copil. Abonează-te din nou. Unele cărți se pot și cumpăra, ca să le păstrezi.</value></data>
+  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>Cărți de pe raft blocate și ascunse de copil: {0}. Abonează-te din nou. Unele cărți se pot și cumpăra, ca să le păstrezi.</value></data>
   <data name="Sub_BannerTitle" xml:space="preserve"><value>Abonamentul tău s-a încheiat</value></data>
-  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>Cărți blocate: {0}. Copilul nu le vede. Abonează-te din nou sau cumpără-le pe cele pe care vrei să le păstrezi.</value></data>
-  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 carte este blocată. Copilul nu o vede. Abonează-te din nou sau cumpără cartea pe care vrei să o păstrezi.</value></data>
+  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>Cărți blocate: {0}. Copilul nu le vede. Abonează-te din nou. Unele cărți se pot și cumpăra, ca să le păstrezi.</value></data>
+  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 carte este blocată. Copilul nu o vede. Abonează-te din nou. Unele cărți se pot și cumpăra, ca să le păstrezi.</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>Vezi planurile în Magazin</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>Cumpără · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>Abonamentul nu poate fi verificat</value></data>

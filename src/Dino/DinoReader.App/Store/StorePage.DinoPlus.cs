@@ -96,7 +96,8 @@ public partial class StorePage
 
 	private void OnMemberBadgeClicked(object? sender, EventArgs e) // no-tap-count: see above
 	{
-		RecordPlusOpened(StoreUsage.FromMemberBadge); // Slice 648 E5b
+		_client.Sales.Purchases.PlanBook = null; // Slice 793: the badge names no book, and an earlier book must not stay on a later plan count
+		RecordPlusOpened(StoreUsage.FromMemberBadge, null); // Slice 648 E5b
 		OpenMemberSheet();
 	}
 
@@ -121,7 +122,9 @@ public partial class StorePage
 			return; // "See plans" never gets here with the switch unknown: ShowPlansIfRequested keeps its request until it is read
 		}
 
-		RecordPlusOpened(from); // Slice 648 E5b: a Plus page (or the member sheet in its place) opens from here
+		string? book = BookAccess.PlanBookOf(from, _bookRow?.Item.Id); // Slice 793: the book whose page led here; set at every opening, so an earlier book never stays on a later plan count
+		_client.Sales.Purchases.PlanBook = book;
+		RecordPlusOpened(from, book); // Slice 648 E5b: a Plus page (or the member sheet in its place) opens from here
 		if (_cardPlan is { ShowManage: true })
 		{
 			OpenMemberSheet();

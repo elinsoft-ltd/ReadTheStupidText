@@ -782,6 +782,25 @@ public class PictureTextBookTests
     }
 
     [Fact]
+    public void SwipeTurnGuard_ATurnThatTurnedNothing_DoesNotHoldBackTheNextSwipe()
+    {
+        var guard = new SwipeTurnGuard();
+
+        Assert.True(guard.Allow(1000, secondFinger: false));
+        guard.Forget();
+        Assert.True(guard.Allow(1005, secondFinger: false));
+    }
+
+    [Fact]
+    public void SwipeTurnGuard_AfterATwoFingerRefusal_AValidSwipeOnTheNextTouchTurns()
+    {
+        var guard = new SwipeTurnGuard();
+
+        Assert.False(guard.Allow(1000, secondFinger: true, touch: 7));
+        Assert.True(guard.Allow(1010, secondFinger: false, touch: 8));
+    }
+
+    [Fact]
     public void WindowPress_FollowsTheFingerThatWentDownLast()
     {
         var press = new WindowPress();

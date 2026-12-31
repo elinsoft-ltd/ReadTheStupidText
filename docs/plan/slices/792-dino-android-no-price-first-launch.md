@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-31: investigation, no code change.*
+*Built 2026-12-31: investigation, no code change; merged as PR #2915 (7f770f6c0).*
 
 **Touches:** `src/Dino/DinoReader.App/Purchases/*.cs` (under 20 lines until the cause is known), `docs/analytics/dino-voice-queries.md` (under 20 lines)
 

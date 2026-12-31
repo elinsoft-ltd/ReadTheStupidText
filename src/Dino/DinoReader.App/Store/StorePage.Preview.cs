@@ -242,8 +242,17 @@ public partial class StorePage
 	private void RecordBookPageOpened(StoreItem item) =>
 		_usage.RecordShelfBook(UsageEventName.BookPageOpened, item.Id, item.Language, StoreOrigin.Hold.TakeForBook(item.Id, _justArrivedIds.Contains(item.Id))); // Slice 648 E5b; Slice 724 part A: the origin of a visit that began on the new-books pop-up; Slice 775 C4: or on "For grown-ups" at the end of a preview
 
-	private void RecordPlusOpened(string from) =>
-		_usage.RecordGeneral(UsageEventName.DinoPlusOpened, UsageEvent.NoLanguage, from); // Slice 648 E5b: where from is one of StoreUsage.PlusOpenedFrom
+	// Slice 648 E5b: where from is one of StoreUsage.PlusOpenedFrom; Slice 793: from a book's page the count names that book (a shelf count), else none.
+	private void RecordPlusOpened(string from, string? bookId)
+	{
+		if (bookId is null)
+		{
+			_usage.RecordGeneral(UsageEventName.DinoPlusOpened, UsageEvent.NoLanguage, from);
+			return;
+		}
+
+		_usage.RecordShelfBook(UsageEventName.DinoPlusOpened, bookId, UsageEvent.NoLanguage, from);
+	}
 
 	private void RecordFiltersApplied(IEnumerable<StoreChoice> choices)
 	{

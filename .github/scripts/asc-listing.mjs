@@ -40,6 +40,9 @@ const ENGLISH = 'en';
 const NEW_LANGUAGES_RELEASE = 'the new-languages release';
 const DONE = 'COMPLETE';
 const FAILED = 'FAILED';
+const BASE_LOCALE = 'en-US';
+const PLATFORM = 'IOS';
+const RELEASE_TYPE = 'AFTER_APPROVAL';
 /** Apple's limits: characters for the texts, bytes for the keywords. */
 const LIMITS = { name: 30, subtitle: 30, promotionalText: 170, description: 4000, whatsNew: 4000 };
 const KEYWORD_BYTES = 100;
@@ -193,7 +196,7 @@ export function pickShots(names, keys, label) {
 
 /** Reads the marketing repo at one commit, through git. */
 export function createGitFiles({ marketing, commit }) {
-    const git = (args) => execFileSync('git', ['-C', marketing, ...args], { maxBuffer: GIT_MAX_BYTES, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
+    const git = (args) => execFileSync('git', ['-C', marketing, ...args], { maxBuffer: GIT_MAX_BYTES, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
     return {
         verify: () => git(['cat-file', '-e', `${commit}^{commit}`]),
         list: (folder) => git(['ls-tree', '--name-only', commit, `${folder}/`]).toString('utf8').split('\n').filter(Boolean).map((path) => path.split('/').at(-1)),
@@ -311,7 +314,7 @@ function planDisplay(display, sets, wantedShots) {
 function planLocale({ locale, lang }, remote, list, texts, shots) {
     const text = texts.get(lang);
     const versionRow = remote.versionLocs.get(locale) ?? null;
-    const english = remote.versionLocs.get('en-US');
+    const english = remote.versionLocs.get(BASE_LOCALE);
     const urls = { supportUrl: english?.supportUrl ?? list.supportUrl, marketingUrl: english?.marketingUrl ?? list.marketingUrl };
     const versionWanted = Object.fromEntries(VERSION_FIELDS.map((name) => [name, text[name]]));
     const version = diffFields(versionRow, versionRow ? versionWanted : { ...versionWanted, ...urls });
@@ -344,7 +347,7 @@ async function createVersion(asc, appId, versionString) {
     const json = await writeOrThrow(asc, 'POST', '/v1/appStoreVersions', {
         data: {
             type: 'appStoreVersions',
-            attributes: { platform: 'IOS', versionString, releaseType: 'AFTER_APPROVAL' },
+            attributes: { platform: PLATFORM, versionString, releaseType: RELEASE_TYPE },
             relationships: { app: { data: { type: 'apps', id: appId } } },
         },
     });
@@ -481,16 +484,22 @@ async function writeLocale(context, plan, { infoId, versionId }) {
     const { asc, log } = context;
     await writeInfo(asc, plan, infoId);
     const localizationId = await writeVersionTexts(asc, plan, versionId);
-    for (const set of plan.sets) await writeSet(context, localizationId, set);
+    for (const set of plan.sets) {
+        if (set.kind !== 'same') log(`${plan.locale}: ${set.display.token} ${set.kind} (delete ${set.remove.length}, upload ${set.add.length}; Apple processes the pictures, this can take minutes)`);
+        await writeSet(context, localizationId, set);
+    }
     log(`${plan.locale}: written (app info ${plan.info.kind}, version ${plan.version.kind}, ${plan.sets.map((s) => `${s.display.token} ${s.kind}`).join(', ')})`);
 }
 
 // ---------------------------------------------------------------- the run
 
+/** The names of the fields a planned write sets, for the dry run's line (never their text). */
+const fieldsOf = (change) => (change.attributes ? ` [${Object.keys(change.attributes).join(', ')}]` : '');
+
 function printPlan(log, plans) {
     for (const plan of plans) {
         const sets = plan.sets.map((set) => `${set.display.token} ${set.kind}${set.kind === 'same' ? '' : ` (delete ${set.remove.length}, upload ${set.add.length})`}`);
-        log(`${plan.locale}: app info ${plan.info.kind}, version texts ${plan.version.kind}, ${sets.join(', ')}`);
+        log(`${plan.locale}: app info ${plan.info.kind}${fieldsOf(plan.info)}, version texts ${plan.version.kind}${fieldsOf(plan.version)}, ${sets.join(', ')}`);
     }
 }
 
@@ -523,6 +532,7 @@ async function push(context, { target, infoId }, plans, texts, shots) {
 async function prepare(context, texts, shots) {
     const { asc, appId, list, apply, sleep } = context;
     const chosen = await chooseTarget(context);
+    if (!chosen.reference) throw new Refusal('the app has no version at all; create one in App Store Connect first');
     const info = await readEditableInfo(asc, appId, sleep, !chosen.target);
     const ids = { infoId: info.id, versionId: chosen.reference.id };
     const plans = planAll(await readRemote(asc, { ...ids, list }), list, texts, shots);

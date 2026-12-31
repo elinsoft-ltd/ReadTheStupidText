@@ -101,7 +101,7 @@ function Set-TextBehind {
     Remove-Pack $sideLanguage
     $seeded = Invoke-Hook 'seed-old-book' @{ id = $Book } 'ok' 60
     # Either line proves the update did not install; an app that no longer holds the packs back (Slice 720 D3) writes only the first, and may fetch the sv pack in this run, so the pack is removed again.
-    $behindAt = Wait-State 'book_update skipped_schema|have older text than the store' $seeded.Sent 'the update of the book is refused and its text is behind'
+    $behindAt = Wait-State ('book_update skipped_schema|have older text than the store.*' + [regex]::Escape($Book.Substring(0, [Math]::Min(8, $Book.Length)))) $seeded.Sent 'the update of the book is refused and its text is behind'
     Wait-State "\[AudioPack\] shelf audio ${sideLanguage}: (nothing to fetch|finished|run ended|run failed)" $behindAt 'the sv run ended' | Out-Null
     Remove-Pack $sideLanguage
     return $sideLanguage

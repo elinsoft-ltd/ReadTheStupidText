@@ -212,6 +212,12 @@ function filesBelow(folder, withGit) {
     });
 }
 
+/** Files 0444 and folders 0555 (`.git` stays writable): a writer that renames over a file or adds one needs a writable folder, so it is stopped too. */
+function makeReadOnlyPosix(folder) {
+    filesBelow(folder, false).forEach(({ file }) => chmodSync(file, 0o444));
+    foldersBelow(folder).reverse().forEach((path) => chmodSync(path, 0o555));
+}
+
 /**
  * Nobody can write into the books of `folder` or add a file to them; `.git` stays writable (tools fetch into it). On Windows
  * this is a deny-write permission, not the read-only attribute: a copied file takes that attribute along (.NET `File.Copy`), so the
@@ -225,12 +231,6 @@ function filesBelow(folder, withGit) {
  * It does not stop every process: on GitHub's windows runner writes go through it (PR #2457). Likely cause: Node opens files with
  * backup semantics, so a token holding the backup and restore privileges passes every permission. No elevated shell on a PC was tried.
  */
-/** Files 0444 and folders 0555 (`.git` stays writable): a writer that renames over a file or adds one needs a writable folder, so it is stopped too. */
-function makeReadOnlyPosix(folder) {
-    filesBelow(folder, false).forEach(({ file }) => chmodSync(file, 0o444));
-    foldersBelow(folder).reverse().forEach((path) => chmodSync(path, 0o555));
-}
-
 export function makeReadOnly(folder) {
     if (process.platform !== 'win32') return makeReadOnlyPosix(folder);
     const deny = (path, rights) => execFileSync('icacls', [path, '/deny', `${EVERYONE_SID}:${rights}`, '/q'], { stdio: ['ignore', 'pipe', 'pipe'] });

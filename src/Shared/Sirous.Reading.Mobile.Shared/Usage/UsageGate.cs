@@ -160,7 +160,7 @@ public static class UsageGate
 #endif
     }
 
-    // Slice 179: our harnesses switch counting off for Release runs: the env var everywhere, and on Android a marker file in the app's external files folder (adb can write there).
+    // Slice 179: our harnesses switch counting off for Release runs: the env var everywhere, and on Android a marker file in the app's external files folder (adb can write there). Slice 790: and an Android package id ending in .dbg.
     private static bool IsTestInstall()
     {
         if (UsageEligibility.IsNoUsageValue(Environment.GetEnvironmentVariable(UsageEligibility.NoUsageVariable)))
@@ -171,12 +171,18 @@ public static class UsageGate
 #if ANDROID
         try
         {
+            // Slice 790: a package id ending in .dbg (the only package device checks drive) is a test install with or without the marker.
+            if (UsageEligibility.IsTestPackage(Microsoft.Maui.ApplicationModel.Platform.AppContext.PackageName))
+            {
+                return true;
+            }
+
             string? folder = Microsoft.Maui.ApplicationModel.Platform.AppContext.GetExternalFilesDir(null)?.AbsolutePath;
             return folder is not null && File.Exists(Path.Combine(folder, UsageEligibility.NoUsageMarkerFile));
         }
         catch (Exception)
         {
-            // no-fallback: analytics eligibility only; an unreadable marker means no marker
+            // no-fallback: analytics eligibility only; an unreadable package id or marker means not a test install
             return false; // an unreadable marker means no marker: a real user still counts (the harness verifies its own write)
         }
 #else
@@ -185,7 +191,8 @@ public static class UsageGate
     }
 
     // Slice 179, unchanged: only store installs count. iOS: TestFlight and App Review builds carry a sandboxReceipt (a missing or other receipt name still counts).
-    // Windows: the package must be Store-signed. Android keeps counting every install.
+    // Windows: the package must be Store-signed. Android keeps counting every install except a .dbg package (Slice 790, IsTestInstall).
+    // Slice 790: a missing receipt still counts here, but the Worker sends an iOS count whose version is above the one public on the App Store to the beta dataset.
     private static bool IsNonStoreInstall()
     {
 #if IOS

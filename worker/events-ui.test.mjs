@@ -159,12 +159,21 @@ test("the book page and the free preview counts are about a store book and take 
   assert.equal(parseEvent(ui("preview_end_choice", "buy")), null, "about a book");
 });
 
-test("dino_plus_opened and filter_applied are about no book and take a closed detail (Slice 648 E5)", () => {
+test("dino_plus_opened names the book only from its page or its preview's end, and may name none as older apps do (Slice 793)", () => {
+  for (const detail of ["book_page", "preview_end"]) {
+    const kept = parseEvent({ ...shelf, name: "dino_plus_opened", detail });
+    assert.deepEqual([kept?.book, kept?.source, kept?.detail], [shelf.book, "shelf", detail]);
+    assert.equal(parseEvent({ ...shelf, name: "dino_plus_opened", detail, book: "none" }), null, `${detail}: a shelf count without a book`);
+  }
+  for (const detail of ["member_badge", "store_home", "plans_link"]) assert.equal(parseEvent({ ...shelf, name: "dino_plus_opened", detail }), null, detail);
+});
+
+test("dino_plus_opened and filter_applied take a closed detail and a count about no book (Slice 648 E5)", () => {
   for (const detail of ["book_page", "preview_end", "member_badge", "store_home", "plans_link"]) assert.equal(parseEvent(ui("dino_plus_opened", detail))?.detail, detail, detail);
   for (const bad of ["", "somewhere", "book_page:1"]) assert.equal(parseEvent(ui("dino_plus_opened", bad)), null, bad);
   for (const detail of ["new", "kids_favourite", "popular", "bedtime", "animals", "funny", "fairy_tales", "short_reads", "free", "not_on_shelf", "age_3_5", "age_0_18"]) assert.equal(parseEvent(ui("filter_applied", detail))?.detail, detail, detail);
   for (const bad of ["", "Kids' favourite", "KidsFavourite", "age_3", "age_3_19", "age_03_5", "age_3_5_7", "3-5", "a book title"]) assert.equal(parseEvent(ui("filter_applied", bad)), null, bad);
-  for (const name of ["dino_plus_opened", "filter_applied"]) assert.equal(parseEvent({ ...shelf, name, detail: name === "filter_applied" ? "free" : "book_page" }), null, `${name} names no book`);
+  assert.equal(parseEvent({ ...shelf, name: "filter_applied", detail: "free" }), null, "filter_applied names no book");
 });
 
 test("the store redesign's counts are never written by a test or dev build (Slice 648 E5)", () => {

@@ -3,7 +3,7 @@
 
 *Plan cleanup 2026-12-31 (checked: the status line, parts A to D's live claims, E1, E7, the part B "Not yet verified" lines, the two "For CLAUDE.md" lifts and the "Also seen" lists; E2 to E6 only as "not built"): **keep open**, only part E (E1 to E7) is left. No release holds B (9f16a7a7f), D (15316c582) or C1e (16b15f207); the newest is `dino-v1.152.3`. Part B's Worker route is live (deployed with 925cc01ae, Workers Builds success 08:23 UTC); part D's Worker events are not (no merge without the CI skip marker since). The paperback links already exist (see E7). Both CLAUDE.md lifts are on `main`. The picker offers part E, behind Slice 771a by order only.*
 
-*In progress (2026-12-31): part A merged as PR #2825 (d89163a9b), A1 and A2 stay open for the reading on released products; part B merged as PR #2892 (9f16a7a7f), not live yet (waits for the next batched release); part C merged as PR #2828 (f7f7a1174), C1a, C1c and C1d in PR #2854, C1e in PR #2884; part D merged as PR #2894 (15316c582), not live yet (waits for the next batched release, its Worker change for a merge without the CI skip marker); part E not built.*
+*In progress (2026-12-31): part A merged as PR #2825 (d89163a9b), A1 and A2 stay open for the reading on released products; part B merged as PR #2892 (9f16a7a7f), not live yet (waits for the next batched release); part C merged as PR #2828 (f7f7a1174), C1a, C1c and C1d in PR #2854, C1e in PR #2884; part D merged as PR #2894 (15316c582), not live yet (waits for the next batched release, its Worker change for a merge without the CI skip marker); part E built (E1 to E6) on `feat/s775e`, not merged, not verified on a device, E7 open.*
 
 split-ok: the owner asked on 2026-12-30 to "split the work into slices"; the shelf and the book page are useful without search, authors or the new Plus page.
 
@@ -288,16 +288,88 @@ Read before the claim (2026-12-31): the author page is Slice 776's and is not on
 - Lift into `src/Dino/DinoReader.App/Testing/CLAUDE.md`, beside the `downloads=` words of `store-fake.request` (line 9): "Slice 775 part D: `store-fake.request` also takes `books=plain|rich` (default `plain`; `rich` lists the test store's books with covers, ages, a blurb, an author and themes, and only with `downloads=ok`), and its outcome line then ends with `books=rich`." (Slice 775: docs/plan/slices/775-dino-shelf-preview-book-page.md)
 
 **E. Paperbacks: a table, a skill and the row**
-**Touches, part E:** `worker/paperbacks.ts` (new) (over 20 lines), `worker/paperbacks.test.mjs` (new) (over 20 lines), `worker/stories.ts` (over 20 lines), `worker/stories-contract.test.mjs` (under 20 lines), `.claude/skills/paperback-links/SKILL.md` (new) (over 20 lines), `tools/dino/paperbacks/paperbacks.mjs` (new) (over 20 lines), `tools/dino/paperbacks/paperbacks.test.mjs` (new) (over 20 lines), `CLAUDE.md` (under 20 lines), `src/Dino/DinoReader.Core/StoreCatalog.cs` (over 20 lines), `src/Dino/DinoReader.Core/PaperbackLink.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/BookPage*.resx` (under 20 lines), `tests/Dino/DinoReader.Tests/PaperbackLinkTests.cs` (new) (over 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+
+*In progress (2026-12-31): E1 to E6 built on `feat/s775e` (PR #2911), checked on the S21 and the Windows VM; E7 open (needs the new Worker live).*
+**Touches, part E:** `worker/paperbacks.ts` (new) (over 20 lines), `worker/paperbacks.test.mjs` (new) (over 20 lines), `worker/stories.ts` (over 20 lines), `worker/stories-contract.test.mjs` (under 20 lines), `.claude/skills/paperback-links/SKILL.md` (new) (over 20 lines), `tools/dino/paperbacks/paperbacks.mjs` (new) (over 20 lines), `tools/dino/paperbacks/paperbacks.test.mjs` (new) (over 20 lines), `CLAUDE.md` (under 20 lines), `src/Dino/DinoReader.Core/StoreCatalog.cs` (over 20 lines), `src/Dino/DinoReader.Core/PaperbackLink.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/BookPage*.resx` (under 20 lines), `tests/Dino/DinoReader.Tests/PaperbackLinkTests.cs` (new) (over 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines), `worker/book-list.ts` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources.BookPage.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/ShelfListIndexTests.cs` (10 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `docs/analytics/events.md` (under 20 lines)
 **Waits for:** D (the row sits on its page)
 
-- [ ] **E1.** The table `paperbacks` is made by Slice 786 part A; read its columns in `worker/schema/books.sql`. The links live only there, so the skill's "show" also prints them all for a copy.
-- [ ] **E2.** The list carries `paperbacks` per book (language and link); a book without one has no field. The shared list's version number goes up.
-- [ ] **E3.** The skill `paperback-links`, for "add the paperback of <book>", "change", "remove" and "show the paperbacks". Its script takes a book's name or id, a language and a link. It checks that the book is in the live list, that the language is one of the book's, and that the link is an Amazon product page that opens; it shortens the link to its product number and drops tracking parts. It shows the change, writes the one row, then reads the live list until the change is there and says so. It writes only this table.
-- [ ] **E4.** The row "Buy the paperback · On Amazon": the link in the language chosen at the top; without one, the English link with "in English"; without either, no row. It opens outside Dino with no second check. No tracking or partner code is added.
-- [ ] **E5.** `paperback_shown` and `paperback_opened`, each with a test.
-- [ ] **E6.** Tests: falls back to English and says so; no row without a link; a bad link in the table never breaks the book's place in the list.
+- [x] **E1.** The table `paperbacks` is made by Slice 786 part A; read its columns in `worker/schema/books.sql`. The links live only there, so the skill's "show" also prints them all for a copy.
+- [x] **E2.** The list carries `paperbacks` per book (language and link); a book without one has no field. The shared list's version number goes up.
+- [x] **E3.** The skill `paperback-links`, for "add the paperback of <book>", "change", "remove" and "show the paperbacks". Its script takes a book's name or id, a language and a link. It checks that the book is in the live list, that the language is one of the book's, and that the link is an Amazon product page that opens; it shortens the link to its product number and drops tracking parts. It shows the change, writes the one row, then reads the live list until the change is there and says so. It writes only this table.
+- [x] **E4.** The row "Buy the paperback · On Amazon": the link in the language chosen at the top; without one, the English link with "in English"; without either, no row. It opens outside Dino with no second check. No tracking or partner code is added.
+- [x] **E5.** `paperback_shown` and `paperback_opened`, each with a test.
+- [x] **E6.** Tests: falls back to English and says so; no row without a link; a bad link in the table never breaks the book's place in the list.
 - [ ] **E7.** Fill the table with the owner's links with the E3 skill. They are already given (read 2026-12-31): `elinsoft-site` `src/data/links.ts`, `paperbackAsins` on `origin/main` (ASINs "given by the owner"): Love from Seagull Island `B0HT8BVMC6`, X Marks the Treasure `B0HT8CR9GK`, Freddy and the Slipper `B0HTBXKHKV`, Happy Birthday Seagull `B0HVK4DG5R`. The file names no language: read it from each Amazon product page. No wait on the owner; later links are added with the skill. (Replaces "when they are given; until then no row shows".)
+
+**What the cloud batch built (part E, batch 1, 2026-12-31):**
+
+- E1/E2: `worker/paperbacks.ts` (link rule: https, Amazon shop list, no sign-in part, no port, 300 characters; `paperbacksOf` drops a bad row alone). `worker/book-list.ts` reads the table in its one batch (a new last query), puts `paperbacks` (language to link) on the entry and `SHARED_SCHEMA_VERSION` is 7. `toListItem` (stories.ts) adds the key `paperbacks` only for a book with a usable link, languages in older apps' order. The table schema is not changed. Tests: `worker/paperbacks.test.mjs` (real SQLite: links shown, none for a book without, a bad row never costs the book).
+- E3: `tools/dino/paperbacks/paperbacks.mjs` (+ test, fakes only) and the skill `.claude/skills/paperback-links/SKILL.md`; the line in `CLAUDE.md`. Route to the live database: `npx wrangler d1 execute dino-stats --remote --command <one statement>` with the owner's wrangler login, as `worker/apply-d1-schema.mjs` does; no new secret. A robot check or an unclear answer says "could not confirm the page" and writes nothing unless `--unchecked`; `--dry-run`; `show` prints every link of the live list. It writes only `paperbacks`.
+- E4: `DinoReader.Core/PaperbackLink.cs` (accepted links, `Choose`: the story language's link, else English with `InEnglish`, else none), `StoreItem.Paperbacks`/`PaperbackFor` read by `StoreCatalog`, the row drawn in code in `StorePage.BookPage.cs` (`FillBookPaperback`, called from `FillBookHeader`, so it follows the language chosen at the top), five new `BookPage_Paperback*` words in all 22 `BookPage*.resx`. Opens with `Launcher.Default.OpenAsync` on every platform. Not built here (MAUI).
+- E6: `PaperbackLinkTests.cs` (fallback to English and "in English", no row without a link, a bad link never costs the book its place in the list) and the Worker tests above.
+
+**Built on the PC (part E, 2026-12-31):**
+
+- E5: `paperback_shown` and `paperback_opened` (detail: the link's language, with the book; `UsageEvent.cs`, `worker/events/dino.ts`, sent with `RecordShelfBook`). Shown counts once per page opening and link language (`PaperbackShownCounter` in `PaperbackLink.cs`); opened counts a tap only when the system took the link. Catalogue: `docs/analytics/events.md`. Tests: `PaperbackLinkTests.cs`, `worker/events.test.mjs`.
+- `worker/book-list.ts`: the cast of the paperback rows failed `npm run typecheck` (TS2352); the rows are now mapped field by field. `PaperbackLinkTests` joined the group `dino-scanners` in `.claude/test-map.json`, since it reads the page's source.
+- The Dino app's Windows head and Android head compile with the row and its five words. iOS: not compiled on this PC.
+
+**To check on the PC (part E):**
+
+- Build the MAUI app and look at the book page (S21, iPhone, Windows VM): the row under the buttons, "On Amazon" / "On Amazon · in English", it follows the story-language button, it opens the browser, it is absent for a book with no link, Arabic and Persian read right to left. The row's place (end of the button stack, after the strips) is my reading of the mock `Paper.dc.html`: compare with it (its icons are now the mock's two, see *Changed from the plan*).
+- `node .github/scripts/test-map.mjs run` (the .NET resx and silent-button guards), `npm run typecheck`.
+- Run `paperbacks.mjs show` and one add on a test book against the live database (E7 is separate); look at what Amazon answers to the page check from this PC.
+
+**Built (part E, short, 2026-12-31):**
+
+- E1 to E6 as ticked above. E7 stays open.
+- Device plumbing: the pretend store's rich list (`TestStore.PaperbacksOf`, added by `TestStore.RichOf`) gives The Three Little Pigs links in English, Farsi and Arabic, The Gingerbread Man an English link only, and the other two books none.
+- `tools/desktop-vm/checks/dino-book-page.ps1` checks the row's words and takes a screenshot of it. New Android flow: `.maestro/dino/store-paperback.yaml`. Both passed on 2026-12-31.
+
+Device results (2026-12-31):
+
+- S21 over USB, Android build `8d90a439e5d2` (Debug): `store-paperback` PASS (199 s). "On Amazon" in English and with Farsi as the story language, "On Amazon · in English" on The Gingerbread Man, no row on the Tortoise book. In the Farsi app the words sit on the right, the book icon stays left and the arrow right. A tap leaves the app for the link. The log shows `paperback_shown` (en, fa) and `paperback_opened` (fa); a Debug build sends nothing. The Amazon page itself was not checked: the pretend store's product is made up.
+- Windows VM, build `c89d748e09f0` (Release): `dino-onboarding-keys`, `dino-onboarding`, `dino-launch` and `dino-book-page` PASS; the row shows on The Three Little Pigs and not on the Tortoise book. The three "Inside the book" tiles were blank in that screenshot; not looked into.
+
+**Changed from the plan (part E):** the first review's fixes, commit 7134421ac.
+
+- The tool writes through the repo's installed wrangler (node runs wrangler's own script, no shell), so the SQL reaches it as one argument. This replaces the `npx wrangler` route in the batch 1 E3 line above.
+- It sets the exit code and lets Node end, instead of calling `process.exit`.
+- The row has the mock's two icons (in place of the "↗" text) and a minimum height of 60, not a fixed one.
+- A bad answer from the live list is an error; while waiting after a write it counts as "not shown yet".
+- After the device check: the whole row was mirrored in Farsi, icons too, against the app's rule that layout never mirrors (Slice 96). Now only its two lines of words take their own direction.
+
+**Not yet verified (part E)**
+
+- [iPhone simulator] the row, its words and right to left, and a tap opening the browser; no iOS build of this part was compiled on this PC.
+- [session] tapping the row on Windows (the VM test package writes no usage line and has no network).
+- [session] E7 and the live test-link check: the skill adds a test link, `GET /api/stories` shows it, the app shows the row, the skill removes it. Both need the new Worker live. The night's batched release starts no Worker deploy for this change, so the Worker part is not live until a merge to `main` without the CI skip marker that touches `worker/`.
+
+#### For CLAUDE.md
+
+- Lift into `worker/CLAUDE.md`, and change the line there that says `SHARED_SCHEMA_VERSION` is 6 (line 71): "Slice 775 part E: the story list carries `paperbacks` (language to Amazon link) per book, read from the table `paperbacks` (`worker/schema/books.sql`, link rule in `worker/paperbacks.ts`); `SHARED_SCHEMA_VERSION` is 7; rows are written with the `paperback-links` skill." (Slice 775: docs/plan/slices/775-dino-shelf-preview-book-page.md)
+
+*From review:* (part E)
+
+The findings files are in `D:/ReadTheStupidText-worktrees/reviews`; check with `--root D:/ReadTheStupidText-worktrees`.
+
+- review read: `reviews/s775e-high.md` findings 10/10 "A fixed height of 60 can clip the two lines."
+- review read: `reviews/s775e-check.md` findings 0/0 "The tool runs wrangler's own script through node with no shell"
+- High review at f65fdd5c5: 2 important, 8 small. #1, #2, #4, #5 and #10 fixed in commit 7134421ac (fixer report: the Outcome section of `reviews/s775e-high.md`).
+- Check pass (medium) on the range f65fdd5c5..60d8bc4ae (`reviews/s775e-check.md`): clean, 0 findings.
+- Skipped #3 (`reviews/s775e-high.md`): "The row is a `Border` with a tap gesture, not a button." - small finding, listed not fixed under the gate
+- Skipped #6 (`reviews/s775e-high.md`): "On a page without the cards, the paperback row sits between the buttons and the blurb." - small finding, listed not fixed under the gate
+- Skipped #7 (`reviews/s775e-high.md`): "The bucket-versus-tables comparison will report every book with a link as different." - small finding, listed not fixed under the gate
+- Skipped #8 (`reviews/s775e-high.md`): "The list of Amazon shops is typed again in this pattern." - small finding, listed not fixed under the gate
+- Skipped #9 (`reviews/s775e-high.md`): "The rule line still says `SHARED_SCHEMA_VERSION` is 6; it is 7 now." - small finding, listed not fixed under the gate
+
+#### Small review findings (not fixed)
+
+- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:318 the paperback row is a `Border` with a tap gesture, not a button (reviews/s775e-high.md #3)
+- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:493 on a page without the cards, the paperback row sits between the buttons and the blurb (reviews/s775e-high.md #6)
+- worker/compare-book-lists.mjs:27 the bucket-versus-tables comparison will report every book with a link as different (reviews/s775e-high.md #7)
+- src/Dino/DinoReader.Core/PaperbackLink.cs:51 the list of Amazon shops is typed again in this pattern, a third copy is in `tools/dino/paperbacks/paperbacks.mjs` (reviews/s775e-high.md #8)
+- worker/CLAUDE.md:71 the rule line still says `SHARED_SCHEMA_VERSION` is 6; it is 7 now (reviews/s775e-high.md #9)
 
 ## Verification
 
