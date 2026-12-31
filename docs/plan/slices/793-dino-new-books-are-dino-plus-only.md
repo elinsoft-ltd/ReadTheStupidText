@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Planned (2026-12-31).*
+*In progress (2026-12-31): part C built, not merged; parts A and B are built by other sessions on other branches.*
 
 **Untried:** none
 
@@ -41,10 +41,37 @@ Also agreed: the product step and the wait leave the skill and the jobs; product
 - [ ] **B4.** `dino_plus_opened` carries the book when opened from a book page (preview end included), and `purchase` of a subscription carries that book; each with its test; the catalogue says so.
 
 **C. Site and store text drafts**
-**Touches, part C:** `site/dino/index.html` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `site/dino/books.html` (under 20 lines), `worker/catalogue.test.mjs` (under 20 lines), `docs/store-listings/dino/` (whole folder: drafts) (under 20 lines)
+**Touches, part C:** `site/dino/index.html` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `site/dino/books.html` (under 20 lines), `worker/catalogue.test.mjs` (under 20 lines), `docs/store-listings/dino/` (whole folder: drafts) (under 20 lines), `.claude/skills/store-listing/SKILL.md` (under 20 lines)
 **Waits for:** none
 
-- [ ] **C1.** `index.html` and `privacy.html` say "some books" are sold one by one; `books.html` shows Dino Plus, not a price, for a paid book with no `productId`.
-- [ ] **C2.** The Play, Microsoft and App Store descriptions have the same wording drafted in the repo. Nothing is pushed to a store, and no pipeline may push the draft on its own.
+- [x] **C1.** `index.html` and `privacy.html` say "some books" are sold one by one; `books.html` shows Dino Plus, not a price, for a paid book with no `productId`.
+- [x] **C2.** The Play, Microsoft and App Store descriptions have the same wording drafted in the repo. Nothing is pushed to a store, and no pipeline may push the draft on its own.
+- [ ] **C3.** Left, not done: `worker/CLAUDE.md:10-11` (Slice 737) says a change to `site/dino/privacy.html` also updates `src/pages/dino/privacy.astro` in `elinsoft-ltd/elinsoft-site` in the same slice. Read 2026-12-31 on that repo's default branch: lines 49 and 75 of that file still say the rest, or every other book, costs $0.99, and a PR search for "793" there found none. `privacy-in-step.yml` goes red after the merge while the two differ.
+
+*Changed while building (part C):*
+
+- The store text draft is a new file, `docs/store-listings/dino/draft-793-some-books.md` (English only, nothing pushed), not an edit of the listing files, because every Dino release sends the language files to a store (`store-submit.yml`).
+- `.claude/skills/store-listing/SKILL.md` (payment line) and the meta descriptions of `books.html` and `privacy.html` were updated too, both from review; `worker/catalogue.test.mjs` covers the Dino Plus label.
 
 **Verification:** `node .github/scripts/test-map.mjs run`; for A the live read in A5; for B the Dino and shared tests.
+
+#### From review (part C)
+
+review read: `reviews/s793c-medium.md` findings 3/3 "If the draft is pasted as it stands, the reassurance disappears without anyone having decided that."
+
+- Applied #2 (`reviews/s793c-medium.md`, fixer report): the store-listing skill's payment line now uses the drafted "some books" wording.
+- Applied #3 (`reviews/s793c-medium.md`, fixer report): the meta descriptions of `books.html` and `privacy.html` name Dino Plus.
+- Skipped #1 (`reviews/s793c-medium.md`): "which the current STORIES AND PRICES paragraphs in microsoft.md and appstore.md end with" (the draft drops the sentence Stories you already have stay on your device.) - small, not promoted: the coordinator said not to fix it in this PR.
+
+#### Small review findings (not fixed)
+
+- docs/store-listings/dino/draft-793-some-books.md:11 the drafted Microsoft (line 11) and App Store (line 21) paragraphs leave out the sentence Stories you already have stay on your device. (reviews/s793c-medium.md #1)
+
+#### For CLAUDE.md
+
+- `worker/CLAUDE.md`: Dino site and store text say only **some** books are sold one by one; new books open only with Dino Plus. `site/dino/books.html` shows Dino Plus, not a price, for a paid book with no `productId`. (Slice 793: docs/plan/slices/793-dino-new-books-are-dino-plus-only.md)
+
+#### Not yet verified
+
+- [chrome] After the merge and the Workers Builds deploy, https://dino.elinsoft.co.uk/ and https://dino.elinsoft.co.uk/privacy show the "some books" wording.
+- [chrome] Once part A has published a book with no `productId`, https://dino.elinsoft.co.uk/books shows Dino Plus for it and a price for the books that keep their product.
