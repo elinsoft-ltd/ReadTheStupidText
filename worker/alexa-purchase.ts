@@ -157,7 +157,7 @@ async function validMedia(url: URL, secret: string, nowMs: number): Promise<{ la
 }
 
 /** Serves a paid book's listening track to a valid signed url (the paid gate was answered when the url was made); anything else is 403, never the file. */
-export async function serveSignedMedia(request: Request, env: { DOWNLOADS?: R2Bucket }, secret: string | undefined, pathPrefix: string, serve: ObjectServer, nowMs: number): Promise<Response> {
+export async function serveSignedMedia(request: Request, env: { DOWNLOADS?: R2Bucket; STATS?: D1Database },secret: string | undefined, pathPrefix: string, serve: ObjectServer, nowMs: number): Promise<Response> {
   if (secret === undefined || secret === "") return statusOnly(403);
   const url = new URL(request.url);
   const media = await validMedia(url, secret, nowMs);

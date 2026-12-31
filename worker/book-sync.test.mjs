@@ -27,6 +27,7 @@ function fakeD1() {
   return {
     sqlite, state,
     prepare: (sql) => statement(sql),
+    withSession() { return this; }, // Slice 786 B: the kept list is read back through a session
     async batch(statements) {
       if (state.failBatch) throw new Error("D1 down");
       const answers = [];
@@ -48,8 +49,12 @@ const metaOf = (title, extra = {}) => ({ schemaVersion: 1, title, language: "en"
 function fakeBucket(books) {
   const keyOf = (id, file) => `dinoreader/stories/${id}/${file}`;
   const files = (id) => ["meta.json", "cover.jpg", "story-v1.dino", "audio-en-v1.zip"].map((file) => keyOf(id, file));
+  const kept = new Map(); // Slice 786 B3: the kept list file
   return {
     books,
+    kept,
+    head: async (key) => (kept.has(key) ? {} : null),
+    put: async (key, body) => void kept.set(key, String(body)),
     failList: false,
     truncatedAlways: false,
     list: async function ({ prefix }) {

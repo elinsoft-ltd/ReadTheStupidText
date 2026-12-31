@@ -75,6 +75,37 @@ function Test-ConcurrencyLimit {
     } finally { if (-not $sleeper.HasExited) { $sleeper.Kill() } }
 }
 
+# Slice 612i: another instance's flows are refused at once (not waited for); the same instance, the VM and the variable keep the old behaviour.
+function Test-OtherInstanceRefusal {
+    $sleeper = Start-Process -FilePath (Get-Process -Id $PID).Path -ArgumentList '-NoProfile', '-Command', 'Start-Sleep -Seconds 120' -PassThru -WindowStyle Hidden
+    $savedDir = $script:ActivityDir
+    $savedAllow = $env:RTST_ALLOW_TWO_EMULATORS
+    try {
+        $script:ActivityDir = Join-Path ([IO.Path]::GetTempPath()) ('rtst-activity-test-' + [guid]::NewGuid().ToString('N'))
+        $null = New-Item -ItemType Directory -Force $script:ActivityDir
+        Remove-Item Env:RTST_ALLOW_TWO_EMULATORS -ErrorAction SilentlyContinue
+        Assert-Conflict 'nothing running: no refusal' (Get-OtherInstanceRefusal 'flows-dino-i2') $null
+        Add-FakeActivity 'flows-dino-i1' $sleeper.Id
+        $refusal = Get-OtherInstanceRefusal 'flows-dino-i2'
+        Assert-Conflict 'another instance live: refused, naming the variable' $refusal 'RTST_ALLOW_TWO_EMULATORS=1'
+        Assert-Equal 'the refusal does not start with "Not starting " (that is retried)' $false ("$refusal".StartsWith('Not starting '))
+        $threw = $false; try { Start-Activity 'flows-dino-i2' 1 } catch { $threw = "$($_.Exception.Message)".Contains('RTST_ALLOW_TWO_EMULATORS=1') }
+        Assert-Equal 'Start-Activity throws the refusal at once' $true $threw
+        Assert-Conflict 'the same instance is not refused here (it waits)' (Get-OtherInstanceRefusal 'flows-rtst-i1') $null
+        Assert-Conflict 'a VM job is not refused' (Get-OtherInstanceRefusal 'vm-rtst') $null
+        $env:RTST_ALLOW_TWO_EMULATORS = '1'
+        Assert-Conflict 'the variable set: no refusal' (Get-OtherInstanceRefusal 'flows-dino-i2') $null
+        Remove-Item Env:RTST_ALLOW_TWO_EMULATORS
+        Add-FakeActivity 'vm-rtst' $sleeper.Id
+        Assert-Conflict 'the VM live: no refusal (it waits)' (Get-OtherInstanceRefusal 'flows-dino-i2') $null
+    } finally {
+        if ($null -eq $savedAllow) { Remove-Item Env:RTST_ALLOW_TWO_EMULATORS -ErrorAction SilentlyContinue } else { $env:RTST_ALLOW_TWO_EMULATORS = $savedAllow }
+        Remove-Item $script:ActivityDir -Recurse -Force -ErrorAction SilentlyContinue
+        $script:ActivityDir = $savedDir
+        if (-not $sleeper.HasExited) { $sleeper.Kill() }
+    }
+}
+
 function Test-HealthProblem {
     Assert-Equal 'healthy: no problem' $null (Resolve-HealthProblem "package:/system/framework/framework-res.apk`r`n" "1`r`n")
     Assert-Conflict 'pm gone (the 2026-10-30 death)' (Resolve-HealthProblem "cmd: Failure calling service package: Broken pipe`r`n" "1") 'system_server is gone'
@@ -266,6 +297,7 @@ if (-not $env:ANDROID_HOME -and -not $env:ANDROID_SDK_ROOT) { $env:ANDROID_HOME 
 $Instance = Resolve-EmulatorInstance $Instance   # 'tablet' -> 3
 
 Test-ConcurrencyLimit
+Test-OtherInstanceRefusal
 Test-HealthProblem
 Test-InstallProblem
 Test-InstallCheckSeesBothPackages

@@ -9,7 +9,6 @@
 //   (3) a picked group that runs it has a `github` workflow whose pull_request paths do not start on the probe.
 // It runs on every pull request (pr-gate.yml, job `test-map-check`) and first in a local `test-map.mjs run` (the map's `checks`).
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -17,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { pathsRun, readPullRequestPaths } from './changed-since-pass.mjs';
 import { LIST_PATH, matches, pick, readList } from './test-map.mjs';
 import { everyLineScanners, ownTests } from './dino-own-tests.mjs';
-import { PROJECTS, classesIn, filterOf, testClasses } from './test-map-areas.mjs';
+import { PROJECTS, classesIn, filterOf, testClasses, workingFiles } from './test-map-areas.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SELF = '.github/scripts/scan-tests-picked.test.mjs';
@@ -43,11 +42,13 @@ const LISTS = {
   '.github/scripts/play-upload.test.mjs': [WORKFLOW],
   '.github/scripts/rerun-no-runner.test.mjs': [WORKFLOW],
   '.github/scripts/ship-targets.test.mjs': [WORKFLOW, '.github/scripts/zz-new.mjs'],
+  '.github/scripts/test-picker-jobs.test.mjs': [WORKFLOW, '.github/scripts/zz-new.mjs'],
   'tests/skill-size.test.mjs': ['.claude/skills/zz-new/SKILL.md'],
   'worker/sonos-art.test.mjs': ['site/dino/sonos-art/lang-zz.png'],
   'worker/stories-catalogue.test.mjs': ['worker/zz-new.ts'],
   'tools/dino/content/part-e.test.mjs': ['tools/dino/content/zz-new.mjs'],
   'tools/dino/content/shared.test.mjs': ['tools/dino/content/zz-new.mjs'],
+  'tools/dino/google-batch-only.test.mjs': ['tools/dino/zz-new.mjs', 'tools/dino/premade-audio/zz-new.py', 'tools/dino/zz-new.ps1'],
   [`${DINO}StoreListChangeGuardTests.cs`]: [APP_CS],
   [`${DINO}DinoIconFilesTests.cs`]: ['site/dino/icon.png', 'alexa/skill-package/assets/zz-new.png', 'src/Dino/Branding/zz-new.png', 'tools/dino/promo/store/assets/images/dino-icon.png'], // pictures elsewhere select no test by type (ClaudeSkills Slice 564), so only the named ones are probed
   [`${DINO}NotifyAskWaitCountTests.cs`]: [`${APP}Resources/Strings/Features/NewBooksPushZz.resx`],
@@ -103,8 +104,7 @@ const NOT_REPO = {
   [`${DINO}AudioClipManifestTests.cs`]: 'lists content/dino, pulled from the private store and not tracked (group dino-content)',
 };
 
-const git = (...args) => execFileSync('git', ['-C', ROOT, ...args], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
-const tracked = git('ls-files', '-z').split('\0').filter(Boolean);
+const tracked = workingFiles(ROOT); // with a file not committed yet, without one just deleted
 const readText = (file) => readFileSync(join(ROOT, file), 'utf8');
 const list = readList(join(ROOT, LIST_PATH));
 
@@ -226,8 +226,11 @@ test('this test runs on every pull request and first in a local run, whatever ch
   const job = gate.match(/^ {2}test-map-check:\n(?:(?: {4}.*)?\n)+/m)?.[0] ?? '';
   assert.match(job, new RegExp(`^ +run: node --test ${SELF.replaceAll('.', '\\.')}$`, 'm'), 'pr-gate.yml test-map-check runs it');
   const [checkout, checks] = job.split(/^ +- name: Check that every tracked file.*$/m); // Slice 760 item 10: only the checkout's further tries have a condition
-  assert.doesNotMatch(checkout.replace(/^ +if: \$\{\{ steps\.co[123]\.outcome == 'failure' \}\}$/gm, ''), /^ +(?:-\s+)?if:/m, 'the job is not conditional');
-  assert.doesNotMatch(checks ?? 'if:', /^ *(?:-\s+)?if:/m, 'no step that checks is conditional');
+  assert.doesNotMatch(checkout.replace(/^ +if: (?:\$\{\{ steps\.co[123]\.outcome == 'failure' \}\}|env\.TEST_PICKER_FORK == 'true')$/gm, ''),/^ +(?:-\s+)?if:/m, 'the job is not conditional');
+  // ClaudeSkills Slice 601 part C: only a fork's pull request skips the checks (it gets no test picker), and each check says so itself.
+  const skippedOnAFork = /^ +if: env\.TEST_PICKER_FORK != 'true'$/gm;
+  assert.equal((`${checks}`.match(skippedOnAFork) ?? []).length, 3, 'each check runs unless it is a fork');
+  assert.doesNotMatch((checks ?? 'if:').replace(skippedOnAFork, ''), /^ *(?:-\s+)?if:/m, 'no step that checks has another condition');
   assert.doesNotMatch(gate, /^ {4}paths(?:-ignore)?:/m, 'pr-gate.yml starts on every pull request');
   assert.ok((list.checks ?? []).some((c) => c.command === `node --test ${SELF}`), `${LIST_PATH} "checks" runs it`);
 });

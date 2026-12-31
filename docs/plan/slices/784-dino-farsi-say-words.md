@@ -46,6 +46,8 @@ Owner, 2026-12-30, on a book page: "it says "shalaap" instead of "shaalaap". Thi
 
 ## Heard by a model (2026-12-30), not verified by ear
 
+**No longer allowed (owner, 2026-12-31: "you should never ask google or any other voice service to do that!"; Slice 787).** This is the record of what was done; never repeat it. The owner listens.
+
 gemini-3.7-flash wrote each new clip down in Latin letters six times; the count is the hearings with the vowel right. The control, the clip the owner accepted (north-wind-and-sun 64), got 4 of 6.
 
 - At or above the control: billy-goats-gruff 78 (6), freddy-and-the-slipper 50 and 117 (6), town-mouse-country-mouse 13 and 45 (6), ant-and-grasshopper 67 (6), little-red-hen 94 (6) and 98 (4), three-little-pigs 62 (6), destination-seagull-island 42 and 116 (6), ugly-duckling 14 and 92 (6).
@@ -71,7 +73,7 @@ gemini-3.7-flash wrote each new clip down in Latin letters six times; the count 
 
 ## Not yet verified
 
-- [session] The five joined clips below, and the clip fox-and-crow 11 now reuses, were not heard by a model: Gemini has answered "exceeded its monthly spending cap" since 2026-12-30 21:14.
+- Of the five joined clips below, the owner has heard three; the other two and the clip fox-and-crow 11 now reuses have not been listened to by the owner. Never ask a model to hear them (Slice 787).
 
 ## Joined and reused clips (installed 2026-12-30)
 

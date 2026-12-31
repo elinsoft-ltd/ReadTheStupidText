@@ -32,10 +32,10 @@ import audio_cast  # noqa: E402
 import batch  # noqa: E402
 import encode  # noqa: E402
 import generate  # noqa: E402
-import pacing  # noqa: E402
-from adapter_base import STATUS_OK, HttpError  # noqa: E402
+import run_lock  # noqa: E402
+from adapter_base import HttpError  # noqa: E402
 from adapter_gemini import Gemini  # noqa: E402
-from run_common import EXIT_AUTH, EXIT_ERRORS, EXIT_LOCKED, EXIT_NO_FFMPEG, EXIT_NO_KEY, EXIT_OK, Summary  # noqa: E402
+from run_common import EXIT_ERRORS, EXIT_LOCKED, EXIT_NO_FFMPEG, EXIT_NO_KEY, EXIT_OK, Summary  # noqa: E402
 
 REPO_ROOT = generate.REPO_ROOT
 BUILDER_PROJECT = os.path.join(REPO_ROOT, "tools", "dino", "DinoReader.BookBuilder")
@@ -172,9 +172,8 @@ def build_units(books, languages, out, dump, ffmpeg, adapter_factory, log, clock
             for language in languages(book):
                 cast = audio_cast.load(os.path.join(generate.CONTENT_ROOT, book, generate.CAST_NAME))  # one per book-language: check() binds it to that language's dump and accent
                 sentences = unit_sentences(cast, book, language, scratch, dump, test_sentence)
-                pacer = pacing.Pacer(pacing.UsageLog(pacing.usage_path(out or generate.DEFAULT_OUT)), 0, 0, 0)
                 with contextlib.redirect_stderr(captured) if readonly else contextlib.nullcontext():
-                    generator = generate.Generator(adapter_factory(), cast, generate.clips_folder(clips_out, book, language), pacer, book, language, fmt, ffmpeg, log=log, readonly=readonly)
+                    generator = generate.Generator(adapter_factory(), cast, generate.clips_folder(clips_out, book, language), book, language, fmt, ffmpeg, log=log, readonly=readonly)
                 runner = batch.BatchRunner(generator, os.path.join(generator.folder, batch.STATE_NAME), chunk, 0, poll_seconds, wait_minutes, clock=clock, sleep=sleep, max_bytes=max_bytes)
                 units.append(Unit(book, language, sentences, generator, runner))
     print_warnings(captured.getvalue())
@@ -667,8 +666,8 @@ def main(argv=None, dump=dump_with_builder, client_factory=Client, command_runne
         return dry_run(runner, units, args)
     leftovers = unit_batch_states(units)
     if leftovers:
-        print("stopped: generate.py --batch left pending batches that this run would submit again (paid twice): " + ", ".join(leftovers)
-              + ". Finish them with generate.py --batch for that book, or move the file, then rerun", file=sys.stderr)
+        print("stopped: generate.py left pending batches that this run would submit again (paid twice): " + ", ".join(leftovers)
+              + ". Finish them with generate.py for that book, or move the file, then rerun", file=sys.stderr)
         return batch.EXIT_BATCH_FAILED
     return locked_round(runner, units, args, command_runner)
 
@@ -687,15 +686,15 @@ def early_error(args, books, ffmpeg):
 
 def locked_round(runner, units, args, command_runner):
     try:
-        with pacing.RunLock(args.out or generate.DEFAULT_OUT):
+        with run_lock.RunLock(args.out or generate.DEFAULT_OUT):
             return run_round(runner, units, args, command_runner)
-    except pacing.RunLocked as error:
+    except run_lock.RunLocked as error:
         print(str(error), file=sys.stderr)
         return EXIT_LOCKED
 
 
 def unit_batch_states(units):
-    """The per-book batch-state.json files (written by generate.py --batch) that still hold a batch, an open submit or are unreadable; this run does not read them."""
+    """The per-book batch-state.json files (written by generate.py) that still hold a batch, an open submit or are unreadable; this run does not read them."""
     found = []
     for unit in units:
         path = os.path.join(unit.generator.folder, batch.STATE_NAME)

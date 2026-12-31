@@ -62,7 +62,7 @@ function refusedPlay(world: MediaWorld, request: Request, reason: RefusalReasonN
 }
 
 export interface MediaWorld {
-  readonly env: { DOWNLOADS?: R2Bucket };
+  readonly env: { DOWNLOADS?: R2Bucket; STATS?: D1Database };
   readonly pathPrefix: string;
   readonly serve: ObjectServer;
   readonly catalogue: CatalogueRuntime | undefined;

@@ -281,6 +281,14 @@ jobs:
         if: always() && steps.needs.outputs.ok != '' && steps.needs.outputs.ok != '0'
         run: node .github/scripts/publish-store-books.mjs --previews "$RUNNER_TEMP/preview-plan-ok.txt" --root "$RUNNER_TEMP/previews"
 
+      # Slice 786 B (review): the list now comes from the tables, and a preview changes a book's `has_preview` flags, so the tables follow the preview upload too
+      # (the first update is before it). Same key, on this step only; a failed call fails the job with one clear line.
+      - name: Tell the Worker to update its book tables again after the previews
+        if: always() && steps.needs.outputs.ok != '' && steps.needs.outputs.ok != '0'
+        env:
+          BOOK_SYNC_TOKEN: ${{ secrets.BOOK_SYNC_TOKEN }}
+        run: node .github/scripts/publish-store-books.mjs --sync-tables
+
       - name: Fail when a preview could not be built
         if: always() && (steps.needs.outputs.failed != '' || steps.previewbuild.outputs.failed != '')
         env:

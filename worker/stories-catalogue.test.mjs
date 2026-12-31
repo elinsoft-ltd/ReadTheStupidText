@@ -4,6 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 
+import { SHARED_SCHEMA_VERSION } from "./book-list.ts";
 import { serveObject } from "./downloads.ts";
 import { groupFolders, handleStories, insidePictureOf, parseBlurbs, parseMeta, parseThemes, toListItem } from "./stories.ts";
 import { storyMetaKey, storyPackageKey } from "./download-keys.mjs";
@@ -366,9 +367,10 @@ test("F1: with no runtime a failed rebuild is a 503 and the next call rebuilds, 
 
 test("F2: a shared copy from another schema version or with a broken entry is ignored", async () => {
   const shared = fakeShared();
-  const key = "https://catalogue.internal/dino/stories-entries/v5";
+  const key = `https://catalogue.internal/dino/stories-entries/v${SHARED_SCHEMA_VERSION}`;
   const body = (extra) => new Response(JSON.stringify({ at: Date.now(), entries: [{}], ...extra }));
-  for (const copy of [body({ v: 0 }), body({ v: 1 }), body({ v: 1, entries: "x" })]) {
+  // Slice 786 B: a copy another Worker version left (v5 held a list built from the bucket) is never read.
+  for (const copy of [body({ v: 0 }), body({ v: 1 }), body({ v: 5 }), body({ v: SHARED_SCHEMA_VERSION, entries: "x" })]) {
     shared.held.set(key, copy);
     const bucket = catalogueBucket(2);
     const response = await list(bucket, { defer: deferred().defer, shared });
@@ -379,7 +381,7 @@ test("F2: a shared copy from another schema version or with a broken entry is ig
 test("F3: a slower, older build never replaces a newer shared copy", async (t) => {
   const advance = moveClock(t, Date.now());
   const shared = fakeShared();
-  const url = new Request("https://catalogue.internal/dino/stories-entries/v5");
+  const url = new Request(`https://catalogue.internal/dino/stories-entries/v${SHARED_SCHEMA_VERSION}`);
   const newer = deferred();
   await list(catalogueBucket(3), { defer: newer.defer, shared });
   await Promise.all(newer.work);
