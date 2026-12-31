@@ -39,6 +39,7 @@ public sealed class SubscriptionEndClient : ISubscriptionEnd
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(new Uri(StoreClient.BaseAddress), Path));
             request.Headers.TryAddWithoutValidation(PurchaseProofs.HeaderName, proofHeader);
+            StoreClient.Label.Apply(request); // Slice 786 F
             using var response = new GuardedResponse(await Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token));
             return response.Message.StatusCode == HttpStatusCode.OK ? Parse(await CappedBodyReader.ReadAsync(response, Timeout, MaxBodyBytes, limit.Token)) : null; // Slice 472: through the guard (Slice 400)
         }
@@ -58,6 +59,7 @@ public sealed class SubscriptionEndClient : ISubscriptionEnd
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(new Uri(StoreClient.BaseAddress), TestPath));
             request.Headers.TryAddWithoutValidation(PurchaseProofs.HeaderName, proofHeader);
+            StoreClient.Label.Apply(request); // Slice 786 F
             using var response = new GuardedResponse(await Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token));
             int status = (int)response.Message.StatusCode;
             bool? test = status == (int)HttpStatusCode.OK ? ParseTest(await CappedBodyReader.ReadAsync(response, Timeout, MaxBodyBytes, limit.Token)) : null;

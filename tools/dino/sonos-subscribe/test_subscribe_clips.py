@@ -1,6 +1,9 @@
 """Offline tests for subscribe_clips.py (no Gemini request, no upload): python -I -W error -m unittest discover -s tools/dino/sonos-subscribe"""
+import base64
+import json
 import os
 import re
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -58,66 +61,89 @@ class Styled(unittest.TestCase):
         self.assertEqual(sc.styled("de"), sc.NARRATOR_STYLE)
 
 
-class FakeAdapter:
-    def __init__(self, status="ok"):
-        self.status, self.styles = status, []
+class FakeBatch:
+    """The Batch API as the adapter's transport: a POST is recorded, a GET answers every key of that job with a WAV, or an error for the texts in `failing`."""
 
-    def render(self, text, voice, base, style):
-        self.styles.append(style)
-        path = base + ".wav"
-        open(path, "wb").close()
-        return type("R", (), {"status": self.status, "detail": "no", "path": path})()
+    def __init__(self, failing=(), submit_error=None):
+        self.failing, self.submit_error, self.jobs = set(failing), submit_error, []
+        self.killed = False  # the run is stopped while it waits: the job stays pending
 
+    def __call__(self, request):
+        if request.method == "POST":
+            if self.submit_error:
+                raise self.submit_error
+            self.jobs.append(json.loads(request.body)["batch"]["input_config"]["requests"]["requests"])
+            return json.dumps({"name": f"batches/{len(self.jobs) - 1}"}).encode(), ""
+        if self.killed:
+            raise KeyboardInterrupt
+        items = self.jobs[int(request.url.rsplit("/", 1)[1])]
+        results = {"inlinedResponses": {"inlinedResponses": [self.result(item) for item in items]}}
+        return json.dumps({"metadata": {"state": "BATCH_STATE_SUCCEEDED"}, "response": results}).encode(), ""
 
-class FakeEncode:
-    class EncodeError(RuntimeError):
-        pass
+    def result(self, item):
+        if self.part(item)["text"] in self.failing:
+            return {"metadata": item["metadata"], "error": {"message": "no"}}
+        data = base64.b64encode(b"RIFFwav").decode()
+        return {"metadata": item["metadata"], "response": {"candidates": [{"content": {"parts": [{"inlineData": {"data": data}}]}}]}}
 
-    def __init__(self, fail=False):
-        self.fail = fail
-
-    def to_m4a(self, ffmpeg, wav, target):
-        if self.fail:
-            raise self.EncodeError("silent")
-        open(target, "wb").close()
-
-
-class RenderOne(unittest.TestCase):
-    def test_an_encode_error_fails_that_clip_and_removes_the_wav(self):
-        with tempfile.TemporaryDirectory() as out:
-            ok = sc.render_one(FakeAdapter(), FakeEncode(fail=True), "ff", "fa", "t", out)
-            self.assertFalse(ok)
-            self.assertEqual(os.listdir(out), [])
-
-    def test_a_good_clip_is_encoded_and_the_accent_style_is_sent(self):
-        with tempfile.TemporaryDirectory() as out:
-            adapter = FakeAdapter()
-            self.assertTrue(sc.render_one(adapter, FakeEncode(), "ff", "fa", "t", out))
-            self.assertEqual(os.listdir(out), ["subscribe-fa.m4a"])
-            self.assertIn("Tehrani", adapter.styles[0])
-
-    def test_a_gemini_failure_fails_the_clip_and_an_existing_clip_is_kept(self):
-        with tempfile.TemporaryDirectory() as out:
-            self.assertFalse(sc.render_one(FakeAdapter("failed"), FakeEncode(), "ff", "de", "t", out))
-            open(sc.clip_path(out, "en"), "wb").close()
-            self.assertTrue(sc.render_one(FakeAdapter("failed"), FakeEncode(), "ff", "en", "t", out))
+    @staticmethod
+    def part(item):
+        return item["request"]["contents"][0]["parts"][0]
 
 
-class QuotaAdapter:
-    def __init__(self):
-        self.calls = []
-
-    def render(self, text, voice, base, style):
-        self.calls.append(base)
-        return type("R", (), {"status": "error", "detail": "HTTP 429", "path": base + ".wav", "code": 429, "daily_limit": True})()
+def fake_encode(_ffmpeg, _wav, target, _min_seconds):
+    with open(target, "wb") as f:
+        f.write(b"m4a")
 
 
-class RenderAll(unittest.TestCase):
-    def test_a_quota_failure_stops_the_loop_and_names_the_languages_left(self):
-        with tempfile.TemporaryDirectory() as out:
-            adapter = QuotaAdapter()
-            self.assertEqual(sc.render_all(adapter, FakeEncode(), "ff", {"en": "a", "de": "b", "fa": "c"}, out), 1)
-            self.assertEqual(len(adapter.calls), 1)
+class Render(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.out = folder.name
+
+    def render(self, transport, messages):
+        environ = {"GEMINI_API_KEY": "test-key", "FFMPEG": sys.executable}
+        with mock.patch.dict(os.environ, environ), mock.patch("adapter_base.http_send", transport), mock.patch("encode.to_m4a", fake_encode):
+            return sc.run_render(messages, self.out, False)
+
+    def test_the_missing_clips_go_as_one_batch_job_and_the_accent_style_is_sent(self):
+        open(sc.clip_path(self.out, "en"), "wb").close()
+        transport = FakeBatch()
+        self.assertEqual(self.render(transport, {"en": "a", "de": "b", "fa": "c"}), 0)
+        self.assertEqual([[FakeBatch.part(item)["text"] for item in job] for job in transport.jobs], [["b", "c"]])
+        self.assertIn("Tehrani", FakeBatch.part(transport.jobs[0][1])["speech_metadata"]["style"])
+        self.assertEqual(sorted(os.listdir(self.out)), [".run.lock", "subscribe-de.m4a", "subscribe-en.m4a", "subscribe-fa.m4a"])
+
+    def test_a_failed_clip_fails_the_run_and_a_rerun_asks_only_for_it(self):
+        self.assertEqual(self.render(FakeBatch(failing=["b"]), {"en": "a", "de": "b"}), 1)
+        self.assertTrue(os.path.isfile(sc.clip_path(self.out, "en")))
+        again = FakeBatch()
+        self.assertEqual(self.render(again, {"en": "a", "de": "b"}), 0)
+        self.assertEqual([FakeBatch.part(item)["text"] for item in again.jobs[0]], ["b"])
+
+    def test_a_refused_submit_stops_with_no_clip(self):
+        from adapter_base import HttpError
+        self.assertEqual(self.render(FakeBatch(submit_error=HttpError(403, "HTTP 403")), {"en": "a", "de": "b"}), 4)
+        self.assertEqual([n for n in os.listdir(self.out) if n.endswith(".m4a")], [])
+
+    def test_a_one_language_run_collects_a_full_runs_pending_job_and_drops_no_other_language(self):
+        both, transport = {"de": "b", "fa": "c"}, FakeBatch()
+        transport.killed = True
+        with self.assertRaises(KeyboardInterrupt):
+            self.render(transport, both)
+        transport.killed = False
+        self.assertEqual(self.render(transport, {"fa": "c"}), 0)
+        self.assertEqual(self.render(transport, both), 0)  # de was paid for too and waited on disk
+        self.assertEqual(len(transport.jobs), 1)
+        self.assertEqual([os.path.isfile(sc.clip_path(self.out, language)) for language in both], [True, True])
+
+    def test_a_second_run_on_the_same_folder_is_refused_and_sends_nothing(self):
+        import run_lock
+        transport = FakeBatch()
+        with run_lock.RunLock(self.out):
+            self.assertEqual(self.render(transport, {"en": "a"}), 7)
+        self.assertEqual(transport.jobs, [])
 
 
 class Upload(unittest.TestCase):

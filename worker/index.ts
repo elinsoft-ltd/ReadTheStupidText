@@ -22,6 +22,7 @@ import type { EventsEnv, RtstEventsEnv } from "./events";
 import { ninjalogTee } from "./ninjalog";
 import type { NinjalogEnv } from "./ninjalog";
 import { BOOK_SYNC_PATH, handleBookSync, runBookSync } from "./book-sync";
+import { BOOK_PRICES_PATH, handleBookPrices } from "./book-prices";
 import type { BookSyncEnv } from "./book-sync";
 import { handleStories, isStoryPath, refreshStoreTags } from "./stories";
 import type { CatalogueRuntime, WindowsTicketSource } from "./stories";
@@ -132,6 +133,7 @@ function appsCatalogueFor(ctx: ExecutionContext): CatalogueRuntime {
 function serveStories(request: Request, url: URL, env: Env & StatsEnv & BookSyncEnv, site: ResolvedSite, ctx: ExecutionContext): Promise<Response> | Response {
   if (site.product !== Product.DinoReader) return new Response("Not found", { status: 404 });
   if (site.path === BOOK_SYNC_PATH) return handleBookSync(request, env); // Slice 786 A4: the publish job's call, answered before the list's GET-only rule
+  if (site.path === BOOK_PRICES_PATH) return handleBookPrices(request, env); // Slice 786 E2: the daily price job's call, same key
   const pathPrefix = site.home === "/" ? "" : DINO_PATH_PREFIX;
   const paid = paidGateFor(env);
   return handleStories(withPath(request, url, site.path), env, pathPrefix, serveObject, paid.gate, paid.ticket, paid.subscription, appsCatalogueFor(ctx), paid.purchaseTest);

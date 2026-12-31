@@ -303,7 +303,9 @@ public sealed class WindowsPurchases : IBookPurchases
 
     private static async Task<string?> TicketAsync()
     {
-        using HttpResponseMessage response = await Http.GetAsync(StoreClient.Resolve(TicketPath));
+        using var request = new HttpRequestMessage(HttpMethod.Get, StoreClient.Resolve(TicketPath));
+        StoreClient.Label.Apply(request); // Slice 786 F
+        using HttpResponseMessage response = await Http.SendAsync(request);
         if (!response.IsSuccessStatusCode)
         {
             // Slice 357: background proof work, so the person is told nothing here; the kind is only logged. A Worker answer is a status with no body.

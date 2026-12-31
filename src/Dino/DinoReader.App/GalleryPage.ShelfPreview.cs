@@ -36,8 +36,29 @@ public partial class GalleryPage
 		return saved?.Items ?? [];
 	}
 
+	// Slice 775 C1c: what the tiles need per listed book, worked out off the main thread before ApplyBuiltShelf: the cover files already in the cache (one directory read, not one File.Exists a book) and the shown titles.
+	private sealed record ChildShelfPrep(IReadOnlySet<string> CoversOnDisk, IReadOnlyDictionary<string, string> Titles)
+	{
+		public static readonly ChildShelfPrep None = new(new HashSet<string>(), new Dictionary<string, string>());
+	}
+
+	private static Task<ChildShelfPrep> ChildShelfPrepAsync(IReadOnlyList<StoreItem> listed, string titleLanguage) => listed.Count == 0
+		? Task.FromResult(ChildShelfPrep.None)
+		: Task.Run(() => new ChildShelfPrep(StoreClient.CoverFilesOnDisk(), ShownTitles(listed, titleLanguage)));
+
+	private static Dictionary<string, string> ShownTitles(IReadOnlyList<StoreItem> listed, string titleLanguage)
+	{
+		Dictionary<string, string> titles = new(StringComparer.OrdinalIgnoreCase);
+		foreach (StoreItem item in listed)
+		{
+			titles[item.Id] = ShippedTitles.ShownInStore(item, titleLanguage);
+		}
+
+		return titles;
+	}
+
 	// The child's tiles from ShelfBooks.Build: own books first (a normal tile), then the store's other books with "New" and the lock mark. A book on its way stands as its dark cover, so it is left out here.
-	private List<StoryTile> ChildShelfTiles(IReadOnlyList<Story> stories, IReadOnlyList<StoreItem> listed, BookSales sales, string titleLanguage, IReadOnlyList<ArrivingBook> dark)
+	private List<StoryTile> ChildShelfTiles(IReadOnlyList<Story> stories, IReadOnlyList<StoreItem> listed, BookSales sales, string titleLanguage, IReadOnlyList<ArrivingBook> dark, ChildShelfPrep prep)
 	{
 		_coverBudget = CoverFetchesPerBuild;
 		StoryTranslator translator = _services.GetRequiredService<StoryTranslator>();
@@ -63,8 +84,8 @@ public partial class GalleryPage
 			}
 			else if (cover.Listed is null || !arriving.Contains(cover.Listed.Id))
 			{
-				string title = cover.Listed is { } item ? ShippedTitles.ShownInStore(item, titleLanguage) : translator.ShelfTitle(copy!, titleLanguage);
-				tiles.Add(StoryTile.Previewing(cover, copy, _library, cover.Listed is { } listedItem ? StoreCoverPath(listedItem) : null, _mode, title));
+				string title = cover.Listed is { } item ? prep.Titles.GetValueOrDefault(item.Id) ?? ShippedTitles.ShownInStore(item, titleLanguage) : translator.ShelfTitle(copy!, titleLanguage);
+				tiles.Add(StoryTile.Previewing(cover, copy, _library, cover.Listed is { } listedItem ? StoreCoverPath(listedItem, prep.CoversOnDisk) : null, _mode, title));
 			}
 		}
 
@@ -81,10 +102,16 @@ public partial class GalleryPage
 	}
 
 	// The store's picture for a book not on the device: fetched a few at a time, kept, and the shelf is built again when one lands. A fetch that failed is tried again on the next build, but not while offline.
-	private string? StoreCoverPath(StoreItem item)
+	private string? StoreCoverPath(StoreItem item, IReadOnlySet<string> onDisk)
 	{
 		bool known = _arrivingCovers.TryGetValue(item.Id, out Task<string?>? cover);
 		bool failed = known && cover!.IsCompleted && !(cover.IsCompletedSuccessfully && cover.Result is not null);
+		if ((!known || failed) && StoreClient.CoverOnDisk(item, onDisk) is { } onPhone)
+		{
+			_arrivingCovers[item.Id] = Task.FromResult<string?>(onPhone); // Slice 775 C1c: found in the one directory read, so no fetch, no budget and no File.Exists on the main thread
+			return onPhone;
+		}
+
 		if ((!known || (failed && !NetworkProbe.IsOffline())) && _coverBudget > 0)
 		{
 			cover = FetchCoverAsync(item);

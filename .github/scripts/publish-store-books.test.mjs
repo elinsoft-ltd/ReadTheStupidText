@@ -1940,7 +1940,12 @@ test('sync tables: dino-store.yml calls it in its own step, after publish and be
     const text = readFileSync(fileURLToPath(new URL('../workflows/dino-store.yml', import.meta.url)), 'utf8');
     const step = text.indexOf('name: Tell the Worker to update its book tables');
     assert.ok(step > text.indexOf('id: publish') && step < text.indexOf('name: Check that no built book is still behind'));
-    assert.equal(text.split('secrets.BOOK_SYNC_TOKEN').length - 1, 1, 'the key is read on one step only');
+    assert.equal(text.split('secrets.BOOK_SYNC_TOKEN').length - 1, 2, 'the key is read on the two update steps only');
+    const again = text.indexOf('name: Tell the Worker to update its book tables again after the previews');
+    assert.ok(again > text.indexOf('name: Upload the previews'), 'the second update follows the preview upload (a preview changes the tables)');
+    const againBlock = text.slice(again, text.indexOf('- name:', again + 10));
+    assert.match(againBlock, /--sync-tables/);
+    assert.match(againBlock, /if: always\(\) && steps\.needs\.outputs\.ok != ''/);
     const block = text.slice(step, text.indexOf('- name:', step + 10));
     assert.match(block, /if: always\(\) && steps\.publish\.outputs\.ran == 'true'/);
     assert.match(block, /--sync-tables/);

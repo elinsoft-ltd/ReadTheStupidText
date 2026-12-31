@@ -1,7 +1,7 @@
 ### Slice 732: Dino: the stores get 22 languages (new public version and listing texts, 29 December or later)
 **Product:** Dino
 
-**Needs owner:** say whether to send Google Play and the App Store (item 6; Microsoft was answered on 2026-12-30); remove this line with the answer.
+*Owner's answer, 2026-12-31:* yes to all stores (Play sent; App Store: build item 4's send tool, then ask before the send).
 
 *Note 2026-12-29 (feedback loop): row moved from parked to planned. It was parked because item 6 waits for the owner's go per store; that still holds.*
 
@@ -78,12 +78,15 @@ Screenshots: the pictures that say 22 languages, the Hindi set among them, come 
   - 2026-12-29 pick: Play 1.150.9 (the newest build uploaded there; 1.150.10 to .15 were refused), App Store 1.150.11 (the newest build approved for external testers; 1.150.6 was in review then; public since 2026-12-29 05:52Z). Microsoft needs none (texts only). 1.150.9 was tested on the S21 (4 of 4, *Test evidence* above). Still open: 1.150.11 was not opened on an iPhone by us; that needs an iPhone with TestFlight, or the owner's word that Apple's beta approval is enough.
 - [ ] 3. Google Play: prepare a new public version with that build, the listing texts in all 22 languages (7 new listings: it, pl, uk, ko, tr, ro, hi) and what's new. A commit sends every pending change to review: list them first. [Production](https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/tracks/production)
   - 2026-12-29: ready: build 1.150.9, and the texts for 22 languages are on `main` with no length overrun. The write waits on the owner.
+  - 2026-12-31 02:26Z, on the owner's go: sent. The commit held 24 store locales of text (7 new), the 504 screenshots (Slice 504) and the preview video (Slice 480); the listing was read back at 02:27Z with 24 locales and the video on en-GB. Production already had 1.150.18, so no track was changed. Review state not read (no API). The 15 older locales still name only the $0.99 price.
 - [ ] 4. App Store: the same: a new version with that build, 22 listings (the same 7 new, App Store code `hi` for Hindi) and what's new in every language. [Distribution](https://appstoreconnect.apple.com/apps/6825053435/distribution)
   - Moved here from plan.md *Outstanding work* on 2026-12-27 (found by [Slice 736](736-dino-store-phone-captions-fit-in-every-language.md)): when adding the `hi` listing, decide whether to render an iPhone Duo **inner** picture set for Hindi. `elinsoft-ltd/dino-marketing` `main` holds 21 languages in `iphone-duo-inner-captioned` (no `hi`) and 22 in `iphone-duo-outer-captioned` (read 2026-12-27). Check: `gh api "repos/elinsoft-ltd/dino-marketing/contents/store-listings/screenshots/dino/iphone-duo-inner-captioned" --jq ".[].name"`.
   - 2026-12-29: ready: build 1.150.11, and the texts for the 21 languages Apple takes are on `main` with no length overrun. The write waits on the owner.
   - `hi` decision (decided by this session, 2026-12-29): yes, make an iPhone Duo inner set for Hindi, because the other 21 languages have one and the raw pictures are the same for each language; only the captions are rendered. Render it in `elinsoft-ltd/dino-marketing` when the owner says to send the App Store version, together with Slice 444 B7c (re-read 2026-12-29: inner still has 21 languages, no `hi`).
+  - 2026-12-31, owner's go for all stores: nothing sent. 1.150.6 is public, no review is open and there is no editable version. No tool in the repo sends the listing texts or the iPhone and iPad screenshots to the App Store: build it here (a script plus its line in `.claude/store-writes.json`, dry run by default), render the Hindi Duo inner set, then ask the owner before the send.
 - [ ] 5. Microsoft Store: listing texts only, once the published package has Hindi. Move the "Description, 22 languages" sections into `## Description` and add the seven languages to `LANGUAGES` in `.github/scripts/store-listings.mjs`, as `docs/store-listings/dino/microsoft.md` and Slice 664 part H say. That change makes the next release send them, so it merges only on the owner's ask for Microsoft. [Partner Center](https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/overview)
 m=>m
+  - 2026-12-31: release run 52880327249 committed submission 1152921505702898917 (PreProcessing at about 02:10Z) with the existing languages' texts; it, pl, uk, ko, tr, ro and hi were left out because their titles are not reserved names; the English and German texts still say 15 languages. Next: find out whether names can be reserved by API, else hand the owner the Partner Center link, and send once no submission is pending.
 - [ ] 6. Stop and ask the owner, one line per store (decision 4). Send only what he names, through the `store-listing` agent and the pipeline.
   - The asks (2026-12-29). No yes to putting an app version into public production was ever given (decision 3).
   - **Play:** send version 1.150.9 to production (public now 1.148.0) plus the listing texts in 22 languages (7 new listings), what's new and Slice 736's pictures saying 22? Nothing is in review there (read 2026-12-29 19:33 UTC), so this send replaces nothing. The texts are machine translations with no native read. Say too whether a correction of the price line in the listings (they name only the one-time price) goes in the same push or not. [Production](https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/tracks/production)
@@ -94,3 +97,5 @@ m=>m
 ## Verification
 
 The store read APIs show the new public version with Hindi on Play and the App Store (or its review state), and 22 listings saying 22 on all three stores; the Microsoft public catalogue shows the new text.
+
+**Owner's answer, 2026-12-31:** "732: all" stores: send Google Play, App Store and Microsoft Store.

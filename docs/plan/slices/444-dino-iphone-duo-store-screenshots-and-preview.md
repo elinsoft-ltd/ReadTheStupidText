@@ -305,3 +305,5 @@ The cited review files were deleted after those merges and were restored on 2026
 - Skipped #6 (`reviews/s444-high-2.md`): "docs/plan/slices/444-dino-iphone-duo-store-screenshots-and-preview.md:24-25, nit. Items 4 and 5 are ticked `[x]` although the item text says no preview was rendered and no captioned Duo set exists; only tooling does." - the ticks mean the tooling items are built; the item text states what is not yet rendered.
 - Suite (final run): `D:/ReadTheStupidText-worktrees/reviews/s444-suite3.md` (all exit 0: Shared.Tests workflow/maestro/flow filter 61 pass, `lint-flows.ps1` 193 flows 0 findings, actionlint ok).
 - Suite: `D:/ReadTheStupidText-worktrees/reviews/s444-suite.md` (all exit 0: workflow-permission and ios-review-cadence tests, control-chars, line-endings, `lint-flows.ps1` 193 flows 0 findings, Shared.Tests workflow/maestro/flow filter 61 pass, actionlint).
+
+**Owner's answer, 2026-12-31:** "444: yes!": send the iPhone Duo pictures to the App Store.

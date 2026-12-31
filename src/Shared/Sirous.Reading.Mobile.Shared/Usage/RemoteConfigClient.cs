@@ -12,7 +12,8 @@ namespace Sirous.Reading.Mobile.Shared.Usage;
 /// <param name="Default">The answer with no copy at all.</param>
 /// <param name="ParseCached">Reads a kept body (never throws, falls back to the default).</param>
 /// <param name="TryParseServed">True only for a body that really is a served config (a captive-portal page is not).</param>
-public sealed record RemoteConfigOptions<TConfig>(string BaseAddress, string CacheKey, string LogName, TConfig Default, Func<string?, TConfig> ParseCached, RemoteConfigOptions<TConfig>.TryParse TryParseServed)
+/// <param name="ClientLabel">Slice 786 F: the label header added to the request to the app's own host; null (RTST) adds none.</param>
+public sealed record RemoteConfigOptions<TConfig>(string BaseAddress, string CacheKey, string LogName, TConfig Default, Func<string?, TConfig> ParseCached, RemoteConfigOptions<TConfig>.TryParse TryParseServed, ClientLabelSource? ClientLabel = null)
     where TConfig : class
 {
     public delegate bool TryParse(string? json, out TConfig config);
@@ -312,7 +313,9 @@ public sealed class RemoteConfigClient<TConfig>(RemoteConfigOptions<TConfig> opt
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         timeout.CancelAfter(Timeout);
-        using var response = new GuardedResponse(await Http.GetAsync(new Uri(new Uri(options.BaseAddress), ConfigPath), HttpCompletionOption.ResponseHeadersRead, timeout.Token));
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(new Uri(options.BaseAddress), ConfigPath));
+        ClientLabelSource.ApplyTo(options.ClientLabel, request);
+        using var response = new GuardedResponse(await Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token));
         response.Message.EnsureSuccessStatusCode();
         // Slice 472: through the guard, so an unread rest of the body closes off the UI thread with the response (Slice 400)
         byte[] bytes = await CappedBodyReader.ReadAsync(response, Timeout, MaxBytes, timeout.Token);

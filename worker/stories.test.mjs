@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { filledTables } from "./book-list-support.mjs";
 import { GateAnswer, createPaidGate } from "./entitlements/gate.ts";
 import { serveObject } from "./downloads.ts";
 import { badRequest, compareEntries, handleStories, parseAuthors, parseCreditsByLanguage, parseMeta, parseTitles, refreshStoreTags, toListItem } from "./stories.ts";
@@ -116,9 +117,12 @@ function shelfBucket() {
     get: async (key) => ({ json: async () => metas.get(key.split("/")[2]) }),
   };
 }
-const statsWith = (rows) => ({
-  prepare: () => ({ bind: () => ({ all: async () => { if (rows instanceof Error) throw rows; return { results: rows }; } }) }),
-});
+// Slice 786 B2: `rows` are the saved `store_tags` day (the first deploy, before the daily job wrote `book_tags`), in a real SQLite filled by the book update.
+const statsWith = async (rows) => {
+  const db = await filledTables(shelfBucket());
+  for (const { book, tag } of rows) db.sqlite.prepare("INSERT INTO store_tags (book, tag, day) VALUES (?, ?, '2026-12-14')").run(book, tag);
+  return db;
+};
 const shelfList = async (env) => {
   const response = await handleStories(new Request("https://x.test/api/stories"), env, "", serveObject);
   assert.equal(response.status, 200);
@@ -128,31 +132,32 @@ const NEW_ONLY = [["Book 4", "New"], ["Book 3", "New"], ["Book 2", "New"], ["Boo
 
 test("the list serves the saved tags, tagged books first", async () => {
   const rows = [{ book: SHELF_IDS[0], tag: "KidsFavourite" }, { book: SHELF_IDS[1], tag: "Popular" }];
-  const listed = await shelfList({ DOWNLOADS: shelfBucket(), STATS: statsWith(rows) });
+  const listed = await shelfList({ DOWNLOADS: shelfBucket(), STATS: await statsWith(rows) });
   assert.deepEqual(listed, [["Book 4", "New"], ["Book 3", "New"], ["Book 2", "New"], ["Book 1", "Popular"], ["Book 0", "KidsFavourite"]]);
 });
 
 test("a book added after the saved day is New at once, and a saved New row is not served", async () => {
   const rows = [{ book: SHELF_IDS[0], tag: "New" }, { book: SHELF_IDS[1], tag: "New" }, { book: SHELF_IDS[2], tag: "New" }];
-  assert.deepEqual(await shelfList({ DOWNLOADS: shelfBucket(), STATS: statsWith(rows) }), NEW_ONLY);
+  assert.deepEqual(await shelfList({ DOWNLOADS: shelfBucket(), STATS: await statsWith(rows) }), NEW_ONLY);
 });
 
-test("with no saved day, or a table that can't be read, the list shows New only", async () => {
-  assert.deepEqual(await shelfList({ DOWNLOADS: shelfBucket(), STATS: statsWith([]) }), NEW_ONLY);
-  assert.deepEqual(await shelfList({ DOWNLOADS: shelfBucket(), STATS: statsWith(new Error("no such table: store_tags")) }), NEW_ONLY);
+test("with no saved day the list shows New only", async () => {
+  assert.deepEqual(await shelfList({ DOWNLOADS: shelfBucket(), STATS: await statsWith([]) }), NEW_ONLY);
 });
 
-test("the daily run ranks the offered books and saves their tags", async () => {
-  const saved = [];
-  const counts = [{ book: SHELF_IDS[0], finished: 5, replayed: 5, started: 0 }, { book: "not-offered", finished: 50, replayed: 50, started: 50 }];
-  const db = {
-    prepare: (sql) => ({ bind: (...args) => ({ sql, args, all: async () => ({ results: counts }) }) }),
-    batch: async (statements) => void saved.push(...statements),
-  };
-  await refreshStoreTags({ DOWNLOADS: shelfBucket(), STATS: db }, Date.parse("2026-12-15T04:17:00Z"));
-  const [rows, day] = saved[1].args;
-  assert.equal(day, "2026-12-15");
-  assert.deepEqual(JSON.parse(rows).map((row) => `${row.tag} ${row.book.at(-1)}`), ["New 5", "New 4", "New 3", "KidsFavourite 1"]);
+test("the daily run ranks the listed books from the tables and saves their tags in book_tags too", async () => {
+  const db = await statsWith([]);
+  const add = db.sqlite.prepare("INSERT INTO daily_stats (day, book, platform, metric, value) VALUES ('2026-12-10', ?, 'android', ?, ?)");
+  add.run(SHELF_IDS[0], "first_finish", 5);
+  add.run(SHELF_IDS[0], "replayed", 5);
+  add.run("not-offered", "first_finish", 50);
+  add.run("not-offered", "replayed", 50);
+  const bucket = shelfBucket();
+  await refreshStoreTags({ DOWNLOADS: bucket, STATS: db }, Date.parse("2026-12-15T04:17:00Z"));
+  const saved = db.sqlite.prepare("SELECT book, tag, day FROM store_tags WHERE day = '2026-12-15' ORDER BY tag, book").all();
+  assert.deepEqual(saved.map((row) => `${row.tag} ${row.book.at(-1)}`), ["KidsFavourite 1", "New 3", "New 4", "New 5"]);
+  assert.deepEqual(db.sqlite.prepare("SELECT book_id, tag_code FROM book_tags").all().map((row) => `${row.tag_code} ${row.book_id.at(-1)}`), ["KidsFavourite 1"]);
+  assert.equal(db.sqlite.prepare("SELECT value FROM meta WHERE key = 'book_tags_day'").get().value, "2026-12-15");
 });
 
 test("bytes that are not a positive whole number are dropped", () => {
