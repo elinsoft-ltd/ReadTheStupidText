@@ -350,6 +350,8 @@ Start condition: part C has been live for a day, so D2 has rows to test against.
 - [ ] **F2.** Tests: each kind of test install gives `test`, a store build gives `release`, an unreadable install gives `test`; the label holds the three parts and nothing else.
 
 **G. A single book's sale is counted**
+
+*In progress (claimed).*
 **Touches, part G:** `worker/store-notifications/books.ts` (under 20 lines), `worker/store-notifications.test.mjs` (over 20 lines)
 **Waits for:** none
 
