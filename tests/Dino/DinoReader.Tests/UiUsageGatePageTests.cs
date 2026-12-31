@@ -47,8 +47,9 @@ public sealed class UiUsageGatePageTests
     {
         Assert.Contains("QuestionText() => AppResources.GateQuestion(_challenge.Left, _challenge.Right)", Page);
         string show = SourceText.BodyOf(Page, "ShowQuestion");
-        Assert.Contains("SheetQuestion.Text = QuestionText();", show);
-        Assert.Contains("CardQuestion.Text = QuestionText();", show);
+        Assert.Contains("string question = QuestionText();", show);
+        Assert.Contains("SheetQuestion.Text = question;", show);
+        Assert.Contains("CardQuestion.Text = question;", show);
         Assert.Contains("ReadOut(QuestionText());", SourceText.BodyOf(Page, "ShowQuestionStep"));
         Assert.Contains("ReadOut($\"{AppResources.Gate_NotQuite} {QuestionText()}\");", SourceText.BodyOf(Page, "Submit"));
         Assert.Equal(2, Regex.Matches(Xaml, "AutomationId=\"GateQuestion\"").Count);
@@ -125,6 +126,13 @@ public sealed class UiUsageGatePageTests
         Assert.Matches(@"x:Name=""SheetScroll"" Orientation=""Neither""", Xaml);
         Assert.Matches(@"x:Name=""CardScroll"" Orientation=""Neither""", Xaml);
         Assert.Contains("SheetScroll.Orientation = ScrollOrientation.Vertical;", SourceText.BodyOf(Page, "ShowQuestionStep"));
+    }
+
+    [Fact]
+    public void The_question_and_the_message_take_their_direction_from_their_own_text()
+    {
+        Assert.Matches(@"SheetQuestion\.FlowDirection = CardQuestion\.FlowDirection = UiFlow\.ForText\(question\)", SourceText.BodyOf(Page, "ShowQuestion"));
+        Assert.Matches(@"SheetMessage\.FlowDirection = CardMessage\.FlowDirection = UiFlow\.ForText\(message\)", SourceText.BodyOf(Page, "ShowMessage"));
     }
 
     [Fact]

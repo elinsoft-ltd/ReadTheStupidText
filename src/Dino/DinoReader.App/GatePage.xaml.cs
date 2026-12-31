@@ -818,6 +818,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 	{
 		SheetMessage.Text = message;
 		CardMessage.Text = message;
+		SheetMessage.FlowDirection = CardMessage.FlowDirection = UiFlow.ForText(message); // the full stop sits at the end of its own text
 	}
 
 	private void Submit()
@@ -846,8 +847,10 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 	// The question is in words, so what a screen reader says is what is shown.
 	private void ShowQuestion()
 	{
-		SheetQuestion.Text = QuestionText();
-		CardQuestion.Text = QuestionText();
+		string question = QuestionText();
+		SheetQuestion.Text = question;
+		CardQuestion.Text = question;
+		SheetQuestion.FlowDirection = CardQuestion.FlowDirection = UiFlow.ForText(question); // its own direction, not the page's forced left-to-right
 		ShowAnswer();
 		ShowCardStep();
 		FitWords();
