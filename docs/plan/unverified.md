@@ -156,7 +156,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] The clean-up after a failed `dino-playlists`: the check passed in both VM runs, so that path did not run. (live check 2026-12-29: release not live)
 
 ### Slice 760: Dino: leftovers from night 2026-12-26-1223 ([slice](slices/760-dino-night-1226-1223-leftovers.md))
-- [owner] **You:** listen for the pig in Dino Reader on this PC | Item 14: open Dino Reader from the Start menu, open The Three Little Pigs and let it read page 5; right after "Not by the hair of my chinny chin chin!" you should hear a pig. Say yes or no.
+- [x] ~~[owner] **You:** listen for the pig in Dino Reader on this PC | Item 14: open Dino Reader from the Start menu, open The Three Little Pigs and let it read page 5; right after "Not by the hair of my chinny chin chin!" you should hear a pig. Say yes or no.~~ Owner, 2026-12-31: yes, the pig is heard.
 
 ### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part S) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
 - [phone] iPhone Duo simulator or device: scroll the covers to the bottom, open Settings, come back: position kept, no stall (S2 item 2, decides whether the list height needs a fix). (live check 2026-12-29: release not live)
@@ -308,7 +308,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [cloud] iOS: the package holds `animal-pig.m4a`; pull requests build no iOS package, so list the next iOS build's contents. (live check 2026-12-29: release not live)
 
 ### Slice 480: Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
-- [owner] **You:** say yes or no to each store send of the two new trailers | In a normal chat say which store to send to. Google Play: the preview video on the [Play listing](https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/main-store-listing) becomes https://www.youtube.com/watch?v=vjUzdE9thoY. Microsoft Store: the trailer in [Partner Center](https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/overview) becomes the approved Windows file (https://www.youtube.com/watch?v=A3PZj2y0-Do). Nothing was sent.
+- [session] Owner, 2026-12-31: "480: yes!" to both trailer sends (Google Play preview video, Microsoft Store trailer). Google Play sent and read back 2026-12-31 02:27Z; the Microsoft trailer waits until submission 1152921505702898917 is published.
 - [session] The new `Test-ForeignBusy` path in `tools/recording-lock.ps1` (reused-PID check by StartTime) has unit tests only (`tools/test-recording-lock.ps1`), no live recording run. (live check 2026-12-29: release not live)
 - [session] Windows VM: Esc and Back leaving the reading and recording pages after item 2f (the second back arrow removed) have not been reported from a live run. (live check 2026-12-29: release not live)
 - [session] C3 with the new Windows file (stage, dry run, apply), after the owner's Microsoft yes.
@@ -498,7 +498,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Part H: look at the new "For parents" row on elinsoft.co.uk/dino in a browser, with the live read after elinsoft-site PR 17 merges. (live check 2026-12-26: unreachable: elinsoft-site PR 17 is still open) (live check 2026-12-29: release not live)
 
 ### Slice 732: Dino: the stores get 22 languages ([slice](slices/732-dino-stores-22-languages.md))
-- [owner] **You:** say which stores to update | everything is prepared; open [Play publishing](https://play.google.com/console/u/1/developers/5892509739539100062/app/4974567301865424326/publishing), [App Store](https://appstoreconnect.apple.com/apps/6825053435/distribution) and [Microsoft Store](https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/overview), then answer with the stores to send: "Play" (version 1.150.9 to the public plus texts; nothing was in review there on 2026-12-29 19:33Z), "App Store" (version 1.150.11 plus texts; we have not opened that version on an iPhone; 1.150.6 was approved and is public since 2026-12-29 05:52Z, so nothing is in the way of the new version), "Microsoft" (texts only; nothing was waiting there on 2026-12-29 01:50Z). The texts are machine translations with no native read; details in the [slice](slices/732-dino-stores-22-languages.md)
+- [session] Owner, 2026-12-31: "732: all" stores: Google Play, App Store and Microsoft Store. Google Play sent and read back 2026-12-31 02:27Z; what is left for the other two is in the slice's items 4 and 5.
 
 ### Slice 706: Dino: the caption card on the upright reading page cuts the next line in half ([slice](slices/706-dino-reading-page-caption-card-cuts-next-line.md))
 - [cloud] iOS on a device or simulator (compiled only). (live check 2026-12-29: release not live)
@@ -577,7 +577,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 665: Dino: reorder mode, half-second hold drags, quick swipe scrolls ([slice](slices/665-dino-reorder-hold-to-drag-swipe-scrolls.md))
 - [cloud] iOS simulator run of `dinoreader-ios-sim.yml` with the updated reorder flow (the sim hook never reaches the long-press recogniser, so it checks only the quick swipe). Merged with [skip ci] (#2323), so the build is not live until a merge to main without it. (live check 2026-12-29: release not live)
 - [owner] **You:** on your iPhone with a TestFlight build made after that merge, open the shelf, turn on reorder mode, hold a book still for half a second, then drag it: it should start moving; a quick swipe on a book should scroll the shelf and move nothing. Direct link: https://testflight.apple.com/v1/app/6825053435
-- [owner] **You:** on a real Windows PC with the new Dino build, focus a book in reorder mode and hold Space for half a second: the cover lifts; a shorter press does nothing.
+- [session] Owner, 2026-12-31: on their Windows PC with 1.150.16, moving books in reorder mode made the books disappear. Not passed; the fix is Slice 788.
 - [phone] The new quick-swipe checks were not run against the pre-change build, so they are not shown to fail on the old behaviour. (live check 2026-12-29: release not live)
 
 ### Slice 648: Dino: store redesign ([slice](slices/648-dino-store-redesign.md))
@@ -1036,7 +1036,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 504: Dino for ages 1 to 9, Apple Kids category and the iOS resubmission ([slice](slices/504-dino-ages-1-to-9-and-apple-kids-category.md))
 - [chrome] What is in review on the Play tracks before the screenshot push: https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing
-- [owner] **You:** Say when to push the Dino screenshots to the stores (dino-marketing PR 8 merged 2026-12-27) | https://appstoreconnect.apple.com/apps/6825053435/distribution and https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing
+- [session] Owner, 2026-12-31: "504: yes!" to pushing the Dino screenshots to the App Store and Google Play. Google Play sent 2026-12-31 02:26Z (504 pictures, read back in the staged edit); the App Store half waits on the tool of Slice 732 item 4.
 - [phone] **You:** the device test linked Dino to your Sonos household; remove it in the Sonos app if unwanted (your call: an agent removes it on the S21 only when you ask). (live check 2026-12-29: release not live)
 ### Slice 499: Dino: the illustrator hands Gemini driving to a Haiku agent ([slice](slices/499-illustrator-haiku-drawer.md))
 - [session] One live page group through `gemini-draw` in the owner's Chrome: `__resumeDraw` after a 45 s cut, the refusal and limit lines, and the `SAVED` line feeding `picture-files.ps1`. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time)) (live check 2026-12-29: release not live)
@@ -1223,7 +1223,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [chrome] The live App Store page shows the new sets and previews once Apple approves 1.136.5 (WAITING_FOR_REVIEW, ASC API 2026-11-25). (live check 2026-12-23: unreachable: the public lookup API shows 1.149.1 live with 7 iPhone and 7 iPad screenshots; it does not list previews and apps.apple.com is not an allowed Chrome domain)
 
 ### Slice 444: Dino: iPhone Duo store screenshot set and Duo preview ([slice](slices/444-dino-iphone-duo-store-screenshots-and-preview.md))
-- [owner] **You:** say "send the iPhone Duo pictures to the App Store" in a normal chat | creates a new App Store version named after the newest build (1.150.16 on 2026-12-29 21:44Z) and uploads the pictures and previews, no submission for review: https://appstoreconnect.apple.com/apps/6825053435/distribution
+- [session] Owner, 2026-12-31: "444: yes!" to the iPhone Duo pictures and previews on the App Store. Send them and read them back.
 - [session] **Emulator:** `store-screenshots.ps1 -App dino -Form phone` passed 2026-12-15 (151.0 s, 7 PNGs; Slice 595 item 9); the 7 pictures have not been viewed. (live check 2026-12-29: release not live)
 - [phone] The record intro's row names now carry the line count: what TalkBack says on a speaker row is not heard on a device. (Slice 750 item 3, copied from the slice file; not run) (live check 2026-12-29: release not live)
 - [owner] The record intro's row names now carry the line count: what VoiceOver says on a speaker row is not heard on an iPhone. (Slice 750 item 3, copied from the slice file; not run)

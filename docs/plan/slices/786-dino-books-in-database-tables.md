@@ -373,11 +373,48 @@ Start condition: part C has been live for a day, so D2 has rows to test against.
 - [ ] **E5.** Tests: an offer with dates becomes one offer row beside the normal one; an offer that ended is no longer current; two currencies never mix; Apple's three-letter countries are stored as two letters; a failed store changes nothing.
 
 **F. The app says whether it is a test build**
-**Touches, part F:** `src/Dino/DinoReader.App/StoreClient.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Usage/UsageGate.cs` (under 20 lines), `src/Dino/DinoReader.Core/ClientLabel.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/ClientLabelTests.cs` (new) (over 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+
+*Built 2026-12-31 (PR #2869).*
+**Touches, part F:** `src/Dino/DinoReader.App/StoreClient.cs` (under 20 lines), `src/Dino/DinoReader.App/Purchases/SonosLinkedProof.cs` (under 20 lines), `src/Dino/DinoReader.App/Purchases/SubscriptionEndClient.cs` (under 20 lines), `src/Dino/DinoReader.App/SonosLinkPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/Purchases/WindowsPurchases.cs` (under 20 lines), `src/Dino/DinoReader.App/MauiProgram.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Usage/RemoteConfigClient.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Usage/UsageQueueSender.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashSender.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Usage/UsageGate.cs` (under 20 lines), `src/Dino/DinoReader.App/UsageCounter.cs` (under 20 lines), `src/Dino/DinoReader.App/AppConfigClient.cs` (under 20 lines), `src/Dino/DinoReader.Core/ClientLabel.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/ClientLabelTests.cs` (new) (over 20 lines), `.github/scripts/scan-tests-picked.test.mjs` (under 20 lines), `.github/scripts/dino-own-tests.mjs` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** none
 
-- [ ] **F1.** Each request to our server carries one short label: platform, app version, `release` or `test`. It is `test` exactly when the app would not send usage counts as a real customer (`UsageGate`: Debug, emulator, test lab, test install, TestFlight), so there is one rule. Nothing about the person or the device is in it. Android, iPhone and Windows in the same change.
-- [ ] **F2.** Tests: each kind of test install gives `test`, a store build gives `release`, an unreadable install gives `test`; the label holds the three parts and nothing else.
+- [x] **F1.** Each request to our server carries one short label: platform, app version, `release` or `test`. It is `test` exactly when the app would not send usage counts as a real customer (`UsageGate`: Debug, emulator, test lab, test install, TestFlight), so there is one rule. Nothing about the person or the device is in it. Android, iPhone and Windows in the same change. (Premise check 2026-12-31: `StoreClient` is only one of the clients that call `StoreClient.BaseAddress`; the Sonos link, subscription end, Windows ticket, app config, usage and crash senders each have their own `HttpClient`, so they are in Touches. The label goes only to our own server, never to a pack or music host.)
+- [x] **F2.** Tests: each kind of test install gives `test`, a store build gives `release`, an unreadable install gives `test`; the label holds the three parts and nothing else.
+Built (part F), for part C to read on the server:
+- **Header name:** `X-Dino-Client`. **Value:** exactly three parts joined by `/`: `<platform>/<version>/<kind>`, for example `android/1.4.2/release`.
+- `platform` is `ios`, `android` or `windows` (else `unknown`). `version` is the app's version, letters, digits, `.`, `+` and `-`, at most 32 characters (anything else, or unreadable, is `unknown`). `kind` is `release` when the usage gate says the build counts as a real customer, else `test` (Debug, emulator, test lab, test install, TestFlight or other non-store install, unreadable). A request with no header comes from an older app: the server shows it as `unknown`.
+- Nothing about the person or device is in it. The rule is `ClientLabel` (Core); `UsageGate.Reason` stays the only list of test signs.
+- Every request to our own server carries it: the store client (list, covers, books, packs, previews), Sonos link (page and proof), subscription end and purchase test, the Windows ticket, app config, usage counts and crash and user reports. The shared senders get it through an optional `ClientLabelSource` in their options (null for RTST: no header). It is added only when the request goes to our own https host, and no client follows a redirect. The value is read at the first request, then cached.
+- Tests: `ClientLabelTests` (every `UsageSkipReason`, the three parts, odd version and platform) and a source scan that each client of our server applies the label.
+
+Checked (part F) on 2026-12-31:
+
+- Builds: Windows x64 Release and Android Debug and Release build; iOS compiles (no link).
+- Windows VM: `dino-onboarding-keys`, `dino-onboarding` and `dino-launch` pass (test store, no network).
+- Emulator: `high-res-choice-phone` passes with a live-store download.
+- The live server answers `/api/stories` the same (200, 348490 bytes) with and without the header.
+
+#### From review (part F)
+
+One high review (1 important, 4 small) and two medium passes over fixes (0 important, no findings); no findings skipped.
+
+- #1 fixed: `ClientLabelSource` was not imported in `StoreClient.cs`, so the Dino app did not compile; the type is now written in full (`D:/ReadTheStupidText-worktrees/reviews/s786f-high.md`).
+- #2 (small) fixed: the version pattern in `ClientLabel.cs` ends in `\z`, with a test for a trailing newline (`D:/ReadTheStupidText-worktrees/reviews/s786f-high.md`).
+- CS8602 compile fix, checked by the second medium pass: `LabelValue` is declared before `Label` in `StoreClient.cs`.
+- review read: D:/ReadTheStupidText-worktrees/reviews/s786f-high.md findings 5/5 "the user-report label is a static set only by constructing a sender"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s786f-medium.md findings 0/0 "escapes the braces correctly"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s786f-medium-2.md findings 0/0 "the value is still read lazily"
+
+#### Small review findings (not fixed), part F
+
+- src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashSender.cs:42 the user-report label is a static set only by constructing a sender. Not fixed: small, and the review found the shipped path labelled (reviews/s786f-high.md #3)
+- tests/Dino/DinoReader.Tests/ClientLabelTests.cs:85 the source scan finds a client only by the text `Http.SendAsync(` or `ClientFor().SendAsync(`. Not fixed: small, and all seven known clients are found and labelled today (reviews/s786f-high.md #4)
+- src/Shared/Sirous.Reading.Mobile.Shared/Usage/UsageGate.cs:33 the label is added only to https requests to the exact own host, so Debug runs that post to a local http stub never carry it, and the public `ClientLabelSource` shares a file with `UsageGate`. Not fixed: small; F1 sends the label only to our own server and no shipped path is affected (reviews/s786f-high.md #5)
+
+#### Not yet verified (part F)
+
+- [session] The header's value as the server receives it, from a store build (`release`) and a test install (`test`) on Android, iPhone and Windows: read by a tool from the `api_requests` rows once part C is live, no owner step.
+- [phone] `dino-store-story-language` was cut by the time budget after the live store home, book page and preview had shown; it is a scripted flow, rerun with the next emulator batch.
 
 **G. A single book's sale is counted**
 
@@ -421,6 +458,14 @@ One medium review: 0 important findings, 5 small, not fixed; no findings skipped
 - worker/compare-book-lists.mjs:138 a `JSON.parse` error from wrangler's output can quote it, and both sides take the tables' saved tags so the tag rules are not compared (reviews/s786b-b1-high.md #9)
 - worker/sonos.ts:70 the edited signatures miss a space after `}` in six files (reviews/s786b-b1-high.md #10)
 - worker/book-list.ts:19 every rebuild runs all ten reads (reviews/s786b-b1-high.md #11)
+
+## Review
+
+Findings files, part F:
+
+- `D:/ReadTheStupidText-worktrees/reviews/s786f-high.md`: 1 important (`ClientLabelSource` not imported, the app did not compile), fixed; 4 small.
+- `D:/ReadTheStupidText-worktrees/reviews/s786f-medium.md` (check pass over the fixes): 0 important.
+- `D:/ReadTheStupidText-worktrees/reviews/s786f-medium-2.md` (the CS8602 compile fix: `LabelValue` is declared before `Label`): 0 important.
 
 ## Verification
 

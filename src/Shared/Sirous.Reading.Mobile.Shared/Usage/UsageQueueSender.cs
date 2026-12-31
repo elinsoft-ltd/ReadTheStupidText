@@ -18,6 +18,7 @@ namespace Sirous.Reading.Mobile.Shared.Usage;
 /// <param name="QueueToJson">Writes the queue for storage.</param>
 /// <param name="Roll">Slice 250: the sampling roll (0 up to but not including 1) of the whole session, so a sampled session is complete and an unsampled one sends nothing; null rolls once for this sender (RTST).</param>
 /// <param name="IsNoise">Slice 352: true for a row that may be dropped first when the queue is full (Dino Reader's tap, screen and setting rows); null keeps the oldest-first rule for every row.</param>
+/// <param name="ClientLabel">Slice 786 F: the label header added to each post to the app's own host; null (RTST) adds none.</param>
 /// <param name="SendsBeta">Slice 251: true for an app whose TestFlight builds send their counts to the beta dataset (Dino Reader; they post to the beta route). False keeps today's rule: a build the gate blocks sends nothing.</param>
 public sealed record UsageQueueOptions<TEvent>(
     string BaseAddress,
@@ -32,7 +33,8 @@ public sealed record UsageQueueOptions<TEvent>(
     Func<IReadOnlyList<TEvent>, string> QueueToJson,
     bool SendsBeta = false,
     double? Roll = null,
-    Func<TEvent, bool>? IsNoise = null)
+    Func<TEvent, bool>? IsNoise = null,
+    ClientLabelSource? ClientLabel = null)
     where TEvent : class;
 
 /// <summary>
@@ -283,7 +285,9 @@ public sealed class UsageQueueSender<TEvent>(UsageQueueOptions<TEvent> options)
         Debug.WriteLine($"{options.LogName} usage batch of {batch.Count}: {json}"); // counts hold no id or text, so the body is safe to log in a debug build
 #endif
         using var body = new StringContent(json, Encoding.UTF8, "application/json");
-        using HttpResponseMessage response = await Http.PostAsync(new Uri(new Uri(options.BaseAddress), path), body, timeout.Token);
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(new Uri(options.BaseAddress), path)) { Content = body };
+        ClientLabelSource.ApplyTo(options.ClientLabel, request);
+        using HttpResponseMessage response = await Http.SendAsync(request, timeout.Token);
         return Classify(response.StatusCode);
     }
 
