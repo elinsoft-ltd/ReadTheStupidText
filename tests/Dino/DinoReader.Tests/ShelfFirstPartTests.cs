@@ -75,3 +75,50 @@ public class ShelfFirstPartTests
         Assert.Equal(0, ShelfFirstPart.Count(2, 780, 240, 5, -1));
     }
 }
+
+// Slice 775 C1e (c): the page's side of the first part, pinned from its source (the page itself builds only on a phone).
+public class ShelfRestSourceTests
+{
+    private const string Page = "src/Dino/DinoReader.App/GalleryPage.xaml.cs";
+    private const string Part = "src/Dino/DinoReader.App/GalleryPage.ShelfFirstPart.cs";
+
+    [Fact]
+    public void A_new_build_drops_a_pending_rest_before_it_makes_its_tiles_and_starts_the_new_one_after_the_edit()
+    {
+        string body = SourceText.BodyOf(SourceText.Read(Page), "ApplyBuiltShelf");
+
+        int drop = body.IndexOf("DropShelfRest();", StringComparison.Ordinal);
+        int tiles = body.IndexOf("ChildShelfTiles(", StringComparison.Ordinal);
+        int edit = body.IndexOf("ApplyShelfEdit(built, stamps);", StringComparison.Ordinal);
+        int start = body.IndexOf("StartShelfRest(stamps);", StringComparison.Ordinal);
+
+        Assert.True(drop >= 0 && drop < tiles && tiles < edit && edit < start);
+    }
+
+    [Fact]
+    public void Each_batch_checks_the_generation_and_the_page_before_it_adds_and_the_rest_is_never_one_long_loop()
+    {
+        string part = SourceText.Read(Part);
+        string batch = SourceText.BodyOf(part, "AppendRestBatch");
+        string run = SourceText.BodyOf(part, "RunShelfRestAsync");
+
+        Assert.True(batch.IndexOf("generation != _restGeneration", StringComparison.Ordinal) < batch.IndexOf("_tileSync.Append", StringComparison.Ordinal));
+        Assert.Contains("Handler is null", batch);
+        Assert.Contains("OnUiThreadAsync(() => more = AppendRestBatch(rest, generation))", run);
+        Assert.Contains("await Task.Delay(RestTurnGapMs)", run);
+    }
+
+    [Fact]
+    public void A_cover_landing_during_the_rest_refreshes_the_shown_tiles_first_and_a_rebuild_still_wins()
+    {
+        string landed = SourceText.BodyOf(SourceText.Read("src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs"), "CoverLandedAsync");
+
+        Assert.True(landed.IndexOf("RefreshShownCoversAsync()", StringComparison.Ordinal) < landed.IndexOf("RequestShelfRefresh(true)", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_first_part_is_only_made_for_a_list_with_no_tiles_yet()
+    {
+        Assert.Contains("_items.Count > 0", SourceText.BodyOf(SourceText.Read(Part), "FirstPartEnd"));
+    }
+}

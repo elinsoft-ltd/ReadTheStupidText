@@ -74,19 +74,28 @@ public partial class GalleryPage
 		bool plan = sales.SubscriptionActive;
 		string stored = Preferences.Default.Get(EverOnShelfKey, string.Empty);
 		IReadOnlyList<ShelfCover> covers = ShelfBooks.Build([.. onDevice.Select(story => new ShelfCopy(story.Id, story.SourceId, sales.IsLocked(story)))], listed, item => ShelfBooks.OpensInFull(true, item, owned, plan), ShelfEver.Parse(stored));
-		List<StoryTile> tiles = [];
-		foreach (ShelfCover cover in covers)
+		StoryTile? MakeTile(ShelfCover cover)
 		{
 			Story? copy = cover.StoryId is { } id ? byId.GetValueOrDefault(id) : null;
 			if (cover.Tap == ShelfTap.Read && copy is not null)
 			{
-				tiles.Add(StoryTile.From(copy, _library, _mode, translator.ShelfTitle(copy, titleLanguage)));
+				return StoryTile.From(copy, _library, _mode, translator.ShelfTitle(copy, titleLanguage));
 			}
-			else if (cover.Listed is null || !arriving.Contains(cover.Listed.Id))
+
+			if (cover.Listed is not null && arriving.Contains(cover.Listed.Id))
 			{
-				string title = cover.Listed is { } item ? prep.Titles.GetValueOrDefault(item.Id) ?? ShippedTitles.ShownInStore(item, titleLanguage) : translator.ShelfTitle(copy!, titleLanguage);
-				tiles.Add(StoryTile.Previewing(cover, copy, _library, cover.Listed is { } listedItem ? StoreCoverPath(listedItem, prep.CoversOnDisk) : null, _mode, title));
+				return null; // a book on its way stands as its dark cover
 			}
+
+			string title = cover.Listed is { } item ? prep.Titles.GetValueOrDefault(item.Id) ?? ShippedTitles.ShownInStore(item, titleLanguage) : translator.ShelfTitle(copy!, titleLanguage);
+			return StoryTile.Previewing(cover, copy, _library, cover.Listed is { } listedItem ? StoreCoverPath(listedItem, prep.CoversOnDisk) : null, _mode, title);
+		}
+
+		int end = FirstPartEnd(covers, dark.Count); // Slice 775 C1e (c): the first screenful now, the rest in later turns (GalleryPage.ShelfFirstPart.cs)
+		List<StoryTile> tiles = [.. covers.Take(end).Select(MakeTile).OfType<StoryTile>()];
+		if (end < covers.Count)
+		{
+			_pendingRest = new ShelfRest(covers, end, MakeTile);
 		}
 
 		RememberEverOnShelf(stored, onDevice);
@@ -136,6 +145,11 @@ public partial class GalleryPage
 
 		await Task.Delay(CoverRefreshDelayMs);
 		Interlocked.Exchange(ref _coverRefreshQueued, 0);
+		if (await RefreshShownCoversAsync())
+		{
+			return; // Slice 775 C1e (c): the rest of the shelf is still to come, so only the tiles on screen take their picture; a rebuild would build the whole list now
+		}
+
 		await RequestShelfRefresh(true);
 	}
 

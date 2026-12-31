@@ -935,6 +935,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 
 		using var span = MainThreadSpans.Measure(nameof(ApplyBuiltShelf));
+		DropShelfRest(); // Slice 775 C1e (c): a new build wins over a rest still to come; it builds the whole list
 #if DEBUG
 		ReorderLog($"shelf order {string.Join(",", stories.Select(s => s.Id))}");
 #endif
@@ -957,6 +958,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 
 		ApplyShelfEdit(built, stamps);
+		StartShelfRest(stamps); // Slice 775 C1e (c): the rest of a long child's shelf follows in later turns
 		ApplyShelfBanners();
 
 #if DEBUG
@@ -1592,6 +1594,11 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			if (generation != _swapGeneration)
 			{
 				return; // a newer swap took over
+			}
+
+			if (_anchorBookId is not null)
+			{
+				FinishShelfRestNow(); // Slice 775 C1e (c): the anchor book may be in the rest
 			}
 
 			List<string> ids = Enumerable.Range(0, _items.Count).Select(BookIdAt).ToList();
