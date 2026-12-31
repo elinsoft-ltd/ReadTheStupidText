@@ -179,6 +179,16 @@ public class ThankYouTests
         Assert.Contains("AutomationId=\"StoreRowBuy\" Margin=\"0,0,0,4\"", button);
     }
 
+    [Fact]
+    public void TheTwoPaneButtonSizesReachEveryPill_SoBuysEdgeDoesNotTakeTheFacesPlace()
+    {
+        string body = SourceText.BodyOf(SourceText.Read("src/Dino/DinoReader.App/Store/StorePage.Shape.cs"), "ApplyBookButtonLook");
+
+        Assert.Contains("foreach (Border pill in host.Children.OfType<Border>())", body);
+        Assert.Contains("LabelsOf(pill)", body);
+        Assert.DoesNotContain("OfType<Border>().First", body);
+    }
+
     [Theory]
     [InlineData(".maestro/dino/store-thank-you.yaml")]
     [InlineData(".maestro/dino/ios-store-thank-you.yaml")]

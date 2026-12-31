@@ -314,6 +314,9 @@ Read before the claim (2026-12-31): the author page is Slice 776's and is not on
 - Fixed finding #1 (s775d-medium.md): src/Dino/DinoReader.App/StorePage.xaml.cs, src/Dino/DinoReader.App/Store/StorePage.ThankYou.cs, tests/Dino/DinoReader.Tests/ThankYouTests.cs - tests/Dino/DinoReader.Tests/ThankYouTests.cs
 - Small, not fixed: high #4 to #9 (listed under *Not yet verified (part D)*), medium #2 and #3.
 
+third review: the device recheck of 2026-12-31 at 8629d0415 led to new app code (commit 11cbd8e4f: "Thank you!" cover loading, button icons and edges), which no review has read; the pass covers that commit only
+
+
 *From review:* (part C)
 
 The findings files are in `D:/ReadTheStupidText-worktrees/reviews`; check with `--root D:/ReadTheStupidText-worktrees`.

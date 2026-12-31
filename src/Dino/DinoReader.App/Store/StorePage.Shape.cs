@@ -221,16 +221,15 @@ public partial class StorePage
 		double text = duo ? StoreLayout.DuoButtonText : 17;
 		foreach (Grid host in new[] { BookPreviewButton, BookGetButton, BookBuyButton, BookTryAgainButton })
 		{
-			if (host.Children.OfType<Border>().FirstOrDefault() is not { } face)
+			// Every pill, never the first child: Buy has a darker edge pill under its face (StorePage.xaml), and both take the size.
+			foreach (Border pill in host.Children.OfType<Border>())
 			{
-				continue;
-			}
-
-			face.HeightRequest = height;
-			face.StrokeShape = new RoundRectangle { CornerRadius = radius };
-			foreach (Label label in LabelsOf(face))
-			{
-				label.FontSize = text;
+				pill.HeightRequest = height;
+				pill.StrokeShape = new RoundRectangle { CornerRadius = radius };
+				foreach (Label label in LabelsOf(pill))
+				{
+					label.FontSize = text;
+				}
 			}
 
 			if (host.Children.OfType<Button>().FirstOrDefault() is { } press)
