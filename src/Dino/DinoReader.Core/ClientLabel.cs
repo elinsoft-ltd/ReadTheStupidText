@@ -28,7 +28,7 @@ public static class ClientLabel
 
     private static readonly string[] Platforms = ["ios", "android", "windows"];
 
-    private static readonly Regex VersionShape = new($"^[0-9A-Za-z][0-9A-Za-z.+-]{{0,{MaxVersionLength - 1}}}\z", RegexOptions.CultureInvariant);
+    private static readonly Regex VersionShape = new($@"^[0-9A-Za-z][0-9A-Za-z.+-]{{0,{MaxVersionLength - 1}}}\z", RegexOptions.CultureInvariant);
 
     /// <summary>The label for this build: <paramref name="platform"/> is "ios", "android" or "windows", <paramref name="version"/> the app's own version, <paramref name="reason"/> the usage gate's answer.</summary>
     public static string Build(string? platform, string? version, UsageSkipReason reason) =>
