@@ -1,9 +1,11 @@
 # Slice 753, the sideways half (split out of dino-shelf-columns.yaml by Slice 780 item A2: the two halves together could not finish in one device run): the shelf's covers stay in their columns after the list changes in place, on a phone held sideways (three or more columns).
 # The fault, the shelf-columns hook and its rules are described in dino-shelf-columns.yaml, the upright half; the setup both share is helpers/shelf-columns-setup.yaml.
-# Steps: landscape-start, landscape-add (import-test-book thanks-book), landscape-remove (the book on slot 2), landscape-reorder (the reorder mode's move, then Done). Every step has its own label, and any failed verdict fails the flow (expect-no-log).
-# landscape-start reads with tiles=any: it is the first shelf-columns read of this app run, so there is no earlier count to compare with (tiles=same|up|down before a first settled read is a failed verdict, WantedShelfTiles in DinoTestCommands.ShelfColumns.cs).
+# Steps: upright-before, landscape-start (the turn), landscape-add (import-test-book thanks-book), landscape-remove (the book on slot 2), landscape-reorder (the reorder mode's move, then Done). Every step has its own label, and any failed verdict fails the flow (expect-no-log).
+# upright-before reads with tiles=any: it is the first shelf-columns read of this app run, so there is no earlier count to compare with (tiles=same|up|down before a first settled read is a failed verdict, WantedShelfTiles in DinoTestCommands.ShelfColumns.cs).
+# The hook remembers that count, so landscape-start reads with tiles=same: a tile lost or gained by turning the device fails the flow (Slice 794).
 # With `maestro test -e SPACING=off ...` (shelf-spacing mode=off, the Debug switch: no refresh) the flow must fail on Android. In the unsplit flow, where the upright reorder had just rebuilt the shelf, an S21 failed at landscape-add.
 # Android and iOS alike (the hooks go through the shared dispatcher; on iOS the switch changes nothing and the flow is the simulator's check that the same covers are in line there).
+# expect-log: HOOK shelf-columns ok step=upright-before
 # expect-log: HOOK shelf-columns ok step=landscape-start
 # expect-log: HOOK shelf-columns ok step=landscape-add
 # expect-log: HOOK shelf-columns ok step=landscape-remove
@@ -21,6 +23,22 @@ onFlowComplete:
 # The Debug switch of the fix, read by the setup helper: no -e (or SPACING=on) keeps the fix, `-e SPACING=off` leaves the fault in.
 - evalScript: "${output.spacing = typeof SPACING === 'undefined' ? 'on' : SPACING}"
 - runFlow: helpers/shelf-columns-setup.yaml
+# The count before the turn, which landscape-start is compared with.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: shelf-columns, label: upright-before, tiles: any}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://shelf-columns?label=upright-before&tiles=any"
+- extendedWaitUntil:
+    visible: "nothing shows this text, a fixed wait for the upright read"
+    timeout: 8000
+    optional: true
 - setOrientation: LANDSCAPE_LEFT
 - extendedWaitUntil:
     visible:
@@ -30,13 +48,13 @@ onFlowComplete:
     when:
       platform: Android
     commands:
-      - launchApp: {stopApp: false, arguments: {cmd: shelf-columns, label: landscape-start, tiles: any, orientation: landscape}}
+      - launchApp: {stopApp: false, arguments: {cmd: shelf-columns, label: landscape-start, tiles: same, orientation: landscape}}
 - runFlow:
     when:
       platform: iOS
     file: helpers/ios-hook.yaml
     env:
-      URL: "dino-test://shelf-columns?label=landscape-start&tiles=any&orientation=landscape"
+      URL: "dino-test://shelf-columns?label=landscape-start&tiles=same&orientation=landscape"
 - extendedWaitUntil:
     visible: "nothing shows this text, a fixed wait for the sideways start read"
     timeout: 8000

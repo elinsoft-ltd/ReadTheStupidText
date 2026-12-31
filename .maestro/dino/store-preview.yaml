@@ -11,6 +11,8 @@
 # expect-log: [Preview] preview started
 # expect-log: [Preview] end sheet opened
 # expect-log: [Preview] end sheet shape=page
+# expect-log: [Preview] end page edge to edge
+# expect-log: [Preview] end page edges restored
 # expect-log: [Preview] end sheet closed, the preview stays on its last page
 # expect-log: [Preview] end choice back_to_books
 appId: uk.sirous.dinoreader.dbg

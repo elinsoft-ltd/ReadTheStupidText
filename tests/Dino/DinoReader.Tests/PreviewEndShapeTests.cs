@@ -53,4 +53,28 @@ public class PreviewEndShapeTests
     {
         Assert.Equal(expected, StoreLayout.EndPageImageHeight(height), 3);
     }
+
+    // Slice 794: the page runs edge to edge while the end page is open, so the picture starts behind the status bar and the lower part keeps clear of the bars.
+    [Theory]
+    [InlineData(844, 0, 0)] // the board draws no bars
+    [InlineData(915, 48, 24)] // an Android phone
+    [InlineData(844, 47, 34)] // an iPhone with a notch
+    [InlineData(640, 24, 48)] // a small phone with three buttons
+    [InlineData(420, 24, 48)] // the picture's floor
+    public void Edge_to_edge_the_picture_grows_by_the_top_inset_and_the_words_keep_their_room(double fullHeight, double top, double bottom)
+    {
+        double between = fullHeight - top - bottom;
+        double picture = StoreLayout.EndPageImageHeight(fullHeight, top, bottom);
+
+        Assert.Equal(StoreLayout.EndPageImageHeight(between) + top, picture, 6);
+        Assert.Equal(between - StoreLayout.EndPageImageHeight(between), fullHeight - picture - bottom, 6);
+    }
+
+    [Theory]
+    [InlineData(0, 26)] // the board
+    [InlineData(34, 60)] // above the home bar
+    public void The_end_pages_buttons_keep_clear_of_the_bottom_inset(double bottomInset, double expected)
+    {
+        Assert.Equal(expected, StoreLayout.EndPageButtonsBottom(bottomInset));
+    }
 }

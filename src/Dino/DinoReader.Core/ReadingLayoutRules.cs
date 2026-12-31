@@ -173,4 +173,26 @@ public static class ReadingLayoutRules
 
     /// <summary>How far the card is lowered: the title's line and the gap when the title is shown, else nothing.</summary>
     public static double CardTop(bool titleShown, double titleLine) => titleShown ? titleLine + TabletTitleGap : 0;
+
+    /// <summary>The "Reading page N" pill's distance from the edge it sits at: the reading surface's top, or the picture's bottom.</summary>
+    public const double PagePillInset = 18;
+
+    /// <summary>Where the "Reading page N" pill sits in the reading surface: centred in the width left of <see cref="Right"/>, at the bottom (over the picture) or at the top.</summary>
+    public readonly record struct PagePillPlace(bool OverPicture, double Top, double Right, double Bottom);
+
+    /// <summary>
+    /// Slice 794: a text card beside the picture starts at the surface's top, so a pill centred at the top would hide the card's first words. It then sits centred over the picture, near the picture's bottom edge (its top holds Back and the view switch).
+    /// <paramref name="pictureWidth"/> is the picture's pane, always at the left, in every language; 0 when no card stands beside a picture, and the pill keeps its place at the top centre. The picture is centred in its pane's height, so a pane
+    /// taller than the picture (<paramref name="pictureAspect"/>, width over height; 0 or less: fills the pane) lifts the pill by the band under it.
+    /// </summary>
+    public static PagePillPlace PagePillFor(double surfaceWidth, double surfaceHeight, double pictureWidth, double pictureAspect)
+    {
+        if (pictureWidth <= 0 || pictureWidth >= surfaceWidth)
+        {
+            return new PagePillPlace(false, PagePillInset, 0, 0);
+        }
+
+        double pictureHeight = pictureAspect > 0 ? Math.Min(surfaceHeight, pictureWidth / pictureAspect) : surfaceHeight;
+        return new PagePillPlace(true, 0, surfaceWidth - pictureWidth, (surfaceHeight - pictureHeight) / 2 + PagePillInset);
+    }
 }

@@ -3,7 +3,7 @@
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK open-book opened page=1
 # expect-log: [Reading] left the page, read stopped
-# expect-log: [Reading] read starts story=gingerbread-man
+# expect-log: [Reading] read starts story=the-gingerbread-man
 appId: uk.sirous.dinoreader.dbg
 name: Leaving a book stops the read, the next book starts idle
 ---
