@@ -113,9 +113,11 @@ onFlowComplete:
     file: helpers/open-store-book.yaml
     env:
       TITLE: ".*Gingerbread.*"
-- extendedWaitUntil:
-    visible:
+# Slice 775d: the Dino Plus card stands under the blurb, below the fold on a phone.
+- scrollUntilVisible:
+    element:
       id: StoreBookPlus
+    speed: 60
     timeout: 30000
 - assertNotVisible:
     id: StoreBookPricesFailed
@@ -150,9 +152,10 @@ onFlowComplete:
     file: helpers/open-store-book.yaml
     env:
       TITLE: ".*Gingerbread.*"
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       id: StoreBookPlus
+    speed: 60
     timeout: 30000
 - assertNotVisible:
     id: StoreBookPricesFailed

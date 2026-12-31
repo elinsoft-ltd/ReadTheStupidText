@@ -256,44 +256,8 @@ public partial class StorePage
 		FillBookBlurb(row);
 	}
 
-	private const double BookSectionTop = 18;
-	private const double BookSectionGap = 6;
-	private const double BookLanguagesTop = 14;
-	private static readonly Thickness RightColumnTitleMargin = new(16, 0);
-
-	// Slice 760 item 4 (board 5, Book_fa): on a one-pane page with the blurb under the header (phone and tablet) the page reads buttons, "About this book" and the blurb, then "Languages" and the flags, each heading 16 bold.
-	// The two headings and the flags move into the page column around the blurb; on Windows (blurb beside the cover) the flags stay under the info, and on two panes PlaceBookPanes owns all of them.
-	private void PlaceBookHeadings(StoreSizes s)
-	{
-		if (s.IsTwoPane || s.BlurbBesideCover)
-		{
-			BookAboutTitle.Margin = RightColumnTitleMargin; // the xaml's own margins: the one-pane path below changed them
-			BookLanguagesTitle.Margin = new Thickness(RightColumnTitleMargin.Left, BookLanguagesTop, RightColumnTitleMargin.Right, 0);
-		}
-
-		if (s.IsTwoPane)
-		{
-			return;
-		}
-
-		if (s.BlurbBesideCover)
-		{
-			BookRightColumn.MoveInto(BookAboutTitle, 0);
-			BookRightColumn.MoveInto(BookLanguagesTitle, 1);
-			BookDetails.MoveInto(BookLanguages);
-			BookLanguages.Margin = default;
-			return;
-		}
-
-		int blurb = BookColumn.IndexOf(BookBlurb);
-		BookColumn.MoveInto(BookAboutTitle, blurb);
-		BookColumn.MoveInto(BookLanguagesTitle, BookColumn.IndexOf(BookBlurb) + 1);
-		BookColumn.MoveInto(BookLanguages, BookColumn.IndexOf(BookLanguagesTitle) + 1);
-		BookAboutTitle.Margin = new Thickness(s.BookSide, BookSectionTop, s.BookSide, 0);
-		BookBlurb.Margin = new Thickness(s.BookSide, BookSectionGap, s.BookSide, 0);
-		BookLanguagesTitle.Margin = new Thickness(s.BookSide, BookLanguagesTop, s.BookSide, 0);
-		BookLanguages.Margin = new Thickness(s.BookSide, BookSectionGap, s.BookSide, 0);
-	}
+	// Slice 775d batch 3 (mock Book): on one pane the page reads cover, title, author, facts, the languages line (under the facts, no heading), Preview, the blurb (no heading), "Keep the story going", the cards. The two headings
+	// stay in the right column, which is hidden on one pane; on two panes PlaceBookPanes shows them there.
 
 	private const double FlagLineSize = 24;
 	private const double FlagLineRing = 1.5;
@@ -404,6 +368,15 @@ public partial class StorePage
 	private static readonly Color BookPriceInk = Color.FromArgb("#2b2540");
 	private readonly BookOfferCounter _offerCounter = new();
 
+	// Slice 775d batch 3: a plain price stands at the card's right in an Auto column, at its full natural width; the offer look takes a full width row under the title, where it wraps and cuts nothing.
+	private void PlaceBookPriceHost(bool offer)
+	{
+		Grid.SetRow(BookPriceHost, offer ? 1 : 0);
+		Grid.SetColumn(BookPriceHost, offer ? 0 : 1);
+		Grid.SetColumnSpan(BookPriceHost, offer ? 2 : 1);
+		BookPriceHost.HorizontalOptions = offer ? LayoutOptions.Fill : LayoutOptions.End;
+	}
+
 	// Slice 775 part D5: what a paid book's page shows about buying it, counted once for each state a visit shows (book_offer_state: buy, offer, plus_only, connect).
 	private void CountBookOfferState(StoreRow row, BookPagePlan plan)
 	{
@@ -438,6 +411,7 @@ public partial class StorePage
 		BookBuyCard.IsVisible = plan.Main == BookMain.Buy; // the "This book" card: price (or offer), "Pay once. It stays yours." and the button
 		BookBuyButton.IsVisible = plan.Main == BookMain.Buy;
 		BookPriceHost.Content = plan.BuyLook is { } look ? new BookPriceView(look, BookPriceSize, BookPriceInk) : null; // Slice 775 D1: the one shared price view
+		PlaceBookPriceHost(plan.BuyLook is { IsOffer: true });
 		SemanticProperties.SetDescription(BookBuyPress, row.GetHint);
 		BookIncludedLine.IsVisible = plan.IncludedLine;
 		BookTryAgainButton.IsVisible = plan.Main == BookMain.TryAgain;

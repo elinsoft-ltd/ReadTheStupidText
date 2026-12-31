@@ -98,6 +98,14 @@ onFlowComplete:
       TITLE: ".*Three Little Pigs.*"
 # Not subscribed and paid: the Buy button with the store's price, and the Dino Plus button.
 # The pages under the book page (All books, the home) stay in the view tree, so every selector that a card or row could match too is scoped to StoreBookPage.
+# Slice 775d: the cards (This book, Dino Plus) stand under the blurb, below the fold on a phone: scroll to them first.
+- scrollUntilVisible:
+    element:
+      id: StoreRowBuy
+      childOf:
+        id: StoreBookPage
+    speed: 60
+    timeout: 60000
 - assertVisible:
     id: StoreRowBuy
     childOf:
@@ -107,10 +115,15 @@ onFlowComplete:
     text: "Buy .*0\\.99"
     childOf:
       id: StoreBookPage
+- scrollUntilVisible:
+    element:
+      id: StoreBookPlus
+    speed: 60
+    timeout: 60000
 - assertVisible:
     id: StoreBookPlus
 - assertVisible:
-    text: "Every book with Dino Plus.*"
+    text: "See Dino Plus"
     childOf:
       id: StoreBookPage
 - assertNotVisible:
@@ -162,22 +175,15 @@ onFlowComplete:
     text: "Ages 3.5 · .* pages · 4 min"
 - assertVisible:
     id: StoreBookBlurb
-# Slice 760 item 4: "About this book" and "Languages" are on the page (the scroll is a no-op when both already show); shot-book-top shows both.
-- scrollUntilVisible:
-    element:
-      id: StoreBookLanguagesTitle
-      childOf:
-        id: StoreBookPage
-    speed: 60
-    timeout: 60000
+# Slice 775d (mock Book): on one pane the flags line stands under the facts and the blurb under Preview, neither with a heading of its own.
 - assertVisible:
+    id: StoreBookLanguages
+    childOf:
+      id: StoreBookPage
+- assertNotVisible:
     id: StoreBookAboutTitle
-    childOf:
-      id: StoreBookPage
-- assertVisible:
+- assertNotVisible:
     id: StoreBookLanguagesTitle
-    childOf:
-      id: StoreBookPage
 - takeScreenshot: shot-book-top
 - scrollUntilVisible:
     element:

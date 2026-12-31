@@ -457,11 +457,31 @@ public class StorePaneRulesTests
         Assert.Contains("BookLanguagesTitle.IsVisible = BookLanguages.IsVisible;", page);
     }
 
-    // Slice 760 item 4 (device finding, S21): a phone's sizes never differ from the start, so ApplySizes never runs there; the constructor places the book page's headings and flags itself.
+    // Slice 775d batch 3 (mock Book): a phone's sizes never differ from the start, so ApplySizes never runs there; the xaml itself has the one-pane order: the flags under the facts in the details beside the cover, no heading on them or
+    // the blurb, then Preview, the blurb, "Keep the story going", the two cards.
     [Fact]
-    public void A_phone_places_the_book_page_headings_and_flags_when_the_page_is_built()
+    public void The_one_pane_book_page_reads_facts_flags_preview_blurb_then_the_cards()
     {
-        Assert.Matches(@"InitializeComponent\(\); PlaceBookHeadings\(_sizes\);", AppSource("StorePage.xaml.cs"));
+        string xaml = AppSource("StorePage.xaml");
+        string[] order = ["x:Name=\"BookInfo\"", "x:Name=\"BookLanguages\"", "x:Name=\"BookPreviewButton\"", "x:Name=\"BookGetButton\"", "x:Name=\"BookBlurb\"", "x:Name=\"BookKeepGoingTitle\"", "x:Name=\"BookBuyCard\"", "x:Name=\"BookPlusCard\""];
+        int[] at = order.Select(mark => xaml.IndexOf(mark, StringComparison.Ordinal)).ToArray();
+
+        Assert.DoesNotContain(-1, at);
+        Assert.Equal(at.Order(), at);
+        Assert.DoesNotContain("PlaceBookHeadings", string.Join(' ', StoreSource("StorePage.Shape.cs"), AppSource("StorePage.xaml.cs")));
+        Assert.Contains("BookButtons.MoveInto(BookBlurb, BookButtons.Children.IndexOf(BookKeepGoingTitle));", StoreSource("StorePage.Shape.cs"));
+    }
+
+    // Slice 775d batch 3: the price in "This book" is one label with no FlexLayout around it (a FlexLayout in an Auto column measured too narrow and cut "$0.99" to "$0.9"); only the offer look wraps, on a full width row.
+    [Fact]
+    public void A_plain_price_is_one_label_and_only_an_offer_is_a_wrapping_line()
+    {
+        string source = StoreSource("BookPriceView.cs");
+
+        Assert.Contains("Content = look.IsOffer ? NewOfferLine(look, price, fontSize, crossedId, tagId) : price;", source);
+        Assert.Equal(1, Regex.Matches(source, "new FlexLayout").Count);
+        Assert.Matches(@"FlexLayout NewOfferLine\(", source);
+        Assert.Contains("Grid.SetColumnSpan(BookPriceHost, offer ? 2 : 1);", StoreSource("StorePage.BookPage.cs"));
     }
 
     // Board D5: "See all" stands beside "If you like this one" on two panes only, opens All books with no filter (which closes the book page) and is counted.

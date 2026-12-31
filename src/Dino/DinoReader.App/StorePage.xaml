@@ -449,11 +449,13 @@
                             <!-- no-tap-count: the main button is counted (UiControls.Download) inside OnBookMainClicked, Store/StorePage.BookPage.cs --><Button x:Name="BookGetPress" AutomationId="StoreRowGet" Style="{StaticResource CardPressButton}" CornerRadius="27" Clicked="OnBookMainClicked" />
                         </Grid>
                         <!-- Slice 775 part D (mock Book, Offer): "Keep the story going", then the "This book" card (the price, "Pay once. It stays yours.", "Buy this book") above the Dino Plus card. A Plus only book has neither the price nor the Buy button. -->
+                        <!-- Slice 775d batch 3 (mock Book): on one pane the blurb stands here, with no heading: after the Preview button, before "Keep the story going". Code moves it (PlaceBookBlurb) for Windows and two panes. -->
+                        <Label x:Name="BookBlurb" AutomationId="StoreBookBlurb" FontSize="15" LineHeight="1.5" TextColor="#2b2540" Margin="0,6,0,0" />
                         <Label x:Name="BookKeepGoingTitle" AutomationId="StoreBookKeepGoing" Text="{x:Static res:AppResources.BookPage_KeepGoing}" IsVisible="False" FontSize="18" FontAttributes="Bold" TextColor="#2b2540" Margin="0,10,0,0" SemanticProperties.HeadingLevel="Level2" />
                         <Border x:Name="BookBuyCard" AutomationId="StoreBookBuyCard" IsVisible="False" Padding="16" BackgroundColor="White" StrokeThickness="0">
                             <Border.StrokeShape><RoundRectangle CornerRadius="22" /></Border.StrokeShape>
                             <VerticalStackLayout Spacing="12">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="6">
                                     <Label Text="{x:Static res:AppResources.BookPage_ThisBook}" FontSize="18" FontAttributes="Bold" TextColor="#2b2540" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level3" />
                                     <ContentView x:Name="BookPriceHost" AutomationId="StoreBookPrice" Grid.Column="1" HorizontalOptions="End" VerticalOptions="Center" />
                                 </Grid>
@@ -537,8 +539,6 @@
                         </Border>
                     </VerticalStackLayout>
 
-                    <Label x:Name="BookBlurb" AutomationId="StoreBookBlurb" FontSize="15" LineHeight="1.5" TextColor="#2b2540" Margin="20,16,20,0" />
-
                     <VerticalStackLayout x:Name="BookInsideSection" AutomationId="StoreBookInside" Spacing="8" Padding="0,16,0,0">
                         <Label x:Name="BookInsideTitle" Text="{x:Static res:AppResources.BookPage_Inside}" FontSize="16" FontAttributes="Bold" TextColor="#2b2540" Margin="20,0" SemanticProperties.HeadingLevel="Level2" />
                         <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
@@ -565,7 +565,7 @@
             <!-- Slice 698 C3 (board duo_Book_fa): on two panes the book page's right screen: About this book, the flags, "If you like this one", then Inside and the same author's books. The views move here from BookColumn in code (PlaceBookPanes) and back. -->
             <ScrollView x:Name="BookRightScroll" Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" IsVisible="False">
                 <VerticalStackLayout x:Name="BookRightColumn" Padding="0,56,0,28" Spacing="0">
-                    <!-- Board D5's two headings, shown with what they head (FillBookBlurb, FillBookFlags). Declared here for two panes; on one pane with the blurb under the header, code moves them into BookColumn (PlaceBookHeadings). -->
+                    <!-- Board D5's two headings, shown with what they head (FillBookBlurb, FillBookFlags). Declared here for two panes; on one pane (mock Book) they stay in this hidden column: the blurb and the flags carry no heading. -->
                     <Label x:Name="BookAboutTitle" AutomationId="StoreBookAboutTitle" Text="{x:Static res:AppResources.BookPage_About}" IsVisible="False" FontSize="16" FontAttributes="Bold" TextColor="#2b2540" Margin="16,0" SemanticProperties.HeadingLevel="Level2" />
                     <Label x:Name="BookLanguagesTitle" AutomationId="StoreBookLanguagesTitle" Text="{x:Static res:AppResources.TourWide_LanguagesTitle}" IsVisible="False" FontSize="16" FontAttributes="Bold" TextColor="#2b2540" Margin="16,14,16,0" SemanticProperties.HeadingLevel="Level2" />
                 </VerticalStackLayout>

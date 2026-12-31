@@ -91,6 +91,12 @@ onFlowComplete:
     file: helpers/open-store-book.yaml
     env:
       TITLE: ".*Three Little Pigs.*"
+# Slice 775d: the cards stand under the blurb, below the fold on a phone.
+- scrollUntilVisible:
+    element:
+      id: StoreBookPlus
+    speed: 60
+    timeout: 60000
 - tapOn:
     id: StoreBookPlus
     waitToSettleTimeoutMs: 500

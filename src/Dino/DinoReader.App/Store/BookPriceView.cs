@@ -19,20 +19,24 @@ public sealed class BookPriceView : ContentView
 
 	public BookPriceView(BookPriceLook look, double fontSize, Color ink, string crossedId = "StoreBookPriceCrossed", string tagId = "StoreBookOfferTag")
 	{
+		var price = Bold(new Label { Text = look.Current, FontSize = fontSize, TextColor = ink, VerticalOptions = LayoutOptions.Center });
+		// Slice 775d batch 3: a plain price is one label and nothing around it, so it measures at its full natural width (a FlexLayout in an Auto column measured too narrow and cut "$0.99" to "$0.9").
+		Content = look.IsOffer ? NewOfferLine(look, price, fontSize, crossedId, tagId) : price;
+		SemanticProperties.SetDescription(this, SpokenText(look));
+	}
+
+	// The offer look wraps in the width it is given (the host puts it on a row of its own, full width), so a narrow card, large text or a long currency drops the tag to a second line and cuts nothing.
+	private static FlexLayout NewOfferLine(BookPriceLook look, Label price, double fontSize, string crossedId, string tagId)
+	{
 		var line = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, AlignItems = Microsoft.Maui.Layouts.FlexAlignItems.Center, JustifyContent = Microsoft.Maui.Layouts.FlexJustify.Start };
 		if (look.CrossedOut is { } crossed)
 		{
 			line.Children.Add(Pad(new Label { Text = crossed, FontSize = fontSize * CrossedScale, TextColor = CrossedInk, TextDecorations = TextDecorations.Strikethrough, VerticalOptions = LayoutOptions.Center, AutomationId = crossedId }));
 		}
 
-		line.Children.Add(Pad(Bold(new Label { Text = look.Current, FontSize = fontSize, TextColor = ink, VerticalOptions = LayoutOptions.Center })));
-		if (look.IsOffer)
-		{
-			line.Children.Add(NewTag(tagId));
-		}
-
-		Content = line;
-		SemanticProperties.SetDescription(this, SpokenText(look));
+		line.Children.Add(Pad(price));
+		line.Children.Add(NewTag(tagId));
+		return line;
 	}
 
 	/// <summary>What a screen reader says: the price, then "Offer" and the normal price when there is one.</summary>

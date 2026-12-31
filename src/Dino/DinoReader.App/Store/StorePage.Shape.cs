@@ -5,7 +5,7 @@ namespace DinoReader;
 
 // Slice 648 part F2 (the Pad boards): the store's shape. The gallery tells the page its window's size on every layout pass (ApplyShape); the page asks Core's StoreLayout for that shape's numbers and writes the ones that
 // changed onto the views it already has, so a turn of the device or a resize never rebuilds the open book page, the filters or the scroll position. The phone's numbers are the xaml's own, except the book page's two headings and
-// flags, which the constructor places in the page column (PlaceBookHeadings): a phone's sizes never change, so ApplySizes never runs there. A tablet's, Windows' and two panes' numbers are StoreLayout's.
+// flags and blurb, which the xaml places for the phone (the blurb in the buttons, the flags under the info): a phone's sizes never change, so ApplySizes never runs there. A tablet's, Windows' and two panes' numbers are StoreLayout's.
 public partial class StorePage
 {
 	private const double BookBackTop = 14;
@@ -155,7 +155,6 @@ public partial class StorePage
 		BookInfo.FontSize = s.BookInfo;
 		PlaceBookButtons(s);
 		PlaceBookBlurb(s);
-		PlaceBookHeadings(s);
 		ApplyBookButtonLook(s.IsTwoPane);
 		BookBlurb.FontSize = s.BookBlurb;
 		ApplyBookSection(BookInsideSection, BookInsideTitle, BookInsideTiles, s.BookInsideTop, s.InsideGap);
@@ -189,8 +188,7 @@ public partial class StorePage
 		else if (ReferenceEquals(BookLikeSection.Parent, BookRightColumn))
 		{
 			BookDetails.MoveInto(BookLanguages);
-			BookColumn.MoveInto(BookBlurb);
-			BookColumn.MoveInto(BookInsideSection);
+			BookColumn.MoveInto(BookInsideSection); // the blurb goes back to the buttons in PlaceBookBlurb
 			BookColumn.MoveInto(BookAuthorSection);
 			BookColumn.MoveInto(BookLikeSection);
 		}
@@ -302,22 +300,24 @@ public partial class StorePage
 	private const double WindowsDetailsSpacing = 10;
 	private const double PhoneDetailsSpacing = 7;
 
-	// Windows (board WinBook): the blurb is the details column's third piece (badges, title and info; blurb; buttons), at most 520 wide beside the cover; elsewhere it is the page's, at full width under the header. One view, one parent.
+	private const double BlurbInButtonsTop = 6; // on the column's 10 gap: the mock's 16 under the Preview button
+
+	// Windows (board WinBook): the blurb is the details column's third piece (badges, title and info; blurb; buttons), at most 520 wide beside the cover. On two panes it stands in the right screen (PlaceBookPanes). On one pane (mock Book)
+	// it is a piece of the buttons stack, after Preview and before "Keep the story going". One view, one parent.
 	private void PlaceBookBlurb(StoreSizes s)
 	{
-		bool inHeader = ReferenceEquals(BookBlurb.Parent, BookHeaderGrid);
-		if (s.BlurbBesideCover != inHeader)
+		if (s.BlurbBesideCover)
 		{
-			if (s.BlurbBesideCover)
+			if (!ReferenceEquals(BookBlurb.Parent, BookHeaderGrid))
 			{
 				Grid.SetColumn(BookBlurb, 1);
 				Grid.SetRow(BookBlurb, 1);
 				BookHeaderGrid.MoveInto(BookBlurb);
 			}
-			else
-			{
-				BookColumn.MoveInto(BookBlurb, BookColumn.IndexOf(BookInsideSection));
-			}
+		}
+		else if (!s.IsTwoPane)
+		{
+			BookButtons.MoveInto(BookBlurb, BookButtons.Children.IndexOf(BookKeepGoingTitle));
 		}
 
 		BookDetails.MaximumWidthRequest = s.BlurbBesideCover ? s.DetailsMaxWidth : double.PositiveInfinity;
@@ -325,7 +325,7 @@ public partial class StorePage
 		BookDetails.Spacing = s.BlurbBesideCover ? WindowsDetailsSpacing : PhoneDetailsSpacing;
 		BookBlurb.MaximumWidthRequest = s.BlurbBesideCover ? s.DetailsMaxWidth : double.PositiveInfinity;
 		BookBlurb.HorizontalOptions = s.BlurbBesideCover ? LayoutOptions.Start : LayoutOptions.Fill;
-		BookBlurb.Margin = s.BlurbBesideCover ? new Thickness(0, WindowsBlurbTop, 0, 0) : new Thickness(s.BookSide, s.BookBlurbTop, s.BookSide, 0);
+		BookBlurb.Margin = s.BlurbBesideCover ? new Thickness(0, WindowsBlurbTop, 0, 0) : s.IsTwoPane ? new Thickness(s.BookSide, s.BookBlurbTop, s.BookSide, 0) : new Thickness(0, BlurbInButtonsTop, 0, 0);
 	}
 
 	// The Dino Plus page: one column, 476 inside the phone's 22 sides, 500 on a tablet, centred under the back button.

@@ -4,7 +4,7 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="Preview_Button" xml:space="preserve"><value>Послухати 2 сторінки безкоштовно</value></data>
+  <data name="Preview_Button" xml:space="preserve"><value>Фрагмент</value></data>
   <data name="Preview_Chip" xml:space="preserve"><value>Безкоштовний фрагмент · {0} з {1}</value></data>
   <data name="Preview_EndTitle" xml:space="preserve"><value>Далі буде…</value></data>
   <data name="Preview_EndBody" xml:space="preserve"><value>Ми одним оком зазирнули в книгу «{0}».</value></data>

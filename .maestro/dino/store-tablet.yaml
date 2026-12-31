@@ -177,11 +177,27 @@ onFlowComplete:
     id: StoreBookPreview
     childOf:
       id: StoreBookPage
+# Slice 775d: the blurb stands between the preview and the cards, so the page may need a scroll to Buy and back up.
+- scrollUntilVisible:
+    element:
+      id: StoreRowBuy
+      childOf:
+        id: StoreBookPage
+    speed: 60
+    timeout: 60000
 - assertVisible:
     id: StoreRowBuy
     childOf:
       id: StoreBookPage
 - takeScreenshot: shot-PadBook
+- scrollUntilVisible:
+    element:
+      id: StoreBookPreview
+      childOf:
+        id: StoreBookPage
+    direction: UP
+    speed: 60
+    timeout: 60000
 - tapOn:
     id: StoreBookPreview
     waitToSettleTimeoutMs: 500
@@ -249,6 +265,11 @@ onFlowComplete:
     file: helpers/open-store-book.yaml
     env:
       TITLE: ".*Three Little Pigs.*"
+- scrollUntilVisible:
+    element:
+      id: StoreBookPlus
+    speed: 60
+    timeout: 60000
 - tapOn:
     id: StoreBookPlus
     waitToSettleTimeoutMs: 500
