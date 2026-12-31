@@ -1618,6 +1618,19 @@ test("Slice 775 D: book_offer_state and after_purchase_choice take only their cl
   assert.equal(parseEvent({ ...shelfEvent, name: "after_purchase_choice", book: "none", source: "none", detail: "shelf" }), null); // both are about a book
 });
 
+// ---- Slice 775 part E: the book page's Amazon row ----
+test("Slice 775 E: paperback_shown and paperback_opened take only a story language, about a store book", async () => {
+  const names = ["paperback_shown", "paperback_opened"];
+  const events = names.flatMap((name) => ["en", "de", "fa"].map((detail) => ({ ...shelfEvent, name, detail })));
+  const env = recorder();
+  assert.equal((await handleEvents(post({ events }), env, on)).status, 204);
+  assert.equal(env.points.length, events.length);
+  for (const name of names) {
+    for (const detail of ["", "xx", "https://www.amazon.de/dp/B0TEST0001"]) assert.equal(parseEvent({ ...shelfEvent, name, detail }), null, `${name} ${detail}`);
+    assert.equal(parseEvent({ ...shelfEvent, name, book: "none", source: "none", detail: "en" }), null, `${name} about no book`);
+  }
+});
+
 // ---- Slice 724 part C: the store's presses ----
 test("Slice 724 C: the store's plan, link, All books and filter presses are accepted as tap details", async () => {
   const noBookEvent = { ...shelfEvent, book: "none", source: "none" };

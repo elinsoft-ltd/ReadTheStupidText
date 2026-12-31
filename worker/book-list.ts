@@ -105,7 +105,7 @@ function metaOf(parts: BookParts, audio: Record<string, AudioPackInfo> | null): 
 
 function entryOf(parts: BookParts): StoryEntry {
   const { book } = parts;
-  const paperbacks = paperbacksOf(parts.paperbacks as readonly PaperbackRow[]);
+  const paperbacks = paperbacksOf(parts.paperbacks.map((row): PaperbackRow => ({ b: row["b"] as string, l: row["l"] as string, u: row["u"] as string })));
   const version = book["version"] as number;
   const audio = soundsOf(parts.sounds, parts.older);
   const inside = Math.min(book["inside"] as number, MAX_INSIDE_PICTURES);

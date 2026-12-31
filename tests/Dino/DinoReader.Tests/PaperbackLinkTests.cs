@@ -86,7 +86,38 @@ public class PaperbackLinkTests
     }
 
     [Fact]
-    public void TheShopsAmazonListEqualsTheWorkers()
+    public void Shown_CountsOncePerPageOpeningAndLinkLanguage()
+    {
+        var counter = new PaperbackShownCounter();
+        PaperbackLink.Choice? english = PaperbackLink.Choose(Both, "en");
+
+        Assert.Null(counter.Take(1, null)); // no link, no row
+        Assert.Equal("en", counter.Take(1, english));
+        Assert.Null(counter.Take(1, english)); // a redraw
+        Assert.Null(counter.Take(1, PaperbackLink.Choose(Both, "fa"))); // another story language, the same English link
+        Assert.Equal("de", counter.Take(1, PaperbackLink.Choose(Both, "de"))); // the story language changed the link
+        Assert.Null(counter.Take(1, english)); // and back: this opening counted it already
+        Assert.Equal("en", counter.Take(2, english)); // the page opened again
+    }
+
+    [Theory]
+    [InlineData(UsageEventName.PaperbackShown)]
+    [InlineData(UsageEventName.PaperbackOpened)]
+    public void TheWorkerTakesBothCountsAboutAStoreBook_WithTheLinksLanguage(string name)
+    {
+        Assert.Matches($@"\n  {name}: \{{ sources: \[SHELF_SOURCE\], detail: detailIn\(READING_LANGUAGES\)", WorkerEventsSource.Read(RepoRoot()));
+    }
+
+    [Fact]
+    public void ThePageFiresBothCounts_TheOpenOnlyWhenTheLinkOpened()
+    {
+        string page = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Store", "StorePage.BookPage.cs"));
+
+        Assert.Matches(@"_paperbackCounter\.Take\(_bookVisit, choice\) is \{ \} language\)\s*\{\s*_usage\.RecordShelfBook\(UsageEventName\.PaperbackShown, item\.Id, item\.Language, language\);", page);
+        Assert.Matches(@"if \(await Launcher\.Default\.OpenAsync\(new Uri\(choice\.Url\)\)\)\s*\{\s*_usage\.RecordShelfBook\(UsageEventName\.PaperbackOpened, item\.Id, item\.Language, choice\.Language\);", page);
+    }
+
+    private static string RepoRoot()
     {
         string root = AppContext.BaseDirectory;
         while (!File.Exists(Path.Combine(root, "worker", "paperbacks.ts")))
@@ -94,7 +125,13 @@ public class PaperbackLinkTests
             root = Path.GetFullPath(Path.Combine(root, ".."));
         }
 
-        string worker = File.ReadAllText(Path.Combine(root, "worker", "paperbacks.ts"));
+        return root;
+    }
+
+    [Fact]
+    public void TheShopsAmazonListEqualsTheWorkers()
+    {
+        string worker = File.ReadAllText(Path.Combine(RepoRoot(), "worker", "paperbacks.ts"));
         Match list = Regex.Match(worker, @"AMAZON_TOP_LEVELS = \[(.*?)\]");
         string[] theirs = Regex.Matches(list.Groups[1].Value, "\"([^\"]+)\"").Select(m => m.Groups[1].Value).ToArray();
         Assert.Equal(theirs, PaperbackLink.AmazonTopLevels);

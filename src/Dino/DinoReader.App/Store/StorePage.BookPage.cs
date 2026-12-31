@@ -266,12 +266,13 @@ public partial class StorePage
 	private Border? _bookPaperback;
 	private Label _bookPaperbackTitle = null!;
 	private Label _bookPaperbackShop = null!;
-	private string? _bookPaperbackUrl;
+	private PaperbackLink.Choice? _bookPaperbackChoice;
+	private readonly PaperbackShownCounter _paperbackCounter = new();
 
 	private void FillBookPaperback(StoreItem item)
 	{
 		PaperbackLink.Choice? choice = item.PaperbackFor(StoryLanguages.ShopContentLanguage());
-		_bookPaperbackUrl = choice?.Url;
+		_bookPaperbackChoice = choice;
 		if (choice is null)
 		{
 			if (_bookPaperback is not null)
@@ -292,6 +293,17 @@ public partial class StorePage
 		{
 			BookButtons.Children.Add(row);
 		}
+
+		CountPaperbackShown(item, choice);
+	}
+
+	// Slice 775 E5: once per page opening and link language, never on a redraw (the rule is PaperbackShownCounter's).
+	private void CountPaperbackShown(StoreItem item, PaperbackLink.Choice choice)
+	{
+		if (_paperbackCounter.Take(_bookVisit, choice) is { } language)
+		{
+			_usage.RecordShelfBook(UsageEventName.PaperbackShown, item.Id, item.Language, language);
+		}
 	}
 
 	private Border BuildBookPaperbackRow()
@@ -310,7 +322,7 @@ public partial class StorePage
 		};
 		SemanticProperties.SetHint(row, string.Empty);
 		var tap = new TapGestureRecognizer();
-		tap.Tapped += OnBookPaperbackTapped; // no-tap-count: the open is counted as paperback_opened (Slice 775 E5), not as a control
+		tap.Tapped += OnBookPaperbackTapped; // no-tap-count: counted as paperback_opened inside OpenPaperbackAsync, not as a control
 		row.GestureRecognizers.Add(tap);
 		return row;
 	}
@@ -318,13 +330,21 @@ public partial class StorePage
 	// event-handler: a tap; the address is the one drawn, checked again, and opens in the system browser (outside the guard, like the terms link: leaving for a website locks).
 	private async void OnBookPaperbackTapped(object? sender, TappedEventArgs e)
 	{
-		string? url = _bookPaperbackUrl;
-		if (!PaperbackLink.IsAcceptable(url) || _external.IsActive)
+		if (_bookPaperbackChoice is not { } choice || _bookRow is not { } row || !PaperbackLink.IsAcceptable(choice.Url) || _external.IsActive)
 		{
 			return;
 		}
 
-		await BackgroundWork.Run(FallbackArea.Store, () => Launcher.Default.OpenAsync(new Uri(url!)), FallbackReason.StoreFailed);
+		await BackgroundWork.Run(FallbackArea.Store, () => OpenPaperbackAsync(row.Item, choice), FallbackReason.StoreFailed);
+	}
+
+	// Slice 775 E5: a tap counts only when the system took the link; the book and the language are the tapped row's, whatever the page shows by then.
+	private async Task OpenPaperbackAsync(StoreItem item, PaperbackLink.Choice choice)
+	{
+		if (await Launcher.Default.OpenAsync(new Uri(choice.Url)))
+		{
+			_usage.RecordShelfBook(UsageEventName.PaperbackOpened, item.Id, item.Language, choice.Language);
+		}
 	}
 
 	// Slice 775d batch 3 (mock Book): on one pane the page reads cover, title, author, facts, the languages line (under the facts, no heading), Preview, the blurb (no heading), "Keep the story going", the cards. The two headings

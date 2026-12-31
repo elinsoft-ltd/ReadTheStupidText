@@ -51,3 +51,22 @@ public static partial class PaperbackLink
     [GeneratedRegex(@"^(www\.)?amazon\.(com|co\.uk|de|fr|it|es|nl|pl|se|ca|com\.au|co\.jp|in|com\.br|com\.mx|com\.tr|com\.be|ae|sa|sg|eg)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex HostPattern();
 }
+
+/// <summary>Slice 775 E5: counts <c>paperback_shown</c> once for each link language a book page visit shows. A new visit (the page opened again) counts again; a redraw, or a story language that keeps the same link, counts nothing.</summary>
+public sealed class PaperbackShownCounter
+{
+    private readonly HashSet<string> _counted = [];
+    private int _visit = -1;
+
+    /// <summary>The link language to count now, or null when this visit counted it already or the page has no link.</summary>
+    public string? Take(int visit, PaperbackLink.Choice? shown)
+    {
+        if (visit != _visit)
+        {
+            _visit = visit;
+            _counted.Clear();
+        }
+
+        return shown is not null && _counted.Add(shown.Language) ? shown.Language : null;
+    }
+}
