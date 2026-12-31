@@ -1,6 +1,8 @@
 ### Slice 479 — Dino: adding Dino Reader on Sonos opens the Dino app and finishes the link
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-31 (B1 Watch line answered, leaves `plan.md`; the rest of B1's proof is Slice 771 D5). On the real Sonos, `Client.AuthTokenExpired` shows "access has expired / Reauthorize your account to access this service" (Slice 766 run, 2026-12-29 09:40:46Z); in `dino_usage` the next `app_link` after those faults was 09:43:11Z, after the run had removed and added the service, so Sonos did not call `getAppLink` by itself. "Reauthorize account" does call `getAppLink` (Slice 771 F1, 2026-12-30 13:02:17Z, then refused `no_state`; fixed). Not seen: the button on the expired screen after a real expiry, which Slice 771 D5 runs with a shortened limit. The "wasn't added. Something went wrong" line from Slice 504's test also leaves `plan.md`: Slice 766 records that with the released 1.150.16 an add ended "Setup complete" (2026-12-30).*
+
 *Plan-cleanup check 2026-12-25 (B1 Watch line): no `app_link` row has followed a `Client.AuthTokenExpired` fault that could answer B1 (none of those since 2026-12-24 12:00; the 12-24 20:30 `app_link` was Slice 716's fresh add), so B1 stays a Watch. The `unparsed` faults on the linked home (13 from 12-22 to 12-25) move to Slice 749.*
 
 *Plan-cleanup check 2026-12-25 (the "wasn't added. Something went wrong" line from Slice 504's test): cause still unknown, line kept. The one real-Sonos run since (Slice 716, 2026-12-24, S21, Dino 1.149.13) opened the Link screen but was cancelled before Connect and added a second account, so it could not show the message. `dino_usage` has no `sonos_link` `confirm_ok` or `token_ok` after 2026-12-22 01:17:54Z up to this read.*

@@ -1,6 +1,8 @@
 # Slice 311 — Crash data for the Windows apps from the Microsoft Store
 **Product:** Shared
 
+*Plan-cleanup check 2026-12-31 (Outstanding work line for this slice; origin/main 4c07268b8): still no file under `.github/workflows` names `pull-store`, so the pull has not run; the three `AZURE_AD_*` secrets and `DINOREADER_STORE_APP_ID` (9N9VHRLCZXN5) exist. The line in `plan.md` stays.*
+
 *Plan-cleanup check 2026-12-27 (origin/main c7438ef5a): still no workflow runs `pull-store`; the three `AZURE_AD_*` secrets and `DINOREADER_STORE_APP_ID` are set (`gh secret list`, `gh variable list`). The Outstanding work line in `plan.md` stays.*
 
 *Plan-cleanup check 2026-12-25: the real Dino pull has still not run. No file under `.github` on `origin/main` names `pull-store`; the three `AZURE_AD_*` secrets and `DINOREADER_STORE_APP_ID` (9N9VHRLCZXN5) exist. `.github/workflows/partner-center-read.yml` (hand-run, read-only, same secrets) is the nearest workflow to copy or extend. The job is tracked in `plan.md`, Outstanding work.*

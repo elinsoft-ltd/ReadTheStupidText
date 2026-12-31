@@ -5,6 +5,8 @@
 
 *Cleanup check 2026-12-25: the `plan.md` Watch line for this slice stays; its count is due on or after 2027-01-08 (14 days left), and the two rows it names are in the table under "Where it stands".*
 
+*Cleanup check 2026-12-31: the count is not due yet (on or after 2027-01-08, 8 days left); the Watch line stays.*
+
 **The rule (owner, 2026-12-24):** "it should be relevant to the fact that their change can affect 1 or another and the concequences of that break. for example the script has nothing to do with the platforms we run on, so it shouldn have been there."
 
 So a file is on a check's list only when a change in it can change that check's result, and a break there would matter to what the check protects. How long a check takes is never a reason, for or against. The rule covers **every** pull request check, not only the app builds and not only scripts.
