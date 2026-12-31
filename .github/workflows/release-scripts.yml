@@ -33,6 +33,7 @@ on:
       - 'GitVersion.yml'
       - 'GitVersion.dino.yml'
       - '.github/actions/dino-content/**'
+      - '.github/actions/test-picker/**'
       - '.github/dependabot.yml'
       # Slice 750 L2: publish-store-books.test.mjs pins a sentence of the privacy page.
       - 'site/dino/privacy.html'
@@ -196,8 +197,23 @@ jobs:
         if: github.event_name == 'pull_request'
         run: node .github/scripts/check-no-new-artifacts.mjs --base "origin/${{ github.base_ref }}"
 
+      - name: Fetch the test picker
+        timeout-minutes: 2
+        uses: ./.github/actions/test-picker
+        with:
+          ssh-key: ${{ secrets.TEST_PICKER_KEY }}
+
       - name: Test the release scripts
+        if: env.TEST_PICKER_FORK != 'true'
         run: node --test .github/scripts/*.test.mjs
+
+      # A fork's pull request has no test picker: the tests that need it are named in a notice and left out, every other one runs.
+      - name: Test the release scripts that need no test picker
+        if: env.TEST_PICKER_FORK == 'true'
+        shell: bash
+        run: |
+          node .github/scripts/tests-without-picker.mjs > "$RUNNER_TEMP/tests.txt"
+          xargs node --test < "$RUNNER_TEMP/tests.txt"
 
       # Slice 734 A6: no test runs ios-signing.sh, find-release.sh or stage-android-package.sh, so a syntax error in one would show only at the next release.
       # `bash -n` reads every script without running it; the first broken one fails the step (each is named).

@@ -29,7 +29,7 @@ $dinoWindows = 'dotnet build src/Dino/DinoReader.App/DinoReader.App.csproj -f ne
 $sharedTests = 'dotnet test tests/Shared/Shared.Tests/Shared.Tests.csproj'
 $sharedWinTests = 'dotnet test tests/Shared/Shared.Windows.Tests/Shared.Windows.Tests.csproj'
 $scriptsNode = 'node --test ".github/scripts/*.test.mjs"'
-$scriptsNodeOwner = 'node --test .github/scripts/test-map-copy.test.mjs .github/scripts/store-writes-list.test.mjs'   # Slice 726d: comes with every scripts-node line
+$scriptsNodeOwner = 'node --test .github/scripts/store-writes-list.test.mjs'   # Slice 726d: comes with every scripts-node line
 $workerNode = 'node --test "worker/*.test.mjs"'
 $toolsNode = 'node --test "tools/**/*.test.mjs" ".claude/skills/**/*.test.mjs" tests/skill-size.test.mjs'
 $desktopOpenBook = 'pwsh -NoProfile -File tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Check dino-open-book'   # Slice 699 part D: desktop checks
@@ -43,6 +43,8 @@ function Get-GroupCommand([string]$Group) {
     if (-not $command) { throw "test-test-targets.ps1: no group '$Group' with a command in .claude/test-map.json" }
     return $command
 }
+# ClaudeSkills Slice 601 part C: a fork's pull request gets no key, so no test picker (.github/actions/test-picker sets this); every check below reads the picker's answer.
+if ($env:TEST_PICKER_FORK -eq 'true') { Write-Host '::notice::the test-targets self-test is skipped: a pull request from a fork has no test picker'; exit 0 }
 # A printed `{changed}` is filled with the changed files, quoted (an RTST file is dropped from the change), or `--base origin/main` for an unreadable change.
 function Expand-Expected([string[]]$Commands, [string[]]$Files) {
     $argument = if ($Files -contains '*') { '--base origin/main' } else { @($Files | Where-Object { $_ -notmatch '^(src|tests)/Rtst/' } | ForEach-Object { '"' + $_ + '"' }) -join ' ' }
