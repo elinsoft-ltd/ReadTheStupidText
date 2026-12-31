@@ -207,18 +207,7 @@ function Test-TabAndEnter {
 
 function Pass-Gate {
     Invoke-Uia (Wait-VisibleId 'GalleryLock' 15 'FAIL the lock is not on the shelf')   # Slice 418: the gate opens from the lock of the locked shelf
-    $sum = Invoke-GateHold -FindRing { Wait-VisibleName $HoldRingName 15 'FAIL no hold ring' } -PackageName $PackageName -HoldMs $HoldMs
-    # Slice 363: the gate is a card with six answer keys (one click answers); a narrow window still has the digit pad and OK.
-    $answerKey = Find-UiaExact (Get-DinoWindow) ([string]$sum) 'Button'
-    if ($answerKey) {
-        Invoke-Uia $answerKey
-    } else {
-        foreach ($ch in ([string]$sum).ToCharArray()) {
-            Invoke-Uia (Wait-Until { Find-UiaExact (Get-DinoWindow) ([string]$ch) 'Button' } 5 "FAIL no keypad key $ch")
-            Start-Sleep -Milliseconds 300
-        }
-        Invoke-Uia (Wait-Until { Find-UiaExact (Get-DinoWindow) 'OK' 'Button' } 5 'FAIL no OK key')
-    }
+    Send-GateAnswer (Invoke-GateHold -FindRing { Wait-VisibleName $HoldRingName 15 'FAIL no hold ring' } -PackageName $PackageName -HoldMs $HoldMs)
     Wait-VisibleId 'LockChip' 15 'FAIL the shelf did not unlock after the gate' | Out-Null
 }
 

@@ -160,11 +160,9 @@
   <data name="Lock_LockedByHand" xml:space="preserve"><value>تم القفل.</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>واصل الضغط…</value></data>
   <data name="Gate_Continue" xml:space="preserve"><value>المتابعة إلى السؤال</value></data>
-  <data name="Gate_WhatIs" xml:space="preserve"><value>ما ناتج</value></data>
   <data name="Gate_Backspace" xml:space="preserve"><value>مسح</value></data>
   <data name="Gate_HoldCaptionWindows" xml:space="preserve"><value>بالفأرة، أو اضغط مع الاستمرار على مفتاح المسافة.</value></data>
   <data name="Gate_TypeEnterWindows" xml:space="preserve"><value>اكتبه ثم اضغط Enter</value></data>
-  <data name="Gate_TypeOrClickWindows" xml:space="preserve"><value>اكتبه ثم اضغط Enter، أو انقر على الإجابة</value></data>
   <data name="Key_Space" xml:space="preserve"><value>مفتاح المسافة</value></data>
   <data name="Key_Enter" xml:space="preserve"><value>Enter</value></data>
   <data name="Key_Left" xml:space="preserve"><value>السهم الأيسر</value></data>
@@ -173,7 +171,6 @@
   <data name="Speed_SubWindows" xml:space="preserve"><value>الأبطأ أسهل على الصغار - استخدم السهمين الأيسر والأيمن للتغيير</value></data>
   <data name="Reading_ReadAgain" xml:space="preserve"><value>اقرأ مرة أخرى</value></data>
   <data name="Reading_TheEnd" xml:space="preserve"><value>النهاية</value></data>
-  <data name="Gate_SumQuestion" xml:space="preserve"><value>كم يساوي {0} زائد {1}؟</value></data>
   <data name="Story_Language" xml:space="preserve"><value>لغة القصة</value></data>
   <data name="Story_LanguageDetected" xml:space="preserve"><value>{0} · تم اكتشافها</value></data>
   <data name="Story_Translate" xml:space="preserve"><value>الترجمة إلى لغتي</value></data>

@@ -117,6 +117,12 @@ public static class UsageEventName
     // Slice 774 part A: a visit ended (the lock closed). About no book; detail: LockCloseDetails (tap, after_buying, background, story); sent once per real change from open to locked, never for a lock already closed.
     public const string LockClosed = "lock_closed";
 
+    // Slice 774 part B: the grown-ups' gate, all about no book; detail: GateOrigins, where the gate was opened from, never the question or anything typed. One showing of the gate counts each wrong answer and one end at most (GateCounts):
+    // passed, or left (the "Back to my books" button, the system's Back and Esc; not a gate the app closes by itself).
+    public const string GatePassed = "gate_passed";
+    public const string GateWrongAnswer = "gate_wrong_answer";
+    public const string GateLeft = "gate_left";
+
     // Slice 604: the shelf's reorder mode. All are about no book. reorder_entered: ReorderUsage.BookBucket, reorder_left: ReorderUsage.LeftDetail, reorder_moved and reorder_slow carry no detail
     // (reorder_slow: the first 3 seconds of the mode, the open phase, dropped more than a quarter of their frames; sent once those 3 seconds have passed, even when the mode is left before the steady phase ends).
     public const string ReorderEntered = "reorder_entered";

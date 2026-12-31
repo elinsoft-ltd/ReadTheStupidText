@@ -161,6 +161,18 @@ internal static class UiUsage
 	/// <summary>Slice 774 part A: a visit's lock closed. One count per real change from open to locked; the detail is one of <see cref="LockCloseDetails"/>, never anything about the person.</summary>
 	public static void LockClosed(LockCloseDetail detail) => Record(UsageEventName.LockClosed, LockCloseDetails.NameOf(detail));
 
+	/// <summary>Slice 774 part B: the counts of one showing of the grown-ups' gate opened from <paramref name="origin"/>; the gate page keeps it and says what happened, so an end counts once.</summary>
+	public static GateCounts GateCountsFor(GateOrigin origin) => new(origin, GatePassed, GateWrongAnswer, GateLeft);
+
+	/// <summary>Slice 774 part B: the gate was answered right. Every gate count carries only a <see cref="GateOrigins"/> name, never the question or what was typed.</summary>
+	public static void GatePassed(GateOrigin origin) => Record(UsageEventName.GatePassed, GateOrigins.NameOf(origin));
+
+	/// <summary>Slice 774 part B: an answer was sent and it was wrong.</summary>
+	public static void GateWrongAnswer(GateOrigin origin) => Record(UsageEventName.GateWrongAnswer, GateOrigins.NameOf(origin));
+
+	/// <summary>Slice 774 part B: the gate was left unanswered ("Back to my books", the system's Back or Esc).</summary>
+	public static void GateLeft(GateOrigin origin) => Record(UsageEventName.GateLeft, GateOrigins.NameOf(origin));
+
 	/// <summary>Counts that <paramref name="setting"/> now has <paramref name="value"/> (both from <see cref="UiSettings.Values"/>); anything else is dropped here, before it is queued.</summary>
 	public static void Setting(string setting, string value)
 	{

@@ -1,7 +1,8 @@
 # after: dino-launch
-# The grown-ups' gate as one centred cream card (Slice 363, mock Missing States G1-G3): the card is 440 dp wide and centred in the window (G1 hold, G2 sum), the hold ring fills while the
-# Space bar is held and empties on letting go, the sum step shows six answer keys (the right answer once), a wrong typed answer then Enter clears the field and rolls a new sum, a click on the
-# right answer key opens the grown-ups' corner, and Esc on the gate goes back to the child's shelf. Keys are real key events (keybd_event) sent to the focused window; screenshots of G1 and G2
+# The grown-ups' gate as one centred cream card (Slice 363; the question in words is Slice 774 part B, mock 2026-12-30-store-plus-lock Lock 4a and Question 4b): the card is 440 dp wide and centred in the window on
+# the hold and the question step, the hold ring fills while the Space bar is held and empties on letting go, the question ("What is fourteen times six?") has a number pad with OK off until a digit is typed, a wrong
+# typed answer then Enter says "Not quite. Try this one." and asks another question, the right answer clicked on the pad opens the grown-ups' corner, and Esc on the gate goes back to the child's shelf. "Back to my books"
+# is on both steps. Keys are real key events (keybd_event) sent to the focused window; screenshots of both steps
 # are saved next to the result file for the comparison with the mock. The VM runs at 100% scaling, so UIA's pixels are the app's dp.
 # Runs after dino-keyboard (which ends on the kids' shelf); it opens the gate itself from the shelf, so it also runs alone after dino-launch.
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
@@ -13,13 +14,14 @@ $CardWidth = 440
 $ShortCardWidth = 470
 $ShortBelowHeight = 540
 $Tolerance = 14
-$AnswerKeyCount = 6
+$NotQuiteText = 'Not quite. Try this one.'         # Gate_NotQuite
+$BackText = 'Back to my books'                     # Gate_BackToMyBooks
 $VkSpace = 0x20; $VkEnter = 0x0D; $VkEscape = 0x1B; $VkDigit0 = 0x30
 $HoldMs = 3600
 $ShortHoldMs = 500
 $RepeatMs = 250   # a held key repeats about every 33 ms on a real keyboard; keybd_event sends one press, so repeat it by hand
 $ScreenshotHold = 'gate-g1-hold.png'
-$ScreenshotSum = 'gate-g2-sum.png'
+$ScreenshotQuestion = 'gate-g2-question.png'
 
 function Get-DinoWindow {
     $w = Get-AppWindows 'DinoReader.App' | Select-Object -First 1
@@ -84,22 +86,19 @@ function Open-Gate {
     Focus-DinoWindow
 }
 
-function Get-GateSum {
-    foreach ($e in (Get-DinoWindow).FindAll($script:TreeScope::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
-        if ($e.Current.Name -match 'What is (\d+) plus (\d+)') { return [int]$Matches[1] + [int]$Matches[2] }
+function Assert-Pad {
+    # The number pad: one key for each digit and OK, which is off (grey) until a digit is typed.
+    foreach ($digit in 0..9) {
+        if (-not (Find-UiaExact (Get-DinoWindow) ([string]$digit) 'Button')) { throw "FAIL the number pad has no key $digit" }
     }
-    return $null
+    $ok = Find-UiaExact (Get-DinoWindow) 'OK' 'Button'
+    if (-not $ok) { throw 'FAIL the number pad has no OK key' }
+    if ($ok.Current.IsEnabled) { throw 'FAIL OK is on before a digit is typed' }
 }
 
-function Get-AnswerKeys {
-    # The six answer keys: visible Buttons named by a 1 or 2 digit number.
-    $keys = @()
-    foreach ($e in (Get-DinoWindow).FindAll($script:TreeScope::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
-        if ($e.Current.ControlType.ProgrammaticName -ne 'ControlType.Button') { continue }
-        if ($e.Current.Name -notmatch '^\d{1,2}$' -or $e.Current.BoundingRectangle.IsEmpty) { continue }
-        $keys += $e
-    }
-    return $keys
+function Assert-BackShown {
+    param([string] $Step)
+    if (-not (Find-UiaExact (Get-DinoWindow) $BackText 'Button')) { throw "FAIL '$BackText' is not on the $Step step" }
 }
 
 function Test-CardShape {
@@ -119,35 +118,32 @@ function Test-CardShape {
 function Test-HoldStep {
     Open-Gate
     Test-CardShape 'hold'
+    Assert-BackShown 'hold'
     Save-Shot $ScreenshotHold
-    # Letting go early empties the ring: the sum must not appear.
+    # Letting go early empties the ring: the question must not appear.
     Hold-Key $VkSpace $ShortHoldMs
     Start-Sleep -Seconds 1
-    if (Get-GateSum) { throw "FAIL the sum appeared after holding the Space bar for only $ShortHoldMs ms (letting go must empty the ring)" }
+    if (Find-GateAnswer) { throw "FAIL the question appeared after holding the Space bar for only $ShortHoldMs ms (letting go must empty the ring)" }
     Hold-Key $VkSpace $HoldMs
-    return [int](Wait-Until { Get-GateSum } 10 'FAIL the sum did not appear after holding the Space bar for 3.6 s')
+    return [int](Wait-Until { Find-GateAnswer } 10 'FAIL the question did not appear after holding the Space bar for 3.6 s')
 }
 
-function Test-SumStep {
+function Test-QuestionStep {
     param([int] $Answer)
-    Test-CardShape 'sum'
-    $keys = @(Get-AnswerKeys)
-    if ($keys.Count -ne $AnswerKeyCount) { throw "FAIL the sum step shows $($keys.Count) answer keys, not $AnswerKeyCount" }
-    $names = @($keys | ForEach-Object { $_.Current.Name })
-    if (@($names | Where-Object { $_ -eq [string]$Answer }).Count -ne 1) { throw "FAIL the right answer $Answer is not on exactly one answer key (keys: $($names -join ', '))" }
-    if (@($names | Select-Object -Unique).Count -ne $AnswerKeyCount) { throw "FAIL the answer keys are not all different (keys: $($names -join ', '))" }
-    Save-Shot $ScreenshotSum
-    # A wrong answer typed then Enter clears the field and shows a new sum; the gate stays.
+    Test-CardShape 'question'
+    Assert-Pad
+    Assert-BackShown 'question'
+    Save-Shot $ScreenshotQuestion
+    # A wrong answer typed then Enter says so, clears the field (OK is off again) and asks another question; the gate stays.
     Type-Number ($Answer + 1)
     Press-Key $VkEnter
-    Start-Sleep -Milliseconds 800
+    Wait-Until { Find-UiaExact (Get-DinoWindow) $NotQuiteText } 5 "FAIL a wrong answer did not say '$NotQuiteText'" | Out-Null
     if (Find-UiaVisibleById (Get-DinoWindow) 'LockChip') { throw 'FAIL a wrong typed answer unlocked the shelf' }
-    $next = [int](Wait-Until { Get-GateSum } 5 'FAIL no sum after a wrong answer')
-    # A click on the right answer key is the answer.
-    $right = @(Get-AnswerKeys | Where-Object { $_.Current.Name -eq [string]$next })
-    if ($right.Count -ne 1) { throw "FAIL the new sum's right answer $next is not on exactly one answer key" }
-    Invoke-Uia $right[0]
-    Wait-VisibleId 'LockChip' 15 'FAIL clicking the right answer key did not unlock the shelf' | Out-Null
+    Assert-Pad
+    $next = [int](Wait-Until { Find-GateAnswer } 5 'FAIL no question after a wrong answer')
+    # The right answer clicked on the pad, then OK.
+    Send-GateAnswer $next
+    Wait-VisibleId 'LockChip' 15 'FAIL the right answer on the number pad did not unlock the shelf' | Out-Null
 }
 
 function Test-EscBack {
@@ -164,7 +160,7 @@ function Test-EscBack {
 $script:ResultPath = $ResultFile
 Invoke-Check -ResultFile $ResultFile -Body {
     $answer = Test-HoldStep
-    Test-SumStep $answer
+    Test-QuestionStep $answer
     Test-EscBack
-    "gate card: 440 dp (470 dp short card in a window under 540 high) and centred on the hold and sum steps; Space hold fills the ring and letting go empties it; six different answer keys held the right one; a wrong typed answer rolled a new sum; a click on the right key unlocked the shelf; Esc went back to the locked shelf (screenshots $ScreenshotHold, $ScreenshotSum)"
+    "gate card: 440 dp (470 dp short card in a window under 540 high) and centred on the hold and question steps; Space hold fills the ring and letting go empties it; the number pad has ten digits and OK is off until one is typed; a wrong typed answer said so and asked another question; the right answer on the pad unlocked the shelf; '$BackText' is on both steps; Esc went back to the locked shelf (screenshots $ScreenshotHold, $ScreenshotQuestion)"
 }

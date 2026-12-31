@@ -1,7 +1,7 @@
 ### Slice 774 — Dino: the lock asks once per visit, with a multiplication in words
 **Product:** Dino
 
-*In progress: part A merged as PR #2837 (442a9de53), released first in dino-v1.152.1 (2026-12-31); part B left. A1 (the real buying sheets on devices) is a check under Not yet verified.*
+*In progress: part A merged as PR #2837 (442a9de53), released first in dino-v1.152.1 (2026-12-31); part B built, PR #2881, not yet in a release. A1 (the real buying sheets on devices) is a check under Not yet verified.*
 
 split-ok: the owner asked on 2026-12-30 to "split the work into slices"; the lock is useful without the new shop.
 
@@ -118,16 +118,63 @@ Decided by this session, shown in the plan the owner answered with "plan it":
 - Skipped #3 (`reviews/s774a-b3-medium.md`): "the number is a guess no device has confirmed" - small: A1 confirms the 5 seconds on the real store sheets.
 
 **B. The question in words**
-**Touches, part B:** `src/Dino/DinoReader.Core/GateChallenge.cs` (over 20 lines), `src/Dino/DinoReader.Core/GateKeypad.cs` (over 20 lines), `src/Dino/DinoReader.Core/GateWords.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/GatePage.xaml` (over 20 lines), `src/Dino/DinoReader.App/GatePage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/GrownUpGate.cs` (over 20 lines), `src/Dino/DinoReader.App/Testing/GatePage.GateSolve.cs` (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/Gate*.resx` (new) (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx` (under 20 lines), `tests/Dino/DinoReader.Tests/GateWordsTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/GateKeypadTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/GateNumberWords.json` (new) (over 20 lines), `.maestro/dino/helpers/pass-grown-up-gate.yaml` (over 20 lines), `.maestro/dino/helpers/pass-grown-up-gate-ios.yaml` (over 20 lines), `tools/desktop-vm/checks/dino-gate.ps1` (over 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+
+*Built (PR #2881), not yet in a release.*
+**Touches, part B:** `src/Dino/DinoReader.Core/GateChallenge.cs` (over 20 lines), `src/Dino/DinoReader.Core/GateKeypad.cs` (over 20 lines), `src/Dino/DinoReader.Core/GateWords.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/GatePage.xaml` (over 20 lines), `src/Dino/DinoReader.App/GatePage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/GrownUpGate.cs` (over 20 lines), `src/Dino/DinoReader.App/Testing/GatePage.GateSolve.cs` (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/Gate*.resx` (new) (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx` (under 20 lines), `tests/Dino/DinoReader.Tests/GateWordsTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/GateKeypadTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/GateNumberWords.json` (new) (over 20 lines), `.maestro/dino/helpers/pass-grown-up-gate.yaml` (over 20 lines), `.maestro/dino/helpers/pass-grown-up-gate-ios.yaml` (over 20 lines), `tools/desktop-vm/checks/dino-gate.ps1` (over 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources.Gate.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/UiUsage.cs` (under 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.GateSolve.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/UpdatePage.cs` (under 20 lines), `src/Dino/DinoReader.App/SonosLinkPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooks/NewBooksFlow.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/PlaylistScreen.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/GalleryTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/UiUsageLockWiringTests.cs` (under 20 lines), `worker/events-ui.test.mjs` (under 20 lines), `.maestro/dino/helpers/hold-grown-up-gate.yaml` (over 20 lines), `.maestro/dino/helpers/hold-grown-up-gate-ios.yaml` (over 20 lines), `tools/desktop-vm/checks/_lib.ps1` (under 20 lines), `tools/desktop-vm/checks/dino-keyboard.ps1` (under 20 lines), `tools/desktop-vm/checks/dino-settings.ps1` (under 20 lines), `STORE.md` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `docs/analytics/events.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines), `tests/Dino/DinoReader.Tests/LocalizedUiTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/LockedScreenTests.cs` (under 20 lines), `src/Dino/DinoReader.App/ScreenReader.cs` (under 20 lines), `src/Dino/DinoReader.Core/GateOrigin.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/UiUsageGateCountsTests.cs` (new) (over 20 lines), `.maestro/dino/new-books-banner.yaml` (over 20 lines), `.maestro/dino/lock.yaml` (under 20 lines), `.maestro/dino/dino-landscape-gate.yaml` (under 20 lines), `.maestro/dino/dino-tablet-upright-cards-gate.yaml` (under 20 lines), `.maestro/dino/ios-landscape-gate.yaml` (under 20 lines), `.maestro/dino/ios-sonos-gate.yaml` (under 20 lines), `.maestro/dino/rate-reminder-card.yaml` (under 20 lines), `tools/desktop-vm/checks/dino-*.ps1` (under 20 lines), `src/Dino/DinoReader.App/GatePage.Keys.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/HoldRingDrawable.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs` (under 20 lines), `src/Dino/DinoReader.App/BackCoverText.cs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/DinoKeyboard.cs` (under 20 lines), `src/Dino/DinoReader.Core/GateLayout.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/NativeDigits.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/DinoKeyMap.cs` (under 20 lines), `src/Dino/DinoReader.Core/OnboardingLayout.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/GateLayoutTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/NativeDigitsTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/UiUsageGatePageTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/DinoKeyMapTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/OnboardingLayoutTests.cs` (under 20 lines), `.maestro/dino/ios-lock-gate-card.yaml` (under 20 lines), `tests/Dino/DinoReader.Tests/SonosLinkWiringTests.cs` (under 20 lines), `tests/Shared/Shared.Tests/AsyncGuardBaseline.txt` (under 20 lines)
 **Waits for:** A (its flows and event lists are the same files)
 
-- [ ] **B1.** The question, the number pad and the messages as drawn. A wrong answer clears the field, shows "Not quite. Try this one." and asks a new question. A physical keyboard types, deletes and confirms on Windows and tablets. The 6 answer buttons and their code go.
-- [ ] **B2.** The 15 words and the sentence in 22 languages, by the method above, with the comparing test. The digits on the pad are the app language's own, as other numbers in the app are.
-- [ ] **B3.** With a screen reader or switch control on, the hold is a normal button on Android, iOS and Windows. The question is read out in full.
-- [ ] **B4.** `gate_passed`, `gate_wrong_answer` and `gate_left`, each with a test that it fires once with its detail and never carries what was typed.
-- [ ] **B5.** The Debug hook that solves the gate, both flow helpers and the VM check answer the new question.
-- [ ] **B7.** The four counts of this slice (`lock_closed` from part A, `gate_passed`, `gate_wrong_answer`, `gate_left`) get their line in `STORE.md` and `site/dino/privacy.html`, and the same words in `src/pages/dino/privacy.astro` of elinsoft-site (`src/Dino/DinoReader.App/CLAUDE.md`, Usage counts; `worker/CLAUDE.md`).
-- [ ] **B6.** Tests: every question's answer is right; the ranges hold; no repeat; every language has all 15 words; text fits at 360 wide in the longest language and at 225% text size on Windows.
+- [x] **B1.** The question, the number pad and the messages as drawn. A wrong answer clears the field, shows "Not quite. Try this one." and asks a new question. A physical keyboard types, deletes and confirms on Windows and tablets. The 6 answer buttons and their code go.
+- [x] **B2.** The 15 words and the sentence in 22 languages, by the method above, with the comparing test. The digits on the pad are the app language's own, as other numbers in the app are.
+- [x] **B3.** With a screen reader or switch control on, the hold is a normal button on Android, iOS and Windows. The question is read out in full.
+- [x] **B4.** `gate_passed`, `gate_wrong_answer` and `gate_left`, each with a test that it fires once with its detail and never carries what was typed.
+- [x] **B5.** The Debug hook that solves the gate, both flow helpers and the VM check answer the new question.
+- [x] **B7.** The four counts of this slice (`lock_closed` from part A, `gate_passed`, `gate_wrong_answer`, `gate_left`) get their line in `STORE.md` and `site/dino/privacy.html`, and the same words in `src/pages/dino/privacy.astro` of elinsoft-site (`src/Dino/DinoReader.App/CLAUDE.md`, Usage counts; `worker/CLAUDE.md`).
+  - `STORE.md`, `PRIVACY.md` and `site/dino/privacy.html` hold the line on this branch; elinsoft-site PR 28 is merged (aeb2f2b56) and <https://elinsoft.co.uk/dino/privacy> says 31 December 2026 with the new paragraph (read live 2026-12-31).
+- [x] **B6.** Tests: every question's answer is right; the ranges hold; no repeat; every language has all 15 words; text fits at 360 wide in the longest language and at 225% text size on Windows.
+
+**Built (part B, cloud batch 1, question and words):** the question is a multiplication in words (12 to 19 times 3 to 9, never the same pair twice in a row, answers up to 171, so `GateKeypad.MaxAnswerDigits` is 3, not 2); the 6 answer buttons are gone; the card, pad ("Delete", OK grey until a digit), the message "Not quite. Try this one." and "Back to my books" follow the mock. The 15 words and the sentence are in `Features/Gate*.resx` (22 languages); `GateNumberWords.json` holds ICU 74.2's words (PHP intl) plus 6 listed exceptions (ar 12, ro 6/7/16/17) and `GateWordsTests` compares them. A second agent that did not write the words checked every sentence: 0 wrong. The pad and answer field show the app language's own digits (`NativeDigits`, Core); a keyboard accepts Latin and native digits. Hold step becomes a button for TalkBack, Google Switch Access, VoiceOver, Switch Control, Narrator, NVDA and JAWS, and the question is read out in full. The question and message take their direction from their own text. Samsung's Universal Switch is also counted, by its whole component read on an SM-G991B (`com.samsung.accessibility/.universalswitch.UniversalSwitchService`, short and full form; the package's Assistant menu does not count); Universal Switch on a real phone is not verified; Voice Access is not detected because it is not switch control. Written in the cloud, where the MAUI app was only type-checked against reference packages, not built; the device runs are under Checked 2026-12-31.
+
+**Built (part B, counts, flows and privacy text):**
+
+- **The counts (B4):** `GateOrigin`, `GateOrigins` and `GateCounts` in `DinoReader.Core/GateOrigin.cs`; `UiUsage.GateCountsFor(origin)` gives a gate page its counter. One showing of the gate counts every wrong answer and at most one end. The detail is only where the gate was opened from; nothing asked or typed can reach a count.
+- **What counts as `gate_left` (decided by the building session):** "Back to my books", the system's Back and Esc on Windows count the same, because all three leave the gate unanswered. A gate the app closes by itself (the app went to the background) counts nothing.
+- `gate_key` (the count of a press on the pad) stays: it says that a key was pressed, never which.
+- **The flows (B5):** the Android helpers arm the Debug hook `gate-solve` and never read the question, in any language. The iOS helpers read the English words and press the pad by id, because `ios-release-stall-spans.yaml` runs them on a Release build, which has no hook. The Windows VM checks read the English words too (`Get-GateAnswerOf`, `Send-GateAnswer` in `_lib.ps1`): the VM runs a Release build, and Slice 188 forbids a way round the gate there. Every VM check that opened the gate now answers through these two. `UiUsageGateCountsTests` proves the hook is only in Debug code.
+- **The page (B1):** the sheet (under 600 wide) is the mock's; the card and the short card keep their place and colours around the same question, field, pad and "Back to my books". The pad runs 1 to 9, then 0, Delete, OK, as drawn; on an open foldable it has two keys on each side of the crease. The Gallery's and a playlist's lock pass `lock`, the preview's end `preview_end`, the update page, the Sonos link and the new-books pop-up `other`; no gate opens from a faded tab today, so `store_tab`, `settings_tab` and `playlists_tab` are never sent.
+- **Digits:** `NativeDigits` (Core) is the one place a number becomes the language's own digits; the back cover uses it too. The answer is kept in 0-9.
+- **Keyboards:** `GatePage.Keys.cs` reads a tablet's keyboard on Android and iPad and sends it through `DinoKeyMap`; `DinoKeyboard` also takes a digit that came without a digit key (the Windows on-screen keyboard).
+- **B3:** `ScreenReader.IsOn` already covered TalkBack, Google's Switch Access, VoiceOver, Switch Control, Narrator, NVDA and JAWS; new is that the whole question is read out when it appears and after a wrong answer. Samsung's Universal Switch is recognised by its whole component (not verified on a real phone); Voice Access is not switch control and is left out.
+- **Fit (B6):** `GateLayout` makes a text smaller before a word would break; `GateLayoutTests` holds it to the app's own font files in all 22 languages.
+- **The privacy text (B7)** is in `STORE.md`, `PRIVACY.md`, `site/dino/privacy.html` and elinsoft-site (PR 28).
+
+**Checked 2026-12-31:**
+
+- Windows VM, build 0ac95b03cf76: `dino-gate`, `dino-keyboard`, `dino-lock-touch` (still unlocked after 130 s untouched; minimise and restore locked it), `dino-settings`, `dino-store`, `dino-left-back`, `dino-playlists`: PASS.
+- Phone S21, Android Debug build e559cdfd0b38: `tap-by-text`, `grown-ups-button`, `lock-store`, `lock` (the 130 s wait with no touch stayed unlocked, Home locked it, a tap on the lock locked it), `new-books-banner`, `rate-reminder-card`: PASS.
+- No failure, so no fix batch after the devices.
+
+*From review (part B):* no fixer report file; the fixes below were checked in the code.
+
+- review read: `reviews/s774b-high.md` findings 7/7 "and that full stop lands at the wrong end"
+- review read: `reviews/s774b-medium.md` findings 4/4 "the explicit set gives the same value"
+- review read: `reviews/s774b-medium-2.md` findings 3/3 "both read from one SM-G991B"
+- review read: `reviews/s774b-check.md` findings 2/2 "does not say the effective date must change too"
+- Fixed, `reviews/s774b-high.md` #1 (important): the question and the message take their direction from their own text (34a4a5004).
+- Fixed, `reviews/s774b-high.md` #2 (important): Samsung's Universal Switch counts as switch control (3974a10e8); Voice Access is not detected.
+- Skipped #3 (`reviews/s774b-high.md`): "no limit on wrong answers" - small: only important findings are fixed.
+- Skipped #4 (`reviews/s774b-high.md`): "but no caller sends them" - small: only important findings are fixed.
+- Skipped #5 (`reviews/s774b-high.md`): "uses a normal space before" - small: only important findings are fixed.
+- Skipped #6 (`reviews/s774b-high.md`): "the keys are narrower than they need to be" - small: only important findings are fixed.
+- Skipped #7 (`reviews/s774b-high.md`): "without looking at Ctrl or Alt" - small: only important findings are fixed.
+- Skipped #1 (`reviews/s774b-medium.md`): "the explicit set gives the same value" - small: only important findings are fixed.
+- Skipped #2 (`reviews/s774b-medium.md`): "would leave a stale direction" - small: only important findings are fixed.
+- Skipped #3 (`reviews/s774b-medium.md`): "May be the intended look" - small: only important findings are fixed.
+- Skipped #4 (`reviews/s774b-medium.md`): "Test gap only; no wrong behaviour" - small: only important findings are fixed.
+- Skipped #1 (`reviews/s774b-medium-2.md`): "Only two exact Samsung ids" - small: only important findings are fixed.
+- Skipped #2 (`reviews/s774b-medium-2.md`): "The new asserts check source text, not behaviour" - small: only important findings are fixed.
+- Fixed, `reviews/s774b-medium-2.md` #3: the blank line is back and the real-phone Universal Switch check is under Not yet verified; B3 stays ticked.
+- Fixed, `reviews/s774b-check.md` #1: elinsoft-site PR 28 carries the date and the paragraph.
+- Fixed, `reviews/s774b-check.md` #2: `PRIVACY.md` lists the four counts, dated 31 December 2026.
 
 ## Verification
 
@@ -143,6 +190,10 @@ In `src/Dino/DinoReader.App/CLAUDE.md` (the old wording describes deleted types)
 - In the tour bullet (line 89), drop `TourLockHold`, `TourLock` and the whole "The grown-up lock is never left open" hold text; write: "The tour holds nothing on the lock: a lock takes the layer down (`TourSession.OnLocked`), the saved step stays and the tour resumes at the next unlock. `TourBookWait` only stops the back-off while T2's book downloads. `tour_step` is counted when the step's layer shows, never before."
 - Delete the `UiScreen.ForLock` bullet (line 148): `ForLock` no longer exists and the lock reads no screen.
 
+#### For CLAUDE.md (part B)
+- `src/Dino/DinoReader.App/Testing/CLAUDE.md`, the Slice 638 `gate-solve` bullet: write "question" for "sum", and "Used by `store-get-gate.yaml`, `sonos-link-screen.yaml`, `dino-fold-old-install-tour.yaml` and the Android helper `helpers/hold-grown-up-gate.yaml`; the question is in words, so no Android flow reads it".
+- `tools/desktop-vm/CLAUDE.md`, the `Invoke-GateHold` bullet: add "and answers with `Send-GateAnswer`; both read the English question through `Get-GateAnswerOf`, whose words must equal `Gate.resx`".
+
 #### For README.md (lifted 2026-12-30)
 - Nothing: no README line names the countdown (read 2026-12-30).
 
@@ -150,14 +201,41 @@ In `src/Dino/DinoReader.App/CLAUDE.md` (the old wording describes deleted types)
 - [phone] A1 on the S21: the real buying sheet (which lifecycle events, open 3 minutes, password or bank screen), with a real store account and a test-track or released build; also confirms the 5 second `ResumeGrace`.
 - [owner] **You:** wait for the first iPhone build newer than 1.152.0 (dino-v1.152.0 does not hold PR 2837), install it from [TestFlight](https://testflight.apple.com/v1/app/6825053435), unlock the shelf, press Buy on a paid book, enter your password if asked, leave Apple's sheet open 3 minutes, then cancel it and say whether the shelf is still unlocked. After that an agent writes the result into Slice 774 A1. (read 2026-12-30: no iPhone attached to this PC and no tool drives its screen)
 - [session] After the first Microsoft Store release newer than 1.152.0 is installed on this PC (read 2026-12-30: installed Store app 1.150.16.0, and dino-v1.152.0 does not hold PR 2837), an agent unlocks the shelf, opens the buying sheet of a paid book, leaves it 3 minutes, cancels without buying and records whether the shelf is still unlocked: https://apps.microsoft.com/detail/9N9VHRLCZXN5 . A password or bank screen is the owner's to do if the sheet asks for one.
-- [session] The lock flows on an iPhone build: the code compiles (see Built), nothing ran on iOS.
+- [session] The lock and gate flows on an iPhone build: part A's code compiles (see Built), nothing ran on iOS.
+- [phone] Part B: the exact 3 minute wait in the Store with no touch (130 s was tested).
+- [phone] Part B: the look of the hold card and the question on the Android layouts (only the Windows ones were looked at).
+- [phone] Part B: a physical keyboard on the gate on an Android tablet and on an iPad (the iPad part needs an iPad or an iOS simulator run).
+- [phone] Part B: what TalkBack, VoiceOver and Narrator actually say on the gate, and Samsung's Universal Switch on a real phone.
+- [session] Part B: the gate at 225% text size on Windows.
+- [phone] Part B: the number pad on a foldable.
+- [session] Part B: VM checks not run: `dino-lock-chip-repeat`, `dino-record`, `dino-reorder`, `dino-old-user-tour`, `dino-store-cancel`, `dino-animal-sound`, `dino-desktop-polish`, `dino-store-shots`.
+- [phone] Part B: Android flows not run: `dino-landscape-gate`, `dino-tablet-upright-cards-gate`.
+- [owner] **You:** once a release holds PR 2881, open the lock in the app ([TestFlight](https://testflight.apple.com/v1/app/6825053435) or [Microsoft Store](https://apps.microsoft.com/detail/9N9VHRLCZXN5)), read the question once in Farsi and once in English, and say if a word is wrong.
 - The CA1422 build stop on `Platforms/iOS/IosSystemTheme.cs` is gone: Slice 729 (PR #2747) removed `UIScreen.MainScreen` from that file (read on origin/main 2026-12-30).
 
 #### Small review findings (not fixed)
 - 11 lines, moved to docs/plan/small-findings.md
+- src/Dino/DinoReader.App/ScreenReader.cs:31 only two exact Samsung accessibility service ids are known (reviews/s774b-medium-2.md #1)
+- src/Dino/DinoReader.App/GatePage.xaml.cs:824 wrong tries are unlimited (reviews/s774b-high.md #3)
+- src/Dino/DinoReader.Core/GateOrigin.cs:13 `store_tab`, `settings_tab` and `playlists_tab` are in the policy, but no code sends them (reviews/s774b-high.md #4)
+- src/Dino/DinoReader.Core/LockVisit.cs:10 the `lock_closed` detail `after_buying` is listed, but no app code sends it yet (not in a review file; see part A's open choice 2)
+- src/Dino/DinoReader.App/Resources/Strings/Features/Gate.fr.resx:7 the French question has a normal space before "?" (reviews/s774b-high.md #5)
+- src/Dino/DinoReader.App/GatePage.xaml.cs:209 on an open foldable every gap between the pad's columns is as wide as the crease gap (reviews/s774b-high.md #6)
+- src/Dino/DinoReader.App/Platforms/Windows/DinoKeyboard.cs:243 a digit character typed with Ctrl or AltGr held goes into the answer (reviews/s774b-high.md #7)
+- src/Dino/DinoReader.App/GatePage.xaml.cs:472 `gate_left` also counts leaving at the hold step (not in a review file)
+- src/Dino/DinoReader.App/App.xaml.cs:104 "went to the background" in the privacy text also covers a new window and the update page (not in a review file; the update page is also in part A's small findings)
+- src/Dino/DinoReader.App/GatePage.xaml.cs:821 the direction set repeats what `TextFlowHandlers` already does (reviews/s774b-medium.md #1)
+- src/Dino/DinoReader.App/GatePage.xaml.cs:821 a page-set direction could go stale after a later direct text write; none exists today (reviews/s774b-medium.md #2)
+- src/Dino/DinoReader.App/GatePage.xaml.cs:281 on the short card a right-to-left question aligns right while the English title stays left (reviews/s774b-medium.md #3)
+- tests/Dino/DinoReader.Tests/UiUsageGatePageTests.cs:138 the direction test only matches source text (reviews/s774b-medium.md #4)
+- tests/Dino/DinoReader.Tests/UiUsageGatePageTests.cs:105 the switch-control asserts check source text, not behaviour (reviews/s774b-medium-2.md #2)
 
 ## Review
 - `reviews/s774a-high.md` (high; 3 important)
 - `reviews/s774a-medium.md` (medium; 1 important, the same defect as high #3)
 - `reviews/s774a-b3-medium.md` (medium, batch 3; 0 important)
 - `reviews/s774a-merge-medium.md` (medium, the merge of main on 2026-12-30; 0 findings). The device checks above ran before that merge. `dino-launch`, `dino-onboarding-keys`, `dino-onboarding` and `dino-lock-touch` were then repeated on the Windows VM at e21fb782d and passed (`reviews/s774a-device-merged/`); the phone checks were not repeated.
+- `reviews/s774b-high.md` (high, part B; 2 important, both fixed)
+- `reviews/s774b-medium.md` (medium; 0 important)
+- `reviews/s774b-medium-2.md` (medium; 0 important)
+- `reviews/s774b-check.md` (medium, check pass; 0 important; covers the privacy page date)

@@ -166,7 +166,7 @@ public partial class ReadingPage
 	private async Task UnlockThroughGateAsync()
 	{
 		var gate = _services.GetRequiredService<GrownUpGate>();
-		if (await gate.RequestAsync(Navigation))
+		if (await gate.RequestAsync(Navigation, GateOrigin.Lock))
 		{
 			_grownUp?.Enter();
 		}

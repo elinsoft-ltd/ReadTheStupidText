@@ -160,11 +160,9 @@
   <data name="Lock_LockedByHand" xml:space="preserve"><value>ロックしました。</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>そのまま押し続けて…</value></data>
   <data name="Gate_Continue" xml:space="preserve"><value>質問へ進む</value></data>
-  <data name="Gate_WhatIs" xml:space="preserve"><value>計算してね</value></data>
   <data name="Gate_Backspace" xml:space="preserve"><value>消す</value></data>
   <data name="Gate_HoldCaptionWindows" xml:space="preserve"><value>マウスで、またはスペースキーを押し続けます。</value></data>
   <data name="Gate_TypeEnterWindows" xml:space="preserve"><value>入力してから Enter キーを押します</value></data>
-  <data name="Gate_TypeOrClickWindows" xml:space="preserve"><value>入力して Enter キーを押すか、答えをクリックします</value></data>
   <data name="Key_Space" xml:space="preserve"><value>スペースキー</value></data>
   <data name="Key_Enter" xml:space="preserve"><value>Enter</value></data>
   <data name="Key_Left" xml:space="preserve"><value>左矢印キー</value></data>
@@ -173,7 +171,6 @@
   <data name="Speed_SubWindows" xml:space="preserve"><value>ゆっくりのほうが小さな子には聞きやすい - 左右の矢印キーで変更</value></data>
   <data name="Reading_ReadAgain" xml:space="preserve"><value>もう一度読む</value></data>
   <data name="Reading_TheEnd" xml:space="preserve"><value>おしまい</value></data>
-  <data name="Gate_SumQuestion" xml:space="preserve"><value>{0} たす {1} は？</value></data>
   <data name="Story_Language" xml:space="preserve"><value>おはなしの言語</value></data>
   <data name="Story_LanguageDetected" xml:space="preserve"><value>{0} · 自動判定</value></data>
   <data name="Story_Translate" xml:space="preserve"><value>自分の言語に翻訳</value></data>

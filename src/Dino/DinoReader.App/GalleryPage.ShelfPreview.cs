@@ -213,7 +213,7 @@ public partial class GalleryPage
 
 	private async Task ForGrownUpsAsync(StoreItem item)
 	{
-		if (!await _gate.RequestAsync(Navigation))
+		if (!await _gate.RequestAsync(Navigation, GateOrigin.PreviewEnd))
 		{
 			return; // the lock was left: the shelf stays as it is
 		}
