@@ -67,8 +67,6 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 - [Feedback loop, Slice 647 session, 2026-12-19](docs/plan/notes/2026-12-19-feedback-loop.md): Slice 633 items 8-16, Slice 689 items 5-6; Slice 647's record corrected; tooling fixes in ClaudeSkills.
 - [Feedback loop, night 2026-12-18-0330](docs/plan/notes/2026-12-18-0330-feedback-loop.md): new Slice 686 (11 items) and ClaudeSkills Slice 555 (14 items, merge-gate 100-file cap first); one pass of four auditors, second pass not run (time); no parked rows.
 - [Feedback loop, night 2026-12-14-1531](docs/plan/notes/2026-12-14-1531-feedback-loop.md): zero waves (pre-flight written after the driver stopped); driver fix in ClaudeSkills; new Slices 645, 646; resume notes on 625, 643.
-- [Feedback loop, run 2026-12-09-0923](docs/plan/notes/2026-12-09-feedback-loop.md): items to Slices 575, 576; new 592-594.
-- [Feedback loop, night 2026-12-09-0923](docs/plan/notes/2026-12-09-0923-feedback-loop.md): ClaudeSkills #685; leftovers in Slice 595; pass 2 not run.
 - [Feedback loop, night 2026-12-10-0255](docs/plan/notes/2026-12-10-0255-feedback-loop.md): ClaudeSkills Slice 106; Slice 595 items 17-25.
 - [Feedback loop, night 2026-12-15-2143](docs/plan/notes/2026-12-15-2143-feedback-loop.md): one pass, items 45-54 added to Slice 654; 659 items 4 and 10 unticked; no empty pass yet.
 - [Feedback loop, night 2026-12-17-1232](docs/plan/notes/2026-12-17-1232-feedback-loop.md): new Slice 674 (9 items) and ClaudeSkills Slice 552 (20 items); one pass of four auditors, second pass not run (time); no parked rows.
