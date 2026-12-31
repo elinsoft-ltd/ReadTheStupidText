@@ -234,7 +234,9 @@ The findings files are in `D:/ReadTheStupidText-worktrees/reviews`; check with `
 - review read: `reviews/s775c2-medium.md` findings 3/3 "missing space after the comma"
 - review read: `reviews/s775c2-b3-medium-2.md` findings 4/4 "a load that throws is never kept"
 - review read: `reviews/s775c2-b5-medium-3.md` findings 3/3 "If the first page never lays out, the gate never opens"
-- C1a to C1d: all three reviews had 0 important findings. `reviews/s775c2-b3-medium.md` and `reviews/s775c2-b5-medium.md` are byte-identical copies of `reviews/s775c2-medium.md`, and `reviews/s775c2-b5-medium-2.md` of `reviews/s775c2-b3-medium-2.md`. #1 of `reviews/s775c2-medium.md` (the missing space) is fixed. #2 of `reviews/s775c2-b5-medium-3.md` (a demand before the first layout waits on the main thread) is by design, C1d (c). The other small findings are open, listed below.
+- review read: `reviews/s775c2-high.md` findings 5/5 "has no production caller any more"
+- High review of all of C1a to C1d at fa2271bdd: 0 important, 5 small; #1 to #4 were already listed below, #5 is new there.
+- C1a to C1d: all three medium reviews had 0 important findings. `reviews/s775c2-b3-medium.md` and `reviews/s775c2-b5-medium.md` are byte-identical copies of `reviews/s775c2-medium.md`, and `reviews/s775c2-b5-medium-2.md` of `reviews/s775c2-b3-medium-2.md`. #1 of `reviews/s775c2-medium.md` (the missing space) is fixed. #2 of `reviews/s775c2-b5-medium-3.md` (a demand before the first layout waits on the main thread) is by design, C1d (c). The other small findings are open, listed below.
 
 #### Small review findings (not fixed)
 
@@ -248,6 +250,7 @@ The findings files are in `D:/ReadTheStupidText-worktrees/reviews`; check with `
 - src/Dino/DinoReader.Core/SavedListMemory.cs:74 `Save` holds the lock during the file move, so a main-thread ask during the first load can wait for it (reviews/s775c2-b3-medium-2.md #4)
 - src/Dino/DinoReader.App/StoreClient.cs:433 `ReadStartPricesAsync` sets `_purchaseRead` only after the layout wait, so an install settling in the first seconds may run without the purchase proof; fix idea: a task that covers the wait and the read (reviews/s775c2-b5-medium-3.md #1)
 - src/Dino/DinoReader.App/App.xaml.cs:86 a page that never lays out makes each price read wait up to 5 s, as a timed-out wait does not open the gate (reviews/s775c2-b5-medium-3.md #3)
+- src/Dino/DinoReader.Core/KnownListing.cs:23 `IsSavable(string)` is now called only by tests, so they can stay green while the live overload changes (reviews/s775c2-high.md #5)
 
 Also seen, not from a review:
 
