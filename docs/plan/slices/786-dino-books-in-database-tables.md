@@ -350,6 +350,8 @@ Start condition: part C has been live for a day, so D2 has rows to test against.
 - [ ] **D2.** Alerts beside `api-timeouts-24h` and `api-errors-24h`: more than 2 answers of 500 or above in 24 hours, `release` and `unknown`; the list's 95th percentile over 1 s in 24 hours, `release` only and from 20 answers up; no `ok` or `unchanged` book update for 3 hours. Backtest each on the first day's rows and adjust the numbers before saving.
 
 **E. Prices per country, and the normal price beside an offer**
+
+*In progress (claimed).*
 **Touches, part E:** `.github/scripts/book-prices.mjs` (new) (over 20 lines), `.github/scripts/book-prices.test.mjs` (new) (over 20 lines), `.github/workflows/dino-book-prices.yml` (new) (over 20 lines), `.github/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** A (fills its tables)
 
