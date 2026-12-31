@@ -13,6 +13,29 @@ public class PlusOfferTests
     private static PlusShelfBook Alone(string shown, decimal amount) => new(Usd(shown, amount), BoughtAlone: true);
 
     [Fact]
+    public void ACoverThatLoadsLater_TakesAnEmptyTile_AndTheOthersStay()
+    {
+        IReadOnlyList<string?> first = PlusCoverTiles.Placed([null, null, null], ["second"]); // the second book's cover came first
+        Assert.Equal(["second", null, null], first);
+
+        Assert.Equal(["second", "first", null], PlusCoverTiles.Placed(first, ["first", "second"]));
+    }
+
+    [Fact]
+    public void TheCoverTiles_DropACoverThatIsGone_AndTakeNoMoreThanFit()
+    {
+        Assert.Equal(["c", "b"], PlusCoverTiles.Placed(["a", "b"], ["b", "c", "d"]));
+        Assert.Equal([null, null], PlusCoverTiles.Placed<string>(["a", null], []));
+    }
+
+    [Theory]
+    [InlineData("۰۱۲۳۴۵۶۷۸۹", "۷ روز دیگر", "۳۷")] // Farsi: the page writes Persian digits
+    [InlineData("٠١٢٣٤٥٦٧٨٩", "بعد 7 أيام", "37")] // Arabic: the page itself writes 7
+    [InlineData("0123456789", "In 7 days", "37")]
+    public void ANumber_IsWrittenInTheDigitsOfThePagesOwnWords(string digits, string pageWords, string shown) =>
+        Assert.Equal(shown, PlusDigits.Shown(37, digits, pageWords));
+
+    [Fact]
     public void TheOwnersExamplePrices_Give37Percent_AboutTwoFifty_AndTheRightTotal()
     {
         PlusShelfBook[] shelf = [.. Enumerable.Range(0, 22).Select(_ => Alone("$1.99", 1.99m))];

@@ -173,6 +173,31 @@ public static class PlusOffer
     }
 }
 
+/// <summary>Slice 777 part A: which cover stands in which tile of the Dino Plus page. Covers load a few at a time and in any order, so a cover already shown keeps its tile and a new one takes the first empty tile.</summary>
+public static class PlusCoverTiles
+{
+    /// <summary>One entry per tile of <paramref name="shown"/>: its cover while that is still <paramref name="available"/>, else the next cover not shown yet, else null.</summary>
+    public static IReadOnlyList<T?> Placed<T>(IReadOnlyList<T?> shown, IEnumerable<T> available)
+        where T : class
+    {
+        List<T> covers = [.. available.Distinct()];
+        T?[] kept = [.. shown.Select(cover => cover is not null && covers.Contains(cover) ? cover : null)];
+        var waiting = new Queue<T>(covers.Where(cover => !kept.Contains(cover)));
+        return [.. kept.Select(cover => cover ?? (waiting.TryDequeue(out T? next) ? next : null))];
+    }
+}
+
+/// <summary>Slice 777 part A: a number beside the Dino Plus page's own words, in the digits those words are written with: Farsi writes «۷ روز», so a count there is «۲»; Arabic writes "7", so it stays "2".</summary>
+public static class PlusDigits
+{
+    /// <summary><paramref name="number"/> in the language's ten <paramref name="digits"/> when <paramref name="pageWords"/> (a text of the page that holds a number) uses them, else in 0-9.</summary>
+    public static string Shown(int number, string digits, string pageWords)
+    {
+        string latin = number.ToString(CultureInfo.InvariantCulture);
+        return pageWords.Any(digits.Contains) ? NativeDigits.Shown(latin, digits) : latin;
+    }
+}
+
 /// <summary>Slice 777 part A: a line of words the Dino Plus page can say about money and time; the app turns each into its text. There is no reminder line: part B puts the day-5 reminder between <see cref="TodayEveryBookFree"/> and <see cref="InSevenDaysFirstPayment"/> when it exists.</summary>
 public enum PlusLine
 {

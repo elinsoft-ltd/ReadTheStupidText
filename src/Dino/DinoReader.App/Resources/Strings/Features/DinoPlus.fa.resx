@@ -33,7 +33,7 @@
   <data name="DinoPlus_PurchaseFinishing" xml:space="preserve"><value>خرید شما در حال تکمیل است. لازم نیست دوباره بخرید.</value></data>
   <data name="DinoPlus_Savings" xml:space="preserve"><value>{0}٪ ارزان‌تر</value></data>
   <data name="DinoPlus_PerMonthAbout" xml:space="preserve"><value>حدود {0} در ماه</value></data>
-  <data name="DinoPlus_OneByOne" xml:space="preserve"><value>کتاب‌هایی که تکی خریده می‌شوند: {0}</value></data>
+  <data name="DinoPlus_OneByOne" xml:space="preserve"><value>{0} کتاب، خرید تکی</value></data>
   <data name="DinoPlus_EveryBookYear" xml:space="preserve"><value>همه کتاب‌ها برای یک سال با Plus</value></data>
   <data name="DinoPlus_Today" xml:space="preserve"><value>امروز</value></data>
   <data name="DinoPlus_TodayFree" xml:space="preserve"><value>همه کتاب‌ها باز می‌شوند. چیزی نمی‌پردازید.</value></data>

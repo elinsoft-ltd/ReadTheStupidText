@@ -13,7 +13,6 @@ public partial class StorePage
 {
 	private static readonly TimeSpan PlusLoadingDelay = TimeSpan.FromMilliseconds(500); // a wait under 500 ms shows nothing (the shared loading rule)
 	private const double PlusPlanDimmed = 0.55;
-	private const int PlusCoverCount = 8;
 	private static readonly Color PlusSelectedEdge = Color.FromArgb("#5B57E8");
 	private static readonly Color PlusSelectedFill = Color.FromArgb("#ECE7FF");
 	private static readonly Color PlusIdleEdge = Color.FromArgb("#d9d2c4");
@@ -315,15 +314,18 @@ public partial class StorePage
 	private void DrawPlusSavings(DinoPlusPagePlan page, PlusOfferLines offer, BookPrice? yearly)
 	{
 		PlusYearlyBadge.IsVisible = offer.SavePercent is not null;
-		PlusYearlySave.Text = offer.SavePercent is { } percent ? AppResources.Format(AppResources.DinoPlus_Savings, percent) : string.Empty;
+		PlusYearlySave.Text = offer.SavePercent is { } percent ? AppResources.Format(AppResources.DinoPlus_Savings, PlusNumber(percent)) : string.Empty;
 		PlusYearlyPerMonth.IsVisible = offer.SavePercent is not null && offer.YearlyPerMonth is not null; // "about X a month" tells a saving: it hides with it
 		PlusYearlyPerMonth.Text = offer.YearlyPerMonth is { } each ? AppResources.Format(AppResources.DinoPlus_PerMonthAbout, each) : string.Empty;
 		bool compare = offer.BooksCount is not null && offer.BooksTotal is not null && yearly is not null && page.Yearly == DinoPlusPrice.Ready;
 		PlusCompare.IsVisible = compare;
-		PlusOneByOneLabel.Text = offer.BooksCount is { } count ? AppResources.Format(AppResources.DinoPlus_OneByOne, count) : string.Empty;
+		PlusOneByOneLabel.Text = offer.BooksCount is { } count ? AppResources.Format(AppResources.DinoPlus_OneByOne, PlusNumber(count)) : string.Empty;
 		PlusOneByOneTotal.Text = offer.BooksTotal ?? string.Empty;
 		PlusCompareYear.Text = yearly?.Shown ?? string.Empty;
 	}
+
+	// A count or a percent beside the page's own words; a price keeps the store's digits.
+	private static string PlusNumber(int number) => PlusDigits.Shown(number, AppResources.BackCover_Digits, AppResources.DinoPlus_InSevenDays);
 
 	private static void DrawPlusPlan(PlusPlanCard plan, DinoPlusPrice state, string? storePrice, bool selected)
 	{
@@ -392,12 +394,40 @@ public partial class StorePage
 	private void FillPlusCovers()
 	{
 		Image[] slots = [PlusCover0, PlusCover1, PlusCover2, PlusCover3, PlusCover4, PlusCover5, PlusCover6, PlusCover7];
-		List<ImageSource> covers = _allRows.Select(r => r.Cover).OfType<ImageSource>().Take(PlusCoverCount).ToList();
+		IReadOnlyList<ImageSource?> covers = PlusCoverTiles.Placed([.. slots.Select(s => s.Source)], _allRows.Select(r => r.Cover).OfType<ImageSource>());
 		for (int i = 0; i < slots.Length; i++)
 		{
-			slots[i].Source = i < covers.Count ? covers[i] : null;
+			slots[i].Source = covers[i];
+			((VisualElement)slots[i].Parent).IsVisible = covers[i] is not null; // an empty tile shows the Border's plain colour, and its id (StorePlusCover0-7) is on screen only with a cover
+		}
+
+		LogPlusCovers(covers.Count(c => c is not null));
+	}
+
+	// The covers load a few at a time after the page is drawn (LoadCoverAsync): an open page takes each one as it comes, or its tiles would stay empty until something else redraws it.
+	private void PlusCoverArrived()
+	{
+		if (_plusOpen)
+		{
+			FillPlusCovers();
 		}
 	}
+
+	[System.Diagnostics.Conditional("DEBUG")]
+	private void LogPlusCovers(int count)
+	{
+#if DEBUG
+		if (count != _plusCoversLogged)
+		{
+			_plusCoversLogged = count;
+			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[DinoPlus] covers={count}"); // the flow dino-plus-languages reads it
+		}
+#endif
+	}
+
+#if DEBUG
+	private int _plusCoversLogged = -1;
+#endif
 
 	// The card's own draw (ApplySubscriptionCard) calls this with the new plan: the badge, the sheet and the page follow it.
 	private void ApplyDinoPlusSurfaces(SubscriptionCardPlan plan)
