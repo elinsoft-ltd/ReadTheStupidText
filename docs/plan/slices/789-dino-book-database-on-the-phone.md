@@ -123,6 +123,8 @@ By the planning session:
 - [ ] **D6.** Tests: the 5 minutes are taken off the server's time; a phone clock a day wrong changes nothing; the same book twice changes nothing; a removed book goes; a changed sound of a book that is not on the phone downloads nothing; an added language; D4 with equal, older and missing versions.
 
 **E. Windows asks for the list compressed**
+
+*In progress (claimed).*
 **Touches, part E:** `src/Dino/DinoReader.App/StoreClient.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/ListCompressionTests.cs` (new) (over 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** none
 
