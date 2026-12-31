@@ -297,7 +297,6 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 	private const string PartExtension = ".part";
 	private const string CoverExtension = ".jpg";
 	private const int BufferBytes = 81920;
-	private const string ListTooLargeMessage = "The story list is larger than allowed.";
 	private const long MaxCoverBytes = 5 * 1024 * 1024;
 	private const long MaxPackBytes = 400L * 1024 * 1024;
 	private const long MaxPreviewBytes = 50L * 1024 * 1024; // Slice 648 E3: a preview is about 1 MB; a larger answer is not one
@@ -312,11 +311,8 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 
 	private static readonly HttpClient Http = new(new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false }) { Timeout = Timeout.InfiniteTimeSpan };
 
-	// Slice 789 part E: ONLY the list call asks for gzip and Brotli, and only on Windows, whose handler does not ask by itself. Android's handler and iOS's NSUrlSession already ask and unpack on their own
-	// (Android stops unpacking by itself if the app sets the request header or the handler option; NSUrlSessionHandler ignores the option), so there the list call keeps Http untouched. Downloads always use Http: plain bytes and a length.
-	private static readonly HttpClient ListHttp = OperatingSystem.IsWindows()
-		? new HttpClient(new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false, AutomaticDecompression = System.Net.DecompressionMethods.GZip | System.Net.DecompressionMethods.Brotli }) { Timeout = Timeout.InfiniteTimeSpan }
-		: Http;
+	// Slice 789 part E: ONLY the list call asks for gzip and Brotli (settings and reasons in StoreListClient.cs); downloads always use Http: plain bytes and a length.
+	private static readonly HttpClient ListHttp = StoreListClient.For(OperatingSystem.IsWindows(), Http);
 
 	/// <summary>Where the store and the book update check report that they fell back (Slice 273 part C); counts nothing when the app gave no sink.</summary>
 	public IFallbackSink Fallbacks { get; } = fallbacks ?? NoFallbackSink.Instance;
@@ -1598,10 +1594,8 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 
 	private static async Task<string> ReadCappedTextAsync(GuardedResponse guarded, CancellationToken cancel)
 	{
-		StoreDownloadRun.ThrowIfOverCap(guarded.Message.Content.Headers.ContentLength, KnownListing.MaxListBytes, ListTooLargeMessage); // Slice 789 part E: after unpacking the length is absent (passes); the read below counts the unpacked bytes against the same cap
-
 		await using Stream body = await guarded.OpenBodyAsync(StallTimeout, cancel);
-		return await StoreBodyReader.ReadTextAsync(body, KnownListing.MaxListBytes, BufferBytes, ListTooLargeMessage, cancel);
+		return await StoreListClient.ReadCappedTextAsync(guarded.Message.Content.Headers.ContentLength, body, KnownListing.MaxListBytes, cancel); // Slice 789 part E: after unpacking the length is absent (passes); the read counts the unpacked bytes against the cap
 	}
 
 	/// <summary>The absolute address of a server path. Only paths under <c>/api/stories</c> on the store's own host are accepted, so a
