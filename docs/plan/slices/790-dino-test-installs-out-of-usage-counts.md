@@ -40,7 +40,25 @@ Usage counts must hold only real store users. Rows from installs that are not st
 
 ## Work
 
-1. [ ] iOS: the probe is done (above). Build decision 1 in the Worker.
-2. [ ] Android: the search is done (above). Build decision 2 in the app.
+1. [x] iOS: the probe is done (above). Build decision 1 in the Worker.
+2. [x] Android: the search is done (above). Build decision 2 in the app.
 3. [ ] Tests for both rules: Worker (above, equal and below the public version; 1.150.10 against 1.150.9; lookup failing, timing out and answering nonsense; cached version used, expired one asked again; Android, Windows and beta counts never ask Apple; no lookup for a batch without iOS counts) and `Shared.Tests` (the `.dbg` rule, the store package, an unreadable package id).
-4. [ ] Put the rule in `worker/CLAUDE.md` (the Robot-exclusion paragraph) through *Rules to lift* in this file; do not edit `worker/CLAUDE.md` on this branch.
+4. [x] Put the rule in `worker/CLAUDE.md` (the Robot-exclusion paragraph) through *Rules to lift* in this file; do not edit `worker/CLAUDE.md` on this branch.
+
+## Built (batch 1, 2026-12-31)
+
+- **Worker (item 1):** `worker/events/public-version.ts` holds the lookup (Apple's `lookup?id=6825053435`, 2 s `AbortSignal.timeout`, `resultCount` 1 and `results[0].version` checked against `VERSION_PATTERN`), the KV cache (key `applookup:6825053435`, value `<read at ms>|<version>`, `expirationTtl` 900 s, also expired by the passed-in clock) and the number-by-number compare. `handleEvents` (`worker/events/batch.ts`) takes the fetch and clock as an optional fifth argument (default: the real ones) and the KV store from `env.STORE_DEDUP`. A count that would go to production and is iOS is asked about once per batch; above the public version it goes to `DINO_USAGE_BETA` only, never teed. No KV store, a failure, a timeout, a bad answer or a KV error means production as before, and a failure is never cached. No existing test sends an iOS count together with a KV store, and no KV store means no lookup, so none reaches the network.
+- **App (item 2):** `UsageEligibility.IsTestPackage` (ends in `.dbg`, ordinal) read in `UsageGate.IsTestInstall` on Android; an unreadable id is not a test install. **Not built here:** `UsageGate.cs` (MAUI/Android; written and reread only).
+- **Harness search:** every device harness drives only `uk.sirous.dinoreader.dbg` and already writes the marker (`tools/emulator/install-debug.ps1`, `tools/CLAUDE.md` on `Assert-DevPackage`), so none relies on a `.dbg` install being counted. Crash reports share `CheckBuild`, so a `.dbg` install now reports `TestInstall` there too; a sideloaded install already has the `Dev` channel and sends no crash report, so nothing changes. `fold-follow.sh`, `record-reel.ps1` and `pull-app-records.ps1` only name the package.
+- **Not checked:** the Cloudflare docs (developers.cloudflare.com) were refused by the session's network policy, so the KV `expirationTtl` minimum (60 s, from memory) and `AbortSignal.timeout` in Workers were not read there; 900 s is above that minimum.
+- Comments made untrue were updated: `UsageFacts.IsTestInstall`, the `UsageGate.IsNonStoreInstall` note and `InstallChannels.IsIosSandboxReceipt`.
+
+## Rules to lift
+
+For `worker/CLAUDE.md`, in the Robot-exclusion paragraph ("Robot and own-machine exclusion lives in ..."), add this sentence after "...do not drop them by inference":
+
+> One exception, read from a fact and never inferred (Slice 790): an iOS count whose version is higher than the version public on the App Store (Apple's `lookup?id=6825053435`, cached in `STORE_DEDUP` for 15 minutes, `worker/events/public-version.ts`) is written to `dino_usage_beta` only and not teed; when the version cannot be read the count stays in production. An Android install whose package id ends in `.dbg` is a test install in the app (`UsageEligibility.IsTestPackage`).
+
+## Not yet verified
+
+- Live check after release: a build above the public version lands in `dino_usage_beta` and none of its rows in `dino_usage`.
