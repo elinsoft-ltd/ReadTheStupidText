@@ -185,12 +185,25 @@ jobs:
           echo "::error::checkout failed after 3 tries"
           exit 1
 
+      - name: Fetch the test picker
+        timeout-minutes: 2
+        uses: ./.github/actions/test-picker
+        with:
+          ssh-key: ${{ secrets.TEST_PICKER_KEY }}
+
+      - name: No test picker for a fork
+        if: env.TEST_PICKER_FORK == 'true'
+        run: echo "::notice::the test list checks are skipped - a pull request from a fork has no test picker"
+
       - name: Check that every tracked file has a line in the test list
+        if: env.TEST_PICKER_FORK != 'true'
         run: node .github/scripts/test-map.mjs check
       - name: Check that the area test groups match the source
+        if: env.TEST_PICKER_FORK != 'true'
         run: node .github/scripts/test-map-areas.mjs
       # ClaudeSkills Slice 601 item 5: a test that lists folders is picked and started for a change in them. Here, on every pull request, since any new test file can break it.
       - name: Check that every test that lists folders is picked for them
+        if: env.TEST_PICKER_FORK != 'true'
         run: node --test .github/scripts/scan-tests-picked.test.mjs
 
   all-checks:

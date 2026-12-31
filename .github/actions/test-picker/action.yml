@@ -1,0 +1,53 @@
+name: Test picker
+description: >
+  ClaudeSkills Slice 601 part C: fetches the test picker, the private program behind .github/scripts/test-map.mjs, into .test-picker/ (git-ignored).
+  Every job that runs that script, or a script importing it, uses this action after its own checkout (test-picker-jobs.test.mjs fails otherwise).
+  This repo is public: the key goes to the checkout below and nowhere else, and nothing lists, prints, caches or uploads .test-picker/.
+
+inputs:
+  ssh-key:
+    description: The TEST_PICKER_KEY secret (a read-only deploy key). An action cannot read secrets, so the caller passes it.
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    # A pull request from a fork gets no secrets, so the program cannot be fetched there. The fork is known by the pull request's head repository, never by an empty key:
+    # in the repo's own and Dependabot's pull requests a missing key is a fault and stops the job below. Later steps of the job read TEST_PICKER_FORK.
+    - name: Is this a pull request from a fork
+      id: source
+      shell: bash
+      env:
+        FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+      run: |
+        echo "fork=$FORK" >> "$GITHUB_OUTPUT"
+        if [ "$FORK" = true ]; then
+          echo "TEST_PICKER_FORK=true" >> "$GITHUB_ENV"
+          echo "::notice::This pull request comes from a fork, which gets no secrets: the test picker is not fetched. Every test job runs instead of the picked ones, and the checks of the test list are skipped."
+        fi
+
+    - name: Stop without the key
+      if: steps.source.outputs.fork != 'true' && inputs.ssh-key == ''
+      shell: bash
+      run: |
+        echo "::error::The TEST_PICKER_KEY secret is missing, so the test picker cannot be fetched. A Dependabot pull request reads Dependabot secrets: the key must be saved there too."
+        exit 1
+
+    - name: Fetch the test picker
+      id: fetch
+      if: steps.source.outputs.fork != 'true'
+      uses: actions/checkout@v7
+      with:
+        repository: ashkansirous/test-picker
+        ssh-key: ${{ inputs.ssh-key }}
+        path: .test-picker
+        persist-credentials: false
+        fetch-depth: 1
+
+    - name: Print the test picker's commit
+      if: steps.source.outputs.fork != 'true'
+      shell: bash
+      env:
+        COMMIT: ${{ steps.fetch.outputs.commit }}
+      run: echo "test picker commit $COMMIT"

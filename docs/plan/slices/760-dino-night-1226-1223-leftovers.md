@@ -2,9 +2,7 @@
 
 **Product:** Dino
 
-**Needs owner:** listen for the pig (item 14); remove this line with the answer.
-
-*Built 2026-12-29, merged as PR #2732 (d813d79f9); only item 14 is open, and it waits on the owner (one listen).*
+*Built 2026-12-29, merged as PR #2732 (d813d79f9); item 14 accepted by the owner's listen, 2026-12-31.*
 
 *Planned by the feedback loop, 2026-12-27. Entry and line numbers are in [the note](../notes/2026-12-26-1223-feedback-loop.md). Items marked (check first) come from the audit and were not re-read by the loop: confirm, then fix or tick with the reason.*
 
@@ -63,7 +61,8 @@
   - Done here: the group `skill-size` (a 0.1 s node test, `.claude/test-map.json` line 20) is now `"short": true`, so it takes the short lock instead of the host line. The wait itself and the run that ended with no result live in the test tool, which is not in this repository.
   - The repo part (the `skill-size` group is short) is done; the rest is the ClaudeSkills part, in the list below the work items.
   - Checked: the group list's own `node .github/scripts/test-map.mjs check` passes. The wait in the queue is held by ClaudeSkills Slice 612 item 58, which owns the test tool.
-- [ ] 14. Night fact still unchecked: the animal sounds on Windows were claimed before the report was read and never checked on real Windows. Play one on the Windows build and record the result.
+- [x] 14. Night fact still unchecked: the animal sounds on Windows were claimed before the report was read and never checked on real Windows. Play one on the Windows build and record the result.
+  - Owner, 2026-12-31: yes, the pig is heard on page 5 of The Three Little Pigs. The "not yet verified" bullet below is answered by this.
   - Verified in the Windows VM: `dino-open-book` PASS (its first try failed at the setup voice step after a 60 s wait, cause unknown; the next two runs passed).
   - Result in the Windows VM: `dino-animal-sound` (new, `tools/desktop-vm/checks/dino-animal-sound.ps1`) FAILS: `pig.m4a` was copied and then deleted before the page turned. The VM has 0 sound devices, the likely cause.
   - On this PC, which has a sound device, the packaged `animal-pig.m4a` played to its end in the same Windows MediaPlayer, in a probe outside the app.
