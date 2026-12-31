@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*In progress (claimed).* Planned 2026-12-31. From the feedback loop (`docs/plan/notes/2026-12-30-0443-feedback-loop.md`).
+*Built 2026-12-31 (cloud batch 1, then checks on the PC), not merged; A2 and the items marked Left stay open.* Planned 2026-12-31. From the feedback loop (`docs/plan/notes/2026-12-30-0443-feedback-loop.md`).
 
 **Untried:** none
 
@@ -12,14 +12,14 @@
 
 ## Part A: found by the loop
 
-- [x] A1. Several `build-audio` runs in one book folder fail: `FrozenReader.cs` loads every book there while `ListBook` locks only one. Verify with two parallel builds in one folder. **Cloud:** `dump-sentences` of the frozen builder loads every book folder under `source/content/dino`, while `ListBook` locked per book (key = stem), so a second book copied into that folder was read half-copied. Fix: one lock per commit folder (`FrozenReader.BookLockFile`), test `Every_book_of_one_commit_takes_the_same_lock...`. Two real parallel builds were not run here: see To check on the PC.
-- [ ] A2. The `dino-onboarding-keys` flow failed once ("the voice step did not end setup in the Store"), cause not looked into (Slice 774). Find the cause; verify with repeated runs. **Cloud, likely (not confirmed):** the failing line is `Test-SetupEndsInStore` in `tools/desktop-vm/checks/dino-onboarding-keys.ps1:215`, a 60 s wait for `StoreAllBooks` after the voice step. The step before it waits only 10 s for the step to end by itself, then falls back to OK and Skip; if the recorder message or the first Store list fetch (network) takes longer, or the button is not yet in the UIA tree, the 60 s run out once. Nothing in the code shows a real fault. Needs repeated VM runs: unticked.
+- [x] A1. Several `build-audio` runs in one book folder fail: `FrozenReader.cs` loads every book there while `ListBook` locks only one. Verify with two parallel builds in one folder. **Cloud:** `dump-sentences` of the frozen builder loads every book folder under `source/content/dino`, while `ListBook` locked per book (key = stem), so a second book copied into that folder was read half-copied. Fix: one lock per commit folder (`FrozenReader.BookLockFile`), test `Every_book_of_one_commit_takes_the_same_lock...`. Two real parallel builds were not run here: see To check on the PC. **PC:** two `check-audio` builds (`gingerbread-man`, `three-little-pigs`) run at the same time both ended with exit 0; the frozen reader may already have been cached.
+- [ ] A2. The `dino-onboarding-keys` flow failed once ("the voice step did not end setup in the Store"), cause not looked into (Slice 774). Find the cause; verify with repeated runs. **Cloud, likely (not confirmed):** the failing line is `Test-SetupEndsInStore` in `tools/desktop-vm/checks/dino-onboarding-keys.ps1:215`, a 60 s wait for `StoreAllBooks` after the voice step. The step before it waits only 10 s for the step to end by itself, then falls back to OK and Skip; if the recorder message or the first Store list fetch (network) takes longer, or the button is not yet in the UIA tree, the 60 s run out once. Nothing in the code shows a real fault. Needs repeated VM runs: unticked. **PC, 2026-12-31:** one VM run of `dino-onboarding-keys` passed (build abebafe845f4, `reviews/s794-vm/run1.log`); the check took 67 s. The `StoreAllBooks` wait is not logged; screenshot times put it at 11.6 s at most of the 60 s. Runs 2 to 5 were not made (10-minute cap, then too little free memory for the VM and a recording waiting for the PC). The cause of the one old failure stays unconfirmed.
 - [x] A3. The iOS queue script gave up on an early "not found" from GitHub (session of 2026-12-31 06:45). Check whether commit e3e6d0833 fixed it; if not, fix with a test. **Cloud:** e3e6d0833 did not fix it (its only queue file change is one test list entry). The cause was `readGh`: the first HTTP 404 on `gh run view` threw `RunGoneError` at once. Now a 404 is read again after a pause and counts as gone only when all `GH_TRIES` said so; test `a first HTTP 404 on a run just dispatched is read again`. Also closes the Part B (part N) 404 item.
 - [x] A4. `site/dino/privacy.html`: check that it covers the `lock_closed` event of Slice 774 in plain words. **Cloud:** already covered in plain words: `site/dino/privacy.html:111` ("the lock closed again (after a tap on it, after buying, because the app went to the background, or because a story was opened)") and `STORE.md:880`. The details sent (`tap`, `after_buying`, `background`, `story`) match `LockVisit.cs`. No change.
-- [ ] A5. Microsoft add-ons were reported unfinished for five books in run 52961659440 (Partner Center refuses the add-on list). For those sold one by one (not Dino Plus only, Slice 793), find why. No store write without the owner's ask.
+- [x] A5. Microsoft add-ons were reported unfinished for five books in run 52961659440 (Partner Center refuses the add-on list). For those sold one by one (not Dino Plus only, Slice 793), find why. No store write without the owner's ask. **PC, 2026-12-31 (read only):** run 52961659440 failed because Partner Center refuses to list add-ons once a subscription add-on exists, and no Store id is known for these add-ons (`.github/scripts/store-products.mjs:1076`, throws at 1086). The five books are man_boy_and_donkey, emperors_new_clothes, crow_and_pitcher, boy_who_cried_wolf, fisherman_and_his_wife. None is in `.github/scripts/books-sold-one-by-one.mjs` (23 stems, Slice 793): all five are Dino Plus only and need no add-on, so nothing is left to do. No store write was made.
 - [x] A6. A device test on the real Sonos pressed Reset in the speaker's EQ (bass and treble now 0, Loudness on, old values never read). Any check that touches the real speaker reads its settings first and restores them. **Cloud:** no script in this repo drives a speaker (searched `tools/`, `worker/`, `src/Dino`), so no check to fix; the rule is written in `tools/CLAUDE.md` (read bass, treble, loudness first, restore in a `finally`, never press Reset).
-- [x] A7. Store covers are blank in the test store (Slice 778; noted in Slice 757 for Android too). Find the cause on Android and iOS. **Cloud, likely cause (not confirmed on a device):** `TestStore.CoverUrlOfAsync` (`src/Dino/DinoReader.App/Testing/TestStore.cs:309`) returns null unless the store mode is `Rich` (hook `store-fake ... books=rich`, only with `downloads=ok`); in the default test store no book has a `CoverUrl`, so the Store card shows a blank cover on Android and iOS alike. It is by design (Debug flows list books without covers). The look with `books=rich` is a PC check.
-- [ ] A8. The iOS build fails or warns on this PC only (`IosSystemTheme.cs`), and each session re-diagnoses it. Make the local iOS compile match CI, or record the known local-only error. **Cloud, likely (not confirmed):** `IosSystemTheme.cs` uses `UIWindowScene.TraitCollection` and `ConnectedScenes`; the file has no `#if` and nothing here differs between CI and a PC, so the difference is the local Xcode or iOS SDK (CI builds with Xcode 27.3, Slice 729). The exact local error is not shown anywhere in the repo. Needs the PC: unticked.
+- [x] A7. Store covers are blank in the test store (Slice 778; noted in Slice 757 for Android too). Find the cause on Android and iOS. **Cloud, likely cause (not confirmed on a device):** `TestStore.CoverUrlOfAsync` (`src/Dino/DinoReader.App/Testing/TestStore.cs:309`) returns null unless the store mode is `Rich` (hook `store-fake ... books=rich`, only with `downloads=ok`); in the default test store no book has a `CoverUrl`, so the Store card shows a blank cover on Android and iOS alike. It is by design (Debug flows list books without covers). The look with `books=rich` is a PC check. **PC:** on the S21 with `mode=rich`, covers show on All books, the book page and both book rows; the default test store and iOS were not looked at.
+- [x] A8. The iOS build fails or warns on this PC only (`IosSystemTheme.cs`), and each session re-diagnoses it. Make the local iOS compile match CI, or record the known local-only error. **PC, 2026-12-31:** the local iOS compile passes: `dotnet build src/Dino/DinoReader.App/DinoReader.App.csproj -f net11.0-ios -c Debug --disable-build-servers -p:IncludeIos=true -p:IncludeAndroid=false -p:IncludeWindows=false` gives exit 0, 0 errors, 8 warnings, none naming `IosSystemTheme.cs`. SDK, workload and iOS pack are the same as CI. The old error was CA1422 (`UIScreen.MainScreen` obsolete, an error through `WarningsAsErrors`), removed by Slice 729 (PR #2747); see `729-dino-ios-xcode-27-3.md:37`. Limits: the build may have been incremental, and it set no RuntimeIdentifier (CI uses iossimulator-arm64).
 - [x] A9. The worktree or branch `book-emperors-new-clothes` is merged but could not be deleted (two housekeeping reports, cause not shown). Find the cause and remove it. **PC, 2026-12-31:** already gone: housekeeping 11 of night 2026-12-30-0443 removed the worktree with `git worktree remove` after `clean-stale` had failed on it. No folder, local branch or remote branch of that name is left. Why `clean-stale` failed was not logged and cannot be read back now that the folder is gone.
 
 ## Part B: small review findings (moved from small-findings.md)
@@ -40,7 +40,7 @@ Fix or drop each with a reason. Lines that concern only RTST are dropped.
 - [x] tools/phone/checks/first-run-voice.ps1:44 a correct build on a very fast line is still reported FAIL; a possible false FAIL is kept over a false PASS in a hand-run check (reviews/rtst-750g-medium.md #1) **dropped:** a false FAIL over a false PASS is the intended choice in a hand-run check
 - [x] src/Dino/DinoReader.Core/ShelfRunBook.cs:98 `NapAsync` clears `_woken` after the nap, erasing a `Wake()` that lands in between; nil in effect, the run goes on to its listing request (reviews/rtst-750g-medium.md #2) **dropped:** nil in effect, as the finding says
 - [x] src/Dino/DinoReader.Core/PackWait.cs:126 `WaitedFor` reads the injectable clock with `Stopwatch.GetElapsedTime`, so a test clock must use Stopwatch ticks; matters only to tests (reviews/rtst-750g-medium.md #3) **fixed:** PackWait.cs comment says the clock counts in Stopwatch ticks
-- [x] tools/phone/checks/pack-no-ask.ps1:104 the behind-text pattern lost its suffix and matches any book's line; a hand-run check, the next wait would then say why it failed (reviews/rtst-750g-medium.md #4) **fixed:** pack-no-ask.ps1 behind-text pattern ends with the book's id prefix
+- [ ] tools/phone/checks/pack-no-ask.ps1:104 the behind-text pattern lost its suffix and matches any book's line; a hand-run check, the next wait would then say why it failed (reviews/rtst-750g-medium.md #4) **Left, not done:** the change made here uses the test stem, but the log names the book id, so the suffix never matches (reviews/s794-high.md #1); take the id from the seed answer (`$seeded.Line`)
 - [x] src/Dino/DinoReader.App/ShelfAudioPacks.cs:67 `TextChanged` plans every family language, on purpose; no defect found, a plan test would pin it (reviews/rtst-750g-medium.md #5) **dropped:** on purpose, no defect found
 - [x] src/Dino/DinoReader.Core/ShelfAudioPlan.cs:103 a rejected pack is skipped only when the text check failed (`textBehind` null); meant, and nothing shipped reaches a loop (reviews/rtst-750g-medium-2.md #1) **dropped:** meant behaviour, nothing shipped reaches a loop
 - [x] tests/Dino/DinoReader.Tests/ShelfAudioPlanTests.cs:204 the renamed test covers only the null case; the empty set is pinned in `BookTextCurrencyTests.cs` (reviews/rtst-750g-medium-2.md #2) **dropped:** the empty set is pinned in BookTextCurrencyTests.cs
@@ -438,22 +438,38 @@ Fix or drop each with a reason. Lines that concern only RTST are dropped.
 
 Cloud batch 1 (session s794-b1):
 
-- Part A: A1 (one lock per commit folder in `FrozenReader`, with a test), A3 (a 404 on `gh run view` is read again; the commit e3e6d0833 did not fix it), A4 (already covered by `privacy.html:111` and `STORE.md:880`), A6 (rule in `tools/CLAUDE.md`; no script drives a speaker), A7 (likely cause: the test store gives no cover unless `books=rich`). A2 and A8 carry a likely cause; A5 and A9 are untouched (store console, owner's PC).
+- Part A: A1 (one lock per commit folder in `FrozenReader`, with a test), A3 (a 404 on `gh run view` is read again; the commit e3e6d0833 did not fix it), A4 (already covered by `privacy.html:111` and `STORE.md:880`), A6 (rule in `tools/CLAUDE.md`; no script drives a speaker), A7 (likely cause: the test store gives no cover unless `books=rich`). The cloud batch gave A2 and A8 a likely cause and left A5 and A9 for the PC. On the PC (2026-12-31) A5, A8 and A9 were done (A8's likely cause was wrong); A2 stays open.
 - Part B: each item is ticked with `fixed`, `already fixed` or `dropped` and a reason, or left with `Left, not done` and the reason (device, VM, another repository, private store, or an open PR: #2911 to #2916).
 - Tests run here: Dino tests 9635 passed (325 skipped: private content), Shared tests 1921 passed, `queue.test.mjs`, `changed-since-pass`, `test-map-selftests`, `asc-listing`, `msstore-output`, `apple-prices`, `worker/stories`, `ios-sim-*` node tests.
 - Not built here (MAUI app, no workload): `GalleryPage.xaml.cs`, `GalleryPage.ShelfPreview.cs`, `GalleryPage.NotifyAsk.cs`, `ReadingSurface.cs`, `OnboardingVoicePage.cs`, `OnboardingListenPage.cs`, `OnboardingSteps.Languages.cs`, `RecordPage.cs`, `StoryTile.cs`, `StoryCover.xaml`, `StartPicture.cs`, `StartTimeWatch.cs`, `App.xaml.cs`, `DinoKeyboard.cs`, `StorePage.Tour.cs`, `StorePage.JustArrived.cs`, `CornerTabs.cs`, `BookPrice.cs` (Core, built), `Gate.fr.resx`. PowerShell files were edited without `pwsh` here (not parsed).
 
 ### To check on the PC
 
-- A1: run two `build-audio` or `check-audio` builds of two different books on one commit at the same time; both must finish.
-- A2: run `dino-onboarding-keys` on the VM five times in a row.
-- A5, A8, A9: need the owner's PC or the Partner Center (unticked).
-- A7: open the Store on Android and iOS with the `books=rich` hook and look at the covers.
-- Build the Dino app for Android, iOS and Windows; look at the shelf, the store tour, the cover title in Farsi, the start picture cursor and the Persian cover.
-- Parse every changed `.ps1` with `pwsh` and Windows PowerShell 5.1 and run `tools/emulator/test-store-captions.ps1`, `tools/test-pc-lock-check.ps1`, `tools/desktop-vm` checks `dino-old-user-tour`, `dino-onboarding-keys`, `dino-store`.
-- Maestro flows changed: `text-card-cut-lines`, `spkfirst-play`, `spkfirst-action-after`, `ios-fold-onboarding-tour`, `shelf-columns-setup`, `open-store-book` helper.
-- Workflows changed (read, never run here): `dinoreader-ios-sim.yml`, `dinoreader-windows.yml`, `store-submit.yml`, `tools-selftests.yml`.
+Results, 2026-12-31 (A1, A5, A7, A8 and A9 have theirs on their items in Part A):
+
+- Suite: `test-map.mjs run` exit 0 on 987f9c91c; 9 test cases ran here (`scripts-node-owner`), the other 27 groups passed on GitHub. Android build 0 errors, Windows test package exit 0, typecheck and actionlint exit 0.
+- S21 (build 28a016c673de), 4 of 4 passed: `spkfirst-play`, `spkfirst-action-after`, `store-book-page`, `dino-shelf-columns`. Shelf, covers and titles draw normally.
+- Emulator: `text-card-cut-lines` passed; `spkfirst-play` ran out of time there, then passed on the phone.
+- All 12 changed `.ps1` parse in `pwsh` and Windows PowerShell 5.1; `test-store-captions` and `test-pc-lock-check` exit 0; `lint-flows` 344 flows, 0 findings.
+- VM: as in A2.
+
+### Not yet verified
+
+- [session] `dino-onboarding-keys`: four more VM runs (A2).
+- [session] `dino-old-user-tour` and `dino-store` on the VM (never started).
+- [session] iOS simulator: the `ios-fold-onboarding-tour` flow, and the test store covers on iOS (A7).
+- [phone] The Farsi cover title and the Persian cover.
+- [session] The start picture cursor on Windows.
+- [session] Workflows `dinoreader-ios-sim.yml`, `dinoreader-windows.yml` and `store-submit.yml` were not run by hand after the change (never dispatch `store-submit` for this: it is a store write).
 
 ## Review
 
-(small findings of the review are listed here)
+Review 1 (`high`, 2026-12-31): no important findings, 2 small, not fixed. Findings file: `reviews/s794-high.md`. Suite record: `reviews/s794-suite.md` (suite run: PASS on 987f9c91c).
+
+#### From review
+
+No important findings, so there was no fixer and no second pass. The 2 small findings stay open.
+
+- review read: D:/ReadTheStupidText-worktrees/reviews/s794-high.md findings 2/2 "the new second alternative can never match"
+- [ ] small `tools/phone/checks/pack-no-ask.ps1:104`: the new suffix `gingerbr` never matches, because the app's log names a book by its id (`bee62232`), not its test stem. The line above is unticked again. (`reviews/s794-high.md` #1)
+- [ ] small `tools/emulator/store-captions.ps1:97`: the caption key strips only two-letter language suffixes while line 106 accepts three; no store language has a three-letter code today. (`reviews/s794-high.md` #2)
