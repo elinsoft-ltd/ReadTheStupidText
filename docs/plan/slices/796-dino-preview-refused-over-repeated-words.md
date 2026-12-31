@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Planned (2026-12-31).*
+*In progress (claimed).*
 
 **Untried:** none
 
