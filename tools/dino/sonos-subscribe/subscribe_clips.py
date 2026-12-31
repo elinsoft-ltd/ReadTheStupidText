@@ -4,7 +4,7 @@
   python tools/dino/sonos-subscribe/subscribe_clips.py upload [--lang fa] [--dry-run] [--out artifacts/sonos-subscribe]
 
 The texts are `SUBSCRIBE_MESSAGES` in `worker/sonos-labels.ts` (read from that file, so the clip and the text cannot drift).
-`render` speaks each text with the apps' narrator voice (Gemini TTS through tools/dino/premade-audio, the voice and style of a book's
+`render` speaks each text with the apps' narrator voice (Gemini TTS by batch through tools/dino/premade-audio, the voice and style of a book's
 `audio-cast.json` narrator, plus the apps' accent line for Farsi) and encodes an AAC `.m4a`; a clip that already exists is kept (so a rerun after a
 partial failure does not respend Gemini requests; after a text fix, delete that language's `subscribe-<lang>.m4a` and render again). `upload` puts each clip in R2 as
 `dinoreader/sonos/subscribe-<language>.m4a` in the bucket `readthestupidtext-downloads` (the Worker's DOWNLOADS binding) with `wrangler r2 object put --remote`.
@@ -34,7 +34,6 @@ BUCKET = "readthestupidtext-downloads"
 KEY_PREFIX = "dinoreader/sonos/subscribe-"
 CONTENT_TYPE = "audio/mp4"
 WRANGLER_TIMEOUT_SECONDS = 180
-STOP_CODES = (401, 403, 429)  # a bad key or a quota: every further language would fail the same way
 LANGUAGES = "en ar da de es fa fi fr hi it ja ko nb nl pl pt ro ru sv tr uk zh".split()
 
 
@@ -91,34 +90,15 @@ def styled(language):
     return f"{NARRATOR_STYLE}{audio_cast.ACCENT_JOINER}{accent}" if accent else NARRATOR_STYLE
 
 
-def render_one(adapter, encode, ffmpeg, language, text, out, fatal=None):
-    """Renders one clip; `fatal`, when given, gets the language appended on a quota or auth failure (the caller stops the loop)."""
-    target = clip_path(out, language)
-    if os.path.isfile(target):
-        print(f"kept {target}", flush=True)
-        return True
-    base = os.path.join(out, f"subscribe-{language}")
-    result = adapter.render(text, NARRATOR_VOICE, base, styled(language))
-    if result.status != "ok":
-        print(f"FAILED {language}: {result.detail}", flush=True)
-        if fatal is not None and (result.daily_limit or result.code in STOP_CODES):
-            fatal.append(language)
-        return False
-    try:
-        encode.to_m4a(ffmpeg, result.path, target)
-    except encode.EncodeError as error:
-        print(f"FAILED {language}: {error}", flush=True)
-        return False
-    finally:
-        if os.path.isfile(result.path):
-            os.remove(result.path)
-    print(f"rendered {target}", flush=True)
-    return True
+def state_path(messages, out):
+    """The pending batch of a run. A --lang run has its own file, so it never drops the other languages' results of a full run that is still pending."""
+    only = f"-{next(iter(messages))}" if len(messages) == 1 else ""
+    return os.path.join(out, f"batch-state{only}.json")
 
 
 def run_render(messages, out, dry_run):
     todo = {k: v for k, v in messages.items() if not os.path.isfile(clip_path(out, k))}
-    print(f"{len(todo)} of {len(messages)} clips to render into {out} ({len(todo)} Gemini requests)", flush=True)
+    print(f"{len(todo)} of {len(messages)} clips to render into {out} ({len(todo)} Gemini requests, by batch)", flush=True)
     if dry_run:
         for language, text in todo.items():
             print(f"  would render {language}: {text}")
@@ -133,21 +113,22 @@ def run_render(messages, out, dry_run):
     if adapter.missing():
         print("skipped: no key (" + ", ".join(adapter.missing()) + ")")
         return 2
-    os.makedirs(out, exist_ok=True)
-    return render_all(adapter, encode, ffmpeg, messages, out)
+    return render_missing(adapter, ffmpeg, todo, out, state_path(messages, out))
 
 
-def render_all(adapter, encode, ffmpeg, messages, out):
-    failed, fatal, left = [], [], []
-    for language, text in messages.items():
-        if fatal:
-            left.append(language)
-        elif not render_one(adapter, encode, ffmpeg, language, text, out, fatal):
-            failed.append(language)
-    if fatal:
-        print("stopped: quota or key problem at " + fatal[0] + "; not tried: " + (", ".join(left) or "none"), flush=True)
-    print("failed: " + ", ".join(failed) if failed else "all rendered", flush=True)
-    return 1 if failed else 0
+def render_missing(adapter, ffmpeg, todo, out, state):
+    """One batch job for the missing clips (generate.LooseRunner); the same command resumes a job that is still pending."""
+    import audio_cast
+    import generate
+    generator = generate.Generator(adapter, None, out, "sonos", "subscribe", ffmpeg=ffmpeg, readonly=True)
+    pieces = [(f"subscribe-{language}", text, audio_cast.Delivery(NARRATOR_VOICE, styled(language), "")) for language, text in todo.items()]
+    summary = generate.render_loose(generate.LooseRunner(generator, state), pieces)
+    generate.print_notes(summary)
+    if summary.stopped:
+        print(f"stopped: {summary.stopped}", flush=True)
+    failed = [language for language in todo if not os.path.isfile(clip_path(out, language))]
+    print("not rendered: " + ", ".join(failed) if failed else "all rendered", flush=True)
+    return summary.exit_code or (1 if failed else 0)
 
 
 def unusable_clips(messages, out):

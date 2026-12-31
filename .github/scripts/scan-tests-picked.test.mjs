@@ -48,6 +48,7 @@ const LISTS = {
   'worker/stories-catalogue.test.mjs': ['worker/zz-new.ts'],
   'tools/dino/content/part-e.test.mjs': ['tools/dino/content/zz-new.mjs'],
   'tools/dino/content/shared.test.mjs': ['tools/dino/content/zz-new.mjs'],
+  'tools/dino/google-batch-only.test.mjs': ['tools/dino/zz-new.mjs', 'tools/dino/premade-audio/zz-new.py', 'tools/dino/zz-new.ps1'],
   [`${DINO}StoreListChangeGuardTests.cs`]: [APP_CS],
   [`${DINO}DinoIconFilesTests.cs`]: ['site/dino/icon.png', 'alexa/skill-package/assets/zz-new.png', 'src/Dino/Branding/zz-new.png', 'tools/dino/promo/store/assets/images/dino-icon.png'], // pictures elsewhere select no test by type (ClaudeSkills Slice 564), so only the named ones are probed
   [`${DINO}NotifyAskWaitCountTests.cs`]: [`${APP}Resources/Strings/Features/NewBooksPushZz.resx`],

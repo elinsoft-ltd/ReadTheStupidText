@@ -18,8 +18,8 @@ sys.path.insert(0, HERE)
 
 import encode  # noqa: E402
 import generate  # noqa: E402
-import pacing  # noqa: E402
 import render_all  # noqa: E402
+import run_lock  # noqa: E402
 from adapter_gemini import Gemini  # noqa: E402
 from clip_manifest import refuse_shared_books  # noqa: E402
 from run_common import EXIT_ERRORS, EXIT_LOCKED, EXIT_NO_FFMPEG, EXIT_OK  # noqa: E402
@@ -141,7 +141,7 @@ def run_add(args, dump):
     if not ffprobe:
         print("ffmpeg and ffprobe are needed on PATH (or set $FFMPEG and $FFPROBE)", file=sys.stderr)
         return EXIT_NO_FFMPEG
-    with pacing.RunLock(args.out or generate.DEFAULT_OUT):
+    with run_lock.RunLock(args.out or generate.DEFAULT_OUT):
         unit = open_units([args.book], lambda _: [args.lang], args.out, dump)[0]
         target, measured = add_song(unit, args.clip, args.file, ffmpeg, ffprobe)
     print(f"added {args.clip} to {unit.name} at {target:.1f} LUFS ({f'matched to {measured} speech clips' if measured else 'no speech clip to match yet'})")
@@ -162,7 +162,7 @@ def main(argv=None, dump=render_all.dump_with_builder):
         render_all.build_builder()
     try:
         return run_list(args, dump) if args.command == "list" else run_add(args, dump)
-    except pacing.RunLocked as error:
+    except run_lock.RunLocked as error:
         print(str(error), file=sys.stderr)
         return EXIT_LOCKED
     except (ValueError, RuntimeError, OSError) as error:  # a bad cast or clip name, a file that is not a song, the shared read-only books

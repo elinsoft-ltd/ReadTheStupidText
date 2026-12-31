@@ -14,7 +14,6 @@ import audio_cast
 import batch
 import encode
 import generate
-import pacing
 import render_all
 import songs
 import test_premade_audio as base
@@ -107,16 +106,15 @@ class ClipChoiceTests(base.Base):
         self.assertEqual((3, 0), (self.generator().run(PIECES).cached, len(self.transport.requests)))
         self.assertEqual(song.name, self.recorded_clip())
         song.unlink()
-        self.assertEqual(1, generate.pending_count(self.generator(), PIECES))
         self.assertEqual(1, self.generator().run(PIECES).rendered)
         self.assertIn("gemini-tts", self.recorded_clip())
 
-    def test_the_batch_dry_run_asks_for_no_request_for_a_song(self):
+    def test_the_dry_run_asks_for_no_request_for_a_song(self):
         self.generator().run(PIECES[:2])
-        args = generate.parse_args(["--sentences", "x", "--batch", "--dry-run"])
-        self.assertIn("1 need a batch request", generate.batch_dry_run_line(args, self.generator(), PIECES))
+        args = generate.parse_args(["--sentences", "x", "--dry-run"])
+        self.assertIn("1 need a batch request", generate.dry_run_line(args, self.generator(), PIECES))
         self.put_song()
-        self.assertIn("0 need a batch request", generate.batch_dry_run_line(args, self.generator(), PIECES))
+        self.assertIn("0 need a batch request", generate.dry_run_line(args, self.generator(), PIECES))
 
     def test_the_lyrics_are_the_say_when_the_line_has_one(self):
         said = self.generator(say="دونِه", lang="fa")
@@ -125,9 +123,8 @@ class ClipChoiceTests(base.Base):
 
 class ChangedBookTests(base.Base):
     def unit(self):
-        pacer = pacing.Pacer(pacing.UsageLog(os.path.join(self.tmp, "usage.json"), clock=self.clock), 0, 0, 0, clock=self.clock, sleep=self.clock.sleep)
         folder = os.path.join(self.tmp, "a", "fa")
-        generator = generate.Generator(Gemini(environ=KEY, transport=FakeTransport()), cast_for(), folder, pacer, "a", "fa", generate.FORMAT_WAV, None, log=lambda *_: None)
+        generator = generate.Generator(Gemini(environ=KEY, transport=FakeTransport()), cast_for(), folder, "a", "fa", generate.FORMAT_WAV, None, log=lambda *_: None)
         runner = batch.BatchRunner(generator, os.path.join(folder, batch.STATE_NAME), clock=self.clock, sleep=self.clock.sleep)
         return render_all.Unit("a", "fa", PIECES, generator, runner)
 
