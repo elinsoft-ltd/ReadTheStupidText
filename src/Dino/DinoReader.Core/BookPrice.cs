@@ -77,3 +77,202 @@ public static class PriceBatches
         return [.. Enumerable.Range(0, (clean.Length + each - 1) / each).Select(i => clean.Skip(i * each).Take(each).ToArray())];
     }
 }
+
+/// <summary>Slice 775 part B: one book's offer for a store country, as our server's <c>/api/stories/apple-prices</c> answers it. Amounts are micro-units, dates are UTC; <see cref="ValidTo"/> is exclusive and null means no end.</summary>
+public sealed record AppleOffer(string ProductId, string Currency, long OfferMicros, DateTimeOffset ValidFrom, DateTimeOffset? ValidTo, long NormalMicros);
+
+/// <summary>
+/// Slice 775 part B: the iPhone's three-way check. StoreKit's price is always the one the buyer pays; our server's offer shows as an offer only when it is running now, its price equals StoreKit's price exactly
+/// (micro-units against StoreKit's decimal) and the currencies match, and its normal price is higher. Anything else leaves StoreKit's price as it is. Pure: the clock is passed in.
+/// </summary>
+public static class AppleOffers
+{
+    /// <summary>The offers of an answer body <c>{"offers":[...]}</c>; null when the body is not that (no answer). A malformed offer is skipped, never the others.</summary>
+    public static IReadOnlyList<AppleOffer>? Parse(string? body)
+    {
+        if (string.IsNullOrWhiteSpace(body))
+        {
+            return null;
+        }
+
+        try
+        {
+            using System.Text.Json.JsonDocument doc = System.Text.Json.JsonDocument.Parse(body);
+            if (doc.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object || !doc.RootElement.TryGetProperty("offers", out System.Text.Json.JsonElement list) || list.ValueKind != System.Text.Json.JsonValueKind.Array)
+            {
+                return null;
+            }
+
+            return [.. list.EnumerateArray().Select(ReadOffer).OfType<AppleOffer>()];
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            // no-fallback: a body that does not parse is no answer; StoreKit's price shows alone
+            return null;
+        }
+    }
+
+    private static AppleOffer? ReadOffer(System.Text.Json.JsonElement item)
+    {
+        if (item.ValueKind != System.Text.Json.JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        string? id = TextOf(item, "productId");
+        string? currency = TextOf(item, "currency");
+        DateTimeOffset? from = DateOf(item, "validFrom");
+        bool hasEnd = item.TryGetProperty("validTo", out System.Text.Json.JsonElement endElement) && endElement.ValueKind != System.Text.Json.JsonValueKind.Null;
+        DateTimeOffset? to = hasEnd ? DateOf(item, "validTo") : null;
+        if (string.IsNullOrEmpty(id) || string.IsNullOrEmpty(currency) || from is null || (hasEnd && to is null) || MicrosOf(item, "offerMicros") is not { } offer || MicrosOf(item, "normalMicros") is not { } normal)
+        {
+            return null;
+        }
+
+        return new AppleOffer(id, currency, offer, from.Value, to, normal);
+    }
+
+    private static string? TextOf(System.Text.Json.JsonElement item, string name) =>
+        item.TryGetProperty(name, out System.Text.Json.JsonElement value) && value.ValueKind == System.Text.Json.JsonValueKind.String ? value.GetString() : null;
+
+    private static long? MicrosOf(System.Text.Json.JsonElement item, string name) =>
+        item.TryGetProperty(name, out System.Text.Json.JsonElement value) && value.ValueKind == System.Text.Json.JsonValueKind.Number && value.TryGetInt64(out long micros) && micros >= 0 ? micros : null;
+
+    private static DateTimeOffset? DateOf(System.Text.Json.JsonElement item, string name) =>
+        TextOf(item, name) is { } text && DateTimeOffset.TryParse(text, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal, out DateTimeOffset parsed) ? parsed : null;
+
+    /// <summary>True when the offer is running at <paramref name="now"/>: began (inclusive) and not ended (exclusive).</summary>
+    public static bool IsRunning(AppleOffer offer, DateTimeOffset now) => offer.ValidFrom <= now && (offer.ValidTo is null || now < offer.ValidTo);
+
+    /// <summary>StoreKit's price with the offer's normal price added when the three-way check passes; the same price when it does not.</summary>
+    public static BookPrice Judge(BookPrice storeKit, AppleOffer? offer, DateTimeOffset now)
+    {
+        bool agrees = offer is not null && IsRunning(offer, now) && offer.NormalMicros > offer.OfferMicros
+            && storeKit.Amount is { } paid && paid == BookPrice.FromMicros(offer.OfferMicros)
+            && !string.IsNullOrWhiteSpace(storeKit.Currency) && string.Equals(storeKit.Currency, offer.Currency, StringComparison.OrdinalIgnoreCase);
+        return agrees ? storeKit with { NormalAmount = BookPrice.FromMicros(offer!.NormalMicros), Normal = null } : storeKit; // part D writes the crossed-out text from NormalAmount and Currency
+    }
+
+    /// <summary>Every book's StoreKit price judged against that product's offer; a product with no offer, and every price when there are no offers, stays as StoreKit gave it.</summary>
+    public static Dictionary<string, BookPrice> JudgeAll(IReadOnlyDictionary<string, BookPrice> details, IReadOnlyList<AppleOffer>? offers, DateTimeOffset now)
+    {
+        var judged = new Dictionary<string, BookPrice>(details, StringComparer.Ordinal);
+        foreach (AppleOffer offer in offers ?? [])
+        {
+            if (judged.TryGetValue(offer.ProductId, out BookPrice? price))
+            {
+                judged[offer.ProductId] = Judge(price, offer, now);
+            }
+        }
+
+        return judged;
+    }
+
+    /// <summary>The storefront's three letters from a StoreKit products answer (<c>"storefront"</c>), upper case; null when missing or not three letters.</summary>
+    public static string? StorefrontOf(string? answer)
+    {
+        try
+        {
+            using System.Text.Json.JsonDocument doc = System.Text.Json.JsonDocument.Parse(answer ?? string.Empty);
+            return doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object && TextOf(doc.RootElement, "storefront") is { Length: 3 } code && code.All(char.IsAsciiLetter) ? code.ToUpperInvariant() : null;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            // no-fallback: an answer that does not parse has no storefront; Judge already calls it a failed read
+            return null;
+        }
+    }
+
+    /// <summary>True when two lists hold the same offers in the same order.</summary>
+    public static bool Same(IReadOnlyList<AppleOffer>? a, IReadOnlyList<AppleOffer>? b) => (a ?? []).SequenceEqual(b ?? []);
+}
+
+/// <summary>
+/// Slice 775 part B4: the offers per store country, asked beside a price read and never waited for. <see cref="Apply"/> judges StoreKit's current prices against what is kept (so an answer that comes after the price or the
+/// storefront changed is judged against the current one); <see cref="Ask"/> starts one background ask per country at a time and not again within <see cref="Fresh"/>, and tells <c>changed</c> only when the kept offers differ.
+/// A failed or late ask leaves what is kept. The pure part: the fetch and the clock are passed in.
+/// </summary>
+public sealed class AppleOfferFeed(Func<string, CancellationToken, Task<IReadOnlyList<AppleOffer>?>> fetch, Func<DateTimeOffset> clock, Action changed)
+{
+    /// <summary>How long an ask (answered or not) is not repeated for the same country.</summary>
+    public static readonly TimeSpan Fresh = TimeSpan.FromMinutes(5);
+
+    /// <summary>The request's own bound: a slow server never holds anything, only its own background task.</summary>
+    public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
+
+    private readonly object _lock = new();
+    private readonly Dictionary<string, IReadOnlyList<AppleOffer>> _kept = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, DateTimeOffset> _askedAt = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _asking = new(StringComparer.Ordinal);
+
+    /// <summary>StoreKit's prices with what is kept for <paramref name="storefront"/> applied now; the same prices for an unknown storefront or nothing kept.</summary>
+    public Dictionary<string, BookPrice> Apply(IReadOnlyDictionary<string, BookPrice> details, string? storefront)
+    {
+        IReadOnlyList<AppleOffer>? offers = null;
+        if (storefront is not null)
+        {
+            lock (_lock)
+            {
+                _kept.TryGetValue(storefront, out offers);
+            }
+        }
+
+        return AppleOffers.JudgeAll(details, offers, clock());
+    }
+
+    /// <summary>Starts the ask for <paramref name="storefront"/> in the background and returns at once; the returned task ends with the ask (tests wait on it), nobody else does.</summary>
+    public Task Ask(string? storefront)
+    {
+        if (storefront is null || !TryBegin(storefront))
+        {
+            return Task.CompletedTask;
+        }
+
+        return Task.Run(() => AskAsync(storefront));
+    }
+
+    private bool TryBegin(string storefront)
+    {
+        lock (_lock)
+        {
+            if (_asking.Contains(storefront) || (_askedAt.TryGetValue(storefront, out DateTimeOffset at) && clock() - at < Fresh))
+            {
+                return false;
+            }
+
+            _asking.Add(storefront);
+            _askedAt[storefront] = clock();
+            return true;
+        }
+    }
+
+    private async Task AskAsync(string storefront)
+    {
+        IReadOnlyList<AppleOffer>? answer = null;
+        try
+        {
+            using var limit = new CancellationTokenSource(Timeout);
+            answer = await fetch(storefront, limit.Token);
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or HttpRequestException or IOException or TimeoutException)
+        {
+            // no-fallback: no answer keeps what is kept; StoreKit's price shows alone
+        }
+
+        bool differs = false;
+        lock (_lock)
+        {
+            _asking.Remove(storefront);
+            if (answer is not null)
+            {
+                differs = !AppleOffers.Same(_kept.GetValueOrDefault(storefront), answer);
+                _kept[storefront] = answer;
+            }
+        }
+
+        if (differs)
+        {
+            changed();
+        }
+    }
+}

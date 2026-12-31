@@ -118,9 +118,14 @@ Decided by this session (the first four were in the plan the owner answered with
 
 The probe and the job (once B1 and B2 here) are Slice 786 part E, items E1 to E3.
 
-- [ ] **B3.** `GET /api/stories/apple-prices?country=GBR`: that country's offers only, read from `product_prices` (the table holds two-letter countries, StoreKit gives three), cached for a short time; an unknown country gives an empty list.
-- [ ] **B4.** The iPhone app asks for its store country's offers beside the price read, never waits for it, and applies the three-way check above.
-- [ ] **B5.** Tests: another currency, a different current price, an offer that ended or has not begun, and no answer all show the current price only.
+- [x] **B3.** `GET /api/stories/apple-prices?country=GBR`: that country's offers only, read from `product_prices` (the table holds two-letter countries, StoreKit gives three), cached for a short time; an unknown country gives an empty list.
+- [x] **B4.** The iPhone app asks for its store country's offers beside the price read, never waits for it, and applies the three-way check above.
+- [x] **B5.** Tests: another currency, a different current price, an offer that ended or has not begun, and no answer all show the current price only.
+
+**Not yet verified (part B)**
+
+- [session] The live route `/api/stories/apple-prices?country=GBR` answers a real offer once the daily price job has stored one (never deployed from the cloud).
+- [session] On an iPhone build: the `price fields` trace line shows `storefront=GBR` and `normal=True` for a book with a running offer; the Swift `await Storefront.current` was not compiled here (no Mac).
 
 **C. The child's shelf and the end of the preview**
 
