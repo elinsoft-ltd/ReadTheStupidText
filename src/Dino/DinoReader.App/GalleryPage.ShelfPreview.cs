@@ -32,8 +32,7 @@ public partial class GalleryPage
 			return [];
 		}
 
-		StoreListing? saved = await _services.GetRequiredService<StoreClient>().SavedListAsync();
-		return saved?.Items ?? [];
+		return await _services.GetRequiredService<StoreClient>().ShelfListAsync(); // Slice 775 C1e (e): the full list when it is in memory, else the shelf index, else the full list
 	}
 
 	// Slice 775 C1c: what the tiles need per listed book, worked out off the main thread before ApplyBuiltShelf: the cover files already in the cache (one directory read, not one File.Exists a book) and the shown titles.
@@ -74,19 +73,28 @@ public partial class GalleryPage
 		bool plan = sales.SubscriptionActive;
 		string stored = Preferences.Default.Get(EverOnShelfKey, string.Empty);
 		IReadOnlyList<ShelfCover> covers = ShelfBooks.Build([.. onDevice.Select(story => new ShelfCopy(story.Id, story.SourceId, sales.IsLocked(story)))], listed, item => ShelfBooks.OpensInFull(true, item, owned, plan), ShelfEver.Parse(stored), JustBoughtBooks.Snapshot());
-		List<StoryTile> tiles = [];
-		foreach (ShelfCover cover in covers)
+		StoryTile? MakeTile(ShelfCover cover)
 		{
 			Story? copy = cover.StoryId is { } id ? byId.GetValueOrDefault(id) : null;
 			if (cover.Tap == ShelfTap.Read && copy is not null)
 			{
-				tiles.Add(StoryTile.From(copy, _library, _mode, translator.ShelfTitle(copy, titleLanguage)));
+				return StoryTile.From(copy, _library, _mode, translator.ShelfTitle(copy, titleLanguage));
 			}
-			else if (cover.Listed is null || !arriving.Contains(cover.Listed.Id))
+
+			if (cover.Listed is not null && arriving.Contains(cover.Listed.Id))
 			{
-				string title = cover.Listed is { } item ? prep.Titles.GetValueOrDefault(item.Id) ?? ShippedTitles.ShownInStore(item, titleLanguage) : translator.ShelfTitle(copy!, titleLanguage);
-				tiles.Add(StoryTile.Previewing(cover, copy, _library, cover.Listed is { } listedItem ? StoreCoverPath(listedItem, prep.CoversOnDisk) : null, _mode, title));
+				return null; // a book on its way stands as its dark cover
 			}
+
+			string title = cover.Listed is { } item ? prep.Titles.GetValueOrDefault(item.Id) ?? ShippedTitles.ShownInStore(item, titleLanguage) : translator.ShelfTitle(copy!, titleLanguage);
+			return StoryTile.Previewing(cover, copy, _library, cover.Listed is { } listedItem ? StoreCoverPath(listedItem, prep.CoversOnDisk) : null, _mode, title);
+		}
+
+		int end = FirstPartEnd(covers, dark.Count); // Slice 775 C1e (c): the first screenful now, the rest in later turns (GalleryPage.ShelfFirstPart.cs)
+		List<StoryTile> tiles = [.. covers.Take(end).Select(MakeTile).OfType<StoryTile>()];
+		if (end < covers.Count)
+		{
+			_pendingRest = new ShelfRest(covers, end, MakeTile);
 		}
 
 		RememberEverOnShelf(stored, onDevice);
@@ -136,6 +144,11 @@ public partial class GalleryPage
 
 		await Task.Delay(CoverRefreshDelayMs);
 		Interlocked.Exchange(ref _coverRefreshQueued, 0);
+		if (await RefreshShownCoversAsync())
+		{
+			return; // Slice 775 C1e (c): the rest of the shelf is still to come, so only the tiles on screen take their picture; a rebuild would build the whole list now
+		}
+
 		await RequestShelfRefresh(true);
 	}
 
@@ -153,12 +166,30 @@ public partial class GalleryPage
 	}
 
 	// A tap on a book that is not a family book: its preview, its download (a Plus member), or one calm line when it has no preview. It never opens the lock.
-	private Task OpenShelfCoverAsync(ShelfCover cover) => cover.TapResult switch
+	private async Task OpenShelfCoverAsync(ShelfCover cover)
 	{
-		ShelfTapResult.OpenPreview => _busy.RunAsync(() => OpenShelfPreviewAsync(cover.Listed!)),
-		ShelfTapResult.Download => DownloadAndOpenAsync(cover.Listed!),
-		_ => SayPreviewUnavailable(),
-	};
+		(ShelfTapResult result, StoreItem? item) = await FullTapAsync(cover);
+		await (result switch
+		{
+			ShelfTapResult.OpenPreview => _busy.RunAsync(() => OpenShelfPreviewAsync(item!)),
+			ShelfTapResult.Download => DownloadAndOpenAsync(item!),
+			_ => SayPreviewUnavailable(),
+		});
+	}
+
+	// Slice 775 C1e (e): a cover drawn from the shelf index is never acted on as it is. The tap first takes the book's full entry from the full list (a wait over 500 ms shows the page's wait); a book the full list no longer names gets the calm "no preview" line.
+	private async Task<(ShelfTapResult Result, StoreItem? Item)> FullTapAsync(ShelfCover cover)
+	{
+		ShelfTapResult result = cover.TapResult;
+		if (cover.Listed is not { } listed || !ShelfListIndex.IsEntry(listed) || result is not (ShelfTapResult.OpenPreview or ShelfTapResult.Download))
+		{
+			return (result, cover.Listed);
+		}
+
+		StoreClient client = _services.GetRequiredService<StoreClient>();
+		StoreItem? full = await _wait.RunAsync(WaitStage.GettingFile, AppResources.Preview_Waiting, canCancel: false, _ => client.FullEntryAsync(listed.Id));
+		return full is null ? (ShelfTapResult.PreviewUnavailable, null) : (new ShelfCover(cover.StoryId, full, cover.Tap, cover.IsNew).TapResult, full);
+	}
 
 	private Task SayPreviewUnavailable()
 	{

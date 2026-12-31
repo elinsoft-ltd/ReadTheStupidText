@@ -368,6 +368,7 @@ public partial class StorePage
 	private const double BookPriceSize = 22;
 	private static readonly Color BookPriceInk = Color.FromArgb("#2b2540");
 	private readonly BookOfferCounter _offerCounter = new();
+	private bool _blurbAtTheCards = true; // what the last draw asked PlaceBlurbInButtons for; the xaml's own place
 
 	// Slice 775d batch 3: a plain price stands at the card's right in an Auto column, at its full natural width; the offer look takes a full width row under the title, where it wraps and cuts nothing.
 	private void PlaceBookPriceHost(bool offer)
@@ -391,9 +392,10 @@ public partial class StorePage
 	// Slice 775d batch 3 (review #1): a buyer's page reads Preview, the blurb, then the cards (the mock); a page whose main button is Get, Get for free, Try again, the ring or a strip keeps its buttons above the blurb, which then ends the stack.
 	private void PlaceBlurbInButtons(bool atTheCards)
 	{
+		_blurbAtTheCards = atTheCards;
 		if (!ReferenceEquals(BookBlurb.Parent, BookButtons))
 		{
-			return; // Windows and two panes place it themselves (PlaceBookBlurb)
+			return; // a tablet, Windows and two panes place it themselves (PlaceBookBlurb)
 		}
 
 		BookButtons.Children.Remove(BookBlurb);

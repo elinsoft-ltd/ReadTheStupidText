@@ -17,7 +17,7 @@ Still true from the earlier cleanup checks:
 - The release tool pushes 13 Dino languages, not `en` or `de` (`LANGUAGES` in `.github/scripts/store-listings.mjs`), so those two Microsoft texts are changed by hand.
 - [Slice 444](444-dino-iphone-duo-store-screenshots-and-preview.md) B7c waited for the 1.150.6 App Store review, over on 2026-12-29 (public 05:52Z); use one new version for both its Duo pictures and item 4 if they meet.
 
-*In progress, 2026-12-31: the App Store send tool is built (PR #2890), and nothing has been sent to the App Store. Google Play was sent (02:26Z); the Microsoft Store has the existing languages only. Work left: the two owner steps under Not yet verified and what follows from them (the sends, items 4 to 7); items 2 and 3 are also still unticked.*
+*In progress, 2026-12-31: the App Store send tool is merged as PR #2890 (0f78a870f), and nothing has been sent to the App Store. Google Play was sent (02:26Z); the Microsoft Store has the existing languages only. Work left: the two owner steps under Not yet verified and what follows from them (the sends, items 4 to 7); items 2 and 3 are also still unticked.*
 
 **Starts after:** 28 December (UTC; offered from the 29th). The plan row's `starts after 2026-12-28` is what the night picker reads.
 
@@ -101,6 +101,7 @@ Screenshots: the pictures that say 22 languages, the Hindi set among them, come 
 - [ ] 5. Microsoft Store: listing texts only, once the published package has Hindi. Move the "Description, 22 languages" sections into `## Description` and add the seven languages to `LANGUAGES` in `.github/scripts/store-listings.mjs`, as `docs/store-listings/dino/microsoft.md` and Slice 664 part H say. That change makes the next release send them, so it merges only on the owner's ask for Microsoft. [Partner Center](https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/overview)
   - 2026-12-31: release run 52880327249 committed submission 1152921505702898917 (PreProcessing at about 02:10Z) with the existing languages' texts; it, pl, uk, ko, tr, ro and hi were left out because their titles are not reserved names; the English and German texts still say 15 languages. Next: find out whether names can be reserved by API, else hand the owner the Partner Center link, and send once no submission is pending.
   - 2026-12-31: Microsoft's documentation shows no API or command line for reserving a name, so it is a hand step (under Not yet verified). The docs describe it for a new product; its exact place for an existing app was not seen. Unused reservations are removed after three months.
+  - 2026-12-31 05:25Z, read in the owner's Chrome, signed in, nothing changed: the [names page](https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/names) (Product management > Manage app names) lists 17 names ("Dino Reader", "Dino Book Reader" and 15 "Dino: ..." titles) and none of the seven. Whether another product holds one of them was not checked. The overview page showed "Submission 203: Last modified on 12/31/2026" as live.
 - [ ] 6. Stop and ask the owner, one line per store (decision 4). Send only what he names, through the `store-listing` agent and the pipeline.
   - The asks (2026-12-29). No yes to putting an app version into public production was ever given (decision 3).
   - **Play:** send version 1.150.9 to production (public now 1.148.0) plus the listing texts in 22 languages (7 new listings), what's new and Slice 736's pictures saying 22? Nothing is in review there (read 2026-12-29 19:33 UTC), so this send replaces nothing. The texts are machine translations with no native read. Say too whether a correction of the price line in the listings (they name only the one-time price) goes in the same push or not. [Production](https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/tracks/production)
@@ -132,7 +133,7 @@ The store read APIs show the new public version with Hindi on Play and the App S
 #### Not yet verified
 
 - [owner] **You:** say "send the App Store listing" | Would send names, texts and pictures in 23 App Store languages (21 languages; Spanish and Portuguese twice) to a new version 1.152.3 of Dino Reader. Nothing is in review there now (read 2026-12-31 04:59Z). The texts are machine translations that no native speaker has read. The review submission is a separate step that needs its own yes. Link: https://appstoreconnect.apple.com/apps/6825053435/distribution
-- [owner] **You:** reserve the seven titles as names in Partner Center | Open https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/overview and reserve each title below as a name of the app. The menu position was not seen on your screen. Unused reservations are removed after three months.
+- [owner] **You:** reserve the seven titles as names in Partner Center | Open https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/names (menu: Product management > Manage app names). For each title below, paste it in "Name", press "Check availability", then "Reserve product name". Or say "reserve the seven names" and an agent does it in your Chrome. Read 2026-12-31 05:25Z: none of the seven is reserved for this app yet. A reserved name is lost if the app is not submitted with it within three months.
   ```text
   Dino: Libri e Storie Bambini
   Dino: Bajki dla dzieci
@@ -146,18 +147,7 @@ The store read APIs show the new public version with Hindi on Play and the App S
 
 #### Small review findings (not fixed)
 
-- .github/scripts/asc-listing.mjs:470 no progress line while a locale uploads its pictures and waits for Apple to process them (reviews/s732-2-b1-high.md #1)
-- .github/scripts/asc-listing.mjs:490 the dry run prints only the kind of change per locale, not which fields change (reviews/s732-2-b1-high.md #2)
-- .github/scripts/asc-listing.mjs:368 a new version is read at once; if Apple copies its localizations late, a create gets 409 and the run stops; a rerun repairs it (reviews/s732-2-b1-high.md #3)
-- .github/scripts/asc-listing.test.mjs:494 no test of a new version that inherits the live locales and pictures, a failed screenshot or a rejected upload (reviews/s732-2-b1-high.md #4)
-- .github/scripts/asc-listing.mjs:527 a dry run on an app with no version at all throws a TypeError instead of a refusal (reviews/s732-2-b1-high.md #5)
-- .github/scripts/asc-listing.mjs:294 read-back rests on Apple returning the same lowercase MD5; answered for the form by the read-only call under item 4, a real run is not proven (reviews/s732-2-b1-high.md #6)
-- .github/scripts/asc-listing.mjs:474 old pictures are deleted before the new ones are uploaded, so an interrupted run leaves a set partly empty; a rerun repairs it (reviews/s732-2-b1-high.md #7)
-- .github/scripts/asc-listing.mjs:196 git's stderr is discarded, so a read failure never names the picture or folder (reviews/s732-2-b1-high.md #8)
-- .github/scripts/asc-listing.mjs:315 `en-US`, `IOS` and `AFTER_APPROVAL` are inline strings, not named constants (reviews/s732-2-b1-high.md #9)
-- .github/scripts/test-map-selftests.test.mjs:101 the `test-map.mjs` citation points at an error message, not the line that reads the script (reviews/s732-2-check2-medium.md #1)
-- .github/scripts/test-map-selftests.test.mjs:120 the `path-length.ps1` citation points at a comment, one line above the load (reviews/s732-2-check2-medium.md #2)
-- .github/scripts/test-map-selftests.test.mjs:205 the `lint-flows.ps1` citation points at the step's `if:` line, one above the command (reviews/s732-2-check2-medium.md #3)
+- 12 lines, moved to docs/plan/small-findings.md
 
 ## Review
 

@@ -905,6 +905,10 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		{
 			using var span = MainThreadSpans.Measure(nameof(RebuildShelfAsync)); // the main-thread part of RefreshShelfAsync/RebuildShelfAsync (the rest of both awaits)
 			applied = ApplyBuiltShelf(stories, appLanguage, titleLanguage, stamps, listed, prep);
+			if (applied && _rest is null)
+			{
+				_services.GetRequiredService<StoreClient>().ShelfWhole(); // Slice 775 C1e (e): nothing was cut: the shelf is whole, the full list may load
+			}
 		});
 #if DEBUG
 		DinoReader.Testing.LayoutPassTrace.Note($"[Subscription] shelf rebuild ms={rebuildClock.ElapsedMilliseconds} applied={applied}"); // Slice 601: the main-thread time of one rebuild, next to the [Layout] slow lines the layout trace writes
@@ -935,6 +939,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 
 		using var span = MainThreadSpans.Measure(nameof(ApplyBuiltShelf));
+		DropShelfRest(); // Slice 775 C1e (c): a new build wins over a rest still to come; it builds the whole list
 #if DEBUG
 		ReorderLog($"shelf order {string.Join(",", stories.Select(s => s.Id))}");
 #endif
@@ -957,6 +962,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 
 		ApplyShelfEdit(built, stamps);
+		StartShelfRest(stamps); // Slice 775 C1e (c): the rest of a long child's shelf follows in later turns
 		ApplyShelfBanners();
 
 #if DEBUG

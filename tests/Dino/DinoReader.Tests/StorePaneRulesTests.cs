@@ -475,6 +475,29 @@ public class StorePaneRulesTests
         Assert.Contains("Insert(atTheCards ? BookButtons.Children.IndexOf(BookKeepGoingTitle) : BookButtons.Children.Count, BookBlurb);", StoreSource("StorePage.BookPage.cs"));
     }
 
+    // Slice 775 part D (slice line: the tablet is not designed, so its screen stays): only the tablet has the blurb, its two headings and the flags at full width under the header; every other shape keeps its own place.
+    [Theory]
+    [InlineData(StoreShape.Phone, false)]
+    [InlineData(StoreShape.Tablet, true)]
+    [InlineData(StoreShape.Windows, false)]
+    [InlineData(StoreShape.TwoPane, false)]
+    public void Only_a_tablet_has_the_blurb_under_the_header(StoreShape shape, bool under) =>
+        Assert.Equal(under, StoreLayout.SizesOf(shape, 867).BlurbUnderHeader);
+
+    [Fact]
+    public void A_tablet_book_page_puts_the_headings_the_blurb_and_the_flags_before_Inside_and_takes_them_back()
+    {
+        string shape = StoreSource("StorePage.Shape.cs");
+
+        Assert.Contains("if (s.BlurbUnderHeader) { PlaceBlurbUnderHeader(s); }", shape);
+        Assert.Contains("foreach (View view in (View[])[BookAboutTitle, BookBlurb, BookLanguagesTitle, BookLanguages]) { BookColumn.MoveInto(view, BookColumn.Children.IndexOf(BookInsideSection)); }", shape);
+        Assert.Contains("if (!s.BlurbUnderHeader) { TakeBackBookHeadings(); }", shape);
+        Assert.Contains("BookDetails.MoveInto(BookLanguages); } BookRightColumn.MoveInto(BookAboutTitle, 0); BookRightColumn.MoveInto(BookLanguagesTitle, 1);", shape);
+        // a shape change with the page open puts a phone's blurb back where the last draw had it
+        Assert.Contains("PlaceBlurbInButtons(_blurbAtTheCards);", shape);
+        Assert.Contains("_blurbAtTheCards = atTheCards;", StoreSource("StorePage.BookPage.cs"));
+    }
+
     // Slice 775d batch 3: the price in "This book" is one label with no FlexLayout around it (a FlexLayout in an Auto column measured too narrow and cut "$0.99" to "$0.9"); only the offer look wraps, on a full width row.
     [Fact]
     public void A_plain_price_is_one_label_and_only_an_offer_is_a_wrapping_line()

@@ -181,7 +181,7 @@
                     </Grid>
                 </Border>
             </VerticalStackLayout>
-            <CollectionView Grid.Row="2" x:Name="StoryList" AutomationId="GalleryStories" SelectionMode="None" ItemTemplate="{StaticResource Selector}">
+            <CollectionView Grid.Row="2" x:Name="StoryList" AutomationId="GalleryStories" SelectionMode="None" ItemsUpdatingScrollMode="KeepScrollOffset" ItemTemplate="{StaticResource Selector}">
                 <CollectionView.ItemsLayout>
                     <GridItemsLayout Orientation="Vertical" Span="2" HorizontalItemSpacing="12" VerticalItemSpacing="12" />
                 </CollectionView.ItemsLayout>

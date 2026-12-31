@@ -4,6 +4,29 @@ Findings the reviewers marked small and nobody promoted, moved here from each me
 
 All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/750-dino-feedback-loop-2026-12-24-leftovers.md`, item A5): 8 were already fixed and deleted, 388 are in its parts B to U. Lines held by Slice 704 part A, 719 or 746 stay in those slices' files. The lines open on 2026-12-30 are in Slice 780. A new section goes below, newest first.
 
+### Slice 775: Dino: new books on the child's shelf, the preview's end, the book page (part B)
+
+- src/Dino/DinoReader.Core/BookPrice.cs:257 `AskAsync` clears `_asking` only after a narrow catch; an unlisted exception keeps the country blocked for the session. Nothing shipped throws one: `AskAsync` in `AppleOfferClient` already turns Http, IO, timeout and cancel into null, and its Uri is a constant. If a platform handler ever throws another type (for example an ObjectDisposedException in a cancel race), `GBR` stays in `_asking`, `Ask` returns early for good, and the iPhone shows the plain price until restart. Fix: `try`/`finally` around the `_asking.Remove`, and a broad catch with a `// no-fallback:` reason. (reviews/s775b-b1-high.md #1) Not fixed: small, listed only by the gate's triage. Effect if it happened: that country's offers are not asked again until the app restarts, and the plain price shows.
+- src/Dino/DinoReader.Core/BookPrice.cs:244 A failed ask is stamped like an answered one, so it is not repeated for 5 minutes and a failure raises no re-read. Failure scenario: the first ask after launch times out on a weak network; the network recovers; the store page is reopened within 5 minutes; no new ask, so a running offer shows no crossed-out price until a later read. The 5-minute rule is written in the doc comment and in a test, and the safe state is StoreKit's price, so this is a choice to confirm, not wrong behaviour. Fix, if wanted: stamp `_askedAt` only on an answer, or use a 30 s back-off after a failure. (reviews/s775b-b1-high.md #2) Not fixed: small, listed only by the gate's triage. Effect: after a failed ask a running offer can stay unmarked for 5 minutes or more, with StoreKit's price shown.
+- worker/apple-prices.ts:80 One stored date that matches the job's shape check but is not a calendar date (for example `2026-13-45`) makes `isoOf` throw a RangeError inside `offersOf`, so the whole country answers 500 and every book of it loses its offer. `book-prices.ts` accepts any `\d{4}-\d{2}-\d{2}` shape, so only a bad date from the price job reaches it (the job writes Apple's own dates); nothing shipped writes one. Fix: `offerFor` returns null when `whenMs` of the offer's `valid_from` or `valid_to` is NaN. (reviews/s775b-b1-high.md #3) Not fixed: small, listed only by the gate's triage. Effect if a bad date were stored: no book of that country shows an offer; StoreKit's prices still show.
+- worker/apple-prices.ts:36 Kosovo is mapped from `XKX`, while this repo's own Apple country table (`worker/store-notifications/countries.ts`) writes Kosovo as `XKS`. If StoreKit's `countryCode` for Kosovo is `XKS`, `countryOf` returns null and a Kosovo buyer gets the plain price with no crossed-out price. Unconfirmed which code StoreKit gives (the job's own table `.github/scripts/book-prices-countries.mjs` also uses `XKX`, so the stored `XK` rows may exist); the effect is that one offer is not shown, never a wrong price. Fix: add `XKS: "XK"` and keep `XKX`. (reviews/s775b-b1-high.md #4) Not fixed: small, listed only by the gate's triage. Effect: if StoreKit says `XKS`, a buyer in Kosovo sees the plain price only.
+- src/Dino/DinoReader.App/Purchases/AppleOfferClient.cs:43 The catch lists four exception types; `AppleOffers.Parse` and the Uri build can throw others only on input nobody ships (a constant base address, a body that already parsed as JSON). Same cause as 1; fixing 1 with a broad catch in the feed covers it, so this needs no separate change. (reviews/s775b-b1-high.md #5) Not fixed: small, listed only by the gate's triage. Effect: none on shipped input; otherwise the same as the first line.
+
+### Slice 732: Dino: the stores get 22 languages
+
+- .github/scripts/asc-listing.mjs:470 no progress line while a locale uploads its pictures and waits for Apple to process them (reviews/s732-2-b1-high.md #1)
+- .github/scripts/asc-listing.mjs:490 the dry run prints only the kind of change per locale, not which fields change (reviews/s732-2-b1-high.md #2)
+- .github/scripts/asc-listing.mjs:368 a new version is read at once; if Apple copies its localizations late, a create gets 409 and the run stops; a rerun repairs it (reviews/s732-2-b1-high.md #3)
+- .github/scripts/asc-listing.test.mjs:494 no test of a new version that inherits the live locales and pictures, a failed screenshot or a rejected upload (reviews/s732-2-b1-high.md #4)
+- .github/scripts/asc-listing.mjs:527 a dry run on an app with no version at all throws a TypeError instead of a refusal (reviews/s732-2-b1-high.md #5)
+- .github/scripts/asc-listing.mjs:294 read-back rests on Apple returning the same lowercase MD5; answered for the form by the read-only call under item 4, a real run is not proven (reviews/s732-2-b1-high.md #6)
+- .github/scripts/asc-listing.mjs:474 old pictures are deleted before the new ones are uploaded, so an interrupted run leaves a set partly empty; a rerun repairs it (reviews/s732-2-b1-high.md #7)
+- .github/scripts/asc-listing.mjs:196 git's stderr is discarded, so a read failure never names the picture or folder (reviews/s732-2-b1-high.md #8)
+- .github/scripts/asc-listing.mjs:315 `en-US`, `IOS` and `AFTER_APPROVAL` are inline strings, not named constants (reviews/s732-2-b1-high.md #9)
+- .github/scripts/test-map-selftests.test.mjs:101 the `test-map.mjs` citation points at an error message, not the line that reads the script (reviews/s732-2-check2-medium.md #1)
+- .github/scripts/test-map-selftests.test.mjs:120 the `path-length.ps1` citation points at a comment, one line above the load (reviews/s732-2-check2-medium.md #2)
+- .github/scripts/test-map-selftests.test.mjs:205 the `lint-flows.ps1` citation points at the step's `if:` line, one above the command (reviews/s732-2-check2-medium.md #3)
+
 ### Slice 774: Dino: the lock asks once per visit, with a multiplication in words
 
 - src/Dino/DinoReader.App/Reading/PlaylistReading.cs:129 playlist next and previous lock the shelf (reviews/s774a-high.md #4)
@@ -17,6 +40,20 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 - src/Dino/DinoReader.App/App.xaml.cs:124 a recreated Android activity skips the late-sheet check (reviews/s774a-b3-medium.md #1)
 - src/Dino/DinoReader.App/GalleryPage.xaml.cs:510 a failed shelf refresh delays a story's "Locked." (reviews/s774a-b3-medium.md #2)
 - src/Dino/DinoReader.Core/LockVisit.cs:57 the 5 second wall-clock grace is unconfirmed (reviews/s774a-b3-medium.md #3)
+- src/Dino/DinoReader.App/ScreenReader.cs:31 only two exact Samsung accessibility service ids are known (reviews/s774b-medium-2.md #1)
+- src/Dino/DinoReader.App/GatePage.xaml.cs:824 wrong tries are unlimited (reviews/s774b-high.md #3)
+- src/Dino/DinoReader.Core/GateOrigin.cs:13 `store_tab`, `settings_tab` and `playlists_tab` are in the policy, but no code sends them (reviews/s774b-high.md #4)
+- src/Dino/DinoReader.Core/LockVisit.cs:10 the `lock_closed` detail `after_buying` is listed, but no app code sends it yet (not in a review file; see part A's open choice 2)
+- src/Dino/DinoReader.App/Resources/Strings/Features/Gate.fr.resx:7 the French question has a normal space before "?" (reviews/s774b-high.md #5)
+- src/Dino/DinoReader.App/GatePage.xaml.cs:209 on an open foldable every gap between the pad's columns is as wide as the crease gap (reviews/s774b-high.md #6)
+- src/Dino/DinoReader.App/Platforms/Windows/DinoKeyboard.cs:243 a digit character typed with Ctrl or AltGr held goes into the answer (reviews/s774b-high.md #7)
+- src/Dino/DinoReader.App/GatePage.xaml.cs:472 `gate_left` also counts leaving at the hold step (not in a review file)
+- src/Dino/DinoReader.App/App.xaml.cs:104 "went to the background" in the privacy text also covers a new window and the update page (not in a review file; the update page is also in part A's small findings)
+- src/Dino/DinoReader.App/GatePage.xaml.cs:821 the direction set repeats what `TextFlowHandlers` already does (reviews/s774b-medium.md #1)
+- src/Dino/DinoReader.App/GatePage.xaml.cs:821 a page-set direction could go stale after a later direct text write; none exists today (reviews/s774b-medium.md #2)
+- src/Dino/DinoReader.App/GatePage.xaml.cs:281 on the short card a right-to-left question aligns right while the English title stays left (reviews/s774b-medium.md #3)
+- tests/Dino/DinoReader.Tests/UiUsageGatePageTests.cs:138 the direction test only matches source text (reviews/s774b-medium.md #4)
+- tests/Dino/DinoReader.Tests/UiUsageGatePageTests.cs:105 the switch-control asserts check source text, not behaviour (reviews/s774b-medium-2.md #2)
 
 ### Slice 729: Dino: build the iOS app with Xcode 27.3
 

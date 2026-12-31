@@ -38,10 +38,14 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 775: Dino: new books on the child's shelf, the preview's end, the book page (part B) ([slice](slices/775-dino-shelf-preview-book-page.md))
+- [session] The route `/api/stories/apple-prices?country=GBR` is not live until a merge to `main` without the CI skip marker deploys the Worker; then it answers a real offer once the daily price job has stored one.
+- [session] On an iPhone build: the `price fields` trace line shows `storefront=GBR` and `normal=True` for a book with a running offer (needs the live route and a running offer; seen 2026-12-31 on the iPhone simulator, run 52917715340: `storefront=USA`).
+
 ### Slice 787: Dino: Google audio goes by batch only (half price), and no service listens to clips ([slice](slices/787-dino-audio-batch-only.md))
 - [session] The first real `--variants` run gives one job and one file per candidate, and Google's spend page shows it at the batch price.
 
-### Slice 786: Dino: the books live in database tables, the list answers at once, and the server's times reach Ninjalog (parts A, B, E, F and G) ([slice](slices/786-dino-books-in-database-tables.md))
+### Slice 786: Dino: the books live in database tables, the list answers at once, and the server's times reach Ninjalog (parts A, B, C, E, F and G) ([slice](slices/786-dino-books-in-database-tables.md))
 - [session] The next single-book sale shows as a `store` row in the analytics.
 - [session] A real `POST /api/stories/sync` with the key succeeds, and one without it is refused.
 - [session] A changed book that is published is in the tables at once.
@@ -55,16 +59,29 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] With the merged Worker live: after the first table update, the four free books have their `productId` again in the live list.
 - [session] With the merged Worker live: `dinoreader/book-list/list-v1.json` exists in the bucket.
 - [session] After a Workers Builds run of `main` succeeds, one run of `dino-book-prices.yml` is green and D1 `dino-stats` `product_prices` holds a normal price of every paid book for Apple and Google in GB.
+- [session] The deployed Worker behaves as the probe did: a hang-up on a slow request (a download over a weak connection) gives a `client_gone` row. Read `index=api_requests outcome=client_gone` once part C is live.
+- [session] The first live rows reach Ninjalog (right index, fields, `timestamp` read as the event time): read `index=api_requests` and `index=book_sync` after the deploy and the next hourly run.
+- [session] The day's row count against the Ninjalog plan limit once real numbers exist, and whether the cover sampling can go.
+- [session] The merge is batched, so part C is live only after a Workers Builds run of `main`: confirm that run before reading the first rows.
 
 ### Slice 784: Dino: one list of Farsi words the voice must be asked to say another way ([slice](slices/784-dino-farsi-say-words.md))
 - [session] The five joined clips (gol-baghali-cat 35 and 43, little-red-hen 3 and 97, love-from-seagull-island 24), and the clip fox-and-crow 11 now reuses, were not heard by a model: Gemini has answered "exceeded its monthly spending cap" since 2026-12-30 21:14.
 - [session] After the merge, the `dino-store.yml` run uploads the 15 books (run 52874787825 was still in progress when read on 2026-12-31).
 
-### Slice 774: Dino: the lock asks once per visit, with a multiplication in words (part A) ([slice](slices/774-dino-lock-once-per-visit.md))
+### Slice 774: Dino: the lock asks once per visit, with a multiplication in words ([slice](slices/774-dino-lock-once-per-visit.md))
 - [phone] A1 on the S21: the real buying sheet (which lifecycle events, open 3 minutes, password or bank screen), with a real store account and a test-track or released build; also confirms the 5 second `ResumeGrace`.
 - [owner] **You:** wait for the first iPhone build newer than 1.152.0 (dino-v1.152.0 does not hold PR 2837), install it from [TestFlight](https://testflight.apple.com/v1/app/6825053435), unlock the shelf, press Buy on a paid book, enter your password if asked, leave Apple's sheet open 3 minutes, then cancel it and say whether the shelf is still unlocked. After that an agent writes the result into Slice 774 A1. (read 2026-12-30: no iPhone attached to this PC and no tool drives its screen)
 - [session] After the first Microsoft Store release newer than 1.152.0 is installed on this PC (read 2026-12-30: installed Store app 1.150.16.0, and dino-v1.152.0 does not hold PR 2837), an agent unlocks the shelf, opens the buying sheet of a paid book, leaves it 3 minutes, cancels without buying and records whether the shelf is still unlocked: https://apps.microsoft.com/detail/9N9VHRLCZXN5 . A password or bank screen is the owner's to do if the sheet asks for one.
 - [session] The lock flows on an iPhone build: the code compiles, nothing ran on iOS.
+- [phone] Part B: the exact 3 minute wait in the Store with no touch (130 s was tested).
+- [phone] Part B: the look of the hold card and the question on the Android layouts (only the Windows ones were looked at).
+- [phone] Part B: a physical keyboard on the gate on an Android tablet and on an iPad (the iPad part needs an iPad or an iOS simulator run).
+- [phone] Part B: what TalkBack, VoiceOver and Narrator actually say on the gate, and Samsung's Universal Switch on a real phone.
+- [session] Part B: the gate at 225% text size on Windows.
+- [phone] Part B: the number pad on a foldable.
+- [session] Part B: VM checks not run: `dino-lock-chip-repeat`, `dino-record`, `dino-reorder`, `dino-old-user-tour`, `dino-store-cancel`, `dino-animal-sound`, `dino-desktop-polish`, `dino-store-shots`.
+- [phone] Part B: Android flows not run: `dino-landscape-gate`, `dino-tablet-upright-cards-gate`.
+- [owner] **You:** once a release holds PR 2881, open the lock in the app ([TestFlight](https://testflight.apple.com/v1/app/6825053435) or [Microsoft Store](https://apps.microsoft.com/detail/9N9VHRLCZXN5)), read the question once in Farsi and once in English, and say if a word is wrong.
 
 ### Slice 782: Dino: the spoken "story of" lines have wrong grammar in five languages ([slice](slices/782-dino-story-of-lines-grammar.md))
 - [session] The 250 new story-of clips (de, fr, it, pt, pl) were made and matched by hash, not heard. Among them, in pt and pl, the `destination-seagull-island` title has its own colon, so both lines carry two colons ("Agora, a história: Destino: Ilha das Gaivotas."): worth one listen.
@@ -511,7 +528,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Part H: look at the new "For parents" row on elinsoft.co.uk/dino in a browser, with the live read after elinsoft-site PR 17 merges. (live check 2026-12-26: unreachable: elinsoft-site PR 17 is still open) (live check 2026-12-29: release not live)
 
 ### Slice 732: Dino: the stores get 22 languages ([slice](slices/732-dino-stores-22-languages.md))
-- [session] Owner, 2026-12-31: "732: all" stores: Google Play, App Store and Microsoft Store. Google Play sent and read back 2026-12-31 02:27Z; what is left for the other two is in the slice's items 4 and 5.
+- [owner] **You:** say "send the App Store listing" | Would send names, texts and pictures in 23 App Store languages (21 languages; Spanish and Portuguese twice) to a new version 1.152.3 of Dino Reader. Nothing is in review there now (read 2026-12-31 04:59Z). The texts are machine translations that no native speaker has read. The review submission is a separate step that needs its own yes. Link: https://appstoreconnect.apple.com/apps/6825053435/distribution
+- [owner] **You:** reserve the seven titles as names in Partner Center | Open https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/names (menu: Product management > Manage app names). For each title, paste it in "Name", press "Check availability", then "Reserve product name". Or say "reserve the seven names" and an agent does it in your Chrome. Read 2026-12-31 05:25Z: none of the seven is reserved for this app yet. A reserved name is lost if the app is not submitted with it within three months. Titles: `Dino: Libri e Storie Bambini`; `Dino: Bajki dla dzieci`; `Dino: казки та книги дітям`; `Dino: 읽어 주는 동화책`; `Dino: Çocuk Masalları`; `Dino: Povești pentru copii`; `Dino: बच्चों की कहानियाँ`.
+- [session] A real `--apply` run of `asc-listing.mjs` and its read-back: after the owner's go for the App Store send.
 
 ### Slice 706: Dino: the caption card on the upright reading page cuts the next line in half ([slice](slices/706-dino-reading-page-caption-card-cuts-next-line.md))
 - [cloud] iOS on a device or simulator (compiled only). (live check 2026-12-29: release not live)
@@ -1049,7 +1068,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 504: Dino for ages 1 to 9, Apple Kids category and the iOS resubmission ([slice](slices/504-dino-ages-1-to-9-and-apple-kids-category.md))
 - [chrome] What is in review on the Play tracks before the screenshot push: https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing
-- [session] Owner, 2026-12-31: "504: yes!" to pushing the Dino screenshots to the App Store and Google Play. Google Play sent 2026-12-31 02:26Z (504 pictures, read back in the staged edit); the App Store half waits on the tool of Slice 732 item 4.
+- [session] Owner, 2026-12-31: "504: yes!" to pushing the Dino screenshots to the App Store and Google Play. Google Play sent 2026-12-31 02:26Z (504 pictures, read back in the staged edit); the App Store half goes with Slice 732 item 4's send tool (merged, PR #2890; nothing sent, waits for the owner's yes).
 - [phone] **You:** the device test linked Dino to your Sonos household; remove it in the Sonos app if unwanted (your call: an agent removes it on the S21 only when you ask). (live check 2026-12-29: release not live)
 ### Slice 499: Dino: the illustrator hands Gemini driving to a Haiku agent ([slice](slices/499-illustrator-haiku-drawer.md))
 - [session] One live page group through `gemini-draw` in the owner's Chrome: `__resumeDraw` after a 45 s cut, the refusal and limit lines, and the `SAVED` line feeding `picture-files.ps1`. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time)) (live check 2026-12-29: release not live)

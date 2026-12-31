@@ -177,7 +177,7 @@ onFlowComplete:
     id: StoreBookPreview
     childOf:
       id: StoreBookPage
-# Slice 775d: the blurb stands between the preview and the cards, so the page may need a scroll to Buy and back up.
+# Slice 775d: a tablet keeps its own screen (the blurb at full width under the header); the cards of part D may still need a scroll to Buy and back up.
 - scrollUntilVisible:
     element:
       id: StoreRowBuy
