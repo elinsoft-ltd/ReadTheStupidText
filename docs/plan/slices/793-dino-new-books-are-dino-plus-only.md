@@ -41,7 +41,7 @@ Also agreed: the product step and the wait leave the skill and the jobs; product
 - [ ] **B4.** `dino_plus_opened` carries the book when opened from a book page (preview end included), and `purchase` of a subscription carries that book; each with its test; the catalogue says so.
 
 **C. Site and store text drafts**
-**Touches, part C:** `site/dino/index.html` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `site/dino/books.html` (under 20 lines), `docs/store-listings/dino/` (whole folder: drafts) (under 20 lines)
+**Touches, part C:** `site/dino/index.html` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `site/dino/books.html` (under 20 lines), `worker/catalogue.test.mjs` (under 20 lines), `docs/store-listings/dino/` (whole folder: drafts) (under 20 lines)
 **Waits for:** none
 
 - [ ] **C1.** `index.html` and `privacy.html` say "some books" are sold one by one; `books.html` shows Dino Plus, not a price, for a paid book with no `productId`.

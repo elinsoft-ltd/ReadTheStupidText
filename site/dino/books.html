@@ -124,6 +124,7 @@
   // PURE-START: no DOM in here; worker/catalogue.test.mjs runs this block under node.
   var DEFAULT_LANGUAGE = "en";
   var DEFAULT_PRICE = "$0.99 / €0.99 / £0.99";
+  var SUBSCRIPTION_NAME = "Dino Plus"; // the same name in every language, as in the apps
   var ALIASES = { no: "nb", nn: "nb" };
   var LANGUAGES = {
     en: { name: "English", dir: "ltr", s: { title: "All the books", lede: "Every book in the Dino: Kids Books & Stories story store. This page only lists them: books are chosen and read in the app.", free: "Free", ages: "Ages", pages: "Pages", minutes: "Minutes", getApp: "Get it in the app", loading: "Loading the books…", error: "The books could not be loaded.", retry: "Try again", cancel: "Cancel", cancelled: "Loading was cancelled.", language: "Language", empty: "No books yet.", home: "Home" } },
@@ -185,11 +186,12 @@
     return { known: true, paidEnabled: paid, price: price };
   }
 
-  // What to show next to a book: its price, or "Free" in the page language; nothing (empty label) while the config is unknown.
+  // What to show next to a book: its price, "Dino Plus" when it has no product of its own (Slice 793), or "Free" in the page language; nothing (empty label) while the config is unknown.
   function priceLabel(story, config, code) {
     if (!config.known) return { free: false, label: "" };
     var paid = config.paidEnabled && story.access === "paid";
-    return { free: !paid, label: paid ? config.price : text(code, "free") };
+    if (!paid) return { free: true, label: text(code, "free") };
+    return { free: false, label: story.productId ? config.price : SUBSCRIPTION_NAME };
   }
 
   function mapEntry(map, code) {
