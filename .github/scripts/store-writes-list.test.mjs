@@ -20,6 +20,7 @@ const LIST = JSON.parse(readFileSync(path.join(REPO, '.claude', 'store-writes.js
 // reports that needs no guarding is named here with the reason, after reading its code (2026-12-18).
 const NOT_WRITERS = {
   '.github/scripts/asc-confirm-build.mjs': 'only lists builds (GET) through the shared App Store Connect client',
+  '.github/scripts/book-prices.mjs': 'only reads prices from the stores (GET; the sign-in posts aside) and posts them to our own Worker; it imports the store clients of store-products.mjs but calls none of their writers (Slice 786 E2)',
   '.github/scripts/book-store-ready.mjs': 'read-only check that a new book can be bought',
   '.github/scripts/publish-store-books.mjs': 'uploads free story packs to the downloads R2 bucket, not to a store',
   '.github/scripts/upload-worker-secrets.mjs': 'sends Worker secrets to Cloudflare, not to a store',

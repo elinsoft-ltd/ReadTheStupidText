@@ -280,3 +280,5 @@ The call is refused without the key `BOOK_SYNC_TOKEN`, which must be set in two 
 2. the Worker secret `BOOK_SYNC_TOKEN` (`wrangler secret put`, or `upload-worker-secrets.mjs`).
 
 Until the Worker has it the route answers 401 and that step fails the publish job; the hourly update does not need it. A check by hand: the last run is in the `meta` table, keys `book_sync_last_run` and `book_sync_last_result`.
+
+Prices (Slice 786 part E): `dino-book-prices.yml` runs once a day (and by hand), reads Apple, Google Play and Microsoft (GET only) and posts each store's per-country prices to `/api/stories/prices` with the same key, which fills `store_countries` and `product_prices`; it adds no secret or variable beyond those `dino-book-store-products.yml` uses plus `BOOK_SYNC_TOKEN`. A failed store keeps its old rows and the run ends red naming it.
