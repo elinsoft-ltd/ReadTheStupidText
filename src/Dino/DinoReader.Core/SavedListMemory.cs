@@ -83,6 +83,24 @@ public sealed class SavedListMemory
         }
     }
 
+    /// <summary>
+    /// Runs <paramref name="action"/> under the same lock as <see cref="Save"/>, only while <paramref name="items"/> is still the list in memory (a save that came meanwhile wins, and the action is dropped).
+    /// The action must not wait for the main thread or for a gate. Slice 775 C1e: the shelf index of a list read from the file is written this way, so it never describes an older list than the file.
+    /// </summary>
+    public bool RunIfCurrent(IReadOnlyDictionary<string, StoreItem> items, Action action)
+    {
+        lock (_gate)
+        {
+            if (!ReferenceEquals(_current, items))
+            {
+                return false;
+            }
+
+            action();
+            return true;
+        }
+    }
+
     private Task<IReadOnlyDictionary<string, StoreItem>> Begin()
     {
         lock (_gate)
