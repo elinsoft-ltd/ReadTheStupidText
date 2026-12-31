@@ -1,6 +1,8 @@
 # Slice 663 — Dino: remove every trace of the old on-device voice packs, and fix the wrong language counts
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-31 (Outstanding work line for this slice): still open, `git grep -n "own packs" origin/main -- .claude` prints line 3 of both files (4c07268b8).*
+
 *Plan-cleanup check 2026-12-27 (Outstanding work line for this slice): still open, `git grep -n "own packs" origin/main` on the two files prints line 3 of both (c7438ef5a).*
 
 *Plan-cleanup check 2026-12-23 (Outstanding work line for this slice): still open. `git grep -n "own packs" origin/main -- .claude/skills/voice-pick .claude/agents/voice-pick.md` prints line 3 of both files; `user-says` finds no message about it. The slice stays closed; the reword stays an Outstanding work line.*

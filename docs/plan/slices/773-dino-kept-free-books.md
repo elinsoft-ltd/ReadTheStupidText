@@ -1,7 +1,9 @@
 ### Slice 773 — Dino: people who already have the free books keep them, and new users get two others
 **Product:** Dino
 
-*Planned: parts A (PR #2818, 23b95abed), B (PR #2815, 2bfa43bed) and C (PR #2814, 7c444253a) are merged; left: A6 (buildable) and the owner's go for the free list change (C3).*
+*2026-12-31 cleanup check (verdict: keep open, for A6 only): A6 is still not built (`FetchAudioPackAsync` in `DinoTestCommands.cs` on `origin/main` has no kept-free step). The free list change waits on the owner's go and is not this slice's work (moved to *Outstanding work* in `plan.md`). The "no release holds part A" blocker of 2026-12-30 is over in part: `dino-v1.152.3` holds A and B and Microsoft serves 1.152.3.0; the App Store (1.150.6) and the Google Play page (1.150.18) do not have it. Minimum versions are not raised (android and ios 1.140.4, windows 1.149.0), the 4 books are still free on the live list, and their products are missing on Google Play and the App Store (Microsoft unverified; Play's answer for X Marks was HTTP 503).*
+
+*Planned: parts A (PR #2818, 23b95abed), B (PR #2815, 2bfa43bed) and C (PR #2814, 7c444253a) are merged; left: A6 (buildable). The owner's go for the free list change (C3) is in Outstanding work.*
 
 split-ok: the owner asked on 2026-12-30 to "split the work into slices"; this one must be released before the free list changes, the five others need not wait for that.
 
@@ -169,6 +171,8 @@ Decided by this session, shown in the plan the owner answered with "plan it":
 
 **The publisher will not protect these 4.** Its hold (`holdUnsellable`) covers only new books, so merging the change publishes them as paid even with no product to buy. None of the 4 had a product in any store on 2026-12-30 (a pending Microsoft add-on would not show). Step 3 must be proven before step 4.
 
+*Read 2026-12-31: `dino-v1.152.3` (and `dino-ios-v1.152.3`) holds A and B; Microsoft serves 1.152.3.0, the App Store 1.150.6 and the Google Play page 1.150.18, both without A. Step 3's proof line: Google Play and App Store `missing` for all four (exit 1).*
+
 1. **The release with parts A and B is out in all three stores** (A and B are merged, PRs #2818 and #2815; no release with them is confirmed). B's Worker is live (Workers Builds succeeded on 47fa853a8, read 2026-12-30). No `dino-v` release holds part A (23b95abed) yet (read 2026-12-30): this is the first blocker. `release-dino.yml` sends Play to the internal track only; Play production and the App Store (`appstore-submit.yml`) need the owner's go. See it done, per store: App Store `https://itunes.apple.com/lookup?id=6825053435&country=gb` (`results[0].version`); Play `https://play.google.com/store/apps/details?id=uk.sirous.dinoreader` (read off the page, not an API); Microsoft `https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds=9N9VHRLCZXN5&market=US&languages=en-us` (`PackageFullName`).
 2. **Raise the minimum app version to that release (live config write, owner's go).** It is `dinoreader/config.json` in the R2 bucket `readthestupidtext-downloads` (keys `android`, `ios`, `windows`, each `minVersion`, `latestVersion`). Read the live file with `npx wrangler r2 object get readthestupidtext-downloads/dinoreader/config.json --file config.json --remote` (without `--remote` wrangler reads its local copy), raise each `minVersion`, then `npx wrangler r2 object put readthestupidtext-downloads/dinoreader/config.json --file config.json --remote`. See it done on `https://dinoreader.sirous.uk/api/app-config`. A bad file means no forced update. Read 2026-12-30: android 1.140.4, ios 1.140.4, windows 1.149.0 (its `latestVersion` 1.136.3 is below its own minimum).
 3. **Put the 4 products on sale in all three stores (store writes, owner's go).** Product ids: `uk.sirous.dinoreader.book.` plus `gingerbread_man`, `three_little_pigs`, `lion_and_mouse`, `x_marks_the_treasure`. The scripts need a content folder where the books are already paid (on today's content they refuse), so first make one, with nothing committed or pushed:
@@ -227,6 +231,8 @@ The products of The Little Red Hen and The Tortoise and the Hare stay on sale: n
 
 - 2 lines, moved to docs/plan/small-findings.md
 
+*2026-12-31: moved to Outstanding work in `plan.md` (an owner step, not this slice's work). First blocker now: part A is not yet on the App Store or in Google Play production; the line below is the 2026-12-30 record.*
+
 **You:** give the go for the free list change | first blocker (read 2026-12-30): no `dino-v` release holds part A (23b95abed) yet; after that, the part A release out in all three stores, then the raised minimum app version, then the four products on sale, then the change; follow *Changing the free list (C3)* above, where each live or store write needs your go.
 
 ## Verification
@@ -256,7 +262,7 @@ Part B.
 - [phone] Part A: The Lion and the Mouse and X Marks the Treasure were not on a device (the test store does not have them; unit tests cover them).
 - [phone] Part A: the Worker download with the `X-Kept-Free` header was not exercised on a device.
 - [phone] Part A: the Buy button of a kept book on a new phone was not pressed by the new check.
-- [session] Part A, left for the PC: `BookSales.Kept.cs` (`IsKeptForRequest` and the `IsKeptAndSold` comment no longer describe the request-time answer) and `StoreFileProof.cs` (the `IsKeptRequest` comment still says "no proof") are claimed by open PR #2816's glob and were not edited; only their comments are stale.
+- (2026-12-31: PR #2816 merged on 2026-12-30, so the claim named here is gone; this is stale comment text, not a check, and is carried in `docs/plan/small-findings.md`.) [session] Part A, left for the PC: `BookSales.Kept.cs` (`IsKeptForRequest` and the `IsKeptAndSold` comment no longer describe the request-time answer) and `StoreFileProof.cs` (the `IsKeptRequest` comment still says "no proof") are claimed by open PR #2816's glob and were not edited; only their comments are stale.
 
 
 #### Small review findings (not fixed)

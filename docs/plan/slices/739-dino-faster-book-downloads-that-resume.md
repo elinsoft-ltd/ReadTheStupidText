@@ -1,6 +1,8 @@
 ### Slice 739 — Dino: book downloads are not held back by the store page, and carry on after a dropped connection
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-31, the Watch line: fired, the counts not yet read. App Store (GB) serves 1.150.6, the public Play page 1.150.18, the Microsoft Store 1.152.3, so all three are 1.150 or later. The Ninjalog query was blocked by the permission check in the cleanup agent's session, so nothing is known about download times or resumes yet; the read is due.*
+
 *Plan cleanup 2026-12-27, the Watch line: not fired for the phones. Read today: App Store (GB) 1.149.1, public Play page 1.148.0; only the Microsoft Store serves 1.150 or later (1.150.11).*
 
 *Plan cleanup 2026-12-26: keep open (C1, C2, D1-D8). Read today: `origin/main` 307dd3b17 has no `download_cancel_*` or `store_download_ended` and the book page's Cancel still shows only in the purchase wait, so part D is not built; no open PR builds this slice; the picker holds it back only for a clash (PR #2624, `.claude/test-map.json`), not for a wait. App Store 1.149.1 and public Play 1.148.0, so the Watch line in `plan.md` stands.*

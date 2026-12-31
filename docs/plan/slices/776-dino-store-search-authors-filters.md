@@ -1,6 +1,8 @@
 ### Slice 776 — Dino store: search in every story language, author pages, new rows and filters
 **Product:** Dino
 
+*Plan check 2026-12-31: keep open, nothing of parts A, B or C is built (no `authorNames`, search, author page or `author-names` skill on `origin/main`; no open claim). Part A's wait is over: Slice 786 part B is merged (PR #2877; its live checks are still open in that slice). Part C now waits only on Slice 775 part E: part A there is merged (PRs #2825, #2828), part E is not built. The `Starts after` line said "part A: Slice 786 part B" and "part C: Slice 775 parts A and E" before.*
+
 *Planned.*
 
 split-ok: the owner asked on 2026-12-30 to "split the work into slices"; search and authors are useful on their own.
@@ -11,7 +13,7 @@ split-ok: the owner asked on 2026-12-30 to "split the work into slices"; search 
 
 **Touches:** `src/Dino/DinoReader.Core/StoreFilter.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Home.cs` (over 20 lines), `worker/stories.ts` (over 20 lines); each part below has its own full line
 
-**Starts after:** part A: Slice 786 part B. Part B: none. Part C: Slice 775 parts A and E.
+**Starts after:** part A: none. Part B: none. Part C: Slice 775 part E.
 
 ## Why
 
@@ -31,7 +33,7 @@ Owner, 2026-12-30:
 
 - **Author names are held once per book** (`author`, `authors`), not per language; titles are per language (`titles`). The live list names these original writers: Aesop, Ashkan Sirous, Brothers Grimm, Elham Shafiei Gol, Hans Christian Andersen. "Traditional" is a marker, not a writer.
 - The store has a Free books row, the highlight rows and theme tiles (`StoreHome`), "All books" with filters (`StoreFilter`), and "From the same author" on the book page. There is no search, no author page and no sorting.
-- The ages in the list are 3-5, 6-8, 6-9, 8-10 and 2-5. The app filters by the exact range.
+- The ages in the list are 1-5, 6-8, 6-9 and 8-10 (live `GET /api/stories`, 23 books, 2026-12-31; on 2026-12-30 this line read 3-5, 6-8, 6-9, 8-10 and 2-5). The app filters by the exact range.
 - The user's story languages are the app language and up to two more (`StoryLanguages`).
 
 ## Decisions

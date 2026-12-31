@@ -83,7 +83,7 @@ Fixed finding #1 (s738-check2.md): src/Dino/DinoReader.App/CornerTabs.cs - tests
 
 #### Small review findings (not fixed)
 
-- (a) On a fold-out phone with a left cutout in landscape the kids' 220 pt side menu cuts its labels ("Boo...", "Loc..."), because the menu's width does not grow by the cutout; likely also so on main by code (`ShelfHeader` already inset it), not run on main.
+- (a) On a fold-out phone with a left cutout in landscape the kids' 220 pt side menu cuts its labels ("Boo...", "Loc..."), because the menu's width does not grow by the cutout; likely also so on main by code (`ShelfHeader` already inset it), not run on main. *(Plan cleanup 2026-12-31, by code on `origin/main`, not run: still so. The shelf rail is the fixed `FoldLayout.InnerShelfRail` 220 with no inset added, and `CornerTabs.FitBarLabel` shrinks bar labels only, never rail labels.)*
 - (b) `StoreLayout.PanesOf`'s `leftInset` parameter is now always 0 in `src`, and so is `FoldLayout.SpreadColumnsOf`'s; the comments on both still describe the Duo's left strip.
 - (e) The open-book divider would sit off the fold if a left inset appeared again (the builder's note, not run).
 - (c) The "[Fold] edges" marker reads positions before the native arrange, so early lines can be old.

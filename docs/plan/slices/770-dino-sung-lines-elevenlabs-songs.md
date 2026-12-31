@@ -3,6 +3,8 @@
 
 *Built and reviewed 2026-12-30.*
 
+*Plan-cleanup check 2026-12-31 (verdict: closed, the Watch line fired): The Crow and the Pitcher has ElevenLabs song clips in all 22 languages (`audio/<lang>/*-elevenlabs-song-*.m4a` in the book's content folder, made 2026-12-30, listed in the manifests), and a coordinator session read the account's `tier` as `creator`. The music terms (https://elevenlabs.io/music-terms, read 2026-12-31) give Starter, Creator and Pro "For Individual Use Only"; Scale covers organizations under 10 employees. Which plan covers Elinsoft's books stays the owner's choice (one Outstanding work line in `plan.md`).*
+
 *Changed while building:*
 - `songs.py add` leaves speech clips too short to measure out of the volume match; with no speech clip yet it uses a fixed -18 LUFS, so the skill runs `add` again after the render.
 - A song is always an `.m4a`, also in a `--format wav` run (`generate.py` `clip_file`, `batch.py`).

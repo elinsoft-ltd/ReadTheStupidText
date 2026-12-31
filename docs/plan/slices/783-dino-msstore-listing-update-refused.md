@@ -83,3 +83,4 @@ Fixed finding #3 (s783-b1-check.md): .github/scripts/msstore-output.mjs - .githu
 ## Watch (outside events, after the merge)
 
 - The reason and the languages that went in were read at `dino-v1.152.1` (see *Cause*). After certification, read `https://displaycatalog.mp.microsoft.com/v7.0/products/9N9VHRLCZXN5?market=US&languages=it-it` (read 2026-12-30: still the English text) and the same for the other new languages.
+- Fired, read 2026-12-31 (plan cleanup): the public catalog (product `LastModifiedDate` 2026-12-31T02:56Z) shows, for each of the 13 languages sent (ar, zh, da, nl, fa, fi, fr, ja, nb, pt, ru, es, sv), a description equal to the text `store-listings.mjs` builds from `origin/main`. `it-it`, `pl-pl`, `uk-ua`, `ko-kr`, `tr-tr`, `ro-ro`, `hi-in` still show the English text: their titles are not reserved names, which Slice 732's line in `plan.md` holds. Nothing left to watch here.

@@ -1,6 +1,8 @@
 ### Slice 775 — Dino: new books on the child's shelf, the preview's end, and the new book page with offers and paperbacks
 **Product:** Dino
 
+*Plan cleanup 2026-12-31 (checked: the status line, parts A to D's live claims, E1, E7, the part B "Not yet verified" lines, the two "For CLAUDE.md" lifts and the "Also seen" lists; E2 to E6 only as "not built"): **keep open**, only part E (E1 to E7) is left. No release holds B (9f16a7a7f), D (15316c582) or C1e (16b15f207); the newest is `dino-v1.152.3`. Part B's Worker route is live (deployed with 925cc01ae, Workers Builds success 08:23 UTC); part D's Worker events are not (no merge without the CI skip marker since). The paperback links already exist (see E7). Both CLAUDE.md lifts are on `main`. The picker offers part E, behind Slice 771a by order only.*
+
 *In progress (2026-12-31): part A merged as PR #2825 (d89163a9b), A1 and A2 stay open for the reading on released products; part B merged as PR #2892 (9f16a7a7f), not live yet (waits for the next batched release); part C merged as PR #2828 (f7f7a1174), C1a, C1c and C1d in PR #2854, C1e in PR #2884; part D merged as PR #2894 (15316c582), not live yet (waits for the next batched release, its Worker change for a merge without the CI skip marker); part E not built.*
 
 split-ok: the owner asked on 2026-12-30 to "split the work into slices"; the shelf and the book page are useful without search, authors or the new Plus page.
@@ -137,8 +139,8 @@ The probe and the job (once B1 and B2 here) are Slice 786 part E, items E1 to E3
 
 **Not yet verified (part B)**
 
-- [session] The route `/api/stories/apple-prices?country=GBR` is not live until a merge to `main` without the CI skip marker deploys the Worker; then it answers a real offer once the daily price job has stored one.
-- [session] On an iPhone build: the `price fields` trace line shows `storefront=GBR` and `normal=True` for a book with a running offer. Seen so far (2026-12-31, iPhone simulator, GitHub run 52917715340, this branch): the Mac built the Swift wrapper, and the app's real price read answered `price fields: priced=21 of=22 ... storefront=USA`, with no crash report. The regression flow `store-book-page.yaml` failed in that run before its first step: the runner was overloaded (load 512) and Maestro did not see the language page that the app log shows drawn; its rerun is GitHub run 52921049331, result in PR #2892. What is left needs the live route and a running offer.
+- [session] The route `/api/stories/apple-prices?country=GBR` is live (read 2026-12-31: HTTP 200, `{"offers":[]}`; replaces the "not live" line). It has not yet answered a real offer, which needs one stored by the daily price job.
+- [session] On an iPhone build: the `price fields` trace line shows `storefront=GBR` and `normal=True` for a book with a running offer. Seen so far (2026-12-31, iPhone simulator, GitHub run 52917715340, this branch): the Mac built the Swift wrapper, and the app's real price read answered `price fields: priced=21 of=22 ... storefront=USA`, with no crash report. The regression flow `store-book-page.yaml` failed in that run before its first step: the runner was overloaded (load 512) and Maestro did not see the language page that the app log shows drawn; its rerun is GitHub run 52921049331, result in PR #2892 (read 2026-12-31: the run concluded success). What is left needs a running offer (the route is live).
 
 **C. The child's shelf and the end of the preview**
 
@@ -193,7 +195,7 @@ The probe and the job (once B1 and B2 here) are Slice 786 part E, items E1 to E3
 
 *Built in the cloud batch after the first device run (2026-12-30, batch 3):* (A) the flow step that failed: `shelf-new-books` taps "For grown-ups", which opens the gate, so it now runs the new helper `helpers/hold-grown-up-gate.yaml` (starts at the wait for the hold line); `pass-grown-up-gate.yaml` is the `GalleryLock` tap plus a `runFlow` of it (callers unchanged), and the iOS twin `pass-grown-up-gate-ios.yaml` got `hold-grown-up-gate-ios.yaml` the same way. (B) The end of the preview on a phone held upright is the board's full page, a fourth shape `page` in `PreviewEndSheet.cs`: background #FFF6E6, the picture over the full width (440 of 844, giving way on a small phone: the lower part keeps 300 dp), only its bottom corners round at 40, the title 32 and body 18, "Back to my books" and "For grown-ups" pinned at the bottom (padding 24 and 26, gap 12) under the scrolling words; no grabber, no scrim to tap (the scrim stays, shut to touch and hidden from a screen reader), Android Back closes it. The picture fills its frame, cropped with the focus 30 % down, as the mock's `object-position:50% 30%` (`StoreLayout.EndPagePictureFocusY`, `PreviewCoverFrame`); the page has its own picture (`NewPageCover`) and the small cover keeps `_image`. The sheet waits until it has a size before it draws, and logs `[Preview] end sheet shape=... width=...` once per opening (`ShowOnceSized`). The title uses the app's bold face. The page's own safe area keeps it below the status bar and the buttons above the home bar. The decision and the picture height are `StoreLayout.EndShapeOf` and `EndPageImageHeight` in Core, with `PreviewEndShapeTests`. A tablet and Windows keep the pop-up, two panes their own, a phone held sideways the bottom sheet; every value a shape sets is put back by the others. The debug mark prints `end sheet shape=page`. (C) Both button icons: the white two-books icon (`IconKind.TwoBooks`) before "Back to my books" and the closed lock (`LockGlyph`) before "For grown-ups", which is now made like the big button (a drawn face with no touch, a transparent real press over it, 48 high, its description for screen readers, id `PreviewEndForGrownUps`); the icons are not read out and a long translation wraps. `store-preview` closes the end with Back and checks the chip is on 2 of 2, takes `shot-775-preview-end` (row in `screenshot-frames.json`) and expects the `shape=page` mark. `store-tablet`, `store-fold`, `ios-preview-language` and `dino-store.ps1` need no change (they use ids and shapes that are kept). `LockedScreenTests` and `PurchaseStoreCodeSourceTests` still pass on the new source.
 
-*Known gaps:* the shelf shows the store's last saved list, so a new book appears after the Store has been read once and the shelf is built again; a book bought but not yet downloaded sits among the other store books until its copy lands; an existing install shows "New" on every store book not yet on its shelf; the iPhone twin of `shelf-new-books` is not written.
+*Known gaps:* the shelf shows the store's last saved list, so a new book appears after the Store has been read once and the shelf is built again; a book bought but not yet downloaded sits among the other store books until its copy lands; an existing install shows "New" on every store book not yet on its shelf; the iPhone twin of `shelf-new-books` is not written (moved 2026-12-31 to *Outstanding work* in `plan.md`).
 
 **Device results (2026-12-30, part C)**
 
@@ -295,7 +297,7 @@ Read before the claim (2026-12-31): the author page is Slice 776's and is not on
 - [ ] **E4.** The row "Buy the paperback · On Amazon": the link in the language chosen at the top; without one, the English link with "in English"; without either, no row. It opens outside Dino with no second check. No tracking or partner code is added.
 - [ ] **E5.** `paperback_shown` and `paperback_opened`, each with a test.
 - [ ] **E6.** Tests: falls back to English and says so; no row without a link; a bad link in the table never breaks the book's place in the list.
-- [ ] **E7.** Fill the table with the owner's links when they are given; until then no row shows. The boards' three books (Freddy and the Slipper, X Marks the Treasure, Love from Seagull Island) are examples.
+- [ ] **E7.** Fill the table with the owner's links with the E3 skill. They are already given (read 2026-12-31): `elinsoft-site` `src/data/links.ts`, `paperbackAsins` on `origin/main` (ASINs "given by the owner"): Love from Seagull Island `B0HT8BVMC6`, X Marks the Treasure `B0HT8CR9GK`, Freddy and the Slipper `B0HTBXKHKV`, Happy Birthday Seagull `B0HVK4DG5R`. The file names no language: read it from each Amazon product page. No wait on the owner; later links are added with the skill. (Replaces "when they are given; until then no row shows".)
 
 ## Verification
 
@@ -398,7 +400,7 @@ The findings files are in `D:/ReadTheStupidText-worktrees/reviews`; check with `
 - src/Dino/DinoReader.Core/ShelfListIndex.cs:51 the index is keyed on `StoryPackageManifest.CurrentSchemaVersion`, not `ReaderSchema.Version`, with no comment on that choice (reviews/s775c3-b3-medium-2.md #2)
 - tests/Dino/DinoReader.Tests/FirstLayoutGateTests.cs:23 the moved source guards match whole-file text (reviews/s775c3-b3-medium-2.md #3)
 
-Also seen, not from a review:
+Also seen, not from a review (2026-12-31 cleanup: none of these keeps the slice open; the pill, tooltip, blank tiles, variant build and the flaky quick-switch test above moved to *Outstanding work* in `plan.md`; the title crop is the mock's own; the `UIScreen.MainScreen` error is gone from `IosSystemTheme.cs` on `main`):
 
 - The "Free preview · 1 of 2" pill wraps onto two lines on the S21 (outside this part).
 - Two Android variants cannot be built at the same time: they share `Sirous.Reading.Mobile.Shared\obj\lean\Debug` (errors XACRC7023 and APT2260), although `tools/CLAUDE.md` line 20 says parallel builds never touch `src\*\obj` (outside this part).
@@ -420,4 +422,4 @@ Also seen, not from a review:
 
 Also seen, not from a review:
 
-- tools/dino/ios-queue/queue.mjs:695 `run <id>` takes an HTTP 404 on `gh run view` as "run gone" even seconds after its own dispatch (2026-12-31, runs 52917715340 and 52918145877; the first was read afterwards and was in progress). Effect: it exits 3 with the entry back to waiting while the Mac job goes on. Fix: ask again for a few minutes after the dispatch before calling a run gone. A tooling finding, not part of this slice's product work.
+- (moved 2026-12-31 to *Outstanding work* in `plan.md`) tools/dino/ios-queue/queue.mjs:695 `run <id>` takes an HTTP 404 on `gh run view` as "run gone" even seconds after its own dispatch (2026-12-31, runs 52917715340 and 52918145877; the first was read afterwards and was in progress). Effect: it exits 3 with the entry back to waiting while the Mac job goes on. Fix: ask again for a few minutes after the dispatch before calling a run gone. A tooling finding, not part of this slice's product work.
