@@ -377,7 +377,7 @@ Fix or drop each with a reason. Lines that concern only RTST are dropped.
 #### Slice 780: Dino: leftovers of night 2026-12-29-1927
 
 - [x] tools/emulator/run-flows.ps1:500 `Test-FlowRotates` follows a sub-flow only one level (reviews/s780-high.md #2): small, no run has shown it **fixed:** run-flows.ps1 Test-FlowRotates follows sub-flows to 4 levels
-- [x] .github/workflows/play-submit.yml:77 the comment and the grep are stale now that `play-upload.mjs` exits 1 when Play refuses (reviews/s780-high.md #3): outside the slice's Touches **fixed:** play-submit.yml stale log grep removed
+- [x] .github/workflows/play-submit.yml:77 the comment and the grep are stale now that `play-upload.mjs` exits 1 when Play refuses (reviews/s780-high.md #3): outside the slice's Touches **dropped:** `ship-targets.test.mjs` (Slice 521) pins the in-review grep in play-submit.yml; the change was undone
 - [x] worker/sonos-link.ts:842 a refused refresh with a part of the login missing is counted `login_missing`, a browse counts it `login_partial` (reviews/s780-high.md #4): small, no run has shown it **dropped:** a counting-name difference only; the refresh path has no raw text
 - [x] .github/scripts/ios-sim-replace.sh:124 the 240 s warm-up limit is below the driver's own 300 s startup limit (reviews/s780-high.md #5): small, no run has shown it **dropped:** the 240 s default is deliberate; no run has shown it
 - [x] .github/scripts/testflight-upload-api.mjs:339 a 409 on a commit first sends a second commit without the checksum, which the comment does not say (reviews/s780-high.md #6): small, no run has shown it **fixed:** testflight-upload-api.mjs comment says a 409 already got the second commit without the checksum
@@ -452,7 +452,7 @@ Cloud batch 1 (session s794-b1):
 - Build the Dino app for Android, iOS and Windows; look at the shelf, the store tour, the cover title in Farsi, the start picture cursor and the Persian cover.
 - Parse every changed `.ps1` with `pwsh` and Windows PowerShell 5.1 and run `tools/emulator/test-store-captions.ps1`, `tools/test-pc-lock-check.ps1`, `tools/desktop-vm` checks `dino-old-user-tour`, `dino-onboarding-keys`, `dino-store`.
 - Maestro flows changed: `text-card-cut-lines`, `spkfirst-play`, `spkfirst-action-after`, `ios-fold-onboarding-tour`, `shelf-columns-setup`, `open-store-book` helper.
-- Workflows changed (read, never run here): `dinoreader-ios-sim.yml`, `dinoreader-windows.yml`, `store-submit.yml`, `play-submit.yml`, `tools-selftests.yml`.
+- Workflows changed (read, never run here): `dinoreader-ios-sim.yml`, `dinoreader-windows.yml`, `store-submit.yml`, `tools-selftests.yml`.
 
 ## Review
 
