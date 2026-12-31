@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*In progress (claimed).*
+*Built 2026-12-31, PR #2933; item 3 is open until the store run that the night's batched release starts after the merge.*
 
 **Untried:** none
 
@@ -23,3 +23,31 @@ Found when the book went live, 2026-12-31: `dino-store.yml` run [52984918194](ht
 - [ ] **3.** After the merge the store run ends green and the book has its preview.
 
 **Verification:** `node .github/scripts/test-map.mjs run`; the preview is proved for every paid book.
+
+*Built:* `PreviewPack.Leaks` no longer counts a later piece as leaked when the kept pages of the whole story (its first pages, never the cut's own text) say its words as whole words. Later text left in a page, a translation key or a cast name is still refused, and messages name positions only. Four new tests in `PreviewPackTests`.
+
+*Checked on the PC (2026-12-31), on the real book:* `preview-needs ant-and-grasshopper` with its packs exits 0, `preview ant-and-grasshopper: 2 pages`, 198 clip paths (9 for each of 22 languages), all present. `PreviewPackTests`: 18 passed, 0 skipped. `test-map.mjs run`: 3 groups, 9741 test cases passed.
+
+#### Review
+
+`reviews/s796-medium.md` (medium, 0 important, 3 small).
+
+#### From review
+
+review read: `reviews/s796-medium.md` findings 3/3 "Per-language cast names are not scanned"
+
+No important findings; the three small ones are not fixed.
+
+- Skipped #1 (`reviews/s796-medium.md`): "A later sentence left on its own in a cut page is not refused". Reason: older than this change, and `Cut` takes page text straight from the whole story, so it cannot happen today.
+- Skipped #2 (`reviews/s796-medium.md`): "Per-language cast names are not scanned". Reason: older than this change, and they hold only the kept pages' speaker names.
+- Skipped #3 (`reviews/s796-medium.md`): "A later piece found only inside a longer word still refuses the preview". Reason: this is what the slice asks for, and no shipped book is known to hit it.
+
+#### Small review findings (not fixed)
+
+- tools/dino/DinoReader.BookBuilder/PreviewPack.cs:90 A later sentence left on its own in a cut page is not refused (reviews/s796-medium.md #1)
+- tools/dino/DinoReader.BookBuilder/PreviewPack.cs:92 Per-language cast names are not scanned (reviews/s796-medium.md #2)
+- tools/dino/DinoReader.BookBuilder/PreviewPack.cs:107 A later piece found only inside a longer word still refuses the preview (reviews/s796-medium.md #3)
+
+#### Not yet verified
+
+- [session] The store run after the merge ends green and The Ant and the Grasshopper has its preview (item 3).
