@@ -285,7 +285,7 @@ public partial class StorePage
 #endif
 	}
 
-	// Slice 777 part A: every worked-out line comes from the store's own prices (PlusOffer); a line hides when the numbers are missing. With no clear yes from the store about a trial there is no word about one here (page.PlansHaveTrial).
+	// Slice 777 part A: every worked-out line comes from the store's own prices (PlusOffer); a line hides when the numbers are missing. With no clear yes from the store about a trial there is no word about one here, and with no answer at all no line says when the first payment is (page.TrialForLines).
 	private void DrawPlusWords(DinoPlusPagePlan page, IReadOnlyDictionary<string, string> prices)
 	{
 		IReadOnlyDictionary<string, BookPrice> details = _client.Sales.Purchases.LiveDetails;
@@ -295,11 +295,10 @@ public partial class StorePage
 		PlusOfferLines offer = PlusOffer.Of(yearly, monthly, shelf);
 		DrawPlusSavings(page, offer, yearly);
 		string store = _client.Sales.Purchases.StoreName;
-		bool yearlyPicked = page.Selected == DinoPlusPlan.Yearly;
-		string planPrice = prices.GetValueOrDefault(yearlyPicked ? SubscriptionProducts.Yearly : SubscriptionProducts.Monthly) ?? string.Empty;
-		string period = AppResources.Format(yearlyPicked ? AppResources.DinoPlus_ForYear : AppResources.DinoPlus_ForMonth, planPrice);
-		PlusLine[] lines = [.. PlusPageLines.Of(page.Selected, page.PlansHaveTrial)];
-		string TextOf(PlusLine line) => SubscriptionCardText.PlusLineText(line, store, planPrice, period);
+		DinoPlusPlan plan = page.Selected == DinoPlusPlan.Yearly ? DinoPlusPlan.Yearly : DinoPlusPlan.Monthly;
+		string planPrice = prices.GetValueOrDefault(plan == DinoPlusPlan.Yearly ? SubscriptionProducts.Yearly : SubscriptionProducts.Monthly) ?? string.Empty;
+		PlusLine[] lines = [.. PlusPageLines.Of(page.Selected, page.TrialForLines)];
+		string TextOf(PlusLine line) => SubscriptionCardText.PlusLineText(line, store, plan, planPrice);
 		bool timeline = lines.Contains(PlusLine.TodayEveryBookFree) || lines.Contains(PlusLine.TodayFirstPayment);
 		PlusTimeline.IsVisible = timeline;
 		PlusTodayTitle.Text = AppResources.DinoPlus_Today;

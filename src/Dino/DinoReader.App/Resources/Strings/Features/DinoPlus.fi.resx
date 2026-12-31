@@ -43,6 +43,7 @@
   <data name="DinoPlus_ForYear" xml:space="preserve"><value>{0} vuodelta</value></data>
   <data name="DinoPlus_ForMonth" xml:space="preserve"><value>{0} kuukaudelta</value></data>
   <data name="DinoPlus_TrialThen" xml:space="preserve"><value>7 päivää ilmaiseksi, sitten {0}.</value></data>
+  <data name="DinoPlus_PriceWithPeriod" xml:space="preserve"><value>{0} {1}</value></data>
   <data name="DinoPlus_RenewsYear" xml:space="preserve"><value>Se uusiutuu joka vuosi, kunnes peruutat.</value></data>
   <data name="DinoPlus_RenewsMonth" xml:space="preserve"><value>Se uusiutuu joka kuukausi, kunnes peruutat.</value></data>
   <data name="DinoPlus_CancelTrialApple" xml:space="preserve"><value>Peruuta Apple-tilisi asetuksissa vähintään 24 tuntia ennen kokeilun päättymistä, niin et maksa mitään.</value></data>

@@ -43,6 +43,7 @@
   <data name="DinoPlus_ForYear" xml:space="preserve"><value>1年で{0}</value></data>
   <data name="DinoPlus_ForMonth" xml:space="preserve"><value>1か月で{0}</value></data>
   <data name="DinoPlus_TrialThen" xml:space="preserve"><value>7日間無料、その後{0}。</value></data>
+  <data name="DinoPlus_PriceWithPeriod" xml:space="preserve"><value>{1}に{0}</value></data>
   <data name="DinoPlus_RenewsYear" xml:space="preserve"><value>解約するまで毎年自動更新されます。</value></data>
   <data name="DinoPlus_RenewsMonth" xml:space="preserve"><value>解約するまで毎月自動更新されます。</value></data>
   <data name="DinoPlus_CancelTrialApple" xml:space="preserve"><value>無料期間が終わる24時間前までにAppleアカウントの設定で解約すれば、お支払いはありません。</value></data>

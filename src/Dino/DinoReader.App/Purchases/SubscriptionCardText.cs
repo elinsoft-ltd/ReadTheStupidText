@@ -51,13 +51,13 @@ public static class SubscriptionCardText
         _ => AppResources.DinoPlus_ManageGoogle,
     };
 
-    /// <summary>Slice 777: the Dino Plus page's words for one <see cref="PlusLine"/>. <paramref name="planPrice"/> is the picked plan's own price text (as the store wrote it) and <paramref name="period"/> the first payment's own words ("for the year"); the cancel lines are in each store's own words.</summary>
-    public static string PlusLineText(PlusLine line, string store, string planPrice, string period) => line switch
+    /// <summary>Slice 777: the Dino Plus page's words for one <see cref="PlusLine"/>. <paramref name="planPrice"/> is the picked <paramref name="plan"/>'s own price text (as the store wrote it): the first payment names it "for the year", the trial terms "a year"; the cancel lines are in each store's own words.</summary>
+    public static string PlusLineText(PlusLine line, string store, DinoPlusPlan plan, string planPrice) => line switch
     {
         PlusLine.TodayEveryBookFree => AppResources.DinoPlus_TodayFree,
-        PlusLine.TodayFirstPayment => AppResources.Format(AppResources.DinoPlus_TodayPay, period),
-        PlusLine.InSevenDaysFirstPayment => AppResources.Format(AppResources.DinoPlus_FirstPayment, period),
-        PlusLine.TrialThenPrice => AppResources.Format(AppResources.DinoPlus_TrialThen, planPrice),
+        PlusLine.TodayFirstPayment => AppResources.Format(AppResources.DinoPlus_TodayPay, FirstPaymentPrice(plan, planPrice)),
+        PlusLine.InSevenDaysFirstPayment => AppResources.Format(AppResources.DinoPlus_FirstPayment, FirstPaymentPrice(plan, planPrice)),
+        PlusLine.TrialThenPrice => AppResources.Format(AppResources.DinoPlus_TrialThen, PriceWithPeriod(plan, planPrice)),
         PlusLine.RenewsYearly => AppResources.DinoPlus_RenewsYear,
         PlusLine.RenewsMonthly => AppResources.DinoPlus_RenewsMonth,
         PlusLine.CancelBeforeTrialEnds => store switch
@@ -73,6 +73,13 @@ public static class SubscriptionCardText
             _ => AppResources.DinoPlus_CancelGoogle,
         },
     };
+
+    private static string FirstPaymentPrice(DinoPlusPlan plan, string price) =>
+        AppResources.Format(plan == DinoPlusPlan.Yearly ? AppResources.DinoPlus_ForYear : AppResources.DinoPlus_ForMonth, price);
+
+    // The price with its period in the language's own order ("$29.99 a year").
+    private static string PriceWithPeriod(DinoPlusPlan plan, string price) =>
+        AppResources.Format(AppResources.DinoPlus_PriceWithPeriod, price, plan == DinoPlusPlan.Yearly ? AppResources.DinoPlus_PeriodYear : AppResources.DinoPlus_PeriodMonth);
 
     /// <summary>The member sheet's status line: the trial's and the grace's own line (an active subscription's date is already the "Renews on" row, so its line is empty).</summary>
     public static string MemberLine(SubscriptionCardPlan plan, string store, string? monthlyPrice, string? yearlyPrice, string? planProduct) =>

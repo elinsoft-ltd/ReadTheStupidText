@@ -7,6 +7,10 @@
 # expect-log: HOOK test-store ok ok
 # expect-log: HOOK fake-purchases ok on paid=2 owned=0
 # expect-log: HOOK skip-first-run ok
+# Slice 777 part A (A5): a plan picked by hand on the Plus page is counted, and so is leaving the page without buying.
+# expect-log: analytics-event dino_plus_plan detail=monthly
+# expect-log: analytics-event dino_plus_plan detail=yearly
+# expect-log: analytics-event dino_plus_left detail=yearly
 # expect-log: [Purchases] subscribe product=uk.sirous.dinoreader.sub.monthly withTrial=True
 # expect-log: [Purchases] subscription state=Trial grants=True
 # expect-log: HOOK fake-subscription ok expired
@@ -183,7 +187,7 @@ onFlowComplete:
     direction: DOWN
     timeout: 20000
 - assertVisible:
-    text: '7 days free, then .*14\.99.*It renews every year until you cancel\..*trial ends.*'
+    text: '7 days free, then .*14\.99 a year\..*It renews every year until you cancel\..*trial ends.*'
     childOf:
       id: StorePlusPage
 # Monthly picked by hand: the first payment and the renewal become the month's.
@@ -209,7 +213,7 @@ onFlowComplete:
     direction: DOWN
     timeout: 20000
 - assertVisible:
-    text: '7 days free, then .*1\.99.*It renews every month until you cancel\..*'
+    text: '7 days free, then .*1\.99 a month\..*It renews every month until you cancel\..*'
     childOf:
       id: StorePlusPage
 - scrollUntilVisible:

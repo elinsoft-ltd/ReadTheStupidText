@@ -132,6 +132,16 @@ public sealed class PurchasesHookPlanTests
 	}
 
 	[Theory]
+	[InlineData("used", false)]
+	[InlineData("unknown", null)]
+	[InlineData("ok", true)]
+	[InlineData("", true)]
+	public void The_trial_word_gives_the_stores_three_answers(string text, bool? expected)
+	{
+		Assert.Equal(expected, PurchasesHookPlan.TrialAnswerOf(text));
+	}
+
+	[Theory]
 	[InlineData("", 0)]
 	[InlineData("2", 2)]
 	[InlineData("silent", int.MaxValue)]

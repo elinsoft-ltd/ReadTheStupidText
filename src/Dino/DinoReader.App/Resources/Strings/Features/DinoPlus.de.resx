@@ -43,6 +43,7 @@
   <data name="DinoPlus_ForYear" xml:space="preserve"><value>{0} für das Jahr</value></data>
   <data name="DinoPlus_ForMonth" xml:space="preserve"><value>{0} für den Monat</value></data>
   <data name="DinoPlus_TrialThen" xml:space="preserve"><value>7 Tage gratis, danach {0}.</value></data>
+  <data name="DinoPlus_PriceWithPeriod" xml:space="preserve"><value>{0} {1}</value></data>
   <data name="DinoPlus_RenewsYear" xml:space="preserve"><value>Es verlängert sich jedes Jahr, bis du kündigst.</value></data>
   <data name="DinoPlus_RenewsMonth" xml:space="preserve"><value>Es verlängert sich jeden Monat, bis du kündigst.</value></data>
   <data name="DinoPlus_CancelTrialApple" xml:space="preserve"><value>Kündige in den Einstellungen deiner Apple-ID mindestens 24 Stunden vor Ende der Testzeit, dann zahlst du nichts.</value></data>

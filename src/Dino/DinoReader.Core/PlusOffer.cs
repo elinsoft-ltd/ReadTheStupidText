@@ -167,7 +167,8 @@ public static class PlusOffer
             whole = grouped.ToString();
         }
 
-        string text = decimals > 0 ? whole + (decimalMark ?? '.') + parts[1] : whole;
+        char mark = decimalMark ?? (groupMark == '.' ? ',' : '.'); // a price shown without decimals must never get its grouping mark twice ("Rp 129.000")
+        string text = decimals > 0 ? whole + mark + parts[1] : whole;
         return zero == '0' ? text : new string([.. text.Select(c => c is >= '0' and <= '9' ? (char)(zero + (c - '0')) : c)]);
     }
 }
@@ -185,11 +186,11 @@ public enum PlusLine
     CancelAnyTime,
 }
 
-/// <summary>Slice 777 part A: which lines the page says for the plan picked. A trial is told only when the store said a clear yes (<see cref="DinoPlusPagePlan.PlansHaveTrial"/>); without it no line names a trial.</summary>
+/// <summary>Slice 777 part A: which lines the page says for the plan picked (<see cref="DinoPlusPagePlan.TrialForLines"/>). A trial is told only when the store said a clear yes; without it no line names a trial, and with no answer no line says when the first payment is.</summary>
 public static class PlusPageLines
 {
     /// <summary>The page's lines for the picked plan, in reading order; while no plan is picked only how to cancel (nothing can be bought, so no first payment is told).</summary>
-    public static IReadOnlyList<PlusLine> Of(DinoPlusPlan? selected, bool trial)
+    public static IReadOnlyList<PlusLine> Of(DinoPlusPlan? selected, bool? trial)
     {
         if (selected is not { } plan)
         {
@@ -197,9 +198,12 @@ public static class PlusPageLines
         }
 
         PlusLine renews = plan == DinoPlusPlan.Yearly ? PlusLine.RenewsYearly : PlusLine.RenewsMonthly;
-        return trial
-            ? [PlusLine.TodayEveryBookFree, PlusLine.InSevenDaysFirstPayment, PlusLine.TrialThenPrice, renews, PlusLine.CancelBeforeTrialEnds]
-            : [PlusLine.TodayFirstPayment, renews, PlusLine.CancelAnyTime];
+        return trial switch
+        {
+            true => [PlusLine.TodayEveryBookFree, PlusLine.InSevenDaysFirstPayment, PlusLine.TrialThenPrice, renews, PlusLine.CancelBeforeTrialEnds],
+            false => [PlusLine.TodayFirstPayment, renews, PlusLine.CancelAnyTime],
+            null => [renews, PlusLine.CancelAnyTime], // no answer: the person may still get a trial, so no first payment is told
+        };
     }
 
     /// <summary>Slice 777: the detail of <c>dino_plus_plan</c> for a press on <paramref name="pressed"/> while <paramref name="shown"/> is selected: only a hand pick that changes the plan counts (the first, automatic selection never does); null otherwise.</summary>

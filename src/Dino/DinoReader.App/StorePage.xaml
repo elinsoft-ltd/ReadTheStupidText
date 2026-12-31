@@ -35,6 +35,7 @@
         <Color x:Key="MessageAmber">#FFC24D</Color>
         <Color x:Key="MessageAction">#C9C3FF</Color>
         <x:String x:Key="RestoreGlyph">M4 12a8 8 0 1 0 2.3-5.7M4 4.5V10h5.5</x:String>
+        <x:String x:Key="CheckGlyph">M4 12.5l5 5L20 6.5</x:String>
         <x:String x:Key="CloseGlyph">M6 6l12 12M18 6L6 18</x:String>
         <!-- Slice 648 part B: the Dino Plus star (24-unit grid) and the back chevron of the Plus page. -->
         <x:String x:Key="StarGlyph">M12 2.5l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.5 6 20.9l1.3-6.7-5-4.7 6.8-.8z</x:String>

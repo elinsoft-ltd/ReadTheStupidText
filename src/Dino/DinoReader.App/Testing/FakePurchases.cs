@@ -80,8 +80,8 @@ internal sealed partial class FakePurchases(string storeName) : IBookPurchases
 
     private const int PretendStoreCode = 2; // Play's SERVICE_UNAVAILABLE: a code PriceReadRetry asks again
 
-    /// <summary>Slice 397: whether the pretend store allows the free trial (false = the account used it: the plain-price card). The <c>trial=used</c> hook switches it off.</summary>
-    public bool TrialAvailable { get; set; } = true;
+    /// <summary>Slice 397: whether the pretend store allows the free trial (false = the account used it: the plain-price card; Slice 777: null = the store gave no answer). The <c>trial=used|unknown</c> hook sets it.</summary>
+    public bool? TrialAvailable { get; set; } = true;
 
     public string StoreName { get; } = storeName;
 

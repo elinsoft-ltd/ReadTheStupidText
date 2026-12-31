@@ -43,6 +43,7 @@
   <data name="DinoPlus_ForYear" xml:space="preserve"><value>{0} per l'anno</value></data>
   <data name="DinoPlus_ForMonth" xml:space="preserve"><value>{0} per il mese</value></data>
   <data name="DinoPlus_TrialThen" xml:space="preserve"><value>7 giorni gratis, poi {0}.</value></data>
+  <data name="DinoPlus_PriceWithPeriod" xml:space="preserve"><value>{0} {1}</value></data>
   <data name="DinoPlus_RenewsYear" xml:space="preserve"><value>Si rinnova ogni anno finché non annulli.</value></data>
   <data name="DinoPlus_RenewsMonth" xml:space="preserve"><value>Si rinnova ogni mese finché non annulli.</value></data>
   <data name="DinoPlus_CancelTrialApple" xml:space="preserve"><value>Annulla nelle impostazioni del tuo account Apple almeno 24 ore prima della fine della prova e non paghi nulla.</value></data>

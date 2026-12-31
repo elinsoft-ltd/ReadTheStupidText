@@ -107,6 +107,9 @@ public class PlusOfferTests
     [InlineData("1.299,00 kr", "1299.00", "SEK", "108,25 kr")]
     [InlineData("£14.99", "14.99", "GBP", "£1.25")]
     [InlineData("CHF 29.99", "29.99", "CHF", "CHF 2.50")]
+    [InlineData("Rp 129.000", "129000", "IDR", "Rp 10.750,00")] // shown without decimals: the grouping mark is never used twice
+    [InlineData("$ 59.900", "59900", "COP", "$ 4.991,67")]
+    [InlineData("MX$1,299", "1299", "MXN", "MX$108.25")]
     public void TheMonthlyShare_KeepsTheStoresOwnShape(string shown, string amountText, string currency, string expected)
     {
         decimal amount = decimal.Parse(amountText, System.Globalization.CultureInfo.InvariantCulture);
@@ -157,10 +160,34 @@ public class PlusOfferTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void HowToCancel_IsToldInEveryState_EvenWithNoPlanPicked(bool trial)
+    [InlineData(null)]
+    public void HowToCancel_IsToldInEveryState_EvenWithNoPlanPicked(bool? trial)
     {
         Assert.Equal([PlusLine.CancelAnyTime], PlusPageLines.Of(null, trial));
-        Assert.Contains(trial ? PlusLine.CancelBeforeTrialEnds : PlusLine.CancelAnyTime, PlusPageLines.Of(DinoPlusPlan.Yearly, trial));
+        Assert.Contains(trial == true ? PlusLine.CancelBeforeTrialEnds : PlusLine.CancelAnyTime, PlusPageLines.Of(DinoPlusPlan.Yearly, trial));
+    }
+
+    [Theory]
+    [InlineData(true, DinoPlusPlan.Yearly)]
+    [InlineData(true, DinoPlusPlan.Monthly)]
+    [InlineData(false, DinoPlusPlan.Yearly)]
+    [InlineData(false, DinoPlusPlan.Monthly)]
+    [InlineData(null, DinoPlusPlan.Yearly)]
+    [InlineData(null, DinoPlusPlan.Monthly)]
+    public void TheStoresThreeTrialAnswers_EachSayTheirOwnLines(bool? storeAnswer, DinoPlusPlan plan)
+    {
+        DateTimeOffset now = new(2026, 12, 31, 0, 0, 0, TimeSpan.Zero);
+        SubscriptionCardPlan card = SubscriptionCard.Choose(true, null, false, storeAnswer, "$3.99", "$29.99", 0, now);
+        DinoPlusPagePlan page = DinoPlusPage.Choose(card, "$3.99", "$29.99", false, plan);
+        PlusLine renews = plan == DinoPlusPlan.Yearly ? PlusLine.RenewsYearly : PlusLine.RenewsMonthly;
+        PlusLine[] expected = storeAnswer switch
+        {
+            true => [PlusLine.TodayEveryBookFree, PlusLine.InSevenDaysFirstPayment, PlusLine.TrialThenPrice, renews, PlusLine.CancelBeforeTrialEnds],
+            false => [PlusLine.TodayFirstPayment, renews, PlusLine.CancelAnyTime],
+            _ => [renews, PlusLine.CancelAnyTime], // no answer: no trial word and no day of a first payment
+        };
+
+        Assert.Equal(expected, PlusPageLines.Of(page.Selected, page.TrialForLines));
     }
 
     [Theory]
@@ -176,7 +203,7 @@ public class PlusOfferTests
 
         Assert.Equal(storeAnswer == true, page.PlansHaveTrial);
         Assert.Equal(storeAnswer == true, card.TermsHaveTrial);
-        Assert.Equal(storeAnswer == true, PlusPageLines.Of(page.Selected, page.PlansHaveTrial).Contains(PlusLine.TrialThenPrice)); // an unknown answer is still an offer, never a trial
+        Assert.Equal(storeAnswer == true, PlusPageLines.Of(page.Selected, page.TrialForLines).Contains(PlusLine.TrialThenPrice)); // an unknown answer is still an offer, never a trial
     }
 
     [Fact]

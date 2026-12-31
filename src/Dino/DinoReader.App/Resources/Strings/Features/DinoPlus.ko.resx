@@ -43,6 +43,7 @@
   <data name="DinoPlus_ForYear" xml:space="preserve"><value>1년 {0}</value></data>
   <data name="DinoPlus_ForMonth" xml:space="preserve"><value>1개월 {0}</value></data>
   <data name="DinoPlus_TrialThen" xml:space="preserve"><value>7일 무료, 이후 {0}.</value></data>
+  <data name="DinoPlus_PriceWithPeriod" xml:space="preserve"><value>{1} {0}</value></data>
   <data name="DinoPlus_RenewsYear" xml:space="preserve"><value>취소할 때까지 매년 갱신됩니다.</value></data>
   <data name="DinoPlus_RenewsMonth" xml:space="preserve"><value>취소할 때까지 매달 갱신됩니다.</value></data>
   <data name="DinoPlus_CancelTrialApple" xml:space="preserve"><value>체험이 끝나기 최소 24시간 전에 Apple 계정 설정에서 취소하면 결제되지 않습니다.</value></data>

@@ -48,6 +48,7 @@ public static partial class AppResources
 	public static string DinoPlus_ForYear => GetFrom(DinoPlusSet);
 	public static string DinoPlus_ForMonth => GetFrom(DinoPlusSet);
 	public static string DinoPlus_TrialThen => GetFrom(DinoPlusSet);
+	public static string DinoPlus_PriceWithPeriod => GetFrom(DinoPlusSet);
 	public static string DinoPlus_RenewsYear => GetFrom(DinoPlusSet);
 	public static string DinoPlus_RenewsMonth => GetFrom(DinoPlusSet);
 	public static string DinoPlus_CancelTrialApple => GetFrom(DinoPlusSet);

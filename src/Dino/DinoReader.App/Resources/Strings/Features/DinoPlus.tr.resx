@@ -44,6 +44,7 @@
   <data name="DinoPlus_ForYear" xml:space="preserve"><value>Yıl için {0}</value></data>
   <data name="DinoPlus_ForMonth" xml:space="preserve"><value>Ay için {0}</value></data>
   <data name="DinoPlus_TrialThen" xml:space="preserve"><value>7 gün ücretsiz, sonra {0}.</value></data>
+  <data name="DinoPlus_PriceWithPeriod" xml:space="preserve"><value>{1} {0}</value></data>
   <data name="DinoPlus_RenewsYear" xml:space="preserve"><value>İptal edene kadar her yıl yenilenir.</value></data>
   <data name="DinoPlus_RenewsMonth" xml:space="preserve"><value>İptal edene kadar her ay yenilenir.</value></data>
   <data name="DinoPlus_CancelTrialApple" xml:space="preserve"><value>Deneme bitmeden en az 24 saat önce Apple hesabı ayarlarından iptal edersen hiçbir şey ödemezsin.</value></data>

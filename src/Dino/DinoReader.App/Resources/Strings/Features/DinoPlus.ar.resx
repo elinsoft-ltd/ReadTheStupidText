@@ -43,6 +43,7 @@
   <data name="DinoPlus_ForYear" xml:space="preserve"><value>{0} للسنة</value></data>
   <data name="DinoPlus_ForMonth" xml:space="preserve"><value>{0} للشهر</value></data>
   <data name="DinoPlus_TrialThen" xml:space="preserve"><value>7 أيام مجانًا، ثم {0}.</value></data>
+  <data name="DinoPlus_PriceWithPeriod" xml:space="preserve"><value>{0} {1}</value></data>
   <data name="DinoPlus_RenewsYear" xml:space="preserve"><value>يتجدد كل سنة حتى تلغيه.</value></data>
   <data name="DinoPlus_RenewsMonth" xml:space="preserve"><value>يتجدد كل شهر حتى تلغيه.</value></data>
   <data name="DinoPlus_CancelTrialApple" xml:space="preserve"><value>ألغِ من إعدادات حساب Apple قبل انتهاء التجربة بـ 24 ساعة على الأقل ولن تدفع شيئًا.</value></data>

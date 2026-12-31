@@ -21,6 +21,15 @@ internal static class PurchasesHookPlan
 	internal const string BookKey = "book"; // Slice 721: the test-store book press-buy buys, by its stem or id
 	internal const string OfflineKey = "offline";
 	internal const string TrialKey = "trial";
+
+	/// <summary>Slice 777: what the pretend store says about the free trial: <c>used</c> = no (the account had it), <c>unknown</c> = it gives no answer, any other word = yes.</summary>
+	internal static bool? TrialAnswerOf(string text) => text switch
+	{
+		"used" => false,
+		"unknown" => null,
+		_ => true,
+	};
+
 	internal const string PlanKey = "plan";
 	internal const string EventsKey = "events";
 
