@@ -700,18 +700,18 @@
                         <!-- no-tap-count: counted inside OnPlusContinueClicked (Store/StorePage.DinoPlus.cs), Slice 724 part C --><Button x:Name="PlusContinuePress" AutomationId="StorePlusContinue" Style="{StaticResource CardPressButton}" CornerRadius="28" Clicked="OnPlusContinueClicked" SemanticProperties.Description="{x:Static res:AppResources.DinoPlus_StartPlus}" />
                     </Grid>
                     <Label x:Name="PlusTerms" AutomationId="StorePlusTerms" FontSize="14" LineHeight="1.45" TextColor="#5a5470" HorizontalTextAlignment="Center" />
-                    <!-- One row of links that wraps, 18 between two of them. "Redeem a code" is not on the mock: it stays beside Restore, because codes are handed out. -->
+                    <!-- One row of links that wraps, 18 between two of them. "Redeem a code" is not on the mock: it stays beside Restore, because codes are handed out. The gap is padding, never a margin: a wrapping FlexLayout leaves the margin out when it breaks the line, then squeezes the words to fit. A link wider than the page (large text) takes a second line. -->
                     <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Center" JustifyContent="Center">
-                        <Label AutomationId="StorePlusRestore" Text="{x:Static res:AppResources.Store_RestorePurchases}" FontSize="15" FontAttributes="Bold" TextColor="#3f3bc4" LineBreakMode="NoWrap" MinimumHeightRequest="44" Margin="9,0" VerticalTextAlignment="Center">
+                        <Label AutomationId="StorePlusRestore" Text="{x:Static res:AppResources.Store_RestorePurchases}" FontSize="15" FontAttributes="Bold" TextColor="#3f3bc4" LineBreakMode="WordWrap" MinimumHeightRequest="44" Padding="9,0" FlexLayout.Shrink="0" HorizontalTextAlignment="Center" VerticalTextAlignment="Center">
                             <!-- no-tap-count: runs the Store's own Restore, which counts --><Label.GestureRecognizers><TapGestureRecognizer Tapped="OnPlusRestoreTapped" /></Label.GestureRecognizers>
                         </Label>
-                        <Label AutomationId="StorePlusRedeem" Text="{x:Static res:AppResources.Store_RedeemCode}" FontSize="15" FontAttributes="Bold" TextColor="#3f3bc4" LineBreakMode="NoWrap" MinimumHeightRequest="44" Margin="9,0" VerticalTextAlignment="Center">
+                        <Label AutomationId="StorePlusRedeem" Text="{x:Static res:AppResources.Store_RedeemCode}" FontSize="15" FontAttributes="Bold" TextColor="#3f3bc4" LineBreakMode="WordWrap" MinimumHeightRequest="44" Padding="9,0" FlexLayout.Shrink="0" HorizontalTextAlignment="Center" VerticalTextAlignment="Center">
                             <!-- no-tap-count: runs the Store's own redeem, which counts --><Label.GestureRecognizers><TapGestureRecognizer Tapped="OnPlusRedeemTapped" /></Label.GestureRecognizers>
                         </Label>
-                        <Label AutomationId="StorePlusTermsLink" Text="{x:Static res:AppResources.Sub_TermsLink}" FontSize="15" FontAttributes="Bold" TextColor="#3f3bc4" LineBreakMode="NoWrap" MinimumHeightRequest="44" Margin="9,0" VerticalTextAlignment="Center">
+                        <Label AutomationId="StorePlusTermsLink" Text="{x:Static res:AppResources.Sub_TermsLink}" FontSize="15" FontAttributes="Bold" TextColor="#3f3bc4" LineBreakMode="WordWrap" MinimumHeightRequest="44" Padding="9,0" FlexLayout.Shrink="0" HorizontalTextAlignment="Center" VerticalTextAlignment="Center">
                             <Label.GestureRecognizers><TapGestureRecognizer Tapped="OnSubscriptionTermsTapped" /></Label.GestureRecognizers>
                         </Label>
-                        <Label AutomationId="StorePlusPrivacyLink" Text="{x:Static res:AppResources.Sub_PrivacyLink}" FontSize="15" FontAttributes="Bold" TextColor="#3f3bc4" LineBreakMode="NoWrap" MinimumHeightRequest="44" Margin="9,0" VerticalTextAlignment="Center">
+                        <Label AutomationId="StorePlusPrivacyLink" Text="{x:Static res:AppResources.Sub_PrivacyLink}" FontSize="15" FontAttributes="Bold" TextColor="#3f3bc4" LineBreakMode="WordWrap" MinimumHeightRequest="44" Padding="9,0" FlexLayout.Shrink="0" HorizontalTextAlignment="Center" VerticalTextAlignment="Center">
                             <Label.GestureRecognizers><TapGestureRecognizer Tapped="OnSubscriptionPrivacyTapped" /></Label.GestureRecognizers>
                         </Label>
                     </FlexLayout>
