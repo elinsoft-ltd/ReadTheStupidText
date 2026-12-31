@@ -162,11 +162,9 @@
   <data name="Lock_LockedByHand" xml:space="preserve"><value>Gesperrt.</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>Weiter halten …</value></data>
   <data name="Gate_Continue" xml:space="preserve"><value>Weiter zur Frage</value></data>
-  <data name="Gate_WhatIs" xml:space="preserve"><value>Was ist</value></data>
   <data name="Gate_Backspace" xml:space="preserve"><value>Löschen</value></data>
   <data name="Gate_HoldCaptionWindows" xml:space="preserve"><value>Mit der Maus oder die Leertaste gedrückt halten.</value></data>
   <data name="Gate_TypeEnterWindows" xml:space="preserve"><value>Eintippen, dann Enter drücken</value></data>
-  <data name="Gate_TypeOrClickWindows" xml:space="preserve"><value>Eintippen, dann Enter drücken, oder die Antwort anklicken</value></data>
   <data name="Key_Space" xml:space="preserve"><value>Leertaste</value></data>
   <data name="Key_Enter" xml:space="preserve"><value>Enter</value></data>
   <data name="Key_Left" xml:space="preserve"><value>Pfeil links</value></data>
@@ -175,7 +173,6 @@
   <data name="Speed_SubWindows" xml:space="preserve"><value>Langsamer ist leichter für die Kleinen - mit den Pfeiltasten links und rechts ändern</value></data>
   <data name="Reading_ReadAgain" xml:space="preserve"><value>Noch einmal lesen</value></data>
   <data name="Reading_TheEnd" xml:space="preserve"><value>Ende</value></data>
-  <data name="Gate_SumQuestion" xml:space="preserve"><value>Was ist {0} plus {1}?</value></data>
   <data name="Story_Language" xml:space="preserve"><value>Sprache der Geschichte</value></data>
   <data name="Story_LanguageDetected" xml:space="preserve"><value>{0} · erkannt</value></data>
   <data name="Story_Translate" xml:space="preserve"><value>In meine Sprache übersetzen</value></data>
@@ -347,7 +344,6 @@
   <data name="Store_BuyFor" xml:space="preserve"><value>{0} kaufen</value></data>
   <data name="Store_BuyStory" xml:space="preserve"><value>{0} für {1} kaufen</value></data>
   <data name="Store_ConnectToBuy" xml:space="preserve"><value>Zum Kaufen mit dem Internet verbinden</value></data>
-  <data name="Store_NotForSaleNow" xml:space="preserve"><value>Dieses Buch kann gerade nicht gekauft werden. Bitte versuche es später noch einmal.</value></data>
   <data name="Store_Waiting" xml:space="preserve"><value>Wartet auf Genehmigung</value></data>
   <data name="Error_PaymentRequired" xml:space="preserve"><value>Du musst dieses Buch zuerst kaufen.</value></data>
   <data name="Error_Server" xml:space="preserve"><value>Auf dem Server ist etwas schiefgelaufen. Bitte versuche es später noch einmal.</value></data>

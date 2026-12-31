@@ -228,6 +228,46 @@ public sealed class SavedListMemoryTests
     }
 
     [Fact]
+    public async Task An_action_runs_only_while_the_list_given_is_still_the_one_in_memory()
+    {
+        IReadOnlyDictionary<string, StoreItem> loaded = Listed("a");
+        var memory = new SavedListMemory(() => loaded);
+        Assert.Same(loaded, await memory.GetAsync());
+        int ran = 0;
+
+        Assert.True(memory.RunIfCurrent(loaded, () => ran++));
+
+        IReadOnlyDictionary<string, StoreItem> newer = Listed("a", "b");
+        Assert.True(memory.Save(newer, () => true));
+        Assert.False(memory.RunIfCurrent(loaded, () => ran++));
+        Assert.Equal(1, ran);
+    }
+
+    [Fact]
+    public async Task An_action_waits_for_a_save_that_holds_the_lock()
+    {
+        var memory = new SavedListMemory(() => Listed("a"));
+        IReadOnlyDictionary<string, StoreItem> saved = Listed("s");
+        var inside = new TaskCompletionSource();
+        var release = new TaskCompletionSource();
+        Task save = Task.Run(() => memory.Save(saved, () =>
+        {
+            inside.SetResult();
+            release.Task.Wait(Patience);
+            return true;
+        }), TestContext.Current.CancellationToken);
+        await inside.Task.WaitAsync(Patience, TestContext.Current.CancellationToken);
+        int ran = 0;
+        Task run = Task.Run(() => memory.RunIfCurrent(saved, () => ran++), TestContext.Current.CancellationToken);
+
+        await Task.Delay(100, TestContext.Current.CancellationToken);
+        Assert.False(run.IsCompleted); // the action is behind the save, never between its file move and its memory swap
+        release.SetResult();
+        await Task.WhenAll(save, run).WaitAsync(Patience, TestContext.Current.CancellationToken);
+        Assert.Equal(1, ran);
+    }
+
+    [Fact]
     public void An_index_keeps_saved_order_ignores_case_and_lets_a_later_entry_replace_an_earlier_one_in_place()
     {
         StoreItem later = Item("A");

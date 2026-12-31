@@ -224,4 +224,15 @@ public class DinoKeyMapTests
         Assert.Null(DinoKeyMap.DigitOf(DinoKey.Space));
         Assert.Null(DinoKeyMap.DigitOf(DinoKey.Other));
     }
+
+    // Slice 774 part B: a keyboard types the gate's answer in 0-9 or in the app language's own digits.
+    [Theory]
+    [InlineData('0', DinoKey.Digit0)]
+    [InlineData('9', DinoKey.Digit9)]
+    [InlineData('۷', DinoKey.Digit7)] // Farsi
+    [InlineData('٧', DinoKey.Digit7)] // Arabic
+    [InlineData('x', DinoKey.Other)]
+    [InlineData('\r', DinoKey.Other)]
+    [InlineData('\0', DinoKey.Other)] // Android's "no character" of a key such as Shift
+    public void A_typed_character_is_its_digit_key(char typed, DinoKey key) => Assert.Equal(key, DinoKeyMap.DigitKeyOf(typed));
 }

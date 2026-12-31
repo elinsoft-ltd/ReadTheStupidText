@@ -115,6 +115,12 @@ onFlowComplete:
     env:
       TITLE: '.*Three Little Pigs.*'
 # The pages under the open one (All books, the home) stay in the view tree (Maestro on Android also reads views marked not important for accessibility): every text, and every id that can exist on two pages, is looked up only inside the top page (StoreBookPage, StorePlusPage, StoreMemberSheet or StoreAllBooksPage).
+# Slice 775d: the cards stand under the blurb, below the fold on a phone.
+- scrollUntilVisible:
+    element:
+      id: StoreBookPlus
+    speed: 60
+    timeout: 60000
 - assertVisible:
     text: ".*Dino Plus.*"
     childOf:
@@ -223,6 +229,13 @@ onFlowComplete:
 # Buy one book on its own first: a bought book must never be affected by the subscription later. The Plus page returns to the book page of Three Little Pigs, where the Buy button is.
 - assertVisible:
     id: StoreBookPage
+- scrollUntilVisible:
+    element:
+      id: StoreRowBuy
+      childOf:
+        id: StoreBookPage
+    speed: 60
+    timeout: 60000
 - tapOn:
     id: StoreRowBuy
     childOf:
@@ -245,6 +258,11 @@ onFlowComplete:
     file: helpers/open-store-book.yaml
     env:
       TITLE: '.*Gingerbread.*'
+- scrollUntilVisible:
+    element:
+      id: StoreBookPlus
+    speed: 60
+    timeout: 60000
 - tapOn:
     id: StoreBookPlus
     waitToSettleTimeoutMs: 500

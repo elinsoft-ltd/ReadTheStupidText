@@ -161,11 +161,9 @@
   <data name="Lock_LockedByHand" xml:space="preserve"><value>Vergrendeld.</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>Blijf vasthouden…</value></data>
   <data name="Gate_Continue" xml:space="preserve"><value>Door naar de vraag</value></data>
-  <data name="Gate_WhatIs" xml:space="preserve"><value>Hoeveel is</value></data>
   <data name="Gate_Backspace" xml:space="preserve"><value>Wissen</value></data>
   <data name="Gate_HoldCaptionWindows" xml:space="preserve"><value>Met de muis, of houd de spatiebalk ingedrukt.</value></data>
   <data name="Gate_TypeEnterWindows" xml:space="preserve"><value>Typ het en druk op Enter</value></data>
-  <data name="Gate_TypeOrClickWindows" xml:space="preserve"><value>Typ het en druk op Enter, of klik op het antwoord</value></data>
   <data name="Key_Space" xml:space="preserve"><value>Spatiebalk</value></data>
   <data name="Key_Enter" xml:space="preserve"><value>Enter</value></data>
   <data name="Key_Left" xml:space="preserve"><value>Pijl-links</value></data>
@@ -174,7 +172,6 @@
   <data name="Speed_SubWindows" xml:space="preserve"><value>Langzamer is makkelijker voor de kleintjes - wijzig met de pijltjes links en rechts</value></data>
   <data name="Reading_ReadAgain" xml:space="preserve"><value>Opnieuw lezen</value></data>
   <data name="Reading_TheEnd" xml:space="preserve"><value>Einde</value></data>
-  <data name="Gate_SumQuestion" xml:space="preserve"><value>Hoeveel is {0} plus {1}?</value></data>
   <data name="Story_Language" xml:space="preserve"><value>Taal van het verhaal</value></data>
   <data name="Story_LanguageDetected" xml:space="preserve"><value>{0} · herkend</value></data>
   <data name="Story_Translate" xml:space="preserve"><value>Vertalen naar mijn taal</value></data>
@@ -345,7 +342,6 @@
   <data name="Store_BuyFor" xml:space="preserve"><value>Koop {0}</value></data>
   <data name="Store_BuyStory" xml:space="preserve"><value>Koop {0} voor {1}</value></data>
   <data name="Store_ConnectToBuy" xml:space="preserve"><value>Maak verbinding met internet om te kopen</value></data>
-  <data name="Store_NotForSaleNow" xml:space="preserve"><value>Dit boek kan nu niet worden gekocht. Probeer het later opnieuw.</value></data>
   <data name="Store_Waiting" xml:space="preserve"><value>Wacht op goedkeuring</value></data>
   <data name="Error_PaymentRequired" xml:space="preserve"><value>Je moet dit boek eerst kopen.</value></data>
   <data name="Error_Server" xml:space="preserve"><value>Er ging iets mis op de server. Probeer het later opnieuw.</value></data>

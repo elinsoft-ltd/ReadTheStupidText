@@ -1,0 +1,36 @@
+{
+  "icuVersion": "74.2",
+  "source": "ICU rule-based number formatting (CLDR spell-out data), default rule set %spellout-numbering, read with PHP 8.3.6 intl: new NumberFormatter(lang, NumberFormatter::SPELLOUT)->format(number)",
+  "languages": {
+    "ar": { "3": "ثلاثة", "4": "أربعة", "5": "خمسة", "6": "ستة", "7": "سبعة", "8": "ثمانية", "9": "تسعة", "12": "إثنا عشر", "13": "ثلاثة عشر", "14": "أربعة عشر", "15": "خمسة عشر", "16": "ستة عشر", "17": "سبعة عشر", "18": "ثمانية عشر", "19": "تسعة عشر" },
+    "da": { "3": "tre", "4": "fire", "5": "fem", "6": "seks", "7": "syv", "8": "otte", "9": "ni", "12": "tolv", "13": "tretten", "14": "fjorten", "15": "femten", "16": "seksten", "17": "sytten", "18": "atten", "19": "nitten" },
+    "de": { "3": "drei", "4": "vier", "5": "fünf", "6": "sechs", "7": "sieben", "8": "acht", "9": "neun", "12": "zwölf", "13": "dreizehn", "14": "vierzehn", "15": "fünfzehn", "16": "sechzehn", "17": "siebzehn", "18": "achtzehn", "19": "neunzehn" },
+    "en": { "3": "three", "4": "four", "5": "five", "6": "six", "7": "seven", "8": "eight", "9": "nine", "12": "twelve", "13": "thirteen", "14": "fourteen", "15": "fifteen", "16": "sixteen", "17": "seventeen", "18": "eighteen", "19": "nineteen" },
+    "es": { "3": "tres", "4": "cuatro", "5": "cinco", "6": "seis", "7": "siete", "8": "ocho", "9": "nueve", "12": "doce", "13": "trece", "14": "catorce", "15": "quince", "16": "dieciséis", "17": "diecisiete", "18": "dieciocho", "19": "diecinueve" },
+    "fa": { "3": "سه", "4": "چهار", "5": "پنج", "6": "شش", "7": "هفت", "8": "هشت", "9": "نه", "12": "دوازده", "13": "سیزده", "14": "چهارده", "15": "پانزده", "16": "شانزده", "17": "هفده", "18": "هجده", "19": "نوزده" },
+    "fi": { "3": "kolme", "4": "neljä", "5": "viisi", "6": "kuusi", "7": "seitsemän", "8": "kahdeksan", "9": "yhdeksän", "12": "kaksitoista", "13": "kolmetoista", "14": "neljätoista", "15": "viisitoista", "16": "kuusitoista", "17": "seitsemäntoista", "18": "kahdeksantoista", "19": "yhdeksäntoista" },
+    "fr": { "3": "trois", "4": "quatre", "5": "cinq", "6": "six", "7": "sept", "8": "huit", "9": "neuf", "12": "douze", "13": "treize", "14": "quatorze", "15": "quinze", "16": "seize", "17": "dix-sept", "18": "dix-huit", "19": "dix-neuf" },
+    "hi": { "3": "तीन", "4": "चार", "5": "पाँच", "6": "छह", "7": "सात", "8": "आठ", "9": "नौ", "12": "बारह", "13": "तेरह", "14": "चौदह", "15": "पन्द्रह", "16": "सोलह", "17": "सत्रह", "18": "अठारह", "19": "उन्नीस" },
+    "it": { "3": "tre", "4": "quattro", "5": "cinque", "6": "sei", "7": "sette", "8": "otto", "9": "nove", "12": "dodici", "13": "tredici", "14": "quattordici", "15": "quindici", "16": "sedici", "17": "diciassette", "18": "diciotto", "19": "diciannove" },
+    "ja": { "3": "三", "4": "四", "5": "五", "6": "六", "7": "七", "8": "八", "9": "九", "12": "十二", "13": "十三", "14": "十四", "15": "十五", "16": "十六", "17": "十七", "18": "十八", "19": "十九" },
+    "ko": { "3": "삼", "4": "사", "5": "오", "6": "육", "7": "칠", "8": "팔", "9": "구", "12": "십이", "13": "십삼", "14": "십사", "15": "십오", "16": "십육", "17": "십칠", "18": "십팔", "19": "십구" },
+    "nb": { "3": "tre", "4": "fire", "5": "fem", "6": "seks", "7": "sju", "8": "åtte", "9": "ni", "12": "tolv", "13": "tretten", "14": "fjorten", "15": "femten", "16": "seksten", "17": "sytten", "18": "atten", "19": "nitten" },
+    "nl": { "3": "drie", "4": "vier", "5": "vijf", "6": "zes", "7": "zeven", "8": "acht", "9": "negen", "12": "twaalf", "13": "dertien", "14": "veertien", "15": "vijftien", "16": "zestien", "17": "zeventien", "18": "achttien", "19": "negentien" },
+    "pl": { "3": "trzy", "4": "cztery", "5": "pięć", "6": "sześć", "7": "siedem", "8": "osiem", "9": "dziewięć", "12": "dwanaście", "13": "trzynaście", "14": "czternaście", "15": "piętnaście", "16": "szesnaście", "17": "siedemnaście", "18": "osiemnaście", "19": "dziewiętnaście" },
+    "pt": { "3": "três", "4": "quatro", "5": "cinco", "6": "seis", "7": "sete", "8": "oito", "9": "nove", "12": "doze", "13": "treze", "14": "catorze", "15": "quinze", "16": "dezesseis", "17": "dezessete", "18": "dezoito", "19": "dezenove" },
+    "ro": { "3": "trei", "4": "patru", "5": "cinci", "6": "şase", "7": "şapte", "8": "opt", "9": "nouă", "12": "doisprezece", "13": "treisprezece", "14": "patrusprezece", "15": "cincisprezece", "16": "şasesprezece", "17": "şaptesprezece", "18": "optsprezece", "19": "nouăsprezece" },
+    "ru": { "3": "три", "4": "четыре", "5": "пять", "6": "шесть", "7": "семь", "8": "восемь", "9": "девять", "12": "двенадцать", "13": "тринадцать", "14": "четырнадцать", "15": "пятнадцать", "16": "шестнадцать", "17": "семнадцать", "18": "восемнадцать", "19": "девятнадцать" },
+    "sv": { "3": "tre", "4": "fyra", "5": "fem", "6": "sex", "7": "sju", "8": "åtta", "9": "nio", "12": "tolv", "13": "tretton", "14": "fjorton", "15": "femton", "16": "sexton", "17": "sjutton", "18": "arton", "19": "nitton" },
+    "tr": { "3": "üç", "4": "dört", "5": "beş", "6": "altı", "7": "yedi", "8": "sekiz", "9": "dokuz", "12": "on iki", "13": "on üç", "14": "on dört", "15": "on beş", "16": "on altı", "17": "on yedi", "18": "on sekiz", "19": "on dokuz" },
+    "uk": { "3": "три", "4": "чотири", "5": "пʼять", "6": "шість", "7": "сім", "8": "вісім", "9": "девʼять", "12": "дванадцять", "13": "тринадцять", "14": "чотирнадцять", "15": "пʼятнадцять", "16": "шістнадцять", "17": "сімнадцять", "18": "вісімнадцять", "19": "девʼятнадцять" },
+    "zh": { "3": "三", "4": "四", "5": "五", "6": "六", "7": "七", "8": "八", "9": "九", "12": "十二", "13": "十三", "14": "十四", "15": "十五", "16": "十六", "17": "十七", "18": "十八", "19": "十九" }
+  },
+  "exceptions": [
+    { "lang": "ar", "number": 12, "word": "اثنا عشر", "reason": "Spelling: the word starts with a joining hamza, which is written as a bare alef; ICU writes it with a hamza under the alef. The case is the same (subject of the sentence)." },
+    { "lang": "ro", "number": 6, "word": "șase", "reason": "Letter: Romanian writes s with a comma below (U+0219), as every other text of the app does; ICU's data has the old s with a cedilla (U+015F)." },
+    { "lang": "ro", "number": 7, "word": "șapte", "reason": "Letter: s with a comma below (U+0219), not ICU's s with a cedilla (U+015F)." },
+    { "lang": "ro", "number": 14, "word": "paisprezece", "reason": "Standard Romanian form; ICU builds patrusprezece from patru, which is not the standard word." },
+    { "lang": "ro", "number": 16, "word": "șaisprezece", "reason": "Standard Romanian form, with a comma below the s; ICU builds the non-standard form from the word for six." },
+    { "lang": "ro", "number": 17, "word": "șaptesprezece", "reason": "Letter: s with a comma below (U+0219), not ICU's s with a cedilla (U+015F)." }
+  ]
+}

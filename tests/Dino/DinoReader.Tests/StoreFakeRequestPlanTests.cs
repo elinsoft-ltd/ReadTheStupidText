@@ -49,4 +49,12 @@ public sealed class StoreFakeRequestPlanTests
     {
         Assert.Equal(downloads, StoreFakeRequestPlan.Parse(text).Downloads);
     }
+
+    [Theory]
+    [InlineData("paid=all state=none", "plain")]
+    [InlineData("paid=all state=none price=$2.99 books=RICH", "rich")]
+    public void Books_names_how_much_the_list_says_about_a_book_and_is_plain_when_left_out(string text, string books)
+    {
+        Assert.Equal(books, StoreFakeRequestPlan.Parse(text).Books);
+    }
 }

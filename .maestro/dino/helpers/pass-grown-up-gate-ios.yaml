@@ -1,13 +1,11 @@
 # Slice 672: the iOS twin of pass-grown-up-gate.yaml (a helper, run only through `runFlow: file: helpers/pass-grown-up-gate-ios.yaml`; run-flows.ps1 runs the *.yaml files directly in .maestro/dino/, never this subfolder).
-# The same steps; only the sum differs: the iOS accessibility tree has no "N + M =" label, it exposes the question "What is 8 plus 14?" (resource Gate_SumQuestion), so the numbers are read from that text.
-# Maestro matches a text regex against the WHOLE text of an element, so the pattern spans the whole question (the "What is" heading is a separate element and does not match).
+# Taps the shelf lock, holds the ring, reads the question in English words and presses its answer on the pad (Slice 774 part B; why it reads the question and is English only: hold-grown-up-gate-ios.yaml).
 appId: uk.sirous.dinoreader.dbg
-# English only, on purpose: the iOS accessibility tree gives the hold ring (GateCardHoldRing, a GraphicsView) and the question no id the helper can wait on, and the only callers (ios-onboarding-tour.yaml, ios-release-stall-spans.yaml) start on a fresh simulator whose first-run page they wait for in English ("Choose your language"), so the app language is English there. A caller in another language needs the texts of Gate_SumQuestion and the hold line in that language.
 name: Pass the grown-up gate on iOS (helper)
 ---
 - tapOn:
     id: GalleryLock
     waitToSettleTimeoutMs: 300
-# The rest (the hold, the sum, the pad, OK) is the helper that starts from the open sheet, so a caller that opened the gate itself can run it alone.
+# The rest (the hold, the question, the pad, OK) is the helper that starts from the open sheet, so a caller that opened the gate itself can run it alone.
 - runFlow:
     file: hold-grown-up-gate-ios.yaml

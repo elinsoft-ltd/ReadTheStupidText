@@ -113,16 +113,6 @@
                         <Label Grid.Column="1" Text="{Binding ErrorText}" FontSize="13.5" LineHeight="1.4" TextColor="{StaticResource StripSandText}" VerticalOptions="Center" />
                     </Grid>
                 </Border>
-                <Border AutomationId="StoreRowNotForSale" IsVisible="{Binding HasRedNote}" Padding="12,9" BackgroundColor="{StaticResource StripRedFill}" StrokeThickness="0">
-                    <Border.StrokeShape>
-                        <RoundRectangle CornerRadius="12" />
-                    </Border.StrokeShape>
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                        <shapes:Path Data="{StaticResource AlertGlyph}" Stroke="{StaticResource StripRedText}" StrokeThickness="2.2" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform"
-                                     WidthRequest="18" HeightRequest="18" VerticalOptions="Start" />
-                        <Label Grid.Column="1" Text="{x:Static res:AppResources.Store_NotForSaleNow}" FontSize="13.5" LineHeight="1.4" TextColor="{StaticResource StripRedText}" VerticalOptions="Center" />
-                    </Grid>
-                </Border>
                 <!-- Slice 647 part C: the price is still being asked for on the quiet retry schedule (2, 5, 15 s): the sand strip with a spinner, no button, no red note. -->
                 <Border AutomationId="StoreRowPricesLoading" IsVisible="{Binding IsPricesLoading}" Padding="12,9" BackgroundColor="{StaticResource StripSandFill}" StrokeThickness="0">
                     <Border.StrokeShape>
@@ -458,14 +448,31 @@
                             </Border>
                             <!-- no-tap-count: the main button is counted (UiControls.Download) inside OnBookMainClicked, Store/StorePage.BookPage.cs --><Button x:Name="BookGetPress" AutomationId="StoreRowGet" Style="{StaticResource CardPressButton}" CornerRadius="27" Clicked="OnBookMainClicked" />
                         </Grid>
-                        <Grid x:Name="BookBuyButton">
-                            <Border InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" HeightRequest="54" BackgroundColor="#FF7A59" StrokeThickness="0">
-                                <Border.StrokeShape><RoundRectangle CornerRadius="27" /></Border.StrokeShape>
-                                <Border.Shadow><Shadow Brush="#E2583A" Offset="0,4" Radius="0" Opacity="1" /></Border.Shadow>
-                                <Label x:Name="BookBuyLabel" FontSize="17" FontAttributes="Bold" TextColor="White" HorizontalOptions="Center" VerticalOptions="Center" />
-                            </Border>
-                            <!-- no-tap-count: counted inside OnBookMainClicked, see above --><Button x:Name="BookBuyPress" AutomationId="StoreRowBuy" Style="{StaticResource CardPressButton}" CornerRadius="27" Clicked="OnBookMainClicked" />
-                        </Grid>
+                        <!-- Slice 775 part D (mock Book, Offer): "Keep the story going", then the "This book" card (the price, "Pay once. It stays yours.", "Buy this book") above the Dino Plus card. A Plus only book has neither the price nor the Buy button. -->
+                        <!-- Slice 775d batch 3 (mock Book): on one pane the blurb stands here, with no heading: after the Preview button, before "Keep the story going". Code moves it (PlaceBookBlurb) for a tablet, Windows and two panes. -->
+                        <Label x:Name="BookBlurb" AutomationId="StoreBookBlurb" FontSize="15" LineHeight="1.5" TextColor="#2b2540" Margin="0,6,0,0" />
+                        <Label x:Name="BookKeepGoingTitle" AutomationId="StoreBookKeepGoing" Text="{x:Static res:AppResources.BookPage_KeepGoing}" IsVisible="False" FontSize="18" FontAttributes="Bold" TextColor="#2b2540" Margin="0,10,0,0" SemanticProperties.HeadingLevel="Level2" />
+                        <Border x:Name="BookBuyCard" AutomationId="StoreBookBuyCard" IsVisible="False" Padding="16" BackgroundColor="White" StrokeThickness="0">
+                            <Border.StrokeShape><RoundRectangle CornerRadius="22" /></Border.StrokeShape>
+                            <VerticalStackLayout Spacing="12">
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="6">
+                                    <Label Text="{x:Static res:AppResources.BookPage_ThisBook}" FontSize="18" FontAttributes="Bold" TextColor="#2b2540" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level3" />
+                                    <ContentView x:Name="BookPriceHost" AutomationId="StoreBookPrice" Grid.Column="1" HorizontalOptions="End" VerticalOptions="Center" />
+                                </Grid>
+                                <Label Text="{x:Static res:AppResources.BookPage_PayOnce}" FontSize="15" LineHeight="1.3" TextColor="#5a5470" Margin="0,-6,0,0" />
+                                <Grid x:Name="BookBuyButton">
+                                    <!-- The darker lower edge is a second pill 4 lower, inside the button's own box: a Shadow under a box only as high as the face was cut flat on the phone. -->
+                                    <Border InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" HeightRequest="54" Margin="0,4,0,0" BackgroundColor="#3f3bc4" StrokeThickness="0">
+                                        <Border.StrokeShape><RoundRectangle CornerRadius="27" /></Border.StrokeShape>
+                                    </Border>
+                                    <Border InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" HeightRequest="54" Margin="0,0,0,4" BackgroundColor="#5B57E8" StrokeThickness="0">
+                                        <Border.StrokeShape><RoundRectangle CornerRadius="27" /></Border.StrokeShape>
+                                        <Label x:Name="BookBuyLabel" Text="{x:Static res:AppResources.BookPage_BuyThisBook}" FontSize="17" FontAttributes="Bold" TextColor="White" HorizontalOptions="Center" VerticalOptions="Center" />
+                                    </Border>
+                                    <!-- no-tap-count: counted inside OnBookMainClicked, see above --><Button x:Name="BookBuyPress" AutomationId="StoreRowBuy" Margin="0,0,0,4" Style="{StaticResource CardPressButton}" CornerRadius="27" Clicked="OnBookMainClicked" />
+                                </Grid>
+                            </VerticalStackLayout>
+                        </Border>
                         <HorizontalStackLayout x:Name="BookIncludedLine" AutomationId="StoreBookIncluded" Spacing="6" HorizontalOptions="Center">
                             <shapes:Path Data="{StaticResource StarGlyph}" Fill="#E0A800" Aspect="Uniform" WidthRequest="15" HeightRequest="15" VerticalOptions="Center" />
                             <Label Text="{x:Static res:AppResources.BookPage_Included}" FontSize="14" FontAttributes="Bold" TextColor="#6b4a00" VerticalOptions="Center" />
@@ -512,21 +519,28 @@
                                         BackgroundColor="{StaticResource Brand}" TextColor="White" HorizontalOptions="Center" Clicked="OnPricesTryAgainClicked" />
                             </VerticalStackLayout>
                         </Border>
-                        <Grid x:Name="BookPlusButton">
-                            <Border InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" MinimumHeightRequest="56" Padding="18,8" BackgroundColor="#5B57E8" StrokeThickness="0">
-                                <Border.StrokeShape><RoundRectangle CornerRadius="28" /></Border.StrokeShape>
-                                <Border.Shadow><Shadow Brush="#3f3bc4" Offset="0,4" Radius="0" Opacity="1" /></Border.Shadow>
-                                <!-- The text sits in a star column: a stack or an Auto column measures it with no width limit, so a long line ("Every book with Dino Plus · from £1.99/month") would be cut instead of wrapping. Centred, the grid is only as wide as its content, so a short line stays next to the star. -->
-                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" HorizontalOptions="Center" VerticalOptions="Center">
-                                    <shapes:Path Data="{StaticResource StarGlyph}" Fill="#FFE27A" Aspect="Uniform" WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
-                                    <Label x:Name="BookPlusLabel" Grid.Column="1" TextColor="White" FontSize="16" FontAttributes="Bold" HorizontalTextAlignment="Center" VerticalOptions="Center" />
+                        <!-- Slice 775 part D (mock Book): the Dino Plus card: its name and the monthly price, what it opens (and "First 7 days free." only when the store says this person can have a trial), then "See Dino Plus". -->
+                        <Border x:Name="BookPlusCard" AutomationId="StoreBookPlusCard" IsVisible="False" Padding="16" BackgroundColor="Transparent" Stroke="#5B57E8" StrokeThickness="2">
+                            <Border.StrokeShape><RoundRectangle CornerRadius="22" /></Border.StrokeShape>
+                            <VerticalStackLayout Spacing="12">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                    <HorizontalStackLayout Spacing="7" VerticalOptions="Center">
+                                        <shapes:Path Data="{StaticResource StarGlyph}" Fill="#5B57E8" Aspect="Uniform" WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
+                                        <Label Text="{x:Static res:AppResources.BookPage_PlusName}" FontSize="18" FontAttributes="Bold" TextColor="#2b2540" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level3" />
+                                    </HorizontalStackLayout>
+                                    <Label x:Name="BookPlusPriceLine" AutomationId="StoreBookPlusPrice" Grid.Column="1" FontSize="16" FontAttributes="Bold" TextColor="#2b2540" HorizontalTextAlignment="End" VerticalOptions="Center" />
                                 </Grid>
-                            </Border>
-                            <!-- no-tap-count: Dino Plus presses, see StorePage.DinoPlus.cs --><Button x:Name="BookPlusPress" AutomationId="StoreBookPlus" Style="{StaticResource CardPressButton}" CornerRadius="28" Clicked="OnPlusButtonClicked" />
-                        </Grid>
+                                <Label x:Name="BookPlusCardLine" AutomationId="StoreBookPlusCardLine" FontSize="15" LineHeight="1.4" TextColor="#5a5470" Margin="0,-6,0,0" />
+                                <Grid x:Name="BookPlusButton">
+                                    <Border InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" MinimumHeightRequest="52" Padding="18,8" BackgroundColor="#ECE7FF" StrokeThickness="0">
+                                        <Border.StrokeShape><RoundRectangle CornerRadius="26" /></Border.StrokeShape>
+                                        <Label x:Name="BookPlusLabel" TextColor="#3f3bc4" FontSize="17" FontAttributes="Bold" HorizontalTextAlignment="Center" HorizontalOptions="Center" VerticalOptions="Center" />
+                                    </Border>
+                                    <!-- no-tap-count: Dino Plus presses, see StorePage.DinoPlus.cs --><Button x:Name="BookPlusPress" AutomationId="StoreBookPlus" Style="{StaticResource CardPressButton}" CornerRadius="26" Clicked="OnPlusButtonClicked" />
+                                </Grid>
+                            </VerticalStackLayout>
+                        </Border>
                     </VerticalStackLayout>
-
-                    <Label x:Name="BookBlurb" AutomationId="StoreBookBlurb" FontSize="15" LineHeight="1.5" TextColor="#2b2540" Margin="20,16,20,0" />
 
                     <VerticalStackLayout x:Name="BookInsideSection" AutomationId="StoreBookInside" Spacing="8" Padding="0,16,0,0">
                         <Label x:Name="BookInsideTitle" Text="{x:Static res:AppResources.BookPage_Inside}" FontSize="16" FontAttributes="Bold" TextColor="#2b2540" Margin="20,0" SemanticProperties.HeadingLevel="Level2" />
@@ -554,7 +568,7 @@
             <!-- Slice 698 C3 (board duo_Book_fa): on two panes the book page's right screen: About this book, the flags, "If you like this one", then Inside and the same author's books. The views move here from BookColumn in code (PlaceBookPanes) and back. -->
             <ScrollView x:Name="BookRightScroll" Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" IsVisible="False">
                 <VerticalStackLayout x:Name="BookRightColumn" Padding="0,56,0,28" Spacing="0">
-                    <!-- Board D5's two headings, shown with what they head (FillBookBlurb, FillBookFlags). Declared here for two panes; on one pane with the blurb under the header, code moves them into BookColumn (PlaceBookHeadings). -->
+                    <!-- Board D5's two headings, shown with what they head (FillBookBlurb, FillBookFlags). Declared here for two panes; on a phone (mock Book) and Windows they stay in this hidden column: the blurb and the flags carry no heading. A tablet moves them under the header (PlaceBlurbUnderHeader). -->
                     <Label x:Name="BookAboutTitle" AutomationId="StoreBookAboutTitle" Text="{x:Static res:AppResources.BookPage_About}" IsVisible="False" FontSize="16" FontAttributes="Bold" TextColor="#2b2540" Margin="16,0" SemanticProperties.HeadingLevel="Level2" />
                     <Label x:Name="BookLanguagesTitle" AutomationId="StoreBookLanguagesTitle" Text="{x:Static res:AppResources.TourWide_LanguagesTitle}" IsVisible="False" FontSize="16" FontAttributes="Bold" TextColor="#2b2540" Margin="16,14,16,0" SemanticProperties.HeadingLevel="Level2" />
                 </VerticalStackLayout>

@@ -460,35 +460,63 @@ function Get-GateHoldResetCount {
     return @(Get-Content -Path $path | Where-Object { $_ -match 'gate hold reset while holding' }).Count
 }
 
-function Find-GateHoldSum {
+# The gate's question in English (Slice 774: Gate_Question and Gate_Number<n> in Resources/Strings/Features/Gate.resx). The VM runs a Release build, which has no hook that answers, so a check reads the words like a grown-up does.
+$script:GateNumberWords = @{
+    three = 3; four = 4; five = 5; six = 6; seven = 7; eight = 8; nine = 9
+    twelve = 12; thirteen = 13; fourteen = 14; fifteen = 15; sixteen = 16; seventeen = 17; eighteen = 18; nineteen = 19
+}
+
+function Get-GateAnswerOf {
+    # "What is fourteen times six?" -> 84; any other text (or a word that is not a gate number) -> nothing.
+    param([AllowEmptyString()] [AllowNull()] [string] $Text)
+    if ($Text -notmatch 'What is ([a-z]+) times ([a-z]+)\?') { return $null }
+    $left = $script:GateNumberWords[$Matches[1]]
+    $right = $script:GateNumberWords[$Matches[2]]
+    if (-not $left -or -not $right) { return $null }
+    return $left * $right
+}
+
+function Find-GateAnswer {
+    # The right answer of the question on screen, or nothing when no question shows.
     $window = Get-DinoWindow
-    return Invoke-UiaSearch -What 'the gate sum' {
+    return Invoke-UiaSearch -What 'the gate question' {
         foreach ($e in $window.FindAll($script:TreeScope::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
-            if ($e.Current.Name -match 'What is (\d+) plus (\d+)') { return [int]$Matches[1] + [int]$Matches[2] }
+            $answer = Get-GateAnswerOf $e.Current.Name
+            if ($answer) { return $answer }
         }
         return $null
     }
 }
 
+function Send-GateAnswer {
+    # Presses the answer on the gate's number pad, digit by digit, then OK.
+    param([Parameter(Mandatory)] [string] $Answer)
+    foreach ($ch in $Answer.ToCharArray()) {
+        Invoke-Uia (Wait-Until { Find-UiaExact (Get-DinoWindow) ([string]$ch) 'Button' } 5 "FAIL no number pad key $ch on the gate")
+        Start-Sleep -Milliseconds 300   # fixed-wait: one key press at a time on the number pad
+    }
+    Invoke-Uia (Wait-Until { Find-UiaExact (Get-DinoWindow) 'OK' 'Button' } 5 'FAIL no OK key on the gate')
+}
+
 function Invoke-GateHold {
-    # Holds Dino's grown-up gate ring and returns the sum it then shows. The VM's synthetic mouse sometimes delivers a release ~7 ms after the press
-    # while the button is still held (Slice 325), so when no sum appears the hold is repeated, up to $MaxAttempts times in all; only then it throws.
+    # Holds Dino's grown-up gate ring and returns the right answer of the question it then shows (Send-GateAnswer types it). The VM's synthetic mouse sometimes delivers a release ~7 ms after the press
+    # while the button is still held (Slice 325), so when no question appears the hold is repeated, up to $MaxAttempts times in all; only then it throws.
     param(
         [Parameter(Mandatory)] [scriptblock] $FindRing,
         [Parameter(Mandatory)] [string] $PackageName,
         [int] $HoldMs = 3500,
         [int] $MaxAttempts = 3,
-        [int] $SumTimeoutSec = 10
+        [int] $QuestionTimeoutSec = 10
     )
     foreach ($attempt in 1..$MaxAttempts) {
         $resetsBefore = Get-GateHoldResetCount $PackageName
         Invoke-PressAndHold (& $FindRing) $HoldMs
-        try { return (Wait-Until { Find-GateHoldSum } $SumTimeoutSec 'gate sum not shown') } catch { Write-Verbose $_.Exception.Message }
+        try { return (Wait-Until { Find-GateAnswer } $QuestionTimeoutSec 'gate question not shown') } catch { Write-Verbose $_.Exception.Message }
         if ($attempt -eq $MaxAttempts) { break }
         $confirmed = if ((Get-GateHoldResetCount $PackageName) -gt $resetsBefore) { ' (window-trace.log shows "gate hold reset while holding")' } else { '' }
         Write-Host "gate hold retried: the VM delivered an early release (attempt $($attempt + 1))$confirmed"
     }
-    throw "FAIL the gate sum did not appear after the hold ($MaxAttempts attempts)"
+    throw "FAIL the gate question did not appear after the hold ($MaxAttempts attempts)"
 }
 
 function Initialize-NativeDisplay {

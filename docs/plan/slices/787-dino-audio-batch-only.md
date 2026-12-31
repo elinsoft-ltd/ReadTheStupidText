@@ -2,6 +2,8 @@
 
 **Product:** Dino
 
+*Built, merged as PR #2880 (9f942d699, 2026-12-31); one `[session]` check open in [unverified.md](../unverified.md).*
+
 **Touches:** `tools/dino/premade-audio/generate.py`, `tools/dino/premade-audio/batch.py`, `tools/dino/premade-audio/run_lock.py` (new, replaces `pacing.py`), `tools/dino/premade-audio/pacing.py` (deleted), `tools/dino/premade-audio/adapter_base.py`, `tools/dino/premade-audio/adapter_gemini.py`, `tools/dino/premade-audio/run_common.py`, `tools/dino/premade-audio/render_all.py`, `tools/dino/premade-audio/songs.py`, `tools/dino/premade-audio/test_premade_audio.py`, `tools/dino/premade-audio/test_songs.py`, `tools/dino/premade-audio/test_say_words.py`, `tools/dino/premade-audio/README.md`, `tools/dino/sonos-subscribe/subscribe_clips.py`, `tools/dino/sonos-subscribe/test_subscribe_clips.py`, `tools/dino/google-batch-only.test.mjs` (new), `.github/scripts/scan-tests-picked.test.mjs` (1 line), `.claude/test-map.json` (1 line: a `.ps1` there runs the new test), `.claude/skills/create-dino-story/SKILL.md` (1 sentence), `.claude/skills/voice-pick/SKILL.md` (2 lines), `.claude/skills/farsi-review-book/SKILL.md` (1 line), `.claude/agents/voice-pick.md` (1 line), `docs/plan/slices/784-dino-farsi-say-words.md` (3 lines)
 
 **Untried:** none

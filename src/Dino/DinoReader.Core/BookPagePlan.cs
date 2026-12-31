@@ -54,8 +54,8 @@ public enum BookMain
     /// <summary>A paid book with no price because the store did not answer: the sand "connect to the internet" strip.</summary>
     ConnectToBuy,
 
-    /// <summary>A paid book the store answered about without a price: the red "can't be bought right now" strip.</summary>
-    NotForSaleNow,
+    /// <summary>Slice 775 part D: a paid book the store answered about in full and has no product for: Preview and the Dino Plus card, no single price and no strip.</summary>
+    PlusOnly,
 
     /// <summary>Slice 647: the price is still being asked for: the sand "Checking prices..." strip with a spinner (the row's own strip), no button.</summary>
     PricesLoading,
@@ -80,7 +80,8 @@ public sealed record BookPageInput(
     BookPagePrices Prices,
     PriceNotice Notice = PriceNotice.None,
     bool PreviewListed = false,
-    bool PreviewReachable = true);
+    bool PreviewReachable = true,
+    bool? TrialAvailable = null);
 
 /// <summary>What a press of the main button does (Slice 648c review #2): decided from the same plan that drew the button, never from a row state that may lag behind it.</summary>
 public enum BookTap
@@ -96,10 +97,19 @@ public enum BookTap
 }
 
 /// <summary>Slice 648 C2: what the book page's buttons show. <see cref="PlusMonthlyPrice"/> is the store's own monthly string, or null (the Dino Plus button then reads without a price).</summary>
-public sealed record BookPagePlan(BookMain Main, string? BuyPrice, bool IncludedLine, bool DinoPlusButton, string? PlusMonthlyPrice, bool PreviewButton = false)
+public sealed record BookPagePlan(BookMain Main, string? BuyPrice, bool IncludedLine, bool DinoPlusButton, string? PlusMonthlyPrice, bool PreviewButton = false, BookPriceLook? BuyLook = null, bool PlusTrialWords = false)
 {
-    /// <summary>The paid, not-subscribed book that can still be bought: the cases the Dino Plus button is offered in.</summary>
-    private static bool Purchasable(BookMain main) => main is BookMain.Buy or BookMain.ConnectToBuy or BookMain.NotForSaleNow or BookMain.PricesLoading or BookMain.PricesFailed;
+    /// <summary>The paid, not-subscribed book that can still be bought, or is Plus only: the cases the Dino Plus button is offered in.</summary>
+    private static bool Purchasable(BookMain main) => main is BookMain.Buy or BookMain.ConnectToBuy or BookMain.PlusOnly or BookMain.PricesLoading or BookMain.PricesFailed;
+
+    /// <summary>Slice 775 part D: what a paid book's page shows about buying it, for <c>book_offer_state</c>: the price (<see cref="BookPageUsage.OfferBuy"/>), a price with an offer, Plus only, or the connect note; null for every other state (a free book, a download, a waiting purchase, prices loading).</summary>
+    public string? OfferState => Main switch
+    {
+        BookMain.Buy => BuyLook?.IsOffer == true ? BookPageUsage.OfferOffer : BookPageUsage.OfferBuy,
+        BookMain.PlusOnly => BookPageUsage.OfferPlusOnly,
+        BookMain.ConnectToBuy => BookPageUsage.OfferConnect,
+        _ => null,
+    };
 
     /// <summary>What the main button does when pressed: the plan that drew it decides, so a press always matches the label that was on screen.</summary>
     public BookTap Tap => Main switch
@@ -118,11 +128,15 @@ public sealed record BookPagePlan(BookMain Main, string? BuyPrice, bool Included
         bool plus = offered && !NoPayments(input.Notice); // Slice 754 part D: where no payment can be taken, a plan can't be bought either
         string? monthly = input.Prices == BookPagePrices.Loaded && BookAccess.HasPrice(input.MonthlyPrice) ? input.MonthlyPrice : null;
         bool preview = (offered || included) && input.PreviewListed && input.PreviewReachable; // Slice 648 E3 (rule 7): the Dino Plus button's case, a listed preview, and a way to get it (the network, or the copy already kept); Slice 693 B1: a member's "Get for free" case too
-        return new BookPagePlan(main, main == BookMain.Buy ? input.Card.Price : null, included, plus, plus ? monthly : null, preview); // Slice 775 C3: the end of a preview has no Buy or plan button any more, so the plan has no end-sheet flags
+        BookPriceLook? look = main == BookMain.Buy ? BookPriceLook.Of(input.Card.Price, input.Card.Detail) : null;
+        bool trial = plus && input.TrialAvailable == true; // Slice 775 D3: the trial words only when the store says this person can have a trial; no answer (null) and "no" say none
+        return new BookPagePlan(main, main == BookMain.Buy ? input.Card.Price : null, included, plus, plus ? monthly : null, preview, look, trial); // Slice 775 C3: the end of a preview has no Buy or plan button any more, so the plan has no end-sheet flags
     }
 
-    // A book the store answered without a price: when the whole page has no price the page's message with Try again replaces the single red note; one unpriced book among priced ones keeps its own note.
-    private static BookMain NotForSale(BookPageInput input) => input.Notice == PriceNotice.Failed || NoPayments(input.Notice) ? BookMain.PricesFailed : BookMain.NotForSaleNow;
+    // A paid book with no price: a page-wide failure shows the page's message with Try again; a store that answered in full and has no product for the book makes it Plus only (the card plan says so, and only after a price read ended);
+    // anything else (an answer before the first read ended) is still loading, never a red note.
+    private static BookMain NoPrice(BookPageInput input) =>
+        input.Notice == PriceNotice.Failed || NoPayments(input.Notice) ? BookMain.PricesFailed : input.Card.PlusOnly ? BookMain.PlusOnly : BookMain.PricesLoading;
 
     private static bool NoPayments(PriceNotice notice) => notice is PriceNotice.PaymentsBlocked or PriceNotice.PaymentsNotAllowed;
 
@@ -141,9 +155,9 @@ public sealed record BookPagePlan(BookMain Main, string? BuyPrice, bool Included
         return input.Card.Action switch
         {
             StoreAction.OnShelf => BookMain.OnShelf,
-            StoreAction.Buy => BookAccess.HasPrice(input.Card.Price) ? BookMain.Buy : NotForSale(input),
+            StoreAction.Buy => BookAccess.HasPrice(input.Card.Price) ? BookMain.Buy : NoPrice(input),
             StoreAction.ConnectToBuy => BookMain.ConnectToBuy,
-            StoreAction.NotForSaleNow => NotForSale(input),
+            StoreAction.NotForSaleNow => NoPrice(input),
             StoreAction.PricesLoading => BookMain.PricesLoading,
             StoreAction.Waiting => BookMain.Waiting,
             StoreAction.Finishing => BookMain.Finishing,
@@ -219,4 +233,153 @@ public static class BookPageRows
         IEnumerable<StoreItem> sameAges = candidates.Where(other => book.AgeMin is not null && other.AgeMin == book.AgeMin && other.AgeMax == book.AgeMax);
         return [.. sharedTheme.Concat(sameAges).DistinctBy(item => item.Id).Take(MostLikeThis)];
     }
+}
+
+/// <summary>
+/// Slice 775 part D: how a paid book's price is drawn, by the one view the book page and the store's rows share (<c>BookPriceView</c>): the price the buyer pays, and, only for a real offer, the normal price to cross out (in red) with the "Offer" tag.
+/// An offer shows only when the normal price is higher than the current one and is known in the buyer's currency; if it is not known, only the current price shows.
+/// </summary>
+public sealed record BookPriceLook(string Current, string? CrossedOut)
+{
+    /// <summary>True when the price has a normal price crossed out beside it (and so wears the "Offer" tag).</summary>
+    public bool IsOffer => CrossedOut is not null;
+
+    /// <summary>The look of the price <paramref name="shown"/> (the one the buyer pays) with what the store said beside it; null when there is no price. The details count only when they describe this very price.</summary>
+    public static BookPriceLook? Of(string? shown, BookPrice? detail)
+    {
+        if (!BookAccess.HasPrice(shown))
+        {
+            return null;
+        }
+
+        string? crossed = detail is { IsOffer: true } && detail.Shown == shown ? detail.CrossedOut ?? OfferText.Normal(shown!, detail.NormalAmount) : null;
+        return new BookPriceLook(shown!, crossed is not null && !string.Equals(crossed, shown, StringComparison.Ordinal) ? crossed : null);
+    }
+}
+
+/// <summary>Slice 775 part D: writes the normal price an amount-only store (Google Play) gave in the buyer's own format, by taking the shown price's own text (symbol, place, separators, decimals) and putting the normal amount in the place of the number.</summary>
+public static partial class OfferText
+{
+    private const char Dot = '.';
+    private const char Comma = ',';
+    private const int GroupSize = 3;
+    private const int LongestDecimals = 2;
+    private static readonly char[] Marks = [Dot, Comma, ' ', '\u00A0', '\u202F', '\''];
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"[0-9](?:[0-9.,\u00A0\u202F' ]*[0-9])?")]
+    private static partial System.Text.RegularExpressions.Regex NumberRun();
+
+    /// <summary>The shown price's text with its number replaced by <paramref name="normalAmount"/>; null when the amount is missing or the shown text has no single plain number to follow (other digits, none, or two numbers): then no price is crossed out.</summary>
+    public static string? Normal(string shown, decimal? normalAmount)
+    {
+        if (normalAmount is not { } amount || amount < 0 || NumberRun().Matches(shown) is not { Count: 1 } runs)
+        {
+            return null;
+        }
+
+        System.Text.RegularExpressions.Match run = runs[0];
+        (char? mark, int decimals, char? group) = ShapeOf(run.Value);
+        return string.Concat(shown.AsSpan(0, run.Index), Format(amount, mark, decimals, group), shown.AsSpan(run.Index + run.Length));
+    }
+
+    // The number in the shown text: its decimal mark (the one dot or comma with one or two digits after it, or the last of a dot and a comma together), how many decimals, and the character that groups thousands, if any.
+    private static (char? DecimalMark, int Decimals, char? Group) ShapeOf(string number)
+    {
+        int last = number.LastIndexOfAny([Dot, Comma]);
+        bool repeated = last >= 0 && number.IndexOf(number[last]) != last;
+        bool both = number.Contains(Dot) && number.Contains(Comma);
+        int after = last < 0 ? 0 : number.Length - last - 1;
+        bool isDecimal = last >= 0 && !repeated && (both || after <= LongestDecimals);
+        char? mark = isDecimal ? number[last] : null;
+        char? group = number.Where(c => Marks.Contains(c) && c != mark).Select(c => (char?)c).FirstOrDefault();
+        return (mark, isDecimal ? after : 0, group);
+    }
+
+    private static string Format(decimal amount, char? mark, int decimals, char? group)
+    {
+        string plain = Math.Round(amount, decimals, MidpointRounding.AwayFromZero).ToString("F" + decimals, System.Globalization.CultureInfo.InvariantCulture);
+        string[] parts = plain.Split(Dot);
+        string whole = group is { } space ? Grouped(parts[0], space) : parts[0];
+        return mark is { } decimalMark && parts.Length > 1 ? whole + decimalMark + parts[1] : whole;
+    }
+
+    private static string Grouped(string whole, char space)
+    {
+        var text = new System.Text.StringBuilder();
+        for (int i = 0; i < whole.Length; i++)
+        {
+            if (i > 0 && (whole.Length - i) % GroupSize == 0)
+            {
+                text.Append(space);
+            }
+
+            text.Append(whole[i]);
+        }
+
+        return text.ToString();
+    }
+}
+
+/// <summary>Slice 775 part D: the closed words of <c>book_offer_state</c> and <c>after_purchase_choice</c>; <c>worker/events/lists.ts</c> holds the same lists and a test compares them.</summary>
+public static class BookPageUsage
+{
+    public const string OfferBuy = "buy";
+    public const string OfferOffer = "offer";
+    public const string OfferPlusOnly = "plus_only";
+    public const string OfferConnect = "connect";
+    public const string AfterShelf = "shelf";
+    public const string AfterStore = "store";
+
+    public static IReadOnlyList<string> OfferStates { get; } = [OfferBuy, OfferOffer, OfferPlusOnly, OfferConnect];
+
+    public static IReadOnlyList<string> AfterPurchaseChoices { get; } = [AfterShelf, AfterStore];
+}
+
+/// <summary>Slice 775 part D5: counts <c>book_offer_state</c> once for each state a book page visit shows. A new visit (the page opened again) counts its state again; a redraw in the same state counts nothing; a state with no word (loading, free, downloading) counts nothing and does not reset the last one.</summary>
+public sealed class BookOfferCounter
+{
+    private int _visit = -1;
+    private string? _last;
+
+    /// <summary>The state to count now, or null when it was counted already in this visit or there is none.</summary>
+    public string? Take(int visit, string? state)
+    {
+        if (visit != _visit)
+        {
+            _visit = visit;
+            _last = null;
+        }
+
+        if (state is null || state == _last)
+        {
+            return null;
+        }
+
+        _last = state;
+        return state;
+    }
+}
+
+/// <summary>What a person picks on "Thank you!" after a finished purchase (mock Thanks, ShelfAfter).</summary>
+public enum AfterPurchaseChoice
+{
+    /// <summary>"Back to the shelf": the shelf locks again and shows the bought book first.</summary>
+    Shelf,
+
+    /// <summary>"Keep looking in the store": the store stays open and unlocked.</summary>
+    Store,
+}
+
+/// <summary>Slice 775 part D4: when "Thank you!" shows and what its two choices do; pure.</summary>
+public static class ThankYouRules
+{
+    /// <summary>Only a purchase the store finished (<paramref name="bought"/>) shows it. A purchase waiting for approval or being finished keeps today's screens; so does one that was cancelled or failed.</summary>
+    public static bool Shows(bool bought, StoreAction actionAfter) =>
+        bought && actionAfter is not (StoreAction.Waiting or StoreAction.Finishing);
+
+    /// <summary>"Back to the shelf" locks Dino; "Keep looking in the store" leaves it unlocked.</summary>
+    public static bool Locks(AfterPurchaseChoice choice) => choice == AfterPurchaseChoice.Shelf;
+
+    /// <summary>The detail of <c>after_purchase_choice</c>.</summary>
+    public static string DetailOf(AfterPurchaseChoice choice) => choice == AfterPurchaseChoice.Shelf ? BookPageUsage.AfterShelf : BookPageUsage.AfterStore;
 }

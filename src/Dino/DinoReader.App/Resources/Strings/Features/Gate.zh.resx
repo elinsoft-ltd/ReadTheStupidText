@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Gate_Question" xml:space="preserve"><value>{0}乘以{1}等于多少？</value></data>
+  <data name="Gate_NotQuite" xml:space="preserve"><value>不太对。试试这一题。</value></data>
+  <data name="Gate_BackToMyBooks" xml:space="preserve"><value>回到我的书</value></data>
+  <data name="Gate_Number3" xml:space="preserve"><value>三</value></data>
+  <data name="Gate_Number4" xml:space="preserve"><value>四</value></data>
+  <data name="Gate_Number5" xml:space="preserve"><value>五</value></data>
+  <data name="Gate_Number6" xml:space="preserve"><value>六</value></data>
+  <data name="Gate_Number7" xml:space="preserve"><value>七</value></data>
+  <data name="Gate_Number8" xml:space="preserve"><value>八</value></data>
+  <data name="Gate_Number9" xml:space="preserve"><value>九</value></data>
+  <data name="Gate_Number12" xml:space="preserve"><value>十二</value></data>
+  <data name="Gate_Number13" xml:space="preserve"><value>十三</value></data>
+  <data name="Gate_Number14" xml:space="preserve"><value>十四</value></data>
+  <data name="Gate_Number15" xml:space="preserve"><value>十五</value></data>
+  <data name="Gate_Number16" xml:space="preserve"><value>十六</value></data>
+  <data name="Gate_Number17" xml:space="preserve"><value>十七</value></data>
+  <data name="Gate_Number18" xml:space="preserve"><value>十八</value></data>
+  <data name="Gate_Number19" xml:space="preserve"><value>十九</value></data>
+</root>

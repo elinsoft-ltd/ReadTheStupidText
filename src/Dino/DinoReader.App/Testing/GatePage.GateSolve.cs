@@ -1,11 +1,13 @@
 #if DEBUG
 using System.Globalization;
+using DinoReader.Core;
+using DinoReader.Resources.Strings;
 using Sirous.Reading.Mobile.Shared.Testing;
 
 namespace DinoReader;
 
 /// <summary>
-/// Slice 638: the gate side of the Debug hook <c>gate-solve</c>. Armed, the next gate that reaches its sum step (after the real 1 s hold, which the flow still does) types the answer on the pad's own path and presses OK,
+/// Slice 638: the gate side of the Debug hook <c>gate-solve</c>. Armed, the next gate that reaches its question step (after the real 1 s hold, which the flow still does) types the answer in the digits the pad shows, on the pad's own path, and presses OK,
 /// then logs <c>HOOK gate-solve passed</c> or <c>failed &lt;reason&gt;</c>. It works once per arming.
 /// </summary>
 public partial class GatePage
@@ -34,7 +36,7 @@ public partial class GatePage
 			return;
 		}
 
-		foreach (char digit in _challenge.Answer.ToString(CultureInfo.InvariantCulture))
+		foreach (char digit in NativeDigits.Shown(_challenge.Answer.ToString(CultureInfo.InvariantCulture), AppResources.BackCover_Digits))
 		{
 			OnKey(digit.ToString());
 		}

@@ -1,6 +1,8 @@
 ### Slice 772 — Dino on Android: leave unused resources out of the release build
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-31 (only the night-driver save-work line; work items not re-read): that line is not this slice's work and stays in plan.md Outstanding work. On ClaudeSkills `origin/main` (e32d65cc), `saveWork` in `skills/run-wave/wave-step.mjs` still picks worktrees by the slice's branch name with no check for a live session, and no ClaudeSkills plan row or slice naming this was found.*
+
 *Built 2026-12-30, merged as PR #2820 (be58af663); checks in unverified.md, one Watch line in plan.md.*
 
 **Untried:** R8's `--android-resources` in a .NET for Android 11 build (the SDK has no property for it), in the app bundle; whether the trimmed resource designer assembly lists exactly the resources .NET code still uses
@@ -76,6 +78,8 @@ Google Play, release 1.150.9 (owner, 2026-12-30), two "Memory usage" points:
 - [phone] The same screens of an unshrunk build of the same commit beside `reviews/s772-s21/` (the 10 minutes ran out).
 
 **Watch:** after the release, whether Google's page for that version says resource shrinking is on. GitHub's Android job on Linux builds the same bundle: 5,376 of 7,423 resources stay (run 52710356435).
+
+*Read 2026-12-31 (plan cleanup): not fired. The public Play page serves 1.150.18, and the first tag holding #2820 (be58af663) is `dino-v1.151.0`. Fire when the public page serves 1.151.0 or later; Google's page is in Play Console (no API read used).*
 
 **Verification:** `node .github/scripts/test-map.mjs run`, item 5's screenshots, and the item 4 numbers. After the release, a *Watch* line reads Google's resource-shrinking point again for that version.
 

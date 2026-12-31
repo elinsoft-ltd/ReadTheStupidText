@@ -15,4 +15,19 @@
   <data name="BookPage_OnYourShelf" xml:space="preserve"><value>책장에 있어요</value></data>
   <data name="BookPage_LoadingPicture" xml:space="preserve"><value>그림을 불러오는 중</value></data>
   <data name="BookPage_About" xml:space="preserve"><value>이 책에 대해</value></data>
+  <data name="BookPage_KeepGoing" xml:space="preserve"><value>이야기를 이어가요</value></data>
+  <data name="BookPage_ThisBook" xml:space="preserve"><value>이 책</value></data>
+  <data name="BookPage_PayOnce" xml:space="preserve"><value>한 번만 결제하세요. 계속 내 책이에요.</value></data>
+  <data name="BookPage_BuyThisBook" xml:space="preserve"><value>이 책 사기</value></data>
+  <data name="BookPage_Offer" xml:space="preserve"><value>할인</value></data>
+  <data name="BookPage_PlusName" xml:space="preserve"><value>Dino Plus</value></data>
+  <data name="BookPage_PlusCardLine" xml:space="preserve"><value>이 책, 다른 모든 책, 그리고 Plus에만 있는 새 책.</value></data>
+  <data name="BookPage_PlusTrial" xml:space="preserve"><value>처음 7일은 무료예요.</value></data>
+  <data name="BookPage_SeePlus" xml:space="preserve"><value>Dino Plus 보기</value></data>
+  <data name="BookPage_PlusOnlyNote" xml:space="preserve"><value>이 책은 Dino Plus에만 있어요.</value></data>
+  <data name="BookPage_ThankYou" xml:space="preserve"><value>고맙습니다!</value></data>
+  <data name="BookPage_ThankYouBody" xml:space="preserve"><value>{0}이(가) 책장에 들어왔어요. 계속 내 책이에요.</value></data>
+  <data name="BookPage_ThankYouShelf" xml:space="preserve"><value>책장으로 돌아가기</value></data>
+  <data name="BookPage_ThankYouStore" xml:space="preserve"><value>스토어 계속 둘러보기</value></data>
+  <data name="BookPage_ThankYouHint" xml:space="preserve"><value>‘책장으로 돌아가기’를 누르면 Dino가 다시 잠겨서 아이가 쓸 수 있어요.</value></data>
 </root>

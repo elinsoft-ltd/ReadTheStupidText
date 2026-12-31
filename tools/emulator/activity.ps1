@@ -84,6 +84,22 @@ function Get-ConcurrencyConflict([string]$Kind) {
     return $null
 }
 
+# Slice 612i: why a flows job of $Kind must not wait for another emulator's flows, or $null. Waiting there ended in a 440 s timeout.
+# Only the case RTST_ALLOW_TWO_EMULATORS=1 would allow: another instance's flows live, the variable not '1', no VM live. The text must not start with "Not starting " (Start-FlowsActivity retries those).
+function Get-OtherInstanceRefusal([string]$Kind) {
+    if ($Kind -notlike 'flows-*' -or $env:RTST_ALLOW_TWO_EMULATORS -eq '1') { return $null }
+    $mine = if ($Kind -match '-i([^-]+)$') { $Matches[1] } else { return $null }
+    $live = @(Get-LiveActivities | Where-Object { $_.pid -ne $PID })
+    $others = @($live | Where-Object { $_.kind -like 'flows-*' -and $_.kind -match '-i([^-]+)$' -and $Matches[1] -ne $mine })
+    if ($others.Count -eq 0 -or @($live | Where-Object { $_.kind -like 'vm-*' }).Count -gt 0) { return $null }
+    return "Refusing to start ${Kind}: another emulator instance is running flows ($(($others | ForEach-Object { $_.kind }) -join ', ')). Set RTST_ALLOW_TWO_EMULATORS=1 to run two emulators, or wait for it to end."
+}
+
+function Assert-NoOtherInstanceFlows([string]$Kind) {
+    $refusal = Get-OtherInstanceRefusal $Kind
+    if ($refusal) { throw $refusal }
+}
+
 # Runs a build at BelowNormal priority so flows and the VM keep the CPU; child processes (dotnet, msbuild) inherit it.
 # Returns the previous priority for Restore-ProcessPriority.
 function Set-BuildPriority {
@@ -112,12 +128,14 @@ function Start-Activity([string]$Kind, [int]$WaitMinutes = 90) {
     $admit = New-Object System.Threading.Mutex($false, 'Global\RTST_ActivityAdmit')
     try {
         while ($true) {
+            Assert-NoOtherInstanceFlows $Kind
             $why = if (Test-QuietHeld) { 'a quiet-machine run (a recording or a timing run) is in progress' } else { Get-PcLockConflict $Kind }
             if (-not $why) {
                 try { $got = $admit.WaitOne([TimeSpan]::FromSeconds(30)) } catch [System.Threading.AbandonedMutexException] { $got = $true }
                 if (-not $got) { $why = 'another job is registering' }
                 if ($got) {
                     try {
+                        Assert-NoOtherInstanceFlows $Kind   # again under the mutex: the other job may have registered while this one waited
                         $why = Get-ConcurrencyConflict $Kind
                         if (-not $why) {
                             # Register first, then look at the lock again: a timing run that took the lock in between sees this file or this job backs out.

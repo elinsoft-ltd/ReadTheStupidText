@@ -103,7 +103,10 @@ public func dinoSkProducts(_ idsJson: UnsafePointer<CChar>, _ requestId: Int32, 
                 products.append(["id": product.id, "price": product.displayPrice, "amount": "\(product.price)", "currency": currencyOf(product), "trial": offer?.paymentMode == .freeTrial, "eligible": eligible])
             }
             let missing = ids.filter { id in !found.contains { $0.id == id } }
-            deliver(callback, requestId, ["ok": true, "products": products, "invalid": missing])
+            // Slice 775 part B: `storefront` is the App Store storefront's three-letter country (ISO 3166-1 alpha-3), read with each price read and never kept; null when StoreKit gives none.
+            var storefront: Any = NSNull()
+            if let current = await Storefront.current { storefront = current.countryCode }
+            deliver(callback, requestId, ["ok": true, "products": products, "invalid": missing, "storefront": storefront])
         } catch {
             fail(callback, requestId, error)
         }

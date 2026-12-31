@@ -1,7 +1,6 @@
 # Slice 775 part C: the second half of pass-grown-up-gate-ios.yaml, from the wait for the hold line on: the gate sheet is ALREADY OPEN (a caller whose own tap opened it, like the preview's "For grown-ups", runs this file alone; pass-grown-up-gate-ios.yaml taps the shelf lock and then runs this one). A helper, run only through `runFlow: file: helpers/hold-grown-up-gate-ios.yaml` (a nested runFlow path is relative to the file that names it); run-flows.ps1 runs the *.yaml files directly in .maestro/dino/, never this subfolder.
-# The same steps; only the sum differs: the iOS accessibility tree has no "N + M =" label, it exposes the question "What is 8 plus 14?" (resource Gate_SumQuestion), so the numbers are read from that text.
-# Maestro matches a text regex against the WHOLE text of an element, so the pattern spans the whole question (the "What is" heading is a separate element and does not match).
-# English only, on purpose: the iOS accessibility tree gives the hold ring (GateCardHoldRing, a GraphicsView) and the question no id the helper can wait on, and the only callers (ios-onboarding-tour.yaml, ios-release-stall-spans.yaml) start on a fresh simulator whose first-run page they wait for in English ("Choose your language"), so the app language is English there. A caller in another language needs the texts of Gate_SumQuestion and the hold line in that language.
+# Slice 774 part B: unlike the Android helper this one READS the question ("What is fourteen times six?", Gate_Question in Gate.resx) and presses the pad: ios-release-stall-spans.yaml runs it on a RELEASE build, which has no gate-solve hook. The 15 English number words are looked up by their place in one list, and the pad is pressed by id (GateKey0 to GateKey9, GateKeyOk), so the typed answer above the pad never matches.
+# English only, on purpose: the only callers (ios-onboarding-tour.yaml, ios-release-stall-spans.yaml) start on a fresh simulator whose first-run page they wait for in English ("Choose your language"), so the app language is English there.
 appId: uk.sirous.dinoreader.dbg
 name: Pass the grown-up gate on iOS from the open sheet (helper)
 ---
@@ -13,39 +12,31 @@ name: Pass the grown-up gate on iOS from the open sheet (helper)
     start: 50%, 74%
     end: 50%, 74%
     duration: 3600
+# Maestro matches a text regex against the WHOLE text of an element, so the pattern spans the whole question.
 - extendedWaitUntil:
-    visible: 'What is [0-9]+ plus [0-9]+[?]'
+    visible: 'What is [a-z]+ times [a-z]+[?]'
     timeout: 15000
-- copyTextFrom: 'What is [0-9]+ plus [0-9]+[?]'
-# The copied text holds exactly the two numbers of the question; any other count fails here with a clear message instead of tapping a wrong sum.
-- evalScript: ${output.gateNumbers = (maestro.copiedText.match(/[0-9]+/g) || [])}
+- copyTextFrom: 'What is [a-z]+ times [a-z]+[?]'
+# A word's number is its place in the list; "what", "is" and "times" are not in it.
+- evalScript: ${output.gateWords = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ')}
+- evalScript: ${output.gateNumbers = maestro.copiedText.toLowerCase().replace('?', '').split(' ').map(word => output.gateWords.indexOf(word)).filter(number => number > 0)}
 - assertTrue:
     condition: ${output.gateNumbers.length == 2}
-    label: The grown-up gate question must hold exactly two numbers
-- evalScript: ${output.sum = String(Number(output.gateNumbers[0]) + Number(output.gateNumbers[1]))}
-- evalScript: ${output.tens = output.sum.slice(0, -1)}
-- evalScript: ${output.ones = output.sum.slice(-1)}
+    label: The grown-up gate question must hold exactly two number words
+- evalScript: ${output.gateAnswer = String(output.gateNumbers[0] * output.gateNumbers[1])}
+# The answer has two or three digits (36 to 171).
+- tapOn:
+    id: ${'GateKey' + output.gateAnswer.charAt(0)}
+    waitToSettleTimeoutMs: 200
+- tapOn:
+    id: ${'GateKey' + output.gateAnswer.charAt(1)}
+    waitToSettleTimeoutMs: 200
 - runFlow:
     when:
-      true: ${output.tens != ''}
+      true: ${output.gateAnswer.length == 3}
     commands:
       - tapOn:
-          text: ${output.tens}
+          id: ${'GateKey' + output.gateAnswer.charAt(2)}
           waitToSettleTimeoutMs: 200
-# AnswerLabel (GatePage.xaml:136) shows the first typed digit and sits above the KeyPad grid (:142), so when tens equals ones the second digit's text matches two elements: the label first, the pad key second (page layout order; not yet seen on a device). index: 1 picks the key. Otherwise one match: a plain tap.
-- runFlow:
-    when:
-      true: ${output.tens != output.ones}
-    commands:
-      - tapOn:
-          text: ${output.ones}
-          waitToSettleTimeoutMs: 200
-- runFlow:
-    when:
-      true: ${output.tens == output.ones}
-    commands:
-      - tapOn:
-          text: ${output.ones}
-          index: 1
-          waitToSettleTimeoutMs: 200
-- tapOn: OK
+- tapOn:
+    id: GateKeyOk

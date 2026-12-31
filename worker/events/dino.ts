@@ -10,7 +10,7 @@ import {
   PLAN_STATES, PLATFORMS, PURCHASE_BOOK, PURCHASE_OFFERS, PURCHASE_OUTCOMES, PURCHASE_SEPARATOR, PURCHASE_SUBSCRIPTIONS, PURCHASE_WHATS, READING_LANGUAGES, READ_ORIGINS,
   READ_STOP_REASONS, READ_VOICES, RTST_DURATION_BUCKETS, SCREENS, SCREEN_ACTIONS, SESSION_PATTERN, SETTING_VALUES, SHELF_SOURCE, STORE_BOOK_KINDS, STORE_BOOK_OFFER, STORE_FILTERS,
   STORE_OFFERS, STORE_PLAN_SOURCES, STORE_DOWNLOAD_STAGES, STORE_DOWNLOAD_RESUME_FILES, STORE_DOWNLOAD_RESUME_OUTCOMES, DOWNLOAD_CANCEL_STAGES, DOWNLOAD_ENDED_OUTCOMES, KEPT_FREE_DETAILS, STORE_PLATFORMS, STORE_SEPARATOR, STORE_SUBSCRIPTION_KINDS, STORY_LANGUAGE_COUNTS, WINDOWS_STORE_PLATFORM, STORY_LANGUAGE_WHERE, WAIT_DETAIL_SEPARATOR, WAIT_STAGES,
-  BOOK_PAGE_ORIGINS, FILTER_AGE_PATTERN, FILTER_IDS, PLUS_OPENED_FROM, PREVIEW_END_CHOICES, PREVIEW_STARTED_FROM,
+  AFTER_PURCHASE_CHOICES, BOOK_OFFER_STATES, BOOK_PAGE_ORIGINS, FILTER_AGE_PATTERN, FILTER_IDS, PLUS_OPENED_FROM, PREVIEW_END_CHOICES, PREVIEW_STARTED_FROM,
   RECORD_LINES, RECORD_LINE_ACTIONS, RECORD_SAVE_WHERE, RECORD_SAVE_OUTCOMES, SPOKEN_LINES, SPOKEN_LINE_VOICES, SHOP_LANGUAGE_OUTCOMES, SHOP_LANGUAGE_WHERE,
   INSTALL_CAMPAIGN_WORDS,
   BOOK_QUALITIES, DOWNLOAD_PLANS, FIRST_DOWNLOAD_RESULTS, PLAN_DEVICES, SHELF_READY, UPGRADE_FROM, UPGRADE_RESULTS, UPGRADE_TO, START_PICTURE_DETAILS,
@@ -177,6 +177,9 @@ const REORDER_LEFT_DETAILS = ["moved", "unchanged"] as const;
 // Slice 774 part A: what ended a visit (LockCloseDetails in DinoReader.Core holds the same four; LockVisitTests compares them).
 const LOCK_CLOSE_DETAILS = ["tap", "after_buying", "background", "story"] as const;
 
+// Slice 774 part B: where the grown-ups' gate was opened from (GateOrigins in DinoReader.Core holds the same six; UiUsageGateCountsTests compares them).
+const GATE_ORIGINS = ["lock", "store_tab", "settings_tab", "playlists_tab", "preview_end", "other"] as const;
+
 // Slice 352: a read's origin (book_opened, read_started) is empty for an older build, else one of READ_ORIGINS.
 const originDetail = (value: unknown): boolean => emptyDetail(value) || oneOf(READ_ORIGINS, value);
 
@@ -292,11 +295,18 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   reorder_left: { sources: [NO_BOOK], detail: detailIn(REORDER_LEFT_DETAILS) },
   reorder_slow: { sources: [NO_BOOK], detail: emptyDetail },
   lock_closed: { sources: [NO_BOOK], detail: detailIn(LOCK_CLOSE_DETAILS) },
+  // Slice 774 part B: the grown-ups' gate; only where it was opened from, never the question or the answer typed.
+  gate_passed: { sources: [NO_BOOK], detail: detailIn(GATE_ORIGINS) },
+  gate_wrong_answer: { sources: [NO_BOOK], detail: detailIn(GATE_ORIGINS) },
+  gate_left: { sources: [NO_BOOK], detail: detailIn(GATE_ORIGINS) },
   // Slice 648 E5: the store redesign. A book page and the free preview are about a store book (shelf source, its id); the Dino Plus page and a filter are about no book.
   book_page_opened: { sources: [SHELF_SOURCE], detail: (value) => emptyDetail(value) || oneOf(BOOK_PAGE_ORIGINS, value) }, // Slice 724 part A: the origin of a visit that began on the new-books pop-up
   preview_started: { sources: [SHELF_SOURCE], detail: (value) => emptyDetail(value) || oneOf(PREVIEW_STARTED_FROM, value) }, // Slice 775: from the shelf or the book page; released apps send no detail
   preview_finished: { sources: [SHELF_SOURCE], detail: emptyDetail },
   preview_end_choice: { sources: [SHELF_SOURCE], detail: detailIn(PREVIEW_END_CHOICES) },
+  // Slice 775 part D: the book page of a paid book (what it offered) and "Thank you!" after a purchase (the choice); both are about a store book.
+  book_offer_state: { sources: [SHELF_SOURCE], detail: detailIn(BOOK_OFFER_STATES) },
+  after_purchase_choice: { sources: [SHELF_SOURCE], detail: detailIn(AFTER_PURCHASE_CHOICES) },
   dino_plus_opened: { sources: [NO_BOOK], detail: detailIn(PLUS_OPENED_FROM) },
   filter_applied: { sources: [NO_BOOK], detail: (value) => oneOf(FILTER_IDS, value) || matches(FILTER_AGE_PATTERN, value) },
 };

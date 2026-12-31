@@ -27,8 +27,11 @@ public enum StoreRowState
 	/// <summary>Slice 346: a sold book whose price is not known because the store has not answered (offline): a calm sand strip in the card, no button.</summary>
 	ConnectToBuy,
 
-	/// <summary>Slice 358: a sold book the store answered about without a price: a red strip in the card, no button.</summary>
-	NotForSaleNow,
+	/// <summary>Slice 775 part D: a sold book the store answered about in full and has no product for (Plus only): no price, no strip, no button; the book page offers Preview and the Dino Plus card. Replaces "can't be bought right now" (Slice 358).</summary>
+	PlusOnly,
+
+	/// <summary>Slice 775 part D: a sold book with no price and no answer of its own: the page's own loading line or failure message says why, so the row shows no strip.</summary>
+	Unpriced,
 
 	/// <summary>Slice 346: a purchase waiting for approval.</summary>
 	Waiting,
@@ -175,27 +178,13 @@ public sealed partial class StoreRow(StoreItem item, bool onShelf) : INotifyProp
 	/// <summary>Slice 358 (mock S3): the store did not answer, so a sold book has no price; the sand strip with the cloud glyph. A server error strip, when there is one, says it instead.</summary>
 	public bool HasSandNote => _state == StoreRowState.ConnectToBuy && !HasError;
 
-	/// <summary>Slice 358 (mock S2): the store answered without a price for a sold book; the red strip with the alert glyph, no button.</summary>
-	public bool HasRedNote => _state == StoreRowState.NotForSaleNow && !HasError && !_pageNoticeShown;
-
 	/// <summary>Slice 647 part C: the price is still being asked for on the quiet schedule; the sand strip with a spinner and "Checking prices…".</summary>
 	public bool IsPricesLoading => _state == StoreRowState.PricesLoading;
 
 	public string PricesLoadingText => AppResources.Wait_CheckingPrices;
 
-	private bool _pageNoticeShown;
-
-	/// <summary>Slice 647 part C: the page shows its one failure message with Try again, so this row's own red note stays hidden (one message, not one per book).</summary>
-	public void SetPageNoticeShown(bool shown)
-	{
-		if (_pageNoticeShown == shown)
-		{
-			return;
-		}
-
-		_pageNoticeShown = shown;
-		Raise(nameof(HasRedNote));
-	}
+	/// <summary>Slice 775 part D: the store answered in full and has no product for this sold book: Preview and the Dino Plus card, no single price and no strip.</summary>
+	public bool IsPlusOnly => _state == StoreRowState.PlusOnly;
 
 	public bool IsDownloading => _state == StoreRowState.Downloading;
 
@@ -268,7 +257,7 @@ public sealed partial class StoreRow(StoreItem item, bool onShelf) : INotifyProp
 	/// <summary>Slice 357: why the last Get failed, shown under the row while the row offers a button again; cleared when a download starts or the book is on the shelf.</summary>
 	public HttpError? Error => _error;
 
-	public bool HasError => _error is not null && _state is StoreRowState.Get or StoreRowState.Failed or StoreRowState.Buy or StoreRowState.ConnectToBuy or StoreRowState.NotForSaleNow or StoreRowState.PricesLoading;
+	public bool HasError => _error is not null && _state is StoreRowState.Get or StoreRowState.Failed or StoreRowState.Buy or StoreRowState.ConnectToBuy or StoreRowState.PlusOnly or StoreRowState.Unpriced or StoreRowState.PricesLoading;
 
 	public string ErrorText => _error is null ? string.Empty : StoreText.ErrorMessage(_error);
 
@@ -294,7 +283,7 @@ public sealed partial class StoreRow(StoreItem item, bool onShelf) : INotifyProp
 		_cancelling = false;
 		_error = error;
 
-		Raise(nameof(Error), nameof(HasError), nameof(HasCalmError), nameof(HasRedError), nameof(ErrorText), nameof(ErrorLead), nameof(HasBoughtItAlready), nameof(BoughtItAlreadyText), nameof(IsGet), nameof(IsBuy), nameof(IsTryAgain), nameof(IsFree), nameof(IsIncluded), nameof(GetLabel), nameof(Price), nameof(GetHint), nameof(HasNote), nameof(NoteText), nameof(HasSandNote), nameof(HasRedNote), nameof(IsPricesLoading), nameof(IsDownloading), nameof(IsOnShelf), nameof(Progress), nameof(ProgressText), nameof(ProgressHint), nameof(IsWaitingForStore));
+		Raise(nameof(Error), nameof(HasError), nameof(HasCalmError), nameof(HasRedError), nameof(ErrorText), nameof(ErrorLead), nameof(HasBoughtItAlready), nameof(BoughtItAlreadyText), nameof(IsGet), nameof(IsBuy), nameof(IsTryAgain), nameof(IsFree), nameof(IsIncluded), nameof(GetLabel), nameof(Price), nameof(GetHint), nameof(HasNote), nameof(NoteText), nameof(HasSandNote), nameof(IsPricesLoading), nameof(IsPlusOnly), nameof(PriceLook), nameof(IsDownloading), nameof(IsOnShelf), nameof(Progress), nameof(ProgressText), nameof(ProgressHint), nameof(IsWaitingForStore));
 		RaisePill();
 	}
 
@@ -331,6 +320,11 @@ public sealed partial class StoreRow(StoreItem item, bool onShelf) : INotifyProp
 	/// <summary>The store's own formatted price for a sold book (Slice 346); empty otherwise.</summary>
 	public string Price => _price;
 
+	private BookPriceLook? _priceLook;
+
+	/// <summary>Slice 775 part D: the price with its crossed-out normal price when it is a real offer; null while the book has no price.</summary>
+	public BookPriceLook? PriceLook => _priceLook;
+
 	/// <summary>Shows what <see cref="BookAccess"/> decided for this row. A download that is running or has just failed is never overwritten.</summary>
 	public void Apply(StoreCardPlan plan, bool included = false)
 	{
@@ -342,19 +336,20 @@ public sealed partial class StoreRow(StoreItem item, bool onShelf) : INotifyProp
 
 		_included = included;
 		_price = plan.Price ?? string.Empty;
+		_priceLook = BookPriceLook.Of(plan.Price, plan.Detail); // Slice 775 part D: the offer look of the one shared view (the store's rows and the book page)
 		SetState(plan.Action switch
 		{
 			StoreAction.OnShelf => StoreRowState.Downloaded,
 			StoreAction.Buy => StoreRowState.Buy,
 			StoreAction.ConnectToBuy => StoreRowState.ConnectToBuy,
-			StoreAction.NotForSaleNow => StoreRowState.NotForSaleNow,
+			StoreAction.NotForSaleNow => plan.PlusOnly ? StoreRowState.PlusOnly : StoreRowState.Unpriced,
 			StoreAction.PricesLoading => StoreRowState.PricesLoading,
 			StoreAction.Waiting => StoreRowState.Waiting,
 			StoreAction.Finishing => StoreRowState.Finishing,
 			_ => StoreRowState.Get,
 		});
 #if DEBUG
-		if (_state is StoreRowState.ConnectToBuy or StoreRowState.NotForSaleNow or StoreRowState.PricesLoading or StoreRowState.Finishing)
+		if (_state is StoreRowState.ConnectToBuy or StoreRowState.PlusOnly or StoreRowState.Unpriced or StoreRowState.PricesLoading or StoreRowState.Finishing)
 		{
 			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[StoreSale] row state={_state}");
 		}
@@ -489,7 +484,6 @@ public partial class StorePage : ContentView, ICornerTabView
 		_services = services;
 		using var buildSpan = MainThreadSpans.Measure("StorePage.Build"); // Slice 606: the constructor on the main thread (cold start and the first Store tab)
 		InitializeComponent();
-		PlaceBookHeadings(_sizes); // Slice 760 item 4: a phone's sizes never change from the start, so ApplySizes never places the book page's headings and flags there
 		AddBookLikeSeeAll(); // Slice 698 C3: before the bold pass, so its words take the face the XAML's do
 		DinoReader.Testing.StallSpanProbe.Watch(this, "Store"); // Slice 672
 		StoreRoot.SizeChanged += OnStoreRootSizeChanged; // Slice 648 F2: an open pop-up follows the window's new size after a turn or resize
@@ -592,7 +586,9 @@ public partial class StorePage : ContentView, ICornerTabView
 			return BookAccess.Plan(false, item, onShelf, _client.Sales.Purchases.OwnedShown, snapshot.Pending, BookAccess.PriceOf(item, snapshot.Prices)); // Slice 773: a kept free book is never offered for sale
 		}
 
-		return BookAccess.Plan(SoldHere, item, onShelf, _client.Sales.Purchases.OwnedShown, snapshot.Pending, BookAccess.PriceOf(item, snapshot.Prices), _client.Sales.Purchases.Answer, lapsed: _client.Sales.IsLocked(item.Id), finishing: _client.Sales.IsFinishing(item));
+		// Slice 775 part D: a book is Plus only only once this session's price read has really ended, so a store that has not answered keeps the connect note; the offer comes from the details of that read
+		return BookAccess.Plan(SoldHere, item, onShelf, _client.Sales.Purchases.OwnedShown, snapshot.Pending, BookAccess.PriceOf(item, snapshot.Prices), _client.Sales.Purchases.Answer, lapsed: _client.Sales.IsLocked(item.Id), finishing: _client.Sales.IsFinishing(item),
+			detail: BookAccess.DetailOf(item, _client.Sales.Purchases.LiveDetails), priceRead: _client.Sales.Purchases.PriceReadEnded);
 	}
 
 	private bool IsIncludedHere(StoreItem item) => BookAccess.IsSold(SoldHere, item) && _client.Sales.SubscriptionActive;
@@ -699,11 +695,6 @@ public partial class StorePage : ContentView, ICornerTabView
 		ShowNoticeText(notice);
 		CountIfPaymentsBlocked(notice); // Slice 754 E3
 		CountOffer();
-		foreach (StoreRow row in _allRows)
-		{
-			row.SetPageNoticeShown(failed);
-		}
-
 		if (PricesNoticeView.Changes(PricesFailedBlock.IsVisible, failed))
 		{
 			PricesFailedBlock.IsVisible = failed;
@@ -1509,7 +1500,7 @@ public partial class StorePage : ContentView, ICornerTabView
 			allBooks: AllBooksPage.IsVisible,
 			filterSheet: FilterSheetView.IsVisible,
 			bookPage: BookPage.IsVisible, // in two panes too: it spans all three columns
-			plus: PlusPage.IsVisible || MemberSheetView.IsVisible);
+			plus: PlusPage.IsVisible || MemberSheetView.IsVisible || ThankYouShown); // Slice 775 D4 (review 2 #1): "Thank you!" is a full page over everything, like the Plus page: every sync keeps what lies under it out of reach
 		CoveredView.SetHidden(ListPanel, covered.Home);
 		CoveredView.SetHidden(TwoPaneTitle, covered.Home); // Slice 769 B1: the home's own title and member badge row (with the language button) lie under the same pages as the list
 		CoveredView.SetHidden(MemberBadgeRow, covered.Home);
@@ -1584,7 +1575,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		}
 		else if (outcome == BuyOutcome.NotForSale)
 		{
-			await AlertAsync(AppResources.Store_NotForSaleNow);
+			await AlertAsync(AppResources.BookPage_PlusOnlyNote); // Slice 775 D2: the store has no product for it: only Dino Plus has this book
 		}
 		else if (outcome == BuyOutcome.StoreUnreachable)
 		{
@@ -1596,9 +1587,9 @@ public partial class StorePage : ContentView, ICornerTabView
 				await BuyAsync(row);
 			}
 		}
-		else if (outcome == BuyOutcome.Bought && row.State == StoreRowState.Get)
+		else if (outcome == BuyOutcome.Bought)
 		{
-			await GetAsync(row);
+			FinishBought(row); // Slice 775 D4: the download goes on behind "Thank you!"
 		}
 		else if (await SayPaymentAnswerAsync(outcome))
 		{
@@ -2083,7 +2074,7 @@ public partial class StorePage : ContentView, ICornerTabView
 			return; // the replan found the book on the shelf after all
 		}
 
-		if (row.State is StoreRowState.Buy or StoreRowState.ConnectToBuy or StoreRowState.NotForSaleNow or StoreRowState.PricesLoading or StoreRowState.Finishing)
+		if (row.State is StoreRowState.Buy or StoreRowState.ConnectToBuy or StoreRowState.PlusOnly or StoreRowState.Unpriced or StoreRowState.PricesLoading or StoreRowState.Finishing)
 		{
 			row.SetState(row.State, error); // review 647bcd 5: a row that says "Checking prices..." keeps that, never a Try again that can only fail the same way
 			return;

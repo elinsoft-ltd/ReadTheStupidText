@@ -69,10 +69,6 @@ onFlowComplete:
         id: StoreBookPage
     timeout: 60000
 - assertNotVisible:
-    id: StoreRowNotForSale
-    childOf:
-      id: StoreBookPage
-- assertNotVisible:
     id: StoreBookPricesFailed
 - tapOn:
     id: StoreRowBuy

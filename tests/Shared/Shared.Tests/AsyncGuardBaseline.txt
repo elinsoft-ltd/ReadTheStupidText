@@ -6,7 +6,7 @@ src/Dino/DinoReader.App/BookSheet.cs 2
 src/Dino/DinoReader.App/CloseQuestionPage.cs 2
 src/Dino/DinoReader.App/DinoKeyTarget.cs 1
 src/Dino/DinoReader.App/FirstBookPrefetch.cs 2
-src/Dino/DinoReader.App/GatePage.xaml.cs 4
+src/Dino/DinoReader.App/GatePage.xaml.cs 2
 src/Dino/DinoReader.App/HighResUpgradeRunner.cs 4
 src/Dino/DinoReader.App/LanguagePage.xaml.cs 1
 src/Dino/DinoReader.App/LockBar.cs 2

@@ -1,6 +1,8 @@
 ### Slice 701 — Dino: onboarding redesign (5 setup steps, then a 5-step tour in the real app)
 **Product:** Dino
 
+*Plan cleanup 2026-12-31 (Watch for part C): not due. The newest `dino-new-books-push` run (52817249570, Wednesday 2026-12-30) says "no new books this week (2026-12-30): nothing sent"; the Saturday send is 2027-01-02, two days away.*
+
 *Plan cleanup 2026-12-27 (Watch for part C): not due. The newest `dino-new-books-push` runs (to 52101657611, 11:28 UTC) say "no new books this week (2026-12-26): nothing sent"; the next Saturday is 2027-01-02.*
 
 *In progress (planned 2026-12-21): part A merged as PR #2495 (d5094379c, 2026-12-25); part B merged as PR #2523 (d48f0256a, 2026-12-25); part C merged as PR #2527 (bfd8b3362, 2026-12-25); part D merged as PR #2564 (d2d71e00c, 2026-12-25); part F merged as PR #2619 (49204cd2b, 2026-12-26), its Windows check not run; part E merged as PR #2617 (4f015fd8d, 2026-12-26), its two iOS flows not yet passed (see the note below); E and F released by the pipeline 2026-12-26 (batched release at 4db4d79f0), in release dino-v1.150.9. Built; only unverified checks are left (F2's check and those two flows). No outside waits.*

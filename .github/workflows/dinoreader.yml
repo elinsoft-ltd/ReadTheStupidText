@@ -97,6 +97,12 @@ jobs:
         with:
           fetch-depth: 0 # test-map.mjs runs `git merge-base HEAD origin/main`, which needs the full history
 
+      - name: Fetch the test picker
+        timeout-minutes: 2
+        uses: ./.github/actions/test-picker
+        with:
+          ssh-key: ${{ secrets.TEST_PICKER_KEY }}
+
       # Slice 734 part C: the files changed since `test`, `test-windows` and `suite` last passed on this pull request (changed-since-pass.mjs), not the whole pull request, are what the list is asked about.
       # Everything (`*`: no earlier pass, a failed newest run, a force-push, any doubt, or the list / this workflow / the picker changed since) asks about the whole pull request as before.
       # A `pick` that fails (a file the list does not know) leaves this job red and the jobs below run everything. `test`, `test-windows` and `suite` are asked together, the same jobs the merge check asks about, so none is half skipped.
@@ -109,6 +115,11 @@ jobs:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         # A file, not a pipe: test-map.mjs ends with process.exit, which can cut a long piped stdout.
         run: |
+          # ClaudeSkills Slice 601 part C: a fork's pull request has no test picker, so the whole Dino suite runs (an empty group list), never the picked groups (dino-own).
+          if [ "${TEST_PICKER_FORK:-}" = true ]; then
+            printf '%s\n' dinotests=true dinotests_groups= >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           node .github/scripts/changed-since-pass.mjs .github/workflows/dinoreader.yml "test,test-windows,suite" --guard-lists > "$RUNNER_TEMP/since.txt"
           if [ "$(head -n 1 "$RUNNER_TEMP/since.txt")" = '*' ]; then
             node .github/scripts/test-map.mjs pick --base origin/main --json > "$RUNNER_TEMP/pick.json"
@@ -184,6 +195,14 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0 # `BookBuilder check` compares each book's version with the merge base with origin/main
+
+      # Only the picked groups ask the picker (ship-targets.mjs, dino-own-tests.mjs); a release or a hand run names none.
+      - name: Fetch the test picker
+        if: needs.select.result == 'success' && needs.select.outputs.dinotests_groups != ''
+        timeout-minutes: 2
+        uses: ./.github/actions/test-picker
+        with:
+          ssh-key: ${{ secrets.TEST_PICKER_KEY }}
 
       - name: Set up .NET 11
         uses: actions/setup-dotnet@v6

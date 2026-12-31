@@ -160,7 +160,7 @@ internal sealed class NewBooksFlow(StoreClient store, GrownUpGate gate, GrownUpM
 
 	private async Task OpenStoreAsync(NewBooksPage page, IReadOnlyList<StoreItem> books, string? firstId)
 	{
-		if (!await gate.RequestAsync(page.Navigation))
+		if (!await gate.RequestAsync(page.Navigation, GateOrigin.Other))
 		{
 			Log("gate stayed");
 			return;

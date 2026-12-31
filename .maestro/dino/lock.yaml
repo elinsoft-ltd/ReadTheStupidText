@@ -1,5 +1,5 @@
 # Slice 418, changed by Slice 774 (mock 2026-11-19 One Shelf with a Lock, frames L1 to L4, L7): the shelf starts locked (covers with no "...", Store and Settings faded); a tap on a faded tab shows the hint and pulses the lock (L2);
-# the lock opens the unlock popup, whose button says Cancel and leaves it locked (L3); unlocked shows the "Unlocked" chip and the "..." on the covers (L4); nothing counts down: the shelf stays unlocked for longer than 2 minutes with no touch,
+# the lock opens the unlock popup, whose button says Back to my books and leaves it locked (L3); unlocked shows the "Unlocked" chip and the "..." on the covers (L4); nothing counts down: the shelf stays unlocked for longer than 2 minutes with no touch,
 # Home and back locks it, and a tap on the lock locks at once with "Locked." (L7). The gate's 1 s hold and question are not driven (grown-ups-button.yaml covers the chain): the unlock hook stands in for a passed gate.
 # Against the old build (30-second timer) the shelf has locked itself during the long wait, so the chip is gone and the flow fails there.
 # expect-log: HOOK skip-first-run ok
@@ -9,7 +9,7 @@
 # expect-log: [Lock] unlocked
 # expect-log: [Lock] message reason=Tap
 appId: uk.sirous.dinoreader.dbg
-name: Lock, hint, unlock popup with Cancel, unlocked chip, stays open past 2 minutes, Home locks, tap lock
+name: Lock, hint, unlock popup with Back to my books, unlocked chip, stays open past 2 minutes, Home locks, tap lock
 ---
 - launchApp:
     # clearState: wipes the app's data (settings, downloaded packs, own books); fine here: the flow uses the starter shelf only and reads nothing aloud.
@@ -39,15 +39,15 @@ name: Lock, hint, unlock popup with Cancel, unlocked chip, stays open past 2 min
 - assertVisible: "Store and Settings are for grown-ups.*"
 - assertVisible:
     id: StoryTile
-# L3: the lock opens the popup; Cancel closes it and the shelf stays locked.
+# L3: the lock opens the popup; Back to my books closes it and the shelf stays locked.
 - tapOn:
     id: GalleryLock
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     visible: "Press and hold for 1 second.*"
     timeout: 15000
-- assertVisible: Cancel
-- tapOn: Cancel
+- assertVisible: Back to my books
+- tapOn: Back to my books
 - extendedWaitUntil:
     visible:
       id: StoryTile

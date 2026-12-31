@@ -1,11 +1,13 @@
 ### Slice 777 — Dino Plus: "The growing library" page, with real savings and a day-5 reminder
 **Product:** Dino
 
+2026-12-31 plan cleanup: keep open, nothing built (A1-A6, B1-B4). Part A's need is met: Slice 775 part A (prices as numbers) is merged, PR #2825; the picker holds part A only for queue order, part B for part A. No open claim PR. One claim corrected under **Untried**.
+
 *Planned.*
 
 split-ok: the owner asked on 2026-12-30 to "split the work into slices"; the Dino Plus page is useful on its own.
 
-**Untried:** a notification the app schedules itself, days ahead, on Android, iOS and Windows (only pushes exist today); how the Microsoft Store shows a person who already had the trial (its sample says one offer in place of two)
+**Untried:** a notification the app schedules itself, days ahead, on Android, iOS and Windows (today: pushes, and local notices shown at once such as the paused download's in `IosPackNotification.cs`; none is scheduled ahead, checked 2026-12-31); how the Microsoft Store shows a person who already had the trial (its sample says one offer in place of two)
 
 **Analytics:** `dino_plus_opened` as today: where visits come from; `dino_plus_plan` detail `yearly` or `monthly` when a plan is picked by hand: which plan people compare; `dino_plus_left` detail `yearly` or `monthly` (the plan selected) when the page is closed without buying; `trial_reminder` detail `set`, `not_allowed`, `shown`, `opened`, `cancelled`: does the promise hold. Reused: `purchase` with its offer, which already says trial or not.
 
@@ -74,3 +76,4 @@ Decided by this session:
 
 - `node .github/scripts/test-map.mjs run`; the page on the S21, an iPhone build and the Windows VM with test accounts, with and without a trial, in English and Farsi.
 - A shortened test hook shows the reminder on each platform and its tap opens the lock, then the page.
+- (2026-12-31 cleanup) A device or store-account reading no session can run (A1's Windows accounts, B1 or the page on a real iPhone) goes to *Not yet verified* and never holds the slice; A1's fallback (no trial text) then stands.

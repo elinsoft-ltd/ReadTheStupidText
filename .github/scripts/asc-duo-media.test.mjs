@@ -16,6 +16,7 @@ const previewBytes = (file) => Buffer.from(`preview ${file}`);
 const pictureBytes = (blob) => Buffer.from(`picture ${blob}`);
 const LIST = {
     ...REAL_LIST,
+    previewsParked: false,
     pictures: REAL_LIST.pictures.map((p) => ({ ...p, bytes: pictureBytes(p.blob).length })),
     videos: REAL_LIST.videos.map((v) => ({ ...v, bytes: previewBytes(v.file).length, sha256: createHash('sha256').update(previewBytes(v.file)).digest('hex') })),
 };
@@ -161,7 +162,7 @@ test('unknown and incomplete arguments are errors', () => {
 });
 
 test('the committed list holds 14 languages of 10 pictures and a preview, each with its own reference name', () => {
-    const assets = assetsByLanguage(REAL_LIST);
+    const assets = assetsByLanguage({ ...REAL_LIST, previewsParked: false });
     assert.equal(assets.size, 14);
     for (const files of assets.values()) assert.equal(files.length, PICTURES + 1);
     const names = [...assets.values()].flat().map((a) => a.name);
@@ -232,6 +233,18 @@ test('the version is created from the newest valid build and filled once', async
     assert.equal(placed.filter((p) => p.attributes.placementType === 'APP_SCREENSHOT' && p.relationships.image && !p.relationships.video).length, 160);
     assert.equal(placed.filter((p) => p.attributes.placementType === 'APP_PREVIEW' && p.relationships.video && !p.relationships.image).length, 16);
     assert.ok(placed.every((p) => p.attributes.placementGroup === GROUP && p.relationships.appStoreVersionLocalization.data.id.startsWith('v-new|')));
+});
+
+test('parked previews are never read, uploaded or placed, and the pictures read back ok', async () => {
+    const apple = new FakeApple({ versions: [LIVE] });
+    const files = { picture: pictureBytes, preview: () => assert.fail('a parked preview was read') };
+    const { code, uploads } = await runOn(apple, { apply: true, list: { ...LIST, previewsParked: true }, files });
+    assert.equal(code, 0);
+    assert.equal(uploads.length, 140);
+    assert.equal(apple.posts('appAssetLibraryVideos').length, 0);
+    const placed = apple.posts('appAssetLibraryPlacements');
+    assert.equal(placed.length, 160);
+    assert.ok(placed.every((p) => p.attributes.placementType === 'APP_SCREENSHOT'));
 });
 
 test('the uploads carry the documented attributes and no checksum', async () => {

@@ -63,14 +63,11 @@ function Request-OpenBook {
 }
 
 function Unlock-Shelf {
-    # The real gate (hold, then the sum), never a bypass.
+    # The real gate (hold, then the question), never a bypass.
     Enter-KidsShelf
     Invoke-Uia (Wait-Until { Find-UiaVisibleById (Get-DinoWindow) 'GalleryLock' } 15 'FAIL the lock is not on the shelf')
     $ring = { Wait-Until { Find-UiaExact (Get-DinoWindow) 'Press and hold for 1 second' } 15 'FAIL the gate did not open' }
-    $answer = [string](Invoke-GateHold -FindRing $ring -PackageName $PackageName -HoldMs 3500)
-    $key = Find-UiaExact (Get-DinoWindow) $answer 'Button'
-    if (-not $key) { throw "FAIL no answer key $answer on the gate" }
-    Invoke-Uia $key
+    Send-GateAnswer (Invoke-GateHold -FindRing $ring -PackageName $PackageName -HoldMs 3500)
     Wait-Until { Find-UiaVisibleById (Get-DinoWindow) 'LockChip' } 15 'FAIL the shelf did not unlock after the gate' | Out-Null
 }
 

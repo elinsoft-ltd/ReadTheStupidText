@@ -15,8 +15,10 @@ namespace DinoReader;
 
 /// <summary>
 /// Whether a screen reader or Switch Access is driving the phone. The grown-up gate's "hold for
-/// 1 second" step becomes a plain button then (mock screen 6b); the sum stays. TalkBack shows
-/// as touch exploration; Switch Access is found by its exact Google service id. Other accessibility services
+/// 1 second" step becomes a plain button then (mock screen 6b); the question is still asked. TalkBack shows
+/// as touch exploration; switch control is found by its exact service id: Google's Switch Access and Samsung's
+/// Universal Switch (the whole component, not the package, which also holds the Assistant menu). Voice Access is
+/// not switch control and does not count. Other accessibility services
 /// (a password manager, a dictation or autofill tool) do not count, so they don't weaken the
 /// gate. On iOS, VoiceOver and Switch Control count; on Windows, any screen reader counts: Narrator via its running process, NVDA/JAWS via the system flag (Slice 67).
 /// </summary>
@@ -24,6 +26,13 @@ public static class ScreenReader
 {
 #if ANDROID
 	private const string SwitchAccessServicePrefix = "com.google.android.accessibility.switchaccess/";
+
+	// Samsung's Universal Switch, read on an SM-G991B: the short and the full form of one component.
+	private static readonly string[] UniversalSwitchServices =
+	[
+		"com.samsung.accessibility/.universalswitch.UniversalSwitchService",
+		"com.samsung.accessibility/com.samsung.accessibility.universalswitch.UniversalSwitchService",
+	];
 
 	public static bool IsOn()
 	{
@@ -34,8 +43,11 @@ public static class ScreenReader
 	private static bool IsSwitchAccessOn(AccessibilityManager manager)
 	{
 		IList<AccessibilityServiceInfo>? services = manager.GetEnabledAccessibilityServiceList(FeedbackFlags.AllMask);
-		return services?.Any(s => s.Id?.StartsWith(SwitchAccessServicePrefix, StringComparison.Ordinal) == true) == true;
+		return services?.Any(s => IsSwitchService(s.Id)) == true;
 	}
+
+	private static bool IsSwitchService(string? id) =>
+		id is not null && (id.StartsWith(SwitchAccessServicePrefix, StringComparison.Ordinal) || UniversalSwitchServices.Contains(id, StringComparer.Ordinal));
 #elif IOS
 	public static bool IsOn() => UIAccessibility.IsVoiceOverRunning || UIAccessibility.IsSwitchControlRunning;
 #elif WINDOWS

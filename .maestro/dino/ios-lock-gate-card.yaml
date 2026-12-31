@@ -55,15 +55,15 @@ onFlowComplete:
     timeout: 10000
 - assertVisible:
     id: StoryTile
-# L3: the lock opens the gate card; Cancel closes it and the shelf stays locked.
+# L3: the lock opens the gate card; Back to my books (Slice 774 part B, was Cancel) closes it and the shelf stays locked.
 - tapOn:
     id: GalleryLock
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     visible: "Press and hold for 1 second.*"
     timeout: 15000
-- assertVisible: Cancel
-- tapOn: Cancel
+- assertVisible: Back to my books
+- tapOn: Back to my books
 - extendedWaitUntil:
     visible:
       id: StoryTile

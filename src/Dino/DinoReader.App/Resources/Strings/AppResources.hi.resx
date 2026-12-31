@@ -158,11 +158,9 @@
   <data name="Lock_LockedByHand" xml:space="preserve"><value>लॉक हो गया।</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>दबाए रखें…</value></data>
   <data name="Gate_Continue" xml:space="preserve"><value>सवाल पर जाएँ</value></data>
-  <data name="Gate_WhatIs" xml:space="preserve"><value>कितना होता है</value></data>
   <data name="Gate_Backspace" xml:space="preserve"><value>मिटाएँ</value></data>
   <data name="Gate_HoldCaptionWindows" xml:space="preserve"><value>माउस से दबाएँ, या स्पेस बार दबाए रखें।</value></data>
   <data name="Gate_TypeEnterWindows" xml:space="preserve"><value>जवाब टाइप करें, फिर Enter दबाएँ</value></data>
-  <data name="Gate_TypeOrClickWindows" xml:space="preserve"><value>टाइप करके Enter दबाएँ, या जवाब पर क्लिक करें</value></data>
   <data name="Key_Space" xml:space="preserve"><value>स्पेस बार</value></data>
   <data name="Key_Enter" xml:space="preserve"><value>Enter</value></data>
   <data name="Key_Left" xml:space="preserve"><value>बायाँ तीर</value></data>
@@ -171,7 +169,6 @@
   <data name="Speed_SubWindows" xml:space="preserve"><value>धीमी रफ़्तार छोटे बच्चों के लिए आसान है - बदलने के लिए बायाँ और दायाँ तीर दबाएँ</value></data>
   <data name="Reading_ReadAgain" xml:space="preserve"><value>फिर से पढ़ें</value></data>
   <data name="Reading_TheEnd" xml:space="preserve"><value>समाप्त</value></data>
-  <data name="Gate_SumQuestion" xml:space="preserve"><value>{0} और {1} मिलाकर कितने होते हैं?</value></data>
   <data name="Story_Language" xml:space="preserve"><value>कहानी की भाषा</value></data>
   <data name="Story_LanguageDetected" xml:space="preserve"><value>{0} · पहचानी गई</value></data>
   <data name="Story_Translate" xml:space="preserve"><value>मेरी भाषा में अनुवाद करें</value></data>
@@ -322,7 +319,6 @@
   <data name="Store_BuyFor" xml:space="preserve"><value>{0} में खरीदें</value></data>
   <data name="Store_BuyStory" xml:space="preserve"><value>“{0}” किताब {1} में खरीदें</value></data>
   <data name="Store_ConnectToBuy" xml:space="preserve"><value>खरीदने के लिए इंटरनेट से जुड़ें</value></data>
-  <data name="Store_NotForSaleNow" xml:space="preserve"><value>यह किताब अभी खरीदी नहीं जा सकती। कृपया बाद में फिर कोशिश करें।</value></data>
   <data name="Store_Waiting" xml:space="preserve"><value>मंज़ूरी का इंतज़ार है</value></data>
   <data name="Error_PaymentRequired" xml:space="preserve"><value>पहले यह किताब खरीदनी होगी।</value></data>
   <data name="Error_Server" xml:space="preserve"><value>सर्वर पर कुछ गड़बड़ हो गई। कृपया बाद में फिर कोशिश करें।</value></data>

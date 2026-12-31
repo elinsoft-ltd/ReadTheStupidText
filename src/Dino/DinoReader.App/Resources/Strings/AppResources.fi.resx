@@ -161,11 +161,9 @@
   <data name="Lock_LockedByHand" xml:space="preserve"><value>Lukittu.</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>Pidä painettuna…</value></data>
   <data name="Gate_Continue" xml:space="preserve"><value>Jatka kysymykseen</value></data>
-  <data name="Gate_WhatIs" xml:space="preserve"><value>Paljonko on</value></data>
   <data name="Gate_Backspace" xml:space="preserve"><value>Poista</value></data>
   <data name="Gate_HoldCaptionWindows" xml:space="preserve"><value>Hiirellä, tai pidä välilyöntiä painettuna.</value></data>
   <data name="Gate_TypeEnterWindows" xml:space="preserve"><value>Kirjoita se ja paina Enter</value></data>
-  <data name="Gate_TypeOrClickWindows" xml:space="preserve"><value>Kirjoita se ja paina Enter tai napsauta vastausta</value></data>
   <data name="Key_Space" xml:space="preserve"><value>Välilyönti</value></data>
   <data name="Key_Enter" xml:space="preserve"><value>Enter</value></data>
   <data name="Key_Left" xml:space="preserve"><value>Vasen nuoli</value></data>
@@ -174,7 +172,6 @@
   <data name="Speed_SubWindows" xml:space="preserve"><value>Hitaampi on pienille helpompaa - vaihda vasemmalla ja oikealla nuolinäppäimellä</value></data>
   <data name="Reading_ReadAgain" xml:space="preserve"><value>Lue uudelleen</value></data>
   <data name="Reading_TheEnd" xml:space="preserve"><value>Loppu</value></data>
-  <data name="Gate_SumQuestion" xml:space="preserve"><value>Paljonko on {0} plus {1}?</value></data>
   <data name="Story_Language" xml:space="preserve"><value>Tarinan kieli</value></data>
   <data name="Story_LanguageDetected" xml:space="preserve"><value>{0} · tunnistettu</value></data>
   <data name="Story_Translate" xml:space="preserve"><value>Käännä omalle kielelleni</value></data>
@@ -345,7 +342,6 @@
   <data name="Store_BuyFor" xml:space="preserve"><value>Osta {0}</value></data>
   <data name="Store_BuyStory" xml:space="preserve"><value>Osta {0} hintaan {1}</value></data>
   <data name="Store_ConnectToBuy" xml:space="preserve"><value>Muodosta internetyhteys ostaaksesi</value></data>
-  <data name="Store_NotForSaleNow" xml:space="preserve"><value>Tätä kirjaa ei voi ostaa juuri nyt. Yritä myöhemmin uudelleen.</value></data>
   <data name="Store_Waiting" xml:space="preserve"><value>Odottaa hyväksyntää</value></data>
   <data name="Error_PaymentRequired" xml:space="preserve"><value>Sinun täytyy ensin ostaa tämä kirja.</value></data>
   <data name="Error_Server" xml:space="preserve"><value>Palvelimella tapahtui virhe. Yritä myöhemmin uudelleen.</value></data>

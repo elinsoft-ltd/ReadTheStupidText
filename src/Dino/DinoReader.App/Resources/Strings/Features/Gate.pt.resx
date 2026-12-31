@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Gate_Question" xml:space="preserve"><value>Quanto é {0} vezes {1}?</value></data>
+  <data name="Gate_NotQuite" xml:space="preserve"><value>Não é bem isso. Tente esta.</value></data>
+  <data name="Gate_BackToMyBooks" xml:space="preserve"><value>Voltar aos meus livros</value></data>
+  <data name="Gate_Number3" xml:space="preserve"><value>três</value></data>
+  <data name="Gate_Number4" xml:space="preserve"><value>quatro</value></data>
+  <data name="Gate_Number5" xml:space="preserve"><value>cinco</value></data>
+  <data name="Gate_Number6" xml:space="preserve"><value>seis</value></data>
+  <data name="Gate_Number7" xml:space="preserve"><value>sete</value></data>
+  <data name="Gate_Number8" xml:space="preserve"><value>oito</value></data>
+  <data name="Gate_Number9" xml:space="preserve"><value>nove</value></data>
+  <data name="Gate_Number12" xml:space="preserve"><value>doze</value></data>
+  <data name="Gate_Number13" xml:space="preserve"><value>treze</value></data>
+  <data name="Gate_Number14" xml:space="preserve"><value>catorze</value></data>
+  <data name="Gate_Number15" xml:space="preserve"><value>quinze</value></data>
+  <data name="Gate_Number16" xml:space="preserve"><value>dezesseis</value></data>
+  <data name="Gate_Number17" xml:space="preserve"><value>dezessete</value></data>
+  <data name="Gate_Number18" xml:space="preserve"><value>dezoito</value></data>
+  <data name="Gate_Number19" xml:space="preserve"><value>dezenove</value></data>
+</root>

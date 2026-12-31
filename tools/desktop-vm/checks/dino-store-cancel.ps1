@@ -68,11 +68,10 @@ function Get-PartFiles {
 }
 
 function Open-StoreTab {
-    # Unlocks through the gate when the shelf is locked (hold, then the sum's right answer key), then presses the corner's Store row.
+    # Unlocks through the gate when the shelf is locked (hold, then the question's answer on the number pad), then presses the corner's Store row.
     if (-not (Find-UiaVisibleById (Get-DinoWindow) 'LockChip')) {
         Invoke-Uia (Wait-VisibleId 'GalleryLock' 15 'FAIL the lock is not on the shelf')
-        $sum = Invoke-GateHold -FindRing { Find-UiaExact (Get-DinoWindow) 'Press and hold for 1 second' } -PackageName $PackageName
-        Invoke-Uia (Wait-Until { Find-UiaExact (Get-DinoWindow) ([string]$sum) } 10 "FAIL no answer key $sum")
+        Send-GateAnswer (Invoke-GateHold -FindRing { Find-UiaExact (Get-DinoWindow) 'Press and hold for 1 second' } -PackageName $PackageName)
         Wait-VisibleId 'LockChip' 15 'FAIL the right answer did not unlock the shelf' | Out-Null
     }
     Invoke-Uia (Wait-VisibleId 'GalleryStore' 15 'FAIL no Store row on the rail')

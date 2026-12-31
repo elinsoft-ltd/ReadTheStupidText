@@ -15,4 +15,19 @@
   <data name="BookPage_OnYourShelf" xml:space="preserve"><value>Sul tuo scaffale</value></data>
   <data name="BookPage_LoadingPicture" xml:space="preserve"><value>Caricamento dell'immagine</value></data>
   <data name="BookPage_About" xml:space="preserve"><value>Informazioni sul libro</value></data>
+  <data name="BookPage_KeepGoing" xml:space="preserve"><value>Continua la storia</value></data>
+  <data name="BookPage_ThisBook" xml:space="preserve"><value>Questo libro</value></data>
+  <data name="BookPage_PayOnce" xml:space="preserve"><value>Paghi una volta. Resta tuo per sempre.</value></data>
+  <data name="BookPage_BuyThisBook" xml:space="preserve"><value>Compra questo libro</value></data>
+  <data name="BookPage_Offer" xml:space="preserve"><value>Offerta</value></data>
+  <data name="BookPage_PlusName" xml:space="preserve"><value>Dino Plus</value></data>
+  <data name="BookPage_PlusCardLine" xml:space="preserve"><value>Questo libro, tutti gli altri e le novità che sono solo in Plus.</value></data>
+  <data name="BookPage_PlusTrial" xml:space="preserve"><value>I primi 7 giorni sono gratis.</value></data>
+  <data name="BookPage_SeePlus" xml:space="preserve"><value>Scopri Dino Plus</value></data>
+  <data name="BookPage_PlusOnlyNote" xml:space="preserve"><value>Questo libro è solo in Dino Plus.</value></data>
+  <data name="BookPage_ThankYou" xml:space="preserve"><value>Grazie!</value></data>
+  <data name="BookPage_ThankYouBody" xml:space="preserve"><value>{0} è sullo scaffale e resta tuo.</value></data>
+  <data name="BookPage_ThankYouShelf" xml:space="preserve"><value>Torna allo scaffale</value></data>
+  <data name="BookPage_ThankYouStore" xml:space="preserve"><value>Continua a guardare nello store</value></data>
+  <data name="BookPage_ThankYouHint" xml:space="preserve"><value>«Torna allo scaffale» blocca di nuovo Dino, così è pronto per tuo figlio.</value></data>
 </root>
