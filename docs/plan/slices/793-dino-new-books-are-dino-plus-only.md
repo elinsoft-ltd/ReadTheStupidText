@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*In progress (2026-12-31): part A (publishing, jobs and skill texts) built, PR #2917; A5 stays open until the live read after the merge. Part C (site and store text drafts) built, PR #2916. Part B (app and analytics) built, PR #2921.*
+*In progress (2026-12-31): part A (publishing, jobs and skill texts) merged as PR #2917 (07e4f71cf); A5 stays open until the live read. Part C (site and store text drafts) merged as PR #2916 (70d6f3673). Part B (app and analytics) merged as PR #2921 (b2591c080). B's Worker change and C's site pages are live (Workers Builds succeeded on `main` 6a084ed51, read 2026-12-31); the app part waits for a Dino release.*
 
 **Untried:** none
 
@@ -47,7 +47,7 @@ Also agreed: the product step and the wait leave the skill and the jobs; product
 
 **B. App and analytics**
 
-*Built 2026-12-31 (PR #2921).*
+*Built 2026-12-31, merged as PR #2921 (b2591c080).*
 **Touches, part B:** `src/Dino/DinoReader.App/Purchases/BookPurchases.cs` (over 20 lines), `src/Dino/DinoReader.Core/ShelfLockRules.cs` (under 20 lines), `src/Dino/DinoReader.Core/BookAccess.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/StoryTile.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/` (whole folder: the two Plus routes) (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/` (whole folder: every language) (over 20 lines), `docs/analytics/events.md` (under 20 lines), `tests/Dino/` (whole folder: tests of the above) (over 20 lines), `src/Dino/DinoReader.App/Purchases/ShelfPress.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `worker/events-ui.test.mjs` (under 20 lines)
 **Waits for:** none
 
@@ -80,7 +80,7 @@ Also agreed: the product step and the wait leave the skill and the jobs; product
 
 **C. Site and store text drafts**
 
-*Built 2026-12-31 (PR #2916).*
+*Built 2026-12-31, merged as PR #2916 (70d6f3673).*
 **Touches, part C:** `site/dino/index.html` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `site/dino/books.html` (under 20 lines), `worker/catalogue.test.mjs` (under 20 lines), `docs/store-listings/dino/` (whole folder: drafts) (under 20 lines), `.claude/skills/store-listing/SKILL.md` (under 20 lines)
 **Waits for:** none
 
@@ -111,7 +111,7 @@ Also agreed: the product step and the wait leave the skill and the jobs; product
 
 **Verification:** `node .github/scripts/test-map.mjs run`; for A the live read in A5; for B the Dino and shared tests.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-31)
 
 Part A: nothing to lift. The rule is already in `.github/CLAUDE.md` (edited on this branch), `book-plan.md` and `create-dino-story` step 7b.
 
@@ -136,15 +136,7 @@ Part B:
 
 #### Small review findings (not fixed)
 
-- .github/workflows/dino-new-books-push.yml:68 the weekly push still passes `--require-sale-products` and the store keys, with `tools/dino/new-books-push/send.mjs:247` (reviews/s793a-high.md #1)
-- .github/scripts/book-store-ready.mjs:159 a mistyped book name passes the readiness check and exits 0 (reviews/s793a-high.md #2)
-- .github/scripts/book-prices.mjs:6 the comment here and in `.github/workflows/dino-book-prices.yml:6` still names the deleted `dino-book-store-products.yml` (reviews/s793a-high.md #3)
-- site/dino/privacy.html:228 part C: the sentence says a family using Sonos or Alexa "also has" records, too broad for Alexa, where rows exist only after a favourite is saved or the weekly line is said ("may also have") (reviews/s793c-2-check.md #1)
-- site/dino/privacy.html:247 part C: the deletion request asks for "which account link it is", but the Alexa skill has no account linking, so the weekly-reminder row cannot be identified that way; wording from before this slice (reviews/s793c-2-check.md #2)
-- docs/store-listings/dino/draft-793-some-books.md:13 part C: the draft, `play.md:42` and `appstore.md:48` still say nothing about the buyer or purchase is stored, untrue for a subscriber who links Sonos (reviews/s793c-2-medium.md #3)
-- site/dino/privacy.html:150 part C: "On Sonos (optional)" says the database keeps "only these things", but `worker/schema/sonos-homes.sql` also has `claim_hash`, `prev_token_hash`, `prev_token_at` and `prev_proof_hash`; older wording, any fix goes in both repos (not from a review file)
-- src/Dino/DinoReader.App/GalleryPage.xaml.cs:2172 part B: with two or more locked books that are all only in Dino Plus, the banner body still ends "Some books can also be bought to keep"; nothing shipped reaches it (reviews/s793b-high.md #1)
-- src/Dino/DinoReader.App/Purchases/OpenPurchases.cs:10 part B: the `OpenPurchase` doc comment still says `BookId` is null for a plan (reviews/s793b-high.md #3)
+- 9 lines, moved to docs/plan/small-findings.md
 
 ## Review
 
