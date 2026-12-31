@@ -17,7 +17,7 @@ Still true from the earlier cleanup checks:
 - The release tool pushes 13 Dino languages, not `en` or `de` (`LANGUAGES` in `.github/scripts/store-listings.mjs`), so those two Microsoft texts are changed by hand.
 - [Slice 444](444-dino-iphone-duo-store-screenshots-and-preview.md) B7c waited for the 1.150.6 App Store review, over on 2026-12-29 (public 05:52Z); use one new version for both its Duo pictures and item 4 if they meet.
 
-*Planned 2026-12-24 (owner).*
+*In progress (claimed).*
 
 **Starts after:** 28 December (UTC; offered from the 29th). The plan row's `starts after 2026-12-28` is what the night picker reads.
 
@@ -27,7 +27,7 @@ Still true from the earlier cleanup checks:
 
 **Analytics:** none: store pages and a release of already built features; no new screen, button or choice in the app.
 
-**Touches:** `docs/store-listings/dino/**` (under 20 lines), `.github/scripts/store-listings.mjs` (under 20 lines), `.github/scripts/store-listings.test.mjs` (under 20 lines)
+**Touches:** `.github/scripts/asc-listing.mjs` (new), `.github/scripts/asc-listing.test.mjs` (new), `.github/scripts/asc-listing.json` (new), `.claude/store-writes.json` (under 20 lines), `docs/store-listings/dino/**` (under 20 lines), `.github/scripts/store-listings.mjs` (under 20 lines), `.github/scripts/store-listings.test.mjs` (under 20 lines)
 
 ## Why, and what the owner decided
 
@@ -84,8 +84,15 @@ Screenshots: the pictures that say 22 languages, the Hindi set among them, come 
   - 2026-12-29: ready: build 1.150.11, and the texts for the 21 languages Apple takes are on `main` with no length overrun. The write waits on the owner.
   - `hi` decision (decided by this session, 2026-12-29): yes, make an iPhone Duo inner set for Hindi, because the other 21 languages have one and the raw pictures are the same for each language; only the captions are rendered. Render it in `elinsoft-ltd/dino-marketing` when the owner says to send the App Store version, together with Slice 444 B7c (re-read 2026-12-29: inner still has 21 languages, no `hi`).
   - 2026-12-31, owner's go for all stores: nothing sent. 1.150.6 is public, no review is open and there is no editable version. No tool in the repo sends the listing texts or the iPhone and iPad screenshots to the App Store: build it here (a script plus its line in `.claude/store-writes.json`, dry run by default), render the Hindi Duo inner set, then ask the owner before the send.
+  - **Design of the send tool (2026-12-31), `.github/scripts/asc-listing.mjs`.** Follows `asc-duo-media.mjs` (same helpers, same `Refusal`, same secrets route, never imports `store-products*.mjs`, write methods literal). It never submits for review, cancels a review, or deletes a version.
+    1. **Dry run by default:** without `--apply` its client can only read, and it prints per locale what would change. `--apply` is run only on the owner's ask in that turn. Its line in `.claude/store-writes.json`: flag `--apply`, store `apple`.
+    2. **Texts** come from `docs/store-listings/dino/<lang>.md` (`appstore.md` for English): name, subtitle, keywords, promotional text, description, and what's new from the "new-languages release" section only, without its note line. All the layouts these files use today are read; a missing field, or one over Apple's limit (name and subtitle 30 characters, keywords 100 bytes, promotional text 170, description and what's new 4,000 characters), stops the run before any write and names file and field.
+    3. **Locales:** the 16 in `asc-duo-media.json` plus it, pl, uk, ko, tr, ro, hi: 23 locales from 21 languages (es and pt serve two each). Farsi is left out. A locale the version or the app info lacks is created, support and marketing URL as in English.
+    4. **Screenshots:** the captioned iPhone 6.9 and iPad 13 sets (`APP_IPHONE_67`, `APP_IPAD_PRO_3GEN_129`), 7 per language, read as git blobs from `elinsoft-ltd/dino-marketing` at the commit named in `asc-listing.json`, in Slice 433's order (1-picture, 2-voices, 3-record, 4-language, 4-language-ja, 5-shelf, 6-ages), never folder order. A set already holding the same files (checksum) in that order is left alone; else the old screenshots of that set are deleted only after all seven new files have been read and checked locally. Previews and every other set stay as they are.
+    5. **Version:** uses the one editable version, else creates one with the newest valid build's version number and release type after approval; refuses (dry run reports it) while a review is open.
+    6. **Read back:** after `--apply` every locale's texts and screenshot order are read again and any difference fails the run. A second run changes nothing.
+    7. Tests (`node --test`) use fixtures and a fake client, so they need neither the marketing checkout nor a key.
 - [ ] 5. Microsoft Store: listing texts only, once the published package has Hindi. Move the "Description, 22 languages" sections into `## Description` and add the seven languages to `LANGUAGES` in `.github/scripts/store-listings.mjs`, as `docs/store-listings/dino/microsoft.md` and Slice 664 part H say. That change makes the next release send them, so it merges only on the owner's ask for Microsoft. [Partner Center](https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/overview)
-m=>m
   - 2026-12-31: release run 52880327249 committed submission 1152921505702898917 (PreProcessing at about 02:10Z) with the existing languages' texts; it, pl, uk, ko, tr, ro and hi were left out because their titles are not reserved names; the English and German texts still say 15 languages. Next: find out whether names can be reserved by API, else hand the owner the Partner Center link, and send once no submission is pending.
 - [ ] 6. Stop and ask the owner, one line per store (decision 4). Send only what he names, through the `store-listing` agent and the pipeline.
   - The asks (2026-12-29). No yes to putting an app version into public production was ever given (decision 3).
