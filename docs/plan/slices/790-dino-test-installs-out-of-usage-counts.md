@@ -2,9 +2,9 @@
 
 **Product:** Dino
 
-*Planned (2026-12-31, by the plan cleanup).*
+*In progress (claimed).*
 
-**Touches:** `src/Shared/Sirous.Reading.Application/Usage/UsageEligibility.cs`, `src/Shared/Sirous.Reading.Mobile.Shared/Usage/UsageGate.cs`, `worker/events.ts`, `worker/events.test.mjs`, `tests/Shared/Shared.Tests/**`
+**Touches:** `src/Shared/Sirous.Reading.Application/Usage/UsageEligibility.cs`, `src/Shared/Sirous.Reading.Mobile.Shared/Usage/UsageGate.cs`, `src/Shared/Sirous.Reading.Application/Crashes/InstallChannel.cs`, `worker/events.ts`, `worker/events/**`, `worker/events.test.mjs`, `tests/Shared/Shared.Tests/**`
 
 **Untried:** that a signal separates App Review from a store install; work item 1 probes it.
 
