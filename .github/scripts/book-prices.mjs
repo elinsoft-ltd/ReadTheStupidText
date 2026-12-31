@@ -119,13 +119,20 @@ export function planOffers(country, offers, normalMicros, stored, today) {
     return [...fresh, ...gone.filter((row) => !storedOffers.some((old) => keyOf(old) === keyOf(row) && sameRow(old, row)))];
 }
 
-/** What to post for one product: its countries and the changed rows only. Throws when a country's stored currency differs from the read one. */
+/**
+ * What to post for one product: its countries and the changed rows only. A country whose stored currency differs from the read one (a country that
+ * changed its currency) is skipped and named in `skipped`, never mixed and never failing the whole store.
+ */
 export function planProduct(read, storedRows, storedCountries, today) {
     const countries = [];
     const prices = [];
+    const skipped = [];
     for (const [country, entry] of read) {
         const held = storedCountries.get(country);
-        if (held !== undefined && held !== entry.currency) throw new Error(`country ${country} is stored in ${held} but the store gave ${entry.currency}`);
+        if (held !== undefined && held !== entry.currency) {
+            skipped.push(`country ${country} is stored in ${held} but the store gave ${entry.currency}: left as it is`);
+            continue;
+        }
         const own = storedRows.filter((row) => row.country_code === country);
         const normalRows = planNormal(country, entry.normal, own, today);
         const normalNow = entry.normal?.micros ?? currentOpen(own, PriceType.Normal)?.amount_micros ?? null;
@@ -135,7 +142,7 @@ export function planProduct(read, storedRows, storedCountries, today) {
             prices.push(...normalRows, ...offerRows);
         }
     }
-    return { countries, prices };
+    return { countries, prices, skipped };
 }
 
 // ---- pure: the EU rule (E4) ----
@@ -385,7 +392,7 @@ export async function readMicrosoft(knownIds, products, fetchImpl = fetch, marke
 
 /** The Worker's price route, one object with get(store) and post(body). Throws a line with the status, never the key. */
 export function workerClient(baseUrl, key, fetchImpl = fetch) {
-    const address = `${baseUrl}/prices`;
+    const address = `${baseUrl.replace(/\/+$/, '')}/prices`;
     const call = async (url, init) => {
         const response = await fetchImpl(url, { ...init, headers: { [SYNC_KEY_HEADER]: key, 'content-type': 'application/json' }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
         if (response.status !== 200) throw new Error(`the Worker answered ${response.status} (401 = wrong or missing BOOK_SYNC_TOKEN on the Worker)`);
@@ -405,7 +412,8 @@ async function runStore(store, reader, worker, today, log) {
     for (const [product, countryMap] of read) {
         const rows = stored.prices.filter((row) => row.product_id === product);
         const plan = planProduct(countryMap, rows, countries, today);
-        plans.push({ product, plan, notes: euNotes(product, plan, rows, today) });
+        plans.push({ product, plan, notes: [...plan.skipped.map((line) => `${product}: ${line}`), ...euNotes(product, plan, rows, today)] });
+        if (countryMap.size === 0) log.note(`${store}: ${product} was read in no country`);
     }
     for (const { product, plan, notes: warnings } of plans) {
         warnings.forEach((warning) => log.warning(warning));

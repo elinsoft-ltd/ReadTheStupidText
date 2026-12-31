@@ -114,7 +114,32 @@ test('two currencies never mix: one country with two currencies throws, and so d
     countryEntry(read, 'GB', 'GBP');
     assert.throws(() => countryEntry(read, 'GB', 'EUR'), /two currencies/);
     const fresh = new Map([['GB', { currency: 'EUR', normal: { micros: 1, from: null }, offers: [] }]]);
-    assert.throws(() => planProduct(fresh, [], new Map([['GB', 'GBP']]), TODAY), /stored in GBP/);
+    const plan = planProduct(fresh, [], new Map([['GB', 'GBP']]), TODAY);
+    assert.deepEqual(plan.prices, [], 'nothing is written for that country');
+    assert.match(plan.skipped[0], /stored in GBP/);
+});
+
+test('a country that changed its currency is skipped with a warning; the other countries and the store still go through', async () => {
+    const worker = { posts: [], get: async () => ({ products: [BOOK], prices: [], countries: [{ country_code: 'BG', currency_code: 'BGN' }] }), post: async (body) => { worker.posts.push(body); return {}; } };
+    const reader = async () => ({ read: new Map([[BOOK, new Map([
+        ['BG', { currency: 'EUR', normal: { micros: 1, from: null }, offers: [] }],
+        ['GB', { currency: 'GBP', normal: { micros: 890000, from: null }, offers: [] }],
+    ])]]), notes: [] });
+    const log = recording();
+    const { failed } = await runAll({ stores: ['google'], readers: { google: reader }, worker, today: TODAY, log });
+    assert.deepEqual(failed, []);
+    assert.deepEqual(worker.posts[0].countries, [{ country_code: 'GB', currency_code: 'GBP' }]);
+    assert.match(log.out.warnings[0], /country BG is stored in BGN but the store gave EUR/);
+});
+
+test('a product read in no country is a note, and a trailing slash on the Worker address is dropped', async () => {
+    const worker = { get: async () => ({ products: [BOOK], prices: [], countries: [] }), post: async () => ({}) };
+    const log = recording();
+    await runAll({ stores: ['microsoft'], readers: { microsoft: async () => ({ read: new Map([[BOOK, new Map()]]), notes: [] }) }, worker, today: TODAY, log });
+    assert.ok(log.out.notes.some((line) => line.includes('read in no country')));
+    const seen = [];
+    await workerClient('https://w.test/api/stories/', 'k', async (url) => { seen.push(url); return { status: 200, json: async () => ({}) }; }).get('apple');
+    assert.equal(seen[0], 'https://w.test/api/stories/prices?store=apple');
 });
 
 // ---- Google ----

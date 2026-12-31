@@ -26,6 +26,7 @@ jobs:
         with:
           sparse-checkout: |
             .github/scripts
+            tools/dino/music
       - uses: actions/setup-node@v7
         with:
           node-version: 22
