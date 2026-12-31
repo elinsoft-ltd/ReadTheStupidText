@@ -133,7 +133,7 @@ By the planning session:
 - Tests: `ListCompressionTests` has the source checks (download client has no decompression, list client settings, no hand-set header, only the list call uses the list client); they pass.
 - **Not done, scope stop:** the loopback-server tests (gzip, Brotli, plain, over-cap, downloads send no header) need the client settings in a small pure file the test project compiles (new `src/Dino/DinoReader.App/StoreListClient.cs` and a `Compile Include` in `tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj`). Both paths are claimed by the open Slice 794 (`src/Dino/**`, `tests/**`), so they are not on part E's Touches. `StoreClient.cs` is not built here (MAUI). The Windows VM size read is left for the PC. E1 stays unticked.
 
-**Touches, part E:** `src/Dino/DinoReader.App/StoreClient.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/ListCompressionTests.cs` (new) (over 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+**Touches, part E:** `src/Dino/DinoReader.App/StoreClient.cs` (under 20 lines), `src/Dino/DinoReader.App/StoreListClient.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/ListCompressionTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** none
 
 - [ ] **E1.** The call for the list asks for gzip and Brotli on every platform. Only that call: a resumed download needs the plain bytes and their length. The size cap counts the unpacked text, as today. A test against a local server checks the header and the unpacked list; on the Windows VM the received size is read once.
