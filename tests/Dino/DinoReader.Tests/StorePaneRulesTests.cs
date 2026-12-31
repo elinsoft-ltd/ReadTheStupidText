@@ -470,6 +470,9 @@ public class StorePaneRulesTests
         Assert.Equal(at.Order(), at);
         Assert.DoesNotContain("PlaceBookHeadings", string.Join(' ', StoreSource("StorePage.Shape.cs"), AppSource("StorePage.xaml.cs")));
         Assert.Contains("BookButtons.MoveInto(BookBlurb, BookButtons.Children.IndexOf(BookKeepGoingTitle));", StoreSource("StorePage.Shape.cs"));
+        // review #1: only a buyer's page (or one with no main button) has the blurb at the cards; Get, Try again, the ring and the strips stay above it
+        Assert.Contains("PlaceBlurbInButtons(plan.Main is BookMain.Buy or BookMain.None);", StoreSource("StorePage.BookPage.cs"));
+        Assert.Contains("Insert(atTheCards ? BookButtons.Children.IndexOf(BookKeepGoingTitle) : BookButtons.Children.Count, BookBlurb);", StoreSource("StorePage.BookPage.cs"));
     }
 
     // Slice 775d batch 3: the price in "This book" is one label with no FlexLayout around it (a FlexLayout in an Auto column measured too narrow and cut "$0.99" to "$0.9"); only the offer look wraps, on a full width row.

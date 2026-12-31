@@ -341,6 +341,7 @@ public partial class StorePage
 		BookPagePlan plan = BookPagePlan.Choose(BookInputOf(row));
 		DrawBookMain(row, plan);
 		PlacePreviewButtons(plan.IncludedLine);
+		PlaceBlurbInButtons(plan.Main is BookMain.Buy or BookMain.None);
 		BookPreviewButton.IsVisible = plan.PreviewButton;
 		DrawBookPlusCard(plan);
 		BookKeepGoingTitle.IsVisible = plan.Main == BookMain.Buy || plan.DinoPlusButton;
@@ -387,6 +388,18 @@ public partial class StorePage
 	}
 
 	// Slice 693 B1: "Listen to 2 pages free" comes first for a buyer (board 2) and below "Get for free" and its included line for a member. The buttons are one stack in the phone and the tablet layouts, so one move serves both.
+	// Slice 775d batch 3 (review #1): a buyer's page reads Preview, the blurb, then the cards (the mock); a page whose main button is Get, Get for free, Try again, the ring or a strip keeps its buttons above the blurb, which then ends the stack.
+	private void PlaceBlurbInButtons(bool atTheCards)
+	{
+		if (!ReferenceEquals(BookBlurb.Parent, BookButtons))
+		{
+			return; // Windows and two panes place it themselves (PlaceBookBlurb)
+		}
+
+		BookButtons.Children.Remove(BookBlurb);
+		BookButtons.Children.Insert(atTheCards ? BookButtons.Children.IndexOf(BookKeepGoingTitle) : BookButtons.Children.Count, BookBlurb);
+	}
+
 	private void PlacePreviewButtons(bool belowMain)
 	{
 		int included = BookButtons.Children.IndexOf(BookIncludedLine);
