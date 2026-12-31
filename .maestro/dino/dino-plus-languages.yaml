@@ -1,0 +1,176 @@
+# Slice 777 part A: the Dino Plus page in six languages, two pictures each (top and bottom), so long words,
+# right-to-left texts and the plan cards can be read on a picture. Android only: the hooks arrive as intent extras.
+# `set-language` rebuilds the pages, so the Plus page is opened again from the Settings Subscription row each time.
+# With `trial=ok` the page shows Today and In 7 days; with `trial=used` Today stays and StorePlusLaterText goes.
+# Farsi goes from yes to no on the open page; `trial=ok` before Arabic turns it back.
+# expect-log: HOOK test-store ok ok
+# expect-log: HOOK fake-purchases ok on paid=
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK fake-subscription ok none
+# expect-log: HOOK set-language ok fa
+# expect-log: HOOK set-language ok ar
+# expect-log: HOOK set-language ok ru
+# expect-log: HOOK set-language ok fi
+# expect-log: HOOK set-language ok hi
+# expect-log: HOOK set-language ok de
+# expect-log: [DinoPlus] page yearly=Ready monthly=Ready selected=Yearly loadingShown=False failed=False trial=True
+# expect-log: [DinoPlus] page yearly=Ready monthly=Ready selected=Yearly loadingShown=False failed=False trial=False
+appId: uk.sirous.dinoreader.dbg
+name: The Dino Plus page in Farsi, Arabic, Russian, Finnish, Hindi and German
+# Runs after the flow pass or fail, so a failure never leaves the app in another language or with the pretend store for the flows after it.
+onFlowComplete:
+  - launchApp: {stopApp: false, arguments: {cmd: fake-purchases, mode: "off"}}
+  - launchApp: {stopApp: false, arguments: {cmd: set-language, lang: en, voice: "0"}}
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs, own books, the kept subscription); fine here: the flow uses the Debug test store and the pretend store only, and needs a fresh install so no subscription is kept.
+    clearState: true
+    arguments:
+      cmd: test-store
+      mode: ok
+- extendedWaitUntil: {visible: {id: FirstRunLanguage}, timeout: 180000}
+# Two sold books at 19.99 cost more than a year of Plus, so the comparison shows.
+- launchApp: {stopApp: false, arguments: {cmd: fake-purchases, mode: "on", paid: "gingerbread-man,three-little-pigs", price: "19.99", buy: ok, trial: ok}}
+- launchApp: {stopApp: false, arguments: {cmd: skip-first-run, lang: en}}
+- extendedWaitUntil: {visible: {id: StoryTile}, timeout: 60000}
+
+# Farsi, with the free trial.
+- launchApp: {stopApp: false, arguments: {cmd: set-language, lang: fa, voice: "0"}}
+- extendedWaitUntil: {visible: {id: StoryTile}, timeout: 30000}
+- launchApp: {stopApp: false, arguments: {cmd: enter-grown-up, tab: settings}}
+- extendedWaitUntil: {visible: {id: SettingsBooksAndBuying}, timeout: 30000}
+- scrollUntilVisible: {element: {id: SettingsSubscriptionRow}, direction: DOWN, timeout: 20000}
+- tapOn: {id: SettingsSubscriptionRow, waitToSettleTimeoutMs: 500}
+- extendedWaitUntil: {visible: {id: StorePlusPage}, timeout: 30000}
+- extendedWaitUntil: {visible: {id: StorePlusHeadline}, timeout: 10000}
+- takeScreenshot: shot-plus-fa-top
+- scrollUntilVisible: {element: {id: StorePlusCompare}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusYearly}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusMonthly}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusTodayText}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusLaterText}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusContinue}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusTerms}, direction: DOWN, timeout: 20000}
+- assertVisible: {id: StorePlusContinue}
+- takeScreenshot: shot-plus-fa-bottom
+
+# Farsi, the store says this account already had its trial: the open page drops the trial line.
+- launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: none, trial: used}}
+- extendedWaitUntil: {notVisible: {id: StorePlusLaterText}, timeout: 30000}
+- assertVisible: {id: StorePlusPage}
+- scrollUntilVisible: {element: {id: StorePlusHeadline}, direction: UP, timeout: 20000}
+- takeScreenshot: shot-plus-fa-top-notrial
+- scrollUntilVisible: {element: {id: StorePlusYearly}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusMonthly}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusTodayText}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusContinue}, direction: DOWN, timeout: 20000}
+- assertNotVisible: {id: StorePlusLaterText}
+- scrollUntilVisible: {element: {id: StorePlusTerms}, direction: DOWN, timeout: 20000}
+- assertVisible: {id: StorePlusContinue}
+- takeScreenshot: shot-plus-fa-bottom-notrial
+
+# Arabic, the trial is back.
+- launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: none, trial: ok}}
+- launchApp: {stopApp: false, arguments: {cmd: set-language, lang: ar, voice: "0"}}
+- extendedWaitUntil: {visible: {id: StoryTile}, timeout: 30000}
+- assertNotVisible: {id: StorePlusPage}
+- launchApp: {stopApp: false, arguments: {cmd: enter-grown-up, tab: settings}}
+- extendedWaitUntil: {visible: {id: SettingsBooksAndBuying}, timeout: 30000}
+- scrollUntilVisible: {element: {id: SettingsSubscriptionRow}, direction: DOWN, timeout: 20000}
+- tapOn: {id: SettingsSubscriptionRow, waitToSettleTimeoutMs: 500}
+- extendedWaitUntil: {visible: {id: StorePlusPage}, timeout: 30000}
+- extendedWaitUntil: {visible: {id: StorePlusHeadline}, timeout: 10000}
+- takeScreenshot: shot-plus-ar-top
+- scrollUntilVisible: {element: {id: StorePlusCompare}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusYearly}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusMonthly}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusTodayText}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusLaterText}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusContinue}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusTerms}, direction: DOWN, timeout: 20000}
+- assertVisible: {id: StorePlusContinue}
+- takeScreenshot: shot-plus-ar-bottom
+
+# Russian.
+- launchApp: {stopApp: false, arguments: {cmd: set-language, lang: ru, voice: "0"}}
+- extendedWaitUntil: {visible: {id: StoryTile}, timeout: 30000}
+- assertNotVisible: {id: StorePlusPage}
+- launchApp: {stopApp: false, arguments: {cmd: enter-grown-up, tab: settings}}
+- extendedWaitUntil: {visible: {id: SettingsBooksAndBuying}, timeout: 30000}
+- scrollUntilVisible: {element: {id: SettingsSubscriptionRow}, direction: DOWN, timeout: 20000}
+- tapOn: {id: SettingsSubscriptionRow, waitToSettleTimeoutMs: 500}
+- extendedWaitUntil: {visible: {id: StorePlusPage}, timeout: 30000}
+- extendedWaitUntil: {visible: {id: StorePlusHeadline}, timeout: 10000}
+- takeScreenshot: shot-plus-ru-top
+- scrollUntilVisible: {element: {id: StorePlusCompare}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusYearly}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusMonthly}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusTodayText}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusLaterText}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusContinue}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusTerms}, direction: DOWN, timeout: 20000}
+- assertVisible: {id: StorePlusContinue}
+- takeScreenshot: shot-plus-ru-bottom
+
+# Finnish.
+- launchApp: {stopApp: false, arguments: {cmd: set-language, lang: fi, voice: "0"}}
+- extendedWaitUntil: {visible: {id: StoryTile}, timeout: 30000}
+- assertNotVisible: {id: StorePlusPage}
+- launchApp: {stopApp: false, arguments: {cmd: enter-grown-up, tab: settings}}
+- extendedWaitUntil: {visible: {id: SettingsBooksAndBuying}, timeout: 30000}
+- scrollUntilVisible: {element: {id: SettingsSubscriptionRow}, direction: DOWN, timeout: 20000}
+- tapOn: {id: SettingsSubscriptionRow, waitToSettleTimeoutMs: 500}
+- extendedWaitUntil: {visible: {id: StorePlusPage}, timeout: 30000}
+- extendedWaitUntil: {visible: {id: StorePlusHeadline}, timeout: 10000}
+- takeScreenshot: shot-plus-fi-top
+- scrollUntilVisible: {element: {id: StorePlusCompare}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusYearly}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusMonthly}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusTodayText}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusLaterText}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusContinue}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusTerms}, direction: DOWN, timeout: 20000}
+- assertVisible: {id: StorePlusContinue}
+- takeScreenshot: shot-plus-fi-bottom
+
+# Hindi.
+- launchApp: {stopApp: false, arguments: {cmd: set-language, lang: hi, voice: "0"}}
+- extendedWaitUntil: {visible: {id: StoryTile}, timeout: 30000}
+- assertNotVisible: {id: StorePlusPage}
+- launchApp: {stopApp: false, arguments: {cmd: enter-grown-up, tab: settings}}
+- extendedWaitUntil: {visible: {id: SettingsBooksAndBuying}, timeout: 30000}
+- scrollUntilVisible: {element: {id: SettingsSubscriptionRow}, direction: DOWN, timeout: 20000}
+- tapOn: {id: SettingsSubscriptionRow, waitToSettleTimeoutMs: 500}
+- extendedWaitUntil: {visible: {id: StorePlusPage}, timeout: 30000}
+- extendedWaitUntil: {visible: {id: StorePlusHeadline}, timeout: 10000}
+- takeScreenshot: shot-plus-hi-top
+- scrollUntilVisible: {element: {id: StorePlusCompare}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusYearly}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusMonthly}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusTodayText}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusLaterText}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusContinue}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusTerms}, direction: DOWN, timeout: 20000}
+- assertVisible: {id: StorePlusContinue}
+- takeScreenshot: shot-plus-hi-bottom
+
+# German.
+- launchApp: {stopApp: false, arguments: {cmd: set-language, lang: de, voice: "0"}}
+- extendedWaitUntil: {visible: {id: StoryTile}, timeout: 30000}
+- assertNotVisible: {id: StorePlusPage}
+- launchApp: {stopApp: false, arguments: {cmd: enter-grown-up, tab: settings}}
+- extendedWaitUntil: {visible: {id: SettingsBooksAndBuying}, timeout: 30000}
+- scrollUntilVisible: {element: {id: SettingsSubscriptionRow}, direction: DOWN, timeout: 20000}
+- tapOn: {id: SettingsSubscriptionRow, waitToSettleTimeoutMs: 500}
+- extendedWaitUntil: {visible: {id: StorePlusPage}, timeout: 30000}
+- extendedWaitUntil: {visible: {id: StorePlusHeadline}, timeout: 10000}
+- takeScreenshot: shot-plus-de-top
+- scrollUntilVisible: {element: {id: StorePlusCompare}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusYearly}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusMonthly}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusTodayText}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusLaterText}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusContinue}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusTerms}, direction: DOWN, timeout: 20000}
+- assertVisible: {id: StorePlusContinue}
+- takeScreenshot: shot-plus-de-bottom

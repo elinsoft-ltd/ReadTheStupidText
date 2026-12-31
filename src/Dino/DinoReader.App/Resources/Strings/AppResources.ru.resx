@@ -372,8 +372,8 @@
   <data name="Sub_Monthly" xml:space="preserve"><value>Попробуйте бесплатно, затем {0} в месяц</value></data>
   <data name="Sub_Yearly" xml:space="preserve"><value>Попробуйте бесплатно, затем {0} в год</value></data>
   <data name="Sub_Terms" xml:space="preserve"><value>7 дней бесплатно для новых подписчиков. Потом подписка продлевается сама каждый месяц или каждый год по указанной цене, пока вы не отмените её в аккаунте магазина. Отменить можно в любой момент.</value></data>
-  <data name="Sub_TermsLink" xml:space="preserve"><value>Условия использования</value></data>
-  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Политика конфиденциальности</value></data>
+  <data name="Sub_TermsLink" xml:space="preserve"><value>Условия</value></data>
+  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Конфиденциальность</value></data>
   <data name="Sub_Manage" xml:space="preserve"><value>Управление подпиской</value></data>
   <data name="Sub_Active" xml:space="preserve"><value>Вы подписаны. Все книги открыты.</value></data>
   <data name="Sub_Again" xml:space="preserve"><value>Подписаться снова</value></data>
