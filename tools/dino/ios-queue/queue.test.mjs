@@ -959,6 +959,27 @@ test('a dispatched batch whose run was deleted goes back to waiting and is run a
     assert.equal(hub.dispatches.length, 2);
 });
 
+const flaky404 = (hub, times) => {
+    let left = times;
+    return (args) => {
+        if (args[1] === 'view' && args.includes('--json') && left > 0) {
+            left -= 1;
+            throw Object.assign(new Error('gh failed'), { stderr: 'HTTP 404: Not Found' });
+        }
+        return hub.gh(args);
+    };
+};
+
+test('a first HTTP 404 on a run just dispatched is read again, not given up (Slice 794)', async () => {
+    const repo = makeRepo();
+    const hub = fakeGitHub(repo, () => RUNNING_THEN_DONE);
+    const deps = session(repo, hub, { gh: flaky404(hub, 2) });
+    addFlow(deps, flow('a'));
+    assert.equal(await runQueue(deps), 0);
+    assert.equal(hub.dispatches.length, 1);
+    assert.doesNotMatch(String(entriesOf(repo)[0].note ?? ''), /no longer exists/);
+});
+
 test('on main a dispatch with no printed run address is found by its start time, not by waiting for every main run', async () => {
     const repo = makeRepo();
     const hub = fakeGitHub(repo, () => ({ noUrl: true }));

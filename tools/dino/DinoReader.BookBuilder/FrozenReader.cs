@@ -57,10 +57,14 @@ internal static class FrozenReader
         return Match(bin, listing, File.ReadAllText(manifest), clipsFolder, today);
     }
 
+    // Slice 794 A1: one lock per commit folder, never per book: the frozen builder's dump-sentences loads EVERY book folder under source/content/dino, so a second book being copied (or deleted and copied again)
+    // in that folder while another book is dumped made the dump read a half-copied folder. Every book of one commit takes turns.
+    internal static string BookLockFile(string cache) => LockFileFor(cache, "book");
+
     // Slice 750: the book's copy and its listing live in the commit's shared source folder, so two builders on the same book and commit take turns (the other one's copy was deleted under the first before).
     private static string ListBook(string source, string bin, string stem, string language, IReadOnlySet<string> newer)
     {
-        using FileStream held = WaitForLock(LockFileFor(Path.GetDirectoryName(source)!, "book", stem), LockWait, LockRetry);
+        using FileStream held = WaitForLock(BookLockFile(Path.GetDirectoryName(source)!), LockWait, LockRetry);
         CopyBook(Path.Combine(Books.ContentRoot(), stem), Path.Combine(source, Books.ContentFolder, stem), bin, newer);
         string listing = Path.Combine(source, $"sentences-{stem}-{language}.json");
         Run("dotnet", source, Path.Combine(bin, BuilderAssembly), "dump-sentences", stem, "--lang", language, "--out", listing);
