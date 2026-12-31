@@ -105,11 +105,12 @@ public partial class StorePage
 	private Grid NewThankYou()
 	{
 		var page = new Grid { IsVisible = false, BackgroundColor = ThankYouCream, AutomationId = "StoreThankYou", RowDefinitions = [new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto)] };
-		Grid.SetRowSpan(page, PlusPage.Parent is Grid host ? Math.Max(host.RowDefinitions.Count, 1) : 1);
-		Grid.SetColumnSpan(page, PlusPage.Parent is Grid wide ? Math.Max(wide.ColumnDefinitions.Count, 1) : 1);
+		Grid.SetRowSpan(page, Math.Max(StoreRoot.RowDefinitions.Count, 1));
+		Grid.SetColumnSpan(page, Math.Max(StoreRoot.ColumnDefinitions.Count, 1));
 		page.Add(NewThankYouWords(), 0, 0);
 		page.Add(NewThankYouButtons(), 0, 1);
-		(PlusPage.Parent as Grid)?.Add(page);
+		// Into StoreRoot itself, never through one of its pages: a deferred page is out of the tree until first shown. Over every page, under the wait overlay and the result message.
+		StoreRoot.Children.Insert(DeferredChildren.AddOnTop<IView>(_firstOrder, [.. StoreRoot.Children], page, _waitOverlay!, RestoreResultView), page);
 		_thankYou = page;
 		return page;
 	}

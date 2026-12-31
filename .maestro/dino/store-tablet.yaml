@@ -190,6 +190,22 @@ onFlowComplete:
     childOf:
       id: StoreBookPage
 - takeScreenshot: shot-PadBook
+# A tablet keeps its two headings, "About this book" and "Languages", under the header (Slice 760 item 4; Slice 775d changed the phone only).
+- scrollUntilVisible:
+    element:
+      id: StoreBookLanguagesTitle
+      childOf:
+        id: StoreBookPage
+    speed: 60
+    timeout: 60000
+- assertVisible:
+    id: StoreBookAboutTitle
+    childOf:
+      id: StoreBookPage
+- assertVisible:
+    id: StoreBookLanguagesTitle
+    childOf:
+      id: StoreBookPage
 - scrollUntilVisible:
     element:
       id: StoreBookPreview

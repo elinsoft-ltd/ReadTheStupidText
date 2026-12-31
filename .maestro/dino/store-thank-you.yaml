@@ -100,7 +100,7 @@ onFlowComplete:
 - assertVisible:
     id: StoreThankYouStore
 - takeScreenshot: shot-thank-you
-# "Keep looking in the store" leaves Dino unlocked: the Store is there and the lock chip still shows.
+# "Keep looking in the store" leaves Dino unlocked: the Store is there and the lock says so. The "Unlocked" chip stands aside while a book page is open (Slice 648 D), so the bar's or rail's lock is read, not LockChip.
 - tapOn:
     id: StoreThankYouStore
     waitToSettleTimeoutMs: 300
@@ -111,7 +111,8 @@ onFlowComplete:
 - assertVisible:
     id: StoreBookPage
 - assertVisible:
-    id: LockChip
+    id: GalleryLock
+    text: "Unlocked.*"
 - tapOn:
     id: StoreBookBack
 - extendedWaitUntil:
@@ -145,6 +146,12 @@ onFlowComplete:
 - extendedWaitUntil:
     notVisible:
       id: LockChip
+    timeout: 20000
+# The chip was already hidden on the book page, so the lock is read as well: it says "Locked" only once Dino locked.
+- extendedWaitUntil:
+    visible:
+      id: GalleryLock
+      text: "Locked.*"
     timeout: 20000
 - extendedWaitUntil:
     visible:

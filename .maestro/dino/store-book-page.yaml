@@ -1,7 +1,7 @@
 # Slice 648 part C (boards 2 and 6b of the Store redesign): the book page, on Android and iOS, with the Debug test store and the pretend store (no money, no Worker).
 # A paid book's card opens the page (the card's pill no longer buys); the page has the Buy button and the Dino Plus button; the Dino Plus button opens the Dino Plus page and Back returns to the book page; Back closes the book page.
 # Against the old behaviour (the card carried the Buy pill, no page, no Dino Plus button on a book) the page assertions fail.
-# Slice 760 item 4: the rich list's page also shows the headings "About this book" and "Languages"; a phone that never placed them fails there.
+# Slice 775d (mock Book): a phone's page has the flags line in the header and no "About this book" or "Languages" heading; a tablet keeps its screen, both headings under the header (store-tablet.yaml asserts them as well).
 # Android and iOS alike (the hooks go through the shared dispatcher; iOS sends them as openLink through helpers/ios-hook.yaml). The gate is not tapped: the enter-grown-up hook stands in for it.
 # Second section (device finding 2): the whole flow runs on the Debug test store's rich list (test-store mode=rich: ages, minutes, a blurb, authors and themes; the default list stays as it is for every other flow), so the book page's info line, blurb and both book rows are seen on a device.
 # expect-log: HOOK test-store ok rich
@@ -144,6 +144,15 @@ onFlowComplete:
     timeout: 20000
 - assertVisible:
     id: StoreBookPage
+# The page is still scrolled to the Dino Plus card, and Buy stands above it (off a phone's screen): scroll back up to it.
+- scrollUntilVisible:
+    element:
+      id: StoreRowBuy
+      childOf:
+        id: StoreBookPage
+    direction: UP
+    speed: 60
+    timeout: 60000
 - assertVisible:
     id: StoreRowBuy
     childOf:
@@ -175,15 +184,35 @@ onFlowComplete:
     text: "Ages 3.5 · .* pages · 4 min"
 - assertVisible:
     id: StoreBookBlurb
-# Slice 775d (mock Book): on one pane the flags line stands under the facts and the blurb under Preview, neither with a heading of its own.
 - assertVisible:
     id: StoreBookLanguages
     childOf:
       id: StoreBookPage
-- assertNotVisible:
-    id: StoreBookAboutTitle
-- assertNotVisible:
-    id: StoreBookLanguagesTitle
+# Slice 775d (mock Book): a phone and a tablet are told apart by where the flags line stands, never by the headings themselves. Exactly one of the two blocks below runs (the same selector, visible and not).
+# A phone: the flags line is in the header, above Preview, and neither it nor the blurb has a heading of its own.
+- runFlow:
+    when:
+      visible:
+        id: StoreBookPreview
+        below:
+          id: StoreBookLanguages
+    commands:
+      - assertNotVisible:
+          id: StoreBookAboutTitle
+      - assertNotVisible:
+          id: StoreBookLanguagesTitle
+# A tablet: the flags line is under the header, after Preview, and both headings show.
+- runFlow:
+    when:
+      notVisible:
+        id: StoreBookPreview
+        below:
+          id: StoreBookLanguages
+    commands:
+      - assertVisible:
+          id: StoreBookAboutTitle
+      - assertVisible:
+          id: StoreBookLanguagesTitle
 - takeScreenshot: shot-book-top
 - scrollUntilVisible:
     element:

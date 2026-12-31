@@ -109,6 +109,19 @@ public class ThankYouTests
     }
 
     [Fact]
+    public void ThankYouIsAttachedToTheStoreItself_NotThroughAPageThatMayNotBeInTheTreeYet()
+    {
+        string page = SourceText.BodyOf(SourceText.Read("src/Dino/DinoReader.App/Store/StorePage.ThankYou.cs"), "NewThankYou");
+
+        // The Plus page is out of StoreRoot until first shown: attached through its parent, "Thank you!" was silently never on screen.
+        Assert.DoesNotContain("PlusPage", page);
+        Assert.DoesNotContain("?.Add", page);
+        Assert.Contains("StoreRoot.Children.Insert(DeferredChildren.AddOnTop<IView>(_firstOrder, [.. StoreRoot.Children], page, _waitOverlay!, RestoreResultView), page);", page);
+        Assert.Contains("Grid.SetRowSpan(page, Math.Max(StoreRoot.RowDefinitions.Count, 1));", page);
+        Assert.Contains("Grid.SetColumnSpan(page, Math.Max(StoreRoot.ColumnDefinitions.Count, 1));", page);
+    }
+
+    [Fact]
     public void ABookAnsweredButNotYetReadIsLoadingPrices_NotAnUnpricedRowWithNoStrip()
     {
         StoreCardPlan card = BookAccess.Plan(true, new StoreItem("b", "b", "en", 1, 1, 10, 5, null, "/dl", Sale: BookSale.Paid), false, new HashSet<string>(), new HashSet<string>(), null, StoreAnswer.Answered, priceRead: false);
