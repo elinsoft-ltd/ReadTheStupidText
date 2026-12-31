@@ -897,13 +897,14 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		bool applied = false;
 		Dictionary<string, string> stamps = await Task.Run(() => ShelfTileSync.StampsOf(stories)); // off the main thread: a hash of each story, to tell which tiles really changed (Slice 601)
 		IReadOnlyList<StoreItem> listed = await ChildShelfListAsync(); // Slice 775 C1: the last list kept on the phone (no network wait), only for the child's shelf
+		ChildShelfPrep prep = await ChildShelfPrepAsync(listed, titleLanguage); // Slice 775 C1c: the cover files in the cache and the shown titles, worked out off the main thread
 #if DEBUG
 		var rebuildClock = Stopwatch.StartNew();
 #endif
 		await OnUiThreadAsync(() =>
 		{
 			using var span = MainThreadSpans.Measure(nameof(RebuildShelfAsync)); // the main-thread part of RefreshShelfAsync/RebuildShelfAsync (the rest of both awaits)
-			applied = ApplyBuiltShelf(stories, appLanguage, titleLanguage, stamps, listed);
+			applied = ApplyBuiltShelf(stories, appLanguage, titleLanguage, stamps, listed, prep);
 		});
 #if DEBUG
 		DinoReader.Testing.LayoutPassTrace.Note($"[Subscription] shelf rebuild ms={rebuildClock.ElapsedMilliseconds} applied={applied}"); // Slice 601: the main-thread time of one rebuild, next to the [Layout] slow lines the layout trace writes
@@ -926,7 +927,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	}
 #endif
 
-	private bool ApplyBuiltShelf(IReadOnlyList<Story> stories, string appLanguage, string titleLanguage, IReadOnlyDictionary<string, string> stamps, IReadOnlyList<StoreItem> listed)
+	private bool ApplyBuiltShelf(IReadOnlyList<Story> stories, string appLanguage, string titleLanguage, IReadOnlyDictionary<string, string> stamps, IReadOnlyList<StoreItem> listed, ChildShelfPrep prep)
 	{
 		if (Handler is null)
 		{
@@ -950,7 +951,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		{
 			IReadOnlyList<ArrivingBook> dark = DarkCovers(stories); // Slice 596: the books on their way come first, locked or unlocked, where their own tiles will stand
 			List<StoryTile> books = listed.Count > 0 && !_mode.IsGrownUp
-				? ChildShelfTiles(stories, listed, sales, titleLanguage, dark) // Slice 775 C1: the child's shelf is Core's ShelfBooks list
+				? ChildShelfTiles(stories, listed, sales, titleLanguage, dark, prep) // Slice 775 C1: the child's shelf is Core's ShelfBooks list
 				: GalleryItems.Build(WithoutArriving(shown, dark), _library, _mode, story => _services.GetRequiredService<StoryTranslator>().ShelfTitle(story, titleLanguage), story => sales.IsLocked(story), story => LockedBookPrice(sales, story), story => sales.IsUnbought(story), story => IsLockedFinishing(sales, story));
 			built = [.. ArrivingTiles(dark, titleLanguage), .. books];
 		}
