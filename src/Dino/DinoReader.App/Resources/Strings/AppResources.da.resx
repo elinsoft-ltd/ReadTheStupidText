@@ -393,11 +393,11 @@
   <data name="Sub_GraceBody_Microsoft" xml:space="preserve"><value>Alle bøger forbliver åbne indtil {0}, mens Microsoft Store prøver igen. Tjek din betalingsmetode for at beholde dem.</value></data>
   <data name="Sub_FixPayment" xml:space="preserve"><value>Ret betalingen</value></data>
   <data name="Sub_EndedTitle" xml:space="preserve"><value>Dit abonnement er udløbet</value></data>
-  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 bog på din hylde er låst og skjult for dit barn. Abonnér igen, eller køb den, du vil beholde.</value></data>
-  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>{0} bøger på din hylde er låst og skjult for dit barn. Abonnér igen, eller køb dem, du vil beholde.</value></data>
+  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 bog på din hylde er låst og skjult for dit barn. Abonnér igen. Nogle bøger kan også købes, så du beholder dem.</value></data>
+  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>{0} bøger på din hylde er låst og skjult for dit barn. Abonnér igen. Nogle bøger kan også købes, så du beholder dem.</value></data>
   <data name="Sub_BannerTitle" xml:space="preserve"><value>Dit abonnement er udløbet</value></data>
-  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} bøger er låst. Dit barn kan ikke se dem. Abonnér igen, eller køb dem, du vil beholde.</value></data>
-  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 bog er låst. Dit barn kan ikke se den. Abonnér igen, eller køb den, du vil beholde.</value></data>
+  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} bøger er låst. Dit barn kan ikke se dem. Abonnér igen. Nogle bøger kan også købes, så du beholder dem.</value></data>
+  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 bog er låst. Dit barn kan ikke se den. Abonnér igen. Nogle bøger kan også købes, så du beholder dem.</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>Se abonnementer i butikken</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>Køb · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>Kan ikke tjekke dit abonnement</value></data>

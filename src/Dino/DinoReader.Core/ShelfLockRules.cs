@@ -35,6 +35,10 @@ public static class ShelfLockRules
         return BookAccess.PriceOf(item, prices);
     }
 
+    /// <summary>Slice 793: whether a locked book is only in Dino Plus (<see cref="BookAccess.OnlyInPlus"/>), so its tile offers the subscription and no Buy. False while the list does not name the book: nothing is known then.</summary>
+    public static bool LockedOnlyInPlus(bool lapsed, string? sourceId, Func<string, StoreItem?> listedItem) =>
+        lapsed && sourceId is not null && listedItem(sourceId) is { } item && BookAccess.OnlyInPlus(item);
+
     /// <summary>Which books are locked and what each one's Buy pill says, as one string: equal while nothing about them changed.</summary>
     public static string LockedKey(IEnumerable<(string Id, string? Price)> lockedBooks) =>
         string.Join('|', lockedBooks.Select(book => $"{book.Id}={book.Price}"));
@@ -49,8 +53,11 @@ public enum ShelfBuyEnd
     /// <summary>The list could not be had and the phone does not know the book: the store cannot be reached, with Try again.</summary>
     StoreUnreachable,
 
-    /// <summary>The store's list leaves the book out, or it has no product of its own: not for sale now.</summary>
+    /// <summary>The store's list leaves the book out, or names no product for it although it is not a paid book: not for sale now.</summary>
     NotForSale,
+
+    /// <summary>Slice 793: the list has the book and only Dino Plus has it (<see cref="BookAccess.OnlyInPlus"/>): the page says so, and no failed purchase is counted.</summary>
+    OnlyInPlus,
 }
 
 /// <summary>The choice behind that press: <see cref="Product"/> (only with <see cref="ShelfBuyEnd.Buy"/>) and the list it is bought from.</summary>
@@ -70,8 +77,8 @@ public sealed record ShelfBuy(ShelfBuyEnd End, string? Product, IReadOnlyList<St
         }
 
         IReadOnlyList<StoreItem> listed = fetched.Count > 0 ? fetched : [item, .. saved.Where(other => other.Id != item.Id)];
-        string? product = item.Products.FirstOrDefault(p => !SubscriptionProducts.Is(p));
-        return new(product is null ? ShelfBuyEnd.NotForSale : ShelfBuyEnd.Buy, product, listed);
+        string? product = BookAccess.BuyProductOf(item);
+        return new(product is not null ? ShelfBuyEnd.Buy : BookAccess.OnlyInPlus(item) ? ShelfBuyEnd.OnlyInPlus : ShelfBuyEnd.NotForSale, product, listed);
     }
 
     private static StoreItem? Find(IReadOnlyList<StoreItem> items, string storeId) =>

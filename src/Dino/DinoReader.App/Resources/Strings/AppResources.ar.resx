@@ -394,11 +394,11 @@
   <data name="Sub_GraceBody_Microsoft" xml:space="preserve"><value>تبقى كل الكتب مفتوحة حتى {0} بينما يعيد Microsoft Store المحاولة. تحقق من طريقة الدفع للاحتفاظ بها.</value></data>
   <data name="Sub_FixPayment" xml:space="preserve"><value>إصلاح الدفع</value></data>
   <data name="Sub_EndedTitle" xml:space="preserve"><value>انتهى اشتراكك</value></data>
-  <data name="Sub_EndedBody_One" xml:space="preserve"><value>كتاب واحد على رفّك مقفل ومخفي عن طفلك. اشترك مرة أخرى، أو اشترِ الكتاب الذي تريد الاحتفاظ به.</value></data>
-  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>{0} كتب على رفّك مقفلة ومخفية عن طفلك. اشترك مرة أخرى، أو اشترِ الكتب التي تريد الاحتفاظ بها.</value></data>
+  <data name="Sub_EndedBody_One" xml:space="preserve"><value>كتاب واحد على رفّك مقفل ومخفي عن طفلك. اشترك مرة أخرى. ويمكن أيضًا شراء بعض الكتب للاحتفاظ بها.</value></data>
+  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>{0} كتب على رفّك مقفلة ومخفية عن طفلك. اشترك مرة أخرى. ويمكن أيضًا شراء بعض الكتب للاحتفاظ بها.</value></data>
   <data name="Sub_BannerTitle" xml:space="preserve"><value>انتهى اشتراكك</value></data>
-  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} كتب مقفلة. طفلك لا يراها. اشترك مرة أخرى، أو اشترِ الكتب التي تريد الاحتفاظ بها.</value></data>
-  <data name="Sub_BannerBody_One" xml:space="preserve"><value>كتاب واحد مقفل. طفلك لا يراه. اشترك مرة أخرى، أو اشترِ الكتاب الذي تريد الاحتفاظ به.</value></data>
+  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} كتب مقفلة. طفلك لا يراها. اشترك مرة أخرى. ويمكن أيضًا شراء بعض الكتب للاحتفاظ بها.</value></data>
+  <data name="Sub_BannerBody_One" xml:space="preserve"><value>كتاب واحد مقفل. طفلك لا يراه. اشترك مرة أخرى. ويمكن أيضًا شراء بعض الكتب للاحتفاظ بها.</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>عرض الخطط في المتجر</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>شراء · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>تعذّر التحقق من اشتراكك</value></data>

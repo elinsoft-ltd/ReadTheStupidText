@@ -394,11 +394,11 @@
   <data name="Sub_GraceBody_Microsoft" xml:space="preserve"><value>Todos os livros continuam abertos até {0} enquanto a Microsoft Store tenta de novo. Confira sua forma de pagamento para mantê-los.</value></data>
   <data name="Sub_FixPayment" xml:space="preserve"><value>Corrigir pagamento</value></data>
   <data name="Sub_EndedTitle" xml:space="preserve"><value>Sua assinatura terminou</value></data>
-  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 livro da sua estante está bloqueado e escondido do seu filho. Assine de novo ou compre o que você quer manter.</value></data>
-  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>{0} livros da sua estante estão bloqueados e escondidos do seu filho. Assine de novo ou compre os que você quer manter.</value></data>
+  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 livro da sua estante está bloqueado e escondido do seu filho. Assine de novo. Alguns livros também podem ser comprados e ficam com você.</value></data>
+  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>{0} livros da sua estante estão bloqueados e escondidos do seu filho. Assine de novo. Alguns livros também podem ser comprados e ficam com você.</value></data>
   <data name="Sub_BannerTitle" xml:space="preserve"><value>Sua assinatura terminou</value></data>
-  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} livros estão bloqueados. Seu filho não os vê. Assine de novo ou compre os que você quer manter.</value></data>
-  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 livro está bloqueado. Seu filho não o vê. Assine de novo ou compre o que você quer manter.</value></data>
+  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} livros estão bloqueados. Seu filho não os vê. Assine de novo. Alguns livros também podem ser comprados e ficam com você.</value></data>
+  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 livro está bloqueado. Seu filho não o vê. Assine de novo. Alguns livros também podem ser comprados e ficam com você.</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>Ver planos na loja</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>Comprar · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>Não é possível verificar sua assinatura</value></data>

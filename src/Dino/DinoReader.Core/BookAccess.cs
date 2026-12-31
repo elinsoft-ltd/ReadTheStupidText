@@ -337,6 +337,18 @@ public static class BookAccess
     /// </summary>
     public static string? BuyProductOf(StoreItem item) => item.Products.FirstOrDefault(product => !SubscriptionProducts.Is(product));
 
+    /// <summary>Slice 793: a paid book the store list gives no product of its own (<see cref="BuyProductOf"/>): only Dino Plus has it, so it never has a price and never a Buy.</summary>
+    public static bool OnlyInPlus(StoreItem item) => item.Sale == BookSale.Paid && BuyProductOf(item) is null;
+
+    /// <summary>Slice 793: the paid books that have a product of their own, the only ones a price can be missing for: a book that is <see cref="OnlyInPlus"/> is never waited for, asked again or counted as unpriced.</summary>
+    public static StoreItem[] SoldAlone(IEnumerable<StoreItem> items) => [.. items.Where(item => item.Sale == BookSale.Paid && !OnlyInPlus(item))];
+
+    /// <summary>
+    /// Slice 793: the book the counts of a Dino Plus opening, and of a plan bought from it, name: the open book page's, when the Plus page was opened from it or from the end of its preview; null from every other place.
+    /// The Worker accepts a book for exactly these two places (<c>PLUS_OPENED_FROM_BOOK</c> in <c>worker/events/dino.ts</c>).
+    /// </summary>
+    public static string? PlanBookOf(string openedFrom, string? pageBookId) => openedFrom is StoreUsage.FromBookPage or StoreUsage.FromPreviewEnd ? pageBookId : null;
+
     /// <summary>Slice 775 part A: what the store said about the book's own product (<see cref="BuyProductOf"/>), or null: never another book's product or a group's.</summary>
     public static BookPrice? DetailOf(StoreItem item, IReadOnlyDictionary<string, BookPrice>? details) =>
         BuyProductOf(item) is { } product && details is not null && details.TryGetValue(product, out BookPrice? detail) ? detail : null;
@@ -508,7 +520,7 @@ public static class BookAccess
 
     /// <summary>The ids of the sold books none of whose products has a (non-blank) price in a reachable store's answer (Slice 358); each one's card says "can't be bought right now". A book with one priced product (its own or a bundle) is not listed, since its card shows Buy.</summary>
     public static string[] UnpricedBooks(IEnumerable<StoreItem> items, IReadOnlyDictionary<string, string> prices) =>
-        [.. items.Where(item => item.Sale == BookSale.Paid && PriceOf(item, prices) is null).Select(item => item.Id)];
+        [.. SoldAlone(items).Where(item => PriceOf(item, prices) is null).Select(item => item.Id)];
 
     /// <summary>The prices to show after a store read: the last known ones, overlaid with what the store just answered, so a failed or timed-out price query never blanks a card.</summary>
     public static IReadOnlyDictionary<string, string> KeepPrices(IReadOnlyDictionary<string, string> previous, IReadOnlyDictionary<string, string> fresh)

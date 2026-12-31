@@ -7,7 +7,7 @@
   <!-- Slice 664: Romanian, machine draft, for native review -->
   <data name="PaidShelf_BannerTitle" xml:space="preserve"><value>Unele cărți trebuie cumpărate</value></data>
   <data name="PaidShelf_BannerBody_One" xml:space="preserve"><value>1 carte este blocată. Copilul nu o vede. Cumpăr-o sau abonează-te ca să o citiți.</value></data>
-  <data name="PaidShelf_BannerBody_Other" xml:space="preserve"><value>Cărți blocate: {0}. Copilul nu le vede. Cumpără-le pe cele pe care le vrei sau abonează-te ca să le citiți pe toate.</value></data>
+  <data name="PaidShelf_BannerBody_Other" xml:space="preserve"><value>Cărți blocate: {0}. Copilul nu le vede. Abonează-te ca să le citiți pe toate. Unele cărți se pot și cumpăra, ca să le păstrezi.</value></data>
   <data name="PaidShelf_Locked" xml:space="preserve"><value>Blocată: cumpăr-o sau abonează-te ca să citești</value></data>
   <data name="PaidShelf_Subscribe" xml:space="preserve"><value>Abonează-te</value></data>
 </root>

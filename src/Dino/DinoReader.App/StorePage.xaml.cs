@@ -259,7 +259,9 @@ public sealed partial class StoreRow(StoreItem item, bool onShelf) : INotifyProp
 
 	public bool HasError => _error is not null && _state is StoreRowState.Get or StoreRowState.Failed or StoreRowState.Buy or StoreRowState.ConnectToBuy or StoreRowState.PlusOnly or StoreRowState.Unpriced or StoreRowState.PricesLoading;
 
-	public string ErrorText => _error is null ? string.Empty : StoreText.ErrorMessage(_error);
+	public string ErrorText => _error is null ? string.Empty
+		: HasBoughtItAlready && BookAccess.OnlyInPlus(Item) ? AppResources.BookPage_PlusOnlyNote // Slice 793: never "buy this book first" for a book nobody can buy
+		: StoreText.ErrorMessage(_error);
 
 	/// <summary>Slice 396 (mock RR4): the 402 strip ("You need to buy this book first.") carries the Restore link after the sentence, for a family that bought it already.</summary>
 	public bool HasBoughtItAlready => _error?.Kind == HttpErrorKind.PaymentRequired;
