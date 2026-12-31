@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-31, PR #2914.*
+*Built 2026-12-31, merged as PR #2914 (22da0f6fa); check in unverified.md.*
 
 **Touches:** `.github/workflows/release-dino.yml` (over 20 lines), `.github/workflows/dinoreader-ios.yml` (under 20 lines), `.github/scripts/ios-no-runner.test.mjs` (over 20 lines), `.github/scripts/rerun-no-runner.test.mjs` (under 20 lines), `.github/scripts/release-ios-marker.test.mjs` (under 20 lines), `.github/CLAUDE.md` (under 20 lines), `.github/scripts/store-writes-list.test.mjs` (10 lines), `.github/scripts/asc-confirm-build.mjs` (10 lines)
 
@@ -48,15 +48,9 @@ review read: reviews/s791-b1-high.md findings 8/8 "The upload step's comment say
 
 #### Small review findings (not fixed)
 
-- .github/workflows/release-dino.yml:543 The upload step's comment counts against a job limit of 75; the limit is 85. Not fixed (small). (reviews/s791-b1-high.md #1)
-- .github/CLAUDE.md:263 The sentence on what `ios-no-runner.test.mjs` asserts is wrong. Not fixed (small). (reviews/s791-b1-high.md #2)
-- .github/CLAUDE.md:263 The rule says a release job is rerun when its `Outside cause` step ran; it never is. Not fixed (small). (reviews/s791-b1-high.md #3)
-- .github/workflows/release-dino.yml:71 The push path list and `RELEASE_FILES` still hold `testflight-upload.sh`, so a change to only that script starts a Dino release run. Not fixed (small). (reviews/s791-b1-high.md #4)
-- .github/scripts/rerun-no-runner.test.mjs:15 `MAC_IN_CALLED_WORKFLOW` is hard-coded and would stay green if `release-dino` stopped calling a Mac workflow. Not fixed (small). (reviews/s791-b1-high.md #5)
-- .github/CLAUDE.md:264 The altool verdict rule does not say it is RTST's upload only. Not fixed (small). (reviews/s791-b1-high.md #7)
-- .github/scripts/asc-confirm-build.mjs:9 The `--check` mode has no caller left. Not fixed (small). (reviews/s791-b1-high.md #8)
+- 4 lines, moved to docs/plan/small-findings.md; #2, #3 and #7 (`.github/CLAUDE.md` wording) were fixed by lifting the block below
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-31)
 
 Index pass: in `.github/CLAUDE.md`, replace the two bullets at lines 263 and 264 (as of this branch) with these.
 

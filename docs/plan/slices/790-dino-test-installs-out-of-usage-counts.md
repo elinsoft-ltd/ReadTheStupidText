@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*In progress (claimed).*
+*Built 2026-12-31, merged as PR #2913 (1dbd85082); the Worker part is not live until a Workers Builds run of `main`, the app part ships with the next scheduled Dino release; checks in unverified.md.*
 
 **Touches:** `src/Shared/Sirous.Reading.Application/Usage/UsageEligibility.cs`, `src/Shared/Sirous.Reading.Mobile.Shared/Usage/UsageGate.cs`, `src/Shared/Sirous.Reading.Application/Crashes/InstallChannel.cs`, `worker/events.ts`, `worker/events/**`, `worker/events.test.mjs`, `tests/Shared/Shared.Tests/**`
 
@@ -63,12 +63,9 @@ review read: D:\ReadTheStupidText-worktrees\reviews\s790-high.md findings 4/4 "a
 
 #### Small review findings (not fixed)
 
-- worker/events/public-version.ts:108 a failed Apple lookup is not cached, so each iOS batch that needs it asks again, up to 2 s each time (reviews/s790-high.md #1)
-- worker/events/public-version.ts:8 the lookup URL names no `country`, and Apple's lookup can lag a release, so real users of a just-released version count in beta until it catches up (accepted cost in decision 1) (reviews/s790-high.md #2)
-- worker/events/batch.ts:205 an App Review or TestFlight install whose version is equal to or below the public one still counts in production (reviews/s790-high.md #3)
-- src/Shared/Sirous.Reading.Mobile.Shared/Usage/UsageGate.cs:174 the `.dbg` read sits in the Android `#if` branch, which the cloud session could not compile (reviews/s790-high.md #4)
+- 3 lines, moved to docs/plan/small-findings.md; #4 (the cloud session could not compile the `.dbg` read) is settled by the PC build under *Built*
 
-## Rules to lift
+## Rules to lift (lifted 2026-12-31)
 
 For `worker/CLAUDE.md`, in the Robot-exclusion paragraph ("Robot and own-machine exclusion lives in ..."), add this sentence after "...do not drop them by inference":
 
