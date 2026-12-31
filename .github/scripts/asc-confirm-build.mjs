@@ -6,7 +6,7 @@
  * The build number is the uploaded ipa's CFBundleVersion: matching the version alone would pass a re-run on an earlier upload of
  * the same version.
  * With `--check` after the three arguments it asks once, never fails for a missing build, and writes `present=true|false` to $GITHUB_OUTPUT
- * (Slice 710: the Mac fallback upload skips a build the API upload already delivered).
+ * (Slice 710: first used by the Mac fallback upload, removed in Slice 791; `--check` stays as a tool).
  * Needs ASC_API_KEY_P8_BASE64, ASC_API_KEY_ID, ASC_API_ISSUER_ID (the same secrets the upload step uses).
  *
  * altool can log a 500 on "CHANGE UPLOAD STATE TO COMPLETE", retry and still say "UPLOAD SUCCEEDED"; it can also print that

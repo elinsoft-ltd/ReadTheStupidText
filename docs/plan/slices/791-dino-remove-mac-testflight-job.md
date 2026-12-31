@@ -4,7 +4,7 @@
 
 *Planned (2026-12-31, by the plan cleanup).*
 
-**Touches:** `.github/workflows/release-dino.yml` (over 20 lines), `.github/workflows/dinoreader-ios.yml` (under 20 lines), `.github/scripts/ios-no-runner.test.mjs` (over 20 lines), `.github/scripts/rerun-no-runner.test.mjs` (under 20 lines), `.github/scripts/release-ios-marker.test.mjs` (under 20 lines), `.github/CLAUDE.md` (under 20 lines)
+**Touches:** `.github/workflows/release-dino.yml` (over 20 lines), `.github/workflows/dinoreader-ios.yml` (under 20 lines), `.github/scripts/ios-no-runner.test.mjs` (over 20 lines), `.github/scripts/rerun-no-runner.test.mjs` (under 20 lines), `.github/scripts/release-ios-marker.test.mjs` (under 20 lines), `.github/CLAUDE.md` (under 20 lines), `.github/scripts/store-writes-list.test.mjs` (10 lines), `.github/scripts/asc-confirm-build.mjs` (10 lines)
 
 **Untried:** none: the API upload this relies on ran green in the release runs under *Why*.
 
@@ -23,3 +23,16 @@ Slice 710 moved the TestFlight upload to the App Store Connect API on `ubuntu-la
 ## Verification
 
 - `node --test ".github/scripts/*.test.mjs"` passes and actionlint is clean.
+
+## Notes (batch 1, cloud)
+
+- Removed `testflight-submit-dino-mac` and fixed every comment naming it (`release-dino.yml` header lines, the comment above `testflight-submit-dino`, the Slice 769 B1 comment on the upload step, `dinoreader-ios.yml` header). `testflight-submit-dino` itself is unchanged.
+- Checked: `.claude/store-writes.json` and `ship-targets.mjs` do not name the job (they list `testflight-upload.sh`, `testflight-upload-api.mjs` and `release-dino.yml` only), so they are unchanged.
+- Two more stale mentions were outside Touches and free (`cloud-touches.mjs check`): the description in `store-writes-list.test.mjs` and a comment in `asc-confirm-build.mjs`; both added to Touches and fixed (text only).
+- `.github/CLAUDE.md`: the rule near 263 now says there is no fallback. Checked against `rerun-no-runner.yml` and `rerun-no-runner.mjs`: they rerun a release job only when no runner took it (cancelled, no step) or its `Outside cause` step ran, so a failed ubuntu upload is **not** retried automatically; it is retried by rerunning the job by hand.
+- `rerun-no-runner.test.mjs`: besides removing the Slice 710 test, the test "every workflow with a macOS runner is watched" failed, because `release-dino.yml` has no `macos-` runner of its own any more (its iPhone build is the called `dinoreader-ios.yml`). `release-dino` stays in the watched list (a no-Mac iPhone build is still rerun once), so the test now names it in `MAC_IN_CALLED_WORKFLOW`.
+- Not touched: `release-rtst.yml`, `testflight-upload.sh` and its test, the `macos-26` label in `actionlint.yaml`. `asc-confirm-build.mjs --check` stays as a tool.
+- Ran: `node --test ".github/scripts/*.test.mjs"`: first run 1533 tests, 2 failed (both caused by this change, fixed above); the changed test files then passed (61 tests, 0 failed); full rerun result below. actionlint 1.7.7 (the version `release-scripts.yml` downloads), `./actionlint -color -config-file .github/actionlint.yaml` from the repo root: exit 0, no findings.
+
+## Review
+
