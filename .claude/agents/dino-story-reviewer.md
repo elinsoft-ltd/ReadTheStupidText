@@ -28,7 +28,7 @@ Read first, in full: `.claude/skills/create-dino-story/SKILL.md` (rule 1 and the
   words cover it: "nobody hurt" is about people and animals, never things (sinking boats, broken roofs; owner, 2026-12-29: "boats are not people! the
   rule does not apply!"). A rule stretched to fit is no rule: fail the change and ask for the source detail back.
 - **A good story for the age.** It makes sense to a 3-year-old, with a clear start, a build-up and a calm
-  ending. Nothing is left unexplained. Characters act for reasons. It is worth reading twice.
+  ending. When `ageMin` is 6 or more the ending is the source's own, however sad: fail a happy or comforting one added to it (owner, 2026-12-31). Nothing is left unexplained. Characters act for reasons. It is worth reading twice.
 - **One action per page**, 10-18 pages (up to 26 when the book's minimum age, `ageMin` in `book.json`, is 5 or more; owner, 2026-12-17), 15-60 words a page, identical refrains, every speaker named the same.
 - **Words.** Short sentences, no word a 5-year-old wouldn't know without a reason, no awkward phrasing aloud.
   Fail any ALL-CAPS word in the story text: a voice may spell it letter by letter.

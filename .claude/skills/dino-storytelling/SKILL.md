@@ -60,6 +60,7 @@ and Decision 130. Read them first: they beat the classic tale.
   in Seagull's voice, and an `audio-cast.json` `lines` entry cannot move a quote to another voice. Before the text
   goes to review, search the story for an action sentence followed by a tag line with the same name and join them.
 - Feelings are gentle: cross, grumpy, surprised, soggy, sorry. Never terrified, hurt or crying in pain.
+  From a minimum age of 6 the feelings are the source's own (devastated, afraid, ashamed), and so is the ending (`create-dino-story` rule 1; owner, 2026-12-31).
 - **Farsi: who speaks comes first, then the whole quote, fixed when translating.** English splits a line
   around its tag (`"I'm fine," said Pim, "what about it?"`); Farsi never does. The Farsi text says
   «پیم گفت: «من خوبم. حالا چی؟»», never «من خوبم» پیم گفت «حالا چی؟». Same for quote-then-tag
