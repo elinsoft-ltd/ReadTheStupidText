@@ -20,8 +20,27 @@ Usage counts must hold only real store users. Rows from installs that are not st
 - Android: 117 rows of 1.199.0 (no `dino-v1.199*` tag), GB, Android 15 arm64, 2026-12-25 13:51-14:43; none since. Likely a locally stamped test build without the `no-usage` marker; not proven.
 - Earlier record: `docs/plan/notes/2026-12-27-outstanding-detail.md`.
 
+## Probe results (2026-12-31)
+
+- **iOS, documented:** Apple says the receipt is always present in production, and absent in the sandbox on iOS until a first purchase; TestFlight uses the sandbox. So a missing receipt, which `InstallChannels.IsIosSandboxReceipt` counts as a store install, is a possible gap. What an App Review install looks like is not documented, and `AppTransaction` is not bound in .NET for iOS. No app-side signal is proven to separate App Review from a store install.
+- **iOS, data:** 1.150.11, 1.150.14, 1.150.15 and 1.150.18 each sent rows for a few minutes on one day, all US, iOS 27, no purchase events. That fits App Review; not proven. 1.150.6 also has rows from before it was public.
+- **A fact that does separate them:** Apple's public lookup `https://itunes.apple.com/lookup?id=6825053435` answers `version` 1.150.6, `currentVersionReleaseDate` 2026-12-29T05:52:44Z (read live 2026-12-31). A build above the public version cannot be a store install, whatever its receipt.
+- **Android 1.199.0:** the route was not found. No script stamps 1.199, no tag has it, and a search of the sessions of 2026-12-25 to 27 found no build of it. Debug builds are already dropped, so it was a Release build stamped by hand (likely). The harnesses write the `no-usage` marker in a separate step after the install, which a hand install skips.
+
+## Decisions
+
+1. **Worker (item 1):** an iOS Dino count that would go to `dino_usage` goes to `dino_usage_beta` when its version is higher than the version public on the App Store. The public version comes from Apple's lookup, never from inference, so Slice 462's "do not drop them by inference" still stands. Lower or equal versions count as before.
+   - Compare versions number by number, never as text (1.150.10 is above 1.150.9).
+   - Cache the version (the KV binding `STORE_DEDUP` is already in the events environment) for at most 15 minutes, so a new release counts soon after Apple shows it. Ask Apple only when a batch holds an iOS Dino count that would go to production, at most once per batch, with a short timeout.
+   - **When the version cannot be read** (timeout, error status, bad answer, no KV), the count goes to production as today: losing a real user is worse than one extra test row. Log the failure on the Worker the way its other failures are logged.
+   - The request carries only the app id: nothing about the user or the count.
+   - Accepted cost: counts in the short time between a release and Apple's lookup showing it land in the beta dataset.
+2. **App (item 2):** a Dino or RTST install whose package id ends in `.dbg` (the only packages device checks may drive) is a test install, with or without the marker. A pure rule in `UsageEligibility`, read in `UsageGate.IsTestInstall`. The marker and the environment variable keep working.
+3. **Left out:** counting a missing iOS receipt as a test install (it could hide real users, and decision 1 covers the rows seen), and dropping sideloaded Android installs (Android counts every install on purpose, Slice 179).
+
 ## Work
 
-1. [ ] Probe first: find the route of the iOS rows (which signal separates App Review from a store install; read Apple's docs through context7), then make the app or the Worker drop them.
-2. [ ] Find the route of the 1.199.0 rows, then make that route write the marker or make the app skip it.
-3. [ ] Tests for both rules.
+1. [ ] iOS: the probe is done (above). Build decision 1 in the Worker.
+2. [ ] Android: the search is done (above). Build decision 2 in the app.
+3. [ ] Tests for both rules: Worker (above, equal and below the public version; 1.150.10 against 1.150.9; lookup failing, timing out and answering nonsense; cached version used, expired one asked again; Android, Windows and beta counts never ask Apple; no lookup for a batch without iOS counts) and `Shared.Tests` (the `.dbg` rule, the store package, an unreadable package id).
+4. [ ] Put the rule in `worker/CLAUDE.md` (the Robot-exclusion paragraph) through *Rules to lift* in this file; do not edit `worker/CLAUDE.md` on this branch.
