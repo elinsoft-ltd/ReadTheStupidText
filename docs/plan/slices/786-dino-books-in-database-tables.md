@@ -355,7 +355,7 @@ Nothing reads the tables yet, so this part cannot change what a customer sees.
 
 **C. The server's times and errors in Ninjalog**
 
-*In progress (claimed).*
+*Part C built 2026-12-31 (PR #2886), not run live.*
 **Touches, part C:** `worker/api-timing.ts` (new) (over 20 lines), `worker/api-timing.test.mjs` (new) (over 20 lines), `worker/index.ts` (under 20 lines), `worker/stories.ts` (under 20 lines), `worker/book-sync.ts` (under 20 lines), `wrangler.jsonc` (under 20 lines), `wrangler.workers-dev.jsonc` (under 20 lines), `docs/analytics/ninjalog-queries.md` (under 20 lines), `worker/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines), `worker/stories-catalogue.test.mjs` (10 lines), `site/dino/privacy.html` (under 20 lines)
 **Waits for:** B (reports where its list came from)
 
@@ -370,7 +370,7 @@ Nothing reads the tables yet, so this part cannot change what a customer sees.
 - `worker/api-timing.ts` (routes, label, build, row, timer), wired in `worker/index.ts` (`fetch` wraps `serveAsset`; a request gets a row only on the Dino site and only for `/api/*`, `/sonos*`, `/alexa*`; pages, assets, campaign links and the RTST site get none). `source` comes from the request's own `CatalogueRuntime.reportSource` (`stories.ts`), no module variable. `book-sync.ts` has `timedBookSync` (hourly cron awaits its post inside its `waitUntil`; the publish call defers it) and the row's `listed` (one count of the tables after the run, read only when Ninjalog is on; absent when it cannot be read). Both wrangler files carry `"compatibility_flags": ["enable_request_signal"]`. Tests: `worker/api-timing.test.mjs` (19). Queries: `docs/analytics/ninjalog-queries.md`. Rule line: `worker/CLAUDE.md`.
 - Every `/api/` request is a row, `/api/events` and `/api/crash` included (route `other`): the apps' event batches add about 1,800 rows a day.
 - A label with a platform the app never sends (`toaster/1.0/release`) is `unknown`, not `release` (found by the test).
-- A wrong-key sync call is no update and has no row.
+- A wrong-key sync call is no update and has no `book_sync` row; it still gets an `api_requests` row (route `sync`, 401).
 - **C2, the count.** The whole Worker answered 26,560 requests in the last 7 days (about 3,800 a day, busiest day 6,841, all paths, read on the PC 2026-12-31); `dino_usage` already sends about 1,800 rows a day to Ninjalog. The split by route could not be read. The Ninjalog plan's limit was not found: `ninjalog.dev` is blocked in the cloud session (HTTP 403 from the session's network), and the repo names none. Choice: limit not found, so a good cover is sent 1 in 10 with `sampleRate` 10 on the row, and every failure, hang-up and every other route is sent whole. Whoever can open ninjalog.dev pricing may remove the sampling (`COVER_SAMPLE_EVERY` = 1) if one row per request stays under the limit.
 - **C3, what the probe saw (workerd 2026-12-17, 2026-12-31, the real `api-timing.ts`, a route that answers after 3 s, a raw socket reset at 800 ms).** With `enable_request_signal`: one row, `outcome` `client_gone`, status 499, `ms` 802, and the post ran: the promise given to `waitUntil` at the start of the request was settled by the abort. Without the flag: the abort never fires and the row is `answered`, `ms` 3002. A reset after the answer's headers: one `answered` row, no second row. `wrangler dev` (its Node proxy in front of workerd) showed no abort in either form, so it is no proof of the live behaviour either way. `waitUntil` called inside the abort listener was not tested: it is not needed.
 - **C5, the privacy page** (cloud review finding 1 on PR 2886): the new rows are about the server's own answers, not counts, and are sent whatever the grown-up's usage switch says, so both pages now say so: `site/dino/privacy.html` and `src/pages/dino/privacy.astro` in `elinsoft-ltd/elinsoft-site` (branch `fix/s786c`). A paragraph under "Server request log" lists what a row holds and does not hold (Ninjalog, European Union, 90 days, made with the switch on or off); "when it is off, nothing is sent" is now "no counts are sent"; the "keeps only the short request log" and Sonos "keeps nothing else about the request" sentences name these records too; the retention list has their 90 days; effective date 31 December 2026.
@@ -380,6 +380,17 @@ Nothing reads the tables yet, so this part cannot change what a customer sees.
 - [session] The deployed Worker behaves as the probe did: a hang-up on a slow request (a download over a weak connection) gives a `client_gone` row. Read `index=api_requests outcome=client_gone` once part C is live.
 - [session] The first live rows reach Ninjalog (right index, fields, `timestamp` read as the event time): read `index=api_requests` and `index=book_sync` after the deploy and the next hourly run.
 - [session] The day's row count against the Ninjalog plan limit once real numbers exist, and whether the cover sampling can go.
+- [session] The merge is batched, so part C is live only after a Workers Builds run of `main`: confirm that run before reading the first rows.
+
+#### Small review findings (not fixed), part C
+
+- worker/index.ts:269 a wrong-key, no-key or GET call to `/api/stories/sync` still gets an `api_requests` row (route `sync`, 401 or 405); only the `book_sync` row is skipped (reviews/s786c-b1-high.md #2)
+- worker/api-timing.ts:66 any path under `/api/` that matches no route is an `other` row sent whole, so a scanner's volume maps one to one onto Ninjalog rows (reviews/s786c-b1-high.md #3)
+- worker/api-timing.ts:184 a signal already aborted when the listener is added never fires, so that request would be recorded `answered`; no shipped path reaches it (reviews/s786c-b1-high.md #4)
+- worker/book-sync.ts:184 (the unguarded throw was there before this slice) `timedBookSync` has no guard around `runBookSync`, so a rejection in `keepList` or `writeMeta` sends no `book_sync` row (reviews/s786c-b1-high.md #5)
+- site/dino/privacy.html:209 the new paragraph names the records about requests, not the `book_sync` rows, which hold nothing about a person (reviews/s786c-b1-medium.md #1)
+- docs/plan/slices/786-dino-books-in-database-tables.md:376 that review could not check the twin page in elinsoft-site; the site review has since compared the two and found them matching (reviews/s786c-b1-medium.md #2)
+- src/pages/dino/privacy.astro:208 (elinsoft-site) "(not web page visits)" can read as if a web page visit leaves no record, though the pages' own `/api/` requests get a row; the same wording is at `site/dino/privacy.html:209` (D:/elinsoft-site-worktrees/reviews/s786c-medium.md #1)
 
 **D. Dashboard and alerts**
 **Touches, part D:** `docs/analytics/ninjalog-queries.md` (under 20 lines); the rest is the Ninjalog dashboard `api-health` and its alerts
@@ -643,3 +654,23 @@ Checks: `test-map.mjs run` on `963e68a84`: `scripts-node-owner` passed on the PC
 #### Not yet verified (part E)
 
 - [session] After a Workers Builds run of `main` succeeds, one run of `dino-book-prices.yml` is green and D1 `dino-stats` `product_prices` holds a normal price of every paid book for Apple and Google in GB.
+
+Part C (PR #2886). Findings files:
+
+- `D:/ReadTheStupidText-worktrees/reviews/s786c-b1-high.md`: high on `02d7187a`, 1 important, fixed in `f0d7388c` (the privacy page did not mention the new rows; fixed in both repos, site PR https://github.com/elinsoft-ltd/elinsoft-site/pull/29); 4 small.
+- `D:/ReadTheStupidText-worktrees/reviews/s786c-b1-medium.md`: medium on `f0d7388c`, 0 important, 2 small.
+- `D:/elinsoft-site-worktrees/reviews/s786c-medium.md`: medium on the site PR, 0 important, 1 small.
+
+*From review:*
+
+- review read: D:/ReadTheStupidText-worktrees/reviews/s786c-b1-high.md findings 5/5 "only a hostile or buggy client does"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s786c-b1-medium.md findings 2/2 "this is a completeness point only"
+- review read: D:/elinsoft-site-worktrees/reviews/s786c-medium.md findings 1/1 "visiting our web pages leaves no record"
+- Applied #1 of `D:/ReadTheStupidText-worktrees/reviews/s786c-b1-high.md` (important, privacy page): fixed in `f0d7388c`, confirmed by the check pass `s786c-b1-medium.md` (no separate fixer report file was given).
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s786c-b1-high.md`): "one row per answered request" - rated small, so listed only.
+- Skipped #3 (`D:/ReadTheStupidText-worktrees/reviews/s786c-b1-high.md`): "only a hostile or buggy client does" - rated small, so listed only.
+- Skipped #4 (`D:/ReadTheStupidText-worktrees/reviews/s786c-b1-high.md`): "no shipped path reaches the gap" - rated small, so listed only.
+- Skipped #5 (`D:/ReadTheStupidText-worktrees/reviews/s786c-b1-high.md`): "This is existing behaviour of" - rated small, so listed only.
+- Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s786c-b1-medium.md`): "this is a completeness point only" - rated small, so listed only.
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s786c-b1-medium.md`): "it could not be checked here" - rated small, so listed only.
+- Skipped #1 (`D:/elinsoft-site-worktrees/reviews/s786c-medium.md`): "does cover those requests, hence small" - rated small, so listed only.
