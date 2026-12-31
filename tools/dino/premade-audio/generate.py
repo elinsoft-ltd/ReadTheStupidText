@@ -8,6 +8,7 @@ Clips land in <out>/<book>/<language>/ with manifest.json (version 3); a rerun r
 makes a new one) and polls a batch that is still pending instead of sending it again. The key is GEMINI_API_KEY.
 """
 import argparse
+import collections
 import json
 import os
 import shutil
@@ -128,6 +129,14 @@ class LooseRunner(batch.BatchRunner):
     """Renders clips that belong to no manifest (the candidates of a listening test, the Sonos texts). Each is rendered under a temporary name and copied over its own file once it is
     good, so a failed request never costs the old file. The temporary files stay until every clip of the run is there, so a rerun after a failure asks only for the missing ones."""
 
+    def encode_all(self, wavs, groups, keep, summary):
+        """A pending clip this run did not ask for is paid for: its WAV stays under its own key, where the run that asks for it again finds it."""
+        for stem in [stem for stem in wavs if stem not in groups]:
+            with open(os.path.join(self.generator.folder, f"{stem}.{FORMAT_WAV}"), "wb") as f:
+                f.write(wavs.pop(stem))
+            self.log(f"{stem}: not asked for in this run, kept")
+        super().encode_all(wavs, groups, keep, summary)
+
     def record(self, stem, members):
         for piece, _, _ in members:
             target = os.path.join(self.generator.folder, f"{piece['index']}.{self.generator.fmt}")
@@ -140,11 +149,13 @@ class LooseRunner(batch.BatchRunner):
 
 
 def loose_groups(pieces):
-    """The batch groups of [(file name, text, delivery)]. The key holds the name and everything that shapes the audio, so a pending job never answers for another text."""
-    groups = {}
+    """The batch groups of [(file name, text, delivery)]. The key holds everything that shapes the audio and which take of it this is, never the file name, so a pending job
+    answers for the same text in any order and never for another; the name travels with the piece."""
+    groups, takes = {}, collections.Counter()
     for name, text, delivery in pieces:
         tag = text_hash("\n".join((text, delivery.voice, delivery.prompt)))[:HASH_CHARS_IN_NAME]
-        groups[f"{LOOSE_PREFIX}{name}-{tag}"] = [({"index": name, "text": text}, delivery, "")]
+        takes[tag] += 1
+        groups[f"{LOOSE_PREFIX}{tag}-{takes[tag]}"] = [({"index": name, "text": text}, delivery, "")]
     return groups
 
 
@@ -152,17 +163,17 @@ def render_loose(runner, pieces):
     """Renders [(file name, text, delivery)] to <folder>/<file name>.<fmt> in one round; returns its Summary (`rendered + cached` = files in place)."""
     generator = runner.generator
     os.makedirs(generator.folder, exist_ok=True)
-    summary = runner.run_groups(loose_groups(pieces))
+    groups = loose_groups(pieces)
+    summary = runner.run_groups(groups)
     if summary.rendered + summary.cached == len(pieces):
-        remove_loose_files(generator)
+        remove_loose_files(generator, groups)
     return summary
 
 
-def remove_loose_files(generator):
-    """Every one of them was copied to its own file when it was made. A WAV still waiting to be encoded is kept (it was paid for)."""
-    for name in os.listdir(generator.folder):
-        if name.startswith(LOOSE_PREFIX) and name.endswith(f".{generator.fmt}"):
-            os.remove(os.path.join(generator.folder, name))
+def remove_loose_files(generator, stems):
+    """This run's temporary clips, each copied to its own file when it was made. One kept for a later run is left (it was paid for)."""
+    for stem in stems:
+        os.remove(os.path.join(generator.folder, generator.clip_file(stem)))
 
 
 def render_variants(runner, sentence, says):

@@ -66,6 +66,7 @@ class FakeBatch:
 
     def __init__(self, failing=(), submit_error=None):
         self.failing, self.submit_error, self.jobs = set(failing), submit_error, []
+        self.killed = False  # the run is stopped while it waits: the job stays pending
 
     def __call__(self, request):
         if request.method == "POST":
@@ -73,6 +74,8 @@ class FakeBatch:
                 raise self.submit_error
             self.jobs.append(json.loads(request.body)["batch"]["input_config"]["requests"]["requests"])
             return json.dumps({"name": f"batches/{len(self.jobs) - 1}"}).encode(), ""
+        if self.killed:
+            raise KeyboardInterrupt
         items = self.jobs[int(request.url.rsplit("/", 1)[1])]
         results = {"inlinedResponses": {"inlinedResponses": [self.result(item) for item in items]}}
         return json.dumps({"metadata": {"state": "BATCH_STATE_SUCCEEDED"}, "response": results}).encode(), ""
@@ -110,7 +113,7 @@ class Render(unittest.TestCase):
         self.assertEqual(self.render(transport, {"en": "a", "de": "b", "fa": "c"}), 0)
         self.assertEqual([[FakeBatch.part(item)["text"] for item in job] for job in transport.jobs], [["b", "c"]])
         self.assertIn("Tehrani", FakeBatch.part(transport.jobs[0][1])["speech_metadata"]["style"])
-        self.assertEqual(sorted(os.listdir(self.out)), ["subscribe-de.m4a", "subscribe-en.m4a", "subscribe-fa.m4a"])
+        self.assertEqual(sorted(os.listdir(self.out)), [".run.lock", "subscribe-de.m4a", "subscribe-en.m4a", "subscribe-fa.m4a"])
 
     def test_a_failed_clip_fails_the_run_and_a_rerun_asks_only_for_it(self):
         self.assertEqual(self.render(FakeBatch(failing=["b"]), {"en": "a", "de": "b"}), 1)
@@ -124,9 +127,23 @@ class Render(unittest.TestCase):
         self.assertEqual(self.render(FakeBatch(submit_error=HttpError(403, "HTTP 403")), {"en": "a", "de": "b"}), 4)
         self.assertEqual([n for n in os.listdir(self.out) if n.endswith(".m4a")], [])
 
-    def test_one_language_has_its_own_state_file(self):
-        both = {"en": "a", "de": "b"}
-        self.assertNotEqual(sc.state_path(both, self.out), sc.state_path({"en": "a"}, self.out))
+    def test_a_one_language_run_collects_a_full_runs_pending_job_and_drops_no_other_language(self):
+        both, transport = {"de": "b", "fa": "c"}, FakeBatch()
+        transport.killed = True
+        with self.assertRaises(KeyboardInterrupt):
+            self.render(transport, both)
+        transport.killed = False
+        self.assertEqual(self.render(transport, {"fa": "c"}), 0)
+        self.assertEqual(self.render(transport, both), 0)  # de was paid for too and waited on disk
+        self.assertEqual(len(transport.jobs), 1)
+        self.assertEqual([os.path.isfile(sc.clip_path(self.out, language)) for language in both], [True, True])
+
+    def test_a_second_run_on_the_same_folder_is_refused_and_sends_nothing(self):
+        import run_lock
+        transport = FakeBatch()
+        with run_lock.RunLock(self.out):
+            self.assertEqual(self.render(transport, {"en": "a"}), 7)
+        self.assertEqual(transport.jobs, [])
 
 
 class Upload(unittest.TestCase):

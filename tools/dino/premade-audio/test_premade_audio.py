@@ -830,6 +830,28 @@ class GeneratorTests(Base):
         self.assertEqual((0, 1), (self.variants(self.make(transport), 0, "a", "b"), len(transport.posts)))
         self.assertEqual(["1.wav", "2.wav"], self.variant_files(0))
 
+    PENDING = ["--wait-minutes", "0", "--poll-seconds", "1"]
+
+    def test_a_pending_candidate_is_found_again_when_the_list_is_reordered(self):
+        first, second = tone_wav(0.5), tone_wav(0.7)
+        transport = FakeBatchTransport(states=["BATCH_STATE_RUNNING"], wavs=[first, second])
+        self.variants(self.make(transport), 0, "a", "b", options=self.PENDING)
+        transport.states = ["BATCH_STATE_SUCCEEDED"]
+        self.assertEqual(0, self.variants(self.make(transport), 0, "b", "a"))
+        self.assertEqual(1, len(transport.posts))
+        self.assertEqual((second, first), (self.variant_bytes("1.wav"), self.variant_bytes("2.wav")))
+
+    def test_a_pending_candidate_a_smaller_run_leaves_out_is_kept_for_the_run_that_asks_again(self):
+        first, second, third = tone_wav(0.5), tone_wav(0.7), tone_wav(0.9)
+        transport = FakeBatchTransport(states=["BATCH_STATE_RUNNING"], wavs=[first, second, third])
+        self.variants(self.make(transport), 0, "a", "b", options=self.PENDING)
+        transport.states = ["BATCH_STATE_SUCCEEDED"]
+        self.assertEqual(0, self.variants(self.make(transport), 0, "b"))
+        self.assertEqual((1, second), (len(transport.posts), self.variant_bytes("1.wav")))
+        self.assertEqual(0, self.variants(self.make(transport), 0, "c", "b", "a"))
+        self.assertEqual(["c", "b"], [sent_part(r)["text"] for r in transport.sent_per_job()[1]])  # b's own run is complete, so it is a new take; a was never used
+        self.assertEqual(first, self.variant_bytes("3.wav"))
+
     def test_the_same_spelling_twice_is_two_takes_and_a_smaller_set_leaves_no_old_file(self):
         self.variants(self.make(), 0, "a", "b", "c")
         self.assertEqual(0, self.variants(self.make(), 0, "a", "a"))

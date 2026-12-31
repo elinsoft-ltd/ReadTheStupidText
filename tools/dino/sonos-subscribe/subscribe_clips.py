@@ -90,12 +90,6 @@ def styled(language):
     return f"{NARRATOR_STYLE}{audio_cast.ACCENT_JOINER}{accent}" if accent else NARRATOR_STYLE
 
 
-def state_path(messages, out):
-    """The pending batch of a run. A --lang run has its own file, so it never drops the other languages' results of a full run that is still pending."""
-    only = f"-{next(iter(messages))}" if len(messages) == 1 else ""
-    return os.path.join(out, f"batch-state{only}.json")
-
-
 def run_render(messages, out, dry_run):
     todo = {k: v for k, v in messages.items() if not os.path.isfile(clip_path(out, k))}
     print(f"{len(todo)} of {len(messages)} clips to render into {out} ({len(todo)} Gemini requests, by batch)", flush=True)
@@ -113,13 +107,22 @@ def run_render(messages, out, dry_run):
     if adapter.missing():
         print("skipped: no key (" + ", ".join(adapter.missing()) + ")")
         return 2
-    return render_missing(adapter, ffmpeg, todo, out, state_path(messages, out))
+    import run_common
+    import run_lock
+    try:
+        with run_lock.RunLock(out):
+            return render_missing(adapter, ffmpeg, todo, out)
+    except run_lock.RunLocked as error:
+        print(f"stopped: {error}")
+        return run_common.EXIT_LOCKED
 
 
-def render_missing(adapter, ffmpeg, todo, out, state):
-    """One batch job for the missing clips (generate.LooseRunner); the same command resumes a job that is still pending."""
+def render_missing(adapter, ffmpeg, todo, out):
+    """One batch job for the missing clips (generate.LooseRunner). Full and --lang runs share one state file, so either resumes a job the other left pending."""
     import audio_cast
+    import batch
     import generate
+    state = os.path.join(out, batch.STATE_NAME)
     generator = generate.Generator(adapter, None, out, "sonos", "subscribe", ffmpeg=ffmpeg, readonly=True)
     pieces = [(f"subscribe-{language}", text, audio_cast.Delivery(NARRATOR_VOICE, styled(language), "")) for language, text in todo.items()]
     summary = generate.render_loose(generate.LooseRunner(generator, state), pieces)

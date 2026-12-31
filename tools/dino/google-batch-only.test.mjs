@@ -21,7 +21,9 @@ const DIRECT_CALLS = [
 ];
 
 const LISTENING = [
-  /["']?\b(?:inline_?data|file_?data)["']?\s*[:=]\s*[{(\w]/i,  // a file inside a Gemini request; reading an answer, x["inlineData"], does not match
+  // a file inside a Gemini request: name = value, x["name"] = value (PowerShell's @{ and $ too); reading an answer, x["inlineData"], does not match
+  /\b(?:inline_?data|file_?data)(?:["']?\s*\]\s*=|["']?\s*[:=])(?!=)\s*[{(\[@$\w]/i,
+  /(?<!\$)\{\s*(?:[\w$]+\s*,\s*)*(?:inlineData|fileData)\s*(?:,|\}(?!\s*(?:=(?!=)|of\b)))/,  // the JS shorthand { inlineData }, not a destructured answer
   /\bPart\.from_?(?:bytes|uri)\s*\(/i,
   /\binput_audio\b/i,
   /speech[-_]to[-_]text|speechToText|\bscribe_v\d/i,           // ElevenLabs
@@ -94,11 +96,18 @@ test('each way to have a clip heard is caught, reading the rendered audio and a 
     "fetch('https://api.elevenlabs.io/v1/speech-to-text')",
     'client.audio.transcriptions.create(model="whisper-1", file=f)',
     'https://api.deepgram.com/v1/listen',
+    '$part = @{ inline_data = @{ mime_type = "audio/mp4"; data = $b64 } }',
+    '$body = @{ inlineData = $blob }',
+    'part["inline_data"] = blob',
+    "$part['file_data'] = $blob",
+    'parts.push({ inlineData });',
+    'return { mimeType, fileData };',
   ];
   for (const line of listening) assert.equal(listeningCalls('tools/dino/x.py', line).length, 1, line);
   const answer = '    return {"response": {"candidates": [{"content": {"parts": [{"inlineData": {"data": data}}]}}]}}';
   assert.equal(listeningCalls('tools/dino/x.py', answer).length, 1, 'only a test may fake the answer');
   assert.deepEqual(listeningCalls('tools/dino/a/test_x.py', answer), []);
-  assert.deepEqual(listeningCalls('tools/dino/x.py', 'part = entry["parts"][0]["inlineData"]'), []);
+  const reading = ['part = entry["parts"][0]["inlineData"]', 'if part["inlineData"]: data = part', 'const { inlineData } = part;', 'for (const { inlineData } of parts) {'];
+  for (const line of reading) assert.deepEqual(listeningCalls('tools/dino/x.py', line), [], line);
   assert.deepEqual(listeningCalls('tools/dino/x.py', 'return so.OfflineRecognizer.from_whisper(task="transcribe")'), []);
 });

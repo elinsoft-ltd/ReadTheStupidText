@@ -44,3 +44,13 @@ gemini-3.7-flash to listen to clips, often 6 times per clip. Google's spend page
 ## Not yet verified
 
 - [session] The first real `--variants` run gives one job and one file per candidate, and Google's spend page shows it at the batch price.
+
+#### From review
+
+- Skipped #3 (`reviews/s787-high.md`): "(pre-existing) `generate.py` reads only its own folder's `batch-state.json`, never `render-all-state.json`, so clips already in a pending `render_all.py` job are submitted and paid for a second time." - small: listed, not fixed in this PR; it predates the slice.
+- Skipped #4 (`reviews/s787-high.md`): "Some full-price calls pass the guard: `generate_content_async(...)`, the OpenAI-compatible `/v1beta/openai/chat/completions` address, the Live API `BidiGenerateContent` socket, and `f"{BATCH_BASE}/interactions"` or `f".../models/{MODEL}:{method}"`, which are the natural way to write it with the constants this code has." - small: listed, not fixed; no shipped script does any of these.
+- Skipped #5 (`reviews/s787-high.md`): "The guard lists with `--exclude-standard` and reads only `.py`, `.mjs`, `.ps1` under `tools/dino`." - small: listed, not fixed. A scratch script outside that reach is not covered by the test.
+- Skipped #7 (`reviews/s787-high.md`): "note says delete `batch-state.json`; only the silent note above gets the real file name." - small: not edited; with the #6 fix every Sonos run's state file is `batch-state.json`, so the note now names the right file there.
+- Skipped #8 (`reviews/s787-high.md`): "After a partial failure the `new-*` temporary clips stay, so deleting a finished clip that sounds wrong (`subscribe-fa.m4a`, or `variants/<n>/2.m4a`) and rerunning copies the same audio back and sends nothing." - small: listed, not fixed. The same now holds for a pending clip kept by a run that did not ask for it.
+- Skipped #9 (`reviews/s787-high.md`): "The branch edits another slice's file, against" - small: left as it is; the file is in this slice's Touches and the lines withdraw a forbidden step.
+- Fix of #6: full and `--lang` Sonos runs share one `batch-state.json` and take the folder lock. A `--lang` run forgets another language's silent or failed mark in that file, so such a clip can be asked for once more.
