@@ -27,7 +27,7 @@
 </head>
 <body>
   <h1>Privacy Policy &mdash; Dino: Kids Books &amp; Stories</h1>
-  <p class="eff"><strong>Effective date:</strong> 30 December 2026</p>
+  <p class="eff"><strong>Effective date:</strong> 31 December 2026</p>
 
   <p class="lede">Dino: Kids Books &amp; Stories (&ldquo;the app&rdquo;) is a story app for children aged 1 to 9. It reads
   stories aloud with a different voice for each character, and a family can record their own voice for the characters. This policy explains how the app handles
@@ -116,7 +116,7 @@
   server) may see the IP address of the request, which is not stored with the counts (only the approximate country it maps to, as described above); it can appear in the short server request log described below. The counts are
   stored with Cloudflare Analytics Engine (our processor), which keeps them for the time Cloudflare sets for that service (Cloudflare documents three months), and read as totals. The same counts are also sent from our server to Ninjalog (app.ninjalog.dev, hosted in the European Union), a log search service that is our second processor; it keeps them for 90 days, and the project reads them there as totals and as the timeline of one start of the app (the counts that share a session number, in order), for example to see where in the app a first start stopped; this never involves an install or device identifier. Ninjalog gets the same fields plus the time our server received them (no IP address, no install or device identifier). On Android it also gets the name of the ad or link on every count, while Cloudflare holds that name only on the one count of its own. Once an hour the project also copies daily totals (a day, a book, a platform and a count, with no session number) into its own database, and keeps them there. It also keeps daily totals of app openings and listens by the ranges above (how long ago the app was first opened, how many times it was opened or listened to, where the subscription stands, and the two languages), so it can see how long children keep listening; these totals hold no session number and no identifier either. The project can turn counting down or
   off from the server without an update. A grown-up can switch it off at any time under &ldquo;Help make Dino
-  better&rdquo; in Settings (behind the grown-ups gate); when it is off, nothing is sent. Development builds and emulators send no counts, nor do Google&rsquo;s test devices on Android; on Windows only an install signed by the Microsoft Store counts, and nothing there tells a store&rsquo;s own review device apart. Builds installed through TestFlight, and the copy Apple&rsquo;s App Review opens, send the same counts to a separate store for beta builds; they are never added to the counts of the published app and never sent to Ninjalog.</p>
+  better&rdquo; in Settings (behind the grown-ups gate); when it is off, no counts are sent. Development builds and emulators send no counts, nor do Google&rsquo;s test devices on Android; on Windows only an install signed by the Microsoft Store counts, and nothing there tells a store&rsquo;s own review device apart. Builds installed through TestFlight, and the copy Apple&rsquo;s App Review opens, send the same counts to a separate store for beta builds; they are never added to the counts of the published app and never sent to Ninjalog.</p>
   <p><strong>Crash reports (Android, iPhone and Windows).</strong> If the app crashes or stops unexpectedly, it can send a crash report to
   this project&rsquo;s own server (dinoreader.sirous.uk) the next time it starts. It follows the same switch as the counts: a
   grown-up can turn it off under &ldquo;Help make Dino better&rdquo; in Settings (behind the grown-ups gate), and then nothing is kept or
@@ -140,7 +140,7 @@
   has no Report a problem page.</p>
   <p><strong>No other services.</strong> The app contains no Google ML Kit, no advertising or analytics software from any other
   company, and makes no request to any server other than this project&rsquo;s own (dinoreader.sirous.uk, also reachable as dino.elinsoft.co.uk, the same Worker and the same operator), with three exceptions. The first: the background music tracks are downloaded from this project&rsquo;s public release page on GitHub, a plain file request that sends nothing about the child; GitHub sees the connecting IP address. The second is the app store&rsquo;s own purchase service on the device, which the operating system provides: the app asks it for prices and whether a subscription is running when it starts, and a grown-up buys and restores through it (the Redeem code button hands the grown-up over to that store&rsquo;s own redeem page, as described above). The third is the optional &ldquo;new books&rdquo; notification: the Android and iPhone apps include Google&rsquo;s Firebase Cloud Messaging for it, with its analytics collection switched off, and contact Google (and, on iPhone, Apple&rsquo;s push service) only once a grown-up has said yes, to deliver the notification and to remove the registration again; the one exception is the clean-up that removes a registration left by an earlier iPhone version (see &ldquo;The &lsquo;new books&rsquo; notification&rdquo; below). Like any web request, a download or a batch of counts is seen by the server that receives it, which may log the
-  device&rsquo;s IP address; this project&rsquo;s own server keeps only the short request log described next. When a store
+  device&rsquo;s IP address; this project&rsquo;s own server keeps only the short request log and the records of its own answers described under &ldquo;Server request log&rdquo;. When a store
   listing or an app update is opened, the app store (Google Play, the App Store or the Microsoft Store) handles that under its own privacy policy.</p>
 
   <h2 id="sonos">On Sonos (optional)</h2>
@@ -160,7 +160,7 @@
   automatically after 400 days without use.</p>
   <p>When Sonos browses or plays the service, Sonos&rsquo;s servers ask this project&rsquo;s server for the list of books and for a
   book&rsquo;s audio; Sonos sends the request (and, when it fetches a subscriber&rsquo;s book, the audio request) with the link&rsquo;s secret
-  code, and the server checks it against the stored hash and keeps nothing else about the request. For a subscriber&rsquo;s book the server
+  code, and the server checks it against the stored hash and keeps nothing else about the request beyond the records under &ldquo;Server request log&rdquo;. For a subscriber&rsquo;s book the server
   then uses the stored subscription proof key to ask Apple or Google whether the subscription is active; the proof key is never sent to
   Sonos, to your speaker or to anyone but Apple or Google. When Sonos reports that a book was played for 30 seconds or more, the server adds one anonymous row to
   the usage counts described above: the book, its language, the seconds played, the UTC day and the country the request came from. Nothing
@@ -206,6 +206,7 @@
   status messages. This is Cloudflare&rsquo;s own short log, kept for as long as Cloudflare sets for it; the length is not set by this project, the app or the counts.
   The project uses it only to find and fix problems with the server and does not combine it with the usage counts or crash
   reports; it is not shared and never used for advertising or tracking.</p>
+  <p>Besides Cloudflare&rsquo;s log, the server itself records, for requests from the app, Sonos, Alexa and anything else that uses the same addresses (not web page visits): the time, how long the answer took, the kind of request, the result (including that the phone hung up), where the book list came from (when a list of books was asked for), the country, the Cloudflare data centre that answered, the kind of device (iPhone, Android, Windows, speaker or other) and whether the app is a store build, a test build or not known. These records hold no IP address, no device or install identifier, no session number, no book and no text. They are sent to Ninjalog (our processor, in the European Union) and kept 90 days. They are about the server&rsquo;s own answers, so they are made whether or not the usage switch is on.</p>
 
 
   <h2 id="new-books-notification">The &ldquo;new books&rdquo; notification (optional)</h2>
@@ -234,6 +235,7 @@
   <p>The app keeps no account, so there is nothing to sign in to or delete in the app itself. What the project keeps, and for how long:</p>
   <ul>
     <li><strong>The server request log</strong> (which can include the IP address) is deleted by Cloudflare on its own schedule (see &ldquo;Server request log&rdquo; above).</li>
+    <li><strong>The server&rsquo;s records of its own answers</strong> are deleted after 90 days (see &ldquo;Server request log&rdquo; above).</li>
     <li><strong>The anonymous per-launch counts and crash reports</strong> hold nothing personal and are deleted automatically after about three months
     (about three months at Cloudflare Analytics Engine, 90 days at Ninjalog). <strong>Report a problem</strong> reports are deleted after 90 days.
     The anonymous daily totals, which hold no identifier, are kept.</li>
