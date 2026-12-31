@@ -21,6 +21,7 @@ Read first, in full: `.claude/skills/create-dino-story/SKILL.md` (rule 1 and the
 ## Text (both modes)
 
 - **Safety, rule 1 word for word.** Fire, lamps, matches and breaking glass are fine when nobody is burned or cut.
+  So is danger in which nobody is hurt (ships in a storm calling for help; owner, 2026-12-31).
   **A change from the source tale with no named rule behind it is a fault** (owner, 2026-12-17: "dont change stories
   on your own unless it breaks my rules"): compare the story with `original.md` and fail every cut or rewrite that no
   owner rule forces; never fail a detail only because it might frighten or be copied. For each change that names a rule, check that the rule's exact
