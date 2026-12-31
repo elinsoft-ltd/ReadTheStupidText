@@ -35,7 +35,7 @@ const WRITES_BY_CALL = {
   'tools/dino/partner-center-trailer.mjs': 'commits a Microsoft Store submission through a template URL the pattern does not match',
   '.github/workflows/play-alpha-catch-up.yml': 'runs play-alpha-catch-up.mjs',
   '.github/workflows/play-submit.yml': 'runs play-upload.mjs',
-  '.github/workflows/release-dino.yml': 'calls store-submit.yml, testflight-upload-api.mjs (the TestFlight job; testflight-upload.sh is its Mac fallback) and play-upload.mjs',
+  '.github/workflows/release-dino.yml': 'calls store-submit.yml, testflight-upload-api.mjs (the TestFlight job) and play-upload.mjs',
   '.github/workflows/release-rtst.yml': 'calls store-submit.yml and testflight-upload.sh',
   '.github/workflows/testflight-external.yml': 'runs ios-review-cadence.mjs testflight',
 };
