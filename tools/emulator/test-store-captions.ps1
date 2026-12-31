@@ -54,6 +54,7 @@ Assert-Equal 'the Japanese extra picture stays in every set' 1 @($esSet | Where-
 Assert-Equal 'other screens are in every set under their own name' 'store-dino-iphone-duo-outer-1-picture.png' (($deSet | Where-Object { $_.File -like '*1-picture*' }).OutName)
 Assert-Equal 'a form with no per-language screen keeps every raw' 5 @(Select-ShotsForLanguage $duoRaws 'dino' 'iphone-duo-inner' 'de').Count
 Assert-Equal 'the caption key of a per-language picture is its screen' '3-record' (Get-CaptionKey '3-record-de')
+Assert-Equal 'a three-letter language suffix is a per-language picture too' '3-record' (Get-PerLanguageScreen '3-record-fil' 'iphone-duo-outer')
 $orderedShots = @('store-dino-phone-5-shelf.png', 'store-dino-phone-4-language-ja.png', 'store-dino-phone-4-language.png') | Sort-Object { Get-ShotOrderKey $_ }
 Assert-Equal 'the Spanish language shot comes before the Japanese one, then the shelf' 'store-dino-phone-4-language.png,store-dino-phone-4-language-ja.png,store-dino-phone-5-shelf.png' ($orderedShots -join ',')
 Assert-Equal 'an iOS form name with a dot is a shot key prefix' '3-record' (Get-ShotKey 'store-dino-iphone-6.9-3-record.png' 'dino' 'iphone-6.9')

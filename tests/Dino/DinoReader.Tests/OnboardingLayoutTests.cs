@@ -193,6 +193,14 @@ public class OnboardingLayoutTests
         Assert.Equal(13.5, OnboardingLayout.CheckedNameSize(13.5, 100, 0, 80)); // not measured
     }
 
+    [Fact]
+    public void The_boundaries_of_the_second_check_keep_the_size()
+    {
+        Assert.Equal(13.5, OnboardingLayout.CheckedNameSize(13.5, 100, 85, 85)); // the fallen width equals the room: it fits
+        Assert.Equal(13.5, OnboardingLayout.CheckedNameSize(13.5, 100, 99.5, 99.5)); // a width just under the previous one that fits
+        Assert.Equal(13.5, OnboardingLayout.CheckedNameSize(13.5, 100, -1, 80)); // a negative measure is not a measure
+    }
+
     // The mock's tile: 12 at the sides, 2 of border only when not picked, and a tick that is not shown takes nothing.
     [Theory]
     [InlineData(false, false, 89)]

@@ -183,8 +183,8 @@ jobs:
       # folder is cached, so a hit skips the 300 MB SDK download and the ~200 s workload install.
       # The SDK is installed by setup-dotnet into a custom DOTNET_INSTALL_DIR, which has no
       # metadata\workloads\<band>\installertype\msi marker, so the CLI installs the workload as plain
-      # files under that root (dotnet/sdk WorkloadInstallType). SDK_VERSION and WORKLOAD_SET must
-      # match each other and both are in the cache key, so moving either misses and reinstalls.
+      # files under that root (dotnet/sdk WorkloadInstallType). SDK_VERSION and WORKLOAD_SET move
+      # together (the workload set is the SDK version plus a revision) and both are in the cache key, so moving either misses and reinstalls.
       - name: Choose the job-local dotnet folder
         shell: bash
         run: |
@@ -297,7 +297,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ matrix.platform }}-dinowin-${{ hashFiles('src/Dino/DinoReader.App/*.csproj', 'src/Dino/DinoReader.Core/*.csproj', 'src/Shared/Sirous.Reading.Domain/*.csproj', 'src/Shared/Sirous.Reading.Application/*.csproj', 'src/Shared/Sirous.Reading.Documents/*.csproj', 'src/Shared/Sirous.Reading.Infrastructure/*.csproj', 'src/Shared/Sirous.Reading.Mobile.Shared/*.csproj', 'src/Shared/Sirous.Reading.Mobile.Shared/*.props', 'Directory.Build.props') }}
+          key: nuget-${{ runner.os }}-${{ matrix.platform }}-dinowin-sdk${{ env.SDK_VERSION }}-wl${{ env.WORKLOAD_SET }}-${{ hashFiles('src/Dino/DinoReader.App/*.csproj', 'src/Dino/DinoReader.Core/*.csproj', 'src/Shared/Sirous.Reading.Domain/*.csproj', 'src/Shared/Sirous.Reading.Application/*.csproj', 'src/Shared/Sirous.Reading.Documents/*.csproj', 'src/Shared/Sirous.Reading.Infrastructure/*.csproj', 'src/Shared/Sirous.Reading.Mobile.Shared/*.csproj', 'src/Shared/Sirous.Reading.Mobile.Shared/*.props', 'Directory.Build.props') }}
           restore-keys: |
             nuget-${{ runner.os }}-${{ matrix.platform }}-dinowin-
 

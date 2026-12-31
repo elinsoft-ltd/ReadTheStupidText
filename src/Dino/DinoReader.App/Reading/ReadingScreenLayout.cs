@@ -437,8 +437,8 @@ public partial class ReadingPage
 		Header.Children.Remove(_previewTrailing);
 	}
 
-	// Slice 698 B4 (boards 6, 7; 648 F3 on two panes): the free preview's header title is 18 in the face of its own script, Vazirmatn bold for Farsi, Fredoka SemiBold for English (the XAML's Bold attribute draws as the regular weight
-	// on Android). A shelf book keeps the XAML's family and Bold.
+	// Slice 698 B4 (boards 6, 7; 648 F3 on two panes): the free preview's header title is 18 in the face of its own script, Vazirmatn ExtraBold for Farsi, Fredoka SemiBold for English (the XAML's Bold attribute draws Fredoka as the regular weight and only thickens
+	// Vazirmatn on Android, so the weight is in the font file: DinoFonts.ApplyBold, Slice 750 S). A shelf book keeps the XAML's family and Bold.
 	private void ApplyPreviewTitleFont()
 	{
 		if (_preview is null)

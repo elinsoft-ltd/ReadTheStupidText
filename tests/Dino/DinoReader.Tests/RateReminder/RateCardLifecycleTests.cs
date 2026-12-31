@@ -23,12 +23,12 @@ public class RateCardLifecycleTests
     }
 
     [Theory]
-    [InlineData(RateChoice.Rate, true)]
-    [InlineData(RateChoice.NotNow, true)]
-    [InlineData(RateChoice.Never, true)]
-    public void A_person_s_press_on_the_open_card_is_accepted_and_so_counted(RateChoice choice, bool expected)
+    [InlineData(RateChoice.Rate)]
+    [InlineData(RateChoice.NotNow)]
+    [InlineData(RateChoice.Never)]
+    public void A_person_s_press_on_the_open_card_is_accepted_and_so_counted(RateChoice choice)
     {
-        Assert.Equal(expected, new RateCardLifecycle().Accepts(choice));
+        Assert.True(new RateCardLifecycle().Accepts(choice));
     }
 
     [Fact]

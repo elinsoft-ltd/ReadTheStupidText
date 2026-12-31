@@ -217,7 +217,7 @@ $PanelInset = 23   # the panel's own line (1) and padding (22), left of its firs
 
 function Assert-FilterPanel {
     param([int] $Width)
-    $chip = Wait-Until { (Wait-VisibleId $FirstChip 15 "FAIL no filter panel in All books at $Width wide").Current.BoundingRectangle } 15 "FAIL the first chip of the filter panel has no bounds at $Width wide"
+    $chip = Wait-Until { $bounds = (Wait-VisibleId $FirstChip 15 "FAIL no filter panel in All books at $Width wide").Current.BoundingRectangle; if (-not $bounds.IsEmpty) { $bounds } } 15 "FAIL the first chip of the filter panel has no bounds at $Width wide"
     $client = [NativeWindow]::Client([IntPtr](Get-DinoWindow).Current.NativeWindowHandle)   # x, y, width, height on the screen
     $w = $client[0] + $client[2] - $chip.Left + $PanelInset
     if ([math]::Abs($w - $PanelWidth) -gt $Tolerance) { throw "FAIL the filter panel is $([int]$w) wide, not $PanelWidth at $Width wide" }
@@ -593,7 +593,7 @@ function Open-RoundBookFromHome {
     $names = @(Wait-Until { Find-HomeCards | ForEach-Object { $_.Current.Name } | Where-Object { $_ } | Select-Object -Unique } 10 'FAIL the store home draws no cards')
     if (Select-CardOf (Find-HomeCards) $Book) { $names = @($Book) }
     foreach ($name in $names) {
-        Invoke-ScrolledCard { @(Find-HomeCards) | Where-Object { $_.Current.Name -eq $name -or $_.Current.Name.StartsWith("$name, ") } | Select-Object -First 1 } "the home card '$name'"
+        Invoke-ScrolledCard { @(Find-HomeCards) | Where-Object { $_.Current.Name -eq $name -or "$($_.Current.Name)".StartsWith("$name, ") } | Select-Object -First 1 } "the home card '$name'"
         Wait-VisibleId $BookPageMark 15 "FAIL the book page did not open from the home card '$name'" | Out-Null
         if ((Get-BookTitle) -eq $Book) { return 'its home card' }
         $script:Row = @()   # the row is judged from the same look that found it drawn

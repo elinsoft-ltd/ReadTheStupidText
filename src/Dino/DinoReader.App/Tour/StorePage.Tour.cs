@@ -13,15 +13,17 @@ public partial class StorePage
 	private bool _tourHomeTopPending;
 
 	/// <summary>The free row for the tour's ring, or null while it is not drawn (the Store offline or still loading, no free books).</summary>
-	internal View? TourFreeRow => _tourFreeRow is { IsVisible: true, Handler: not null } row && IsVisible ? row : null;
+	internal View? TourFreeRow => _tourFreeRow is { IsVisible: true, Handler: not null } row && _onScreen ? row : null;
 
 	/// <summary>What T1 needs to know: free books on the shelf, a tappable free row, rows loaded. NoFreeRow is true only when this tab is in front and the drawn home has no free books (decided from the plan, not from the row's visibility).</summary>
-	internal TourFreeShelf TourFreeShelf() => new(_allRows.Count(r => r.IsFree && r.IsOnShelf), IsVisible && _homeDrawnWithoutFree, _allRows.Count > 0);
+	internal TourFreeShelf TourFreeShelf() => new(_allRows.Count(r => r.IsFree && r.IsOnShelf), _onScreen && _homeDrawnWithoutFree, _allRows.Count > 0);
 
 	/// <summary>Slice 778: the tour's first stop is about to ring the Free books row, so the Store shows its home from the top (All books closed, the scroll back at the start); a home left scrolled down hid the row and the tour waited with no card. Called once per prepare of that stop, on the UI thread, so a person who scrolls on purpose afterwards is not pulled back. "In front" is _onScreen (Appearing to Disappearing), not IsVisible, which stays true on a hidden tab because it is the tab's host that is hidden.</summary>
 	internal void TourShowHomeTop()
 	{
 		CloseAllBooks(); // does nothing while All books is not open
+		CloseBookPage(); // nor while no book page is open: a page or the Dino Plus page over the home hid the row too
+		ClosePlusPage();
 		_tourHomeTopPending = true;
 		if (_onScreen)
 		{

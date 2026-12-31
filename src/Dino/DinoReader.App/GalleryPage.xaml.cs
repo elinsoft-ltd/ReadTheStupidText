@@ -507,13 +507,16 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			_pageAppeared = true; // only now may a check-only trigger build a first shelf
 			await RequestShelfRefresh(true); // forced on every appearing, so a stale shelf heals here
 			ApplyStagedInBackground(); // Slice 596: the shelf is up first; what an earlier run staged is swapped in behind it
-			ShowPendingLockMessage(); // Slice 418: a lock that happened while another page was in front is told now
 			await ReopenSheetAfterRecordAsync(reopenSheetFor);
 		}
 		catch (Exception ex)
 		{
 			// no-fallback: logged only; the shelf stays as it was until the next refresh
 			Debug.WriteLine($"Dino Reader gallery refresh failed: {ex}");
+		}
+		finally
+		{
+			ShowPendingLockMessage(); // Slice 418: a lock that happened while another page was in front is told now, also when the refresh failed
 		}
 	}
 
@@ -1153,7 +1156,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private WindowShapeSeam.ShelfGeometry DuoShelf(ChromeShape chrome, WindowShapeSeam.ShelfGeometry own) =>
 		IsDuoShelf(chrome) && DuoPages() is { } pages ? DuoShopRules.ShelfOf(pages, _windowSize.Width, chrome.RailWidth, SideInsets.Of(this).Right) : own;
 
-	// The Reorder layer has one gap for all its columns, so it keeps the even grid, whose middle gap lies on the fold.
+	// The Reorder layer keeps the even grid (its middle gap lies on the fold), outside the tour too; ShelfOrderGrid.Fit takes a fold gap now (Slice 750 part Q), but this call passes none.
 	private WindowShapeSeam.ShelfGeometry DuoReorder(ChromeShape chrome, WindowShapeSeam.ShelfGeometry own) =>
 		IsDuoShelf(chrome) && DuoPages() is { } pages ? TourWideLayout.Shelf(pages, _windowSize.Width, chrome.RailWidth, SideInsets.Of(this).Right) : own;
 

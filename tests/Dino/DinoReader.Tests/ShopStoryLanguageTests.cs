@@ -454,7 +454,7 @@ public class ShopStoryLanguageTests
         string rules = Regex.Escape(field.Groups[1].Value);
         Assert.Matches(rules + @"\.Set\(\w+\)", source);
         Assert.Matches(rules + @"\.ForgetIfLeft\(\w+\);", source);
-        Assert.Matches(rules + @"\.Changed \+= (?:\(?(\w+)\)? => PickChanged\?\.Invoke\(\1\)|\w+);", source);
+        Assert.Matches(rules + @"\.Changed \+= \(?(\w+)\)? => PickChanged\?\.Invoke\(\1\);", source);
     }
 
     [Fact]
@@ -567,13 +567,14 @@ public class ShopStoryLanguageTests
     public void No_app_resource_in_the_shop_is_chosen_by_the_story_language()
     {
         string app = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App");
-        string[] files = [Path.Combine(app, "StorePage.xaml.cs"), .. new[] { "AllBooks", "BookPage", "DinoPlus", "Filter", "Home", "Panes", "Preview", "Shape", "ShopLanguage" }.Select(n => Path.Combine(app, "Store", $"StorePage.{n}.cs"))];
+        string[] files = [Path.Combine(app, "StorePage.xaml.cs"), .. Directory.GetFiles(Path.Combine(app, "Store"), "StorePage.*.cs")]; // every part of the page, also a later one
         foreach (string file in files)
         {
-            foreach (string line in File.ReadAllLines(file).Where(l => l.Contains("AppResources.", StringComparison.Ordinal)))
+            // By statement, not by line: a call split over two lines is still one statement.
+            foreach (string statement in File.ReadAllText(file).Split(';').Where(l => l.Contains("AppResources.", StringComparison.Ordinal)))
             {
-                Assert.DoesNotContain("StoryLanguages.", line, StringComparison.Ordinal);
-                Assert.DoesNotContain("ShopContentLanguage", line, StringComparison.Ordinal);
+                Assert.DoesNotContain("StoryLanguages.", statement, StringComparison.Ordinal);
+                Assert.DoesNotContain("ShopContentLanguage", statement, StringComparison.Ordinal);
             }
         }
     }
@@ -597,7 +598,7 @@ public class ShopStoryLanguageTests
         Assert.Contains("ApplyShopLanguageButtons();", File.ReadAllText(Path.Combine(app, "Store", "StorePage.Panes.cs")));
         string header = File.ReadAllText(Path.Combine(app, "ShelfHeader.cs"));
         Assert.Contains("_flagShop ? _flag.Width : 0", header);
-        Assert.Contains("_flag.SizeChanged += (_, _) => FitWhenFlagChanged();", header); // the button is laid out after the first Fit, so its width re-fits the title
+        Assert.Matches(@"_flag\.SizeChanged \+= [^;]*FitWhenFlagChanged\(\)", header); // the button is laid out after the first Fit, so its width re-fits the title
     }
 
     [Fact]
