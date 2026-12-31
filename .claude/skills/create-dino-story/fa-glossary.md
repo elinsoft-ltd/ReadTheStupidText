@@ -95,6 +95,14 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | Iris | ایریس | Iris | north-wind-and-sun (the rainbow in Greek myth) |
 | the Sun (the character) | خورشید | Khorshid | north-wind-and-sun (no short vowel to mark; the «و» is silent) |
 | the Traveller | مُسافِر | Mosāfer | north-wind-and-sun |
+| Hans | هانس | Hāns | elves-and-shoemaker, hans-in-luck (no short vowel to mark; two different men; the title is «هانسِ خوش‌شانس») |
+| the Master (Hans's employer) | اَرباب | Arbāb | hans-in-luck |
+| the Rider | سَوارکار | Savārkār | hans-in-luck |
+| the Farmer | کِشاوَرز | Keshāvarz | hans-in-luck |
+| the Butcher | قَصّاب | Ghassāb | hans-in-luck |
+| the Boy (the lad with the goose) | پسره | Pesare | hans-in-luck (first «یه پسره»; a lad, not «پسر کوچولو») |
+| the Grinder (the travelling scissors-grinder) | چاقوتیزکُن | Chāghu-tiz-kon | hans-in-luck (one word with no space, after the street call of the knife-sharpener; his grindstone is «سنگِ چاقوتیزکُنی») |
+| the Mayor (the head of an old village) | کَدخُدا | Kadkhodā | hans-in-luck |
 ## Words
 
 | English | Use | Never | Why |
@@ -191,3 +199,12 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | she didn't stop, wouldn't give up | «وِل‌کُن نبود» | «نایستاد» | what people say of somebody stubborn; marked so the voice says vel-kon (writer, crow-and-pitcher, 2026-12-29; not yet heard) |
 | sly, cheeky | «ناقُلا» (with its vowel mark) | an unmarked «ناقلا» | the voice reads "naaghela"; it must be "naaghola": "should be read \"naaghola\" it reads \"naaghela\"" (owner, 2026-12-29, fox-and-crow page 5) |
 | "her lovely voice", said as "ghashangesho" | text «صدای قشنگِشو», with the spoken spelling «قشنگه‌شو» in the book's `audio-cast.json` (`say`) | the kasra alone | the voice reads "ghashangasho" even with the kasra: "it still reads it wrong. It reads it as "ghashangasho" instead of "ghashangesho"" (owner, 2026-12-29, fox-and-crow page 10) |
+| swap | عَوَض کردن («بیا عَوَض کنیم!») | an unmarked «عوض» | marked so the voice says avaz (writer, hans-in-luck, 2026-12-31; not yet heard) |
+| "Lucky, lucky me!" (Hans's refrain) | «شانسو بِبین، شانسو بِبین! خوش‌شانس‌تر از من نیست رو زمین!», the same on every page | a word-for-word copy | rhymes bebin / zamin (writer, hans-in-luck, 2026-12-31; not yet heard) |
+| something is not right here | the saying «یه کاسه‌ای زیرِ نیم‌کاسه‌ست» | a word-for-word copy | what a Farsi speaker says (writer, hans-in-luck, 2026-12-31; not yet heard) |
+| your fortune is made | «نونِت تو روغَنه» | a word-for-word copy | the Farsi saying (writer, hans-in-luck, 2026-12-31; not yet heard) |
+| clumsy | دست‌وپاچُلُفتی | «ناشیانه» | the word people say (writer, hans-in-luck, 2026-12-31; not yet heard) |
+| Hup, hup! (to a horse) | «هِی، هِی!» | an unmarked «هی» | marked so the voice says hey (writer, hans-in-luck, 2026-12-31; not yet heard) |
+| wheelbarrow | فُرغون | an unmarked «فرغون» | marked so the voice says forghun (writer, hans-in-luck, 2026-12-31; not yet heard) |
+| to milk ("I milk") | «گاوَمو می‌دوشَم» | an unmarked «گاومو می‌دوشم» | marked so the voice says gāvamo mi-dusham (writer, hans-in-luck, 2026-12-31; not yet heard) |
+| dungeon, a dark hole (to be locked up in) | سیاه‌چال | «سوراخِ تاریک» | the word old tales use (writer, hans-in-luck, 2026-12-31; not yet heard) |
