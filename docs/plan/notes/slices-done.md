@@ -564,6 +564,8 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 790 | Dino: unreleased iOS builds and unstamped test builds stay out of the production usage counts | built, merged #2913 (1dbd85082, 2026-12-31); the Worker part is live (Workers Builds succeeded on `main` 6a084ed51, read 2026-12-31), the app part ships with the next scheduled Dino release; checks in unverified.md, small review findings in small-findings.md | #2913 | | [790](../slices/790-dino-test-installs-out-of-usage-counts.md) |
 | 791 | Dino: the old Mac TestFlight upload job is removed | built, merged #2914 (22da0f6fa, 2026-12-31); check in unverified.md, small review findings in small-findings.md | #2914 | | [791](../slices/791-dino-remove-mac-testflight-job.md) |
 | 792 | Dino: Android readers who get no price on their first launch | built, merged #2915 (7f770f6c0, 2026-12-31); investigation, no code change; a Watch line in plan.md re-reads the counts | #2915 | | [792](../slices/792-dino-android-no-price-first-launch.md) |
+| 785 | Dino: the Russian and Ukrainian "story of" lines have wrong grammar | built by Slice 795, merged #2922 (29e2c45, 2026-12-31); nothing of its own left; the publish and release are Slice 795 item 4 | #2922 | | [785](../slices/785-dino-ru-uk-story-of-lines.md) |
+| 796 | Dino: the free preview of The Ant and the Grasshopper is made | built, merged #2933 (e5a091652, 2026-12-31); `dino-store.yml` run 53040206008 built the preview; small review findings in small-findings.md | #2933 | | [796](../slices/796-dino-preview-refused-over-repeated-words.md) |
 
 ## Shared
 

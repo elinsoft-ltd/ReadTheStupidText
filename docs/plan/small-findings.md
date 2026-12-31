@@ -6,6 +6,27 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 
 The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of-night-1230.md), part B.
 
+### Slice 795: Dino: the Russian and Ukrainian "the story of" lines
+
+- .claude/skills/create-dino-story/SKILL.md:204 The new rule does not say that changing `StoryEndingLine.cs` is a code change with its own slice, a `ReaderSchema.Version` raise and re-recorded clips (reviews/s795-medium.md #1)
+- content/dino/x-marks-the-treasure/audio/ru/manifest.json:1092 A title ending in "!" gets "!." in the line, also in this book's `uk`, `ro`, `fi` and `happy-birthday-seagull`'s `ro` (reviews/s795-content-high.md #1)
+- content/dino/destination-seagull-island/audio/ro/manifest.json:1472 The title has its own colon, so both Romanian lines of this book have two colons (reviews/s795-content-high.md #2)
+
+### Slice 794: Dino: leftovers of night 2026-12-30-0443 (second part)
+
+- tools/phone/checks/kept-free-books.ps1:165 "it switches the app's language, not the packs on the phone" (reviews/s794-2-b1-high.md #2)
+- .github/scripts/mac-preflight.mjs:74 "no longer exercises the path CI runs" (reviews/s794-2-b1-high.md #4)
+- src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs:273 "a download line of its own would need 15 translations" (reviews/s794-2-b1-high.md #5)
+- src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs:270 "a book downloaded from the shelf is not counted as a store download" (reviews/s794-2-b1-high.md #6)
+- src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs:296 "a landed download opens even if the child read another book meanwhile" (reviews/s794-2-b2-medium.md #1)
+- src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs:271 "download-failed toast can show to a grown-up who unlocked meanwhile" (reviews/s794-2-b2-medium.md #2)
+- src/Dino/DinoReader.App/Reading/PreviewEndSheet.cs:128 "the window insets are re-read only when the sheet reshapes" (reviews/s794-2-b3-medium.md #2)
+- src/Dino/DinoReader.App/Reading/PreviewEndSheet.cs:236 "is set before the read and never cleared" (reviews/s794-2-b3-medium.md #3)
+- site/dino/privacy.html:64 does not name the paperback link, "which opens the browser with no gate of its own" (reviews/s794-2-el-medium.md #2)
+- site/dino/privacy.html:111 "but no caller sends those three" (reviews/s794-2-el-medium-3.md #1)
+- sirous.uk src/data/products.ts:372 "the card never says the other books need the subscription" (reviews/s794-2-uk-medium.md #1)
+- .claude/test-map.json has no line that picks its own test when only `tools/desktop-vm/checks/dino-force-end.ps1` changes (Slice 794, under *From review*)
+
 ### Slice 796: Dino: the free preview of The Ant and the Grasshopper is made
 
 - tools/dino/DinoReader.BookBuilder/PreviewPack.cs:90 A later sentence left on its own in a cut page is not refused (reviews/s796-medium.md #1)

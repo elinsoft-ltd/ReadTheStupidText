@@ -37,10 +37,17 @@ reader-schema-ok: <why reading cannot differ>
    (`node tools/dino/content/content.mjs pull --own --dir content/dino`; the plain pull links to read-only books): run
    `dotnet run --project tools/dino/DinoReader.BookBuilder -c Release -- build-audio <stem> --lang <language>` for
    every book language with a sound pack, then `... -- check-schema` (it must end `check-schema passed.`).
+   Every `build-audio` re-checks every language of the book whose clips are on disk (`ReaderCompatibility.WriteBookFields`),
+   about 20 minutes a book for 22 languages; with only one language folder visible it took 4 to 10 minutes.
+   (Slice 795: docs/plan/slices/795-dino-ru-uk-story-of-line.md)
 6. Raise each changed book's version (`... -- stamp <stem>`; a changed sound pack gets its new version from
    `build-audio`), build the listening tracks of changed packs (`build-listen-all <stem>`), and push `book.json`,
    `audio-cast.json` and the tracks with `node tools/dino/content/content.mjs push --dir content/dino` (the books are in the
    private content store; the public pull request then holds the new `content.lock`).
+   `build-listen-all` does not read `ReaderSchema.Version`: it skips a language whose track still matches its pack record
+   (`ListenTrackFiles.IsUpToDate`). Pass `--force` unless step 5's `build-audio` has already run for every language at the
+   new number; without it, languages whose clips did not change are skipped, each with only a `skipped` line.
+   (Slice 795: docs/plan/slices/795-dino-ru-uk-story-of-line.md)
 
 An app on the new number refuses an update whose files have older or no fields, unless the old number is in their
 compatibility list. So every store book must be rebuilt and published with the new fields; until then an updated
