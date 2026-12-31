@@ -94,3 +94,5 @@ m=>m
 ## Verification
 
 The store read APIs show the new public version with Hindi on Play and the App Store (or its review state), and 22 listings saying 22 on all three stores; the Microsoft public catalogue shows the new text.
+
+**Owner's answer, 2026-12-31:** "732: all" stores: send Google Play, App Store and Microsoft Store.
