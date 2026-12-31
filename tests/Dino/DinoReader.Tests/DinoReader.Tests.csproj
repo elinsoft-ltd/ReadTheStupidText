@@ -138,6 +138,8 @@
     <Compile Include="..\..\..\src\Shared\Sirous.Reading.Mobile.Shared\Usage\UsageQueueEdit.cs" Link="Linked\UsageQueueEdit.cs" />
     <!-- The file that keeps the queue on Windows (Slice 788): takes a path, so the upgrade, clear, kill and failed-write cases run on real files. -->
     <Compile Include="..\..\..\src\Shared\Sirous.Reading.Mobile.Shared\Usage\UsageQueueFile.cs" Link="Linked\UsageQueueFile.cs" />
+    <!-- The sender itself (Slice 788), over that file: UsageQueueSenderStubs.cs stands in for the MAUI types it takes. -->
+    <Compile Include="..\..\..\src\Shared\Sirous.Reading.Mobile.Shared\Usage\UsageQueueSender.cs" Link="Linked\UsageQueueSender.cs" />
     <!-- The title and ending lines as pieces of a read (Slice 485): the order, the missing-clip skip and the marker the session recognises. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Reading\SpokenTitleAndEnding.cs" Link="Linked\SpokenTitleAndEnding.cs" />
   </ItemGroup>

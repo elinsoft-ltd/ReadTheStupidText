@@ -161,17 +161,54 @@ public sealed class UsageQueueFileTests : IDisposable
     }
 
     [Fact]
-    public void A_file_that_cannot_be_opened_is_an_empty_queue()
+    public void A_file_that_cannot_be_opened_is_not_an_empty_queue_and_is_read_once_it_is_free()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), "only Windows refuses to read a file another handle holds");
         Save(Launch(), Rows(2));
         UsageQueueFile store = Launch();
         using (File.Open(FilePath, FileMode.Open, FileAccess.Read, FileShare.None))
         {
-            Assert.Empty(Read(store));
+            Assert.Throws<IOException>(() => store.Read());
         }
 
-        Save(store, Rows(1));
+        Assert.Equal(Rows(2), Read(store));
+    }
+
+    // Held without delete sharing: it can be read, but nothing can be moved over it.
+    private FileStream HoldAgainstAMove() => File.Open(FilePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+
+    [Fact]
+    public void A_file_held_for_a_moment_is_saved_by_trying_the_move_again()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "only Windows refuses to move over a file another handle holds");
+        Save(Launch(), Rows(1));
+        using FileStream held = HoldAgainstAMove();
+        List<int> pauses = [];
+        var store = new UsageQueueFile(FilePath, () => null, () => { }, ms =>
+        {
+            pauses.Add(ms);
+            held.Dispose();
+        });
+
+        Save(store, Rows(2));
+
+        Assert.Equal(Rows(2), Read(Launch()));
+        Assert.Single(pauses);
+    }
+
+    [Fact]
+    public void A_file_held_all_along_fails_the_save_after_under_50_ms_of_pauses()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "only Windows refuses to move over a file another handle holds");
+        Save(Launch(), Rows(1));
+        List<int> pauses = [];
+        using (HoldAgainstAMove())
+        {
+            var store = new UsageQueueFile(FilePath, () => null, () => { }, pauses.Add);
+            Assert.ThrowsAny<Exception>(() => Save(store, Rows(2)));
+        }
+
+        Assert.InRange(pauses.Sum(), 1, 49);
         Assert.Equal(Rows(1), Read(Launch()));
     }
 

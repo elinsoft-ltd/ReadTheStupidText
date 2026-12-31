@@ -3,7 +3,7 @@ using DinoReader.BookBuilder;
 
 namespace DinoReader.Tests;
 
-/// <summary>Slice 788: Windows keeps the counts not sent yet in a file and the phones in a preference, and the sender has no other way to its queue. Read from the source: no test project compiles these MAUI files. The file itself runs in <see cref="UsageQueueFileTests"/>.</summary>
+/// <summary>Slice 788: Windows keeps the counts not sent yet in a file and the phones in a preference, and the sender has no other way to its queue. Read from the source: no test project compiles the store picker, a MAUI file. The file itself runs in <see cref="UsageQueueFileTests"/>, the sender in <see cref="UsageQueueSenderTests"/>.</summary>
 public class UsageQueueStoreWiringTests
 {
     private static string Source(string name) =>
