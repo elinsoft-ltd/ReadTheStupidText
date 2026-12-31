@@ -376,8 +376,8 @@
   <data name="Sub_Monthly" xml:space="preserve"><value>Încearcă gratuit, apoi {0} pe lună</value></data>
   <data name="Sub_Yearly" xml:space="preserve"><value>Încearcă gratuit, apoi {0} pe an</value></data>
   <data name="Sub_Terms" xml:space="preserve"><value>7 zile gratuite pentru abonații noi. Apoi se reînnoiește automat în fiecare lună sau în fiecare an la prețul afișat, până când anulezi din contul tău din magazin. Poți anula oricând.</value></data>
-  <data name="Sub_TermsLink" xml:space="preserve"><value>Termeni de utilizare</value></data>
-  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Politica de confidențialitate</value></data>
+  <data name="Sub_TermsLink" xml:space="preserve"><value>Termeni</value></data>
+  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Confidențialitate</value></data>
   <data name="Sub_Manage" xml:space="preserve"><value>Gestionează abonamentul</value></data>
   <data name="Sub_Active" xml:space="preserve"><value>Ai abonament. Toate cărțile sunt deschise.</value></data>
   <data name="Sub_Again" xml:space="preserve"><value>Abonează-te din nou</value></data>

@@ -860,8 +860,11 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// Slice 313: a book is swapped (deleted and imported again under a new id) only while the shelf really is the page in front with nothing open over it: no book opening, no sheet, no modal,
 	// no other page pushed. Otherwise the staged text waits for the next refresh (the next appearing).
 	// The sheet input is the sheet really on screen (BookInfo.IsVisible), never _sheetStory: that field stays set after a normal dismiss (the sheet's actions read it once it is closed). The one gate for every rebuild and swap (Slice 601).
-	private bool ShelfFreeForSwap() =>
-		ShelfPageRules.FreeForSwap(_busy.IsBusy, BookInfo.IsVisible, _reorder.IsVisible, Navigation.ModalStack.Count,
+	private bool ShelfFreeForSwap() => ShelfFreeForSwap(_busy.IsBusy);
+
+	// Slice 794: a caller that itself holds the busy guard (the shelf download that opens its book) passes false for it; every other input is read as always.
+	private bool ShelfFreeForSwap(bool busy) =>
+		ShelfPageRules.FreeForSwap(busy, BookInfo.IsVisible, _reorder.IsVisible, Navigation.ModalStack.Count,
 			Navigation.NavigationStack.LastOrDefault() is not { } top || top == this, !_listHidden, _sheetActionsRunning > 0);
 
 	// Slice 601: sheet rows that hide the sheet and then await their action (read, record, reorder, export, remove) count here from the tap to the end of the action, so a swap or rebuild never runs in the gap between

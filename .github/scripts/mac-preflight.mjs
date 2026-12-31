@@ -21,8 +21,9 @@ const JAVA = { name: 'Java download', urls: ['https://aka.ms/download-jdk/micros
 const MAESTRO = { name: 'Maestro', urls: ['https://get.maestro.mobile.dev', 'https://github.com/mobile-dev-inc/Maestro/releases'] };
 const HOMEBREW = { name: 'Homebrew', urls: ['https://formulae.brew.sh/api/formula/ffmpeg.json'] };
 const CLOUDFLARE = { name: 'Cloudflare (book store)', urls: ['https://dinoreader.sirous.uk/api/stories'] };
-// The book fetch (fetch-shelf-packages.mjs) runs `wrangler r2 object get --remote`, which talks to the Cloudflare API, not to the Worker. Unsigned, the API answers 4xx (up); no answer or a 5xx is an outage.
-const CLOUDFLARE_API = { name: 'Cloudflare API (book fetch)', urls: ['https://api.cloudflare.com/client/v4/user/tokens/verify'] };
+// The book fetch (fetch-shelf-packages.mjs) runs `wrangler r2 object get --remote`, which talks to the Cloudflare API, not to the Worker. Unsigned, the API answers 4xx (up); a 5xx is an outage.
+// Unconfirmed from a GitHub runner (Slice 794): a 403 or no answer there may be the runner's network, not the API, so this one only warns on those two; a 5xx still fails.
+const CLOUDFLARE_API = { name: 'Cloudflare API (book fetch)', urls: ['https://api.cloudflare.com/client/v4/user/tokens/verify'], unclearIsWarning: true };
 
 /** The services each Mac job uses (read from its steps): dinoreader-ios `build`, dinoreader-ios-sim `simulator`, store-screenshots `shots`. */
 export const SERVICES = {
@@ -42,13 +43,31 @@ export async function probeStatus(url, fetchImpl = fetch) {
     }
 }
 
-/** True when the URL answers (not down) within `tries` asks. */
-export async function urlIsUp(url, deps = {}) {
+/** Asks the URL up to `tries` times: `up`, and the last status (null when nothing answered). */
+async function askUrl(url, deps = {}) {
+    let status = null;
     for (let attempt = 1; attempt <= (deps.tries ?? TRIES); attempt++) {
-        if (!serviceIsDown(await probeStatus(url, deps.fetch))) return true;
+        status = await probeStatus(url, deps.fetch);
+        if (!serviceIsDown(status)) return { up: true, status };
         if (attempt < (deps.tries ?? TRIES)) await (deps.sleep ?? sleep)(attempt * 5000);
     }
-    return false;
+    return { up: false, status };
+}
+
+/** True when the URL answers (not down) within `tries` asks. */
+export async function urlIsUp(url, deps = {}) {
+    return (await askUrl(url, deps)).up;
+}
+
+/** `up`, `down`, or `unclear` (only for a service marked unclearIsWarning, when every source gave 403 or no answer at all). */
+export async function serviceState(service, deps = {}) {
+    let unclear = service.unclearIsWarning === true;
+    for (const url of service.urls) {
+        const { up, status } = await askUrl(url, deps);
+        if (up) return 'up';
+        if (status !== null && status !== 403) unclear = false;
+    }
+    return unclear ? 'unclear' : 'down';
 }
 
 /** True when any one source of the service is up. */
@@ -57,18 +76,25 @@ export async function serviceIsUp(service, deps = {}) {
     return false;
 }
 
-/** Names of the services of `job` that are down. */
-export async function downServices(job, deps = {}) {
+/** Names of the services of `job` that are down, and those whose answer is unclear (a warning only). */
+export async function checkServices(job, deps = {}) {
     const services = SERVICES[job];
     if (!services) throw new Error(`unknown job ${job}; use ios, sim or shots`);
-    const up = await Promise.all(services.map((service) => serviceIsUp(service, deps)));
-    return services.filter((_, i) => !up[i]).map((service) => service.name);
+    const states = await Promise.all(services.map((service) => serviceState(service, deps)));
+    const named = (state) => services.filter((_, i) => states[i] === state).map((service) => service.name);
+    return { down: named('down'), unclear: named('unclear') };
+}
+
+/** Names of the services of `job` that are down. */
+export async function downServices(job, deps = {}) {
+    return (await checkServices(job, deps)).down;
 }
 
 /** Runs the preflight; returns the exit code and writes the marker only when a service is down. */
 export async function preflight(job, deps = {}) {
-    const down = await downServices(job, deps);
+    const { down, unclear } = await checkServices(job, deps);
     const log = deps.log ?? console.log;
+    if (unclear.length > 0) log(`::warning::preflight ${job}: no clear answer (a 403 or none) from ${unclear.join(', ')}; the run goes on`);
     if (down.length === 0) {
         log(`preflight ${job}: every service answers`);
         return 0;

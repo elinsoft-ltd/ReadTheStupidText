@@ -375,8 +375,8 @@
   <data name="Sub_Monthly" xml:space="preserve"><value>Try free, then {0} a month</value></data>
   <data name="Sub_Yearly" xml:space="preserve"><value>Try free, then {0} a year</value></data>
   <data name="Sub_Terms" xml:space="preserve"><value>7 days free for new subscribers. After that it renews by itself every month or every year at the price shown, until you cancel in your store account. Cancel any time.</value></data>
-  <data name="Sub_TermsLink" xml:space="preserve"><value>Terms of use</value></data>
-  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Privacy policy</value></data>
+  <data name="Sub_TermsLink" xml:space="preserve"><value>Terms</value></data>
+  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Privacy</value></data>
   <data name="Sub_Manage" xml:space="preserve"><value>Manage subscription</value></data>
   <data name="Sub_Active" xml:space="preserve"><value>You are subscribed. Every book is open.</value></data>
   <data name="Sub_Again" xml:space="preserve"><value>Subscribe again</value></data>

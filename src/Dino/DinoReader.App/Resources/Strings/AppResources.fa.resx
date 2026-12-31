@@ -372,8 +372,8 @@
   <data name="Sub_Monthly" xml:space="preserve"><value>رایگان امتحان کنید، سپس {0} در ماه</value></data>
   <data name="Sub_Yearly" xml:space="preserve"><value>رایگان امتحان کنید، سپس {0} در سال</value></data>
   <data name="Sub_Terms" xml:space="preserve"><value>۷ روز رایگان برای مشترکان جدید. پس از آن اشتراک خودکار هر ماه یا هر سال با قیمت نمایش‌داده‌شده تمدید می‌شود، تا زمانی که در حساب فروشگاه خود لغو کنید. هر زمان می‌توانید لغو کنید.</value></data>
-  <data name="Sub_TermsLink" xml:space="preserve"><value>شرایط استفاده</value></data>
-  <data name="Sub_PrivacyLink" xml:space="preserve"><value>سیاست حریم خصوصی</value></data>
+  <data name="Sub_TermsLink" xml:space="preserve"><value>شرایط</value></data>
+  <data name="Sub_PrivacyLink" xml:space="preserve"><value>حریم خصوصی</value></data>
   <data name="Sub_Manage" xml:space="preserve"><value>مدیریت اشتراک</value></data>
   <data name="Sub_Active" xml:space="preserve"><value>شما مشترک هستید. همهٔ کتاب‌ها باز است.</value></data>
   <data name="Sub_Again" xml:space="preserve"><value>اشتراک دوباره</value></data>

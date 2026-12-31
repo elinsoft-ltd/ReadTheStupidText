@@ -1461,6 +1461,7 @@ public partial class StorePage : ContentView, ICornerTabView
 				if (path is not null)
 				{
 					row.Cover = ImageSource.FromFile(path); // a cover that cannot be fetched leaves what the card shows (Slice 754 B1: the saved book's cover)
+					PlusCoverArrived(); // Slice 777: the Dino Plus page copies the covers, so an open one is told
 				}
 			}
 			finally

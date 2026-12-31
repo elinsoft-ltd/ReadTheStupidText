@@ -147,6 +147,10 @@ public static class UsageEventName
     public const string PaperbackOpened = "paperback_opened";
 
     public const string DinoPlusOpened = "dino_plus_opened";
+
+    // Slice 777 part A: dino_plus_plan, a plan picked by hand on the Dino Plus page (never the first selection); dino_plus_left, the page closed without buying, once per visit. Both about no book, detail StoreUsage.PlusPlans.
+    public const string DinoPlusPlanPicked = "dino_plus_plan";
+    public const string DinoPlusLeft = "dino_plus_left";
     public const string FilterApplied = "filter_applied";
 
     // Slice 754 E3: what a shop visit showed and what the store would let a parent do, all about no book (details: ShopUsage; StoreUsageVisitTests compares them with the Worker's lists).

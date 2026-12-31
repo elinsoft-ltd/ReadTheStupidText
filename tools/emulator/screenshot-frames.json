@@ -202,5 +202,19 @@
   { "shot": "shot-thank-you-offer", "flow": "store-thank-you", "label": "Book page of a book on offer: old price crossed out, new price, Offer tag (Slice 775 part D)", "mock": "Offer.dc.html (2026-12-30 shop search authors)", "frame": "Offer" },
   { "shot": "shot-thank-you-cards", "flow": "store-thank-you", "label": "Book page: the This book card above the Dino Plus card (Slice 775 part D)", "mock": "Book.dc.html (2026-12-30 store plus lock)", "frame": "Book" },
   { "shot": "shot-thank-you", "flow": "store-thank-you", "label": "Thank you! after buying a book (Slice 775 part D)", "mock": "Thanks.dc.html (2026-12-30 store plus lock)", "frame": "Thanks" },
-  { "shot": "shot-thank-you-shelf", "flow": "store-thank-you", "label": "The shelf after buying, the new book first (Slice 775 part D)", "mock": "ShelfAfter.dc.html (2026-12-30 store plus lock)", "frame": "ShelfAfter" }
+  { "shot": "shot-thank-you-shelf", "flow": "store-thank-you", "label": "The shelf after buying, the new book first (Slice 775 part D)", "mock": "ShelfAfter.dc.html (2026-12-30 store plus lock)", "frame": "ShelfAfter" },
+  { "shot": "shot-plus-fa-top", "flow": "dino-plus-languages", "label": "Dino Plus page in Farsi, top (Slice 777)", "mock": "none (language evidence, no design frame)", "frame": "none" },
+  { "shot": "shot-plus-fa-bottom", "flow": "dino-plus-languages", "label": "Dino Plus page in Farsi, bottom (Slice 777)", "mock": "none (language evidence, no design frame)", "frame": "none" },
+  { "shot": "shot-plus-fa-top-notrial", "flow": "dino-plus-languages", "label": "Dino Plus page in Farsi without a trial, top (Slice 777)", "mock": "none (language evidence, no design frame)", "frame": "none" },
+  { "shot": "shot-plus-fa-bottom-notrial", "flow": "dino-plus-languages", "label": "Dino Plus page in Farsi without a trial, bottom (Slice 777)", "mock": "none (language evidence, no design frame)", "frame": "none" },
+  { "shot": "shot-plus-ar-top", "flow": "dino-plus-languages", "label": "Dino Plus page in Arabic, top (Slice 777)", "mock": "none (language evidence, no design frame)", "frame": "none" },
+  { "shot": "shot-plus-ar-bottom", "flow": "dino-plus-languages", "label": "Dino Plus page in Arabic, bottom (Slice 777)", "mock": "none (language evidence, no design frame)", "frame": "none" },
+  { "shot": "shot-plus-ru-top", "flow": "dino-plus-languages", "label": "Dino Plus page in Russian, top (Slice 777)", "mock": "none (language evidence, no design frame)", "frame": "none" },
+  { "shot": "shot-plus-ru-bottom", "flow": "dino-plus-languages", "label": "Dino Plus page in Russian, bottom (Slice 777)", "mock": "none (language evidence, no design frame)", "frame": "none" },
+  { "shot": "shot-plus-fi-top", "flow": "dino-plus-languages", "label": "Dino Plus page in Finnish, top (Slice 777)", "mock": "none (language evidence, no design frame)", "frame": "none" },
+  { "shot": "shot-plus-fi-bottom", "flow": "dino-plus-languages", "label": "Dino Plus page in Finnish, bottom (Slice 777)", "mock": "none (language evidence, no design frame)", "frame": "none" },
+  { "shot": "shot-plus-hi-top", "flow": "dino-plus-languages", "label": "Dino Plus page in Hindi, top (Slice 777)", "mock": "none (language evidence, no design frame)", "frame": "none" },
+  { "shot": "shot-plus-hi-bottom", "flow": "dino-plus-languages", "label": "Dino Plus page in Hindi, bottom (Slice 777)", "mock": "none (language evidence, no design frame)", "frame": "none" },
+  { "shot": "shot-plus-de-top", "flow": "dino-plus-languages", "label": "Dino Plus page in German, top (Slice 777)", "mock": "none (language evidence, no design frame)", "frame": "none" },
+  { "shot": "shot-plus-de-bottom", "flow": "dino-plus-languages", "label": "Dino Plus page in German, bottom (Slice 777)", "mock": "none (language evidence, no design frame)", "frame": "none" }
 ]

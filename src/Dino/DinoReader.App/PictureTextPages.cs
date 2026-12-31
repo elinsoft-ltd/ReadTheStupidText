@@ -287,6 +287,10 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 
 #if DEBUG
 		NoteScroller(byHand, bySettle);
+		if (byHand && !bySettle)
+		{
+			_gestures.Moved(now, scroll.ScrollY);
+		}
 #endif
 		if (_settle is { Pending: true })
 		{
@@ -391,6 +395,7 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 	private string _pitchUsed = "none";
 	private bool _movedByHand; // since the story last scrolled this card
 	private bool _waitedForFinger;
+	private readonly CardGestureWatch _gestures = new();
 	private static (int Page, double CardHeight) _storyScrolled = (-1, 0); // the last card the story left scrolled; a resize draws the page again with a new renderer
 
 	private void NoteScroller(bool byHand, bool bySettle)
@@ -433,6 +438,7 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 	{
 		_movedByHand = false;
 		_waitedForFinger = false;
+		_gestures.Take();
 		_logWhenStill = null;
 		_scrolledBy = "none";
 		_linesState = LinesPending;
@@ -536,11 +542,22 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 		if (_scrolledBy is ByHand or BySettle)
 		{
 			TestHookLog.Write($"[Reading] text-card still after a hand drag page={_drawnPage + 1}");
+			LogGesture();
 		}
 		else if (_current >= 0)
 		{
 			TestHookLog.Write(scroll.ScrollY >= most - 1 ? $"[Reading] text-card followed to the last window page={_drawnPage + 1}" : $"[Reading] text-card followed mid-page page={_drawnPage + 1}");
 			LogResizedCard(scroll.ScrollY);
+		}
+	}
+
+	// Slice 794: the line above is the same for both gestures; these two are not, so a flow that does both can require each. Once per gesture, however often the card is looked at.
+	private void LogGesture()
+	{
+		CardGesture gesture = _gestures.Take();
+		if (gesture != CardGesture.None)
+		{
+			TestHookLog.Write(gesture == CardGesture.Fling ? $"[Reading] text-card moved by a fling page={_drawnPage + 1}" : $"[Reading] text-card moved by a drag page={_drawnPage + 1}");
 		}
 	}
 

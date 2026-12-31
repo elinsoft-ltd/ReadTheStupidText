@@ -375,8 +375,8 @@
   <data name="Sub_Monthly" xml:space="preserve"><value>Спробуй безкоштовно, потім {0} на місяць</value></data>
   <data name="Sub_Yearly" xml:space="preserve"><value>Спробуй безкоштовно, потім {0} на рік</value></data>
   <data name="Sub_Terms" xml:space="preserve"><value>7 днів безкоштовно для нових підписників. Потім підписка сама поновлюється щомісяця або щороку за вказаною ціною, доки ти не скасуєш її в обліковому записі магазину застосунків. Скасувати можна будь-коли.</value></data>
-  <data name="Sub_TermsLink" xml:space="preserve"><value>Умови використання</value></data>
-  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Політика конфіденційності</value></data>
+  <data name="Sub_TermsLink" xml:space="preserve"><value>Умови</value></data>
+  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Конфіденційність</value></data>
   <data name="Sub_Manage" xml:space="preserve"><value>Керувати підпискою</value></data>
   <data name="Sub_Active" xml:space="preserve"><value>Ти підписаний(-а). Усі книжки відкрито.</value></data>
   <data name="Sub_Again" xml:space="preserve"><value>Підписатися знову</value></data>

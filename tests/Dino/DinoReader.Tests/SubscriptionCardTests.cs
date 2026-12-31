@@ -26,9 +26,13 @@ public class SubscriptionCardTests
     }
 
     [Fact]
-    public void AStoreThatCannotSayAboutTheTrial_KeepsTryFree()
+    public void AStoreThatCannotSayAboutTheTrial_ShowsNoTrialText()
     {
-        Assert.Equal(SubscriptionCardKind.Offer, Choose(null, trial: null).Kind);
+        SubscriptionCardPlan plan = Choose(null, trial: null);
+
+        Assert.Equal(SubscriptionCardKind.Offer, plan.Kind);
+        Assert.False(plan.PlansHaveTrial || plan.TermsHaveTrial); // Slice 777: only a clear yes shows a trial
+        Assert.True(Choose(null, trial: true).PlansHaveTrial);
     }
 
     [Fact]

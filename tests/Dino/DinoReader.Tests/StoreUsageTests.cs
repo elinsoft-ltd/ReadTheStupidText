@@ -27,6 +27,21 @@ public class StoreUsageTests
     }
 
     [Fact]
+    public void The_Worker_accepts_the_two_Dino_Plus_page_counts_with_exactly_the_plans_the_app_sends()
+    {
+        Assert.Equal(StoreUsage.PlusPlans.Order(), WorkerList("PLUS_PLANS").Order()); // Slice 777
+        Assert.Equal(["monthly", "yearly"], StoreUsage.PlusPlans.Order());
+        Assert.Equal(StoreUsage.PlanYearly, StoreUsage.PlanDetailOf(DinoPlusPlan.Yearly));
+        Assert.Equal(StoreUsage.PlanMonthly, StoreUsage.PlanDetailOf(DinoPlusPlan.Monthly));
+
+        string source = WorkerEventsSource.Read(RepoRoot());
+        foreach (string name in new[] { UsageEventName.DinoPlusPlanPicked, UsageEventName.DinoPlusLeft })
+        {
+            Assert.Matches($@"\n  {name}: \{{ sources: \[NO_BOOK\], detail: detailIn\(PLUS_PLANS\) \}}", source);
+        }
+    }
+
+    [Fact]
     public void Every_filter_choice_the_app_can_make_is_a_filter_id_the_Worker_accepts()
     {
         string[] accepted = WorkerList("FILTER_IDS");

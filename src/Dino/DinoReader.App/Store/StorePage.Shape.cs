@@ -341,6 +341,7 @@ public partial class StorePage
 		BookBlurb.MaximumWidthRequest = s.BlurbBesideCover ? s.DetailsMaxWidth : double.PositiveInfinity;
 		BookBlurb.HorizontalOptions = s.BlurbBesideCover ? LayoutOptions.Start : LayoutOptions.Fill;
 		BookBlurb.Margin = BlurbMargin(s);
+		ShowBookHeadings(); // a turn, resize or fold with the page open
 	}
 
 	private static Thickness BlurbMargin(StoreSizes s) => s switch
@@ -378,10 +379,10 @@ public partial class StorePage
 		BookLanguagesTitle.Margin = RightLanguagesTitleMargin;
 	}
 
-	// The Dino Plus page: one column, 476 inside the phone's 22 sides, 500 on a tablet, centred under the back button.
+	// The Dino Plus page: one column, 480 inside the phone's 20 sides, 500 on a tablet, centred under the row with Close and the name.
 	private void ApplyPlusSizes()
 	{
-		PlusBackHost.Margin = new Thickness(_sizes.PageBackLeft, BookBackTop, 0, 0);
+		PlusBackHost.Margin = new Thickness(_sizes.PlusCloseLeft, BookBackTop, 0, 0);
 		PlusColumnStack.Padding = new Thickness(_sizes.PlusSide, _sizes.PlusTop, _sizes.PlusSide, 28);
 		PlusColumnStack.MaximumWidthRequest = _sizes.PlusTwoColumns ? double.PositiveInfinity : _sizes.PlusColumn + (2 * _sizes.PlusSide);
 		PlacePlusPlans(_sizes);
@@ -392,11 +393,10 @@ public partial class StorePage
 		}
 	}
 
-	private const double WindowsPlusLeftSpacing = 16;
 	private const double WindowsPlansTop = 12;
-	private const double PlusColumnSpacing = 14;
+	private const double PlusColumnSpacing = 18; // Slice 777 part A (mock PlusLibrary)
 
-	// Windows (board WinPlans): covers, headline and benefits at the left, the plans column (400) at the right with 48 between; one column otherwise. The same two stacks, placed in the grid, so nothing is rebuilt or reparented.
+	// Windows (board WinPlans): headline, covers and comparison at the left, the plans column (400) at the right with 48 between; one column otherwise. The same two stacks, placed in the grid, so nothing is rebuilt or reparented.
 	private void PlacePlusPlans(StoreSizes s)
 	{
 		bool two = s.PlusTwoColumns;
@@ -408,7 +408,6 @@ public partial class StorePage
 		Grid.SetRow(PlusRight, two ? 0 : 1);
 		Grid.SetColumn(PlusRight, two ? 1 : 0);
 		PlusRight.Padding = new Thickness(0, two ? WindowsPlansTop : 0, 0, 0);
-		PlusLeft.Spacing = two ? WindowsPlusLeftSpacing : PlusColumnSpacing;
 	}
 
 	// The member sheet: a bottom sheet on the phone, a centred pop-up with all corners round on a tablet; its content scrolls when the window is shorter than it.

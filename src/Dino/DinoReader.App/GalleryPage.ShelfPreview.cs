@@ -174,7 +174,7 @@ public partial class GalleryPage
 		await (result switch
 		{
 			ShelfTapResult.OpenPreview => _busy.RunAsync(() => OpenShelfPreviewAsync(item!)),
-			ShelfTapResult.Download => DownloadAndOpenAsync(item!),
+			ShelfTapResult.Download => DownloadAndOpenAsync(item!), // Slice 794: outside the busy guard, so the shelf, the lock and Back work while it comes; only the opening takes it
 			_ => SayPreviewUnavailable(),
 		});
 	}
@@ -268,20 +268,34 @@ public partial class GalleryPage
 		try
 		{
 			DownloadOutcome outcome = await Background.AddFromStoreAsync(item, new Progress<double>(), null, CancellationToken.None);
-			if (outcome != DownloadOutcome.Done || !_appeared || _mode.IsGrownUp)
+			if (outcome == DownloadOutcome.Failed && _appeared)
+			{
+				_lockOverlay.ShowToast(AppResources.Preview_Failed); // Slice 794: a failed download says so, in the calm line the preview uses
+			}
+
+			if (outcome != DownloadOutcome.Done)
 			{
 				return;
 			}
 
 			Story? landed = (await _library.ListAsync()).FirstOrDefault(story => string.Equals(story.SourceId, item.Id, StringComparison.OrdinalIgnoreCase));
-			if (landed is not null && ShelfFreeForSwap())
+			if (landed is not null)
 			{
-				await _busy.RunAsync(() => ReadFromShelfAsync(landed));
+				await _busy.RunAsync(() => OpenLandedAsync(landed)); // dropped while another action runs (a preview, the lock): the book is on the shelf now
 			}
 		}
 		finally
 		{
 			_opening.Remove(item.Id);
+		}
+	}
+
+	// Runs inside the busy guard: "is the child's shelf still in front and free" is asked here, right before the opening, so a page, lock or preview opened while the book came is never covered.
+	private async Task OpenLandedAsync(Story landed)
+	{
+		if (_appeared && !_mode.IsGrownUp && !_wait.IsActive && ShelfFreeForSwap(busy: false)) // this call holds the busy guard itself; an active wait is another cover's tap still loading
+		{
+			await ReadFromShelfAsync(landed);
 		}
 	}
 }

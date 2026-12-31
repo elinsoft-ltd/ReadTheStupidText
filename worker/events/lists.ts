@@ -300,6 +300,7 @@ export const PREVIEW_END_CHOICES = ["back_to_books", "for_grown_ups", "buy", "di
 export const BOOK_OFFER_STATES = ["buy", "offer", "plus_only", "connect"] as const; // Slice 775 part D: what a paid book's page showed about buying it (book_offer_state's detail)
 export const AFTER_PURCHASE_CHOICES = ["shelf", "store"] as const; // Slice 775 part D: what a person picked on "Thank you!" (after_purchase_choice's detail)
 export const PLUS_OPENED_FROM = ["book_page", "preview_end", "member_badge", "store_home", "plans_link"] as const;
+export const PLUS_PLANS = ["yearly", "monthly"] as const; // Slice 777: the plan picked by hand (dino_plus_plan) or selected when the Dino Plus page closed without buying (dino_plus_left)
 export const FILTER_IDS = ["new", "kids_favourite", "popular", "bedtime", "animals", "funny", "fairy_tales", "short_reads", "free", "not_on_shelf"] as const;
 export const FILTER_AGE_PATTERN = /^age_([0-9]|1[0-8])_([0-9]|1[0-8])$/;
 

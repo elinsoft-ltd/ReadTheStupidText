@@ -176,6 +176,15 @@ test("dino_plus_opened and filter_applied take a closed detail and a count about
   assert.equal(parseEvent({ ...shelf, name: "filter_applied", detail: "free" }), null, "filter_applied names no book");
 });
 
+test("dino_plus_plan and dino_plus_left take the plan as a closed detail and name no book (Slice 777)", () => {
+  for (const name of ["dino_plus_plan", "dino_plus_left"]) {
+    for (const detail of ["yearly", "monthly"]) assert.equal(parseEvent(ui(name, detail))?.detail, detail, `${name} ${detail}`);
+    for (const bad of ["", "weekly", "Yearly", "yearly:1", "a book title"]) assert.equal(parseEvent(ui(name, bad)), null, `${name} ${bad}`);
+    assert.equal(parseEvent({ ...shelf, name, detail: "yearly" }), null, `${name} names no book`);
+    assert.equal(parseEvent({ ...ui(name, "yearly"), version: "99.0.0" }), null, `${name} from a test build`);
+  }
+});
+
 test("the store redesign's counts are never written by a test or dev build (Slice 648 E5)", () => {
   for (const [name, detail, extra] of [["book_page_opened", "", shelf], ["dino_plus_opened", "book_page", {}], ["filter_applied", "free", {}]]) {
     assert.equal(parseEvent({ ...ui(name, detail), ...extra, version: "99.0.0" }), null, `${name} from a test build`);

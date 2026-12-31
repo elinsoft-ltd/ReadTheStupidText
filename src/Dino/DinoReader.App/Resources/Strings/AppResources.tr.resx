@@ -349,8 +349,8 @@
   <data name="Sub_Monthly" xml:space="preserve"><value>Ücretsiz deneyin, sonra ayda {0}</value></data>
   <data name="Sub_Yearly" xml:space="preserve"><value>Ücretsiz deneyin, sonra yılda {0}</value></data>
   <data name="Sub_Terms" xml:space="preserve"><value>Yeni aboneler için 7 gün ücretsiz. Sonrasında, mağaza hesabınızdan iptal edene kadar gösterilen fiyattan her ay veya her yıl kendiliğinden yenilenir. İstediğiniz zaman iptal edin.</value></data>
-  <data name="Sub_TermsLink" xml:space="preserve"><value>Kullanım koşulları</value></data>
-  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Gizlilik politikası</value></data>
+  <data name="Sub_TermsLink" xml:space="preserve"><value>Koşullar</value></data>
+  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Gizlilik</value></data>
   <data name="Sub_Manage" xml:space="preserve"><value>Aboneliği yönet</value></data>
   <data name="Sub_Active" xml:space="preserve"><value>Abonesiniz. Her kitap açık.</value></data>
   <data name="Sub_Again" xml:space="preserve"><value>Yeniden abone ol</value></data>

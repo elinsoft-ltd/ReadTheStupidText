@@ -375,8 +375,8 @@
   <data name="Sub_Monthly" xml:space="preserve"><value>Prova gratis, poi {0} al mese</value></data>
   <data name="Sub_Yearly" xml:space="preserve"><value>Prova gratis, poi {0} all’anno</value></data>
   <data name="Sub_Terms" xml:space="preserve"><value>7 giorni gratis per i nuovi abbonati. Poi si rinnova da solo ogni mese o ogni anno al prezzo indicato, finché non disdici dal tuo account dello store. Disdici quando vuoi.</value></data>
-  <data name="Sub_TermsLink" xml:space="preserve"><value>Condizioni d’uso</value></data>
-  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Informativa sulla privacy</value></data>
+  <data name="Sub_TermsLink" xml:space="preserve"><value>Condizioni</value></data>
+  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Privacy</value></data>
   <data name="Sub_Manage" xml:space="preserve"><value>Gestisci l’abbonamento</value></data>
   <data name="Sub_Active" xml:space="preserve"><value>Sei abbonato. Tutti i libri sono aperti.</value></data>
   <data name="Sub_Again" xml:space="preserve"><value>Abbonati di nuovo</value></data>

@@ -543,6 +543,48 @@ public class PictureTextBookTests
         Assert.Equal(40, PictureTextBook.SettleTarget(new TextLines([], [], []), 40, 113, 10, 200));
     }
 
+    // Slice 794: text-card-cut-lines.yaml drags 20% of a sideways phone in 2 s and flings 30% in 150 ms; the log names each.
+    [Theory]
+    [InlineData(40, 2000, CardGesture.Drag)]
+    [InlineData(700, 150, CardGesture.Fling)]
+    [InlineData(700, 48, CardGesture.Fling)] // the card's end stops it early
+    public void Gesture_IsToldByTheCardsSpeed(int dpPerSecond, int forMs, CardGesture expected)
+    {
+        var watch = new CardGestureWatch();
+        Move(watch, 1000, 0, dpPerSecond, forMs);
+
+        Assert.Equal(expected, watch.Take());
+        Assert.Equal(CardGesture.None, watch.Take());
+    }
+
+    [Fact]
+    public void Gesture_ASlowDragThatStallsAndCatchesUp_IsStillADrag()
+    {
+        var watch = new CardGestureWatch();
+        Move(watch, 1000, 0, 40, 500);
+        watch.Moved(1800, 32); // no event for 300 ms, then the whole way at once
+
+        Assert.Equal(CardGesture.Drag, watch.Take());
+    }
+
+    [Fact]
+    public void Gesture_AfterARest_IsANewOne()
+    {
+        var watch = new CardGestureWatch();
+        Move(watch, 1000, 0, 700, 150);
+        Move(watch, 3000, 300, 40, 500); // nobody asked in between, and the card stood elsewhere
+
+        Assert.Equal(CardGesture.Drag, watch.Take());
+    }
+
+    private static void Move(CardGestureWatch watch, long from, double y, int dpPerSecond, int forMs)
+    {
+        for (int ms = 0; ms <= forMs; ms += 16)
+        {
+            watch.Moved(from + ms, y + (dpPerSecond * ms / 1000.0));
+        }
+    }
+
     [Fact]
     public void Settle_AfterADrag_WaitsForTheFingerThenScrollsOnceAndRests()
     {
