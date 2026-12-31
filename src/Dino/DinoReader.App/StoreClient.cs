@@ -312,6 +312,12 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 
 	private static readonly HttpClient Http = new(new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false }) { Timeout = Timeout.InfiniteTimeSpan };
 
+	// Slice 789 part E: ONLY the list call asks for gzip and Brotli, and only on Windows, whose handler does not ask by itself. Android's handler and iOS's NSUrlSession already ask and unpack on their own
+	// (Android stops unpacking by itself if the app sets the request header or the handler option; NSUrlSessionHandler ignores the option), so there the list call keeps Http untouched. Downloads always use Http: plain bytes and a length.
+	private static readonly HttpClient ListHttp = OperatingSystem.IsWindows()
+		? new HttpClient(new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false, AutomaticDecompression = System.Net.DecompressionMethods.GZip | System.Net.DecompressionMethods.Brotli }) { Timeout = Timeout.InfiniteTimeSpan }
+		: Http;
+
 	/// <summary>Where the store and the book update check report that they fell back (Slice 273 part C); counts nothing when the app gave no sink.</summary>
 	public IFallbackSink Fallbacks { get; } = fallbacks ?? NoFallbackSink.Instance;
 
@@ -547,7 +553,7 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 		{
 			using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
 			timeout.CancelAfter(ListTimeout);
-			using GuardedResponse response = await GetGuardedAsync(ListPath, timeout.Token);
+			using GuardedResponse response = await SendResendingAsync(withProof => RequestFor(ListPath, withProof), timeout.Token, ListHttp);
 			response.Message.EnsureSuccessStatusCode();
 			string json = await ReadCappedTextAsync(response, timeout.Token);
 			IReadOnlyList<StoreItem> parsed = ParseListing(json, out int skipped, out int languagesCut);
@@ -1479,17 +1485,18 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 		SendResendingAsync(withProof => RequestFor(path, withProof), cancel);
 
 	// Slice 773 A2: a kept book's request carries the proof AND the kept header; after a 503 or 429 to such a request it is sent ONCE more with the header alone (the Worker serves that). The first response is disposed.
-	private static async Task<GuardedResponse> SendResendingAsync(Func<bool, HttpRequestMessage> create, CancellationToken cancel)
+	private static async Task<GuardedResponse> SendResendingAsync(Func<bool, HttpRequestMessage> create, CancellationToken cancel, HttpClient? client = null)
 	{
+		HttpClient http = client ?? Http; // Slice 789 part E: only the list call passes the compressed client
 		TimeSpan headerWait = StallGuardedRead.HeaderTimeout(StallTimeout);
-		GuardedResponse first = await StallGuardedRead.SendAsync(Http, () => create(true), headerWait, cancel);
+		GuardedResponse first = await StallGuardedRead.SendAsync(http, () => create(true), headerWait, cancel);
 		if (!ShouldResend(first, cancel))
 		{
 			return first;
 		}
 
 		first.Dispose();
-		return await StallGuardedRead.SendAsync(Http, () => create(false), headerWait, cancel);
+		return await StallGuardedRead.SendAsync(http, () => create(false), headerWait, cancel);
 	}
 
 	private static bool ShouldResend(GuardedResponse response, CancellationToken cancel) =>
@@ -1591,7 +1598,7 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 
 	private static async Task<string> ReadCappedTextAsync(GuardedResponse guarded, CancellationToken cancel)
 	{
-		StoreDownloadRun.ThrowIfOverCap(guarded.Message.Content.Headers.ContentLength, KnownListing.MaxListBytes, ListTooLargeMessage);
+		StoreDownloadRun.ThrowIfOverCap(guarded.Message.Content.Headers.ContentLength, KnownListing.MaxListBytes, ListTooLargeMessage); // Slice 789 part E: after unpacking the length is absent (passes); the read below counts the unpacked bytes against the same cap
 
 		await using Stream body = await guarded.OpenBodyAsync(StallTimeout, cancel);
 		return await StoreBodyReader.ReadTextAsync(body, KnownListing.MaxListBytes, BufferBytes, ListTooLargeMessage, cancel);

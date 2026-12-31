@@ -125,6 +125,14 @@ By the planning session:
 **E. Windows asks for the list compressed**
 
 *In progress (claimed).*
+
+## Built (part E, batch 1, 2026-12-31)
+
+- Built: in `StoreClient.cs` a second client `ListHttp` (same cookie, redirect and timeout settings as `Http`, plus gzip and Brotli unpacking) used by the list call alone, on Windows only; on iPhone and Android `ListHttp` is `Http` itself. `SendResendingAsync` takes an optional client (the resend, stall guard, headers and list timeout are unchanged); every other call passes none and keeps `Http`. After unpacking the length is absent, so `ThrowIfOverCap` passes it and the body read counts the unpacked bytes against `MaxListBytes`. No `Accept-Encoding` is set by hand anywhere.
+- Sources read: dotnet/macios `NSUrlSessionHandler.cs` (decompression is automatic, the `AutomaticDecompression` setter does nothing, "no way to turn it off"); dotnet/android `AndroidMessageHandler.cs` (Java unpacks by itself unless the app sets the header or `AutomaticDecompression`, which makes the handler unpack itself). Hence nothing is done there.
+- Tests: `ListCompressionTests` has the source checks (download client has no decompression, list client settings, no hand-set header, only the list call uses the list client); they pass.
+- **Not done, scope stop:** the loopback-server tests (gzip, Brotli, plain, over-cap, downloads send no header) need the client settings in a small pure file the test project compiles (new `src/Dino/DinoReader.App/StoreListClient.cs` and a `Compile Include` in `tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj`). Both paths are claimed by the open Slice 794 (`src/Dino/**`, `tests/**`), so they are not on part E's Touches. `StoreClient.cs` is not built here (MAUI). The Windows VM size read is left for the PC. E1 stays unticked.
+
 **Touches, part E:** `src/Dino/DinoReader.App/StoreClient.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/ListCompressionTests.cs` (new) (over 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** none
 
