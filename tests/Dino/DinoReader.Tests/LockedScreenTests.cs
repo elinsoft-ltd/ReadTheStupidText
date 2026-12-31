@@ -95,12 +95,27 @@ public sealed class LockedScreenTests
     public void A_tap_on_a_book_not_owned_never_reaches_the_grown_ups_lock()
     {
         string source = SourceText.Read(Shelf);
-        string tap = SourceText.BodyOf(source, "OpenShelfCoverAsync") + SourceText.BodyOf(source, "OpenShelfPreviewAsync") + SourceText.BodyOf(source, "DownloadAndOpenAsync") + SourceText.BodyOf(source, "SayPreviewUnavailable");
+        string tap = SourceText.BodyOf(source, "OpenShelfCoverAsync") + SourceText.BodyOf(source, "OpenShelfPreviewAsync") + SourceText.BodyOf(source, "DownloadAndOpenAsync") + SourceText.BodyOf(source, "OpenLandedAsync") + SourceText.BodyOf(source, "SayPreviewUnavailable");
 
         Assert.NotEmpty(tap);
         Assert.DoesNotMatch(@"_gate\b|ToggleLock|\.Enter\(|SelectTab|RequestAsync", tap);
         Assert.Contains("_gate.RequestAsync(Navigation, GateOrigin.PreviewEnd)", SourceText.BodyOf(source, "ForGrownUpsAsync")); // the one place the lock is asked for: after "For grown-ups"
         Assert.Equal(1, Regex.Matches(source, @"_gate\.RequestAsync").Count);
+    }
+
+    // Slice 794: BusyGuard drops other actions, so the download must not hold it (the lock, the other covers and Back stay usable); the guard is taken to open the landed book, and "free" is asked inside it.
+    [Fact]
+    public void A_shelf_download_holds_no_busy_guard_and_only_the_opening_takes_it()
+    {
+        string source = SourceText.Read(Shelf);
+        string download = SourceText.BodyOf(source, "DownloadAndOpenAsync");
+        string open = SourceText.BodyOf(source, "OpenLandedAsync");
+
+        Assert.Contains("ShelfTapResult.Download => DownloadAndOpenAsync(item!)", SourceText.BodyOf(source, "OpenShelfCoverAsync"));
+        Assert.InRange(download.IndexOf("_opening.Add(item.Id)", StringComparison.Ordinal), 0, download.IndexOf("await ", StringComparison.Ordinal)); // a double tap is dropped before anything waits
+        Assert.True(download.IndexOf("AddFromStoreAsync", StringComparison.Ordinal) < download.IndexOf("_busy.RunAsync(() => OpenLandedAsync(landed))", StringComparison.Ordinal));
+        Assert.Single(Regex.Matches(download, @"_busy\."));
+        Assert.Matches(@"if \(_appeared && !_mode\.IsGrownUp && !_wait\.IsActive && ShelfFreeForSwap\(busy: false\)\)[^\n]*\n\s*\{\s*await ReadFromShelfAsync\(landed\);", open);
     }
 
     [Fact]
