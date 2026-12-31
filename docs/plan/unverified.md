@@ -38,6 +38,15 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 775: Dino: new books on the child's shelf, the preview's end, the book page (part D) ([slice](slices/775-dino-shelf-preview-book-page.md))
+- [phone] `store-preview`, `subscription-renew` and `dino-plus-page` on the S21.
+- [phone] The book page's look on a 360 x 640 phone with the offer, long translations (de, ru, fa, ar) and large text.
+- [phone] A real cover on "Thank you!" on Android (the flow's test store has none; Windows showed one).
+- [phone] Tablet emulator: `store-preview`, `store-fold`, `store-server-errors`, `dino-plus-page`.
+- [cloud] The iOS compile and, on the iPhone simulator, `ios-store-thank-you`, `ios-preview-language`, `ios-store-not-for-sale`, `ios-store-prices-retry`, `ios-store-ownership-silent`, `ios-store-payments-blocked`, `ios-store-purchase-finishing` (needs an iOS build and a simulator run, `dinoreader-ios-sim.yml`).
+- [session] A real purchase with a test account ending on "Thank you!".
+- [session] The Worker's side (`worker/events/dino.ts`, `lists.ts`) is not live until a merge to `main` without the CI skip marker deploys the Worker (the Workers Builds check on the merge read `skipped`); until then the server drops `book_offer_state` and `after_purchase_choice`.
+
 ### Slice 775: Dino: new books on the child's shelf, the preview's end, the book page (part B) ([slice](slices/775-dino-shelf-preview-book-page.md))
 - [session] The route `/api/stories/apple-prices?country=GBR` is not live until a merge to `main` without the CI skip marker deploys the Worker; then it answers a real offer once the daily price job has stored one.
 - [session] On an iPhone build: the `price fields` trace line shows `storefront=GBR` and `normal=True` for a book with a running offer (needs the live route and a running offer; seen 2026-12-31 on the iPhone simulator, run 52917715340: `storefront=USA`).

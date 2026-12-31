@@ -4,6 +4,19 @@ Findings the reviewers marked small and nobody promoted, moved here from each me
 
 All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/750-dino-feedback-loop-2026-12-24-leftovers.md`, item A5): 8 were already fixed and deleted, 388 are in its parts B to U. Lines held by Slice 704 part A, 719 or 746 stay in those slices' files. The lines open on 2026-12-30 are in Slice 780. A new section goes below, newest first.
 
+### Slice 775: Dino: new books on the child's shelf, the preview's end, the book page (part D)
+
+- `tests/Dino/DinoReader.Tests/ThankYouTests.cs:81` the new wiring test matches source text and passes even if the `OnModeChanged` refresh is removed (`reviews/s775d-medium-2.md` #1)
+- `src/Dino/DinoReader.App/Store/StorePage.ThankYou.cs:102` the shelf is rebuilt at lock time, when the just bought book's download may not have finished; unconfirmed (`reviews/s775d-medium-2.md` #2)
+- `src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs:76` `JustBoughtBooks` is never cleared, so every later shelf rebuild in the run puts the same books first again (`reviews/s775d-medium-2.md` #3)
+- `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:303` `FillBookBlurb` and `FillBookFlags` still set the headings' visibility; only the hidden right column keeps them off a one-pane page (`reviews/s775d-medium-3.md` #3)
+- `src/Dino/DinoReader.App/Testing/DinoTestCommands.Purchases.cs:128` an `offer=` entry for an unknown book name adds nothing and the Debug hook still logs ok (`reviews/s775d-medium-3.md` #4)
+- `src/Dino/DinoReader.App/StorePage.xaml:458` the "This book" card is probably about 6 dp taller than the mock for a plain price; unconfirmed (`reviews/s775d-medium-3.md` #5)
+- `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:401` `PlaceBlurbInButtons` removes and inserts the blurb again on every full redraw of a phone's book page (`reviews/s775d-medium-4.md` #1)
+- `src/Dino/DinoReader.App/StorePage.xaml:463` `BookBuyButton` grows by 4 and makes the "This book" card 4 taller than the mock (`reviews/s775d-medium-6.md` #2)
+- `.maestro/dino/store-thank-you.yaml:163` `index: 0` on `StoryTileTitle` does not prove the first place on the shelf; the Windows check does (fixer report)
+- `src/Dino/DinoReader.App/StorePage.xaml:741` on two panes the pane line draws 1 px over "Thank you!" (fixer report)
+
 ### Slice 775: Dino: new books on the child's shelf, the preview's end, the book page (part B)
 
 - src/Dino/DinoReader.Core/BookPrice.cs:257 `AskAsync` clears `_asking` only after a narrow catch; an unlisted exception keeps the country blocked for the session. Nothing shipped throws one: `AskAsync` in `AppleOfferClient` already turns Http, IO, timeout and cancel into null, and its Uri is a constant. If a platform handler ever throws another type (for example an ObjectDisposedException in a cancel race), `GBR` stays in `_asking`, `Ask` returns early for good, and the iPhone shows the plain price until restart. Fix: `try`/`finally` around the `_asking.Remove`, and a broad catch with a `// no-fallback:` reason. (reviews/s775b-b1-high.md #1) Not fixed: small, listed only by the gate's triage. Effect if it happened: that country's offers are not asked again until the app restarts, and the plain price shows.
