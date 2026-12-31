@@ -655,11 +655,16 @@ Checks: `test-map.mjs run` on `963e68a84`: `scripts-node-owner` passed on the PC
 
 - [session] After a Workers Builds run of `main` succeeds, one run of `dino-book-prices.yml` is green and D1 `dino-stats` `product_prices` holds a normal price of every paid book for Apple and Google in GB.
 
+#### From review (part C)
+
 Part C (PR #2886). Findings files:
 
 - `D:/ReadTheStupidText-worktrees/reviews/s786c-b1-high.md`: high on `02d7187a`, 1 important, fixed in `f0d7388c` (the privacy page did not mention the new rows; fixed in both repos, site PR https://github.com/elinsoft-ltd/elinsoft-site/pull/29); 4 small.
 - `D:/ReadTheStupidText-worktrees/reviews/s786c-b1-medium.md`: medium on `f0d7388c`, 0 important, 2 small.
 - `D:/elinsoft-site-worktrees/reviews/s786c-medium.md`: medium on the site PR, 0 important, 1 small.
+- `D:/ReadTheStupidText-worktrees/reviews/s786c-check.md`: medium on the PR head after the docs commit; its result is in the PR body.
+
+Third review: the merge gate could not match the check pass to the fix, because the fixed file `site/dino/privacy.html` was not in the PR at review 1 and this slice file changed again after the check pass.
 
 *From review:*
 
