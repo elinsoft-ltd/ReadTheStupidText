@@ -1,8 +1,13 @@
 // Run: node --test tools/dino/paperbacks/paperbacks.test.mjs (Slice 775 part E). Network and database are fakes; no live data, no internet.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-import { Page, deleteSql, judgePage, planWrite, run, shortenLink, showLines, upsertSql } from "./paperbacks.mjs";
+import { Page, deleteSql, judgePage, planWrite, readStories, run, shortenLink, showLines, upsertSql, writeSql } from "./paperbacks.mjs";
 
 const ID = "a".repeat(32);
 const stories = [{ id: ID, title: "Moon Fox", language: "en", titles: { de: "Mondfuchs" }, paperbacks: { en: "https://amazon.co.uk/dp/B0TEST0001" } }, { id: "b".repeat(32), title: "Sun Hare", language: "en" }];
@@ -67,6 +72,45 @@ test("dry run, remove and show", async () => {
   await run(["show"], shown);
   assert.deepEqual(shown.log.said, showLines(stories));
   assert.deepEqual(shown.log.said, [`${ID}\tMoon Fox\ten\thttps://amazon.co.uk/dp/B0TEST0001`]);
+});
+
+test("the SQL reaches wrangler as one argument in a real child process", () => {
+  const folder = mkdtempSync(join(tmpdir(), "paperbacks-"));
+  try {
+    const echo = join(folder, "wrangler.mjs"); // stands in for wrangler: it writes down the arguments it got
+    const got = join(folder, "args.json");
+    writeFileSync(echo, `import { writeFileSync } from "node:fs"; writeFileSync(${JSON.stringify(got)}, JSON.stringify(process.argv.slice(2)));`);
+    const sql = upsertSql(ID, "de", "https://www.amazon.de/dp/B0TEST0002", "2026-12-31T10:00:00.000Z");
+    writeSql(sql, echo);
+    assert.deepEqual(JSON.parse(readFileSync(got, "utf8")), ["d1", "execute", "dino-stats", "--remote", "--command", sql]);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test("a bad answer of the live list is an error in words", async () => {
+  const answers = [async () => { throw new TypeError("fetch failed"); }, async () => ({ ok: false, status: 503, json: async () => ({ stories: [] }) }), async () => ({ ok: true, status: 200, json: async () => ({ error: "x" }) }), async () => ({ ok: true, status: 200, json: async () => JSON.parse("<html>") })];
+  for (const answer of answers) await assert.rejects(readStories(answer), /could not read the live list .*: try again/);
+  assert.deepEqual(await readStories(async () => ({ ok: true, status: 200, json: async () => ({ stories }) })), stories);
+});
+
+test("a bad answer while waiting after a write means not shown yet, never a failed write", async () => {
+  let reads = 0;
+  const fake = deps({ list: () => { if (reads++ > 0) throw new Error("could not read the live list"); return stories; } });
+  assert.equal(await run(["add", "Moon Fox", "de", "https://amazon.de/dp/B0TEST0002"], fake), 2);
+  assert.equal(fake.log.sql.length, 1);
+  assert.match(fake.log.said.at(-1), /^written, but/);
+});
+
+// The script itself, with a fake fetch loaded before it and a process.exit that says it was called (it crashes Node on Windows after a real fetch).
+test("the script ends on its own with its exit code, never through process.exit", () => {
+  const script = fileURLToPath(new URL("./paperbacks.mjs", import.meta.url));
+  for (const [answer, code, words] of [["{ ok: true, status: 200, json: async () => ({ stories: [] }) }", 0, /^$/], ["{ ok: false, status: 500 }", 1, /could not read the live list .*500/]]) {
+    const preload = `data:text/javascript,process.exit = () => process.reallyExit(99); globalThis.fetch = async () => (${answer});`;
+    const done = spawnSync(process.execPath, ["--import", preload, script, "show"], { encoding: "utf8" });
+    assert.equal(done.status, code, done.stderr);
+    assert.match(done.stderr.trim(), words);
+  }
 });
 
 test("rows are built only from checked parts", () => {

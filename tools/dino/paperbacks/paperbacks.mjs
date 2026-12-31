@@ -4,11 +4,13 @@
 //   node tools/dino/paperbacks/paperbacks.mjs change ...   (the same as add: the one row of that book and language is replaced)
 //   node tools/dino/paperbacks/paperbacks.mjs remove <book name or id> <language>
 //   node tools/dino/paperbacks/paperbacks.mjs show        (every link of the live list, for a copy)
-// The database is reached the way worker/apply-d1-schema.mjs reaches it: `wrangler d1 execute dino-stats --remote` with the owner's own wrangler login.
+// The database is reached the way worker/compare-book-lists.mjs reaches it: node runs wrangler's own script (no shell), `d1 execute dino-stats --remote`,
+// with the owner's own wrangler login.
 // No secret is read or printed. Link checking, shortening and row building are pure functions; the network and the database are injected (tests use fakes).
 
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { wranglerCommand } from '../../../.github/scripts/r2-wrangler.mjs';
 
 export const LIST_URL = 'https://dinoreader.sirous.uk/api/stories';
 export const DATABASE = 'dino-stats';
@@ -89,7 +91,8 @@ export async function planWrite({ stories, fetchPage, name, language, link, unch
 /** Reads the live list until `done(stories)` holds; returns whether it did. */
 export async function waitForList({ readList, done, sleep, polls = POLLS, waitMs = POLL_WAIT_MS }) {
     for (let attempt = 0; attempt < polls; attempt += 1) {
-        if (done(await readList())) return true;
+        const stories = await readList().catch(() => null); // a bad answer after a write is "not shown yet", never a failed write
+        if (stories && done(stories)) return true;
         await sleep(waitMs);
     }
     return false;
@@ -129,10 +132,27 @@ async function confirmed(deps, bookId, test, words) {
     return seen ? 0 : 2;
 }
 
-// ---- the real network and database (never used by a test) ----
+// ---- the real network and database (a test hands them a fake fetch and a stand-in for wrangler) ----
+
+/** The stories of the live list; no answer, an error status or an answer without them throws with the reason in words. */
+export async function readStories(fetchList = fetch) {
+    const unreadable = (what) => new Error(`could not read the live list ${LIST_URL} (${what}): try again in a few minutes`);
+    const response = await fetchList(LIST_URL, { headers: { accept: 'application/json' } }).catch(() => { throw unreadable('no answer'); });
+    if (!response.ok) throw unreadable(`it answered ${response.status}`);
+    const stories = (await response.json().catch(() => null))?.stories;
+    if (!Array.isArray(stories)) throw unreadable('the answer holds no books');
+    return stories;
+}
+
+/** Runs one statement on the live database. Each argument reaches wrangler whole: with a shell (`npx` through cmd.exe on Windows) the SQL was split at every space. */
+export function writeSql(sql, binPath) {
+    const { command, args } = wranglerCommand(['d1', 'execute', DATABASE, '--remote', '--command', sql], process.execPath, binPath);
+    const done = spawnSync(command, args, { stdio: 'inherit' });
+    if (done.status !== 0) throw new Error('wrangler could not write the row (is wrangler logged in with d1 write?)');
+}
 
 export const realDeps = {
-    readList: async () => (await (await fetch(LIST_URL, { headers: { accept: 'application/json' } })).json()).stories,
+    readList: () => readStories(),
     fetchPage: async (url) => {
         try {
             const response = await fetch(url, { redirect: 'follow', headers: { 'user-agent': 'Mozilla/5.0 (paperback-links check)', 'accept-language': 'en' }, signal: AbortSignal.timeout(20_000) });
@@ -141,15 +161,13 @@ export const realDeps = {
             return [0, '']; // no-fallback: no answer is "could not confirm", said in words by planWrite
         }
     },
-    runSql: async (sql) => {
-        const done = spawnSync('npx', ['wrangler', 'd1', 'execute', DATABASE, '--remote', '--command', sql], { stdio: 'inherit', shell: process.platform === 'win32' });
-        if (done.status !== 0) throw new Error('wrangler could not write the row (is wrangler logged in with d1 write?)');
-    },
+    runSql: async (sql) => writeSql(sql),
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     now: () => new Date().toISOString(),
     say: (line) => console.log(line),
 };
 
+// The exit code is set and Node ends on its own: process.exit() right after a fetch crashes Node on Windows (a libuv assertion, exit 127).
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-    run(process.argv.slice(2), realDeps).then((code) => process.exit(code), (error) => { console.error(error.message); process.exit(1); });
+    run(process.argv.slice(2), realDeps).then((code) => { process.exitCode = code; }, (error) => { console.error(error.message); process.exitCode = 1; });
 }

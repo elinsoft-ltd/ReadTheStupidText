@@ -259,7 +259,8 @@ public partial class StorePage
 
 	// Slice 775 part E (mock Paper): "Buy the paperback, On Amazon", under the book's buttons. The choice is DinoReader.Core's (PaperbackLink.Choose: the story language's link, else the English one, "in English"; none, no row);
 	// this only draws it, so a story-language change (which draws the header again) moves the row with it. It opens in the system browser on every platform; the address is checked again here, and a link the app does not accept shows no row.
-	private const double PaperbackRowHeight = 60;
+	private const double PaperbackRowMinHeight = 60;
+	private const double PaperbackIconStroke = 2.2;
 	private const double PaperbackRowRadius = 18;
 	private const double PaperbackTitleSize = 15;
 	private const double PaperbackShopSize = 12.5;
@@ -311,13 +312,16 @@ public partial class StorePage
 		_bookPaperbackTitle = new Label { FontSize = PaperbackTitleSize, FontAttributes = FontAttributes.Bold, TextColor = BookPriceInk };
 		_bookPaperbackShop = new Label { FontSize = PaperbackShopSize, TextColor = Color.FromArgb("#5a5470") };
 		var words = new VerticalStackLayout { Spacing = 0, VerticalOptions = LayoutOptions.Center, Children = { _bookPaperbackTitle, _bookPaperbackShop } };
-		var outside = new Label { Text = "↗", FontSize = PaperbackTitleSize, TextColor = Color.FromArgb("#5a5470"), VerticalOptions = LayoutOptions.Center };
-		var grid = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 12 };
-		grid.Add(words, 0);
-		grid.Add(outside, 1);
+		var book = new IconView { Kind = IconKind.Paperback, Color = BookPriceInk, Size = 24, StrokeWidth = PaperbackIconStroke, VerticalOptions = LayoutOptions.Center };
+		var outside = new IconView { Kind = IconKind.OpensOutside, Color = Color.FromArgb("#5a5470"), Size = 18, StrokeWidth = PaperbackIconStroke, VerticalOptions = LayoutOptions.Center };
+		var grid = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 12 };
+		grid.Add(book, 0);
+		grid.Add(words, 1);
+		grid.Add(outside, 2);
 		var row = new Border
 		{
-			AutomationId = "StoreBookPaperback", HeightRequest = PaperbackRowHeight, Padding = new Thickness(14, 0), BackgroundColor = Colors.White, Stroke = Color.FromArgb("#e6dcc8"), StrokeThickness = 1.5,
+			// At least the mock's height, never a fixed one: larger system text or a long translation makes the two lines taller.
+			AutomationId = "StoreBookPaperback", MinimumHeightRequest = PaperbackRowMinHeight, Padding = new Thickness(14, 8), BackgroundColor = Colors.White, Stroke = Color.FromArgb("#e6dcc8"), StrokeThickness = 1.5,
 			StrokeShape = new RoundRectangle { CornerRadius = PaperbackRowRadius }, Content = grid,
 		};
 		SemanticProperties.SetHint(row, string.Empty);

@@ -117,6 +117,32 @@ public class PaperbackLinkTests
         Assert.Matches(@"if \(await Launcher\.Default\.OpenAsync\(new Uri\(choice\.Url\)\)\)\s*\{\s*_usage\.RecordShelfBook\(UsageEventName\.PaperbackOpened, item\.Id, item\.Language, choice\.Language\);", page);
     }
 
+    // Mock Paper.dc.html: a 24 open book, the two lines, an 18 box-and-arrow, both stroked 2.2.
+    [Fact]
+    public void TheRowsIconsAreTheMocks()
+    {
+        string page = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Store", "StorePage.BookPage.cs"));
+        string icons = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "IconView.cs"));
+
+        Assert.Matches(@"new IconView \{ Kind = IconKind\.Paperback, Color = BookPriceInk, Size = 24, StrokeWidth = PaperbackIconStroke,", page);
+        Assert.Matches(@"new IconView \{ Kind = IconKind\.OpensOutside, Color = Color\.FromArgb\(""#5a5470""\), Size = 18, StrokeWidth = PaperbackIconStroke,", page);
+        Assert.Matches(@"PaperbackIconStroke = 2\.2;", page);
+        Assert.Matches(@"grid\.Add\(book, 0\);\s*grid\.Add\(words, 1\);\s*grid\.Add\(outside, 2\);", page);
+        Assert.Contains("[IconKind.Paperback] = \"M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z M5 17a3 3 0 0 1 3-3h10\"", icons);
+        Assert.Contains("[IconKind.OpensOutside] = \"M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5\"", icons);
+        Assert.Matches(@"ExactGridKinds = \[[^\]]*IconKind\.Paperback, IconKind\.OpensOutside", icons);
+    }
+
+    // Larger system text or a long translation makes the two lines taller than the mock's 60: the row may grow, never clip.
+    [Fact]
+    public void TheRowHasAMinimumHeightNeverAFixedOne()
+    {
+        string page = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Store", "StorePage.BookPage.cs"));
+
+        Assert.Matches(@"MinimumHeightRequest = PaperbackRowMinHeight,", page);
+        Assert.DoesNotMatch(@"(?<!Minimum)HeightRequest = PaperbackRow", page);
+    }
+
     private static string RepoRoot()
     {
         string root = AppContext.BaseDirectory;
