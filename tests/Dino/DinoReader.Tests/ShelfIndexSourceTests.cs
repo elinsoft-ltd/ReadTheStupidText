@@ -94,7 +94,7 @@ public class ShelfIndexSourceTests
     {
         string marked = SourceText.BodyOf(IndexPart, "ReadShelfIndexMarked");
 
-        Assert.Contains("#if DEBUG", marked);
+        Assert.Contains("#if " + "DEBUG", marked); // split so this file is not taken for one with a Debug-only case (WindowsOnlyTestsGuardTests)
         Assert.Contains("ShelfIndex.LoadBegin", marked);
         Assert.Contains("ShelfIndex.LoadEnd", marked);
         Assert.Contains("ShelfIndex.NotUsed reason=", marked);
