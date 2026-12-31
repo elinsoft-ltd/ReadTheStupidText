@@ -81,7 +81,8 @@ export function parseLabel(header: string | null): ParsedLabel {
   const parts = (header ?? "").split("/");
   if (parts.length !== 3) return { platform: null, build: BuildKind.Unknown };
   const platform = [ClientKind.Ios, ClientKind.Android, ClientKind.Windows].find((kind) => kind === parts[0]) ?? null;
-  const build = parts[2] === BuildKind.Release ? BuildKind.Release : parts[2] === BuildKind.Test ? BuildKind.Test : BuildKind.Unknown;
+  const real = parts[2] === BuildKind.Release && platform !== null; // a label with a platform we do not know is unreadable, so never `release`
+  const build = real ? BuildKind.Release : parts[2] === BuildKind.Test ? BuildKind.Test : BuildKind.Unknown;
   return { platform, build };
 }
 
