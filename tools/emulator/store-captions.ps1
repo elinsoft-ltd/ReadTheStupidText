@@ -94,7 +94,7 @@ function Get-ShotKey([string]$FileName, [string]$App, [string]$Form) {
 }
 
 # Pure: the caption key of a shot key: an extra file of the same screen in another language (4-language-ja) uses the caption of its screen (4-language).
-function Get-CaptionKey([string]$ShotKey) { return ($ShotKey -replace '^(\d+-[a-z]+)-[a-z]{2}$', '$1') }
+function Get-CaptionKey([string]$ShotKey) { return ($ShotKey -replace '^(\d+-[a-z]+)-[a-z]{2,3}$', '$1') }   # the same suffix rule as Get-PerLanguageScreen
 
 # Slice 750 item 2: the screens whose app text follows the language, so the raw picture is taken once per language (store-<app>-<form>-<n>-<screen>-<lang>.png) beside the shared one.
 # Only these screens: a name ending in a language code is otherwise a normal extra picture for every set (4-language-ja).
