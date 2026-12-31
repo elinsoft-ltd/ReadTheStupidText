@@ -81,6 +81,10 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | Iris | ایریس | Iris | north-wind-and-sun (the rainbow in Greek myth) |
 | the Sun (the character) | خورشید | Khorshid | north-wind-and-sun (no short vowel to mark; the «و» is silent) |
 | the Traveller | مُسافِر | Mosāfer | north-wind-and-sun |
+| Mahir (the old monkey king) | ماهِر | Māher | monkey-and-turtle (the name in the Arabic original; kasra on the «ه») |
+| Turtle | لاک‌پشت | Lāk-posht | monkey-and-turtle (as in tortoise-and-hare; his wife is «خانومِ لاک‌پشت», "my Wife" is «خانومم») |
+| the Neighbour (a turtle) | همسایه | Hamsāye | monkey-and-turtle |
+
 ## Words
 
 | English | Use | Never | Why |
@@ -160,3 +164,10 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | tickle, "That tickles!" | «قِلقِلَک» (with its vowel marks, in every form: «قِلقِلَک داد»، «قِلقِلَکم میاد») | an unmarked «قلقلک» | the voice reads "gholgholak"; it must be "ghelghelak": "it is being read as \"gholgholak\" but it should be read as \"ghelghelak\"" (owner, 2026-12-18, review page of batch 2, page 10, found in billy-goats-gruff page 10: «ها ها ها! قلقلکم میاد!»; the word also stands in destination-seagull-island and love-from-seagull-island) |
 | sly, cheeky | «ناقُلا» (with its vowel mark) | an unmarked «ناقلا» | the voice reads "naaghela"; it must be "naaghola": "should be read \"naaghola\" it reads \"naaghela\"" (owner, 2026-12-29, fox-and-crow page 5) |
 | "her lovely voice", said as "ghashangesho" | text «صدای قشنگِشو», with the spoken spelling «قشنگه‌شو» in the book's `audio-cast.json` (`say`) | the kasra alone | the voice reads "ghashangasho" even with the kasra: "it still reads it wrong. It reads it as "ghashangasho" instead of "ghashangesho"" (owner, 2026-12-29, fox-and-crow page 10) |
+| "You tricked me, so I tricked you back!" | the saying «این به اون دَر!» («تو به من کَلَک زدی، منم به تو کَلَک زدم. این به اون دَر!») | a word-for-word copy alone | the Farsi saying for getting even (writer, monkey-and-turtle, 2026-12-30; not yet heard) |
+| pretend to be ill | «خودِتو بزن به مریضی!» | «وانمود کن مریضی» | what people say (writer, monkey-and-turtle, 2026-12-30; not yet heard) |
+| what's the matter with her? | «چِش شده؟» | an unmarked «چش» | marked so the voice says chesh (writer, monkey-and-turtle, 2026-12-30; not yet heard) |
+| something was not right | «یه جای کار می‌لَنگید!» | a word-for-word copy | the Farsi idiom, marked so the voice says milangid (writer, monkey-and-turtle, 2026-12-30; not yet heard) |
+| that's enough for me | «همین واسه من بَسه!» | an unmarked «بسه» | marked so the voice says base (writer, monkey-and-turtle, 2026-12-30; not yet heard) |
+| throne | تَخت («تَختِ پادشاهیش») | an unmarked «تخت» | the short everyday word (writer, monkey-and-turtle, 2026-12-30; not yet heard) |
+| a heap, a pile | کُپّه («یه کُپّه‌ی گُنده») | an unmarked «کپه» | marked so the voice says koppe (review, monkey-and-turtle page 18, 2026-12-31; not yet heard) |
