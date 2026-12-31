@@ -356,10 +356,12 @@ Start condition: part C has been live for a day, so D2 has rows to test against.
 **Waits for:** A (fills its tables)
 
 - [x] **E1.** Probe, read only, for 2 live books on each store; write here what comes back per country. Apple: `GET /v1/inAppPurchasePriceSchedules/{id}/manualPrices` and `/automaticPrices` (does the normal price stay while an offer runs?). Google: `oneTimeProducts` and their offers, price per region. Microsoft: the add-on's submission; its reference says accounts with per-market prices may get an unknown price step. Also: may the GitHub job's Cloudflare key write to D1? If not, the session gives it that right with the stored key, or the job posts to the Worker with the key of A4.
-- [ ] **E2.** The job, once a day and by hand: reads every paid book's prices and offers with their dates and fills `store_countries` and `product_prices`. It only reads from the stores. A failed store leaves that store's old rows, and the run says which store failed.
-- [ ] **E3.** If Apple does not give the normal price while an offer runs, the job keeps the last normal price it read itself; an offer never overwrites a normal row.
-- [ ] **E4.** The job warns when an offer breaks the EU rule (Directive 98/6/EC, article 6a): the crossed-out price must be the lowest of the 30 days before it.
-- [ ] **E5.** Tests: an offer with dates becomes one offer row beside the normal one; an offer that ended is no longer current; two currencies never mix; Apple's three-letter countries are stored as two letters; a failed store changes nothing.
+- [x] **E2.** The job, once a day and by hand: reads every paid book's prices and offers with their dates and fills `store_countries` and `product_prices`. It only reads from the stores. A failed store leaves that store's old rows, and the run says which store failed.
+- [x] **E3.** If Apple does not give the normal price while an offer runs, the job keeps the last normal price it read itself; an offer never overwrites a normal row.
+- [x] **E4.** The job warns when an offer breaks the EU rule (Directive 98/6/EC, article 6a): the crossed-out price must be the lowest of the 30 days before it.
+- [x] **E5.** Tests: an offer with dates becomes one offer row beside the normal one; an offer that ended is no longer current; two currencies never mix; Apple's three-letter countries are stored as two letters; a failed store changes nothing.
+
+*Built (E2 to E5), not run live:* `worker/book-prices.ts` (route `/api/stories/prices`), `.github/scripts/book-prices.mjs` (the job), `dino-book-prices.yml`, with tests. **Not yet verified:** a live run. The PC checks after the release that `product_prices` holds a normal price of every paid book for Apple and Google in GB. The shapes of a dated Apple row, a Google offer (state, start and end time, `relativeDiscount` as a fraction, `absoluteDiscount` as the amount taken off) and Microsoft's `Conditions` dates are read defensively and were never seen live (no offer ran on 2026-12-31); the Google docs host was not reachable from the build session.
 
 **E1, what came back** (2026-12-31 about 02:43Z, read only; books `goldilocks` and `happy_birthday_seagull`; no offer was running on either)
 
