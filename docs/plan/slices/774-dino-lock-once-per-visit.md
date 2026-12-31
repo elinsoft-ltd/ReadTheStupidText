@@ -1,7 +1,7 @@
 ### Slice 774 — Dino: the lock asks once per visit, with a multiplication in words
 **Product:** Dino
 
-*In progress: part A merged as PR #2837 (442a9de53), released first in dino-v1.152.1 (2026-12-31); part B built, PR #2881, not yet in a release. A1 (the real buying sheets on devices) is a check under Not yet verified.*
+*Built: part A merged as PR #2837 (442a9de53), released first in dino-v1.152.1 (2026-12-31); part B merged as PR #2881 (2f068b182, 2026-12-31), not yet in a release. A1 (the real buying sheets on devices) is a check under Not yet verified.*
 
 split-ok: the owner asked on 2026-12-30 to "split the work into slices"; the lock is useful without the new shop.
 
@@ -119,7 +119,7 @@ Decided by this session, shown in the plan the owner answered with "plan it":
 
 **B. The question in words**
 
-*Built (PR #2881), not yet in a release.*
+*Built, merged as PR #2881 (2f068b182), not yet in a release.*
 **Touches, part B:** `src/Dino/DinoReader.Core/GateChallenge.cs` (over 20 lines), `src/Dino/DinoReader.Core/GateKeypad.cs` (over 20 lines), `src/Dino/DinoReader.Core/GateWords.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/GatePage.xaml` (over 20 lines), `src/Dino/DinoReader.App/GatePage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/GrownUpGate.cs` (over 20 lines), `src/Dino/DinoReader.App/Testing/GatePage.GateSolve.cs` (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/Gate*.resx` (new) (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx` (under 20 lines), `tests/Dino/DinoReader.Tests/GateWordsTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/GateKeypadTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/GateNumberWords.json` (new) (over 20 lines), `.maestro/dino/helpers/pass-grown-up-gate.yaml` (over 20 lines), `.maestro/dino/helpers/pass-grown-up-gate-ios.yaml` (over 20 lines), `tools/desktop-vm/checks/dino-gate.ps1` (over 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources.Gate.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/UiUsage.cs` (under 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.GateSolve.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/UpdatePage.cs` (under 20 lines), `src/Dino/DinoReader.App/SonosLinkPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooks/NewBooksFlow.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/PlaylistScreen.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/GalleryTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/UiUsageLockWiringTests.cs` (under 20 lines), `worker/events-ui.test.mjs` (under 20 lines), `.maestro/dino/helpers/hold-grown-up-gate.yaml` (over 20 lines), `.maestro/dino/helpers/hold-grown-up-gate-ios.yaml` (over 20 lines), `tools/desktop-vm/checks/_lib.ps1` (under 20 lines), `tools/desktop-vm/checks/dino-keyboard.ps1` (under 20 lines), `tools/desktop-vm/checks/dino-settings.ps1` (under 20 lines), `STORE.md` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `docs/analytics/events.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines), `tests/Dino/DinoReader.Tests/LocalizedUiTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/LockedScreenTests.cs` (under 20 lines), `src/Dino/DinoReader.App/ScreenReader.cs` (under 20 lines), `src/Dino/DinoReader.Core/GateOrigin.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/UiUsageGateCountsTests.cs` (new) (over 20 lines), `.maestro/dino/new-books-banner.yaml` (over 20 lines), `.maestro/dino/lock.yaml` (under 20 lines), `.maestro/dino/dino-landscape-gate.yaml` (under 20 lines), `.maestro/dino/dino-tablet-upright-cards-gate.yaml` (under 20 lines), `.maestro/dino/ios-landscape-gate.yaml` (under 20 lines), `.maestro/dino/ios-sonos-gate.yaml` (under 20 lines), `.maestro/dino/rate-reminder-card.yaml` (under 20 lines), `tools/desktop-vm/checks/dino-*.ps1` (under 20 lines), `src/Dino/DinoReader.App/GatePage.Keys.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/HoldRingDrawable.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs` (under 20 lines), `src/Dino/DinoReader.App/BackCoverText.cs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/DinoKeyboard.cs` (under 20 lines), `src/Dino/DinoReader.Core/GateLayout.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/NativeDigits.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/DinoKeyMap.cs` (under 20 lines), `src/Dino/DinoReader.Core/OnboardingLayout.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/GateLayoutTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/NativeDigitsTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/UiUsageGatePageTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/DinoKeyMapTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/OnboardingLayoutTests.cs` (under 20 lines), `.maestro/dino/ios-lock-gate-card.yaml` (under 20 lines), `tests/Dino/DinoReader.Tests/SonosLinkWiringTests.cs` (under 20 lines), `tests/Shared/Shared.Tests/AsyncGuardBaseline.txt` (under 20 lines)
 **Waits for:** A (its flows and event lists are the same files)
 
@@ -190,7 +190,7 @@ In `src/Dino/DinoReader.App/CLAUDE.md` (the old wording describes deleted types)
 - In the tour bullet (line 89), drop `TourLockHold`, `TourLock` and the whole "The grown-up lock is never left open" hold text; write: "The tour holds nothing on the lock: a lock takes the layer down (`TourSession.OnLocked`), the saved step stays and the tour resumes at the next unlock. `TourBookWait` only stops the back-off while T2's book downloads. `tour_step` is counted when the step's layer shows, never before."
 - Delete the `UiScreen.ForLock` bullet (line 148): `ForLock` no longer exists and the lock reads no screen.
 
-#### For CLAUDE.md (part B)
+#### For CLAUDE.md (lifted 2026-12-31)
 - `src/Dino/DinoReader.App/Testing/CLAUDE.md`, the Slice 638 `gate-solve` bullet: write "question" for "sum", and "Used by `store-get-gate.yaml`, `sonos-link-screen.yaml`, `dino-fold-old-install-tour.yaml` and the Android helper `helpers/hold-grown-up-gate.yaml`; the question is in words, so no Android flow reads it".
 - `tools/desktop-vm/CLAUDE.md`, the `Invoke-GateHold` bullet: add "and answers with `Send-GateAnswer`; both read the English question through `Get-GateAnswerOf`, whose words must equal `Gate.resx`".
 
@@ -214,21 +214,7 @@ In `src/Dino/DinoReader.App/CLAUDE.md` (the old wording describes deleted types)
 - The CA1422 build stop on `Platforms/iOS/IosSystemTheme.cs` is gone: Slice 729 (PR #2747) removed `UIScreen.MainScreen` from that file (read on origin/main 2026-12-30).
 
 #### Small review findings (not fixed)
-- 11 lines, moved to docs/plan/small-findings.md
-- src/Dino/DinoReader.App/ScreenReader.cs:31 only two exact Samsung accessibility service ids are known (reviews/s774b-medium-2.md #1)
-- src/Dino/DinoReader.App/GatePage.xaml.cs:824 wrong tries are unlimited (reviews/s774b-high.md #3)
-- src/Dino/DinoReader.Core/GateOrigin.cs:13 `store_tab`, `settings_tab` and `playlists_tab` are in the policy, but no code sends them (reviews/s774b-high.md #4)
-- src/Dino/DinoReader.Core/LockVisit.cs:10 the `lock_closed` detail `after_buying` is listed, but no app code sends it yet (not in a review file; see part A's open choice 2)
-- src/Dino/DinoReader.App/Resources/Strings/Features/Gate.fr.resx:7 the French question has a normal space before "?" (reviews/s774b-high.md #5)
-- src/Dino/DinoReader.App/GatePage.xaml.cs:209 on an open foldable every gap between the pad's columns is as wide as the crease gap (reviews/s774b-high.md #6)
-- src/Dino/DinoReader.App/Platforms/Windows/DinoKeyboard.cs:243 a digit character typed with Ctrl or AltGr held goes into the answer (reviews/s774b-high.md #7)
-- src/Dino/DinoReader.App/GatePage.xaml.cs:472 `gate_left` also counts leaving at the hold step (not in a review file)
-- src/Dino/DinoReader.App/App.xaml.cs:104 "went to the background" in the privacy text also covers a new window and the update page (not in a review file; the update page is also in part A's small findings)
-- src/Dino/DinoReader.App/GatePage.xaml.cs:821 the direction set repeats what `TextFlowHandlers` already does (reviews/s774b-medium.md #1)
-- src/Dino/DinoReader.App/GatePage.xaml.cs:821 a page-set direction could go stale after a later direct text write; none exists today (reviews/s774b-medium.md #2)
-- src/Dino/DinoReader.App/GatePage.xaml.cs:281 on the short card a right-to-left question aligns right while the English title stays left (reviews/s774b-medium.md #3)
-- tests/Dino/DinoReader.Tests/UiUsageGatePageTests.cs:138 the direction test only matches source text (reviews/s774b-medium.md #4)
-- tests/Dino/DinoReader.Tests/UiUsageGatePageTests.cs:105 the switch-control asserts check source text, not behaviour (reviews/s774b-medium-2.md #2)
+- 25 lines, moved to docs/plan/small-findings.md
 
 ## Review
 - `reviews/s774a-high.md` (high; 3 important)
