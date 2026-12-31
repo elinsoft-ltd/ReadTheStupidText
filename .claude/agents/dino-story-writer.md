@@ -33,6 +33,7 @@ the task (new story, retelling, re-split, a fix) and any notes from the user. Wo
 2. Write the text. Then check every page against both skills and rewrite what fails:
    - one action per page, a picture you can describe in one sentence with one verb;
    - rule 1 of `.claude/skills/create-dino-story/SKILL.md`, applied word for word to every page; the ending is calm for ages under 6, and the source's own ending, never a happy one added, when `ageMin` is 6 or more;
+   - ages in `book.json`: a young book is `ageMin` 1, `ageMax` 5, never 3-5 (owner, 2026-12-31); an older one takes its `book-plan.md` row's range;
    - 10-18 pages (up to 26 when the book's minimum age, `ageMin` in `book.json`, is 5 or more; owner, 2026-12-17), each about 15-60 words; refrains identical every time;
    - every speaker named and spelled the same everywhere.
 3. Write or update the art record: the house style line, one line per character (species, relative size,
