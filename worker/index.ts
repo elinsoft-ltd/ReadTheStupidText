@@ -24,6 +24,7 @@ import { SyncTrigger, planRow, timeRequest, timerFor } from "./api-timing.ts";
 import type { RequestTiming, RowPlan } from "./api-timing.ts";
 import type { NinjalogEnv } from "./ninjalog";
 import { BOOK_SYNC_PATH, handleBookSync, timedBookSync } from "./book-sync";
+import { APPLE_PRICES_PATH, handleApplePrices } from "./apple-prices";
 import { BOOK_PRICES_PATH, handleBookPrices } from "./book-prices";
 import type { BookSyncEnv } from "./book-sync";
 import { handleStories, isStoryPath, refreshStoreTags } from "./stories";
@@ -136,6 +137,7 @@ function serveStories(request: Request, url: URL, env: Env & StatsEnv & BookSync
   if (site.product !== Product.DinoReader) return new Response("Not found", { status: 404 });
   if (site.path === BOOK_SYNC_PATH) return handleBookSync(request, env, (work) => ctx.waitUntil(work)); // Slice 786 A4: the publish job's call, answered before the list's GET-only rule
   if (site.path === BOOK_PRICES_PATH) return handleBookPrices(request, env); // Slice 786 E2: the daily price job's call, same key
+  if (site.path === APPLE_PRICES_PATH) return handleApplePrices(request, env); // Slice 775 B3: the iPhone's offers for its store country, public and read-only
   const pathPrefix = site.home === "/" ? "" : DINO_PATH_PREFIX;
   const paid = paidGateFor(env);
   return handleStories(withPath(request, url, site.path), env, pathPrefix, serveObject, paid.gate, paid.ticket, paid.subscription, appsCatalogueFor(ctx, timing), paid.purchaseTest);

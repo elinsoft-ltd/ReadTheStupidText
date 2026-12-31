@@ -1,7 +1,7 @@
 ### Slice 775 — Dino: new books on the child's shelf, the preview's end, and the new book page with offers and paperbacks
 **Product:** Dino
 
-*In progress (2026-12-30): part A merged as PR #2825 (d89163a9b), A1 and A2 stay open for the reading on released products; part C merged as PR #2828 (f7f7a1174), C1a, C1c and C1d in PR #2854, C1 stays open for C1e; parts B, D and E not built.*
+*In progress (2026-12-31): part A merged as PR #2825 (d89163a9b), A1 and A2 stay open for the reading on released products; part B built in PR #2892, not merged; part C merged as PR #2828 (f7f7a1174), C1a, C1c and C1d in PR #2854, C1 stays open for C1e; parts D and E not built.*
 
 split-ok: the owner asked on 2026-12-30 to "split the work into slices"; the shelf and the book page are useful without search, authors or the new Plus page.
 
@@ -113,14 +113,32 @@ Decided by this session (the first four were in the plan the owner answered with
 - Route: after the release, install the store build. Read the `[Purchases] price fields` lines in Android logcat, tag `RTST`, and on Windows in `%LOCALAPPDATA%\Packages\AshkanSirous.DinoReader_ddmqm8e4jr962\LocalState\purchase-trace.log`. Time the first price from the line timestamps (`product details` carries no duration). A discounted price can be read only while a real offer runs. No owner step.
 
 **B. The iPhone's normal price comes from our server**
+
+*Built (part B, 2026-12-31), PR #2892.*
 **Touches, part B:** `worker/apple-prices.ts` (new) (over 20 lines), `worker/apple-prices.test.mjs` (new) (over 20 lines), `worker/index.ts` (under 20 lines), `src/Dino/DinoReader.App/Purchases/AppleOfferClient.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/StoreKit2/Sources/DinoStoreKit/DinoStoreKit.swift` (under 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/Purchases/IosPurchases.cs` (under 20 lines), `src/Dino/DinoReader.Core/BookPrice.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/AppleOfferTests.cs` (new) (over 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** A (fills its normal price)
 
 The probe and the job (once B1 and B2 here) are Slice 786 part E, items E1 to E3.
 
-- [ ] **B3.** `GET /api/stories/apple-prices?country=GBR`: that country's offers only, read from `product_prices` (the table holds two-letter countries, StoreKit gives three), cached for a short time; an unknown country gives an empty list.
-- [ ] **B4.** The iPhone app asks for its store country's offers beside the price read, never waits for it, and applies the three-way check above.
-- [ ] **B5.** Tests: another currency, a different current price, an offer that ended or has not begun, and no answer all show the current price only.
+- [x] **B3.** `GET /api/stories/apple-prices?country=GBR`: that country's offers only, read from `product_prices` (the table holds two-letter countries, StoreKit gives three), cached for a short time; an unknown country gives an empty list.
+- [x] **B4.** The iPhone app asks for its store country's offers beside the price read, never waits for it, and applies the three-way check above.
+- [x] **B5.** Tests: another currency, a different current price, an offer that ended or has not begun, and no answer all show the current price only.
+
+**Part B, what was built**
+
+- Worker route `worker/apple-prices.ts`: a public GET with no key. It turns StoreKit's three-letter country into two letters and answers that country's offers only, cached for 5 minutes. A missing, malformed or unknown country is an empty list. Another method is 405, no database is 503, and a failed database read is a 500 with `no-store`.
+- The Swift wrapper (`DinoStoreKit.swift`) adds `storefront` to the products answer.
+- `AppleOfferClient` sends the store country and no id or account.
+- `AppleOffers.Judge` (`src/Dino/DinoReader.Core/BookPrice.cs`) is the three-way check: the offer is running now, its price equals StoreKit's, and the currencies match. The normal price must also be higher.
+- `AppleOfferFeed` (same file) asks in the background, at most once per 5 minutes per country, with a 10 s limit. A price read never waits for it, and it raises a price re-read only when the offers changed.
+- **Analytics:** none for part B, because nothing a user sees changes yet; part D draws the crossed-out price.
+
+*Changed while building:* the cloud batch left out `using Sirous.Reading.Application.Reading;` in `AppleOfferClient.cs`, which its Linux tests cannot see. Fixed on the PC (64c88f950); the Windows, Android and iOS C# heads then built there with 0 errors.
+
+**Not yet verified (part B)**
+
+- [session] The route `/api/stories/apple-prices?country=GBR` is not live until a merge to `main` without the CI skip marker deploys the Worker; then it answers a real offer once the daily price job has stored one.
+- [session] On an iPhone build: the `price fields` trace line shows `storefront=GBR` and `normal=True` for a book with a running offer. Seen so far (2026-12-31, iPhone simulator, GitHub run 52917715340, this branch): the Mac built the Swift wrapper, and the app's real price read answered `price fields: priced=21 of=22 ... storefront=USA`, with no crash report. The regression flow `store-book-page.yaml` failed in that run before its first step: the runner was overloaded (load 512) and Maestro did not see the language page that the app log shows drawn; its rerun is GitHub run 52921049331, result in PR #2892. What is left needs the live route and a running offer.
 
 **C. The child's shelf and the end of the preview**
 
@@ -258,3 +276,21 @@ Also seen, not from a review:
 - On Windows the "Next sentence" tooltip can lie above the pop-up.
 - Seen on the Windows VM, not checked further: on the book page the three "Inside the book" tiles were blank beige in the screenshot `store-04-book-page.png`, possibly still loading.
 - src/Dino/DinoReader.App/Platforms/iOS/IosSystemTheme.cs:25 iOS CA1422 (`UIScreen.MainScreen`), older than this part: it is an error in a Debug compile on the PC and the only one there; main's release builds (run 52659196613) compile without it
+
+*From review:* (part B)
+
+- review read: `reviews/s775b-b1-high.md` findings 5/5 "an unlisted exception keeps the country blocked for the session"
+- High review at 154a70fbd (`reviews/s775b-b1-high.md`): 0 important, 5 small, listed below. Their line numbers are those of 154a70fbd.
+- Check pass (medium) on the build fix 64c88f950 only (`reviews/s775b-b2-medium.md`): no findings.
+
+#### Small review findings (not fixed)
+
+- src/Dino/DinoReader.Core/BookPrice.cs:257 `AskAsync` clears `_asking` only after a narrow catch; an unlisted exception keeps the country blocked for the session. Nothing shipped throws one: `AskAsync` in `AppleOfferClient` already turns Http, IO, timeout and cancel into null, and its Uri is a constant. If a platform handler ever throws another type (for example an ObjectDisposedException in a cancel race), `GBR` stays in `_asking`, `Ask` returns early for good, and the iPhone shows the plain price until restart. Fix: `try`/`finally` around the `_asking.Remove`, and a broad catch with a `// no-fallback:` reason. (reviews/s775b-b1-high.md #1) Not fixed: small, listed only by the gate's triage. Effect if it happened: that country's offers are not asked again until the app restarts, and the plain price shows.
+- src/Dino/DinoReader.Core/BookPrice.cs:244 A failed ask is stamped like an answered one, so it is not repeated for 5 minutes and a failure raises no re-read. Failure scenario: the first ask after launch times out on a weak network; the network recovers; the store page is reopened within 5 minutes; no new ask, so a running offer shows no crossed-out price until a later read. The 5-minute rule is written in the doc comment and in a test, and the safe state is StoreKit's price, so this is a choice to confirm, not wrong behaviour. Fix, if wanted: stamp `_askedAt` only on an answer, or use a 30 s back-off after a failure. (reviews/s775b-b1-high.md #2) Not fixed: small, listed only by the gate's triage. Effect: after a failed ask a running offer can stay unmarked for 5 minutes or more, with StoreKit's price shown.
+- worker/apple-prices.ts:80 One stored date that matches the job's shape check but is not a calendar date (for example `2026-13-45`) makes `isoOf` throw a RangeError inside `offersOf`, so the whole country answers 500 and every book of it loses its offer. `book-prices.ts` accepts any `\d{4}-\d{2}-\d{2}` shape, so only a bad date from the price job reaches it (the job writes Apple's own dates); nothing shipped writes one. Fix: `offerFor` returns null when `whenMs` of the offer's `valid_from` or `valid_to` is NaN. (reviews/s775b-b1-high.md #3) Not fixed: small, listed only by the gate's triage. Effect if a bad date were stored: no book of that country shows an offer; StoreKit's prices still show.
+- worker/apple-prices.ts:36 Kosovo is mapped from `XKX`, while this repo's own Apple country table (`worker/store-notifications/countries.ts`) writes Kosovo as `XKS`. If StoreKit's `countryCode` for Kosovo is `XKS`, `countryOf` returns null and a Kosovo buyer gets the plain price with no crossed-out price. Unconfirmed which code StoreKit gives (the job's own table `.github/scripts/book-prices-countries.mjs` also uses `XKX`, so the stored `XK` rows may exist); the effect is that one offer is not shown, never a wrong price. Fix: add `XKS: "XK"` and keep `XKX`. (reviews/s775b-b1-high.md #4) Not fixed: small, listed only by the gate's triage. Effect: if StoreKit says `XKS`, a buyer in Kosovo sees the plain price only.
+- src/Dino/DinoReader.App/Purchases/AppleOfferClient.cs:43 The catch lists four exception types; `AppleOffers.Parse` and the Uri build can throw others only on input nobody ships (a constant base address, a body that already parsed as JSON). Same cause as 1; fixing 1 with a broad catch in the feed covers it, so this needs no separate change. (reviews/s775b-b1-high.md #5) Not fixed: small, listed only by the gate's triage. Effect: none on shipped input; otherwise the same as the first line.
+
+Also seen, not from a review:
+
+- tools/dino/ios-queue/queue.mjs:695 `run <id>` takes an HTTP 404 on `gh run view` as "run gone" even seconds after its own dispatch (2026-12-31, runs 52917715340 and 52918145877; the first was read afterwards and was in progress). Effect: it exits 3 with the entry back to waiting while the Mac job goes on. Fix: ask again for a few minutes after the dispatch before calling a run gone. A tooling finding, not part of this slice's product work.
