@@ -1,6 +1,8 @@
 ### Slice 521 — No release commits to Google Play by itself; Play uploads run only on the owner's ask
 **Product:** Shared
 
+*Plan-cleanup check 2026-12-31 (origin/main 4c07268b8, medium finding only): still open (only environment `github-pages`; `PLAY_SERVICE_ACCOUNT_JSON` and `DINOREADER_PLAY_SERVICE_ACCOUNT_JSON` repo-level in `gh secret list`). One more reader since the last check: `dino-book-prices.yml` (line 37), so its job needs the Environment too.*
+
 *Plan-cleanup check 2026-12-23: the medium finding is still open (only environment: `github-pages`; `PLAY_SERVICE_ACCOUNT_JSON` and `DINOREADER_PLAY_SERVICE_ACCOUNT_JSON` are repo-level in `gh secret list`). Correction to the recorded fix: `environment:` on `play-submit.yml` alone is not enough. The Dino secret is also read by `release-dino.yml`, `dino-store.yml`, `play-alpha-catch-up.yml`, `dino-new-books-push.yml` and `dino-book-store-products.yml`, so each of those jobs needs it too before the repo-level secret is removed.*
 
 *Plan-cleanup check 2026-12-25: still open (only environment `github-pages`; both Play secrets repo-level). The job list above misses one reader: `release-shared.yml`'s `release-draft` job reads `DINOREADER_PLAY_SERVICE_ACCOUNT_JSON` for `android_signed` (line 334), so it needs the Environment too, or deleting the repo-level secret turns Dino Android signing off.*

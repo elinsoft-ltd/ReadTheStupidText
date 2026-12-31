@@ -2,6 +2,8 @@
 
 **Product:** Dino
 
+*Checked 2026-12-31 about 12:10 UTC (plan cleanup): keep open for part D only (D1, D2). Items read: A1-A5, B1-B5, C1-C5, D1, D2, E1-E5, F1, F2, G1; the Not yet verified lines of parts A, B, C and E and the known fault of part E. Not re-read live: the ticked code of A1-A5, B1-B4, C1-C5, E1-E5, F1, F2, G1 (their merged PRs stand), and the Not yet verified lines of parts F and G. A, B, C, E, F, G are merged, and the Worker holding B, C and E is deployed (Workers Builds of `main` succeeded at 925cc01ae, 08:23 UTC). Part D has no branch, PR, merge or worktree; the Ninjalog dashboard could not be read, so whether the stopped run changed anything on it is not known. Seen live: the four free books list their `productId`; `dinoreader/book-list/list-v1.json` exists (308,707 bytes); the tables list 23 books, last update 12:07 UTC, result `done`; `dino-store.yml` run 52885498657 made the keyed update call with success; `product_prices` holds 0 rows and `dino-book-prices.yml` has never run (a run is due).*
+
 *Planned (2026-12-30; 7 parts, refined with the owner the same day). Database design approved by the owner 2026-12-30: "ok, the design looks good". Order: A, B, C, D; E after A; F and G wait for nothing. Owner, 2026-12-30: "this is prioroty 8" and "Slice 786 is priority 8": the night run's priority, set to 8 of 10 in `night-priorities.json`, so its parts go before every slice at the default 5.*
 
 Owner, 2026-12-30:
@@ -396,7 +398,7 @@ Nothing reads the tables yet, so this part cannot change what a customer sees.
 **Touches, part D:** `docs/analytics/ninjalog-queries.md` (under 20 lines); the rest is the Ninjalog dashboard `api-health` and its alerts
 **Waits for:** C (shows its rows)
 
-Start condition: part C has been live for a day, so D2 has rows to test against. A session that starts earlier ends with a `no-try` line.
+*Replaced 2026-12-31 (plan cleanup): the start condition "part C has been live for a day; a session that starts earlier ends with a `no-try` line" is dropped, since no work item waits on a date. Part C's Worker has been deployed since 2026-12-31 08:23 UTC. Build D1 and D2 now and backtest D2 on the rows there are; checking the alert numbers again on a full day of rows is a Watch line in plan.md.*
 
 - [ ] **D1.** On the Ninjalog dashboard `api-health` (built 2026-12-30 from what phones report): median and 95th percentile of `ms` by route and by country, share of lists by `source`, 5xx by route, hang-ups, the last book updates. `release` and `unknown` are shown apart; `test` is never shown.
 - [ ] **D2.** Alerts beside `api-timeouts-24h` and `api-errors-24h`: more than 2 answers of 500 or above in 24 hours, `release` and `unknown`; the list's 95th percentile over 1 s in 24 hours, `release` only and from 20 answers up; no `ok` or `unchanged` book update for 3 hours. Backtest each on the first day's rows and adjust the numbers before saving.
@@ -648,6 +650,8 @@ Checks: `test-map.mjs run` on `963e68a84`: `scripts-node-owner` passed on the PC
 - .github/scripts/book-prices.mjs:422 the per-store summary count leaves out skipped countries (reviews/s786e-b1-medium.md #2)
 
 #### Known fault, part E (not fixed)
+
+*Moved 2026-12-31 (plan cleanup) to an Outstanding work line in plan.md; it does not keep this slice open.*
 
 - .github/scripts/book-prices.mjs, `microsoftMarket`: when `ListPrice` is below `MSRP` and the availability has no end date, the discounted amount is stored as the normal price, against E3. Neither review named it; it was found after the check pass, so it is recorded here and not fixed in this PR. The public catalogue read on 2026-12-31 (GB, DE, US, JP, TR, IN, 22 ids) had no price below `MSRP`, so no price is stored wrong today. Fix: take `MSRP` as the normal price whenever it is the higher one, still with no offer row without an end date, and change the test in `book-prices.test.mjs` that expects 790000 to 990000. Do this before a Microsoft sale is run without an end date.
 

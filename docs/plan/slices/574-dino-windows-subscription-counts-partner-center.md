@@ -1,6 +1,8 @@
 # Slice 574 — Dino: Windows subscription sales counts from the Partner Center analytics API
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-31 (item 3 Watch line, stays): `windows-subscriptions.mjs 30` gives 0 rows, 0 counts (2026-12-01..2026-12-30) and `dino_usage` has 0 rows with blob1='store', blob7='windows' in 90 days. Unfired.*
+
 *Plan-cleanup check 2026-12-27 (item 3 Watch line, stays): `windows-subscriptions.mjs 30` gives 0 rows, 0 counts (2026-11-27..2026-12-26) and `dino_usage` has no `store` row with platform windows in 90 days. Unfired.*
 
 *Plan-cleanup check 2026-12-25 (item 3 Watch line, stays): `windows-subscriptions.mjs 30` gives 0 rows, 0 counts (2026-11-25..2026-12-24) and `dino_usage` has 0 rows with blob1='store', blob7='windows'. Unfired. The `paid-gate` log line is in `worker/entitlements/gate.ts:116`.*

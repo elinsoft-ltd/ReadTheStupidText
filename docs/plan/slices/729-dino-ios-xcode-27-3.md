@@ -65,6 +65,7 @@ SDK, workload set and Xcode move together, as in Slice 379.
 
 - [session] Light and dark on the iOS simulator, including a dark cold launch (neither the `dinoreader-ios-sim` workflow nor its flow switches the appearance).
 - [session] The signed device build and its TestFlight upload (next release; a *Watch* line, it does not hold the slice).
+  - *Settled 2026-12-31 (plan cleanup):* done. The first release holding #2747, `dino-v1.152.1`, had its iOS build cancelled (run 52868329546); `dino-v1.152.2` (run 52880327249) and `dino-v1.152.3` (run 52885498773) built with Xcode 27.3 (27C47) and workload set 11.0.101.2 on image 20261216.0451.1, and App Store Connect has 1.152.2 (build 20261231.15306, VALID) and 1.152.3 (build 20261231.22840, VALID). The *Watch* line leaves `plan.md`. Light and dark above stays unverified. Runner images #15534 and #15553 read open the same day, latest image release still `xcode-27-arm64/20261216.0451`.
 
 Root `CLAUDE.md` lines that named SDK 11.0.100 (lines 63 and 89): updated to 11.0.101 (lifted 2026-12-30).
 

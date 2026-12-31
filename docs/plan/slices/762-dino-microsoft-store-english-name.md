@@ -2,6 +2,8 @@
 
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-31: the Watch line is done, so it can leave `plan.md`, and nothing is left. Release run 52885498773 (`dino-v1.152.3`, contains ce97814cd) submitted to the Store; `partner-center-read.yml` run 52962649839 prints lastPublished 1152921505702899738, `Published`, en-us "Dino: Kids Books & Stories"; the Store's catalog API (`storeedgefd.dsx.mp.microsoft.com/v9.0/products/9N9VHRLCZXN5`, updated 02:56Z) returns that English title and, for de-DE, "Dino: Kinderbuch & Geschichten". The web page itself was not rendered. This settles **Untried** and the first Not yet verified line below. The same run's `store-listing-text-check` failed for seven new languages' texts, which is Slice 783's subject, not this one.*
+
 *Built 2026-12-29, merged as PR #2745 (ce97814cd). It takes effect only with the next Dino Windows release; this slice sent nothing to the Store.*
 
 **Untried:** that a release's `msstore submission update` carrying the English title "Dino: Kids Books & Stories" is published under that title, and that the same call accepts the German title from `de.md` (Slice 412: the API refused a localized title that is not a reserved name, HTTP 400).

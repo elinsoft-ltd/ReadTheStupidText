@@ -123,6 +123,8 @@ index=dino_usage platform=windows version!=99.0.0 name=app_opened | stats count,
 
 - *Watch:* the query above, once 10 outside installs have part A.
 - *Watch:* the Worker's `start_time` rule and `site/dino/privacy.html` are not live until a Workers Builds run of `main` succeeds, because the merge carries `[skip ci]`. Until then the live Worker does not know `start_time`: it skips the event, writes nothing and still answers 204 (`parseEvent` in `worker/events/dino.ts`, `worker/events/batch.ts`).
+  - *Plan cleanup 2026-12-31:* settled. `plan.md` records the Worker deploy at 2026-12-31T01:41Z (not re-read here), and https://elinsoft.co.uk/dino/privacy now serves the start-time sentence.
+- *Plan cleanup 2026-12-31:* the first *Watch* is not due. The Store submission of 1.152.3 was committed at 02:35Z (run 52885498773), and `dino_usage` over the last 2 days has no Windows `app_opened` on any 1.152 build (only 1.150.11, 3 sessions, MY, and 1.150.16, 2 sessions, GB).
 
 #### Not in this slice
 
