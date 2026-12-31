@@ -23,7 +23,7 @@ function loadPure() {
 const pure = loadPure();
 const BOOK_ID = "0123456789abcdef0123456789abcdef";
 const free = { id: "a", title: "Town Mouse", access: "free" };
-const paid = { id: "b", title: "Red Hen", access: "paid" };
+const paid = { id: "b", title: "Red Hen", access: "paid", productId: "uk.sirous.dinoreader.book.little_red_hen" };
 
 test("switch off: every book shows Free, paid or not (as the apps do)", () => {
   for (const raw of [{ paidBooks: {} }, { paidBooks: { enabled: false } }, { paidBooks: { enabled: "true" } }, { paidBooks: { enabled: 1 } }]) {
@@ -49,6 +49,13 @@ test("switch on: free books show Free and paid books show the configured price",
   assert.deepEqual({ ...pure.priceLabel(paid, config, "en") }, { free: false, label: "$1.49 / €1.49" });
   assert.equal(pure.priceLabel(paid, config, "de").label, "$1.49 / €1.49");
   assert.equal(pure.priceLabel(free, config, "de").label, "Kostenlos");
+});
+
+test("switch on: a paid book with no product of its own shows Dino Plus, never a price (Slice 793)", () => {
+  const config = pure.readConfig({ paidBooks: { enabled: true }, catalogue: { price: "$1.49" } });
+  for (const productId of [null, undefined, ""]) {
+    for (const code of ["en", "fa"]) assert.deepEqual({ ...pure.priceLabel({ ...paid, productId }, config, code) }, { free: false, label: "Dino Plus" });
+  }
 });
 
 test("switch on without a usable price falls back to the default price; a book with no access field is not paid", () => {

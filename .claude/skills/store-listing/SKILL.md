@@ -77,8 +77,8 @@ The first screen of text says, in this order:
 2. Each story comes in 22 languages, for families keeping a home language (Farsi, Arabic, Nordic...) next
    to the school language; a grown-up picks two or three story languages and the child can switch while reading.
 3. No ads, no account, reads offline, recordings stay on the device.
-4. Payment: **live** 4 free stories, buy each other book once and keep it; **after Slice 384 ships**
-   "Subscribe for every book, or buy only the books you want and keep them", with the 7-day free trial.
+4. Payment: 4 free stories; "Subscribe to Dino Plus for every book. Some books can also be bought one by one
+   and kept; new books open only with Dino Plus", with the 7-day free trial.
 
 Then: sentence lights up, three view modes, speed, animal sounds, night theme, backup. Play's short
 description carries 1, and 2 if it fits. Versions: `dino/play.md` (live) and `dino/play-subscription.md`
