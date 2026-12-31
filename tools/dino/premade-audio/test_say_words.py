@@ -2,7 +2,6 @@
 
     python -I -W error -m unittest discover -s tools/dino/premade-audio
 """
-import json
 import os
 import pathlib
 import tempfile
@@ -88,8 +87,7 @@ class DeliveryTests(base.Base):
     def test_a_listed_word_is_sent_corrected_and_the_book_text_and_hash_stay(self):
         generator = self.make(cast=self.cast())
         generator.run(self.PIECES)
-        sent = [json.loads(r.body)["input"][0]["content"][0]["text"] for r in self.transport.requests]
-        self.assertEqual(["یک", SPLASH_LINE_SAID, SPLASH_LINE_SAID], sent)
+        self.assertEqual(["یک", SPLASH_LINE_SAID, SPLASH_LINE_SAID], self.sent_texts())
         entry = generator.manifest.entries[1]
         self.assertEqual((SPLASH_LINE, text_hash(SPLASH_LINE), SPLASH_LINE_SAID), (entry["text"], entry["hash"], entry["say"]))
         self.assertNotIn("say", generator.manifest.entries[0])
@@ -122,8 +120,9 @@ class DeliveryTests(base.Base):
 
     def test_a_listening_test_reads_each_candidate_as_typed(self):
         generator = self.make(cast=self.cast())
-        base.generate.render_variants(generator, self.PIECES[1], [SPLASH, SPLASH_SAID])
-        self.assertEqual([SPLASH, SPLASH_SAID], [json.loads(r.body)["input"][0]["content"][0]["text"] for r in self.transport.requests])
+        runner = base.generate.LooseRunner(generator, os.path.join(generator.folder, base.batch.STATE_NAME))
+        base.generate.render_variants(runner, self.PIECES[1], [SPLASH, SPLASH_SAID])
+        self.assertEqual([SPLASH, SPLASH_SAID], self.sent_texts())
 
 
 class SongTests(base.Base):

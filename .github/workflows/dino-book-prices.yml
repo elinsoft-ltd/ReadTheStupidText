@@ -1,0 +1,45 @@
+name: dino-book-prices
+
+# Slice 786 part E: once a day (and by hand) the job reads what Apple, Google Play and Microsoft charge for every paid Dino book, per country, with the
+# dates of any offer, and posts it to the Worker's /api/stories/prices (key BOOK_SYNC_TOKEN), which fills store_countries and product_prices.
+# It only reads from the stores (GET; sign-in posts aside). A failed store keeps its old rows, the other stores are still posted, and the run ends
+# red naming the store. Nothing is sent to a store's review or to production. The same store keys as dino-book-store-products.yml.
+
+on:
+  schedule:
+    - cron: "41 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dino-book-prices
+  cancel-in-progress: false
+
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            .github/scripts
+            tools/dino/music
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Read the prices of every paid book and post them to the Worker
+        env:
+          BOOK_SYNC_TOKEN: ${{ secrets.BOOK_SYNC_TOKEN }}
+          DINOREADER_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.DINOREADER_PLAY_SERVICE_ACCOUNT_JSON }}
+          ASC_API_KEY_P8_BASE64: ${{ secrets.ASC_API_KEY_P8_BASE64 }}
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+          MS_SUBMISSION_TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
+          MS_SUBMISSION_CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          MS_SUBMISSION_CLIENT_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+          MICROSOFT_ADDON_IDS: ${{ vars.MICROSOFT_ADDON_IDS }}
+        run: node .github/scripts/book-prices.mjs

@@ -291,18 +291,18 @@ By the planning session:
 
 **A. The tables and the book update**
 
-*In progress: part A built and reviewed (PR #2866), A2-A5 done, A1 partly measured and still open.*
+*Part A built, reviewed and merged (PR #2866), live since the deploy of 2026-12-31: `POST /api/stories/sync` without the key answers 401. A1's far read times are a check on real requests, under Not yet verified.*
 **Touches, part A:** `worker/schema/books.sql` (new) (over 20 lines), `worker/book-tables.ts` (new) (over 20 lines), `worker/book-tables.test.mjs` (new) (over 20 lines), `worker/book-sync.ts` (new) (over 20 lines), `worker/book-sync.test.mjs` (new) (over 20 lines), `worker/index.ts` (under 20 lines), `worker/stories.ts` (under 20 lines), `.github/scripts/publish-store-books.mjs` (under 20 lines), `.github/scripts/publish-store-books.test.mjs` (under 20 lines), `.github/workflows/dino-store.yml` (under 20 lines), `docs/DEPLOYING.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines), `.github/scripts/test-map.mjs` (under 20 lines)
 **Waits for:** none
 
 Nothing reads the tables yet, so this part cannot change what a customer sees.
 
-- [ ] **A1.** Probe: switch read copies on for `dino-stats`, then time one batch of the list's 8 reads through a D1 session from Europe, the US, Asia and Australia, with and without the session. Write here the times and which copy answered. If a far batch takes over 300 ms, B2 serves the kept list first and refreshes it after the answer.
+- [x] **A1.** (UK times measured, B2's form decided; the far times moved to Not yet verified, 2026-12-31) Probe: switch read copies on for `dino-stats`, then time one batch of the list's 8 reads through a D1 session from Europe, the US, Asia and Australia, with and without the session. Write here the times and which copy answered. If a far batch takes over 300 ms, B2 serves the kept list first and refreshes it after the answer.
   - Partly done, measured 2026-12-31. Read copies are switched on for `dino-stats` (read back: mode `auto`; the primary is in Western Europe). Only queries through `withSession()` use a copy.
   - Timed from the UK (LHR) only, one batch of 8 reads, on existing small tables as stand-ins because the book tables were not live yet. Copies off: 16-19 ms without a session, 15-19 ms with. Copies on: 16-24 ms without, 15-22 ms with, plus two at 58-59 ms. The primary (WEUR, AMS) answered every one; the SQL itself took about 0.5-1.6 ms.
   - Not measured: the US, Asia, Australia. `wrangler dev --remote` ignores `placement.region`, and a Worker placed there needs a deploy, which is never done from a shell. So whether a far batch passes 300 ms is unknown.
   - Decision until it is measured: B2 is built in the safe form (serve the kept list first, refresh it after the answer).
-  - Left, how to finish: part C's `ms` and `colo` per request give the far times from real requests, or time it inside a Worker the pipeline deploys.
+  - The rest needs part C live, so it is a check, not work of this part: see *Not yet verified*.
 - [x] **A2.** `worker/schema/books.sql` as above, run by the deploy. The same file fills `languages` (order as in `OLDER_APP_LANGUAGES`, then the newer), `themes` and `tags` with "insert or ignore"; the update adds an age range or a writer the first time a book needs it. A theme the table does not know is logged and skipped, never a failed book. A test runs the file twice and compares languages, themes and tags with the lists in the code.
 - [x] **A3.** The update: read the bucket as today's build does, compare hashes, write the changed books in one transaction. It writes nothing when a read fails, when it finds no book, or when more than half of the listed books are gone; each logs one line. Time and result of the last run go in the `meta` table. It runs on the hourly cron beside the rollup, each on its own, so one failing does not stop the other. Two updates at once: the older read never overwrites the newer.
 - [x] **A4.** The publish job asks for the update after its upload and after a delisting, before `--verify`: `POST /api/stories/sync`, refused without the key `BOOK_SYNC_TOKEN` (made with `manage-secrets`; set in GitHub and on the Worker by the session, not the owner). A failed call fails the publish step with a clear line.
@@ -318,15 +318,38 @@ Nothing reads the tables yet, so this part cannot change what a customer sees.
 - Checks: the worker, publish-script and reader tests passed in the cloud (Linux); on the PC the copy test passed after the sync, typecheck and actionlint were clean. `scripts-node` and `tools-selftests-root-pwsh` run on GitHub after the push.
 
 **B. The list is read from the tables**
-**Touches, part B:** `worker/stories.ts` (over 20 lines), `worker/store-tags.ts` (over 20 lines), `worker/index.ts` (under 20 lines), `worker/alexa.ts` (under 20 lines), `worker/alexa-purchase.ts` (under 20 lines), `worker/sonos/catalogue.ts` (under 20 lines), `worker/sonos/views.ts` (under 20 lines), `worker/sonos-reporting.ts` (under 20 lines), `worker/store-notifications/books.ts` (over 20 lines), `worker/store-notifications/handler.ts` (under 20 lines), `worker/stories-catalogue.test.mjs` (over 20 lines), `worker/stories-contract.test.mjs` (under 20 lines), `worker/stories.test.mjs` (under 20 lines), `worker/store-tags.test.mjs` (under 20 lines), `worker/sonos.test.mjs` (under 20 lines), `worker/alexa.test.mjs` (under 20 lines), `worker/store-notifications.test.mjs` (over 20 lines), `worker/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+
+*Built 2026-12-31 (PR #2877); the live checks are under Not yet verified (part B).*
+**Touches, part B:** `worker/stories.ts` (over 20 lines), `worker/store-tags.ts` (over 20 lines), `worker/index.ts` (under 20 lines), `worker/alexa.ts` (under 20 lines), `worker/alexa-purchase.ts` (under 20 lines), `worker/sonos/catalogue.ts` (under 20 lines), `worker/sonos/views.ts` (under 20 lines), `worker/sonos-reporting.ts` (under 20 lines), `worker/store-notifications/books.ts` (over 20 lines), `worker/store-notifications/handler.ts` (under 20 lines), `worker/stories-catalogue.test.mjs` (over 20 lines), `worker/stories-contract.test.mjs` (under 20 lines), `worker/stories.test.mjs` (under 20 lines), `worker/store-tags.test.mjs` (under 20 lines), `worker/sonos.test.mjs` (under 20 lines), `worker/alexa.test.mjs` (under 20 lines), `worker/store-notifications.test.mjs` (over 20 lines), `worker/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines), `worker/book-list.ts` (new) (over 20 lines), `worker/book-list.test.mjs` (new) (over 20 lines), `worker/book-list-support.mjs` (new) (over 20 lines), `worker/compare-book-lists.mjs` (new) (over 20 lines), `worker/compare-book-lists.test.mjs` (new) (over 20 lines), `worker/book-sync.ts` (under 20 lines), `worker/book-sync.test.mjs` (under 20 lines), `worker/alexa.test.mjs` (under 20 lines), `worker/sonos.ts` (under 20 lines), `worker/sonos/media.ts` (under 20 lines), `worker/book-tables.ts` (under 20 lines), `.github/workflows/dino-store.yml` (under 20 lines), `.github/scripts/publish-store-books.test.mjs` (under 20 lines)
 **Waits for:** A (reads its tables)
 
-- [ ] **B1.** Sonos, Alexa, Sonos play reports and Alexa purchases get the database (they are handed only the bucket today).
-- [ ] **B2.** The list, Sonos, Alexa, the daily tags and the sale notices read the tables. No customer request lists the bucket any more. The shared copy's version number goes up.
+- [x] **B1.** Sonos, Alexa, Sonos play reports and Alexa purchases get the database (they are handed only the bucket today).
+- [x] **B2.** The list, Sonos, Alexa, the daily tags and the sale notices read the tables. No customer request lists the bucket any more. The shared copy's version number goes up.
   - From A1 (2026-12-31): far read times are not measured, so build the safe form, serving the kept list first and refreshing it after the answer (see A1).
-- [ ] **B3.** The fallback file of decision 8, with a test where the database throws and the list still answers.
-- [ ] **B4.** Before the switch, compare the list built from the bucket with the one from the tables for every live book: same books, order and fields, for the app, Sonos and Alexa. Any difference but `authors` (decision 11) stops the switch. Write the result here.
-- [ ] **B5.** Tests: the worker tests' pretend database is a real SQLite (as in `store-tags.test.mjs`) with this schema. A book published now is in the list within 5 minutes; `--verify`, `--preview-behind` and `check-schema-packs.mjs` pass against it. Before and after the deploy, read the Cloudflare numbers of *Found* and write both here.
+- [x] **B3.** The fallback file of decision 8, with a test where the database throws and the list still answers.
+- [x] **B4.** Before the switch, compare the list built from the bucket with the one from the tables for every live book: same books, order and fields, for the app, Sonos and Alexa. Any difference but `authors` (decision 11) stops the switch. Write the result here.
+  - Result, 2026-12-31, read-only: the live `/api/stories` of dino.elinsoft.co.uk (still built from the bucket) against the list built by the part B code from the live tables. 23 books on each side, same order, plus 506 Sonos tracks and 23 Alexa tracks.
+  - First run about 02:59Z: 22 differences. Three books lacked all `previewAudio` and one lacked part of it, because previews were uploaded during and after the 02:07Z table update; gone after the 03:07Z update. The other 4 were a missing `productId` on the four free books (gingerbread_man, three_little_pigs, lion_and_mouse, x_marks_the_treasure): a real bug, fixed in `39e6ef34c`.
+  - After the 03:07Z update: only those 4 `productId` differences, as the live tables were still filled by part A's code.
+  - Proof of the fix, about 03:12Z: the 23 live books, with the product ids the bucket's list serves, went through the fixed update into a local SQLite and were read back: 0 differences. `authors` differs on 13 books, which decision 11 allows. Nothing was written to the live database.
+  - The fix changes the stored hash of exactly those four free books, so the first table update after the deploy rewrites them. Until that update (at most an hour) the live list shows `productId` null for those four.
+- [x] **B5.** Tests: the worker tests' pretend database is a real SQLite (as in `store-tags.test.mjs`) with this schema. A book published now is in the list within 5 minutes; `--verify`, `--preview-behind` and `check-schema-packs.mjs` pass against it. Before and after the deploy, read the Cloudflare numbers of *Found* and write both here.
+  - The tests are built. The after numbers and the live publish checks are under Not yet verified (part B).
+  - Before, Cloudflare Workers Logs, `GET /api/stories`, 26 Dec 03:38 to 31 Dec 02:27 UTC, read 2026-12-31 02:48Z. Left out: GB, emulators, node, curl or no user agent, build `App/99`, and the networks of Microsoft, Google, Amazon, Datacamp, Hetzner and Apple. The time includes work after the answer.
+  - 308 good answers: median 1,827 ms, 95 in 100 under 6,633 ms. 195 (63%) had no list finished in that location in the 5 minutes before: median 2,025 ms, 95th 7,419 ms, slowest 11,759 ms. 23 cancelled, no other failures.
+  - Median ms of those that waited (requests): US 4,585 (39), AE 1,679 (35), IR 2,160 (22), DK 1,296 (19), SE 1,734 (10), CA 4,348 (10), FR 1,729 (8), NO 2,101 (7), PK 6,116 (7), EG 1,659 (6).
+  - The same filters on the window of *Found* give 302 good and 189 waited, against Found's 325 and 198, so these filters are slightly stricter.
+
+*Built so far (part B, cloud batch 1):*
+
+- `worker/book-list.ts` reads the tables (10 reads, one batch, one `withSession("first-unconstrained")`) into the same `StoryEntry` values; `stories.ts` builds the list from them (`entriesFromTables`) and keeps the old safe form: the isolate holds a list 60 s, a location 5 minutes and refreshes it after the answer. `SHARED_SCHEMA_VERSION` is 6.
+- Kept list: `dinoreader/book-list/list-v1.json`, written after a book update that changed something, when missing, and after the daily tags; served whatever its age when the database throws, is empty or lacks the tables; no file and no database is a 503. With no `STATS` binding at all (a bare bucket in a test) the old bucket read stays; every deployed config binds `STATS`.
+- Tags: the daily job writes `book_tags` (Kids' favourite, Popular; only books in `books`) and `meta` `book_tags_day` in the same transaction as `store_tags`; until that mark exists the list reads the latest `store_tags` day, so the first deploy loses nothing; a day with no tag empties `book_tags`.
+- Sale notices read `product_books` + `products` (kind book), delisted books included.
+- B4: `worker/compare-book-lists.mjs` (read-only; how the PC runs it is in its header). Not run in that cloud batch; run on the PC on 2026-12-31, result under B4. B5's tests are built (`worker/book-list.test.mjs`, `worker/compare-book-lists.test.mjs`, real SQLite through `worker/book-list-support.mjs`); its before numbers are under B5.
+- Not read here: Cloudflare's D1 pages (`developers.cloudflare.com` is blocked in this cloud session). `withSession` and its two constraints come from the installed typings; "a batch on a session is one transaction" and the limits are from part A's reading (below).
+- From the high review (`D:/ReadTheStupidText-worktrees/reviews/s786b-b1-high.md`, 3 important, fixed): a free book keeps its own product id in `product_books` (`productsOf` in `book-tables.ts`; the four free books are rewritten once at the next update, and the kept product row also keeps a paid-to-free book's sale countable); the kept file is written from a `withSession("first-primary")` read; `dino-store.yml` asks for a second table update after the preview upload. `tools/dino/upload-store-story.ps1` (the manual fallback) still never asks for an update: its books show at the next hourly run.
+- `--verify`, `--preview-behind` and `check-schema-packs.mjs` only fetch the live `/api/stories`; the update call comes before `--verify` (A4) and the list is refreshed after the first answer, so the wait they already have (7 tries, 20 s apart) holds. Not run here (live).
 
 **Done when**, over 3 days of customer requests outside GB: none read the bucket for the list, the median is under 200 ms and 95 in 100 are under 500 ms. (The first plan said a median under 100 ms, with a copy served for an hour; with 5 minutes more requests read the tables. A1's numbers correct this line.)
 
@@ -350,21 +373,78 @@ Start condition: part C has been live for a day, so D2 has rows to test against.
 - [ ] **D2.** Alerts beside `api-timeouts-24h` and `api-errors-24h`: more than 2 answers of 500 or above in 24 hours, `release` and `unknown`; the list's 95th percentile over 1 s in 24 hours, `release` only and from 20 answers up; no `ok` or `unchanged` book update for 3 hours. Backtest each on the first day's rows and adjust the numbers before saving.
 
 **E. Prices per country, and the normal price beside an offer**
-**Touches, part E:** `.github/scripts/book-prices.mjs` (new) (over 20 lines), `.github/scripts/book-prices.test.mjs` (new) (over 20 lines), `.github/workflows/dino-book-prices.yml` (new) (over 20 lines), `.github/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+
+*Part E built 2026-12-31 (PR #2879), not run live.*
+**Touches, part E:** `.github/scripts/book-prices.mjs` (new) (over 20 lines), `.github/scripts/book-prices.test.mjs` (new) (over 20 lines), `.github/workflows/dino-book-prices.yml` (new) (over 20 lines), `worker/book-prices.ts` (new) (over 20 lines), `worker/book-prices.test.mjs` (new) (over 20 lines), `worker/index.ts` (under 20 lines), `docs/DEPLOYING.md` (under 20 lines), `.github/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines), `.github/scripts/book-prices-countries.mjs` (new) (over 20 lines), `.github/scripts/store-writes-list.test.mjs` (under 20 lines)
 **Waits for:** A (fills its tables)
 
-- [ ] **E1.** Probe, read only, for 2 live books on each store; write here what comes back per country. Apple: `GET /v1/inAppPurchasePriceSchedules/{id}/manualPrices` and `/automaticPrices` (does the normal price stay while an offer runs?). Google: `oneTimeProducts` and their offers, price per region. Microsoft: the add-on's submission; its reference says accounts with per-market prices may get an unknown price step. Also: may the GitHub job's Cloudflare key write to D1? If not, the session gives it that right with the stored key, or the job posts to the Worker with the key of A4.
-- [ ] **E2.** The job, once a day and by hand: reads every paid book's prices and offers with their dates and fills `store_countries` and `product_prices`. It only reads from the stores. A failed store leaves that store's old rows, and the run says which store failed.
-- [ ] **E3.** If Apple does not give the normal price while an offer runs, the job keeps the last normal price it read itself; an offer never overwrites a normal row.
-- [ ] **E4.** The job warns when an offer breaks the EU rule (Directive 98/6/EC, article 6a): the crossed-out price must be the lowest of the 30 days before it.
-- [ ] **E5.** Tests: an offer with dates becomes one offer row beside the normal one; an offer that ended is no longer current; two currencies never mix; Apple's three-letter countries are stored as two letters; a failed store changes nothing.
+- [x] **E1.** Probe, read only, for 2 live books on each store; write here what comes back per country. Apple: `GET /v1/inAppPurchasePriceSchedules/{id}/manualPrices` and `/automaticPrices` (does the normal price stay while an offer runs?). Google: `oneTimeProducts` and their offers, price per region. Microsoft: the add-on's submission; its reference says accounts with per-market prices may get an unknown price step. Also: may the GitHub job's Cloudflare key write to D1? If not, the session gives it that right with the stored key, or the job posts to the Worker with the key of A4.
+- [x] **E2.** The job, once a day and by hand: reads every paid book's prices and offers with their dates and fills `store_countries` and `product_prices`. It only reads from the stores. A failed store leaves that store's old rows, and the run says which store failed.
+- [x] **E3.** If Apple does not give the normal price while an offer runs, the job keeps the last normal price it read itself; an offer never overwrites a normal row.
+- [x] **E4.** The job warns when an offer breaks the EU rule (Directive 98/6/EC, article 6a): the crossed-out price must be the lowest of the 30 days before it.
+- [x] **E5.** Tests: an offer with dates becomes one offer row beside the normal one; an offer that ended is no longer current; two currencies never mix; Apple's three-letter countries are stored as two letters; a failed store changes nothing.
+
+*Built (E2 to E5), not run live:* `worker/book-prices.ts` (route `/api/stories/prices`), `.github/scripts/book-prices.mjs` (the job), `dino-book-prices.yml`, with tests. **Not yet verified:** a live run. The Worker is not live after the batched `[skip ci]` merge until a Workers Builds run of `main` succeeds; until then the daily run ends red, which is expected. Then run `dino-book-prices.yml` once (it also runs daily at 05:41 UTC) and read D1 `dino-stats`: `product_prices` must hold a normal price of every paid book for Apple and Google in GB. The shapes of a dated Apple row, a Google offer (state, start and end time, `relativeDiscount` as a fraction, `absoluteDiscount` as the amount taken off) and Microsoft's `Conditions` dates are read defensively and were never seen live (no offer ran on 2026-12-31); the Google docs host was not reachable from the build session.
+
+**E1, what came back** (2026-12-31 about 02:43Z, read only; books `goldilocks` and `happy_birthday_seagull`; no offer was running on either)
+
+- **Apple.** `GET /v1/apps/6825053435/inAppPurchasesV2?limit=200`: 25 products, one page. The price schedule's id is the in-app purchase's id (`GET /v2/inAppPurchases/{id}/iapPriceSchedule?include=baseTerritory`; base USA). `manualPrices` with `include=inAppPurchasePricePoint,territory&limit=200`: 1 row (USA 0.99 USD). `automaticPrices`, same query: 174 rows on one page (GBR 0.99 GBP, DEU 0.99 EUR, JPN 150 JPY). `startDate` and `endDate` were null on every row looked at. The country is a three-letter territory id, the currency is on the included `territories`, the price is `customerPrice` (text) on the included `inAppPurchasePricePoints`. Whether the normal price stays while an offer runs was **not seen**; E3 covers both cases.
+- **Google.** `oneTimeProducts/{id}`: one buy option `buy`, ACTIVE, 174 regions with a price each (GB 0.89 GBP, DE 1.09 EUR, JP 170 JPY, US 0.99 USD): `price {currencyCode, units, nanos}`, `units` is text and absent below 1. `oneTimeProducts?pageSize=100` gives all 25 on one page. `oneTimeProducts/-/purchaseOptions/-/offers?pageSize=1000` answered **204 with an empty body**, read here as "no offers" (not confirmed by the documentation).
+- **Microsoft.** The add-on list is refused (400 `NotAllowed`); the ids come from the variable `MICROSOFT_ADDON_IDS`. The submission names only a price step (`Base`, `Tier1012`), no amount per country. The public catalogue gives the amount without a key, one call per market and several products per call: `displaycatalog.mp.microsoft.com/v7.0/products?bigIds=<id>,<id>&market=GB&languages=en-GB` (GB 0.99 and 0.79 GBP, DE 0.99 EUR, JP 120 JPY; `ListPrice`, `MSRP` and `Conditions` start and end dates on the availability whose `Actions` hold `Purchase`; year 1753 and 9998 mean open).
+- **The Cloudflare key.** GitHub's `CLOUDFLARE_API_TOKEN` is written down as "Workers R2 Storage: Edit" only (`docs/DEPLOYING.md`); it was not tried on D1, and the session could not read its rights. So the job **posts to the Worker with the key of A4**, which E1 allows and which gives GitHub no new right.
+- The tables hold 19 products of kind `book` and no price row yet (read 2026-12-31).
+
+**How E2 to E4 are built**
+
+- **Worker, `/api/stories/prices`** (`worker/book-prices.ts`), answered beside the sync route, before the list's GET-only rule; same key header and `keyMatches`; 401 without the key, 405 for another method. `GET ?store=apple`: the `product_id` of every `kind = 'book'` product and that store's stored price rows. `POST`: one store and one product with its rows; checks every field and answers 400 writing nothing when one is wrong; one D1 `batch()` of `ON CONFLICT DO UPDATE` with the rows as one JSON parameter; never deletes a row.
+- **The job holds the rules** (`book-prices.mjs`): reads the products and the stored rows from the Worker, reads one store completely, and only then posts that store. One failed read posts nothing for that store, the other stores go on, and the run ends red naming the store. If a post fails part way, the products already posted keep their new rows. A country whose stored currency differs from what the store reports is skipped with a warning, and the store's other countries still post. It only sends GET to the stores (sign-in posts aside). The workflow's sparse checkout also needs `tools/dino/music` (the import chain of `store-products.mjs`).
+- **Normal rows.** Start date from the store, else the day the job first read it. The same amount and currency keeps its row; a changed one ends the old row (`valid_to`) and starts a new one, so the 30 days of E4 can be read back.
+- **Offer rows.** Apple: a row with a start and an end date that is cheaper than the normal price. Google: an active offer's dates with its price per region worked out from the normal one (`relativeDiscount`, `absoluteDiscount`; a `noOverride` region and a free offer make no row). Microsoft: `ListPrice` below `MSRP`, with the dates of `Conditions`; no end date means no offer row. An offer never changes a normal row (E3), with one known fault: a Microsoft discount with no end date is stored as the normal price (see *Known fault, part E*). An offer that is gone from the store before its end is ended on that day.
+- **E4** compares, for EU countries, the normal price with the lowest price the tables hold for the 30 days before the offer starts; with less than 30 days of history it says so instead of passing.
 
 **F. The app says whether it is a test build**
-**Touches, part F:** `src/Dino/DinoReader.App/StoreClient.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Usage/UsageGate.cs` (under 20 lines), `src/Dino/DinoReader.Core/ClientLabel.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/ClientLabelTests.cs` (new) (over 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+
+*Built 2026-12-31 (PR #2869).*
+**Touches, part F:** `src/Dino/DinoReader.App/StoreClient.cs` (under 20 lines), `src/Dino/DinoReader.App/Purchases/SonosLinkedProof.cs` (under 20 lines), `src/Dino/DinoReader.App/Purchases/SubscriptionEndClient.cs` (under 20 lines), `src/Dino/DinoReader.App/SonosLinkPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/Purchases/WindowsPurchases.cs` (under 20 lines), `src/Dino/DinoReader.App/MauiProgram.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Usage/RemoteConfigClient.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Usage/UsageQueueSender.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashSender.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Usage/UsageGate.cs` (under 20 lines), `src/Dino/DinoReader.App/UsageCounter.cs` (under 20 lines), `src/Dino/DinoReader.App/AppConfigClient.cs` (under 20 lines), `src/Dino/DinoReader.Core/ClientLabel.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/ClientLabelTests.cs` (new) (over 20 lines), `.github/scripts/scan-tests-picked.test.mjs` (under 20 lines), `.github/scripts/dino-own-tests.mjs` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** none
 
-- [ ] **F1.** Each request to our server carries one short label: platform, app version, `release` or `test`. It is `test` exactly when the app would not send usage counts as a real customer (`UsageGate`: Debug, emulator, test lab, test install, TestFlight), so there is one rule. Nothing about the person or the device is in it. Android, iPhone and Windows in the same change.
-- [ ] **F2.** Tests: each kind of test install gives `test`, a store build gives `release`, an unreadable install gives `test`; the label holds the three parts and nothing else.
+- [x] **F1.** Each request to our server carries one short label: platform, app version, `release` or `test`. It is `test` exactly when the app would not send usage counts as a real customer (`UsageGate`: Debug, emulator, test lab, test install, TestFlight), so there is one rule. Nothing about the person or the device is in it. Android, iPhone and Windows in the same change. (Premise check 2026-12-31: `StoreClient` is only one of the clients that call `StoreClient.BaseAddress`; the Sonos link, subscription end, Windows ticket, app config, usage and crash senders each have their own `HttpClient`, so they are in Touches. The label goes only to our own server, never to a pack or music host.)
+- [x] **F2.** Tests: each kind of test install gives `test`, a store build gives `release`, an unreadable install gives `test`; the label holds the three parts and nothing else.
+Built (part F), for part C to read on the server:
+- **Header name:** `X-Dino-Client`. **Value:** exactly three parts joined by `/`: `<platform>/<version>/<kind>`, for example `android/1.4.2/release`.
+- `platform` is `ios`, `android` or `windows` (else `unknown`). `version` is the app's version, letters, digits, `.`, `+` and `-`, at most 32 characters (anything else, or unreadable, is `unknown`). `kind` is `release` when the usage gate says the build counts as a real customer, else `test` (Debug, emulator, test lab, test install, TestFlight or other non-store install, unreadable). A request with no header comes from an older app: the server shows it as `unknown`.
+- Nothing about the person or device is in it. The rule is `ClientLabel` (Core); `UsageGate.Reason` stays the only list of test signs.
+- Every request to our own server carries it: the store client (list, covers, books, packs, previews), Sonos link (page and proof), subscription end and purchase test, the Windows ticket, app config, usage counts and crash and user reports. The shared senders get it through an optional `ClientLabelSource` in their options (null for RTST: no header). It is added only when the request goes to our own https host, and no client follows a redirect. The value is read at the first request, then cached.
+- Tests: `ClientLabelTests` (every `UsageSkipReason`, the three parts, odd version and platform) and a source scan that each client of our server applies the label.
+
+Checked (part F) on 2026-12-31:
+
+- Builds: Windows x64 Release and Android Debug and Release build; iOS compiles (no link).
+- Windows VM: `dino-onboarding-keys`, `dino-onboarding` and `dino-launch` pass (test store, no network).
+- Emulator: `high-res-choice-phone` passes with a live-store download.
+- The live server answers `/api/stories` the same (200, 348490 bytes) with and without the header.
+
+#### From review (part F)
+
+One high review (1 important, 4 small) and two medium passes over fixes (0 important, no findings); no findings skipped.
+
+- #1 fixed: `ClientLabelSource` was not imported in `StoreClient.cs`, so the Dino app did not compile; the type is now written in full (`D:/ReadTheStupidText-worktrees/reviews/s786f-high.md`).
+- #2 (small) fixed: the version pattern in `ClientLabel.cs` ends in `\z`, with a test for a trailing newline (`D:/ReadTheStupidText-worktrees/reviews/s786f-high.md`).
+- CS8602 compile fix, checked by the second medium pass: `LabelValue` is declared before `Label` in `StoreClient.cs`.
+- review read: D:/ReadTheStupidText-worktrees/reviews/s786f-high.md findings 5/5 "the user-report label is a static set only by constructing a sender"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s786f-medium.md findings 0/0 "escapes the braces correctly"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s786f-medium-2.md findings 0/0 "the value is still read lazily"
+
+#### Small review findings (not fixed), part F
+
+- src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashSender.cs:42 the user-report label is a static set only by constructing a sender. Not fixed: small, and the review found the shipped path labelled (reviews/s786f-high.md #3)
+- tests/Dino/DinoReader.Tests/ClientLabelTests.cs:85 the source scan finds a client only by the text `Http.SendAsync(` or `ClientFor().SendAsync(`. Not fixed: small, and all seven known clients are found and labelled today (reviews/s786f-high.md #4)
+- src/Shared/Sirous.Reading.Mobile.Shared/Usage/UsageGate.cs:33 the label is added only to https requests to the exact own host, so Debug runs that post to a local http stub never carry it, and the public `ClientLabelSource` shares a file with `UsageGate`. Not fixed: small; F1 sends the label only to our own server and no shipped path is affected (reviews/s786f-high.md #5)
+
+#### Not yet verified (part F)
+
+- [session] The header's value as the server receives it, from a store build (`release`) and a test install (`test`) on Android, iPhone and Windows: read by a tool from the `api_requests` rows once part C is live, no owner step.
+- [phone] `dino-store-story-language` was cut by the time budget after the live store home, book page and preview had shown; it is a scripted flow, rerun with the next emulator batch.
 
 **G. A single book's sale is counted**
 
@@ -397,6 +477,35 @@ One medium review: 0 important findings, 5 small, not fixed; no findings skipped
 #### Not yet verified (part G)
 
 - [session] The next single-book sale shows as a `store` row in the analytics; only a live sale after the Worker is deployed can show it.
+
+#### Small review findings (not fixed), part B
+
+- worker/book-tables.ts:58 an own-language title or credit line inside `titles`/`creditsByLanguage` would change the table list; the builder's `TitlesProblem` stops it, so no shipped input reaches it (reviews/s786b-b1-high.md #4)
+- worker/store-notifications/books.ts:13 a book switched paid to free lost its old product row on the next change; the free-book fix keeps its own product row, so only a bundle or print product of that book is lost (reviews/s786b-b1-high.md #5)
+- worker/book-list.ts:62 the older reader versions come back sorted, not in meta order (reviews/s786b-b1-high.md #6)
+- worker/stories.ts:1075 `freshEntry` lists one book's own folder per cover or download request (decision 9); the wording "no customer request lists the bucket" means the whole bucket for the list (reviews/s786b-b1-high.md #7)
+- worker/book-list.ts:181 the kept file has no older-write guard and its tags are frozen at the write (reviews/s786b-b1-high.md #8)
+- worker/compare-book-lists.mjs:138 a `JSON.parse` error from wrangler's output can quote it, and both sides take the tables' saved tags so the tag rules are not compared (reviews/s786b-b1-high.md #9)
+- worker/sonos.ts:70 the edited signatures miss a space after `}` in six files (reviews/s786b-b1-high.md #10)
+- worker/book-list.ts:19 every rebuild runs all ten reads (reviews/s786b-b1-high.md #11)
+- worker/book-list.test.mjs:176 the kept-file test checks the read constraints per call path, not that the file's content comes only from the primary read (reviews/s786b-b1-medium.md #2)
+- worker/book-sync.test.mjs:141 no table-level test has a free book with its own product id; `worker/book-list.test.mjs` proves it on the list side (reviews/s786b-b1-medium.md #3)
+
+#### Not yet verified (part B)
+
+- [session] With the merged Worker live: the after numbers of `GET /api/stories` with the same filters as the before ones, written beside them under B5.
+- [session] With the merged Worker live: the Done-when check over 3 days of customer requests outside GB (none read the bucket for the list, median under 200 ms, 95 in 100 under 500 ms).
+- [session] With the merged Worker live: a book published now is in the live list within 5 minutes, and `--verify`, `--preview-behind` and `check-schema-packs.mjs` pass live.
+- [session] With the merged Worker live: after the first table update, the four free books have their `productId` again in the live list.
+- [session] With the merged Worker live: `dinoreader/book-list/list-v1.json` exists in the bucket.
+
+## Review
+
+Findings files, part F:
+
+- `D:/ReadTheStupidText-worktrees/reviews/s786f-high.md`: 1 important (`ClientLabelSource` not imported, the app did not compile), fixed; 4 small.
+- `D:/ReadTheStupidText-worktrees/reviews/s786f-medium.md` (check pass over the fixes): 0 important.
+- `D:/ReadTheStupidText-worktrees/reviews/s786f-medium-2.md` (the CS8602 compile fix: `LabelValue` is declared before `Label`): 0 important.
 
 ## Verification
 
@@ -433,6 +542,30 @@ Part A (PR #2866). Findings files:
 - Skipped #4 (`D:/ReadTheStupidText-worktrees/reviews/s786a-b1-medium.md`): "No test covers two books sharing a product" - rated small, so the coordinator had it listed only; `BUNDLES` is empty at `worker/products.ts:27`.
 - Skipped #5 (`D:/ReadTheStupidText-worktrees/reviews/s786a-b1-medium.md`): "costs a spurious red check at most" - rated small, so the coordinator had it listed only; the condition is unchanged at `.github/workflows/dino-store.yml:181`.
 
+Part B (PR #2877). Findings files:
+
+- `D:/ReadTheStupidText-worktrees/reviews/s786b-b1-high.md`: high on `86355204a`, 3 important, all fixed in `39e6ef34c`; 8 small.
+- `D:/ReadTheStupidText-worktrees/reviews/s786b-b1-medium.md`: medium on the fixes, 0 important, 3 small.
+
+*From review:*
+
+- review read: D:/ReadTheStupidText-worktrees/reviews/s786b-b1-high.md findings 11/11 "No shipped input reaches this"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s786b-b1-medium.md findings 3/3 "the new test would also pass"
+- Applied #1 of `D:/ReadTheStupidText-worktrees/reviews/s786b-b1-high.md` (important, a free book listed no `productId`): fixed in `39e6ef34c`, confirmed by the check pass `s786b-b1-medium.md` (no separate fixer report file was given).
+- Applied #2 of `D:/ReadTheStupidText-worktrees/reviews/s786b-b1-high.md` (important, a new preview waited for the next update): fixed in `39e6ef34c`, confirmed by the same check pass (no separate fixer report file was given).
+- Applied #3 of `D:/ReadTheStupidText-worktrees/reviews/s786b-b1-high.md` (important, the kept file could come from a lagging read copy): fixed in `39e6ef34c`, confirmed by the same check pass (no separate fixer report file was given).
+- Skipped #4 (`D:/ReadTheStupidText-worktrees/reviews/s786b-b1-high.md`): "No shipped input reaches this" - rated small, so it was listed only under Small review findings.
+- Skipped #5 (`D:/ReadTheStupidText-worktrees/reviews/s786b-b1-high.md`): "a count is lost, nobody is charged wrongly" - rated small, so it was listed only under Small review findings; the fix for #1 already keeps the book's own product row.
+- Skipped #6 (`D:/ReadTheStupidText-worktrees/reviews/s786b-b1-high.md`): "Only differs when a pack lists its versions out of order" - rated small, so it was listed only under Small review findings.
+- Skipped #7 (`D:/ReadTheStupidText-worktrees/reviews/s786b-b1-high.md`): "This is decision 9" - rated small, so it was listed only under Small review findings.
+- Skipped #8 (`D:/ReadTheStupidText-worktrees/reviews/s786b-b1-high.md`): "Only matters during a database outage" - rated small, so it was listed only under Small review findings.
+- Skipped #9 (`D:/ReadTheStupidText-worktrees/reviews/s786b-b1-high.md`): "the tag rules are not compared" - rated small, so it was listed only under Small review findings.
+- Skipped #10 (`D:/ReadTheStupidText-worktrees/reviews/s786b-b1-high.md`): "No behaviour change" - rated small, so it was listed only under Small review findings.
+- Skipped #11 (`D:/ReadTheStupidText-worktrees/reviews/s786b-b1-high.md`): "no wrong answer" - rated small, so it was listed only under Small review findings.
+- Applied #1 of `D:/ReadTheStupidText-worktrees/reviews/s786b-b1-medium.md` (small, an unfinished entry in the not-fixed list): fixed in `2481e7d89` (no separate fixer report file was given).
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s786b-b1-medium.md`): "a test gap, no wrong behaviour" - rated small, so it was listed only under Small review findings.
+- Skipped #3 (`D:/ReadTheStupidText-worktrees/reviews/s786b-b1-medium.md`): "behaviour is proved on the list side" - rated small, so it was listed only under Small review findings.
+
 #### Small review findings (not fixed)
 
 - worker/book-tables.ts:85 a duplicate in `Compatibility-Schema-Versions`, or two author names differing only in case (`worker/schema/books.sql:53`), rolls back the whole batch; no shipped meta has one (reviews/s786a-b1-high.md #3)
@@ -452,3 +585,43 @@ Part A, all three need the merged Worker deployed:
 - [session] A real `POST /api/stories/sync` with the key succeeds, and one without it is refused.
 - [session] A changed book that is published is in the tables at once.
 - [session] A book changed without the publish call is in the tables after the next hourly run.
+- [session] A1: how long the list's database reads take from the US, Asia and Australia. Read it from part C's `ms` and `colo` per request once part C is live, and write the times under A1. Until then B2 keeps the safe form.
+
+Part E (PR #2879). Findings files:
+
+- `D:/ReadTheStupidText-worktrees/reviews/s786e-b1-high.md`: high on `6cedc7427`, 3 important, all fixed in `09ab4ba0b` (a folder missing from the sparse checkout, the store-writes list, one currency change blocking a whole store); 4 small.
+- `D:/ReadTheStupidText-worktrees/reviews/s786e-b1-medium.md`: medium on `2d4cc7edf`, the fixes only, 0 important, 2 small.
+
+Checks: `test-map.mjs run` on `963e68a84`: `scripts-node-owner` passed on the PC (10 cases); `scripts-node`, `worker-node` and `dino-no-test-books` passed on GitHub.
+
+#### From review (part E)
+
+*From review:*
+
+- review read: D:/ReadTheStupidText-worktrees/reviews/s786e-b1-high.md findings 7/7 "the run is red with no store named"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s786e-b1-medium.md findings 2/2 "nothing later moves its stored currency"
+- Applied #1 of `D:/ReadTheStupidText-worktrees/reviews/s786e-b1-high.md` (important, sparse checkout): fixed in `09ab4ba0b`, confirmed by the check pass `s786e-b1-medium.md` (no separate fixer report file was given).
+- Applied #2 of `D:/ReadTheStupidText-worktrees/reviews/s786e-b1-high.md` (important, store-writes list): fixed in `09ab4ba0b`, confirmed by the same check pass (no separate fixer report file was given).
+- Applied #3 of `D:/ReadTheStupidText-worktrees/reviews/s786e-b1-high.md` (important, currency change): fixed in `09ab4ba0b`, confirmed by the same check pass (no separate fixer report file was given).
+- Applied #7 of `D:/ReadTheStupidText-worktrees/reviews/s786e-b1-high.md` (small, paragraph order and trailing slash): the paragraph moved in `2d4cc7edf`, the slash is dropped at `.github/scripts/book-prices.mjs:395`, confirmed by the same check pass (no separate fixer report file was given).
+- Skipped #4 (`D:/ReadTheStupidText-worktrees/reviews/s786e-b1-high.md`): "no shipped input gives a wrong id today" - rated small, so listed only; the note for a product read in no country was added (`.github/scripts/book-prices.mjs:416`), the back-off was not.
+- Skipped #5 (`D:/ReadTheStupidText-worktrees/reviews/s786e-b1-high.md`): "needs two simultaneous offers of one product with one start day" - rated small, so listed only; the key is unchanged at `.github/scripts/book-prices.mjs:80`.
+- Skipped #6 (`D:/ReadTheStupidText-worktrees/reviews/s786e-b1-high.md`): "would silently end all stored offers" - rated small, so listed only; `playGet` is unchanged at `.github/scripts/book-prices.mjs:295`.
+- Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s786e-b1-medium.md`): "a currency migration (end old rows, start new ones) is not built" - rated small, so listed only.
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s786e-b1-medium.md`): "No wrong data results" - rated small, so listed only; the count is unchanged at `.github/scripts/book-prices.mjs:422`.
+
+#### Small review findings (not fixed), part E
+
+- .github/scripts/book-prices.mjs:356 no back-off between Microsoft catalogue tries, and one market failing twice fails that store's run (reviews/s786e-b1-high.md #4)
+- .github/scripts/book-prices.mjs:80 two offers of one product with the same start day share one key (reviews/s786e-b1-high.md #5)
+- .github/scripts/book-prices.mjs:295 a 404 of Google's offers list reads as no offers, which ends stored offers (reviews/s786e-b1-high.md #6)
+- .github/scripts/book-prices.mjs:132 a skipped country keeps its old currency until a migration is built (reviews/s786e-b1-medium.md #1)
+- .github/scripts/book-prices.mjs:422 the per-store summary count leaves out skipped countries (reviews/s786e-b1-medium.md #2)
+
+#### Known fault, part E (not fixed)
+
+- .github/scripts/book-prices.mjs, `microsoftMarket`: when `ListPrice` is below `MSRP` and the availability has no end date, the discounted amount is stored as the normal price, against E3. Neither review named it; it was found after the check pass, so it is recorded here and not fixed in this PR. The public catalogue read on 2026-12-31 (GB, DE, US, JP, TR, IN, 22 ids) had no price below `MSRP`, so no price is stored wrong today. Fix: take `MSRP` as the normal price whenever it is the higher one, still with no offer row without an end date, and change the test in `book-prices.test.mjs` that expects 790000 to 990000. Do this before a Microsoft sale is run without an end date.
+
+#### Not yet verified (part E)
+
+- [session] After a Workers Builds run of `main` succeeds, one run of `dino-book-prices.yml` is green and D1 `dino-stats` `product_prices` holds a normal price of every paid book for Apple and Google in GB.

@@ -10,7 +10,7 @@ You run one listening choice. Load the `voice-pick` skill first and follow it ex
 Your caller gives you the worktree path, the slice file, the questions and the candidates (voice ids or a pack and
 language), and optionally the lines to read.
 
-- Renders from Gemini use `--batch` (the normal route's 100/day cap is used up); never try the normal route first.
+- Gemini renders go through `tools/dino/premade-audio/generate.py` (by batch only, half price). Never ask Google or any other service to listen to a clip and say what it hears: the owner listens.
 - Measure or reuse first (skill step 0): a check ffmpeg or a script can decide, or a question the slice file already answers, never goes on the page.
 - Write the page link into the slice file under a *Listening page (owner has not answered yet)* heading, "page: <link>", never under *Decisions (user, <date>)*: a decision heading holds only answers the owner gave (2026-12-07-2319 night: the 483 page link was filed as a decision before any answer). Do it as soon as the page is published, before you start waiting for answers; you have no message tool, so the file is how your caller sees it.
 - Never change app code, packs or releases; write only the slice file's decisions and scratch files under the job's `tmp` folder.

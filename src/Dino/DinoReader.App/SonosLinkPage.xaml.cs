@@ -399,7 +399,9 @@ public partial class SonosLinkPage : ContentPage
 		using var content = new StringContent(SonosLink.ConfirmBody(_code, language, proof, claim, AppInfo.Current.VersionString), Encoding.UTF8, JsonMime);
 		try
 		{
-			using HttpResponseMessage response = await Http.PostAsync(SonosEndpoint, content, timeout.Token);
+			using var request = new HttpRequestMessage(HttpMethod.Post, SonosEndpoint) { Content = content };
+			StoreClient.Label.Apply(request); // Slice 786 F
+			using HttpResponseMessage response = await Http.SendAsync(request, timeout.Token);
 			return (response.StatusCode, await response.Content.ReadAsStringAsync(timeout.Token));
 		}
 		catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !cancel.IsCancellationRequested)

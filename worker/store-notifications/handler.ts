@@ -10,7 +10,7 @@ import { RETRY } from "./types.ts";
 import type { DedupStore } from "./dedup.ts";
 import { decideGoogle, verifyPushToken } from "./google.ts";
 import type { GoogleStoreEnv } from "./google.ts";
-import { bookResolverFor } from "./books.ts";
+import { bookResolverFor, bookResolverOverTables } from "./books.ts";
 import type { AppleJwsOptions } from "../entitlements/apple-jws.ts";
 import type { BookResolver, Outcome, StoreCount } from "./types.ts";
 
@@ -28,8 +28,16 @@ export interface StoreNotificationsEnv extends GoogleStoreEnv {
   readonly DINO_USAGE?: AnalyticsEngineDataset;
   readonly DINO_USAGE_BETA?: AnalyticsEngineDataset;
   readonly DOWNLOADS?: R2Bucket;
+  /** Slice 786 B2: the database that holds the book tables (the `STATS` binding). */
+  readonly STATS?: D1Database;
   /** The KV namespace that holds notification ids for seven days (the namespace exists and is bound in the wrangler files). */
   readonly STORE_DEDUP?: DedupStore;
+}
+
+/** Slice 786 B2: the tables when the Worker has the database (never a bucket listing), else the bucket, else no book. */
+function bookResolverOf(env: StoreNotificationsEnv): BookResolver {
+  if (env.STATS !== undefined) return bookResolverOverTables(env.STATS);
+  return env.DOWNLOADS === undefined ? async () => null : bookResolverFor(env.DOWNLOADS);
 }
 
 /** What a test can swap: the fetch to Google/Play, the Apple chain's trusted roots, the book lookup and the clock. */
@@ -131,7 +139,7 @@ export async function handleStoreNotification(request: Request, env: StoreNotifi
   if (google && !(await verifyPushToken(request.headers.get("Authorization"), env, fetcher, Math.floor(now.getTime() / 1000)))) return reply(401);
   const body = await jsonBody(request);
   if (body === undefined) return reply(400);
-  const books = deps.books ?? (env.DOWNLOADS === undefined ? async () => null : bookResolverFor(env.DOWNLOADS));
+  const books = deps.books ?? bookResolverOf(env);
   const outcome = await decide(google, body, env, fetcher, books, deps, now);
   return finish(outcome, env, now);
 }
