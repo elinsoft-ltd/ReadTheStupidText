@@ -6,7 +6,9 @@
 # Asserted: the page of a sold book has its title, its facts, the Preview button, the blurb (the window is wide: it stands beside the cover, no heading), the "This book" card and the Dino Plus card; the price
 # text is not cut (see Assert-PriceNotCut: the width the price element is drawn at against its own line height; a cut of one of five characters fails it); Buy ends on
 # "Thank you!" with its two buttons (a Release build needs no thanks=1); "Keep looking in the store" leaves the store unlocked; a second book bought the same way and "Back to the shelf" locks Dino and the shelf has that book first.
-# Screenshots (book-page-<nn>-<name>.png in the results folder): 01 the page, 02 the cards, 03 Thank you, 04 the shelf after Back to the shelf. Designed to finish inside 3 minutes (every wait is 10 to 30 s, no fixed sleep over 1 s).
+# First (Slice 775 part E), on books opened by title from All books, on the shelf or not: The Three Little Pigs shows the paperback row ("Buy the paperback", "On Amazon"), The Tortoise and the Hare, which has no link in
+# the rich list (TestStore.PaperbacksOf), shows neither text, off screen included. The row is not pressed: this package writes no usage line, and the VM has no network and no fixed browser window to wait for.
+# Screenshots (book-page-<nn>-<name>.png in the results folder): 01 the page, 02 the cards, 03 Thank you, 04 the shelf after Back to the shelf, 05 the paperback row (taken first). Designed to finish inside 3 minutes (every wait is 10 to 30 s, no fixed sleep over 1 s).
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 . "$PSScriptRoot\_lib.ps1"
 
@@ -25,6 +27,11 @@ $BookPageMark = 'StoreBookBack'
 # Windows UI Automation lists no AutomationId set on a MAUI layout (the cards, the flags line): the ids below are labels and buttons, the two cards are told by the names of their titles.
 $HeaderIds = 'StoreBookTitle', 'StoreBookInfo', 'StoreBookBlurb'
 $ThisBookName = 'This book'; $PlusName = 'Dino Plus'   # BookPage_ThisBook, BookPage_PlusName
+$PaperbackTexts = 'Buy the paperback', 'On Amazon'   # BookPage_Paperback, BookPage_PaperbackShop (Features/BookPage.resx); the row is a layout, so it is told by its words
+$PaperbackBook = 'The Three Little Pigs'; $NoPaperbackBook = 'The Tortoise and the Hare'
+$WheelFlag = 0x0800
+$WheelDown = [uint32]4294967176   # -120 as an unsigned number: one notch down
+$MaxWheelTurns = 20
 
 function Get-DinoWindow {
     $w = Get-AppWindows 'DinoReader.App' | Select-Object -First 1
@@ -105,13 +112,18 @@ function Open-StoreTab {
     Wait-Until { Find-UiaById (Get-DinoWindow) 'StoreAllBooks' } 20 'FAIL the Store tab shows no All books button' | Out-Null
 }
 
-function Show-AllBooksNotOnShelf {
-    # All books with "Not on my shelf" on, opened from the store home when it is not open already. The chip is pressed only when the count line does not name it yet: a second press would switch the filter off.
+function Open-AllBooks {
+    # All books, opened from the store home when it is not open already.
     for ($look = 0; $look -lt 10 -and -not (Find-UiaVisibleById (Get-DinoWindow) 'AllBooksBack'); $look++) { Start-Sleep -Milliseconds 200 }
     if (-not (Find-UiaVisibleById (Get-DinoWindow) 'AllBooksBack')) {
         Invoke-Uia (Wait-Until { Find-UiaById (Get-DinoWindow) 'StoreAllBooks' } 15 'FAIL no All books button')
         Wait-VisibleId 'AllBooksBack' 15 'FAIL All books did not open' | Out-Null
     }
+}
+
+function Show-AllBooksNotOnShelf {
+    # All books with "Not on my shelf" on. The chip is pressed only when the count line does not name it yet: a second press would switch the filter off.
+    Open-AllBooks
     if ((Read-CountLine) -match $NotOnShelfText) { return }
     Invoke-Uia (Wait-VisibleId 'FilterPanelNotOnShelf' 15 "FAIL All books has no '$NotOnShelfText' chip")
     Wait-Until { (Read-CountLine) -match $NotOnShelfText } 10 "FAIL the count line does not name '$NotOnShelfText' after its chip" | Out-Null
@@ -140,6 +152,61 @@ function Open-NextBookPage {
     } 15 "FAIL All books, '$NotOnShelfText', draws no card of a book other than '$Skip'"
     Invoke-Uia $card
     Wait-VisibleId $BookPageMark 15 'FAIL the book page did not open' | Out-Null
+}
+
+function Open-BookByTitle {
+    # The page of one named book from All books with no filter on, whether the book is on the shelf or not.
+    param([string] $Title)
+    Open-AllBooks
+    Invoke-Uia (Wait-Until { Find-GridCards | Where-Object { $_.Current.Name -eq $Title -or $_.Current.Name.StartsWith("$Title, ") } | Select-Object -First 1 } 15 "FAIL All books draws no card of '$Title'")
+    Wait-VisibleId $BookPageMark 15 "FAIL the page of '$Title' did not open" | Out-Null
+    Wait-Until { (Get-BookTitle) -eq $Title } 10 "FAIL the book page's title is not '$Title'" | Out-Null
+}
+
+function Close-BookPage {
+    Invoke-Uia (Wait-VisibleId $BookPageMark 10 'FAIL no back button on the book page')
+    Wait-GoneId $BookPageMark 15 'FAIL All books did not come back from the book page'
+}
+
+function Test-TextListed {
+    # Listed anywhere in the window, scrolled off the page too (Find-UiaExact sees only what is on screen).
+    param([string] $Text)
+    $cond = New-Object System.Windows.Automation.PropertyCondition($script:AutomationElement::NameProperty, $Text)
+    return $null -ne (Get-DinoWindow).FindFirst($script:TreeScope::Descendants, $cond)
+}
+
+function Show-Text {
+    # Turns the mouse wheel over the page one notch at a time until the text is on screen.
+    param([string] $Text)
+    [NativeKeys]::SetForegroundWindow([IntPtr](Get-DinoWindow).Current.NativeWindowHandle) | Out-Null
+    for ($turn = 0; $turn -lt $MaxWheelTurns; $turn++) {
+        if (Find-UiaExact (Get-DinoWindow) $Text) { return }
+        $r = (Get-DinoWindow).Current.BoundingRectangle
+        Move-MouseTo ([int]($r.X + $r.Width / 2)) ([int]($r.Y + $r.Height / 2))
+        [Win32.Mouse]::mouse_event($WheelFlag, 0, 0, $WheelDown, [UIntPtr]::Zero)
+        Start-Sleep -Milliseconds 400   # fixed-wait: the page scrolls
+    }
+    throw "FAIL '$Text' did not come on screen in $MaxWheelTurns wheel turns"
+}
+
+function Assert-PaperbackRow {
+    # The two lines of the row, the second under the first and in its column (one row, not two stray texts).
+    foreach ($text in $PaperbackTexts) {
+        Wait-Until { Test-TextListed $text } 10 "FAIL the page of '$PaperbackBook' has no '$text'" | Out-Null
+        Show-Text $text
+    }
+    $first, $second = $PaperbackTexts | ForEach-Object { $text = $_; (Wait-Until { Find-UiaExact (Get-DinoWindow) $text } 5 "FAIL '$text' left the screen while the rest of the row came into view").Current.BoundingRectangle }
+    if ($second.Top -lt $first.Top -or [Math]::Abs($second.Left - $first.Left) -gt $first.Height) { throw "FAIL the paperback row's lines are not one under the other ($first / $second)" }
+    return "paperback row on '$PaperbackBook'"
+}
+
+function Assert-NoPaperbackRow {
+    # The page is drawn (its title is right and its blurb is there) before the absence counts.
+    Wait-VisibleId 'StoreBookBlurb' 15 "FAIL the page of '$NoPaperbackBook' has no blurb" | Out-Null
+    foreach ($text in $PaperbackTexts) {
+        if (Test-TextListed $text) { throw "FAIL the page of '$NoPaperbackBook', a book with no link, says '$text'" }
+    }
+    return "none on '$NoPaperbackBook'"
 }
 
 function Get-BookTitle {
@@ -232,6 +299,13 @@ Invoke-Check -ResultFile $ResultFile -Body {
     $notes += "window $(Set-ClientSize $WindowWidth $WindowHeight)"
     $notes += Send-StoreFake "paid=all state=none price=$Price books=rich"
     Open-StoreTab
+    Open-BookByTitle $PaperbackBook
+    $notes += Assert-PaperbackRow
+    $notes += Save-PageShot '05-paperback'
+    Close-BookPage
+    Open-BookByTitle $NoPaperbackBook
+    $notes += Assert-NoPaperbackRow
+    Close-BookPage
     Open-NextBookPage
     $first = Get-BookTitle
     $notes += Assert-PageHeader

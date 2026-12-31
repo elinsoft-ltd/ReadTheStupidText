@@ -3,7 +3,7 @@
 
 *2026-12-31 cleanup check (its verdict, keep open for A6 only, came before A6 was built). The free list change waits on the owner's go and is not this slice's work (moved to *Outstanding work* in `plan.md`). The "no release holds part A" blocker of 2026-12-30 is over in part: `dino-v1.152.3` holds A and B and Microsoft serves 1.152.3.0; the App Store (1.150.6) and the Google Play page (1.150.18) do not have it. Minimum versions are not raised (android and ios 1.140.4, windows 1.149.0), the 4 books are still free on the live list, and their products are missing on Google Play and the App Store (Microsoft unverified; Play's answer for X Marks was HTTP 503).*
 
-*Part A is complete in PR #2912 (A6, not merged yet). Parts A (PR #2818, 23b95abed), B (PR #2815, 2bfa43bed) and C (PR #2814, 7c444253a) are merged. Left: the checks under Not yet verified, and the owner's go for the free list change (C3), which is in Outstanding work.*
+*Part A is complete: A6 merged as PR #2912 (e954ab3a9). Parts A (PR #2818, 23b95abed), B (PR #2815, 2bfa43bed) and C (PR #2814, 7c444253a) are merged. Left: the checks under Not yet verified, and the owner's go for the free list change (C3), which is in Outstanding work.*
 
 split-ok: the owner asked on 2026-12-30 to "split the work into slices"; this one must be released before the free list changes, the five others need not wait for that.
 
@@ -46,7 +46,7 @@ Decided by this session, shown in the plan the owner answered with "plan it":
 
 **A. The app counts the old free copies as owned**
 
-*Built (part A, 2026-12-30), merged as PR #2818 (23b95abed); A6 built 2026-12-31 in PR #2912, not merged yet.*
+*Built (part A, 2026-12-30), merged as PR #2818 (23b95abed); A6 built 2026-12-31, merged as PR #2912 (e954ab3a9).*
 **Touches, part A:** `src/Dino/DinoReader.Core/BookAccess.cs` (over 20 lines), `src/Dino/DinoReader.Core/SubscriptionAccess.cs` (over 20 lines), `src/Dino/DinoReader.Core/KeptFreeBooks.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/StoryBackupState.cs` (over 20 lines), `src/Dino/DinoReader.Core/StoryBackupWriter.cs` (under 20 lines), `src/Dino/DinoReader.Core/StoryBackupReader.cs` (under 20 lines), `src/Dino/DinoReader.App/BackupPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/BookUpdater.cs` (under 20 lines), `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `src/Dino/DinoReader.App/Purchases/SubscriptionStore.cs` (over 20 lines), `src/Dino/DinoReader.App/Purchases/BookPurchases.cs` (under 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/KeptFreeBooksTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/BookAccessTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/StoryBackupTests.cs` (over 20 lines), `PRIVACY.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines), `tools/phone/checks/kept-free-books.ps1` (new) (over 20 lines), `tools/phone/checks/paid-shelf-kept-owned.ps1` (under 20 lines), `tools/phone/test-run-checks.ps1` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.cs` (under 20 lines), `.maestro/dino/high-res-choice-phone.yaml` (under 20 lines), `.maestro/dino/high-res-choice-tablet.yaml` (under 20 lines), `.maestro/dino/high-res-limited-then-wifi.yaml` (under 20 lines), `.maestro/dino/ios-read-audio.yaml` (under 20 lines), `.maestro/dino/premade-audio-ja.yaml` (under 20 lines), `.maestro/dino/premade-audio-past-roar.yaml` (under 20 lines), `.maestro/dino/premade-audio-starter.yaml` (under 20 lines), `.maestro/dino/premade-audio-zh.yaml` (under 20 lines), `.maestro/dino/reel-lion.yaml` (under 20 lines), `.maestro/dino/reel-pigs-read.yaml` (under 20 lines), `.maestro/dino/reel-prep.yaml` (under 20 lines), `.maestro/dino/text-card-cut-lines.yaml` (under 20 lines)
 **Waits for:** B (the Worker must know the new event and header first)
 
@@ -283,4 +283,4 @@ Part B.
 #### Small review findings (not fixed)
 
 - 20 lines, moved to docs/plan/small-findings.md (19 of parts A and B, and one for the stale comments in `BookSales.Kept.cs` named under *Not yet verified*). Two more lines were fixed by item A4 and not moved: `PRIVACY.md` now names `kept_free`, and `KeptFreeBooksTests.cs` ties the app's 4 ids to `worker/kept-free.ts`.
-- .maestro/dino/reel-lion.yaml:29 the comment says the paid books answer 402 during shelf-audio, but they are never requested (reviews/s773a-2-medium.md #1)
+- 1 line (item A6), moved to docs/plan/small-findings.md
