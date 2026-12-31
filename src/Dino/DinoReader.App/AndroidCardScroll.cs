@@ -7,7 +7,7 @@ namespace DinoReader;
 
 /// <summary>
 /// Android's part (Slice 706). A <c>NestedScrollView</c> does not say whether a finger is on it, and its own touch event never sees the press its text takes, so the activity passes every touch of the window here
-/// (<see cref="Watch"/>, beside <see cref="GrownUpTouch"/>) and the place where each finger went down is kept until that finger lifts.
+/// (<see cref="Watch"/>) and the place where each finger went down is kept until that finger lifts.
 /// </summary>
 public sealed class AndroidCardScroll : ICardScroll
 {

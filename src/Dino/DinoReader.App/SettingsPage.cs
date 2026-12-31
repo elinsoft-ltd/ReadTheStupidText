@@ -73,7 +73,7 @@ public abstract class SettingsSubPage : ContentPage, IGrownUpPage, ICornerSubPag
 	protected INavigation Nav => _hostPage?.Navigation ?? Navigation;
 
 	/// <summary>An alert on the page the user sees (the gallery).</summary>
-	protected Task AlertAsync(string title, string message, string ok) => LockHolds.WhileAsync("alert", () => (_hostPage ?? this).DisplayAlertAsync(title, message, ok));
+	protected Task AlertAsync(string title, string message, string ok) => (_hostPage ?? this).DisplayAlertAsync(title, message, ok);
 
 	View ICornerSubPage.HostIn(Page owner, Func<Task> close)
 	{
@@ -366,11 +366,11 @@ internal sealed class SettingsTab : ContentView, ICornerTabView
 			return;
 		}
 
-		bool opened = await external.RunAsync(Sales.Purchases.ManageSubscriptionAsync);
+		bool opened = await external.RunSheetAsync(Sales.Purchases.ManageSubscriptionAsync);
 		LogBuying($"manage subscription opened={opened}");
 		if (!opened && _owner is not null)
 		{
-			await LockHolds.WhileAsync("alert", () => _owner.DisplayAlertAsync(AppResources.Store_Title, AppResources.Store_ManageFailed, AppResources.Common_Ok));
+			await _owner.DisplayAlertAsync(AppResources.Store_Title, AppResources.Store_ManageFailed, AppResources.Common_Ok);
 		}
 	}
 
@@ -392,7 +392,7 @@ internal sealed class SettingsTab : ContentView, ICornerTabView
 			return; // the store's subscription or redeem screen is already open or returning
 		}
 
-		bool opened = await external.RunAsync(purchases.RedeemCodeAsync); // the store's own redeem screen
+		bool opened = await external.RunSheetAsync(purchases.RedeemCodeAsync); // the store's own redeem screen
 		if (!opened)
 		{
 			LogBuying("redeem screen did not open, the store was not read again");

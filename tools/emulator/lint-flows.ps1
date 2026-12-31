@@ -477,7 +477,7 @@ function Test-ClearState([string]$File, [string[]]$Lines, [int]$Index) {
     $item = Get-EnclosingItemIndex $Lines $Index
     $aboveItem = if ($item -gt 0) { $Lines[$item - 1].Trim() } else { '' }
     if ($above -notmatch $script:ClearStateComment -and $aboveItem -notmatch $script:ClearStateComment) {
-        Add-Problem $File ($Index + 1) 'clearState needs a comment on the line above it (or above its "- launchApp:" item) that starts "# clearState:" and says what it wipes (voice/OCR packs, own books) and why that is fine here'
+        Add-Problem $File ($Index + 1) 'clearState needs a comment on the line above it (or above its "- launchApp:" item) that starts "# clearState:" and says what it wipes (settings, downloaded packs, own books) and why that is fine here'
     }
 }
 

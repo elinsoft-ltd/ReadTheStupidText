@@ -41,7 +41,7 @@ DEFAULT_RETRY_WAIT_SECONDS = 60.0
 
 
 def spoken_text(sentence, delivery):
-    """What Gemini is asked to read: the cast's `say` for this line, else the book text."""
+    """What Gemini is asked to read: the delivery's `say` (the cast's own, else the one from say-words.json), else the book text."""
     return delivery.say or sentence["text"]
 
 
@@ -95,7 +95,7 @@ class Generator:
         song = self.cast.song_for(sentence)
         if song is None:
             return None
-        delivery = self.cast.delivery(sentence)
+        delivery = self.cast.delivery(sentence, listed_words=False)  # Slice 784: the word list is for the Gemini voice, so a song keeps its lyrics and its clip name
         return delivery, song.variant, clip_stem(spoken_text(sentence, delivery), delivery.voice, song.variant)
 
     def step(self, sentence, keep, summary):

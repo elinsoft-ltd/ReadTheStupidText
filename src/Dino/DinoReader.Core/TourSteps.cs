@@ -240,9 +240,6 @@ public static class TourPoll
     public const int MaxMilliseconds = 5000;
     private const int QuickLooks = 5;
 
-    /// <summary>True for the quick looks (about 2 s): while a step's target is still being waited for, the lock's hold bridges the gap between one measured layer and the next, so it never drops for a poll (Slice 750 Q1).</summary>
-    public static bool Bridges(int misses) => misses <= QuickLooks;
-
     public static int DelayMilliseconds(int misses) =>
         misses < QuickLooks ? BaseMilliseconds : (int)Math.Min(MaxMilliseconds, BaseMilliseconds * Math.Pow(2, misses - QuickLooks + 1));
 }

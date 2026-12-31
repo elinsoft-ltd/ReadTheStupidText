@@ -42,7 +42,6 @@
   <data name="Playlists_PreviousStory" xml:space="preserve"><value>Cuento anterior</value></data>
   <data name="Playlists_NextStory" xml:space="preserve"><value>Cuento siguiente</value></data>
   <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · cuento {1} de {2}</value></data>
-  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>Desbloqueado · se bloquea en {0} s</value></data>
   <data name="Playlists_Cancel" xml:space="preserve"><value>Cancelar</value></data>
   <data name="Playlists_AllBooksNote" xml:space="preserve"><value>Esta lista sigue tu estantería sola. Solo se puede cambiar su música.</value></data>
   <data name="Playlists_SaveFailed" xml:space="preserve"><value>No se pudo guardar la lista. Inténtalo de nuevo en un momento.</value></data>

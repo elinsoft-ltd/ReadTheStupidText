@@ -44,7 +44,7 @@ internal sealed class LockGlyph : ContentView
 }
 
 /// <summary>
-/// The "Unlocked · 24s" chip next to the title (mock L4 to L6, WL2, Slice 418 decision 15): light purple, 26 high, the open lock at 15 and 12.5 bold words. It never takes a touch; the page sets the seconds once a second.
+/// The "Unlocked" chip next to the title (mock L4 to L6, WL2, Slice 418 decision 15): light purple, 26 high, the open lock at 15 and 12.5 bold words. It never takes a touch; nothing counts down on it any more (Slice 774 part A).
 /// </summary>
 internal sealed class UnlockChip : Border
 {
@@ -71,17 +71,18 @@ internal sealed class UnlockChip : Border
 		Content = new HorizontalStackLayout { Spacing = 5, VerticalOptions = LayoutOptions.Center, Children = { new LockGlyph(open: true, Color.FromArgb(Ink), IconSize, 2.4), _label } };
 	}
 
-	/// <summary>The chip's words for <paramref name="seconds"/> left ("Unlocked · 24s").</summary>
-	public static string TextOf(int seconds) => AppResources.Format(AppResources.Lock_Countdown, seconds);
+	/// <summary>The chip's words: "Unlocked" (Slice 774 part A: no seconds, nothing counts down).</summary>
+	public static string Text => AppResources.Lock_Unlocked;
 
-	public void SetSeconds(int seconds)
+	/// <summary>Sets the chip's words and its screen-reader description.</summary>
+	public void ShowText()
 	{
 #if DEBUG
-		_label.Text = DinoReader.Testing.CountdownHidePlan.TextFor(TextOf(seconds)); // Slice 504 item 7b: the Debug hook lock-countdown mode=hide leaves the chip's icon and no live seconds for a store shot
+		_label.Text = DinoReader.Testing.CountdownHidePlan.TextFor(Text); // Slice 504 item 7b: the Debug hook lock-countdown mode=hide leaves the chip's icon and no words for a store shot
 #else
-		_label.Text = TextOf(seconds);
+		_label.Text = Text;
 #endif
-		SemanticProperties.SetDescription(this, AppResources.Lock_Unlocked); // the seconds are not read out every time they change
+		SemanticProperties.SetDescription(this, AppResources.Lock_Unlocked);
 	}
 }
 

@@ -177,7 +177,6 @@ public partial class SonosLinkPage : ContentPage
 	{
 		if (_done || _code.Length == 0)
 		{
-			UiUsage.NoteGrownUp(); // nothing to connect: still a grown-up touch for the lock, but not counted
 			return;
 		}
 

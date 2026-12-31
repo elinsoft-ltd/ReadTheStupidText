@@ -6,7 +6,7 @@ Found reviewing PR #2714 (`reviews/wind-content-high.md` #1), carried by [Slice 
 
 **Touches:** `src/Dino/DinoReader.Core/StoryEndingLine.cs` (under 60 lines), `src/Dino/DinoReader.Core/RecordLines.cs` (under 40 lines), `tools/dino/DinoReader.BookBuilder/SentenceDump.cs` (under 40 lines), `tests/Dino/DinoReader.Tests/*StoryEndingLine*.cs` (under 60 lines), `src/Dino/DinoReader.Core/ReaderSchema.cs` (under 5 lines), `tools/dino/reader-schema/versions.json` (under 5 lines), `tests/Dino/DinoReader.Tests/ReaderSchemaTests.cs` (under 20 lines), `content.lock` (under 20 lines), `tools/dino/DinoReader.BookBuilder/FrozenReader.cs` (under 60 lines), `tests/Dino/DinoReader.Tests/*Frozen*.cs` (under 80 lines), `src/Dino/DinoReader.Core/FlavourWords.cs` (deleted), `src/Dino/DinoReader.Core/LanguageRules.cs` (under 20 lines), `src/Dino/DinoReader.Core/AnimalGuessAge.cs` (under 5 lines), `src/Dino/DinoReader.Core/*Rules.cs` (each only its `Flavours:` argument), `src/Dino/DinoReader.Core/KoreanNames.cs` (under 5 lines), `tests/Dino/DinoReader.Tests/KoreanRulesTests.cs` (under 40 lines), `src/Dino/DinoReader.Core/CLAUDE.md` (its Slice 719 line), `src/Dino/DinoReader.App/Resources/Raw/testbooks/{three-little-pigs,gingerbread-man,tortoise-and-hare,good-enough}.dino` (rebuilt by the book builder, only for item 2's raised versions), `.maestro/dino/reading-sound-getting.yaml` (under 15 lines), `.maestro/dino/premade-audio-plays.yaml` (under 10 lines)
 
-*Built 2026-12-30, PR #2834; the Dino release waits for the sound packs of reader 3, see item 3.*
+*Built 2026-12-30, merged as PR #2834 (82a44c81a), not yet released; the Dino release waits for the sound packs of reader 3, see item 3.*
 
 **Untried:** none
 
@@ -32,7 +32,7 @@ The spoken "that was the story of ..." and "now the story of ..." lines are wron
 
 **Done when** both lines read correctly in the five languages and the affected books carry the new clips.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-30)
 
 For `src/Dino/DinoReader.App/Testing/CLAUDE.md`:
 
@@ -46,16 +46,7 @@ For `src/Dino/DinoReader.App/Testing/CLAUDE.md`:
 
 #### Small review findings (not fixed)
 
-- .claude/skills/add-dino-language/SKILL.md:20 still names the deleted `FlavourWords` ("nothing reads `FlavourWords`") (noted while building; also in reviews/s782-high.md, checked list)
-- docs/plan/slices/782-dino-story-of-lines-grammar.md:7 Touches lists `ReaderSchemaTests.cs`, which this slice does not edit (reviews/s782-medium.md #2)
-- src/Dino/DinoReader.Core/StoryEndingLine.cs:79 a title ending in "!" or "?" gives "?."; older than this slice, every language (reviews/s782-medium.md #3)
-- tools/dino/DinoReader.BookBuilder/FrozenReader.cs:298 the missed-line output names no book, language or reader (reviews/s782-high.md #1)
-- tools/dino/DinoReader.BookBuilder/FrozenReader.cs:175 the total for a reader without the language leaves out the spoken lines (reviews/s782-high.md #2)
-- tests/Dino/DinoReader.Tests/FrozenReaderSpokenTests.cs:50 only the `ending` line is tested, not `nowStory` or `title` (reviews/s782-high.md #3)
-- destination-seagull-island/audio/pt/manifest.json:1480 (and pl, in dino-content) a title with its own colon gives two colons in both story-of lines; worth one listen (reviews/s782-content-high.md #1)
-- .maestro/dino/reading-sound-getting.yaml:23 sends `skip-first-run` with no wait for the first-run screen; may flake (reviews/s782-check.md #1)
-
-- .github/workflows/tools-selftests.yml:212 the `lock` flag is read from `files-audio-alignment.txt` (files changed since that job last passed), but the job starts on the expanded list and `check-audio-record.mjs` compares with the pull request's base; so a second push that leaves `content.lock` alone, while another job's list still names it, starts the job without its `npm ci` and it fails (run 52803161309, 2026-12-30). The push after a failure takes the whole pull request again. Fix: always install, or set the flag from the pull request's own diff (found while shipping, cause read from the workflow)
+- 9 lines, moved to docs/plan/small-findings.md
 
 *From review:*
 

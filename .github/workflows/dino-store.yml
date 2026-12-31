@@ -14,6 +14,7 @@ on:
     paths:
       - 'content.lock'
       - 'tools/dino/DinoReader.BookBuilder/**'
+      - 'tools/dino/premade-audio/say-words.json'
       - 'src/Dino/DinoReader.Core/**'
       - 'src/Shared/Sirous.Reading.Application/**'
       - 'src/Dino/DinoReader.App/ShippedTitles.cs'

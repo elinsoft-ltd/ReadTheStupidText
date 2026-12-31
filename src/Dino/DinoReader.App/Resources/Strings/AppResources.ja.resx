@@ -156,12 +156,8 @@
   <data name="Lock_Unlocked" xml:space="preserve"><value>ロック解除中</value></data>
   <data name="Lock_LockedA11y" xml:space="preserve"><value>ロック中。タップして解除します。</value></data>
   <data name="Lock_UnlockedA11y" xml:space="preserve"><value>ロック解除中。タップしてロックします。</value></data>
-  <data name="Lock_Countdown" xml:space="preserve"><value>ロック解除中 · {0}秒</value></data>
   <data name="Lock_GrownUpsHint" xml:space="preserve"><value>ストアと設定はおとな用です。ロックをタップして解除してください。</value></data>
-  <data name="Lock_LockedAgain" xml:space="preserve"><value>もう一度ロックしました。30秒間、おとなのタップがありませんでした。</value></data>
-  <data name="Lock_LockedAgainStore" xml:space="preserve"><value>もう一度ロックしました。2分間、おとなのタップがありませんでした。</value></data>
   <data name="Lock_LockedByHand" xml:space="preserve"><value>ロックしました。</value></data>
-  <data name="Lock_TapToLock" xml:space="preserve"><value>タップしてロックします。おとなのタップがないと{0}秒でロックされます。</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>そのまま押し続けて…</value></data>
   <data name="Gate_Continue" xml:space="preserve"><value>質問へ進む</value></data>
   <data name="Gate_WhatIs" xml:space="preserve"><value>計算してね</value></data>

@@ -158,12 +158,8 @@
   <data name="Lock_Unlocked" xml:space="preserve"><value>잠금 해제됨</value></data>
   <data name="Lock_LockedA11y" xml:space="preserve"><value>잠겨 있어요. 눌러서 잠금을 해제하세요.</value></data>
   <data name="Lock_UnlockedA11y" xml:space="preserve"><value>잠금이 해제됐어요. 눌러서 잠그세요.</value></data>
-  <data name="Lock_Countdown" xml:space="preserve"><value>잠금 해제 · {0}초</value></data>
   <data name="Lock_GrownUpsHint" xml:space="preserve"><value>스토어와 설정은 어른용이에요. 자물쇠를 눌러 잠금을 해제하세요.</value></data>
-  <data name="Lock_LockedAgain" xml:space="preserve"><value>다시 잠겼어요: 30초 동안 어른의 터치가 없었어요.</value></data>
-  <data name="Lock_LockedAgainStore" xml:space="preserve"><value>다시 잠겼어요: 2분 동안 어른의 터치가 없었어요.</value></data>
   <data name="Lock_LockedByHand" xml:space="preserve"><value>잠겼어요.</value></data>
-  <data name="Lock_TapToLock" xml:space="preserve"><value>눌러서 잠그기. 어른의 터치가 없으면 {0}초 후 저절로 잠겨요.</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>계속 누르세요…</value></data>
   <data name="Gate_Continue" xml:space="preserve"><value>질문으로 넘어가기</value></data>
   <data name="Gate_WhatIs" xml:space="preserve"><value>다음은 얼마일까요</value></data>
