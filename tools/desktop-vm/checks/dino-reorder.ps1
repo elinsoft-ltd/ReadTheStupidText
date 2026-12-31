@@ -236,6 +236,127 @@ function Open-Reorder-FromSheet {
     Invoke-Uia (Wait-Until { Find-Visible 'BookSheetReorder' } 10 'no Reorder row in the book sheet')
 }
 
+$SettleMs = 2500          # Slice 788: the wiggle and the drop animation settle before the covers are counted
+$DrawnShare = 0.5         # a cover is drawn when at least this share of its middle differs from the background
+$ColourDelta = 24         # per channel, against the background beside the tile
+
+function Get-ScreenBitmap {
+    Add-Type -AssemblyName System.Drawing
+    $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    try { $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size) } finally { $g.Dispose() }
+    return $bmp
+}
+
+function Count-DrawnCovers {
+    # $Ids: the AutomationId of the tile titles. A cover is the area right above its title, as wide as the title; its middle is compared with the background taken between the first two tiles of the first row (sand in the layer, cream on the shelf).
+    # Returns @{ Wanted; Found }: Wanted = the tiles UIA lists, Found = the covers whose middle is drawn.
+    param([string] $Id)
+    $cond = New-Object System.Windows.Automation.PropertyCondition($script:AutomationElement::AutomationIdProperty, $Id)
+    $rects = @(foreach ($e in (Get-DinoWindow).FindAll($script:TreeScope::Descendants, $cond)) { $r = $e.Current.BoundingRectangle; if (-not $r.IsEmpty) { $r } })
+    if ($rects.Count -lt 2) { throw "CHECK ERROR (not an app failure): only $($rects.Count) tile title(s) with id $Id in the UIA tree" }
+    $sorted = @($rects | Sort-Object { [int]($_.Y / 20) }, X)
+    $bmp = Get-ScreenBitmap
+    try {
+        $gapX = [int](($sorted[0].X + $sorted[0].Width + $sorted[1].X) / 2); $gapY = [int]($sorted[0].Y - $sorted[0].Width / 2)
+        $bg = $bmp.GetPixel($gapX, $gapY)
+        $found = 0
+        foreach ($r in $sorted) {
+            $left = [int]($r.X + $r.Width * 0.2); $right = [int]($r.X + $r.Width * 0.8); $top = [int]($r.Y - $r.Width * 0.9); $bottom = [int]($r.Y - $r.Width * 0.3)
+            $diff = 0; $all = 0
+            for ($x = $left; $x -lt $right; $x += 4) { for ($y = $top; $y -lt $bottom; $y += 4) {
+                $p = $bmp.GetPixel($x, $y); $all++
+                if ([math]::Abs($p.R - $bg.R) -gt $ColourDelta -or [math]::Abs($p.G - $bg.G) -gt $ColourDelta -or [math]::Abs($p.B - $bg.B) -gt $ColourDelta) { $diff++ }
+            } }
+            if ($all -gt 0 -and ($diff / $all) -ge $DrawnShare) { $found++ }
+        }
+        return @{ Wanted = $sorted.Count; Found = $found }
+    } finally { $bmp.Dispose() }
+}
+
+function Assert-AllDrawn {
+    param([string] $Stage, [string] $Id)
+    Start-Sleep -Milliseconds $SettleMs
+    $c = Count-DrawnCovers $Id
+    if ($c.Found -ne $c.Wanted) { throw "${Stage}: wanted $($c.Wanted) drawn covers, found $($c.Found) ($Id)" }
+    return "${Stage}: wanted $($c.Wanted), found $($c.Found)"
+}
+
+function Start-DragOn {
+    param($From)   # press on the cover, wait for the lift, then move a little so the system drag starts
+    Move-MouseTo $From.X $From.Y
+    Start-Sleep -Milliseconds 300
+    [Win32.Mouse]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 700
+    foreach ($i in 1..6) { Move-MouseTo ($From.X + 10 * $i) $From.Y; Start-Sleep -Milliseconds 60 }
+}
+function Release-Mouse { [Win32.Mouse]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 500 }
+function Move-DragTo {
+    param([int] $X, [int] $Y)
+    Move-MouseTo $X $Y
+    Start-Sleep -Milliseconds 400
+}
+
+function Enter-ReorderLayer {
+    Initialize-Shelf
+    Enter-GrownUpMode
+    Open-Reorder-FromSheet
+    Wait-ReorderOpen
+    Start-Sleep -Milliseconds 1500
+}
+
+function Get-OutsidePoint {
+    # A point on the screen outside the window and away from the taskbar, or $null when the window covers the screen above the taskbar.
+    $w = (Get-DinoWindow).Current.BoundingRectangle
+    $s = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+    if ($w.Right + 40 -lt $s.Right) { return @{ X = [int]($w.Right + 20); Y = [int]($w.Y + 80) } }
+    if ($w.X - 40 -gt $s.Left) { return @{ X = [int]($w.X - 20); Y = [int]($w.Y + 80) } }
+    return $null
+}
+
+function Test-DragEnd {
+    param([string] $Way)
+    Enter-ReorderLayer
+    try {
+        $t = Get-LayerTiles
+        switch ($Way) {
+            'drop-other-spot' { Drag-Tile $t[1] $t[0] }
+            'drop-own-spot' { Start-DragOn $t[0]; Move-DragTo ($t[0].X) ($t[0].Y); Release-Mouse }
+            'release-outside-window' {
+                $out = Get-OutsidePoint
+                if (-not $out) { return 'not run: the window fills the screen above the taskbar, no place outside it to release (wanted and found: not counted)' }
+                Start-DragOn $t[0]; Move-DragTo $out.X $out.Y; Release-Mouse
+            }
+            'esc-during-drag' { Start-DragOn $t[1]; Move-DragTo ($t[0].X) ($t[0].Y); Press-Key $VkEscape; Start-Sleep -Milliseconds 500; Release-Mouse }
+            'focus-lost-during-drag' {
+                Start-DragOn $t[1]; Move-DragTo ($t[0].X) ($t[0].Y)
+                [NativeKeys]::SetForegroundWindow((Get-TaskbarElement).Current.NativeWindowHandle) | Out-Null   # another window takes the focus while the button is down
+                Start-Sleep -Milliseconds 800
+                Release-Mouse
+                Focus-DinoWindow
+            }
+            'second-drag-at-once' { Drag-Tile $t[1] $t[0]; $t2 = Get-LayerTiles; Start-DragOn $t2[0]; Move-DragTo ($t2[1].X) ($t2[1].Y); Release-Mouse }
+        }
+        return (Assert-AllDrawn $Way 'ReorderTileTitle')
+    } finally {
+        if (Get-Hint) { Press-Key $VkEscape; try { Wait-ReorderClosed } catch { } }
+    }
+}
+
+function Test-CloseAfterDrag {
+    param([string] $How)   # Done or Cancel, each after a drag whose end event may be lost: the count in the mode before closing, then on the shelf
+    Enter-ReorderLayer
+    $t = Get-LayerTiles
+    Drag-Tile $t[1] $t[0]
+    $inMode = Assert-AllDrawn "$How in the mode" 'ReorderTileTitle'
+    if ($How -eq 'Done') { Press-Key $VkEnter } else { Invoke-Uia (Wait-Until { Find-UiaExact (Get-DinoWindow) 'Cancel' } 5 'no Cancel control') }
+    Wait-ReorderClosed
+    Wait-Until { (Get-ShelfOrder).Count -ge 2 } 15 'tiles not shown on the shelf' | Out-Null
+    $onShelf = Assert-AllDrawn "$How on the shelf" 'StoryTileTitle'
+    return "$inMode; $onShelf"
+}
+
 Invoke-Check -ResultFile $ResultFile -Body {
     $before = (Get-TraceLines).Count
     Add-Result '0-shelf' {
@@ -315,6 +436,12 @@ Invoke-Check -ResultFile $ResultFile -Body {
         if (($now -join '|') -ne ($order1 -join '|')) { throw "after Cancel '$($now -join ' | ')', wanted '$($order1 -join ' | ')'" }
         'Cancel restored ' + ($now -join ' | ')
     }
+    # Slice 788: every way a drag can end must leave every cover DRAWN. UIA lists an element whose opacity is 0, so titles prove nothing: the covers are counted from the screen's pixels.
+    foreach ($way in 'drop-other-spot', 'drop-own-spot', 'release-outside-window', 'esc-during-drag', 'focus-lost-during-drag', 'second-drag-at-once') {
+        Add-Result "788-$way" { Test-DragEnd $way }
+    }
+    Add-Result '788-done-after-drag' { Test-CloseAfterDrag 'Done' }
+    Add-Result '788-cancel-after-drag' { Test-CloseAfterDrag 'Cancel' }
     $tail = @(Get-TraceLines | Select-Object -Last 25) -join ' // '
     $text = ($script:Results -join "`n") + "`nTRACE-TAIL: $tail"
     if ($script:Results | Where-Object { $_ -like 'FAIL*' }) { throw $text }

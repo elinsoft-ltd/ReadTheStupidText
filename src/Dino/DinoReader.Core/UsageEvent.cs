@@ -129,6 +129,7 @@ public static class UsageEventName
     public const string ReorderMoved = "reorder_moved";
     public const string ReorderLeft = "reorder_left";
     public const string ReorderSlow = "reorder_slow";
+    public const string ReorderCoverRestored = "reorder_cover_restored"; // Slice 788: no detail, no book: a cover hidden by a drag was shown again because the drag's normal end never came
 
     // Slice 648 E5: the store redesign's counts (the Worker's closed rules: worker/events/dino.ts, worker/events/lists.ts; StoreUsageTests compares them). The first four name a store book (details:
     // book_page_opened StoreOrigins, preview_started UsageDetail.PreviewStartedFrom since Slice 775, preview_end_choice StoreUsage.PreviewEndChoices); dino_plus_opened (detail: StoreUsage.PlusOpenedFrom) and filter_applied (detail: StoreUsage.FilterIdOf) are about no book.

@@ -41,6 +41,8 @@ internal sealed class ShelfReorderView : Grid
 	private double _titleHeight;
 	private int _titleLines; // as many as the shelf's own tiles (ShelfTitleRules.TileSizesOf)
 	private ReorderEntry? _dragged;
+	private readonly ShelfCoverGuard _cover = new(); // Slice 788: which cover the system drag hid, and every way its end can be lost (Core)
+	private IDispatcherTimer? _coverWatch;
 	private readonly ShelfDragSession _drag = new(); // the drag's end decisions (undo on cancel, keep a landed drop, either event order) live here in Core
 	private bool _closing;
 	private int _kbIndex = -1; // the spot the keyboard focus is on; -1 until a key is pressed
@@ -535,6 +537,7 @@ internal sealed class ShelfReorderView : Grid
 	{
 		ReorderTrace.Step("view close begin");
 		_closing = true;
+		RestoreHiddenCover(); // Slice 788: a drag whose end never came must not leave its cover hidden
 		EndUsage(saved);
 		ClearEntries();
 		_drag.Reset();
@@ -698,7 +701,9 @@ internal sealed class ShelfReorderView : Grid
 		}
 
 		e.Data.Text = entry.Id;
+		RestoreHiddenCover(); // Slice 788: the lift of a new book means an earlier drag lost its end: show its cover again first
 		_dragged = entry;
+		CoverLift lift = _cover.Lift(entry.Id, Environment.TickCount64);
 		_drag.Begin(Order);
 		_kbIndex = -1; // the mouse takes over from the keyboard
 		_keyboardHolding = false;
@@ -707,8 +712,9 @@ internal sealed class ShelfReorderView : Grid
 		PlaceLit(entry.Slot, animate: false);
 		Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(HideSourceDelayMs), () =>
 		{
-			if (_dragged == entry)
+			if (_dragged == entry && _cover.ShouldHide(lift.Serial)) // Slice 788: never a drag that ended, nor a second lift of the same book
 			{
+				StartCoverWatch();
 				entry.View.Opacity = 0; // the system's drag picture is the lifted book; its own spot is the lit one
 			}
 		});
@@ -825,6 +831,7 @@ internal sealed class ShelfReorderView : Grid
 
 	private void OnDragOver(object? sender, DragEventArgs e)
 	{
+		_cover.NoteActivity(Environment.TickCount64);
 		if (_dragged is null)
 		{
 			return;
@@ -936,6 +943,8 @@ internal sealed class ShelfReorderView : Grid
 			return;
 		}
 
+		_cover.End();
+		StopCoverWatch();
 		bool pointer = _pointerDrag;
 		_pointerDrag = false;
 		_panFinger = null;
@@ -970,7 +979,69 @@ internal sealed class ShelfReorderView : Grid
 	}
 
 	/// <summary>Ends the frame window early (the gallery left the screen: background or lock), so the time away never counts as dropped frames.</summary>
-	public void StopFrames() => _frames.Stop();
+	public void StopFrames()
+	{
+		_frames.Stop();
+		AbandonDrag(); // Slice 788: the window lost focus (or the phone locked): a system drag cannot go on, so its end is lost
+	}
+
+	// Slice 788: a hidden cover whose drag ended with neither Drop nor DropCompleted. The mode closing and the next lift only show the cover; AbandonDrag also ends the drag as a cancelled one.
+	private void RestoreHiddenCover()
+	{
+		StopCoverWatch();
+		ReorderEntry? entry = _cover.HiddenId is { } id ? _entries.FirstOrDefault(e => e.Id == id) : null;
+		if (_cover.Abandon() is not null)
+		{
+			UiUsage.ReorderCoverRestored();
+			DebugLog("cover restored");
+		}
+
+		if (entry is not null)
+		{
+			entry.View.Opacity = 1;
+		}
+	}
+
+	/// <summary>Slice 788: the drag's end was lost (the window lost focus, or the pointer is up and the drag went quiet): end it as a cancelled drag (the order from before the lift comes back) and show the cover.</summary>
+	public void AbandonDrag()
+	{
+		if (_dragged is null || _pointerDrag)
+		{
+			return; // a touch pan (Android, iOS) never hides a cover and ends through its own events
+		}
+
+		RestoreHiddenCover();
+		_dragged.View.Opacity = 1;
+		ApplyDragOutcome(_drag.Completed(Order, Environment.TickCount64));
+		if (_dragged is not null)
+		{
+			EndDrag(); // the session had already ended (a drop landed): only the visual is left
+		}
+	}
+
+	private void StartCoverWatch()
+	{
+#if WINDOWS
+		StopCoverWatch();
+		IDispatcherTimer timer = Dispatcher.CreateTimer();
+		timer.Interval = TimeSpan.FromMilliseconds(500);
+		timer.Tick += (_, _) =>
+		{
+			if (_cover.IsLost(Environment.TickCount64, ReorderNative.LeftButtonDown()))
+			{
+				AbandonDrag();
+			}
+		};
+		_coverWatch = timer;
+		timer.Start();
+#endif
+	}
+
+	private void StopCoverWatch()
+	{
+		_coverWatch?.Stop();
+		_coverWatch = null;
+	}
 
 	private void NoteMoved()
 	{
@@ -1026,3 +1097,16 @@ internal sealed class ShelfReorderView : Grid
 #endif
 	}
 }
+
+#if WINDOWS
+// Slice 788: the left mouse button's state, so a drag that went quiet with the button up is told from one the user still holds.
+internal static class ReorderNative
+{
+	private const int VkLButton = 0x01;
+
+	[System.Runtime.InteropServices.DllImport("user32.dll")]
+	private static extern short GetAsyncKeyState(int vKey);
+
+	public static bool LeftButtonDown() => (GetAsyncKeyState(VkLButton) & 0x8000) != 0;
+}
+#endif

@@ -301,6 +301,7 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   reorder_moved: { sources: [NO_BOOK], detail: emptyDetail },
   reorder_left: { sources: [NO_BOOK], detail: detailIn(REORDER_LEFT_DETAILS) },
   reorder_slow: { sources: [NO_BOOK], detail: emptyDetail },
+  reorder_cover_restored: { sources: [NO_BOOK], detail: emptyDetail }, // Slice 788
   lock_closed: { sources: [NO_BOOK], detail: detailIn(LOCK_CLOSE_DETAILS) },
   // Slice 774 part B: the grown-ups' gate; only where it was opened from, never the question or the answer typed.
   gate_passed: { sources: [NO_BOOK], detail: detailIn(GATE_ORIGINS) },
