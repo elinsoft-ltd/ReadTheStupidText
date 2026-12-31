@@ -22,6 +22,12 @@ public partial class StorePage
 	private static readonly Color ThankYouBrand = Color.FromArgb("#5B57E8");
 	private static readonly Color ThankYouBrandEdge = Color.FromArgb("#3f3bc4");
 	private static readonly Color ThankYouGreen = Color.FromArgb("#2E7D32");
+	private static readonly Color ThankYouLilac = Color.FromArgb("#ECE7FF");
+	private static readonly Color ThankYouCoverEdge = Color.FromArgb("#1A2B2540"); // the mock's soft lower edge, 10 % ink
+
+	private readonly ActivityIndicator _thankYouSpinner = new() { IsRunning = true, IsVisible = false, Color = ThankYouBrand, WidthRequest = 28, HeightRequest = 28, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
+	private CancellationTokenSource? _thankYouCancel;
+	private int _thankYouVisit; // moves on per fill and hide: a cover still loading for an earlier one is ignored
 
 	private Grid? _thankYou;
 	private StoreRow? _thankYouRow;
@@ -74,6 +80,7 @@ public partial class StorePage
 			SyncCoveredPages(); // the book page is reachable again, unless something else covers it
 		}
 
+		DropThankYouCoverLoad();
 		_thankYouRow = null;
 	}
 
@@ -117,43 +124,137 @@ public partial class StorePage
 
 	private VerticalStackLayout NewThankYouWords()
 	{
-		var cover = new Border { WidthRequest = ThankYouCoverWidth, HeightRequest = ThankYouCoverHeight, StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = ThankYouCoverRadius }, Content = _thankYouCover };
-		var badge = new Border { WidthRequest = 56, HeightRequest = 56, BackgroundColor = Color.FromArgb("#DFF5E3"), Stroke = ThankYouCream, StrokeThickness = 4, StrokeShape = new RoundRectangle { CornerRadius = 28 }, HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.End, Margin = new Thickness(0, 0, -16, -16), Content = new IconView { Kind = IconKind.Check, Color = ThankYouGreen, Size = 26, StrokeWidth = 3, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center } };
-		var picture = new Grid { Children = { cover, badge }, HorizontalOptions = LayoutOptions.Center };
-		var title = new Label { Text = AppResources.BookPage_ThankYou, FontSize = 32, FontAttributes = FontAttributes.Bold, TextColor = ThankYouInk, HorizontalTextAlignment = TextAlignment.Center, Margin = new Thickness(0, 36, 0, 0), AutomationId = "StoreThankYouTitle" };
+		var title = new Label { Text = AppResources.BookPage_ThankYou, FontSize = 32, FontAttributes = FontAttributes.Bold, TextColor = ThankYouInk, HorizontalTextAlignment = TextAlignment.Center, Margin = new Thickness(0, 30, 0, 0), AutomationId = "StoreThankYouTitle" }; // 36 under the cover: its soft edge takes 6 of it
 		SemanticProperties.SetHeadingLevel(title, SemanticHeadingLevel.Level1);
 		DinoFonts.ApplyBold(title);
-		return new VerticalStackLayout { VerticalOptions = LayoutOptions.Center, Padding = new Thickness(28, 0), Children = { picture, title, _thankYouBody } };
+		return new VerticalStackLayout { VerticalOptions = LayoutOptions.Center, Padding = new Thickness(28, 0), Children = { NewThankYouPicture(), title, _thankYouBody } };
+	}
+
+	// The cover on a tinted block of its own size (so a missing picture is never a gap), its soft lower edge, and the check badge on its corner.
+	private Grid NewThankYouPicture()
+	{
+		SemanticProperties.SetDescription(_thankYouSpinner, AppResources.BookPage_LoadingPicture);
+		var edge = new Border { WidthRequest = ThankYouCoverWidth, HeightRequest = ThankYouCoverHeight, BackgroundColor = ThankYouCoverEdge, StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = ThankYouCoverRadius }, Margin = new Thickness(0, 6, 0, 0) };
+		var cover = new Border { WidthRequest = ThankYouCoverWidth, HeightRequest = ThankYouCoverHeight, BackgroundColor = (Color)Resources["CoverPlaceholder"], StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = ThankYouCoverRadius }, Margin = new Thickness(0, 0, 0, 6), Content = new Grid { Children = { _thankYouCover, _thankYouSpinner } } };
+		var badge = new Border { WidthRequest = 56, HeightRequest = 56, BackgroundColor = Color.FromArgb("#DFF5E3"), Stroke = ThankYouCream, StrokeThickness = 4, StrokeShape = new RoundRectangle { CornerRadius = 28 }, HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.End, Margin = new Thickness(0, 0, -16, -10), Content = new IconView { Kind = IconKind.Check, Color = ThankYouGreen, Size = 26, StrokeWidth = 3, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center } };
+		return new Grid { Children = { edge, cover, badge }, HorizontalOptions = LayoutOptions.Center };
 	}
 
 	private VerticalStackLayout NewThankYouButtons()
 	{
-		Button shelf = NewThankYouButton(AppResources.BookPage_ThankYouShelf, "StoreThankYouShelf", primary: true);
-		shelf.Clicked += (_, _) => OnThankYouChoice(AfterPurchaseChoice.Shelf); // no-tap-count: counted as after_purchase_choice inside OnThankYouChoice
-		Button store = NewThankYouButton(AppResources.BookPage_ThankYouStore, "StoreThankYouStore", primary: false);
-		store.Clicked += (_, _) => OnThankYouChoice(AfterPurchaseChoice.Store); // no-tap-count: counted as after_purchase_choice inside OnThankYouChoice
+		(Grid shelf, Button shelfPress) = NewThankYouButton(IconKind.PlainLock, AppResources.BookPage_ThankYouShelf, "StoreThankYouShelf", primary: true);
+		shelfPress.Clicked += (_, _) => OnThankYouChoice(AfterPurchaseChoice.Shelf); // no-tap-count: counted as after_purchase_choice inside OnThankYouChoice
+		(Grid store, Button storePress) = NewThankYouButton(IconKind.Bag, AppResources.BookPage_ThankYouStore, "StoreThankYouStore", primary: false);
+		storePress.Clicked += (_, _) => OnThankYouChoice(AfterPurchaseChoice.Store); // no-tap-count: counted as after_purchase_choice inside OnThankYouChoice
 		var hint = new Label { Text = AppResources.BookPage_ThankYouHint, FontSize = 15, LineHeight = 1.4, TextColor = ThankYouMuted, HorizontalTextAlignment = TextAlignment.Center, AutomationId = "StoreThankYouHint" };
 		return new VerticalStackLayout { Spacing = 12, Padding = new Thickness(24, 0, 24, 34), Children = { shelf, store, hint } };
 	}
 
-	private static Button NewThankYouButton(string text, string id, bool primary) => new()
+	// A button of the mock, made as the book page makes its own: a drawn face (icon and words, which may wrap) under a transparent button that holds the id, the spoken name and the tap.
+	private (Grid Button, Button Press) NewThankYouButton(IconKind icon, string text, string id, bool primary)
 	{
-		Text = text,
-		AutomationId = id,
-		HeightRequest = primary ? ThankYouButtonHeight : ThankYouSecondHeight,
-		CornerRadius = (int)((primary ? ThankYouButtonHeight : ThankYouSecondHeight) / 2),
-		FontSize = primary ? 18 : 17,
-		FontAttributes = FontAttributes.Bold,
-		BackgroundColor = primary ? ThankYouBrand : Color.FromArgb("#ECE7FF"),
-		TextColor = primary ? Colors.White : ThankYouBrandEdge,
-	};
+		int radius = (int)((primary ? ThankYouButtonHeight : ThankYouSecondHeight) / 2);
+		Border face = NewThankYouFace(icon, text, primary, radius);
+		var press = new Button { AutomationId = id, Style = (Style)Resources["CardPressButton"], CornerRadius = radius };
+		SemanticProperties.SetDescription(press, text);
+		var button = new Grid { Children = { face, press } };
+		if (primary)
+		{
+			AddThankYouEdge(button, face, press, radius);
+		}
+
+		return (button, press);
+	}
+
+	private static Border NewThankYouFace(IconKind icon, string text, bool primary, int radius)
+	{
+		Color ink = primary ? Colors.White : ThankYouBrandEdge;
+		var label = new Label { Text = text, FontSize = primary ? 18 : 17, FontAttributes = FontAttributes.Bold, TextColor = ink, LineBreakMode = LineBreakMode.WordWrap, HorizontalTextAlignment = TextAlignment.Center, VerticalOptions = LayoutOptions.Center };
+		DinoFonts.ApplyBold(label);
+		var words = new Grid { ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)], ColumnSpacing = primary ? 10 : 9, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
+		words.Add(new IconView { Kind = icon, Color = ink, Size = 20, StrokeWidth = 2.4, VerticalOptions = LayoutOptions.Center }, 0, 0);
+		words.Add(label, 1, 0);
+		var face = new Border { MinimumHeightRequest = primary ? ThankYouButtonHeight : ThankYouSecondHeight, Padding = new Thickness(20, primary ? 10 : 8), BackgroundColor = primary ? ThankYouBrand : ThankYouLilac, StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = radius }, InputTransparent = true, Content = words };
+		AutomationProperties.SetIsInAccessibleTree(face, false);
+		return face;
+	}
+
+	// The darker lower edge is a second pill 4 lower, inside the button's own box, so it follows the round corners and nothing cuts it flat.
+	private static void AddThankYouEdge(Grid button, Border face, Button press, int radius)
+	{
+		var edge = new Border { BackgroundColor = ThankYouBrandEdge, StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = radius }, InputTransparent = true, Margin = new Thickness(0, 4, 0, 0) };
+		AutomationProperties.SetIsInAccessibleTree(edge, false);
+		button.Children.Insert(0, edge);
+		face.Margin = press.Margin = new Thickness(0, 0, 0, 4);
+		button.Margin = new Thickness(0, 0, 0, -4); // the edge lies in the mock's 12 gap, as a shadow does
+	}
 
 	// The cover and the words of the book just bought: "<title> is on the shelf, and it stays yours."
 	private void FillThankYou(StoreRow row)
 	{
-		_thankYouCover.Source = row.Cover;
+		LoadThankYouCover(row);
 		_thankYouBody.Text = AppResources.Format(AppResources.BookPage_ThankYouBody, row.Title);
 		_thankYouBody.FlowDirection = UiFlow.ForText(row.Title);
+	}
+
+	// A cover that has not arrived is fetched here. This page keeps its own visit and cancel: the book page's move when it is rebound under this one.
+	private void LoadThankYouCover(StoreRow row)
+	{
+		DropThankYouCoverLoad();
+		_thankYouCover.Source = row.Cover;
+		if (row.Cover is not null)
+		{
+			return;
+		}
+
+		_thankYouCancel = new CancellationTokenSource();
+		CancellationToken cancel = _thankYouCancel.Token;
+		int visit = _thankYouVisit;
+		_ = BackgroundWork.Run(FallbackArea.Store, () => FetchThankYouCoverAsync(row.Item, visit, cancel), FallbackReason.StoreFailed);
+	}
+
+	// Still loading after 500 ms: the spinner says so; however the fetch ends, none is left behind.
+	private async Task FetchThankYouCoverAsync(StoreItem item, int visit, CancellationToken cancel)
+	{
+		Task<string?> fetch = _client.CoverPathAsync(item, cancel); // a failed fetch is reported there, as for every cover
+		try
+		{
+			if (await Task.WhenAny(fetch, Task.Delay(PictureLoadingDelay, cancel)) != fetch)
+			{
+				Dispatcher.Dispatch(() => ShowThankYouSpinner(visit, loading: true));
+			}
+
+			string? path = await fetch;
+			Dispatcher.Dispatch(() => ShowThankYouCover(visit, path));
+		}
+		finally
+		{
+			Dispatcher.Dispatch(() => ShowThankYouSpinner(visit, loading: false));
+		}
+	}
+
+	private void ShowThankYouSpinner(int visit, bool loading)
+	{
+		if (visit == _thankYouVisit)
+		{
+			_thankYouSpinner.IsVisible = loading;
+		}
+	}
+
+	private void ShowThankYouCover(int visit, string? path)
+	{
+		if (visit == _thankYouVisit && path is not null)
+		{
+			_thankYouCover.Source = ImageSource.FromFile(path);
+		}
+	}
+
+	private void DropThankYouCoverLoad()
+	{
+		_thankYouVisit++;
+		_thankYouCancel?.Cancel();
+		_thankYouCancel = null;
+		_thankYouSpinner.IsVisible = false;
 	}
 }
 

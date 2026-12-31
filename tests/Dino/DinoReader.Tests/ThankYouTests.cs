@@ -122,6 +122,76 @@ public class ThankYouTests
     }
 
     [Fact]
+    public void ACoverThatHasNotArrivedIsFetched_WithASpinnerPastHalfASecond_OnABlockOfItsSize()
+    {
+        string source = SourceText.Read("src/Dino/DinoReader.App/Store/StorePage.ThankYou.cs");
+        string load = SourceText.BodyOf(source, "LoadThankYouCover");
+        string picture = SourceText.BodyOf(source, "NewThankYouPicture");
+
+        Assert.Contains("LoadThankYouCover(row);", SourceText.BodyOf(source, "FillThankYou"));
+        string fetch = SourceText.BodyOf(source, "FetchThankYouCoverAsync");
+        Assert.Contains("BackgroundWork.Run(FallbackArea.Store, () => FetchThankYouCoverAsync(row.Item, visit, cancel), FallbackReason.StoreFailed)", load);
+        Assert.Contains("_client.CoverPathAsync(item, cancel)", fetch);
+        Assert.Contains("Task.WhenAny(fetch, Task.Delay(PictureLoadingDelay, cancel)) != fetch", fetch);
+        Assert.Contains("ShowThankYouSpinner(visit, loading: true)", fetch);
+        Assert.Contains("ShowThankYouSpinner(visit, loading: false)", fetch[fetch.IndexOf("finally", StringComparison.Ordinal)..]);
+        Assert.Contains("visit == _thankYouVisit", SourceText.BodyOf(source, "ShowThankYouSpinner"));
+        Assert.Contains("visit == _thankYouVisit && path is not null", SourceText.BodyOf(source, "ShowThankYouCover")); // another book's cover never lands here
+        Assert.Contains("DropThankYouCoverLoad();", SourceText.BodyOf(source, "HideThankYou"));
+        Assert.Contains("_thankYouVisit++;", SourceText.BodyOf(source, "DropThankYouCoverLoad"));
+        Assert.Contains("BackgroundColor = (Color)Resources[\"CoverPlaceholder\"]", picture);
+        Assert.Contains("_thankYouCover, _thankYouSpinner", picture);
+        Assert.Contains("Color.FromArgb(\"#1A2B2540\")", source); // the mock's soft lower edge
+    }
+
+    [Fact]
+    public void TheTwoButtonsAreTheMocks_AnIconWrappingWords_AndATransparentButtonWithTheId()
+    {
+        string source = SourceText.Read("src/Dino/DinoReader.App/Store/StorePage.ThankYou.cs");
+        string buttons = SourceText.BodyOf(source, "NewThankYouButtons");
+        string face = SourceText.BodyOf(source, "NewThankYouFace");
+        string icons = SourceText.Read("src/Dino/DinoReader.App/IconView.cs");
+
+        Assert.Contains("NewThankYouButton(IconKind.PlainLock, AppResources.BookPage_ThankYouShelf, \"StoreThankYouShelf\", primary: true)", buttons);
+        Assert.Contains("NewThankYouButton(IconKind.Bag, AppResources.BookPage_ThankYouStore, \"StoreThankYouStore\", primary: false)", buttons);
+        Assert.Contains("Size = 20, StrokeWidth = 2.4", face);
+        Assert.Contains("LineBreakMode = LineBreakMode.WordWrap", face);
+        Assert.Contains("MinimumHeightRequest", face); // a long translation grows the button instead of being cut
+        Assert.Contains("SemanticProperties.SetDescription(press, text);", source);
+        Assert.Contains("new Button { AutomationId = id, Style = (Style)Resources[\"CardPressButton\"]", source);
+        Assert.Contains("AddThankYouEdge(button, face, press, radius);", source);
+        Assert.Contains("BackgroundColor = ThankYouBrandEdge", SourceText.BodyOf(source, "AddThankYouEdge"));
+        Assert.Contains("[IconKind.Bag] = \"M4 9h16l-1 11H5zM8 9V7a4 4 0 0 1 8 0v2\"", icons);
+        Assert.Contains("[IconKind.PlainLock] = ", icons);
+    }
+
+    [Fact]
+    public void BuyThisBooksLowerEdgeIsInsideItsOwnBox_SoNothingCutsItFlat()
+    {
+        string xaml = SourceText.Read("src/Dino/DinoReader.App/StorePage.xaml");
+        int from = xaml.IndexOf("<Grid x:Name=\"BookBuyButton\">", StringComparison.Ordinal);
+        Assert.True(from >= 0);
+        string button = xaml[from..(xaml.IndexOf("</Grid>", from, StringComparison.Ordinal))];
+
+        Assert.DoesNotContain("<Shadow", button);
+        Assert.Contains("HeightRequest=\"54\" Margin=\"0,4,0,0\" BackgroundColor=\"#3f3bc4\"", button);
+        Assert.Contains("HeightRequest=\"54\" Margin=\"0,0,0,4\" BackgroundColor=\"#5B57E8\"", button);
+        Assert.Contains("AutomationId=\"StoreRowBuy\" Margin=\"0,0,0,4\"", button);
+    }
+
+    [Theory]
+    [InlineData(".maestro/dino/store-thank-you.yaml")]
+    [InlineData(".maestro/dino/ios-store-thank-you.yaml")]
+    public void TheFlowsExpectTheEventsAsTheLogWritesThem(string flow)
+    {
+        string text = SourceText.Read(flow);
+
+        Assert.Contains($"# expect-log: analytics-event {UsageEventName.AfterPurchaseChoice}", text);
+        Assert.Contains($"# expect-log: analytics-event {UsageEventName.BookOfferState}", text);
+        Assert.DoesNotContain("expect-log: [Usage]", text);
+    }
+
+    [Fact]
     public void ABookAnsweredButNotYetReadIsLoadingPrices_NotAnUnpricedRowWithNoStrip()
     {
         StoreCardPlan card = BookAccess.Plan(true, new StoreItem("b", "b", "en", 1, 1, 10, 5, null, "/dl", Sale: BookSale.Paid), false, new HashSet<string>(), new HashSet<string>(), null, StoreAnswer.Answered, priceRead: false);

@@ -6,8 +6,8 @@
 # expect-log: HOOK fake-purchases ok on paid=2 owned=0 failprices=0 unpriced=0 offers=1
 # expect-log: HOOK skip-first-run ok
 # expect-log: [ThankYou] shown
-# expect-log: [Usage] after_purchase_choice
-# expect-log: [Usage] book_offer_state
+# expect-log: analytics-event after_purchase_choice
+# expect-log: analytics-event book_offer_state
 appId: uk.sirous.dinoreader.dbg
 name: iOS a sold book on offer shows its offer look; Buy ends on Thank you with two ways on
 # Put the pretend store back even when the flow fails.
