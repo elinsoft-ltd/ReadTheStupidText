@@ -4,6 +4,7 @@
     { "path": ".github/scripts/store-products-local.mjs", "flags": ["--apply", "--submit", "--locales"], "stores": ["play", "apple", "microsoft"] },
     { "path": ".github/scripts/asc-resubmit.mjs", "flags": ["--apply"], "stores": ["apple"] },
     { "path": ".github/scripts/asc-duo-media.mjs", "flags": ["--apply"], "stores": ["apple"] },
+    { "path": ".github/scripts/asc-listing.mjs", "flags": ["--apply"], "stores": ["apple"] },
     { "path": ".github/scripts/ios-review-cadence.mjs", "stores": ["apple"] },
     { "path": ".github/scripts/play-upload.mjs", "stores": ["play"] },
     { "path": ".github/scripts/play-alpha-catch-up.mjs", "stores": ["play"] },
