@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-31, merged as PR #2913 (1dbd85082); the Worker part is not live until a Workers Builds run of `main`, the app part ships with the next scheduled Dino release; checks in unverified.md.*
+*Built 2026-12-31, merged as PR #2913 (1dbd85082); the Worker part is live (Workers Builds succeeded on `main` 6a084ed51, read 2026-12-31), the app part ships with the next scheduled Dino release; checks in unverified.md.*
 
 **Touches:** `src/Shared/Sirous.Reading.Application/Usage/UsageEligibility.cs`, `src/Shared/Sirous.Reading.Mobile.Shared/Usage/UsageGate.cs`, `src/Shared/Sirous.Reading.Application/Crashes/InstallChannel.cs`, `worker/events.ts`, `worker/events/**`, `worker/events.test.mjs`, `tests/Shared/Shared.Tests/**`
 
@@ -53,7 +53,7 @@ Usage counts must hold only real store users. Rows from installs that are not st
 - **Cloudflare docs read 2026-12-31:** KV `expirationTtl` minimum is 60 s (https://developers.cloudflare.com/kv/api/write-key-value-pairs/), so 900 s is valid; `AbortSignal.timeout()` is supported in Workers and needs an active request context (https://developers.cloudflare.com/changelog/post/2026-08-19-abort-signal-global-scope/), which is how it is used here.
 - Comments made untrue were updated: `UsageFacts.IsTestInstall`, the `UsageGate.IsNonStoreInstall` note and `InstallChannels.IsIosSandboxReceipt`.
 
-**Going live:** the Worker part is deployed by Cloudflare Workers Builds, which skips a merge whose subject carries the skip marker, so it is not live until a Workers Builds run of `main` succeeds. The app part goes out with the next scheduled Dino release.
+**Going live:** the Worker part is deployed by Cloudflare Workers Builds, which skips a merge whose subject carries the skip marker; a run succeeded on `main` 6a084ed51 (read 2026-12-31), so it is live. The app part goes out with the next scheduled Dino release.
 
 ## Review
 
