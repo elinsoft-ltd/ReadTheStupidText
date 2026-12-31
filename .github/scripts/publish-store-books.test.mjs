@@ -1915,3 +1915,33 @@ test('Slice 771 E3: a committed take the bucket does not list puts the track beh
     const caught = (id) => (id === A ? { fa: { version: 3, listenSeconds: 100, listenTake: 2 }, de: { version: 1, listenSeconds: 60 } } : null);
     assert.deepEqual(audioBehindLines(books, live, caught), []);
 });
+
+// ---- Slice 786 A4: the call that asks the Worker to update its book tables ----
+import { syncBookTables, syncUrlOf } from './publish-store-books.mjs';
+
+test('sync tables: posts to <list address>/sync with the key, and 200 is success', async () => {
+    const seen = [];
+    const fetcher = async (url, init) => { seen.push({ url, init }); return { status: 200 }; };
+    await syncBookTables({ BOOK_SYNC_TOKEN: 'k1' }, fetcher);
+    assert.equal(seen[0].url, 'https://dinoreader.sirous.uk/api/stories/sync');
+    assert.equal(seen[0].init.method, 'POST');
+    assert.equal(seen[0].init.headers['X-Book-Sync-Key'], 'k1');
+    assert.equal(syncUrlOf({ STORE_API_URL: 'https://x.test/api/stories' }), 'https://x.test/api/stories/sync');
+});
+
+test('sync tables: a missing key, a refusal and a failed call each fail with one clear line that never holds the key', async () => {
+    await assert.rejects(() => syncBookTables({}, async () => ({ status: 200 })), /BOOK_SYNC_TOKEN is not set/);
+    await assert.rejects(() => syncBookTables({ BOOK_SYNC_TOKEN: 'secret-key' }, async () => ({ status: 401 })), (error) => /answered 401/.test(error.message) && !error.message.includes('secret-key'));
+    await assert.rejects(() => syncBookTables({ BOOK_SYNC_TOKEN: 'secret-key' }, async () => ({ status: 500 })), /answered 500/);
+    await assert.rejects(() => syncBookTables({ BOOK_SYNC_TOKEN: 'secret-key' }, async () => { throw new Error('network secret-key'); }), (error) => /call to the Worker failed/.test(error.message) && !error.message.includes('secret-key'));
+});
+
+test('sync tables: dino-store.yml calls it in its own step, after publish and before verify, with the key on that step only', () => {
+    const text = readFileSync(fileURLToPath(new URL('../workflows/dino-store.yml', import.meta.url)), 'utf8');
+    const step = text.indexOf('name: Tell the Worker to update its book tables');
+    assert.ok(step > text.indexOf('id: publish') && step < text.indexOf('name: Check that no built book is still behind'));
+    assert.equal(text.split('secrets.BOOK_SYNC_TOKEN').length - 1, 1, 'the key is read on one step only');
+    const block = text.slice(step, text.indexOf('- name:', step + 10));
+    assert.match(block, /if: always\(\) && steps\.publish\.outputs\.ran == 'true'/);
+    assert.match(block, /--sync-tables/);
+});
