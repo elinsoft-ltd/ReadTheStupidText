@@ -1,7 +1,7 @@
 ### Slice 732: Dino: the stores get 22 languages (new public version and listing texts, 29 December or later)
 **Product:** Dino
 
-**Needs owner:** say whether to send Google Play and the App Store (item 6; Microsoft was answered on 2026-12-30); remove this line with the answer.
+*Owner's answer, 2026-12-31:* yes to all stores (Play sent; App Store: build item 4's send tool, then ask before the send).
 
 *Note 2026-12-29 (feedback loop): row moved from parked to planned. It was parked because item 6 waits for the owner's go per store; that still holds.*
 

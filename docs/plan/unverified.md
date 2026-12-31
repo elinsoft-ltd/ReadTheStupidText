@@ -41,12 +41,20 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 787: Dino: Google audio goes by batch only (half price), and no service listens to clips ([slice](slices/787-dino-audio-batch-only.md))
 - [session] The first real `--variants` run gives one job and one file per candidate, and Google's spend page shows it at the batch price.
 
-### Slice 786: Dino: the books live in database tables, the list answers at once, and the server's times reach Ninjalog (parts A and G) ([slice](slices/786-dino-books-in-database-tables.md))
+### Slice 786: Dino: the books live in database tables, the list answers at once, and the server's times reach Ninjalog (parts A, B, E, F and G) ([slice](slices/786-dino-books-in-database-tables.md))
 - [session] The next single-book sale shows as a `store` row in the analytics.
 - [session] A real `POST /api/stories/sync` with the key succeeds, and one without it is refused.
 - [session] A changed book that is published is in the tables at once.
 - [session] A book changed without the publish call is in the tables after the next hourly run.
 - [session] A1: how long the list's database reads take from the US, Asia and Australia, read from part C's `ms` and `colo` per request once part C is live; write the times into the slice file.
+- [session] The header's value as the server receives it, from a store build (`release`) and a test install (`test`) on Android, iPhone and Windows: read by a tool from the `api_requests` rows once part C is live, no owner step.
+- [phone] `dino-store-story-language` was cut by the time budget after the live store home, book page and preview had shown; it is a scripted flow, rerun with the next emulator batch.
+- [session] With the merged Worker live: the after numbers of `GET /api/stories` with the same filters as the before ones, written beside them under B5.
+- [session] With the merged Worker live: the Done-when check over 3 days of customer requests outside GB (none read the bucket for the list, median under 200 ms, 95 in 100 under 500 ms).
+- [session] With the merged Worker live: a book published now is in the live list within 5 minutes, and `--verify`, `--preview-behind` and `check-schema-packs.mjs` pass live.
+- [session] With the merged Worker live: after the first table update, the four free books have their `productId` again in the live list.
+- [session] With the merged Worker live: `dinoreader/book-list/list-v1.json` exists in the bucket.
+- [session] After a Workers Builds run of `main` succeeds, one run of `dino-book-prices.yml` is green and D1 `dino-stats` `product_prices` holds a normal price of every paid book for Apple and Google in GB.
 
 ### Slice 784: Dino: one list of Farsi words the voice must be asked to say another way ([slice](slices/784-dino-farsi-say-words.md))
 - [session] The five joined clips (gol-baghali-cat 35 and 43, little-red-hen 3 and 97, love-from-seagull-island 24), and the clip fox-and-crow 11 now reuses, were not heard by a model: Gemini has answered "exceeded its monthly spending cap" since 2026-12-30 21:14.
@@ -74,7 +82,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] After certification of `dino-v1.152.1`'s Microsoft submission, the public listing shows the new texts of the existing languages sent (see the slice's *Watch*). Run 52868329546 printed the reason: the seven new titles are not reserved names, so it, pl, uk, ko, tr, ro, hi did not go in.
 
 ### Slice 775: Dino: new books on the child's shelf, the preview's end, the book page (part C) ([slice](slices/775-dino-shelf-preview-book-page.md))
-- [phone] C1: start-up with a shelf of 5, 23 and 200 books, measured (the box stays open for it).
+- [phone] C1: start-up with a shelf of 5, 23 and 200 books, measured (the box stays open for C1e).
+- [session] The start on an iPhone with C1c and C1d: the shelf fills with its covers after the first layout (seen on the S21 and the Windows VM).
+- [session] The start on Windows with a large saved store list, and a picture of the covers after a restart (the VM is offline and had 4 test books).
 - [session] A preview from the child's locked shelf on Windows.
 - [session] The end page on an iPhone: its shape and safe areas.
 - [phone] Button text wrap in long languages (the icon rows in Farsi and Arabic too) and large text, and the picture's height on a 360 x 640 phone.

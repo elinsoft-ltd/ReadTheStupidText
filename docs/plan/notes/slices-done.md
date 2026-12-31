@@ -556,6 +556,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 764 | Dino on Windows: one window however often it is started, and a start that is not slow | built, merged #2832 (30d2e9c46, 2026-12-30, `[skip ci]`); not yet released (waits for the driver's batched release); the total cold start is not shown to be faster; checks in unverified.md, small review findings in small-findings.md | #2832 | | [764](../slices/764-dino-windows-starts-twice-and-slowly.md) |
 | 782 | Dino: the spoken "story of" lines have wrong grammar in five languages | built, merged #2834 (82a44c81a, 2026-12-30, `[skip ci]`); in dino-v1.152.1; checks in unverified.md, small review findings in small-findings.md | #2834 | | [782](../slices/782-dino-story-of-lines-grammar.md) |
 | 787 | Dino: Google audio goes by batch only (half price), and no service listens to clips | built, merged #2880 (9f942d699, 2026-12-31); a tool on the owner's PC; check in unverified.md, small review findings in the slice file | #2880 | | [787](../slices/787-dino-audio-batch-only.md) |
+| 760 | Dino: leftovers from night 2026-12-26-1223 | built, merged #2732 (d813d79f9, 2026-12-29); item 14 accepted by the owner's listen (2026-12-31); checks in unverified.md, small review findings in small-findings.md | #2732 | | [760](../slices/760-dino-night-1226-1223-leftovers.md) |
 
 ## Shared
 
