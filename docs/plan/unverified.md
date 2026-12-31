@@ -38,6 +38,13 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 786: Dino: the books live in database tables, the list answers at once, and the server's times reach Ninjalog (part G) ([slice](slices/786-dino-books-in-database-tables.md))
+- [session] The next single-book sale shows as a `store` row in the analytics.
+
+### Slice 784: Dino: one list of Farsi words the voice must be asked to say another way ([slice](slices/784-dino-farsi-say-words.md))
+- [session] The five joined clips (gol-baghali-cat 35 and 43, little-red-hen 3 and 97, love-from-seagull-island 24), and the clip fox-and-crow 11 now reuses, were not heard by a model: Gemini has answered "exceeded its monthly spending cap" since 2026-12-30 21:14.
+- [session] After the merge, the `dino-store.yml` run uploads the 15 books (run 52874787825 was still in progress when read on 2026-12-31).
+
 ### Slice 774: Dino: the lock asks once per visit, with a multiplication in words (part A) ([slice](slices/774-dino-lock-once-per-visit.md))
 - [phone] A1 on the S21: the real buying sheet (which lifecycle events, open 3 minutes, password or bank screen), with a real store account and a test-track or released build; also confirms the 5 second `ResumeGrace`.
 - [owner] **You:** wait for the first iPhone build newer than 1.152.0 (dino-v1.152.0 does not hold PR 2837), install it from [TestFlight](https://testflight.apple.com/v1/app/6825053435), unlock the shelf, press Buy on a paid book, enter your password if asked, leave Apple's sheet open 3 minutes, then cancel it and say whether the shelf is still unlocked. After that an agent writes the result into Slice 774 A1. (read 2026-12-30: no iPhone attached to this PC and no tool drives its screen)
@@ -47,7 +54,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 782: Dino: the spoken "story of" lines have wrong grammar in five languages ([slice](slices/782-dino-story-of-lines-grammar.md))
 - [session] The 250 new story-of clips (de, fr, it, pt, pl) were made and matched by hash, not heard. Among them, in pt and pl, the `destination-seagull-island` title has its own colon, so both lines carry two colons ("Agora, a história: Destino: Ilha das Gaivotas."): worth one listen.
 - [phone] `reading-sound-retry-on-open` and `reading-sound-failed-404` were not run with an app at reader 3.
-- [session] The sound packs of reader 3 are not published yet: after `dino-store.yml`, `schema-packs-gate` has to pass before the Dino release.
 
 ### Slice 764: Dino on Windows: one window however often it is started, and a start that is not slow ([slice](slices/764-dino-windows-starts-twice-and-slowly.md))
 - [session] On a quiet PC (PC lock), run `dino-start-time -Processors 2` back to back on a build of `main` from before this slice and on the merged one; if the warm median is over 0.3 s slower, find the step.
@@ -58,7 +64,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] The Windows App SDK and Win32 calls were written from memory in the cloud session. The Windows build and the VM runs prove only what they exercised; which thread `Activated` comes on and whether `UnregisterKey` leaves no gap in every timing are not proven.
 
 ### Slice 783: Dino: the Microsoft Store takes the listing texts, and a refused update says why ([slice](slices/783-dino-msstore-listing-update-refused.md))
-- [session] That the Store takes the text, the printed reason and the red `store-listing-text-check` job (and `-v` on `submission update`) can only be seen at the next Dino release: see the slice's *Watch*.
+- [session] After certification of `dino-v1.152.1`'s Microsoft submission, the public listing shows the new texts of the existing languages sent (see the slice's *Watch*). Run 52868329546 printed the reason: the seven new titles are not reserved names, so it, pl, uk, ko, tr, ro, hi did not go in.
 
 ### Slice 775: Dino: new books on the child's shelf, the preview's end, the book page (part C) ([slice](slices/775-dino-shelf-preview-book-page.md))
 - [phone] C1: start-up with a shelf of 5, 23 and 200 books, measured (the box stays open for it).
