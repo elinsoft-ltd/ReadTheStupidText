@@ -254,6 +254,77 @@ public partial class StorePage
 		BookInfo.IsVisible = BookInfo.Text.Length > 0;
 		FillBookFlags(item);
 		FillBookBlurb(row);
+		FillBookPaperback(item);
+	}
+
+	// Slice 775 part E (mock Paper): "Buy the paperback, On Amazon", under the book's buttons. The choice is DinoReader.Core's (PaperbackLink.Choose: the story language's link, else the English one, "in English"; none, no row);
+	// this only draws it, so a story-language change (which draws the header again) moves the row with it. It opens in the system browser on every platform; the address is checked again here, and a link the app does not accept shows no row.
+	private const double PaperbackRowHeight = 60;
+	private const double PaperbackRowRadius = 18;
+	private const double PaperbackTitleSize = 15;
+	private const double PaperbackShopSize = 12.5;
+	private Border? _bookPaperback;
+	private Label _bookPaperbackTitle = null!;
+	private Label _bookPaperbackShop = null!;
+	private string? _bookPaperbackUrl;
+
+	private void FillBookPaperback(StoreItem item)
+	{
+		PaperbackLink.Choice? choice = item.PaperbackFor(StoryLanguages.ShopContentLanguage());
+		_bookPaperbackUrl = choice?.Url;
+		if (choice is null)
+		{
+			if (_bookPaperback is not null)
+			{
+				_bookPaperback.IsVisible = false;
+			}
+
+			return;
+		}
+
+		Border row = _bookPaperback ??= BuildBookPaperbackRow();
+		_bookPaperbackTitle.Text = AppResources.BookPage_Paperback;
+		_bookPaperbackShop.Text = choice.InEnglish ? AppResources.BookPage_PaperbackShopEnglish : AppResources.BookPage_PaperbackShop;
+		row.FlowDirection = UiFlow.ForText(_bookPaperbackTitle.Text);
+		SemanticProperties.SetDescription(row, choice.InEnglish ? AppResources.BookPage_PaperbackSpokenEnglish : AppResources.BookPage_PaperbackSpoken);
+		row.IsVisible = true;
+		if (!ReferenceEquals(row.Parent, BookButtons))
+		{
+			BookButtons.Children.Add(row);
+		}
+	}
+
+	private Border BuildBookPaperbackRow()
+	{
+		_bookPaperbackTitle = new Label { FontSize = PaperbackTitleSize, FontAttributes = FontAttributes.Bold, TextColor = BookPriceInk };
+		_bookPaperbackShop = new Label { FontSize = PaperbackShopSize, TextColor = Color.FromArgb("#5a5470") };
+		var words = new VerticalStackLayout { Spacing = 0, VerticalOptions = LayoutOptions.Center, Children = { _bookPaperbackTitle, _bookPaperbackShop } };
+		var outside = new Label { Text = "↗", FontSize = PaperbackTitleSize, TextColor = Color.FromArgb("#5a5470"), VerticalOptions = LayoutOptions.Center };
+		var grid = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 12 };
+		grid.Add(words, 0);
+		grid.Add(outside, 1);
+		var row = new Border
+		{
+			AutomationId = "StoreBookPaperback", HeightRequest = PaperbackRowHeight, Padding = new Thickness(14, 0), BackgroundColor = Colors.White, Stroke = Color.FromArgb("#e6dcc8"), StrokeThickness = 1.5,
+			StrokeShape = new RoundRectangle { CornerRadius = PaperbackRowRadius }, Content = grid,
+		};
+		SemanticProperties.SetHint(row, string.Empty);
+		var tap = new TapGestureRecognizer();
+		tap.Tapped += OnBookPaperbackTapped; // no-tap-count: the open is counted as paperback_opened (Slice 775 E5), not as a control
+		row.GestureRecognizers.Add(tap);
+		return row;
+	}
+
+	// event-handler: a tap; the address is the one drawn, checked again, and opens in the system browser (outside the guard, like the terms link: leaving for a website locks).
+	private async void OnBookPaperbackTapped(object? sender, TappedEventArgs e)
+	{
+		string? url = _bookPaperbackUrl;
+		if (!PaperbackLink.IsAcceptable(url) || _external.IsActive)
+		{
+			return;
+		}
+
+		await BackgroundWork.Run(FallbackArea.Store, () => Launcher.Default.OpenAsync(new Uri(url!)), FallbackReason.StoreFailed);
 	}
 
 	// Slice 775d batch 3 (mock Book): on one pane the page reads cover, title, author, facts, the languages line (under the facts, no heading), Preview, the blurb (no heading), "Keep the story going", the cards. The two headings

@@ -1,0 +1,102 @@
+using System.Text.RegularExpressions;
+using DinoReader.Core;
+
+namespace DinoReader.Tests;
+
+// Slice 775 part E: the paperback row's choice (language, English with "in English", none) and the links the app accepts.
+public class PaperbackLinkTests
+{
+    private const string Id = "0123456789abcdef0123456789abcdef";
+    private const string English = "https://www.amazon.co.uk/dp/B0TEST0001";
+    private const string German = "https://www.amazon.de/dp/B0TEST0002";
+
+    private static readonly Dictionary<string, string> Both = new() { ["en"] = English, ["de"] = German };
+
+    [Fact]
+    public void Choose_TakesTheLinkOfTheChosenLanguage()
+    {
+        PaperbackLink.Choice? choice = PaperbackLink.Choose(Both, "de");
+        Assert.Equal(new PaperbackLink.Choice(German, "de", InEnglish: false), choice);
+    }
+
+    [Fact]
+    public void Choose_FallsBackToEnglishAndSaysSo()
+    {
+        PaperbackLink.Choice? choice = PaperbackLink.Choose(Both, "fa");
+        Assert.Equal(new PaperbackLink.Choice(English, "en", InEnglish: true), choice);
+    }
+
+    [Fact]
+    public void Choose_EnglishChosenIsNotInEnglish()
+    {
+        Assert.False(PaperbackLink.Choose(Both, "en")!.InEnglish);
+    }
+
+    [Fact]
+    public void Choose_GivesNothingWithoutALinkOrWithoutEnglishToFallBackTo()
+    {
+        Assert.Null(PaperbackLink.Choose(null, "en"));
+        Assert.Null(PaperbackLink.Choose(new Dictionary<string, string>(), "en"));
+        Assert.Null(PaperbackLink.Choose(new Dictionary<string, string> { ["de"] = German }, "fa"));
+    }
+
+    [Fact]
+    public void Choose_AnUnacceptableLinkIsNone_SoTheEnglishOneShows()
+    {
+        var links = new Dictionary<string, string> { ["en"] = English, ["fa"] = "http://amazon.de/dp/B0TEST0003" };
+        Assert.Equal(new PaperbackLink.Choice(English, "en", InEnglish: true), PaperbackLink.Choose(links, "fa"));
+    }
+
+    [Theory]
+    [InlineData("https://amazon.com/dp/B0TEST0001", true)]
+    [InlineData("https://www.amazon.de/dp/B0TEST0001", true)]
+    [InlineData("http://amazon.com/dp/B0TEST0001", false)]
+    [InlineData("https://amazon.com.evil.io/dp/B0TEST0001", false)]
+    [InlineData("https://evilamazon.com/dp/B0TEST0001", false)]
+    [InlineData("https://user:pw@amazon.com/dp/B0TEST0001", false)]
+    [InlineData("https://amazon.com:8443/dp/B0TEST0001", false)]
+    [InlineData("intent://amazon.com/dp/B0TEST0001#Intent;scheme=https;end", false)]
+    [InlineData("not a link", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void IsAcceptable_OnlyHttpsAmazon(string? link, bool expected)
+    {
+        Assert.Equal(expected, PaperbackLink.IsAcceptable(link));
+    }
+
+    [Fact]
+    public void Parse_ReadsTheLinksAndDropsABadOneAlone()
+    {
+        string json = """{"stories":[{"id":"0123456789abcdef0123456789abcdef","title":"Bear","language":"en","schemaVersion":1,"version":1,"downloadUrl":"/d","paperbacks":{"en":"https://www.amazon.co.uk/dp/B0TEST0001","fa":"http://x.example/dp/1","xx":"https://www.amazon.de/dp/B0TEST0002"}}]}""";
+        StoreItem item = Assert.Single(StoreCatalog.Parse(json));
+        Assert.Equal(new Dictionary<string, string> { ["en"] = English }, item.Paperbacks);
+        Assert.Equal(English, item.PaperbackFor("fa")!.Url);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(",\"paperbacks\":5")]
+    [InlineData(",\"paperbacks\":[\"a\"]")]
+    [InlineData(",\"paperbacks\":{\"en\":7}")]
+    public void Parse_NoFieldOrAWrongTypedOneKeepsTheBookWithNoRow(string field)
+    {
+        string json = "{\"stories\":[{\"id\":\"" + Id + "\",\"title\":\"Bear\",\"language\":\"en\",\"schemaVersion\":1,\"version\":1,\"downloadUrl\":\"/d\"" + field + "}]}";
+        StoreItem item = Assert.Single(StoreCatalog.Parse(json));
+        Assert.Null(item.PaperbackFor("en"));
+    }
+
+    [Fact]
+    public void TheShopsAmazonListEqualsTheWorkers()
+    {
+        string root = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(root, "worker", "paperbacks.ts")))
+        {
+            root = Path.GetFullPath(Path.Combine(root, ".."));
+        }
+
+        string worker = File.ReadAllText(Path.Combine(root, "worker", "paperbacks.ts"));
+        Match list = Regex.Match(worker, @"AMAZON_TOP_LEVELS = \[(.*?)\]");
+        string[] theirs = Regex.Matches(list.Groups[1].Value, "\"([^\"]+)\"").Select(m => m.Groups[1].Value).ToArray();
+        Assert.Equal(theirs, PaperbackLink.AmazonTopLevels);
+    }
+}

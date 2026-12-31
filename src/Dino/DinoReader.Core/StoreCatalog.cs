@@ -14,7 +14,7 @@ public sealed record StoreItem(
     string? PriceGroup = null, string? PriceProductId = null,
     IReadOnlyDictionary<string, string>? Blurbs = null, IReadOnlyList<StoreTheme>? Themes = null,
     string? PreviewUrl = null, IReadOnlyDictionary<string, AudioPackInfo>? PreviewAudio = null,
-    IReadOnlyList<string>? Authors = null)
+    IReadOnlyList<string>? Authors = null, IReadOnlyDictionary<string, string>? Paperbacks = null)
 {
     /// <summary>Owner 2026-12-26: the book's authors one by one (the listing's <c>authors</c>); an older Worker or book lists none, then it is the single <see cref="Author"/> text, so a book with two authors is found under each name, not under one combined text.</summary>
     public IReadOnlyList<string> AuthorNames
@@ -29,6 +29,9 @@ public sealed record StoreItem(
             return string.IsNullOrWhiteSpace(Author) ? [] : [Author.Trim()]; // edge spaces never make two spellings of one author different (the old same-author rule)
         }
     }
+
+    /// <summary>Slice 775 E: the paperback link to show for the chosen story language (that language's, else the English one marked "in English"), or null (no row); an older Worker lists none.</summary>
+    public PaperbackLink.Choice? PaperbackFor(string language) => PaperbackLink.Choose(Paperbacks, language);
 
     /// <summary>Slice 648 E3: whether the list offers the free preview package of this book (a paid book whose preview is uploaded at the listed version); an older Worker lists none.</summary>
     public bool HasPreview => !string.IsNullOrWhiteSpace(PreviewUrl);
@@ -207,8 +210,22 @@ public static class StoreCatalog
                 string.IsNullOrWhiteSpace(dto.QuickDownloadUrl) ? null : dto.QuickDownloadUrl.Trim(), BytesOf(dto.QuickBytes), AddedAt: AddedAtOf(dto.AddedAt),
                 PriceGroup: ProductIdOf(dto.PriceGroup), PriceProductId: ProductIdOf(dto.PriceProductId),
                 Blurbs: TextMapOf(dto.Blurbs, MaxBlurbLength, tally), Themes: ThemesOf(dto.Themes),
-                PreviewUrl: AddressOf(dto.PreviewUrl), PreviewAudio: AudioOf(dto.PreviewAudio, tally), Authors: AuthorsOf(dto.Authors))
+                PreviewUrl: AddressOf(dto.PreviewUrl), PreviewAudio: AudioOf(dto.PreviewAudio, tally), Authors: AuthorsOf(dto.Authors), Paperbacks: PaperbacksOf(dto.Paperbacks))
             : null;
+    }
+
+    // Slice 775 E: language to link; a bad link or unknown language is dropped alone, and a wrong-typed field reads as none (the book keeps its place in the list).
+    private static IReadOnlyDictionary<string, string>? PaperbacksOf(JsonElement? links)
+    {
+        if (links is not { ValueKind: JsonValueKind.Object } map)
+        {
+            return null;
+        }
+
+        var kept = map.EnumerateObject()
+            .Where(entry => UiLanguage.IsSupported(entry.Name) && entry.Value.ValueKind == JsonValueKind.String && PaperbackLink.IsAcceptable(entry.Value.GetString()))
+            .ToDictionary(entry => entry.Name, entry => entry.Value.GetString()!, StringComparer.Ordinal);
+        return kept.Count == 0 ? null : kept;
     }
 
     // Slice 648 E3: an optional address; a wrong-typed or blank one reads as none and never costs the book its place in the list.
@@ -453,5 +470,7 @@ public static class StoreCatalog
         public JsonElement? Author { get; set; }
 
         public JsonElement? Authors { get; set; }
+
+        public JsonElement? Paperbacks { get; set; }
     }
 }

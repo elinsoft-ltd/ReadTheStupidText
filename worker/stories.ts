@@ -93,7 +93,7 @@ const META_READ_CONCURRENCY = 24; // meta.json reads in flight at once, for ever
 const REBUILD_BACKOFF_MS = 30_000; // after a failed rebuild the held list is served this long before R2 is tried again
 const REBUILD_NOTE_MS = 10_000; // how long one request's running rebuild keeps the others from starting theirs (the slowest list seen took 10 s)
 /** Bump when a StoryEntry field is added, renamed or reshaped: an older copy in the Cache API is then never read. */
-// SHARED_SCHEMA_VERSION lives in book-list.ts (Slice 470: 2 adds meta.addedAt; 643: 3 moves tags to the entry; 648 A: 4 adds blurbs, themes, heldInside; 648 E: 5 adds heldPreview, heldPreviewAudio; Slice 786 B: 6 the list comes from the tables)
+// SHARED_SCHEMA_VERSION lives in book-list.ts (Slice 470: 2 adds meta.addedAt; 643: 3 moves tags to the entry; 648 A: 4 adds blurbs, themes, heldInside; 648 E: 5 adds heldPreview, heldPreviewAudio; Slice 786 B: 6 the list comes from the tables; Slice 775 E: 7 adds paperbacks)
 const SHARED_CATALOGUE_URL = `https://catalogue.internal/dino/stories-entries/v${SHARED_SCHEMA_VERSION}`;
 const MAX_STORIES = 200;
 const MAX_TITLE_LENGTH = 200;
@@ -227,6 +227,8 @@ export interface StoryEntry {
   readonly heldPreviewAudio?: Readonly<Record<string, readonly number[]>>;
   /** Slice 643: the store tags worked out over all books (at most one, `storeTagsOf`); absent = none. meta.json's `tags` are never read. */
   readonly tags?: readonly StoreTag[];
+  /** Slice 775 E: the paperback link per language (a table, `paperbacks`); absent = none. Never in meta.json. */
+  readonly paperbacks?: Readonly<Record<string, string>>;
 }
 
 interface Folder {
@@ -637,6 +639,8 @@ export interface ListItem {
   /** Slice 648 E2: the free preview's package link (a paid book whose folder holds `preview-v<version>.dino`) and, per language, its sound pack; absent otherwise. Old apps ignore them. */
   readonly previewUrl?: string;
   readonly previewAudio?: Readonly<Record<string, PreviewAudioItem>>;
+  /** Slice 775 E: the paperback link per language on Amazon; the key is absent for a book with none. Old apps ignore it. */
+  readonly paperbacks?: Readonly<Record<string, string>>;
 }
 
 export interface PreviewAudioItem {
@@ -751,6 +755,7 @@ export function toListItem(entry: StoryEntry, pathPrefix: string): ListItem {
     ...quickItem(entry, base),
     ...previewItem(entry, base),
     ...previewAudioItem(entry, base),
+    ...(entry.paperbacks === undefined ? {} : { paperbacks: inOlderAppsOrder(entry.paperbacks) ?? {} }),
   };
 }
 

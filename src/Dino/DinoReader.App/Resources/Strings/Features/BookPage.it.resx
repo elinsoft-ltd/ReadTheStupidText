@@ -30,4 +30,9 @@
   <data name="BookPage_ThankYouShelf" xml:space="preserve"><value>Torna allo scaffale</value></data>
   <data name="BookPage_ThankYouStore" xml:space="preserve"><value>Continua a guardare nello store</value></data>
   <data name="BookPage_ThankYouHint" xml:space="preserve"><value>«Torna allo scaffale» blocca di nuovo Dino, così è pronto per tuo figlio.</value></data>
+  <data name="BookPage_Paperback" xml:space="preserve"><value>Compra il libro cartaceo</value></data>
+  <data name="BookPage_PaperbackShop" xml:space="preserve"><value>Su Amazon</value></data>
+  <data name="BookPage_PaperbackShopEnglish" xml:space="preserve"><value>Su Amazon · in inglese</value></data>
+  <data name="BookPage_PaperbackSpoken" xml:space="preserve"><value>Compra il libro cartaceo su Amazon. Si apre fuori da Dino.</value></data>
+  <data name="BookPage_PaperbackSpokenEnglish" xml:space="preserve"><value>Compra il libro cartaceo su Amazon, in inglese. Si apre fuori da Dino.</value></data>
 </root>
