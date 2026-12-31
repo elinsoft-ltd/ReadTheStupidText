@@ -8,7 +8,7 @@ namespace Sirous.Reading.Mobile.Shared.Usage;
 /// <summary>How a <see cref="UsageQueueSender{TEvent}"/> queues, encodes and addresses one app's counts.</summary>
 /// <param name="BaseAddress">The app's own host; no redirect is ever followed.</param>
 /// <param name="EnabledKey">The preference key of the user's switch (on by default).</param>
-/// <param name="QueueKey">The preference key that keeps counts not sent yet.</param>
+/// <param name="QueueKey">The name under which counts not sent yet are kept: a preference key, on Windows a file name (Slice 788, <see cref="UsageQueueFile"/>).</param>
 /// <param name="LogName">The app's name in debug lines.</param>
 /// <param name="MaxBatch">The most counts in one request (the Worker refuses more).</param>
 /// <param name="Telemetry">The remote config's switch and sample rate now in force.</param>
@@ -39,7 +39,7 @@ public sealed record UsageQueueOptions<TEvent>(
 
 /// <summary>
 /// The queue, batch and send logic behind an app's anonymous usage counts (Dino Reader Slice 133, Decisions 140-142; shared with Read The
-/// Stupid Text in Slice 137). A count is queued in preferences and sent in batches of at most <see cref="UsageQueueOptions{TEvent}.MaxBatch"/>
+/// Stupid Text in Slice 137). A count is queued on the device and sent in batches of at most <see cref="UsageQueueOptions{TEvent}.MaxBatch"/>
 /// to <c>POST /api/events</c> on the app's host. Nothing is queued or sent when the user's switch is off, when the remote config has
 /// telemetry off, or when this launch was not picked by the config's sample rate; the Worker drops everything again when telemetry is off.
 /// </summary>
@@ -61,6 +61,7 @@ public sealed class UsageQueueSender<TEvent>(UsageQueueOptions<TEvent> options)
     private readonly object _queueLock = new();
     private readonly SemaphoreSlim _sending = new(1, 1);
     private readonly double _roll = options.Roll ?? Random.Shared.NextDouble();
+    private IUsageQueueStore? _store; // made on first use, inside the callers' try: a counter that cannot find its folder must not stop the app
     private List<TEvent>? _queue;
     private int _flushRequested;
     private int _failures;
@@ -335,17 +336,20 @@ public sealed class UsageQueueSender<TEvent>(UsageQueueOptions<TEvent> options)
     }
 
     // Call with _queueLock held.
-    private List<TEvent> Queue() => _queue ??= options.ParseQueue(Preferences.Default.Get(options.QueueKey, (string?)null));
+    private IUsageQueueStore Store() => _store ??= UsageQueueStores.For(options.QueueKey);
+
+    // Call with _queueLock held.
+    private List<TEvent> Queue() => _queue ??= options.ParseQueue(Store().Read());
 
     // Call with _queueLock held.
     private void Save(IReadOnlyList<TEvent> queue)
     {
         if (queue.Count == 0)
         {
-            Preferences.Default.Remove(options.QueueKey);
+            Store().Remove();
             return;
         }
 
-        Preferences.Default.Set(options.QueueKey, options.QueueToJson(queue));
+        Store().Write(options.QueueToJson(queue));
     }
 }
