@@ -71,6 +71,17 @@ public class ThankYouTests
     }
 
     [Fact]
+    public void TheChildsShelfIsBuiltWithTheJustBoughtBooks_AndIsRebuiltWhenTheVisitLocks()
+    {
+        string app = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App");
+        string shelf = File.ReadAllText(Path.Combine(app, "GalleryPage.ShelfPreview.cs"));
+        string gallery = File.ReadAllText(Path.Combine(app, "GalleryPage.xaml.cs"));
+
+        Assert.Contains("ShelfEver.Parse(stored), JustBoughtBooks.Snapshot())", shelf);
+        Assert.Contains("RequestShelfRefresh(true)", gallery[gallery.IndexOf("void OnModeChanged", StringComparison.Ordinal)..]);
+    }
+
+    [Fact]
     public void TheShelfLocksAfterBuying_AndTheBoughtBookIsRemembered()
     {
         string thanks = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Store", "StorePage.ThankYou.cs"));
