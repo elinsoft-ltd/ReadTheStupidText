@@ -192,7 +192,7 @@ const READERS = {
     'tools/emulator/dialog-guard.ps1': everyGroup('tools/emulator/speed.ps1:3'),
     'tools/emulator/run-flows.ps1': {
         'emulator-nobuild': 'tools/emulator/test-no-build.ps1:46',
-        'emulator-rest': 'tools/emulator/test-activity.ps1:113',
+        'emulator-rest': 'tools/emulator/test-activity.ps1:144',
         phonerun: 'tools/phone/test-run-flows.ps1:285',
         scan: 'tools/emulator/test-build-key.ps1:252',
     },
@@ -204,7 +204,7 @@ const READERS = {
     'tools/emulator/lint-flows.ps1': {
         'emulator-lint': '.github/workflows/tools-selftests.yml:543',
         'emulator-lintselftest': 'tools/emulator/test-lint-flows.ps1:8',
-        'emulator-nobuild': 'tools/emulator/run-flows.ps1:95',
+        'emulator-nobuild': 'tools/emulator/run-flows.ps1:101',
         scan: SCAN,
     },
     'tools/emulator/auto-apps.ps1': { 'emulator-nobuild': 'tools/emulator/run-flows.ps1:74', 'emulator-rest': 'tools/emulator/test-auto-apps.ps1:7', scan: SCAN },
