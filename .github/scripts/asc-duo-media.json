@@ -1,5 +1,6 @@
 {
   "_about": "Slice 444 B7: the exact files asc-duo-media.mjs sends. Pictures are git blobs of the private marketing repo (checkout: marketing), previews are rendered files outside git (folder: previews).",
+  "previewsParked": true,
   "marketing": "D:/DinoMarketing",
   "previews": "D:/ReadTheStupidText-worktrees/reviews/s444-4-final/preview",
   "locales": {
