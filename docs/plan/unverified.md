@@ -38,6 +38,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 775: Dino: new books on the child's shelf, the preview's end, the book page (part B) ([slice](slices/775-dino-shelf-preview-book-page.md))
+- [session] The route `/api/stories/apple-prices?country=GBR` is not live until a merge to `main` without the CI skip marker deploys the Worker; then it answers a real offer once the daily price job has stored one.
+- [session] On an iPhone build: the `price fields` trace line shows `storefront=GBR` and `normal=True` for a book with a running offer (needs the live route and a running offer; seen 2026-12-31 on the iPhone simulator, run 52917715340: `storefront=USA`).
+
 ### Slice 787: Dino: Google audio goes by batch only (half price), and no service listens to clips ([slice](slices/787-dino-audio-batch-only.md))
 - [session] The first real `--variants` run gives one job and one file per candidate, and Google's spend page shows it at the batch price.
 
