@@ -755,7 +755,7 @@ public sealed class ShelfAudioPacks
 		}
 		catch (Exception ex) when (ex is not OperationCanceledException || !cancel.IsCancellationRequested)
 		{
-			AudioPackLog.Write($"shelf audio: the book text check failed, packs planned as before: {ex.Message}");
+			AudioPackLog.Write($"shelf audio: the book text check failed, packs planned without it: {ex.Message}");
 			_store.Fallbacks.Report(Sirous.Reading.Application.Usage.FallbackArea.Store, Sirous.Reading.Application.Usage.FallbackReason.UpdateCheckFailed);
 			return null;
 		}

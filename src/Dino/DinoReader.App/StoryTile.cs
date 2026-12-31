@@ -85,7 +85,7 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 	/// <summary>The chosen colour, as a pale tint when a generated cover carries dark Farsi or Arabic text.</summary>
 	public Color CoverFill => TitleIsRightToLeft && ShowGeneratedCover ? PaleTint(CoverColour) : CoverColour;
 
-	public string RtlCoverFont => DinoFonts.Persian;
+	public string RtlCoverFont => DinoFonts.PersianExtraBold; // the weight is in the file: no Bold attribute with it (Slice 750 S)
 
 	/// <summary>The font of the title under the cover (Slice 323): Vazirmatn for a Farsi or Arabic title, as on the reading page, else the UI font of the screens. It follows the title's own direction, not the app language.
 	/// The label's direction follows its own text through <c>TextFlowConverter</c>, so a right-to-left title sits at the right edge of its tile (Slice 698 A3).</summary>

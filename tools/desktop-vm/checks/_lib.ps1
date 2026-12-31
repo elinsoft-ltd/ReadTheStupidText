@@ -267,10 +267,9 @@ function Assert-NoNotificationsStep {
     if (Find-UiaById $Root 'NotifyAskYes') { throw 'FAIL the notifications step shows on Windows (it has no push: setup is four steps)' }
 }
 
-# Slice 701 part E: the five-step tour on Windows (boards win_T1 to win_T5). Its title is the one element every step has (AutomationId TourTitle); the ringed controls keep their own ids.
+# Slice 701 part E: the two-stop tour on Windows (boards win_T1 and win_T2). Its title is the one element every step has (AutomationId TourTitle); the ringed controls keep their own ids.
 $script:TourT1Title = 'Start with a free book'
 $script:TourT2Title = 'More on every book'
-$script:TourT5Title = 'Lock before you hand it over'
 
 function Set-TourMode {
     # The test package's way to the tour hook (FullShelfRequest.TourFileName): done, reset or step1 to step5. Returns once the app took the file.
@@ -289,14 +288,6 @@ function Wait-TourTitle {
 function Wait-NoTour {
     param([Parameter(Mandatory)] [scriptblock] $Window)
     Wait-Until { -not (Find-UiaVisibleById (& $Window) 'TourTitle') } 15 'FAIL the tour is still on screen' | Out-Null
-}
-
-function Assert-TourBesideRail {
-    # Boards win_T3 to win_T5: the pop-up is right of the rail's item and level with it (its title within three item heights of the item).
-    param([Parameter(Mandatory)] $Title, [Parameter(Mandatory)] $Item)
-    $t = $Title.Current.BoundingRectangle; $i = $Item.Current.BoundingRectangle
-    if ($t.Left -lt $i.Right) { throw "FAIL the pop-up '$($Title.Current.Name)' starts at $([int]$t.Left), over the rail's item that ends at $([int]$i.Right)" }
-    if ([Math]::Abs($t.Top - $i.Top) -gt 3 * $i.Height) { throw "FAIL the pop-up '$($Title.Current.Name)' (top $([int]$t.Top)) is not level with the rail's item (top $([int]$i.Top))" }
 }
 
 function Assert-TourUnder {
@@ -350,12 +341,14 @@ function Enter-KidsShelf {
         if (-not (Find-UiaVisibleById $w 'LockChip') -or (Test-LockedShelfShown $w)) { return }
         # One look can find the lock reading neither state: look again before failing.
         try {
-            $lock = Wait-Until { $now = & $window; if ($now) { $e = Find-UiaVisibleById $now 'GalleryLock'; if ($e -and $e.Current.Name -cin $script:LockedLockName, $script:UnlockedLockName) { $e } } } 10 'FAIL Enter-KidsShelf: the countdown chip shows but the lock (GalleryLock) reads neither locked nor unlocked'
+            $lock = Wait-Until { try { $now = & $window; if ($now) { $e = Find-UiaVisibleById $now 'GalleryLock'; if ($e -and $e.Current.Name -cin $script:LockedLockName, $script:UnlockedLockName) { $e } } } catch { $null = $_ } } 10 'FAIL Enter-KidsShelf: the countdown chip shows but the lock (GalleryLock) reads neither locked nor unlocked'
         } catch {
             $failure = $_.Exception.Message
-            $now = & $window
-            $e = if ($now) { Find-UiaVisibleById $now 'GalleryLock' }
-            $seen = if ($e) { "GalleryLock is on screen, named '$($e.Current.Name)'" } else { 'GalleryLock is not on screen' }
+            $seen = try {
+                $now = & $window
+                $e = if ($now) { Find-UiaVisibleById $now 'GalleryLock' }
+                if ($e) { "GalleryLock is on screen, named '$($e.Current.Name)'" } else { 'GalleryLock is not on screen' }
+            } catch { 'GalleryLock could not be read' }
             throw "${failure}: $seen"
         }
         if ($lock.Current.Name -ceq $script:LockedLockName) { return }

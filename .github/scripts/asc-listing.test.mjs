@@ -398,7 +398,7 @@ test('a dry run reads, prints the plan per locale and sends no write (the client
     assert.equal(result.code, 0, result.logs.join('\n'));
     assert.equal(fake.writes.length, 0);
     assert.ok(result.logs.includes('ready to apply'));
-    for (const locale of LOCALES) assert.ok(result.logs.some((l) => l.startsWith(`${locale}: app info create, version texts create`)), locale);
+    for (const locale of LOCALES) assert.ok(result.logs.some((l) => l.startsWith(`${locale}: app info create [name, subtitle], version texts create [`)), locale);
     assert.equal(result.uploads.length, 0);
 });
 
@@ -562,4 +562,10 @@ test('the store-write list names this script with --apply for Apple', () => {
     const list = JSON.parse(readFileSync(new URL('../../.claude/store-writes.json', import.meta.url), 'utf8'));
     const entry = list.scripts.find((e) => e.path === '.github/scripts/asc-listing.mjs');
     assert.deepEqual(entry, { path: '.github/scripts/asc-listing.mjs', flags: ['--apply'], stores: ['apple'] });
+});
+
+test('a dry run on an app with no version at all is refused, not a TypeError', async () => {
+    const fake = new FakeApple({ versions: [] });
+    const result = await go(fake);
+    assert.ok(result.logs.some((l) => l.startsWith('refused:') && l.includes('no version at all')), result.logs.join('\n'));
 });

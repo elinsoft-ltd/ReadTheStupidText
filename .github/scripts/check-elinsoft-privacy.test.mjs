@@ -58,6 +58,28 @@ test('a live server that never answers ends as "privacy check failed" with exit 
     assert.equal(LIVE_TIMEOUT_MS, 30_000);
 });
 
+test('a live server that sends the headers and then stalls the body ends as "privacy check failed" with exit code 1', async () => {
+    const server = createServer((request, response) => {
+        response.writeHead(200, { 'content-type': 'text/html' });
+        response.write('<html><body><p>partial'); // the headers and a part of the body, then nothing
+    });
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const errors = [];
+    const original = console.error;
+    console.error = (line) => errors.push(line);
+    const started = Date.now();
+    try {
+        const code = await main([`http://127.0.0.1:${server.address().port}/`], 200);
+        assert.equal(code, 1);
+    } finally {
+        console.error = original;
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
+    }
+    assert.ok(Date.now() - started < 5000, 'the check must not hang');
+    assert.match(errors.join('\n'), /^privacy check failed: .*within 200 ms/);
+});
+
 test('a changed date fails', () => {
     const result = comparePolicies(ours(), live(LIVE.replace('<div>inner</div>', '').replace('25 December', '10 December')));
     assert.equal(result.ok, false);

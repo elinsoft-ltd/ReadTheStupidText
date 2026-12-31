@@ -407,6 +407,7 @@ function Set-VmProcessorCount {
 function Wait-GuestDesktop {
     # Slice 764 item 5: after a cold boot a PowerShell Direct session opens before the user is signed in; the checks and the package install need the desktop.
     param([Parameter(Mandatory)] $Session, [int] $TimeoutSec = 180)
+    Write-Host "Waiting up to $TimeoutSec s for the VM desktop (the shell and the start menu host)..."
     $deadline = (Get-Date).AddSeconds($TimeoutSec)
     while ((Get-Date) -lt $deadline) {
         Assert-VmNotPaused   # Slice 673 item 6 (b): a paused VM stops the wait with its cause
@@ -414,7 +415,7 @@ function Wait-GuestDesktop {
         if ($up) { return }
         Start-Sleep -Seconds 3
     }
-    throw "The VM desktop did not come up within $TimeoutSec s of a cold boot; screen: $(Save-VmScreenshot -Reason 'cold-boot-desktop')"
+    throw "The VM desktop did not come up within $TimeoutSec s of a cold boot; screen: $(Get-ScreenText (Save-VmScreenshot -Reason 'cold-boot-desktop'))"
 }
 
 function Test-CheckCold {

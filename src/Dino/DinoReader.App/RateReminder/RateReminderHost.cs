@@ -17,7 +17,7 @@ internal sealed class PreferencesRateStore : IRateReminderStore
 
 /// <summary>
 /// Shows the rate card at the right moment (Slice 503). Only a parent who just passed the grown-up gate can see it: <see cref="GrownUpGate"/> calls <see cref="GatePassed"/>, then <see cref="GrownUpMode.Enter"/> calls
-/// <see cref="OnUnlocked"/>, which shows the card over the unlocked page when the schedule says so. Never in child mode, never before the gate. While the card shows, the grown-up lock timer is held.
+/// <see cref="OnUnlocked"/>, which shows the card over the unlocked page when the schedule says so. Never in child mode, never before the gate. While the store's own review sheet shows, the visit guard keeps the visit open (Slice 774).
 /// </summary>
 internal static class RateReminderHost
 {
@@ -55,7 +55,7 @@ internal static class RateReminderHost
 	}
 
 	// A card that is on no modal stack any more (removed by something that never told it, such as the update page popping every modal) is closed now, so the awaiting show ends.
-	/// <summary>Called right after the app pops every modal (the update page): the card is off the stack now, so its show ends and the lock hold is released at once.</summary>
+	/// <summary>Called right after the app pops every modal (the update page): the card is off the stack now, so its show ends and the visit guard is released at once.</summary>
 	public static void RecoverStaleCard()
 	{
 		if (_current is { } page)
@@ -173,7 +173,7 @@ internal static class RateReminderHost
 		GrownUpMode? mode = IPlatformApplication.Current?.Services.GetService<GrownUpMode>();
 		void OnModeChanged(object? sender, PropertyChangedEventArgs e)
 		{
-			// Grown-up mode locked while the card is up (Home, lock timer, hand-over): the card goes, so a child never reaches the store link.
+			// Grown-up mode locked while the card is up (Home, the app leaving the foreground, hand-over): the card goes, so a child never reaches the store link.
 			if (mode is { IsGrownUp: false })
 			{
 				MainThread.BeginInvokeOnMainThread(() => _ = page.DismissAsync());

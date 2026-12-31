@@ -224,7 +224,7 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   download_cancel_shown: { sources: [SHELF_SOURCE], detail: emptyDetail },
   download_cancel_tapped: { sources: [SHELF_SOURCE], detail: detailIn(DOWNLOAD_CANCEL_STAGES) },
   store_download_ended: { sources: [SHELF_SOURCE], detail: detailIn(DOWNLOAD_ENDED_OUTCOMES) },
-  kept_free: { sources: [SHELF_SOURCE], detail: detailIn(KEPT_FREE_DETAILS) }, // Slice 773: a kept free book on a phone; the book is one of the 4
+  kept_free: { sources: [SHELF_SOURCE], detail: detailIn(KEPT_FREE_DETAILS) }, // Slice 773: a kept free book on a phone; the app sends it only for one of the 4 kept books, but the rule accepts the event about any store book (the id is checked as a store book, not against the 4)
   intro_started: { sources: [NO_BOOK], detail: detailIn(INTRO_STARTS) },
   intro_step: { sources: [NO_BOOK], detail: introStepDetail },
   intro_ended: { sources: [NO_BOOK], detail: detailIn(INTRO_ENDS) },
