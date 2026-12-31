@@ -73,6 +73,11 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | the servant | خدمتکار | Khedmatkār | ali-cogia |
 | the inn | کاروان‌سرا | Kārvānsarā | ali-cogia (an old travellers' inn; plain Farsi, never «مسافرخونه» here) |
 | the lamp | چراغ | Cherāgh | ali-cogia |
+| the Man (the father) | بابا | Bābā | man-boy-and-donkey (what a child calls him; never the stiff «مَرد») |
+| the Boy (his son) | پسر کوچولو | Pesar kuchulu | man-boy-and-donkey |
+| the Donkey | اُلاغ | Olāgh | man-boy-and-donkey (as in bremen-town-musicians; the Boy calls him «اُلاغ جون») |
+| Grandpa (one of the old men on the road) | پیرمرد | Pir-mard | man-boy-and-donkey (first «یکی از پیرمردا»; not «بابابزرگ», he is not the Boy's) |
+| the Townsman | آقاهه | Āghāhe | man-boy-and-donkey (first «یه آقایی») |
 | the Emperor | پادشاه | Pādeshāh | emperors-new-clothes (the tale's usual Farsi name is «لباس جدید پادشاه»; never «امپراتور» here; people talking to him say «قُربان») |
 | the Minister | وزیر | Vazir | emperors-new-clothes («وزیرِ پیر», "the old Minister"; as in ali-cogia) |
 | the Councillor | مُشاوِر | Moshāver | emperors-new-clothes (the voice reads "mooshavir"; every line with it has a `say` with «مُشآوِر», the owner's pick, 2026-12-30) |
@@ -92,6 +97,12 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 
 | English | Use | Never | Why |
 |---|---|---|---|
+| sat someone down ("neshund") | نِشوند («نِشوند پشتِ سرِش») | an unmarked «نشوند» | unmarked it can read "nashavand"; it must be "neshund" (review, man-boy-and-donkey page 7, 2026-12-29; not yet heard) |
+| shook himself dry ("tekund") | تِکوند («خودِشو تِکوند») | an unmarked «تکوند» | marked so the voice says "tekund" (review, man-boy-and-donkey page 14, 2026-12-29; not yet heard) |
+| clip-clop (hooves) | «تَلَق تُلوق» | an unmarked «تلق تلوق» | marked so the voice says talagh tolugh; rhymes with «شُلوغ» (writer, man-boy-and-donkey, 2026-12-29; not yet heard) |
+| Hee-haw! (a donkey) | «عَرعَر!» | an unmarked «عرعر» | the everyday word, as «عَرعَر کرد» in bremen-town-musicians (writer, man-boy-and-donkey, 2026-12-29; not yet heard) |
+| "People will always talk" | the saying «دَرِ دروازه رو می‌شه بست، ولی دَهَنِ مردمو نمی‌شه!» | a word-for-word copy | the Farsi saying with the same meaning (writer, man-boy-and-donkey, 2026-12-29; not yet heard) |
+| upside down | کَلّه‌پا | an unmarked «کله‌پا» | same word as «کَلّه», which was read "kole" (writer, man-boy-and-donkey, 2026-12-29; not yet heard) |
 | sailor | ملوان | بحری | «بحری» is not Farsi (owner, 2026-11-30) |
 | grill, barbecue ("manghal") | مَنقَل | منقل | unmarked it is read "monghal"; it must be "manghal" (owner, 2026-12-20, freddy-and-the-slipper pages 7, 8 and 9) |
 | spit ("tof"; "spat it out" is "tofesh kard") | تُف، «تُفِش کرد بیرون» | تف، تفش | unmarked «تفش» is read "tafash"; it must be "tof" (owner, 2026-12-20, freddy-and-the-slipper page 10) |

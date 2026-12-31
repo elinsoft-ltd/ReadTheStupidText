@@ -295,8 +295,10 @@ internal static class StoreCover
         "#...#/#...#/.#.#./..#../..#../..#../..#..", "#####/....#/...#./..#../.#.../#..../#####",
     ];
 
-    // The one punctuation mark a title may carry ("X Marks the Treasure!").
+    // The punctuation a title may carry ("X Marks the Treasure!", "The Emperor's New Clothes", "The Man, the Boy and the Donkey").
     private const string Exclamation = "..#../..#../..#../..#../..#../...../..#..";
+    private const string Apostrophe = "..#../..#../.#.../...../...../...../.....";
+    private const string Comma = "...../...../...../...../..#../..#../.#...";
 
     /// <summary>The JPEG of a cover: <paramref name="title"/> in white capitals, wrapped and centred, on <paramref name="colourHex"/> (<c>#RRGGBB</c>).</summary>
     public static byte[] Render(string title, string colourHex)
@@ -364,6 +366,8 @@ internal static class StoreCover
             {
                 >= 'A' and <= 'Z' => Glyphs[line[i] - 'A'],
                 '!' => Exclamation,
+                '\'' => Apostrophe,
+                ',' => Comma,
                 _ => null,
             };
             if (glyph is not null)

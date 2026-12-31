@@ -290,16 +290,32 @@ By the planning session:
 ## Work items
 
 **A. The tables and the book update**
-**Touches, part A:** `worker/schema/books.sql` (new) (over 20 lines), `worker/book-tables.ts` (new) (over 20 lines), `worker/book-tables.test.mjs` (new) (over 20 lines), `worker/book-sync.ts` (new) (over 20 lines), `worker/book-sync.test.mjs` (new) (over 20 lines), `worker/index.ts` (under 20 lines), `worker/stories.ts` (under 20 lines), `.github/scripts/publish-store-books.mjs` (under 20 lines), `.github/scripts/publish-store-books.test.mjs` (under 20 lines), `.github/workflows/dino-store.yml` (under 20 lines), `docs/DEPLOYING.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+
+*In progress: part A built and reviewed (PR #2866), A2-A5 done, A1 partly measured and still open.*
+**Touches, part A:** `worker/schema/books.sql` (new) (over 20 lines), `worker/book-tables.ts` (new) (over 20 lines), `worker/book-tables.test.mjs` (new) (over 20 lines), `worker/book-sync.ts` (new) (over 20 lines), `worker/book-sync.test.mjs` (new) (over 20 lines), `worker/index.ts` (under 20 lines), `worker/stories.ts` (under 20 lines), `.github/scripts/publish-store-books.mjs` (under 20 lines), `.github/scripts/publish-store-books.test.mjs` (under 20 lines), `.github/workflows/dino-store.yml` (under 20 lines), `docs/DEPLOYING.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines), `.github/scripts/test-map.mjs` (under 20 lines)
 **Waits for:** none
 
 Nothing reads the tables yet, so this part cannot change what a customer sees.
 
 - [ ] **A1.** Probe: switch read copies on for `dino-stats`, then time one batch of the list's 8 reads through a D1 session from Europe, the US, Asia and Australia, with and without the session. Write here the times and which copy answered. If a far batch takes over 300 ms, B2 serves the kept list first and refreshes it after the answer.
-- [ ] **A2.** `worker/schema/books.sql` as above, run by the deploy. The same file fills `languages` (order as in `OLDER_APP_LANGUAGES`, then the newer), `themes` and `tags` with "insert or ignore"; the update adds an age range or a writer the first time a book needs it. A theme the table does not know is logged and skipped, never a failed book. A test runs the file twice and compares languages, themes and tags with the lists in the code.
-- [ ] **A3.** The update: read the bucket as today's build does, compare hashes, write the changed books in one transaction. It writes nothing when a read fails, when it finds no book, or when more than half of the listed books are gone; each logs one line. Time and result of the last run go in the `meta` table. It runs on the hourly cron beside the rollup, each on its own, so one failing does not stop the other. Two updates at once: the older read never overwrites the newer.
-- [ ] **A4.** The publish job asks for the update after its upload and after a delisting, before `--verify`: `POST /api/stories/sync`, refused without the key `BOOK_SYNC_TOKEN` (made with `manage-secrets`; set in GitHub and on the Worker by the session, not the owner). A failed call fails the publish step with a clear line.
-- [ ] **A5.** Tests: an unchanged book writes no row; a changed title changes one book's rows; a changed book keeps its paperback links and its writer's names; a removed book is no longer listed; a half-read bucket changes nothing; two writers keep their order; no key or a wrong key is refused.
+  - Partly done, measured 2026-12-31. Read copies are switched on for `dino-stats` (read back: mode `auto`; the primary is in Western Europe). Only queries through `withSession()` use a copy.
+  - Timed from the UK (LHR) only, one batch of 8 reads, on existing small tables as stand-ins because the book tables were not live yet. Copies off: 16-19 ms without a session, 15-19 ms with. Copies on: 16-24 ms without, 15-22 ms with, plus two at 58-59 ms. The primary (WEUR, AMS) answered every one; the SQL itself took about 0.5-1.6 ms.
+  - Not measured: the US, Asia, Australia. `wrangler dev --remote` ignores `placement.region`, and a Worker placed there needs a deploy, which is never done from a shell. So whether a far batch passes 300 ms is unknown.
+  - Decision until it is measured: B2 is built in the safe form (serve the kept list first, refresh it after the answer).
+  - Left, how to finish: part C's `ms` and `colo` per request give the far times from real requests, or time it inside a Worker the pipeline deploys.
+- [x] **A2.** `worker/schema/books.sql` as above, run by the deploy. The same file fills `languages` (order as in `OLDER_APP_LANGUAGES`, then the newer), `themes` and `tags` with "insert or ignore"; the update adds an age range or a writer the first time a book needs it. A theme the table does not know is logged and skipped, never a failed book. A test runs the file twice and compares languages, themes and tags with the lists in the code.
+- [x] **A3.** The update: read the bucket as today's build does, compare hashes, write the changed books in one transaction. It writes nothing when a read fails, when it finds no book, or when more than half of the listed books are gone; each logs one line. Time and result of the last run go in the `meta` table. It runs on the hourly cron beside the rollup, each on its own, so one failing does not stop the other. Two updates at once: the older read never overwrites the newer.
+- [x] **A4.** The publish job asks for the update after its upload and after a delisting, before `--verify`: `POST /api/stories/sync`, refused without the key `BOOK_SYNC_TOKEN` (made with `manage-secrets`; set in GitHub and on the Worker by the session, not the owner). A failed call fails the publish step with a clear line.
+- [x] **A5.** Tests: an unchanged book writes no row; a changed title changes one book's rows; a changed book keeps its paperback links and its writer's names; a removed book is no longer listed; a half-read bucket changes nothing; two writers keep their order; no key or a wrong key is refused.
+
+*Changed while building (part A):*
+
+- Built: `worker/schema/books.sql`, `worker/book-tables.ts`, `worker/book-sync.ts` and their tests; `POST /api/stories/sync`; `publish-store-books.mjs --sync-tables` and its step in `dino-store.yml`.
+- From the review (commit `7ecadfe98`): a book whose `meta.json` or package can't be read stays listed and is logged; a book's product is written only by the run whose stamp holds the book's row; the verify step still runs after a failed table update.
+- `.github/scripts/test-map.mjs` was synced with its ClaudeSkills original, because `test-map-copy.test.mjs` failed (the original changed on 2026-12-30).
+- Checked against Cloudflare's docs 2026-12-31: a D1 `batch()` is one transaction, all or nothing; limits are 2,000,000 bytes per value or row, 100 KB per SQL statement, 100 bound parameters per query and 30 s per query. The update sends about 17 statements, each reading its rows from one JSON parameter; the whole live list is 297,215 bytes for 23 books, so far below. The Worker's plan (request budget per run) was not checked.
+- `BOOK_SYNC_TOKEN` is made and set: GitHub Actions secret, Worker secret on `readthestupidtext`, and the secrets store. It has not been tried by a real call yet.
+- Checks: the worker, publish-script and reader tests passed in the cloud (Linux); on the PC the copy test passed after the sync, typecheck and actionlint were clean. `scripts-node` and `tools-selftests-root-pwsh` run on GitHub after the push.
 
 **B. The list is read from the tables**
 **Touches, part B:** `worker/stories.ts` (over 20 lines), `worker/store-tags.ts` (over 20 lines), `worker/index.ts` (under 20 lines), `worker/alexa.ts` (under 20 lines), `worker/alexa-purchase.ts` (under 20 lines), `worker/sonos/catalogue.ts` (under 20 lines), `worker/sonos/views.ts` (under 20 lines), `worker/sonos-reporting.ts` (under 20 lines), `worker/store-notifications/books.ts` (over 20 lines), `worker/store-notifications/handler.ts` (under 20 lines), `worker/stories-catalogue.test.mjs` (over 20 lines), `worker/stories-contract.test.mjs` (under 20 lines), `worker/stories.test.mjs` (under 20 lines), `worker/store-tags.test.mjs` (under 20 lines), `worker/sonos.test.mjs` (under 20 lines), `worker/alexa.test.mjs` (under 20 lines), `worker/store-notifications.test.mjs` (over 20 lines), `worker/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
@@ -307,6 +323,7 @@ Nothing reads the tables yet, so this part cannot change what a customer sees.
 
 - [ ] **B1.** Sonos, Alexa, Sonos play reports and Alexa purchases get the database (they are handed only the bucket today).
 - [ ] **B2.** The list, Sonos, Alexa, the daily tags and the sale notices read the tables. No customer request lists the bucket any more. The shared copy's version number goes up.
+  - From A1 (2026-12-31): far read times are not measured, so build the safe form, serving the kept list first and refreshing it after the answer (see A1).
 - [ ] **B3.** The fallback file of decision 8, with a test where the database throws and the list still answers.
 - [ ] **B4.** Before the switch, compare the list built from the bucket with the one from the tables for every live book: same books, order and fields, for the app, Sonos and Alexa. Any difference but `authors` (decision 11) stops the switch. Write the result here.
 - [ ] **B5.** Tests: the worker tests' pretend database is a real SQLite (as in `store-tags.test.mjs`) with this schema. A book published now is in the list within 5 minutes; `--verify`, `--preview-behind` and `check-schema-packs.mjs` pass against it. Before and after the deploy, read the Cloudflare numbers of *Found* and write both here.
@@ -389,3 +406,49 @@ One medium review: 0 important findings, 5 small, not fixed; no findings skipped
 - After C: a request made by hand shows in `api_requests` with the right route, status and `build=test`, and each hourly update shows in `book_sync`.
 - After E: `product_prices` holds a normal price of every paid book for Apple and Google in GB. A real offer is checked when the owner first runs one.
 - After G: the Worker tests; the next single-book sale shows as a `store` row.
+
+## Review
+
+Part A (PR #2866). Findings files:
+
+- `D:/ReadTheStupidText-worktrees/reviews/s786a-b1-high.md`: high on `90f85bde0`, 3 important, all fixed in `7ecadfe98`; 4 small.
+- `D:/ReadTheStupidText-worktrees/reviews/s786a-b1-medium.md`: medium on the fixes, 0 important, 5 small.
+- `D:/ReadTheStupidText-worktrees/reviews/s786a-b2-medium.md`: medium on the `test-map.mjs` sync, 0 findings.
+
+*From review:*
+
+- review read: D:/ReadTheStupidText-worktrees/reviews/s786a-b1-high.md findings 7/7 "no shipped meta holds a duplicate"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s786a-b1-medium.md findings 5/5 "the warning fires on every hourly run"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s786a-b2-medium.md findings 0/0 "A missing lock file, the normal case in CI, still reads as free"
+- Applied #1 of `D:/ReadTheStupidText-worktrees/reviews/s786a-b1-high.md` (important, an unreadable book was delisted): fixed in `7ecadfe98`, confirmed by the check pass `s786a-b1-medium.md` (no separate fixer report file was given).
+- Applied #2 of `D:/ReadTheStupidText-worktrees/reviews/s786a-b1-high.md` (important, an older read could overwrite a product): fixed in `7ecadfe98`, confirmed by the same check pass (no separate fixer report file was given).
+- Applied #4 of `D:/ReadTheStupidText-worktrees/reviews/s786a-b1-high.md` (important, a failed table update switched off the verify step): fixed in `7ecadfe98`, confirmed by the same check pass (no separate fixer report file was given).
+- Skipped #3 (`D:/ReadTheStupidText-worktrees/reviews/s786a-b1-high.md`): "no shipped meta holds a duplicate" - rated small, so the coordinator had it listed only; the reader versions are still taken as published at `worker/book-tables.ts:85`.
+- Skipped #5 (`D:/ReadTheStupidText-worktrees/reviews/s786a-b1-high.md`): "plan products are written only when some book changed" - rated small, so the coordinator had it listed only; nothing reads the table in part A, and the batch is still conditional at `worker/book-sync.ts:107`.
+- Skipped #6 (`D:/ReadTheStupidText-worktrees/reviews/s786a-b1-high.md`): "both draw on one subrequest budget" - rated small, so the coordinator had it listed only; the Worker's plan was not checked, and both still start at `worker/index.ts:270-271`.
+- Skipped #7 (`D:/ReadTheStupidText-worktrees/reviews/s786a-b1-high.md`): "does not strip trailing slashes" - rated small, so the coordinator had it listed only; the function is unchanged at `.github/scripts/publish-store-books.mjs:1691-1693`.
+- Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s786a-b1-medium.md`): "the warning fires on every hourly run" - rated small, so the coordinator had it listed only; nothing reads the listed flag in part A (`worker/book-sync.ts:96`).
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s786a-b1-medium.md`): "Wording only; no wrong data" - rated small, so the coordinator had it listed only; the log line is unchanged at `worker/book-sync.ts:96`.
+- Skipped #3 (`D:/ReadTheStupidText-worktrees/reviews/s786a-b1-medium.md`): "the outcome is only less loud" - rated small, so the coordinator had it listed only; the limit is counted at `worker/book-sync.ts:99-101`.
+- Skipped #4 (`D:/ReadTheStupidText-worktrees/reviews/s786a-b1-medium.md`): "No test covers two books sharing a product" - rated small, so the coordinator had it listed only; `BUNDLES` is empty at `worker/products.ts:27`.
+- Skipped #5 (`D:/ReadTheStupidText-worktrees/reviews/s786a-b1-medium.md`): "costs a spurious red check at most" - rated small, so the coordinator had it listed only; the condition is unchanged at `.github/workflows/dino-store.yml:181`.
+
+#### Small review findings (not fixed)
+
+- worker/book-tables.ts:85 a duplicate in `Compatibility-Schema-Versions`, or two author names differing only in case (`worker/schema/books.sql:53`), rolls back the whole batch; no shipped meta has one (reviews/s786a-b1-high.md #3)
+- worker/book-sync.ts:107 plan products are written only when some book changed or is gone (reviews/s786a-b1-high.md #5)
+- worker/index.ts:271 the hourly book update shares the run's request budget with the rollup (reviews/s786a-b1-high.md #6)
+- .github/scripts/publish-store-books.mjs:1692 `syncUrlOf` breaks on a trailing slash or an empty `STORE_API_URL` (reviews/s786a-b1-high.md #7)
+- worker/book-sync.ts:96 an unreadable book stays listed for good and warns every hour (reviews/s786a-b1-medium.md #1)
+- worker/book-sync.ts:96 "could not be read" is loose for a version that is not uploaded (reviews/s786a-b1-medium.md #2)
+- worker/book-sync.ts:99 unreadable books do not count toward the more-than-half limit (reviews/s786a-b1-medium.md #3)
+- worker/book-tables.ts:143 no test covers a product shared by two books (reviews/s786a-b1-medium.md #4)
+- .github/workflows/dino-store.yml:181 `always()` also starts the verify step on a cancelled run (reviews/s786a-b1-medium.md #5)
+
+#### Not yet verified
+
+Part A, all three need the merged Worker deployed:
+
+- [session] A real `POST /api/stories/sync` with the key succeeds, and one without it is refused.
+- [session] A changed book that is published is in the tables at once.
+- [session] A book changed without the publish call is in the tables after the next hourly run.
