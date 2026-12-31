@@ -557,6 +557,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 782 | Dino: the spoken "story of" lines have wrong grammar in five languages | built, merged #2834 (82a44c81a, 2026-12-30, `[skip ci]`); in dino-v1.152.1; checks in unverified.md, small review findings in small-findings.md | #2834 | | [782](../slices/782-dino-story-of-lines-grammar.md) |
 | 787 | Dino: Google audio goes by batch only (half price), and no service listens to clips | built, merged #2880 (9f942d699, 2026-12-31); a tool on the owner's PC; check in unverified.md, small review findings in the slice file | #2880 | | [787](../slices/787-dino-audio-batch-only.md) |
 | 760 | Dino: leftovers from night 2026-12-26-1223 | built, merged #2732 (d813d79f9, 2026-12-29); item 14 accepted by the owner's listen (2026-12-31); checks in unverified.md, small review findings in small-findings.md | #2732 | | [760](../slices/760-dino-night-1226-1223-leftovers.md) |
+| 774 | Dino: the lock asks once per visit, with a multiplication in words | built, merged #2837 (442a9de53, in dino-v1.152.1) and #2881 (2f068b182, 2026-12-31, not yet released); checks in unverified.md, small review findings in small-findings.md | #2837, #2881 | | [774](../slices/774-dino-lock-once-per-visit.md) |
 
 ## Shared
 
