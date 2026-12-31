@@ -38,8 +38,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
-### Slice 786: Dino: the books live in database tables, the list answers at once, and the server's times reach Ninjalog (part G) ([slice](slices/786-dino-books-in-database-tables.md))
+### Slice 786: Dino: the books live in database tables, the list answers at once, and the server's times reach Ninjalog (parts A and G) ([slice](slices/786-dino-books-in-database-tables.md))
 - [session] The next single-book sale shows as a `store` row in the analytics.
+- [session] A real `POST /api/stories/sync` with the key succeeds, and one without it is refused.
+- [session] A changed book that is published is in the tables at once.
+- [session] A book changed without the publish call is in the tables after the next hourly run.
+- [session] A1: how long the list's database reads take from the US, Asia and Australia, read from part C's `ms` and `colo` per request once part C is live; write the times into the slice file.
 
 ### Slice 784: Dino: one list of Farsi words the voice must be asked to say another way ([slice](slices/784-dino-farsi-say-words.md))
 - [session] The five joined clips (gol-baghali-cat 35 and 43, little-red-hen 3 and 97, love-from-seagull-island 24), and the clip fox-and-crow 11 now reuses, were not heard by a model: Gemini has answered "exceeded its monthly spending cap" since 2026-12-30 21:14.

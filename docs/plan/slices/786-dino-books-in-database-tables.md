@@ -291,18 +291,18 @@ By the planning session:
 
 **A. The tables and the book update**
 
-*In progress: part A built and reviewed (PR #2866), A2-A5 done, A1 partly measured and still open.*
+*Part A built, reviewed and merged (PR #2866), live since the deploy of 2026-12-31: `POST /api/stories/sync` without the key answers 401. A1's far read times are a check on real requests, under Not yet verified.*
 **Touches, part A:** `worker/schema/books.sql` (new) (over 20 lines), `worker/book-tables.ts` (new) (over 20 lines), `worker/book-tables.test.mjs` (new) (over 20 lines), `worker/book-sync.ts` (new) (over 20 lines), `worker/book-sync.test.mjs` (new) (over 20 lines), `worker/index.ts` (under 20 lines), `worker/stories.ts` (under 20 lines), `.github/scripts/publish-store-books.mjs` (under 20 lines), `.github/scripts/publish-store-books.test.mjs` (under 20 lines), `.github/workflows/dino-store.yml` (under 20 lines), `docs/DEPLOYING.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines), `.github/scripts/test-map.mjs` (under 20 lines)
 **Waits for:** none
 
 Nothing reads the tables yet, so this part cannot change what a customer sees.
 
-- [ ] **A1.** Probe: switch read copies on for `dino-stats`, then time one batch of the list's 8 reads through a D1 session from Europe, the US, Asia and Australia, with and without the session. Write here the times and which copy answered. If a far batch takes over 300 ms, B2 serves the kept list first and refreshes it after the answer.
+- [x] **A1.** (UK times measured, B2's form decided; the far times moved to Not yet verified, 2026-12-31) Probe: switch read copies on for `dino-stats`, then time one batch of the list's 8 reads through a D1 session from Europe, the US, Asia and Australia, with and without the session. Write here the times and which copy answered. If a far batch takes over 300 ms, B2 serves the kept list first and refreshes it after the answer.
   - Partly done, measured 2026-12-31. Read copies are switched on for `dino-stats` (read back: mode `auto`; the primary is in Western Europe). Only queries through `withSession()` use a copy.
   - Timed from the UK (LHR) only, one batch of 8 reads, on existing small tables as stand-ins because the book tables were not live yet. Copies off: 16-19 ms without a session, 15-19 ms with. Copies on: 16-24 ms without, 15-22 ms with, plus two at 58-59 ms. The primary (WEUR, AMS) answered every one; the SQL itself took about 0.5-1.6 ms.
   - Not measured: the US, Asia, Australia. `wrangler dev --remote` ignores `placement.region`, and a Worker placed there needs a deploy, which is never done from a shell. So whether a far batch passes 300 ms is unknown.
   - Decision until it is measured: B2 is built in the safe form (serve the kept list first, refresh it after the answer).
-  - Left, how to finish: part C's `ms` and `colo` per request give the far times from real requests, or time it inside a Worker the pipeline deploys.
+  - The rest needs part C live, so it is a check, not work of this part: see *Not yet verified*.
 - [x] **A2.** `worker/schema/books.sql` as above, run by the deploy. The same file fills `languages` (order as in `OLDER_APP_LANGUAGES`, then the newer), `themes` and `tags` with "insert or ignore"; the update adds an age range or a writer the first time a book needs it. A theme the table does not know is logged and skipped, never a failed book. A test runs the file twice and compares languages, themes and tags with the lists in the code.
 - [x] **A3.** The update: read the bucket as today's build does, compare hashes, write the changed books in one transaction. It writes nothing when a read fails, when it finds no book, or when more than half of the listed books are gone; each logs one line. Time and result of the last run go in the `meta` table. It runs on the hourly cron beside the rollup, each on its own, so one failing does not stop the other. Two updates at once: the older read never overwrites the newer.
 - [x] **A4.** The publish job asks for the update after its upload and after a delisting, before `--verify`: `POST /api/stories/sync`, refused without the key `BOOK_SYNC_TOKEN` (made with `manage-secrets`; set in GitHub and on the Worker by the session, not the owner). A failed call fails the publish step with a clear line.
@@ -452,3 +452,4 @@ Part A, all three need the merged Worker deployed:
 - [session] A real `POST /api/stories/sync` with the key succeeds, and one without it is refused.
 - [session] A changed book that is published is in the tables at once.
 - [session] A book changed without the publish call is in the tables after the next hourly run.
+- [session] A1: how long the list's database reads take from the US, Asia and Australia. Read it from part C's `ms` and `colo` per request once part C is live, and write the times under A1. Until then B2 keeps the safe form.
