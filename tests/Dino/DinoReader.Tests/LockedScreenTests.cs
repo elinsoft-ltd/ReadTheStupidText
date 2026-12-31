@@ -140,7 +140,7 @@ public sealed class ShelfPreviewEventsTests
         string batch = SourceText.BodyOf(part, "AppendRestBatch");
         string run = SourceText.BodyOf(part, "RunShelfRestAsync");
 
-        Assert.True(batch.IndexOf("generation != _restGeneration", StringComparison.Ordinal) < batch.IndexOf("_tileSync.Append", StringComparison.Ordinal));
+        Assert.True(batch.IndexOf("generation != _restGeneration", StringComparison.Ordinal) < batch.IndexOf("AppendRestTiles(rest)", StringComparison.Ordinal));
         Assert.Contains("Handler is null", batch);
         Assert.Contains("OnUiThreadAsync(() => more = AppendRestBatch(rest, generation))", run);
         Assert.Contains("await Task.Delay(RestTurnGapMs)", run);
