@@ -1,5 +1,8 @@
 using System.Diagnostics;
 using DinoReader.Core;
+using Sirous.Reading.Application;
+using FallbackArea = Sirous.Reading.Application.Usage.FallbackArea;
+using FallbackReason = Sirous.Reading.Application.Usage.FallbackReason;
 using MainThreadSpans = DinoReader.Testing.MainThreadSpans;
 
 namespace DinoReader;
@@ -88,7 +91,8 @@ public partial class GalleryPage
 			trigger.TrySetResult(); // a cover from the phone's cache is already on the first part
 		}
 
-		_ = RunShelfRestAsync(rest, _restGeneration, trigger);
+		int generation = _restGeneration;
+		BackgroundWork.Run(FallbackArea.Store, () => RunShelfRestAsync(rest, generation, trigger), FallbackReason.StoreFailed);
 	}
 
 	private async Task RunShelfRestAsync(ShelfRest rest, int generation, TaskCompletionSource trigger)
