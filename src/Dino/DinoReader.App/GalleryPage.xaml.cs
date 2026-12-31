@@ -960,7 +960,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			IReadOnlyList<ArrivingBook> dark = DarkCovers(stories); // Slice 596: the books on their way come first, locked or unlocked, where their own tiles will stand
 			List<StoryTile> books = listed.Count > 0 && !_mode.IsGrownUp
 				? ChildShelfTiles(stories, listed, sales, titleLanguage, dark, prep) // Slice 775 C1: the child's shelf is Core's ShelfBooks list
-				: GalleryItems.Build(WithoutArriving(shown, dark), _library, _mode, story => _services.GetRequiredService<StoryTranslator>().ShelfTitle(story, titleLanguage), story => sales.IsLocked(story), story => LockedBookPrice(sales, story), story => sales.IsUnbought(story), story => IsLockedFinishing(sales, story));
+				: GalleryItems.Build(WithoutArriving(shown, dark), _library, _mode, story => _services.GetRequiredService<StoryTranslator>().ShelfTitle(story, titleLanguage), story => sales.IsLocked(story), story => LockedBookPrice(sales, story), story => sales.IsUnbought(story), story => IsLockedFinishing(sales, story), story => IsLockedOnlyInPlus(sales, story));
 			built = [.. ArrivingTiles(dark, titleLanguage), .. books];
 		}
 
@@ -1004,6 +1004,14 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	{
 		return ShelfLockRules.LockedBookPrice(sales.IsLocked(story), story.SourceId, id => _services.GetRequiredService<StoreClient>().ListedItem(id), sales.Purchases.Snapshot.Prices);
 	}
+
+	// Slice 793: only Dino Plus has the locked book: its tile offers the subscription and no Buy.
+	private bool IsLockedOnlyInPlus(BookSales sales, Story story) =>
+		ShelfLockRules.LockedOnlyInPlus(sales.IsLocked(story), story.SourceId, id => _services.GetRequiredService<StoreClient>().ListedItem(id));
+
+	// What a locked tile's pills show, for the key that rebuilds the shelf when it changes.
+	private string? LockedPillState(BookSales sales, Story story) =>
+		IsLockedFinishing(sales, story) ? nameof(BookState.Finishing) : IsLockedOnlyInPlus(sales, story) ? nameof(ShelfBuyEnd.OnlyInPlus) : LockedBookPrice(sales, story);
 
 	// Slice 754 part D: the locked book was just bought and the store has not listed it yet: its tile says so instead of offering Buy again.
 	private bool IsLockedFinishing(BookSales sales, Story story) =>
@@ -2161,9 +2169,10 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		if (locked > 0)
 		{
 			bool anyUnbought = _items.OfType<StoryTile>().Any(tile => tile.IsLapsed && tile.IsUnbought); // Slice 666: "your subscription ended" only when every locked book was opened by one
-			LockedBannerTitle.Text = anyUnbought ? AppResources.PaidShelf_BannerTitle : AppResources.Sub_BannerTitle;
+			bool noneToBuy = _items.OfType<StoryTile>().Where(tile => tile.IsLapsed).All(tile => tile.IsOnlyInPlus); // Slice 793: every locked book is only in Dino Plus: never "need buying"
+			LockedBannerTitle.Text = !anyUnbought ? AppResources.Sub_BannerTitle : noneToBuy ? AppResources.BookPage_PlusName : AppResources.PaidShelf_BannerTitle;
 			LockedBannerBody.Text = anyUnbought
-				? (locked == 1 ? AppResources.PaidShelf_BannerBody_One : AppResources.Format(AppResources.PaidShelf_BannerBody_Other, locked))
+				? (locked > 1 ? AppResources.Format(AppResources.PaidShelf_BannerBody_Other, locked) : noneToBuy ? AppResources.BookPage_PlusOnlyNote : AppResources.PaidShelf_BannerBody_One)
 				: (locked == 1 ? AppResources.Sub_BannerBody_One : AppResources.Format(AppResources.Sub_BannerBody_Other, locked));
 			LockedBannerPlans.Text = AppResources.Sub_BannerPlans;
 			LockedBannerRestore.Text = AppResources.Store_RestorePurchases;
@@ -2296,9 +2305,9 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 	}
 
-	// Which books are locked and what each one's Buy pill says (or that its purchase is being finished), as one string: equal while nothing about them changed.
+	// Which books are locked and what each one's Buy pill says (or that its purchase is being finished, or that only Dino Plus has it), as one string: equal while nothing about them changed.
 	private string LockedShelfKey(BookSales sales) =>
-		ShelfLockRules.LockedKey(_lastShelfStories.Where(story => sales.IsLocked(story)).Select(story => (story.Id, IsLockedFinishing(sales, story) ? nameof(BookState.Finishing) : LockedBookPrice(sales, story))));
+		ShelfLockRules.LockedKey(_lastShelfStories.Where(story => sales.IsLocked(story)).Select(story => (story.Id, LockedPillState(sales, story))));
 
 	// The banner's "See plans in the Store" is the same Store tab as Subscribe again.
 	private void OnBannerPlansClicked(object? sender, EventArgs e) => OnLapsedSubscribeClicked(sender, e); // no-tap-count: as OnLapsedSubscribeClicked
@@ -2334,7 +2343,9 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		StoreClient store = _services.GetRequiredService<StoreClient>();
 		StoreListing listing = await _wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_BuyingBook, canCancel: false, _ => store.ListAsync(CancellationToken.None));
 		IReadOnlyList<StoreItem> saved = listing.Items.Count > 0 ? [] : (await store.SavedListAsync())?.Items ?? []; // Slice 754 part D: a failed list still sells a book the phone knows
-		BuyOutcome outcome = await BuyFromShelfAsync(store.Sales.Purchases, story, ShelfBuy.Of(story, listing.Items, saved, store.ListedItem));
+		ShelfBuy buy = ShelfBuy.Of(story, listing.Items, saved, store.ListedItem);
+		PurchaseTrace.Line($"shelf buy: {buy.End}"); // the Debug-visible branch marker (Slice 793: OnlyInPlus counts nothing)
+		BuyOutcome outcome = await BuyFromShelfAsync(store.Sales.Purchases, story, buy);
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[ShelfBuy] outcome={outcome} book={story.SourceId}"); // the store-locked-shelf-buy flows' marker
 #endif

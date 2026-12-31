@@ -394,11 +394,11 @@
   <data name="Sub_GraceBody_Microsoft" xml:space="preserve"><value>Microsoft Storeが再試行している間、{0}まですべての本が読めます。お支払い方法を確認して、続けて読めるようにしてください。</value></data>
   <data name="Sub_FixPayment" xml:space="preserve"><value>お支払いを修正</value></data>
   <data name="Sub_EndedTitle" xml:space="preserve"><value>定期購入が終了しました</value></data>
-  <data name="Sub_EndedBody_One" xml:space="preserve"><value>本棚の1冊がロックされ、お子さまには表示されません。もう一度定期購入するか、残したい本を購入してください。</value></data>
-  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>本棚の{0}冊がロックされ、お子さまには表示されません。もう一度定期購入するか、残したい本を購入してください。</value></data>
+  <data name="Sub_EndedBody_One" xml:space="preserve"><value>本棚の1冊がロックされ、お子さまには表示されません。もう一度定期購入してください。一部の本は購入して残すこともできます。</value></data>
+  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>本棚の{0}冊がロックされ、お子さまには表示されません。もう一度定期購入してください。一部の本は購入して残すこともできます。</value></data>
   <data name="Sub_BannerTitle" xml:space="preserve"><value>定期購入が終了しました</value></data>
-  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0}冊の本がロックされています。お子さまには表示されません。もう一度定期購入するか、残したい本を購入してください。</value></data>
-  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1冊の本がロックされています。お子さまには表示されません。もう一度定期購入するか、残したい本を購入してください。</value></data>
+  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0}冊の本がロックされています。お子さまには表示されません。もう一度定期購入してください。一部の本は購入して残すこともできます。</value></data>
+  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1冊の本がロックされています。お子さまには表示されません。もう一度定期購入してください。一部の本は購入して残すこともできます。</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>ストアでプランを見る</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>購入 · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>定期購入を確認できません</value></data>

@@ -395,11 +395,11 @@
   <data name="Sub_GraceBody_Microsoft" xml:space="preserve"><value>Alle Bücher bleiben bis {0} offen, während der Microsoft Store es erneut versucht. Prüfe deine Zahlungsmethode, um sie zu behalten.</value></data>
   <data name="Sub_FixPayment" xml:space="preserve"><value>Zahlung beheben</value></data>
   <data name="Sub_EndedTitle" xml:space="preserve"><value>Dein Abo ist abgelaufen</value></data>
-  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 Buch in deinem Regal ist gesperrt und vor deinem Kind verborgen. Abonniere erneut oder kaufe das Buch, das du behalten möchtest.</value></data>
-  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>{0} Bücher in deinem Regal sind gesperrt und vor deinem Kind verborgen. Abonniere erneut oder kaufe die Bücher, die du behalten möchtest.</value></data>
+  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 Buch in deinem Regal ist gesperrt und vor deinem Kind verborgen. Abonniere erneut. Manche Bücher kannst du auch kaufen und behalten.</value></data>
+  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>{0} Bücher in deinem Regal sind gesperrt und vor deinem Kind verborgen. Abonniere erneut. Manche Bücher kannst du auch kaufen und behalten.</value></data>
   <data name="Sub_BannerTitle" xml:space="preserve"><value>Dein Abo ist abgelaufen</value></data>
-  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} Bücher sind gesperrt. Dein Kind sieht sie nicht. Abonniere erneut oder kaufe die Bücher, die du behalten möchtest.</value></data>
-  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 Buch ist gesperrt. Dein Kind sieht es nicht. Abonniere erneut oder kaufe das Buch, das du behalten möchtest.</value></data>
+  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} Bücher sind gesperrt. Dein Kind sieht sie nicht. Abonniere erneut. Manche Bücher kannst du auch kaufen und behalten.</value></data>
+  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 Buch ist gesperrt. Dein Kind sieht es nicht. Abonniere erneut. Manche Bücher kannst du auch kaufen und behalten.</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>Tarife im Store ansehen</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>Kaufen · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>Abo kann nicht geprüft werden</value></data>
