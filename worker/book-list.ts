@@ -32,6 +32,10 @@ const QUERIES = [
 
 type Row = Record<string, string | number | null>;
 
+/** Where a read may be answered: a customer's list by any read copy; the kept file only by the primary, so it never holds a copy that lags the update that just wrote (Slice 786 B review). */
+export const ReadFrom = { AnyCopy: "first-unconstrained", Primary: "first-primary" } as const;
+export type ReadConstraint = (typeof ReadFrom)[keyof typeof ReadFrom];
+
 /** What the list needs from the database: the entries (unsorted, no tags) and the saved tags (null: none saved). */
 export interface TableList {
   readonly entries: StoryEntry[];
@@ -128,8 +132,8 @@ export function tableListOf(answers: readonly (readonly Row[])[]): TableList {
 }
 
 /** One batch in one D1 session (read copies answer where switched on). Throws when the database does; an empty table is an error, never an empty store. */
-export async function readTableList(db: D1Database): Promise<TableList> {
-  const session = db.withSession("first-unconstrained");
+export async function readTableList(db: D1Database, constraint: ReadConstraint = ReadFrom.AnyCopy): Promise<TableList> {
+  const session = db.withSession(constraint);
   const answers = await session.batch<Row>(QUERIES.map((sql) => session.prepare(sql)));
   const list = tableListOf(answers.map((answer) => answer.results));
   if (list.entries.length === 0) throw new Error("the book tables hold no listed book");

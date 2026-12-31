@@ -28,7 +28,8 @@ const BOOKS = {
   [A]: metaOf("Moon Fox", "10", { authors: ["Ann Writer", "Bo Writer"] }),
   [B]: metaOf("Sun Hare", "09", { access: "paid", productId: "uk.sirous.dinoreader.book.sun_hare", author: "Traditional", ageMin: null, ageMax: null }),
   [C]: metaOf("Star Owl", "08", { hdBytes: undefined, quickBytes: undefined, titles: undefined, creditsByLanguage: undefined, blurbs: undefined, themes: [], audio: undefined, credits: undefined }),
-  [D]: metaOf("Cloud Bear", "07", { hdBytes: 9000, version: 2, audio: { en: { version: 1, bytes: 100 } } }), // hd listed but never uploaded
+  // hd listed but never uploaded; a free book still carries its own product id, as every shipped meta does
+  [D]: metaOf("Cloud Bear", "07", { hdBytes: 9000, version: 2, audio: { en: { version: 1, bytes: 100 } }, productId: "uk.sirous.dinoreader.book.cloud_bear" }),
 };
 const FILES = {
   [A]: ["story-v1.hd.dino", "story-v1.quick.dino", "audio-fa-v1.zip", "listen-en-v1.m4a", "inside-1.jpg", "inside-2.jpg"],
@@ -65,6 +66,9 @@ test("the list built from the tables is the list built from the bucket, field fo
   assert.equal(moon.hdDownloadUrl !== undefined && moon.quickDownloadUrl !== undefined, true);
   const [cloud] = fromTables.stories.filter((story) => story.id === D);
   assert.equal("hdDownloadUrl" in cloud, false, "a listed pack nobody uploaded is not offered, on either side");
+  assert.equal(cloud.productId, "uk.sirous.dinoreader.book.cloud_bear", "a free book keeps its own product id (review finding 1)");
+  assert.equal(cloud.productId, fromBucket.stories.find((story) => story.id === D).productId);
+  assert.equal(await bookResolverOverTables(db)("uk.sirous.dinoreader.book.cloud_bear"), D, "and its sale is counted");
 });
 
 test("the Sonos tracks built from the tables are the tracks built from the bucket", async () => {
@@ -167,6 +171,19 @@ test("the kept file is written after a change, when it is missing, and after the
   assert.equal(file.entries.some((entry) => entry.meta.title === "Moon Fox Again"), true);
   assert.equal(await writeListFile(bucket, []), false);
   assert.equal(bucket.puts, 4, "an empty list is never written");
+});
+
+test("the kept file is read from the primary after a write, a customer's list from any read copy (review finding 3)", async () => {
+  const bucket = bucketOf();
+  const db = sqliteD1();
+  await quietly(() => runBookSync({ DOWNLOADS: bucket, STATS: db }, () => T1));
+  assert.deepEqual(db.state.constraints, ["first-primary"], "the update's own read for the file");
+  db.state.constraints.length = 0;
+  await list({ DOWNLOADS: bucket, STATS: db });
+  assert.deepEqual(db.state.constraints, ["first-unconstrained"]);
+  db.state.constraints.length = 0;
+  await quietly(() => refreshStoreTags({ DOWNLOADS: bucket, STATS: db }, Date.parse("2026-12-31T04:17:00Z")));
+  assert.deepEqual(db.state.constraints, ["first-primary"], "and after the daily tags");
 });
 
 test("the kept file sits outside the stories folder: no listing, verify or delisting reads it as a book", async () => {

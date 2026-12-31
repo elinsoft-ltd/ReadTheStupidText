@@ -320,7 +320,7 @@ Nothing reads the tables yet, so this part cannot change what a customer sees.
 **B. The list is read from the tables**
 
 *In progress (claimed).*
-**Touches, part B:** `worker/stories.ts` (over 20 lines), `worker/store-tags.ts` (over 20 lines), `worker/index.ts` (under 20 lines), `worker/alexa.ts` (under 20 lines), `worker/alexa-purchase.ts` (under 20 lines), `worker/sonos/catalogue.ts` (under 20 lines), `worker/sonos/views.ts` (under 20 lines), `worker/sonos-reporting.ts` (under 20 lines), `worker/store-notifications/books.ts` (over 20 lines), `worker/store-notifications/handler.ts` (under 20 lines), `worker/stories-catalogue.test.mjs` (over 20 lines), `worker/stories-contract.test.mjs` (under 20 lines), `worker/stories.test.mjs` (under 20 lines), `worker/store-tags.test.mjs` (under 20 lines), `worker/sonos.test.mjs` (under 20 lines), `worker/alexa.test.mjs` (under 20 lines), `worker/store-notifications.test.mjs` (over 20 lines), `worker/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines), `worker/book-list.ts` (new) (over 20 lines), `worker/book-list.test.mjs` (new) (over 20 lines), `worker/book-list-support.mjs` (new) (over 20 lines), `worker/compare-book-lists.mjs` (new) (over 20 lines), `worker/compare-book-lists.test.mjs` (new) (over 20 lines), `worker/book-sync.ts` (under 20 lines), `worker/book-sync.test.mjs` (under 20 lines), `worker/alexa.test.mjs` (under 20 lines), `worker/sonos.ts` (under 20 lines), `worker/sonos/media.ts` (under 20 lines)
+**Touches, part B:** `worker/stories.ts` (over 20 lines), `worker/store-tags.ts` (over 20 lines), `worker/index.ts` (under 20 lines), `worker/alexa.ts` (under 20 lines), `worker/alexa-purchase.ts` (under 20 lines), `worker/sonos/catalogue.ts` (under 20 lines), `worker/sonos/views.ts` (under 20 lines), `worker/sonos-reporting.ts` (under 20 lines), `worker/store-notifications/books.ts` (over 20 lines), `worker/store-notifications/handler.ts` (under 20 lines), `worker/stories-catalogue.test.mjs` (over 20 lines), `worker/stories-contract.test.mjs` (under 20 lines), `worker/stories.test.mjs` (under 20 lines), `worker/store-tags.test.mjs` (under 20 lines), `worker/sonos.test.mjs` (under 20 lines), `worker/alexa.test.mjs` (under 20 lines), `worker/store-notifications.test.mjs` (over 20 lines), `worker/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines), `worker/book-list.ts` (new) (over 20 lines), `worker/book-list.test.mjs` (new) (over 20 lines), `worker/book-list-support.mjs` (new) (over 20 lines), `worker/compare-book-lists.mjs` (new) (over 20 lines), `worker/compare-book-lists.test.mjs` (new) (over 20 lines), `worker/book-sync.ts` (under 20 lines), `worker/book-sync.test.mjs` (under 20 lines), `worker/alexa.test.mjs` (under 20 lines), `worker/sonos.ts` (under 20 lines), `worker/sonos/media.ts` (under 20 lines), `worker/book-tables.ts` (under 20 lines), `.github/workflows/dino-store.yml` (under 20 lines), `.github/scripts/publish-store-books.test.mjs` (under 20 lines)
 **Waits for:** A (reads its tables)
 
 - [x] **B1.** Sonos, Alexa, Sonos play reports and Alexa purchases get the database (they are handed only the bucket today).
@@ -338,6 +338,7 @@ Nothing reads the tables yet, so this part cannot change what a customer sees.
 - Sale notices read `product_books` + `products` (kind book), delisted books included.
 - B4: `worker/compare-book-lists.mjs` (read-only; how the PC runs it is in its header). **Not run here**, so B4 stays unticked. B5's Cloudflare numbers need the live deploy, so B5 stays unticked; its tests are built (`worker/book-list.test.mjs`, `worker/compare-book-lists.test.mjs`, real SQLite through `worker/book-list-support.mjs`).
 - Not read here: Cloudflare's D1 pages (`developers.cloudflare.com` is blocked in this cloud session). `withSession` and its two constraints come from the installed typings; "a batch on a session is one transaction" and the limits are from part A's reading (below).
+- From the high review (`/root/reviews/s786b-b1-high.md`, 3 important, fixed): a free book keeps its own product id in `product_books` (`productsOf` in `book-tables.ts`; every book is rewritten once at the next update, which also keeps a paid-to-free book's sale countable); the kept file is read with `withSession("first-primary")`; `dino-store.yml` asks for a second table update after the preview upload. `tools/dino/upload-store-story.ps1` (the manual fallback) still never asks for an update: its books show at the next hourly run.
 - `--verify`, `--preview-behind` and `check-schema-packs.mjs` only fetch the live `/api/stories`; the update call comes before `--verify` (A4) and the list is refreshed after the first answer, so the wait they already have (7 tries, 20 s apart) holds. Not run here (live).
 
 **Done when**, over 3 days of customer requests outside GB: none read the bucket for the list, the median is under 200 ms and 95 in 100 are under 500 ms. (The first plan said a median under 100 ms, with a copy served for an hour; with 5 minutes more requests read the tables. A1's numbers correct this line.)
@@ -409,6 +410,17 @@ One medium review: 0 important findings, 5 small, not fixed; no findings skipped
 #### Not yet verified (part G)
 
 - [session] The next single-book sale shows as a `store` row in the analytics; only a live sale after the Worker is deployed can show it.
+
+#### Small review findings (not fixed), part B
+
+- worker/book-tables.ts:58 an own-language title or credit line inside `titles`/`creditsByLanguage` would change the table list; the builder's `TitlesProblem` stops it, so no shipped input reaches it (reviews/s786b-b1-high.md #4)
+- worker/store-notifications/books.ts:13 a book switched paid to free loses its old product row on the next change... now kept by the free-book fix (reviews/s786b-b1-high.md #5)
+- worker/book-list.ts:62 the older reader versions come back sorted, not in meta order (reviews/s786b-b1-high.md #6)
+- worker/stories.ts:1075 `freshEntry` lists one book's own folder per cover or download request (decision 9); the wording "no customer request lists the bucket" means the whole bucket for the list (reviews/s786b-b1-high.md #7)
+- worker/book-list.ts:181 the kept file has no older-write guard and its tags are frozen at the write (reviews/s786b-b1-high.md #8)
+- worker/compare-book-lists.mjs:138 a `JSON.parse` error from wrangler's output can quote it, and both sides take the tables' saved tags so the tag rules are not compared (reviews/s786b-b1-high.md #9)
+- worker/sonos.ts:70 the edited signatures miss a space after `}` in six files (reviews/s786b-b1-high.md #10)
+- worker/book-list.ts:19 every rebuild runs all ten reads (reviews/s786b-b1-high.md #11)
 
 ## Verification
 

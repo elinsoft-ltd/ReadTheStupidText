@@ -14,7 +14,7 @@ export function sqliteD1() {
   sqlite.exec("PRAGMA foreign_keys = ON");
   sqlite.exec(schema("stats.sql"));
   sqlite.exec(schema("books.sql"));
-  const state = { failRead: false, failBatch: false, sessions: 0 };
+  const state = { failRead: false, failBatch: false, sessions: 0, constraints: [] };
   const statement = (sql, args = []) => ({
     sql, args,
     bind: (...values) => statement(sql, values),
@@ -39,8 +39,9 @@ export function sqliteD1() {
     sqlite, state,
     prepare: (sql) => statement(sql),
     batch,
-    withSession() {
+    withSession(constraint) {
       state.sessions += 1;
+      state.constraints.push(constraint);
       if (state.failRead) throw new Error("D1 down");
       return { prepare: db.prepare, batch };
     },

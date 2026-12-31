@@ -50,7 +50,8 @@ import { TestAnswerKind } from "./entitlements/purchase-test.ts";
 import type { TestAnswer, TestSource } from "./entitlements/purchase-test.ts";
 import { ProductFamily, isProductId, printProductOf, productsUnlocking } from "./products.ts";
 import { keptSquareCover, squareCoverResponse } from "./sonos-art.ts";
-import { SHARED_SCHEMA_VERSION, isEntryShape, listFileExists, readListFile, readTableList, readTagCandidates, writeListFile } from "./book-list.ts";
+import { ReadFrom, SHARED_SCHEMA_VERSION, isEntryShape, listFileExists, readListFile, readTableList, readTagCandidates, writeListFile } from "./book-list.ts";
+import type { ReadConstraint } from "./book-list.ts";
 import { computeStoreTags, storeTagsOf } from "./store-tags.ts";
 import type { StoreTag, TagCandidate } from "./store-tags.ts";
 
@@ -817,8 +818,8 @@ export async function readEntries(bucket: R2Bucket, strict = false, unreadable?:
  * database does or holds no book, so an empty table is never served as an empty store. The tags are the saved ones: `book_tags` once the daily
  * job has written them, else the latest `store_tags` day (the first deploy), and New is worked out here, live.
  */
-export async function entriesFromTables(db: D1Database): Promise<StoryEntry[]> {
-  const { entries, saved } = await readTableList(db);
+export async function entriesFromTables(db: D1Database, readFrom: ReadConstraint = ReadFrom.AnyCopy): Promise<StoryEntry[]> {
+  const { entries, saved } = await readTableList(db, readFrom);
   return listedFrom(entries, saved);
 }
 
@@ -847,7 +848,7 @@ async function keptList(bucket: R2Bucket): Promise<readonly StoryEntry[] | null>
 /** Slice 786 B3: writes the finished list as the kept file, from a good non-empty read only. Never throws. */
 export async function writeKeptList(bucket: R2Bucket, db: D1Database): Promise<boolean> {
   try {
-    return await writeListFile(bucket, await entriesFromTables(db));
+    return await writeListFile(bucket, await entriesFromTables(db, ReadFrom.Primary)); // the primary: a lagging read copy must not become the file the outage serves
   } catch (error) {
     console.warn(`book list: the kept file was not written, the tables could not be read (${errorName(error)})`);
     return false;
