@@ -420,3 +420,5 @@ third review: redesign of the recording lock's wait for busy `node` processes, r
 #### Follow-ups
 
 - 2 lines, moved to docs/plan/small-findings.md.
+
+**Owner's answer, 2026-12-31:** "480: yes!": send the two new trailers, Google Play and Microsoft Store.

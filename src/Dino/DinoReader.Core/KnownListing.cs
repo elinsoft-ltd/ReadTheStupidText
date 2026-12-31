@@ -7,8 +7,11 @@ namespace DinoReader.Core;
 /// </summary>
 public static class KnownListing
 {
-    /// <summary>The most a saved listing may weigh (the same cap as the live list response).</summary>
-    public const long MaxSavedBytes = 1024 * 1024;
+    /// <summary>
+    /// Slice 775 C1a: the one cap on the store list, live answer and saved copy alike. The live list weighs about 14,100 bytes a book, so 200 books (the server's own limit) weigh about 2.8 MB; 8 MiB
+    /// leaves room to grow and still refuses a runaway answer.
+    /// </summary>
+    public const long MaxListBytes = 8L * 1024 * 1024;
 
     /// <summary>
     /// The book's entry in the known listing. When this launch read a live listing, only it counts (a book it leaves out is not in the store now, whatever the saved copy says); the saved copy
@@ -19,12 +22,15 @@ public static class KnownListing
     /// <summary>Whether a live listing's text may replace the saved one: it must read back with at least one book (an empty or invalid listing never overwrites the last good one).</summary>
     public static bool IsSavable(string json) => ParseSaved(json) is { Count: > 0 };
 
+    /// <summary>Slice 775 C1c: the same answer for a list already parsed once: at least one readable book and a text within <see cref="MaxListBytes"/>.</summary>
+    public static bool IsSavable(int readableBooks, int textLength) => readableBooks > 0 && textLength <= MaxListBytes;
+
     /// <summary>
     /// The readable entries of a saved listing by id, or null (no saved listing) when the text is blank, too big, not a list or does not parse. A partial failure never gives half a listing.
     /// </summary>
     public static IReadOnlyDictionary<string, StoreItem>? ParseSaved(string? json)
     {
-        if (string.IsNullOrWhiteSpace(json) || json.Length > MaxSavedBytes)
+        if (string.IsNullOrWhiteSpace(json) || json.Length > MaxListBytes)
         {
             return null;
         }

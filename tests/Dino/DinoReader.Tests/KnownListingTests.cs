@@ -62,7 +62,48 @@ public sealed class KnownListingTests
     [Fact]
     public void A_saved_file_over_the_size_cap_is_no_saved_listing()
     {
-        string huge = "{\"stories\":[]," + new string(' ', (int)KnownListing.MaxSavedBytes) + "}";
+        string huge = "{\"stories\":[]," + new string(' ', (int)KnownListing.MaxListBytes) + "}";
         Assert.Null(KnownListing.ParseSaved(huge));
+    }
+
+    // Slice 775 C1a: made-up titles and texts, with non-Latin text, at about the real weight of a store entry (14,100 bytes a book).
+    private static string ListingOf(int books)
+    {
+        string padding = string.Concat(Enumerable.Repeat("Tiny tale \u0645\u0627\u0645\u0627\u0646 \u65e5\u672c\u8a9e \u0e44\u0e17\u0e22 ", 600));
+        var entries = new List<string>();
+        for (int i = 0; i < books; i++)
+        {
+            entries.Add($$"""{"id":"{{i:x32}}","title":"Made-up book {{i}} \u0633\u0644\u0627\u0645","language":"en","schemaVersion":1,"version":1,"pageCount":10,"minutes":5,"downloadUrl":"https://x/{{i}}","notes":"{{padding}}"}""");
+        }
+
+        return "{\"stories\":[" + string.Join(",", entries) + "]}";
+    }
+
+    [Fact]
+    public void A_listing_of_200_books_at_the_real_size_reads_back_whole_and_is_savable()
+    {
+        string json = ListingOf(200);
+        Assert.True(json.Length > 2_800_000);
+        Assert.True(json.Length < KnownListing.MaxListBytes);
+        Assert.Equal(200, KnownListing.ParseSaved(json)!.Count);
+        Assert.True(KnownListing.IsSavable(json));
+    }
+
+    [Theory]
+    [InlineData(1, 1000, true)]
+    [InlineData(200, 8 * 1024 * 1024, true)]
+    [InlineData(0, 1000, false)]
+    [InlineData(1, 8 * 1024 * 1024 + 1, false)]
+    public void A_list_already_parsed_is_savable_with_one_readable_book_and_a_text_within_the_cap(int books, int length, bool savable)
+    {
+        Assert.Equal(savable, KnownListing.IsSavable(books, length));
+    }
+
+    [Fact]
+    public void A_listing_over_the_one_cap_is_still_no_saved_listing_and_not_savable()
+    {
+        string json = ListingOf(1) + new string(' ', (int)KnownListing.MaxListBytes);
+        Assert.Null(KnownListing.ParseSaved(json));
+        Assert.False(KnownListing.IsSavable(json));
     }
 }
