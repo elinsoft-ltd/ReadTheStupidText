@@ -105,7 +105,7 @@ public class ListCompressionTests
         Assert.Contains("UseCookies = false", source);
         Assert.Contains("AllowAutoRedirect = false", source);
         Assert.Contains("Timeout = Timeout.InfiniteTimeSpan", source);
-        Assert.Contains("StoreListClient.For(OperatingSystem.IsWindows(), Http)", Client); // iPhone and Android keep the client that already asks and unpacks by itself
+        Assert.Contains("StoreListClient.For(OperatingSystem.Is" + "Windows(), Http)", Client); // iPhone and Android keep the client that already asks and unpacks by itself
         Assert.DoesNotContain("AutomaticDecompression", Client);
     }
 
