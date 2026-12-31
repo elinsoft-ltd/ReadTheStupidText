@@ -85,7 +85,12 @@ public class ThankYouTests
         string root = RepoRoot();
         string strings = Path.Combine(root, "src", "Dino", "DinoReader.App", "Resources", "Strings");
 
-        Assert.Empty(Directory.EnumerateFiles(strings, "*", SearchOption.AllDirectories).Where(file => File.ReadAllText(file).Contains("Store_NotForSale")));
+        // the base words, the typed property and two languages; LocalizedUiTests keeps every other language file's keys equal to the base
+        foreach (string name in new[] { "AppResources.resx", "AppResources.cs", "AppResources.de.resx", "AppResources.fa.resx", "AppResources.zh.resx" })
+        {
+            Assert.DoesNotContain("Store_NotForSale", File.ReadAllText(Path.Combine(strings, name)));
+        }
+
         Assert.DoesNotContain("NotForSaleNow", File.ReadAllText(Path.Combine(root, "src", "Dino", "DinoReader.App", "StorePage.xaml")));
         Assert.DoesNotContain("BookMain.NotForSaleNow", File.ReadAllText(Path.Combine(root, "src", "Dino", "DinoReader.Core", "BookPagePlan.cs")));
         Assert.DoesNotContain("StoreRowState.NotForSaleNow", File.ReadAllText(Path.Combine(root, "src", "Dino", "DinoReader.App", "StorePage.xaml.cs")));
