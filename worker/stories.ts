@@ -520,7 +520,7 @@ const PRICE_GROUP_PRODUCTS: Readonly<Record<string, string>> = { standard: "uk.s
 const DEFAULT_PRICE_GROUP = "standard";
 
 /** Slice 647a: a paid book's price group and the product asked for it; a group this table does not know is priced by the book's own product. Both null for a book that is not sold. */
-function priceOf(meta: StoryMeta): { priceGroup: string | null; priceProductId: string | null } {
+export function priceOf(meta: StoryMeta): { priceGroup: string | null; priceProductId: string | null } {
   if (meta.access !== "paid" || meta.productId === null) return { priceGroup: null, priceProductId: null };
   const priceGroup = meta.priceGroup ?? DEFAULT_PRICE_GROUP;
   const known = Object.hasOwn(PRICE_GROUP_PRODUCTS, priceGroup) ? PRICE_GROUP_PRODUCTS[priceGroup] : undefined;
@@ -768,15 +768,17 @@ function keepNewest(lists: WeakMap<R2Bucket, CachedStories>, bucket: R2Bucket, b
   if (kept === undefined || kept.at <= built.at) lists.set(bucket, built);
 }
 
-async function listStoryKeys(bucket: R2Bucket, prefix: string = STORIES_PREFIX): Promise<string[]> {
+async function listStoryKeys(bucket: R2Bucket, prefix: string = STORIES_PREFIX, strict = false): Promise<string[]> {
   const keys: string[] = [];
   let cursor: string | undefined;
   for (let page = 0; page < MAX_LIST_PAGES; page += 1) {
     const result = await bucket.list({ prefix, cursor, limit: LIST_PAGE_SIZE });
     keys.push(...result.objects.map((object) => object.key));
-    if (!result.truncated) break;
+    if (!result.truncated) return keys;
     cursor = result.cursor;
   }
+  // Slice 786 A3: the book update never works from a half-read bucket; the list keeps what it read.
+  if (strict) throw new Error("bucket listing is longer than the page limit");
   return keys;
 }
 
@@ -798,12 +800,14 @@ async function entryFor(bucket: R2Bucket, id: string, folder: Folder): Promise<S
   return meta === null || version === null ? null : { id, meta, version, hasCover: folder.hasCover, audio: offeredAudio(meta, folder), heldAudio: folder.audio, heldHd: folder.hdVersions, heldQuick: folder.quickVersions, heldInside: folder.inside, heldPreview: folder.preview, heldPreviewAudio: folder.previewAudio };
 }
 
-/** Every complete story of the bucket, without tags. */
-async function readEntries(bucket: R2Bucket): Promise<StoryEntry[]> {
-  const folders = groupFolders(await listStoryKeys(bucket));
+/** Every complete story of the bucket, without tags. `strict` (the book update, Slice 786 A3) throws on a listing it could not read to the end. */
+export async function readEntries(bucket: R2Bucket, strict = false, unreadable?: string[]): Promise<StoryEntry[]> {
+  const folders = groupFolders(await listStoryKeys(bucket, STORIES_PREFIX, strict));
   const ids = completeIds(folders).slice(0, MAX_STORIES);
   // Slice 283 F3: meta.json reads run at a fixed concurrency (META_READ_CONCURRENCY), a sliding window: not all at once, not in sequential batches.
   const entries = await mapWithConcurrency(ids, META_READ_CONCURRENCY, (id) => entryFor(bucket, id, folders.get(id) ?? emptyFolder()));
+  // Slice 786 A3: a folder with a meta.json and a package that gave no entry (unparseable meta, a version not uploaded) is named to the book update, which keeps it listed.
+  if (unreadable !== undefined) ids.forEach((id, index) => { if (entries[index] === null) unreadable.push(id); });
   return entries.filter((entry): entry is StoryEntry => entry !== null);
 }
 

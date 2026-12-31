@@ -46,6 +46,7 @@
  *               --stop-after-minutes <n> (no new book starts after that; what is left is named), --build-errors <file>, --bucket-state, --audio-verdict; the content store read key is in the env.
  *               Exits 0 and writes `ran built audio_failed build_status failed left` to GITHUB_OUTPUT; the workflow's last steps fail the job from them.
  *               Refuses --dry-run. BookBuilder's output is shown (and kept in --build-errors) only with the book sentences hidden: the log is public.
+ *   --sync-tables (Slice 786 A4) ask the Worker to update its book tables now: POST <STORE_API_URL>/sync with BOOK_SYNC_TOKEN; fails with one clear line otherwise
  *   --dry-run  print the plan, upload nothing, need no token
  *   --verify    fail when any built book is still behind the live list (retried: the Worker may answer from a list up to 5 minutes old and refresh it after)
  * Env: STORE_API_URL (default https://dinoreader.sirous.uk/api/stories), CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID.
@@ -1686,8 +1687,31 @@ function uploadPreviews(args, root) {
     writeSummary(`Previews uploaded: ${sent.length} file(s) of ${items.length} book(s).`);
 }
 
+/** Slice 786 A4: the address that asks the Worker to update its book tables (next to the list; STORE_API_URL overrides the host). */
+export function syncUrlOf(env = process.env) {
+    return `${env.STORE_API_URL ?? STORE_API_URL}/sync`;
+}
+
+/**
+ * Slice 786 A4: asks the Worker to update its book tables now (after the uploads and the delisting). Throws one clear line when the key is
+ * missing, the call fails or the Worker answers anything but 200. The key is never printed.
+ */
+export async function syncBookTables(env = process.env, fetcher = fetch) {
+    const key = env.BOOK_SYNC_TOKEN;
+    if (!key) throw new Error('Book tables were not updated: BOOK_SYNC_TOKEN is not set for this step.');
+    let response;
+    try {
+        response = await fetcher(syncUrlOf(env), { method: 'POST', headers: { 'X-Book-Sync-Key': key } });
+    } catch (error) {
+        throw new Error(`Book tables were not updated: the call to the Worker failed (${error instanceof Error ? error.name : 'error'}).`);
+    }
+    if (response.status !== 200) throw new Error(`Book tables were not updated: the Worker answered ${response.status} (401 = wrong or missing BOOK_SYNC_TOKEN on the Worker).`);
+    console.log('Book tables updated.');
+}
+
 async function main() {
     const args = process.argv.slice(2);
+    if (args.includes('--sync-tables')) return syncBookTables();
     if (args.includes('--live-state')) return writeLiveState(args);
     if (args.includes('--audio-behind')) return printAudioBehind(args);
     if (args.includes('--preview-behind')) return printPreviewBehind(args);
