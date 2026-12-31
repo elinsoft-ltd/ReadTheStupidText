@@ -48,6 +48,7 @@ const LISTS = {
   'worker/stories-catalogue.test.mjs': ['worker/zz-new.ts'],
   'tools/dino/content/part-e.test.mjs': ['tools/dino/content/zz-new.mjs'],
   'tools/dino/content/shared.test.mjs': ['tools/dino/content/zz-new.mjs'],
+  'tools/dino/google-batch-only.test.mjs': ['tools/dino/zz-new.mjs', 'tools/dino/premade-audio/zz-new.py', 'tools/dino/zz-new.ps1'],
   [`${DINO}StoreListChangeGuardTests.cs`]: [APP_CS],
   [`${DINO}DinoIconFilesTests.cs`]: ['site/dino/icon.png', 'alexa/skill-package/assets/zz-new.png', 'src/Dino/Branding/zz-new.png', 'tools/dino/promo/store/assets/images/dino-icon.png'], // pictures elsewhere select no test by type (ClaudeSkills Slice 564), so only the named ones are probed
   [`${DINO}NotifyAskWaitCountTests.cs`]: [`${APP}Resources/Strings/Features/NewBooksPushZz.resx`],
@@ -68,6 +69,7 @@ const LISTS = {
   [`${DINO}NoHardCodedUiTextTests.cs`]: [APP_CS],
   [`${DINO}AnimalSoundClipTests.cs`]: [`${APP}Resources/Raw/animal-sounds/zz-new.m4a`],
   [`${DINO}AndroidResourceShrinkTests.cs`]: [`${APP}MauiProgram.cs`, 'src/Shared/Sirous.Reading.Mobile.Shared/PackStatusText.cs'], // real files: the picker reads a .cs before it looks at SCANNER_READS
+  [`${DINO}ClientLabelTests.cs`]: [`${APP}StoreClient.cs`,'src/Shared/Sirous.Reading.Mobile.Shared/Usage/UsageGate.cs', 'src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashSender.cs'], // Slice 786 F: it lists the app, Usage and Crashes folders
   [`${DINO}FullShelfPlanTests.cs`]: ['.maestro/dino/store-shot-ios-zz-new.yaml', '.maestro/dino/needs-file/store-shot-zz-new.yaml'],
   [`${DINO}PreviewShelfGuardTests.cs`]: [APP_CS],
   [`${DINO}PushedPageBackArrowSourceGuardTests.cs`]: [APP_CS],

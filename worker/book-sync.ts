@@ -1,11 +1,11 @@
 // Slice 786 part A: the book update. It reads the bucket the way the list does, compares each book with what the tables hold (source_hash)
 // and writes the changed books in one D1 batch (one transaction). It runs every hour beside the rollup and on `POST /api/stories/sync`
 // (the publish job calls it after an upload). It writes nothing when a read fails, when it finds no book, or when more than half of the
-// listed books are gone; each of those logs one line. Nothing reads the tables yet (part B).
+// listed books are gone; each of those logs one line. The list reads the tables (part B); this update still reads the BUCKET, never the tables.
 
 import { bookRowsOf, sourceHashOf, updateStatements } from "./book-tables.ts";
 import type { BookWrite, KnownLists } from "./book-tables.ts";
-import { readEntries } from "./stories.ts";
+import { readEntries, writeKeptList, writeKeptListIfMissing } from "./stories.ts";
 import type { StoryEntry } from "./stories.ts";
 
 export const BOOK_SYNC_PATH = "/api/stories/sync";
@@ -137,8 +137,15 @@ export async function runBookSync(env: BookSyncEnv, now: () => Date = () => new 
       return result(SyncOutcome.Failed);
     });
   }
+  if (outcome.outcome === SyncOutcome.Done) await keepList(env.DOWNLOADS, env.STATS, outcome);
   await writeMeta(env.STATS, stamp, outcome.outcome);
   return outcome;
+}
+
+/** Slice 786 B3: after an update that changed something, and when the kept file is missing, the finished list is written again as one file in the bucket. */
+async function keepList(bucket: R2Bucket, db: D1Database, outcome: SyncResult): Promise<void> {
+  if (outcome.changed > 0 || outcome.gone > 0) await writeKeptList(bucket, db);
+  else await writeKeptListIfMissing(bucket, db);
 }
 
 async function digestOf(text: string): Promise<Uint8Array> {

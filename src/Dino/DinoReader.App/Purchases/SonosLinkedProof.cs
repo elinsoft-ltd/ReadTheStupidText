@@ -446,7 +446,9 @@ internal static class SonosLinkedProof
         try
         {
             using var content = new StringContent(body, Encoding.UTF8, JsonMime);
-            using HttpResponseMessage response = await Http.PostAsync(SonosEndpoint, content, timeout.Token);
+            using var request = new HttpRequestMessage(HttpMethod.Post, SonosEndpoint) { Content = content };
+            StoreClient.Label.Apply(request); // Slice 786 F
+            using HttpResponseMessage response = await Http.SendAsync(request, timeout.Token);
             return ((int)response.StatusCode, await response.Content.ReadAsStringAsync(timeout.Token));
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)

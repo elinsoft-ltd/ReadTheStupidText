@@ -297,7 +297,7 @@ async function reportsToCount(reports: readonly FinalReport[], tracks: readonly 
 }
 
 /** `POST /sonos/v2.0/timePlayed` and `POST /sonos/v2/timePlayed`: 200 with an empty body once the reports are read (at most `MAX_COUNTED_PER_REQUEST` plays, and one row per reason a report was skipped), 400 for a body that is not an `items` list, 405 for any other method. `GET`/`HEAD` on the two bases (`/sonos/v2`, `/sonos/v2.0`) answer 200 with an empty body (the portal's reachability check; Slice 467), so the base check must stay. */
-export async function handleSonosReporting(request: Request, env: { DOWNLOADS?: R2Bucket }, pathPrefix: string, serve: ObjectServer, usage?: SpeakerUsage, catalogue?: CatalogueRuntime): Promise<Response> {
+export async function handleSonosReporting(request: Request, env: { DOWNLOADS?: R2Bucket; STATS?: D1Database },pathPrefix: string, serve: ObjectServer, usage?: SpeakerUsage, catalogue?: CatalogueRuntime): Promise<Response> {
   if (isSonosReportingBase(new URL(request.url).pathname)) return answerBase(request);
   if (request.method !== "POST") return new Response(null, { status: STATUS_NOT_ALLOWED, headers: { Allow: ALLOWED_METHODS } });
   const body = await readJson(request);

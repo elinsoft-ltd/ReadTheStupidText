@@ -354,7 +354,7 @@ public sealed class StoreStoryTests : IDisposable
     [Fact]
     public void EveryStoreTitle_FitsTheCoverFont()
     {
-        Assert.All(Books.Store, s => Assert.All(StoreCover.Wrap(s.Title), l => Assert.True(l.Length <= StoreCover.MaxCharsPerLine && l.All(c => c is ' ' or '!' or (>= 'A' and <= 'Z')), l)));
+        Assert.All(Books.Store, s => Assert.All(StoreCover.Wrap(s.Title), l => Assert.True(l.Length <= StoreCover.MaxCharsPerLine && l.All(c => c is ' ' or '!' or '\'' or ',' or (>= 'A' and <= 'Z')), l)));
     }
 
     [Fact]
@@ -366,6 +366,15 @@ public sealed class StoreStoryTests : IDisposable
         Assert.Contains(wrapped, l => l.EndsWith('!'));
         Assert.Equal([0xFF, 0xD8], jpeg[..2]);
         Assert.Equal([0xFF, 0xD9], jpeg[^2..]);
+    }
+
+    [Theory]
+    [InlineData("The Emperor's New Clothes", "The Emperor s New Clothes", "THE|EMPEROR'S|NEW CLOTHES")]
+    [InlineData("The Man, the Boy and the Donkey", "The Man. the Boy and the Donkey", "THE MAN,|THE BOY AND|THE DONKEY")]
+    public void TheCover_DrawsThePunctuationOfATitle(string title, string without, string lines)
+    {
+        Assert.Equal(lines.Split('|'), StoreCover.Wrap(title));
+        Assert.NotEqual(StoreCover.Render(without, CoverPalette.ColourAt(0)), StoreCover.Render(title, CoverPalette.ColourAt(0)));
     }
 
     [Fact]

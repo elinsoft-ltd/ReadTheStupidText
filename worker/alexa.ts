@@ -274,7 +274,7 @@ export function parseToken(text: unknown): PlayToken | null {
 // paid. The listen route (stories.ts paidDenial) answers a paid book 402 to a caller with no proof while `paidBooks.enabled` is on, and the
 // skill never has a proof, so a paid book is "locked" while that switch is on (or cannot be read: fail closed) and plays otherwise. The track
 // itself is never fetched to find out.
-async function loadCatalogue(request: Request, env: { DOWNLOADS?: R2Bucket }, pathPrefix: string, serve: ObjectServer, services: AlexaServices): Promise<Catalogue> {
+async function loadCatalogue(request: Request, env: { DOWNLOADS?: R2Bucket; STATS?: D1Database },pathPrefix: string, serve: ObjectServer, services: AlexaServices): Promise<Catalogue> {
   const origin = new URL(request.url).origin;
   const response = await handleStories(new Request(`${origin}${pathPrefix}${STORIES_PATH}`, { method: "GET" }), env, pathPrefix, serve);
   if (!response.ok) throw new Error("catalogue");
@@ -1030,7 +1030,7 @@ function isSegmentEnd(type: string): boolean {
 
 const NO_BOOKS: Catalogue = { tracks: [], locked: [] };
 
-async function catalogueFor(type: unknown, envelope: AlexaEnvelope, request: Request, env: { DOWNLOADS?: R2Bucket }, pathPrefix: string, serve: ObjectServer, services: AlexaServices): Promise<Catalogue> {
+async function catalogueFor(type: unknown, envelope: AlexaEnvelope, request: Request, env: { DOWNLOADS?: R2Bucket; STATS?: D1Database }, pathPrefix: string, serve: ObjectServer, services: AlexaServices): Promise<Catalogue> {
   if (!readsCatalogue(type, envelope)) return NO_BOOKS;
   try {
     return await loadCatalogue(request, env, pathPrefix, serve, services);
