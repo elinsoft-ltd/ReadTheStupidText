@@ -8,7 +8,8 @@ import type { BookWrite, KnownLists } from "./book-tables.ts";
 import { readEntries, writeKeptList, writeKeptListIfMissing } from "./stories.ts";
 import type { StoryEntry } from "./stories.ts";
 import { SyncResultName, SyncTrigger, postSyncRow } from "./api-timing.ts";
-import type { SyncResultKind, SyncTriggerName } from "./api-timing.ts";
+import type { SyncResultKind, SyncRow, SyncTriggerName } from "./api-timing.ts";
+import { ninjalogToken } from "./ninjalog.ts";
 import type { NinjalogEnv, NinjalogFetch } from "./ninjalog.ts";
 
 export const BOOK_SYNC_PATH = "/api/stories/sync";
@@ -27,8 +28,6 @@ export interface SyncResult {
   readonly outcome: SyncOutcomeName;
   readonly changed: number;
   readonly gone: number;
-  /** Slice 786 C4: how many books are listed after the run; absent when the run did not get far enough to know. */
-  readonly listed?: number;
 }
 
 export interface BookSyncEnv {
@@ -48,8 +47,8 @@ function errorName(error: unknown): string {
   return error instanceof Error ? error.name : "error";
 }
 
-function result(outcome: SyncOutcomeName, changed = 0, gone = 0, listed?: number): SyncResult {
-  return listed === undefined ? { outcome, changed, gone } : { outcome, changed, gone, listed };
+function result(outcome: SyncOutcomeName, changed = 0, gone = 0): SyncResult {
+  return { outcome, changed, gone };
 }
 
 async function knownLists(db: D1Database): Promise<KnownLists> {
@@ -105,13 +104,13 @@ async function apply(db: D1Database, read: BucketRead, stamp: string): Promise<S
   const listed = [...stored.values()].filter((book) => book.is_listed === 1).length;
   if (listed > 0 && gone.length > listed * GONE_LIMIT) {
     console.warn(`book sync: nothing written, ${gone.length} of ${listed} listed books are gone from the bucket`);
-    return result(SyncOutcome.TooManyGone, 0, gone.length, listed);
+    return result(SyncOutcome.TooManyGone, 0, gone.length);
   }
   const changed = await changedBooks(entries, known, stored);
   const seenIds = [...entries.map((entry) => entry.id), ...unreadable];
   if (changed.length > 0 || gone.length > 0) await db.batch(updateStatements(db, stamp, changed, seenIds));
   console.log(`book sync: ${changed.length} books written, ${gone.length} no longer listed`);
-  return result(SyncOutcome.Done, changed.length, gone.length, new Set(seenIds).size);
+  return result(SyncOutcome.Done, changed.length, gone.length);
 }
 
 async function readBucket(bucket: R2Bucket): Promise<BucketRead | null> {
@@ -153,6 +152,23 @@ export function syncResultOf(outcome: SyncResult): SyncResultKind {
   return outcome.outcome === SyncOutcome.NoBooks || outcome.outcome === SyncOutcome.TooManyGone ? SyncResultName.Refused : SyncResultName.Failed;
 }
 
+/** The books listed after the run, read once from the tables; undefined when they cannot be read (a run that stopped early, no binding). Never throws. */
+async function listedCount(db: D1Database | undefined): Promise<number | undefined> {
+  if (db === undefined) return undefined;
+  try {
+    const row = await db.prepare("SELECT COUNT(*) AS n FROM books WHERE is_listed = 1").first<{ n: number }>();
+    return row?.n;
+  } catch {
+    // no-fallback: the count is an extra on the row; without it the row goes out with no `listed`
+    return undefined;
+  }
+}
+
+async function rowAfter(env: BookSyncEnv & NinjalogEnv, trigger: SyncTriggerName, outcome: SyncResult, ms: number): Promise<SyncRow> {
+  const listed = ninjalogToken(env) === null ? undefined : await listedCount(env.STATS);
+  return { trigger, result: syncResultOf(outcome), changed: outcome.changed, listed, ms };
+}
+
 /**
  * One update plus its `book_sync` row (never throws, never changes the result). With `defer` (the publish call) the row is posted after the answer;
  * without it (the hourly cron, already inside `waitUntil`) the post is awaited here.
@@ -166,8 +182,8 @@ export async function timedBookSync(
 ): Promise<SyncResult> {
   const started = clock();
   const outcome = await runBookSync(env);
-  const row = { trigger, result: syncResultOf(outcome), changed: outcome.changed, listed: outcome.listed, ms: clock() - started };
-  const posting = postSyncRow(env, row, send).catch(() => false);
+  const ms = clock() - started;
+  const posting = rowAfter(env, trigger, outcome, ms).then((row) => postSyncRow(env, row, send)).catch(() => false);
   if (defer === undefined) await posting;
   else defer(posting);
   return outcome;

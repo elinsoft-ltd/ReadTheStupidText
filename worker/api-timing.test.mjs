@@ -272,10 +272,11 @@ test("a refused or failed update is a row too; the switch off sends nothing; the
   const noBooks = fakeBucket(new Map(), () => []);
   await quietly(() => timedBookSync({ DOWNLOADS: noBooks, STATS: sqliteD1(), ...ENV_ON }, "hourly", undefined, send));
   assert.equal(posts[0].result, "refused");
-  assert.equal("listed" in posts[0], false, "no listed count when the run did not get that far");
+  assert.equal(posts[0].listed, 0, "the tables hold no listed book");
   posts.length = 0;
   await quietly(() => timedBookSync({ DOWNLOADS: freshBucket(), ...ENV_ON }, "hourly", undefined, send));
   assert.equal(posts[0].result, "failed");
+  assert.equal("listed" in posts[0], false, "no database, no listed count");
   posts.length = 0;
   await quietly(() => timedBookSync({ DOWNLOADS: freshBucket(), STATS: sqliteD1() }, "hourly", undefined, send));
   assert.equal(posts.length, 0, "the switch is off");
