@@ -7,7 +7,8 @@ public class ShelfIndexSourceTests
 
     private static string IndexPart => SourceText.Read("src/Dino/DinoReader.App/StoreClient.ShelfIndex.cs");
 
-    private static string Preview => SourceText.Read("src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs");
+    // line endings made "\n": FullTapAsync is cut out by its closing line, and a Windows checkout has CRLF
+    private static string Preview => SourceText.Read("src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs").ReplaceLineEndings("\n");
 
     [Fact]
     public void One_save_replaces_the_list_and_the_index_under_the_one_lock()

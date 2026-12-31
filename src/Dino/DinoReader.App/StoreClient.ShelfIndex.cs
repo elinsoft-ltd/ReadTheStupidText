@@ -80,7 +80,7 @@ public sealed partial class StoreClient
 		IReadOnlyDictionary<string, StoreItem> saved = await _savedList.GetAsync();
 		if (saved.Count > 0 && Interlocked.Exchange(ref _indexMended, 1) == 0)
 		{
-			BackgroundWork.Run(FallbackArea.Store, () => Task.Run(() => MendShelfIndex(saved)), FallbackReason.StoreFailed);
+			_ = BackgroundWork.Run(FallbackArea.Store, () => Task.Run(() => MendShelfIndex(saved)), FallbackReason.StoreFailed);
 		}
 
 		return saved;
