@@ -6,6 +6,12 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 
 The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of-night-1230.md), part B.
 
+### Slice 796: Dino: the free preview of The Ant and the Grasshopper is made
+
+- tools/dino/DinoReader.BookBuilder/PreviewPack.cs:90 A later sentence left on its own in a cut page is not refused (reviews/s796-medium.md #1)
+- tools/dino/DinoReader.BookBuilder/PreviewPack.cs:92 Per-language cast names are not scanned (reviews/s796-medium.md #2)
+- tools/dino/DinoReader.BookBuilder/PreviewPack.cs:107 A later piece found only inside a longer word still refuses the preview (reviews/s796-medium.md #3)
+
 ### Slice 793: Dino: new books are sold only through Dino Plus
 
 - .github/workflows/dino-new-books-push.yml:68 the weekly push still passes `--require-sale-products` and the store keys, with `tools/dino/new-books-push/send.mjs:247` (reviews/s793a-high.md #1)

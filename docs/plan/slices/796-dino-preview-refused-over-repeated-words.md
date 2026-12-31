@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-31, PR #2933; item 3 is open until the store run that the night's batched release starts after the merge.*
+*In progress: items 1 and 2 merged as PR #2933 (e5a091652), built 2026-12-31; item 3 is open until the store run that the night's batched release starts after the merge.*
 
 **Untried:** none
 
@@ -44,9 +44,7 @@ No important findings; the three small ones are not fixed.
 
 #### Small review findings (not fixed)
 
-- tools/dino/DinoReader.BookBuilder/PreviewPack.cs:90 A later sentence left on its own in a cut page is not refused (reviews/s796-medium.md #1)
-- tools/dino/DinoReader.BookBuilder/PreviewPack.cs:92 Per-language cast names are not scanned (reviews/s796-medium.md #2)
-- tools/dino/DinoReader.BookBuilder/PreviewPack.cs:107 A later piece found only inside a longer word still refuses the preview (reviews/s796-medium.md #3)
+- 3 lines, moved to docs/plan/small-findings.md
 
 #### Not yet verified
 
