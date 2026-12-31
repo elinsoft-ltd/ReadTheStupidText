@@ -54,3 +54,7 @@ Also agreed: the product step and the wait leave the skill and the jobs; product
 - [ ] **C2.** The Play, Microsoft and App Store descriptions have the same wording drafted in the repo. Nothing is pushed to a store, and no pipeline may push the draft on its own.
 
 **Verification:** `node .github/scripts/test-map.mjs run`; for A the live read in A5; for B the Dino and shared tests.
+
+#### From review
+
+- Skipped #3 (`reviews/s793c-2-medium.md`): "docs/store-listings/dino/draft-793-some-books.md:13 The draft keeps "we store nothing about you or your purchase; the store's proof is checked and forgotten", and leaves the same line in play.md:42 and appstore.md:48 unchanged." - small finding, not promoted; older store text, and nothing is pushed by this part.
