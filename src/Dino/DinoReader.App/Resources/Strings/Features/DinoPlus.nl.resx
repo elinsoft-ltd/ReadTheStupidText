@@ -34,4 +34,26 @@
   <data name="DinoPlus_PaymentsNotAllowed" xml:space="preserve"><value>Aankopen staan uit op dit apparaat. Je kunt ze toestaan in de instellingen van het apparaat.</value></data>
   <data name="DinoPlus_PaymentNotAccepted" xml:space="preserve"><value>De betaling is niet geaccepteerd. Controleer je kaart of betaalmethode en probeer het opnieuw.</value></data>
   <data name="DinoPlus_PurchaseFinishing" xml:space="preserve"><value>Je aankoop wordt afgerond. Je hoeft niet opnieuw te kopen.</value></data>
+  <data name="DinoPlus_Savings" xml:space="preserve"><value>{0}% goedkoper</value></data>
+  <data name="DinoPlus_PerMonthAbout" xml:space="preserve"><value>Ongeveer {0} per maand</value></data>
+  <data name="DinoPlus_OneByOne" xml:space="preserve"><value>{0} boeken, los gekocht</value></data>
+  <data name="DinoPlus_EveryBookYear" xml:space="preserve"><value>Alle boeken een jaar lang met Plus</value></data>
+  <data name="DinoPlus_Today" xml:space="preserve"><value>Vandaag</value></data>
+  <data name="DinoPlus_TodayFree" xml:space="preserve"><value>Alle boeken gaan open. Je betaalt niets.</value></data>
+  <data name="DinoPlus_TodayPay" xml:space="preserve"><value>Alle boeken gaan open. Je betaalt {0}.</value></data>
+  <data name="DinoPlus_InSevenDays" xml:space="preserve"><value>Over 7 dagen</value></data>
+  <data name="DinoPlus_FirstPayment" xml:space="preserve"><value>Eerste betaling: {0}.</value></data>
+  <data name="DinoPlus_ForYear" xml:space="preserve"><value>{0} voor het jaar</value></data>
+  <data name="DinoPlus_ForMonth" xml:space="preserve"><value>{0} voor de maand</value></data>
+  <data name="DinoPlus_TrialThen" xml:space="preserve"><value>7 dagen gratis, daarna {0}.</value></data>
+  <data name="DinoPlus_RenewsYear" xml:space="preserve"><value>Het verlengt elk jaar tot je opzegt.</value></data>
+  <data name="DinoPlus_RenewsMonth" xml:space="preserve"><value>Het verlengt elke maand tot je opzegt.</value></data>
+  <data name="DinoPlus_CancelTrialApple" xml:space="preserve"><value>Zeg op in de instellingen van je Apple-account, minstens 24 uur voor het einde van de proefperiode, dan betaal je niets.</value></data>
+  <data name="DinoPlus_CancelTrialGoogle" xml:space="preserve"><value>Zeg op in de Google Play-abonnementen, minstens 24 uur voor het einde van de proefperiode, dan betaal je niets.</value></data>
+  <data name="DinoPlus_CancelTrialMicrosoft" xml:space="preserve"><value>Zeg op in je Microsoft-account, minstens 24 uur voor het einde van de proefperiode, dan betaal je niets.</value></data>
+  <data name="DinoPlus_CancelApple" xml:space="preserve"><value>Altijd opzegbaar in de instellingen van je Apple-account.</value></data>
+  <data name="DinoPlus_CancelGoogle" xml:space="preserve"><value>Altijd opzegbaar in de Google Play-abonnementen.</value></data>
+  <data name="DinoPlus_CancelMicrosoft" xml:space="preserve"><value>Altijd opzegbaar in je Microsoft-account.</value></data>
+  <data name="DinoPlus_StartPlus" xml:space="preserve"><value>Dino Plus starten</value></data>
+  <data name="DinoPlus_StartTrial" xml:space="preserve"><value>7 dagen gratis starten</value></data>
 </root>

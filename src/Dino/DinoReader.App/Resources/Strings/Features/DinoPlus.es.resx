@@ -34,4 +34,26 @@
   <data name="DinoPlus_PaymentsNotAllowed" xml:space="preserve"><value>Las compras están desactivadas en este dispositivo. Puedes permitirlas en los ajustes del dispositivo.</value></data>
   <data name="DinoPlus_PaymentNotAccepted" xml:space="preserve"><value>No se aceptó el pago. Revisa tu tarjeta o método de pago e inténtalo de nuevo.</value></data>
   <data name="DinoPlus_PurchaseFinishing" xml:space="preserve"><value>Tu compra se está terminando. No hace falta que compres otra vez.</value></data>
+  <data name="DinoPlus_Savings" xml:space="preserve"><value>{0} % menos</value></data>
+  <data name="DinoPlus_PerMonthAbout" xml:space="preserve"><value>Unos {0} al mes</value></data>
+  <data name="DinoPlus_OneByOne" xml:space="preserve"><value>{0} libros, comprados uno a uno</value></data>
+  <data name="DinoPlus_EveryBookYear" xml:space="preserve"><value>Todos los libros durante un año con Plus</value></data>
+  <data name="DinoPlus_Today" xml:space="preserve"><value>Hoy</value></data>
+  <data name="DinoPlus_TodayFree" xml:space="preserve"><value>Todos los libros se abren. No pagas nada.</value></data>
+  <data name="DinoPlus_TodayPay" xml:space="preserve"><value>Todos los libros se abren. Pagas {0}.</value></data>
+  <data name="DinoPlus_InSevenDays" xml:space="preserve"><value>En 7 días</value></data>
+  <data name="DinoPlus_FirstPayment" xml:space="preserve"><value>Primer pago: {0}.</value></data>
+  <data name="DinoPlus_ForYear" xml:space="preserve"><value>{0} por el año</value></data>
+  <data name="DinoPlus_ForMonth" xml:space="preserve"><value>{0} por el mes</value></data>
+  <data name="DinoPlus_TrialThen" xml:space="preserve"><value>7 días gratis, luego {0}.</value></data>
+  <data name="DinoPlus_RenewsYear" xml:space="preserve"><value>Se renueva cada año hasta que canceles.</value></data>
+  <data name="DinoPlus_RenewsMonth" xml:space="preserve"><value>Se renueva cada mes hasta que canceles.</value></data>
+  <data name="DinoPlus_CancelTrialApple" xml:space="preserve"><value>Cancela en los ajustes de tu cuenta de Apple al menos 24 horas antes de que acabe la prueba y no pagas nada.</value></data>
+  <data name="DinoPlus_CancelTrialGoogle" xml:space="preserve"><value>Cancela en las suscripciones de Google Play al menos 24 horas antes de que acabe la prueba y no pagas nada.</value></data>
+  <data name="DinoPlus_CancelTrialMicrosoft" xml:space="preserve"><value>Cancela en tu cuenta de Microsoft al menos 24 horas antes de que acabe la prueba y no pagas nada.</value></data>
+  <data name="DinoPlus_CancelApple" xml:space="preserve"><value>Cancela cuando quieras en los ajustes de tu cuenta de Apple.</value></data>
+  <data name="DinoPlus_CancelGoogle" xml:space="preserve"><value>Cancela cuando quieras en las suscripciones de Google Play.</value></data>
+  <data name="DinoPlus_CancelMicrosoft" xml:space="preserve"><value>Cancela cuando quieras en tu cuenta de Microsoft.</value></data>
+  <data name="DinoPlus_StartPlus" xml:space="preserve"><value>Empezar Dino Plus</value></data>
+  <data name="DinoPlus_StartTrial" xml:space="preserve"><value>Empezar 7 días gratis</value></data>
 </root>

@@ -291,7 +291,7 @@ public sealed class AndroidPurchases : IBookPurchases
             _details[details.ProductId] = details;
             if (productType == BillingClient.ProductType.Subs)
             {
-                currency ??= ReadPlans(details, prices);
+                currency ??= ReadPlans(details, prices, bookDetails);
             }
             else if (details.GetOneTimePurchaseOfferDetails() is { FormattedPrice: { } price } offer)
             {
@@ -310,7 +310,8 @@ public sealed class AndroidPurchases : IBookPurchases
     // Slice 384: Play's one subscription has two base plans (monthly, yearly), each with an optional 7-day trial offer that Play lists only for an account that may still use it. The price is the recurring one (the last pricing phase of the
     // offer); the offer token to buy is the trial offer's when listed, else the base plan's. Product ids are the app's plan products, never Play's base plan ids.
     // Returns the ISO 4217 currency code of the plan prices it read (Slice 647 part B), null when none was read.
-    private string? ReadPlans(ProductDetails details, Dictionary<string, string> prices)
+    // Slice 777 part A: the plan's recurring price also goes into <paramref name="planDetails"/> as a number with its currency (the page's worked-out lines read it); not built here.
+    private string? ReadPlans(ProductDetails details, Dictionary<string, string> prices, Dictionary<string, BookPrice>? planDetails)
     {
         string? currency = null;
         var trialPlans = new HashSet<string>(); // built on the side and swapped in at the end: a trial offer Play no longer lists (the account used it) must not be bought from an old token, and a purchase must never see a half-built map
@@ -333,6 +334,10 @@ public sealed class AndroidPurchases : IBookPurchases
                 {
                     prices[plan] = price;
                     currency ??= phase?.PriceCurrencyCode;
+                    if (planDetails is not null && BookPrice.From(price, BookPrice.FromMicros(phase?.PriceAmountMicros), phase?.PriceCurrencyCode) is { } read)
+                    {
+                        planDetails[plan] = read;
+                    }
                 }
 
                 if (isTrial)

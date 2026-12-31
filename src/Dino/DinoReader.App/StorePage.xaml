@@ -604,6 +604,21 @@
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10"><shapes:Path Data="{StaticResource CheckGlyph}" Stroke="#2E7D32" StrokeThickness="2.6" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="20" HeightRequest="20" VerticalOptions="Start" Margin="0,1,0,0" /><Label Text="{x:Static res:AppResources.DinoPlus_Benefit3}" FontSize="15" TextColor="#2b2540" Grid.Column="1" VerticalOptions="Center" /></Grid>
                     </VerticalStackLayout>
 
+                    <!-- Slice 777 part A (mock PlusLibrary): the shelf bought one by one against Dino Plus for a year. Both lines come from the store's own prices (PlusOffer) and hide together when either is missing. -->
+                    <Border x:Name="PlusCompare" AutomationId="StorePlusCompare" IsVisible="False" BackgroundColor="White" Stroke="#e6dcc8" StrokeThickness="2" Padding="14,10">
+                        <Border.StrokeShape><RoundRectangle CornerRadius="14" /></Border.StrokeShape>
+                        <VerticalStackLayout Spacing="6">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <Label x:Name="PlusOneByOneLabel" FontSize="14" TextColor="#5a5470" VerticalOptions="Center" />
+                                <Label x:Name="PlusOneByOneTotal" Grid.Column="1" FontSize="15" FontAttributes="Bold" TextColor="#5a5470" TextDecorations="Strikethrough" VerticalOptions="Center" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <Label Text="{x:Static res:AppResources.DinoPlus_EveryBookYear}" FontSize="14" FontAttributes="Bold" TextColor="#2b2540" VerticalOptions="Center" />
+                                <Label x:Name="PlusCompareYear" Grid.Column="1" FontSize="15" FontAttributes="Bold" TextColor="#2b2540" VerticalOptions="Center" />
+                            </Grid>
+                        </VerticalStackLayout>
+                    </Border>
+
                     <!-- Prices that did not load: the line and Try again (Slice 647's wording). Prices still loading show a spinner after 500 ms. -->
                     </VerticalStackLayout>
                     <VerticalStackLayout x:Name="PlusRight" Grid.Row="1" Spacing="14">
@@ -627,6 +642,8 @@
                                 <VerticalStackLayout Spacing="2" VerticalOptions="Center">
                                     <Label Text="{x:Static res:AppResources.DinoPlus_Yearly}" FontSize="17" FontAttributes="Bold" TextColor="#2b2540" />
                                     <Label x:Name="PlusYearlyLine" Text="{x:Static res:AppResources.DinoPlus_YearlyBilled}" FontSize="13" TextColor="#5a5470" />
+                                    <Label x:Name="PlusYearlySave" AutomationId="StorePlusYearlySave" IsVisible="False" FontSize="13" FontAttributes="Bold" TextColor="#2E7D32" />
+                                    <Label x:Name="PlusYearlyPerMonth" AutomationId="StorePlusYearlyPerMonth" IsVisible="False" FontSize="13" TextColor="#5a5470" />
                                 </VerticalStackLayout>
                                 <Label x:Name="PlusYearlyPrice" Grid.Column="1" FontSize="17" FontAttributes="Bold" TextColor="#2b2540" VerticalOptions="Center" />
                             </Grid>
@@ -651,11 +668,22 @@
                         <!-- no-tap-count: counted inside OnPlusMonthlyClicked (Store/StorePage.DinoPlus.cs), Slice 724 part C --><Button x:Name="PlusMonthlyPress" AutomationId="StorePlusMonthly" Style="{StaticResource CardPressButton}" CornerRadius="18" Clicked="OnPlusMonthlyClicked" />
                     </Grid>
 
+                    <!-- Slice 777 part A: what happens today and at the first payment, following the plan picked. Part B puts the day-5 reminder row between these two; it is not here yet and no text for it exists. -->
+                    <VerticalStackLayout x:Name="PlusTimeline" AutomationId="StorePlusTimeline" Spacing="8">
+                        <Grid ColumnDefinitions="86,*" ColumnSpacing="10">
+                            <Label x:Name="PlusTodayTitle" FontSize="13" FontAttributes="Bold" TextColor="#5B57E8" />
+                            <Label x:Name="PlusTodayText" AutomationId="StorePlusTodayText" Grid.Column="1" FontSize="13.5" TextColor="#2b2540" />
+                        </Grid>
+                        <Grid x:Name="PlusLaterRow" ColumnDefinitions="86,*" ColumnSpacing="10">
+                            <Label x:Name="PlusLaterTitle" FontSize="13" FontAttributes="Bold" TextColor="#5B57E8" />
+                            <Label x:Name="PlusLaterText" AutomationId="StorePlusLaterText" Grid.Column="1" FontSize="13.5" TextColor="#2b2540" />
+                        </Grid>
+                    </VerticalStackLayout>
                     <Grid x:Name="PlusContinue">
                         <Border x:Name="PlusContinueFace" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" HeightRequest="56" BackgroundColor="#FF7A59" StrokeThickness="0">
                             <Border.StrokeShape><RoundRectangle CornerRadius="28" /></Border.StrokeShape>
                             <Border.Shadow><Shadow Brush="#E2583A" Offset="0,4" Radius="0" Opacity="1" /></Border.Shadow>
-                            <Label Text="{x:Static res:AppResources.DinoPlus_Continue}" FontSize="18" FontAttributes="Bold" TextColor="White" HorizontalOptions="Center" VerticalOptions="Center" />
+                            <Label x:Name="PlusContinueLabel" Text="{x:Static res:AppResources.DinoPlus_StartPlus}" FontSize="18" FontAttributes="Bold" TextColor="White" HorizontalOptions="Center" VerticalOptions="Center" />
                         </Border>
                         <!-- no-tap-count: counted inside OnPlusContinueClicked (Store/StorePage.DinoPlus.cs), Slice 724 part C --><Button x:Name="PlusContinuePress" AutomationId="StorePlusContinue" Style="{StaticResource CardPressButton}" CornerRadius="28" Clicked="OnPlusContinueClicked" SemanticProperties.Description="{x:Static res:AppResources.DinoPlus_Continue}" />
                     </Grid>

@@ -35,4 +35,26 @@
   <data name="DinoPlus_PaymentsNotAllowed" xml:space="preserve"><value>Achizițiile sunt oprite pe acest dispozitiv. Le poți permite din setările dispozitivului.</value></data>
   <data name="DinoPlus_PaymentNotAccepted" xml:space="preserve"><value>Plata nu a fost acceptată. Verifică cardul sau metoda de plată și încearcă din nou.</value></data>
   <data name="DinoPlus_PurchaseFinishing" xml:space="preserve"><value>Achiziția ta este în curs de finalizare. Nu trebuie să cumperi din nou.</value></data>
+  <data name="DinoPlus_Savings" xml:space="preserve"><value>Cu {0}% mai ieftin</value></data>
+  <data name="DinoPlus_PerMonthAbout" xml:space="preserve"><value>Aproximativ {0} pe lună</value></data>
+  <data name="DinoPlus_OneByOne" xml:space="preserve"><value>Cărți cumpărate pe rând: {0}</value></data>
+  <data name="DinoPlus_EveryBookYear" xml:space="preserve"><value>Toate cărțile pe un an cu Plus</value></data>
+  <data name="DinoPlus_Today" xml:space="preserve"><value>Astăzi</value></data>
+  <data name="DinoPlus_TodayFree" xml:space="preserve"><value>Toate cărțile se deschid. Nu plătești nimic.</value></data>
+  <data name="DinoPlus_TodayPay" xml:space="preserve"><value>Toate cărțile se deschid. Plătești {0}.</value></data>
+  <data name="DinoPlus_InSevenDays" xml:space="preserve"><value>În 7 zile</value></data>
+  <data name="DinoPlus_FirstPayment" xml:space="preserve"><value>Prima plată: {0}.</value></data>
+  <data name="DinoPlus_ForYear" xml:space="preserve"><value>{0} pe an</value></data>
+  <data name="DinoPlus_ForMonth" xml:space="preserve"><value>{0} pe lună</value></data>
+  <data name="DinoPlus_TrialThen" xml:space="preserve"><value>7 zile gratuit, apoi {0}.</value></data>
+  <data name="DinoPlus_RenewsYear" xml:space="preserve"><value>Se reînnoiește în fiecare an, până anulezi.</value></data>
+  <data name="DinoPlus_RenewsMonth" xml:space="preserve"><value>Se reînnoiește în fiecare lună, până anulezi.</value></data>
+  <data name="DinoPlus_CancelTrialApple" xml:space="preserve"><value>Anulează din setările contului Apple cu cel puțin 24 de ore înainte de sfârșitul perioadei de probă și nu plătești nimic.</value></data>
+  <data name="DinoPlus_CancelTrialGoogle" xml:space="preserve"><value>Anulează din abonamentele Google Play cu cel puțin 24 de ore înainte de sfârșitul perioadei de probă și nu plătești nimic.</value></data>
+  <data name="DinoPlus_CancelTrialMicrosoft" xml:space="preserve"><value>Anulează din contul Microsoft cu cel puțin 24 de ore înainte de sfârșitul perioadei de probă și nu plătești nimic.</value></data>
+  <data name="DinoPlus_CancelApple" xml:space="preserve"><value>Poți anula oricând din setările contului Apple.</value></data>
+  <data name="DinoPlus_CancelGoogle" xml:space="preserve"><value>Poți anula oricând din abonamentele Google Play.</value></data>
+  <data name="DinoPlus_CancelMicrosoft" xml:space="preserve"><value>Poți anula oricând din contul Microsoft.</value></data>
+  <data name="DinoPlus_StartPlus" xml:space="preserve"><value>Începe Dino Plus</value></data>
+  <data name="DinoPlus_StartTrial" xml:space="preserve"><value>Începe 7 zile gratuit</value></data>
 </root>

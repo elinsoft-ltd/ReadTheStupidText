@@ -66,7 +66,7 @@ public static class SubscriptionCard
     private static readonly TimeSpan RealEndAfter = TimeSpan.FromHours(24);
 
     /// <summary>
-    /// Chooses the card. <paramref name="trialAvailable"/> is the store's answer about the free trial: null means the store cannot say (iOS until StoreKit 2 answers), which keeps "Try free". An ended subscription is one the record knows
+    /// Chooses the card. <paramref name="trialAvailable"/> is the store's answer about the free trial: null means the store cannot say (iOS until StoreKit 2 answers, Windows): the card stays an offer but says nothing about a trial (Slice 777; only a true shows it). An ended subscription is one the record knows
     /// of (an end date or a product) or that locked <paramref name="lockedCount"/> books; a store with no subscription ever is the plain offer.
     /// </summary>
     public static SubscriptionCardPlan Choose(bool sold, SubscriptionRecord? record, bool grants, bool? trialAvailable, string? monthlyPrice, string? yearlyPrice, int lockedCount, DateTimeOffset now)
@@ -74,7 +74,7 @@ public static class SubscriptionCard
         bool priced = HasPrice(monthlyPrice) || HasPrice(yearlyPrice);
         SubscriptionCardKind kind = KindOf(record, grants, trialAvailable, lockedCount);
         bool entitled = kind is SubscriptionCardKind.Trial or SubscriptionCardKind.Active or SubscriptionCardKind.Grace;
-        bool trial = kind == SubscriptionCardKind.Offer;
+        bool trial = kind == SubscriptionCardKind.Offer && trialAvailable == true; // Slice 777: only a clear yes from the store shows any trial text; unknown (null) shows none
         int? save = entitled ? null : SavePercent(yearlyPrice, monthlyPrice);
         DateTimeOffset? ends = entitled ? RealEnd(kind, record, now) : null;
         return new SubscriptionCardPlan(kind, sold && (entitled || priced), !entitled, trial, save, !entitled, trial, entitled, kind == SubscriptionCardKind.Grace,

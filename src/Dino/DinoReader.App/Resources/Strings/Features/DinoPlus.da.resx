@@ -34,4 +34,26 @@
   <data name="DinoPlus_PaymentsNotAllowed" xml:space="preserve"><value>Køb er slået fra på denne enhed. Du kan tillade dem i enhedens indstillinger.</value></data>
   <data name="DinoPlus_PaymentNotAccepted" xml:space="preserve"><value>Betalingen blev ikke godkendt. Tjek dit kort eller din betalingsmetode og prøv igen.</value></data>
   <data name="DinoPlus_PurchaseFinishing" xml:space="preserve"><value>Dit køb er ved at blive gjort færdigt. Du behøver ikke købe igen.</value></data>
+  <data name="DinoPlus_Savings" xml:space="preserve"><value>{0} % billigere</value></data>
+  <data name="DinoPlus_PerMonthAbout" xml:space="preserve"><value>Cirka {0} om måneden</value></data>
+  <data name="DinoPlus_OneByOne" xml:space="preserve"><value>{0} bøger, købt enkeltvis</value></data>
+  <data name="DinoPlus_EveryBookYear" xml:space="preserve"><value>Alle bøger i et år med Plus</value></data>
+  <data name="DinoPlus_Today" xml:space="preserve"><value>I dag</value></data>
+  <data name="DinoPlus_TodayFree" xml:space="preserve"><value>Alle bøger åbner. Du betaler ingenting.</value></data>
+  <data name="DinoPlus_TodayPay" xml:space="preserve"><value>Alle bøger åbner. Du betaler {0}.</value></data>
+  <data name="DinoPlus_InSevenDays" xml:space="preserve"><value>Om 7 dage</value></data>
+  <data name="DinoPlus_FirstPayment" xml:space="preserve"><value>Første betaling: {0}.</value></data>
+  <data name="DinoPlus_ForYear" xml:space="preserve"><value>{0} for året</value></data>
+  <data name="DinoPlus_ForMonth" xml:space="preserve"><value>{0} for måneden</value></data>
+  <data name="DinoPlus_TrialThen" xml:space="preserve"><value>7 dage gratis, derefter {0}.</value></data>
+  <data name="DinoPlus_RenewsYear" xml:space="preserve"><value>Det fornyes hvert år, til du opsiger.</value></data>
+  <data name="DinoPlus_RenewsMonth" xml:space="preserve"><value>Det fornyes hver måned, til du opsiger.</value></data>
+  <data name="DinoPlus_CancelTrialApple" xml:space="preserve"><value>Opsig i indstillingerne for din Apple-konto mindst 24 timer før prøveperioden slutter, så betaler du ingenting.</value></data>
+  <data name="DinoPlus_CancelTrialGoogle" xml:space="preserve"><value>Opsig i Google Play-abonnementerne mindst 24 timer før prøveperioden slutter, så betaler du ingenting.</value></data>
+  <data name="DinoPlus_CancelTrialMicrosoft" xml:space="preserve"><value>Opsig i din Microsoft-konto mindst 24 timer før prøveperioden slutter, så betaler du ingenting.</value></data>
+  <data name="DinoPlus_CancelApple" xml:space="preserve"><value>Opsig når som helst i indstillingerne for din Apple-konto.</value></data>
+  <data name="DinoPlus_CancelGoogle" xml:space="preserve"><value>Opsig når som helst i Google Play-abonnementerne.</value></data>
+  <data name="DinoPlus_CancelMicrosoft" xml:space="preserve"><value>Opsig når som helst i din Microsoft-konto.</value></data>
+  <data name="DinoPlus_StartPlus" xml:space="preserve"><value>Start Dino Plus</value></data>
+  <data name="DinoPlus_StartTrial" xml:space="preserve"><value>Start 7 dage gratis</value></data>
 </root>

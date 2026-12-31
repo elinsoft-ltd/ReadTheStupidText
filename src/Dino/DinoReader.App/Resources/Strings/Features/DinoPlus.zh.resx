@@ -34,4 +34,26 @@
   <data name="DinoPlus_PaymentsNotAllowed" xml:space="preserve"><value>这台设备已关闭购买功能。你可以在设备的设置中允许购买。</value></data>
   <data name="DinoPlus_PaymentNotAccepted" xml:space="preserve"><value>付款未被接受。请检查你的银行卡或付款方式，然后重试。</value></data>
   <data name="DinoPlus_PurchaseFinishing" xml:space="preserve"><value>正在完成你的购买，不需要再次购买。</value></data>
+  <data name="DinoPlus_Savings" xml:space="preserve"><value>便宜{0}%</value></data>
+  <data name="DinoPlus_PerMonthAbout" xml:space="preserve"><value>每月约{0}</value></data>
+  <data name="DinoPlus_OneByOne" xml:space="preserve"><value>{0}本书，单本购买</value></data>
+  <data name="DinoPlus_EveryBookYear" xml:space="preserve"><value>使用 Plus，一年内所有书</value></data>
+  <data name="DinoPlus_Today" xml:space="preserve"><value>今天</value></data>
+  <data name="DinoPlus_TodayFree" xml:space="preserve"><value>所有书都能打开。无需付款。</value></data>
+  <data name="DinoPlus_TodayPay" xml:space="preserve"><value>所有书都能打开。需付款{0}。</value></data>
+  <data name="DinoPlus_InSevenDays" xml:space="preserve"><value>7天后</value></data>
+  <data name="DinoPlus_FirstPayment" xml:space="preserve"><value>首次付款：{0}。</value></data>
+  <data name="DinoPlus_ForYear" xml:space="preserve"><value>全年{0}</value></data>
+  <data name="DinoPlus_ForMonth" xml:space="preserve"><value>每月{0}</value></data>
+  <data name="DinoPlus_TrialThen" xml:space="preserve"><value>免费7天，之后{0}。</value></data>
+  <data name="DinoPlus_RenewsYear" xml:space="preserve"><value>到你取消为止，每年自动续订。</value></data>
+  <data name="DinoPlus_RenewsMonth" xml:space="preserve"><value>到你取消为止，每月自动续订。</value></data>
+  <data name="DinoPlus_CancelTrialApple" xml:space="preserve"><value>在试用结束前至少24小时于 Apple 账户设置中取消，就无需付款。</value></data>
+  <data name="DinoPlus_CancelTrialGoogle" xml:space="preserve"><value>在试用结束前至少24小时于 Google Play 订阅中取消，就无需付款。</value></data>
+  <data name="DinoPlus_CancelTrialMicrosoft" xml:space="preserve"><value>在试用结束前至少24小时于 Microsoft 账户中取消，就无需付款。</value></data>
+  <data name="DinoPlus_CancelApple" xml:space="preserve"><value>随时可在 Apple 账户设置中取消。</value></data>
+  <data name="DinoPlus_CancelGoogle" xml:space="preserve"><value>随时可在 Google Play 订阅中取消。</value></data>
+  <data name="DinoPlus_CancelMicrosoft" xml:space="preserve"><value>随时可在 Microsoft 账户中取消。</value></data>
+  <data name="DinoPlus_StartPlus" xml:space="preserve"><value>开始使用 Dino Plus</value></data>
+  <data name="DinoPlus_StartTrial" xml:space="preserve"><value>开始免费7天</value></data>
 </root>

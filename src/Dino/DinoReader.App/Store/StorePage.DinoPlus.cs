@@ -43,6 +43,7 @@ public partial class StorePage
 			UiUsage.Tap(UiControls.PlusYearly); // Slice 724 part C: only a press that changes the plan shown as chosen counts (the preselected yearly plan too)
 		}
 
+		RecordPlusPlanPicked(DinoPlusPlan.Yearly);
 		ChoosePlusPlan(DinoPlusPlan.Yearly);
 	}
 
@@ -53,7 +54,26 @@ public partial class StorePage
 			UiUsage.Tap(UiControls.PlusMonthly);
 		}
 
+		RecordPlusPlanPicked(DinoPlusPlan.Monthly);
 		ChoosePlusPlan(DinoPlusPlan.Monthly);
+	}
+
+	// Slice 777 part A: dino_plus_plan, only for a plan picked by hand that changes the selection (never the first, automatic one); read before the choice is stored.
+	private void RecordPlusPlanPicked(DinoPlusPlan pressed)
+	{
+		if (PlusPageLines.PlanPickedDetail(PlusState().Selected, pressed) is { } detail)
+		{
+			_usage.RecordGeneral(UsageEventName.DinoPlusPlanPicked, UsageEvent.NoLanguage, detail);
+		}
+	}
+
+	// Slice 777 part A: dino_plus_left, once when the page closes without a purchase, with the plan that was selected.
+	private void RecordPlusLeft(bool bought)
+	{
+		if (PlusPageLines.LeftDetail(PlusState().Selected, bought) is { } detail)
+		{
+			_usage.RecordGeneral(UsageEventName.DinoPlusLeft, UsageEvent.NoLanguage, detail);
+		}
 	}
 
 	private async void OnPlusTryAgainClicked(object? sender, EventArgs e) // no-tap-count: see above
@@ -144,13 +164,14 @@ public partial class StorePage
 		_ = BackgroundWork.Run(FallbackArea.Store, () => ReadPlusPricesAsync(visit), FallbackReason.StoreFailed); // joins a read that is running; a price already there makes it quick
 	}
 
-	private void ClosePlusPage()
+	private void ClosePlusPage(bool bought = false)
 	{
 		if (!_plusOpen)
 		{
 			return;
 		}
 
+		RecordPlusLeft(bought); // once: the guard above makes a second close do nothing
 		_plusOpen = false;
 		PlusPage.IsVisible = false;
 		SyncCoveredPages();
@@ -228,7 +249,7 @@ public partial class StorePage
 
 		if (_cardPlan.ShowManage)
 		{
-			ClosePlusPage(); // the purchase (or a restore) made the grown-up a member: the page is done
+			ClosePlusPage(bought: true); // the purchase (or a restore) made the grown-up a member: the page is done, and nothing is counted as left
 			return;
 		}
 
@@ -244,8 +265,7 @@ public partial class StorePage
 		DrawPlusPlan(PlusMonthly, PlusMonthlyCard, PlusMonthlyPress, PlusMonthlyPrice, AppResources.DinoPlus_Monthly, page.Monthly, prices.GetValueOrDefault(SubscriptionProducts.Monthly), page.Selected == DinoPlusPlan.Monthly);
 		PlusContinuePress.IsEnabled = page.CanContinue;
 		PlusContinueFace.Opacity = page.CanContinue ? 1 : PlusPlanDimmed;
-		PlusTerms.IsVisible = page.ShowTerms;
-		PlusTerms.Text = SubscriptionCardText.Terms(_cardPlan);
+		DrawPlusWords(page, prices);
 		FillPlusCovers();
 		// Review s648d 1: the plans-shown count runs from here, the one place that draws the Plus page: on opening (prices already there) and when a price arrives later; only a plan showing its price counts.
 		RecordPlansShown(page.Monthly == DinoPlusPrice.Ready ? prices.GetValueOrDefault(SubscriptionProducts.Monthly) : null, page.Yearly == DinoPlusPrice.Ready ? prices.GetValueOrDefault(SubscriptionProducts.Yearly) : null);
@@ -259,6 +279,47 @@ public partial class StorePage
 		}
 
 #endif
+	}
+
+	// Slice 777 part A: every worked-out line comes from the store's own prices (PlusOffer); a line hides when the numbers are missing. With no clear yes from the store about a trial there is no word about one here (page.PlansHaveTrial).
+	private void DrawPlusWords(DinoPlusPagePlan page, IReadOnlyDictionary<string, string> prices)
+	{
+		IReadOnlyDictionary<string, BookPrice> details = _client.Sales.Purchases.LiveDetails;
+		BookPrice? yearly = details.GetValueOrDefault(SubscriptionProducts.Yearly);
+		BookPrice? monthly = details.GetValueOrDefault(SubscriptionProducts.Monthly);
+		IEnumerable<PlusShelfBook> shelf = _allRows.Select(r => new PlusShelfBook(BookAccess.DetailOf(r.Item, details), BookAccess.SoldAlone([r.Item]).Length == 1));
+		PlusOfferLines offer = PlusOffer.Of(yearly, monthly, shelf);
+		DrawPlusSavings(page, offer, yearly);
+		string store = _client.Sales.Purchases.StoreName;
+		bool yearlyPicked = page.Selected == DinoPlusPlan.Yearly;
+		string planPrice = prices.GetValueOrDefault(yearlyPicked ? SubscriptionProducts.Yearly : SubscriptionProducts.Monthly) ?? string.Empty;
+		string period = AppResources.Format(yearlyPicked ? AppResources.DinoPlus_ForYear : AppResources.DinoPlus_ForMonth, planPrice);
+		PlusLine[] lines = [.. PlusPageLines.Of(page.Selected, page.PlansHaveTrial)];
+		string TextOf(PlusLine line) => SubscriptionCardText.PlusLineText(line, store, planPrice, period);
+		bool timeline = lines.Contains(PlusLine.TodayEveryBookFree) || lines.Contains(PlusLine.TodayFirstPayment);
+		PlusTimeline.IsVisible = timeline;
+		PlusTodayTitle.Text = AppResources.DinoPlus_Today;
+		PlusTodayText.Text = timeline ? TextOf(lines.Contains(PlusLine.TodayEveryBookFree) ? PlusLine.TodayEveryBookFree : PlusLine.TodayFirstPayment) : string.Empty;
+		PlusLaterRow.IsVisible = lines.Contains(PlusLine.InSevenDaysFirstPayment); // part B's reminder row goes between the two rows
+		PlusLaterTitle.Text = AppResources.DinoPlus_InSevenDays;
+		PlusLaterText.Text = PlusLaterRow.IsVisible ? TextOf(PlusLine.InSevenDaysFirstPayment) : string.Empty;
+		PlusTerms.IsVisible = page.ShowTerms;
+		PlusTerms.Text = string.Join(' ', lines.Where(l => l is not (PlusLine.TodayEveryBookFree or PlusLine.TodayFirstPayment or PlusLine.InSevenDaysFirstPayment)).Select(TextOf));
+		PlusContinueLabel.Text = page.PlansHaveTrial ? AppResources.DinoPlus_StartTrial : AppResources.DinoPlus_StartPlus;
+		SemanticProperties.SetDescription(PlusContinuePress, PlusContinueLabel.Text);
+	}
+
+	private void DrawPlusSavings(DinoPlusPagePlan page, PlusOfferLines offer, BookPrice? yearly)
+	{
+		PlusYearlySave.IsVisible = offer.SavePercent is not null;
+		PlusYearlySave.Text = offer.SavePercent is { } percent ? AppResources.Format(AppResources.DinoPlus_Savings, percent) : string.Empty;
+		PlusYearlyPerMonth.IsVisible = offer.SavePercent is not null && offer.YearlyPerMonth is not null; // "about X a month" tells a saving: it hides with it
+		PlusYearlyPerMonth.Text = offer.YearlyPerMonth is { } each ? AppResources.Format(AppResources.DinoPlus_PerMonthAbout, each) : string.Empty;
+		bool compare = offer.BooksCount is not null && offer.BooksTotal is not null && yearly is not null && page.Yearly == DinoPlusPrice.Ready;
+		PlusCompare.IsVisible = compare;
+		PlusOneByOneLabel.Text = offer.BooksCount is { } count ? AppResources.Format(AppResources.DinoPlus_OneByOne, count) : string.Empty;
+		PlusOneByOneTotal.Text = offer.BooksTotal ?? string.Empty;
+		PlusCompareYear.Text = yearly?.Shown ?? string.Empty;
 	}
 
 	private static void DrawPlusPlan(Grid host, Border card, Button press, Label price, string name, DinoPlusPrice state, string? storePrice, bool selected)

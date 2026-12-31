@@ -34,4 +34,26 @@
   <data name="DinoPlus_PaymentsNotAllowed" xml:space="preserve"><value>이 기기에서는 구매가 꺼져 있어요. 기기 설정에서 허용할 수 있어요.</value></data>
   <data name="DinoPlus_PaymentNotAccepted" xml:space="preserve"><value>결제가 승인되지 않았어요. 카드나 결제 수단을 확인하고 다시 해 보세요.</value></data>
   <data name="DinoPlus_PurchaseFinishing" xml:space="preserve"><value>구매를 마무리하고 있어요. 다시 구매하지 않아도 돼요.</value></data>
+  <data name="DinoPlus_Savings" xml:space="preserve"><value>{0}% 저렴</value></data>
+  <data name="DinoPlus_PerMonthAbout" xml:space="preserve"><value>월 약 {0}</value></data>
+  <data name="DinoPlus_OneByOne" xml:space="preserve"><value>한 권씩 사는 책 {0}권</value></data>
+  <data name="DinoPlus_EveryBookYear" xml:space="preserve"><value>Plus로 1년 동안 모든 책</value></data>
+  <data name="DinoPlus_Today" xml:space="preserve"><value>오늘</value></data>
+  <data name="DinoPlus_TodayFree" xml:space="preserve"><value>모든 책이 열립니다. 결제하는 금액은 없습니다.</value></data>
+  <data name="DinoPlus_TodayPay" xml:space="preserve"><value>모든 책이 열립니다. {0}을(를) 결제합니다.</value></data>
+  <data name="DinoPlus_InSevenDays" xml:space="preserve"><value>7일 후</value></data>
+  <data name="DinoPlus_FirstPayment" xml:space="preserve"><value>첫 결제: {0}.</value></data>
+  <data name="DinoPlus_ForYear" xml:space="preserve"><value>1년 {0}</value></data>
+  <data name="DinoPlus_ForMonth" xml:space="preserve"><value>1개월 {0}</value></data>
+  <data name="DinoPlus_TrialThen" xml:space="preserve"><value>7일 무료, 이후 {0}.</value></data>
+  <data name="DinoPlus_RenewsYear" xml:space="preserve"><value>취소할 때까지 매년 갱신됩니다.</value></data>
+  <data name="DinoPlus_RenewsMonth" xml:space="preserve"><value>취소할 때까지 매달 갱신됩니다.</value></data>
+  <data name="DinoPlus_CancelTrialApple" xml:space="preserve"><value>체험이 끝나기 최소 24시간 전에 Apple 계정 설정에서 취소하면 결제되지 않습니다.</value></data>
+  <data name="DinoPlus_CancelTrialGoogle" xml:space="preserve"><value>체험이 끝나기 최소 24시간 전에 Google Play 구독에서 취소하면 결제되지 않습니다.</value></data>
+  <data name="DinoPlus_CancelTrialMicrosoft" xml:space="preserve"><value>체험이 끝나기 최소 24시간 전에 Microsoft 계정에서 취소하면 결제되지 않습니다.</value></data>
+  <data name="DinoPlus_CancelApple" xml:space="preserve"><value>언제든 Apple 계정 설정에서 취소할 수 있습니다.</value></data>
+  <data name="DinoPlus_CancelGoogle" xml:space="preserve"><value>언제든 Google Play 구독에서 취소할 수 있습니다.</value></data>
+  <data name="DinoPlus_CancelMicrosoft" xml:space="preserve"><value>언제든 Microsoft 계정에서 취소할 수 있습니다.</value></data>
+  <data name="DinoPlus_StartPlus" xml:space="preserve"><value>Dino Plus 시작하기</value></data>
+  <data name="DinoPlus_StartTrial" xml:space="preserve"><value>7일 무료로 시작하기</value></data>
 </root>

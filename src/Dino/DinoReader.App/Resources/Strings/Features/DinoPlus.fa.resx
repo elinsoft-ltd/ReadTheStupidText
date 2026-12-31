@@ -34,4 +34,26 @@
   <data name="DinoPlus_PaymentsNotAllowed" xml:space="preserve"><value>خرید روی این دستگاه خاموش است. می‌توانید در تنظیمات دستگاه آن را روشن کنید.</value></data>
   <data name="DinoPlus_PaymentNotAccepted" xml:space="preserve"><value>پرداخت پذیرفته نشد. کارت یا روش پرداخت خود را بررسی کنید و دوباره تلاش کنید.</value></data>
   <data name="DinoPlus_PurchaseFinishing" xml:space="preserve"><value>خرید شما در حال تکمیل است. لازم نیست دوباره بخرید.</value></data>
+  <data name="DinoPlus_Savings" xml:space="preserve"><value>{0}٪ ارزان‌تر</value></data>
+  <data name="DinoPlus_PerMonthAbout" xml:space="preserve"><value>حدود {0} در ماه</value></data>
+  <data name="DinoPlus_OneByOne" xml:space="preserve"><value>کتاب‌هایی که تکی خریده می‌شوند: {0}</value></data>
+  <data name="DinoPlus_EveryBookYear" xml:space="preserve"><value>همه کتاب‌ها برای یک سال با Plus</value></data>
+  <data name="DinoPlus_Today" xml:space="preserve"><value>امروز</value></data>
+  <data name="DinoPlus_TodayFree" xml:space="preserve"><value>همه کتاب‌ها باز می‌شوند. چیزی نمی‌پردازید.</value></data>
+  <data name="DinoPlus_TodayPay" xml:space="preserve"><value>همه کتاب‌ها باز می‌شوند. {0} می‌پردازید.</value></data>
+  <data name="DinoPlus_InSevenDays" xml:space="preserve"><value>۷ روز دیگر</value></data>
+  <data name="DinoPlus_FirstPayment" xml:space="preserve"><value>پرداخت اول: {0}.</value></data>
+  <data name="DinoPlus_ForYear" xml:space="preserve"><value>{0} برای یک سال</value></data>
+  <data name="DinoPlus_ForMonth" xml:space="preserve"><value>{0} برای یک ماه</value></data>
+  <data name="DinoPlus_TrialThen" xml:space="preserve"><value>۷ روز رایگان، بعد {0}.</value></data>
+  <data name="DinoPlus_RenewsYear" xml:space="preserve"><value>تا وقتی لغو نکنید هر سال تمدید می‌شود.</value></data>
+  <data name="DinoPlus_RenewsMonth" xml:space="preserve"><value>تا وقتی لغو نکنید هر ماه تمدید می‌شود.</value></data>
+  <data name="DinoPlus_CancelTrialApple" xml:space="preserve"><value>دست‌کم ۲۴ ساعت پیش از پایان دوره آزمایشی در تنظیمات حساب Apple لغو کنید تا چیزی نپردازید.</value></data>
+  <data name="DinoPlus_CancelTrialGoogle" xml:space="preserve"><value>دست‌کم ۲۴ ساعت پیش از پایان دوره آزمایشی در اشتراک‌های Google Play لغو کنید تا چیزی نپردازید.</value></data>
+  <data name="DinoPlus_CancelTrialMicrosoft" xml:space="preserve"><value>دست‌کم ۲۴ ساعت پیش از پایان دوره آزمایشی در حساب Microsoft لغو کنید تا چیزی نپردازید.</value></data>
+  <data name="DinoPlus_CancelApple" xml:space="preserve"><value>هر زمان می‌توانید در تنظیمات حساب Apple لغو کنید.</value></data>
+  <data name="DinoPlus_CancelGoogle" xml:space="preserve"><value>هر زمان می‌توانید در اشتراک‌های Google Play لغو کنید.</value></data>
+  <data name="DinoPlus_CancelMicrosoft" xml:space="preserve"><value>هر زمان می‌توانید در حساب Microsoft لغو کنید.</value></data>
+  <data name="DinoPlus_StartPlus" xml:space="preserve"><value>شروع Dino Plus</value></data>
+  <data name="DinoPlus_StartTrial" xml:space="preserve"><value>شروع ۷ روز رایگان</value></data>
 </root>

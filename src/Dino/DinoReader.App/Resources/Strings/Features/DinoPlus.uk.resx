@@ -34,4 +34,26 @@
   <data name="DinoPlus_PaymentsNotAllowed" xml:space="preserve"><value>Покупки на цьому пристрої вимкнено. Їх можна дозволити в налаштуваннях пристрою.</value></data>
   <data name="DinoPlus_PaymentNotAccepted" xml:space="preserve"><value>Платіж не прийнято. Перевір картку або спосіб оплати і спробуй ще раз.</value></data>
   <data name="DinoPlus_PurchaseFinishing" xml:space="preserve"><value>Твоя покупка завершується. Купувати ще раз не потрібно.</value></data>
+  <data name="DinoPlus_Savings" xml:space="preserve"><value>На {0}% дешевше</value></data>
+  <data name="DinoPlus_PerMonthAbout" xml:space="preserve"><value>Близько {0} на місяць</value></data>
+  <data name="DinoPlus_OneByOne" xml:space="preserve"><value>Книг, куплених окремо: {0}</value></data>
+  <data name="DinoPlus_EveryBookYear" xml:space="preserve"><value>Усі книги на рік із Plus</value></data>
+  <data name="DinoPlus_Today" xml:space="preserve"><value>Сьогодні</value></data>
+  <data name="DinoPlus_TodayFree" xml:space="preserve"><value>Усі книги відкриті. Ви нічого не платите.</value></data>
+  <data name="DinoPlus_TodayPay" xml:space="preserve"><value>Усі книги відкриті. Ви платите {0}.</value></data>
+  <data name="DinoPlus_InSevenDays" xml:space="preserve"><value>Через 7 днів</value></data>
+  <data name="DinoPlus_FirstPayment" xml:space="preserve"><value>Перший платіж: {0}.</value></data>
+  <data name="DinoPlus_ForYear" xml:space="preserve"><value>{0} за рік</value></data>
+  <data name="DinoPlus_ForMonth" xml:space="preserve"><value>{0} за місяць</value></data>
+  <data name="DinoPlus_TrialThen" xml:space="preserve"><value>7 днів безкоштовно, потім {0}.</value></data>
+  <data name="DinoPlus_RenewsYear" xml:space="preserve"><value>Поновлюється щороку, доки ви не скасуєте.</value></data>
+  <data name="DinoPlus_RenewsMonth" xml:space="preserve"><value>Поновлюється щомісяця, доки ви не скасуєте.</value></data>
+  <data name="DinoPlus_CancelTrialApple" xml:space="preserve"><value>Скасуйте в налаштуваннях облікового запису Apple щонайменше за 24 години до кінця пробного періоду, і ви нічого не заплатите.</value></data>
+  <data name="DinoPlus_CancelTrialGoogle" xml:space="preserve"><value>Скасуйте в підписках Google Play щонайменше за 24 години до кінця пробного періоду, і ви нічого не заплатите.</value></data>
+  <data name="DinoPlus_CancelTrialMicrosoft" xml:space="preserve"><value>Скасуйте в обліковому записі Microsoft щонайменше за 24 години до кінця пробного періоду, і ви нічого не заплатите.</value></data>
+  <data name="DinoPlus_CancelApple" xml:space="preserve"><value>Скасувати можна будь-коли в налаштуваннях облікового запису Apple.</value></data>
+  <data name="DinoPlus_CancelGoogle" xml:space="preserve"><value>Скасувати можна будь-коли в підписках Google Play.</value></data>
+  <data name="DinoPlus_CancelMicrosoft" xml:space="preserve"><value>Скасувати можна будь-коли в обліковому записі Microsoft.</value></data>
+  <data name="DinoPlus_StartPlus" xml:space="preserve"><value>Почати Dino Plus</value></data>
+  <data name="DinoPlus_StartTrial" xml:space="preserve"><value>Почати 7 днів безкоштовно</value></data>
 </root>

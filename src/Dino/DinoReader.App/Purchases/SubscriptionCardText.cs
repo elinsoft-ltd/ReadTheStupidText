@@ -51,6 +51,29 @@ public static class SubscriptionCardText
         _ => AppResources.DinoPlus_ManageGoogle,
     };
 
+    /// <summary>Slice 777: the Dino Plus page's words for one <see cref="PlusLine"/>. <paramref name="planPrice"/> is the picked plan's own price text (as the store wrote it) and <paramref name="period"/> the first payment's own words ("for the year"); the cancel lines are in each store's own words.</summary>
+    public static string PlusLineText(PlusLine line, string store, string planPrice, string period) => line switch
+    {
+        PlusLine.TodayEveryBookFree => AppResources.DinoPlus_TodayFree,
+        PlusLine.TodayFirstPayment => AppResources.Format(AppResources.DinoPlus_TodayPay, period),
+        PlusLine.InSevenDaysFirstPayment => AppResources.Format(AppResources.DinoPlus_FirstPayment, period),
+        PlusLine.TrialThenPrice => AppResources.Format(AppResources.DinoPlus_TrialThen, planPrice),
+        PlusLine.RenewsYearly => AppResources.DinoPlus_RenewsYear,
+        PlusLine.RenewsMonthly => AppResources.DinoPlus_RenewsMonth,
+        PlusLine.CancelBeforeTrialEnds => store switch
+        {
+            PurchaseProofs.IosStore => AppResources.DinoPlus_CancelTrialApple,
+            PurchaseProofs.WindowsStore => AppResources.DinoPlus_CancelTrialMicrosoft,
+            _ => AppResources.DinoPlus_CancelTrialGoogle,
+        },
+        _ => store switch
+        {
+            PurchaseProofs.IosStore => AppResources.DinoPlus_CancelApple,
+            PurchaseProofs.WindowsStore => AppResources.DinoPlus_CancelMicrosoft,
+            _ => AppResources.DinoPlus_CancelGoogle,
+        },
+    };
+
     /// <summary>The member sheet's status line: the trial's and the grace's own line (an active subscription's date is already the "Renews on" row, so its line is empty).</summary>
     public static string MemberLine(SubscriptionCardPlan plan, string store, string? monthlyPrice, string? yearlyPrice, string? planProduct) =>
         plan.Kind == SubscriptionCardKind.Active ? string.Empty : Line(plan, store, monthlyPrice, yearlyPrice, planProduct);
