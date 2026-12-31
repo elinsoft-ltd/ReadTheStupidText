@@ -5,11 +5,12 @@
  *   node .github/scripts/book-store-ready.mjs <stem> [<stem> ...] [--content <folder>]
  *
  * One line per store and book: `ready`, `missing` or `waiting for Apple review`; exit 1 when a book is not ready.
+ * Slice 793: a book that is not on the closed list of books-sold-one-by-one.mjs has no product (`subscription only, no product`); it is never asked for in a store and never makes the run fail.
  *   Google Play: the one-time product has an ACTIVE buy option.   App Store: the in-app purchase is APPROVED (waiting for review / in review is "waiting for Apple review").
  *   Microsoft: the add-on is in Partner Center's list. Partner Center refuses that list once a subscription add-on exists (Slice 492); then the add-on is `unverified`. Microsoft's line is information only: it never holds a book back (Play and the App Store decide)
  *   (an unfinished add-on makes the book's store-products.mjs run fail instead; set MICROSOFT_ADDON_IDS and the public catalog price is read here).
  * Env (as store-products.mjs): DINOREADER_PLAY_SERVICE_ACCOUNT_JSON, ASC_API_KEY_P8_BASE64, ASC_API_KEY_ID, ASC_API_ISSUER_ID, MS_SUBMISSION_TENANT_ID, MS_SUBMISSION_CLIENT_ID, MS_SUBMISSION_CLIENT_SECRET.
- * Other scripts use `readinessOfProducts` (publish-store-books.mjs, the new-books push).
+ * The new-books push uses `readinessOrHeld`.
  */
 
 import { existsSync, readFileSync } from 'node:fs';
@@ -18,7 +19,7 @@ import { join } from 'node:path';
 import { APPS } from './ios-review-cadence.mjs';
 import { accessOf } from './publish-store-books.mjs';
 import {
-    PlayStage, appleClientFromEnv, googleToken, isEntryScript, microsoftAddOnMap, microsoftKnownIds, microsoftLivePrice, microsoftRequest, microsoftToken, normalProductId, playProductStage, playRequest,
+    NO_PRODUCT, PlayStage, appleClientFromEnv, googleToken, isEntryScript, microsoftAddOnMap, microsoftKnownIds, microsoftLivePrice, microsoftRequest, microsoftToken, normalProductId, playProductStage, playRequest,
 } from './store-products.mjs';
 
 export const Verdict = { Ready: 'ready', Missing: 'missing', Waiting: 'waiting for Apple review', Unverified: 'unverified' };
@@ -57,7 +58,7 @@ export function linesFor(productId, verdicts) {
     return Object.entries(store).map(([key, name]) => `  ${name}: ${verdicts[key]} (${productId})`);
 }
 
-/** Pure: the product id a stem is sold under, as store-products.mjs derives it (`info` is the book.json, null for a book with none). */
+/** Pure: the product id a stem is sold under, as store-products.mjs derives it (`info` is the book.json, null for a book with none); undefined for a book with no product (Slice 793). */
 export function productIdOf(stem, info) {
     return accessOf(info, stem, { storeSafe: true }).productId;
 }
@@ -65,6 +66,13 @@ export function productIdOf(stem, info) {
 /** Pure: whether a book.json makes the book free (a free book needs no product). */
 export function isFreeBook(info) {
     return info?.access === 'free';
+}
+
+/** Pure: the report's first line of one book; `entry` is its readiness, undefined for a book with no product to ask for. */
+export function bookLine(stem, info, entry) {
+    if (isFreeBook(info)) return `${stem}: free, no product needed`;
+    if (entry === undefined) return `${stem}: ${NO_PRODUCT}`;
+    return `${stem}: ${entry.ready ? 'ready' : 'NOT READY'}`;
 }
 
 async function playProduct(token, productId, request) {
@@ -147,13 +155,13 @@ async function main() {
     const root = rootAt === -1 ? DEFAULT_CONTENT_ROOT : args[rootAt + 1];
     const stems = args.filter((arg, i) => !arg.startsWith('--') && (rootAt === -1 || i !== rootAt + 1));
     if (stems.length === 0) throw new Error('usage: book-store-ready.mjs <stem> [<stem> ...] [--content <folder>]');
-    const paid = stems.filter((stem) => !isFreeBook(readBookJson(root, stem)));
-    const ids = new Map(paid.map((stem) => [stem, productIdOf(stem, readBookJson(root, stem))]));
-    const readiness = await readinessOfProducts([...ids.values()], await openReaders());
+    const infos = new Map(stems.map((stem) => [stem, readBookJson(root, stem)]));
+    const ids = new Map(stems.filter((stem) => !isFreeBook(infos.get(stem))).map((stem) => [stem, productIdOf(stem, infos.get(stem))]).filter(([, id]) => id !== undefined));
+    const readiness = ids.size === 0 ? new Map() : await readinessOfProducts([...ids.values()], await openReaders());
     let notReady = false;
     for (const stem of stems) {
         const entry = readiness.get(ids.get(stem));
-        console.log(`${stem}: ${entry === undefined ? 'free, no product needed' : entry.ready ? 'ready' : 'NOT READY'}`);
+        console.log(bookLine(stem, infos.get(stem), entry));
         if (entry !== undefined) entry.lines.forEach((line) => console.log(line));
         notReady ||= entry !== undefined && !entry.ready;
     }

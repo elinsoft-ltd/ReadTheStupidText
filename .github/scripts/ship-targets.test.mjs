@@ -1008,6 +1008,11 @@ test('dino-store.yml runs for every new book pin and workflow_dispatch, and has 
     assert.doesNotMatch(text, /content-changed/);
 });
 
+test('dino-store.yml publishes a new book without asking a store: no sale-product check, no store keys, and the closed list of sold books starts a run (Slice 793)', () => {
+    assert.equal(pushRuns(pushPathsOf('dino-store.yml'), '.github/scripts/books-sold-one-by-one.mjs'), true);
+    assert.doesNotMatch(readFileSync(`${WORKFLOWS_DIR}dino-store.yml`, 'utf8'), /REQUIRE_SALE_PRODUCTS|require-sale-products|PLAY_SERVICE_ACCOUNT|ASC_API_|MS_SUBMISSION_|MICROSOFT_ADDON_IDS/);
+});
+
 // Slice 711 B: the store books go up one by one, so the order of the steps and the time limit are what keep a run from losing or cutting work.
 test('dino-store.yml checks audio and schema before the book loop, verifies and previews after it, and stops starting books well before the job limit', () => {
     const text = readFileSync(`${WORKFLOWS_DIR}dino-store.yml`, 'utf8').replaceAll('\r\n', '\n');
@@ -1113,7 +1118,7 @@ test('content.lock starts tools-selftests and dino-store, never a release or the
 });
 
 test('every workflow that reads the books uses the shared step, and none of them holds a secret job-wide', () => {
-    for (const workflow of ['dino-store.yml', 'tools-selftests.yml', 'dinoreader.yml', 'public-name.yml', 'dino-book-store-products.yml']) {
+    for (const workflow of ['dino-store.yml', 'tools-selftests.yml', 'dinoreader.yml', 'public-name.yml']) {
         const text = readFileSync(`${WORKFLOWS_DIR}${workflow}`, 'utf8');
         assert.match(text, /uses: \.\/\.github\/actions\/dino-content/, workflow);
         assert.doesNotMatch(text, /pull_request_target/, workflow);
