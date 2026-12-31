@@ -29,6 +29,8 @@
   <ItemGroup>
     <!-- Slice 503: the rate reminder's schedule, plain .NET, tested on the real file. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\OwnMusicStore.cs" Link="Linked\OwnMusicStore.cs" />
+    <!-- Slice 789 part E: the store list client's settings and capped read, plain .NET, run against a local server. -->
+    <Compile Include="..\..\..\src\Dino\DinoReader.App\StoreListClient.cs" Link="Linked\StoreListClient.cs" />
     <Compile Include="..\..\..\src\Dino\DinoReader.App\RateReminder\RateReminderSchedule.cs" Link="Linked\RateReminderSchedule.cs" />
     <Compile Include="..\..\..\src\Dino\DinoReader.App\RateReminder\RateStoreWait.cs" Link="Linked\RateStoreWait.cs" />
     <Compile Include="..\..\..\src\Dino\DinoReader.App\RateReminder\RateCardLifecycle.cs" Link="Linked\RateCardLifecycle.cs" />
