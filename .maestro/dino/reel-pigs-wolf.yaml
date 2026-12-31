@@ -1,0 +1,134 @@
+# Marketing reel (Sara, Paul & Tom episode 6, "I'm the wolf"): footage of The Three Little Pigs, a parent's voice recorded for the Wolf's first line, then page 5 read with it. Raw app footage, recorded alone on the machine:
+#   tools/emulator/record-reel.ps1 -Flows .maestro/dino/reel-pigs-wolf.yaml
+#   then, on the same app data, .maestro/dino/reel-pigs-wolf-play.yaml (two runs: together they can pass record-reel's 6-minute cap).
+# reel-wolf-pick: the "Your voice" page, the last of the other characters unticked so the Wolf ALONE stays ticked; then (not recorded) Start and the book's name skipped; then the Wolf's first line, Record, about 3 s, Stop, "Recorded".
+# Needs the network: the free English pack comes from the live store.
+# The emulator runs without audio, so the recording itself is silent (the reel lays its own voice over it).
+# To see it fail against the old behaviour: leave out one of the unticks and the log says ticked=2.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK fetch-audio-pack ok
+# expect-log: HOOK open-record opened
+# expect-log: [Record] intro Start tapped busy=False mode=PerCharacter ticked=1
+# expect-log: [Record] saved
+appId: uk.sirous.dinoreader.dbg
+name: Reel footage, the Wolf alone picked and his line recorded, Three Little Pigs (Dino)
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, voice/OCR packs, downloaded audio packs, own books, recordings); fine here: skip-first-run puts the test books back, the English pack is fetched below and the recording is made again.
+    clearState: true
+    permissions:
+      all: allow
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fetch-audio-pack
+      id: three-little-pigs
+      lang: en
+# Holds are optional waits for an id that never shows: they last their full timeout. This one lets every shelf book's pack arrive, so no download mark blinks in the status bar.
+- extendedWaitUntil:
+    visible:
+      id: ReelHold
+    timeout: 70000
+    optional: true
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: open-record
+      id: three-little-pigs
+- extendedWaitUntil:
+    visible:
+      id: RecordIntroStart
+    timeout: 60000
+# The line counts are cut in the background after the page shows.
+- extendedWaitUntil:
+    visible: "Wolf, .* lines?"
+    timeout: 60000
+- tapOn:
+    id: RecordSpeaker-storyteller
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    text: "Pim, .* lines?"
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    text: "Pop, .* lines?"
+    waitToSettleTimeoutMs: 300
+# The Wolf is the last row and starts below the fold: scroll so the four other rows' last one (Pip) and the Wolf are both on screen.
+- swipe:
+    start: "50%,70%"
+    end: "50%,35%"
+    duration: 600
+- assertVisible: "Wolf, .* lines?"
+- waitForAnimationToEnd:
+    timeout: 3000
+- startRecording: reel-wolf-pick
+- extendedWaitUntil:
+    visible:
+      id: ReelHold
+    timeout: 1200
+    optional: true
+- tapOn:
+    text: "Pip, .* lines?"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: ReelHold
+    timeout: 1000
+    optional: true
+- tapOn:
+    id: RecordIntroStart
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: RecordButton
+    timeout: 20000
+# The book's name is asked first; it is skipped (it sits between the two shots, so the reel can cut it).
+- tapOn:
+    id: RecordSkip
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: ".*Little pig, little pig, let me come in.*"
+    timeout: 15000
+- assertVisible: "Wolf says:"
+- extendedWaitUntil:
+    visible:
+      id: ReelHold
+    timeout: 1200
+    optional: true
+# While recording the button pulses, and every element look-up then waits many seconds for a still screen (a 2.5 s hold took 9.5 s, the take ran 16 s).
+# So the take is stopped from outside the flow (below); the fallback stop gives a longer take.
+- tapOn:
+    id: RecordButton
+    waitToSettleTimeoutMs: 100
+# A tap of Maestro's own comes 4 s after Record at the soonest. For a set take length, tap Stop from the host
+# (adb logcat until "[Record] recording", sleep 2.8, input tap 540 2130 on 1080x2400); with no such tap, the flow stops it here.
+- extendedWaitUntil:
+    visible:
+      id: RecordChip
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: RecordStopButton
+    commands:
+      - tapOn:
+          id: RecordStopButton
+          waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: RecordChip
+    timeout: 20000
+- assertVisible: "Recorded"
+- extendedWaitUntil:
+    visible:
+      id: ReelHold
+    timeout: 2500
+    optional: true
+- stopRecording
