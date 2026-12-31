@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-31 (cloud batch 1, then checks on the PC), not merged; A2 and the items marked Left stay open.* Planned 2026-12-31. From the feedback loop (`docs/plan/notes/2026-12-30-0443-feedback-loop.md`).
+*In progress: second part claimed 2026-12-31 on `feat/s794-2` (A2 and the items marked Left). First part built 2026-12-31 (cloud batch 1, then checks on the PC) and merged in #2919.* Planned 2026-12-31. From the feedback loop (`docs/plan/notes/2026-12-30-0443-feedback-loop.md`).
 
 **Untried:** none
 
