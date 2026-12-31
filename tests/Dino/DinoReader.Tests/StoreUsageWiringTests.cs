@@ -113,6 +113,19 @@ public class StoreUsageWiringTests
     }
 
     [Fact]
+    public void A_Dino_Plus_opening_and_the_plan_bought_from_it_name_the_book_whose_page_led_there() // Slice 793
+    {
+        string plus = Source("Store", "StorePage.DinoPlus.cs");
+        string preview = Source("Store", "StorePage.Preview.cs");
+
+        Assert.Contains("string? book = BookAccess.PlanBookOf(from, _bookRow?.Item.Id);", Method(plus, "private void OpenPlusPage(string from)", "_plusOpen = true;"));
+        Assert.Contains("_client.Sales.Purchases.PlanBook = book; RecordPlusOpened(from, book);", plus);
+        Assert.Contains("_usage.RecordShelfBook(UsageEventName.DinoPlusOpened, bookId, UsageEvent.NoLanguage, from);", Method(preview, "private void RecordPlusOpened(string from, string? bookId)", "private void RecordFiltersApplied("));
+        Assert.Contains("return new PurchaseCount(what, outcome, offer, PlanBook);", Method(Purchases, "private PurchaseCount? CountOf(", "return book is null ? null"));
+        Assert.Contains("_openPurchases.Begin(productId, askedOffer, count.BookId, count.Language,", Purchases);
+    }
+
+    [Fact]
     public void A_purchase_says_that_its_sheet_opened_with_ownership_unread() =>
         Assert.Contains("BeginBuy(productId, listed, askedOffer, planHeld, ownedUnread: MustReadBeforeBuy(productId, listed));", Method(Purchases, "public async Task<BuyOutcome> BuyAsync(", "PlatformBuyAsync("));
 }

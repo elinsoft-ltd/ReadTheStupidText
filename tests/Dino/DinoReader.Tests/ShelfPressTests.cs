@@ -118,6 +118,17 @@ public class ShelfPressTests
     }
 
     [Fact]
+    public async Task A_press_on_a_book_only_Dino_Plus_has_says_so_and_counts_no_failed_purchase() // Slice 793
+    {
+        ShelfBuy plusOnly = ShelfBuy.Of(ShelfStory(StoreId), [Sold(StoreId, SubscriptionProducts.Yearly)], [], _ => null);
+
+        Assert.Equal(BuyOutcome.NotForSale, await PressAsync(plusOnly));
+        Assert.Equal((0, 0), (_shown, _sheets));
+        Assert.Empty(_queued);
+        Assert.Equal(string.Empty, _saved);
+    }
+
+    [Fact]
     public async Task Try_again_counts_one_outcome_for_each_press()
     {
         await PressAsync(ListFailed());

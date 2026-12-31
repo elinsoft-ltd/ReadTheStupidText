@@ -397,11 +397,11 @@
   <data name="Sub_GraceBody_Microsoft" xml:space="preserve"><value>Tutti i libri restano aperti fino al {0} mentre il Microsoft Store riprova. Controlla il tuo metodo di pagamento per non perderli.</value></data>
   <data name="Sub_FixPayment" xml:space="preserve"><value>Risolvi il pagamento</value></data>
   <data name="Sub_EndedTitle" xml:space="preserve"><value>Il tuo abbonamento è terminato</value></data>
-  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 libro sul tuo scaffale è bloccato e nascosto al tuo bambino. Abbonati di nuovo, oppure acquista quello che vuoi tenere.</value></data>
-  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>{0} libri sul tuo scaffale sono bloccati e nascosti al tuo bambino. Abbonati di nuovo, oppure acquista quelli che vuoi tenere.</value></data>
+  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 libro sul tuo scaffale è bloccato e nascosto al tuo bambino. Abbonati di nuovo. Alcuni libri si possono anche acquistare e tenere.</value></data>
+  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>{0} libri sul tuo scaffale sono bloccati e nascosti al tuo bambino. Abbonati di nuovo. Alcuni libri si possono anche acquistare e tenere.</value></data>
   <data name="Sub_BannerTitle" xml:space="preserve"><value>Il tuo abbonamento è terminato</value></data>
-  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} libri sono bloccati. Il tuo bambino non li vede. Abbonati di nuovo, oppure acquista quelli che vuoi tenere.</value></data>
-  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 libro è bloccato. Il tuo bambino non lo vede. Abbonati di nuovo, oppure acquista quello che vuoi tenere.</value></data>
+  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} libri sono bloccati. Il tuo bambino non li vede. Abbonati di nuovo. Alcuni libri si possono anche acquistare e tenere.</value></data>
+  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 libro è bloccato. Il tuo bambino non lo vede. Abbonati di nuovo. Alcuni libri si possono anche acquistare e tenere.</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>Vedi i piani nel Negozio</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>Acquista · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>Impossibile controllare l’abbonamento</value></data>

@@ -184,6 +184,26 @@ public class PurchaseStoreCodeSourceTests
     }
 
     [Fact]
+    public void A_missing_price_is_judged_only_on_the_books_that_have_a_product_of_their_own() // Slice 793
+    {
+        Assert.DoesNotMatch(@"BookSale\.Paid[^;]*PriceOf\(", Purchases);
+        InOrder(Purchases, "private PriceProblem? PriceProblemOf(", "= BookAccess.SoldAlone(items);", "FallbackReason.PricesMissing");
+        Assert.Equal(4, Regex.Matches(Purchases, @"BookAccess\.SoldAlone\(").Count); // the problem and the three places that note a read for the ledger and its retries
+    }
+
+    [Fact]
+    public void A_locked_book_only_Dino_Plus_has_shows_no_Buy_and_the_shelf_redraws_when_that_becomes_known() // Slice 793
+    {
+        string gallery = Source("GalleryPage.xaml.cs");
+
+        Assert.Contains("AutomationId=\"LapsedBuy\" IsVisible=\"{Binding ShowBuy}\"", Source("GalleryPage.xaml"));
+        Assert.Contains("public bool ShowBuy => !IsOnlyInPlus;", Source("StoryTile.cs"));
+        Assert.Contains("story => IsLockedOnlyInPlus(sales, story))", gallery);
+        Assert.Contains("(story.Id, LockedPillState(sales, story))", gallery);
+        Assert.Contains("IsLockedOnlyInPlus(sales, story) ? nameof(ShelfBuyEnd.OnlyInPlus)", gallery);
+    }
+
+    [Fact]
     public void The_read_after_a_redeem_is_not_one_that_ends_at_the_prices()
     {
         int redeem = Store.IndexOf("Task<LookupResult> RefreshAfterRedeemAsync()", StringComparison.Ordinal);

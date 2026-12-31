@@ -393,11 +393,11 @@
   <data name="Sub_GraceBody_Microsoft" xml:space="preserve"><value>Kaikki kirjat pysyvät avoinna {0} asti, kun Microsoft Store yrittää uudelleen. Tarkista maksutapasi, niin ne säilyvät.</value></data>
   <data name="Sub_FixPayment" xml:space="preserve"><value>Korjaa maksu</value></data>
   <data name="Sub_EndedTitle" xml:space="preserve"><value>Tilauksesi päättyi</value></data>
-  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 kirja hyllylläsi on lukittu ja piilotettu lapseltasi. Tilaa uudelleen tai osta se, minkä haluat säilyttää.</value></data>
-  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>{0} kirjaa hyllylläsi on lukittu ja piilotettu lapseltasi. Tilaa uudelleen tai osta ne, jotka haluat säilyttää.</value></data>
+  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 kirja hyllylläsi on lukittu ja piilotettu lapseltasi. Tilaa uudelleen. Osan kirjoista voi myös ostaa omaksi.</value></data>
+  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>{0} kirjaa hyllylläsi on lukittu ja piilotettu lapseltasi. Tilaa uudelleen. Osan kirjoista voi myös ostaa omaksi.</value></data>
   <data name="Sub_BannerTitle" xml:space="preserve"><value>Tilauksesi päättyi</value></data>
-  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} kirjaa on lukittu. Lapsesi ei näe niitä. Tilaa uudelleen tai osta ne, jotka haluat säilyttää.</value></data>
-  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 kirja on lukittu. Lapsesi ei näe sitä. Tilaa uudelleen tai osta se, minkä haluat säilyttää.</value></data>
+  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} kirjaa on lukittu. Lapsesi ei näe niitä. Tilaa uudelleen. Osan kirjoista voi myös ostaa omaksi.</value></data>
+  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 kirja on lukittu. Lapsesi ei näe sitä. Tilaa uudelleen. Osan kirjoista voi myös ostaa omaksi.</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>Katso tilaukset kaupasta</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>Osta · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>Tilausta ei voi tarkistaa</value></data>

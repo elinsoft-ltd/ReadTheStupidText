@@ -371,11 +371,11 @@
   <data name="Sub_GraceBody_Microsoft" xml:space="preserve"><value>Microsoft Store yeniden denerken her kitap {0} tarihine kadar açık kalır. Açık kalmaları için ödeme yönteminizi kontrol edin.</value></data>
   <data name="Sub_FixPayment" xml:space="preserve"><value>Ödemeyi düzelt</value></data>
   <data name="Sub_EndedTitle" xml:space="preserve"><value>Aboneliğiniz sona erdi</value></data>
-  <data name="Sub_EndedBody_One" xml:space="preserve"><value>Rafınızdaki 1 kitap kilitli ve çocuğunuzdan gizli. Yeniden abone olun ya da saklamak istediğiniz kitabı satın alın.</value></data>
-  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>Rafınızdaki {0} kitap kilitli ve çocuğunuzdan gizli. Yeniden abone olun ya da saklamak istediklerinizi satın alın.</value></data>
+  <data name="Sub_EndedBody_One" xml:space="preserve"><value>Rafınızdaki 1 kitap kilitli ve çocuğunuzdan gizli. Yeniden abone olun. Bazı kitapları satın alıp saklayabilirsiniz.</value></data>
+  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>Rafınızdaki {0} kitap kilitli ve çocuğunuzdan gizli. Yeniden abone olun. Bazı kitapları satın alıp saklayabilirsiniz.</value></data>
   <data name="Sub_BannerTitle" xml:space="preserve"><value>Aboneliğiniz sona erdi</value></data>
-  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} kitap kilitli. Çocuğunuz onları görmüyor. Yeniden abone olun ya da saklamak istediklerinizi satın alın.</value></data>
-  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 kitap kilitli. Çocuğunuz onu görmüyor. Yeniden abone olun ya da saklamak istediğiniz kitabı satın alın.</value></data>
+  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} kitap kilitli. Çocuğunuz onları görmüyor. Yeniden abone olun. Bazı kitapları satın alıp saklayabilirsiniz.</value></data>
+  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 kitap kilitli. Çocuğunuz onu görmüyor. Yeniden abone olun. Bazı kitapları satın alıp saklayabilirsiniz.</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>Planları Mağaza’da gör</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>Satın al · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>Aboneliğiniz kontrol edilemiyor</value></data>
