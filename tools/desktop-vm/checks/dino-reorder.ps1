@@ -6,6 +6,7 @@
 #   3 a 1 s mouse hold on a cover opens the layer
 #   4 drag the 2nd tile before the 1st, Enter = Done: the shelf order changed, and it survives an app restart (kill + relaunch)
 #   5 drag again, Cancel button: the shelf order is unchanged
+#   788-* every way a drag can end leaves every cover drawn, counted from pixels; the lost-end stages use the test package's reorder-lost-end hook. A stage that could not run is NOT RUN and fails the check.
 # Order is read from the StoryTileTitle labels sorted by position. Only two test books are picked in dino-launch, so the brief's 6-book order (1,2,5,3,4,6) is a 2-book swap here.
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 . "$PSScriptRoot\_lib.ps1"
@@ -114,11 +115,14 @@ function Drag-Tile {
 
 function Add-Result {
     param([string] $Name, [scriptblock] $Body)
+    # A body that could not do its stage throws "NOT RUN: <why>": recorded as NOT RUN, which fails the check like a FAIL (Slice 788: a stage that did not run was listed as PASS).
     try { $detail = & $Body; $script:Results += "PASS $Name $detail" }
     catch {
+        $why = $_.Exception.Message
         $ui = ''
         try { $ui = (Get-VisibleNames (Get-DinoWindow) 25) -join ' / ' } catch { $ui = 'no window' }
-        $script:Results += "FAIL $Name $($_.Exception.Message) UI: $ui"
+        $verdict = if ($why -like 'NOT RUN:*') { 'NOT RUN' } else { 'FAIL' }
+        $script:Results += "$verdict $Name $($why -replace '^NOT RUN:\s*', '') UI: $ui"
         try { if (Get-Hint) { Press-Key $VkEscape } } catch { }
     }
 }
@@ -238,7 +242,11 @@ function Open-Reorder-FromSheet {
 
 $SettleMs = 2500          # Slice 788: the wiggle and the drop animation settle before the covers are counted
 $DrawnShare = 0.5         # a cover is drawn when at least this share of its middle differs from the background
-$ColourDelta = 24         # per channel, against the background beside the tile
+$ColourDelta = 24         # per channel, against the background beside the tile; the lit spot left where a cover is missing (Brand at 14% on Sand) differs by 21-22, so it must stay above that
+$LostEndSettleMs = 4000   # a drag that lost its end: the app shows the cover again up to 2 s after the last drag-over (1.5 s quiet, looked at every 0.5 s), then the slide ends
+$LostEndRequestFile = 'reorder-lost-end.request'   # ReorderLostEndHook.cs, in a -p:DinoTestBooks=true package only
+$QuickHoldMs = 200        # the second lift of a lost-end stage comes at once, before the app's own watch can show the first cover
+$SmallWidthDp = 820; $SmallHeightDp = 600   # a window smaller than the screen (the app's own minimum is 800 x 560 dp)
 
 function Get-ScreenBitmap {
     Add-Type -AssemblyName System.Drawing
@@ -251,7 +259,7 @@ function Get-ScreenBitmap {
 
 function Count-DrawnCovers {
     # $Ids: the AutomationId of the tile titles. A cover is the area right above its title, as wide as the title; its middle is compared with the background taken between the first two tiles of the first row (sand in the layer, cream on the shelf).
-    # Returns @{ Wanted; Found }: Wanted = the tiles UIA lists, Found = the covers whose middle is drawn.
+    # Returns @{ Wanted; Found; Shares }: Wanted = the tiles UIA lists, Found = the covers whose middle is drawn, Shares = the drawn share of each, in reading order.
     param([string] $Id)
     $cond = New-Object System.Windows.Automation.PropertyCondition($script:AutomationElement::AutomationIdProperty, $Id)
     $rects = @(foreach ($e in (Get-DinoWindow).FindAll($script:TreeScope::Descendants, $cond)) { $r = $e.Current.BoundingRectangle; if (-not $r.IsEmpty) { $r } })
@@ -262,6 +270,7 @@ function Count-DrawnCovers {
         $gapX = [int](($sorted[0].X + $sorted[0].Width + $sorted[1].X) / 2); $gapY = [int]($sorted[0].Y - $sorted[0].Width / 2)
         $bg = $bmp.GetPixel($gapX, $gapY)
         $found = 0
+        $shares = @()
         foreach ($r in $sorted) {
             $left = [int]($r.X + $r.Width * 0.2); $right = [int]($r.X + $r.Width * 0.8); $top = [int]($r.Y - $r.Width * 0.9); $bottom = [int]($r.Y - $r.Width * 0.3)
             $diff = 0; $all = 0
@@ -269,26 +278,28 @@ function Count-DrawnCovers {
                 $p = $bmp.GetPixel($x, $y); $all++
                 if ([math]::Abs($p.R - $bg.R) -gt $ColourDelta -or [math]::Abs($p.G - $bg.G) -gt $ColourDelta -or [math]::Abs($p.B - $bg.B) -gt $ColourDelta) { $diff++ }
             } }
-            if ($all -gt 0 -and ($diff / $all) -ge $DrawnShare) { $found++ }
+            $share = if ($all -gt 0) { $diff / $all } else { 0 }
+            $shares += [math]::Round($share, 2)
+            if ($share -ge $DrawnShare) { $found++ }
         }
-        return @{ Wanted = $sorted.Count; Found = $found }
+        return @{ Wanted = $sorted.Count; Found = $found; Shares = ($shares -join ' ') }
     } finally { $bmp.Dispose() }
 }
 
 function Assert-AllDrawn {
-    param([string] $Stage, [string] $Id)
-    Start-Sleep -Milliseconds $SettleMs
+    param([string] $Stage, [string] $Id, [int] $WaitMs = $SettleMs)
+    Start-Sleep -Milliseconds $WaitMs
     $c = Count-DrawnCovers $Id
-    if ($c.Found -ne $c.Wanted) { throw "${Stage}: wanted $($c.Wanted) drawn covers, found $($c.Found) ($Id)" }
+    if ($c.Found -ne $c.Wanted) { throw "${Stage}: wanted $($c.Wanted) drawn covers, found $($c.Found) ($Id, drawn shares $($c.Shares))" }
     return "${Stage}: wanted $($c.Wanted), found $($c.Found)"
 }
 
 function Start-DragOn {
-    param($From)   # press on the cover, wait for the lift, then move a little so the system drag starts
+    param($From, [int] $HoldMs = 700)   # press on the cover, wait for the lift, then move a little so the system drag starts
     Move-MouseTo $From.X $From.Y
     Start-Sleep -Milliseconds 300
     [Win32.Mouse]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
-    Start-Sleep -Milliseconds 700
+    Start-Sleep -Milliseconds $HoldMs
     foreach ($i in 1..6) { Move-MouseTo ($From.X + 10 * $i) $From.Y; Start-Sleep -Milliseconds 60 }
 }
 function Release-Mouse { [Win32.Mouse]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 500 }
@@ -315,26 +326,135 @@ function Get-OutsidePoint {
     return $null
 }
 
+function Set-SmallWindow {
+    # Makes the window smaller than the screen, at the screen's left top; returns what Reset-Window needs to put it back.
+    Initialize-NativeWindow
+    $w = Get-DinoWindow
+    $handle = [IntPtr]$w.Current.NativeWindowHandle
+    $pattern = $w.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern)
+    $saved = @{ Handle = $handle; Maximized = ($pattern.Current.WindowVisualState -eq [System.Windows.Automation.WindowVisualState]::Maximized) }
+    [NativeWindow]::Restore($handle)
+    $saved.Client = [NativeWindow]::Client($handle)
+    $saved.Outer = (Get-DinoWindow).Current.BoundingRectangle
+    $scale = Get-DisplayScale
+    $area = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+    [NativeWindow]::SizeClient($handle, $area.X, $area.Y, [int]($SmallWidthDp * $scale), [int]($SmallHeightDp * $scale)) | Out-Null
+    Start-Sleep -Milliseconds 1500   # the grid lays out again
+    return $saved
+}
+
+function Reset-Window {
+    param($Saved)
+    [NativeWindow]::SizeClient($Saved.Handle, [int]$Saved.Outer.X, [int]$Saved.Outer.Y, $Saved.Client[2], $Saved.Client[3]) | Out-Null
+    if ($Saved.Maximized) { (Get-DinoWindow).GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).SetWindowVisualState([System.Windows.Automation.WindowVisualState]::Maximized) }
+    Start-Sleep -Milliseconds 1000
+}
+
+function Test-ReleaseOutside {
+    # The window is made smaller first (the VM's own window fills the screen, so there was no place outside it), and put back afterwards.
+    $saved = Set-SmallWindow
+    try {
+        $out = Get-OutsidePoint
+        if (-not $out) { throw 'NOT RUN: the window still fills the screen above the taskbar after it was made smaller, no place outside it to release' }
+        $t = Get-LayerTiles
+        Start-DragOn $t[0]; Move-DragTo $out.X $out.Y; Release-Mouse
+        return ((Assert-AllDrawn 'release-outside-window' 'ReorderTileTitle') + ", released at $($out.X),$($out.Y)")
+    } finally { Reset-Window $saved }
+}
+
+function Test-FocusLeftApp {
+    # True when the window in front belongs to another process than Dino Reader (no window in front counts as not known, so false).
+    $pidOut = [uint32]0
+    [Win32.ForePid]::GetWindowThreadProcessId([Win32.ForePid]::GetForegroundWindow(), [ref]$pidOut) | Out-Null
+    return ($pidOut -ne 0 -and @(Get-Process DinoReader.App -ErrorAction SilentlyContinue | ForEach-Object Id) -notcontains [int]$pidOut)
+}
+
+function Move-FocusAway {
+    # Gives the taskbar the focus while the button is down; false when Dino Reader kept it.
+    foreach ($i in 1..5) {
+        [NativeKeys]::SetForegroundWindow((Get-TaskbarElement).Current.NativeWindowHandle) | Out-Null
+        Start-Sleep -Milliseconds 400
+        if (Test-FocusLeftApp) { return $true }
+    }
+    return $false
+}
+
+function Test-EscDuringDrag {
+    # Esc during a drag closes the whole mode (it is Cancel), so the covers are counted on the shelf; a mode that stayed open is counted in the mode.
+    param($Tiles)
+    Start-DragOn $Tiles[1]; Move-DragTo ($Tiles[0].X) ($Tiles[0].Y); Press-Key $VkEscape
+    Start-Sleep -Milliseconds 500
+    Release-Mouse
+    try { Wait-ReorderClosed } catch { return (Assert-AllDrawn 'esc-during-drag, the mode stayed open' 'ReorderTileTitle') }
+    Wait-Until { (Get-ShelfOrder).Count -ge 2 } 15 'tiles not shown on the shelf after Esc' | Out-Null
+    return (Assert-AllDrawn 'esc-during-drag, the mode closed, on the shelf' 'StoryTileTitle')
+}
+
+function Send-LostEnd {
+    # Turns the app's reorder-lost-end hook on or off and waits for its answer in window-trace.log (only lines written after the request count).
+    param([string] $Text)
+    $from = (Get-TraceLines).Count
+    Set-Content -Path (Join-Path (Split-Path (Get-TracePath)) $LostEndRequestFile) -Value $Text
+    $line = Wait-Until { Get-TraceLines | Select-Object -Skip $from | Where-Object { $_ -match 'HOOK reorder-lost-end (ok|failed)' } | Select-Object -Last 1 } 15 'CHECK ERROR (not an app failure): the reorder-lost-end hook wrote no answer (is the package a -p:DinoTestBooks=true build with the hook?)'
+    if ($line -notlike "*HOOK reorder-lost-end ok $Text") { throw "CHECK ERROR (not an app failure): $line" }
+    return "hook $Text"
+}
+
+function Assert-EndsLost {
+    # The hook's own lines since line $From must show $Drags started drags and as many ignored drag ends, else the covers that follow prove nothing.
+    param([int] $From, [int] $Drags)
+    $lines = @()
+    foreach ($i in 1..10) {
+        $lines = @(Get-TraceLines | Select-Object -Skip $From)
+        $starts = @($lines -match 'HOOK reorder-lost-end drag start \d+$').Count
+        $ends = @($lines -match 'HOOK reorder-lost-end dropped drop-completed$').Count
+        if ($starts -ge $Drags -and $ends -ge $Drags) { break }
+        Start-Sleep -Milliseconds 300
+    }
+    $drops = @($lines -match 'HOOK reorder-lost-end dropped drop$').Count
+    $seen = "hook lines: $starts drag start(s), $drops drop(s) and $ends drag end(s) ignored"
+    if ($starts -ne $Drags -or $ends -ne $Drags) { throw "CHECK ERROR (not an app failure): wanted $Drags drag(s) started and ended with the end ignored; $seen" }
+    return $seen
+}
+
+function Test-LostEnd {
+    # One or two drags whose both end events the app never hears: every cover must be drawn again in the mode, and after Done on the shelf. With two drags the second lift comes straight after the first release.
+    param([int] $Drags)
+    Enter-ReorderLayer
+    try {
+        $t = Get-LayerTiles
+        $from = (Get-TraceLines).Count
+        Start-DragOn $t[1]; Move-DragTo ($t[0].X) ($t[0].Y)
+        [Win32.Mouse]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)   # no wait: the next lift comes at once
+        if ($Drags -gt 1) { Start-DragOn $t[1] $QuickHoldMs; Move-DragTo ($t[0].X) ($t[0].Y); Release-Mouse }   # the first drag moved its book to the first spot, so the second spot holds the other book
+        $notes = @(Assert-EndsLost $from $Drags)
+        $lost = $false
+        try { $notes += Assert-AllDrawn 'in the mode' 'ReorderTileTitle' $LostEndSettleMs } catch { $lost = $true; $notes += $_.Exception.Message }
+        Press-Key $VkEnter
+        Wait-ReorderClosed
+        Wait-Until { (Get-ShelfOrder).Count -ge 2 } 15 'tiles not shown on the shelf' | Out-Null
+        try { $notes += Assert-AllDrawn 'after Done on the shelf' 'StoryTileTitle' } catch { $lost = $true; $notes += $_.Exception.Message }
+        if ($lost) { throw ($notes -join '; ') }
+        return ($notes -join '; ')
+    } finally {
+        if (Get-Hint) { Press-Key $VkEscape; try { Wait-ReorderClosed } catch { } }
+    }
+}
+
 function Test-DragEnd {
     param([string] $Way)
     Enter-ReorderLayer
     try {
+        if ($Way -eq 'release-outside-window') { return (Test-ReleaseOutside) }
         $t = Get-LayerTiles
+        if ($Way -eq 'esc-during-drag') { return (Test-EscDuringDrag $t) }
         switch ($Way) {
             'drop-other-spot' { Drag-Tile $t[1] $t[0] }
             'drop-own-spot' { Start-DragOn $t[0]; Move-DragTo ($t[0].X) ($t[0].Y); Release-Mouse }
-            'release-outside-window' {
-                $out = Get-OutsidePoint
-                if (-not $out) { return 'not run: the window fills the screen above the taskbar, no place outside it to release (wanted and found: not counted)' }
-                Start-DragOn $t[0]; Move-DragTo $out.X $out.Y; Release-Mouse
-            }
-            'esc-during-drag' { Start-DragOn $t[1]; Move-DragTo ($t[0].X) ($t[0].Y); Press-Key $VkEscape; Start-Sleep -Milliseconds 500; Release-Mouse }
             'focus-lost-during-drag' {
                 Start-DragOn $t[1]; Move-DragTo ($t[0].X) ($t[0].Y)
-                [NativeKeys]::SetForegroundWindow((Get-TaskbarElement).Current.NativeWindowHandle) | Out-Null   # another window takes the focus while the button is down
-                Start-Sleep -Milliseconds 800
-                Release-Mouse
-                Focus-DinoWindow
+                try { $left = Move-FocusAway } finally { Release-Mouse; Focus-DinoWindow }
+                if (-not $left) { throw 'NOT RUN: Dino Reader kept the focus during the drag, so no focus was lost' }
             }
             'second-drag-at-once' { Drag-Tile $t[1] $t[0]; $t2 = Get-LayerTiles; Start-DragOn $t2[0]; Move-DragTo ($t2[1].X) ($t2[1].Y); Release-Mouse }
         }
@@ -442,8 +562,13 @@ Invoke-Check -ResultFile $ResultFile -Body {
     }
     Add-Result '788-done-after-drag' { Test-CloseAfterDrag 'Done' }
     Add-Result '788-cancel-after-drag' { Test-CloseAfterDrag 'Cancel' }
+    # The VM always delivers both end events of a drag, so the loss itself is made with the test package's hook; its lines prove each drag started and its end was ignored.
+    Add-Result '788-lost-end-switch-on' { Send-LostEnd 'on' }
+    Add-Result '788-lost-end' { Test-LostEnd 1 }
+    Add-Result '788-lost-end-second-lift' { Test-LostEnd 2 }
+    Add-Result '788-lost-end-switch-off' { Send-LostEnd 'off' }
     $tail = @(Get-TraceLines | Select-Object -Last 25) -join ' // '
     $text = ($script:Results -join "`n") + "`nTRACE-TAIL: $tail"
-    if ($script:Results | Where-Object { $_ -like 'FAIL*' }) { throw $text }
+    if ($script:Results | Where-Object { $_ -like 'FAIL*' -or $_ -like 'NOT RUN*' }) { throw $text }
     $text
 }

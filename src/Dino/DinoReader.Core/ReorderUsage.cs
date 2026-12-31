@@ -189,7 +189,7 @@ public readonly record struct CoverLift(int Serial, string? RestoreId);
 /// <summary>
 /// Slice 788: which cover the system drag (Windows) has hidden, as a pure state machine (no MAUI). The view hides the lifted cover 100 ms after the lift and shows it again only when the drag ends; when Windows
 /// sends neither Drop nor DropCompleted the cover would stay hidden. Every way out goes through here: a normal end (<see cref="End"/>, never counted), a lost end (<see cref="Abandon"/>: the next lift, the mode closing,
-/// the window losing focus, a drag that went quiet with the pointer up, counted once per cover that had to be shown again) and the delayed hide (<see cref="ShouldHide"/>, true only for the drag that is still going on).
+/// the gallery leaving the screen, a drag that went quiet with the pointer up (a focus loss ends here), counted once per cover that had to be shown again) and the delayed hide (<see cref="ShouldHide"/>, true only for the drag that is still going on).
 /// A late or doubled end finds no drag and does nothing.
 /// </summary>
 public sealed class ShelfCoverGuard

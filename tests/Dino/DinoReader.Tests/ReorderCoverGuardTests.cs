@@ -43,7 +43,7 @@ public sealed class ReorderCoverGuardTests
         CoverLift lift = guard.Lift("a", 0);
         Assert.True(guard.ShouldHide(lift.Serial));
         Assert.Equal("a", guard.HiddenId);
-        Assert.Equal("a", guard.Abandon()); // the mode closes, or the next lift, or focus is lost
+        Assert.Equal("a", guard.Abandon()); // the mode closes, or the next lift, or the drag went quiet
         Assert.Null(guard.HiddenId);
         Assert.Equal(1, guard.Restored);
     }
@@ -120,7 +120,7 @@ public sealed class ReorderCoverGuardTests
 
         Assert.Contains("RestoreHiddenCover();", SourceText.BodyOf(source, "Close")); // the mode closing: Done, Cancel, an auto-lock
         Assert.Contains("RestoreHiddenCover();", SourceText.BodyOf(source, "StartDrag")); // the next lift
-        Assert.Contains("AbandonDrag();", SourceText.BodyOf(source, "StopFrames")); // the window lost focus
+        Assert.Contains("AbandonDrag();", SourceText.BodyOf(source, "StopFrames")); // the gallery left the screen
         Assert.Contains("_cover.IsLost(", SourceText.BodyOf(source, "StartCoverWatch")); // the pointer released with no end event
         Assert.Contains("_cover.ShouldHide(lift.Serial)", SourceText.BodyOf(source, "StartDrag"));
         Assert.Contains("_cover.End();", SourceText.BodyOf(source, "EndDrag"));
