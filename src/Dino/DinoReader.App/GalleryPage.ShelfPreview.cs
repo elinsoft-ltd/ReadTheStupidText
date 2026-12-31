@@ -174,7 +174,7 @@ public partial class GalleryPage
 		await (result switch
 		{
 			ShelfTapResult.OpenPreview => _busy.RunAsync(() => OpenShelfPreviewAsync(item!)),
-			ShelfTapResult.Download => DownloadAndOpenAsync(item!),
+			ShelfTapResult.Download => _busy.RunAsync(() => DownloadAndOpenAsync(item!)), // Slice 794: inside the page's busy guard, as the preview is
 			_ => SayPreviewUnavailable(),
 		});
 	}
@@ -268,15 +268,20 @@ public partial class GalleryPage
 		try
 		{
 			DownloadOutcome outcome = await Background.AddFromStoreAsync(item, new Progress<double>(), null, CancellationToken.None);
+			if (outcome == DownloadOutcome.Failed && _appeared)
+			{
+				_lockOverlay.ShowToast(AppResources.Preview_Failed); // Slice 794: a failed download says so, in the calm line the preview uses
+			}
+
 			if (outcome != DownloadOutcome.Done || !_appeared || _mode.IsGrownUp)
 			{
 				return;
 			}
 
 			Story? landed = (await _library.ListAsync()).FirstOrDefault(story => string.Equals(story.SourceId, item.Id, StringComparison.OrdinalIgnoreCase));
-			if (landed is not null && ShelfFreeForSwap())
+			if (landed is not null && ShelfFreeForSwap(busy: false)) // this call holds the busy guard itself
 			{
-				await _busy.RunAsync(() => ReadFromShelfAsync(landed));
+				await ReadFromShelfAsync(landed); // already inside the busy guard of the tap that started the download
 			}
 		}
 		finally
