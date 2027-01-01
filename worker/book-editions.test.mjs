@@ -10,6 +10,8 @@ import { fakeBucket, filledTables, quietly, sqliteD1 } from "./book-list-support
 import { runBookSync } from "./book-sync.ts";
 import { serveObject } from "./downloads.ts";
 import { handleStories } from "./stories.ts";
+import { loadTracks } from "./sonos/catalogue.ts";
+import { readFileSync } from "node:fs";
 
 const idOf = (n) => n.toString(16).padStart(32, "0");
 const [A, B, C] = [1, 2, 3].map(idOf);
@@ -232,6 +234,30 @@ test("what meta.json says now is always a candidate: a stale edition file (a lan
   const story = storyOf(await silent(() => list({ DOWNLOADS: bucket, STATS: db }, "/api/stories?schema=4")), A);
   assert.deepEqual(Object.keys(story.audio), ["en", "fa"]);
   assert.equal(story.version, 2);
+});
+
+test("review 1 #1: Sonos and Alexa read the newest books with their listening tracks, even when an app with no schema is given an older edition", async () => {
+  const withTrack = meta("Moon Fox", { version: 2, audio: { en: { ...pack(2, 4, [2, 3]), listenSeconds: 60 }, fa: pack(2, 4, [3]) } });
+  FILES[A].push("listen-en-v2.m4a");
+  const bucket = bucketWith({ [A]: withTrack }, { [A]: { [E1]: OLD_EDITION_A, [E2]: NEW_EDITION_A } });
+  bucket.objects.set(FIRST_APPS_KEY, JSON.stringify({ 1: "1.139.7", 2: "1.149.11", 3: "1.152.0", 4: "1.152.6" }));
+  bucket.objects.set(APP_CONFIG_KEY_FOR_TEST, JSON.stringify({ android: { minVersion: "1.150.0" }, ios: { minVersion: "1.150.0" }, windows: { minVersion: "1.150.0" } }));
+  const db = await filledTables(bucket, sqliteD1(), T1);
+  const env = { DOWNLOADS: bucket, STATS: db };
+  const apps = await silent(() => list(env, "/api/stories"));
+  assert.equal(storyOf(apps, A).version, 1, "the apps with no schema are given the older edition that all of them read");
+  assert.equal(storyOf(apps, A).audio.en.listenUrl, undefined);
+  const tracks = await silent(() => loadTracks(request(), env, "", serveObject));
+  assert.equal(tracks.some((track) => String(track.id ?? track.storyId ?? JSON.stringify(track)).includes(A)), true, "Sonos still lists the book's track");
+});
+
+test("review 1 #3: a book with no sound in any edition is not marked as needing a newer app", () => {
+  const e = (id, version) => ({ id, version, formatVersion: 1, bytes: null, hdBytes: null, quickBytes: null, preview: null, audio: {} });
+  assert.equal(pickFor([e("2", 2), e("1", 1)], [2]).kind, "as-is");
+});
+
+test("review 1 #2: the fill reads the newest books", () => {
+  assert.match(readFileSync(new URL("../.github/scripts/fill-editions.mjs", import.meta.url), "utf8"), /\?schema=latest/);
 });
 
 // ---- the plan (A5, decisions 5 and 13) ----

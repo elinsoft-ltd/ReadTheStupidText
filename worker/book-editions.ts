@@ -176,6 +176,7 @@ export type BookPick = { readonly kind: typeof Pick.Edition; readonly edition: E
  */
 export function pickFor(editions: readonly Edition[] | undefined, readers: readonly number[]): BookPick {
   if (editions === undefined || editions.length === 0) return { kind: Pick.AsIs };
+  if (editions.every((edition) => Object.keys(edition.audio).length === 0)) return { kind: Pick.AsIs }; // a book with no sound anywhere has nothing an app could fail to read
   const chosen = chooseEdition(editions, readers);
   if (chosen !== null) return { kind: Pick.Edition, edition: chosen };
   const someone = readers.some((reader) => chooseEdition(editions, [reader]) !== null);

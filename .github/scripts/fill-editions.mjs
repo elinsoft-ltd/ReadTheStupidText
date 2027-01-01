@@ -85,7 +85,7 @@ function valueOf(args, flag) {
 async function main(args) {
     const apply = args.includes('--apply');
     const file = valueOf(args, '--live-file');
-    const body = file === null ? await (await fetch(`${process.env.STORE_API_URL || STORE_API_URL}?t=${Date.now()}`, { signal: AbortSignal.timeout(60_000) })).json() : JSON.parse(readFileSync(file, 'utf8'));
+    const body = file === null ? await (await fetch(`${process.env.STORE_API_URL || STORE_API_URL}?schema=latest&t=${Date.now()}`, { signal: AbortSignal.timeout(60_000) })).json() : JSON.parse(readFileSync(file, 'utf8'));
     const allowed = (valueOf(args, '--allowed') ?? DEFAULT_ALLOWED.join(',')).split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0);
     const plan = planFill(body, allowed, valueOf(args, '--book'));
     for (const line of reportLines(plan, apply)) console.log(line);
