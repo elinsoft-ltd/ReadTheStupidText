@@ -13,7 +13,7 @@ $commonPath = Join-Path $PSScriptRoot '_common.ps1'
 $errors = $null
 $ast = [System.Management.Automation.Language.Parser]::ParseFile($commonPath, [ref]$null, [ref]$errors)
 if (@($errors).Count -gt 0) { Write-Host "FAIL: _common.ps1 does not parse: $($errors[0].Message)"; exit 1 }
-foreach ($name in 'Get-ProcessorProblem', 'Test-CheckCold') {
+foreach ($name in 'Get-ProcessorProblem', 'Test-CheckCold', 'Test-CheckRestart') {
     $definition = $ast.Find({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }, $true)
     if (-not $definition) { Write-Host "FAIL: $name is not defined in _common.ps1"; exit 1 }
     . ([scriptblock]::Create($definition.Extent.Text))
@@ -33,6 +33,10 @@ try {
     Set-Content -Path (Join-Path $tmp 'warm.ps1') -Value "# after: dino-launch`nparam()"
     Assert-Equal 'a cold-start header is read' $true (Test-CheckCold (Join-Path $tmp 'cold.ps1'))
     Assert-Equal 'no header is not cold' $false (Test-CheckCold (Join-Path $tmp 'warm.ps1'))
+    # Slice 777 part B: the restart header.
+    Set-Content -Path (Join-Path $tmp 'restart.ps1') -Value "# after: dino-launch`n# restart-before`nparam()"
+    Assert-Equal 'a restart-before header is read' $true (Test-CheckRestart (Join-Path $tmp 'restart.ps1'))
+    Assert-Equal 'no header means no restart' $false (Test-CheckRestart (Join-Path $tmp 'warm.ps1'))
 } finally { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
 
 $invoke = Get-Content (Join-Path $PSScriptRoot 'Invoke-DesktopTest.ps1') -Raw
@@ -44,6 +48,8 @@ Assert-Equal 'a cold boot waits for the desktop' $true ($invoke -match 'if \(\$P
 Assert-Equal 'the desktop wait stops on a paused VM' $true ($common -match '(?s)function Wait-GuestDesktop \{(?:(?!\nfunction ).)*?\bAssert-VmNotPaused\b')
 Assert-Equal 'without -Processors the restore starts the VM as before' $true ($invoke -match 'else \{ Restore-CleanCheckpoint -Start -Quiet \}')
 Assert-Equal 'the real check carries the cold-start header' $true (Test-CheckCold (Join-Path $PSScriptRoot 'checks\dino-start-time.ps1'))
+Assert-Equal 'the trial notice restart check carries the restart header' $true (Test-CheckRestart (Join-Path $PSScriptRoot 'checks\dino-trial-reminder-restart.ps1'))
+Assert-Equal 'a restart-before check runs in the session of the new boot' $true ($invoke -match 'if \(Test-CheckRestart [^\r\n]+\) \{ \$session = Restart-Guest -Session \$session -Credential \$credential \}')
 
 # Item 6: the two checks look for the start picture by the names the app uses.
 $repo = Split-Path (Split-Path $PSScriptRoot)

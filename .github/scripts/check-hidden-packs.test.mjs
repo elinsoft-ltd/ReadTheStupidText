@@ -1,8 +1,10 @@
 // Slice 801 part C: the guard that stops a publish from hiding a sound language from a reader the app minimum still allows. No network, no git: every input is passed in.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
-import { allowedReaders, check, exceptionsFrom, hiddenProblems, minimumsFromConfig, readersByTag } from './check-hidden-packs.mjs';
+import { allowedReaders, check, exceptionsFrom, hiddenProblems, minimumsFromConfig, readersByTag, schemaAtTag } from './check-hidden-packs.mjs';
 
 const live = JSON.parse(readFileSync(new URL('./check-hidden-packs.live.json', import.meta.url), 'utf8'));
 const trackedExceptions = readFileSync(new URL('../../tools/dino/reader-schema/hidden-packs.json', import.meta.url), 'utf8');
@@ -121,4 +123,97 @@ test('check() stops when the config or the list cannot be read', async () => {
   const failing = async () => ({ ok: false, status: 503, json: async () => ({}) });
   const args = ['--reader-verdict', new URL('./check-hidden-packs.live.json', import.meta.url).pathname, '--live-file', new URL('./check-hidden-packs.live.json', import.meta.url).pathname];
   await assert.rejects(check(args, { fetchFn: failing, wait: async () => {}, tags: () => [], schema: () => null }), /could not be read after 3 tries|No dino-v|names no pack/);
+});
+
+// ---- Slice 801 C6: a failed git read stops the check ----
+
+const gitRunner = (answers) => (_cmd, args) => {
+  const answer = answers[args[0]];
+  if (answer instanceof Error) throw answer;
+  return answer;
+};
+
+test('C6: a tag that holds no ReaderSchema.cs is reader 1, a tag that holds it is read', () => {
+  assert.equal(schemaAtTag('dino-v1.0.0', gitRunner({ 'ls-tree': '', show: 'never' })), null);
+  assert.equal(schemaAtTag('dino-v1.2.0', gitRunner({ 'ls-tree': 'src/x.cs\n', show: 'public const int Version = 3;' })), 'public const int Version = 3;');
+});
+
+test('C6: a failing git command throws, naming the tag and saying the publish stops', () => {
+  assert.throws(() => schemaAtTag('dino-v1.2.0', gitRunner({ 'ls-tree': new Error('fatal: bad object') })), /dino-v1\.2\.0.*publish stops/s);
+  assert.throws(() => schemaAtTag('dino-v1.2.0', gitRunner({ 'ls-tree': 'src/x.cs\n', show: new Error('fatal: cannot read') })), /dino-v1\.2\.0.*publish stops/s);
+});
+
+test('C6: a ReaderSchema.cs with no readable version throws instead of counting as reader 1', () => {
+  assert.throws(() => readersByTag(['dino-v1.2.0'], () => 'public const string Nothing = "x";'), /dino-v1\.2\.0.*publish stops/s);
+});
+
+// ---- Slice 801 C7: the meta.json to be sent ----
+
+const ID = live.books[0].id;
+const liveAudio = Object.keys(live.books[0].audio);
+const exceptionsFile = new URL('../../tools/dino/reader-schema/hidden-packs.json', import.meta.url).pathname;
+const CHECK_OPTIONS = { tags: () => Object.keys(SCHEMA_AT).map((version) => `dino-v${version}`), schema: (tag) => schemaText(tag), wait: async () => {}, readBooks: () => contentOf([live.books[0]]) };
+const olderOf = (language) => live.books[0].audio[language].slice(1);
+const builtMeta = (languages) => JSON.stringify({ version: 1, audio: Object.fromEntries(languages.map((language) => [language, { version: 1, bytes: 10, 'Schema-version': CURRENT }])) });
+const verdictJson = (languages, readersOf) => JSON.stringify({ packs: languages.map((language) => ({ id: ID, stem: 'ali-baba', language, version: 1, readers: readersOf(language) })) });
+
+async function inTempFolder(metaText, verdictText, body) {
+  const dir = mkdtempSync(join(tmpdir(), 'hidden-meta-'));
+  const paths = { metaPath: join(dir, 'meta.json'), verdictPath: join(dir, 'verdict.json'), configPath: join(dir, 'config.json'), livePath: join(dir, 'live.json') };
+  writeFileSync(paths.metaPath, metaText);
+  writeFileSync(paths.verdictPath, verdictText);
+  writeFileSync(paths.configPath, JSON.stringify(config('1.140.4', '1.140.4', '1.149.0')));
+  writeFileSync(paths.livePath, JSON.stringify({ stories: liveStories([live.books[0]]) }));
+  try { return await body(paths); } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+const metaArgs = ({ metaPath, verdictPath, configPath, livePath }, id = ID) => ['--meta', metaPath, '--id', id, '--reader-verdict', verdictPath, '--live-file', livePath, '--config-file', configPath, '--exceptions', exceptionsFile];
+
+test('meta mode: the verdict older readers are written into the file and it passes', async () => {
+  await inTempFolder(builtMeta(liveAudio), verdictJson(liveAudio, olderOf), async (paths) => {
+    assert.deepEqual(await check(metaArgs(paths), CHECK_OPTIONS), []);
+    assert.deepEqual(JSON.parse(readFileSync(paths.metaPath, 'utf8')).audio.en['Compatibility-Schema-Versions'], [1, 2, 3]);
+  });
+});
+
+test('meta mode: a language listed with no older readers fails', async () => {
+  await inTempFolder(builtMeta(liveAudio), verdictJson(liveAudio, (language) => (language === 'de' ? [] : olderOf(language))), async (paths) => {
+    const found = await check(metaArgs(paths), CHECK_OPTIONS);
+    assert.ok(found.length > 0);
+    assert.ok(found.every((text) => text.includes('(de)') && text.includes('meta.json to be sent')));
+  });
+});
+
+test('meta mode: a live language the file no longer holds fails', async () => {
+  const kept = liveAudio.filter((language) => language !== 'fr');
+  await inTempFolder(builtMeta(kept), verdictJson(kept, olderOf), async (paths) => {
+    const found = await check(metaArgs(paths), CHECK_OPTIONS);
+    assert.ok(found.length >= 3);
+    assert.ok(found.every((text) => text.includes('(fr)') && text.includes('no longer holds it')));
+  });
+});
+
+test('meta mode: a verdict that lacks a listed pack throws and leaves the file alone', async () => {
+  const metaText = builtMeta(liveAudio);
+  await inTempFolder(metaText, verdictJson(liveAudio.filter((language) => language !== 'de'), olderOf), async (paths) => {
+    await assert.rejects(check(metaArgs(paths), CHECK_OPTIONS), /does not hold sound pack de/);
+    assert.equal(readFileSync(paths.metaPath, 'utf8'), metaText);
+  });
+});
+
+test('meta mode: an id that is not a content book throws', async () => {
+  await inTempFolder(builtMeta(liveAudio), verdictJson(liveAudio, olderOf), async (paths) => {
+    await assert.rejects(check(metaArgs(paths, '0'.repeat(32)), CHECK_OPTIONS), /No content\/dino book has the id/);
+  });
+});
+
+test('upload-store-story.ps1 runs the guard before its first send or delete, -CheckOnly on a copy', () => {
+  const script = readFileSync(new URL('../../tools/dino/upload-store-story.ps1', import.meta.url), 'utf8');
+  const guardCall = script.indexOf('\nInvoke-HiddenPackGuard (Join-Path $folder');
+  assert.ok(guardCall > 0);
+  for (const later of ["\nif ($meta.access -eq 'paid') { Remove-PublicBook }", '\nif (-not $MetaOnly) {', "\nSend-Object 'meta.json'"]) assert.ok(guardCall < script.indexOf(later), later);
+  assert.ok(script.includes('Invoke-HiddenPackGuard $copy'), 'the dry run checks a temporary copy');
+  assert.ok(script.indexOf('GetUnresolvedProviderPathFromPSPath($MetaPath') > 0 && script.indexOf('GetUnresolvedProviderPathFromPSPath($MetaPath') < script.indexOf('Push-Location $repoRoot'), 'the meta path is made absolute before the folder changes');
+  assert.match(script, /check-schema \$stem --verdict \$verdict/);
+  assert.match(script, /check-hidden-packs\.mjs --reader-verdict \$verdict --meta \$MetaPath --id \$Id/);
+  assert.match(script, /the hidden-language guard did not run/);
 });

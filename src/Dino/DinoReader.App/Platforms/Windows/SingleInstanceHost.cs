@@ -57,8 +57,47 @@ internal static class SingleInstanceHost
 	private static void Own(AppInstance owner)
 	{
 		_owned = owner;
+		RouteToast(AppInstance.GetCurrent().GetActivatedEventArgs(), "start"); // Slice 777 part B: a start by a tap on the reminder toast
+		owner.Activated += (_, e) => RouteToast(e, "redirected"); // a tap on the reminder toast that a second start handed over
 		owner.Activated += (_, _) => TakeOverSecondStart(); // subscribed before Application.Start; the event's thread is not documented, so RequestShow moves to the UI queue
 	}
+
+	// Slice 777 part B: the reminder toast's launch text comes as a toast activation; it goes to the router, which waits for the window and the lock.
+	private static void RouteToast(AppActivationArguments? arguments, string how)
+	{
+		if (arguments is null)
+		{
+			TraceActivation(how, "kind=null reminder=False"); // documented: null for a kind the Windows App SDK does not carry
+			return;
+		}
+
+		try
+		{
+			bool reminder = arguments.Kind == ExtendedActivationKind.ToastNotification && arguments.Data is Windows.ApplicationModel.Activation.IToastNotificationActivatedEventArgs toast && toast.Argument == TrialReminderPlatform.TapKey;
+			TraceActivation(how, $"kind={arguments.Kind} data={DataName(arguments.Data)} reminder={reminder}");
+			if (reminder)
+			{
+				TrialReminderRouter.Receive();
+			}
+		}
+		catch (Exception ex)
+		{
+			// no-fallback: an activation that cannot be read is just a start of the app; the reminder's tap is then not followed
+			TraceActivation(how, $"unreadable {ex.GetType().Name} reminder=False");
+		}
+	}
+
+	// Probe B1: which activation a press of the reminder really brings (no document says); only the test package writes it.
+	[Conditional("DINO_TEST_BOOKS")]
+	private static void TraceActivation(string how, string what) => WindowTrace.Write($"ACTIVATION {how} {what}");
+
+	// The runtime class when the projection knows it, else the .NET type. A launch also says its text, which is where a toast press without a registered activator may end up.
+	private static string DataName(object? data) => data switch
+	{
+		null => "none",
+		Windows.ApplicationModel.Activation.ILaunchActivatedEventArgs launch => $"{data.GetType().Name} argument='{launch.Arguments}'",
+		_ => data.GetType().FullName ?? "unknown",
+	};
 
 	// Activated is raised for a redirected start only, never for this process's own.
 	private static void TakeOverSecondStart()

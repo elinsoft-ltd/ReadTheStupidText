@@ -411,6 +411,116 @@ public class SubscriptionAccessTests
         Assert.Equal(SubscriptionState.Trial, SubscriptionAccess.Merge(trial, new SubscriptionAnswer.Worker(1, "active", trial.EndsAt), Now)!.State);
     }
 
+    // Slice 777 part B: on Android the phone says only "active"; the Worker says whether it is the free trial and whether it was cancelled.
+    private static readonly TimeSpan TrialLeft = TimeSpan.FromDays(7);
+
+    private static SubscriptionRecord AndroidTrial(bool renews = true)
+    {
+        SubscriptionRecord bought = SubscriptionAccess.Merge(null, Device(SubscriptionState.Active), Now)!;
+        return SubscriptionAccess.Merge(bought, new SubscriptionAnswer.Worker(bought.ReadNumber, "active", Now + TrialLeft, Trial: true, AutoRenew: renews), Now)!;
+    }
+
+    private static SubscriptionRecord Answered(SubscriptionRecord held, string state = "active", bool? trial = null, bool? renews = null, DateTimeOffset? ends = null) =>
+        SubscriptionAccess.Merge(held, new SubscriptionAnswer.Worker(held.ReadNumber, state, ends ?? held.EndsAt, trial, renews), Now)!;
+
+    [Fact]
+    public void AnAndroidPurchase_IsATrial_OnceTheWorkerSaysSo()
+    {
+        SubscriptionRecord trial = AndroidTrial();
+        Assert.Equal((SubscriptionState.Trial, true, Now + TrialLeft, false), (trial.State, trial.Confirmed, trial.EndsAt, trial.AutoRenewOff));
+    }
+
+    [Fact]
+    public void AnOldWorkerThatDoesNotSay_LeavesAnAndroidPurchaseActive_AsToday()
+    {
+        SubscriptionRecord bought = SubscriptionAccess.Merge(null, Device(SubscriptionState.Active), Now)!;
+        SubscriptionRecord after = Answered(bought, ends: Now + TrialLeft);
+        Assert.Equal((SubscriptionState.Active, false), (after.State, after.AutoRenewOff));
+    }
+
+    [Fact]
+    public void AWorkerThatSaysPaid_EndsAHeldTrial_EvenAtTheSameEnd()
+    {
+        Assert.Equal(SubscriptionState.Active, Answered(AndroidTrial(), trial: false).State); // the trial became a paid plan
+    }
+
+    [Fact]
+    public void TheNextAndroidRead_KeepsARunningTrial_AndItsCancel_ButNotPastTheTrialsEnd()
+    {
+        SubscriptionRecord cancelled = AndroidTrial(renews: false);
+        SubscriptionRecord next = SubscriptionAccess.Merge(cancelled, Device(SubscriptionState.Active), Now.AddDays(1))!;
+        Assert.Equal((SubscriptionState.Trial, false, true, cancelled.EndsAt), (next.State, next.Confirmed, next.AutoRenewOff, next.EndsAt));
+
+        DateTimeOffset afterEnd = Now + TrialLeft + TimeSpan.FromMinutes(1);
+        SubscriptionRecord past = SubscriptionAccess.Merge(cancelled, Device(SubscriptionState.Active), afterEnd)!;
+        Assert.Equal((SubscriptionState.Active, false, afterEnd), (past.State, past.AutoRenewOff, past.EndsAt)); // no longer end than today's rule gives
+    }
+
+    [Fact]
+    public void AReadOfAnotherPlan_KeepsNeitherTheTrialNorItsCancel()
+    {
+        var other = new SubscriptionAnswer.DeviceRead(new SubscriptionStatus(SubscriptionState.Active, null, SubscriptionProducts.Yearly));
+        SubscriptionRecord next = SubscriptionAccess.Merge(AndroidTrial(renews: false), other, Now.AddDays(1))!;
+        Assert.Equal((SubscriptionState.Active, false), (next.State, next.AutoRenewOff));
+    }
+
+    [Fact]
+    public void AReadThatKnowsItsOwnEnd_DecidesTheKindByItself()
+    {
+        Assert.Equal(SubscriptionState.Active, SubscriptionAccess.Merge(AndroidTrial(), Device(SubscriptionState.Active, TimeSpan.FromDays(30)), Now.AddDays(1))!.State); // Windows
+        Assert.Equal(SubscriptionState.Active, SubscriptionAccess.Merge(AndroidTrial(), Estimated(TimeSpan.Zero, TimeSpan.FromDays(30)), Now.AddDays(1))!.State); // iOS
+        Assert.Equal(SubscriptionState.Trial, SubscriptionAccess.Merge(Read(1), Device(SubscriptionState.Trial, TrialLeft), Now)!.State);
+    }
+
+    [Fact]
+    public void ACancel_IsKeptWhileTheWorkerDoesNotSay_ClearedWhenTurnedOnAgain_AndGoneWhenThePlanEnds()
+    {
+        SubscriptionRecord cancelled = Answered(AndroidTrial(), trial: true, renews: false);
+        Assert.True(cancelled.AutoRenewOff);
+        Assert.True(Answered(cancelled, trial: true).AutoRenewOff);
+        Assert.False(Answered(cancelled, trial: true, renews: true).AutoRenewOff);
+        Assert.False(Answered(cancelled, "expired").AutoRenewOff);
+        Assert.False(Answered(cancelled, "grace").AutoRenewOff);
+        Assert.False(SubscriptionAccess.Merge(cancelled, Device(SubscriptionState.Expired), Now)!.AutoRenewOff);
+    }
+
+    [Fact]
+    public void ACancel_NeverTakesAccessAway_BeforeTheEnd()
+    {
+        SubscriptionRecord cancelled = AndroidTrial(renews: false);
+        Assert.Equal(SubscriptionAccess.Grants(AndroidTrial(), Now.AddDays(6)), SubscriptionAccess.Grants(cancelled, Now.AddDays(6)));
+        Assert.True(SubscriptionAccess.Grants(cancelled, Now.AddDays(6)));
+        Assert.False(SubscriptionAccess.Grants(cancelled, Now.AddDays(11)));
+    }
+
+    [Fact]
+    public void ACancel_SurvivesTheSavedForm_AndAnOldRecordHasNone()
+    {
+        Assert.True(SubscriptionAccess.FromJson(SubscriptionAccess.ToJson(AndroidTrial(renews: false)))!.AutoRenewOff);
+        Assert.False(SubscriptionAccess.FromJson("{\"State\":\"Trial\",\"EndsAt\":1700000000,\"CheckedAt\":1700000000,\"ProductId\":null,\"Confirmed\":true,\"ReadNumber\":3}")!.AutoRenewOff);
+    }
+
+    private static WorkerSubscription? Parsed(string json) => WorkerSubscription.Parse(System.Text.Encoding.UTF8.GetBytes(json));
+
+    [Theory]
+    [InlineData("true", "false", true, false)]
+    [InlineData("false", "true", false, true)]
+    [InlineData("null", "1", null, null)]
+    [InlineData("\"true\"", "{}", null, null)]
+    public void TheWorkersFlags_AreReadOnlyWhenTheyAreTrueOrFalse(string trial, string renews, bool? expectedTrial, bool? expectedRenews)
+    {
+        WorkerSubscription read = Parsed($"{{\"state\":\"active\",\"expiresAt\":\"2026-11-22T12:00:00.000Z\",\"trial\":{trial},\"autoRenew\":{renews}}}")!;
+        Assert.Equal(new WorkerSubscription("active", Now.AddDays(7), expectedTrial, expectedRenews), read);
+    }
+
+    [Fact]
+    public void AnAnswerWithoutTheFlags_OrWithNoState_IsReadAsBefore()
+    {
+        Assert.Equal(new WorkerSubscription("expired", null), Parsed("{\"state\":\"expired\",\"expiresAt\":null}"));
+        Assert.Null(Parsed("{\"trial\":true}"));
+        Assert.Null(Parsed("[]"));
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]

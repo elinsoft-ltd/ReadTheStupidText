@@ -7,11 +7,12 @@
 // What the guard calls "the new listing" is what the publisher writes: `withReaders({ 'Schema-version': current }, judged.readers)`.
 //
 // Usage: node .github/scripts/check-hidden-packs.mjs --reader-verdict <file> [--live-file <file>] [--config-file <file>] [--exceptions <file>] [--source <ReaderSchema.cs>]
+//        ... --meta <built meta.json> --id <story id>   one book (the hand upload, Slice 801 C7): writes the verdict's older readers into that file, then checks the file that will be sent.
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { isEntryPoint } from '../../tools/dino/music/music-lib.mjs';
 import { SCHEMA_FILE, supports, versionIn } from './check-schema-packs.mjs';
-import { APP_CONFIG_URL, STORE_API_URL, liveFromApi, readContentBooks, readerVerdictFrom, withReaders } from './publish-store-books.mjs';
+import { APP_CONFIG_URL, STORE_API_URL, liveFromApi, readContentBooks, readerVerdictFrom, withReaders, withVerdictReaders } from './publish-store-books.mjs';
 
 export const EXCEPTIONS_FILE = 'tools/dino/reader-schema/hidden-packs.json';
 export const PLATFORMS = [
@@ -37,13 +38,17 @@ const textOf = (parts) => parts.join('.');
 
 // ---- tags: which reader each app version is ----
 
-/** Pure: `[{ version: [a,b,c], reader }]` oldest first, from the `dino-v*` tag names; `readSchema(tag)` gives ReaderSchema.cs at the tag, or null when the tag has no such file (reader 1). Throws without a tag. */
+function readerAt(tag, source) {
+  if (source === null) return FIRST_READER;
+  const version = versionIn(source);
+  if (version === null) throw new Error(`${SCHEMA_FILE} at ${tag} exists but holds no readable version, so the reader of that app is unknown and the publish stops.`);
+  return version;
+}
+
+/** Pure: `[{ version: [a,b,c], reader }]` oldest first, from the `dino-v*` tag names; `readSchema(tag)` gives ReaderSchema.cs at the tag, or null when the tag really has no such file (reader 1). A file with no readable version throws. */
 export function readersByTag(tags, readSchema) {
   const table = tags.map((tag) => ({ tag, match: TAG_PATTERN.exec(tag) })).filter(({ match }) => match)
-    .map(({ tag, match }) => {
-      const source = readSchema(tag);
-      return { version: [Number(match[1]), Number(match[2]), Number(match[3])], reader: source === null ? FIRST_READER : (versionIn(source) ?? FIRST_READER) };
-    });
+    .map(({ tag, match }) => ({ version: [Number(match[1]), Number(match[2]), Number(match[3])], reader: readerAt(tag, readSchema(tag)) }));
   if (table.length === 0) throw new Error('No dino-v<x.y.z> git tag was found, so the apps the minimum versions allow cannot be mapped to readers (a shallow clone has no tags: fetch them).');
   return table.sort((a, b) => compare(a.version, b.version));
 }
@@ -52,11 +57,14 @@ export function gitTags() {
   return execFileSync('git', ['tag', '--list', 'dino-v*'], { encoding: 'utf8' }).split('\n').map((line) => line.trim()).filter(Boolean);
 }
 
-export function schemaAtTag(tag) {
+/** ReaderSchema.cs at a tag; null only when `git ls-tree` says the tag holds no such file (reader 1). Any failing git command throws and the publish stops. `run` is git's runner (injectable for tests). */
+export function schemaAtTag(tag, run = execFileSync) {
+  const git = (...args) => run('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   try {
-    return execFileSync('git', ['show', `${tag}:${SCHEMA_FILE}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-  } catch {
-    return null; // no-fallback: a tag from before ReaderSchema.cs existed is reader 1 by the rule of this check
+    if (String(git('ls-tree', '--full-tree', '--name-only', tag, '--', SCHEMA_FILE)).trim() === '') return null;
+    return String(git('show', `${tag}:${SCHEMA_FILE}`));
+  } catch (error) {
+    throw new Error(`Reading ${SCHEMA_FILE} at tag ${tag} failed (${error instanceof Error ? error.message : String(error)}), so the reader of that app is unknown and the publish stops.`);
   }
 }
 
@@ -161,6 +169,29 @@ export function hiddenProblems({ verdict, live, books, minimums, table, exceptio
   return [...notListed(context), ...dropped(context)];
 }
 
+/** Pure: the languages of the built meta.json (the file that will be sent) an allowed reader would not be offered, and the languages the live list offers that the file no longer holds. */
+export function metaProblems({ meta, stem, live, allowed, excepted }) {
+  const audio = meta?.audio ?? {};
+  const free = (language, keep) => allowed.filter((one) => keep(one) && !excepted.has(exceptionKey(one.reader, language, stem)));
+  const kept = Object.entries(audio).flatMap(([language, info]) => free(language, (one) => !supports(info, one.reader))
+    .map((one) => line({ stem, language, allowed: one, what: 'would not be listed in the meta.json to be sent for' })));
+  const liveStory = live.find((story) => String(story.id).toLowerCase() === String(meta?.id ?? '').toLowerCase());
+  const gone = Object.entries(liveStory?.audio ?? {}).filter(([language]) => !(language in audio))
+    .flatMap(([language, info]) => free(language, (one) => supports(info, one.reader))
+      .map((one) => line({ stem, language, allowed: one, what: 'is live for, and the meta.json to be sent no longer holds it, so it would be dropped for' })));
+  return [...kept, ...gone];
+}
+
+/** The one-book check of a built meta.json: writes the verdict's older readers into the file (as the publisher does), then judges it. */
+function checkMetaFile({ metaPath, id, verdict, live, books, minimums, table, exceptions, current }) {
+  if (!/^[0-9a-f]{32}$/.test(id)) throw new Error('--meta needs --id <story id> (32 hex characters).');
+  const book = books.find((one) => String(one.id).toLowerCase() === id);
+  if (!book) throw new Error(`No content/dino book has the id ${id}, so its meta.json cannot be checked.`);
+  const text = withVerdictReaders(readFileSync(metaPath, 'utf8'), id, verdict);
+  writeFileSync(metaPath, text);
+  return metaProblems({ meta: { ...JSON.parse(text), id }, stem: book.stem, live, allowed: allowedReaders(table, minimums, current), excepted: exceptions });
+}
+
 // ---- reading the inputs ----
 
 async function fetchJson(url, fetchFn, wait) {
@@ -181,7 +212,7 @@ async function fetchJson(url, fetchFn, wait) {
 const valueOf = (args, flag, fallback = null) => (args.includes(flag) ? args[args.indexOf(flag) + 1] : fallback);
 const readJsonFile = (path) => JSON.parse(readFileSync(path, 'utf8'));
 
-async function readInputs(args, env, fetchFn, wait) {
+async function readInputs(args, env, fetchFn, wait, readBooks) {
   const verdictPath = valueOf(args, '--reader-verdict');
   if (!verdictPath) throw new Error('--reader-verdict <file> is required: BookBuilder check-schema --verdict says which older apps each sound pack is listed for.');
   const liveFile = valueOf(args, '--live-file');
@@ -194,14 +225,16 @@ async function readInputs(args, env, fetchFn, wait) {
     live: liveFromApi(liveFile ? readJsonFile(liveFile) : await fetchJson(env.STORE_API_URL || STORE_API_URL, fetchFn, wait)),
     minimums: minimumsFromConfig(configFile ? readJsonFile(configFile) : await fetchJson(env.APP_CONFIG_URL || APP_CONFIG_URL, fetchFn, wait)),
     exceptions: exceptionsFrom(readFileSync(valueOf(args, '--exceptions', EXCEPTIONS_FILE), 'utf8')),
-    books: readContentBooks(),
+    books: readBooks(),
   };
 }
 
 /** The whole check: the problem lines (an empty array: the publish may go on). Anything unreadable throws. */
-export async function check(args, { env = process.env, fetchFn = fetch, wait = (ms) => new Promise((done) => setTimeout(done, ms)), tags = gitTags, schema = schemaAtTag } = {}) {
-  const inputs = await readInputs(args, env, fetchFn, wait);
-  return hiddenProblems({ ...inputs, table: readersByTag(tags(), schema) });
+export async function check(args, { env = process.env, fetchFn = fetch, wait = (ms) => new Promise((done) => setTimeout(done, ms)), tags = gitTags, schema = schemaAtTag, readBooks = readContentBooks } = {}) {
+  const inputs = await readInputs(args, env, fetchFn, wait, readBooks);
+  const table = readersByTag(tags(), schema);
+  const metaPath = valueOf(args, '--meta');
+  return metaPath ? checkMetaFile({ ...inputs, table, metaPath, id: String(valueOf(args, '--id', '')).toLowerCase() }) : hiddenProblems({ ...inputs, table });
 }
 
 if (isEntryPoint(import.meta.url)) {

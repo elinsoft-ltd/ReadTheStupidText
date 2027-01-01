@@ -4,6 +4,7 @@
 // Nothing about the buyer is kept: not the transaction id, original transaction id or app account token. The notification UUID is only the short-lived dedup key.
 import { verifyAppleSignedPayload } from "../entitlements/apple-jws.ts";
 import type { AppleJwsOptions } from "../entitlements/apple-jws.ts";
+import { APPLE_OFFER_CODE, isAppleTrial } from "../entitlements/offers.ts";
 import { APP_PACKAGE_ID, isSubscriptionProduct, SUBSCRIPTION_MONTHLY_PRODUCT, SUBSCRIPTION_YEARLY_PRODUCT } from "../products.ts";
 import { PLAN_MONTHLY_SOURCE, PLAN_YEARLY_SOURCE } from "../events.ts";
 import { countryOfStorefront } from "./countries.ts";
@@ -13,9 +14,6 @@ import type { BookResolver, Outcome, StoreCount } from "./types.ts";
 
 const PLATFORM = "ios";
 const PRODUCTION = "Production";
-const OFFER_INTRO = 1;
-const OFFER_CODE = 3;
-const FREE_TRIAL = "FREE_TRIAL";
 const NO_BOOK = "none";
 const TRIAL_GAP_SHARE = 0.9;
 const FUTURE_SKEW_MS = 5 * 60_000;
@@ -75,12 +73,12 @@ export function isTrialConversion(transaction: Pick<Transaction, "purchaseDate" 
 }
 
 function isTrial(transaction: Transaction): boolean {
-  return transaction.offerType === OFFER_INTRO && transaction.offerDiscountType === FREE_TRIAL;
+  return isAppleTrial(transaction.offerType, transaction.offerDiscountType);
 }
 
 function startOffer(transaction: Transaction): { kind: string; offer: string } {
   if (isTrial(transaction)) return { kind: "trial_started", offer: "trial" };
-  return { kind: "subscribed", offer: transaction.offerType === OFFER_CODE ? "code" : "paid" };
+  return { kind: "subscribed", offer: transaction.offerType === APPLE_OFFER_CODE ? "code" : "paid" };
 }
 
 function failToRenew(subtype: string): string {

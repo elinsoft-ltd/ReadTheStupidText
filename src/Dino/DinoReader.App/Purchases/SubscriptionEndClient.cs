@@ -6,9 +6,6 @@ using Sirous.Reading.Mobile.Shared.Usage;
 
 namespace DinoReader;
 
-/// <summary>What the Worker answered about the subscription: its state (<see cref="SubscriptionAccess.WorkerStates"/>) and the end of the paid, trial or grace period.</summary>
-public sealed record WorkerSubscription(string State, DateTimeOffset? ExpiresAt);
-
 /// <summary>Where the app gets the subscription's real end date on iOS and Android (Slice 384): the Worker, which asks Apple or Google. A seam so the tests and the Debug fake store do not call the network.</summary>
 public interface ISubscriptionEnd
 {
@@ -41,7 +38,7 @@ public sealed class SubscriptionEndClient : ISubscriptionEnd
             request.Headers.TryAddWithoutValidation(PurchaseProofs.HeaderName, proofHeader);
             StoreClient.Label.Apply(request); // Slice 786 F
             using var response = new GuardedResponse(await Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token));
-            return response.Message.StatusCode == HttpStatusCode.OK ? Parse(await CappedBodyReader.ReadAsync(response, Timeout, MaxBodyBytes, limit.Token)) : null; // Slice 472: through the guard (Slice 400)
+            return response.Message.StatusCode == HttpStatusCode.OK ? WorkerSubscription.Parse(await CappedBodyReader.ReadAsync(response, Timeout, MaxBodyBytes, limit.Token)) : null; // Slice 472: through the guard (Slice 400)
         }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException or IOException or TimeoutException)
         {
@@ -79,18 +76,5 @@ public sealed class SubscriptionEndClient : ISubscriptionEnd
         JsonElement root = document.RootElement;
         return root.ValueKind == JsonValueKind.Object && root.TryGetProperty("test", out JsonElement test) && test.ValueKind is JsonValueKind.True or JsonValueKind.False ? test.GetBoolean() : null;
     }
-
-    /// <summary>Reads <c>{ "state": "...", "expiresAt": "ISO time" | null }</c>; null for anything else.</summary>
-    internal static WorkerSubscription? Parse(byte[] body)
-    {
-        using JsonDocument document = JsonDocument.Parse(body);
-        JsonElement root = document.RootElement;
-        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("state", out JsonElement state) || state.ValueKind != JsonValueKind.String)
-        {
-            return null;
-        }
-
-        DateTimeOffset? ends = root.TryGetProperty("expiresAt", out JsonElement at) && at.ValueKind == JsonValueKind.String && DateTimeOffset.TryParse(at.GetString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out DateTimeOffset parsed) ? parsed : null;
-        return new WorkerSubscription(state.GetString() ?? string.Empty, ends);
-    }
 }
+

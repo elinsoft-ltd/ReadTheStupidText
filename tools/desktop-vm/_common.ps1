@@ -426,6 +426,36 @@ function Test-CheckCold {
     return $false
 }
 
+function Test-CheckRestart {
+    # Slice 777 part B: a check whose first lines carry `# restart-before` needs Windows restarted after the check before it; the installed app and its data stay.
+    param([Parameter(Mandatory)] [string] $Path)
+    foreach ($line in (Get-Content $Path -TotalCount 12)) { if ($line -match '^#\s*restart-before\s*$') { return $true } }
+    return $false
+}
+
+function Get-GuestBootTicks {
+    param([Parameter(Mandatory)] $Session)
+    return (Invoke-Command -Session $Session -ErrorAction Stop -ScriptBlock { (Get-CimInstance Win32_OperatingSystem).LastBootUpTime.Ticks })
+}
+
+function Restart-Guest {
+    # Restarts Windows from inside the guest (Restart-VM pulls the plug and can lose data) and returns a session of the new boot, once its desktop is up. Nothing is restored: the app stays installed.
+    param([Parameter(Mandatory)] $Session, [Parameter(Mandatory)] [pscredential] $Credential, [int] $TimeoutSec = 180)
+    $before = Get-GuestBootTicks -Session $Session
+    Write-Host 'Restarting Windows in the VM...'
+    try { Invoke-Command -Session $Session -ScriptBlock { shutdown.exe /r /f /t 0 } } catch { Write-Host "the session broke off as Windows went down ($($_.Exception.Message))" }
+    Remove-PSSession $Session -ErrorAction SilentlyContinue
+    $deadline = (Get-Date).AddSeconds($TimeoutSec)
+    while ((Get-Date) -lt $deadline) {
+        $next = New-VmSession -Credential $Credential -TimeoutSec ([math]::Max(10, [int]($deadline - (Get-Date)).TotalSeconds))
+        $boot = try { Get-GuestBootTicks -Session $next } catch { $before }   # a session of the boot that is going down breaks: not the new one yet
+        if (($boot - $before) -gt [TimeSpan]::FromSeconds(5).Ticks) { Wait-GuestDesktop -Session $next; return $next }
+        Remove-PSSession $next -ErrorAction SilentlyContinue
+        Start-Sleep -Seconds 2
+    }
+    throw "The VM did not restart within $TimeoutSec s; screen: $(Get-ScreenText (Save-VmScreenshot -Reason 'guest-restart'))"
+}
+
 function Invoke-InteractiveScript {
     # Runs a script file already inside the guest in the signed-in user's desktop session (UIA, tray and hotkeys need it;
     # a PowerShell Direct session is a separate non-interactive logon). Returns the parsed result file.

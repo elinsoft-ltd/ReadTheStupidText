@@ -52,7 +52,7 @@ The live store list (ways out below) is a separate decision, still with the owne
 
 A guard that fails a publish which would hide a language from a reader version `app-config` still allows. Without it, the next reader raise can repeat this bug for reader 1.
 
-**Touches, part C:** `.github/scripts/check-hidden-packs.mjs` and its test (new), `tools/dino/reader-schema/hidden-packs.json` (new), `.github/scripts/check-hidden-packs.live.json` (new, test data), `.github/scripts/publish-store-books.mjs` (under 20 lines, exports only), `.github/workflows/dino-store.yml` (under 20 lines), `.github/workflows/tools-selftests.yml` (over 20 lines), `.claude/test-map.json` (under 5 lines), `.claude/skills/reader-schema-bump/SKILL.md` (under 10 lines), `.github/scripts/test-map-selftests.test.mjs` (1 line: a cited line number in `tools-selftests.yml` moved)
+**Touches, part C:** `.github/scripts/check-hidden-packs.mjs` and its test (new), `tools/dino/reader-schema/hidden-packs.json` (new), `.github/scripts/check-hidden-packs.live.json` (new, test data), `.github/scripts/publish-store-books.mjs` (under 20 lines, exports only), `.github/workflows/dino-store.yml` (under 20 lines), `.github/workflows/tools-selftests.yml` (over 20 lines), `.claude/test-map.json` (under 5 lines), `.claude/skills/reader-schema-bump/SKILL.md` (under 10 lines), `.github/scripts/test-map-selftests.test.mjs` (1 line: a cited line number in `tools-selftests.yml` moved), `tools/dino/upload-store-story.ps1` (under 20 lines)
 
 **Analytics:** none: a publish and pull request check, nothing a user sees changes.
 
@@ -61,11 +61,13 @@ A guard that fails a publish which would hide a language from a reader version `
 - [x] **C3.** The same check runs on a pull request that changes book content or the reader schema.
 - [x] **C4.** The error names the book, language, reader and app versions in plain words.
 - [x] **C5.** Tests: a replay of the 2026-12-31 change (`de`, `fr`, `it`, `pl`, `pt` listed without older readers) fails; today's live catalogue passes.
+- [x] **C6.** A git read of a version tag that fails (or a `ReaderSchema.cs` that is there but has no readable version) stops the check with a clear error; only a tag that does not hold the file is reader 1. Tested.
+- [x] **C7.** (`-CheckOnly` on the PC 2027-01-01, `red-riding-hood`: exit 0 and `meta.json` unchanged; with `de` removed, exit 1) The hand upload `tools/dino/upload-store-story.ps1` runs the same check before anything is sent or deleted, on the `meta.json` it is about to send (the older readers of the verdict written into it, as the publisher does). Proof: a test, and a `-CheckOnly` dry run on the PC.
 
 - Built (PR #2966): `.github/scripts/check-hidden-packs.mjs`, exceptions in `tools/dino/reader-schema/hidden-packs.json`; runs in `dino-store.yml` right after `check-schema` (before any upload) and in the `hidden-packs` job of `tools-selftests.yml`. Readers of the allowed versions come from the `dino-v*` git tags (2 is 1.149.11 to 1.151.0).
 - Checked 2027-01-01: the `hidden-packs` job passed on the PR (14m57s); on the PC with a real verdict of the committed books it passes, and with `de`, `fr`, `it`, `pl`, `pt` stripped of older readers it fails.
 - Not yet verified: a real `dino-store` run with the new step (the next run after merge does it).
-- *From review:* part C (`D:/ReadTheStupidText-worktrees/reviews/s801c-high.md`): no important finding. Small, not fixed: a failing `git show` on a tag counts as reader 1; only three-part `minVersion` values are read (others stop the run); an empty book or live list is not refused; one test stops before the fetch; the guard works out the new listing itself, not from the built `meta.json` (unconfirmed); stale exceptions are not reported; the error's version range can be wider than Windows's own minimum; `check-schema-packs.mjs` is in no workflow `paths` for this guard; the new job is in none of the job-name tests' lists. The hand upload (`upload-store-story.ps1`) does not run the guard.
+- *From review:* part C (`D:/ReadTheStupidText-worktrees/reviews/s801c-high.md`): no important finding; the small findings not closed by C6 and C7 are in `docs/plan/small-findings.md`.
 - To lift later: none (the rule is in `.claude/skills/reader-schema-bump/SKILL.md`).
 
 #### Part B: the app keeps a book closed until its sound is on the phone

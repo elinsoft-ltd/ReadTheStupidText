@@ -49,6 +49,31 @@ internal static class PurchasesHookPlan
 	internal const string StoreKey = "store"; // Slice 754 part D: store=google makes the pretend store Google Play on any platform
 	internal const string MinutesKey = "minutes"; // Slice 771c: fake-subscription minutes=<n> ends the pretend period that many minutes from now, instead of days=
 
+	internal const string RenewKey = "renew"; // Slice 777 part B: fake-subscription renew=on|off is what the pretend Worker says about the renewal; not given, it says nothing
+
+	internal const string OnValue = "on";
+	internal const string OffValue = "off";
+
+	/// <summary>Slice 777 part B: what the pretend Worker says about the renewal (<c>renew=on|off</c>); null for no word or any other one, which is an answer that does not say.</summary>
+	internal static bool? RenewOf(string text) => text switch
+	{
+		OnValue => true,
+		OffValue => false,
+		_ => null,
+	};
+
+	/// <summary>Slice 777 part B: what the phone's own store read says while the store holds <paramref name="truth"/>. Google Play says only "active", for a free trial too, with no end and for its one product; the other stores say it all.</summary>
+	internal static DinoReader.Core.SubscriptionStatus? DeviceReadOf(DinoReader.Core.SubscriptionStatus? truth, bool google) =>
+		google && truth is not null && DinoReader.Core.SubscriptionAccess.IsEntitled(truth.State)
+			? new DinoReader.Core.SubscriptionStatus(DinoReader.Core.SubscriptionState.Active, null, DinoReader.Core.SubscriptionProducts.Subscription)
+			: truth;
+
+	/// <summary>Slice 777 part B: when the pretend plan ends: that long from now, except that switching the renewal off or on again leaves the trial that runs its own end, as a real cancel does.</summary>
+	internal static DateTimeOffset EndOf(DinoReader.Core.SubscriptionRecord? held, string state, bool google, bool? renew, TimeSpan period, DateTimeOffset now) =>
+		google && renew is not null && state == TrialState && held is { State: DinoReader.Core.SubscriptionState.Trial, EndsAt: { } ends } && ends > now ? ends : now + period;
+
+	internal const string TrialState = "trial";
+
 	/// <summary>Slice 771c: how far from now the pretend paid period ends: <c>minutes=</c> when it is a number (so a plan that ends today can be shown), else <c>days=</c> (30 when not a number). Both may be negative.</summary>
 	internal static TimeSpan PeriodOf(string days, string minutes) =>
 		int.TryParse(minutes, out int fromNow) ? TimeSpan.FromMinutes(fromNow) : TimeSpan.FromDays(int.TryParse(days, out int whole) ? whole : DefaultDays);
@@ -60,7 +85,7 @@ internal static class PurchasesHookPlan
 	internal const string GoogleValue = "google";
 
 	/// <summary>Every launch-argument name the two hooks read (the <c>mode</c> key is already in the app's list).</summary>
-	internal static readonly string[] LaunchKeys = [StateKey, DaysKey, PaidKey, OwnedKey, KeptKey, NoRecordsKey, PriceKey, FailPricesKey, UnpricedKey, BuyKey, BuyCodeKey, BookKey, OfflineKey, TrialKey, PlanKey, EventsKey, OwnershipKey, GroupKey, FailCodeKey, AfterBuyKey, StoreKey, MinutesKey, ThanksKey, OfferKey];
+	internal static readonly string[] LaunchKeys = [StateKey, DaysKey, PaidKey, OwnedKey, KeptKey, NoRecordsKey, PriceKey, FailPricesKey, UnpricedKey, BuyKey, BuyCodeKey, BookKey, OfflineKey, TrialKey, PlanKey, EventsKey, OwnershipKey, GroupKey, FailCodeKey, AfterBuyKey, StoreKey, MinutesKey, ThanksKey, OfferKey, RenewKey];
 
 	/// <summary>How long the real platforms wait for what the account owns: <c>AndroidPurchases.SetupTimeout</c> and <c>IosPurchases.QueryTimeout</c> (a test keeps them equal).</summary>
 	internal static readonly TimeSpan AndroidOwnershipLimit = TimeSpan.FromSeconds(15);
