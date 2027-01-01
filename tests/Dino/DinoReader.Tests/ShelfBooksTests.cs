@@ -85,11 +85,13 @@ public class ShelfBooksTests
     [Fact]
     public void The_old_shelf_index_file_is_deleted_from_a_phone_that_has_it()
     {
-        string client = SourceText.Read("src/Dino/DinoReader.App/StoreClient.ShelfIndex.cs");
+        string client = SourceText.Read("src/Dino/DinoReader.App/StoreClient.ListStart.cs");
+        string list = SourceText.Read("src/Dino/DinoReader.App/Books/BookList.cs");
 
         Assert.Contains("store-shelf.json", client);
-        Assert.Contains("File.Delete(", SourceText.BodyOf(client, "DeleteLegacyShelfIndex"));
-        Assert.Contains("DeleteLegacyShelfIndex", SourceText.BodyOf(client, "StartListAsync"));
+        Assert.Contains("File.Delete(", SourceText.BodyOf(list, "DeleteOld"));
+        Assert.Contains("DeleteOld(_oldShelfPath)", SourceText.BodyOf(list, "MoveOldFiles"));
+        Assert.Contains("_books.Start()", SourceText.BodyOf(client, "StartListAsync"));
         Assert.Contains("StartListAfterFirstLayout()", SourceText.Read("src/Dino/DinoReader.App/StoreClient.cs"));
     }
 

@@ -60,11 +60,24 @@ $match = [regex]::Match($prefs, 'name="dino\.books\.owned"[^>]*>([^<]*)<')
 if (-not $match.Success) { throw 'dino.books.owned is not in the dev app preferences after a complete read.' }
 $value = [System.Net.WebUtility]::HtmlDecode($match.Groups[1].Value)
 Write-Host "   phase 1: dino.books.owned = $value"
-# The book ids are the store's (a GUID per book); the app's own listing file maps the English title to it.
-$listing = @(Invoke-Adb $Phone @('shell', "run-as $package sh -c 'cat files/store-listing.json'")) -join ' '
+# The book ids are the store's (a GUID per book); the app's own book database (Slice 789 part C, files/books.db and its -wal file) maps the English title to it:
+# a row of its book_text table holds the book id, the language and the title one after the other.
+$shellCopy = "run-as $package cat files/books.db > /data/local/tmp/dino-books.db; run-as $package cat files/books.db-wal > /data/local/tmp/dino-books.wal"
+Invoke-Adb $Phone @('shell', $shellCopy) | Out-Null
+$copyFolder = Join-Path ([IO.Path]::GetTempPath()) ('dino-books-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $copyFolder | Out-Null
+try {
+    foreach ($name in 'dino-books.db', 'dino-books.wal') { Invoke-Adb $Phone @('pull', "/data/local/tmp/$name", (Join-Path $copyFolder $name)) | Out-Null }
+    $bytes = foreach ($name in 'dino-books.db', 'dino-books.wal') { $file = Join-Path $copyFolder $name; if (Test-Path -LiteralPath $file) { [IO.File]::ReadAllBytes($file) } }
+    $listing = [Text.Encoding]::GetEncoding('iso-8859-1').GetString([byte[]]$bytes)
+}
+finally {
+    Remove-Item -LiteralPath $copyFolder -Recurse -Force -ErrorAction SilentlyContinue
+    Invoke-Adb $Phone @('shell', 'rm -f /data/local/tmp/dino-books.db /data/local/tmp/dino-books.wal') | Out-Null
+}
 function Get-ListedId([string]$Title) {
-    $m = [regex]::Match($listing, '"id":"([0-9a-f]+)","title":"' + [regex]::Escape($Title) + '"')
-    if (-not $m.Success) { throw "The app's store-listing.json has no book titled '$Title'." }
+    $m = [regex]::Match($listing, '([0-9a-f]{32})en' + [regex]::Escape($Title))
+    if (-not $m.Success) { throw "The app's book database has no book titled '$Title'." }
     return $m.Groups[1].Value
 }
 $idA = Get-ListedId $TitleA

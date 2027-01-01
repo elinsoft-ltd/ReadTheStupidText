@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
+using DinoReader.BookStorage;
 using DinoReader.Core;
 using Sirous.Reading.Application.Net;
 using Sirous.Reading.Application.Reading;
@@ -65,17 +66,15 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 	/// <summary>Slice 375 D: an update of <paramref name="version"/> was only staged; the installed-size record changes when the update is swapped in (<see cref="HighResUpgrades.SettleInstalledAtSwap"/>).</summary>
 	public void RecordStagedPictureSize(string id, int version, PictureSize size) => upgrades?.RecordStagedSize(id, version, size == PictureSize.High);
 
-	// Slice 346: the books of the last listing by id, so a request for a book's files (a download, an update, an audio pack) can carry that book's purchase proof.
-	private readonly System.Collections.Concurrent.ConcurrentDictionary<string, StoreItem> _listed = new(StringComparer.OrdinalIgnoreCase);
-
-	private const string SavedListingFile = "store-listing.json"; // Slice 360: the last good store listing, kept in AppDataDirectory so a launch that is offline still knows which packs the store makes
-	private readonly SavedListMemory _savedList = CreateSavedList(fallbacks ?? NoFallbackSink.Instance); // Slice 775 C1c: the saved list read and parsed once per launch, in the background; never holds an exception
+	// Slice 789 C2: the store's list lives in the book database and BookList is its one owner on the phone (the rows it read back off the UI thread, replaced only by a read back after a write).
+	// It serves every synchronous ask below; the old saved list file, its in-memory copy and this class's own dictionary of the live list are gone.
+	private readonly BookList _books = CreateBookList(fallbacks ?? NoFallbackSink.Instance);
 	private readonly FirstLayoutGate _firstLayout = new(); // Slice 775 C1d: the start's background readers wait (at most FirstLayoutGate.DefaultWait) for the first page's first layout
 	private volatile bool _liveListingRead; // this launch has read the store's list (or the Debug test store's)
 
 	/// <summary>
-	/// Slice 360 (the known listing): the book's entry in the listing this launch read. Only when no live listing was read this launch is the last good listing saved on the phone
-	/// (<c>store-listing.json</c>) used; a book the live listing leaves out is not in the store now. Null when no listing names it.
+	/// Slice 360 (the known listing), Slice 789 C2: the book's entry in the list the phone knows: the database's, which a read of the server this launch has just replaced. A book the server's list leaves out is not
+	/// in it. Never waits and never touches the database (it answers from the rows already read): null until the first load ends (<see cref="ListReadyNow"/>), or when no list names it.
 	/// </summary>
 	public StoreItem? ListedItem(string bookId)
 	{
@@ -85,18 +84,16 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 			return null;
 		}
 #endif
-		StoreItem? live = _listed.GetValueOrDefault(bookId);
-		StoreItem? saved = _liveListingRead ? null : SavedNow().GetValueOrDefault(bookId);
-		return KnownListing.Pick(_liveListingRead, live, saved);
+		return _books.Find(bookId);
 	}
 
-	/// <summary>Slice 801: asking for a book's entry does not wait for the saved list's load (it is in memory, or its load failed); the shelf draws closed covers only then (Slice 775 C1d keeps that load out of the first draw).</summary>
-	public bool ListReadyNow => _liveListingRead || _savedList.IsSettled;
+	/// <summary>Slice 801: asking for a book's entry does not wait for the list's load (it is in memory, or its load failed); the shelf draws closed covers only then (Slice 775 C1d keeps that load out of the first draw).</summary>
+	public bool ListReadyNow => _liveListingRead || _books.IsSettled;
 
 	/// <summary>Slice 801: no list is in memory yet (still loading, or its load failed), so a background look is worth taking.</summary>
-	public bool ListStillToRead => !_liveListingRead && !_savedList.IsLoaded;
+	public bool ListStillToRead => !_liveListingRead && !_books.IsLoaded;
 
-	/// <summary>Slice 801: done once the saved list was read at its own moment (<see cref="WaitForListMomentAsync"/>), an empty or missing one included; the shelf looks at its closed covers again then.</summary>
+	/// <summary>Slice 801: done once the list was read at its own moment (<see cref="WaitForListMomentAsync"/>), an empty or missing one included; the shelf looks at its closed covers again then.</summary>
 	public async Task SavedListReadAsync()
 	{
 		await WaitForListMomentAsync();
@@ -104,7 +101,7 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 	}
 
 	/// <summary>Slice 801: some store list is known (this launch's or the saved one), so a book it leaves out is really not listed; with none known the door of a store book stays closed as offline.</summary>
-	public bool HasKnownListing => LiveListingRead || (!HideListingNow && SavedNow().Count > 0);
+	public bool HasKnownListing => LiveListingRead || (!HideListingNow && _books.Items.Count > 0);
 
 	private static bool HideListingNow =>
 #if DEBUG
@@ -140,13 +137,11 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 	}
 #endif
 
-	private static string SavedListingPath => Path.Combine(FileSystem.AppDataDirectory, SavedListingFile);
-
-	/// <summary>Slice 775 C1d: the first page has its first layout; the saved list's background read starts now and the readers waiting for the layout go on. Safe to call again (a second window).</summary>
+	/// <summary>Slice 775 C1d: the first page has its first layout; the list's background read starts now and the readers waiting for the layout go on. Safe to call again (a second window).</summary>
 	public void FirstLayoutDone()
 	{
 		_firstLayout.Open();
-		StartListAfterFirstLayout(); // Slice 805: the saved list loads now (the shelf index is gone) and the old index file is deleted
+		StartListAfterFirstLayout(); // Slice 789 C4: the database is opened and read now, and the old list and shelf index files are moved and deleted once
 	}
 
 	/// <summary>Slice 775 C1d: the old download parts are swept once the first layout is there (or after the wait, for a start with no window), so the sweep's list read does not run beside the start. Slice 775 C1e (e): and, with a valid shelf index, once the shelf is whole.</summary>
@@ -156,71 +151,36 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 		SweepDownloadParts();
 	}
 
-	// Slice 775 C1c/C1d: the memory of the saved list. Its load starts at the first layout (FirstLayoutDone) or at the first real demand, on the thread pool, so the file is read and parsed once.
-	private static SavedListMemory CreateSavedList(IFallbackSink sink) =>
-		new(() => LoadSavedListingMarked(sink), ex => ReportSavedListLoadFailed(sink, ex));
+	// Slice 789 C1 to C4: the book list's one owner. The database file is in the app's data folder; the two old files beside it are moved into it once and deleted (BookList). A database that fails is counted as a
+	// store fallback (the list of the server is then held in memory only, so the shop still works) and never stops the app from opening or the family's own books from being read.
+	private static BookList CreateBookList(IFallbackSink sink) =>
+		new(new BookDatabase(Path.Combine(FileSystem.AppDataDirectory, BookDatabaseFile)),
+			Path.Combine(FileSystem.AppDataDirectory, LegacyListingFile), Path.Combine(FileSystem.AppDataDirectory, LegacyShelfIndexFile),
+			new BookListHooks(ex => ReportBookDatabaseFailed(sink, ex), () => sink.ReportStore(FallbackArea.Store, FallbackReason.StoreFailed, SavedListFailed), LogBookList));
 
-	private static IReadOnlyDictionary<string, StoreItem> LoadSavedListingMarked(IFallbackSink sink)
+	private const string BookDatabaseFile = "books.db";
+	private const string LegacyListingFile = "store-listing.json"; // Slice 360: the saved list of the apps before Slice 789; read once into the database, then deleted
+
+	private static void ReportBookDatabaseFailed(IFallbackSink sink, Exception ex)
 	{
-#if DEBUG
-		Testing.StartupMarks.Mark("SavedList.LoadBegin");
-		try
-		{
-			return LoadSavedListing(sink);
-		}
-		finally
-		{
-			Testing.StartupMarks.Mark("SavedList.LoadEnd");
-		}
-#else
-		return LoadSavedListing(sink);
-#endif
-	}
-
-	// The saved list for a synchronous ask. Debug only: a wait of the main thread for the load is marked with its milliseconds.
-	private IReadOnlyDictionary<string, StoreItem> SavedNow()
-	{
-#if DEBUG
-		if (!_savedList.IsLoaded && MainThread.IsMainThread)
-		{
-			long began = Environment.TickCount64;
-			IReadOnlyDictionary<string, StoreItem> waited = _savedList.Current;
-			Testing.StartupMarks.Mark($"SavedList.MainThreadWaited ms={Environment.TickCount64 - began}");
-			return waited;
-		}
-#endif
-		return _savedList.Current;
-	}
-
-	// A missing file is no saved listing, not a failure; a file too big or not parsing is reported once, deleted, and is no listing. Any other failure to read (it throws) means no listing for this call only:
-	// it is reported by SavedListMemory's caller and is never kept, so the next ask reads the file again.
-	private static IReadOnlyDictionary<string, StoreItem> LoadSavedListing(IFallbackSink sink)
-	{
-		string path = SavedListingPath;
-		if (!File.Exists(path))
-		{
-			return new Dictionary<string, StoreItem>(StringComparer.OrdinalIgnoreCase);
-		}
-
-		IReadOnlyDictionary<string, StoreItem>? items = new FileInfo(path).Length > KnownListing.MaxListBytes ? null : KnownListing.ParseSaved(File.ReadAllText(path));
-		if (items is null)
-		{
-			sink.ReportStore(FallbackArea.Store, FallbackReason.StoreFailed, SavedListFailed); // an unusable saved listing is dropped: no saved listing until the next good read
-			DeleteSavedListing(path);
-		}
-
-		return items ?? new Dictionary<string, StoreItem>(StringComparer.OrdinalIgnoreCase);
-	}
-
-	private static void ReportSavedListLoadFailed(IFallbackSink sink, Exception ex)
-	{
-		Debug.WriteLine($"Dino Reader could not read the saved store listing: {ex.Message}");
+		Debug.WriteLine($"Dino Reader could not use the book database: {ex.Message}");
 		sink.ReportStore(FallbackArea.Store, FallbackReason.StoreFailed, SavedListFailed);
 	}
 
+	private static void LogBookList(string line)
+	{
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write(line);
+		if (line.Contains("first open", StringComparison.Ordinal))
+		{
+			Testing.StartupMarks.Mark("SavedList.LoadEnd"); // the mark Slice 775's timing reads: the list's first read ended
+		}
+#endif
+	}
+
 	/// <summary>
-	/// Slice 754 B1: the last good list saved on the phone, in its saved order and through the same filters as a live one (<see cref="KnownListing.ParseSaved"/>), for the shop to show while the server does not answer; null when none is saved.
-	/// For showing only: Buy still asks the store. Slice 775 C1c: the one copy in memory (<see cref="SavedListMemory"/>), which a save of this launch replaces, so it is the newest save.
+	/// Slice 754 B1: the last good list the phone holds (the database's rows), in the list's own order, for the shop to show while the server does not answer; null when none is saved.
+	/// For showing only: Buy still asks the store. Slice 789 C2: read off the UI thread, and the same rows every other reader of the list sees.
 	/// </summary>
 	public async Task<StoreListing?> SavedListAsync()
 	{
@@ -236,48 +196,13 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 			return _testListing; // the test store saves nothing on the phone: its saved list is the last one it answered with in this run
 		}
 #endif
-		IReadOnlyDictionary<string, StoreItem> saved = await FullListAsync();
-		return saved.Count == 0 ? null : new StoreListing(StoreLoadStatus.Ok, [.. saved.Values]);
+		IReadOnlyList<StoreItem> saved = await FullListAsync();
+		return saved.Count == 0 ? null : new StoreListing(StoreLoadStatus.Ok, saved);
 	}
 
 #if DINO_TEST_BOOKS
 	private StoreListing? _testListing;
 #endif
-
-	private static void DeleteSavedListing(string path)
-	{
-		try
-		{
-			File.Delete(path);
-		}
-		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-		{
-			// no-fallback: the unusable file stays and is overwritten by the next good listing; this launch already treats it as none
-			Debug.WriteLine($"Dino Reader could not delete the saved store listing: {ex.Message}");
-		}
-	}
-
-	// Off the UI thread, to a temp file with its own name, then moved over the saved one in one step: two saves at once cannot interleave and a half-written file is never the saved one.
-	// Slice 775 C1c: the move and the swap of the in-memory copy for the already parsed list happen together in SavedListMemory.Save, so memory and file never disagree; a failed save keeps both as they were.
-	private Task SaveListingAsync(string json, IReadOnlyDictionary<string, StoreItem> items) => Task.Run(() =>
-	{
-		string temp = $"{SavedListingPath}.{Guid.NewGuid():N}{PartExtension}";
-		try
-		{
-			File.WriteAllText(temp, json);
-			_savedList.Save(items, () =>
-			{
-				File.Move(temp, SavedListingPath, overwrite: true);
-				return true;
-			});
-		}
-		catch (Exception ex)
-		{
-			Debug.WriteLine($"Dino Reader could not save the store listing: {ex.Message}");
-			Fallbacks.ReportStore(FallbackArea.Store, FallbackReason.StoreFailed, SavedListFailed); // this launch has the listing in memory; only the next offline launch loses it
-			DeleteSavedListing(temp);
-		}
-	});
 
 	/// <summary>Slice 459: the first run's background queue (the other books, then the other languages' packs); the store client owns it so it outlives the page that started it.</summary>
 	public BackgroundBooks Background => LazyInitializer.EnsureInitialized(ref _background, () => new BackgroundBooks(this));
@@ -478,9 +403,7 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 	private async Task ReadStartPricesAsync()
 	{
 		await WaitForListMomentAsync(); // Slice 775 C1d: once the moment has passed this returns at once, so a later read (a switch change, the network back) never waits; a start with no window waits at most the limit
-		StoreItem[] saved = _listed.IsEmpty
-			? (await FullListAsync()).Values.ToArray()
-			: _listed.Values.ToArray(); // the switch came after the list: its books are asked, a first launch has nothing saved at start
+		StoreItem[] saved = [.. await FullListAsync()]; // the list the database holds, or the one the server just gave: a first launch has nothing saved at start
 		Task? read = PriceStart.Read(saved, SwitchKnownOn, items => sales.Purchases.RefreshAsync(items, CancellationToken.None));
 		PurchaseTrace.Line(read is null ? "price read at start: nothing saved or switched off" : $"price read at start: {saved.Length} saved books");
 		if (read is not null)
@@ -552,9 +475,9 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 			{
 				return fixture with { Failure = FailureOf(new HttpRequestException(System.Net.Http.HttpRequestError.ConnectionError, "test-store offline"), StoreCallSite.BookList, asked) }; // Slice 460: the fixture's "offline" fails like a dropped connection, so its row is reported as on a real offline device
 			}
-			foreach (StoreItem item in fixture.Items)
+			if (fixture.Items.Count > 0)
 			{
-				_listed[item.Id] = item;
+				_books.Hold(fixture.Items); // Slice 789 C4: a fixture list is shown and never reaches the family's database rows
 			}
 
 			if (fixture.Status == StoreLoadStatus.Ok)
@@ -581,16 +504,8 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 			}
 
 			IReadOnlyList<StoreItem> readable = StoreCatalog.Readable(parsed);
-			foreach (StoreItem item in readable)
-			{
-				_listed[item.Id] = item;
-			}
-
 			_liveListingRead = true;
-			if (KnownListing.IsSavable(readable.Count, json.Length))
-			{
-				await SaveListingAsync(json, SavedListMemory.IndexOf(readable)); // an empty or invalid live listing never replaces the last good saved one
-			}
+			await _books.ReplaceAsync(readable, json.Length); // Slice 789 C3: one transaction; an empty or over-the-cap answer never replaces the last good list, a book the server no longer lists leaves the database
 
 			await ReadPurchasesAsync(readable, cancel);
 			return new StoreListing(StoreLoadStatus.Ok, readable);
