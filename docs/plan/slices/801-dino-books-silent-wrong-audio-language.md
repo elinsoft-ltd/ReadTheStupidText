@@ -52,7 +52,7 @@ A guard that fails a publish which would hide a language from a reader version `
 - [x] **B1.** Reproduce on an Android emulator (1.150.18, German, Continue with no pick, free book, open): *Reproduction* below.
 - [x] **B2.** Cause with file:line, written below.
 - [ ] **B3.** Fix per the four decisions, on Android, iOS and Windows, as *How part B is built* says.
-- [ ] **B4.** Tests that fail before the fix, and the analytics.
+- [x] **B4.** Tests that fail before the fix, and the analytics. *(batch 1: `BookDoorTests`, `BookDoorUsageTests`, `BookDoorWiringTests`, new cases in `AudioPackWaitTests` and `ShelfArrivalsTests`, the Worker test in `worker/events.test.mjs`; event `book_closed`. The `no_pack` to `newer_app`/`delisted` relabel in `StoryVoicing` is not done, see the PR comment.)*
 - [ ] **B5.** Device flows on Android, the iOS simulator and the Windows VM, before and after.
 
 ##### How part B is built (read from origin/main at `ced3ba1d1`; the session's wording, from the decisions above)
@@ -69,14 +69,14 @@ A guard that fails a publish which would hide a language from a reader version `
 
 **Ways into a read:**
 
-- [ ] Cover tap, and Enter or Space on Windows (`GalleryPage.xaml.cs:1931-1949`).
-- [ ] Book sheet "Read now", also when the sheet comes back after Record (`GalleryPage.xaml.cs:2125-2156`, `:523-531`).
-- [ ] Playlist start (`GalleryPage.xaml.cs:2634-2652`): closed books are passed over; with none open it does not start.
-- [ ] Playlist next, previous and read-next (`Reading/PlaylistReading.cs:53`, `:112-129`): closed books are passed over.
-- [ ] The common funnel `StoryActions.cs:28-42`, so the Windows and test hooks (`Testing/OpenBookRequestHook.cs:40`, `DinoTestCommands.cs:756`) follow the rule too.
-- [ ] A language change on the shelf: books with no sound in the new language go dark at once.
-- [ ] A language change inside an open book (`Reading/StoryLanguageChoice.cs:203-212`, which skips the wait today): it waits with the existing overlay; on cancel, failure, no internet or `newer_app` the book stays in the language it had.
-- [ ] Play, sentence tap, restart and auto-start inside an open book (`ReadingPage.xaml.cs:269-283`, `:558`, `:1011`, `:1070`, through `ReadWaitOverlay.cs:53-95`): `PackWait` no longer starts a silent read of a closed book; offline, cancel and failure end with no read and the book goes back to the shelf or stays still.
+- [x] Cover tap, and Enter or Space on Windows (`GalleryPage.xaml.cs:1931-1949`). *(batch 1: a closed book is a dark cover, its tap goes to `NotReadyAsync`; `newer_app` goes gate, then update. Not built here.)*
+- [x] Book sheet "Read now", also when the sheet comes back after Record (`GalleryPage.xaml.cs:2125-2156`, `:523-531`). *(batch 1: the sheet opens only on a ready tile, and `ReadFromShelfAsync` ends in the funnel below, so a closed book never opens from it.)*
+- [x] Playlist start (`GalleryPage.xaml.cs:2634-2652`): closed books are passed over; with none open it does not start. *(batch 1: `ShelfEntry` marks a closed book like a locked one.)*
+- [x] Playlist next, previous and read-next (`Reading/PlaylistReading.cs:53`, `:112-129`): closed books are passed over. *(batch 1: `ReadAsync` answers false and the loop moves on, as for a lapsed book.)*
+- [x] The common funnel `StoryActions.cs:28-42`, so the Windows and test hooks (`Testing/OpenBookRequestHook.cs:40`, `DinoTestCommands.cs:756`) follow the rule too. *(batch 1: `ClosedDoorOf`, before the lock and the push.)*
+- [x] A language change on the shelf: books with no sound in the new language go dark at once. *(batch 1: a pick change rebuilds the shelf and `DarkCovers` asks the door in the new opening language.)*
+- [ ] A language change inside an open book (`Reading/StoryLanguageChoice.cs:203-212`, which skips the wait today): it waits with the existing overlay; on cancel, failure, no internet or `newer_app` the book stays in the language it had. *(batch 1, partly: a switch to a language the door keeps closed changes nothing, the book stays in its language and the sound is asked for again; the wait overlay for a pack that is still coming is NOT built, so the box stays open.)*
+- [x] Play, sentence tap, restart and auto-start inside an open book (`ReadingPage.xaml.cs:269-283`, `:558`, `:1011`, `:1070`, through `ReadWaitOverlay.cs:53-95`): `PackWait` no longer starts a silent read of a closed book; offline, cancel and failure end with no read and the book goes back to the shelf or stays still.
 - There is no continue-reading, deep link, widget, shortcut, car or voice way in (searched).
 
 **Analytics:** one event when a book is first shown closed in a shelf visit (reading language, reason, languages on the phone), one when that wait ends (`arrived`, `failed`, `left`), a tap on a closed cover with its reason, the update tap from the cover, and a read that goes on without sound logs `newer_app` or `delisted` instead of `no_pack` (`StoryVoicing.cs:63`, `:219`). Allowed values go in `worker/events/lists.ts` and `worker/events/dino.ts`; the old `no_pack` value stays allowed for released apps.
