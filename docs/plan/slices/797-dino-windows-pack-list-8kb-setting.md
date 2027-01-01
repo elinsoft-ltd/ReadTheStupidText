@@ -34,10 +34,23 @@ Decided by this session:
 ## Work
 
 1. [ ] Probe (the smallest run that shows it): on the Windows VM, a test package saves a list built for 29 books in 4 languages, with ids of the real shape, to the preference. Write here its serialised length against 4,096 characters and whether the save threw.
-2. [ ] On Windows, keep the list in a file in `FileSystem.AppDataDirectory` (written to a `.tmp` beside it, then moved over it). With no file yet, the old preference value is read once and deleted after the first save. Tests: a list of 200 pairs comes back the same; the old value is taken over once; an empty saved list beats the old value; an unreadable file does not become an empty list.
-3. [ ] A save that fails still tells the pages the list changed, and still reports the fallback. Test: a save that throws raises the change.
+2. [x] On Windows, keep the list in a file in `FileSystem.AppDataDirectory` (written to a `.tmp` beside it, then moved over it). With no file yet, the old preference value is read once and deleted after the first save. Tests: a list of 200 pairs comes back the same; the old value is taken over once; an empty saved list beats the old value; an unreadable file does not become an empty list.
+3. [x] A save that fails still tells the pages the list changed, and still reports the fallback. Test: a save that throws raises the change.
 
 ## Verification
 
 - `node .github/scripts/test-map.mjs run`.
 - The Dino Windows head builds; on the Windows VM the shelf offers the installed story languages after a restart.
+
+## Built
+
+- `InstalledShelfAudioFile` (Core, new): the list in a file, written to `.tmp` then moved over, old preference value read once and dropped after the first save (same pattern as `UsageQueueFile`).
+- `InstalledShelfAudioKeeper` (same file): holds the snapshot and the order take, save, raise. A save that throws still raises the change, is rethrown so `ScanGuardedAsync` reports `PackSyncFailed` once, and the next scan saves again even when it finds the same packs. A list unreadable at start is unknown (not empty): reported, nothing written, the first scan saves it and tells the pages.
+- `ShelfAudioPacks.cs`: Windows uses `dino.shelfaudio.installed.txt` in `FileSystem.AppDataDirectory`; Android and iOS keep the preference. Not built here (MAUI).
+- Tests: `InstalledShelfAudioFileTests` (6). No `.claude/test-map.json` entry: `src/Dino/**` lines already pick them.
+
+### To check on the PC
+
+- Item 1 (probe on the Windows VM) is still open.
+- Build the Windows head; after a restart the shelf offers the installed story languages.
+- Release Windows build: `tools/desktop-vm/Build-TestPackage.ps1 -App dino`.
