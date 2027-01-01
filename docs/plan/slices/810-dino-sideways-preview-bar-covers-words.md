@@ -7,7 +7,7 @@
 
 **Analytics:** none: a layout repair of an existing screen.
 
-**Touches:** `src/Dino/DinoReader.App/Reading/ReadingScreenLayout.cs` (over 20 lines), `src/Dino/DinoReader.App/PictureTextPages.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/ReadingLayout*.cs` (over 20 lines)
+**Touches:** `src/Dino/DinoReader.App/Reading/ReadingScreenLayout.cs` (over 20 lines), `src/Dino/DinoReader.App/PictureTextPages.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/ReadingLayout*.cs` (over 20 lines), `src/Dino/DinoReader.Core/ReadingLayoutRules.cs` (over 20 lines)
 
 #### Evidence (2027-01-01, Android emulator, Debug build of d5cb73928)
 
@@ -18,9 +18,9 @@
 
 #### Work
 
-- [ ] **1.** Sideways in the free preview, the first line of words starts under the top bar and the language switch, or those sit where no words are. It holds in both reading directions, with two languages (the switch) and with three or more (the flag button), and after the card scrolls itself.
-- [ ] **2.** The same check on the full book sideways; if its words are covered too, the same repair.
-- [ ] **3.** Tests for the layout numbers; Android and iPhone alike.
+- [x] **1.** Sideways in the free preview, the first line of words starts under the top bar and the language switch, or those sit where no words are. It holds in both reading directions, with two languages (the switch) and with three or more (the flag button), and after the card scrolls itself.
+- [x] **2.** The same check on the full book sideways; if its words are covered too, the same repair. (Settled from the code: the full book has the same floating chip and the same card, so it takes the same `CardRoomFor` rule, with no language control; the device look is not done.)
+- [x] **3.** Tests for the layout numbers; Android and iPhone alike.
 
 #### Verification
 

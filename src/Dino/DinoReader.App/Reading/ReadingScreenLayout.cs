@@ -82,6 +82,8 @@ public partial class ReadingPage
 			_splitApplied = split;
 			Root.SizeChanged -= OnRootSizeChanged;
 			Root.SizeChanged += OnRootSizeChanged;
+			Header.SizeChanged -= OnRootSizeChanged; // Slice 810: the chip or the language control changing size works the card's room out again (it never depends on the card, so no loop)
+			Header.SizeChanged += OnRootSizeChanged;
 			ApplyHeaderLayout();
 			ApplyTransportLayout();
 			RenderChrome();
@@ -232,8 +234,43 @@ public partial class ReadingPage
 		}
 
 		ApplyHeading();
-		Surface.SetCardTop(CardTopFor(show)); // the one value: it and the title's visibility come from the same `show`
+		double lowering = CardTopFor(show);
+		Surface.SetCardTop(lowering + ButtonRoom(cardLeft, lowering)); // the one value: it and the title's visibility come from the same `show`
 	}
+
+	// Slice 810: the room the chip and the preview's language control need above the first line, outside the scrolled words (the card's margin), from the one Core rule.
+	private double ButtonRoom(double cardLeft, double lowering)
+	{
+		if (!Sideways || !FloatingHeader || Surface.LaidOutFor.Height <= 0)
+		{
+			return 0;
+		}
+
+		bool textRow = _layoutKind == ReadingLayout.TextRow; // the text-only view's chip is already cleared by its own top inset (SidewaysTextTopInset)
+		double chipLeft = Header.Margin.Left - SurfaceHost.Margin.Left;
+		double chipRight = textRow || Header.Width <= 0 ? 0 : chipLeft + Header.Width;
+		double chipBottom = Header.Margin.Top - SurfaceHost.Margin.Top + Math.Max(BackChipSize, HeaderControls.Height);
+		View? shown = _previewTwoWay is { IsVisible: true } ? _previewTwoWay : _preview is not null && _languageOnPicture && _languageButton.IsVisible ? _languageButton : null;
+		bool control = shown is not null && !PreviewSplit;
+		double controlHeight = shown is { Height: > 0 } ? shown.Height : PreviewControlHeightFallback;
+		double alreadyClear = lowering + (textRow ? SidewaysTextTopInset : 0);
+		var input = new ReadingLayoutRules.CardRoomInput(chipRight, chipBottom, cardLeft, control, controlHeight, PreviewSwitchInset, alreadyClear, Surface.LaidOutFor.Height);
+		double room = ReadingLayoutRules.CardRoomFor(input);
+#if DEBUG
+		if (Math.Abs(room - _lastButtonRoom) > 0.5)
+		{
+			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Landscape] reading card room chipRight={chipRight:0} cardLeft={cardLeft:0} controlBottom={(control ? PreviewSwitchInset + controlHeight : 0):0} room={room:0}");
+		}
+
+		_lastButtonRoom = room;
+#endif
+		return room;
+	}
+
+	private const double PreviewControlHeightFallback = 44; // the two-way switch (36 + padding 4 + 4) and the flag button, before they have a size
+#if DEBUG
+	private double _lastButtonRoom;
+#endif
 
 	// The title is one line with a tail ellipsis whose height follows the font (system font scale); the card is lowered by that same measured line.
 	private double CardTopFor(bool titleShown)
