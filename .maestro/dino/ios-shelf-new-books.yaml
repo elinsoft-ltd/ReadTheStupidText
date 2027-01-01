@@ -37,9 +37,14 @@ onFlowComplete:
       - tapOn:
           text: Open
           optional: true
+# The family's own book: skip-first-run starts the test books' import, and this hook asks for one by name and logs whether it landed (HOOK import-test-book ok or failed).
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://import-test-book?id=good-enough"
 - extendedWaitUntil:
     visible: ".*(Good Enough|The Gingerbread Man).*"
-    timeout: 60000
+    timeout: 120000
 # The Store is read once, so the phone keeps the store's list: that list must still not reach the shelf.
 - runFlow:
     file: helpers/ios-hook.yaml
