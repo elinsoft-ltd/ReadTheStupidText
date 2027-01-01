@@ -137,6 +137,42 @@ public class StoreSearchTests
         Assert.Equal("兔子", Shown("小兔子的月亮", Assert.Single(StoreSearch.Run(zh, "兔子", ["en", "zh"]).Stories).Mark));
     }
 
+    [Fact]
+    public void Chinese_or_Japanese_in_the_story_languages_does_not_let_other_names_match_mid_word()
+    {
+        Dictionary<string, Dictionary<string, string>> names = new() { [Ashkan] = new() { ["en"] = Ashkan, ["fa"] = AshkanFa, ["ja"] = "アシュカン・シルス" } };
+        StoreItem[] books = [Item("7", "Moon", author: Ashkan, names: names)];
+        foreach (string[] languages in new string[][] { ["en", "zh"], ["zh", "en"], ["ja", "fa"], ["fa", "ja"] })
+        {
+            Assert.Empty(StoreSearch.Run(books, "irous", languages).Authors);
+            Assert.Single(StoreSearch.Run(books, "sir", languages).Authors);
+        }
+
+        Assert.Empty(StoreSearch.Run(books, "یروس", ["fa", "ja"]).Authors);
+        Assert.Single(StoreSearch.Run(books, "カン", ["ja", "en"]).Authors);
+        Assert.Single(StoreSearch.Run(books, "カン", ["en", "ja"]).Authors);
+    }
+
+    [Fact]
+    public void A_Hindi_vowel_sign_does_not_start_a_word()
+    {
+        Assert.Null(SearchText.Find("कहानी", "नी", false)); // after the sign aa
+        Assert.Null(SearchText.Find("किताब", "ताब", false)); // after the sign i
+        Assert.NotNull(SearchText.Find("चाँद की कहानी", "कहा", false));
+        Assert.NotNull(SearchText.Find("कहानी", "कहा", false));
+    }
+
+    [Theory]
+    [InlineData("en", "{0} and {1}", "English", "English")]
+    [InlineData("en", "{0} and {1}", "English|فارسی", "English and فارسی")]
+    [InlineData("de", "{0} und {1}", "Deutsch|English|Norsk", "Deutsch, English und Norsk")]
+    [InlineData("fa", "{0} و {1}", "فارسی|English|Deutsch", "فارسی\u060C English و Deutsch")]
+    [InlineData("ar", "{0} و{1}", "العربية|English|Deutsch", "العربية\u060C English وDeutsch")]
+    [InlineData("ja", "{0}と{1}", "日本語|English|中文", "日本語\u3001Englishと中文")]
+    [InlineData("zh-Hans", "{0}和{1}", "中文|English|日本語", "中文\u3001English和日本語")]
+    public void The_searched_languages_are_joined_for_the_app_s_language(string appLanguage, string andPattern, string names, string expected) =>
+        Assert.Equal(expected, StoreSearch.ListOf(names.Split('|'), andPattern, appLanguage));
+
     [Theory]
     [InlineData("Crème brûlée", "brule", "brûlé")] // accents are not typed
     [InlineData("Crème brûlée", "BRUL", "brûl")]
@@ -169,6 +205,18 @@ public class StoreSearchTests
         Assert.Null(items[0].AuthorNameIn("Ann Writer", "en"));
         Assert.Null(items[1].AuthorTranslations);
         Assert.Null(items[2].AuthorTranslations);
+    }
+
+    // Review #1: the list carries `writerNames` for the publish check; this app version reads past it.
+    [Fact]
+    public void A_top_level_field_the_app_does_not_know_is_ignored()
+    {
+        const string json = """
+            {"stories":[{"id":"0123456789abcdef0123456789abcdef","title":"B","language":"en","schemaVersion":1,"version":1,"downloadUrl":"/d"}],"writerNames":{"Di Writer":{"fa":"x"}}}
+            """;
+
+        Assert.Single(StoreCatalog.Parse(json, out int skipped));
+        Assert.Equal(0, skipped);
     }
 }
 
@@ -216,5 +264,54 @@ public class StoreSearchUsageTests
         Assert.Contains($"STORE_SEARCH_TAPS = [{string.Join(", ", StoreUsage.SearchTaps.Select(word => $"\"{word}\""))}]", lists);
         Assert.Contains($"  {UsageEventName.StoreSearch}: {{ sources: [NO_BOOK], detail: detailIn(STORE_SEARCH_RESULTS) }}", dino);
         Assert.Contains($"  {UsageEventName.StoreSearchTapped}: {{ sources: [NO_BOOK, SHELF_SOURCE]", dino);
+        Assert.Contains($"STORE_SEARCH_FROM = [{string.Join(", ", StoreUsage.SearchOpenedFrom.Select(word => $"\"{word}\""))}]", lists);
+        Assert.Contains($"  {UsageEventName.StoreSearchOpened}: {{ sources: [NO_BOOK], detail: detailIn(STORE_SEARCH_FROM) }}", dino);
+    }
+
+    [Fact]
+    public void The_search_page_counts_its_opening_and_has_its_language_button()
+    {
+        string page = SourceText.Read("src/Dino/DinoReader.App/Store/StorePage.Search.cs");
+
+        Assert.Contains("_usage.RecordGeneral(UsageEventName.StoreSearchOpened, UsageEvent.NoLanguage, from);", SourceText.BodyOf(page, "OpenSearch"));
+        Assert.Contains("ReferenceEquals(sender, StoreSearchAllPress) ? StoreUsage.SearchFromAllBooks : StoreUsage.SearchFromHome", page);
+        Assert.Contains("RenderSearch();", SourceText.BodyOf(SourceText.Read("src/Dino/DinoReader.App/StorePage.xaml.cs"), "RedrawForStoryLanguage"));
+        Assert.Contains("|| _searchOpen", SourceText.Read("src/Dino/DinoReader.App/StorePage.xaml.cs"));
+        Assert.Contains("search: SearchPage.IsVisible", SourceText.BodyOf(SourceText.Read("src/Dino/DinoReader.App/StorePage.xaml.cs"), "SyncCoveredPages"));
+        Assert.Contains("UsageDetail.ShopWhereSearch", SourceText.Read("src/Dino/DinoReader.App/Store/StorePage.ShopLanguage.cs"));
+    }
+
+    [Fact]
+    public void A_result_draws_the_card_s_pill_which_follows_the_row()
+    {
+        string page = SourceText.Read("src/Dino/DinoReader.App/Store/StorePage.Search.cs");
+
+        Assert.Contains("new StoreCardView.Pill(row)", SourceText.BodyOf(page, "StoryRow"));
+        Assert.Contains("SemanticProperties.DescriptionProperty, new Binding(nameof(StoreRow.CardDescription), source: row)", SourceText.BodyOf(page, "StoryRow"));
+        string card = SourceText.Read("src/Dino/DinoReader.App/Store/StoreCardView.cs");
+        Assert.Contains("_row.PropertyChanged += OnRowChanged;", card);
+        Assert.Contains("_row.PropertyChanged -= OnRowChanged;", card);
+    }
+
+    [Theory]
+    [InlineData("OpenWriter")]
+    [InlineData("OpenSearchedStory")]
+    public void A_tapped_result_puts_the_keyboard_down(string method)
+    {
+        string page = SourceText.Read("src/Dino/DinoReader.App/Store/StorePage.Search.cs");
+
+        Assert.Contains("HideSearchKeyboard();", SourceText.BodyOf(page, method));
+        Assert.Contains("SearchEntry.HideSoftInputAsync(", SourceText.BodyOf(page, "HideSearchKeyboard"));
+    }
+
+    [Fact]
+    public void Two_panes_hide_the_line_under_search_and_place_the_search_page_and_field()
+    {
+        string panes = SourceText.Read("src/Dino/DinoReader.App/Store/StorePage.Panes.cs");
+
+        Assert.Contains("PaneLine.IsVisible = _sizes.IsTwoPane && !_searchOpen", panes);
+        Assert.Contains("PlaceSearchPanes(two, panes);", panes);
+        Assert.Contains("PlaceHomeSearchField(two, panes);", panes);
+        Assert.Contains("BookPage, PlusPage, AllBooksPage, SearchPage", panes);
     }
 }

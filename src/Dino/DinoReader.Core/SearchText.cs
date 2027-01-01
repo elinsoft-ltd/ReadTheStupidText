@@ -73,8 +73,11 @@ public static class SearchText
         return kept.ToString();
     }
 
-    /// <summary>Whether a folded character begins a word: the first one, or one after anything that is not a letter or a digit.</summary>
-    public static bool IsWordStart(string folded, int index) => index == 0 || !char.IsLetterOrDigit(folded[index - 1]);
+    /// <summary>Whether a folded character begins a word: the first one, or one after anything that is not part of a word.</summary>
+    public static bool IsWordStart(string folded, int index) => index == 0 || !IsPartOfWord(folded[index - 1]);
+
+    // A spacing vowel sign (Hindi's ा, ि, ी) is not a letter, but the consonant after it is still inside the same word.
+    private static bool IsPartOfWord(char letter) => char.IsLetterOrDigit(letter) || char.GetUnicodeCategory(letter) == UnicodeCategory.SpacingCombiningMark;
 
     /// <summary>Whether Chinese and Japanese (no spaces between words) are searched anywhere in the text.</summary>
     public static bool SearchesAnywhere(string language) => language is "zh" or "ja";

@@ -12,6 +12,7 @@ public partial class StorePage
 	private const int SearchSettleMilliseconds = 500;
 	private const double SearchRowPad = 18;
 	private const double SearchCover = 48;
+	private const double SearchPillMostWidth = 118; // the card's width: a long pill wraps inside it instead of taking the title's room
 	private const string PersonPath = "M8 8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0 M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6";
 	private const string ChevronPath = "M9 6l6 6-6 6";
 	private static readonly Color SearchMark = Color.FromArgb("#FFE27A");
@@ -22,7 +23,7 @@ public partial class StorePage
 	private string? _searchWriter;
 	private IDispatcherTimer? _searchTimer;
 
-	private void OnSearchOpenClicked(object? sender, EventArgs e) => OpenSearch();
+	private void OnSearchOpenClicked(object? sender, EventArgs e) => OpenSearch(ReferenceEquals(sender, StoreSearchAllPress) ? StoreUsage.SearchFromAllBooks : StoreUsage.SearchFromHome);
 
 	private void OnSearchBackClicked(object? sender, EventArgs e) => LeaveSearch();
 
@@ -41,13 +42,14 @@ public partial class StorePage
 		_searchTimer?.Start();
 	}
 
-	private void OpenSearch()
+	private void OpenSearch(string from)
 	{
 		if (_searchOpen)
 		{
 			return;
 		}
 
+		_usage.RecordGeneral(UsageEventName.StoreSearchOpened, UsageEvent.NoLanguage, from);
 		WireSearch();
 		_searchOpen = true;
 		_searchWriter = null;
@@ -161,7 +163,7 @@ public partial class StorePage
 
 		AddAuthorSection(result.Authors);
 		AddStorySection(AppResources.StoreSearch_Stories, result.Stories);
-		string searched = StoryLanguages.Names(languages); // the languages' own names are data; the sentence around them is app text
+		string searched = StoreSearch.ListOf([.. languages.Select(LanguageNames.NativeName)], AppResources.BackCover_And, LanguageChoice.Current()); // the languages' own names are data; the "and" and the sentence around them are app text
 		SearchResults.Children.Add(SearchNote(AppResources.Format(AppResources.StoreSearch_Languages, searched)));
 	}
 
@@ -276,8 +278,11 @@ public partial class StorePage
 			words.Children.Add(new Label { Text = credits, FontSize = 13, TextColor = Quiet, FlowDirection = UiFlow.ForText(credits) });
 		}
 
-		var pill = new Label { Text = row.PillText, FontSize = 12, FontAttributes = FontAttributes.Bold, TextColor = Ink, VerticalOptions = LayoutOptions.Start, IsVisible = row.PillText.Length > 0, InputTransparent = true };
-		return PressRow([cover, words, pill], "StoreSearchStory", row.CardDescription, () => OpenSearchedStory(hit, row));
+		var pill = new StoreCardView.Pill(row) { MaximumWidthRequest = SearchPillMostWidth, InputTransparent = true }; // the card's own pill: free, Plus, on the shelf, a price or an offer, and it follows the row
+		Grid line = PressRow([cover, words, pill], "StoreSearchStory", row.CardDescription, () => OpenSearchedStory(hit, row));
+		pill.VerticalOptions = LayoutOptions.Start; // board Search: the pill stands at the top of the row
+		line.Children.OfType<Button>().First().SetBinding(SemanticProperties.DescriptionProperty, new Binding(nameof(StoreRow.CardDescription), source: row));
+		return line;
 	}
 
 	// Three columns (picture, words, end) under one press surface: the whole row is the button, read as its words.
@@ -303,12 +308,21 @@ public partial class StorePage
 	{
 		_usage.RecordGeneral(UsageEventName.StoreSearchTapped, UsageEvent.NoLanguage, StoreUsage.SearchTapAuthor);
 		_searchWriter = writer;
+		HideSearchKeyboard();
 		RenderSearch();
 	}
 
 	private void OpenSearchedStory(StoreSearch.StoryHit hit, StoreRow row)
 	{
 		_usage.RecordShelfBook(UsageEventName.StoreSearchTapped, hit.Item.Id, hit.Item.Language, StoreUsage.SearchTapStory);
+		HideSearchKeyboard();
 		OpenBookPage(row);
+	}
+
+	// A tapped result: the keyboard goes down so what was tapped is in full view.
+	private void HideSearchKeyboard()
+	{
+		_ = SearchEntry.HideSoftInputAsync(CancellationToken.None);
+		SearchEntry.Unfocus();
 	}
 }

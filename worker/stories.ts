@@ -50,7 +50,7 @@ import { TestAnswerKind } from "./entitlements/purchase-test.ts";
 import type { TestAnswer, TestSource } from "./entitlements/purchase-test.ts";
 import { ProductFamily, isProductId, printProductOf, productsUnlocking } from "./products.ts";
 import { keptSquareCover, squareCoverResponse } from "./sonos-art.ts";
-import { ReadFrom, SHARED_SCHEMA_VERSION, isEntryShape, listFileExists, readListFile, readTableList, readTagCandidates, writeListFile } from "./book-list.ts";
+import { ReadFrom, SHARED_SCHEMA_VERSION, carryWriterNames, isEntryShape, listFileExists, readListFile, readTableList, readTagCandidates, writeListFile, writerNamesOf } from "./book-list.ts";
 import type { ReadConstraint } from "./book-list.ts";
 import type { AuthorNames } from "./author-names.ts";
 import { ListSource } from "./api-timing.ts";
@@ -832,8 +832,8 @@ export async function readEntries(bucket: R2Bucket, strict = false, unreadable?:
  * job has written them, else the latest `store_tags` day (the first deploy), and New is worked out here, live.
  */
 export async function entriesFromTables(db: D1Database, readFrom: ReadConstraint = ReadFrom.AnyCopy): Promise<StoryEntry[]> {
-  const { entries, saved } = await readTableList(db, readFrom);
-  return listedFrom(entries, saved);
+  const { entries, saved, writers } = await readTableList(db, readFrom);
+  return carryWriterNames(listedFrom(entries, saved), writers);
 }
 
 /** The entries with their tags put on, in list order: the one place both reads end in (the comparison command, worker/compare-book-lists.mjs, uses it too). */
@@ -926,10 +926,10 @@ function errorName(error: unknown): string {
 }
 
 function parseShared(body: unknown): CachedStories | null {
-  const stored = body as { v?: unknown; at?: unknown; entries?: unknown } | null;
+  const stored = body as { v?: unknown; at?: unknown; entries?: unknown; writers?: Parameters<typeof carryWriterNames>[1] } | null;
   if (typeof stored !== "object" || stored === null || stored.v !== SHARED_SCHEMA_VERSION || typeof stored.at !== "number" || !Array.isArray(stored.entries)) return null;
   if (Date.now() - stored.at >= SHARED_HOLD_MS || !stored.entries.every(isEntryShape)) return null;
-  return { at: stored.at, entries: stored.entries };
+  return { at: stored.at, entries: carryWriterNames(stored.entries, stored.writers) };
 }
 
 async function fetchShared(shared: SharedCatalogue): Promise<CachedStories | null> {
@@ -955,7 +955,7 @@ async function writeShared(runtime: CatalogueRuntime | undefined, built: CachedS
     const stored = await fetchShared(runtime.shared).catch(() => null); // an unreadable copy is overwritten
     if (stored !== null && stored.at >= built.at) return;
     const headers = { "Content-Type": "application/json", "Cache-Control": `public, s-maxage=${SHARED_HOLD_SECONDS}` };
-    await runtime.shared.put(sharedKey(), new Response(JSON.stringify({ v: SHARED_SCHEMA_VERSION, ...built }), { headers }));
+    await runtime.shared.put(sharedKey(), new Response(JSON.stringify({ v: SHARED_SCHEMA_VERSION, ...built, writers: writerNamesOf(built.entries) }), { headers }));
   } catch (error) {
     // no-fallback: the shared copy is an extra; the next isolate rebuilds
     console.warn(`catalogue shared write failed: ${errorName(error)}`);
@@ -1128,7 +1128,8 @@ export function badRequest(message: string): Response {
 }
 
 function listResponse(entries: readonly StoryEntry[], pathPrefix: string, isHead: boolean): Response {
-  const body = { schemaVersion: LIST_SCHEMA_VERSION, stories: entries.map((entry) => toListItem(entry, pathPrefix)) };
+  const writerNames = writerNamesOf(entries); // Slice 776: the writers with names and no listed book; `{}` too, so the publish check sees this Worker carries names
+  const body = { schemaVersion: LIST_SCHEMA_VERSION, stories: entries.map((entry) => toListItem(entry, pathPrefix)), ...(writerNames === undefined ? {} : { writerNames }) };
   const response = jsonResponse(body, 200, LIST_CACHE_CONTROL);
   return isHead ? new Response(null, { status: 200, headers: response.headers }) : response;
 }

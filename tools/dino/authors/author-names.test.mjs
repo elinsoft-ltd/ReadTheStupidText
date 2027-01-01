@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 
-import { LANGUAGES, checkNames, findWriter, namesInList, readInput, run, showLines, upsertSql, writersOfList } from "./author-names.mjs";
+import { LANGUAGES, checkNames, findWriter, namesInList, newWriter, newWriterSql, readInput, run, showLines, upsertSql, writersOfList } from "./author-names.mjs";
 
 const all = (prefix) => Object.fromEntries(LANGUAGES.map((language) => [language, `${prefix} ${language}`]));
 const stories = [
@@ -13,9 +13,9 @@ const stories = [
   { id: "c", author: "Cy Writer", authors: null },
 ];
 
-function deps({ list = () => stories, input = all("New") } = {}) {
+function deps({ list = () => stories, writerNames = () => ({}), input = all("New") } = {}) {
   const log = { sql: [], said: [] };
-  return { log, readList: async () => list(log), readInput: async () => input, runSql: async (sql) => void log.sql.push(sql), sleep: async () => {}, say: (line) => log.said.push(line) };
+  return { log, readList: async () => ({ stories: list(log), writerNames: writerNames(log) }), readInput: async () => input, runSql: async (sql) => void log.sql.push(sql), sleep: async () => {}, say: (line) => log.said.push(line) };
 }
 
 test("the writers are read once, Traditional is nobody", () => assert.deepEqual(writersOfList(stories), ["Ann Writer", "Bo Writer", "Cy Writer"]));
@@ -61,6 +61,36 @@ test("add refuses a writer that has names; change replaces some; dry run writes 
   assert.equal(changing.log.sql.length, 0);
   assert.equal(await run(["change", "Ann Writer", "--stdin"], changing), 2);
   assert.equal(changing.log.sql.length, 1);
+});
+
+test("a new writer needs --new-writer: a typo is still refused, and with the flag the writer and the names are written and read back from writerNames", async () => {
+  const typo = deps();
+  await assert.rejects(() => run(["add", "Ann Writr", "--stdin"], typo), /not a writer.*--new-writer/);
+  assert.equal(typo.log.sql.length, 0);
+  const d = deps({ writerNames: (log) => log.sql.length === 0 ? {} : { "Di Writer": all("New") } });
+  assert.equal(await run(["add", "Di Writer", "--new-writer", "--stdin"], d), 0);
+  assert.deepEqual(d.log.sql, [newWriterSql("Di Writer"), upsertSql("Di Writer", all("New"))]);
+  await assert.rejects(() => run(["add", "Di Writer", "--new-writer", "--stdin"], deps({ writerNames: () => ({ "Di Writer": all("Di") }) })), /already has names/);
+  await assert.rejects(() => run(["change", "Di Writer", "--new-writer", "--stdin"], deps()), /goes with add only/);
+  await assert.rejects(() => run(["add", "Di", "Writer", "--new-writer", "--stdin"], deps()), /in quotes/);
+  assert.throws(() => newWriter(stories, "Di & Ed"), /one writer at a time/);
+  assert.equal(newWriter(stories, "ann WRITER"), "Ann Writer");
+});
+
+test("a writer with names and no live book can be changed and is shown as such", async () => {
+  const held = { "Di Writer": { en: "Di" } };
+  assert.equal(await run(["change", "di writer", "--stdin", "--dry-run"], deps({ writerNames: () => held, input: { fa: "دی" } })), 0);
+  assert.ok(showLines(stories, held).some((line) => /^Di Writer\t1 of 22 languages, missing ar .*\(no live book\)$/.test(line)));
+});
+
+test("a new writer is one row in real SQLite whatever the letter case", () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec(readFileSync(new URL("../../../worker/schema/books.sql", import.meta.url), "utf8"));
+  db.exec(newWriterSql("Di O'Writer"));
+  db.exec(newWriterSql("di o'writer"));
+  db.exec(upsertSql("Di O'Writer", { fa: "دی" }));
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM authors").get().n, 1);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM author_names").get().n, 1);
 });
 
 test("show lists the writers with no names and the languages missing", () => {

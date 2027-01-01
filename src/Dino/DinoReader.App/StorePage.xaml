@@ -157,7 +157,7 @@
                                 <Label Text="{x:Static res:AppResources.StoreSearch_Field}" FontSize="16" TextColor="#5a5470" VerticalOptions="Center" LineBreakMode="TailTruncation" />
                             </HorizontalStackLayout>
                         </Border>
-                        <!-- no-tap-count: opening the search is counted as store_search once typing stops (Store/StorePage.Search.cs), Slice 776 part A --><Button x:Name="StoreSearchHomePress" AutomationId="StoreSearchHomeOpen" Style="{StaticResource CardPressButton}" CornerRadius="24" Clicked="OnSearchOpenClicked" SemanticProperties.Description="{x:Static res:AppResources.StoreSearch_Field}" />
+                        <!-- no-tap-count: opening the search is counted as store_search_opened (Store/StorePage.Search.cs), Slice 776 part A --><Button x:Name="StoreSearchHomePress" AutomationId="StoreSearchHomeOpen" Style="{StaticResource CardPressButton}" CornerRadius="24" Clicked="OnSearchOpenClicked" SemanticProperties.Description="{x:Static res:AppResources.StoreSearch_Field}" />
                     </Grid>
                     <!-- Slice 647 part C: the prices did not load (the quiet retries are over): one message and Try again here, in place of a red note on every book. The Plus page's own words (DinoPlus_PricesFailed), the sand strip's colours. -->
                     <Border x:Name="PricesFailedBlock" AutomationId="StorePricesFailed" IsVisible="False" Padding="12,10" Margin="18,0" BackgroundColor="{StaticResource StripSandFill}" StrokeThickness="0">
@@ -335,7 +335,7 @@
                                 <Label Text="{x:Static res:AppResources.StoreSearch_Field}" FontSize="16" TextColor="#5a5470" VerticalOptions="Center" LineBreakMode="TailTruncation" />
                             </HorizontalStackLayout>
                         </Border>
-                        <!-- no-tap-count: opening the search is counted as store_search once typing stops (Store/StorePage.Search.cs), Slice 776 part A --><Button x:Name="StoreSearchAllPress" AutomationId="StoreSearchAllOpen" Style="{StaticResource CardPressButton}" CornerRadius="24" Clicked="OnSearchOpenClicked" SemanticProperties.Description="{x:Static res:AppResources.StoreSearch_Field}" />
+                        <!-- no-tap-count: opening the search is counted as store_search_opened (Store/StorePage.Search.cs), Slice 776 part A --><Button x:Name="StoreSearchAllPress" AutomationId="StoreSearchAllOpen" Style="{StaticResource CardPressButton}" CornerRadius="24" Clicked="OnSearchOpenClicked" SemanticProperties.Description="{x:Static res:AppResources.StoreSearch_Field}" />
                     </Grid>
                         <FlexLayout x:Name="AllBooksChips" Wrap="Wrap" Direction="Row" AlignItems="Start" JustifyContent="Start" Margin="0,6,0,0" />
                         <Label x:Name="AllBooksCountLabel" AutomationId="AllBooksCount" FontSize="13" TextColor="#5a5470" Margin="0,6,0,8" />
@@ -403,7 +403,7 @@
              "Inside the book" and the two rows. It sits before the Dino Plus page, which opens over it and closes back to it, and before the member sheet. The page draws from BookPagePlan and the row it was opened for. -->
         <!-- Slice 776 part A (boards Search, SearchFa): the search page over the home and All books, under the book page, so a tapped story opens on top of it and Back returns here. -->
         <Grid x:Name="SearchPage" AutomationId="StoreSearchPage" Grid.Row="0" Grid.RowSpan="2" Grid.ColumnSpan="3" IsVisible="False" RowDefinitions="Auto,Auto,*" BackgroundColor="#FFF6E6">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" Padding="8,14,18,0">
+            <Grid x:Name="SearchHeader" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6" Padding="8,14,18,0">
                 <Grid HeightRequest="44" WidthRequest="44" VerticalOptions="Center">
                     <shapes:Path Data="{StaticResource BackChevronGlyph}" Stroke="#2b2540" StrokeThickness="2.6" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="9" HeightRequest="15.4" HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" />
                     <!-- no-tap-count: closing the search is navigation --><Button AutomationId="StoreSearchBack" Style="{StaticResource CardPressButton}" CornerRadius="22" Clicked="OnSearchBackClicked" SemanticProperties.Description="{x:Static res:AppResources.DinoPlus_Back}" />
@@ -424,7 +424,7 @@
                     </Grid>
                 </Grid>
             </Border>
-            <ScrollView Grid.Row="2" Margin="0,4,0,0">
+            <ScrollView x:Name="SearchScroll" Grid.Row="2" Margin="0,4,0,0">
                 <VerticalStackLayout x:Name="SearchResults" AutomationId="StoreSearchResults" Padding="0,8,0,28" Spacing="0" MaximumWidthRequest="560" HorizontalOptions="Center" />
             </ScrollView>
         </Grid>

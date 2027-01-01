@@ -9,6 +9,7 @@ appId: uk.sirous.dinoreader.dbg
 name: Store search finds a story and Back leaves it first
 ---
 - launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs, own books); fine here: skip-first-run puts the test books back and the flow reads only the shelf and the live store.
     clearState: true
     permissions:
       all: allow

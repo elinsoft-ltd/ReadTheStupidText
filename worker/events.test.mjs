@@ -1734,3 +1734,11 @@ test("Slice 776 A4: store_search takes found or nothing about no book, and store
   assert.equal(parseEvent({ ...shelfEvent, name: "store_search_tapped", detail: "author" }), null, "an author has no book");
   assert.equal(parseEvent({ ...noBook, name: "store_search_tapped", detail: "story" }), null, "a story names its book");
 });
+
+test("Slice 776 A4: store_search_opened takes the field that was tapped, about no book", () => {
+  const noBook = { ...shelfEvent, book: "none", source: "none", name: "store_search_opened" };
+  for (const detail of ["home", "all_books"]) assert.notEqual(parseEvent({ ...noBook, detail }), null, detail);
+  for (const detail of ["", "book_page", "moon"]) assert.equal(parseEvent({ ...noBook, detail }), null, detail);
+  assert.equal(parseEvent({ ...shelfEvent, name: "store_search_opened", detail: "home" }), null, "opening the search names no book");
+  assert.notEqual(parseEvent({ ...noBook, name: "shop_language_pick", detail: "search:saved" }), null, "the search page's language button");
+});

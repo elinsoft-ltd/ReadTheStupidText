@@ -16,7 +16,7 @@ import { accessOf, applyAccessToBuiltMetas, refuseSharedProductIds, withAccess, 
 import { FREE_BUCKET_NAME, accessOfMeta, builtMetaOf, lazyFreeBucketApi,deleteBeforeDelisting, deletePaidPublicFiles, deletePublicBook, planPaidCleanup, knownPublicKeys, knownStateOfMeta, freeBucketApi, freeWranglerArgs, isPublicCopy, nextCursorOf, storyIdOfKey, withPublicCopy } from './publish-store-books.mjs';
 
 import { booksSoldOneByOne, isSoldOneByOne } from './books-sold-one-by-one.mjs';
-import { AUTHOR_NAME_LANGUAGES, gatePlan, refuseUnnamedWriters, unnamedWriters, unnamedWritersMessage } from './publish-store-books.mjs';
+import { AUTHOR_NAME_LANGUAGES, gatePlan, refuseUnnamedWriters, unnamedWriters, unnamedWritersMessage, writerNamesFromApi } from './publish-store-books.mjs';
 import { LANGUAGES as AUTHOR_TOOL_LANGUAGES } from '../../tools/dino/authors/author-names.mjs';
 import { PUT_TRIES, putWithRetries } from './publish-store-books.mjs';
 import { PLAIN_INCLUDES, bookBuilderRunner, bookOrder,buildAudioPacks, byBookOutputs, deadlineOf, hideBuilderText, includesFor, parseBehind, publishBook, publishBuiltBook, runByBook, takeReadKeys, toolEnv } from './publish-store-books.mjs';
@@ -1990,13 +1990,30 @@ test('Slice 776: a writer with no names misses every language; one with some mis
 test('Slice 776: only a book about to upload is refused, with the writer, the missing languages and the skill named', () => {
     const plan = [{ id: 'a', outcome: Outcome.Upload }, { id: 'b', outcome: Outcome.UpToDate }, { id: 'c', outcome: Outcome.Upload }];
     const metas = { a: { author: 'Ann Writer' }, b: { author: 'Ann Writer' }, c: { author: 'Traditional' } };
-    const result = refuseUnnamedWriters(plan, [], (id) => metas[id]);
+    const result = refuseUnnamedWriters(plan, [], (id) => metas[id], {});
     assert.deepEqual(result.map((item) => item.outcome), [Outcome.NoAuthorNames, Outcome.UpToDate, Outcome.Upload]);
     const message = unnamedWritersMessage('a', result[0].unnamed);
     assert.match(message, /Ann Writer/);
     assert.match(message, /missing en ar da/);
     assert.match(message, /author-names/);
-    assert.deepEqual(refuseUnnamedWriters(plan.slice(0, 1), namedLive('Ann Writer'), (id) => metas[id]).map((item) => item.outcome), [Outcome.Upload]);
+    assert.match(message, /--new-writer/);
+    assert.deepEqual(refuseUnnamedWriters(plan.slice(0, 1), namedLive('Ann Writer'), (id) => metas[id], {}).map((item) => item.outcome), [Outcome.Upload]);
+});
+
+test('Slice 776: a new writer\'s first book passes on the names in writerNames and is refused without them', () => {
+    const plan = [{ id: 'a', outcome: Outcome.Upload }];
+    const metaOf = () => ({ author: 'Di Writer' });
+    const writerNames = writerNamesFromApi({ stories: [], writerNames: { 'Di Writer': namedLive('Di Writer')[0].authorNames['Di Writer'] } });
+    assert.deepEqual(refuseUnnamedWriters(plan, [], metaOf, writerNames).map((item) => item.outcome), [Outcome.Upload]);
+    assert.deepEqual(refuseUnnamedWriters(plan, [], metaOf, writerNamesFromApi({ stories: [], writerNames: {} })).map((item) => item.outcome), [Outcome.NoAuthorNames]);
+});
+
+test('Slice 776: a list from a Worker older than the names cannot be checked: the book goes on with a warning', () => {
+    const warnings = [];
+    const result = refuseUnnamedWriters([{ id: 'a', outcome: Outcome.Upload }], [], () => ({ author: 'Di Writer' }), writerNamesFromApi({ stories: [] }), (line) => warnings.push(line));
+    assert.deepEqual(result.map((item) => item.outcome), [Outcome.Upload]);
+    assert.match(warnings[0], /^::warning::a: .*Di Writer/);
+    assert.equal(warnings.length, 1);
 });
 
 test('Slice 776: gatePlan holds back a new book whose writer has no names', () => {
@@ -2005,7 +2022,7 @@ test('Slice 776: gatePlan holds back a new book whose writer has no names', () =
     try {
         mkdirSync(join(root, id));
         writeFileSync(join(root, id, 'meta.json'), '{"version":1,"author":"Ann Writer"}');
-        const ctx = (live) => ({ live, contentById: new Map(), storeSafe: true, state: null, complete: null });
+        const ctx = (live) => ({ live, writerNames: {}, contentById: new Map(), storeSafe: true, state: null, complete: null });
         assert.deepEqual(gatePlan(root, [{ id, version: 1 }], ctx([])).map((item) => item.outcome), [Outcome.NoAuthorNames]);
         assert.deepEqual(gatePlan(root, [{ id, version: 1 }], ctx(namedLive('Ann Writer'))).map((item) => item.outcome), [Outcome.Upload]);
     } finally {

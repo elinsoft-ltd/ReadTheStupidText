@@ -114,10 +114,10 @@ function writersOf(meta) {
     return listed.map((name) => String(name).trim()).filter((name) => name !== '' && name.toLowerCase() !== 'traditional');
 }
 
-/** The names the live list holds for a writer (language to name), or {}. */
-function namesInList(live, writer) {
-    for (const story of live) {
-        const hit = Object.entries(story.authorNames ?? {}).find(([name]) => name.toLowerCase() === writer.toLowerCase());
+/** The names the live list holds for a writer (language to name), of a live book or in its `writerNames`, or {}. */
+function namesInList(live, writer, writerNames) {
+    for (const held of [...live.map((story) => story.authorNames), writerNames]) {
+        const hit = Object.entries(held ?? {}).find(([name]) => name.toLowerCase() === writer.toLowerCase());
         if (hit) return hit[1];
     }
     return {};
@@ -125,11 +125,11 @@ function namesInList(live, writer) {
 
 /**
  * Pure (Slice 776 A1): the writers of a book (meta's `authors`, else its `author` line; "Traditional" is nobody) that lack a name in some of the app's languages in the live list's `authorNames`,
- * `[{ writer, missing: [language...] }]`. A writer with no names at all misses every language. `live` is the list from liveFromApi.
+ * `[{ writer, missing: [language...] }]`. A writer with no names at all misses every language. `live` is the list from liveFromApi; `writerNames` is its writers with no listed book.
  */
-export function unnamedWriters(meta, live) {
+export function unnamedWriters(meta, live, writerNames) {
     return writersOf(meta ?? {}).map((writer) => {
-        const names = namesInList(live, writer);
+        const names = namesInList(live, writer, writerNames);
         return { writer, missing: AUTHOR_NAME_LANGUAGES.filter((language) => names[language] === undefined) };
     }).filter((entry) => entry.missing.length > 0);
 }
@@ -137,16 +137,27 @@ export function unnamedWriters(meta, live) {
 /** The one sentence that names the writer, the missing languages and the skill that fixes it. */
 export function unnamedWritersMessage(id, unnamed) {
     const parts = unnamed.map((entry) => `${entry.writer} (missing ${entry.missing.join(' ')})`).join('; ');
-    return `${id} not published: its writer has no names in the table author_names: ${parts}. Add them with the skill author-names, then run this job again.`;
+    return `${id} not published: its writer has no names in the table author_names: ${parts}. Add them with the skill author-names (a writer with no live book: add --new-writer), then run this job again.`;
 }
 
-/** Pure (Slice 776 A1): a book that would upload a version and whose writers lack names gets the outcome `noAuthorNames` (with `unnamed`), so nothing of it changes on R2 and the job names each one. `metaOf(id)` is the built meta or null. */
-export function refuseUnnamedWriters(plan, live, metaOf) {
+/**
+ * Pure (Slice 776 A1): a book that would upload a version and whose writers lack names gets the outcome `noAuthorNames` (with `unnamed`), so nothing of it changes on R2 and the job names each one. `metaOf(id)` is the built meta or null.
+ * `writerNames` is the list's top-level field (writerNamesFromApi). A list without it comes from a Worker older than the names, so nothing can be checked: the book goes on, with a warning.
+ */
+export function refuseUnnamedWriters(plan, live, metaOf, writerNames, warn = console.log) {
     return plan.map((item) => {
         if (item.outcome !== Outcome.Upload) return item; // a book that only refreshes its listing data changes no version
-        const unnamed = unnamedWriters(metaOf(item.id), live);
-        return unnamed.length === 0 ? item : { ...item, outcome: Outcome.NoAuthorNames, unnamed };
+        const unnamed = unnamedWriters(metaOf(item.id), live, writerNames);
+        if (unnamed.length === 0) return item;
+        if (writerNames) return { ...item, outcome: Outcome.NoAuthorNames, unnamed };
+        warn(`::warning::${item.id}: the live list carries no writer names yet, so the names of ${unnamed.map((entry) => entry.writer).join(', ')} were not checked. Run the skill author-names once the list carries them.`);
+        return item;
     });
+}
+
+/** Pure (Slice 776 A1): the writers with names and no listed book, from the /api/stories body; null when the Worker is older than the names. */
+export function writerNamesFromApi(body) {
+    return body?.writerNames ?? null;
 }
 
 function builtMetaFor(root, id) {
@@ -1208,13 +1219,17 @@ export function storeBaseOf(env) {
     return (env.STORE_API_URL || STORE_API_URL).replace(/\/+$/, '');
 }
 
-async function fetchLive(args, env) {
+async function fetchLiveBody(args, env) {
     const fileFlag = args.indexOf('--live-file');
-    if (fileFlag !== -1) return liveFromApi(JSON.parse(readFileSync(args[fileFlag + 1], 'utf8')));
+    if (fileFlag !== -1) return JSON.parse(readFileSync(args[fileFlag + 1], 'utf8'));
     const url = `${env.STORE_API_URL || STORE_API_URL}?t=${Date.now()}`;
     const response = await fetch(url, { headers: { 'Cache-Control': 'no-cache' }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
     if (!response.ok) throw new Error(`GET ${url} answered ${response.status}.`);
-    return liveFromApi(await response.json());
+    return response.json();
+}
+
+async function fetchLive(args, env) {
+    return liveFromApi(await fetchLiveBody(args, env));
 }
 
 /**
@@ -1745,10 +1760,12 @@ async function main() {
     if (!dryRun && !process.env.CLOUDFLARE_ACCOUNT_ID) throw new Error('CLOUDFLARE_ACCOUNT_ID is required when CLOUDFLARE_API_TOKEN is set.');
     const built = readBuilt(root);
     const bucketAudio = dryRun && !args.includes('--bucket-state') ? () => null : bucketAudioOf(args); // Slice 281: which tracks the bucket's meta.json lists (read once, by --live-state)
-    const live = withBucketListen(await fetchLive(args, process.env), built.map((book) => book.id), bucketAudio);
+    const body = await fetchLiveBody(args, process.env);
+    const live = withBucketListen(liveFromApi(body), built.map((book) => book.id), bucketAudio);
     const contentById = readContentById();
     const gated = gatePlan(root, built, {
         live, contentById,
+        writerNames: writerNamesFromApi(body), // Slice 776 A1
         storeSafe: await storeSafeOf(args, process.env), // Slice 346: follows the live switch on every run
         state: !dryRun || args.includes('--bucket-state') ? readBucketState(args) : null, // Slice 470: needs the bucket state, so a dry run without it skips addedAt
         complete: completeIdsOf(args, !dryRun), // Slice 277: fail closed, only a book with a complete audio verdict uploads anything
@@ -1789,15 +1806,15 @@ function bucketIo(root) {
 
 /**
  * Writes access, addedAt and the pruned audio list into the built metas (local folders only, so also on --dry-run) and returns the gated upload plan.
- * `ctx` is `{ live, contentById, storeSafe, state (null skips addedAt), complete (null on a dry run without a verdict) }`.
+ * `ctx` is `{ live, writerNames (null from an older Worker), contentById, storeSafe, state (null skips addedAt), complete (null on a dry run without a verdict) }`.
  */
-export function gatePlan(root, built, { live, contentById, storeSafe, state, complete }) {
+export function gatePlan(root, built, { live, writerNames, contentById, storeSafe, state, complete }) {
     applyAccessToBuiltMetas(root, built, contentById, { storeSafe }); // Slice 346: free or paid and the product id, from book.json
     if (state) applyAddedAtToBuiltMetas(root, built, state, new Date().toISOString()); // Slice 470: when each book first went live
     pruneBuiltMetas(root, built, live);
     const planned = planStoreUploads(built, live);
     const audioChecked = complete ? refuseAudioGaps(planned, complete) : planned;
-    return refuseUnnamedWriters(audioChecked, live, (id) => builtMetaFor(root, id)); // Slice 776 A1
+    return refuseUnnamedWriters(audioChecked, live, (id) => builtMetaFor(root, id), writerNames); // Slice 776 A1
 }
 
 /** Cleans the paid books' public files, then uploads and refreshes what the gated plan says, from the built folders of `built` only. Returns `{ plan, uploaded, refreshed, errors }`. */
@@ -2175,10 +2192,11 @@ async function publishByBook(args, root) {
     const books = readContentBooks();
     if (books.length === 0) throw new Error('No book was found in content/dino, so nothing was published or delisted.');
     const bucketAudio = bucketAudioOf(args);
-    const live = withBucketListen(await fetchLive(args, process.env), books.map((book) => book.id), bucketAudio);
+    const body = await fetchLiveBody(args, process.env);
+    const live = withBucketListen(liveFromApi(body), books.map((book) => book.id), bucketAudio);
     const contentById = readContentById();
     const storeSafe = await storeSafeOf(args, process.env);
-    const ctx = { args, live, bucketAudio, contentById, storeSafe, state: readBucketState(args), complete: completeIdsOf(args, true) };
+    const ctx = { args, live, writerNames: writerNamesFromApi(body), bucketAudio, contentById, storeSafe, state: readBucketState(args), complete: completeIdsOf(args, true) };
     const io = bucketIo(root);
     const deletions = args.includes('--delist') ? plannedDeletions([], live) : [];
     checkDeletionLimit(deletions, live);

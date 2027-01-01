@@ -167,7 +167,7 @@ public class ShopStoryLanguageTests
         string lists = File.ReadAllText(Path.Combine(RepoRoot(), "worker", "events", "lists.ts"));
         string rules = WorkerEventsSource.Read(RepoRoot());
 
-        Assert.Contains($"SHOP_LANGUAGE_WHERE = [\"{UsageDetail.ShopWhereHome}\", \"{UsageDetail.ShopWhereAllBooks}\", \"{UsageDetail.ShopWhereBookPage}\", \"{UsageDetail.ShopWherePreview}\"]", lists);
+        Assert.Contains($"SHOP_LANGUAGE_WHERE = [\"{UsageDetail.ShopWhereHome}\", \"{UsageDetail.ShopWhereAllBooks}\", \"{UsageDetail.ShopWhereBookPage}\", \"{UsageDetail.ShopWherePreview}\", \"{UsageDetail.ShopWhereSearch}\"]", lists);
         Assert.Contains($"SHOP_LANGUAGE_OUTCOMES = [\"{UsageDetail.ShopSaved}\", \"{UsageDetail.ShopCancelled}\", \"{UsageDetail.ShopFailed}\"]", lists);
         Assert.Contains($"  {UsageEventName.ShopLanguagePick}: {{ sources: [NO_BOOK], detail: shopLanguagePickDetail }}", rules);
         Assert.Equal("home:saved", UsageDetail.ShopLanguagePick(UsageDetail.ShopWhereHome, UsageDetail.ShopSaved));
@@ -521,7 +521,7 @@ public class ShopStoryLanguageTests
         string panes = File.ReadAllText(Path.Combine(app, "Store", "StorePage.Panes.cs"));
         string shop = File.ReadAllText(Path.Combine(app, "Store", "StorePage.ShopLanguage.cs"));
 
-        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(shop, "NewShopLanguageButton\\(\"").Count); // home, All books, book page: built once each, in the constructor
+        Assert.Equal(4, System.Text.RegularExpressions.Regex.Matches(shop, "NewShopLanguageButton\\(\"").Count); // home, All books, book page, search (Slice 776): built once each, in the constructor
         Assert.DoesNotContain("new StoryLanguageButton", panes, StringComparison.Ordinal);
         Assert.Contains("Grid.SetColumn(_bookLanguage, two ? 2 : 0)", panes, StringComparison.Ordinal);
         Assert.Contains("Grid.SetColumn(MemberBadgeRow, two ? 2 : 0)", panes, StringComparison.Ordinal); // the home's button rides in this row

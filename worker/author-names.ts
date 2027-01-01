@@ -20,6 +20,14 @@ export const AUTHOR_NAMES_SQL =
   "SELECT ba.book_id AS b, a.name AS n, an.language_code AS l, an.name AS t FROM book_authors ba JOIN authors a ON a.author_id = ba.author_id JOIN author_names an ON an.author_id = a.author_id " +
   "WHERE ba.book_id IN (SELECT book_id FROM books WHERE is_listed = 1) ORDER BY ba.book_id, ba.position, an.language_code";
 
+/**
+ * The names of the writers no listed book has: a new writer's names are added before the first book is published. The list carries them in its
+ * top-level `writerNames` (old apps ignore it), which the publish check and the tool's read-back use.
+ */
+export const OTHER_WRITER_NAMES_SQL =
+  "SELECT a.name AS n, an.language_code AS l, an.name AS t FROM authors a JOIN author_names an ON an.author_id = a.author_id " +
+  "WHERE a.author_id NOT IN (SELECT ba.author_id FROM book_authors ba JOIN books b ON b.book_id = ba.book_id WHERE b.is_listed = 1) ORDER BY a.name, an.language_code";
+
 function usable(row: AuthorNameRow): boolean {
   return typeof row.n === "string" && row.n !== "" && LANGUAGE_CODE.test(String(row.l)) && typeof row.t === "string" && row.t.trim() !== "" && row.t.length <= MAX_NAME_LENGTH;
 }

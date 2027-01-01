@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 // Slice 776 part A1: show, add and change an original writer's name in every language (table `author_names`, worker/schema/books.sql). It writes only that table.
 //   node tools/dino/authors/author-names.mjs show
-//   node tools/dino/authors/author-names.mjs add <writer> (--file names.json | --stdin) [--dry-run]     all 22 languages, for a writer with no names yet
-//   node tools/dino/authors/author-names.mjs change <writer> (--file names.json | --stdin) [--dry-run]  any of the languages; the rows of those languages are replaced
+//   node tools/dino/authors/author-names.mjs add "<writer>" (--file names.json | --stdin) [--new-writer] [--dry-run]  all 22 languages, for a writer with no names yet
+//   node tools/dino/authors/author-names.mjs change "<writer>" (--file names.json | --stdin) [--dry-run]             any of the languages; the rows of those languages are replaced
 // The names are JSON: {"en": "...", "fa": "...", ...}. They live only in the database: never commit them.
-// The writer must already be in `authors` (a book of theirs is live); the list's own spelling is used, so a spelling difference never makes a second writer.
+// The writer must be one the live list knows (a book of theirs is live, or `writerNames` holds them); the list's own spelling is used, so a spelling difference never makes a second writer.
+// A new writer's first book is not live yet: `add --new-writer` creates the `authors` row with the names.
 // Network and database are injected (tests use fakes); the same live-list and wrangler helpers as tools/dino/paperbacks/paperbacks.mjs. No secret is read or printed.
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { readStories, waitForList, writeSql } from '../paperbacks/paperbacks.mjs';
+import { readList, waitForList, writeSql } from '../paperbacks/paperbacks.mjs';
 
 /** The 22 app languages (the apps' resource files, worker/stories.ts). */
 export const LANGUAGES = ['en', 'ar', 'da', 'de', 'es', 'fa', 'fi', 'fr', 'hi', 'it', 'ja', 'ko', 'nb', 'nl', 'pl', 'pt', 'ro', 'ru', 'sv', 'tr', 'uk', 'zh'];
@@ -29,13 +30,32 @@ export function writersOfList(stories) {
     return [...seen.values()];
 }
 
-/** The writer the words mean: the list's own spelling, letter case ignored. Throws for "Traditional", for no writer and for a writer no live book has. */
-export function findWriter(stories, wanted) {
+/** Every writer the live list knows: of a live book, then those with names and no live book yet (`writerNames`). */
+export function knownWriters(stories, writerNames = {}) {
+    return writersOfList([...stories, { authors: Object.keys(writerNames) }]);
+}
+
+/** The writer the words mean: the list's own spelling, letter case ignored. Throws for "Traditional", for no writer and for a writer the list does not know. */
+export function findWriter(stories, wanted, writerNames = {}) {
     const key = String(wanted ?? '').trim().toLowerCase();
     if (key === TRADITIONAL) throw new Error('"Traditional" is not a writer and has no names');
-    const found = writersOfList(stories).find((name) => name.toLowerCase() === key);
-    if (!found) throw new Error(`"${wanted}" is not a writer of any book in the live list (${writersOfList(stories).join(', ')}): a second spelling is never made`);
+    const known = knownWriters(stories, writerNames);
+    const found = known.find((name) => name.toLowerCase() === key);
+    if (!found) throw new Error(`"${wanted}" is not a writer the live list knows (${known.join(', ')}): a second spelling is never made; a writer with no live book yet is added with add --new-writer`);
     return found;
+}
+
+/** The writer of `add --new-writer`: the typed name, or the list's own spelling when it knows them already. One writer at a time. */
+export function newWriter(stories, wanted, writerNames = {}) {
+    const name = String(wanted ?? '').trim();
+    if (name === '' || name.toLowerCase() === TRADITIONAL) throw new Error('say the new writer\'s name ("Traditional" is not a writer)');
+    if (name.length > MAX_NAME || name.includes('&')) throw new Error(`add one writer at a time, at most ${MAX_NAME} characters and without "&"`);
+    return knownWriters(stories, writerNames).find((known) => known.toLowerCase() === name.toLowerCase()) ?? name;
+}
+
+/** The writer's row in `authors`; the name is unique whatever the letter case, so an existing row is kept. */
+export function newWriterSql(writer) {
+    return `INSERT INTO authors (name) VALUES (${quoted(writer)}) ON CONFLICT (name) DO NOTHING`;
 }
 
 /** The names of an input object, checked: known languages only, no empty name. `all` demands every language. Throws with the reason in words. */
@@ -63,40 +83,58 @@ export function upsertSql(writer, names) {
     return `WITH v(l, n) AS (VALUES ${values}) INSERT INTO author_names (author_id, language_code, name) SELECT a.author_id, v.l, v.n FROM authors a, v WHERE a.name = ${quoted(writer)} COLLATE NOCASE ON CONFLICT (author_id, language_code) DO UPDATE SET name = excluded.name`;
 }
 
-/** The names the live list holds for a writer (language to name), or {}. */
-export function namesInList(stories, writer) {
-    for (const story of stories) {
-        const hit = Object.entries(story.authorNames ?? {}).find(([name]) => name.toLowerCase() === writer.toLowerCase());
+/** The names the live list holds for a writer (language to name), of a live book or in `writerNames`, or {}. */
+export function namesInList(stories, writer, writerNames = {}) {
+    for (const held of [...stories.map((story) => story.authorNames), writerNames]) {
+        const hit = Object.entries(held ?? {}).find(([name]) => name.toLowerCase() === writer.toLowerCase());
         if (hit) return hit[1];
     }
     return {};
 }
 
-/** The lines `show` prints: one writer per line group, a line per language, and the writers with no names marked. */
-export function showLines(stories) {
-    return writersOfList(stories).flatMap((writer) => {
-        const names = namesInList(stories, writer);
+/** The lines `show` prints: one writer per line group, a line per language; writers with no names or no live book are marked. */
+export function showLines(stories, writerNames = {}) {
+    const live = new Set(writersOfList(stories).map((name) => name.toLowerCase()));
+    return knownWriters(stories, writerNames).flatMap((writer) => {
+        const names = namesInList(stories, writer, writerNames);
         const languages = LANGUAGES.filter((language) => names[language] !== undefined);
         if (languages.length === 0) return [`${writer}\t(no names)`];
-        return [`${writer}\t${languages.length} of ${LANGUAGES.length} languages${languages.length < LANGUAGES.length ? `, missing ${LANGUAGES.filter((l) => !languages.includes(l)).join(' ')}` : ''}`, ...languages.map((language) => `  ${language}\t${names[language]}`)];
+        const missing = languages.length < LANGUAGES.length ? `, missing ${LANGUAGES.filter((l) => !languages.includes(l)).join(' ')}` : '';
+        const noBook = live.has(writer.toLowerCase()) ? '' : ' (no live book)';
+        return [`${writer}\t${languages.length} of ${LANGUAGES.length} languages${missing}${noBook}`, ...languages.map((language) => `  ${language}\t${names[language]}`)];
     });
 }
 
-/** Runs one command; `deps` = { readList, readInput, runSql, sleep, say }. Returns the exit code. */
+/** The command and the writer among the arguments; a name typed without quotes is refused, not cut to its first word. */
+function commandOf(args) {
+    const words = args.filter((arg, index) => !arg.startsWith('--') && args[index - 1] !== '--file');
+    if (words.length > 2) throw new Error('put the writer\'s name in quotes');
+    const [command, writerWords] = words;
+    return { command, writerWords, flags: new Set(args.filter((arg) => arg.startsWith('--'))) };
+}
+
+/** Runs one command; `deps` = { readList (the list's whole answer), readInput, runSql, sleep, say }. Returns the exit code. */
 export async function run(args, deps) {
-    const [command, writerWords] = args.filter((arg, index) => !arg.startsWith('--') && args[index - 1] !== '--file');
-    const flags = new Set(args.filter((arg) => arg.startsWith('--')));
-    const stories = await deps.readList();
-    if (command === 'show') return (showLines(stories).forEach(deps.say), 0);
+    const { command, writerWords, flags } = commandOf(args);
+    const { stories, writerNames } = await deps.readList();
+    if (command === 'show') return (showLines(stories, writerNames).forEach(deps.say), 0);
     if (command !== 'add' && command !== 'change') throw new Error('say add, change or show');
-    const writer = findWriter(stories, writerWords);
-    const before = namesInList(stories, writer);
+    const isNew = flags.has('--new-writer');
+    if (isNew && command !== 'add') throw new Error('--new-writer goes with add only');
+    const writer = (isNew ? newWriter : findWriter)(stories, writerWords, writerNames);
+    const before = namesInList(stories, writer, writerNames);
     if (command === 'add' && Object.keys(before).length > 0) throw new Error(`${writer} already has names: use change`);
     const names = checkNames(await deps.readInput(args), { all: command === 'add' });
     Object.entries(names).forEach(([language, name]) => deps.say(`${writer} ${language}: ${before[language] ?? '(none)'} -> ${name}`));
     if (flags.has('--dry-run')) return (deps.say('dry run: nothing written'), 0);
+    if (isNew) await deps.runSql(newWriterSql(writer));
     await deps.runSql(upsertSql(writer, names));
-    const same = (list) => Object.entries(names).every(([language, name]) => namesInList(list, writer)[language] === name);
+    return confirmed(deps, writer, names);
+}
+
+/** Reads the live list until it shows the names just written (exit 2 when it does not yet). */
+async function confirmed(deps, writer, names) {
+    const same = (list) => Object.entries(names).every(([language, name]) => namesInList(list.stories, writer, list.writerNames)[language] === name);
     const seen = await waitForList({ readList: deps.readList, done: same, sleep: deps.sleep });
     deps.say(seen ? 'done: the live list shows the names' : 'written, but the live list does not show the change yet (the list is kept for a few minutes): run show later');
     return seen ? 0 : 2;
@@ -117,7 +155,7 @@ export async function readInput(args, readFile = (path) => readFileSync(path, 'u
 }
 
 export const realDeps = {
-    readList: () => readStories(),
+    readList: () => readList(),
     readInput,
     runSql: async (sql) => writeSql(sql),
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),

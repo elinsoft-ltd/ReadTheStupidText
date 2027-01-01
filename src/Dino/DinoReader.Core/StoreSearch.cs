@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace DinoReader.Core;
 
 /// <summary>
@@ -90,20 +92,41 @@ public static class StoreSearch
     {
         StoreItem[] theirs = [.. items.Where(item => item.AuthorNames.Contains(writer, StringComparer.OrdinalIgnoreCase))];
         string shown = NameIn(theirs, writer, languages[0]);
-        bool anywhere = languages.Any(SearchText.SearchesAnywhere);
-        SearchText.Mark? inShown = SearchText.Find(shown, query, anywhere);
-        SearchText.Mark? inOriginal = string.Equals(shown, writer, StringComparison.Ordinal) ? inShown : SearchText.Find(writer, query, anywhere);
-        bool byOtherName = inShown is null && inOriginal is null && languages.Skip(1).Any(language => SearchText.Find(NameIn(theirs, writer, language), query, SearchText.SearchesAnywhere(language)) is not null);
+        bool same = string.Equals(shown, writer, StringComparison.Ordinal);
+        SearchText.Mark? inShown = FindName(theirs, writer, query, languages[0]);
+        SearchText.Mark? inOriginal = same ? null : SearchText.Find(writer, query, anywhere: false);
+        bool byOtherName = inShown is null && inOriginal is null && languages.Skip(1).Any(language => FindName(theirs, writer, query, language) is not null);
         if (inShown is null && inOriginal is null && !byOtherName)
         {
             return null;
         }
 
-        bool same = string.Equals(shown, writer, StringComparison.Ordinal);
-        return new AuthorHit(writer, shown, same ? null : writer, inShown, same ? null : inOriginal, theirs.Length);
+        return new AuthorHit(writer, shown, same ? null : writer, inShown, inOriginal, theirs.Length);
+    }
+
+    // Only a name that really is Chinese or Japanese is searched anywhere; the original name (also the fallback) matches at a word start.
+    private static SearchText.Mark? FindName(IReadOnlyList<StoreItem> items, string writer, string query, string language)
+    {
+        string name = NameIn(items, writer, language);
+        bool anywhere = SearchText.SearchesAnywhere(language) && !string.Equals(name, writer, StringComparison.Ordinal);
+        return SearchText.Find(name, query, anywhere);
     }
 
     /// <summary>The writer's name in <paramref name="language"/>: the listing's, else the original name (an older Worker or a writer with no names lists none).</summary>
     public static string NameIn(IEnumerable<StoreItem> items, string writer, string language) =>
         items.Select(item => item.AuthorNameIn(writer, language)).FirstOrDefault(name => name is not null) ?? writer;
+
+    /// <summary>
+    /// "A", "A and B", "A, B and C": the names joined for a sentence in <paramref name="appLanguage"/>. <paramref name="andPattern"/> is that language's "{0} and {1}"; the comma is its own too.
+    /// </summary>
+    public static string ListOf(IReadOnlyList<string> names, string andPattern, string appLanguage)
+    {
+        if (names.Count < 2)
+        {
+            return string.Concat(names);
+        }
+
+        string comma = UiLanguage.Resolve(appLanguage) switch { "ar" or "fa" => "\u060C ", "ja" or "zh" => "\u3001", _ => ", " };
+        return string.Format(CultureInfo.InvariantCulture, andPattern, string.Join(comma, names.Take(names.Count - 1)), names[^1]);
+    }
 }
