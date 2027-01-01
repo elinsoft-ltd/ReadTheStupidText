@@ -1,7 +1,7 @@
 {
   "fa": [
-    { "word": "شالاپ", "say": "شاآلاپ" },
-    { "word": "تالاپ", "say": "تاآلاپ" },
+    { "word": "شالاپ", "say": "شاآلاپ", "recordings": { "Hali": { "one": "words/fa/shaalaap-one.m4a", "many": ["words/fa/shaalaap-many-1.m4a", "words/fa/shaalaap-many-2.m4a"] } } },
+    { "word": "تالاپ", "say": "تاآلاپ", "recordings": { "Hali": { "one": "words/fa/taalaap-one.m4a" } } },
     { "word": "به", "say": "بَه", "onlyRepeated": true }
   ]
 }
