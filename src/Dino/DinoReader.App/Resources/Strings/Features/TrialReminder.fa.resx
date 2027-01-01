@@ -7,7 +7,7 @@
   <data name="TrialReminder_Title" xml:space="preserve"><value>دورهٔ آزمایشی Dino Plus</value></data>
   <data name="TrialReminder_Body" xml:space="preserve"><value>دورهٔ آزمایشی رایگان شما به‌زودی تمام می‌شود. پرداخت اول {0} است. برای لغو، پیش از آن به حساب فروشگاه خود بروید.</value></data>
   <data name="TrialReminder_InFiveDays" xml:space="preserve"><value>۵ روز دیگر</value></data>
-  <data name="TrialReminder_RowText" xml:space="preserve"><value>Dino پیش از پرداخت اول به شما یادآوری می‌کند.</value></data>
+  <data name="TrialReminder_RowText" xml:space="preserve"><value>پیش از پرداخت اول، Dino به شما یادآوری می‌کند.</value></data>
   <data name="TrialReminder_SetFailed" xml:space="preserve"><value>نتوانستیم یادآور را تنظیم کنیم. دورهٔ آزمایشی شما همچنان فعال است؛ تاریخ پایان آن در حساب فروشگاه شماست.</value></data>
   <data name="TrialReminder_ChannelName" xml:space="preserve"><value>یادآور دورهٔ آزمایشی</value></data>
 </root>

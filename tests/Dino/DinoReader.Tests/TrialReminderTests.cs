@@ -243,6 +243,21 @@ public class TrialReminderTests
         }
     }
 
+    [Theory]
+    [InlineData(".fa")]
+    [InlineData(".ar")]
+    public void No_right_to_left_text_starts_with_a_Latin_letter(string language)
+    {
+        string text = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Resources", "Strings", "Features", $"TrialReminder{language}.resx"));
+        MatchCollection rows = Regex.Matches(text, "<data name=\"(?<name>[^\"]+)\"[^>]*>\\s*<value>(?<value>[^<]*)</value>");
+        Assert.Equal(6, rows.Count);
+        foreach (Match row in rows)
+        {
+            char first = row.Groups["value"].Value.First(char.IsLetter); // the first letter decides the paragraph's direction: a Latin one puts the full stop on the wrong side
+            Assert.False(char.IsAscii(first), $"{language} {row.Groups["name"].Value} starts with a Latin letter");
+        }
+    }
+
     [Fact]
     public void The_Android_alarm_is_inexact_immutable_and_set_again_after_a_boot_a_clock_or_a_zone_change()
     {

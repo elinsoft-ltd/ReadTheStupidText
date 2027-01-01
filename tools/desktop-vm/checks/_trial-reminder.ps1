@@ -3,7 +3,11 @@
 # writes one ACTIVATION line for every activation it sees: how Windows started or reached the app, and whether the reminder's tap was recognised.
 
 $ReminderTitle = 'Your Dino Plus trial'
-$ReminderRequestFile = 'trial-reminder.request'   # FullShelfRequest's name for it on the app side
+$ReminderHook = 'trial-reminder'   # the app side reads <hook>.request (FullShelfRequest)
+$StoreFakeHook = 'store-fake'
+$StoreFakeTrialPlans = 'paid=all state=none price=$2.99'   # no member, both plans priced, and the pretend store still offers the trial
+$TimelineIds = 'StorePlusTodayText', 'StorePlusReminderText', 'StorePlusLaterText'
+$UnderTimelineId = 'StorePlusContinue'   # the button right below the three lines: the focus on it scrolls them into view
 $ReminderDueFile = Join-Path $PSScriptRoot 'trial-reminder-due.txt'
 $GateText = 'Press and hold for 1 second'
 $PlusPageId = 'StorePlusBack'
@@ -34,14 +38,16 @@ function Get-TraceLinesSince([TimeSpan] $Since, [string] $Pattern) {
     })
 }
 
-function Send-ReminderRequest([string] $Text) {
-    # Writes the request file and returns the outcome line; a failed outcome throws.
+function Send-HookRequest([string] $Hook, [string] $Text) {
+    # Writes <hook>.request and returns the hook's outcome line; a failed outcome throws.
     $sentAt = (Get-Date).TimeOfDay
-    Set-Content -Path (Join-Path (Get-ReminderStateDir) $ReminderRequestFile) -Value $Text
-    $line = Wait-Until { Get-TraceLinesSince $sentAt 'HOOK trial-reminder (ok|failed)' | Select-Object -First 1 } 20 "FAIL the trial-reminder request '$Text' wrote no outcome line (is the package a -p:DinoTestBooks=true build?)"
-    if ($line -notmatch 'HOOK trial-reminder ok') { throw "FAIL $line" }
-    return ($line -replace '^.*(HOOK trial-reminder)', '$1')
+    Set-Content -Path (Join-Path (Get-ReminderStateDir) "$Hook.request") -Value $Text
+    $line = Wait-Until { Get-TraceLinesSince $sentAt "HOOK $Hook (ok|failed)" | Select-Object -First 1 } 20 "FAIL the $Hook request '$Text' wrote no outcome line (is the package a -p:DinoTestBooks=true build?)"
+    if ($line -notmatch "HOOK $Hook ok") { throw "FAIL $line" }
+    return ($line -replace "^.*(HOOK $Hook)", '$1')
 }
+
+function Send-ReminderRequest([string] $Text) { return (Send-HookRequest $ReminderHook $Text) }
 
 function Get-GuestToastSetting {
     # What Windows says about notices for this user (asked for Windows PowerShell's own entry): Enabled, DisabledForUser, ... or "unknown" with the reason: an entry that never showed a notice has no setting.
@@ -187,4 +193,28 @@ function Assert-PressOpensPlus([TimeSpan] $PressedAt) {
     Send-GateAnswer (Invoke-GateHold -FindRing { Find-UiaExact (Get-DinoWindow) $GateText } -PackageName $PackageName)
     $null = Wait-Until { $w = Get-DinoWindow; if ($w) { Find-UiaVisibleById $w $PlusPageId } } $PageSec "FAIL the right answer did not open the Dino Plus page; $activation"
     return $activation
+}
+
+function Assert-PlusTrialLines {
+    # On the open Dino Plus page: the pretend store offers the plans with the trial (only this run of the app knows it, so it is asked for after the press has started it), then the page's three
+    # lines must be on screen: today, the reminder on day 5 (only with notices on) and the first payment. Returns what the reminder line says.
+    $null = Send-HookRequest $StoreFakeHook $StoreFakeTrialPlans
+    try { $null = Wait-Until { Test-PlusTimelineShown } $PageSec 'not shown' }
+    catch {
+        $null = Save-ReminderShot 'plus-page'
+        $window = Get-DinoWindow
+        $missing = if ($window) { @($TimelineIds | Where-Object { -not (Find-UiaVisibleById $window $_) }) -join ', ' } else { 'the whole window' }
+        throw "FAIL the Dino Plus page does not show the trial's three lines after $PageSec s; missing: $missing; notices in the test VM: $(Get-GuestToastSetting)"
+    }
+    $null = Save-ReminderShot 'plus-page'
+    return (Find-UiaVisibleById (Get-DinoWindow) $TimelineIds[1]).Current.Name
+}
+
+function Test-PlusTimelineShown {
+    $window = Get-DinoWindow
+    if (-not $window) { return $false }
+    if (@($TimelineIds | Where-Object { -not (Find-UiaVisibleById $window $_) }).Count -eq 0) { return $true }
+    $below = Find-UiaById $window $UnderTimelineId
+    if ($below) { try { $below.SetFocus() } catch { Write-Verbose "$UnderTimelineId takes no focus yet" } }
+    return $false
 }
