@@ -35,4 +35,14 @@
   <data name="StoreHome_RemoveFilter" xml:space="preserve"><value>Ta bort filtret {0}</value></data>
   <data name="StoreHome_ChipOn" xml:space="preserve"><value>{0}, på</value></data>
   <data name="StoreHome_ChipOff" xml:space="preserve"><value>{0}, av</value></data>
+  <data name="StoreHome_OnOffer" xml:space="preserve"><value>Erbjudande</value></data>
+  <data name="StoreHome_OnOfferLine" xml:space="preserve"><value>Bara en kort tid</value></data>
+  <data name="StoreHome_Paperbacks" xml:space="preserve"><value>Pappersböcker</value></data>
+  <data name="StoreHome_PaperbacksLine" xml:space="preserve"><value>Även tryckta, på Amazon</value></data>
+  <data name="StoreHome_GroupPaperback" xml:space="preserve"><value>PAPPERSBOK</value></data>
+  <data name="StoreHome_PaperbackAvailable" xml:space="preserve"><value>Pappersbok finns</value></data>
+  <data name="StoreHome_GroupAuthor" xml:space="preserve"><value>FÖRFATTARE</value></data>
+  <data name="StoreHome_AnyAuthor" xml:space="preserve"><value>Alla författare</value></data>
+  <data name="StoreHome_PickAuthor" xml:space="preserve"><value>Välj en författare</value></data>
+  <data name="StoreHome_SearchAuthors" xml:space="preserve"><value>Sök författare</value></data>
 </root>

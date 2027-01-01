@@ -38,6 +38,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 802: Dino: on an iPad the Japanese text card cuts its last line, with room left in the card ([slice](slices/802-dino-ipad-japanese-text-card-cuts-last-line.md))
+- [session] Windows: The Three Little Pigs pages 6 and 16, Japanese, in a wide and a narrow window. Never seen, before or after the fix.
+- [phone] Android tablet emulator, English: not checked for the cut.
+
 ### Slice 807: Dino: the grown-up lock asks a simpler sum, with an answer of 50 at most ([slice](slices/807-dino-lock-sums-up-to-50.md))
 - [phone] The lock on a real Android phone.
 - [phone] What TalkBack says aloud for the sum.

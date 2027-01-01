@@ -15,9 +15,9 @@ internal static class StoreFakeHook
     internal static async Task<string> ApplyAsync(string text)
     {
         var plan = StoreFakeRequestPlan.Parse(text);
-        if (ModeOf(plan) is not { } mode)
+        if (ModeOf(plan) is not { } mode || plan.Offers() is not { } offers)
         {
-            return $"failed unknown downloads={plan.Downloads} books={plan.Books}";
+            return $"failed unknown downloads={plan.Downloads} books={plan.Books} offer={plan.Offer}";
         }
 
         TestStore.Mode = mode;
@@ -27,7 +27,18 @@ internal static class StoreFakeHook
         sales.Purchases.MarkStale(); // the next listing asks the (new) store again
         IReadOnlyList<string> paid = plan.PaidAll ? TestStore.AllStems : plan.Paid;
         FakePurchases.SetPaid(paid);
-        switchable.Override = new FakePurchases(switchable.RealStoreName) { Price = plan.Price, Subscription = plan.Status(DateTimeOffset.UtcNow), ReachedWithoutNetwork = true };
+        var fake = new FakePurchases(switchable.RealStoreName) { Price = plan.Price, Subscription = plan.Status(DateTimeOffset.UtcNow), ReachedWithoutNetwork = true };
+        foreach ((string book, decimal more) in offers)
+        {
+            if (await TestStore.FindAsync(book) is not { } item)
+            {
+                return $"failed unknown offer={plan.Offer}";
+            }
+
+            fake.OfferProducts[FakePurchases.ProductOf(item.Id)] = more;
+        }
+
+        switchable.Override = fake;
         sales.ForcedEnabled = true;
         StoreListing listing = await services.GetRequiredService<StoreClient>().ListAsync(CancellationToken.None); // reads the pretend store
         await sales.Purchases.RefreshAsync(listing.Items, CancellationToken.None, interactive: true); // awaited, so the answer is in before the outcome line

@@ -20,6 +20,7 @@ public partial class StorePage
 
 	private bool _filterOpen;
 	private string _panelKey = string.Empty; // what the panel was built from (PanelKey)
+	private string _sheetKey = string.Empty; // what the open sheet was built from (PanelKey): a late offer changes it
 	private bool _panelFilled; // Slice 648 F1: the Windows panel's chips are built (they are the same chips as the sheet's, in place, and never both are on screen)
 	private readonly Dictionary<StoreChoice, (Border Chip, Label Label, View Tick, View Described)> _sheetChips = [];
 
@@ -77,7 +78,7 @@ public partial class StorePage
 	// The app language and every choice the books offer with no filter on: a book bought or downloaded can add or remove one, a filter tap never changes it.
 	private string PanelKey()
 	{
-		StoreOffer offer = StoreFilter.Offered(_allRows, r => r.Item, r => r.IsOnShelf, StoreFilterSelection.None);
+		StoreOffer offer = StoreFilter.Offered(_allRows, r => r.Item, r => r.IsOnShelf, StoreFilterSelection.None, FilterContext());
 		return LanguageChoice.Current() + "|" + string.Join(',', Enum.GetValues<StoreFilterGroup>().SelectMany(offer.In).Select(c => c.Group + ":" + c.Key));
 	}
 
@@ -148,6 +149,7 @@ public partial class StorePage
 
 	private void CloseFilterSheet()
 	{
+		CloseAuthorPick(UsageDetail.AuthorPickLeftByPage);// the writers' list lies over the sheet and goes with it
 		if (!_filterOpen)
 		{
 			return;
@@ -188,13 +190,21 @@ public partial class StorePage
 	{
 		_sheetChips.Clear();
 		host.Children.Clear();
-		StoreOffer offer = StoreFilter.Offered(_allRows, r => r.Item, r => r.IsOnShelf, _selection);
+		_sheetKey = PanelKey();
+		StoreOffer offer = StoreFilter.Offered(_allRows, r => r.Item, r => r.IsOnShelf, _selection, FilterContext());
 		foreach (StoreFilterGroup group in Enum.GetValues<StoreFilterGroup>().Where(g => offer.In(g).Count > 0))
 		{
 			var section = new VerticalStackLayout { Spacing = SheetChipGap };
 			var heading = new Label { Text = GroupTitle(group), FontSize = 13, FontAttributes = FontAttributes.Bold, CharacterSpacing = 0.6, TextColor = Color.FromArgb("#5a5470") };
 			SemanticProperties.SetHeadingLevel(heading, SemanticHeadingLevel.Level2);
 			section.Children.Add(heading);
+			if (group == StoreFilterGroup.Author)
+			{
+				section.Children.Add(NewAuthorRow(panel)); // one row that opens the searchable list (StorePage.AuthorPick.cs)
+				host.Children.Add(section);
+				continue;
+			}
+
 			var chips = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, Direction = Microsoft.Maui.Layouts.FlexDirection.Row, AlignItems = Microsoft.Maui.Layouts.FlexAlignItems.Start, JustifyContent = Microsoft.Maui.Layouts.FlexJustify.Start, Margin = new Thickness(0, 0, 0, -SheetChipGap) }; // a chip's gap is padding under and after it (a FlexLayout counts an item's margin twice); the last row's is taken back here
 			foreach (StoreChoice choice in offer.In(group))
 			{
@@ -211,6 +221,8 @@ public partial class StorePage
 		StoreFilterGroup.Highlights => AppResources.StoreHome_Highlights,
 		StoreFilterGroup.Themes => AppResources.StoreHome_GroupThemes,
 		StoreFilterGroup.Age => AppResources.StoreHome_GroupAge,
+		StoreFilterGroup.Paperback => AppResources.StoreHome_GroupPaperback,
+		StoreFilterGroup.Author => AppResources.StoreHome_GroupAuthor,
 		_ => AppResources.StoreHome_GroupPrice,
 	};
 
@@ -266,6 +278,13 @@ public partial class StorePage
 			return;
 		}
 
+		RefreshAuthorRow();
+
+		if (_filterOpen && !_panelFilled && _sheetKey != PanelKey())
+		{
+			FillFilterGroups(FilterGroups, panel: false); // a late price read brought (or ended) an offer while the sheet is open: only the choices change, and "Show N books" below is worked out again
+		}
+
 		foreach ((StoreChoice choice, (Border chip, Label label, View tick, View described)) in _sheetChips)
 		{
 			bool on = _selection.IsOn(choice);
@@ -282,7 +301,7 @@ public partial class StorePage
 			return;
 		}
 
-		int count = StoreFilter.Count(_allRows, r => r.Item, r => r.IsOnShelf, _selection);
+		int count = StoreFilter.Count(_allRows, r => r.Item, r => r.IsOnShelf, _selection, FilterContext());
 		FilterTitle.Text = AppResources.StoreHome_FilterBooks;
 		FilterClearAll.Text = AppResources.StoreHome_ClearAll;
 		FilterClearAll.IsVisible = !_selection.IsEmpty;

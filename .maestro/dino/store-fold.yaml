@@ -14,7 +14,7 @@
 # expect-log: left=allbooks right=book book=
 # expect-log: bar=False
 # expect-no-log: back=True bar=True
-# expect-log: [AllBooks] filters=KidsFavourite+3-5
+# expect-log: [AllBooks] filters=KidsFavourite+1-5
 # expect-log: [Preview] preview started
 # expect-log: [Fold] preview twopane=True
 # expect-log: fits=True
@@ -192,12 +192,12 @@ onFlowComplete:
 # The ages are below the themes: the pop-up is in the middle of the screen, where scrollUntilVisible swipes.
 - scrollUntilVisible:
     element:
-      id: FilterSheetAge3to5
+      id: FilterSheetAge1to5
     speed: 60
     centerElement: false
     timeout: 30000
 - tapOn:
-    id: FilterSheetAge3to5
+    id: FilterSheetAge1to5
     waitToSettleTimeoutMs: 300
 - tapOn:
     id: FilterShow
@@ -207,7 +207,7 @@ onFlowComplete:
       id: FilterChipKidsFavourite
     timeout: 20000
 - assertVisible:
-    id: FilterChipAge3to5
+    id: FilterChipAge1to5
 - takeScreenshot: shot-DuoAllBooks
 # Fold: the phone's chips row with the same filters; unfold: the same chips at the left again.
 - runFlow:
@@ -229,7 +229,7 @@ onFlowComplete:
       id: FilterChipKidsFavourite
     timeout: 30000
 - assertVisible:
-    id: FilterChipAge3to5
+    id: FilterChipAge1to5
 - assertVisible:
     id: AllBooksCount
 # A book tapped in All books opens over both sides; Back restores All books with its filters.
@@ -346,7 +346,7 @@ onFlowComplete:
       id: FilterChipKidsFavourite
     timeout: 30000
 - assertVisible:
-    id: FilterChipAge3to5
+    id: FilterChipAge1to5
 - assertVisible:
     id: AllBooksCount
 # Dino Plus is tapped on a book page: the same book is opened again.

@@ -1,19 +1,19 @@
 ### Slice 806 — Dino: every app version you still allow keeps the newest books, sounds and previews it can read
 **Product:** Dino
 
-*Planned (2027-01-01), refined with the owner the same day.*
+*Planned (2027-01-01), refined with the owner the same day. Later that day the owner took the daily cleanup (part C) out; there is no part C.*
 
 **Untried:** a Worker route on `files.elinsoft.co.uk`, the R2 custom domain of the public bucket: that it runs before R2 and the cache, and that our Worker's own read of a free file still arrives (the two hosts are in different zones, so that read passes the route too)
 
-**Analytics:** `needs_app_update_shown` when a Store card, a book page or a shelf cover says a book needs a newer app (`place`, book, language): how many people meet it, where and for which book; `needs_app_update_tapped` when that text is tapped (`place`, book): how many go on to update; each book file request in the Ninjalog index `api_requests` gets `schema`, `book`, `language` and `copy` (`newest` or `older`): how often an older copy was sent, and of which book; one `store_cleanup` row per daily run (files and bytes deleted, files waiting, or why nothing was deleted): what the cleanup did; people per schema come from the app version on today's events, by a saved query (D5)
+**Analytics:** `needs_app_update_shown` when a Store card, a book page or a shelf cover says a book needs a newer app (`place`, book, language): how many people meet it, where and for which book; `needs_app_update_tapped` when that text is tapped (`place`, book): how many go on to update; each book file request in the Ninjalog index `api_requests` gets `schema`, `book`, `language` and `copy` (`newest` or `older`): how often an older copy was sent, and of which book; people per schema come from the app version on today's events, by a saved query (D5)
 
 **Migrations:** `worker/schema/books.sql`, new tables only
 
-**Starts after:** part B: none. Part C: none. Part A: Slice 800 part B, Slice 804 part A. Part D: Slice 801.
+**Starts after:** part B: none. Part A: Slice 800 part B, Slice 804 part A. Part D: Slice 801.
 
 What each wait is for: 800 part B changes the reader fields of the live `meta.json`, which A1 copies; 804 part A puts previews up before `meta.json` and serves older previews, which A1 and A3 rely on; 801 brings the "needs a newer app" cover and its tap to update, which part D reuses.
 
-**Touches:** `.github/scripts/publish-store-books.mjs` (over 20 lines), `worker/stories.ts` (over 20 lines), `worker/book-editions.ts` (new) (over 20 lines), `worker/store-cleanup.ts` (new) (over 20 lines), `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines); each part below has its own full line
+**Touches:** `.github/scripts/publish-store-books.mjs` (over 20 lines), `worker/stories.ts` (over 20 lines), `worker/book-editions.ts` (new) (over 20 lines), `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines); each part below has its own full line
 
 ## The owner's words (2027-01-01)
 
@@ -21,6 +21,7 @@ What each wait is for: 800 part B changes the reader fields of the live `meta.js
 - "no release pipeline or anything from my pc or gihub should delete the files. We should have a CRON job to do the clean up. It should run every 24 hours and check the requirements and the min version, then do a clean up."
 - "there should be an API to get the proper version of the schema by the client, then it should pass that when calling the opther apis to get the content like books and audio."
 - On the shop: "if they want to download a book that only contains a new version, the "get" button would be dsabled with a warning text beside it saying "get the new version of the app to listen to this book""
+- Later the same day, taking back the cleanup: "I change my mind. dont want to cleanup anything yet. remove the cron job part from the plan"
 
 ## Found (read in the code 2027-01-01)
 
@@ -40,9 +41,9 @@ Agreed with the owner, 2027-01-01:
 2. **Apps that send no schema are one group** and get the newest copy that every old schema still allowed can read.
 3. **A changed book:** an older app gets the new version when the automatic test says it can read it, else it keeps the last one that worked, with its own sound, pictures and preview.
 4. **A book it cannot read at all** says "update the app" on its cover. On the book page the Get button is disabled with the owner's text beside it.
-5. **The daily cleanup** deletes a file only when no allowed app on Android, iPhone or Windows has needed it for 7 days. If the minimum versions or the book list cannot be read, it deletes nothing that day. Every deletion is logged.
-6. **Nothing else deletes.** A withdrawn book, or one that changes from free to paid, is blocked from download at once; its files go in the cleanup.
-7. The four kinds of counts in the Analytics line.
+5. **No cleanup for now** (owner, later on 2027-01-01). No job deletes store files and every old copy stays in the store. The minimum versions decide only which schemas are tested and served: a schema is allowed while the minimum of any platform is below the first app of the next schema.
+6. **Nothing deletes store files:** no release job, no script on the PC, no GitHub job. A withdrawn book, or one that changes from free to paid, is blocked from download at once; its files stay in the store.
+7. The counts in the Analytics line.
 
 Decided by the planning session:
 
@@ -75,16 +76,6 @@ Decided by the planning session:
 - [ ] **B3.** Every delete in the publisher and the PC script goes (the five named in *Found*), after B1 and B2 work.
 - [ ] **B4.** A check in the pull request gate fails when a script, tool or workflow deletes from either store bucket. Test: each way the repo has used, and a clean repo.
 
-**C. The daily cleanup**
-**Touches, part C:** `worker/store-cleanup.ts` (new) (over 20 lines), `worker/store-cleanup.test.mjs` (new) (over 20 lines), `worker/index.ts` (under 20 lines), `worker/schema/books.sql` (under 20 lines), `wrangler.jsonc` (under 20 lines), `wrangler.workers-dev.jsonc` (under 20 lines), `worker/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
-**Waits for:** A (reads its editions and its schema list), B (public copies are no longer deleted by the publisher)
-
-- [ ] **C1.** **What is needed:** the files of the edition each allowed schema gets, those of the old group, the newest edition, and every file whose name it does not know. A withdrawn book needs none, a paid book none in the public bucket. A schema is allowed while the minimum of any platform is below the first app of the next schema. Tests with the owner's example: minimum 1.160 keeps schemas 2 and 3, above 1.180 only 3; one platform left behind keeps its schema.
-- [ ] **C2.** **Seven days:** a table holds since when each file is not needed, and loses the row as soon as it is needed again. A file goes only after 7 whole days, and is checked again right before. So the first week deletes nothing, and the list of waiting files can be read before the first deletion. Tests: a minimum raised and lowered again within the week deletes nothing; files uploaded ahead of a publish stay.
-- [ ] **C3.** **When in doubt, nothing:** no minimum version, no book list, no edition for a listed book, or a failed bucket listing stops the run. One test per case.
-- [ ] **C4.** It runs in the daily job, on both buckets, in portions that fit the limits of one run, and the next day goes on. It deletes only in the books' folder. A failure of it stops no other daily work.
-- [ ] **C5.** The `store_cleanup` row for each run, and one log line per deleted file with its size and reason. Tests: a run that deletes, one that only waits, one that stops.
-
 **D. The app says which schema it has, and says so when a book needs a newer app**
 **Touches, part D:** `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `src/Dino/DinoReader.Core/StoreCatalog.cs` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BuyCheck.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.ThankYou.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/StorePage.Tour.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/*.resx` (over 20 lines), `src/Dino/DinoReader.App/UsageCounter.cs` (under 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `tests/Dino/DinoReader.Tests/StoreSchemaTests.cs` (new) (over 20 lines), `.maestro/dino/store-book-needs-newer-app.yaml` (new) (over 20 lines), `docs/analytics/ninjalog-queries.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** A (its list understands `schema` and sends `needsNewerApp`)
@@ -108,5 +99,4 @@ Android, iPhone and Windows share all of part D.
 - **The break of 2026-12-31 again, on a test book:** publish a sentence that only schema 4 reads. Apps 1.150.18 and 1.152.5 on the Android emulator, installed new, still get the old text, its sound and its preview, and read to the end.
 - Live after part A: `/api/stories` without a schema, and with 1, 2, 3 and 4: every book each of them had before is there, with sound in the same languages. Compared by script with the list saved just before the deploy; a difference is explained here.
 - Android (S21 or emulator), iPhone simulator and Windows VM: a test book that needs a newer app shows the cover text, the disabled Get and the text beside it in English and Farsi; nothing downloads; the tap opens the store page.
-- Cleanup: by test, a run with a clock 8 days on deletes exactly the waiting files. The first live deletion, a week after the release, is a *Watch* line in `plan.md`, written when part C merges: read `store_cleanup`, and repeat the comparison above.
 - `check-no-store-deletes` passes on `main`.
