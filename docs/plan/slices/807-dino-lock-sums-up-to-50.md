@@ -1,7 +1,7 @@
 ### Slice 807 — Dino: the grown-up lock asks a simpler sum, with an answer of 50 at most
 **Product:** Dino
 
-*Planned and started (2027-01-01), urgent (owner).*
+*Built 2027-01-01, urgent (owner); checked on an Android emulator and the Windows test VM, not on a real phone or iOS.*
 
 **Placement:** local
 
@@ -59,8 +59,42 @@ Screen 4b in [the canvas copy](../../design/dino-reader/2026-12-30-store-plus-lo
 
 - [x] 1. The question maker and the pad (tests first).
 - [x] 2. The Gate.resx comment, the review notes, the iOS helper's comment; the gate helpers and the Windows check read through.
-- [ ] 3. The lock once on Android and once on Windows, English and Persian.
+- [x] 3. The lock once on Android and once on Windows, English and Persian.
+
+*Changed while building:* `docs/store-listings/dino/appstore.md` had the same false sentence ("add two two-digit numbers") as the review notes, so it says "add two numbers" too, in the repo only. The design folder's `README.md` records the second copy of the three boards.
 
 ## Verification
 
 Android and Windows, in English and Persian: the sum on the question step, a wrong answer, then a right one. No release and no store submission from this slice.
+
+## What was run
+
+Pictures are in `D:/ReadTheStupidText-worktrees/_shots/s807/`.
+
+- Gate test classes on the PC: 145 passed, 0 failed.
+- Android emulator (Debug), English and Persian, passed: the sum on one line, left to right; the accessibility sentence matches; a wrong answer showed the "Not quite" line (`android-en.png`, `android-fa.png`); a third digit was ignored; the right answer unlocked.
+- Windows test VM, English and Persian, passed: the sum shown and spoken, a third digit ignored, "Not quite" with a new sum, the right answer unlocked.
+- The repo's `dino-gate.ps1` check passed; it is English only.
+- Seen again, older than this slice: on Windows in Persian the "Enter" key cap of the hint is drawn empty (board card `bug-gate-keycap-rtl`).
+
+## Review
+
+#### From review
+
+review read: reviews/s807-medium.md findings 1/1 "a reader could think answers above 50 are still possible"
+
+0 important findings.
+
+- Skipped #1 (`reviews/s807-medium.md`): "as the gate's example, a sum the lock can no longer ask" - small findings are listed in this slice and not fixed in this PR.
+
+#### Small review findings (not fixed)
+
+- `tools/desktop-vm/checks/_lib.ps1:458` comments still use "27 + 48" as the gate's example, a sum the lock can no longer ask; also `tools/desktop-vm/checks/dino-gate.ps1:3`, both `hold-grown-up-gate` helpers (line 2), `AppResources.Gate.cs:16` and `:19`, `src/Dino/DinoReader.App/Testing/CLAUDE.md:28` (reviews/s807-medium.md #1)
+
+#### Not yet verified
+
+- [phone] The lock on a real Android phone.
+- [phone] What TalkBack says aloud for the sum.
+- [session] What Narrator says for the sum: the spoken text was read from the accessibility tree only.
+- [session] The lock on iOS (simulator).
+- [owner] What VoiceOver says aloud for the sum on a real iPhone.
