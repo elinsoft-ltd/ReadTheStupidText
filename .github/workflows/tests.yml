@@ -159,7 +159,7 @@ jobs:
           DINO_CONTENT_R2_ACCOUNT_ID: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
           DINO_CONTENT_R2_READ_ACCESS_KEY_ID: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
           DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
-        run: dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --configuration Release --filter-class "DinoReader.Tests.AudioClipManifestTests" --filter-class "DinoReader.Tests.FarsiGlossaryTests" --filter-class "DinoReader.Tests.TranslationOnlyLanguageTests" --filter-class "DinoReader.Tests.GentleTextTests"
+        run: dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --configuration Release --filter-class "DinoReader.Tests.AudioClipManifestTests" --filter-class "DinoReader.Tests.FarsiGlossaryTests" --filter-class "DinoReader.Tests.TranslationOnlyLanguageTests" --filter-class "DinoReader.Tests.GentleTextTests" --filter-class "DinoReader.Tests.AuthoredVoiceTests"
 
   # The shared engine's tests (Domain, Application, Documents, Infrastructure's engines, Mobile.Shared's pure logic):
   # both products ship this code, so release-shared.yml gates the RTST and the Dino Reader builds on it.
