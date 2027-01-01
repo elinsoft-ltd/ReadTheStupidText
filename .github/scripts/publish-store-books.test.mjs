@@ -19,7 +19,7 @@ import { booksSoldOneByOne, isSoldOneByOne } from './books-sold-one-by-one.mjs';
 import { AUTHOR_NAME_LANGUAGES, gatePlan, refuseUnnamedWriters, unnamedWriters, unnamedWritersMessage, writerNamesFromApi } from './publish-store-books.mjs';
 import { LANGUAGES as AUTHOR_TOOL_LANGUAGES } from '../../tools/dino/authors/author-names.mjs';
 import { PUT_TRIES, putWithRetries } from './publish-store-books.mjs';
-import { manifestOfPack, readerVerdictFrom, readerVerdictOf, readersSummary, refreshReaders, sameStoryClips, withReaders } from './publish-store-books.mjs';
+import { manifestOfPack, raisedInfo, readerVerdictFrom, readerVerdictOf, readersSummary, refreshReaders, sameStoryClips, withReaders, withVerdictReaders } from './publish-store-books.mjs';
 import { PLAIN_INCLUDES, bookBuilderRunner, bookOrder,buildAudioPacks, byBookOutputs, deadlineOf, hideBuilderText, includesFor, parseBehind, publishBook, publishBuiltBook, runByBook, takeReadKeys, toolEnv } from './publish-store-books.mjs';
 
 // Slice 793: only the books on the closed list have a store product; every other book is Dino Plus only (or free) and is published without one.
@@ -2118,6 +2118,73 @@ test('Slice 801: a second refresh writes nothing; a pack or a book that cannot b
     assert.deepEqual(first.errors, [`${other}: its meta.json is not in the bucket`, `${READ_ID} fr: no zip`]);
     await refreshReaders([{ id: READ_ID }], verdict, io);
     assert.deepEqual(written, [READ_ID]);
+});
+
+// Slice 800 B1: an unchanged pack (live version and size are the committed record's) gets the record's reader fields, and nothing else of the pack changes.
+const recordOf = (version, own, older, bytes = 10) => ({ version, hash: `h+${own}`, bytes, listenSeconds: 5, schema: { 'Schema-version': own, 'Compatibility-Schema-Versions': older } });
+const refreshIo = (meta, records, extra = {}) => {
+    const written = [];
+    return { written, io: { liveMeta: () => JSON.stringify(meta), sameClips: async () => false, putMeta: (id, text) => written.push([id, JSON.parse(text)]), committedRecord: (_stem, language) => records[language] ?? null, complete: new Set([READ_ID]), ...extra } };
+};
+
+test('Slice 800 B1: an unchanged pack lists the new app number, its older readers and nothing else changes', async () => {
+    const meta = { version: 9, title: 'Bear', audio: { de: packInfo(5, 4, [3, 2]), fr: packInfo(5, 4, [3, 2]) } };
+    const verdict = verdictOf(judgedPack('de', 5, [2, 3, 4]), judgedPack('fr', 5, [2, 3, 4]));
+    const { written, io } = refreshIo(meta, { de: recordOf(5, 5, [4, 3, 2]), fr: recordOf(5, 5, [4, 3, 2]) });
+    const result = await refreshReaders([{ id: READ_ID, version: 9 }], verdict, io);
+    assert.deepEqual(result.errors, []);
+    assert.deepEqual(written, [[READ_ID, { ...meta, audio: { de: packInfo(5, 5, [4, 3, 2]), fr: packInfo(5, 5, [4, 3, 2]) } }]]);
+    const { version, bytes, listenSeconds } = written[0][1].audio.de;
+    assert.deepEqual([version, bytes, listenSeconds], [5, 10, 5], 'version, size and listening track stay');
+});
+
+test('Slice 800 B1: a changed, unpublished, unverified or unreadable pack gets no raised number, and nothing is lowered or removed', async () => {
+    const meta = { audio: { de: packInfo(6, 4, [3]), fr: packInfo(5, 4, [3], 99), it: packInfo(5, 6, [5, 4, 3]), pl: packInfo(5, 4, [3]), es: packInfo(5, 4, [3]), nl: packInfo(5, 4, [3, 1]) } };
+    const verdict = verdictOf(...['de', 'fr', 'it', 'pl', 'es', 'nl'].map((language) => judgedPack(language, language === 'de' ? 6 : 5, [3])));
+    const records = { de: recordOf(7, 5, [4, 3]), fr: recordOf(5, 5, [4, 3]), it: recordOf(5, 5, [4, 3]), pl: null, nl: recordOf(5, 5, [4, 3]) };
+    const { written, io } = refreshIo(meta, records, { committedRecord: (_stem, language) => { if (language === 'es') throw new Error('audio-cast.json is unreadable'); return records[language] ?? null; } });
+    const result = await refreshReaders([{ id: READ_ID }], verdict, io);
+    assert.deepEqual(result.errors, []);
+    assert.equal(written.length, 1, 'only the nl pack, whose record is the live one, is written');
+    const audio = written[0][1].audio;
+    assert.deepEqual(audio.de, meta.audio.de, 'the record is a newer version than the live pack: a changed pack');
+    assert.deepEqual(audio.fr, meta.audio.fr, 'the live size is not the record size');
+    assert.deepEqual(audio.it, meta.audio.it, 'a live number above the record is never lowered');
+    assert.deepEqual(audio.pl, meta.audio.pl, 'no record: unpublished');
+    assert.deepEqual(audio.es, meta.audio.es, 'an unreadable record raises nothing');
+    assert.deepEqual(audio.nl, packInfo(5, 5, [1, 3, 4]), 'the number is raised and an older reader the live list has stays');
+});
+
+test('Slice 800 B1: a book that is not complete in the audio verdict, or with no audio verdict, raises nothing, yet its older readers are still listed', async () => {
+    const meta = { audio: { de: packInfo(5, 4, [3]) } };
+    const verdict = verdictOf(judgedPack('de', 5, [1, 3]));
+    for (const complete of [new Set(), null]) {
+        const { written, io } = refreshIo(meta, { de: recordOf(5, 5, [4, 3, 1]) }, { complete });
+        await refreshReaders([{ id: READ_ID }], verdict, io);
+        assert.deepEqual(written, [[READ_ID, { audio: { de: packInfo(5, 4, [1, 3]) } }]], 'the number stays 4; reader 1 is still added');
+    }
+});
+
+test('Slice 800 B1: a second refresh writes nothing, and a full run leaves the refreshed listing as it is', async () => {
+    const meta = { version: 9, audio: { de: packInfo(5, 4, [3]) } };
+    const verdict = verdictOf(judgedPack('de', 5, [2, 3, 4]));
+    const record = recordOf(5, 5, [4, 3, 2]);
+    const { written, io } = refreshIo(meta, { de: record });
+    await refreshReaders([{ id: READ_ID }], verdict, io);
+    const refreshed = JSON.stringify(written[0][1]);
+    const built = JSON.stringify({ version: 9, audio: { de: { version: 5, bytes: 10, listenSeconds: 5, 'Schema-version': 5, 'Compatibility-Schema-Versions': [4, 3, 2] } } });
+    assert.equal(metaDiffers(withVerdictReaders(built, READ_ID, verdict), refreshed), false, 'the meta.json a full run writes is the refreshed one');
+    const again = refreshIo(JSON.parse(refreshed), { de: record });
+    await refreshReaders([{ id: READ_ID }], verdict, again.io);
+    assert.deepEqual(again.written, []);
+});
+
+test('Slice 800 B1: raisedInfo changes only the two reader fields and returns the same object when nothing changes', () => {
+    const info = packInfo(5, 4, [3]);
+    assert.equal(raisedInfo(info, recordOf(5, 4, [3])), info);
+    assert.equal(raisedInfo(info, { version: 5, bytes: 10 }), info, 'a record with no schema');
+    assert.equal(raisedInfo(info, null), info);
+    assert.deepEqual(raisedInfo(info, recordOf(5, 5, [4, 3])), packInfo(5, 5, [4, 3]));
 });
 
 test('Slice 801: two manifests have the same story clips whatever their reader fields and spoken lines say, and not when a sentence or clip differs', () => {
