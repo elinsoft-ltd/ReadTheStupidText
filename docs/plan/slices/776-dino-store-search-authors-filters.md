@@ -3,7 +3,7 @@
 
 *Plan check 2026-12-31: keep open, nothing of parts A, B or C is built (no `authorNames`, search, author page or `author-names` skill on `origin/main`; no open claim). Part A's wait is over: Slice 786 part B is merged (PR #2877; its live checks are still open in that slice). Part C now waits only on Slice 775 part E: part A there is merged (PRs #2825, #2828), part E is not built. The `Starts after` line said "part A: Slice 786 part B" and "part C: Slice 775 parts A and E" before.*
 
-*In progress: part A merged as PR #2946 (974c90661), not released; part B built, not merged (PR #2956); part C not started.*
+*Built: part A merged as PR #2946 (974c90661), part B as PR #2956 (3be061c65), part C as PR #2979 (01a84d8c4), all 2027-01-01; release tags (read 2027-01-01): A from dino-v1.152.7, B from dino-v1.152.8, C in none yet; open checks under* Not yet verified*.*
 
 split-ok: the owner asked on 2026-12-30 to "split the work into slices"; search and authors are useful on their own.
 
@@ -93,7 +93,7 @@ Decided by this session (the first two were in the plan the owner answered with 
 
 **C. Rows and filters**
 
-*Built (2027-01-01, code 468839add), not merged; open checks under* Not yet verified*.*
+*Built (2027-01-01, code 468839add), merged as PR #2979 (01a84d8c4); open checks under* Not yet verified*.*
 **Touches, part C:** `src/Dino/DinoReader.Core/StoreHome.cs` (over 20 lines), `src/Dino/DinoReader.Core/StoreFilter.cs` (over 20 lines), `src/Dino/DinoReader.Core/StoreFilterSelection.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Home.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.AllBooks.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Filter.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.AuthorPick.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/StoreHome*.resx` (over 20 lines), `tests/Dino/DinoReader.Tests/StoreHomeTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/StoreFilterTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/StoreFilterSelectionTests.cs` (over 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `src/Dino/DinoReader.Core/StoreLayout.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StoreHomeText.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StoreRow.Pill.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Search.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Preview.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources.StoreHome.cs` (under 20 lines), `src/Dino/DinoReader.App/StorePage.xaml` (under 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/StoreRowsFilterTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/StoreUsageTests.cs` (under 20 lines), `worker/events-776c.test.mjs` (new) (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.HomeTopRows.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Tour/StorePage.TourHome.cs` (under 20 lines), `docs/analytics/events/slice-776c.md` (new) (under 20 lines), `src/Dino/DinoReader.Core/StorePaneState.cs` (under 20 lines), `src/Dino/DinoReader.Core/ShopVisitCounts.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.ShopLanguage.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.VisitCounts.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/StoreFakeRequestPlan.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/StoreFakeHook.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/StoreFakeRequestPlanTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/StoreRowsFilterPageTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/ShopStoryLanguageTests.cs` (under 20 lines), `.maestro/dino/store-rows-filters.yaml` (new) (over 20 lines), `.maestro/dino/store-fold.yaml` (under 20 lines), `tools/desktop-vm/checks/dino-store-rows-filters.ps1` (new) (over 20 lines), `tools/desktop-vm/README.md` (under 20 lines), `.claude/test-map.json` (under 20 lines)
 **Waits for:** A (its author search is used in the picker), B (its author list)
 
@@ -278,21 +278,7 @@ Part C. The findings files are in `D:/ReadTheStupidText-worktrees/reviews/`.
 
 #### Small review findings (not fixed)
 
-- 4 lines, moved to docs/plan/small-findings.md
-- src/Dino/DinoReader.App/Store/StorePage.Author.cs:140 A right-to-left name aligns `AuthorName` to the right while `AuthorOriginal` and the count stay at the left (reviews/776b-high.md #7)
-- src/Dino/DinoReader.App/Store/StorePage.Panes.cs:314 `AuthorPage` is missing from `ApplyBottomSafeArea`, so in two panes its last row can lie in the system gesture area (reviews/776b-high.md #8)
-- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:81 The writer links are `Label`s with a tap gesture, not buttons: the Windows keyboard cannot reach them (reviews/776b-high.md #9)
-- src/Dino/DinoReader.App/StorePage.xaml.cs:1230 When the live list replaces the saved one, an open author page is not refilled (reviews/776b-high.md #10)
-- src/Dino/DinoReader.App/Store/StorePage.Author.cs:119 Going Back to an earlier author page draws its grid from the top, so the scroll position is lost (reviews/776b-check.md #2)
-- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:189 Back or Esc from an author page opened with See all shows the book page from its top, not at the "More by" row (seen in the Windows check `dino-store-author`, step 10)
-- src/Dino/DinoReader.App/Resources/Strings/AppResources.BookPage.cs:19 `BookPage_Author` has no user left (reviews/776b-device-check.md #1)
-- src/Dino/DinoReader.App/Store/StorePage.AuthorPick.cs:123 On an open foldable the author list spans the fold and is not in `ApplyBottomSafeArea` (reviews/776c-high.md #7)
-- src/Dino/DinoReader.App/Store/StorePage.HomeTopRows.cs:175 In two panes both columns share one scroll, so keeping one column still moves the other (reviews/776c-high.md #8)
-- src/Dino/DinoReader.App/Store/StorePage.Home.cs:38 The two-pane right page's first book ignores the On offer and Paperbacks rows (reviews/776c-high.md #9)
-- src/Dino/DinoReader.App/Store/StorePage.AuthorPick.cs:149 The author list's title, and "Any author" when nothing is found, never get the SemiBold face (reviews/776c-high.md #10)
-- src/Dino/DinoReader.App/Store/StorePage.HomeTopRows.cs:114 A top row replaced before its first layout gets no scroll shift (reviews/776c-check.md #1)
-- src/Dino/DinoReader.App/Store/StoreCardView.cs:309 On Windows, if the Microsoft Store writes a price with right-to-left letters, the bar could cross out the price the buyer pays; not confirmed, give each price its own view or isolate it (U+2066/U+2069) (reviews/776c-device-check.md #1)
-- tools/desktop-vm/checks/dino-store-rows-filters.ps1:314 A space is missing in `-and$row` (reviews/776c-device-check.md #2)
+- 18 lines, moved to docs/plan/small-findings.md
 
 #### For CLAUDE.md (lifted 2027-01-01)
 

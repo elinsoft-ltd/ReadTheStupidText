@@ -99,12 +99,26 @@ The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of
 - tools/desktop-vm/checks/dino-installed-audio.ps1:237 The app can be left stopped, against the function's own comment. (reviews/797-check.md #3)
 - tools/desktop-vm/checks/dino-installed-audio.ps1:9 "Left behind" omits that the reading pick stays Spanish. (reviews/797-check.md #4)
 
-### Slice 776: Dino store: search in every story language (part A)
+### Slice 776: Dino store: search in every story language, author pages, new rows and filters
 
 - src/Dino/DinoReader.Core/StoreSearchCounter.cs:12 `store_search` is counted once per typing pause, not once per search, and an author tapped within 500 ms of the last letter leaves that search uncounted (reviews/776a-high.md #9)
 - src/Dino/DinoReader.Core/SearchText.cs:65 folding drops marks that change the letter in Hindi, Japanese and Russian; only extra results (reviews/776a-high.md #10)
 - src/Dino/DinoReader.App/Store/StorePage.Search.cs:56 Windows keyboard users cannot Tab to Clear; as with WinUI's own text box, select all and Delete empties the field (reviews/776a-device-check-3.md #1)
 - tools/desktop-vm/checks/dino-store-search.ps1:311 the VM check presses Clear only through UI Automation, never by mouse (also line 322) (reviews/776a-device-check-3.md #2)
+- src/Dino/DinoReader.App/Store/StorePage.Author.cs:140 A right-to-left name aligns `AuthorName` to the right while `AuthorOriginal` and the count stay at the left (reviews/776b-high.md #7)
+- src/Dino/DinoReader.App/Store/StorePage.Panes.cs:314 `AuthorPage` is missing from `ApplyBottomSafeArea`, so in two panes its last row can lie in the system gesture area (reviews/776b-high.md #8)
+- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:81 The writer links are `Label`s with a tap gesture, not buttons: the Windows keyboard cannot reach them (reviews/776b-high.md #9)
+- src/Dino/DinoReader.App/StorePage.xaml.cs:1230 When the live list replaces the saved one, an open author page is not refilled (reviews/776b-high.md #10)
+- src/Dino/DinoReader.App/Store/StorePage.Author.cs:119 Going Back to an earlier author page draws its grid from the top, so the scroll position is lost (reviews/776b-check.md #2)
+- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:189 Back or Esc from an author page opened with See all shows the book page from its top, not at the "More by" row (seen in the Windows check `dino-store-author`, step 10)
+- src/Dino/DinoReader.App/Resources/Strings/AppResources.BookPage.cs:19 `BookPage_Author` has no user left (reviews/776b-device-check.md #1)
+- src/Dino/DinoReader.App/Store/StorePage.AuthorPick.cs:123 On an open foldable the author list spans the fold and is not in `ApplyBottomSafeArea` (reviews/776c-high.md #7)
+- src/Dino/DinoReader.App/Store/StorePage.HomeTopRows.cs:175 In two panes both columns share one scroll, so keeping one column still moves the other (reviews/776c-high.md #8)
+- src/Dino/DinoReader.App/Store/StorePage.Home.cs:38 The two-pane right page's first book ignores the On offer and Paperbacks rows (reviews/776c-high.md #9)
+- src/Dino/DinoReader.App/Store/StorePage.AuthorPick.cs:149 The author list's title, and "Any author" when nothing is found, never get the SemiBold face (reviews/776c-high.md #10)
+- src/Dino/DinoReader.App/Store/StorePage.HomeTopRows.cs:114 A top row replaced before its first layout gets no scroll shift (reviews/776c-check.md #1)
+- src/Dino/DinoReader.App/Store/StoreCardView.cs:309 On Windows, if the Microsoft Store writes a price with right-to-left letters, the bar could cross out the price the buyer pays; not confirmed, give each price its own view or isolate it (U+2066/U+2069) (reviews/776c-device-check.md #1)
+- tools/desktop-vm/checks/dino-store-rows-filters.ps1:314 A space is missing in `-and$row` (reviews/776c-device-check.md #2)
 
 ### Slice 798: Test runs leave no folders in the temp folder
 
