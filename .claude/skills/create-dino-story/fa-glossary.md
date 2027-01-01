@@ -207,4 +207,5 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | Hup, hup! (to a horse) | «هِی، هِی!» | an unmarked «هی» | marked so the voice says hey (writer, hans-in-luck, 2026-12-31; not yet heard) |
 | wheelbarrow | فُرغون | an unmarked «فرغون» | marked so the voice says forghun (writer, hans-in-luck, 2026-12-31; not yet heard) |
 | to milk ("I milk") | «گاوَمو می‌دوشَم» | an unmarked «گاومو می‌دوشم» | marked so the voice says gāvamo mi-dusham (writer, hans-in-luck, 2026-12-31; not yet heard) |
-| dungeon, a dark hole (to be locked up in) | سیاه‌چال | «سوراخِ تاریک» | the word old tales use (writer, hans-in-luck, 2026-12-31; not yet heard) |
+| a cup (of tea) | «یه فِنجون چای» | an unmarked «فنجون» | marked so the voice says fenjun (writer, hans-in-luck, 2027-01-01; not yet heard) |
+| to fine somebody | «جَریمه‌ت می‌کنن» | an unmarked «جریمه» | marked so the voice says jarime (writer, hans-in-luck, 2027-01-01; not yet heard) |
