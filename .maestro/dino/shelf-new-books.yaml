@@ -106,3 +106,15 @@ onFlowComplete:
     visible:
       id: StoreBookPage
     timeout: 30000
+# A restart with the store unreachable: the phone still holds the store's list from before, and the shelf still shows only the family's book.
+- launchApp:
+    arguments:
+      cmd: test-store
+      mode: offline
+- extendedWaitUntil:
+    visible: ".*(Good Enough|The Gingerbread Man).*"
+    timeout: 60000
+- assertNotVisible:
+    text: ".*Three Little Pigs.*"
+- assertNotVisible:
+    id: ShelfNewBadge
