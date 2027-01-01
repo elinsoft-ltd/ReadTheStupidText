@@ -38,6 +38,13 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 807: Dino: the grown-up lock asks a simpler sum, with an answer of 50 at most ([slice](slices/807-dino-lock-sums-up-to-50.md))
+- [phone] The lock on a real Android phone.
+- [phone] What TalkBack says aloud for the sum.
+- [session] What Narrator says for the sum: the spoken text was read from the accessibility tree only.
+- [session] The lock on iOS (simulator).
+- [owner] **You:** What VoiceOver says aloud for the sum on a real iPhone. | On a [TestFlight](https://testflight.apple.com/v1/app/6825053435) build that holds Slice 807, [turn VoiceOver on](https://support.apple.com/guide/iphone/iph3e2e415f/ios), open the grown-ups' lock and listen: it should say "What is N plus N?" in the app's language, not the symbols. Send what you heard; an agent then writes it into the slice.
+
 ### Slice 776: Dino store: search in every story language, author pages, new rows and filters (part B) ([slice](slices/776-dino-store-search-authors-filters.md))
 - [phone] Author page on the live store: a free book and a Plus book show their Free and Plus pills on the cards.
 - [phone] Author page: Newest's order on a device (the two test books sort the same as A–Z; only tests cover the order).
@@ -47,6 +54,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] Android phone layout of the lock, and the `gate-solve` helper on it.
 - [phone] What TalkBack actually says aloud for the sum.
 - [owner] **You:** What VoiceOver says aloud for the sum on a real iPhone. | On a [TestFlight](https://testflight.apple.com/v1/app/6825053435) build that holds Slice 803, [turn VoiceOver on](https://support.apple.com/guide/iphone/iph3e2e415f/ios), open the grown-ups' lock and listen: it should say "What is N plus N?" in the app's language, not the symbols. Send what you heard; an agent then writes it into the slice.
+
+### Slice 804: Dino: a free preview never loses its sound when a book gets new sound (part A) ([slice](slices/804-dino-preview-keeps-its-sound.md))
+- [session] A3: a real send with `upload-store-story.ps1` was not done; only `-CheckOnly` was run on the PC (2027-01-01).
+- [session] A1/A2: the real `preview-needs` / `build-preview` / clip pull inside the book loop (`previewStepFor`) has run only against fakes; first proof is the first `dino-store.yml` run after the merge, each preview uploaded before its book's `meta.json`.
 
 ### Slice 777: Dino Plus: "The growing library" page, with real savings and a day-5 reminder (part B) ([slice](slices/777-dino-plus-growing-library.md))
 - [owner] **You:** the day-5 reminder and the Dino Plus page on a real iPhone. | Once a Dino release holds PR 2940, open Dino Plus in the [TestFlight](https://testflight.apple.com/v1/app/6825053435) build with notifications allowed and say if the "In 5 days" line or the reminder is wrong.
@@ -154,7 +165,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] `dino-store-story-language` was cut by the time budget after the live store home, book page and preview had shown; it is a scripted flow, rerun with the next emulator batch.
 - [session] With the merged Worker live: the after numbers of `GET /api/stories` with the same filters as the before ones, written beside them under B5.
 - [session] With the merged Worker live: the Done-when check over 3 days of customer requests outside GB (none read the bucket for the list, median under 200 ms, 95 in 100 under 500 ms).
-- [session] With the merged Worker live: a book published now is in the live list within 5 minutes, and `--verify`, `--preview-behind` and `check-schema-packs.mjs` pass live.
+- [session] With the merged Worker live: a book published now is in the live list within 5 minutes, and `--verify` and `check-schema-packs.mjs` pass live.
 - [session] After a Workers Builds run of `main` succeeds, one run of `dino-book-prices.yml` is green and D1 `dino-stats` `product_prices` holds a normal price of every paid book for Apple and Google in GB.
 - [session] The deployed Worker behaves as the probe did: a hang-up on a slow request (a download over a weak connection) gives a `client_gone` row. Read `index=api_requests outcome=client_gone` once part C is live.
 - [session] The first live rows reach Ninjalog (right index, fields, `timestamp` read as the event time): read `index=api_requests` and `index=book_sync` after the deploy and the next hourly run.
