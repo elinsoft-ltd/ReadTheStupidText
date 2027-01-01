@@ -16,6 +16,12 @@ public enum DeviceVoiceReason
 
     /// <summary>The pack is installed and lines up, but no piece had a clip.</summary>
     ClipMissing,
+
+    /// <summary>Slice 801: no pack is installed, and the store's pack in that language needs a newer app.</summary>
+    NewerApp,
+
+    /// <summary>Slice 801: no pack is installed, and the known store list no longer holds the book, so none can come.</summary>
+    Delisted,
 }
 
 /// <summary>Why one pack download failed (Slice 267): the closed list the Worker accepts after <c>failed:</c>.</summary>
@@ -81,8 +87,24 @@ public static class AudioPackUsage
         (> 0, 0) => new ReadVoiceUse(Premade, clipPieces, devicePieces, null),
         (> 0, _) => new ReadVoiceUse(PartialDetail, clipPieces, devicePieces, filesMissing > textMismatches ? FallbackReason.ClipMissing : FallbackReason.TextMismatch),
         (0, 0) => new ReadVoiceUse(DevicePrefix + ReasonName(whyNone), clipPieces, devicePieces, null),
-        _ => new ReadVoiceUse(DevicePrefix + ReasonName(whyNone), clipPieces, devicePieces, whyNone == DeviceVoiceReason.NoPack ? null : ReasonName(whyNone)),
+        _ => new ReadVoiceUse(DevicePrefix + ReasonName(whyNone), clipPieces, devicePieces, HasNoPackToUse(whyNone) ? null : ReasonName(whyNone)),
     };
+
+    // Slice 801: the two reasons split off from no_pack are no fallback of a whole read either: there was no pack this app could have used.
+    private static bool HasNoPackToUse(DeviceVoiceReason reason) => reason is DeviceVoiceReason.NoPack or DeviceVoiceReason.NewerApp or DeviceVoiceReason.Delisted;
+
+    /// <summary>
+    /// Slice 801: why a store book has no pack on the phone, when no download of it failed: the store holds the sound for a newer app only, the known list no longer holds the book, or neither is known (<c>no_pack</c>).
+    /// </summary>
+    public static DeviceVoiceReason WhyNoPack(StoreItem? listed, bool listKnown, string language)
+    {
+        if (listed is null)
+        {
+            return listKnown ? DeviceVoiceReason.Delisted : DeviceVoiceReason.NoPack;
+        }
+
+        return listed.ListedAudioIn(language) is not null && listed.AudioIn(language) is null ? DeviceVoiceReason.NewerApp : DeviceVoiceReason.NoPack;
+    }
 
     /// <summary>The detail of a failed <c>audio_pack_download</c> count.</summary>
     public static string PackFailed(PackFailureKind kind) => PackFailedPrefix + KindName(kind);
@@ -93,6 +115,8 @@ public static class AudioPackUsage
         DeviceVoiceReason.NoPack => "no_pack",
         DeviceVoiceReason.PackFailed => "pack_failed",
         DeviceVoiceReason.TextMismatch => "text_mismatch",
+        DeviceVoiceReason.NewerApp => FallbackReason.NewerApp,
+        DeviceVoiceReason.Delisted => FallbackReason.Delisted,
         _ => "clip_missing",
     };
 

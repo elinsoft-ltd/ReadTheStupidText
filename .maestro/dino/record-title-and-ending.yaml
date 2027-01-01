@@ -1,11 +1,11 @@
 # Slice 486 (mock RecordTitle RC2 and RecordEnding RC3): the family records the book's name before the first line and the ending line after the last one, and the reader plays both in the family's own voice.
-# Three Little Pigs from the offline test store, English. Only Pip is ticked, so the book itself is three lines; they are skipped here. The title step has Skip, Record and Done; the ending step has no Done, and its Next reads Finish.
+# Three Little Pigs, English (the test store's list, mode: ok, has no English sound for it; with mode: offline it would stay closed, Slice 801). Only Pip is ticked, so the book itself is three lines; they are skipped here. The title step has Skip, Record and Done; the ending step has no Done, and its Next reads Finish.
 # Once recorded and saved, both steps show the big button as "Record again" beside Next, with no Play and no small Re-record (mock RC3); a take that is only held or did not save yet still has its Play.
 # record-state then lists two clips, rec-en-title and rec-en-ending. The book is read from page 1 (the title is said first) and once more from page 16 (the ending is said after the last page). No audio pack is installed,
 # so every page is shown for a beat and the narrator has no clip of either line: whatever says them is the family.
 # The microphone permission is granted at launch. The emulator's microphone gives silence or noise, which is enough for a file with a length.
 # To see it fail against the old behaviour: before this slice the first step was "Line 1 of 3", so "Say the book's name:" never shows, and no "line=Title" is ever logged without an audio pack.
-# expect-log: HOOK test-store ok offline
+# expect-log: HOOK test-store ok ok
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK enter-grown-up ok
 # expect-log: [Record] saved
@@ -22,7 +22,7 @@ name: Record the book's name and its ending line and hear both in a read
       all: allow
     arguments:
       cmd: test-store
-      mode: offline
+      mode: ok
 - extendedWaitUntil:
     visible:
       id: FirstRunLanguage

@@ -1,8 +1,8 @@
 # Slice 686 item 10 (Slice 477): Pause tapped on the read-aloud notification pauses the read. The book plays, Home leaves the app (no page on screen), the flow pulls down the notification shade and taps the card's Pause.
 # Not covered: the tap on a stale card whose service died (ReadAloudService.HandleControl's fresh-service path); Android removes the card with the process, so a flow cannot make one.
-# Offline store, so every piece is a silent beat (no pack) and the book reads for about 99 s, long enough to reach the card. A media card needs no notification permission.
+# The test store's list (mode: ok) has no English sound for the book (with mode: offline no list is known and the book stays closed, Slice 801), so every piece is a silent beat (no pack) and the book reads for about 99 s, long enough to reach the card. A media card needs no notification permission.
 # To see it fail against the old behaviour: with no card there is no Pause in the shade, and without the remote Pause wiring "[ReadAloud] lock-screen pause" is never written.
-# expect-log: HOOK test-store ok offline
+# expect-log: HOOK test-store ok ok
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK read start
 # expect-log: [ReadAloud] service foreground
@@ -20,7 +20,7 @@ onFlowComplete:
     clearState: true
     arguments:
       cmd: test-store
-      mode: offline
+      mode: ok
 - extendedWaitUntil:
     visible:
       id: FirstRunLanguage

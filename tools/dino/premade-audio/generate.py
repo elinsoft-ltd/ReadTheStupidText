@@ -21,6 +21,7 @@ sys.path.insert(0, HERE)
 import audio_cast  # noqa: E402
 import batch  # noqa: E402
 import encode  # noqa: E402
+import kept_words  # noqa: E402
 import run_lock  # noqa: E402
 from adapter_base import STATUS_OK  # noqa: E402
 from adapter_gemini import Gemini  # noqa: E402
@@ -54,6 +55,7 @@ class Generator:
         self.ffmpeg = ffmpeg
         self.log = log
         self.manifest = Manifest(folder, book, language, readonly)
+        self.kept = kept_words.KeptLines(self)
 
     def current_identities(self, sentences):
         """(identity by sentence index, identity by spoken kind) for Manifest.drop_stale: the Slice 485 title and ending lines belong to the `spoken` section, not the entries."""
@@ -64,7 +66,7 @@ class Generator:
     def identity(self, sentence):
         """(delivery, variant, clip stem) of one sentence: everything that decides which clip file it uses. A sung line whose song clip is in the folder uses the song (Slice 770), else it is a Gemini line like any other."""
         song = self.song_identity(sentence)
-        return song if song and self.has_clip(song[2]) else self.speech_identity(sentence)
+        return song if song and self.has_clip(song[2]) else self.kept.identity(sentence) or self.speech_identity(sentence)  # Slice 809: a listed word with a kept recording is joined in
 
     def speech_identity(self, sentence):
         """The Gemini clip of a sentence, also for a line that is sung."""
@@ -248,11 +250,11 @@ def dry_run_line(args, generator, sentences, max_bytes=batch.MAX_CHUNK_BYTES):
     except batch.BatchStopped as stop:
         return f"stopped: {stop}"
     covered = {key for pending in state["batches"] for key in pending["keys"]} | set((state["intent"] or {}).get("keys", []))
-    stems = {generator.identity(s)[2] for s in sentences}
-    misses = sorted(stem for stem in stems if not generator.has_clip(stem) and not generator.has_wav(stem))
+    groups = runner.groups(sentences)  # Slice 809: the pieces around a kept word are groups of their own, the joined line is not a request
+    misses = sorted(stem for stem in groups if not generator.has_clip(stem) and not generator.has_wav(stem))
     fresh = runner.fresh_stems(misses, covered, state["silent"], state["failures"])
     need = len(fresh)
-    jobs = len(batch.chunk_entries(runner.entries_for(fresh, runner.groups(sentences)), chunk, max_bytes))
+    jobs = len(batch.chunk_entries(runner.entries_for(fresh, groups), chunk, max_bytes))
     in_flight = len(covered & set(misses))
     return (f"{len(sentences)} sentences, {need} need a batch request in {jobs} job(s) of up to {chunk}"
             + (f"; {in_flight} already in pending batches" if in_flight else ""))
@@ -331,6 +333,12 @@ def lfs_pointer_in(folder):
 def run_locked(args, book, language, sentences, cast, ffmpeg):
     generator = Generator(Gemini(), cast, clips_folder(args.out, book, language), book, language, args.format, ffmpeg,
                           readonly=args.dry_run or args.variants is not None)
+    try:
+        for line in generator.kept.report(sentences):  # Slice 809: where the sound of each listed word comes from
+            print(line)
+    except kept_words.KeptWordError as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        return EXIT_ERRORS
     if args.dry_run:
         plan = dry_run_line(args, generator, sentences) if args.variants is None else f"sentence {args.variants}, up to {len(args.say)} batch requests in 1 job"
         print(f"{book} [{language}]: {plan}")

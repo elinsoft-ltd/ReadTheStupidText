@@ -93,6 +93,9 @@ public static class UsageEventName
     // Slice 720: a read that waited for its sound pack stopped waiting (detail: AudioPackUsage.WaitEnd; Count: whole seconds waited; blob3: the reading language).
     public const string PackWait = "pack_wait";
 
+    // Slice 801: a store book was kept closed because its sound in the reading language is not on the phone (detail: BookDoorUsage.Detail, "<reason>.<stage>"; Count: how many sound languages the phone holds for the book; blob3: the reading language).
+    public const string BookClosed = "book_closed";
+
     // Slice 273: a feature fell back to something else (detail: FallbackUsage.Detail, "<area>:<reason>"; Count: how many times in the session).
     public const string Fallback = "fallback";
 
