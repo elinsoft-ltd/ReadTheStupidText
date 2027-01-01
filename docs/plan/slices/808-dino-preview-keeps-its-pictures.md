@@ -43,7 +43,7 @@ So every new book, and every new story version, gets an empty preview from now o
 #### Found in the same check, not part of this slice
 
 - Sideways, the top bar and the language switch cover the first line of words in the free preview (still so after 8 seconds): [Slice 810](810-dino-sideways-preview-bar-covers-words.md).
-- On a tall phone the upright preview cuts the sides of the picture (the Wolf's page 1 loses half the Boy): the open point in [Slice 810](810-dino-sideways-preview-bar-covers-words.md).
+- On a tall phone the upright preview cuts the sides of the picture (the Wolf's page 1 loses half the Boy): stays as it is (owner, 2027-01-01; Slice 174's accepted mock).
 
 #### Not yet verified
 
