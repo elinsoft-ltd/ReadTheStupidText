@@ -85,7 +85,7 @@ By the planning session:
 ## Work
 
 **A. The database on the phone**
-**Touches, part A:** `src/Dino/DinoReader.App/DinoReader.App.csproj` (under 20 lines), `src/Dino/DinoReader.App/Books/BookDatabase.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/BookRow.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/BookDatabaseTests.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.BookDatabase.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/MauiProgram.cs` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+**Touches, part A:** `src/Dino/DinoReader.App/DinoReader.App.csproj` (under 20 lines), `src/Dino/DinoReader.App/Books/BookDatabase.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/BookRow.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/BookDatabaseTests.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.BookDatabase.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/MauiProgram.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.cs` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** none
 
 - [ ] **A1.** Probe: a Debug hook that creates the database, writes 200 books in one transaction and reads the shelf's columns, in a release-like build on Android, iPhone (simulator, then a real one through TestFlight as a later check) and Windows. Write here whether it works on each, the times, and what the package adds to the app's size.
