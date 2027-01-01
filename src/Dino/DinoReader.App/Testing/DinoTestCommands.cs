@@ -155,6 +155,11 @@ internal static partial class DinoTestCommands
 			return SetShelfSpacing(command.Get(ModeKey, string.Empty));
 		}
 
+		if (command.Name == BookDatabaseProbe.HookName)
+		{
+			return StartBookDatabaseProbe();
+		}
+
 		if (command.Name == FullShelfName)
 		{
 			_ = FullShelfAsync(offline: false);
