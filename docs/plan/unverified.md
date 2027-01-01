@@ -46,8 +46,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Touch or pen dragging on Windows was not tried.
 
 ### Slice 777: Dino Plus: "The growing library" page, with real savings and a day-5 reminder (part A) ([slice](slices/777-dino-plus-growing-library.md))
-- [owner] **You:** the Dino Plus page on a real iPhone, with and without a trial.
-- [owner] **You:** A1: a Windows store account that never had the trial and one that had it (until then Windows shows no trial text).
+- [owner] **You:** the Dino Plus page on a real iPhone, with and without a trial. | Once a Dino release holds PR 2935, open Dino Plus in the [TestFlight](https://testflight.apple.com/v1/app/6825053435) build, once with an Apple account that can still have the trial and once with one that cannot, and say if anything is wrong.
+- [owner] **You:** A1: a Windows store account that never had the trial and one that had it (until then Windows shows no trial text). | Say whether the Microsoft Store account on your PC ever had the Dino Plus trial (it owns neither plan and was offered 2 offers per plan, trial and no trial, on 2027-01-01). The other case needs an account that had the trial, started by you in [Dino Reader](https://apps.microsoft.com/detail/9N9VHRLCZXN5); an agent then reruns the read.
 - [session] The page on real Windows, where plan prices carry no amount, so the badge, the per-month line and the comparison do not show there.
 
 ### Slice 795: Dino: the Russian and Ukrainian "the story of" lines ([slice](slices/795-dino-ru-uk-story-of-line.md))
