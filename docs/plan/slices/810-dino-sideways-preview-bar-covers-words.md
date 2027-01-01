@@ -7,7 +7,7 @@
 
 **Analytics:** none: a layout repair of an existing screen.
 
-**Touches:** `src/Dino/DinoReader.App/Reading/ReadingScreenLayout.cs` (over 20 lines), `src/Dino/DinoReader.App/PictureTextPages.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/ReadingLayout*.cs` (over 20 lines), `src/Dino/DinoReader.Core/ReadingLayoutRules.cs` (over 20 lines)
+**Touches:** `src/Dino/DinoReader.App/Reading/ReadingScreenLayout.cs` (over 20 lines), `src/Dino/DinoReader.App/Reading/ReadingPage.Preview.cs` (under 20 lines), `.maestro/dino/ios-preview-sideways.yaml` (new), `tools/emulator/screenshot-frames.json` (under 20 lines), `tests/Dino/DinoReader.Tests/ReadingLayout*.cs` (over 20 lines), `src/Dino/DinoReader.Core/ReadingLayoutRules.cs` (over 20 lines)
 
 #### Evidence (2027-01-01, Android emulator, Debug build of d5cb73928)
 
