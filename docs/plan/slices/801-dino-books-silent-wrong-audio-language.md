@@ -42,9 +42,13 @@ The live store list (ways out below) is a separate decision, still with the owne
   - **A fresh install is not refused by the text check:** `PackFit.Fits` compares story pieces only, never the spoken section (`src/Dino/DinoReader.Core/PackFit.cs:39-48` at 1.150.18 and 1.152.5; 1.149.10 has no such check).
   - **A phone with the older pack takes the new one:** a listed pack with a higher version is fetched (`src/Dino/DinoReader.Core/ShelfAudioPlan.cs:88` at 1.149.10, `:99` at the other two) once the book's text is not behind; the two spoken lines are then silent there.
   - **Probed (2027-01-01, `check-schema --verdict`, 29 books, 638 committed packs):** readers 2 and 3 find every story sentence of all 638; reader 1 of 599. Reader 1 misses whole stories in Hindi (all 29 books) and in Arabic and Farsi of `red-riding-hood`, `jack-and-the-beanstalk`, `freddy-and-the-slipper`, `fox-and-crow` and `emperors-new-clothes`; those 39 packs are not listed for it.
-- [ ] **A5.** After the run: the live list read back per reader and language, and 1.150.18 on the emulator (fresh install, German, Continue with no pick, a free book) plays German.
+- [x] **A5.** After the run: the live list read back per reader and language, and 1.150.18 on the emulator (fresh install, German, Continue with no pick, a free book) plays German.
+  - **Live (run 53120397061, head `ced3ba1d1`, listing step done 09:57Z):** readers 2 and 3 hide no pack; reader 1 hides 39 (`hi` 29, `ar` 5, `fa` 5).
+  - **Emulator (Debug x86_64 of tag `dino-v1.150.18`, not the store APK; heard by the player log, not by ear):** fresh install passed (German pack installed 10:05:58Z, first German clip 10:06:50). Phone already silent (substitute: German pack deleted and the old list put back as the cache): an app restart alone fetched the pack (10:08:24 to 10:08:26) and it played on open. Removing the book and getting it again was not run. Offline, the old cached list stays until a launch with internet.
 
-A guard that fails a publish which would hide a language from a reader version `app-config` still allows is its own part (C) if it would delay part A.
+**Review of part A** (`D:/ReadTheStupidText-worktrees/reviews/s801-high.md`): no important finding. Small, not fixed: a book reader 1 cannot load would stop all publishing; a stale committed record could list readers on an unread live zip; `meta.json` is not read again before the write (only a manual upload could race it); the refresh skips the audio verdict; `upload-store-story.ps1` drops the older-app lists until the next `dino-store` run; the public log prints the title and ending line templates.
+
+**Part C (not built):** a guard that fails a publish which would hide a language from a reader version `app-config` still allows. Without it, the next reader raise can repeat this bug for reader 1.
 
 #### Part B: the app keeps a book closed until its sound is on the phone
 
