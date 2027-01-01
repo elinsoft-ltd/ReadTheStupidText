@@ -295,18 +295,6 @@
               }
             },
             {
-              "id": "1770ecc5b52e452388d5ca5ae89455d1",
-              "name": {
-                "value": "The Boy Who Cried Wolf",
-                "synonyms": [
-                  "boy who cried wolf",
-                  "who",
-                  "cried",
-                  "wolf"
-                ]
-              }
-            },
-            {
               "id": "a3fd4f4e34644e82a14cd037b9aec402",
               "name": {
                 "value": "The Bremen Town Musicians",
@@ -365,24 +353,14 @@
               }
             },
             {
-              "id": "0642a1608ff048a48cdba0e38ebe14ec",
-              "name": {
-                "value": "The Fisherman and His Wife",
-                "synonyms": [
-                  "fisherman and his wife",
-                  "his wife",
-                  "his",
-                  "wife"
-                ]
-              }
-            },
-            {
               "id": "1c186e2a1c7b4a75ababca528035d5fd",
               "name": {
                 "value": "The Fisherman and the Jinni",
                 "synonyms": [
                   "fisherman and the jinni",
+                  "fisherman",
                   "jinni",
+                  "the fisherman",
                   "the jinni"
                 ]
               }
@@ -460,6 +438,16 @@
               }
             },
             {
+              "id": "291aa28a4eca4770982efcac94d29bdb",
+              "name": {
+                "value": "Hans in Luck",
+                "synonyms": [
+                  "hans",
+                  "luck"
+                ]
+              }
+            },
+            {
               "id": "639d5792418c4460a10541a3b1856c06",
               "name": {
                 "value": "Happy Birthday Seagull",
@@ -512,18 +500,6 @@
               }
             },
             {
-              "id": "d5a6a8a4ef9e48fa935f4ae910882a0c",
-              "name": {
-                "value": "The Magic Porridge Pot",
-                "synonyms": [
-                  "magic porridge pot",
-                  "magic",
-                  "porridge",
-                  "pot"
-                ]
-              }
-            },
-            {
               "id": "fa02a0890cd5424c855338ca308b28a5",
               "name": {
                 "value": "The Man the Boy and the Donkey",
@@ -532,7 +508,8 @@
                   "man the boy",
                   "donkey",
                   "the man the boy",
-                  "the donkey"
+                  "the donkey",
+                  "boy"
                 ]
               }
             },
@@ -636,14 +613,6 @@
             },
             {
               "name": {
-                "value": "boy",
-                "synonyms": [
-                  "the boy"
-                ]
-              }
-            },
-            {
-              "name": {
                 "value": "crow",
                 "synonyms": [
                   "the crow"
@@ -655,14 +624,6 @@
                 "value": "seagull",
                 "synonyms": [
                   "the seagull"
-                ]
-              }
-            },
-            {
-              "name": {
-                "value": "fisherman",
-                "synonyms": [
-                  "the fisherman"
                 ]
               }
             },
