@@ -19,6 +19,7 @@ import { booksSoldOneByOne, isSoldOneByOne } from './books-sold-one-by-one.mjs';
 import { AUTHOR_NAME_LANGUAGES, gatePlan, refuseUnnamedWriters, unnamedWriters, unnamedWritersMessage, writerNamesFromApi } from './publish-store-books.mjs';
 import { LANGUAGES as AUTHOR_TOOL_LANGUAGES } from '../../tools/dino/authors/author-names.mjs';
 import { PUT_TRIES, putWithRetries } from './publish-store-books.mjs';
+import { manifestOfPack, readerVerdictFrom, readerVerdictOf, readersSummary, refreshReaders, sameStoryClips, withReaders } from './publish-store-books.mjs';
 import { PLAIN_INCLUDES, bookBuilderRunner, bookOrder,buildAudioPacks, byBookOutputs, deadlineOf, hideBuilderText, includesFor, parseBehind, publishBook, publishBuiltBook, runByBook, takeReadKeys, toolEnv } from './publish-store-books.mjs';
 
 // Slice 793: only the books on the closed list have a store product; every other book is Dino Plus only (or free) and is published without one.
@@ -1369,7 +1370,7 @@ test('the upload script reads only named files inside a book folder, so high-res
     const publish = readFileSync(new URL('./publish-store-books.mjs', import.meta.url), 'utf8');
     const contentReads = publish.split(/\r?\n/).filter((line) => /join\(CONTENT_ROOT/.test(line));
     assert.ok(contentReads.length > 0);
-    for (const line of contentReads) assert.match(line, /BOOK_FILE|AUDIO_CAST_FILE|entry\.name/, `unexpected content read: ${line}`);
+    for (const line of contentReads) assert.match(line, /BOOK_FILE|AUDIO_CAST_FILE|PACK_MANIFEST|entry\.name/, `unexpected content read: ${line}`); // PACK_MANIFEST (Slice 801): a pack's manifest.json, compared with the live one and never uploaded
 });
 
 // Slice 470: addedAt, the exact UTC time a book first went live.
@@ -1956,7 +1957,7 @@ test('sync tables: dino-store.yml calls it in its own step, after publish and be
     const text = readFileSync(fileURLToPath(new URL('../workflows/dino-store.yml', import.meta.url)), 'utf8');
     const step = text.indexOf('name: Tell the Worker to update its book tables');
     assert.ok(step > text.indexOf('id: publish') && step < text.indexOf('name: Check that no built book is still behind'));
-    assert.equal(text.split('secrets.BOOK_SYNC_TOKEN').length - 1, 2, 'the key is read on the two update steps only');
+    assert.equal(text.split('secrets.BOOK_SYNC_TOKEN').length - 1, 3, 'the key is read on the three update steps only');
     const again = text.indexOf('name: Tell the Worker to update its book tables again after the previews');
     assert.ok(again > text.indexOf('name: Upload the previews'), 'the second update follows the preview upload (a preview changes the tables)');
     const againBlock = text.slice(again, text.indexOf('- name:', again + 10));
@@ -1967,6 +1968,131 @@ test('sync tables: dino-store.yml calls it in its own step, after publish and be
     assert.match(block, /--sync-tables/);
     const verify = text.slice(text.indexOf('name: Check that no built book is still behind'));
     assert.match(verify.slice(0, verify.indexOf('run:')), /if: always\(\) && steps\.publish\.outputs\.built != ''/, 'a failed table update does not switch the verify step off');
+});
+
+// Slice 801 A: the store list names every older app that reads the whole story of a pack.
+const READ_ID = '0123456789abcdef0123456789abcdef';
+const packInfo = (version, own, older, bytes = 10) => ({ version, bytes, listenSeconds: 5, 'Schema-version': own, 'Compatibility-Schema-Versions': older });
+const judgedPack = (language, version, readers, bytes = 10) => ({ stem: 'bear', id: READ_ID, language, version, bytes, readers });
+const verdictOf = (...packs) => readerVerdictFrom(JSON.stringify({ packs }));
+const storyManifest = (clips, language = 'de', ending = 'e') => ({ version: 3, language, entries: clips.map((clip, index) => ({ index, hash: `h${clip}`, clip: `${clip}.m4a` })), spoken: { ending: { hash: ending, clip: `${ending}.m4a` } } });
+
+/** A zip as BookBuilder writes it: the manifest first, stored, its size in its own header (the central directory is not read). */
+function packZip(text, { name = 'manifest.json', method = 0 } = {}) {
+    const header = Buffer.alloc(30);
+    header.writeUInt32LE(0x04034b50, 0);
+    header.writeUInt16LE(method, 8);
+    header.writeUInt32LE(Buffer.byteLength(text), 18);
+    header.writeUInt16LE(Buffer.byteLength(name), 26);
+    return Buffer.concat([header, Buffer.from(name), Buffer.from(text), Buffer.from('the clips')]);
+}
+
+test('Slice 801: readers are added to a pack in order, never one as new as the pack or newer, and never one twice', () => {
+    assert.deepEqual(withReaders(packInfo(5, 4, [3]), [1, 2, 3]), packInfo(5, 4, [1, 2, 3]));
+    assert.deepEqual(withReaders(packInfo(4, 3, []), [1, 2, 3]), packInfo(4, 3, [1, 2]));
+    const full = packInfo(5, 4, [1, 2, 3]);
+    assert.equal(withReaders(full, [2, 3]), full, 'a reader that is listed already stays, also when the verdict does not name it');
+    const noFields = { version: 1, bytes: 1 };
+    assert.equal(withReaders(noFields, [1, 2]), noFields);
+});
+
+test('Slice 801: a broken or empty reader verdict stops the run, and an uploading run without the flag is refused', () => {
+    assert.throws(() => readerVerdictFrom('{"packs":[]}'), /names no pack/);
+    assert.throws(() => readerVerdictFrom('{'));
+    assert.throws(() => verdictOf({ ...judgedPack('de', 5, [1]), readers: ['1'] }), /cannot be read/);
+    assert.throws(() => readerVerdictOf([], true), /--reader-verdict <file> is required/);
+    assert.equal(readerVerdictOf([], false), null);
+});
+
+test('Slice 801: a full publish writes the same lists, and refuses a book with a pack the verdict does not hold', () => {
+    const root = mkdtempSync(join(tmpdir(), 'readers-'));
+    try {
+        mkdirSync(join(root, READ_ID));
+        const path = join(root, READ_ID, 'meta.json');
+        const plan = (audio) => {
+            writeFileSync(path, JSON.stringify({ version: 2, audio }));
+            gatePlan(root, [{ id: READ_ID, version: 2 }], { live: [{ id: READ_ID, version: 2, audio: { de: { version: 5 }, fr: { version: 1 } } }], contentById: new Map([[READ_ID, { stem: 'bear', info: { id: READ_ID, kind: 'store', access: 'free' } }]]), storeSafe: false, state: null, complete: null, writerNames: null, readers: verdictOf(judgedPack('de', 5, [1, 2, 3])) });
+            return JSON.parse(readFileSync(path, 'utf8')).audio.de['Compatibility-Schema-Versions'];
+        };
+        assert.deepEqual(plan({ de: packInfo(5, 4, [3]) }), [1, 2, 3]);
+        assert.throws(() => plan({ de: packInfo(6, 4, [3]) }), /does not hold sound pack de v6/);
+        assert.throws(() => plan({ de: packInfo(5, 4, [3]), fr: packInfo(1, 4, [3]) }), /does not hold sound pack fr v1/);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
+test('Slice 801: the refresh re-sends only the lists: the committed pack at once, another live pack only with the same story clips, and everything else of meta.json stays', async () => {
+    const meta = { version: 9, title: 'Bear', contentHash: 'c', audio: { de: packInfo(5, 4, [3]), fr: packInfo(4, 3, []), it: packInfo(4, 3, []), pl: packInfo(5, 4, [3]), en: packInfo(5, 4, [1, 2, 3]) } };
+    const verdict = verdictOf(judgedPack('de', 5, [1, 2, 3]), judgedPack('fr', 5, [1, 2, 3]), judgedPack('it', 5, [1, 2, 3]), judgedPack('pl', 5, [3]), judgedPack('en', 5, [1, 2, 3]));
+    const asked = [];
+    const written = [];
+    const result = await refreshReaders([{ id: READ_ID, version: 9 }], verdict, {
+        liveMeta: () => JSON.stringify(meta),
+        sameClips: async (_id, language) => { asked.push(language); return language === 'fr'; },
+        putMeta: (id, text) => written.push([id, JSON.parse(text)]),
+    });
+    assert.deepEqual(asked.sort(), ['fr', 'it'], 'a zip is read only for a pack that lacks a reader and is not the committed one');
+    assert.deepEqual(written, [[READ_ID, { ...meta, audio: { ...meta.audio, de: packInfo(5, 4, [1, 2, 3]), fr: packInfo(4, 3, [1, 2]) } }]]);
+    assert.deepEqual([result.books, result.errors], [[READ_ID], []]);
+    const summary = readersSummary(result, [1, 2, 3]);
+    assert.match(summary, /reader 2: 2 pack\(s\) added, 2 of 5 still not listed: 1 its story clips are not the committed ones \(it\); 1 the reader misses a story sentence or has not the language \(pl\)/);
+    assert.match(summary, /reader 3: 0 pack\(s\) added, 0 of 5 still not listed$/m);
+});
+
+test('Slice 801: the same pack version with another size is not taken for the committed pack', async () => {
+    const asked = [];
+    const result = await refreshReaders([{ id: READ_ID }], verdictOf(judgedPack('de', 5, [1], 11)), {
+        liveMeta: () => JSON.stringify({ audio: { de: packInfo(5, 4, [3]) } }), sameClips: async () => { asked.push('de'); return false; }, putMeta: () => assert.fail('nothing to write'),
+    });
+    assert.deepEqual([asked, result.books], [['de'], []]);
+});
+
+test('Slice 801: a second refresh writes nothing; a pack or a book that cannot be read keeps its list, is named, and the others go on', async () => {
+    const other = 'f'.repeat(32);
+    const verdict = verdictOf(judgedPack('de', 5, [1, 2, 3]), judgedPack('fr', 5, [1, 2, 3]), { ...judgedPack('de', 5, [1, 2, 3]), id: other });
+    const metas = { [READ_ID]: { audio: { de: packInfo(5, 4, [3]), fr: packInfo(4, 3, []) } }, [other]: null };
+    const written = [];
+    const io = {
+        liveMeta: ({ id }) => (metas[id] === null ? null : JSON.stringify(metas[id])), sameClips: async () => { throw new Error('no zip'); },
+        putMeta: (id, text) => { written.push(id); metas[id] = JSON.parse(text); },
+    };
+    const first = await refreshReaders([{ id: other }, { id: READ_ID }], verdict, io);
+    assert.deepEqual(written, [READ_ID]);
+    assert.deepEqual(metas[READ_ID].audio.fr, packInfo(4, 3, []));
+    assert.deepEqual(first.errors, [`${other}: its meta.json is not in the bucket`, `${READ_ID} fr: no zip`]);
+    await refreshReaders([{ id: READ_ID }], verdict, io);
+    assert.deepEqual(written, [READ_ID]);
+});
+
+test('Slice 801: two manifests have the same story clips whatever their reader fields and spoken lines say, and not when a sentence or clip differs', () => {
+    const committed = storyManifest(['a', 'b']);
+    assert.equal(sameStoryClips({ 'Schema-version': 3, ...storyManifest(['a', 'b'], 'de', 'other') }, committed), true);
+    assert.equal(sameStoryClips(storyManifest(['a', 'c']), committed), false);
+    assert.equal(sameStoryClips(storyManifest(['a']), committed), false);
+    assert.equal(sameStoryClips(storyManifest(['b', 'a']), committed), false);
+    assert.equal(sameStoryClips(storyManifest(['a', 'b'], 'fr'), committed), false);
+    assert.equal(sameStoryClips(storyManifest([]), storyManifest([])), false, 'nothing proves nothing');
+});
+
+test('Slice 801: the manifest is read from the front of a pack zip, and any other zip is refused', () => {
+    assert.deepEqual(manifestOfPack(packZip('{"language":"de","ü":1}')), { language: 'de', ü: 1 });
+    assert.throws(() => manifestOfPack(packZip('{}', { name: 'a.m4a' })), /does not start with a stored manifest/);
+    assert.throws(() => manifestOfPack(packZip('{}', { method: 8 })), /does not start with a stored manifest/);
+    assert.throws(() => manifestOfPack(Buffer.from('not a zip')), /does not start with a stored manifest/);
+});
+
+test('Slice 801: dino-store.yml lists the live packs for the older apps before the book loop, never holds the books back for it, and ends red when it failed', () => {
+    const text = readFileSync(fileURLToPath(new URL('../workflows/dino-store.yml', import.meta.url)), 'utf8').replaceAll('\r\n', '\n');
+    const order = ['-- check-schema --verdict "$RUNNER_TEMP/reader-verdict.json"', '--refresh-readers --reader-verdict "$RUNNER_TEMP/reader-verdict.json"', 'name: Tell the Worker about the lists for the older apps', '--by-book --delist'].map((needle) => text.indexOf(needle));
+    assert.ok(order.every((at) => at > 0));
+    assert.deepEqual(order, [...order].sort((a, b) => a - b));
+    assert.match(text, /--by-book [^\n]*--reader-verdict "\$RUNNER_TEMP\/reader-verdict\.json"/);
+    for (const id of ['readers', 'readertables']) {
+        const at = text.indexOf(`id: ${id}\n`);
+        assert.match(text.slice(at, text.indexOf('- name:', at)), /continue-on-error: true/, id);
+    }
+    assert.match(text, /if: always\(\) && \(steps\.readers\.outcome == 'failure' \|\| steps\.readertables\.outcome == 'failure'\)/);
 });
 
 // Slice 776 A1: a book whose writer has no names in author_names is not published.

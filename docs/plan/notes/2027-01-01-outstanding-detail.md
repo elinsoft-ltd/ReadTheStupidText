@@ -5,8 +5,8 @@ Full text behind lines of `plan.md`'s *Outstanding work*.
 ## Dino release
 
 - `release-dino.yml` run 53098147613 (2027-01-01 06:04Z, head 6ef8a8ff5) failed at `schema-packs-gate`: 638 of 638 sound packs are not published for reader 4.
-- `dino-store.yml` run 53098138804 (same head, in progress at 08:35Z) is in its publish step, which builds and uploads books' packs. It is not confirmed that it covers all 638.
-- A later release must pass the gate. Until then no app change since run 52664401812 (2026-12-30 02:38Z) that needs `release-dino` is shown as released by a successful run.
+- `dino-store.yml` run 53098138804 (same head) ended failure at 09:07Z on its 180-minute publish budget, not a publish error: books 1-21 of 29 started, none reported "Not published". Not started: man-boy-and-donkey, north-wind-and-sun, red-riding-hood, three-little-pigs, tortoise-and-hare, town-mouse-country-mouse, ugly-duckling, x-marks-the-treasure. A hand start or the daily run should carry on from these 8 (per the script header, unverified). Fix, no slice yet.
+- A later release can only pass the gate after all books are published; whether the 21 books' packs now count for reader 4 was not checked. Until then no app change since run 52664401812 (2026-12-30 02:38Z) that needs `release-dino` is shown as released by a successful run.
 - Older, still with no slice: `release-dino.yml` run 53040216746 failed only in `store-listing-text-check`: text not sent for it, pl, uk, ko, tr, ro, hi (the app version itself was committed; also runs 52961676290 and 52880327249). Run 52961676290's iPhone build also never started (no runner, also 52748132566). `dino-book-store-products.yml` run 52961659440 needs no fix: the workflow is gone (Slice 793).
 
 ## Same dispatch
