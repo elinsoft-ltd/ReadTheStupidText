@@ -1,7 +1,7 @@
 ### Slice 825 — Dino: four test scripts that fail, or cannot run, with nothing wrong in the app
 **Product:** Dino
 
-*Planned 2027-01-01.*
+*In progress (claimed).*
 
 **Type:** bug
 
