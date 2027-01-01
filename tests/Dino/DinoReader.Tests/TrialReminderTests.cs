@@ -212,9 +212,15 @@ public class TrialReminderTests
             Assert.DoesNotContain("SetExact", text); // an inexact alarm: no exact-alarm permission
         }
 
-        foreach (string resx in Directory.GetFiles(Path.Combine(app, "Resources", "Strings", "Features"), "TrialReminder*.resx"))
+        foreach (string language in new[] { "", ".ar", ".da", ".de", ".es", ".fa", ".fi", ".fr", ".hi", ".it", ".ja", ".ko", ".nb", ".nl", ".pl", ".pt", ".ro", ".ru", ".sv", ".tr", ".uk", ".zh" })
         {
-            Assert.DoesNotMatch(@"[£$€¥]|\{1\}", File.ReadAllText(resx)); // the body has one placeholder, the date; never a price
+            string text = File.ReadAllText(Path.Combine(app, "Resources", "Strings", "Features", $"TrialReminder{language}.resx"));
+            Assert.DoesNotMatch(@"[£$€¥]|\{1\}", text); // the body has one placeholder, the date; never a price
+            Assert.Contains("{0}", text);
+            if (language.Length > 0)
+            {
+                Assert.DoesNotContain("<value>Your free trial ends soon.", text); // never the English left in another language's file
+            }
         }
     }
 
