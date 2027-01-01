@@ -2,9 +2,9 @@
 
 **Product:** Dino
 
-*In progress (claimed).*
+*Built 2027-01-01, PR #2953 (the merge follows).*
 
-**Untried:** a pull started from another repo's folder (no pull was run for this plan; the cause below is read from the code)
+**Untried:** none: the new test runs a pull from an unrelated repo's folder
 
 **Analytics:** none: a developer tool only, nothing a user of an app sees changes
 
@@ -44,3 +44,17 @@ Decided by this session:
 ## Verification
 
 - `node .github/scripts/test-map.mjs run`.
+- Windows, at 030f96939: exit 0; 3 groups run (scripts-node, scripts-node-owner, tools-node), 0 skipped, 2368 test cases.
+- The new test fails without the fix and passes with it (cloud run, Linux); it passes on Windows too.
+- In the cloud's Linux session 13 tools-node tests failed; that session reported the same 13 fail on `origin/main` without this change.
+
+*Changed while building:* nothing in behaviour. The cloud session wrote the code and test but could not start the `code-review-pass` agent, so review, checks, docs and merge ran on the PC.
+
+#### From review
+
+- review read: `reviews/s799-medium.md` findings 1/1 "a pull run with GIT_DIR set still caches in that other repo" (level medium, Important findings: 0)
+- Skipped #1 (`reviews/s799-medium.md`): "a pull run with GIT_DIR set still caches in that other repo" - small findings are listed, not fixed; the old current-folder code behaved the same.
+
+#### Small review findings (not fixed)
+
+- tools/dino/content/pull.mjs:368 a pull run with GIT_DIR set still caches in that other repo (reviews/s799-medium.md #1)
