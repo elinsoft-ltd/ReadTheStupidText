@@ -304,8 +304,8 @@ public partial class StorePage
 		return PressRow([icon, words, chevron], "StoreSearchAuthor", hit.Shown, () => OpenWriter(hit.Writer));
 	}
 
-	// The story row of the search results and of the author page: the cover, the title and the card's own pill (free, Plus, on the shelf, a price or an offer); <paramref name="tapped"/> opens its book page.
-	private Grid StoryRow(StoreSearch.StoryHit hit, StoreRow row, Action tapped, bool showCredits = true)
+	// The story row of the search results: the cover, the title and the card's own pill (free, Plus, on the shelf, a price or an offer); <paramref name="tapped"/> opens its book page.
+	private Grid StoryRow(StoreSearch.StoryHit hit, StoreRow row, Action tapped)
 	{
 		var cover = new Border { WidthRequest = SearchCover, HeightRequest = SearchCover * 4 / 3, BackgroundColor = Color.FromArgb("#efe6d2"), StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = 8 }, InputTransparent = true };
 		var picture = new Image { Aspect = Aspect.AspectFill, InputTransparent = true };
@@ -313,7 +313,7 @@ public partial class StorePage
 		cover.Content = picture;
 		var words = new VerticalStackLayout { Spacing = 4, VerticalOptions = LayoutOptions.Center, InputTransparent = true };
 		words.Children.Add(MarkedLabel(hit.Title, hit.Mark, 16, FontAttributes.Bold, Ink));
-		string credits = showCredits ? string.Join(", ", hit.Item.AuthorNames.Select(name => StoreSearch.NameIn([hit.Item], name, hit.Language))) : string.Empty;
+		string credits = string.Join(", ", hit.Item.AuthorNames.Select(name => StoreSearch.NameIn([hit.Item], name, hit.Language)));
 		if (credits.Length > 0)
 		{
 			words.Children.Add(new Label { Text = credits, FontSize = 13, TextColor = Quiet, FlowDirection = UiFlow.ForText(credits) });

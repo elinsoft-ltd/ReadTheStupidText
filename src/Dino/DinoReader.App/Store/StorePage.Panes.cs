@@ -125,6 +125,7 @@ public partial class StorePage
 		PlaceNotices(two, panes);
 		PlaceAllBooksPanes(two, panes);
 		PlaceSearchPanes(two, panes);
+		PlaceAuthorPanes(two, panes);
 		ApplyFilterPanelLook();
 		ApplyShopLanguageButtons(); // Slice 750 R2: a fold or unfold with a book page open draws or hides the two-pane home's own button at once, not only when the page is backed out
 		if (MemberSheetView.IsVisible)

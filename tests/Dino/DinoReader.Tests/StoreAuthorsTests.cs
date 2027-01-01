@@ -138,6 +138,25 @@ public class StoreAuthorsTests
         }
     }
 
+    [Theory]
+    [InlineData(360, 3)]
+    [InlineData(390, 3)]
+    [InlineData(600, 4)]
+    public void A_phone_shows_three_covers_across_and_more_when_wider(double width, int columns)
+    {
+        var grid = StoreLayout.AuthorGrid(StoreLayout.SizesOf(StoreShape.Phone, width), width);
+
+        Assert.Equal((columns, 18d, 12d, 16d), grid);
+    }
+
+    [Fact]
+    public void A_tablet_keeps_the_all_books_grid()
+    {
+        StoreSizes tablet = StoreLayout.SizesOf(StoreShape.Tablet, 1194);
+
+        Assert.Equal(tablet.AllBooksColumns, StoreLayout.AuthorGrid(tablet, 1194).Columns);
+    }
+
     [Fact]
     public void An_unknown_language_still_sorts_by_the_invariant_order()
     {
@@ -189,5 +208,48 @@ public class StoreAuthorsTests
         Assert.Contains("OpenAuthor(writer, StoreUsage.AuthorFromMoreBy, row)", book);
         Assert.Contains("OpenAuthor(writer, StoreUsage.AuthorFromBookPage, row)", book);
         Assert.Contains("OpenAuthor(writer, StoreUsage.AuthorFromSearch)", SourceText.Read("src/Dino/DinoReader.App/Store/StorePage.Search.cs"));
+    }
+
+    [Fact]
+    public void The_page_remembers_the_book_page_it_was_opened_from_and_Back_returns_to_it_without_a_count()
+    {
+        string page = SourceText.Read("src/Dino/DinoReader.App/Store/StorePage.Author.cs");
+        string open = SourceText.BodyOf(page, "OpenAuthor");
+        int kept = open.IndexOf("_authors.Open(page.Writer, fromBook, _bookTrail);", StringComparison.Ordinal);
+
+        Assert.True(kept >= 0 && kept < open.IndexOf("CloseBookPage();", StringComparison.Ordinal), "the trail is kept before the book page forgets it");
+        string back = SourceText.BodyOf(page, "CloseAuthorTop");
+        Assert.Contains("_bookTrail.AddRange(left.Trail);", back, StringComparison.Ordinal);
+        Assert.Contains("OpenBookPage(book, BookOpen.Back);", back, StringComparison.Ordinal);
+        Assert.DoesNotContain("AuthorOpened", back, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void See_all_of_the_books_you_may_like_closes_the_author_and_search_pages_above_All_books()
+    {
+        string seeAll = SourceText.BodyOf(SourceText.Read("src/Dino/DinoReader.App/Store/StorePage.BookPage.cs"), "OnBookLikeSeeAll");
+        int all = seeAll.IndexOf("OpenAllBooks(null);", StringComparison.Ordinal);
+
+        Assert.True(all >= 0);
+        Assert.InRange(seeAll.IndexOf("CloseAuthors();", StringComparison.Ordinal), 0, all);
+        Assert.InRange(seeAll.IndexOf("CloseSearch();", StringComparison.Ordinal), 0, all);
+    }
+
+    [Fact]
+    public void The_page_has_the_board_s_header_language_button_and_cover_grid()
+    {
+        string xaml = SourceText.Read("src/Dino/DinoReader.App/StorePage.xaml");
+        Assert.Contains("x:Name=\"AuthorHeader\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("<CollectionView x:Name=\"AuthorBooks\" AutomationId=\"StoreAuthorBooks\" Grid.Row=\"2\" SelectionMode=\"None\" ItemTemplate=\"{StaticResource StoreGridCardTemplate}\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("\"StoreLanguageAuthor\"", SourceText.Read("src/Dino/DinoReader.App/Store/StorePage.ShopLanguage.cs"), StringComparison.Ordinal);
+        Assert.Contains("StoreLayout.AuthorGrid(_sizes, _contentWidth)", SourceText.BodyOf(SourceText.Read("src/Dino/DinoReader.App/Store/StorePage.Author.cs"), "ApplyAuthorGrid"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_More_by_heading_takes_its_direction_from_the_whole_sentence()
+    {
+        string heading = SourceText.BodyOf(SourceText.Read("src/Dino/DinoReader.App/Store/StorePage.BookPage.cs"), "FillBookAuthorHeading");
+
+        Assert.Contains("BookAuthorTitle.FlowDirection = UiFlow.ForText(BookAuthorTitle.Text);", heading, StringComparison.Ordinal);
     }
 }

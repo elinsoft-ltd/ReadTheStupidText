@@ -380,6 +380,7 @@ public static class UsageDetail
     public const string ShopWhereBookPage = "book_page";
     public const string ShopWherePreview = "preview";
     public const string ShopWhereSearch = "search";
+    public const string ShopWhereAuthor = "author";
     public const string ShopSaved = "saved";
     public const string ShopCancelled = "cancelled";
     public const string ShopFailed = "failed";

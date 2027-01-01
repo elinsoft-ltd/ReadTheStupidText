@@ -96,7 +96,7 @@ public partial class StorePage
 		}
 	}
 
-	// All books with no filter; the book page closes, so Back there behaves as after any See all.
+	// All books with no filter; the book page closes, so Back there behaves as after any See all. The author and search pages lie above All books, so both close first.
 	private void OnBookLikeSeeAll()
 	{
 		if (_bookOpen)
@@ -104,6 +104,8 @@ public partial class StorePage
 			UiUsage.Tap(UiControls.LikeSeeAll);
 		}
 
+		CloseAuthors();
+		CloseSearch();
 		OpenAllBooks(null);
 	}
 
@@ -725,18 +727,18 @@ public partial class StorePage
 		ScheduleDuoLog();
 	}
 
-	// "More by <name>" with "See all". A book with two writers: the row is headed by the first writer the list names and its "See all" opens that writer's page (the row lists the books of both, as before); the second writer's page is reached by the name link under the title.
+	// "More by <name>" with "See all". The row names the first original writer who has other books, lists only that writer's other books, and "See all" opens that writer's page; every writer's page is also reached by the name link under the title.
 	private void FillBookAuthorHeading(StoreRow row)
 	{
-		_bookAuthorWriter = BookPageRows.Writers(row.Item).FirstOrDefault();
+		_bookAuthorWriter = BookPageRows.MoreByWriter(row.Item, _allRows.Select(r => r.Item));
 		if (_bookAuthorWriter is not { } writer)
 		{
-			return; // no writer: the row is hidden by FillBookRow
+			return; // no writer with other books: the row is hidden by FillBookRow
 		}
 
 		string name = StoreSearch.NameIn([row.Item], writer, StoryLanguages.ShopContentLanguage());
 		BookAuthorTitle.Text = AppResources.Format(AppResources.BookPage_MoreBy, name);
-		BookAuthorTitle.FlowDirection = UiFlow.ForText(name);
+		BookAuthorTitle.FlowDirection = UiFlow.ForText(BookAuthorTitle.Text);
 		BookAuthorTitle.FontFamily = DinoFonts.ForText(name, DinoFonts.Ui);
 		SemanticProperties.SetDescription(_bookAuthorSeeAll, AppResources.Format(AppResources.StoreHome_SeeAllOf, BookAuthorTitle.Text));
 	}

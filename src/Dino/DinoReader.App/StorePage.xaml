@@ -431,19 +431,38 @@
 
         <!-- Slice 776 part B (board Author): a writer's page over the search, the home and the book page that opened it; a tapped book opens its page on top of it and Back returns here. -->
         <Grid x:Name="AuthorPage" AutomationId="StoreAuthorPage" Grid.Row="0" Grid.RowSpan="2" Grid.ColumnSpan="3" IsVisible="False" RowDefinitions="Auto,Auto,*" BackgroundColor="#FFF6E6">
-            <Grid HeightRequest="44" WidthRequest="44" HorizontalOptions="Start" Margin="10,14,0,0" VerticalOptions="Center">
-                <shapes:Path Data="{StaticResource BackChevronGlyph}" Stroke="#2b2540" StrokeThickness="2.6" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="9" HeightRequest="15.4" HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" />
-                <!-- no-tap-count: leaving the author page is navigation --><Button AutomationId="StoreAuthorBack" Style="{StaticResource CardPressButton}" CornerRadius="22" Clicked="OnAuthorBackClicked" SemanticProperties.Description="{x:Static res:AppResources.DinoPlus_Back}" />
+            <!-- Board Author: Back at the left, the story-language button at the right (added in code, as on the search page). -->
+            <Grid x:Name="AuthorHeader" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6" Padding="8,14,18,10">
+                <Grid HeightRequest="44" WidthRequest="44" VerticalOptions="Center">
+                    <shapes:Path Data="{StaticResource BackChevronGlyph}" Stroke="#2b2540" StrokeThickness="2.6" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="9" HeightRequest="15.4" HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" />
+                    <!-- no-tap-count: leaving the author page is navigation --><Button AutomationId="StoreAuthorBack" Style="{StaticResource CardPressButton}" CornerRadius="22" Clicked="OnAuthorBackClicked" SemanticProperties.Description="{x:Static res:AppResources.DinoPlus_Back}" />
+                </Grid>
             </Grid>
-            <VerticalStackLayout Grid.Row="1" Spacing="4" Padding="20,6,20,8" MaximumWidthRequest="560" HorizontalOptions="Fill">
-                <Label x:Name="AuthorName" AutomationId="StoreAuthorName" FontSize="26" FontAttributes="Bold" LineHeight="1.15" TextColor="#2b2540" SemanticProperties.HeadingLevel="Level1" />
-                <Label x:Name="AuthorOriginal" AutomationId="StoreAuthorOriginal" FontSize="14" TextColor="#5a5470" IsVisible="False" />
-                <Label x:Name="AuthorCount" AutomationId="StoreAuthorCount" FontSize="14" TextColor="#5a5470" />
-                <HorizontalStackLayout x:Name="AuthorSortRow" AutomationId="StoreAuthorSort" Spacing="8" Margin="0,8,0,0" />
+            <VerticalStackLayout Grid.Row="1">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Padding="18,0,18,6">
+                    <Border WidthRequest="64" HeightRequest="64" BackgroundColor="#ECE7FF" StrokeThickness="0" VerticalOptions="Center" AutomationProperties.IsInAccessibleTree="False">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="32" />
+                        </Border.StrokeShape>
+                        <shapes:Path Data="M8 8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0 M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" Stroke="#5B57E8" StrokeThickness="2.9" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="21.3" HeightRequest="22.7" HorizontalOptions="Center" VerticalOptions="Center" />
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                        <Label x:Name="AuthorName" AutomationId="StoreAuthorName" FontSize="26" FontAttributes="Bold" LineHeight="1.15" TextColor="#2b2540" HorizontalOptions="Start" SemanticProperties.HeadingLevel="Level1" />
+                        <Label x:Name="AuthorOriginal" AutomationId="StoreAuthorOriginal" FontSize="14" TextColor="#5a5470" HorizontalOptions="Start" IsVisible="False" />
+                        <Label x:Name="AuthorCount" AutomationId="StoreAuthorCount" FontSize="14" TextColor="#5a5470" HorizontalOptions="Start" Margin="0,2,0,0" />
+                    </VerticalStackLayout>
+                </Grid>
+                <!-- The chips are drawn 34 high inside a 44 touch area: 3 above and 7 below leave the board's 8 and 12. -->
+                <HorizontalStackLayout x:Name="AuthorSortRow" AutomationId="StoreAuthorSort" Spacing="8" Padding="18,3,18,7" />
             </VerticalStackLayout>
-            <ScrollView x:Name="AuthorScroll" Grid.Row="2" Margin="0,4,0,0">
-                <VerticalStackLayout x:Name="AuthorBooks" AutomationId="StoreAuthorBooks" Padding="0,4,0,28" Spacing="0" MaximumWidthRequest="560" HorizontalOptions="Center" />
-            </ScrollView>
+            <CollectionView x:Name="AuthorBooks" AutomationId="StoreAuthorBooks" Grid.Row="2" SelectionMode="None" ItemTemplate="{StaticResource StoreGridCardTemplate}" Margin="18,0">
+                <CollectionView.ItemsLayout>
+                    <GridItemsLayout Orientation="Vertical" Span="3" VerticalItemSpacing="16" HorizontalItemSpacing="12" />
+                </CollectionView.ItemsLayout>
+                <CollectionView.Footer>
+                    <BoxView HeightRequest="28" Color="Transparent" />
+                </CollectionView.Footer>
+            </CollectionView>
         </Grid>
 
         <Grid x:Name="BookPage" AutomationId="StoreBookPage" Grid.Row="0" Grid.RowSpan="2" Grid.ColumnSpan="3" IsVisible="False" RowDefinitions="Auto,*" ColumnDefinitions="*" BackgroundColor="#FFF6E6">

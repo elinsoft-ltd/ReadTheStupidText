@@ -4,24 +4,21 @@ using Microsoft.Maui.Controls.Shapes;
 
 namespace DinoReader;
 
-// Slice 776 part B (board Author): a writer's page. The logic (who is on it, the three sortings) is Core's StoreAuthors; this file only draws and keeps where to return to.
+// Slice 776 part B (board Author): a writer's page. The logic (who is on it, the three sortings, what Back returns to) is Core's StoreAuthors and AuthorPages; this file only draws.
 // It opens from a search result, from a book page's "See all" and from the writer's name there; Back returns to that place (the search with its words, or the book page).
 public partial class StorePage
 {
-	private const double AuthorChipHeight = 40;
-	private static readonly Color ChipOn = Color.FromArgb("#5B57E8");
-	private static readonly Color ChipOff = Color.FromArgb("#ECE7FF");
+	private const double AuthorChipHeight = 34; // drawn; the press surface over it is TouchTarget high
+	private static readonly Color ChipOn = Color.FromArgb("#2b2540");
+	private static readonly Color ChipEdge = Color.FromArgb("#d9cfbb");
 
-	// One step of the writer pages the person went through: the writer, the sort chosen there and the book page to come back to (null when the page was opened from the search, which stays under it).
-	private sealed record AuthorFrame(string Writer, AuthorSort Sort, StoreRow? ReopenBook);
-
-	private readonly List<AuthorFrame> _authorStack = [];
+	private readonly AuthorPages<StoreRow> _authors = new();
 	private bool _authorWired;
 	private readonly Dictionary<AuthorSort, (Border Chip, Label Text, Button Press)> _authorChips = [];
 
-	private bool _authorOpen => _authorStack.Count > 0;
+	private bool _authorOpen => _authors.IsOpen;
 
-	private AuthorFrame CurrentAuthor => _authorStack[^1];
+	private AuthorPages<StoreRow>.Frame CurrentAuthor => _authors.Top;
 
 	/// <summary>Opens <paramref name="writer"/>'s page. <paramref name="from"/> is the StoreUsage.AuthorFrom... word; <paramref name="fromBook"/> is the book page it was opened from (that page closes and Back brings it back).</summary>
 	private void OpenAuthor(string writer, string from, StoreRow? fromBook = null)
@@ -36,22 +33,18 @@ public partial class StorePage
 		StoryLanguages.PickChanged -= OnAuthorStoryPickChanged; // one watch while any author page is open
 		StoryLanguages.PickChanged += OnAuthorStoryPickChanged;
 		_usage.RecordGeneral(UsageEventName.AuthorOpened, UsageEvent.NoLanguage, from);
+		_authors.Open(page.Writer, fromBook, _bookTrail); // before the book page closes: closing it forgets its trail
 		if (fromBook is not null)
 		{
 			CloseBookPage();
-		}
-
-		if (!_authorOpen || !string.Equals(CurrentAuthor.Writer, page.Writer, StringComparison.OrdinalIgnoreCase))
-		{
-			_authorStack.Add(new AuthorFrame(page.Writer, AuthorSort.Popular, fromBook));
 		}
 
 		StoryLanguageMenu.DismissOpen(StoreRoot);
 		HideSearchKeyboard();
 		ShowPage(AuthorPage);
 		SyncCoveredPages();
+		ApplyAuthorGrid();
 		RenderAuthor();
-		BackgroundWork.Run(Sirous.Reading.Application.Usage.FallbackArea.Store, () => AuthorScroll.ScrollToAsync(0, 0, false), Sirous.Reading.Application.Usage.FallbackReason.StoreFailed);
 	}
 
 	// Made on the first opening: the three sort chips and the watch on the story-language pick.
@@ -83,11 +76,11 @@ public partial class StorePage
 	private void AddAuthorChip(AuthorSort sort, string text, string id)
 	{
 		var label = new Label { Text = text, FontSize = 14, FontAttributes = FontAttributes.Bold, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center, InputTransparent = true };
-		var chip = new Border { HeightRequest = AuthorChipHeight, Padding = new Thickness(16, 0), StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = AuthorChipHeight / 2 }, Content = label, InputTransparent = true };
+		var chip = new Border { HeightRequest = AuthorChipHeight, Padding = new Thickness(14, 0), StrokeThickness = 1.5, StrokeShape = new RoundRectangle { CornerRadius = AuthorChipHeight / 2 }, VerticalOptions = LayoutOptions.Center, Content = label, InputTransparent = true };
 		// no-tap-count: a sort choice is counted as author_sorted (only when it changes the sort), Slice 776 part B
-		var press = new Button { AutomationId = id, Style = (Style)Resources["CardPressButton"], CornerRadius = (int)(AuthorChipHeight / 2) };
+		var press = new Button { AutomationId = id, Style = (Style)Resources["CardPressButton"], CornerRadius = (int)(TouchTarget / 2) };
 		press.Clicked += (_, _) => ChooseAuthorSort(sort);
-		var cell = new Grid { HeightRequest = AuthorChipHeight };
+		var cell = new Grid { HeightRequest = TouchTarget };
 		cell.Children.Add(chip);
 		cell.Children.Add(press);
 		AuthorSortRow.Children.Add(cell);
@@ -101,7 +94,7 @@ public partial class StorePage
 			return; // the sort already chosen counts nothing
 		}
 
-		_authorStack[^1] = CurrentAuthor with { Sort = sort };
+		_authors.Choose(sort);
 		_usage.RecordGeneral(UsageEventName.AuthorSorted, UsageEvent.NoLanguage, StoreUsage.AuthorSortDetail(sort));
 		RenderAuthor();
 	}
@@ -114,7 +107,7 @@ public partial class StorePage
 		}
 
 		string language = StoryLanguages.ShopContentLanguage();
-		AuthorFrame frame = CurrentAuthor;
+		AuthorPages<StoreRow>.Frame frame = CurrentAuthor;
 		if (StoreAuthors.PageOf(SearchItems(), frame.Writer, language) is not { } page)
 		{
 			CloseAuthors(); // the list changed under the page and the writer has no book now
@@ -123,15 +116,38 @@ public partial class StorePage
 
 		SetAuthorHeader(page);
 		RenderAuthorSort(frame.Sort);
-		AuthorBooks.Children.Clear();
-		foreach (StoreItem item in StoreAuthors.Sorted(page.Books, frame.Sort, language))
+		AuthorBooks.ItemsSource = null; // a new order starts at the top, as All books does
+		AuthorBooks.ItemsSource = StoreAuthors.Sorted(page.Books, frame.Sort, language).Select(item => _allRows.FirstOrDefault(row => row.Item.Id == item.Id)).OfType<StoreRow>().ToList();
+	}
+
+	// The covers stand as the board draws them: as many across as the window fits (Core's StoreLayout.AuthorGrid). In two panes the grid is the right screen's, as All books' is.
+	private void ApplyAuthorGrid()
+	{
+		(int columns, double side, double gapX, double gapY) = StoreLayout.AuthorGrid(_sizes, _contentWidth);
+		double cellSide = DesktopTips.IsWindows ? gapX / 2 : 0; // Windows puts half of each gap around every cell, outside ones too
+		bool two = _sizes.IsTwoPane && _sizes.Panes is not null;
+		AuthorBooks.Margin = new Thickness(side - cellSide, 0);
+		AuthorBooks.HorizontalOptions = two ? LayoutOptions.Start : LayoutOptions.Fill;
+		AuthorBooks.MaximumWidthRequest = two ? (StoreLayout.DuoRightAcross * StoreLayout.DuoRightCover) + ((StoreLayout.DuoRightAcross - 1) * StoreLayout.DuoGap) : _sizes.AllBooksMaxWidth;
+		if (AuthorBooks.ItemsLayout is GridItemsLayout grid)
 		{
-			if (_allRows.FirstOrDefault(row => row.Item.Id == item.Id) is { } row)
-			{
-				var hit = new StoreSearch.StoryHit(item, language, StoreAuthors.TitleShown(item, language), null);
-				AuthorBooks.Children.Add(StoryRow(hit, row, () => OpenBookPage(row), showCredits: false)); // no-tap-count: opening a book page is navigation
-			}
+			grid.Span = columns;
+			grid.HorizontalItemSpacing = gapX;
+			grid.VerticalItemSpacing = gapY;
 		}
+	}
+
+	// Two panes: the header across both screens, the writer and the sort chips at the left, the covers at the right, so nothing lies on the fold.
+	private void PlaceAuthorPanes(bool two, StorePanes panes)
+	{
+		AuthorPage.ColumnDefinitions = two
+			? [new ColumnDefinition(panes.Left), new ColumnDefinition(panes.Line), new ColumnDefinition(panes.Right)]
+			: [new ColumnDefinition(GridLength.Star)];
+		Grid.SetColumnSpan(AuthorHeader, two ? 3 : 1);
+		AuthorHeader.MinimumHeightRequest = two ? StoreLayout.DuoHeaderHeight : -1;
+		Grid.SetColumn(AuthorBooks, two ? 2 : 0);
+		Grid.SetRow(AuthorBooks, two ? 1 : 2);
+		Grid.SetRowSpan(AuthorBooks, two ? 2 : 1);
 	}
 
 	private void SetAuthorHeader(StoreAuthors.Page page)
@@ -153,8 +169,9 @@ public partial class StorePage
 		foreach ((AuthorSort sort, (Border chip, Label text, Button press)) in _authorChips)
 		{
 			bool on = sort == chosen;
-			chip.BackgroundColor = on ? ChipOn : ChipOff;
-			text.TextColor = on ? Colors.White : Link;
+			chip.BackgroundColor = on ? ChipOn : Colors.Transparent;
+			chip.Stroke = new SolidColorBrush(on ? ChipOn : ChipEdge);
+			text.TextColor = on ? Colors.White : Ink;
 			SemanticProperties.SetDescription(press, AppResources.Format(AppResources.BookPage_SortBy, text.Text));
 			SemanticProperties.SetHint(press, on ? text.Text : string.Empty);
 		}
@@ -177,15 +194,14 @@ public partial class StorePage
 		return true;
 	}
 
+	// One step back: the writer page under this one (or none), and the book page this one was opened from, with its trail. Never a new opening: nothing is counted.
 	private void CloseAuthorTop()
 	{
-		if (!_authorOpen)
+		if (_authors.Back() is not { } left)
 		{
 			return;
 		}
 
-		AuthorFrame left = CurrentAuthor;
-		_authorStack.RemoveAt(_authorStack.Count - 1);
 		if (_authorOpen)
 		{
 			RenderAuthor(); // the writer before this one (a book page of two writers)
@@ -195,9 +211,11 @@ public partial class StorePage
 			HideAuthorPage();
 		}
 
-		if (left.ReopenBook is { } book)
+		if (left.Book is { } book)
 		{
-			OpenBookPage(book);
+			_bookTrail.Clear();
+			_bookTrail.AddRange(left.Trail);
+			OpenBookPage(book, BookOpen.Back);
 		}
 	}
 
@@ -209,7 +227,7 @@ public partial class StorePage
 			return;
 		}
 
-		_authorStack.Clear();
+		_authors.Clear();
 		HideAuthorPage();
 	}
 
@@ -217,7 +235,7 @@ public partial class StorePage
 	{
 		StoryLanguages.PickChanged -= OnAuthorStoryPickChanged;
 		AuthorPage.IsVisible = false;
-		AuthorBooks.Children.Clear();
+		AuthorBooks.ItemsSource = null;
 		SyncCoveredPages(); // the pages under it are reachable again
 	}
 
