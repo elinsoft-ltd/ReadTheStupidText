@@ -1,11 +1,14 @@
-# Slice 801 B5, way in "A language change inside an open book": the Gingerbread Man is open in English, its own language, and German's sound is still on its way. Picking German waits with the reading page's own wait line and its
-# Cancel; Cancel leaves the book in English; picked again, the book switches to German by itself when the sound lands.
-# Setup: German is the family's first language and English the one the child picked last (story-sides), so the language button offers both. The Debug test store lists one German pack for the book (list-audio-pack) and holds
-# its chunks (test-store mode=stall: 30 s a chunk); mode=slow then lets the rest through.
+# Slice 801 B5, way in "A language change inside an open book": the Gingerbread Man is open in Swedish, whose sound is on the phone, and German's sound is still on its way. Picking German waits with the reading page's own wait line and its
+# Cancel; Cancel leaves the book in Swedish; picked again, the book switches to German by itself when the sound lands.
+# Setup: the book's Swedish sound (the test store's own fixture pack) is downloaded first, since a book opens in the child's pick only when that sound is on the phone. Then German becomes the family's first language and Swedish the one the child picked last (story-sides), so the language button offers both. The Debug test store lists one German pack for the book (list-audio-pack) and holds
+# its chunks (test-store mode=stall: 30 s a chunk); mode=slow then lets the rest through. story-sides starts no download, so shelf-audio lang=de after it starts the shelf's German sound, as leaving the Language page does.
 # To see it fail against the old behaviour: the book switched to German at once with no sound, so WaitLine never shows and the "pack-wait language=de" lines are never written.
 # Android and iOS alike (the hooks go through the shared dispatcher; iOS gets them as openLink through helpers/ios-hook.yaml). On iOS a row of the language menu is read as "<story language>: Deutsch", hence the open pattern.
+# expect-log: HOOK shelf-audio started sv
+# expect-log: HOOK installed-packs ok bee62232085d4c1ab50cdf574530f473 sv
 # expect-log: HOOK list-audio-pack ok bee62232085d4c1ab50cdf574530f473 de
 # expect-log: HOOK test-store ok stall
+# expect-log: HOOK shelf-audio started de
 # expect-log: HOOK open-book opened page=1
 # expect-log: [Reading] pack-wait language=de ended=Cancelled closed=Coming
 # expect-log: pack repair bee62232085d4c1ab50cdf574530f473/de v1: Ok
@@ -64,7 +67,7 @@ onFlowComplete:
       platform: Android
     commands:
       - launchApp:
-          # clearState: wipes the app's data (settings, side languages, installed audio packs, own books); fine here: skip-first-run puts the four test books back and the flow needs no pack installed.
+          # clearState: wipes the app's data (settings, side languages, installed audio packs, own books); fine here: skip-first-run puts the four test books back and the flow downloads the one pack it needs.
           clearState: true
           arguments:
             cmd: test-store
@@ -73,7 +76,7 @@ onFlowComplete:
           stopApp: false
           arguments:
             cmd: skip-first-run
-            lang: en
+            lang: sv
 - runFlow:
     when:
       platform: iOS
@@ -86,11 +89,51 @@ onFlowComplete:
       - runFlow:
           file: helpers/ios-hook.yaml
           env:
-            URL: "dino-test://skip-first-run?lang=en"
+            URL: "dino-test://skip-first-run?lang=sv"
 - extendedWaitUntil:
     visible:
       id: StoryTile
     timeout: 60000
+# The Swedish sound, before German is listed: the test store serves it at once (mode=ok), and installed-packs writes into the log that it is on the phone.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: shelf-audio
+            lang: sv
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://shelf-audio?lang=sv"
+- extendedWaitUntil:
+    visible:
+      id: SwedishSoundNeverShown
+    timeout: 10000
+    optional: true
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: installed-packs
+            id: gingerbread-man
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://installed-packs?id=gingerbread-man"
 - runFlow:
     when:
       platform: Android
@@ -116,8 +159,13 @@ onFlowComplete:
           stopApp: false
           arguments:
             cmd: story-sides
-            lang: en
-            pick: en
+            lang: sv
+            pick: sv
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: shelf-audio
+            lang: de
 - runFlow:
     when:
       platform: iOS
@@ -137,7 +185,11 @@ onFlowComplete:
       - runFlow:
           file: helpers/ios-hook.yaml
           env:
-            URL: "dino-test://story-sides?lang=en&pick=en"
+            URL: "dino-test://story-sides?lang=sv&pick=sv"
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://shelf-audio?lang=de"
 # The run reads the store's list and starts the German download: a few seconds (nothing with this id ever shows; optional lets the flow go on).
 - extendedWaitUntil:
     visible:

@@ -1,11 +1,13 @@
 # Slice 801 B5, reason "offline": German is the reading language, there is no internet and the Gingerbread Man's German sound is not on the phone: the book is a dark cover with the retry badge and does not open; once the
 # internet is back and the sound lands, it opens by itself.
 # Setup: the Debug test store lists one German pack for the book (list-audio-pack) and holds its chunks (test-store mode=stall); pack-repair mode=offline makes the app believe there is no internet (the device's network is never
-# touched). Then pack-repair mode=online and test-store mode=slow let the sound through.
+# touched). set-language only saves the language, so shelf-audio lang=de then starts the shelf's German sound (and reads the store's list afresh), as leaving the Language page does. Then pack-repair mode=online and
+# test-store mode=slow let the sound through.
 # To see it fail against the old behaviour: the book opened with no sound, so "HOOK open-book failed closed reason=offline" and "reason=offline" are never written.
 # Android and iOS alike (the hooks go through the shared dispatcher; iOS gets them as openLink through helpers/ios-hook.yaml).
 # expect-log: HOOK list-audio-pack ok bee62232085d4c1ab50cdf574530f473 de
 # expect-log: HOOK pack-repair ok offline
+# expect-log: HOOK shelf-audio started de
 # expect-log: [ShelfArriving] id=bee62232085d4c1ab50cdf574530f473 state=Failed percent=0 reason=offline
 # expect-log: HOOK open-book failed closed reason=offline
 # expect-log: HOOK pack-repair ok online
@@ -120,6 +122,11 @@ onFlowComplete:
             cmd: set-language
             lang: de
             voice: "0"
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: shelf-audio
+            lang: de
 - runFlow:
     when:
       platform: iOS
@@ -140,6 +147,10 @@ onFlowComplete:
           file: helpers/ios-hook.yaml
           env:
             URL: "dino-test://set-language?lang=de&voice=0"
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://shelf-audio?lang=de"
 - extendedWaitUntil:
     visible:
       id: CoverRetry
@@ -170,7 +181,7 @@ onFlowComplete:
     optional: true
 - assertNotVisible:
     id: ReadingSurface
-# The internet is back and the sound comes through. The ask above is waited out first (one ask a book every 30 s; nothing with this id ever shows, optional lets the flow go on), then the badge asks again:
+# The internet is back and the sound comes through. The chunk in flight ends first (up to 30 s; nothing with this id ever shows, optional lets the flow go on), then the badge, if still there, asks again:
 # a download that was already on its way just goes on.
 - runFlow:
     when:

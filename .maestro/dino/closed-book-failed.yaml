@@ -1,10 +1,12 @@
 # Slice 801 B5, reason "failed": German is the reading language and the download of the Gingerbread Man's German sound fails: the book is a dark cover with the retry badge and does not open; a tap on the badge tries again
 # and the book opens by itself.
-# Setup: the Debug test store lists one German pack for the book (list-audio-pack) and force-pack-failure mode=network drops every download. The retry comes 32 s after the last ask: one book is tried again on an ask at most every 30 s.
+# Setup: the Debug test store lists one German pack for the book (list-audio-pack) and force-pack-failure mode=network drops every download. set-language only saves the language, so shelf-audio lang=de then starts the shelf's
+# German sound (and reads the store's list afresh), as leaving the Language page does. The retry tap needs no wait: a person's ask is never held.
 # To see it fail against the old behaviour: the book opened with no sound and no cover had a retry badge, so the wait for CoverRetry times out.
 # Android and iOS alike (the hooks go through the shared dispatcher; iOS gets them as openLink through helpers/ios-hook.yaml).
 # expect-log: HOOK list-audio-pack ok bee62232085d4c1ab50cdf574530f473 de
 # expect-log: HOOK force-pack-failure ok network
+# expect-log: HOOK shelf-audio started de
 # expect-log: pack repair bee62232085d4c1ab50cdf574530f473/de v1: Failed
 # expect-log: [ShelfArriving] id=bee62232085d4c1ab50cdf574530f473 state=Failed percent=0 reason=failed
 # expect-log: HOOK open-book failed closed reason=failed
@@ -115,6 +117,11 @@ onFlowComplete:
             cmd: set-language
             lang: de
             voice: "0"
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: shelf-audio
+            lang: de
 - runFlow:
     when:
       platform: iOS
@@ -131,6 +138,10 @@ onFlowComplete:
           file: helpers/ios-hook.yaml
           env:
             URL: "dino-test://set-language?lang=de&voice=0"
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://shelf-audio?lang=de"
 - extendedWaitUntil:
     visible:
       id: CoverRetry
@@ -161,7 +172,7 @@ onFlowComplete:
     optional: true
 - assertNotVisible:
     id: ReadingSurface
-# Downloads work again; the ask the hook made is waited out (30 s a book; nothing with this id ever shows, optional lets the flow go on).
+# Downloads work again, then the badge asks again.
 - runFlow:
     when:
       platform: Android
@@ -179,11 +190,6 @@ onFlowComplete:
           file: helpers/ios-hook.yaml
           env:
             URL: "dino-test://force-pack-failure?mode=off"
-- extendedWaitUntil:
-    visible:
-      id: ClosedBookNeverShown
-    timeout: 32000
-    optional: true
 - tapOn:
     id: CoverRetry
     waitToSettleTimeoutMs: 300
