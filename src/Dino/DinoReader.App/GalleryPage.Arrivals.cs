@@ -187,10 +187,7 @@ public partial class GalleryPage
 			_services.GetRequiredService<UsageCounter>().Record(UsageEventName.BookClosed, story, BookDoorUsage.Detail(BookDoorReason.NewerApp, BookDoorUsage.Update), packs.OpeningLanguage(story), count: packs.PackLanguagesOnPhone(story));
 		}
 
-		if (await _gate.RequestAsync(Navigation, GateOrigin.Other)) // never skips the grown-up gate (the forced-update page does the same)
-		{
-			await StoreUpdater.StartUpdateAsync();
-		}
+		await UpdatePage.GatedUpdateAsync(_gate, Navigation); // the grown-up gate first, then the update: the forced-update page's own path, never skipped
 	}
 
 	// Swaps what is staged, book by book, in the background and only while the shelf is free; what is left waits for the next time it is.

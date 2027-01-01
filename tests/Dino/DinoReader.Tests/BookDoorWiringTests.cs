@@ -45,12 +45,15 @@ public sealed class BookDoorWiringTests
     [Fact]
     public void The_update_tap_of_a_closed_cover_goes_through_the_grown_up_gate_first()
     {
-        string source = App("GalleryPage.Arrivals.cs");
-        int update = source.IndexOf("private async Task UpdateFromClosedBookAsync", StringComparison.Ordinal);
+        string cover = App("GalleryPage.Arrivals.cs");
+        Assert.Contains("UpdatePage.GatedUpdateAsync(_gate, Navigation)", cover);
+        Assert.DoesNotContain("StoreUpdater.StartUpdateAsync", cover); // the cover never reaches the updater by itself
 
-        int gate = source.IndexOf("_gate.RequestAsync(Navigation, GateOrigin.Other)", update, StringComparison.Ordinal);
-        Assert.True(gate > update);
-        Assert.True(gate < source.IndexOf("StoreUpdater.StartUpdateAsync()", update, StringComparison.Ordinal));
+        string page = App("UpdatePage.cs");
+        int helper = page.IndexOf("public static async Task GatedUpdateAsync", StringComparison.Ordinal);
+        int gate = page.IndexOf("gate.RequestAsync(navigation, GateOrigin.Other)", helper, StringComparison.Ordinal);
+        Assert.True(gate > helper);
+        Assert.True(gate < page.IndexOf("StoreUpdater.StartUpdateAsync()", helper, StringComparison.Ordinal));
     }
 
     [Fact]
