@@ -69,10 +69,19 @@ name: The Store home shows its rows and themes; a tile opens All books with a fi
     visible:
       id: StoreHome
     timeout: 60000
-- assertVisible:
-    id: StoreSeeAllFavourites
-- assertVisible:
-    id: StoreSeeAllPopular
+# The top rows (Slice 776 part C: Free books, Paperbacks) stand above these two, so each is scrolled to.
+- scrollUntilVisible:
+    element:
+      id: StoreSeeAllFavourites
+    speed: 90
+    centerElement: true
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: StoreSeeAllPopular
+    speed: 90
+    centerElement: true
+    timeout: 60000
 - scrollUntilVisible:
     element:
       id: StoreThemeShortReads

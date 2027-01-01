@@ -115,6 +115,7 @@ Decided by this session (the first two were in the plan the owner answered with 
 
 - Nothing saves a filter selection today (it belongs to the visit) and no link carries one, so the only door an old age key could come through is `OpenAllBooks`; it goes through `StoreFilterSelection.Restore`.
 - The Author filter is one writer at a time; a new pick replaces the one before. "Any author" leads the list while a writer is picked. The group order is Highlights, Themes, Price, Paperback, Age, Author (the board's order).
+- A card's offer pill follows the Main board (S21 check: it cut "$1.99" to "$1.9"): the crossed-out price and the price on one line with a pink edge, no "Offer" tag on cards; the tag stays on the book page.
 - The age chips read "1–5" and "6–9" (numbers only, as the board); the group headings keep the sheet's own style (small capitals) for every group, as before.
 - The picker's header has the story-language button, as the board shows (`StoreLanguageAuthorPick`; `shop_language_pick` with the where `author_pick`). A change of language refreshes the list.
 - `StoreUsage.FilterIdOf` in `FreePreview.cs` (claimed by another pull request) is unchanged: it would send a writer's name for an Author choice, so the page never calls it for one (`StoreFilter.UsageIdOf`); fold the two when that file is free.

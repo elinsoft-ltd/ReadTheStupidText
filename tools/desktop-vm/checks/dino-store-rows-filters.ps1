@@ -1,12 +1,13 @@
 # after: dino-launch
 # Slice 776 part C: the On offer and Paperbacks rows of the Windows store home, the 1-5 and 6-9 age filters and the author list behind the one Author row. Opt-in (not in the default Dino list), like dino-store-search.
 #   .\Invoke-DesktopTest.ps1 -App dino -Check dino-store-rows-filters -CopyOut <host folder>
-# Data: the store-fake request with books=rich (Testing/TestStore.cs, RichOf) and offer= sells The Three Little Pigs and The Gingerbread Man (both have a paperback; the first is on offer); "Test Author One" wrote those two and
-# "Test Author Two" the other two; one book is for ages 6-8, three for 3-5. The store loads its books once per process, so the app is started again first. The story-language request file makes English, Spanish and Japanese the
-# story languages, so the author list has its language button. The guest is 1920 x 1080 and the Dino window has a client area of 1280 x 720, where the filters are the docked panel (FilterPanel<id>). No network.
+# Data: the store-fake request with books=rich (Testing/TestStore.cs, RichOf) and offer= sells The Three Little Pigs and The Gingerbread Man (both have a paperback; The Gingerbread Man is on offer: the VM's shelf already
+# holds The Three Little Pigs and Good Enough, taken by dino-onboarding, and an owned book is never on offer); "Test Author One" wrote those two and "Test Author Two" the other two; one book is for ages 6-8, three for 3-5.
+# The store loads its books once per process, so the app is started again first. The story-language request file makes English, Spanish and Japanese the story languages, so the author list has its language button. The
+# guest is 1920 x 1080 and the Dino window has a client area of 1280 x 720, where the filters are the docked panel (FilterPanel<id>). No network.
 # Steps, each asserted and photographed (store-rows-<nn>-<name>.png): 01 the home's On offer row; 02 its See all is All books with one book; 03 Paperbacks' See all is All books with two; 04 1-5 leaves three books and
-# 05 6-9 one; 06 the Author row opens the list of both writers; 07 the list's language list is open and the first Esc closes only it; the list's Back returns with nothing picked; 08 a search narrows the list and its x
-# brings both writers back; 09 the picked writer is named in the panel's row and gives two books; 10 Clear all brings all four back.
+# 05 6-9 one; 06 the Author row opens the list of both writers; 07 the list's language list is open and the first Esc closes only it; the next Esc closes only the author list, the filter panel stays; opened again, its
+# Back returns with nothing picked; 08 a search narrows the list and its x brings both writers back; 09 the picked writer is named in the panel's row and gives two books; 10 Clear all brings all four back.
 # A page that lies under another one still has its elements in the UI Automation tree on Windows (Slice 780). So "closed" is asserted by the page's own elements being gone, never by the page under it being found.
 # Every wait is on a condition; the check is meant to end well inside the harness's 240 s.
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
@@ -21,7 +22,7 @@ $VkEscape = 0x1B
 $TraceFileName = 'window-trace.log'
 $LanguageRequestFileName = 'story-language.request'   # FullShelfRequest.LanguageFileName on the app side
 $StoreFakeFileName = 'store-fake.request'
-$StoreFakeRequest = 'paid=three-little-pigs,gingerbread-man state=none price=$2.99 books=rich offer=three-little-pigs:1'
+$StoreFakeRequest = 'paid=three-little-pigs,gingerbread-man state=none price=$2.99 books=rich offer=gingerbread-man:1'
 $ResultsDir = Split-Path $ResultFile
 $AuthorOne = 'Test Author One'
 $AuthorTwo = 'Test Author Two'
@@ -265,6 +266,12 @@ Invoke-Check -ResultFile $ResultFile -Body {
         Wait-PickRows @("$AuthorOne, 2 books", "$AuthorTwo, 2 books") 'opening the author list'
         $notes += Save-RowsShot '06-author-list'
         $notes += Test-PickLanguageList
+        Send-Escape
+        Wait-GoneId 'StoreAuthorPickEntry' 10 'FAIL Esc did not close the author list'
+        Wait-VisibleId 'FilterPanelAuthor' 5 'FAIL Esc in the author list closed the filter panel with it' | Out-Null
+        Wait-CountLine '^4 books$' 'after Esc' | Out-Null
+
+        Open-AuthorPick
         Press-Id 'StoreAuthorPickBack' 'FAIL no Back in the author list'
         Wait-GoneId 'StoreAuthorPickEntry' 10 'FAIL Back did not close the author list'
         Wait-CountLine '^4 books$' 'after Back' | Out-Null

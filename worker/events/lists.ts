@@ -312,7 +312,7 @@ export const TRIAL_REMINDER_DETAILS = ["set", "not_allowed", "shown", "opened", 
 export const FILTER_IDS = ["new", "kids_favourite", "popular", "bedtime", "animals", "funny", "fairy_tales", "short_reads", "free", "on_offer", "not_on_shelf", "paperback", "author"] as const; // Slice 776 part C added on_offer, paperback and author (never a writer's name); the ages age_1_5 and age_6_9 (and the old ranges older apps send) match FILTER_AGE_PATTERN
 // Slice 776 part C: "See all" on one of the three top rows of the store home.
 export const STORE_ROW_OPENED = ["free", "on_offer", "paperbacks"] as const;
-// Slice 776 part C: the writers' list of the Author filter (the app's StoreUsage.AuthorPick* constants; a test keeps the lists the same). author_pick_shown says what opened it, author_pick_left how it was left without a pick. Never a name or typed text. `store_row_shown` uses STORE_ROW_OPENED.
+// Slice 776 part C: the writers' list of the Author filter (the app's UsageDetail.AuthorPick* constants; a test keeps the lists the same). author_pick_shown says what opened it, author_pick_left how it was left without a pick. Never a name or typed text. `store_row_shown` uses STORE_ROW_OPENED.
 export const AUTHOR_PICK_FROM = ["sheet", "panel"] as const;
 export const AUTHOR_PICK_LEFT = ["button", "back", "closed"] as const;
 export const FILTER_AGE_PATTERN = /^age_([0-9]|1[0-8])_([0-9]|1[0-8])$/;

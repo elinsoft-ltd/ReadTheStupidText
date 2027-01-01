@@ -1,6 +1,9 @@
 using DinoReader.Core;
 using DinoReader.Resources.Strings;
 using Microsoft.Maui.Controls.Shapes;
+using Sirous.Reading.Application;
+using FallbackArea = Sirous.Reading.Application.Usage.FallbackArea;
+using FallbackReason = Sirous.Reading.Application.Usage.FallbackReason;
 using UsageEventName = DinoReader.Core.UsageEventName;
 
 namespace DinoReader;
@@ -104,7 +107,7 @@ public partial class StorePage
 
 		_authorPickOpen = false;
 		StoryLanguageMenu.DismissOpen(StoreRoot);
-		_authorPickEntry?.Unfocus();
+		HideAuthorPickKeyboard();
 		if (_authorPick is not null)
 		{
 			_authorPick.IsVisible = false;
@@ -116,6 +119,18 @@ public partial class StorePage
 		{
 			_usage.RecordGeneral(UsageEventName.AuthorPickLeft, UsageEvent.NoLanguage, left);
 		}
+	}
+
+	// The keyboard goes down with the list, or it stays over the filter sheet's Show button (Unfocus alone leaves it up on Android); asked before the list is hidden, while the entry still has its window.
+	private void HideAuthorPickKeyboard()
+	{
+		if (_authorPickEntry is not { } entry)
+		{
+			return;
+		}
+
+		BackgroundWork.Run(FallbackArea.Store, () => entry.HideSoftInputAsync(CancellationToken.None), FallbackReason.StoreFailed);
+		entry.Unfocus();
 	}
 
 	/// <summary>Back and Esc: the list closes first, the sheet under it stays. False when the list is not open.</summary>
@@ -251,7 +266,6 @@ public partial class StorePage
 
 	private void PickAuthor(string? writer)
 	{
-		_authorPickEntry?.Unfocus();
 		CloseAuthorPick(left: null);
 		ChangeSelection(_selection.WithAuthor(writer)); // counted as filter_applied "author" (never the name) when it switches the filter on
 	}

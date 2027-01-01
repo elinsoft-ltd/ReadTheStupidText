@@ -56,6 +56,35 @@ public class StoreRowsFilterPageTests
         Assert.False(StorePaneRules.Covered(allBooks, filterSheet: sheet, bookPage, plus: false).FilterSheet);
     }
 
+    // Unfocus alone left the keyboard up over the sheet's Show button (S21). Every way out of the list goes through CloseAuthorPick.
+    [Fact]
+    public void Closing_the_writers_list_puts_the_keyboard_down_before_the_list_is_hidden()
+    {
+        string close = SourceText.BodyOf(PickSource, "CloseAuthorPick");
+        int keyboard = close.IndexOf("HideAuthorPickKeyboard();", StringComparison.Ordinal);
+        Assert.True(keyboard >= 0 && close.IndexOf("_authorPick.IsVisible = false", StringComparison.Ordinal) > keyboard);
+        string hide = SourceText.BodyOf(PickSource, "HideAuthorPickKeyboard");
+        Assert.Contains("entry.HideSoftInputAsync(CancellationToken.None)", hide);
+        Assert.Contains("entry.Unfocus();", hide);
+        Assert.DoesNotContain("Unfocus", SourceText.BodyOf(PickSource, "PickAuthor"));
+    }
+
+    // S21: BookPriceView's wrapping line inside a card's pill measured too narrow and cut "$1.99" to "$1.9". A card's offer is one label (board Main: the two prices, no tag), which measures its whole line.
+    [Fact]
+    public void A_cards_offer_pill_is_one_label_that_may_only_break_between_the_two_prices()
+    {
+        string card = SourceText.Read(App + "Store/StoreCardView.cs");
+
+        Assert.DoesNotContain("new BookPriceView", card);
+        Assert.Contains("NewOfferPrices(look, font, ink) : label;", SourceText.BodyOf(card, "NewPill"));
+        string offer = SourceText.BodyOf(card, "NewOfferPrices");
+        Assert.Contains("Unbroken(look.CrossedOut!), font, CrossedInk, TextDecorations.Strikethrough", offer);
+        Assert.Contains("Unbroken(look.Current), font, ink, TextDecorations.None", offer);
+        Assert.Contains("new Label { FormattedText = text", offer);
+        Assert.Contains("SemanticProperties.SetDescription(label, BookPriceView.SpokenText(look));", offer);
+        Assert.Contains("price.Replace(' ', '\\u00A0')", card);
+    }
+
     [Fact]
     public void The_Author_rows_button_is_described_again_with_the_name_picked() =>
         Assert.Contains("SemanticProperties.SetDescription(_authorRowPress, AuthorRowSpoken());", SourceText.BodyOf(PickSource, "RefreshAuthorRow"));

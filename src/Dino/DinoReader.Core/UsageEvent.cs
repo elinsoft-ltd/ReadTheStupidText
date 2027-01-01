@@ -184,7 +184,7 @@ public static class UsageEventName
     public const string StoreRowOpened = "store_row_opened";
 
     // store_row_shown: a top row drawn on the home in front of the person, once per row per shop visit (the base of store_row_opened; detail as there). author_pick_shown: the filter's list of writers opened (detail sheet or panel);
-    // author_pick_left: it was closed with no pick (detail StoreUsage.AuthorPickLeft). Never a writer's name or typed text.
+    // author_pick_left: it was closed with no pick (detail UsageDetail.AuthorPickLeft). Never a writer's name or typed text.
     public const string StoreRowShown = "store_row_shown";
     public const string AuthorPickShown = "author_pick_shown";
     public const string AuthorPickLeft = "author_pick_left";
