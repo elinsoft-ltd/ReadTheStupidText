@@ -680,11 +680,15 @@
                         </Grid>
                     </Grid>
 
-                    <!-- Slice 777 part A: what happens today and at the first payment, following the plan picked. Part B puts the day-5 reminder row between these two; it is not here yet and no text for it exists. -->
+                    <!-- Slice 777 part A: what happens today and at the first payment, following the plan picked. Part B's day-5 reminder row sits between these two; it shows only with a trial, notifications allowed and a platform that can promise (TrialReminder.RowShown). -->
                     <VerticalStackLayout x:Name="PlusTimeline" AutomationId="StorePlusTimeline" Spacing="12">
                         <Grid ColumnDefinitions="84,*" ColumnSpacing="12">
                             <Label x:Name="PlusTodayTitle" FontSize="16" LineHeight="1.35" FontAttributes="Bold" TextColor="#2b2540" />
                             <Label x:Name="PlusTodayText" AutomationId="StorePlusTodayText" Grid.Column="1" FontSize="16" LineHeight="1.35" TextColor="#5a5470" />
+                        </Grid>
+                        <Grid x:Name="PlusReminderRow" IsVisible="False" ColumnDefinitions="84,*" ColumnSpacing="12">
+                            <Label x:Name="PlusReminderTitle" FontSize="16" LineHeight="1.35" FontAttributes="Bold" TextColor="#2b2540" />
+                            <Label x:Name="PlusReminderText" AutomationId="StorePlusReminderText" Grid.Column="1" FontSize="16" LineHeight="1.35" TextColor="#5a5470" />
                         </Grid>
                         <Grid x:Name="PlusLaterRow" ColumnDefinitions="84,*" ColumnSpacing="12">
                             <Label x:Name="PlusLaterTitle" FontSize="16" LineHeight="1.35" FontAttributes="Bold" TextColor="#2b2540" />

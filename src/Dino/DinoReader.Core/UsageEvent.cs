@@ -152,6 +152,9 @@ public static class UsageEventName
     public const string DinoPlusLeft = "dino_plus_left";
     public const string FilterApplied = "filter_applied";
 
+    // Slice 777 part B: the day-5 reminder of the free trial. One event about no book; detail TrialReminderDetail (set, not_allowed, shown, opened, cancelled), each once per trial.
+    public const string TrialReminder = "trial_reminder";
+
     // Slice 754 E3: what a shop visit showed and what the store would let a parent do, all about no book (details: ShopUsage; StoreUsageVisitTests compares them with the Worker's lists).
     // store_list and store_offer: once per visit (ShopVisitCounts); payments_blocked: once per run, detail the platform (PaymentsBlockedOnce); purchase_finishing: once when shown and once at its end (FinishingCounts).
     public const string StoreList = "store_list";

@@ -20,6 +20,8 @@
 	<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
 	<uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 	<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+	<!-- Slice 777 part B: the free trial's day-5 reminder is an alarm, and an alarm is lost at a reboot; this lets the app set it again. It starts nothing else. -->
+	<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 	<!-- Slice 477: while a book plays, ReadAloudService (Platforms/Android/ReadAloudService.cs, a [Service] merged into this manifest with foregroundServiceType mediaPlayback) holds the process with a MediaSession, so a long lock on battery
 	     does not doze or freeze the read; its notification shows the book's title with Pause or Play. It starts only from the reading screen while the app is in front and stops when the read ends, is stopped or the book is left. -->
 	<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
