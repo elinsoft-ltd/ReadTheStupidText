@@ -42,6 +42,55 @@ public sealed class TextLines
         return Math.Clamp(line, 0, Math.Max(0, Count - 1));
     }
 
+    /// <summary>Slice 802: the lines corrected to the height the label really draws (<paramref name="drawnHeight"/>, without its insets). A copy of the layout (iOS TextKit) can come out uneven and shorter than the label for
+    /// Japanese and Chinese, so a card sized from it cuts the last line. A drawn height that differs from <see cref="Height"/> by more than <see cref="AgreeWithin"/> gives the same starts and the same first top with
+    /// every line <c>drawnHeight / Count</c> tall (the label draws every line equally tall); an agreeing or not positive height gives the lines unchanged.</summary>
+    public TextLines WithDrawnHeight(double drawnHeight)
+    {
+        if (Count == 0 || drawnHeight <= 0 || Math.Abs(drawnHeight - Height) <= AgreeWithin)
+        {
+            return this;
+        }
+
+        double pitch = drawnHeight / Count;
+        double first = _tops[0];
+        var tops = new double[Count];
+        var bottoms = new double[Count];
+        for (int line = 0; line < Count; line++)
+        {
+            tops[line] = first + line * pitch;
+            bottoms[line] = first + (line + 1) * pitch;
+        }
+
+        return new TextLines(tops, bottoms, _starts);
+    }
+
+    /// <summary>How far (dp) the drawn height and the copy's may differ before <see cref="WithDrawnHeight"/> corrects the lines.</summary>
+    public const double AgreeWithin = 1;
+
+    /// <summary>Slice 802 (the Android tablet): every boundary between two lines moves up by <paramref name="room"/>, into the blank the line spacing leaves under the line before, so the upper marks of a Hindi line that reach above
+    /// its own top are not cut off by a card that ends on the boundary. The bottom of each line but the last and the top of the line after it move; the first top, the last bottom, the starts and so the total height stay.
+    /// The room is never more than half the blank the spacing adds (<c>height - height / multiplier</c> of the line before), so no letter of that line is hidden; a multiplier of 1 or less adds no blank and no room.</summary>
+    public TextLines WithRoomAbove(double room, double multiplier)
+    {
+        if (Count < 2 || room <= 0 || multiplier <= 1)
+        {
+            return this;
+        }
+
+        double[] tops = [.. _tops];
+        double[] bottoms = [.. _bottoms];
+        for (int line = 0; line < Count - 1; line++)
+        {
+            double height = _bottoms[line] - _tops[line];
+            double moved = Math.Min(room, (height - height / multiplier) / 2);
+            bottoms[line] -= moved;
+            tops[line + 1] -= moved;
+        }
+
+        return new TextLines(tops, bottoms, _starts);
+    }
+
     /// <summary>The height of the tallest run of <paramref name="count"/> neighbouring lines.</summary>
     public double TallestRun(int count)
     {

@@ -242,6 +242,149 @@ public class PictureTextBookTests
     }
 
     // Lines as a platform lays them out: a 21 pt font at 1.5 gives 31.5 dp lines; a line with a fallback-font glyph (CJK, Farsi) is taller.
+    // Slice 802: the japanese page 6 of The Three Little Pigs on an iPad held sideways. The TextKit copy (490.68 in total, uneven lines) is shorter than the label UIKit draws (508 = 7 x 72.51).
+    private static TextLines JapaneseCopy() =>
+        Lines([70, 84.68, 60, 72.5, 70, 66.5, 67], 1);
+
+    private static TextLines Lines(double[] heights, int width)
+    {
+        var tops = new List<double>();
+        var bottoms = new List<double>();
+        double y = 0;
+        foreach (double h in heights)
+        {
+            tops.Add(y);
+            y += h;
+            bottoms.Add(y);
+        }
+
+        return new TextLines(tops, bottoms, Enumerable.Range(0, heights.Length).Select(i => i * width).ToList());
+    }
+
+    [Fact]
+    public void WithDrawnHeight_JapanesePage6_SpreadsTheDrawnHeightOverEqualLines()
+    {
+        TextLines copy = JapaneseCopy();
+        Assert.Equal(490.68, copy.Height, 2);
+
+        TextLines fixedLines = copy.WithDrawnHeight(508);
+
+        Assert.Equal(7, fixedLines.Count);
+        Assert.Equal(508, fixedLines.Height, 3);
+        Assert.Equal(508.0 / 7, fixedLines.Bottom(0) - fixedLines.Top(0), 3);
+        Assert.Equal(508.0 / 7, fixedLines.Bottom(5) - fixedLines.Top(5), 3);
+        Assert.Equal(copy.Top(0), fixedLines.Top(0));
+        Assert.Equal(copy.LineOf(60), fixedLines.LineOf(60));
+    }
+
+    [Fact]
+    public void WithDrawnHeight_KeepsTheTopAndTheStarts()
+    {
+        TextLines copy = new([12, 40, 70], [40, 70, 95], [0, 9, 30]);
+
+        TextLines fixedLines = copy.WithDrawnHeight(100);
+
+        Assert.Equal(12, fixedLines.Top(0), 3);
+        Assert.Equal(112, fixedLines.Bottom(2), 3);
+        Assert.Equal(0, fixedLines.LineOf(8));
+        Assert.Equal(1, fixedLines.LineOf(9));
+        Assert.Equal(2, fixedLines.LineOf(500));
+    }
+
+    [Theory]
+    [InlineData(490.68)] // the copy's own height
+    [InlineData(491.6)] // within 1
+    [InlineData(0)]
+    [InlineData(-5)]
+    public void WithDrawnHeight_AgreeingOrUnusableHeight_ReturnsTheLinesUnchanged(double drawn)
+    {
+        TextLines copy = JapaneseCopy();
+
+        TextLines result = copy.WithDrawnHeight(drawn);
+
+        Assert.Equal(copy.Height, result.Height, 6);
+        for (int line = 0; line < copy.Count; line++)
+        {
+            Assert.Equal(copy.Top(line), result.Top(line), 6);
+            Assert.Equal(copy.Bottom(line), result.Bottom(line), 6);
+        }
+    }
+
+    [Fact]
+    public void WholeLinesHeightInPaddedCard_JapanesePage6_CorrectedLines_ShowTheWholeDrawnLabel()
+    {
+        double wrong = PictureTextBook.WholeLinesHeightInPaddedCard(700, 0, JapaneseCopy(), 72.5);
+        double right = PictureTextBook.WholeLinesHeightInPaddedCard(700, 0, JapaneseCopy().WithDrawnHeight(508), 72.5);
+
+        Assert.True(wrong < 508, $"the copy limits the scroll to {wrong}, inside the last line");
+        Assert.True(right >= 508 - 0.001, $"the corrected lines give {right}");
+    }
+
+    [Fact]
+    public void CutLine_JapanesePage6_JudgedOnTheDrawnLabel_FindsTheCutTheCopyMisses()
+    {
+        TextLines copy = JapaneseCopy();
+        double viewport = PictureTextBook.WholeLinesHeightInPaddedCard(700, 0, copy, 72.5); // 490.68, the log's viewport
+
+        Assert.Null(PictureTextBook.CutLine(copy, viewport)); // the log said cut=none
+        Assert.NotNull(PictureTextBook.CutLine(copy.WithDrawnHeight(508), viewport)); // the drawn label has the edge inside its 7th line
+    }
+
+    // Slice 802, the Android tablet, Hindi page 16 upright: every boundary moves up into the blank the line spacing leaves under the line before.
+    private static TextLines HindiPage16() =>
+        Lines([79.5, 77.5, 77.5, 77.5, 77.5, 77.5, 77.5, 77.5, 57], 1);
+
+    [Fact]
+    public void WithRoomAbove_Hindi_MovesEveryBoundaryUp2Dp_AndKeepsTheTotal()
+    {
+        TextLines hindi = HindiPage16();
+
+        TextLines moved = hindi.WithRoomAbove(2, 1.4);
+
+        Assert.Equal(79.5 - 2, moved.Bottom(0), 6);
+        Assert.Equal(79.5 - 2, moved.Top(1), 6);
+        Assert.Equal(hindi.Top(0), moved.Top(0), 6);
+        Assert.Equal(hindi.Bottom(8), moved.Bottom(8), 6);
+        Assert.Equal(679, moved.Height, 6);
+        Assert.Equal(hindi.LineOf(5), moved.LineOf(5));
+    }
+
+    [Fact]
+    public void WithRoomAbove_Hindi_TheShownHeightEnds2DpAboveTheReportedBoundary_WithNoCut()
+    {
+        TextLines moved = HindiPage16().WithRoomAbove(2, 1.4);
+        double edge = 79.5 + 77.5 * 4 - 2; // a card of five whole lines, one boundary moved
+
+        Assert.Null(PictureTextBook.CutLine(moved, edge));
+        Assert.Equal(edge + 2, HindiPage16().Bottom(4), 6);
+        Assert.Equal(edge, moved.Bottom(4), 6);
+    }
+
+    [Theory]
+    [InlineData(1.0)] // no extra spacing, no room
+    [InlineData(0)]
+    public void WithRoomAbove_NoLineSpacing_ReturnsTheLinesUnchanged(double multiplier)
+    {
+        TextLines hindi = HindiPage16();
+
+        TextLines moved = hindi.WithRoomAbove(2, multiplier);
+
+        Assert.Equal(hindi.Bottom(0), moved.Bottom(0), 6);
+        Assert.Equal(hindi.Top(1), moved.Top(1), 6);
+    }
+
+    [Fact]
+    public void WithRoomAbove_NeverMoreThanHalfTheBlankTheSpacingAdds()
+    {
+        // 79.5 at a multiplier of 1.05: the blank is 79.5 - 79.5 / 1.05 = 3.79, half of it 1.89 (under the 2 asked for).
+        TextLines moved = HindiPage16().WithRoomAbove(2, 1.05);
+
+        double half = (79.5 - 79.5 / 1.05) / 2;
+        Assert.Equal(79.5 - half, moved.Bottom(0), 6);
+        Assert.Equal(79.5 - half, moved.Top(1), 6);
+        Assert.True(half < 2);
+    }
+
     private static TextLines Uniform(int count, double pitch = 31.5, int width = 20) =>
         new(Enumerable.Range(0, count).Select(i => i * pitch).ToList(), Enumerable.Range(1, count).Select(i => i * pitch).ToList(),
             Enumerable.Range(0, count).Select(i => i * width).ToList());

@@ -528,6 +528,23 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 			$"[Reading] text-card cut={cut} page={_drawnPage + 1} scrollY={scroll.ScrollY:0.##} viewport={scroll.Height:0.##} edge={edge:0.##} pad={_scrollPad:0.##} labelY={label.Y:0.##} labelH={label.Height:0.##} fresh={LinesText(fresh)} stored={LinesText(_lines)} panelMax={panel?.MaximumHeightRequest ?? -1:0.##} panelH={panel?.Height ?? -1:0.##} pageH={pageHeight:0.##} current={_current} nativeH={NativeHeight(scroll)} pitch={_pitchUsed} firstPitch={_firstPitch} lines={_linesState} tries={_readTries} stale={IsStale(fresh)} topCut={TopCut(fresh, scroll.ScrollY)} by={_scrolledBy} edgeIn={DepthIn(fresh, edge):0.##} labelW={label.Width:0.##} readW={_linesWidth:0.##} lineH={LineHeights(fresh)}"));
 		LogScrollState(scroll, label);
 		LogHandCut(fresh, edge);
+		LogDrawnCut(fresh, label, edge);
+	}
+
+	// Slice 802: the verdict on the label as drawn, not on the lines the reader gave (a reader whose copy is shorter than the label says cut=none for a card that ends inside the last line). The drawn height is the label's, less the text's
+	// own top and bottom insets (the first line's top is the top inset). iOS only: there the label draws equally tall lines; on Android the lines are read from the layout itself.
+	private void LogDrawnCut(TextLines? fresh, Label label, double edge)
+	{
+		if (!OperatingSystem.IsIOS() || fresh is not { Count: > 0 } || label.Height <= 0)
+		{
+			return;
+		}
+
+		TextLines drawn = fresh.WithDrawnHeight(label.Height - 2 * fresh.Top(0));
+		if (PictureTextBook.CutsLetters(drawn, edge))
+		{
+			TestHookLog.Write(FormattableString.Invariant($"[Reading] text-card cuts the drawn label page={_drawnPage + 1} edgeIn={DepthIn(drawn, edge):0.##}"));
+		}
 	}
 
 	// One plain marker per scrolled state, so the flow fails when a state it is there for was never reached (the first S21 run ended with every scrollY at 0).

@@ -2,6 +2,12 @@
 # then held sideways (the sideways card) at first draw, after a slow drag up on the card and after a fling. Run it once on an iPhone and once on an iPad (workflow input device_patterns).
 # The pictures are the proof, a person looks at them: a green run is NOT a pass. Each state is pictured at once and again a few seconds later, so a pill that lies over the card shows as going or staying.
 # The drags and the turn are not asserted (Maestro's setOrientation and swipe may do nothing on a simulator): compare the pictures.
+# Slice 802: after the English steps, Japanese page 6 of The Three Little Pigs held sideways (on an iPad 13-inch the label drew 508 while the TextKit copy said 490.68, so the card ended inside the 7th line). The Debug build judges the card on the
+# height the label itself draws, not on the copy: "[Reading] text-card cuts the drawn label" is written for a still card whose edge runs through the letters of a line of the drawn label, and this flow fails when it is (the old build wrote it).
+# The flow ends back in English like the other language flows.
+# expect-log: HOOK set-language ok ja
+# expect-log: [Reading] text-card cut=none page=6 scrollY
+# expect-no-log: [Reading] text-card cuts the drawn label
 # iOS only: hooks go as launch arguments, one per launch; dinoreader-ios-sim.yml swaps the appId for the bundle id. HoldForShot never shows: an optional wait.
 appId: uk.sirous.dinoreader.dbg
 name: iOS caption card rests on whole lines
@@ -67,3 +73,48 @@ name: iOS caption card rests on whole lines
     optional: true
 - takeScreenshot: ios740-6-sideways-fling
 - setOrientation: PORTRAIT
+# Slice 802: Japanese page 6 sideways, judged on the drawn label (see the top). Each hook is one launch.
+# launchApp-restart: iOS reads launch arguments once per launch, so each hook needs a fresh start.
+- launchApp:
+    arguments:
+      cmd: set-language
+      lang: ja
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 60000
+# The hook rebuilds the shelf a moment after the start: give it time before the next launch. HoldForShot never shows.
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 6000
+    optional: true
+# launchApp-restart: iOS reads launch arguments once per launch, so each hook needs a fresh start.
+- launchApp:
+    arguments:
+      cmd: open-book
+      id: three-little-pigs
+      page: "6"
+- extendedWaitUntil:
+    visible:
+      id: StoryText
+    timeout: 60000
+- setOrientation: LANDSCAPE_LEFT
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 5000
+    optional: true
+- takeScreenshot: ios802-ja-6-sideways-judged
+- setOrientation: PORTRAIT
+# Back to English for the next flow of a batch.
+# launchApp-restart: iOS reads launch arguments once per launch, so the hook needs a fresh start.
+- launchApp:
+    arguments:
+      cmd: set-language
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 6000
+    optional: true

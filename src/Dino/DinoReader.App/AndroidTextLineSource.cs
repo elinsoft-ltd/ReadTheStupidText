@@ -22,6 +22,8 @@ public sealed class AndroidTextLineSource : ITextLineSource
 		}
 	}
 
+	private const double BoundaryRoomDp = 2;
+
 	public TextLines? Read(Label label)
 	{
 		if (label.Handler?.PlatformView is not TextView view || view.Layout is not { LineCount: > 0 } layout)
@@ -49,7 +51,8 @@ public sealed class AndroidTextLineSource : ITextLineSource
 			starts[line] = layout.GetLineStart(line);
 		}
 
-		return new TextLines(tops, bottoms, starts);
+		// Slice 802: Hindi marks reach a little above their own line's top, into the blank the line spacing leaves under the line before; each boundary moves up into that blank, so a card ending on one does not show their tips. iOS puts the spacing above the letters and needs none.
+		return new TextLines(tops, bottoms, starts).WithRoomAbove(BoundaryRoomDp, view.LineSpacingMultiplier);
 	}
 }
 #endif

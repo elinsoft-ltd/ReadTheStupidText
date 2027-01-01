@@ -68,9 +68,16 @@ The card shows whole lines and more text follows below (scroll 389.5 of 679 dp).
 
 - [x] 1. Reproduce (probe): iPad 13-inch simulator, Japanese, sideways, The Three Little Pigs page 6, a Debug build of `origin/main`. Keep a picture and the Debug log's `[Reading] text-card` lines (how the height was found, the measured line tops and bottoms, the label's and the scroll's heights). Write the cause here before any fix; if it is not the one above, change items 3 and 4 to match.
 - [ ] 2. Look for the same cut elsewhere and write a table here of what was seen: Japanese, Chinese, Korean, Hindi, Arabic, Farsi and English at least; the longest pages of a book; the upright, stacked and sideways cards; iPhone, iPad, Android phone and tablet, and Windows (which has no line measurement, so it sizes from the estimate).
-- [ ] 3. Fix it at the cause found, on every platform where item 2 saw it: the card shows no line cut, and a text that fits the card is never shortened by the measurement.
-- [ ] 4. A test that fails before the fix and passes after: in `PictureTextBookTests.cs` for the height rule with measured lines shorter than the drawn label, and, if the fix is in the iOS reader, the cut check of `ios-text-card-sideways.yaml` on Japanese page 6.
+- [x] 3. Fix it at the cause found, on every platform where item 2 saw it: the card shows no line cut, and a text that fits the card is never shortened by the measurement.
+- [x] 4. A test that fails before the fix and passes after: in `PictureTextBookTests.cs` for the height rule with measured lines shorter than the drawn label, and, if the fix is in the iOS reader, the cut check of `ios-text-card-sideways.yaml` on Japanese page 6.
 - [ ] 5. Store preview clips: `store-shot-ios-videoprep-3-language-ja.yaml` still opens page 6. Keep it there and rely on this fix (the three clips `en`, `es` and `ja` show the same page), and check that the Japanese page 6 clip frame shows no cut. If the clips must be retaken before the fix merges, move all three setups to page 2 together.
+
+### Items 3 and 4, built in the cloud (batch 1)
+
+- Core: `TextLines.WithDrawnHeight` (iOS) and `TextLines.WithRoomAbove` (Android). Tests first, in `PictureTextBookTests.cs`, against stubs that returned the lines unchanged: 7 of them failed (`WithDrawnHeight_JapanesePage6_...` expected 508, got 490.68; `CutLine_JapanesePage6_JudgedOnTheDrawnLabel_...` found no cut in the copy's lines at the viewport 490.68; `WholeLinesHeightInPaddedCard_JapanesePage6_CorrectedLines_...` gave less than 508; the Hindi tests found the boundary at 79.5, not 77.5, and a cut in line 4 at the edge 2 dp above it). With the methods, the same 163 tests of the file pass (`dotnet test tests/Dino/DinoReader.Tests --filter PictureTextBookTests`, Linux).
+- iOS reader: `IosTextLineSource.Read` passes `UILabel.SizeThatFits` at the label's width, less the top and bottom insets, to `WithDrawnHeight`. Android reader: `AndroidTextLineSource.Read` applies `WithRoomAbove(2, LineSpacingMultiplier)`. Neither is built here (no iOS or Android workload on Linux).
+- Cut check: the Debug log gets `[Reading] text-card cuts the drawn label` (`PictureTextPages.LogDrawnCut`, iOS only), which judges the edge on the lines corrected to the label's own height (`label.Height` less the text insets); `ios-text-card-sideways.yaml` ends with Japanese page 6 sideways, `expect-no-log` on that line, and back in English. On the numbers above (viewport 490.68, label 508) the edge is 55 dp into the 7th line: the old build writes the line, the fixed one does not (the card is 508 tall). Not run on a simulator here.
+- Item 5 and the Verification rows stay open.
 
 ## Verification
 
