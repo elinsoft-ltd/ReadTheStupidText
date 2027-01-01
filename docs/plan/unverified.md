@@ -15,7 +15,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 *The owner reads and listens only in English and Farsi (owner, 2026-12-06: "I dont review anything other than these 2 languages"). Machine drafts in the other 13 languages ship as they are and are never an owner step; a `(native read)` line below asks only for its Farsi and English parts.*
 
 ### Slice 814: Dino opens on the cover, whole-page buttons, back cover ([slice](slices/814-dino-cover-whole-pages-back-cover.md))
-- [owner] **You:** say whether to start building the cover change | read the [Slice 814 plan](https://github.com/elinsoft-ltd/ReadTheStupidText/blob/main/docs/plan/slices/814-dino-cover-whole-pages-back-cover.md) and say "build 814" in any chat; nothing is built yet, and the finished build still waits for your go after you have seen the cover screenshots.
+- [owner] ~~**You:** say whether to start building the cover change~~ Done 2027-01-01: owner, "814! start it". The finished build still waits for the owner's go after seeing the cover screenshots.
 
 ### Slice 606: Dino iOS main-thread stalls ([slice](slices/606-dino-ios-remaining-main-thread-stalls.md))
 - [owner] ~~**You:** buy, then cancel, a subscription on your iPhone with the newest TestFlight Dino build.~~ Done 2026-12-16: owner, "I did that just now."
