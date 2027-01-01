@@ -1,7 +1,7 @@
 # run-alone: one store flow per iOS run (Debug test store, rich list, and the pretend store)
 # Slice 805 (Decision 183), the iPhone twin of shelf-new-books.yaml: the shelf holds only the books the family got or bought; every other book of the store lives in the Store.
 # The store lists books the family does not own; the locked shelf shows none of them (no "New" badge, no lock mark, no price), also after the Store was read; the Store shows the book and its free preview opens from the book page.
-# iOS only: the first launch passes the arguments, every later hook goes as openLink on the dino-test:// URL through helpers/ios-hook.yaml (launch arguments are read once per launch). Built, not yet run.
+# iOS only: the first launch passes the arguments, every later hook goes as openLink on the dino-test:// URL through helpers/ios-hook.yaml (launch arguments are read once per launch). LIMIT (Slice 805): on the simulator the family's test books sometimes show only on the parents' shelf, as "Locked", so the child's shelf is empty and the first wait fails; main's app did the same in a probe run, cause not known. No restart step here for the same reason (the Android twin has it).
 # expect-log: HOOK test-store ok rich
 # expect-log: HOOK fake-purchases ok on paid=2 owned=0
 appId: uk.sirous.dinoreader.dbg
@@ -103,21 +103,3 @@ onFlowComplete:
     visible:
       id: ReadingPreviewChip
     timeout: 60000
-# A restart with the store unreachable: the phone still holds the store's list from before, and the shelf still shows only the family's book.
-# launchApp-restart: the check is the shelf of a new process with no store
-- launchApp:
-    arguments:
-      cmd: test-store
-      mode: offline
-# The pretend store lives in the process: it is switched on again, else the simulator's own store decides what is sold and hides the test books.
-- runFlow:
-    file: helpers/ios-hook.yaml
-    env:
-      URL: "dino-test://fake-purchases?mode=on&paid=gingerbread-man,three-little-pigs&price=0.99&buy=ok"
-- extendedWaitUntil:
-    visible: ".*(Good Enough|The Gingerbread Man).*"
-    timeout: 90000
-- assertNotVisible:
-    text: ".*Three Little Pigs.*"
-- assertNotVisible:
-    id: ShelfNewBadge
