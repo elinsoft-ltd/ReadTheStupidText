@@ -25,6 +25,7 @@ import urllib.parse
 import urllib.request
 import uuid
 
+import kept_words
 from adapter_base import STATUS_OK, TIMEOUT_SECONDS, USER_AGENT, Audio, HttpError, Request, audio_problem, http_error
 from adapter_gemini import BATCH_BASE, MODEL, wav_bytes
 from run_common import EXIT_ENCODE, FORMAT_WAV, OUTCOME_SILENT, Summary
@@ -240,6 +241,7 @@ class BatchRunner:
         self.intent = None  # {"display_name", "keys"}: a submit that was started and whose answer is not known yet
         self.silent = []  # stems whose clip came back silent: not requested again by a rerun (each costs a paid request)
         self.failures = {}  # stem -> how many succeeded jobs returned an error or nothing for it
+        self.joined = {}  # Slice 809: stem of a line built from pieces and a kept recording -> {"plan", "delivery", "members"}; built once every piece has its clip
 
     # ---- transport -------------------------------------------------------------------------------------------------------------------
 
@@ -370,11 +372,19 @@ class BatchRunner:
         self.generator.manifest.save(keep)
 
     def groups(self, sentences):
-        """stem -> [(sentence, delivery, variant)]: sentences sharing a clip file share one batch entry."""
-        groups = {}
+        """stem -> [(sentence, delivery, variant)]: sentences sharing a clip file share one batch entry. A line with a kept word (Slice 809) whose clip is not there yet is not an entry:
+        the pieces around the word are (pseudo pieces, never in a manifest) and `self.joined` builds the line from them."""
+        groups, self.joined = {}, {}
+        kept = self.generator.kept
         for s in sentences:
             delivery, variant, stem = self.generator.identity(s)
-            groups.setdefault(stem, []).append((s, delivery, variant))
+            plan = kept.plans.get(stem)
+            if plan is None or self.generator.has_clip(stem):
+                groups.setdefault(stem, []).append((s, delivery, variant))
+                continue
+            line = self.joined.setdefault(stem, {"plan": plan, "delivery": delivery, "members": []})
+            line["members"].append((s, delivery, variant))
+            groups.update({piece: group for piece, group in kept.fragment_groups(plan, delivery).items() if piece not in groups})
         return groups
 
     def settle_cached(self, groups, summary):
@@ -388,7 +398,20 @@ class BatchRunner:
                 self.adopt(stem, members, summary)
             else:
                 misses.append(stem)
+        self.assemble_ready(summary)
         return misses
+
+    def assemble_ready(self, summary):
+        """Builds each joined line whose pieces all have a clip and records it; one that cannot be built is an error of the run."""
+        for stem, line in list(self.joined.items()):
+            outcome = self.generator.kept.assemble(stem, line["plan"], line["delivery"], summary)
+            if outcome == kept_words.WAIT:
+                continue
+            del self.joined[stem]
+            if outcome == kept_words.BUILT:
+                self.record(stem, line["members"])
+                summary.rendered += 1
+                summary.cached += len(line["members"]) - 1
 
     def adopt(self, stem, members, summary):
         outcome = self.generator.adopt_wav(members[0][0], stem, summary)
@@ -402,6 +425,8 @@ class BatchRunner:
     def record(self, stem, members):
         clip = self.generator.clip_file(stem)
         for sentence, delivery, variant in members:
+            if sentence.get("fragment"):
+                continue  # a piece around a kept word is a clip of the folder only
             self.generator.manifest.set(sentence, delivery, variant, clip)
 
     def exhausted(self, failures):
@@ -605,4 +630,5 @@ class BatchRunner:
                 self.silent.append(stem)
             else:
                 raise BatchStopped(outcome, EXIT_ENCODE)
+        self.assemble_ready(summary)
         self.save_manifest(keep)

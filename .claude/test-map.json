@@ -68,6 +68,7 @@
     { "path": "tests/contracts/**", "run": ["dino-tests-1", "dino-tests-2", "dino-tests-3"] },
     { "path": "tests/skill-size.test.mjs", "run": ["tools-node"] },
     { "path": "tools/dino/premade-audio/**", "add": ["tools-python"] },
+    { "path": "tools/dino/premade-audio/accepted-clips.json", "run": ["dino-tests-1", "dino-tests-2", "dino-tests-3"], "why": "SayWords.AcceptedClips reads it (SayWordsTests.cs and every check-audio test); tools-python comes from the folder's add line (Slice 809)" },
     { "path": "tools/dino/premade-audio/say-words.json", "run": ["dino-tests-1", "dino-tests-2", "dino-tests-3"], "why": "SayWords.cs reads it (SayWordsTests.cs and every check-audio test); tools-python comes from the folder's add line (Slice 784)" },
     { "path": "tools/dino/sonos-subscribe/**", "add": ["tools-python"] },
     { "path": "tools/dino/sound-words-test/**", "add": ["tools-python"] },

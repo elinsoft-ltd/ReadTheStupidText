@@ -2,6 +2,7 @@
 
     python -I -W error -m unittest discover -s tools/dino/premade-audio
 """
+import json
 import os
 import pathlib
 import tempfile
@@ -78,8 +79,22 @@ class MatchingTests(unittest.TestCase):
                     say_words.apply("x", "fa", str(path))
 
 
-class DeliveryTests(base.Base):
-    PIECES = [sentence(0, "یک"), sentence(1, SPLASH_LINE), sentence(2, SPLASH_LINE, "Pip")]
+class WithoutRecordings(base.Base):
+    """The spelling fix alone, as in Slice 784: the real list with its kept recordings (Slice 809) taken out, so the voice is asked for every listed word."""
+
+    def setUp(self):
+        super().setUp()
+        with open(say_words.LIST_PATH, encoding="utf8") as f:
+            plain = {language: [{k: v for k, v in entry.items() if k != "recordings"} for entry in entries] for language, entries in json.load(f).items()}
+        path = os.path.join(self.tmp, "plain-words.json")
+        pathlib.Path(path).write_text(json.dumps(plain, ensure_ascii=False), encoding="utf8")
+        patch = unittest.mock.patch.object(say_words, "LIST_PATH", path)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+
+class DeliveryTests(WithoutRecordings):
+    PIECES =[sentence(0, "یک"), sentence(1, SPLASH_LINE), sentence(2, SPLASH_LINE, "Pip")]
 
     def cast(self, *lines, language="fa", spoken=()):
         return checked(audio_cast.AudioCast(dict(CAST_DATA, lines=list(lines), spoken=list(spoken))), self.PIECES, language)
@@ -125,7 +140,7 @@ class DeliveryTests(base.Base):
         self.assertEqual([SPLASH, SPLASH_SAID], self.sent_texts())
 
 
-class SongTests(base.Base):
+class SongTests(WithoutRecordings):
     LINE = sentence(0, SPLASH_LINE, "Pip")
 
     def generator(self, **extra):

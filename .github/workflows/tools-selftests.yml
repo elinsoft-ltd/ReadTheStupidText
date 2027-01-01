@@ -250,7 +250,7 @@ jobs:
           # Slice 761: the PowerShell lint reads every .ps1 under tools and the analyzer settings, and this file holds the lint itself.
           flag pslint '(\.ps1|^PSScriptAnalyzerSettings\.psd1|^\.github/workflows/tools-selftests\.yml)$' expanded-tool-tests.txt
           flag flowlint '^src/.*\.(cs|swift|kt|java)$' expanded-flow-lint.txt
-          flag audio '^(src/Dino/DinoReader\.Core/|src/Shared/Sirous\.Reading\.Application/|src/Dino/DinoReader\.App/StoryVoicing\.cs$|tools/dino/DinoReader\.BookBuilder/|tools/dino/premade-audio/say-words\.json$|content/dino/|\.github/workflows/tools-selftests\.yml$)' expanded-audio-alignment.txt
+          flag audio '^(src/Dino/DinoReader\.Core/|src/Shared/Sirous\.Reading\.Application/|src/Dino/DinoReader\.App/StoryVoicing\.cs$|tools/dino/DinoReader\.BookBuilder/|tools/dino/premade-audio/(say-words|accepted-clips)\.json$|content/dino/|\.github/workflows/tools-selftests\.yml$)' expanded-audio-alignment.txt
           # Slice 801 part C: the hidden-sound-language guard reads the books (its verdict), ReaderSchema.cs (the current reader), the tracked exceptions, its own script and the publisher's helpers it reuses.
           flag hiddenpacks '^(content/dino/|src/Dino/DinoReader\.Core/ReaderSchema\.cs$|tools/dino/reader-schema/|tools/dino/DinoReader\.BookBuilder/|\.github/scripts/(check-hidden-packs(\.test|\.live)?|publish-store-books|check-schema-packs)\.(mjs|json)$|\.github/workflows/tools-selftests\.yml$)' expanded-hidden-packs.txt
           flag guard '^(\.github/scripts/check-reader-schema(\.test)?\.mjs|\.github/workflows/tools-selftests\.yml)$' expanded-reader-schema-selftest.txt

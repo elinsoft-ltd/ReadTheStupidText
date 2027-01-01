@@ -6,6 +6,21 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 
 The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of-night-1230.md), part B.
 
+### Slice 809: Dino: a sound word the voice gets wrong comes from a kept recording, never from the voice
+
+- tools/dino/premade-audio/kept_words.py:224 the loudness reference for a line that is only the word depends on what the folder holds at build time, and the plan tag does not include it, so a later render never rebuilds the clip (reviews/s809-high.md #2)
+- tools/dino/premade-audio/kept_words.py:121 a one-letter piece (a lone «و») is sent to Gemini as its own clip; if it comes back silent the line cannot be built (reviews/s809-high.md #3)
+- tools/dino/premade-audio/kept_words.py:106 a ZWNJ suffix on a recorded word is cut off and voiced as a separate clip, with a hard seam (reviews/s809-high.md #4)
+- tools/dino/premade-audio/batch.py:420 piece clips in no manifest are counted in `summary.rendered` and `summary.cached`, so `unit.changed` can read true when nothing was recorded (reviews/s809-high.md #5)
+- tools/dino/premade-audio/kept_words.py:250 `report` names the wrong sound source for a sung line whose song clip is present (reviews/s809-high.md #6)
+- tools/dino/premade-audio/kept_words.py:184 a cast `say` that keeps one recorded word and hides a second in a third spelling does not stop the run (reviews/s809-high.md #7)
+- tools/dino/premade-audio/README.md:74 the list entry is still described without `recordings`; the Touches line undercounts `kept_words.py` and lists the unchanged `run_common.py` (reviews/s809-high.md #8)
+- tools/dino/premade-audio/kept_words.py:193 under `--format wav` an accepted clip never matches, so the line is rendered again and its old clip dropped (reviews/s809-high.md #9)
+- tools/dino/DinoReader.BookBuilder/SayWords.cs:137 a kept clip skips the say check also for listed words with no kept recording in its voice (reviews/s809-medium.md #1)
+- tools/dino/DinoReader.BookBuilder/SayWords.cs:137 both checks trust the `-kept-` mark of the variant alone, so a wrongly labelled voice take would pass (reviews/s809-medium.md #2)
+- tests/Dino/DinoReader.Tests/SayWordsTests.cs:123 the new theory covers only the allow path (reviews/s809-medium.md #3)
+- tools/dino/DinoReader.BookBuilder/SayWords.cs:77 the `Problems` summary does not say that kept clips are not judged (reviews/s809-medium.md #4)
+
 ### Slice 800: Dino: rewording a shared spoken line uploads only the sound packs whose clips changed
 
 - `.github/scripts/check-schema-packs.mjs:74` the retry also repeats failures that cannot heal (reviews/s800b-high.md #1)
@@ -79,8 +94,26 @@ The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of
 - `tools/phone/test-phone-lib.ps1:787` a fixed 4 s wait in the set-phase log test can fail on a busy PC (reviews/s777b-trial-fix-medium.md #3)
 - The member sheet and the iOS trial line still read as renewing after a cancel, as before this part: they do not use `AutoRenewOff` (named in reviews/s777b-trial-fix-medium.md, outside its diff)
 
-### Slice 801: Dino: the audio pack language always matches the language the book opens in (part C)
+### Slice 801: Dino: the audio pack language always matches the language the book opens in (parts A, B and C)
 
+- `tools/dino/DinoReader.BookBuilder/CheckSchema.cs:76` a book that reader 1 cannot load would stop the whole publish job, and the PR check does not probe reader 1 (reviews/s801-high.md #1)
+- `.github/scripts/publish-store-books.mjs:1972` a stale committed pack record would list older readers on a live zip that is never opened (reviews/s801-high.md #2)
+- `.github/scripts/publish-store-books.mjs:1995` the refresh writes back the whole `meta.json` it read before the zip downloads (reviews/s801-high.md #3)
+- `.github/scripts/publish-store-books.mjs:2031` `--refresh-readers` writes `meta.json` without the audio verdict (reviews/s801-high.md #4)
+- `tools/dino/DinoReader.BookBuilder/CheckSchema.cs:65` the public CI log prints missed spoken lines, for reader 1 too (reviews/s801-high.md #7)
+- `src/Dino/DinoReader.Core/BookDoorRecorded.cs:63` a store book wholly recorded in lines is drawn closed for a moment on the first ask of each launch and counted as arrived (reviews/s801-high-2.md #9)
+- `src/Dino/DinoReader.App/Reading/StoryLanguageChoice.cs:230` the `book_closed` tap from a language change is not gated by `DemoReadCounting` (reviews/s801-high-2.md #10)
+- `src/Dino/DinoReader.App/Playlists/PlaylistsTab.cs:184` missing space in `Playlist draft =playlist ?? ...` (reviews/s801-medium-2.md #2)
+- `src/Dino/DinoReader.App/GalleryPage.Arrivals.cs:172` each whole percent of one pack redraws every dark cover and runs the whole door rule on the main thread (reviews/s801-medium-4.md #2)
+- `src/Dino/DinoReader.App/ShelfAudioPacks.cs:588` a book asked for while a run is busy is not redrawn at the ask, so a tap on the cover body leaves the badge showing (reviews/s801-medium-5.md #1)
+- `src/Dino/DinoReader.Core/BookDoor.cs:112` a failed book nobody asked for is drawn as coming while any run of its language reads the store list (reviews/s801-medium-5.md #2)
+- `src/Dino/DinoReader.App/ShelfAudioPacks.cs:753` a retry can be dropped without a try (reviews/s801-medium-5.md #3)
+- `.maestro/dino/reading-sound-failed-404.yaml:168` an iOS pass does not prove the hourly retry happened (reviews/s801-medium-6.md #1)
+- `.maestro/dino/silent-piece-beat.yaml:90` an iOS pass does not prove the book was silent (reviews/s801-medium-6.md #2)
+- `.maestro/dino/reading-sound-retry-on-open.yaml:186` the third open can itself start the retry the flow is testing (reviews/s801-medium-6.md #3)
+- `.github/workflows/dinoreader-ios-sim.yml:1032` the 600-line tail now also takes every `[AudioPack]` and fallback line (reviews/s801-medium-6.md #4)
+- `src/Dino/DinoReader.App/ArrivingCover.cs` iOS: on some closed covers the dark part reaches about 18 pt below the picture and pushes the title down; cause not found (Slice 801, *Found, not fixed*)
+- `tools/desktop-vm/checks/dino-store-shots.ps1:684` `Save-LanguageShots` opens the book in `es` and `ja` and meets a closed door without those packs (Slice 801, *Found, not fixed*)
 - .github/scripts/check-hidden-packs.mjs:23 only three-part `minVersion` values are read; the Worker accepts 2 to 4, so such a value stops the run (reviews/s801c-high.md #2)
 - .github/scripts/check-hidden-packs.mjs:184 an empty book list or empty live list is not refused, so the check can pass with nothing checked (reviews/s801c-high.md #3)
 - .github/scripts/check-hidden-packs.test.mjs:120 the "cannot be read" test stops at the verdict and never reaches the fetch (reviews/s801c-high.md #4)

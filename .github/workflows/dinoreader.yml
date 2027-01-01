@@ -37,6 +37,7 @@ on:
       - 'docs/store-listings/screenshots/dino/play-feature-graphic.png'
       - 'tools/dino/DinoReader.BookBuilder/**'
       - 'tools/dino/premade-audio/say-words.json' # Slice 784: SayWords.cs reads it (the list sends it to the suite)
+      - 'tools/dino/premade-audio/accepted-clips.json' # Slice 809: SayWords.cs reads it too
       - 'src/Dino/DinoReader.App/**'
       - 'src/Shared/Sirous.Reading.Mobile.Shared/**'
       - '!src/Shared/Sirous.Reading.Mobile.Shared/Platforms/**'
