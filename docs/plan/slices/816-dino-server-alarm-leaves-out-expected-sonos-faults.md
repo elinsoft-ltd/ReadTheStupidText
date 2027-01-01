@@ -1,0 +1,40 @@
+### Slice 816 — Dino: the server-error alarm ignores Sonos's expected answers
+**Product:** Dino
+
+*Planned 2027-01-01.*
+
+**Untried:** whether the Ninjalog filter `NOT fault=Client.*` keeps rows that have no `fault` field at all (probe, item 1)
+
+**Analytics:** none: no app screen or event changes; one field is added to the server's own request row, for the alarm.
+
+**Touches:** `worker/api-timing.ts` (under 20 lines), `worker/api-timing.test.mjs` (over 20 lines), `worker/sonos.ts` (under 20 lines), `worker/sonos.test.mjs` (over 20 lines), `worker/index.ts` (under 20 lines), `docs/analytics/ninjalog-queries.md` (under 20 lines), `worker/CLAUDE.md` (under 20 lines)
+
+**Kind:** bug
+
+#### Why
+
+`api-server-5xx-24h` fired at 14:22Z on 2027-01-01 and stayed on with nothing broken: a false alarm. An alarm that is on for a normal Sonos connect hides a real server failure.
+
+#### Evidence (read live 2027-01-01, about 23:08Z)
+
+- Ninjalog `api_requests`, status 500 or above, last 7 days: 150 rows, all `route=sonos status=500 client=speaker build=unknown`. No other route.
+- By 10 minutes: 14:10 1, 14:20 76, 14:30 72, 17:50 1.
+- `sonos_fault` in the same buckets: 14:10 1 (`Client.AuthTokenExpired`), 14:20 76 (73 `Client.NOT_LINKED_RETRY:getDeviceAuthToken`, 3 `Client.AuthTokenExpired`), 14:30 72 (all retry), 17:50 1 (`AuthTokenExpired`). That is 145 retries and 5 expired logins, equal to the 500s in every bucket. No `Server.*` fault in those 24 hours. (`report_skipped:*` rows are answered normally and are not among the 500s.)
+- Code: every SOAP fault is sent as HTTP 500 (`worker/sonos-soap.ts`); `NOT_LINKED_RETRY` is the normal answer while the grown-up has not yet confirmed in the app (`worker/sonos-link.ts`); the request row has no fault code (`worker/api-timing.ts`, `rowFields`), so the alert cannot tell them apart today.
+- Seen on the way: between 13:00Z and 18:00Z there is 1 `app_link`, 145 `token_retry` and no `confirm_ok` or `token_ok`. That one attempt to connect a Sonos never finished. Why is not known (given up, or the confirm step failed).
+
+#### Decisions (by the planning session)
+
+1. The request row of a Sonos call that answered with a SOAP fault gets a field `fault`, the fault code from the closed list `FaultCode` (`worker/sonos-soap.ts`). No other text, no id.
+2. The alert leaves out only the `Client.*` codes (`NOT_LINKED_RETRY`, `NOT_LINKED_FAILURE`, `AuthTokenExpired`, `ItemNotFound`): each is an answer the protocol expects.
+3. These still fire: `Server.ServiceUnavailable` (database or catalogue down, and any unexpected error in the Sonos call), `Server.ServiceUnknownError`, and every 500 with no `fault` (media and other routes, a thrown error).
+4. Not chosen: leaving out the whole `sonos` route (a real Sonos failure would be silent), or a higher limit (one connect attempt made 145).
+
+#### Work
+
+- [ ] **1.** Probe: run the new trigger query with `test_alert` over the last 7 days (rows have no `fault` yet, so it must count all of them); then the same filter on a field that exists (for example `NOT client=speak*`) to see it leaves out matching rows and keeps rows without the field. Write the result here.
+- [ ] **2.** `worker/sonos.ts`, `worker/index.ts`, `worker/api-timing.ts`: the fault code reaches the request row. Tests: a retry row has `fault=Client.NOT_LINKED_RETRY`; an unexpected error has `fault=Server.ServiceUnavailable`; a good answer and another route have no `fault`.
+- [ ] **3.** After the Worker with item 2 is live (the merge must not carry `[skip ci]`), save `api-server-5xx-24h` as `index=api_requests build IN (release, unknown) status>=500 NOT fault=Client.* | stats count | where count > 2`, with the same filter in its display query (the whole definition is sent, as `save_alert` needs).
+- [ ] **4.** `docs/analytics/ninjalog-queries.md` and `worker/CLAUDE.md`: the field, the query, what still fires.
+
+**Verification:** `node --test worker/*.test.mjs` and `npm run typecheck`; after the deploy a live `api_requests` row of a Sonos fault shows `fault`; `test_alert` of the saved query over a window after the deploy counts no `Client.*` row and does count a row without `fault`.
