@@ -45,9 +45,7 @@ public partial class StorePage
 		if (row == StoreTopRow.Free)
 		{
 			_tourFreeRow = section; // Slice 701 part D: the tour's T1 rings this row
-			// The row's box ends at the "Free" badges, so its ring would cross them: room under them inside the box, taken back by the margin so nothing below moves.
-			section.Padding = new Thickness(0, 0, 0, TourGeometry.FreeRowRoomBelow);
-			section.Margin = new Thickness(0, 0, 0, -TourGeometry.FreeRowRoomBelow);
+			KeepRoomUnderFreeBadges(section);
 		}
 
 		Layout host = pane switch { null => HomeRows, DuoPane.Left => HomeRowsLeft, _ => HomeRowsRight };

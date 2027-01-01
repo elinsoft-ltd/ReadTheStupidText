@@ -80,6 +80,13 @@ public partial class StorePage
 		ScheduleDuoLog();
 	}
 
+	// The row's box ends at the "Free" badges, so its ring would cross them: room under them inside the box, taken back by the margin so nothing below moves.
+	private static void KeepRoomUnderFreeBadges(VerticalStackLayout freeRow)
+	{
+		freeRow.Padding = new Thickness(0, 0, 0, TourGeometry.FreeRowRoomBelow);
+		freeRow.Margin = new Thickness(0, 0, 0, -TourGeometry.FreeRowRoomBelow);
+	}
+
 	private string HomeKeyOf(StoreHomePlan<StoreRow> plan) =>
 		string.Join('|', _sizes.Shape, ShopStoryLanguage.TitleCacheLanguage(StoryLanguages.Pick(), LanguageChoice.Current()), string.Join(',', plan.Free.Select(r => r.Item.Id)), string.Join(';', plan.Highlights.Select(h => h.Kind + ":" + string.Join(',', h.Books.Select(r => r.Item.Id)))), string.Join(',', plan.Tiles), _justArrivedIds.Count, TourRowsKey(plan));
 
