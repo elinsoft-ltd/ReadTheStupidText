@@ -2,6 +2,8 @@
 
 **Product:** Dino
 
+*Built 2027-01-01 in cloud batch 1 ([PR #3001](https://github.com/elinsoft-ltd/ReadTheStupidText/pull/3001)), not merged; not yet verified: nobody has listened to a clip built from a kept recording.*
+
 **Touches:** `tools/dino/premade-audio/words/fa/*.m4a` (new, 4 files), `tools/dino/premade-audio/say-words.json` (under 15 lines), `tools/dino/premade-audio/accepted-clips.json` (new, under 40 lines), `tools/dino/premade-audio/say_words.py` (under 80 lines), `tools/dino/premade-audio/kept_words.py` (new, under 220 lines), `tools/dino/premade-audio/generate.py` (under 80 lines), `tools/dino/premade-audio/batch.py` (under 40 lines), `tools/dino/premade-audio/render_all.py` (under 20 lines), `tools/dino/premade-audio/run_common.py` (under 5 lines), `tools/dino/premade-audio/test_kept_words.py` (new, under 320 lines), `tools/dino/premade-audio/test_say_words.py` (under 10 lines), `tools/dino/premade-audio/README.md` (under 15 lines), `tools/dino/DinoReader.BookBuilder/SayWords.cs` (under 110 lines), `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs` (under 25 lines), `tests/Dino/DinoReader.Tests/SayWordsTests.cs` (under 140 lines), `.claude/skills/create-dino-story/SKILL.md` (under 5 lines), `.claude/skills/create-dino-story/fa-glossary.md` (under 5 lines), `.github/workflows/dino-store.yml` (under 3 lines), `.github/workflows/tools-selftests.yml` (under 3 lines), `.github/workflows/dinoreader.yml` (under 3 lines), `.claude/test-map.json` (under 5 lines)
 
 **Untried:** none
@@ -41,3 +43,44 @@ Owner, 2027-01-01, on page 24 of the Hans in Luck review page («شالاپ، ش
 
 - Python and .NET tests: splitting, word-only lines, voice without a recording, accepted clips, a swapped recording, the check.
 - Every shipped Farsi manifest passes `check-audio`; a `render_all.py --dry-run` on hans-in-luck and magic-porridge-pot (copies of their folders) shows their accepted clips kept.
+
+## What was run
+
+Checked on the PC, 2027-01-01, after merging main:
+
+- 271 premade-audio tests, 0 skipped.
+- `render_all.py --dry-run --langs fa`: 33 book-languages, 0 requests.
+- The real prepare step, run with no network on the 17 books that hold these words: nothing deleted, added or changed, and no manifest entry moved. The accepted clips of hans-in-luck (`de3d3cdb...`, `3b203576...`) and magic-porridge-pot (`651f1bcf...`) are kept.
+- `check-audio`: no problem line about the word rule or a kept recording; magic-porridge-pot passes. hans-in-luck (unmerged, copied from its worktree) still fails it for unfinished work of that book: other languages' clips are not rendered for the new text, and the `fa` listening track has to be rebuilt (`build-audio`, `build-listen`), which that book's own run does.
+
+## Review
+
+#### From review
+
+review read: `reviews/s809-high.md` findings 9/9 "fails a correctly joined kept clip"
+
+review read: `reviews/s809-medium.md` findings 4/4 "a voice-recorded clip wrongly labelled"
+
+- Applied #1 of `reviews/s809-high.md` (important): the `check-audio` say check now skips `-kept-` clips (commit 02070860c), checked in `reviews/s809-medium.md`.
+- `reviews/s809-medium.md`: 0 important findings.
+- The small findings of both passes are listed below.
+
+#### Small review findings (not fixed)
+
+- tools/dino/premade-audio/kept_words.py:224 the loudness reference for a line that is only the word depends on what the folder holds at build time, and the plan tag does not include it, so a later render never rebuilds the clip (reviews/s809-high.md #2)
+- tools/dino/premade-audio/kept_words.py:121 a one-letter piece (a lone «و») is sent to Gemini as its own clip; if it comes back silent the line cannot be built (reviews/s809-high.md #3)
+- tools/dino/premade-audio/kept_words.py:106 a ZWNJ suffix on a recorded word is cut off and voiced as a separate clip, with a hard seam (reviews/s809-high.md #4)
+- tools/dino/premade-audio/batch.py:420 piece clips in no manifest are counted in `summary.rendered` and `summary.cached`, so `unit.changed` can read true when nothing was recorded (reviews/s809-high.md #5)
+- tools/dino/premade-audio/kept_words.py:250 `report` names the wrong sound source for a sung line whose song clip is present (reviews/s809-high.md #6)
+- tools/dino/premade-audio/kept_words.py:184 a cast `say` that keeps one recorded word and hides a second in a third spelling does not stop the run (reviews/s809-high.md #7)
+- tools/dino/premade-audio/README.md:74 the list entry is still described without `recordings`; the Touches line undercounts `kept_words.py` and lists the unchanged `run_common.py` (reviews/s809-high.md #8)
+- tools/dino/premade-audio/kept_words.py:193 under `--format wav` an accepted clip never matches, so the line is rendered again and its old clip dropped (reviews/s809-high.md #9)
+- tools/dino/DinoReader.BookBuilder/SayWords.cs:137 a kept clip skips the say check also for listed words with no kept recording in its voice (reviews/s809-medium.md #1)
+- tools/dino/DinoReader.BookBuilder/SayWords.cs:137 both checks trust the `-kept-` mark of the variant alone, so a wrongly labelled voice take would pass (reviews/s809-medium.md #2)
+- tests/Dino/DinoReader.Tests/SayWordsTests.cs:123 the new theory covers only the allow path (reviews/s809-medium.md #3)
+- tools/dino/DinoReader.BookBuilder/SayWords.cs:77 the `Problems` summary does not say that kept clips are not judged (reviews/s809-medium.md #4)
+
+#### Not yet verified
+
+- [owner] Nobody has listened to a clip built from a kept recording: the next Farsi render builds one and the owner hears it on the review page. A rejected recording is replaced under `tools/dino/premade-audio/words/fa/` (that file and nothing else); the next render rebuilds the affected lines under new names.
+- [owner] The run report also names «به» lines as "the owner has to hear this one" (19 lines in shipped books), because «به» has no recording.
