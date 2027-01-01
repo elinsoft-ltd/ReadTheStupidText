@@ -164,6 +164,7 @@ Part B. The findings files are in `D:/ReadTheStupidText-worktrees/reviews/`.
 - `reviews/776b-check.md`: medium, ea542cca8..e11c62a67. 1 important finding, fixed; 1 small, not fixed.
 - `reviews/776b-device-check.md`: medium, uncommitted changes on 3b9251da8. No important findings, 2 small; #2 fixed in d21a3c2bf, #1 not fixed.
 - `reviews/776b-device-check-2.md`: medium, uncommitted change on aaa6fab8d. No findings.
+- `reviews/776b-merge-check.md`: medium, the two merges of `origin/main` (e57b5a1e8, 06e727f34). No findings.
 
 #### From review
 
