@@ -1,7 +1,7 @@
 ### Slice 800 — Dino: rewording a shared spoken line uploads only the sound packs whose clips changed
 **Product:** Dino
 
-*In progress (2027-01-01): part A merged as PR #2982 (ed3cd9bb5), part B built in PR #2998. Approved work: the earlier hold ("starts only on build it") was the session's own, not the owner's; the owner asked why it was held (2027-01-01) and it is lifted.*
+*Built 2027-01-01: part A merged as PR #2982 (ed3cd9bb5), part B merged as PR #2998 (c3846ece6); not yet verified at a real raise of the reader number or in a `dino-store` run (unverified.md). Approved work: the earlier hold ("starts only on build it") was the session's own, not the owner's; the owner asked why it was held (2027-01-01) and it is lifted.*
 
 **Untried:** none
 
@@ -79,10 +79,7 @@ Rejected:
 - At the next real raise, read `https://dinoreader.sirous.uk/api/stories`: unchanged languages keep their version and list the new number; record the count of uploaded packs and the run time here.
 
 #### Small review findings (not fixed)
-- `.github/scripts/check-schema-packs.mjs:74` the retry also repeats failures that cannot heal (reviews/s800b-high.md #1)
-- `.github/workflows/release-dino.yml:363` worst case 61 minutes against a 40 minute job limit when the list endpoint hangs (reviews/s800b-high.md #2)
-- `.github/scripts/publish-store-books.mjs:1934` the merged older-reader list is not capped at 10 and its order can flip (reviews/s800b-high.md #3)
-- `.github/scripts/publish-store-books.mjs:2028` `audio-cast.json` is parsed once per pack (reviews/s800b-high.md #4)
+- 4 lines, moved to docs/plan/small-findings.md
 
 #### From review
 - review read: D:/ReadTheStupidText-worktrees/reviews/s800b-high.md findings 4/4 "the retry loop also retries failures that cannot fix themselves"
