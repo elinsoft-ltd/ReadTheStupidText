@@ -190,6 +190,8 @@ Found by D5's first run on the real Sonos (2026-12-30, Workers Logs 12:55Z to 13
   - **Built (2027-01-01):** `worker/sonos-reporting.ts` reads `x-sonos-http:<encoded id>.mp4?<query>` into the item id when a report has no `objectId` or `id` (an id in the report wins); an id without `track:` or a broken escape is skipped as `no_id`, any other x-sonos form (HLS too) stays `no_id`, the log word stays `sonos_scheme`; `findTrack` decides the book. Tests in `worker/sonos-reporting.test.mjs`, the `no_id` words in `docs/analytics/events.md`. Not run on a real speaker.
   - **Check:** one free and one paid book played to the end on the real Sonos, when nobody is using it, give one `book_listened` row each.
 
+*Small review findings, part G3, not fixed (`s771g3-medium.md`, 2 small):* the doc comment of `parseReports` (`worker/sonos-reporting.ts`) does not name the `x-sonos-http` form; `SONOS_HTTP_TRACK` is case-sensitive while the log kind lowercases the scheme (no real input reaches it).
+
 *Small review findings, part G, not fixed (`s771g-high.md`, 8 small):* #1 a made-up `reportId` can equal the key of a play with no id and block one real count (an `id:` prefix would fix it); #3 the Debug hook's `real` step can still send a proof read earlier in the process, so D5's "without Plus" case starts with a fresh process; the others are in the file.
 
 **Part G's Worker half is live since 15:32:23Z, 2026-12-30** (Workers Builds run of `main` through its deploy hook, success). No play has been counted yet; nobody has played a book since.
