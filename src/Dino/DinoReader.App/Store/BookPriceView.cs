@@ -5,8 +5,8 @@ using Microsoft.Maui.Controls.Shapes;
 namespace DinoReader;
 
 /// <summary>
-/// Slice 775 part D (mocks Offer, PlusOnly): the one view that draws a paid book's price on the book page and in the store's rows. The price the buyer pays in bold; for a real offer (<see cref="BookPriceLook.IsOffer"/>) the normal price
-/// crossed out in red before it and the "Offer" tag after it. It wraps onto a second line in a narrow card, never cuts a word. The author page (Slice 776) draws its prices through this view too.
+/// Slice 775 part D (mocks Offer, PlusOnly): the view that draws a paid book's price on the book page. The price the buyer pays in bold; for a real offer (<see cref="BookPriceLook.IsOffer"/>) the normal price
+/// crossed out in red before it and the "Offer" tag after it. It wraps onto a second line, never cuts a word. A store card draws its own pill (Slice 776 part C, board Main: no tag) and shares <see cref="SpokenText"/>.
 /// </summary>
 public sealed class BookPriceView : ContentView
 {
@@ -25,7 +25,7 @@ public sealed class BookPriceView : ContentView
 		SemanticProperties.SetDescription(this, SpokenText(look));
 	}
 
-	// The offer look wraps in the width it is given (the host puts it on a row of its own, full width), so a narrow card, large text or a long currency drops the tag to a second line and cuts nothing.
+	// The offer look wraps in the width it is given (the host puts it on a row of its own, full width), so large text or a long currency drops the tag to a second line and cuts nothing.
 	private static FlexLayout NewOfferLine(BookPriceLook look, Label price, double fontSize, string crossedId, string tagId)
 	{
 		var line = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, AlignItems = Microsoft.Maui.Layouts.FlexAlignItems.Center, JustifyContent = Microsoft.Maui.Layouts.FlexJustify.Start };

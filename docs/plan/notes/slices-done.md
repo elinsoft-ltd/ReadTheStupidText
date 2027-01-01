@@ -574,6 +574,8 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 803 | Dino: the grown-up lock asks an addition written in digits | built, merged #2970 (db60f4141, 2027-01-01), not yet in a release; checks in unverified.md, one small review finding in the slice file | #2970 | | [803](../slices/803-dino-lock-addition-in-digits.md) |
 | 804 | Dino: a free preview never loses its sound when a book gets new sound | built, all parts merged: A #2981 (205e2d1c1), C #2980 (1258cff6c), B #2992 (0bb9e38d6), 2027-01-01; checks in unverified.md, small review findings in small-findings.md | #2981, #2980, #2992 | | [804](../slices/804-dino-preview-keeps-its-sound.md) |
 | 807 | Dino: the grown-up lock asks a simpler sum, with an answer of 50 at most | built, merged #2987 (998f17019, 2027-01-01), not released yet (a later release than dino-v1.152.7, which holds 803); checks in unverified.md, small review findings in small-findings.md | #2987 | | [807](../slices/807-dino-lock-sums-up-to-50.md) |
+| 802 | Dino: on an iPad the Japanese text card cuts its last line, with room left in the card | built, merged #2984 (c43324558, 2027-01-01); checks in unverified.md, small review findings in small-findings.md | #2984 | | [802](../slices/802-dino-ipad-japanese-text-card-cuts-last-line.md) |
+| 808 | Dino: a free preview always has its pictures | built, merged #2996 (494306d01, 2027-01-01); proven live 2027-01-01 (store run 53187874278); small review findings in small-findings.md | #2996 | | [808](../slices/808-dino-preview-keeps-its-pictures.md) |
 
 ## Shared
 

@@ -35,4 +35,14 @@
   <data name="StoreHome_RemoveFilter" xml:space="preserve"><value>Filter {0} verwijderen</value></data>
   <data name="StoreHome_ChipOn" xml:space="preserve"><value>{0}, aan</value></data>
   <data name="StoreHome_ChipOff" xml:space="preserve"><value>{0}, uit</value></data>
+  <data name="StoreHome_OnOffer" xml:space="preserve"><value>Aanbieding</value></data>
+  <data name="StoreHome_OnOfferLine" xml:space="preserve"><value>Voor even</value></data>
+  <data name="StoreHome_Paperbacks" xml:space="preserve"><value>Papieren boeken</value></data>
+  <data name="StoreHome_PaperbacksLine" xml:space="preserve"><value>Ook gedrukt, bij Amazon</value></data>
+  <data name="StoreHome_GroupPaperback" xml:space="preserve"><value>PAPIEREN BOEK</value></data>
+  <data name="StoreHome_PaperbackAvailable" xml:space="preserve"><value>Papieren boek beschikbaar</value></data>
+  <data name="StoreHome_GroupAuthor" xml:space="preserve"><value>AUTEUR</value></data>
+  <data name="StoreHome_AnyAuthor" xml:space="preserve"><value>Elke auteur</value></data>
+  <data name="StoreHome_PickAuthor" xml:space="preserve"><value>Kies een auteur</value></data>
+  <data name="StoreHome_SearchAuthors" xml:space="preserve"><value>Auteurs zoeken</value></data>
 </root>

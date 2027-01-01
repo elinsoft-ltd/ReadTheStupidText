@@ -37,4 +37,14 @@
   <data name="StoreHome_RemoveFilter" xml:space="preserve"><value>Filtreyi kaldır: {0}</value></data>
   <data name="StoreHome_ChipOn" xml:space="preserve"><value>{0}, açık</value></data>
   <data name="StoreHome_ChipOff" xml:space="preserve"><value>{0}, kapalı</value></data>
+  <data name="StoreHome_OnOffer" xml:space="preserve"><value>İndirimde</value></data>
+  <data name="StoreHome_OnOfferLine" xml:space="preserve"><value>Kısa bir süre için</value></data>
+  <data name="StoreHome_Paperbacks" xml:space="preserve"><value>Basılı kitaplar</value></data>
+  <data name="StoreHome_PaperbacksLine" xml:space="preserve"><value>Amazon'da basılı hâlleri de var</value></data>
+  <data name="StoreHome_GroupPaperback" xml:space="preserve"><value>BASILI KİTAP</value></data>
+  <data name="StoreHome_PaperbackAvailable" xml:space="preserve"><value>Basılı kitap var</value></data>
+  <data name="StoreHome_GroupAuthor" xml:space="preserve"><value>YAZAR</value></data>
+  <data name="StoreHome_AnyAuthor" xml:space="preserve"><value>Herhangi bir yazar</value></data>
+  <data name="StoreHome_PickAuthor" xml:space="preserve"><value>Bir yazar seç</value></data>
+  <data name="StoreHome_SearchAuthors" xml:space="preserve"><value>Yazar ara</value></data>
 </root>

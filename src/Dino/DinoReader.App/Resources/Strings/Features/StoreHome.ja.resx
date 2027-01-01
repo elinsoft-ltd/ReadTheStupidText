@@ -35,4 +35,14 @@
   <data name="StoreHome_RemoveFilter" xml:space="preserve"><value>フィルター「{0}」を外す</value></data>
   <data name="StoreHome_ChipOn" xml:space="preserve"><value>{0}、オン</value></data>
   <data name="StoreHome_ChipOff" xml:space="preserve"><value>{0}、オフ</value></data>
+  <data name="StoreHome_OnOffer" xml:space="preserve"><value>セール中</value></data>
+  <data name="StoreHome_OnOfferLine" xml:space="preserve"><value>期間限定</value></data>
+  <data name="StoreHome_Paperbacks" xml:space="preserve"><value>紙の本</value></data>
+  <data name="StoreHome_PaperbacksLine" xml:space="preserve"><value>Amazonで紙の本も買えます</value></data>
+  <data name="StoreHome_GroupPaperback" xml:space="preserve"><value>紙の本</value></data>
+  <data name="StoreHome_PaperbackAvailable" xml:space="preserve"><value>紙の本あり</value></data>
+  <data name="StoreHome_GroupAuthor" xml:space="preserve"><value>作者</value></data>
+  <data name="StoreHome_AnyAuthor" xml:space="preserve"><value>すべての作者</value></data>
+  <data name="StoreHome_PickAuthor" xml:space="preserve"><value>作者を選ぶ</value></data>
+  <data name="StoreHome_SearchAuthors" xml:space="preserve"><value>作者を検索</value></data>
 </root>

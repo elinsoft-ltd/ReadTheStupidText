@@ -35,4 +35,14 @@
   <data name="StoreHome_RemoveFilter" xml:space="preserve"><value>移除筛选 {0}</value></data>
   <data name="StoreHome_ChipOn" xml:space="preserve"><value>{0}，已开启</value></data>
   <data name="StoreHome_ChipOff" xml:space="preserve"><value>{0}，已关闭</value></data>
+  <data name="StoreHome_OnOffer" xml:space="preserve"><value>优惠中</value></data>
+  <data name="StoreHome_OnOfferLine" xml:space="preserve"><value>限时</value></data>
+  <data name="StoreHome_Paperbacks" xml:space="preserve"><value>纸质书</value></data>
+  <data name="StoreHome_PaperbacksLine" xml:space="preserve"><value>亚马逊上也有印刷版</value></data>
+  <data name="StoreHome_GroupPaperback" xml:space="preserve"><value>纸质书</value></data>
+  <data name="StoreHome_PaperbackAvailable" xml:space="preserve"><value>有纸质版</value></data>
+  <data name="StoreHome_GroupAuthor" xml:space="preserve"><value>作者</value></data>
+  <data name="StoreHome_AnyAuthor" xml:space="preserve"><value>任何作者</value></data>
+  <data name="StoreHome_PickAuthor" xml:space="preserve"><value>选择作者</value></data>
+  <data name="StoreHome_SearchAuthors" xml:space="preserve"><value>搜索作者</value></data>
 </root>

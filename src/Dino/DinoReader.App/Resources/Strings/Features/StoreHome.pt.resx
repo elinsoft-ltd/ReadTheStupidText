@@ -35,4 +35,14 @@
   <data name="StoreHome_RemoveFilter" xml:space="preserve"><value>Remover o filtro {0}</value></data>
   <data name="StoreHome_ChipOn" xml:space="preserve"><value>{0}, ativado</value></data>
   <data name="StoreHome_ChipOff" xml:space="preserve"><value>{0}, desativado</value></data>
+  <data name="StoreHome_OnOffer" xml:space="preserve"><value>Em promoção</value></data>
+  <data name="StoreHome_OnOfferLine" xml:space="preserve"><value>Por pouco tempo</value></data>
+  <data name="StoreHome_Paperbacks" xml:space="preserve"><value>Livros impressos</value></data>
+  <data name="StoreHome_PaperbacksLine" xml:space="preserve"><value>Também impressos, na Amazon</value></data>
+  <data name="StoreHome_GroupPaperback" xml:space="preserve"><value>LIVRO IMPRESSO</value></data>
+  <data name="StoreHome_PaperbackAvailable" xml:space="preserve"><value>Versão impressa disponível</value></data>
+  <data name="StoreHome_GroupAuthor" xml:space="preserve"><value>AUTOR</value></data>
+  <data name="StoreHome_AnyAuthor" xml:space="preserve"><value>Qualquer autor</value></data>
+  <data name="StoreHome_PickAuthor" xml:space="preserve"><value>Escolha um autor</value></data>
+  <data name="StoreHome_SearchAuthors" xml:space="preserve"><value>Procurar autores</value></data>
 </root>

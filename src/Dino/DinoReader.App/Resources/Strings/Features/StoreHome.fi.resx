@@ -35,4 +35,14 @@
   <data name="StoreHome_RemoveFilter" xml:space="preserve"><value>Poista suodatin {0}</value></data>
   <data name="StoreHome_ChipOn" xml:space="preserve"><value>{0}, päällä</value></data>
   <data name="StoreHome_ChipOff" xml:space="preserve"><value>{0}, pois</value></data>
+  <data name="StoreHome_OnOffer" xml:space="preserve"><value>Tarjouksessa</value></data>
+  <data name="StoreHome_OnOfferLine" xml:space="preserve"><value>Vain vähän aikaa</value></data>
+  <data name="StoreHome_Paperbacks" xml:space="preserve"><value>Painetut kirjat</value></data>
+  <data name="StoreHome_PaperbacksLine" xml:space="preserve"><value>Myös painettuna, Amazonissa</value></data>
+  <data name="StoreHome_GroupPaperback" xml:space="preserve"><value>PAINETTU KIRJA</value></data>
+  <data name="StoreHome_PaperbackAvailable" xml:space="preserve"><value>Painettu kirja saatavilla</value></data>
+  <data name="StoreHome_GroupAuthor" xml:space="preserve"><value>KIRJAILIJA</value></data>
+  <data name="StoreHome_AnyAuthor" xml:space="preserve"><value>Kaikki kirjailijat</value></data>
+  <data name="StoreHome_PickAuthor" xml:space="preserve"><value>Valitse kirjailija</value></data>
+  <data name="StoreHome_SearchAuthors" xml:space="preserve"><value>Hae kirjailijoita</value></data>
 </root>
