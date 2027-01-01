@@ -91,6 +91,9 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 	}
 
 	/// <summary>Slice 801: some store list is known (this launch's or the saved one), so a book it leaves out is really not listed; with none known the door of a store book stays closed as offline.</summary>
+	/// <summary>Slice 801: a list is in memory, so asking for a book's entry does not wait for the saved list's load; the shelf draws closed covers only then (Slice 775 C1d keeps that load out of the first draw).</summary>
+	public bool ListReadyNow => _liveListingRead || _savedList.IsLoaded;
+
 	public bool HasKnownListing => LiveListingRead || (!HideListingNow && SavedNow().Count > 0);
 
 	private static bool HideListingNow =>

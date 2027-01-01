@@ -73,6 +73,7 @@ internal sealed class ArrivingCover : Grid
 	private readonly ClockDrawable _clock = new();
 	private GraphicsView? _face;
 	private Border? _badge;
+	private Label? _words; // Slice 801: the update words on the cover of a book whose sound only a newer app can take
 	private bool _shaking;
 
 	public ArrivingCover()
@@ -117,14 +118,18 @@ internal sealed class ArrivingCover : Grid
 			return;
 		}
 
-		ArrivingBook? book = IPlatformApplication.Current?.Services.GetService<StoreClient>()?.Background.ArrivalOf(bookId)
-			?? IPlatformApplication.Current?.Services.GetService<ShelfAudioPacks>()?.ClosedCoverOf(bookId)?.Cover; // Slice 801: a shelf book the door keeps closed wears the same dark cover
+		ArrivingBook? queued = IPlatformApplication.Current?.Services.GetService<StoreClient>()?.Background.ArrivalOf(bookId);
+		var closed = queued is null ? IPlatformApplication.Current?.Services.GetService<ShelfAudioPacks>()?.ClosedCoverOf(bookId) : null; // Slice 801: a shelf book the door keeps closed wears the same dark cover
+		ArrivingBook? book = queued ?? closed?.Cover;
+		bool newerApp = closed?.Reason == BookDoorReason.NewerApp;
 		Build();
 		_clock.Percent = book?.Percent ?? CoverProgress.Full; // out of the queue: its own tile takes this place in a moment
 		_face!.Invalidate();
 		bool failed = book?.State == QueuedBookState.Failed;
 		_badge!.IsVisible = failed;
-		string spoken = failed ? AppResources.Format(AppResources.Shelf_DownloadFailed_A11y, tile.Title) : AppResources.Format(AppResources.Shelf_Downloading_A11y, tile.Title, _clock.Percent);
+		_words!.IsVisible = newerApp; // Slice 801: the sound exists only for a newer app: the cover says so, in the words of the update page
+		string spoken = newerApp ? $"{tile.Title}. {AppResources.Update_Title}"
+			: failed ? AppResources.Format(AppResources.Shelf_DownloadFailed_A11y, tile.Title) : AppResources.Format(AppResources.Shelf_Downloading_A11y, tile.Title, _clock.Percent);
 		SemanticProperties.SetDescription(this, spoken);
 		LogState(bookId, book?.State.ToString() ?? "Landed");
 	}
@@ -139,6 +144,7 @@ internal sealed class ArrivingCover : Grid
 		Children.Clear();
 		_face = null;
 		_badge = null;
+		_words = null;
 		SemanticProperties.SetDescription(this, null);
 	}
 
@@ -151,7 +157,21 @@ internal sealed class ArrivingCover : Grid
 
 		_face = new GraphicsView { Drawable = _clock, InputTransparent = true, BackgroundColor = Colors.Transparent };
 		_badge = RetryBadge();
+		_words = new Label
+		{
+			Text = AppResources.Update_Title,
+			TextColor = Colors.White,
+			FontSize = 13,
+			HorizontalTextAlignment = TextAlignment.Center,
+			HorizontalOptions = LayoutOptions.Fill,
+			VerticalOptions = LayoutOptions.Center,
+			Margin = new Thickness(10, 0),
+			InputTransparent = true,
+			IsVisible = false,
+			FlowDirection = UiFlow.ForText(AppResources.Update_Title),
+		};
 		Children.Add(_face);
+		Children.Add(_words);
 		Children.Add(_badge);
 	}
 
@@ -187,7 +207,7 @@ internal sealed class ArrivingCover : Grid
 			IPlatformApplication.Current?.Services.GetService<StoreClient>()?.Background.Retry(bookId);
 			if (IPlatformApplication.Current?.Services.GetService<ShelfAudioPacks>() is { } packs && packs.ClosedCoverOf(bookId) is not null)
 			{
-				packs.Repair.OnBookOpened(bookId, [packs.OpeningLanguage(bookId)]); // Slice 801: the retry badge of a closed shelf book asks for its sound again
+				packs.AskForSound(bookId, packs.OpeningLanguage(bookId)); // Slice 801: the retry badge of a closed shelf book asks for its sound again
 			}
 		}
 

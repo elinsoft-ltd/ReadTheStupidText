@@ -36,7 +36,7 @@ public partial class GalleryPage
 	private void WatchArrivals()
 	{
 		UnwatchArrivals();
-		_closedShown.Clear(); // Slice 801: a closed book is counted once per shelf visit
+		_closedWatch.Reset(); // Slice 801: a closed book is counted as shown once per shelf visit
 		Background.Changed += OnBackgroundBooksChanged;
 		Background.Progressed += OnBookProgressed;
 		BookUpdating.Changed += OnBookUpdating;
@@ -61,28 +61,46 @@ public partial class GalleryPage
 	private IReadOnlyList<ArrivingBook> DarkCovers(IReadOnlyList<Story> stories) =>
 		ShelfArrivals.Dark(Background.Arrivals(), stories.Select(story => story.SourceId).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase), ClosedCovers(stories));
 
-	private readonly HashSet<string> _closedShown = new(StringComparer.Ordinal); // Slice 801: the (book, reason) pairs already counted as shown closed in this shelf visit
+	private readonly ClosedWatch _closedWatch = new(); // Slice 801: which closed books this shelf visit has seen, so shown, arrived and failed are counted once each (thread-safe: the covers are asked for from several places)
 
-	// Slice 801: the shelf books the one door rule keeps closed, from what the shelf already knows (no file, no network); each is counted once per visit when it is first drawn closed.
+	// Slice 801: the shelf books the one door rule keeps closed, from what the shelf already knows (no file, no network, no wait for the saved list); a locked book is left to its greyed tile.
 	private IReadOnlyList<ArrivingBook> ClosedCovers(IReadOnlyList<Story> stories)
 	{
 		var packs = _services.GetRequiredService<ShelfAudioPacks>();
-		List<ArrivingBook> closed = [];
-		foreach (Story story in stories.Where(story => story.SourceId is not null))
+		if (!packs.ListReadyNow)
 		{
-			if (packs.ClosedCoverOf(story.SourceId!, story.Language) is not { } found)
-			{
-				continue;
-			}
+			return []; // nothing is known yet: no book is drawn closed, and none is counted as arrived
+		}
 
-			closed.Add(found.Cover);
-			if (_closedShown.Add($"{story.SourceId}/{found.Reason}"))
+		BookSales sales = _services.GetRequiredService<BookSales>();
+		List<ArrivingBook> closed = [];
+		Dictionary<string, BookDoorReason> closedNow = new(StringComparer.OrdinalIgnoreCase);
+		Dictionary<string, Story> byKey = new(StringComparer.OrdinalIgnoreCase);
+		foreach (Story story in stories.Where(story => story.SourceId is not null && !sales.IsLocked(story)))
+		{
+			string key = $"{story.SourceId}|{packs.OpeningLanguage(story)}";
+			byKey[key] = story;
+			if (packs.ClosedCoverOf(story.SourceId!, story.Language) is { } found)
 			{
-				_services.GetRequiredService<UsageCounter>().Record(UsageEventName.BookClosed, story, BookDoorUsage.Detail(found.Reason, BookDoorUsage.Shown), packs.OpeningLanguage(story), count: packs.PackLanguagesOnPhone(story));
+				closed.Add(found.Cover);
+				closedNow[key] = found.Reason;
 			}
 		}
 
+		CountClosedLook(packs, closedNow, byKey);
 		return closed;
+	}
+
+	private void CountClosedLook(ShelfAudioPacks packs, Dictionary<string, BookDoorReason> closedNow, Dictionary<string, Story> byKey)
+	{
+		UsageCounter usage = _services.GetRequiredService<UsageCounter>();
+		foreach ((string key, string detail) in _closedWatch.Look(closedNow, new HashSet<string>(byKey.Keys, StringComparer.OrdinalIgnoreCase)))
+		{
+			if (byKey.TryGetValue(key, out Story? story))
+			{
+				usage.Record(UsageEventName.BookClosed, story, detail, packs.OpeningLanguage(story), count: packs.PackLanguagesOnPhone(story));
+			}
+		}
 	}
 
 	// Slice 801: the sound of a book arrived, failed or the network moved: the dark covers on show redraw, and the tiles are built again only when a cover came or went.
@@ -172,7 +190,7 @@ public partial class GalleryPage
 
 		if (BookDoorAnswer.Closed(closed.Reason).CanArrive)
 		{
-			packs.Repair.OnBookOpened(id, [packs.OpeningLanguage(id)]);
+			packs.AskForSound(id, packs.OpeningLanguage(id));
 		}
 
 		_services.GetRequiredService<UsageCounter>().Record(UsageEventName.BookClosed, story, BookDoorUsage.Detail(closed.Reason, BookDoorUsage.Tap), packs.OpeningLanguage(story), count: packs.PackLanguagesOnPhone(story));

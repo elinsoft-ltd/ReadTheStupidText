@@ -14,14 +14,59 @@ public sealed class BookDoorUsageTests
     }
 
     [Theory]
-    [InlineData(PackWaitEnd.Installed, false, "arrived")]
-    [InlineData(PackWaitEnd.Cancelled, false, "left")]
-    [InlineData(PackWaitEnd.Left, false, "left")]
-    [InlineData(PackWaitEnd.Offline, false, "failed")]
-    [InlineData(PackWaitEnd.NotComing, false, "failed")]
-    [InlineData(PackWaitEnd.Installed, true, "left")]
-    public void A_wait_in_a_book_ends_as_arrived_failed_or_left(PackWaitEnd end, bool overtaken, string expected) =>
-        Assert.Equal(expected, BookDoorUsage.StageOf(end, overtaken));
+    [InlineData(PackWaitEnd.Installed, "arrived")]
+    [InlineData(PackWaitEnd.Cancelled, "left")]
+    [InlineData(PackWaitEnd.Left, "left")]
+    [InlineData(PackWaitEnd.Offline, "failed")]
+    [InlineData(PackWaitEnd.NotComing, "failed")]
+    public void A_wait_in_a_book_ends_as_arrived_failed_or_left(PackWaitEnd end, string expected) =>
+        Assert.Equal(expected, BookDoorUsage.StageOf(end));
+
+    private static IReadOnlyDictionary<string, BookDoorReason> Closed(params (string Key, BookDoorReason Reason)[] books) => books.ToDictionary(book => book.Key, book => book.Reason);
+
+    private static readonly IReadOnlySet<string> Shelf = new HashSet<string>(["a|de", "b|de"]);
+
+    [Fact]
+    public void A_closed_book_is_shown_once_and_arrives_once_when_its_sound_lands()
+    {
+        var watch = new ClosedWatch();
+
+        Assert.Equal([("a|de", "coming.shown")], watch.Look(Closed(("a|de", BookDoorReason.Coming)), Shelf));
+        Assert.Empty(watch.Look(Closed(("a|de", BookDoorReason.Coming)), Shelf)); // the same look again counts nothing
+        Assert.Equal([("a|de", "coming.arrived")], watch.Look(Closed(), Shelf));
+        Assert.Empty(watch.Look(Closed(), Shelf));
+    }
+
+    [Fact]
+    public void A_coming_sound_that_fails_counts_failed_once_and_a_failed_one_that_lands_counts_arrived()
+    {
+        var watch = new ClosedWatch();
+        watch.Look(Closed(("a|de", BookDoorReason.Coming)), Shelf);
+
+        Assert.Equal([("a|de", "coming.failed")], watch.Look(Closed(("a|de", BookDoorReason.Failed)), Shelf));
+        Assert.Empty(watch.Look(Closed(("a|de", BookDoorReason.Failed)), Shelf));
+        Assert.Equal([("a|de", "failed.arrived")], watch.Look(Closed(), Shelf));
+    }
+
+    [Fact]
+    public void A_book_gone_from_the_shelf_or_open_only_in_another_language_is_no_arrival()
+    {
+        var watch = new ClosedWatch();
+        watch.Look(Closed(("a|de", BookDoorReason.Coming), ("b|de", BookDoorReason.NewerApp)), Shelf);
+
+        Assert.Empty(watch.Look(Closed(), new HashSet<string>(["b|fr"]))); // "a" was removed, and "b" is now asked in French
+    }
+
+    [Fact]
+    public void A_new_visit_shows_every_closed_book_again()
+    {
+        var watch = new ClosedWatch();
+        watch.Look(Closed(("a|de", BookDoorReason.NewerApp)), Shelf);
+
+        watch.Reset();
+
+        Assert.Equal([("a|de", "newer_app.shown")], watch.Look(Closed(("a|de", BookDoorReason.NewerApp)), Shelf));
+    }
 
     [Fact]
     public void The_Worker_takes_exactly_the_reasons_and_stages_the_app_sends()

@@ -106,7 +106,7 @@ public partial class ReadingPage
 		BookDoorReason? reason = result.Closed ?? (result.End == PackWaitEnd.Installed && result.Waited ? BookDoorReason.Coming : null);
 		if (reason is { } why && DemoReadCounting.Counts(UsageEventName.BookClosed, _demoRead))
 		{
-			string stage = BookDoorUsage.StageOf(result.End, overtaken: false);
+			string stage = BookDoorUsage.StageOf(result.End);
 			_usage.Record(UsageEventName.BookClosed, book, BookDoorUsage.Detail(why, stage), ReadIn(book), count: _services.GetRequiredService<ShelfAudioPacks>().PackLanguagesOnPhone(book));
 		}
 	}

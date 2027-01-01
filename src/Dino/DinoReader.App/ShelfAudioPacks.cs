@@ -121,6 +121,23 @@ public sealed class ShelfAudioPacks
 		return PackExpectation.For(listed, _store.LiveListingRead, true, language, own, StoryLanguages.Current().Main, rejected);
 	}
 
+	/// <summary>
+	/// Slice 801: a person's ask for a closed book's sound (a tap on its cover, the retry badge, a language change): the repair tries at once, and a remembered Cancel of that language is lifted, because the quiet runs
+	/// skip a cancelled language and the book would otherwise stay closed for good.
+	/// </summary>
+	public void AskForSound(string id, string language)
+	{
+		Repair.OnBookOpened(id, [language]);
+		string key = BundledTranslations.Key(language);
+		if (Marked().Any(cancelled => BundledTranslations.Key(cancelled) == key))
+		{
+			Start(language);
+		}
+	}
+
+	/// <summary>Slice 801: a store list is in memory, so the door rule may be asked for the whole shelf without waiting for the saved list.</summary>
+	public bool ListReadyNow => _store.ListReadyNow;
+
 	/// <summary>Slice 801: the language a book opens in: the child's pick when the phone holds the book's sound in it, else the main language. Reads the snapshot only.</summary>
 	public string OpeningLanguage(Story book) => book.SourceId is { } id ? OpeningLanguage(id) : StoryLanguages.Current().Main;
 
@@ -311,6 +328,11 @@ public sealed class ShelfAudioPacks
 	/// <summary>Slice 801: the dark cover a closed shelf book wears (its reason and how far its sound is), or null when its door is open or the phone knows no list entry to draw it from.</summary>
 	public (BookDoorReason Reason, ArrivingBook Cover)? ClosedCoverOf(string id, string? bookLanguage = null)
 	{
+		if (!_store.ListReadyNow)
+		{
+			return null; // the shelf never waits for the saved list: a cover is drawn closed once the list is in memory (the shelf is checked again then)
+		}
+
 		string language = OpeningLanguage(id);
 		if (DoorOfBook(id, bookLanguage, language, null).Reason is not { } reason || _store.ListedItem(id) is not { } item)
 		{
@@ -326,7 +348,7 @@ public sealed class ShelfAudioPacks
 		string key = BundledTranslations.Key(language);
 		StoreItem? listed = _store.ListedItem(id);
 		string? own = _opened.OwnLanguageOf(id) ?? bookLanguage ?? listed?.Language;
-		bool ownLanguage = own is not null && BundledTranslations.Key(own) == key; // the package carries the book's own language
+		bool ownLanguage = own is not null && BundledTranslations.Key(own) == key && listed?.ListedAudioIn(key) is null; // the book's own language is a pack too (Slice 720 D2); only when the store lists none for it nothing can come, and the book reads as before
 		bool onPhone = soundOnPhone ?? HasPack(language, id);
 		bool rejected = listed?.AudioIn(language) is { } pack && PackFitCheck.IsRejected(id, key, pack.Version);
 		bool failed = Repair.EntryOf(id, language)?.LastOutcome is PackOutcome.Failed or PackOutcome.Missing404;

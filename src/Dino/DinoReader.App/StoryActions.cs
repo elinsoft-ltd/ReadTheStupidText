@@ -59,7 +59,7 @@ public sealed class StoryActions(IStoryLibrary library, IServiceProvider service
 
 		if (door.CanArrive && story.SourceId is { } id)
 		{
-			packs.Repair.OnBookOpened(id, [language]);
+			packs.AskForSound(id, language);
 		}
 
 		return reason;

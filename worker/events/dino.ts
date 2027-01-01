@@ -128,7 +128,7 @@ const bookClosedDetail = (value: unknown): boolean => {
   return parts.length === 2 && oneOf(BOOK_CLOSED_REASONS, parts[0]) && oneOf(BOOK_CLOSED_STAGES, parts[1]);
 };
 
-const PREMADE_AUDIO_DETAIL_PREFIX ="premade_audio:";
+const PREMADE_AUDIO_DETAIL_PREFIX = "premade_audio:";
 
 // A fallback count's detail is "<area>:<reason>", like "premade_audio:partial" (Slice 273): both halves come from closed lists.
 const fallbackDetail = (value: unknown): boolean => {

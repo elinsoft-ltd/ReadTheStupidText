@@ -61,6 +61,33 @@ public sealed class BookDoorWiringTests
         Assert.Contains("RefreshClosedCovers();", App("GalleryPage.xaml.cs"));
 
     [Fact]
+    public void The_shelf_never_waits_for_the_saved_list_and_a_tap_lifts_a_remembered_cancel()
+    {
+        string packs = App("ShelfAudioPacks.cs");
+        int cover = packs.IndexOf("public (BookDoorReason Reason, ArrivingBook Cover)? ClosedCoverOf", StringComparison.Ordinal);
+        Assert.True(packs.IndexOf("!_store.ListReadyNow", cover, StringComparison.Ordinal) is > 0 and var ready && ready < packs.IndexOf("DoorOfBook(", cover, StringComparison.Ordinal));
+        Assert.Contains("!packs.ListReadyNow", App("GalleryPage.Arrivals.cs"));
+
+        // every ask for a closed book's sound goes through AskForSound, which starts the language again when the grown-up had cancelled it
+        Assert.Contains("Start(language);", packs[packs.IndexOf("public void AskForSound", StringComparison.Ordinal)..]);
+        foreach (string file in new[] { "StoryActions.cs", "GalleryPage.Arrivals.cs", "ArrivingCover.cs", "Reading/StoryLanguageChoice.cs" })
+        {
+            string source = App(file);
+            Assert.Contains("AskForSound(", source);
+            Assert.DoesNotContain("Repair.OnBookOpened(", source);
+        }
+    }
+
+    [Fact]
+    public void A_cover_of_a_book_whose_sound_needs_a_newer_app_says_so()
+    {
+        string source = App("ArrivingCover.cs");
+
+        Assert.Contains("closed?.Reason == BookDoorReason.NewerApp", source);
+        Assert.Contains("AppResources.Update_Title", source);
+    }
+
+    [Fact]
     public void The_door_rule_does_no_file_or_network_work_on_the_shelf_path()
     {
         string source = App("ShelfAudioPacks.cs");

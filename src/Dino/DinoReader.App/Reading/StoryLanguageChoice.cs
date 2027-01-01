@@ -202,7 +202,7 @@ public partial class ReadingPage
 
 		if (BookDoorAnswer.Closed(reason).CanArrive && story.SourceId is { } id)
 		{
-			packs.Repair.OnBookOpened(id, [language]);
+			packs.AskForSound(id, language);
 		}
 
 		_usage.Record(UsageEventName.BookClosed, story, BookDoorUsage.Detail(reason, BookDoorUsage.Tap), language, count: packs.PackLanguagesOnPhone(story));
