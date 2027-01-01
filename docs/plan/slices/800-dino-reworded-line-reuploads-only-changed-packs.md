@@ -56,6 +56,13 @@ Rejected:
 
 **The 240 minute limit.** Unchanged packs no longer use the book loop's upload time. The loop already stops starting books at 180 minutes and the next run goes on, so a change to every language's clips still needs more than one run, as today.
 
+**Part A built (PR #2982, 2027-01-01).** `ReaderFields.cs` and the `reader-fields` command are new; the pack record gained `zipSchema`; the listed older numbers are every proven one from 2, newest 10.
+
+- Reviews: one high (cloud), 0 important, 6 small (5 fixed, 1 skipped); one medium over the fixes, 0 important, 2 small.
+- Small, left open: several `reader-fields` refusal paths have no test (real coverage problems, a same-size changed clip, a refused language's old `book.json` entry, the widened catch); a failure inside a frozen reader shows only `TargetInvocationException` (`ReaderFields.cs`).
+- Proof on the real books with the number raised to 5 locally (not committed): `reader-fields` changed 0 of 660 packs' version, hash, size, listening length or track, only `schema` and `zipSchema`; 390 packs list 4, 3, 2, 150 list 4, 3 and 120 list 4; `check-schema`, `check-hidden-packs`, `check-audio` passed; `publish-store-books.mjs --audio-behind` against the live bucket printed nothing.
+- Not verified: where a checkout holds only the LFS pointer of a zip, "the sound is unchanged" is proven by the stored zip size alone, so a same-size regeneration would pass. The real raise against the live `/api/stories` is still open (Verification, last line); the `--refresh-readers` dry run belongs to part B.
+
 **Not in this slice:** the Slice 795 upload now running. A pack it has already published stays as it is.
 
 **Verification:**
