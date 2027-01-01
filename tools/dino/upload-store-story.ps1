@@ -50,7 +50,7 @@ if ($CheckOnly) {
     Copy-Item -LiteralPath (Join-Path $folder 'meta.json') -Destination $copy
     try { Invoke-HiddenPackGuard $copy } finally { Remove-Item -LiteralPath $copy -Force -ErrorAction SilentlyContinue }
     Write-Host "Hidden-language guard passed; -CheckOnly, nothing uploaded."
-  } else { Write-Host "No built folder $folder: the hidden-language guard did not run; -CheckOnly, nothing uploaded." }
+  } else { Write-Host "No built folder ${folder}: the hidden-language guard did not run; -CheckOnly, nothing uploaded." }
   return
 }
 if (-not (Test-Path (Join-Path $folder 'meta.json'))) { throw "No meta.json in $folder; build the store folder first." }
