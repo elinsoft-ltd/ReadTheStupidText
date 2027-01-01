@@ -76,7 +76,12 @@ name: Store search finds a story and Back leaves it first
     timeout: 8000
 - assertVisible:
     id: StoreHome
-# The same field is on All books.
+# The same field is on All books. Its row is low on the home, under the shelves, so it is off screen on a phone.
+- scrollUntilVisible:
+    element:
+      id: StoreAllBooks
+    direction: DOWN
+    timeout: 30000
 - tapOn:
     id: StoreAllBooks
     waitToSettleTimeoutMs: 300

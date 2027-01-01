@@ -1,6 +1,9 @@
 using DinoReader.Core;
 using DinoReader.Resources.Strings;
 using Microsoft.Maui.Controls.Shapes;
+using Sirous.Reading.Application;
+using FallbackArea = Sirous.Reading.Application.Usage.FallbackArea;
+using FallbackReason = Sirous.Reading.Application.Usage.FallbackReason;
 
 namespace DinoReader;
 
@@ -333,7 +336,7 @@ public partial class StorePage
 	// A tapped result: the keyboard goes down so what was tapped is in full view.
 	private void HideSearchKeyboard()
 	{
-		_ = SearchEntry.HideSoftInputAsync(CancellationToken.None);
+		BackgroundWork.Run(FallbackArea.Store, () => SearchEntry.HideSoftInputAsync(CancellationToken.None), FallbackReason.StoreFailed);
 		SearchEntry.Unfocus();
 	}
 }

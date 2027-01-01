@@ -304,6 +304,17 @@ public class StoreSearchUsageTests
         Assert.Contains("SearchEntry.HideSoftInputAsync(", SourceText.BodyOf(page, "HideSearchKeyboard"));
     }
 
+    // The search pill draws the only frame: the field inside it has no underline (Android) and no border (iOS, Windows).
+    [Fact]
+    public void The_search_field_has_no_platform_frame()
+    {
+        Assert.Contains("<local:BorderlessEntry x:Name=\"SearchEntry\"", SourceText.Read("src/Dino/DinoReader.App/StorePage.xaml"));
+        string field = SourceText.Read("src/Dino/DinoReader.App/BorderlessEntry.cs");
+        Assert.Contains("handler.PlatformView.Background = null;", field);
+        Assert.Contains("UITextBorderStyle.None", field);
+        Assert.Contains("TextControlBorderThemeThicknessFocused", field);
+    }
+
     [Fact]
     public void Back_closes_an_open_language_list_and_stays_in_the_search()
     {
