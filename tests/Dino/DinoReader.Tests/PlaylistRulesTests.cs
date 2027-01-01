@@ -42,6 +42,18 @@ public class PlaylistRulesTests
     }
 
     [Fact]
+    public void A_closed_book_is_not_counted_as_playable_but_can_still_be_added_Slice801()
+    {
+        IReadOnlyList<ShelfEntry> shelf = [new("a", false), new("b", false, Closed: true)];
+
+        Assert.Equal(new PlaylistCounts(2, 1), PlaylistRules.Counts(Mine("a", "b"), shelf));
+        Assert.Equal(["a"], PlaylistRules.PlayableIds(Mine("a", "b"), shelf));
+        Assert.True(PlaylistRules.Counts(Mine("b"), shelf).NothingToPlay);
+        Assert.Equal(BookPlayState.Closed, PlaylistRules.Rows(Mine("b"), shelf)[0].State);
+        Assert.Equal(["b"], PlaylistRules.Addable(Mine("a"), shelf));
+    }
+
+    [Fact]
     public void Built_in_follows_the_shelf_and_cannot_be_changed_except_its_music()
     {
         Playlist all = PlaylistRules.BuiltIn("All books on the shelf", Shelf, musicOn: true);

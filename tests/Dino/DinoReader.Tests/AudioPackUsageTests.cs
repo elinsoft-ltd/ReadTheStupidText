@@ -66,8 +66,36 @@ public sealed class AudioPackUsageTests
     [InlineData(DeviceVoiceReason.PackFailed, "device:pack_failed")]
     [InlineData(DeviceVoiceReason.TextMismatch, "device:text_mismatch")]
     [InlineData(DeviceVoiceReason.ClipMissing, "device:clip_missing")]
+    [InlineData(DeviceVoiceReason.NewerApp, "device:newer_app")]
+    [InlineData(DeviceVoiceReason.Delisted, "device:delisted")]
     public void A_device_voice_read_names_its_reason(DeviceVoiceReason reason, string expected) =>
         Assert.Equal(expected, AudioPackUsage.ReadVoice(clipPieces: 0, devicePieces: 5, reason).Detail);
+
+    // Slice 801: a read that goes on without sound says why the store could not give it one.
+    [Fact]
+    public void A_read_without_a_pack_names_a_newer_app_or_a_delisted_book_instead_of_no_pack()
+    {
+        StoreItem newer = Listed(new AudioPackInfo(1, 1000, "https://x/p.zip") { Schema = new BookSchema(ReaderSchema.Version + 1, []) });
+        StoreItem usable = Listed(CurrentReader.Pack(1, 1000, "https://x/p.zip"));
+
+        Assert.Equal(DeviceVoiceReason.NewerApp, AudioPackUsage.WhyNoPack(newer, listKnown: true, "de"));
+        Assert.Equal(DeviceVoiceReason.Delisted, AudioPackUsage.WhyNoPack(null, listKnown: true, "de"));
+        Assert.Equal(DeviceVoiceReason.NoPack, AudioPackUsage.WhyNoPack(null, listKnown: false, "de")); // no list known: nobody can say the store dropped it
+        Assert.Equal(DeviceVoiceReason.NoPack, AudioPackUsage.WhyNoPack(usable, listKnown: true, "de"));
+        Assert.Equal(DeviceVoiceReason.NoPack, AudioPackUsage.WhyNoPack(newer, listKnown: true, "fr"));
+    }
+
+    [Theory]
+    [InlineData(DeviceVoiceReason.NewerApp, "newer_app")]
+    [InlineData(DeviceVoiceReason.Delisted, "delisted")]
+    public void A_silent_piece_of_such_a_read_reports_the_same_word_and_the_whole_read_is_no_fallback(DeviceVoiceReason reason, string expected)
+    {
+        Assert.Equal(expected, ClipMisses.SilentPieceReasonFor(shelfBook: true, reason, misses: null));
+        Assert.Null(AudioPackUsage.ReadVoice(clipPieces: 0, devicePieces: 5, reason).FallbackReason); // as no_pack: there was no pack this app could use
+    }
+
+    private static StoreItem Listed(AudioPackInfo german) =>
+        new("pigs", "Pigs", "en", 1, 1, 5, 3, null, "https://x/pigs", Audio: new Dictionary<string, AudioPackInfo> { ["de"] = german });
 
     [Theory]
     [InlineData(PackFailureKind.Network, "failed:network")]

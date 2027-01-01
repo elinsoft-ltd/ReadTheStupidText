@@ -30,6 +30,7 @@ internal sealed class PlaylistsTab : ContentView, ICornerTabView
 	private readonly PlaylistStore _store;
 	private readonly IStoryLibrary _library;
 	private readonly BookSales _sales;
+	private readonly ShelfAudioPacks _packs;
 	private const double PagePadding = 16;
 	private readonly VerticalStackLayout _body = new() { Spacing = 12, Padding = new Thickness(0, 4, 0, 24), HorizontalOptions = LayoutOptions.Center };
 	private readonly ScrollView _list;
@@ -42,11 +43,12 @@ internal sealed class PlaylistsTab : ContentView, ICornerTabView
 	private bool _editorOpen;
 	private Size _window;
 
-	public PlaylistsTab(PlaylistStore store, IStoryLibrary library, BookSales sales)
+	public PlaylistsTab(PlaylistStore store, IStoryLibrary library, BookSales sales, ShelfAudioPacks packs)
 	{
 		_store = store;
 		_library = library;
 		_sales = sales;
+		_packs = packs;
 		_redraw = new LatestWinsQueue<bool>((a, b) => a | b, RedrawAsync, ReportFailure);
 		_list = new ScrollView { Content = _body };
 		Content = _list;
@@ -87,6 +89,8 @@ internal sealed class PlaylistsTab : ContentView, ICornerTabView
 		_appeared = true;
 		_store.Changed -= OnStoreChanged; // never twice
 		_store.Changed += OnStoreChanged;
+		_packs.Changed -= OnDoorsChanged;
+		_packs.Changed += OnDoorsChanged; // Slice 801: a sound that landed or failed opens or closes a book, so the counts are read again
 		Refresh();
 		_open?.HostAppearing();
 	}
@@ -97,6 +101,7 @@ internal sealed class PlaylistsTab : ContentView, ICornerTabView
 		CloseEditor(); // an unsaved edit is dropped when the tab goes away (the lock included)
 		CloseSubPage();
 		_store.Changed -= OnStoreChanged;
+		_packs.Changed -= OnDoorsChanged;
 	}
 
 	/// <summary>Slice 598 item 8: the music list page takes the tab's place (the same hosting path as the Settings tab's sub-pages).</summary>
@@ -175,8 +180,8 @@ internal sealed class PlaylistsTab : ContentView, ICornerTabView
 			return; // the tab went away while the file loaded, or the file could not be read: an editor opened on a guess would save over it
 		}
 
-		List<ShelfEntry> shelf = [.. stories.Select(story => new ShelfEntry(story.Id, _sales.IsLocked(story)))];
-		Playlist draft = playlist ?? PlaylistRules.Create(string.Empty, state.Playlists, () => Guid.NewGuid().ToString("N"));
+		List<ShelfEntry> shelf = ShelfOf(stories);
+		Playlist draft =playlist ?? PlaylistRules.Create(string.Empty, state.Playlists, () => Guid.NewGuid().ToString("N"));
 		if (playlist is { IsBuiltIn: true })
 		{
 			draft = state.WithBuiltIn(AppResources.Playlists_AllBooksName, shelf).First(p => p.IsBuiltIn);
@@ -206,6 +211,12 @@ internal sealed class PlaylistsTab : ContentView, ICornerTabView
 
 	private void OnStoreChanged() => Refresh();
 
+	private void OnDoorsChanged(object? sender, EventArgs e) => Refresh();
+
+	// Slice 801: a closed book is not counted as playable, and asking costs nothing: no sound is fetched and no Cancel is lifted.
+	private List<ShelfEntry> ShelfOf(IReadOnlyList<Story> stories) =>
+		[.. stories.Select(story => new ShelfEntry(story.Id, _sales.IsLocked(story), _packs.IsClosed(story)))];
+
 	private async Task<bool> RedrawAsync(bool _)
 	{
 		PlaylistState state = await _store.LoadAsync();
@@ -226,7 +237,7 @@ internal sealed class PlaylistsTab : ContentView, ICornerTabView
 			return;
 		}
 
-		List<ShelfEntry> shelf = [.. stories.Select(story => new ShelfEntry(story.Id, _sales.IsLocked(story)))];
+		List<ShelfEntry> shelf = ShelfOf(stories);
 		_body.Children.Clear();
 		_body.Children.Add(new Label { Text = AppResources.Playlists_Sub, FontSize = 14, TextColor = DinoTokens.Get(DinoTokens.Body) });
 		_body.Children.Add(MusicListRow());

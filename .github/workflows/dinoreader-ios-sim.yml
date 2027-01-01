@@ -1012,6 +1012,25 @@ jobs:
             fi
           fi
 
+      # Slice 801: what the closed-book, reading-sound and silent-piece-beat flows did, in order. The unified log keeps only its last lines, so a flow early in the run is not in it. Job log only; runs after a failed flow too and never fails the run.
+      - name: Closed book log lines
+        if: ${{ always() && steps.flow.outcome != 'skipped' && (contains(env.FLOW, 'closed-book') || contains(env.FLOW, 'reading-sound') || contains(env.FLOW, 'silent-piece-beat')) }}
+        timeout-minutes: 5
+        run: |
+          set -uo pipefail
+          if [ -z "${SIM_UDID:-}" ] || [ -z "${BUNDLE_ID:-}" ]; then
+            echo "No simulator or app was set up: nothing to show."
+            exit 0
+          fi
+          DATA="$(xcrun simctl get_app_container "$SIM_UDID" "$BUNDLE_ID" data 2>&1)" || { echo "::warning::no data container: $DATA"; exit 0; }
+          HOOKS="$DATA/Library/test-hook.log"
+          if [ ! -f "$HOOKS" ]; then
+            echo "::warning::no Library/test-hook.log in the app's data folder: no hook line was ever written."
+            exit 0
+          fi
+          echo "== closed-book and reading-sound lines of $HOOKS (last 600)"
+          grep -E 'HOOK|\[CoverRetry\]|\[ShelfArriving\]|\[BookSheet\]|\[Tap\]|pack repair|shelf audio|\[AudioPack\]|\[Usage\] fallback' "$HOOKS" | tail -n 600 || echo "(none)"
+
       # Slice 400 item 3: the Debug per-page layout trace (LayoutPassTrace) writes `[Layout] slow page=<Page> passes=<n> ms=<ms>` lines to layout-trace.log in the app's data folder; copy it out of the container. Job log only, no artifact.
       - name: Layout trace lines
         if: ${{ always() && (inputs.release_spans || contains(env.FLOW, 'layout-walk') || contains(env.FLOW, 'subscription-flip')) }}

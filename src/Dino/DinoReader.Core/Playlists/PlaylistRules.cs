@@ -87,7 +87,7 @@ public static class PlaylistRules
         return result;
     }
 
-    /// <summary>The playlist's books with what each is now: on the grown-up shelf and not lapsed plays, anything else is skipped.</summary>
+    /// <summary>The playlist's books with what each is now: on the grown-up shelf, not lapsed and with an open door plays; a closed one is passed over for now; anything else is skipped.</summary>
     public static List<PlaylistRow> Rows(Playlist playlist, IReadOnlyList<ShelfEntry> shelf)
     {
         var byId = new Dictionary<string, ShelfEntry>();
@@ -96,8 +96,11 @@ public static class PlaylistRules
             byId.TryAdd(entry.Id, entry);
         }
 
-        return [.. playlist.BookIds.Select(id => new PlaylistRow(id, byId.TryGetValue(id, out ShelfEntry entry) && !entry.Lapsed ? BookPlayState.Plays : BookPlayState.Skipped))];
+        return [.. playlist.BookIds.Select(id => new PlaylistRow(id, StateOf(byId, id)))];
     }
+
+    private static BookPlayState StateOf(IReadOnlyDictionary<string, ShelfEntry> shelf, string id) =>
+        !shelf.TryGetValue(id, out ShelfEntry entry) || entry.Lapsed ? BookPlayState.Skipped : entry.Closed ? BookPlayState.Closed : BookPlayState.Plays;
 
     public static PlaylistCounts Counts(Playlist playlist, IReadOnlyList<ShelfEntry> shelf)
     {

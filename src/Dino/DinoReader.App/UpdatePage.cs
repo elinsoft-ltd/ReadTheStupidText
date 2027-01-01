@@ -67,9 +67,12 @@ public sealed class UpdatePage : ContentPage
 		? AppResources.Get(IosUpdateTarget.For(Sirous.Reading.Mobile.Shared.Crashes.CrashGate.Channel).TextKey)
 		: AppResources.Update_Button;
 
-	private async Task UpdateAsync()
+	private Task UpdateAsync() => GatedUpdateAsync(_gate, Navigation);
+
+	/// <summary>The grown-up gate, then the store's update: the one way the app sends a person to update (the forced-update page and, Slice 801, the cover of a book whose sound needs a newer app). It never skips the gate.</summary>
+	public static async Task GatedUpdateAsync(GrownUpGate gate, INavigation navigation)
 	{
-		if (await _gate.RequestAsync(Navigation, GateOrigin.Other))
+		if (await gate.RequestAsync(navigation, GateOrigin.Other))
 		{
 			await StoreUpdater.StartUpdateAsync();
 		}

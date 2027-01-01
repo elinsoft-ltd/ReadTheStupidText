@@ -15,14 +15,16 @@ public sealed record Playlist(string Id, string Name, bool MusicOn, IReadOnlyLis
     public bool IsBuiltIn => Id == AllBooksId;
 }
 
-/// <summary>One book on the grown-up's shelf as playlists see it: its id, and whether a lapsed subscription locks it (it stays on the grown-up shelf but is never read).</summary>
-public readonly record struct ShelfEntry(string Id, bool Lapsed);
+/// <summary>One book on the grown-up's shelf as playlists see it: its id, whether a lapsed subscription locks it (it stays on the grown-up shelf but is never read), and whether its door is closed for now
+/// (Slice 801: its sound is not on the phone; it can still be put in a playlist).</summary>
+public readonly record struct ShelfEntry(string Id, bool Lapsed, bool Closed = false);
 
-/// <summary>What a playlist's book is now: read, or skipped (no longer on the shelf, or lapsed).</summary>
+/// <summary>What a playlist's book is now: read, skipped (no longer on the shelf, or lapsed), or passed over while its door is closed.</summary>
 public enum BookPlayState
 {
     Plays,
     Skipped,
+    Closed,
 }
 
 /// <summary>One row of a playlist as the editor shows it.</summary>

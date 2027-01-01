@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { declarations, inheritors, main, ownTests, testCommand } from './dino-own-tests.mjs';
+import { declarations, inheritors, main, ownTests, testArgs } from './dino-own-tests.mjs';
 
 const CORE = 'src/Dino/DinoReader.Core/';
 const TESTS = 'tests/Dino/DinoReader.Tests/';
@@ -158,10 +158,19 @@ test('inheritors ignores a type that only has the same name as a root', () => {
 });
 
 test('no class means no dotnet test command, never an empty filter', () => {
-    assert.equal(testCommand('dino', []), null);
-    assert.equal(testCommand('dino', ['DinoReader.Tests.A'], 'Release'),
-        'dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --filter-class "DinoReader.Tests.A" --configuration Release');
-    assert.match(testCommand('shared', ['N.A']), /Shared\.Tests\.csproj --filter-class "N\.A"$/);
+    assert.equal(testArgs('dino', []), null);
+    assert.deepEqual(testArgs('dino', ['DinoReader.Tests.A'], 'Release'),
+        ['test', 'tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj', '--filter-class', 'DinoReader.Tests.A', '--configuration', 'Release']);
+    assert.deepEqual(testArgs('shared', ['N.A']), ['test', 'tests/Shared/Shared.Tests/Shared.Tests.csproj', '--filter-class', 'N.A']);
+});
+
+test('a pick too long for the Windows shell still starts dotnet', (t) => {
+    const names = Array.from({ length: 300 }, (_, i) => `Quite${i}LongClassNameForOneTestTests`);
+    const { root } = gitRepo(t, { [`${CORE}Busy.cs`]: src('public class Busy { }'), ...Object.fromEntries(names.map((n) => [`${TESTS}${n}.cs`, testClass(n, 'new Busy();')])) });
+    const run = spawnSync(process.execPath, [fileURLToPath(new URL('./dino-own-tests.mjs', import.meta.url)), '--root', root, '--run', `${CORE}Busy.cs`], { encoding: 'utf8' });
+    const shown = run.stdout.split(/\r?\n/).find((l) => l.startsWith('> dotnet test '));
+    assert.ok(shown?.length > 8191, 'the pick is longer than the shell takes');
+    assert.doesNotMatch(run.stdout + run.stderr, /command line is too long|did not start/);
 });
 
 /** A real git folder, to run the program the way CI and the PC do. */
@@ -332,9 +341,9 @@ test('a shared interface pulls in its implementers only when it has a method wit
 });
 
 test('a shared file picked for Shared.Windows.Tests alone starts no dotnet test with an empty filter for the others', () => {
-    assert.equal(testCommand('shared', []), null);
-    assert.equal(testCommand('sharedwindows', []), null);
-    assert.match(testCommand('sharedwindows', ['Shared.Windows.Tests.A']), /Shared\.Windows\.Tests\.csproj --filter-class "Shared\.Windows\.Tests\.A"$/);
+    assert.equal(testArgs('shared', []), null);
+    assert.equal(testArgs('sharedwindows', []), null);
+    assert.deepEqual(testArgs('sharedwindows', ['Shared.Windows.Tests.A']), ['test', 'tests/Shared/Shared.Windows.Tests/Shared.Windows.Tests.csproj', '--filter-class', 'Shared.Windows.Tests.A']);
 });
 
 test('Windows-only classes are never run, and never reported as passed, on another system', (t) => {

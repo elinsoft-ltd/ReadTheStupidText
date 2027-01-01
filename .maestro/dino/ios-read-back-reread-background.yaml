@@ -2,8 +2,8 @@
 # Platform-neutral ids; the hooks are sent per platform. The first launch passes launch arguments (both platforms). Every later hook goes to the running app: on Android as launchApp with stopApp: false, on iOS
 # as openLink on the app's dino-test:// URL (iOS reads launch arguments only once, so a later launchApp would restart the app and replace the Back and background lifecycle under test with cold starts).
 # It runs on the Android emulator (parity) and on the CI iOS simulator (dinoreader-ios-sim.yml, which copies it with the dev appId swapped for the bundle id and the expect-log lines removed).
-# Offline: test-store mode=offline stops the shelf installing premade audio packs from the live store mid-run, so the read is the app's own (a piece with no clip is shown for a beat) on every iteration.
-# expect-log: HOOK test-store ok offline
+# test-store mode=ok (its list has no English sound for the book; with mode=offline no list is known and the book stays closed, Slice 801) stops the shelf installing premade audio packs from the live store mid-run, so the read is the app's own (a piece with no clip is shown for a beat) on every iteration.
+# expect-log: HOOK test-store ok ok
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK open-book opened page=1
 # expect-log: [Reading] left the page, read stopped
@@ -14,7 +14,7 @@ name: Read, Back, read again, change page, background and return, three times
     # No clearState: the app keeps its data (nothing here needs a clean install).
     arguments:
       cmd: test-store
-      mode: offline
+      mode: ok
 - runFlow:
     when:
       platform: Android

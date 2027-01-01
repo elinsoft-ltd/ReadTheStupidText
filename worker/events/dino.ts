@@ -3,7 +3,7 @@
 
 import { STORY_ID_PATTERN } from "../download-keys.mjs";
 import {
-  AUDIO_PACK_OUTCOMES, BOOK_SOURCES, BOOK_UPDATE_RESULTS, BOOK_UPDATE_VERSION, CONTROLS, FALLBACK_AREAS, FALLBACK_BOOK_AREA, FALLBACK_BOOK_REASONS, FALLBACK_GROUPS_REASON, FALLBACK_GROUP_PATTERN, FALLBACK_REASONS, FALLBACK_STORE_AREA, FALLBACK_STORE_BOOK_REASON, FALLBACK_STORE_CODE_DETAILS,
+  AUDIO_PACK_OUTCOMES, BOOK_CLOSED_REASONS, BOOK_CLOSED_STAGES, BOOK_SOURCES, BOOK_UPDATE_RESULTS, BOOK_UPDATE_VERSION, CONTROLS, FALLBACK_AREAS, FALLBACK_BOOK_AREA, FALLBACK_BOOK_REASONS, FALLBACK_GROUPS_REASON, FALLBACK_GROUP_PATTERN, FALLBACK_REASONS, FALLBACK_STORE_AREA, FALLBACK_STORE_BOOK_REASON, FALLBACK_STORE_CODE_DETAILS,
   PRICES_MAX_CODE, PRICES_MAX_TRY, PRICES_SHOWN_SOURCES,
   INSTALL_AGES, INTRO_ACTIONS, INTRO_ENDS, INTRO_STARTS, INTRO_STEPS, LAUNCH_NUMBERS, LISTEN_NUMBERS, MAX_COUNT, MAX_SECONDS, MAX_SEQ, MAX_SINCE_LAUNCH, MIN_SAMPLE_RATE,
   NEW_BOOKS_SOURCES, NOTIFY_ASK_ANSWERS, NOTIFY_ASK_WHERE, NO_BOOK, NO_CONTEXT_FIELD, NO_COUNT, NO_DETAIL, NO_LANGUAGE, NO_SCREEN, NO_SEQ, NO_SESSION, OLD_INSTALL_AGES, OLD_LAUNCH_NUMBERS, OWN_BOOK, OWN_BOOK_KINDS, PACK_WAIT_ENDS, PAGE_BUCKETS, TOUR_STEPS,
@@ -120,6 +120,12 @@ const storyLanguagesDetail = (value: unknown): boolean => {
 const bookUpdateDetail = (value: unknown): boolean => {
   const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
   return parts.length === 3 && oneOf(BOOK_UPDATE_RESULTS, parts[0]) && matches(BOOK_UPDATE_VERSION, parts[1]) && matches(BOOK_UPDATE_VERSION, parts[2]);
+};
+
+// Slice 801: a closed store book's detail is "<reason>.<stage>", like "newer_app.shown"; both halves come from closed lists.
+const bookClosedDetail = (value: unknown): boolean => {
+  const parts = typeof value === "string" ? value.split(".") : [];
+  return parts.length === 2 && oneOf(BOOK_CLOSED_REASONS, parts[0]) && oneOf(BOOK_CLOSED_STAGES, parts[1]);
 };
 
 const PREMADE_AUDIO_DETAIL_PREFIX = "premade_audio:";
@@ -270,6 +276,8 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   audio_pack_download: { sources: [SHELF_SOURCE], detail: detailIn(AUDIO_PACK_OUTCOMES), counts: true, deviceCount: false },
   // Slice 720: a read stopped waiting for its sound pack; `count` is the whole seconds it waited (double3); no `deviceCount`.
   pack_wait: { sources: [SHELF_SOURCE], detail: detailIn(PACK_WAIT_ENDS), counts: true, deviceCount: false },
+  // Slice 801: a store book kept closed (reason.stage); `count` is how many sound languages the phone holds for it (double3); no `deviceCount`.
+  book_closed: { sources: [SHELF_SOURCE], detail: bookClosedDetail, counts: true, deviceCount: false },
   // Slice 313: a shelf book was behind the store; one count per book and outcome (result:from:to).
   book_update: { sources: [SHELF_SOURCE], detail: bookUpdateDetail },
   // Slice 273: a feature fell back (area:reason); about a book or about no book. Its `count` is how many times in that session.
