@@ -40,10 +40,11 @@ The script that last test runs, `.github/scripts/ios-sim-replace.sh`, also makes
 
 ## Work
 
-1. [ ] `save-guard-and-lineup.test.mjs`: every folder from `tmp` is listed and removed in `after`.
-2. [ ] `picture-log.test.mjs`, `picture-files.test.mjs`, `illustrator-usage.test.mjs`: the same.
-3. [ ] `collect.test.mjs`, `build-preview.test.mjs`: the same.
-4. [ ] `ios-sim-replace.test.mjs`: the same, plus `TMPDIR` for the script.
+1. [ ] Probe (the smallest run that shows it): run each of the seven files as in *Verification* before any change. Write here what each one leaves in its folder, and any test that fails only because of the moved temp folder.
+2. [ ] `save-guard-and-lineup.test.mjs`: every folder from `tmp` is listed and removed in `after`.
+3. [ ] `picture-log.test.mjs`, `picture-files.test.mjs`, `illustrator-usage.test.mjs`: the same.
+4. [ ] `collect.test.mjs`, `build-preview.test.mjs`: the same.
+5. [ ] `ios-sim-replace.test.mjs`: the same, plus `TMPDIR` for the script.
 
 ## Verification
 
