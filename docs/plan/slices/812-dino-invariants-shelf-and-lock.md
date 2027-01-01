@@ -9,7 +9,7 @@
 
 **Analytics:** none: a document and tests, nothing a user sees changes.
 
-**Touches:** `docs/invariants/dino-reader.md` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/InvariantTests.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/CLAUDE.md` (under 20 lines)
+**Touches:** `docs/invariants/dino-reader.md` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/InvariantTests.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 
 #### The owner's words (2027-01-01)
 
