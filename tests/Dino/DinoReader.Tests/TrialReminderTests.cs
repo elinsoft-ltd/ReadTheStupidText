@@ -271,6 +271,125 @@ public class TrialReminderTests
     }
 
     [Fact]
+    public void The_Android_restart_receiver_is_off_unless_a_reminder_waits()
+    {
+        string app = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App");
+        string source = File.ReadAllText(Path.Combine(app, "Platforms", "Android", "TrialReminder.android.cs"));
+        Assert.Matches(@"\[BroadcastReceiver\(Enabled = false, Exported = true\)\]\s*\[IntentFilter\(\[Intent\.ActionBootCompleted", source);
+        Assert.Matches(@"SetAndAllowWhileIdle\([^\r\n]*\r?\n\s*SetRestartReceiver\(waits: true\);", source); // on once the alarm is set
+        Assert.Contains("SetRestartReceiver(waits: false);", MethodBody(source, "public static partial Task CancelAsync()"));
+        Assert.Contains("SetRestartReceiver(waits: false);", MethodBody(source, "internal static void ClearFired()"));
+        Assert.Contains("SetRestartReceiver(waits: false);", MethodBody(source, "static partial void SwitchOffIdleRestartReceiver()")); // an overdue notice after a restart, or nothing set again
+        string host = File.ReadAllText(Path.Combine(app, "Purchases", "TrialReminderHost.cs"));
+        Assert.Matches(@"await RunAsync\(force\);\s*TrialReminderPlatform\.Settle\(\);", host); // after every run, whatever it did
+    }
+
+    [Fact]
+    public void A_device_read_that_waits_for_the_Worker_keeps_the_reminder_of_a_confirmed_trial()
+    {
+        ReminderMark armed = ReminderMark.Empty.Arm(End);
+        var held = new ScheduledReminder(Due, End);
+        Assert.Equal((ReminderAction.Keep, ReminderWhy.Fine), Pair(TrialReminder.Decide(Facts(Trial(confirmed: false), scheduled: held, mark: armed))));
+        Assert.Equal((ReminderAction.Keep, ReminderWhy.Fine), Pair(TrialReminder.Decide(Facts(Trial(End.AddDays(-2), confirmed: false), scheduled: held, mark: armed)))); // the device's own guess of the end moves nothing
+    }
+
+    [Fact]
+    public void A_restart_offline_sets_the_reminder_of_a_confirmed_trial_again()
+    {
+        ReminderMark armed = ReminderMark.Parse(ReminderMark.Empty.Arm(End).Serialize());
+        ReminderPlan plan = TrialReminder.Decide(Facts(Trial(confirmed: false), mark: armed)); // the restart lost the alarm, no answer came yet
+        Assert.Equal((ReminderAction.Set, ReminderWhy.New), Pair(plan));
+        Assert.Equal(Due, plan.At);
+        Assert.Equal(End, plan.FirstPayment);
+        Assert.Equal(ReminderAction.ShowLate, TrialReminder.Decide(Facts(Trial(confirmed: false), now: Due.AddHours(2), mark: armed)).Action); // the phone was off over the morning
+    }
+
+    [Fact]
+    public void A_trial_the_store_never_confirmed_sets_nothing_whatever_the_mark_holds()
+    {
+        ReminderMark counted = ReminderMark.Empty.Take(TrialReminderDetail.Cancelled, End).Mark; // knows the end, but no reminder was ever set for it
+        Assert.Equal((ReminderAction.None, ReminderWhy.NotConfirmed), Pair(TrialReminder.Decide(Facts(Trial(confirmed: false), mark: counted))));
+        Assert.Equal(ReminderAction.None, TrialReminder.Decide(Facts(Trial(End.AddDays(60), confirmed: false), now: End.AddDays(54), mark: ReminderMark.Empty.Arm(End))).Action); // the mark's own trial has passed
+        Assert.Equal(ReminderAction.None, TrialReminder.Decide(Facts(null, mark: ReminderMark.Empty.Arm(End))).Action);
+    }
+
+    [Fact]
+    public void The_Workers_answer_and_the_persons_choice_win_over_the_end_the_mark_holds()
+    {
+        ReminderMark armed = ReminderMark.Empty.Arm(End);
+        var held = new ScheduledReminder(Due, End);
+        foreach (SubscriptionState state in new[] { SubscriptionState.Expired, SubscriptionState.Active, SubscriptionState.InGrace })
+        {
+            Assert.Equal((ReminderAction.Remove, ReminderWhy.NotATrial), Pair(TrialReminder.Decide(Facts(new SubscriptionRecord(state, End, Start, null, true), scheduled: held, mark: armed))));
+        }
+
+        ReminderPlan moved = TrialReminder.Decide(Facts(Trial(End.AddDays(1)), scheduled: held, mark: armed)); // the Worker confirmed another end
+        Assert.Equal((ReminderAction.Move, ReminderWhy.Moved), Pair(moved));
+        Assert.Equal(End.AddDays(1), moved.FirstPayment);
+        Assert.Equal((ReminderAction.Remove, ReminderWhy.NotAllowed), Pair(TrialReminder.Decide(Facts(Trial(confirmed: false), allowed: false, scheduled: held, mark: armed))));
+        Assert.Equal((ReminderAction.Remove, ReminderWhy.Cancelled), Pair(TrialReminder.Decide(Facts(Trial(confirmed: false), scheduled: held, mark: armed, renewOff: true))));
+    }
+
+    [Fact]
+    public void A_trial_the_Worker_ended_never_comes_back_at_the_next_unconfirmed_read()
+    {
+        ReminderMark armed = ReminderMark.Empty.Arm(End).Take(TrialReminderDetail.Set, End).Mark;
+        ReminderMark after = armed.After(new SubscriptionRecord(SubscriptionState.Expired, End, Start, null, true));
+        Assert.False(after.Armed);
+        Assert.True(after.Has(TrialReminderDetail.Set)); // counted once, still
+        Assert.Equal(ReminderAction.None, TrialReminder.Decide(Facts(Trial(confirmed: false), mark: after)).Action);
+        Assert.True(armed.After(Trial(confirmed: false)).Armed);
+        Assert.True(armed.After(Trial()).Armed);
+        Assert.True(armed.After(new SubscriptionRecord(SubscriptionState.Expired, End, Start, null, false)).Armed); // no answer yet: a device that reads nothing for a moment ends no trial
+    }
+
+    [Fact]
+    public void An_end_read_back_in_whole_seconds_is_still_the_same_trial()
+    {
+        DateTimeOffset exact = End.AddTicks(3_456_789);
+        ReminderMark saved = ReminderMark.Parse(ReminderMark.Empty.Arm(exact).Take(TrialReminderDetail.Opened, exact).Mark.Serialize()); // a mark as the app stores it: ticks
+        DateTimeOffset readBack = DateTimeOffset.FromUnixTimeSeconds(exact.ToUnixTimeSeconds()); // the record after a process restart
+        Assert.NotEqual(exact, readBack);
+        Assert.True(saved.For(readBack).Armed);
+        Assert.False(saved.Take(TrialReminderDetail.Opened, readBack).Count);
+        Assert.Equal(ReminderAction.Keep, TrialReminder.Decide(Facts(Trial(readBack), scheduled: new ScheduledReminder(Due, exact), mark: saved)).Action);
+        Assert.Equal(ReminderAction.None, TrialReminder.Decide(Facts(Trial(readBack), now: Due.AddHours(1), mark: saved)).Action); // tapped before the restart: never again
+        Assert.False(saved.For(readBack.AddSeconds(1)).Armed); // another end is another trial
+    }
+
+    [Fact]
+    public void A_tap_counted_while_a_run_worked_on_its_own_mark_is_not_lost()
+    {
+        ReminderMark run = ReminderMark.Empty.Arm(End).Take(TrialReminderDetail.Set, End).Mark;
+        ReminderMark merged = run.WithTapOf(run.Take(TrialReminderDetail.Opened, End).Mark);
+        Assert.True(merged.Armed);
+        Assert.True(merged.Has(TrialReminderDetail.Set) && merged.Has(TrialReminderDetail.Opened));
+        Assert.False(run.WithTapOf(ReminderMark.Empty.Take(TrialReminderDetail.Opened, End.AddDays(30)).Mark).Has(TrialReminderDetail.Opened)); // another trial's tap
+    }
+
+    [Fact]
+    public void The_Android_restart_receiver_is_saved_at_once_and_never_from_the_main_thread()
+    {
+        string app = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App");
+        string source = File.ReadAllText(Path.Combine(app, "Platforms", "Android", "TrialReminder.android.cs"));
+        Assert.Matches(@"IsAndroidVersionAtLeast\(30\)\s*\?\s*ComponentEnableOption\.DontKillApp \| ComponentEnableOption\.Synchronous\s*:\s*ComponentEnableOption\.DontKillApp", source); // without it a restart in the next seconds forgets the switch
+        string host = File.ReadAllText(Path.Combine(app, "Purchases", "TrialReminderHost.cs"));
+        Assert.Matches(@"RefreshAsync\(bool force[^)]*\) =>\s*Task\.Run\(", host); // the write to disk waits, so never on the main thread
+        Assert.Matches(@"(?s)class TrialReminderReceiver.*?OnReceive\(.*?Task\.Run\(.*?ClearFired\(\)", source);
+        string commands = File.ReadAllText(Path.Combine(app, "Testing", "DinoTestCommands.Purchases.cs"));
+        Assert.Matches(@"(?s)Task\.Delay\(WorkerAnswerDelayMilliseconds\).*?ConfirmPretendEnd\(.*?Raise", commands); // the pretend answer counts for the read that is current when it comes
+    }
+
+    private static string MethodBody(string source, string signature)
+    {
+        int start = source.IndexOf(signature, StringComparison.Ordinal);
+        Assert.True(start >= 0, signature);
+        Match end = Regex.Match(source[start..], @"\r?\n\t\}\r?\n");
+        Assert.True(end.Success, signature);
+        return source.Substring(start, end.Index);
+    }
+
+    [Fact]
     public void The_iOS_delegate_forwards_every_other_notice_to_the_one_before_it_and_the_push_one_is_not_replaced()
     {
         string source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Platforms", "iOS", "TrialReminder.ios.cs"));
@@ -306,6 +425,85 @@ public class TrialReminderTests
         int store = body.IndexOf("mode.SelectTab(CornerTab.Store)", StringComparison.Ordinal);
         Assert.True(gate > 0 && enter > gate, "the lock comes first, then the shelf is unlocked (a locked shelf shows no Store tab)");
         Assert.True(plans > enter && store > plans, "the page is asked for before the Store tab opens, and after Enter, which puts the tab back on Books");
+    }
+
+    // What Google Play's own read says on a phone, for a free trial too, and the Worker's answer to it.
+    private static SubscriptionRecord AndroidRead(SubscriptionRecord? held, DateTimeOffset at) =>
+        SubscriptionAccess.Merge(held, new SubscriptionAnswer.DeviceRead(new SubscriptionStatus(SubscriptionState.Active, null, SubscriptionProducts.Subscription)), at)!;
+
+    private static SubscriptionRecord WorkerSays(SubscriptionRecord held, DateTimeOffset at, bool? trial, bool? renews, DateTimeOffset? end = null) =>
+        SubscriptionAccess.Merge(held, new SubscriptionAnswer.Worker(held.ReadNumber, SubscriptionAccess.WorkerStates.Active, end ?? End, trial, renews), at)!;
+
+    private static ReminderPlan DecideFor(SubscriptionRecord record, DateTimeOffset now, ReminderMark mark, ScheduledReminder? held = null) =>
+        TrialReminder.Decide(Facts(record, now: now, mark: mark, scheduled: held, renewOff: record.AutoRenewOff));
+
+    [Fact]
+    public void An_Android_trial_is_reminded_after_the_Workers_answer_kept_by_the_next_read_and_taken_away_by_a_cancel()
+    {
+        SubscriptionRecord bought = AndroidRead(null, Start);
+        Assert.Equal(ReminderAction.None, DecideFor(bought, Start, ReminderMark.Empty).Action); // the phone alone does not know it is a trial
+
+        SubscriptionRecord trial = WorkerSays(bought, Start, trial: true, renews: true);
+        Assert.True(SubscriptionChangeRule.Differs(true, true, bought, trial)); // Changed is what runs the reminder
+        ReminderPlan set = DecideFor(trial, Start, ReminderMark.Empty);
+        Assert.Equal((ReminderAction.Set, Due), (set.Action, set.At));
+
+        ReminderMark armed = ReminderMark.Empty.Arm(End).After(trial);
+        var held = new ScheduledReminder(Due, End);
+        DateTimeOffset nextDay = Start.AddDays(1);
+        SubscriptionRecord read = AndroidRead(trial, nextDay);
+        Assert.Equal(ReminderAction.Keep, DecideFor(read, nextDay, armed, held).Action); // the next start, before the Worker answers
+        Assert.Equal(ReminderAction.Set, DecideFor(read, nextDay, armed).Action); // and after a phone restart, which forgot the alarm
+
+        SubscriptionRecord cancelled = WorkerSays(read, nextDay, trial: true, renews: false);
+        Assert.True(SubscriptionChangeRule.Differs(true, true, read, cancelled));
+        Assert.Equal((ReminderAction.Remove, ReminderWhy.Cancelled), Pair(DecideFor(cancelled, nextDay, armed, held)));
+        ReminderMark after = armed.After(cancelled);
+        Assert.Equal(ReminderAction.None, DecideFor(AndroidRead(cancelled, nextDay.AddHours(1)), nextDay.AddHours(1), after).Action); // the next unconfirmed read brings nothing back
+    }
+
+    [Fact]
+    public void An_old_Worker_that_does_not_say_trial_sets_nothing_on_Android()
+    {
+        SubscriptionRecord bought = AndroidRead(null, Start);
+        Assert.Equal(ReminderAction.None, DecideFor(WorkerSays(bought, Start, trial: null, renews: null), Start, ReminderMark.Empty).Action);
+    }
+
+    [Fact]
+    public void Renewal_turned_on_again_sets_the_reminder_again_only_while_day_5_is_ahead()
+    {
+        SubscriptionRecord cancelled = WorkerSays(AndroidRead(null, Start), Start, trial: true, renews: false);
+        ReminderMark mark = ReminderMark.Empty.Arm(End).Take(TrialReminderDetail.Cancelled, End).Mark.After(cancelled);
+        Assert.False(mark.Armed);
+        SubscriptionRecord back = WorkerSays(cancelled, Start.AddDays(1), trial: true, renews: true);
+        Assert.Equal(ReminderAction.Set, DecideFor(back, Start.AddDays(1), mark).Action);
+        Assert.Equal((ReminderAction.None, ReminderWhy.DuePast), Pair(DecideFor(back, Due.AddHours(1), mark))); // no late notice for a reminder that was taken away
+
+        ReminderMark again = mark.Arm(End);
+        Assert.False(again.Take(TrialReminderDetail.Cancelled, End).Count); // counted once per trial
+        Assert.True(TrialReminder.ShownWhileClosed(Facts(back, now: Due.AddHours(5), mark: again, delivered: true), End)); // the notice set again and shown is counted as shown
+    }
+
+    [Fact]
+    public void A_trial_that_became_a_paid_plan_or_expired_takes_the_reminder_away()
+    {
+        SubscriptionRecord trial = WorkerSays(AndroidRead(null, Start), Start, trial: true, renews: true);
+        var held = new ScheduledReminder(Due, End);
+        ReminderMark armed = ReminderMark.Empty.Arm(End);
+        SubscriptionRecord paid = WorkerSays(trial, End, trial: false, renews: true, end: End.AddYears(1));
+        Assert.Equal((ReminderAction.Remove, ReminderWhy.NotATrial), Pair(DecideFor(paid, Start.AddDays(2), armed, held)));
+        SubscriptionRecord expired = SubscriptionAccess.Merge(trial, new SubscriptionAnswer.Worker(trial.ReadNumber, SubscriptionAccess.WorkerStates.Expired, End), End)!;
+        Assert.Equal(ReminderAction.Remove, DecideFor(expired, Start.AddDays(2), armed, held).Action);
+    }
+
+    [Fact]
+    public void The_host_hands_the_cancel_on_and_sees_it_as_something_new()
+    {
+        string host = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Purchases", "TrialReminderHost.cs"));
+        Assert.Contains("AutoRenewOff: record?.AutoRenewOff ?? false", host);
+        Assert.Matches(new Regex(@"string signature = .*record\?\.AutoRenewOff"), host);
+        string purchases = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Purchases", "BookPurchases.cs"));
+        Assert.Matches(new Regex(@"new SubscriptionAnswer\.Worker\([^;]*answer\.Trial, answer\.AutoRenew\)"), purchases);
     }
 
     private static (ReminderAction, ReminderWhy) Pair(ReminderPlan plan) => (plan.Action, plan.Why);

@@ -743,6 +743,65 @@ Assert-Equal 'themed: the restore gets its own deadline, and the old one back' $
     } finally { Set-CheckDeadline $before }
 }
 
+# Slice 777 part B: the wait for the first downloads, the log a check keeps, and the leftover driver. Its own scope, so no fake leaks.
+& {
+    . (Join-Path $PSScriptRoot 'checks\_lib.ps1')
+    . (Join-Path $PSScriptRoot 'checks\_trial-reminder.ps1')
+    $Phone = 'fake'; $package = 'fake.app'
+    $script:Services = @{}
+    function Start-Sleep { }
+    function Assert-WithinBudget([string]$What) { }
+    # Plays $script:Services.Answers one by one, then repeats the last: on, off, or failed.
+    function Invoke-Adb([string]$Serial, [string[]]$Arguments, [int]$TimeoutSeconds = 0) {
+        $script:Services.Calls += ($Arguments -join ' ')
+        $answer = $script:Services.Answers[[math]::Min($script:Services.Reads, $script:Services.Answers.Count - 1)]
+        $script:Services.Reads++
+        $global:LASTEXITCODE = [int]($answer -eq 'failed')
+        if ($answer -eq 'failed') { return @('adb: device offline') }
+        if ($answer -eq 'on') { return @('ServiceRecord{1}', 'isForeground=true') }
+        if ($answer -eq 'off') { return @('ACTIVITY MANAGER SERVICES', '(nothing)') }
+        return @($answer)
+    }
+    function Invoke-ServiceWait([string[]]$Answers) {
+        $script:Services = @{ Answers = $Answers; Reads = 0; Calls = @() }
+        try { Wait-NoForegroundService; return $script:Services.Reads } catch { return "threw: $($_.Exception.Message)" }
+    }
+    Assert-Equal 'downloads: several clean reads in a row end the wait' $script:CleanReadsNeeded (Invoke-ServiceWait @('off'))
+    Assert-Equal 'downloads: more than one clean read is asked for' $true ($script:CleanReadsNeeded -ge 3)
+    Assert-Equal 'downloads: a service that comes back starts the count again' ($script:CleanReadsNeeded + 3) (Invoke-ServiceWait @('off', 'off', 'on', 'off'))
+    Assert-Equal 'downloads: a read that failed is not a clean one' ($script:CleanReadsNeeded + 2) (Invoke-ServiceWait @('off', 'failed', 'off'))
+    $script:DownloadSeconds = 1
+    Assert-Equal 'downloads: a service that never stops fails the wait' $true ((Invoke-ServiceWait @('on')) -like "threw: The app's foreground service*")
+
+    $script:Services = @{ Answers = @('  77 dev.mobile.maestro'); Reads = 0; Calls = @() }
+    Clear-LeftoverDriver 6>$null
+    Assert-Equal 'leftover driver: a running Maestro driver is stopped' 'shell am force-stop dev.mobile.maestro' ($script:Services.Calls | Select-Object -Last 1)
+    $script:Services = @{ Answers = @('  77 com.example.other'); Reads = 0; Calls = @() }
+    Clear-LeftoverDriver 6>$null
+    Assert-Equal 'leftover driver: nothing else is stopped' 1 $script:Services.Calls.Count
+
+    # A program that writes one line and then stays, as a log reader does.
+    $keep = Join-Path ([IO.Path]::GetTempPath()) "phone-lib-log-$PID"
+    try {
+        $log = Start-SetPhaseLog (Get-Process -Id $PID).Path '-NoProfile -Command "[Console]::Out.WriteLine(''set phase''); [Console]::Out.Flush(); [Threading.Thread]::Sleep(60000)"'
+        $until = (Get-Date).AddSeconds(4)
+        while ((Get-Date) -lt $until) { [Threading.Thread]::Sleep(200) }
+        $said = "$(Save-SetPhaseLog $log 'a check' $keep 6>&1)"
+        $files = @(Get-ChildItem $keep -File -ErrorAction SilentlyContinue)
+        Assert-Equal 'set-phase log: the file path is said' $true ($said -like '*log of this check: *fake.app-a_check-log*')
+        Assert-Equal 'set-phase log: what was read is kept' 'set phase' "$(if ($files) { [IO.File]::ReadAllText($files[0].FullName).Trim() })"
+        Assert-Equal 'set-phase log: the reader is ended' $true $log.Process.WaitForExit(5000)
+    } finally { if (Test-Path $keep) { Remove-Item $keep -Recurse -Force } }
+    Assert-Equal 'set-phase log: a reader that cannot start never fails the check' $true ("$(Start-SetPhaseLog 'no-such-program-777' '' 6>&1)" -like '*WARNING: the log of this check could not be started*')
+    Assert-Equal 'set-phase log: with no reader there is nothing to save' '' "$(Save-SetPhaseLog $null 'x' $keep 6>&1)"
+    $trialCheck = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'checks\trial-reminder-reboot-trial.ps1'))
+    Assert-Equal 'set-phase log: nothing on the phone runs between the set line and the restart' $true ($trialCheck -match '(?s)\$beforeMs = Get-ReminderAtMs \$set\.Line\s+Restart-PhoneAndWait')
+    foreach ($name in 'trial-reminder', 'trial-reminder-reboot', 'trial-reminder-reboot-trial') {
+        $text = [IO.File]::ReadAllText((Join-Path $PSScriptRoot "checks\$name.ps1"))
+        Assert-Equal "set-phase log: $name saves it before the clean-up" $true ($text -match "finally \{ Save-SetPhaseLog \`$setLog '$name'; Clear-Reminder")
+    }
+}
+
 if ($failed) { Write-Host "$failed phone-lib checks failed (PowerShell $($PSVersionTable.PSVersion))."; exit 1 }
 Write-Host "All phone-lib checks pass (PowerShell $($PSVersionTable.PSVersion))."
 exit 0

@@ -44,7 +44,7 @@ public enum ReminderWhy
 /// <summary>A reminder the system holds: when it will show and the trial (by its end) it was set for.</summary>
 public sealed record ScheduledReminder(DateTimeOffset At, DateTimeOffset TrialEnd);
 
-/// <summary>What the logic knows. <paramref name="EndIsExact"/>: the platform's own end date is the store's (Windows); otherwise the end counts only once the Worker confirmed the record. <paramref name="AutoRenewOff"/>: the store said the person cancelled while the trial runs (no platform gives that today, see the slice file).</summary>
+/// <summary>What the logic knows. <paramref name="EndIsExact"/>: the platform's own end date is the store's (Windows); otherwise the end counts only once the Worker confirmed the record. <paramref name="AutoRenewOff"/>: the store said the person cancelled while the trial runs (iOS and Android, through the Worker's answer; Windows does not say, see the slice file).</summary>
 public sealed record ReminderFacts(
     SubscriptionRecord? Record,
     bool NotificationsAllowed,
@@ -81,8 +81,8 @@ public sealed record ReminderMark(DateTimeOffset? TrialEnd, IReadOnlySet<string>
 
     public bool Has(string detail) => Counted.Contains(detail);
 
-    /// <summary>The mark for <paramref name="trialEnd"/>: this one when it is for the same trial, else a clean one.</summary>
-    public ReminderMark For(DateTimeOffset trialEnd) => TrialEnd == trialEnd ? this : new ReminderMark(trialEnd, new HashSet<string>(), false);
+    /// <summary>The mark for <paramref name="trialEnd"/>: this one when it is for the same trial (<see cref="TrialReminder.SameEnd"/>), else a clean one.</summary>
+    public ReminderMark For(DateTimeOffset trialEnd) => TrialEnd is { } own && TrialReminder.SameEnd(own, trialEnd) ? this : new ReminderMark(trialEnd, new HashSet<string>(), false);
 
     /// <summary>Counts <paramref name="detail"/> once: true (and the new mark) the first time, false after.</summary>
     public (ReminderMark Mark, bool Count) Take(string detail, DateTimeOffset trialEnd)
@@ -97,6 +97,15 @@ public sealed record ReminderMark(DateTimeOffset? TrialEnd, IReadOnlySet<string>
     }
 
     public ReminderMark Arm(DateTimeOffset trialEnd) => For(trialEnd) with { Armed = true };
+
+    /// <summary>The mark after a run on <paramref name="record"/>: disarmed once the store's answer says the trial is over (a confirmed record that is not a trial) or cancelled, so <see cref="TrialReminder.ConfirmedEnd"/> never brings that reminder back at the next unconfirmed device read,
+    /// and a renewal turned on again after the morning of day 5 shows no late notice. What was counted stays counted.</summary>
+    public ReminderMark After(SubscriptionRecord? record) =>
+        Armed && record is { Confirmed: true } && (record.State != SubscriptionState.Trial || record.AutoRenewOff) ? this with { Armed = false } : this;
+
+    /// <summary>This mark with the tap <paramref name="stored"/> holds for the same trial: a run works on the mark it read at its start, and a tap counted on the main thread meanwhile must not be written over.</summary>
+    public ReminderMark WithTapOf(ReminderMark stored) =>
+        TrialEnd is { } own && stored.TrialEnd is { } end && TrialReminder.SameEnd(own, end) && stored.Has(TrialReminderDetail.Opened) ? Take(TrialReminderDetail.Opened, own).Mark : this;
 
     private const char Sep = '|';
 
@@ -133,6 +142,24 @@ public static class TrialReminder
     public static bool IsConfirmedTrial(SubscriptionRecord? record, bool endIsExact) =>
         record is { State: SubscriptionState.Trial, EndsAt: not null } && (record.Confirmed || endIsExact);
 
+    /// <summary>
+    /// The store's own end of the running trial, or null when none is known. Every device read writes the record unconfirmed until the Worker answers again, so a start, a restart or a clock change in between (or offline) would forget a confirmed trial: then the end the reminder was set for (an armed mark, still ahead) stands in,
+    /// the same rule as <see cref="SonosLink.WithConfirmedEnd"/>. A confirmed record always decides by itself.
+    /// </summary>
+    public static DateTimeOffset? ConfirmedEnd(SubscriptionRecord? record, bool endIsExact, ReminderMark mark, DateTimeOffset now)
+    {
+        if (IsConfirmedTrial(record, endIsExact))
+        {
+            return record!.EndsAt;
+        }
+
+        bool waitsForTheAnswer = record is { State: SubscriptionState.Trial, Confirmed: false };
+        return waitsForTheAnswer && mark is { Armed: true, TrialEnd: { } set } && set > now ? set : null;
+    }
+
+    /// <summary>Whether two ends are the same trial's: the record is saved in whole seconds and the mark in ticks, so after a process restart the same end reads back without its fraction.</summary>
+    public static bool SameEnd(DateTimeOffset a, DateTimeOffset b) => a.ToUnixTimeSeconds() == b.ToUnixTimeSeconds();
+
     /// <summary>Day 5 of the trial at 10:00 in <paramref name="zone"/>: the trial's start is its end minus <see cref="TrialLength"/>; the day is that start's local day plus 4 days, so the reminder is the morning of the 5th day.</summary>
     public static DateTimeOffset DueOf(DateTimeOffset trialEnd, TimeZoneInfo zone)
     {
@@ -154,15 +181,15 @@ public static class TrialReminder
     public static ReminderPlan Decide(ReminderFacts facts)
     {
         SubscriptionRecord? record = facts.Record;
-        bool trial = record is { State: SubscriptionState.Trial };
-        if (!trial || record!.EndsAt is not { } end || end <= facts.Now)
+        if (ConfirmedEnd(record, facts.EndIsExact, facts.Mark, facts.Now) is not { } end)
         {
-            return Without(facts, ReminderWhy.NotATrial);
+            bool runningTrial = record is { State: SubscriptionState.Trial, EndsAt: { } read } && read > facts.Now;
+            return Without(facts, runningTrial ? ReminderWhy.NotConfirmed : ReminderWhy.NotATrial);
         }
 
-        if (!IsConfirmedTrial(record, facts.EndIsExact))
+        if (end <= facts.Now)
         {
-            return Without(facts, ReminderWhy.NotConfirmed);
+            return Without(facts, ReminderWhy.NotATrial);
         }
 
         if (facts.AutoRenewOff)
@@ -187,7 +214,7 @@ public static class TrialReminder
             return facts.Scheduled switch
             {
                 null => new ReminderPlan(ReminderAction.Set, due, end, ReminderWhy.New),
-                { } held when held.At == due && held.TrialEnd == end => new ReminderPlan(ReminderAction.Keep, due, end, ReminderWhy.Fine),
+                { } held when held.At == due && SameEnd(held.TrialEnd, end) => new ReminderPlan(ReminderAction.Keep, due, end, ReminderWhy.Fine),
                 _ => new ReminderPlan(ReminderAction.Move, due, end, ReminderWhy.Moved),
             };
         }
@@ -211,7 +238,7 @@ public static class TrialReminder
     public static bool ShownWhileClosed(ReminderFacts facts, DateTimeOffset trialEnd)
     {
         ReminderMark mark = facts.Mark.For(trialEnd);
-        return mark.Armed && !mark.Has(TrialReminderDetail.Shown) && !mark.Has(TrialReminderDetail.Cancelled) && facts.Scheduled is null && facts.Delivered && DueOf(trialEnd, facts.Zone) <= facts.Now;
+        return mark.Armed && !mark.Has(TrialReminderDetail.Shown) && facts.Scheduled is null && facts.Delivered && DueOf(trialEnd, facts.Zone) <= facts.Now;
     }
 
     private static ReminderPlan Without(ReminderFacts facts, ReminderWhy why) =>

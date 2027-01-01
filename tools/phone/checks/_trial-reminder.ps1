@@ -15,6 +15,7 @@ $script:DownloadSeconds = 150
 $script:ShutdownSeconds = 60
 $script:BootSeconds = 180
 $script:PollSeconds = 2
+$script:CleanReadsNeeded = 5           # reads in a row without the download service before the app counts as idle
 $script:LogReadSeconds = 10              # one read of the log; right after a restart a read can hang, and the next one answers
 $script:AdbSilent = 'Phone not responding over adb'   # how Invoke-Adb's timeout starts (common.ps1)
 $script:LogReadFailed = 'The log read failed:'
@@ -67,15 +68,46 @@ function Get-ReminderAtMs([string]$Line) {
 }
 
 # A cleared app downloads its packs in a foreground service, and am kill never ends a process that has one. Waits until it is gone.
+# One clean read is not enough: between two downloads the service stops for a moment and then starts again, and am kill then cannot end the process.
 function Wait-NoForegroundService {
     $deadline = (Get-Date).AddSeconds($script:DownloadSeconds)
+    $clean = 0
     while ((Get-Date) -lt $deadline) {
         Assert-WithinBudget 'waiting for the first downloads to end'
-        if ("$(Invoke-Adb $Phone @('shell', 'dumpsys', 'activity', 'services', $package))" -notmatch 'isForeground=true') { return }
+        $services = "$(Invoke-Adb $Phone @('shell', 'dumpsys', 'activity', 'services', $package))"
+        $readFailed = $global:LASTEXITCODE -ne 0 -or -not $services.Trim()   # a read that failed says nothing about the service
+        if ($readFailed -or $services -match 'isForeground=true') { $clean = 0 } else { $clean++ }
+        if ($clean -ge $script:CleanReadsNeeded) { return }
         Start-Sleep -Seconds $script:PollSeconds
     }
-    throw "The app still ran a foreground service (its first downloads) after $($script:DownloadSeconds) s; the notice was not tried with the app closed."
+    throw "The app's foreground service (its first downloads) was not gone for $($script:CleanReadsNeeded) reads in a row within $($script:DownloadSeconds) s; the notice was not tried with the app closed."
 }
+
+# Reads the app's log (and what Android did with its process) from now until Save-SetPhaseLog. It runs beside the check, so nothing waits for a log read between the setting of
+# a reminder and a restart, which empties the phone's log. $null when it could not start: the log explains a check and never fails one.
+function Start-SetPhaseLog([string]$Program = $script:Adb, [string]$ProgramArguments = "-s $Phone logcat -v epoch -s $($script:HookLogTag):V ActivityManager:I") {
+    try {
+        $info = New-Object Diagnostics.ProcessStartInfo $Program
+        $info.Arguments = $ProgramArguments
+        $info.RedirectStandardOutput = $true; $info.UseShellExecute = $false; $info.CreateNoWindow = $true
+        $process = [Diagnostics.Process]::Start($info)
+        return @{ Process = $process; Text = $process.StandardOutput.ReadToEndAsync() }
+    } catch { Write-Host "   WARNING: the log of this check could not be started: $($_.Exception.Message)"; return $null }
+}
+
+# Ends the reading and keeps the log in a file, before the clean-up empties the phone's log.
+function Save-SetPhaseLog($Log, [string]$Tag, [string]$Directory = (Join-Path (Get-WorktreesRoot) '.phone')) {
+    if (-not $Log) { return }
+    try {
+        if (-not $Log.Process.HasExited) { Stop-HungProcess $Log.Process }
+        if (-not $Log.Text.Wait($script:LogReadSeconds * 1000)) { throw 'the log reader did not end' }
+        Write-Host "   log of this check: $(Save-NotificationRecord $Log.Text.Result $Directory "$package-$Tag-log")"
+    } catch { Write-Host "   WARNING: the log of this check could not be saved: $($_.Exception.Message)" }
+}
+
+# A Maestro driver or uiautomator left over from an earlier phone run holds the one UiAutomation slot, so no screen can be read. The library's own rule decides what is ours to stop:
+# only those test tools, and only when they run.
+function Clear-LeftoverDriver { Stop-AutomationHolders { param($a) Invoke-Adb $Phone $a } | Out-Null }
 
 # Ends the app's process the way the system does for a closed app: home, then am kill. Never am force-stop, which also removes the app's alarms.
 function Stop-AppLikeTheSystem {

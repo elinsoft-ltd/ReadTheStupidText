@@ -556,7 +556,7 @@ foreach ($name in 'Save-RecordingClip', 'Save-PlaylistClip') {
     $clipPart = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name }.GetNewClosure(), $true).Extent.Text
     Assert-Equal "$name unlocks the shelf in each take" $true ($clipPart -match 'return Save-FeatureClip \{\s+Unlock-Shelf ')
 }
-Assert-Equal 'the feature parts get 600 s, every other check the usual 240' $true ($runner -match "-TimeoutSec \`$\(if \(\`$check -eq 'dino-store-shots' -and \`$FeatureClips\) \{ 600 \} else \{ 240 \}\)")
+Assert-Equal 'the feature parts get 600 s, dino-store 400, every other check the usual 240' $true ($runner -match "-TimeoutSec \`$\(if \(\`$check -eq 'dino-store-shots' -and \`$FeatureClips\) \{ 600 \} elseif \(\`$check -eq 'dino-store'\) \{ 400 \} else \{ 240 \}\)")
 foreach ($name in '$FeatureClipTakes', '$MaxCutFrames') {
     $constant = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq $name }.GetNewClosure(), $true)
     Assert-Equal "$name is set in the check" $true ($null -ne $constant)

@@ -1,5 +1,6 @@
 using Android.App;
 using Android.Content;
+using Android.Content.PM;
 using Android.OS;
 using DinoReader.Core;
 using DinoReader.Resources.Strings;
@@ -10,6 +11,7 @@ namespace DinoReader;
 
 // Slice 777 part B, Android: an inexact AlarmManager alarm (SetAndAllowWhileIdle, no exact-alarm permission) with an immutable broadcast PendingIntent. An alarm does not survive a reboot, so BOOT_COMPLETED, TIME_SET and
 // TIMEZONE_CHANGED wake TrialReminderBootReceiver, which works the reminder out again, and so does every app start. Notifications are never asked for here; the switch and the new-books page own the permission.
+// That receiver is off by default and on only while an alarm waits: an enabled one would start the app on every install at each phone restart, which goes online and adds to the launch count.
 internal static partial class TrialReminderPlatform
 {
 	private const string ChannelId = "trial_reminder";
@@ -44,7 +46,32 @@ internal static partial class TrialReminderPlatform
 	}
 
 	/// <summary>The alarm fired: its PendingIntent is cancelled, so <see cref="IsPendingAsync"/> answers false from now on (a fired one-shot alarm leaves its PendingIntent registered).</summary>
-	internal static void ClearFired() => AlarmIntent(PendingIntentFlags.NoCreate)?.Cancel();
+	internal static void ClearFired()
+	{
+		AlarmIntent(PendingIntentFlags.NoCreate)?.Cancel();
+		SetRestartReceiver(waits: false);
+	}
+
+	// Default is the manifest's "off". The setting outlives a restart and an app update, but the system writes it to disk seconds later: a phone restarted right after the reminder was set lost it (S21, 2027-01-01) and the reminder with it.
+	// Synchronous (Android 11 and up) returns only once it is written, so never call this on the main thread (the refresh and the alarm's receiver run on a worker).
+	private static void SetRestartReceiver(bool waits)
+	{
+		var receiver = new ComponentName(Context, Java.Lang.Class.FromType(typeof(TrialReminderBootReceiver)));
+		ComponentEnabledState state = waits ? ComponentEnabledState.Enabled : ComponentEnabledState.Default;
+		if (Context.PackageManager!.GetComponentEnabledSetting(receiver) != state)
+		{
+			ComponentEnableOption how = OperatingSystem.IsAndroidVersionAtLeast(30) ? ComponentEnableOption.DontKillApp | ComponentEnableOption.Synchronous : ComponentEnableOption.DontKillApp;
+			Context.PackageManager.SetComponentEnabledSetting(receiver, state, how);
+		}
+	}
+
+	static partial void SwitchOffIdleRestartReceiver()
+	{
+		if (AlarmIntent(PendingIntentFlags.NoCreate) is null)
+		{
+			SetRestartReceiver(waits: false);
+		}
+	}
 
 	public static partial Task<bool> IsPendingAsync() => Task.FromResult(AlarmIntent(PendingIntentFlags.NoCreate) is not null);
 
@@ -55,6 +82,7 @@ internal static partial class TrialReminderPlatform
 		EnsureChannel();
 		PendingIntent pending = AlarmIntent(PendingIntentFlags.UpdateCurrent)!;
 		Alarms.SetAndAllowWhileIdle(AlarmType.RtcWakeup, at.ToUnixTimeMilliseconds(), pending); // replaces the one with the same intent: never two
+		SetRestartReceiver(waits: true);
 		return Task.CompletedTask;
 	}
 
@@ -67,6 +95,7 @@ internal static partial class TrialReminderPlatform
 		}
 
 		Manager.Cancel(NoticeId);
+		SetRestartReceiver(waits: false);
 		return Task.CompletedTask;
 	}
 
@@ -106,7 +135,7 @@ internal sealed class TrialReminderReceiver : BroadcastReceiver
 		}
 
 		PendingResult? pending = GoAsync();
-		_ = BackgroundWork.Run(FallbackArea.Store, () =>
+		_ = BackgroundWork.Run(FallbackArea.Store, () => Task.Run(() =>
 		{
 			try
 			{
@@ -121,14 +150,12 @@ internal sealed class TrialReminderReceiver : BroadcastReceiver
 			{
 				pending?.Finish();
 			}
-
-			return Task.CompletedTask;
-		}, FallbackReason.StoreFailed);
+		}), FallbackReason.StoreFailed);
 	}
 }
 
 /// <summary>After a reboot, a clock change or a time-zone change: the alarm is gone or wrong, so the reminder is worked out again.</summary>
-[BroadcastReceiver(Enabled = true, Exported = true)]
+[BroadcastReceiver(Enabled = false, Exported = true)]
 [IntentFilter([Intent.ActionBootCompleted, Intent.ActionTimeChanged, Intent.ActionTimezoneChanged])]
 internal sealed class TrialReminderBootReceiver : BroadcastReceiver
 {

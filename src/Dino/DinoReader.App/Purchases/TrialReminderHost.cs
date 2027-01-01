@@ -49,6 +49,11 @@ internal static partial class TrialReminderPlatform
 
 	/// <summary>Start-up set-up that never asks for anything (Android's channel, iOS's delegate).</summary>
 	public static partial void Install();
+
+	/// <summary>After a refresh: Android switches its restart receiver off when no alarm waits (an overdue notice shown after a restart, or nothing set again); the others have nothing to switch.</summary>
+	public static void Settle() => SwitchOffIdleRestartReceiver();
+
+	static partial void SwitchOffIdleRestartReceiver();
 }
 
 /// <summary>
@@ -63,6 +68,7 @@ internal static class TrialReminderHost
 	private const char Sep = '|';
 
 	private static readonly SemaphoreSlim Gate = new(1, 1);
+	private static readonly Lock MarkWrites = new(); // a tap is counted on the main thread while a run works on its own copy of the mark
 	private static UsageCounter? _usage;
 	private static string _lastSignature = string.Empty;
 
@@ -85,12 +91,17 @@ internal static class TrialReminderHost
 	internal static Func<DateTimeOffset> Now { get; set; } = () => DateTimeOffset.UtcNow;
 
 	/// <summary>Works the reminder out again. <paramref name="force"/> ignores the "nothing changed" shortcut (a boot, a clock or zone change, a start).</summary>
-	public static async Task<ReminderPlan?> RefreshAsync(bool force)
+	/// <remarks>Always on a worker thread: on Android the restart receiver's switch waits for the disk (<c>SetRestartReceiver</c>), and the callers (the app's start, a store change, a receiver) are on the main one.</remarks>
+	public static Task<ReminderPlan?> RefreshAsync(bool force) => Task.Run(() => RefreshOnWorkerAsync(force));
+
+	private static async Task<ReminderPlan?> RefreshOnWorkerAsync(bool force)
 	{
 		await Gate.WaitAsync();
 		try
 		{
-			return await RunAsync(force);
+			ReminderPlan? plan = await RunAsync(force);
+			TrialReminderPlatform.Settle();
+			return plan;
 		}
 		catch (Exception ex)
 		{
@@ -108,14 +119,14 @@ internal static class TrialReminderHost
 	{
 		SubscriptionRecord? record = SubscriptionStore.Shared.Record;
 		bool allowed = await TrialReminderPlatform.PhoneAllowsAsync();
-		string signature = $"{record?.State}|{record?.EndsAt?.UtcTicks}|{record?.Confirmed}|{allowed}|{TimeZoneInfo.Local.Id}";
+		string signature = $"{record?.State}|{record?.EndsAt?.UtcTicks}|{record?.Confirmed}|{record?.AutoRenewOff}|{allowed}|{TimeZoneInfo.Local.Id}";
 		if (!force && signature == _lastSignature)
 		{
 			return null;
 		}
 
 		_lastSignature = signature;
-		ReminderMark mark = ReminderMark.Parse(Preferences.Default.Get(MarkKey, string.Empty));
+		ReminderMark mark = SavedMark();
 		(DateTimeOffset At, DateTimeOffset End)? held = ReadSet();
 		bool pending = await TrialReminderPlatform.IsPendingAsync();
 		ScheduledReminder? scheduled = pending && held is { } h ? new ScheduledReminder(h.At, h.End) : null;
@@ -126,18 +137,24 @@ internal static class TrialReminderHost
 			return null;
 		}
 #endif
-		ReminderFacts facts = new(record, allowed, TrialReminderPlatform.EndIsExact(), AutoRenewOff: false, Now(), TimeZoneInfo.Local, scheduled, delivered, mark);
+		ReminderFacts facts = new(record, allowed, TrialReminderPlatform.EndIsExact(), AutoRenewOff: record?.AutoRenewOff ?? false, Now(), TimeZoneInfo.Local, scheduled, delivered, mark);
 		ReminderPlan plan = TrialReminder.Decide(facts);
 		TrialReminderLog.Write($"plan {plan.Action} why={plan.Why} at={plan.At:O}");
 		mark = await ActAsync(plan, facts, record);
-		Preferences.Default.Set(MarkKey, mark.Serialize());
+		lock (MarkWrites)
+		{
+			Preferences.Default.Set(MarkKey, mark.WithTapOf(SavedMark()).Serialize());
+		}
+
 		return plan;
 	}
+
+	private static ReminderMark SavedMark() => ReminderMark.Parse(Preferences.Default.Get(MarkKey, string.Empty));
 
 	private static async Task<ReminderMark> ActAsync(ReminderPlan plan, ReminderFacts facts, SubscriptionRecord? record)
 	{
 		ReminderMark mark = facts.Mark;
-		DateTimeOffset? trialEnd = record?.EndsAt ?? mark.TrialEnd;
+		DateTimeOffset? trialEnd = TrialReminder.ConfirmedEnd(record, facts.EndIsExact, mark, facts.Now) ?? record?.EndsAt ?? mark.TrialEnd;
 		if (trialEnd is { } known && TrialReminder.ShownWhileClosed(facts, known))
 		{
 			mark = Count(mark, TrialReminderDetail.Shown, known); // the system showed it while the app was closed; read honestly at this later start
@@ -163,14 +180,14 @@ internal static class TrialReminderHost
 				}
 
 				break;
-			case ReminderAction.None when plan.Why == ReminderWhy.NotAllowed && record?.EndsAt is { } end:
+			case ReminderAction.None when plan.Why == ReminderWhy.NotAllowed && trialEnd is { } end:
 				mark = Count(mark, TrialReminderDetail.NotAllowed, end); // a confirmed trial with notifications off: no promise was made, counted once
 				break;
 			default:
 				break;
 		}
 
-		return mark;
+		return mark.After(record);
 	}
 
 	private static async Task<ReminderMark> SetAsync(ReminderPlan plan, ReminderMark mark)
@@ -194,13 +211,13 @@ internal static class TrialReminderHost
 
 	private static void TellScheduleFailedOnce(DateTimeOffset end)
 	{
-		string told = end.UtcTicks.ToString(CultureInfo.InvariantCulture);
-		if (Preferences.Default.Get(FailedKey, string.Empty) == told)
+		ReminderMark told = ReminderMark.Parse(Preferences.Default.Get(FailedKey, string.Empty));
+		if (told.TrialEnd is { } before && TrialReminder.SameEnd(before, end))
 		{
 			return;
 		}
 
-		Preferences.Default.Set(FailedKey, told);
+		Preferences.Default.Set(FailedKey, ReminderMark.Empty.For(end).Serialize());
 		ScheduleFailed?.Invoke();
 	}
 
@@ -251,13 +268,14 @@ internal static class TrialReminderHost
 			return;
 		}
 
-		ReminderMark mark = ReminderMark.Parse(Preferences.Default.Get(MarkKey, string.Empty));
-		if (mark.TrialEnd is not { } end)
+		lock (MarkWrites)
 		{
-			return;
+			ReminderMark mark = SavedMark();
+			if (mark.TrialEnd is { } end)
+			{
+				Preferences.Default.Set(MarkKey, Count(mark, TrialReminderDetail.Opened, end).Serialize());
+			}
 		}
-
-		Preferences.Default.Set(MarkKey, Count(mark, TrialReminderDetail.Opened, end).Serialize());
 	}
 
 	/// <summary>The Debug hook's way in: sets the reminder <paramref name="minutes"/> ahead for a trial that ends two days after it, through the same platform call as the real one.</summary>

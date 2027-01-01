@@ -34,10 +34,15 @@ function Wait-PhoneNode([scriptblock]$Find, [int]$WaitSeconds) {
     $deadline = (Get-Date).AddSeconds($WaitSeconds)
     $screensRead = 0
     $dumpError = ''
+    $slotFreed = $false
     while ((Get-Date) -lt $deadline) {
         Assert-WithinBudget 'looking at the phone screen'
         try { $nodes = @(Read-UiNodes (Get-PhoneDumpXml $Phone -Quick)); $screensRead++ }
-        catch { if ("$_" -notmatch 'UIDUMP-UNAVAILABLE') { throw }; $nodes = @(); $dumpError = "$_" }   # a moving screen has no dump: look again
+        catch {
+            if ("$_" -notmatch 'UIDUMP-UNAVAILABLE') { throw }   # a moving screen has no dump: look again
+            $nodes = @(); $dumpError = "$_"
+            if (-not $slotFreed) { Clear-LeftoverDriver; $slotFreed = $true }   # once: a leftover driver is the other reason for no dump
+        }
         $node = $nodes | Where-Object $Find | Select-Object -First 1
         if ($node) { return $node }
         Start-Sleep -Seconds 1
@@ -66,8 +71,10 @@ function Open-Gate([string]$AppPid) {
     if (-not (Wait-LogMatch $Phone $package $AppPid 'HOOK gate-solve passed' $script:HookAnswerSeconds 0 'waiting for the lock to take the answer')) { throw 'The lock did not take the right answer.' }
 }
 
+$setLog = $null
 try {
     $appPid = Initialize-ReminderApp
+    $setLog = Start-SetPhaseLog
     Wait-NoForegroundService
     $dueMs = Set-ReminderAhead $appPid $MinutesAhead
     Stop-AppLikeTheSystem
@@ -82,4 +89,4 @@ try {
     Open-Gate $livePid
     if (-not (Wait-PhoneNode { "$($_.Id)" -like "*$PlusPageId" } $UiWaitSeconds)) { throw "The right answer did not open the Dino Plus page in $UiWaitSeconds s; $(Format-ReminderLog)" }
     return (New-CheckResult $true "the notice came with the app closed, $($seen.LateSeconds) s after its time ($MinutesAhead min ahead); the tap opened the lock, then the Dino Plus page")
-} finally { Clear-Reminder }
+} finally { Save-SetPhaseLog $setLog 'trial-reminder'; Clear-Reminder }

@@ -39,6 +39,7 @@ public sealed class PurchasesHookPlanTests
 	[InlineData("store")]
 	[InlineData("offer")]
 	[InlineData("thanks")]
+	[InlineData("renew")]
 	public void Every_key_the_purchase_hooks_read_is_a_launch_key(string key)
 	{
 		Assert.Contains(key, PurchasesHookPlan.LaunchKeys);
@@ -53,6 +54,43 @@ public sealed class PurchasesHookPlanTests
 	public void The_store_word_makes_the_pretend_store_Google_Play_and_without_it_the_name_is_the_platforms(string text, string realStore, string? expected)
 	{
 		Assert.Equal(expected, PurchasesHookPlan.StoreNameOf(text, realStore));
+	}
+
+	private static readonly DateTimeOffset HookNow = new(2027, 1, 1, 8, 0, 0, TimeSpan.Zero);
+
+	// Slice 777 part B: AndroidPurchases reads only "purchased" for the one subscription product, so a trial looks like a paid plan there.
+	[Fact]
+	public void The_pretend_Google_Play_read_says_active_with_no_end_for_a_trial_too()
+	{
+		var trial = new SubscriptionStatus(SubscriptionState.Trial, HookNow.AddDays(7), SubscriptionProducts.Yearly);
+		Assert.Equal(new SubscriptionStatus(SubscriptionState.Active, null, SubscriptionProducts.Subscription), PurchasesHookPlan.DeviceReadOf(trial, google: true));
+		Assert.Same(trial, PurchasesHookPlan.DeviceReadOf(trial, google: false));
+		Assert.Null(PurchasesHookPlan.DeviceReadOf(null, google: true));
+		SubscriptionStatus expired = trial with { State = SubscriptionState.Expired };
+		Assert.Same(expired, PurchasesHookPlan.DeviceReadOf(expired, google: true));
+	}
+
+	[Fact]
+	public void A_pretend_cancel_keeps_the_running_trials_own_end()
+	{
+		var held = new SubscriptionRecord(SubscriptionState.Trial, HookNow.AddDays(6), HookNow, null, Confirmed: true);
+		TimeSpan week = TimeSpan.FromDays(7);
+		Assert.Equal(held.EndsAt, PurchasesHookPlan.EndOf(held, "trial", google: true, renew: false, week, HookNow));
+		Assert.Equal(held.EndsAt, PurchasesHookPlan.EndOf(held, "trial", google: true, renew: true, week, HookNow));
+		Assert.Equal(HookNow + week, PurchasesHookPlan.EndOf(held, "trial", google: true, renew: null, week, HookNow)); // a new trial
+		Assert.Equal(HookNow + week, PurchasesHookPlan.EndOf(held, "active", google: true, renew: false, week, HookNow));
+		Assert.Equal(HookNow + week, PurchasesHookPlan.EndOf(held, "trial", google: false, renew: false, week, HookNow));
+		Assert.Equal(HookNow.AddDays(8) + week, PurchasesHookPlan.EndOf(held, "trial", google: true, renew: false, week, HookNow.AddDays(8))); // that trial is over
+	}
+
+	[Theory]
+	[InlineData("on", true)]
+	[InlineData("off", false)]
+	[InlineData("", null)]
+	[InlineData("Off", null)]
+	public void The_renew_word_is_on_or_off_and_nothing_else(string text, bool? expected)
+	{
+		Assert.Equal(expected, PurchasesHookPlan.RenewOf(text));
 	}
 
 	// Slice 754 part D: only a Google Play store reads code 3 as "cannot take payments", and on an iPhone the pretend store is the App Store unless the line says otherwise (simulator run 52020780983).

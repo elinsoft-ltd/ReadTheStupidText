@@ -26,8 +26,10 @@ $BootLineSeconds = 120
 $NoticeWaitSeconds = 360     # from the boot on; the run's own 10 minute budget ends it earlier when needed
 
 Assert-CanReboot
+$setLog = $null
 try {
     $appPid = Initialize-ReminderApp
+    $setLog = Start-SetPhaseLog
     $dueMs = Set-ReminderAhead $appPid $MinutesAhead
     Restart-PhoneAndWait
     $leftSeconds = [int](($dueMs - (Get-PhoneNowMs)) / 1000)
@@ -38,4 +40,4 @@ try {
     if ($line -notmatch 'PutBack') { throw "The boot did not set the lost reminder again: $line" }
     $seen = Wait-ReminderNotice $dueMs $NoticeWaitSeconds
     return (New-CheckResult $true "after a restart, with the app never opened, the notice came $($seen.LateSeconds) s after its time ($leftSeconds s were left when the phone was back)")
-} finally { Clear-Reminder }
+} finally { Save-SetPhaseLog $setLog 'trial-reminder-reboot'; Clear-Reminder }

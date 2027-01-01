@@ -1371,6 +1371,11 @@ async function ticketResponse(request: Request, ticket: WindowsTicketSource | un
 
 export const SUBSCRIPTION_PATH = "/api/stories/subscription";
 
+/** The answer's JSON. Slice 502: `test` only when Play says the purchase is a test one. Slice 777 part B: `trial` and `autoRenew` only when the store said them. */
+function subscriptionBody({ state, expiresAt, test, trial, autoRenew }: NonNullable<SubscriptionAnswer["status"]>): Record<string, unknown> {
+  return { state, expiresAt, ...(test === true ? { test: true } : {}), ...(trial === undefined ? {} : { trial }), ...(autoRenew === undefined ? {} : { autoRenew }) };
+}
+
 /** Slice 384: the subscription's state and end date for the app (`{ state, expiresAt }`), never cached; error codes as the paid gate's (404 off, 402 no proof, 403 bad proof, 429, 503). */
 async function subscriptionResponse(request: Request, source: SubscriptionSource | undefined): Promise<Response> {
   if (request.method === "HEAD") return statusOnly(source === undefined ? HTTP_NOT_FOUND : HTTP_OK); // review finding 8: a HEAD never asks a store or spends a rate-limit slot
@@ -1382,7 +1387,7 @@ async function subscriptionResponse(request: Request, source: SubscriptionSource
     console.warn(`subscription check threw ${error instanceof Error ? error.name : typeof error}`);
     return statusOnly(HTTP_UNAVAILABLE);
   }
-  if (answer.kind === SubscriptionAnswerKind.Status && answer.status !== undefined) return jsonResponse({ state: answer.status.state, expiresAt: answer.status.expiresAt, ...(answer.status.test === true ? { test: true } : {}) }, 200, NO_CACHE); // Slice 502: `test` only when Play says the subscription purchase is a test one
+  if (answer.kind === SubscriptionAnswerKind.Status && answer.status !== undefined) return jsonResponse(subscriptionBody(answer.status), 200, NO_CACHE);
   const codes: Record<string, number> = { [SubscriptionAnswerKind.NoProof]: HTTP_PAYMENT_REQUIRED, [SubscriptionAnswerKind.BadProof]: HTTP_FORBIDDEN, [SubscriptionAnswerKind.CannotVerify]: HTTP_UNAVAILABLE, [SubscriptionAnswerKind.RateLimited]: HTTP_TOO_MANY_REQUESTS };
   return statusOnly(codes[answer.kind] ?? 404);
 }

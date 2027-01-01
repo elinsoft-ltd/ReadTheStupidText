@@ -125,4 +125,18 @@ public sealed class ShelfPurchaseRefreshTests
         Assert.True(SubscriptionChangeRule.Differs(true, true, Record(SubscriptionState.Active, End), Record(SubscriptionState.Active, End.AddDays(30))));
         Assert.True(SubscriptionChangeRule.Differs(true, true, null, Record(SubscriptionState.Active, End)));
     }
+
+    // Slice 777 part B: the trial's reminder is set, and taken away, by the change that follows the Worker's answer.
+    [Fact]
+    public void ACancelAndAConfirmedTrialRaiseOne_AndAPaidPlanConfirmedAgainDoesNot()
+    {
+        SubscriptionRecord trial = Record(SubscriptionState.Trial, End);
+        SubscriptionRecord active = Record(SubscriptionState.Active, End);
+
+        Assert.True(SubscriptionChangeRule.Differs(true, true, trial, trial with { Confirmed = true }));
+        Assert.True(SubscriptionChangeRule.Differs(true, true, trial with { Confirmed = true }, trial with { Confirmed = true, AutoRenewOff = true }));
+        Assert.False(SubscriptionChangeRule.Differs(true, true, trial with { Confirmed = true }, trial with { Confirmed = true }));
+        Assert.False(SubscriptionChangeRule.Differs(true, true, trial with { Confirmed = true }, trial)); // the next device read: nothing to tell
+        Assert.False(SubscriptionChangeRule.Differs(true, true, active, active with { Confirmed = true })); // every start of a paying reader
+    }
 }
