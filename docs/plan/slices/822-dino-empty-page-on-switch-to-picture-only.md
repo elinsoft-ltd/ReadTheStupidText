@@ -1,7 +1,7 @@
 ### Slice 822 — Dino: the page is empty for a moment when switching to picture only
 **Product:** Dino
 
-*Planned 2027-01-01.*
+*In progress (claimed).*
 
 **Type:** bug
 
