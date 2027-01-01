@@ -50,6 +50,9 @@ Android emulator, Windows VM and iOS simulator, in English and one right-to-left
 - iOS simulator, run 53142955219: the iOS helper read the sum, typed the answer and unlocked three times in `ios-onboarding-tour.yaml`, which then failed on a stale timed-lock step (see Found while checking). A probe flow saw the English and Persian sentences, and its pictures show the sum left to right with Persian digits.
 - Windows VM: `dino-gate.ps1` passed in English; in Persian the sum reads left to right on one line, the pad's digits match and the UIA name is the spoken sentence (`_shots/s803/windows-en.png`, `windows-fa.png`). Seen there, older than this slice: in Persian the "Enter" key cap of the hint is drawn empty, beside the word (`GatePage.xaml.cs:121`, `KeyCapCaption`; board card `readthestupidtext/bug-gate-keycap-rtl`).
 - The "plus" words in the language files had no native check (Persian, Hindi and Japanese included).
+- Narrator, checked 2027-01-01 about 15:10Z (Hyper-V test VM, main 733901bd8, Windows test package key 649b6eb5e33e), English only: with Narrator running on the question step, "copy last spoken phrase" (Narrator+Ctrl+X) returned "For grown-ups pane, What is 87 plus 88?, heading level 1," on heading navigation and "What is 87 plus 88?, heading level 1," for the current item. The UIA name was "What is 87 plus 88?". No symbols were spoken. This is Narrator's speech text; the VM has no sound device, so nothing was listened to. Persian and other languages were not tried.
+- VoiceOver: not tried by a tool (the iOS Simulator has no VoiceOver, and no agent here can turn on or read a real iPhone's). The Apple help link returned HTTP 429 when fetched, so the page was not read.
+- Seen during the Narrator check, not part of it: in one of three probe runs Dino Reader crashed with "System.InvalidOperationException: Window was already deactivated" (MAUI `Window.Deactivated`) while Narrator was running; cause not known, no slice; board card `readthestupidtext/bug-dino-win-window-deactivated`; evidence `D:/ReadTheStupidText-worktrees/_desktop-vm/crash-evidence/dino-20270101-150725` (events.txt, window trace).
 
 #### From review
 
@@ -63,7 +66,7 @@ review read: reviews/s803-high.md findings 1/1 "the system font fills in unbolde
 
 - [phone] Android phone layout of the lock, and the `gate-solve` helper on it.
 - [phone] What TalkBack actually says aloud for the sum.
-- [owner] What VoiceOver and Narrator actually say aloud for the sum.
+- [owner] What VoiceOver says aloud for the sum on a real iPhone.
 
 #### Small review findings (not fixed)
 
