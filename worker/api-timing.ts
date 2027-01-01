@@ -4,6 +4,7 @@
 import { ninjalogToken, postDocumentToIndex } from "./ninjalog.ts";
 import type { NinjalogEnv, NinjalogFetch } from "./ninjalog.ts";
 import { isDinoHost } from "./download-keys.mjs";
+import type { FaultCodeName } from "./sonos-soap.ts";
 
 export const API_REQUESTS_INDEX = "api_requests";
 export const BOOK_SYNC_INDEX = "book_sync";
@@ -43,6 +44,8 @@ export type SyncResultKind = (typeof SyncResultName)[keyof typeof SyncResultName
 /** What the serving code tells the timer about one request (made per request, never shared): where the list came from. */
 export interface RequestTiming {
   source?: ListSourceName;
+  /** A Sonos call that answered with a SOAP fault: its code from the closed list `FaultCode`, no text, no id. */
+  fault?: FaultCodeName;
 }
 
 const SEGMENT_ROUTES: Readonly<Record<string, ApiRouteName>> = {
@@ -125,6 +128,7 @@ export interface Answer {
   readonly ms: number;
   readonly outcome: OutcomeName;
   readonly source: ListSourceName | undefined;
+  readonly fault?: FaultCodeName | undefined;
 }
 
 /** Only a route-`stories` row carries `source`; a cover is sampled (`sampleRate` 10) when it is good, every other row has no rate. */
@@ -133,6 +137,7 @@ export function rowFields(plan: RowPlan, answer: Answer): Record<string, unknown
     route: plan.route, status: answer.status, ms: answer.ms, outcome: answer.outcome, country: plan.country, colo: plan.colo, client: plan.client, build: plan.build,
   };
   if (plan.route === ApiRoute.Stories) fields["source"] = answer.source ?? ListSource.None;
+  if (answer.fault !== undefined) fields["fault"] = answer.fault; // Slice 816: the alarm leaves out the `Client.*` answers Sonos expects
   if (isGoodCover(plan, answer)) fields["sampleRate"] = COVER_SAMPLE_EVERY;
   return fields;
 }
@@ -179,7 +184,7 @@ export async function timeRequest(
   const settle = (status: number, outcome: OutcomeName): void => {
     if (settled) return;
     settled = true;
-    finish(post(options, plan, { status, ms: now() - started, outcome, source: timing.source }).catch(() => undefined));
+    finish(post(options, plan, { status, ms: now() - started, outcome, source: timing.source, fault: timing.fault }).catch(() => undefined));
   };
   request.signal?.addEventListener("abort", () => settle(CLIENT_GONE_STATUS, Outcome.ClientGone), { once: true });
   try {

@@ -3,6 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
 
 import {
   API_REQUESTS_INDEX, ApiRoute, BOOK_SYNC_INDEX, BuildKind, CLIENT_GONE_STATUS, ClientKind, COVER_SAMPLE_EVERY, ListSource, Outcome, SyncResultName,
@@ -11,6 +12,7 @@ import {
 import { fakeBucket, filledTables, quietly, sqliteD1 } from "./book-list-support.mjs";
 import { SyncOutcome, syncResultOf, timedBookSync } from "./book-sync.ts";
 import { serveObject } from "./downloads.ts";
+import { handleSonos } from "./sonos.ts";
 import { handleStories } from "./stories.ts";
 
 const ENV_ON = { NINJALOG_ENABLED: "true", NINJALOG_TOKEN: "tok" };
@@ -303,4 +305,74 @@ test("a call refused for a wrong key is no update and gets no row", async () => 
   } finally {
     globalThis.fetch = real;
   }
+});
+
+// ---- Slice 816: the fault code of a Sonos answer reaches the request row (handleSonos and timeRequest together) ----
+const SONOS_NS = "http://www.sonos.com/Services/1.1";
+const SONOS_HOME = "Sonos_HOME_ONE_abc123";
+const SONOS_CALLBACK = "sonos://sonos.com/applink?state=STATE42";
+
+function sonosBody(action, inner = "") {
+  return `<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Header><credentials xmlns="${SONOS_NS}"><deviceId>XX</deviceId></credentials></s:Header><s:Body><ns:${action} xmlns:ns="${SONOS_NS}">${inner}</ns:${action}></s:Body></s:Envelope>`;
+}
+
+function linksDb() {
+  const sqlite = new DatabaseSync(":memory:");
+  sqlite.exec(readFileSync(new URL("./schema/sonos-homes.sql", import.meta.url), "utf8"));
+  const statement = (sql, args = []) => ({
+    bind: (...values) => statement(sql, values),
+    first: async () => sqlite.prepare(sql).get(...args) ?? null,
+    all: async () => ({ results: sqlite.prepare(sql).all(...args) }),
+    run: async () => ({ meta: { changes: Number(sqlite.prepare(sql).run(...args).changes) } }),
+  });
+  return { prepare: (sql) => statement(sql), batch: async (items) => Promise.all(items.map((item) => item.run())) };
+}
+
+/** One Sonos POST served the way index.ts does: the callback hands the fault code to the request's own `timing`, and `timeRequest` posts the row. */
+async function sonosRow(body, { env = { DOWNLOADS: fakeBucket([]) }, links } = {}) {
+  const timing = {};
+  const request = new Request(`https://${HOST}/sonos`, { method: "POST", body, headers: { "user-agent": "Sonos/1" } });
+  const serve = () => handleSonos(request, env, "", serveObject, undefined, undefined, links, (code) => { timing.fault = code; });
+  const result = await timed({ path: "/sonos", timing, serve });
+  return { post: result.posts[0], status: result.response.status };
+}
+
+test("a Sonos retry answer is a 500 row with fault Client.NOT_LINKED_RETRY", async () => {
+  const links = { db: linksDb(), now: () => 1_700_000_000_000, subscription: async () => ({ kind: "no-proof" }) };
+  const env = { DOWNLOADS: fakeBucket([]) };
+  const link = `<ns:householdId>${SONOS_HOME}</ns:householdId><ns:hardware>x</ns:hardware><ns:callbackPath>${SONOS_CALLBACK}</ns:callbackPath>`;
+  const started = await handleSonos(new Request(`https://${HOST}/sonos`, { method: "POST", body: sonosBody("getAppLink", link) }), env, "", serveObject, undefined, undefined, links);
+  const code = /<linkCode>([^<]*)<\/linkCode>/.exec(await started.text())[1];
+  const token = `<ns:householdId>${SONOS_HOME}</ns:householdId><ns:linkCode>${code}</ns:linkCode>`;
+  const { post, status } = await sonosRow(sonosBody("getDeviceAuthToken", token), { env, links });
+  assert.equal(status, 500);
+  assert.deepEqual({ route: post.route, status: post.status, fault: post.fault }, { route: "sonos", status: 500, fault: "Client.NOT_LINKED_RETRY" });
+});
+
+test("an unexpected error in the Sonos call is a row with fault Server.ServiceUnavailable", async () => {
+  const down = async () => { throw new Error("bucket down"); };
+  const { post, status } = await sonosRow(sonosBody("getLastUpdate"), { env: { DOWNLOADS: { list: down, head: down, get: down } } });
+  assert.equal(status, 500);
+  assert.equal(post.fault, "Server.ServiceUnavailable");
+});
+
+test("a good Sonos answer and another route have no fault field, and a throw outside Sonos is a 500 row with none", async () => {
+  const good = await sonosRow(sonosBody("getLastUpdate"));
+  assert.equal(good.status, 200);
+  assert.equal("fault" in good.post, false);
+  const other = await timed({ path: "/api/app-config" });
+  assert.equal("fault" in other.posts[0], false);
+  const thrown = await timed({ path: "/sonos", serve: async () => { throw new Error("boom"); } });
+  assert.equal(thrown.posts[0].status, 500);
+  assert.equal("fault" in thrown.posts[0], false);
+});
+
+test("rowFields adds fault only when the answer has one; index.ts hands the code to the request's own timing", () => {
+  const plan = { route: ApiRoute.Sonos, client: ClientKind.Speaker, build: BuildKind.Unknown, country: "GB", colo: "LHR" };
+  const base = { status: 500, ms: 3, outcome: Outcome.Answered, source: undefined };
+  assert.equal(rowFields(plan, { ...base, fault: "Client.AuthTokenExpired" }).fault, "Client.AuthTokenExpired");
+  assert.equal("fault" in rowFields(plan, base), false);
+  const source = readFileSync(new URL("./index.ts", import.meta.url), "utf8");
+  assert.match(source, /\(code\) => \{ timing\.fault = code; \}\)/);
+  assert.match(source, /return serveSonos\(request, url, env, site, ctx, timing\)/);
 });
