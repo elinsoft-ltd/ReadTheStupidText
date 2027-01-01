@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-31: PR #2934, waiting for merge.*
+*Built 2026-12-31: merged as PR #2934 (de36f892a), not released yet (waits for the batched release).*
 
 *Plan-cleanup check 2026-12-31 (origin/main 4c07268b8): keep open, not started, no claim PR, no outside wait (the picker holds it only behind 771a in the order). Confirmed: the tag `dino-v1.150.16` code lines; `origin/main` still hides the cover (`ShelfReorderView.cs:712`) and shows it again only in `EndDrag` (:932); the owner PC's `shelf-order.json` (5 ids) and log visit 01:39:07 to 01:39:23; no Windows `reorder_*` row in 14 days (Android and iOS have rows; Windows sends other events). Added for Work 3: that visit's session (1.150.16) has sent rows seq 1-5 and 8-12, received 01:38:17 and 01:40:29, none of them a reorder event. Touches corrected: a new event name also needs the Worker's list (`worker/events/dino.ts`) and `UiUsage.cs`, and the VM check lives in `tools/desktop-vm/checks/`.*
 
@@ -77,7 +77,7 @@ Owner, 2026-12-31, on their Windows PC with 1.150.16 (Slice 665 check): "it fuck
 - Skipped #3 (`D:/ReadTheStupidText-worktrees/reviews/788-queue-check.md`): "delays sending by 5 minutes" - `UsageQueueSender.cs:237`; small, and the repo rule leaves a small finding unfixed in the PR that found it.
 - Skipped #4 (`D:/ReadTheStupidText-worktrees/reviews/788-queue-check.md`): "A permanently unreadable queue file now stops all counting" - `UsageQueueFile.cs:43`; needs no change, the review says nothing shipped produces that fault.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2027-01-01)
 
 - On Windows a growing list never goes in one `Preferences` value (one `LocalSettings` value, at most 8K bytes per setting); it goes in a file, as `UsageQueueFile.cs` does. (Slice 788: docs/plan/slices/788-dino-windows-reorder-books-disappear.md)
 
@@ -91,21 +91,11 @@ Owner, 2026-12-31, on their Windows PC with 1.150.16 (Slice 665 check): "it fuck
 
 #### Small review findings (not fixed)
 
-- tests/Dino/DinoReader.Tests/ReorderCoverGuardTests.cs:12 the "without the guard" test exercises a toy class written in the test file (reviews/788-high.md #6)
-- src/Dino/DinoReader.App/ShelfReorderView.cs:704 a next lift after a lost drag keeps the half-moved order (reviews/788-high.md #7)
-- tools/desktop-vm/checks/dino-reorder.ps1:461 the ordinary 788 stages can pass although no system drag started (reviews/788-check.md #1)
-- tools/desktop-vm/checks/dino-reorder.ps1:429 `788-lost-end-second-lift` does not prove the second lift came before the 1.5 s cover watch (reviews/788-check.md #2)
-- src/Dino/DinoReader.App/ShelfReorderView.cs:1045 not confirmed: a touch or pen drag on Windows may read as no button held (reviews/788-check.md #3)
-- tools/desktop-vm/checks/dino-reorder.ps1:444 the focus-loss stage does not prove a drag was still live when focus moved (reviews/788-check2.md #1)
-- tools/desktop-vm/checks/dino-reorder.ps1:445 Dino Reader is not required to be in front before the focus is moved (reviews/788-check2.md #2)
-- tools/desktop-vm/checks/dino-reorder.ps1:435 `Restore-DinoFocus` does not check that Dino Reader came back to the front (reviews/788-check2.md #3)
-- src/Shared/Sirous.Reading.Mobile.Shared/Usage/UsageQueueSender.cs:379 closing the app before a failed post-send save is retried resends the batch (reviews/788-queue-check.md #1)
-- src/Shared/Sirous.Reading.Mobile.Shared/Usage/UsageQueueSender.cs:164 a count made while the file cannot be read before the first read is dropped (reviews/788-queue-check.md #2)
-- src/Shared/Sirous.Reading.Mobile.Shared/Usage/UsageQueueSender.cs:237 a file locked at the first read, during a flush, delays sending by 5 minutes (reviews/788-queue-check.md #3)
+- 11 lines, moved to docs/plan/small-findings.md
 
 #### Follow-up outside this slice (for housekeeping: needs its own slice)
 
-No plan line on `origin/main` covers this.
+The first line below is planned as [Slice 797](797-dino-windows-pack-list-8kb-setting.md) (2027-01-01). No plan line covers the other two.
 
 - The same Windows limit of 8K bytes per setting threatens `src/Dino/DinoReader.App/ShelfAudioPacks.cs`, `Preferences.Default.Set(InstalledKey, found.Serialize())`: estimated full at about 113 book and language pairs, while 29 live books in 4 languages would be 116. The failure is logged and reported, and the next start reads the old list.
 - Further off, estimates from code: `SubscriptionStore.cs:311` and `:241`, `GalleryPage.ShelfPreview.cs:110`, `FirstBookPrefetch.cs:241` (no cap), `PackFitCheck.cs:34`, `BookPurchases.cs:33` and `:50`, `PurchaseUsage.cs:110`.

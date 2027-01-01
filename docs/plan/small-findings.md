@@ -6,6 +6,20 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 
 The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of-night-1230.md), part B.
 
+### Slice 788: Dino on Windows: a book moved in reorder mode never disappears
+
+- tests/Dino/DinoReader.Tests/ReorderCoverGuardTests.cs:12 the "without the guard" test exercises a toy class written in the test file (reviews/788-high.md #6)
+- src/Dino/DinoReader.App/ShelfReorderView.cs:704 a next lift after a lost drag keeps the half-moved order (reviews/788-high.md #7)
+- tools/desktop-vm/checks/dino-reorder.ps1:461 the ordinary 788 stages can pass although no system drag started (reviews/788-check.md #1)
+- tools/desktop-vm/checks/dino-reorder.ps1:429 `788-lost-end-second-lift` does not prove the second lift came before the 1.5 s cover watch (reviews/788-check.md #2)
+- src/Dino/DinoReader.App/ShelfReorderView.cs:1045 not confirmed: a touch or pen drag on Windows may read as no button held (reviews/788-check.md #3)
+- tools/desktop-vm/checks/dino-reorder.ps1:444 the focus-loss stage does not prove a drag was still live when focus moved (reviews/788-check2.md #1)
+- tools/desktop-vm/checks/dino-reorder.ps1:445 Dino Reader is not required to be in front before the focus is moved (reviews/788-check2.md #2)
+- tools/desktop-vm/checks/dino-reorder.ps1:435 `Restore-DinoFocus` does not check that Dino Reader came back to the front (reviews/788-check2.md #3)
+- src/Shared/Sirous.Reading.Mobile.Shared/Usage/UsageQueueSender.cs:379 closing the app before a failed post-send save is retried resends the batch (reviews/788-queue-check.md #1)
+- src/Shared/Sirous.Reading.Mobile.Shared/Usage/UsageQueueSender.cs:164 a count made while the file cannot be read before the first read is dropped (reviews/788-queue-check.md #2)
+- src/Shared/Sirous.Reading.Mobile.Shared/Usage/UsageQueueSender.cs:237 a file locked at the first read, during a flush, delays sending by 5 minutes (reviews/788-queue-check.md #3)
+
 ### Slice 795: Dino: the Russian and Ukrainian "the story of" lines
 
 - .claude/skills/create-dino-story/SKILL.md:204 The new rule does not say that changing `StoryEndingLine.cs` is a code change with its own slice, a `ReaderSchema.Version` raise and re-recorded clips (reviews/s795-medium.md #1)
@@ -56,6 +70,13 @@ The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of
 ### Slice 773: Dino: people who already have the free books keep them (item A6)
 
 - .maestro/dino/reel-lion.yaml:29 the comment says the paid books answer 402 during shelf-audio, but they are never requested (reviews/s773a-2-medium.md #1)
+
+### Slice 775: Dino: new books on the child's shelf, the preview's end, the book page (part E)
+
+- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:318 the paperback row is a `Border` with a tap gesture, not a button (reviews/s775e-high.md #3)
+- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:493 on a page without the cards, the paperback row sits between the buttons and the blurb (reviews/s775e-high.md #6)
+- worker/compare-book-lists.mjs:27 the bucket-versus-tables comparison will report every book with a link as different (reviews/s775e-high.md #7)
+- src/Dino/DinoReader.Core/PaperbackLink.cs:51 the list of Amazon shops is typed again in this pattern, a third copy is in `tools/dino/paperbacks/paperbacks.mjs` (reviews/s775e-high.md #8)
 
 ### Slice 791: Dino: the old Mac TestFlight upload job is removed
 

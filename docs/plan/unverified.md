@@ -38,6 +38,18 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 788: Dino on Windows: a book moved in reorder mode never disappears ([slice](slices/788-dino-windows-reorder-books-disappear.md))
+- [session] After the release, `analytics-query`: a Windows send with more than 11 rows.
+- [session] After the release, `analytics-query`: `reorder_*` rows from Windows.
+- [session] `reorder_cover_restored` being sent is covered by tests only.
+- [session] No iOS build was run.
+- [session] Touch or pen dragging on Windows was not tried.
+
+### Slice 777: Dino Plus: "The growing library" page, with real savings and a day-5 reminder (part A) ([slice](slices/777-dino-plus-growing-library.md))
+- [owner] **You:** the Dino Plus page on a real iPhone, with and without a trial.
+- [owner] **You:** A1: a Windows store account that never had the trial and one that had it (until then Windows shows no trial text).
+- [session] The page on real Windows, where plan prices carry no amount, so the badge, the per-month line and the comparison do not show there.
+
 ### Slice 795: Dino: the Russian and Ukrainian "the story of" lines ([slice](slices/795-dino-ru-uk-story-of-line.md))
 - [session] The 203 new clips were matched by text, not heard.
 - [session] The reader-4 sound packs are not published yet: after `dino-store.yml`, `schema-packs-gate` has to pass before the Dino release.
@@ -88,6 +100,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 790: Dino: unreleased iOS builds and unstamped test builds stay out of the production usage counts ([slice](slices/790-dino-test-installs-out-of-usage-counts.md))
 - [session] After a Workers Builds run of `main` and the next Dino release: a build above the public version lands in `dino_usage_beta` and none of its rows in `dino_usage`.
 - [phone] The `.dbg` rule reads the real package id on a phone (no device check was run; the pure rule is covered in `UsageEligibilityTests`).
+
+### Slice 775: Dino: new books on the child's shelf, the preview's end, the book page (part E) ([slice](slices/775-dino-shelf-preview-book-page.md))
+- [session] On an iPhone simulator: the paperback row, its words and right to left, and a tap opening the browser; no iOS build of this part was compiled on this PC.
+- [session] Tapping the paperback row on Windows (the VM test package writes no usage line and has no network).
+- [session] E7 and the live test-link check: the `paperback-links` skill adds a test link, `GET /api/stories` shows it, the app shows the row, the skill removes it.
 
 ### Slice 775: Dino: new books on the child's shelf, the preview's end, the book page (part D) ([slice](slices/775-dino-shelf-preview-book-page.md))
 - [phone] `store-preview`, `subscription-renew` and `dino-plus-page` on the S21.
