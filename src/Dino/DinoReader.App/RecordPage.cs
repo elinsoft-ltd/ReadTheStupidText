@@ -595,7 +595,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 		bool replacesRest = _take is { } take && StoryRecordings.ReplacesBeyond(_story!, take.Piece.Key, take.Piece.Cover);
 		bool widerPlays = StoryRecordings.WiderSentenceClipsOver(_story!, piece.Key, piece.Cover).Count > 0; // a kept whole-sentence clip covers this part's words: the take is not heard until it is removed
 		var view = new RecordCardView(says, piece.Text, setup.Language, font, chip, Recording, replacesRest, widerPlays);
-		bool oldTake = RecordSaveRules.OldTakeButtonsShown(HasClip());
+		bool oldTake = HasClip();
 		return RecordViews.WordsCard(view, oldTake ? PlayOldTakeAsync : null, oldTake ? KeepOldAsync : null);
 	}
 
@@ -604,7 +604,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 	{
 		RecordChip chip = _take is not null ? RecordChip.NewTake : KeptClip() is not null ? RecordChip.Recorded : RecordChip.None;
 		int seconds = _story is { } story ? StoryRecordings.ClipOf(story, piece.Key)?.Seconds ?? 0 : 0;
-		bool oldTake = RecordSaveRules.OldTakeButtonsShown(HasClip());
+		bool oldTake = HasClip();
 		return RecordViews.LineCard(new RecordLineView(line, piece.Text, setup.Language, chip, TimeSpan.FromSeconds(seconds), Recording), oldTake ? PlayOldTakeAsync : null, oldTake ? KeepOldAsync : null);
 	}
 

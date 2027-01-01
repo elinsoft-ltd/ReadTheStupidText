@@ -1,7 +1,7 @@
 # run-alone: needs the first-run page and no saved prices
 # Slice 689 item 6: the iOS twin of store-not-for-sale.yaml (Slice 358, 647 part C, 648c): a sold book with no price shows no Buy button and a strip. The store did not answer (offline) is the calm sand strip "Connect to the internet to buy" on the book page.
-# Three halves with the Debug pretend store (hook fake-purchases, two paid books throughout): (1) offline=1: the sand strip. (2) online, a blank price for both (price " "): the page message "Prices couldn't load..." with Try again, no red note, no Buy button.
-# (3) online, unpriced=gingerbread-man: that book carries the red strip "This book can't be bought right now. Please try again later.", the other has its Buy price, and neither the page message nor the sand strip shows. Order matters: an unreachable read keeps the last answer, so the offline half comes first.
+# Three halves with the Debug pretend store (hook fake-purchases, two paid books throughout): (1) offline=1: the sand strip. (2) online, a blank price for both (price " "): both are Plus only: no page message, no strip, no Buy button.
+# (3) online, unpriced=gingerbread-man: that book is Plus only (Slice 775 part D: Preview and the Dino Plus card, no price, no Buy, no strip), the other has its Buy price, and neither the page message nor the sand strip shows. Order matters: an unreachable read keeps the last answer, so the offline half comes first.
 # iOS only: every hook after the first launch goes as openLink on the dino-test:// URL through helpers/ios-hook.yaml (Slice 621 item 19: a launchApp with stopApp: false delivers nothing to a running iOS app). The row ids are not relied on: the strips and the Buy button are looked up by their text, inside StoreBookPage, as ios-store-prices-retry.yaml does.
 # Slice 666: the paid books are the store's listed ones (fake-purchases paid=), so they lock without a purchase; the shelf is not waited on by title, only by "My stories".
 # The price is a bare number (a dollar sign does not survive the URL). The gate is not tapped: the enter-grown-up hook stands in for it. dinoreader-ios-sim.yml drops the expect-log lines, so the proof is the text on screen.
@@ -11,10 +11,10 @@
 # expect-log: [StoreSale] row state=ConnectToBuy
 # expect-log: [Purchases] prices missing count=2 of=2
 # expect-log: [Purchases] prices missing count=1 of=2
-# expect-log: [StoreSale] row state=NotForSaleNow
-# expect-log: [StorePrices] failed notice shown=True
+# expect-log: [StoreSale] row state=PlusOnly
+# expect-log: main=PlusOnly
 appId: uk.sirous.dinoreader.dbg
-name: iOS a paid book with no price says connect to the internet, or can't be bought right now, and has no Buy button
+name: iOS a paid book with no price says connect to the internet, or is Plus only, and has no Buy button
 # Put the pretend store back even when the flow fails.
 onFlowComplete:
   - openLink: "dino-test://fake-purchases?mode=off"
@@ -104,29 +104,29 @@ onFlowComplete:
     file: helpers/ios-hook.yaml
     env:
       URL: "dino-test://enter-grown-up?tab=store"
-# Slice 648d: the home keeps its scroll position and the message heads the home, so scroll up to it.
-- scrollUntilVisible:
-    element: "Prices couldn.t load\\. Check your internet and try again\\."
-    direction: UP
-    speed: 90
-    timeout: 90000
+# Slice 775 part D: both books are Plus only: no page message, no strip, no Buy button; the book page offers the Dino Plus card.
 - assertNotVisible: "This book can.t be bought right now.*"
+- assertNotVisible: "Prices couldn.t load.*"
 - assertNotVisible: "Connect to the internet to buy"
 - assertNotVisible: "Buy .*Gingerbread.*"
 - runFlow:
     file: helpers/open-store-book.yaml
     env:
       TITLE: ".*Gingerbread.*"
-- extendedWaitUntil:
-    visible:
-      id: StoreBookPricesFailed
+# Slice 775d: the Dino Plus card stands under the blurb, below the fold on a phone.
+- scrollUntilVisible:
+    element:
+      id: StoreBookPlus
+    speed: 60
     timeout: 30000
 - assertNotVisible:
-    text: "This book can.t be bought right now.*"
+    id: StoreBookPricesFailed
+- assertNotVisible:
+    text: "Buy this book"
     childOf:
       id: StoreBookPage
 - assertNotVisible:
-    text: "Buy .*Gingerbread.*"
+    text: "This book can.t be bought right now.*"
     childOf:
       id: StoreBookPage
 - tapOn:
@@ -135,7 +135,7 @@ onFlowComplete:
     notVisible:
       id: StoreBookPage
     timeout: 20000
-# Two paid books, one priced and one without a price: only that book says so, in its own red strip; the other has its Buy price and the page message is gone.
+# Two paid books, one priced and one without a price: only that book is Plus only; the other has its Buy price and the page message is gone.
 - runFlow:
     file: helpers/ios-hook.yaml
     env:
@@ -152,16 +152,19 @@ onFlowComplete:
     file: helpers/open-store-book.yaml
     env:
       TITLE: ".*Gingerbread.*"
-- extendedWaitUntil:
-    visible:
-      text: "This book can.t be bought right now\\. Please try again later\\."
-      childOf:
-        id: StoreBookPage
+- scrollUntilVisible:
+    element:
+      id: StoreBookPlus
+    speed: 60
     timeout: 30000
 - assertNotVisible:
     id: StoreBookPricesFailed
 - assertNotVisible:
-    text: "Buy .*Gingerbread.*"
+    text: "Buy this book"
+    childOf:
+      id: StoreBookPage
+- assertNotVisible:
+    text: "This book can.t be bought right now.*"
     childOf:
       id: StoreBookPage
 - tapOn:
@@ -177,7 +180,7 @@ onFlowComplete:
       TITLE: ".*Three Little Pigs.*"
 - extendedWaitUntil:
     visible:
-      text: "Buy .*Three Little Pigs.*"
+      text: "Buy this book"
       childOf:
         id: StoreBookPage
     timeout: 30000

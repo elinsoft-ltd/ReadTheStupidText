@@ -173,10 +173,23 @@ public class ShelfLockRulesTests
     }
 
     [Fact]
-    public void A_listed_book_with_no_product_of_its_own_is_not_for_sale()
+    public void A_listed_book_with_no_product_of_its_own_is_only_in_Dino_Plus()
     {
         ShelfBuy buy = ShelfBuy.Of(ShelfStory(), [Sold(StoreId, SubscriptionProducts.Yearly)], [], Unknown);
 
-        Assert.Equal((ShelfBuyEnd.NotForSale, null), (buy.End, buy.Product));
+        Assert.Equal((ShelfBuyEnd.OnlyInPlus, null), (buy.End, buy.Product));
+    }
+
+    [Fact]
+    public void Only_a_locked_listed_book_with_no_product_offers_the_subscription_alone()
+    {
+        StoreItem? PlusOnly(string id) => id == StoreId ? Sold(StoreId, SubscriptionProducts.Yearly) : null;
+
+        Assert.True(ShelfLockRules.LockedOnlyInPlus(true, StoreId, PlusOnly));
+        Assert.False(ShelfLockRules.LockedOnlyInPlus(false, StoreId, PlusOnly)); // not locked: no pills at all
+        Assert.False(ShelfLockRules.LockedOnlyInPlus(true, null, PlusOnly));
+        Assert.False(ShelfLockRules.LockedOnlyInPlus(true, StoreId, Unknown)); // the list is not there: nothing is known, Buy stays
+        Assert.False(ShelfLockRules.LockedOnlyInPlus(true, StoreId, _ => Listed()));
+        Assert.False(ShelfLockRules.LockedOnlyInPlus(true, StoreId, _ => Listed() with { Sale = BookSale.Free, UnlockedBy = [] }));
     }
 }

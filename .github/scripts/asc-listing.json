@@ -1,0 +1,39 @@
+{
+  "_about": "Slice 732 item 4: what asc-listing.mjs sends to the App Store. Texts are docs/store-listings/dino/<language>.md (appstore.md for English); pictures are git blobs of the private marketing repo at the commit below.",
+  "marketing": "D:/DinoMarketing",
+  "commit": "5ce6b3fb15d8acfc750c33c4d88e779d0b65b43a",
+  "listingsDir": "docs/store-listings/dino",
+  "supportUrl": "https://elinsoft.co.uk/dino",
+  "marketingUrl": "https://elinsoft.co.uk/dino",
+  "pictureFolder": "store-listings/screenshots/dino",
+  "pictureKeys": ["picture", "voices", "record", "language", "language-ja", "shelf", "ages"],
+  "displays": [
+    {"type": "APP_IPHONE_67", "folder": "iphone-6.9-captioned", "token": "iphone-6.9"},
+    {"type": "APP_IPAD_PRO_3GEN_129", "folder": "ipad-13-captioned", "token": "ipad-13"}
+  ],
+  "locales": {
+    "en-US": "en",
+    "de-DE": "de",
+    "es-ES": "es",
+    "es-MX": "es",
+    "fr-FR": "fr",
+    "pt-BR": "pt",
+    "pt-PT": "pt",
+    "nl-NL": "nl",
+    "da": "da",
+    "sv": "sv",
+    "no": "nb",
+    "fi": "fi",
+    "ru": "ru",
+    "ja": "ja",
+    "zh-Hans": "zh",
+    "ar-SA": "ar",
+    "it": "it",
+    "pl": "pl",
+    "uk": "uk",
+    "ko": "ko",
+    "tr": "tr",
+    "ro": "ro",
+    "hi": "hi"
+  }
+}

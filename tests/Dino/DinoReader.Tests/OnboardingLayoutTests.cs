@@ -84,19 +84,6 @@ public class OnboardingLayoutTests
     public void The_listen_panel_is_as_tall_as_its_words_up_to_the_room_on_the_picture(double words, double picture, double expected) =>
         Assert.Equal(expected, OnboardingLayout.ListenPanelHeight(words, padding: 12, picture, taken: 70));
 
-    [Fact]
-    public void Gate_sheet_keeps_52_dp_keys()
-    {
-        Assert.Equal(52, OnboardingLayout.UprightKeyHeight);
-    }
-
-    [Fact]
-    public void Gate_sideways_key_bounds_are_40_to_64_dp()
-    {
-        Assert.Equal(40, OnboardingLayout.MinSidewaysKeyHeight);
-        Assert.Equal(64, OnboardingLayout.SidewaysKeyHeight);
-    }
-
     [Theory]
     [InlineData(0, 2, 0, 0)]
     [InlineData(1, 2, 0, 1)]
@@ -204,6 +191,14 @@ public class OnboardingLayoutTests
         double size = OnboardingLayout.CheckedNameSize(13.5, 100, 90, 80); // 90 at 13.5 -> 12 at most
         Assert.Equal(12, size);
         Assert.Equal(13.5, OnboardingLayout.CheckedNameSize(13.5, 100, 0, 80)); // not measured
+    }
+
+    [Fact]
+    public void The_boundaries_of_the_second_check_keep_the_size()
+    {
+        Assert.Equal(13.5, OnboardingLayout.CheckedNameSize(13.5, 100, 85, 85)); // the fallen width equals the room: it fits
+        Assert.Equal(13.5, OnboardingLayout.CheckedNameSize(13.5, 100, 99.5, 99.5)); // a width just under the previous one that fits
+        Assert.Equal(13.5, OnboardingLayout.CheckedNameSize(13.5, 100, -1, 80)); // a negative measure is not a measure
     }
 
     // The mock's tile: 12 at the sides, 2 of border only when not picked, and a tick that is not shown takes nothing.

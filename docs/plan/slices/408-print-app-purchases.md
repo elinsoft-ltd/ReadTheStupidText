@@ -1,6 +1,8 @@
 # Slice 408 — Dino Worker: print-the-damn-book's own print products, a print-access check and its Windows ticket
 **Product:** Dino
 
+**Check 2026-12-31 (plan-cleanup):** Watch unfired; print-the-damn-book `origin/main` (4513b2c) plan row 24 still reads "parked: skipped by the user 2026-11-18".
+
 **Check 2026-12-27 (plan-cleanup):** Watch unfired; print-the-damn-book `origin/main` plan row 24 still reads "parked: skipped by the user 2026-11-18".
 
 **Check 2026-12-25 (plan-cleanup):** Watch unfired. print-the-damn-book `origin/main` (4513b2c) plan row 24 still reads "parked: skipped by the user 2026-11-18"; `user-says` finds no message un-parking it.

@@ -21,6 +21,15 @@ internal static class PurchasesHookPlan
 	internal const string BookKey = "book"; // Slice 721: the test-store book press-buy buys, by its stem or id
 	internal const string OfflineKey = "offline";
 	internal const string TrialKey = "trial";
+
+	/// <summary>Slice 777: what the pretend store says about the free trial: <c>used</c> = no (the account had it), <c>unknown</c> = it gives no answer, any other word = yes.</summary>
+	internal static bool? TrialAnswerOf(string text) => text switch
+	{
+		"used" => false,
+		"unknown" => null,
+		_ => true,
+	};
+
 	internal const string PlanKey = "plan";
 	internal const string EventsKey = "events";
 
@@ -33,8 +42,37 @@ internal static class PurchasesHookPlan
 	/// <summary>Play's SERVICE_UNAVAILABLE: what a failed pretend price read carries when the hook names no number. The app asks it again by itself; any other number ends the quiet retries, as on a real phone.</summary>
 	internal const int DefaultFailCode = 2;
 
+	internal const string ThanksKey = "thanks"; // Slice 775 part D: thanks=1 lets "Thank you!" show after a pretend purchase; without it a Debug build skips the page, so the older flows that buy and go back keep working
+
+	internal const string OfferKey = "offer"; // Slice 775d batch 3: offer=<stem|id>:<more>,... puts those sold books on offer: the normal price is <more> higher than the price they sell for
+
 	internal const string StoreKey = "store"; // Slice 754 part D: store=google makes the pretend store Google Play on any platform
 	internal const string MinutesKey = "minutes"; // Slice 771c: fake-subscription minutes=<n> ends the pretend period that many minutes from now, instead of days=
+
+	internal const string RenewKey = "renew"; // Slice 777 part B: fake-subscription renew=on|off is what the pretend Worker says about the renewal; not given, it says nothing
+
+	internal const string OnValue = "on";
+	internal const string OffValue = "off";
+
+	/// <summary>Slice 777 part B: what the pretend Worker says about the renewal (<c>renew=on|off</c>); null for no word or any other one, which is an answer that does not say.</summary>
+	internal static bool? RenewOf(string text) => text switch
+	{
+		OnValue => true,
+		OffValue => false,
+		_ => null,
+	};
+
+	/// <summary>Slice 777 part B: what the phone's own store read says while the store holds <paramref name="truth"/>. Google Play says only "active", for a free trial too, with no end and for its one product; the other stores say it all.</summary>
+	internal static DinoReader.Core.SubscriptionStatus? DeviceReadOf(DinoReader.Core.SubscriptionStatus? truth, bool google) =>
+		google && truth is not null && DinoReader.Core.SubscriptionAccess.IsEntitled(truth.State)
+			? new DinoReader.Core.SubscriptionStatus(DinoReader.Core.SubscriptionState.Active, null, DinoReader.Core.SubscriptionProducts.Subscription)
+			: truth;
+
+	/// <summary>Slice 777 part B: when the pretend plan ends: that long from now, except that switching the renewal off or on again leaves the trial that runs its own end, as a real cancel does.</summary>
+	internal static DateTimeOffset EndOf(DinoReader.Core.SubscriptionRecord? held, string state, bool google, bool? renew, TimeSpan period, DateTimeOffset now) =>
+		google && renew is not null && state == TrialState && held is { State: DinoReader.Core.SubscriptionState.Trial, EndsAt: { } ends } && ends > now ? ends : now + period;
+
+	internal const string TrialState = "trial";
 
 	/// <summary>Slice 771c: how far from now the pretend paid period ends: <c>minutes=</c> when it is a number (so a plan that ends today can be shown), else <c>days=</c> (30 when not a number). Both may be negative.</summary>
 	internal static TimeSpan PeriodOf(string days, string minutes) =>
@@ -47,7 +85,7 @@ internal static class PurchasesHookPlan
 	internal const string GoogleValue = "google";
 
 	/// <summary>Every launch-argument name the two hooks read (the <c>mode</c> key is already in the app's list).</summary>
-	internal static readonly string[] LaunchKeys = [StateKey, DaysKey, PaidKey, OwnedKey, KeptKey, NoRecordsKey, PriceKey, FailPricesKey, UnpricedKey, BuyKey, BuyCodeKey, BookKey, OfflineKey, TrialKey, PlanKey, EventsKey, OwnershipKey, GroupKey, FailCodeKey, AfterBuyKey, StoreKey, MinutesKey];
+	internal static readonly string[] LaunchKeys = [StateKey, DaysKey, PaidKey, OwnedKey, KeptKey, NoRecordsKey, PriceKey, FailPricesKey, UnpricedKey, BuyKey, BuyCodeKey, BookKey, OfflineKey, TrialKey, PlanKey, EventsKey, OwnershipKey, GroupKey, FailCodeKey, AfterBuyKey, StoreKey, MinutesKey, ThanksKey, OfferKey, RenewKey];
 
 	/// <summary>How long the real platforms wait for what the account owns: <c>AndroidPurchases.SetupTimeout</c> and <c>IosPurchases.QueryTimeout</c> (a test keeps them equal).</summary>
 	internal static readonly TimeSpan AndroidOwnershipLimit = TimeSpan.FromSeconds(15);
@@ -85,6 +123,53 @@ internal static class PurchasesHookPlan
 		GoogleValue => DinoReader.Core.PurchaseProofs.AndroidStore,
 		_ => null,
 	};
+
+	/// <summary>
+	/// Slice 775d batch 3: <c>offer=&lt;stem|id&gt;:&lt;more&gt;,...</c> as (book, how much higher its normal price is); nothing given is no offer. Null for a piece with no name, no colon or a <c>more</c> that is not a plain number above 0, so a typing mistake
+	/// fails the hook and is never a book without an offer.
+	/// </summary>
+	internal static IReadOnlyList<(string Book, decimal More)>? OffersOf(string text)
+	{
+		var offers = new List<(string, decimal)>();
+		foreach (string piece in text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+		{
+			int colon = piece.LastIndexOf(':');
+			decimal more = 0;
+			if (colon <= 0 || !decimal.TryParse(piece[(colon + 1)..], System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out more) || more <= 0)
+			{
+				return null;
+			}
+
+			offers.Add((piece[..colon].Trim(), more));
+		}
+
+		return offers;
+	}
+
+	/// <summary>The pretend store's two plans (fixed; a flow's <c>price=</c> is the books' price).</summary>
+	internal const string MonthlyPrice = "£1.99";
+
+	internal const string YearlyPrice = "£14.99";
+
+	private const string PlainCurrency = "GBP"; // a bare "19.99" is in the plans' own currency, so a flow can reach the page's comparison with a plain number
+
+	private static readonly Dictionary<char, string> CurrencySigns = new() { ['$'] = "USD", ['£'] = "GBP", ['€'] = "EUR" };
+
+	/// <summary>
+	/// Slice 777 part A: the plain number and the currency code a real store gives beside its price text, read from the pretend store's own text, so the two always agree whatever price a flow asks for. Null for any text that is not a number
+	/// with at most one of the known signs before it: that price then has a text and no number.
+	/// </summary>
+	internal static (decimal Amount, string Currency)? AmountOf(string shown)
+	{
+		string text = shown.Trim();
+		if (text.Length == 0)
+		{
+			return null;
+		}
+
+		bool signed = CurrencySigns.TryGetValue(text[0], out string? currency);
+		return decimal.TryParse(signed ? text[1..] : text, System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out decimal amount) ? (amount, currency ?? PlainCurrency) : null;
+	}
 
 	/// <summary>Slice 754: whether the sold books get a price group with no price (<c>group=unpriced</c>); null for any text but that or nothing.</summary>
 	internal static bool? GroupUnpricedOf(string text) => text switch

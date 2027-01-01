@@ -1,6 +1,7 @@
 {
   "readers": [
     { "version": 1, "commit": "ddeccf318c3e81a4f3f2b3576dcad415448061e8" },
-    { "version": 2, "commit": "0d1d0079c2f1144c2885bfa9b5a32b6e5d5fe84e" }
+    { "version": 2, "commit": "0d1d0079c2f1144c2885bfa9b5a32b6e5d5fe84e" },
+    { "version": 3, "commit": "70d6f36736643e0816c5764ef9de9bd275ee91ad" }
   ]
 }

@@ -75,7 +75,7 @@ public readonly record struct PackWaitResult(PackWaitEnd End, bool MissesPack, b
 /// </summary>
 public sealed class PackWaiter(Func<PackWaitLook> look, Func<CancellationToken, Task> pause, Action<PackWaitLook> waiting, Func<bool> mayStart, Func<long>? timestamp = null)
 {
-    private readonly Func<long> _now = timestamp ?? Stopwatch.GetTimestamp;
+    private readonly Func<long> _now = timestamp ?? Stopwatch.GetTimestamp; // Stopwatch ticks (WaitedFor is read with Stopwatch.GetElapsedTime): a test clock counts in them too
     private long? _settledAt; // when a look first said the wait was over, before the read was let start
     private CancellationTokenSource? _stop;
     private PackWaitEnd _stoppedAs;
@@ -139,6 +139,7 @@ public sealed class PackWaiter(Func<PackWaitLook> look, Func<CancellationToken, 
             if (now.Decision == PackWaitDecision.Wait)
             {
                 waitedFor = now;
+                _settledAt = null; // a pack that is on its way again is not settled
                 waiting(now);
             }
 

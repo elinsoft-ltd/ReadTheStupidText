@@ -161,12 +161,10 @@
   <data name="Lock_LockedByHand" xml:space="preserve"><value>Locked.</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>Keep holding…</value></data>
   <data name="Gate_Continue" xml:space="preserve"><value>Continue to the question</value></data>
-  <data name="Gate_WhatIs" xml:space="preserve"><value>What is</value></data>
   <data name="Gate_Backspace" xml:space="preserve"><value>Delete</value></data>
   <!-- Slice 235 part B: the Windows window (mouse and keyboard). The "Gate_..." hints below name the mouse or keyboard; the "Key_..." strings name the keys. -->
   <data name="Gate_HoldCaptionWindows" xml:space="preserve"><value>With the mouse, or hold the Space bar.</value></data>
   <data name="Gate_TypeEnterWindows" xml:space="preserve"><value>Type it, then Enter</value></data>
-  <data name="Gate_TypeOrClickWindows" xml:space="preserve"><value>Type it, then Enter, or click the answer</value></data>
   <data name="Key_Space" xml:space="preserve"><value>Space bar</value></data>
   <data name="Key_Enter" xml:space="preserve"><value>Enter</value></data>
   <data name="Key_Left" xml:space="preserve"><value>Left arrow</value></data>
@@ -176,7 +174,6 @@
   <data name="Speed_SubWindows" xml:space="preserve"><value>Slower is easier for little ones - left and right arrows to change</value></data>
   <data name="Reading_ReadAgain" xml:space="preserve"><value>Read again</value></data>
   <data name="Reading_TheEnd" xml:space="preserve"><value>The end</value></data>
-  <data name="Gate_SumQuestion" xml:space="preserve"><value>What is {0} plus {1}?</value></data>
   <data name="Story_Language" xml:space="preserve"><value>Story language</value></data>
   <data name="Story_LanguageDetected" xml:space="preserve"><value>{0} · detected</value></data>
   <data name="Story_Translate" xml:space="preserve"><value>Translate to my language</value></data>
@@ -349,7 +346,6 @@
   <data name="Store_BuyFor" xml:space="preserve"><value>Buy {0}</value></data>
   <data name="Store_BuyStory" xml:space="preserve"><value>Buy {0} for {1}</value></data>
   <data name="Store_ConnectToBuy" xml:space="preserve"><value>Connect to the internet to buy</value></data>
-  <data name="Store_NotForSaleNow" xml:space="preserve"><value>This book can't be bought right now. Please try again later.</value></data>
   <data name="Store_Waiting" xml:space="preserve"><value>Waiting for approval</value></data>
   <data name="Error_PaymentRequired" xml:space="preserve"><value>You need to buy this book first.</value></data>
   <data name="Error_Server" xml:space="preserve"><value>Something went wrong on the server. Please try again later.</value></data>
@@ -379,8 +375,8 @@
   <data name="Sub_Monthly" xml:space="preserve"><value>Try free, then {0} a month</value></data>
   <data name="Sub_Yearly" xml:space="preserve"><value>Try free, then {0} a year</value></data>
   <data name="Sub_Terms" xml:space="preserve"><value>7 days free for new subscribers. After that it renews by itself every month or every year at the price shown, until you cancel in your store account. Cancel any time.</value></data>
-  <data name="Sub_TermsLink" xml:space="preserve"><value>Terms of use</value></data>
-  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Privacy policy</value></data>
+  <data name="Sub_TermsLink" xml:space="preserve"><value>Terms</value></data>
+  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Privacy</value></data>
   <data name="Sub_Manage" xml:space="preserve"><value>Manage subscription</value></data>
   <data name="Sub_Active" xml:space="preserve"><value>You are subscribed. Every book is open.</value></data>
   <data name="Sub_Again" xml:space="preserve"><value>Subscribe again</value></data>
@@ -401,11 +397,11 @@
   <data name="Sub_GraceBody_Microsoft" xml:space="preserve"><value>Every book stays open until {0} while the Microsoft Store tries again. Check your payment method to keep them.</value></data>
   <data name="Sub_FixPayment" xml:space="preserve"><value>Fix payment</value></data>
   <data name="Sub_EndedTitle" xml:space="preserve"><value>Your subscription ended</value></data>
-  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 book on your shelf is locked and hidden from your child. Subscribe again, or buy the one you want to keep.</value></data>
-  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>{0} books on your shelf are locked and hidden from your child. Subscribe again, or buy the ones you want to keep.</value></data>
+  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 book on your shelf is locked and hidden from your child. Subscribe again. Some books can also be bought to keep.</value></data>
+  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>{0} books on your shelf are locked and hidden from your child. Subscribe again. Some books can also be bought to keep.</value></data>
   <data name="Sub_BannerTitle" xml:space="preserve"><value>Your subscription ended</value></data>
-  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} books are locked. Your child doesn’t see them. Subscribe again, or buy the ones you want to keep.</value></data>
-  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 book is locked. Your child doesn’t see it. Subscribe again, or buy the one you want to keep.</value></data>
+  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} books are locked. Your child doesn’t see them. Subscribe again. Some books can also be bought to keep.</value></data>
+  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 book is locked. Your child doesn’t see it. Subscribe again. Some books can also be bought to keep.</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>See plans in the Store</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>Buy · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>Can’t check your subscription</value></data>

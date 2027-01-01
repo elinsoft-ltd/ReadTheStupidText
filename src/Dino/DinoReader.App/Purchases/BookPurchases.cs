@@ -830,13 +830,17 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         _ => PurchaseDetail.Failed,
     };
 
+    /// <summary>Slice 793: the store id of the book whose page the Dino Plus page was opened from (<see cref="BookAccess.PlanBookOf"/>), or null. The Store sets it at every opening of that page, the one place a plan is bought; a plan's counts carry it from the start of the buy to its end.</summary>
+    public string? PlanBook { get; set; }
+
     // A book count names the store book (its package id) the product unlocks, and nothing else; a book the listing does not know is not counted (the Worker would drop a book count with no id).
-    private static PurchaseCount? CountOf(string productId, StoreItem[] listed, string outcome, string offer)
+    // Slice 793: a plan count names the book it was started from, if any.
+    private PurchaseCount? CountOf(string productId, StoreItem[] listed, string outcome, string offer)
     {
         string what = PurchaseDetail.WhatOf(productId);
         if (what != PurchaseDetail.Book)
         {
-            return new PurchaseCount(what, outcome, offer);
+            return new PurchaseCount(what, outcome, offer, PlanBook);
         }
 
         StoreItem? book = listed.FirstOrDefault(i => i.ProductId == productId) ?? listed.FirstOrDefault(i => i.Products.Contains(productId));
@@ -1273,8 +1277,8 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     private bool KeepWorkerAnswer(WorkerSubscription answer, long readNumber)
     {
         bool grantedBefore = subscription.Grants;
-        (SubscriptionRecord? before, SubscriptionRecord? after) = subscription.Merge(new SubscriptionAnswer.Worker(readNumber, answer.State, answer.ExpiresAt));
-        PurchaseTrace.Line($"subscription from the Worker {after?.State} ends={(after?.EndsAt is { } end ? end.ToString("yyyy-MM-dd") : "none")} grants={subscription.Grants}");
+        (SubscriptionRecord? before, SubscriptionRecord? after) = subscription.Merge(new SubscriptionAnswer.Worker(readNumber, answer.State, answer.ExpiresAt, answer.Trial, answer.AutoRenew));
+        PurchaseTrace.Line($"subscription from the Worker {after?.State} ends={(after?.EndsAt is { } end ? end.ToString("yyyy-MM-dd") : "none")} grants={subscription.Grants} renewoff={after?.AutoRenewOff}");
         return SubscriptionChangeRule.Differs(grantedBefore, subscription.Grants, before, after); // Slice 601: one Changed per real change (Core's rule, unit-tested)
     }
 
@@ -1404,9 +1408,10 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     // Slice 647 part D: judged on the LIVE prices only (never a saved one): the store is what failed. Not sent here: see OnPriceScheduleEnded.
     private PriceProblem? PriceProblemOf(IReadOnlyCollection<StoreItem> items, PurchaseSnapshot read)
     {
-        int sold = items.Count(i => i.Sale == BookSale.Paid);
+        StoreItem[] soldAlone = BookAccess.SoldAlone(items); // Slice 793: a book only Dino Plus has never misses a price
+        int sold = soldAlone.Length;
         IReadOnlyDictionary<string, string> prices = BookAccess.KeepPrices(_live, read.Prices); // the live prices of this session overlaid with this read
-        StoreItem[] unpricedItems = read.PricesFailed || read.Restricted ? [] : [.. items.Where(i => i.Sale == BookSale.Paid && BookAccess.PriceOf(i, prices) is null)];
+        StoreItem[] unpricedItems = read.PricesFailed || read.Restricted ? [] : [.. soldAlone.Where(i => BookAccess.PriceOf(i, prices) is null)];
         int unpriced = unpricedItems.Length;
         string? reason = read.PricesFailed ? FallbackReason.BillingError : (unpriced > 0 ? FallbackReason.PricesMissing : null);
 #if DEBUG
@@ -1518,7 +1523,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     private bool ShowSavedAfterFailure(StoreItem[] listed)
     {
         bool changed = RebuildShownPrices();
-        StoreItem[] paid = [.. listed.Where(i => i.Sale == BookSale.Paid)];
+        StoreItem[] paid = BookAccess.SoldAlone(listed);
         if (paid.Length > 0)
         {
             CountShown(paid, Interlocked.Increment(ref _readNumber));
@@ -1531,7 +1536,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     // Returns true when a paid book still has no live price after this read (the schedule may then be over).
     private bool NotePriceRead(StoreItem[] listed, PurchaseSnapshot read, bool hasInternet, PriceProblem? problem, out bool shownChanged)
     {
-        StoreItem[] paid = [.. listed.Where(i => i.Sale == BookSale.Paid)];
+        StoreItem[] paid = BookAccess.SoldAlone(listed);
         SaveLivePrices(read, hasInternet); // first (review 647bcd 4): a currency change drops the old saved prices, then the shown ones are rebuilt from what is left
         shownChanged = RebuildShownPrices();
         if (paid.Length == 0)
@@ -1551,13 +1556,14 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     // A read that threw gave no answer: through the same ledger entry as every other read, so Missing is true while the retries run (the network coming back forces the full schedule) and the first failure is noted for prices_recovered.
     private void NoteThrownRead(StoreItem[] listed, Exception ex)
     {
-        if (!listed.Any(i => i.Sale == BookSale.Paid))
+        StoreItem[] paid = BookAccess.SoldAlone(listed);
+        if (paid.Length == 0)
         {
             return;
         }
 
         bool hasInternet = HasInternet();
-        bool allLive = listed.Where(i => i.Sale == BookSale.Paid).All(i => BookAccess.PriceOf(i, _live) is not null);
+        bool allLive = paid.All(i => BookAccess.PriceOf(i, _live) is not null);
         _ledger.NoteRead(null, allLive, hasInternet, threw: true);
         if (!allLive)
         {

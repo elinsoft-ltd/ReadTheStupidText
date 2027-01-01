@@ -1,6 +1,8 @@
+using System.Globalization;
+
 namespace DinoReader.Core;
 
-/// <summary>The result of an answer to the grown-up gate's sum.</summary>
+/// <summary>The result of an answer to the grown-up gate's question.</summary>
 public enum GateOutcome
 {
     Passed,
@@ -8,27 +10,48 @@ public enum GateOutcome
 }
 
 /// <summary>
-/// The sum behind the grown-up gate (Decision 77): two numbers from 6 to 19, added. A wrong
-/// answer rolls a new sum, so a child cannot grind through guesses on one question.
+/// The addition behind the grown-up gate (Slice 803): two numbers from 12 to 89 whose last digits add up to 10 or more, so
+/// a young child cannot answer it. A wrong answer rolls another question, never the pair just asked (in either order), so a
+/// child cannot grind through guesses on one question.
 /// </summary>
 public sealed class GateChallenge
 {
-    public const int MinOperand = 6;
-    public const int MaxOperand = 19;
+    public const int MinNumber = 12;
+    public const int MaxNumber = 89;
+
+    private const int Ten = 10;
+    private const char LeftToRightOverride = '\u202D';
+    private const char PopDirection = '\u202C';
+    private const char NoBreakSpace = '\u00A0';
+
+    // Every pair once, the smaller number first; which of the two stands on the left is drawn with the pair.
+    private static readonly (int Small, int Large)[] Pairs = [.. CarryPairs()];
 
     private readonly Random _random;
+    private int _pair;
+    private bool _largeFirst;
 
     public GateChallenge(Random? random = null)
     {
         _random = random ?? Random.Shared;
-        Roll();
+        Ask(_random.Next(Pairs.Length));
     }
 
-    public int Left { get; private set; }
+    public int Left => _largeFirst ? Pairs[_pair].Large : Pairs[_pair].Small;
 
-    public int Right { get; private set; }
+    public int Right => _largeFirst ? Pairs[_pair].Small : Pairs[_pair].Large;
 
     public int Answer => Left + Right;
+
+    /// <summary>
+    /// The sum as it is shown, "27 + 48 = ?" in the language's ten <paramref name="digits"/>: never broken over two lines, and forced left to right, because the
+    /// digits of Arabic (bidi class AN) would otherwise swap the two numbers even in a left-to-right line.
+    /// </summary>
+    public static string SumText(int left, int right, string digits)
+    {
+        string sum = string.Create(CultureInfo.InvariantCulture, $"{left} + {right} = ?").Replace(' ', NoBreakSpace);
+        return LeftToRightOverride + NativeDigits.Shown(sum, digits) + PopDirection;
+    }
 
     public GateOutcome Submit(int answer)
     {
@@ -37,13 +60,26 @@ public sealed class GateChallenge
             return GateOutcome.Passed;
         }
 
-        Roll();
+        RollAnother();
         return GateOutcome.WrongRerolled;
     }
 
-    private void Roll()
+    // One of the other pairs: the number drawn skips over the current one, so the same pair never comes twice in a row.
+    private void RollAnother()
     {
-        Left = _random.Next(MinOperand, MaxOperand + 1);
-        Right = _random.Next(MinOperand, MaxOperand + 1);
+        int drawn = _random.Next(Pairs.Length - 1);
+        Ask(drawn < _pair ? drawn : drawn + 1);
     }
+
+    private void Ask(int pair)
+    {
+        _pair = pair;
+        _largeFirst = _random.Next(2) == 1;
+    }
+
+    private static IEnumerable<(int Small, int Large)> CarryPairs() =>
+        from small in Enumerable.Range(MinNumber, MaxNumber - MinNumber + 1)
+        from large in Enumerable.Range(small, MaxNumber - small + 1)
+        where (small % Ten) + (large % Ten) >= Ten
+        select (small, large);
 }

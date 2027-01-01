@@ -1,0 +1,56 @@
+# Marketing reel (Sara, Paul & Tom episode 6, "I'm the wolf"), second half: reel-wolf-play, page 5 in Picture + text: the storyteller's pre-made clips, the recorded Wolf line, then Pip's pre-made answer.
+# Run right after reel-pigs-wolf.yaml on the same app data (it installed the English pack and made the recording): record-reel.ps1 -Flows .maestro/dino/reel-pigs-wolf-play.yaml. No clearState here.
+# To see it fail against the old behaviour: with no recording no "[RecordedClip] playing" line is written.
+# expect-log: HOOK open-book opened
+# expect-log: [AudioPack] premade clip plays
+# expect-log: [RecordedClip] playing
+appId: uk.sirous.dinoreader.dbg
+name: Reel footage, page 5 read with the recorded Wolf line, Three Little Pigs (Dino)
+---
+# A fresh start is a child's shelf (open-record left grown-up mode on, where open-book refuses); the recording stays on disk.
+- launchApp:
+    permissions:
+      all: allow
+    arguments:
+      cmd: open-book
+      id: three-little-pigs
+      page: "5"
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 90000
+# (the button exists only when the book is readable in two or more story languages: a clean install has English only)
+- runFlow:
+    when:
+      visible:
+        id: ReadingLanguage
+    commands:
+      - tapOn:
+          id: ReadingLanguage
+          waitToSettleTimeoutMs: 300
+      - tapOn:
+          text: "English"
+          waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: ReelHold
+    timeout: 4000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- startRecording: reel-wolf-play
+- extendedWaitUntil:
+    visible:
+      id: ReelHold
+    timeout: 1500
+    optional: true
+- tapOn:
+    text: "Play"
+    waitToSettleTimeoutMs: 300
+# Page 5 has eleven pieces, "One evening" to "said Pip."; the hold ends just after it.
+- extendedWaitUntil:
+    visible:
+      id: ReelHold
+    timeout: 26500
+    optional: true
+- stopRecording

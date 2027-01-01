@@ -34,7 +34,7 @@
   (default: one emulator, Slice 207's limit); emulator 2 gets 180 s to boot, then its flows run on emulator 1 instead.
   ClaudeSkills Slice 111: -Budget <minutes> (1 to 120) is a hard end for the whole run, counted from the start of this script: the lint, the lease wait, the install, the emulator start, the preflight,
   reruns and saving evidence all count; only building the APK does not (its time is added to the end). At the end the flow that runs is stopped with its Maestro processes, the cleanup runs, the summary
-  lists the cut flow as TIMEOUT (budget) and the flows that never started as NOTRUN (budget), and the run exits 9 (also when a flow failed before the cut: the summary says so). The emulator stays up.
+  lists the cut flow as TIMEOUT (budget) and the flows that never started as NOTRUN (budget), and the run exits 9 (also when a flow failed before the cut: the summary says so). A running emulator stays up; a cut during its boot or restart can leave it stopped, and the next run boots it.
   -App auto and the -Split run on emulator 2 get the time left (run-budget.ps1, budget-watchdog.ps1). Without -Budget there is no overall limit, unless a run that started this one has a deadline.
 #>
 param(
@@ -77,6 +77,12 @@ $budgetFlow = $null    # the flow that runs now
 . (Join-Path $PSScriptRoot 'layout-check.lib.ps1')   # Slice 267: Get-LayoutProblems for the `# layout-check` flows (Slice 297: the param-less library, not the CLI wrapper)
 $Instance = Resolve-EmulatorInstance $Instance   # 'tablet' -> '3'
 Set-EmulatorInstance $Instance
+# Slice 612i: another emulator instance running flows is refused now, before the lint, build, lease wait or boot (a -Split run sets RTST_ALLOW_TWO_EMULATORS itself).
+$splitPlanned = ($Split.IsPresent -or $env:RTST_SPLIT -eq '1') -and $Instance -eq '1' -and (-not $Flow -or @(Split-FlowList $Flow).Count -ge $script:SplitMinimumFlows)   # the variable is set only when 4 or more flows split
+if (-not $splitPlanned) {
+    $refusal = Get-OtherInstanceRefusal "flows-$App-i$Instance"
+    if ($refusal) { Write-Host $refusal; exit 1 }
+}
 
 # The summary of a run its budget ended. The flow list may not be known yet (the lint or the lease wait took all the time): then it is read here.
 function Write-BudgetSummary {
@@ -139,7 +145,7 @@ if ($App -eq 'auto') {
     $worst = 0
     foreach ($name in $touched) {
         $flowArgs = if ($Flow) { @('-Flow', ((Split-FlowList $Flow) -join ',')) } else { @() }
-        & $PSCommandPath -App $name -Instance $Instance -Install:$Install -NoBuild:$NoBuild -Split:$Split -ColdBoot:$ColdBoot -LogTimeoutSeconds $LogTimeoutSeconds @flowArgs
+        & $PSCommandPath -App $name -Instance $Instance -Install:$Install -NoBuild:$NoBuild -Split:$Split -ColdBoot:$ColdBoot -LogTimeoutSeconds $LogTimeoutSeconds -LeaseWaitMinutes $LeaseWaitMinutes -NetSpeed $NetSpeed -NetDelay $NetDelay -HoldSeconds $HoldSeconds @flowArgs   # every parameter but -Budget, whose clock this process already runs
         $code = $LASTEXITCODE
         $worst = Join-AutoExitCode $worst $code   # "build first" (6) and "budget over" (9) stay distinct from a failure, but a real failure of any app wins
         if ($code -eq $script:ExitBudgetEnded) {
@@ -497,13 +503,15 @@ function Read-RotationSettings {
     return $readings
 }
 
-# Slice 780: true when the flow, or a flow file it runs (one level), holds a `setOrientation` step; only those flows need their rotation settings read and restored.
-function Test-FlowRotates([System.IO.FileInfo]$File) {
+# Slice 780: true when the flow, or a flow file it runs (to four levels), holds a `setOrientation` step; only those flows need their rotation settings read and restored.
+# A sub-flow is followed down to $Depth levels (Slice 794: one level missed a helper that runs another helper).
+function Test-FlowRotates([System.IO.FileInfo]$File, [int]$Depth = 4) {
     $text = Get-Content -LiteralPath $File.FullName -Raw
     if ($text -match 'setOrientation') { return $true }
+    if ($Depth -le 0) { return $false }
     foreach ($ref in [regex]::Matches($text, '(?m)^\s*-?\s*(?:runFlow:|file:)\s*["'']?([\w./-]+\.yaml)')) {
         $sub = Join-Path $File.DirectoryName $ref.Groups[1].Value
-        if ((Test-Path -LiteralPath $sub) -and (Get-Content -LiteralPath $sub -Raw) -match 'setOrientation') { return $true }
+        if ((Test-Path -LiteralPath $sub) -and (Test-FlowRotates (Get-Item -LiteralPath $sub) ($Depth - 1))) { return $true }
     }
     return $false
 }
@@ -633,6 +641,7 @@ function Invoke-FlowBody([string]$Maestro, [System.IO.FileInfo]$File, [bool]$Cyc
     $exit = $run.ExitCode
     $phasesLine = Get-FlowPhasesLine $File.BaseName $startedAt $sw.Elapsed.TotalSeconds
     $problem = $null
+    try {   # the finally keeps the logcat of a flow the budget cuts here too
     if ($exit -ne 0) { $problem = Format-MaestroFailure $run.Stderr $run.Stdout; Save-MaestroOutput $File.BaseName $run; Assert-RunBudget "$($File.BaseName) ran" }
     else {
         $missing = Wait-LogMarkers @(Get-ExpectedLogs $File.FullName)
@@ -644,7 +653,7 @@ function Invoke-FlowBody([string]$Maestro, [System.IO.FileInfo]$File, [bool]$Cyc
             if ($layout.Count -gt 0) { $problem = "Layout check failed:`n" + (($layout | ForEach-Object { "  $_" }) -join "`n") }
         }
     }
-    Save-FlowLogcat $File.BaseName
+    } finally { Save-FlowLogcat $File.BaseName }
     # Slice 241 item 1: a failed flow is checked for an app crash / ANR, so the caller can stop instead of running the rest into the same dead app.
     $crash = @()
     $crashLog = ''
@@ -707,6 +716,8 @@ function Build-BeforeLease {
     $key = Get-BuildKey
     $record = Read-InstalledRecord $App
     $needed = $Install -or ((Get-InstalledKey $App) -ne $key) -or -not ($record -and $record.Identity)   # Slice 752: an old record with no identity is reinstalled too, so the cache check and exit 6 come before the lease and boot
+    # A split's emulator 2 installs from the cache: a missing APK is built here, where the build's time is taken out of the -Budget, not in emulator 2's run, where it would count. Not with -NoBuild: emulator 2 may have the app installed already.
+    $needed = $needed -or ($splitPlanned -and -not (Test-NoBuildRequested $NoBuild))
     if ($needed -and -not (Find-CachedBuild (Get-NoBuildLookupDir (Get-BuildDir $App (Get-EmulatorBuildPlatform $App) $key)) '*-Signed.apk')) {
         if (Test-NoBuildRequested $NoBuild) { Write-EmulatorNoBuildMiss $App $key; exit $script:EmulatorExitCacheMissed }
         Assert-RunBudget 'the build was looked up'

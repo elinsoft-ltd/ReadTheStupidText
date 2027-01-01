@@ -211,3 +211,5 @@ In `src/DinoReader.App/CLAUDE.md`: every Dino book has `content/dino/<book>/back
 ## Seen later (2026-12-29)
 
 - Dino on a phone held sideways (seen on the emulator, 2026-12-29, three new books): the back button and view switch float over the top of the page picture and cover faces drawn there (The North Wind and the Sun pages 3, 5, 6, 9; The Fox and the Crow 7, 8, 9, 10), and the back cover is cropped to a wide strip, so its characters are mostly out of view. Both follow the owner's mocks (`ReadingScreenLayout.cs:15`, `BackCoverPages.cs:154`), so a change needs the owner's word or a new mock first.
+
+*Plan cleanup 2026-12-31: still open. No answer or decision found (`user-says` for "sideways", "floating buttons", "buttons cover", "cover faces": 0 messages; `decisions.md` and ClaudeSkills: none), and neither `ReadingScreenLayout.cs` nor `BackCoverPages.cs` has a commit since 2026-12-29. It stays an Outstanding work line waiting on the owner's word.*

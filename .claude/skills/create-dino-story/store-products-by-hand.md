@@ -1,6 +1,7 @@
 # A book's store products by hand (create-dino-story step 7b)
 
-`.github/workflows/dino-book-store-products.yml` makes them at text approval (Slice 662). Use this only for a rerun, or a book the job could not finish.
+**Only for a book on the closed list `.github/scripts/books-sold-one-by-one.mjs`** (the 23 books sold one by one before 2026-12-31), when its product needs a rerun or a repair. A new book is Dino Plus only and gets no product
+(owner, 2026-12-31; Slice 793): for one the command below prints `subscription only, no product`, makes nothing and exits 0. Never add a book to the list to get past that.
 
 - `node .github/scripts/store-products-local.mjs --apply --book <stem>` (Slice 411), where `<stem>` is the book's folder name under `content/dino/`, for example `node .github/scripts/store-products-local.mjs --apply --book ali-baba` (`ali_baba` is accepted too). The run asks each store first, so it is also the check: a rerun is safe, and a dry run (no `--apply`) only prints the plan, it does not read the stores. It loads the
   keys from `D:/secrets` itself without printing them, and creates the book's product in Play (one-time product, activated),
@@ -19,7 +20,7 @@
   (paged with `skipItems`).
 - Read it back: the run prints each store's outcome and, for Microsoft, the add-on's Store id and its displaycatalog address;
   Play's `oneTimeProducts` list shows the product with an `ACTIVE` buy option.
-- App Store: add the review screenshot and submit the product with the next app version
+- App Store: a product that is not approved yet gets its review screenshot and is submitted with the next app version
   ([App Store Connect, Dino](https://appstoreconnect.apple.com/apps/6825053435)); the only step left by hand.
 - Microsoft certification takes hours: the next day run `node .github/scripts/store-products-local.mjs --check-prices`, which reads
   every book's live price from the public catalog and fails on anything but USD 0.99

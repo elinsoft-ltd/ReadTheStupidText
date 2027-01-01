@@ -15,6 +15,7 @@ public class AppDelegate : MauiUIApplicationDelegate
 		IosSystemTheme.Install(); // Slice 646 item 7: the phone's own light/dark style, which MAUI's window override hides
 		IosNowPlaying.Install(); // Slice 477: the lock screen's Now Playing card and Play/Pause for a read
 		NewBooksPushPlatform.Install(); // Slice 470 P4: Firebase and the notification-centre delegate must be set before launch ends, so a tap that started the app is delivered
+		TrialReminderPlatform.Install(); // Slice 777 part B: wraps the delegate the push install set (or none), so the reminder's tap is delivered with or without Firebase
 		_ = StoreKit2Bridge.Load(); // Slice 390: the Transaction.updates listener runs from launch, so an Ask to Buy approval or renewal arriving before the first refresh is not finished unseen (the first refresh reads Apple's list anyway)
 		return base.FinishedLaunching(application, launchOptions);
 	}

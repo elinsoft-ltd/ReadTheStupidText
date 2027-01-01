@@ -1,6 +1,8 @@
 ### Slice 647 — Dino: store prices load reliably for new users (start-up read, retries, saved prices, honest counts)
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-31: the *After release* read was done (`dino_usage`, first launches since 2026-12-19, versions 1.141.5 and later, test version and Android x64 left out). "Can't buy" after retries: iOS 1 of 49 (2.0%, `prices_missing:standard`; 42 had `prices_shown`), Android 2 of 16 (12.5%, `billing_error`; 14 `prices_shown`), Windows 0 of 5 (3 `prices_shown`). Android's two, both 1.148.0: one code 3 BILLING_UNAVAILABLE (country IR, 2026-12-25), one code 2 SERVICE_UNAVAILABLE (MY, 2026-12-29). Android is over the 5% line on a small sample, so a new slice is proposed, as *After release* says; the Watch line is removed from `plan.md`.*
+
 *Plan-cleanup check 2026-12-27 (Watch line, stays): the read is due no earlier than 2026-12-28, 1 day from now; not judged.*
 
 *Plan-cleanup check 2026-12-25 (Watch line, stays unchanged): the read is due no earlier than 2026-12-28, 3 days from now; not judged.*

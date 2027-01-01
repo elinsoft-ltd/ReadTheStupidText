@@ -160,11 +160,9 @@
   <data name="Lock_LockedByHand" xml:space="preserve"><value>تم القفل.</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>واصل الضغط…</value></data>
   <data name="Gate_Continue" xml:space="preserve"><value>المتابعة إلى السؤال</value></data>
-  <data name="Gate_WhatIs" xml:space="preserve"><value>ما ناتج</value></data>
   <data name="Gate_Backspace" xml:space="preserve"><value>مسح</value></data>
   <data name="Gate_HoldCaptionWindows" xml:space="preserve"><value>بالفأرة، أو اضغط مع الاستمرار على مفتاح المسافة.</value></data>
   <data name="Gate_TypeEnterWindows" xml:space="preserve"><value>اكتبه ثم اضغط Enter</value></data>
-  <data name="Gate_TypeOrClickWindows" xml:space="preserve"><value>اكتبه ثم اضغط Enter، أو انقر على الإجابة</value></data>
   <data name="Key_Space" xml:space="preserve"><value>مفتاح المسافة</value></data>
   <data name="Key_Enter" xml:space="preserve"><value>Enter</value></data>
   <data name="Key_Left" xml:space="preserve"><value>السهم الأيسر</value></data>
@@ -173,7 +171,6 @@
   <data name="Speed_SubWindows" xml:space="preserve"><value>الأبطأ أسهل على الصغار - استخدم السهمين الأيسر والأيمن للتغيير</value></data>
   <data name="Reading_ReadAgain" xml:space="preserve"><value>اقرأ مرة أخرى</value></data>
   <data name="Reading_TheEnd" xml:space="preserve"><value>النهاية</value></data>
-  <data name="Gate_SumQuestion" xml:space="preserve"><value>كم يساوي {0} زائد {1}؟</value></data>
   <data name="Story_Language" xml:space="preserve"><value>لغة القصة</value></data>
   <data name="Story_LanguageDetected" xml:space="preserve"><value>{0} · تم اكتشافها</value></data>
   <data name="Story_Translate" xml:space="preserve"><value>الترجمة إلى لغتي</value></data>
@@ -346,7 +343,6 @@
   <data name="Store_BuyFor" xml:space="preserve"><value>شراء {0}</value></data>
   <data name="Store_BuyStory" xml:space="preserve"><value>شراء {0} مقابل {1}</value></data>
   <data name="Store_ConnectToBuy" xml:space="preserve"><value>اتصل بالإنترنت للشراء</value></data>
-  <data name="Store_NotForSaleNow" xml:space="preserve"><value>لا يمكن شراء هذا الكتاب الآن. يرجى المحاولة مرة أخرى لاحقًا.</value></data>
   <data name="Store_Waiting" xml:space="preserve"><value>في انتظار الموافقة</value></data>
   <data name="Error_PaymentRequired" xml:space="preserve"><value>عليك شراء هذا الكتاب أولاً.</value></data>
   <data name="Error_Server" xml:space="preserve"><value>حدث خطأ في الخادم. يرجى المحاولة مرة أخرى لاحقًا.</value></data>
@@ -376,8 +372,8 @@
   <data name="Sub_Monthly" xml:space="preserve"><value>جرّب مجانًا، ثم {0} شهريًا</value></data>
   <data name="Sub_Yearly" xml:space="preserve"><value>جرّب مجانًا، ثم {0} سنويًا</value></data>
   <data name="Sub_Terms" xml:space="preserve"><value>7 أيام مجانًا للمشتركين الجدد. بعد ذلك يتجدد الاشتراك تلقائيًا كل شهر أو كل سنة بالسعر المعروض حتى تلغيه من حساب المتجر. يمكنك الإلغاء في أي وقت.</value></data>
-  <data name="Sub_TermsLink" xml:space="preserve"><value>شروط الاستخدام</value></data>
-  <data name="Sub_PrivacyLink" xml:space="preserve"><value>سياسة الخصوصية</value></data>
+  <data name="Sub_TermsLink" xml:space="preserve"><value>الشروط</value></data>
+  <data name="Sub_PrivacyLink" xml:space="preserve"><value>الخصوصية</value></data>
   <data name="Sub_Manage" xml:space="preserve"><value>إدارة الاشتراك</value></data>
   <data name="Sub_Active" xml:space="preserve"><value>أنت مشترك. كل الكتب مفتوحة.</value></data>
   <data name="Sub_Again" xml:space="preserve"><value>اشترك مرة أخرى</value></data>
@@ -398,11 +394,11 @@
   <data name="Sub_GraceBody_Microsoft" xml:space="preserve"><value>تبقى كل الكتب مفتوحة حتى {0} بينما يعيد Microsoft Store المحاولة. تحقق من طريقة الدفع للاحتفاظ بها.</value></data>
   <data name="Sub_FixPayment" xml:space="preserve"><value>إصلاح الدفع</value></data>
   <data name="Sub_EndedTitle" xml:space="preserve"><value>انتهى اشتراكك</value></data>
-  <data name="Sub_EndedBody_One" xml:space="preserve"><value>كتاب واحد على رفّك مقفل ومخفي عن طفلك. اشترك مرة أخرى، أو اشترِ الكتاب الذي تريد الاحتفاظ به.</value></data>
-  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>{0} كتب على رفّك مقفلة ومخفية عن طفلك. اشترك مرة أخرى، أو اشترِ الكتب التي تريد الاحتفاظ بها.</value></data>
+  <data name="Sub_EndedBody_One" xml:space="preserve"><value>كتاب واحد على رفّك مقفل ومخفي عن طفلك. اشترك مرة أخرى. ويمكن أيضًا شراء بعض الكتب للاحتفاظ بها.</value></data>
+  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>{0} كتب على رفّك مقفلة ومخفية عن طفلك. اشترك مرة أخرى. ويمكن أيضًا شراء بعض الكتب للاحتفاظ بها.</value></data>
   <data name="Sub_BannerTitle" xml:space="preserve"><value>انتهى اشتراكك</value></data>
-  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} كتب مقفلة. طفلك لا يراها. اشترك مرة أخرى، أو اشترِ الكتب التي تريد الاحتفاظ بها.</value></data>
-  <data name="Sub_BannerBody_One" xml:space="preserve"><value>كتاب واحد مقفل. طفلك لا يراه. اشترك مرة أخرى، أو اشترِ الكتاب الذي تريد الاحتفاظ به.</value></data>
+  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} كتب مقفلة. طفلك لا يراها. اشترك مرة أخرى. ويمكن أيضًا شراء بعض الكتب للاحتفاظ بها.</value></data>
+  <data name="Sub_BannerBody_One" xml:space="preserve"><value>كتاب واحد مقفل. طفلك لا يراه. اشترك مرة أخرى. ويمكن أيضًا شراء بعض الكتب للاحتفاظ بها.</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>عرض الخطط في المتجر</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>شراء · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>تعذّر التحقق من اشتراكك</value></data>

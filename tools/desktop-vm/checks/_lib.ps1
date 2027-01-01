@@ -267,10 +267,9 @@ function Assert-NoNotificationsStep {
     if (Find-UiaById $Root 'NotifyAskYes') { throw 'FAIL the notifications step shows on Windows (it has no push: setup is four steps)' }
 }
 
-# Slice 701 part E: the five-step tour on Windows (boards win_T1 to win_T5). Its title is the one element every step has (AutomationId TourTitle); the ringed controls keep their own ids.
+# Slice 701 part E: the two-stop tour on Windows (boards win_T1 and win_T2). Its title is the one element every step has (AutomationId TourTitle); the ringed controls keep their own ids.
 $script:TourT1Title = 'Start with a free book'
 $script:TourT2Title = 'More on every book'
-$script:TourT5Title = 'Lock before you hand it over'
 
 function Set-TourMode {
     # The test package's way to the tour hook (FullShelfRequest.TourFileName): done, reset or step1 to step5. Returns once the app took the file.
@@ -289,14 +288,6 @@ function Wait-TourTitle {
 function Wait-NoTour {
     param([Parameter(Mandatory)] [scriptblock] $Window)
     Wait-Until { -not (Find-UiaVisibleById (& $Window) 'TourTitle') } 15 'FAIL the tour is still on screen' | Out-Null
-}
-
-function Assert-TourBesideRail {
-    # Boards win_T3 to win_T5: the pop-up is right of the rail's item and level with it (its title within three item heights of the item).
-    param([Parameter(Mandatory)] $Title, [Parameter(Mandatory)] $Item)
-    $t = $Title.Current.BoundingRectangle; $i = $Item.Current.BoundingRectangle
-    if ($t.Left -lt $i.Right) { throw "FAIL the pop-up '$($Title.Current.Name)' starts at $([int]$t.Left), over the rail's item that ends at $([int]$i.Right)" }
-    if ([Math]::Abs($t.Top - $i.Top) -gt 3 * $i.Height) { throw "FAIL the pop-up '$($Title.Current.Name)' (top $([int]$t.Top)) is not level with the rail's item (top $([int]$i.Top))" }
 }
 
 function Assert-TourUnder {
@@ -350,12 +341,14 @@ function Enter-KidsShelf {
         if (-not (Find-UiaVisibleById $w 'LockChip') -or (Test-LockedShelfShown $w)) { return }
         # One look can find the lock reading neither state: look again before failing.
         try {
-            $lock = Wait-Until { $now = & $window; if ($now) { $e = Find-UiaVisibleById $now 'GalleryLock'; if ($e -and $e.Current.Name -cin $script:LockedLockName, $script:UnlockedLockName) { $e } } } 10 'FAIL Enter-KidsShelf: the countdown chip shows but the lock (GalleryLock) reads neither locked nor unlocked'
+            $lock = Wait-Until { try { $now = & $window; if ($now) { $e = Find-UiaVisibleById $now 'GalleryLock'; if ($e -and $e.Current.Name -cin $script:LockedLockName, $script:UnlockedLockName) { $e } } } catch { $null = $_ } } 10 'FAIL Enter-KidsShelf: the countdown chip shows but the lock (GalleryLock) reads neither locked nor unlocked'
         } catch {
             $failure = $_.Exception.Message
-            $now = & $window
-            $e = if ($now) { Find-UiaVisibleById $now 'GalleryLock' }
-            $seen = if ($e) { "GalleryLock is on screen, named '$($e.Current.Name)'" } else { 'GalleryLock is not on screen' }
+            $seen = try {
+                $now = & $window
+                $e = if ($now) { Find-UiaVisibleById $now 'GalleryLock' }
+                if ($e) { "GalleryLock is on screen, named '$($e.Current.Name)'" } else { 'GalleryLock is not on screen' }
+            } catch { 'GalleryLock could not be read' }
             throw "${failure}: $seen"
         }
         if ($lock.Current.Name -ceq $script:LockedLockName) { return }
@@ -460,35 +453,55 @@ function Get-GateHoldResetCount {
     return @(Get-Content -Path $path | Where-Object { $_ -match 'gate hold reset while holding' }).Count
 }
 
-function Find-GateHoldSum {
+# The gate's question in English (Slice 803): the label's UIA name is the sentence (Gate_Question in Resources/Strings/Features/Gate.resx), its text the sum. The VM runs a Release build, which has no hook that answers, so a check reads the question like a grown-up does.
+function Get-GateAnswerOf {
+    # "What is 27 plus 48?" or the shown "27 + 48 = ?" (no-break spaces, which \s matches) -> 75; any other text -> nothing.
+    param([AllowEmptyString()] [AllowNull()] [string] $Text)
+    if ($Text -notmatch 'What is ([0-9]+) plus ([0-9]+)\?' -and $Text -notmatch '([0-9]+)\s\+\s([0-9]+)\s=\s\?') { return $null }
+    return [int]$Matches[1] + [int]$Matches[2]
+}
+
+function Find-GateAnswer {
+    # The right answer of the question on screen, or nothing when no question shows.
     $window = Get-DinoWindow
-    return Invoke-UiaSearch -What 'the gate sum' {
+    return Invoke-UiaSearch -What 'the gate question' {
         foreach ($e in $window.FindAll($script:TreeScope::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
-            if ($e.Current.Name -match 'What is (\d+) plus (\d+)') { return [int]$Matches[1] + [int]$Matches[2] }
+            $answer = Get-GateAnswerOf $e.Current.Name
+            if ($answer) { return $answer }
         }
         return $null
     }
 }
 
+function Send-GateAnswer {
+    # Presses the answer on the gate's number pad, digit by digit, then OK.
+    param([Parameter(Mandatory)] [string] $Answer)
+    foreach ($ch in $Answer.ToCharArray()) {
+        Invoke-Uia (Wait-Until { Find-UiaExact (Get-DinoWindow) ([string]$ch) 'Button' } 5 "FAIL no number pad key $ch on the gate")
+        Start-Sleep -Milliseconds 300   # fixed-wait: one key press at a time on the number pad
+    }
+    Invoke-Uia (Wait-Until { Find-UiaExact (Get-DinoWindow) 'OK' 'Button' } 5 'FAIL no OK key on the gate')
+}
+
 function Invoke-GateHold {
-    # Holds Dino's grown-up gate ring and returns the sum it then shows. The VM's synthetic mouse sometimes delivers a release ~7 ms after the press
-    # while the button is still held (Slice 325), so when no sum appears the hold is repeated, up to $MaxAttempts times in all; only then it throws.
+    # Holds Dino's grown-up gate ring and returns the right answer of the question it then shows (Send-GateAnswer types it). The VM's synthetic mouse sometimes delivers a release ~7 ms after the press
+    # while the button is still held (Slice 325), so when no question appears the hold is repeated, up to $MaxAttempts times in all; only then it throws.
     param(
         [Parameter(Mandatory)] [scriptblock] $FindRing,
         [Parameter(Mandatory)] [string] $PackageName,
         [int] $HoldMs = 3500,
         [int] $MaxAttempts = 3,
-        [int] $SumTimeoutSec = 10
+        [int] $QuestionTimeoutSec = 10
     )
     foreach ($attempt in 1..$MaxAttempts) {
         $resetsBefore = Get-GateHoldResetCount $PackageName
         Invoke-PressAndHold (& $FindRing) $HoldMs
-        try { return (Wait-Until { Find-GateHoldSum } $SumTimeoutSec 'gate sum not shown') } catch { Write-Verbose $_.Exception.Message }
+        try { return (Wait-Until { Find-GateAnswer } $QuestionTimeoutSec 'gate question not shown') } catch { Write-Verbose $_.Exception.Message }
         if ($attempt -eq $MaxAttempts) { break }
         $confirmed = if ((Get-GateHoldResetCount $PackageName) -gt $resetsBefore) { ' (window-trace.log shows "gate hold reset while holding")' } else { '' }
         Write-Host "gate hold retried: the VM delivered an early release (attempt $($attempt + 1))$confirmed"
     }
-    throw "FAIL the gate sum did not appear after the hold ($MaxAttempts attempts)"
+    throw "FAIL the gate question did not appear after the hold ($MaxAttempts attempts)"
 }
 
 function Initialize-NativeDisplay {

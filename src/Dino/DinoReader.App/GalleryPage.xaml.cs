@@ -507,13 +507,16 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			_pageAppeared = true; // only now may a check-only trigger build a first shelf
 			await RequestShelfRefresh(true); // forced on every appearing, so a stale shelf heals here
 			ApplyStagedInBackground(); // Slice 596: the shelf is up first; what an earlier run staged is swapped in behind it
-			ShowPendingLockMessage(); // Slice 418: a lock that happened while another page was in front is told now
 			await ReopenSheetAfterRecordAsync(reopenSheetFor);
 		}
 		catch (Exception ex)
 		{
 			// no-fallback: logged only; the shelf stays as it was until the next refresh
 			Debug.WriteLine($"Dino Reader gallery refresh failed: {ex}");
+		}
+		finally
+		{
+			ShowPendingLockMessage(); // Slice 418: a lock that happened while another page was in front is told now, also when the refresh failed
 		}
 	}
 
@@ -786,7 +789,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			return;
 		}
 
-		if (await _gate.RequestAsync(Navigation))
+		if (await _gate.RequestAsync(Navigation, GateOrigin.Lock))
 		{
 			_mode.Enter();
 		}
@@ -857,8 +860,11 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// Slice 313: a book is swapped (deleted and imported again under a new id) only while the shelf really is the page in front with nothing open over it: no book opening, no sheet, no modal,
 	// no other page pushed. Otherwise the staged text waits for the next refresh (the next appearing).
 	// The sheet input is the sheet really on screen (BookInfo.IsVisible), never _sheetStory: that field stays set after a normal dismiss (the sheet's actions read it once it is closed). The one gate for every rebuild and swap (Slice 601).
-	private bool ShelfFreeForSwap() =>
-		ShelfPageRules.FreeForSwap(_busy.IsBusy, BookInfo.IsVisible, _reorder.IsVisible, Navigation.ModalStack.Count,
+	private bool ShelfFreeForSwap() => ShelfFreeForSwap(_busy.IsBusy);
+
+	// Slice 794: a caller that itself holds the busy guard (the shelf download that opens its book) passes false for it; every other input is read as always.
+	private bool ShelfFreeForSwap(bool busy) =>
+		ShelfPageRules.FreeForSwap(busy, BookInfo.IsVisible, _reorder.IsVisible, Navigation.ModalStack.Count,
 			Navigation.NavigationStack.LastOrDefault() is not { } top || top == this, !_listHidden, _sheetActionsRunning > 0);
 
 	// Slice 601: sheet rows that hide the sheet and then await their action (read, record, reorder, export, remove) count here from the tap to the end of the action, so a swap or rebuild never runs in the gap between
@@ -905,6 +911,10 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		{
 			using var span = MainThreadSpans.Measure(nameof(RebuildShelfAsync)); // the main-thread part of RefreshShelfAsync/RebuildShelfAsync (the rest of both awaits)
 			applied = ApplyBuiltShelf(stories, appLanguage, titleLanguage, stamps, listed, prep);
+			if (applied && _rest is null)
+			{
+				_services.GetRequiredService<StoreClient>().ShelfWhole(); // Slice 775 C1e (e): nothing was cut: the shelf is whole, the full list may load
+			}
 		});
 #if DEBUG
 		DinoReader.Testing.LayoutPassTrace.Note($"[Subscription] shelf rebuild ms={rebuildClock.ElapsedMilliseconds} applied={applied}"); // Slice 601: the main-thread time of one rebuild, next to the [Layout] slow lines the layout trace writes
@@ -935,6 +945,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 
 		using var span = MainThreadSpans.Measure(nameof(ApplyBuiltShelf));
+		DropShelfRest(); // Slice 775 C1e (c): a new build wins over a rest still to come; it builds the whole list
 #if DEBUG
 		ReorderLog($"shelf order {string.Join(",", stories.Select(s => s.Id))}");
 #endif
@@ -952,11 +963,12 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			IReadOnlyList<ArrivingBook> dark = DarkCovers(stories); // Slice 596: the books on their way come first, locked or unlocked, where their own tiles will stand
 			List<StoryTile> books = listed.Count > 0 && !_mode.IsGrownUp
 				? ChildShelfTiles(stories, listed, sales, titleLanguage, dark, prep) // Slice 775 C1: the child's shelf is Core's ShelfBooks list
-				: GalleryItems.Build(WithoutArriving(shown, dark), _library, _mode, story => _services.GetRequiredService<StoryTranslator>().ShelfTitle(story, titleLanguage), story => sales.IsLocked(story), story => LockedBookPrice(sales, story), story => sales.IsUnbought(story), story => IsLockedFinishing(sales, story));
+				: GalleryItems.Build(WithoutArriving(shown, dark), _library, _mode, story => _services.GetRequiredService<StoryTranslator>().ShelfTitle(story, titleLanguage), story => sales.IsLocked(story), story => LockedBookPrice(sales, story), story => sales.IsUnbought(story), story => IsLockedFinishing(sales, story), story => IsLockedOnlyInPlus(sales, story));
 			built = [.. ArrivingTiles(dark, titleLanguage), .. books];
 		}
 
 		ApplyShelfEdit(built, stamps);
+		StartShelfRest(stamps); // Slice 775 C1e (c): the rest of a long child's shelf follows in later turns
 		ApplyShelfBanners();
 
 #if DEBUG
@@ -995,6 +1007,14 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	{
 		return ShelfLockRules.LockedBookPrice(sales.IsLocked(story), story.SourceId, id => _services.GetRequiredService<StoreClient>().ListedItem(id), sales.Purchases.Snapshot.Prices);
 	}
+
+	// Slice 793: only Dino Plus has the locked book: its tile offers the subscription and no Buy.
+	private bool IsLockedOnlyInPlus(BookSales sales, Story story) =>
+		ShelfLockRules.LockedOnlyInPlus(sales.IsLocked(story), story.SourceId, id => _services.GetRequiredService<StoreClient>().ListedItem(id));
+
+	// What a locked tile's pills show, for the key that rebuilds the shelf when it changes.
+	private string? LockedPillState(BookSales sales, Story story) =>
+		IsLockedFinishing(sales, story) ? nameof(BookState.Finishing) : IsLockedOnlyInPlus(sales, story) ? nameof(ShelfBuyEnd.OnlyInPlus) : LockedBookPrice(sales, story);
 
 	// Slice 754 part D: the locked book was just bought and the store has not listed it yet: its tile says so instead of offering Buy again.
 	private bool IsLockedFinishing(BookSales sales, Story story) =>
@@ -1139,7 +1159,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private WindowShapeSeam.ShelfGeometry DuoShelf(ChromeShape chrome, WindowShapeSeam.ShelfGeometry own) =>
 		IsDuoShelf(chrome) && DuoPages() is { } pages ? DuoShopRules.ShelfOf(pages, _windowSize.Width, chrome.RailWidth, SideInsets.Of(this).Right) : own;
 
-	// The Reorder layer has one gap for all its columns, so it keeps the even grid, whose middle gap lies on the fold.
+	// The Reorder layer keeps the even grid (its middle gap lies on the fold), outside the tour too; ShelfOrderGrid.Fit takes a fold gap now (Slice 750 part Q), but this call passes none.
 	private WindowShapeSeam.ShelfGeometry DuoReorder(ChromeShape chrome, WindowShapeSeam.ShelfGeometry own) =>
 		IsDuoShelf(chrome) && DuoPages() is { } pages ? TourWideLayout.Shelf(pages, _windowSize.Width, chrome.RailWidth, SideInsets.Of(this).Right) : own;
 
@@ -2152,9 +2172,10 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		if (locked > 0)
 		{
 			bool anyUnbought = _items.OfType<StoryTile>().Any(tile => tile.IsLapsed && tile.IsUnbought); // Slice 666: "your subscription ended" only when every locked book was opened by one
-			LockedBannerTitle.Text = anyUnbought ? AppResources.PaidShelf_BannerTitle : AppResources.Sub_BannerTitle;
+			bool noneToBuy = _items.OfType<StoryTile>().Where(tile => tile.IsLapsed).All(tile => tile.IsOnlyInPlus); // Slice 793: every locked book is only in Dino Plus: never "need buying"
+			LockedBannerTitle.Text = !anyUnbought ? AppResources.Sub_BannerTitle : noneToBuy ? AppResources.BookPage_PlusName : AppResources.PaidShelf_BannerTitle;
 			LockedBannerBody.Text = anyUnbought
-				? (locked == 1 ? AppResources.PaidShelf_BannerBody_One : AppResources.Format(AppResources.PaidShelf_BannerBody_Other, locked))
+				? (locked > 1 ? AppResources.Format(AppResources.PaidShelf_BannerBody_Other, locked) : noneToBuy ? AppResources.BookPage_PlusOnlyNote : AppResources.PaidShelf_BannerBody_One)
 				: (locked == 1 ? AppResources.Sub_BannerBody_One : AppResources.Format(AppResources.Sub_BannerBody_Other, locked));
 			LockedBannerPlans.Text = AppResources.Sub_BannerPlans;
 			LockedBannerRestore.Text = AppResources.Store_RestorePurchases;
@@ -2287,9 +2308,9 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 	}
 
-	// Which books are locked and what each one's Buy pill says (or that its purchase is being finished), as one string: equal while nothing about them changed.
+	// Which books are locked and what each one's Buy pill says (or that its purchase is being finished, or that only Dino Plus has it), as one string: equal while nothing about them changed.
 	private string LockedShelfKey(BookSales sales) =>
-		ShelfLockRules.LockedKey(_lastShelfStories.Where(story => sales.IsLocked(story)).Select(story => (story.Id, IsLockedFinishing(sales, story) ? nameof(BookState.Finishing) : LockedBookPrice(sales, story))));
+		ShelfLockRules.LockedKey(_lastShelfStories.Where(story => sales.IsLocked(story)).Select(story => (story.Id, LockedPillState(sales, story))));
 
 	// The banner's "See plans in the Store" is the same Store tab as Subscribe again.
 	private void OnBannerPlansClicked(object? sender, EventArgs e) => OnLapsedSubscribeClicked(sender, e); // no-tap-count: as OnLapsedSubscribeClicked
@@ -2325,7 +2346,9 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		StoreClient store = _services.GetRequiredService<StoreClient>();
 		StoreListing listing = await _wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_BuyingBook, canCancel: false, _ => store.ListAsync(CancellationToken.None));
 		IReadOnlyList<StoreItem> saved = listing.Items.Count > 0 ? [] : (await store.SavedListAsync())?.Items ?? []; // Slice 754 part D: a failed list still sells a book the phone knows
-		BuyOutcome outcome = await BuyFromShelfAsync(store.Sales.Purchases, story, ShelfBuy.Of(story, listing.Items, saved, store.ListedItem));
+		ShelfBuy buy = ShelfBuy.Of(story, listing.Items, saved, store.ListedItem);
+		PurchaseTrace.Line($"shelf buy: {buy.End}"); // the Debug-visible branch marker (Slice 793: OnlyInPlus counts nothing)
+		BuyOutcome outcome = await BuyFromShelfAsync(store.Sales.Purchases, story, buy);
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[ShelfBuy] outcome={outcome} book={story.SourceId}"); // the store-locked-shelf-buy flows' marker
 #endif
@@ -2336,7 +2359,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 		else if (outcome == BuyOutcome.NotForSale && _mode.IsGrownUp)
 		{
-			await DisplayAlertAsync(AppResources.Store_Title, AppResources.Store_NotForSaleNow, AppResources.Common_Ok);
+			await DisplayAlertAsync(AppResources.Store_Title, AppResources.BookPage_PlusOnlyNote, AppResources.Common_Ok); // Slice 775 D2: no product for it: only Dino Plus has this book
 		}
 		else if (outcome == BuyOutcome.StoreUnreachable && _mode.IsGrownUp
 			&& await DisplayAlertAsync(AppResources.Store_Title, AppResources.Store_Unreachable, AppResources.Store_TryAgain, AppResources.Common_Cancel))
@@ -2928,7 +2951,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			return true;
 		}
 
-		if (_mode.IsGrownUp && _mode.Tab == CornerTab.Store && _store?.HandleBack() == true)
+		if (_mode.IsGrownUp && _mode.Tab == CornerTab.Store && (_store?.HandleSearchBack() == true || _store?.HandleBack() == true)) // Slice 776 A3: Back and Esc leave the search before the store
 		{
 			return true; // Slice 648 part B: Back closes the Dino Plus page or the member sheet first and stays in the Store
 		}

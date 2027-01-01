@@ -578,7 +578,10 @@ public sealed class ReadingSurface : Border
 			return;
 		}
 
-		TurnPage(toNext);
+		if (!TurnPage(toNext))
+		{
+			_turnGuard.Forget(); // a swipe at the first or last page turned nothing, so it must not hold back the next one
+		}
 	}
 
 	private readonly SwipeTurnGuard _turnGuard = new();

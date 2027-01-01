@@ -6,7 +6,7 @@ namespace DinoReader.Testing;
 /// <summary>
 /// Slice 648 F1 (W12): the Windows test package's way to paid prices, Dino Plus plans and a member state, so the desktop check can reach every Windows store screen. It is driven by
 /// <c>store-fake.request</c> (see <c>Platforms/Windows/FullShelfRequest.cs</c>) and does what the Debug <c>fake-purchases</c> plus <c>fake-subscription</c> hooks do (<see cref="FakePurchases"/>), in one request. Outcome:
-/// <c>ok paid=&lt;n&gt; state=&lt;state&gt; downloads=&lt;mode&gt;</c> or <c>failed ...</c>, written to window-trace.log as <c>HOOK store-fake ...</c>. Compiled out of store builds.
+/// <c>ok paid=&lt;n&gt; state=&lt;state&gt; downloads=&lt;mode&gt;</c> (then <c>books=rich</c> when asked) or <c>failed ...</c>, written to window-trace.log as <c>HOOK store-fake ...</c>. Compiled out of store builds.
 /// </summary>
 internal static class StoreFakeHook
 {
@@ -15,12 +15,12 @@ internal static class StoreFakeHook
     internal static async Task<string> ApplyAsync(string text)
     {
         var plan = StoreFakeRequestPlan.Parse(text);
-        if (DownloadsOf(plan.Downloads) is not { } downloads)
+        if (ModeOf(plan) is not { } mode)
         {
-            return $"failed unknown downloads={plan.Downloads}";
+            return $"failed unknown downloads={plan.Downloads} books={plan.Books}";
         }
 
-        TestStore.Mode = downloads;
+        TestStore.Mode = mode;
         IServiceProvider services = IPlatformApplication.Current!.Services;
         var switchable = services.GetRequiredService<SwitchablePurchases>();
         var sales = services.GetRequiredService<BookSales>();
@@ -31,15 +31,17 @@ internal static class StoreFakeHook
         sales.ForcedEnabled = true;
         StoreListing listing = await services.GetRequiredService<StoreClient>().ListAsync(CancellationToken.None); // reads the pretend store
         await sales.Purchases.RefreshAsync(listing.Items, CancellationToken.None, interactive: true); // awaited, so the answer is in before the outcome line
-        return $"ok paid={paid.Count} state={plan.State} downloads={plan.Downloads}";
+        string books = plan.Books == StoreFakeRequestPlan.BooksRich ? $" books={plan.Books}" : string.Empty;
+        return $"ok paid={paid.Count} state={plan.State} downloads={plan.Downloads}{books}";
     }
 
-    /// <summary>Slice 739 part D: the test store mode behind the request's <c>downloads=</c> word, or null for a word it does not know.</summary>
-    private static TestStoreMode? DownloadsOf(string word) => word switch
+    /// <summary>Slice 739 part D: the test store mode behind the request's <c>downloads=</c> and <c>books=</c> words, or null for words it does not know or cannot give together.</summary>
+    private static TestStoreMode? ModeOf(StoreFakeRequestPlan plan) => (plan.Downloads, plan.Books) switch
     {
-        StoreFakeRequestPlan.DownloadsOk => TestStoreMode.Ok,
-        StoreFakeRequestPlan.DownloadsStall => TestStoreMode.Stall,
-        StoreFakeRequestPlan.DownloadsRetryWait => TestStoreMode.RetryWait,
+        (StoreFakeRequestPlan.DownloadsOk, StoreFakeRequestPlan.BooksPlain) => TestStoreMode.Ok,
+        (StoreFakeRequestPlan.DownloadsOk, StoreFakeRequestPlan.BooksRich) => TestStoreMode.Rich,
+        (StoreFakeRequestPlan.DownloadsStall, StoreFakeRequestPlan.BooksPlain) => TestStoreMode.Stall,
+        (StoreFakeRequestPlan.DownloadsRetryWait, StoreFakeRequestPlan.BooksPlain) => TestStoreMode.RetryWait,
         _ => null,
     };
 }

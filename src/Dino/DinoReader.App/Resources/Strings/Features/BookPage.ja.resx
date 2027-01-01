@@ -9,10 +9,36 @@
   <data name="BookPage_Included" xml:space="preserve"><value>Dino Plusに含まれています</value></data>
   <data name="BookPage_FromMonth" xml:space="preserve"><value>月額{0}から</value></data>
   <data name="BookPage_Inside" xml:space="preserve"><value>本の中身</value></data>
-  <data name="BookPage_SameAuthor" xml:space="preserve"><value>同じ作者の本</value></data>
+  <data name="BookPage_MoreBy" xml:space="preserve"><value>{0}の他の本</value></data>
+  <data name="BookPage_AuthorOpen" xml:space="preserve"><value>{0}の本</value></data>
+  <data name="BookPage_Author" xml:space="preserve"><value>作者</value></data>
+  <data name="BookPage_SortPopular" xml:space="preserve"><value>人気</value></data>
+  <data name="BookPage_SortNewest" xml:space="preserve"><value>新着</value></data>
+  <data name="BookPage_SortAZ" xml:space="preserve"><value>あ–ん</value></data>
+  <data name="BookPage_SortBy" xml:space="preserve"><value>{0}で並べ替え</value></data>
   <data name="BookPage_IfYouLike" xml:space="preserve"><value>この本が好きなら</value></data>
   <data name="BookPage_Pages" xml:space="preserve"><value>{0}ページ</value></data>
   <data name="BookPage_OnYourShelf" xml:space="preserve"><value>本棚にあります</value></data>
   <data name="BookPage_LoadingPicture" xml:space="preserve"><value>画像を読み込み中</value></data>
   <data name="BookPage_About" xml:space="preserve"><value>この本について</value></data>
+  <data name="BookPage_KeepGoing" xml:space="preserve"><value>物語を続けよう</value></data>
+  <data name="BookPage_ThisBook" xml:space="preserve"><value>この本</value></data>
+  <data name="BookPage_PayOnce" xml:space="preserve"><value>支払いは一度だけ。ずっとあなたのものです。</value></data>
+  <data name="BookPage_BuyThisBook" xml:space="preserve"><value>この本を買う</value></data>
+  <data name="BookPage_Offer" xml:space="preserve"><value>セール</value></data>
+  <data name="BookPage_PlusName" xml:space="preserve"><value>Dino Plus</value></data>
+  <data name="BookPage_PlusCardLine" xml:space="preserve"><value>この本、ほかのすべての本、そしてPlusだけの新しい本。</value></data>
+  <data name="BookPage_PlusTrial" xml:space="preserve"><value>最初の7日間は無料。</value></data>
+  <data name="BookPage_SeePlus" xml:space="preserve"><value>Dino Plusを見る</value></data>
+  <data name="BookPage_PlusOnlyNote" xml:space="preserve"><value>この本はDino Plusだけにあります。</value></data>
+  <data name="BookPage_ThankYou" xml:space="preserve"><value>ありがとうございます！</value></data>
+  <data name="BookPage_ThankYouBody" xml:space="preserve"><value>{0}が本棚に入りました。ずっとあなたのものです。</value></data>
+  <data name="BookPage_ThankYouShelf" xml:space="preserve"><value>本棚にもどる</value></data>
+  <data name="BookPage_ThankYouStore" xml:space="preserve"><value>ストアを見つづける</value></data>
+  <data name="BookPage_ThankYouHint" xml:space="preserve"><value>「本棚にもどる」を押すと、Dinoがもう一度ロックされ、お子さんが使えるようになります。</value></data>
+  <data name="BookPage_Paperback" xml:space="preserve"><value>紙の本を買う</value></data>
+  <data name="BookPage_PaperbackShop" xml:space="preserve"><value>Amazonで</value></data>
+  <data name="BookPage_PaperbackShopEnglish" xml:space="preserve"><value>Amazonで · 英語版</value></data>
+  <data name="BookPage_PaperbackSpoken" xml:space="preserve"><value>Amazonで紙の本を買う。Dinoの外で開きます。</value></data>
+  <data name="BookPage_PaperbackSpokenEnglish" xml:space="preserve"><value>Amazonで紙の本を買う、英語版。Dinoの外で開きます。</value></data>
 </root>

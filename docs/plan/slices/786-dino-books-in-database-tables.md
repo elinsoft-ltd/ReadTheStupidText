@@ -2,6 +2,8 @@
 
 **Product:** Dino
 
+*Built 2026-12-31: all seven parts merged (A #2866, B #2877, C #2886, D #2910 as 8c2c21a1b, E #2879, F #2869, G #2865); checks in unverified.md, small review findings in small-findings.md.*
+
 *Planned (2026-12-30; 7 parts, refined with the owner the same day). Database design approved by the owner 2026-12-30: "ok, the design looks good". Order: A, B, C, D; E after A; F and G wait for nothing. Owner, 2026-12-30: "this is prioroty 8" and "Slice 786 is priority 8": the night run's priority, set to 8 of 10 in `night-priorities.json`, so its parts go before every slice at the default 5.*
 
 Owner, 2026-12-30:
@@ -354,23 +356,55 @@ Nothing reads the tables yet, so this part cannot change what a customer sees.
 **Done when**, over 3 days of customer requests outside GB: none read the bucket for the list, the median is under 200 ms and 95 in 100 are under 500 ms. (The first plan said a median under 100 ms, with a copy served for an hour; with 5 minutes more requests read the tables. A1's numbers correct this line.)
 
 **C. The server's times and errors in Ninjalog**
-**Touches, part C:** `worker/api-timing.ts` (new) (over 20 lines), `worker/api-timing.test.mjs` (new) (over 20 lines), `worker/index.ts` (under 20 lines), `worker/stories.ts` (under 20 lines), `worker/book-sync.ts` (under 20 lines), `wrangler.jsonc` (under 20 lines), `wrangler.workers-dev.jsonc` (under 20 lines), `docs/analytics/ninjalog-queries.md` (under 20 lines), `worker/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+
+*Part C built 2026-12-31 (PR #2886), not run live.*
+**Touches, part C:** `worker/api-timing.ts` (new) (over 20 lines), `worker/api-timing.test.mjs` (new) (over 20 lines), `worker/index.ts` (under 20 lines), `worker/stories.ts` (under 20 lines), `worker/book-sync.ts` (under 20 lines), `wrangler.jsonc` (under 20 lines), `wrangler.workers-dev.jsonc` (under 20 lines), `docs/analytics/ninjalog-queries.md` (under 20 lines), `worker/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines), `worker/stories-catalogue.test.mjs` (10 lines), `site/dino/privacy.html` (under 20 lines)
 **Waits for:** B (reports where its list came from)
 
-- [ ] **C1.** One row per answered request to index `api_requests`: `route` (a closed list with every `/api/stories` route: `stories`, `cover`, `inside`, `download`, `audio`, `listen`, `preview`, `preview_audio`, `print_access`, `subscription`, `windows_ticket`, `purchase_test`, `sync`; and `app_config`, `sonos`, `alexa`, `other`), `status`, `ms` (from the request's start to the answer's headers, never the work after it), `source` for the list (`isolate`, `location`, `database`, `file`, `none`), `country`, `colo`, `client` (`ios`, `android`, `windows`, `speaker`, `other`), `build` (`release`, `test`, `unknown`; curl, node, emulators and the publish job are `test`).
-- [ ] **C2.** Sent after the answer through `postDocumentToIndex` with its 3 s limit and the switch `NINJALOG_ENABLED`. A failure never changes an answer. No IP, no user agent text, no book id, no session. Count a day's rows against the Ninjalog plan's limit first; if covers alone would pass it, send 1 in 10 good covers with that rate on the row, and every failure.
-- [ ] **C3.** Probe: with `enable_request_signal` in both wrangler files, does the Worker learn that the phone hung up? If yes, such a request is a row with `outcome` = `client_gone` and its `ms`; if no, write that here and read hang-ups from Cloudflare only.
-- [ ] **C4.** One row per book update to index `book_sync`: `trigger` (`hourly`, `publish`), `result` (`ok`, `unchanged`, `refused`, `failed`), `changed`, `listed`, `ms`.
-- [ ] **C5.** Tests: the closed lists, a row for a 503, a thrown error is a row with status 500, nothing sent with the switch off, no field beyond the lists above, no label is `unknown`, never `release`. Check whether the privacy page needs a line for server timings.
+- [x] **C1.** One row per answered request to index `api_requests`: `route` (a closed list with every `/api/stories` route: `stories`, `cover`, `inside`, `download`, `audio`, `listen`, `preview`, `preview_audio`, `print_access`, `subscription`, `windows_ticket`, `purchase_test`, `sync`; and `app_config`, `sonos`, `alexa`, `other`), `status`, `ms` (from the request's start to the answer's headers, never the work after it), `source` for the list (`isolate`, `location`, `database`, `file`, `none`), `country`, `colo`, `client` (`ios`, `android`, `windows`, `speaker`, `other`), `build` (`release`, `test`, `unknown`; curl, node, emulators and the publish job are `test`).
+- [x] **C2.** Sent after the answer through `postDocumentToIndex` with its 3 s limit and the switch `NINJALOG_ENABLED`. A failure never changes an answer. No IP, no user agent text, no book id, no session. Count a day's rows against the Ninjalog plan's limit first; if covers alone would pass it, send 1 in 10 good covers with that rate on the row, and every failure.
+- [x] **C3.** Probe: with `enable_request_signal` in both wrangler files, does the Worker learn that the phone hung up? If yes, such a request is a row with `outcome` = `client_gone` and its `ms`; if no, write that here and read hang-ups from Cloudflare only.
+- [x] **C4.** One row per book update to index `book_sync`: `trigger` (`hourly`, `publish`), `result` (`ok`, `unchanged`, `refused`, `failed`), `changed`, `listed`, `ms`.
+- [x] **C5.** Tests: the closed lists, a row for a 503, a thrown error is a row with status 500, nothing sent with the switch off, no field beyond the lists above, no label is `unknown`, never `release`. Check whether the privacy page needs a line for server timings.
+
+*Built (part C, cloud batch 1):*
+
+- `worker/api-timing.ts` (routes, label, build, row, timer), wired in `worker/index.ts` (`fetch` wraps `serveAsset`; a request gets a row only on the Dino site and only for `/api/*`, `/sonos*`, `/alexa*`; pages, assets, campaign links and the RTST site get none). `source` comes from the request's own `CatalogueRuntime.reportSource` (`stories.ts`), no module variable. `book-sync.ts` has `timedBookSync` (hourly cron awaits its post inside its `waitUntil`; the publish call defers it) and the row's `listed` (one count of the tables after the run, read only when Ninjalog is on; absent when it cannot be read). Both wrangler files carry `"compatibility_flags": ["enable_request_signal"]`. Tests: `worker/api-timing.test.mjs` (19). Queries: `docs/analytics/ninjalog-queries.md`. Rule line: `worker/CLAUDE.md`.
+- Every `/api/` request is a row, `/api/events` and `/api/crash` included (route `other`): the apps' event batches add about 1,800 rows a day.
+- A label with a platform the app never sends (`toaster/1.0/release`) is `unknown`, not `release` (found by the test).
+- A wrong-key sync call is no update and has no `book_sync` row; it still gets an `api_requests` row (route `sync`, 401).
+- **C2, the count.** The whole Worker answered 26,560 requests in the last 7 days (about 3,800 a day, busiest day 6,841, all paths, read on the PC 2026-12-31); `dino_usage` already sends about 1,800 rows a day to Ninjalog. The split by route could not be read. The Ninjalog plan's limit was not found: `ninjalog.dev` is blocked in the cloud session (HTTP 403 from the session's network), and the repo names none. Choice: limit not found, so a good cover is sent 1 in 10 with `sampleRate` 10 on the row, and every failure, hang-up and every other route is sent whole. Whoever can open ninjalog.dev pricing may remove the sampling (`COVER_SAMPLE_EVERY` = 1) if one row per request stays under the limit.
+- **C3, what the probe saw (workerd 2026-12-17, 2026-12-31, the real `api-timing.ts`, a route that answers after 3 s, a raw socket reset at 800 ms).** With `enable_request_signal`: one row, `outcome` `client_gone`, status 499, `ms` 802, and the post ran: the promise given to `waitUntil` at the start of the request was settled by the abort. Without the flag: the abort never fires and the row is `answered`, `ms` 3002. A reset after the answer's headers: one `answered` row, no second row. `wrangler dev` (its Node proxy in front of workerd) showed no abort in either form, so it is no proof of the live behaviour either way. `waitUntil` called inside the abort listener was not tested: it is not needed.
+- **C5, the privacy page** (cloud review finding 1 on PR 2886): the new rows are about the server's own answers, not counts, and are sent whatever the grown-up's usage switch says, so both pages now say so: `site/dino/privacy.html` and `src/pages/dino/privacy.astro` in `elinsoft-ltd/elinsoft-site` (branch `fix/s786c`). A paragraph under "Server request log" lists what a row holds and does not hold (Ninjalog, European Union, 90 days, made with the switch on or off); "when it is off, nothing is sent" is now "no counts are sent"; the "keeps only the short request log" and Sonos "keeps nothing else about the request" sentences name these records too; the retention list has their 90 days; effective date 31 December 2026.
+
+#### Not yet verified (part C)
+
+- [session] The deployed Worker behaves as the probe did: a hang-up on a slow request (a download over a weak connection) gives a `client_gone` row. Read `index=api_requests outcome=client_gone` once part C is live.
+- [session] The first live rows reach Ninjalog (right index, fields, `timestamp` read as the event time): read `index=api_requests` and `index=book_sync` after the deploy and the next hourly run.
+- [session] The day's row count against the Ninjalog plan limit once real numbers exist, and whether the cover sampling can go.
+- [session] The merge is batched, so part C is live only after a Workers Builds run of `main`: confirm that run before reading the first rows.
+
+#### Small review findings (not fixed), part C
+
+- 7 lines, moved to docs/plan/small-findings.md
 
 **D. Dashboard and alerts**
+
+*Part D built 2026-12-31 (PR #2910): dashboard and alerts are live in Ninjalog.*
 **Touches, part D:** `docs/analytics/ninjalog-queries.md` (under 20 lines); the rest is the Ninjalog dashboard `api-health` and its alerts
 **Waits for:** C (shows its rows)
 
-Start condition: part C has been live for a day, so D2 has rows to test against. A session that starts earlier ends with a `no-try` line.
+*Replaced 2026-12-31 (plan cleanup): the start condition "part C has been live for a day; a session that starts earlier ends with a `no-try` line" is dropped, since no work item waits on a date. Part C's Worker has been deployed since 2026-12-31 08:23 UTC. Build D1 and D2 now and backtest D2 on the rows there are; checking the alert numbers again on a full day of rows is a Watch line in plan.md.*
 
-- [ ] **D1.** On the Ninjalog dashboard `api-health` (built 2026-12-30 from what phones report): median and 95th percentile of `ms` by route and by country, share of lists by `source`, 5xx by route, hang-ups, the last book updates. `release` and `unknown` are shown apart; `test` is never shown.
-- [ ] **D2.** Alerts beside `api-timeouts-24h` and `api-errors-24h`: more than 2 answers of 500 or above in 24 hours, `release` and `unknown`; the list's 95th percentile over 1 s in 24 hours, `release` only and from 20 answers up; no `ok` or `unchanged` book update for 3 hours. Backtest each on the first day's rows and adjust the numbers before saving.
+- [x] **D1.** On the Ninjalog dashboard `api-health` (built 2026-12-30 from what phones report): median and 95th percentile of `ms` by route and by country, share of lists by `source`, 5xx by route, hang-ups, the last book updates. `release` and `unknown` are shown apart; `test` is never shown.
+- [x] **D2.** Alerts beside `api-timeouts-24h` and `api-errors-24h`: more than 2 answers of 500 or above in 24 hours, `release` and `unknown`; the list's 95th percentile over 1 s in 24 hours, `release` only and from 20 answers up; no `ok` or `unchanged` book update for 3 hours. Backtest each on the first day's rows and adjust the numbers before saving.
+
+*Built (part D):*
+
+- D1: 11 widgets added to `api-health` from row 54 down, over 7 days; the 30 widgets already there were sent back unchanged. Time by route, time by country, lists by source, 5xx by route and hang-ups by route each exist twice, `release` and `unknown`; the last book updates once. Read back live at 14:30 UTC: the `unknown` widgets and the book updates show rows; every `release` widget is empty because no `release` row has arrived yet; both 5xx widgets are empty because there was no 5xx.
+- D2: `api-server-5xx-24h`, `api-list-p95-24h` and `book-sync-quiet-3h` saved and enabled, none firing. Backtest on the rows since 09:00 UTC: none would have fired while rows were arriving. Controls showed the rules can fire: the list rule on `unknown` at 500 ms opened (p95 779 ms), with a minimum of 1000 answers it did not; the book update rule was open before the first row and closed at 09:06 UTC. Numbers kept as planned (3 answers, 1000 ms from 20 answers, 3 hours).
+- Changed from the plan: the book update alert also reads `api_requests` and `dino_usage`, because Ninjalog's help says a window with no rows never matches; hang-ups (499) are left out of the times and of the list alert.
+- Not verified: the list alert on `release` rows (none yet). The Watch line "Slice 786 D2 alert numbers" in plan.md already covers the recheck on a full day.
 
 **E. Prices per country, and the normal price beside an offer**
 
@@ -437,9 +471,7 @@ One high review (1 important, 4 small) and two medium passes over fixes (0 impor
 
 #### Small review findings (not fixed), part F
 
-- src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashSender.cs:42 the user-report label is a static set only by constructing a sender. Not fixed: small, and the review found the shipped path labelled (reviews/s786f-high.md #3)
-- tests/Dino/DinoReader.Tests/ClientLabelTests.cs:85 the source scan finds a client only by the text `Http.SendAsync(` or `ClientFor().SendAsync(`. Not fixed: small, and all seven known clients are found and labelled today (reviews/s786f-high.md #4)
-- src/Shared/Sirous.Reading.Mobile.Shared/Usage/UsageGate.cs:33 the label is added only to https requests to the exact own host, so Debug runs that post to a local http stub never carry it, and the public `ClientLabelSource` shares a file with `UsageGate`. Not fixed: small; F1 sends the label only to our own server and no shipped path is affected (reviews/s786f-high.md #5)
+- 3 lines, moved to docs/plan/small-findings.md
 
 #### Not yet verified (part F)
 
@@ -468,11 +500,7 @@ One medium review: 0 important findings, 5 small, not fixed; no findings skipped
 
 #### Small review findings (not fixed), part G
 
-- worker/store-notifications/books.ts:22 the listing has no page ceiling, so many list pages and one `get` per book run in one webhook (reviews/s786g-medium.md #1)
-- worker/store-notifications/books.ts:40 (older than this diff) any `get` or `json()` failure in `productOf`, a passing R2 error too, gives null instead of a 503 retry (reviews/s786g-medium.md #2)
-- worker/store-notifications.test.mjs:394 the `pagingBucket` mock ignores `prefix`, and no test asserts the number of list calls or the `limit` (reviews/s786g-medium.md #3)
-- worker/store-notifications/books.ts:28 a listing that returns a fresh cursor forever is not stopped, only an exact repeat is (reviews/s786g-medium.md #4)
-- docs/plan/slices/786-dino-books-in-database-tables.md:358 G1 was ticked while part G's status line still read in progress; the line now reads Built (reviews/s786g-medium.md #5)
+- 5 lines, moved to docs/plan/small-findings.md
 
 #### Not yet verified (part G)
 
@@ -480,16 +508,7 @@ One medium review: 0 important findings, 5 small, not fixed; no findings skipped
 
 #### Small review findings (not fixed), part B
 
-- worker/book-tables.ts:58 an own-language title or credit line inside `titles`/`creditsByLanguage` would change the table list; the builder's `TitlesProblem` stops it, so no shipped input reaches it (reviews/s786b-b1-high.md #4)
-- worker/store-notifications/books.ts:13 a book switched paid to free lost its old product row on the next change; the free-book fix keeps its own product row, so only a bundle or print product of that book is lost (reviews/s786b-b1-high.md #5)
-- worker/book-list.ts:62 the older reader versions come back sorted, not in meta order (reviews/s786b-b1-high.md #6)
-- worker/stories.ts:1075 `freshEntry` lists one book's own folder per cover or download request (decision 9); the wording "no customer request lists the bucket" means the whole bucket for the list (reviews/s786b-b1-high.md #7)
-- worker/book-list.ts:181 the kept file has no older-write guard and its tags are frozen at the write (reviews/s786b-b1-high.md #8)
-- worker/compare-book-lists.mjs:138 a `JSON.parse` error from wrangler's output can quote it, and both sides take the tables' saved tags so the tag rules are not compared (reviews/s786b-b1-high.md #9)
-- worker/sonos.ts:70 the edited signatures miss a space after `}` in six files (reviews/s786b-b1-high.md #10)
-- worker/book-list.ts:19 every rebuild runs all ten reads (reviews/s786b-b1-high.md #11)
-- worker/book-list.test.mjs:176 the kept-file test checks the read constraints per call path, not that the file's content comes only from the primary read (reviews/s786b-b1-medium.md #2)
-- worker/book-sync.test.mjs:141 no table-level test has a free book with its own product id; `worker/book-list.test.mjs` proves it on the list side (reviews/s786b-b1-medium.md #3)
+- 10 lines, moved to docs/plan/small-findings.md
 
 #### Not yet verified (part B)
 
@@ -568,15 +587,7 @@ Part B (PR #2877). Findings files:
 
 #### Small review findings (not fixed)
 
-- worker/book-tables.ts:85 a duplicate in `Compatibility-Schema-Versions`, or two author names differing only in case (`worker/schema/books.sql:53`), rolls back the whole batch; no shipped meta has one (reviews/s786a-b1-high.md #3)
-- worker/book-sync.ts:107 plan products are written only when some book changed or is gone (reviews/s786a-b1-high.md #5)
-- worker/index.ts:271 the hourly book update shares the run's request budget with the rollup (reviews/s786a-b1-high.md #6)
-- .github/scripts/publish-store-books.mjs:1692 `syncUrlOf` breaks on a trailing slash or an empty `STORE_API_URL` (reviews/s786a-b1-high.md #7)
-- worker/book-sync.ts:96 an unreadable book stays listed for good and warns every hour (reviews/s786a-b1-medium.md #1)
-- worker/book-sync.ts:96 "could not be read" is loose for a version that is not uploaded (reviews/s786a-b1-medium.md #2)
-- worker/book-sync.ts:99 unreadable books do not count toward the more-than-half limit (reviews/s786a-b1-medium.md #3)
-- worker/book-tables.ts:143 no test covers a product shared by two books (reviews/s786a-b1-medium.md #4)
-- .github/workflows/dino-store.yml:181 `always()` also starts the verify step on a cancelled run (reviews/s786a-b1-medium.md #5)
+- 9 lines, moved to docs/plan/small-findings.md
 
 #### Not yet verified
 
@@ -612,16 +623,39 @@ Checks: `test-map.mjs run` on `963e68a84`: `scripts-node-owner` passed on the PC
 
 #### Small review findings (not fixed), part E
 
-- .github/scripts/book-prices.mjs:356 no back-off between Microsoft catalogue tries, and one market failing twice fails that store's run (reviews/s786e-b1-high.md #4)
-- .github/scripts/book-prices.mjs:80 two offers of one product with the same start day share one key (reviews/s786e-b1-high.md #5)
-- .github/scripts/book-prices.mjs:295 a 404 of Google's offers list reads as no offers, which ends stored offers (reviews/s786e-b1-high.md #6)
-- .github/scripts/book-prices.mjs:132 a skipped country keeps its old currency until a migration is built (reviews/s786e-b1-medium.md #1)
-- .github/scripts/book-prices.mjs:422 the per-store summary count leaves out skipped countries (reviews/s786e-b1-medium.md #2)
+- 5 lines, moved to docs/plan/small-findings.md
 
 #### Known fault, part E (not fixed)
+
+*Moved 2026-12-31 (plan cleanup) to an Outstanding work line in plan.md; it does not keep this slice open.*
 
 - .github/scripts/book-prices.mjs, `microsoftMarket`: when `ListPrice` is below `MSRP` and the availability has no end date, the discounted amount is stored as the normal price, against E3. Neither review named it; it was found after the check pass, so it is recorded here and not fixed in this PR. The public catalogue read on 2026-12-31 (GB, DE, US, JP, TR, IN, 22 ids) had no price below `MSRP`, so no price is stored wrong today. Fix: take `MSRP` as the normal price whenever it is the higher one, still with no offer row without an end date, and change the test in `book-prices.test.mjs` that expects 790000 to 990000. Do this before a Microsoft sale is run without an end date.
 
 #### Not yet verified (part E)
 
 - [session] After a Workers Builds run of `main` succeeds, one run of `dino-book-prices.yml` is green and D1 `dino-stats` `product_prices` holds a normal price of every paid book for Apple and Google in GB.
+
+#### From review (part C)
+
+Part C (PR #2886). Findings files:
+
+- `D:/ReadTheStupidText-worktrees/reviews/s786c-b1-high.md`: high on `02d7187a`, 1 important, fixed in `f0d7388c` (the privacy page did not mention the new rows; fixed in both repos, site PR https://github.com/elinsoft-ltd/elinsoft-site/pull/29); 4 small.
+- `D:/ReadTheStupidText-worktrees/reviews/s786c-b1-medium.md`: medium on `f0d7388c`, 0 important, 2 small.
+- `D:/elinsoft-site-worktrees/reviews/s786c-medium.md`: medium on the site PR, 0 important, 1 small.
+- `D:/ReadTheStupidText-worktrees/reviews/s786c-check.md`: medium on the PR head after the docs commit; its result is in the PR body.
+
+Third review: the merge gate could not match the check pass to the fix, because the fixed file `site/dino/privacy.html` was not in the PR at review 1 and this slice file changed again after the check pass.
+
+*From review:*
+
+- review read: D:/ReadTheStupidText-worktrees/reviews/s786c-b1-high.md findings 5/5 "only a hostile or buggy client does"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s786c-b1-medium.md findings 2/2 "this is a completeness point only"
+- review read: D:/elinsoft-site-worktrees/reviews/s786c-medium.md findings 1/1 "visiting our web pages leaves no record"
+- Applied #1 of `D:/ReadTheStupidText-worktrees/reviews/s786c-b1-high.md` (important, privacy page): fixed in `f0d7388c`, confirmed by the check pass `s786c-b1-medium.md` (no separate fixer report file was given).
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s786c-b1-high.md`): "one row per answered request" - rated small, so listed only.
+- Skipped #3 (`D:/ReadTheStupidText-worktrees/reviews/s786c-b1-high.md`): "only a hostile or buggy client does" - rated small, so listed only.
+- Skipped #4 (`D:/ReadTheStupidText-worktrees/reviews/s786c-b1-high.md`): "no shipped path reaches the gap" - rated small, so listed only.
+- Skipped #5 (`D:/ReadTheStupidText-worktrees/reviews/s786c-b1-high.md`): "This is existing behaviour of" - rated small, so listed only.
+- Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s786c-b1-medium.md`): "this is a completeness point only" - rated small, so listed only.
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s786c-b1-medium.md`): "it could not be checked here" - rated small, so listed only.
+- Skipped #1 (`D:/elinsoft-site-worktrees/reviews/s786c-medium.md`): "does cover those requests, hence small" - rated small, so listed only.

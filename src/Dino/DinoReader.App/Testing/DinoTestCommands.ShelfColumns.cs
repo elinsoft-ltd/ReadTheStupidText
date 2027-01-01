@@ -21,6 +21,8 @@ internal static partial class DinoTestCommands
 	private const string ShelfColumnsName = "shelf-columns";
 	private const string ShelfRemoveName = "shelf-remove";
 	private const string ShelfSpacingName = "shelf-spacing";
+	private const string OrientationKey = "orientation"; // shelf-columns orientation=landscape: fails when the page is not wider than tall
+	private const string SidewaysValue = "landscape";
 	private const int ShelfSettleMilliseconds = 6000;
 	private const int ShelfPollMilliseconds = 200;
 	private const int ShelfScrollLimitMilliseconds = 3000;
@@ -84,6 +86,12 @@ internal static partial class DinoTestCommands
 			}
 
 			NavigationPage? root = await WaitForAsync(() => Task.FromResult(GalleryRoot()));
+			if (root?.RootPage is GalleryPage page && command.Get(OrientationKey, string.Empty) == SidewaysValue && !await MainThread.InvokeOnMainThreadAsync(() => page.Width > page.Height))
+			{
+				Log($"{ShelfColumnsName} failed step={step} the screen is not held sideways (the page is taller than wide)"); // Slice 794: a flow that rotated the screen checks that it did
+				return;
+			}
+
 			Log(root?.RootPage is GalleryPage gallery ? await SettledShelfVerdictAsync(gallery, step, tiles) : $"{ShelfColumnsName} failed step={step} no gallery");
 		}
 		catch (Exception ex)

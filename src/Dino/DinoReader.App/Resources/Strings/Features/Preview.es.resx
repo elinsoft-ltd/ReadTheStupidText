@@ -4,7 +4,7 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="Preview_Button" xml:space="preserve"><value>Escucha 2 páginas gratis</value></data>
+  <data name="Preview_Button" xml:space="preserve"><value>Vista previa</value></data>
   <data name="Preview_Chip" xml:space="preserve"><value>Vista previa gratis · {0} de {1}</value></data>
   <data name="Preview_EndTitle" xml:space="preserve"><value>Continuará…</value></data>
   <data name="Preview_EndBody" xml:space="preserve"><value>Eso ha sido un vistazo a {0}.</value></data>

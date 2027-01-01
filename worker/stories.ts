@@ -50,8 +50,11 @@ import { TestAnswerKind } from "./entitlements/purchase-test.ts";
 import type { TestAnswer, TestSource } from "./entitlements/purchase-test.ts";
 import { ProductFamily, isProductId, printProductOf, productsUnlocking } from "./products.ts";
 import { keptSquareCover, squareCoverResponse } from "./sonos-art.ts";
-import { ReadFrom, SHARED_SCHEMA_VERSION, isEntryShape, listFileExists, readListFile, readTableList, readTagCandidates, writeListFile } from "./book-list.ts";
+import { ReadFrom, SHARED_SCHEMA_VERSION, carryWriterNames, isEntryShape, listFileExists, readListFile, readTableList, readTagCandidates, writeListFile, writerNamesOf } from "./book-list.ts";
 import type { ReadConstraint } from "./book-list.ts";
+import type { AuthorNames } from "./author-names.ts";
+import { ListSource } from "./api-timing.ts";
+import type { ListSourceName } from "./api-timing.ts";
 import { computeStoreTags, storeTagsOf } from "./store-tags.ts";
 import type { StoreTag, TagCandidate } from "./store-tags.ts";
 
@@ -91,7 +94,7 @@ const META_READ_CONCURRENCY = 24; // meta.json reads in flight at once, for ever
 const REBUILD_BACKOFF_MS = 30_000; // after a failed rebuild the held list is served this long before R2 is tried again
 const REBUILD_NOTE_MS = 10_000; // how long one request's running rebuild keeps the others from starting theirs (the slowest list seen took 10 s)
 /** Bump when a StoryEntry field is added, renamed or reshaped: an older copy in the Cache API is then never read. */
-// SHARED_SCHEMA_VERSION lives in book-list.ts (Slice 470: 2 adds meta.addedAt; 643: 3 moves tags to the entry; 648 A: 4 adds blurbs, themes, heldInside; 648 E: 5 adds heldPreview, heldPreviewAudio; Slice 786 B: 6 the list comes from the tables)
+// SHARED_SCHEMA_VERSION lives in book-list.ts (Slice 470: 2 adds meta.addedAt; 643: 3 moves tags to the entry; 648 A: 4 adds blurbs, themes, heldInside; 648 E: 5 adds heldPreview, heldPreviewAudio; Slice 786 B: 6 the list comes from the tables; Slice 775 E: 7 adds paperbacks; Slice 776 A: 8 adds authorNames)
 const SHARED_CATALOGUE_URL = `https://catalogue.internal/dino/stories-entries/v${SHARED_SCHEMA_VERSION}`;
 const MAX_STORIES = 200;
 const MAX_TITLE_LENGTH = 200;
@@ -225,6 +228,10 @@ export interface StoryEntry {
   readonly heldPreviewAudio?: Readonly<Record<string, readonly number[]>>;
   /** Slice 643: the store tags worked out over all books (at most one, `storeTagsOf`); absent = none. meta.json's `tags` are never read. */
   readonly tags?: readonly StoreTag[];
+  /** Slice 775 E: the paperback link per language (a table, `paperbacks`); absent = none. Never in meta.json. */
+  readonly paperbacks?: Readonly<Record<string, string>>;
+  /** Slice 776 A1: each writer's name per language (table `author_names`); absent = no writer has names. Never in meta.json. */
+  readonly authorNames?: AuthorNames;
 }
 
 interface Folder {
@@ -635,6 +642,10 @@ export interface ListItem {
   /** Slice 648 E2: the free preview's package link (a paid book whose folder holds `preview-v<version>.dino`) and, per language, its sound pack; absent otherwise. Old apps ignore them. */
   readonly previewUrl?: string;
   readonly previewAudio?: Readonly<Record<string, PreviewAudioItem>>;
+  /** Slice 775 E: the paperback link per language on Amazon; the key is absent for a book with none. Old apps ignore it. */
+  readonly paperbacks?: Readonly<Record<string, string>>;
+  /** Slice 776 A1: each writer's name per language, by the writer's name as `authors` gives it; the key is absent when no writer has names. Old apps ignore it; a new app without it uses the one name. */
+  readonly authorNames?: AuthorNames;
 }
 
 export interface PreviewAudioItem {
@@ -749,6 +760,8 @@ export function toListItem(entry: StoryEntry, pathPrefix: string): ListItem {
     ...quickItem(entry, base),
     ...previewItem(entry, base),
     ...previewAudioItem(entry, base),
+    ...(entry.paperbacks === undefined ? {} : { paperbacks: inOlderAppsOrder(entry.paperbacks) ?? {} }),
+    ...(entry.authorNames === undefined ? {} : { authorNames: entry.authorNames }),
   };
 }
 
@@ -819,8 +832,8 @@ export async function readEntries(bucket: R2Bucket, strict = false, unreadable?:
  * job has written them, else the latest `store_tags` day (the first deploy), and New is worked out here, live.
  */
 export async function entriesFromTables(db: D1Database, readFrom: ReadConstraint = ReadFrom.AnyCopy): Promise<StoryEntry[]> {
-  const { entries, saved } = await readTableList(db, readFrom);
-  return listedFrom(entries, saved);
+  const { entries, saved, writers } = await readTableList(db, readFrom);
+  return carryWriterNames(listedFrom(entries, saved), writers);
 }
 
 /** The entries with their tags put on, in list order: the one place both reads end in (the comparison command, worker/compare-book-lists.mjs, uses it too). */
@@ -894,6 +907,8 @@ export interface CatalogueRuntime {
   readonly shared?: SharedCatalogue;
   readonly rebuildBudgetMs?: number;
   readonly oldOnlyOnFailure?: boolean;
+  /** Slice 786 C1: told where the list of this one request came from (made per request, so a parallel request never overwrites it). */
+  readonly reportSource?: (source: ListSourceName) => void;
 }
 
 /** The two Cache API calls used (`caches.default` has both). */
@@ -911,10 +926,10 @@ function errorName(error: unknown): string {
 }
 
 function parseShared(body: unknown): CachedStories | null {
-  const stored = body as { v?: unknown; at?: unknown; entries?: unknown } | null;
+  const stored = body as { v?: unknown; at?: unknown; entries?: unknown; writers?: Parameters<typeof carryWriterNames>[1] } | null;
   if (typeof stored !== "object" || stored === null || stored.v !== SHARED_SCHEMA_VERSION || typeof stored.at !== "number" || !Array.isArray(stored.entries)) return null;
   if (Date.now() - stored.at >= SHARED_HOLD_MS || !stored.entries.every(isEntryShape)) return null;
-  return { at: stored.at, entries: stored.entries };
+  return { at: stored.at, entries: carryWriterNames(stored.entries, stored.writers) };
 }
 
 async function fetchShared(shared: SharedCatalogue): Promise<CachedStories | null> {
@@ -940,7 +955,7 @@ async function writeShared(runtime: CatalogueRuntime | undefined, built: CachedS
     const stored = await fetchShared(runtime.shared).catch(() => null); // an unreadable copy is overwritten
     if (stored !== null && stored.at >= built.at) return;
     const headers = { "Content-Type": "application/json", "Cache-Control": `public, s-maxage=${SHARED_HOLD_SECONDS}` };
-    await runtime.shared.put(sharedKey(), new Response(JSON.stringify({ v: SHARED_SCHEMA_VERSION, ...built }), { headers }));
+    await runtime.shared.put(sharedKey(), new Response(JSON.stringify({ v: SHARED_SCHEMA_VERSION, ...built, writers: writerNamesOf(built.entries) }), { headers }));
   } catch (error) {
     // no-fallback: the shared copy is an extra; the next isolate rebuilds
     console.warn(`catalogue shared write failed: ${errorName(error)}`);
@@ -1016,7 +1031,12 @@ function afterBudget(entries: readonly StoryEntry[], runtime: CatalogueRuntime):
   return { promise, cancel: () => clearTimeout(timer) };
 }
 
-async function rebuildOrKeep(bucket: R2Bucket, held: CachedStories, runtime: CatalogueRuntime, db: D1Database | undefined): Promise<readonly StoryEntry[]> {
+async function rebuildOrKeep(bucket: R2Bucket, held: CachedStories, heldFrom: ListSourceName, runtime: CatalogueRuntime, db: D1Database | undefined): Promise<readonly StoryEntry[]> {
+  const answer = await rebuiltOrHeld(bucket, held, runtime, db);
+  return reported(runtime, answer === held.entries ? heldFrom : ListSource.Database, answer);
+}
+
+async function rebuiltOrHeld(bucket: R2Bucket, held: CachedStories, runtime: CatalogueRuntime, db: D1Database | undefined): Promise<readonly StoryEntry[]> {
   if (runtime.oldOnlyOnFailure) return (await rebuild(bucket, runtime, db)) ?? held.entries;
   const slow = afterBudget(held.entries, runtime);
   try {
@@ -1034,8 +1054,17 @@ function recentlyFailed(bucket: R2Bucket): boolean {
 // This request's own build failed with no list held: another request of a cold burst may have stored one since (Slice 754 A4).
 async function storedMeanwhile(bucket: R2Bucket, runtime: CatalogueRuntime): Promise<readonly StoryEntry[] | null> {
   const own = sharedCache.get(bucket);
-  if (own !== undefined && Date.now() - own.at < SHARED_HOLD_MS) return own.entries;
-  return (await readShared(runtime))?.entries ?? keptList(bucket);
+  if (own !== undefined && Date.now() - own.at < SHARED_HOLD_MS) return reported(runtime, ListSource.Isolate, own.entries);
+  const shared = await readShared(runtime);
+  if (shared !== null) return reported(runtime, ListSource.Location, shared.entries);
+  const file = await keptList(bucket);
+  return reported(runtime, file === null ? ListSource.None : ListSource.File, file);
+}
+
+/** Tells the request's reporter where the list came from, and passes the list on. */
+function reported<T>(runtime: CatalogueRuntime, source: ListSourceName, entries: T): T {
+  runtime.reportSource?.(source);
+  return entries;
 }
 
 /**
@@ -1051,18 +1080,25 @@ async function storedMeanwhile(bucket: R2Bucket, runtime: CatalogueRuntime): Pro
 async function sharedEntries(bucket: R2Bucket, runtime: CatalogueRuntime, db: D1Database | undefined): Promise<readonly StoryEntry[] | null> {
   const stored = sharedCache.get(bucket);
   const age = stored === undefined ? Infinity : Date.now() - stored.at;
-  if (stored && age < LISTING_CACHE_MS) return stored.entries;
-  if (stored && age < SHARED_FRESH_MS && (recentlyFailed(bucket) || rebuildRunning(bucket))) return stored.entries;
+  if (stored && age < LISTING_CACHE_MS) return reported(runtime, ListSource.Isolate, stored.entries);
+  if (stored && age < SHARED_FRESH_MS && (recentlyFailed(bucket) || rebuildRunning(bucket))) return reported(runtime, ListSource.Isolate, stored.entries);
   const held = newest(age < SHARED_HOLD_MS ? stored : undefined, await readShared(runtime));
-  if (held === null) return (await rebuild(bucket, runtime, db)) ?? storedMeanwhile(bucket, runtime);
+  if (held === null) return rebuiltOrStored(bucket, runtime, db);
+  const heldFrom = held === stored ? ListSource.Isolate : ListSource.Location;
   const fresh = Date.now() - held.at < SHARED_FRESH_MS;
-  if (recentlyFailed(bucket) || (rebuildRunning(bucket) && (fresh || !runtime.oldOnlyOnFailure))) return held.entries;
+  if (recentlyFailed(bucket) || (rebuildRunning(bucket) && (fresh || !runtime.oldOnlyOnFailure))) return reported(runtime, heldFrom, held.entries);
   if (runtime.defer !== undefined && fresh) {
     keepNewest(sharedCache, bucket, held);
     void rebuild(bucket, runtime, db);
-    return held.entries;
+    return reported(runtime, heldFrom, held.entries);
   }
-  return rebuildOrKeep(bucket, held, runtime, db);
+  return rebuildOrKeep(bucket, held, heldFrom, runtime, db);
+}
+
+/** No list held: this request's own build (the tables), else one stored meanwhile. */
+async function rebuiltOrStored(bucket: R2Bucket, runtime: CatalogueRuntime, db: D1Database | undefined): Promise<readonly StoryEntry[] | null> {
+  const built = await rebuild(bucket, runtime, db);
+  return built === null ? storedMeanwhile(bucket, runtime) : reported(runtime, ListSource.Database, built);
 }
 
 /** Complete stories; null when the bucket can't be read (never "empty"); a failed read is not cached. */
@@ -1092,7 +1128,8 @@ export function badRequest(message: string): Response {
 }
 
 function listResponse(entries: readonly StoryEntry[], pathPrefix: string, isHead: boolean): Response {
-  const body = { schemaVersion: LIST_SCHEMA_VERSION, stories: entries.map((entry) => toListItem(entry, pathPrefix)) };
+  const writerNames = writerNamesOf(entries); // Slice 776: the writers with names and no listed book; `{}` too, so the publish check sees this Worker carries names
+  const body = { schemaVersion: LIST_SCHEMA_VERSION, stories: entries.map((entry) => toListItem(entry, pathPrefix)), ...(writerNames === undefined ? {} : { writerNames }) };
   const response = jsonResponse(body, 200, LIST_CACHE_CONTROL);
   return isHead ? new Response(null, { status: 200, headers: response.headers }) : response;
 }
@@ -1341,6 +1378,11 @@ async function ticketResponse(request: Request, ticket: WindowsTicketSource | un
 
 export const SUBSCRIPTION_PATH = "/api/stories/subscription";
 
+/** The answer's JSON. Slice 502: `test` only when Play says the purchase is a test one. Slice 777 part B: `trial` and `autoRenew` only when the store said them. */
+function subscriptionBody({ state, expiresAt, test, trial, autoRenew }: NonNullable<SubscriptionAnswer["status"]>): Record<string, unknown> {
+  return { state, expiresAt, ...(test === true ? { test: true } : {}), ...(trial === undefined ? {} : { trial }), ...(autoRenew === undefined ? {} : { autoRenew }) };
+}
+
 /** Slice 384: the subscription's state and end date for the app (`{ state, expiresAt }`), never cached; error codes as the paid gate's (404 off, 402 no proof, 403 bad proof, 429, 503). */
 async function subscriptionResponse(request: Request, source: SubscriptionSource | undefined): Promise<Response> {
   if (request.method === "HEAD") return statusOnly(source === undefined ? HTTP_NOT_FOUND : HTTP_OK); // review finding 8: a HEAD never asks a store or spends a rate-limit slot
@@ -1352,7 +1394,7 @@ async function subscriptionResponse(request: Request, source: SubscriptionSource
     console.warn(`subscription check threw ${error instanceof Error ? error.name : typeof error}`);
     return statusOnly(HTTP_UNAVAILABLE);
   }
-  if (answer.kind === SubscriptionAnswerKind.Status && answer.status !== undefined) return jsonResponse({ state: answer.status.state, expiresAt: answer.status.expiresAt, ...(answer.status.test === true ? { test: true } : {}) }, 200, NO_CACHE); // Slice 502: `test` only when Play says the subscription purchase is a test one
+  if (answer.kind === SubscriptionAnswerKind.Status && answer.status !== undefined) return jsonResponse(subscriptionBody(answer.status), 200, NO_CACHE);
   const codes: Record<string, number> = { [SubscriptionAnswerKind.NoProof]: HTTP_PAYMENT_REQUIRED, [SubscriptionAnswerKind.BadProof]: HTTP_FORBIDDEN, [SubscriptionAnswerKind.CannotVerify]: HTTP_UNAVAILABLE, [SubscriptionAnswerKind.RateLimited]: HTTP_TOO_MANY_REQUESTS };
   return statusOnly(codes[answer.kind] ?? 404);
 }

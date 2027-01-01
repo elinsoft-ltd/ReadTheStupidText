@@ -13,7 +13,7 @@
   The status bar and navigation bar heights of the raw shots are read from <ShotsRoot>/<app>/<form>/frame-info.json when it exists (a custom -ShotsRoot run of store-screenshots.ps1 writes it there), else from the tracked docs/store-listings/screenshots/<app>/<form>/frame-info.json in this repo ({ "statusBarPx": n, "navBarPx": n }, written by store-screenshots.ps1 from the device); without either the form's default is used.
   Raw shots and outputs live under <marketing repo>/store-listings/screenshots (env DINO_MARKETING_REPO, default D:\DinoMarketing; Slice 694 part B).
   Caption lines live in docs/store-listings/screenshots/captions.json (this repo): { "<app>": { "<n>-<screen>": { "<lang>": "line" } } }. A shot with no line for the language fails the run (never a blank band).
-  Raw shots: <ShotsRoot>/<app>/<form>/store-<app>-<form>-<n>-<screen>.png (-ShotsRoot, else the marketing repo path above; it must exist). Output: <app>/<form>-captioned/<lang>/ with the same file names (tablet: <app>/tablet-framed/).
+  Raw shots: <ShotsRoot>/<app>/<form>/store-<app>-<form>-<n>-<screen>.png (-ShotsRoot, else the marketing repo path above; it must exist). A screen whose app text follows the language (iphone-duo-outer 3-record) may have a raw of its own, store-<app>-<form>-<n>-<screen>-<lang>.png, which takes the shared name in that language's output; with none, the shared raw is used and a warning says so. Output: <app>/<form>-captioned/<lang>/ with the same file names (tablet: <app>/tablet-framed/).
   Run: pwsh -NoProfile -File tools/emulator/store-captions.ps1 -App dino -Form phone -Lang en
   Rules for the lines (stores.md, Captions): no price, ranking, "best", "free" or call to action; at most 45 characters.
 #>
@@ -94,7 +94,7 @@ function Get-ShotKey([string]$FileName, [string]$App, [string]$Form) {
 }
 
 # Pure: the caption key of a shot key: an extra file of the same screen in another language (4-language-ja) uses the caption of its screen (4-language).
-function Get-CaptionKey([string]$ShotKey) { return ($ShotKey -replace '^(\d+-[a-z]+)-[a-z]{2}$', '$1') }
+function Get-CaptionKey([string]$ShotKey) { return ($ShotKey -replace '^(\d+-[a-z]+)-[a-z]{2,3}$', '$1') }   # the same suffix rule as Get-PerLanguageScreen
 
 # Slice 750 item 2: the screens whose app text follows the language, so the raw picture is taken once per language (store-<app>-<form>-<n>-<screen>-<lang>.png) beside the shared one.
 # Only these screens: a name ending in a language code is otherwise a normal extra picture for every set (4-language-ja).
@@ -103,7 +103,7 @@ $script:PerLanguageScreens = @{ 'iphone-duo-outer' = @('3-record') }
 # Pure: the per-language screen a shot key belongs to (3-record, 3-record-de), or $null for every other shot.
 function Get-PerLanguageScreen([string]$ShotKey, [string]$Form) {
     foreach ($screen in @($script:PerLanguageScreens[$Form])) {
-        if ($screen -and ($ShotKey -eq $screen -or $ShotKey -match ('^' + [regex]::Escape($screen) + '-[a-z]{2}$'))) { return $screen }
+        if ($screen -and ($ShotKey -eq $screen -or $ShotKey -match ('^' + [regex]::Escape($screen) + '-[a-z]{2,3}$'))) { return $screen }
     }
     return $null
 }
@@ -121,6 +121,7 @@ function Select-ShotsForLanguage([string[]]$FileNames, [string]$App, [string]$Fo
         $key = Get-ShotKey $file $App $Form
         $screen = if ($key) { Get-PerLanguageScreen $key $Form } else { $null }
         if (-not $screen) { [pscustomobject]@{ File = $file; OutName = $file }; continue }
+        if ($key -eq $screen -and -not $hasOwn[$screen]) { Write-Warning "${Form} ${Lang}: no raw of its own for ${screen}, the shared raw is used (the app text in it may be in another language)" }
         if ($key -eq "$screen-$Lang" -or ($key -eq $screen -and -not $hasOwn[$screen])) { [pscustomobject]@{ File = $file; OutName = "store-$App-$Form-$screen.png" } }
     }
 }

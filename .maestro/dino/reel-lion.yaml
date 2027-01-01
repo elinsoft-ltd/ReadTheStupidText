@@ -26,7 +26,7 @@ onFlowComplete:
     visible:
       id: StoryTile
     timeout: 60000
-# shelf-audio adds German to the story languages and installs the real German packs of the free books (the paid books answer 402, as in reel-prep); give the download time before recording.
+# shelf-audio adds German to the story languages and installs the real German packs of the books the shelf may fetch (the kept free books and the free ones; the paid books answer 402, as in reel-prep); give the download time before recording.
 - launchApp:
     stopApp: false
     arguments:

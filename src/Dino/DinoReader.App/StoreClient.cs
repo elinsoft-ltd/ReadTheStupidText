@@ -30,7 +30,7 @@ public sealed record FirstFetch(FirstDownload Plan, Action<LinkSpeed> Judged, Ac
 /// temp file first and imported into the library only when whole, so a dropped one leaves nothing on the shelf (the importer writes
 /// <c>story.json</c> last).
 /// </summary>
-public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, BookSales sales, IFallbackSink? fallbacks = null, PictureSizeSource? pictureSize = null, HighResUpgrades? upgrades = null, UsageCounter? usage = null)
+public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore packs, BookSales sales, IFallbackSink? fallbacks = null, PictureSizeSource? pictureSize = null, HighResUpgrades? upgrades = null, UsageCounter? usage = null)
 {
 	// Slice 739 A5: every finished stage is logged ([StoreTime]); it is counted for analytics only when the run was started by the store page (StoreDownloadStages.SinkFor).
 	private static void LogStage(StoreDownloadStage stage, TimeSpan elapsed) => StoreTimeLog.Stage(stage, elapsed);
@@ -122,14 +122,14 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	/// <summary>Slice 775 C1d: the first page has its first layout; the saved list's background read starts now and the readers waiting for the layout go on. Safe to call again (a second window).</summary>
 	public void FirstLayoutDone()
 	{
-		_savedList.Start();
 		_firstLayout.Open();
+		StartListAfterIndex(); // Slice 775 C1e (e): with a valid shelf index the full list waits for the shelf; without one it loads now, as before
 	}
 
-	/// <summary>Slice 775 C1d: the old download parts are swept once the first layout is there (or after the wait, for a start with no window), so the sweep's list read does not run beside the start.</summary>
+	/// <summary>Slice 775 C1d: the old download parts are swept once the first layout is there (or after the wait, for a start with no window), so the sweep's list read does not run beside the start. Slice 775 C1e (e): and, with a valid shelf index, once the shelf is whole.</summary>
 	public async Task SweepDownloadPartsAfterFirstLayoutAsync()
 	{
-		await _firstLayout.WaitAsync(FirstLayoutGate.DefaultWait);
+		await WaitForListMomentAsync();
 		SweepDownloadParts();
 	}
 
@@ -213,7 +213,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 			return _testListing; // the test store saves nothing on the phone: its saved list is the last one it answered with in this run
 		}
 #endif
-		IReadOnlyDictionary<string, StoreItem> saved = await _savedList.GetAsync();
+		IReadOnlyDictionary<string, StoreItem> saved = await FullListAsync();
 		return saved.Count == 0 ? null : new StoreListing(StoreLoadStatus.Ok, [.. saved.Values]);
 	}
 
@@ -245,6 +245,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 			_savedList.Save(items, () =>
 			{
 				File.Move(temp, SavedListingPath, overwrite: true);
+				WriteShelfIndex(items.Values); // Slice 775 C1e (e): the index follows the list in the same lock; a failed index write never fails the save
 				return true;
 			});
 		}
@@ -296,7 +297,6 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	private const string PartExtension = ".part";
 	private const string CoverExtension = ".jpg";
 	private const int BufferBytes = 81920;
-	private const string ListTooLargeMessage = "The story list is larger than allowed.";
 	private const long MaxCoverBytes = 5 * 1024 * 1024;
 	private const long MaxPackBytes = 400L * 1024 * 1024;
 	private const long MaxPreviewBytes = 50L * 1024 * 1024; // Slice 648 E3: a preview is about 1 MB; a larger answer is not one
@@ -310,6 +310,9 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	private readonly System.Collections.Concurrent.ConcurrentDictionary<string, DownloadRunState> _runStates = new(StringComparer.OrdinalIgnoreCase); // Slice 739 D4: where each run is, for its Cancel count
 
 	private static readonly HttpClient Http = new(new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false }) { Timeout = Timeout.InfiniteTimeSpan };
+
+	// Slice 789 part E: ONLY the list call asks for gzip and Brotli (settings and reasons in StoreListClient.cs); downloads always use Http: plain bytes and a length.
+	private static readonly HttpClient ListHttp = StoreListClient.For(OperatingSystem.IsWindows(), Http);
 
 	/// <summary>Where the store and the book update check report that they fell back (Slice 273 part C); counts nothing when the app gave no sink.</summary>
 	public IFallbackSink Fallbacks { get; } = fallbacks ?? NoFallbackSink.Instance;
@@ -452,9 +455,9 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 
 	private async Task ReadStartPricesAsync()
 	{
-		await _firstLayout.WaitAsync(FirstLayoutGate.DefaultWait); // Slice 775 C1d: once the gate is open this returns at once, so a later read (a switch change, the network back) never waits; a start with no window waits at most the limit
+		await WaitForListMomentAsync(); // Slice 775 C1d: once the moment has passed this returns at once, so a later read (a switch change, the network back) never waits; a start with no window waits at most the limit
 		StoreItem[] saved = _listed.IsEmpty
-			? (await _savedList.GetAsync()).Values.ToArray()
+			? (await FullListAsync()).Values.ToArray()
 			: _listed.Values.ToArray(); // the switch came after the list: its books are asked, a first launch has nothing saved at start
 		Task? read = PriceStart.Read(saved, SwitchKnownOn, items => sales.Purchases.RefreshAsync(items, CancellationToken.None));
 		PurchaseTrace.Line(read is null ? "price read at start: nothing saved or switched off" : $"price read at start: {saved.Length} saved books");
@@ -546,7 +549,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		{
 			using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
 			timeout.CancelAfter(ListTimeout);
-			using GuardedResponse response = await GetGuardedAsync(ListPath, timeout.Token);
+			using GuardedResponse response = await SendResendingAsync(withProof => RequestFor(ListPath, withProof), timeout.Token, ListHttp);
 			response.Message.EnsureSuccessStatusCode();
 			string json = await ReadCappedTextAsync(response, timeout.Token);
 			IReadOnlyList<StoreItem> parsed = ParseListing(json, out int skipped, out int languagesCut);
@@ -1478,17 +1481,18 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		SendResendingAsync(withProof => RequestFor(path, withProof), cancel);
 
 	// Slice 773 A2: a kept book's request carries the proof AND the kept header; after a 503 or 429 to such a request it is sent ONCE more with the header alone (the Worker serves that). The first response is disposed.
-	private static async Task<GuardedResponse> SendResendingAsync(Func<bool, HttpRequestMessage> create, CancellationToken cancel)
+	private static async Task<GuardedResponse> SendResendingAsync(Func<bool, HttpRequestMessage> create, CancellationToken cancel, HttpClient? client = null)
 	{
+		HttpClient http = client ?? Http; // Slice 789 part E: only the list call passes the compressed client
 		TimeSpan headerWait = StallGuardedRead.HeaderTimeout(StallTimeout);
-		GuardedResponse first = await StallGuardedRead.SendAsync(Http, () => create(true), headerWait, cancel);
+		GuardedResponse first = await StallGuardedRead.SendAsync(http, () => create(true), headerWait, cancel);
 		if (!ShouldResend(first, cancel))
 		{
 			return first;
 		}
 
 		first.Dispose();
-		return await StallGuardedRead.SendAsync(Http, () => create(false), headerWait, cancel);
+		return await StallGuardedRead.SendAsync(http, () => create(false), headerWait, cancel);
 	}
 
 	private static bool ShouldResend(GuardedResponse response, CancellationToken cancel) =>
@@ -1590,10 +1594,8 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 
 	private static async Task<string> ReadCappedTextAsync(GuardedResponse guarded, CancellationToken cancel)
 	{
-		StoreDownloadRun.ThrowIfOverCap(guarded.Message.Content.Headers.ContentLength, KnownListing.MaxListBytes, ListTooLargeMessage);
-
 		await using Stream body = await guarded.OpenBodyAsync(StallTimeout, cancel);
-		return await StoreBodyReader.ReadTextAsync(body, KnownListing.MaxListBytes, BufferBytes, ListTooLargeMessage, cancel);
+		return await StoreListClient.ReadCappedTextAsync(guarded.Message.Content.Headers.ContentLength, body, KnownListing.MaxListBytes, cancel); // Slice 789 part E: after unpacking the length is absent (passes); the read counts the unpacked bytes against the cap
 	}
 
 	/// <summary>The absolute address of a server path. Only paths under <c>/api/stories</c> on the store's own host are accepted, so a

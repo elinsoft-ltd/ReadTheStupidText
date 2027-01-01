@@ -9,10 +9,36 @@
   <data name="BookPage_Included" xml:space="preserve"><value>Im Dino Plus enthalten</value></data>
   <data name="BookPage_FromMonth" xml:space="preserve"><value>ab {0}/Monat</value></data>
   <data name="BookPage_Inside" xml:space="preserve"><value>Im Buch</value></data>
-  <data name="BookPage_SameAuthor" xml:space="preserve"><value>Vom selben Autor</value></data>
+  <data name="BookPage_MoreBy" xml:space="preserve"><value>Mehr von {0}</value></data>
+  <data name="BookPage_AuthorOpen" xml:space="preserve"><value>Bücher von {0}</value></data>
+  <data name="BookPage_Author" xml:space="preserve"><value>Autor</value></data>
+  <data name="BookPage_SortPopular" xml:space="preserve"><value>Beliebt</value></data>
+  <data name="BookPage_SortNewest" xml:space="preserve"><value>Neueste</value></data>
+  <data name="BookPage_SortAZ" xml:space="preserve"><value>A–Z</value></data>
+  <data name="BookPage_SortBy" xml:space="preserve"><value>Sortieren nach {0}</value></data>
   <data name="BookPage_IfYouLike" xml:space="preserve"><value>Wenn dir dieses gefällt</value></data>
   <data name="BookPage_Pages" xml:space="preserve"><value>{0} Seiten</value></data>
   <data name="BookPage_OnYourShelf" xml:space="preserve"><value>In deinem Regal</value></data>
   <data name="BookPage_LoadingPicture" xml:space="preserve"><value>Bild wird geladen</value></data>
   <data name="BookPage_About" xml:space="preserve"><value>Über dieses Buch</value></data>
+  <data name="BookPage_KeepGoing" xml:space="preserve"><value>Die Geschichte geht weiter</value></data>
+  <data name="BookPage_ThisBook" xml:space="preserve"><value>Dieses Buch</value></data>
+  <data name="BookPage_PayOnce" xml:space="preserve"><value>Einmal zahlen. Es bleibt deins.</value></data>
+  <data name="BookPage_BuyThisBook" xml:space="preserve"><value>Dieses Buch kaufen</value></data>
+  <data name="BookPage_Offer" xml:space="preserve"><value>Angebot</value></data>
+  <data name="BookPage_PlusName" xml:space="preserve"><value>Dino Plus</value></data>
+  <data name="BookPage_PlusCardLine" xml:space="preserve"><value>Dieses Buch, jedes andere Buch und neue Bücher, die es nur in Plus gibt.</value></data>
+  <data name="BookPage_PlusTrial" xml:space="preserve"><value>Die ersten 7 Tage gratis.</value></data>
+  <data name="BookPage_SeePlus" xml:space="preserve"><value>Dino Plus ansehen</value></data>
+  <data name="BookPage_PlusOnlyNote" xml:space="preserve"><value>Dieses Buch gibt es nur mit Dino Plus.</value></data>
+  <data name="BookPage_ThankYou" xml:space="preserve"><value>Danke!</value></data>
+  <data name="BookPage_ThankYouBody" xml:space="preserve"><value>{0} steht jetzt im Regal und bleibt deins.</value></data>
+  <data name="BookPage_ThankYouShelf" xml:space="preserve"><value>Zurück zum Regal</value></data>
+  <data name="BookPage_ThankYouStore" xml:space="preserve"><value>Weiter im Store stöbern</value></data>
+  <data name="BookPage_ThankYouHint" xml:space="preserve"><value>„Zurück zum Regal“ sperrt Dino wieder, damit es für dein Kind bereit ist.</value></data>
+  <data name="BookPage_Paperback" xml:space="preserve"><value>Das Taschenbuch kaufen</value></data>
+  <data name="BookPage_PaperbackShop" xml:space="preserve"><value>Bei Amazon</value></data>
+  <data name="BookPage_PaperbackShopEnglish" xml:space="preserve"><value>Bei Amazon · auf Englisch</value></data>
+  <data name="BookPage_PaperbackSpoken" xml:space="preserve"><value>Das Taschenbuch bei Amazon kaufen. Öffnet sich außerhalb von Dino.</value></data>
+  <data name="BookPage_PaperbackSpokenEnglish" xml:space="preserve"><value>Das Taschenbuch bei Amazon kaufen, auf Englisch. Öffnet sich außerhalb von Dino.</value></data>
 </root>

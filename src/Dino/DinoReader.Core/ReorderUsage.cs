@@ -182,3 +182,85 @@ public sealed class ReorderUsageSession
         return saved && !order.SequenceEqual(_opened); // Cancel and an auto-lock save nothing: the order is unchanged
     }
 }
+
+/// <summary>What <see cref="ShelfCoverGuard.Lift"/> decided: the serial of the new drag, and the cover of an earlier drag that never ended and must be shown again (null when none).</summary>
+public readonly record struct CoverLift(int Serial, string? RestoreId);
+
+/// <summary>
+/// Slice 788: which cover the system drag (Windows) has hidden, as a pure state machine (no MAUI). The view hides the lifted cover 100 ms after the lift and shows it again only when the drag ends; when Windows
+/// sends neither Drop nor DropCompleted the cover would stay hidden. Every way out goes through here: a normal end (<see cref="End"/>, never counted), a lost end (<see cref="Abandon"/>: the next lift, the mode closing,
+/// the gallery leaving the screen, a drag that went quiet with the pointer up (a focus loss ends here), counted once per cover that had to be shown again) and the delayed hide (<see cref="ShouldHide"/>, true only for the drag that is still going on).
+/// A late or doubled end finds no drag and does nothing.
+/// </summary>
+public sealed class ShelfCoverGuard
+{
+    /// <summary>How long a hidden cover's drag may show no sign of life (a drag-over, the lift) with the pointer up before its end counts as lost. A live system drag keeps sending drag-over over the grid.</summary>
+    public const long QuietMilliseconds = 1500;
+
+    private int _serial;
+    private string? _id;
+    private bool _hidden;
+    private long _lastActivityMs;
+
+    /// <summary>How many covers had to be shown again because their normal end never came (this guard's life).</summary>
+    public int Restored { get; private set; }
+
+    /// <summary>The id of the lifted book, or null when no drag is going on.</summary>
+    public string? Active => _id;
+
+    /// <summary>The id of the book whose cover is hidden now, or null.</summary>
+    public string? HiddenId => _hidden ? _id : null;
+
+    /// <summary>A drag of <paramref name="id"/> began. An earlier drag still open lost its end: its hidden cover comes back in <see cref="CoverLift.RestoreId"/> (and is counted).</summary>
+    public CoverLift Lift(string id, long nowMs)
+    {
+        string? restore = Abandon();
+        _id = id;
+        _hidden = false;
+        _lastActivityMs = nowMs;
+        return new CoverLift(++_serial, restore);
+    }
+
+    /// <summary>The delayed hide of drag <paramref name="serial"/> is due: true when that drag is still the one going on (hide its cover now), false when it ended or another lift followed.</summary>
+    public bool ShouldHide(int serial)
+    {
+        if (_id is null || serial != _serial)
+        {
+            return false;
+        }
+
+        _hidden = true;
+        return true;
+    }
+
+    /// <summary>A sign that the drag is alive (a drag-over).</summary>
+    public void NoteActivity(long nowMs) => _lastActivityMs = nowMs;
+
+    /// <summary>True when a drag is going on, has been quiet for <see cref="QuietMilliseconds"/> and the pointer is no longer down: its end was lost. Never true while the pointer is down.</summary>
+    public bool IsLost(long nowMs, bool pointerDown) => _id is not null && !pointerDown && nowMs - _lastActivityMs >= QuietMilliseconds;
+
+    /// <summary>The drag ended the normal way (drop or drop completed): the id whose cover to show, null when there is no drag (a late or doubled event). Not counted.</summary>
+    public string? End()
+    {
+        string? id = _id;
+        _id = null;
+        _hidden = false;
+        return id;
+    }
+
+    /// <summary>The drag's end was lost: the id whose cover to show again, null when no cover was hidden. Counted in <see cref="Restored"/> only when a cover really was hidden.</summary>
+    public string? Abandon()
+    {
+        string? id = _id;
+        bool hidden = _hidden;
+        _id = null;
+        _hidden = false;
+        if (id is null || !hidden)
+        {
+            return null;
+        }
+
+        Restored++;
+        return id;
+    }
+}

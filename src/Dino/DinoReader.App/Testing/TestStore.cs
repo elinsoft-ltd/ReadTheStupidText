@@ -411,8 +411,21 @@ internal static class TestStore
 			_ => StoreTheme.Funny,
 		};
 		var blurbs = new Dictionary<string, string> { [RichBlurbKey] = $"A short test blurb for {item.Title}: one calm sentence that tells a parent what the story is about." };
-		return item with { AgeMin = older ? 6 : 3, AgeMax = older ? 8 : 5, Minutes = RichMinutes, Author = author, Blurbs = blurbs, Themes = [theme] };
+		return item with { AgeMin = older ? 6 : 3, AgeMax = older ? 8 : 5, Minutes = RichMinutes, Author = author, Blurbs = blurbs, Themes = [theme], Paperbacks = PaperbacksOf(stem) };
 	}
+
+	// Slice 775 part E: the paperback cases of the rich list, one book each, so a scripted run sees every form of the "Buy the paperback" row. The products are made up (Amazon answers "page not found").
+	//   three-little-pigs: links in English, Farsi and Arabic (its own link in each of them)
+	//   gingerbread-man: an English link only ("On Amazon", "in English" for any other story language)
+	//   tortoise-and-hare and good-enough: no link, so no row
+	private static Dictionary<string, string>? PaperbacksOf(string stem) => stem switch
+	{
+		"three-little-pigs" => new() { ["en"] = TestPaperback + "PIGSEN", ["fa"] = TestPaperback + "PIGSFA", ["ar"] = TestPaperback + "PIGSAR" },
+		"gingerbread-man" => new() { ["en"] = TestPaperback + "GINGEREN" },
+		_ => null,
+	};
+
+	private const string TestPaperback = "https://www.amazon.co.uk/dp/TEST";
 
 	// Slice 434: the offline Windows VM's Store tab (shot 06) shows each book's "Ages x-y", which only the live list carries; its test list gets the books' real ranges (content/dino/<stem>/book.json).
 	// Only the VM package (DINO_TEST_STORE_ON) has them: the Debug flows keep the list without ages, so no age chip appears in their store pages.

@@ -9,11 +9,11 @@
     NavigationPage.HasNavigationBar="False"
     SafeAreaEdges="None">
 
-    <!-- Grown-up gate (mock screens 6, 6b, 7): a white bottom sheet over a dimmed page. Step 1 is
-         a 1 second hold (a plain button when a screen reader is on); step 2 is the sum. -->
+    <!-- Grown-up gate (Slice 774 part B, mock docs/design/dino-reader/2026-12-30-store-plus-lock: Lock 4a and Question 4b): a cream bottom sheet over a dimmed page. Step 1 is
+         a 1 second hold (a plain button when a screen reader or switch control is on); step 2 is an addition in digits (Slice 803), left to right in every language, answered on a number pad. -->
     <Grid x:Name="ScrimLayer" BackgroundColor="{StaticResource Scrim}" SafeAreaEdges="None">
-        <!-- Slice 363 (mock Missing States G1-G3): from 600 wide the gate is one centred cream card over the dimmed page instead of the sheet. Its own views (the ring, the field, the six answer keys) share the
-             step, the sum and the hold with the sheet's: ShowSumStep, ShowSum and ResetHold update both, and only one of the two is ever shown. -->
+        <!-- Slice 363 (mock Missing States G1-G3): from 600 wide the gate is one centred cream card over the dimmed page instead of the sheet. Its own views (the ring, the question, the field, the pad) share the
+             step, the question and the hold with the sheet's: ShowQuestionStep, ShowQuestion and ResetHold update both, and only one of the two is ever shown. -->
         <Grid x:Name="CardRoot" IsVisible="False" Padding="24" SafeAreaEdges="Container">
             <Border x:Name="Card" AutomationId="GateCard" SemanticProperties.Description="{OnPlatform WinUI={x:Static res:AppResources.Gallery_ForGrownUps}}" HorizontalOptions="Center" VerticalOptions="Center" BackgroundColor="{StaticResource Cream}" StrokeThickness="0" Padding="36,28,36,26">
                 <Border.StrokeShape>
@@ -22,7 +22,7 @@
                 <Border.Shadow>
                     <Shadow Brush="#140E28" Offset="0,24" Radius="30" Opacity="0.45" />
                 </Border.Shadow>
-                <!-- A long translation or a large font scale can make the card taller than the window: the sum step then scrolls inside the card. The hold step never scrolls (Orientation Neither), because a hold is never inside a scrolling part. -->
+                <!-- A long translation or a large font scale can make the card taller than the window: the question step then scrolls inside the card. The hold step never scrolls (Orientation Neither), because a hold is never inside a scrolling part. -->
                 <ScrollView x:Name="CardScroll" Orientation="Neither">
                 <Grid x:Name="CardGrid" RowDefinitions="Auto,Auto,Auto" RowSpacing="14">
                     <HorizontalStackLayout x:Name="CardBars" Grid.Row="0" Spacing="6" HorizontalOptions="Center">
@@ -32,11 +32,14 @@
 
                     <Grid x:Name="CardBody" Grid.Row="1" RowSpacing="14" ColumnSpacing="22">
                         <VerticalStackLayout x:Name="CardHead" Spacing="4">
-                            <!-- Slice 650: the card's name sits on this leaf label, never on the card's Border on iOS or Android: there a Description on a view with children hides the children (ring, Continue, answer keys, Cancel) from VoiceOver and TalkBack. Only on Windows the Border also carries it (OnPlatform WinUI), because UI Automation keeps the children of a named panel and the desktop-VM gate check finds the card by its name. The Description is also the un-shouted spelling of the upper-cased text. -->
+                            <!-- Slice 650: the card's name sits on this leaf label, never on the card's Border on iOS or Android: there a Description on a view with children hides the children (ring, Continue, number pad, Back) from VoiceOver and TalkBack. Only on Windows the Border also carries it (OnPlatform WinUI), because UI Automation keeps the children of a named panel and the desktop-VM gate check finds the card by its name. The Description is also the un-shouted spelling of the upper-cased text. -->
                             <Label x:Name="CardEyebrow" FontSize="14" FontAttributes="Bold" TextColor="#6f6884" HorizontalTextAlignment="Center"
                                    SemanticProperties.Description="{x:Static res:AppResources.Gallery_ForGrownUps}" />
                             <Label x:Name="CardTitle" FontSize="28" FontAttributes="Bold" TextColor="{StaticResource Ink}" HorizontalTextAlignment="Center"
                                    SemanticProperties.HeadingLevel="Level1" />
+                            <Label x:Name="CardQuestion" AutomationId="GateQuestion" FlowDirection="LeftToRight" IsVisible="False" FontSize="26" FontAttributes="Bold" TextColor="{StaticResource Ink}" HorizontalTextAlignment="Center"
+                                   SemanticProperties.HeadingLevel="Level1" />
+                            <Label x:Name="CardMessage" IsVisible="False" MinimumHeightRequest="22" FontSize="16" TextColor="#8A5A00" HorizontalTextAlignment="Center" />
                         </VerticalStackLayout>
 
                         <VerticalStackLayout x:Name="CardRingBox" Spacing="14" HorizontalOptions="Center" VerticalOptions="Center">
@@ -51,100 +54,89 @@
                                               StartInteraction="OnHoldStart" EndInteraction="OnHoldEnd" CancelInteraction="OnHoldCancel"
                                               SemanticProperties.Description="{x:Static res:AppResources.Gate_HoldDescription}" />
                             </Grid>
-                            <Button x:Name="CardContinue" Text="{x:Static res:AppResources.Gate_Continue}" IsVisible="False" HeightRequest="48" CornerRadius="24" FontSize="15"
+                            <Button x:Name="CardContinue" Text="{x:Static res:AppResources.Gate_Continue}" IsVisible="False" MinimumHeightRequest="48" CornerRadius="24" FontSize="15" LineBreakMode="WordWrap"
                                     FontAttributes="Bold" Padding="26,0" BackgroundColor="{StaticResource Brand}" TextColor="White" Clicked="OnContinueClicked" />
                         </VerticalStackLayout>
 
-                        <Border x:Name="CardField" IsVisible="False" HorizontalOptions="Center" VerticalOptions="Center" WidthRequest="152" HeightRequest="70" Padding="3"
-                                BackgroundColor="{StaticResource Cream}" Stroke="{StaticResource Brand}" StrokeThickness="3">
+                        <Border x:Name="CardField" IsVisible="False" HorizontalOptions="Center" VerticalOptions="Center" MinimumWidthRequest="150" MinimumHeightRequest="62" Padding="12,3"
+                                BackgroundColor="White" Stroke="{StaticResource Brand}" StrokeThickness="3">
                             <Border.StrokeShape>
-                                <RoundRectangle CornerRadius="22" />
+                                <RoundRectangle CornerRadius="18" />
                             </Border.StrokeShape>
-                            <Border BackgroundColor="White" StrokeThickness="0">
-                                <Border.StrokeShape>
-                                    <RoundRectangle CornerRadius="16" />
-                                </Border.StrokeShape>
-                                <Label x:Name="CardAnswer" FontSize="28" FontAttributes="Bold" TextColor="{StaticResource Ink}" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
-                            </Border>
+                            <Label x:Name="CardAnswer" FontSize="32" FontAttributes="Bold" TextColor="{StaticResource Ink}" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
                         </Border>
 
-                        <Grid x:Name="CardKeys" IsVisible="False" FlowDirection="LeftToRight" ColumnDefinitions="*,*,*" RowDefinitions="60,60" ColumnSpacing="10" RowSpacing="10" />
+                        <Grid x:Name="CardPad" IsVisible="False" FlowDirection="LeftToRight" />
 
-                        <Label x:Name="CardHoldHint" FontSize="15" LineHeight="1.45" TextColor="{StaticResource Body}" HorizontalTextAlignment="Center" />
-                        <Label x:Name="CardSumHint" IsVisible="False" FontSize="15" LineHeight="1.45" TextColor="{StaticResource Body}" HorizontalTextAlignment="Center" />
+                        <Label x:Name="CardHoldHint" FontSize="15" TextColor="{StaticResource Body}" HorizontalTextAlignment="Center" />
+                        <Label x:Name="CardTypeHint" IsVisible="False" FontSize="15" TextColor="{StaticResource Body}" HorizontalTextAlignment="Center" />
                     </Grid>
 
                     <Grid x:Name="CardBackHost" Grid.Row="2" HorizontalOptions="Center">
-                        <!-- Slice 418 (mock L3): the popup's button says Cancel (it said Back to the shelf), 44 high, no back arrow. -->
-                        <Button x:Name="CardBack" Text="{x:Static res:AppResources.Common_Cancel}" AutomationId="GateCardBack" HeightRequest="44" CornerRadius="22" FontSize="15" FontAttributes="Bold"
-                                Padding="24,0" BackgroundColor="{StaticResource Sand}" TextColor="{StaticResource Ink}" BorderColor="#e2dacb" BorderWidth="1.5" Clicked="OnBackClicked" />
+                        <!-- Slice 774 part B: "Back to my books" at the foot of both steps, in the card's own pill (Slice 418 mock L3), with the mock's two books before the words. The icon takes no touch and the button's own padding leaves its room. -->
+                        <Button x:Name="CardBack" Text="{x:Static res:AppResources.Gate_BackToMyBooks}" AutomationId="GateCardBack" MinimumHeightRequest="44" CornerRadius="22" FontSize="15" FontAttributes="Bold" LineBreakMode="WordWrap"
+                                Padding="46,6,20,6" BackgroundColor="{StaticResource Sand}" TextColor="{StaticResource Ink}" BorderColor="#e2dacb" BorderWidth="1.5" Clicked="OnBackClicked" />
+                        <local:IconView Kind="TwoBooks" Color="{StaticResource Ink}" Size="18" StrokeWidth="2.4" Margin="20,0,0,0" HorizontalOptions="Start" VerticalOptions="Center" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" />
                     </Grid>
                 </Grid>
                 </ScrollView>
             </Border>
         </Grid>
 
-        <Border x:Name="Sheet" VerticalOptions="End" BackgroundColor="White" StrokeThickness="0" Padding="22,24,22,28" SafeAreaEdges="Container">
+        <Border x:Name="Sheet" VerticalOptions="End" BackgroundColor="{StaticResource Cream}" StrokeThickness="0" Padding="24,18,24,26" SafeAreaEdges="Container">
             <Border.StrokeShape>
-                <RoundRectangle CornerRadius="28,28,0,0" />
+                <RoundRectangle CornerRadius="30,30,0,0" />
             </Border.StrokeShape>
-            <!-- Slice 232 part E (mock Batch 44 frame 122): one grid for both orientations. Upright: bars, text, action, back in one column. Held sideways: the text and Back on the
-                 left, the action (hold ring or number pad) on the right. The Hold and Sum texts share a cell, as do the ring and the pad, and one of each shows, so rotating
-                 only re-places views and never touches the step or the sum. -->
-            <Grid x:Name="SheetGrid" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="12">
-                <HorizontalStackLayout x:Name="StepBars" Grid.Row="0" Spacing="6" HorizontalOptions="Center">
-                    <BoxView x:Name="StepBarOne" WidthRequest="26" HeightRequest="5" CornerRadius="3" Color="{StaticResource Brand}" />
-                    <BoxView x:Name="StepBarTwo" WidthRequest="26" HeightRequest="5" CornerRadius="3" Color="#e6e0d4" />
-                </HorizontalStackLayout>
+            <!-- As the card: only the question step may scroll, on a small phone or with large text. VerticalOptions Start keeps the sheet as low as its content (Slice 648). -->
+            <ScrollView x:Name="SheetScroll" Orientation="Neither" VerticalOptions="Start" SafeAreaEdges="None">
+                <VerticalStackLayout Spacing="14">
+                    <HorizontalStackLayout x:Name="StepBars" Spacing="6" HorizontalOptions="Center">
+                        <BoxView x:Name="StepBarOne" WidthRequest="26" HeightRequest="5" CornerRadius="3" Color="{StaticResource Brand}" />
+                        <BoxView x:Name="StepBarTwo" WidthRequest="26" HeightRequest="5" CornerRadius="3" Color="#e6e0d4" />
+                    </HorizontalStackLayout>
 
-                <VerticalStackLayout x:Name="HoldText" Grid.Row="1" Spacing="12" HorizontalOptions="Fill">
-                    <Label x:Name="HoldTitle" Text="{x:Static res:AppResources.Gallery_ForGrownUps}" FontSize="22" FontAttributes="Bold" HorizontalTextAlignment="Center"
-                           SemanticProperties.HeadingLevel="Level1" />
-                    <Label x:Name="HoldBody" Text="{x:Static res:AppResources.Gate_HoldBody}" FontSize="14.5" LineHeight="1.4"
-                           TextColor="{StaticResource Body}" HorizontalTextAlignment="Center" MaximumWidthRequest="260" />
-                </VerticalStackLayout>
+                    <Label x:Name="SheetEyebrow" Text="{x:Static res:AppResources.Gallery_ForGrownUps}" FontSize="15" FontAttributes="Bold" TextColor="{StaticResource Body}" HorizontalTextAlignment="Center" />
 
-                <VerticalStackLayout x:Name="HoldAction" Grid.Row="2" Spacing="12" HorizontalOptions="Fill">
-                    <!-- Slice 234 part B: the ring and its caption are one box, so the tablet card can lift it out of the scrolling part (a hold is never inside a ScrollView). -->
-                    <VerticalStackLayout x:Name="RingBox" Spacing="12">
-                    <Grid x:Name="HoldRingHost" WidthRequest="120" HeightRequest="120" Margin="0,4,0,0" HorizontalOptions="Center">
-                        <Border WidthRequest="86" HeightRequest="86" BackgroundColor="{StaticResource Brand}" StrokeThickness="0"
-                                InputTransparent="True">
-                            <Border.StrokeShape>
-                                <RoundRectangle CornerRadius="43" />
-                            </Border.StrokeShape>
-                            <local:IconView Kind="Lock" Color="White" Size="20" />
-                        </Border>
-                        <GraphicsView x:Name="HoldRing" WidthRequest="120" HeightRequest="120"
-                                      StartInteraction="OnHoldStart" EndInteraction="OnHoldEnd" CancelInteraction="OnHoldCancel"
-                                      SemanticProperties.Description="{x:Static res:AppResources.Gate_HoldDescription}" />
-                    </Grid>
-                    <Label x:Name="HoldHint" Text="{x:Static res:AppResources.Gate_KeepHolding}" FontSize="13" FontAttributes="Bold" TextColor="{StaticResource Muted}"
-                           HorizontalTextAlignment="Center" Opacity="0" />
+                    <VerticalStackLayout x:Name="HoldStep" Spacing="14">
+                        <Label x:Name="HoldTitle" Text="{x:Static res:AppResources.Gate_HoldDescription}" Margin="0,-8,0,0" FontSize="25" FontAttributes="Bold" TextColor="{StaticResource Ink}" HorizontalTextAlignment="Center"
+                               SemanticProperties.HeadingLevel="Level1" />
+                        <Grid x:Name="HoldRingHost" WidthRequest="156" HeightRequest="156" Margin="0,8" HorizontalOptions="Center">
+                            <Border WidthRequest="112" HeightRequest="112" BackgroundColor="{StaticResource Ink}" StrokeThickness="0" InputTransparent="True">
+                                <Border.StrokeShape>
+                                    <RoundRectangle CornerRadius="56" />
+                                </Border.StrokeShape>
+                                <local:IconView Kind="Lock" Color="{StaticResource Amber}" Size="46" StrokeWidth="2.2" />
+                            </Border>
+                            <GraphicsView x:Name="HoldRing" WidthRequest="156" HeightRequest="156" AutomationId="GateHoldRing"
+                                          StartInteraction="OnHoldStart" EndInteraction="OnHoldEnd" CancelInteraction="OnHoldCancel"
+                                          SemanticProperties.Description="{x:Static res:AppResources.Gate_HoldDescription}" />
+                        </Grid>
+                        <Label x:Name="HoldHint" Text="{x:Static res:AppResources.Gate_KeepHolding}" MinimumHeightRequest="22" FontSize="16" TextColor="{StaticResource Body}" HorizontalTextAlignment="Center" Opacity="0" />
+                        <Button x:Name="ContinueButton" Text="{x:Static res:AppResources.Gate_Continue}" IsVisible="False" MinimumHeightRequest="56" LineBreakMode="WordWrap"
+                                CornerRadius="28" FontSize="16" FontAttributes="Bold" BackgroundColor="{StaticResource Brand}" TextColor="White" Clicked="OnContinueClicked" />
                     </VerticalStackLayout>
 
-                    <Button x:Name="ContinueButton" Text="{x:Static res:AppResources.Gate_Continue}" IsVisible="False" HeightRequest="56"
-                            CornerRadius="28" FontSize="16" BackgroundColor="{StaticResource Brand}" TextColor="White"
-                            Clicked="OnContinueClicked" />
-                </VerticalStackLayout>
+                    <VerticalStackLayout x:Name="QuestionStep" Spacing="14" IsVisible="False">
+                        <Label x:Name="SheetQuestion" AutomationId="GateQuestion" FlowDirection="LeftToRight" Margin="0,-8,0,0" FontSize="26" FontAttributes="Bold" TextColor="{StaticResource Ink}" HorizontalTextAlignment="Center"
+                               SemanticProperties.HeadingLevel="Level1" />
+                        <Label x:Name="SheetMessage" Margin="0,-4,0,0" MinimumHeightRequest="22" FontSize="16" TextColor="#8A5A00" HorizontalTextAlignment="Center" />
+                        <Border x:Name="SheetField" HorizontalOptions="Center" MinimumWidthRequest="150" MinimumHeightRequest="62" Padding="12,3"
+                                BackgroundColor="White" Stroke="{StaticResource Brand}" StrokeThickness="3">
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="18" />
+                            </Border.StrokeShape>
+                            <Label x:Name="SheetAnswer" FontSize="32" FontAttributes="Bold" TextColor="{StaticResource Ink}" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                        </Border>
+                        <Grid x:Name="SheetPad" FlowDirection="LeftToRight" />
+                    </VerticalStackLayout>
 
-                <VerticalStackLayout x:Name="SumText" Grid.Row="1" Spacing="12" IsVisible="False" HorizontalOptions="Fill">
-                    <Label x:Name="SumQuestion" Text="{x:Static res:AppResources.Gate_WhatIs}" FontSize="15" TextColor="{StaticResource Body}" HorizontalTextAlignment="Center" />
-                    <HorizontalStackLayout x:Name="SumRow" FlowDirection="LeftToRight" HorizontalOptions="Center" Spacing="8">
-                        <Label x:Name="SumLabel" FontSize="40" FontAttributes="Bold" VerticalOptions="End" />
-                        <VerticalStackLayout VerticalOptions="End">
-                            <Label x:Name="AnswerLabel" FontSize="40" FontAttributes="Bold" TextColor="{StaticResource Brand}"
-                                   MinimumWidthRequest="64" HorizontalTextAlignment="Center" />
-                            <BoxView HeightRequest="4" Color="{StaticResource Brand}" />
-                        </VerticalStackLayout>
-                    </HorizontalStackLayout>
+                    <Grid x:Name="BackHost" HorizontalOptions="Center">
+                        <Button x:Name="BackButton" Text="{x:Static res:AppResources.Gate_BackToMyBooks}" AutomationId="GateBack" MinimumHeightRequest="48" FontSize="16" FontAttributes="Bold" LineBreakMode="WordWrap"
+                                Padding="42,6,16,6" BackgroundColor="Transparent" BorderWidth="0" TextColor="{StaticResource BrandEdge}" Clicked="OnBackClicked" />
+                        <local:IconView Kind="TwoBooks" Color="{StaticResource BrandEdge}" Size="18" StrokeWidth="2.4" Margin="16,0,0,0" HorizontalOptions="Start" VerticalOptions="Center" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" />
+                    </Grid>
                 </VerticalStackLayout>
-                <Grid x:Name="KeyPad" Grid.Row="2" FlowDirection="LeftToRight" ColumnDefinitions="*,*,*" ColumnSpacing="8" RowSpacing="8" Margin="0,4,0,0" IsVisible="False" />
-
-                <Button x:Name="BackButton" Grid.Row="3" Text="{x:Static res:AppResources.Common_Cancel}" HeightRequest="48" CornerRadius="24" FontSize="15"
-                        FontAttributes="Bold" Padding="26,0" HorizontalOptions="Center"
-                        BackgroundColor="{StaticResource Sand}" TextColor="{StaticResource Ink}" Clicked="OnBackClicked" />
-            </Grid>
+            </ScrollView>
         </Border>
     </Grid>
 </ContentPage>

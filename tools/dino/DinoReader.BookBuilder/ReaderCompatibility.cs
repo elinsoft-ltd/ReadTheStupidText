@@ -12,6 +12,12 @@ internal sealed record ReaderList(ReaderBuild[] Readers);
 internal sealed record ProbeResult(int Total, IReadOnlyList<int> Missing)
 {
     public int Found => Total - Missing.Count;
+
+    /// <summary>Slice 801: how many story sentences have no clip. A piece has its position (0 and up) as its number, a title, ending or now-story line a negative one (<see cref="FrozenReader.CountSpoken"/>).</summary>
+    public int MissedSentences => Missing.Count(number => number >= 0);
+
+    /// <summary>Slice 801: true when the whole story is heard; only a title, ending or now-story line may be missing, which the released apps pass over in silence.</summary>
+    public bool ReadsTheStory => Found > 0 && MissedSentences == 0;
 }
 
 /// <summary>
@@ -33,6 +39,13 @@ internal static class ReaderCompatibility
 
     public static BookSchema SchemaFor(IReadOnlyList<ReaderBuild> previous, Func<ReaderBuild, ProbeResult> probe, int current = ReaderSchema.Version) =>
         new(current, [.. previous.Where(reader => probe(reader).Missing.Count == 0).Select(reader => reader.Version)]);
+
+    /// <summary>
+    /// Slice 801: every older reader of <c>versions.json</c> (not only the two versions back) that reads the whole story of a pack, oldest first. The store listing names them beside the pack's own strict list,
+    /// so an app that has no pack yet still gets sound; the pack, its record and its version keep the strict list.
+    /// </summary>
+    public static IReadOnlyList<int> ReadersOfTheStory(IReadOnlyList<ReaderBuild> readers, Func<ReaderBuild, ProbeResult> probe, int current = ReaderSchema.Version) =>
+        [.. readers.Where(r => r.Version < current).OrderBy(r => r.Version).Where(r => probe(r).ReadsTheStory).Select(r => r.Version)];
 
     /// <summary>The fields of one language of a book, from the frozen readers of the two previous versions; at version 1 there are none, so nothing is built or read.</summary>
     public static BookSchema SchemaOf(BookFolder book, string language, string clipsFolder) =>

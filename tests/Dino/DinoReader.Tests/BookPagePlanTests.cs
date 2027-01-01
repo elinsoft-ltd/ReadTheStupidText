@@ -96,7 +96,7 @@ public class BookPagePlanTests
     [InlineData(BookMain.OnShelf, BookTap.Nothing)]
     [InlineData(BookMain.Waiting, BookTap.Nothing)]
     [InlineData(BookMain.ConnectToBuy, BookTap.Nothing)]
-    [InlineData(BookMain.NotForSaleNow, BookTap.Nothing)]
+    [InlineData(BookMain.PlusOnly, BookTap.Nothing)]
     [InlineData(BookMain.PricesLoading, BookTap.Nothing)]
     [InlineData(BookMain.PricesFailed, BookTap.Nothing)]
     public void Tap_EveryMainButton_HasOneAction(BookMain main, BookTap expected)
@@ -145,11 +145,12 @@ public class BookPagePlanTests
     }
 
     [Fact]
-    public void OneUnpricedBookAmongPricedOnes_KeepsItsOwnRedNote()
+    public void OneBookWithNoProductAmongPricedOnes_IsPlusOnly()
     {
         BookPagePlan plan = BookPagePlan.Choose(Input(Card(false, false, null), free: false) with { Notice = PriceNotice.None });
 
-        Assert.Equal(BookMain.NotForSaleNow, plan.Main);
+        Assert.Equal(BookMain.PlusOnly, plan.Main);
+        Assert.Equal(BookPageUsage.OfferPlusOnly, plan.OfferState);
     }
 
     [Fact]
@@ -245,11 +246,87 @@ public class BookPagePlanTests
     }
 
     [Fact]
-    public void PaidNoPrice_StoreAnswered_ShowsNotForSaleNow()
+    public void PaidNoPrice_StoreAnswered_IsPlusOnly_WithPreviewAndPlusAndNoPrice()
     {
-        BookPagePlan plan = BookPagePlan.Choose(Input(Card(false, false, null, StoreAnswer.Answered), free: false));
+        BookPagePlan plan = BookPagePlan.Choose(Input(Card(false, false, null, StoreAnswer.Answered), free: false) with { PreviewListed = true });
 
-        Assert.Equal(BookMain.NotForSaleNow, plan.Main);
+        Assert.Equal(BookMain.PlusOnly, plan.Main);
+        Assert.Null(plan.BuyPrice);
+        Assert.True(plan.DinoPlusButton);
+        Assert.True(plan.PreviewButton);
+        Assert.Equal(BookTap.Nothing, plan.Tap);
+    }
+
+    [Fact]
+    public void PaidNoPrice_BeforeThePriceReadEnded_IsLoading_NeverPlusOnly()
+    {
+        StoreCardPlan card = BookAccess.Plan(true, Book("b"), false, new HashSet<string>(), new HashSet<string>(), null, StoreAnswer.Answered, priceRead: false);
+        BookPagePlan plan = BookPagePlan.Choose(Input(card, free: false));
+
+        Assert.Equal(StoreAction.PricesLoading, card.Action); // review 1 #1: the row draws its own "Checking prices..." strip for it
+        Assert.False(card.PlusOnly);
+        Assert.Equal(BookMain.PricesLoading, plan.Main);
+        Assert.Null(plan.OfferState);
+    }
+
+    [Theory]
+    [InlineData(StoreAnswer.NotReached)]
+    [InlineData(StoreAnswer.PricesLoading)]
+    public void AStoreThatHasNotAnswered_IsNeverPlusOnly(StoreAnswer answer)
+    {
+        BookPagePlan plan = BookPagePlan.Choose(Input(Card(false, false, null, answer), free: false));
+
+        Assert.NotEqual(BookMain.PlusOnly, plan.Main);
+    }
+
+    [Fact]
+    public void ConnectNote_IsTheConnectOfferState()
+    {
+        BookPagePlan plan = BookPagePlan.Choose(Input(Card(false, false, null, StoreAnswer.NotReached), free: false));
+
+        Assert.Equal(BookMain.ConnectToBuy, plan.Main);
+        Assert.Equal(BookPageUsage.OfferConnect, plan.OfferState);
+    }
+
+    [Fact]
+    public void APricedBook_IsTheBuyOfferState_AndAnOfferWhenTheNormalPriceIsHigher()
+    {
+        Assert.Equal(BookPageUsage.OfferBuy, BookPagePlan.Choose(Input(Card(false, false, Price), free: false)).OfferState);
+
+        var offer = new BookPrice(Price, 0.99m, "GBP", null, 1.99m);
+        StoreCardPlan card = new(BookState.Buyable, StoreAction.Buy, Price, false, offer);
+        BookPagePlan plan = BookPagePlan.Choose(Input(card, free: false));
+
+        Assert.Equal(BookPageUsage.OfferOffer, plan.OfferState);
+        Assert.Equal("£1.99", plan.BuyLook!.CrossedOut);
+        Assert.Equal(Price, plan.BuyLook.Current);
+    }
+
+    [Fact]
+    public void AFreeBookOrADownload_HasNoOfferState()
+    {
+        Assert.Null(BookPagePlan.Choose(Input(Card(true, false, null), free: true)).OfferState);
+        Assert.Null(BookPagePlan.Choose(Input(Card(false, false, Price), free: false) with { Downloading = true }).OfferState);
+    }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public void TheTrialWordsShowOnlyWhenTheStoreSaysThisPersonCanHaveATrial(bool? trial, bool shown)
+    {
+        BookPagePlan plan = BookPagePlan.Choose(Input(Card(false, false, Price), free: false) with { TrialAvailable = trial });
+
+        Assert.True(plan.DinoPlusButton);
+        Assert.Equal(shown, plan.PlusTrialWords);
+    }
+
+    [Fact]
+    public void NoPlusCard_NoTrialWords()
+    {
+        BookPagePlan plan = BookPagePlan.Choose(Input(Card(true, false, null), free: true) with { TrialAvailable = true });
+
+        Assert.False(plan.PlusTrialWords);
     }
 
     [Fact]
@@ -304,10 +381,22 @@ public class BookPagePlanTests
         StoreItem other = Book("other", author: "Someone Else");
         StoreItem[] all = [both, ashkan, anne, other];
 
-        Assert.Equal(["ashkan", "anne"], BookPageRows.SameAuthor(both, all).Select(i => i.Id));
+        Assert.Equal(["ashkan"], BookPageRows.SameAuthor(both, all).Select(i => i.Id));
         Assert.Equal(["both"], BookPageRows.SameAuthor(ashkan, all).Select(i => i.Id));
         Assert.Equal(["both"], BookPageRows.SameAuthor(anne, all).Select(i => i.Id));
         Assert.Empty(BookPageRows.SameAuthor(other, all));
+    }
+
+    [Fact]
+    public void MoreBy_NamesTheFirstWriterWhoHasOtherBooks_AndListsOnlyThatWritersBooks()
+    {
+        StoreItem both = new("both", "both", "en", 1, 1, 10, 5, null, "/dl", Author: "Ashkan Sirous and Anne Holm", Authors: ["Ashkan Sirous", "Anne Holm"]);
+        StoreItem anne = Book("anne", author: " anne holm ");
+
+        Assert.Equal("Anne Holm", BookPageRows.MoreByWriter(both, [both, anne])); // the first writer has no other book
+        Assert.Equal(["anne"], BookPageRows.SameAuthor(both, [both, anne]).Select(i => i.Id));
+        Assert.Equal("Ashkan Sirous", BookPageRows.MoreByWriter(both, [both, anne, Book("ashkan", author: "Ashkan Sirous")]));
+        Assert.Null(BookPageRows.MoreByWriter(both, [both]));
     }
 
     [Fact]

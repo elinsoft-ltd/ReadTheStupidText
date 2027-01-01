@@ -118,6 +118,7 @@ function Start-RunBudget([double]$Minutes, [datetime]$RunStart, [string]$StateDi
         StateFile = $stateFile; Watchdog = (Start-BudgetWatchdog $RunStart $stateFile); CleaningUp = $false; Paused = $null
         Deadline = $deadline; Message = (New-BudgetExceededMessage '{0}')
         Movable = ($deadline -ne $inherited)   # the end set by a parent run stays where it is
+        Inherited = $inherited   # and an end of our own never moves past it
         PriorVariable = (Get-Variable -Name $script:DeadlineVariable -Scope Global -ErrorAction SilentlyContinue | ForEach-Object { $_.Value })
         PriorText = [Environment]::GetEnvironmentVariable($script:DeadlineEnvVariable)
     }
@@ -141,11 +142,12 @@ function Resume-RunBudget([TimeSpan]$BuildTime) {
     $budget = $global:RtstRunBudget
     if (-not $budget -or -not $budget.Paused) { return }
     $deadline = $budget.Paused.Add($BuildTime)
+    if ($budget.Inherited -and $budget.Inherited -lt $deadline) { $deadline = $budget.Inherited }
     $budget.Paused = $null
     $budget.Deadline = $deadline
     Set-CheckDeadline $deadline
     Write-BudgetState $budget.StateFile $deadline
-    Write-Host ("BUDGET: the build took {0:n0} s, which does not count; this run now ends at {1:HH:mm:ss} at the latest." -f $BuildTime.TotalSeconds, $deadline)
+    Write-Host ("BUDGET: the build and its wait for the build locks took {0:n0} s, which does not count; this run now ends at {1:HH:mm:ss} at the latest." -f $BuildTime.TotalSeconds, $deadline)
 }
 
 # From here on the checks no longer throw, so the cleanup runs to its end (the watchdog still ends a cleanup call that hangs).

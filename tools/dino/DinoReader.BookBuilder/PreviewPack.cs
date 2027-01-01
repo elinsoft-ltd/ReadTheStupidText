@@ -84,15 +84,33 @@ internal static class PreviewPack
     private static IReadOnlyDictionary<string, string> KeepEntries(IReadOnlyDictionary<string, string> table, HashSet<string> texts, string title) =>
         table.Where(e => e.Key == title || e.Key.Split(WrittenLines.KeySeparator).All(texts.Contains)).ToDictionary(e => e.Key, e => e.Value);
 
-    /// <summary>Rule 1 as a check: the pieces that only a later page has, found anywhere in the cut (a page, a table key, a cast name). Empty when nothing of page 3 or later is left. Returns positions in the whole book's pieces, never text.</summary>
+    /// <summary>Rule 1 as a check: the pieces that only a later page has, found anywhere in the cut (a page, a table key, a cast name). A later piece whose words the kept pages themselves say (read from the whole story's first pages, as whole words) gives nothing away and is no leak. Empty when nothing of page 3 or later is left. Returns positions in the whole book's pieces, never text.</summary>
     public static IReadOnlyList<int> Leaks(Story whole, Story cut)
     {
         HashSet<string> kept = PieceTexts(cut);
+        string[] keptPages = whole.Pages.Take(cut.Pages.Count).Select(p => p.Text).ToArray();
         HashSet<string> inCut = cut.Pages.Select(p => p.Text).Concat(cut.Translations?.Values.SelectMany(t => t.Keys) ?? []).Concat(cut.Cast.Select(m => m.Name)).ToHashSet(StringComparer.Ordinal);
         IReadOnlyList<SplitSegment> pieces = StoryPieces.Of(whole);
         return Enumerable.Range(0, pieces.Count)
-            .Where(i => !kept.Contains(pieces[i].Segment.Text) && pieces[i].Segment.Text.Any(char.IsLetter) && inCut.Any(text => text.Contains(pieces[i].Segment.Text, StringComparison.Ordinal)))
+            .Where(i => !kept.Contains(pieces[i].Segment.Text) && pieces[i].Segment.Text.Any(char.IsLetter)
+                && inCut.Any(text => text.Contains(pieces[i].Segment.Text, StringComparison.Ordinal))
+                && !keptPages.Any(page => HasWholeWords(page, pieces[i].Segment.Text)))
             .ToList();
+    }
+
+    // The words stand in the text as they are: not as a part of a longer word.
+    private static bool HasWholeWords(string text, string words)
+    {
+        bool Edge(int i) => i < 0 || i >= text.Length || !char.IsLetterOrDigit(text[i]);
+        for (int at = text.IndexOf(words, StringComparison.Ordinal); at >= 0; at = text.IndexOf(words, at + 1, StringComparison.Ordinal))
+        {
+            if ((Edge(at - 1) || !char.IsLetterOrDigit(words[0])) && (Edge(at + words.Length) || !char.IsLetterOrDigit(words[^1])))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Rule 2: per language, the spoken pieces of the cut must be the first ones of the whole book (same position, same text hash), and the three spoken lines must match. One line per difference, naming the

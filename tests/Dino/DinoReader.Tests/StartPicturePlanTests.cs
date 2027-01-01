@@ -159,5 +159,18 @@ public class StartPicturePlanTests
         Assert.Equal(methods, marks.Split("[Conditional(\"DEBUG\"), Conditional(\"DINO_TEST_BOOKS\")]").Length - 1);
     }
 
+    // Slice 794: without this line the VM check could not tell a second start that was taken over from one that died by itself. Here because this class runs whenever the app's source changes.
+    [Fact]
+    public void The_first_process_writes_that_it_took_a_second_start_over_and_the_VM_check_requires_it()
+    {
+        string host = File.ReadAllText(Path.Combine(AppFolder(), "Platforms", "Windows", "SingleInstanceHost.cs"));
+        string check = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "tools", "desktop-vm", "checks", "dino-force-end.ps1"));
+
+        Assert.Contains("owner.Activated += (_, _) => TakeOverSecondStart();", host);
+        Assert.Contains("WindowTrace.Write(SingleInstanceRules.TakenOverLine);", host);
+        Assert.Contains($"$TakenOverLine = '{SingleInstanceRules.TakenOverLine}'", check);
+        Assert.Contains("(Get-TakenOverCount $Package) -gt $before", check);
+    }
+
     private static string AppFolder() => Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App");
 }

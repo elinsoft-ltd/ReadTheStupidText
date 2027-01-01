@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * ClaudeSkills Slice 601 item 5, problem B: a push to a pull request used to cancel every running run of it (`cancel-in-progress`), and a cancelled run is no pass, so a notes
- * commit or an empty commit pushed while the tests ran made everything run again. The pull request workflows no longer cancel (`cancel-in-progress: false`): the newer run waits,
- * then skips what the older one passed (changed-since-pass.mjs). This script, run by cancel-superseded.yml on every push, cancels an older run only when the push changed
+ * commit or an empty commit pushed while the tests ran made everything run again. The pull request workflows no longer cancel (`cancel-in-progress: false`; the gate and
+ * the three app builds dinoreader-android, -ios and -windows.yml still do): the newer run waits, then skips what the older one passed (changed-since-pass.mjs). This script, run by cancel-superseded.yml on every push, cancels an older run only when the push changed
  * something that run tests, because its result would be thrown away anyway:
  *
  *   node .github/scripts/cancel-superseded.mjs
@@ -28,6 +28,8 @@ export const PROTECTED_WORKFLOWS = ['.github/workflows/pr-gate.yml', '.github/wo
 export const OPEN_STATUSES = ['queued', 'in_progress', 'waiting', 'pending', 'requested'];
 const PAGE_SIZE = 100;
 const PATHS_KEY = /^ {4}paths:\s*$/m;
+/** A workflow whose own concurrency group cancels a pull request's running run when a newer one starts (the three app builds). */
+const CANCELS_ITSELF = /^ {2}cancel-in-progress:\s*(?:true|\$\{\{\s*github\.event_name\s*==\s*'pull_request'\s*\}\})\s*(?:#.*)?$/m;
 
 /** Pure: a run's workflow file, `.github/workflows/x.yml` (the API appends `@refs/...` for a run of a branch or a pull request). */
 export const workflowPath = (run) => String(run.path ?? '').split('@')[0];
@@ -71,11 +73,14 @@ export function judgeRun(run, { git, base, headSha, readWorkflow }) {
     try {
         const files = pushedFiles(git, base, run.head_sha, headSha);
         const listsChanged = listChanged(git, run.head_sha, headSha, workflow);
-        const verdict = pushChangesWhatItTests({ files, listsChanged, workflowText: readWorkflow(workflow) });
+        const workflowText = readWorkflow(workflow);
+        const verdict = pushChangesWhatItTests({ files, listsChanged, workflowText });
         if (verdict === null) return { cancel: false, why: `${workflow}: cannot tell which files start it` };
-        return verdict
-            ? { cancel: true, why: `the push changed what ${workflow} tests (${listsChanged ? 'its list or the workflow itself' : files.slice(0, 3).join(', ')})` }
-            : { cancel: false, why: `the push changed nothing ${workflow} tests: it keeps running and the newer run skips what it passes` };
+        if (verdict) return { cancel: true, why: `the push changed what ${workflow} tests (${listsChanged ? 'its list or the workflow itself' : files.slice(0, 3).join(', ')})` };
+        const outcome = CANCELS_ITSELF.test(workflowText)
+            ? 'this script leaves it, but GitHub cancels it when the newer run starts (its own cancel-in-progress)'
+            : 'it keeps running and the newer run skips what it passes';
+        return { cancel: false, why: `the push changed nothing ${workflow} tests: ${outcome}` };
     } catch (error) {
         return { cancel: false, why: `${workflow}: could not tell (${String(error.message).split('\n')[0]})` };
     }

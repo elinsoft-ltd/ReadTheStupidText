@@ -38,7 +38,7 @@ public static class InstallChannels
 
     /// <summary>
     /// The usage-count rule for iOS, unchanged since Slice 179: only a <c>sandboxReceipt</c> is not a store install. A missing or other name still counts,
-    /// because dropping those would hide App Store installs whose receipt is named differently.
+    /// because dropping those would hide App Store installs whose receipt is named differently. (Slice 790: builds above the public App Store version are routed to the beta dataset by the Worker, not by this rule.)
     /// </summary>
     public static bool IsIosSandboxReceipt(string? lastPathComponent) => lastPathComponent == IosSandboxReceipt;
 

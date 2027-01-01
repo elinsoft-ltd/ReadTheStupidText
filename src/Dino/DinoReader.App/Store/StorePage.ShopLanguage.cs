@@ -3,7 +3,7 @@ using UsageEventName = DinoReader.Core.UsageEventName;
 
 namespace DinoReader;
 
-// Slice 698 part B (boards 1, 2, 4 and 5): the story-language button at the right of the header on the shop home, All books and the book page. It lists every story language of the family (two or more), a pick goes through
+// Slice 698 part B (boards 1, 2, 4 and 5): the story-language button at the right of the header on the shop home, All books, the book page and (Slice 776) the search and author pages. It lists every story language of the family (two or more), a pick goes through
 // StoryLanguages.SetPick and its PickChanged event redraws every shop page and the shelf (RedrawForStoryLanguage). The rules are Core's (LanguagePick.ShopButtonShown, ShopStoryLanguage.PickToSave).
 public partial class StorePage
 {
@@ -13,6 +13,8 @@ public partial class StorePage
 	private StoryLanguageButton _homeLanguage = null!;
 	private StoryLanguageButton _allBooksLanguage = null!;
 	private StoryLanguageButton _bookLanguage = null!;
+	private StoryLanguageButton _searchLanguage = null!;
+	private StoryLanguageButton _authorLanguage = null!;
 
 	// Built once by the constructor: one button per page, each placed in its own header (the pages are separate overlays, so none can be shared).
 	private void BuildShopLanguageButtons()
@@ -27,6 +29,12 @@ public partial class StorePage
 		PlaceBookLanguage(TwoPanes); // here too: a phone keeps its first sizes, so ApplyPanes never runs there
 		_bookLanguage.VerticalOptions = LayoutOptions.Start;
 		BookPage.Children.Add(_bookLanguage);
+		_searchLanguage = NewShopLanguageButton("StoreLanguageSearch", UsageDetail.ShopWhereSearch);
+		Grid.SetColumn(_searchLanguage, 2);
+		SearchHeader.Children.Add(_searchLanguage);
+		_authorLanguage = NewShopLanguageButton("StoreLanguageAuthor", UsageDetail.ShopWhereAuthor);
+		Grid.SetColumn(_authorLanguage, 2);
+		AuthorHeader.Children.Add(_authorLanguage);
 		MemberBadge.PropertyChanged += (_, e) =>
 		{
 			if (e.PropertyName == nameof(VisualElement.IsVisible))
@@ -50,7 +58,7 @@ public partial class StorePage
 		IReadOnlyList<string> all = StoryLanguages.Current().All;
 		bool shown = LanguagePick.ShopButtonShown(all);
 		string current = StoryLanguages.Pick();
-		foreach (StoryLanguageButton button in new[] { _allBooksLanguage, _bookLanguage })
+		foreach (StoryLanguageButton button in new[] { _allBooksLanguage, _bookLanguage, _searchLanguage, _authorLanguage })
 		{
 			button.IsVisible = shown;
 			button.SetLanguage(current);
@@ -97,6 +105,8 @@ public partial class StorePage
 	{
 		UsageDetail.ShopWhereAllBooks => _allBooksLanguage,
 		UsageDetail.ShopWhereBookPage => _bookLanguage,
+		UsageDetail.ShopWhereSearch => _searchLanguage,
+		UsageDetail.ShopWhereAuthor => _authorLanguage,
 		_ => _homeLanguage,
 	};
 

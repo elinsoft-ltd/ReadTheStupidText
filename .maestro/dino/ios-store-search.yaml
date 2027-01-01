@@ -1,0 +1,166 @@
+# Slice 776 part A: the iOS twin of store-search.yaml (StoreSearchHomeOpen, StoreSearchAllOpen, StoreSearchPage, StoreSearchEntry, StoreSearchClear, StoreSearchBack, StoreSearchStory). English app, the shop opened as a grown-up.
+# The search field on the home opens the search page; a word no book has shows the "nothing found" line and no result row; the clear button empties the field; a word at the start of a title ("three") shows a story row;
+# the header's Back leaves the search first and the store stays open (StoreHome is still there); the same field is on All books, and Back from there returns to the grid. The live store is on.
+# No text of the live list is asserted but the one word typed.
+# iOS only: launch arguments are read once per launch, so every hook after the first launch goes as openLink on dino-test:// (helpers/ios-hook.yaml); the shelf is waited on by its title "My stories" (as ios-preview-language.yaml does);
+# Maestro's `back` is Android only, so both ways out are the header's Back. No hideKeyboard: every element tapped or asserted is at the top of the page, or is reached after the search closed.
+# LIMIT: that the keyboard goes down on Back is NOT checked (no passed flow reads the iOS keyboard from the hierarchy, so an assert on it could pass with the keyboard up).
+# Not yet run on a device. Screenshots: the search page with results. dinoreader-ios-sim.yml swaps the appId and drops the expect-log lines.
+# expect-log: HOOK test-store ok off
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK enter-grown-up ok
+appId: uk.sirous.dinoreader.dbg
+name: iOS store search finds a story and Back leaves it first
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs, own books); fine here: skip-first-run puts the test books back and the flow reads only the shelf and the live store.
+    clearState: true
+    arguments:
+      cmd: test-store
+      mode: "off"
+- extendedWaitUntil:
+    visible: "Choose your language"
+    timeout: 180000
+- openLink: "dino-test://skip-first-run?lang=en"
+- tapOn:
+    text: Open
+    optional: true
+# The first 'Open in "Dino"?' dialog can show late, so keep confirming it until the shelf is there.
+- repeat:
+    while:
+      notVisible: "My stories"
+    times: 8
+    commands:
+      - tapOn:
+          text: Open
+          optional: true
+- extendedWaitUntil:
+    visible: "My stories"
+    timeout: 60000
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://enter-grown-up?tab=store"
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 60000
+- extendedWaitUntil:
+    visible:
+      id: StoreSearchHomeOpen
+    timeout: 30000
+- tapOn:
+    id: StoreSearchHomeOpen
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreSearchPage
+    timeout: 8000
+# A word no book has.
+- tapOn:
+    id: StoreSearchEntry
+- inputText: "zzzqqq"
+- extendedWaitUntil:
+    visible:
+      text: "Nothing found.*"
+    timeout: 8000
+- assertNotVisible:
+    id: StoreSearchStory
+# Clear empties the field and shows the hint again.
+- tapOn:
+    id: StoreSearchClear
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      text: "Type a story title.*"
+    timeout: 8000
+# The start of a title.
+- tapOn:
+    id: StoreSearchEntry
+- inputText: "three"
+- extendedWaitUntil:
+    visible:
+      id: StoreSearchStory
+    timeout: 30000
+- takeScreenshot: store-search-results
+# Slice 776 part B: a writer from the results opens the author page; the sort changes; the page's Back returns to the results. (A writer of the live list: Aesop.)
+- tapOn:
+    id: StoreSearchClear
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: StoreSearchEntry
+- inputText: "aesop"
+- extendedWaitUntil:
+    visible:
+      id: StoreSearchAuthor
+    timeout: 30000
+- tapOn:
+    id: StoreSearchAuthor
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreAuthorPage
+    timeout: 8000
+- assertVisible:
+    id: StoreAuthorName
+- assertVisible:
+    id: StoreAuthorBooks
+- tapOn:
+    id: StoreAuthorSortNewest
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: StoreAuthorSortAZ
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: StoreAuthorBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreSearchAuthor
+    timeout: 8000
+- assertVisible:
+    id: StoreSearchPage
+# The header's Back leaves the search; the store home is still there.
+- tapOn:
+    id: StoreSearchBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: StoreSearchPage
+    timeout: 8000
+- assertVisible:
+    id: StoreHome
+# The same field is on All books. Its row is low on the home, under the shelves, so it is off screen on a phone. Not centred: the row sits near the end of the list (helpers/open-store-book.yaml).
+- scrollUntilVisible:
+    element:
+      id: StoreAllBooks
+    direction: DOWN
+    speed: 90
+    centerElement: false
+    timeout: 60000
+- tapOn:
+    id: StoreAllBooks
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreSearchAllOpen
+    timeout: 15000
+- tapOn:
+    id: StoreSearchAllOpen
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreSearchPage
+    timeout: 8000
+- tapOn:
+    id: StoreSearchBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: StoreSearchPage
+    timeout: 8000
+# Back on All books: its page and the search field above the grid.
+- assertVisible:
+    id: StoreAllBooksPage
+- assertVisible:
+    id: StoreSearchAllOpen

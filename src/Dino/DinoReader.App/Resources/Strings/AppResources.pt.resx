@@ -160,11 +160,9 @@
   <data name="Lock_LockedByHand" xml:space="preserve"><value>Bloqueado.</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>Continue segurando…</value></data>
   <data name="Gate_Continue" xml:space="preserve"><value>Continuar para a pergunta</value></data>
-  <data name="Gate_WhatIs" xml:space="preserve"><value>Quanto é</value></data>
   <data name="Gate_Backspace" xml:space="preserve"><value>Apagar</value></data>
   <data name="Gate_HoldCaptionWindows" xml:space="preserve"><value>Com o mouse, ou mantenha a barra de espaço pressionada.</value></data>
   <data name="Gate_TypeEnterWindows" xml:space="preserve"><value>Digite e depois pressione Enter</value></data>
-  <data name="Gate_TypeOrClickWindows" xml:space="preserve"><value>Digite e pressione Enter, ou clique na resposta</value></data>
   <data name="Key_Space" xml:space="preserve"><value>Barra de espaço</value></data>
   <data name="Key_Enter" xml:space="preserve"><value>Enter</value></data>
   <data name="Key_Left" xml:space="preserve"><value>Seta para a esquerda</value></data>
@@ -173,7 +171,6 @@
   <data name="Speed_SubWindows" xml:space="preserve"><value>Mais devagar é mais fácil para os pequenos - mude com as setas esquerda e direita</value></data>
   <data name="Reading_ReadAgain" xml:space="preserve"><value>Ler de novo</value></data>
   <data name="Reading_TheEnd" xml:space="preserve"><value>Fim</value></data>
-  <data name="Gate_SumQuestion" xml:space="preserve"><value>Quanto é {0} mais {1}?</value></data>
   <data name="Story_Language" xml:space="preserve"><value>Idioma da história</value></data>
   <data name="Story_LanguageDetected" xml:space="preserve"><value>{0} · detectado</value></data>
   <data name="Story_Translate" xml:space="preserve"><value>Traduzir para o meu idioma</value></data>
@@ -346,7 +343,6 @@
   <data name="Store_BuyFor" xml:space="preserve"><value>Comprar {0}</value></data>
   <data name="Store_BuyStory" xml:space="preserve"><value>Comprar {0} por {1}</value></data>
   <data name="Store_ConnectToBuy" xml:space="preserve"><value>Conecte-se à internet para comprar</value></data>
-  <data name="Store_NotForSaleNow" xml:space="preserve"><value>Este livro não pode ser comprado agora. Tente novamente mais tarde.</value></data>
   <data name="Store_Waiting" xml:space="preserve"><value>Aguardando aprovação</value></data>
   <data name="Error_PaymentRequired" xml:space="preserve"><value>Você precisa comprar este livro primeiro.</value></data>
   <data name="Error_Server" xml:space="preserve"><value>Algo deu errado no servidor. Tente novamente mais tarde.</value></data>
@@ -376,8 +372,8 @@
   <data name="Sub_Monthly" xml:space="preserve"><value>Experimente grátis, depois {0} por mês</value></data>
   <data name="Sub_Yearly" xml:space="preserve"><value>Experimente grátis, depois {0} por ano</value></data>
   <data name="Sub_Terms" xml:space="preserve"><value>7 dias grátis para novos assinantes. Depois, a assinatura se renova sozinha todo mês ou todo ano pelo preço exibido, até você cancelar na conta da loja. Cancele quando quiser.</value></data>
-  <data name="Sub_TermsLink" xml:space="preserve"><value>Termos de uso</value></data>
-  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Política de privacidade</value></data>
+  <data name="Sub_TermsLink" xml:space="preserve"><value>Termos</value></data>
+  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Privacidade</value></data>
   <data name="Sub_Manage" xml:space="preserve"><value>Gerenciar assinatura</value></data>
   <data name="Sub_Active" xml:space="preserve"><value>Você é assinante. Todos os livros estão abertos.</value></data>
   <data name="Sub_Again" xml:space="preserve"><value>Assinar de novo</value></data>
@@ -398,11 +394,11 @@
   <data name="Sub_GraceBody_Microsoft" xml:space="preserve"><value>Todos os livros continuam abertos até {0} enquanto a Microsoft Store tenta de novo. Confira sua forma de pagamento para mantê-los.</value></data>
   <data name="Sub_FixPayment" xml:space="preserve"><value>Corrigir pagamento</value></data>
   <data name="Sub_EndedTitle" xml:space="preserve"><value>Sua assinatura terminou</value></data>
-  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 livro da sua estante está bloqueado e escondido do seu filho. Assine de novo ou compre o que você quer manter.</value></data>
-  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>{0} livros da sua estante estão bloqueados e escondidos do seu filho. Assine de novo ou compre os que você quer manter.</value></data>
+  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 livro da sua estante está bloqueado e escondido do seu filho. Assine de novo. Alguns livros também podem ser comprados e ficam com você.</value></data>
+  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>{0} livros da sua estante estão bloqueados e escondidos do seu filho. Assine de novo. Alguns livros também podem ser comprados e ficam com você.</value></data>
   <data name="Sub_BannerTitle" xml:space="preserve"><value>Sua assinatura terminou</value></data>
-  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} livros estão bloqueados. Seu filho não os vê. Assine de novo ou compre os que você quer manter.</value></data>
-  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 livro está bloqueado. Seu filho não o vê. Assine de novo ou compre o que você quer manter.</value></data>
+  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} livros estão bloqueados. Seu filho não os vê. Assine de novo. Alguns livros também podem ser comprados e ficam com você.</value></data>
+  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 livro está bloqueado. Seu filho não o vê. Assine de novo. Alguns livros também podem ser comprados e ficam com você.</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>Ver planos na loja</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>Comprar · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>Não é possível verificar sua assinatura</value></data>

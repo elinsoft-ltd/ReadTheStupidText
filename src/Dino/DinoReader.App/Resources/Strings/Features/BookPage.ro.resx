@@ -10,10 +10,36 @@
   <data name="BookPage_Included" xml:space="preserve"><value>Inclusă în Dino Plus</value></data>
   <data name="BookPage_FromMonth" xml:space="preserve"><value>de la {0}/lună</value></data>
   <data name="BookPage_Inside" xml:space="preserve"><value>În interiorul cărții</value></data>
-  <data name="BookPage_SameAuthor" xml:space="preserve"><value>De același autor</value></data>
+  <data name="BookPage_MoreBy" xml:space="preserve"><value>Mai multe de {0}</value></data>
+  <data name="BookPage_AuthorOpen" xml:space="preserve"><value>Cărți de {0}</value></data>
+  <data name="BookPage_Author" xml:space="preserve"><value>Autor</value></data>
+  <data name="BookPage_SortPopular" xml:space="preserve"><value>Populare</value></data>
+  <data name="BookPage_SortNewest" xml:space="preserve"><value>Cele mai noi</value></data>
+  <data name="BookPage_SortAZ" xml:space="preserve"><value>A–Z</value></data>
+  <data name="BookPage_SortBy" xml:space="preserve"><value>Sortează după {0}</value></data>
   <data name="BookPage_IfYouLike" xml:space="preserve"><value>Dacă îți place aceasta</value></data>
   <data name="BookPage_Pages" xml:space="preserve"><value>Pagini: {0}</value></data>
   <data name="BookPage_OnYourShelf" xml:space="preserve"><value>Pe raftul tău</value></data>
   <data name="BookPage_LoadingPicture" xml:space="preserve"><value>Se încarcă imaginea</value></data>
   <data name="BookPage_About" xml:space="preserve"><value>Despre această carte</value></data>
+  <data name="BookPage_KeepGoing" xml:space="preserve"><value>Continuă povestea</value></data>
+  <data name="BookPage_ThisBook" xml:space="preserve"><value>Cartea aceasta</value></data>
+  <data name="BookPage_PayOnce" xml:space="preserve"><value>Plătești o singură dată. Rămâne a ta.</value></data>
+  <data name="BookPage_BuyThisBook" xml:space="preserve"><value>Cumpără această carte</value></data>
+  <data name="BookPage_Offer" xml:space="preserve"><value>Ofertă</value></data>
+  <data name="BookPage_PlusName" xml:space="preserve"><value>Dino Plus</value></data>
+  <data name="BookPage_PlusCardLine" xml:space="preserve"><value>Cartea aceasta, toate celelalte cărți și cele noi care sunt doar în Plus.</value></data>
+  <data name="BookPage_PlusTrial" xml:space="preserve"><value>Primele 7 zile sunt gratuite.</value></data>
+  <data name="BookPage_SeePlus" xml:space="preserve"><value>Vezi Dino Plus</value></data>
+  <data name="BookPage_PlusOnlyNote" xml:space="preserve"><value>Cartea aceasta este doar în Dino Plus.</value></data>
+  <data name="BookPage_ThankYou" xml:space="preserve"><value>Mulțumim!</value></data>
+  <data name="BookPage_ThankYouBody" xml:space="preserve"><value>{0} este pe raft și rămâne a ta.</value></data>
+  <data name="BookPage_ThankYouShelf" xml:space="preserve"><value>Înapoi la raft</value></data>
+  <data name="BookPage_ThankYouStore" xml:space="preserve"><value>Continuă să te uiți în magazin</value></data>
+  <data name="BookPage_ThankYouHint" xml:space="preserve"><value>„Înapoi la raft” blochează din nou Dino, ca să fie gata pentru copilul tău.</value></data>
+  <data name="BookPage_Paperback" xml:space="preserve"><value>Cumpără cartea tipărită</value></data>
+  <data name="BookPage_PaperbackShop" xml:space="preserve"><value>Pe Amazon</value></data>
+  <data name="BookPage_PaperbackShopEnglish" xml:space="preserve"><value>Pe Amazon · în engleză</value></data>
+  <data name="BookPage_PaperbackSpoken" xml:space="preserve"><value>Cumpără cartea tipărită pe Amazon. Se deschide în afara Dino.</value></data>
+  <data name="BookPage_PaperbackSpokenEnglish" xml:space="preserve"><value>Cumpără cartea tipărită pe Amazon, în engleză. Se deschide în afara Dino.</value></data>
 </root>

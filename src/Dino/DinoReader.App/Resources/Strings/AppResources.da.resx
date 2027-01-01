@@ -161,11 +161,9 @@
   <data name="Lock_LockedByHand" xml:space="preserve"><value>Låst.</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>Bliv ved med at holde…</value></data>
   <data name="Gate_Continue" xml:space="preserve"><value>Fortsæt til spørgsmålet</value></data>
-  <data name="Gate_WhatIs" xml:space="preserve"><value>Hvad er</value></data>
   <data name="Gate_Backspace" xml:space="preserve"><value>Slet</value></data>
   <data name="Gate_HoldCaptionWindows" xml:space="preserve"><value>Med musen, eller hold mellemrumstasten nede.</value></data>
   <data name="Gate_TypeEnterWindows" xml:space="preserve"><value>Skriv det, og tryk på Enter</value></data>
-  <data name="Gate_TypeOrClickWindows" xml:space="preserve"><value>Skriv det, og tryk på Enter, eller klik på svaret</value></data>
   <data name="Key_Space" xml:space="preserve"><value>Mellemrumstast</value></data>
   <data name="Key_Enter" xml:space="preserve"><value>Enter</value></data>
   <data name="Key_Left" xml:space="preserve"><value>Venstrepil</value></data>
@@ -174,7 +172,6 @@
   <data name="Speed_SubWindows" xml:space="preserve"><value>Langsommere er lettere for de små - skift med venstre og højre piletast</value></data>
   <data name="Reading_ReadAgain" xml:space="preserve"><value>Læs igen</value></data>
   <data name="Reading_TheEnd" xml:space="preserve"><value>Slut</value></data>
-  <data name="Gate_SumQuestion" xml:space="preserve"><value>Hvad er {0} plus {1}?</value></data>
   <data name="Story_Language" xml:space="preserve"><value>Historiens sprog</value></data>
   <data name="Story_LanguageDetected" xml:space="preserve"><value>{0} · registreret</value></data>
   <data name="Story_Translate" xml:space="preserve"><value>Oversæt til mit sprog</value></data>
@@ -345,7 +342,6 @@
   <data name="Store_BuyFor" xml:space="preserve"><value>Køb {0}</value></data>
   <data name="Store_BuyStory" xml:space="preserve"><value>Køb {0} for {1}</value></data>
   <data name="Store_ConnectToBuy" xml:space="preserve"><value>Opret forbindelse til internettet for at købe</value></data>
-  <data name="Store_NotForSaleNow" xml:space="preserve"><value>Denne bog kan ikke købes lige nu. Prøv igen senere.</value></data>
   <data name="Store_Waiting" xml:space="preserve"><value>Venter på godkendelse</value></data>
   <data name="Error_PaymentRequired" xml:space="preserve"><value>Du skal købe denne bog først.</value></data>
   <data name="Error_Server" xml:space="preserve"><value>Noget gik galt på serveren. Prøv igen senere.</value></data>
@@ -375,8 +371,8 @@
   <data name="Sub_Monthly" xml:space="preserve"><value>Prøv gratis, derefter {0} om måneden</value></data>
   <data name="Sub_Yearly" xml:space="preserve"><value>Prøv gratis, derefter {0} om året</value></data>
   <data name="Sub_Terms" xml:space="preserve"><value>7 dage gratis for nye abonnenter. Derefter fornyes det automatisk hver måned eller hvert år til den viste pris, indtil du opsiger i din butikskonto. Du kan opsige når som helst.</value></data>
-  <data name="Sub_TermsLink" xml:space="preserve"><value>Brugsvilkår</value></data>
-  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Privatlivspolitik</value></data>
+  <data name="Sub_TermsLink" xml:space="preserve"><value>Vilkår</value></data>
+  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Privatliv</value></data>
   <data name="Sub_Manage" xml:space="preserve"><value>Administrer abonnement</value></data>
   <data name="Sub_Active" xml:space="preserve"><value>Du abonnerer. Alle bøger er åbne.</value></data>
   <data name="Sub_Again" xml:space="preserve"><value>Abonner igen</value></data>
@@ -397,11 +393,11 @@
   <data name="Sub_GraceBody_Microsoft" xml:space="preserve"><value>Alle bøger forbliver åbne indtil {0}, mens Microsoft Store prøver igen. Tjek din betalingsmetode for at beholde dem.</value></data>
   <data name="Sub_FixPayment" xml:space="preserve"><value>Ret betalingen</value></data>
   <data name="Sub_EndedTitle" xml:space="preserve"><value>Dit abonnement er udløbet</value></data>
-  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 bog på din hylde er låst og skjult for dit barn. Abonnér igen, eller køb den, du vil beholde.</value></data>
-  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>{0} bøger på din hylde er låst og skjult for dit barn. Abonnér igen, eller køb dem, du vil beholde.</value></data>
+  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 bog på din hylde er låst og skjult for dit barn. Abonnér igen. Nogle bøger kan også købes, så du beholder dem.</value></data>
+  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>{0} bøger på din hylde er låst og skjult for dit barn. Abonnér igen. Nogle bøger kan også købes, så du beholder dem.</value></data>
   <data name="Sub_BannerTitle" xml:space="preserve"><value>Dit abonnement er udløbet</value></data>
-  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} bøger er låst. Dit barn kan ikke se dem. Abonnér igen, eller køb dem, du vil beholde.</value></data>
-  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 bog er låst. Dit barn kan ikke se den. Abonnér igen, eller køb den, du vil beholde.</value></data>
+  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} bøger er låst. Dit barn kan ikke se dem. Abonnér igen. Nogle bøger kan også købes, så du beholder dem.</value></data>
+  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 bog er låst. Dit barn kan ikke se den. Abonnér igen. Nogle bøger kan også købes, så du beholder dem.</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>Se abonnementer i butikken</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>Køb · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>Kan ikke tjekke dit abonnement</value></data>

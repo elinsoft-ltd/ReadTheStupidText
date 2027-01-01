@@ -1,7 +1,7 @@
 // Slice 728 part A: the queue of iPhone simulator checks. No test reaches GitHub: `gh` is a fake, and git works on a
 // temporary repository with a local bare "origin".
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -9,8 +9,8 @@ import { after, test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { MAX_FLOWS as FLOW_INPUT_MAX_FLOWS, runAloneReason } from '../../../.github/scripts/ios-sim-flows.mjs';
 import {
-    addFlow, entriesOfBranch, flowPathProblem, flowsPerRun, interrupt, judgeRun, main, MAX_FLOWS, openStore, ownBuildReason, parseLog, pickBatch, PLACE,
-    placeOf, primaryOf, QueueError, removeEntry, runQueue, STATE, statusText, WORKFLOW,
+    addFlow, batchesOf, entriesOfBranch, flowPathProblem, flowsPerRun, interrupt, judgeRun, main, MAX_FLOWS, openStore, ownBuildReason, parseLog, pickBatch, PLACE,
+    placeOf, primaryOf, printStop, QueueError, removeEntry, runQueue, STATE, statusText, WORKFLOW,
 } from './queue.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -149,7 +149,7 @@ test('Duo store shots and Release stall runs are refused with the way to run the
 
 test('the real flows get the place their header or the table gives them', () => {
     const place = (name) => placeOf(flow(name), readFileSync(join(REPO, flow(name)), 'utf8'));
-    for (const name of ['ios-subscription-flip', 'ios-two-picture-sizes', 'ios-store-prices-retry', 'ios-store-payment-required', 'ios-reorder-big-shelf', 'ios-store-not-for-sale', 'ios-store-ownership-silent', 'ios-store-ownership-silent-earlier-plan', 'ios-store-payments-blocked', 'ios-store-purchase-finishing', 'ios-store-locked-shelf-buy', 'ios-preview-language']) assert.equal(place(name), PLACE.own, name);
+    for (const name of ['ios-subscription-flip', 'ios-two-picture-sizes', 'ios-store-prices-retry', 'ios-store-payment-required', 'ios-reorder-big-shelf', 'ios-store-not-for-sale', 'ios-store-ownership-silent', 'ios-store-ownership-silent-earlier-plan', 'ios-store-payments-blocked', 'ios-store-purchase-finishing', 'ios-store-locked-shelf-buy', 'ios-store-thank-you', 'ios-preview-language']) assert.equal(place(name), PLACE.own, name);
     for (const name of ['ios-onboarding-phone','ios-reading-speed-row', 'ios-store-server-errors', 'ios-onboarding-skip']) assert.equal(place(name), PLACE.first, name);
     for (const name of ['ios-layout-walk', 'ios-shelf-fit']) assert.equal(place(name), PLACE.last, name);
     for (const name of ['ios-back-cover', 'ios-backup-restore-recordings', 'ios-shelf-audio-on-start', 'ios-landscape-gate']) assert.equal(place(name), PLACE.any, name);
@@ -307,7 +307,7 @@ test('add takes a flow that only the branch has, once, and says when local commi
     addFlow(deps, flow('new'), { branch: 'one' });
     assert.equal(entriesOf(repo).length, 1);
     assert.match(deps.lines.join('\n'), /1 commit\(s\) that are not on origin/);
-    assert.match(deps.lines.at(-1), /already waiting/);
+    assert.match(deps.lines.at(-2), /already waiting/);
 });
 
 // ---------------------------------------------------------------- run
@@ -563,6 +563,60 @@ test('the last line of a run that did not pass names every failed and still wait
     assert.equal(deps.lines.at(-1), `still waiting: #2 ${flow('b')} (clash)`);
 });
 
+// ClaudeSkills `wave-end.mjs` keeps the last 4000 characters of the output.
+test('the last line of a run with a long list names the first entries and counts the rest', async () => {
+    const names = Array.from({ length: 45 }, (_, i) => `a-rather-long-name-for-one-flow-of-the-app-${i}`);
+    const repo = makeRepo();
+    commit(repo.primary, Object.fromEntries(names.map((name) => [flow(name), name])), 'flows');
+    rawGit(['push', 'origin', 'main'], repo.primary);
+    const hub = fakeGitHub(repo, (dispatch) => ({ log: dispatch.flows.map((name, i) => (i % 2 ? logLine('nothing') : logLine(`FLOW FAIL ${name} (exit 1, 9 s)`))).join('\n') }));
+    const deps = session(repo, hub);
+    for (const name of names) addFlow(deps, flow(name));
+    assert.equal(await runQueue(deps), 1);
+    const last = deps.lines.at(-1);
+    assert.match(last, /^failed: #1 .* and 8 more; still waiting: #2 .* and 7 more$/);
+    assert.ok(last.length < 4000, `${last.length} characters`);
+});
+
+/** The real command, run from a copy of the script in `repo`: what it prints, stdout before stderr. */
+function runCommandLine(repo, args) {
+    for (const file of ['tools/dino/ios-queue/queue.mjs', 'tools/dino/music/music-lib.mjs', '.github/scripts/rerun-no-runner.mjs']) {
+        mkdirSync(dirname(join(repo.primary, file)), { recursive: true });
+        writeFileSync(join(repo.primary, file), readFileSync(join(REPO, file)));
+    }
+    const script = join(repo.primary, 'tools/dino/ios-queue/queue.mjs');
+    const done = spawnSync(process.execPath, [script, ...args], { cwd: repo.primary, encoding: 'utf8', env: { ...process.env, ...GIT_IDENTITY }, timeout: 60_000 });
+    return { status: done.status, output: `${done.stdout}\n${done.stderr}` };
+}
+
+const lastLineOf = (output) => output.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).at(-1);
+
+test('the command ends a run that stopped on an error with one line naming the error and the entries left open', () => {
+    const repo = makeRepo();
+    const deps = session(repo, fakeGitHub(repo));
+    addFlow(deps, flow('a'), { device: 'iPad' });
+    addFlow(deps, flow('b'));
+    deps.store.update((queue) => Object.assign(queue.entries[0], { state: STATE.answered, answer: { result: 'FAIL', detail: null, problem: null, runId: 100, url: null, branches: [], at: new Date(deps.now()).toISOString() } }));
+    rawGit(['remote', 'set-url', 'origin', join(repo.root, 'no-such-origin.git')], repo.primary);
+    const { status, output } = runCommandLine(repo, ['run', '1', '2']);
+    assert.equal(status, 2, output);
+    const last = lastLineOf(output);
+    assert.match(last, /^stopped: .*ls-remote.*no-such-origin/);
+    assert.ok(last.endsWith(`; failed: #1 ${flow('a')} (main, iPad); still waiting: #2 ${flow('b')} (main)`), last);
+    assert.ok(last.length < 4000, `${last.length} characters`);
+});
+
+test('a dispatch that fails ends with its message and the entries left open on the last printed line', async () => {
+    const repo = makeRepo();
+    const hub = fakeGitHub(repo, (dispatch) => (dispatch.id === 100 ? { log: logLine(`FLOW FAIL ${flow('a')} (exit 1, 9 s)`) } : { error: 'HTTP 500' }));
+    const deps = session(repo, hub);
+    addFlow(deps, flow('a'), { device: 'iPad' });
+    addFlow(deps, flow('b'));
+    const error = await runQueue(deps).then(() => assert.fail('the run did not stop'), (thrown) => thrown);
+    printStop(error, deps.log);
+    assert.equal(deps.lines.at(-1), `stopped: the run could not be started: HTTP 500; failed: #1 ${flow('a')} (main, iPad); still waiting: #2 ${flow('b')} (main)`);
+});
+
 test('a run with a problem names its passed entries as failed on the last line', async () => {
     const repo = makeRepo();
     const hub = fakeGitHub(repo, () => ({ log: [passLine(flow('a')), passLine(flow('b')), logLine('flow exit code: 0; crash-report check: 3')].join('\n') }));
@@ -667,24 +721,264 @@ test('an entry taken by a session that died before the dispatch is run again', a
     assert.equal(hub.dispatches.length, 1);
 });
 
-test('a second run waits for the live one and never has a second GitHub run going', async () => {
+// ---------------------------------------------------------------- two batches at once (Slice 612i I3)
+
+const BRANCHES = { one: { 'one.txt': '1' }, two: { 'two.txt': '2' } };
+const deadAlive = (pid) => pid !== DEAD_PID;
+
+test('a second run starts its own batch while the first is on GitHub, and a third waits until a place is free', async () => {
     const repo = makeRepo();
     const hub = fakeGitHub(repo, () => RUNNING_THEN_DONE);
+    const first = session(repo, hub, { pid: DEAD_PID });
+    const second = session(repo, hub, { pid: DEAD_PID });
+    addFlow(first, flow('a'));
+    await runUntilKilled(first);
+    assert.equal('extraBatches' in queueOf(repo), false, 'one batch out leaves the file in the old shape');
+    addFlow(second, flow('b'));
+    await runUntilKilled(second);
+    assert.deepEqual(hub.dispatches.map((one) => one.flows), [[flow('a')], [flow('b')]]);
+    assert.equal(batchesOf(queueOf(repo)).length, 2);
+    const third = session(repo, hub);
+    addFlow(third, flow('c'));
+    third.alive = () => true;
+    const dispatchesAtWait = [];
+    third.sleep = async () => { dispatchesAtWait.push(hub.dispatches.length); third.alive = deadAlive; };
+    assert.equal(await runQueue(third, [3]), 0);
+    assert.equal(dispatchesAtWait[0], 2, 'no third GitHub run while two batches are out');
+    assert.match(third.lines.join('\n'), /another run is working on batch/);
+    assert.deepEqual(hub.dispatches.map((one) => one.flows), [[flow('a')], [flow('b')], [flow('c')]]);
+    assert.deepEqual(entriesOf(repo).map((entry) => entry.state), ['answered', 'running', 'answered']);
+    assert.equal(batchesOf(queueOf(repo)).length, 1, 'the second session\'s batch is still its own');
+});
+
+test('add prints the id and the exact command its caller runs, also for an entry that already waits', () => {
+    const repo = makeRepo();
+    const deps = session(repo, fakeGitHub(repo));
+    addFlow(deps, flow('a'));
+    addFlow(deps, flow('a'));
+    assert.match(deps.lines[0], /^queued: #1 /);
+    assert.equal(deps.lines[1].endsWith(': node tools/dino/ios-queue/queue.mjs run 1'), true, deps.lines[1]);
+    assert.match(deps.lines[2], /^already waiting: #1 /);
+    assert.equal(deps.lines[3].endsWith(': node tools/dino/ios-queue/queue.mjs run 1'), true, deps.lines[3]);
+});
+
+test('add from the command line prints the run command and runs nothing', async () => {
+    const repo = makeRepo();
+    const hub = fakeGitHub(repo);
+    const deps = session(repo, hub);
+    assert.equal(await main(['add', flow('b')], () => deps), 0);
+    assert.match(deps.lines.join('\n'), /run 1$/);
+    assert.equal(hub.dispatches.length, 0);
+    assert.equal(entriesOf(repo)[0].state, STATE.waiting);
+});
+
+test('a batch carries only the ids its run asked for, also beside another batch', async () => {
+    const repo = makeRepo();
+    const hub = fakeGitHub(repo, () => RUNNING_THEN_DONE);
+    const first = session(repo, hub, { pid: DEAD_PID });
+    addFlow(first, flow('a'));
+    await runUntilKilled(first);
+    const second = session(repo, hub);
+    addFlow(second, flow('b'));
+    addFlow(second, flow('c'));
+    assert.equal(await runQueue(second, [2]), 0);
+    assert.deepEqual(hub.dispatches.map((one) => one.flows), [[flow('a')], [flow('b')]]);
+    assert.equal(entriesOf(repo).find((entry) => entry.id === 3).state, STATE.waiting);
+});
+
+test('an old-shape queue file (only batch and leftovers) is read as before, and the older script sees the first batch', async () => {
+    const repo = makeRepo();
+    const hub = fakeGitHub(repo, () => RUNNING_THEN_DONE);
+    const old = session(repo, hub, { pid: DEAD_PID });
+    addFlow(old, flow('a'));
+    await runUntilKilled(old);
+    const shape = queueOf(repo);
+    assert.deepEqual(Object.keys(shape).sort(), ['batch', 'entries', 'leftovers', 'nextId', 'version']);
+    assert.notEqual(shape.batch, null);
+    assert.match(statusText(shape, old), /batch \w+, run 100/);
+    const next = session(repo, hub);
+    addFlow(next, flow('b'));
+    assert.equal(await runQueue(next, [2]), 0);
+    assert.equal(queueOf(repo).batch.id, shape.batch.id, 'the first batch stays in `batch`');
+    assert.equal(queueOf(repo).batch.runId, 100);
+});
+
+test('the older script, which cleans every leftover when `batch` is null, cannot reach a live further batch', async () => {
+    const repo = makeRepo(BRANCHES);
+    const hub = fakeGitHub(repo, () => RUNNING_THEN_DONE);
+    const first = session(repo, hub, { pid: DEAD_PID });
+    const second = session(repo, hub);
+    addFlow(first, flow('a'), { branch: 'one' });
+    await runUntilKilled(first);
+    addFlow(second, flow('b'), { branch: 'two' });
+    await runUntilKilled(second);
+    const queue = queueOf(repo);
+    const [front, further] = [queue.batch, queue.extraBatches[0]];
+    assert.equal(queue.leftovers.length, 1);
+    assert.equal(queue.leftovers[0].id, front.id);
+    assert.equal(queue.leftovers.some((one) => one.id === further.id), false, 'a further batch never writes into `leftovers`');
+    assert.ok(existsSync(further.leftover.worktree));
+    assert.equal(further.leftover.branch, `ios-queue/batch-${further.id}`);
+    // the older script finishes its own batch: `batch` null, every item of `leftovers` removed
+    const afterOld = openStore(repo.queueFile).update((one) => { one.batch = null; const cleaned = one.leftovers; one.leftovers = []; return cleaned; });
+    assert.deepEqual(afterOld.map((one) => one.id), [front.id]);
+    assert.ok(existsSync(further.leftover.worktree));
+    assert.ok(remoteBranches(repo).includes(`ios-queue/batch-${further.id}`));
+    assert.equal(queueOf(repo).extraBatches[0].leftover.worktree, further.leftover.worktree);
+});
+
+test('when the first batch ends the further one moves up into `batch`, so an older script still sees a batch at work', async () => {
+    const repo = makeRepo(BRANCHES);
+    const hub = fakeGitHub(repo, () => RUNNING_THEN_DONE);
+    const first = session(repo, hub, { pid: DEAD_PID });
+    const second = session(repo, hub);
+    addFlow(first, flow('a'), { branch: 'one' });
+    await runUntilKilled(first);
+    addFlow(second, flow('b'), { branch: 'two' });
+    await runUntilKilled(second);
+    const before = queueOf(repo);
+    const third = session(repo, hub, { alive: deadAlive });
+    assert.equal(await runQueue(third, [1]), 0);
+    const after = queueOf(repo);
+    assert.equal(after.batch.id, before.extraBatches[0].id);
+    assert.deepEqual(after.extraBatches, []);
+    assert.deepEqual(after.leftovers.map((one) => one.id), [after.batch.id]);
+    assert.equal('leftover' in after.batch, false);
+    assert.equal(entriesOf(repo).find((entry) => entry.id === 2).state, STATE.running);
+    assert.ok(remoteBranches(repo).includes(`ios-queue/batch-${after.batch.id}`));
+    assert.equal(remoteBranches(repo).includes(`ios-queue/batch-${before.batch.id}`), false);
+});
+
+test('a dead session\'s batch is taken over by the run that needs its entry, even with a place free', async () => {
+    const repo = makeRepo();
+    const hub = fakeGitHub(repo, () => RUNNING_THEN_DONE);
+    const dead = session(repo, hub, { pid: DEAD_PID });
+    addFlow(dead, flow('a'));
+    await runUntilKilled(dead);
+    const next = session(repo, hub, { alive: deadAlive });
+    assert.equal(await runQueue(next, [1]), 0);
+    assert.equal(hub.dispatches.length, 1);
+    assert.equal(entriesOf(repo)[0].answer.runId, 100);
+});
+
+test('two batches whose dispatch printed no run address never adopt each other\'s run', async () => {
+    const repo = makeRepo();
+    const hub = fakeGitHub(repo, (dispatch) => ({ noUrl: dispatch.id === 100 }));
     const first = session(repo, hub);
     const second = session(repo, hub);
     addFlow(first, flow('a'));
-    let release;
-    const held = new Promise((resolve) => { release = resolve; });
-    first.sleep = () => held;
-    const firstDone = runQueue(first);
     addFlow(second, flow('b'));
-    const dispatchesAtWaits = [];
-    second.sleep = async () => { dispatchesAtWaits.push(hub.dispatches.length); release(); await firstDone; };
-    const secondCode = runQueue(second);
-    assert.deepEqual([await firstDone, await secondCode], [0, 0]);
-    assert.deepEqual(hub.dispatches.map((one) => one.flows), [[flow('a')], [flow('b')]]);
-    assert.equal(dispatchesAtWaits[0], 1);
-    assert.match(second.lines[1], /another run is working on batch/);
+    const done = [runQueue(first, [1]), runQueue(second, [2])];
+    assert.deepEqual(await Promise.all(done), [0, 0]);
+    const runs = entriesOf(repo).map((entry) => entry.answer.runId);
+    assert.deepEqual(runs, [100, 101], 'one run each: the one with an address keeps its own, the other finds the one that is left');
+});
+
+test('two batches that both lack the run address adopt nothing: no entry is answered with a run that may be the other\'s', async () => {
+    const repo = makeRepo();
+    const hub = fakeGitHub(repo, () => ({ noUrl: true }));
+    const first = session(repo, hub);
+    const second = session(repo, hub);
+    addFlow(first, flow('a'));
+    addFlow(second, flow('b'));
+    const settled = await Promise.allSettled([runQueue(first, [1]), runQueue(second, [2])]);
+    assert.deepEqual(settled.map((one) => one.status), ['rejected', 'rejected']);
+    assert.ok(settled.every((one) => /could not be started/.test(one.reason.message)));
+    assert.deepEqual(entriesOf(repo).map((entry) => [entry.state, entry.answer]), [[STATE.waiting, null], [STATE.waiting, null]]);
+    assert.deepEqual(batchesOf(queueOf(repo)), []);
+});
+
+test('a dead session\'s batch dispatched long ago, with no run id, does not stop a later batch from finding its run', async () => {
+    const repo = makeRepo();
+    const hub = fakeGitHub(repo, () => ({ noUrl: true }));
+    const deps = session(repo, hub);
+    deps.store.update((queue) => {
+        queue.batch = { id: 'old', owner: null, device: '', flows: [], branches: [], ref: 'main', dispatchedAt: new Date(deps.now() - 3_600_000).toISOString(), runId: null };
+    });
+    addFlow(deps, flow('a'));
+    assert.equal(await runQueue(deps), 0);
+    assert.equal(entriesOf(repo)[0].answer.runId, 100);
+});
+
+/** A queue holding another session's batch on main, dispatched `agoMs` ago with no run id yet; this session's dispatches print no run address. */
+function besideRival(agoMs, { live = false, onList = () => {} } = {}) {
+    const repo = makeRepo();
+    const hub = fakeGitHub(repo, () => ({ noUrl: true }));
+    const deps = session(repo, hub);
+    const owner = live ? { pid: process.pid, token: 'other', beatAt: new Date(deps.now()).toISOString() } : null;
+    deps.store.update((queue) => {
+        queue.batch = { id: 'rival', owner, device: '', flows: [], branches: [], ref: 'main', dispatchedAt: new Date(deps.now() - agoMs).toISOString(), runId: null };
+    });
+    let looks = 0;
+    deps.gh = (args) => {
+        if (args[1] === 'list') onList(deps, looks += 1);
+        return hub.gh(args);
+    };
+    addFlow(deps, flow('a'));
+    return { repo, deps };
+}
+
+async function assertNothingAdopted({ repo, deps }) {
+    await assert.rejects(runQueue(deps), /the run could not be started/);
+    assert.deepEqual(entriesOf(repo).map((entry) => [entry.state, entry.answer]), [[STATE.waiting, null]]);
+}
+
+test('a batch dispatched seconds before with no run id, its session dead or live, stops the adoption of a run', async () => {
+    await assertNothingAdopted(besideRival(30_000));
+    await assertNothingAdopted(besideRival(30_000, { live: true }));
+});
+
+// `gh workflow run` may take 10 minutes, so the rival's run can be younger than this batch's dispatch.
+test('a live batch dispatched minutes ago with no run id stops the adoption; a dead one, or one past the command limit, does not', async () => {
+    await assertNothingAdopted(besideRival(5 * 60_000, { live: true }));
+    for (const { repo, deps } of [besideRival(5 * 60_000), besideRival(20 * 60_000, { live: true })]) {
+        assert.equal(await runQueue(deps), 0);
+        assert.equal(entriesOf(repo)[0].answer.runId, 100);
+    }
+});
+
+test('a batch that gave up or left the queue between two looks, with no run id, still stops the adoption', async () => {
+    const gaveUp = (queue) => { queue.batch.dispatchedAt = null; };
+    const left = (queue) => { queue.batch = queue.extraBatches.shift(); };
+    for (const change of [gaveUp, left]) {
+        await assertNothingAdopted(besideRival(30_000, { live: true, onList: (deps, look) => { if (look === 2) deps.store.update(change); } }));
+    }
+});
+
+/** A dispatch with no printed address, whose looks at GitHub's list find the runs `looks[0]`, `looks[1]`, ...: `{ id: seconds after the dispatch }`. Answers the run id taken. */
+async function runWithLooks(looks) {
+    const repo = makeRepo();
+    const hub = fakeGitHub(repo, () => ({ noUrl: true }));
+    const deps = session(repo, hub);
+    addFlow(deps, flow('a'));
+    let look = 0;
+    deps.gh = (args) => {
+        if (args[1] !== 'list') return hub.gh(args);
+        const dispatchedAt = Date.parse(batchesOf(queueOf(repo))[0].dispatchedAt);
+        const listed = Object.entries(looks[Math.min(look, looks.length - 1)]).map(([id, seconds]) => ({ databaseId: Number(id), createdAt: new Date(dispatchedAt + seconds * 1000).toISOString() }));
+        look += 1;
+        for (const { databaseId } of listed) if (!hub.runs.has(databaseId)) hub.runs.set(databaseId, { ...hub.runs.get(100), looks: 0 });
+        return JSON.stringify(listed);
+    };
+    assert.equal(await runQueue(deps), 0);
+    return entriesOf(repo)[0].answer.runId;
+}
+
+test('an older run that no batch holds is not taken while the new run may not be listed yet; only when none shows up is the closest one', async () => {
+    assert.equal(await runWithLooks([{ 50: -30 }, { 50: -30, 100: 2 }]), 100);
+    assert.equal(await runWithLooks([{ 50: -50, 51: -5 }]), 51, 'GitHub\'s clock runs behind');
+    assert.equal(await runWithLooks([{ 50: -30, 100: 2, 101: 4 }]), 100, 'the first one after the dispatch');
+});
+
+test('a run another batch already answered is never taken for a new batch\'s run', async () => {
+    const repo = makeRepo();
+    const hub = fakeGitHub(repo, (dispatch) => ({ noUrl: dispatch.id === 101 }));
+    const deps = session(repo, hub);
+    addFlow(deps, flow('a'));
+    assert.equal(await runQueue(deps), 0);
+    addFlow(deps, flow('b'));
+    assert.equal(await runQueue(deps), 0);
+    assert.deepEqual(entriesOf(repo).map((entry) => entry.answer.runId), [100, 101]);
 });
 
 test('a run whose batch was taken over while it slept stops and changes nothing', async () => {
@@ -787,6 +1081,27 @@ test('a dispatched batch whose run was deleted goes back to waiting and is run a
     assert.match(entriesOf(repo)[0].note, /run 100 no longer exists/);
     assert.equal(await runQueue(next), 0);
     assert.equal(hub.dispatches.length, 2);
+});
+
+const flaky404 = (hub, times) => {
+    let left = times;
+    return (args) => {
+        if (args[1] === 'view' && args.includes('--json') && left > 0) {
+            left -= 1;
+            throw Object.assign(new Error('gh failed'), { stderr: 'HTTP 404: Not Found' });
+        }
+        return hub.gh(args);
+    };
+};
+
+test('a first HTTP 404 on a run just dispatched is read again, not given up (Slice 794)', async () => {
+    const repo = makeRepo();
+    const hub = fakeGitHub(repo, () => RUNNING_THEN_DONE);
+    const deps = session(repo, hub, { gh: flaky404(hub, 2) });
+    addFlow(deps, flow('a'));
+    assert.equal(await runQueue(deps), 0);
+    assert.equal(hub.dispatches.length, 1);
+    assert.doesNotMatch(String(entriesOf(repo)[0].note ?? ''), /no longer exists/);
 });
 
 test('on main a dispatch with no printed run address is found by its start time, not by waiting for every main run', async () => {

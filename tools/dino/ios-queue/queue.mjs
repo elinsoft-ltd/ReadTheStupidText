@@ -9,6 +9,10 @@
 // The queue is one JSON file beside the worktrees (<primary>-worktrees/ios-queue.json), shared by every session on this PC, never in git.
 // `run` exits 0 when everything passed, 1 when something failed, 3 when something got no answer (it stays waiting; also a plain `run` with nothing of its own branch while others wait), 2 on a refusal or an error.
 // "Everything" is the ids named; without ids, what was waiting when it started.
+// Up to MAX_BATCHES batches are out at once (Slice 612i I3): the first in `batch`, the others in `extraBatches`. Each entry is in exactly one batch and every claim and change goes through the store's lock.
+// Older checkouts run the old script on the same file: it knows only `batch` and `leftovers`, keeps other keys, and with `batch === null` removes EVERY item of `leftovers`.
+// So the first batch stays in `batch` (an old `run` sees it busy), a further batch's worktree and branch are written on the batch itself, never in `leftovers`, while it lives.
+// A device tester only does `add` (its limit is 10 minutes, a run takes hours): `add` prints the command its caller runs, `run <id>`.
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -20,6 +24,7 @@ import { isEntryPoint } from '../music/music-lib.mjs';
 
 export const WORKFLOW = 'dinoreader-ios-sim.yml';
 export const MAX_FLOWS = 12; // the workflow's "Check the flow input" step refuses more
+export const MAX_BATCHES = 2; // GitHub Free allows 5 macOS jobs at once on the account and the release workflows need room (Slice 612i)
 const FLOW_FOLDER = '.maestro/dino/';
 const TRUNK = 'main';
 const BOOK_FOLDER = 'content/dino';
@@ -49,6 +54,8 @@ const LOCK_PAUSE_MS = 25;
 const FILE_TRIES = 40;
 const ANSWERED_KEPT = 500;
 const ANSWERED_SHOWN = 20;
+const NAMED_MAX = 15; // entries named in each list of a run's last line
+const STOP_MESSAGE_MAX = 500; // characters of the error on that line, so the line stays inside the 4000 a report keeps
 const WEEK_MS = 7 * 24 * HOUR;
 const FLOWS_PER_RUN_BEFORE = 1.26; // Slice 728: 107 runs, 11 to 22 December 2026
 
@@ -137,6 +144,48 @@ function acquireLock(lock) {
     }
     return token;
 }
+
+// ---------------------------------------------------------------- the batches of the queue
+
+/** The batches out now: the first one (`batch`, the only one an older script knows), then `extraBatches`. */
+export const batchesOf = (queue) => [...(queue.batch ? [queue.batch] : []), ...(queue.extraBatches ?? [])];
+const findBatch = (queue, id) => batchesOf(queue).find((batch) => batch.id === id);
+const extrasOf = (queue) => (queue.extraBatches ??= []);
+
+/** A new batch takes `batch` when it is free, else the next place in `extraBatches`; null when MAX_BATCHES are out. */
+function placeBatch(queue, batch) {
+    if (batchesOf(queue).length >= MAX_BATCHES) return null;
+    if (queue.batch === null || queue.batch === undefined) queue.batch = batch;
+    else extrasOf(queue).push(batch);
+    return batch;
+}
+
+/**
+ * Takes a batch out of the queue. Its leftover (worktree, throwaway branch) stays written down in `leftovers` until it is removed. A further batch moves up into
+ * `batch` when that is free, so an older script keeps seeing a batch at work.
+ */
+function dropBatch(queue, id) {
+    const gone = findBatch(queue, id);
+    if (!gone) return;
+    if (queue.batch?.id === id) queue.batch = null;
+    else queue.extraBatches = extrasOf(queue).filter((batch) => batch.id !== id);
+    if (gone.leftover) queue.leftovers.push(gone.leftover);
+    delete gone.leftover;
+    if (queue.batch === null && extrasOf(queue).length > 0) {
+        queue.batch = queue.extraBatches.shift();
+        if (queue.batch.leftover) queue.leftovers.push(queue.batch.leftover);
+        delete queue.batch.leftover;
+    }
+}
+
+/** The worktree and branch written down for a batch id, wherever they are (`leftovers`, or on a live further batch). */
+function leftoverRefs(queue, id) {
+    const onBatch = findBatch(queue, id)?.leftover;
+    return [...queue.leftovers.filter((one) => one.id === id), ...(onBatch ? [onBatch] : [])];
+}
+
+/** Leftovers of no live batch: what a dead run left behind. The leftover of a live batch is never one of them. */
+const orphanLeftovers = (queue) => queue.leftovers.filter((one) => !findBatch(queue, one.id));
 
 const holdsLock = (lock, token) => existsSync(lock) && retryBusy(() => readFileSync(lock, 'utf8')) === token;
 
@@ -393,6 +442,9 @@ function insertEntry(queue, fields) {
 
 const describe = (entry) => `#${entry.id} ${entry.flow} (${entry.branch ?? TRUNK}${entry.device ? `, ${entry.device}` : ''})`;
 
+/** The exact command that answers an entry: a device tester only adds, its caller runs this (Slice 612i I4). */
+export const runCommand = (entry) => `node tools/dino/ios-queue/queue.mjs run ${entry.id}`;
+
 /** Checks one flow and puts it in the queue. */
 export function addFlow(deps, flow, { branch, device = '' } = {}) {
     const problem = flowPathProblem(flow) ?? ownBuildReason(flow);
@@ -406,6 +458,7 @@ export function addFlow(deps, flow, { branch, device = '' } = {}) {
     const fields = { flow, branch: named, branchSha, device, place: placeOf(flow, text), addedAt: new Date(now()).toISOString() };
     const { entry, isNew } = store.update((queue) => insertEntry(queue, fields));
     log(`${isNew ? 'queued' : 'already waiting'}: ${describe(entry)}`);
+    log(`to get the answer run (a device tester only adds, its caller runs; a run takes hours): ${runCommand(entry)}`);
     return entry;
 }
 
@@ -422,28 +475,51 @@ function takeNew(queue, deps, mine, tried) {
     if (!seed) return { kind: 'done' };
     const picked = pickBatch(candidates, seed);
     const id = randomUUID().slice(0, 8);
-    queue.batch = { id, owner: newOwner(deps), device: seed.device, flows: flowsOf(picked), branches: [], ref: null, dispatchedAt: null, runId: null };
+    const batch = placeBatch(queue, { id, owner: newOwner(deps), device: seed.device, flows: flowsOf(picked), branches: [], ref: null, dispatchedAt: null, runId: null });
     for (const entry of picked) Object.assign(entry, { state: STATE.running, batchId: id });
-    return { kind: 'work', batch: queue.batch, isNew: true };
+    return { kind: 'work', batch, isNew: true };
 }
 
-/** One step of `run` under the lock: a new batch, a dead session's batch to finish, `busy` (another live run) or `done`. */
+const takeOver = (batch, deps) => {
+    batch.owner = newOwner(deps);
+    return { kind: 'work', batch, isNew: false };
+};
+
+/** An entry marked running whose batch is gone (nothing in the queue holds it) waits again. */
+function releaseStrandedEntries(queue) {
+    for (const entry of queue.entries.filter((one) => one.state === STATE.running && !findBatch(queue, one.batchId))) {
+        Object.assign(entry, { state: STATE.waiting, batchId: null });
+    }
+}
+
+/**
+ * One step of `run` under the lock: a dead session's batch that holds one of these entries, a new batch while fewer than MAX_BATCHES are out, a dead session's
+ * batch when none is free, `busy` (the live batch to wait for) or `done`.
+ */
 export function claimBatch(queue, deps, mine, tried) {
-    const wanted = queue.entries.some((entry) => mine.has(entry.id) && isOpen(entry) && !tried.has(entry.id));
-    if (!wanted) return { kind: 'done' };
-    if (queue.batch === null) return takeNew(queue, deps, mine, tried);
-    if (ownerIsAlive(queue.batch.owner, deps)) return { kind: 'busy', batch: queue.batch };
-    queue.batch.owner = newOwner(deps);
-    return { kind: 'work', batch: queue.batch, isNew: false };
+    releaseStrandedEntries(queue);
+    const open = queue.entries.filter((entry) => mine.has(entry.id) && isOpen(entry) && !tried.has(entry.id));
+    if (open.length === 0) return { kind: 'done' };
+    const batches = batchesOf(queue);
+    const holdsMine = (batch) => open.some((entry) => entry.batchId === batch.id);
+    const dead = batches.filter((batch) => !ownerIsAlive(batch.owner, deps));
+    const ofMine = dead.find(holdsMine);
+    if (ofMine) return takeOver(ofMine, deps);
+    const hasWaiting = open.some((entry) => entry.state === STATE.waiting);
+    if (hasWaiting && batches.length < MAX_BATCHES) return takeNew(queue, deps, mine, tried);
+    if (hasWaiting && dead.length > 0) return takeOver(dead[0], deps);
+    return { kind: 'busy', batch: batches.find(holdsMine) ?? batches[0] };
 }
 
 /** Changes this run's own batch; refuses when another run took it over meanwhile. */
 function updateBatch(deps, batch, change) {
     return deps.store.update((queue) => {
-        if (queue.batch?.id !== batch.id || queue.batch.owner?.token !== deps.token) throw new LostBatchError(`batch ${batch.id} was taken over by another run; this one stops`);
-        queue.batch.owner.beatAt = new Date(deps.now()).toISOString();
-        const result = change(queue, queue.batch);
-        if (queue.batch) Object.assign(batch, queue.batch);
+        const live = findBatch(queue, batch.id);
+        if (live?.owner?.token !== deps.token) throw new LostBatchError(`batch ${batch.id} was taken over by another run; this one stops`);
+        live.owner.beatAt = new Date(deps.now()).toISOString();
+        const result = change(queue, live);
+        const after = findBatch(queue, batch.id);
+        if (after) Object.assign(batch, after);
         return result;
     });
 }
@@ -503,14 +579,18 @@ function mergeAll(deps, batch, tried, branches, worktree, trunkSha) {
 /** Writes the worktree and branch down before they exist, so a killed run's leftovers are found and removed by the next one. */
 function makeWorktree(deps, batch, trunkSha) {
     const leftover = { id: batch.id, worktree: join(dirname(deps.store.file), `ios-queue-${batch.id}`), branch: null };
-    updateBatch(deps, batch, (queue) => { queue.leftovers.push(leftover); });
+    // The first batch's leftover is in `leftovers` as before; a further batch's is on the batch, where an older script's clean-up cannot reach it.
+    updateBatch(deps, batch, (queue, live) => {
+        if (queue.batch?.id === live.id) queue.leftovers.push(leftover);
+        else live.leftover = leftover;
+    });
     deps.git(['worktree', 'add', '--detach', leftover.worktree, trunkSha]);
     return leftover.worktree;
 }
 
 function pushThrowaway(deps, batch, worktree) {
     const branch = `${THROWAWAY_PREFIX}${batch.id}`;
-    updateBatch(deps, batch, (queue) => { queue.leftovers.find((one) => one.id === batch.id).branch = branch; });
+    updateBatch(deps, batch, (queue) => { leftoverRefs(queue, batch.id)[0].branch = branch; });
     deps.git(['push', 'origin', `HEAD:refs/heads/${branch}`], worktree);
     return branch;
 }
@@ -573,7 +653,7 @@ function removeLeftover(deps, leftover) {
     if (leftover.branch) {
         try {
             allowGone(deps, /remote ref does not exist/, ['push', 'origin', '--delete', `refs/heads/${leftover.branch}`]);
-            deps.store.update((queue) => { for (const one of queue.leftovers.filter((other) => other.id === leftover.id)) one.branch = null; });
+            deps.store.update((queue) => { for (const one of leftoverRefs(queue, leftover.id)) one.branch = null; });
             leftover.branch = null;
         } catch (error) {
             failure ??= error;
@@ -589,18 +669,21 @@ function cleanUp(deps, leftovers) {
         if (failure) {
             deps.log(`could not remove ${leftover.branch ?? leftover.worktree} yet (${gitError(failure)}); the next run tries again`);
         } else {
-            deps.store.update((queue) => { queue.leftovers = queue.leftovers.filter((one) => one.id !== leftover.id); });
+            deps.store.update((queue) => {
+                queue.leftovers = queue.leftovers.filter((one) => one.id !== leftover.id);
+                const live = findBatch(queue, leftover.id);
+                if (live) delete live.leftover;
+            });
         }
     }
 }
 
-const leftoversOf = (deps, batch) => deps.store.read().leftovers.filter((leftover) => leftover.id === batch.id);
-const otherLeftovers = (deps, batch) => deps.store.read().leftovers.filter((leftover) => leftover.id !== batch.id);
+const leftoversOf = (deps, batch) => leftoverRefs(deps.store.read(), batch.id).map((one) => ({ ...one }));
+const otherLeftovers = (deps) => orphanLeftovers(deps.store.read()).map((one) => ({ ...one }));
 
-/** With no batch at work, everything written down is a leftover. One read for both: a batch another run starts right after is not touched. */
+/** Everything written down that no live batch owns is a leftover of a dead run; the leftover of a batch another run has out is never touched. */
 function cleanUpWhenIdle(deps) {
-    const { batch, leftovers } = deps.store.read();
-    if (batch === null) cleanUp(deps, leftovers);
+    cleanUp(deps, otherLeftovers(deps));
 }
 
 // ---------------------------------------------------------------- run: GitHub
@@ -611,6 +694,8 @@ async function readGh(deps, args) {
         try {
             return deps.gh(args);
         } catch (error) {
+            // Slice 794: GitHub can answer 404 for a run it has only just made, so a 404 is read again after a pause and counts as gone only when every try said it.
+            if (left > 1 && args[0] === 'run' && args[1] === 'view' && RUN_GONE.test(`${error.stderr ?? ''}${error.message}`)) { await deps.sleep(POLL_MS); continue; }
             if (args[0] === 'run' && args[1] === 'view' && RUN_GONE.test(`${error.stderr ?? ''}${error.message}`)) throw new RunGoneError(`run ${args[2]} no longer exists on GitHub (${gitError(error)})`);
             if (left <= 1) throw new QueueError(`gh ${args.slice(0, 3).join(' ')} failed ${GH_TRIES} times: ${gitError(error)}`);
             await deps.sleep(POLL_MS);
@@ -681,24 +766,76 @@ async function waitForRun(deps, runId, beat) {
     }
 }
 
+const otherBatches = (queue, batch) => batchesOf(queue).filter((one) => one.id !== batch.id);
+
+/** The run ids that are not this batch's: those of the other batches and of the answered entries. */
+function takenRuns(queue, batch) {
+    return new Set([...otherBatches(queue, batch).map((one) => one.runId), ...queue.entries.map((entry) => entry.answer?.runId)].filter(Boolean));
+}
+
 /**
- * This batch's run when its id was not written down: a throwaway branch has only that run. On main the queue's lock lets only one batch of the queue run, so when
- * `gh workflow run` itself succeeded (`dispatched`) the first run started after it is this one; when it failed or the session died, those runs are only waited for.
+ * Batches on the same ref dispatched with no run id yet, whose run could pass this batch's `since` cut-off. A live session's `gh workflow run` may take up to
+ * COMMAND_TIMEOUT_MS to create its run, so a live rival counts that much longer. A dead session's batch from long before has a run that is older than the cut-off,
+ * so it never blocks this one (Slice 612i review finding 1).
+ */
+function pendingRivals(deps, queue, batch) {
+    const earliest = Date.parse(batch.dispatchedAt) - CLOCK_SKEW_MS;
+    const lastStart = (one) => Date.parse(one.dispatchedAt) + (ownerIsAlive(one.owner, deps) ? COMMAND_TIMEOUT_MS : 0);
+    return otherBatches(queue, batch).filter((one) => one.ref === batch.ref && one.dispatchedAt !== null && !one.runId && lastStart(one) >= earliest);
+}
+
+/** True when a rival seen pending ended with no run id of its own: its run is on GitHub and cannot be told from this batch's. */
+function rivalVanished(queue, seen) {
+    const answeredRun = (id) => queue.entries.some((entry) => entry.batchId === id && entry.answer?.runId);
+    return [...seen].some((id) => {
+        const one = findBatch(queue, id);
+        return one ? !one.runId && one.dispatchedAt === null : !answeredRun(id);
+    });
+}
+
+/** Writes the first of `ids` that no other batch holds as this batch's run id, in one step under the lock (two batches never get one run); null when none is left. */
+function claimRunId(deps, batch, ids) {
+    return updateBatch(deps, batch, (queue, live) => {
+        const taken = takenRuns(queue, live);
+        const id = ids.find((one) => !taken.has(one)) ?? null;
+        if (id !== null) live.runId = id;
+        return id;
+    });
+}
+
+/**
+ * This batch's run when its id was not written down: a throwaway branch has only that run. On main up to MAX_BATCHES batches can be out, so a run another batch holds
+ * (or answered) is never this one's, and while another batch on main was dispatched with no run id yet the two cannot be told apart: nothing is adopted then.
+ * When `gh workflow run` itself succeeded (`dispatched`) the first free run started after it is this one; when it failed or the session died, those runs are only waited for.
+ * GitHub may list a new run seconds late, so a free run from before the dispatch (GitHub's clock may run behind) is taken only when no later one shows up in any look.
  */
 async function locateRun(deps, batch, dispatched = false) {
     const since = Date.parse(batch.dispatchedAt) - CLOCK_SKEW_MS;
     const args = ['run', 'list', '--workflow', WORKFLOW, '--branch', batch.ref, '--event', 'workflow_dispatch', '--json', 'databaseId,createdAt'];
-    let runs = [];
-    for (let left = LOCATE_TRIES; left > 0 && runs.length === 0; left -= 1) {
+    const dispatchSecond = Math.floor(Date.parse(batch.dispatchedAt) / SECOND) * SECOND; // `createdAt` has whole seconds
+    const isLater = (run) => Date.parse(run.createdAt) >= dispatchSecond;
+    let free = [];
+    let ambiguous = false;
+    const seen = new Set(); // rivals seen dispatched with no run id: one that ends with none left a run that nobody holds, and it cannot be told from this batch's
+    for (let left = LOCATE_TRIES; left > 0; left -= 1) {
         await deps.sleep(LOCATE_PAUSE_MS);
-        runs = JSON.parse(await readGh(deps, args)).filter((run) => Date.parse(run.createdAt) >= since);
+        const listed = JSON.parse(await readGh(deps, args)).filter((run) => Date.parse(run.createdAt) >= since);
+        const queue = deps.store.read();
+        const pending = pendingRivals(deps, queue, batch);
+        for (const one of pending) seen.add(one.id);
+        ambiguous = pending.length > 0 || rivalVanished(queue, seen);
+        const taken = takenRuns(queue, batch);
+        free = listed.filter((run) => batch.ref !== TRUNK || !taken.has(run.databaseId));
+        if (batch.ref !== TRUNK || !dispatched ? free.length > 0 : !ambiguous && free.some(isLater)) break;
     }
-    if (batch.ref !== TRUNK) return runs[0]?.databaseId ?? null;
-    if (dispatched && runs.length > 0) {
-        const own = [...runs].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
-        return (own.find((run) => Date.parse(run.createdAt) >= Date.parse(batch.dispatchedAt)) ?? own[0]).databaseId;
+    if (batch.ref !== TRUNK) return free[0]?.databaseId ?? null;
+    if (dispatched) {
+        if (free.length === 0 || ambiguous) return null;
+        const oldestFirst = [...free].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+        const earlier = oldestFirst.filter((run) => !isLater(run)).reverse(); // the closest to the dispatch first
+        return claimRunId(deps, batch, [...oldestFirst.filter(isLater), ...earlier].map((run) => run.databaseId));
     }
-    for (const run of runs) await waitForRun(deps, run.databaseId, () => updateBatch(deps, batch, () => {}));
+    for (const run of free) await waitForRun(deps, run.databaseId, () => updateBatch(deps, batch, () => {}));
     return null;
 }
 
@@ -738,7 +875,7 @@ function settle(deps, batch, tried, run, log) {
             if (noAnswer) putBack([entry], noAnswer);
             else Object.assign(entry, { state: STATE.answered, note: null, answer: answer(deps, { ...verdict, runId: run.databaseId, url: run.url, sha: run.headSha, branches: batch.branches }) });
         }
-        queue.batch = null;
+        dropBatch(queue, batch.id);
         trimAnswered(queue);
     });
 }
@@ -749,7 +886,7 @@ function giveUp(deps, batch, tried = new Set(), note = null) {
         const entries = batchEntries(queue, batch);
         putBack(entries, note);
         for (const entry of entries) tried.add(entry.id);
-        queue.batch = null;
+        dropBatch(queue, batch.id);
     });
 }
 
@@ -791,7 +928,7 @@ async function finishedRun(deps, batch) {
 
 async function workBatch(deps, { batch, isNew }, tried) {
     try {
-        cleanUp(deps, otherLeftovers(deps, batch));
+        cleanUp(deps, otherLeftovers(deps));
         const hasRun = isNew ? await startBatch(deps, batch, tried) : await recoverBatch(deps, batch);
         if (!hasRun) return giveUp(deps, batch);
         const { run, log } = await finishedRun(deps, batch);
@@ -812,12 +949,12 @@ async function workBatch(deps, { batch, isNew }, tried) {
 /** Lets go of this process's batch: one that was (or may have been) dispatched stays for the next `run` to read, any other goes back to waiting. */
 function stopBatch(deps, note) {
     deps.store.update((queue) => {
-        const { batch } = queue;
-        if (batch?.owner?.token !== deps.token) return;
-        batch.owner = null;
-        if (batch.dispatchedAt !== null) return;
-        putBack(batchEntries(queue, batch), note);
-        queue.batch = null;
+        for (const batch of batchesOf(queue).filter((one) => one.owner?.token === deps.token)) {
+            batch.owner = null;
+            if (batch.dispatchedAt !== null) continue;
+            putBack(batchEntries(queue, batch), note);
+            dropBatch(queue, batch.id);
+        }
     });
 }
 
@@ -828,9 +965,10 @@ function exitCodeOf(entries) {
     return entries.some(isOpen) ? EXIT.noAnswer : EXIT.ok;
 }
 
-/** The last line of a run that did not pass: a wave or night report quotes only that one. */
+/** The last line of a run that did not pass: a wave or night report quotes only that one, and of its output only the last 4000 characters, so a long list is cut. */
 function notPassedLine(entries) {
-    const named = (title, list) => (list.length === 0 ? [] : [`${title}: ${list.map(describe).join(', ')}`]);
+    const more = (list) => (list.length > NAMED_MAX ? ` and ${list.length - NAMED_MAX} more` : '');
+    const named = (title, list) => (list.length === 0 ? [] : [`${title}: ${list.slice(0, NAMED_MAX).map(describe).join(', ')}${more(list)}`]);
     return [...named('failed', entries.filter(hasFailed)), ...named('still waiting', entries.filter(isOpen))].join('; ');
 }
 
@@ -857,6 +995,36 @@ function reportElsewhere(deps, entries) {
     return EXIT.noAnswer;
 }
 
+/** Works batch after batch until every entry of `mine` was tried or answered, by this run or another. */
+async function workAll(deps, mine) {
+    const tried = new Set();
+    let waitingFor = null;
+    for (;;) {
+        const claim = deps.store.update((queue) => claimBatch(queue, deps, mine, tried));
+        if (claim.kind === 'done') return;
+        if (claim.kind === 'work') {
+            await workBatch(deps, claim, tried);
+            continue;
+        }
+        if (waitingFor !== claim.batch.id) deps.log(`another run is working on batch ${claim.batch.id}${claim.batch.runId ? ` (run ${claim.batch.runId})` : ''}; waiting for it`);
+        waitingFor = claim.batch.id;
+        await deps.sleep(POLL_MS);
+    }
+}
+
+/** The failed and waiting entries of a run that stopped on an error, as `notPassedLine` names them; '' when there are none. */
+function leftOpenLine(deps, asked) {
+    let entries;
+    try { entries = deps.store.read().entries.filter((entry) => asked.has(entry.id)); } catch { return ''; } // no-fallback: the error that stopped the run is the one to report
+    return exitCodeOf(entries) === EXIT.ok ? '' : notPassedLine(entries);
+}
+
+/** Writes why the command stopped. A wave or night report quotes only the last line, so a run that left entries open ends with one line holding the error and them. */
+export function printStop(error, print = console.error) {
+    print(error instanceof QueueError || error.code?.startsWith('ERR_PARSE_ARGS') ? error.message : error);
+    if (error.leftOpen) print(`stopped: ${error.message.replace(/\s*[\r\n]+\s*/g, ' ').slice(0, STOP_MESSAGE_MAX)}; ${error.leftOpen}`);
+}
+
 /**
  * Runs the entries that wait now (a plain run: those of the current branch; `scope.all`: everything), then prints those answers. With `ids`, prints and judges
  * those entries only, answered by whichever run; nothing is run when they all have an answer.
@@ -869,18 +1037,11 @@ export async function runQueue(deps, ids = [], scope = {}) {
     const needsRun = ids.length === 0 || open.some((entry) => ids.includes(entry.id));
     const mine = new Set(needsRun ? open.filter((entry) => ids.length === 0 || ids.includes(entry.id)).map((entry) => entry.id) : []);
     const asked = ids.length === 0 ? mine : new Set(ids);
-    const tried = new Set();
-    let waitingFor = null;
-    for (;;) {
-        const claim = deps.store.update((queue) => claimBatch(queue, deps, mine, tried));
-        if (claim.kind === 'done') break;
-        if (claim.kind === 'work') {
-            await workBatch(deps, claim, tried);
-            continue;
-        }
-        if (waitingFor !== claim.batch.id) deps.log(`another run is working on batch ${claim.batch.id}${claim.batch.runId ? ` (run ${claim.batch.runId})` : ''}; waiting for it`);
-        waitingFor = claim.batch.id;
-        await deps.sleep(POLL_MS);
+    try {
+        await workAll(deps, mine);
+    } catch (error) {
+        error.leftOpen = leftOpenLine(deps, asked);
+        throw error;
     }
     cleanUpWhenIdle(deps);
     const entries = deps.store.read().entries.filter((entry) => asked.has(entry.id));
@@ -895,8 +1056,8 @@ export async function runQueue(deps, ids = [], scope = {}) {
 
 /** Ctrl-C or a closed console: gives the batch back and removes the throwaway branch at once. A run already on GitHub goes on; the next `run` reads it. */
 export function interrupt(deps) {
-    const { batch } = deps.store.read();
-    if (batch?.owner?.token !== deps.token) return;
+    const batch = batchesOf(deps.store.read()).find((one) => one.owner?.token === deps.token);
+    if (!batch) return;
     stopBatch(deps, 'the last try was interrupted');
     cleanUp(deps, leftoversOf(deps, batch));
 }
@@ -928,9 +1089,9 @@ export function statusText(queue, deps) {
     const inState = (state) => queue.entries.filter((entry) => entry.state === state);
     const section = (title, entries) => [`${title} (${entries.length})`, ...entries.map((entry) => `  ${entryLine(entry)}`)];
     const lines = [...section('waiting', inState(STATE.waiting)), ...section('running', inState(STATE.running))];
-    if (queue.batch) {
-        lines.push(`  batch ${queue.batch.id}, ${queue.batch.runId ? `run ${queue.batch.runId}` : 'not on GitHub yet'}`);
-        if (!ownerIsAlive(queue.batch.owner, deps)) lines.push('  the session that started it ended: the next `run` takes it over');
+    for (const batch of batchesOf(queue)) {
+        lines.push(`  batch ${batch.id}, ${batch.runId ? `run ${batch.runId}` : 'not on GitHub yet'}`);
+        if (!ownerIsAlive(batch.owner, deps)) lines.push('  the session that started it ended: the next `run` takes it over');
     }
     const answered = inState(STATE.answered);
     lines.push(...section('answered', answered.slice(-ANSWERED_SHOWN)));
@@ -1011,7 +1172,7 @@ if (isEntryPoint(import.meta.url)) {
     try {
         process.exitCode = await main(process.argv.slice(2));
     } catch (error) {
-        console.error(error instanceof QueueError || error.code?.startsWith('ERR_PARSE_ARGS') ? error.message : error);
+        printStop(error);
         process.exitCode = EXIT.error;
     }
 }

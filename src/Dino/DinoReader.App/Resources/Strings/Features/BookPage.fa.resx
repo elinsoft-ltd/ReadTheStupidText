@@ -9,10 +9,36 @@
   <data name="BookPage_Included" xml:space="preserve"><value>همراه Dino Plus شما</value></data>
   <data name="BookPage_FromMonth" xml:space="preserve"><value>از {0} در ماه</value></data>
   <data name="BookPage_Inside" xml:space="preserve"><value>درون کتاب</value></data>
-  <data name="BookPage_SameAuthor" xml:space="preserve"><value>از همین نویسنده</value></data>
+  <data name="BookPage_MoreBy" xml:space="preserve"><value>بیشتر از {0}</value></data>
+  <data name="BookPage_AuthorOpen" xml:space="preserve"><value>کتاب‌های {0}</value></data>
+  <data name="BookPage_Author" xml:space="preserve"><value>نویسنده</value></data>
+  <data name="BookPage_SortPopular" xml:space="preserve"><value>محبوب‌ترین</value></data>
+  <data name="BookPage_SortNewest" xml:space="preserve"><value>جدیدترین</value></data>
+  <data name="BookPage_SortAZ" xml:space="preserve"><value>الف–ی</value></data>
+  <data name="BookPage_SortBy" xml:space="preserve"><value>مرتب‌سازی بر اساس {0}</value></data>
   <data name="BookPage_IfYouLike" xml:space="preserve"><value>اگر این کتاب را دوست دارید</value></data>
   <data name="BookPage_Pages" xml:space="preserve"><value>{0} صفحه</value></data>
   <data name="BookPage_OnYourShelf" xml:space="preserve"><value>در قفسه شما</value></data>
   <data name="BookPage_LoadingPicture" xml:space="preserve"><value>در حال بارگیری تصویر</value></data>
   <data name="BookPage_About" xml:space="preserve"><value>دربارهٔ این کتاب</value></data>
+  <data name="BookPage_KeepGoing" xml:space="preserve"><value>ماجرا را ادامه بده</value></data>
+  <data name="BookPage_ThisBook" xml:space="preserve"><value>این کتاب</value></data>
+  <data name="BookPage_PayOnce" xml:space="preserve"><value>یک بار پرداخت کن. برای همیشه مال تو می‌ماند.</value></data>
+  <data name="BookPage_BuyThisBook" xml:space="preserve"><value>خرید این کتاب</value></data>
+  <data name="BookPage_Offer" xml:space="preserve"><value>پیشنهاد ویژه</value></data>
+  <data name="BookPage_PlusName" xml:space="preserve"><value>Dino Plus</value></data>
+  <data name="BookPage_PlusCardLine" xml:space="preserve"><value>این کتاب، همهٔ کتاب‌های دیگر و کتاب‌های تازه‌ای که فقط در پلاس هستند.</value></data>
+  <data name="BookPage_PlusTrial" xml:space="preserve"><value>۷ روز اول رایگان.</value></data>
+  <data name="BookPage_SeePlus" xml:space="preserve"><value>دیدن Dino Plus</value></data>
+  <data name="BookPage_PlusOnlyNote" xml:space="preserve"><value>این کتاب فقط در Dino Plus است.</value></data>
+  <data name="BookPage_ThankYou" xml:space="preserve"><value>ممنون!</value></data>
+  <data name="BookPage_ThankYouBody" xml:space="preserve"><value>{0} روی قفسه است و برای همیشه مال تو می‌ماند.</value></data>
+  <data name="BookPage_ThankYouShelf" xml:space="preserve"><value>بازگشت به قفسه</value></data>
+  <data name="BookPage_ThankYouStore" xml:space="preserve"><value>ادامهٔ گشتن در فروشگاه</value></data>
+  <data name="BookPage_ThankYouHint" xml:space="preserve"><value>«بازگشت به قفسه» دوباره Dino را قفل می‌کند تا برای فرزندت آماده باشد.</value></data>
+  <data name="BookPage_Paperback" xml:space="preserve"><value>خرید کتاب چاپی</value></data>
+  <data name="BookPage_PaperbackShop" xml:space="preserve"><value>در آمازون</value></data>
+  <data name="BookPage_PaperbackShopEnglish" xml:space="preserve"><value>در آمازون · به انگلیسی</value></data>
+  <data name="BookPage_PaperbackSpoken" xml:space="preserve"><value>خرید کتاب چاپی در آمازون. بیرون از دینو باز می‌شود.</value></data>
+  <data name="BookPage_PaperbackSpokenEnglish" xml:space="preserve"><value>خرید کتاب چاپی در آمازون، به انگلیسی. بیرون از دینو باز می‌شود.</value></data>
 </root>

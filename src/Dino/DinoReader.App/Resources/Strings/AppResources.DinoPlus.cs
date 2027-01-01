@@ -9,16 +9,13 @@ public static partial class AppResources
 
 	public static string DinoPlus_Button => GetFrom(DinoPlusSet);
 	public static string DinoPlus_Headline => GetFrom(DinoPlusSet);
-	public static string DinoPlus_Benefit1 => GetFrom(DinoPlusSet);
-	public static string DinoPlus_Benefit2 => GetFrom(DinoPlusSet);
-	public static string DinoPlus_Benefit3 => GetFrom(DinoPlusSet);
-	public static string DinoPlus_BestValue => GetFrom(DinoPlusSet);
+	public static string DinoPlus_AllBooksLine => GetFrom(DinoPlusSet);
+	public static string DinoPlus_BooksStayYours => GetFrom(DinoPlusSet);
 	public static string DinoPlus_Yearly => GetFrom(DinoPlusSet);
-	public static string DinoPlus_YearlyBilled => GetFrom(DinoPlusSet);
+	public static string DinoPlus_PeriodYear => GetFrom(DinoPlusSet);
 	public static string DinoPlus_Monthly => GetFrom(DinoPlusSet);
+	public static string DinoPlus_PeriodMonth => GetFrom(DinoPlusSet);
 	public static string DinoPlus_MonthlyBilled => GetFrom(DinoPlusSet);
-	public static string DinoPlus_Continue => GetFrom(DinoPlusSet);
-	public static string DinoPlus_Restore => GetFrom(DinoPlusSet);
 	public static string DinoPlus_PricesFailed => GetFrom(DinoPlusSet);
 	public static string DinoPlus_TryAgain => GetFrom(DinoPlusSet);
 	public static string DinoPlus_Loading => GetFrom(DinoPlusSet);
@@ -37,4 +34,29 @@ public static partial class AppResources
 	public static string DinoPlus_PaymentsNotAllowed => GetFrom(DinoPlusSet);
 	public static string DinoPlus_PaymentNotAccepted => GetFrom(DinoPlusSet);
 	public static string DinoPlus_PurchaseFinishing => GetFrom(DinoPlusSet);
+
+	// Slice 777 part A: the growing-library page's worked-out lines, the first payment and renewal words, the cancel lines in each store's own words and the two button words.
+	public static string DinoPlus_Savings => GetFrom(DinoPlusSet);
+	public static string DinoPlus_PerMonthAbout => GetFrom(DinoPlusSet);
+	public static string DinoPlus_OneByOne => GetFrom(DinoPlusSet);
+	public static string DinoPlus_EveryBookYear => GetFrom(DinoPlusSet);
+	public static string DinoPlus_Today => GetFrom(DinoPlusSet);
+	public static string DinoPlus_TodayFree => GetFrom(DinoPlusSet);
+	public static string DinoPlus_TodayPay => GetFrom(DinoPlusSet);
+	public static string DinoPlus_InSevenDays => GetFrom(DinoPlusSet);
+	public static string DinoPlus_FirstPayment => GetFrom(DinoPlusSet);
+	public static string DinoPlus_ForYear => GetFrom(DinoPlusSet);
+	public static string DinoPlus_ForMonth => GetFrom(DinoPlusSet);
+	public static string DinoPlus_TrialThen => GetFrom(DinoPlusSet);
+	public static string DinoPlus_PriceWithPeriod => GetFrom(DinoPlusSet);
+	public static string DinoPlus_RenewsYear => GetFrom(DinoPlusSet);
+	public static string DinoPlus_RenewsMonth => GetFrom(DinoPlusSet);
+	public static string DinoPlus_CancelTrialApple => GetFrom(DinoPlusSet);
+	public static string DinoPlus_CancelTrialGoogle => GetFrom(DinoPlusSet);
+	public static string DinoPlus_CancelTrialMicrosoft => GetFrom(DinoPlusSet);
+	public static string DinoPlus_CancelApple => GetFrom(DinoPlusSet);
+	public static string DinoPlus_CancelGoogle => GetFrom(DinoPlusSet);
+	public static string DinoPlus_CancelMicrosoft => GetFrom(DinoPlusSet);
+	public static string DinoPlus_StartPlus => GetFrom(DinoPlusSet);
+	public static string DinoPlus_StartTrial => GetFrom(DinoPlusSet);
 }

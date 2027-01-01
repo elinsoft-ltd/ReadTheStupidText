@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="TrialReminder_Title" xml:space="preserve"><value>Dino Plus 체험</value></data>
+  <data name="TrialReminder_Body" xml:space="preserve"><value>무료 체험이 곧 끝납니다. 첫 결제일은 {0}입니다. 취소하려면 그 전에 스토어 계정을 열어 주세요.</value></data>
+  <data name="TrialReminder_InFiveDays" xml:space="preserve"><value>5일 후</value></data>
+  <data name="TrialReminder_RowText" xml:space="preserve"><value>첫 결제 전에 Dino가 알려 드려요.</value></data>
+  <data name="TrialReminder_SetFailed" xml:space="preserve"><value>알림을 설정하지 못했어요. 체험은 그대로 사용할 수 있고, 종료일은 스토어 계정에서 볼 수 있어요.</value></data>
+  <data name="TrialReminder_ChannelName" xml:space="preserve"><value>체험 알림</value></data>
+</root>

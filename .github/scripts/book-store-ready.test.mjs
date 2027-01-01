@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
-import { Verdict, appleVerdict, isFreeBook, isReady, linesFor, microsoftVerdict, playVerdict, microsoftReader, productIdOf, readinessOfProducts, readinessOrHeld } from './book-store-ready.mjs';
+import { Verdict, appleVerdict, bookLine, isFreeBook, isReady, linesFor, microsoftVerdict, playVerdict, microsoftReader, productIdOf, readinessOfProducts, readinessOrHeld } from './book-store-ready.mjs';
 
+const SCRIPT = fileURLToPath(new URL('./book-store-ready.mjs', import.meta.url));
 const ACTIVE = { purchaseOptions: [{ purchaseOptionId: 'buy', state: 'ACTIVE' }] };
 const DRAFT = { purchaseOptions: [{ purchaseOptionId: 'buy', state: 'DRAFT' }] };
 
@@ -46,9 +49,21 @@ test('the report has one line per store naming the product', () => {
 
 test('product id and free books follow store-products.mjs', () => {
     assert.equal(productIdOf('destination-seagull-island', null), 'uk.sirous.dinoreader.book.destination_seagull_island');
-    assert.equal(productIdOf('x', { productId: ' own.id ' }), 'own.id');
+    assert.equal(productIdOf('goldilocks', { productId: ' own.id ' }), 'own.id');
     assert.equal(isFreeBook({ access: 'free' }), true);
     assert.equal(isFreeBook(null), false);
+});
+
+test('Slice 793: a book that is not on the closed list has no product, is said to be subscription only, and exits 0 without opening a store', () => {
+    assert.equal(productIdOf('fox-and-crow', { productId: 'own.id' }), undefined);
+    assert.equal(bookLine('fox-and-crow', null, undefined), 'fox-and-crow: subscription only, no product');
+    assert.equal(bookLine('lion-and-mouse', { access: 'free' }, undefined), 'lion-and-mouse: free, no product needed');
+    assert.equal(bookLine('goldilocks', null, { ready: true }), 'goldilocks: ready');
+    assert.equal(bookLine('goldilocks', null, { ready: false }), 'goldilocks: NOT READY');
+    const env = { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot }; // no store keys: opening a store would fail the run
+    const run = spawnSync(process.execPath, [SCRIPT, 'fox-and-crow', '--content', 'no-such-folder'], { env, encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(run.stdout.trim(), 'fox-and-crow: subscription only, no product');
 });
 
 test('readiness: held and ready books, and a store that cannot be read counts as missing', async () => {

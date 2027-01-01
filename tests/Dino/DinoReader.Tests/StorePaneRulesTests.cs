@@ -453,15 +453,74 @@ public class StorePaneRulesTests
         Assert.Matches(@"<VerticalStackLayout x:Name=""BookRightColumn""[^>]*> (<!--.*?--> )?<Label x:Name=""BookAboutTitle"" [^>]*BookPage_About\}[^>]*HeadingLevel=""Level2"" /> <Label x:Name=""BookLanguagesTitle"" [^>]*TourWide_LanguagesTitle\}[^>]*HeadingLevel=""Level2"" />", xaml);
         Assert.Contains("View[] right = [BookAboutTitle, BookBlurb, BookLanguagesTitle, BookLanguages, BookLikeSection, BookInsideSection, BookAuthorSection];", shape);
         Assert.Contains("BookRightColumn.MoveInto(right[at], at);", shape);
-        Assert.Contains("BookAboutTitle.IsVisible = BookBlurb.IsVisible;", page);
-        Assert.Contains("BookLanguagesTitle.IsVisible = BookLanguages.IsVisible;", page);
+        Assert.Contains("BookAboutTitle.IsVisible = _sizes.BookHeadings && BookBlurb.IsVisible;", page);
+        Assert.Contains("BookLanguagesTitle.IsVisible = _sizes.BookHeadings && BookLanguages.IsVisible;", page);
+        Assert.Equal(3, page.Split("ShowBookHeadings()").Length - 1); // the method, and one call where the flags and where the blurb are filled
+        Assert.Contains("ShowBookHeadings();", shape); // a fold or turn with the page open
     }
 
-    // Slice 760 item 4 (device finding, S21): a phone's sizes never differ from the start, so ApplySizes never runs there; the constructor places the book page's headings and flags itself.
+    // Slice 794 (775d review): a phone and Windows show the blurb and the flags with no heading, so the headings are off there, not only inside a hidden column.
+    [Theory]
+    [InlineData(StoreShape.Phone, false)]
+    [InlineData(StoreShape.Tablet, true)]
+    [InlineData(StoreShape.Windows, false)]
+    [InlineData(StoreShape.TwoPane, true)]
+    public void Only_a_tablet_and_two_panes_head_the_blurb_and_the_flags(StoreShape shape, bool headed) =>
+        Assert.Equal(headed, StoreLayout.SizesOf(shape, 867).BookHeadings);
+
+    // Slice 775d batch 3 (mock Book): a phone's sizes never differ from the start, so ApplySizes never runs there; the xaml itself has the one-pane order: the flags under the facts in the details beside the cover, no heading on them or
+    // the blurb, then Preview, the blurb, "Keep the story going", the two cards.
     [Fact]
-    public void A_phone_places_the_book_page_headings_and_flags_when_the_page_is_built()
+    public void The_one_pane_book_page_reads_facts_flags_preview_blurb_then_the_cards()
     {
-        Assert.Matches(@"InitializeComponent\(\); PlaceBookHeadings\(_sizes\);", AppSource("StorePage.xaml.cs"));
+        string xaml = AppSource("StorePage.xaml");
+        string[] order = ["x:Name=\"BookInfo\"", "x:Name=\"BookLanguages\"", "x:Name=\"BookPreviewButton\"", "x:Name=\"BookGetButton\"", "x:Name=\"BookBlurb\"", "x:Name=\"BookKeepGoingTitle\"", "x:Name=\"BookBuyCard\"", "x:Name=\"BookPlusCard\""];
+        int[] at = order.Select(mark => xaml.IndexOf(mark, StringComparison.Ordinal)).ToArray();
+
+        Assert.DoesNotContain(-1, at);
+        Assert.Equal(at.Order(), at);
+        Assert.DoesNotContain("PlaceBookHeadings", string.Join(' ', StoreSource("StorePage.Shape.cs"), AppSource("StorePage.xaml.cs")));
+        Assert.Contains("BookButtons.MoveInto(BookBlurb, BookButtons.Children.IndexOf(BookKeepGoingTitle));", StoreSource("StorePage.Shape.cs"));
+        // review #1: only a buyer's page (or one with no main button) has the blurb at the cards; Get, Try again, the ring and the strips stay above it
+        Assert.Contains("PlaceBlurbInButtons(plan.Main is BookMain.Buy or BookMain.None);", StoreSource("StorePage.BookPage.cs"));
+        Assert.Contains("Insert(atTheCards ? BookButtons.Children.IndexOf(BookKeepGoingTitle) : BookButtons.Children.Count, BookBlurb);", StoreSource("StorePage.BookPage.cs"));
+        // Slice 794: a redraw that finds the blurb in its place leaves it there
+        Assert.Contains("int wanted = atTheCards ? BookButtons.Children.IndexOf(BookKeepGoingTitle) - 1 : BookButtons.Children.Count - 1; if (at == wanted) { return;", StoreSource("StorePage.BookPage.cs"));
+    }
+
+    // Slice 775 part D (slice line: the tablet is not designed, so its screen stays): only the tablet has the blurb, its two headings and the flags at full width under the header; every other shape keeps its own place.
+    [Theory]
+    [InlineData(StoreShape.Phone, false)]
+    [InlineData(StoreShape.Tablet, true)]
+    [InlineData(StoreShape.Windows, false)]
+    [InlineData(StoreShape.TwoPane, false)]
+    public void Only_a_tablet_has_the_blurb_under_the_header(StoreShape shape, bool under) =>
+        Assert.Equal(under, StoreLayout.SizesOf(shape, 867).BlurbUnderHeader);
+
+    [Fact]
+    public void A_tablet_book_page_puts_the_headings_the_blurb_and_the_flags_before_Inside_and_takes_them_back()
+    {
+        string shape = StoreSource("StorePage.Shape.cs");
+
+        Assert.Contains("if (s.BlurbUnderHeader) { PlaceBlurbUnderHeader(s); }", shape);
+        Assert.Contains("foreach (View view in (View[])[BookAboutTitle, BookBlurb, BookLanguagesTitle, BookLanguages]) { BookColumn.MoveInto(view, BookColumn.Children.IndexOf(BookInsideSection)); }", shape);
+        Assert.Contains("if (!s.BlurbUnderHeader) { TakeBackBookHeadings(); }", shape);
+        Assert.Contains("BookDetails.MoveInto(BookLanguages); } BookRightColumn.MoveInto(BookAboutTitle, 0); BookRightColumn.MoveInto(BookLanguagesTitle, 1);", shape);
+        // a shape change with the page open puts a phone's blurb back where the last draw had it
+        Assert.Contains("PlaceBlurbInButtons(_blurbAtTheCards);", shape);
+        Assert.Contains("_blurbAtTheCards = atTheCards;", StoreSource("StorePage.BookPage.cs"));
+    }
+
+    // Slice 775d batch 3: the price in "This book" is one label with no FlexLayout around it (a FlexLayout in an Auto column measured too narrow and cut "$0.99" to "$0.9"); only the offer look wraps, on a full width row.
+    [Fact]
+    public void A_plain_price_is_one_label_and_only_an_offer_is_a_wrapping_line()
+    {
+        string source = StoreSource("BookPriceView.cs");
+
+        Assert.Contains("Content = look.IsOffer ? NewOfferLine(look, price, fontSize, crossedId, tagId) : price;", source);
+        Assert.Equal(1, Regex.Matches(source, "new FlexLayout").Count);
+        Assert.Matches(@"FlexLayout NewOfferLine\(", source);
+        Assert.Contains("Grid.SetColumnSpan(BookPriceHost, offer ? 2 : 1);", StoreSource("StorePage.BookPage.cs"));
     }
 
     // Board D5: "See all" stands beside "If you like this one" on two panes only, opens All books with no filter (which closes the book page) and is counted.
@@ -550,6 +609,15 @@ public class StorePaneRulesTests
     [InlineData(false, false, false, true, true, true, true)]
     public void A_page_under_another_one_is_covered(bool allBooks, bool sheet, bool book, bool plus, bool home, bool grid, bool bookPage) =>
         Assert.Equal(new StoreCovered(home, grid, bookPage), StorePaneRules.Covered(allBooks, sheet, book, plus));
+
+    // Slice 776: TalkBack and VoiceOver never reach the home or All books under the search page, and never the search page under a book or the Plus page.
+    [Theory]
+    [InlineData(false, false, false, true, true, false, false)]
+    [InlineData(true, false, false, true, true, false, false)]
+    [InlineData(false, true, false, true, true, false, true)]
+    [InlineData(true, false, true, true, true, true, true)]
+    public void The_search_page_covers_the_pages_under_it_and_is_covered_by_the_ones_over_it(bool allBooks, bool book, bool plus, bool home, bool grid, bool bookPage, bool search) =>
+        Assert.Equal(new StoreCovered(home, grid, bookPage, search), StorePaneRules.Covered(allBooks, filterSheet: false, book, plus, search: true));
 
     [Fact]
     public void The_preview_controls_close_button_and_content_fit_their_panes()

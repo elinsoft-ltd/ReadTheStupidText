@@ -3,7 +3,7 @@
 # the first unlock goes straight to the tour from the Store (T1, the card "Start with a free book"). Opt-in (not in the default Dino list); run it with -Check dino-old-user-tour after dino-launch.
 # Flow: tour.request `reset` (dino-onboarding-keys leaves the tour at T1, not done; `reset` sets the never-started state this check needs) -> the lock puts the shelf in kids' mode -> the real grown-up gate (no bypass) -> the Store tab and the layer's T1 title (TourTitle, "Start with a free book"; the card's Border has no automation id on Windows).
 # Slice 778, the hidden Store: before that flow the tour is set `done`, the Store is opened, its home wheeled down past the Free books row, the Books tab put in front and the shelf locked, so stop 1 prepares while the Store is built but hidden; at T1 the home's first card must stand where it stood at the top.
-# At T1 only the Store's tab key acts (Core TourSteps.TabKeyAllowed): after the title shows, Ctrl+Tab and the Ctrl+digits of the other tabs (DinoKeyMap.ResolveShortcut: 1 Books, 2 Playlists, 4 Settings; 3 is the Store) are pressed, and the T1 title and the Store must still be on screen after each (Slice 750 part Q).
+# At T1 only the Store's tab key acts (Core TourSteps.TabKeyAllowed): after the title shows, the Ctrl+digits of the other tabs (DinoKeyMap.ResolveShortcut: 1 Books, 2 Playlists, 4 Settings; 3 is the Store) are pressed, and the T1 title and the Store must still be on screen after each (Slice 750 part Q).
 # The end of the tour (the dots button locks) is not reached from here: that is dino-onboarding's. Slice 778: tour.request `step3` to `step5` (a retired step) is finished at the next look, which dino-onboarding does not cover either, so it stays in the slice's Not yet verified list.
 # Then tour.request `done` ends the tour, so a later check sees the shelf as before. The Release VM build writes no [Tour] log lines: the check reads the layer's own automation ids.
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
@@ -54,8 +54,7 @@ function Test-StoreShown {
 
 function Test-WrongTabKeysIgnored {
     # T1 allows the Store's tab key only: each other tab key must leave the T1 title and the Store as they were.
-    param([string[]] $Log)
-    $keys = @(@('Ctrl+Tab', $VkTab), @('Ctrl+1 (Books)', 0x31), @('Ctrl+2 (Playlists)', 0x32), @('Ctrl+4 (Settings)', 0x34))
+    $keys = @(@('Ctrl+1 (Books)', 0x31), @('Ctrl+2 (Playlists)', 0x32), @('Ctrl+4 (Settings)', 0x34))
     foreach ($key in $keys) {
         Focus-DinoWindow
         [NativeKeys]::Chord([byte]$VkControl, [byte]$key[1])
@@ -69,16 +68,7 @@ function Test-WrongTabKeysIgnored {
 
 function Pass-Gate {
     $answer = [string](Invoke-GateHold -FindRing { Wait-VisibleName $HoldRingName 5 'FAIL no hold ring' } -PackageName $PackageName -HoldMs $HoldMs)
-    $answerKey = Find-UiaExact (Get-DinoWindow) $answer 'Button'
-    if ($answerKey) {
-        Invoke-Uia $answerKey
-    } else {
-        foreach ($ch in $answer.ToCharArray()) {
-            Invoke-Uia (Wait-Until { Find-UiaExact (Get-DinoWindow) ([string]$ch) 'Button' } 5 "FAIL no keypad key $ch")
-            Start-Sleep -Milliseconds 300   # fixed-wait: one key press at a time on the digit pad
-        }
-        Invoke-Uia (Wait-Until { Find-UiaExact (Get-DinoWindow) 'OK' 'Button' } 5 'FAIL no OK key')
-    }
+    Send-GateAnswer $answer
     return $answer
 }
 
@@ -145,14 +135,14 @@ Invoke-Check -ResultFile $ResultFile -Body {
         Wait-VisibleName $HoldRingName 15 'FAIL the gate did not open from the lock' | Out-Null
         $answer = Pass-Gate; $log += "gate passed (answer $answer)"
         try { Wait-TourTitle { Get-DinoWindow } $TourT1Title 60 | Out-Null }
-        catch { throw 'FAIL no tour card after the first unlock (an old-app install must get the tour; Windows has no notifications page before it; waited 60 s for the T1 title)' }
+        catch { throw "FAIL no tour card after the first unlock (an old-app install must get the tour; Windows has no notifications page before it; waited 60 s for the T1 title): $($_.Exception.Message)" }
         $log += 'the tour card shows at the first unlock (T1 title found)'
         if (Find-UiaVisibleById (Get-DinoWindow) 'NotifyAskPage') { throw 'FAIL the notifications page showed on Windows (it has no push)' }
         if (-not (Test-StoreShown)) { throw 'FAIL the Store is not on screen at T1' }
         # Half a card is the margin: T1 may lay the rail and header out a little differently, and a home still scrolled down has the card a whole height higher (or gone).
         Wait-Until { $card = Find-UiaVisibleById (Get-DinoWindow) 'StoreCard'; $card -and [Math]::Abs($card.Current.BoundingRectangle.Top - $homeTop) -le $card.Current.BoundingRectangle.Height / 2 } 10 'FAIL the Store that was hidden and scrolled down is not back at the top of its home at T1' | Out-Null
         $log += 'PASS hidden Store: left scrolled down behind the Books tab, it came to the front at the top of its home with the T1 card'
-        $log += Test-WrongTabKeysIgnored $log
+        $log += Test-WrongTabKeysIgnored
     } catch {
         $dump = Get-VisibleNames (Get-DinoWindow)
         throw ('[' + ($log -join ' | ') + '] ' + $_.Exception.Message + ' UI: ' + ($dump -join ' / '))

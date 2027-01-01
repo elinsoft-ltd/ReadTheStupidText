@@ -10,7 +10,7 @@ import {
   PLAN_STATES, PLATFORMS, PURCHASE_BOOK, PURCHASE_OFFERS, PURCHASE_OUTCOMES, PURCHASE_SEPARATOR, PURCHASE_SUBSCRIPTIONS, PURCHASE_WHATS, READING_LANGUAGES, READ_ORIGINS,
   READ_STOP_REASONS, READ_VOICES, RTST_DURATION_BUCKETS, SCREENS, SCREEN_ACTIONS, SESSION_PATTERN, SETTING_VALUES, SHELF_SOURCE, STORE_BOOK_KINDS, STORE_BOOK_OFFER, STORE_FILTERS,
   STORE_OFFERS, STORE_PLAN_SOURCES, STORE_DOWNLOAD_STAGES, STORE_DOWNLOAD_RESUME_FILES, STORE_DOWNLOAD_RESUME_OUTCOMES, DOWNLOAD_CANCEL_STAGES, DOWNLOAD_ENDED_OUTCOMES, KEPT_FREE_DETAILS, STORE_PLATFORMS, STORE_SEPARATOR, STORE_SUBSCRIPTION_KINDS, STORY_LANGUAGE_COUNTS, WINDOWS_STORE_PLATFORM, STORY_LANGUAGE_WHERE, WAIT_DETAIL_SEPARATOR, WAIT_STAGES,
-  BOOK_PAGE_ORIGINS, FILTER_AGE_PATTERN, FILTER_IDS, PLUS_OPENED_FROM, PREVIEW_END_CHOICES, PREVIEW_STARTED_FROM,
+  AFTER_PURCHASE_CHOICES, BOOK_OFFER_STATES, BOOK_PAGE_ORIGINS, FILTER_AGE_PATTERN, FILTER_IDS, PLUS_OPENED_FROM, PLUS_PLANS, PREVIEW_END_CHOICES, PREVIEW_STARTED_FROM, STORE_SEARCH_FROM, STORE_SEARCH_RESULTS, STORE_SEARCH_TAPS, AUTHOR_OPENED_FROM, AUTHOR_SORTS, TRIAL_REMINDER_DETAILS,
   RECORD_LINES, RECORD_LINE_ACTIONS, RECORD_SAVE_WHERE, RECORD_SAVE_OUTCOMES, SPOKEN_LINES, SPOKEN_LINE_VOICES, SHOP_LANGUAGE_OUTCOMES, SHOP_LANGUAGE_WHERE,
   INSTALL_CAMPAIGN_WORDS,
   BOOK_QUALITIES, DOWNLOAD_PLANS, FIRST_DOWNLOAD_RESULTS, PLAN_DEVICES, SHELF_READY, UPGRADE_FROM, UPGRADE_RESULTS, UPGRADE_TO, START_PICTURE_DETAILS,
@@ -36,8 +36,8 @@ interface EventRule {
   readonly storeCodeOn?: (detail: string) => boolean;
   /** Slice 288: true for the events whose `seconds` is kept, 0 to a day: seconds of audio played (`read_paused`, `read_stopped`), or since the purchase was started (`purchase`, Slice 721). */
   readonly seconds?: boolean;
-  /** Slice 455: when set, the source the event's detail demands (a `purchase` about a book is a shelf count, every other one is about no book). */
-  readonly sourceOf?: (detail: string) => string;
+  /** Slice 455, 793: when set, the sources the event's detail allows (a `purchase` of a book is a shelf count, a plan's may name the book it was started from, a restore or code is about no book). */
+  readonly sourcesOf?: (detail: string) => readonly string[];
   /** Slice 458: true for an event only the Worker writes (from a store's signed notification); `parseEvent` refuses it from an app's batch, `isStoreCount` is the check the Worker's own row passes. */
   readonly serverOnly?: boolean;
   /** Slice 756: when set, the detail that is kept instead of the one sent (`install_source`: anything that is not a known campaign becomes `other`). */
@@ -165,7 +165,14 @@ const purchaseDetail = (value: unknown): boolean => {
   if (parts.length < 2 || parts.length > 3 || !oneOf(PURCHASE_WHATS, parts[0]) || !oneOf(PURCHASE_OUTCOMES, parts[1])) return false;
   return oneOf(PURCHASE_SUBSCRIPTIONS, parts[0]) ? parts.length === 3 && oneOf(PURCHASE_OFFERS, parts[2]) : parts.length === 2;
 };
-const purchaseSource = (detail: string): string => (detail.startsWith(PURCHASE_BOOK + PURCHASE_SEPARATOR) ? SHELF_SOURCE : NO_BOOK);
+const purchaseSources = (detail: string): readonly string[] => {
+  const what = detail.split(PURCHASE_SEPARATOR)[0];
+  if (what === PURCHASE_BOOK) return [SHELF_SOURCE];
+  return oneOf(PURCHASE_SUBSCRIPTIONS, what) ? [NO_BOOK, SHELF_SOURCE] : [NO_BOOK]; // Slice 793: a plan bought from a book's page names that book
+};
+/** Slice 793: the two places a Dino Plus opening may name the book of (`BookAccess.PlanBookOf` in the app); apps before it name none. */
+const PLUS_OPENED_FROM_BOOK = ["book_page", "preview_end"] as const;
+const plusOpenedSources = (detail: string): readonly string[] => (oneOf(PLUS_OPENED_FROM_BOOK, detail) ? [NO_BOOK, SHELF_SOURCE] : [NO_BOOK]);
 
 /** Slice 721: true for a purchase count whose outcome carries a store code: a failed buy, and since Slice 754 E6 a cancelled one (900009: stopped during the check before the sheet). */
 const isCodedPurchase = (detail: string): boolean => oneOf(PURCHASE_CODED_OUTCOMES, detail.split(PURCHASE_SEPARATOR)[1]);
@@ -176,6 +183,9 @@ const REORDER_LEFT_DETAILS = ["moved", "unchanged"] as const;
 
 // Slice 774 part A: what ended a visit (LockCloseDetails in DinoReader.Core holds the same four; LockVisitTests compares them).
 const LOCK_CLOSE_DETAILS = ["tap", "after_buying", "background", "story"] as const;
+
+// Slice 774 part B: where the grown-ups' gate was opened from (GateOrigins in DinoReader.Core holds the same six; UiUsageGateCountsTests compares them).
+const GATE_ORIGINS = ["lock", "store_tab", "settings_tab", "playlists_tab", "preview_end", "other"] as const;
 
 // Slice 352: a read's origin (book_opened, read_started) is empty for an older build, else one of READ_ORIGINS.
 const originDetail = (value: unknown): boolean => emptyDetail(value) || oneOf(READ_ORIGINS, value);
@@ -221,7 +231,7 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   download_cancel_shown: { sources: [SHELF_SOURCE], detail: emptyDetail },
   download_cancel_tapped: { sources: [SHELF_SOURCE], detail: detailIn(DOWNLOAD_CANCEL_STAGES) },
   store_download_ended: { sources: [SHELF_SOURCE], detail: detailIn(DOWNLOAD_ENDED_OUTCOMES) },
-  kept_free: { sources: [SHELF_SOURCE], detail: detailIn(KEPT_FREE_DETAILS) }, // Slice 773: a kept free book on a phone; the book is one of the 4
+  kept_free: { sources: [SHELF_SOURCE], detail: detailIn(KEPT_FREE_DETAILS) }, // Slice 773: a kept free book on a phone; the app sends it only for one of the 4 kept books, but the rule accepts the event about any store book (the id is checked as a store book, not against the 4)
   intro_started: { sources: [NO_BOOK], detail: detailIn(INTRO_STARTS) },
   intro_step: { sources: [NO_BOOK], detail: introStepDetail },
   intro_ended: { sources: [NO_BOOK], detail: detailIn(INTRO_ENDS) },
@@ -264,9 +274,9 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   book_update: { sources: [SHELF_SOURCE], detail: bookUpdateDetail },
   // Slice 273: a feature fell back (area:reason); about a book or about no book. Its `count` is how many times in that session.
   fallback: { sources: [...BOOK_SOURCES, NO_BOOK], detail: fallbackDetail, counts: true, storeCodeOn: (detail) => oneOf(FALLBACK_STORE_CODE_DETAILS, detail) }, // Slice 565: deviceCount is the store code of store:billing_error (and store:acknowledge_failed, Slice 721) only
-  // Slice 455: a buy, restore or code outcome (what.outcome[.offer]); a book's count names the book (shelf), every other one names none.
+  // Slice 455: a buy, restore or code outcome (what.outcome[.offer]); a book's count names the book (shelf), a plan's the book whose page it was started from, if any (Slice 793), every other one names none.
   // Slice 721: an outcome's `seconds` is the time since the buy started, a `failed` one's deviceCount the store's code; both -1 from an app before it.
-  purchase: { sources: [SHELF_SOURCE, NO_BOOK], detail: purchaseDetail, sourceOf: purchaseSource, seconds: true, storeCodeOn: isCodedPurchase },
+  purchase: { sources: [SHELF_SOURCE, NO_BOOK], detail: purchaseDetail, sourcesOf: purchaseSources, seconds: true, storeCodeOn: isCodedPurchase },
   // Slice 754 part E: what the shop showed on a visit and what the store would let a parent do; about no book, `purchase_finishing` too (it says only "book" or "plan").
   // store_list: which list the visit showed first and after how long ("live:1-2", "none:>20"); store_offer: the best the visit offered; payments_blocked: "payments off" or "purchases turned off" was on screen, once per run, by store;
   // purchase_finishing: a bought product waited for the store's own list ("shown:book"), and how that ended ("listed:book", "ruled_out:plan").
@@ -291,13 +301,34 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   reorder_moved: { sources: [NO_BOOK], detail: emptyDetail },
   reorder_left: { sources: [NO_BOOK], detail: detailIn(REORDER_LEFT_DETAILS) },
   reorder_slow: { sources: [NO_BOOK], detail: emptyDetail },
+  reorder_cover_restored: { sources: [NO_BOOK], detail: emptyDetail }, // Slice 788
   lock_closed: { sources: [NO_BOOK], detail: detailIn(LOCK_CLOSE_DETAILS) },
+  // Slice 774 part B: the grown-ups' gate; only where it was opened from, never the question or the answer typed.
+  gate_passed: { sources: [NO_BOOK], detail: detailIn(GATE_ORIGINS) },
+  gate_wrong_answer: { sources: [NO_BOOK], detail: detailIn(GATE_ORIGINS) },
+  gate_left: { sources: [NO_BOOK], detail: detailIn(GATE_ORIGINS) },
   // Slice 648 E5: the store redesign. A book page and the free preview are about a store book (shelf source, its id); the Dino Plus page and a filter are about no book.
   book_page_opened: { sources: [SHELF_SOURCE], detail: (value) => emptyDetail(value) || oneOf(BOOK_PAGE_ORIGINS, value) }, // Slice 724 part A: the origin of a visit that began on the new-books pop-up
   preview_started: { sources: [SHELF_SOURCE], detail: (value) => emptyDetail(value) || oneOf(PREVIEW_STARTED_FROM, value) }, // Slice 775: from the shelf or the book page; released apps send no detail
   preview_finished: { sources: [SHELF_SOURCE], detail: emptyDetail },
   preview_end_choice: { sources: [SHELF_SOURCE], detail: detailIn(PREVIEW_END_CHOICES) },
-  dino_plus_opened: { sources: [NO_BOOK], detail: detailIn(PLUS_OPENED_FROM) },
+  // Slice 775 part D: the book page of a paid book (what it offered) and "Thank you!" after a purchase (the choice); both are about a store book.
+  book_offer_state: { sources: [SHELF_SOURCE], detail: detailIn(BOOK_OFFER_STATES) },
+  after_purchase_choice: { sources: [SHELF_SOURCE], detail: detailIn(AFTER_PURCHASE_CHOICES) },
+  // Slice 775 part E: the book page's Amazon row was shown, and its link opened; about a store book, detail: the link's language.
+  paperback_shown: { sources: [SHELF_SOURCE], detail: detailIn(READING_LANGUAGES) },
+  paperback_opened: { sources: [SHELF_SOURCE], detail: detailIn(READING_LANGUAGES) },
+  dino_plus_opened: { sources: [NO_BOOK, SHELF_SOURCE], detail: detailIn(PLUS_OPENED_FROM), sourcesOf: plusOpenedSources },
+  dino_plus_plan: { sources: [NO_BOOK], detail: detailIn(PLUS_PLANS) },
+  dino_plus_left: { sources: [NO_BOOK], detail: detailIn(PLUS_PLANS) },
+  // Slice 776 part A: the store search; the detail is the outcome only, never the typed words. A tapped story names its book, a tapped author names none.
+  store_search_opened: { sources: [NO_BOOK], detail: detailIn(STORE_SEARCH_FROM) },
+  store_search: { sources: [NO_BOOK], detail: detailIn(STORE_SEARCH_RESULTS) },
+  store_search_tapped: { sources: [NO_BOOK, SHELF_SOURCE], detail: detailIn(STORE_SEARCH_TAPS), sourcesOf: (detail) => (detail === "story" ? [SHELF_SOURCE] : [NO_BOOK]) },
+  // Slice 776 part B: the author page; where it was opened from and which sort was picked. No author name, no book.
+  author_opened: { sources: [NO_BOOK], detail: detailIn(AUTHOR_OPENED_FROM) },
+  author_sorted: { sources: [NO_BOOK], detail: detailIn(AUTHOR_SORTS) },
+  trial_reminder: { sources: [NO_BOOK], detail: detailIn(TRIAL_REMINDER_DETAILS) }, // Slice 777 part B
   filter_applied: { sources: [NO_BOOK], detail: (value) => oneOf(FILTER_IDS, value) || matches(FILTER_AGE_PATTERN, value) },
 };
 export const LANGUAGE_PATTERN = /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/;
@@ -452,7 +483,7 @@ export function parseEvent(raw: unknown): UsageEvent | null {
   const valid =
     typeof name === "string" &&
     oneOf(rule.sources, source) &&
-    (rule.sourceOf === undefined || rule.sourceOf(detail) === source) &&
+    (rule.sourcesOf === undefined || oneOf(rule.sourcesOf(detail), source)) &&
     bookMatchesSource(book, source) &&
     matches(LANGUAGE_PATTERN, language) &&
     (rule.language === undefined || language === rule.language) &&

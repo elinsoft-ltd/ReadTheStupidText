@@ -84,6 +84,9 @@ node_modules/
 # Agents' helper folders (Slice 664f); never committed
 .scratch*/
 
+# The private test picker a GitHub job fetches (ClaudeSkills Slice 601 part C: .github/actions/test-picker); never committed
+/.test-picker/
+
 # Slice 675: the Dino books are a pull of the private content store (content.mjs pull), never part of this repo
 /content/dino
 

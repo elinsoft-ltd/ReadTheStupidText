@@ -159,11 +159,9 @@
   <data name="Lock_LockedByHand" xml:space="preserve"><value>Kilitlendi.</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>Basılı tutmaya devam…</value></data>
   <data name="Gate_Continue" xml:space="preserve"><value>Soruya geç</value></data>
-  <data name="Gate_WhatIs" xml:space="preserve"><value>Sonuç nedir:</value></data>
   <data name="Gate_Backspace" xml:space="preserve"><value>Sil</value></data>
   <data name="Gate_HoldCaptionWindows" xml:space="preserve"><value>Fareyle ya da Boşluk tuşunu basılı tutarak.</value></data>
   <data name="Gate_TypeEnterWindows" xml:space="preserve"><value>Yazın, sonra Enter</value></data>
-  <data name="Gate_TypeOrClickWindows" xml:space="preserve"><value>Yazıp Enter’a basın ya da yanıta tıklayın</value></data>
   <data name="Key_Space" xml:space="preserve"><value>Boşluk tuşu</value></data>
   <data name="Key_Enter" xml:space="preserve"><value>Enter</value></data>
   <data name="Key_Left" xml:space="preserve"><value>Sol ok</value></data>
@@ -172,7 +170,6 @@
   <data name="Speed_SubWindows" xml:space="preserve"><value>Yavaş okuma küçükler için daha kolay - değiştirmek için sol ve sağ oklar</value></data>
   <data name="Reading_ReadAgain" xml:space="preserve"><value>Yeniden oku</value></data>
   <data name="Reading_TheEnd" xml:space="preserve"><value>Son</value></data>
-  <data name="Gate_SumQuestion" xml:space="preserve"><value>{0} artı {1} kaç eder?</value></data>
   <data name="Story_Language" xml:space="preserve"><value>Masal dili</value></data>
   <data name="Story_LanguageDetected" xml:space="preserve"><value>{0} · algılandı</value></data>
   <data name="Story_Translate" xml:space="preserve"><value>Dilime çevir</value></data>
@@ -323,7 +320,6 @@
   <data name="Store_BuyFor" xml:space="preserve"><value>Satın al: {0}</value></data>
   <data name="Store_BuyStory" xml:space="preserve"><value>{0} masalını {1} karşılığında al</value></data>
   <data name="Store_ConnectToBuy" xml:space="preserve"><value>Satın almak için internete bağlanın</value></data>
-  <data name="Store_NotForSaleNow" xml:space="preserve"><value>Bu kitap şu anda satın alınamıyor. Lütfen daha sonra yeniden deneyin.</value></data>
   <data name="Store_Waiting" xml:space="preserve"><value>Onay bekleniyor</value></data>
   <data name="Error_PaymentRequired" xml:space="preserve"><value>Önce bu kitabı satın almanız gerekiyor.</value></data>
   <data name="Error_Server" xml:space="preserve"><value>Sunucuda bir sorun oluştu. Lütfen daha sonra yeniden deneyin.</value></data>
@@ -353,8 +349,8 @@
   <data name="Sub_Monthly" xml:space="preserve"><value>Ücretsiz deneyin, sonra ayda {0}</value></data>
   <data name="Sub_Yearly" xml:space="preserve"><value>Ücretsiz deneyin, sonra yılda {0}</value></data>
   <data name="Sub_Terms" xml:space="preserve"><value>Yeni aboneler için 7 gün ücretsiz. Sonrasında, mağaza hesabınızdan iptal edene kadar gösterilen fiyattan her ay veya her yıl kendiliğinden yenilenir. İstediğiniz zaman iptal edin.</value></data>
-  <data name="Sub_TermsLink" xml:space="preserve"><value>Kullanım koşulları</value></data>
-  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Gizlilik politikası</value></data>
+  <data name="Sub_TermsLink" xml:space="preserve"><value>Koşullar</value></data>
+  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Gizlilik</value></data>
   <data name="Sub_Manage" xml:space="preserve"><value>Aboneliği yönet</value></data>
   <data name="Sub_Active" xml:space="preserve"><value>Abonesiniz. Her kitap açık.</value></data>
   <data name="Sub_Again" xml:space="preserve"><value>Yeniden abone ol</value></data>
@@ -375,11 +371,11 @@
   <data name="Sub_GraceBody_Microsoft" xml:space="preserve"><value>Microsoft Store yeniden denerken her kitap {0} tarihine kadar açık kalır. Açık kalmaları için ödeme yönteminizi kontrol edin.</value></data>
   <data name="Sub_FixPayment" xml:space="preserve"><value>Ödemeyi düzelt</value></data>
   <data name="Sub_EndedTitle" xml:space="preserve"><value>Aboneliğiniz sona erdi</value></data>
-  <data name="Sub_EndedBody_One" xml:space="preserve"><value>Rafınızdaki 1 kitap kilitli ve çocuğunuzdan gizli. Yeniden abone olun ya da saklamak istediğiniz kitabı satın alın.</value></data>
-  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>Rafınızdaki {0} kitap kilitli ve çocuğunuzdan gizli. Yeniden abone olun ya da saklamak istediklerinizi satın alın.</value></data>
+  <data name="Sub_EndedBody_One" xml:space="preserve"><value>Rafınızdaki 1 kitap kilitli ve çocuğunuzdan gizli. Yeniden abone olun. Bazı kitapları satın alıp saklayabilirsiniz.</value></data>
+  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>Rafınızdaki {0} kitap kilitli ve çocuğunuzdan gizli. Yeniden abone olun. Bazı kitapları satın alıp saklayabilirsiniz.</value></data>
   <data name="Sub_BannerTitle" xml:space="preserve"><value>Aboneliğiniz sona erdi</value></data>
-  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} kitap kilitli. Çocuğunuz onları görmüyor. Yeniden abone olun ya da saklamak istediklerinizi satın alın.</value></data>
-  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 kitap kilitli. Çocuğunuz onu görmüyor. Yeniden abone olun ya da saklamak istediğiniz kitabı satın alın.</value></data>
+  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} kitap kilitli. Çocuğunuz onları görmüyor. Yeniden abone olun. Bazı kitapları satın alıp saklayabilirsiniz.</value></data>
+  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 kitap kilitli. Çocuğunuz onu görmüyor. Yeniden abone olun. Bazı kitapları satın alıp saklayabilirsiniz.</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>Planları Mağaza’da gör</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>Satın al · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>Aboneliğiniz kontrol edilemiyor</value></data>

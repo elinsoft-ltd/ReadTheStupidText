@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="TrialReminder_Title" xml:space="preserve"><value>Ваш пробный период Dino Plus</value></data>
+  <data name="TrialReminder_Body" xml:space="preserve"><value>Бесплатный пробный период скоро закончится. Первый платёж — {0}. Чтобы отменить подписку, заранее откройте аккаунт в магазине.</value></data>
+  <data name="TrialReminder_InFiveDays" xml:space="preserve"><value>Через 5 дней</value></data>
+  <data name="TrialReminder_RowText" xml:space="preserve"><value>Dino напомнит вам перед первым платежом.</value></data>
+  <data name="TrialReminder_SetFailed" xml:space="preserve"><value>Не удалось установить напоминание. Пробный период продолжает работать; дата его окончания указана в вашем аккаунте в магазине.</value></data>
+  <data name="TrialReminder_ChannelName" xml:space="preserve"><value>Напоминание о пробном периоде</value></data>
+</root>

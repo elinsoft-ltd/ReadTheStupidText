@@ -6,54 +6,72 @@ namespace DinoReader.Tests;
 public class GateChallengeTests
 {
     [Fact]
-    public void Operands_StayWithinBounds()
+    public void Operands_StayWithinBounds_AndTheirLastDigitsCarry()
     {
         var rng = new Random(1);
         for (int i = 0; i < 500; i++)
         {
             var gate = new GateChallenge(rng);
-            Assert.InRange(gate.Left, GateChallenge.MinOperand, GateChallenge.MaxOperand);
-            Assert.InRange(gate.Right, GateChallenge.MinOperand, GateChallenge.MaxOperand);
+            AssertCarrySum(gate);
             gate.Submit(-1);
+            AssertCarrySum(gate);
         }
     }
 
+    // Slice 803: every pair of 12 to 89 with a carry, in both orders, and nothing else.
     [Fact]
-    public void BoundsAreSixToNineteen()
+    public void EveryQuestion_ComesUp_AndItsSumIsTheAnswer()
     {
-        Assert.Equal(6, GateChallenge.MinOperand);
-        Assert.Equal(19, GateChallenge.MaxOperand);
+        var gate = new GateChallenge(new Random(5));
+        var seen = new HashSet<(int, int)>();
+        for (int i = 0; i < 60000; i++)
+        {
+            Assert.Equal(gate.Left + gate.Right, gate.Answer);
+            seen.Add((gate.Left, gate.Right));
+            gate.Submit(-1);
+        }
+
+        IEnumerable<int> numbers = Enumerable.Range(12, 78);
+        var expected = numbers.SelectMany(left => numbers.Where(right => left % 10 + right % 10 >= 10).Select(right => (left, right)));
+        Assert.Equal(expected.Order(), seen.Order());
+    }
+
+    private static void AssertCarrySum(GateChallenge gate)
+    {
+        Assert.InRange(gate.Left, 12, 89);
+        Assert.InRange(gate.Right, 12, 89);
+        Assert.InRange(gate.Left % 10 + gate.Right % 10, 10, 18);
     }
 
     [Fact]
-    public void SameSeed_GivesTheSameSum()
+    public void SameSeed_GivesTheSameQuestion()
     {
         var a = new GateChallenge(new Random(7));
         var b = new GateChallenge(new Random(7));
-        Assert.Equal(a.Answer, b.Answer);
+        Assert.Equal((a.Left, a.Right), (b.Left, b.Right));
     }
 
     [Fact]
-    public void CorrectAnswer_Passes()
+    public void CorrectAnswer_Passes_AndKeepsTheQuestion()
     {
         var gate = new GateChallenge(new Random(3));
-        Assert.Equal(GateOutcome.Passed, gate.Submit(gate.Left + gate.Right));
+        (int left, int right) = (gate.Left, gate.Right);
+        Assert.Equal(GateOutcome.Passed, gate.Submit(left + right));
+        Assert.Equal((left, right), (gate.Left, gate.Right));
     }
 
+    // 60000 wrong answers over about 1,400 pairs: a plain re-roll would repeat about 40 times. 48 + 27 is the same pair as 27 + 48.
     [Fact]
-    public void WrongAnswer_RerollsTheSum()
+    public void WrongAnswer_NeverAsksTheSamePairAgain()
     {
         var gate = new GateChallenge(new Random(3));
-        int firstLeft = gate.Left;
-        int firstRight = gate.Right;
-        var seen = new HashSet<(int, int)> { (firstLeft, firstRight) };
-        for (int i = 0; i < 20; i++)
+        for (int i = 0; i < 60000; i++)
         {
+            (int left, int right) = (gate.Left, gate.Right);
             Assert.Equal(GateOutcome.WrongRerolled, gate.Submit(gate.Answer + 1));
-            seen.Add((gate.Left, gate.Right));
+            Assert.NotEqual((left, right), (gate.Left, gate.Right));
+            Assert.NotEqual((right, left), (gate.Left, gate.Right));
         }
-
-        Assert.True(seen.Count > 1);
     }
 }
 

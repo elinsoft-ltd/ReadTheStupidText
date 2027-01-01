@@ -76,11 +76,12 @@ function previewAsset(video) {
     return { ...video, kind: Kind.Preview, name: `duo-${video.lang}-preview-${video.sha256.slice(0, 8)}`, fileName: video.file };
 }
 
-/** Pure: per language the pictures in store order, then the preview. The reference name carries the content, so a changed file gets a new one. */
+/** Pure: per language the pictures in store order, then the preview unless the list parks them. The reference name carries the content, so a changed file gets a new one. */
 export function assetsByLanguage(list) {
     const languages = [...new Set(Object.values(list.locales))];
     return new Map(languages.map((lang) => {
         const pictures = list.pictureOrder.map((key) => onlyOne(list.pictures.filter((p) => p.lang === lang && p.key === key), `picture ${lang} ${key}`));
+        if (list.previewsParked) return [lang, pictures.map(pictureAsset)];
         const preview = onlyOne(list.videos.filter((v) => v.lang === lang), `preview ${lang}`);
         return [lang, [...pictures.map(pictureAsset), previewAsset(preview)]];
     }));

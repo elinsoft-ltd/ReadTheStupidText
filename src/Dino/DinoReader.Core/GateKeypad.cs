@@ -5,7 +5,8 @@ namespace DinoReader.Core;
 /// <summary>The grown-up gate's number pad (Slice 164): what a key press does to the typed answer.</summary>
 public static class GateKeypad
 {
-    public const int MaxAnswerDigits = 2;
+    /// <summary>The largest right answer, 89 plus 89, has three digits.</summary>
+    public const int MaxAnswerDigits = 3;
     public const string BackspaceKey = "⌫";
     public const string OkKey = "OK";
 
@@ -25,30 +26,6 @@ public static class GateKeypad
         }
 
         return answer.Length < MaxAnswerDigits ? answer + key : answer;
-    }
-
-    /// <summary>
-    /// The six answer keys of the card (Slice 363, mock G2): the right answer and five others within 3 of it, all different, in a random order.
-    /// A tap on one is an answer like a typed one, so a wrong key rolls a new sum.
-    /// </summary>
-    public static IReadOnlyList<int> AnswerChoices(int answer, Random random)
-    {
-        List<int> wrong = [-3, -2, -1, 1, 2, 3];
-        Shuffle(wrong, random);
-        List<int> choices = [answer, .. wrong.Take(AnswerKeyCount - 1).Select(offset => answer + offset)];
-        Shuffle(choices, random);
-        return choices;
-    }
-
-    public const int AnswerKeyCount = 6;
-
-    private static void Shuffle(List<int> items, Random random)
-    {
-        for (int i = items.Count - 1; i > 0; i--)
-        {
-            int j = random.Next(i + 1);
-            (items[i], items[j]) = (items[j], items[i]);
-        }
     }
 }
 

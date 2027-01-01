@@ -5,10 +5,28 @@
 
 import { META_BOOK_TAGS_DAY, STORE_TAGS } from "./store-tags.ts";
 import type { StoreTag } from "./store-tags.ts";
+import { paperbacksOf } from "./paperbacks.ts";
+import type { PaperbackRow } from "./paperbacks.ts";
+import { AUTHOR_NAMES_SQL, authorNamesOf, OTHER_WRITER_NAMES_SQL } from "./author-names.ts";
+import type { AuthorNameRow, AuthorNames } from "./author-names.ts";
 import type { AudioPackInfo, StoreTheme, StoryEntry, StoryMeta } from "./stories.ts";
 
-/** Raised when a StoryEntry field changes (a stored copy of an older shape is then never read). 6: the list comes from the tables (Slice 786 B). */
-export const SHARED_SCHEMA_VERSION = 6;
+/** Raised when a StoryEntry field changes (a stored copy of an older shape is then never read). 6: the list comes from the tables (Slice 786 B); 7: adds `paperbacks` (Slice 775 E); 8: adds `authorNames` and the stored `writers` (Slice 776 A). */
+export const SHARED_SCHEMA_VERSION = 8;
+
+// The names of the writers with no listed book belong to the list they were read with, and every cache hands that list's array on, so they travel with it.
+const otherWriters = new WeakMap<readonly StoryEntry[], AuthorNames>();
+
+/** Puts `names` with the list `entries`, which is answered back; undefined leaves the list with none. */
+export function carryWriterNames<T extends readonly StoryEntry[]>(entries: T, names: AuthorNames | undefined): T {
+  if (names !== undefined) otherWriters.set(entries, names);
+  return entries;
+}
+
+/** The names of the writers with no listed book of this list, or undefined for a list not read from the tables. */
+export function writerNamesOf(entries: readonly StoryEntry[]): AuthorNames | undefined {
+  return otherWriters.get(entries);
+}
 /** The kept copy of the finished list. Outside `dinoreader/stories/`, so no folder listing, `--verify` or delisting reads it as a book; no route builds this key. */
 export const LIST_FILE_KEY = "dinoreader/book-list/list-v1.json";
 
@@ -28,6 +46,9 @@ const QUERIES = [
   "SELECT book_id AS b, tag_code AS t FROM book_tags",
   `SELECT value FROM meta WHERE key = '${META_BOOK_TAGS_DAY}'`,
   "SELECT book AS b, tag AS t FROM store_tags WHERE day = (SELECT MAX(day) FROM store_tags)",
+  `SELECT book_id AS b, language_code AS l, url AS u FROM paperbacks WHERE ${LISTED} ORDER BY book_id, language_code`,
+  AUTHOR_NAMES_SQL,
+  OTHER_WRITER_NAMES_SQL,
 ] as const;
 
 type Row = Record<string, string | number | null>;
@@ -40,6 +61,8 @@ export type ReadConstraint = (typeof ReadFrom)[keyof typeof ReadFrom];
 export interface TableList {
   readonly entries: StoryEntry[];
   readonly saved: ReadonlyMap<string, StoreTag> | null;
+  /** The names of the writers no listed book has; `{}` when there are none. */
+  readonly writers: AuthorNames;
 }
 
 function groupBy(rows: readonly Row[], key: string): Map<string, Row[]> {
@@ -85,6 +108,8 @@ interface BookParts {
   readonly sounds: readonly Row[];
   readonly older: readonly Row[];
   readonly product: Row | undefined;
+  readonly paperbacks: readonly Row[];
+  readonly authorNames: readonly Row[];
 }
 
 function metaOf(parts: BookParts, audio: Record<string, AudioPackInfo> | null): StoryMeta {
@@ -101,6 +126,8 @@ function metaOf(parts: BookParts, audio: Record<string, AudioPackInfo> | null): 
 
 function entryOf(parts: BookParts): StoryEntry {
   const { book } = parts;
+  const paperbacks = paperbacksOf(parts.paperbacks.map((row): PaperbackRow => ({ b: row["b"] as string, l: row["l"] as string, u: row["u"] as string })));
+  const authorNames = authorNamesOf(parts.authorNames.map((row): AuthorNameRow => ({ n: row["n"] as string, l: row["l"] as string, t: row["t"] as string })));
   const version = book["version"] as number;
   const audio = soundsOf(parts.sounds, parts.older);
   const inside = Math.min(book["inside"] as number, MAX_INSIDE_PICTURES);
@@ -108,6 +135,8 @@ function entryOf(parts: BookParts): StoryEntry {
     id: book["id"] as string, meta: metaOf(parts, audio), version, hasCover: book["cover"] === 1, audio,
     heldAudio: heldOf(parts.sounds, () => true), heldHd: book["hd"] === null ? [] : [version], heldQuick: book["quick"] === null ? [] : [version],
     heldInside: Array.from({ length: inside }, (_unused, index) => index + 1), heldPreview: book["preview"] === 1 ? [version] : [], heldPreviewAudio: heldOf(parts.sounds, (row) => row["preview"] === 1),
+    ...(paperbacks === null ? {} : { paperbacks }),
+    ...(authorNames === null ? {} : { authorNames }),
   };
 }
 
@@ -121,14 +150,15 @@ function savedTagsOf(markerRows: readonly Row[], bookTags: readonly Row[], store
 
 /** The entries and saved tags from the answers of `QUERIES`, in their order. */
 export function tableListOf(answers: readonly (readonly Row[])[]): TableList {
-  const [books = [], texts = [], authors = [], themes = [], sounds = [], older = [], products = [], bookTags = [], marker = [], storeTags = []] = answers;
-  const by = { texts: groupBy(texts, "b"), authors: groupBy(authors, "b"), themes: groupBy(themes, "b"), sounds: groupBy(sounds, "b"), older: groupBy(older, "b") };
+  const [books = [], texts = [], authors = [], themes = [], sounds = [], older = [], products = [], bookTags = [], marker = [], storeTags = [], paperbacks = [], authorNames = [], otherNames = []] = answers;
+  const by = { texts: groupBy(texts, "b"), authors: groupBy(authors, "b"), themes: groupBy(themes, "b"), sounds: groupBy(sounds, "b"), older: groupBy(older, "b"), paperbacks: groupBy(paperbacks, "b"), authorNames: groupBy(authorNames, "b") };
   const entries = books.map((book) => {
     const id = book["id"] as string;
     const one = (map: Map<string, Row[]>): readonly Row[] => map.get(id) ?? [];
-    return entryOf({ book, texts: one(by.texts), authors: one(by.authors), themes: one(by.themes), sounds: one(by.sounds), older: one(by.older), product: products.find((row) => row["b"] === id) });
+    return entryOf({ book, texts: one(by.texts), authors: one(by.authors), themes: one(by.themes), sounds: one(by.sounds), older: one(by.older), product: products.find((row) => row["b"] === id), paperbacks: one(by.paperbacks), authorNames: one(by.authorNames) });
   });
-  return { entries, saved: savedTagsOf(marker, bookTags, storeTags) };
+  const writers = authorNamesOf(otherNames.map((row): AuthorNameRow => ({ n: row["n"] as string, l: row["l"] as string, t: row["t"] as string }))) ?? {};
+  return { entries, saved: savedTagsOf(marker, bookTags, storeTags), writers };
 }
 
 /** One batch in one D1 session (read copies answer where switched on). Throws when the database does; an empty table is an error, never an empty store. */
@@ -164,9 +194,9 @@ export interface ListFile {
 export async function readListFile(bucket: R2Bucket): Promise<ListFile | null> {
   try {
     const object = await bucket.get(LIST_FILE_KEY);
-    const body = object === null ? null : ((await object.json()) as { v?: unknown; at?: unknown; entries?: unknown } | null);
+    const body = object === null ? null : ((await object.json()) as { v?: unknown; at?: unknown; entries?: unknown; writers?: AuthorNames } | null);
     if (body === null || typeof body !== "object" || body.v !== SHARED_SCHEMA_VERSION || typeof body.at !== "number" || !Array.isArray(body.entries)) return null;
-    return body.entries.length > 0 && body.entries.every(isEntryShape) ? { at: body.at, entries: body.entries } : null;
+    return body.entries.length > 0 && body.entries.every(isEntryShape) ? { at: body.at, entries: carryWriterNames(body.entries, body.writers) } : null;
   } catch {
     return null; // no-fallback: an unreadable kept file is the same as none; the caller says so in its own line
   }
@@ -185,7 +215,7 @@ export async function listFileExists(bucket: R2Bucket): Promise<boolean> {
 export async function writeListFile(bucket: R2Bucket, entries: readonly StoryEntry[], now: number = Date.now()): Promise<boolean> {
   if (entries.length === 0) return false;
   try {
-    await bucket.put(LIST_FILE_KEY, JSON.stringify({ v: SHARED_SCHEMA_VERSION, at: now, entries }), { httpMetadata: { contentType: JSON_TYPE } });
+    await bucket.put(LIST_FILE_KEY, JSON.stringify({ v: SHARED_SCHEMA_VERSION, at: now, entries, writers: writerNamesOf(entries) }), { httpMetadata: { contentType: JSON_TYPE } });
     return true;
   } catch (error) {
     console.warn(`book list: the kept file was not written (${error instanceof Error ? error.name : "error"})`);

@@ -27,6 +27,21 @@ public class StoreUsageTests
     }
 
     [Fact]
+    public void The_Worker_accepts_the_two_Dino_Plus_page_counts_with_exactly_the_plans_the_app_sends()
+    {
+        Assert.Equal(StoreUsage.PlusPlans.Order(), WorkerList("PLUS_PLANS").Order()); // Slice 777
+        Assert.Equal(["monthly", "yearly"], StoreUsage.PlusPlans.Order());
+        Assert.Equal(StoreUsage.PlanYearly, StoreUsage.PlanDetailOf(DinoPlusPlan.Yearly));
+        Assert.Equal(StoreUsage.PlanMonthly, StoreUsage.PlanDetailOf(DinoPlusPlan.Monthly));
+
+        string source = WorkerEventsSource.Read(RepoRoot());
+        foreach (string name in new[] { UsageEventName.DinoPlusPlanPicked, UsageEventName.DinoPlusLeft })
+        {
+            Assert.Matches($@"\n  {name}: \{{ sources: \[NO_BOOK\], detail: detailIn\(PLUS_PLANS\) \}}", source);
+        }
+    }
+
+    [Fact]
     public void Every_filter_choice_the_app_can_make_is_a_filter_id_the_Worker_accepts()
     {
         string[] accepted = WorkerList("FILTER_IDS");
@@ -74,10 +89,22 @@ public class StoreUsageTests
             Assert.Matches($@"\n  {name}: \{{ sources: \[SHELF_SOURCE\]", source);
         }
 
-        foreach (string name in new[] { UsageEventName.DinoPlusOpened, UsageEventName.FilterApplied })
-        {
-            Assert.Matches($@"\n  {name}: \{{ sources: \[NO_BOOK\]", source);
-        }
+        Assert.Matches($@"\n  {UsageEventName.FilterApplied}: \{{ sources: \[NO_BOOK\]", source);
+        Assert.Matches($@"\n  {UsageEventName.DinoPlusOpened}: \{{ sources: \[NO_BOOK, SHELF_SOURCE\][^\n]*sourcesOf: plusOpenedSources", source); // Slice 793: a book only from the two places below
+    }
+
+    [Fact]
+    public void The_app_names_the_book_of_a_Dino_Plus_opening_from_exactly_the_places_the_Worker_accepts_one()
+    {
+        const string Book = "0f8fad5b-d9cb-469f-a165-70867728950e";
+        Match list = Regex.Match(WorkerEventsSource.Read(RepoRoot()), @"PLUS_OPENED_FROM_BOOK = \[(?<ids>[^\]]+)\]");
+        Assert.True(list.Success);
+        string[] accepted = [.. Regex.Matches(list.Groups["ids"].Value, "\"([^\"]+)\"").Select(id => id.Groups[1].Value)];
+
+        Assert.Equal([StoreUsage.FromBookPage, StoreUsage.FromPreviewEnd], accepted);
+        Assert.Equal(accepted, StoreUsage.PlusOpenedFrom.Where(from => BookAccess.PlanBookOf(from, Book) == Book));
+        Assert.All(StoreUsage.PlusOpenedFrom.Except(accepted), from => Assert.Null(BookAccess.PlanBookOf(from, Book))); // an open book page behind the plans link or the badge is not where the opening came from
+        Assert.Null(BookAccess.PlanBookOf(StoreUsage.FromBookPage, null));
     }
 
     private static string RepoRoot()

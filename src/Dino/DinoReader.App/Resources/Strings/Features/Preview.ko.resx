@@ -4,7 +4,7 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="Preview_Button" xml:space="preserve"><value>2쪽 무료로 듣기</value></data>
+  <data name="Preview_Button" xml:space="preserve"><value>미리듣기</value></data>
   <data name="Preview_Chip" xml:space="preserve"><value>무료 미리듣기 · {0} / {1}</value></data>
   <data name="Preview_EndTitle" xml:space="preserve"><value>다음에 계속…</value></data>
   <data name="Preview_EndBody" xml:space="preserve"><value>‘{0}’ 이야기를 살짝 들여다봤어요.</value></data>

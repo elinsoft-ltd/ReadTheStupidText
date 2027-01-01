@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="TrialReminder_Title" xml:space="preserve"><value>Dino Plus -kokeilusi</value></data>
+  <data name="TrialReminder_Body" xml:space="preserve"><value>Ilmainen kokeilusi päättyy pian. Ensimmäinen maksu on {0}. Jos haluat peruuttaa, avaa kauppatilisi ennen sitä.</value></data>
+  <data name="TrialReminder_InFiveDays" xml:space="preserve"><value>5 päivän päästä</value></data>
+  <data name="TrialReminder_RowText" xml:space="preserve"><value>Dino muistuttaa ennen ensimmäistä maksua.</value></data>
+  <data name="TrialReminder_SetFailed" xml:space="preserve"><value>Muistutuksen asettaminen ei onnistunut. Kokeilusi toimii edelleen; päättymispäivä näkyy kauppatililläsi.</value></data>
+  <data name="TrialReminder_ChannelName" xml:space="preserve"><value>Kokeilun muistutus</value></data>
+</root>
