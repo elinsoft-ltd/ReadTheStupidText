@@ -19,7 +19,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
-| 806 | Dino: every app version you still allow keeps the newest books, sounds and previews it can read | planned (2027-01-01, 4 parts); each part's wait is on the `Starts after` line of the slice file | | | [806](docs/plan/slices/806-dino-book-copies-per-reader-schema.md) |
+| 806 | Dino: every app version you still allow keeps the newest books, sounds and previews it can read | planned (2027-01-01, 3 parts); each part's wait is on the `Starts after` line of the slice file | | | [806](docs/plan/slices/806-dino-book-copies-per-reader-schema.md) |
 | 805 | Dino: the shelf holds only the books the family got, every other book lives in the Store | planned (2027-01-01), priority 9 (owner) | | | [805](docs/plan/slices/805-dino-shelf-only-the-familys-books.md) |
 | 801 | Dino: a book's sound always downloads in the language the book opens in (German phone, silent books) | in progress (2027-01-01): owner answered; part A merged (#2959, record #2965) and its store list is live (run 53120397061: readers 2 and 3 hide no pack, reader 1 hides 39); part C merged (#2966, #2969); part B (a book stays closed until its sound is on the phone) being built (draft #2962) | #2959, #2962, #2965, #2966, #2969 | | [801](docs/plan/slices/801-dino-books-silent-wrong-audio-language.md) |
 | 800 | Dino: rewording a shared spoken line uploads only the sound packs whose clips changed | in progress: part A merged, part B to build (2027-01-01) | #2982 | | [800](docs/plan/slices/800-dino-reworded-line-reuploads-only-changed-packs.md) |
