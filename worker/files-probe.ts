@@ -30,8 +30,15 @@ function probeAnswer(request: Request): Response {
   });
 }
 
+/** The cover, the page pictures and meta.json are one key the owner may replace: they never get the 30-day rule (as in stories.ts). */
+const MUTABLE_FILE = /\/(cover\.[a-z]+|meta\.json|inside-\d+\.[a-z]+)$/;
+
+export function cacheOptionsFor(pathname: string): RequestInit {
+  return MUTABLE_FILE.test(pathname) ? {} : ({ cf: { cacheEverything: true, cacheTtlByStatus: FREE_FILES_TTL_BY_STATUS } } as RequestInit);
+}
+
 async function passThrough(request: Request, fetcher: ProbeFetch): Promise<Response> {
-  const answer = await fetcher(request, { cf: { cacheEverything: true, cacheTtlByStatus: FREE_FILES_TTL_BY_STATUS } } as RequestInit);
+  const answer = await fetcher(request, cacheOptionsFor(new URL(request.url).pathname));
   const marked = new Response(answer.body, answer);
   marked.headers.set(PROBE_HEADER, PROBE_HEADER_VALUE);
   return marked;

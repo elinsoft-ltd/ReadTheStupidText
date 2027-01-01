@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { FILES_HOST, PROBE_BODY, handleFilesProbe } from "./files-probe.ts";
+import { FILES_HOST, PROBE_BODY, cacheOptionsFor, handleFilesProbe } from "./files-probe.ts";
 import { FREE_FILES_TTL_BY_STATUS } from "./stories.ts";
 
 const BASE = `https://${FILES_HOST}/dinoreader/stories/bee62232085d4c1ab50cdf574530f473`;
@@ -79,4 +79,12 @@ test("the log line has method, range, cf-worker, status and cache status, and no
   assert.equal(lines.length, 1);
   assert.equal(lines[0], "files_probe method=GET range=yes cf-worker=elinsoft.co.uk status=206 cf-cache-status=HIT");
   assert.doesNotMatch(lines[0], /secret-agent|1\.2\.3\.4/);
+});
+
+test("a replaceable file (cover, page picture, meta.json) never gets the 30-day rule", async () => {
+  for (const name of ["/cover.jpg", "/inside-2.jpg", "/meta.json"]) {
+    const { calls } = await run(name);
+    assert.equal(calls[0].init.cf, undefined, name);
+  }
+  assert.ok(cacheOptionsFor("/x/story-v36.dino").cf);
 });
