@@ -58,11 +58,8 @@ internal static class SingleInstanceHost
 	{
 		_owned = owner;
 		RouteToast(AppInstance.GetCurrent().GetActivatedEventArgs()); // Slice 777 part B: a start by a tap on the reminder toast
-		owner.Activated += (_, e) =>
-		{
-			RouteToast(e); // a tap on the reminder toast that a second start handed over
-			TakeOverSecondStart();
-		}; // subscribed before Application.Start; the event's thread is not documented, so RequestShow moves to the UI queue
+		owner.Activated += (_, e) => RouteToast(e); // a tap on the reminder toast that a second start handed over
+		owner.Activated += (_, _) => TakeOverSecondStart(); // subscribed before Application.Start; the event's thread is not documented, so RequestShow moves to the UI queue
 	}
 
 	// Slice 777 part B: the reminder toast's launch text comes as a toast activation; it goes to the router, which waits for the window and the lock.
