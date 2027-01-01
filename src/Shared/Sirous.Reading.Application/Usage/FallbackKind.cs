@@ -324,6 +324,12 @@ public static class FallbackReason
     /// <summary>Slice 360 (area "premade_audio"): a piece had no sound because its book's pack for the reading language is missing on the phone while the child played.</summary>
     public const string PackMissingOnPlay = "pack_missing_on_play";
 
+    /// <summary>Slice 804 C (area "premade_audio"): a free preview opened in, or switched to, a language for which the store list has no preview sound this app can read.</summary>
+    public const string PreviewNoSoundUnlisted = "preview_no_sound_unlisted";
+
+    /// <summary>Slice 804 C (area "premade_audio"): a free preview's sound is listed for the language but is not on the phone because its download failed.</summary>
+    public const string PreviewNoSoundFailed = "preview_no_sound_failed";
+
     /// <summary>Slice 358 (area "store"): the platform store answered but gave no price for a paid book's product (unknown or inactive product, account not allowed to see it), so the card cannot offer Buy.</summary>
     public const string PricesMissing = "prices_missing";
 
@@ -394,7 +400,7 @@ public static class FallbackReason
         FontFallback, ShelfOrderUnreadable, StoryUnreadable, LanguageDetectFailed, PageReadFailed, IntroStateReset,
         OcrCropDegraded, UiaUnavailable, StoreFailed, PreferenceUnsaved, TapFailed, LayoutFailed, FocusMoveFailed,
         FileMissing, NoClip, AnimalClipCopyFailed, AnimalClipPlayFailed,
-        BackCoverMissing, WaitingWifi, PackMissingOnPlay, PricesMissing, BillingError, DownloadRefused, PurchaseNotValid, OnboardingTryNotDeleted,
+        BackCoverMissing, WaitingWifi, PackMissingOnPlay, PreviewNoSoundUnlisted, PreviewNoSoundFailed, PricesMissing, BillingError, DownloadRefused, PurchaseNotValid, OnboardingTryNotDeleted,
         StoreTimeout, StoreNoNetwork, StoreDns, StoreTls, StoreHttp5xx, StoreHttp4xx, StoreNotAssociated, StoreNoWindow, StoreSettleTimeout,
         QuickUpgradeFailed, PushConfigFailed, BackgroundFailed,
         StoryIdMismatch, StoryEmpty, StoryInvalid, StoryNewerVersion, StoryNoPages, StoryMissingFields, StoryListingCleanupFailed,

@@ -19,13 +19,15 @@ public class GateQuestionTests
     public static TheoryData<string> Languages() => [.. UiLanguage.Supported];
 
     [Theory]
-    [InlineData(UiLanguage.English, "27 + 48 = ?")]
-    [InlineData("hi", "27 + 48 = ?")]
-    [InlineData("fa", "۲۷ + ۴۸ = ?")]
-    [InlineData("ar", "٢٧ + ٤٨ = ?")]
-    public void The_sum_is_shown_in_the_languages_digits(string language, string shown)
+    [InlineData(UiLanguage.English, 17, 26, "17 + 26 = ?")]
+    [InlineData(UiLanguage.English, 36, 9, "36 + 9 = ?")]
+    [InlineData("hi", 17, 26, "17 + 26 = ?")]
+    [InlineData("fa", 17, 26, "۱۷ + ۲۶ = ?")]
+    [InlineData("fa", 36, 9, "۳۶ + ۹ = ?")]
+    [InlineData("ar", 17, 26, "١٧ + ٢٦ = ?")]
+    public void The_sum_is_shown_in_the_languages_digits(string language, int left, int right, string shown)
     {
-        string sum = GateChallenge.SumText(27, 48, Digits(language));
+        string sum = GateChallenge.SumText(left, right, Digits(language));
 
         Assert.Equal(shown, sum.Trim(LeftToRightOverride, PopDirection).Replace('\u00A0', ' '));
     }

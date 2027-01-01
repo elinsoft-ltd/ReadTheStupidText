@@ -224,10 +224,10 @@ Part B. The findings files are in `D:/ReadTheStupidText-worktrees/reviews/`.
 
 - Dino Reader's store can be searched by story title or author, in every story language the user has.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2027-01-01)
 
 - `src/Dino/DinoReader.App/CLAUDE.md`: a label whose `FontFamily` is set again after `DinoFonts.ApplyBoldTree` loses its weight: set `FontAttributes` Bold with the family, or call `DinoFonts.ApplyBold` after it (`BookTitle` and `BookAuthorTitle` show the form). (Slice 776: docs/plan/slices/776-dino-store-search-authors-filters.md)
 
-#### For README.md
+#### For README.md (lifted 2027-01-01)
 
 - Dino Reader's store has a page for each author, with their books sorted by Popular, Newest or A–Z.
