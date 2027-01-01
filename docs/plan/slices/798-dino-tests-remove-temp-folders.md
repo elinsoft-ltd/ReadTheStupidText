@@ -40,11 +40,30 @@ The script that last test runs, `.github/scripts/ios-sim-replace.sh`, also makes
 
 ## Work
 
-1. [ ] Probe (the smallest run that shows it): run each of the seven files as in *Verification* before any change. Write here what each one leaves in its folder, and any test that fails only because of the moved temp folder.
-2. [ ] `save-guard-and-lineup.test.mjs`: every folder from `tmp` is listed and removed in `after`.
-3. [ ] `picture-log.test.mjs`, `picture-files.test.mjs`, `illustrator-usage.test.mjs`: the same.
-4. [ ] `collect.test.mjs`, `build-preview.test.mjs`: the same.
-5. [ ] `ios-sim-replace.test.mjs`: the same, plus `TMPDIR` for the script.
+1. [x] Probe (the smallest run that shows it): run each of the seven files as in *Verification* before any change. Write here what each one leaves in its folder, and any test that fails only because of the moved temp folder.
+   Probe on Linux (cloud session, 2027-01-01), TEMP/TMP/TMPDIR at a new empty folder per file, before any change:
+
+   | File | Folders left | pass / fail / skipped |
+   | --- | --- | --- |
+   | `save-guard-and-lineup` | 114 | 24 / 11 / 1 |
+   | `picture-log` | 25 | 18 / 0 / 0 |
+   | `picture-files` | 27 | 22 / 1 / 0 |
+   | `illustrator-usage` | 10 | 10 / 0 / 0 |
+   | `collect` | 24 | 24 / 0 / 0 |
+   | `build-preview` | 11 | 18 / 0 / 0 |
+   | `ios-sim-replace` | 76 | 14 / 0 / 0 |
+
+   No test fails because of the moved temp folder. The 11 failures in `save-guard-and-lineup` (`after-save.ps1`: "The type initializer for 'Windows.Win32.PInvokeGdiPlus' threw an exception", System.Drawing on Linux) and the one in `picture-files` (`when the candidate cannot move...`, a permission trick that does not work as root) fail the same way with the change; they are Linux-only and not about temp folders. The Windows run decides them.
+2. [x] `save-guard-and-lineup.test.mjs`: every folder from `tmp` is listed and removed in `after`. (The file already has a helper named `after`, so the hook is imported as `afterFile`.)
+3. [x] `picture-log.test.mjs`, `picture-files.test.mjs`, `illustrator-usage.test.mjs`: the same.
+4. [x] `collect.test.mjs`, `build-preview.test.mjs`: the same.
+5. [x] `ios-sim-replace.test.mjs`: the same, plus `TMPDIR` for the script.
+
+## Verification results (Linux, cloud)
+
+Each file run with `node --test <file>`, TEMP, TMP and TMPDIR at its own new empty folder, after the change: `save-guard-and-lineup` 24 pass / 11 fail / 1 skipped (same as the probe), `picture-log` 18 / 0, `picture-files` 22 / 1 fail (same as the probe), `illustrator-usage` 10 / 0, `collect` 24 / 0, `build-preview` 18 / 0, `ios-sim-replace` 14 / 0. Every folder was empty afterwards, except `picture-files`: 4 entries, all named `CoreFxPipe_PSHost...`, `clr-debug-pipe-...`, `dotnet-diagnostic-...` (pipes and sockets of the `pwsh` process the test starts, not folders the test made; none is a `mkdtemp` folder). No test was skipped for a missing tool except the one Windows-only skip in `save-guard-and-lineup` (`log row (Slice 694 part E): a failed small copy removes the page's stale small copy`, read-only attribute needs Windows); `pwsh` and Pillow were present.
+
+The Windows run of the same check is still to be done on the PC; it is not claimed here.
 
 ## Verification
 

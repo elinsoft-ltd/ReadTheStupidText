@@ -1,5 +1,5 @@
 // Run: node --test ".claude/skills/create-dino-story/*.test.mjs"
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -44,8 +44,16 @@ function transcript(steps) {
   return lines.map(l => JSON.stringify(l)).join('\n');
 }
 
+const madeFolders = [];   // Slice 798: every folder this file makes, removed by the `after` hook below
+const usageFolder = () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'usage-'));
+  madeFolders.push(dir);
+  return dir;
+};
+after(() => { for (const dir of madeFolders) fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); });
+
 function measure(steps) {
-  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'usage-')), 'run.jsonl');
+  const file = path.join(usageFolder(), 'run.jsonl');
   fs.writeFileSync(file, transcript(steps));
   return execFileSync(process.execPath, [SCRIPT, file], { encoding: 'utf8' });
 }
@@ -107,7 +115,7 @@ function modelRun(model, brief, turns, grabResults = []) {
     lines.push({ type: 'assistant', timestamp: '2026-12-05T10:00:20Z', message: { id: `${model}-g${i}`, model, usage: { input_tokens: 1, output_tokens: 0 }, content: [{ type: 'tool_use', id: `g${i}`, name: 'mcp__claude-in-chrome__javascript_tool', input: {} }] } });
     lines.push({ type: 'user', timestamp: '2026-12-05T10:00:21Z', message: { content: [{ type: 'tool_result', tool_use_id: `g${i}`, content: [{ type: 'text', text }] }] } });
   });
-  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'usage-')), `${model}.jsonl`);
+  const file = path.join(usageFolder(), `${model}.jsonl`);
   fs.writeFileSync(file, lines.map(l => JSON.stringify(l)).join('\n'));
   return file;
 }
