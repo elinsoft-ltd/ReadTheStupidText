@@ -4,7 +4,7 @@ Index of the plan. Every slice has its own file under `docs/plan/slices/`; the n
 
 ## Status
 
-Open slices only. Finished slices (755 rows) are in [slices-done](docs/plan/notes/slices-done.md); each slice's full record is its own file under `docs/plan/slices/`.
+Open slices only. Finished slices (760 rows) are in [slices-done](docs/plan/notes/slices-done.md); each slice's full record is its own file under `docs/plan/slices/`.
 
 ### Read The Stupid Text
 
@@ -14,7 +14,6 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
-| 798 | Test runs leave no folders in the temp folder | planned (2027-01-01) | | | [798](docs/plan/slices/798-dino-tests-remove-temp-folders.md) |
 
 ### Dino Reader
 
@@ -28,7 +27,6 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 | 789 | Dino: the book list lives in a database on the phone, filled by a small books API | in progress (5 parts): E built, not yet verified; A to D open, their waits are on the `Starts after` line of the slice file | #2923 | | [789](docs/plan/slices/789-dino-book-database-on-the-phone.md) |
 | 777 | Dino Plus: "The growing library" page, real savings, day-5 reminder | in progress: part A merged (#2935, 2026-12-31), not released; part B being built (draft #2940). Part A's two new Worker events: Workers Builds of `main` succeeded after its merge (0cf513e4b, 2027-01-01) | #2935, #2940 | | [777](docs/plan/slices/777-dino-plus-growing-library.md) |
 | 776 | Dino store: search in every story language, author pages, new rows and filters | planned (2026-12-30; 3 parts), none built; A and B have no outside wait (B follows A); C follows A and B and also needs Slice 775 part E (the only entry left on the `Starts after` line) | | | [776](docs/plan/slices/776-dino-store-search-authors-filters.md) |
-| 775 | Dino: new books on the child's shelf, the preview's end, the book page with offers and paperbacks | in progress (5 parts): all five merged, E (paperbacks) last (#2911); left: E7, fill the `paperbacks` table with the links already recorded (elinsoft-site `paperbackAsins`). B, C1e, D are in `dino-v1.152.4`, E in `dino-v1.152.5` (stores not read); the Worker route of B and the events of D are live (Workers Builds of 6a084ed51), and a build of `main` succeeded after E's merge (0cf513e4b). A1, A2 are checks in unverified.md | #2825, #2828, #2854, #2884, #2892, #2894, #2911 | | [775](docs/plan/slices/775-dino-shelf-preview-book-page.md) |
 | 773 | Dino: people who already have the free books keep them, and new users get two others | in progress: parts A, B, C merged; left: checks in unverified.md and your go for the free list change (C3) | #2814, #2815, #2818, #2912 | | [773](docs/plan/slices/773-dino-kept-free-books.md) |
 | 771 | Dino on Sonos: every book plays with Dino Plus, and each starts and ends with its name | in progress: parts A, B, C, E, F, G built and released (dino-v1.152.3 holds C and G); left: a counted play on the real Sonos (when the speaker is free; none counted yet), with a parser fix if skipped again. D3's page words, D4 and D5's rule-on cases are a Watch line (public phone stores) | #2795, #2796, #2801, #2807, #2823, #2835, #2838, #2849 | | [771](docs/plan/slices/771-dino-sonos-needs-dino-plus.md) |
 | 756 | Dino: usage counts say which campaign an install came from (Android through Google Play, iOS through Apple Ads; no ad tracker) | planned (part A (Android) merged as #2637 and public on Google Play in 1.150.18 (read 2026-12-31); its two after-release checks are in unverified.md and can be run now; left: part B (iOS, Apple Ads); needs owner: build it or skip it; the privacy copy is live, elinsoft-site PR 23) | #2637 | | [756](docs/plan/slices/756-dino-install-campaign.md) |
@@ -113,7 +111,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 - **Play sales report folders empty (re-read 2026-12-31):** ([Play Console, Users and permissions](https://play.google.com/console/u/0/developers/5892509739539100062/users-and-permissions), [full text](docs/plan/notes/2026-12-24-outstanding-detail.md), [full text](docs/plan/notes/2026-12-31-outstanding-detail.md))
 - **Fix, Dino release, Microsoft listing text, no slice yet:** `release-dino.yml` run 53040216746 failed only in `store-listing-text-check`: text not sent for it, pl, uk, ko, tr, ro, hi (the app version itself was committed; also runs 52961676290 and 52880327249). No run on `main` has succeeded since 52664401812 (2026-12-30 02:38Z). Run 52961676290's iPhone build also never started (no runner, also 52748132566). `dino-book-store-products.yml` run 52961659440 needs no fix: the workflow is gone (Slice 793). ([full text](docs/plan/notes/2026-12-31-outstanding-detail.md))
 - **Fix, `privacy-in-step.yml` run 53040209649 failed (2026-12-31), no slice yet:** "privacy page out of step with https://elinsoft.co.uk/dino/privacy: paragraph 3 differs". The live page and `site/dino/privacy.html`, compared afterwards, had the same text; cause not established.
-- Small review findings: 94 lines across 11 slices ([list](docs/plan/small-findings.md)).
+- Small review findings: 96 lines across 12 slices ([list](docs/plan/small-findings.md)).
 - **(Slice 511 item 5, re-read 2026-12-31)** ([slice](docs/plan/slices/511-dino-microsoft-store-submit-hides-error.md), [full text](docs/plan/notes/2026-12-31-outstanding-detail.md))
 - **(Slice 415 leftover)** Delete `alexa/skill-package/isps/subscription/dino_subscription_yearly.json` and `dino_subscription_yearly` in `worker/alexa-purchase.ts` line 19, with its tests in `worker/alexa.test.mjs`, and drop "or yearly" from `testingInstructions` in `alexa/skill-package/skill.json` line 39, and the comment at `worker/alexa-purchase.ts` line 2 (owner, 2026-12-10: no yearly plan on Alexa; the live skill already sells only monthly, read 2026-12-25). [slice](docs/plan/slices/415-dino-speaker-subscription-link.md)
 - **Dino store pictures (found by Slice 504; still so 2026-12-31):** the iPad 13 shot `4-language-ja` cuts its Japanese text card mid-line at the bottom, and the iPad 13 shots carry a small iPadOS resize mark in the bottom right corner. Look before the Slice 732 App Store send (dino-marketing `store-listings/screenshots/dino/ipad-13-captioned/`). ([slice](docs/plan/slices/504-dino-ages-1-to-9-and-apple-kids-category.md))
