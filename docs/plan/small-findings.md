@@ -6,6 +6,40 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 
 The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of-night-1230.md), part B.
 
+### Slice 777: Dino Plus: "The growing library" page, with real savings and a day-5 reminder
+
+- `src/Dino/DinoReader.App/Platforms/Windows/Purchases/WindowsPurchases.cs:219` Windows plan prices carry no amount, so the badge, the per-month line and the comparison never show there (reviews/s777a-high.md #5)
+- `.maestro/dino/dino-plus-page.yaml:122` the total check accepts either platform's total on both, and the book count check accepts any count (reviews/s777a-high.md #6)
+- `.maestro/dino/subscription-renew.yaml:265` the check that no trial words show sees only what is on screen (reviews/s777a-high.md #8)
+- `src/Dino/DinoReader.Core/PlusOffer.cs:170` a price with no decimals gets "." as the decimal mark unless it groups with "." (reviews/s777a-medium.md #1)
+- `src/Dino/DinoReader.Core/SubscriptionCard.cs:218` an Ended card with a trial-eligible answer says "You pay today", and iOS would start the trial (reviews/s777a-medium.md #2)
+- `src/Dino/DinoReader.Core/PlusOffer.cs:184` with more than 8 books the tiles can show other books than the first 8 in shop order (reviews/s777a-medium-3.md #1)
+- `src/Dino/DinoReader.App/Purchases/TrialReminderHost.cs:246` a tap during a refresh can lose the `opened` mark, so a later tap counts again (reviews/s777b-high.md #6)
+- `src/Dino/DinoReader.App/Purchases/TrialReminderHost.cs:209` the Android alarm's notice takes the phone's language, not the app language the person chose (reviews/s777b-high.md #7)
+- `src/Dino/DinoReader.App/Platforms/Android/TrialReminder.android.cs:131` the exported boot receiver lets another app force a refresh, which only works the reminder out again (reviews/s777b-high.md #8)
+- `src/Dino/DinoReader.App/Platforms/Android/TrialReminder.android.cs:113` a reschedule that lands while the alarm's receiver starts is cancelled by `ClearFired`; the next app start sets it again (reviews/s777b-medium.md #1)
+- `src/Dino/DinoReader.App/App.xaml.cs:213` a tap on the reminder while a grown-up already has the Store tab open does not open the Dino Plus page (reviews/s777b-full-high.md #2)
+- `src/Dino/DinoReader.App/Purchases/TrialReminderHost.cs:242` the calm "could not be set" line is marked as told before it shows, so it can be lost when the Store page is not there yet (reviews/s777b-full-high.md #3)
+- `src/Dino/DinoReader.App/Resources/Strings/Features/TrialReminder.it.resx:8` the Italian notice does not say by when to cancel (reviews/s777b-full-high.md #4)
+- `tests/Dino/DinoReader.Tests/TrialReminderTests.cs:498` the test for the order of the pretend Worker answer cannot fail (reviews/s777b-full-high.md #5)
+- `tests/Dino/DinoReader.Tests/TrialReminderTests.cs:96` the clock-change test never has the change between the trial's start and day 5 (reviews/s777b-full-high.md #6)
+- `tests/Dino/DinoReader.Tests/TrialReminderTests.cs:291` the tests cover the once-per-trial rule of each `trial_reminder` detail, not the sending itself (reviews/s777b-full-high.md #7)
+- `tests/Dino/DinoReader.Tests/TrialReminderTests.cs:107` the "due time not before the first payment" test never reaches that branch (reviews/s777b-full-high.md #8)
+- `tests/Dino/DinoReader.Tests/TrialReminderTests.cs:359` the "no English left" check looks only at the body's opening words (reviews/s777b-full-high.md #9)
+- `src/Dino/DinoReader.App/Platforms/Android/TrialReminder.android.cs:148` with only the reminder's own channel switched off, the post is saved and later counted as `shown` though no notice appeared (reviews/s777b-full-fix-medium.md #2)
+- `src/Dino/DinoReader.App/Purchases/TrialReminderHost.cs:219` on iOS, if the phone moved west and iOS refuses the moved reminder, the old saved one stays and a start between the old time and 10:00 in the new zone takes it as shown, so no reminder comes; possible fix: remove `SetKey` in that catch (reviews/s777b-zone-fix-medium.md #1)
+- `tools/phone/checks/trial-reminder-tap-closed.ps1:73` the "another start" step passes on an empty log; possible fix: wait for that start's plan line first (reviews/s777b-zone-fix-medium.md #2)
+- `tools/phone/checks/_trial-reminder.ps1:186` a phone check out of its time budget cannot run its clean-up (reviews/s777b-device-high.md #1)
+- `src/Dino/DinoReader.App/Purchases/TrialReminderHost.cs:123` the set-ahead hold is DEBUG only, so a VM check on the Release test package can fail falsely (reviews/s777b-device-high.md #2)
+- `tools/desktop-vm/checks/_trial-reminder.ps1:137` the VM checks pass when the reminder shows before its time (reviews/s777b-device-high.md #3)
+- `tools/desktop-vm/checks/_trial-reminder.ps1:32` trace lines are compared by time of day, so a run across midnight fails (reviews/s777b-device-high.md #4)
+- `tools/desktop-vm/checks/_trial-reminder.ps1:216` the Plus page check may pass with a line out of view (reviews/s777b-device-fix-medium.md #1)
+- `src/Dino/DinoReader.App/Platforms/Android/TrialReminder.android.cs:40` with only the reminder's own notification channel switched off on Android, the alarm is still set and no notice appears (reviews/s777b-privacy-medium.md #2)
+- `PRIVACY.md:255` (and `site/dino/privacy.html:223`) while a reminder waits, a clock or time-zone change also starts the app in the background; the texts name only the phone restart (reviews/s777b-boot-medium.md #1)
+- `tools/phone/checks/trial-reminder-reboot-trial.ps1:42` the check passes on the plan's log line, before the alarm is set or removed; the alarm itself was read by hand in the last run and was right (reviews/s777b-trial-fix-medium.md #2)
+- `tools/phone/test-phone-lib.ps1:787` a fixed 4 s wait in the set-phase log test can fail on a busy PC (reviews/s777b-trial-fix-medium.md #3)
+- The member sheet and the iOS trial line still read as renewing after a cancel, as before this part: they do not use `AutoRenewOff` (named in reviews/s777b-trial-fix-medium.md, outside its diff)
+
 ### Slice 801: Dino: the audio pack language always matches the language the book opens in (part C)
 
 - .github/scripts/check-hidden-packs.mjs:23 only three-part `minVersion` values are read; the Worker accepts 2 to 4, so such a value stops the run (reviews/s801c-high.md #2)
