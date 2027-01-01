@@ -2351,3 +2351,73 @@ test('Slice 808 C: the live size is one HEAD request to the public route, and an
     assert.equal(previewSizeOfLive({ id: B, version: 4 }, { run: fake('abc').run }), null);
     assert.equal(previewSizeOfLive({ id: B, version: Number.NaN }, { run: fake('5').run }), null);
 });
+
+// ---- Slice 806 A1: editions ----
+import { editionOf, editionStamp, editionUpload, filesDiffer, putEdition } from './publish-store-books.mjs';
+
+const EDITION_META = { version: 3, schemaVersion: 1, access: 'free', bytes: 10, hdBytes: 30, audio: { en: { version: 2, bytes: 5, 'Schema-version': 4, 'Compatibility-Schema-Versions': [2, 3], listenSeconds: 9 }, fa: { version: 1, bytes: 6 } } };
+
+test('Slice 806 A1: the edition name is the UTC time and sorts by time; the edition holds the versions, sounds and reader fields of meta.json', () => {
+    assert.equal(editionStamp('2027-01-01T21:13:30.123Z'), '20270101T211330Z');
+    assert.ok(editionStamp('2027-01-01T21:13:30Z') < editionStamp('2027-01-02T00:00:00Z'));
+    const edition = editionOf(JSON.stringify({ ...EDITION_META, title: 'never copied' }));
+    assert.deepEqual(edition, { editionFormat: 1, version: 3, formatVersion: 1, bytes: 10, hdBytes: 30, quickBytes: null, preview: null, audio: EDITION_META.audio });
+    assert.equal(editionOf('{"title":"no version"}'), null);
+});
+
+test('Slice 806 A1: a paid book\'s edition names its preview package and one preview sound per pack', () => {
+    const edition = editionOf(JSON.stringify({ ...EDITION_META, access: 'paid' }));
+    assert.deepEqual(edition.preview, { version: 3, audio: { en: 2, fa: 1 } });
+});
+
+test('Slice 806 A1: a new edition goes up before meta.json in every upload, and is a new file each time (nothing is overwritten)', () => {
+    withStore([{ id: A, version: 6 }], (root) => {
+        const sent = [];
+        const plan = planStoreUploads(readBuilt(root), []);
+        runUploads(plan, root, { put: (upload) => sent.push(upload.name), packageExists: () => false, now: () => '2027-01-01T21:13:30.000Z', editions: true });
+        const without = [];
+        withStore([{ id: B, version: 2 }], (other) => {
+            runUploads(planStoreUploads(readBuilt(other), []), other, { put: (upload) => without.push(upload.name), packageExists: () => false });
+        });
+        assert.equal(without.some((name) => name.startsWith('edition-')), false, 'off unless the pipeline asks for it');
+        assert.deepEqual(sent, ['cover.jpg', 'story-v6.dino', 'edition-20270101T211330Z.json', 'meta.json']);
+        assert.equal(JSON.parse(readFileSync(join(root, A, 'edition-20270101T211330Z.json'), 'utf8')).version, 6);
+    });
+});
+
+test('Slice 806 A1: a failure writing the edition never stops the publish: meta.json still goes up, one warning says so', () => {
+    withStore([{ id: A, version: 6 }], (root) => {
+        const sent = [];
+        const warnings = [];
+        const put = (upload) => { if (upload.name.startsWith('edition-')) throw new Error('bucket said no'); sent.push(upload.name); };
+        const result = putEdition({ id: A }, join(root, A), { put, warn: (line) => warnings.push(line) });
+        assert.equal(result, null);
+        assert.match(warnings[0], /edition of a+ not written/);
+        runUploads(planStoreUploads(readBuilt(root), []), root, { put: (upload) => { if (upload.name.startsWith('edition-')) throw new Error('no'); sent.push(upload.name); }, packageExists: () => false, editions: true });
+        assert.equal(sent.at(-1), 'meta.json');
+    });
+});
+
+test('Slice 806 A1: a refresh of credits or titles adds no edition; a new sound pack or reader field does', () => {
+    const live = JSON.stringify(EDITION_META);
+    assert.equal(filesDiffer(JSON.stringify({ ...EDITION_META, credits: 'new credit line', title: 'other' }), live), false);
+    assert.equal(filesDiffer(JSON.stringify({ ...EDITION_META, audio: { ...EDITION_META.audio, de: { version: 1, bytes: 3 } } }), live), true);
+    assert.equal(filesDiffer(JSON.stringify({ ...EDITION_META, audio: { ...EDITION_META.audio, fa: { version: 1, bytes: 6, 'Schema-version': 4, 'Compatibility-Schema-Versions': [3] } } }), live), true);
+    assert.equal(filesDiffer(JSON.stringify(EDITION_META), null), true);
+    withStore([{ id: A, version: 6 }], (root) => {
+        const sent = [];
+        const plan = planStoreUploads(readBuilt(root), [{ id: A, version: 6 }]);
+        const liveMeta = () => '{"version":6,"title":"an older title"}';
+        runMetaRefresh(plan, root, { put: (upload) => sent.push(upload.name), liveMeta, editions: true });
+        assert.equal(sent.some((name) => name.startsWith('edition-')), false, 'only a listing change: no edition');
+    });
+});
+
+test('Slice 806 A1: an edition is never copied to the public bucket', () => {
+    assert.equal(isPublicCopy({ name: 'edition-20270101T211330Z.json' }), false);
+    assert.equal(isPublicCopy({ name: 'story-v1.dino' }), true);
+});
+
+test('Slice 806 A1: the edition path is a file in the book folder, in the same key space as meta.json', () => {
+    assert.equal(editionUpload({ id: A }, '/s/a', '2027-01-01T21:13:30Z').key, `dinoreader/stories/${A}/edition-20270101T211330Z.json`);
+});

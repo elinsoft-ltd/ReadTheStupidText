@@ -225,6 +225,15 @@ test("an edition newer than the listed version is not chosen: its meta.json is n
   assert.equal(story.version, 1);
 });
 
+test("what meta.json says now is always a candidate: a stale edition file (a language short) never hides a newer sound", async () => {
+  const stale = editionJson(2, { en: pack(2, 4, [2, 3]) }); // written before the Farsi pack was added
+  const bucket = bucketWith({ [A]: NEW_A }, { [A]: { [E2]: stale } });
+  const db = await filledTables(bucket, sqliteD1(), T1);
+  const story = storyOf(await silent(() => list({ DOWNLOADS: bucket, STATS: db }, "/api/stories?schema=4")), A);
+  assert.deepEqual(Object.keys(story.audio), ["en", "fa"]);
+  assert.equal(story.version, 2);
+});
+
 // ---- the plan (A5, decisions 5 and 13) ----
 
 test("the needed schemas follow the minimums: all four today, two and up above 1.149.11, only the newest above 1.152.6", () => {

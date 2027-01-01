@@ -218,7 +218,7 @@ export async function readBack(args, { env = process.env, fetchFn = fetch, wait 
     // The Worker may answer from a list up to 5 minutes old (as `--verify` of publish-store-books.mjs allows for): a list with gaps is read again before it is called red.
     let found = [];
     for (let attempt = 1; attempt <= READ_BACK_TRIES; attempt++) {
-        found = previewReadBackProblems(liveFromApi(await fetchJson(env.STORE_API_URL || STORE_API_URL, fetchFn, wait)));
+        found = previewReadBackProblems(liveFromApi(await fetchJson(latestList(env), fetchFn, wait)));
         if (found.length === 0 || attempt === READ_BACK_TRIES) break;
         await wait(READ_BACK_WAIT_MS);
     }
@@ -226,6 +226,9 @@ export async function readBack(args, { env = process.env, fetchFn = fetch, wait 
 }
 
 // ---- reading the inputs ----
+
+/** Slice 806 A3: the newest books (a list with no schema would give the apps that send none their older editions). */
+const latestList = (env) => `${env.STORE_API_URL || STORE_API_URL}?schema=latest`;
 
 async function fetchJson(url, fetchFn, wait) {
   let last;
@@ -270,7 +273,7 @@ async function readInputs(args, env, fetchFn, wait, readBooks) {
   return {
     current: readCurrent(args),
     verdict: readerVerdictFrom(readFileSync(verdictPath, 'utf8')),
-    live: liveFromApi(liveFile ? readJsonFile(liveFile) : await fetchJson(env.STORE_API_URL || STORE_API_URL, fetchFn, wait)),
+    live: liveFromApi(liveFile ? readJsonFile(liveFile) : await fetchJson(latestList(env), fetchFn, wait)),
     minimums: await readMinimums(args, env, fetchFn, wait),
     exceptions: exceptionsFrom(readFileSync(valueOf(args, '--exceptions', EXCEPTIONS_FILE), 'utf8')),
     books: readBooks(),

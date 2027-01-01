@@ -53,7 +53,7 @@ import { keptSquareCover, squareCoverResponse } from "./sonos-art.ts";
 import { ReadFrom, SHARED_SCHEMA_VERSION, withTableEditions, carryWriterNames, isEntryShape, listFileExists, readListFile, readTableList, readTagCandidates, writeListFile, writerNamesOf } from "./book-list.ts";
 import type { ReadConstraint } from "./book-list.ts";
 import type { AuthorNames } from "./author-names.ts";
-import { CLIENT_HEADER, ListSource } from "./api-timing.ts";
+import { CLIENT_HEADER, COPY_HEADER, ListSource } from "./api-timing.ts";
 import { EDITION_FILE, Pick, choosable, heldOfEdition, labelVersionOf, newestSchemaIn, pickFor, readEditions, readReaderPlan, readersOfRequest, schemaRequestOf } from "./book-editions.ts";
 import type { BookPick, Edition, HeldFiles, ReaderPlan } from "./book-editions.ts";
 import type { ListSourceName } from "./api-timing.ts";
@@ -1185,6 +1185,23 @@ export function entryAsEdition(entry: StoryEntry, edition: Edition): StoryEntry 
   };
 }
 
+/** The state meta.json says now, as an edition: always the newest candidate, so a book's stored editions can only add older states, never hide the current one (even a stale edition file). */
+export function currentAsEdition(entry: StoryEntry): Edition {
+  const previewVersion = entry.heldPreview?.includes(entry.version) === true ? entry.version : null;
+  const audio = entry.audio ?? {};
+  const sounds = Object.entries(audio).filter(([language, pack]) => entry.heldPreviewAudio?.[language]?.includes(pack.version) === true).map(([language, pack]) => [language, pack.version] as const);
+  return {
+    id: "~current", version: entry.version, formatVersion: entry.meta.schemaVersion, bytes: entry.meta.bytes, hdBytes: entry.heldHd?.includes(entry.version) === true ? entry.meta.hdBytes : null,
+    quickBytes: entry.heldQuick?.includes(entry.version) === true ? entry.meta.quickBytes : null, preview: previewVersion === null ? null : { version: previewVersion, audio: Object.fromEntries(sounds) }, audio,
+  };
+}
+
+/** The editions a reader may get for a book, newest first: what meta.json says now, then the stored editions. Undefined (the book is left as it is) when the book has no stored edition. */
+function candidatesOf(entry: StoryEntry): readonly Edition[] | undefined {
+  const stored = choosable(entry);
+  return stored === undefined ? undefined : [currentAsEdition(entry), ...stored];
+}
+
 /** True when the edition says what the entry already says (same package and same sound pack versions): then the entry is kept whole, with its listening tracks and sizes. */
 function sameFiles(entry: StoryEntry, edition: Edition): boolean {
   const own = Object.entries(entry.audio ?? {});
@@ -1220,7 +1237,7 @@ async function listForReader(entries: readonly StoryEntry[], asked: ReturnType<t
     const key = `${asked.kind}:${readers.join(",")}`;
     const kept = listsBySchema.get(entries)?.get(key);
     if (kept !== undefined) return kept;
-    const picked = entries.flatMap((entry) => entryFor806(entry, pickFor(choosable(entry), readers), asked.kind === "schema"));
+    const picked = entries.flatMap((entry) => entryFor806(entry, pickFor(candidatesOf(entry), readers), asked.kind === "schema"));
     const unchanged = picked.length === entries.length && picked.every((entry, index) => entry === entries[index]);
     const made = unchanged ? entries : carryWriterNames(picked, writerNamesOf(entries));
     listsBySchema.set(entries, (listsBySchema.get(entries) ?? new Map()).set(key, made));
@@ -1589,9 +1606,27 @@ async function route(request: Request, bucket: R2Bucket, pathPrefix: string, ser
   const gate = await paidDenial(request, entry, segment, paid);
   if (gate instanceof Response) return gate;
   if (segment === PRINT_ACCESS_SEGMENT) return statusOnly(HTTP_OK); // Slice 408: the print app's check; Open (free book or switch off) and Passed both mean "may print"
-  if (gate === Gate.Passed) return serveFile(request, bucket, { entry, segment, audioLanguage }, privateServer(serve));
+  const copy = copyOf(entry, segment, audioLanguage, new URL(request.url));
+  if (gate === Gate.Passed) return withCopy(await serveFile(request, bucket, { entry, segment, audioLanguage }, privateServer(serve)), copy);
   const viaCdn = isCdnFile(entry, segment) ? cdnServer(serve, freeFiles ?? defaultFreeFiles) : serve;
-  return serveFile(request, bucket, { entry, segment, audioLanguage }, viaCdn);
+  return withCopy(await serveFile(request, bucket, { entry, segment, audioLanguage }, viaCdn), copy);
+}
+
+/** Slice 806 A: `newest` when the file asked for is the listed version, `older` when another version is asked for; null for a file with no version (cover, pictures) or a request with none. */
+function copyOf(entry: StoryEntry, segment: string, language: string | null, url: URL): "newest" | "older" | null {
+  const asked = requestedVersion(url);
+  if (typeof asked !== "number") return null;
+  if (segment === DOWNLOAD_SEGMENT || segment === PREVIEW_SEGMENT) return asked === entry.version ? "newest" : "older";
+  const listed = language === null ? undefined : entry.audio?.[language]?.version;
+  return (segment === AUDIO_SEGMENT || segment === LISTEN_SEGMENT || segment === PREVIEW_AUDIO_SEGMENT) && listed !== undefined ? (asked === listed ? "newest" : "older") : null;
+}
+
+/** The answer with the copy note the timer reads (one header, for the server's own row; nothing else changes). */
+function withCopy(response: Response, copy: "newest" | "older" | null): Response {
+  if (copy === null) return response;
+  const marked = new Response(response.body, response);
+  marked.headers.set(COPY_HEADER, copy);
+  return marked;
 }
 
 // ---- Slice 570: a free book's package and audio packs are read through the CDN (files.elinsoft.co.uk, the public bucket `dino-free-files`), never a paid book's ----
