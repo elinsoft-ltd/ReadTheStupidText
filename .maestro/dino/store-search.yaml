@@ -1,0 +1,99 @@
+# Slice 776 part A: the store's search (StoreSearchHomeOpen, StoreSearchAllOpen, StoreSearchPage, StoreSearchEntry, StoreSearchClear, StoreSearchBack, StoreSearchResults, StoreSearchStory). English app, the shop opened as a grown-up.
+# The search field on the home opens the search page; a word no book has shows the "nothing found" line and no result row; the clear button empties the field; a word at the start of a title ("three", as the flow
+# dino-store-story-language.yaml also reads the live store) shows a story row; Back leaves the search first and the store stays open (StoreHome is still there); the same field is on All books. The live store is on.
+# No text of the live list is asserted but the one word typed, which the other flow also relies on.
+# Not yet run on a device (the device stage runs it after the reviews). Screenshots: the search page with results.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK enter-grown-up ok
+appId: uk.sirous.dinoreader.dbg
+name: Store search finds a story and Back leaves it first
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: enter-grown-up
+      tab: store
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 60000
+- extendedWaitUntil:
+    visible:
+      id: StoreSearchHomeOpen
+    timeout: 30000
+- tapOn:
+    id: StoreSearchHomeOpen
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreSearchPage
+    timeout: 8000
+# A word no book has.
+- tapOn:
+    id: StoreSearchEntry
+- inputText: "zzzqqq"
+- extendedWaitUntil:
+    visible:
+      text: "Nothing found.*"
+    timeout: 8000
+- assertNotVisible:
+    id: StoreSearchStory
+# Clear empties the field and shows the hint again.
+- tapOn:
+    id: StoreSearchClear
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      text: "Type a story title.*"
+    timeout: 8000
+# The start of a title.
+- tapOn:
+    id: StoreSearchEntry
+- inputText: "three"
+- extendedWaitUntil:
+    visible:
+      id: StoreSearchStory
+    timeout: 30000
+- takeScreenshot: store-search-results
+# Back leaves the search; the store home is still there.
+- hideKeyboard
+- back
+- extendedWaitUntil:
+    notVisible:
+      id: StoreSearchPage
+    timeout: 8000
+- assertVisible:
+    id: StoreHome
+# The same field is on All books.
+- tapOn:
+    id: StoreAllBooks
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreSearchAllOpen
+    timeout: 15000
+- tapOn:
+    id: StoreSearchAllOpen
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreSearchPage
+    timeout: 8000
+- tapOn:
+    id: StoreSearchBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: AllBooksGrid
+    timeout: 8000
