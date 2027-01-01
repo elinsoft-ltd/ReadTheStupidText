@@ -1,7 +1,7 @@
 ### Slice 805 — Dino: the shelf holds only the books the family got, every other book lives in the Store
 **Product:** Dino
 
-*Built 2027-01-01, draft PR #2977, not merged: merges after Slice 801 part B (PR #2962). Priority 9 (owner).*
+*Built 2027-01-01, draft PR #2977, not merged; Slice 801 part B (PR #2962) is joined in (`df115b803`). Priority 9 (owner).*
 
 **Untried:** none
 
@@ -40,8 +40,6 @@ Slice 775 part C, released in `dino-v1.152.0`, puts every book of the store on t
 
 **Built (cloud batch 1, 2027-01-01):** Core `ShelfBooks.Own` replaces `Build`/`ShelfCover`/`ShelfTap`/`ShelfEver`; `ShelfListIndex` and `ShelfFirstPart` (Core) and `GalleryPage.ShelfFirstPart.cs` are deleted; `GalleryPage.ShelfPreview.cs` keeps only `ChildShelfBooks`; `StoryTile` lost `Cover`, "New" and the lock mark (XAML badges gone); `StoreClient.ShelfIndex.cs` keeps only the list moment and deletes `store-shelf.json` once at the first start (`DeleteLegacyShelfIndex`); `CoverFilesOnDisk`/`CoverOnDisk` removed; `shelf-new-books.yaml` rewritten and `ios-shelf-new-books.yaml` written (closes the plan.md line "The iPhone twin of `shelf-new-books.yaml` is not written": the index pass removes it); `paid-shelf-locked.ps1` needed no change (it reads the parents' shelf banners). Rules added to `src/Dino/DinoReader.App/CLAUDE.md` and `docs/analytics/events.md`. The cloud batch did not build `src/Dino/DinoReader.App` (MAUI) or the Windows head and did not run the flows; the device checks below came after.
 
-**Overlap:** Slice 801's app part (PR #2962) also changes `GalleryPage.ShelfPreview.cs`, `GalleryPage.xaml.cs`, `StoreClient.cs` and `StoryTile.cs`; whichever merges second brings in `main` first.
-
 #### Device checks (2027-01-01)
 
 - Android S21: `shelf-new-books.yaml` passed, including the restart with the store unreachable; `paid-shelf-locked`, `store-locked-shelf-buy` and `store-thank-you` passed.
@@ -49,6 +47,8 @@ Slice 775 part C, released in `dino-v1.152.0`, puts every book of the store on t
 - Android S21, start time with 29 test store books: not slower. Median first layout 2178 -> 2194 ms, shelf log 3006 -> 3019 ms, 6 cold starts each.
 - Windows VM: the shelf listed only the family's 2 books with 4 in the test store, also after an app restart with no network adapter. An unowned book previewed from its book page; the preview said it had no sound (not checked why).
 - iPhone simulator: the shelf rule and the preview from the Store passed once (run 53170847658, up to the preview).
+- After the join (S21, dev build `df115b803`): `closed-book-offline` and `shelf-new-books` (restart with the store offline) passed. After that restart the shelf showed Good Enough and The Tortoise and the Hare only, no store book, badge or price, both closed with the retry button (`reviews/805-shelf-final.png`). The iOS simulator, Windows VM and emulator were not run after the join.
+- Tests on `df115b803`: `dino-tests-1` 3059 passed (1 skipped), `dino-tests-2` 3271, `dino-tests-3` 3967; flow lint 361 flows, 0 findings. The other groups run as PR checks, which gate the merge.
 
 #### Changed while building
 
@@ -57,11 +57,24 @@ Slice 775 part C, released in `dino-v1.152.0`, puts every book of the store on t
 
 #### Merge order
 
-- After Slice 801 part B (PR #2962).
-- At that join: drop `tile.Cover is null &&` from `MarkClosed`; keep `IsClosed`/`IsDarkCover` in `StoryTile` without the removed `Cover` members; delete the `BookDoorWiringTests` line asserting `MarkClosed(tile)` in `GalleryPage.ShelfPreview.cs`.
-- Then a medium review covering the join and what came after the high review, then an Android check of closed books on the shelf.
+- Done: Slice 801 part B merged first and `df115b803` joined it (`MarkClosed` no longer reads the removed `Cover`, `StoryTile` has no `Cover` members, the `BookDoorWiringTests` line on `GalleryPage.ShelfPreview.cs` is gone, `ShelfIndexSourceTests` is out of `.claude/test-map.json`).
 
-*From review:* not recorded as per-finding lines: there is no findings file under `reviews/`. The cloud review (high, on `ce8a1117a`: 2 important, 6 small) and its triage are comments on PR #2977. Both important findings (#1 `MarkClosed` reads the removed `Cover`, #2 the `BookDoorWiringTests` line) exist only in the join with PR #2962 and are still open: they are the *Merge order* edits above.
+*From review:* cloud review, high, on `ce8a1117a` (2 important, both join findings); second review, medium, on `df115b803` (0 important, 5 small).
+
+review read: reviews/805-high.md findings 8/8 "a property this slice deletes"
+review read: reviews/805-medium.md findings 5/5 "only forbids names this change removed"
+
+- Applied #1, #2 and #3 (`reviews/805-high.md`) in the join commit `df115b803`; checked in `reviews/805-medium.md`.
+- Applied #5 (`reviews/805-medium.md`): this docs pass rewrote the stale line; there is no fixer report.
+- Skipped #4 (`reviews/805-high.md`): "has no caller now" - small, listed below, not fixed.
+- Skipped #5 (`reviews/805-high.md`): "Two more stale comments" - small, listed below, not fixed.
+- Skipped #6 (`reviews/805-high.md`): "nothing reads it" - small, listed below, not fixed.
+- Skipped #7 (`reviews/805-high.md`): "shows a book with two readable copies" - small, listed below, not fixed.
+- Skipped #8 (`reviews/805-high.md`): "passes on either title" - small, listed below, not fixed.
+- Skipped #1 (`reviews/805-medium.md`): "has no caller left" - small, listed below, not fixed.
+- Skipped #2 (`reviews/805-medium.md`): "only forbids names this change removed" - small, listed below, not fixed.
+- Skipped #3 (`reviews/805-medium.md`): "its comment names the removed shelf download" - small, listed below, not fixed.
+- Skipped #4 (`reviews/805-medium.md`): "is no longer shown anywhere" - small, listed below, not fixed.
 
 #### Small review findings (not fixed)
 
@@ -71,6 +84,11 @@ Slice 775 part C, released in `dino-v1.152.0`, puts every book of the store on t
 - src/Dino/DinoReader.App/GalleryPage.xaml.cs:957 the child's shelf shows one copy of a store id (PR #2977 cloud review #7)
 - tests/Dino/DinoReader.Tests/ShelfBooksTests.cs no new test for a dark cover with the new shelf list (PR #2977 cloud review #6)
 - .maestro/dino/shelf-new-books.yaml:57 the shelf assertion accepts either title, so it never proves a locked sold book stays hidden; the iOS twin too (PR #2977 cloud review #8)
+- src/Dino/DinoReader.App/NewBooks/NewBooksHandOff.cs:36 `BookPageHandOff` is dead: `Set` has no caller (reviews/805-medium.md #1)
+- tests/Dino/DinoReader.Tests/ShelfBooksTests.cs:78 the guard would miss a new store-list read in `GalleryPage.xaml.cs` (reviews/805-medium.md #2)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:870 the `ShelfFreeForSwap(bool)` overload is unused beyond the parameterless one and its comment is stale (reviews/805-medium.md #3)
+- src/Dino/DinoReader.App/Resources/Strings/AppResources.Preview.cs:16 `Preview_Unavailable` is no longer shown (reviews/805-medium.md #4)
+- tests/Dino/DinoReader.Tests/FirstBookSwitchTests.cs:233 `SlowLinkWatch_LeavesAFastDownloadAlone` failed once and passed on the unchanged rerun; its 40 ms watch with 250 ms real time is probably load-sensitive (inferred)
 
 #### Not yet verified
 
@@ -78,4 +96,6 @@ Slice 775 part C, released in `dino-v1.152.0`, puts every book of the store on t
 - [cloud] iPhone simulator: why the test books sometimes show only on the parents' shelf as "Locked".
 - [phone] Android: the parents' greyed view of a locked book was not looked at (the automated `paid-shelf-locked` check passed).
 - [phone] Windows VM: why the preview opened from the book page said it had no sound.
-- [session] A green `node .github/scripts/test-map.mjs run` on the final commit: not recorded; PR #2977's checks were still pending on `cde3a55e4` when this was written.
+- [phone] Android: a restart after the flow had turned the pretend store off showed an empty child shelf (log `shelf total=2 shown=0 lapsed=2`); seen once by hand, not investigated; probably the test state (pretend subscription gone), unconfirmed.
+- [cloud] iPhone simulator: not run after the join with Slice 801 part B.
+- [session] Windows VM and Android emulator: not run after the join with Slice 801 part B.
