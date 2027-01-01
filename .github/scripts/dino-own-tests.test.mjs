@@ -341,9 +341,9 @@ test('a shared interface pulls in its implementers only when it has a method wit
 });
 
 test('a shared file picked for Shared.Windows.Tests alone starts no dotnet test with an empty filter for the others', () => {
-    assert.equal(testCommand('shared', []), null);
-    assert.equal(testCommand('sharedwindows', []), null);
-    assert.match(testCommand('sharedwindows', ['Shared.Windows.Tests.A']), /Shared\.Windows\.Tests\.csproj --filter-class "Shared\.Windows\.Tests\.A"$/);
+    assert.equal(testArgs('shared', []), null);
+    assert.equal(testArgs('sharedwindows', []), null);
+    assert.deepEqual(testArgs('sharedwindows', ['Shared.Windows.Tests.A']), ['test', 'tests/Shared/Shared.Windows.Tests/Shared.Windows.Tests.csproj', '--filter-class', 'Shared.Windows.Tests.A']);
 });
 
 test('Windows-only classes are never run, and never reported as passed, on another system', (t) => {
