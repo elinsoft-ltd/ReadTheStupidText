@@ -32,6 +32,11 @@ public sealed class StoryActions(IStoryLibrary library, IServiceProvider service
 			return false; // Slice 384: the one place every read starts (shelf, resume, link, keyboard): a book the ended subscription locked is never opened
 		}
 
+		if (ClosedDoorOf(story) is not null)
+		{
+			return false; // Slice 801: the one door: a store book whose sound in the language it opens in is not on the phone opens in no way (shelf, playlist, resume, hooks)
+		}
+
 		mode.Lock(LockCloseDetail.Story); // Slice 774: a story opened to read locks the shelf (a preview a grown-up starts from the book page, and recording, go their own way and do not)
 		var reading = services.GetRequiredService<ReadingPage>();
 		reading.ReadOrigin = origin; // Slice 352: the read says where it started
@@ -39,6 +44,25 @@ public sealed class StoryActions(IStoryLibrary library, IServiceProvider service
 		reading.Load(story);
 		await navigation.PushAsync(reading);
 		return true;
+	}
+
+	/// <summary>Slice 801: why <paramref name="story"/> may not open now (<see cref="BookDoor"/>), or null when it may. A closed book asks for its sound again at once (a tap, a start or a reconnect is a reason to try).</summary>
+	public BookDoorReason? ClosedDoorOf(Story story)
+	{
+		var packs = services.GetRequiredService<ShelfAudioPacks>();
+		string language = packs.OpeningLanguage(story);
+		BookDoorAnswer door = packs.DoorOf(story, language);
+		if (door.Reason is not { } reason)
+		{
+			return null;
+		}
+
+		if (door.CanArrive && story.SourceId is { } id)
+		{
+			packs.Repair.OnBookOpened(id, [language]);
+		}
+
+		return reason;
 	}
 
 	/// <summary>Opens the Record intro on <paramref name="story"/> (Slice 111, Slice 279): every tap on Record starts there, with the words that apply to every recording, then the recording pages.</summary>

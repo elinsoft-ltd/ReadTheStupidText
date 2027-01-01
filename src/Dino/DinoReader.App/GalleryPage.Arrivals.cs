@@ -36,6 +36,7 @@ public partial class GalleryPage
 	private void WatchArrivals()
 	{
 		UnwatchArrivals();
+		_closedShown.Clear(); // Slice 801: a closed book is counted once per shelf visit
 		Background.Changed += OnBackgroundBooksChanged;
 		Background.Progressed += OnBookProgressed;
 		BookUpdating.Changed += OnBookUpdating;
@@ -58,7 +59,42 @@ public partial class GalleryPage
 	}
 
 	private IReadOnlyList<ArrivingBook> DarkCovers(IReadOnlyList<Story> stories) =>
-		ShelfArrivals.Dark(Background.Arrivals(), stories.Select(story => story.SourceId).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase));
+		ShelfArrivals.Dark(Background.Arrivals(), stories.Select(story => story.SourceId).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase), ClosedCovers(stories));
+
+	private readonly HashSet<string> _closedShown = new(StringComparer.Ordinal); // Slice 801: the (book, reason) pairs already counted as shown closed in this shelf visit
+
+	// Slice 801: the shelf books the one door rule keeps closed, from what the shelf already knows (no file, no network); each is counted once per visit when it is first drawn closed.
+	private IReadOnlyList<ArrivingBook> ClosedCovers(IReadOnlyList<Story> stories)
+	{
+		var packs = _services.GetRequiredService<ShelfAudioPacks>();
+		List<ArrivingBook> closed = [];
+		foreach (Story story in stories.Where(story => story.SourceId is not null))
+		{
+			if (packs.ClosedCoverOf(story.SourceId!, story.Language) is not { } found)
+			{
+				continue;
+			}
+
+			closed.Add(found.Cover);
+			if (_closedShown.Add($"{story.SourceId}/{found.Reason}"))
+			{
+				_services.GetRequiredService<UsageCounter>().Record(UsageEventName.BookClosed, story, BookDoorUsage.Detail(found.Reason, BookDoorUsage.Shown), packs.OpeningLanguage(story), count: packs.PackLanguagesOnPhone(story));
+			}
+		}
+
+		return closed;
+	}
+
+	// Slice 801: the sound of a book arrived, failed or the network moved: the dark covers on show redraw, and the tiles are built again only when a cover came or went.
+	private void RefreshClosedCovers()
+	{
+		List<string> shown = [.. _items.OfType<StoryTile>().Where(tile => tile.IsArriving).Select(tile => tile.Story.SourceId).OfType<string>()];
+		shown.ForEach(ArrivingCover.RefreshBook);
+		if (_lastShelfStories.Count > 0 && ShelfArrivals.Differ(DarkCovers(_lastShelfStories), shown))
+		{
+			BackgroundWork.Run(FallbackArea.Library, () => RequestShelfRefresh(true), FallbackReason.ShelfRebuildOther);
+		}
+	}
 
 	// A book whose pictures landed but whose sound still downloads stays dark: its own tile waits.
 	private static IReadOnlyList<Story> WithoutArriving(IReadOnlyList<Story> stories, IReadOnlyList<ArrivingBook> dark) =>
@@ -113,10 +149,48 @@ public partial class GalleryPage
 		if (!ArrivingCover.JustRetried)
 		{
 			UiUsage.Tap(UiControls.NotReady);
-			ArrivingCover.Shake(tile.Story.SourceId ?? string.Empty);
+			string id = tile.Story.SourceId ?? string.Empty;
+			if (CountClosedTap(id) is BookDoorReason.NewerApp)
+			{
+				return UpdateFromClosedBookAsync(id); // Slice 801: the sound exists only for a newer app: the grown-up gate, then the update
+			}
+
+			ArrivingCover.Shake(id);
 		}
 
 		return Task.CompletedTask;
+	}
+
+	// Slice 801: a tap on a dark cover of a shelf book the door keeps closed; it asks for the sound again (a tap is a reason to try) and counts with its reason. Null for a book on its way in the queue.
+	private BookDoorReason? CountClosedTap(string id)
+	{
+		var packs = _services.GetRequiredService<ShelfAudioPacks>();
+		if (packs.ClosedCoverOf(id) is not { } closed || _lastShelfStories.FirstOrDefault(story => string.Equals(story.SourceId, id, StringComparison.OrdinalIgnoreCase)) is not { } story)
+		{
+			return null;
+		}
+
+		if (BookDoorAnswer.Closed(closed.Reason).CanArrive)
+		{
+			packs.Repair.OnBookOpened(id, [packs.OpeningLanguage(id)]);
+		}
+
+		_services.GetRequiredService<UsageCounter>().Record(UsageEventName.BookClosed, story, BookDoorUsage.Detail(closed.Reason, BookDoorUsage.Tap), packs.OpeningLanguage(story), count: packs.PackLanguagesOnPhone(story));
+		return closed.Reason;
+	}
+
+	private async Task UpdateFromClosedBookAsync(string id)
+	{
+		if (_lastShelfStories.FirstOrDefault(story => string.Equals(story.SourceId, id, StringComparison.OrdinalIgnoreCase)) is { } story)
+		{
+			var packs = _services.GetRequiredService<ShelfAudioPacks>();
+			_services.GetRequiredService<UsageCounter>().Record(UsageEventName.BookClosed, story, BookDoorUsage.Detail(BookDoorReason.NewerApp, BookDoorUsage.Update), packs.OpeningLanguage(story), count: packs.PackLanguagesOnPhone(story));
+		}
+
+		if (await _gate.RequestAsync(Navigation, GateOrigin.Other)) // never skips the grown-up gate (the forced-update page does the same)
+		{
+			await StoreUpdater.StartUpdateAsync();
+		}
 	}
 
 	// Swaps what is staged, book by book, in the background and only while the shelf is free; what is left waits for the next time it is.

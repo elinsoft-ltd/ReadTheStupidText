@@ -450,6 +450,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private void OnShelfAudioChanged(object? sender, EventArgs e)
 	{
 		ApplyLanguageButton();
+		RefreshClosedCovers(); // Slice 801: a sound that landed or failed opens or re-draws a closed book's cover
 		BackgroundWork.Run(FallbackArea.Library, RequestShelfCheckAsync, FallbackReason.ShelfRebuildOther);
 	}
 
@@ -2637,7 +2638,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		await SwapsEndedAsync();
 		IReadOnlyList<Story> stories = await _library.ListAsync();
 		BookSales sales = _services.GetRequiredService<BookSales>();
-		List<ShelfEntry> shelf = [.. stories.Select(story => new ShelfEntry(story.Id, sales.IsLocked(story)))];
+		List<ShelfEntry> shelf = [.. stories.Select(story => new ShelfEntry(story.Id, sales.IsLocked(story) || _actions.ClosedDoorOf(story) is not null))]; // Slice 801: a closed book is passed over like a locked one
 		PlaylistState state = await _services.GetRequiredService<PlaylistStore>().LoadAsync();
 		Playlist playlist = state.WithBuiltIn(AppResources.Playlists_AllBooksName, shelf).FirstOrDefault(now => now.Id == tapped.Id) ?? tapped;
 		var reading = new PlaylistReading(playlist, PlaylistRules.PlayableIds(playlist, shelf));

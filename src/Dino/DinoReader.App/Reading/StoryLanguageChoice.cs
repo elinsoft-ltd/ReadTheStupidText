@@ -191,9 +191,37 @@ public partial class ReadingPage
 		}
 	}
 
+	// Slice 801: a switch to a language whose sound is not on the phone (nothing on its way, none listed, a sound only a newer app can take) changes nothing; one that can still arrive is asked for again.
+	private bool ClosedInLanguage(Story story, string language)
+	{
+		var packs = _services.GetRequiredService<ShelfAudioPacks>();
+		if (packs.DoorOf(story, language).Reason is not { } reason)
+		{
+			return false;
+		}
+
+		if (BookDoorAnswer.Closed(reason).CanArrive && story.SourceId is { } id)
+		{
+			packs.Repair.OnBookOpened(id, [language]);
+		}
+
+		_usage.Record(UsageEventName.BookClosed, story, BookDoorUsage.Detail(reason, BookDoorUsage.Tap), language, count: packs.PackLanguagesOnPhone(story));
+		return true;
+	}
+
 	// remember = false is the "Read in {0}" button of the sound card (Slice 360): this reading only, the child's stored pick is left alone.
 	private async Task SwitchLanguageAsync(Story story, string language, bool restart, bool remember = true, Func<bool>? mayStart = null)
 	{
+		if (_preview is null && ClosedInLanguage(story, language))
+		{
+			if (restart && _session.State == SessionState.Paused)
+			{
+				_session.Resume(counted: false); // Slice 801: the book stays in the language it had
+			}
+
+			return;
+		}
+
 		int sentence = DemoFirstSentence() ?? Math.Max(0, _session.CurrentSentence); // Slice 362: the demo page always restarts at its first sentence
 		if (remember)
 		{

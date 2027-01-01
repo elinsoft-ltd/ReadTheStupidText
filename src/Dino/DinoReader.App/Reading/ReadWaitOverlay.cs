@@ -86,12 +86,29 @@ public partial class ReadingPage
 			return null;
 		}
 
+		RecordBookClosedEnd(waitingBook, result);
+		if (result.Closed is not null)
+		{
+			return null; // Slice 801: a closed book is never read without its sound (no network, Cancel, a failed download, a sound only a newer app takes): the page stays as it was
+		}
+
 		if (result.MissesPack && _story is { } book)
 		{
 			ReportMissingOnPlay(book, ReadIn(book)); // the read goes on without the sound it should have had
 		}
 
 		return _packWaiter.Sentence;
+	}
+
+	// Slice 801: how a wait in a closed book ended: the sound arrived, or the book stays closed for the reason the look gave (the demo read is not counted, like every reading count).
+	private void RecordBookClosedEnd(Story book, PackWaitResult result)
+	{
+		BookDoorReason? reason = result.Closed ?? (result.End == PackWaitEnd.Installed && result.Waited ? BookDoorReason.Coming : null);
+		if (reason is { } why && DemoReadCounting.Counts(UsageEventName.BookClosed, _demoRead))
+		{
+			string stage = BookDoorUsage.StageOf(result.End, overtaken: false);
+			_usage.Record(UsageEventName.BookClosed, book, BookDoorUsage.Detail(why, stage), ReadIn(book), count: _services.GetRequiredService<ShelfAudioPacks>().PackLanguagesOnPhone(book));
+		}
 	}
 
 	private bool PackWaitOvertaken => _readRequests != _packWaitRequest || _session.StartRequests != _packWaitSessionStarts;

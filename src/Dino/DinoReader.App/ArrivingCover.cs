@@ -117,7 +117,8 @@ internal sealed class ArrivingCover : Grid
 			return;
 		}
 
-		ArrivingBook? book = IPlatformApplication.Current?.Services.GetService<StoreClient>()?.Background.ArrivalOf(bookId);
+		ArrivingBook? book = IPlatformApplication.Current?.Services.GetService<StoreClient>()?.Background.ArrivalOf(bookId)
+			?? IPlatformApplication.Current?.Services.GetService<ShelfAudioPacks>()?.ClosedCoverOf(bookId)?.Cover; // Slice 801: a shelf book the door keeps closed wears the same dark cover
 		Build();
 		_clock.Percent = book?.Percent ?? CoverProgress.Full; // out of the queue: its own tile takes this place in a moment
 		_face!.Invalidate();
@@ -184,6 +185,10 @@ internal sealed class ArrivingCover : Grid
 		if ((BindingContext as StoryTile)?.Story.SourceId is { } bookId)
 		{
 			IPlatformApplication.Current?.Services.GetService<StoreClient>()?.Background.Retry(bookId);
+			if (IPlatformApplication.Current?.Services.GetService<ShelfAudioPacks>() is { } packs && packs.ClosedCoverOf(bookId) is not null)
+			{
+				packs.Repair.OnBookOpened(bookId, [packs.OpeningLanguage(bookId)]); // Slice 801: the retry badge of a closed shelf book asks for its sound again
+			}
 		}
 
 		return Task.CompletedTask;

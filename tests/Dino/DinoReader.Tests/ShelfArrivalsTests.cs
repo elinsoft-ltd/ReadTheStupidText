@@ -83,6 +83,31 @@ public class ShelfArrivalsTests
     }
 
     [Fact]
+    public void A_shelf_book_the_door_keeps_closed_is_a_dark_cover_after_the_queued_ones_and_once_only_Slice801()
+    {
+        HashSet<string> shelf = new(["a", "b", "c"], StringComparer.OrdinalIgnoreCase);
+        ArrivingBook[] closed = [Book("b", QueuedBookState.Failed), Book("a"), Book("zzz")]; // "zzz" is not on the shelf: the door rule speaks only of shelf books
+
+        Assert.Equal(["a", "b"], Ids(ShelfArrivals.Dark([Book("a", QueuedBookState.Downloading)], shelf, closed)));
+        Assert.Equal(["b", "a"], Ids(ShelfArrivals.Dark([], shelf, closed)));
+    }
+
+    [Theory]
+    [InlineData(BookDoorReason.Coming, 0, QueuedBookState.Queued, 0)]
+    [InlineData(BookDoorReason.Coming, 35, QueuedBookState.Downloading, 35)]
+    [InlineData(BookDoorReason.Failed, 35, QueuedBookState.Failed, 0)]
+    [InlineData(BookDoorReason.Offline, 0, QueuedBookState.Failed, 0)]
+    [InlineData(BookDoorReason.NewerApp, 35, QueuedBookState.Queued, 0)]
+    [InlineData(BookDoorReason.NotListed, 0, QueuedBookState.Queued, 0)]
+    public void A_closed_cover_stands_as_the_reason_says_Slice801(BookDoorReason reason, int percent, QueuedBookState state, int shownPercent)
+    {
+        ArrivingBook cover = ShelfArrivals.ClosedCover(Book("a").Item, reason, percent);
+
+        Assert.Equal(state, cover.State);
+        Assert.Equal(shownPercent, cover.Percent);
+    }
+
+    [Fact]
     public void The_shelf_is_built_again_only_when_a_dark_cover_comes_or_goes()
     {
         Assert.False(ShelfArrivals.Differ([Book("b"), Book("a", QueuedBookState.Failed)], ["b", "a"]));

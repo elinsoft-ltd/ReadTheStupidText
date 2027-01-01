@@ -121,6 +121,21 @@ public sealed class ShelfAudioPacks
 		return PackExpectation.For(listed, _store.LiveListingRead, true, language, own, StoryLanguages.Current().Main, rejected);
 	}
 
+	/// <summary>Slice 801: the language a book opens in: the child's pick when the phone holds the book's sound in it, else the main language. Reads the snapshot only.</summary>
+	public string OpeningLanguage(Story book) => book.SourceId is { } id ? OpeningLanguage(id) : StoryLanguages.Current().Main;
+
+	/// <summary>Slice 801: the same by the book's store id.</summary>
+	public string OpeningLanguage(string id)
+	{
+		string main = StoryLanguages.Current().Main;
+		string pick = StoryLanguages.Pick();
+		return OffersBook(pick, main, id) ? pick : main;
+	}
+
+	/// <summary>Slice 801 (analytics): how many of the family's languages have this book's sound on the phone. Reads the snapshot only.</summary>
+	public int PackLanguagesOnPhone(Story book) =>
+		book.SourceId is { } id ? StoryLanguages.Current().All.Select(BundledTranslations.Key).Distinct().Count(language => HasPack(language, id)) : 0;
+
 	/// <summary>Slice 360: the family languages and the book's own (Slice 720 D2; cancelled ones left out) in which this store book's pack is expected and not on the phone, read from the pack folders (a few small folder listings). Opening the book tries these at once.</summary>
 	public IReadOnlyList<string> MissingExpectedLanguages(Story book)
 	{
@@ -290,20 +305,31 @@ public sealed class ShelfAudioPacks
 	/// Slice 801: the one door rule (<see cref="BookDoor"/>) for a shelf book in a reading language, from what the shelf already knows: the list in memory, the installed-packs snapshot, the repair log and the network flag. It reads no file
 	/// and asks no server, so the shelf may ask it for every tile. <paramref name="soundOnPhone"/> is given by a caller that has just looked at the disk.
 	/// </summary>
-	public BookDoorAnswer DoorOf(Story book, string language, bool? soundOnPhone = null)
+	public BookDoorAnswer DoorOf(Story book, string language, bool? soundOnPhone = null) =>
+		book.SourceId is { } id ? DoorOfBook(id, book.Language, language, soundOnPhone) : BookDoorAnswer.Open; // an own or imported book has no store sound
+
+	/// <summary>Slice 801: the dark cover a closed shelf book wears (its reason and how far its sound is), or null when its door is open or the phone knows no list entry to draw it from.</summary>
+	public (BookDoorReason Reason, ArrivingBook Cover)? ClosedCoverOf(string id, string? bookLanguage = null)
 	{
-		if (book.SourceId is not { } id)
+		string language = OpeningLanguage(id);
+		if (DoorOfBook(id, bookLanguage, language, null).Reason is not { } reason || _store.ListedItem(id) is not { } item)
 		{
-			return BookDoorAnswer.Open; // an own or imported book has no store sound
+			return null;
 		}
 
+		int percent = _store.Packs.PercentOnItsWay(id, BundledTranslations.Key(language)) ?? 0;
+		return (reason, ShelfArrivals.ClosedCover(item, reason, percent));
+	}
+
+	private BookDoorAnswer DoorOfBook(string id, string? bookLanguage, string language, bool? soundOnPhone)
+	{
 		string key = BundledTranslations.Key(language);
 		StoreItem? listed = _store.ListedItem(id);
-		string? own = _opened.OwnLanguageOf(id) ?? book.Language ?? listed?.Language;
+		string? own = _opened.OwnLanguageOf(id) ?? bookLanguage ?? listed?.Language;
 		bool ownLanguage = own is not null && BundledTranslations.Key(own) == key; // the package carries the book's own language
 		bool onPhone = soundOnPhone ?? HasPack(language, id);
 		bool rejected = listed?.AudioIn(language) is { } pack && PackFitCheck.IsRejected(id, key, pack.Version);
-		bool failed = Repair.EntryOf(id, language)?.LastOutcome == PackOutcome.Failed;
+		bool failed = Repair.EntryOf(id, language)?.LastOutcome is PackOutcome.Failed or PackOutcome.Missing404;
 		bool online = Repair.ViewOf(id, language, null, PackExpectationKind.Expected, installed: false).Kind != PackSoundKind.NoInternet;
 		bool listKnown = listed is not null || _store.LiveListingRead || _store.HasKnownListing;
 		return BookDoor.Of(new BookDoorLook(true, WhollyFamilyRecorded: false, onPhone || ownLanguage, listKnown, listed, key, rejected, failed, online));
