@@ -168,13 +168,39 @@ public sealed class BookDatabaseTests : IDisposable
     {
         var db = new BookDatabase(DbPath);
         db.Write(Whole(Book("a", T0)));
-        Assert.Equal(["a"], db.Ids(BookDatabase.FilesToFetchSql, (int)BookFileKind.Sound, "en").Concat(db.ReadBook("a")!.Files.Where(f => f.NeedsDownload).Select(_ => "a")).Distinct());
+        Assert.Equal(["a"], db.Ids(BookDatabase.FilesToFetchSql, (int)BookFileKind.Sound, "en"));
 
         db.MarkFileHeld("a", BookFileKind.Sound, "en", T0);
 
         BookFileRow sound = db.ReadBook("a")!.Files.Single(f => f.Kind == BookFileKind.Sound);
         Assert.False(sound.NeedsDownload);
         Assert.True(sound.PhoneModified is { } held && held == T0);
+        Assert.Empty(db.Ids(BookDatabase.FilesToFetchSql, (int)BookFileKind.Sound, "en"));
+    }
+
+    [Fact]
+    public void WritingABookAgain_KeepsTheCopiesThePhoneHolds()
+    {
+        var db = new BookDatabase(DbPath);
+        db.Write(Whole(Book("a", T0)));
+        db.MarkFileHeld("a", BookFileKind.Sound, "en", T0);
+
+        db.Write(new BookListWrite([Book("a", T0)], [], null, ReplaceAll: false));
+        Assert.Empty(db.Ids(BookDatabase.FilesToFetchSql, (int)BookFileKind.Sound, "en"));
+
+        db.Write(new BookListWrite([Book("a", T0.AddDays(1))], [], null, ReplaceAll: false));
+        Assert.Equal(["a"], db.Ids(BookDatabase.FilesToFetchSql, (int)BookFileKind.Sound, "en"));
+    }
+
+    [Fact]
+    public void AChangesOnlyWrite_IntoAListWithNoStateWritesNothing()
+    {
+        var db = new BookDatabase(DbPath);
+
+        db.Write(new BookListWrite([Book("a", T0)], [], new BookListState(T0, ["en"]), ReplaceAll: false));
+
+        Assert.Equal(0, db.Count());
+        Assert.Null(db.ReadState());
     }
 
     private static void AssertIndexed(BookDatabase db, string sql, params object[] args)

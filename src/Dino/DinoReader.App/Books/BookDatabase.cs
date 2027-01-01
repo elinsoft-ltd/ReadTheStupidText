@@ -28,7 +28,7 @@ public sealed class BookDatabase(string path)
     internal const string ByLanguageSql = "SELECT id FROM book WHERE original_language = ? ORDER BY added_at, id";
     internal const string ByAgeSql = "SELECT id FROM book WHERE age_min <= ? ORDER BY age_min, id";
     internal const string ByLinkSql = "SELECT book_id FROM book_link WHERE kind = ? AND value = ? ORDER BY book_id";
-    internal const string FilesToFetchSql = "SELECT book_id FROM book_file WHERE kind = ? AND language = ? AND server_modified <> phone_modified ORDER BY book_id";
+    internal const string FilesToFetchSql = "SELECT book_id FROM book_file WHERE kind = ? AND language = ? AND (phone_modified IS NULL OR server_modified <> phone_modified) ORDER BY book_id";
 
     private static readonly string[] Schema =
     [
@@ -169,7 +169,17 @@ public sealed class BookDatabase(string path)
         {
             BusyTimeout = TimeSpan.FromSeconds(BusySeconds),
         };
-        connection.ExecuteScalar<string>("PRAGMA journal_mode = WAL");
+        try
+        {
+            connection.ExecuteScalar<string>("PRAGMA journal_mode = WAL");
+        }
+        catch
+        {
+            // no-fallback: the handle is closed before the error goes on, so a damaged file can be deleted on Windows too
+            connection.Dispose();
+            throw;
+        }
+
         return connection;
     }
 
@@ -188,6 +198,12 @@ public sealed class BookDatabase(string path)
 
     private void WriteRows(SQLiteConnection connection, BookListWrite write)
     {
+        // A changes-only write into a list with no saved state (a file that was just made again) would leave a few books and a new asOf: write nothing, the next read is a whole one.
+        if (!write.ReplaceAll && connection.ExecuteScalar<int>("SELECT COUNT(*) FROM list_state") == 0)
+        {
+            return;
+        }
+
         if (write.ReplaceAll)
         {
             foreach (string table in new[] { "book_file", "book_link", "book_text", "book" })
@@ -199,8 +215,9 @@ public sealed class BookDatabase(string path)
         write.RemovedIds.ToList().ForEach(id => DeleteBook(connection, id));
         foreach (BookRow book in write.Books)
         {
+            Dictionary<(int Kind, string Language), long> held = HeldDates(connection, book.Id);
             DeleteBook(connection, book.Id);
-            InsertBook(connection, book);
+            InsertBook(connection, book, held);
         }
 
         if (write.State is { } state)
@@ -221,7 +238,12 @@ public sealed class BookDatabase(string path)
         connection.Execute("DELETE FROM book WHERE id = ?", id);
     }
 
-    private static void InsertBook(SQLiteConnection connection, BookRow b)
+    /// <summary>The server dates of the copies the phone holds for one book, so writing the book again keeps them (a book may come twice).</summary>
+    private static Dictionary<(int Kind, string Language), long> HeldDates(SQLiteConnection connection, string id) =>
+        connection.Query<FileEntity>("SELECT kind AS Kind, language AS Language, phone_modified AS PhoneTicks FROM book_file WHERE book_id = ? AND phone_modified IS NOT NULL", id)
+            .ToDictionary(f => (f.Kind, f.Language), f => f.PhoneTicks!.Value);
+
+    private static void InsertBook(SQLiteConnection connection, BookRow b, Dictionary<(int Kind, string Language), long> held)
     {
         connection.Execute(
             "INSERT INTO book (id, original_language, added_at, sale, product_id, price_group, price_product_id, age_min, age_max, pages, minutes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -240,7 +262,8 @@ public sealed class BookDatabase(string path)
         {
             connection.Execute(
                 "INSERT INTO book_file (book_id, kind, language, server_modified, bytes, reader_format, phone_modified) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                b.Id, (int)f.Kind, f.Language, f.ServerModified.UtcTicks, f.Bytes, f.ReaderFormat, f.PhoneModified?.UtcTicks);
+                b.Id, (int)f.Kind, f.Language, f.ServerModified.UtcTicks, f.Bytes, f.ReaderFormat,
+                f.PhoneModified?.UtcTicks ?? (held.TryGetValue(((int)f.Kind, f.Language), out long ticks) ? ticks : null));
         }
     }
 
