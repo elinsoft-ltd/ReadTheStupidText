@@ -34,8 +34,8 @@ internal static partial class TrialReminderPlatform
 
 	private static AlarmManager Alarms => (AlarmManager)Context.GetSystemService(Context.AlarmService)!;
 
-	public static partial async Task<bool> PhoneAllowsAsync() =>
-		await Permissions.CheckStatusAsync<Permissions.PostNotifications>() == PermissionStatus.Granted && Manager.AreNotificationsEnabled();
+	// AreNotificationsEnabled is false when the person refused the permission (Android 13 and up) or switched the app's notifications off; it never asks (only the new-books page and the Settings switch do).
+	public static partial Task<bool> PhoneAllowsAsync() => Task.FromResult(Manager.AreNotificationsEnabled());
 
 	private static PendingIntent? AlarmIntent(PendingIntentFlags extra)
 	{
