@@ -52,13 +52,8 @@ public sealed class PagePictureSwap
 		List<Image> images = ImagesOf(content);
 		bool mine = _current is not null && layer.Children.Contains(_current);
 		Unwatch();
-		if (!mine)
-		{
-			_rules.EndModeChange(); // nothing of ours is on screen to keep
-		}
-
 		LayoutChange change = mine ? PageSwap.Classify(_layout.Width, _layout.Height, layout.Width, layout.Height) : LayoutChange.Far;
-		bool keep = _rules.Begin(page, images.Count > 0, change, _clock.ElapsedMilliseconds);
+		bool keep = _rules.Begin(page, images.Count > 0, change, _clock.ElapsedMilliseconds, oldOnScreen: mine); // nothing of ours on screen: nothing to keep
 		int generation = _rules.Generation;
 		if (keep)
 		{

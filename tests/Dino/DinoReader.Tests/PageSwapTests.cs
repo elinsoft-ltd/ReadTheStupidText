@@ -333,7 +333,26 @@ public class PageSwapTests
         PageSwap swap = Shown();
         swap.MarkModeChange();
         Assert.True(swap.Begin(0, true, LayoutChange.Far, 0));
+        swap.EndModeChange(); // the layout was adopted
         Assert.False(swap.Begin(0, true, LayoutChange.Far, 50)); // a rotation after it swaps at once
+    }
+
+    [Fact]
+    public void A_draw_by_the_old_renderer_does_not_spend_the_mode_change()
+    {
+        PageSwap swap = Shown();
+        swap.MarkModeChange();
+        swap.Begin(1, true, LayoutChange.Same, 0); // a page turn while the new layout composes
+        Assert.True(swap.ModeChangePending);
+        Assert.True(swap.Begin(1, true, LayoutChange.Far, 10)); // the adopting draw still holds
+    }
+
+    [Fact]
+    public void A_mode_change_keeps_nothing_when_nothing_of_ours_is_on_screen()
+    {
+        PageSwap swap = Shown();
+        swap.MarkModeChange();
+        Assert.False(swap.Begin(0, true, LayoutChange.Far, 0, oldOnScreen: false));
     }
 
     [Fact]
@@ -343,6 +362,8 @@ public class PageSwapTests
         swap.MarkModeChange(); // a relayout superseded or run twice draws nothing in between
         Assert.True(swap.ModeChangePending);
         Assert.True(swap.Begin(0, true, LayoutChange.Far, 0));
+        Assert.True(swap.ModeChangePending); // spent only when the layout is adopted
+        swap.EndModeChange();
         Assert.False(swap.ModeChangePending);
     }
 

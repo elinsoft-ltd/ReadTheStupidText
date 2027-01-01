@@ -74,12 +74,12 @@ public sealed class PageSwap
     /// False: the old page goes at once. Either way the swap of any earlier turn is over. A kept redraw of the page whose turn is still pending
     /// keeps that turn's start time, so the hold never adds up.
     /// </summary>
-    public bool Begin(int page, bool hasPicture, LayoutChange change, long nowMilliseconds)
+    public bool Begin(int page, bool hasPicture, LayoutChange change, long nowMilliseconds, bool oldOnScreen = true)
     {
         Generation++;
+        // A mode change holds until the layout it started is adopted (EndModeChange), not for any draw: the old renderer may still draw while the new one composes.
         bool near = change == LayoutChange.Close || (change == LayoutChange.Same && page != _shownPage) || _modeChanged;
-        _modeChanged = false; // the first draw after a mode change is the only one it holds for
-        bool keep = near && hasPicture && _shownHasPicture;
+        bool keep = near && hasPicture && _shownHasPicture && oldOnScreen;
         bool sameTurn = keep && _pending && page == _shownPage;
         _shownPage = page;
         _shownHasPicture = hasPicture;
@@ -96,8 +96,8 @@ public sealed class PageSwap
     }
 
     /// <summary>
-    /// The reading mode changed (Slice 822): the first <see cref="Begin"/> that follows keeps the old page until the new picture is there, although the picture card changes size a lot.
-    /// It holds until that draw, so a relayout that is superseded or skipped loses nothing; <see cref="EndModeChange"/> spends it when the layout was adopted.
+    /// The reading mode changed (Slice 822): the draw of the new layout keeps the old page until the new picture is there, although the picture card changes size a lot.
+    /// It holds until <see cref="EndModeChange"/> (the layout was adopted), so a relayout that is superseded or skipped, or a draw by the old renderer meanwhile, loses nothing.
     /// </summary>
     public void MarkModeChange() => _modeChanged = true;
 
