@@ -9,7 +9,7 @@
 
 **Analytics:** none: no screen changes; the crash already goes to the crash count.
 
-**Touches:** `src/Dino/DinoReader.App/Platforms/Windows/DinoKeyboard.cs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/App.xaml.cs` (under 20 lines), `tools/desktop-vm/checks/dino-gate.ps1` (over 20 lines), `src/Dino/DinoReader.App/App.xaml.cs` (under 20 lines), `src/Dino/DinoReader.Core/AfterActivation.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/AfterActivationTests.cs` (under 20 lines), `tools/desktop-vm/checks/dino-gate-focus.ps1` (over 20 lines)
+**Touches:** `src/Dino/DinoReader.App/Platforms/Windows/DinoKeyboard.cs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/App.xaml.cs` (under 20 lines), `tools/desktop-vm/checks/dino-gate.ps1` (over 20 lines), `src/Dino/DinoReader.App/App.xaml.cs` (under 20 lines), `src/Dino/DinoReader.Core/AfterActivation.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/AfterActivationTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/LockVisitTests.cs` (10 lines), `tools/desktop-vm/checks/dino-gate-focus.ps1` (over 20 lines)
 
 **Kind:** bug
 
