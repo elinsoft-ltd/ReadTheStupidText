@@ -19,6 +19,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 810 | Dino: sideways, the free preview's buttons never cover the first line | planned (2027-01-01) | | | [810](docs/plan/slices/810-dino-sideways-preview-bar-covers-words.md) |
 | 806 | Dino: every app version you still allow keeps the newest books, sounds and previews it can read | planned (2027-01-01, 3 parts); each part's wait is on the `Starts after` line of the slice file | | | [806](docs/plan/slices/806-dino-book-copies-per-reader-schema.md) |
 | 805 | Dino: the shelf holds only the books the family got, every other book lives in the Store | planned (2027-01-01), priority 9 (owner) | | | [805](docs/plan/slices/805-dino-shelf-only-the-familys-books.md) |
 | 801 | Dino: a book's sound always downloads in the language the book opens in (German phone, silent books) | in progress (2027-01-01): owner answered; part A merged (#2959, record #2965) and its store list is live (run 53120397061: readers 2 and 3 hide no pack, reader 1 hides 39); part C merged (#2966, #2969); part B (a book stays closed until its sound is on the phone) being built (draft #2962) | #2959, #2962, #2965, #2966, #2969 | | [801](docs/plan/slices/801-dino-books-silent-wrong-audio-language.md) |
@@ -96,7 +97,6 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 
 - **Two findings from shipping books, no slice yet:** Alexa takes small title words as a book; one slow answer stops a store upload. ([detail](docs/plan/notes/2027-01-01-book-ship-findings.md))
 - **Slice 804 (read 2027-01-01):** B's bucket probe and read-back step have not run in `dino-store.yml`; run 53173501977 (A's code) sent preview files before `meta.json` for its one book. Worker not read live. ([slice](docs/plan/slices/804-dino-preview-keeps-its-sound.md))
-- **Dino free preview, no slice yet (found by Slice 808):** sideways the top bar and language switch cover the first line; a tall phone's upright view cuts the picture's sides. ([slice](docs/plan/slices/808-dino-preview-keeps-its-pictures.md))
 - **Dino on Windows crashed once in 3 probe runs with Narrator on, no slice yet (2027-01-01):** `InvalidOperationException: Window was already deactivated`, cause not known. Board card `readthestupidtext/bug-dino-win-window-deactivated`; evidence `D:/ReadTheStupidText-worktrees/_desktop-vm/crash-evidence/dino-20270101-150725`.
 - **`.maestro/dino/default-view-per-book.yaml` still opens `good-enough`, which is locked without a subscription (not run), no slice yet:** kept on purpose by Slice 794, which moved the two leave-book flows to `gingerbread-man`. ([slice](docs/plan/slices/794-dino-leftovers-of-night-1230.md))
 
