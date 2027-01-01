@@ -62,6 +62,12 @@ A guard that fails a publish which would hide a language from a reader version `
 - [x] **C4.** The error names the book, language, reader and app versions in plain words.
 - [x] **C5.** Tests: a replay of the 2026-12-31 change (`de`, `fr`, `it`, `pl`, `pt` listed without older readers) fails; today's live catalogue passes.
 
+- Built (PR #2966): `.github/scripts/check-hidden-packs.mjs`, exceptions in `tools/dino/reader-schema/hidden-packs.json`; runs in `dino-store.yml` right after `check-schema` (before any upload) and in the `hidden-packs` job of `tools-selftests.yml`. Readers of the allowed versions come from the `dino-v*` git tags (2 is 1.149.11 to 1.151.0).
+- Checked 2027-01-01: the `hidden-packs` job passed on the PR (14m57s); on the PC with a real verdict of the committed books it passes, and with `de`, `fr`, `it`, `pl`, `pt` stripped of older readers it fails.
+- Not yet verified: a real `dino-store` run with the new step (the next run after merge does it).
+- *From review:* part C (`D:/ReadTheStupidText-worktrees/reviews/s801c-high.md`): no important finding. Small, not fixed: a failing `git show` on a tag counts as reader 1; only three-part `minVersion` values are read (others stop the run); an empty book or live list is not refused; one test stops before the fetch; the guard works out the new listing itself, not from the built `meta.json` (unconfirmed); stale exceptions are not reported; the error's version range can be wider than Windows's own minimum; `check-schema-packs.mjs` is in no workflow `paths` for this guard; the new job is in none of the job-name tests' lists. The hand upload (`upload-store-story.ps1`) does not run the guard.
+- To lift later: none (the rule is in `.claude/skills/reader-schema-bump/SKILL.md`).
+
 #### Part B: the app keeps a book closed until its sound is on the phone
 
 - [ ] Reproduce on an Android emulator (1.150.18, German, Continue with no pick, free book, open).
