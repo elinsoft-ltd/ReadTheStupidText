@@ -6,6 +6,25 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 
 The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of-night-1230.md), part B.
 
+### Slice 808: Dino: a free preview always has its pictures
+
+- `tools/dino/DinoReader.BookBuilder/PreviewPack.cs:348` no test runs `PictureNeeds`, the builder's list the publish pull rests on (reviews/s808-high.md #2)
+- `tools/dino/DinoReader.BookBuilder/PreviewPack.cs:350` for Good Enough the list is worked out differently from the build; harmless for the shipped book (reviews/s808-high.md #3)
+- `tools/dino/DinoReader.BookBuilder/PreviewPack.cs:270` two comments still say only clips are printed and pulled, also at `publish-store-books.mjs:2324-2325` (reviews/s808-high.md #4)
+
+### Slice 802: Dino: on an iPad the Japanese text card cuts its last line, with room left in the card
+
+- `src/Dino/DinoReader.App/ReadingSurface.cs:909` the Android boundary shift makes the measured line pitch of the Duo preview short by 2/(n-1) dp (reviews/802-high.md #2)
+- `src/Dino/DinoReader.Core/TextLines.cs:55` equal spreading assumes the copy has the label's line count and all lines are equally tall (reviews/802-high.md #3)
+- `src/Dino/DinoReader.Core/TextLines.cs:83` no test takes the Hindi fix through the card height or scroll rules or the Android reader (reviews/802-high.md #4)
+- `.maestro/dino/ios-text-card-sideways.yaml:110` the app language is reset to English as a last step, not in `onFlowComplete` (reviews/802-high.md #6)
+- `src/Dino/DinoReader.App/AndroidTextLineSource.cs:62` the `moved=2` proof is read from line 0 only (reviews/802-check-2.md #1)
+- `src/Dino/DinoReader.Core/TextLines.cs:91` line 0's top font padding counts as line-spacing blank (reviews/802-check-2.md #2)
+- `src/Dino/DinoReader.Core/TextLines.cs:86` every blank is measured against the last line (reviews/802-check-2.md #3)
+- `.github/scripts/test-map-selftests.test.mjs:245` the cited reader line `test-contact-sheet.ps1:50` is wrong (line 45 reads `helpers/`), also in `.claude/test-map.json:284` (reviews/802-check-3.md #1)
+- `tools/emulator/screenshot-frames.json:51` the four `${LANG_CODE}` rows always show NO SHOT on the contact sheet (reviews/802-check-3.md #2)
+- `tools/emulator/screenshot-frames.json:55` the `ios-back-cover-en` row lost the space after its first comma (reviews/802-check-3.md #3)
+
 ### Slice 807: Dino: the grown-up lock asks a simpler sum, with an answer of 50 at most
 
 - `tools/desktop-vm/checks/_lib.ps1:458` comments still use "27 + 48" as the gate's example, a sum the lock can no longer ask; also `tools/desktop-vm/checks/dino-gate.ps1:3`, both `hold-grown-up-gate` helpers (line 2), `AppResources.Gate.cs:16` and `:19`, `src/Dino/DinoReader.App/Testing/CLAUDE.md:28` (reviews/s807-medium.md #1)

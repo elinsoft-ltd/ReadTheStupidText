@@ -1,7 +1,7 @@
 ### Slice 808 — Dino: a free preview always has its pictures
 **Product:** Dino
 
-*Started 2027-01-01. A bug found while checking the newly shipped book The Fisherman and His Wife in the app; the owner approved that book the same day.*
+*Built 2027-01-01, merged as PR #2996 (494306d01); live proof (item 5) open. A bug found while checking the newly shipped book The Fisherman and His Wife in the app; the owner approved that book the same day.*
 
 **Untried:** none
 

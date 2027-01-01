@@ -38,6 +38,14 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 808: Dino: a free preview always has its pictures ([slice](slices/808-dino-preview-keeps-its-pictures.md))
+- [session] Items 3 and 5 on the live store: after the store run, read the live preview file of The Fisherman and His Wife (real pictures, not pointers).
+- [phone] Item 5: open that free preview in the app, with the app's cache cleared first.
+
+### Slice 802: Dino: on an iPad the Japanese text card cuts its last line, with room left in the card ([slice](slices/802-dino-ipad-japanese-text-card-cuts-last-line.md))
+- [session] Windows: The Three Little Pigs pages 6 and 16, Japanese, in a wide and a narrow window. Never seen, before or after the fix.
+- [phone] Android tablet emulator, English: not checked for the cut.
+
 ### Slice 807: Dino: the grown-up lock asks a simpler sum, with an answer of 50 at most ([slice](slices/807-dino-lock-sums-up-to-50.md))
 - [phone] The lock on a real Android phone.
 - [phone] What TalkBack says aloud for the sum.

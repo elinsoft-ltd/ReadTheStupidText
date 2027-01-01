@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2027-01-01, not yet merged; the Windows check is open.*
+*Built 2027-01-01, merged as PR #2984 (c43324558); the Windows check is open.*
 
 **Untried:** how tall iOS draws Japanese lines in the label (its fallback font) compared with the TextKit copy that `IosTextLineSource` measures
 
@@ -116,6 +116,8 @@ All judged on pictures; evidence under `D:\ReadTheStupidText-worktrees\reviews\s
 
 ### Small review findings, not fixed
 
+- 10 lines, also listed in docs/plan/small-findings.md
+
 #### From review
 
 - Skipped #2 (`reviews/802-high.md`): "the new Android boundary shift makes the measured line pitch of the Duo preview short by 2/(n-1) dp" - small; `src/Dino/DinoReader.App/ReadingSurface.cs`: the Duo preview panel's drawn pitch ends up to about 1.3 dp off its target (2 lines), not visible at normal line counts.
@@ -151,7 +153,7 @@ All judged on pictures; evidence under `D:\ReadTheStupidText-worktrees\reviews\s
 - [x] `[phone]` S21, dev app only: the same page upright and sideways.
 - [ ] `[session]` Windows: the same page in a wide and a narrow window.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2027-01-01)
 
 - `src/Dino/DinoReader.App/Platforms/iOS/IosTextLineSource.cs`: iOS card heights come from the label's own drawn height, never the TextKit copy alone (the copy can be shorter for Japanese and Chinese). (Slice 802: docs/plan/slices/802-dino-ipad-japanese-text-card-cuts-last-line.md)
 
