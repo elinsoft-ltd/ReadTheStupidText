@@ -50,7 +50,7 @@ Slice 775 part C, released in `dino-v1.152.0`, puts every book of the store on t
 - After the join (S21, dev build `df115b803`): `closed-book-offline` and `shelf-new-books` (restart with the store offline) passed. After that restart the shelf showed Good Enough and The Tortoise and the Hare only, no store book, badge or price, both closed with the retry button (`reviews/805-shelf-final.png`). The iOS simulator, Windows VM and emulator were not run after the join.
 - Tests on `df115b803`: `dino-tests-1` 3059 passed (1 skipped), `dino-tests-2` 3271, `dino-tests-3` 3967; flow lint 361 flows, 0 findings. The other groups run as PR checks, which gate the merge.
 
-#### Two doubts settled (2027-01-02)
+#### Two doubts settled (2027-01-01)
 
 Neither is a bug.
 
