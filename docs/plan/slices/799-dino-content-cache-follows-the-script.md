@@ -1,0 +1,46 @@
+### Slice 799: The book content cache stays in this repo, whatever folder a pull is started from
+
+**Product:** Dino
+
+*Planned 2027-01-01. Follow-up of ClaudeSkills Slice 625a, item A6.*
+
+**Untried:** a pull started from another repo's folder (no pull was run for this plan; the cause below is read from the code)
+
+**Analytics:** none: a developer tool only, nothing a user of an app sees changes
+
+**Touches:** `tools/dino/content/pull.mjs` (under 10 lines), `tools/dino/content/pull-push.test.mjs` (over 20 lines), `docs/plan/slices/799-dino-content-cache-follows-the-script.md` (under 20 lines)
+
+**Starts after:** none.
+
+**Waits for:** none
+
+## Why
+
+A pull started from another repo's folder (for example ClaudeSkills) does not find the book files already on this PC. It downloads them again into that repo's `.git` folder: a second copy of the same files. ClaudeSkills Slice 625a saw such a copy of 3.3 GB.
+
+## What is known (read on `origin/main` at 4936e23f1, 2027-01-01)
+
+- `runPull` in `tools/dino/content/pull.mjs` sets `cacheDir: deps.cacheDir ?? join(gitCommonDir(process.cwd()), CACHE_FOLDER)`. `CACHE_FOLDER` is `dino-content-cache`.
+- `gitCommonDir` (`source.mjs`) runs `git rev-parse --git-common-dir` in the folder it is given. In a worktree that is the main checkout's `.git`.
+- `runPull` is the only place that names the cache folder. It hands it to the own-folder pull and to the linked pull. `pull --from-bucket` (CI) uses no such cache.
+- The only command line caller of `runPull` is `content.mjs pull`. The tests that call `runPull` pass `deps.cacheDir`.
+- No other script under `tools/` works out the cache folder.
+- The default lock file also comes from the current folder (`lockFileOf` in `lock.mjs`). So from a repo with no `content.lock`, a pull needs `--commit` or `--lock`.
+
+## Decisions
+
+Decided by this session:
+
+- The default cache folder comes from the repo that holds `pull.mjs`: `gitCommonDir` of the script's own folder. A worktree's script still gives the main checkout's `.git`, so all worktrees keep one cache.
+- `--dir`, the default lock file and the shared books folder stay as they are. They say which folder and which version to fill, not where downloads are kept.
+- An extra copy already on a PC is not removed here. ClaudeSkills Slice 625a item A6 does that.
+
+## Work
+
+1. [ ] Probe (the smallest run that shows it): the test of item 3, run before the fix. Write here that it fails and what it found in the other repo.
+2. [ ] `pull.mjs`: the default cache folder is worked out from the script's own folder, not from `process.cwd()`.
+3. [ ] Test: a copy of the tool sits in a temporary repo whose cache already holds the files, and a worktree of that repo holds a second copy of the tool. The real command line `pull` is started with an unrelated repo as the current folder, once with each copy. Both runs take the files from the first repo's cache, and the unrelated repo's `.git` gets no `dino-content-cache`. No `deps.cacheDir`, no bucket, no real credentials, and nothing is written to this checkout's cache.
+
+## Verification
+
+- `node .github/scripts/test-map.mjs run`.
