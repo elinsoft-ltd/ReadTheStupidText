@@ -103,9 +103,16 @@ public class GateKeypadTests
     }
 
     [Fact]
-    public void Runs_never_add_a_space_to_a_caption_written_without_spaces()
+    public void Runs_may_break_beside_the_key_in_a_caption_written_without_spaces_and_add_no_gap_there()
     {
-        Assert.Equal(["[スペースキー]を押し続けます"], RunsOf("スペースキーを押し続けます", "スペースキー"));
+        Assert.Equal(["マウスで、または", "[スペースキー]", "を押し続けます。"], RunsOf("マウスで、またはスペースキーを押し続けます。", "スペースキー"));
+        Assert.All(CaptionParts.Split("スペースキーを押し続けます", "スペースキー").Runs().SelectMany(run => run), piece => Assert.True(piece.Touching));
+    }
+
+    [Fact]
+    public void Runs_mark_nothing_as_touching_when_the_translation_has_its_spaces()
+    {
+        Assert.All(CaptionParts.Split("Type the answer, then Enter.", "Enter").Runs().SelectMany(run => run), piece => Assert.False(piece.Touching));
     }
 
     [Fact]

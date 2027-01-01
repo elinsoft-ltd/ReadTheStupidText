@@ -60,7 +60,7 @@ public readonly record struct CaptionParts(string Before, string Key, string Aft
     /// <summary>
     /// The caption as runs that never break inside (Slice 818): each run holds the pieces between two spaces, so a line may break only between runs. The key is one piece of its own
     /// (its own space stays inside it) and any text touching it with no space, a full stop or a quote mark, stays in the same run. A caption with no key is one plain piece, whole.
-    /// Spaces are never added: a caption written without spaces (Japanese, Chinese) gives only as many runs as it has spaces.
+    /// Spaces are never added; where the translation has none (Japanese, Chinese, Korean) a line may still break between the key and a touching Han, kana or Hangul letter, and those pieces are marked <see cref="CaptionPiece.Touching"/>.
     /// </summary>
     public IReadOnlyList<IReadOnlyList<CaptionPiece>> Runs()
     {
@@ -69,12 +69,21 @@ public readonly record struct CaptionParts(string Before, string Key, string Aft
             return [[new CaptionPiece(Before, false)]];
         }
 
+        bool touchesBefore = Before.Length > 0 && !char.IsWhiteSpace(Before[^1]);
+        bool touchesAfter = After.Length > 0 && !char.IsWhiteSpace(After[0]);
+        bool glueBefore = touchesBefore && !BreaksBetween(Before[^1], Key[0]);
+        bool glueAfter = touchesAfter && !BreaksBetween(Key[^1], After[0]);
         var runs = new List<List<CaptionPiece>>();
-        AddWords(runs, Before, continueFirst: false);
-        StartOrContinue(runs, Before.Length > 0 && !char.IsWhiteSpace(Before[^1])).Add(new CaptionPiece(Key, true));
-        AddWords(runs, After, continueFirst: After.Length > 0 && !char.IsWhiteSpace(After[0]));
+        AddWords(runs, Before, continueFirst: false, touchLast: touchesBefore && !glueBefore);
+        StartOrContinue(runs, glueBefore).Add(new CaptionPiece(Key, true, (touchesBefore && !glueBefore) || (touchesAfter && !glueAfter)));
+        AddWords(runs, After, continueFirst: glueAfter, touchFirst: touchesAfter && !glueAfter);
         return runs.Select(run => (IReadOnlyList<CaptionPiece>)run).ToList();
     }
+
+    /// <summary>A line may break between two touching letters when one is Han, kana or Hangul, which are written without spaces (Japanese, Chinese, Korean); punctuation stays with its word.</summary>
+    private static bool BreaksBetween(char left, char right) => WrapsAnywhere(left) || WrapsAnywhere(right);
+
+    private static bool WrapsAnywhere(char c) => c is (>= '\u3040' and <= '\u9fff') or (>= '\uac00' and <= '\ud7af');
 
     private static List<CaptionPiece> StartOrContinue(List<List<CaptionPiece>> runs, bool continueLast)
     {
@@ -86,16 +95,16 @@ public readonly record struct CaptionParts(string Before, string Key, string Aft
         return runs[^1];
     }
 
-    private static void AddWords(List<List<CaptionPiece>> runs, string text, bool continueFirst)
+    private static void AddWords(List<List<CaptionPiece>> runs, string text, bool continueFirst, bool touchFirst = false, bool touchLast = false)
     {
-        bool first = true;
-        foreach (string word in text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+        string[] words = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        for (int i = 0; i < words.Length; i++)
         {
-            StartOrContinue(runs, first && continueFirst).Add(new CaptionPiece(word, false));
-            first = false;
+            bool touching = (i == 0 && touchFirst) || (i == words.Length - 1 && touchLast);
+            StartOrContinue(runs, i == 0 && continueFirst).Add(new CaptionPiece(words[i], false, touching));
         }
     }
 }
 
-/// <summary>One piece of a caption run (Slice 818): plain words, or the key's name to draw as a key cap.</summary>
-public readonly record struct CaptionPiece(string Text, bool IsKey);
+/// <summary>One piece of a caption run (Slice 818): plain words, or the key's name to draw as a key cap. <paramref name="Touching"/>: a line may break here although the translation has no space, so the view adds no gap.</summary>
+public readonly record struct CaptionPiece(string Text, bool IsKey, bool Touching = false);

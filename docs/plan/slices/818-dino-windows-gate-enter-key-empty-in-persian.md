@@ -39,5 +39,15 @@ Dino on Windows in Persian, open the grown-up gate from the shelf, look at the l
 - `CaptionParts.Runs()` (Core, `GateKeypad.cs`) cuts the caption into runs between spaces: the key is one piece (its own space stays inside), text touching the key with no space (a full stop, a quote mark) stays in its run, and no space is ever added (Japanese and Chinese give one run). A caption with no key is one plain label, as before.
 - `LineHeight`, `Opacity`, `IsVisible` and `Place(...)` work as before (a `ContentView`); the touch hint is `ShowPlain(Gate_KeepHolding)` with no cap, shown only while holding. A screen reader gets the whole caption as one description; the pieces are out of the accessibility tree.
 - Tests: `GateKeypadTests` (runs: order, glued punctuation, RTL, no-space languages, no key) and `UiUsageGatePageTests` (wiring). `dino-gate.ps1` and the other tests find the hints by neither text nor source pattern.
-- Not verified (docs lookup failed in the cloud session): that a `FlexLayout` with `FlowDirection RightToLeft` lays its items right to left and wraps correctly on Windows. The VM check in Persian decides it; if the order is wrong there, reverse the runs for a right-to-left caption in `CaptionHint.Rebuild`.
+- Right to left: the docs lookup failed in the cloud session, so the layout does not rely on how a `FlexLayout` treats `FlowDirection`. It stays left to right; a right-to-left caption uses `FlexDirection.RowReverse` with the pieces inside each run reversed. Not seen on Windows: the VM check in Persian decides it (a caption whose runs wrap leftward and down).
+- Where the translation has no space (Japanese, Chinese, Korean) a line may break between the key and a touching Han, kana or Hangul letter (`CaptionPiece.Touching`), with no gap added; elsewhere text touching the key stays beside it.
 - Item 2 (looking at Arabic and English on Windows) is left for the PC.
+
+## Review
+
+Review 1 (high, `/root/reviews/s818-high.md`): 3 important findings, fixed in the next commit (using for `RoundRectangle`; a line may break beside the key in unspaced scripts; right to left no longer depends on `FlowDirection` of a `FlexLayout`). Small findings, not fixed:
+
+- `CaptionHint`: the screen-reader name is a `SemanticProperties.Description` on a plain `ContentView` with all children out of the tree; check on Windows Narrator and the VM's UIA lookup that the whole sentence is found.
+- `CaptionHint.FontSize` and `TextColor` have no change handler (XAML sets them before the first caption).
+- `DinoFonts.ApplyBoldTree` runs once in the `GatePage` constructor; the key cap's Label is rebuilt at each `ShowCardStep`, so it may miss the app's bold face. Check in the VM pictures.
+- `CaptionHint.Rebuild` rebuilds its children on each call, also from the `LineHeight` setter before any caption is set.

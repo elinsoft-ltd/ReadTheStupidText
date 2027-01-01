@@ -1,4 +1,5 @@
 using DinoReader.Core;
+using Microsoft.Maui.Controls.Shapes;
 using Microsoft.Maui.Layouts;
 
 namespace DinoReader;
@@ -27,6 +28,7 @@ public sealed class CaptionHint : ContentView
 	private string _caption = string.Empty;
 	private string _key = string.Empty;
 	private double _lineHeight = -1;
+	private bool _rtl;
 
 	public CaptionHint()
 	{
@@ -70,7 +72,11 @@ public sealed class CaptionHint : ContentView
 	private void Rebuild()
 	{
 		_flow.Children.Clear();
-		_flow.FlowDirection = UiFlow.ForText(_caption); // the line takes its direction from its own text, as every text element does (Slice 96)
+		// The line takes its direction from its own text, as every text element does (Slice 96). The layout itself stays left to right (UiFlow.Screen) and a right-to-left caption is laid out
+		// by RowReverse with its runs and the pieces inside each run reversed, so the order never depends on how a FlexLayout treats FlowDirection.
+		_rtl = UiFlow.ForText(_caption) == FlowDirection.RightToLeft;
+		_flow.FlowDirection = UiFlow.Screen;
+		_flow.Direction = _rtl ? FlexDirection.RowReverse : FlexDirection.Row;
 		CaptionParts parts = CaptionParts.Split(_caption, _key);
 		if (parts.Key.Length == 0)
 		{
@@ -90,9 +96,11 @@ public sealed class CaptionHint : ContentView
 	private View Run(IReadOnlyList<CaptionPiece> run)
 	{
 		// Padding, never a margin, and no shrink: in a wrapping FlexLayout a margin is dropped at a line break and the words get squeezed (App CLAUDE.md).
-		var row = new HorizontalStackLayout { Spacing = 0, Padding = new Thickness(WordGap, 0) };
+		// A run whose edge touches the next one with no space in the translation (Japanese, Chinese) gets no gap: a space is never added.
+		double gap = run.Any(piece => piece.Touching) ? 0 : WordGap;
+		var row = new HorizontalStackLayout { Spacing = 0, Padding = new Thickness(gap, 0), FlowDirection = UiFlow.Screen };
 		FlexLayout.SetShrink(row, 0);
-		foreach (CaptionPiece piece in run)
+		foreach (CaptionPiece piece in _rtl ? run.Reverse() : run)
 		{
 			row.Children.Add(piece.IsKey ? Cap(piece.Text) : Word(piece.Text));
 		}
