@@ -66,9 +66,13 @@ Backtest over the last 7 days (the longest Ninjalog allows), 24 hour window: no 
 #### Work
 
 - [x] **1.** Probe, results written here before the rest: (a) where the three existing alerts are delivered and whether one reaches the owner's phone, shown by making `book-sync-quiet-3h` fire in a test window or by its delivery history; (b) the last 30 days, per day and per app version, of each event in *Read* above, from Ninjalog with `build=release`; (c) whether an alert can compare with a usual level or only with a fixed number.
-- [ ] **2.** `worker/crashes.ts` and `worker/ninjalog.ts`: the crash row of decision 4, after the answer, never throwing, production only. Tests in `worker/crashes.test.mjs`: the row's fields, nothing else in it, none for a Debug build.
+- [x] **2.** `worker/crashes.ts` and `worker/ninjalog.ts`: the crash row of decision 4, after the answer, never throwing, production only. Tests in `worker/crashes.test.mjs`: the row's fields, nothing else in it, none for a Debug build.
 - [ ] **3.** The alerts, saved to the dashboard the way Slice 786 part D did (fetch, add, send all back): no sound (`read_voice` failures and `fallback premade_audio:*` together), audio pack download failed, any other fallback above its usual level, crashes. Each with the limit from item 1.
 - [ ] **4.** Delivery to the phone, by the way item 1 showed to work; if none reaches the phone today, the alert's delivery is set to one that does and proven by one test alert the owner's phone shows.
 - [ ] **5.** `docs/analytics/ninjalog-queries.md` and `worker/CLAUDE.md`: each alert with its query, limit, date and what to do when it fires.
+
+#### Built, item 2
+
+`handleCrash` takes an optional last argument `ctx` (`{ waitUntil }`); after a report is kept it calls `sendCrashRow` (`worker/crashes.ts`), which posts one row to the Ninjalog index `app_crashes` (constant `NINJALOG_CRASH_INDEX`) through `postDocumentToIndex`, with `app`, `platform`, `version`, `kind` and the receive time only. Only for app `dino`, channel `store`, kind not `user_report`; dropped reports, refused reports and failed keeps return before it; switch off, no token or no `ctx` send nothing; it never throws. `serveCrash` in `worker/index.ts` passes `ctx`. `CrashesEnv` now extends `NinjalogEnv`. Tests in `worker/crashes.test.mjs` (37 pass; `npm run typecheck` clean). `worker/ninjalog.ts` needed no change.
 
 **Verification:** a read of the live dashboard lists the new alerts; one test alert arrives on the phone; the numbers of Slice 801's days (from item 1b) are run through the no-sound alert's query and shown to pass its limit.

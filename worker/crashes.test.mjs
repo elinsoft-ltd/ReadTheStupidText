@@ -396,3 +396,76 @@ test("an unclean_followup report is kept under its own kind, apart from unclean_
   assert.equal(toCrashDataPoint(parseCrash(followUp, "dino")).indexes[0], "unclean_followup");
   assert.equal(parseCrash({ ...followUp, kind: "unclean_exit" }, "dino")?.kind, "unclean_exit");
 });
+
+// Slice 813 item 2: a kept production crash is one row in the Ninjalog index app_crashes: app, platform, version, kind and the receive time, nothing else.
+const storeCrash = { ...report, channel: "store", platform: "android", version: "1.150.18", kind: "native" };
+const ninjalogOn = { NINJALOG_ENABLED: "true", NINJALOG_TOKEN: "token" };
+
+/** Runs handleCrash with a fetch stub and a ctx that collects waitUntil work; returns the response, the documents posted and the waited promises. */
+async function crashWithNinjalog(body, envOverrides = {}, { fetchFails = false, flag = on } = {}) {
+  const posted = [];
+  const waited = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    if (fetchFails) throw new Error("network down");
+    posted.push({ url, auth: init.headers.Authorization, documents: init.body.split("\n").map((line) => JSON.parse(line)) });
+    return new Response(null, { status: 200 });
+  };
+  try {
+    const env = bindings({ ...ninjalogOn, ...envOverrides });
+    const response = await handleCrash(post(body), env, flag, "dino", { waitUntil: (work) => waited.push(work) });
+    await Promise.all(waited);
+    return { response, posted, waited, env };
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+}
+
+test("a kept store crash posts exactly one app_crashes row with five fields and nothing else", async () => {
+  const { response, posted, waited } = await crashWithNinjalog(storeCrash);
+  assert.equal(response.status, 204);
+  assert.equal(waited.length, 1);
+  assert.equal(posted.length, 1);
+  assert.equal(posted[0].auth, "Bearer token");
+  const [document] = posted[0].documents;
+  const { timestamp, ...rest } = document;
+  assert.match(timestamp, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+  assert.deepEqual(rest, { "#index": "app_crashes", app: "dino", platform: "android", version: "1.150.18", kind: "native" });
+});
+
+test("no crash row for a dropped or uncounted report", async () => {
+  const intel = { ...storeCrash, device: { ...storeCrash.device, arch: "x64" } };
+  const cases = {
+    "a Debug build (1.0.0)": { ...storeCrash, version: "1.0.0" },
+    "a 0.x build": { ...storeCrash, version: "0.5.2" },
+    "a test build (99.0.0)": { ...storeCrash, version: "99.0.0" },
+    "a robot": intel,
+    "channel testflight": { ...storeCrash, platform: "ios", channel: "testflight" },
+    "a user report": { ...userReport, channel: "store", platform: "android" },
+  };
+  for (const [name, body] of Object.entries(cases)) {
+    const { posted } = await crashWithNinjalog(body);
+    assert.equal(posted.length, 0, name);
+  }
+});
+
+test("no crash row for rtst, a refused report, a failed keep, the switch off or no token", async () => {
+  assert.equal((await crashWithNinjalog({ ...storeCrash, app: "rtst" })).posted.length, 0, "rtst body on the dino host is refused");
+  const refused = await crashWithNinjalog({ ...storeCrash, kind: "not-a-kind" });
+  assert.equal(refused.response.status, 400);
+  assert.equal(refused.posted.length, 0);
+  const failedKeep = await crashWithNinjalog(storeCrash, { DOWNLOADS: { put: async () => { throw new Error("r2 down"); } } });
+  assert.equal(failedKeep.response.status, 503);
+  assert.equal(failedKeep.posted.length, 0);
+  assert.equal((await crashWithNinjalog(storeCrash, { NINJALOG_ENABLED: "false" })).posted.length, 0, "switch off");
+  assert.equal((await crashWithNinjalog(storeCrash, { NINJALOG_TOKEN: undefined })).posted.length, 0, "no token");
+  assert.equal((await crashWithNinjalog(storeCrash, {}, { flag: off })).posted.length, 0, "crash reports off");
+});
+
+test("the answer is the same when the Ninjalog send fails, and a call without a context sends nothing", async () => {
+  const failed = await crashWithNinjalog(storeCrash, {}, { fetchFails: true });
+  assert.equal(failed.response.status, 204);
+  assert.equal(failed.env.objects.size, 1);
+  const bare = await handleCrash(post(storeCrash), bindings(ninjalogOn), on, "dino");
+  assert.equal(bare.status, 204);
+});
