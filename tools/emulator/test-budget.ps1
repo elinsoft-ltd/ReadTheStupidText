@@ -82,7 +82,43 @@ try {
     Assert-Equal 'a deadline from a parent run is not moved by a build' $parentEnd (Get-ActiveDeadline)
     Stop-RunBudget $budget
     Assert-Equal 'the parent deadline is put back' $parentEnd (ConvertFrom-DeadlineText $env:RTST_CHECK_DEADLINE_UTC)
+
+    # Its own, earlier end does move with a build, but never past the parent's (ClaudeSkills Slice 616).
+    $runStart = Get-Date
+    $parentEnd = $runStart.AddMinutes(6)
+    $env:RTST_CHECK_DEADLINE_UTC = ConvertTo-DeadlineText $parentEnd
+    $budget = Start-RunBudget 5 $runStart $work
+    Assert-Equal 'its own earlier end counts first' $runStart.AddMinutes(5) (Get-ActiveDeadline)
+    Suspend-RunBudget
+    $said = Resume-RunBudget ([TimeSpan]::FromMinutes(7)) 6>&1 | Out-String
+    Assert-Equal 'a build moves its own end to the end of the parent run at most' $parentEnd (Get-ActiveDeadline)
+    Assert-Equal "the line names the wait for the build locks too [$said]" $true ($said -match 'the build and its wait for the build locks took 420 s')
+    Stop-RunBudget $budget
     $env:RTST_CHECK_DEADLINE_UTC = $null
+
+    # ---- the logcat of a flow the budget cuts is kept (run-flows.ps1's own Invoke-FlowBody, everything around it a stub)
+    & {
+        $ast = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'run-flows.ps1'), [ref]$null, [ref]$null)
+        . ([scriptblock]::Create($ast.Find({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Invoke-FlowBody' }, $true).Extent.Text))
+        function Invoke-StubAdb { }
+        function Invoke-MaestroWatched($m, $f) { $global:RtstRunBudget.Deadline = (Get-Date).AddSeconds(-1); return [pscustomobject]@{ ExitCode = $stubExit; Stderr = ''; Stdout = '' } }
+        function Get-FlowPhasesLine { }
+        function Format-MaestroFailure { 'failed' }
+        function Save-MaestroOutput { }
+        function Get-ExpectedLogs { 'a marker' }
+        function Wait-LogMarkers { Assert-RunBudget 'the log markers were waited for' }
+        function Save-FlowLogcat($name) { $kept.Add($name) }
+        $script:Adb = 'Invoke-StubAdb'
+        $file = [IO.FileInfo](Join-Path $work 'some-flow.yaml')
+        foreach ($stubExit in 1, 0) {
+            $kept = New-Object System.Collections.Generic.List[string]
+            $global:RtstRunBudget = [pscustomobject]@{ Deadline = $null; CleaningUp = $false; Message = 'CUT while {0}' }
+            $thrown = ''
+            try { $null = Invoke-FlowBody 'maestro' $file } catch { $thrown = $_.Exception.Message } finally { $global:RtstRunBudget = $null }
+            Assert-Equal "a flow cut by the budget (Maestro exit $stubExit) still ends as cut" $true $thrown.StartsWith('CUT while ')
+            Assert-Equal "a flow cut by the budget (Maestro exit $stubExit) keeps its logcat" 'some-flow' ($kept -join ',')
+        }
+    }
 
     # ---- a real run, cut in the middle of a wait for a child: cmd -> shell (a stand-in for maestro.bat -> java), next to a stand-in for the emulator
     $fakeEmulator = Join-Path $work 'qemu-fake.exe'
@@ -183,7 +219,7 @@ function Remove-OldBuilds { }
 '@
     $missFixture = Join-Path $copy 'emulator\miss.ps1'
     Set-Content $missFixture @'
-param([string]$RunFlows, [string]$Work, [double]$Minutes, [int]$ActivitySeconds)
+param([string]$RunFlows, [string]$Work, [double]$Minutes, [int]$ActivitySeconds, [switch]$Installed, [switch]$SplitPlanned, [switch]$NoBuild)
 $ErrorActionPreference = 'Stop'
 $global:StubWork = $Work
 $global:StubActivitySeconds = $ActivitySeconds
@@ -193,13 +229,14 @@ $function = $ast.Find({ param($node) $node -is [System.Management.Automation.Lan
 Set-Content (Join-Path $PSScriptRoot 'before-lease.ps1') $function.Extent.Text   # a file of its own, so the function has a $PSScriptRoot
 . (Join-Path $PSScriptRoot 'before-lease.ps1')
 function Get-BuildKey { 'key' }
-function Read-InstalledRecord($a) { }
-function Get-InstalledKey($a) { '' }
+function Read-InstalledRecord($a) { if ($Installed) { [pscustomobject]@{ Identity = 'x' } } }
+function Get-InstalledKey($a) { if ($Installed) { 'key' } else { '' } }
 function Get-EmulatorBuildPlatform($a) { 'android' }
 function Get-BuildDir($a, $p, $k) { Join-Path $global:StubWork 'cache' }
 function Get-NoBuildLookupDir($d) { $d }
 function Find-CachedBuild($d, $f) { }
-function Test-NoBuildRequested($n) { $false }
+function Test-NoBuildRequested($n) { [bool]$n }
+function Write-EmulatorNoBuildMiss { Write-Host 'CACHE MISSED' }
 function Test-EmulatorPresent { $false }
 function Start-EmulatorBootInBackground { 'boot' }
 function Wait-EmulatorBoot($b) { Write-Host 'BOOT waited for' }
@@ -211,10 +248,10 @@ try { Build-BeforeLease; Write-Host ('SHIFT {0}' -f [int](1000 * ($budget.Deadli
 catch { Write-Host "CUT $($_.Exception.Message)" }
 finally { Stop-RunBudget $budget }
 '@
-    function Invoke-CacheMiss([string]$Name, [double]$Minutes, [int]$ActivitySeconds) {
+    function Invoke-CacheMiss([string]$Name, [double]$Minutes, [int]$ActivitySeconds, [string[]]$Switches = @()) {
         $dir = Join-Path $work "miss-$Name"
         $null = New-Item -ItemType Directory -Force $dir
-        return (& $engine -NoProfile -File $missFixture -RunFlows (Join-Path $PSScriptRoot 'run-flows.ps1') -Work $dir -Minutes $Minutes -ActivitySeconds $ActivitySeconds 2>&1 | Out-String)
+        return (& $engine -NoProfile -File $missFixture -RunFlows (Join-Path $PSScriptRoot 'run-flows.ps1') -Work $dir -Minutes $Minutes -ActivitySeconds $ActivitySeconds @Switches 2>&1 | Out-String)
     }
     $out = Invoke-CacheMiss 'built' 10 5
     Assert-Equal "cache miss: the wait to start the build counts [$out]" $true ($out -match 'STAGE activity counted')
@@ -223,12 +260,19 @@ finally { Stop-RunBudget $budget }
     $shift = if ($out -match 'SHIFT (\d+)') { [int]$Matches[1] } else { -1 }
     Assert-Equal "cache miss: the end moves by the locks and the build only (moved $shift ms) [$out]" $true ($shift -ge 1900 -and $shift -lt 5000)
     Assert-Equal "cache miss: the boot is waited for [$out]" $true ($out -match 'BOOT waited for')
+    # The installed app matches, the cached APK is gone: only a split, whose emulator 2 installs from the cache, needs the build (ClaudeSkills Slice 616).
+    $out = Invoke-CacheMiss 'installed' 10 0 @('-Installed')
+    Assert-Equal "installed app: nothing is built [$out]" 'False True' "$($out -match 'STAGE') $($out -match 'SHIFT 0')"
+    $out = Invoke-CacheMiss 'split' 10 0 @('-Installed', '-SplitPlanned')
+    Assert-Equal "installed app, split: the build runs outside the budget [$out]" $true ($out -match 'STAGE build paused')
+    $out = Invoke-CacheMiss 'split-nobuild' 10 0 @('-Installed', '-SplitPlanned', '-NoBuild')
+    Assert-Equal "installed app, split, -NoBuild: goes on as before [$out]" 'False False True' "$($out -match 'STAGE') $($out -match 'CACHE MISSED') $($out -match 'SHIFT 0')"
     $out = Invoke-CacheMiss 'cut' 0.1 60
     Assert-Equal "cache miss: the budget ends the wait to start the build [$out]" $true ($out -match 'CUT BUDGET: .* while waiting to start the build')
     Assert-Equal "cache miss: nothing is built after the cut [$out]" $false ($out -match 'STAGE (locks|build)')
     Assert-Equal "cache miss: the cut stops the background boot [$out]" $true ($out -match 'BOOT stopped')
 
-    # ---- run-flows.ps1 itself: a deadline 3 s away ends it in the flow lint, before a build or an emulator (-NoBuild and an empty cache keep it off both even if the cut failed)
+    # ---- run-flows.ps1 itself: a deadline already past ends it at its flow lint however fast the lint is, before a build or an emulator (-NoBuild and an empty cache keep it off both even if the cut failed)
     $flows = Join-Path $PSScriptRoot 'run-flows.ps1'
     $priorLookup = $env:RTST_BUILD_CACHE_LOOKUP_ROOT
     $priorState = $env:RTST_EMULATOR_STATE_DIR
@@ -236,7 +280,7 @@ finally { Stop-RunBudget $budget }
     $env:RTST_EMULATOR_STATE_DIR = Join-Path $work 'state'
     $ErrorActionPreference = 'Continue'   # 5.1 turns a line on a child's error stream into a terminating error under Stop
     try {
-        $env:RTST_CHECK_DEADLINE_UTC = ConvertTo-DeadlineText (Get-Date).AddSeconds(3)
+        $env:RTST_CHECK_DEADLINE_UTC = ConvertTo-DeadlineText (Get-Date).AddSeconds(-1)
         $sw = [Diagnostics.Stopwatch]::StartNew()
         $flowName = @(Get-ChildItem (Join-Path $PSScriptRoot '..\..\.maestro\dino') -Filter '*.yaml' -File)[0].BaseName
         $out = (& $engine -NoProfile -File $flows -App dino -NoBuild -Flow $flowName 2>&1 | Out-String)

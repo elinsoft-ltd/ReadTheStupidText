@@ -2,7 +2,7 @@
 //   node tools/dino/store-notifications/apple-notifications.mjs set-urls [--apply]
 //   node tools/dino/store-notifications/apple-notifications.mjs test [--sandbox] [--send]
 // Without its flag a command sends nothing: it prints the plan (set-urls also the App Store Connect console link). No secret value is ever printed.
-// The flags differ on purpose (Slice 562): `--apply` changes the store settings and is on `.claude/store-writes.json`; `--send` only asks Apple for a test notification.
+// The flags differ on purpose (ClaudeSkills Slice 562): `--apply` changes the store settings and is on `.claude/store-writes.json`; `--send` only asks Apple for a test notification.
 // Keys (names only): ASC_API_KEY_ID, ASC_API_ISSUER_ID, ASC_API_KEY_P8_BASE64 (App Store Connect team key, set-urls) and
 // APPLE_IAP_KEY_ID, APPLE_IAP_ISSUER_ID, APPLE_IAP_KEY_P8_FILE (In-App Purchase key, test); read from the environment first,
 // else from D:/secrets (SECRETS_ROOT overrides): lets-call-mom/secrets.env and dinoreader/secrets.env.
