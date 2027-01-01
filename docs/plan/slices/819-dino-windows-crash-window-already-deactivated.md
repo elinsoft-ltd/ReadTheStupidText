@@ -1,7 +1,7 @@
 ### Slice 819 — Dino: on Windows the app can crash with "Window was already deactivated"
 **Product:** Dino
 
-*Planned 2027-01-01.*
+*In progress (claimed).*
 
 **Type:** bug
 
@@ -21,6 +21,8 @@ Slice 803, Windows test VM, main 733901bd8, 2027-01-01 15:07:21, once in three p
 
 - `D:/ReadTheStupidText-worktrees/_desktop-vm/crash-evidence/dino-20270101-150725` (`events.txt`, `trace-tail-window-trace.log.txt`): an unhandled `InvalidOperationException: Window was already deactivated` from MAUI's `Window.IWindow.Deactivated`.
 - Likely cause (not reproduced, MAUI's source not read): Windows reports a second deactivation with no activation between, and MAUI throws on it. The app's own listener is at `Platforms/Windows/DinoKeyboard.cs:56`.
+- Read 2027-01-01 from MAUI's source and issues (the app pins MAUI 11.0.20, `Directory.Build.props:7`): `IWindow.Deactivated()` throws when `Window.IsActivated` is already false. `MauiWinUIWindow` has its own `_isActivated` flag that drops a plain repeat, so two deactivations in a row alone do **not** throw. The known bug is [dotnet/maui#39428](https://github.com/dotnet/maui/issues/39428): on activation `_isActivated` is set, then `Resumed` runs, and only after that is `IWindow.Activated()` called; when a `Resumed` handler lets Windows deliver a message (the issue names a network check, `Connectivity.NetworkAccess`), a deactivation arriving there reaches `IWindow.Deactivated()` too early and throws (and the next activation would throw "already activated"). Fixed by MAUI PR #41870 (commit 5ae228a), merged 2026-12-18 and not in 11.0.20; the first release with it was not found.
+- That fits this app, still likely until the VM shows it: `App.xaml.cs:131-157` runs its `Resumed` handlers inside the activation, and the code they start reads `Connectivity.Current.NetworkAccess` (`Purchases/BookPurchases.cs:1649`, `PictureSizeSource.cs:121`).
 
 #### How to see it
 
