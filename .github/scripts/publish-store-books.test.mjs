@@ -16,7 +16,8 @@ import { accessOf, applyAccessToBuiltMetas, refuseSharedProductIds, withAccess, 
 import { FREE_BUCKET_NAME, accessOfMeta, builtMetaOf, lazyFreeBucketApi,deleteBeforeDelisting, deletePaidPublicFiles, deletePublicBook, planPaidCleanup, knownPublicKeys, knownStateOfMeta, freeBucketApi, freeWranglerArgs, isPublicCopy, nextCursorOf, storyIdOfKey, withPublicCopy } from './publish-store-books.mjs';
 
 import { booksSoldOneByOne, isSoldOneByOne } from './books-sold-one-by-one.mjs';
-import { gatePlan, refuseUnnamedWriters, unnamedWriters, unnamedWritersMessage } from './publish-store-books.mjs';
+import { AUTHOR_NAME_LANGUAGES, gatePlan, refuseUnnamedWriters, unnamedWriters, unnamedWritersMessage } from './publish-store-books.mjs';
+import { LANGUAGES as AUTHOR_TOOL_LANGUAGES } from '../../tools/dino/authors/author-names.mjs';
 import { PUT_TRIES, putWithRetries } from './publish-store-books.mjs';
 import { PLAIN_INCLUDES, bookBuilderRunner, bookOrder,buildAudioPacks, byBookOutputs, deadlineOf, hideBuilderText, includesFor, parseBehind, publishBook, publishBuiltBook, runByBook, takeReadKeys, toolEnv } from './publish-store-books.mjs';
 
@@ -2010,4 +2011,8 @@ test('Slice 776: gatePlan holds back a new book whose writer has no names', () =
     } finally {
         rmSync(root, { recursive: true, force: true });
     }
+});
+
+test('Slice 776: the publish check and the author-names tool name the same 22 languages', () => {
+    assert.deepEqual(AUTHOR_NAME_LANGUAGES, AUTHOR_TOOL_LANGUAGES);
 });

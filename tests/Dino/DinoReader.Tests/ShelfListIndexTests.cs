@@ -17,7 +17,7 @@ public class ShelfListIndexTests
         nameof(StoreItem.AgeMin), nameof(StoreItem.AgeMax), nameof(StoreItem.Author), nameof(StoreItem.CreditsByLanguage), nameof(StoreItem.Audio), nameof(StoreItem.Tags), nameof(StoreItem.Bytes),
         nameof(StoreItem.ProductId), nameof(StoreItem.HdDownloadUrl), nameof(StoreItem.HdBytes), nameof(StoreItem.QuickDownloadUrl), nameof(StoreItem.QuickBytes), nameof(StoreItem.ListedBytes),
         nameof(StoreItem.PriceGroup), nameof(StoreItem.PriceProductId), nameof(StoreItem.Blurbs), nameof(StoreItem.Themes), nameof(StoreItem.PreviewUrl), nameof(StoreItem.PreviewAudio),
-        nameof(StoreItem.Authors), nameof(StoreItem.Paperbacks), nameof(StoreItem.AuthorNames), nameof(StoreItem.TagList), nameof(StoreItem.Badges), nameof(StoreItem.IsReadable),
+        nameof(StoreItem.Authors), nameof(StoreItem.Paperbacks), nameof(StoreItem.AuthorTranslations), nameof(StoreItem.AuthorNames), nameof(StoreItem.TagList), nameof(StoreItem.Badges), nameof(StoreItem.IsReadable),
         nameof(StoreItem.ThemeList), nameof(StoreItem.InsideUrls), nameof(StoreItem.HasQuick), nameof(StoreItem.HasHighRes)];
 
     private static StoreItem Rich(int number)

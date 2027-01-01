@@ -62,7 +62,6 @@ import { fileURLToPath } from 'node:url';
 import { isSoldOneByOne } from './books-sold-one-by-one.mjs';
 import { HIDDEN, LINE_HIDDEN, hideBookText } from './hide-book-text.mjs';
 import { BUCKET_NAME, publishedStateFrom,wranglerArgs, wranglerCommand, wranglerDeleteArgs } from './r2-wrangler.mjs';
-import { LANGUAGES as AUTHOR_NAME_LANGUAGES, namesInList, writersOf } from '../../tools/dino/authors/author-names.mjs';
 
 export const STORE_API_URL = 'https://dinoreader.sirous.uk/api/stories';
 export const APP_CONFIG_URL = 'https://dinoreader.sirous.uk/api/app-config';
@@ -106,13 +105,31 @@ export function refuseAudioGaps(plan, completeIds) {
 
 const WRITING_OUTCOMES = new Set([Outcome.Upload, Outcome.UpToDate]);
 
+/** The 22 app languages every writer needs a name in (a copy of `LANGUAGES` in tools/dino/authors/author-names.mjs: the workflows that load this file check out no tools folder; a test keeps the two equal). */
+export const AUTHOR_NAME_LANGUAGES = ['en', 'ar', 'da', 'de', 'es', 'fa', 'fi', 'fr', 'hi', 'it', 'ja', 'ko', 'nb', 'nl', 'pl', 'pt', 'ro', 'ru', 'sv', 'tr', 'uk', 'zh'];
+
+/** The writers of a book's meta: `authors`, else the `author` line split at "&"; "Traditional" is nobody. */
+function writersOf(meta) {
+    const listed = meta.authors ?? (meta.author ? String(meta.author).split(/\s*&\s*/) : []);
+    return listed.map((name) => String(name).trim()).filter((name) => name !== '' && name.toLowerCase() !== 'traditional');
+}
+
+/** The names the live list holds for a writer (language to name), or {}. */
+function namesInList(live, writer) {
+    for (const story of live) {
+        const hit = Object.entries(story.authorNames ?? {}).find(([name]) => name.toLowerCase() === writer.toLowerCase());
+        if (hit) return hit[1];
+    }
+    return {};
+}
+
 /**
  * Pure (Slice 776 A1): the writers of a book (meta's `authors`, else its `author` line; "Traditional" is nobody) that lack a name in some of the app's languages in the live list's `authorNames`,
  * `[{ writer, missing: [language...] }]`. A writer with no names at all misses every language. `live` is the list from liveFromApi.
  */
 export function unnamedWriters(meta, live) {
     return writersOf(meta ?? {}).map((writer) => {
-        const names = namesInList(live.map((story) => ({ authorNames: story.authorNames })), writer);
+        const names = namesInList(live, writer);
         return { writer, missing: AUTHOR_NAME_LANGUAGES.filter((language) => names[language] === undefined) };
     }).filter((entry) => entry.missing.length > 0);
 }

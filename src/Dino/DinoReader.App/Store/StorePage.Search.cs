@@ -161,7 +161,8 @@ public partial class StorePage
 
 		AddAuthorSection(result.Authors);
 		AddStorySection(AppResources.StoreSearch_Stories, result.Stories);
-		SearchResults.Children.Add(SearchNote(AppResources.Format(AppResources.StoreSearch_Languages, StoryLanguages.Names(languages))));
+		string searched = StoryLanguages.Names(languages); // the languages' own names are data; the sentence around them is app text
+		SearchResults.Children.Add(SearchNote(AppResources.Format(AppResources.StoreSearch_Languages, searched)));
 	}
 
 	private void RenderWriterBooks(string writer)
