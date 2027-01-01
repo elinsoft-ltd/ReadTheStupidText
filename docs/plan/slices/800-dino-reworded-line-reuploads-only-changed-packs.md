@@ -43,7 +43,7 @@ Rejected:
 **Waits for:** none
 
 - [x] **A1.** The pack record holds two things: the listed reader fields (`schema`) and the fields written into its zip (a new one, absent on old records and then equal to `schema`). `Matches` and `Decide` compare the sound only (the part of the stored hash before `+`; no stored hash is rewritten). A rebuild of the same version writes the zip with the zip fields, so the bytes equal the published ones; the preview zip does the same. Tests: a raised number keeps version, bytes, zip bytes and listening track; one changed clip gives the next version with the new fields in the zip; a record from before this change is read the same.
-- [ ] **A2.** A command `reader-fields [<stem>...]` updates the listed fields of every pack record and `book.json` from the manifests alone: no clip is fetched and no zip or track is built. It refuses a language whose manifest lacks a clip for a sentence or spoken line of today's code, or whose sound no longer matches its record, and names it. Tests for each.
+- [x] **A2.** A command `reader-fields [<stem>...]` updates the listed fields of every pack record and `book.json` from the manifests alone: no clip is fetched and no zip or track is built. It refuses a language whose manifest lacks a clip for a sentence or spoken line of today's code, or whose sound no longer matches its record, and names it. Tests for each.
 - [x] **A3.** The listed older numbers are every one from 2 that its frozen reader passes, at most 10. Test: at number 5 an unchanged pack lists 4, 3 and 2.
 
 **B. The release waits only for what really changed**
