@@ -26,8 +26,8 @@ internal sealed record ProbeResult(int Total, IReadOnlyList<int> Missing)
 /// </summary>
 internal static class ReaderCompatibility
 {
-    /// <summary>Slice 800 A3: reader 1 is never in a pack's strict list; every frozen reader from 2 is, newest 10 (what <see cref="BookSchema"/> reads back).</summary>
-    private const int FirstListed = 2;
+    /// <summary>Slice 806 A2: every frozen reader is tested, reader 1 included; the newest 10 are listed (what <see cref="BookSchema"/> reads back).</summary>
+    private const int FirstListed = 1;
     private const int MaxListed = 10;
 
     public static string VersionsFile => Path.Combine(Books.RepoRoot(), "tools", "dino", "reader-schema", "versions.json");
@@ -35,9 +35,13 @@ internal static class ReaderCompatibility
     public static IReadOnlyList<ReaderBuild> ReadersIn(string path) =>
         JsonSerializer.Deserialize<ReaderList>(File.ReadAllText(path), Books.JsonOptions)?.Readers ?? [];
 
-    /// <summary>The rows of every version from 2 before <paramref name="current"/> (the newest 10), oldest first.</summary>
-    public static IReadOnlyList<ReaderBuild> Previous(IReadOnlyList<ReaderBuild> readers, int current = ReaderSchema.Version) =>
-        [.. readers.Where(r => r.Version < current && r.Version >= FirstListed).OrderByDescending(r => r.Version).Take(MaxListed).OrderBy(r => r.Version)];
+    /// <summary>
+    /// The rows of every version from 1 before <paramref name="current"/> (the newest 10), oldest first. <paramref name="allowed"/> keeps only the versions the app minimums still allow
+    /// (<c>check-hidden-packs.mjs --print-allowed</c>); null keeps every one.
+    /// </summary>
+    public static IReadOnlyList<ReaderBuild> Previous(IReadOnlyList<ReaderBuild> readers, int current = ReaderSchema.Version, IReadOnlySet<int>? allowed = null) =>
+        [.. readers.Where(r => r.Version < current && r.Version >= FirstListed && (allowed is null || allowed.Contains(r.Version)))
+            .OrderByDescending(r => r.Version).Take(MaxListed).OrderBy(r => r.Version)];
 
     public static BookSchema SchemaFor(IReadOnlyList<ReaderBuild> previous, Func<ReaderBuild, ProbeResult> probe, int current = ReaderSchema.Version) =>
         new(current, [.. previous.Where(reader => probe(reader).Missing.Count == 0).Select(reader => reader.Version)]);
@@ -49,7 +53,7 @@ internal static class ReaderCompatibility
     public static IReadOnlyList<int> ReadersOfTheStory(IReadOnlyList<ReaderBuild> readers, Func<ReaderBuild, ProbeResult> probe, int current = ReaderSchema.Version) =>
         [.. readers.Where(r => r.Version < current).OrderBy(r => r.Version).Where(r => probe(r).ReadsTheStory).Select(r => r.Version)];
 
-    /// <summary>The fields of one language of a book, from the frozen readers of the two previous versions; at version 1 there are none, so nothing is built or read.</summary>
+    /// <summary>The fields of one language of a book, from the frozen readers of every version before the current one; at version 1 there are none, so nothing is built or read.</summary>
     public static BookSchema SchemaOf(BookFolder book, string language, string clipsFolder) =>
         SchemaFor(Previous(ReadersIn(VersionsFile)), reader => FrozenReader.Probe(reader.Commit, book.Stem, language, clipsFolder));
 

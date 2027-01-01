@@ -8,6 +8,7 @@
 //
 // Usage: node .github/scripts/check-hidden-packs.mjs --reader-verdict <file> [--live-file <file>] [--config-file <file>] [--exceptions <file>] [--source <ReaderSchema.cs>]
 //        --read-back [--live-file <api json>]   Slice 804 B2, read-only: every paid book of the live list has a preview and a preview sound for each language it has sound in; exit 1 names the rest.
+//        --print-allowed [--config-file <file>] [--source <ReaderSchema.cs>]   Slice 806 A2, read-only: prints the older readers the live minimums still allow, as `1,2,3` (an empty line: none).
 //        ... --meta <built meta.json> --id <story id>   one book (the hand upload, Slice 801 C7): writes the verdict's older readers into that file, then checks the file that will be sent.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -244,18 +245,33 @@ async function fetchJson(url, fetchFn, wait) {
 const valueOf = (args, flag, fallback = null) => (args.includes(flag) ? args[args.indexOf(flag) + 1] : fallback);
 const readJsonFile = (path) => JSON.parse(readFileSync(path, 'utf8'));
 
+function readCurrent(args) {
+  const current = versionIn(readFileSync(valueOf(args, '--source', SCHEMA_FILE), 'utf8'));
+  if (current === null) throw new Error('ReaderSchema.Version could not be read from the source.');
+  return current;
+}
+
+async function readMinimums(args, env, fetchFn, wait) {
+  const configFile = valueOf(args, '--config-file');
+  return minimumsFromConfig(configFile ? readJsonFile(configFile) : await fetchJson(env.APP_CONFIG_URL || APP_CONFIG_URL, fetchFn, wait));
+}
+
+/** Slice 806 A2: the readers older than the current one that the minimums still allow, as `1,2,3`. Anything unreadable throws, so a guess never leaves a reader untested. */
+export async function allowedText(args, { env = process.env, fetchFn = fetch, wait = (ms) => new Promise((done) => setTimeout(done, ms)), tags = gitTags, schema = schemaAtTag } = {}) {
+  const current = readCurrent(args);
+  const minimums = await readMinimums(args, env, fetchFn, wait);
+  return allowedReaders(readersByTag(tags(), schema), minimums, current).map((one) => one.reader).filter((reader) => reader < current).join(',');
+}
+
 async function readInputs(args, env, fetchFn, wait, readBooks) {
   const verdictPath = valueOf(args, '--reader-verdict');
   if (!verdictPath) throw new Error('--reader-verdict <file> is required: BookBuilder check-schema --verdict says which older apps each sound pack is listed for.');
   const liveFile = valueOf(args, '--live-file');
-  const configFile = valueOf(args, '--config-file');
-  const current = versionIn(readFileSync(valueOf(args, '--source', SCHEMA_FILE), 'utf8'));
-  if (current === null) throw new Error('ReaderSchema.Version could not be read from the source.');
   return {
-    current,
+    current: readCurrent(args),
     verdict: readerVerdictFrom(readFileSync(verdictPath, 'utf8')),
     live: liveFromApi(liveFile ? readJsonFile(liveFile) : await fetchJson(env.STORE_API_URL || STORE_API_URL, fetchFn, wait)),
-    minimums: minimumsFromConfig(configFile ? readJsonFile(configFile) : await fetchJson(env.APP_CONFIG_URL || APP_CONFIG_URL, fetchFn, wait)),
+    minimums: await readMinimums(args, env, fetchFn, wait),
     exceptions: exceptionsFrom(readFileSync(valueOf(args, '--exceptions', EXCEPTIONS_FILE), 'utf8')),
     books: readBooks(),
   };
@@ -269,14 +285,19 @@ export async function check(args, { env = process.env, fetchFn = fetch, wait = (
   return metaPath ? checkMetaFile({ ...inputs, table, metaPath, id: String(valueOf(args, '--id', '')).toLowerCase() }) : hiddenProblems({ ...inputs, table });
 }
 
+async function runCheck(args) {
+  const readingBack = args.includes('--read-back');
+  const found = readingBack ? await readBack(args) : await check(args);
+  for (const text of found) console.error(`::error::${text}`);
+  if (found.length === 0) console.log(readingBack ? 'read-back passed: every paid book offers a preview and a preview sound for every language it has sound in.' : 'check-hidden-packs passed: no sound language is hidden from a reader the app minimum still allows, except the tracked exceptions.');
+  process.exitCode = found.length === 0 ? 0 : 1;
+}
+
 if (isEntryPoint(import.meta.url)) {
   try {
     const args = process.argv.slice(2);
-    const readingBack = args.includes('--read-back');
-    const found = readingBack ? await readBack(args) : await check(args);
-    for (const text of found) console.error(`::error::${text}`);
-    if (found.length === 0) console.log(readingBack ? 'read-back passed: every paid book offers a preview and a preview sound for every language it has sound in.' : 'check-hidden-packs passed: no sound language is hidden from a reader the app minimum still allows, except the tracked exceptions.');
-    process.exitCode = found.length === 0 ? 0 : 1;
+    if (args.includes('--print-allowed')) console.log(await allowedText(args));
+    else await runCheck(args);
   } catch (error) {
     console.error(`::error::${error instanceof Error ? error.message : String(error)}`);
     process.exitCode = 1;

@@ -9,10 +9,12 @@ import { paperbacksOf } from "./paperbacks.ts";
 import type { PaperbackRow } from "./paperbacks.ts";
 import { AUTHOR_NAMES_SQL, authorNamesOf, OTHER_WRITER_NAMES_SQL } from "./author-names.ts";
 import type { AuthorNameRow, AuthorNames } from "./author-names.ts";
+import { parseEdition } from "./book-editions.ts";
+import type { Edition } from "./book-editions.ts";
 import type { AudioPackInfo, StoreTheme, StoryEntry, StoryMeta } from "./stories.ts";
 
-/** Raised when a StoryEntry field changes (a stored copy of an older shape is then never read). 6: the list comes from the tables (Slice 786 B); 7: adds `paperbacks` (Slice 775 E); 8: adds `authorNames` and the stored `writers` (Slice 776 A). */
-export const SHARED_SCHEMA_VERSION = 8;
+/** Raised when a StoryEntry field changes (a stored copy of an older shape is then never read). 6: the list comes from the tables (Slice 786 B); 7: adds `paperbacks` (Slice 775 E); 8: adds `authorNames` and the stored `writers` (Slice 776 A); 9: adds `editions` (Slice 806 A). */
+export const SHARED_SCHEMA_VERSION = 9;
 
 // The names of the writers with no listed book belong to the list they were read with, and every cache hands that list's array on, so they travel with it.
 const otherWriters = new WeakMap<readonly StoryEntry[], AuthorNames>();
@@ -159,6 +161,43 @@ export function tableListOf(answers: readonly (readonly Row[])[]): TableList {
   });
   const writers = authorNamesOf(otherNames.map((row): AuthorNameRow => ({ n: row["n"] as string, l: row["l"] as string, t: row["t"] as string }))) ?? {};
   return { entries, saved: savedTagsOf(marker, bookTags, storeTags), writers };
+}
+
+/**
+ * Slice 806 A: the entries with their editions (table `book_editions`). Read on its own and never throws: a database without the table, a failed read or a body that is not an edition
+ * leaves every book exactly as its meta.json says (an edition is also left out when it is newer than the listed version: its meta.json is not live yet).
+ */
+export async function withTableEditions(db: D1Database, entries: StoryEntry[], constraint: ReadConstraint = ReadFrom.AnyCopy): Promise<StoryEntry[]> {
+  let rows: readonly Row[];
+  try {
+    const session = db.withSession(constraint);
+    rows = (await session.prepare("SELECT book_id AS b, edition_id AS e, body FROM book_editions ORDER BY book_id, edition_id DESC").all<Row>()).results;
+  } catch (error) {
+    console.warn(`book editions: not read, the books are listed as their meta.json says (${error instanceof Error ? error.name : "error"})`);
+    return entries;
+  }
+  return editionsPut(entries, rows);
+}
+
+/** The entries with the editions of `rows` (newest first per book) put on. Pure. */
+export function editionsPut(entries: StoryEntry[], rows: readonly Row[]): StoryEntry[] {
+  const byBook = new Map<string, Edition[]>();
+  for (const row of rows) {
+    const edition = editionOfRow(row);
+    if (edition !== null) byBook.set(row["b"] as string, [...(byBook.get(row["b"] as string) ?? []), edition]);
+  }
+  return entries.map((entry) => {
+    const editions = byBook.get(entry.id)?.sort((a, b) => (a.id < b.id ? 1 : a.id > b.id ? -1 : 0));
+    return editions === undefined ? entry : { ...entry, editions };
+  });
+}
+
+function editionOfRow(row: Row): Edition | null {
+  try {
+    return parseEdition(`edition-${row["e"] as string}.json`, JSON.parse(row["body"] as string));
+  } catch {
+    return null; // no-fallback: a stored body that is not an edition is skipped; the book is listed as its meta.json says
+  }
 }
 
 /** One batch in one D1 session (read copies answer where switched on). Throws when the database does; an empty table is an error, never an empty store. */

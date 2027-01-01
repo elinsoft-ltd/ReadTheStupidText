@@ -177,13 +177,13 @@ test("the kept file is read from the primary after a write, a customer's list fr
   const bucket = bucketOf();
   const db = sqliteD1();
   await quietly(() => runBookSync({ DOWNLOADS: bucket, STATS: db }, () => T1));
-  assert.deepEqual(db.state.constraints, ["first-primary"], "the update's own read for the file");
+  assert.deepEqual(db.state.constraints, ["first-primary", "first-primary"], "the update's own read for the file (the books, then their editions, Slice 806)");
   db.state.constraints.length = 0;
   await list({ DOWNLOADS: bucket, STATS: db });
-  assert.deepEqual(db.state.constraints, ["first-unconstrained"]);
+  assert.deepEqual(db.state.constraints, ["first-unconstrained", "first-unconstrained"]);
   db.state.constraints.length = 0;
   await quietly(() => refreshStoreTags({ DOWNLOADS: bucket, STATS: db }, Date.parse("2026-12-31T04:17:00Z")));
-  assert.deepEqual(db.state.constraints, ["first-primary"], "and after the daily tags");
+  assert.deepEqual(db.state.constraints, ["first-primary", "first-primary"], "and after the daily tags");
 });
 
 test("the kept file sits outside the stories folder: no listing, verify or delisting reads it as a book", async () => {

@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { allowedReaders, check, exceptionsFrom, hiddenProblems, minimumsFromConfig, previewReadBackProblems, readBack, readersByTag, schemaAtTag } from './check-hidden-packs.mjs';
+import { allowedReaders, allowedText, check, exceptionsFrom, hiddenProblems, minimumsFromConfig, previewReadBackProblems, readBack, readersByTag, schemaAtTag } from './check-hidden-packs.mjs';
 import { assertPreviewInBucket, liveFromApi, previewGaps } from './publish-store-books.mjs';
 import { fileURLToPath } from 'node:url';
 
@@ -170,7 +170,32 @@ async function inTempFolder(metaText, verdictText, body) {
 }
 const metaArgs = ({ metaPath, verdictPath, configPath, livePath }, id = ID) => ['--meta', metaPath, '--id', id, '--reader-verdict', verdictPath, '--live-file', livePath, '--config-file', configPath, '--exceptions', exceptionsFile];
 
-test('meta mode: the verdict older readers are written into the file and it passes', async () => {
+// ---- Slice 806 A2: --print-allowed ----
+
+test('--print-allowed names every older reader the minimums allow, never the current one', async () => {
+  await inTempFolder('{}', '{}', async ({ configPath, metaPath: sourcePath }) => {
+    const allowedAt = (current, ...minimums) => {
+      writeFileSync(configPath, JSON.stringify(config(...minimums)));
+      writeFileSync(sourcePath, `public const int Version = ${current};`);
+      return allowedText(['--print-allowed', '--config-file', configPath, '--source', sourcePath], CHECK_OPTIONS);
+    };
+    assert.equal(await allowedAt(4, '1.140.4', '1.140.4', '1.149.0'), '1,2,3');
+    assert.equal(await allowedAt(5, '1.140.4', '1.140.4', '1.149.0'), '1,2,3,4');
+    assert.equal(await allowedAt(5, '1.152.0', '1.152.0', '1.149.11'), '2,3,4', 'the lowest minimum of any platform decides');
+    assert.equal(await allowedAt(4, '1.152.6', '1.152.6', '1.152.6'), '');
+  });
+});
+
+test('--print-allowed stops when the config or the tags cannot be read', async () => {
+  const failing = async () => ({ ok: false, status: 503, json: async () => ({}) });
+  const source = ['--source', fileURLToPath(new URL('../../src/Dino/DinoReader.Core/ReaderSchema.cs', import.meta.url))];
+  await assert.rejects(allowedText(source, { ...CHECK_OPTIONS, fetchFn: failing }), /could not be read after 3 tries/);
+  await inTempFolder('{}', '{}', async ({ configPath }) => {
+    await assert.rejects(allowedText([...source, '--config-file', configPath], { ...CHECK_OPTIONS, tags: () => [] }), /No dino-v/);
+  });
+});
+
+test('meta mode: the verdict older readers are written into the file and it passes',async () => {
   await inTempFolder(builtMeta(liveAudio), verdictJson(liveAudio, olderOf), async (paths) => {
     assert.deepEqual(await check(metaArgs(paths), CHECK_OPTIONS), []);
     assert.deepEqual(JSON.parse(readFileSync(paths.metaPath, 'utf8')).audio.en['Compatibility-Schema-Versions'], [1, 2, 3]);
