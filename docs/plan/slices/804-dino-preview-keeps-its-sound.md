@@ -57,7 +57,7 @@
 **Touches, part C:** `worker/events/lists.ts` (under 20 lines), `src/Shared/Sirous.Reading.Application/Usage/FallbackKind.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/SoundPackStatus.cs` (over 20 lines), `src/Dino/DinoReader.Core/FreePreview.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/FreePreviewTests.cs` (over 20 lines), `worker/events.test.mjs` (under 20 lines)
 **Waits for:** none
 
-- [ ] **C1.** The two `fallback` reasons of the Analytics line, in the app and in the Worker's closed list, sent from the preview branch of `ShowAudioStatus` (today it "counts nothing"), on Android, iOS and Windows. Tests: each reason fires once with book and language; a preview with sound sends none; the Worker accepts both.
+- [x] **C1.** The two `fallback` reasons of the Analytics line, in the app and in the Worker's closed list, sent from the preview branch of `ShowAudioStatus` (today it "counts nothing"), on Android, iOS and Windows. Tests: each reason fires once with book and language; a preview with sound sends none; the Worker accepts both.
 
 #### Verification
 

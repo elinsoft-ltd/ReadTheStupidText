@@ -15,6 +15,7 @@ public partial class ReadingPage
 	private bool _pieceLacksAudio; // the piece now shown has no clip: the audio status line is shown
 	private readonly PackRepairCard _soundCard; // Slice 360: SS2-SS4, built in the constructor beside the SS1 pill
 	private readonly HashSet<string> _missingOnPlayReported = []; // books (with language) already counted as pack_missing_on_play on this visit
+	private readonly PreviewSilenceLog _previewSilence = new(); // Slice 804 C: the languages of this preview open already counted as silent
 #if DEBUG
 	private string? _shownSoundState; // Debug marker dedupe
 #endif
@@ -51,7 +52,8 @@ public partial class ReadingPage
 
 		if (_preview is not null)
 		{
-			ShowPreviewNoSound(book); // Slice 648 E3: a preview has no shelf pack to repair or wait for (and counts nothing); a language with no listed sound says "no sound" as a shelf book without any does
+			ShowPreviewNoSound(book); // Slice 648 E3: a preview has no shelf pack to repair or wait for; a language with no listed sound says "no sound" as a shelf book without any does
+			ReportPreviewNoSound(book, _preview.Item); // Slice 804 C: and the silence is counted, once per open and language
 			return;
 		}
 
@@ -87,6 +89,19 @@ public partial class ReadingPage
 		string nativeName = LanguageNames.NativeName(ReadIn(book));
 		StatusPill.Show(new SoundStatusPillState(SoundStatusKind.NoSound), AppResources.Reading_NoSound, nativeName);
 		StatusPill.IsVisible = true;
+	}
+
+	// Slice 804 C: a silent preview is counted with its reason. Not while a language switch is still fetching its sound (that is not a failure yet); the rules are PreviewSilenceLog (Core).
+	private void ReportPreviewNoSound(Story book, StoreItem item)
+	{
+		string language = ReadIn(book);
+		if (_previewSilence.Take(item, language, fetching: _previewSwitch.Downloading) is not { } silence)
+		{
+			return;
+		}
+
+		string reason = silence == PreviewSilence.Unlisted ? FallbackReason.PreviewNoSoundUnlisted : FallbackReason.PreviewNoSoundFailed;
+		_usage.RecordFallback(book, FallbackArea.PremadeAudio, reason, language);
 	}
 
 	private const int PercentTotal = 100;

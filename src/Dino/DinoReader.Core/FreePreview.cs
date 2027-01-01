@@ -159,6 +159,42 @@ public static class PreviewCache
     public static bool Reachable(PreviewCacheRecord? kept, StoreItem item, bool online) => online || kept?.HoldsStoryOf(item) == true;
 }
 
+/// <summary>Slice 804 C: why a free preview has no sound in a language (the reasons of <c>premade_audio</c> fallbacks).</summary>
+public enum PreviewSilence
+{
+    /// <summary>The store list offers no preview sound this app can read in that language.</summary>
+    Unlisted,
+
+    /// <summary>The sound is listed, but it is not on the phone (its download failed).</summary>
+    Failed,
+}
+
+/// <summary>
+/// Slice 804 C: the choice between the two silent-preview reasons, and the rule that a preview counts a language once. One instance belongs to one open of the preview; a new open makes a new one,
+/// so a language switched back to in the same open counts no second time while closing and opening the preview counts again.
+/// </summary>
+public sealed class PreviewSilenceLog
+{
+    private readonly HashSet<string> _reported = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Which reason a silent preview of <paramref name="item"/> in <paramref name="language"/> has: unlisted when the list has no readable preview sound there, else failed.</summary>
+    public static PreviewSilence ReasonOf(StoreItem item, string language) =>
+        item.PreviewAudioIn(language) is null ? PreviewSilence.Unlisted : PreviewSilence.Failed;
+
+    /// <summary>
+    /// The reason to count now, or null when nothing is counted: while the sound is still being fetched (<paramref name="fetching"/>, not a failure yet), or when this language was already counted in this open.
+    /// </summary>
+    public PreviewSilence? Take(StoreItem item, string language, bool fetching)
+    {
+        if (fetching || !_reported.Add($"{item.Id}/{BundledTranslations.Key(language)}"))
+        {
+            return null;
+        }
+
+        return ReasonOf(item, language);
+    }
+}
+
 /// <summary>Slice 698 B4: how a preview's language switch ended. Only <see cref="Saved"/> remembers the pick.</summary>
 public enum PreviewSwitchResult
 {
