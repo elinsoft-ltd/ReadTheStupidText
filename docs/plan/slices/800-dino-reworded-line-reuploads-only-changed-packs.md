@@ -1,7 +1,7 @@
 ### Slice 800 — Dino: rewording a shared spoken line uploads only the sound packs whose clips changed
 **Product:** Dino
 
-*Planned (2027-01-01). Starts only on the owner's "build it".*
+*Planned (2027-01-01). Approved work, free to start: the earlier hold ("starts only on build it") was the session's own, not the owner's; the owner asked why it was held (2027-01-01) and it is lifted.*
 
 **Untried:** none
 
