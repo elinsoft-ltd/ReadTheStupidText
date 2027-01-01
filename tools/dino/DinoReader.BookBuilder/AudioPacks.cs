@@ -12,7 +12,20 @@ namespace DinoReader.BookBuilder;
 /// <remarks>Slice 281: <paramref name="ListenSeconds"/> is the length of the book's listening track (<c>listen-&lt;lang&gt;-v&lt;n&gt;.m4a</c>, <see cref="ListenTrack"/>) of this pack version; null until it was built.
 /// Slice 641: <paramref name="Schema"/> is what the pack's manifest says about its readers; null for a pack built before the fields existed (its manifest has none).
 /// Slice 771 E3: <paramref name="ListenTake"/> is the take of that track (a rebuild of the same pack version is the next take, file <c>listen-&lt;lang&gt;-v&lt;n&gt;-t&lt;k&gt;.m4a</c>); null for a track made before takes, which keeps today's name. A new pack version resets it.</remarks>
-internal sealed record AudioPackRecord(int Version, string Hash, long Bytes, int? ListenSeconds = null, BookSchema? Schema = null, int? ListenTake = null);
+/// <remarks>Slice 800 A1: <paramref name="Schema"/> is what the store listing says (the reader fields); <paramref name="ZipSchema"/> is what the pack's zip manifest carries, written only when it differs from <c>Schema</c>
+/// (a raised reader number changes the listing, never a published zip). A record with no <c>Schema</c> has a zip with no fields; <see cref="AudioPacks.NoFields"/> says that once <c>Schema</c> is filled in.</remarks>
+internal sealed record AudioPackRecord(int Version, string Hash, long Bytes, int? ListenSeconds = null, BookSchema? Schema = null, int? ListenTake = null, BookSchema? ZipSchema = null)
+{
+    /// <summary>The fields written into this pack's zip manifest; null when the zip has none (handled in this one place).</summary>
+    public BookSchema? ZipFields => ZipSchema is not null ? (ZipSchema.Equals(AudioPacks.NoFields) ? null : ZipSchema) : Schema;
+
+    /// <summary>The same pack listed with <paramref name="listed"/>: its zip keeps the fields it was written with.</summary>
+    public AudioPackRecord Listed(BookSchema listed)
+    {
+        BookSchema? zip = ZipFields;
+        return this with { Schema = listed, ZipSchema = zip is not null && zip.Equals(listed) ? null : zip ?? AudioPacks.NoFields };
+    }
+}
 
 /// <summary>
 /// Slice 246 B2: the per-language audio pack of a store book or a starter (Slice 258). One zip per book language, <c>audio-&lt;lang&gt;-v&lt;n&gt;.zip</c>, holding the generator's <c>manifest.json</c> (version 3) and the
@@ -25,6 +38,10 @@ internal static class AudioPacks
     public const string CastFile = "audio-cast.json";
     public const string ManifestFile = "manifest.json";
     public const string RecordsKey = "audioPacks";
+    public const string SchemaKey = "schema";
+
+    /// <summary>Slice 800: the record key of the fields the zip carries; its value is written as a schema object, and version 0 (<see cref="NoFields"/>) means the zip has none. Never read it with <c>BookSchema.Read</c>, which clamps 0 to 1.</summary>
+    public const string ZipSchemaKey = "zipSchema";
     public const int ManifestVersion = 3;
     public const string EntriesKey = "entries";
     public const string IndexKey = "index";
@@ -62,7 +79,13 @@ internal static class AudioPacks
 
     /// <summary>The version a pack is built as: 1 for the first, the recorded one when the content hash is unchanged, else one above it.</summary>
     public static int Decide(AudioPackRecord? recorded, string contentHash) =>
-        recorded is null ? 1 : recorded.Hash == contentHash ? recorded.Version : recorded.Version + 1;
+        recorded is null ? 1 : SoundOf(recorded.Hash) == SoundOf(contentHash) ? recorded.Version : recorded.Version + 1;
+
+    /// <summary>Slice 800 A1: the sound part of a pack hash, before the <c>+</c> that names the reader fields: a pack's version follows its sound only.</summary>
+    internal static string SoundOf(string hash) => hash.Split('+')[0];
+
+    /// <summary>Slice 800 A1: the zip fields of a pack whose zip has none (version 0 is no reader; never listed, never written).</summary>
+    internal static BookSchema NoFields { get; } = new(0, []);
 
     /// <summary>The records of a book folder's <c>audio-cast.json</c>, language to record (empty when the file or the key is missing).</summary>
     public static IReadOnlyDictionary<string, AudioPackRecord> RecordsIn(string bookDir)
@@ -106,11 +129,11 @@ internal static class AudioPacks
     }
 
     /// <summary>The files a pack holds, in zip order: <c>manifest.json</c> first, then each clip the manifest names, once, by ordinal name. Fails on a manifest of another version or language, or a missing clip.</summary>
-    public static IReadOnlyList<string> PackFiles(string clipsFolder, string language)
+    public static IReadOnlyList<string> PackFiles(string clipsFolder, string language, bool allowPointers = false)
     {
         using JsonDocument manifest = OpenManifest(clipsFolder, language);
         IEnumerable<JsonElement> named = manifest.RootElement.GetProperty(EntriesKey).EnumerateArray().Concat(SpokenEntries(manifest.RootElement));
-        List<string> clips = named.Select(e => ClipName(e, clipsFolder)).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
+        List<string> clips = named.Select(e => ClipName(e, clipsFolder, allowPointers)).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
         RejectClashingNames(clips, clipsFolder);
         return [ManifestFile, .. clips];
     }
@@ -184,7 +207,7 @@ internal static class AudioPacks
         }
     }
 
-    private static string ClipName(JsonElement entry, string clipsFolder)
+    private static string ClipName(JsonElement entry, string clipsFolder, bool allowPointers = false)
     {
         string? clip = entry.TryGetProperty(ClipKey, out JsonElement value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
         if (string.IsNullOrEmpty(clip) || clip != Path.GetFileName(clip))
@@ -198,8 +221,32 @@ internal static class AudioPacks
             throw new InvalidOperationException($"The manifest names {clip} but {clipsFolder} has no such file.");
         }
 
-        RejectLfsPointer(path);
+        if (!allowPointers)
+        {
+            RejectLfsPointer(path);
+        }
+
         return clip;
+    }
+
+    /// <summary>Slice 800 A2: the bytes of the deterministic stored zip of <paramref name="files"/> (manifest first) without writing it: each entry is a 30-byte local header, its name and its data, then a 46-byte central header and the name, and a 22-byte end record.</summary>
+    internal static long ZipSize(IReadOnlyList<string> files, Func<string, long> dataSize)
+    {
+        long size = 22;
+        foreach (string name in files)
+        {
+            int nameBytes = Encoding.UTF8.GetByteCount(name);
+            size += 30 + nameBytes + dataSize(name) + 46 + nameBytes;
+        }
+
+        return size;
+    }
+
+    /// <summary>Slice 800 A2: the manifest's bytes as the zip holds them (with <paramref name="fields"/> when it has any).</summary>
+    internal static byte[] ManifestInZip(string clipsFolder, BookSchema? fields)
+    {
+        byte[] bytes = File.ReadAllBytes(Path.Combine(clipsFolder, ManifestFile));
+        return fields is null ? bytes : ManifestWithSchema(bytes, fields);
     }
 
     /// <summary>The SHA-256 (lower-case hex) over each file's name, length and bytes, in the given order.</summary>
@@ -250,7 +297,7 @@ internal static class AudioPacks
         schema.IsOriginal ? contentHash : $"{contentHash}+{schema.SchemaVersion}-{string.Join('.', schema.CompatibleVersions)}";
 
     /// <summary>True when clips that hash to <paramref name="contentHash"/> are the ones <paramref name="record"/> was packed from: a record's hash also names its schema (Slice 641).</summary>
-    internal static bool Matches(AudioPackRecord record, string contentHash) => record.Hash == PackHash(contentHash, record.Schema ?? BookSchema.Original);
+    internal static bool Matches(AudioPackRecord record, string contentHash) => SoundOf(record.Hash) == SoundOf(contentHash);
 
     /// <summary>Builds one pack into <paramref name="storeFolder"/><c>/&lt;id&gt;/</c> and records it in the book's <c>audio-cast.json</c>. Returns the record, whose version is the pack's.</summary>
     public static AudioPackRecord Build(BookFolder book, string language, string clipsFolder, string storeFolder, BookSchema? schema = null)
@@ -271,12 +318,13 @@ internal static class AudioPacks
         AudioPackRecord? recorded = RecordsIn(book.Dir).GetValueOrDefault(language);
         int version = Decide(recorded, hash);
         bool same = recorded?.Version == version;
-        BookSchema? written = same ? recorded!.Schema : schema; // a rebuild of a published pack gives the published bytes (the app checks the listed size)
+        BookSchema? written = same ? recorded!.ZipFields : schema; // a rebuild of a published pack gives the published bytes (the app checks the listed size); Slice 800: the listing may say more
         string folder = Path.Combine(storeFolder, book.Info.Id);
         Directory.CreateDirectory(folder);
         string zipPath = Path.Combine(folder, PackFileName(language, version));
         WriteZip(zipPath, clipsFolder, files, written);
-        var record = new AudioPackRecord(version, hash, new FileInfo(zipPath).Length, same ? recorded!.ListenSeconds : null, written, same ? recorded!.ListenTake : null); // a new pack version resets the take
+        var packed = new AudioPackRecord(version, same ? recorded!.Hash : hash, new FileInfo(zipPath).Length, same ? recorded!.ListenSeconds : null, written, same ? recorded!.ListenTake : null); // a new pack version resets the take
+        AudioPackRecord record = packed.Listed(schema);
         SaveRecord(book.Dir, language, record);
         return record;
     }
@@ -299,7 +347,12 @@ internal static class AudioPacks
 
         if (record.Schema is { } schema)
         {
-            entry["schema"] = schema;
+            entry[SchemaKey] = schema;
+        }
+
+        if (record.ZipSchema is { } zipSchema)
+        {
+            entry[ZipSchemaKey] = zipSchema;
         }
 
         packs[language] = JsonSerializer.SerializeToNode(entry);
