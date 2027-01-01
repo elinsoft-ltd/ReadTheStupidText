@@ -6,6 +6,26 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 
 The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of-night-1230.md), part B.
 
+### Slice 799: The book content cache stays in this repo, whatever folder a pull is started from
+
+- tools/dino/content/pull.mjs:368 a pull run with GIT_DIR set still caches in that other repo (reviews/s799-medium.md #1)
+
+### Slice 797: Dino on Windows: the shelf's list of installed audio never outgrows one 8 KB setting
+
+- src/Dino/DinoReader.Core/InstalledShelfAudioFile.cs:136 The list file is written, moved and retried inside `_gate`, which the UI thread also takes (`ShelfLanguages`, `HasPack`, `OffersBook`, `StateOf`), on every scan. A file held by another program makes the scan thread sleep (2 x 10 ms) and retry while holding the lock, so a shelf rebuild can wait for it. The wait is tens of milliseconds, not a user-visible stall. Possible fix: set `_current` under the lock and save outside it (the scan is single-flight). The copied comment at line 18 ("A save may run on the UI thread") does not describe this caller. (reviews/797-high.md #1)
+- src/Dino/DinoReader.App/ShelfAudioPacks.cs:231 A failed save now reaches a catch whose log says "installed audio scan failed" and whose comment says "the last good snapshot stays". On the save path both are wrong: the new snapshot was taken and the pages were told. `throw saveFailure;` (InstalledShelfAudioFile.cs:151) also resets the stack trace; `ExceptionDispatchInfo.Capture(saveFailure).Throw()` keeps it. Only the log text and debugging are affected; the fallback is still reported once. (reviews/797-high.md #2)
+- tools/desktop-vm/checks/dino-installed-audio.ps1:219 Stage 3 cannot tell whether the app read the list file; say so. (reviews/797-check.md #1)
+- tools/desktop-vm/checks/dino-installed-audio.ps1:254 A clean-up that failed still ends in PASS. (reviews/797-check.md #2)
+- tools/desktop-vm/checks/dino-installed-audio.ps1:237 The app can be left stopped, against the function's own comment. (reviews/797-check.md #3)
+- tools/desktop-vm/checks/dino-installed-audio.ps1:9 "Left behind" omits that the reading pick stays Spanish. (reviews/797-check.md #4)
+
+### Slice 776: Dino store: search in every story language (part A)
+
+- src/Dino/DinoReader.Core/StoreSearchCounter.cs:12 `store_search` is counted once per typing pause, not once per search, and an author tapped within 500 ms of the last letter leaves that search uncounted (reviews/776a-high.md #9)
+- src/Dino/DinoReader.Core/SearchText.cs:65 folding drops marks that change the letter in Hindi, Japanese and Russian; only extra results (reviews/776a-high.md #10)
+- src/Dino/DinoReader.App/Store/StorePage.Search.cs:56 Windows keyboard users cannot Tab to Clear; as with WinUI's own text box, select all and Delete empties the field (reviews/776a-device-check-3.md #1)
+- tools/desktop-vm/checks/dino-store-search.ps1:311 the VM check presses Clear only through UI Automation, never by mouse (also line 322) (reviews/776a-device-check-3.md #2)
+
 ### Slice 798: Test runs leave no folders in the temp folder
 
 - .github/scripts/ios-sim-replace.test.mjs:54 macOS `mktemp` may ignore TMPDIR, so the script's temp files would not be removed (unconfirmed; CI runs this test on ubuntu) (reviews/s798-medium.md #1)

@@ -568,6 +568,8 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 785 | Dino: the Russian and Ukrainian "story of" lines have wrong grammar | built by Slice 795, merged #2922 (29e2c45, 2026-12-31); nothing of its own left; the publish and release are Slice 795 item 4 | #2922 | | [785](../slices/785-dino-ru-uk-story-of-lines.md) |
 | 796 | Dino: the free preview of The Ant and the Grasshopper is made | built, merged #2933 (e5a091652, 2026-12-31); `dino-store.yml` run 53040206008 built the preview; small review findings in small-findings.md | #2933 | | [796](../slices/796-dino-preview-refused-over-repeated-words.md) |
 | 788 | Dino on Windows: a book moved in reorder mode never disappears | built, merged #2934 (de36f892a, 2027-01-01), not released yet (waits for the batched release); checks in unverified.md, small review findings in small-findings.md | #2934 | | [788](../slices/788-dino-windows-reorder-books-disappear.md) |
+| 797 | Dino on Windows: the shelf's list of installed audio never outgrows one 8 KB setting | built (checked on the Windows VM), merged #2955 (fe780abb3, 2027-01-01); small review findings in small-findings.md | #2955 | | [797](../slices/797-dino-windows-pack-list-8kb-setting.md) |
+| 799 | The book content cache stays in this repo, whatever folder a pull is started from | built, merged #2953 (0f7490ff6, 2027-01-01); a developer tool only; small review findings in small-findings.md | #2953 | | [799](../slices/799-dino-content-cache-follows-the-script.md) |
 
 ## Shared
 
