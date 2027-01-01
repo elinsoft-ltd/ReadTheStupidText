@@ -38,6 +38,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 809: Dino: a sound word the voice gets wrong comes from a kept recording, never from the voice ([slice](slices/809-dino-kept-word-recordings.md))
+- [owner] Nobody has listened to a clip built from a kept recording: the next Farsi render builds one and the owner hears it on the review page. A rejected recording is replaced under `tools/dino/premade-audio/words/fa/` (that file and nothing else); the next render rebuilds the affected lines under new names.
+- [owner] The run report also names «به» lines as "the owner has to hear this one" (19 lines in shipped books), because «به» has no recording.
+
 ### Slice 800: Dino: rewording a shared spoken line uploads only the sound packs whose clips changed ([slice](slices/800-dino-reworded-line-reuploads-only-changed-packs.md))
 - [session] At the next real raise of the reader number, read https://dinoreader.sirous.uk/api/stories: unchanged languages keep their version and list the new number; record the count of uploaded packs and the run time in the slice file.
 - [session] The next `dino-store.yml` run with part B's code (its `--refresh-readers` step).
