@@ -30,7 +30,7 @@ Replaces one point of [Slice 774](774-dino-lock-once-per-visit.md): the multipli
 
 ## Work items
 
-- [ ] 1. The question maker asks the addition (tests first).
+- [ ] 1. The question maker asks the addition (tests first). The probe for *Untried* is the smallest run that shows it: the built sheet in Persian on the Android emulator (order of the sum, the spoken text in the accessibility tree).
 - [ ] 2. The gate shows the sum in digits and reads out the sentence.
 - [ ] 3. The 22 language files.
 - [ ] 4. Tests, the iOS flow helper, the Windows VM check, the review notes.
