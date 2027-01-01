@@ -21,4 +21,8 @@
 - [ ] 4. The songs are made, added, and every language rendered, with listening tracks; `check-audio` prints no gap.
 - [ ] 5. The books are live with the songs.
 
+**Songs accepted:** the owner listened to all six books in Farsi and English on 2027-01-01; eight Farsi songs were made again with their vowels marked (Golbaghali Kitten's white, red, green and wet shoes, the birthday song, the three of X Marks the Treasure!), then: "its as good as it gets. approved all."
+
+**Settled, not remade:** the songs of The Crow and the Pitcher, The Emperor's New Clothes and The Man, the Boy and the Donkey were sent the old one-row way. The owner listened to all of them in Farsi and English on 2027-01-01: "yes I can hear them all."
+
 **Left as they are:** Jack page 11 (the Giant whispers there), the two short calls on page 5 of Happy Birthday Seagull, and the lines of two or three words in Little Red Riding Hood, The Elves and the Shoemaker and Freddy and the Slipper.
