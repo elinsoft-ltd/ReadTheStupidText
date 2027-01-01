@@ -42,11 +42,7 @@ internal static partial class TrialReminderPlatform
 		var parts = new NSDateComponents { Year = local.Year, Month = local.Month, Day = local.Day, Hour = local.Hour, Minute = local.Minute }; // no time zone set: the phone's own, at the time it comes
 		var trigger = UNCalendarNotificationTrigger.CreateTrigger(parts, false);
 		Center.RemovePendingNotificationRequests([Id]);
-		NSError? error = await Center.AddNotificationRequestAsync(UNNotificationRequest.FromIdentifier(Id, Content(text), trigger));
-		if (error is not null)
-		{
-			throw new InvalidOperationException($"UNUserNotificationCenter {error.Domain} {error.Code}");
-		}
+		await Center.AddNotificationRequestAsync(UNNotificationRequest.FromIdentifier(Id, Content(text), trigger)); // the wrapper throws NSErrorException when the system refuses; the host takes that as "scheduling failed"
 	}
 
 	public static partial Task CancelAsync()
@@ -59,11 +55,7 @@ internal static partial class TrialReminderPlatform
 	public static partial async Task ShowNowAsync(ReminderText text)
 	{
 		var trigger = UNTimeIntervalNotificationTrigger.CreateTrigger(1, false);
-		NSError? error = await Center.AddNotificationRequestAsync(UNNotificationRequest.FromIdentifier(Id, Content(text), trigger));
-		if (error is not null)
-		{
-			throw new InvalidOperationException($"UNUserNotificationCenter {error.Domain} {error.Code}");
-		}
+		await Center.AddNotificationRequestAsync(UNNotificationRequest.FromIdentifier(Id, Content(text), trigger));
 	}
 
 	private static UNMutableNotificationContent Content(ReminderText text)

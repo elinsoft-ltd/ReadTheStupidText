@@ -123,6 +123,25 @@ public class TrialReminderTests
     }
 
     [Fact]
+    public void A_tapped_notice_is_never_shown_late_again()
+    {
+        ReminderMark tapped = ReminderMark.Empty.Arm(End).Take(TrialReminderDetail.Opened, End).Mark;
+        Assert.Equal((ReminderAction.None, ReminderWhy.Shown), Pair(TrialReminder.Decide(Facts(Trial(), now: Due.AddHours(5), mark: tapped))));
+    }
+
+    [Fact]
+    public void The_fixed_platform_details_stay_fixed()
+    {
+        string app = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App");
+        string ios = File.ReadAllText(Path.Combine(app, "Platforms", "iOS", "TrialReminder.ios.cs"));
+        Assert.DoesNotContain("NSError? error = await", ios); // the wrapper is a plain Task and throws when the system refuses
+        string android = File.ReadAllText(Path.Combine(app, "Platforms", "Android", "TrialReminder.android.cs"));
+        Assert.Contains("TrialReminderPlatform.ClearFired();", android); // a fired one-shot alarm is no longer "pending"
+        string appCode = File.ReadAllText(Path.Combine(app, "App.xaml.cs"));
+        Assert.Contains("RequestAsync(_navigation!.Navigation, GateOrigin.Other)", appCode); // the gate takes an INavigation
+    }
+
+    [Fact]
     public void A_shown_notice_is_read_at_a_later_start_only_when_it_was_set_and_is_gone_from_the_waiting_list()
     {
         DateTimeOffset afterDue = Due.AddHours(5);

@@ -205,7 +205,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 					return false;
 				}
 
-				if (await _services.GetRequiredService<GrownUpGate>().RequestAsync(_navigation, GateOrigin.Other))
+				if (await _services.GetRequiredService<GrownUpGate>().RequestAsync(_navigation!.Navigation, GateOrigin.Other)) // OnShelf has just checked it is not null
 				{
 					StorePage.RequestPlans(); // before the tab switch, so the Store's Appearing finds it
 					_services.GetRequiredService<GrownUpMode>().SelectTab(CornerTab.Store);

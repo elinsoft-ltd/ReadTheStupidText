@@ -198,7 +198,7 @@ public static class TrialReminder
             return new ReminderPlan(ReminderAction.Keep, due, end, ReminderWhy.Fine);
         }
 
-        bool shownAlready = facts.Delivered || mark.Has(TrialReminderDetail.Shown);
+        bool shownAlready = facts.Delivered || mark.Has(TrialReminderDetail.Shown) || mark.Has(TrialReminderDetail.Opened); // a tapped notice was shown: never again
         if (shownAlready || !mark.Armed)
         {
             return new ReminderPlan(ReminderAction.None, null, end, shownAlready ? ReminderWhy.Shown : ReminderWhy.DuePast);

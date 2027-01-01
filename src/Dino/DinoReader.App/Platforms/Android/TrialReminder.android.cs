@@ -43,6 +43,9 @@ internal static partial class TrialReminderPlatform
 		return PendingIntent.GetBroadcast(Context, RequestCode, intent, PendingIntentFlags.Immutable | extra);
 	}
 
+	/// <summary>The alarm fired: its PendingIntent is cancelled, so <see cref="IsPendingAsync"/> answers false from now on (a fired one-shot alarm leaves its PendingIntent registered).</summary>
+	internal static void ClearFired() => AlarmIntent(PendingIntentFlags.NoCreate)?.Cancel();
+
 	public static partial Task<bool> IsPendingAsync() => Task.FromResult(AlarmIntent(PendingIntentFlags.NoCreate) is not null);
 
 	public static partial Task<bool> IsDeliveredAsync() => Task.FromResult(Manager.GetActiveNotifications()?.Any(n => n.Id == NoticeId) == true);
@@ -107,6 +110,7 @@ internal sealed class TrialReminderReceiver : BroadcastReceiver
 		{
 			try
 			{
+				TrialReminderPlatform.ClearFired();
 				DateTimeOffset? end = TrialReminderHost.SavedFirstPayment();
 				if (end is { } payment)
 				{
