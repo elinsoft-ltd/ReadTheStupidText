@@ -4,23 +4,8 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <!-- {0} is a word for 12 to 19 and {1} a word for 3 to 9, never digits. The words are checked against tests/Dino/DinoReader.Tests/GateNumberWords.json. -->
-  <data name="Gate_Question" xml:space="preserve"><value>What is {0} times {1}?</value></data>
+  <!-- What a screen reader says for the sum shown in digits ("27 + 48 = ?"). {0} and {1} are the two numbers, 12 to 89, in the language's own digits. -->
+  <data name="Gate_Question" xml:space="preserve"><value>What is {0} plus {1}?</value></data>
   <data name="Gate_NotQuite" xml:space="preserve"><value>Not quite. Try this one.</value></data>
   <data name="Gate_BackToMyBooks" xml:space="preserve"><value>Back to my books</value></data>
-  <data name="Gate_Number3" xml:space="preserve"><value>three</value></data>
-  <data name="Gate_Number4" xml:space="preserve"><value>four</value></data>
-  <data name="Gate_Number5" xml:space="preserve"><value>five</value></data>
-  <data name="Gate_Number6" xml:space="preserve"><value>six</value></data>
-  <data name="Gate_Number7" xml:space="preserve"><value>seven</value></data>
-  <data name="Gate_Number8" xml:space="preserve"><value>eight</value></data>
-  <data name="Gate_Number9" xml:space="preserve"><value>nine</value></data>
-  <data name="Gate_Number12" xml:space="preserve"><value>twelve</value></data>
-  <data name="Gate_Number13" xml:space="preserve"><value>thirteen</value></data>
-  <data name="Gate_Number14" xml:space="preserve"><value>fourteen</value></data>
-  <data name="Gate_Number15" xml:space="preserve"><value>fifteen</value></data>
-  <data name="Gate_Number16" xml:space="preserve"><value>sixteen</value></data>
-  <data name="Gate_Number17" xml:space="preserve"><value>seventeen</value></data>
-  <data name="Gate_Number18" xml:space="preserve"><value>eighteen</value></data>
-  <data name="Gate_Number19" xml:space="preserve"><value>nineteen</value></data>
 </root>

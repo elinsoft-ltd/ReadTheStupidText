@@ -8,7 +8,7 @@ namespace DinoReader.Tests;
 
 /// <summary>
 /// Slice 774 B6: the grown-ups' question and its number pad fit in every language, on a phone 360 wide and at Windows' 225% text size. The widths are the app's own fonts', read from the font files, so the sizes
-/// <see cref="GateLayout"/> works out from letter counts are held to what is drawn. Lines wrap and the question step scrolls, so "fits" means that no single word is wider than its room.
+/// <see cref="GateLayout"/> works out from letter counts are held to what is drawn. The sum and a key's word stay on one line (Slice 803); the message and the way back wrap, so there "fits" means that no single word is wider than its room.
 /// </summary>
 public sealed class GateLayoutTests
 {
@@ -34,18 +34,18 @@ public sealed class GateLayoutTests
 
     [Theory]
     [MemberData(nameof(Windows))]
-    public void Every_word_of_every_question_fits_in_every_language(double width, double height, double scale)
+    public void The_sum_fits_on_one_line_in_every_language(double width, double height, double scale)
     {
         GateShape shape = OnboardingLayout.Gate(width, height);
         double full = shape.Short ? GateLayout.ShortQuestionSize : GateLayout.QuestionSize;
         double room = GateLayout.QuestionRoom(shape, width);
         foreach (string language in UiLanguage.Supported)
         {
-            foreach (string question in Questions(language))
+            foreach (string sum in Sums(language))
             {
-                double size = GateLayout.WordSize(question, full, room, scale);
-                double drawn = WidestWord(question) * size * scale;
-                Assert.True(drawn <= room, $"{language}: a word of \"{question}\" is {drawn:0.0} wide at size {size}, room {room:0.0}");
+                double size = GateLayout.LineSize(sum, full, room, scale);
+                double drawn = TextWidth(sum) * size * scale;
+                Assert.True(drawn <= room, $"{language}: \"{sum}\" is {drawn:0.0} wide at size {size}, room {room:0.0}");
             }
         }
     }
@@ -62,23 +62,24 @@ public sealed class GateLayoutTests
             foreach ((string key, double full) in new[] { ("Gate_Backspace", GateLayout.DeleteSize), ("Common_Ok", GateLayout.OkSize) })
             {
                 string text = Texts("AppResources", language)[key];
-                double size = GateLayout.KeyTextSize(text, full, room, scale);
+                double size = GateLayout.LineSize(text, full, room, scale);
                 double drawn = TextWidth(text) * size * scale;
                 Assert.True(drawn <= room, $"{language}: \"{text}\" is {drawn:0.0} wide at size {size}, room {room:0.0}");
             }
         }
     }
 
-    // On a phone 360 wide at the usual text size everything keeps the size the mock draws.
+    // On a phone 360 wide, and for the sum on a phone held sideways, everything keeps the size the mock draws at the usual text size.
     [Fact]
     public void A_small_phone_needs_no_smaller_text()
     {
         foreach (string language in UiLanguage.Supported)
         {
-            Assert.All(Questions(language), question => Assert.Equal(GateLayout.QuestionSize, GateLayout.WordSize(question, GateLayout.QuestionSize, GateLayout.QuestionRoom(Sheet, 360), 1)));
+            Assert.All(Sums(language), sum => Assert.Equal(GateLayout.QuestionSize, GateLayout.LineSize(sum, GateLayout.QuestionSize, GateLayout.QuestionRoom(Sheet, 360), 1)));
+            Assert.All(Sums(language), sum => Assert.Equal(GateLayout.ShortQuestionSize, GateLayout.LineSize(sum, GateLayout.ShortQuestionSize, GateLayout.QuestionRoom(ShortCard, 852), 1)));
             double key = GateLayout.KeyRoom(Sheet, 360, GateLayout.PadColumns, GateLayout.KeyGap);
-            Assert.Equal(GateLayout.DeleteSize, GateLayout.KeyTextSize(Texts("AppResources", language)["Gate_Backspace"], GateLayout.DeleteSize, key, 1));
-            Assert.Equal(GateLayout.OkSize, GateLayout.KeyTextSize(Texts("AppResources", language)["Common_Ok"], GateLayout.OkSize, key, 1));
+            Assert.Equal(GateLayout.DeleteSize, GateLayout.LineSize(Texts("AppResources", language)["Gate_Backspace"], GateLayout.DeleteSize, key, 1));
+            Assert.Equal(GateLayout.OkSize, GateLayout.LineSize(Texts("AppResources", language)["Common_Ok"], GateLayout.OkSize, key, 1));
         }
     }
 
@@ -120,21 +121,19 @@ public sealed class GateLayoutTests
     [Theory]
     [InlineData("ab cd", 26, 1000, 26)] // fits: as drawn
     [InlineData("abcdefghij", 26, 73.1, 10)] // ten letters in 73: size 10
-    [InlineData("얼마일까요?", 26, 57.4, 10)] // Korean words stay whole: five wide letters and a sign
-    [InlineData("十四乘以六等于多少", 26, 30, 26)] // Chinese may break anywhere: one character is a word
+    [InlineData("abcde fghij", 26, 76.6, 10)] // and a space: the whole line counts, not the longest word
+    [InlineData("얼마일까요?", 26, 57.4, 10)] // five wide letters and a sign
+    [InlineData("\u202Dabcdefghij\u202C", 26, 73.1, 10)] // the marks that set the direction have no width
     [InlineData("", 26, 100, 26)]
     [InlineData("abcdefghij", 26, 0, 26)] // not measured yet
-    public void The_longest_word_sets_the_size(string text, double full, double room, double expected) => Assert.Equal(expected, GateLayout.WordSize(text, full, room, 1));
+    public void The_whole_line_sets_the_size(string text, double full, double room, double expected) => Assert.Equal(expected, GateLayout.LineSize(text, full, room, 1));
 
-    private static IEnumerable<string> Questions(string language)
+    private static IEnumerable<string> Sums(string language)
     {
-        Dictionary<string, string> texts = Texts("Features/Gate", language);
-        for (int left = GateChallenge.MinLeft; left <= GateChallenge.MaxLeft; left++)
+        string digits = Texts("AppResources", language)["BackCover_Digits"];
+        for (int number = GateChallenge.MinNumber; number <= GateChallenge.MaxNumber; number++)
         {
-            for (int right = GateChallenge.MinRight; right <= GateChallenge.MaxRight; right++)
-            {
-                yield return string.Format(CultureInfo.InvariantCulture, texts["Gate_Question"], texts[GateWords.KeyOf(left)], texts[GateWords.KeyOf(right)]);
-            }
+            yield return GateChallenge.SumText(number, number, digits);
         }
     }
 
@@ -159,7 +158,7 @@ public sealed class GateLayoutTests
     private static double TextWidth(string text)
     {
         FontWidths font = text.Any(c => c is >= '؀' and <= 'ۿ') ? Persian.Value : text.Any(c => c is >= 'ऀ' and <= 'ॿ') ? Hindi.Value : text.Any(c => c is >= '가' and <= '힣') ? Korean.Value : Latin.Value;
-        return text.Sum(c => CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark ? 0 : font.Of(c) ?? (IsHanOrKana(c) ? 1 : SystemFontLetter));
+        return text.Sum(c => CharUnicodeInfo.GetUnicodeCategory(c) is UnicodeCategory.NonSpacingMark or UnicodeCategory.Format ? 0 : font.Of(c) ?? (IsHanOrKana(c) ? 1 : SystemFontLetter));
     }
 
     private static readonly Lazy<FontWidths> Latin = new(() => new FontWidths("Fredoka-SemiBold.ttf"));

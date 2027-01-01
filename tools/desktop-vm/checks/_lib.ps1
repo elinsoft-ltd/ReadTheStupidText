@@ -453,20 +453,12 @@ function Get-GateHoldResetCount {
     return @(Get-Content -Path $path | Where-Object { $_ -match 'gate hold reset while holding' }).Count
 }
 
-# The gate's question in English (Slice 774: Gate_Question and Gate_Number<n> in Resources/Strings/Features/Gate.resx). The VM runs a Release build, which has no hook that answers, so a check reads the words like a grown-up does.
-$script:GateNumberWords = @{
-    three = 3; four = 4; five = 5; six = 6; seven = 7; eight = 8; nine = 9
-    twelve = 12; thirteen = 13; fourteen = 14; fifteen = 15; sixteen = 16; seventeen = 17; eighteen = 18; nineteen = 19
-}
-
+# The gate's question in English (Slice 803): the label's UIA name is the sentence (Gate_Question in Resources/Strings/Features/Gate.resx), its text the sum. The VM runs a Release build, which has no hook that answers, so a check reads the question like a grown-up does.
 function Get-GateAnswerOf {
-    # "What is fourteen times six?" -> 84; any other text (or a word that is not a gate number) -> nothing.
+    # "What is 27 plus 48?" or the shown "27 + 48 = ?" (no-break spaces, which \s matches) -> 75; any other text -> nothing.
     param([AllowEmptyString()] [AllowNull()] [string] $Text)
-    if ($Text -notmatch 'What is ([a-z]+) times ([a-z]+)\?') { return $null }
-    $left = $script:GateNumberWords[$Matches[1]]
-    $right = $script:GateNumberWords[$Matches[2]]
-    if (-not $left -or -not $right) { return $null }
-    return $left * $right
+    if ($Text -notmatch 'What is ([0-9]+) plus ([0-9]+)\?' -and $Text -notmatch '([0-9]+)\s\+\s([0-9]+)\s=\s\?') { return $null }
+    return [int]$Matches[1] + [int]$Matches[2]
 }
 
 function Find-GateAnswer {

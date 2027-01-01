@@ -8,7 +8,7 @@ public interface IGrownUpPage
 {
 }
 
-/// <summary>Asks a grown-up to pass the gate (hold, then a multiplication in words) before anything that changes the library.</summary>
+/// <summary>Asks a grown-up to pass the gate (hold, then an addition in digits) before anything that changes the library.</summary>
 public sealed class GrownUpGate(GrownUpMode mode)
 {
 	/// <summary>Shows the gate over the current page and returns true only if the question was answered right. While the visit is open (unlocked) there is no second check on any path: it returns true at once and shows nothing (Slice 774 A4).</summary>

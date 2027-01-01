@@ -7,7 +7,7 @@ namespace DinoReader;
 
 /// <summary>
 /// The grown-up gate: a bottom sheet, or from 600 wide a centred card (a short card under 540 high). Step 1: press and hold the lock for 1 second (a "Continue" button
-/// when a screen reader or switch control is on). Step 2 (Slice 774 part B): a multiplication asked in words, answered on a number pad or a keyboard; a wrong answer says so and
+/// when a screen reader or switch control is on). Step 2 (Slice 774 part B, Slice 803): an addition shown in digits, answered on a number pad or a keyboard; a wrong answer says so and
 /// asks another one. <see cref="Result"/> completes true on a right answer and false on any way out.
 /// </summary>
 public partial class GatePage : ContentPage, IDinoKeyTarget
@@ -217,13 +217,13 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		}
 	}
 
-	// Slice 774 B6: no word of the question, of Delete or of OK breaks in two, in any language at any text size: the text gets smaller instead (GateLayout.WordSize).
+	// Slice 774 B6, Slice 803: the sum, Delete and OK each stay on one line, in any language at any text size: the text gets smaller instead (GateLayout.LineSize).
 	private void FitWords()
 	{
 		double scale = TextScale();
 		GateShape shape = _shape ?? new GateShape(GateMode.Sheet);
 		double full = shape.Short ? GateLayout.ShortQuestionSize : GateLayout.QuestionSize;
-		double size = GateLayout.WordSize(CardQuestion.Text ?? string.Empty, full, GateLayout.QuestionRoom(shape, _windowSize.Width), scale);
+		double size = GateLayout.LineSize(CardQuestion.Text ?? string.Empty, full, GateLayout.QuestionRoom(shape, _windowSize.Width), scale);
 		CardQuestion.FontSize = size;
 		SheetQuestion.FontSize = size;
 		FitKeyWords(SheetPad, GateLayout.KeyRoom(shape, _windowSize.Width, GateLayout.PadColumns, GateLayout.KeyGap), scale);
@@ -236,7 +236,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		{
 			if (key.AutomationId is DeleteKeyId or OkKeyId)
 			{
-				key.FontSize = GateLayout.KeyTextSize(key.Text, key.AutomationId == OkKeyId ? GateLayout.OkSize : GateLayout.DeleteSize, room, scale);
+				key.FontSize = GateLayout.LineSize(key.Text, key.AutomationId == OkKeyId ? GateLayout.OkSize : GateLayout.DeleteSize, room, scale);
 			}
 		}
 	}
@@ -281,7 +281,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		TextAlignment align = shortCard ? TextAlignment.Start : TextAlignment.Center;
 		CardEyebrow.HorizontalTextAlignment = align;
 		CardTitle.HorizontalTextAlignment = align;
-		CardQuestion.HorizontalTextAlignment = align;
+		CardQuestion.HorizontalTextAlignment = shortCard && UiCulture.IsRightToLeft ? TextAlignment.End : align; // the sum is left to right; on the short card it stands on the side the words around it start
 		CardMessage.HorizontalTextAlignment = align;
 		CardRingHost.Scale = shortCard ? CardShortRing / CardRingSize : 1;
 		CardRingHost.Margin = shortCard ? new Thickness(-(CardRingSize - CardShortRing) / 2) : new Thickness(0);
@@ -844,13 +844,17 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 
 	private string QuestionText() => AppResources.GateQuestion(_challenge.Left, _challenge.Right);
 
-	// The question is in words, so what a screen reader says is what is shown.
+	// The sum is shown in digits, left to right in every language (GatePage.xaml); a screen reader says the whole sentence instead of the signs.
 	private void ShowQuestion()
 	{
-		string question = QuestionText();
-		SheetQuestion.Text = question;
-		CardQuestion.Text = question;
-		SheetQuestion.FlowDirection = CardQuestion.FlowDirection = UiFlow.ForText(question); // its own direction, not the page's forced left-to-right
+		string sum = AppResources.GateSum(_challenge.Left, _challenge.Right);
+		string spoken = QuestionText();
+		foreach (Label question in new[] { SheetQuestion, CardQuestion })
+		{
+			question.Text = sum;
+			SemanticProperties.SetDescription(question, spoken);
+		}
+
 		ShowAnswer();
 		ShowCardStep();
 		FitWords();
