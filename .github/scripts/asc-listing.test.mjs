@@ -344,7 +344,7 @@ test('describeAllShots reads 7 files per language and display with size and MD5,
     assert.deepEqual(iphone.map((s) => s.key), KEYS);
     assert.match(iphone[0].md5, /^[0-9a-f]{32}$/);
     assert.ok(shots.get('de').has('APP_IPAD_PRO_3GEN_129'));
-    assert.throws(() => describeAllShots({ ...fakeFiles(), verify: () => { throw new Error('no'); } }, LIST, ['en']), /no commit f92ffbd6/);
+    assert.throws(() => describeAllShots({ ...fakeFiles(), verify: () => { throw new Error('no'); } }, LIST, ['en']), new RegExp(`no commit ${LIST.commit.slice(0, 8)}`));
     assert.throws(() => describeAllShots({ ...fakeFiles(), list: () => ['store-dino-iphone-6.9-1-picture.png'] }, LIST, ['en']), /0 files for "voices"/);
     const notPng = { ...fakeFiles(), read: () => Buffer.from('nope') };
     assert.throws(() => describeAllShots(notPng, LIST, ['en']), /not a PNG/);
