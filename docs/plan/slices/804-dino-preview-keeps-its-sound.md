@@ -1,7 +1,7 @@
 ### Slice 804 — Dino: a free preview never loses its sound when a book gets new sound
 **Product:** Dino
 
-*In progress (2027-01-01): part A merged as PR #2981 (205e2d1c1), part C merged as PR #2980 (1258cff6c), part B open. Approved work, free to start: the earlier hold ("starts only on build it") was the session's own, not the owner's; the owner asked why it was held (2027-01-01) and it is lifted.*
+*In progress (2027-01-01): part A merged as PR #2981 (205e2d1c1), part C merged as PR #2980 (1258cff6c), part B claimed (draft PR, built in a cloud run). Approved work, free to start: the earlier hold ("starts only on build it") was the session's own, not the owner's; the owner asked why it was held (2027-01-01) and it is lifted.*
 
 **Untried:** none
 
