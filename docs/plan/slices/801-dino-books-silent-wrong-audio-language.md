@@ -2,12 +2,13 @@
 **Product:** Dino
 
 *In progress (2027-01-01). The app part may be built once the emulator reproduction is recorded below. Nothing live (store list, packs, workflows) changes in this slice.*
+*In progress (claimed).*
 
 **Analytics:** a book kept closed, or opened without sound, with the reading language, the reason (hidden by this app's reader version is its own reason, not `no_pack`), which pack languages the phone holds, and how the wait ended (sound arrived, failed, or the person left).
 
 **Untried:** none
 
-**Touches:** `src/Dino/DinoReader.Core/ShelfArrivals.cs` (over 20 lines), `src/Dino/DinoReader.Core/PackExpectation.cs` (over 20 lines), `src/Dino/DinoReader.Core/StoreCatalog.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.Arrivals.cs` (over 20 lines), `src/Dino/DinoReader.App/ArrivingCover.cs` (over 20 lines), `src/Dino/DinoReader.App/StoryTile.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (over 20 lines), every other way into a read found below, `worker/events.ts` (under 20 lines), Dino tests and strings.
+**Touches:** `src/Dino/DinoReader.Core/ShelfArrivals.cs` (over 20 lines), `src/Dino/DinoReader.Core/PackExpectation.cs` (over 20 lines), `src/Dino/DinoReader.Core/StoreCatalog.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.Arrivals.cs` (over 20 lines), `src/Dino/DinoReader.App/ArrivingCover.cs` (over 20 lines), `src/Dino/DinoReader.App/StoryTile.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (over 20 lines), `src/Dino/DinoReader.Core/PackWait.cs` (over 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `src/Dino/DinoReader.App/BackgroundBooks.Arrivals.cs` (over 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/StoryActions.cs` (under 20 lines), `src/Dino/DinoReader.App/StoryVoicing.cs` (under 20 lines), `src/Dino/DinoReader.App/ReadingPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/PlaylistReading.cs` (over 20 lines), `src/Dino/DinoReader.App/Reading/StoryLanguageChoice.cs` (over 20 lines), `src/Dino/DinoReader.App/Reading/ReadWaitOverlay.cs` (over 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `docs/analytics/events.md` (under 20 lines), `.claude/test-map.json` (generated), new files for the closed-book rule in `src/Dino/DinoReader.Core/`, Dino and worker tests and strings.
 
 **Owner's answers (2027-01-01), to four scope questions:** "1-ok 2- what do you mean? it should not open it should be disabled if the full download is not finished for it. we even have a fucking design for it. why it was not the fucking case? 3 and 4 ok"
 
@@ -48,10 +49,39 @@ A guard that fails a publish which would hide a language from a reader version `
 
 #### Part B: the app keeps a book closed until its sound is on the phone
 
-- [ ] Reproduce on an Android emulator (1.150.18, German, Continue with no pick, free book, open).
-- [ ] Cause with file:line, written below.
-- [ ] Fix per the four decisions, on Android, iOS and Windows, with every way into a read listed here (`PackWait.ReadWithoutPack`, playlists, continue reading, deep links, a language change with the book already on the shelf, and any other).
-- [ ] Tests that fail before the fix; analytics; device flows on Android, the iOS simulator and the Windows VM; before and after.
+- [x] **B1.** Reproduce on an Android emulator (1.150.18, German, Continue with no pick, free book, open): *Reproduction* below.
+- [x] **B2.** Cause with file:line, written below.
+- [ ] **B3.** Fix per the four decisions, on Android, iOS and Windows, as *How part B is built* says.
+- [ ] **B4.** Tests that fail before the fix, and the analytics.
+- [ ] **B5.** Device flows on Android, the iOS simulator and the Windows VM, before and after.
+
+##### How part B is built (read from origin/main at `ced3ba1d1`; the session's wording, from the decisions above)
+
+**Today nothing at the door looks at the sound.** A tile is dark only while its download job runs (`ShelfArrivals.cs:13-14`, `BackgroundBooks.Arrivals.cs:121-135`); a book on the shelf with a `Failed`, queued or never-wanted pack is open.
+
+**One pure rule in DinoReader.Core** answers, for a book and a reading language, *open* or *closed with a reason*; every way in below asks that one rule, and `PackExpectation` keeps its own meaning ("is a pack coming").
+
+- Open: a pack in the reading language is on the phone (any version that works); an own or imported book with no store pack; a book that is wholly a family recording in the reading language; a book the live store list no longer holds (no sound can ever come for it, so closing would shut it for good; it reads as today and logs its reason).
+- Closed: everything else from the store. Reasons: `coming`, `failed` (a pack that did not fit the text counts here), `offline`, `newer_app` (`ListedAudioIn(l) != null && AudioIn(l) == null`, `StoreCatalog.cs:100-105`), `not_listed` (the book is listed, this language is not). With no list known at all (first start offline) a store book is closed as `offline`, its own language included.
+- `coming`, `failed` and `offline` use Slice 596's drawn states: dark cover, percent, the retry badge; a tap shakes, and retries where the badge already does. A closed book asks for its pack at each app start, shelf show, reconnect and language change, and opens by itself when the sound lands (decision 3).
+- `newer_app`: the same dark cover with the words of the existing update strings in place of the percent; a tap goes through the grown-up gate to the existing `StoreUpdater.StartUpdateAsync` (nearest drawn state; the design has none). No new string when an existing one says it.
+- Free previews stream their sound and are not affected.
+
+**Ways into a read:**
+
+- [ ] Cover tap, and Enter or Space on Windows (`GalleryPage.xaml.cs:1931-1949`).
+- [ ] Book sheet "Read now", also when the sheet comes back after Record (`GalleryPage.xaml.cs:2125-2156`, `:523-531`).
+- [ ] Playlist start (`GalleryPage.xaml.cs:2634-2652`): closed books are passed over; with none open it does not start.
+- [ ] Playlist next, previous and read-next (`Reading/PlaylistReading.cs:53`, `:112-129`): closed books are passed over.
+- [ ] The common funnel `StoryActions.cs:28-42`, so the Windows and test hooks (`Testing/OpenBookRequestHook.cs:40`, `DinoTestCommands.cs:756`) follow the rule too.
+- [ ] A language change on the shelf: books with no sound in the new language go dark at once.
+- [ ] A language change inside an open book (`Reading/StoryLanguageChoice.cs:203-212`, which skips the wait today): it waits with the existing overlay; on cancel, failure, no internet or `newer_app` the book stays in the language it had.
+- [ ] Play, sentence tap, restart and auto-start inside an open book (`ReadingPage.xaml.cs:269-283`, `:558`, `:1011`, `:1070`, through `ReadWaitOverlay.cs:53-95`): `PackWait` no longer starts a silent read of a closed book; offline, cancel and failure end with no read and the book goes back to the shelf or stays still.
+- There is no continue-reading, deep link, widget, shortcut, car or voice way in (searched).
+
+**Analytics:** one event when a book is first shown closed in a shelf visit (reading language, reason, languages on the phone), one when that wait ends (`arrived`, `failed`, `left`), a tap on a closed cover with its reason, the update tap from the cover, and a read that goes on without sound logs `newer_app` or `delisted` instead of `no_pack` (`StoryVoicing.cs:63`, `:219`). Allowed values go in `worker/events/lists.ts` and `worker/events/dino.ts`; the old `no_pack` value stays allowed for released apps.
+
+**Tests that change because the behaviour changes:** `ShelfArrivalsTests` (`A_book_on_the_shelf_is_dark_only_while_its_download_still_runs`), `AudioPackWaitTests` (the read-without-pack ends: no network, cancel, network lost, download failed).
 
 #### Cause
 
