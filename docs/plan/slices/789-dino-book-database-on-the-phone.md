@@ -12,7 +12,7 @@ The owner, 2026-12-31:
 
 Replaces the saved list file and the shelf index of [Slice 775](775-dino-shelf-preview-book-page.md) part C (C1c to C1e). Reads the tables of [Slice 786](786-dino-books-in-database-tables.md).
 
-**Starts after:** part E: none. Part A: Slice 776. Part B: Slice 776, Slice 806 part A. Part C: Slice 776. Part D: Slice 776.
+**Starts after:** part E: none. Part A: Slice 776. Part B: Slice 776. Part C: Slice 776. Part D: Slice 776.
 
 The owner put it after Slice 776 ("I dont havae 200 books yet. It can be prioritize after"). Part C also moves the search, author pages and filters that 776 builds onto the database.
 
