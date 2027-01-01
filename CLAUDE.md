@@ -113,3 +113,4 @@ Run `node .github/scripts/test-map.mjs run`; it picks the tests, skips what alre
 - No magic strings for settings keys / manifest names — use named constants.
 - The backend/infrastructure returns structured data; the UI composes any user-facing copy.
 - Every method does one thing; 3–30 lines.
+- On Windows a growing list never goes in one `Preferences` value (one `LocalSettings` value, at most 8K bytes per setting); it goes in a file, as `UsageQueueFile.cs` does. (Slice 788: docs/plan/slices/788-dino-windows-reorder-books-disappear.md)
