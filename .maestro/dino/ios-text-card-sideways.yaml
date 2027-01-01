@@ -3,7 +3,7 @@
 # The pictures are the proof, a person looks at them: a green run is NOT a pass. Each state is pictured at once and again a few seconds later, so a pill that lies over the card shows as going or staying.
 # The drags and the turn are not asserted (Maestro's setOrientation and swipe may do nothing on a simulator): compare the pictures.
 # Slice 802: after the English steps, Japanese page 6 of The Three Little Pigs held sideways (on an iPad 13-inch the label drew 508 while the TextKit copy said 490.68, so the card ended inside the 7th line). The Debug build judges the card on the
-# height the label itself draws, not on the copy: "[Reading] text-card cuts the drawn label" is written for a still card whose edge runs through the letters of a line of the drawn label, and this flow fails when it is (the old build wrote it).
+# height the label itself draws, not on the copy: "[Reading] text-card cuts the drawn label" is written for a still card whose edge runs through the letters of a line of the drawn label. The marker is new, so the old build did not have the line: this flow fails when the reader's correction is taken out while the log check stays.
 # The flow ends back in English like the other language flows.
 # expect-log: HOOK set-language ok ja
 # expect-log: [Reading] text-card cut=none page=6 scrollY

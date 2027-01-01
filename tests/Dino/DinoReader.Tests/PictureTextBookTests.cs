@@ -292,17 +292,37 @@ public class PictureTextBookTests
     }
 
     [Theory]
-    [InlineData(490.68)] // the copy's own height
-    [InlineData(491.6)] // within 1
-    [InlineData(0)]
-    [InlineData(-5)]
-    public void WithDrawnHeight_AgreeingOrUnusableHeight_ReturnsTheLinesUnchanged(double drawn)
+    [InlineData(490.68)] // the copy's own total: the errors of the lines cancel
+    [InlineData(491.6)] // a total within 1
+    public void WithDrawnHeight_UnevenLinesWithAnAgreeingTotal_ComeBackEqual(double drawn)
     {
         TextLines copy = JapaneseCopy();
 
         TextLines result = copy.WithDrawnHeight(drawn);
 
-        Assert.Equal(copy.Height, result.Height, 6);
+        for (int line = 0; line < copy.Count; line++)
+        {
+            Assert.Equal(line * drawn / 7, result.Top(line), 6);
+            Assert.Equal((line + 1) * drawn / 7, result.Bottom(line), 6);
+        }
+    }
+
+    [Theory]
+    [InlineData(507.5)] // the copy's own height, 7 x 72.5
+    [InlineData(508.4)] // every line's bottom within 1
+    public void WithDrawnHeight_EvenlyTallAgreeingLines_ReturnsTheLinesUnchanged(double drawn) =>
+        AssertUnchanged(Uniform(7, 72.5), drawn);
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-5)]
+    public void WithDrawnHeight_UnusableHeight_ReturnsTheLinesUnchanged(double drawn) =>
+        AssertUnchanged(JapaneseCopy(), drawn);
+
+    private static void AssertUnchanged(TextLines copy, double drawn)
+    {
+        TextLines result = copy.WithDrawnHeight(drawn);
+
         for (int line = 0; line < copy.Count; line++)
         {
             Assert.Equal(copy.Top(line), result.Top(line), 6);

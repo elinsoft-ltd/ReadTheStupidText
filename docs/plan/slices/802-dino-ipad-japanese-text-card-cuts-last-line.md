@@ -49,7 +49,7 @@ Korean, Hindi, Arabic, Farsi and English: copy and label agree within 0.5 pt on 
 
 **Fix (items 3 and 4):** the line reader corrects the copy to the height the label really draws, so every user of the lines (card height, scrolling, cut check) gets true positions.
 
-- `TextLines` (Core) gets a pure method that takes the drawn height: when it differs from the copy's total by more than 1, it returns the same lines (same starts, same top) at equal heights, drawn height / line count; otherwise, or for a height that is not positive, it returns the lines unchanged.
+- `TextLines` (Core) gets a pure method that takes the drawn height: it returns the lines unchanged only when every line's bottom is within 1 of first top + (line + 1) x drawn height / line count (an equal total is not enough: uneven lines' errors can cancel), or when the height is not positive; otherwise it returns the same lines (same starts, same top) at equal heights, drawn height / line count.
 - `IosTextLineSource.Read` asks the `UILabel` itself for its height at the label's width (`SizeThatFits`, less the top and bottom insets) and passes it to that method. Never `label.Height`, which can be from an older layout.
 - Tests: the method with the Japanese page 6 numbers above, and `WholeLinesHeightInPaddedCard` with the corrected lines, which must be no less than the drawn 508. The cut check of `ios-text-card-sideways.yaml` covers Japanese page 6, and its cut must be judged against the label's drawn height, not the copy's.
 
@@ -64,6 +64,22 @@ The card shows whole lines and more text follows below (scroll 389.5 of 679 dp).
 - `AndroidTextLineSource.Read` applies it with 2 dp. iOS does not: it puts the line spacing above the letters.
 - Test: the Hindi page 16 heights (79.5, seven of 77.5, 57): the shown height ends 2 dp above the reported boundary, the total stays 679, and `CutLine` finds no cut at the new edge.
 
+### Where the cut was seen before the fix (item 2)
+
+The Three Little Pigs, page 6 and the longest page (16), on a Debug build of `origin/main`. Judged on the pictures and the Debug log.
+
+| Device | Card | Line cut | No line cut |
+|---|---|---|---|
+| iPad 13-inch | sideways | ja 6 (picture) | see the iPad table above for the other copies that differ |
+| iPhone | sideways | ja 6, zh 6 (pictures) | ja 16, zh 16 (pictures) |
+| iPhone | upright (caption) | none | ja 6, ja 16, zh 6, zh 16 (pictures) |
+| iPad, iPhone | both | none expected: copy and label agree within 0.5 pt | ko, hi, ar, fa, en (log) |
+| Android phone | both | none | ja, zh, ko, hi, ar, fa, en, pages 6 and 16 |
+| Android tablet | upright | hi 16 (picture, second cut above) | ja, zh, ko, ar 6 and 16; hi 6; fa 6 |
+| Android tablet | sideways | none | ja, zh, ko, hi, ar 6 and 16; fa 6 |
+
+iPhone, copy against label (pt): ja 6 sideways 491.83 / 532, zh 6 sideways 344.32 / 372.33, ja 16 sideways 889.28 / 904, zh 16 sideways 617.16 / 638.33. Not reached before the fix: Android tablet fa 16 and en, and Windows.
+
 ## Work items
 
 - [x] 1. Reproduce (probe): iPad 13-inch simulator, Japanese, sideways, The Three Little Pigs page 6, a Debug build of `origin/main`. Keep a picture and the Debug log's `[Reading] text-card` lines (how the height was found, the measured line tops and bottoms, the label's and the scroll's heights). Write the cause here before any fix; if it is not the one above, change items 3 and 4 to match.
@@ -76,8 +92,17 @@ The card shows whole lines and more text follows below (scroll 389.5 of 679 dp).
 
 - Core: `TextLines.WithDrawnHeight` (iOS) and `TextLines.WithRoomAbove` (Android). Tests first, in `PictureTextBookTests.cs`, against stubs that returned the lines unchanged: 7 of them failed (`WithDrawnHeight_JapanesePage6_...` expected 508, got 490.68; `CutLine_JapanesePage6_JudgedOnTheDrawnLabel_...` found no cut in the copy's lines at the viewport 490.68; `WholeLinesHeightInPaddedCard_JapanesePage6_CorrectedLines_...` gave less than 508; the Hindi tests found the boundary at 79.5, not 77.5, and a cut in line 4 at the edge 2 dp above it). With the methods, the same 163 tests of the file pass (`dotnet test tests/Dino/DinoReader.Tests --filter PictureTextBookTests`, Linux).
 - iOS reader: `IosTextLineSource.Read` passes `UILabel.SizeThatFits` at the label's width, less the top and bottom insets, to `WithDrawnHeight`. Android reader: `AndroidTextLineSource.Read` applies `WithRoomAbove(2, LineSpacingMultiplier)`. Neither is built here (no iOS or Android workload on Linux).
-- Cut check: the Debug log gets `[Reading] text-card cuts the drawn label` (`PictureTextPages.LogDrawnCut`, iOS only), which judges the edge on the lines corrected to the label's own height (`label.Height` less the text insets); `ios-text-card-sideways.yaml` ends with Japanese page 6 sideways, `expect-no-log` on that line, and back in English. On the numbers above (viewport 490.68, label 508) the edge is 55 dp into the 7th line: the old build writes the line, the fixed one does not (the card is 508 tall). Not run on a simulator here.
+- Cut check: the Debug log gets `[Reading] text-card cuts the drawn label` (`PictureTextPages.LogDrawnCut`, iOS only), which judges the edge on the lines corrected to the label's own height (`label.Height` less the text insets); `ios-text-card-sideways.yaml` ends with Japanese page 6 sideways, `expect-no-log` on that line, and back in English. The marker is new with this slice, so the old build did not have the line: the flow fails when the reader's correction is taken out while the log check stays. On the numbers above (viewport 490.68, label 508) the edge is then 55 dp into the 7th line and the line is written; with the correction it is not (the card is 508 tall). Not run on a simulator here.
 - Item 5 and the Verification rows stay open.
+
+### Small review findings, not fixed
+
+#### From review
+
+- Skipped #2 (`reviews/802-high.md`): "the new Android boundary shift makes the measured line pitch of the Duo preview short by 2/(n-1) dp" - small; `src/Dino/DinoReader.App/ReadingSurface.cs`: the Duo preview panel's drawn pitch ends up to about 1.3 dp off its target (2 lines), not visible at normal line counts.
+- Skipped #3 (`reviews/802-high.md`): "equal spreading assumes the copy has the label's line count and all lines are equally tall" - small; `src/Dino/DinoReader.Core/TextLines.cs`: a page where the label itself draws unequal lines (paragraph break, mixed scripts) would be flattened to the average; not seen on any shipped page.
+- Skipped #4 (`reviews/802-high.md`): "the Hindi fix shrinks the card only through the run heights, and no test goes through the card height or scroll rules or the Android reader" - small; `src/Dino/DinoReader.Core/TextLines.cs` and `src/Dino/DinoReader.App/AndroidTextLineSource.cs`: removing the `WithRoomAbove` call fails no test or flow.
+- Skipped #6 (`reviews/802-high.md`): "the app language is reset to English as a last step, not in `onFlowComplete`, so a failed run leaves the next flow in another language" - small; `.maestro/dino/ios-text-card-sideways.yaml`, `ios-text-card-languages.yaml`, `ios-text-card-languages-2.yaml`: a failed run can leave the next flow of a batch in another language.
 
 ## Verification
 

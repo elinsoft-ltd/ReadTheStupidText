@@ -43,11 +43,12 @@ public sealed class TextLines
     }
 
     /// <summary>Slice 802: the lines corrected to the height the label really draws (<paramref name="drawnHeight"/>, without its insets). A copy of the layout (iOS TextKit) can come out uneven and shorter than the label for
-    /// Japanese and Chinese, so a card sized from it cuts the last line. A drawn height that differs from <see cref="Height"/> by more than <see cref="AgreeWithin"/> gives the same starts and the same first top with
-    /// every line <c>drawnHeight / Count</c> tall (the label draws every line equally tall); an agreeing or not positive height gives the lines unchanged.</summary>
+    /// Japanese and Chinese, so a card sized from it cuts the last line. The label draws every line equally tall, so the lines are given unchanged only when every line's bottom is within <see cref="AgreeWithin"/> of
+    /// <c>first top + (line + 1) * drawnHeight / Count</c> (an equal total is not enough: uneven lines' errors can cancel). Otherwise they have the same starts and the same first top with every line
+    /// <c>drawnHeight / Count</c> tall. A not positive height gives the lines unchanged.</summary>
     public TextLines WithDrawnHeight(double drawnHeight)
     {
-        if (Count == 0 || drawnHeight <= 0 || Math.Abs(drawnHeight - Height) <= AgreeWithin)
+        if (Count == 0 || drawnHeight <= 0 || BottomsAgree(drawnHeight / Count))
         {
             return this;
         }
@@ -65,8 +66,11 @@ public sealed class TextLines
         return new TextLines(tops, bottoms, _starts);
     }
 
-    /// <summary>How far (dp) the drawn height and the copy's may differ before <see cref="WithDrawnHeight"/> corrects the lines.</summary>
+    /// <summary>How far (dp) a line's bottom in the copy may be from the drawn one before <see cref="WithDrawnHeight"/> corrects the lines.</summary>
     public const double AgreeWithin = 1;
+
+    private bool BottomsAgree(double pitch) =>
+        _bottoms.Select((bottom, line) => Math.Abs(bottom - (_tops[0] + (line + 1) * pitch))).All(gap => gap <= AgreeWithin);
 
     /// <summary>Slice 802 (the Android tablet): every boundary between two lines moves up by <paramref name="room"/>, into the blank the line spacing leaves under the line before, so the upper marks of a Hindi line that reach above
     /// its own top are not cut off by a card that ends on the boundary. The bottom of each line but the last and the top of the line after it move; the first top, the last bottom, the starts and so the total height stay.
