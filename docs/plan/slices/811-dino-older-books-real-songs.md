@@ -1,0 +1,21 @@
+### Slice 811 — Dino: the singing in six older books is really sung
+
+**Product:** Dino
+
+**Goal:** the sung verses of six books that are already live are ElevenLabs songs in all 22 languages, as in the newer books, instead of lines read by Google's voice.
+
+**Owner, 2027-01-01:** asked "should The Ant and the Grasshopper, The North Wind and the Sun, Golbaghali Kitten, Jack and the Beanstalk, Happy Birthday Seagull and X Marks the Treasure! get real ElevenLabs songs in all 22 languages?", he answered "yes".
+
+**Touches:** `tools/dino/premade-audio/songs.py`, `tools/dino/premade-audio/test_songs.py`, `tools/dino/premade-audio/README.md`, `content.lock` (the six books in the private content store), `.claude/skills/create-dino-story/SKILL.md` (*Sung lines*)
+
+**Waits for:** none
+
+**Analytics:** none: the same pages play other sound files, nothing new to see or tap.
+
+- [ ] 1. A verse that was read as two clips is one piece: its first sentence end becomes a comma in English (`"Heave-ho, off we go, one more grain before the snow!"`), and each translation keeps its own words and punctuation, joined. No narration changes.
+- [ ] 2. X Marks the Treasure!, pages 5, 12 and 16: the three short lines of Izzy, Billy and Pancake Polly are one verse, "everybody sang" (the wording Happy Birthday Seagull already has in every language), because three separate clips would be three unrelated tunes.
+- [ ] 3. `songs.py list` prints the lyrics one row per line of the verse under `[Verse]` and ends the prompt with "Sings the lines once each ...". Clip names do not change, so the songs of the newer books stay. (A verse sent as one row had its first line sung three times and the second left out: Hans in Luck.)
+- [ ] 4. The songs are made, added, and every language rendered, with listening tracks; `check-audio` prints no gap.
+- [ ] 5. The books are live with the songs.
+
+**Left as they are:** Jack page 11 (the Giant whispers there), the two short calls on page 5 of Happy Birthday Seagull, and the lines of two or three words in Little Red Riding Hood, The Elves and the Shoemaker and Freddy and the Slipper.
