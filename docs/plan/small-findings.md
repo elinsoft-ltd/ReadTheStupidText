@@ -6,6 +6,17 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 
 The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of-night-1230.md), part B.
 
+### Slice 801: Dino: the audio pack language always matches the language the book opens in (part C)
+
+- .github/scripts/check-hidden-packs.mjs:23 only three-part `minVersion` values are read; the Worker accepts 2 to 4, so such a value stops the run (reviews/s801c-high.md #2)
+- .github/scripts/check-hidden-packs.mjs:184 an empty book list or empty live list is not refused, so the check can pass with nothing checked (reviews/s801c-high.md #3)
+- .github/scripts/check-hidden-packs.test.mjs:120 the "cannot be read" test stops at the verdict and never reaches the fetch (reviews/s801c-high.md #4)
+- .github/scripts/check-hidden-packs.mjs:140 in `dino-store.yml` the new listing is worked out from the verdict, not read from the built `meta.json` (unconfirmed) (reviews/s801c-high.md #5)
+- .github/scripts/check-hidden-packs.mjs:109 stale exceptions are not reported and `books` entries are not validated (reviews/s801c-high.md #6)
+- .github/scripts/check-hidden-packs.mjs:94 the error's app version range can be wider than Windows's own minimum (reviews/s801c-high.md #7)
+- .github/workflows/tools-selftests.yml:39 `check-schema-packs.mjs` is in no workflow `paths` for this guard (reviews/s801c-high.md #8)
+- .github/scripts/ship-targets.test.mjs:1410 the `hidden-packs` job is in none of the job-name tests' lists (reviews/s801c-high.md #9)
+
 ### Slice 799: The book content cache stays in this repo, whatever folder a pull is started from
 
 - tools/dino/content/pull.mjs:368 a pull run with GIT_DIR set still caches in that other repo (reviews/s799-medium.md #1)
