@@ -3,6 +3,8 @@
 
 *Planned 2027-01-01, not started. The owner gives the go to build and, later, the go to merge (see "Hold before the merge").*
 
+**Needs owner:** say "build 814"; the plan was approved on 2027-01-01 ("plan it"), the question "shall I start building Slice 814 now?" has no answer yet. Remove this line with the answer.
+
 **Untried:** none
 
 **Analytics:** `cover_shown` when the front cover is on screen, once per opening (book, source, language, whether a title sound plays): how many openings start on the cover; `cover_left` when the cover goes (`how`: `itself`, `next`, `swipe`, `closed`): whether children wait for the title; `back_cover_shown` when the back cover is on screen (`how`: `itself`, `next`, `swipe`): how many reach it and how; `ending_done` when the ending line stops (`how`: `whole`, `left`): whether the ending is heard to the end; `read_again` when "Read again" is pressed (book, source, language): how many books are read twice in a row; the existing `next_page`, `previous_page`, `spoken_line` and `book_finished` keep their names and moments
