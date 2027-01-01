@@ -1,0 +1,92 @@
+using DinoReader.Core;
+
+namespace DinoReader.Tests;
+
+// Slice 801: the one rule that keeps a store book closed until its sound in the reading language is on the phone.
+public sealed class BookDoorTests
+{
+    private static StoreItem Item(IReadOnlyDictionary<string, AudioPackInfo>? audio) =>
+        new("pigs", "Pigs", "en", 1, 1, 5, 3, null, "https://x/pigs", Audio: audio);
+
+    private static AudioPackInfo Newer() => new(1, 1000, "https://x/p.zip") { Schema = new BookSchema(ReaderSchema.Version + 1, []) };
+
+    private static BookDoorLook Look(StoreItem? listed, string language = "de", bool onPhone = false, bool listKnown = true, bool rejected = false, bool failed = false, bool online = true,
+        bool store = true, bool family = false) =>
+        new(store, family, onPhone, listKnown, listed, language, rejected, failed, online);
+
+    private static StoreItem WithPack(string language) => Item(new Dictionary<string, AudioPackInfo> { [language] = CurrentReader.Pack(1, 1000, "https://x/p.zip") });
+
+    [Fact]
+    public void The_german_case_of_the_bug_is_closed_as_newer_app_never_open_and_silent()
+    {
+        StoreItem listed = Item(new Dictionary<string, AudioPackInfo> { ["de"] = Newer() }); // the list holds only a pack for a newer reader; the English pack is on the phone
+        BookDoorAnswer answer = BookDoor.Of(Look(listed, "de", onPhone: false));
+        Assert.Equal(BookDoorReason.NewerApp, answer.Reason);
+        Assert.False(answer.IsOpen);
+        Assert.False(answer.CanArrive);
+    }
+
+    [Fact]
+    public void A_pack_on_the_phone_opens_the_book_whatever_the_list_says()
+    {
+        Assert.True(BookDoor.Of(Look(Item(new Dictionary<string, AudioPackInfo> { ["de"] = Newer() }), onPhone: true)).IsOpen);
+        Assert.True(BookDoor.Of(Look(null, onPhone: true, listKnown: false)).IsOpen);
+    }
+
+    [Fact]
+    public void An_own_book_and_a_wholly_family_recorded_book_are_open()
+    {
+        Assert.True(BookDoor.Of(Look(null, store: false, listKnown: false)).IsOpen);
+        Assert.True(BookDoor.Of(Look(WithPack("de"), family: true, online: false)).IsOpen);
+    }
+
+    [Fact]
+    public void A_book_the_live_list_no_longer_holds_stays_open()
+    {
+        Assert.True(BookDoor.Of(Look(null)).IsOpen);
+    }
+
+    [Fact]
+    public void With_no_list_known_at_all_a_store_book_is_closed_as_offline()
+    {
+        Assert.Equal(BookDoorReason.Offline, BookDoor.Of(Look(null, listKnown: false)).Reason);
+    }
+
+    [Fact]
+    public void A_language_the_list_has_no_sound_for_is_closed_as_not_listed()
+    {
+        Assert.Equal(BookDoorReason.NotListed, BookDoor.Of(Look(WithPack("fr"))).Reason);
+        Assert.Equal(BookDoorReason.NotListed, BookDoor.Of(Look(Item(null))).Reason);
+    }
+
+    [Fact]
+    public void A_listed_pack_not_on_the_phone_is_coming_failed_or_offline()
+    {
+        StoreItem listed = WithPack("de");
+        Assert.Equal(BookDoorReason.Coming, BookDoor.Of(Look(listed)).Reason);
+        Assert.Equal(BookDoorReason.Failed, BookDoor.Of(Look(listed, failed: true)).Reason);
+        Assert.Equal(BookDoorReason.Failed, BookDoor.Of(Look(listed, rejected: true)).Reason); // a pack that did not fit the text counts as failed
+        Assert.Equal(BookDoorReason.Offline, BookDoor.Of(Look(listed, online: false)).Reason);
+        Assert.All(new[] { BookDoorReason.Coming, BookDoorReason.Failed, BookDoorReason.Offline }, reason => Assert.True(BookDoorAnswer.Closed(reason).CanArrive));
+    }
+
+    [Fact]
+    public void A_closed_book_opens_again_when_what_closed_it_goes_away()
+    {
+        StoreItem listed = WithPack("de");
+        Assert.False(BookDoor.Of(Look(listed, failed: true)).IsOpen);
+        Assert.True(BookDoor.Of(Look(listed, failed: true, onPhone: true)).IsOpen); // the pack landed
+        Assert.False(BookDoor.Of(Look(listed, online: false)).IsOpen);
+        Assert.Equal(BookDoorReason.Coming, BookDoor.Of(Look(listed, online: true)).Reason); // the network is back: the sound is asked for again
+        Assert.Equal(BookDoorReason.NewerApp, BookDoor.Of(Look(Item(new Dictionary<string, AudioPackInfo> { ["de"] = Newer() }))).Reason);
+        Assert.True(BookDoor.Of(Look(WithPack("de"), "de", onPhone: true)).IsOpen); // the list refreshed and the app updated: the pack is taken
+        Assert.Equal(BookDoorReason.Coming, BookDoor.Of(Look(listed, "de")).Reason);
+        Assert.Equal(BookDoorReason.NotListed, BookDoor.Of(Look(listed, "fr")).Reason); // a language change asks the same rule again
+    }
+
+    [Fact]
+    public void The_reasons_have_their_own_analytics_words()
+    {
+        Assert.Equal(["coming", "failed", "offline", "newer_app", "not_listed"], Enum.GetValues<BookDoorReason>().Select(BookDoor.Word));
+    }
+}
