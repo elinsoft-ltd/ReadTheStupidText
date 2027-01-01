@@ -185,7 +185,15 @@
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="11.0.1" />
+		<!-- Slice 789 A2: the book list's database (MIT; SQLitePCLRaw Apache-2.0; SQLite public domain). -->
+		<PackageReference Include="sqlite-net-pcl" Version="1.11.285" />
 	</ItemGroup>
+
+	<!-- Slice 789 A1: DINO_BOOK_DATABASE_PROBE makes the app run the book-database probe once, shortly after start, in a Release build (Debug has the book-database hook instead), and write
+	     one HOOK line to logcat (Android), the system log (iOS) or window-trace.log (Windows). Off by default; no release workflow passes it. -->
+	<PropertyGroup Condition="'$(DinoBookDatabaseProbe)' == 'true'">
+		<DefineConstants>$(DefineConstants);DINO_BOOK_DATABASE_PROBE</DefineConstants>
+	</PropertyGroup>
 
 	<!-- Slice 261: DINO_TEST_BOOKS compiles the test books and the test store in (Debug, or a Release package built with -p:DinoTestBooks=true for the Windows VM checks); DINO_TEST_STORE_ON also makes
 	     the test store the default list, because that package has no Debug hooks to switch it on. A Store or CI build sets neither. -->
