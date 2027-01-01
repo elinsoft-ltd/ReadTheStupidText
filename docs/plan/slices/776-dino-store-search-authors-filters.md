@@ -3,7 +3,7 @@
 
 *Plan check 2026-12-31: keep open, nothing of parts A, B or C is built (no `authorNames`, search, author page or `author-names` skill on `origin/main`; no open claim). Part A's wait is over: Slice 786 part B is merged (PR #2877; its live checks are still open in that slice). Part C now waits only on Slice 775 part E: part A there is merged (PRs #2825, #2828), part E is not built. The `Starts after` line said "part A: Slice 786 part B" and "part C: Slice 775 parts A and E" before.*
 
-*In progress: part A built 2027-01-01 on feat/s776a (PR #2946), not merged; parts B and C not started.*
+*In progress: part A merged as PR #2946 (974c90661), not released; part B being built (draft PR #2956); part C not started.*
 
 split-ok: the owner asked on 2026-12-30 to "split the work into slices"; search and authors are useful on their own.
 
@@ -142,23 +142,20 @@ Part A. The findings files are in `D:/ReadTheStupidText-worktrees/reviews/`.
 
 #### Not yet verified
 
-- [session] `GET https://dinoreader.sirous.uk/api/stories` carries `authorNames` with the Farsi name of Ashkan Sirous, and `node tools/dino/authors/author-names.mjs show` lists 22 names per writer: only after the new Worker is live (Workers Builds does not build a merge that carries the skip-CI marker, so it waits for the next Workers Builds run of main).
-- [owner] **You:** read the five Farsi author names once | once the new Worker is live, open https://dinoreader.sirous.uk/api/stories (or ask a session to run the skill `author-names` show), read the `fa` name of each writer and say which one is wrong.
+- Done (read 2027-01-01): `GET https://dinoreader.sirous.uk/api/stories` returned 200 with `authorNames` / `writerNames`, 22 languages for each of 5 writers, and `node tools/dino/authors/author-names.mjs show` gave the same five `fa` names.
+- [owner] **You:** read the five Farsi author names once. | The names are live (read 2027-01-01): open https://dinoreader.sirous.uk/api/stories, read the `fa` name of each of the five writers under `authorNames` / `writerNames` (or read them in the chat report) and say which one is wrong; a session then changes it with the skill `author-names`.
 - [phone] Store search on the live store: a typed writer name shows an author row that opens that writer's books, and a Farsi word finds a Farsi title (no device run covered either).
 - [session] iPhone simulator: the keyboard is gone after the search's header Back (`ios-store-search.yaml` does not assert it).
 
 #### Small review findings (not fixed)
 
-- src/Dino/DinoReader.Core/StoreSearchCounter.cs:12 `store_search` is counted once per typing pause, not once per search, and an author tapped within 500 ms of the last letter leaves that search uncounted (reviews/776a-high.md #9)
-- src/Dino/DinoReader.Core/SearchText.cs:65 folding drops marks that change the letter in Hindi, Japanese and Russian; only extra results (reviews/776a-high.md #10)
-- src/Dino/DinoReader.App/Store/StorePage.Search.cs:56 Windows keyboard users cannot Tab to Clear; as with WinUI's own text box, select all and Delete empties the field (reviews/776a-device-check-3.md #1)
-- tools/desktop-vm/checks/dino-store-search.ps1:311 the VM check presses Clear only through UI Automation, never by mouse (also line 322) (reviews/776a-device-check-3.md #2)
+- 4 lines, moved to docs/plan/small-findings.md
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2027-01-01)
 
 - `src/Dino/DinoReader.App/CLAUDE.md`: on Windows, MAUI `Focus()` did not bring the caret back after the search's Clear button hid itself (cause not proven): keep the button out of focus (`IsTabStop = false`, `AllowFocusOnInteraction = false`) and focus the native `TextBox` (`Store/StorePage.Search.cs`). (Slice 776: docs/plan/slices/776-dino-store-search-authors-filters.md)
 - `worker/CLAUDE.md`: the list's `writerNames` are not in the entries; they travel with the entries array through a `WeakMap` (`carryWriterNames`, `writerNamesOf` in `worker/book-list.ts`), so a new array made from the list, or a new cache that stores it, must carry them over. (Slice 776: docs/plan/slices/776-dino-store-search-authors-filters.md)
 
-#### For README.md
+#### For README.md (lifted 2027-01-01)
 
 - Dino Reader's store can be searched by story title or author, in every story language the user has.
