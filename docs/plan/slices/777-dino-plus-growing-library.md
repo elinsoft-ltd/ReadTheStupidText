@@ -118,6 +118,8 @@ Decided by this session:
 - `worker/CLAUDE.md`, in the "store redesign's counts" bullet after the `dino_plus_opened` words: `dino_plus_plan` and `dino_plus_left` (no book; detail `yearly` or `monthly`: the plan picked by hand, or the plan selected when the Dino Plus page closed without buying). (Slice 777: docs/plan/slices/777-dino-plus-growing-library.md)
 
 **B. The day-5 reminder**
+
+*In progress (claimed).*
 **Touches, part B:** `src/Dino/DinoReader.Core/TrialReminder.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Purchases/TrialReminderHost.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Purchases/BookPurchases.cs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/Android/TrialReminder.android.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/TrialReminder.ios.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/TrialReminder.windows.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.DinoPlus.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/TrialReminder*.resx` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/TrialReminderTests.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `PRIVACY.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** A (shows the promise on its page)
 
