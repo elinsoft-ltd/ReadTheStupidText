@@ -6,6 +6,20 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 
 The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of-night-1230.md), part B.
 
+### Slice 805: Dino: the shelf holds only the books the family got, every other book lives in the Store
+
+- src/Dino/DinoReader.App/StoreClient.ShelfIndex.cs:28 dead code `ListIsHiddenOrTest`, also `ShelfTileSync.Append`/`ReplaceAt` and `SavedListMemory.RunIfCurrent` (PR #2977 cloud review #4)
+- src/Dino/DinoReader.App/Store/StorePage.ThankYou.cs:261 stale comments here (`JustBoughtBooks`), in `StoreClient.cs:129` (sweep) and in `SavedListMemory.cs:88` (PR #2977 cloud review #5)
+- src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs:13 the preference `dino.shelf.ever` is never removed from phones that ran 1.152.x (PR #2977 cloud review #6)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:957 the child's shelf shows one copy of a store id (PR #2977 cloud review #7)
+- tests/Dino/DinoReader.Tests/ShelfBooksTests.cs no new test for a dark cover with the new shelf list (PR #2977 cloud review #6)
+- .maestro/dino/shelf-new-books.yaml:57 the shelf assertion accepts either title, so it never proves a locked sold book stays hidden; the iOS twin too (PR #2977 cloud review #8)
+- src/Dino/DinoReader.App/NewBooks/NewBooksHandOff.cs:36 `BookPageHandOff` is dead: `Set` has no caller (reviews/805-medium.md #1)
+- tests/Dino/DinoReader.Tests/ShelfBooksTests.cs:78 the guard would miss a new store-list read in `GalleryPage.xaml.cs` (reviews/805-medium.md #2)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:870 the `ShelfFreeForSwap(bool)` overload is unused beyond the parameterless one and its comment is stale (reviews/805-medium.md #3)
+- src/Dino/DinoReader.App/Resources/Strings/AppResources.Preview.cs:16 `Preview_Unavailable` is no longer shown (reviews/805-medium.md #4)
+- tests/Dino/DinoReader.Tests/FirstBookSwitchTests.cs:233 `SlowLinkWatch_LeavesAFastDownloadAlone` failed once and passed on the unchanged rerun; its 40 ms watch with 250 ms real time is probably load-sensitive (inferred)
+
 ### Slice 809: Dino: a sound word the voice gets wrong comes from a kept recording, never from the voice
 
 - tools/dino/premade-audio/kept_words.py:224 the loudness reference for a line that is only the word depends on what the folder holds at build time, and the plan tag does not include it, so a later render never rebuilds the clip (reviews/s809-high.md #2)
