@@ -38,6 +38,15 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 805: Dino: the shelf holds only the books the family got, every other book lives in the Store ([slice](slices/805-dino-shelf-only-the-familys-books.md))
+- [cloud] iPhone simulator: the shelf rule after a restart and offline.
+- [cloud] iPhone simulator: why the test books sometimes show only on the parents' shelf as "Locked"; needs an iPhone simulator run on CI.
+- [phone] Android: the parents' greyed view of a locked book was not looked at (the automated `paid-shelf-locked` check passed).
+- [session] Windows VM: why the preview opened from the book page said it had no sound.
+- [phone] Android: a restart after the flow had turned the pretend store off showed an empty child shelf (log `shelf total=2 shown=0 lapsed=2`); seen once by hand, not investigated; probably the test state (pretend subscription gone), unconfirmed.
+- [cloud] iPhone simulator: not run after the join with Slice 801 part B.
+- [session] Windows VM and Android emulator: not run after the join with Slice 801 part B.
+
 ### Slice 801: Dino keeps a book closed until its sound in the reading language is on the phone ([slice](slices/801-dino-books-silent-wrong-audio-language.md))
 - [owner] **You:** VoiceOver on a dark cover. On a [TestFlight](https://testflight.apple.com/v1/app/6825053435) build that holds Slice 801 (not released yet): turn on airplane mode, change to a book language whose sound is not on the iPhone, wait for the retry badge on a dark cover, [turn VoiceOver on](https://support.apple.com/guide/iphone/iph3e2e415f/ios) and swipe to that cover. Say whether you can reach and press "Try again"; a cover that is only downloading must not offer it. An agent records the answer in the slice.
 - [phone] `read-long-lock` on Android was not run (it needs over 10 minutes).

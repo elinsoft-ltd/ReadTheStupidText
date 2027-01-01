@@ -1,7 +1,7 @@
 ### Slice 805 — Dino: the shelf holds only the books the family got, every other book lives in the Store
 **Product:** Dino
 
-*Built 2027-01-01, draft PR #2977, not merged; Slice 801 part B (PR #2962) is joined in (`df115b803`). Priority 9 (owner).*
+*Built 2027-01-01, merged as PR #2977 (bd967e658), not released yet (the next batched Dino release carries it); open checks in `docs/plan/unverified.md`. Slice 801 part B (PR #2962) is joined in (`df115b803`). Priority 9 (owner).*
 
 **Untried:** none
 
@@ -78,24 +78,14 @@ review read: reviews/805-medium.md findings 5/5 "only forbids names this change 
 
 #### Small review findings (not fixed)
 
-- src/Dino/DinoReader.App/StoreClient.ShelfIndex.cs:28 dead code `ListIsHiddenOrTest`, also `ShelfTileSync.Append`/`ReplaceAt` and `SavedListMemory.RunIfCurrent` (PR #2977 cloud review #4)
-- src/Dino/DinoReader.App/Store/StorePage.ThankYou.cs:261 stale comments here (`JustBoughtBooks`), in `StoreClient.cs:129` (sweep) and in `SavedListMemory.cs:88` (PR #2977 cloud review #5)
-- src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs:13 the preference `dino.shelf.ever` is never removed from phones that ran 1.152.x (PR #2977 cloud review #6)
-- src/Dino/DinoReader.App/GalleryPage.xaml.cs:957 the child's shelf shows one copy of a store id (PR #2977 cloud review #7)
-- tests/Dino/DinoReader.Tests/ShelfBooksTests.cs no new test for a dark cover with the new shelf list (PR #2977 cloud review #6)
-- .maestro/dino/shelf-new-books.yaml:57 the shelf assertion accepts either title, so it never proves a locked sold book stays hidden; the iOS twin too (PR #2977 cloud review #8)
-- src/Dino/DinoReader.App/NewBooks/NewBooksHandOff.cs:36 `BookPageHandOff` is dead: `Set` has no caller (reviews/805-medium.md #1)
-- tests/Dino/DinoReader.Tests/ShelfBooksTests.cs:78 the guard would miss a new store-list read in `GalleryPage.xaml.cs` (reviews/805-medium.md #2)
-- src/Dino/DinoReader.App/GalleryPage.xaml.cs:870 the `ShelfFreeForSwap(bool)` overload is unused beyond the parameterless one and its comment is stale (reviews/805-medium.md #3)
-- src/Dino/DinoReader.App/Resources/Strings/AppResources.Preview.cs:16 `Preview_Unavailable` is no longer shown (reviews/805-medium.md #4)
-- tests/Dino/DinoReader.Tests/FirstBookSwitchTests.cs:233 `SlowLinkWatch_LeavesAFastDownloadAlone` failed once and passed on the unchanged rerun; its 40 ms watch with 250 ms real time is probably load-sensitive (inferred)
+- 11 lines, moved to docs/plan/small-findings.md
 
 #### Not yet verified
 
 - [cloud] iPhone simulator: the shelf rule after a restart and offline.
 - [cloud] iPhone simulator: why the test books sometimes show only on the parents' shelf as "Locked".
 - [phone] Android: the parents' greyed view of a locked book was not looked at (the automated `paid-shelf-locked` check passed).
-- [phone] Windows VM: why the preview opened from the book page said it had no sound.
+- [session] Windows VM: why the preview opened from the book page said it had no sound.
 - [phone] Android: a restart after the flow had turned the pretend store off showed an empty child shelf (log `shelf total=2 shown=0 lapsed=2`); seen once by hand, not investigated; probably the test state (pretend subscription gone), unconfirmed.
 - [cloud] iPhone simulator: not run after the join with Slice 801 part B.
 - [session] Windows VM and Android emulator: not run after the join with Slice 801 part B.
