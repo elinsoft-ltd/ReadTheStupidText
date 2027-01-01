@@ -69,8 +69,8 @@ test('every script entry with write flags names flags that start with --', () =>
 });
 
 // The line shapes `store-writes-check.mjs` prints; any other stdout (or none) means it crashed or changed.
-const CHECKER_LINE = /^(store-writes list matches|not on the list: \S+ holds |listed but holds no store write: |listed but missing: )/;
-const UNLISTED = /^not on the list: (\S+) holds /;
+const CHECKER_LINE = /^(store-writes list matches|not on the list: .+? holds |listed but holds no store write: |listed but missing: )/;
+const UNLISTED = /^not on the list: (.+?) holds /;
 const NO_WRITE = /^listed but holds no store write: (.+)$/;
 
 // The checker reads every script with its imports: 25 s on this repo (measured 2026-12-27), so the limit leaves room for a busy PC.
@@ -130,6 +130,12 @@ test('a listed but missing file is an open problem, not a crash', () => {
   const verdict = readVerdict(`${line}\n`, exceptions, exceptions);
   assert.deepEqual(verdict.unknown, []);
   assert.deepEqual(verdict.open, [line]);
+});
+
+test('an unlisted writer whose path holds a space is an open problem, not a crash', () => {
+  const line = 'not on the list: tools/my store/send it.mjs holds a Play edit commit';
+  assert.deepEqual(readVerdict(`${line}\n`, {}, {}), { lines: [line], unknown: [], open: [line], expired: [] });
+  assert.deepEqual(readVerdict(`${line}\n`, { 'tools/my store/send it.mjs': 'reads' }, {}).open, []);
 });
 
 test('an exception covers only its own kind of line', () => {

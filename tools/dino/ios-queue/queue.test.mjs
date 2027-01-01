@@ -563,6 +563,31 @@ test('the last line of a run that did not pass names every failed and still wait
     assert.equal(deps.lines.at(-1), `still waiting: #2 ${flow('b')} (clash)`);
 });
 
+// ClaudeSkills `wave-end.mjs` keeps the last 4000 characters of the output.
+test('the last line of a run with a long list names the first entries and counts the rest', async () => {
+    const names = Array.from({ length: 45 }, (_, i) => `a-rather-long-name-for-one-flow-of-the-app-${i}`);
+    const repo = makeRepo();
+    commit(repo.primary, Object.fromEntries(names.map((name) => [flow(name), name])), 'flows');
+    rawGit(['push', 'origin', 'main'], repo.primary);
+    const hub = fakeGitHub(repo, (dispatch) => ({ log: dispatch.flows.map((name, i) => (i % 2 ? logLine('nothing') : logLine(`FLOW FAIL ${name} (exit 1, 9 s)`))).join('\n') }));
+    const deps = session(repo, hub);
+    for (const name of names) addFlow(deps, flow(name));
+    assert.equal(await runQueue(deps), 1);
+    const last = deps.lines.at(-1);
+    assert.match(last, /^failed: #1 .* and 8 more; still waiting: #2 .* and 7 more$/);
+    assert.ok(last.length < 4000, `${last.length} characters`);
+});
+
+test('a run that stops on an error still names its failed and waiting entries', async () => {
+    const repo = makeRepo();
+    const hub = fakeGitHub(repo, (dispatch) => (dispatch.id === 100 ? { log: logLine(`FLOW FAIL ${flow('a')} (exit 1, 9 s)`) } : { error: 'HTTP 500' }));
+    const deps = session(repo, hub);
+    addFlow(deps, flow('a'), { device: 'iPad' });
+    addFlow(deps, flow('b'));
+    await assert.rejects(runQueue(deps), /the run could not be started/);
+    assert.equal(deps.lines.at(-1), `failed: #1 ${flow('a')} (main, iPad); still waiting: #2 ${flow('b')} (main)`);
+});
+
 test('a run with a problem names its passed entries as failed on the last line', async () => {
     const repo = makeRepo();
     const hub = fakeGitHub(repo, () => ({ log: [passLine(flow('a')), passLine(flow('b')), logLine('flow exit code: 0; crash-report check: 3')].join('\n') }));
@@ -844,6 +869,76 @@ test('a dead session\'s batch dispatched long ago, with no run id, does not stop
     addFlow(deps, flow('a'));
     assert.equal(await runQueue(deps), 0);
     assert.equal(entriesOf(repo)[0].answer.runId, 100);
+});
+
+/** A queue holding another session's batch on main, dispatched `agoMs` ago with no run id yet; this session's dispatches print no run address. */
+function besideRival(agoMs, { live = false, onList = () => {} } = {}) {
+    const repo = makeRepo();
+    const hub = fakeGitHub(repo, () => ({ noUrl: true }));
+    const deps = session(repo, hub);
+    const owner = live ? { pid: process.pid, token: 'other', beatAt: new Date(deps.now()).toISOString() } : null;
+    deps.store.update((queue) => {
+        queue.batch = { id: 'rival', owner, device: '', flows: [], branches: [], ref: 'main', dispatchedAt: new Date(deps.now() - agoMs).toISOString(), runId: null };
+    });
+    let looks = 0;
+    deps.gh = (args) => {
+        if (args[1] === 'list') onList(deps, looks += 1);
+        return hub.gh(args);
+    };
+    addFlow(deps, flow('a'));
+    return { repo, deps };
+}
+
+async function assertNothingAdopted({ repo, deps }) {
+    await assert.rejects(runQueue(deps), /the run could not be started/);
+    assert.deepEqual(entriesOf(repo).map((entry) => [entry.state, entry.answer]), [[STATE.waiting, null]]);
+}
+
+test('a batch dispatched seconds before with no run id, its session dead or live, stops the adoption of a run', async () => {
+    await assertNothingAdopted(besideRival(30_000));
+    await assertNothingAdopted(besideRival(30_000, { live: true }));
+});
+
+// `gh workflow run` may take 10 minutes, so the rival's run can be younger than this batch's dispatch.
+test('a live batch dispatched minutes ago with no run id stops the adoption; a dead one, or one past the command limit, does not', async () => {
+    await assertNothingAdopted(besideRival(5 * 60_000, { live: true }));
+    for (const { repo, deps } of [besideRival(5 * 60_000), besideRival(20 * 60_000, { live: true })]) {
+        assert.equal(await runQueue(deps), 0);
+        assert.equal(entriesOf(repo)[0].answer.runId, 100);
+    }
+});
+
+test('a batch that gave up or left the queue between two looks, with no run id, still stops the adoption', async () => {
+    const gaveUp = (queue) => { queue.batch.dispatchedAt = null; };
+    const left = (queue) => { queue.batch = queue.extraBatches.shift(); };
+    for (const change of [gaveUp, left]) {
+        await assertNothingAdopted(besideRival(30_000, { live: true, onList: (deps, look) => { if (look === 2) deps.store.update(change); } }));
+    }
+});
+
+/** A dispatch with no printed address, whose looks at GitHub's list find the runs `looks[0]`, `looks[1]`, ...: `{ id: seconds after the dispatch }`. Answers the run id taken. */
+async function runWithLooks(looks) {
+    const repo = makeRepo();
+    const hub = fakeGitHub(repo, () => ({ noUrl: true }));
+    const deps = session(repo, hub);
+    addFlow(deps, flow('a'));
+    let look = 0;
+    deps.gh = (args) => {
+        if (args[1] !== 'list') return hub.gh(args);
+        const dispatchedAt = Date.parse(batchesOf(queueOf(repo))[0].dispatchedAt);
+        const listed = Object.entries(looks[Math.min(look, looks.length - 1)]).map(([id, seconds]) => ({ databaseId: Number(id), createdAt: new Date(dispatchedAt + seconds * 1000).toISOString() }));
+        look += 1;
+        for (const { databaseId } of listed) if (!hub.runs.has(databaseId)) hub.runs.set(databaseId, { ...hub.runs.get(100), looks: 0 });
+        return JSON.stringify(listed);
+    };
+    assert.equal(await runQueue(deps), 0);
+    return entriesOf(repo)[0].answer.runId;
+}
+
+test('an older run that no batch holds is not taken while the new run may not be listed yet; only when none shows up is the closest one', async () => {
+    assert.equal(await runWithLooks([{ 50: -30 }, { 50: -30, 100: 2 }]), 100);
+    assert.equal(await runWithLooks([{ 50: -50, 51: -5 }]), 51, 'GitHub\'s clock runs behind');
+    assert.equal(await runWithLooks([{ 50: -30, 100: 2, 101: 4 }]), 100, 'the first one after the dispatch');
 });
 
 test('a run another batch already answered is never taken for a new batch\'s run', async () => {

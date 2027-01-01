@@ -483,7 +483,7 @@ test('Slice 742: a run cancelled or still going gives everything with --guard-li
     });
 });
 
-// ClaudeSkills Slice 601 item 5: `cancel-in-progress` is false for pull requests, so a push's run waits behind the running one and a pending run a newer push replaces is cancelled with no job.
+// ClaudeSkills Slice 601 item 5: `cancel-in-progress` is false for pull requests (the three app builds and the gate aside), so a push's run waits behind the running one and a pending run a newer push replaces is cancelled with no job.
 test('Slice 601: runsOfPullRequest leaves out a run newer than the current one, and keeps every run when no number is given', () => {
     const runs = [run(1, 1), run(3, 3), run(4, 4), run(5, 5)];
     assert.deepEqual(runsOfPullRequest(runs, 5, 4, 4).map((r) => r.id), [3, 1], 'run 5 is a later push: not looked at');

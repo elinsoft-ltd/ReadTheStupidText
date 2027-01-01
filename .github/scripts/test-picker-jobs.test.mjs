@@ -23,11 +23,14 @@ const CHECKOUT = /uses: actions\/checkout@/;
 const KEY = 'ssh-key: ${{ secrets.TEST_PICKER_KEY }}';
 
 // What runs the program: a script that imports the loader, a glob over the script tests (some import it), the picked groups (`dino-own`, `shared-own`), and the PowerShell scripts that call it.
+// A path may be quoted and may have a front part (`./`, `"$GITHUB_WORKSPACE/`). A composite action that runs the program is not read: none does.
+const SCRIPTS_FOLDER = String.raw`["']?(?:[^\s"']+/)?\.github/scripts/`;
 const RUNS_PICKER = new RegExp([
-  ...scriptsByNeed().needing.map((name) => `node (?:--test )?(?:\\S+ )*\\.github/scripts/${escaped(name)}`),
-  String.raw`node --test (?:\S+ )*"?\.github/scripts/\*`,
+  ...scriptsByNeed().needing.map((name) => `node (?:--test )?(?:\\S+ )*${SCRIPTS_FOLDER}${escaped(name)}`),
+  String.raw`node --test (?:\S+ )*${SCRIPTS_FOLDER}\*`,
   String.raw`ship-targets\.mjs --run-groups`,
   String.raw`test(?:-test)?-targets\.ps1`,
+  String.raw`run-flows\.ps1 [^\n]*-App auto\b`,
 ].join('|'));
 
 /** The steps of each job of a workflow, as text. */
@@ -79,6 +82,13 @@ test('the rule sees a job without the step, with the step too late, and with ano
   assert.deepEqual(fetchProblems(steps(use, fetch())), ['a: fetched after it is used']);
   assert.deepEqual(fetchProblems(steps(fetch("        if: github.actor == 'x'\n"), use)), ['a: fetched on another condition than it is used on']);
   assert.deepEqual(fetchProblems(steps('      - run: node .github/scripts/test-map-areas.mjs\n')), ['a: no fetch step']);
+});
+
+test('the rule sees the program behind a front part, in quotes and through run-flows.ps1 -App auto', () => {
+  const problems = (command) => fetchProblems(`jobs:\n  a:\n    steps:\n      - run: ${command}\n`);
+  const runs = ['node ./.github/scripts/test-map.mjs check', 'node "$GITHUB_WORKSPACE/.github/scripts/test-map.mjs" check', "node '.github/scripts/test-map.mjs' check", 'node --test "./.github/scripts/*.test.mjs"', 'pwsh -File tools/emulator/run-flows.ps1 -App auto'];
+  for (const command of runs) assert.deepEqual(problems(command), ['a: no fetch step'], command);
+  for (const command of ['node ./.github/scripts/cancel-superseded.mjs', 'pwsh -File tools/emulator/run-flows.ps1 -App dino']) assert.deepEqual(problems(command), [], command);
 });
 
 // ---- C3: a public repo shows nothing ----
