@@ -13,8 +13,6 @@ The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of
 ### Slice 804: Dino: a free preview never loses its sound when a book gets new sound (part A)
 
 - tools/dino/upload-store-story.ps1:142 the "nothing was sent" message is wrong once preview files went up (reviews/s804a-medium.md #1)
-- .github/scripts/publish-store-books.mjs:2331 preview files the live list names are not probed, so a list lagging behind the bucket is not re-checked (reviews/s804a-medium.md #2)
-- .github/scripts/publish-store-books.mjs:2331 that skip of listed preview files has no test (reviews/s804a-medium.md #3)
 
 ### Slice 777: Dino Plus: "The growing library" page, with real savings and a day-5 reminder
 
