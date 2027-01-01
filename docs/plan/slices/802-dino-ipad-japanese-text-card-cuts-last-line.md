@@ -130,7 +130,7 @@ All judged on pictures; evidence under `D:\ReadTheStupidText-worktrees\reviews\s
 - review read: `D:\ReadTheStupidText-worktrees\reviews\802-check-2.md` findings 3/3 "proof is read from line 0 only"
 - Skipped #1 (`reviews/802-check-3.md`): "the new reader `test-contact-sheet.ps1:50` never reads `helpers/`; line 45 does" - small; `.github/scripts/test-map-selftests.test.mjs`, `.claude/test-map.json`: only the cited line is wrong, the test groups picked are right.
 - Skipped #2 (`reviews/802-check-3.md`): "the four `${LANG_CODE}` rows always show NO SHOT on the contact sheet" - small; `tools/emulator/screenshot-frames.json`: seen only by a developer who runs `contact-sheet.ps1`.
-- Skipped #3 (`reviews/802-check-3.md`): the `ios-back-cover-en` row lost a space - small; `tools/emulator/screenshot-frames.json`: spacing only.
+- Skipped #3 (`reviews/802-check-3.md`): "main's `ios-back-cover-en` row lost the space after its" comma - small; `tools/emulator/screenshot-frames.json`: spacing only.
 - review read: `D:\ReadTheStupidText-worktrees\reviews\802-check-3.md` findings 3/3 "the four `${LANG_CODE}` rows always show NO SHOT on the contact sheet"
 
 ## Review
