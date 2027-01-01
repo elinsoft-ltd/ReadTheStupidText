@@ -121,6 +121,10 @@ onFlowComplete:
       - runFlow:
           file: helpers/ios-hook.yaml
           env:
+            URL: "dino-test://remove-audio-pack?id=gingerbread-man&lang=de" # iOS keeps its data between flows (no clearState): an earlier flow's German sound would open the book
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
             URL: "dino-test://list-audio-pack?id=gingerbread-man&lang=de"
       - runFlow:
           file: helpers/ios-hook.yaml
