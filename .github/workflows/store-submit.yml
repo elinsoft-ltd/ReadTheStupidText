@@ -357,6 +357,9 @@ jobs:
           if ($textOk -eq 'true') { Write-Host "Listing text merged into the draft." }
           else { Write-Host "::warning::$(Format-Annotation "Store listing text was not fully updated for this release: $textNote")" }
           "text_ok=$textOk" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          # An exception message can quote the CLI's output: the note goes through the same cleaner as the log (a failed cleaner prints its fixed notice).
+          Set-Content -Path text-note.txt -Value $textNote -Encoding utf8
+          $textNote = (@(node $cli clean --file text-note.txt) -join ' ').Trim()
           # A job output is plain text (no percent-encoding): only line breaks are removed.
           "text_note=$($textNote.Replace("`r", ' ').Replace("`n", ' '))" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
           # Always commit the draft: a release must never end with an uncommitted submission. This one stays loud.

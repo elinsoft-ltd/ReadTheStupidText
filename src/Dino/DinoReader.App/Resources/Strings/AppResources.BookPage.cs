@@ -35,4 +35,9 @@ public static partial class AppResources
 	public static string BookPage_ThankYouShelf => GetFrom(BookPageSet);
 	public static string BookPage_ThankYouStore => GetFrom(BookPageSet);
 	public static string BookPage_ThankYouHint => GetFrom(BookPageSet);
+	public static string BookPage_Paperback => GetFrom(BookPageSet);
+	public static string BookPage_PaperbackShop => GetFrom(BookPageSet);
+	public static string BookPage_PaperbackShopEnglish => GetFrom(BookPageSet);
+	public static string BookPage_PaperbackSpoken => GetFrom(BookPageSet);
+	public static string BookPage_PaperbackSpokenEnglish => GetFrom(BookPageSet);
 }

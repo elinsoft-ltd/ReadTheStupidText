@@ -128,7 +128,7 @@ public static partial class PictureTextBook
         double lastOffset = lines.Bottom(lines.Count - 1) - viewportHeight + verticalPadding;
         double? safe = RestingOffsets(lines, viewportHeight, verticalPadding, lastOffset, topsOnly: true)
             .Where(offset => !CutsLetters(lines, VisibleBottom(offset, viewportHeight, verticalPadding))
-                && lines.Top(startLine) >= offset && lines.Bottom(startLine) <= VisibleBottom(offset, viewportHeight, verticalPadding))
+                && RestingTop(lines, startLine) >= offset && lines.Bottom(startLine) <= VisibleBottom(offset, viewportHeight, verticalPadding))
             .Cast<double?>()
             .MinBy(offset => Math.Abs(offset!.Value - target));
         return safe ?? target;

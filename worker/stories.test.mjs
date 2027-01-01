@@ -216,8 +216,8 @@ test("a missing store secret is 503 with no body, never owned", async () => {
 const KEPT_IDS = ["bee62232085d4c1ab50cdf574530f473", "966400017c494fb5b045786f53852c9e", "1ca50c6936cc44788b992726784e8132", "a02c0731b7ac475a896e9184f3575e7b"];
 function paidBucketOf(id) {
   const folder = `dinoreader/stories/${id}/`;
-  const meta = { schemaVersion: 1, title: "Kept", language: "en", version: 1, access: "paid", productId: PAID_PRODUCT, audio: { en: { version: 1, bytes: 3 } } };
-  const objects = new Map([[`${folder}meta.json`, Buffer.from(JSON.stringify(meta))], [`${folder}story-v1.dino`, Buffer.from("pkg")], [`${folder}audio-en-v1.zip`, Buffer.from("zip")]]);
+  const meta = { schemaVersion: 1, title: "Kept", language: "en", version: 1, access: "paid", productId: PAID_PRODUCT, audio: { en: { version: 1, bytes: 3, listenSeconds: 5 } } };
+  const objects = new Map([[`${folder}meta.json`, Buffer.from(JSON.stringify(meta))], [`${folder}story-v1.dino`, Buffer.from("pkg")], [`${folder}audio-en-v1.zip`, Buffer.from("zip")], [`${folder}listen-en-v1.m4a`, Buffer.from("m4a")]]);
   return {
     async list({ prefix }) { return { objects: [...objects.keys()].filter((key) => key.startsWith(prefix)).map((key) => ({ key })), truncated: false }; },
     async head(key) { const body = objects.get(key); return body ? { size: body.length, httpEtag: '"e"' } : null; },
@@ -237,7 +237,11 @@ test("the kept header opens each of the 4 books while paid, with no proof or a r
       assert.equal(await download.text(), "pkg");
       assert.equal(download.headers.get("Cache-Control"), "private, no-store");
     }
-    assert.equal((await callStore(`/api/stories/${id}/audio/en?v=1`, async () => GateAnswer.NoProof, paidBucketOf(id), KEPT)).status, 200, `${id} audio`);
+    for (const route of ["audio", "listen"]) {
+      for (const answer of [GateAnswer.NoProof, GateAnswer.BadProof]) {
+        assert.equal((await callStore(`/api/stories/${id}/${route}/en?v=1`, async () => answer, paidBucketOf(id), KEPT)).status, 200, `${id} ${route} ${answer}`);
+      }
+    }
   }
 });
 

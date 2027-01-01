@@ -30,4 +30,9 @@
   <data name="BookPage_ThankYouShelf" xml:space="preserve"><value>Zurück zum Regal</value></data>
   <data name="BookPage_ThankYouStore" xml:space="preserve"><value>Weiter im Store stöbern</value></data>
   <data name="BookPage_ThankYouHint" xml:space="preserve"><value>„Zurück zum Regal“ sperrt Dino wieder, damit es für dein Kind bereit ist.</value></data>
+  <data name="BookPage_Paperback" xml:space="preserve"><value>Das Taschenbuch kaufen</value></data>
+  <data name="BookPage_PaperbackShop" xml:space="preserve"><value>Bei Amazon</value></data>
+  <data name="BookPage_PaperbackShopEnglish" xml:space="preserve"><value>Bei Amazon · auf Englisch</value></data>
+  <data name="BookPage_PaperbackSpoken" xml:space="preserve"><value>Das Taschenbuch bei Amazon kaufen. Öffnet sich außerhalb von Dino.</value></data>
+  <data name="BookPage_PaperbackSpokenEnglish" xml:space="preserve"><value>Das Taschenbuch bei Amazon kaufen, auf Englisch. Öffnet sich außerhalb von Dino.</value></data>
 </root>

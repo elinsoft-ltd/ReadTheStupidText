@@ -1,6 +1,6 @@
 # after: dino-launch
 # Slice 720 part B: Dino Reader ended by force opens again, a test package keeps no crash report files, and a second copy leaves the first one working. Opt-in (-Check dino-force-end), not in the default Dino list.
-# In order: end the app by force on the shelf and start it again; search the package's data for anything the crash reporter keeps; start a second time (Slice 764: the first stays the only process), the first still responds; close the last window, the process exits; start the app again for a later check.
+# In order: end the app by force on the shelf and start it again; search the package's data for anything the crash reporter keeps; start a second time (Slice 764: the first stays the only process, and Slice 794: writes that it took the start over), the first still responds; close the last window, the process exits; start the app again for a later check.
 # What it cannot prove: that a Store install records the forced end and sends a report. This package is side-loaded and the harness also sets READTHESTUPIDTEXT_NO_USAGE, so the reporter must keep nothing here (it does not say which of the two closed the gate).
 # The one file it must leave is crashes\instance.lock: the reporter opens it before it reads the gate, on every build. The check deletes it after the forced end and fails unless the restart writes it again, so a run where the reporter never started, or a search of the wrong folder, does not pass.
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
@@ -9,12 +9,14 @@ param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 $TimeLimitSec = 115          # the whole check, whatever the single steps may still wait
 $WindowTimeoutSec = 30
 $ExitTimeoutSec = 30
-$SteadySec = 5               # how long both copies must stay alive and responding
+$SteadySec = 5               # how long the first copy must stay the only one, alive and responding
 $DataFolders = @('LocalState', 'LocalCache')
 # The reporter's own names: CrashReporter.cs (crashes, reported.txt), CrashPlatform.cs (instance.lock), PendingCrashStore.cs, RollingLogFile.cs, LaunchFacts.cs.
 $CrashFolderName = 'crashes'
 $InstanceLockName = 'instance.lock'
 $KeptNames = @('running.marker', 'pending-*.json*', 'log-a.txt', 'log-b.txt', 'launch-facts*.json*', 'last-unclean-tail.txt', 'unclean-awaiting-exit-counts.txt', 'reported.txt')
+$TraceFileName = 'window-trace.log'                 # WindowTrace.FileName
+$TakenOverLine = 'Dino second start: taken over'    # SingleInstanceRules.TakenOverLine
 $Clock = [System.Diagnostics.Stopwatch]::StartNew()
 
 function Wait-Step {
@@ -130,12 +132,23 @@ function Test-ForcedEnd {
     return @{ First = $first; Took = $took }
 }
 
+function Get-TakenOverCount {
+    # How often the app wrote that a second start reached the running copy. The app cuts the file only on the first line of a run, before a second start can come.
+    param($Package)
+    $trace = Join-Path $env:LOCALAPPDATA "Packages\$($Package.PackageFamilyName)\LocalState\$TraceFileName"
+    if (-not (Test-Path -LiteralPath $trace)) { return 0 }
+    return @(Select-String -LiteralPath $trace -SimpleMatch $TakenOverLine -ErrorAction SilentlyContinue).Count   # the app may be writing it just now: the caller asks again
+}
+
 function Test-SecondCopy {
     param($Package, [int] $First)
     # Slice 764: a second start no longer opens a second copy: it asks the first to show its window and ends. The first must stay the only process, alive and showing the shelf.
+    $before = Get-TakenOverCount $Package
     Start-PackagedApp $Package
     # The second start is a short-lived process while it hands over: wait until only the first is left, then it must stay so.
     Wait-Step { $ids = @(Get-DinoIds); $ids.Count -eq 1 -and $ids[0] -eq $First } 15 "the second start did not end, leaving only the first copy ($First)" | Out-Null
+    # One process left also fits a second start that died by itself, or that Windows never started: only the first copy's own line shows it was taken over.
+    Wait-Step { (Get-TakenOverCount $Package) -gt $before } 15 "the first copy never wrote that it took a second start over (no new '$TakenOverLine' in $TraceFileName)" | Out-Null
     $until = (Get-Date).AddSeconds($SteadySec)
     while ((Get-Date) -lt $until) {
         $ids = @(Get-DinoIds)
@@ -171,7 +184,7 @@ Invoke-Check -ResultFile $ResultFile -Body {
         Close-DinoCopy $restart.First 'the last copy'
         $searched = Assert-NothingKept $pkg 'after the last window was closed'
         $last = Start-DinoCopy $pkg 'Dino Reader started for the later checks'
-        "shelf back $($restart.Took) s after the forced end; a second start left the first ($($restart.First)) the only process for $SteadySec s, still responding and showing the shelf; last window closed and the process exited; running again ($last); $([int]$Clock.Elapsed.TotalSeconds) s in all. Nothing kept; searched 3 times, last: $searched"
+        "shelf back $($restart.Took) s after the forced end; a second start was taken over by the first ($($restart.First)), which stayed the only process for $SteadySec s, still responding and showing the shelf; last window closed and the process exited; running again ($last); $([int]$Clock.Elapsed.TotalSeconds) s in all. Nothing kept; searched 3 times, last: $searched"
     } finally {
         Restore-OneCopy $pkg
     }

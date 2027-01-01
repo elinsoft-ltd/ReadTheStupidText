@@ -6,6 +6,83 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 
 The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of-night-1230.md), part B.
 
+### Slice 798: Test runs leave no folders in the temp folder
+
+- .github/scripts/ios-sim-replace.test.mjs:54 macOS `mktemp` may ignore TMPDIR, so the script's temp files would not be removed (unconfirmed; CI runs this test on ubuntu) (reviews/s798-medium.md #1)
+- .claude/skills/create-dino-story/save-guard-and-lineup.test.mjs:24 one locked folder would stop the clean-up of the remaining ones, same loop in all seven files (reviews/s798-medium.md #2)
+
+### Slice 788: Dino on Windows: a book moved in reorder mode never disappears
+
+- tests/Dino/DinoReader.Tests/ReorderCoverGuardTests.cs:12 the "without the guard" test exercises a toy class written in the test file (reviews/788-high.md #6)
+- src/Dino/DinoReader.App/ShelfReorderView.cs:704 a next lift after a lost drag keeps the half-moved order (reviews/788-high.md #7)
+- tools/desktop-vm/checks/dino-reorder.ps1:461 the ordinary 788 stages can pass although no system drag started (reviews/788-check.md #1)
+- tools/desktop-vm/checks/dino-reorder.ps1:429 `788-lost-end-second-lift` does not prove the second lift came before the 1.5 s cover watch (reviews/788-check.md #2)
+- src/Dino/DinoReader.App/ShelfReorderView.cs:1045 not confirmed: a touch or pen drag on Windows may read as no button held (reviews/788-check.md #3)
+- tools/desktop-vm/checks/dino-reorder.ps1:444 the focus-loss stage does not prove a drag was still live when focus moved (reviews/788-check2.md #1)
+- tools/desktop-vm/checks/dino-reorder.ps1:445 Dino Reader is not required to be in front before the focus is moved (reviews/788-check2.md #2)
+- tools/desktop-vm/checks/dino-reorder.ps1:435 `Restore-DinoFocus` does not check that Dino Reader came back to the front (reviews/788-check2.md #3)
+- src/Shared/Sirous.Reading.Mobile.Shared/Usage/UsageQueueSender.cs:379 closing the app before a failed post-send save is retried resends the batch (reviews/788-queue-check.md #1)
+- src/Shared/Sirous.Reading.Mobile.Shared/Usage/UsageQueueSender.cs:164 a count made while the file cannot be read before the first read is dropped (reviews/788-queue-check.md #2)
+- src/Shared/Sirous.Reading.Mobile.Shared/Usage/UsageQueueSender.cs:237 a file locked at the first read, during a flush, delays sending by 5 minutes (reviews/788-queue-check.md #3)
+
+### Slice 795: Dino: the Russian and Ukrainian "the story of" lines
+
+- .claude/skills/create-dino-story/SKILL.md:204 The new rule does not say that changing `StoryEndingLine.cs` is a code change with its own slice, a `ReaderSchema.Version` raise and re-recorded clips (reviews/s795-medium.md #1)
+- content/dino/x-marks-the-treasure/audio/ru/manifest.json:1092 A title ending in "!" gets "!." in the line, also in this book's `uk`, `ro`, `fi` and `happy-birthday-seagull`'s `ro` (reviews/s795-content-high.md #1)
+- content/dino/destination-seagull-island/audio/ro/manifest.json:1472 The title has its own colon, so both Romanian lines of this book have two colons (reviews/s795-content-high.md #2)
+
+### Slice 794: Dino: leftovers of night 2026-12-30-0443 (second part)
+
+- tools/phone/checks/kept-free-books.ps1:165 "it switches the app's language, not the packs on the phone" (reviews/s794-2-b1-high.md #2)
+- .github/scripts/mac-preflight.mjs:74 "no longer exercises the path CI runs" (reviews/s794-2-b1-high.md #4)
+- src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs:273 "a download line of its own would need 15 translations" (reviews/s794-2-b1-high.md #5)
+- src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs:270 "a book downloaded from the shelf is not counted as a store download" (reviews/s794-2-b1-high.md #6)
+- src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs:296 "a landed download opens even if the child read another book meanwhile" (reviews/s794-2-b2-medium.md #1)
+- src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs:271 "download-failed toast can show to a grown-up who unlocked meanwhile" (reviews/s794-2-b2-medium.md #2)
+- src/Dino/DinoReader.App/Reading/PreviewEndSheet.cs:128 "the window insets are re-read only when the sheet reshapes" (reviews/s794-2-b3-medium.md #2)
+- src/Dino/DinoReader.App/Reading/PreviewEndSheet.cs:236 "is set before the read and never cleared" (reviews/s794-2-b3-medium.md #3)
+- site/dino/privacy.html:64 does not name the paperback link, "which opens the browser with no gate of its own" (reviews/s794-2-el-medium.md #2)
+- site/dino/privacy.html:111 "but no caller sends those three" (reviews/s794-2-el-medium-3.md #1)
+- sirous.uk src/data/products.ts:372 "the card never says the other books need the subscription" (reviews/s794-2-uk-medium.md #1)
+- .claude/test-map.json has no line that picks its own test when only `tools/desktop-vm/checks/dino-force-end.ps1` changes (Slice 794, under *From review*)
+
+### Slice 796: Dino: the free preview of The Ant and the Grasshopper is made
+
+- tools/dino/DinoReader.BookBuilder/PreviewPack.cs:90 A later sentence left on its own in a cut page is not refused (reviews/s796-medium.md #1)
+- tools/dino/DinoReader.BookBuilder/PreviewPack.cs:92 Per-language cast names are not scanned (reviews/s796-medium.md #2)
+- tools/dino/DinoReader.BookBuilder/PreviewPack.cs:107 A later piece found only inside a longer word still refuses the preview (reviews/s796-medium.md #3)
+
+### Slice 793: Dino: new books are sold only through Dino Plus
+
+- .github/workflows/dino-new-books-push.yml:68 the weekly push still passes `--require-sale-products` and the store keys, with `tools/dino/new-books-push/send.mjs:247` (reviews/s793a-high.md #1)
+- .github/scripts/book-store-ready.mjs:159 a mistyped book name passes the readiness check and exits 0 (reviews/s793a-high.md #2)
+- .github/scripts/book-prices.mjs:6 the comment here and in `.github/workflows/dino-book-prices.yml:6` still names the deleted `dino-book-store-products.yml` (reviews/s793a-high.md #3)
+- site/dino/privacy.html:228 part C: the sentence says a family using Sonos or Alexa "also has" records, too broad for Alexa, where rows exist only after a favourite is saved or the weekly line is said ("may also have") (reviews/s793c-2-check.md #1)
+- site/dino/privacy.html:247 part C: the deletion request asks for "which account link it is", but the Alexa skill has no account linking, so the weekly-reminder row cannot be identified that way; wording from before this slice (reviews/s793c-2-check.md #2)
+- docs/store-listings/dino/draft-793-some-books.md:13 part C: the draft, `play.md:42` and `appstore.md:48` still say nothing about the buyer or purchase is stored, untrue for a subscriber who links Sonos (reviews/s793c-2-medium.md #3)
+- site/dino/privacy.html:150 part C: "On Sonos (optional)" says the database keeps "only these things", but `worker/schema/sonos-homes.sql` also has `claim_hash`, `prev_token_hash`, `prev_token_at` and `prev_proof_hash`; older wording, any fix goes in both repos (not from a review file)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:2172 part B: with two or more locked books that are all only in Dino Plus, the banner body still ends "Some books can also be bought to keep"; nothing shipped reaches it (reviews/s793b-high.md #1)
+- src/Dino/DinoReader.App/Purchases/OpenPurchases.cs:10 part B: the `OpenPurchase` doc comment still says `BookId` is null for a plan (reviews/s793b-high.md #3)
+
+### Slice 789: Dino: the book list lives in a database on the phone (part E)
+
+- src/Dino/DinoReader.App/StoreListClient.cs:18 E1 says "every platform" but only Windows asks; nothing checks the phones' handlers on a phone (reviews/s789e-high.md #1)
+- tests/Dino/DinoReader.Tests/ListCompressionTests.cs:193 a read or write error in the loopback server is rethrown on dispose, and its head read has no cancel token (reviews/s789e-high.md #2)
+- tests/Dino/DinoReader.Tests/ListCompressionTests.cs:153 the list-client test counts the name `ListHttp`, so a comment naming it breaks the test (reviews/s789e-high.md #3)
+- tests/Dino/DinoReader.Tests/ListCompressionTests.cs:131 the list read has no time limit, so a dead test server hangs the run (reviews/s789e-high.md #4)
+- src/Dino/DinoReader.App/StoreListClient.cs:1 indented with 4 spaces, where `StoreClient.cs` and `OwnMusicStore.cs` use tabs (reviews/s789e-high.md #5)
+
+### Slice 773: Dino: people who already have the free books keep them (item A6)
+
+- .maestro/dino/reel-lion.yaml:29 the comment says the paid books answer 402 during shelf-audio, but they are never requested (reviews/s773a-2-medium.md #1)
+
+### Slice 775: Dino: new books on the child's shelf, the preview's end, the book page (part E)
+
+- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:318 the paperback row is a `Border` with a tap gesture, not a button (reviews/s775e-high.md #3)
+- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:493 on a page without the cards, the paperback row sits between the buttons and the blurb (reviews/s775e-high.md #6)
+- worker/compare-book-lists.mjs:27 the bucket-versus-tables comparison will report every book with a link as different (reviews/s775e-high.md #7)
+- src/Dino/DinoReader.Core/PaperbackLink.cs:51 the list of Amazon shops is typed again in this pattern, a third copy is in `tools/dino/paperbacks/paperbacks.mjs` (reviews/s775e-high.md #8)
+
 ### Slice 791: Dino: the old Mac TestFlight upload job is removed
 
 - .github/workflows/release-dino.yml:543 The upload step's comment counts against a job limit of 75; the limit is 85. Not fixed (small). (reviews/s791-b1-high.md #1)

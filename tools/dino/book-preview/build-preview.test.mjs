@@ -1,5 +1,5 @@
 // Slice 496: the live preview page builder. Run: node --test "tools/dino/book-preview/*.test.mjs"
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -12,8 +12,12 @@ import { buildPreview, markPublished } from './build-preview.mjs';
 const SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'build-preview.mjs');
 const logLine = (page, tryNo, event, extra = {}) => JSON.stringify({ time: '2026-12-02T10:00:00Z', stem: 'demo', page, try: tryNo, event, file: '', reason: '', ...extra });
 
+const madeFolders = [];   // Slice 798: every folder `makeBook` makes, removed by the `after` hook below
+after(() => { for (const dir of madeFolders) fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); });
+
 function makeBook() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'book-preview-'));
+  madeFolders.push(root);
   const book = path.join(root, 'content', 'dino', 'demo');
   fs.mkdirSync(path.join(book, 'pictures'), { recursive: true });
   fs.mkdirSync(path.join(book, 'translations'));

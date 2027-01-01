@@ -147,4 +147,29 @@ public class ReadingLayoutRulesTests
     [Fact]
     public void The_tablet_title_is_never_shown_when_stacked() =>
         Assert.False(ReadingLayoutRules.ShowsTabletTitle(ReadingLayout.Stacked, ControlsPlacement.Row, true, true, true));
+
+    [Fact]
+    public void The_page_pill_sits_over_the_picture_never_over_the_card_beside_it()
+    {
+        // An S21 held sideways: the picture's pane is 240 wide and as high as the surface.
+        ReadingLayoutRules.PagePillPlace pill = ReadingLayoutRules.PagePillFor(700, 320, 240, 0.75);
+
+        Assert.Equal(new ReadingLayoutRules.PagePillPlace(true, 0, 460, 18), pill);
+        Assert.True(700 - pill.Right < 240 + LandscapeLayout.SidewaysGap); // the room it is centred in ends before the card
+    }
+
+    [Fact]
+    public void The_page_pill_follows_the_bottom_edge_of_a_picture_lower_than_its_pane()
+    {
+        // A square picture capped at 300 wide in a 400 high pane leaves 50 above and below.
+        Assert.Equal(new ReadingLayoutRules.PagePillPlace(true, 0, 400, 68), ReadingLayoutRules.PagePillFor(700, 400, 300, 1));
+        Assert.Equal(18, ReadingLayoutRules.PagePillFor(700, 400, 300, 0).Bottom); // unknown shape, or a picture that fills its pane
+    }
+
+    [Theory]
+    [InlineData(700, 320, 0)] // no picture beside a card
+    [InlineData(0, 0, 0)] // not laid out yet
+    [InlineData(300, 320, 300)] // the picture takes the whole surface
+    public void The_page_pill_keeps_its_top_centre_place_in_every_other_layout(double width, double height, double picture) =>
+        Assert.Equal(new ReadingLayoutRules.PagePillPlace(false, 18, 0, 0), ReadingLayoutRules.PagePillFor(width, height, picture, 0.75));
 }

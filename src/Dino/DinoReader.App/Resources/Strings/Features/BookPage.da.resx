@@ -30,4 +30,9 @@
   <data name="BookPage_ThankYouShelf" xml:space="preserve"><value>Tilbage til hylden</value></data>
   <data name="BookPage_ThankYouStore" xml:space="preserve"><value>Fortsæt med at kigge i butikken</value></data>
   <data name="BookPage_ThankYouHint" xml:space="preserve"><value>”Tilbage til hylden” låser Dino igen, så den er klar til dit barn.</value></data>
+  <data name="BookPage_Paperback" xml:space="preserve"><value>Køb papirbogen</value></data>
+  <data name="BookPage_PaperbackShop" xml:space="preserve"><value>På Amazon</value></data>
+  <data name="BookPage_PaperbackShopEnglish" xml:space="preserve"><value>På Amazon · på engelsk</value></data>
+  <data name="BookPage_PaperbackSpoken" xml:space="preserve"><value>Køb papirbogen på Amazon. Åbner uden for Dino.</value></data>
+  <data name="BookPage_PaperbackSpokenEnglish" xml:space="preserve"><value>Køb papirbogen på Amazon, på engelsk. Åbner uden for Dino.</value></data>
 </root>

@@ -1,6 +1,6 @@
 // Slice 495: tools/dino/picture-log.ps1 run for real (pwsh) against a temp book root.
 // Run: node --test ".claude/skills/create-dino-story/*.test.mjs"
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -13,7 +13,14 @@ const SCRIPT = path.join(HERE, '..', '..', '..', 'tools', 'dino', 'picture-log.p
 const PWSH = spawnSync('pwsh', ['-NoProfile', '-Command', '$PSVersionTable.PSVersion.Major'], { encoding: 'utf8' }).status === 0;
 const skip = !PWSH && 'pwsh not installed';
 
-const newRoot = () => fs.mkdtempSync(path.join(os.tmpdir(), 'picture-log-'));
+const madeFolders = [];   // Slice 798: every folder this file makes, removed by the `after` hook below
+const makeFolder = prefix => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  madeFolders.push(dir);
+  return dir;
+};
+after(() => { for (const dir of madeFolders) fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); });
+const newRoot = () => makeFolder('picture-log-');
 const logPath = root => path.join(root, 'content', 'dino', 'demo', 'picture-log.jsonl');
 const argsFor = (root, verb, extra) => ['-NoProfile', '-File', SCRIPT, verb, '-Stem', 'demo', '-Root', root, ...extra];
 const run = (root, verb, extra) => spawnSync('pwsh', argsFor(root, verb, extra), { encoding: 'utf8' });
@@ -116,7 +123,7 @@ test('concurrent adds give consecutive tries and whole lines', { skip }, async (
 
 test('Slice 496: a saved line keeps this try\'s own copy (and small copy) as `kept`, so a later try at the same path cannot replace it', { skip }, () => {
   const root = newRoot();
-  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'picture-work-'));
+  const work = makeFolder('picture-work-');
   const file = path.join(work, 'cand-7.jpg');
   for (const [tryNo, text] of [[1, 'FIRST'], [2, 'SECOND']]) {
     fs.writeFileSync(file, text);
@@ -140,7 +147,7 @@ test('Slice 496: a saved line keeps this try\'s own copy (and small copy) as `ke
 test('Slice 496 check #2: when the log line cannot be written, the pending copy in tries/ is removed', { skip }, () => {
   const root = newRoot();
   fs.mkdirSync(logPath(root), { recursive: true });   // a folder where the log file should be: the write fails
-  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'picture-work-'));
+  const work = makeFolder('picture-work-');
   const file = path.join(work, 'cand-8.jpg');
   fs.writeFileSync(file, 'PICTURE');
   fs.writeFileSync(path.join(work, 'cand-8.small.jpg'), 'small');

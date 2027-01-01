@@ -29,12 +29,13 @@ public sealed class ShelfAudioPacks
 	private string? _openedBook; // under _gate: the store book opened last, whose pack each run takes first (Slice 720)
 
 	private const string InstalledKey = "dino.shelfaudio.installed";
+	private const string InstalledFileName = InstalledKey + ".txt";
 
 #if DEBUG || DINO_TEST_BOOKS
 	/// <summary>Slice 434: languages <see cref="OffersBook"/> accepts with no audio pack installed; set only by the story-language test hook.</summary>
 	internal static volatile string[] ForcedOfferedLanguages = [];
 #endif
-	private InstalledShelfAudio _installed; // under _gate: the last scan of which (book, language) packs are on the phone; the one source both pages read (Slice 278 part B, reviews/s278b-design.md)
+	private readonly InstalledShelfAudioKeeper _installed; // reads under _gate: the last scan of which (book, language) packs are on the phone; the one source both pages read (Slice 278 part B, reviews/s278b-design.md)
 	private readonly ScanRequests _scanRequests = new();
 	private readonly object _scanLock = new();
 	private TaskCompletionSource _scanDone = new();
@@ -50,7 +51,7 @@ public sealed class ShelfAudioPacks
 		Repair = new PackRepair(RequestRepair, StillNeedsPack, _store.Fallbacks);
 		staged.Swapped += (_, _) => TextChanged(); // a book's text was just swapped in: its pack is planned again, whichever path swapped it
 		store.Packs.PacksChanged += () => BackgroundWork.Run(FallbackArea.Pack, RescanAsync, FallbackReason.PackSyncFailed); // a book download, a book update, a removal or the sweep changed the pack folders: the snapshot follows
-		_installed = InstalledShelfAudio.Parse(Preferences.Default.Get(InstalledKey, (string?)null)); // the last-known list, read at once, so a cold start shows it before the scan corrects it
+		_installed = OpenInstalled(); // the last-known list, read at once, so a cold start shows it before the scan corrects it
 		StoryLanguages.SidesSaved += StopRemoved; // a language that left the set stops its run and forgets its cancel
 	}
 
@@ -95,7 +96,7 @@ public sealed class ShelfAudioPacks
 	{
 		lock (_gate)
 		{
-			return _installed.ForShelf(set.All, set.Main);
+			return _installed.Current.ForShelf(set.All, set.Main);
 		}
 	}
 
@@ -156,7 +157,7 @@ public sealed class ShelfAudioPacks
 	{
 		lock (_gate)
 		{
-			return _installed.HasPack(language, bookId);
+			return _installed.Current.HasPack(language, bookId);
 		}
 	}
 
@@ -171,7 +172,7 @@ public sealed class ShelfAudioPacks
 #endif
 		lock (_gate)
 		{
-			return _installed.OffersBook(language, main, bookId);
+			return _installed.Current.OffersBook(language, main, bookId);
 		}
 	}
 
@@ -245,19 +246,26 @@ public sealed class ShelfAudioPacks
 		AudioPackStore packs = _store.Packs;
 		InstalledShelfAudio found = await Task.Run(() => ScanInstalled(packs, ids, languages));
 
-		bool changed;
-		lock (_gate)
-		{
-			changed = !_installed.SameAs(found);
-			_installed = found;
-			Preferences.Default.Set(InstalledKey, found.Serialize());
-		}
-
-		if (changed)
-		{
-			RaiseChanged();
-		}
+		_installed.Apply(found); // takes the list, saves it, tells the pages; a failed save still tells them and throws to ScanGuardedAsync, which reports it once
 	}
+
+	// Slice 797: Windows keeps the list in a file (one preference value there holds at most 8 KB); Android and iOS keep the preference. A list that cannot be read is unknown, not empty: the first scan saves it.
+	private InstalledShelfAudioKeeper OpenInstalled()
+	{
+		InstalledShelfAudioFile? file = OperatingSystem.IsWindows()
+			? new InstalledShelfAudioFile(Path.Combine(FileSystem.AppDataDirectory, InstalledFileName), ReadOldInstalled, () => Preferences.Default.Remove(InstalledKey))
+			: null;
+		Func<InstalledShelfAudio> read = file is null ? () => InstalledShelfAudio.Parse(ReadOldInstalled()) : file.Read;
+		Action<InstalledShelfAudio> save = file is null ? list => Preferences.Default.Set(InstalledKey, list.Serialize()) : file.Write;
+		InstalledShelfAudio? loaded = InstalledShelfAudioKeeper.TryRead(read, ex =>
+		{
+			AudioPackLog.Write($"installed audio list not readable ({ex.GetType().Name}), taken as unknown until the first scan");
+			_store.Fallbacks.Report(FallbackArea.Pack, FallbackReason.PackSyncFailed);
+		});
+		return new InstalledShelfAudioKeeper(loaded, save, RaiseChanged, _gate);
+	}
+
+	private static string? ReadOldInstalled() => Preferences.Default.Get(InstalledKey, (string?)null);
 
 	// The family's languages, then any other installed one (an opened book's own, Slice 720 D2): without it the page would wait for ever for a pack that is in.
 	private static InstalledShelfAudio ScanInstalled(AudioPackStore packs, IEnumerable<string> bookIds, IReadOnlyList<string> languages) =>
@@ -755,7 +763,7 @@ public sealed class ShelfAudioPacks
 		}
 		catch (Exception ex) when (ex is not OperationCanceledException || !cancel.IsCancellationRequested)
 		{
-			AudioPackLog.Write($"shelf audio: the book text check failed, packs planned as before: {ex.Message}");
+			AudioPackLog.Write($"shelf audio: the book text check failed, packs planned without it: {ex.Message}");
 			_store.Fallbacks.Report(Sirous.Reading.Application.Usage.FallbackArea.Store, Sirous.Reading.Application.Usage.FallbackReason.UpdateCheckFailed);
 			return null;
 		}

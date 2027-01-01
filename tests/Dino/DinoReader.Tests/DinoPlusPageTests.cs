@@ -164,6 +164,12 @@ public class DinoPlusPageTests
     public void TheManageButton_IsNamedForThePurchasePath(string store, string expected) =>
         Assert.Equal(expected, SubscriptionCardText.ManageButton(store));
 
+    [Theory]
+    [InlineData(DinoPlusPlan.Yearly, "$29.99", "7 days free, then $29.99 a year.")]
+    [InlineData(DinoPlusPlan.Monthly, "$3.99", "7 days free, then $3.99 a month.")]
+    public void TheTrialTerms_NameThePriceWithItsPeriod(DinoPlusPlan plan, string price, string expected) =>
+        Assert.Equal(expected, SubscriptionCardText.PlusLineText(PlusLine.TrialThenPrice, PurchaseProofs.IosStore, plan, price));
+
     [Fact]
     public void TheMemberRows_ReadTheDeviceDateAndThePlanName()
     {

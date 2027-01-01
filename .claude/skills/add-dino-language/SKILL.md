@@ -17,7 +17,7 @@ So a new language is a **translation language**. It needs no code that finds spe
 ## Not needed
 
 - No `<Xx>Rules.cs`, name list, name or speech-tag parser, speech verbs, titles, pronouns, gendered verbs, name
-  endings, `NonNameWords` or `FlavourWords` (nothing reads `FlavourWords`). `RuleSets` falls back to English and
+  endings, `NonNameWords` (`FlavourWords` is deleted). `RuleSets` falls back to English and
   nothing runs those rules on a translation. `TranslationOnlyLanguageTests` fails a new parser.
 - No `AnimalGuessWords` or `AnimalGuessAge` lists: they guess animals in the story's own (English) text.
 - No `ScriptLanguageGuesser` or `FlavourGuess` (both deleted).
@@ -32,7 +32,7 @@ asks for one.
 
 | The language | Then |
 |---|---|
-| always | `AppLanguage` + code map (appended **last**: old apps show the first twenty), `LanguageNames`, `StoryEndingLine`, an `AnimalSoundTables` table (sound word and its spellings are used on translated lines; the tests also want one name per animal, nothing more) |
+| always | `AppLanguage` + code map (appended **last**: old apps show the first twenty), `LanguageNames`, `StoryEndingLine` (both lines must take any title unchanged: a colon when the grammar would bend it; read them aloud with three real titles before the language ships, Slice 795), an `AnimalSoundTables` table (sound word and its spellings are used on translated lines; the tests also want one name per animal, nothing more) |
 | puts the speaker before the quote | add it to `SpeakerFirst` (with its quote marks, if not “ ”, the only rules it needs) and write whole lines as `fa.json` does (`BookBuilder speaker-first-lines`, `check-speaker-first`; rule in `DinoReader.Core/CLAUDE.md`) |
 | runs right to left | `UiLanguage.IsRightToLeft` / `ScriptDetector` |
 | has no spaces between words | a rules entry that is `LanguageRules.English with { Script = ScriptStyle.Unspaced }` |

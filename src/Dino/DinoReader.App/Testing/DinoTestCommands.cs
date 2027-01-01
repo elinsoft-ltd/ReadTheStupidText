@@ -428,6 +428,7 @@ internal static partial class DinoTestCommands
 			IServiceProvider services = IPlatformApplication.Current!.Services;
 			StoreClient store = services.GetRequiredService<StoreClient>();
 			string storeId = await StoreIdOfAsync(services.GetRequiredService<IStoryLibrary>(), id.Trim());
+			services.GetRequiredService<BookSales>().RestoreKept([storeId]); // Slice 773 A6: a kept free book gets its Free record first, so the book's and the pack's requests carry X-Kept-Free once it is paid; an existing record and any other book stay as they are
 			StoreListing listing = await store.ListAsync(CancellationToken.None);
 			StoreItem? item = listing.Items.FirstOrDefault(i => string.Equals(i.Id, storeId, StringComparison.OrdinalIgnoreCase));
 			string key = BundledTranslations.Key(language);

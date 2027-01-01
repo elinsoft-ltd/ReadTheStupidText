@@ -312,6 +312,16 @@ public sealed class ReaderSchemaTests : IDisposable
     }
 
     [Fact]
+    public void Every_book_of_one_commit_takes_the_same_lock_so_a_dump_never_reads_a_half_copied_neighbour()
+    {
+        string cache = Path.Combine(_root, "cache", "same-commit");
+        Assert.Equal(FrozenReader.BookLockFile(cache), FrozenReader.BookLockFile(cache));
+        Assert.NotEqual(FrozenReader.BookLockFile(cache), FrozenReader.LockFileFor(cache, "build"));
+        using FileStream held = FrozenReader.WaitForLock(FrozenReader.BookLockFile(cache), TimeSpan.FromSeconds(5), TimeSpan.FromMilliseconds(10));
+        Assert.Throws<IOException>(() => FrozenReader.WaitForLock(FrozenReader.BookLockFile(cache), TimeSpan.Zero, TimeSpan.FromMilliseconds(10)));
+    }
+
+    [Fact]
     public void A_failure_that_is_not_a_held_lock_is_not_waited_for()
     {
         string notAFolder = Path.Combine(_root, "a-file");

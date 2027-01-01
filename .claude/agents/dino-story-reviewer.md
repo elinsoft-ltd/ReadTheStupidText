@@ -34,7 +34,9 @@ Read first, in full: `.claude/skills/create-dino-story/SKILL.md` (rule 1 and the
   Fail any ALL-CAPS word in the story text: a voice may spell it letter by letter.
 - **Register, every language (Decision 152).** Fail any literary, old or written-only form (Farsi
   «بگذار»، «بیایم»، «می‌باشد» where a parent says «بذار»، «بیام»، «هست»). A single sound word is fine; never
-  fail a page for not repeating one (user, 2026-11-06). **Also fail a word-for-word translation** (owner,
+  fail a page for not repeating one (user, 2026-11-06). **Also read each language's ending and "Now, the story of" lines**
+  (the sentences of `StoryEndingLine.cs` with this book's shelf title of that language put in, and the spoken title) as a
+  listener, and fail a wrong word form after the word before the title (Slice 795). **Also fail a word-for-word translation** (owner,
   2026-12-17): an idiom, simile or figure of speech that a native speaker would not say, e.g. Farsi «قیافه‌ی عینِ
   سه روزِ بارونی» for "a face like three rainy days". Reread each language as its listener.
 - **Plan.** Each picture-plan line matches its page's text, and neighbouring pages show different pictures.

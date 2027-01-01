@@ -375,8 +375,8 @@
   <data name="Sub_Monthly" xml:space="preserve"><value>Спробуй безкоштовно, потім {0} на місяць</value></data>
   <data name="Sub_Yearly" xml:space="preserve"><value>Спробуй безкоштовно, потім {0} на рік</value></data>
   <data name="Sub_Terms" xml:space="preserve"><value>7 днів безкоштовно для нових підписників. Потім підписка сама поновлюється щомісяця або щороку за вказаною ціною, доки ти не скасуєш її в обліковому записі магазину застосунків. Скасувати можна будь-коли.</value></data>
-  <data name="Sub_TermsLink" xml:space="preserve"><value>Умови використання</value></data>
-  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Політика конфіденційності</value></data>
+  <data name="Sub_TermsLink" xml:space="preserve"><value>Умови</value></data>
+  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Конфіденційність</value></data>
   <data name="Sub_Manage" xml:space="preserve"><value>Керувати підпискою</value></data>
   <data name="Sub_Active" xml:space="preserve"><value>Ти підписаний(-а). Усі книжки відкрито.</value></data>
   <data name="Sub_Again" xml:space="preserve"><value>Підписатися знову</value></data>
@@ -397,11 +397,11 @@
   <data name="Sub_GraceBody_Microsoft" xml:space="preserve"><value>Усі книжки залишаються відкритими до {0}, поки Microsoft Store повторює спроби. Перевір спосіб оплати, щоб їх не втратити.</value></data>
   <data name="Sub_FixPayment" xml:space="preserve"><value>Виправити оплату</value></data>
   <data name="Sub_EndedTitle" xml:space="preserve"><value>Твоя підписка закінчилася</value></data>
-  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 книжку на твоїй полиці заблоковано, і дитина її не бачить. Підпишися знову або купи ту, яку хочеш залишити.</value></data>
-  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>Книжок на твоїй полиці, які заблоковано й які дитина не бачить: {0}. Підпишися знову або купи ті, які хочеш залишити.</value></data>
+  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 книжку на твоїй полиці заблоковано, і дитина її не бачить. Підпишися знову. Деякі книжки можна також купити й залишити собі.</value></data>
+  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>Книжок на твоїй полиці, які заблоковано й які дитина не бачить: {0}. Підпишися знову. Деякі книжки можна також купити й залишити собі.</value></data>
   <data name="Sub_BannerTitle" xml:space="preserve"><value>Твоя підписка закінчилася</value></data>
-  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>Заблоковано книжок: {0}. Дитина їх не бачить. Підпишися знову або купи ті, які хочеш залишити.</value></data>
-  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 книжку заблоковано. Дитина її не бачить. Підпишися знову або купи ту, яку хочеш залишити.</value></data>
+  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>Заблоковано книжок: {0}. Дитина їх не бачить. Підпишися знову. Деякі книжки можна також купити й залишити собі.</value></data>
+  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 книжку заблоковано. Дитина її не бачить. Підпишися знову. Деякі книжки можна також купити й залишити собі.</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>Переглянути плани в Крамниці</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>Купити · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>Не вдалося перевірити підписку</value></data>

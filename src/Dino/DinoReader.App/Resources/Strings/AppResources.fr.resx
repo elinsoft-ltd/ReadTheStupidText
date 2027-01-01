@@ -372,8 +372,8 @@
   <data name="Sub_Monthly" xml:space="preserve"><value>Essai gratuit, puis {0} par mois</value></data>
   <data name="Sub_Yearly" xml:space="preserve"><value>Essai gratuit, puis {0} par an</value></data>
   <data name="Sub_Terms" xml:space="preserve"><value>7 jours gratuits pour les nouveaux abonnés. Ensuite, l’abonnement se renouvelle tout seul chaque mois ou chaque année au prix affiché, jusqu’à ce que vous le résiliiez dans votre compte de la boutique. Résiliation possible à tout moment.</value></data>
-  <data name="Sub_TermsLink" xml:space="preserve"><value>Conditions d’utilisation</value></data>
-  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Politique de confidentialité</value></data>
+  <data name="Sub_TermsLink" xml:space="preserve"><value>Conditions</value></data>
+  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Confidentialité</value></data>
   <data name="Sub_Manage" xml:space="preserve"><value>Gérer l’abonnement</value></data>
   <data name="Sub_Active" xml:space="preserve"><value>Vous êtes abonné. Tous les livres sont ouverts.</value></data>
   <data name="Sub_Again" xml:space="preserve"><value>Se réabonner</value></data>
@@ -394,11 +394,11 @@
   <data name="Sub_GraceBody_Microsoft" xml:space="preserve"><value>Tous les livres restent ouverts jusqu’au {0} pendant que le Microsoft Store réessaie. Vérifiez votre moyen de paiement pour les garder.</value></data>
   <data name="Sub_FixPayment" xml:space="preserve"><value>Corriger le paiement</value></data>
   <data name="Sub_EndedTitle" xml:space="preserve"><value>Votre abonnement est terminé</value></data>
-  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 livre de votre étagère est verrouillé et caché à votre enfant. Abonnez-vous de nouveau, ou achetez celui que vous voulez garder.</value></data>
-  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>{0} livres de votre étagère sont verrouillés et cachés à votre enfant. Abonnez-vous de nouveau, ou achetez ceux que vous voulez garder.</value></data>
+  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 livre de votre étagère est verrouillé et caché à votre enfant. Abonnez-vous de nouveau. Vous pouvez aussi acheter certains livres pour les garder.</value></data>
+  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>{0} livres de votre étagère sont verrouillés et cachés à votre enfant. Abonnez-vous de nouveau. Vous pouvez aussi acheter certains livres pour les garder.</value></data>
   <data name="Sub_BannerTitle" xml:space="preserve"><value>Votre abonnement est terminé</value></data>
-  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} livres sont verrouillés. Votre enfant ne les voit pas. Abonnez-vous de nouveau, ou achetez ceux que vous voulez garder.</value></data>
-  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 livre est verrouillé. Votre enfant ne le voit pas. Abonnez-vous de nouveau, ou achetez celui que vous voulez garder.</value></data>
+  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} livres sont verrouillés. Votre enfant ne les voit pas. Abonnez-vous de nouveau. Vous pouvez aussi acheter certains livres pour les garder.</value></data>
+  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 livre est verrouillé. Votre enfant ne le voit pas. Abonnez-vous de nouveau. Vous pouvez aussi acheter certains livres pour les garder.</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>Voir les offres dans la boutique</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>Acheter · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>Impossible de vérifier votre abonnement</value></data>

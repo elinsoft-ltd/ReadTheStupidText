@@ -123,10 +123,44 @@ By the planning session:
 - [ ] **D6.** Tests: the 5 minutes are taken off the server's time; a phone clock a day wrong changes nothing; the same book twice changes nothing; a removed book goes; a changed sound of a book that is not on the phone downloads nothing; an added language; D4 with equal, older and missing versions.
 
 **E. Windows asks for the list compressed**
-**Touches, part E:** `src/Dino/DinoReader.App/StoreClient.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/ListCompressionTests.cs` (new) (over 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+
+*In progress: part E built 2026-12-31, merged as PR #2923 (7c4e3f2e1), not yet verified by Windows VM `dino-store`, the two Android flows or the released app. Parts A to D are open.*
+
+## Built (part E, batch 1, 2026-12-31)
+
+- Built: `StoreListClient.cs` (new, pure .NET, linked into the test project) holds the list client's settings (`CreateCompressed`: same cookie, redirect and timeout values as `Http`, plus gzip and Brotli unpacking), the platform choice (`For`) and the capped read (`ReadCappedTextAsync`); `StoreClient.cs` uses them, nothing is copied. In `StoreClient.cs` the second client `ListHttp` is used by the list call alone, on Windows only; on iPhone and Android `ListHttp` is `Http` itself. `SendResendingAsync` takes an optional client (the resend, stall guard, headers and list timeout are unchanged); every other call passes none and keeps `Http`. After unpacking the length is absent, so `ThrowIfOverCap` passes it and the body read counts the unpacked bytes against `MaxListBytes`. No `Accept-Encoding` is set by hand anywhere.
+- Sources read: dotnet/macios `NSUrlSessionHandler.cs` (decompression is automatic, the `AutomaticDecompression` setter does nothing, "no way to turn it off"); dotnet/android `AndroidMessageHandler.cs` (Java unpacks by itself unless the app sets the header or `AutomaticDecompression`, which makes the handler unpack itself). Hence nothing is done there.
+- Tests: `ListCompressionTests` runs the real `StoreListClient` (Windows settings, on any host) against a local server on a loopback port: the request carries gzip and br, a gzip answer and a Brotli answer come back as the list text, a plain answer works, a small answer that unpacks above the cap is refused, and the download client sends no Accept-Encoding. Source checks stay: download client has no decompression, settings in one place, no hand-set header, only the list call uses the list client. They pass, with the other tests that read `StoreClient.cs`.
+- Review (high): no important finding; five small findings, not fixed (E1 wording says every platform while only Windows asks, three test-robustness notes, one indent style).
+- Received size, read once 2026-12-31 about 16:20Z on the Windows PC against the live server, with the same handler settings (GZip and Brotli): status 200, 98,848 bytes received with Brotli, 437,906 plain, 437,906 unpacked. E1 names the Windows VM for this read; the VM has no network adapter by design (`New-TestVm.ps1` removes it). It was a read with the same settings, not by the app itself.
+- Checks: the test suites passed at a54a0f3e7 (suite run, `reviews/s789e-suite.md`: PASS); the Windows package build and the Android build ended exit 0.
+- Windows VM, 2026-12-31 17:30Z: `dino-onboarding-keys`, `dino-onboarding` and `dino-launch` PASS. `dino-store` FAIL, "no result within 240 s", so it has not passed (`reviews/s789e-device-dino-store-20261231.log`). The screen at the stop was a normal book page and no app error was logged. The branch of Slice 793 part b, without this change, hit the same 240 s limit at 17:15Z the same day, so the limit is the likely cause (not proven).
+- Found while checking, not fixed: `tools/desktop-vm/Invoke-DesktopTest.ps1:408` stops `dino-store` at 240 s, while the header of `tools/desktop-vm/checks/dino-store.ps1` says it is designed to finish inside 10 minutes.
+- Analytics: none, nothing a user sees changes. Migrations: none.
+
+**Touches, part E:** `src/Dino/DinoReader.App/StoreClient.cs` (under 20 lines), `src/Dino/DinoReader.App/StoreListClient.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/ListCompressionTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** none
 
-- [ ] **E1.** The call for the list asks for gzip and Brotli on every platform. Only that call: a resumed download needs the plain bytes and their length. The size cap counts the unpacked text, as today. A test against a local server checks the header and the unpacked list; on the Windows VM the received size is read once.
+- [x] **E1.** The call for the list asks for gzip and Brotli on every platform. Only that call: a resumed download needs the plain bytes and their length. The size cap counts the unpacked text, as today. A test against a local server checks the header and the unpacked list; on the Windows VM the received size is read once.
+  - How it was met: Windows gets its own client that asks for gzip and Brotli. Android and iPhone keep the download client, whose handlers ask and unpack by themselves (from their source; not checked on a phone). Only the list call uses the list client. The received size was read on the Windows PC in place of the VM (see Built above).
+
+*Changed while building (part E):* a client of its own on Windows only, not one setting for every platform; the received size read on the Windows PC, not the VM.
+
+#### From review (part E)
+
+One high review, 0 important findings and 5 small ones (`reviews/s789e-high.md`). The small ones are listed below, not fixed. No fix round, no second review.
+
+review read: `reviews/s789e-high.md` findings 5/5 "phones rely on their handlers"
+
+#### Not yet verified (part E)
+
+- [session] Windows VM `dino-store` to its end (likely to stop at the same 240 s limit until that changes): `pwsh -NoProfile -File tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Check dino-store -Package <msix>`
+- [phone] Android emulator flows `dino-landscape-store` and `dino-store-story-language`, NOT RUN in two tries because another job held the PC lock: `pwsh -NoProfile -File tools/emulator/run-flows.ps1 -App dino -Install -Budget 10 -Flow dino-landscape-store,dino-store-story-language`
+- [session] The released Windows app itself receiving the compressed list.
+
+#### Small review findings (not fixed)
+
+- 5 lines, moved to docs/plan/small-findings.md
 
 ## Verification
 

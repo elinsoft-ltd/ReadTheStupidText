@@ -8,7 +8,7 @@ namespace Sirous.Reading.Mobile.Shared.Usage;
 /// <summary>How a <see cref="UsageQueueSender{TEvent}"/> queues, encodes and addresses one app's counts.</summary>
 /// <param name="BaseAddress">The app's own host; no redirect is ever followed.</param>
 /// <param name="EnabledKey">The preference key of the user's switch (on by default).</param>
-/// <param name="QueueKey">The preference key that keeps counts not sent yet.</param>
+/// <param name="QueueKey">The name under which counts not sent yet are kept: a preference key, on Windows a file name (Slice 788, <see cref="UsageQueueFile"/>).</param>
 /// <param name="LogName">The app's name in debug lines.</param>
 /// <param name="MaxBatch">The most counts in one request (the Worker refuses more).</param>
 /// <param name="Telemetry">The remote config's switch and sample rate now in force.</param>
@@ -39,7 +39,7 @@ public sealed record UsageQueueOptions<TEvent>(
 
 /// <summary>
 /// The queue, batch and send logic behind an app's anonymous usage counts (Dino Reader Slice 133, Decisions 140-142; shared with Read The
-/// Stupid Text in Slice 137). A count is queued in preferences and sent in batches of at most <see cref="UsageQueueOptions{TEvent}.MaxBatch"/>
+/// Stupid Text in Slice 137). A count is queued on the device and sent in batches of at most <see cref="UsageQueueOptions{TEvent}.MaxBatch"/>
 /// to <c>POST /api/events</c> on the app's host. Nothing is queued or sent when the user's switch is off, when the remote config has
 /// telemetry off, or when this launch was not picked by the config's sample rate; the Worker drops everything again when telemetry is off.
 /// </summary>
@@ -61,7 +61,9 @@ public sealed class UsageQueueSender<TEvent>(UsageQueueOptions<TEvent> options)
     private readonly object _queueLock = new();
     private readonly SemaphoreSlim _sending = new(1, 1);
     private readonly double _roll = options.Roll ?? Random.Shared.NextDouble();
+    private IUsageQueueStore? _store; // made on first use, inside the callers' try: a counter that cannot find its folder must not stop the app
     private List<TEvent>? _queue;
+    private bool _storeBehind; // a save failed, so the store holds older rows than _queue (only a store that KeepsUnsaved)
     private int _flushRequested;
     private int _failures;
     private DateTimeOffset _nextAttempt = DateTimeOffset.MinValue;
@@ -161,7 +163,7 @@ public sealed class UsageQueueSender<TEvent>(UsageQueueOptions<TEvent> options)
         {
             List<TEvent> queue = Queue();
             int before = queue.Count;
-            UsageQueueEdit.AddCapped(queue, counts, MaxQueued, options.IsNoise, Save); // Slice 523: a failed save leaves the queue as it was, so the count is neither queued nor counted twice
+            UsageQueueEdit.AddCapped(queue, counts, MaxQueued, options.IsNoise, SaveOrKeep); // Slice 523: where the save throws, the queue is put back, so the count is neither queued nor counted twice
             // Only the count that first fills a batch starts a send: while a send keeps failing the queue stays full and must not spawn one per count.
             return (counts.Count, before < options.MaxBatch && queue.Count >= options.MaxBatch);
         }
@@ -203,6 +205,7 @@ public sealed class UsageQueueSender<TEvent>(UsageQueueOptions<TEvent> options)
     {
         try
         {
+            SaveIfBehind();
             if (!Enabled)
             {
                 Clear();
@@ -320,7 +323,7 @@ public sealed class UsageQueueSender<TEvent>(UsageQueueOptions<TEvent> options)
             var delivered = new HashSet<TEvent>(sent, ReferenceEqualityComparer.Instance);
             if (queue.RemoveAll(delivered.Contains) > 0)
             {
-                Save(queue);
+                SaveOrKeep(queue);
             }
         }
     }
@@ -330,22 +333,54 @@ public sealed class UsageQueueSender<TEvent>(UsageQueueOptions<TEvent> options)
         lock (_queueLock)
         {
             _queue = [];
-            Save(_queue);
+            SaveOrKeep(_queue);
+        }
+    }
+
+    private void SaveIfBehind()
+    {
+        lock (_queueLock)
+        {
+            if (_storeBehind)
+            {
+                SaveOrKeep(Queue());
+            }
         }
     }
 
     // Call with _queueLock held.
-    private List<TEvent> Queue() => _queue ??= options.ParseQueue(Preferences.Default.Get(options.QueueKey, (string?)null));
+    private IUsageQueueStore Store() => _store ??= UsageQueueStores.For(options.QueueKey);
+
+    // Call with _queueLock held.
+    private List<TEvent> Queue() => _queue ??= options.ParseQueue(Store().Read());
 
     // Call with _queueLock held.
     private void Save(IReadOnlyList<TEvent> queue)
     {
         if (queue.Count == 0)
         {
-            Preferences.Default.Remove(options.QueueKey);
-            return;
+            Store().Remove();
+        }
+        else
+        {
+            Store().Write(options.QueueToJson(queue));
         }
 
-        Preferences.Default.Set(options.QueueKey, options.QueueToJson(queue));
+        _storeBehind = false;
+    }
+
+    // Call with _queueLock held.
+    private void SaveOrKeep(IReadOnlyList<TEvent> queue)
+    {
+        try
+        {
+            Save(queue);
+        }
+        catch (Exception ex) when (Store().KeepsUnsaved)
+        {
+            // no-fallback: counting is best effort; the rows in memory are right and are saved at the next count or flush
+            _storeBehind = true;
+            Debug.WriteLine($"{options.LogName} could not save its counts yet: {ex.Message}");
+        }
     }
 }

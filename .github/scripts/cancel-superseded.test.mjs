@@ -85,6 +85,26 @@ test('judgeRun: a notes-only push and an empty commit keep the run; an edit of a
   } finally { rmSync(repo.dir, { recursive: true, force: true }); }
 });
 
+test('judgeRun: a kept run is said to keep running only when its own workflow does not cancel it', () => {
+  const repo = makeRepo();
+  try {
+    repo.write('src/a.cs', 'a2'); const first = repo.commit('app');
+    repo.write('notes/n.txt', 'n2'); const notes = repo.commit('notes');
+    const why = (workflowText) => {
+      const verdict = judgeRun(openRun(1, { head_sha: first }), { git: makeGit(repo.dir), base: 'main', headSha: notes, readWorkflow: () => workflowText });
+      assert.equal(verdict.cancel, false);
+      return verdict.why;
+    };
+    const group = (value) => `${WITH_PATHS}concurrency:\n  group: app\n  cancel-in-progress: ${value}\n`;
+    assert.match(why(group('false')), /it keeps running/);
+    for (const value of ["${{ github.event_name == 'pull_request' }}", 'true', 'true # note']) {
+      assert.match(why(group(value)), /GitHub cancels it when the newer run starts/, value);
+      assert.doesNotMatch(why(group(value)), /keeps running/, value);
+    }
+    for (const file of STILL_CANCEL) assert.match(why(readFileSync(join(WORKFLOWS, file), 'utf8')), /GitHub cancels it/, file);
+  } finally { rmSync(repo.dir, { recursive: true, force: true }); }
+});
+
 test('judgeRun: a deleted file on its list cancels; a changed workflow file or list file cancels whatever else changed', () => {
   const repo = makeRepo();
   try {
@@ -213,6 +233,7 @@ test('cancel-superseded.yml: job name, trigger and permissions the brief names',
 // The three app builds still cancel: a change to them counts as an app change (ship-targets.mjs), so editing them alone would cut a
 // release. Flip them with the next app change and empty this list.
 const STILL_CANCEL = ['dinoreader-android.yml', 'dinoreader-ios.yml', 'dinoreader-windows.yml'];
+const ONLY_PULL_REQUESTS = "${{ github.event_name == 'pull_request' }}"; // a push to main or a hand run is never cancelled
 
 test('no pull_request workflow cancels a pull request\'s running run, except the gate and the app builds; other events keep their value', () => {
   const offenders = [];
@@ -223,6 +244,7 @@ test('no pull_request workflow cancels a pull request\'s running run, except the
       const value = match[1];
       const cancelsPullRequests = value === 'true' || (/\$\{\{.*\}\}/.test(value) && !/event_name\s*!=\s*'pull_request'/.test(value) && !/^\$\{\{\s*false\s*\}\}$/.test(value));
       if (cancelsPullRequests) offenders.push(file);
+      if (STILL_CANCEL.includes(file)) assert.equal(value, ONLY_PULL_REQUESTS, `${file} cancels a pull request's run and nothing else`);
     }
   }
   assert.deepEqual(offenders.sort(), STILL_CANCEL,'a pull request workflow must not cancel the running run of a pull request (ClaudeSkills Slice 601 item 5): cancel-superseded.yml does it when the push changed what it tests');

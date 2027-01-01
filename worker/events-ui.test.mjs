@@ -139,11 +139,11 @@ test("a speaker row has no screen", () => {
 test("reorder mode counts take their closed detail and are about no book (Slice 604)", () => {
   for (const detail of ["1_5", "6_12", "13_25", "26_plus"]) assert.equal(parseEvent(ui("reorder_entered", detail))?.detail, detail, detail);
   for (const detail of ["moved", "unchanged"]) assert.equal(parseEvent(ui("reorder_left", detail))?.detail, detail, detail);
-  for (const name of ["reorder_moved", "reorder_slow"]) assert.equal(parseEvent(ui(name, ""))?.name, name);
+  for (const name of ["reorder_moved", "reorder_slow", "reorder_cover_restored"]) assert.equal(parseEvent(ui(name, ""))?.name, name);
   for (const bad of ["", "0", "1-5", "27", "a book title", "moved"]) assert.equal(parseEvent(ui("reorder_entered", bad)), null, bad);
   for (const bad of ["", "3", "moved:1", "left"]) assert.equal(parseEvent(ui("reorder_left", bad)), null, bad);
-  for (const name of ["reorder_moved", "reorder_slow"]) assert.equal(parseEvent(ui(name, "extra")), null, name);
-  for (const name of ["reorder_entered", "reorder_moved", "reorder_left", "reorder_slow"]) assert.equal(parseEvent({ ...shelf, name, detail: name === "reorder_left" ? "moved" : "" }), null, name);
+  for (const name of ["reorder_moved", "reorder_slow", "reorder_cover_restored"]) assert.equal(parseEvent(ui(name, "extra")), null, name);
+  for (const name of ["reorder_entered", "reorder_moved", "reorder_left", "reorder_slow", "reorder_cover_restored"]) assert.equal(parseEvent({ ...shelf, name, detail: name === "reorder_left" ? "moved" : "" }), null, name);
 });
 
 test("the book page and the free preview counts are about a store book and take a closed detail (Slice 648 E5)", () => {
@@ -159,12 +159,30 @@ test("the book page and the free preview counts are about a store book and take 
   assert.equal(parseEvent(ui("preview_end_choice", "buy")), null, "about a book");
 });
 
-test("dino_plus_opened and filter_applied are about no book and take a closed detail (Slice 648 E5)", () => {
+test("dino_plus_opened names the book only from its page or its preview's end, and may name none as older apps do (Slice 793)", () => {
+  for (const detail of ["book_page", "preview_end"]) {
+    const kept = parseEvent({ ...shelf, name: "dino_plus_opened", detail });
+    assert.deepEqual([kept?.book, kept?.source, kept?.detail], [shelf.book, "shelf", detail]);
+    assert.equal(parseEvent({ ...shelf, name: "dino_plus_opened", detail, book: "none" }), null, `${detail}: a shelf count without a book`);
+  }
+  for (const detail of ["member_badge", "store_home", "plans_link"]) assert.equal(parseEvent({ ...shelf, name: "dino_plus_opened", detail }), null, detail);
+});
+
+test("dino_plus_opened and filter_applied take a closed detail and a count about no book (Slice 648 E5)", () => {
   for (const detail of ["book_page", "preview_end", "member_badge", "store_home", "plans_link"]) assert.equal(parseEvent(ui("dino_plus_opened", detail))?.detail, detail, detail);
   for (const bad of ["", "somewhere", "book_page:1"]) assert.equal(parseEvent(ui("dino_plus_opened", bad)), null, bad);
   for (const detail of ["new", "kids_favourite", "popular", "bedtime", "animals", "funny", "fairy_tales", "short_reads", "free", "not_on_shelf", "age_3_5", "age_0_18"]) assert.equal(parseEvent(ui("filter_applied", detail))?.detail, detail, detail);
   for (const bad of ["", "Kids' favourite", "KidsFavourite", "age_3", "age_3_19", "age_03_5", "age_3_5_7", "3-5", "a book title"]) assert.equal(parseEvent(ui("filter_applied", bad)), null, bad);
-  for (const name of ["dino_plus_opened", "filter_applied"]) assert.equal(parseEvent({ ...shelf, name, detail: name === "filter_applied" ? "free" : "book_page" }), null, `${name} names no book`);
+  assert.equal(parseEvent({ ...shelf, name: "filter_applied", detail: "free" }), null, "filter_applied names no book");
+});
+
+test("dino_plus_plan and dino_plus_left take the plan as a closed detail and name no book (Slice 777)", () => {
+  for (const name of ["dino_plus_plan", "dino_plus_left"]) {
+    for (const detail of ["yearly", "monthly"]) assert.equal(parseEvent(ui(name, detail))?.detail, detail, `${name} ${detail}`);
+    for (const bad of ["", "weekly", "Yearly", "yearly:1", "a book title"]) assert.equal(parseEvent(ui(name, bad)), null, `${name} ${bad}`);
+    assert.equal(parseEvent({ ...shelf, name, detail: "yearly" }), null, `${name} names no book`);
+    assert.equal(parseEvent({ ...ui(name, "yearly"), version: "99.0.0" }), null, `${name} from a test build`);
+  }
 });
 
 test("the store redesign's counts are never written by a test or dev build (Slice 648 E5)", () => {

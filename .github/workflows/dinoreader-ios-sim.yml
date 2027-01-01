@@ -575,10 +575,11 @@ jobs:
               PATH="$DUO_BIN:$PATH" duo_limited 60 maestro --device "$SIM_UDID" hierarchy || true
               echo "::endgroup::"
             }
-            # Uploads one file; a failed upload fails the run, but not the try: the flow itself passed, so it is not run again (Slice 750 part O, 733f #2). UPLOAD_FAILED is read after the flows.
+            # Uploads one file; a failed upload fails the run, but not the try: the flow itself passed, so it is not run again (Slice 750 part O, 733f #2). UPLOAD_FAILED is read after the flows (set from TRY_UPLOAD_FAILED of the last try).
             UPLOAD_FAILED=0
+            TRY_UPLOAD_FAILED=0
             duo_upload() {
-              node .github/scripts/retry.mjs --label "shot upload" --cause service:https://api.github.com/ --limit 120 -- gh release upload "$TAG" "$1" --clobber --repo "$GITHUB_REPOSITORY" || { echo "::error::could not upload $(basename "$1")"; UPLOAD_FAILED=1; }
+              node .github/scripts/retry.mjs --label "shot upload" --cause service:https://api.github.com/ --limit 120 -- gh release upload "$TAG" "$1" --clobber --repo "$GITHUB_REPOSITORY" || { echo "::error::could not upload $(basename "$1")"; TRY_UPLOAD_FAILED=1; }
             }
             # Runs a command in its own process group with a time limit (perl: macOS has no timeout command). On the limit the whole group gets TERM, then KILL, so the Maestro JVM and
             # its children die with the launcher; the simulator's recorder and the XCTest driver are stopped by name too. Exit code 124 on the limit.
@@ -639,6 +640,7 @@ jobs:
               out="$RUNNER_TEMP/out-$name-try$try"
               mkdir -p "$out"
               TRY_RC=0
+              TRY_UPLOAD_FAILED=0
               echo "load average before $name (try $try): $(sysctl -n vm.loadavg 2>&1 || true)"
               echo "::group::$name (try $try)"
               step_rc=0
@@ -728,6 +730,8 @@ jobs:
               echo "::warning::$name failed on try $try; trying it once more"
               try=2
               done
+              # Only the try that ended the loop counts: a failed upload of an earlier try is replaced by the later try's own uploads (clobber).
+              [ "$TRY_UPLOAD_FAILED" = "0" ] || UPLOAD_FAILED=1
               if [ "$TRY_RC" != "0" ]; then
                 rc=1
                 # Every flow restarts the app and sets its own language, and only the last one records, so a failed flow leaves nothing behind for the next.

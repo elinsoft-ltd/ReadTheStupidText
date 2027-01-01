@@ -33,7 +33,7 @@ const ALPHA3_TO_ALPHA2: Readonly<Record<string, string>> = {
   SHN: "SH", SJM: "SJ", SLB: "SB", SLE: "SL", SLV: "SV", SMR: "SM", SOM: "SO", SPM: "PM", SRB: "RS", SSD: "SS", STP: "ST", SUR: "SR", SVK: "SK", SVN: "SI",
   SWE: "SE", SWZ: "SZ", SXM: "SX", SYC: "SC", SYR: "SY", TCA: "TC", TCD: "TD", TGO: "TG", THA: "TH", TJK: "TJ", TKL: "TK", TKM: "TM", TLS: "TL", TON: "TO",
   TTO: "TT", TUN: "TN", TUR: "TR", TUV: "TV", TWN: "TW", TZA: "TZ", UGA: "UG", UKR: "UA", UMI: "UM", URY: "UY", USA: "US", UZB: "UZ", VAT: "VA", VCT: "VC",
-  VEN: "VE", VGB: "VG", VIR: "VI", VNM: "VN", VUT: "VU", WLF: "WF", WSM: "WS", XKX: "XK", YEM: "YE", ZAF: "ZA", ZMB: "ZM", ZWE: "ZW",
+  VEN: "VE", VGB: "VG", VIR: "VI", VNM: "VN", VUT: "VU", WLF: "WF", WSM: "WS", XKS: "XK", XKX: "XK", YEM: "YE", ZAF: "ZA", ZMB: "ZM", ZWE: "ZW",
 };
 
 interface PriceRow {
@@ -77,6 +77,7 @@ function offerFor(rows: readonly PriceRow[], currency: string, now: number): App
   const normal = rows.filter((row) => row.price_type === "normal" && runningAt(row, now)).sort((a, b) => whenMs(b.valid_from) - whenMs(a.valid_from))[0];
   const offer = rows.filter((row) => row.price_type === "offer" && notEndedAt(row, now)).sort((a, b) => whenMs(a.valid_from) - whenMs(b.valid_from))[0];
   if (normal === undefined || offer === undefined || offer.amount_micros >= normal.amount_micros) return null;
+  if (Number.isNaN(whenMs(offer.valid_from)) || (offer.valid_to !== null && Number.isNaN(whenMs(offer.valid_to)))) return null; // a stored date that is no calendar date: no offer, never a thrown RangeError
   return { productId: offer.product_id, currency, offerMicros: offer.amount_micros, validFrom: isoOf(offer.valid_from), validTo: offer.valid_to === null ? null : isoOf(offer.valid_to), normalMicros: normal.amount_micros };
 }
 

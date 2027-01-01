@@ -348,8 +348,8 @@
   <data name="Sub_Monthly" xml:space="preserve"><value>पहले मुफ़्त आज़माएँ, फिर {0} हर महीने</value></data>
   <data name="Sub_Yearly" xml:space="preserve"><value>पहले मुफ़्त आज़माएँ, फिर {0} हर साल</value></data>
   <data name="Sub_Terms" xml:space="preserve"><value>नए सदस्यों के लिए 7 दिन मुफ़्त। उसके बाद सदस्यता हर महीने या हर साल दिखाई गई कीमत पर अपने-आप आगे बढ़ती है, जब तक आप उसे अपने स्टोर खाते में रद्द न करें। कभी भी रद्द करें।</value></data>
-  <data name="Sub_TermsLink" xml:space="preserve"><value>इस्तेमाल की शर्तें</value></data>
-  <data name="Sub_PrivacyLink" xml:space="preserve"><value>निजता नीति</value></data>
+  <data name="Sub_TermsLink" xml:space="preserve"><value>शर्तें</value></data>
+  <data name="Sub_PrivacyLink" xml:space="preserve"><value>निजता</value></data>
   <data name="Sub_Manage" xml:space="preserve"><value>सदस्यता सँभालें</value></data>
   <data name="Sub_Active" xml:space="preserve"><value>आपकी सदस्यता चालू है। हर किताब खुली है।</value></data>
   <data name="Sub_Again" xml:space="preserve"><value>फिर से सदस्यता लें</value></data>
@@ -370,11 +370,11 @@
   <data name="Sub_GraceBody_Microsoft" xml:space="preserve"><value>हर किताब {0} तक खुली रहेगी, इस बीच Microsoft Store फिर कोशिश करेगा। किताबें खुली रखने के लिए अपना पेमेंट का तरीका जाँच लें।</value></data>
   <data name="Sub_FixPayment" xml:space="preserve"><value>पेमेंट ठीक करें</value></data>
   <data name="Sub_EndedTitle" xml:space="preserve"><value>आपकी सदस्यता खत्म हो गई</value></data>
-  <data name="Sub_EndedBody_One" xml:space="preserve"><value>आपकी अलमारी की 1 किताब लॉक है और बच्चे को नहीं दिखती। फिर से सदस्यता लें, या जो किताब रखनी हो उसे खरीद लें।</value></data>
-  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>आपकी अलमारी की {0} किताबें लॉक हैं और बच्चे को नहीं दिखतीं। फिर से सदस्यता लें, या जो किताबें रखनी हों उन्हें खरीद लें।</value></data>
+  <data name="Sub_EndedBody_One" xml:space="preserve"><value>आपकी अलमारी की 1 किताब लॉक है और बच्चे को नहीं दिखती। फिर से सदस्यता लें। कुछ किताबें हमेशा के लिए खरीदी भी जा सकती हैं।</value></data>
+  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>आपकी अलमारी की {0} किताबें लॉक हैं और बच्चे को नहीं दिखतीं। फिर से सदस्यता लें। कुछ किताबें हमेशा के लिए खरीदी भी जा सकती हैं।</value></data>
   <data name="Sub_BannerTitle" xml:space="preserve"><value>आपकी सदस्यता खत्म हो गई</value></data>
-  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} किताबें लॉक हैं। वे आपके बच्चे को नहीं दिखतीं। फिर से सदस्यता लें, या जो किताबें रखनी हों उन्हें खरीद लें।</value></data>
-  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 किताब लॉक है। वह आपके बच्चे को नहीं दिखती। फिर से सदस्यता लें, या जो किताब रखनी हो उसे खरीद लें।</value></data>
+  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} किताबें लॉक हैं। वे आपके बच्चे को नहीं दिखतीं। फिर से सदस्यता लें। कुछ किताबें हमेशा के लिए खरीदी भी जा सकती हैं।</value></data>
+  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 किताब लॉक है। वह आपके बच्चे को नहीं दिखती। फिर से सदस्यता लें। कुछ किताबें हमेशा के लिए खरीदी भी जा सकती हैं।</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>स्टोर में प्लान देखें</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>खरीदें · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>आपकी सदस्यता जाँची नहीं जा सकी</value></data>

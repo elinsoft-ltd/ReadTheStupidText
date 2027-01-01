@@ -10,23 +10,13 @@ namespace DinoReader;
 /// </summary>
 internal static partial class SystemBarIcons
 {
-	// Relative luminance at which black and white icons have equal contrast (WCAG): about 0.179.
-	private const double LightBackgroundLuminance = 0.179;
-	private const double SrgbLinearCutoff = 0.04045;
-	private const double SrgbLinearDivisor = 12.92;
-	private const double SrgbOffset = 0.055;
-	private const double SrgbScale = 1.055;
-	private const double SrgbGamma = 2.4;
-	private const double RedWeight = 0.2126;
-	private const double GreenWeight = 0.7152;
-	private const double BlueWeight = 0.0722;
-
 	private static bool? _darkIcons;
+	private static bool _darkNavigation;
 
-	/// <summary>Called with true when the bar icons should be dark (the page behind them is light).</summary>
-	public static Action<bool>? Applier { get; set; }
+	/// <summary>Called with whether the status bar's icons and the navigation bar's icons should be dark (what is behind them is light).</summary>
+	public static Action<bool, bool>? Applier { get; set; }
 
-	/// <summary>Follows <paramref name="page"/>'s background; the gate (a scrim over the previous page) keeps the current icons.</summary>
+	/// <summary>Follows <paramref name="page"/>'s background, and for the status bar the picture under it when there is one; the gate (a scrim over the previous page) keeps the current icons.</summary>
 	public static void ForPage(Page page)
 	{
 		if (page is GatePage || BackgroundOf(page) is not { } background)
@@ -34,11 +24,17 @@ internal static partial class SystemBarIcons
 			return;
 		}
 
-		double luminance = (RedWeight * Linear(background.Red)) + (GreenWeight * Linear(background.Green)) + (BlueWeight * Linear(background.Blue));
+		double? picture = (page as IPictureUnderStatusBar)?.PictureLuminance;
+		double luminance = StatusBarIcons.RelativeLuminance(background.Red, background.Green, background.Blue);
 		bool ink = page is IInkUnderStatusBar { InkUnderStatusBar: true };
-		_darkIcons = StatusBarIcons.UseDarkIcons(ink, luminance > LightBackgroundLuminance);
+		_darkIcons = StatusBarIcons.UseDarkIcons(ink, StatusBarIcons.IsLight(picture ?? luminance));
+		_darkNavigation = picture is not null || _darkIcons.Value; // under a picture page the home bar lies on its light cream (Slice 794)
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[StatusBar] page={page.GetType().Name} bg={HexOf(background)} flag={ink} darkIcons={_darkIcons}"); // one line per apply: Slice 349's flow asserts the whole line (RTST-TEST tag)
+		if (picture is { } under)
+		{
+			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write(FormattableString.Invariant($"[StatusBar] picture luminance={under:0.000}"));
+		}
 #endif
 		Reapply();
 	}
@@ -49,20 +45,17 @@ internal static partial class SystemBarIcons
 	private static Color? BackgroundOf(Page page) =>
 		page.BackgroundColor ?? (page.Background as SolidColorBrush)?.Color;
 
-	private static double Linear(float channel) =>
-		channel <= SrgbLinearCutoff ? channel / SrgbLinearDivisor : Math.Pow((channel + SrgbOffset) / SrgbScale, SrgbGamma);
-
 	/// <summary>Applies the last choice again, for when the system reset the bars (a UI mode change).</summary>
 	public static void Reapply()
 	{
 		if (_darkIcons is { } dark)
 		{
-			Applier?.Invoke(dark);
+			Applier?.Invoke(dark, _darkNavigation);
 			ApplyPlatform(dark);
 		}
 	}
 
-	/// <summary>The iOS twin of <see cref="Applier"/> (Platforms/iOS); other platforms do nothing.</summary>
+	/// <summary>The iOS twin of <see cref="Applier"/> (Platforms/iOS; its home bar picks its own colour); other platforms do nothing.</summary>
 	static partial void ApplyPlatform(bool darkIcons);
 }
 
@@ -70,4 +63,11 @@ internal static partial class SystemBarIcons
 internal interface IInkUnderStatusBar
 {
 	bool InkUnderStatusBar { get; }
+}
+
+/// <summary>A page that can show a picture under the status bar (Slice 794, the end page of a free preview): its icons follow that picture, not the page's colour.</summary>
+internal interface IPictureUnderStatusBar
+{
+	/// <summary>The relative luminance of the picture behind the bar; null when no picture is there.</summary>
+	double? PictureLuminance { get; }
 }

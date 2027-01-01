@@ -117,21 +117,29 @@ onFlowComplete:
     timeout: 30000
 - tapOn:
     id: StoreBookPlus
-- extendedWaitUntil:
-    visible:
+# Slice 777 part A: the page is longer than a phone. The button is at its foot and the line about the purchase stands above the plans, so scroll down to the first and up to the second.
+- scrollUntilVisible:
+    element:
       id: StorePlusContinue
       enabled: true
+    direction: DOWN
     timeout: 30000
 - tapOn:
     id: StorePlusContinue
     waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       id: StorePlusFailedText
       text: "Your purchase is being finished.*"
+    direction: UP
     timeout: 60000
 - assertNotVisible:
     id: StorePlusTryAgain
+- scrollUntilVisible:
+    element:
+      id: StorePlusContinue
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: StorePlusContinue
     enabled: false

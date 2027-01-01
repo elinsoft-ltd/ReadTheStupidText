@@ -109,3 +109,23 @@ test('the Java probe asks the manifest setup-java reads, and the archive as the 
     const manifestOnly = async (url) => ({ status: url.endsWith('versions.json') ? 200 : 503 });
     assert.equal(await serviceIsUp(java, { fetch: manifestOnly, sleep: noSleep }), true);
 });
+
+test('the Cloudflare API answering 403 or nothing is a warning and does not fail the preflight; a 5xx still does (Slice 794)', async () => {
+    for (const apiAnswer of [async () => ({ status: 403 }), refusing]) {
+        const lines = [];
+        let marks = 0;
+        const fetch = async (url, init) => (url.startsWith('https://api.cloudflare.com/') ? apiAnswer(url, init) : { status: 200 });
+        const deps = { fetch, sleep: noSleep, mark: () => marks++, log: (l) => lines.push(l) };
+        assert.deepEqual(await downServices('sim', deps), []);
+        assert.equal(await preflight('sim', deps), 0);
+        assert.equal(marks, 0);
+        assert.match(lines.join('\n'), /::warning::.*Cloudflare API \(book fetch\)/);
+    }
+    const down = async (url) => ({ status: url.startsWith('https://api.cloudflare.com/') ? 502 : 200 });
+    assert.equal(await preflight('sim', { fetch: down, sleep: noSleep, mark: () => {}, log: () => {} }), 1);
+});
+
+test('a 403 from a service not marked unclearIsWarning is still down', async () => {
+    const fetch = async (url) => ({ status: url.includes('nuget') ? 403 : 200 });
+    assert.deepEqual(await downServices('ios', { fetch, sleep: noSleep }), ['NuGet']);
+});

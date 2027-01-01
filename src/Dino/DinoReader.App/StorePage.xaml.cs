@@ -259,7 +259,9 @@ public sealed partial class StoreRow(StoreItem item, bool onShelf) : INotifyProp
 
 	public bool HasError => _error is not null && _state is StoreRowState.Get or StoreRowState.Failed or StoreRowState.Buy or StoreRowState.ConnectToBuy or StoreRowState.PlusOnly or StoreRowState.Unpriced or StoreRowState.PricesLoading;
 
-	public string ErrorText => _error is null ? string.Empty : StoreText.ErrorMessage(_error);
+	public string ErrorText => _error is null ? string.Empty
+		: HasBoughtItAlready && BookAccess.OnlyInPlus(Item) ? AppResources.BookPage_PlusOnlyNote // Slice 793: never "buy this book first" for a book nobody can buy
+		: StoreText.ErrorMessage(_error);
 
 	/// <summary>Slice 396 (mock RR4): the 402 strip ("You need to buy this book first.") carries the Restore link after the sentence, for a family that bought it already.</summary>
 	public bool HasBoughtItAlready => _error?.Kind == HttpErrorKind.PaymentRequired;
@@ -632,6 +634,11 @@ public partial class StorePage : ContentView, ICornerTabView
 		RenderHome();
 		DinoFonts.ApplyBoldTree(HomeStack); // as in RenderStore: the rebuilt headings and "See all" take the SemiBold face (All books and the book page bold their own)
 		RenderAllBooksIfOpen();
+		if (_searchOpen)
+		{
+			RenderSearch(); // Slice 776: the results, their names and the languages line follow the picked language
+		}
+
 		if (_bookOpen && _bookRow is { } row)
 		{
 			FillBookHeader(row);
@@ -1459,6 +1466,7 @@ public partial class StorePage : ContentView, ICornerTabView
 				if (path is not null)
 				{
 					row.Cover = ImageSource.FromFile(path); // a cover that cannot be fetched leaves what the card shows (Slice 754 B1: the saved book's cover)
+					PlusCoverArrived(); // Slice 777: the Dino Plus page copies the covers, so an open one is told
 				}
 			}
 			finally
@@ -1500,7 +1508,9 @@ public partial class StorePage : ContentView, ICornerTabView
 			allBooks: AllBooksPage.IsVisible,
 			filterSheet: FilterSheetView.IsVisible,
 			bookPage: BookPage.IsVisible, // in two panes too: it spans all three columns
+			search: SearchPage.IsVisible,
 			plus: PlusPage.IsVisible || MemberSheetView.IsVisible || ThankYouShown); // Slice 775 D4 (review 2 #1): "Thank you!" is a full page over everything, like the Plus page: every sync keeps what lies under it out of reach
+		CoveredView.SetHidden(SearchPage, covered.Search); // Slice 776: under a book or the Plus page
 		CoveredView.SetHidden(ListPanel, covered.Home);
 		CoveredView.SetHidden(TwoPaneTitle, covered.Home); // Slice 769 B1: the home's own title and member badge row (with the language button) lie under the same pages as the list
 		CoveredView.SetHidden(MemberBadgeRow, covered.Home);
@@ -1512,7 +1522,7 @@ public partial class StorePage : ContentView, ICornerTabView
 	}
 
 	/// <summary>Slice 648 D item 1: true while All books, a book page or the Dino Plus page covers the home (the filter sheet and the member sheet are bottom sheets, not sub pages). The gallery hides the bar's header row meanwhile.</summary>
-	public bool SubPageOpen => _allBooksOpen || (_bookOpen && !_peek) || _plusOpen; // the right pane's first book (nobody tapped it) is the home, not a sub page
+	public bool SubPageOpen => _allBooksOpen || (_bookOpen && !_peek) || _plusOpen || _searchOpen; // the right pane's first book (nobody tapped it) is the home, not a sub page
 
 	/// <summary>A sub page opened or closed (every way: Back, Android Back, a tab change, a lock, a purchase that closes the Plus page).</summary>
 	public event Action? SubPageChanged;

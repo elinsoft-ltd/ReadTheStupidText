@@ -373,7 +373,9 @@ public class StoreLayoutTests
         Assert.Equal(560, sizes.BookMaxWidth);
         Assert.Equal(138, sizes.BookCover);
         Assert.Equal(96, sizes.InsideTileWidth);
-        Assert.Equal(476, sizes.PlusColumn);
+        Assert.Equal(480, sizes.PlusColumn);
+        Assert.Equal(20, sizes.PlusSide);
+        Assert.Equal(14, sizes.PlusCloseLeft);
         Assert.False(sizes.PopupSheets);
         Assert.False(sizes.ButtonsBesideCover);
     }
@@ -697,7 +699,7 @@ public class StoreLayoutTests
     {
         Assert.Equal("#6f6884", StoreLayout.DuoPreviewReadInk);
         Assert.Equal(0, StoreLayout.DuoPreviewPictureRadius);
-        Assert.Equal(58, StoreLayout.DuoPlusBackRow);
+        Assert.Equal(72, StoreLayout.DuoPlusBackRow); // 14, the 48 Close button, 10 (Slice 777 part A)
         Assert.Equal(8, StoreLayout.DuoEndButtonPadX);
         Assert.Equal(18, StoreLayout.SheetButtonPadX);
         Assert.Equal(40, StoreLayout.SizesOf(StoreShape.TwoPane, 867).PlusPaneTop); // 40 below the safe top, not below the back button row

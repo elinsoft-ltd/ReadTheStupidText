@@ -51,7 +51,7 @@ async function requireCountedHome(parsed: SonosRequest, text: string, links: Son
 /** Slice 780: counts a link step; a step given as a function (a D1 lookup for the reason) is run only when the switch says a row can be written, and handed to `usage.defer`, so nothing waits for it. */
 function noteLinkStep(usage: SpeakerUsage | undefined, step: LinkStepName | (() => Promise<LinkStepName>), request: Request): Promise<unknown> {
   if (typeof step === "string") return recordLinkStep(usage, step, request);
-  if (usage === undefined) return Promise.resolve(false);
+  if (usage === undefined || usage.dataset === undefined) return Promise.resolve(false); // no dataset: nothing can be written, so no switch read and no D1 lookup
   const work = usage.telemetryEnabled().catch(() => false) // no-fallback: an unreadable switch counts as off
     .then(async (on) => (on ? recordLinkStep(usage, await step(), request) : false))
     .catch(() => false); // no-fallback: a count is best effort and never changes the answer
@@ -60,6 +60,7 @@ function noteLinkStep(usage: SpeakerUsage | undefined, step: LinkStepName | (() 
 }
 
 function countRefusedLogin(parsed: SonosRequest, text: string, links: SonosLinks, usage: SpeakerUsage, request: Request): void {
+  if (usage.dataset === undefined) return; // no dataset: nothing can be written, so no switch read and no D1 lookup
   // Slice 780: the reason is read from D1 only when a row can be written (telemetry on), so a switched-off count costs no read.
   const work = usage.telemetryEnabled().catch(() => false) // no-fallback: an unreadable switch counts as off
     .then(async (on) => (on ? recordLinkStep(usage, await refusedLoginStep(parsed, hasLoginToken(text), links), request) : false))

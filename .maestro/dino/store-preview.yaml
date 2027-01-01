@@ -11,6 +11,8 @@
 # expect-log: [Preview] preview started
 # expect-log: [Preview] end sheet opened
 # expect-log: [Preview] end sheet shape=page
+# expect-log: [Preview] end page edge to edge
+# expect-log: [Preview] end page edges restored
 # expect-log: [Preview] end sheet closed, the preview stays on its last page
 # expect-log: [Preview] end choice back_to_books
 appId: uk.sirous.dinoreader.dbg
@@ -131,7 +133,14 @@ onFlowComplete:
 # Paused at once (Slice 648 F3, as store-tablet.yaml): the test book has no sound, so its 2 pages read through in about 9 s (silent pieces) and the end sheet opened by itself (phone-size run, 2026-12-20 21:06). Even paused at once the first page can already have moved on (21:25 run: chip on 2 of 2 when the pause landed), so the chip is checked for "of 2" only; the swipe below makes it 2 of 2 either way.
 - tapOn:
     text: "Pause"
+    optional: true   # Slice 794: a preview that has already read to its end has no Pause left (the end sheet opened by itself); the steps below then close it with Back
     waitToSettleTimeoutMs: 300
+- runFlow:
+    when:
+      visible:
+        id: PreviewEnd
+    commands:
+      - back
 - assertVisible:
     text: "Free preview.*[12] of 2"
 - assertVisible:

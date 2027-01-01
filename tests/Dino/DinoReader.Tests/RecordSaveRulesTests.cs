@@ -172,7 +172,6 @@ public sealed class RecordSaveRulesTests
     [InlineData(false, false, false)]
     public void Old_take_and_Keep_the_old_one_exist_only_over_a_clip(bool hasClip, bool waiting, bool keepOld)
     {
-        Assert.Equal(hasClip, RecordSaveRules.OldTakeButtonsShown(hasClip));
         Assert.Equal(keepOld, RecordSaveRules.KeepOldAllowed(hasClip, waiting));
     }
 

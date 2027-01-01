@@ -54,6 +54,8 @@ const LOCK_PAUSE_MS = 25;
 const FILE_TRIES = 40;
 const ANSWERED_KEPT = 500;
 const ANSWERED_SHOWN = 20;
+const NAMED_MAX = 15; // entries named in each list of a run's last line
+const STOP_MESSAGE_MAX = 500; // characters of the error on that line, so the line stays inside the 4000 a report keeps
 const WEEK_MS = 7 * 24 * HOUR;
 const FLOWS_PER_RUN_BEFORE = 1.26; // Slice 728: 107 runs, 11 to 22 December 2026
 
@@ -692,6 +694,8 @@ async function readGh(deps, args) {
         try {
             return deps.gh(args);
         } catch (error) {
+            // Slice 794: GitHub can answer 404 for a run it has only just made, so a 404 is read again after a pause and counts as gone only when every try said it.
+            if (left > 1 && args[0] === 'run' && args[1] === 'view' && RUN_GONE.test(`${error.stderr ?? ''}${error.message}`)) { await deps.sleep(POLL_MS); continue; }
             if (args[0] === 'run' && args[1] === 'view' && RUN_GONE.test(`${error.stderr ?? ''}${error.message}`)) throw new RunGoneError(`run ${args[2]} no longer exists on GitHub (${gitError(error)})`);
             if (left <= 1) throw new QueueError(`gh ${args.slice(0, 3).join(' ')} failed ${GH_TRIES} times: ${gitError(error)}`);
             await deps.sleep(POLL_MS);
@@ -762,20 +766,22 @@ async function waitForRun(deps, runId, beat) {
     }
 }
 
-/** What the other batches hold: run ids that are not this batch's (live batches and answered entries), and how many batches on its ref were dispatched with no run id yet. */
-function rivalsOf(queue, batch) {
-    const others = batchesOf(queue).filter((one) => one.id !== batch.id);
-    const taken = new Set([...others.map((one) => one.runId), ...queue.entries.map((entry) => entry.answer?.runId)].filter(Boolean));
-    return { taken, pending: pendingRivals(others, batch) };
+const otherBatches = (queue, batch) => batchesOf(queue).filter((one) => one.id !== batch.id);
+
+/** The run ids that are not this batch's: those of the other batches and of the answered entries. */
+function takenRuns(queue, batch) {
+    return new Set([...otherBatches(queue, batch).map((one) => one.runId), ...queue.entries.map((entry) => entry.answer?.runId)].filter(Boolean));
 }
 
 /**
- * Batches on the same ref dispatched with no run id yet, whose run could pass this batch's `since` cut-off (dispatched no earlier than CLOCK_SKEW_MS before it).
- * A dead session's batch from long before has a run that is older than the cut-off, so it never blocks this one (Slice 612i review finding 1).
+ * Batches on the same ref dispatched with no run id yet, whose run could pass this batch's `since` cut-off. A live session's `gh workflow run` may take up to
+ * COMMAND_TIMEOUT_MS to create its run, so a live rival counts that much longer. A dead session's batch from long before has a run that is older than the cut-off,
+ * so it never blocks this one (Slice 612i review finding 1).
  */
-function pendingRivals(others, batch) {
+function pendingRivals(deps, queue, batch) {
     const earliest = Date.parse(batch.dispatchedAt) - CLOCK_SKEW_MS;
-    return others.filter((one) => one.ref === batch.ref && one.dispatchedAt !== null && !one.runId && Date.parse(one.dispatchedAt) >= earliest);
+    const lastStart = (one) => Date.parse(one.dispatchedAt) + (ownerIsAlive(one.owner, deps) ? COMMAND_TIMEOUT_MS : 0);
+    return otherBatches(queue, batch).filter((one) => one.ref === batch.ref && one.dispatchedAt !== null && !one.runId && lastStart(one) >= earliest);
 }
 
 /** True when a rival seen pending ended with no run id of its own: its run is on GitHub and cannot be told from this batch's. */
@@ -790,7 +796,7 @@ function rivalVanished(queue, seen) {
 /** Writes the first of `ids` that no other batch holds as this batch's run id, in one step under the lock (two batches never get one run); null when none is left. */
 function claimRunId(deps, batch, ids) {
     return updateBatch(deps, batch, (queue, live) => {
-        const { taken } = rivalsOf(queue, live);
+        const taken = takenRuns(queue, live);
         const id = ids.find((one) => !taken.has(one)) ?? null;
         if (id !== null) live.runId = id;
         return id;
@@ -801,10 +807,13 @@ function claimRunId(deps, batch, ids) {
  * This batch's run when its id was not written down: a throwaway branch has only that run. On main up to MAX_BATCHES batches can be out, so a run another batch holds
  * (or answered) is never this one's, and while another batch on main was dispatched with no run id yet the two cannot be told apart: nothing is adopted then.
  * When `gh workflow run` itself succeeded (`dispatched`) the first free run started after it is this one; when it failed or the session died, those runs are only waited for.
+ * GitHub may list a new run seconds late, so a free run from before the dispatch (GitHub's clock may run behind) is taken only when no later one shows up in any look.
  */
 async function locateRun(deps, batch, dispatched = false) {
     const since = Date.parse(batch.dispatchedAt) - CLOCK_SKEW_MS;
     const args = ['run', 'list', '--workflow', WORKFLOW, '--branch', batch.ref, '--event', 'workflow_dispatch', '--json', 'databaseId,createdAt'];
+    const dispatchSecond = Math.floor(Date.parse(batch.dispatchedAt) / SECOND) * SECOND; // `createdAt` has whole seconds
+    const isLater = (run) => Date.parse(run.createdAt) >= dispatchSecond;
     let free = [];
     let ambiguous = false;
     const seen = new Set(); // rivals seen dispatched with no run id: one that ends with none left a run that nobody holds, and it cannot be told from this batch's
@@ -812,18 +821,19 @@ async function locateRun(deps, batch, dispatched = false) {
         await deps.sleep(LOCATE_PAUSE_MS);
         const listed = JSON.parse(await readGh(deps, args)).filter((run) => Date.parse(run.createdAt) >= since);
         const queue = deps.store.read();
-        const rivals = rivalsOf(queue, batch);
-        for (const one of rivals.pending) seen.add(one.id);
-        ambiguous = rivals.pending.length > 0 || rivalVanished(queue, seen);
-        free = listed.filter((run) => batch.ref !== TRUNK || !rivals.taken.has(run.databaseId));
-        if (free.length > 0 && (batch.ref !== TRUNK || !ambiguous || !dispatched)) break;
+        const pending = pendingRivals(deps, queue, batch);
+        for (const one of pending) seen.add(one.id);
+        ambiguous = pending.length > 0 || rivalVanished(queue, seen);
+        const taken = takenRuns(queue, batch);
+        free = listed.filter((run) => batch.ref !== TRUNK || !taken.has(run.databaseId));
+        if (batch.ref !== TRUNK || !dispatched ? free.length > 0 : !ambiguous && free.some(isLater)) break;
     }
     if (batch.ref !== TRUNK) return free[0]?.databaseId ?? null;
     if (dispatched) {
         if (free.length === 0 || ambiguous) return null;
-        const own = [...free].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
-        const after = own.filter((run) => Date.parse(run.createdAt) >= Date.parse(batch.dispatchedAt));
-        return claimRunId(deps, batch, [...after, ...own].map((run) => run.databaseId));
+        const oldestFirst = [...free].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+        const earlier = oldestFirst.filter((run) => !isLater(run)).reverse(); // the closest to the dispatch first
+        return claimRunId(deps, batch, [...oldestFirst.filter(isLater), ...earlier].map((run) => run.databaseId));
     }
     for (const run of free) await waitForRun(deps, run.databaseId, () => updateBatch(deps, batch, () => {}));
     return null;
@@ -955,9 +965,10 @@ function exitCodeOf(entries) {
     return entries.some(isOpen) ? EXIT.noAnswer : EXIT.ok;
 }
 
-/** The last line of a run that did not pass: a wave or night report quotes only that one. */
+/** The last line of a run that did not pass: a wave or night report quotes only that one, and of its output only the last 4000 characters, so a long list is cut. */
 function notPassedLine(entries) {
-    const named = (title, list) => (list.length === 0 ? [] : [`${title}: ${list.map(describe).join(', ')}`]);
+    const more = (list) => (list.length > NAMED_MAX ? ` and ${list.length - NAMED_MAX} more` : '');
+    const named = (title, list) => (list.length === 0 ? [] : [`${title}: ${list.slice(0, NAMED_MAX).map(describe).join(', ')}${more(list)}`]);
     return [...named('failed', entries.filter(hasFailed)), ...named('still waiting', entries.filter(isOpen))].join('; ');
 }
 
@@ -984,6 +995,36 @@ function reportElsewhere(deps, entries) {
     return EXIT.noAnswer;
 }
 
+/** Works batch after batch until every entry of `mine` was tried or answered, by this run or another. */
+async function workAll(deps, mine) {
+    const tried = new Set();
+    let waitingFor = null;
+    for (;;) {
+        const claim = deps.store.update((queue) => claimBatch(queue, deps, mine, tried));
+        if (claim.kind === 'done') return;
+        if (claim.kind === 'work') {
+            await workBatch(deps, claim, tried);
+            continue;
+        }
+        if (waitingFor !== claim.batch.id) deps.log(`another run is working on batch ${claim.batch.id}${claim.batch.runId ? ` (run ${claim.batch.runId})` : ''}; waiting for it`);
+        waitingFor = claim.batch.id;
+        await deps.sleep(POLL_MS);
+    }
+}
+
+/** The failed and waiting entries of a run that stopped on an error, as `notPassedLine` names them; '' when there are none. */
+function leftOpenLine(deps, asked) {
+    let entries;
+    try { entries = deps.store.read().entries.filter((entry) => asked.has(entry.id)); } catch { return ''; } // no-fallback: the error that stopped the run is the one to report
+    return exitCodeOf(entries) === EXIT.ok ? '' : notPassedLine(entries);
+}
+
+/** Writes why the command stopped. A wave or night report quotes only the last line, so a run that left entries open ends with one line holding the error and them. */
+export function printStop(error, print = console.error) {
+    print(error instanceof QueueError || error.code?.startsWith('ERR_PARSE_ARGS') ? error.message : error);
+    if (error.leftOpen) print(`stopped: ${error.message.replace(/\s*[\r\n]+\s*/g, ' ').slice(0, STOP_MESSAGE_MAX)}; ${error.leftOpen}`);
+}
+
 /**
  * Runs the entries that wait now (a plain run: those of the current branch; `scope.all`: everything), then prints those answers. With `ids`, prints and judges
  * those entries only, answered by whichever run; nothing is run when they all have an answer.
@@ -996,18 +1037,11 @@ export async function runQueue(deps, ids = [], scope = {}) {
     const needsRun = ids.length === 0 || open.some((entry) => ids.includes(entry.id));
     const mine = new Set(needsRun ? open.filter((entry) => ids.length === 0 || ids.includes(entry.id)).map((entry) => entry.id) : []);
     const asked = ids.length === 0 ? mine : new Set(ids);
-    const tried = new Set();
-    let waitingFor = null;
-    for (;;) {
-        const claim = deps.store.update((queue) => claimBatch(queue, deps, mine, tried));
-        if (claim.kind === 'done') break;
-        if (claim.kind === 'work') {
-            await workBatch(deps, claim, tried);
-            continue;
-        }
-        if (waitingFor !== claim.batch.id) deps.log(`another run is working on batch ${claim.batch.id}${claim.batch.runId ? ` (run ${claim.batch.runId})` : ''}; waiting for it`);
-        waitingFor = claim.batch.id;
-        await deps.sleep(POLL_MS);
+    try {
+        await workAll(deps, mine);
+    } catch (error) {
+        error.leftOpen = leftOpenLine(deps, asked);
+        throw error;
     }
     cleanUpWhenIdle(deps);
     const entries = deps.store.read().entries.filter((entry) => asked.has(entry.id));
@@ -1138,7 +1172,7 @@ if (isEntryPoint(import.meta.url)) {
     try {
         process.exitCode = await main(process.argv.slice(2));
     } catch (error) {
-        console.error(error instanceof QueueError || error.code?.startsWith('ERR_PARSE_ARGS') ? error.message : error);
+        printStop(error);
         process.exitCode = EXIT.error;
     }
 }

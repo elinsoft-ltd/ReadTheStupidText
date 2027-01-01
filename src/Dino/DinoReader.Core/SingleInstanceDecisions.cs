@@ -16,6 +16,9 @@ public enum SingleInstanceAction
 /// </summary>
 public static class SingleInstanceRules
 {
+    /// <summary>What the first process writes to its window trace when a second start reached it (Slice 794). <c>tools/desktop-vm/checks/dino-force-end.ps1</c> looks for these words.</summary>
+    public const string TakenOverLine = "Dino second start: taken over";
+
     /// <summary>
     /// The second process's choice after it asked the owner to show its window: it ends whether or not the redirect reported success (a slow owner still shows the window when ready),
     /// unless the owner process is gone, when it opens the app itself.
