@@ -7,7 +7,7 @@
 
 **Analytics:** none: no new app event; alarms read events the apps already send, and crash reports gain one server row with no personal data.
 
-**Touches:** `docs/analytics/ninjalog-queries.md` (over 20 lines), `worker/crashes.ts` (under 20 lines), `worker/crashes.test.mjs` (under 20 lines), `worker/ninjalog.ts` (under 20 lines), `worker/index.ts` (under 20 lines), `worker/CLAUDE.md` (under 20 lines)
+**Touches:** `docs/analytics/ninjalog-queries.md` (over 20 lines), `worker/crashes.ts` (under 20 lines), `worker/crashes.test.mjs` (under 20 lines), `worker/index.ts` (under 20 lines), `worker/CLAUDE.md` (under 20 lines)
 
 #### The owner's words (2027-01-01)
 
@@ -58,7 +58,7 @@ Backtest over the last 7 days (the longest Ninjalog allows), 24 hour window: no 
 | `dino-audio-pack-failed-24h` | more than 3 failed downloads |
 | `dino-other-fallbacks-24h` | more than 7 other fallbacks (not no-sound, not the ones `api-errors-24h` and `api-timeouts-24h` watch, not the noisy ones) |
 | `dino-noisy-fallbacks-24h` | more than 60 of the noisy ones together (phones offline, prices the store did not give), so no fallback is left unwatched |
-| `dino-crashes-24h` | any crash, freeze or memory kill (every kind but `unclean_exit`) |
+| `dino-crashes-24h` | any crash, freeze or memory kill (every kind but `unclean_exit` and its iOS follow-up `unclean_followup`) |
 | `dino-unclean-exits-24h` | more than 8 (a sliding window can hold parts of two days of up to 6) |
 
 **The crash row (decision 4), settled before building.** Index `app_crashes`, one row per report kept in R2, with `app`, `platform`, `version`, `kind` and the receive time, nothing else. Only for Dino (Read The Stupid Text is dropped) and only for `channel=store`: TestFlight is not production. No row for a `user_report`, which is a person writing in, not a crash. Same switch and token as the other rows (`NINJALOG_ENABLED`, `NINJALOG_TOKEN`), posted after the answer through `ctx.waitUntil`, never throwing. A Debug build never gets one: its version is unstamped or a test version and the report is dropped before it is kept.
@@ -67,15 +67,25 @@ Backtest over the last 7 days (the longest Ninjalog allows), 24 hour window: no 
 
 - [x] **1.** Probe, results written here before the rest: (a) where the three existing alerts are delivered and whether one reaches the owner's phone, shown by making `book-sync-quiet-3h` fire in a test window or by its delivery history; (b) the last 30 days, per day and per app version, of each event in *Read* above, from Ninjalog with `build=release`; (c) whether an alert can compare with a usual level or only with a fixed number.
 - [x] **2.** `worker/crashes.ts` and `worker/ninjalog.ts`: the crash row of decision 4, after the answer, never throwing, production only. Tests in `worker/crashes.test.mjs`: the row's fields, nothing else in it, none for a Debug build.
-- [ ] **3.** The alerts, saved to the dashboard the way Slice 786 part D did (fetch, add, send all back): no sound (`read_voice` failures and `fallback premade_audio:*` together), audio pack download failed, any other fallback above its usual level, crashes. Each with the limit from item 1.
-- [ ] **4.** Delivery to the phone, by the way item 1 showed to work; if none reaches the phone today, the alert's delivery is set to one that does and proven by one test alert the owner's phone shows.
-- [ ] **5.** `docs/analytics/ninjalog-queries.md` and `worker/CLAUDE.md`: each alert with its query, limit, date and what to do when it fires.
+- [x] **3.** The alerts, saved to the dashboard the way Slice 786 part D did (fetch, add, send all back): no sound (`read_voice` failures and `fallback premade_audio:*` together), audio pack download failed, any other fallback above its usual level, crashes. Each with the limit from item 1.
+- [x] **4.** Delivery to the phone, by the way item 1 showed to work; if none reaches the phone today, the alert's delivery is set to one that does and proven by one test alert the owner's phone shows.
+- [x] **5.** `docs/analytics/ninjalog-queries.md` and `worker/CLAUDE.md`: each alert with its query, limit, date and what to do when it fires.
 
 #### Built, item 2
 
 `handleCrash` takes an optional last argument `ctx` (`{ waitUntil }`); after a report is kept it calls `sendCrashRow` (`worker/crashes.ts`), which posts one row to the Ninjalog index `app_crashes` (constant `NINJALOG_CRASH_INDEX`) through `postDocumentToIndex`, with `app`, `platform`, `version`, `kind` and the receive time only. Only for app `dino`, channel `store`, kind not `user_report`; dropped reports, refused reports and failed keeps return before it; switch off, no token or no `ctx` send nothing; it never throws. `serveCrash` in `worker/index.ts` passes `ctx`. `CrashesEnv` now extends `NinjalogEnv`. Tests in `worker/crashes.test.mjs` (37 pass; `npm run typecheck` clean). `worker/ninjalog.ts` needed no change.
 
+#### Built, items 3 to 5 (2027-01-01, read back live)
+
+- **Item 3.** The six alerts of the table above are saved in Ninjalog, enabled, 24 hour window, default group, none firing when saved. The dashboard `api-health` has nine new widgets from row 79 down. The fallback kinds that `api-errors-24h` and `api-timeouts-24h` already watch stay with them.
+- **Item 4.** A test alert opened at 22:48:18 UTC and the owner's phone (S21) held it as a Gmail notification posted at 22:48:19. Whether it made a sound or a pop-up was not checked. The test alert is deleted.
+- **Item 5.** `docs/analytics/ninjalog-queries.md`, *App alarms (Slice 813)*, and `worker/CLAUDE.md`.
+- **Not live at the merge:** the crash row needs a Worker deploy. Workers Builds skips a merge marked `[skip ci]`, so the two crash alerts read an empty index until the next merge without that marker.
+- **Seen on the way:** `store:prices_missing:none` is rising, 39 in 30 days, most of them in the last 3 days (iOS in the US 21, Android in Germany 7).
+
 ## Review
+
+Findings file: `D:/ReadTheStupidText-worktrees/reviews/s813-high.md`. After the review: 1 and 2 are met in the live alert's query, 3 and 4 are written in `ninjalog-queries.md`, 5 is done; 6 stays open, accepted as small.
 
 Item 2, review 1 (high, `/root/reviews/s813-high.md`): Important findings: 0. Small findings, not fixed:
 
