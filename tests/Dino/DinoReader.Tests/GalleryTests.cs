@@ -18,12 +18,41 @@ public class GateChallengeTests
         }
     }
 
-    // Slice 803: every pair of 12 to 89 with a carry, in both orders, and nothing else.
+    // Slice 807: every pair of 9 to 41 with a carry, a larger number of at least 12 and an answer of at most 50, in both orders, and nothing else.
     [Fact]
     public void EveryQuestion_ComesUp_AndItsSumIsTheAnswer()
     {
+        HashSet<(int Left, int Right)> seen = EveryQuestion();
+
+        IEnumerable<int> numbers = Enumerable.Range(9, 33);
+        var expected = numbers.SelectMany(left => numbers
+            .Where(right => left % 10 + right % 10 >= 10 && Math.Max(left, right) >= 12 && left + right <= 50)
+            .Select(right => (left, right)));
+        Assert.Equal(expected.Order(), seen.Order());
+        Assert.Equal(111, seen.Count(q => q.Left <= q.Right));
+        Assert.Equal((21, 50), (seen.Min(q => q.Left + q.Right), seen.Max(q => q.Left + q.Right)));
+    }
+
+    [Theory]
+    [InlineData(17, 26, true)]
+    [InlineData(29, 18, true)]
+    [InlineData(36, 9, true)]
+    [InlineData(15, 27, true)]
+    [InlineData(87, 88, false)]
+    [InlineData(27, 48, false)]
+    public void TheCanvasSums_AreAsked_AndTheHarderOnesAreNot(int left, int right, bool asked)
+    {
+        HashSet<(int Left, int Right)> seen = EveryQuestion();
+
+        Assert.Equal(asked, seen.Contains((left, right)));
+        Assert.Equal(asked, seen.Contains((right, left)));
+    }
+
+    // 60000 questions over 222 (111 pairs in both orders): every one comes up.
+    private static HashSet<(int Left, int Right)> EveryQuestion()
+    {
         var gate = new GateChallenge(new Random(5));
-        var seen = new HashSet<(int, int)>();
+        var seen = new HashSet<(int Left, int Right)>();
         for (int i = 0; i < 60000; i++)
         {
             Assert.Equal(gate.Left + gate.Right, gate.Answer);
@@ -31,15 +60,14 @@ public class GateChallengeTests
             gate.Submit(-1);
         }
 
-        IEnumerable<int> numbers = Enumerable.Range(12, 78);
-        var expected = numbers.SelectMany(left => numbers.Where(right => left % 10 + right % 10 >= 10).Select(right => (left, right)));
-        Assert.Equal(expected.Order(), seen.Order());
+        return seen;
     }
 
     private static void AssertCarrySum(GateChallenge gate)
     {
-        Assert.InRange(gate.Left, 12, 89);
-        Assert.InRange(gate.Right, 12, 89);
+        Assert.InRange(gate.Left, 9, 41);
+        Assert.InRange(gate.Right, 9, 41);
+        Assert.InRange(gate.Answer, 21, 50);
         Assert.InRange(gate.Left % 10 + gate.Right % 10, 10, 18);
     }
 
@@ -60,7 +88,7 @@ public class GateChallengeTests
         Assert.Equal((left, right), (gate.Left, gate.Right));
     }
 
-    // 60000 wrong answers over about 1,400 pairs: a plain re-roll would repeat about 40 times. 48 + 27 is the same pair as 27 + 48.
+    // 60000 wrong answers over 111 pairs: a plain re-roll would repeat about 540 times. 26 + 17 is the same pair as 17 + 26.
     [Fact]
     public void WrongAnswer_NeverAsksTheSamePairAgain()
     {

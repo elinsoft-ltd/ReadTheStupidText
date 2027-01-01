@@ -57,8 +57,8 @@ Screen 4b in [the canvas copy](../../design/dino-reader/2026-12-30-store-plus-lo
 
 ## Work items
 
-- [ ] 1. The question maker and the pad (tests first).
-- [ ] 2. The Gate.resx comment, the review notes, the iOS helper's comment; the gate helpers and the Windows check read through.
+- [x] 1. The question maker and the pad (tests first).
+- [x] 2. The Gate.resx comment, the review notes, the iOS helper's comment; the gate helpers and the Windows check read through.
 - [ ] 3. The lock once on Android and once on Windows, English and Persian.
 
 ## Verification
