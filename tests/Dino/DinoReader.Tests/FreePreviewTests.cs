@@ -663,11 +663,9 @@ public class FreePreviewTests
         Assert.Contains("FallbackArea.PremadeAudio", branch);
     }
 
-    [Theory]
-    [InlineData("src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs")]
-    [InlineData("src/Dino/DinoReader.App/Store/StorePage.Preview.cs")]
-    public void Silence_both_openers_tell_the_page_whether_the_sound_is_on_the_phone(string opener) =>
-        Assert.Matches(@"new PreviewReading\([^;]*opened\.PageCount, opened\.HasSound, ", SourceText.Read(opener));
+    [Fact]
+    public void Silence_the_preview_opener_tells_the_page_whether_the_sound_is_on_the_phone() => // Slice 805: the Store is the one opener of a preview
+        Assert.Matches(@"new PreviewReading\([^;]*opened\.PageCount, opened\.HasSound, ", SourceText.Read("src/Dino/DinoReader.App/Store/StorePage.Preview.cs"));
 
     [Fact]
     public void Silence_a_successful_language_switch_records_that_the_new_language_has_its_sound()

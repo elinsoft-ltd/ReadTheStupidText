@@ -906,19 +906,13 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		// WinUI children: hop to the UI thread (a no-op when already there), and stop for a page whose window is gone. (Slice 325)
 		bool applied = false;
 		Dictionary<string, string> stamps = await Task.Run(() => ShelfTileSync.StampsOf(stories)); // off the main thread: a hash of each story, to tell which tiles really changed (Slice 601)
-		IReadOnlyList<StoreItem> listed = await ChildShelfListAsync(); // Slice 775 C1: the last list kept on the phone (no network wait), only for the child's shelf
-		ChildShelfPrep prep = await ChildShelfPrepAsync(listed, titleLanguage); // Slice 775 C1c: the cover files in the cache and the shown titles, worked out off the main thread
 #if DEBUG
 		var rebuildClock = Stopwatch.StartNew();
 #endif
 		await OnUiThreadAsync(() =>
 		{
 			using var span = MainThreadSpans.Measure(nameof(RebuildShelfAsync)); // the main-thread part of RefreshShelfAsync/RebuildShelfAsync (the rest of both awaits)
-			applied = ApplyBuiltShelf(stories, appLanguage, titleLanguage, stamps, listed, prep);
-			if (applied && _rest is null)
-			{
-				_services.GetRequiredService<StoreClient>().ShelfWhole(); // Slice 775 C1e (e): nothing was cut: the shelf is whole, the full list may load
-			}
+			applied = ApplyBuiltShelf(stories, appLanguage, titleLanguage, stamps);
 		});
 #if DEBUG
 		DinoReader.Testing.LayoutPassTrace.Note($"[Subscription] shelf rebuild ms={rebuildClock.ElapsedMilliseconds} applied={applied}"); // Slice 601: the main-thread time of one rebuild, next to the [Layout] slow lines the layout trace writes
@@ -941,7 +935,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	}
 #endif
 
-	private bool ApplyBuiltShelf(IReadOnlyList<Story> stories, string appLanguage, string titleLanguage, IReadOnlyDictionary<string, string> stamps, IReadOnlyList<StoreItem> listed, ChildShelfPrep prep)
+	private bool ApplyBuiltShelf(IReadOnlyList<Story> stories, string appLanguage, string titleLanguage, IReadOnlyDictionary<string, string> stamps)
 	{
 		if (Handler is null)
 		{
@@ -949,7 +943,6 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 
 		using var span = MainThreadSpans.Measure(nameof(ApplyBuiltShelf));
-		DropShelfRest(); // Slice 775 C1e (c): a new build wins over a rest still to come; it builds the whole list
 #if DEBUG
 		ReorderLog($"shelf order {string.Join(",", stories.Select(s => s.Id))}");
 #endif
@@ -965,14 +958,12 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		using (MainThreadSpans.Measure("GalleryItems.Build"))
 		{
 			(IReadOnlyList<ArrivingBook> dark, _shelfClosed) = DarkCovers(stories); // Slice 596: the books on their way come first, locked or unlocked, where their own tiles will stand
-			List<StoryTile> books = listed.Count > 0 && !_mode.IsGrownUp
-				? ChildShelfTiles(stories, listed, sales, titleLanguage, dark, prep) // Slice 775 C1: the child's shelf is Core's ShelfBooks list
-				: GalleryItems.Build(WithoutArriving(shown, dark), _library, _mode, story => _services.GetRequiredService<StoryTranslator>().ShelfTitle(story, titleLanguage), story => sales.IsLocked(story), story => LockedBookPrice(sales, story), story => sales.IsUnbought(story), story => IsLockedFinishing(sales, story), story => IsLockedOnlyInPlus(sales, story));
+			IReadOnlyList<Story> onShelf = _mode.IsGrownUp ? shown : ChildShelfBooks(stories, sales); // Slice 805: the child's shelf is the family's own books (Core's ShelfBooks.Own), a book just bought first; never a store book
+			List<StoryTile> books = GalleryItems.Build(WithoutArriving(onShelf, dark), _library, _mode, story => _services.GetRequiredService<StoryTranslator>().ShelfTitle(story, titleLanguage), story => sales.IsLocked(story), story => LockedBookPrice(sales, story), story => sales.IsUnbought(story), story => IsLockedFinishing(sales, story), story => IsLockedOnlyInPlus(sales, story));
 			built = [.. ArrivingTiles(dark, titleLanguage), .. books.Select(MarkClosed)];
 		}
 
 		ApplyShelfEdit(built, stamps);
-		StartShelfRest(stamps); // Slice 775 C1e (c): the rest of a long child's shelf follows in later turns
 		ApplyShelfBanners();
 
 #if DEBUG
@@ -1940,11 +1931,6 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 
 		UiUsage.Tap(UiControls.Book); // Slice 352: it starts the read; the screen in the count says whether the shelf was locked
-		if (tile.Cover is { } cover)
-		{
-			return OpenShelfCoverAsync(cover); // Slice 775 C2: a book not owned previews, downloads or says calmly there is no preview; never the lock
-		}
-
 		if (tile.IsLapsed)
 		{
 			return Task.CompletedTask; // Slice 384: a greyed book opens nothing; its tile carries its two actions (Subscribe again, Buy this book)

@@ -146,7 +146,7 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 	public void FirstLayoutDone()
 	{
 		_firstLayout.Open();
-		StartListAfterIndex(); // Slice 775 C1e (e): with a valid shelf index the full list waits for the shelf; without one it loads now, as before
+		StartListAfterFirstLayout(); // Slice 805: the saved list loads now (the shelf index is gone) and the old index file is deleted
 	}
 
 	/// <summary>Slice 775 C1d: the old download parts are swept once the first layout is there (or after the wait, for a start with no window), so the sweep's list read does not run beside the start. Slice 775 C1e (e): and, with a valid shelf index, once the shelf is whole.</summary>
@@ -268,7 +268,6 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 			_savedList.Save(items, () =>
 			{
 				File.Move(temp, SavedListingPath, overwrite: true);
-				WriteShelfIndex(items.Values); // Slice 775 C1e (e): the index follows the list in the same lock; a failed index write never fails the save
 				return true;
 			});
 		}
@@ -609,30 +608,6 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 	private static string CoverFolderPath => Path.Combine(FileSystem.CacheDirectory, CoverFolder);
 
 	private static string CoverPathOf(StoreItem item) => Path.Combine(CoverFolderPath, $"{item.Id}-v{item.Version}{CoverExtension}");
-
-	/// <summary>Slice 775 C1c: the names of the cover files in the cache, one directory read for a whole shelf (off the main thread); a missing folder is an empty set.</summary>
-	public static IReadOnlySet<string> CoverFilesOnDisk()
-	{
-		HashSet<string> names = new(StringComparer.OrdinalIgnoreCase);
-		try
-		{
-			if (Directory.Exists(CoverFolderPath))
-			{
-				names.UnionWith(Directory.EnumerateFiles(CoverFolderPath).Select(file => Path.GetFileName(file)));
-			}
-		}
-		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-		{
-			// no-fallback: a folder that cannot be read counts as no covers on the phone; each one is then asked for the usual way (CoverPathAsync), which reports its own failure
-			Debug.WriteLine($"Dino Reader could not list the store covers: {ex.Message}");
-		}
-
-		return names;
-	}
-
-	/// <summary>Slice 775 C1c: the book's cover file when <paramref name="onDisk"/> (from <see cref="CoverFilesOnDisk"/>) names it and the book has a cover; null otherwise.</summary>
-	public static string? CoverOnDisk(StoreItem item, IReadOnlySet<string> onDisk) =>
-		item.CoverUrl is not null && onDisk.Contains(Path.GetFileName(CoverPathOf(item))) ? CoverPathOf(item) : null;
 
 	/// <summary>The local file of the story's cover, downloaded once per version; null when it has none or cannot be fetched.</summary>
 	public async Task<string?> CoverPathAsync(StoreItem item, CancellationToken cancel)

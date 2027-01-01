@@ -14,6 +14,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *The owner reads and listens only in English and Farsi (owner, 2026-12-06: "I dont review anything other than these 2 languages"). Machine drafts in the other 13 languages ship as they are and are never an owner step; a `(native read)` line below asks only for its Farsi and English parts.*
 
+### Slice 814: Dino opens on the cover, whole-page buttons, back cover ([slice](slices/814-dino-cover-whole-pages-back-cover.md))
+- [owner] **You:** say whether to start building the cover change | read the [Slice 814 plan](https://github.com/elinsoft-ltd/ReadTheStupidText/blob/main/docs/plan/slices/814-dino-cover-whole-pages-back-cover.md) and say "build 814" in any chat; nothing is built yet, and the finished build still waits for your go after you have seen the cover screenshots.
+
 ### Slice 606: Dino iOS main-thread stalls ([slice](slices/606-dino-ios-remaining-main-thread-stalls.md))
 - [owner] ~~**You:** buy, then cancel, a subscription on your iPhone with the newest TestFlight Dino build.~~ Done 2026-12-16: owner, "I did that just now."
 
@@ -38,6 +41,14 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 805: Dino: the shelf holds only the books the family got, every other book lives in the Store ([slice](slices/805-dino-shelf-only-the-familys-books.md))
+- [cloud] iPhone simulator: the shelf rule after a restart and offline.
+- [cloud] iPhone simulator: why the test books sometimes show only on the parents' shelf as "Locked"; needs an iPhone simulator run on CI.
+- [phone] Android: the parents' greyed view of a locked book was not looked at (the automated `paid-shelf-locked` check passed).
+- [session] Windows VM: why the preview opened from the book page said it had no sound.
+- [cloud] iPhone simulator: not run after the join with Slice 801 part B.
+- [session] Windows VM and Android emulator: not run after the join with Slice 801 part B.
+
 ### Slice 801: Dino keeps a book closed until its sound in the reading language is on the phone ([slice](slices/801-dino-books-silent-wrong-audio-language.md))
 - [owner] **You:** VoiceOver on a dark cover. On a [TestFlight](https://testflight.apple.com/v1/app/6825053435) build that holds Slice 801 (not released yet): turn on airplane mode, change to a book language whose sound is not on the iPhone, wait for the retry badge on a dark cover, [turn VoiceOver on](https://support.apple.com/guide/iphone/iph3e2e415f/ios) and swipe to that cover. Say whether you can reach and press "Try again"; a cover that is only downloading must not offer it. An agent records the answer in the slice.
 - [phone] `read-long-lock` on Android was not run (it needs over 10 minutes).
@@ -50,8 +61,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Part C: a real `dino-store.yml` run with the new hidden-packs step.
 
 ### Slice 809: Dino: a sound word the voice gets wrong comes from a kept recording, never from the voice ([slice](slices/809-dino-kept-word-recordings.md))
-- [owner] Nobody has listened to a clip built from a kept recording: the next Farsi render builds one and the owner hears it on the review page. A rejected recording is replaced under `tools/dino/premade-audio/words/fa/` (that file and nothing else); the next render rebuilds the affected lines under new names.
-- [owner] The run report also names «به» lines as "the owner has to hear this one" (19 lines in shipped books), because «به» has no recording.
+- [owner] Nobody has listened to a clip built from a kept recording: the next Farsi render builds one and the owner hears it on the review page. A rejected recording is replaced under `tools/dino/premade-audio/words/fa/` (that file and nothing else); the next render rebuilds the affected lines under new names. Checked 2027-01-01: owner-only; nothing to do until a Farsi render puts a kept clip on a review page (none built yet).
+- [owner] The run report also names «به» lines as "the owner has to hear this one" (19 lines in shipped books), because «به» has no recording. Checked 2027-01-01: owner-only (needs your ear); no listening page exists yet.
 
 ### Slice 800: Dino: rewording a shared spoken line uploads only the sound packs whose clips changed ([slice](slices/800-dino-reworded-line-reuploads-only-changed-packs.md))
 - [session] At the next real raise of the reader number, read https://dinoreader.sirous.uk/api/stories: unchanged languages keep their version and list the new number; record the count of uploaded packs and the run time in the slice file.

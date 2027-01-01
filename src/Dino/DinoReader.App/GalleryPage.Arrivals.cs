@@ -182,9 +182,9 @@ public partial class GalleryPage
 			? StoryTile.Arriving(book.Item, _library.TryResolveFile(story.Id, story.CoverImageFile) ?? ArrivingCoverPath(book.Item), _mode, _services.GetRequiredService<StoryTranslator>().ShelfTitle(story, titleLanguage))
 			: StoryTile.Arriving(book.Item, ArrivingCoverPath(book.Item), _mode, ShippedTitles.ShownInStore(book.Item, titleLanguage)));
 
-	// Slice 801: a closed book keeps its own tile in its own place, drawn dark. A tile that only previews the store's book is left as it is.
+	// Slice 801: a closed book keeps its own tile in its own place, drawn dark.
 	private StoryTile MarkClosed(StoryTile tile) =>
-		tile.Cover is null && tile.Story.SourceId is { } id && _shelfClosed.Contains(id) ? tile with { IsClosed = true } : tile;
+		tile.Story.SourceId is { } id && _shelfClosed.Contains(id) ? tile with { IsClosed = true } : tile;
 
 	// Slice 801: the copy on the phone of a closed shelf book: its own picture and title are there with no network and no store list.
 	private Story? ShelfBookOf(string id) => _lastShelfStories.FirstOrDefault(story => string.Equals(story.SourceId, id, StringComparison.OrdinalIgnoreCase));
