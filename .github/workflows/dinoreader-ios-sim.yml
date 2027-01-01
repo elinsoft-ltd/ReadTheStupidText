@@ -1012,9 +1012,9 @@ jobs:
             fi
           fi
 
-      # Slice 801: what the closed-book flows did, in order. The unified log keeps only its last lines, so a flow early in the run is not in it. Job log only; runs after a failed flow too and never fails the run.
+      # Slice 801: what the closed-book, reading-sound and silent-piece-beat flows did, in order. The unified log keeps only its last lines, so a flow early in the run is not in it. Job log only; runs after a failed flow too and never fails the run.
       - name: Closed book log lines
-        if: ${{ always() && steps.flow.outcome != 'skipped' && contains(env.FLOW, 'closed-book') }}
+        if: ${{ always() && steps.flow.outcome != 'skipped' && (contains(env.FLOW, 'closed-book') || contains(env.FLOW, 'reading-sound') || contains(env.FLOW, 'silent-piece-beat')) }}
         timeout-minutes: 5
         run: |
           set -uo pipefail
@@ -1028,8 +1028,8 @@ jobs:
             echo "::warning::no Library/test-hook.log in the app's data folder: no hook line was ever written."
             exit 0
           fi
-          echo "== closed-book lines of $HOOKS (last 600)"
-          grep -E 'HOOK|\[CoverRetry\]|\[ShelfArriving\]|\[BookSheet\]|\[Tap\]|pack repair|shelf audio' "$HOOKS" | tail -n 600 || echo "(none)"
+          echo "== closed-book and reading-sound lines of $HOOKS (last 600)"
+          grep -E 'HOOK|\[CoverRetry\]|\[ShelfArriving\]|\[BookSheet\]|\[Tap\]|pack repair|shelf audio|\[AudioPack\]|\[Usage\] fallback' "$HOOKS" | tail -n 600 || echo "(none)"
 
       # Slice 400 item 3: the Debug per-page layout trace (LayoutPassTrace) writes `[Layout] slow page=<Page> passes=<n> ms=<ms>` lines to layout-trace.log in the app's data folder; copy it out of the container. Job log only, no artifact.
       - name: Layout trace lines
