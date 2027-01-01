@@ -1,13 +1,13 @@
 ### Slice 813 — Dino: an alarm when people get no sound, a fallback or a crash
 **Product:** Dino
 
-*Planned 2027-01-01.*
+*In progress (claimed).*
 
 **Untried:** how a Ninjalog alert reaches the owner (where the three existing `api-health` alerts are delivered, and whether they arrive on the phone), and whether an alert can compare one hour with a usual level
 
 **Analytics:** none: no new app event; alarms read events the apps already send, and crash reports gain one server row with no personal data.
 
-**Touches:** `docs/analytics/ninjalog-queries.md` (over 20 lines), `worker/crashes.ts` (under 20 lines), `worker/crashes.test.mjs` (under 20 lines), `worker/ninjalog.ts` (under 20 lines), `worker/CLAUDE.md` (under 20 lines)
+**Touches:** `docs/analytics/ninjalog-queries.md` (over 20 lines), `worker/crashes.ts` (under 20 lines), `worker/crashes.test.mjs` (under 20 lines), `worker/ninjalog.ts` (under 20 lines), `worker/index.ts` (under 20 lines), `worker/CLAUDE.md` (under 20 lines)
 
 #### The owner's words (2027-01-01)
 
