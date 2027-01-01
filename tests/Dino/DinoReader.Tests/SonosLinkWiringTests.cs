@@ -331,8 +331,8 @@ public sealed class SonosLinkWiringTests
     {
         string hook = Body(App("Testing", "DinoTestCommands.Purchases.cs"), "async Task FakeSubscriptionAsync");
 
-        AssertInOrder(hook, "ForgetLaterPretendEnd(kept, fake.Subscription);", "await sales.Purchases.RefreshAsync(");
-        AssertInOrder(hook, "await sales.Purchases.RefreshAsync(", "ConfirmPretendEnd(kept, readBefore, fake.Subscription);");
+        AssertInOrder(hook, "ForgetLaterPretendEnd(kept, truth);", "await sales.Purchases.RefreshAsync(");
+        AssertInOrder(hook, "await sales.Purchases.RefreshAsync(", "ConfirmPretendEnd(kept, readBefore, truth, renew);");
         Assert.Contains("PurchasesHookPlan.PeriodOf(", hook);
     }
 

@@ -623,10 +623,10 @@ test("Google subscription status: active, grace and expired carry their end date
   const token = ["oauth2.googleapis.com", json({ access_token: "at" })];
   const proof = parseProof(`android:${SUBSCRIPTION_PRODUCT}:subtok`);
   const line = (expiryTime) => ({ productId: SUBSCRIPTION_PRODUCT, expiryTime });
-  for (const [state, expiry, want] of [["SUBSCRIPTION_STATE_ACTIVE", end, "active"], ["SUBSCRIPTION_STATE_CANCELED", end, "active"], ["SUBSCRIPTION_STATE_IN_GRACE_PERIOD", end, "grace"], ["SUBSCRIPTION_STATE_EXPIRED", past, "expired"]]) {
+  for (const [state, expiry, want, renewal] of [["SUBSCRIPTION_STATE_ACTIVE", end, "active", { autoRenew: true }], ["SUBSCRIPTION_STATE_CANCELED", end, "active", { autoRenew: false }], ["SUBSCRIPTION_STATE_IN_GRACE_PERIOD", end, "grace", {}], ["SUBSCRIPTION_STATE_EXPIRED", past, "expired", {}]]) {
     const store = recorded([token, ["/subscriptionsv2/", json({ subscriptionState: state, lineItems: [line(expiry)] })]]);
     const result = await googleChecker.subscription(proof, ENV, store.fetcher);
-    assert.deepEqual(result, { verdict: Verdict.Checked, status: { state: want, expiresAt: expiry } }, state);
+    assert.deepEqual(result, { verdict: Verdict.Checked, status: { state: want, expiresAt: expiry, ...renewal } }, state);
   }
   const graceStore = recorded([token, ["/subscriptionsv2/", json({ subscriptionState: "SUBSCRIPTION_STATE_IN_GRACE_PERIOD", lineItems: [line(past)] })]]);
   const graceResult = await googleChecker.subscription(proof, ENV, graceStore.fetcher); // grace with a past expiryTime: still grace, ending no earlier than now
@@ -654,7 +654,7 @@ test("Apple subscription status: grace ends at the renewal info's grace date, a 
   const body = (...lasts) => json({ data: [{ subscriptionGroupIdentifier: "g", lastTransactions: lasts }] });
   const ask = async (...lasts) => (await appleChecker.subscription(proof, ENV, recorded([["api.storekit.apple.com", body(...lasts)]]).fetcher)).status;
   const activeEnd = Date.now() + HOUR;
-  assert.deepEqual(await ask({ status: 1, signedTransactionInfo: tx({ expiresDate: activeEnd }) }), { state: "active", expiresAt: new Date(activeEnd).toISOString() });
+  assert.deepEqual(await ask({ status: 1, signedTransactionInfo: tx({ expiresDate: activeEnd }) }), { state: "active", expiresAt: new Date(activeEnd).toISOString(), trial: false });
   const graceEnd = Date.now() + 2 * HOUR;
   assert.deepEqual(await ask({ status: 4, signedTransactionInfo: tx({ expiresDate: Date.now() - HOUR }), signedRenewalInfo: signedTransaction({ gracePeriodExpiresDate: graceEnd }) }), { state: "grace", expiresAt: new Date(graceEnd).toISOString() });
   for (const renewal of [{}, { signedRenewalInfo: "garbage" }, { signedRenewalInfo: signedTransaction({}) }]) { // no renewal info, undecodable, or no gracePeriodExpiresDate: grace counts from now, not the past expiresDate
@@ -678,6 +678,67 @@ test("Apple subscription status: grace ends at the renewal info's grace date, a 
   }
 });
 
+// Slice 777 part B: the two flags the trial reminder needs, each left out when the store did not say.
+const flagsOf = ({ trial, autoRenew }) => ({ trial, autoRenew });
+
+test("Google subscription flags: trial from the line item's phase, autoRenew from the state, nothing when Play did not say", async () => {
+  fresh();
+  const expiryTime = new Date(Date.now() + HOUR).toISOString();
+  const proof = parseProof(`android:${SUBSCRIPTION_PRODUCT}:subtok`);
+  const ask = async (subscriptionState, offerPhase, others = []) => {
+    const body = json({ subscriptionState, lineItems: [...others, { productId: SUBSCRIPTION_PRODUCT, expiryTime, ...(offerPhase === undefined ? {} : { offerPhase }) }] });
+    return (await googleChecker.subscription(proof, ENV, recorded([["oauth2.googleapis.com", json({ access_token: "at" })], ["/subscriptionsv2/", body]]).fetcher)).status;
+  };
+  const trialPhase = { freeTrial: {}, basePrice: null, introductoryPrice: null }; // Play's own sample writes the unset phases as null
+  assert.deepEqual(flagsOf(await ask("SUBSCRIPTION_STATE_ACTIVE", { freeTrial: {} })), { trial: true, autoRenew: true });
+  assert.deepEqual(flagsOf(await ask("SUBSCRIPTION_STATE_ACTIVE", trialPhase)), { trial: true, autoRenew: true });
+  assert.deepEqual(flagsOf(await ask("SUBSCRIPTION_STATE_CANCELED", { freeTrial: {} })), { trial: true, autoRenew: false });
+  for (const paid of [{ basePrice: {} }, { introductoryPrice: {} }, { prorationPeriod: {} }, { freeTrial: null, basePrice: {} }]) {
+    assert.deepEqual(flagsOf(await ask("SUBSCRIPTION_STATE_ACTIVE", paid)), { trial: false, autoRenew: true }, JSON.stringify(paid));
+  }
+  for (const unsaid of [undefined, null, {}, { freeTrial: null }, "freeTrial", []]) {
+    assert.equal("trial" in (await ask("SUBSCRIPTION_STATE_ACTIVE", unsaid)), false, JSON.stringify(unsaid));
+  }
+  assert.equal((await ask("SUBSCRIPTION_STATE_ACTIVE", { basePrice: {} }, [{ productId: "other.sub", expiryTime, offerPhase: { freeTrial: {} } }])).trial, false); // another product's trial is not ours
+  for (const state of ["SUBSCRIPTION_STATE_IN_GRACE_PERIOD", "SUBSCRIPTION_STATE_ON_HOLD", "SUBSCRIPTION_STATE_EXPIRED"]) {
+    assert.deepEqual(Object.keys(await ask(state, { freeTrial: {} })).sort(), ["expiresAt", "state"], state); // the flags describe a running plan only
+  }
+});
+
+test("Apple subscription flags: trial from the verified transaction, autoRenew from the renewal info", async () => {
+  fresh();
+  const proof = parseProof(`ios:${SUBSCRIPTION_MONTHLY_PRODUCT}:2000000777`);
+  const ask = async (transaction, renewal) => {
+    const signedTransactionInfo = signedTransaction({ bundleId: APP_PACKAGE_ID, productId: SUBSCRIPTION_MONTHLY_PRODUCT, environment: "Production", expiresDate: Date.now() + HOUR, ...transaction });
+    const last = { status: 1, signedTransactionInfo, ...(renewal === undefined ? {} : { signedRenewalInfo: signedTransaction(renewal) }) };
+    return (await appleChecker.subscription(proof, ENV, recorded([["api.storekit.apple.com", json({ data: [{ subscriptionGroupIdentifier: "g", lastTransactions: [last] }] })]]).fetcher)).status;
+  };
+  const trial = { offerType: 1, offerDiscountType: "FREE_TRIAL" };
+  assert.deepEqual(flagsOf(await ask(trial, { autoRenewStatus: 1 })), { trial: true, autoRenew: true });
+  assert.deepEqual(flagsOf(await ask(trial, { autoRenewStatus: 0 })), { trial: true, autoRenew: false });
+  for (const paid of [{}, { offerType: 1, offerDiscountType: "PAY_UP_FRONT" }, { offerType: 3, offerDiscountType: "FREE_TRIAL" }]) {
+    assert.deepEqual(flagsOf(await ask(paid, { autoRenewStatus: 1 })), { trial: false, autoRenew: true }, JSON.stringify(paid));
+  }
+  for (const unsaid of [undefined, {}, { autoRenewStatus: "1" }, { autoRenewStatus: 7 }]) {
+    assert.equal("autoRenew" in (await ask(trial, unsaid)), false, JSON.stringify(unsaid));
+  }
+  assert.deepEqual(Object.keys(await ask({ ...trial, expiresDate: Date.now() - HOUR }, { autoRenewStatus: 1 })).sort(), ["expiresAt", "state"]);
+});
+
+test("subscription route: carries the trial and renewal flags, also from its short cache, and no id", async () => {
+  fresh();
+  resetSubscriptionCache();
+  const expiresAt = new Date(Date.now() + HOUR).toISOString();
+  const body = json({ subscriptionState: "SUBSCRIPTION_STATE_CANCELED", latestOrderId: "GPA.1", lineItems: [{ productId: SUBSCRIPTION_PRODUCT, expiryTime: expiresAt, offerPhase: { freeTrial: {} } }] });
+  const store = recorded([["oauth2.googleapis.com", json({ access_token: "at" })], ["/subscriptionsv2/", body]]);
+  const source = subscriptionSource({ fetcher: store.fetcher });
+  for (const read of ["first", "cached"]) {
+    const answer = await askSubscription(source, `android:${SUBSCRIPTION_PRODUCT}:subtok`);
+    assert.deepEqual(await answer.json(), { state: "active", expiresAt, trial: true, autoRenew: false }, read);
+  }
+  assert.equal(store.calls.filter((call) => call.url.includes("subscriptionsv2")).length, 1);
+});
+
 test("subscription route: 200 with state and end date, never cached; same error codes as the paid gate", async () => {
   fresh();
   resetSubscriptionCache();
@@ -687,7 +748,7 @@ test("subscription route: 200 with state and end date, never cached; same error 
   const good = await askSubscription(source, `android:${SUBSCRIPTION_PRODUCT}:subtok`);
   assert.equal(good.status, 200);
   assert.equal(good.headers.get("Cache-Control"), "no-cache");
-  assert.deepEqual(await good.json(), { state: "active", expiresAt: end });
+  assert.deepEqual(await good.json(), { state: "active", expiresAt: end, autoRenew: true });
   assert.equal((await askSubscription(source, null)).status, 402);
   assert.equal((await askSubscription(source, "garbage")).status, 403);
   assert.equal((await askSubscription(source, `android:${PRODUCT}:tok`)).status, 403); // a book's proof is not a subscription's
