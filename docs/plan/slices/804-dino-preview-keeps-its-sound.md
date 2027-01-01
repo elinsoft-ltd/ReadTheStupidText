@@ -1,7 +1,7 @@
 ### Slice 804 — Dino: a free preview never loses its sound when a book gets new sound
 **Product:** Dino
 
-*In progress (2027-01-01): part A merged as PR #2981 (205e2d1c1), part C merged as PR #2980 (1258cff6c), part B is built (PR #2992). Approved work, free to start: the earlier hold ("starts only on build it") was the session's own, not the owner's; the owner asked why it was held (2027-01-01) and it is lifted.*
+*Built (2027-01-01): all parts merged, A as PR #2981 (205e2d1c1), C as PR #2980 (1258cff6c), B as PR #2992 (0bb9e38d6); open checks are in the "Not yet verified" sections below. Approved work, free to start: the earlier hold ("starts only on build it") was the session's own, not the owner's; the owner asked why it was held (2027-01-01) and it is lifted.*
 
 **Untried:** none
 
@@ -57,11 +57,13 @@
 - [x] **B1.** The Slice 801 part C guard also holds the preview rule: before a paid book's `meta.json` goes up, the preview package and a preview sound for every language it lists are in the bucket; otherwise it names the book and languages and that book is not sent. Test: one language missing fails; all present passes.
 - [x] **B2.** After the run, the live list is read back: every paid book has `previewUrl`, and `previewAudio` for every app language it has in `audio`; anything missing is named and the job ends red. Test: a replay of the list of 2027-01-01 (six books without sound, Tortoise without a preview) names all seven. The reader rule is inherited: a preview sound carries its full pack's reader fields, which the guard already checks.
 
+*Built (2027-01-01), merged as PR #2992 (0bb9e38d6).*
+
 *Built, part B (cloud batch 1):* `previewGaps` / `assertPreviewInBucket` (`publish-store-books.mjs`) ask the bucket for every preview file (also those the live list names) right after `ensurePreview` and before `meta.json`; a gap names the book and languages and leaves the book unpublished. `check-hidden-packs.mjs --read-back [--live-file <json>]` (read-only, runnable by hand) reads the live list and names every paid book without `previewUrl` or without `previewAudio` for a language in `audio`; `dino-store.yml` runs it after the publish. Tests replay the 2027-01-01 list (seven books named). This also clears two part A small notes (listed files not probed; no test).
 
 **C. A silent preview is counted**
 
-*Built (2027-01-01, PR #2980); parts A and B are separate.*
+*Built (2027-01-01), merged as PR #2980 (1258cff6c).*
 **Touches, part C:** `worker/events/lists.ts` (under 20 lines), `src/Shared/Sirous.Reading.Application/Usage/FallbackKind.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/SoundPackStatus.cs` (over 20 lines), `src/Dino/DinoReader.Core/FreePreview.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/FreePreviewTests.cs` (over 20 lines), `worker/events.test.mjs` (under 20 lines), `src/Dino/DinoReader.App/Reading/ReadingPage.Preview.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Preview.cs` (under 20 lines)
 **Waits for:** none
 
@@ -87,8 +89,7 @@
 
 #### Small review findings (not fixed)
 
-- Part C, `src/Dino/DinoReader.App/Reading/SoundPackStatus.cs`: if a book had no complete text table for the app language, a silent preview would be counted as `failed` under the book's own language, whose sound was never asked for. Books ship with every language translated, so no shipped case is known (reviews/804c-high.md, finding 2).
-- Part C, `src/Dino/DinoReader.App/Store/PreviewStore.cs`: an installed preview sound that is damaged on the phone reads as having sound, so its silence is not counted; no shipped path to it is known (reviews/804c-check.md, finding 1).
+- 2 lines, moved to docs/plan/small-findings.md
 
 #### Not yet verified (part A)
 
@@ -121,15 +122,13 @@
 
 #### Small review findings (not fixed) (part B)
 
-- .github/scripts/check-hidden-packs.mjs:204 the read-back passes when the list holds no paid book or its entries carry no `access` field; no shipped input does this (reviews/s804b-high.md #2)
-- .github/scripts/publish-store-books.mjs:2355 every preview file is asked of the bucket twice per paid book per run (`ensurePreview`, then `assertPreviewInBucket`); costs run time, not correctness (reviews/s804b-high.md #3)
-- .github/scripts/check-hidden-packs.test.mjs:309 the B1 wiring test and the B2 workflow test match source text, so neither runs the order of steps (reviews/s804b-high.md #4)
+- 3 lines, moved to docs/plan/small-findings.md
 
 #### Not yet verified (part B)
 
 - [session] B1's real bucket probe and B2's workflow step have not run in a `dino-store.yml` run yet; the first store run on a commit holding part B proves them. Checked 2027-01-01 about 18:25Z on the PC: `node .github/scripts/check-hidden-packs.mjs --read-back` against the live list passed (exit 0, every paid book).
 
-#### For CLAUDE.md (part B)
+#### For CLAUDE.md (lifted 2027-01-01)
 
 - `.github/CLAUDE.md`: Before a paid book's `meta.json` goes up, every preview file is asked of the bucket (`assertPreviewInBucket`), and after the publish `check-hidden-packs.mjs --read-back` (read-only, also run by hand) reads the live list and fails the job when a paid book lacks `previewUrl` or a preview sound for a language in `audio`. (Slice 804: docs/plan/slices/804-dino-preview-keeps-its-sound.md)
 

@@ -840,6 +840,26 @@ export function previewFilesOf(wanted) {
     return [{ name: wanted.package, language: null, packVersion: null }, ...Object.keys(wanted.audio).sort().map((language) => ({ name: previewAudioName(language, wanted.audio[language]), language, packVersion: wanted.audio[language] }))];
 }
 
+/**
+ * Slice 808 C: the smallest size a preview PACKAGE can have and still hold its pictures. The package is the story cut to 2 pages, cover and two page pictures, and every live good one is 457,002 to 977,678 bytes
+ * (each real picture is a photographic JPEG of well over 100 KB); the broken one (pictures were Git LFS pointer texts of 131 bytes) is 7,788 bytes. 100,000 is more than 4 times under the smallest good one, so no
+ * good preview can be below it, and more than 12 times over the broken one. Only the package is judged; a sound zip holds no pictures.
+ */
+export const PREVIEW_PACKAGE_MIN_BYTES = 100_000;
+
+/** True when the file is a preview package whose size is READ and under the minimum. A size that cannot be read (null, NaN, no `size` function, an error) is never "broken": nothing is rebuilt or removed on a doubt. */
+function isBrokenPackage(file, id, size) {
+    if (file.language !== null || size === null) return false;
+    let bytes = null;
+    try {
+        bytes = size({ key: previewKeyOf(id, file.name), id, name: file.name, version: Number(/-v(\d+)\./.exec(file.name)?.[1]) });
+    } catch {
+        // no-fallback: an unreadable size leaves the preview as it is (the next run asks again)
+        return false;
+    }
+    return typeof bytes === 'number' && Number.isFinite(bytes) && bytes >= 0 && bytes < PREVIEW_PACKAGE_MIN_BYTES;
+}
+
 const previewKeyOf = (id, name) => `${KEY_PREFIX}/${id}/${name}`;
 
 /**
@@ -847,10 +867,10 @@ const previewKeyOf = (id, name) => `${KEY_PREFIX}/${id}/${name}`;
  * `exists({ key })` asks the private bucket; `prepare({ id, version, needPackage, audio })` builds the missing files into `folderOf(id)` (it throws when it cannot); `put(upload)` sends one (private only, `isPreview`).
  * Files already in the bucket are neither built nor sent. Throws naming each file (id and file name, no book text) that could not be built or sent, so the caller leaves the book unpublished. Returns the names sent.
  */
-export function ensurePreview({ id, version, meta }, { exists, prepare, put, folderOf, fileExists = existsSync }) {
+export function ensurePreview({ id, version, meta }, { exists, prepare, put, folderOf, fileExists = existsSync, size = null }) {
     const wanted = previewWanted(meta, version);
     if (wanted === null) return [];
-    const missing = previewFilesOf(wanted).filter(({ name }) => !exists({ key: previewKeyOf(id, name) }));
+    const missing = previewFilesOf(wanted).filter((file) => !exists({ key: previewKeyOf(id, file.name) }) || isBrokenPackage(file, id, size));
     if (missing.length === 0) return [];
     const audio = Object.fromEntries(missing.filter((file) => file.language !== null).map((file) => [file.language, file.packVersion]));
     try {
@@ -2321,13 +2341,23 @@ function runPreviewNeeds(stem, packs) {
         { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', env: toolEnv(process.env), maxBuffer: 64 * 1024 * 1024 });
     if (result.error) throw result.error;
     process.stderr.write(hideBuilderText(result.stderr));
-    return { status: result.status ?? 1, clips: clipLinesOf(stem, result.stdout) };
+    return { status: result.status ?? 1, clips: checkedNeedsOf(stem, result.stdout) };
 }
 
-/** Pure: the clip paths in `preview-needs` stdout: only lines under `content/dino/<stem>/audio/` become pull patterns (anything else, such as a stray message, is never passed to `--include`). */
+/** Slice 808 A: `clipLinesOf`, but a path the builder named that the pull would not take throws (numbers only): never a silent gap between the builder's list and the pull, so a needed file cannot become a stub. */
+export function checkedNeedsOf(stem, stdout) {
+    const clips = clipLinesOf(stem, stdout);
+    const named = stdout.split('\n').filter((line) => line.trim().startsWith('content/dino/')).length;
+    if (named !== clips.length) throw new Error(`preview-needs of ${stem} named ${named - clips.length} path(s) the pull would not take, so a file the package needs could become a stub`);
+    return clips;
+}
+
+/** Pure: the file paths in `preview-needs` stdout (the clips, and since Slice 808 A the page pictures and cover the package build reads): only lines under `content/dino/<stem>/audio/`, `.../pictures/<file>` or exactly `.../cover.jpg` become pull patterns (anything else, such as a stray message, is never passed to `--include`). The list comes from the builder, so no second list is kept here. */
 export function clipLinesOf(stem, stdout) {
-    const prefix = `content/dino/${stem}/audio/`;
-    return stdout.split('\n').map((line) => line.trim()).filter((line) => line.startsWith(prefix) && !line.includes('..') && !/[*?\[\]{}]/.test(line));
+    const audio = `content/dino/${stem}/audio/`;
+    const pictures = `content/dino/${stem}/pictures/`;
+    const cover = `content/dino/${stem}/cover.jpg`;
+    return stdout.split('\n').map((line) => line.trim()).filter((line) => (line.startsWith(audio) || (line.startsWith(pictures) && !line.slice(pictures.length).includes('/')) || line === cover) && !line.includes('..') && !/[*?\[\]{}]/.test(line));
 }
 
 /** Pulls exactly the clip files named (the content store read key goes to the pull alone). */
@@ -2340,6 +2370,19 @@ function clipPuller(readKeys) {
     };
 }
 
+const SIZE_PROBE = "fetch(process.argv[1], { method: 'HEAD', headers: { 'Cache-Control': 'no-cache' }, signal: AbortSignal.timeout(20000) }).then((r) => console.log(r.ok ? (r.headers.get('content-length') ?? '') : '')).catch(() => console.log(''))";
+
+/**
+ * Slice 808 C: the size of a LIVE preview package without downloading it: one HEAD request to the public store route (`<store>/<id>/preview?v=<n>`, the file the phones get), so no wrangler download and no book
+ * bytes move. Returns null when it cannot be read (not live yet, no answer, no Content-Length): null never rebuilds anything. The child process has no secret in its environment.
+ */
+export function previewSizeOfLive({ id, version }, { run = spawnSync, base = storeBaseOf(process.env) } = {}) {
+    if (!Number.isInteger(version) || version < 1) return null;
+    const result = run(process.execPath, ['-e', SIZE_PROBE, `${base}/${id}/preview?v=${version}`], { encoding: 'utf8', env: toolEnv(process.env), timeout: 30_000 });
+    const text = String(result?.stdout ?? '').trim();
+    return result?.status === 0 && /^\d+$/.test(text) ? Number(text) : null;
+}
+
 /** The hook `uploadBook` and `runMetaRefresh` call as `preview(id, version, folder)` before a book's meta.json: see `ensurePreview`. */
 function previewStepFor(books, live, io, { bookBuilder, readKeys }) {
     const stemOf = new Map(books.map((book) => [String(book.id).toLowerCase(), book.stem]));
@@ -2350,7 +2393,7 @@ function previewStepFor(books, live, io, { bookBuilder, readKeys }) {
         const outRoot = mkdtempSync(join(tmpdir(), 'preview-out-'));
         const prepare = previewPreparer({ needs: runPreviewNeeds, pullClips: clipPuller(readKeys), build: bookBuilder, outRoot });
         try {
-            const sent = ensurePreview({ id, version, meta }, { exists: (upload) => io.packageExists(upload), prepare: (need) => prepare(stem, need), put: io.put, folderOf: (bookId) => join(outRoot, bookId) });
+            const sent = ensurePreview({ id, version, meta }, { exists: (upload) => io.packageExists(upload), prepare: (need) => prepare(stem, need), put: io.put, folderOf: (bookId) => join(outRoot, bookId), size: previewSizeOfLive });
             if (sent.length > 0) console.log(`preview of ${id}: sent ${sent.join(', ')}`);
             assertPreviewInBucket({ id, version, meta }, (upload) => io.packageExists(upload)); // Slice 804 B1: the guard asks the bucket for every file before meta.json goes up
         } finally {

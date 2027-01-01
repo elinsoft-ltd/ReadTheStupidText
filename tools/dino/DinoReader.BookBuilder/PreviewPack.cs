@@ -156,8 +156,39 @@ internal static class PreviewPack
     /// <summary>The cut story as a package at <paramref name="version"/>; the library must hold the cut story's picture files (the same ids as the whole story).</summary>
     public static async Task WritePackageAsync(Story cut, FileStoryLibrary library, string path, int version)
     {
+        RejectBadPictures(cut, library);
         await using FileStream output = File.Create(path);
         await StoryPackageWriter.WriteAsync(cut, library, output, includeRecordings: false, version: version);
+    }
+
+    // Slice 808 B: a picture that is a Git LFS pointer (or anything but a JPEG or PNG) would ship as an empty picture, so the package is not written. The message names the file only, never book text.
+    private static readonly byte[] JpegMagic = [0xFF, 0xD8, 0xFF];
+    private static readonly byte[] PngMagic = [0x89, 0x50, 0x4E, 0x47];
+
+    /// <summary>The picture file names of <paramref name="cut"/> that are missing, a pointer text or not a JPEG or PNG (empty when all are real pictures).</summary>
+    public static IReadOnlyList<string> BadPictures(Story cut, FileStoryLibrary library) =>
+        cut.PictureFiles().Where(name => !IsPicture(library.TryResolveFile(cut.Id, name))).Order(StringComparer.Ordinal).ToList();
+
+    private static bool IsPicture(string? path)
+    {
+        if (path is null || !File.Exists(path))
+        {
+            return false;
+        }
+
+        using FileStream stream = File.OpenRead(path);
+        Span<byte> head = stackalloc byte[4];
+        int read = stream.Read(head);
+        return (read >= JpegMagic.Length && head[..JpegMagic.Length].SequenceEqual(JpegMagic)) || (read >= PngMagic.Length && head.SequenceEqual(PngMagic));
+    }
+
+    private static void RejectBadPictures(Story cut, FileStoryLibrary library)
+    {
+        IReadOnlyList<string> bad = BadPictures(cut, library);
+        if (bad.Count > 0)
+        {
+            throw new InvalidOperationException($"the picture file(s) {string.Join(", ", bad)} are a pointer or not a JPEG or PNG (fetch them with the pull that preview-needs lists)");
+        }
     }
 
     /// <summary>
@@ -294,6 +325,7 @@ internal static class PreviewCommands
     private static int Needs(BookFolder book, string stem, Story cut, string? packs)
     {
         Console.Error.WriteLine($"preview {stem}: {cut.Pages.Count} pages");
+        PictureNeeds(book, stem, cut).ToList().ForEach(Console.WriteLine);
         int failed = 0;
         foreach (string language in PreviewPack.ParsePacks(packs).Keys.Order(StringComparer.Ordinal))
         {
@@ -310,6 +342,13 @@ internal static class PreviewCommands
         }
 
         return failed == 0 ? 0 : PartialExit;
+    }
+
+    /// <summary>Slice 808 A: the source picture files the package build reads, as the build finds them (the cut's page pictures in the same order as <see cref="BuiltAsync"/> and the cover), so the publish pull keeps them as real files.</summary>
+    internal static IEnumerable<string> PictureNeeds(BookFolder book, string stem, Story cut)
+    {
+        IEnumerable<string> pictures = StarterBuilder.PictureFilesIn(book.PicturesPath).Take(cut.Pages.Count).Select(file => $"{ContentRoot}/{stem}/{BookFolder.PicturesDirectory}/{Path.GetFileName(file)}");
+        return StarterBuilder.ExistingFile(book.CoverPath) is null ? pictures : pictures.Append($"{ContentRoot}/{stem}/{BookFolder.CoverFile}");
     }
 
     // The cut manifest of one language from the pulled manifest.json (never a pointer file), with the sentences of the cut.
@@ -335,8 +374,16 @@ internal static class PreviewCommands
         int failed = 0;
         if (package)
         {
-            await PreviewPack.WritePackageAsync(cut, library, Path.Combine(folder, PreviewPack.PackageFileName(version)), version);
-            Console.WriteLine($"built {stem} preview v{version} ({cut.Pages.Count} pages)");
+            try
+            {
+                await PreviewPack.WritePackageAsync(cut, library, Path.Combine(folder, PreviewPack.PackageFileName(version)), version);
+                Console.WriteLine($"built {stem} preview v{version} ({cut.Pages.Count} pages)");
+            }
+            catch (InvalidOperationException e)
+            {
+                Console.Error.WriteLine($"preview {stem}: {e.Message}"); // Slice 808 B: a stub picture fails the package, naming the file only
+                failed++;
+            }
         }
 
         foreach ((string language, int packVersion) in PreviewPack.ParsePacks(packs).OrderBy(p => p.Key, StringComparer.Ordinal))
@@ -381,7 +428,7 @@ internal static class PreviewCommands
         }
 
         string zip = Path.Combine(folder, PreviewPack.AudioFileName(language, packVersion));
-        PreviewPack.WriteAudioZip(zip, clipsFolder, manifest, clips, record.Schema);
+        PreviewPack.WriteAudioZip(zip, clipsFolder, manifest, clips, record.ZipFields); // Slice 800: the fields the published zip carries, not the listed ones
         Console.WriteLine($"built {stem} preview audio {language} v{packVersion} ({new FileInfo(zip).Length} bytes)");
     }
 }
