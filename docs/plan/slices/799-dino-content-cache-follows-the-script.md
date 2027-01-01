@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2027-01-01, PR #2953 (the merge follows).*
+*Built 2027-01-01, merged as PR #2953 (0f7490ff6).*
 
 **Untried:** none: the new test runs a pull from an unrelated repo's folder
 
@@ -57,4 +57,4 @@ Decided by this session:
 
 #### Small review findings (not fixed)
 
-- tools/dino/content/pull.mjs:368 a pull run with GIT_DIR set still caches in that other repo (reviews/s799-medium.md #1)
+- 1 line, moved to docs/plan/small-findings.md
